@@ -60,7 +60,19 @@ export async function getJson<T>(url: string, { timeoutMs = 15_000, signal, ...i
     const { localApi } = await import("../native/local-api");
     return localApi<T>(url, withTimeout(signal, timeoutMs));
   }
-  const res = await fetch(url, { ...init, signal: withTimeout(signal, timeoutMs) });
+  // On the web, a few heavy or per-location feeds run in the browser (see feeds/browser.ts), with the server as fallback.
+  if (process.env.NEXT_PUBLIC_BUILD_TARGET !== "mobile" && typeof window !== "undefined" && BROWSER_FEED.test(url)) {
+    const { browserFeed } = await import("../feeds/browser");
+    return browserFeed<T>(url, (u) => fetchJson<T>(u, init, withTimeout(signal, timeoutMs)), withTimeout(signal, timeoutMs));
+  }
+  return fetchJson<T>(url, init, withTimeout(signal, timeoutMs));
+}
+
+/** The /api feeds the web app runs in the browser (feeds/browser.ts lists the same ones). */
+export const BROWSER_FEED = /^\/api\/(alerts|hazards|forecaster-notes|storm-history)\/?(\?|$)/;
+
+async function fetchJson<T>(url: string, init: RequestInit, signal: AbortSignal): Promise<T> {
+  const res = await fetch(url, { ...init, signal });
   if (!res.ok) {
     let detail = "";
     try {

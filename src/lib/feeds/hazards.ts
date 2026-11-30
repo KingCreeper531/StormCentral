@@ -453,7 +453,9 @@ const SOURCES: { id: AlertSource; ttl: number; load: () => Promise<WeatherAlert[
  */
 export const hazardsFeed: Feed<HazardsResponse> = {
   path: "/api/hazards",
-  maxAge: 60,
+  // About 2 MB of polygons, refetched by clients every 2 minutes (5 on the phone): the CDN keeps a copy for 3, so the
+  // function runs at most once per region every 3 minutes. Storm-based warnings come quicker through /api/alerts.
+  maxAge: 180,
   async load(sp) {
     const wanted = new Set((sp.get("sources") ?? "nws,spc,wpc,eccc,dwd").split(",").map((s) => s.trim()));
     const picked = SOURCES.filter((s) => wanted.has(s.id));
