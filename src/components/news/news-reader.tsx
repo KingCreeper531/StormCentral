@@ -1,0 +1,100 @@
+"use client";
+
+import { ArrowLeft, ExternalLink } from "lucide-react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { useNews } from "@/hooks/queries";
+import { useT } from "@/lib/i18n/use-t";
+import { EmptyState, ErrorNote, Skeleton } from "@/components/ui/misc";
+import { TOPIC_LABEL } from "./news-list";
+
+/**
+ * A public-domain story (NOAA, NASA) read on Storm Central: its full text from
+ * the news feed, as plain text blocks (never the source's HTML), with credit and
+ * a link to the original.
+ */
+export function NewsReader() {
+  const t = useT();
+  const id = useSearchParams().get("id");
+  const news = useNews();
+  const item = news.data?.items.find((i) => i.id === id);
+
+  const back = (
+    <Link href="/news" className="mb-5 inline-flex items-center gap-1.5 text-sm text-ink-2 hover:text-ink">
+      <ArrowLeft className="size-4" aria-hidden /> {t("Weather news")}
+    </Link>
+  );
+
+  if (news.isPending)
+    return (
+      <div aria-busy>
+        {back}
+        <Skeleton className="mb-3 h-8 w-full" />
+        <Skeleton className="mb-6 h-4 w-1/3" />
+        {Array.from({ length: 5 }, (_, i) => (
+          <Skeleton key={i} className="mb-3 h-16 w-full" />
+        ))}
+      </div>
+    );
+  if (news.isError && !news.data)
+    return (
+      <div>
+        {back}
+        <ErrorNote error={news.error} what="the news" />
+      </div>
+    );
+  if (!item?.body?.length)
+    return (
+      <div>
+        {back}
+        <EmptyState title={t("This story isn't available anymore")}>{t("Stories stay in the news for a week.")}</EmptyState>
+      </div>
+    );
+
+  const date = new Date(item.published).toLocaleDateString(t.locale, { month: "long", day: "numeric", year: "numeric" });
+  return (
+    <article>
+      {back}
+      <header className="mb-6">
+        <p className="text-xs font-medium text-ink-3">
+          {item.publisher} · <time dateTime={item.published}>{date}</time>
+        </p>
+        <h1 className="mt-1.5 text-2xl leading-tight font-semibold text-ink sm:text-3xl">{item.title}</h1>
+        {item.topics.length > 0 && (
+          <p className="mt-3 flex flex-wrap gap-1">
+            {item.topics.slice(0, 3).map((x) => (
+              <span key={x} className="rounded-full bg-surface-3 px-2 py-0.5 text-[11px] font-medium text-ink-2">
+                {t(TOPIC_LABEL[x])}
+              </span>
+            ))}
+          </p>
+        )}
+      </header>
+      <div className="space-y-4 text-[15px] leading-relaxed text-ink sm:text-base">
+        {item.body.map((b, i) =>
+          b.type === "h" ? (
+            <h2 key={i} className="pt-2 text-lg font-semibold text-ink">
+              {b.text}
+            </h2>
+          ) : b.type === "li" ? (
+            <p key={i} className="relative pl-5 before:absolute before:left-1 before:text-ink-3 before:content-['•']">
+              {b.text}
+            </p>
+          ) : b.type === "quote" ? (
+            <blockquote key={i} className="border-l-2 border-line-strong pl-4 text-ink-2">
+              {b.text}
+            </blockquote>
+          ) : (
+            <p key={i}>{b.text}</p>
+          ),
+        )}
+      </div>
+      <footer className="mt-8 rounded-[var(--radius-panel)] border border-line bg-surface-1 p-4 text-sm text-ink-2">
+        <p>{t("This story was published by {publisher}, a U.S. government agency. Its text is in the public domain.", { publisher: item.publisher })}</p>
+        <a href={item.url} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex items-center gap-1.5 font-medium text-accent hover:underline">
+          {t("Read the original, with photos, at {publisher}", { publisher: item.publisher })} <ExternalLink className="size-3.5" aria-hidden />
+        </a>
+      </footer>
+    </article>
+  );
+}

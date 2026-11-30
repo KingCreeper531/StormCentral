@@ -6,7 +6,9 @@
  * feed is ever parsed as HTML.
  *
  * Markup: an element with data-news="<how many, or all>" holding .news-list,
- * and optionally .news-filters and .news-note.
+ * and optionally .news-filters and .news-note. Public-domain stories (NOAA,
+ * NASA: the feed carries their full text) open on article.html; an element
+ * with data-article there gets the story whose id is in ?id=.
  */
 (() => {
   const API = "/api/news";
@@ -60,16 +62,21 @@
   function card(item) {
     const href = safe(item.url);
     if (!href) return null;
+    const readHere = Array.isArray(item.body) && item.body.length > 0;
     const li = el("li");
     const a = el("a", "news-card");
-    a.href = href;
-    a.target = "_blank";
-    a.rel = "noopener noreferrer";
+    if (readHere) a.href = `/article?id=${encodeURIComponent(item.id)}`;
+    else {
+      a.href = href;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+    }
     const meta = el("p", "news-meta");
     meta.append(el("span", "news-publisher", item.publisher), el("span", "news-dot", "·"));
     const time = el("time", null, ago(item.published));
     time.dateTime = item.published;
     meta.append(time);
+    if (readHere) meta.append(el("span", "news-read", "Read here"));
     a.append(meta, el("h3", "news-title", item.title));
     if (item.summary) a.append(el("p", "news-summary", item.summary));
     if (item.topics && item.topics.length) {
@@ -77,7 +84,7 @@
       for (const t of item.topics.slice(0, 3)) if (TOPICS[t]) tags.append(el("span", "news-tag", TOPICS[t]));
       a.append(tags);
     }
-    a.append(el("span", "sr-only", "(opens in a new tab)"));
+    if (!readHere) a.append(el("span", "sr-only", "(opens in a new tab)"));
     li.append(a);
     return li;
   }
@@ -118,6 +125,49 @@
     list.replaceWith(p);
     if (note) note.hidden = true;
   }
+
+  /** article.html: the story in ?id=, its text as plain blocks. */
+  function article(root) {
+    const id = new URLSearchParams(location.search).get("id");
+    const body = root.querySelector(".article-body");
+    const show = (item) => {
+      const href = safe(item.url);
+      root.querySelector(".article-meta").textContent = `${item.publisher} · ${new Date(item.published).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}`;
+      root.querySelector(".article-title").textContent = item.title;
+      document.title = `${item.title} | Storm Central`;
+      body.replaceChildren(
+        ...item.body.map((b) => {
+          if (b.type === "h") return el("h2", null, b.text);
+          if (b.type === "quote") return el("blockquote", null, b.text);
+          return el("p", b.type === "li" ? "article-li" : null, b.text);
+        }),
+      );
+      const credit = root.querySelector(".article-credit");
+      credit.textContent = `This story was published by ${item.publisher}, a U.S. government agency. Its text is in the public domain. `;
+      if (href) {
+        const a = el("a", null, `Read the original, with photos, at ${item.publisher}`);
+        a.href = href;
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+        credit.append(a, ".");
+      }
+      credit.hidden = false;
+      body.removeAttribute("aria-busy");
+    };
+    load().then(
+      (data) => {
+        const item = (data.items || []).find((i) => i.id === id);
+        if (item && Array.isArray(item.body) && item.body.length) return show(item);
+        body.replaceChildren(el("p", "news-empty", "This story isn't available anymore. Stories stay in the news for a week."));
+        body.removeAttribute("aria-busy");
+      },
+      () => {
+        body.replaceChildren(el("p", "news-empty", "The story couldn't be loaded right now."));
+        body.removeAttribute("aria-busy");
+      },
+    );
+  }
+  document.querySelectorAll("[data-article]").forEach(article);
 
   document.querySelectorAll("[data-news]").forEach((root) => {
     const list = root.querySelector(".news-list");

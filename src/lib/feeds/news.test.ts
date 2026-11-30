@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { mergeNews, MAX_ITEMS, NEWS_SOURCES, sameStory, topicsOf } from "./news";
-import { decodeEntities, parseNewsFeed, safeUrl, type RawNewsItem } from "./news-parse";
+import { articleBlocks, decodeEntities, parseNewsFeed, safeUrl, type RawNewsItem } from "./news-parse";
 
 const GOOGLE = `<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>weather - Google News</title>
 <item><title>Tornado rips through Oklahoma town overnight - KOCO</title><link>https://news.google.com/rss/articles/abc?oc=5</link>
@@ -47,6 +47,7 @@ describe("parseNewsFeed", () => {
         published: "2026-11-27T12:00:00.000Z",
         publisher: null,
         summary: "Satellites tracked a plume of smoke from fires in Alberta as it spread across the northern Plains and the Great Lakes.",
+        body: null,
       },
     ]);
   });
@@ -121,5 +122,44 @@ describe("mergeNews", () => {
     // Headlines with no words in common, so none counts as the same story.
     const many = Array.from({ length: MAX_ITEMS + 20 }, (_, i) => item({ title: `alpha${i} bravo${i} charlie${i} delta${i}`, url: `https://a.example/${i}` }));
     expect(mergeNews([{ source: src("nasa"), items: many }], NOW).length).toBe(MAX_ITEMS);
+  });
+});
+
+describe("full articles", () => {
+  const para = (n: number) => `<p>${"The storm brought heavy rain and gusty winds to the coast. ".repeat(n)}</p>`;
+  // NOAA's feed carries the whole page body in Drupal fields: only the body field is the story.
+  const noaa = `<div class="c-field c-field--name-title"><div>Storm story</div></div>
+    <div class="c-field c-field--name-field-image"><figure><img src="x.jpg"><figcaption>A photo (Image credit: Getty Images)</figcaption></figure></div>
+    <div class="c-field c-field--name-field-body"><p>November 24, 2026</p>${para(10)}<h2>What's next</h2>${para(10)}
+    <ul><li>Check <a href="https://weather.gov">weather.gov</a> .</li><li>Follow NWS on <a href="#">Bluesky <span class="visually-hidden">offsite link</span></a> .</li></ul></div>
+    <div class="c-field c-field--name-field-tags"><p>Weather forecasts fall weather</p></div>`;
+
+  it("keeps the body: paragraphs, headings and list items, not the photo, caption, dateline or tags", () => {
+    const blocks = articleBlocks(noaa)!;
+    expect(blocks.map((b) => b.type)).toEqual(["p", "h", "p", "li", "li"]);
+    expect(blocks[1]!.text).toBe("What's next");
+    expect(blocks[3]!.text).toBe("Check weather.gov.");
+    expect(blocks[4]!.text).toBe("Follow NWS on Bluesky.");
+    expect(blocks.some((b) => /Getty|fall weather/.test(b.text))).toBe(false);
+  });
+
+  it("calls a short text a teaser, not the article", () => {
+    expect(articleBlocks(para(3))).toBeNull();
+    expect(articleBlocks(`&lt;p&gt;${"Escaped HTML paragraphs count too. ".repeat(40)}&lt;/p&gt;`)).toHaveLength(1);
+  });
+
+  it("serves the full text only for public-domain sources", () => {
+    const NOW = Date.parse("2026-11-30T12:00:00Z");
+    const body = [{ type: "p" as const, text: "Full text." }];
+    const raw = (url: string): RawNewsItem => ({ title: `Storm story ${url}`, url, published: "2026-11-29T12:00:00Z", publisher: null, summary: null, body });
+    const out = mergeNews(
+      [
+        { source: NEWS_SOURCES.find((s) => s.id === "noaa")!, items: [raw("https://www.noaa.gov/news/a")] },
+        { source: NEWS_SOURCES.find((s) => s.id === "yale")!, items: [{ ...raw("https://yale.example/b"), title: "Heat wave drought story b" }] },
+      ],
+      NOW,
+    );
+    expect(out.find((i) => i.source === "noaa")!.body).toEqual(body);
+    expect(out.find((i) => i.source === "yale")!.body).toBeNull();
   });
 });
