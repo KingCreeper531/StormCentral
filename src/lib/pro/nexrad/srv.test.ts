@@ -43,7 +43,7 @@ describe("storm-relative velocity", () => {
   });
 
   it("keeps range-folded and empty gates as they are", () => {
-    const sweep = polarSweep((a, km) => (km < 50 ? 10 : null), -60, 60, 0.97, { radials: 360, gates: 300 });
+    const sweep = polarSweep((_az, km) => (km < 50 ? 10 : null), -60, 60, 0.97, { radials: 360, gates: 300 });
     sweep.data[5] = 1;
     const srv = stormRelative(sweep, { towardDeg: 0, speedKt: 25 });
     expect(srv.data[5]).toBe(1);

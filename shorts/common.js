@@ -191,6 +191,15 @@
     ctx.restore();
   }
 
+  /** d3-geo wants polygons wound clockwise; GeoJSON from the NWS, NHC, NIFC and SPC can come either way. */
+  function d3Wound(geom) {
+    if (!geom) return null;
+    const fix = (rings) => (d3.geoArea({ type: "Polygon", coordinates: rings }) > 2 * Math.PI ? rings.map((r) => r.slice().reverse()) : rings);
+    if (geom.type === "Polygon") return { type: "Polygon", coordinates: fix(geom.coordinates) };
+    if (geom.type === "MultiPolygon") return { type: "MultiPolygon", coordinates: geom.coordinates.map(fix) };
+    return geom;
+  }
+
   // ── maps ───────────────────────────────────────────────────────────────
   const MAP = { x: 40, y: 330, w: 1000, h: 690 };
   const PANEL = { x: 40, y: 1060, w: 1000, h: 400 };
@@ -404,6 +413,6 @@
   window.SC = {
     W, H, ctx, D, logo, C, RISK_COLORS, MAP, PANEL, mapCenter, CITIES, TROPICAL_CITIES,
     clamp, seg, easeOut, easeInOut, lerp, fade: window_, rr, text, wrap, fitText, fitSize,
-    background, header, question, endCard, END_S, makeMap, usProjection, conus, usa,
+    background, header, question, endCard, END_S, d3Wound, makeMap, usProjection, conus, usa,
   };
 })();

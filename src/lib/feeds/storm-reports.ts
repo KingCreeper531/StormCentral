@@ -1,6 +1,6 @@
 import { cached } from "./cache";
 import { archiveMaxAge, archiveTime } from "../radar/archive";
-import { lsrWindow, parseHours, parseLsrGeoJson } from "./storm-parse";
+import { IEM_LSR, lsrWindow, parseHours, parseLsrGeoJson } from "./storm-parse";
 import type { Feed } from "./types";
 import { badParams, upstreamJson } from "./upstream";
 
@@ -38,7 +38,6 @@ export interface StormReportsResponse {
 }
 
 /** Iowa Environmental Mesonet's archive of NWS local storm reports (sts/ets in UTC). */
-const IEM_LSR = "https://mesonet.agron.iastate.edu/geojson/lsr.geojson";
 
 /** `hours=1..24` (default 6): official NWS local storm reports, CONUS. */
 export const stormReportsFeed: Feed<StormReportsResponse> = {

@@ -6,7 +6,7 @@
  * Each place counts once, at its biggest report (spotters update a total as
  * the snow keeps falling).
  */
-import { parseLsrGeoJson } from "../../src/lib/feeds/storm-parse";
+import { lsrUrl, parseLsrGeoJson } from "../../src/lib/feeds/storm-parse";
 import type { StormReport } from "../../src/lib/feeds/storm-reports";
 import { DISCLAIMER, DISCLAIMER_ES, fitTitle, LINK_LINE, LINK_LINE_ES, longDayEs, shortDayEn, shortDayEs } from "../meta";
 import { STATE_NAMES } from "../narration";
@@ -14,7 +14,6 @@ import { getJson, readVendor } from "../source";
 import { onUsMap } from "./recap";
 import type { Kind } from "../video";
 
-const IEM_LSR = "https://mesonet.agron.iastate.edu/geojson/lsr.geojson";
 const WINDOW_MS = 24 * 3_600_000;
 /**
  * A snow worth a Short (a daily one for any mountain snow got a median of 1 view, Nov 2026): a big storm, a foot
@@ -158,13 +157,12 @@ export function snowEs(s: SnowSummary, day: number): { title: string; descriptio
   };
 }
 
-const stamp = (ms: number) => new Date(ms).toISOString().slice(0, 16).replace(/[-:T]/g, "");
 
 export const snowKind: Kind = async (ctx) => {
   // SHORTS_SNOW_UNTIL: a past time to end the 24 hours at, to make the Short for an old storm (testing).
   const until = ctx.env.SHORTS_SNOW_UNTIL ? Date.parse(ctx.env.SHORTS_SNOW_UNTIL) : Date.now();
   if (!Number.isFinite(until)) throw new Error(`SHORTS_SNOW_UNTIL isn't a time: ${ctx.env.SHORTS_SNOW_UNTIL}`);
-  const raw = await getJson<unknown>(ctx, "lsr.geojson", `${IEM_LSR}?sts=${stamp(until - WINDOW_MS)}&ets=${stamp(until)}`);
+  const raw = await getJson<unknown>(ctx, "lsr.geojson", lsrUrl(until - WINDOW_MS, until));
   const reports = snowReports(parseLsrGeoJson(raw));
   const s = summarize(reports);
   console.log(`Snow reports: ${s.total} places, ${s.inch} with an inch or more, ${s.six} with 6 or more; top ${s.top[0] ? `${amount(s.top[0].inches)} in near ${s.top[0].place}` : "none"}.`);

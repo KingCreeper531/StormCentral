@@ -8,7 +8,7 @@
  * there was a real one. Posted only when the week had a storm day (a tornado
  * report, or 15 severe reports) or a snow of 6 inches or more.
  */
-import { parseLsrGeoJson } from "../../src/lib/feeds/storm-parse";
+import { lsrUrl, parseLsrGeoJson } from "../../src/lib/feeds/storm-parse";
 import type { StormReport } from "../../src/lib/feeds/storm-reports";
 import { compactUtc, IEM_TILE_ROOT, MOSAIC_SITE } from "../../src/lib/radar/frames";
 import { DISCLAIMER, DISCLAIMER_ES, fitTitle, LINK_LINE, LINK_LINE_ES, SITE } from "../meta";
@@ -18,7 +18,6 @@ import type { Kind, Video } from "../video";
 import { dayStart, severeReports, summarize as summarizeSevere, type RecapReport, type RecapSummary } from "./recap";
 import { amount, snowReports, summarize as summarizeSnow, type SnowSummary } from "./snow";
 
-const IEM_LSR = "https://mesonet.agron.iastate.edu/geojson/lsr.geojson";
 const DAY_MS = 86_400_000;
 export const WEEK_DAYS = 7;
 /** A storm day: a tornado report, or this many severe reports. */
@@ -294,7 +293,6 @@ const stamp = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60))
 
 // ── The kind ────────────────────────────────────────────────────────────────
 
-const iemStamp = (ms: number) => new Date(ms).toISOString().slice(0, 16).replace(/[-:T]/g, "");
 
 export const reviewKind: Kind = async (ctx) => {
   // SHORTS_REVIEW_UNTIL: a past time to end the week at, to make an old week's (testing).
@@ -302,7 +300,7 @@ export const reviewKind: Kind = async (ctx) => {
   if (!Number.isFinite(until)) throw new Error(`SHORTS_REVIEW_UNTIL isn't a time: ${ctx.env.SHORTS_REVIEW_UNTIL}`);
   const end = dayStart(until);
   const start = end - WEEK_DAYS * DAY_MS;
-  const raw = parseLsrGeoJson(await getJson<unknown>(ctx, "lsr-week.geojson", `${IEM_LSR}?sts=${iemStamp(start)}&ets=${iemStamp(end)}`));
+  const raw = parseLsrGeoJson(await getJson<unknown>(ctx, "lsr-week.geojson", lsrUrl(start, end)));
   const days = weekDays(raw, end);
   const picked = stormDays(days);
   const snowAll = snowReports(raw.filter((r) => Date.parse(r.time) >= start && Date.parse(r.time) < end));

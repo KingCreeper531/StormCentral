@@ -12,13 +12,12 @@ import { severeReports, summarize as summarizeSevere } from "../shorts/kinds/rec
 import { snowReports, summarize as summarizeSnow } from "../shorts/kinds/snow";
 import { stageName, toMph } from "../shorts/kinds/tropical";
 import { STATE_NAMES } from "../shorts/narration";
-import { parseLsrGeoJson } from "../src/lib/feeds/storm-parse";
+import { lsrUrl, parseLsrGeoJson } from "../src/lib/feeds/storm-parse";
 import { parseCurrentStorms } from "../src/lib/feeds/tropical-parse";
 
 const UA = "StormCentral/stories (github.com/KingCreeper531/StormCentral)";
 const NWS = "https://api.weather.gov";
 const SPC = "https://www.spc.noaa.gov/products/outlook";
-const IEM_LSR = "https://mesonet.agron.iastate.edu/geojson/lsr.geojson";
 const WFIGS = "https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services";
 
 export interface Source {
@@ -75,7 +74,6 @@ async function latestProduct(type: string, location: string): Promise<{ text: st
   return { text: p.productText, issued: p.issuanceTime, id };
 }
 
-const stamp = (ms: number) => new Date(ms).toISOString().slice(0, 16).replace(/[-:T]/g, "");
 const RISK_NAMES: Record<string, string> = { TSTM: "general thunderstorms", MRGL: "Marginal", SLGT: "Slight", ENH: "Enhanced", MDT: "Moderate", HIGH: "High" };
 const CAT_ORDER = ["TSTM", "MRGL", "SLGT", "ENH", "MDT", "HIGH"];
 const topCategory = (fc: GeoCollection) => {
@@ -143,7 +141,7 @@ export async function collectBriefing(now = Date.now()): Promise<Briefing> {
     }),
 
     part("storm reports", async () => {
-      const raw = await json<unknown>(`${IEM_LSR}?sts=${stamp(now - 24 * 3_600_000)}&ets=${stamp(now)}`);
+      const raw = await json<unknown>(lsrUrl(now - 24 * 3_600_000, now));
       const all = parseLsrGeoJson(raw);
       const severe = summarizeSevere(severeReports(all));
       b.stormReports = {
