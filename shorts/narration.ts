@@ -3,6 +3,7 @@
  * its page, written from the same DATA the page draws, so the voice matches
  * the screen. The end card stays silent. voice.ts speaks and mixes them.
  */
+import { QUESTIONS } from "./variety";
 import type { Video } from "./video";
 
 export interface Cue {
@@ -308,5 +309,11 @@ const BY_TEMPLATE: Record<string, (d: never) => Cue[]> = {
 /** The narration for a Short, ready to speak (empty when its page has none). */
 export function narration(v: Pick<Video, "template" | "data">): Cue[] {
   const make = BY_TEMPLATE[v.template];
-  return make ? make(v.data as never).map((c) => ({ at: c.at, text: spoken(c.text) })).filter((c) => c.text) : [];
+  if (!make) return [];
+  // The question rotates (variety.ts): the narrator asks the one on screen.
+  const asked = (v.data as { variety?: { question?: string | null } }).variety?.question;
+  const original = QUESTIONS[v.template]?.[0];
+  return make(v.data as never)
+    .map((c) => ({ at: c.at, text: spoken(asked && c.text === original ? asked : c.text) }))
+    .filter((c) => c.text);
 }

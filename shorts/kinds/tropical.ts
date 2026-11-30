@@ -62,6 +62,17 @@ const issuedAt = (s: TropicalStorm, locale = "en-US") => {
   return iso ? new Intl.DateTimeFormat(locale, { timeZone: zoneOf(s), weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" }).format(Date.parse(iso)) : "";
 };
 
+/**
+ * A storm's news, coarsely: its stage (TD, TS, H1-H5), a tropical storm also as weak or strong (under or over
+ * 58 mph). A storm whose stage hasn't changed posts again only after 3 days (Pena went up daily at 40-50 mph and
+ * got 0-7 views each).
+ */
+export const tropicalRepeat = (s: Pick<TropicalStorm, "id" | "label" | "classification" | "windKt">) => {
+  const stage = s.label ?? s.classification;
+  const strong = /^(TS|SS)$/.test(stage) && toMph(s.windKt ?? 0) >= 58;
+  return { subject: `tropical:${s.id}`, fingerprint: strong ? `${stage} 58+ mph` : stage, withinHours: 72 };
+};
+
 /** The next forecast points (not the advisory position), up to `n`. */
 export const upcoming = (s: TropicalStorm, n = 4) => s.forecast.filter((p) => p.tau !== 0 && p.time && Date.parse(p.time) > Date.parse(s.advisory?.issued ?? s.updated ?? "1970")).slice(0, n);
 
@@ -190,6 +201,7 @@ export const tropicalKind: Kind = async (ctx) => {
     const zone = zoneOf(s);
     return {
       key: `tropical-${s.id}`,
+      repeat: tropicalRepeat(s),
       template: "tropical.html",
       ...tropicalText(s, now),
       tags: ["hurricane", "tropical storm", s.name, s.title, "National Hurricane Center", "tropics", "Storm Central"],
