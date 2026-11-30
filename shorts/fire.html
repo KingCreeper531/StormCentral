@@ -23,15 +23,7 @@ const FIRE = "#ff5a1f", EMBER = "#ffb020";
 const map = SC.makeMap(SC.usProjection(), { source: "Source: National Interagency Fire Center" });
 
 // The fire's shape: its mapped perimeter, or a circle of the same area when there isn't one yet.
-/** d3-geo wants polygons wound clockwise; ArcGIS GeoJSON can come either way. */
-function d3Wound(geom) {
-  if (!geom) return null;
-  const fix = (rings) => (d3.geoArea({ type: "Polygon", coordinates: rings }) > 2 * Math.PI ? rings.map((r) => r.slice().reverse()) : rings);
-  if (geom.type === "Polygon") return { type: "Polygon", coordinates: fix(geom.coordinates) };
-  if (geom.type === "MultiPolygon") return { type: "MultiPolygon", coordinates: geom.coordinates.map(fix) };
-  return geom;
-}
-const perimeter = (F.perimeter || []).filter((f) => f && f.geometry).map((f) => ({ type: "Feature", properties: {}, geometry: d3Wound(f.geometry) }));
+const perimeter = (F.perimeter || []).filter((f) => f && f.geometry).map((f) => ({ type: "Feature", properties: {}, geometry: SC.d3Wound(f.geometry) }));
 const mapped = perimeter.length > 0;
 const km = Math.sqrt((F.acres * 0.00404686) / Math.PI);
 const shape = mapped

@@ -3,13 +3,12 @@
  * storm reports via the Iowa Environmental Mesonet, from 7 AM Central), on
  * active days only: at least one tornado report, or 15 severe reports.
  */
-import { parseLsrGeoJson } from "../../src/lib/feeds/storm-parse";
+import { lsrUrl, parseLsrGeoJson } from "../../src/lib/feeds/storm-parse";
 import type { StormReport } from "../../src/lib/feeds/storm-reports";
 import { DISCLAIMER, DISCLAIMER_ES, fitTitle, LINK_LINE, LINK_LINE_ES, longDayEs, shortDayEn, shortDayEs } from "../meta";
 import { getJson, readVendor } from "../source";
 import type { Kind } from "../video";
 
-const IEM_LSR = "https://mesonet.agron.iastate.edu/geojson/lsr.geojson";
 /** Severe: hail 1 inch or larger, wind gusts 58 mph or more, any thunderstorm wind damage, any tornado. */
 const SEVERE_HAIL_IN = 1;
 const SEVERE_WIND_MPH = 58;
@@ -167,14 +166,13 @@ export function recapEs(s: RecapSummary, day: number): { title: string; descript
   };
 }
 
-const stamp = (ms: number) => new Date(ms).toISOString().slice(0, 16).replace(/[-:T]/g, "");
 
 /** The convective day being recapped: it starts at 12Z (7 AM Central) on the day `now - 12 h` falls on. */
 export const dayStart = (now: number) => Date.parse(`${new Date(now - 12 * 3_600_000).toISOString().slice(0, 10)}T12:00:00Z`);
 
 export const recapKind: Kind = async (ctx) => {
   const now = Date.now();
-  const raw = await getJson<unknown>(ctx, "lsr.geojson", `${IEM_LSR}?sts=${stamp(dayStart(now))}&ets=${stamp(now)}`);
+  const raw = await getJson<unknown>(ctx, "lsr.geojson", lsrUrl(dayStart(now), now));
   const reports = severeReports(parseLsrGeoJson(raw));
   const s = summarize(reports);
   console.log(`Storm reports: ${s.counts.tornado} tornado, ${s.counts.wind} wind, ${s.counts.hail} hail (${s.total} severe).`);

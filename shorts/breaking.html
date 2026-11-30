@@ -31,15 +31,7 @@ const map = SC.makeMap(SC.usProjection(), {
   source: `Source: ${spc ? "NOAA Storm Prediction Center" : "National Weather Service"}${E.radar ? " · Radar: Iowa Environmental Mesonet" : ""}`,
 });
 
-/** d3-geo wants polygons wound clockwise; GeoJSON from the NWS, IEM and SPC can come either way. */
-function d3Wound(geom) {
-  if (!geom) return null;
-  const fix = (rings) => (d3.geoArea({ type: "Polygon", coordinates: rings }) > 2 * Math.PI ? rings.map((r) => r.slice().reverse()) : rings);
-  if (geom.type === "Polygon") return { type: "Polygon", coordinates: fix(geom.coordinates) };
-  if (geom.type === "MultiPolygon") return { type: "MultiPolygon", coordinates: geom.coordinates.map(fix) };
-  return geom;
-}
-for (const fc of [E.shapes, E.context]) fc.features = fc.features.filter((f) => f.geometry).map((f) => ({ ...f, geometry: d3Wound(f.geometry) }));
+for (const fc of [E.shapes, E.context]) fc.features = fc.features.filter((f) => f.geometry).map((f) => ({ ...f, geometry: SC.d3Wound(f.geometry) }));
 
 // Where the camera ends up: close on a warning's polygon, the whole box or area for a watch or High Risk.
 const stateShapes = { type: "FeatureCollection", features: SC.usa.features.filter((f) => E.stateNames.includes(f.properties.name)) };

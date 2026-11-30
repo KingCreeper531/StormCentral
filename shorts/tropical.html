@@ -28,15 +28,7 @@ const S = D.storm;
 const STAGE_COLORS = { TD: "#5ab4ff", SD: "#5ab4ff", TS: "#30d158", SS: "#30d158", H1: "#ffe066", H2: "#ffb547", H3: "#ff7a45", H4: "#ff453a", H5: "#ee66ee" };
 const colorOf = (label) => STAGE_COLORS[label] ?? "#c8d2e0";
 
-/** d3-geo wants polygons wound clockwise; GeoJSON from ArcGIS can come either way. */
-function d3Wound(geom) {
-  if (!geom) return null;
-  const fix = (rings) => (d3.geoArea({ type: "Polygon", coordinates: rings }) > 2 * Math.PI ? rings.map((r) => r.slice().reverse()) : rings);
-  if (geom.type === "Polygon") return { type: "Polygon", coordinates: fix(geom.coordinates) };
-  if (geom.type === "MultiPolygon") return { type: "MultiPolygon", coordinates: geom.coordinates.map(fix) };
-  return geom;
-}
-const cone = d3Wound(S.cone);
+const cone = SC.d3Wound(S.cone);
 const feature = (geometry) => ({ type: "Feature", properties: {}, geometry });
 
 // Frame the storm, its past track, cone and forecast, with room around them.

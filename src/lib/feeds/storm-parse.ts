@@ -269,6 +269,11 @@ export function parseHours(raw: string | null | undefined, fallback = 6): number
 const WINDOW_STEP_MS = 2 * 60_000;
 const iemStamp = (ms: number) => new Date(ms).toISOString().slice(0, 16).replace(/[-:T]/g, "");
 
+/** The Iowa Environmental Mesonet's local storm reports (GeoJSON), every NWS office's. */
+export const IEM_LSR = "https://mesonet.agron.iastate.edu/geojson/lsr.geojson";
+/** The storm reports filed between two times (ms). */
+export const lsrUrl = (fromMs: number, toMs: number) => `${IEM_LSR}?sts=${iemStamp(fromMs)}&ets=${iemStamp(toMs)}`;
+
 /**
  * IEM `sts`/`ets` (YYYYmmddHHMM, UTC) for the last `hours`. The end rounds UP
  * to the next 2 minutes, so every client in that window shares one cache key
