@@ -279,9 +279,9 @@ interface HistoryData {
   lines: { hook: string; loop: string; reveal?: string; facts: string[] };
 }
 
-/** On This Day (history.html: the hook to 3.2 s, the loop to 15, the question, the answer from 19, the facts from 28.5). */
+/** On This Day (history.html: the hook to 3.2 s, the loop to 15, the question, the answer from 19, the facts from 28.5, 4.6 s each). */
 function history(d: HistoryData): Cue[] {
-  const facts = d.lines.facts.map((text, i) => ({ at: 28.7 + i * 2.6, text }));
+  const facts = d.lines.facts.map((text, i) => ({ at: 28.7 + i * 4.6, text }));
   return [
     { at: 0.2, text: `${d.agoSpoken}, ${d.lines.hook}` },
     { at: 3.6, text: d.lines.loop },

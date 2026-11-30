@@ -20,11 +20,13 @@
  *     reveal: "debris" | null, facts: [{ big, small }] (3), source: "NWS Paducah" }
  * Scenes: the hook (the peak scan, 0-3.2 s), the loop closing in on the town
  * (3.2-15 s), the question (15-19 s), the answer in the data (19-28.5 s), the
- * facts (28.5-37 s), the end card. The narrator's lines are in narration.ts.
+ * facts (28.5-43.4 s, one every 4.6 s as the narrator reads it), the end card. The narrator's lines are in narration.ts.
  */
 const { W, ctx, D, C, clamp, seg, easeOut, easeInOut, rr, text, fitSize } = SC;
 const RS = window.RadarSim;
-const T = { loop: 3.2, question: 15, reveal: 19, facts: 28.5, end: 38.5 };
+const T = { loop: 3.2, question: 15, reveal: 19, facts: 28.5, end: 43.4 };
+/** Each fact comes up as the narrator reads it (each line takes about 4-5 s). */
+const FACT_EACH = 4.6;
 window.DUR = Math.ceil(T.end + SC.END_S);
 // The radar fills the width; everything that matters stays above y = 1460 (YouTube's buttons).
 const RECT = { x: 0, y: 250, w: W, h: 1180 };
@@ -161,7 +163,7 @@ function factsCard(t) {
   if (a <= 0) return;
   ctx.save(); ctx.globalAlpha = a * 0.78; ctx.fillStyle = C.bg; ctx.fillRect(RECT.x, RECT.y, RECT.w, RECT.h); ctx.restore();
   D.facts.forEach((f, i) => {
-    const b = easeOut(seg(t, T.facts + 0.4 + i * 1.6, T.facts + 1.0 + i * 1.6)) * a;
+    const b = easeOut(seg(t, T.facts + 0.2 + i * FACT_EACH, T.facts + 0.8 + i * FACT_EACH)) * a;
     const y = RECT.y + 260 + i * 300 + (1 - b) * 30;
     text(f.big, W / 2, y, { size: fitSize(f.big, W - 120, 190), weight: 800, align: "center", alpha: b, color: i === 0 ? "#ff453a" : C.ink });
     text(f.small, W / 2, y + 70, { size: 44, weight: 600, color: C.ink2, align: "center", alpha: b });
