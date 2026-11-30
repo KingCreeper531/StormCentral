@@ -227,18 +227,17 @@ interface SeasonalData {
   prcp: { lines: string[] };
 }
 
-/** seasonal.html: "Warmer or colder?" over the temperature map from 0, "And wetter or drier?" at 11.6, precipitation from 13.4, the note at 25.4. */
+/** seasonal.html: "Warmer or colder?" over the temperature map from 0, "And wetter or drier?" at 18.5, precipitation from 20.3, the note at 27.1. */
 function seasonal(d: SeasonalData): Cue[] {
   const s = d.season;
-  // P0 = 13.4 (precipitation), S0 = 25.4 (the note), as on the page.
+  // P0 = 20.3 (precipitation), S0 = 27.1 (the note), as on the page. Precipitation's second line stays on screen only.
   return [
     { at: 0.2, text: `Will ${s.name ? `this ${s.name.toLowerCase()}` : "the next three months"} be warmer or colder than normal? Here are NOAA's odds.` },
     { at: 4.6, text: d.temp.lines[0] ?? "" },
-    { at: 8.4, text: d.temp.lines[1] ?? "" },
-    { at: 11.7, text: "And wetter or drier?" },
-    { at: 13.9, text: d.prcp.lines[0] ?? "" },
-    { at: 19.4, text: d.prcp.lines[1] ?? "" },
-    { at: 25.7, text: "These are odds, not amounts. Everywhere else, the chances are about equal." },
+    { at: 12.2, text: d.temp.lines[1] ?? "" },
+    { at: 18.6, text: "And wetter or drier?" },
+    { at: 20.5, text: d.prcp.lines[0] ?? "" },
+    { at: 27.3, text: "These are odds, not amounts." },
   ];
 }
 

@@ -129,7 +129,7 @@ describe("seasonal outlook", () => {
     const t = summarize("temp", TEMP, WINTER);
     const p = summarize("prcp", PRCP, WINTER);
     const cues = narration({ template: "seasonal.html", data: { season: { name: "Winter", spoken: WINTER.spoken }, temp: { lines: t.lines }, prcp: { lines: p.lines } } });
-    expect(cues.map((c) => c.at)).toEqual([0.2, 4.6, 8.4, 11.7, 13.9, 19.4, 25.7]);
+    expect(cues.map((c) => c.at)).toEqual([0.2, 4.6, 12.2, 18.6, 20.5, 27.3]);
     expect(cues[0]!.text).toBe("Will this winter be warmer or colder than normal? Here are NOAA's odds.");
     expect(cues[1]!.text).toBe(t.lines[0]);
     expect(cues[3]!.text).toBe("And wetter or drier?");
