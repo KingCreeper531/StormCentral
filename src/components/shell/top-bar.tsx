@@ -27,6 +27,7 @@ export function TopBar() {
   const setComposerOpen = useAppStore((s) => s.setComposerOpen);
   const pathname = usePathname();
   const onCommunity = pathname.startsWith("/community");
+  const onNews = pathname.startsWith("/news");
 
   return (
     <header data-chrome className="fixed inset-x-0 top-0 z-40 h-[var(--topbar-h)] border-b border-line bg-canvas pt-[env(safe-area-inset-top)]">
@@ -70,6 +71,17 @@ export function TopBar() {
               {onCommunity && <span aria-hidden className="absolute inset-x-2.5 bottom-0 h-0.5 bg-accent" />}
             </Link>
           )}
+          <Link
+            href="/news"
+            aria-current={onNews ? "page" : undefined}
+            className={cn(
+              "relative -mb-px hidden items-center self-stretch px-2.5 text-[13px] font-medium whitespace-nowrap transition-colors lg:flex",
+              onNews ? "text-ink" : "text-ink-2 hover:text-ink",
+            )}
+          >
+            {t("News")}
+            {onNews && <span aria-hidden className="absolute inset-x-2.5 bottom-0 h-0.5 bg-accent" />}
+          </Link>
           <UnitsToggle className="hidden lg:inline-flex" />
           {COMMUNITY_ENABLED && (
             <Button

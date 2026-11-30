@@ -1,0 +1,127 @@
+"use client";
+
+import { ExternalLink, Newspaper } from "lucide-react";
+import { useMemo, useState } from "react";
+import { useNews } from "@/hooks/queries";
+import { useNow } from "@/hooks/use-now";
+import type { NewsItem, NewsTopic } from "@/lib/feeds/news";
+import { useT } from "@/lib/i18n/use-t";
+import { timeAgo } from "@/lib/time";
+import { cn } from "@/lib/utils";
+import { EmptyState, ErrorNote, Skeleton } from "@/components/ui/misc";
+
+const TOPICS: { id: NewsTopic | "all"; label: string }[] = [
+  { id: "all", label: "All" },
+  { id: "severe", label: "Severe storms" },
+  { id: "tropical", label: "Tropical" },
+  { id: "winter", label: "Winter" },
+  { id: "flood", label: "Flooding" },
+  { id: "heat", label: "Heat and drought" },
+  { id: "fire", label: "Wildfire" },
+  { id: "climate", label: "Climate" },
+  { id: "science", label: "Science" },
+];
+const TOPIC_LABEL = Object.fromEntries(TOPICS.map((x) => [x.id, x.label])) as Record<NewsTopic, string>;
+
+/** The newest weather stories, filterable by topic. Each opens on its publisher's site. */
+export function NewsList() {
+  const t = useT();
+  const news = useNews();
+  const now = useNow(60_000);
+  const [topic, setTopic] = useState<NewsTopic | "all">("all");
+  const items = useMemo(() => news.data?.items ?? [], [news.data]);
+  // Only the topics there's news for (plus All), so no filter ever comes up empty.
+  const available = TOPICS.filter((x) => x.id === "all" || items.some((i) => i.topics.includes(x.id as NewsTopic)));
+  const shown = topic === "all" ? items : items.filter((i) => i.topics.includes(topic));
+
+  return (
+    <div>
+      <div role="group" aria-label={t("Topics")} className="-mx-1 mb-4 flex flex-wrap gap-1.5 px-1">
+        {available.map((x) => {
+          const active = topic === x.id;
+          return (
+            <button
+              key={x.id}
+              type="button"
+              aria-pressed={active}
+              onClick={() => setTopic(x.id)}
+              className={cn(
+                "min-h-8 rounded-full border px-3 text-[13px] font-medium transition-colors pointer-coarse:min-h-11",
+                active ? "border-accent bg-surface-3 text-ink" : "border-line text-ink-2 hover:bg-surface-2 hover:text-ink",
+              )}
+            >
+              {t(x.label)}
+            </button>
+          );
+        })}
+      </div>
+
+      {news.isPending ? (
+        <ul className="space-y-3" aria-busy>
+          {Array.from({ length: 6 }, (_, i) => (
+            <li key={i} className="rounded-[var(--radius-panel)] border border-line bg-surface-1 p-4">
+              <Skeleton className="mb-2 h-3 w-32" />
+              <Skeleton className="mb-2 h-5 w-full" />
+              <Skeleton className="h-4 w-2/3" />
+            </li>
+          ))}
+        </ul>
+      ) : news.isError && !items.length ? (
+        <ErrorNote error={news.error} what="the news" />
+      ) : !shown.length ? (
+        <EmptyState icon={<Newspaper className="size-6 text-ink-3" aria-hidden />} title={t("No stories right now")}>
+          {t("Check back soon.")}
+        </EmptyState>
+      ) : (
+        <ul className="space-y-3">
+          {shown.map((item) => (
+            <NewsCard key={item.id} item={item} now={now} />
+          ))}
+        </ul>
+      )}
+
+      {news.data && (
+        <p className="mt-5 text-xs text-ink-3">
+          {t("From NOAA, NASA Earth Observatory, Yale Climate Connections and outlets found by Google News. Stories open on the publisher's site.")}
+          {news.data.unavailable.length > 0 && ` ${t("Not available right now: {sources}.", { sources: news.data.unavailable.join(", ") })}`}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function NewsCard({ item, now }: { item: NewsItem; now: number }) {
+  const t = useT();
+  const when = Date.parse(item.published);
+  return (
+    <li>
+      <a
+        href={item.url}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="group block rounded-[var(--radius-panel)] border border-line bg-surface-1 p-4 transition-colors hover:border-line-strong hover:bg-surface-2"
+      >
+        <p className="flex items-center gap-1.5 text-xs text-ink-3">
+          <span className="truncate font-medium text-ink-2">{item.publisher}</span>
+          <span aria-hidden>·</span>
+          <time dateTime={item.published} className="shrink-0 tabular">
+            {timeAgo(when, now, t)}
+          </time>
+          <ExternalLink className="ml-auto size-3.5 shrink-0 opacity-60 group-hover:opacity-100" aria-hidden />
+        </p>
+        <h2 className="mt-1 text-[15px] leading-snug font-semibold text-ink group-hover:underline sm:text-base">{item.title}</h2>
+        {item.summary && <p className="mt-1.5 line-clamp-2 text-sm text-ink-2">{item.summary}</p>}
+        {item.topics.length > 0 && (
+          <p className="mt-2 flex flex-wrap gap-1">
+            {item.topics.slice(0, 3).map((x) => (
+              <span key={x} className="rounded-full bg-surface-3 px-2 py-0.5 text-[11px] font-medium text-ink-2">
+                {t(TOPIC_LABEL[x])}
+              </span>
+            ))}
+          </p>
+        )}
+        <span className="sr-only">{t("(opens in a new tab)")}</span>
+      </a>
+    </li>
+  );
+}

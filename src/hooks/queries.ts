@@ -38,6 +38,7 @@ import type { ForecasterNotesResponse } from "@/lib/feeds/forecaster-notes";
 import type { WildfiresResponse } from "@/lib/feeds/wildfires";
 import type { HazardsResponse } from "@/lib/feeds/hazards";
 import type { AlertTextResponse } from "@/lib/feeds/alerts";
+import type { NewsResponse } from "@/lib/feeds/news";
 import type { WeatherAlert } from "@/lib/api/types";
 import type { SpotterWarningsResponse } from "@/lib/warngen/schema";
 import type { ChasersResponse } from "@/lib/chasers";
@@ -66,6 +67,7 @@ export const qk = {
   scans: (site: string, product: string, minutes: number, end: number | null = null) => ["scans", site, product, minutes, end] as const,
   products: (site: string) => ["products", site] as const,
   kp: ["kp"] as const,
+  news: ["news"] as const,
   rivers: (p: LatLon) => ["rivers", r2(p.lat), r2(p.lon)] as const,
   gnss: (p: LatLon) => ["gnss", q4(p.lat), q4(p.lon)] as const,
   outlook: (day: number, kind: OutlookKind) => ["outlook", day, kind] as const,
@@ -261,6 +263,16 @@ export function useRadarProducts(site: string | null) {
     enabled: !!site,
     staleTime: 10 * 60_000,
     retry: 1,
+  });
+}
+
+/** The newest weather stories (refreshed every 10 minutes while the page is open). */
+export function useNews() {
+  return useQuery({
+    queryKey: qk.news,
+    queryFn: ({ signal }) => getJson<NewsResponse>("/api/news", { signal, timeoutMs: 25_000 }),
+    refetchInterval: 10 * 60_000,
+    staleTime: 5 * 60_000,
   });
 }
 
