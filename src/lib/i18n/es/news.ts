@@ -17,4 +17,10 @@ export const NEWS: Record<string, string> = {
     "De NOAA, NASA Earth Observatory, Yale Climate Connections y medios encontrados por Google News. Las noticias se abren en el sitio de quien las publica.",
   "Not available right now: {sources}.": "No disponible por ahora: {sources}.",
   "(opens in a new tab)": "(se abre en una pestaña nueva)",
+  "Read here": "Leer aquí",
+  "This story isn't available anymore": "Esta noticia ya no está disponible",
+  "Stories stay in the news for a week.": "Las noticias se quedan una semana.",
+  "This story was published by {publisher}, a U.S. government agency. Its text is in the public domain.":
+    "Esta noticia la publicó {publisher}, una agencia del gobierno de EE. UU. Su texto es de dominio público.",
+  "Read the original, with photos, at {publisher}": "Lee el original, con fotos, en {publisher}",
 };
