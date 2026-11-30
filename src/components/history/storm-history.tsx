@@ -1,0 +1,590 @@
+"use client";
+
+import { useQuery } from "@tanstack/react-query";
+import { CalendarDays, ExternalLink, Link2, MapPin, Printer, Radar, Search } from "lucide-react";
+import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
+import { useStormHistory } from "@/hooks/queries";
+import { getJson } from "@/lib/api/http";
+import { searchPlaces } from "@/lib/api/open-meteo";
+import { looksLikeAddress, titleCase, type AddressResponse } from "@/lib/feeds/address";
+import { FIRST_DATE, NEAR_KM, REPORT_RADIUS_MI, hailSizeName, radarImageUrl, timelineSlots, type StormHistory } from "@/lib/feeds/storm-history-parse";
+import { eventName } from "@/lib/i18n/nws-events";
+import { localeFor, type Lang } from "@/lib/i18n/lang";
+import { useLang, useT } from "@/lib/i18n/use-t";
+import { getSite } from "@/lib/radar/site-utils";
+import { cn } from "@/lib/utils";
+import { useAppStore } from "@/store/app-store";
+import { Button } from "../ui/button";
+import { EmptyState, ErrorNote, Skeleton } from "../ui/misc";
+import { Panel } from "../ui/panel";
+
+const INPUT = "h-9 w-full min-w-0 rounded-[var(--radius-control)] border border-line bg-surface-2 px-3 text-sm text-ink outline-none focus:border-accent pointer-coarse:h-11";
+
+interface Query {
+  lat: number;
+  lon: number;
+  name: string;
+  date: string;
+}
+
+/** The report's query from the URL (?lat=&lon=&name=&date=), so a report can be shared, bookmarked and reloaded. */
+function readQuery(sp: URLSearchParams): Query | null {
+  const lat = Number(sp.get("lat"));
+  const lon = Number(sp.get("lon"));
+  const date = sp.get("date") ?? "";
+  if (!sp.get("lat") || !sp.get("lon") || !(Math.abs(lat) <= 90 && Math.abs(lon) <= 180) || !/^\d{4}-\d\d-\d\d$/.test(date)) return null;
+  return {
+    lat,
+    lon,
+    date,
+    name: sp.get("name")?.slice(0, 120) || `${lat.toFixed(3)}, ${lon.toFixed(3)}`,
+  };
+}
+
+/** Today in the device's zone, as a date input holds it. */
+function today(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+
+/** Address or place → a report query; date picker; the report below. */
+export function StormHistoryReport() {
+  const sp = useSearchParams();
+  const query = useMemo(() => readQuery(new URLSearchParams(sp.toString())), [sp]);
+  const history = useStormHistory(query);
+  const t = useT();
+
+  return (
+    <div>
+      <QueryForm query={query} />
+      {!query ? (
+        <Panel className="print:hidden">
+          <EmptyState icon={<CalendarDays className="size-6 text-ink-3" aria-hidden />} title={t("Pick a place and a day")}>
+            {t("Search an address, town or city, choose the date of the storm, and make the report.")}
+          </EmptyState>
+        </Panel>
+      ) : history.isPending ? (
+        <div className="space-y-3" aria-busy="true">
+          <Skeleton className="h-24 w-full" />
+          <Skeleton className="h-64 w-full" />
+          <Skeleton className="h-40 w-full" />
+        </div>
+      ) : history.isError ? (
+        <ErrorNote error={history.error} what="the storm history" />
+      ) : (
+        <Report query={query} h={history.data} />
+      )}
+    </div>
+  );
+}
+
+// ─── The form ───────────────────────────────────────────────────────────────
+
+interface Choice {
+  key: string;
+  label: string;
+  lat: number;
+  lon: number;
+}
+
+function QueryForm({ query }: { query: Query | null }) {
+  const t = useT();
+  const router = useRouter();
+  const pathname = usePathname();
+  const location = useAppStore((s) => s.location);
+  const [place, setPlace] = useState<Choice | null>(() =>
+    query
+      ? { key: "q", label: query.name, lat: query.lat, lon: query.lon }
+      : {
+          key: "here",
+          label: location.name,
+          lat: location.lat,
+          lon: location.lon,
+        },
+  );
+  const [editing, setEditing] = useState(!place);
+  const [text, setText] = useState("");
+  const [term, setTerm] = useState("");
+  const [date, setDate] = useState(query?.date ?? "");
+  const max = today();
+
+  useEffect(() => {
+    const timer = setTimeout(() => setTerm(text.trim()), 300);
+    return () => clearTimeout(timer);
+  }, [text]);
+
+  const places = useQuery({
+    queryKey: ["place-search", term],
+    queryFn: ({ signal }) => searchPlaces(term, signal),
+    enabled: term.length >= 2,
+    staleTime: 60_000,
+  });
+  const addressQuery = looksLikeAddress(term);
+  const addresses = useQuery({
+    queryKey: ["address", term.toLowerCase()],
+    queryFn: ({ signal }) =>
+      getJson<AddressResponse>(`/api/address?q=${encodeURIComponent(term)}`, {
+        signal,
+        timeoutMs: 20_000,
+      }),
+    enabled: addressQuery && term.length >= 5,
+    staleTime: 10 * 60_000,
+  });
+
+  const choices: Choice[] = [
+    ...(addresses.data?.matches ?? []).map((m, i) => ({
+      key: `a${i}`,
+      label: titleCase(m.address),
+      lat: m.lat,
+      lon: m.lon,
+    })),
+    ...(places.data ?? []).map((r) => ({
+      key: r.id,
+      label: [r.name, r.countryCode === "US" ? r.region : r.country].filter(Boolean).join(", "),
+      lat: r.lat,
+      lon: r.lon,
+    })),
+  ];
+  const searching = term.length >= 2 && (places.isLoading || (addressQuery && addresses.isLoading));
+  const validDate = /^\d{4}-\d\d-\d\d$/.test(date) && date >= FIRST_DATE && date <= max;
+
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!place || !validDate) return;
+    const next = new URLSearchParams({
+      lat: place.lat.toFixed(4),
+      lon: place.lon.toFixed(4),
+      name: place.label,
+      date,
+    });
+    router.replace(`${pathname}?${next}`, { scroll: false });
+  };
+
+  return (
+    <form onSubmit={submit} className="mb-5 rounded-[var(--radius-panel)] border border-line bg-surface-1 p-3 sm:p-4 print:hidden" aria-label={t("Storm history report")}>
+      <div className="grid gap-3 sm:grid-cols-[1fr_11rem]">
+        <div className="min-w-0">
+          <label htmlFor="history-place" className="label mb-1.5 block">
+            {t("Address or place")}
+          </label>
+          {place && !editing ? (
+            <button
+              type="button"
+              onClick={() => setEditing(true)}
+              className="flex h-9 w-full min-w-0 items-center gap-2 rounded-[var(--radius-control)] border border-line bg-surface-2 px-3 text-left text-sm text-ink hover:border-line-strong pointer-coarse:h-11"
+            >
+              <MapPin className="size-4 shrink-0 text-ink-3" aria-hidden />
+              <span className="min-w-0 flex-1 truncate">{place.label}</span>
+              <span className="shrink-0 text-xs text-ink-3">{t("Change")}</span>
+            </button>
+          ) : (
+            <div className="relative">
+              <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-3" aria-hidden />
+              <input
+                id="history-place"
+                autoFocus={!!place}
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Escape" && place) {
+                    setText("");
+                    setEditing(false);
+                  }
+                }}
+                placeholder={t("123 Main St, Springfield, IL, or a town")}
+                className={`${INPUT} pl-9`}
+                autoComplete="off"
+              />
+            </div>
+          )}
+          {editing && term.length >= 2 && (
+            <ul className="mt-1 max-h-64 divide-y divide-line overflow-y-auto rounded-[var(--radius-control)] border border-line">
+              {searching && (
+                <li className="p-2">
+                  <Skeleton className="h-5 w-40" />
+                </li>
+              )}
+              {!searching && choices.length === 0 && (
+                <li className="px-3 py-2 text-xs text-ink-3">
+                  {t("No places match “{term}”.", { term })} {addressQuery ? null : t("For a street address, start with the house number.")}
+                </li>
+              )}
+              {choices.map((c) => (
+                <li key={c.key}>
+                  <button
+                    type="button"
+                    className="flex min-h-9 w-full items-center gap-2 px-3 text-left text-sm text-ink hover:bg-surface-2 pointer-coarse:min-h-11"
+                    onClick={() => {
+                      setPlace(c);
+                      setText("");
+                      setEditing(false);
+                    }}
+                  >
+                    <MapPin className="size-4 shrink-0 text-ink-3" aria-hidden />
+                    <span className="truncate">{c.label}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+        <div>
+          <label htmlFor="history-date" className="label mb-1.5 block">
+            {t("Date of the storm")}
+          </label>
+          <input id="history-date" type="date" min={FIRST_DATE} max={max} value={date} onChange={(e) => setDate(e.target.value)} className={INPUT} required />
+        </div>
+      </div>
+      <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+        <Button type="submit" variant="primary" disabled={!place || !validDate}>
+          {t("Make the report")}
+        </Button>
+        <p className="text-xs text-ink-3">{t("Any day since {year}. A storm day runs from 12:00 to 12:00 UTC, early morning to early morning in the U.S.", { year: FIRST_DATE.slice(0, 4) })}</p>
+      </div>
+    </form>
+  );
+}
+
+
+// ─── The report ─────────────────────────────────────────────────────────────
+
+function Report({ query, h }: { query: Query; h: StormHistory }) {
+  const t = useT();
+  const lang = useLang();
+  const units = useAppStore((s) => s.units);
+  const locale = localeFor(lang);
+  const zone = h.timeZone ?? undefined;
+  const [copied, setCopied] = useState(false);
+
+  const time = (iso: string, withDay = false) =>
+    new Intl.DateTimeFormat(locale, {
+      timeZone: zone,
+      hour: "numeric",
+      minute: "2-digit",
+      timeZoneName: "short",
+      ...(withDay && { month: "short", day: "numeric" }),
+    }).format(Date.parse(iso));
+  const longDate = new Intl.DateTimeFormat(locale, {
+    timeZone: "UTC",
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+  }).format(Date.parse(`${h.date}T12:00:00Z`));
+  const metric = units.precip === "mm";
+  const hailText = (inches: number) => (metric ? `${Math.round(inches * 25.4)} mm` : `${inches.toFixed(2)} in`);
+  const miles = units.distance === "mi";
+  const dist = (km: number) => (miles ? `${(km / 1.609344).toFixed(1)} mi` : `${km.toFixed(1)} km`);
+  const near = miles ? `${Math.round(NEAR_KM / 1.609344)} mi` : `${NEAR_KM} km`;
+  const radius = miles ? `${REPORT_RADIUS_MI} mi` : `${Math.round(REPORT_RADIUS_MI * 1.609344)} km`;
+  const sizeName = (inches: number) => {
+    const n = hailSizeName(inches);
+    return n ? t(n) : null;
+  };
+  const radarName = (icao: string) => {
+    const s = getSite(icao);
+    return s ? `${icao}, ${s.place}, ${s.state}` : icao;
+  };
+
+  const verdict = h.hail
+    ? h.hail.inches >= 1
+      ? t("Radar estimated hail up to {size} ({name}) in storms that passed over this place.", {
+          size: hailText(h.hail.inches),
+          name: sizeName(h.hail.inches) ?? "",
+        })
+      : t("Radar estimated small hail, up to {size}, in storms that passed over this place.", { size: hailText(h.hail.inches) })
+    : h.missing.includes("radar")
+      ? t("The radar's hail estimates couldn't be read right now.")
+      : t("Radar didn't estimate hail in any storm that passed within {near} of this place.", { near });
+
+  const radarLink = h.peak
+    ? `/?${new URLSearchParams({ mode: "severe", lat: h.place.lat.toFixed(4), lon: h.place.lon.toFixed(4), name: query.name, at: new Date(Math.floor(Date.parse(h.peak) / 60_000) * 60_000).toISOString().slice(0, 16) + "Z" })}`
+    : null;
+
+  const copyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      /* the address bar still has it */
+    }
+  };
+
+  return (
+    <article className="space-y-4 print:space-y-3" aria-labelledby="history-title">
+      <header className="rounded-[var(--radius-panel)] border border-line bg-surface-1 p-4 print:border-0 print:p-0">
+        <p className="label">{t("Storm history report")}</p>
+        <h2 id="history-title" className="mt-1 text-lg font-semibold text-ink sm:text-xl">
+          {query.name}
+        </h2>
+        <p className="mt-0.5 text-sm text-ink-2">
+          {longDate} · {h.place.lat.toFixed(3)}, {h.place.lon.toFixed(3)}
+        </p>
+        <p className="mt-0.5 text-xs text-ink-3">
+          {t("Storm day: {start} to {end}", {
+            start: time(h.start, true),
+            end: time(h.end, true),
+          })}
+        </p>
+        <p className="mt-3 text-[15px] leading-relaxed text-ink">{verdict}</p>
+        <div className="mt-3 flex flex-wrap gap-2 print:hidden">
+          <Button size="sm" variant="secondary" onClick={() => window.print()}>
+            <Printer className="size-4" aria-hidden /> {t("Print or save as PDF")}
+          </Button>
+          <Button size="sm" variant="ghost" onClick={copyLink}>
+            <Link2 className="size-4" aria-hidden /> {copied ? t("Link copied") : t("Copy link")}
+          </Button>
+        </div>
+      </header>
+
+      {h.missing.length > 0 && (
+        <p className="rounded-[var(--radius-control)] border border-caution/40 bg-caution/10 px-3 py-2 text-xs text-ink-2">
+          {t("Not available right now: {sources}.", {
+            sources: h.missing.map((m) => t(MISSING[m] ?? m)).join(", "),
+          })}
+        </p>
+      )}
+
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 print:grid-cols-4">
+        <Tile label={t("Radar hail estimate")} value={h.hail ? hailText(h.hail.inches) : t("None")} sub={h.hail ? sizeName(h.hail.inches) : t("within {near}", { near })} />
+        <Tile
+          label={t("Largest hail reported")}
+          value={h.largestHailReport?.magnitude != null ? hailText(h.largestHailReport.magnitude) : t("None")}
+          sub={
+            h.largestHailReport
+              ? t("{distance} away", {
+                  distance: dist(h.largestHailReport.distanceMi * 1.609344),
+                })
+              : t("within {radius}", { radius })
+          }
+        />
+        <Tile label={t("Warnings here")} value={String(h.warnings.length)} sub={h.warnings.length ? warningSummary(h, lang) : t("None covered this place")} />
+        <Tile label={t("Storm reports")} value={String(h.reports.length)} sub={t("within {radius}", { radius })} />
+      </div>
+
+      {h.peak && (
+        <Panel className="break-inside-avoid" title={t("Radar at the peak")} subtitle={time(h.peak, true)}>
+          <figure>
+            <div className="relative overflow-hidden rounded-[var(--radius-control)] border border-line bg-surface-2">
+              {/* eslint-disable-next-line @next/next/no-img-element -- a remote, generated picture */}
+              <img
+                src={radarImageUrl(h.place, h.peak)}
+                alt={t("Radar reflectivity around {place} at {time}", {
+                  place: query.name,
+                  time: time(h.peak),
+                })}
+                width={800}
+                height={600}
+                className="block h-auto w-full"
+              />
+              <span
+                aria-hidden
+                className="pointer-events-none absolute top-1/2 left-1/2 size-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow-[0_0_0_2px_rgb(0_0_0/0.6)]"
+              />
+            </div>
+            <figcaption className="mt-2 text-xs text-ink-3">{t("NEXRAD base reflectivity and the warnings in effect, about 110 km across. The circle marks the place.")}</figcaption>
+          </figure>
+          {radarLink && (
+            <Link href={radarLink} className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-accent hover:underline print:hidden">
+              <Radar className="size-4" aria-hidden /> {t("Play the radar from this moment")}
+            </Link>
+          )}
+        </Panel>
+      )}
+
+      {h.timeline.length > 0 && (
+        <Panel className="break-inside-avoid" title={t("Radar hail estimates over the day")} subtitle={t("Every 10 minutes, storms within {near}", { near })}>
+          <HailTimeline h={h} time={time} hailText={hailText} />
+          {h.hail && (
+            <p className="mt-3 text-xs text-ink-3">
+              {t("Peak: {size} at {time}, from {radar}, in a storm {distance} from the place (probability of severe hail {posh}%).", {
+                size: hailText(h.hail.inches),
+                time: time(h.hail.time),
+                radar: radarName(h.hail.radar),
+                distance: dist(h.hail.distanceKm),
+                posh: h.hail.posh ?? 0,
+              })}
+            </p>
+          )}
+        </Panel>
+      )}
+
+      <Panel title={t("Storm reports nearby")} subtitle={t("Official National Weather Service reports within {radius}", { radius })}>
+        {h.reports.length === 0 ? (
+          <p className="text-sm text-ink-3">{h.missing.includes("reports") ? t("The storm reports couldn't be read right now.") : t("No storm reports within {radius} that day.", { radius })}</p>
+        ) : (
+          <ul className="-mx-1 divide-y divide-line">
+            {h.reports.map((r) => (
+              <li key={r.id} className="px-1 py-2 break-inside-avoid">
+                <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                  <span className="text-sm font-medium text-ink">{reportLabel(r, hailText, t)}</span>
+                  <span className="text-xs text-ink-3 tabular">{time(r.time)}</span>
+                  <span className="ml-auto text-xs text-ink-2 tabular">
+                    {t("{distance} away", {
+                      distance: dist(r.distanceMi * 1.609344),
+                    })}
+                  </span>
+                </div>
+                <p className="text-xs text-ink-2">
+                  {[r.place, r.county && `${r.county} ${t("County")}`, r.state].filter(Boolean).join(", ")}
+                  {r.source ? ` · ${r.source}` : ""}
+                </p>
+                {r.remark && <p className="mt-0.5 text-xs text-ink-3">{r.remark}</p>}
+              </li>
+            ))}
+          </ul>
+        )}
+      </Panel>
+
+      <Panel title={t("Warnings that covered this place")} subtitle={t("National Weather Service storm-based warnings")}>
+        {h.warnings.length === 0 ? (
+          <p className="text-sm text-ink-3">{h.missing.includes("warnings") ? t("The warnings couldn't be read right now.") : t("No warning covered this place that day.")}</p>
+        ) : (
+          <ul className="-mx-1 divide-y divide-line">
+            {h.warnings.map((w) => (
+              <li key={`${w.office}-${w.phenomena}-${w.issued}`} className="px-1 py-2 break-inside-avoid">
+                <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                  <span className={cn("text-sm font-medium", w.phenomena === "TO" ? "text-nogo" : "text-ink")}>{eventName(lang, w.name)}</span>
+                  <span className="text-xs text-ink-3 tabular">
+                    {time(w.issued)} – {time(w.expires)}
+                  </span>
+                </div>
+                <p className="text-xs text-ink-2">
+                  {[
+                    t("NWS {office}", { office: w.office }),
+                    w.hailInches != null && t("hail up to {size}", { size: hailText(w.hailInches) }),
+                    w.windMph != null && t("wind gusts to {mph} mph", { mph: w.windMph }),
+                    w.tornado && t("tornado: {tag}", { tag: t(w.tornado.toLowerCase()) }),
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </p>
+                {w.url && (
+                  <a href={w.url} target="_blank" rel="noopener noreferrer" className="mt-0.5 inline-flex items-center gap-1 text-xs text-accent hover:underline print:hidden">
+                    {t("The warning's text and map")} <ExternalLink className="size-3" aria-hidden />
+                  </a>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </Panel>
+
+      <footer className="space-y-2 text-xs leading-relaxed text-ink-3">
+        <p>
+          {t(
+            "Radar hail sizes are estimates from the NEXRAD hail detection algorithm for storm cells whose center passed within {near}. They can be off by an inch or more, and hail falls in narrow swaths, so a spot a mile away can see something different. Storm reports are what spotters, officials and the public told the National Weather Service; most hail is never reported.",
+            { near },
+          )}
+        </p>
+        <p>
+          {t(
+            "This report is not an official record. The official one is NOAA's Storm Events Database, published a few months after each storm. For an insurance claim, ask what your insurer accepts.",
+          )}
+        </p>
+        <p>
+          {t("Sources: NWS storm reports, warnings and NEXRAD storm attributes via the Iowa Environmental Mesonet. Radars read: {radars}.", {
+            radars: h.radars.length ? h.radars.join(", ") : t("none in range"),
+          })}{" "}
+          {t("Made with Storm Central on {date}.", {
+            date: new Intl.DateTimeFormat(locale, { dateStyle: "long" }).format(new Date()),
+          })}
+        </p>
+      </footer>
+    </article>
+  );
+}
+
+const MISSING: Record<string, string> = {
+  radar: "radar hail estimates",
+  reports: "storm reports",
+  warnings: "warnings",
+};
+
+function Tile({ label, value, sub }: { label: string; value: string; sub: string | null }) {
+  return (
+    <div className="min-w-0 rounded-[var(--radius-panel)] border border-line bg-surface-1 p-3 break-inside-avoid">
+      <p className="label">{label}</p>
+      <p className="mt-0.5 text-xl font-semibold text-ink tabular">{value}</p>
+      {sub && <p className="truncate text-xs text-ink-3">{sub}</p>}
+    </div>
+  );
+}
+
+function warningSummary(h: StormHistory, lang: Lang): string {
+  const counts = new Map<string, number>();
+  for (const w of h.warnings) counts.set(w.name, (counts.get(w.name) ?? 0) + 1);
+  return [...counts].map(([name, n]) => (n > 1 ? `${eventName(lang, name)} ×${n}` : eventName(lang, name))).join(", ");
+}
+
+const REPORT_KIND: Record<StormHistory["reports"][number]["kind"], string> = {
+  tornado: "Tornado",
+  funnel: "Funnel cloud",
+  hail: "Hail",
+  wind: "Wind gust",
+  "wind-damage": "Wind damage",
+  flood: "Flooding",
+  rain: "Heavy rain",
+  snow: "Snow",
+  other: "",
+};
+
+function reportLabel(r: StormHistory["reports"][number], hailText: (i: number) => string, t: ReturnType<typeof useT>): string {
+  if (r.kind === "hail" && r.magnitude != null) return t("Hail {size}", { size: hailText(r.magnitude) });
+  if ((r.kind === "wind" || r.kind === "wind-damage") && r.magnitude != null && r.unit === "MPH") return t("Wind gust {mph} mph", { mph: Math.round(r.magnitude) });
+  const known = REPORT_KIND[r.kind];
+  return known ? t(known) : r.typeText.charAt(0) + r.typeText.slice(1).toLowerCase();
+}
+
+
+/** Bars: the largest hail estimate per 10 minutes. One series, so no legend; each bar names its value on hover and for screen readers. */
+function HailTimeline({ h, time, hailText }: { h: StormHistory; time: (iso: string) => string; hailText: (i: number) => string }) {
+  const t = useT();
+  const slots = timelineSlots(h.timeline);
+  const ceiling = Math.ceil(Math.max(1, ...h.timeline.map((b) => b.inches)));
+  // The severe-hail line (1 inch), when the scale goes past it.
+  const severe = ceiling > 1 ? 100 / ceiling : null;
+  return (
+    <div>
+      <div className="relative flex h-32 items-end gap-px border-b border-line-strong" role="img" aria-label={t("Radar hail estimates over the day")}>
+        {severe != null && (
+          <div aria-hidden className="pointer-events-none absolute inset-x-0 border-t border-dashed border-line-strong" style={{ bottom: `${severe}%` }}>
+            <span className="absolute -top-4 right-0 text-[10px] text-ink-3">{t("severe (1 in)")}</span>
+          </div>
+        )}
+        {slots.map((b) => (
+          <div key={b.time} className="flex h-full min-w-0 flex-1 items-end" title={b.inches != null ? `${time(b.time)}: ${hailText(b.inches)}` : undefined}>
+            {b.inches != null && (
+              <div
+                className="w-full max-w-6 rounded-t-[4px] bg-accent"
+                style={{
+                  height: `${Math.max(2, (b.inches / ceiling) * 100)}%`,
+                }}
+              />
+            )}
+          </div>
+        ))}
+      </div>
+      <div className="mt-1 flex justify-between text-[11px] text-ink-3 tabular">
+        <span>{time(slots[0]!.time)}</span>
+        <span>{t("Top of scale: {size}", { size: hailText(ceiling) })}</span>
+        <span>{time(slots.at(-1)!.time)}</span>
+      </div>
+      <table className="sr-only">
+        <caption>{t("Radar hail estimates over the day")}</caption>
+        <tbody>
+          {h.timeline.map((b) => (
+            <tr key={b.time}>
+              <th scope="row">{time(b.time)}</th>
+              <td>{hailText(b.inches)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}

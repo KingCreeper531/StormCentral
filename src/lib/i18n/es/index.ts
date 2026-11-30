@@ -37,6 +37,7 @@ import { COMMON } from "./common";
 import { COMMUNITY } from "./community";
 import { DAILY } from "./daily";
 import { GUIDE } from "./guide";
+import { HISTORY } from "./history";
 import { LIB } from "./lib";
 import { MAP } from "./map";
 import { MARINE } from "./marine";
@@ -65,4 +66,5 @@ export const ES: Readonly<Record<string, string>> = {
   ...GUIDE,
   ...AVIATION,
   ...NEWS,
+  ...HISTORY,
 };

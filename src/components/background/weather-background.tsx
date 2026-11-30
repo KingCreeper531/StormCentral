@@ -145,7 +145,7 @@ export function WeatherBackground({ lat, lon, code, cloudPct, windMs, windDirDeg
   return (
     <div
       aria-hidden
-      className="pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-canvas transition-opacity duration-700"
+      className="pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-canvas transition-opacity duration-700 print:hidden"
       style={{ opacity: hidden ? 0 : 1 }}
     >
       <AnimatePresence initial={false} custom={instant}>

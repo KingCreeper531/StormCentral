@@ -39,6 +39,7 @@ import type { WildfiresResponse } from "@/lib/feeds/wildfires";
 import type { HazardsResponse } from "@/lib/feeds/hazards";
 import type { AlertTextResponse } from "@/lib/feeds/alerts";
 import type { NewsResponse } from "@/lib/feeds/news";
+import type { StormHistory } from "@/lib/feeds/storm-history";
 import type { WeatherAlert } from "@/lib/api/types";
 import type { SpotterWarningsResponse } from "@/lib/warngen/schema";
 import type { ChasersResponse } from "@/lib/chasers";
@@ -68,6 +69,7 @@ export const qk = {
   products: (site: string) => ["products", site] as const,
   kp: ["kp"] as const,
   news: ["news"] as const,
+  stormHistory: (lat: number, lon: number, date: string) => ["storm-history", lat.toFixed(2), lon.toFixed(2), date] as const,
   rivers: (p: LatLon) => ["rivers", r2(p.lat), r2(p.lon)] as const,
   gnss: (p: LatLon) => ["gnss", q4(p.lat), q4(p.lon)] as const,
   outlook: (day: number, kind: OutlookKind) => ["outlook", day, kind] as const,
@@ -273,6 +275,17 @@ export function useNews() {
     queryFn: ({ signal }) => getJson<NewsResponse>("/api/news", { signal, timeoutMs: 25_000 }),
     refetchInterval: 10 * 60_000,
     staleTime: 5 * 60_000,
+  });
+}
+
+/** One place's storm history on one storm day (/history). Past days don't change, so it's kept for the session. */
+export function useStormHistory(q: { lat: number; lon: number; date: string } | null) {
+  return useQuery({
+    queryKey: q ? qk.stormHistory(q.lat, q.lon, q.date) : ["storm-history", "none"],
+    queryFn: ({ signal }) => getJson<StormHistory>(`/api/storm-history?lat=${q!.lat.toFixed(4)}&lon=${q!.lon.toFixed(4)}&date=${q!.date}`, { signal, timeoutMs: 45_000 }),
+    enabled: q != null,
+    staleTime: 10 * 60_000,
+    retry: 1,
   });
 }
 
