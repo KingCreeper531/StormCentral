@@ -74,11 +74,16 @@ describe("snow totals", () => {
     expect(s.states).toEqual(["LA", "FL", "TX"]);
   });
 
-  it("posts only after a real snow: 6 inches somewhere and 8 places with an inch", () => {
+  it("posts only after a big snow, a widespread one, or snow in the Deep South", () => {
+    // The Gulf Coast storm: 10.5 in in Louisiana.
     expect(isActive(s)).toBe(true);
-    expect(isActive(summarize(reports.slice(0, 9)))).toBe(true);
-    expect(isActive(summarize(reports.filter((r) => r.inches < 6)))).toBe(false);
-    expect(isActive(summarize(reports.slice(3)))).toBe(false); // 7 places with an inch
+    const at = (place: string, inches: number) => ({ top: [{ value: `${inches} in`, inches, place, lat: 0, lon: 0 }] });
+    const sum = (over: object) => ({ ...s, inch: 3, six: 0, foot: 0, ...over });
+    expect(isActive(sum(at("Soda Springs, CA", 20)))).toBe(false); // one mountain total
+    expect(isActive(sum({ ...at("Soda Springs, CA", 20), inch: 25 }))).toBe(true);
+    expect(isActive(sum({ ...at("Buffalo, NY", 8), six: 10 }))).toBe(true);
+    expect(isActive(sum(at("Mobile, AL", 4)))).toBe(true);
+    expect(isActive(sum(at("Mobile, AL", 3)))).toBe(false);
     expect(isActive(summarize([]))).toBe(false);
   });
 

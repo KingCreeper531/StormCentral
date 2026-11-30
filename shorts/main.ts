@@ -30,7 +30,7 @@
  *                          seasonal: the latest outlook, however old; snow: post even without a real snow
  *   SHORTS_SNOW_UNTIL      snow: end the 24 hours at this past time (ISO) instead of now, to make an old storm's (testing)
  *   SHORTS_REVIEW_UNTIL    review: end the week at this past time (ISO) instead of now, to make an old week's (testing)
- *   SHORTS_SKIP_QUIET=true outlook: no video on days without a severe risk; weekly: none for a week without one
+ *   SHORTS_SKIP_QUIET=true outlook: no video on days under SHORTS_OUTLOOK_MIN_LEVEL (default 2, Slight); weekly: none for a week without a risk
  *                          (on by default in the workflow: look-alike "nothing today" posts drag the channel down)
  *   SHORTS_VOICE=false     no narrator (otherwise edge-tts reads a script timed to the scenes; see voice.ts)
  *   SHORTS_VOICE_NAME      the narrator's voice (default en-US-AndrewNeural)
@@ -46,7 +46,8 @@
  *   SHORTS_BREAKING_EVENT  breaking: the event key to make first (from breaking-check.ts)
  *   SHORTS_HISTORY_DATE    history: make the video as if today were this date (YYYY-MM-DD; previews)
  *   SHORTS_LESSON          lesson: which lesson (number or id) instead of this week's
- *   SHORTS_STATE_DIR       fire, breaking: where yesterday's fire sizes and the posted events are kept (default shorts/.state)
+ *   SHORTS_STATE_DIR       where yesterday's fire sizes, breaking's posted events and each kind's recent posts
+ *                          (variety.ts: no repeats, a rotating look) are kept (default shorts/.state)
  *   SHORTS_OUT_DIR         where the MP4s and their metadata go (default shorts/out)
  *   SHORTS_FIXTURES        a folder of saved source files to use instead of fetching (testing)
  *   SHORTS_SAVE            a folder to save the fetched source files into (to make fixtures)
@@ -68,6 +69,7 @@ import { narration, type Cue } from "./narration";
 import { renderShort, renderStill } from "./render";
 import { livelyNarration } from "./script";
 import type { Kind, Video } from "./video";
+import { chooseVariety, freshTitle, readMemory, repeatOf, varietyData, writeMemory } from "./variety";
 import { addVoice, DEFAULT_VOICE, seconds } from "./voice";
 import { accessToken, addToPlaylist, credentialsFromEnv, setThumbnail, uploadVideo, YouTubeError, type VideoMeta } from "./youtube";
 
@@ -112,8 +114,28 @@ async function main() {
   const outDir = env.SHORTS_OUT_DIR || "shorts/out";
   mkdirSync(outDir, { recursive: true });
 
-  const videos = await make({ env, fixtures: env.SHORTS_FIXTURES || undefined, save: env.SHORTS_SAVE || undefined });
+  const made = await make({ env, fixtures: env.SHORTS_FIXTURES || undefined, save: env.SHORTS_SAVE || undefined });
+  // What this kind posted lately: the same news isn't posted again (manual runs make it anyway), and each post
+  // looks and reads a little differently from the last (variety.ts).
+  const stateDir = env.SHORTS_STATE_DIR || "shorts/.state";
+  const memory = readMemory(stateDir, kind);
+  const manual = env.SHORTS_LATEST === "1";
+  const videos = made.filter((v) => {
+    const seen = repeatOf(v, memory);
+    if (!seen) return true;
+    console.log(`${v.key}: the same news went up ${Math.round((Date.now() - seen.at) / 3_600_000)} h ago ("${seen.title}")${manual ? "; making it anyway (manual run)" : "; skipping it"}.`);
+    return manual;
+  });
   if (!videos.length) return console.log(`No ${kind} video this time.`);
+  const day = new Date().toISOString().slice(0, 10);
+  const chosen = new Map(
+    videos.map((v) => {
+      const c = chooseVariety(v, memory, day);
+      v.data = { ...v.data, variety: varietyData(v, c) };
+      v.title = freshTitle(v, c.titleStyle) ?? v.title;
+      return [v, c] as const;
+    }),
+  );
 
   const creds = credentialsFromEnv();
   const upload = env.SHORTS_UPLOAD === "1" && !!creds;
@@ -175,6 +197,9 @@ async function main() {
       const id = await uploadVideo(out, meta, token);
       // Recorded at once for the posted marker: whatever goes wrong later in the run, a backup run mustn't post it again.
       if (!uploaded++) setOutput("uploaded", "true");
+      const c = chosen.get(v)!;
+      memory.posts.push({ at: Date.now(), key: v.key, title: v.title, subject: v.repeat?.subject, fingerprint: v.repeat?.fingerprint, ...c });
+      writeMemory(stateDir, kind, memory);
       console.log(v.size ? `Uploaded → https://youtu.be/${id}` : `Uploaded → https://youtube.com/shorts/${id}`);
       if (thumb && existsSync(thumb)) {
         await setThumbnail(id, thumb, token).then(

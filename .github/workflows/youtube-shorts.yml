@@ -190,13 +190,16 @@ jobs:
       - name: Build
         if: steps.go.outputs.go == 'true'
         run: npx --yes esbuild@0.28.2 shorts/main.ts --bundle --platform=node --format=esm --target=node22 --external:playwright-core --outfile="$RUNNER_TEMP/shorts/shorts.mjs" --log-level=warning
-      # Fire: yesterday's fire sizes, to tell how much each fire grew.
+      # Each kind's memory (shorts/.state): its recent posts, so the same news isn't posted twice and each post
+      # looks different from the last (shorts/variety.ts); for fire also yesterday's sizes, to tell how much each grew.
       - uses: actions/cache/restore@v4
-        if: steps.go.outputs.go == 'true' && env.SHORTS_KIND == 'fire'
+        if: steps.go.outputs.go == 'true'
         with:
           path: shorts/.state
-          key: shorts-fire-state-${{ github.run_id }}
-          restore-keys: shorts-fire-state-
+          key: shorts-state-${{ env.SHORTS_KIND }}-${{ github.run_id }}
+          restore-keys: |
+            shorts-state-${{ env.SHORTS_KIND }}-
+            ${{ env.SHORTS_KIND == 'fire' && 'shorts-fire-state-' || format('shorts-state-{0}-', env.SHORTS_KIND) }}
       - name: Make the Short
         id: make
         if: steps.go.outputs.go == 'true'
@@ -210,6 +213,7 @@ jobs:
           SHORTS_LATEST: ${{ (github.event_name == 'workflow_dispatch' && !inputs.scheduled) && '1' || '0' }}
           SHORTS_PRIVACY: ${{ vars.SHORTS_PRIVACY || 'public' }}
           SHORTS_SKIP_QUIET: ${{ vars.SHORTS_SKIP_QUIET || 'true' }}
+          SHORTS_OUTLOOK_MIN_LEVEL: ${{ vars.SHORTS_OUTLOOK_MIN_LEVEL || '2' }}
           SHORTS_PLAYLISTS: ${{ vars.SHORTS_PLAYLISTS || 'true' }}
           SHORTS_VOICE: ${{ vars.SHORTS_VOICE || 'true' }}
           SHORTS_VOICE_NAME: ${{ vars.SHORTS_VOICE_NAME || 'en-US-AndrewNeural' }}
@@ -223,10 +227,10 @@ jobs:
           SHORTS_AI_COMPARE: ${{ (github.event_name == 'workflow_dispatch' && !inputs.scheduled && inputs.ai) && '1' || '0' }}
         run: node "$RUNNER_TEMP/shorts/shorts.mjs"
       - uses: actions/cache/save@v4
-        if: always() && env.SHORTS_KIND == 'fire' && hashFiles('shorts/.state/fire-sizes.json') != ''
+        if: always() && steps.go.outputs.go == 'true' && hashFiles('shorts/.state/*') != ''
         with:
           path: shorts/.state
-          key: shorts-fire-state-${{ github.run_id }}
+          key: shorts-state-${{ env.SHORTS_KIND }}-${{ github.run_id }}
       - uses: actions/upload-artifact@v4
         if: always() && hashFiles('shorts/out/*.mp4') != ''
         with:

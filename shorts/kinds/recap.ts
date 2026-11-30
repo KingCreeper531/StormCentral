@@ -13,7 +13,12 @@ const IEM_LSR = "https://mesonet.agron.iastate.edu/geojson/lsr.geojson";
 /** Severe: hail 1 inch or larger, wind gusts 58 mph or more, any thunderstorm wind damage, any tornado. */
 const SEVERE_HAIL_IN = 1;
 const SEVERE_WIND_MPH = 58;
-export const ACTIVE_TOTAL = 15;
+/**
+ * An active day, worth a Short: this many tornado reports, or this many severe reports in all. A single
+ * report (most days in the cool season) made a daily Short nobody watched (median 1 view, Nov 2026).
+ */
+export const ACTIVE_TORNADOES = 2;
+export const ACTIVE_TOTAL = 40;
 /** Beyond these, a report is a typo (a 65 mph gust filed as 65-inch hail, say): the records are 8 in and about 150 mph. */
 const MAX_HAIL_IN = 8;
 const MAX_WIND_MPH = 160;
@@ -98,7 +103,7 @@ export function summarize(reports: RecapReport[]): RecapSummary {
   return { counts, total: reports.length, states: top(byState, 4), tornadoStates: top(tornadoByState, 3), hail, wind };
 }
 
-export const isActive = (s: RecapSummary) => s.counts.tornado > 0 || s.total >= ACTIVE_TOTAL;
+export const isActive = (s: RecapSummary) => s.counts.tornado >= ACTIVE_TORNADOES || s.total >= ACTIVE_TOTAL;
 
 const n = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 const list = (items: string[], and = "and") => (items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} ${and} ${items.at(-1)}`);
@@ -174,7 +179,7 @@ export const recapKind: Kind = async (ctx) => {
   const s = summarize(reports);
   console.log(`Storm reports: ${s.counts.tornado} tornado, ${s.counts.wind} wind, ${s.counts.hail} hail (${s.total} severe).`);
   if (!isActive(s) && ctx.env.SHORTS_LATEST !== "1") {
-    console.log(`Not an active day (no tornado reports and under ${ACTIVE_TOTAL} severe reports); no video.`);
+    console.log(`Not an active day (under ${ACTIVE_TORNADOES} tornado reports and under ${ACTIVE_TOTAL} severe reports); no video.`);
     return [];
   }
   if (!reports.length) return [];

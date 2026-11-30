@@ -28,6 +28,12 @@
     accent: "#5b9cf6", land: "#111a2c", water: "#070d19", state: "rgba(200,215,240,0.22)",
     tornado: "#ff453a", wind: "#4c8dff", hail: "#30d158",
   };
+  // Each post's accent and the glow behind the map rotate (variety.ts), so no two in a row look the same.
+  const V = D.variety || {};
+  if (V.accent) C.accent = V.accent;
+  const GLOW = V.glow || "#0b1a36";
+  /** The question for the page's question card (and the narrator), or the page's own. */
+  const ask = (fallback) => V.question || fallback;
   const RISK_COLORS = { MARGINAL: "#66A366", SLIGHT: "#FFE066", ENHANCED: "#FFA366", MODERATE: "#E06666", HIGH: "#EE99EE" };
   const FONT = "SC Inter";
 
@@ -78,7 +84,7 @@
   function background() {
     ctx.fillStyle = C.bg; ctx.fillRect(0, 0, W, H);
     const g = ctx.createRadialGradient(W / 2, 600, 50, W / 2, 600, 1200);
-    g.addColorStop(0, "#0b1a36"); g.addColorStop(1, C.bg);
+    g.addColorStop(0, GLOW); g.addColorStop(1, C.bg);
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   }
 
@@ -102,18 +108,31 @@
       const g = ctx.createLinearGradient(0, 0, 0, 340);
       g.addColorStop(0, "rgba(3,6,13,0.95)"); g.addColorStop(1, "rgba(3,6,13,0)");
       ctx.fillStyle = g; ctx.fillRect(0, 0, W, 340);
+      // The layout rotates from post to post (variety.ts): 0 left-aligned, 1 centred, 2 on an accent band.
+      const layout = V.layout || 0;
+      const center = layout === 1, band = layout === 2;
+      const x = center ? W / 2 : 56, align = center ? "center" : "left";
       // The first line big, the second (often a place name, which can be long) a size down; each fits on its own.
       const sizes = hook.map((l, i) => fitSize(l, W - 112, i === 0 ? (hook.length > 1 ? 100 : 116) : 72, 800));
       const y0 = hook.length > 1 ? 104 : 140;
-      text(kicker, 56, y0, { size: 30, weight: 800, color: kickerColor, spacing: 4 });
+      if (band) {
+        // The kicker on a chip in the accent colour, the first line in it too.
+        ctx.font = `800 30px "${FONT}"`;
+        const kw = ctx.measureText(kicker).width + kicker.length * 4 + 36;
+        rr(40, y0 - 38, kw, 52, 14); ctx.fillStyle = kickerColor; ctx.fill();
+        text(kicker, 58, y0, { size: 30, weight: 800, color: "#06101f", spacing: 4 });
+      } else {
+        text(kicker, x, y0, { size: 30, weight: 800, color: kickerColor, spacing: 4, align });
+        if (center) { rr(W / 2 - 60, y0 + 14, 120, 6, 3); ctx.fillStyle = kickerColor; ctx.fill(); }
+      }
       // The lines land with a small push in, but are fully there from the first frame (the thumbnail).
       const push = 1 + 0.04 * (1 - easeOut(seg(t, 0, 0.6)));
-      let y = y0 + 14;
+      let y = y0 + (center ? 24 : 14) + (band ? 10 : 0);
       hook.forEach((l, i) => {
         y += sizes[i] * 1.02;
         ctx.save();
-        ctx.translate(56, y); ctx.scale(push, push); ctx.translate(-56, -y);
-        text(l, 56, y, { size: sizes[i], weight: 800, color: i === 0 ? C.ink : "#cfd8e6", spacing: -1 });
+        ctx.translate(x, y); ctx.scale(push, push); ctx.translate(-x, -y);
+        text(l, x, y, { size: sizes[i], weight: 800, color: i === 0 ? (band ? kickerColor : C.ink) : "#cfd8e6", spacing: -1, align });
         ctx.restore();
       });
       ctx.restore();
@@ -136,6 +155,7 @@
    * a box { x, y, w, h } of the page's own.
    */
   function question(t, t0, t1, q, { at = "panel", color = C.accent, sub = null } = {}) {
+    q = ask(q);
     const a = easeOut(seg(t, t0, t0 + 0.25)) * (1 - easeOut(seg(t, t1 - 0.3, t1)));
     if (a <= 0) return;
     const box = at === "map" ? MAP : at === "panel" ? PANEL : at;

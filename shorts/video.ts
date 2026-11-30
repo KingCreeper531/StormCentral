@@ -3,6 +3,8 @@
  * shows (title, description, tags, the Spanish version, the playlist). Each
  * kind (kinds/*.ts) turns live data into zero or more of these.
  */
+import type { Repeat } from "./variety";
+
 export interface Localized {
   title: string;
   description: string;
@@ -26,6 +28,8 @@ export interface Video extends Localized {
   thumbnailAt?: number;
   /** URL globs the page loads images from that it draws on its canvas (render.ts serves them with CORS). */
   cors?: string[];
+  /** What it's about and its news, so the same news isn't posted twice (variety.ts). */
+  repeat?: Repeat;
 }
 
 export interface KindContext {

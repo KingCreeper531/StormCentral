@@ -16,10 +16,17 @@ import type { Kind } from "../video";
 
 const IEM_LSR = "https://mesonet.agron.iastate.edu/geojson/lsr.geojson";
 const WINDOW_MS = 24 * 3_600_000;
-/** A real snow: the top total at least this many inches... */
-export const ACTIVE_TOP_IN = 6;
-/** ...and at least this many places with an inch or more. */
-export const ACTIVE_REPORTS = 8;
+/**
+ * A snow worth a Short (a daily one for any mountain snow got a median of 1 view, Nov 2026): a big storm, a foot
+ * somewhere and this many places with an inch or more...
+ */
+export const ACTIVE_TOP_IN = 12;
+export const ACTIVE_REPORTS = 25;
+/** ...or widespread heavy snow, this many places with 6 inches... */
+export const ACTIVE_SIX = 10;
+/** ...or snow where it hardly ever falls: this much in the Deep South (Jan 2025's Gulf Coast storm). */
+const SOUTH = /, (TX|LA|MS|AL|GA|FL|SC)$/;
+export const SOUTH_IN = 4;
 /** Beyond this a report is a typo (the US 24-hour record is 76 inches). */
 const MAX_IN = 100;
 /** How many of the biggest totals the video lists. */
@@ -98,7 +105,11 @@ export function summarize(reports: SnowReport[]): SnowSummary {
   };
 }
 
-export const isActive = (s: SnowSummary) => (s.top[0]?.inches ?? 0) >= ACTIVE_TOP_IN && s.inch >= ACTIVE_REPORTS;
+export const isActive = (s: SnowSummary) => {
+  const top = s.top[0];
+  if (!top) return false;
+  return (top.inches >= ACTIVE_TOP_IN && s.inch >= ACTIVE_REPORTS) || s.six >= ACTIVE_SIX || (SOUTH.test(top.place) && top.inches >= SOUTH_IN);
+};
 
 const list = (items: string[], and = "and") => (items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} ${and} ${items.at(-1)}`);
 /** 10 → "10", 8.5 → "8.5", 0.25 → "0.3". */
@@ -158,7 +169,7 @@ export const snowKind: Kind = async (ctx) => {
   const s = summarize(reports);
   console.log(`Snow reports: ${s.total} places, ${s.inch} with an inch or more, ${s.six} with 6 or more; top ${s.top[0] ? `${amount(s.top[0].inches)} in near ${s.top[0].place}` : "none"}.`);
   if (!isActive(s) && ctx.env.SHORTS_LATEST !== "1") {
-    console.log(`Not a snow day (under ${ACTIVE_TOP_IN} inches or fewer than ${ACTIVE_REPORTS} places with an inch); no video.`);
+    console.log(`Not a big enough snow (needs ${ACTIVE_TOP_IN}+ in and ${ACTIVE_REPORTS} places with an inch, ${ACTIVE_SIX} places with 6 in, or ${SOUTH_IN}+ in in the Deep South); no video.`);
     return [];
   }
   if (!s.top.length) return [];
@@ -166,6 +177,8 @@ export const snowKind: Kind = async (ctx) => {
   return [
     {
       key: "snow",
+      // A storm's totals keep coming in for days: the same top spot at about the same total is the same news.
+      repeat: { subject: "snow", fingerprint: `${s.top[0]!.place} ${Math.floor(s.top[0]!.inches / 6) * 6}+ in`, withinHours: 48 },
       template: "snow.html",
       title: snowTitle(s, day),
       description: snowDescription(s),

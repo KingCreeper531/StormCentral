@@ -83,8 +83,12 @@ export const outlookKind: Kind = async (ctx) => {
   const region = o.risk ? regionOf(f.text) : "";
   const hazards = { tornado: maxProbability(f.torn), wind: maxProbability(f.wind), hail: maxProbability(f.hail) };
   console.log(`Outlook ${o.validFrom}: ${o.risk ?? "no severe risk"}${region ? ` for ${forRegion(region)}` : ""}; tornado ${hazards.tornado}%, wind ${hazards.wind}%, hail ${hazards.hail}%.`);
-  if (!o.risk && ctx.env.SHORTS_SKIP_QUIET === "true") {
-    console.log("No severe risk today; no video (SHORTS_SKIP_QUIET).");
+  // Quiet days (no risk, or only a Marginal Risk: median 1 view in Nov 2026) post nothing. SHORTS_OUTLOOK_MIN_LEVEL
+  // sets the lowest level that posts (default 2, Slight).
+  const level = o.risk ? RISKS.indexOf(o.risk) + 1 : 0;
+  const minLevel = Number(ctx.env.SHORTS_OUTLOOK_MIN_LEVEL) || 2;
+  if (level < minLevel && ctx.env.SHORTS_SKIP_QUIET === "true") {
+    console.log(`${o.risk ? `Only a ${o.risk} risk` : "No severe risk"} today (under level ${minLevel}); no video (SHORTS_SKIP_QUIET).`);
     return [];
   }
   return [

@@ -93,6 +93,13 @@ export function pickFires(fires: Fire[], prev: Snapshot | null, now: number, max
     .slice(0, max);
 }
 
+/** A fire's news, coarsely: its size to 2 significant figures and its containment by tens. Kept a week. */
+export const fireRepeat = (f: Pick<Fire, "id" | "acres" | "contained">) => ({
+  subject: `fire:${f.id}`,
+  fingerprint: `${Number(f.acres.toPrecision(2))} ac, ${Math.floor((f.contained ?? 0) / 10) * 10}%`,
+  withinHours: 7 * 24,
+});
+
 const n = (v: number) => v.toLocaleString("en-US");
 const nEs = (v: number) => v.toLocaleString("es-MX");
 const hectares = (acres: number) => Math.round(acres * 0.404686);
@@ -182,6 +189,8 @@ export const fireKind: Kind = async (ctx) => {
   return Promise.all(
     picked.map(async ({ fire: f, growth }) => ({
       key: `fire-${f.id.replace(/[^\w-]/g, "").slice(0, 12)}`,
+      // The Three Queens Fire went up ten times in ten days at 9,575 acres: the same size and containment is no news.
+      repeat: fireRepeat(f),
       template: "fire.html",
       ...fireText(f, growth, now),
       tags: ["wildfire", "fire", f.name, stateName(f.state), "NIFC", "Storm Central"],

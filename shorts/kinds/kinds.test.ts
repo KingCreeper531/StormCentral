@@ -68,11 +68,13 @@ describe("storm report recap", () => {
     expect(summarize(kept).counts.tornado).toBe(0);
   });
 
-  it("is an active day with any tornado report, or 15 severe reports", () => {
-    expect(isActive(s)).toBe(true);
-    const hailOnly = summarize(severeReports(Array.from({ length: 14 }, () => report({}))));
-    expect(isActive(hailOnly)).toBe(false);
-    expect(isActive(summarize(severeReports(Array.from({ length: 15 }, () => report({})))))).toBe(true);
+  it("is an active day with 2 tornado reports, or 40 severe reports", () => {
+    const hail = (n: number) => Array.from({ length: n }, () => report({}));
+    const tornado = () => report({ kind: "tornado", typeText: "TORNADO", magnitude: null });
+    expect(isActive(summarize(severeReports(hail(39))))).toBe(false);
+    expect(isActive(summarize(severeReports(hail(40))))).toBe(true);
+    expect(isActive(summarize(severeReports([tornado(), ...hail(5)])))).toBe(false);
+    expect(isActive(summarize(severeReports([tornado(), tornado()])))).toBe(true);
   });
 
   it("recaps the convective day that started at 7 AM Central", () => {
