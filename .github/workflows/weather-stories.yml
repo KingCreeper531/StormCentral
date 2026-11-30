@@ -1,0 +1,47 @@
+# Storm Central's weather stories: gathers the day's official weather data and has Claude Haiku write the
+# day's stories from it (stories/main.ts). For now it runs only to preview: on a push to its own branch or
+# from the Actions tab, and it commits what it wrote to stories/examples/ on that branch for review.
+name: Weather stories
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/weather-stories]
+    paths: ["stories/*.ts", ".github/workflows/weather-stories.yml"]
+permissions:
+  contents: write
+concurrency:
+  group: weather-stories-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  stories:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Build
+        run: npx esbuild stories/main.ts --bundle --platform=node --format=esm --target=node22 --outfile="$RUNNER_TEMP/stories.mjs" --log-level=warning --banner:js="import { createRequire } from 'module'; const require = createRequire(import.meta.url);"
+      - name: Write the stories
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          STORIES_OUT_DIR: stories/examples
+        run: |
+          mkdir -p stories/examples
+          if [ -z "$ANTHROPIC_API_KEY" ]; then
+            echo "The ANTHROPIC_API_KEY repository secret isn't set, so no stories were written ($(date -u))." > stories/examples/NO_KEY.md
+            exit 0
+          fi
+          node "$RUNNER_TEMP/stories.mjs" 2>&1 | tee stories/examples/run.log || echo "The run failed (see above)." >> stories/examples/run.log
+      - name: Save the preview to the branch
+        if: always() && github.ref != 'refs/heads/main'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add stories/examples
+          git commit -m "Weather stories preview ($(date -u +%Y-%m-%dT%H:%MZ))" || exit 0
+          git push
