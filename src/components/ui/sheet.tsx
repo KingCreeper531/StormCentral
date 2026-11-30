@@ -2,13 +2,15 @@
 
 import { animate, motion, useDragControls, useMotionValue } from "motion/react";
 import { useEffect, useRef, useState } from "react";
-import { useIsDesktop } from "@/hooks/use-media-query";
+import { useIsDesktop, useMediaQuery } from "@/hooks/use-media-query";
 import { useMeasure } from "@/hooks/use-measure";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
 
 export type Detent = "peek" | "half" | "full";
 const ORDER: Detent[] = ["peek", "half", "full"];
+/** How much taller the drag handle is on touch screens (pointer-coarse:h-7 vs h-5). */
+const TOUCH_HANDLE_EXTRA = 8;
 
 interface SheetProps {
   /** Mobile detent (controlled). Ignored on desktop. */
@@ -73,8 +75,12 @@ export function Sheet({ detent, onDetentChange, header, children, ariaLabel, pee
   const { vh, top, bottom } = useViewportLayout();
   const [headerRef, headerSize] = useMeasure<HTMLDivElement>();
   const controls = useDragControls();
-  const full = Math.max(peekHeight + 120, vh - top - bottom - 12);
-  const heights: Record<Detent, number> = { peek: peekHeight, half: Math.round(full * 0.48), full };
+  // The drag handle is taller on touch screens (h-7, not h-5): the peek grows with it, or the
+  // header's bottom line would sit under the tab bar.
+  const coarse = useMediaQuery("(pointer: coarse)");
+  const peek = peekHeight + (coarse ? TOUCH_HANDLE_EXTRA : 0);
+  const full = Math.max(peek + 120, vh - top - bottom - 12);
+  const heights: Record<Detent, number> = { peek, half: Math.round(full * 0.48), full };
   const y = useMotionValue(full - heights[detent]);
   const dragging = useRef(false);
   const layoutCb = useRef(onLayout);
@@ -92,8 +98,8 @@ export function Sheet({ detent, onDetentChange, header, children, ariaLabel, pee
   }, [detent, full, desktop]);
 
   useEffect(() => {
-    if (!desktop) layoutCb.current?.({ peek: peekHeight, half: Math.round(full * 0.48), full });
-  }, [desktop, peekHeight, full]);
+    if (!desktop) layoutCb.current?.({ peek, half: Math.round(full * 0.48), full });
+  }, [desktop, peek, full]);
 
   if (desktop) {
     return (
