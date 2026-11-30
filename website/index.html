@@ -68,6 +68,7 @@
           <a href="#alerts">Alerts</a>
           <a href="#pro">Pro</a>
           <a href="#features">Features</a>
+          <a href="#news">News</a>
           <a href="#download">Download</a>
         </nav>
         <div class="nav-end">
@@ -349,6 +350,22 @@
         </div>
       </section>
 
+      <!-- The newest weather stories (news.js, from the web app's /api/news). -->
+      <section class="news" id="news" aria-labelledby="news-title" data-news="6">
+        <div class="section-head reveal">
+          <h2 id="news-title">The latest weather news</h2>
+          <p>The newest stories on severe storms, hurricanes, winter weather, flooding, heat and wildfires, from NOAA, NASA and news outlets across the country.</p>
+        </div>
+        <ul class="news-list news-grid" aria-busy="true">
+          <li class="news-skeleton"></li>
+          <li class="news-skeleton"></li>
+          <li class="news-skeleton"></li>
+        </ul>
+        <p class="news-more">
+          <a class="btn btn-secondary" href="/news">All weather news <svg class="i arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+        </p>
+      </section>
+
       <!-- Features grid, revealed in a stagger. -->
       <section class="features" id="features" aria-labelledby="features-title">
         <div class="section-head reveal">
@@ -553,6 +570,7 @@
         </div>
         <nav class="footer-links" aria-label="More">
           <a href="https://app.stormcentralwx.com/">Web app</a>
+          <a href="/news">Weather news</a>
           <a href="https://www.youtube.com/@Storm_CentralWX">YouTube</a>
           <a href="https://github.com/KingCreeper531/StormCentral">GitHub</a>
           <a href="https://github.com/KingCreeper531/StormCentral/releases">Releases</a>
@@ -568,5 +586,6 @@
     <script src="vendor/lenis.min.js" defer></script>
     <script src="vendor/qrcode.min.js" defer></script>
     <script src="main.js" defer></script>
+    <script src="news.js" defer></script>
   </body>
 </html>
