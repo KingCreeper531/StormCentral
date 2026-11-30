@@ -12,8 +12,9 @@
 <script src="common.js"></script>
 <script>
 /*
- * The seasonal outlook (32 s): CPC's temperature odds on the US map, then
- * precipitation, then what the colors mean. DATA:
+ * The seasonal outlook (about 33 s): "Warmer or colder?" over CPC's temperature
+ * odds from the first frame, then "Wetter or drier?" and precipitation, then
+ * what the colors mean. DATA:
  *   { states, logo, issued: "October 15, 2026",
  *     season: { name: "Winter" | null, range: "Dec 2026 – Feb 2027", spoken, years },
  *     temp: { features, panel: ["Warmer: Pacific Northwest, ..."], lines },
@@ -39,7 +40,8 @@ const BANDS = [33, 40, 50, 60, 70, 80, 90];
 const band = (p) => Math.max(0, BANDS.findLastIndex((b) => p >= b));
 const colour = (v, f) => (f.properties.cat === "Normal" ? NORMAL : SCALE[v][f.properties.cat][band(f.properties.prob)]);
 
-const T0 = 3.4, P0 = 15.4, S0 = 27.4, END = 31.6;
+// Timed to the narrator: temperature's two lines take about 14 s, precipitation's first about 6.
+const T0 = 0, P0 = 20.3, Q0 = P0 - 1.8, S0 = P0 + 6.8, END = S0 + 3.8;
 const name = D.season.name ? `${D.season.name} outlook` : "3-month outlook";
 
 // Safety net for the winding (kinds/seasonal.ts drops specks and rewinds every ring): a polygon
@@ -113,27 +115,27 @@ function summary(t) {
 
 window.render = function (t) {
   SC.background();
-  SC.introRadar(t);
-  const ma = easeOut(seg(t, 2.8, 3.6)) * (1 - easeOut(seg(t, END - 0.3, END)));
-  if (ma > 0) {
-    ctx.save(); ctx.globalAlpha = ma;
-    // Temperature, then precipitation (which stays up, a little dimmer, behind the closing note).
-    const toP = easeInOut(seg(t, P0 - 0.5, P0 + 0.3));
-    const dim = 1 - 0.35 * easeOut(seg(t, S0, S0 + 0.6));
-    const layers = [
-      layer("temp", 1 - toP, t >= T0 ? t - T0 + 0.6 : null),
-      layer("prcp", toP * dim, t >= P0 ? t - P0 + 0.9 : null),
-    ];
-    map.draw(map.home, layers, (c) => map.cities(c, 0.75 * dim));
-    ctx.restore();
-  }
-  SC.header(t, { kicker: "NOAA OUTLOOK", lines: D.season.name ? [D.season.name, "outlook"] : ["3-month", "outlook"], title: `NOAA ${name.toLowerCase()} ${D.season.years}`, date: D.season.range });
-  variablePanel(t, "temp", T0, P0, "Temperature");
+  const ma = 1 - easeOut(seg(t, END - 0.3, END));
+  ctx.save(); ctx.globalAlpha = ma;
+  // Temperature, then precipitation (which stays up, a little dimmer, behind the closing note).
+  const toP = easeInOut(seg(t, P0 - 0.5, P0 + 0.3));
+  const dim = 1 - 0.35 * easeOut(seg(t, S0, S0 + 0.6));
+  const layers = [
+    layer("temp", 1 - toP, t - T0 + 0.6),
+    layer("prcp", toP * dim, t >= P0 ? t - P0 + 0.9 : null),
+  ];
+  map.draw(map.home, layers, (c) => map.cities(c, 0.75 * dim));
+  ctx.restore();
+  const season = D.season.name ? D.season.name.toLowerCase() : null;
+  const hook = season ? [`Will this ${season} be`, "warmer or colder?"] : ["The next 3 months:", "warmer or colder?"];
+  SC.header(t, { kicker: `NOAA OUTLOOK · ${D.season.range.toUpperCase()}`, kickerColor: SCALE.temp.Above[2], hook, title: `NOAA ${name.toLowerCase()} ${D.season.years}`, date: D.season.range });
+  variablePanel(t, "temp", T0 - 0.8, Q0, "Temperature");
+  SC.question(t, Q0, P0, "And wetter or drier?", { color: SCALE.prcp.Above[3] });
   variablePanel(t, "prcp", P0, S0, "Precipitation");
   summary(t);
   SC.endCard(t, END, "Follow for NOAA's outlook every month");
 };
-window.DUR = Math.ceil(END + 6);
+window.DUR = Math.ceil(END + SC.END_S);
 </script>
 </body>
 </html>

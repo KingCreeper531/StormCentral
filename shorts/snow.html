@@ -12,7 +12,8 @@
 <script src="common.js"></script>
 <script>
 /*
- * Snow totals (29 s). DATA:
+ * Snow totals (about 22 s): how many places got a lot as the hook, the map
+ * filling in, "So who got the most?", then the biggest totals. DATA:
  *   { states, logo, date: "Wednesday, January 22",
  *     reports: [{ in, lat, lon }],                         (smallest first)
  *     counts: { total, inch, six, foot },
@@ -41,16 +42,17 @@ const fitted = reports.length
 const LEGEND_H = 96;
 const zoomed = { k: fitted.k, c: [fitted.c[0], fitted.c[1] - LEGEND_H / 2 / fitted.k] };
 
-// The map fills in from the smallest totals to the biggest over 5-12 s.
-const PLAY0 = 5.0, PLAY1 = 12.0;
+// The first frame: every total at once. Then the map fills in from the smallest totals to the biggest over 1-7.6 s.
+const ZOOM1 = 1.2, PLAY0 = 1.0, PLAY1 = 7.6, Q0 = 7.8;
 reports.forEach((r, i) => (r.at = PLAY0 + (i / Math.max(reports.length - 1, 1)) * (PLAY1 - PLAY0 - 0.5)));
 const shownMax = (t) => { let m = 0; for (const r of reports) if (t >= r.at) m = Math.max(m, r.in); return m; };
 
 // Then the biggest totals, one row at a time, the camera on the top one.
-const TOP0 = 12.8, ROW = 0.9;
+const TOP0 = 9.8, ROW = 0.9;
 // Not `top`: that's window.top.
 const best = D.top;
-const END = Math.max(TOP0 + best.length * ROW + 5.2, 21.5);
+// Long enough for the narrator's last line (the next two totals, about 7 s).
+const END = Math.max(TOP0 + best.length * ROW + 7.2, 16);
 
 function drawDot(x, y, v, a, pop) {
   const s = (v >= 12 ? 11 : v >= 6 ? 9.5 : 8) * (1 + 0.8 * (1 - pop));
@@ -69,16 +71,19 @@ function drawDot(x, y, v, a, pop) {
 }
 
 function dotsOverlay(t, cam) {
+  // The first frame shows every total at once; it clears, then the map fills in from PLAY0.
+  const whole = 1 - easeOut(seg(t, PLAY0 - 0.4, PLAY0));
   for (const r of reports) {
-    if (t < r.at) continue;
     const p = map.screen([r.lon, r.lat], cam);
-    if (p) drawDot(p[0], p[1], r.in, easeOut(seg(t, r.at, r.at + 0.25)), easeOut(seg(t, r.at, r.at + 0.7)));
+    if (!p) continue;
+    if (t >= r.at) drawDot(p[0], p[1], r.in, easeOut(seg(t, r.at, r.at + 0.25)), easeOut(seg(t, r.at, r.at + 0.7)));
+    else if (whole > 0) drawDot(p[0], p[1], r.in, whole, 1);
   }
 }
 
 /** The scale, under the map's top edge: only the steps up to the day's biggest total. */
 function legend(t) {
-  const a = easeOut(seg(t, 4.4, 5.0));
+  const a = easeOut(seg(t, 0, 0.5));
   if (a <= 0) return;
   const max = best[0] ? best[0].inches : 0;
   const steps = SCALE.filter(([at], i) => i === 0 || at <= max);
@@ -94,7 +99,7 @@ function legend(t) {
 }
 
 function countsPanel(t) {
-  const a = easeOut(seg(t, 4.4, 5.0)) * (1 - easeOut(seg(t, TOP0 - 0.4, TOP0)));
+  const a = easeOut(seg(t, 0, 0.5)) * (1 - easeOut(seg(t, Q0 - 0.3, Q0)));
   if (a <= 0) return;
   ctx.save(); ctx.globalAlpha = a;
   const shown = t >= PLAY1 ? reports.length : reports.filter((r) => t >= r.at).length;
@@ -144,9 +149,9 @@ function topPanel(t) {
   ctx.restore();
 }
 
-/** The camera: the US, the reports from 3.6 s, the top total from TOP0, back out before the end card. */
+/** The camera: the US, the reports from the start, the top total from TOP0, back out before the end card. */
 function camera(t) {
-  let cam = map.mix(map.home, zoomed, easeInOut(seg(t, 3.6, 5.0)));
+  let cam = map.mix(map.home, zoomed, easeInOut(seg(t, 0, ZOOM1)));
   const p = best[0] ? map.projection([best[0].lon, best[0].lat]) : null;
   const k = Math.max(zoomed.k * 1.6, 3);
   if (p) cam = map.mix(cam, { k, c: [p[0], p[1] - LEGEND_H / 2 / k] }, easeInOut(seg(t, TOP0, TOP0 + 1.0)) * (1 - easeInOut(seg(t, END - 2.2, END - 1.0))));
@@ -167,29 +172,32 @@ function topMarker(t, cam) {
   ctx.restore();
 }
 
+/** The hook: how many places got the most snow of the day's three marks (a foot, 6 inches, an inch). */
+function hookLines() {
+  const c = D.counts;
+  const [n, what] = c.foot ? [c.foot, "a foot of snow"] : c.six ? [c.six, "6 inches of snow"] : c.inch ? [c.inch, "an inch of snow"] : [c.total, "snow"];
+  return [`${n} ${n === 1 ? "place" : "places"} got`, n === c.total && what === "snow" ? "snow today" : `${what} or more`];
+}
+
 window.render = function (t) {
   SC.background();
-  SC.introRadar(t);
-  const ma = easeOut(seg(t, 2.8, 3.6));
-  if (ma > 0) {
-    ctx.save(); ctx.globalAlpha = ma;
-    const cam = camera(t);
-    const zIn = easeInOut(seg(t, 3.6, 5.0));
-    // City names fade while the map fills in (they'd hide the dots), back for the top totals.
-    const cityA = zIn * 0.9 * (1 - easeOut(seg(t, PLAY0 + 0.6, PLAY0 + 1.4))) + 0.9 * easeOut(seg(t, TOP0, TOP0 + 0.8));
-    map.draw(cam, [], (c) => {
-      dotsOverlay(t, c);
-      map.cities(c, cityA);
-      topMarker(t, c);
-    });
-    legend(t);
-    ctx.restore();
-  }
-  SC.header(t, { lines: ["Snow totals"], title: "Snow totals", date: D.date });
-  countsPanel(t); topPanel(t);
+  const cam = camera(t);
+  const zIn = easeInOut(seg(t, 0, ZOOM1));
+  // City names fade while the map fills in (they'd hide the dots), back for the top totals.
+  const cityA = zIn * 0.9 * (1 - easeOut(seg(t, PLAY0 + 0.6, PLAY0 + 1.4))) + 0.9 * easeOut(seg(t, TOP0, TOP0 + 0.8));
+  map.draw(cam, [], (c) => {
+    dotsOverlay(t, c);
+    map.cities(c, cityA);
+    topMarker(t, c);
+  });
+  legend(t);
+  SC.header(t, { kicker: "SNOW TOTALS · PAST 24 HOURS", kickerColor: "#8fc3ff", hook: hookLines(), title: "Snow totals", date: D.date });
+  countsPanel(t);
+  if (best.length) SC.question(t, Q0, TOP0, "So who got the most?", { color: "#8fc3ff" });
+  topPanel(t);
   SC.endCard(t, END + 0.2, "Follow for snow totals after every storm");
 };
-window.DUR = Math.ceil(END + 6.4);
+window.DUR = Math.ceil(END + 0.2 + SC.END_S);
 </script>
 </body>
 </html>

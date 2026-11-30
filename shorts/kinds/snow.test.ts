@@ -96,7 +96,7 @@ describe("snow totals", () => {
     expect(amount(12)).toBe("12");
   });
 
-  it("narrates the counts, the states and the biggest totals", () => {
+  it("opens on the counts, asks who got the most, then reads the biggest totals", () => {
     const data = {
       date: "Wednesday, January 22",
       counts: { total: s.total, inch: s.inch, six: s.six, foot: s.foot },
@@ -104,10 +104,10 @@ describe("snow totals", () => {
       topStates: ["Louisiana", "Florida", "Texas"],
     };
     expect(narration({ template: "snow.html", data }).map((c) => c.text)).toEqual([
-      "Here are the snow totals reported in the past 24 hours.",
-      "9 places reported an inch or more, and 6 of them 6 inches or more.",
-      "The most reports came from Louisiana, Florida and Texas.",
-      "The biggest total: 10.5 inches, near Rayne, Louisiana.",
+      "6 places got 6 inches of snow or more in the past 24 hours.",
+      "9 got an inch or more.",
+      "So who got the most?",
+      "10.5 inches, near Rayne, Louisiana.",
       "Then 9.8 inches near Milton, Florida and 8 inches near New Orleans, Louisiana.",
     ]);
     expect(background({ template: "snow.html", data })).toContain(

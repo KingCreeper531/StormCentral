@@ -103,6 +103,10 @@ export const weeklyKind: Kind = async (ctx) => {
     else days.push(probDay(await getJson<GeoCollection>(ctx, `day${n}_prob.geojson`, `${SPC}/exper/day4-8/day${n}prob.lyr.geojson`), n, fallback));
   }
   console.log(`Week ahead: ${days.map((d) => `D${d.n} ${d.code ?? (d.prob ? `${d.prob}%` : "-")}`).join(", ")}.`);
+  if (ctx.env.SHORTS_SKIP_QUIET === "true" && !days.some((d) => d.level > 0 || d.prob > 0)) {
+    console.log("No severe risk all week; no video (SHORTS_SKIP_QUIET).");
+    return [];
+  }
   const text = weeklyText(days);
   const label = (d: WeekDay) => weekday(d.date, "en-US", { weekday: "short", month: "short", day: "numeric" });
   return [

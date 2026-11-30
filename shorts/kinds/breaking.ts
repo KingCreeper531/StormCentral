@@ -496,10 +496,10 @@ function firstSentences(s: string, room = 170) {
 
 /** When each scene starts, from how long the lines before it take to read. */
 export function breakingTiming(lines: BreakingLines) {
-  const situation = Math.max(6.2, 0.4 + readSeconds(lines.intro) + 0.6);
+  const situation = Math.max(4.6, 0.4 + readSeconds(lines.intro) + 0.6);
   const until = lines.situation ? situation + readSeconds(lines.situation) + 0.6 : situation;
   const safety = lines.until ? until + readSeconds(lines.until) + 0.6 : until;
-  const end = Math.max(18, safety + readSeconds(lines.safety) + 1.2);
+  const end = Math.max(14, safety + readSeconds(lines.safety) + 1.2);
   return { situation: round1(situation), until: round1(until), safety: round1(safety), end: round1(end) };
 }
 const round1 = (n: number) => Math.round(n * 10) / 10;

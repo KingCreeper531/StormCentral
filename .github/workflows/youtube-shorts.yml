@@ -61,7 +61,7 @@ on:
       kind:
         description: Which Short
         type: choice
-        options: [outlook, recap, weekly, tropical, fire, lesson, seasonal, snow, review]
+        options: [outlook, recap, weekly, tropical, fire, lesson, seasonal, snow, review, history]
         default: outlook
       upload:
         description: Upload to YouTube (otherwise only render it, to download from this run)
@@ -76,7 +76,7 @@ on:
         type: string
         default: ""
       until:
-        description: "Snow totals or week in review only: end at this past time instead of now, to test with an old storm or week (e.g. 2025-01-22T12:00Z)"
+        description: "Snow totals or week in review: end at this past time instead of now (e.g. 2025-01-22T12:00Z). On This Day: make it as if today were this date (e.g. 2026-12-10)"
         type: string
         default: ""
       ai:
@@ -209,7 +209,7 @@ jobs:
           SHORTS_UPLOAD: ${{ (github.event_name == 'schedule' || inputs.upload || inputs.scheduled) && '1' || '0' }}
           SHORTS_LATEST: ${{ (github.event_name == 'workflow_dispatch' && !inputs.scheduled) && '1' || '0' }}
           SHORTS_PRIVACY: ${{ vars.SHORTS_PRIVACY || 'public' }}
-          SHORTS_SKIP_QUIET: ${{ vars.SHORTS_SKIP_QUIET || 'false' }}
+          SHORTS_SKIP_QUIET: ${{ vars.SHORTS_SKIP_QUIET || 'true' }}
           SHORTS_PLAYLISTS: ${{ vars.SHORTS_PLAYLISTS || 'true' }}
           SHORTS_VOICE: ${{ vars.SHORTS_VOICE || 'true' }}
           SHORTS_VOICE_NAME: ${{ vars.SHORTS_VOICE_NAME || 'en-US-AndrewNeural' }}
@@ -218,6 +218,8 @@ jobs:
           SHORTS_LESSON: ${{ inputs.lesson }}
           SHORTS_SNOW_UNTIL: ${{ inputs.until }}
           SHORTS_REVIEW_UNTIL: ${{ inputs.until }}
+          # On This Day: the date to make it for (its date part), to preview an anniversary early.
+          SHORTS_HISTORY_DATE: ${{ inputs.kind == 'history' && inputs.until || '' }}
           SHORTS_AI_COMPARE: ${{ (github.event_name == 'workflow_dispatch' && !inputs.scheduled && inputs.ai) && '1' || '0' }}
         run: node "$RUNNER_TEMP/shorts/shorts.mjs"
       - uses: actions/cache/save@v4

@@ -1,6 +1,6 @@
 /*
- * Shared drawing for the Storm Central Shorts: a 1080x1920 canvas, the intro
- * that eases into a header bar, maps (US or world) with a camera, city labels,
+ * Shared drawing for the Storm Central Shorts: a 1080x1920 canvas, the hook
+ * that gives way to a header bar, a question card, maps (US or world) with a camera, city labels,
  * panels and the end card. Each Short's page (outlook.html, recap.html,
  * weekly.html, tropical.html) builds its scenes on window.SC and defines
  * window.render(t) and window.DUR. render.ts injects window.DATA first.
@@ -82,61 +82,92 @@
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   }
 
-  /** A radar sweep behind the intro, gone by 3 s. */
-  function introRadar(t) {
-    const a = 1 - easeInOut(seg(t, 2.2, 3.0));
-    if (a <= 0) return;
-    ctx.save(); ctx.globalAlpha = a;
-    const cx = W / 2, cy = 720, R = 470;
-    for (const r of [150, 300, 450]) { ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.strokeStyle = "rgba(56,189,248,0.18)"; ctx.lineWidth = 3; ctx.stroke(); }
-    const ang = t * 2.4 - Math.PI / 2;
-    const g = ctx.createConicGradient(ang - 0.7, cx, cy);
-    g.addColorStop(0, "rgba(56,189,248,0)"); g.addColorStop(0.7 / (2 * Math.PI), "rgba(56,189,248,0.32)"); g.addColorStop(0.7 / (2 * Math.PI) + 0.001, "rgba(56,189,248,0)"); g.addColorStop(1, "rgba(56,189,248,0)");
-    ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.fillStyle = g; ctx.fill();
-    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(ang) * R, cy + Math.sin(ang) * R); ctx.strokeStyle = "rgba(138,216,255,0.8)"; ctx.lineWidth = 4; ctx.stroke();
-    ctx.restore();
+  /** How long the end card stays up, s: each page's DUR is its END + END_S. */
+  const END_S = 3;
+
+  /**
+   * The top of the frame. From the very first frame: the `hook` (a small
+   * `kicker` and one or two big lines, written from the data) over the data,
+   * which is already on screen under it; at `hold` s it gives way to the header
+   * bar (logo, `title`, date). No branded intro: the first frame is the story.
+   */
+  function header(t, { kicker = "STORM CENTRAL", kickerColor = C.accent, hook, lines, title, date, hold = 3.0 }) {
+    hook = hook ?? lines;
+    // One after the other (crossfaded, the two titles overlap): the hook goes, then the bar comes.
+    const out = easeInOut(seg(t, hold - 0.4, hold - 0.1)), m = easeOut(seg(t, hold - 0.1, hold + 0.25));
+    if (out < 1) {
+      ctx.save();
+      ctx.globalAlpha = 1 - out;
+      // A dark fade behind the hook, so it reads over anything.
+      const g = ctx.createLinearGradient(0, 0, 0, 340);
+      g.addColorStop(0, "rgba(3,6,13,0.95)"); g.addColorStop(1, "rgba(3,6,13,0)");
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, 340);
+      // The first line big, the second (often a place name, which can be long) a size down; each fits on its own.
+      const sizes = hook.map((l, i) => fitSize(l, W - 112, i === 0 ? (hook.length > 1 ? 100 : 116) : 72, 800));
+      const y0 = hook.length > 1 ? 104 : 140;
+      text(kicker, 56, y0, { size: 30, weight: 800, color: kickerColor, spacing: 4 });
+      // The lines land with a small push in, but are fully there from the first frame (the thumbnail).
+      const push = 1 + 0.04 * (1 - easeOut(seg(t, 0, 0.6)));
+      let y = y0 + 14;
+      hook.forEach((l, i) => {
+        y += sizes[i] * 1.02;
+        ctx.save();
+        ctx.translate(56, y); ctx.scale(push, push); ctx.translate(-56, -y);
+        text(l, 56, y, { size: sizes[i], weight: 800, color: i === 0 ? C.ink : "#cfd8e6", spacing: -1 });
+        ctx.restore();
+      });
+      ctx.restore();
+    }
+    if (m > 0) {
+      ctx.save();
+      ctx.globalAlpha = m;
+      const ls = 92, lx = 56, ly = 120 + (1 - m) * 12;
+      if (logo.complete) { ctx.save(); rr(lx, ly, ls, ls, ls * 0.22); ctx.clip(); ctx.drawImage(logo, lx, ly, ls, ls); ctx.restore(); }
+      text(title, 172, 160 + (1 - m) * 12, { size: fitSize(title, W - 172 - 40, 50), weight: 700 });
+      text(date, 172, 208 + (1 - m) * 12, { size: 32, weight: 500, color: C.ink2 });
+      ctx.restore();
+    }
   }
 
   /**
-   * The big centred intro (logo, kicker, `lines`, date) that eases into the
-   * header bar (logo, `title`, date) at 2.4-3.2 s.
+   * A question from `t0` to `t1` (about 1.5-2 s), asked before the answer
+   * comes up, so people stay for it. Over the panel area by default (`at:
+   * "panel"`), over the middle of the map (`at: "map"`, which it dims), or in
+   * a box { x, y, w, h } of the page's own.
    */
-  function header(t, { kicker = "STORM CENTRAL", kickerColor = C.accent, lines, title, date }) {
-    const m = easeInOut(seg(t, 2.4, 3.2));
-    const ls = lerp(200, 92, m), lx = lerp(W / 2 - ls / 2, 56, m), ly = lerp(620, 120, m);
-    if (logo.complete) { ctx.save(); rr(lx, ly, ls, ls, ls * 0.22); ctx.clip(); ctx.drawImage(logo, lx, ly, ls, ls); ctx.restore(); }
-    ctx.save(); ctx.globalAlpha = easeOut(seg(t, 0.2, 0.8));
-    if (m < 0.5) {
-      const a = 1 - m * 2;
-      text(kicker, W / 2, 900, { size: 34, weight: 700, color: kickerColor, align: "center", spacing: 6, alpha: a });
-      lines.forEach((l, i) => text(l, W / 2, 1010 + i * 102, { size: fitSize(l, W - 120, 96), weight: 700, align: "center", alpha: a }));
-      text(date, W / 2, 1010 + lines.length * 102 - 12, { size: 40, weight: 500, color: C.ink2, align: "center", alpha: a });
-    } else {
-      const a = (m - 0.5) * 2;
-      text(title, 172, 160, { size: fitSize(title, W - 172 - 40, 50), weight: 700, alpha: a });
-      text(date, 172, 208, { size: 32, weight: 500, color: C.ink2, alpha: a });
-    }
+  function question(t, t0, t1, q, { at = "panel", color = C.accent, sub = null } = {}) {
+    const a = easeOut(seg(t, t0, t0 + 0.25)) * (1 - easeOut(seg(t, t1 - 0.3, t1)));
+    if (a <= 0) return;
+    const box = at === "map" ? MAP : at === "panel" ? PANEL : at;
+    ctx.save();
+    ctx.globalAlpha = a;
+    if (at === "map") { rr(MAP.x, MAP.y, MAP.w, MAP.h, 28); ctx.fillStyle = "rgba(3,6,13,0.62)"; ctx.fill(); }
+    const f = fitText(q, box.w - 80, sub ? 210 : 280, { max: 92, min: 56, weight: 800, leading: 1.1 });
+    const block = f.lines.length * f.size * 1.1 + (sub ? 70 : 0);
+    const cx = box.x + box.w / 2, top = box.y + (box.h - block) / 2;
+    const pop = 0.92 + 0.08 * easeOut(seg(t, t0, t0 + 0.35));
+    ctx.translate(cx, top + block / 2); ctx.scale(pop, pop); ctx.translate(-cx, -(top + block / 2));
+    f.lines.forEach((l, i) => text(l, cx, top + f.size * (0.86 + i * 1.1), { size: f.size, weight: 800, align: "center", spacing: -1 }));
+    // An underline that draws itself, in the Short's colour.
+    const uw = 220 * easeOut(seg(t, t0 + 0.15, t0 + 0.6)), uy = top + f.lines.length * f.size * 1.1 + 6;
+    rr(cx - uw / 2, uy, uw, 10, 5); ctx.fillStyle = color; ctx.fill();
+    if (sub) text(sub, cx, uy + 62, { size: fitSize(sub, box.w - 80, 38, 600), weight: 600, color: C.ink2, align: "center" });
     ctx.restore();
   }
 
-  /** The closing card from `t0` (about 6 s): logo, the pitch, the link, and `follow`. */
+  /** The closing card from `t0` (END_S long): logo, the link and `follow`. Short, so people loop or swipe on. */
   function endCard(t, t0, follow) {
-    const a = easeOut(seg(t, t0, t0 + 0.8));
+    const a = easeOut(seg(t, t0, t0 + 0.35));
     if (a <= 0) return;
     ctx.save();
-    ctx.globalAlpha = a * 0.92; ctx.fillStyle = C.bg; ctx.fillRect(0, 0, W, H);
+    ctx.globalAlpha = a * 0.9; ctx.fillStyle = C.bg; ctx.fillRect(0, 0, W, H);
     ctx.globalAlpha = a;
-    const s = 220, x = W / 2 - s / 2, y = 470 + (1 - a) * 30;
-    if (logo.complete) { ctx.save(); rr(x, y, s, s, 48); ctx.clip(); ctx.drawImage(logo, x, y, s, s); ctx.restore(); }
-    text("Get alerts before", W / 2, y + 340, { size: 76, weight: 700, align: "center" });
-    text("the storm arrives", W / 2, y + 426, { size: 76, weight: 700, align: "center" });
-    const b = easeOut(seg(t, t0 + 1.3, t0 + 2.0));
-    ctx.save(); ctx.globalAlpha = a * b;
-    rr(W / 2 - 380, y + 500, 760, 120, 24); ctx.fillStyle = C.accent; ctx.fill();
-    text("stormcentralwx.com", W / 2, y + 578, { size: 54, weight: 700, color: "#06101f", align: "center" });
-    ctx.restore();
-    text("Free on Windows, Android and the web", W / 2, y + 700, { size: 36, weight: 500, color: C.ink2, align: "center", alpha: b });
-    text(follow, W / 2, y + 790, { size: 36, weight: 600, color: C.accent, align: "center", alpha: easeOut(seg(t, t0 + 2.4, t0 + 3.0)) });
+    const s = 150, x = W / 2 - s / 2, y = 560 + (1 - a) * 24;
+    if (logo.complete) { ctx.save(); rr(x, y, s, s, 34); ctx.clip(); ctx.drawImage(logo, x, y, s, s); ctx.restore(); }
+    text(follow, W / 2, y + 260, { size: fitSize(follow, W - 120, 62, 800), weight: 800, align: "center" });
+    rr(W / 2 - 360, y + 320, 720, 108, 24); ctx.fillStyle = C.accent; ctx.fill();
+    text("stormcentralwx.com", W / 2, y + 392, { size: 50, weight: 700, color: "#06101f", align: "center" });
+    text("Free storm alerts: Windows, Android, web", W / 2, y + 500, { size: 34, weight: 500, color: C.ink2, align: "center" });
     ctx.restore();
   }
 
@@ -353,6 +384,6 @@
   window.SC = {
     W, H, ctx, D, logo, C, RISK_COLORS, MAP, PANEL, mapCenter, CITIES, TROPICAL_CITIES,
     clamp, seg, easeOut, easeInOut, lerp, fade: window_, rr, text, wrap, fitText, fitSize,
-    background, introRadar, header, endCard, makeMap, usProjection, conus, usa,
+    background, header, question, endCard, END_S, makeMap, usProjection, conus, usa,
   };
 })();

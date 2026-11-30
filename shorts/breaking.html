@@ -12,7 +12,9 @@
 <script src="common.js"></script>
 <script>
 /*
- * Breaking news (about 24-34 s, timed to its narration). DATA:
+ * Breaking news (about 17-30 s, timed to its narration): the headline over the
+ * flashing alert on the map from the first frame, then the areas, what's happening,
+ * until when, and what to do. DATA:
  *   { states, logo,
  *     event: { trigger, headline: ["TORNADO", "EMERGENCY"], color, issuer, areas: ["Cleveland", "McClain"], areasLabel: "Counties in Oklahoma",
  *              more, where, stateNames,
@@ -20,7 +22,7 @@
  *              motion: { lon, lat, headingDeg, speedKt } | null, radar: { url, west, south, east, north } | null, zoomed },
  *     lines: { intro, situation, until, safety }, timing: { situation, until, safety, end } }
  */
-const { ctx, D, C, W, PANEL, MAP, clamp, seg, easeOut, easeInOut, lerp, rr, text, fitText, fitSize, wrap } = SC;
+const { ctx, D, C, W, PANEL, MAP, clamp, seg, easeOut, easeInOut, lerp, rr, text, fitText, fitSize } = SC;
 const E = D.event, L = D.lines, T = D.timing;
 const RED = "#ff3b30";
 const END = T.end;
@@ -58,22 +60,6 @@ function fly(a, b, z) {
 const radarImg = E.radar ? Object.assign(new Image(), { src: E.radar.url }) : null;
 const pulse = (t, speed = 5) => 0.65 + 0.35 * Math.sin(t * speed);
 const win = (t, a, b) => easeOut(seg(t, a, a + 0.5)) * (1 - easeOut(seg(t, b - 0.4, b)));
-
-/** Rings pulsing out behind the intro, in the event's colour, gone by 3 s. */
-function alertIntro(t) {
-  const a = 1 - easeInOut(seg(t, 2.2, 3.0));
-  if (a <= 0) return;
-  ctx.save(); ctx.globalAlpha = a;
-  const g = ctx.createRadialGradient(W / 2, 720, 40, W / 2, 720, 760);
-  g.addColorStop(0, `${E.color}55`); g.addColorStop(1, "rgba(0,0,0,0)");
-  ctx.fillStyle = g; ctx.fillRect(0, 0, W, 1500);
-  for (let i = 0; i < 3; i++) {
-    const p = ((t * 0.9 + i / 3) % 1);
-    ctx.beginPath(); ctx.arc(W / 2, 720, 140 + p * 520, 0, Math.PI * 2);
-    ctx.strokeStyle = E.color; ctx.globalAlpha = a * (1 - p) * 0.7; ctx.lineWidth = 6; ctx.stroke();
-  }
-  ctx.restore();
-}
 
 /** A bar across the top that keeps flashing until the end card. */
 function alertBar(t) {
@@ -213,7 +199,7 @@ function safetyPanel(t, a) {
 
 // Each panel shows until the next one starts; a missing line skips its panel.
 const stages = [
-  { draw: areasPanel, from: 3.4 },
+  { draw: areasPanel, from: -1 },
   ...(L.situation ? [{ draw: situationPanel, from: T.situation }] : []),
   ...(E.until || E.chips.length || E.trigger === "high-risk" ? [{ draw: untilPanel, from: T.until }] : []),
   { draw: safetyPanel, from: T.safety },
@@ -222,30 +208,24 @@ stages.forEach((s, i) => (s.to = i + 1 < stages.length ? stages[i + 1].from : EN
 
 window.render = function (t) {
   SC.background();
-  alertIntro(t);
-  const ma = easeOut(seg(t, 2.8, 3.6));
-  if (ma > 0) {
-    ctx.save(); ctx.globalAlpha = ma;
-    const z = easeInOut(seg(t, ZOOM0, ZOOM1));
-    const cam = fly(map.home, close, z);
-    const flash = 0.55 + 0.45 * Math.sin(t * 5);
-    map.draw(
-      cam,
-      [
-        { features: E.context.features, alpha: 0.55, fill: (f) => f.properties.fill, stroke: (f) => f.properties.stroke, lineWidth: 1.5 },
-        { features: stateShapes.features, alpha: E.shapes.features.length ? 0 : 0.5 * flash, fill: () => `${E.color}55`, stroke: () => E.color, lineWidth: 3 },
-        { features: E.shapes.features, alpha: 1, fill: () => `${E.color}${E.radar ? "33" : "55"}`, stroke: () => E.color, lineWidth: E.zoomed ? 5 : 4, featureAlpha: () => lerp(flash, 1, z) },
-      ],
-      (c) => {
-        map.cities(c, 0.9 * z);
-        stormMarker(t, c, easeOut(seg(t, ZOOM1 - 0.3, ZOOM1 + 0.4)));
-        breakingChip(t, 1);
-      },
-      radarUnderlay(z),
-    );
-    ctx.restore();
-  }
-  SC.header(t, { kicker: "BREAKING", kickerColor: RED, lines: E.headline, title: E.headline.join(" ").replace(/\b(\w)(\w*)/g, (_, a, b) => a + b.toLowerCase()).replace(/\bPds\b/, "PDS"), date: E.where || E.stateNames.join(", ") });
+  const z = easeInOut(seg(t, ZOOM0, ZOOM1));
+  const cam = fly(map.home, close, z);
+  const flash = 0.55 + 0.45 * Math.sin(t * 5);
+  map.draw(
+    cam,
+    [
+      { features: E.context.features, alpha: 0.55, fill: (f) => f.properties.fill, stroke: (f) => f.properties.stroke, lineWidth: 1.5 },
+      { features: stateShapes.features, alpha: E.shapes.features.length ? 0 : 0.5 * flash, fill: () => `${E.color}55`, stroke: () => E.color, lineWidth: 3 },
+      { features: E.shapes.features, alpha: 1, fill: () => `${E.color}${E.radar ? "33" : "55"}`, stroke: () => E.color, lineWidth: E.zoomed ? 5 : 4, featureAlpha: () => lerp(flash, 1, z) },
+    ],
+    (c) => {
+      map.cities(c, 0.9 * z);
+      stormMarker(t, c, easeOut(seg(t, ZOOM1 - 0.3, ZOOM1 + 0.4)));
+      breakingChip(t, 1);
+    },
+    radarUnderlay(z),
+  );
+  SC.header(t, { kicker: "BREAKING", kickerColor: RED, hook: E.headline, title: E.headline.join(" ").replace(/\b(\w)(\w*)/g, (_, a, b) => a + b.toLowerCase()).replace(/\bPds\b/, "PDS"), date: E.where || E.stateNames.join(", "), hold: 3.4 });
   for (const s of stages) {
     const a = win(t, s.from, s.to);
     if (a <= 0) continue;
@@ -254,7 +234,7 @@ window.render = function (t) {
   alertBar(t);
   SC.endCard(t, END, "Follow for breaking severe weather");
 };
-window.DUR = Math.ceil(END + 6);
+window.DUR = Math.ceil(END + SC.END_S);
 </script>
 </body>
 </html>

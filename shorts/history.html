@@ -1,0 +1,214 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<link rel="stylesheet" href="short.css" />
+<script src="radar-sim.js"></script>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script src="common.js"></script>
+<script>
+/*
+ * On This Day (44 s): a historic storm on its anniversary, on the real radar
+ * that saw it (kinds/history.ts). DATA:
+ *   { ago: "5 YEARS AGO TODAY", name, date: "December 10, 2021", site: "KPAH", radarName: "Paducah",
+ *     town: { name, x, y } (km from the picture's centre, x east, y south),
+ *     view: { widthKm, heightKm, res }, radar: { x, y },
+ *     frames: [{ time, label: "9:22 PM CST", ref: grid }],   (oldest first)
+ *     peak: { label, ref, cc, points: { debris?, couplet?, core? } },
+ *     reveal: "debris" | null, facts: [{ big, small }] (3), source: "NWS Paducah" }
+ * Scenes: the hook (the peak scan, 0-3.2 s), the loop closing in on the town
+ * (3.2-15 s), the question (15-19 s), the answer in the data (19-28.5 s), the
+ * facts (28.5-43.4 s, one every 4.6 s as the narrator reads it), the end card. The narrator's lines are in narration.ts.
+ */
+const { W, ctx, D, C, clamp, seg, easeOut, easeInOut, rr, text, fitSize } = SC;
+const RS = window.RadarSim;
+const T = { loop: 3.2, question: 15, reveal: 19, facts: 28.5, end: 43.4 };
+/** Each fact comes up as the narrator reads it (each line takes about 4-5 s). */
+const FACT_EACH = 4.6;
+window.DUR = Math.ceil(T.end + SC.END_S);
+// The radar fills the width; everything that matters stays above y = 1460 (YouTube's buttons).
+const RECT = { x: 0, y: 250, w: W, h: 1180 };
+const QUANT = { ref: (b) => b / 2 - 32, cc: (b) => b / 250 };
+
+function decode(g) {
+  if (!g) return null;
+  const bin = atob(g.data), bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return { ...g, bytes };
+}
+const V = D.view;
+/** A sampler over a grid, by km from the picture's centre. */
+function sampler(g, kind) {
+  if (!g) return () => NaN;
+  return (x, y) => {
+    const i = Math.floor((x + V.widthKm / 2) / V.res), j = Math.floor((y + V.heightKm / 2) / V.res);
+    if (i < 0 || j < 0 || i >= g.w || j >= g.h) return NaN;
+    const b = g.bytes[j * g.w + i];
+    return b ? QUANT[kind](b) : NaN;
+  };
+}
+const frames = D.frames.map((f) => ({ ...f, s: { ref: sampler(decode(f.ref), "ref") } }));
+const peak = { ref: sampler(decode(D.peak.ref), "ref"), cc: sampler(decode(D.peak.cc), "cc") };
+
+// The camera: the whole picture, easing in a little toward the town over the video.
+function view(t) {
+  const k0 = RECT.w / V.widthKm, k = k0 * (1 + 0.08 * easeInOut(seg(t, 0, T.end)));
+  const focus = D.town, m = 0.35 * easeInOut(seg(t, 0, T.end));
+  const cx = focus.x * m, cy = focus.y * m;
+  return { x: RECT.x, y: RECT.y, w: RECT.w, h: RECT.h, k, x0: cx - RECT.w / 2 / k, y0: cy - RECT.h / 2 / k };
+}
+
+// Each scan is painted once at the camera's start and scaled after (the slow zoom), like lesson.html.
+const painted = new Map();
+const V0 = view(0);
+function paintedOf(key, s, product) {
+  if (!painted.has(key)) {
+    const c = document.createElement("canvas");
+    c.width = RECT.w; c.height = RECT.h;
+    RS.paint(c.getContext("2d"), s, product, { ...V0, x: 0, y: 0 }, { cell: 3 });
+    painted.set(key, c);
+  }
+  return painted.get(key);
+}
+function drawScan(key, s, product, v, alpha = 1) {
+  const img = paintedOf(key, s, product), k = v.k / V0.k;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.beginPath(); ctx.rect(RECT.x, RECT.y, RECT.w, RECT.h); ctx.clip();
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(img, RECT.x + (V0.x0 - v.x0) * v.k, RECT.y + (V0.y0 - v.y0) * v.k, RECT.w * k, RECT.h * k);
+  ctx.restore();
+}
+
+function rings(v) {
+  const [rx, ry] = RS.toScreen(v, D.radar);
+  ctx.save();
+  ctx.beginPath(); ctx.rect(RECT.x, RECT.y, RECT.w, RECT.h); ctx.clip();
+  ctx.strokeStyle = "rgba(200,215,240,0.07)"; ctx.lineWidth = 2;
+  for (let km = 20; km <= 200; km += 20) { ctx.beginPath(); ctx.arc(rx, ry, km * v.k, 0, Math.PI * 2); ctx.stroke(); }
+  ctx.restore();
+}
+
+/** The radar itself (the dark circle around it is its blind spot: it can't see straight up). */
+function radarMarker(v, alpha = 1) {
+  const [x, y] = RS.toScreen(v, D.radar);
+  if (x < RECT.x || x > RECT.x + RECT.w || y < RECT.y || y > RECT.y + RECT.h) return;
+  ctx.save(); ctx.globalAlpha = alpha;
+  ctx.beginPath(); ctx.arc(x, y, 8, 0, Math.PI * 2); ctx.fillStyle = "#fff"; ctx.fill();
+  const label = `${D.radarName} radar`;
+  ctx.lineWidth = 7; ctx.strokeStyle = "rgba(3,6,13,0.85)"; ctx.font = `600 30px "SC Inter"`; ctx.textAlign = "left";
+  ctx.strokeText(label, x + 18, y + 10);
+  text(label, x + 18, y + 10, { size: 30, weight: 600, color: C.ink2 });
+  ctx.restore();
+}
+
+function townMarker(v, alpha = 1) {
+  const [x, y] = RS.toScreen(v, D.town);
+  ctx.save(); ctx.globalAlpha = alpha;
+  ctx.beginPath(); ctx.arc(x, y, 12, 0, Math.PI * 2); ctx.fillStyle = "#fff"; ctx.fill();
+  ctx.lineWidth = 5; ctx.strokeStyle = "#03060d"; ctx.stroke();
+  ctx.lineWidth = 8; ctx.strokeStyle = "rgba(3,6,13,0.85)"; ctx.font = `700 44px "SC Inter"`;
+  ctx.textAlign = "left"; ctx.strokeText(D.town.name, x + 22, y + 15);
+  text(D.town.name, x + 22, y + 15, { size: 44, weight: 700 });
+  ctx.restore();
+}
+
+function pill(s, x, y, { size = 30, fill = "rgba(3,6,13,0.8)", color = C.ink, align = "left", alpha = 1 } = {}) {
+  ctx.save(); ctx.globalAlpha = alpha;
+  ctx.font = `700 ${size}px "SC Inter"`;
+  const w = ctx.measureText(s).width + size * 1.1, h = size * 1.7;
+  const x0 = align === "right" ? x - w : align === "center" ? x - w / 2 : x;
+  rr(x0, y - h / 2, w, h, h / 2); ctx.fillStyle = fill; ctx.fill();
+  text(s, x0 + w / 2, y + size * 0.36, { size, weight: 700, color, align: "center" });
+  ctx.restore();
+}
+
+/** A ring drawn on around `pt` (km), pulsing, with a label. */
+function callout(v, pt, label, a, t) {
+  const [x, y] = RS.toScreen(v, pt);
+  const r = 70 + 8 * Math.sin(t * 5);
+  ctx.save(); ctx.globalAlpha = a;
+  ctx.lineWidth = 8; ctx.strokeStyle = "#fff";
+  ctx.beginPath(); ctx.arc(x, y, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * easeOut(clamp(a * 1.4)));
+  ctx.stroke();
+  ctx.restore();
+  pill(label, x, y - r - 46, { size: 36, fill: "#fff", color: "#03060d", align: "center", alpha: a });
+}
+
+function topText(t) {
+  // The hook: the anniversary, huge; then the name and date as a header.
+  const hook = 1 - easeInOut(seg(t, 2.6, 3.2));
+  if (hook > 0) {
+    text(D.ago, W / 2, 150, { size: fitSize(D.ago, W - 80, 92), weight: 800, align: "center", alpha: hook });
+    text(D.name, W / 2, 228, { size: fitSize(D.name, W - 120, 52), weight: 600, color: C.ink2, align: "center", alpha: hook });
+  }
+  const a = easeOut(seg(t, 2.9, 3.6)) * (1 - easeOut(seg(t, T.end - 0.4, T.end)));
+  if (a > 0) {
+    text(D.name, 48, 128, { size: fitSize(D.name, W - 96, 64), weight: 800, alpha: a });
+    text(`${D.date} · ${D.ago.toLowerCase().replace(/^\w/, (c) => c.toUpperCase())}`, 48, 190, { size: 34, weight: 500, color: C.ink2, alpha: a });
+  }
+}
+
+/** The loop: scan i at t (the last one, the peak, held from T.question). */
+function loopIndex(t) {
+  const n = frames.length;
+  if (t < T.loop) return n - 1;
+  return Math.min(n - 1, Math.floor(seg(t, T.loop, T.question - 0.6) * n));
+}
+
+function factsCard(t) {
+  const a = easeOut(seg(t, T.facts, T.facts + 0.6)) * (1 - easeOut(seg(t, T.end - 0.3, T.end)));
+  if (a <= 0) return;
+  ctx.save(); ctx.globalAlpha = a * 0.78; ctx.fillStyle = C.bg; ctx.fillRect(RECT.x, RECT.y, RECT.w, RECT.h); ctx.restore();
+  D.facts.forEach((f, i) => {
+    const b = easeOut(seg(t, T.facts + 0.2 + i * FACT_EACH, T.facts + 0.8 + i * FACT_EACH)) * a;
+    const y = RECT.y + 260 + i * 300 + (1 - b) * 30;
+    text(f.big, W / 2, y, { size: fitSize(f.big, W - 120, 190), weight: 800, align: "center", alpha: b, color: i === 0 ? "#ff453a" : C.ink });
+    text(f.small, W / 2, y + 70, { size: 44, weight: 600, color: C.ink2, align: "center", alpha: b });
+  });
+  text(`Source: ${D.source}`, W / 2, RECT.y + RECT.h - 40, { size: 28, weight: 500, color: C.ink3, align: "center", alpha: a });
+}
+
+window.render = function (t) {
+  ctx.fillStyle = C.bg; ctx.fillRect(0, 0, W, 1920);
+  const v = view(t);
+  rings(v);
+
+  // Reflectivity (the loop, then the peak held); crossfading to CC for the answer.
+  const toCC = D.reveal === "debris" ? easeInOut(seg(t, T.reveal, T.reveal + 0.8)) : 0;
+  const i = loopIndex(t);
+  if (toCC < 1) drawScan(`ref-${i}`, frames[i].s, "ref", v, 1);
+  if (toCC > 0) drawScan("cc-peak", peak, "cc", v, toCC);
+  radarMarker(v, easeOut(seg(t, 3.2, 3.8)) * (1 - easeOut(seg(t, T.facts, T.facts + 0.4))));
+  // The town: on from the hook, out of the way of the question and the facts card.
+  townMarker(v, easeOut(seg(t, 0.6, 1.2)) * (1 - 0.8 * easeOut(seg(t, T.question, T.question + 0.4)) * (1 - easeOut(seg(t, T.reveal, T.reveal + 0.6)))) * (1 - easeOut(seg(t, T.facts, T.facts + 0.4))));
+
+  // The labels on the radar: real data, which product, the scan's time.
+  const label = t < T.loop || t >= T.question - 0.6 ? D.peak.label : frames[i].label;
+  pill(`REAL RADAR · ${D.site}`, W - 40, RECT.y + 50, { size: 28, fill: "rgba(48,209,88,0.95)", color: "#03130a", align: "right" });
+  pill(label, 40, RECT.y + 50, { size: 34 });
+  pill(toCC > 0.5 ? "Correlation coefficient" : "Reflectivity", 40, RECT.y + 122, { size: 26, color: C.ink2 });
+
+  // The question, then the answer: the debris signature found in the data.
+  const qa = easeOut(seg(t, T.question, T.question + 0.5)) * (1 - easeOut(seg(t, T.reveal - 0.3, T.reveal + 0.2)));
+  if (qa > 0) {
+    ctx.save(); ctx.globalAlpha = qa * 0.55; ctx.fillStyle = C.bg; ctx.fillRect(RECT.x, RECT.y, RECT.w, RECT.h); ctx.restore();
+    text("Can you spot", W / 2, 760, { size: 104, weight: 800, align: "center", alpha: qa });
+    text("the tornado?", W / 2, 880, { size: 104, weight: 800, align: "center", alpha: qa });
+  }
+  const debris = D.peak.points.debris || D.peak.points.couplet;
+  if (debris && t >= T.reveal) {
+    const a = easeOut(seg(t, T.reveal + 1.6, T.reveal + 2.4)) * (1 - easeOut(seg(t, T.facts, T.facts + 0.4)));
+    callout(v, debris, D.peak.points.debris ? "DEBRIS" : "ROTATION", a, t);
+  }
+
+  factsCard(t);
+  topText(t);
+  SC.endCard(t, T.end, "Follow for more weather history");
+};
+window.READY = document.fonts.ready;
+</script>
+</body>
+</html>
