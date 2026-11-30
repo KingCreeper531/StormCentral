@@ -9,9 +9,9 @@ import { EmptyState, ErrorNote, Skeleton } from "@/components/ui/misc";
 import { TOPIC_LABEL } from "./news-list";
 
 /**
- * A public-domain story (NOAA, NASA) read on Storm Central: its full text from
- * the news feed, as plain text blocks (never the source's HTML), with credit and
- * a link to the original.
+ * A story read on Storm Central: a public-domain one (NOAA, NASA) with credit
+ * and a link to the original, or one of our own with the data it came from.
+ * Its full text comes from the news feed as plain text blocks (never HTML).
  */
 export function NewsReader() {
   const t = useT();
@@ -90,10 +90,31 @@ export function NewsReader() {
         )}
       </div>
       <footer className="mt-8 rounded-[var(--radius-panel)] border border-line bg-surface-1 p-4 text-sm text-ink-2">
-        <p>{t("This story was published by {publisher}, a U.S. government agency. Its text is in the public domain.", { publisher: item.publisher })}</p>
-        <a href={item.url} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex items-center gap-1.5 font-medium text-accent hover:underline">
-          {t("Read the original, with photos, at {publisher}", { publisher: item.publisher })} <ExternalLink className="size-3.5" aria-hidden />
-        </a>
+        {item.source === "stormcentral" ? (
+          <>
+            <p>{t("Storm Central wrote this story automatically from official weather data. Always follow the National Weather Service and local officials.")}</p>
+            {!!item.sourceLinks?.length && (
+              <p className="mt-2">
+                {t("Sources:")}{" "}
+                {item.sourceLinks.map((l, i) => (
+                  <span key={l.url}>
+                    {i > 0 && ", "}
+                    <a href={l.url} target="_blank" rel="noopener noreferrer" className="font-medium text-accent hover:underline">
+                      {l.name}
+                    </a>
+                  </span>
+                ))}
+              </p>
+            )}
+          </>
+        ) : (
+          <>
+            <p>{t("This story was published by {publisher}, a U.S. government agency. Its text is in the public domain.", { publisher: item.publisher })}</p>
+            <a href={item.url} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex items-center gap-1.5 font-medium text-accent hover:underline">
+              {t("Read the original, with photos, at {publisher}", { publisher: item.publisher })} <ExternalLink className="size-3.5" aria-hidden />
+            </a>
+          </>
+        )}
       </footer>
     </article>
   );

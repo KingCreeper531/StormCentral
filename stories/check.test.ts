@@ -28,3 +28,23 @@ describe("the fact check", () => {
     expect(ungrounded(story(["About 300,000 people lost power as 80 mph winds hit 3 states."]), known)).toEqual(["300000", "80"]);
   });
 });
+
+describe("publishing", async () => {
+  const { mergeStories } = await import("./publish");
+  const NOW = Date.parse("2026-11-30T22:30:00Z");
+  const pub = (id: string, headline: string, published: string, importance = 3) => ({ id, headline, dek: "", topic: "flood" as const, region: "", importance, paragraphs: ["x"], published, sourceLinks: [] });
+
+  it("adds new stories, skips repeats of the last 18 hours, and keeps a week", () => {
+    const previous = [
+      pub("a", "Rare high flash flood risk for Southern California coast on Tuesday", "2026-11-30T11:30:00Z"),
+      pub("old", "Something from last week", "2026-11-22T11:30:00Z"),
+    ];
+    const fresh = [
+      pub("b", "Rare flash flood risk for the Southern California coast Tuesday", "2026-11-30T22:25:00Z"),
+      pub("c", "Blizzard warning for the northern Plains", "2026-11-30T22:25:00Z", 4),
+    ];
+    const out = mergeStories(previous, fresh, NOW);
+    expect(out.stories.map((s) => s.id)).toEqual(["c", "a"]);
+    expect(out.updated).toBe(new Date(NOW).toISOString());
+  });
+});

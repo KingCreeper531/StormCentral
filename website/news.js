@@ -143,8 +143,20 @@
         }),
       );
       const credit = root.querySelector(".article-credit");
-      credit.textContent = `This story was published by ${item.publisher}, a U.S. government agency. Its text is in the public domain. `;
-      if (href) {
+      if (item.source === "stormcentral") {
+        credit.textContent = "Storm Central wrote this story automatically from official weather data. Always follow the National Weather Service and local officials. Sources: ";
+        (item.sourceLinks || []).forEach((l, i) => {
+          const url = safe(l.url);
+          if (!url) return;
+          const a = el("a", null, l.name);
+          a.href = url;
+          a.target = "_blank";
+          a.rel = "noopener noreferrer";
+          credit.append(...(i ? [", ", a] : [a]));
+        });
+        credit.append(".");
+      } else credit.textContent = `This story was published by ${item.publisher}, a U.S. government agency. Its text is in the public domain. `;
+      if (href && item.source !== "stormcentral") {
         const a = el("a", null, `Read the original, with photos, at ${item.publisher}`);
         a.href = href;
         a.target = "_blank";
