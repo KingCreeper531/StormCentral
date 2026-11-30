@@ -106,6 +106,7 @@ export const RADAR: Record<string, string> = {
   "{h} h {m} min ago": "Hace {h} h {m} min",
   "Forecast {time}": "Pronóstico {time}",
   "+{n} min · Future": "+{n} min · Futuro",
+  "+{n} min": "+{n} min",
   "Loading scans": "Cargando escaneos",
   "No scans": "Sin escaneos",
   "Previous frame": "Cuadro anterior",

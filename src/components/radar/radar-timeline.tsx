@@ -76,6 +76,12 @@ export function RadarTimeline({
   const fmt = clock(timeZone, t.locale);
   const n = loop.frames.length;
   const timeLabel = frameTimeLabel(loop, timeZone, t) ?? (loop.isLoading ? t("Loading scans") : t("No scans"));
+  // Narrow bars: the clock time alone ("5:00 PM", "+15 min" for nowcast frames).
+  const shortLabel = !frame
+    ? timeLabel
+    : frame.nowcast
+      ? t("+{n} min", { n: frame.leadMinutes ?? 0 })
+      : `${frame.approximate && !frame.forecast ? "~" : ""}${fmt.format(frame.time)}`;
   const nextSpeed = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length]!;
 
   const scrubTo = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -113,9 +119,14 @@ export function RadarTimeline({
           </div>
 
           <div className="min-w-0 flex-1">
-            <div className="flex items-baseline justify-between gap-3 text-xs leading-4">
-              <span className="shrink-0 font-medium text-ink tabular">{timeLabel}</span>
-              <span className="flex min-w-0 items-baseline gap-2 text-ink-3 tabular">
+            {/* Phones leave this column little room beside the buttons: below ~450 px only the clock time
+                shows (the legend and the tick colours already mark forecast frames), and nothing spills out. */}
+            <div className="flex items-baseline justify-between gap-3 overflow-hidden text-xs leading-4">
+              <span className="min-w-0 truncate font-medium text-ink tabular">
+                <span className="@md:hidden">{shortLabel}</span>
+                <span className="hidden @md:inline">{timeLabel}</span>
+              </span>
+              <span className="hidden min-w-0 items-baseline gap-2 text-ink-3 tabular @md:flex">
                 {n > 0 && loop.buffered < n && <span className="truncate">{t("Buffering {done}/{total}", { done: loop.buffered, total: n })}</span>}
                 {frame && <span className="shrink-0">{ago(frame.time, now, t)}</span>}
               </span>
