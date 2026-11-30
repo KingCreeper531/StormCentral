@@ -163,3 +163,45 @@ describe("full articles", () => {
     expect(out.find((i) => i.source === "yale")!.body).toBeNull();
   });
 });
+
+describe("Storm Central's own stories", async () => {
+  const { ownStoryItems } = await import("./news");
+  const NOW = Date.parse("2026-11-30T20:00:00Z");
+  const file = {
+    stories: [
+      {
+        id: "2026-11-30-rare-high-flash-flood-risk",
+        headline: "Rare high flash flood risk for Southern California coast on Tuesday",
+        dek: "The Weather Prediction Center has a rare High Risk of Excessive Rainfall.",
+        topic: "flood",
+        region: "Southern California",
+        importance: 5,
+        paragraphs: ["One.", "Two."],
+        published: "2026-11-30T16:43:00Z",
+        sourceLinks: [{ name: "NOAA Weather Prediction Center", url: "https://www.wpc.ncep.noaa.gov/" }, { name: "Bad", url: "javascript:alert(1)" }],
+      },
+      { id: "../etc/passwd", headline: "Bad id", paragraphs: [], published: "2026-11-30T16:43:00Z" },
+    ],
+  };
+
+  it("become news items read on our site, credited to their data, with unsafe ids and links dropped", () => {
+    const [item, ...rest] = ownStoryItems(file);
+    expect(rest).toEqual([]);
+    expect(item).toMatchObject({
+      source: "stormcentral",
+      publisher: "Storm Central",
+      url: "https://www.stormcentralwx.com/article?id=2026-11-30-rare-high-flash-flood-risk",
+      body: [{ type: "p", text: "One." }, { type: "p", text: "Two." }],
+      sourceLinks: [{ name: "NOAA Weather Prediction Center", url: "https://www.wpc.ncep.noaa.gov/" }],
+    });
+    expect(item!.topics[0]).toBe("flood");
+    expect(ownStoryItems(null)).toEqual([]);
+  });
+
+  it("come first when an outlet covers the same news", () => {
+    const own = ownStoryItems(file);
+    const google = NEWS_SOURCES.find((s) => s.id === "google")!;
+    const out = mergeNews([{ source: google, items: [{ title: "Rare high flash flood risk for Southern California coast Tuesday - KTLA", url: "https://ktla.example/1", published: "2026-11-30T18:00:00Z", publisher: "KTLA", summary: null, body: null }] }], NOW, own);
+    expect(out.map((i) => i.publisher)).toEqual(["Storm Central"]);
+  });
+});

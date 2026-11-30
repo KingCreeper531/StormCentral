@@ -34,18 +34,6 @@ export function parseEventMotion(text: string | null | undefined): StormMotion |
 
 const RAD = Math.PI / 180;
 
-/** Positions after `minutes` (one entry per reference point). */
-export function projectTrack(motion: StormMotion, minutes: number[]): { minutes: number; points: LatLon[] }[] {
-  const kmPerMin = (motion.speedKt * 1.852) / 60;
-  const elapsed = Math.max(0, (Date.now() - Date.parse(motion.time)) / 60_000);
-  return minutes.map((min) => ({
-    minutes: min,
-    points: motion.positions.map(([lon, lat]) =>
-      destination({ lat, lon }, motion.headingDeg, kmPerMin * (min + (Number.isFinite(elapsed) ? elapsed : 0))),
-    ),
-  }));
-}
-
 /**
  * Minutes until the storm reaches `p` (null if it's moving away or will pass
  * more than `corridorKm` to either side).

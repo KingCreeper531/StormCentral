@@ -28,4 +28,10 @@ describe("health check", () => {
     expect(report(checks)).toMatch(/^## All good/);
   });
 
+  it("fails on a rejected Anthropic key: the weather stories need it", async () => {
+    const f = vi.fn(async (url: string | URL | Request) => (String(url).includes("anthropic.com") ? new Response("{}", { status: 401 }) : new Response("ok")));
+    const checks = await runChecks({ ANTHROPIC_API_KEY: "k" }, f as unknown as typeof fetch, NOW);
+    expect(checks.find((c) => c.name.startsWith("Anthropic"))?.level).toBe("problem");
+  });
+
 });

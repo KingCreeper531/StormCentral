@@ -1,0 +1,56 @@
+# Storm Central's weather stories: twice a day, gathers the official weather data and has Claude Haiku write
+# the day's stories from it (stories/main.ts). Stories that pass the fact check are added to stories.json on
+# the stories-data branch, which the app and the website read; that branch holds only that file, so a run
+# never touches main or starts a deploy.
+name: Weather stories
+on:
+  schedule:
+    # About 6:25 AM and 5:25 PM Eastern (UTC: GitHub's cron has no time zones).
+    - cron: "25 11 * * *"
+    - cron: "25 22 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: weather-stories
+  cancel-in-progress: false
+jobs:
+  stories:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Build
+        run: npx esbuild stories/main.ts --bundle --platform=node --format=esm --target=node22 --outfile="$RUNNER_TEMP/stories.mjs" --log-level=warning --banner:js="import { createRequire } from 'module'; const require = createRequire(import.meta.url);"
+      - name: Get the published stories
+        run: |
+          # The stories-data branch: one file, stories.json. The first run starts it.
+          if git fetch --depth=1 origin stories-data; then
+            git worktree add "$RUNNER_TEMP/data" FETCH_HEAD
+            git -C "$RUNNER_TEMP/data" switch -c stories-data
+          else
+            git worktree add --orphan -b stories-data "$RUNNER_TEMP/data"
+          fi
+      - name: Write the stories
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          STORIES_FILE: ${{ runner.temp }}/data/stories.json
+          STORIES_OUT_DIR: ${{ runner.temp }}/run
+        run: |
+          if [ -z "$ANTHROPIC_API_KEY" ]; then echo "::error::The ANTHROPIC_API_KEY repository secret isn't set."; exit 1; fi
+          node "$RUNNER_TEMP/stories.mjs"
+          cat "$RUNNER_TEMP"/run/*.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Publish
+        working-directory: ${{ runner.temp }}/data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add stories.json
+          git commit -m "Weather stories, $(date -u +%Y-%m-%dT%H:%MZ)" || { echo "No new stories."; exit 0; }
+          git push origin stories-data

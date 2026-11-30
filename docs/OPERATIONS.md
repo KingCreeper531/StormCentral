@@ -1,7 +1,7 @@
 # Operations
 
 Two scheduled workflows keep an eye on things, so a broken token or a lost
-database doesn't go unnoticed.
+database doesn't go unnoticed. A third writes the weather stories.
 
 ## Daily health check
 
@@ -13,7 +13,7 @@ workflow**. It checks:
 |---|---|
 | YouTube refresh token | Google rejects it |
 | Latest YouTube upload | nothing went up in the last 30 hours |
-| Anthropic API key | rejected (a warning only: the Shorts fall back to the plain script) |
+| Anthropic API key | rejected (the weather stories stop; the Shorts fall back to the plain script) |
 | www and app sites | they don't answer 2xx |
 | Posting workflows | 3 or more failed runs of the Shorts or breaking news workflows in 24 hours (1 or 2 is a warning) |
 
@@ -51,3 +51,13 @@ Until they're set the workflow just notes that it has nothing to do.
    ```
 3. Load it into an empty database: `turso db shell <database> < backup.sql`,
    or `sqlite3 local.db < backup.sql` for a local copy.
+
+## Weather stories
+
+`.github/workflows/weather-stories.yml` runs `stories/main.ts` at 11:25 and
+22:25 UTC (about 6:25 AM and 5:25 PM Eastern): Claude Haiku writes the day's
+stories from official data and the run commits them to `stories.json` on the
+`stories-data` branch, which the news pages read. A run with no new stories
+commits nothing. It fails, and GitHub emails, when the `ANTHROPIC_API_KEY`
+secret is missing or rejected, which the daily health check also reports.
+See [stories/README.md](../stories/README.md).

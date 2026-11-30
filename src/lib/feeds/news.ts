@@ -1,7 +1,7 @@
 import { cached } from "./cache";
 import { parseNewsFeed, type ArticleBlock, type RawNewsItem } from "./news-parse";
 import type { Feed } from "./types";
-import { upstreamText } from "./upstream";
+import { upstreamJson, upstreamText } from "./upstream";
 
 /**
  * Weather news: the newest stories from a few free feeds, merged, de-duplicated
@@ -27,6 +27,8 @@ export interface NewsItem {
   topics: NewsTopic[];
   /** The full article, for public-domain sources whose feed carries it (read on our site); otherwise null. */
   body: ArticleBlock[] | null;
+  /** Storm Central's own stories: the official data each was written from. */
+  sourceLinks?: { name: string; url: string }[];
 }
 
 export interface NewsResponse {
@@ -104,12 +106,59 @@ function idOf(url: string): string {
   return (h >>> 0).toString(36);
 }
 
+/**
+ * Storm Central's own stories, written twice a day from official data (stories/ in the repo; the workflow
+ * keeps them in stories.json on the stories-data branch, which GitHub serves with CORS for the phone too).
+ */
+export const OWN_STORIES_URL = "https://raw.githubusercontent.com/KingCreeper531/StormCentral/stories-data/stories.json";
+const STORY_TOPICS: Record<string, NewsTopic | null> = { severe: "severe", tropical: "tropical", winter: "winter", flood: "flood", heat: "heat", fire: "fire", wind: null, outlook: "severe", other: null };
+
+interface OwnStory {
+  id: string;
+  headline: string;
+  dek: string;
+  topic: string;
+  region: string;
+  importance: number;
+  paragraphs: string[];
+  published: string;
+  sourceLinks: { name: string; url: string }[];
+}
+
+/** stories.json's stories as news items: read on our site, credited to the data they came from. */
+export function ownStoryItems(raw: unknown): NewsItem[] {
+  const stories = (raw as { stories?: unknown })?.stories;
+  if (!Array.isArray(stories)) return [];
+  return (stories as OwnStory[])
+    .filter((s) => s && typeof s.id === "string" && /^[\w-]{1,120}$/.test(s.id) && typeof s.headline === "string" && Array.isArray(s.paragraphs) && Number.isFinite(Date.parse(s.published)))
+    .map((s) => {
+      const topics = topicsOf(`${s.headline} ${s.dek}`);
+      const own = STORY_TOPICS[s.topic];
+      if (own && !topics.includes(own)) topics.unshift(own);
+      return {
+        id: s.id,
+        title: s.headline,
+        url: `https://www.stormcentralwx.com/article?id=${encodeURIComponent(s.id)}`,
+        published: new Date(s.published).toISOString(),
+        publisher: "Storm Central",
+        source: "stormcentral",
+        summary: s.dek || null,
+        topics,
+        body: s.paragraphs.filter((p) => typeof p === "string" && p.trim()).map((text) => ({ type: "p" as const, text })),
+        sourceLinks: (s.sourceLinks ?? []).filter((l) => l && typeof l.name === "string" && /^https:\/\//.test(l.url)),
+      };
+    });
+}
+
 /** How many items to serve, and how old an item can be. */
 export const MAX_ITEMS = 60;
 export const MAX_AGE_MS = 7 * 86_400_000;
 
-/** Merges the sources' items: weather only where asked, newest first, one per story, within MAX_AGE_MS of `now`. */
-export function mergeNews(bySource: { source: NewsSource; items: RawNewsItem[] }[], now = Date.now()): NewsItem[] {
+/**
+ * Merges the sources' items: weather only where asked, newest first, one per story, within MAX_AGE_MS of `now`.
+ * Storm Central's own stories (`own`) come first when two cover the same news.
+ */
+export function mergeNews(bySource: { source: NewsSource; items: RawNewsItem[] }[], now = Date.now(), own: NewsItem[] = []): NewsItem[] {
   const all: NewsItem[] = [];
   for (const { source, items } of bySource) {
     for (const it of items) {
@@ -136,13 +185,17 @@ export function mergeNews(bySource: { source: NewsSource; items: RawNewsItem[] }
     }
   }
   all.sort((a, b) => b.published.localeCompare(a.published));
-  const kept: NewsItem[] = [];
+  const fresh = (i: NewsItem) => {
+    const age = now - Date.parse(i.published);
+    return age <= MAX_AGE_MS && age >= -3_600_000;
+  };
+  const kept: NewsItem[] = own.filter(fresh);
   for (const item of all) {
+    if (kept.length >= MAX_ITEMS) break;
     if (kept.some((k) => k.url === item.url || sameStory(k.title, item.title))) continue;
     kept.push(item);
-    if (kept.length >= MAX_ITEMS) break;
   }
-  return kept;
+  return kept.sort((a, b) => b.published.localeCompare(a.published)).slice(0, MAX_ITEMS);
 }
 
 /** GET /api/news: the newest weather stories. */
@@ -152,12 +205,15 @@ export const newsFeed: Feed<NewsResponse> = {
   load: () =>
     cached("news", 10 * 60_000, async () => {
       // Most news feeds send no CORS headers (noCors: the phone's native HTTP in the Android app).
-      const results = await Promise.allSettled(NEWS_SOURCES.map((s) => upstreamText(s.url, { timeoutMs: 10_000, noCors: true })));
+      const [results, own] = await Promise.all([
+        Promise.allSettled(NEWS_SOURCES.map((s) => upstreamText(s.url, { timeoutMs: 10_000, noCors: true }))),
+        upstreamJson<unknown>(OWN_STORIES_URL, { timeoutMs: 10_000 }).then(ownStoryItems, () => null),
+      ]);
       const read = results.flatMap((r, i) => (r.status === "fulfilled" ? [{ source: NEWS_SOURCES[i]!, items: parseNewsFeed(r.value, NEWS_SOURCES[i]!.url) }] : []));
-      if (!read.length) throw new Error("No news feed could be read");
+      if (!read.length && !own?.length) throw new Error("No news feed could be read");
       return {
-        items: mergeNews(read),
-        unavailable: NEWS_SOURCES.filter((_, i) => results[i]!.status === "rejected").map((s) => s.name),
+        items: mergeNews(read, Date.now(), own ?? []),
+        unavailable: [...NEWS_SOURCES.filter((_, i) => results[i]!.status === "rejected").map((s) => s.name), ...(own ? [] : ["Storm Central stories"])],
         updated: new Date().toISOString(),
       };
     }),

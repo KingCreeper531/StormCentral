@@ -30,9 +30,30 @@ Without a database setting, accounts and spotter reports use a local SQLite file
 
 - How it fits together: [ARCHITECTURE.md](ARCHITECTURE.md). Design system: [docs/DESIGN.md](docs/DESIGN.md).
 - YouTube Shorts and Radar School: [shorts/README.md](shorts/README.md).
+- Weather stories (Claude Haiku writes the day's news from official data): [stories/README.md](stories/README.md).
+- The landing page at stormcentralwx.com: [website/README.md](website/README.md).
 - Pro data server: [pro-server/README.md](pro-server/README.md).
-- Daily health check and nightly database backups: [docs/OPERATIONS.md](docs/OPERATIONS.md).
+- Daily health check, nightly database backups and the weather stories run: [docs/OPERATIONS.md](docs/OPERATIONS.md).
 - Your own server (Pro data server, 24/7 YouTube live stream, local AI) in one command: [vps/README.md](vps/README.md).
+
+## Repository layout
+
+| Folder | What's in it |
+|---|---|
+| `src/` | The app (Next.js): `app/` pages and API routes, `components/`, `lib/` (feeds, radar, science, server code), `hooks/`, `store/`, `modes/`, `types/`, `native/` (Android-only code) |
+| `public/` | Static files the app serves: icons, the service worker, vendored map data |
+| `desktop/` | The Windows and Mac app (Electron) |
+| `android/` | The Android app (Capacitor), including its widgets and Glyph support |
+| `website/` | stormcentralwx.com: plain HTML, CSS and JavaScript, no build step |
+| `shorts/` | YouTube Shorts and Radar School videos, made by GitHub Actions |
+| `stories/` | The twice-daily weather stories |
+| `stream/` | The 24/7 YouTube live stream |
+| `pro-server/` | The optional Pro data server (GOES and MRMS grids) |
+| `vps/` | One-command setup for your own server |
+| `scripts/` | Build, vendoring and maintenance scripts |
+| `examples/addons/` | Example themes and plugins (see Themes and plugins below) |
+| `docs/` | The design system and operations |
+| `branding/`, `store-assets/` | Channel art and app store listings |
 
 ## Themes and plugins
 
@@ -111,6 +132,8 @@ Every colour slot and layer option, plus ready-made examples to copy (Nord, Drac
 | Forecaster notes (Area Forecast Discussion) | [api.weather.gov](https://www.weather.gov/documentation/services-web-api) |
 | Daily normals (1991–2020) and records | [NOAA ACIS](https://www.rcc-acis.org) (threaded NWS climate sites) |
 | Active wildfires | [NIFC WFIGS](https://data-nifc.opendata.arcgis.com) |
+| Weather news | [NOAA](https://www.noaa.gov/news), [NASA Earth Observatory](https://earthobservatory.nasa.gov) natural hazards, [Yale Climate Connections](https://yaleclimateconnections.org) and [Google News](https://news.google.com) RSS feeds (headlines and links; NOAA's and NASA's public-domain stories in full) |
+| Storm Central's own weather stories | Written by Claude Haiku from SPC, WPC, NWS, NHC, NIFC and IEM data ([stories/](stories/README.md)) |
 | Live cameras | [Caltrans](https://cwwp2.dot.ca.gov/documentation/cctv/cctv.htm) and [Iowa DOT](https://data.iowadot.gov/) traffic, [ALERTCalifornia](https://cameras.alertcalifornia.org) (UC San Diego) wildfire, [USGS](https://api.waterdata.usgs.gov/docs/nims/) river and [USGS AshCam](https://volcview.wr.usgs.gov) volcano cameras; images load from each owner, credited on the card |
 | GNSS orbital elements | [CelesTrak](https://celestrak.org) |
 | Reverse geocoding | BigDataCloud free client API |

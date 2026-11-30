@@ -71,11 +71,15 @@ async function youtube(env: Record<string, string | undefined>, f: Fetch): Promi
 }
 
 async function anthropicKey(env: Record<string, string | undefined>, f: Fetch): Promise<Check> {
-  const name = "Anthropic API key (Shorts narration)";
-  if (!env.ANTHROPIC_API_KEY) return { name, level: "skip", detail: "ANTHROPIC_API_KEY isn't set (the Shorts use the plain script)." };
+  const name = "Anthropic API key (weather stories, Shorts narration)";
+  if (!env.ANTHROPIC_API_KEY) return { name, level: "skip", detail: "ANTHROPIC_API_KEY isn't set (no weather stories; the Shorts use the plain script)." };
   // Listing models costs nothing and proves the key works.
   const res = await f(`${ANTHROPIC_API}/models?limit=1`, { headers: { "x-api-key": env.ANTHROPIC_API_KEY, "anthropic-version": ANTHROPIC_VERSION }, signal: AbortSignal.timeout(20_000) });
-  return res.ok ? { name, level: "ok", detail: "Works." } : { name, level: "warn", detail: `Rejected (${res.status}); the Shorts fall back to the plain script.` };
+  if (res.ok) return { name, level: "ok", detail: "Works." };
+  // A rejected key stops the weather stories altogether: a problem. Anything else (Anthropic busy or down) is passing.
+  return res.status === 401 || res.status === 403
+    ? { name, level: "problem", detail: `Rejected (${res.status}): no weather stories until the ANTHROPIC_API_KEY secret has a working key (console.anthropic.com → API keys).` }
+    : { name, level: "warn", detail: `Anthropic answered ${res.status}; the weather stories and Shorts narration may fail until it recovers.` };
 }
 
 async function sites(f: Fetch): Promise<Check[]> {

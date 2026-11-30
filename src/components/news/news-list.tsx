@@ -83,7 +83,7 @@ export function NewsList() {
 
       {news.data && (
         <p className="mt-5 text-xs text-ink-3">
-          {t("From NOAA, NASA Earth Observatory, Yale Climate Connections and outlets found by Google News. Stories open on the publisher's site.")}
+          {t("Storm Central's own stories, written from official weather data, and news from NOAA, NASA Earth Observatory, Yale Climate Connections and outlets found by Google News.")}
           {news.data.unavailable.length > 0 && ` ${t("Not available right now: {sources}.", { sources: news.data.unavailable.join(", ") })}`}
         </p>
       )}

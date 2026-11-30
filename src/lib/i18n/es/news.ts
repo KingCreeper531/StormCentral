@@ -13,8 +13,8 @@ export const NEWS: Record<string, string> = {
   "the news": "las noticias",
   "No stories right now": "No hay noticias por ahora",
   "Check back soon.": "Vuelve pronto.",
-  "From NOAA, NASA Earth Observatory, Yale Climate Connections and outlets found by Google News. Stories open on the publisher's site.":
-    "De NOAA, NASA Earth Observatory, Yale Climate Connections y medios encontrados por Google News. Las noticias se abren en el sitio de quien las publica.",
+  "Storm Central's own stories, written from official weather data, and news from NOAA, NASA Earth Observatory, Yale Climate Connections and outlets found by Google News.":
+    "Noticias propias de Storm Central, escritas con datos meteorológicos oficiales, y noticias de NOAA, NASA Earth Observatory, Yale Climate Connections y medios encontrados por Google News.",
   "Not available right now: {sources}.": "No disponible por ahora: {sources}.",
   "(opens in a new tab)": "(se abre en una pestaña nueva)",
   "Read here": "Leer aquí",
@@ -23,4 +23,7 @@ export const NEWS: Record<string, string> = {
   "This story was published by {publisher}, a U.S. government agency. Its text is in the public domain.":
     "Esta noticia la publicó {publisher}, una agencia del gobierno de EE. UU. Su texto es de dominio público.",
   "Read the original, with photos, at {publisher}": "Lee el original, con fotos, en {publisher}",
+  "Storm Central wrote this story automatically from official weather data. Always follow the National Weather Service and local officials.":
+    "Storm Central escribió esta noticia automáticamente a partir de datos meteorológicos oficiales. Sigue siempre al Servicio Meteorológico Nacional y a las autoridades locales.",
+  "Sources:": "Fuentes:",
 };

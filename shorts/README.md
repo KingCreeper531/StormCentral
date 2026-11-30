@@ -5,10 +5,10 @@ to the Storm Central YouTube channel. Nothing runs on your PC.
 
 | Short | When | Playlist |
 |---|---|---|
-| **Severe weather outlook**: the US map with SPC's risk areas, a zoom into the highest risk, the tornado, wind and hail odds, and SPC's summary | Every morning, once SPC's 13Z Day 1 outlook is out (about 8:15 AM Central) | Daily Severe Weather Outlook |
-| **Storm report recap**: the day's tornado, wind and hail reports popping up on the map in time order, the totals, then the biggest hail, strongest gust and tornado states | 10:15 PM Central (9:15 PM in winter), on active days only: at least one tornado report or 15 severe reports | Storm Reports |
-| **Snow totals**: the past 24 hours of NWS snowfall reports filling in the US map in NWS storm-total colours, smallest to biggest, the count of places with an inch, 6 inches and a foot or more, then the five biggest totals with a zoom to the top one. Each place counts once, at its biggest report; some reports are storm totals covering more than a day (lake-effect ones often are), so the video says "reported in the past 24 hours" | Every morning at 9:50 AM Eastern, after a real snow only: a total of 6 inches or more and at least 8 places with an inch or more | Snow Totals |
-| **Week ahead**: SPC's outlook for each of the next eight days, then the most active day | Sunday mornings | Severe Weather: Week Ahead |
+| **Severe weather outlook**: the US map with SPC's risk areas, a zoom into the highest risk, the tornado, wind and hail odds, and SPC's summary | Every morning, once SPC's 13Z Day 1 outlook is out (about 8:15 AM Central), on days with a Slight Risk or higher | Daily Severe Weather Outlook |
+| **Storm report recap**: the day's tornado, wind and hail reports popping up on the map in time order, the totals, then the biggest hail, strongest gust and tornado states | 10:15 PM Central (9:15 PM in winter), on active days only: at least 2 tornado reports or 40 severe reports | Storm Reports |
+| **Snow totals**: the past 24 hours of NWS snowfall reports filling in the US map in NWS storm-total colours, smallest to biggest, the count of places with an inch, 6 inches and a foot or more, then the five biggest totals with a zoom to the top one. Each place counts once, at its biggest report; some reports are storm totals covering more than a day (lake-effect ones often are), so the video says "reported in the past 24 hours" | Every morning at 9:50 AM Eastern, after a big snow only: a foot somewhere and 25 places with an inch, 10 places with 6 inches, or 4 inches in the Deep South | Snow Totals |
+| **Week ahead**: SPC's outlook for each of the next eight days, then the most active day | Sunday mornings, when some day of the week has a severe risk | Severe Weather: Week Ahead |
 | **Hurricane update**: the National Hurricane Center's cone, track and forecast, with winds, pressure and movement | Every day at 11:40 AM Eastern, one per named storm (up to 2, strongest first); none when the tropics are quiet | Tropical Updates |
 | **Wildfire update**: the large active fires on the US map, then a zoom to the most significant one with its mapped perimeter, acres burned, containment, and how much it grew since the day before | Every day at 4:30 PM Eastern, when a fire is at least 5,000 acres and no more than 80% contained, or grew 1,000+ acres in a day; none otherwise | Wildfire Updates |
 | **Breaking news**: a Tornado Emergency, Flash Flood Emergency, Extreme Wind Warning, PDS tornado warning or watch, or SPC High Risk, with the polygon over radar, the counties, the end time, the damage tags and what to do | Within about 10 to 20 minutes of the NWS issuing it (checked every 10 minutes), at most 2 a day | Breaking Severe Weather |
@@ -16,9 +16,16 @@ to the Storm Central YouTube channel. Nothing runs on your PC.
 | **Week in Review** (a full-length 16:9 video, not a Short): the past seven storm days of NWS storm reports on the US map with a day-by-day chart, then the busiest storm days (up to 3) replayed on the archived national radar composite over their busiest six hours, with the reports popping up as they came in and the day's numbers beside it, then the week's snow; narrated, with chapters and a thumbnail | Sundays 2:30 PM Eastern, when the week had a storm day (a tornado report or 15 severe reports) or 6 inches of snow somewhere | Week in Review |
 | **Radar School** (a full-length 16:9 video, not a Short): a lesson on reading weather radar, in chapters, with real storms from NOAA's NEXRAD archive (Moore 2013, Mayfield 2021, Rolling Fork 2023, the 2020 Iowa derecho), labelled simulated examples and tours of Storm Central's Professional mode on live data, YouTube chapters and a thumbnail | Wednesdays 1:20 PM Eastern, one lesson a week while there's one scheduled | Radar School |
 
-Every video ends with stormcentralwx.com. Each upload has a Spanish title
-and description as a YouTube translation, so viewers with Spanish set get
-those. There's no music; add a sound in the YouTube app if you want one.
+Every Short opens on its story, already on the map, with a hook line written
+from the data (no branded intro), asks a question before the answer ("Is your
+town in it?"), and ends on a 3-second card with stormcentralwx.com.
+
+Nothing repeats (`shorts/variety.ts`): each kind remembers its recent posts in
+the Actions cache, so the same fire at the same size or the same storm at the
+same strength isn't posted again, and each post's accent colour, opening
+layout, question and title style differ from its last two. Each upload has a
+Spanish title and description as a YouTube translation, so viewers with Spanish
+set get those. There's no music; add a sound in the YouTube app if you want one.
 
 ## Set up the YouTube API (once, about 15 minutes)
 
@@ -118,7 +125,8 @@ usually takes a few weeks.
 | `SHORTS_ENABLED` | unset | `true` to post on schedule |
 | `SHORTS_PRIVACY` | `public` | `public`, `unlisted` or `private` |
 | `SHORTS_KINDS` | all | only these kinds on schedule, e.g. `outlook,recap` |
-| `SHORTS_SKIP_QUIET` | `false` | `true` for no outlook video on days with no severe risk |
+| `SHORTS_SKIP_QUIET` | `true` | `false` to post the outlook and the week ahead on quiet days too |
+| `SHORTS_OUTLOOK_MIN_LEVEL` | `2` | the lowest SPC risk level (1 Marginal to 5 High) that gets an outlook video |
 | `SHORTS_TROPICAL_MAX` | `2` | at most this many hurricane updates a day |
 | `SHORTS_FIRE_MAX` | `1` | at most this many wildfire updates a day |
 | `SHORTS_BREAKING_DAILY_MAX` | `2` | at most this many breaking-news Shorts a day |
