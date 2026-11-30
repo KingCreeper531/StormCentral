@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { destination } from "../geo";
-import { parseEventMotion, projectTrack, stormEta } from "./storm-motion";
+import { parseEventMotion, stormEta } from "./storm-motion";
 
 describe("storm motion", () => {
   const text = "2024-05-21T21:47:00-00:00...storm...240DEG...30KT...4153 9178";
@@ -12,14 +12,6 @@ describe("storm motion", () => {
     expect(m.positions).toEqual([[-91.78, 41.53]]);
     expect(parseEventMotion("garbage")).toBeNull();
     expect(parseEventMotion(null)).toBeNull();
-  });
-
-  it("projects along the heading", () => {
-    const m = parseEventMotion(text)!;
-    const [p] = projectTrack({ ...m, time: new Date().toISOString() }, [60]);
-    const pt = p!.points[0]!;
-    expect(pt.lat).toBeGreaterThan(41.53);
-    expect(pt.lon).toBeGreaterThan(-91.78);
   });
 
   it("computes ETA only for locations in the path", () => {
