@@ -31,7 +31,8 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           STORIES_OUT_DIR: stories/examples
         run: |
-          mkdir -p stories/examples
+          # Only this run's results: a stale log or story from an earlier run mustn't sit next to them.
+          rm -rf stories/examples && mkdir -p stories/examples
           if [ -z "$ANTHROPIC_API_KEY" ]; then
             echo "The ANTHROPIC_API_KEY repository secret isn't set, so no stories were written ($(date -u))." > stories/examples/NO_KEY.md
             exit 0
