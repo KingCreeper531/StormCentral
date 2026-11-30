@@ -3,23 +3,22 @@
  "model": "claude-haiku-5-5",
  "stories": [
   {
-   "headline": "Significant flash flooding expected along Southern California coast Tuesday",
-   "dek": "The Weather Prediction Center has a rare High Risk of Excessive Rainfall in place for Tuesday, with Flood Watches already in effect.",
+   "headline": "Significant flash flooding expected in Southern California on Tuesday",
+   "dek": "The Weather Prediction Center has a rare High Risk of Excessive Rainfall in effect for Tuesday.",
    "topic": "flood",
    "region": "Southern California",
    "importance": 5,
    "paragraphs": [
-    "Widespread instances of significant flash flooding are expected along the Southern California coastline from L.A. to San Diego on Tuesday, the Weather Prediction Center said. Rainbands with embedded thunderstorms are forecast to bring unusually high rainfall rates, especially near the coast and on wind-facing mountain slopes.",
-    "The agency said a rare High Risk of Excessive Rainfall remains in effect for Tuesday. Flood Watches are already in place across portions of the Southern California coastline and inland valleys.",
-    "The center of the cyclone is forecast to make landfall near the southern border of California early Wednesday morning. Heavy rain and thunderstorms are expected to push farther inland across Southern California on Tuesday, reaching Arizona and possibly southern Nevada by Wednesday morning.",
-    "Very gusty winds will also accompany the system, and a Wind Advisory is in effect for much of Arizona. Residents should follow their local National Weather Service office and local officials."
+    "The Weather Prediction Center said widespread instances of significant flash flooding are expected along the Southern California coastline from Los Angeles to San Diego on Tuesday, as rainbands with embedded thunderstorms bring unusually high rainfall rates, especially near the coast and wind-facing mountain slopes.",
+    "A rare High Risk of Excessive Rainfall is in effect for Tuesday, and Flood Watches are already in effect across portions of the Southern California coastline and inland valleys, according to the agency and National Weather Service active alerts.",
+    "The center of the cyclone is forecast to make landfall near the southern border of California early Wednesday morning. The system is expected to push heavy rain and thunderstorms farther inland across Southern California on Tuesday, reaching Arizona and possibly southern Nevada by Wednesday morning. Very gusty winds will accompany the system, and a Wind Advisory is in effect for much of Arizona."
    ],
    "sources": [
     "wpc",
     "nws-alerts"
    ],
-   "id": "2026-11-30-significant-flash-flooding-expected-along-southern-california-coast-tu",
-   "published": "2026-11-30T16:43:14.539Z",
+   "id": "2026-11-30-significant-flash-flooding-expected-in-southern-california-on-tuesday",
+   "published": "2026-11-30T16:46:09.926Z",
    "sourceLinks": [
     {
      "name": "NOAA Weather Prediction Center",
@@ -32,23 +31,22 @@
    ]
   },
   {
-   "headline": "Gale-force winds forecast for Pacific Northwest coast as first cyclone arrives",
-   "dek": "High Wind Warnings and Watches are in effect as a Pacific cyclone moves toward the Washington coast.",
+   "headline": "First Pacific cyclone brings high winds to the Pacific Northwest",
+   "dek": "High Wind Warnings are in effect in Oregon and Wyoming, and the storm's center is forecast to reach the Washington coast later today.",
    "topic": "wind",
-   "region": "the Pacific Northwest",
+   "region": "the Pacific Northwest and northern California",
    "importance": 4,
    "paragraphs": [
-    "The center of the first of two Pacific cyclones is forecast to make landfall along the Washington coast later today, according to the Weather Prediction Center. Strongest gale-force onshore winds are expected to sweep north through the Pacific Northwest coast on the back side of the storm.",
-    "Precipitation is spreading farther inland across portions of the Pacific Northwest and into northern California, and the storm is bringing high winds and unsettled weather today.",
-    "The National Weather Service has High Wind Watches in effect for parts of California, Oregon and Washington, and High Wind Warnings for parts of Oregon and Wyoming. Residents should follow their local National Weather Service office and local officials.",
-    "Before the Pacific Northwest dries out, a second Pacific cyclone is expected to threaten southern California, as described in the Weather Prediction Center's latest discussion."
+    "The Weather Prediction Center said the center of the first of two Pacific cyclones is forecast to make landfall along the Washington coast later today, with the strongest gale-force onshore winds sweeping north through the Pacific Northwest coast on the back side of the system.",
+    "Precipitation is spreading farther inland across portions of the Pacific Northwest and into northern California ahead of the system.",
+    "According to National Weather Service active alerts, High Wind Warnings are in effect in Oregon and Wyoming, and High Wind Watches are in effect in California, Oregon and Washington. A Coastal Flood Warning and a Coastal Flood Advisory are also in effect in Washington."
    ],
    "sources": [
     "wpc",
     "nws-alerts"
    ],
-   "id": "2026-11-30-gale-force-winds-forecast-for-pacific-northwest-coast-as-first-cyclone",
-   "published": "2026-11-30T16:43:14.539Z",
+   "id": "2026-11-30-first-pacific-cyclone-brings-high-winds-to-the-pacific-northwest",
+   "published": "2026-11-30T16:46:09.926Z",
    "sourceLinks": [
     {
      "name": "NOAA Weather Prediction Center",
@@ -61,54 +59,32 @@
    ]
   },
   {
-   "headline": "Rain to change to wet snow in New England as coastal storm exits",
-   "dek": "Colder air behind the system could turn rain to some wet snow Monday night, with blustery conditions through Tuesday morning.",
+   "headline": "Rain exits the East Coast as colder, blustery weather follows",
+   "dek": "Wet snow could mix in across New England Monday night, the Weather Prediction Center said.",
    "topic": "winter",
-   "region": "New England",
+   "region": "the East Coast and New England",
    "importance": 3,
    "paragraphs": [
-    "A low pressure system bringing widespread rain to the East Coast this morning is moving swiftly toward New England, the Weather Prediction Center said. Rain is expected to linger into Monday afternoon in Maine before the low strengthens and moves into the Canadian Maritimes by Monday evening.",
-    "Cold air rushing in behind the system could change the rain to some wet snow before the precipitation ends for New England Monday night. Very blustery conditions are expected through Tuesday morning.",
-    "Drier and calmer weather is forecast for the eastern half of the country on Tuesday into Wednesday morning as a high pressure system moves in."
+    "A low pressure system that brought widespread rain to the East Coast is moving swiftly toward New England, and it is forecast to move into the Canadian Maritimes by Monday evening.",
+    "Rain is expected to linger into Monday afternoon in Maine. Cold air rushing in behind the system could change the rain to some wet snow before ending for New England Monday night, along with very blustery conditions through Tuesday morning.",
+    "A high pressure system is forecast to bring drier, calmer weather to the eastern half of the country on Tuesday into Wednesday morning, though below average temperatures will prevail for the East Coast."
    ],
    "sources": [
     "wpc"
    ],
-   "id": "2026-11-30-rain-to-change-to-wet-snow-in-new-england-as-coastal-storm-exits",
-   "published": "2026-11-30T16:43:14.539Z",
+   "id": "2026-11-30-rain-exits-the-east-coast-as-colder-blustery-weather-follows",
+   "published": "2026-11-30T16:46:09.926Z",
    "sourceLinks": [
     {
      "name": "NOAA Weather Prediction Center",
      "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
     }
    ]
-  },
-  {
-   "headline": "Wildfires in Oregon and Colorado are largely contained",
-   "dek": "The Aspen Acres Fire in Colorado is 96 percent contained, and the largest Oregon fires are at least 98 percent contained.",
-   "topic": "fire",
-   "region": "Oregon and Colorado",
-   "importance": 2,
-   "paragraphs": [
-    "The Aspen Acres Fire in Colorado has burned 102,007 acres and is 96 percent contained, according to the National Interagency Fire Center.",
-    "In Oregon, the Grasshopper Fire has burned 93,972 acres and is 98 percent contained, and the Hagen Fire has burned 61,380 acres and is 99 percent contained. The Austin Fire is 98 percent contained and the Paradise Fire is 92 percent contained."
-   ],
-   "sources": [
-    "nifc"
-   ],
-   "id": "2026-11-30-wildfires-in-oregon-and-colorado-are-largely-contained",
-   "published": "2026-11-30T16:43:14.539Z",
-   "sourceLinks": [
-    {
-     "name": "National Interagency Fire Center",
-     "url": "https://www.nifc.gov/fire-information"
-    }
-   ]
   }
  ],
- "rejected": 0,
+ "rejected": 1,
  "briefing": {
-  "gathered": "2026-11-30T16:43:14.539Z",
+  "gathered": "2026-11-30T16:46:09.926Z",
   "day": "Monday, November 30, 2026",
   "sources": [
    {
@@ -117,24 +93,24 @@
     "url": "https://www.nhc.noaa.gov/"
    },
    {
-    "id": "spc",
-    "name": "NOAA Storm Prediction Center",
-    "url": "https://www.spc.noaa.gov/products/outlook/"
-   },
-   {
-    "id": "lsr",
-    "name": "National Weather Service local storm reports (via the Iowa Environmental Mesonet)",
-    "url": "https://mesonet.agron.iastate.edu/lsr/"
-   },
-   {
     "id": "nifc",
     "name": "National Interagency Fire Center",
     "url": "https://www.nifc.gov/fire-information"
    },
    {
+    "id": "spc",
+    "name": "NOAA Storm Prediction Center",
+    "url": "https://www.spc.noaa.gov/products/outlook/"
+   },
+   {
     "id": "nws-alerts",
     "name": "National Weather Service active alerts",
     "url": "https://www.weather.gov/alerts"
+   },
+   {
+    "id": "lsr",
+    "name": "National Weather Service local storm reports (via the Iowa Environmental Mesonet)",
+    "url": "https://mesonet.agron.iastate.edu/lsr/"
    },
    {
     "id": "wpc",
@@ -144,46 +120,6 @@
   ],
   "missing": [],
   "tropical": [],
-  "outlook": {
-   "day1": {
-    "risk": null,
-    "region": "",
-    "summary": "Severe thunderstorms are not forecast across the contiguous United States through tonight.",
-    "tornadoPercent": 0,
-    "windPercent": 0,
-    "hailPercent": 0
-   },
-   "day2": "Marginal Risk",
-   "day3": "general thunderstorms only"
-  },
-  "stormReports": {
-   "window": "2026-11-29T16:43:14.539Z to 2026-11-30T16:43:14.539Z",
-   "tornado": 1,
-   "wind": 6,
-   "hail": 0,
-   "statesWithMostReports": [
-    "KY",
-    "MS",
-    "MO"
-   ],
-   "statesWithTornadoReports": [
-    "KY"
-   ],
-   "largestHail": null,
-   "strongestGust": null
-  },
-  "snow": {
-   "window": "2026-11-29T16:43:14.539Z to 2026-11-30T16:43:14.539Z",
-   "placesWithAnInch": 1,
-   "placesWithSixInches": 0,
-   "placesWithAFoot": 0,
-   "biggest": [
-    {
-     "inches": 2.7,
-     "place": "Ester, AK"
-    }
-   ]
-  },
   "wildfires": [
    {
     "name": "Aspen Acres Fire",
@@ -216,6 +152,18 @@
     "percentContained": 92
    }
   ],
+  "outlook": {
+   "day1": {
+    "risk": null,
+    "region": "",
+    "summary": "Severe thunderstorms are not forecast across the contiguous United States through tonight.",
+    "tornadoPercent": 0,
+    "windPercent": 0,
+    "hailPercent": 0
+   },
+   "day2": "Marginal Risk",
+   "day3": "general thunderstorms only"
+  },
   "alerts": {
    "total": 26,
    "byEvent": [
@@ -311,6 +259,34 @@
      "states": [
       "AK"
      ]
+    }
+   ]
+  },
+  "stormReports": {
+   "window": "2026-11-29T16:46:09.926Z to 2026-11-30T16:46:09.926Z",
+   "tornado": 1,
+   "wind": 6,
+   "hail": 0,
+   "statesWithMostReports": [
+    "KY",
+    "MS",
+    "MO"
+   ],
+   "statesWithTornadoReports": [
+    "KY"
+   ],
+   "largestHail": null,
+   "strongestGust": null
+  },
+  "snow": {
+   "window": "2026-11-29T16:46:09.926Z to 2026-11-30T16:46:09.926Z",
+   "placesWithAnInch": 1,
+   "placesWithSixInches": 0,
+   "placesWithAFoot": 0,
+   "biggest": [
+    {
+     "inches": 2.7,
+     "place": "Ester, AK"
     }
    ]
   },
