@@ -1,12 +1,14 @@
 import { cached } from "./cache";
-import { parseNewsFeed, type RawNewsItem } from "./news-parse";
+import { parseNewsFeed, type ArticleBlock, type RawNewsItem } from "./news-parse";
 import type { Feed } from "./types";
 import { upstreamText } from "./upstream";
 
 /**
  * Weather news: the newest stories from a few free feeds, merged, de-duplicated
- * and tagged by topic. Headlines, publishers, times and links only: every story
- * opens on its publisher's site.
+ * and tagged by topic. Headlines, publishers, times and links; the full text
+ * only from public-domain sources (U.S. government works: NOAA, NASA), whose
+ * stories can be read on Storm Central. Every other story opens on its
+ * publisher's site: its text isn't ours to republish.
  */
 
 export type NewsTopic = "severe" | "tropical" | "winter" | "flood" | "heat" | "fire" | "climate" | "science";
@@ -23,6 +25,8 @@ export interface NewsItem {
   source: string;
   summary: string | null;
   topics: NewsTopic[];
+  /** The full article, for public-domain sources whose feed carries it (read on our site); otherwise null. */
+  body: ArticleBlock[] | null;
 }
 
 export interface NewsResponse {
@@ -41,6 +45,8 @@ interface NewsSource {
   weatherOnly?: boolean;
   /** Default topic for every item (NASA's natural hazards are all hazards). */
   topic?: NewsTopic;
+  /** A U.S. government source: its articles are in the public domain, so their full text can be shown here. */
+  publicDomain?: boolean;
 }
 
 const GOOGLE_QUERY =
@@ -49,8 +55,8 @@ const GOOGLE_QUERY =
 export const NEWS_SOURCES: readonly NewsSource[] = [
   // Top stories from across US outlets (Google News search; each item names its publisher).
   { id: "google", name: "Google News", url: `https://news.google.com/rss/search?q=${encodeURIComponent(GOOGLE_QUERY)}&hl=en-US&gl=US&ceid=US:en` },
-  { id: "noaa", name: "NOAA", url: "https://www.noaa.gov/rss.xml", weatherOnly: true },
-  { id: "nasa", name: "NASA Earth Observatory", url: "https://earthobservatory.nasa.gov/feeds/natural-hazards.rss" },
+  { id: "noaa", name: "NOAA", url: "https://www.noaa.gov/rss.xml", weatherOnly: true, publicDomain: true },
+  { id: "nasa", name: "NASA Earth Observatory", url: "https://earthobservatory.nasa.gov/feeds/natural-hazards.rss", publicDomain: true },
   { id: "yale", name: "Yale Climate Connections", url: "https://yaleclimateconnections.org/feed/", weatherOnly: true },
 ];
 
@@ -116,7 +122,17 @@ export function mergeNews(bySource: { source: NewsSource; items: RawNewsItem[] }
       if (source.weatherOnly && !isWeather(text)) continue;
       const topics = topicsOf(text);
       if (source.topic && !topics.includes(source.topic)) topics.unshift(source.topic);
-      all.push({ id: idOf(it.url), title, url: it.url, published: it.published, publisher: it.publisher ?? source.name, source: source.id, summary: it.summary, topics });
+      all.push({
+        id: idOf(it.url),
+        title,
+        url: it.url,
+        published: it.published,
+        publisher: it.publisher ?? source.name,
+        source: source.id,
+        summary: it.summary,
+        topics,
+        body: source.publicDomain ? it.body : null,
+      });
     }
   }
   all.sort((a, b) => b.published.localeCompare(a.published));
