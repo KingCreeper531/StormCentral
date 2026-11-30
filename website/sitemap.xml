@@ -4,4 +4,8 @@
     <loc>https://www.stormcentralwx.com/</loc>
     <changefreq>weekly</changefreq>
   </url>
+  <url>
+    <loc>https://www.stormcentralwx.com/news</loc>
+    <changefreq>hourly</changefreq>
+  </url>
 </urlset>
