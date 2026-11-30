@@ -404,3 +404,41 @@ select option {
     animation: none;
   }
 }
+
+/*
+ * Printing (the storm history report's "Print or save as PDF"): black on white
+ * whatever the theme, no app chrome or sky.
+ */
+@media print {
+  :root,
+  :root[data-theme] {
+    color-scheme: light;
+    --color-canvas: #ffffff;
+    --color-surface-1: #ffffff;
+    --color-surface-2: #f5f6f8;
+    --color-surface-3: #e8eaee;
+    --color-line: #d5d8dd;
+    --color-line-strong: #b9bec5;
+    --color-ink: #000000;
+    --color-ink-2: #30343a;
+    --color-ink-3: #4a4f57;
+    --color-accent: #2563d4;
+    --color-caution: #a66a00;
+    --color-nogo: #c62a2f;
+  }
+  html,
+  body {
+    background: #ffffff !important;
+  }
+  [data-chrome] {
+    display: none !important;
+  }
+  /* The page's own margins print in the dark scheme's colour with backgrounds on: pad the content instead. */
+  @page {
+    margin: 0;
+  }
+  main {
+    padding: 14mm !important;
+    max-width: none !important;
+  }
+}

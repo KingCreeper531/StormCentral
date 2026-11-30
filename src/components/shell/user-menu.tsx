@@ -1,7 +1,7 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { Bell, CircleUser, LogIn, LogOut, Newspaper, User, UserPlus, Users } from "lucide-react";
+import { Bell, CircleUser, CloudHail, LogIn, LogOut, Newspaper, User, UserPlus, Users } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
@@ -105,6 +105,12 @@ export function UserMenu() {
     </Link>
   );
 
+  const historyLink = (
+    <Link href="/history" onClick={close} aria-current={pathname.startsWith("/history") ? "page" : undefined} className={ITEM}>
+      <CloudHail className="size-4 shrink-0" aria-hidden /> {t("Storm history")}
+    </Link>
+  );
+
   const alertsLink = (
     <Link href="/alerts" onClick={close} aria-current={pathname.startsWith("/alerts") ? "page" : undefined} className={ITEM}>
       <Bell className="size-4 shrink-0" aria-hidden /> {t("Alerts and places")}
@@ -152,6 +158,7 @@ export function UserMenu() {
                 </Link>
                 {spotterLink}
                 {newsLink}
+                {historyLink}
                 {alertsLink}
                 {/* lg+ has the units switch inline in the bar. */}
                 <div className="lg:hidden">
@@ -177,6 +184,7 @@ export function UserMenu() {
                 )}
                 {COMMUNITY_ENABLED && spotterLink}
                 {newsLink}
+                {historyLink}
                 {alertsLink}
                 {/* lg+ has the units switch inline in the bar. */}
                 <div className="lg:hidden">

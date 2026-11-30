@@ -1,3 +1,4 @@
+import { addressFeed } from "./address";
 import { alertsFeed } from "./alerts";
 import { buoysFeed } from "./buoys";
 import { aviationAdvisoriesFeed, aviationAirportFeed, aviationMetarsFeed } from "./aviation";
@@ -12,6 +13,7 @@ import { intlTimesFeed, noaaTimesFeed, radarProductsFeed, radarScansFeed } from 
 import { riversFeed } from "./rivers";
 import { spaceWeatherFeed } from "./space-weather";
 import { stormCellsFeed } from "./storm-cells";
+import { stormHistoryFeed } from "./storm-history";
 import { stormReportsFeed } from "./storm-reports";
 import { tropicalFeed } from "./tropical";
 import type { Feed } from "./types";
@@ -44,5 +46,7 @@ export const FEEDS: ReadonlyMap<string, Feed> = new Map(
     aviationAirportFeed,
     aviationAdvisoriesFeed,
     newsFeed,
+    stormHistoryFeed,
+    addressFeed,
   ].map((f) => [f.path, f as Feed]),
 );
