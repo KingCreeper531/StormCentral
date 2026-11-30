@@ -1,16 +1,18 @@
-# Storm Central's weather stories: gathers the day's official weather data and has Claude Haiku write the
-# day's stories from it (stories/main.ts). For now it runs only to preview: on a push to its own branch or
-# from the Actions tab, and it commits what it wrote to stories/examples/ on that branch for review.
+# Storm Central's weather stories: twice a day, gathers the official weather data and has Claude Haiku write
+# the day's stories from it (stories/main.ts). Stories that pass the fact check are added to stories.json on
+# the stories-data branch, which the app and the website read; that branch holds only that file, so a run
+# never touches main or starts a deploy.
 name: Weather stories
 on:
+  schedule:
+    # About 6:25 AM and 5:25 PM Eastern (UTC: GitHub's cron has no time zones).
+    - cron: "25 11 * * *"
+    - cron: "25 22 * * *"
   workflow_dispatch:
-  push:
-    branches: [claude/weather-stories]
-    paths: ["stories/*.ts", ".github/workflows/weather-stories.yml"]
 permissions:
   contents: write
 concurrency:
-  group: weather-stories-${{ github.ref }}
+  group: weather-stories
   cancel-in-progress: false
 jobs:
   stories:
@@ -26,23 +28,29 @@ jobs:
         run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Build
         run: npx esbuild stories/main.ts --bundle --platform=node --format=esm --target=node22 --outfile="$RUNNER_TEMP/stories.mjs" --log-level=warning --banner:js="import { createRequire } from 'module'; const require = createRequire(import.meta.url);"
+      - name: Get the published stories
+        run: |
+          # The stories-data branch: one file, stories.json. The first run starts it.
+          if git fetch --depth=1 origin stories-data; then
+            git worktree add "$RUNNER_TEMP/data" FETCH_HEAD
+            git -C "$RUNNER_TEMP/data" switch -c stories-data
+          else
+            git worktree add --orphan -b stories-data "$RUNNER_TEMP/data"
+          fi
       - name: Write the stories
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-          STORIES_OUT_DIR: stories/examples
+          STORIES_FILE: ${{ runner.temp }}/data/stories.json
+          STORIES_OUT_DIR: ${{ runner.temp }}/run
         run: |
-          # Only this run's results: a stale log or story from an earlier run mustn't sit next to them.
-          rm -rf stories/examples && mkdir -p stories/examples
-          if [ -z "$ANTHROPIC_API_KEY" ]; then
-            echo "The ANTHROPIC_API_KEY repository secret isn't set, so no stories were written ($(date -u))." > stories/examples/NO_KEY.md
-            exit 0
-          fi
-          node "$RUNNER_TEMP/stories.mjs" 2>&1 | tee stories/examples/run.log || echo "The run failed (see above)." >> stories/examples/run.log
-      - name: Save the preview to the branch
-        if: always() && github.ref != 'refs/heads/main'
+          if [ -z "$ANTHROPIC_API_KEY" ]; then echo "::error::The ANTHROPIC_API_KEY repository secret isn't set."; exit 1; fi
+          node "$RUNNER_TEMP/stories.mjs"
+          cat "$RUNNER_TEMP"/run/*.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Publish
+        working-directory: ${{ runner.temp }}/data
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add stories/examples
-          git commit -m "Weather stories preview ($(date -u +%Y-%m-%dT%H:%MZ))" || exit 0
-          git push
+          git add stories.json
+          git commit -m "Weather stories, $(date -u +%Y-%m-%dT%H:%MZ)" || { echo "No new stories."; exit 0; }
+          git push origin stories-data

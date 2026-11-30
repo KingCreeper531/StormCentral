@@ -1,23 +1,20 @@
 /**
  * Storm Central's daily weather stories: gather the day's data (collect.ts),
  * have Claude Haiku write the stories (write.ts), drop any that fail the fact
- * check (check.ts), and save them as JSON plus a readable Markdown copy.
+ * check (check.ts), and add the rest to the published file (publish.ts),
+ * with a readable Markdown copy of the run for the log.
  *
  *   ANTHROPIC_API_KEY   the Claude API key
- *   STORIES_OUT_DIR     where to write <date>.json and <date>.md (default stories/out)
+ *   STORIES_FILE        the published stories.json to add to (created when missing; default stories/out/stories.json)
+ *   STORIES_OUT_DIR     where to write this run's <date>.json and <date>.md (default stories/out)
  *   STORIES_MODEL       another model (default claude-haiku-5-5)
  */
-import { mkdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { briefingNumbers, ungrounded } from "./check";
 import { collectBriefing, type Briefing } from "./collect";
+import { mergeStories, type PublishedStory, type StoriesFile } from "./publish";
 import { STORY_MODEL, writeStories, type Story } from "./write";
-
-export interface PublishedStory extends Story {
-  id: string;
-  published: string;
-  sourceLinks: { name: string; url: string }[];
-}
 
 const slug = (s: string) =>
   s
@@ -58,17 +55,25 @@ async function main() {
       console.warn(`Rejected "${s.headline}": ${bad.join(", ")} not in the data.`);
       continue;
     }
+    const { sources, ...story } = s;
     published.push({
-      ...s,
+      ...story,
       id: `${date}-${slug(s.headline)}`,
       published: briefing.gathered,
-      sourceLinks: s.sources.flatMap((id) => briefing.sources.filter((x) => x.id === id).map(({ name, url }) => ({ name, url }))),
+      sourceLinks: sources.flatMap((id) => briefing.sources.filter((x) => x.id === id).map(({ name, url }) => ({ name, url }))),
     });
   }
   mkdirSync(outDir, { recursive: true });
   writeFileSync(join(outDir, `${date}.json`), JSON.stringify({ day: briefing.day, model: STORY_MODEL, stories: published, rejected: rejected.length, briefing }, null, 1));
   writeFileSync(join(outDir, `${date}.md`), toMarkdown(briefing, published, rejected));
   console.log(`${published.length} stories written, ${rejected.length} rejected.`);
+
+  const file = process.env.STORIES_FILE || join(outDir, "stories.json");
+  const previous: StoriesFile = existsSync(file) ? (JSON.parse(readFileSync(file, "utf8")) as StoriesFile) : { updated: "", stories: [] };
+  const merged = mergeStories(previous.stories, published);
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, `${JSON.stringify(merged, null, 1)}\n`);
+  console.log(`${file}: ${merged.stories.length} stories (${merged.stories.length - previous.stories.length >= 0 ? "+" : ""}${merged.stories.length - previous.stories.length}).`);
 }
 
 main().catch((err) => {
