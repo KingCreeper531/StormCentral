@@ -27,7 +27,7 @@ const slug = (s: string) =>
     .slice(0, 70);
 
 export function toMarkdown(b: Briefing, stories: PublishedStory[], rejected: { story: Story; numbers: string[] }[]): string {
-  const out = [`# Storm Central weather stories, ${b.day}`, "", `Written by ${STORY_MODEL} from official data gathered ${b.gathered}.`, ""];
+  const out = [`# Storm Central weather stories, ${b.day}`, ""];
   for (const s of stories) {
     out.push(`## ${s.headline}`, "", `*${s.dek}*`, "", `${s.region} · ${s.topic} · importance ${s.importance}/5`, "");
     for (const p of s.paragraphs) out.push(p, "");
