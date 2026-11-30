@@ -79,7 +79,7 @@ describe("topics", () => {
 describe("mergeNews", () => {
   const NOW = Date.parse("2026-11-30T12:00:00Z");
   const src = (id: string) => NEWS_SOURCES.find((s) => s.id === id)!;
-  const item = (over: Partial<RawNewsItem>): RawNewsItem => ({ title: "Storms hit Texas", url: "https://a.example/1", published: "2026-11-29T12:00:00Z", publisher: null, summary: null, ...over });
+  const item = (over: Partial<RawNewsItem>): RawNewsItem => ({ title: "Storms hit Texas", url: "https://a.example/1", published: "2026-11-29T12:00:00Z", publisher: null, summary: null, body: null, ...over });
 
   it("merges the sources newest first, keeps weather only from mixed feeds, and drops the publisher from Google's titles", () => {
     const out = mergeNews(

@@ -1,6 +1,7 @@
 "use client";
 
-import { ExternalLink, Newspaper } from "lucide-react";
+import { BookOpen, ExternalLink, Newspaper } from "lucide-react";
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useNews } from "@/hooks/queries";
 import { useNow } from "@/hooks/use-now";
@@ -21,7 +22,7 @@ const TOPICS: { id: NewsTopic | "all"; label: string }[] = [
   { id: "climate", label: "Climate" },
   { id: "science", label: "Science" },
 ];
-const TOPIC_LABEL = Object.fromEntries(TOPICS.map((x) => [x.id, x.label])) as Record<NewsTopic, string>;
+export const TOPIC_LABEL = Object.fromEntries(TOPICS.map((x) => [x.id, x.label])) as Record<NewsTopic, string>;
 
 /** The newest weather stories, filterable by topic. Each opens on its publisher's site. */
 export function NewsList() {
@@ -93,35 +94,50 @@ export function NewsList() {
 function NewsCard({ item, now }: { item: NewsItem; now: number }) {
   const t = useT();
   const when = Date.parse(item.published);
+  // Public-domain stories (NOAA, NASA) are read here; the rest open on their publisher's site.
+  const readHere = !!item.body?.length;
+  const className = "group block rounded-[var(--radius-panel)] border border-line bg-surface-1 p-4 transition-colors hover:border-line-strong hover:bg-surface-2";
+  const content = (
+    <>
+      <p className="flex items-center gap-1.5 text-xs text-ink-3">
+        <span className="truncate font-medium text-ink-2">{item.publisher}</span>
+        <span aria-hidden>·</span>
+        <time dateTime={item.published} className="shrink-0 tabular">
+          {timeAgo(when, now, t)}
+        </time>
+        {readHere ? (
+          <span className="ml-auto inline-flex shrink-0 items-center gap-1 text-accent">
+            <BookOpen className="size-3.5" aria-hidden /> {t("Read here")}
+          </span>
+        ) : (
+          <ExternalLink className="ml-auto size-3.5 shrink-0 opacity-60 group-hover:opacity-100" aria-hidden />
+        )}
+      </p>
+      <h2 className="mt-1 text-[15px] leading-snug font-semibold text-ink group-hover:underline sm:text-base">{item.title}</h2>
+      {item.summary && <p className="mt-1.5 line-clamp-2 text-sm text-ink-2">{item.summary}</p>}
+      {item.topics.length > 0 && (
+        <p className="mt-2 flex flex-wrap gap-1">
+          {item.topics.slice(0, 3).map((x) => (
+            <span key={x} className="rounded-full bg-surface-3 px-2 py-0.5 text-[11px] font-medium text-ink-2">
+              {t(TOPIC_LABEL[x])}
+            </span>
+          ))}
+        </p>
+      )}
+    </>
+  );
   return (
     <li>
-      <a
-        href={item.url}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="group block rounded-[var(--radius-panel)] border border-line bg-surface-1 p-4 transition-colors hover:border-line-strong hover:bg-surface-2"
-      >
-        <p className="flex items-center gap-1.5 text-xs text-ink-3">
-          <span className="truncate font-medium text-ink-2">{item.publisher}</span>
-          <span aria-hidden>·</span>
-          <time dateTime={item.published} className="shrink-0 tabular">
-            {timeAgo(when, now, t)}
-          </time>
-          <ExternalLink className="ml-auto size-3.5 shrink-0 opacity-60 group-hover:opacity-100" aria-hidden />
-        </p>
-        <h2 className="mt-1 text-[15px] leading-snug font-semibold text-ink group-hover:underline sm:text-base">{item.title}</h2>
-        {item.summary && <p className="mt-1.5 line-clamp-2 text-sm text-ink-2">{item.summary}</p>}
-        {item.topics.length > 0 && (
-          <p className="mt-2 flex flex-wrap gap-1">
-            {item.topics.slice(0, 3).map((x) => (
-              <span key={x} className="rounded-full bg-surface-3 px-2 py-0.5 text-[11px] font-medium text-ink-2">
-                {t(TOPIC_LABEL[x])}
-              </span>
-            ))}
-          </p>
-        )}
-        <span className="sr-only">{t("(opens in a new tab)")}</span>
-      </a>
+      {readHere ? (
+        <Link href={`/news/read?id=${encodeURIComponent(item.id)}`} className={className}>
+          {content}
+        </Link>
+      ) : (
+        <a href={item.url} target="_blank" rel="noopener noreferrer" className={className}>
+          {content}
+          <span className="sr-only">{t("(opens in a new tab)")}</span>
+        </a>
+      )}
     </li>
   );
 }
