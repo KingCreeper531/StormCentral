@@ -12,14 +12,13 @@
 <script src="common.js"></script>
 <script>
 /*
- * The evening storm report recap (33 s). DATA:
+ * The evening storm report recap (about 25-30 s). DATA:
  *   { states, logo, date: "Tuesday, October 13",
  *     reports: [{ k: "tornado" | "wind" | "hail", t: epoch ms, lat, lon, big }],   (oldest first)
  *     counts: { tornado, wind, hail },
  *     highlights: [{ label, value, place, lat, lon, kind }] }
  */
 const { ctx, D, C, PANEL, clamp, seg, easeOut, easeInOut, lerp, rr, text, fitSize } = SC;
-const DUR = 33;
 const map = SC.makeMap(SC.usProjection(), { source: "Source: NWS local storm reports via IEM" });
 const KINDS = [
   { k: "tornado", name: "Tornado", color: C.tornado },
@@ -37,8 +36,9 @@ const zoomed = reports.length
   ? map.fit({ type: "MultiPoint", coordinates: [[q(lons, lo) - 1.2, q(lats, lo) - 1], [q(lons, hi) + 1.2, q(lats, hi) + 1]] }, { frac: 0.86, maxK: 2.4 })
   : map.home;
 
-// Reports play out in time order over 5-16 s.
-const PLAY0 = 5.0, PLAY1 = 16.0;
+// The first frame: the hook over the map. Reports play out in time order over 1-11 s,
+// then "So where was the worst of it?" and the highlights.
+const ZOOM1 = 1.4, PLAY0 = 1.0, PLAY1 = 11.6, Q0 = 11.8;
 const t0 = reports.length ? reports[0].t : 0, t1 = reports.length ? reports[reports.length - 1].t : 1;
 const span = Math.max(t1 - t0, 1);
 const showAt = (r) => PLAY0 + ((r.t - t0) / span) * (PLAY1 - PLAY0 - 0.6);
@@ -46,9 +46,10 @@ reports.forEach((r) => (r.at = showAt(r)));
 const clockAt = (t) => t0 + clamp((t - PLAY0) / (PLAY1 - PLAY0 - 0.6)) * span;
 const clock = new Intl.DateTimeFormat("en-US", { timeZone: "America/Chicago", hour: "numeric", minute: "2-digit", timeZoneName: "short" });
 
-const HL0 = 16.6, HL_EACH = 3.3;
+// Each highlight gets about the time its line takes to say.
+const HL0 = 13.6, HL_EACH = 4.6;
 const highlights = D.highlights;
-const END = Math.max(HL0 + highlights.length * HL_EACH + 0.4, 23.0);
+const END = highlights.length ? Math.max(HL0 + highlights.length * HL_EACH + 0.4, 16) : PLAY1 + 3;
 
 function drawReport(x, y, r, a, pop) {
   const s = (r.k === "tornado" ? 13 : r.big ? 10 : 7.5) * (1 + 0.8 * (1 - pop));
@@ -68,12 +69,16 @@ function drawReport(x, y, r, a, pop) {
 }
 
 function reportsOverlay(t, cam) {
+  // The first frame shows the whole day at once; it clears, then the day plays out from PLAY0.
+  const whole = 1 - easeOut(seg(t, PLAY0 - 0.5, PLAY0));
   // Tornadoes on top.
   for (const pass of ["hail", "wind", "tornado"]) {
     for (const r of reports) {
-      if (r.k !== pass || t < r.at) continue;
+      if (r.k !== pass) continue;
       const p = map.screen([r.lon, r.lat], cam);
-      if (p) drawReport(p[0], p[1], r, easeOut(seg(t, r.at, r.at + 0.25)), easeOut(seg(t, r.at, r.at + 0.7)));
+      if (!p) continue;
+      if (t >= r.at) drawReport(p[0], p[1], r, easeOut(seg(t, r.at, r.at + 0.25)), easeOut(seg(t, r.at, r.at + 0.7)));
+      else if (whole > 0) drawReport(p[0], p[1], r, whole, 1);
     }
   }
 }
@@ -84,7 +89,7 @@ function highlightIndex(t) {
 }
 
 function countsPanel(t) {
-  const a = easeOut(seg(t, 4.4, 5.0)) * (highlights.length ? 1 - easeOut(seg(t, HL0 - 0.4, HL0)) : 1);
+  const a = easeOut(seg(t, 0.4, 1.0)) * (highlights.length ? 1 - easeOut(seg(t, Q0 - 0.3, Q0)) : 1);
   if (a <= 0) return;
   ctx.save(); ctx.globalAlpha = a;
   const shown = t >= PLAY1 ? reports.length : reports.filter((r) => t >= r.at).length;
@@ -118,9 +123,9 @@ function highlightPanel(t) {
   ctx.restore();
 }
 
-/** The camera: the US, the reports from 3.6 s, each highlight in turn, back to the reports. */
+/** The camera: the US, the reports from the start, each highlight in turn, back to the reports. */
 function camera(t) {
-  let cam = map.mix(map.home, zoomed, easeInOut(seg(t, 3.6, 5.0)));
+  let cam = map.mix(map.home, zoomed, easeInOut(seg(t, 0, ZOOM1)));
   const i = highlightIndex(t);
   // A highlight off the map (Puerto Rico, say) gets no zoom.
   const p = i >= 0 && highlights[i].lat != null ? map.projection([highlights[i].lon, highlights[i].lat]) : null;
@@ -147,31 +152,35 @@ function highlightMarker(t, cam) {
   ctx.restore();
 }
 
+/** The hook, from the counts. */
+function hookLines() {
+  const c = D.counts, total = c.tornado + c.wind + c.hail, n = (x) => x.toLocaleString("en-US");
+  if (!total) return ["No severe reports", "today"];
+  if (c.tornado) return [`${n(c.tornado)} tornado report${c.tornado === 1 ? "" : "s"}`, total > c.tornado ? `and ${n(total - c.tornado)} more severe reports` : "today"];
+  return [`${n(total)} severe storm`, `report${total === 1 ? "" : "s"} today`];
+}
+
 window.render = function (t) {
   SC.background();
-  SC.introRadar(t);
-  const ma = easeOut(seg(t, 2.8, 3.6));
-  if (ma > 0) {
-    ctx.save(); ctx.globalAlpha = ma;
-    const cam = camera(t);
-    const zIn = easeInOut(seg(t, 3.6, 5.0));
-    // City names fade while the reports play (they'd hide them), back for the highlights.
-    const cityA = zIn * 0.9 * (1 - easeOut(seg(t, PLAY0 + 0.6, PLAY0 + 1.4))) + (highlightIndex(t) >= 0 ? 0.9 * easeOut(seg(t, HL0, HL0 + 0.8)) : 0);
-    map.draw(cam, [], (c) => {
-      // Older reports dim while a highlight is up.
-      ctx.save(); ctx.globalAlpha *= 1 - 0.45 * easeOut(seg(t, HL0, HL0 + 0.6));
-      reportsOverlay(t, c);
-      ctx.restore();
-      map.cities(c, cityA);
-      highlightMarker(t, c);
-    });
+  const cam = camera(t);
+  const zIn = easeInOut(seg(t, 0, ZOOM1));
+  // City names fade while the reports play (they'd hide them), back for the highlights.
+  const cityA = zIn * 0.9 * (1 - easeOut(seg(t, PLAY0 + 0.6, PLAY0 + 1.4))) + (highlightIndex(t) >= 0 ? 0.9 * easeOut(seg(t, HL0, HL0 + 0.8)) : 0);
+  map.draw(cam, [], (c) => {
+    // Older reports dim while a highlight is up.
+    ctx.save(); ctx.globalAlpha *= 1 - 0.45 * easeOut(seg(t, HL0, HL0 + 0.6));
+    reportsOverlay(t, c);
     ctx.restore();
-  }
-  SC.header(t, { lines: ["Today's storm", "reports"], title: "Today's storm reports", date: D.date });
-  countsPanel(t); highlightPanel(t);
+    map.cities(c, cityA);
+    highlightMarker(t, c);
+  });
+  SC.header(t, { kicker: "TODAY'S STORM REPORTS", kickerColor: D.counts.tornado ? C.tornado : C.accent, hook: hookLines(), title: "Today's storm reports", date: D.date });
+  countsPanel(t);
+  if (highlights.length) SC.question(t, Q0, HL0, "So where was the worst of it?");
+  highlightPanel(t);
   SC.endCard(t, END + 0.2, "Follow for the storm report every night");
 };
-window.DUR = Math.ceil(END + 6.4);
+window.DUR = Math.ceil(END + 0.2 + SC.END_S);
 </script>
 </body>
 </html>

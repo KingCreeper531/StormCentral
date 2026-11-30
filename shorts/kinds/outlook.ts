@@ -16,7 +16,7 @@ import {
   titleForEs,
   type GeoCollection,
 } from "../meta";
-import { forRegion } from "../narration";
+import { forRegion, outlookHook } from "../narration";
 import { getJson, readVendor } from "../source";
 import type { Kind, KindContext } from "../video";
 
@@ -109,6 +109,7 @@ export const outlookKind: Kind = async (ctx) => {
           region,
           summary: o.summary || "Severe thunderstorms are not expected today.",
           date: outlookDay(f.issued),
+          hook: outlookHook({ risk: o.risk ? o.risk.charAt(0) + o.risk.slice(1).toLowerCase() : null, level: o.risk ? RISKS.indexOf(o.risk) + 1 : 0, region }, hazards.tornado).lines,
         },
       },
     },

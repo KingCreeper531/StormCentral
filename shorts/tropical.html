@@ -12,7 +12,10 @@
 <script src="common.js"></script>
 <script>
 /*
- * A hurricane or tropical storm update (about 30 s). DATA:
+ * A hurricane or tropical storm update (about 25 s). The first frame is the storm,
+ * already on the map, with its winds as the hook; "Where is it headed?" comes before
+ * the forecast. The scenes below are timed on `u` = t + OFF (the old timeline
+ * without its 4 s intro). DATA:
  *   { world, states, logo,
  *     storm: { title, basin, classification, category, label: "H1" | "TS" | …, stage: "Category 1 hurricane",
  *              windMph, pressureMb, moving: "NW at 10 mph" | null, lat, lon, advisory,
@@ -46,7 +49,9 @@ const wide = { k: 0.5, c: map.home.c };
 const seen = new Set();
 const places = [...SC.TROPICAL_CITIES, ...SC.CITIES].filter(([n]) => (seen.has(n) ? false : seen.add(n)));
 
-const FC0 = 14.6, FC_EACH = 1.7;
+const OFF = 4.3;
+// The forecast waits for the hook, the motion and the trend to be said (about 12 s).
+const FC0 = 16.7, FC_EACH = 1.7, Q0 = FC0 - 1.8;
 const END = S.forecast.length ? FC0 + S.forecast.length * FC_EACH + 1.2 : 15.5;
 
 function stormIcon(x, y, t, label, scale = 1) {
@@ -102,16 +107,16 @@ function overlay(t, cam) {
     ctx.restore();
   });
   const at = map.screen([S.lon, S.lat], cam);
-  const ia = easeOut(seg(t, 4.3, 4.9));
+  const ia = easeOut(seg(t, 3.6, OFF));
   if (at && ia > 0) { ctx.save(); ctx.globalAlpha *= ia; stormIcon(at[0], at[1], t, S.label, lerp(1.6, 1, ia)); ctx.restore(); }
   if (cone) text("Cone: the likely path of the center", MAP.x + 24, MAP.y + MAP.h - 22, { size: 22, weight: 500, color: C.ink3, alpha: easeOut(seg(t, 6.2, 7.0)) });
 }
 
 function statsPanel(t) {
-  const a = easeOut(seg(t, 5.0, 5.7)) * (1 - easeOut(seg(t, FC0 - 0.4, FC0)) * (S.forecast.length ? 1 : 0));
+  const a = easeOut(seg(t, OFF - 0.6, OFF)) * (1 - easeOut(seg(t, Q0 - 0.3, Q0)) * (S.forecast.length ? 1 : 0));
   if (a <= 0) return;
   ctx.save(); ctx.globalAlpha = a;
-  const y = PANEL.y + (1 - easeOut(seg(t, 5.0, 5.7))) * 24;
+  const y = PANEL.y;
   text(`${S.basin} · ${S.advisory}`, PANEL.x + 10, y + 40, { size: fitSize(`${S.basin} · ${S.advisory}`, PANEL.w - 20, 30, 500), weight: 500, color: C.ink3 });
   const stage = (S.stage || "").toUpperCase();
   text(stage, PANEL.x + 10, y + 118, { size: fitSize(stage, PANEL.w - 20, 72, 800), weight: 800, color: colorOf(S.label), spacing: -1 });
@@ -156,27 +161,23 @@ function forecastPanel(t) {
 }
 
 window.render = function (t) {
+  const u = t + OFF;
   SC.background();
-  SC.introRadar(t);
-  const ma = easeOut(seg(t, 2.8, 3.6));
-  if (ma > 0) {
-    ctx.save(); ctx.globalAlpha = ma;
-    const cam = map.mix(wide, map.home, easeInOut(seg(t, 3.0, 5.0)));
-    const layers = [
-      cone && { features: [feature(cone)], alpha: easeOut(seg(t, 5.6, 6.4)), fill: () => "rgba(255,255,255,0.16)", stroke: () => "rgba(255,255,255,0.75)", lineWidth: 2.5 },
-      S.past && { features: [feature(S.past)], alpha: easeOut(seg(t, 4.0, 4.8)), stroke: () => "rgba(200,210,225,0.85)", lineWidth: 4, dash: [10, 8] },
-      S.track && { features: [feature(S.track)], alpha: easeOut(seg(t, 6.0, 6.8)), stroke: () => "#ffffff", lineWidth: 3.5 },
-    ].filter(Boolean);
-    map.draw(cam, layers, (c) => overlay(t, c));
-    ctx.restore();
-  }
-  const words = S.title.split(" ");
-  const lines = words.length > 1 ? [words.slice(0, -1).join(" "), words.at(-1)] : [S.title];
-  SC.header(t, { kicker: "TROPICAL UPDATE", lines, title: S.title, date: S.advisory });
-  statsPanel(t); forecastPanel(t);
-  SC.endCard(t, END, "Follow for hurricane updates");
+  const cam = map.mix(wide, map.home, easeInOut(seg(u, 3.0, 5.0)));
+  const layers = [
+    cone && { features: [feature(cone)], alpha: easeOut(seg(u, 5.6, 6.4)), fill: () => "rgba(255,255,255,0.16)", stroke: () => "rgba(255,255,255,0.75)", lineWidth: 2.5 },
+    S.past && { features: [feature(S.past)], alpha: easeOut(seg(u, 4.0, 4.8)), stroke: () => "rgba(200,210,225,0.85)", lineWidth: 4, dash: [10, 8] },
+    S.track && { features: [feature(S.track)], alpha: easeOut(seg(u, 6.0, 6.8)), stroke: () => "#ffffff", lineWidth: 3.5 },
+  ].filter(Boolean);
+  map.draw(cam, layers, (c) => overlay(u, c));
+  const hook = [S.title, S.windMph != null ? `${S.windMph} mph winds` : S.stage];
+  SC.header(t, { kicker: (S.stage || "TROPICAL UPDATE").toUpperCase(), kickerColor: colorOf(S.label), hook, title: S.title, date: S.advisory });
+  statsPanel(u);
+  if (S.forecast.length) SC.question(u, Q0, FC0, "Where is it headed?", { color: colorOf(S.label) });
+  forecastPanel(u);
+  SC.endCard(t, END - OFF, "Follow for hurricane updates");
 };
-window.DUR = Math.ceil(END + 6);
+window.DUR = Math.ceil(END - OFF + SC.END_S);
 </script>
 </body>
 </html>

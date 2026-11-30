@@ -24,9 +24,8 @@
  */
 const { W, ctx, D, C, clamp, seg, easeOut, easeInOut, rr, text, fitSize } = SC;
 const RS = window.RadarSim;
-window.DUR = 44;
-
 const T = { loop: 3.2, question: 15, reveal: 19, facts: 28.5, end: 38.5 };
+window.DUR = Math.ceil(T.end + SC.END_S);
 // The radar fills the width; everything that matters stays above y = 1460 (YouTube's buttons).
 const RECT = { x: 0, y: 250, w: W, h: 1180 };
 const QUANT = { ref: (b) => b / 2 - 32, cc: (b) => b / 250 };
@@ -140,8 +139,8 @@ function topText(t) {
   // The hook: the anniversary, huge; then the name and date as a header.
   const hook = 1 - easeInOut(seg(t, 2.6, 3.2));
   if (hook > 0) {
-    text(D.ago, W / 2, 150, { size: fitSize(D.ago, W - 80, 92), weight: 800, align: "center", alpha: easeOut(seg(t, 0, 0.35)) * hook });
-    text(D.name, W / 2, 228, { size: fitSize(D.name, W - 120, 52), weight: 600, color: C.ink2, align: "center", alpha: easeOut(seg(t, 0.3, 0.8)) * hook });
+    text(D.ago, W / 2, 150, { size: fitSize(D.ago, W - 80, 92), weight: 800, align: "center", alpha: hook });
+    text(D.name, W / 2, 228, { size: fitSize(D.name, W - 120, 52), weight: 600, color: C.ink2, align: "center", alpha: hook });
   }
   const a = easeOut(seg(t, 2.9, 3.6)) * (1 - easeOut(seg(t, T.end - 0.4, T.end)));
   if (a > 0) {

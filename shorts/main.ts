@@ -30,7 +30,8 @@
  *                          seasonal: the latest outlook, however old; snow: post even without a real snow
  *   SHORTS_SNOW_UNTIL      snow: end the 24 hours at this past time (ISO) instead of now, to make an old storm's (testing)
  *   SHORTS_REVIEW_UNTIL    review: end the week at this past time (ISO) instead of now, to make an old week's (testing)
- *   SHORTS_SKIP_QUIET=true outlook: no video on days without a severe risk
+ *   SHORTS_SKIP_QUIET=true outlook: no video on days without a severe risk; weekly: none for a week without one
+ *                          (on by default in the workflow: look-alike "nothing today" posts drag the channel down)
  *   SHORTS_VOICE=false     no narrator (otherwise edge-tts reads a script timed to the scenes; see voice.ts)
  *   SHORTS_VOICE_NAME      the narrator's voice (default en-US-AndrewNeural)
  *   SHORTS_AI=true         livelier narration: a model rewrites the script, every line checked against the facts (script.ts)

@@ -209,7 +209,7 @@ jobs:
           SHORTS_UPLOAD: ${{ (github.event_name == 'schedule' || inputs.upload || inputs.scheduled) && '1' || '0' }}
           SHORTS_LATEST: ${{ (github.event_name == 'workflow_dispatch' && !inputs.scheduled) && '1' || '0' }}
           SHORTS_PRIVACY: ${{ vars.SHORTS_PRIVACY || 'public' }}
-          SHORTS_SKIP_QUIET: ${{ vars.SHORTS_SKIP_QUIET || 'false' }}
+          SHORTS_SKIP_QUIET: ${{ vars.SHORTS_SKIP_QUIET || 'true' }}
           SHORTS_PLAYLISTS: ${{ vars.SHORTS_PLAYLISTS || 'true' }}
           SHORTS_VOICE: ${{ vars.SHORTS_VOICE || 'true' }}
           SHORTS_VOICE_NAME: ${{ vars.SHORTS_VOICE_NAME || 'en-US-AndrewNeural' }}

@@ -75,62 +75,94 @@ interface TropicalData {
 }
 
 // Timings follow the pages: outlook.html, recap.html, weekly.html, tropical.html, seasonal.html and snow.html.
+// Every Short opens on its hook (the story in one line, from the data), and most ask a question before the answer.
 
+const an = (word: string) => (/^[aeiou]/i.test(word) ? "an" : "a");
+
+/** The outlook's hook, on screen (two lines; kinds/outlook.ts puts them in DATA) and spoken. */
+export function outlookHook(o: { risk: string | null; level: number; region: string }, tornado: number) {
+  if (!o.risk) return { lines: ["No severe storms", "expected today"], spoken: "No severe storms are expected anywhere in the U.S. today." };
+  const what = tornado >= 5 ? "Tornadoes" : "Severe storms";
+  const where = o.region ? `in ${forRegion(o.region)}` : "";
+  return {
+    lines: [`${what} possible`, where || "today"],
+    spoken: `${what} are possible today${where ? ` ${where}` : ""}. It's ${an(o.risk)} ${o.risk} Risk, level ${o.level} of 5.`,
+  };
+}
+
+/** outlook.html: the hook over the risk 0-7.6 s, "Is your town in it?" 7.6, the hazards from 9.4 (3.2 s each), the summary. */
 function outlook(d: OutlookData): Cue[] {
   const o = d.outlook;
   const [torn, wind, hail] = [maxProb(d.torn), maxProb(d.wind), maxProb(d.hail)];
+  const HZ0 = 9.4, EACH = 3.2;
+  if (!o.risk) return [{ at: 0.2, text: outlookHook(o, torn).spoken }, { at: HZ0 + 3 * EACH + 0.4, text: firstSentences(o.summary) }];
   return [
-    { at: 0.4, text: `Here's your severe weather outlook for ${o.date}.` },
-    { at: 4.0, text: o.risk ? `The top risk today is a ${o.risk} Risk, level ${o.level} of 5${o.region ? `, for ${forRegion(o.region)}` : ""}.` : "No severe storms are expected today." },
-    { at: 10.2, text: torn ? `The tornado threat peaks at ${torn} percent.` : "Tornadoes aren't expected." },
-    { at: 13.6, text: wind ? `Damaging winds, up to ${wind} percent.` : "Damaging winds aren't expected." },
-    { at: 17.0, text: hail ? `And large hail, up to ${hail} percent.` : "And large hail isn't expected." },
-    { at: 20.6, text: firstSentences(o.summary) },
+    { at: 0.2, text: outlookHook(o, torn).spoken },
+    { at: 7.7, text: "Is your town in it?" },
+    { at: HZ0 + 0.2, text: torn ? `The tornado threat peaks at ${torn} percent.` : "Tornadoes aren't expected." },
+    { at: HZ0 + EACH + 0.2, text: wind ? `Damaging winds, up to ${wind} percent.` : "Damaging winds aren't expected." },
+    { at: HZ0 + 2 * EACH + 0.2, text: hail ? `And large hail, up to ${hail} percent.` : "And large hail isn't expected." },
+    { at: HZ0 + 3 * EACH + 0.5, text: firstSentences(o.summary) },
   ];
 }
 
+/** recap.html: the hook, the reports playing out 1-11.6 s, "So where was the worst of it?" at 11.8, the highlights from 13.6 s (4.6 s each). */
 function recap(d: RecapData): Cue[] {
   const c = d.counts;
   const total = c.tornado + c.wind + c.hail;
+  // The hook names the tornado reports; the second line, the rest.
   const kinds = [
-    c.tornado && plural(c.tornado, "tornado report", "tornado reports"),
     c.wind && plural(c.wind, "damaging wind report", "damaging wind reports"),
     c.hail && plural(c.hail, "large hail report", "large hail reports"),
   ].filter((x): x is string => !!x);
   const hl = d.highlights;
+  const HL0 = 13.6, EACH = 4.6;
+  const hook = !total
+    ? "No severe weather reports came in today."
+    : c.tornado
+      ? `${plural(c.tornado, "tornado report", "tornado reports")} came in today${total > c.tornado ? `, and ${plural(total, "severe weather report", "severe weather reports")} in all` : ""}.`
+      : `${plural(total, "severe weather report", "severe weather reports")} came in today.`;
   return [
-    { at: 0.4, text: `Here are the storm reports for ${d.date}.` },
-    { at: 5.2, text: `${plural(total, "severe weather report", "severe weather reports")} came in: ${join(kinds)}.` },
+    { at: 0.2, text: hook },
+    ...(kinds.length > (c.tornado ? 0 : 1) ? [{ at: 5.8, text: `${c.tornado ? "Plus " : ""}${join(kinds)}.` }] : []),
+    ...(hl.length ? [{ at: 11.9, text: "So where was the worst of it?" }] : []),
     ...hl.map((h, i) => ({
-      at: 16.7 + i * 3.3,
+      at: HL0 + 0.1 + i * EACH,
       text: h.label === "Tornado reports" ? `Tornado reports came from ${h.place}.` : `${h.label}: ${h.value}, near ${h.place}.`,
     })),
   ];
 }
 
+/** weekly.html: the hook, one day every 2.3 s from 3.8 s, "So which day looks the worst?", the most active day. */
 function weekly(d: WeeklyData): Cue[] {
   const days = d.days;
-  const DAY0 = 3.4, EACH = 2.4, SUM0 = DAY0 + days.length * EACH + 0.2;
+  const DAY0 = 3.8, EACH = 2.3, Q0 = DAY0 + days.length * EACH + 0.1;
   const busiest = days.reduce<WeekDay | null>((b, x) => (x.level > (b?.level ?? 0) ? x : b), null);
+  const SUM0 = busiest ? Q0 + 1.8 : Q0 + 0.1;
+  const active = days.filter((x) => x.level > 0 || x.prob > 0).length;
   const name = (x: WeekDay) => DAYS[x.short] ?? x.short;
   const risk = (x: WeekDay) => (x.code ? x.risk.replace(/ \(\d of 5\)/, "") : x.prob ? `a ${x.prob} percent chance` : "quiet");
   return [
-    { at: 0.4, text: "Here's the severe weather outlook for the week ahead." },
+    { at: 0.2, text: active ? `Severe storms are possible on ${active} of the next ${days.length} days.` : `No severe storms are in the outlook for the next ${days.length} days.` },
     ...days.map((x, i) => ({ at: DAY0 + i * EACH + 0.1, text: `${name(x)}, ${risk(x)}.` })),
-    { at: SUM0 + 0.2, text: busiest ? `The most active day looks like ${name(busiest)}, with ${busiest.code ? `a ${risk(busiest)}` : risk(busiest)}.` : "Overall, it looks like a quiet week." },
+    ...(busiest ? [{ at: Q0 + 0.1, text: "So which day looks the worst?" }] : []),
+    { at: SUM0 + 0.2, text: busiest ? `${name(busiest)}, with ${busiest.code ? `${an(risk(busiest))} ${risk(busiest)}` : risk(busiest)}.` : "Overall, it looks like a quiet week." },
   ];
 }
 
+/** tropical.html (its scenes run 4.3 s ahead of the clock): the hook, "Where is it headed?" at 10.6, the forecast from 12.4. */
 function tropical(d: TropicalData): Cue[] {
   const s = d.storm;
   const fc = s.forecast;
   const last = fc.at(-1);
-  const a = (stage: string) => `${/^[aeiou]/i.test(stage) ? "an" : "a"} ${stage.replace(/^(Tropical|Subtropical|Post-tropical)/, (w) => w.toLowerCase())}`;
+  const a = (stage: string) => `${an(stage)} ${stage.replace(/^(Tropical|Subtropical|Post-tropical)/, (w) => w.toLowerCase())}`;
+  const FC0 = 12.4;
   return [
-    { at: 0.4, text: `Here's the latest on ${s.title}.` },
-    { at: 5.0, text: s.windMph != null ? `It's ${a(s.stage)} with maximum winds of ${s.windMph} mph${s.moving ? `, moving ${s.moving}` : ""}.` : `It's ${a(s.stage)}.` },
-    ...(s.ahead ? [{ at: 9.6, text: `It's ${s.ahead.charAt(0).toLowerCase()}${s.ahead.slice(1)}.` }] : []),
-    ...(last?.stage ? [{ at: 14.7, text: `By ${last.when}, it's forecast to be ${a(last.stage)}${last.windMph != null ? ` with ${last.windMph} mph winds` : ""}.` }] : []),
+    { at: 0.2, text: s.windMph != null ? `${s.title}: ${a(s.stage)}, with ${s.windMph} mph winds.` : `${s.title} is ${a(s.stage)}.` },
+    ...(s.moving ? [{ at: 5.0, text: `It's moving ${s.moving}.` }] : []),
+    ...(s.ahead ? [{ at: 8.0, text: `${s.ahead}.` }] : []),
+    ...(fc.length ? [{ at: FC0 - 1.7, text: "Where is it headed?" }] : []),
+    ...(last?.stage ? [{ at: FC0 + 0.1, text: `By ${last.when}, it's forecast to be ${a(last.stage)}${last.windMph != null ? ` with ${last.windMph} mph winds` : ""}.` }] : []),
   ];
 }
 
@@ -140,18 +172,27 @@ interface FireData {
   fire: { name: string; state: string; acres: number; contained: number | null; growth: number | null; personnel: number | null; days: number | null };
 }
 
+/** fire.html: the hook 0-3.6 s, the count, "How big is it now?" at 6.4, the numbers from 8. */
 function fire(d: FireData): Cue[] {
   const f = d.fire;
+  const n = (x: number) => x.toLocaleString("en-US");
+  const STATS = 8.0;
+  const hook = f.growth
+    ? `The ${f.name} in ${f.state} grew by ${n(f.growth)} acres since yesterday.`
+    : f.contained != null
+      ? `The ${f.name} in ${f.state} is ${f.contained} percent contained${f.days != null ? `, ${f.days} days in` : ""}.`
+      : `The ${f.name} is burning in ${f.state}.`;
   const later = [
-    f.growth ? `That's ${f.growth.toLocaleString("en-US")} more acres than yesterday.` : f.days != null ? `It has been burning for ${f.days} days.` : null,
-    f.personnel ? `About ${f.personnel.toLocaleString("en-US")} firefighters and support crew are working on it.` : null,
+    f.days != null && f.growth ? `It has been burning for ${f.days} days.` : null,
+    f.personnel ? `About ${n(f.personnel)} firefighters and support crew are working on it.` : null,
   ].filter((x): x is string => !!x);
   return [
-    { at: 0.4, text: `Here's the latest on the ${f.name} in ${f.state}.` },
-    { at: 3.9, text: d.count === 1 ? "One large wildfire is burning in the U.S. right now." : `${d.count} large wildfires are burning in the U.S. right now.` },
-    { at: 8.8, text: `It has burned ${f.acres.toLocaleString("en-US")} acres${f.contained != null ? ` and is ${f.contained} percent contained` : ""}.` },
-    ...later.map((text, i) => ({ at: 12.4 + i * 3.6, text })),
-    { at: 12.4 + later.length * 3.6, text: "If you're nearby, follow evacuation orders from local officials." },
+    { at: 0.2, text: hook },
+    { at: 3.7, text: d.count === 1 ? "It's the only large wildfire burning in the U.S. right now." : `It's one of ${d.count} large wildfires burning in the U.S. right now.` },
+    { at: 6.5, text: "How big is it now?" },
+    { at: STATS + 0.1, text: `${n(f.acres)} acres${f.contained != null && f.growth ? `, ${f.contained} percent contained` : ""}.` },
+    ...later.map((text, i) => ({ at: STATS + 3.6 + i * 3.6, text })),
+    { at: STATS + 3.6 + later.length * 3.6, text: "If you're nearby, follow evacuation orders from local officials." },
   ];
 }
 
@@ -186,16 +227,18 @@ interface SeasonalData {
   prcp: { lines: string[] };
 }
 
-/** The seasonal outlook (kinds/seasonal.ts writes each map's two lines from where the odds lean). */
+/** seasonal.html: "Warmer or colder?" over the temperature map from 0, "And wetter or drier?" at 11.6, precipitation from 13.4, the note at 25.4. */
 function seasonal(d: SeasonalData): Cue[] {
   const s = d.season;
+  // P0 = 13.4 (precipitation), S0 = 25.4 (the note), as on the page.
   return [
-    { at: 0.4, text: s.name ? `Here's NOAA's ${s.name.toLowerCase()} outlook, for ${s.spoken}.` : `Here's NOAA's outlook for ${s.spoken}.` },
-    { at: 3.9, text: d.temp.lines[0] ?? "" },
-    { at: 9.6, text: d.temp.lines[1] ?? "" },
-    { at: 15.9, text: d.prcp.lines[0] ?? "" },
-    { at: 21.6, text: d.prcp.lines[1] ?? "" },
-    { at: 27.7, text: "These are odds, not amounts. Everywhere else, the chances are about equal." },
+    { at: 0.2, text: `Will ${s.name ? `this ${s.name.toLowerCase()}` : "the next three months"} be warmer or colder than normal? Here are NOAA's odds.` },
+    { at: 4.6, text: d.temp.lines[0] ?? "" },
+    { at: 8.4, text: d.temp.lines[1] ?? "" },
+    { at: 11.7, text: "And wetter or drier?" },
+    { at: 13.9, text: d.prcp.lines[0] ?? "" },
+    { at: 19.4, text: d.prcp.lines[1] ?? "" },
+    { at: 25.7, text: "These are odds, not amounts. Everywhere else, the chances are about equal." },
   ];
 }
 
@@ -215,18 +258,19 @@ interface SnowData {
   topStates: string[];
 }
 
-/** Snow totals (snow.html: the map fills in over 5-12 s, then the biggest totals from 12.8 s). */
+/** Snow totals (snow.html: the hook, the map filling in 0.4-7.6 s, "So who got the most?" at 7.8, the biggest totals from 9.8 s). */
 function snow(d: SnowData): Cue[] {
   const c = d.counts;
   const inches = (v: number) => `${Math.round(v * 10) / 10} ${v === 1 ? "inch" : "inches"}`;
   const [first, ...rest] = d.top;
   const next = rest.slice(0, 2);
+  const TOP0 = 9.8;
+  const [n, what] = c.foot ? [c.foot, "a foot of snow"] : c.six ? [c.six, "6 inches of snow"] : c.inch ? [c.inch, "an inch of snow"] : [c.total, null];
   return [
-    { at: 0.4, text: "Here are the snow totals reported in the past 24 hours." },
-    { at: 5.2, text: `${plural(c.inch, "place", "places")} reported an inch or more${c.six ? `, and ${c.six} of them 6 inches or more` : ""}.` },
-    ...(d.topStates.length ? [{ at: 9.0, text: `The most reports came from ${join(d.topStates)}.` }] : []),
-    ...(first ? [{ at: 13.0, text: `The biggest total: ${inches(first.inches)}, near ${first.place}.` }] : []),
-    ...(next.length ? [{ at: 16.8, text: `Then ${join(next.map((r) => `${inches(r.inches)} near ${r.place}`))}.` }] : []),
+    { at: 0.2, text: what ? `${plural(n, "place", "places")} got ${what} or more in the past 24 hours.` : `${plural(n, "place", "places")} reported snow in the past 24 hours.` },
+    ...(c.foot && c.six > c.foot ? [{ at: 4.2, text: `${c.six} got 6 inches or more.` }] : c.six && c.inch > c.six ? [{ at: 4.2, text: `${c.inch} got an inch or more.` }] : []),
+    ...(first ? [{ at: 7.9, text: "So who got the most?" }, { at: TOP0 + 0.2, text: `${inches(first.inches)}, near ${first.place}.` }] : []),
+    ...(next.length ? [{ at: TOP0 + 3.4, text: `Then ${join(next.map((r) => `${inches(r.inches)} near ${r.place}`))}.` }] : []),
   ];
 }
 
