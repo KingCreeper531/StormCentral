@@ -1,0 +1,125 @@
+/**
+ * RSS 2.0 and Atom, read with regular expressions like the app's other XML
+ * (no DOM on the server, and the feeds are small). Only what a headline list
+ * needs: the title, the link, when, who published it and a short summary.
+ */
+
+export interface RawNewsItem {
+  title: string;
+  /** An http(s) link to the story (anything else is dropped). */
+  url: string;
+  /** ISO time, or null when the feed has none. */
+  published: string | null;
+  /** The publisher named in the item (Google News' <source>), when there is one. */
+  publisher: string | null;
+  /** Plain text, at most SUMMARY_MAX characters, or null. */
+  summary: string | null;
+}
+
+const SUMMARY_MAX = 220;
+
+const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", ndash: "–", mdash: "—", hellip: "…", rsquo: "’", lsquo: "‘", rdquo: "”", ldquo: "“" };
+
+/** Decodes the XML/HTML entities headlines use (&amp;, &#8217;, &#x2019;...). */
+export function decodeEntities(s: string): string {
+  return s.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (whole, e: string) => {
+    if (e[0] === "#") {
+      const code = e[1] === "x" || e[1] === "X" ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
+      return Number.isFinite(code) && code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : whole;
+    }
+    return ENTITIES[e.toLowerCase()] ?? whole;
+  });
+}
+
+/** CDATA unwrapped, tags removed, entities decoded, whitespace collapsed. */
+export function plainText(s: string): string {
+  const unwrapped = s.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1");
+  // Entities first when the HTML was escaped (&lt;p&gt;), so its tags come out too.
+  const html = /&lt;\/?[a-z]/i.test(unwrapped) ? decodeEntities(unwrapped) : unwrapped;
+  // Some feeds escape twice (Google News: "&amp;#8211;"), so a second pass catches what the first uncovered.
+  const once = decodeEntities(
+    html
+      // Photos and their captions aren't the story (NOAA's descriptions open with one).
+      .replace(/<(script|style|figure|figcaption)\b[\s\S]*?<\/\1>/gi, " ")
+      .replace(/<[^>]*>/g, " "),
+  );
+  return (/&(#x?[0-9a-f]+|[a-z]+);/i.test(once) ? decodeEntities(once) : once).replace(/\s+/g, " ").trim();
+}
+
+/** A summary without the clutter feeds put in front of the story: image credits, "Download Image", a dateline. */
+export function storyText(s: string): string {
+  return plainText(s)
+    .replace(/\((?:stock )?image[^)]*\)/gi, " ")
+    .replace(/\(Image credit:[^)]*\)/gi, " ")
+    .replace(/\bDownload (Image|Photo)\b/gi, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/** "November 24, 2026 As millions..." → "As millions...". */
+const dateline = (s: string) => s.replace(/^(?:[A-Z][a-z]+\.? \d{1,2}, \d{4}|\d{1,2} [A-Z][a-z]+ \d{4})\s*[–—-]?\s*/, "");
+
+/** The first `<tag>` inside `xml` (namespaced tags by their full name), its inner text, or null. */
+function tag(xml: string, name: string): string | null {
+  const m = new RegExp(`<${name}(?:\\s[^>]*)?>([\\s\\S]*?)</${name}>`, "i").exec(xml);
+  return m ? m[1]! : null;
+}
+
+/** An attribute of one element's opening tag. */
+function attrOf(el: string, attribute: string): string | null {
+  const m = new RegExp(`\\s${attribute}\\s*=\\s*("([^"]*)"|'([^']*)')`, "i").exec(el);
+  return m ? decodeEntities(m[2] ?? m[3] ?? "") : null;
+}
+
+/** An Atom entry's link: rel="alternate" (or no rel), not "self", "edit" or "enclosure". */
+function atomLink(entry: string): string | null {
+  const links = [...entry.matchAll(/<link\b[^>]*>/gi)].map((m) => m[0]);
+  const page = links.find((l) => (attrOf(l, "rel") ?? "alternate") === "alternate");
+  return page ? attrOf(page, "href") : null;
+}
+
+/** An http(s) URL, or null (javascript:, data: and relative links are never shown). */
+export function safeUrl(raw: string | null | undefined, base?: string): string | null {
+  if (!raw) return null;
+  try {
+    const u = new URL(plainText(raw), base);
+    return u.protocol === "https:" || u.protocol === "http:" ? u.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
+function isoTime(raw: string | null): string | null {
+  if (!raw) return null;
+  const ms = Date.parse(plainText(raw));
+  return Number.isFinite(ms) ? new Date(ms).toISOString() : null;
+}
+
+function clip(s: string, max = SUMMARY_MAX): string {
+  if (s.length <= max) return s;
+  const cut = s.slice(0, max);
+  return `${cut.slice(0, Math.max(cut.lastIndexOf(" "), max - 30)).replace(/[\s,;:.–—-]+$/, "")}…`;
+}
+
+/** The items of an RSS 2.0 or Atom feed, in the feed's order. */
+export function parseNewsFeed(xml: string, base?: string): RawNewsItem[] {
+  const atom = !/<rss\b|<rdf:RDF\b/i.test(xml) && /<feed\b/i.test(xml);
+  const blocks = [...xml.matchAll(atom ? /<entry\b[\s\S]*?<\/entry>/gi : /<item\b[\s\S]*?<\/item>/gi)].map((m) => m[0]);
+  const items: RawNewsItem[] = [];
+  for (const b of blocks) {
+    const title = plainText(tag(b, "title") ?? "");
+    const url = safeUrl(atom ? atomLink(b) : (tag(b, "link") ?? tag(b, "guid")), base);
+    if (!title || !url) continue;
+    const published = isoTime(atom ? (tag(b, "published") ?? tag(b, "updated")) : (tag(b, "pubDate") ?? tag(b, "dc:date")));
+    const publisher = tag(b, "source") ? plainText(tag(b, "source")!) || null : null;
+    const rawSummary = atom ? (tag(b, "summary") ?? tag(b, "content")) : (tag(b, "description") ?? tag(b, "content:encoded"));
+    let summary = rawSummary ? storyText(rawSummary) : "";
+    // Feeds often repeat the headline as the description (NOAA; Google News without its " - Publisher"): no summary then.
+    const bare = publisher && title.endsWith(` - ${publisher}`) ? title.slice(0, -publisher.length - 3) : title;
+    for (const t of [title, bare]) if (summary.startsWith(t)) summary = summary.slice(t.length).trim();
+    if (publisher && summary.endsWith(publisher)) summary = summary.slice(0, -publisher.length).trim();
+    summary = dateline(summary);
+    items.push({ title, url, published, publisher, summary: summary.length >= 40 ? clip(summary) : null });
+  }
+  return items;
+}

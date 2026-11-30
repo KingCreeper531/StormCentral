@@ -41,6 +41,7 @@ import { LIB } from "./lib";
 import { MAP } from "./map";
 import { MARINE } from "./marine";
 import { MODES } from "./modes";
+import { NEWS } from "./news";
 import { NOTIFY } from "./notify";
 import { PRO } from "./pro";
 import { RADAR } from "./radar";
@@ -63,4 +64,5 @@ export const ES: Readonly<Record<string, string>> = {
   ...PRO,
   ...GUIDE,
   ...AVIATION,
+  ...NEWS,
 };

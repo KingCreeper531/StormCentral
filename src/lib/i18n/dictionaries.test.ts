@@ -9,13 +9,14 @@ import { LIB } from "./es/lib";
 import { MAP } from "./es/map";
 import { MARINE } from "./es/marine";
 import { MODES } from "./es/modes";
+import { NEWS } from "./es/news";
 import { NOTIFY } from "./es/notify";
 import { PRO } from "./es/pro";
 import { RADAR } from "./es/radar";
 import { SETTINGS } from "./es/settings";
 import { SHELL } from "./es/shell";
 
-const AREAS = { ALERTS, AVIATION, COMMON, COMMUNITY, DAILY, GUIDE, LIB, MAP, MARINE, MODES, NOTIFY, PRO, RADAR, SETTINGS, SHELL };
+const AREAS = { ALERTS, AVIATION, COMMON, COMMUNITY, DAILY, GUIDE, LIB, MAP, MARINE, MODES, NEWS, NOTIFY, PRO, RADAR, SETTINGS, SHELL };
 const placeholders = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
 
 describe("Spanish dictionaries", () => {
