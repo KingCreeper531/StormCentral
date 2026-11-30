@@ -10,6 +10,12 @@
   "cleanUrls": true,
   "trailingSlash": false,
   "ignoreCommand": "git diff --quiet HEAD^ HEAD -- .",
+  "rewrites": [
+    {
+      "source": "/api/news",
+      "destination": "https://app.stormcentralwx.com/api/news"
+    }
+  ],
   "redirects": [
     {
       "source": "/app",
