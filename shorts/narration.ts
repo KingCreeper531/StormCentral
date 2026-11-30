@@ -230,10 +230,29 @@ function snow(d: SnowData): Cue[] {
   ];
 }
 
+interface HistoryData {
+  agoSpoken: string;
+  reveal: string | null;
+  lines: { hook: string; loop: string; reveal?: string; facts: string[] };
+}
+
+/** On This Day (history.html: the hook to 3.2 s, the loop to 15, the question, the answer from 19, the facts from 28.5). */
+function history(d: HistoryData): Cue[] {
+  const facts = d.lines.facts.map((text, i) => ({ at: 28.7 + i * 2.6, text }));
+  return [
+    { at: 0.2, text: `${d.agoSpoken}, ${d.lines.hook}` },
+    { at: 3.6, text: d.lines.loop },
+    { at: 15.1, text: "Can you spot the tornado?" },
+    ...(d.reveal && d.lines.reveal ? [{ at: 19.3, text: d.lines.reveal }] : []),
+    ...facts,
+  ];
+}
+
 const BY_TEMPLATE: Record<string, (d: never) => Cue[]> = {
   "breaking.html": breaking,
   "lesson.html": lesson,
   "fire.html": fire,
+  "history.html": history,
   "outlook.html": outlook,
   "recap.html": recap,
   "review.html": review,

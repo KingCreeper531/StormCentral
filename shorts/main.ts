@@ -15,6 +15,7 @@
  *   seasonal  NOAA's three-month temperature and precipitation outlook (the third Thursday of each month)
  *   snow      the past 24 hours of snowfall reports (mornings after a real snow)
  *   review    the weather week in review: a full-length (16:9) video of the week's storm reports, the busiest days on radar and the snow (Sundays)
+ *   history   On This Day: a historic storm on its anniversary, on the real radar that saw it (dates in the catalog only)
  *   breaking  a Tornado or Flash Flood Emergency, Extreme Wind Warning, PDS tornado warning or watch, or SPC High Risk
  *             (checked every 10 minutes by .github/workflows/youtube-breaking.yml)
  *
@@ -42,6 +43,7 @@
  *   SHORTS_BREAKING_MAX    breaking: at most this many events per run (default 1)
  *   SHORTS_BREAKING_DAILY_MAX  breaking: at most this many a day (default 2; YouTube's quota allows about 6 uploads)
  *   SHORTS_BREAKING_EVENT  breaking: the event key to make first (from breaking-check.ts)
+ *   SHORTS_HISTORY_DATE    history: make the video as if today were this date (YYYY-MM-DD; previews)
  *   SHORTS_LESSON          lesson: which lesson (number or id) instead of this week's
  *   SHORTS_STATE_DIR       fire, breaking: where yesterday's fire sizes and the posted events are kept (default shorts/.state)
  *   SHORTS_OUT_DIR         where the MP4s and their metadata go (default shorts/out)
@@ -58,6 +60,7 @@ import { recapKind } from "./kinds/recap";
 import { reviewKind } from "./kinds/review";
 import { seasonalKind } from "./kinds/seasonal";
 import { snowKind } from "./kinds/snow";
+import { historyKind } from "./kinds/history";
 import { tropicalKind } from "./kinds/tropical";
 import { weeklyKind } from "./kinds/weekly";
 import { narration, type Cue } from "./narration";
@@ -68,7 +71,7 @@ import { addVoice, DEFAULT_VOICE, seconds } from "./voice";
 import { accessToken, addToPlaylist, credentialsFromEnv, setThumbnail, uploadVideo, YouTubeError, type VideoMeta } from "./youtube";
 
 const env = process.env;
-const KINDS: Record<string, Kind> = { outlook: outlookKind, recap: recapKind, weekly: weeklyKind, tropical: tropicalKind, fire: fireKind, breaking: breakingKind, lesson: lessonKind, seasonal: seasonalKind, snow: snowKind, review: reviewKind };
+const KINDS: Record<string, Kind> = { outlook: outlookKind, recap: recapKind, weekly: weeklyKind, tropical: tropicalKind, fire: fireKind, breaking: breakingKind, lesson: lessonKind, seasonal: seasonalKind, snow: snowKind, review: reviewKind, history: historyKind };
 const PLAYLIST_ABOUT: Record<string, string> = {
   "Daily Severe Weather Outlook": "Every morning: the day's severe weather outlook from NOAA's Storm Prediction Center, on a map.",
   "Storm Reports": "On active severe weather days: the day's tornado, wind and hail reports from the National Weather Service.",
@@ -81,6 +84,8 @@ const PLAYLIST_ABOUT: Record<string, string> = {
   "Seasonal Outlooks":
     "Every month: NOAA's outlook for the next three months, where a warmer, colder, wetter or drier than normal season is more likely, from the Climate Prediction Center.",
   "Radar School": "A free weekly series on reading weather radar: how it works, the colors, velocity, hook echoes, debris signatures and more, with simulated radar examples.",
+  "On This Day in Weather":
+    "Historic storms on their anniversaries, on the real radar that saw them: the scans as the storm closed in, what the radar showed, and the facts from the National Weather Service.",
   "Breaking Severe Weather":
     "Tornado and flash flood emergencies, PDS tornado warnings and watches, and High Risk days, as they're issued. Not an official warning source; follow the National Weather Service.",
 };
