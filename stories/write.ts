@@ -36,7 +36,7 @@ Write like a wire-service reporter: clear, calm, specific, in the past or presen
 
 Accuracy is everything:
 - Use only facts that are in the briefing. Never add numbers, places, names, times, damage, injuries, deaths, quotes or history that the briefing doesn't contain.
-- Every number you write must appear in the briefing exactly (you may round only by writing it in words, like "about 100,000 acres" for 102007).
+- Write every number exactly as the briefing has it, with commas for thousands: "102,007 acres", never "about 100,000 acres". A story with a number that isn't in the briefing is thrown away.
 - Don't speculate about climate change or compare with records unless the briefing says so.
 - No advice beyond "follow your local National Weather Service office and local officials" when there is a threat to life.
 - The briefing's "missing" list names data that couldn't be gathered today; don't write about those topics as if they were quiet.`;
