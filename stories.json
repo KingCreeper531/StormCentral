@@ -1,6 +1,70 @@
 {
- "updated": "2026-11-30T16:47:13.809Z",
+ "updated": "2026-12-01T10:59:05.212Z",
  "stories": [
+  {
+   "headline": "Pacific storm brings life-threatening flash flooding to Southern California",
+   "dek": "The Weather Prediction Center has a rare High Risk of Excessive Rainfall in effect for today.",
+   "topic": "flood",
+   "region": "Southern California",
+   "importance": 5,
+   "paragraphs": [
+    "A strong Pacific cyclone is bringing heavy rain and intense thunderstorms to Southern California today, focused from about Los Angeles to San Diego, according to the NOAA Weather Prediction Center. The center said the system is life-threatening and has issued a rare High Risk of Excessive Rainfall for today, warning of unusually high rainfall rates near the coast and on wind-facing mountain slopes.",
+    "A Flood Watch is in effect across much of Southern California into southern Nevada. The National Weather Service's active alerts include a Flash Flood Warning in California and four Wind Advisories in Arizona and California. Forecasters expect very gusty winds along coastal Southern California and much of Arizona.",
+    "The low is forecast to push heavy rain into Arizona and southern Nevada this evening, when scattered to numerous instances of flash flooding are possible. Intense rainbands and thunderstorms could sweep through Arizona early Wednesday morning, and the system is expected to weaken as it moves through New Mexico toward western Texas by early Thursday. The forecast calls for a foot of snow on the Sierra Nevada as the system moves inland.",
+    "People in affected areas should follow their local National Weather Service office and local officials."
+   ],
+   "id": "2026-12-01-pacific-storm-brings-life-threatening-flash-flooding-to-southern-calif",
+   "published": "2026-12-01T10:58:52.170Z",
+   "sourceLinks": [
+    {
+     "name": "NOAA Weather Prediction Center",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
+    },
+    {
+     "name": "National Weather Service active alerts",
+     "url": "https://www.weather.gov/alerts"
+    }
+   ]
+  },
+  {
+   "headline": "Warm southerly winds lift temperatures well above normal across the Plains",
+   "dek": "Highs are forecast in the lower to mid 50s in the Northern Plains and near 80 in the Southern Plains.",
+   "topic": "other",
+   "region": "the Great Plains",
+   "importance": 2,
+   "paragraphs": [
+    "A high pressure system is expanding from the central U.S. to the eastern U.S., bringing tranquil weather east from the middle of the country, according to the NOAA Weather Prediction Center.",
+    "A broad return flow behind the high is raising temperatures well above normal through the Great Plains under persistent southerly winds. Highs are forecast in the lower to mid 50s in the Northern Plains, in the 60s and 70s to near 80 in the Southern Plains.",
+    "Below average temperatures along the East Coast are expected to warm to above normal levels by Wednesday afternoon. Daytime temperatures in California, the Southwest and the Four Corners are expected to stay below average because of clouds and precipitation from the Pacific cyclone."
+   ],
+   "id": "2026-12-01-warm-southerly-winds-lift-temperatures-well-above-normal-across-the-pl",
+   "published": "2026-12-01T10:58:52.170Z",
+   "sourceLinks": [
+    {
+     "name": "NOAA Weather Prediction Center",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
+    }
+   ]
+  },
+  {
+   "headline": "Aspen Acres Fire in Colorado is 96% contained at 102,007 acres",
+   "dek": "Oregon's Grasshopper Fire, at 93,972 acres, is 98% contained, according to the National Interagency Fire Center.",
+   "topic": "fire",
+   "region": "Colorado and Oregon",
+   "importance": 2,
+   "paragraphs": [
+    "The National Interagency Fire Center lists the Aspen Acres Fire in Colorado at 102,007 acres and 96% contained.",
+    "In Oregon, the Grasshopper Fire has burned 93,972 acres and is 98% contained, the Hagen Fire has burned 61,380 acres and is 99% contained, the Austin Fire has burned 12,888 acres and is 98% contained, and the Paradise Fire has burned 9,656 acres and is 92% contained."
+   ],
+   "id": "2026-12-01-aspen-acres-fire-in-colorado-is-96-contained-at-102-007-acres",
+   "published": "2026-12-01T10:58:52.170Z",
+   "sourceLinks": [
+    {
+     "name": "National Interagency Fire Center",
+     "url": "https://www.nifc.gov/fire-information"
+    }
+   ]
+  },
   {
    "headline": "Rare high flash flood risk for Southern California coast on Tuesday",
    "dek": "The Weather Prediction Center said a second Pacific storm could bring widespread significant flash flooding from Los Angeles to San Diego.",
