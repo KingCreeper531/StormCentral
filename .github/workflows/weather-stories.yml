@@ -1,7 +1,8 @@
 # Storm Central's weather stories: twice a day, gathers the official weather data and has Claude Haiku write
 # the day's stories from it (stories/main.ts). Stories that pass the fact check are added to stories.json on
-# the stories-data branch, which the app and the website read; that branch holds only that file, so a run
-# never touches main or starts a deploy.
+# the stories-data branch, which the app and the website read. That branch holds only that file and two
+# vercel.json files that turn Vercel off for it (Vercel reads vercel.json from the branch it builds, so main's
+# "deploy main only" doesn't apply there): a run never touches main or starts a deploy.
 name: Weather stories
 on:
   schedule:
@@ -51,6 +52,10 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add stories.json
+          # Vercel builds every pushed branch unless that branch's own vercel.json says not to: one for the app
+          # (the repo root) and one for the website (its project builds from website/).
+          mkdir -p website
+          for f in vercel.json website/vercel.json; do printf '%s\n' '{ "git": { "deploymentEnabled": false } }' > "$f"; done
+          git add stories.json vercel.json website/vercel.json
           git commit -m "Weather stories, $(date -u +%Y-%m-%dT%H:%MZ)" || { echo "No new stories."; exit 0; }
           git push origin stories-data
