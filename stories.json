@@ -1,6 +1,51 @@
 {
- "updated": "2026-12-02T09:12:49.107Z",
+ "updated": "2026-12-02T17:36:46.974Z",
  "stories": [
+  {
+   "headline": "Heavy rain and severe storms are possible in the South on Thursday",
+   "dek": "The Storm Prediction Center has a Slight Risk of severe storms in its day 2 outlook and a Marginal Risk on day 3.",
+   "topic": "severe",
+   "region": "the Arklatex to the lower Mississippi Valley",
+   "importance": 3,
+   "paragraphs": [
+    "The same low pressure system is forecast to redevelop over the central Plains on Thursday, according to the Weather Prediction Center. Gulf moisture pulled in by strengthening southerly flow will raise the threat of heavy rain and severe thunderstorms in the Arklatex region later Thursday.",
+    "The threat is expected to reach the lower Mississippi Valley by Thursday night, with gusty winds. The Storm Prediction Center's day 2 outlook carries a Slight Risk, and its day 3 outlook a Marginal Risk.",
+    "The low is forecast to track eastward across the central Plains, with enough cold air to support some wet snow for the central High Plains on Thursday. Northerly winds will become very blustery behind the system.",
+    "The Storm Prediction Center's outlook for today has no severe thunderstorms forecast across the contiguous U.S. through tonight."
+   ],
+   "id": "2026-12-02-heavy-rain-and-severe-storms-are-possible-in-the-south-on-thursday",
+   "published": "2026-12-02T17:36:28.000Z",
+   "sourceLinks": [
+    {
+     "name": "NOAA Weather Prediction Center",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
+    },
+    {
+     "name": "NOAA Storm Prediction Center",
+     "url": "https://www.spc.noaa.gov/products/outlook/"
+    }
+   ]
+  },
+  {
+   "headline": "Aspen Acres Fire in Colorado is 96 percent contained",
+   "dek": "The National Interagency Fire Center lists the Aspen Acres Fire at 102,007 acres.",
+   "topic": "fire",
+   "region": "Colorado and Oregon",
+   "importance": 2,
+   "paragraphs": [
+    "The Aspen Acres Fire in Colorado has burned 102,007 acres and is 96 percent contained, according to the National Interagency Fire Center.",
+    "In Oregon, the Grasshopper Fire has burned 93,972 acres and is 98 percent contained, and the Hagen Fire has burned 61,380 acres and is 99 percent contained.",
+    "The Paradise Fire in Oregon has burned 9,656 acres and is 92 percent contained. In Colorado, the Willow Fire has burned 7,359 acres and is 92 percent contained."
+   ],
+   "id": "2026-12-02-aspen-acres-fire-in-colorado-is-96-percent-contained",
+   "published": "2026-12-02T17:36:28.000Z",
+   "sourceLinks": [
+    {
+     "name": "National Interagency Fire Center",
+     "url": "https://www.nifc.gov/fire-information"
+    }
+   ]
+  },
   {
    "headline": "Intense low brings gusty winds and heavy rain to the Southwest",
    "dek": "A Flash Flood Warning is in effect in Arizona as thunderstorms and wind gusts spread across the region.",
