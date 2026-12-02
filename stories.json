@@ -1,6 +1,78 @@
 {
- "updated": "2026-12-01T10:59:05.212Z",
+ "updated": "2026-12-02T09:12:49.107Z",
  "stories": [
+  {
+   "headline": "Intense low brings gusty winds and heavy rain to the Southwest",
+   "dek": "A Flash Flood Warning is in effect in Arizona as thunderstorms and wind gusts spread across the region.",
+   "topic": "wind",
+   "region": "the Southwest",
+   "importance": 4,
+   "paragraphs": [
+    "An intense low pressure system made landfall over southern California Tuesday evening, with rainbands and embedded thunderstorms sweeping inland across Arizona, according to the NOAA Weather Prediction Center. Moderate to heavy rain and thunderstorms were forecast through Wednesday morning, especially from Arizona to New Mexico.",
+    "Preliminary local storm reports logged 28 wind reports, mostly in California and Arizona. The strongest gust reported was 73 mph at Aliso Viejo, California. No tornado or hail reports were logged.",
+    "National Weather Service active alerts include a Flash Flood Warning in Arizona, Flood Advisories in Nevada and Arizona, a Flood Warning in California, and a High Wind Watch covering New Mexico and Texas. Residents in affected areas should follow their local National Weather Service office and local officials."
+   ],
+   "id": "2026-12-02-intense-low-brings-gusty-winds-and-heavy-rain-to-the-southwest",
+   "published": "2026-12-02T09:12:32.853Z",
+   "sourceLinks": [
+    {
+     "name": "NOAA Weather Prediction Center",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
+    },
+    {
+     "name": "National Weather Service local storm reports (via the Iowa Environmental Mesonet)",
+     "url": "https://mesonet.agron.iastate.edu/lsr/"
+    },
+    {
+     "name": "National Weather Service active alerts",
+     "url": "https://www.weather.gov/alerts"
+    }
+   ]
+  },
+  {
+   "headline": "Storm system could bring severe thunderstorms to Arklatex Thursday night",
+   "dek": "The Weather Prediction Center says the system will re-strengthen over the central Plains before reaching the lower Mississippi Valley.",
+   "topic": "severe",
+   "region": "the Arklatex to the lower Mississippi Valley",
+   "importance": 4,
+   "paragraphs": [
+    "The Weather Prediction Center said the low pressure system is forecast to weaken as it moves across the Four Corners toward the southern High Plains tonight into Thursday morning. It is then expected to redevelop over the central Plains on Thursday.",
+    "Gulf moisture pulled in by strengthening southerly winds is forecast to raise the threat of heavy rain and severe thunderstorms for the Arklatex region later Thursday, reaching the lower Mississippi Valley by Thursday night with gusty winds. The Storm Prediction Center's Day 2 outlook shows a Slight Risk, and its Day 1 outlook for Wednesday shows a low severe risk.",
+    "Wet snow is possible for the central High Plains on Thursday, and northerly winds will become very blustery behind the system. Follow your local National Weather Service office and local officials."
+   ],
+   "id": "2026-12-02-storm-system-could-bring-severe-thunderstorms-to-arklatex-thursday-nig",
+   "published": "2026-12-02T09:12:32.853Z",
+   "sourceLinks": [
+    {
+     "name": "NOAA Weather Prediction Center",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
+    },
+    {
+     "name": "NOAA Storm Prediction Center",
+     "url": "https://www.spc.noaa.gov/products/outlook/"
+    }
+   ]
+  },
+  {
+   "headline": "Three large wildfires in Colorado and Oregon are mostly contained",
+   "dek": "The Aspen Acres Fire in Colorado is 96% contained, and the Grasshopper Fire in Oregon is 98% contained.",
+   "topic": "fire",
+   "region": "Colorado and Oregon",
+   "importance": 2,
+   "paragraphs": [
+    "The National Interagency Fire Center reports the Aspen Acres Fire in Colorado has burned 102,007 acres and is 96% contained.",
+    "In Oregon, the Grasshopper Fire has burned 93,972 acres and is 98% contained, and the Hagen Fire has burned 61,380 acres and is 99% contained.",
+    "Smaller fires in the region include the Paradise Fire in Oregon, at 9,656 acres and 92% contained, and the Willow Fire in Colorado, at 7,359 acres and 92% contained."
+   ],
+   "id": "2026-12-02-three-large-wildfires-in-colorado-and-oregon-are-mostly-contained",
+   "published": "2026-12-02T09:12:32.853Z",
+   "sourceLinks": [
+    {
+     "name": "National Interagency Fire Center",
+     "url": "https://www.nifc.gov/fire-information"
+    }
+   ]
+  },
   {
    "headline": "Pacific storm brings life-threatening flash flooding to Southern California",
    "dek": "The Weather Prediction Center has a rare High Risk of Excessive Rainfall in effect for today.",
