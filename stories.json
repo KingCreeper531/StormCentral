@@ -1,6 +1,25 @@
 {
- "updated": "2026-12-02T17:36:46.974Z",
+ "updated": "2026-12-03T13:38:56.571Z",
  "stories": [
+  {
+   "headline": "Aspen Acres Fire in Colorado is 96 percent contained at 102,007 acres",
+   "dek": "The National Interagency Fire Center lists several large fires in Colorado and Oregon as mostly contained.",
+   "topic": "fire",
+   "region": "Colorado and Oregon",
+   "importance": 2,
+   "paragraphs": [
+    "The Aspen Acres Fire in Colorado covers 102,007 acres and is 96 percent contained, according to the National Interagency Fire Center.",
+    "In Oregon, the Grasshopper Fire covers 93,972 acres and is 98 percent contained, and the Hagen Fire covers 61,380 acres and is 99 percent contained, the center reported."
+   ],
+   "id": "2026-12-03-aspen-acres-fire-in-colorado-is-96-percent-contained-at-102-007-acres",
+   "published": "2026-12-03T13:38:41.313Z",
+   "sourceLinks": [
+    {
+     "name": "National Interagency Fire Center",
+     "url": "https://www.nifc.gov/fire-information"
+    }
+   ]
+  },
   {
    "headline": "Heavy rain and severe storms are possible in the South on Thursday",
    "dek": "The Storm Prediction Center has a Slight Risk of severe storms in its day 2 outlook and a Marginal Risk on day 3.",
