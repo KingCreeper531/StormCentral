@@ -1,6 +1,58 @@
 {
- "updated": "2026-12-03T21:37:36.011Z",
+ "updated": "2026-12-04T11:06:52.397Z",
  "stories": [
+  {
+   "headline": "Winter storm brings heavy snow and strong winds to the Inter-Mountain West",
+   "dek": "Winter Storm Watches are in effect in Wyoming and Colorado, where local offices call for as much as 6-12 inches.",
+   "topic": "winter",
+   "region": "the Inter-Mountain West",
+   "importance": 4,
+   "paragraphs": [
+    "A potent upper-level trough moving across the West Coast will trek eastward across the Great Basin and Inter-Mountain West through Sunday, according to the Weather Prediction Center. Snow in excess of a foot is likely across the higher terrain and mountain passes of Nevada and Idaho, with a couple of inches possible in the valleys and lower elevations.",
+    "Strong winds of 40-50 mph will combine with heavy snowfall to create Winter Storm conditions for some areas, with low visibilities making travel treacherous. Winter Storm Watches are in effect in the Rockies, where local offices call for as much as 6-12 inches, locally higher in the highest peaks, with 40-50 mph winds. The Weather Prediction Center said there has been an upward trend for heavy snow across Wyoming and Colorado for Saturday into early Sunday as a weak Colorado low develops nearby. Moderate to major winter storm impacts are being highlighted across the Colorado Front Range.",
+    "In the 24 hours ending Friday morning, the heaviest reported snow totals included 9.1 inches at Aspen Park, Colorado, 8.7 inches at Raymond, Colorado, and 8 inches each at Florissant and Black Forest, Colorado. Winter Storm Warnings were in effect in Wyoming and Nevada, and 13 Winter Weather Advisories covered California, Wyoming, Colorado, Idaho, Utah and Montana, according to National Weather Service active alerts. Stay tuned to your local National Weather Service office and follow local officials."
+   ],
+   "id": "2026-12-04-winter-storm-brings-heavy-snow-and-strong-winds-to-the-inter-mountain-",
+   "published": "2026-12-04T11:06:37.137Z",
+   "sourceLinks": [
+    {
+     "name": "NOAA Weather Prediction Center",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
+    },
+    {
+     "name": "National Weather Service active alerts",
+     "url": "https://www.weather.gov/alerts"
+    }
+   ]
+  },
+  {
+   "headline": "Severe storms and flash flooding possible in the ArkLaTex on Saturday",
+   "dek": "The Storm Prediction Center has highlighted an Enhanced Risk, level 3 of 5, across the ArkLaTex.",
+   "topic": "severe",
+   "region": "the ArkLaTex and the Southeast",
+   "importance": 4,
+   "paragraphs": [
+    "A strong upper-level trough moving through the West will emerge across the ArkLaTex on Saturday and interact with returning Gulf moisture and instability. According to the Storm Prediction Center, all severe hazards are possible, including tornadoes, a few of which could be strong, along with damaging winds and large hail. The Weather Prediction Center has a Slight Risk, level 2 of 4, for scattered flash flooding from heavy rainfall.",
+    "On Sunday, the severe weather and flash flood threat is expected to shift eastward across portions of the Southeast and Tennessee Valley. A strong line of storms ahead of a cold front will bring hazards of tornadoes and damaging winds. Much above average temperatures are forecast from Friday through Sunday across the Midwest and Eastern U.S., with highs in the 60s and 70s, as much as 20-30 degrees above average.",
+    "Today, a Marginal Risk of severe thunderstorms with strong wind gusts and an isolated tornado or two is possible across Mississippi, Alabama, and parts of Georgia and Tennessee. Preliminary local storm reports for the 24 hours ending Friday morning show three wind reports and one hail report, with no tornadoes; the largest hail was 1 inch at Jefferson, Texas. Residents should have a way to receive warnings and a severe weather plan ready, and should follow their local National Weather Service office and local officials."
+   ],
+   "id": "2026-12-04-severe-storms-and-flash-flooding-possible-in-the-arklatex-on-saturday",
+   "published": "2026-12-04T11:06:37.137Z",
+   "sourceLinks": [
+    {
+     "name": "NOAA Storm Prediction Center",
+     "url": "https://www.spc.noaa.gov/products/outlook/"
+    },
+    {
+     "name": "NOAA Weather Prediction Center",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
+    },
+    {
+     "name": "National Weather Service local storm reports (via the Iowa Environmental Mesonet)",
+     "url": "https://mesonet.agron.iastate.edu/lsr/"
+    }
+   ]
+  },
   {
    "headline": "Two large Oregon and Colorado wildfires are nearly fully contained",
    "dek": "The Aspen Acres Fire in Colorado has burned 102,007 acres and is 96 percent contained.",
