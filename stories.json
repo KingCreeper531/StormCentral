@@ -1,6 +1,55 @@
 {
- "updated": "2026-12-04T11:06:52.397Z",
+ "updated": "2026-12-04T19:49:44.185Z",
  "stories": [
+  {
+   "headline": "Severe storms and flash flooding threaten the South through the weekend",
+   "dek": "The Storm Prediction Center has an Enhanced Risk for Saturday in the ArkLaTex, and the threat moves east on Sunday.",
+   "topic": "severe",
+   "region": "the ArkLaTex, the Southeast and the Tennessee Valley",
+   "importance": 4,
+   "paragraphs": [
+    "Today, a Marginal Risk (level 1 of 5) of severe thunderstorms with strong wind gusts and an isolated tornado or two is possible across Mississippi, Alabama, and portions of Georgia and Tennessee, according to the Storm Prediction Center. The center gives a 2 percent tornado probability and a 5 percent wind probability.",
+    "On Saturday, an Enhanced Risk (level 3 of 5) covers the ArkLaTex. All severe hazards are possible, including tornadoes, a few of which could be strong, along with damaging winds and large hail. The Weather Prediction Center has a Slight Risk (level 2 of 4) for flash flooding that day.",
+    "On Sunday, the severe weather and flash flood threat shifts east across portions of the Southeast and Tennessee Valley, where a strong line of storms ahead of a cold front will bring tornadoes and damaging winds. Rainfall rates of 1-2 inches an hour may cause isolated flash flooding over urban areas.",
+    "Preliminary local storm reports from the past 24 hours include 8 tornadoes, 6 wind reports and 1 hail report. Most reports came from Mississippi, Louisiana, Texas and Alabama, and the largest hail was 1 inch at Jefferson, Texas.",
+    "Follow your local National Weather Service office and local officials."
+   ],
+   "id": "2026-12-04-severe-storms-and-flash-flooding-threaten-the-south-through-the-weeken",
+   "published": "2026-12-04T19:49:25.026Z",
+   "sourceLinks": [
+    {
+     "name": "NOAA Storm Prediction Center",
+     "url": "https://www.spc.noaa.gov/products/outlook/"
+    },
+    {
+     "name": "NOAA Weather Prediction Center",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
+    },
+    {
+     "name": "National Weather Service local storm reports (via the Iowa Environmental Mesonet)",
+     "url": "https://mesonet.agron.iastate.edu/lsr/"
+    }
+   ]
+  },
+  {
+   "headline": "Unseasonable warmth expected in the Midwest and East through Sunday",
+   "dek": "Highs in the 60s and 70s could run as much as 20-30 degrees above average for early December.",
+   "topic": "outlook",
+   "region": "the Midwest and the Eastern U.S.",
+   "importance": 2,
+   "paragraphs": [
+    "Much above average temperatures will be observed from Friday through Sunday across the Midwest and Eastern U.S., according to the Weather Prediction Center.",
+    "Widespread high temperatures in the 60s and 70s will be as much as 20-30 degrees above average, with low temperatures in the 50s and 60s for early December."
+   ],
+   "id": "2026-12-04-unseasonable-warmth-expected-in-the-midwest-and-east-through-sunday",
+   "published": "2026-12-04T19:49:25.026Z",
+   "sourceLinks": [
+    {
+     "name": "NOAA Weather Prediction Center",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
+    }
+   ]
+  },
   {
    "headline": "Winter storm brings heavy snow and strong winds to the Inter-Mountain West",
    "dek": "Winter Storm Watches are in effect in Wyoming and Colorado, where local offices call for as much as 6-12 inches.",
