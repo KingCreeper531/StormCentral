@@ -1,6 +1,74 @@
 {
- "updated": "2026-12-04T19:49:44.185Z",
+ "updated": "2026-12-05T03:41:53.742Z",
  "stories": [
+  {
+   "headline": "Severe storms possible Saturday in the Southern Plains and Lower Mississippi Valley",
+   "dek": "The Storm Prediction Center has an Enhanced Risk for Saturday, with the threat shifting east toward the Tennessee Valley on Sunday.",
+   "topic": "severe",
+   "region": "the Southern Plains and Lower Mississippi Valley",
+   "importance": 4,
+   "paragraphs": [
+    "The NOAA Storm Prediction Center has placed parts of the Southern Plains and Lower Mississippi Valley under an Enhanced Risk, level 3 of 5, for severe thunderstorms on Saturday. The agency said the storms could bring frequent lightning, severe thunderstorm wind gusts, hail and a few tornadoes.",
+    "On Sunday, the Storm Prediction Center's Enhanced Risk, level 3 of 5, is forecast to move into the Tennessee Valley, the southern Ohio Valley and parts of the Southeast.",
+    "The Weather Prediction Center also has a Slight Risk, level 2 of 4, of excessive rainfall over parts of the Southern Plains and Lower Mississippi Valley on Saturday, and over the Tennessee Valley and Southern Appalachians on Sunday.",
+    "The Storm Prediction Center said there is no severe threat forecast across the U.S. through daybreak Saturday. Residents in the risk areas should follow their local National Weather Service office and local officials."
+   ],
+   "id": "2026-12-05-severe-storms-possible-saturday-in-the-southern-plains-and-lower-missi",
+   "published": "2026-12-05T03:41:33.234Z",
+   "sourceLinks": [
+    {
+     "name": "NOAA Storm Prediction Center",
+     "url": "https://www.spc.noaa.gov/products/outlook/"
+    },
+    {
+     "name": "NOAA Weather Prediction Center",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
+    }
+   ]
+  },
+  {
+   "headline": "Preliminary reports log nine tornadoes in Mississippi and Alabama",
+   "dek": "The local storm reports also list one wind report and no hail reports over the same 24 hours.",
+   "topic": "severe",
+   "region": "Mississippi and Alabama",
+   "importance": 3,
+   "paragraphs": [
+    "Preliminary local storm reports logged nine tornadoes in the past 24 hours, all in Mississippi and Alabama, according to National Weather Service local storm reports compiled by the Iowa Environmental Mesonet. The reports are preliminary and may change as they are verified.",
+    "Texas, Mississippi and Alabama had the most storm reports overall. No hail size or wind gust measurements were recorded in the reports."
+   ],
+   "id": "2026-12-05-preliminary-reports-log-nine-tornadoes-in-mississippi-and-alabama",
+   "published": "2026-12-05T03:41:33.234Z",
+   "sourceLinks": [
+    {
+     "name": "National Weather Service local storm reports (via the Iowa Environmental Mesonet)",
+     "url": "https://mesonet.agron.iastate.edu/lsr/"
+    }
+   ]
+  },
+  {
+   "headline": "Heavy snow falls across the West, led by 16.3 inches in Soda Springs, California",
+   "dek": "Ten places reported a foot or more of snow, and winter weather alerts are in place through Saturday morning.",
+   "topic": "winter",
+   "region": "the West",
+   "importance": 3,
+   "paragraphs": [
+    "Snowfall reports from the past 24 hours show 41 places recorded an inch or more, 28 recorded six inches or more and 10 recorded a foot or more.",
+    "The heaviest totals were 16.3 inches at Soda Springs, California; 14.2 inches at Austin, Nevada; 13 inches at Donner Peak, California; 12 inches at the Mammoth Mountain ski area, California; and 12 inches at White Pass, Alaska.",
+    "The Weather Prediction Center said winter weather advisories, winter storm watches and warnings cover parts of the Northern Intermountain Region, the Great Basin, and the Northern and Central Rockies through Saturday morning. Upper-level energy and upslope flow are expected to keep snow falling over parts of the Northern Intermountain Region, Great Basin, and the Central and Southern Rockies through Sunday evening."
+   ],
+   "id": "2026-12-05-heavy-snow-falls-across-the-west-led-by-16-3-inches-in-soda-springs-ca",
+   "published": "2026-12-05T03:41:33.234Z",
+   "sourceLinks": [
+    {
+     "name": "NOAA Weather Prediction Center",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
+    },
+    {
+     "name": "National Weather Service active alerts",
+     "url": "https://www.weather.gov/alerts"
+    }
+   ]
+  },
   {
    "headline": "Severe storms and flash flooding threaten the South through the weekend",
    "dek": "The Storm Prediction Center has an Enhanced Risk for Saturday in the ArkLaTex, and the threat moves east on Sunday.",
