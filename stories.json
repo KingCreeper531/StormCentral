@@ -1,6 +1,90 @@
 {
- "updated": "2026-12-05T03:41:53.742Z",
+ "updated": "2026-12-05T19:25:52.349Z",
  "stories": [
+  {
+   "headline": "Severe storms with possible tornadoes threaten north Texas and the ArkLaTex tonight",
+   "dek": "The Storm Prediction Center has an Enhanced Risk for large hail, damaging winds and a few strong tornadoes.",
+   "topic": "severe",
+   "region": "North and northeast Texas",
+   "importance": 4,
+   "paragraphs": [
+    "Severe thunderstorms with tornadoes, large hail and wind damage are likely late this afternoon into this evening and overnight, the NOAA Storm Prediction Center said. The highest-risk area is north and northeast Texas, with an Enhanced Risk, level 3 of 5.",
+    "The Storm Prediction Center gives the area a 10% chance of tornadoes, a 30% chance of damaging wind and a 15% chance of hail within 25 miles of any point. The threat extends from parts of the southern Plains into the Arklatex and the lower to mid Mississippi Valley.",
+    "Heavy rain may also cause flash flooding in the Red River Valley and the ArkLaTex, where the Weather Prediction Center has a Slight Risk. Officials urge residents to have a way to receive warnings and a severe weather plan ready, and to follow their local National Weather Service office and local officials."
+   ],
+   "id": "2026-12-05-severe-storms-with-possible-tornadoes-threaten-north-texas-and-the-ark",
+   "published": "2026-12-05T19:25:40.769Z",
+   "sourceLinks": [
+    {
+     "name": "NOAA Storm Prediction Center",
+     "url": "https://www.spc.noaa.gov/products/outlook/"
+    },
+    {
+     "name": "NOAA Weather Prediction Center",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
+    },
+    {
+     "name": "National Weather Service active alerts",
+     "url": "https://www.weather.gov/alerts"
+    }
+   ]
+  },
+  {
+   "headline": "Sunday storm and flood threat shifts to the Southeast and Tennessee Valley",
+   "dek": "Preliminary reports showed two tornadoes in Georgia over the past 24 hours.",
+   "topic": "severe",
+   "region": "the Southeast and the Tennessee Valley",
+   "importance": 3,
+   "paragraphs": [
+    "The Storm Prediction Center has another Enhanced Risk for Sunday across the Southeast, the Tennessee Valley and the southern Ohio Valley. A maturing squall line ahead of a cold front could bring damaging straight-line winds and tornadoes, and supercells may form ahead of the line.",
+    "The Weather Prediction Center has a Slight Risk of excessive rainfall for northern Mississippi, Alabama and Georgia, most of Tennessee, southern Kentucky and the southern Appalachians on Sunday. Forecasters said flash flooding should mainly occur in urban areas, since most of the Southeast is dry.",
+    "Preliminary local storm reports recorded two tornadoes, both in Georgia, over the past 24 hours. Those reports have not been verified."
+   ],
+   "id": "2026-12-05-sunday-storm-and-flood-threat-shifts-to-the-southeast-and-tennessee-va",
+   "published": "2026-12-05T19:25:40.769Z",
+   "sourceLinks": [
+    {
+     "name": "NOAA Storm Prediction Center",
+     "url": "https://www.spc.noaa.gov/products/outlook/"
+    },
+    {
+     "name": "NOAA Weather Prediction Center",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
+    },
+    {
+     "name": "National Weather Service local storm reports (via the Iowa Environmental Mesonet)",
+     "url": "https://mesonet.agron.iastate.edu/lsr/"
+    }
+   ]
+  },
+  {
+   "headline": "Heavy snow and gusty winds create hazardous travel in Wyoming and Colorado",
+   "dek": "Winter Storm Warnings call for 8 to 12 inches of snow in the Colorado Front Range and Wyoming mountains.",
+   "topic": "winter",
+   "region": "Wyoming and the Colorado Front Range",
+   "importance": 3,
+   "paragraphs": [
+    "Heavy snow is likely across mountain ranges in Wyoming and the Colorado Front Range late Saturday into Sunday, the Weather Prediction Center said. Winter Storm Warnings are active for 8 to 12 inches of snow, along with gusty winds that will reduce visibility and make travel hazardous.",
+    "Snow was falling across northern Utah, southern Wyoming and southeastern Idaho on Saturday, with a few inches possible during the day. The National Weather Service has 14 Winter Weather Advisories active in Colorado and Wyoming.",
+    "Over the past 24 hours, the largest reported totals included 14.2 inches at Austin, Nevada, 12 inches at White Pass, Alaska, and 12 inches at Spring Creek, Nevada. A Winter Storm Watch is in effect for extreme western Kansas and Nebraska, where heavy snow and strong winds are possible."
+   ],
+   "id": "2026-12-05-heavy-snow-and-gusty-winds-create-hazardous-travel-in-wyoming-and-colo",
+   "published": "2026-12-05T19:25:40.769Z",
+   "sourceLinks": [
+    {
+     "name": "NOAA Weather Prediction Center",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
+    },
+    {
+     "name": "National Weather Service active alerts",
+     "url": "https://www.weather.gov/alerts"
+    },
+    {
+     "name": "National Weather Service local storm reports (via the Iowa Environmental Mesonet)",
+     "url": "https://mesonet.agron.iastate.edu/lsr/"
+    }
+   ]
+  },
   {
    "headline": "Severe storms possible Saturday in the Southern Plains and Lower Mississippi Valley",
    "dek": "The Storm Prediction Center has an Enhanced Risk for Saturday, with the threat shifting east toward the Tennessee Valley on Sunday.",
