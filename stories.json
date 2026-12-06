@@ -1,6 +1,107 @@
 {
- "updated": "2026-12-06T03:20:16.210Z",
+ "updated": "2026-12-06T19:25:24.206Z",
  "stories": [
+  {
+   "headline": "Severe storms and flash flood threat hit the Tennessee Valley and Southeast",
+   "dek": "The Storm Prediction Center has issued an Enhanced Risk, level 3 of 5, for severe thunderstorms there on Sunday.",
+   "topic": "severe",
+   "region": "the Tennessee Valley and Southeast",
+   "importance": 5,
+   "paragraphs": [
+    "The Storm Prediction Center has issued an Enhanced Risk, level 3 of 5, for severe thunderstorms over parts of the Tennessee Valley and Southeast on Sunday. Thunderstorms capable of tornadoes and wind damage are expected into the evening, mainly across parts of the Tennessee Valley to southern Appalachians, and severe storms are also possible later Sunday afternoon and tonight across the Ohio Valley.",
+    "For its Day 1 outlook, the center gave tornadoes a 10% chance, wind 30% and hail 5%. The main hazards are strong to damaging winds and a couple of tornadoes embedded within supercells, along with damaging straight-line winds in a squall line moving east across the Appalachians toward the Mid-Atlantic coast.",
+    "The Weather Prediction Center said moisture-rich air will converge ahead of a cold front, and storms could produce 2 to 3 inches of rain in a relatively short period, likely leading to scattered flash flooding in urban areas, on roads, along small streams and in low-lying areas. Local National Weather Service offices have issued Flood Watches across the Tennessee and Ohio valleys.",
+    "National Weather Service alerts currently include 5 tornado warnings and 5 severe thunderstorm warnings in Alabama, 5 flash flood warnings in Tennessee and Alabama, and 5 tornado watches in Alabama, Mississippi, Georgia, North Carolina and Tennessee. Residents should follow their local National Weather Service office and local officials. The Weather Prediction Center advised: turn around, don't drown.",
+    "Storm reports from the day were not available in the data gathered for this report, so the figures here are forecasts and active alerts, not confirmed damage."
+   ],
+   "id": "2026-12-06-severe-storms-and-flash-flood-threat-hit-the-tennessee-valley-and-sout",
+   "published": "2026-12-06T19:25:01.969Z",
+   "sourceLinks": [
+    {
+     "name": "NOAA Storm Prediction Center",
+     "url": "https://www.spc.noaa.gov/products/outlook/"
+    },
+    {
+     "name": "NOAA Weather Prediction Center",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
+    },
+    {
+     "name": "National Weather Service active alerts",
+     "url": "https://www.weather.gov/alerts"
+    }
+   ]
+  },
+  {
+   "headline": "Heavy snow and gusty winds bring winter storm conditions to Colorado",
+   "dek": "Up to 4 to 8 additional inches of snow is forecast for higher terrain on the Palmer Divide through Sunday afternoon.",
+   "topic": "winter",
+   "region": "Colorado, Wyoming and the High Plains",
+   "importance": 4,
+   "paragraphs": [
+    "The Weather Prediction Center said upper-level energy over the Rockies will keep snow falling across mountain ranges in Wyoming and Colorado and into the High Plains of western Nebraska, western Kansas and Colorado.",
+    "An additional 4 to 8 inches of snow is expected in higher terrain across the Palmer Divide in Colorado, with gusty winds near 50 mph, which will result in winter storm conditions through Sunday afternoon. National Weather Service alerts show 2 Winter Storm Warnings active in Colorado.",
+    "Farther east on the High Plains, winter weather advisories are in effect, with a few inches of snow possible along with strong winds. The Weather Prediction Center urged caution for anyone traveling across these areas today."
+   ],
+   "id": "2026-12-06-heavy-snow-and-gusty-winds-bring-winter-storm-conditions-to-colorado",
+   "published": "2026-12-06T19:25:01.969Z",
+   "sourceLinks": [
+    {
+     "name": "NOAA Weather Prediction Center",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
+    },
+    {
+     "name": "National Weather Service active alerts",
+     "url": "https://www.weather.gov/alerts"
+    }
+   ]
+  },
+  {
+   "headline": "Wind advisories active across the Northeast and Mid-Atlantic",
+   "dek": "National Weather Service alerts show 24 Wind Advisories in states from New England to Virginia, plus California and Texas.",
+   "topic": "wind",
+   "region": "the Northeast and Mid-Atlantic",
+   "importance": 3,
+   "paragraphs": [
+    "National Weather Service alerts show 24 Wind Advisories active, in Connecticut, New Jersey, New York, Delaware, Maryland, Pennsylvania, Vermont, Massachusetts, Virginia and West Virginia, as well as California and Texas. A High Wind Warning is also active in Pennsylvania.",
+    "The Weather Prediction Center said the squall line will move east across the Appalachian mountains toward the Mid-Atlantic coast later Sunday, where the risk for damaging winds is likely to persist into the evening.",
+    "Coastal flood advisories are active in Massachusetts, Rhode Island, New York and Connecticut, and coastal flood statements are in effect in New York and New Jersey, according to National Weather Service alerts."
+   ],
+   "id": "2026-12-06-wind-advisories-active-across-the-northeast-and-mid-atlantic",
+   "published": "2026-12-06T19:25:01.969Z",
+   "sourceLinks": [
+    {
+     "name": "NOAA Weather Prediction Center",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
+    },
+    {
+     "name": "National Weather Service active alerts",
+     "url": "https://www.weather.gov/alerts"
+    },
+    {
+     "name": "NOAA Storm Prediction Center",
+     "url": "https://www.spc.noaa.gov/products/outlook/"
+    }
+   ]
+  },
+  {
+   "headline": "Two large Western wildfires near full containment",
+   "dek": "The Aspen Acres Fire in Colorado is 96% contained and the Grasshopper Fire in Oregon is 98% contained.",
+   "topic": "fire",
+   "region": "Colorado and Oregon",
+   "importance": 2,
+   "paragraphs": [
+    "The National Interagency Fire Center reports the Aspen Acres Fire in Colorado has burned 102,007 acres and is 96% contained.",
+    "The Grasshopper Fire in Oregon has burned 93,972 acres and is 98% contained. The Willow Fire in Colorado has burned 7,359 acres and is 92% contained, and the Bee Haven (2) (24-06) Fire in Florida has burned 2,060 acres and is 90% contained."
+   ],
+   "id": "2026-12-06-two-large-western-wildfires-near-full-containment",
+   "published": "2026-12-06T19:25:01.969Z",
+   "sourceLinks": [
+    {
+     "name": "National Interagency Fire Center",
+     "url": "https://www.nifc.gov/fire-information"
+    }
+   ]
+  },
   {
    "headline": "Severe storms with tornadoes and large hail threaten Southern Plains Saturday night",
    "dek": "The Storm Prediction Center has placed parts of the Southern Plains under an Enhanced Risk, level 3 of 5.",
