@@ -1,6 +1,87 @@
 {
- "updated": "2026-12-05T19:25:52.349Z",
+ "updated": "2026-12-06T03:20:16.210Z",
  "stories": [
+  {
+   "headline": "Severe storms with tornadoes and large hail threaten Southern Plains Saturday night",
+   "dek": "The Storm Prediction Center has placed parts of the Southern Plains under an Enhanced Risk, level 3 of 5.",
+   "topic": "severe",
+   "region": "the Southern Plains",
+   "importance": 4,
+   "paragraphs": [
+    "The NOAA Storm Prediction Center has placed parts of the Southern Plains under an Enhanced Risk of severe thunderstorms, level 3 on its five-level scale, for Saturday evening and overnight. Tornadoes, large hail and damaging winds are all likely from the Southern Plains into the Ark-La-Tex and the lower and middle Mississippi Valley.",
+    "The greatest tornado threat is forecast from parts of north Texas into southern and central Oklahoma and eastward into Arkansas, the agency said, and a couple of the tornadoes could be strong. The agency gives a 10% chance of tornadoes, a 30% chance of damaging wind and a 15% chance of large hail.",
+    "Preliminary local storm reports for the past 24 hours included 2 tornadoes, 19 wind reports and 42 hail reports, with most reports in Oklahoma, Texas, Missouri and Louisiana. The largest hail was 4 inches in Ravia, Oklahoma, and the strongest gust was 65 mph in Waurika, Oklahoma. These reports are preliminary and subject to verification.",
+    "The National Weather Service's active alerts included 2 Tornado Warnings and 3 Severe Thunderstorm Warnings, mostly in Oklahoma and Texas, along with 7 Tornado Watches in Oklahoma, Arkansas, Louisiana and Texas. Residents should follow their local National Weather Service office and local officials."
+   ],
+   "id": "2026-12-06-severe-storms-with-tornadoes-and-large-hail-threaten-southern-plains-s",
+   "published": "2026-12-06T03:19:51.452Z",
+   "sourceLinks": [
+    {
+     "name": "NOAA Storm Prediction Center",
+     "url": "https://www.spc.noaa.gov/products/outlook/"
+    },
+    {
+     "name": "National Weather Service local storm reports (via the Iowa Environmental Mesonet)",
+     "url": "https://mesonet.agron.iastate.edu/lsr/"
+    },
+    {
+     "name": "National Weather Service active alerts",
+     "url": "https://www.weather.gov/alerts"
+    }
+   ]
+  },
+  {
+   "headline": "Heavy rain brings flood watches and a Sunday severe threat farther east",
+   "dek": "The Weather Prediction Center has a Slight Risk of excessive rainfall, and local offices have issued Flood Watches.",
+   "topic": "flood",
+   "region": "the Southern Plains to the Appalachians",
+   "importance": 3,
+   "paragraphs": [
+    "The NOAA Weather Prediction Center has issued a Slight Risk, level 2 of 4, of excessive rainfall from the Southern Plains into the Middle and Lower Mississippi Valley from Saturday into Sunday morning. The heavy rain could cause mainly localized flash flooding, with urban areas, roads, small streams and low-lying areas most vulnerable.",
+    "Local forecast offices have issued Flood Watches across the region, with 9 Flood Watches active in states including Kentucky, Illinois, Missouri, Oklahoma, Arkansas, Mississippi, Tennessee, Indiana, Georgia and Alabama. On Sunday, the Slight Risk of excessive rainfall shifts to parts of the Tennessee Valley, southern Ohio Valley and Central and Southern Appalachians, and runs into Monday morning.",
+    "The Storm Prediction Center's Enhanced Risk of severe thunderstorms also moves into the Tennessee Valley, Southeast and southern Ohio Valley on Sunday. Rain is expected to expand into the Central Plains and Upper Midwest overnight Saturday, then into the Great Lakes and Northeast to Mid-Atlantic on Sunday, and to mainly end over those areas by Monday evening."
+   ],
+   "id": "2026-12-06-heavy-rain-brings-flood-watches-and-a-sunday-severe-threat-farther-eas",
+   "published": "2026-12-06T03:19:51.452Z",
+   "sourceLinks": [
+    {
+     "name": "NOAA Weather Prediction Center",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
+    },
+    {
+     "name": "NOAA Storm Prediction Center",
+     "url": "https://www.spc.noaa.gov/products/outlook/"
+    },
+    {
+     "name": "National Weather Service active alerts",
+     "url": "https://www.weather.gov/alerts"
+    }
+   ]
+  },
+  {
+   "headline": "Mountain snow reaches 25 inches in Nevada as winter storms warn the Rockies",
+   "dek": "Snotel sites reported the heaviest totals, and more snow is forecast for the Northern and Central Rockies.",
+   "topic": "winter",
+   "region": "Nevada and the Northern and Central Rockies",
+   "importance": 3,
+   "paragraphs": [
+    "Snow fell at 150 places reporting at least an inch in the 24 hours covered by the briefing, with 47 places reaching six inches and 31 places reaching a foot.",
+    "The heaviest reports came from Snotel sites in Nevada: Corral Canyon with 25 inches, Ward Mountain, Lewis Peak and Green Mountain with 24 inches each, and Diamond Peak with 23 inches.",
+    "The National Weather Service has Winter Storm Warnings active in Colorado and Wyoming, and Winter Weather Advisories in Wyoming. Upper-level energy over the Rockies is expected to trigger light to moderate snow across parts of the Northern and Central Rockies Saturday night into Sunday."
+   ],
+   "id": "2026-12-06-mountain-snow-reaches-25-inches-in-nevada-as-winter-storms-warn-the-ro",
+   "published": "2026-12-06T03:19:51.452Z",
+   "sourceLinks": [
+    {
+     "name": "National Weather Service active alerts",
+     "url": "https://www.weather.gov/alerts"
+    },
+    {
+     "name": "NOAA Weather Prediction Center",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
+    }
+   ]
+  },
   {
    "headline": "Severe storms with possible tornadoes threaten north Texas and the ArkLaTex tonight",
    "dek": "The Storm Prediction Center has an Enhanced Risk for large hail, damaging winds and a few strong tornadoes.",
