@@ -1,0 +1,461 @@
+{
+  "id": "supercells",
+  "title": "Reading Supercells: Hooks, Notches and Mesocyclones",
+  "youtube": "Supercells on Radar: Hook Echoes, Inflow Notches & Mesocyclones | Radar School",
+  "summary": "This lesson shows how to pick out a supercell thunderstorm on a reflectivity image, and what hook echoes, inflow notches and V-notches can tell you about rotation (a mesocyclone) inside the storm. It also explains why these clues are warnings of potential, not proof of a tornado, and where radar can miss or hide them.",
+  "es": {
+    "title": "Reading Supercells: Hooks, Notches and Mesocyclones | Escuela de Radar",
+    "summary": "This lesson shows how to pick out a supercell thunderstorm on a reflectivity image, and what hook echoes, inflow notches and V-notches can tell you about rotation (a mesocyclone) inside the storm. It also explains why these clues are warnings of potential, not proof of a tornado, and where radar can miss or hide them."
+  },
+  "thumb": {
+    "lines": [
+      "READING",
+      "SUPERCELLS:",
+      "HOOKS,"
+    ],
+    "visual": {
+      "storm": {
+        "kind": "supercell",
+        "p": {
+          "hook": 1,
+          "notch": 1
+        }
+      }
+    }
+  },
+  "chapters": [
+    {
+      "title": "Introduction",
+      "beats": [
+        {
+          "say": "This lesson shows how to pick out a supercell thunderstorm on a reflectivity image, and what hook echoes, inflow notches and V-notches can tell you about rotation (a mesocyclone) inside the storm. It also explains why these clues are warnings of potential, not proof of a tornado, and where radar can miss or hide them.",
+          "visual": {
+            "type": "title"
+          },
+          "min": 7
+        },
+        {
+          "say": "We'll cover spotting a supercell in reflectivity, the hook echo, mesocyclones: the rotation behind the hook, inflow notches, when the clues hide or mislead.",
+          "caption": "What we'll cover",
+          "visual": {
+            "type": "bullets",
+            "heading": "In this lesson",
+            "items": [
+              "Spotting a Supercell in Reflectivity",
+              "The Hook Echo",
+              "Mesocyclones: The Rotation Behind the Hook",
+              "Inflow Notches",
+              "When the Clues Hide or Mislead"
+            ]
+          },
+          "min": 8
+        }
+      ]
+    },
+    {
+      "title": "Spotting a Supercell in Reflectivity",
+      "beats": [
+        {
+          "say": "On reflectivity, the radar picture of how heavy the precipitation is, look for a tight echo gradient, especially on the side where air flows into the storm. A tight gradient plus a fan shape generally points to a supercell, a type of thunderstorm.",
+          "caption": "Tight gradient + fan shape = likely supercell",
+          "bullet": "Tight echo gradient (especially on the inflow",
+          "visual": {
+            "type": "bullets",
+            "heading": "Tight gradient + fan shape = likely supercell",
+            "items": [
+              "Tight gradient + fan shape = likely supercell"
+            ]
+          }
+        },
+        {
+          "say": "Look closely at the inflow area. In reflectivity data, which shows how heavy the precipitation is, a tight echo gradient there, together with a fan shape, generally points to a supercell.",
+          "caption": "Tight gradient on the inflow side",
+          "bullet": "Tight echo gradient + fan shape = generally a",
+          "visual": {
+            "type": "bullets",
+            "heading": "Tight gradient on the inflow side",
+            "items": [
+              "Tight gradient on the inflow side"
+            ]
+          }
+        },
+        {
+          "say": "Some strong storms show a V-notch, also called a flying eagle echo. It tends to be clearest in intense classic supercells.",
+          "caption": "The V-notch, or \"flying eagle echo\"",
+          "bullet": "V-notch: clearest in classic supercells",
+          "visual": {
+            "type": "bullets",
+            "heading": "The V-notch, or \"flying eagle echo\"",
+            "items": [
+              "The V-notch, or \"flying eagle echo\""
+            ]
+          }
+        },
+        {
+          "say": "Why care about classic supercells? They produce most of the strongest, largest and longest-lived tornadoes.",
+          "caption": "Classic supercells: most of the biggest tornadoes",
+          "bullet": "Strongest, largest, longest-lived",
+          "visual": {
+            "type": "bullets",
+            "heading": "Classic supercells: most of the biggest tornadoes",
+            "items": [
+              "Classic supercells: most of the biggest tornadoes"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "title": "The Hook Echo",
+      "beats": [
+        {
+          "say": "A hook echo is a pattern on reflectivity, the radar picture of how strong the echoes are. It looks like a hook sticking out of the storm.",
+          "caption": "A hook sticking out of the storm",
+          "bullet": "A hook shape on reflectivity",
+          "visual": {
+            "type": "bullets",
+            "heading": "A hook sticking out of the storm",
+            "items": [
+              "A hook sticking out of the storm"
+            ]
+          }
+        },
+        {
+          "say": "Where should you look? The hook usually sits in the right-rear part of the storm. Right and rear are judged by the direction the storm is moving.",
+          "caption": "Look right-rear of the storm's motion",
+          "bullet": "Usually right-rear of storm motion",
+          "visual": {
+            "type": "bullets",
+            "heading": "Look right-rear of the storm's motion",
+            "items": [
+              "Look right-rear of the storm's motion"
+            ]
+          }
+        },
+        {
+          "say": "The hook forms when rain wraps around the back of the updraft, the rising air that feeds the storm. The rear flank downdraft, sinking air at the storm's back, drives this.",
+          "caption": "Rain wraps around the updraft",
+          "bullet": "Driven by the rear flank downdraft",
+          "visual": {
+            "type": "bullets",
+            "heading": "Rain wraps around the updraft",
+            "items": [
+              "Rain wraps around the updraft"
+            ]
+          }
+        },
+        {
+          "say": "Near the ground, a dry slot sits between the updraft on one side and the cloudy area under the rear flank downdraft on the other. That dry slot carves out the hook.",
+          "caption": "A dry slot carves the hook",
+          "bullet": "Dry slot shapes the hook",
+          "visual": {
+            "type": "bullets",
+            "heading": "A dry slot carves the hook",
+            "items": [
+              "A dry slot carves the hook"
+            ]
+          }
+        },
+        {
+          "say": "In some destructive tornadoes, radar can even pick up debris thrown into the air. It shows up as a debris ball at the end of the hook.",
+          "caption": "The debris ball at the hook's tip",
+          "bullet": "Debris ball = lofted debris",
+          "visual": {
+            "type": "bullets",
+            "heading": "The debris ball at the hook's tip",
+            "items": [
+              "The debris ball at the hook's tip"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "title": "Mesocyclones: The Rotation Behind the Hook",
+      "beats": [
+        {
+          "say": "First, a key word. A mesocyclone is a large rotating updraft inside a supercell. It's usually 2 to 6 miles across, much bigger than any tornado that may form inside it.",
+          "caption": "What is a mesocyclone?",
+          "bullet": "Mesocyclone = big rotating updraft",
+          "visual": {
+            "type": "bullets",
+            "heading": "What is a mesocyclone?",
+            "items": [
+              "What is a mesocyclone?"
+            ]
+          }
+        },
+        {
+          "say": "A hook echo is often linked to a mesocyclone. That's a large rotating updraft inside a supercell storm. A hook tells you conditions are favorable for a tornado to form.",
+          "caption": "Hook echo: often a sign of a mesocyclone",
+          "bullet": "Hook = often a mesocyclone, conditions favor ",
+          "visual": {
+            "type": "bullets",
+            "heading": "Hook echo: often a sign of a mesocyclone",
+            "items": [
+              "Hook echo: often a sign of a mesocyclone"
+            ]
+          }
+        },
+        {
+          "say": "But careful: a hook does not show the tornado itself. It shows the bigger mesocyclone structure in the storm. The tornado, if there is one, is much smaller.",
+          "caption": "The hook is not the tornado",
+          "bullet": "Hook shows the meso, not the tornado",
+          "visual": {
+            "type": "bullets",
+            "heading": "The hook is not the tornado",
+            "items": [
+              "The hook is not the tornado"
+            ]
+          }
+        },
+        {
+          "say": "Also, not every thunderstorm with a hook echo produces a tornado. And not every supercell that produces a tornado has a hook echo.",
+          "caption": "A hook is a warning sign, not a guarantee",
+          "bullet": "Hook ≠ tornado every time, and no hook ≠ no t",
+          "visual": {
+            "type": "bullets",
+            "heading": "A hook is a warning sign, not a guarantee",
+            "items": [
+              "A hook is a warning sign, not a guarantee"
+            ]
+          }
+        },
+        {
+          "say": "The link between hooks and tornadoes was first found by E.M. Brooks in 1949. He saw circulations on radar about 8 to 16 kilometers in radius, and called them tornado cyclones.",
+          "caption": "1949: E.M. Brooks finds the link",
+          "bullet": "Brooks, 1949: \"tornado cyclones\"",
+          "visual": {
+            "type": "bullets",
+            "heading": "1949: E.M. Brooks finds the link",
+            "items": [
+              "1949: E.M. Brooks finds the link"
+            ]
+          }
+        },
+        {
+          "say": "Later, researcher Ted Fujita studied how hook echoes changed over time. From that, he suggested that some strong thunderstorms may be able to rotate.",
+          "caption": "Ted Fujita: storms that rotate",
+          "bullet": "Fujita: some storms may rotate",
+          "visual": {
+            "type": "bullets",
+            "heading": "Ted Fujita: storms that rotate",
+            "items": [
+              "Ted Fujita: storms that rotate"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "title": "Inflow Notches",
+      "beats": [
+        {
+          "say": "Our next clue is the inflow notch. Reflectivity means precipitation intensity on radar. An inflow notch is a dent low down in the storm's precipitation, where there is little to no reflectivity. It points to strong, organized inflow, and a severe storm that is most likely a supercell.",
+          "caption": "Inflow notch: a low-level dent with little to no reflectivity",
+          "bullet": "Inflow notch = low-level dent, little to no r",
+          "visual": {
+            "type": "bullets",
+            "heading": "Inflow notch: a low-level dent with little to no reflectivity",
+            "items": [
+              "Inflow notch: a low-level dent with little to no reflectivity"
+            ]
+          }
+        },
+        {
+          "say": "Why does that dent matter? It points to strong, organized inflow. It also tells you the storm is severe, and most likely a supercell.",
+          "caption": "Notch = strong inflow, likely supercell",
+          "bullet": "Severe storm, most likely a supercell",
+          "visual": {
+            "type": "bullets",
+            "heading": "Notch = strong inflow, likely supercell",
+            "items": [
+              "Notch = strong inflow, likely supercell"
+            ]
+          }
+        },
+        {
+          "say": "Careful: don't mix up the V-notch with the inflow notch. They are different features. A V-notch is usually most obvious in intense classic supercells. An inflow notch is a low-level dent in the rain where the radar shows little or no reflectivity. Reflectivity just means how strong the rain echo is. An inflow notch points to strong, organized inflow. That means air feeding into a severe storm, whi",
+          "caption": "V-notch vs. inflow notch: two different features",
+          "bullet": "Inflow notch = low-level dent with little or ",
+          "visual": {
+            "type": "bullets",
+            "heading": "V-notch vs. inflow notch: two different features",
+            "items": [
+              "V-notch vs. inflow notch: two different features"
+            ]
+          }
+        },
+        {
+          "say": "One type is the rear inflow notch, also called a weak echo channel. Look for it to the east or north of the mesocyclone and the hook echo.",
+          "caption": "Rear inflow notch (weak echo channel)",
+          "bullet": "East or north of meso and hook",
+          "visual": {
+            "type": "bullets",
+            "heading": "Rear inflow notch (weak echo channel)",
+            "items": [
+              "Rear inflow notch (weak echo channel)"
+            ]
+          }
+        },
+        {
+          "say": "Forward inflow notches happen too. You'll see them especially on high-precipitation supercells, and on quasi-linear convective systems, which are lines of storms.",
+          "caption": "Forward inflow notches: HP and QLCS",
+          "bullet": "Common in HP supercells and QLCS",
+          "visual": {
+            "type": "bullets",
+            "heading": "Forward inflow notches: HP and QLCS",
+            "items": [
+              "Forward inflow notches: HP and QLCS"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "title": "When the Clues Hide or Mislead",
+      "beats": [
+        {
+          "say": "First, a hook is not a guarantee. It does not detect a tornado directly. It only points to a larger mesocyclone structure in the storm. Not all thunderstorms with hook echoes produce tornadoes. And not all tornado-producing supercells contain hook echoes.",
+          "caption": "A hook is a clue, not a guarantee",
+          "bullet": "Hook ≠ tornado; no hook ≠ no tornado",
+          "visual": {
+            "type": "bullets",
+            "heading": "A hook is a clue, not a guarantee",
+            "items": [
+              "A hook is a clue, not a guarantee"
+            ]
+          }
+        },
+        {
+          "say": "Sometimes the hook is hidden. In high-precipitation, or HP, supercells, heavy rain wraps around the mesocyclone and blurs the hook shape. These storms are especially common in the Southern United States.",
+          "caption": "HP supercells: rain hides the hook",
+          "bullet": "HP = high-precipitation supercell",
+          "visual": {
+            "type": "bullets",
+            "heading": "HP supercells: rain hides the hook",
+            "items": [
+              "HP supercells: rain hides the hook"
+            ]
+          }
+        },
+        {
+          "say": "Radar detail matters too. Before 2008, NEXRAD radar saw storms in 1,000-meter steps. But the processes that make a hook happen on a smaller scale, so hooks could slip through.",
+          "caption": "Coarse radar detail can miss hooks",
+          "bullet": "Pre-2008: 1,000-meter steps",
+          "visual": {
+            "type": "bullets",
+            "heading": "Coarse radar detail can miss hooks",
+            "items": [
+              "Coarse radar detail can miss hooks"
+            ]
+          }
+        },
+        {
+          "say": "Distance is another problem. The beam climbs higher the farther it travels, because Earth curves and the beam spreads. Far away, radar only sees high in the storm, missing low-level clues.",
+          "caption": "Far from radar, the beam overshoots",
+          "bullet": "Far away = only the upper storm",
+          "visual": {
+            "type": "bullets",
+            "heading": "Far from radar, the beam overshoots",
+            "items": [
+              "Far from radar, the beam overshoots"
+            ]
+          }
+        },
+        {
+          "say": "Finally, radar doesn't see tornadoes or hail directly. It only shows signs that a storm has the potential. That's why storm spotters on the ground still matter.",
+          "caption": "Radar shows potential, spotters confirm",
+          "bullet": "Spotters see what radar can't",
+          "visual": {
+            "type": "bullets",
+            "heading": "Radar shows potential, spotters confirm",
+            "items": [
+              "Radar shows potential, spotters confirm"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "title": "Recap",
+      "beats": [
+        {
+          "say": "That's the lesson: spotting a supercell in reflectivity, the hook echo, mesocyclones: the rotation behind the hook, inflow notches, when the clues hide or mislead. Subscribe for a new Radar School lesson every week.",
+          "caption": "What to remember",
+          "visual": {
+            "type": "bullets",
+            "heading": "Recap",
+            "items": [
+              "Tight echo gradient (especially on the inflow side) + fan sh",
+              "Tight echo gradient + fan shape = generally a supercell",
+              "V-notch: clearest in classic supercells",
+              "Strongest, largest, longest-lived",
+              "A hook shape on reflectivity",
+              "Usually right-rear of storm motion"
+            ]
+          },
+          "min": 12
+        }
+      ]
+    }
+  ],
+  "tags": [
+    "weather radar",
+    "how to read radar",
+    "supercell thunderstorms on radar: hook e",
+    "meteorology",
+    "severe weather",
+    "Radar School",
+    "Storm Central"
+  ],
+  "approved": true,
+  "checked": "auto",
+  "sources": [
+    {
+      "title": "Research Tools: Radar",
+      "url": "https://www.nssl.noaa.gov/tools/radar/"
+    },
+    {
+      "title": "Research Tools:NEXRAD",
+      "url": "https://www.nssl.noaa.gov/tools/radar/nexrad/"
+    },
+    {
+      "title": "Research Tools:Dual Polarized Radar",
+      "url": "https://www.nssl.noaa.gov/tools/radar/dualpol/"
+    },
+    {
+      "title": "Severe Weather 101: Thunderstorm Detection",
+      "url": "https://www.nssl.noaa.gov/education/svrwx101/thunderstorms/detection/"
+    },
+    {
+      "title": "Severe Weather 101: Tornado Detection",
+      "url": "https://www.nssl.noaa.gov/education/svrwx101/tornadoes/detection/"
+    },
+    {
+      "title": "Severe Weather 101: Hail Detection",
+      "url": "https://www.nssl.noaa.gov/education/svrwx101/hail/detection/"
+    },
+    {
+      "title": "Severe Weather 101: Damaging Winds Detection",
+      "url": "https://www.nssl.noaa.gov/education/svrwx101/wind/detection/"
+    },
+    {
+      "title": "Severe Weather 101: Flood Detection",
+      "url": "https://www.nssl.noaa.gov/education/svrwx101/floods/detection/"
+    },
+    {
+      "title": "Severe Weather 101: Winter Weather Detection",
+      "url": "https://www.nssl.noaa.gov/education/svrwx101/winter/detection/"
+    },
+    {
+      "title": "Wikipedia: Convective storm detection",
+      "url": "https://en.wikipedia.org/wiki/Convective_storm_detection"
+    },
+    {
+      "title": "Wikipedia: Hook echo",
+      "url": "https://en.wikipedia.org/wiki/Hook_echo"
+    }
+  ],
+  "week": 7
+}
