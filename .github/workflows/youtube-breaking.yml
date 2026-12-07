@@ -66,7 +66,7 @@ jobs:
         with:
           node-version: 22
       # The events posted so far: the newest saved state.
-      - uses: actions/cache/restore@v4
+      - uses: actions/cache/restore@v5
         if: steps.on.outputs.run == 'true'
         with:
           path: shorts/.state
@@ -133,13 +133,13 @@ jobs:
         env:
           KEYS: ${{ steps.make.outputs.breaking_keys }}
         run: node "$RUNNER_TEMP/shorts/check.mjs" mark "$KEYS"
-      - uses: actions/cache/save@v4
+      - uses: actions/cache/save@v5
         # always(): a run where one of two videos failed still records the one it posted.
         if: always() && steps.make.outputs.uploaded == 'true'
         with:
           path: shorts/.state
           key: shorts-breaking-state-${{ github.run_id }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: always() && hashFiles('shorts/out/*.mp4') != ''
         with:
           name: breaking-short-${{ github.run_id }}

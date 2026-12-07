@@ -96,6 +96,9 @@ const CONFIG = {
   // A public camera beside a warned storm: off unless asked for (one more picture to fetch and draw).
   cameras: env.STREAM_CAMERAS === "on",
   voice: env.STREAM_VOICE || "en-US-AndrewNeural",
+  // Tried once when the voice above gets no audio back: the speech service drops some voices in bursts when they're
+  // busy, and the same text usually works at once with another (edge-tts TROUBLESHOOTING.md, NoAudioReceived).
+  fallbackVoice: env.STREAM_VOICE_FALLBACK || "en-US-BrianNeural",
   sink: env.STREAM_SINK || "stream",
   tmp: env.STREAM_TMP || "/tmp/stormcentral-stream",
   // Chromium's profile, emptied at each start: on disk, not in STREAM_TMP (in memory under /run on the VPS).
@@ -170,6 +173,20 @@ let speaking: Promise<void> = Promise.resolve();
 let busy = 0;
 const play = (file: string) => run("paplay", [`--device=${CONFIG.sink}`, file], { timeout: 180_000 });
 
+/** `text` read aloud into `mp3`, by the stream's voice or, if that one gets no audio back, the fallback voice. */
+async function speakTo(mp3: string, text: string): Promise<void> {
+  const voices = [...new Set([CONFIG.voice, CONFIG.fallbackVoice].filter(Boolean))];
+  for (let i = 0; i < voices.length; i++) {
+    try {
+      await run("edge-tts", ["--voice", voices[i]!, "--rate=-4%", "--text", text, "--write-media", mp3], { timeout: 60_000 });
+      return;
+    } catch (err) {
+      if (i === voices.length - 1) throw err;
+      log(`voice ${voices[i]} got no audio (${errText(err).split("\n").at(-1)}); trying ${voices[i + 1]}`);
+    }
+  }
+}
+
 /**
  * Reads `text` on the stream, one thing at a time in order: the alert sound
  * first (sounds.sh), then the voice, cleaned up like a broadcast mic (rumble
@@ -181,7 +198,7 @@ function say(text: string, sound: AlertLevel | "update" | null, onAir: (on: bool
   speaking = speaking.then(async () => {
     try {
       const mp3 = join(CONFIG.tmp, "say.mp3"), wav = join(CONFIG.tmp, "say.wav");
-      await run("edge-tts", ["--voice", CONFIG.voice, "--rate=-4%", "--text", text, "--write-media", mp3], { timeout: 60_000 });
+      await speakTo(mp3, text);
       await run("ffmpeg", ["-v", "error", "-y", "-i", mp3, "-af", "highpass=f=85,acompressor=threshold=-20dB:ratio=3:attack=5:release=150:makeup=2,loudnorm=I=-15:TP=-1.5:LRA=7", "-ar", "48000", "-ac", "2", wav]);
       const tone = sound && CONFIG.sounds ? join(CONFIG.sounds, `${sound}.wav`) : "";
       if (tone && existsSync(tone)) await play(tone);

@@ -138,7 +138,7 @@ jobs:
           MSIX_PUBLISHER_DISPLAY_NAME: ${{ vars.MSIX_PUBLISHER_DISPLAY_NAME }}
           # "Run workflow" with the Store package unticked skips it (the Store keeps its current version).
           SKIP_MSIX: ${{ github.event_name == 'workflow_dispatch' && !inputs.store_package && '1' || '' }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: windows
           if-no-files-found: error
@@ -198,7 +198,7 @@ jobs:
           kill "$pid" || true
           cat "$RUNNER_TEMP/app.log"
           grep -qF "starting (remote $STORMCENTRAL_URL" "$RUNNER_TEMP/app.log" || { echo "::error::The app didn't start in hosted mode"; exit 1; }
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: mac
           if-no-files-found: error
@@ -249,7 +249,7 @@ jobs:
         run: |
           mkdir -p dist/android
           cp android/app/build/outputs/apk/release/app-release.apk "dist/android/StormCentral-$VERSION.apk"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: android
           if-no-files-found: error
@@ -263,7 +263,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           path: assets
           merge-multiple: true
@@ -383,8 +383,10 @@ jobs:
           HTML
           touch site/.nojekyll
           find site -type f -exec ls -la {} \;
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: site
+          # v4+ leaves out dotfiles unless asked; keep site/.nojekyll as before.
+          include-hidden-files: true
       - id: deploy
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
