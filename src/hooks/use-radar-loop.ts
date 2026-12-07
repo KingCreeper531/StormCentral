@@ -153,6 +153,11 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
     if (!playing || frames.length < 2) return;
     let timer: ReturnType<typeof setTimeout>;
     const tick = () => {
+      // Hidden (a background tab, the desktop app in the tray): hold the frame, nobody's watching.
+      if (typeof document !== "undefined" && document.hidden) {
+        timer = setTimeout(tick, 1000);
+        return;
+      }
       const cur = indexRef.current;
       const next = nextPlayableIndex(cur, readyRef.current);
       if (next !== cur) setIndex(next);
