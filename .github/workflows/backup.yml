@@ -46,7 +46,7 @@ jobs:
           BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
           BACKUP_OUT: backup.sql.gz.enc
         run: node "$RUNNER_TEMP/backup/backup-db.mjs"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: env.HAS_DB == 'true'
         with:
           name: database-backup-${{ github.run_id }}

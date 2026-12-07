@@ -137,7 +137,7 @@ jobs:
       # by the old UTC day, like the duplicate fire's, would otherwise block the next day's Short.)
       - id: posted
         if: steps.on.outputs.run == 'true'
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v5
         with:
           path: shorts/.posted
           key: shorts-posted-et-${{ env.SHORTS_KIND }}-${{ steps.today.outputs.date }}
@@ -192,7 +192,7 @@ jobs:
         run: npx --yes esbuild@0.28.2 shorts/main.ts --bundle --platform=node --format=esm --target=node22 --external:playwright-core --outfile="$RUNNER_TEMP/shorts/shorts.mjs" --log-level=warning
       # Each kind's memory (shorts/.state): its recent posts, so the same news isn't posted twice and each post
       # looks different from the last (shorts/variety.ts); for fire also yesterday's sizes, to tell how much each grew.
-      - uses: actions/cache/restore@v4
+      - uses: actions/cache/restore@v5
         if: steps.go.outputs.go == 'true'
         with:
           path: shorts/.state
@@ -226,12 +226,12 @@ jobs:
           SHORTS_HISTORY_DATE: ${{ inputs.kind == 'history' && inputs.until || '' }}
           SHORTS_AI_COMPARE: ${{ (github.event_name == 'workflow_dispatch' && !inputs.scheduled && inputs.ai) && '1' || '0' }}
         run: node "$RUNNER_TEMP/shorts/shorts.mjs"
-      - uses: actions/cache/save@v4
+      - uses: actions/cache/save@v5
         if: always() && steps.go.outputs.go == 'true' && hashFiles('shorts/.state/*') != ''
         with:
           path: shorts/.state
           key: shorts-state-${{ env.SHORTS_KIND }}-${{ github.run_id }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: always() && hashFiles('shorts/out/*.mp4') != ''
         with:
           name: ${{ env.SHORTS_KIND }}-short-${{ steps.today.outputs.date }}
@@ -244,7 +244,7 @@ jobs:
         # always(): a run where one of two videos failed still records the one it posted.
         if: always() && steps.make.outputs.uploaded == 'true'
         run: mkdir -p shorts/.posted && date -u > shorts/.posted/at
-      - uses: actions/cache/save@v4
+      - uses: actions/cache/save@v5
         # always(): a run where one of two videos failed still records the one it posted.
         if: always() && steps.make.outputs.uploaded == 'true'
         with:

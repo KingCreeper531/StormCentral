@@ -89,7 +89,7 @@ jobs:
           max=$(grep -oP 'max_volume: \K-?[0-9.]+' info.txt)
           awk -v m="$max" 'BEGIN { exit !(m > -30) }' || { echo "::error::The stream is silent (max volume $max dB)"; exit 1; }
           grep -q "width=1080|height=1920" info.txt || { echo "::error::No clip was rendered"; exit 1; }
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: stream-test
