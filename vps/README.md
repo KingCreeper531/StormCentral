@@ -104,6 +104,7 @@ Restart the service after a change.
 | `OPENAI_API_KEY`, `OPENAI_MODEL`, `OPENAI_BASE_URL` | | any OpenAI-compatible API (OpenAI, Groq, OpenRouter…), tried after Gemini |
 | `OLLAMA_MODEL` | set by the installer | the local model, tried last; empty leaves it out |
 | `STREAM_VOICE` | `en-US-AndrewNeural` | the voice |
+| `STREAM_VOICE_FALLBACK` | `en-US-BrianNeural` | tried once when the voice gets no audio back (the speech service drops busy voices in bursts) |
 | `STREAM_EXTRA_OUTPUTS` | | more `rtmp://` addresses, space-separated (Twitch, Kick…) |
 | `STREAM_CHAT`, `STREAM_CHAT_REPLIES_DAILY_MAX` | on, 60 | chat commands (`off` turns them off), and how many chat replies a day (20 quota units each) |
 
