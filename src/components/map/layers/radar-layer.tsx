@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { usePageHidden } from "@/hooks/use-page-hidden";
 import type { RadarFrame } from "@/lib/radar/frames";
 import { RadarLayerManager, type BufferStatus, type RadarMap } from "@/lib/radar/layer-manager";
 import { mapAlive, SLOTS, useMapContext } from "../map-view";
@@ -14,10 +15,22 @@ interface Props {
   onStatus: (s: BufferStatus) => void;
 }
 
-/** Declarative wrapper around RadarLayerManager (see lib/radar/layer-manager.ts). */
+/** Hidden this long, the loop lets go of every frame but the one on screen. */
+const RELEASE_HIDDEN_MS = 20_000;
+
+/**
+ * Declarative wrapper around RadarLayerManager (see lib/radar/layer-manager.ts).
+ *
+ * Each frame of the loop holds its own tiles on the GPU, so a loop sitting in a
+ * hidden window (a background tab, the desktop app in the tray) would keep
+ * hundreds of megabytes it isn't showing. After RELEASE_HIDDEN_MS hidden it
+ * keeps only the frame on screen; shown again, the loop buffers back up (from
+ * the service worker's tile cache, so it's quick).
+ */
 export function RadarLayer({ frames, index, opacity, crisp, crossfadeMs, onStatus }: Props) {
   const { map } = useMapContext();
   const mgr = useRef<RadarLayerManager | null>(null);
+  const hidden = usePageHidden(RELEASE_HIDDEN_MS);
   const statusCb = useRef(onStatus);
   useEffect(() => {
     statusCb.current = onStatus;
@@ -38,9 +51,17 @@ export function RadarLayer({ frames, index, opacity, crisp, crossfadeMs, onStatu
   }, [map]);
 
   useEffect(() => {
-    mgr.current?.sync(frames);
-    mgr.current?.show(index);
-  }, [frames, index]);
+    const m = mgr.current;
+    if (!m) return;
+    const current = frames[index];
+    if (hidden && current) {
+      m.sync([current]);
+      m.show(0);
+      return;
+    }
+    m.sync(frames);
+    m.show(index);
+  }, [frames, index, hidden, map]);
 
   useEffect(() => mgr.current?.setOpacity(opacity), [opacity]);
   useEffect(() => mgr.current?.setCrisp(crisp), [crisp]);

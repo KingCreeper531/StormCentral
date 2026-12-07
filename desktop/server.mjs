@@ -71,6 +71,10 @@ export async function startLocalServer({ log, onCrash }) {
     cwd: dir,
     serviceName: "Storm Central server",
     stdio: "pipe",
+    // Node only collects garbage in earnest near its heap limit, which defaults to several GB on a PC with a lot of
+    // memory: a server left running for days in the tray would drift up toward it. Serving one person needs far less
+    // (it idles around 100 MB of heap), so a fixed limit keeps it collecting early and small.
+    execArgv: ["--max-old-space-size=384"],
     env: {
       ...process.env,
       NODE_ENV: "production",

@@ -149,9 +149,12 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
         // Flat unless 3D terrain is on (BasemapStyle unlocks tilting); starting tilted means
         // the first fly to the location keeps the tilt instead of cutting it short.
         ...(tilted ? { pitch: view?.pitch ?? START_PITCH, maxPitch: MAX_PITCH } : { maxPitch: 0 }),
-        // Bounded per-source tile cache: with one source per radar frame this is
-        // what keeps GPU memory flat during long loops.
-        maxTileCacheSize: 48,
+        // Bounded per-source cache of tiles off screen: with one source per radar
+        // frame (up to 20+ in a loop) this is what keeps GPU memory flat during
+        // long loops and after panning around. 48 here meant about a thousand
+        // idle radar tiles held across a loop; the service worker keeps tiles on
+        // disk, so going back to an area reloads them without the network.
+        maxTileCacheSize: 16,
         fadeDuration: 0,
         cancelPendingTileRequestsWhileZooming: true,
       });
