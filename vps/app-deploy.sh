@@ -9,6 +9,9 @@
 # the newest three releases are kept for rolling back by hand:
 #   sudo ln -sfn /opt/stormcentral/app/releases/<sha> /opt/stormcentral/app/current && sudo systemctl restart stormcentral-app
 set -euo pipefail
+# The clone runs as the service user, and git (2.5x) refuses to start in a folder that user can't read: setup.sh run
+# from root's home, or a CI checkout ("fatal: Invalid path ... Permission denied"). Start somewhere everyone can.
+cd /
 
 REPO=${STORMCENTRAL_REPO:-https://github.com/KingCreeper531/StormCentral.git}
 BRANCH=${STORMCENTRAL_BRANCH:-main}
