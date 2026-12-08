@@ -1,6 +1,94 @@
 {
- "updated": "2026-12-07T03:37:40.231Z",
+ "updated": "2026-12-08T00:39:07.651Z",
  "stories": [
+  {
+   "headline": "Colorado mountain towns report up to 23.8 inches of snow",
+   "dek": "Aspen Park recorded the day's largest total, and 11 places nationwide reached a foot.",
+   "topic": "winter",
+   "region": "Colorado",
+   "importance": 3,
+   "paragraphs": [
+    "Mountain communities in Colorado received the heaviest snow in the day's briefing, with Aspen Park reporting 23.8 inches and Evergreen reporting 21 inches over the 24-hour window.",
+    "Floyd Hill reported 14.5 inches, Kittredge reported 14 inches and Brookvale reported 13.9 inches.",
+    "Nationally, 278 places reported at least an inch of snow and 52 reported six inches or more. These totals come from preliminary local reports."
+   ],
+   "id": "2026-12-08-colorado-mountain-towns-report-up-to-23-8-inches-of-snow",
+   "published": "2026-12-08T00:38:49.409Z",
+   "sourceLinks": [
+    {
+     "name": "National Weather Service local storm reports (via the Iowa Environmental Mesonet)",
+     "url": "https://mesonet.agron.iastate.edu/lsr/"
+    }
+   ]
+  },
+  {
+   "headline": "Preliminary reports include one tornado in Michigan and 44 wind reports",
+   "dek": "The Storm Prediction Center's Marginal Risk covers far northern Florida and the coastal Southeast today.",
+   "topic": "severe",
+   "region": "The eastern U.S., led by Pennsylvania and Kentucky",
+   "importance": 3,
+   "paragraphs": [
+    "Local storm reports logged 1 tornado, in Michigan, and 44 wind reports over the 24 hours covered by the briefing. Pennsylvania, Kentucky, South Carolina and Georgia had the most reports. No hail reports were logged. These reports are preliminary.",
+    "The Storm Prediction Center's day 1 outlook places North Florida and the immediate coastal Southeast under a Marginal Risk, the lowest severe category. It said a few strong or locally severe storms remain possible, with a 5 percent wind probability and no tornado or hail probability.",
+    "The Storm Prediction Center forecasts no thunderstorms for day 2 or day 3."
+   ],
+   "id": "2026-12-08-preliminary-reports-include-one-tornado-in-michigan-and-44-wind-report",
+   "published": "2026-12-08T00:38:49.409Z",
+   "sourceLinks": [
+    {
+     "name": "National Weather Service local storm reports (via the Iowa Environmental Mesonet)",
+     "url": "https://mesonet.agron.iastate.edu/lsr/"
+    },
+    {
+     "name": "NOAA Storm Prediction Center",
+     "url": "https://www.spc.noaa.gov/products/outlook/"
+    }
+   ]
+  },
+  {
+   "headline": "Pacific storms to bring rain and high-elevation snow to the Northwest",
+   "dek": "The Weather Prediction Center said no single storm is significantly imposing, but the series will bring wet weather.",
+   "topic": "winter",
+   "region": "The Olympics, Cascades and northern Rockies",
+   "importance": 2,
+   "paragraphs": [
+    "The Weather Prediction Center said a parade of Pacific storms will come ashore through the period, bringing unsettled, wet weather and higher-elevation snow across the Olympics and Cascades, and eventually into the northern Rockies.",
+    "The center said modest atmospheric river parameters suggest a few inches of rainfall, with spotty flooding concerns. Because the basins are mostly dry after the summer and fall, it said flooding is more likely to be limited to typical, known problem areas.",
+    "National Weather Service alerts for the day included one Flood Watch in Washington and one Winter Weather Advisory in Montana."
+   ],
+   "id": "2026-12-08-pacific-storms-to-bring-rain-and-high-elevation-snow-to-the-northwest",
+   "published": "2026-12-08T00:38:49.409Z",
+   "sourceLinks": [
+    {
+     "name": "NOAA Weather Prediction Center",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
+    },
+    {
+     "name": "National Weather Service active alerts",
+     "url": "https://www.weather.gov/alerts"
+    }
+   ]
+  },
+  {
+   "headline": "Aspen Acres and Grasshopper fires are nearly fully contained",
+   "dek": "The Aspen Acres Fire in Colorado is 96 percent contained, and the Grasshopper Fire in Oregon is 98 percent contained.",
+   "topic": "fire",
+   "region": "Colorado, Oregon and Florida",
+   "importance": 2,
+   "paragraphs": [
+    "The Aspen Acres Fire in Colorado has burned 102,007 acres and is 96 percent contained, according to the National Interagency Fire Center.",
+    "The Grasshopper Fire in Oregon has burned 93,972 acres and is 98 percent contained.",
+    "The Bee Haven (2) (24-06) Fire in Florida has burned 2,060 acres and is 90 percent contained."
+   ],
+   "id": "2026-12-08-aspen-acres-and-grasshopper-fires-are-nearly-fully-contained",
+   "published": "2026-12-08T00:38:49.409Z",
+   "sourceLinks": [
+    {
+     "name": "National Interagency Fire Center",
+     "url": "https://www.nifc.gov/fire-information"
+    }
+   ]
+  },
   {
    "headline": "Heavy snow buries parts of Colorado, with 20.3 inches reported at Aspen Park",
    "dek": "Reported totals reached 20.3 inches at Aspen Park, and 71 places nationwide received at least six inches.",
@@ -688,98 +776,6 @@
    ],
    "id": "2026-12-01-aspen-acres-fire-in-colorado-is-96-contained-at-102-007-acres",
    "published": "2026-12-01T10:58:52.170Z",
-   "sourceLinks": [
-    {
-     "name": "National Interagency Fire Center",
-     "url": "https://www.nifc.gov/fire-information"
-    }
-   ]
-  },
-  {
-   "headline": "Rare high flash flood risk for Southern California coast on Tuesday",
-   "dek": "The Weather Prediction Center said a second Pacific storm could bring widespread significant flash flooding from Los Angeles to San Diego.",
-   "topic": "flood",
-   "region": "Southern California and Arizona",
-   "importance": 5,
-   "paragraphs": [
-    "The NOAA Weather Prediction Center has a High Risk of Excessive Rainfall in effect for Tuesday, a rare designation, for the Southern California coastline. Flood Watches are already in effect across portions of the coastline and inland valleys.",
-    "The center said widespread instances of significant flash flooding are expected along the coast from Los Angeles to San Diego on Tuesday, as rainbands with embedded thunderstorms bring unusually high rainfall rates, especially near the coast and wind-facing mountain slopes.",
-    "The storm's center is forecast to make landfall near the southern border of California early Wednesday morning. Bands of heavy rain and thunderstorms are expected to push farther inland and reach Arizona and possibly southern Nevada by Wednesday morning. A Wind Advisory is in effect for much of Arizona.",
-    "Residents should follow their local National Weather Service office and local officials."
-   ],
-   "id": "2026-11-30-rare-high-flash-flood-risk-for-southern-california-coast-on-tuesday",
-   "published": "2026-11-30T16:47:13.809Z",
-   "sourceLinks": [
-    {
-     "name": "NOAA Weather Prediction Center",
-     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
-    },
-    {
-     "name": "National Weather Service active alerts",
-     "url": "https://www.weather.gov/alerts"
-    }
-   ]
-  },
-  {
-   "headline": "Strong winds reach Pacific Northwest coast as first storm approaches",
-   "dek": "The center of the storm is forecast to make landfall on the Washington coast later today.",
-   "topic": "wind",
-   "region": "the Pacific Northwest and northern California",
-   "importance": 3,
-   "paragraphs": [
-    "Precipitation is spreading farther inland across the Pacific Northwest and into northern California ahead of the first of two Pacific cyclones, according to the Weather Prediction Center.",
-    "The strongest gale-force onshore winds are forecast to sweep northward along the Pacific Northwest coast on the back side of the storm. High Wind Watches are in effect in California, Oregon and Washington, and High Wind Warnings are in effect in Oregon and Wyoming.",
-    "The Weather Prediction Center said the Pacific Northwest is not expected to dry out before the second system arrives in southern California."
-   ],
-   "id": "2026-11-30-strong-winds-reach-pacific-northwest-coast-as-first-storm-approaches",
-   "published": "2026-11-30T16:47:13.809Z",
-   "sourceLinks": [
-    {
-     "name": "NOAA Weather Prediction Center",
-     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
-    },
-    {
-     "name": "National Weather Service active alerts",
-     "url": "https://www.weather.gov/alerts"
-    }
-   ]
-  },
-  {
-   "headline": "Blustery, colder weather follows East Coast rain, with wet snow possible in New England",
-   "dek": "The Weather Prediction Center said cold air behind a strong low could turn rain to wet snow in New England Monday night.",
-   "topic": "winter",
-   "region": "the East Coast and New England",
-   "importance": 2,
-   "paragraphs": [
-    "Widespread rain associated with a low pressure system is exiting the East Coast this morning, with blustery and colder conditions to follow, the Weather Prediction Center said.",
-    "The low is moving swiftly toward New England and is forecast to strengthen before moving into the Canadian Maritimes by Monday evening. Rain is expected to linger into Monday afternoon in Maine.",
-    "Cold air rushing in behind the system could change the rain to some wet snow before it ends in New England Monday night. Very blustery conditions are expected through Tuesday morning. A high pressure system is forecast to bring drier, calmer weather to the eastern half of the country on Tuesday into Wednesday morning."
-   ],
-   "id": "2026-11-30-blustery-colder-weather-follows-east-coast-rain-with-wet-snow-possible",
-   "published": "2026-11-30T16:47:13.809Z",
-   "sourceLinks": [
-    {
-     "name": "NOAA Weather Prediction Center",
-     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
-    },
-    {
-     "name": "National Weather Service active alerts",
-     "url": "https://www.weather.gov/alerts"
-    }
-   ]
-  },
-  {
-   "headline": "Five large wildfires in Colorado and Oregon are mostly contained",
-   "dek": "The Aspen Acres Fire in Colorado is 96 percent contained at 102,007 acres, according to the National Interagency Fire Center.",
-   "topic": "fire",
-   "region": "Colorado and Oregon",
-   "importance": 2,
-   "paragraphs": [
-    "The National Interagency Fire Center reported five large wildfires: the Aspen Acres Fire in Colorado, at 102,007 acres and 96 percent contained, and four in Oregon.",
-    "In Oregon, the Grasshopper Fire covers 93,972 acres and is 98 percent contained. The Hagen Fire covers 61,380 acres and is 99 percent contained. The Austin Fire covers 12,888 acres and is 98 percent contained. The Paradise Fire covers 9,656 acres and is 92 percent contained."
-   ],
-   "id": "2026-11-30-five-large-wildfires-in-colorado-and-oregon-are-mostly-contained",
-   "published": "2026-11-30T16:47:13.809Z",
    "sourceLinks": [
     {
      "name": "National Interagency Fire Center",
