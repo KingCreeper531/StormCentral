@@ -1,6 +1,94 @@
 {
- "updated": "2026-12-08T07:45:56.240Z",
+ "updated": "2026-12-08T22:30:26.257Z",
  "stories": [
+  {
+   "headline": "Heavy rain and mountain snow spread across the Northwest this week",
+   "dek": "Winter Storm Watches are in place for the Cascades by Thursday as a second cold front arrives.",
+   "topic": "winter",
+   "region": "the Pacific Northwest and northern Rockies",
+   "importance": 3,
+   "paragraphs": [
+    "Winter Weather Advisories and High Wind Warnings or Wind Advisories are in effect across the northern Cascades to western Montana through Tuesday evening, according to National Weather Service active alerts. The alerts include eight Winter Storm Watches in Oregon and Washington.",
+    "The National Weather Service's Weather Prediction Center said persistent, moderate rain is likely in Washington State, with lighter rain into Oregon. Total rainfall of 3 to 6 inches is possible across the Olympic Peninsula, which could lead to flooding. The center has Marginal Risks of excessive rainfall there for Wednesday and Thursday.",
+    "Total snowfall over the next couple of days is forecast to be over a foot in the higher elevations of the Cascades and generally 4 to 7 inches in the northern Rockies of Montana and Idaho. People in affected areas should follow their local National Weather Service office and local officials."
+   ],
+   "id": "2026-12-08-heavy-rain-and-mountain-snow-spread-across-the-northwest-this-week",
+   "published": "2026-12-08T22:30:09.967Z",
+   "sourceLinks": [
+    {
+     "name": "NOAA Weather Prediction Center",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
+    },
+    {
+     "name": "National Weather Service active alerts",
+     "url": "https://www.weather.gov/alerts"
+    }
+   ]
+  },
+  {
+   "headline": "Cold front brings rain and snow to the northern Plains and Great Lakes",
+   "dek": "Precipitation is expected to reach the Ohio Valley and Mid-Atlantic by Thursday, with possible snow mixing in.",
+   "topic": "winter",
+   "region": "the northern Plains to the Great Lakes and Ohio Valley",
+   "importance": 2,
+   "paragraphs": [
+    "The Weather Prediction Center said a cold front that moved through the Northwest is forecast to continue eastward through the northern Plains tonight into Wednesday. It is expected to reach the Upper Midwest and Great Lakes by Wednesday and Thursday, with some rain and snow showers likely.",
+    "Showers are forecast across the Gulf Coast states through Wednesday. By Thursday, the influence of these systems combining will bring precipitation across the Ohio Valley to Mid-Atlantic, including possible snow mixing into the Ohio Valley and Appalachians.",
+    "Temperatures are running well above normal across the northern tier. Highs in the 40s for the Dakotas, Upper Midwest and Upper Great Lakes are around 15 to 20 degrees above normal for this time of year. The showers and clouds over the Southeast will keep temperatures below normal there, aside from central and southern Florida, where highs will remain in the 80s."
+   ],
+   "id": "2026-12-08-cold-front-brings-rain-and-snow-to-the-northern-plains-and-great-lakes",
+   "published": "2026-12-08T22:30:09.967Z",
+   "sourceLinks": [
+    {
+     "name": "NOAA Weather Prediction Center",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
+    }
+   ]
+  },
+  {
+   "headline": "Aspen Acres Fire in Colorado is 96 percent contained at 102,007 acres",
+   "dek": "The National Interagency Fire Center also reported a 2,060-acre fire in Florida that is 90 percent contained.",
+   "topic": "fire",
+   "region": "Colorado and Florida",
+   "importance": 2,
+   "paragraphs": [
+    "The National Interagency Fire Center reported the Aspen Acres Fire in Colorado at 102,007 acres and 96 percent contained.",
+    "In Florida, the Bee Haven (2) (24-06) Fire covers 2,060 acres and is 90 percent contained, according to the same agency.",
+    "Both fires are being tracked through the National Interagency Fire Center's wildfire reports."
+   ],
+   "id": "2026-12-08-aspen-acres-fire-in-colorado-is-96-percent-contained-at-102-007-acres",
+   "published": "2026-12-08T22:30:09.967Z",
+   "sourceLinks": [
+    {
+     "name": "National Interagency Fire Center",
+     "url": "https://www.nifc.gov/fire-information"
+    }
+   ]
+  },
+  {
+   "headline": "Severe thunderstorms not forecast across the U.S. today or tonight",
+   "dek": "The Storm Prediction Center reported no storm reports in the past 24 hours, though preliminary data may change.",
+   "topic": "outlook",
+   "region": "the U.S.",
+   "importance": 1,
+   "paragraphs": [
+    "The Storm Prediction Center said severe thunderstorms are not forecast across the U.S. today and tonight. Its outlook shows no thunderstorms forecast for the second day and general thunderstorms only for the third day.",
+    "Preliminary local storm reports for the 24 hours ending Tuesday evening recorded zero tornado reports, zero wind reports and zero hail reports.",
+    "Storm reports are preliminary and subject to change as they are verified."
+   ],
+   "id": "2026-12-08-severe-thunderstorms-not-forecast-across-the-u-s-today-or-tonight",
+   "published": "2026-12-08T22:30:09.967Z",
+   "sourceLinks": [
+    {
+     "name": "NOAA Storm Prediction Center",
+     "url": "https://www.spc.noaa.gov/products/outlook/"
+    },
+    {
+     "name": "National Weather Service local storm reports (via the Iowa Environmental Mesonet)",
+     "url": "https://mesonet.agron.iastate.edu/lsr/"
+    }
+   ]
+  },
   {
    "headline": "High wind warnings cover Montana and Wyoming as gusty winds spread across the West",
    "dek": "The National Weather Service had nine High Wind Warnings in effect in Montana and Wyoming on Tuesday, with eight Wind Advisories in four states.",
@@ -772,70 +860,6 @@
    ],
    "id": "2026-12-02-three-large-wildfires-in-colorado-and-oregon-are-mostly-contained",
    "published": "2026-12-02T09:12:32.853Z",
-   "sourceLinks": [
-    {
-     "name": "National Interagency Fire Center",
-     "url": "https://www.nifc.gov/fire-information"
-    }
-   ]
-  },
-  {
-   "headline": "Pacific storm brings life-threatening flash flooding to Southern California",
-   "dek": "The Weather Prediction Center has a rare High Risk of Excessive Rainfall in effect for today.",
-   "topic": "flood",
-   "region": "Southern California",
-   "importance": 5,
-   "paragraphs": [
-    "A strong Pacific cyclone is bringing heavy rain and intense thunderstorms to Southern California today, focused from about Los Angeles to San Diego, according to the NOAA Weather Prediction Center. The center said the system is life-threatening and has issued a rare High Risk of Excessive Rainfall for today, warning of unusually high rainfall rates near the coast and on wind-facing mountain slopes.",
-    "A Flood Watch is in effect across much of Southern California into southern Nevada. The National Weather Service's active alerts include a Flash Flood Warning in California and four Wind Advisories in Arizona and California. Forecasters expect very gusty winds along coastal Southern California and much of Arizona.",
-    "The low is forecast to push heavy rain into Arizona and southern Nevada this evening, when scattered to numerous instances of flash flooding are possible. Intense rainbands and thunderstorms could sweep through Arizona early Wednesday morning, and the system is expected to weaken as it moves through New Mexico toward western Texas by early Thursday. The forecast calls for a foot of snow on the Sierra Nevada as the system moves inland.",
-    "People in affected areas should follow their local National Weather Service office and local officials."
-   ],
-   "id": "2026-12-01-pacific-storm-brings-life-threatening-flash-flooding-to-southern-calif",
-   "published": "2026-12-01T10:58:52.170Z",
-   "sourceLinks": [
-    {
-     "name": "NOAA Weather Prediction Center",
-     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
-    },
-    {
-     "name": "National Weather Service active alerts",
-     "url": "https://www.weather.gov/alerts"
-    }
-   ]
-  },
-  {
-   "headline": "Warm southerly winds lift temperatures well above normal across the Plains",
-   "dek": "Highs are forecast in the lower to mid 50s in the Northern Plains and near 80 in the Southern Plains.",
-   "topic": "other",
-   "region": "the Great Plains",
-   "importance": 2,
-   "paragraphs": [
-    "A high pressure system is expanding from the central U.S. to the eastern U.S., bringing tranquil weather east from the middle of the country, according to the NOAA Weather Prediction Center.",
-    "A broad return flow behind the high is raising temperatures well above normal through the Great Plains under persistent southerly winds. Highs are forecast in the lower to mid 50s in the Northern Plains, in the 60s and 70s to near 80 in the Southern Plains.",
-    "Below average temperatures along the East Coast are expected to warm to above normal levels by Wednesday afternoon. Daytime temperatures in California, the Southwest and the Four Corners are expected to stay below average because of clouds and precipitation from the Pacific cyclone."
-   ],
-   "id": "2026-12-01-warm-southerly-winds-lift-temperatures-well-above-normal-across-the-pl",
-   "published": "2026-12-01T10:58:52.170Z",
-   "sourceLinks": [
-    {
-     "name": "NOAA Weather Prediction Center",
-     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
-    }
-   ]
-  },
-  {
-   "headline": "Aspen Acres Fire in Colorado is 96% contained at 102,007 acres",
-   "dek": "Oregon's Grasshopper Fire, at 93,972 acres, is 98% contained, according to the National Interagency Fire Center.",
-   "topic": "fire",
-   "region": "Colorado and Oregon",
-   "importance": 2,
-   "paragraphs": [
-    "The National Interagency Fire Center lists the Aspen Acres Fire in Colorado at 102,007 acres and 96% contained.",
-    "In Oregon, the Grasshopper Fire has burned 93,972 acres and is 98% contained, the Hagen Fire has burned 61,380 acres and is 99% contained, the Austin Fire has burned 12,888 acres and is 98% contained, and the Paradise Fire has burned 9,656 acres and is 92% contained."
-   ],
-   "id": "2026-12-01-aspen-acres-fire-in-colorado-is-96-contained-at-102-007-acres",
-   "published": "2026-12-01T10:58:52.170Z",
    "sourceLinks": [
     {
      "name": "National Interagency Fire Center",
