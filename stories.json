@@ -1,6 +1,66 @@
 {
- "updated": "2026-12-08T00:39:07.651Z",
+ "updated": "2026-12-08T07:45:56.240Z",
  "stories": [
+  {
+   "headline": "High wind warnings cover Montana and Wyoming as gusty winds spread across the West",
+   "dek": "The National Weather Service had nine High Wind Warnings in effect in Montana and Wyoming on Tuesday, with eight Wind Advisories in four states.",
+   "topic": "wind",
+   "region": "Montana and Wyoming",
+   "importance": 3,
+   "paragraphs": [
+    "High Wind Warnings were in effect for nine alerts in Montana and Wyoming on Tuesday, according to National Weather Service active alerts.",
+    "Wind Advisories covered eight alerts in Idaho, Washington, Oregon and Montana. Two High Wind Watches were in effect in Montana and Alaska.",
+    "The wind alerts are part of 38 active National Weather Service alerts nationwide. Anyone in a warned area should follow their local National Weather Service office and local officials."
+   ],
+   "id": "2026-12-08-high-wind-warnings-cover-montana-and-wyoming-as-gusty-winds-spread-acr",
+   "published": "2026-12-08T07:45:39.588Z",
+   "sourceLinks": [
+    {
+     "name": "National Weather Service active alerts",
+     "url": "https://www.weather.gov/alerts"
+    }
+   ]
+  },
+  {
+   "headline": "Heavy mountain snow in Colorado, with 23.8 inches reported at Aspen Park",
+   "dek": "Preliminary reports show 21 inches at Evergreen and 14.5 inches at Floyd Hill over the 24 hours ending Tuesday morning.",
+   "topic": "winter",
+   "region": "Colorado",
+   "importance": 3,
+   "paragraphs": [
+    "Snow fell heavily across the Colorado mountains over the 24 hours ending Tuesday morning. The largest preliminary total was 23.8 inches at Aspen Park.",
+    "Evergreen reported 21 inches, Floyd Hill 14.5 inches, Kittredge 14 inches and Brookvale 13.9 inches. These storm reports are preliminary.",
+    "In all, 144 places reported at least an inch of snow, 21 reported six inches or more, and nine reported a foot or more."
+   ],
+   "id": "2026-12-08-heavy-mountain-snow-in-colorado-with-23-8-inches-reported-at-aspen-par",
+   "published": "2026-12-08T07:45:39.588Z",
+   "sourceLinks": [
+    {
+     "name": "National Weather Service local storm reports (via the Iowa Environmental Mesonet)",
+     "url": "https://mesonet.agron.iastate.edu/lsr/"
+    }
+   ]
+  },
+  {
+   "headline": "Three large wildfires near full containment in Colorado, Oregon and Florida",
+   "dek": "The Aspen Acres Fire in Colorado has burned 102,007 acres and is 96% contained, according to the National Interagency Fire Center.",
+   "topic": "fire",
+   "region": "Colorado, Oregon and Florida",
+   "importance": 2,
+   "paragraphs": [
+    "The Aspen Acres Fire in Colorado has burned 102,007 acres and is 96% contained, according to the National Interagency Fire Center.",
+    "The Grasshopper Fire in Oregon has burned 93,972 acres and is 98% contained. The Bee Haven (2) (24-06) Fire in Florida has burned 2,060 acres and is 90% contained.",
+    "Containment figures are from the National Interagency Fire Center's latest report."
+   ],
+   "id": "2026-12-08-three-large-wildfires-near-full-containment-in-colorado-oregon-and-flo",
+   "published": "2026-12-08T07:45:39.588Z",
+   "sourceLinks": [
+    {
+     "name": "National Interagency Fire Center",
+     "url": "https://www.nifc.gov/fire-information"
+    }
+   ]
+  },
   {
    "headline": "Colorado mountain towns report up to 23.8 inches of snow",
    "dek": "Aspen Park recorded the day's largest total, and 11 places nationwide reached a foot.",
