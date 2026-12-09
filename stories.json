@@ -1,6 +1,51 @@
 {
- "updated": "2026-12-08T22:30:26.257Z",
+ "updated": "2026-12-09T06:50:56.086Z",
  "stories": [
+  {
+   "headline": "Heavy rain and mountain snow forecast for the Northwest as two fronts arrive",
+   "dek": "The Weather Prediction Center sees 3-6 inches of rain on the Olympic Peninsula, where flooding could develop.",
+   "topic": "flood",
+   "region": "Washington State and the Pacific Northwest",
+   "importance": 4,
+   "paragraphs": [
+    "Rounds of rain and mountain snow are forecast for the Pacific Northwest through Thursday, according to the NOAA Weather Prediction Center. Persistent, moderate rain is likely for Washington State, with lighter rain into Oregon.",
+    "Total rainfall of 3-6 inches across the Olympic Peninsula could lead to flooding, the center said, and it has issued marginal risks of excessive rainfall there for Wednesday and Thursday.",
+    "Winter Storm Watches are in place for the Cascades by Thursday, when a second, stronger cold front arrives. Total snowfall over the next couple of days is forecast to be over a foot in higher elevations of the Cascades and generally 4-7 inches in the northern Rockies of Montana and Idaho.",
+    "Winter Weather Advisories, High Wind Warnings and Wind Advisories were in effect across the northern Cascades to western Montana, according to National Weather Service alerts."
+   ],
+   "id": "2026-12-09-heavy-rain-and-mountain-snow-forecast-for-the-northwest-as-two-fronts-",
+   "published": "2026-12-09T06:50:42.477Z",
+   "sourceLinks": [
+    {
+     "name": "NOAA Weather Prediction Center",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
+    },
+    {
+     "name": "National Weather Service active alerts",
+     "url": "https://www.weather.gov/alerts"
+    }
+   ]
+  },
+  {
+   "headline": "Northern Plains and Upper Midwest run well above normal temperatures",
+   "dek": "Highs in the 40s are running 15-20 degrees above normal for this time of year.",
+   "topic": "other",
+   "region": "the Dakotas and the Upper Midwest",
+   "importance": 2,
+   "paragraphs": [
+    "Highs in the 40s for the Dakotas, the Upper Midwest and the Upper Great Lakes are around 15-20 degrees above normal for this time of year, the Weather Prediction Center said.",
+    "A first cold front moving east from the Northwest will bring some rain and snow showers to the northern Plains tonight into Wednesday, and to the Upper Midwest and Great Lakes by Wednesday and Thursday.",
+    "Elsewhere, showers and clouds over the Southeast are keeping temperatures below normal, except in central and southern Florida, where highs will remain in the 80s."
+   ],
+   "id": "2026-12-09-northern-plains-and-upper-midwest-run-well-above-normal-temperatures",
+   "published": "2026-12-09T06:50:42.477Z",
+   "sourceLinks": [
+    {
+     "name": "NOAA Weather Prediction Center",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
+    }
+   ]
+  },
   {
    "headline": "Heavy rain and mountain snow spread across the Northwest this week",
    "dek": "Winter Storm Watches are in place for the Cascades by Thursday as a second cold front arrives.",
