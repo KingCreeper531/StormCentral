@@ -1,6 +1,73 @@
 {
- "updated": "2026-12-10T01:37:34.267Z",
+ "updated": "2026-12-10T10:31:42.716Z",
  "stories": [
+  {
+   "headline": "Snow possible in Appalachians as colder air settles across the Southeast",
+   "dek": "Upslope flow could bring more than 4 inches of snow to the Smoky Mountains, and some Carolina and Appalachian spots could drop into the 20s Saturday.",
+   "topic": "winter",
+   "region": "the Appalachians and the Southeast",
+   "importance": 2,
+   "paragraphs": [
+    "An upper-level trough swinging through the Southeast is bringing upslope snow to the Appalachians and colder air behind a cold front, according to the NOAA Weather Prediction Center.",
+    "The center said there is a greater than 50% probability of snowfall accumulations over 4 inches in the Smoky Mountains, and some snow is also possible north along the Blue Ridge into West Virginia.",
+    "Friday highs are expected in the 40s and 50s across much of the Southeast, with low 60s for South and Central Florida. Friday and Saturday morning lows are forecast in the 30s and low 40s for much of the South, and minimum temperatures in the 20s are possible across the Carolinas and Appalachians on Saturday morning."
+   ],
+   "id": "2026-12-10-snow-possible-in-appalachians-as-colder-air-settles-across-the-southea",
+   "published": "2026-12-10T10:31:28.730Z",
+   "sourceLinks": [
+    {
+     "name": "NOAA Weather Prediction Center",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
+    }
+   ]
+  },
+  {
+   "headline": "Midwest and Plains to see well above average December temperatures",
+   "dek": "Highs in the 40s and 50s are forecast for the northern Plains, and upper 50s and low 60s for the central and southern Plains.",
+   "topic": "outlook",
+   "region": "the Midwest and Plains",
+   "importance": 2,
+   "paragraphs": [
+    "The Midwest and Plains will see well above average temperatures, by as much as 10 to 20 degrees for December, the NOAA Weather Prediction Center said.",
+    "Highs are expected in the 40s and 50s across the northern Plains, with some upper 50s and low 60s across the central and southern Plains on Thursday and Friday. The center said the warmth is coming as warmer air surges ahead of an amplifying storm system out West."
+   ],
+   "id": "2026-12-10-midwest-and-plains-to-see-well-above-average-december-temperatures",
+   "published": "2026-12-10T10:31:28.730Z",
+   "sourceLinks": [
+    {
+     "name": "NOAA Weather Prediction Center",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
+    }
+   ]
+  },
+  {
+   "headline": "43 weather alerts active nationwide, including one tornado warning in Florida",
+   "dek": "Winter Weather Advisories are the most common alert, and the National Weather Service recorded no preliminary severe storm reports in the past 24 hours.",
+   "topic": "other",
+   "region": "the U.S.",
+   "importance": 2,
+   "paragraphs": [
+    "The National Weather Service had 43 active alerts nationwide as of this morning. The most common were 13 Winter Weather Advisories, covering Idaho, Montana, Tennessee, Oregon, Washington and Alaska, and 8 Special Weather Statements. Seven Dense Fog Advisories and 6 Wind Advisories were also in effect.",
+    "Three Winter Storm Watches were active in Alaska and Oregon. There was one Tornado Warning in Florida and one Flood Warning in Arkansas.",
+    "Preliminary local storm reports for the 24 hours ending this morning showed no tornadoes, no severe wind reports and no hail reports, according to the National Weather Service local storm reports. The Storm Prediction Center said severe thunderstorms appear unlikely on Thursday or Thursday night."
+   ],
+   "id": "2026-12-10-43-weather-alerts-active-nationwide-including-one-tornado-warning-in-f",
+   "published": "2026-12-10T10:31:28.730Z",
+   "sourceLinks": [
+    {
+     "name": "National Weather Service active alerts",
+     "url": "https://www.weather.gov/alerts"
+    },
+    {
+     "name": "National Weather Service local storm reports (via the Iowa Environmental Mesonet)",
+     "url": "https://mesonet.agron.iastate.edu/lsr/"
+    },
+    {
+     "name": "NOAA Storm Prediction Center",
+     "url": "https://www.spc.noaa.gov/products/outlook/"
+    }
+   ]
+  },
   {
    "headline": "Heavy snow and strong winds forecast for Washington and Oregon Cascades",
    "dek": "The Weather Prediction Center expects 6-12 inches of snow across the Oregon Cascades, with 1-2 feet at higher elevations.",
