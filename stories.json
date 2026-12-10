@@ -1,6 +1,101 @@
 {
- "updated": "2026-12-09T06:50:56.086Z",
+ "updated": "2026-12-10T01:37:34.267Z",
  "stories": [
+  {
+   "headline": "Heavy snow and strong winds forecast for Washington and Oregon Cascades",
+   "dek": "The Weather Prediction Center expects 6-12 inches of snow across the Oregon Cascades, with 1-2 feet at higher elevations.",
+   "topic": "winter",
+   "region": "Washington and Oregon",
+   "importance": 4,
+   "paragraphs": [
+    "Heavy snow is forecast for the Cascade Mountains of Washington and Oregon as a cold front moves through on Thursday into Friday, according to the NOAA Weather Prediction Center.",
+    "Total snowfall of 6-12 inches is forecast across the Oregon Cascades, with higher elevations seeing 1-2 feet. The Washington Cascades could also see 6-12 inches, with the highest elevations receiving 2-4 feet.",
+    "Winds of up to 50 mph could reduce visibility and make travel treacherous over the higher passes. The Weather Prediction Center's Probabilistic Winter Storm Severity index shows about an 80% chance of at least moderate impacts, with some isolated major impacts along the Cascades. That means disruptions to daily life, hazardous driving and closures or disruptions to infrastructure.",
+    "The National Weather Service had three winter storm warnings and three winter storm watches active across Oregon, Washington and Alaska on Wednesday, according to its active alerts. Before the front arrives, the Olympic Peninsula could receive an additional 2-3 inches of rain through Thursday.",
+    "Residents should follow their local National Weather Service office and local officials."
+   ],
+   "id": "2026-12-10-heavy-snow-and-strong-winds-forecast-for-washington-and-oregon-cascade",
+   "published": "2026-12-10T01:37:19.254Z",
+   "sourceLinks": [
+    {
+     "name": "NOAA Weather Prediction Center",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
+    },
+    {
+     "name": "National Weather Service active alerts",
+     "url": "https://www.weather.gov/alerts"
+    }
+   ]
+  },
+  {
+   "headline": "Wind advisories and high wind warnings active across the West",
+   "dek": "The National Weather Service had eight wind advisories active from California to Montana, along with high wind warnings in Montana.",
+   "topic": "wind",
+   "region": "the West",
+   "importance": 3,
+   "paragraphs": [
+    "Wind advisories were in effect Wednesday in California, Nevada, Oregon, Washington, Idaho and Montana, according to National Weather Service active alerts. That made up eight of the 34 active alerts in the briefing.",
+    "In Montana, the National Weather Service had two high wind warnings and four high wind watches active.",
+    "Strong winds are also part of the Pacific Northwest winter storm forecast, with gusts of up to 50 mph possible over the higher passes of the Cascades."
+   ],
+   "id": "2026-12-10-wind-advisories-and-high-wind-warnings-active-across-the-west",
+   "published": "2026-12-10T01:37:19.254Z",
+   "sourceLinks": [
+    {
+     "name": "National Weather Service active alerts",
+     "url": "https://www.weather.gov/alerts"
+    },
+    {
+     "name": "NOAA Weather Prediction Center",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
+    }
+   ]
+  },
+  {
+   "headline": "Rain expected across Florida as a cold front moves south",
+   "dek": "North Florida toward the Tampa Bay region could see around an inch of rain, with thunderstorms possible near the front.",
+   "topic": "other",
+   "region": "Florida",
+   "importance": 2,
+   "paragraphs": [
+    "A cold front over the Gulf of Mexico will bring rain to Florida and parts of the Southeast, the Weather Prediction Center said.",
+    "Thunderstorms and higher rainfall totals, around an inch or so, are likely across North Florida toward the Tampa Bay region. On Thursday, the front is expected to push south across central and southern Florida, bringing scattered showers and the occasional thunderstorm.",
+    "Much cooler air will follow, with high temperatures in the upper 50s and low 60s by Friday.",
+    "The Storm Prediction Center said no severe thunderstorms were forecast across the U.S. tonight."
+   ],
+   "id": "2026-12-10-rain-expected-across-florida-as-a-cold-front-moves-south",
+   "published": "2026-12-10T01:37:19.254Z",
+   "sourceLinks": [
+    {
+     "name": "NOAA Weather Prediction Center",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
+    },
+    {
+     "name": "NOAA Storm Prediction Center",
+     "url": "https://www.spc.noaa.gov/products/outlook/"
+    }
+   ]
+  },
+  {
+   "headline": "Aspen Acres Fire in Colorado is 96 percent contained",
+   "dek": "The 102,007-acre Aspen Acres Fire is nearly fully contained, according to the National Interagency Fire Center.",
+   "topic": "fire",
+   "region": "Colorado",
+   "importance": 2,
+   "paragraphs": [
+    "The Aspen Acres Fire in Colorado has burned 102,007 acres and is 96 percent contained, according to the National Interagency Fire Center.",
+    "In Florida, the Bee Haven (2) (24-06) Fire has burned 2,060 acres and is 90 percent contained.",
+    "In California, the 5-4 Fire has burned 1,318 acres. The briefing did not include a containment figure for that fire."
+   ],
+   "id": "2026-12-10-aspen-acres-fire-in-colorado-is-96-percent-contained",
+   "published": "2026-12-10T01:37:19.254Z",
+   "sourceLinks": [
+    {
+     "name": "National Interagency Fire Center",
+     "url": "https://www.nifc.gov/fire-information"
+    }
+   ]
+  },
   {
    "headline": "Heavy rain and mountain snow forecast for the Northwest as two fronts arrive",
    "dek": "The Weather Prediction Center sees 3-6 inches of rain on the Olympic Peninsula, where flooding could develop.",
@@ -788,123 +883,6 @@
    ],
    "id": "2026-12-03-aspen-acres-fire-in-colorado-is-96-percent-contained-at-102-007-acres",
    "published": "2026-12-03T13:38:41.313Z",
-   "sourceLinks": [
-    {
-     "name": "National Interagency Fire Center",
-     "url": "https://www.nifc.gov/fire-information"
-    }
-   ]
-  },
-  {
-   "headline": "Heavy rain and severe storms are possible in the South on Thursday",
-   "dek": "The Storm Prediction Center has a Slight Risk of severe storms in its day 2 outlook and a Marginal Risk on day 3.",
-   "topic": "severe",
-   "region": "the Arklatex to the lower Mississippi Valley",
-   "importance": 3,
-   "paragraphs": [
-    "The same low pressure system is forecast to redevelop over the central Plains on Thursday, according to the Weather Prediction Center. Gulf moisture pulled in by strengthening southerly flow will raise the threat of heavy rain and severe thunderstorms in the Arklatex region later Thursday.",
-    "The threat is expected to reach the lower Mississippi Valley by Thursday night, with gusty winds. The Storm Prediction Center's day 2 outlook carries a Slight Risk, and its day 3 outlook a Marginal Risk.",
-    "The low is forecast to track eastward across the central Plains, with enough cold air to support some wet snow for the central High Plains on Thursday. Northerly winds will become very blustery behind the system.",
-    "The Storm Prediction Center's outlook for today has no severe thunderstorms forecast across the contiguous U.S. through tonight."
-   ],
-   "id": "2026-12-02-heavy-rain-and-severe-storms-are-possible-in-the-south-on-thursday",
-   "published": "2026-12-02T17:36:28.000Z",
-   "sourceLinks": [
-    {
-     "name": "NOAA Weather Prediction Center",
-     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
-    },
-    {
-     "name": "NOAA Storm Prediction Center",
-     "url": "https://www.spc.noaa.gov/products/outlook/"
-    }
-   ]
-  },
-  {
-   "headline": "Aspen Acres Fire in Colorado is 96 percent contained",
-   "dek": "The National Interagency Fire Center lists the Aspen Acres Fire at 102,007 acres.",
-   "topic": "fire",
-   "region": "Colorado and Oregon",
-   "importance": 2,
-   "paragraphs": [
-    "The Aspen Acres Fire in Colorado has burned 102,007 acres and is 96 percent contained, according to the National Interagency Fire Center.",
-    "In Oregon, the Grasshopper Fire has burned 93,972 acres and is 98 percent contained, and the Hagen Fire has burned 61,380 acres and is 99 percent contained.",
-    "The Paradise Fire in Oregon has burned 9,656 acres and is 92 percent contained. In Colorado, the Willow Fire has burned 7,359 acres and is 92 percent contained."
-   ],
-   "id": "2026-12-02-aspen-acres-fire-in-colorado-is-96-percent-contained",
-   "published": "2026-12-02T17:36:28.000Z",
-   "sourceLinks": [
-    {
-     "name": "National Interagency Fire Center",
-     "url": "https://www.nifc.gov/fire-information"
-    }
-   ]
-  },
-  {
-   "headline": "Intense low brings gusty winds and heavy rain to the Southwest",
-   "dek": "A Flash Flood Warning is in effect in Arizona as thunderstorms and wind gusts spread across the region.",
-   "topic": "wind",
-   "region": "the Southwest",
-   "importance": 4,
-   "paragraphs": [
-    "An intense low pressure system made landfall over southern California Tuesday evening, with rainbands and embedded thunderstorms sweeping inland across Arizona, according to the NOAA Weather Prediction Center. Moderate to heavy rain and thunderstorms were forecast through Wednesday morning, especially from Arizona to New Mexico.",
-    "Preliminary local storm reports logged 28 wind reports, mostly in California and Arizona. The strongest gust reported was 73 mph at Aliso Viejo, California. No tornado or hail reports were logged.",
-    "National Weather Service active alerts include a Flash Flood Warning in Arizona, Flood Advisories in Nevada and Arizona, a Flood Warning in California, and a High Wind Watch covering New Mexico and Texas. Residents in affected areas should follow their local National Weather Service office and local officials."
-   ],
-   "id": "2026-12-02-intense-low-brings-gusty-winds-and-heavy-rain-to-the-southwest",
-   "published": "2026-12-02T09:12:32.853Z",
-   "sourceLinks": [
-    {
-     "name": "NOAA Weather Prediction Center",
-     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
-    },
-    {
-     "name": "National Weather Service local storm reports (via the Iowa Environmental Mesonet)",
-     "url": "https://mesonet.agron.iastate.edu/lsr/"
-    },
-    {
-     "name": "National Weather Service active alerts",
-     "url": "https://www.weather.gov/alerts"
-    }
-   ]
-  },
-  {
-   "headline": "Storm system could bring severe thunderstorms to Arklatex Thursday night",
-   "dek": "The Weather Prediction Center says the system will re-strengthen over the central Plains before reaching the lower Mississippi Valley.",
-   "topic": "severe",
-   "region": "the Arklatex to the lower Mississippi Valley",
-   "importance": 4,
-   "paragraphs": [
-    "The Weather Prediction Center said the low pressure system is forecast to weaken as it moves across the Four Corners toward the southern High Plains tonight into Thursday morning. It is then expected to redevelop over the central Plains on Thursday.",
-    "Gulf moisture pulled in by strengthening southerly winds is forecast to raise the threat of heavy rain and severe thunderstorms for the Arklatex region later Thursday, reaching the lower Mississippi Valley by Thursday night with gusty winds. The Storm Prediction Center's Day 2 outlook shows a Slight Risk, and its Day 1 outlook for Wednesday shows a low severe risk.",
-    "Wet snow is possible for the central High Plains on Thursday, and northerly winds will become very blustery behind the system. Follow your local National Weather Service office and local officials."
-   ],
-   "id": "2026-12-02-storm-system-could-bring-severe-thunderstorms-to-arklatex-thursday-nig",
-   "published": "2026-12-02T09:12:32.853Z",
-   "sourceLinks": [
-    {
-     "name": "NOAA Weather Prediction Center",
-     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
-    },
-    {
-     "name": "NOAA Storm Prediction Center",
-     "url": "https://www.spc.noaa.gov/products/outlook/"
-    }
-   ]
-  },
-  {
-   "headline": "Three large wildfires in Colorado and Oregon are mostly contained",
-   "dek": "The Aspen Acres Fire in Colorado is 96% contained, and the Grasshopper Fire in Oregon is 98% contained.",
-   "topic": "fire",
-   "region": "Colorado and Oregon",
-   "importance": 2,
-   "paragraphs": [
-    "The National Interagency Fire Center reports the Aspen Acres Fire in Colorado has burned 102,007 acres and is 96% contained.",
-    "In Oregon, the Grasshopper Fire has burned 93,972 acres and is 98% contained, and the Hagen Fire has burned 61,380 acres and is 99% contained.",
-    "Smaller fires in the region include the Paradise Fire in Oregon, at 9,656 acres and 92% contained, and the Willow Fire in Colorado, at 7,359 acres and 92% contained."
-   ],
-   "id": "2026-12-02-three-large-wildfires-in-colorado-and-oregon-are-mostly-contained",
-   "published": "2026-12-02T09:12:32.853Z",
    "sourceLinks": [
     {
      "name": "National Interagency Fire Center",
