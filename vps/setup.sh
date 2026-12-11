@@ -118,9 +118,12 @@ if [ -n "$APP_DOMAIN" ]; then
     (umask 077 && : >"$APP_ENV.new")
     while IFS= read -r line </dev/tty; do
       [ -z "$line" ] && break
+      # Vercel's Turso integration names them TURSO_DATABASE_URL / TURSO_AUTH_TOKEN; the app reads either.
+      line=${line/#TURSO_DATABASE_URL=/DATABASE_URL=}
+      line=${line/#TURSO_AUTH_TOKEN=/DATABASE_AUTH_TOKEN=}
       [[ "$line" =~ ^[A-Za-z_][A-Za-z0-9_]*= ]] && printf '%s\n' "$line" >>"$APP_ENV.new"
     done
-    grep -q '^DATABASE_URL=' "$APP_ENV.new" || { rm -f "$APP_ENV.new"; echo "No DATABASE_URL; nothing changed." >&2; exit 1; }
+    grep -q '^DATABASE_URL=' "$APP_ENV.new" || { rm -f "$APP_ENV.new"; echo "No DATABASE_URL (or TURSO_DATABASE_URL); nothing changed." >&2; exit 1; }
     grep -q '^NWS_USER_AGENT=' "$APP_ENV.new" || echo 'NWS_USER_AGENT="StormCentral (github.com/KingCreeper531/StormCentral)"' >>"$APP_ENV.new"
     mv "$APP_ENV.new" "$APP_ENV"
   fi
