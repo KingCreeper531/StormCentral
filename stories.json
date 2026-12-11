@@ -1,6 +1,80 @@
 {
- "updated": "2026-12-11T04:33:02.472Z",
+ "updated": "2026-12-11T11:38:13.042Z",
  "stories": [
+  {
+   "headline": "Heavy rain and storms threaten the western and central Gulf Coast Saturday",
+   "dek": "Forecasters flagged a flash flood risk and isolated severe storms as Gulf moisture meets a developing coastal front.",
+   "topic": "flood",
+   "region": "the western and central Gulf Coast",
+   "importance": 3,
+   "paragraphs": [
+    "A more concentrated area of widespread storms is expected along a developing coastal front through the western to central Gulf Coast on Saturday, according to the NOAA Weather Prediction Center.",
+    "Much higher Gulf moisture along the boundary raises the chance of locally heavy rainfall and an isolated risk of flash flooding. Some isolated severe storms are also possible.",
+    "Showers and thunderstorms are also expected to increase across the Mississippi Valley and Great Lakes as an eastward-moving cold front approaches. The Storm Prediction Center has a Marginal Risk of severe storms for Saturday and a Slight Risk for Sunday. Severe thunderstorms are not expected Friday or Friday night.",
+    "People in the affected areas should follow their local National Weather Service office and local officials."
+   ],
+   "id": "2026-12-11-heavy-rain-and-storms-threaten-the-western-and-central-gulf-coast-satu",
+   "published": "2026-12-11T11:37:54.869Z",
+   "sourceLinks": [
+    {
+     "name": "NOAA Weather Prediction Center",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
+    },
+    {
+     "name": "NOAA Storm Prediction Center",
+     "url": "https://www.spc.noaa.gov/products/outlook/"
+    },
+    {
+     "name": "National Weather Service active alerts",
+     "url": "https://www.weather.gov/alerts"
+    }
+   ]
+  },
+  {
+   "headline": "Snow continues for the Cascades and northern and central Rockies",
+   "dek": "Moderate to locally heavy snow is forecast for higher elevations, and winter storm alerts are in effect in Alaska and Oregon.",
+   "topic": "winter",
+   "region": "the Cascades and the northern and central Rockies",
+   "importance": 3,
+   "paragraphs": [
+    "Snow continued Friday for higher elevations of the Cascades and the northern and central Rockies, with some moderate to locally heavy totals expected, especially across the northern Rockies, according to the Weather Prediction Center.",
+    "In the 24 hours ending Friday morning, the largest reported snowfall was 4.5 inches at Brownsville, South Dakota, and 2.7 inches at Steamboat Springs, Colorado. Nine places reported at least an inch.",
+    "The snow is expected to taper off for most locations Saturday, though another system approaching the Pacific Northwest will bring renewed snow to the northern Cascades. Temperatures will fall rapidly behind the cold front into the 20s and 30s across the northern and central High Plains on Saturday.",
+    "According to the National Weather Service, winter weather advisories were in effect in Montana, Alaska and Idaho, and winter storm watches covered parts of Alaska and Oregon. Winter storm warnings were in effect in Alaska."
+   ],
+   "id": "2026-12-11-snow-continues-for-the-cascades-and-northern-and-central-rockies",
+   "published": "2026-12-11T11:37:54.869Z",
+   "sourceLinks": [
+    {
+     "name": "NOAA Weather Prediction Center",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
+    },
+    {
+     "name": "National Weather Service active alerts",
+     "url": "https://www.weather.gov/alerts"
+    }
+   ]
+  },
+  {
+   "headline": "Aspen Acres Fire in Colorado is 96 percent contained",
+   "dek": "The 102,007-acre fire and the 67,071-acre Bench Fire in Oregon are both mostly contained.",
+   "topic": "fire",
+   "region": "Colorado and Oregon",
+   "importance": 2,
+   "paragraphs": [
+    "The Aspen Acres Fire in Colorado has burned 102,007 acres and is 96 percent contained, according to the National Interagency Fire Center.",
+    "In Oregon, the Bench Fire has burned 67,071 acres and is 90 percent contained.",
+    "Smaller fires in Florida and California were also tracked, including the 2,060-acre Bee Haven (2) (24-06) Fire in Florida, which is 90 percent contained."
+   ],
+   "id": "2026-12-11-aspen-acres-fire-in-colorado-is-96-percent-contained",
+   "published": "2026-12-11T11:37:54.869Z",
+   "sourceLinks": [
+    {
+     "name": "National Interagency Fire Center",
+     "url": "https://www.nifc.gov/fire-information"
+    }
+   ]
+  },
   {
    "headline": "Heavy snow and winter storm alerts across the Cascades and Northern Rockies",
    "dek": "The NOAA Weather Prediction Center said rain will fall at lower elevations and snow at higher elevations as a front moves east.",
@@ -936,58 +1010,6 @@
     {
      "name": "NOAA Weather Prediction Center",
      "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
-    }
-   ]
-  },
-  {
-   "headline": "Winter storm brings heavy snow and strong winds to the Inter-Mountain West",
-   "dek": "Winter Storm Watches are in effect in Wyoming and Colorado, where local offices call for as much as 6-12 inches.",
-   "topic": "winter",
-   "region": "the Inter-Mountain West",
-   "importance": 4,
-   "paragraphs": [
-    "A potent upper-level trough moving across the West Coast will trek eastward across the Great Basin and Inter-Mountain West through Sunday, according to the Weather Prediction Center. Snow in excess of a foot is likely across the higher terrain and mountain passes of Nevada and Idaho, with a couple of inches possible in the valleys and lower elevations.",
-    "Strong winds of 40-50 mph will combine with heavy snowfall to create Winter Storm conditions for some areas, with low visibilities making travel treacherous. Winter Storm Watches are in effect in the Rockies, where local offices call for as much as 6-12 inches, locally higher in the highest peaks, with 40-50 mph winds. The Weather Prediction Center said there has been an upward trend for heavy snow across Wyoming and Colorado for Saturday into early Sunday as a weak Colorado low develops nearby. Moderate to major winter storm impacts are being highlighted across the Colorado Front Range.",
-    "In the 24 hours ending Friday morning, the heaviest reported snow totals included 9.1 inches at Aspen Park, Colorado, 8.7 inches at Raymond, Colorado, and 8 inches each at Florissant and Black Forest, Colorado. Winter Storm Warnings were in effect in Wyoming and Nevada, and 13 Winter Weather Advisories covered California, Wyoming, Colorado, Idaho, Utah and Montana, according to National Weather Service active alerts. Stay tuned to your local National Weather Service office and follow local officials."
-   ],
-   "id": "2026-12-04-winter-storm-brings-heavy-snow-and-strong-winds-to-the-inter-mountain-",
-   "published": "2026-12-04T11:06:37.137Z",
-   "sourceLinks": [
-    {
-     "name": "NOAA Weather Prediction Center",
-     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
-    },
-    {
-     "name": "National Weather Service active alerts",
-     "url": "https://www.weather.gov/alerts"
-    }
-   ]
-  },
-  {
-   "headline": "Severe storms and flash flooding possible in the ArkLaTex on Saturday",
-   "dek": "The Storm Prediction Center has highlighted an Enhanced Risk, level 3 of 5, across the ArkLaTex.",
-   "topic": "severe",
-   "region": "the ArkLaTex and the Southeast",
-   "importance": 4,
-   "paragraphs": [
-    "A strong upper-level trough moving through the West will emerge across the ArkLaTex on Saturday and interact with returning Gulf moisture and instability. According to the Storm Prediction Center, all severe hazards are possible, including tornadoes, a few of which could be strong, along with damaging winds and large hail. The Weather Prediction Center has a Slight Risk, level 2 of 4, for scattered flash flooding from heavy rainfall.",
-    "On Sunday, the severe weather and flash flood threat is expected to shift eastward across portions of the Southeast and Tennessee Valley. A strong line of storms ahead of a cold front will bring hazards of tornadoes and damaging winds. Much above average temperatures are forecast from Friday through Sunday across the Midwest and Eastern U.S., with highs in the 60s and 70s, as much as 20-30 degrees above average.",
-    "Today, a Marginal Risk of severe thunderstorms with strong wind gusts and an isolated tornado or two is possible across Mississippi, Alabama, and parts of Georgia and Tennessee. Preliminary local storm reports for the 24 hours ending Friday morning show three wind reports and one hail report, with no tornadoes; the largest hail was 1 inch at Jefferson, Texas. Residents should have a way to receive warnings and a severe weather plan ready, and should follow their local National Weather Service office and local officials."
-   ],
-   "id": "2026-12-04-severe-storms-and-flash-flooding-possible-in-the-arklatex-on-saturday",
-   "published": "2026-12-04T11:06:37.137Z",
-   "sourceLinks": [
-    {
-     "name": "NOAA Storm Prediction Center",
-     "url": "https://www.spc.noaa.gov/products/outlook/"
-    },
-    {
-     "name": "NOAA Weather Prediction Center",
-     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
-    },
-    {
-     "name": "National Weather Service local storm reports (via the Iowa Environmental Mesonet)",
-     "url": "https://mesonet.agron.iastate.edu/lsr/"
     }
    ]
   }
