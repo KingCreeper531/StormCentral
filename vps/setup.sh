@@ -26,6 +26,9 @@ STREAM_ENV=$CONF/stream.env
 VERTICAL_ENV=$CONF/stream-vertical.env
 SETTINGS=$CONF/setup.env
 SVC_USER=stormcentral
+# With the web app on the same server, the Pro data server's own Caddy moves here (local only) and the app's Caddy
+# passes its address through.
+PRO_LOCAL_PORT=8081
 
 say() { printf '\n\033[1;34m==> %s\033[0m\n' "$*"; }
 warn() { printf '\033[1;33m!!  %s\033[0m\n' "$*"; }
@@ -83,9 +86,10 @@ ask AI "Local AI on this server (free; the stream server)? yes/no"
 case "${AI,,}" in y | yes) AI=yes ;; *) AI=no ;; esac
 ask APP_DOMAIN "Web app on this server? Its domain (e.g. app.stormcentralwx.com, on Cloudflare)"
 if [ -n "$APP_DOMAIN" ]; then
-  ask WATCHER_IP "IP of the server that will watch this one for failover (it's let through the firewall)"
-  # Without it the firewall turns the watcher away, it sees the app as down, and the address moves to Vercel for good.
-  [ -n "$WATCHER_IP" ] || { echo "The watcher's IP is needed with the web app (the stream server's IP)." >&2; exit 1; }
+  ask WATCHER_IP "IP of the server that will watch this one for failover (it's let through the firewall; empty if you have no watcher)"
+  # Leave it out only without a watcher: a watcher that's turned away sees the app as down and moves the address to
+  # Vercel for good. Without one, point the app's address at this server in Cloudflare yourself (README).
+  [ -n "$WATCHER_IP" ] || warn "No watcher: nothing moves the app's address to Vercel if this server goes down."
 fi
 ask WATCH_DOMAIN "Failover watcher on this server? The web app's domain it watches (on another server)"
 if [ -n "$WATCH_DOMAIN" ]; then
@@ -93,10 +97,6 @@ if [ -n "$WATCH_DOMAIN" ]; then
   ask CF_API_TOKEN "Cloudflare API token (Zone: DNS Edit, Cache Rules Edit, Zone Settings Edit)" secret
   ask BACKUP_HOST "Backup address (Vercel)"
   ask NTFY_TOPIC "ntfy topic for alerts on your phone (optional; pick something hard to guess)"
-fi
-if [ -n "$APP_DOMAIN" ] && [ -n "$DOMAIN" ]; then
-  echo "The web app and the Pro data server both need ports 80 and 443: put them on different servers." >&2
-  exit 1
 fi
 if [ -n "$APP_DOMAIN" ] && [ -n "$WATCH_DOMAIN" ]; then
   echo "The watcher has to run on a different server from the app it watches." >&2
@@ -156,11 +156,15 @@ fi
 say "Firewall: SSH, HTTP and HTTPS only"
 ufw allow OpenSSH >/dev/null
 if [ -n "$APP_DOMAIN" ]; then
-  # The web app only answers Cloudflare (and the watcher), so nobody can get around Cloudflare's cache and protection.
-  ufw delete allow 80/tcp >/dev/null 2>&1 || true
-  ufw delete allow 443/tcp >/dev/null 2>&1 || true
   CF_RANGES=$( (curl -fsS https://www.cloudflare.com/ips-v4; echo; curl -fsS https://www.cloudflare.com/ips-v6) | grep -E '^[0-9a-f:.]+/[0-9]+$')
   [ -n "$CF_RANGES" ] || { echo "Couldn't read Cloudflare's IP ranges." >&2; exit 1; }
+fi
+if [ -n "$APP_DOMAIN" ] && [ -z "$DOMAIN" ]; then
+  # The web app only answers Cloudflare (and the watcher), so nobody can get around Cloudflare's cache and protection.
+  # With the Pro data server here too, 80/443 stay open to everyone (its address isn't behind Cloudflare), and Caddy
+  # turns away anyone else who asks for the app instead (below).
+  ufw delete allow 80/tcp >/dev/null 2>&1 || true
+  ufw delete allow 443/tcp >/dev/null 2>&1 || true
   for r in $CF_RANGES ${WATCHER_IP:+$WATCHER_IP}; do
     ufw allow proto tcp from "$r" to any port 80,443 >/dev/null
   done
@@ -189,7 +193,13 @@ if [ -n "$DOMAIN" ]; then
   there=$(getent ahostsv4 "$DOMAIN" | awk 'NR==1{print $1}' || true)
   [ -n "$there" ] && [ "$there" != "$here" ] && warn "$DOMAIN points to $there, but this server is $here. HTTPS won't work until the DNS A record points here."
   [ -z "$there" ] && warn "$DOMAIN doesn't resolve yet. Add an A record for it pointing to $here; HTTPS starts working once it does."
-  printf 'DOMAIN=%s\n' "$DOMAIN" >"$SRC/pro-server/.env"
+  if [ -n "$APP_DOMAIN" ]; then
+    # The web app's Caddy (below) holds ports 80/443 and passes $DOMAIN through to the Pro server's own Caddy, which
+    # then serves plain HTTP on a local port only.
+    printf 'DOMAIN=\nPRO_HTTP=127.0.0.1:%s\nPRO_HTTPS=127.0.0.1:%s\n' "$PRO_LOCAL_PORT" "$((PRO_LOCAL_PORT + 1))" >"$SRC/pro-server/.env"
+  else
+    printf 'DOMAIN=%s\n' "$DOMAIN" >"$SRC/pro-server/.env"
+  fi
   # Sharing the server with the stream: the processor is capped so it can't stall the video.
   compose=(-f docker-compose.yml)
   [ -n "$YT_STREAM_KEY" ] && compose+=(-f docker-compose.shared.yml)
@@ -416,6 +426,10 @@ if [ -n "$APP_DOMAIN" ]; then
 
 https://$APP_DOMAIN {
 	tls internal
+	# Only through Cloudflare (and the watcher, and checks on this server). The firewall does the same when nothing
+	# else here needs ports 80/443; with the Pro data server here they're open to everyone, so this is the one guard.
+	@direct not remote_ip $(echo $CF_RANGES) ${WATCHER_IP:+$WATCHER_IP} 127.0.0.1/8 ::1
+	abort @direct
 	encode zstd gzip
 	reverse_proxy 127.0.0.1:3000 {
 		header_up X-Forwarded-For {client_ip}
@@ -424,6 +438,11 @@ https://$APP_DOMAIN {
 	}
 }
 EOF
+  if [ -n "$DOMAIN" ]; then
+    # The Pro data server on the same machine: its own certificate (its address isn't behind Cloudflare), and
+    # everything else as its own Caddy answers it (CORS, caching), from the local port it moved to.
+    printf '\n%s {\n\treverse_proxy 127.0.0.1:%s\n}\n' "$DOMAIN" "$PRO_LOCAL_PORT" >>/etc/caddy/Caddyfile
+  fi
   systemctl enable caddy >/dev/null
   systemctl reload caddy 2>/dev/null || systemctl restart caddy
 

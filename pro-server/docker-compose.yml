@@ -38,10 +38,12 @@ services:
     image: caddy:2.10
     restart: unless-stopped
     depends_on: [processor]
+    # PRO_HTTP / PRO_HTTPS in .env move these off the public ports, for a server whose own Caddy
+    # (the web app's, vps/setup.sh) answers on 80/443 and passes this domain through to here.
     ports:
-      - "80:80"
-      - "443:443"
-      - "443:443/udp" # HTTP/3
+      - "${PRO_HTTP:-80}:80"
+      - "${PRO_HTTPS:-443}:443"
+      - "${PRO_HTTPS:-443}:443/udp" # HTTP/3
     environment:
       SITE_ADDRESS: ${DOMAIN:-:80}
     volumes:
