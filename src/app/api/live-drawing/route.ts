@@ -9,11 +9,18 @@ import { badRequest } from "@/lib/server/respond";
 const noStore = { "Cache-Control": "no-store" };
 
 /**
+ * The GET is the same for everyone, so the CDN may answer it for a second:
+ * the horizontal and vertical streams polling together then cost one server
+ * call, not two. Writes stay uncached.
+ */
+const shared = { "Cache-Control": "public, max-age=0, s-maxage=1" };
+
+/**
  * GET /api/live-drawing: what the presenter has drawn for the live stream,
- * read by the stream's page every couple of seconds. Public: it's on air.
+ * read by the stream's page (every couple of seconds while one is on air). Public: it's on air.
  */
 export async function GET() {
-  return Response.json(await getLiveDrawing(), { headers: noStore });
+  return Response.json(await getLiveDrawing(), { headers: shared });
 }
 
 /**

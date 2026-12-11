@@ -27,10 +27,10 @@ beforeEach(() => {
 });
 
 describe("/api/live-drawing", () => {
-  it("is public to read, never cached", async () => {
+  it("is public to read, shared by the CDN for a second at most", async () => {
     const res = await GET();
     expect(res.status).toBe(200);
-    expect(res.headers.get("cache-control")).toBe("no-store");
+    expect(res.headers.get("cache-control")).toBe("public, max-age=0, s-maxage=1");
   });
 
   it("lets only moderators and developers draw on air", async () => {
