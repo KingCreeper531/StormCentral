@@ -55,6 +55,11 @@ declare global {
   }
 }
 
+/** How often the stream's page checks for the presenter's drawing while one is on air. */
+export const LIVE_DRAWING_ON_AIR_MS = 2_000;
+/** How often it checks while nothing is drawn: a new drawing shows within this long. */
+export const LIVE_DRAWING_IDLE_MS = 10_000;
+
 /** The stream's page is opened with this flag (stream/director.ts). */
 const isStreamPage = () => typeof window !== "undefined" && new URLSearchParams(window.location.search).get("scl_draw") === "1";
 
@@ -69,7 +74,11 @@ export function LiveDrawingLayer() {
     queryKey: ["live-drawing"],
     queryFn: ({ signal }) => getJson<{ shapes: unknown }>("/api/live-drawing", { signal }).then((r) => cleanShapes(r.shapes)),
     enabled: stream && COMMUNITY_ENABLED,
-    refetchInterval: 2000,
+    // Every two seconds while something is on air, so strokes follow the
+    // presenter closely; between drawings, every LIVE_DRAWING_IDLE_MS. The stream
+    // runs around the clock and is almost never drawn on, so polling every two
+    // seconds then cost a server call 43,000 times a day per stream for nothing.
+    refetchInterval: (q) => (q.state.data?.length ? LIVE_DRAWING_ON_AIR_MS : LIVE_DRAWING_IDLE_MS),
     refetchIntervalInBackground: true,
   });
 
