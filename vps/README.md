@@ -14,7 +14,13 @@ any of these parts; each server gets the parts you answer for:
 
 A good split for three small servers: **web app** on one, **Pro data server** on another, **live stream +
 failover watcher** on the third, ideally in a different data centre from the app so the watcher still works if
-that data centre doesn't. The web app and the Pro data server can't share a server (both need ports 80 and 443).
+that data centre doesn't.
+
+**The web app on the Pro data server's machine** works too: answer both questions on the same server. The web app's
+Caddy then answers on ports 80 and 443 for both addresses and passes the Pro data server's through to its own Caddy,
+which moves to a local port (8081). Ports 80/443 stay open to everyone (the Pro address isn't behind Cloudflare),
+so the app's address turns away anything that isn't Cloudflare, the watcher or the server itself. Both build and run
+on one machine, so give it at least 4 CPUs and 8 GB of memory (the app rebuilds at low priority after each update).
 
 ## Your server first, Vercel as the backup
 
@@ -33,13 +39,16 @@ One-time setup:
    Also add the environment variable `PUBLIC_SITE_URL` = `https://app.stormcentralwx.com` (Production), so password-reset
    emails always link to your address (the installer sets the same on your server).
 4. **The app server**: run the installer, answer the *web app* question with the address and the watcher's IP (the
-   stream server), and paste the app's
+   stream server; leave it empty if you have no watcher), and paste the app's
    environment variables from Vercel (Settings → Environment Variables) when asked — at least `DATABASE_URL` and
    `DATABASE_AUTH_TOKEN`.
 5. **The watcher's server**: run the installer, answer the *failover watcher* questions: the app's address, the app
    server's IP, the token, and optionally an [ntfy](https://ntfy.sh) topic to get a push on your phone at every switch.
    It points the address at your server, sets Cloudflare's SSL to *Full* and adds a rule so Cloudflare caches the
    app's feeds (as their own `Cache-Control` headers allow).
+   **No second server for a watcher?** Skip this step and do in Cloudflare what it would: DNS → the app's record
+   (`app`) as an `A` record to the app server's IP, proxied (orange cloud); SSL/TLS → *Full*. Nothing then moves the
+   address to Vercel if the server goes down.
 6. **The apps**: GitHub → Settings → Secrets and variables → Actions → Variables: `STORMCENTRAL_URL` =
    `https://app.stormcentralwx.com`, so the next Windows and Android releases use the new address.
 
