@@ -1,0 +1,5 @@
+# Cloudflare Pages: the short links vercel.json has (302, as there).
+/app      https://app.stormcentralwx.com/                  302
+/windows  https://apps.microsoft.com/detail/9P3SXT2T0CLQ   302
+/github   https://github.com/KingCreeper531/StormCentral   302
+/privacy  https://app.stormcentralwx.com/privacy           302

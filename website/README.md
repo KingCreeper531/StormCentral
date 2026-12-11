@@ -12,6 +12,7 @@ no build step. It's separate from the web app, which stays a Next.js project.
 | `vendor/` | [Lenis](https://github.com/darkroomengineering/lenis) 1.3.26 (smooth scrolling) and [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) 2.0.4, both MIT |
 | `assets/` | Icon, screenshots (WebP, from `store-assets/`), the trailer (the version without music; it autoplays muted while on screen), social card |
 | `vercel.json` | Headers, caching and short links: `/app`, `/windows`, `/github`, `/privacy` |
+| `_headers`, `_redirects`, `functions/api/news.js` | The same on Cloudflare Pages, including `/api/news` from the web app |
 
 The download buttons fill themselves in from the latest GitHub release (version,
 file sizes, direct links, and a QR code for the APK), so a new release needs no
@@ -43,3 +44,22 @@ Then open <http://localhost:4173>.
 
 Pushes to `main` redeploy it; the `ignoreCommand` in `vercel.json` skips
 builds when nothing in `website/` changed.
+
+## Deploy (Cloudflare Pages, instead of Vercel)
+
+The domain's DNS is already on Cloudflare, and a static site there has no usage limits.
+`_headers`, `_redirects` and `functions/api/news.js` do what `vercel.json` does.
+
+1. Cloudflare dashboard → **Workers & Pages → Create → Pages → Connect to Git** →
+   `KingCreeper531/StormCentral`.
+2. **Production branch:** `main`. **Framework preset:** None. **Build command** and **build
+   output directory:** empty. **Root directory** (under *Advanced*): `website`, which is also
+   where Pages looks for `functions/`. Save and deploy.
+3. **Settings → Builds → Branch control:** preview deployments **None**, so the
+   `stories-data` branch doesn't build.
+4. **Custom domains:** add `www.stormcentralwx.com`, then `stormcentralwx.com`. If Cloudflare
+   says a DNS record already exists, delete the old one (the `www` CNAME or the `@` A record
+   that points at Vercel) under **DNS → Records**, then add the domain again.
+5. Send `stormcentralwx.com` to `www`: **Rules → Redirect Rules → Create rule → Redirect
+   from root to WWW** template.
+6. In Vercel, remove the two domains from the `stormcentral-website` project.
