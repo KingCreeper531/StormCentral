@@ -1,6 +1,78 @@
 {
- "updated": "2026-12-10T10:31:42.716Z",
+ "updated": "2026-12-11T04:33:02.472Z",
  "stories": [
+  {
+   "headline": "Heavy snow and winter storm alerts across the Cascades and Northern Rockies",
+   "dek": "The NOAA Weather Prediction Center said rain will fall at lower elevations and snow at higher elevations as a front moves east.",
+   "topic": "winter",
+   "region": "the Cascades and the Northern Intermountain Region",
+   "importance": 3,
+   "paragraphs": [
+    "Heavy snow was forecast over parts of the Cascades, with lighter amounts over the Northern Intermountain Region and Northern Rockies from Thursday into Friday, according to the NOAA Weather Prediction Center.",
+    "The National Weather Service has issued Winter Storm Warnings and Winter Weather Advisories over the Cascades and the Northern Intermountain Region. Winter Storm Watches are active in Alaska and Oregon. The agency listed 44 active alerts in total.",
+    "The system will move eastward to the Great Lakes and southwestward to Texas by Saturday. Wind Advisories have been posted over parts of the Cascades and California until Friday afternoon. Snow reports included 4.5 inches at Brownsville, South Dakota, and 2.7 inches at Steamboat Springs, Colorado. Residents should follow their local National Weather Service office and local officials."
+   ],
+   "id": "2026-12-11-heavy-snow-and-winter-storm-alerts-across-the-cascades-and-northern-ro",
+   "published": "2026-12-11T04:32:42.816Z",
+   "sourceLinks": [
+    {
+     "name": "NOAA Weather Prediction Center",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
+    },
+    {
+     "name": "National Weather Service active alerts",
+     "url": "https://www.weather.gov/alerts"
+    }
+   ]
+  },
+  {
+   "headline": "Two large wildfires in Colorado and Oregon are mostly contained",
+   "dek": "The Aspen Acres Fire is 96 percent contained and the Bench Fire is 90 percent contained, according to the National Interagency Fire Center.",
+   "topic": "fire",
+   "region": "Colorado and Oregon",
+   "importance": 2,
+   "paragraphs": [
+    "The Aspen Acres Fire in Colorado has burned 102,007 acres and is 96 percent contained.",
+    "The Bench Fire in Oregon has burned 67,071 acres and is 90 percent contained.",
+    "In Florida, the Bee Haven (2) (24-06) Fire covers 2,060 acres and is 90 percent contained. In California, the 5-4 Fire covers 1,318 acres, and no containment figure was reported."
+   ],
+   "id": "2026-12-11-two-large-wildfires-in-colorado-and-oregon-are-mostly-contained",
+   "published": "2026-12-11T04:32:42.816Z",
+   "sourceLinks": [
+    {
+     "name": "National Interagency Fire Center",
+     "url": "https://www.nifc.gov/fire-information"
+    }
+   ]
+  },
+  {
+   "headline": "Preliminary reports show wind and one hail report in the Southeast",
+   "dek": "The largest hail reported was 1.25 inches at Kings Mountain Sta, South Carolina.",
+   "topic": "severe",
+   "region": "the Carolinas and Florida",
+   "importance": 2,
+   "paragraphs": [
+    "National Weather Service local storm reports, which are preliminary, logged three wind reports and one hail report over the past 24 hours, with no tornadoes. South Carolina, Florida and North Carolina had the most reports.",
+    "The largest hail was 1.25 inches in diameter at Kings Mountain Sta, South Carolina.",
+    "Wind Advisories were active in North Carolina and Virginia, among other states, according to the National Weather Service. The Storm Prediction Center's outlook gave a Marginal Risk for severe weather in its Day 3 forecast."
+   ],
+   "id": "2026-12-11-preliminary-reports-show-wind-and-one-hail-report-in-the-southeast",
+   "published": "2026-12-11T04:32:42.816Z",
+   "sourceLinks": [
+    {
+     "name": "National Weather Service local storm reports (via the Iowa Environmental Mesonet)",
+     "url": "https://mesonet.agron.iastate.edu/lsr/"
+    },
+    {
+     "name": "NOAA Storm Prediction Center",
+     "url": "https://www.spc.noaa.gov/products/outlook/"
+    },
+    {
+     "name": "National Weather Service active alerts",
+     "url": "https://www.weather.gov/alerts"
+    }
+   ]
+  },
   {
    "headline": "Snow possible in Appalachians as colder air settles across the Southeast",
    "dek": "Upslope flow could bring more than 4 inches of snow to the Smoky Mountains, and some Carolina and Appalachian spots could drop into the 20s Saturday.",
@@ -916,44 +988,6 @@
     {
      "name": "National Weather Service local storm reports (via the Iowa Environmental Mesonet)",
      "url": "https://mesonet.agron.iastate.edu/lsr/"
-    }
-   ]
-  },
-  {
-   "headline": "Two large Oregon and Colorado wildfires are nearly fully contained",
-   "dek": "The Aspen Acres Fire in Colorado has burned 102,007 acres and is 96 percent contained.",
-   "topic": "fire",
-   "region": "Oregon and Colorado",
-   "importance": 2,
-   "paragraphs": [
-    "The National Interagency Fire Center reported that the Aspen Acres Fire in Colorado has burned 102,007 acres and is 96 percent contained. The Grasshopper Fire in Oregon has burned 93,972 acres and is 98 percent contained.",
-    "The Hagen Fire in Oregon has burned 61,380 acres and is 99 percent contained. The Paradise Fire in Oregon has burned 9,656 acres and is 92 percent contained, and the Willow Fire in Colorado has burned 7,359 acres and is 92 percent contained."
-   ],
-   "id": "2026-12-03-two-large-oregon-and-colorado-wildfires-are-nearly-fully-contained",
-   "published": "2026-12-03T21:37:23.744Z",
-   "sourceLinks": [
-    {
-     "name": "National Interagency Fire Center",
-     "url": "https://www.nifc.gov/fire-information"
-    }
-   ]
-  },
-  {
-   "headline": "Aspen Acres Fire in Colorado is 96 percent contained at 102,007 acres",
-   "dek": "The National Interagency Fire Center lists several large fires in Colorado and Oregon as mostly contained.",
-   "topic": "fire",
-   "region": "Colorado and Oregon",
-   "importance": 2,
-   "paragraphs": [
-    "The Aspen Acres Fire in Colorado covers 102,007 acres and is 96 percent contained, according to the National Interagency Fire Center.",
-    "In Oregon, the Grasshopper Fire covers 93,972 acres and is 98 percent contained, and the Hagen Fire covers 61,380 acres and is 99 percent contained, the center reported."
-   ],
-   "id": "2026-12-03-aspen-acres-fire-in-colorado-is-96-percent-contained-at-102-007-acres",
-   "published": "2026-12-03T13:38:41.313Z",
-   "sourceLinks": [
-    {
-     "name": "National Interagency Fire Center",
-     "url": "https://www.nifc.gov/fire-information"
     }
    ]
   }
