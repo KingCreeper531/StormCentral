@@ -1,6 +1,100 @@
 {
- "updated": "2026-12-12T04:23:35.620Z",
+ "updated": "2026-12-12T11:54:04.920Z",
  "stories": [
+  {
+   "headline": "Heavy rain and flash flood risk spread across the Gulf Coast and Southeast",
+   "dek": "A Slight Risk of Excessive Rainfall covers southeastern Louisiana Saturday, with more storms expected in Florida Sunday.",
+   "topic": "flood",
+   "region": "the Gulf Coast and Southeast",
+   "importance": 4,
+   "paragraphs": [
+    "Heavy rain and thunderstorms were spreading across the western and central Gulf Coast on Saturday. The National Weather Service's Weather Prediction Center said isolated to scattered flash flooding is possible, and a Slight Risk of Excessive Rainfall, level 2 of 4, was in effect through southeastern Louisiana.",
+    "The Storm Prediction Center has a Marginal Risk, its lowest severe weather category, for southeast Texas into southern Louisiana on Saturday afternoon and night. It said isolated severe thunderstorms are possible, with a 2 percent chance of a tornado, and 5 percent chances each for damaging wind and large hail.",
+    "The pattern continues Sunday as the front slows. The Weather Prediction Center said more widespread storms are expected across the Ohio Valley and Southeast, with a Slight Risk of Excessive Rainfall for portions of the Florida Panhandle and Big Bend region. The Storm Prediction Center has Slight Risks for central Florida, where high winds and an isolated tornado are possible, and for the upper Texas Gulf Coast and southwest Louisiana, where large hail is possible.",
+    "Preliminary local storm reports for the 24 hours through early Saturday showed no tornadoes, wind damage or hail. Residents should follow their local National Weather Service office and local officials."
+   ],
+   "id": "2026-12-12-heavy-rain-and-flash-flood-risk-spread-across-the-gulf-coast-and-south",
+   "published": "2026-12-12T11:53:42.695Z",
+   "sourceLinks": [
+    {
+     "name": "NOAA Weather Prediction Center",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
+    },
+    {
+     "name": "NOAA Storm Prediction Center",
+     "url": "https://www.spc.noaa.gov/products/outlook/"
+    },
+    {
+     "name": "National Weather Service local storm reports (via the Iowa Environmental Mesonet)",
+     "url": "https://mesonet.agron.iastate.edu/lsr/"
+    }
+   ]
+  },
+  {
+   "headline": "Up to 22 inches of snow fell in Oregon and Washington mountains",
+   "dek": "Heavier snow returns Sunday to the Cascades and northern Rockies, the Weather Prediction Center said.",
+   "topic": "winter",
+   "region": "Oregon and Washington",
+   "importance": 3,
+   "paragraphs": [
+    "Snow piled up in the mountains of Oregon and Washington in the 24 hours through early Saturday. Waldo Lake, Oregon, reported 22 inches, and Willamette Pass, Oregon, reported 21 inches. Upper Lewis River, Washington, reported 21 inches, Tombstone Summit, Oregon, reported 20 inches, and Mount Hood, Oregon, reported 19 inches.",
+    "Across the country, 52 places recorded at least an inch of snow, 22 recorded six inches or more, and 17 recorded a foot or more.",
+    "The Weather Prediction Center said another upper-level wave will pass over the Pacific Northwest on Sunday, bringing heavy snow back to the higher elevations of the Cascades and northern Rockies. Moderate rain is expected for coastal and lower elevations.",
+    "The National Weather Service has one flood watch active, in Washington."
+   ],
+   "id": "2026-12-12-up-to-22-inches-of-snow-fell-in-oregon-and-washington-mountains",
+   "published": "2026-12-12T11:53:42.695Z",
+   "sourceLinks": [
+    {
+     "name": "NOAA Weather Prediction Center",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
+    },
+    {
+     "name": "National Weather Service active alerts",
+     "url": "https://www.weather.gov/alerts"
+    }
+   ]
+  },
+  {
+   "headline": "Wind advisories and high wind warnings posted across the Plains and West",
+   "dek": "The National Weather Service had 42 active alerts nationwide Saturday, 11 of them wind advisories.",
+   "topic": "wind",
+   "region": "the Plains and the West",
+   "importance": 3,
+   "paragraphs": [
+    "The National Weather Service had 42 active alerts nationwide on Saturday. Wind advisories, the most common, numbered 11 and covered North Dakota, South Dakota, California and Oklahoma.",
+    "Five high wind watches were in effect for Wyoming and Montana, and two high wind warnings covered California, New Mexico and Texas.",
+    "Winter weather advisories, seven in all, covered Idaho, Oregon, New Mexico, Oklahoma, Texas and Alaska, and four freeze watches covered Nevada, Arizona, Texas, Alabama and Georgia. Residents should follow their local National Weather Service office and local officials."
+   ],
+   "id": "2026-12-12-wind-advisories-and-high-wind-warnings-posted-across-the-plains-and-we",
+   "published": "2026-12-12T11:53:42.695Z",
+   "sourceLinks": [
+    {
+     "name": "National Weather Service active alerts",
+     "url": "https://www.weather.gov/alerts"
+    }
+   ]
+  },
+  {
+   "headline": "Aspen Acres Fire in Colorado is 96 percent contained at 102,007 acres",
+   "dek": "The Bench Fire in Oregon, at 67,071 acres, is 90 percent contained.",
+   "topic": "fire",
+   "region": "Colorado and Oregon",
+   "importance": 2,
+   "paragraphs": [
+    "The Aspen Acres Fire in Colorado has burned 102,007 acres and is 96 percent contained, according to the National Interagency Fire Center.",
+    "The Bench Fire in Oregon has burned 67,071 acres and is 90 percent contained. In Florida, the Bee Haven (2) (24-06) Fire has burned 2,060 acres and is 90 percent contained.",
+    "The 5-4 Fire in California has burned 1,318 acres. No containment figure was reported."
+   ],
+   "id": "2026-12-12-aspen-acres-fire-in-colorado-is-96-percent-contained-at-102-007-acres",
+   "published": "2026-12-12T11:53:42.695Z",
+   "sourceLinks": [
+    {
+     "name": "National Interagency Fire Center",
+     "url": "https://www.nifc.gov/fire-information"
+    }
+   ]
+  },
   {
    "headline": "Heavy snow forecast for Cascades and Northern Rockies as winter storm warnings are posted",
    "dek": "Snow totals of 19 to 22 inches were reported at several Oregon and Washington sites.",
