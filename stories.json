@@ -1,6 +1,90 @@
 {
- "updated": "2026-12-13T09:43:41.115Z",
+ "updated": "2026-12-14T02:34:28.169Z",
  "stories": [
+  {
+   "headline": "Hail up to 4 inches reported in Texas as severe storms moved through",
+   "dek": "Preliminary local storm reports logged 15 hail reports and one wind report, with no tornado reports.",
+   "topic": "severe",
+   "region": "Eastern Texas and Louisiana",
+   "importance": 3,
+   "paragraphs": [
+    "Preliminary local storm reports logged 15 hail reports and one wind report over the most recent 24 hours, according to the National Weather Service. The largest hail was 4 inches, in Trinity, Texas. Texas and Louisiana had the most reports, and no tornado reports were logged.",
+    "The NOAA Storm Prediction Center has a Slight Risk of severe thunderstorms for parts of eastern Texas into the lower Mississippi Valley tonight. Its outlook gives a 15% chance of severe hail and a 15% chance of severe wind, with a 5% chance of tornadoes.",
+    "Storm reports are preliminary and may change as they are verified. Residents should follow their local National Weather Service office and local officials."
+   ],
+   "id": "2026-12-14-hail-up-to-4-inches-reported-in-texas-as-severe-storms-moved-through",
+   "published": "2026-12-14T02:34:11.829Z",
+   "sourceLinks": [
+    {
+     "name": "National Weather Service local storm reports (via the Iowa Environmental Mesonet)",
+     "url": "https://mesonet.agron.iastate.edu/lsr/"
+    },
+    {
+     "name": "NOAA Storm Prediction Center",
+     "url": "https://www.spc.noaa.gov/products/outlook/"
+    },
+    {
+     "name": "National Weather Service active alerts",
+     "url": "https://www.weather.gov/alerts"
+    }
+   ]
+  },
+  {
+   "headline": "Heavy snow falls in Oregon and Montana as storm system moves in",
+   "dek": "Elgin, Oregon, reported 13.5 inches, the largest snowfall total in the briefing.",
+   "topic": "winter",
+   "region": "the Cascades and the Northern Rockies",
+   "importance": 3,
+   "paragraphs": [
+    "Snow fell across the Pacific Northwest and Northern Rockies, with 244 places reporting at least an inch, 36 reporting at least six inches and one reporting a foot or more, according to local storm reports.",
+    "The largest reported totals were 13.5 inches in Elgin, Oregon; 11 inches at Pecos National His, New Mexico; and 10 inches each in Basin, Montana, Glorieta, New Mexico, and Dayton, Oregon.",
+    "The National Weather Service has Winter Storm Warnings and Winter Weather Advisories in place over parts of the Cascades and the Northern Intermountain Region. Forecasters say the snow will continue into Tuesday, when rain along the Northwest coast changes over to snow at higher elevations."
+   ],
+   "id": "2026-12-14-heavy-snow-falls-in-oregon-and-montana-as-storm-system-moves-in",
+   "published": "2026-12-14T02:34:11.829Z",
+   "sourceLinks": [
+    {
+     "name": "National Weather Service local storm reports (via the Iowa Environmental Mesonet)",
+     "url": "https://mesonet.agron.iastate.edu/lsr/"
+    },
+    {
+     "name": "NOAA Weather Prediction Center",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
+    },
+    {
+     "name": "National Weather Service active alerts",
+     "url": "https://www.weather.gov/alerts"
+    }
+   ]
+  },
+  {
+   "headline": "Florida faces severe storms and flash flood risk into Monday",
+   "dek": "The Storm Prediction Center has a Slight Risk of severe storms over Florida, and the Weather Prediction Center warns of localized flash flooding.",
+   "topic": "flood",
+   "region": "Florida and the Southeast",
+   "importance": 3,
+   "paragraphs": [
+    "The NOAA Storm Prediction Center has a Slight Risk, level 2 of 5, for strong thunderstorms over parts of central and northern Florida late Sunday evening and overnight. The storms could bring tornadoes and damaging wind gusts, and the threat is expected to continue on Monday.",
+    "The NOAA Weather Prediction Center has a Slight Risk, level 2 of 4, of excessive rainfall over the Eastern Gulf Coast and Southeast on Sunday, and from the Carolina coast into Florida on Monday. The agency said the heavy rain could cause localized flash flooding in urban areas, on roads, along small streams and in low-lying areas.",
+    "Flood Watches are in effect in Florida, Georgia and North Carolina, and Coastal Flood Advisories have been issued in several states along the Atlantic and Gulf coasts. Residents should follow their local National Weather Service office and local officials."
+   ],
+   "id": "2026-12-14-florida-faces-severe-storms-and-flash-flood-risk-into-monday",
+   "published": "2026-12-14T02:34:11.829Z",
+   "sourceLinks": [
+    {
+     "name": "NOAA Storm Prediction Center",
+     "url": "https://www.spc.noaa.gov/products/outlook/"
+    },
+    {
+     "name": "NOAA Weather Prediction Center",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
+    },
+    {
+     "name": "National Weather Service active alerts",
+     "url": "https://www.weather.gov/alerts"
+    }
+   ]
+  },
   {
    "headline": "Heavy rain and flash flood risk spread across the South and Southeast",
    "dek": "The Weather Prediction Center forecasts 3 to 5 inches of rain along the Florida Panhandle, northern Florida and the Southeast Coast through Tuesday morning.",
@@ -959,107 +1043,6 @@
    ],
    "id": "2026-12-07-aspen-acres-and-grasshopper-fires-are-nearly-fully-contained",
    "published": "2026-12-07T03:37:20.652Z",
-   "sourceLinks": [
-    {
-     "name": "National Interagency Fire Center",
-     "url": "https://www.nifc.gov/fire-information"
-    }
-   ]
-  },
-  {
-   "headline": "Severe storms and flash flood threat hit the Tennessee Valley and Southeast",
-   "dek": "The Storm Prediction Center has issued an Enhanced Risk, level 3 of 5, for severe thunderstorms there on Sunday.",
-   "topic": "severe",
-   "region": "the Tennessee Valley and Southeast",
-   "importance": 5,
-   "paragraphs": [
-    "The Storm Prediction Center has issued an Enhanced Risk, level 3 of 5, for severe thunderstorms over parts of the Tennessee Valley and Southeast on Sunday. Thunderstorms capable of tornadoes and wind damage are expected into the evening, mainly across parts of the Tennessee Valley to southern Appalachians, and severe storms are also possible later Sunday afternoon and tonight across the Ohio Valley.",
-    "For its Day 1 outlook, the center gave tornadoes a 10% chance, wind 30% and hail 5%. The main hazards are strong to damaging winds and a couple of tornadoes embedded within supercells, along with damaging straight-line winds in a squall line moving east across the Appalachians toward the Mid-Atlantic coast.",
-    "The Weather Prediction Center said moisture-rich air will converge ahead of a cold front, and storms could produce 2 to 3 inches of rain in a relatively short period, likely leading to scattered flash flooding in urban areas, on roads, along small streams and in low-lying areas. Local National Weather Service offices have issued Flood Watches across the Tennessee and Ohio valleys.",
-    "National Weather Service alerts currently include 5 tornado warnings and 5 severe thunderstorm warnings in Alabama, 5 flash flood warnings in Tennessee and Alabama, and 5 tornado watches in Alabama, Mississippi, Georgia, North Carolina and Tennessee. Residents should follow their local National Weather Service office and local officials. The Weather Prediction Center advised: turn around, don't drown.",
-    "Storm reports from the day were not available in the data gathered for this report, so the figures here are forecasts and active alerts, not confirmed damage."
-   ],
-   "id": "2026-12-06-severe-storms-and-flash-flood-threat-hit-the-tennessee-valley-and-sout",
-   "published": "2026-12-06T19:25:01.969Z",
-   "sourceLinks": [
-    {
-     "name": "NOAA Storm Prediction Center",
-     "url": "https://www.spc.noaa.gov/products/outlook/"
-    },
-    {
-     "name": "NOAA Weather Prediction Center",
-     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
-    },
-    {
-     "name": "National Weather Service active alerts",
-     "url": "https://www.weather.gov/alerts"
-    }
-   ]
-  },
-  {
-   "headline": "Heavy snow and gusty winds bring winter storm conditions to Colorado",
-   "dek": "Up to 4 to 8 additional inches of snow is forecast for higher terrain on the Palmer Divide through Sunday afternoon.",
-   "topic": "winter",
-   "region": "Colorado, Wyoming and the High Plains",
-   "importance": 4,
-   "paragraphs": [
-    "The Weather Prediction Center said upper-level energy over the Rockies will keep snow falling across mountain ranges in Wyoming and Colorado and into the High Plains of western Nebraska, western Kansas and Colorado.",
-    "An additional 4 to 8 inches of snow is expected in higher terrain across the Palmer Divide in Colorado, with gusty winds near 50 mph, which will result in winter storm conditions through Sunday afternoon. National Weather Service alerts show 2 Winter Storm Warnings active in Colorado.",
-    "Farther east on the High Plains, winter weather advisories are in effect, with a few inches of snow possible along with strong winds. The Weather Prediction Center urged caution for anyone traveling across these areas today."
-   ],
-   "id": "2026-12-06-heavy-snow-and-gusty-winds-bring-winter-storm-conditions-to-colorado",
-   "published": "2026-12-06T19:25:01.969Z",
-   "sourceLinks": [
-    {
-     "name": "NOAA Weather Prediction Center",
-     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
-    },
-    {
-     "name": "National Weather Service active alerts",
-     "url": "https://www.weather.gov/alerts"
-    }
-   ]
-  },
-  {
-   "headline": "Wind advisories active across the Northeast and Mid-Atlantic",
-   "dek": "National Weather Service alerts show 24 Wind Advisories in states from New England to Virginia, plus California and Texas.",
-   "topic": "wind",
-   "region": "the Northeast and Mid-Atlantic",
-   "importance": 3,
-   "paragraphs": [
-    "National Weather Service alerts show 24 Wind Advisories active, in Connecticut, New Jersey, New York, Delaware, Maryland, Pennsylvania, Vermont, Massachusetts, Virginia and West Virginia, as well as California and Texas. A High Wind Warning is also active in Pennsylvania.",
-    "The Weather Prediction Center said the squall line will move east across the Appalachian mountains toward the Mid-Atlantic coast later Sunday, where the risk for damaging winds is likely to persist into the evening.",
-    "Coastal flood advisories are active in Massachusetts, Rhode Island, New York and Connecticut, and coastal flood statements are in effect in New York and New Jersey, according to National Weather Service alerts."
-   ],
-   "id": "2026-12-06-wind-advisories-active-across-the-northeast-and-mid-atlantic",
-   "published": "2026-12-06T19:25:01.969Z",
-   "sourceLinks": [
-    {
-     "name": "NOAA Weather Prediction Center",
-     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
-    },
-    {
-     "name": "National Weather Service active alerts",
-     "url": "https://www.weather.gov/alerts"
-    },
-    {
-     "name": "NOAA Storm Prediction Center",
-     "url": "https://www.spc.noaa.gov/products/outlook/"
-    }
-   ]
-  },
-  {
-   "headline": "Two large Western wildfires near full containment",
-   "dek": "The Aspen Acres Fire in Colorado is 96% contained and the Grasshopper Fire in Oregon is 98% contained.",
-   "topic": "fire",
-   "region": "Colorado and Oregon",
-   "importance": 2,
-   "paragraphs": [
-    "The National Interagency Fire Center reports the Aspen Acres Fire in Colorado has burned 102,007 acres and is 96% contained.",
-    "The Grasshopper Fire in Oregon has burned 93,972 acres and is 98% contained. The Willow Fire in Colorado has burned 7,359 acres and is 92% contained, and the Bee Haven (2) (24-06) Fire in Florida has burned 2,060 acres and is 90% contained."
-   ],
-   "id": "2026-12-06-two-large-western-wildfires-near-full-containment",
-   "published": "2026-12-06T19:25:01.969Z",
    "sourceLinks": [
     {
      "name": "National Interagency Fire Center",
