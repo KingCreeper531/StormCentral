@@ -1,6 +1,102 @@
 {
- "updated": "2026-12-14T10:02:49.513Z",
+ "updated": "2026-12-15T08:50:11.257Z",
  "stories": [
+  {
+   "headline": "Heavy rain raises flash flood threat for South Florida on Tuesday",
+   "dek": "The Weather Prediction Center has a Slight Risk of Excessive Rainfall in effect for South and southwest Florida.",
+   "topic": "flood",
+   "region": "South Florida",
+   "importance": 4,
+   "paragraphs": [
+    "The Weather Prediction Center has a Slight Risk of Excessive Rainfall, level 2 of 4, in effect for South and southwest Florida. Bands of heavy rain-producing storms could cause scattered instances of flash flooding as a front moves slowly through the state.",
+    "National Weather Service alerts for Florida include four Flood Warnings and four Flood Watches. The Weather Prediction Center said greater moisture and instability will keep the heavy rain in the forecast for South Florida.",
+    "The Storm Prediction Center's Day 1 outlook places southern Florida and the Mid Atlantic in a Marginal Risk for strong thunderstorms with at least some risk of damaging wind gusts and perhaps a couple of tornadoes today into this evening, with a 2% tornado chance and a 5% wind chance. Storm reports were not available in today's gathering. Residents should follow their local National Weather Service office and local officials."
+   ],
+   "id": "2026-12-15-heavy-rain-raises-flash-flood-threat-for-south-florida-on-tuesday",
+   "published": "2026-12-15T08:49:24.000Z",
+   "sourceLinks": [
+    {
+     "name": "NOAA Weather Prediction Center",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
+    },
+    {
+     "name": "National Weather Service active alerts",
+     "url": "https://www.weather.gov/alerts"
+    },
+    {
+     "name": "NOAA Storm Prediction Center",
+     "url": "https://www.spc.noaa.gov/products/outlook/"
+    }
+   ]
+  },
+  {
+   "headline": "Snow to spread into Upstate New York and Interior New England Wednesday",
+   "dek": "Totals of 2-4 inches are possible, potentially locally much heavier, particularly at higher elevations.",
+   "topic": "winter",
+   "region": "Upstate New York and Interior New England",
+   "importance": 3,
+   "paragraphs": [
+    "A strengthening upper-low over the Great Lakes will bring more widespread, heavier snowfall into portions of Upstate New York and Interior New England on Wednesday, the Weather Prediction Center said.",
+    "On Tuesday, snow showers will focus downwind of the Lower Great Lakes and into the Appalachians, with some light to moderate accumulations possible. Scattered snow showers across the Great Lakes and Ohio Valley may also lead to light accumulations.",
+    "The passing cold front has brought much chillier, more seasonable temperatures for mid-December to most of the eastern U.S. Forecast highs through mid-week are in the 20s and 30s for the Midwest and Great Lakes and 40s and 50s for the Southeast."
+   ],
+   "id": "2026-12-15-snow-to-spread-into-upstate-new-york-and-interior-new-england-wednesda",
+   "published": "2026-12-15T08:49:24.000Z",
+   "sourceLinks": [
+    {
+     "name": "NOAA Weather Prediction Center",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
+    },
+    {
+     "name": "National Weather Service active alerts",
+     "url": "https://www.weather.gov/alerts"
+    }
+   ]
+  },
+  {
+   "headline": "Moderate to heavy mountain snow continues across the West",
+   "dek": "The heaviest totals are expected in ranges of the northern Rockies, according to the Weather Prediction Center.",
+   "topic": "winter",
+   "region": "the Pacific Northwest, Great Basin and Rockies",
+   "importance": 3,
+   "paragraphs": [
+    "Periods of moderate to heavy snow will continue across higher mountain elevations of the Pacific Northwest and the Great Basin and Rockies on Tuesday, with the heaviest totals in ranges of the northern Rockies.",
+    "The snow will continue into Wednesday for the Cascades as another upper-wave approaches. Most precipitation should be limited to the mountains, but a scattered wintry mix is possible at lower elevations of the Interior West. Rain is expected for coastal and lower elevations of the Pacific Northwest, particularly Wednesday.",
+    "National Weather Service alerts include four High Wind Warnings in Wyoming and Montana, along with winter weather advisories in several states."
+   ],
+   "id": "2026-12-15-moderate-to-heavy-mountain-snow-continues-across-the-west",
+   "published": "2026-12-15T08:49:24.000Z",
+   "sourceLinks": [
+    {
+     "name": "NOAA Weather Prediction Center",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
+    },
+    {
+     "name": "National Weather Service active alerts",
+     "url": "https://www.weather.gov/alerts"
+    }
+   ]
+  },
+  {
+   "headline": "Aspen Acres Fire in Colorado is 96% contained",
+   "dek": "The fire has burned 102,007 acres, according to the National Interagency Fire Center.",
+   "topic": "fire",
+   "region": "Colorado",
+   "importance": 2,
+   "paragraphs": [
+    "The Aspen Acres Fire in Colorado has burned 102,007 acres and is 96% contained, according to the National Interagency Fire Center.",
+    "The Bench Fire in Oregon has burned 67,071 acres and is 90% contained. In Washington, the Border 2 Fire has burned 9,108 acres and is 74% contained, and the Luna Fire has burned 8,553 acres and is 42% contained.",
+    "In Florida, the Bee Haven (2) (24-06) Fire has burned 2,060 acres and is 90% contained."
+   ],
+   "id": "2026-12-15-aspen-acres-fire-in-colorado-is-96-contained",
+   "published": "2026-12-15T08:49:24.000Z",
+   "sourceLinks": [
+    {
+     "name": "National Interagency Fire Center",
+     "url": "https://www.nifc.gov/fire-information"
+    }
+   ]
+  },
   {
    "headline": "Flash flooding and severe storms threaten central Florida",
    "dek": "The Weather Prediction Center has put part of central Florida under a Moderate Risk of excessive rainfall.",
@@ -967,154 +1063,6 @@
     {
      "name": "National Weather Service local storm reports (via the Iowa Environmental Mesonet)",
      "url": "https://mesonet.agron.iastate.edu/lsr/"
-    }
-   ]
-  },
-  {
-   "headline": "High wind warnings cover Montana and Wyoming as gusty winds spread across the West",
-   "dek": "The National Weather Service had nine High Wind Warnings in effect in Montana and Wyoming on Tuesday, with eight Wind Advisories in four states.",
-   "topic": "wind",
-   "region": "Montana and Wyoming",
-   "importance": 3,
-   "paragraphs": [
-    "High Wind Warnings were in effect for nine alerts in Montana and Wyoming on Tuesday, according to National Weather Service active alerts.",
-    "Wind Advisories covered eight alerts in Idaho, Washington, Oregon and Montana. Two High Wind Watches were in effect in Montana and Alaska.",
-    "The wind alerts are part of 38 active National Weather Service alerts nationwide. Anyone in a warned area should follow their local National Weather Service office and local officials."
-   ],
-   "id": "2026-12-08-high-wind-warnings-cover-montana-and-wyoming-as-gusty-winds-spread-acr",
-   "published": "2026-12-08T07:45:39.588Z",
-   "sourceLinks": [
-    {
-     "name": "National Weather Service active alerts",
-     "url": "https://www.weather.gov/alerts"
-    }
-   ]
-  },
-  {
-   "headline": "Heavy mountain snow in Colorado, with 23.8 inches reported at Aspen Park",
-   "dek": "Preliminary reports show 21 inches at Evergreen and 14.5 inches at Floyd Hill over the 24 hours ending Tuesday morning.",
-   "topic": "winter",
-   "region": "Colorado",
-   "importance": 3,
-   "paragraphs": [
-    "Snow fell heavily across the Colorado mountains over the 24 hours ending Tuesday morning. The largest preliminary total was 23.8 inches at Aspen Park.",
-    "Evergreen reported 21 inches, Floyd Hill 14.5 inches, Kittredge 14 inches and Brookvale 13.9 inches. These storm reports are preliminary.",
-    "In all, 144 places reported at least an inch of snow, 21 reported six inches or more, and nine reported a foot or more."
-   ],
-   "id": "2026-12-08-heavy-mountain-snow-in-colorado-with-23-8-inches-reported-at-aspen-par",
-   "published": "2026-12-08T07:45:39.588Z",
-   "sourceLinks": [
-    {
-     "name": "National Weather Service local storm reports (via the Iowa Environmental Mesonet)",
-     "url": "https://mesonet.agron.iastate.edu/lsr/"
-    }
-   ]
-  },
-  {
-   "headline": "Three large wildfires near full containment in Colorado, Oregon and Florida",
-   "dek": "The Aspen Acres Fire in Colorado has burned 102,007 acres and is 96% contained, according to the National Interagency Fire Center.",
-   "topic": "fire",
-   "region": "Colorado, Oregon and Florida",
-   "importance": 2,
-   "paragraphs": [
-    "The Aspen Acres Fire in Colorado has burned 102,007 acres and is 96% contained, according to the National Interagency Fire Center.",
-    "The Grasshopper Fire in Oregon has burned 93,972 acres and is 98% contained. The Bee Haven (2) (24-06) Fire in Florida has burned 2,060 acres and is 90% contained.",
-    "Containment figures are from the National Interagency Fire Center's latest report."
-   ],
-   "id": "2026-12-08-three-large-wildfires-near-full-containment-in-colorado-oregon-and-flo",
-   "published": "2026-12-08T07:45:39.588Z",
-   "sourceLinks": [
-    {
-     "name": "National Interagency Fire Center",
-     "url": "https://www.nifc.gov/fire-information"
-    }
-   ]
-  },
-  {
-   "headline": "Colorado mountain towns report up to 23.8 inches of snow",
-   "dek": "Aspen Park recorded the day's largest total, and 11 places nationwide reached a foot.",
-   "topic": "winter",
-   "region": "Colorado",
-   "importance": 3,
-   "paragraphs": [
-    "Mountain communities in Colorado received the heaviest snow in the day's briefing, with Aspen Park reporting 23.8 inches and Evergreen reporting 21 inches over the 24-hour window.",
-    "Floyd Hill reported 14.5 inches, Kittredge reported 14 inches and Brookvale reported 13.9 inches.",
-    "Nationally, 278 places reported at least an inch of snow and 52 reported six inches or more. These totals come from preliminary local reports."
-   ],
-   "id": "2026-12-08-colorado-mountain-towns-report-up-to-23-8-inches-of-snow",
-   "published": "2026-12-08T00:38:49.409Z",
-   "sourceLinks": [
-    {
-     "name": "National Weather Service local storm reports (via the Iowa Environmental Mesonet)",
-     "url": "https://mesonet.agron.iastate.edu/lsr/"
-    }
-   ]
-  },
-  {
-   "headline": "Preliminary reports include one tornado in Michigan and 44 wind reports",
-   "dek": "The Storm Prediction Center's Marginal Risk covers far northern Florida and the coastal Southeast today.",
-   "topic": "severe",
-   "region": "The eastern U.S., led by Pennsylvania and Kentucky",
-   "importance": 3,
-   "paragraphs": [
-    "Local storm reports logged 1 tornado, in Michigan, and 44 wind reports over the 24 hours covered by the briefing. Pennsylvania, Kentucky, South Carolina and Georgia had the most reports. No hail reports were logged. These reports are preliminary.",
-    "The Storm Prediction Center's day 1 outlook places North Florida and the immediate coastal Southeast under a Marginal Risk, the lowest severe category. It said a few strong or locally severe storms remain possible, with a 5 percent wind probability and no tornado or hail probability.",
-    "The Storm Prediction Center forecasts no thunderstorms for day 2 or day 3."
-   ],
-   "id": "2026-12-08-preliminary-reports-include-one-tornado-in-michigan-and-44-wind-report",
-   "published": "2026-12-08T00:38:49.409Z",
-   "sourceLinks": [
-    {
-     "name": "National Weather Service local storm reports (via the Iowa Environmental Mesonet)",
-     "url": "https://mesonet.agron.iastate.edu/lsr/"
-    },
-    {
-     "name": "NOAA Storm Prediction Center",
-     "url": "https://www.spc.noaa.gov/products/outlook/"
-    }
-   ]
-  },
-  {
-   "headline": "Pacific storms to bring rain and high-elevation snow to the Northwest",
-   "dek": "The Weather Prediction Center said no single storm is significantly imposing, but the series will bring wet weather.",
-   "topic": "winter",
-   "region": "The Olympics, Cascades and northern Rockies",
-   "importance": 2,
-   "paragraphs": [
-    "The Weather Prediction Center said a parade of Pacific storms will come ashore through the period, bringing unsettled, wet weather and higher-elevation snow across the Olympics and Cascades, and eventually into the northern Rockies.",
-    "The center said modest atmospheric river parameters suggest a few inches of rainfall, with spotty flooding concerns. Because the basins are mostly dry after the summer and fall, it said flooding is more likely to be limited to typical, known problem areas.",
-    "National Weather Service alerts for the day included one Flood Watch in Washington and one Winter Weather Advisory in Montana."
-   ],
-   "id": "2026-12-08-pacific-storms-to-bring-rain-and-high-elevation-snow-to-the-northwest",
-   "published": "2026-12-08T00:38:49.409Z",
-   "sourceLinks": [
-    {
-     "name": "NOAA Weather Prediction Center",
-     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
-    },
-    {
-     "name": "National Weather Service active alerts",
-     "url": "https://www.weather.gov/alerts"
-    }
-   ]
-  },
-  {
-   "headline": "Aspen Acres and Grasshopper fires are nearly fully contained",
-   "dek": "The Aspen Acres Fire in Colorado is 96 percent contained, and the Grasshopper Fire in Oregon is 98 percent contained.",
-   "topic": "fire",
-   "region": "Colorado, Oregon and Florida",
-   "importance": 2,
-   "paragraphs": [
-    "The Aspen Acres Fire in Colorado has burned 102,007 acres and is 96 percent contained, according to the National Interagency Fire Center.",
-    "The Grasshopper Fire in Oregon has burned 93,972 acres and is 98 percent contained.",
-    "The Bee Haven (2) (24-06) Fire in Florida has burned 2,060 acres and is 90 percent contained."
-   ],
-   "id": "2026-12-08-aspen-acres-and-grasshopper-fires-are-nearly-fully-contained",
-   "published": "2026-12-08T00:38:49.409Z",
-   "sourceLinks": [
-    {
-     "name": "National Interagency Fire Center",
-     "url": "https://www.nifc.gov/fire-information"
     }
    ]
   }
