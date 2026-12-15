@@ -1,6 +1,49 @@
 {
- "updated": "2026-12-15T08:50:11.257Z",
+ "updated": "2026-12-15T16:05:19.435Z",
  "stories": [
+  {
+   "headline": "Heavy mountain snow continues in the Pacific Northwest and Rockies",
+   "dek": "Preliminary reports show 14.2 inches at Eagle River, Alaska, and 11 inches at Santa Fe Ski Area, New Mexico.",
+   "topic": "winter",
+   "region": "the Pacific Northwest, Great Basin and Rockies",
+   "importance": 3,
+   "paragraphs": [
+    "Moderate to heavy snow continued across higher mountain elevations of the Pacific Northwest and the Great Basin and Rockies on Tuesday, according to the Weather Prediction Center. The heaviest totals are expected in ranges of the northern Rockies, and snow will continue into Wednesday for the Cascades.",
+    "In the 24 hours ending Tuesday afternoon, 389 places reported at least an inch of snow, 49 reported at least six inches, and two reported a foot or more. The largest preliminary reports were 14.2 inches at Eagle River, Alaska, 12 inches in Anchorage, 11 inches at Santa Fe Ski Area, New Mexico, 10.5 inches at Mosquito Lake, Alaska, and 10 inches at Cooke City, Montana.",
+    "Most of the precipitation should be limited to the mountains, but a scattered wintry mix is possible at lower elevations of the Interior West."
+   ],
+   "id": "2026-12-15-heavy-mountain-snow-continues-in-the-pacific-northwest-and-rockies",
+   "published": "2026-12-15T16:05:01.934Z",
+   "sourceLinks": [
+    {
+     "name": "NOAA Weather Prediction Center",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
+    },
+    {
+     "name": "National Weather Service local storm reports (via the Iowa Environmental Mesonet)",
+     "url": "https://mesonet.agron.iastate.edu/lsr/"
+    }
+   ]
+  },
+  {
+   "headline": "Large wildfires in Colorado and Oregon near full containment",
+   "dek": "The Aspen Acres Fire in Colorado is 96 percent contained and the Bench Fire in Oregon is 90 percent contained.",
+   "topic": "fire",
+   "region": "Colorado and Oregon",
+   "importance": 2,
+   "paragraphs": [
+    "According to the National Interagency Fire Center, the Aspen Acres Fire in Colorado has burned 102,007 acres and is 96 percent contained.",
+    "The Bench Fire in Oregon has burned 67,071 acres and is 90 percent contained."
+   ],
+   "id": "2026-12-15-large-wildfires-in-colorado-and-oregon-near-full-containment",
+   "published": "2026-12-15T16:05:01.934Z",
+   "sourceLinks": [
+    {
+     "name": "National Interagency Fire Center",
+     "url": "https://www.nifc.gov/fire-information"
+    }
+   ]
+  },
   {
    "headline": "Heavy rain raises flash flood threat for South Florida on Tuesday",
    "dek": "The Weather Prediction Center has a Slight Risk of Excessive Rainfall in effect for South and southwest Florida.",
