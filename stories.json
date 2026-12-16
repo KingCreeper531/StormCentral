@@ -1,6 +1,102 @@
 {
- "updated": "2026-12-16T05:07:18.637Z",
+ "updated": "2026-12-16T09:53:53.253Z",
  "stories": [
+  {
+   "headline": "Snow forecast for upstate New York and interior New England as low pressure strengthens",
+   "dek": "The Weather Prediction Center expects 3 to 6 inches of snow, locally up to a foot in higher mountains.",
+   "topic": "winter",
+   "region": "Upstate New York and interior New England",
+   "importance": 3,
+   "paragraphs": [
+    "The NOAA Weather Prediction Center said a strengthening low pressure system would bring moderate to locally heavy snow to portions of Upstate New York and interior New England on Wednesday. Snow totals of 3 to 6 inches are expected, with locally up to a foot for higher mountain elevations.",
+    "Moisture is wrapping around the deepening low. Lingering snow is possible in cold northwesterly flow across the Lower Great Lakes and central Appalachians, with some light accumulations. Moderate rain continues along coastal New England, with a possible brief change to a wintry mix tonight before precipitation ends by Thursday morning.",
+    "National Weather Service active alerts include a Winter Storm Warning in Vermont and Winter Weather Advisories in Iowa, Illinois, New York, Nebraska and Michigan. People in affected areas should follow their local National Weather Service office and local officials."
+   ],
+   "id": "2026-12-16-snow-forecast-for-upstate-new-york-and-interior-new-england-as-low-pre",
+   "published": "2026-12-16T09:53:35.174Z",
+   "sourceLinks": [
+    {
+     "name": "NOAA Weather Prediction Center",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
+    },
+    {
+     "name": "National Weather Service active alerts",
+     "url": "https://www.weather.gov/alerts"
+    }
+   ]
+  },
+  {
+   "headline": "Freeze reaches the Gulf Coast as cold air settles over the Southeast",
+   "dek": "Highs in the Southeast will reach only the 40s and 50s, including much of Florida.",
+   "topic": "winter",
+   "region": "the Southeast and the Gulf Coast",
+   "importance": 2,
+   "paragraphs": [
+    "Behind a cold front, the Weather Prediction Center said below-average temperatures will continue across the Southeast. The likely first freeze of the season is expected along the Gulf Coast after a chilly morning.",
+    "Highs will only warm into the 40s and 50s for the Southeast, including for much of Florida. Conditions are forecast to moderate a few degrees into Thursday.",
+    "National Weather Service alerts include Freeze Warnings in Florida and Georgia, Freeze Watches in Louisiana, Mississippi, Alabama, Florida and Georgia, and Frost Advisories in Florida and Georgia. People should follow their local National Weather Service office and local officials."
+   ],
+   "id": "2026-12-16-freeze-reaches-the-gulf-coast-as-cold-air-settles-over-the-southeast",
+   "published": "2026-12-16T09:53:35.174Z",
+   "sourceLinks": [
+    {
+     "name": "NOAA Weather Prediction Center",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
+    },
+    {
+     "name": "National Weather Service active alerts",
+     "url": "https://www.weather.gov/alerts"
+    }
+   ]
+  },
+  {
+   "headline": "Preliminary reports show a 65 mph gust at Seminoe Dam, Wyoming",
+   "dek": "Local storm reports logged eight wind reports and no tornado or hail reports in the past 24 hours.",
+   "topic": "wind",
+   "region": "Wyoming, Virginia and South Carolina",
+   "importance": 2,
+   "paragraphs": [
+    "Preliminary National Weather Service local storm reports for the 24 hours ending this morning include eight wind reports, with no tornado or hail reports. The strongest gust reported was 65 mph at Seminoe Dam, Wyoming.",
+    "The most reports came from Wyoming, Virginia and South Carolina. Storm reports are preliminary and may change as they are verified.",
+    "The NOAA Storm Prediction Center's Day 1 outlook shows no tornado, wind or hail risk. Wind Advisories are active in several states, including Washington, Oregon and Texas, and two High Wind Warnings are in effect in Colorado."
+   ],
+   "id": "2026-12-16-preliminary-reports-show-a-65-mph-gust-at-seminoe-dam-wyoming",
+   "published": "2026-12-16T09:53:35.174Z",
+   "sourceLinks": [
+    {
+     "name": "National Weather Service local storm reports (via the Iowa Environmental Mesonet)",
+     "url": "https://mesonet.agron.iastate.edu/lsr/"
+    },
+    {
+     "name": "NOAA Storm Prediction Center",
+     "url": "https://www.spc.noaa.gov/products/outlook/"
+    },
+    {
+     "name": "National Weather Service active alerts",
+     "url": "https://www.weather.gov/alerts"
+    }
+   ]
+  },
+  {
+   "headline": "Aspen Acres and Bench fires are 96% and 90% contained",
+   "dek": "The Aspen Acres Fire in Colorado has burned 102,007 acres, and the Bench Fire in Oregon has burned 67,071 acres.",
+   "topic": "fire",
+   "region": "Colorado and Oregon",
+   "importance": 2,
+   "paragraphs": [
+    "According to the National Interagency Fire Center, the Aspen Acres Fire in Colorado has burned 102,007 acres and is 96% contained.",
+    "The Bench Fire in Oregon has burned 67,071 acres and is 90% contained. In Washington, the Border 2 Fire has burned 9,108 acres and is 74% contained, and the Luna Fire has burned 8,553 acres and is 42% contained.",
+    "In Florida, the Bee Haven (2) (24-06) Fire has burned 2,060 acres and is 90% contained."
+   ],
+   "id": "2026-12-16-aspen-acres-and-bench-fires-are-96-and-90-contained",
+   "published": "2026-12-16T09:53:35.174Z",
+   "sourceLinks": [
+    {
+     "name": "National Interagency Fire Center",
+     "url": "https://www.nifc.gov/fire-information"
+    }
+   ]
+  },
   {
    "headline": "Heavy snow and strong winds forecast for Vermont, New Hampshire and Maine",
    "dek": "Winter Storm Warnings cover portions of Maine, and Winter Weather Advisories are active across New England.",
@@ -1069,51 +1165,6 @@
     {
      "name": "National Interagency Fire Center",
      "url": "https://www.nifc.gov/fire-information"
-    }
-   ]
-  },
-  {
-   "headline": "Heavy rain and mountain snow forecast for the Northwest as two fronts arrive",
-   "dek": "The Weather Prediction Center sees 3-6 inches of rain on the Olympic Peninsula, where flooding could develop.",
-   "topic": "flood",
-   "region": "Washington State and the Pacific Northwest",
-   "importance": 4,
-   "paragraphs": [
-    "Rounds of rain and mountain snow are forecast for the Pacific Northwest through Thursday, according to the NOAA Weather Prediction Center. Persistent, moderate rain is likely for Washington State, with lighter rain into Oregon.",
-    "Total rainfall of 3-6 inches across the Olympic Peninsula could lead to flooding, the center said, and it has issued marginal risks of excessive rainfall there for Wednesday and Thursday.",
-    "Winter Storm Watches are in place for the Cascades by Thursday, when a second, stronger cold front arrives. Total snowfall over the next couple of days is forecast to be over a foot in higher elevations of the Cascades and generally 4-7 inches in the northern Rockies of Montana and Idaho.",
-    "Winter Weather Advisories, High Wind Warnings and Wind Advisories were in effect across the northern Cascades to western Montana, according to National Weather Service alerts."
-   ],
-   "id": "2026-12-09-heavy-rain-and-mountain-snow-forecast-for-the-northwest-as-two-fronts-",
-   "published": "2026-12-09T06:50:42.477Z",
-   "sourceLinks": [
-    {
-     "name": "NOAA Weather Prediction Center",
-     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
-    },
-    {
-     "name": "National Weather Service active alerts",
-     "url": "https://www.weather.gov/alerts"
-    }
-   ]
-  },
-  {
-   "headline": "Northern Plains and Upper Midwest run well above normal temperatures",
-   "dek": "Highs in the 40s are running 15-20 degrees above normal for this time of year.",
-   "topic": "other",
-   "region": "the Dakotas and the Upper Midwest",
-   "importance": 2,
-   "paragraphs": [
-    "Highs in the 40s for the Dakotas, the Upper Midwest and the Upper Great Lakes are around 15-20 degrees above normal for this time of year, the Weather Prediction Center said.",
-    "A first cold front moving east from the Northwest will bring some rain and snow showers to the northern Plains tonight into Wednesday, and to the Upper Midwest and Great Lakes by Wednesday and Thursday.",
-    "Elsewhere, showers and clouds over the Southeast are keeping temperatures below normal, except in central and southern Florida, where highs will remain in the 80s."
-   ],
-   "id": "2026-12-09-northern-plains-and-upper-midwest-run-well-above-normal-temperatures",
-   "published": "2026-12-09T06:50:42.477Z",
-   "sourceLinks": [
-    {
-     "name": "NOAA Weather Prediction Center",
-     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
     }
    ]
   }
