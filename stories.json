@@ -1,6 +1,102 @@
 {
- "updated": "2026-12-16T09:53:53.253Z",
+ "updated": "2026-12-16T20:23:00.359Z",
  "stories": [
+  {
+   "headline": "Atmospheric river to bring heavy rain and landslide risk to the Pacific Northwest",
+   "dek": "Heavy rain is forecast for western Washington and Oregon beginning Friday, with rising rivers and an increasing landslide risk into the weekend.",
+   "topic": "flood",
+   "region": "the Pacific Northwest",
+   "importance": 4,
+   "paragraphs": [
+    "An atmospheric river will bring heavy rain to western Washington and Oregon beginning Friday, the NOAA Weather Prediction Center said. After a weaker system on Thursday, the rain is expected to raise rivers and increase the risk of landslides into the weekend.",
+    "Heavy snow is forecast over the Cascades and northern Rockies, which could make mountain pass travel difficult to dangerous. The National Weather Service has Winter Storm Watches active in Washington, Montana and Idaho.",
+    "High surf and sneaker waves are expected along the coast. Anyone in the affected areas should follow their local National Weather Service office and local officials."
+   ],
+   "id": "2026-12-16-atmospheric-river-to-bring-heavy-rain-and-landslide-risk-to-the-pacifi",
+   "published": "2026-12-16T20:22:42.129Z",
+   "sourceLinks": [
+    {
+     "name": "NOAA Weather Prediction Center",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
+    },
+    {
+     "name": "National Weather Service active alerts",
+     "url": "https://www.weather.gov/alerts"
+    }
+   ]
+  },
+  {
+   "headline": "First accumulating snow of the season moves from the Upper Midwest to the Great Lakes",
+   "dek": "Snow-covered roads are expected to slow Thursday morning commutes in Minnesota, Iowa, Wisconsin and northern Illinois.",
+   "topic": "winter",
+   "region": "the Upper Midwest, Great Lakes and New England",
+   "importance": 3,
+   "paragraphs": [
+    "A fast-moving upper-level disturbance will bring the first accumulating snow of the season to many locations from the Upper Midwest into the western Great Lakes tonight, the Weather Prediction Center said. Totals should generally be light.",
+    "On Thursday the system will move through the Great Lakes and the Ohio and Tennessee Valleys, bringing light snow to Michigan and a mix of rain and snow farther south. Another round of lake-effect snow is expected east of the Great Lakes on Friday, with minor accumulations and slick spots possible.",
+    "In northern New England, rain is changing to snow this evening, with snow heavy at times and a coating possible all the way to the Maine coast. The snow and gusty westerly winds will make the evening commute hazardous and could cause isolated power outages. A Winter Storm Warning is active in Maine."
+   ],
+   "id": "2026-12-16-first-accumulating-snow-of-the-season-moves-from-the-upper-midwest-to-",
+   "published": "2026-12-16T20:22:42.129Z",
+   "sourceLinks": [
+    {
+     "name": "NOAA Weather Prediction Center",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
+    },
+    {
+     "name": "National Weather Service active alerts",
+     "url": "https://www.weather.gov/alerts"
+    }
+   ]
+  },
+  {
+   "headline": "Coldest night of the season so far expected for parts of the Carolinas",
+   "dek": "Frost and freezing temperatures will reach southeast Georgia and north Florida by Thursday morning.",
+   "topic": "winter",
+   "region": "the Carolinas and the Southeast",
+   "importance": 3,
+   "paragraphs": [
+    "Tonight is expected to be the coldest night of the season so far for parts of the Carolinas, the Weather Prediction Center said. Behind a cold front, chilly high pressure is settling over the East.",
+    "Frost and freezing temperatures will extend into southeast Georgia and north Florida by Thursday morning. A Freeze Warning is active in Georgia.",
+    "A reinforcing push of cold air should bring freezing temperatures to much of the interior Gulf Coast states on Friday and Saturday mornings. Anyone in the affected areas should follow their local National Weather Service office and local officials."
+   ],
+   "id": "2026-12-16-coldest-night-of-the-season-so-far-expected-for-parts-of-the-carolinas",
+   "published": "2026-12-16T20:22:42.129Z",
+   "sourceLinks": [
+    {
+     "name": "NOAA Weather Prediction Center",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
+    },
+    {
+     "name": "National Weather Service active alerts",
+     "url": "https://www.weather.gov/alerts"
+    }
+   ]
+  },
+  {
+   "headline": "Prolonged river flooding continues across parts of north and east-central Florida",
+   "dek": "Scattered showers will return to the southern Florida peninsula Thursday into Friday.",
+   "topic": "flood",
+   "region": "north and east-central Florida",
+   "importance": 3,
+   "paragraphs": [
+    "Prolonged river flooding continues across parts of north and east-central Florida, according to the Weather Prediction Center. Flood Warnings are active in Florida and Arkansas.",
+    "Hazardous surf and dangerous rip currents will persist along Florida's east coast. Rip Current Statements are active across Florida.",
+    "Scattered showers will return to the southern Florida peninsula Thursday into Friday. Anyone in the affected areas should follow their local National Weather Service office and local officials."
+   ],
+   "id": "2026-12-16-prolonged-river-flooding-continues-across-parts-of-north-and-east-cent",
+   "published": "2026-12-16T20:22:42.129Z",
+   "sourceLinks": [
+    {
+     "name": "NOAA Weather Prediction Center",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
+    },
+    {
+     "name": "National Weather Service active alerts",
+     "url": "https://www.weather.gov/alerts"
+    }
+   ]
+  },
   {
    "headline": "Snow forecast for upstate New York and interior New England as low pressure strengthens",
    "dek": "The Weather Prediction Center expects 3 to 6 inches of snow, locally up to a foot in higher mountains.",
