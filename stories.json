@@ -1,6 +1,102 @@
 {
- "updated": "2026-12-15T16:05:19.435Z",
+ "updated": "2026-12-16T05:07:18.637Z",
  "stories": [
+  {
+   "headline": "Heavy snow and strong winds forecast for Vermont, New Hampshire and Maine",
+   "dek": "Winter Storm Warnings cover portions of Maine, and Winter Weather Advisories are active across New England.",
+   "topic": "winter",
+   "region": "New England",
+   "importance": 4,
+   "paragraphs": [
+    "The Weather Prediction Center said a developing area of low pressure along a front near New England will bring locally heavy snow to Upstate New York, New England and Maine, with confidence growing for Vermont, New Hampshire and Maine.",
+    "Snowfall amounts will vary from a few inches in the valleys to eight to ten inches in higher elevations of the Green Mountains in Vermont, the White Mountains in New Hampshire and northward into Maine.",
+    "Strong winds on the back side of the low will make travel difficult. National Weather Service alerts show Winter Weather Advisories active in New England and Winter Storm Warnings active across portions of Maine. Follow your local National Weather Service office and local officials."
+   ],
+   "id": "2026-12-16-heavy-snow-and-strong-winds-forecast-for-vermont-new-hampshire-and-mai",
+   "published": "2026-12-16T05:07:01.441Z",
+   "sourceLinks": [
+    {
+     "name": "NOAA Weather Prediction Center",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
+    },
+    {
+     "name": "National Weather Service active alerts",
+     "url": "https://www.weather.gov/alerts"
+    }
+   ]
+  },
+  {
+   "headline": "Freeze warnings and watches spread across the Southeast as cold air settles in",
+   "dek": "Temperatures in the low 30s and upper 20s are forecast across much of the Deep South Wednesday morning.",
+   "topic": "winter",
+   "region": "the Southeast",
+   "importance": 3,
+   "paragraphs": [
+    "Temperatures have been dropping across the Southeast behind a seasonably strong cold front, the Weather Prediction Center said.",
+    "Wednesday morning temperatures are forecast to fall into the low 30s and upper 20s across much of the Deep South. Wednesday afternoon highs will be in the 40s and low 50s across the Southeast and the lower to middle 50s across Florida.",
+    "Thursday morning temperatures will cool again into the 20s and 30s across the Southeast, with central Florida a little warmer in the 40s and 50s. National Weather Service alerts show Freeze Warnings active in Florida and Georgia, Freeze Watches in Louisiana, Mississippi, Alabama, Florida and Georgia, and Frost Advisories in Florida and Georgia. Follow your local National Weather Service office and local officials."
+   ],
+   "id": "2026-12-16-freeze-warnings-and-watches-spread-across-the-southeast-as-cold-air-se",
+   "published": "2026-12-16T05:07:01.441Z",
+   "sourceLinks": [
+    {
+     "name": "NOAA Weather Prediction Center",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
+    },
+    {
+     "name": "National Weather Service active alerts",
+     "url": "https://www.weather.gov/alerts"
+    }
+   ]
+  },
+  {
+   "headline": "Snow squalls and high winds hit the Intermountain West and Plains",
+   "dek": "A Snow Squall Warning is in effect in Wyoming, and a preliminary gust of 65 mph was reported at Seminoe Dam, Wyoming.",
+   "topic": "wind",
+   "region": "the Intermountain West",
+   "importance": 3,
+   "paragraphs": [
+    "A front moving across Idaho, Montana and Wyoming is creating a risk of snow squalls, and the Weather Prediction Center said travel will be hazardous at times through Wednesday evening.",
+    "National Weather Service alerts include a Snow Squall Warning in Wyoming, High Wind Warnings in Colorado, Kansas and Utah, and Wind Advisories in Oregon, Texas, Oklahoma and South Dakota.",
+    "Preliminary local storm reports for the 24 hours ending early Wednesday included six wind reports. The strongest gust was 65 mph at Seminoe Dam, Wyoming. These storm reports are preliminary and have not been verified."
+   ],
+   "id": "2026-12-16-snow-squalls-and-high-winds-hit-the-intermountain-west-and-plains",
+   "published": "2026-12-16T05:07:01.441Z",
+   "sourceLinks": [
+    {
+     "name": "NOAA Weather Prediction Center",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
+    },
+    {
+     "name": "National Weather Service active alerts",
+     "url": "https://www.weather.gov/alerts"
+    },
+    {
+     "name": "National Weather Service local storm reports (via the Iowa Environmental Mesonet)",
+     "url": "https://mesonet.agron.iastate.edu/lsr/"
+    }
+   ]
+  },
+  {
+   "headline": "Aspen Acres Fire in Colorado is 96 percent contained",
+   "dek": "The Bench Fire in Oregon has burned 67,071 acres and is 90 percent contained.",
+   "topic": "fire",
+   "region": "the western U.S.",
+   "importance": 2,
+   "paragraphs": [
+    "The National Interagency Fire Center lists the Aspen Acres Fire in Colorado at 102,007 acres and 96 percent contained.",
+    "The Bench Fire in Oregon has burned 67,071 acres and is 90 percent contained. The Border 2 Fire in Washington is 74 percent contained at 9,108 acres, and the Luna Fire in Washington is 42 percent contained at 8,553 acres.",
+    "In Florida, the Bee Haven (2) (24-06) Fire covers 2,060 acres and is 90 percent contained."
+   ],
+   "id": "2026-12-16-aspen-acres-fire-in-colorado-is-96-percent-contained",
+   "published": "2026-12-16T05:07:01.441Z",
+   "sourceLinks": [
+    {
+     "name": "National Interagency Fire Center",
+     "url": "https://www.nifc.gov/fire-information"
+    }
+   ]
+  },
   {
    "headline": "Heavy mountain snow continues in the Pacific Northwest and Rockies",
    "dek": "Preliminary reports show 14.2 inches at Eagle River, Alaska, and 11 inches at Santa Fe Ski Area, New Mexico.",
@@ -1018,94 +1114,6 @@
     {
      "name": "NOAA Weather Prediction Center",
      "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
-    }
-   ]
-  },
-  {
-   "headline": "Heavy rain and mountain snow spread across the Northwest this week",
-   "dek": "Winter Storm Watches are in place for the Cascades by Thursday as a second cold front arrives.",
-   "topic": "winter",
-   "region": "the Pacific Northwest and northern Rockies",
-   "importance": 3,
-   "paragraphs": [
-    "Winter Weather Advisories and High Wind Warnings or Wind Advisories are in effect across the northern Cascades to western Montana through Tuesday evening, according to National Weather Service active alerts. The alerts include eight Winter Storm Watches in Oregon and Washington.",
-    "The National Weather Service's Weather Prediction Center said persistent, moderate rain is likely in Washington State, with lighter rain into Oregon. Total rainfall of 3 to 6 inches is possible across the Olympic Peninsula, which could lead to flooding. The center has Marginal Risks of excessive rainfall there for Wednesday and Thursday.",
-    "Total snowfall over the next couple of days is forecast to be over a foot in the higher elevations of the Cascades and generally 4 to 7 inches in the northern Rockies of Montana and Idaho. People in affected areas should follow their local National Weather Service office and local officials."
-   ],
-   "id": "2026-12-08-heavy-rain-and-mountain-snow-spread-across-the-northwest-this-week",
-   "published": "2026-12-08T22:30:09.967Z",
-   "sourceLinks": [
-    {
-     "name": "NOAA Weather Prediction Center",
-     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
-    },
-    {
-     "name": "National Weather Service active alerts",
-     "url": "https://www.weather.gov/alerts"
-    }
-   ]
-  },
-  {
-   "headline": "Cold front brings rain and snow to the northern Plains and Great Lakes",
-   "dek": "Precipitation is expected to reach the Ohio Valley and Mid-Atlantic by Thursday, with possible snow mixing in.",
-   "topic": "winter",
-   "region": "the northern Plains to the Great Lakes and Ohio Valley",
-   "importance": 2,
-   "paragraphs": [
-    "The Weather Prediction Center said a cold front that moved through the Northwest is forecast to continue eastward through the northern Plains tonight into Wednesday. It is expected to reach the Upper Midwest and Great Lakes by Wednesday and Thursday, with some rain and snow showers likely.",
-    "Showers are forecast across the Gulf Coast states through Wednesday. By Thursday, the influence of these systems combining will bring precipitation across the Ohio Valley to Mid-Atlantic, including possible snow mixing into the Ohio Valley and Appalachians.",
-    "Temperatures are running well above normal across the northern tier. Highs in the 40s for the Dakotas, Upper Midwest and Upper Great Lakes are around 15 to 20 degrees above normal for this time of year. The showers and clouds over the Southeast will keep temperatures below normal there, aside from central and southern Florida, where highs will remain in the 80s."
-   ],
-   "id": "2026-12-08-cold-front-brings-rain-and-snow-to-the-northern-plains-and-great-lakes",
-   "published": "2026-12-08T22:30:09.967Z",
-   "sourceLinks": [
-    {
-     "name": "NOAA Weather Prediction Center",
-     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
-    }
-   ]
-  },
-  {
-   "headline": "Aspen Acres Fire in Colorado is 96 percent contained at 102,007 acres",
-   "dek": "The National Interagency Fire Center also reported a 2,060-acre fire in Florida that is 90 percent contained.",
-   "topic": "fire",
-   "region": "Colorado and Florida",
-   "importance": 2,
-   "paragraphs": [
-    "The National Interagency Fire Center reported the Aspen Acres Fire in Colorado at 102,007 acres and 96 percent contained.",
-    "In Florida, the Bee Haven (2) (24-06) Fire covers 2,060 acres and is 90 percent contained, according to the same agency.",
-    "Both fires are being tracked through the National Interagency Fire Center's wildfire reports."
-   ],
-   "id": "2026-12-08-aspen-acres-fire-in-colorado-is-96-percent-contained-at-102-007-acres",
-   "published": "2026-12-08T22:30:09.967Z",
-   "sourceLinks": [
-    {
-     "name": "National Interagency Fire Center",
-     "url": "https://www.nifc.gov/fire-information"
-    }
-   ]
-  },
-  {
-   "headline": "Severe thunderstorms not forecast across the U.S. today or tonight",
-   "dek": "The Storm Prediction Center reported no storm reports in the past 24 hours, though preliminary data may change.",
-   "topic": "outlook",
-   "region": "the U.S.",
-   "importance": 1,
-   "paragraphs": [
-    "The Storm Prediction Center said severe thunderstorms are not forecast across the U.S. today and tonight. Its outlook shows no thunderstorms forecast for the second day and general thunderstorms only for the third day.",
-    "Preliminary local storm reports for the 24 hours ending Tuesday evening recorded zero tornado reports, zero wind reports and zero hail reports.",
-    "Storm reports are preliminary and subject to change as they are verified."
-   ],
-   "id": "2026-12-08-severe-thunderstorms-not-forecast-across-the-u-s-today-or-tonight",
-   "published": "2026-12-08T22:30:09.967Z",
-   "sourceLinks": [
-    {
-     "name": "NOAA Storm Prediction Center",
-     "url": "https://www.spc.noaa.gov/products/outlook/"
-    },
-    {
-     "name": "National Weather Service local storm reports (via the Iowa Environmental Mesonet)",
-     "url": "https://mesonet.agron.iastate.edu/lsr/"
     }
    ]
   }
