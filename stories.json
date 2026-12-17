@@ -1,6 +1,30 @@
 {
- "updated": "2026-12-16T20:23:00.359Z",
+ "updated": "2026-12-17T02:34:06.420Z",
  "stories": [
+  {
+   "headline": "Snow and gusty winds expected across northern New England this evening",
+   "dek": "Rain is forecast to change to heavy snow at times, with a coating possible to the Maine coast.",
+   "topic": "winter",
+   "region": "northern New England",
+   "importance": 3,
+   "paragraphs": [
+    "According to the NOAA Weather Prediction Center, a low pressure system and strong cold front are exiting New England into the Canadian Maritimes tonight. Rain will change to snow across northern New England this evening, with snow heavy at times and a coating possible all the way to the Maine coast.",
+    "The snow and gusty westerly winds could make the evening commute hazardous and cause isolated power outages. The National Weather Service has a Winter Storm Warning and two Wind Advisories active in Maine, New Hampshire, Connecticut and Rhode Island in its alerts.",
+    "The Northeast is forecast to be dry and more seasonable on Thursday. People in affected areas should follow their local National Weather Service office and local officials."
+   ],
+   "id": "2026-12-17-snow-and-gusty-winds-expected-across-northern-new-england-this-evening",
+   "published": "2026-12-17T02:33:52.174Z",
+   "sourceLinks": [
+    {
+     "name": "NOAA Weather Prediction Center",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
+    },
+    {
+     "name": "National Weather Service active alerts",
+     "url": "https://www.weather.gov/alerts"
+    }
+   ]
+  },
   {
    "headline": "Atmospheric river to bring heavy rain and landslide risk to the Pacific Northwest",
    "dek": "Heavy rain is forecast for western Washington and Oregon beginning Friday, with rising rivers and an increasing landslide risk into the weekend.",
@@ -1166,101 +1190,6 @@
     {
      "name": "NOAA Storm Prediction Center",
      "url": "https://www.spc.noaa.gov/products/outlook/"
-    }
-   ]
-  },
-  {
-   "headline": "Heavy snow and strong winds forecast for Washington and Oregon Cascades",
-   "dek": "The Weather Prediction Center expects 6-12 inches of snow across the Oregon Cascades, with 1-2 feet at higher elevations.",
-   "topic": "winter",
-   "region": "Washington and Oregon",
-   "importance": 4,
-   "paragraphs": [
-    "Heavy snow is forecast for the Cascade Mountains of Washington and Oregon as a cold front moves through on Thursday into Friday, according to the NOAA Weather Prediction Center.",
-    "Total snowfall of 6-12 inches is forecast across the Oregon Cascades, with higher elevations seeing 1-2 feet. The Washington Cascades could also see 6-12 inches, with the highest elevations receiving 2-4 feet.",
-    "Winds of up to 50 mph could reduce visibility and make travel treacherous over the higher passes. The Weather Prediction Center's Probabilistic Winter Storm Severity index shows about an 80% chance of at least moderate impacts, with some isolated major impacts along the Cascades. That means disruptions to daily life, hazardous driving and closures or disruptions to infrastructure.",
-    "The National Weather Service had three winter storm warnings and three winter storm watches active across Oregon, Washington and Alaska on Wednesday, according to its active alerts. Before the front arrives, the Olympic Peninsula could receive an additional 2-3 inches of rain through Thursday.",
-    "Residents should follow their local National Weather Service office and local officials."
-   ],
-   "id": "2026-12-10-heavy-snow-and-strong-winds-forecast-for-washington-and-oregon-cascade",
-   "published": "2026-12-10T01:37:19.254Z",
-   "sourceLinks": [
-    {
-     "name": "NOAA Weather Prediction Center",
-     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
-    },
-    {
-     "name": "National Weather Service active alerts",
-     "url": "https://www.weather.gov/alerts"
-    }
-   ]
-  },
-  {
-   "headline": "Wind advisories and high wind warnings active across the West",
-   "dek": "The National Weather Service had eight wind advisories active from California to Montana, along with high wind warnings in Montana.",
-   "topic": "wind",
-   "region": "the West",
-   "importance": 3,
-   "paragraphs": [
-    "Wind advisories were in effect Wednesday in California, Nevada, Oregon, Washington, Idaho and Montana, according to National Weather Service active alerts. That made up eight of the 34 active alerts in the briefing.",
-    "In Montana, the National Weather Service had two high wind warnings and four high wind watches active.",
-    "Strong winds are also part of the Pacific Northwest winter storm forecast, with gusts of up to 50 mph possible over the higher passes of the Cascades."
-   ],
-   "id": "2026-12-10-wind-advisories-and-high-wind-warnings-active-across-the-west",
-   "published": "2026-12-10T01:37:19.254Z",
-   "sourceLinks": [
-    {
-     "name": "National Weather Service active alerts",
-     "url": "https://www.weather.gov/alerts"
-    },
-    {
-     "name": "NOAA Weather Prediction Center",
-     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
-    }
-   ]
-  },
-  {
-   "headline": "Rain expected across Florida as a cold front moves south",
-   "dek": "North Florida toward the Tampa Bay region could see around an inch of rain, with thunderstorms possible near the front.",
-   "topic": "other",
-   "region": "Florida",
-   "importance": 2,
-   "paragraphs": [
-    "A cold front over the Gulf of Mexico will bring rain to Florida and parts of the Southeast, the Weather Prediction Center said.",
-    "Thunderstorms and higher rainfall totals, around an inch or so, are likely across North Florida toward the Tampa Bay region. On Thursday, the front is expected to push south across central and southern Florida, bringing scattered showers and the occasional thunderstorm.",
-    "Much cooler air will follow, with high temperatures in the upper 50s and low 60s by Friday.",
-    "The Storm Prediction Center said no severe thunderstorms were forecast across the U.S. tonight."
-   ],
-   "id": "2026-12-10-rain-expected-across-florida-as-a-cold-front-moves-south",
-   "published": "2026-12-10T01:37:19.254Z",
-   "sourceLinks": [
-    {
-     "name": "NOAA Weather Prediction Center",
-     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
-    },
-    {
-     "name": "NOAA Storm Prediction Center",
-     "url": "https://www.spc.noaa.gov/products/outlook/"
-    }
-   ]
-  },
-  {
-   "headline": "Aspen Acres Fire in Colorado is 96 percent contained",
-   "dek": "The 102,007-acre Aspen Acres Fire is nearly fully contained, according to the National Interagency Fire Center.",
-   "topic": "fire",
-   "region": "Colorado",
-   "importance": 2,
-   "paragraphs": [
-    "The Aspen Acres Fire in Colorado has burned 102,007 acres and is 96 percent contained, according to the National Interagency Fire Center.",
-    "In Florida, the Bee Haven (2) (24-06) Fire has burned 2,060 acres and is 90 percent contained.",
-    "In California, the 5-4 Fire has burned 1,318 acres. The briefing did not include a containment figure for that fire."
-   ],
-   "id": "2026-12-10-aspen-acres-fire-in-colorado-is-96-percent-contained",
-   "published": "2026-12-10T01:37:19.254Z",
-   "sourceLinks": [
-    {
-     "name": "National Interagency Fire Center",
-     "url": "https://www.nifc.gov/fire-information"
     }
    ]
   }
