@@ -1,6 +1,50 @@
 {
- "updated": "2026-12-17T17:16:31.141Z",
+ "updated": "2026-12-18T01:33:50.897Z",
  "stories": [
+  {
+   "headline": "Snowfall of up to 14 inches reported in Maine",
+   "dek": "Seven places reported at least a foot of snow, with Rangeley reporting the most at 14 inches.",
+   "topic": "winter",
+   "region": "Maine",
+   "importance": 2,
+   "paragraphs": [
+    "Preliminary National Weather Service storm reports show 556 places received at least an inch of snow and 61 places received at least six inches in the 24-hour window ending Thursday, with seven places reaching a foot.",
+    "The heaviest reports came from Maine. Rangeley reported 14 inches, Mount Katahdin and North East Carry each reported 13 inches, Perham reported 12.5 inches and Moosehead reported 12 inches.",
+    "Storm reports are preliminary and may be revised."
+   ],
+   "id": "2026-12-18-snowfall-of-up-to-14-inches-reported-in-maine",
+   "published": "2026-12-18T01:33:33.299Z",
+   "sourceLinks": [
+    {
+     "name": "National Weather Service local storm reports (via the Iowa Environmental Mesonet)",
+     "url": "https://mesonet.agron.iastate.edu/lsr/"
+    }
+   ]
+  },
+  {
+   "headline": "Hard freeze expected across the South and Southeast as Florida river flooding continues",
+   "dek": "Tonight could be the coldest night of the season so far for parts of the Carolinas.",
+   "topic": "winter",
+   "region": "the Carolinas, Georgia and Florida",
+   "importance": 2,
+   "paragraphs": [
+    "The Weather Prediction Center said high pressure behind a reinforcing cold front will keep much of the South and East chilly and dry. Tonight should be the coldest night of the season so far for parts of the Carolinas.",
+    "Frost and freezing temperatures are expected across the interior Gulf Coast states, Georgia and north Florida on Friday and Saturday mornings.",
+    "River flooding will continue along several rivers in north and east-central Florida, and showers will linger along Florida's east coast into Friday night. National Weather Service alerts include a Flood Warning in Georgia."
+   ],
+   "id": "2026-12-18-hard-freeze-expected-across-the-south-and-southeast-as-florida-river-f",
+   "published": "2026-12-18T01:33:33.299Z",
+   "sourceLinks": [
+    {
+     "name": "NOAA Weather Prediction Center",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
+    },
+    {
+     "name": "National Weather Service active alerts",
+     "url": "https://www.weather.gov/alerts"
+    }
+   ]
+  },
   {
    "headline": "Atmospheric river to bring heavy rain and mountain snow to the Pacific Northwest",
    "dek": "Forecasters expect the system to begin this evening and continue into the weekend, with heavy snow in the Olympics and Cascades.",
