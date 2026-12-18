@@ -1,6 +1,73 @@
 {
- "updated": "2026-12-18T01:33:50.897Z",
+ "updated": "2026-12-18T16:52:03.482Z",
  "stories": [
+  {
+   "headline": "Heavy snow and high winds forecast across the West through the weekend",
+   "dek": "The NOAA Weather Prediction Center said heavy snow will fall over parts of the Cascades and Northern Rockies from Friday into Sunday.",
+   "topic": "winter",
+   "region": "the Western U.S.",
+   "importance": 4,
+   "paragraphs": [
+    "Heavy snow is forecast for parts of the Cascades, the Northern Intermountain Region and the Northern Rockies from Friday into Sunday, according to the NOAA Weather Prediction Center. The National Weather Service has issued Winter Storm Warnings in Idaho and Washington, and six Winter Storm Watches are in effect in California, Montana, Wyoming and Nevada.",
+    "Strong winds are also expected. The National Weather Service has issued 10 High Wind Warnings in Montana, California, Nevada and Wyoming, and High Wind Watches are in effect in California and Oregon. The Weather Prediction Center said high winds are forecast over parts of the Pacific Northwest and Great Basin on Saturday and Sunday.",
+    "Preliminary local storm reports show a strongest gust of 60 mph at Seminoe Dam, Wyoming, over the 24 hours ending Friday. Rain is expected to develop over parts of the Northern and Central California Coast by Sunday. Residents in the affected areas should follow their local National Weather Service office and local officials."
+   ],
+   "id": "2026-12-18-heavy-snow-and-high-winds-forecast-across-the-west-through-the-weekend",
+   "published": "2026-12-18T16:51:42.366Z",
+   "sourceLinks": [
+    {
+     "name": "NOAA Weather Prediction Center",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
+    },
+    {
+     "name": "National Weather Service active alerts",
+     "url": "https://www.weather.gov/alerts"
+    },
+    {
+     "name": "National Weather Service local storm reports (via the Iowa Environmental Mesonet)",
+     "url": "https://mesonet.agron.iastate.edu/lsr/"
+    }
+   ]
+  },
+  {
+   "headline": "Snow totals reach 13 inches in Maine",
+   "dek": "Preliminary local storm reports show Mount Katahdin and North East Carry each recorded 13 inches of snow.",
+   "topic": "winter",
+   "region": "Maine",
+   "importance": 2,
+   "paragraphs": [
+    "Preliminary local storm reports show snowfall of 13 inches at Mount Katahdin and 13 inches at North East Carry, Maine, over the 24 hours ending Friday. Perham, Maine, reported 12.5 inches.",
+    "Oxbow, Maine, reported 10 inches, and White Pass, Alaska, also reported 10 inches. In the same period, 109 places reported at least an inch of snow, six reported at least six inches, and three reported a foot or more.",
+    "The figures are preliminary and come from local storm reports gathered through the National Weather Service."
+   ],
+   "id": "2026-12-18-snow-totals-reach-13-inches-in-maine",
+   "published": "2026-12-18T16:51:42.366Z",
+   "sourceLinks": [
+    {
+     "name": "National Weather Service local storm reports (via the Iowa Environmental Mesonet)",
+     "url": "https://mesonet.agron.iastate.edu/lsr/"
+    }
+   ]
+  },
+  {
+   "headline": "Aspen Acres and Bench fires are at least 90% contained",
+   "dek": "The Aspen Acres Fire in Colorado is 96% contained and the Bench Fire in Oregon is 90% contained, according to the National Interagency Fire Center.",
+   "topic": "fire",
+   "region": "Colorado and Oregon",
+   "importance": 2,
+   "paragraphs": [
+    "The Aspen Acres Fire in Colorado has burned 102,007 acres and is 96% contained, according to the National Interagency Fire Center.",
+    "The Bench Fire in Oregon has burned 67,071 acres and is 90% contained. Smaller fires in Washington and Florida are also being tracked, including the Luna Fire at 42% contained and the Border 2 Fire at 74% contained."
+   ],
+   "id": "2026-12-18-aspen-acres-and-bench-fires-are-at-least-90-contained",
+   "published": "2026-12-18T16:51:42.366Z",
+   "sourceLinks": [
+    {
+     "name": "National Interagency Fire Center",
+     "url": "https://www.nifc.gov/fire-information"
+    }
+   ]
+  },
   {
    "headline": "Snowfall of up to 14 inches reported in Maine",
    "dek": "Seven places reported at least a foot of snow, with Rangeley reporting the most at 14 inches.",
@@ -1093,152 +1160,6 @@
     {
      "name": "National Interagency Fire Center",
      "url": "https://www.nifc.gov/fire-information"
-    }
-   ]
-  },
-  {
-   "headline": "Heavy rain and storms threaten the western and central Gulf Coast Saturday",
-   "dek": "Forecasters flagged a flash flood risk and isolated severe storms as Gulf moisture meets a developing coastal front.",
-   "topic": "flood",
-   "region": "the western and central Gulf Coast",
-   "importance": 3,
-   "paragraphs": [
-    "A more concentrated area of widespread storms is expected along a developing coastal front through the western to central Gulf Coast on Saturday, according to the NOAA Weather Prediction Center.",
-    "Much higher Gulf moisture along the boundary raises the chance of locally heavy rainfall and an isolated risk of flash flooding. Some isolated severe storms are also possible.",
-    "Showers and thunderstorms are also expected to increase across the Mississippi Valley and Great Lakes as an eastward-moving cold front approaches. The Storm Prediction Center has a Marginal Risk of severe storms for Saturday and a Slight Risk for Sunday. Severe thunderstorms are not expected Friday or Friday night.",
-    "People in the affected areas should follow their local National Weather Service office and local officials."
-   ],
-   "id": "2026-12-11-heavy-rain-and-storms-threaten-the-western-and-central-gulf-coast-satu",
-   "published": "2026-12-11T11:37:54.869Z",
-   "sourceLinks": [
-    {
-     "name": "NOAA Weather Prediction Center",
-     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
-    },
-    {
-     "name": "NOAA Storm Prediction Center",
-     "url": "https://www.spc.noaa.gov/products/outlook/"
-    },
-    {
-     "name": "National Weather Service active alerts",
-     "url": "https://www.weather.gov/alerts"
-    }
-   ]
-  },
-  {
-   "headline": "Snow continues for the Cascades and northern and central Rockies",
-   "dek": "Moderate to locally heavy snow is forecast for higher elevations, and winter storm alerts are in effect in Alaska and Oregon.",
-   "topic": "winter",
-   "region": "the Cascades and the northern and central Rockies",
-   "importance": 3,
-   "paragraphs": [
-    "Snow continued Friday for higher elevations of the Cascades and the northern and central Rockies, with some moderate to locally heavy totals expected, especially across the northern Rockies, according to the Weather Prediction Center.",
-    "In the 24 hours ending Friday morning, the largest reported snowfall was 4.5 inches at Brownsville, South Dakota, and 2.7 inches at Steamboat Springs, Colorado. Nine places reported at least an inch.",
-    "The snow is expected to taper off for most locations Saturday, though another system approaching the Pacific Northwest will bring renewed snow to the northern Cascades. Temperatures will fall rapidly behind the cold front into the 20s and 30s across the northern and central High Plains on Saturday.",
-    "According to the National Weather Service, winter weather advisories were in effect in Montana, Alaska and Idaho, and winter storm watches covered parts of Alaska and Oregon. Winter storm warnings were in effect in Alaska."
-   ],
-   "id": "2026-12-11-snow-continues-for-the-cascades-and-northern-and-central-rockies",
-   "published": "2026-12-11T11:37:54.869Z",
-   "sourceLinks": [
-    {
-     "name": "NOAA Weather Prediction Center",
-     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
-    },
-    {
-     "name": "National Weather Service active alerts",
-     "url": "https://www.weather.gov/alerts"
-    }
-   ]
-  },
-  {
-   "headline": "Aspen Acres Fire in Colorado is 96 percent contained",
-   "dek": "The 102,007-acre fire and the 67,071-acre Bench Fire in Oregon are both mostly contained.",
-   "topic": "fire",
-   "region": "Colorado and Oregon",
-   "importance": 2,
-   "paragraphs": [
-    "The Aspen Acres Fire in Colorado has burned 102,007 acres and is 96 percent contained, according to the National Interagency Fire Center.",
-    "In Oregon, the Bench Fire has burned 67,071 acres and is 90 percent contained.",
-    "Smaller fires in Florida and California were also tracked, including the 2,060-acre Bee Haven (2) (24-06) Fire in Florida, which is 90 percent contained."
-   ],
-   "id": "2026-12-11-aspen-acres-fire-in-colorado-is-96-percent-contained",
-   "published": "2026-12-11T11:37:54.869Z",
-   "sourceLinks": [
-    {
-     "name": "National Interagency Fire Center",
-     "url": "https://www.nifc.gov/fire-information"
-    }
-   ]
-  },
-  {
-   "headline": "Heavy snow and winter storm alerts across the Cascades and Northern Rockies",
-   "dek": "The NOAA Weather Prediction Center said rain will fall at lower elevations and snow at higher elevations as a front moves east.",
-   "topic": "winter",
-   "region": "the Cascades and the Northern Intermountain Region",
-   "importance": 3,
-   "paragraphs": [
-    "Heavy snow was forecast over parts of the Cascades, with lighter amounts over the Northern Intermountain Region and Northern Rockies from Thursday into Friday, according to the NOAA Weather Prediction Center.",
-    "The National Weather Service has issued Winter Storm Warnings and Winter Weather Advisories over the Cascades and the Northern Intermountain Region. Winter Storm Watches are active in Alaska and Oregon. The agency listed 44 active alerts in total.",
-    "The system will move eastward to the Great Lakes and southwestward to Texas by Saturday. Wind Advisories have been posted over parts of the Cascades and California until Friday afternoon. Snow reports included 4.5 inches at Brownsville, South Dakota, and 2.7 inches at Steamboat Springs, Colorado. Residents should follow their local National Weather Service office and local officials."
-   ],
-   "id": "2026-12-11-heavy-snow-and-winter-storm-alerts-across-the-cascades-and-northern-ro",
-   "published": "2026-12-11T04:32:42.816Z",
-   "sourceLinks": [
-    {
-     "name": "NOAA Weather Prediction Center",
-     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
-    },
-    {
-     "name": "National Weather Service active alerts",
-     "url": "https://www.weather.gov/alerts"
-    }
-   ]
-  },
-  {
-   "headline": "Two large wildfires in Colorado and Oregon are mostly contained",
-   "dek": "The Aspen Acres Fire is 96 percent contained and the Bench Fire is 90 percent contained, according to the National Interagency Fire Center.",
-   "topic": "fire",
-   "region": "Colorado and Oregon",
-   "importance": 2,
-   "paragraphs": [
-    "The Aspen Acres Fire in Colorado has burned 102,007 acres and is 96 percent contained.",
-    "The Bench Fire in Oregon has burned 67,071 acres and is 90 percent contained.",
-    "In Florida, the Bee Haven (2) (24-06) Fire covers 2,060 acres and is 90 percent contained. In California, the 5-4 Fire covers 1,318 acres, and no containment figure was reported."
-   ],
-   "id": "2026-12-11-two-large-wildfires-in-colorado-and-oregon-are-mostly-contained",
-   "published": "2026-12-11T04:32:42.816Z",
-   "sourceLinks": [
-    {
-     "name": "National Interagency Fire Center",
-     "url": "https://www.nifc.gov/fire-information"
-    }
-   ]
-  },
-  {
-   "headline": "Preliminary reports show wind and one hail report in the Southeast",
-   "dek": "The largest hail reported was 1.25 inches at Kings Mountain Sta, South Carolina.",
-   "topic": "severe",
-   "region": "the Carolinas and Florida",
-   "importance": 2,
-   "paragraphs": [
-    "National Weather Service local storm reports, which are preliminary, logged three wind reports and one hail report over the past 24 hours, with no tornadoes. South Carolina, Florida and North Carolina had the most reports.",
-    "The largest hail was 1.25 inches in diameter at Kings Mountain Sta, South Carolina.",
-    "Wind Advisories were active in North Carolina and Virginia, among other states, according to the National Weather Service. The Storm Prediction Center's outlook gave a Marginal Risk for severe weather in its Day 3 forecast."
-   ],
-   "id": "2026-12-11-preliminary-reports-show-wind-and-one-hail-report-in-the-southeast",
-   "published": "2026-12-11T04:32:42.816Z",
-   "sourceLinks": [
-    {
-     "name": "National Weather Service local storm reports (via the Iowa Environmental Mesonet)",
-     "url": "https://mesonet.agron.iastate.edu/lsr/"
-    },
-    {
-     "name": "NOAA Storm Prediction Center",
-     "url": "https://www.spc.noaa.gov/products/outlook/"
-    },
-    {
-     "name": "National Weather Service active alerts",
-     "url": "https://www.weather.gov/alerts"
     }
    ]
   }
