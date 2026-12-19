@@ -1,6 +1,111 @@
 {
- "updated": "2026-12-18T16:52:03.482Z",
+ "updated": "2026-12-19T01:25:50.427Z",
  "stories": [
+  {
+   "headline": "Atmospheric river and cold front bring wind and heavy snow to the Pacific Northwest",
+   "dek": "The Weather Prediction Center said coastal areas could get more than 2.5 inches of precipitation within 24 hours.",
+   "topic": "winter",
+   "region": "Washington and Oregon",
+   "importance": 4,
+   "paragraphs": [
+    "The Weather Prediction Center said an atmospheric river is moving from Northern California into Oregon, and a low-pressure system and strong cold front are expected to bring wind, precipitation and heavy mountain snow through Washington and Oregon early in the morning of December 20.",
+    "Coastal areas west of Medford, Oregon, were expected to receive more than 2.5 inches of precipitation within 24 hours. As coastal temperatures drop, snow is expected to become the dominant form of precipitation, and higher elevations could see more than one foot. Heavier snow is forecast for cities between Portland and Medford, Oregon, after 7 a.m. on December 21.",
+    "Local storm reports showed 14 inches of snow at Mount Baker, Washington, in the past 24 hours, along with 7.4 inches at Packwood, Washington, 7.2 inches at Paradise, Washington, and 6.6 inches at Stevens Pass, Washington. The reports are preliminary. A total of 106 places reported at least an inch of snow and 10 reported at least six inches.",
+    "The National Weather Service has four winter storm watches active across Montana, Washington and Oregon. A secondary low-pressure system is expected to bring a follow-up round of winter weather after the first system passes, into late Sunday, December 20. The Weather Prediction Center said there is a high probability, above 60 percent, of at least minor winter weather impacts along coastal regions of Northern California, Washington and Oregon."
+   ],
+   "id": "2026-12-19-atmospheric-river-and-cold-front-bring-wind-and-heavy-snow-to-the-paci",
+   "published": "2026-12-19T01:25:24.686Z",
+   "sourceLinks": [
+    {
+     "name": "NOAA Weather Prediction Center",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
+    },
+    {
+     "name": "National Weather Service active alerts",
+     "url": "https://www.weather.gov/alerts"
+    },
+    {
+     "name": "National Weather Service local storm reports (via the Iowa Environmental Mesonet)",
+     "url": "https://mesonet.agron.iastate.edu/lsr/"
+    }
+   ]
+  },
+  {
+   "headline": "High wind warnings cover five Western states, with a 61 mph gust in Wyoming",
+   "dek": "The strongest gust in preliminary storm reports was 61 mph at Seminoe Dam, Wyoming.",
+   "topic": "wind",
+   "region": "the West",
+   "importance": 3,
+   "paragraphs": [
+    "The National Weather Service had 13 High Wind Warnings active in California, Montana, Idaho, Oregon and Nevada, and eight Wind Advisories in California and Oregon.",
+    "Preliminary local storm reports recorded two wind reports in the 24-hour window, and Wyoming had the most storm reports of any state. The strongest gust was 61 mph at Seminoe Dam, Wyoming.",
+    "The strong winds are part of the same Pacific system that the Weather Prediction Center expects to bring wind and precipitation to Washington and Oregon into Monday morning."
+   ],
+   "id": "2026-12-19-high-wind-warnings-cover-five-western-states-with-a-61-mph-gust-in-wyo",
+   "published": "2026-12-19T01:25:24.686Z",
+   "sourceLinks": [
+    {
+     "name": "National Weather Service active alerts",
+     "url": "https://www.weather.gov/alerts"
+    },
+    {
+     "name": "National Weather Service local storm reports (via the Iowa Environmental Mesonet)",
+     "url": "https://mesonet.agron.iastate.edu/lsr/"
+    },
+    {
+     "name": "NOAA Weather Prediction Center",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
+    }
+   ]
+  },
+  {
+   "headline": "Freeze warning covers Louisiana and Mississippi as dry high pressure settles over the South",
+   "dek": "The National Weather Service also has freeze watches for Alabama, Florida and Georgia.",
+   "topic": "winter",
+   "region": "the South",
+   "importance": 2,
+   "paragraphs": [
+    "A freeze warning covers Louisiana and Mississippi, and two freeze watches are in effect for Alabama, Florida and Georgia, according to the National Weather Service.",
+    "The Weather Prediction Center said multiple high-pressure systems over the Great Plains will bring a very dry environment to the Plains and southern states until early morning on December 22. Showers and possible thunderstorms are expected to return to the Texas and Louisiana coasts on Sunday.",
+    "The Storm Prediction Center said little if any thunderstorm activity was forecast across the contiguous United States through Friday night, and its outlook showed no tornado, wind or hail risk for the day."
+   ],
+   "id": "2026-12-19-freeze-warning-covers-louisiana-and-mississippi-as-dry-high-pressure-s",
+   "published": "2026-12-19T01:25:24.686Z",
+   "sourceLinks": [
+    {
+     "name": "National Weather Service active alerts",
+     "url": "https://www.weather.gov/alerts"
+    },
+    {
+     "name": "NOAA Weather Prediction Center",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
+    },
+    {
+     "name": "NOAA Storm Prediction Center",
+     "url": "https://www.spc.noaa.gov/products/outlook/"
+    }
+   ]
+  },
+  {
+   "headline": "Aspen Acres Fire in Colorado is 96 percent contained",
+   "dek": "The fire has burned 102,007 acres, according to the National Interagency Fire Center.",
+   "topic": "fire",
+   "region": "Colorado",
+   "importance": 2,
+   "paragraphs": [
+    "The Aspen Acres Fire in Colorado has burned 102,007 acres and is 96 percent contained, according to the National Interagency Fire Center.",
+    "The Bench Fire in Oregon has burned 67,071 acres and is 90 percent contained. The Bee Haven (2) (24-06) Fire in Florida has burned 2,060 acres and is 90 percent contained.",
+    "The 5-4 Fire in California has burned 1,318 acres, and no containment figure was reported."
+   ],
+   "id": "2026-12-19-aspen-acres-fire-in-colorado-is-96-percent-contained",
+   "published": "2026-12-19T01:25:24.686Z",
+   "sourceLinks": [
+    {
+     "name": "National Interagency Fire Center",
+     "url": "https://www.nifc.gov/fire-information"
+    }
+   ]
+  },
   {
    "headline": "Heavy snow and high winds forecast across the West through the weekend",
    "dek": "The NOAA Weather Prediction Center said heavy snow will fall over parts of the Cascades and Northern Rockies from Friday into Sunday.",
