@@ -1,6 +1,78 @@
 {
- "updated": "2026-12-19T01:25:50.427Z",
+ "updated": "2026-12-19T15:58:34.529Z",
  "stories": [
+  {
+   "headline": "Heavy snow and winter storm warnings hit the Northwest and Northern Rockies",
+   "dek": "Snow is forecast to continue through Sunday evening, and the National Weather Service has issued warnings and advisories across several states.",
+   "topic": "winter",
+   "region": "the Northwest and Northern Rockies",
+   "importance": 3,
+   "paragraphs": [
+    "Heavy snow is falling over parts of the Cascades and the Northern Intermountain Region, and into the Northern Rockies, from Saturday into Sunday evening, the Weather Prediction Center said.",
+    "Onshore flow off the Pacific is bringing coastal and lower-elevation rain and higher-elevation snow to the Pacific Northwest. Low pressure over the Pacific is forecast to move onshore over the Northwest by Sunday. The National Weather Service has active Winter Weather Advisories in Montana, California, Alaska, Nevada, Washington, Oregon and Idaho, along with four Winter Storm Warnings in California and Montana.",
+    "On Sunday, a front is expected to move into the West Coast, with rain and higher-elevation snow developing over parts of Northern and Central California."
+   ],
+   "id": "2026-12-19-heavy-snow-and-winter-storm-warnings-hit-the-northwest-and-northern-ro",
+   "published": "2026-12-19T15:58:17.148Z",
+   "sourceLinks": [
+    {
+     "name": "NOAA Weather Prediction Center",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
+    },
+    {
+     "name": "National Weather Service active alerts",
+     "url": "https://www.weather.gov/alerts"
+    }
+   ]
+  },
+  {
+   "headline": "High wind warnings and wind advisories are in effect in California and Nevada",
+   "dek": "The National Weather Service has six High Wind Warnings and six Wind Advisories active in the two states.",
+   "topic": "wind",
+   "region": "California and Nevada",
+   "importance": 3,
+   "paragraphs": [
+    "The National Weather Service has active High Wind Warnings and Wind Advisories in California and Nevada, with six of each in effect.",
+    "The Weather Prediction Center said high pressure over the Central Rockies and low pressure moving along the associated front over the Northwest have prompted High Wind Warnings and Watches over parts of the Pacific Northwest and Great Basin on Saturday and Sunday.",
+    "The Weather Prediction Center also said light winds, clear skies and moist air have prompted Dense Fog Advisories over parts of the San Joaquin Valley through Saturday."
+   ],
+   "id": "2026-12-19-high-wind-warnings-and-wind-advisories-are-in-effect-in-california-and",
+   "published": "2026-12-19T15:58:17.148Z",
+   "sourceLinks": [
+    {
+     "name": "National Weather Service active alerts",
+     "url": "https://www.weather.gov/alerts"
+    },
+    {
+     "name": "NOAA Weather Prediction Center",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
+    }
+   ]
+  },
+  {
+   "headline": "Clipper system to bring light snow from the Upper Mississippi Valley to the Northeast",
+   "dek": "The Weather Prediction Center said the system will move from the Canadian Prairies into the Great Lakes by Sunday.",
+   "topic": "winter",
+   "region": "the Great Lakes and Northeast",
+   "importance": 2,
+   "paragraphs": [
+    "A clipper system is moving from the Canadian Prairies into the Great Lakes, the Weather Prediction Center said.",
+    "The storm is expected to produce generally light snow from the Upper Mississippi Valley into the Lakes and parts of the Northeast, from Saturday into Monday.",
+    "The Storm Prediction Center's outlook shows no severe thunderstorms forecast across the contiguous United States today and tonight, with general thunderstorms expected in the outlook for the next few days."
+   ],
+   "id": "2026-12-19-clipper-system-to-bring-light-snow-from-the-upper-mississippi-valley-t",
+   "published": "2026-12-19T15:58:17.148Z",
+   "sourceLinks": [
+    {
+     "name": "NOAA Weather Prediction Center",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
+    },
+    {
+     "name": "NOAA Storm Prediction Center",
+     "url": "https://www.spc.noaa.gov/products/outlook/"
+    }
+   ]
+  },
   {
    "headline": "Atmospheric river and cold front bring wind and heavy snow to the Pacific Northwest",
    "dek": "The Weather Prediction Center said coastal areas could get more than 2.5 inches of precipitation within 24 hours.",
@@ -1081,190 +1153,6 @@
     {
      "name": "National Weather Service active alerts",
      "url": "https://www.weather.gov/alerts"
-    }
-   ]
-  },
-  {
-   "headline": "Heavy rain and flash flood risk spread across the Gulf Coast and Southeast",
-   "dek": "A Slight Risk of Excessive Rainfall covers southeastern Louisiana Saturday, with more storms expected in Florida Sunday.",
-   "topic": "flood",
-   "region": "the Gulf Coast and Southeast",
-   "importance": 4,
-   "paragraphs": [
-    "Heavy rain and thunderstorms were spreading across the western and central Gulf Coast on Saturday. The National Weather Service's Weather Prediction Center said isolated to scattered flash flooding is possible, and a Slight Risk of Excessive Rainfall, level 2 of 4, was in effect through southeastern Louisiana.",
-    "The Storm Prediction Center has a Marginal Risk, its lowest severe weather category, for southeast Texas into southern Louisiana on Saturday afternoon and night. It said isolated severe thunderstorms are possible, with a 2 percent chance of a tornado, and 5 percent chances each for damaging wind and large hail.",
-    "The pattern continues Sunday as the front slows. The Weather Prediction Center said more widespread storms are expected across the Ohio Valley and Southeast, with a Slight Risk of Excessive Rainfall for portions of the Florida Panhandle and Big Bend region. The Storm Prediction Center has Slight Risks for central Florida, where high winds and an isolated tornado are possible, and for the upper Texas Gulf Coast and southwest Louisiana, where large hail is possible.",
-    "Preliminary local storm reports for the 24 hours through early Saturday showed no tornadoes, wind damage or hail. Residents should follow their local National Weather Service office and local officials."
-   ],
-   "id": "2026-12-12-heavy-rain-and-flash-flood-risk-spread-across-the-gulf-coast-and-south",
-   "published": "2026-12-12T11:53:42.695Z",
-   "sourceLinks": [
-    {
-     "name": "NOAA Weather Prediction Center",
-     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
-    },
-    {
-     "name": "NOAA Storm Prediction Center",
-     "url": "https://www.spc.noaa.gov/products/outlook/"
-    },
-    {
-     "name": "National Weather Service local storm reports (via the Iowa Environmental Mesonet)",
-     "url": "https://mesonet.agron.iastate.edu/lsr/"
-    }
-   ]
-  },
-  {
-   "headline": "Up to 22 inches of snow fell in Oregon and Washington mountains",
-   "dek": "Heavier snow returns Sunday to the Cascades and northern Rockies, the Weather Prediction Center said.",
-   "topic": "winter",
-   "region": "Oregon and Washington",
-   "importance": 3,
-   "paragraphs": [
-    "Snow piled up in the mountains of Oregon and Washington in the 24 hours through early Saturday. Waldo Lake, Oregon, reported 22 inches, and Willamette Pass, Oregon, reported 21 inches. Upper Lewis River, Washington, reported 21 inches, Tombstone Summit, Oregon, reported 20 inches, and Mount Hood, Oregon, reported 19 inches.",
-    "Across the country, 52 places recorded at least an inch of snow, 22 recorded six inches or more, and 17 recorded a foot or more.",
-    "The Weather Prediction Center said another upper-level wave will pass over the Pacific Northwest on Sunday, bringing heavy snow back to the higher elevations of the Cascades and northern Rockies. Moderate rain is expected for coastal and lower elevations.",
-    "The National Weather Service has one flood watch active, in Washington."
-   ],
-   "id": "2026-12-12-up-to-22-inches-of-snow-fell-in-oregon-and-washington-mountains",
-   "published": "2026-12-12T11:53:42.695Z",
-   "sourceLinks": [
-    {
-     "name": "NOAA Weather Prediction Center",
-     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
-    },
-    {
-     "name": "National Weather Service active alerts",
-     "url": "https://www.weather.gov/alerts"
-    }
-   ]
-  },
-  {
-   "headline": "Wind advisories and high wind warnings posted across the Plains and West",
-   "dek": "The National Weather Service had 42 active alerts nationwide Saturday, 11 of them wind advisories.",
-   "topic": "wind",
-   "region": "the Plains and the West",
-   "importance": 3,
-   "paragraphs": [
-    "The National Weather Service had 42 active alerts nationwide on Saturday. Wind advisories, the most common, numbered 11 and covered North Dakota, South Dakota, California and Oklahoma.",
-    "Five high wind watches were in effect for Wyoming and Montana, and two high wind warnings covered California, New Mexico and Texas.",
-    "Winter weather advisories, seven in all, covered Idaho, Oregon, New Mexico, Oklahoma, Texas and Alaska, and four freeze watches covered Nevada, Arizona, Texas, Alabama and Georgia. Residents should follow their local National Weather Service office and local officials."
-   ],
-   "id": "2026-12-12-wind-advisories-and-high-wind-warnings-posted-across-the-plains-and-we",
-   "published": "2026-12-12T11:53:42.695Z",
-   "sourceLinks": [
-    {
-     "name": "National Weather Service active alerts",
-     "url": "https://www.weather.gov/alerts"
-    }
-   ]
-  },
-  {
-   "headline": "Aspen Acres Fire in Colorado is 96 percent contained at 102,007 acres",
-   "dek": "The Bench Fire in Oregon, at 67,071 acres, is 90 percent contained.",
-   "topic": "fire",
-   "region": "Colorado and Oregon",
-   "importance": 2,
-   "paragraphs": [
-    "The Aspen Acres Fire in Colorado has burned 102,007 acres and is 96 percent contained, according to the National Interagency Fire Center.",
-    "The Bench Fire in Oregon has burned 67,071 acres and is 90 percent contained. In Florida, the Bee Haven (2) (24-06) Fire has burned 2,060 acres and is 90 percent contained.",
-    "The 5-4 Fire in California has burned 1,318 acres. No containment figure was reported."
-   ],
-   "id": "2026-12-12-aspen-acres-fire-in-colorado-is-96-percent-contained-at-102-007-acres",
-   "published": "2026-12-12T11:53:42.695Z",
-   "sourceLinks": [
-    {
-     "name": "National Interagency Fire Center",
-     "url": "https://www.nifc.gov/fire-information"
-    }
-   ]
-  },
-  {
-   "headline": "Heavy snow forecast for Cascades and Northern Rockies as winter storm warnings are posted",
-   "dek": "Snow totals of 19 to 22 inches were reported at several Oregon and Washington sites.",
-   "topic": "winter",
-   "region": "the Pacific Northwest",
-   "importance": 4,
-   "paragraphs": [
-    "Winter Storm Warnings are in effect in Alaska, Oregon and Washington, and the National Weather Service has also issued 7 Winter Storm Watches in those states, according to its active alerts.",
-    "The Weather Prediction Center said upper-level energy over the Pacific Northwest is bringing light snow and rain on Friday, with heavy snow expected over parts of the Cascades and the Northern Intermountain Region and Northern Rockies on Saturday. Snow is also expected to develop over the Central Rockies Friday evening into Saturday, and heavy snow over parts of the Southern Rockies on Saturday.",
-    "In the 24-hour period covered by the briefing, 52 places reported at least an inch of snow, 22 reported at least six inches and 17 reported a foot or more. The largest totals were 22 inches at Waldo Lake, Oregon, 21 inches at Willamette Pass, Oregon, and 21 inches at Upper Lewis River, Washington."
-   ],
-   "id": "2026-12-12-heavy-snow-forecast-for-cascades-and-northern-rockies-as-winter-storm-",
-   "published": "2026-12-12T04:23:20.667Z",
-   "sourceLinks": [
-    {
-     "name": "NOAA Weather Prediction Center",
-     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
-    },
-    {
-     "name": "National Weather Service active alerts",
-     "url": "https://www.weather.gov/alerts"
-    }
-   ]
-  },
-  {
-   "headline": "Wind advisories cover much of the central and southern U.S. and California",
-   "dek": "The National Weather Service has 14 wind advisories in effect, with high wind warnings in Alaska and Wyoming.",
-   "topic": "wind",
-   "region": "the Northern Plains and Southeastern California",
-   "importance": 3,
-   "paragraphs": [
-    "The National Weather Service has issued 14 Wind Advisories across North Dakota, California, South Dakota, Alaska, Arkansas, Kansas, Missouri and Oklahoma, according to its active alerts. Two High Wind Warnings are in effect in Alaska and Wyoming.",
-    "The Weather Prediction Center said the pressure gradient around a low-pressure area is creating strong winds over the Northern Plains and Southeastern California, which prompted the wind advisories in those areas."
-   ],
-   "id": "2026-12-12-wind-advisories-cover-much-of-the-central-and-southern-u-s-and-califor",
-   "published": "2026-12-12T04:23:20.667Z",
-   "sourceLinks": [
-    {
-     "name": "National Weather Service active alerts",
-     "url": "https://www.weather.gov/alerts"
-    },
-    {
-     "name": "NOAA Weather Prediction Center",
-     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
-    }
-   ]
-  },
-  {
-   "headline": "Flash flood risk along the Gulf Coast this weekend",
-   "dek": "The Weather Prediction Center has a slight risk of excessive rainfall from Saturday into Sunday.",
-   "topic": "flood",
-   "region": "the Central and Eastern Gulf Coast",
-   "importance": 3,
-   "paragraphs": [
-    "The Weather Prediction Center has issued a Slight Risk, level 2 of 4, of excessive rainfall over the Central Gulf Coast on Saturday and the Eastern Gulf Coast on Sunday.",
-    "The center said moisture from the Gulf will stream northward over the Mississippi Valley, producing rain from the Great Lakes to the Central Gulf Coast, and that showers and thunderstorms will develop over the Central Gulf Coast on Saturday into Sunday. The heavy rain could cause localized flash flooding, with urban areas, roads, small streams and low-lying areas the most vulnerable.",
-    "The Storm Prediction Center has a Slight Risk of severe thunderstorms over parts of Florida on Sunday, according to the briefing. People in affected areas should follow their local National Weather Service office and local officials."
-   ],
-   "id": "2026-12-12-flash-flood-risk-along-the-gulf-coast-this-weekend",
-   "published": "2026-12-12T04:23:20.667Z",
-   "sourceLinks": [
-    {
-     "name": "NOAA Weather Prediction Center",
-     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
-    },
-    {
-     "name": "NOAA Storm Prediction Center",
-     "url": "https://www.spc.noaa.gov/products/outlook/"
-    }
-   ]
-  },
-  {
-   "headline": "Colorado and Oregon wildfires are largely contained",
-   "dek": "The Aspen Acres Fire in Colorado is 96% contained, and the Bench Fire in Oregon is 90% contained.",
-   "topic": "fire",
-   "region": "Colorado and Oregon",
-   "importance": 2,
-   "paragraphs": [
-    "The National Interagency Fire Center reports the Aspen Acres Fire in Colorado has burned 102,007 acres and is 96% contained.",
-    "The Bench Fire in Oregon has burned 67,071 acres and is 90% contained, according to the center."
-   ],
-   "id": "2026-12-12-colorado-and-oregon-wildfires-are-largely-contained",
-   "published": "2026-12-12T04:23:20.667Z",
-   "sourceLinks": [
-    {
-     "name": "National Interagency Fire Center",
-     "url": "https://www.nifc.gov/fire-information"
     }
    ]
   }
