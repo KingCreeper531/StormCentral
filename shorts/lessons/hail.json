@@ -1,0 +1,437 @@
+{
+  "id": "hail",
+  "title": "Spotting Hail on Radar",
+  "youtube": "How to Spot Hail on Weather Radar: Cores, Spikes and Dual-Pol | Radar School",
+  "summary": "This lesson shows how hail appears on radar, starting with the strong return that looks like extremely heavy rain and the telltale three-body scatter spike. It then explains how dual-polarization radar and computer algorithms help forecasters tell hail from heavy rain, and what hailstorms can do on the ground.",
+  "es": {
+    "title": "Spotting Hail on Radar | Escuela de Radar",
+    "summary": "This lesson shows how hail appears on radar, starting with the strong return that looks like extremely heavy rain and the telltale three-body scatter spike. It then explains how dual-polarization radar and computer algorithms help forecasters tell hail from heavy rain, and what hailstorms can do on the ground."
+  },
+  "thumb": {
+    "lines": [
+      "SPOTTING",
+      "HAIL ON",
+      "RADAR"
+    ],
+    "visual": {
+      "storm": {
+        "kind": "supercell",
+        "p": {
+          "hook": 1,
+          "notch": 1
+        }
+      }
+    }
+  },
+  "chapters": [
+    {
+      "title": "Introduction",
+      "beats": [
+        {
+          "say": "This lesson shows how hail appears on radar, starting with the strong return that looks like extremely heavy rain and the telltale three-body scatter spike. It then explains how dual-polarization radar and computer algorithms help forecasters tell hail from heavy rain, and what hailstorms can do on the ground.",
+          "visual": {
+            "type": "title"
+          },
+          "min": 7
+        },
+        {
+          "say": "We'll cover hail looks like very heavy rain, the three-body scatter spike, dual-polarization: a better look inside the storm, letting the computer help: hail algorithms, what hail does on the ground.",
+          "caption": "What we'll cover",
+          "visual": {
+            "type": "bullets",
+            "heading": "In this lesson",
+            "items": [
+              "Hail Looks Like Very Heavy Rain",
+              "The Three-Body Scatter Spike",
+              "Dual-Polarization: A Better Look Inside the Storm",
+              "Letting the Computer Help: Hail Algorithms",
+              "What Hail Does on the Ground"
+            ]
+          },
+          "min": 8
+        }
+      ]
+    },
+    {
+      "title": "Hail Looks Like Very Heavy Rain",
+      "beats": [
+        {
+          "say": "Good news first: radar can spot hail. On Doppler radar, hail usually sends back a signal that looks like extremely heavy rain.",
+          "caption": "Radar can spot hail",
+          "bullet": "Hail often looks like extremely heavy rain on",
+          "visual": {
+            "type": "bullets",
+            "heading": "Radar can spot hail",
+            "items": [
+              "Radar can spot hail"
+            ]
+          }
+        },
+        {
+          "say": "On a normal radar picture, a hail core sends back a very strong signal. It generally looks like extremely heavy rainfall.",
+          "caption": "Hail looks like very heavy rain",
+          "bullet": "Hail core = very strong signal",
+          "visual": {
+            "type": "bullets",
+            "heading": "Hail looks like very heavy rain",
+            "items": [
+              "Hail looks like very heavy rain"
+            ]
+          }
+        },
+        {
+          "say": "That's the catch. On Doppler radar, hail usually sends back a signal that looks like extremely heavy rain. So forecasters look at more than how strong the echo is. Newer radars send out waves in two directions, which helps them tell hail apart from heavy rain.",
+          "caption": "Hail or just heavy rain?",
+          "bullet": "Hail often looks like extremely heavy rain on",
+          "visual": {
+            "type": "bullets",
+            "heading": "Hail or just heavy rain?",
+            "items": [
+              "Hail or just heavy rain?"
+            ]
+          }
+        },
+        {
+          "say": "One clue comes from dual-pol radar. That's short for dual-polarization. It sends out both horizontal and vertical waves. That gives forecasters a measure of the size and shape of what the waves bounce off.",
+          "caption": "Dual-pol radar: horizontal + vertical waves",
+          "bullet": "Dual-pol measures size and shape",
+          "visual": {
+            "type": "bullets",
+            "heading": "Dual-pol radar: horizontal + vertical waves",
+            "items": [
+              "Dual-pol radar: horizontal + vertical waves"
+            ]
+          }
+        },
+        {
+          "say": "Here's how radar sees rain. It sends out waves of energy. Things in the air, like rain, can bounce some of that energy back to the radar. The amount that comes back can tell us how heavy the rain might be, or tell us there is hail.",
+          "caption": "How much energy bounces back hints at heavy rain or hail",
+          "bullet": "Returned energy can show how heavy the rain m",
+          "visual": {
+            "type": "bullets",
+            "heading": "How much energy bounces back hints at heavy rain or hail",
+            "items": [
+              "How much energy bounces back hints at heavy rain or hail"
+            ]
+          }
+        },
+        {
+          "say": "Certain patterns in reflectivity give forecasters important hints. One example is called the three body scatter spike. We'll look at it next.",
+          "caption": "Reflectivity patterns are clues",
+          "bullet": "Patterns give important hints",
+          "visual": {
+            "type": "bullets",
+            "heading": "Reflectivity patterns are clues",
+            "items": [
+              "Reflectivity patterns are clues"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "title": "The Three-Body Scatter Spike",
+      "beats": [
+        {
+          "say": "Meteorologists watch for certain patterns in the radar picture. These patterns are important clues. One example has a special name: the three body scatter spike.",
+          "caption": "Radar clue: the three body scatter spike",
+          "bullet": "Some radar patterns are clues, like the three",
+          "visual": {
+            "type": "bullets",
+            "heading": "Radar clue: the three body scatter spike",
+            "items": [
+              "Radar clue: the three body scatter spike"
+            ]
+          }
+        },
+        {
+          "say": "The energy that bounces from the hail to the ground and back takes more time than the energy that goes straight from the hail to the radar. So the echo shows up farther away from the radar than the hail really is, on the same radial path. This forms a cone of weaker reflectivities. Weather experts call it the three body scatter spike.",
+          "caption": "The detour makes the echo appear farther away",
+          "bullet": "Echo appears farther from the radar than the ",
+          "visual": {
+            "type": "bullets",
+            "heading": "The detour makes the echo appear farther away",
+            "items": [
+              "The detour makes the echo appear farther away"
+            ]
+          }
+        },
+        {
+          "say": "On screen, look for a cone of weaker echoes pointing away from the radar, sitting just beyond the hail.",
+          "caption": "What to Look For: A Cone of Weaker Echoes",
+          "bullet": "Weak cone pointing away from radar",
+          "visual": {
+            "type": "bullets",
+            "heading": "What to Look For: A Cone of Weaker Echoes",
+            "items": [
+              "What to Look For: A Cone of Weaker Echoes"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "title": "Dual-Polarization: A Better Look Inside the Storm",
+      "beats": [
+        {
+          "say": "Meet dual-polarization radar, or dual-pol for short. This technology is now installed on the National Weather Service's weather radars.",
+          "caption": "Dual-Pol: Now on National Weather Service Radars",
+          "bullet": "Dual-pol = dual-polarization",
+          "visual": {
+            "type": "bullets",
+            "heading": "Dual-Pol: Now on National Weather Service Radars",
+            "items": [
+              "Dual-Pol: Now on National Weather Service Radars"
+            ]
+          }
+        },
+        {
+          "say": "It's a big deal. Dual-pol is the most significant upgrade to the nation's radar network since Doppler radar was first installed in the early 1990s.",
+          "caption": "The Biggest Radar Upgrade Since Doppler",
+          "bullet": "Biggest upgrade since early 1990s",
+          "visual": {
+            "type": "bullets",
+            "heading": "The Biggest Radar Upgrade Since Doppler",
+            "items": [
+              "The Biggest Radar Upgrade Since Doppler"
+            ]
+          }
+        },
+        {
+          "say": "Why does it matter for hail? Dual-pol can help tell the difference between hail, ice pellets and rain. It can even help determine how big the hail is.",
+          "caption": "Hail, Ice Pellets or Rain?",
+          "bullet": "Sorts hail from rain, helps size hail",
+          "visual": {
+            "type": "bullets",
+            "heading": "Hail, Ice Pellets or Rain?",
+            "items": [
+              "Hail, Ice Pellets or Rain?"
+            ]
+          }
+        },
+        {
+          "say": "In other words, dual-pol gives us a better look inside the storm. It can clearly identify rain, hail, snow, or ice pellets inside the clouds.",
+          "caption": "Seeing What's Inside the Clouds",
+          "bullet": "Rain, hail, snow or ice pellets",
+          "visual": {
+            "type": "bullets",
+            "heading": "Seeing What's Inside the Clouds",
+            "items": [
+              "Seeing What's Inside the Clouds"
+            ]
+          }
+        },
+        {
+          "say": "For forecasters, that's a real help. Dual-pol can help identify large hail on radar displays, which improves severe thunderstorm warnings.",
+          "caption": "Better Hail Spotting, Better Warnings",
+          "bullet": "Helps spot large hail",
+          "visual": {
+            "type": "bullets",
+            "heading": "Better Hail Spotting, Better Warnings",
+            "items": [
+              "Better Hail Spotting, Better Warnings"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "title": "Letting the Computer Help: Hail Algorithms",
+      "beats": [
+        {
+          "say": "Scientists at NSSL built the Hail Detection Algorithm, or HDA. It was the first hail sizing algorithm used in daily operations on the WSR-88D radars.",
+          "caption": "The Hail Detection Algorithm (HDA)",
+          "bullet": "HDA: first operational hail sizer",
+          "visual": {
+            "type": "bullets",
+            "heading": "The Hail Detection Algorithm (HDA)",
+            "items": [
+              "The Hail Detection Algorithm (HDA)"
+            ]
+          }
+        },
+        {
+          "say": "The HDA arrived in the late 1990s. It gave one hail size estimate for each storm. It also told forecasters the chances of hail, and of severe hail, in an approaching storm.",
+          "caption": "One Size Estimate Per Storm",
+          "bullet": "One size + hail chances",
+          "visual": {
+            "type": "bullets",
+            "heading": "One Size Estimate Per Storm",
+            "items": [
+              "One Size Estimate Per Storm"
+            ]
+          }
+        },
+        {
+          "say": "Dual-pol radar sends out both horizontal and vertical waves. Two of its measurements, differential reflectivity, or Zdr, and horizontal reflectivity, or Zh, are used together in many hail classification algorithms.",
+          "caption": "Zdr + Zh: Teaming Up on Hail",
+          "bullet": "Zdr and Zh work together",
+          "visual": {
+            "type": "bullets",
+            "heading": "Zdr + Zh: Teaming Up on Hail",
+            "items": [
+              "Zdr + Zh: Teaming Up on Hail"
+            ]
+          }
+        },
+        {
+          "say": "NSSL's Hydrometeor Classification Algorithm, or HCA, uses dual-pol to sort radar echoes into ten types automatically. Big raindrops and hail are two of them.",
+          "caption": "The HCA Sorts Ten Echo Types",
+          "bullet": "HCA: ten echo types",
+          "visual": {
+            "type": "bullets",
+            "heading": "The HCA Sorts Ten Echo Types",
+            "items": [
+              "The HCA Sorts Ten Echo Types"
+            ]
+          }
+        },
+        {
+          "say": "The toughest call is small hail versus heavy rain. Machine learning on dual-pol data is improving that. But how well it works depends on training data from each region.",
+          "caption": "Machine Learning: Small Hail vs Heavy Rain",
+          "bullet": "Needs local training data",
+          "visual": {
+            "type": "bullets",
+            "heading": "Machine Learning: Small Hail vs Heavy Rain",
+            "items": [
+              "Machine Learning: Small Hail vs Heavy Rain"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "title": "What Hail Does on the Ground",
+      "beats": [
+        {
+          "say": "First, hailstorms are usually short. They normally last from a few minutes up to 15 minutes.",
+          "caption": "Hailstorms Are Usually Short",
+          "bullet": "A few minutes up to 15 minutes",
+          "visual": {
+            "type": "bullets",
+            "heading": "Hailstorms Are Usually Short",
+            "items": [
+              "Hailstorms Are Usually Short"
+            ]
+          }
+        },
+        {
+          "say": "Hail often piles up in narrow zones on the ground. These zones are called hail streaks, or hail swaths. Satellites can sometimes see them after the storms pass.",
+          "caption": "Hail Streaks and Hail Swaths",
+          "bullet": "Narrow zones of hail on the ground",
+          "visual": {
+            "type": "bullets",
+            "heading": "Hail Streaks and Hail Swaths",
+            "items": [
+              "Hail Streaks and Hail Swaths"
+            ]
+          }
+        },
+        {
+          "say": "Some hailstorms can cover the ground with over 2 inches of hail. That's about 5.1 centimeters. These storms can also leave thousands of people without power and bring down many trees.",
+          "caption": "Piling-up hail: over 2 inches (5.1 cm) on the ground",
+          "bullet": "Hail buildup can top 2 in (5.1 cm), cause pow",
+          "visual": {
+            "type": "bullets",
+            "heading": "Piling-up hail: over 2 inches (5.1 cm) on the ground",
+            "items": [
+              "Piling-up hail: over 2 inches (5.1 cm) on the ground"
+            ]
+          }
+        },
+        {
+          "say": "In steep, hilly places, piled-up hail brings another danger. It can lead to flash flooding and mudslides.",
+          "caption": "Steep Ground: Floods and Mudslides",
+          "bullet": "Flash floods and mudslides",
+          "visual": {
+            "type": "bullets",
+            "heading": "Steep Ground: Floods and Mudslides",
+            "items": [
+              "Steep Ground: Floods and Mudslides"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "title": "Recap",
+      "beats": [
+        {
+          "say": "That's the lesson: hail looks like very heavy rain, the three-body scatter spike, dual-polarization: a better look inside the storm, letting the computer help: hail algorithms, what hail does on the ground. Subscribe for a new Radar School lesson every week.",
+          "caption": "What to remember",
+          "visual": {
+            "type": "bullets",
+            "heading": "Recap",
+            "items": [
+              "Hail often looks like extremely heavy rain on radar",
+              "Hail core = very strong signal",
+              "Hail often looks like extremely heavy rain on radar",
+              "Dual-pol measures size and shape",
+              "Returned energy can show how heavy the rain might be, or tha",
+              "Patterns give important hints"
+            ]
+          },
+          "min": 12
+        }
+      ]
+    }
+  ],
+  "tags": [
+    "weather radar",
+    "how to read radar",
+    "hail on radar: high reflectivity cores, ",
+    "meteorology",
+    "severe weather",
+    "Radar School",
+    "Storm Central"
+  ],
+  "approved": true,
+  "checked": "auto",
+  "sources": [
+    {
+      "title": "Research Tools: Radar",
+      "url": "https://www.nssl.noaa.gov/tools/radar/"
+    },
+    {
+      "title": "Research Tools:NEXRAD",
+      "url": "https://www.nssl.noaa.gov/tools/radar/nexrad/"
+    },
+    {
+      "title": "Research Tools:Dual Polarized Radar",
+      "url": "https://www.nssl.noaa.gov/tools/radar/dualpol/"
+    },
+    {
+      "title": "Severe Weather 101: Thunderstorm Detection",
+      "url": "https://www.nssl.noaa.gov/education/svrwx101/thunderstorms/detection/"
+    },
+    {
+      "title": "Severe Weather 101: Tornado Detection",
+      "url": "https://www.nssl.noaa.gov/education/svrwx101/tornadoes/detection/"
+    },
+    {
+      "title": "Severe Weather 101: Hail Detection",
+      "url": "https://www.nssl.noaa.gov/education/svrwx101/hail/detection/"
+    },
+    {
+      "title": "Severe Weather 101: Damaging Winds Detection",
+      "url": "https://www.nssl.noaa.gov/education/svrwx101/wind/detection/"
+    },
+    {
+      "title": "Severe Weather 101: Flood Detection",
+      "url": "https://www.nssl.noaa.gov/education/svrwx101/floods/detection/"
+    },
+    {
+      "title": "Severe Weather 101: Winter Weather Detection",
+      "url": "https://www.nssl.noaa.gov/education/svrwx101/winter/detection/"
+    },
+    {
+      "title": "Wikipedia: Glossary of meteorology",
+      "url": "https://en.wikipedia.org/wiki/Glossary_of_meteorology"
+    },
+    {
+      "title": "Wikipedia: Hail",
+      "url": "https://en.wikipedia.org/wiki/Hail"
+    }
+  ],
+  "week": 9
+}
