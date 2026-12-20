@@ -1,6 +1,78 @@
 {
- "updated": "2026-12-20T01:08:32.273Z",
+ "updated": "2026-12-20T16:15:42.894Z",
  "stories": [
+  {
+   "headline": "Heavy snow and winter storm warnings spread across the Northwest and Northern Rockies",
+   "dek": "Five Winter Storm Warnings are in effect in California, Washington and Montana as a storm moves onshore.",
+   "topic": "winter",
+   "region": "the Northwest and Northern Rockies",
+   "importance": 4,
+   "paragraphs": [
+    "The Weather Prediction Center said heavy snow was expected over parts of the Cascades and the Northern Rockies from Sunday into Monday evening as a storm and its associated front move onshore.",
+    "The National Weather Service has issued five Winter Storm Warnings in California, Washington and Montana, along with 11 Winter Weather Advisories across Montana, Wyoming, Arizona, Idaho, Colorado and Oregon. Three Avalanche Warnings and two Avalanche Watches are in effect in Montana and Idaho.",
+    "In the 24 hours ending Sunday afternoon, the heaviest reported snow totals were 19 inches at Cooke City, Montana, 18 inches at Lost Trail Pass, Montana, and 14 inches at Stevens Pass, Washington. Fifty-eight places reported at least an inch, 16 reported six inches or more, and three reported a foot or more."
+   ],
+   "id": "2026-12-20-heavy-snow-and-winter-storm-warnings-spread-across-the-northwest-and-n",
+   "published": "2026-12-20T16:15:28.449Z",
+   "sourceLinks": [
+    {
+     "name": "NOAA Weather Prediction Center",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
+    },
+    {
+     "name": "National Weather Service active alerts",
+     "url": "https://www.weather.gov/alerts"
+    }
+   ]
+  },
+  {
+   "headline": "Wind advisories and high wind warnings cover much of the West",
+   "dek": "The strongest reported gust was 66 mph at Rock River, Wyoming, in preliminary storm reports.",
+   "topic": "wind",
+   "region": "the West",
+   "importance": 3,
+   "paragraphs": [
+    "The National Weather Service has 22 Wind Advisories in effect across West Virginia, Virginia, California, Washington, Arizona, Idaho, Nevada and Oregon. Two High Wind Warnings are in effect in Wyoming and California.",
+    "The Weather Prediction Center said the system would bring high wind warnings and wind advisories across the Great Basin into southern California.",
+    "Preliminary local storm reports for the 24 hours ending Sunday afternoon included 11 wind reports, with most in Wyoming. The strongest gust was 66 mph at Rock River, Wyoming. Storm reports are preliminary and subject to review."
+   ],
+   "id": "2026-12-20-wind-advisories-and-high-wind-warnings-cover-much-of-the-west",
+   "published": "2026-12-20T16:15:28.449Z",
+   "sourceLinks": [
+    {
+     "name": "National Weather Service active alerts",
+     "url": "https://www.weather.gov/alerts"
+    },
+    {
+     "name": "National Weather Service local storm reports (via the Iowa Environmental Mesonet)",
+     "url": "https://mesonet.agron.iastate.edu/lsr/"
+    },
+    {
+     "name": "NOAA Weather Prediction Center",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
+    }
+   ]
+  },
+  {
+   "headline": "Aspen Acres and Bench fires are largely contained",
+   "dek": "The Aspen Acres Fire in Colorado is 96 percent contained at 102,007 acres.",
+   "topic": "fire",
+   "region": "Colorado and Oregon",
+   "importance": 2,
+   "paragraphs": [
+    "The National Interagency Fire Center lists the Aspen Acres Fire in Colorado at 102,007 acres and 96 percent contained.",
+    "The Bench Fire in Oregon covers 67,071 acres and is 90 percent contained.",
+    "Two smaller fires are also being tracked: the Bee Haven (2) (24-06) Fire in Florida, at 2,060 acres and 90 percent contained, and the 5-4 Fire in California, at 1,318 acres with no containment figure reported."
+   ],
+   "id": "2026-12-20-aspen-acres-and-bench-fires-are-largely-contained",
+   "published": "2026-12-20T16:15:28.449Z",
+   "sourceLinks": [
+    {
+     "name": "National Interagency Fire Center",
+     "url": "https://www.nifc.gov/fire-information"
+    }
+   ]
+  },
   {
    "headline": "Winter storm brings heavy snow, strong winds and flooding risk to the West",
    "dek": "Stevens Pass, Washington, reported 23 inches of snow, and forecasters warned of 1-3 feet in the highest elevations.",
@@ -1070,158 +1142,6 @@
     {
      "name": "NOAA Weather Prediction Center",
      "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
-    },
-    {
-     "name": "National Weather Service active alerts",
-     "url": "https://www.weather.gov/alerts"
-    }
-   ]
-  },
-  {
-   "headline": "Heavy rain and flash flood risk spread across the South and Southeast",
-   "dek": "The Weather Prediction Center forecasts 3 to 5 inches of rain along the Florida Panhandle, northern Florida and the Southeast Coast through Tuesday morning.",
-   "topic": "flood",
-   "region": "the Gulf Coast, Florida and the Southeast",
-   "importance": 4,
-   "paragraphs": [
-    "Heavy rain and possible flash flooding are expected across parts of the South and Southeast through Monday, according to the Weather Prediction Center. Storms were forecast to form from eastern Texas into Louisiana on Sunday afternoon and overnight, and across the eastern Gulf Coast into Florida, Georgia and South Carolina.",
-    "Through Tuesday morning, the heaviest rainfall is forecast along coastal portions of the Florida Panhandle into northern Florida and the Southeast Coast, where 3 to 5 inch totals are likely. The National Weather Service has active flood watches in Florida, Georgia and Washington, and one flood warning in Florida and Georgia.",
-    "The Storm Prediction Center has a Slight Risk for Sunday, with scattered severe storms possible over the Florida Peninsula, including damaging winds and a few tornadoes. Widely scattered severe storms are also possible across southeast Texas and Louisiana, with large hail expected. Residents should follow their local National Weather Service office and local officials."
-   ],
-   "id": "2026-12-13-heavy-rain-and-flash-flood-risk-spread-across-the-south-and-southeast",
-   "published": "2026-12-13T09:43:22.894Z",
-   "sourceLinks": [
-    {
-     "name": "NOAA Weather Prediction Center",
-     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
-    },
-    {
-     "name": "NOAA Storm Prediction Center",
-     "url": "https://www.spc.noaa.gov/products/outlook/"
-    },
-    {
-     "name": "National Weather Service active alerts",
-     "url": "https://www.weather.gov/alerts"
-    }
-   ]
-  },
-  {
-   "headline": "Heavy snow piles up in the Rockies, with Bozeman reporting 15 inches",
-   "dek": "Preliminary reports show 15 inches at Bozeman, Montana, and 8.4 inches at Rabbit Ears Pass, Colorado, in the 24 hours ending Sunday morning.",
-   "topic": "winter",
-   "region": "the Northern Rockies and Colorado",
-   "importance": 3,
-   "paragraphs": [
-    "Bozeman, Montana, reported 15 inches of snow in the 24 hours ending Sunday morning, the largest total in the preliminary snow data. Rabbit Ears Pass, Colorado, reported 8.4 inches, and Skyway and Green Mountain, Colorado, each reported 7 inches.",
-    "Across the country, 142 places reported at least an inch of snow, 4 reported at least six inches and one reported at least a foot. Mount Audubon, Colorado, reported 5.6 inches.",
-    "More snow is on the way to the Northwest. The Weather Prediction Center said a cold front will move through the Pacific Northwest on Monday into Tuesday, bringing coastal rain and mountain snow, with the greatest totals in the northern Cascades and northern Rockies, locally over a foot. Winter Storm Warnings are active in Washington, New Mexico and Montana. Preliminary storm reports are subject to change."
-   ],
-   "id": "2026-12-13-heavy-snow-piles-up-in-the-rockies-with-bozeman-reporting-15-inches",
-   "published": "2026-12-13T09:43:22.894Z",
-   "sourceLinks": [
-    {
-     "name": "National Weather Service local storm reports (via the Iowa Environmental Mesonet)",
-     "url": "https://mesonet.agron.iastate.edu/lsr/"
-    },
-    {
-     "name": "NOAA Weather Prediction Center",
-     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
-    },
-    {
-     "name": "National Weather Service active alerts",
-     "url": "https://www.weather.gov/alerts"
-    }
-   ]
-  },
-  {
-   "headline": "Snow and wind expected in the Midwest and East Coast on Monday",
-   "dek": "The Weather Prediction Center expects 2 to 4 inches of snow from Missouri into Lower Michigan through late Monday, with gusts up to 60 mph possible on the New England coast.",
-   "topic": "winter",
-   "region": "the Midwest and the East Coast",
-   "importance": 3,
-   "paragraphs": [
-    "A storm system is forecast to track northeastward into the Ohio Valley on Monday and reach southern Ontario and Quebec by Tuesday morning, according to the Weather Prediction Center. Cold air on the west side of the storm track is likely to produce accumulating snow from Missouri into Lower Michigan.",
-    "Accumulations are expected to stay light, roughly 2 to 4 inches through late Monday, though locally higher totals are possible.",
-    "Rain and wind are forecast to affect the East Coast on Monday and Monday night as the low moves north. High wind gusts up to 60 mph are possible across portions of the southeastern New England coast."
-   ],
-   "id": "2026-12-13-snow-and-wind-expected-in-the-midwest-and-east-coast-on-monday",
-   "published": "2026-12-13T09:43:22.894Z",
-   "sourceLinks": [
-    {
-     "name": "NOAA Weather Prediction Center",
-     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
-    }
-   ]
-  },
-  {
-   "headline": "Aspen Acres Fire in Colorado is 96% contained at 102,007 acres",
-   "dek": "The National Interagency Fire Center lists the fire as the largest on its current list, with the Bench Fire in Oregon at 67,071 acres and 90% contained.",
-   "topic": "fire",
-   "region": "Colorado and Oregon",
-   "importance": 2,
-   "paragraphs": [
-    "The Aspen Acres Fire in Colorado has burned 102,007 acres and is 96% contained, according to the National Interagency Fire Center.",
-    "The Bench Fire in Oregon has burned 67,071 acres and is 90% contained. In Florida, the Bee Haven (2) (24-06) Fire has burned 2,060 acres and is 90% contained.",
-    "In California, the 5-4 Fire has burned 1,318 acres, and no containment figure was reported."
-   ],
-   "id": "2026-12-13-aspen-acres-fire-in-colorado-is-96-contained-at-102-007-acres",
-   "published": "2026-12-13T09:43:22.894Z",
-   "sourceLinks": [
-    {
-     "name": "National Interagency Fire Center",
-     "url": "https://www.nifc.gov/fire-information"
-    }
-   ]
-  },
-  {
-   "headline": "Heavy snow hits the Northwest and Rockies under winter storm warnings",
-   "dek": "Bozeman, Montana, led the reported snow totals with 15 inches in the latest 24-hour window.",
-   "topic": "winter",
-   "region": "the Northwest and Northern Rockies",
-   "importance": 4,
-   "paragraphs": [
-    "The National Weather Service has posted Winter Storm Warnings across the Northwest, and its active alerts list 22 Winter Weather Advisories across Alaska, Washington, Idaho, Montana, Illinois, Missouri and Arkansas.",
-    "In the latest 24-hour window, 110 places reported at least an inch of snow and five reported at least six inches. The largest reported totals were 15 inches at Bozeman, Montana, 11 inches at Dayton, Oregon, 8.4 inches at Rabbit Ears Pass, Colorado, and 7 inches each at Skyway and Green Mountain Reservoir, Colorado.",
-    "The NOAA Weather Prediction Center said snow will develop in the Cascades and the Northern Intermountain Region and Northern Rockies on Saturday and Sunday, and heavy snow will develop over parts of the Southern Rockies. A band of snow is also expected from the Great Lakes to the Middle Mississippi Valley and Oklahoma from Saturday into Sunday. Residents in affected areas should follow their local National Weather Service office and local officials."
-   ],
-   "id": "2026-12-13-heavy-snow-hits-the-northwest-and-rockies-under-winter-storm-warnings",
-   "published": "2026-12-13T03:04:39.046Z",
-   "sourceLinks": [
-    {
-     "name": "NOAA Weather Prediction Center",
-     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
-    },
-    {
-     "name": "National Weather Service active alerts",
-     "url": "https://www.weather.gov/alerts"
-    }
-   ]
-  },
-  {
-   "headline": "Flood and severe storm risks build along the Gulf Coast and Florida this weekend",
-   "dek": "The Weather Prediction Center has a Slight Risk of excessive rainfall, and the Storm Prediction Center has a Slight Risk of severe storms.",
-   "topic": "flood",
-   "region": "the Gulf Coast, the Southeast and Florida",
-   "importance": 4,
-   "paragraphs": [
-    "The Weather Prediction Center has issued a Slight Risk, level 2 of 4, of excessive rainfall over the Central Gulf Coast on Saturday and the Eastern Gulf Coast on Sunday. Heavy rain could cause localized flash flooding, with urban areas, roads, small streams and low-lying areas most vulnerable. The same risk extends to the Carolina Coast, Georgia Coast and North and Central Florida on Monday.",
-    "The NOAA Storm Prediction Center has issued a Slight Risk, level 2 of 5, of severe thunderstorms over parts of the Southeast and Western Gulf Coast on Sunday, and over Florida on Monday. Hazards include frequent lightning, severe thunderstorm wind gusts, hail and a few tornadoes. The Storm Prediction Center also has a Marginal Risk for isolated severe storms tonight over far southeast Texas and toward coastal Louisiana.",
-    "Preliminary local storm reports for the 24-hour window showed no tornado, wind or hail reports. The National Weather Service has Flood Watches in Florida, Georgia and Washington and a Flood Warning in Florida and Georgia. Residents should follow their local National Weather Service office and local officials."
-   ],
-   "id": "2026-12-13-flood-and-severe-storm-risks-build-along-the-gulf-coast-and-florida-th",
-   "published": "2026-12-13T03:04:39.046Z",
-   "sourceLinks": [
-    {
-     "name": "NOAA Weather Prediction Center",
-     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
-    },
-    {
-     "name": "NOAA Storm Prediction Center",
-     "url": "https://www.spc.noaa.gov/products/outlook/"
-    },
-    {
-     "name": "National Weather Service local storm reports (via the Iowa Environmental Mesonet)",
-     "url": "https://mesonet.agron.iastate.edu/lsr/"
     },
     {
      "name": "National Weather Service active alerts",
