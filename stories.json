@@ -1,6 +1,79 @@
 {
- "updated": "2026-12-19T15:58:34.529Z",
+ "updated": "2026-12-20T01:08:32.273Z",
  "stories": [
+  {
+   "headline": "Winter storm brings heavy snow, strong winds and flooding risk to the West",
+   "dek": "Stevens Pass, Washington, reported 23 inches of snow, and forecasters warned of 1-3 feet in the highest elevations.",
+   "topic": "winter",
+   "region": "the Pacific Northwest and northern Rockies",
+   "importance": 4,
+   "paragraphs": [
+    "A strengthening winter storm is ramping up across the Pacific Northwest and northern Rockies, according to the NOAA Weather Prediction Center. The National Weather Service has 11 winter storm warnings in effect across Montana, Oregon, Washington, Idaho and California.",
+    "The heaviest reported snowfall in the briefing's 24-hour window was 23 inches at Stevens Pass, Washington, followed by 10 inches at East Portal, Idaho. Heavy snow is likely Saturday and Sunday across the northern Cascades into Idaho, Montana and Wyoming, with 1-3 feet possible in the highest elevations. Strong winds could cause blowing snow and near-whiteout conditions that make travel hazardous to impossible.",
+    "The Weather Prediction Center said an area of low pressure is expected to deepen and produce wind gusts of 40-60+ mph, capable of causing scattered power outages and tree damage. Preliminary local storm reports show 10 wind reports, most in Wyoming, with the strongest gust at 68 mph in Buford, Wyoming.",
+    "A moderate atmospheric river, rated level 3 of 5, will bring persistent rain from southern Washington into Oregon through the weekend, with locally heavy rain in northern California on Sunday. The Weather Prediction Center said additional rain of a couple of inches could cause flooding over saturated soils, and the Portland office is outlining the potential for landslides. Residents should follow their local National Weather Service office and local officials."
+   ],
+   "id": "2026-12-20-winter-storm-brings-heavy-snow-strong-winds-and-flooding-risk-to-the-w",
+   "published": "2026-12-20T01:08:16.022Z",
+   "sourceLinks": [
+    {
+     "name": "NOAA Weather Prediction Center",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
+    },
+    {
+     "name": "National Weather Service active alerts",
+     "url": "https://www.weather.gov/alerts"
+    },
+    {
+     "name": "National Weather Service local storm reports (via the Iowa Environmental Mesonet)",
+     "url": "https://mesonet.agron.iastate.edu/lsr/"
+    }
+   ]
+  },
+  {
+   "headline": "Clipper system to bring light to moderate snow across the Great Lakes and Northeast",
+   "dek": "Snowfall of 4-8 inches is possible in the Tug Hill Plateau and higher peaks of the Adirondacks, Green and White mountains.",
+   "topic": "winter",
+   "region": "the Great Lakes and the Northeast",
+   "importance": 2,
+   "paragraphs": [
+    "A clipper system moving across the Upper Midwest, Great Lakes and New England this weekend is expected to produce generally light snow, according to the NOAA Weather Prediction Center. A couple of inches of accumulation is most likely.",
+    "More moderate snowfall of 4-8 inches is possible across upstate New York in the Tug Hill Plateau and higher peaks of the Adirondacks, Green and White mountain ranges. Breezy northwesterly winds behind the cold front on Sunday may enhance lake-effect snow across the interior Northeast into Monday.",
+    "In the latest 24-hour snow reports, Constableville, New York, and Grand Marais, Minnesota, each recorded 4.8 inches."
+   ],
+   "id": "2026-12-20-clipper-system-to-bring-light-to-moderate-snow-across-the-great-lakes-",
+   "published": "2026-12-20T01:08:16.022Z",
+   "sourceLinks": [
+    {
+     "name": "NOAA Weather Prediction Center",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
+    },
+    {
+     "name": "National Weather Service local storm reports (via the Iowa Environmental Mesonet)",
+     "url": "https://mesonet.agron.iastate.edu/lsr/"
+    }
+   ]
+  },
+  {
+   "headline": "Unusually warm air to build across the Plains ahead of western storm",
+   "dek": "The Weather Prediction Center said temperatures could run as much as 20-40 degrees above average before shifting east next week.",
+   "topic": "outlook",
+   "region": "the central and northern Plains",
+   "importance": 2,
+   "paragraphs": [
+    "Anomalously warm temperatures will build across the Plains Sunday through Tuesday, according to the NOAA Weather Prediction Center. Warm air is surging north on strong southerly winds ahead of the storm system moving through the West.",
+    "High temperatures in the upper 50s and 60s are expected across the central and northern Plains, and low 70s across Texas. The Weather Prediction Center said the thermometer could read as much as 20-40 degrees above average for this time of year.",
+    "Well above average temperatures are expected to shift eastward toward the Ohio Valley and the East Coast through next week."
+   ],
+   "id": "2026-12-20-unusually-warm-air-to-build-across-the-plains-ahead-of-western-storm",
+   "published": "2026-12-20T01:08:16.022Z",
+   "sourceLinks": [
+    {
+     "name": "NOAA Weather Prediction Center",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
+    }
+   ]
+  },
   {
    "headline": "Heavy snow and winter storm warnings hit the Northwest and Northern Rockies",
    "dek": "Snow is forecast to continue through Sunday evening, and the National Weather Service has issued warnings and advisories across several states.",
