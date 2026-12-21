@@ -134,6 +134,8 @@ export function parseIemWarnings(features: IemSbwFeature[]): WeatherAlert[] {
       urgency: "Unknown",
       certainty: "Unknown",
       sent: p.polygon_begin ?? p.issue,
+      // An updated polygon starts at the update; the warning (and its storm reports) began before.
+      ...(p.issue && p.polygon_begin && Date.parse(p.issue) < Date.parse(p.polygon_begin) && { issued: p.issue }),
       effective: p.polygon_begin ?? p.issue,
       expires: ends,
       ends,

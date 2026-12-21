@@ -79,10 +79,23 @@ export function CommandPalette() {
   useDialogFocus(dialogRef, open);
   const q = useDebounced(term.trim(), 220);
 
+  const places = useQuery({ ...geocode(q), enabled: open && q.length >= 2 });
+
+  /** Counts up when a GPS fix still on its way isn't wanted any more: the search was closed, or a place typed. */
+  const asked = useRef(0);
+  const close = () => {
+    asked.current++;
+    setOpen(false);
+    setTerm("");
+    setCursor(0);
+    clearError();
+  };
+
   useHotkeys({
     "mod+k": (e) => {
       e.preventDefault();
-      setOpen(!useAppStore.getState().paletteOpen);
+      if (useAppStore.getState().paletteOpen) close();
+      else setOpen(true);
     },
     "/": (e) => {
       e.preventDefault();
@@ -90,19 +103,11 @@ export function CommandPalette() {
     },
   });
 
-  const places = useQuery({ ...geocode(q), enabled: open && q.length >= 2 });
-
-  const close = () => {
-    setOpen(false);
-    setTerm("");
-    setCursor(0);
-    clearError();
-  };
-
   // Empty search: your location and saved places. Typing: matching saved places, then search results.
   const items = useMemo<Item[]>(() => {
     const needle = term.trim().toLowerCase();
-    const savedHits = saved.filter((p) => !needle || p.name.toLowerCase().includes(needle)).map<Item>((place) => ({ kind: "saved", place }));
+    // From the start of a word: "york" finds New York, "ames" is not Jamestown.
+    const savedHits = saved.filter((p) => !needle || ` ${p.name.toLowerCase()}`.includes(` ${needle}`)).map<Item>((place) => ({ kind: "saved", place }));
     const results = (places.data ?? []).map<Item>((place) => ({ kind: "place", place }));
     // Only with nothing typed: first in the list, Enter would pick it instead of the place typed.
     return needle ? [...savedHits, ...results] : [{ kind: "gps" }, ...savedHits];
@@ -125,7 +130,8 @@ export function CommandPalette() {
       setLocation({ lat: p.lat, lon: p.lon, name: p.name, source: "search" });
     } else {
       // Stay open until there is a fix, so what went wrong can be said.
-      void locate().then((done) => done && close());
+      const request = ++asked.current;
+      void locate(() => asked.current === request).then((done) => done && close());
       return;
     }
     close();
@@ -135,7 +141,7 @@ export function CommandPalette() {
   const enter = async () => {
     const typed = term.trim();
     const item = items[cursor];
-    if (cursor > 0 || item?.kind === "saved" || typed.length < 2 || (typed === q && !places.isFetching)) return choose(item);
+    if (cursor > 0 || item?.kind === "saved" || typed.length < 2 || (typed === q && !places.isFetching && (item || !places.isError))) return choose(item);
     const found = await qc.fetchQuery(geocode(typed)).catch(() => null);
     if (found?.[0] && inputRef.current?.value.trim() === typed) choose({ kind: "place", place: found[0] });
   };
@@ -155,7 +161,7 @@ export function CommandPalette() {
         : ""
     : places.isFetching
       ? t("Searching…")
-      : q.length >= 2 && places.isError
+      : q.length >= 2 && (places.isError || (places.fetchStatus === "paused" && !places.data))
         ? t("The search didn't work just now. Check your connection and try again.")
         : q.length >= 2 && places.data?.length === 0
           ? t("No places match “{q}”.", { q })
@@ -187,6 +193,7 @@ export function CommandPalette() {
                 ref={inputRef}
                 value={term}
                 onChange={(e) => {
+                  asked.current++;
                   setTerm(e.target.value);
                   setCursor(0);
                   clearError();
@@ -255,6 +262,8 @@ export function CommandPalette() {
                       role="option"
                       aria-selected={selected}
                       onMouseEnter={() => setCursor(i)}
+                      // The focus stays in the search box, where Esc and the arrow keys are handled.
+                      onMouseDown={(e) => e.preventDefault()}
                       onClick={() => choose(item)}
                       className={cn(
                         "flex min-h-10 cursor-pointer items-center gap-3 rounded-[var(--radius-control)] px-2.5 text-sm pointer-coarse:min-h-12",

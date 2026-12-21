@@ -41,7 +41,9 @@ export function useUrlSync() {
     const loc = urlLocation(sp, useAppStore.getState().location);
     if (loc) setLocation(loc);
     const at = archiveTime(sp.get("at"));
-    if (at != null && MODES_WITH_ARCHIVE.has(useAppStore.getState().mode)) setArchiveAt(at);
+    // Broadcast's Pro view can leave the archive on without changing the mode; the other modes can't show or end it.
+    if (!MODES_WITH_ARCHIVE.has(useAppStore.getState().mode)) setArchiveAt(null);
+    else if (at != null) setArchiveAt(at);
   }, [hydrated]);
 
   // store → URL

@@ -1211,6 +1211,36 @@ section[id] {
   opacity: 0;
   pointer-events: none;
 }
+/* Top right: clear of the trailer's titles, the captions (top left) and the browser's controls. */
+.video-sound {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+}
+.video-sound[hidden],
+.video-sound.btn-primary .when-on,
+.video-sound.btn-secondary .when-off {
+  display: none;
+}
+/* On a phone, only the icon stays once the sound has been on, clear of the captions. */
+@media (max-width: 520px) {
+  .video-sound {
+    top: 8px;
+    right: 8px;
+    padding: 0 14px;
+  }
+  .video-sound.used {
+    width: 44px;
+    padding: 0;
+  }
+  .video-sound.used span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+  }
+}
 
 /* ── Download ────────────────────────────────────────────────────────── */
 

@@ -107,7 +107,10 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
   useEffect(() => {
     if (!usingFallback) return;
     const id = setInterval(() => setRolled(Math.floor(Date.now() / 300_000)), 20_000);
-    return () => clearInterval(id);
+    return () => {
+      clearInterval(id);
+      setRolled(0);
+    };
   }, [usingFallback]);
   const live = useMemo(() => {
     if (!useIem && noaaLayer && noaaList?.length) return noaaFrames(noaaLayer, noaaList, count, spanMs);

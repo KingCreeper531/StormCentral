@@ -29,7 +29,8 @@ function loadElements(): Promise<GnssElements> {
       if (!sets.length) throw new Error("CelesTrak unavailable");
       return { fetched: new Date().toISOString(), sets };
     },
-    { persist: true },
+    // Without CelesTrak, elements a few days old still place the satellites well enough (the panel says how old).
+    { persist: true, staleMs: 7 * 24 * 3_600_000 },
   );
 }
 

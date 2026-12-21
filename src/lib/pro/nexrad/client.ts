@@ -221,7 +221,8 @@ export function requestDecode(job: DecodeJob): void {
         settled.set(group, job);
         while (settled.size > 60) settled.delete(settled.keys().next().value!);
       }
-      retire(job);
+      // Not when it failed: the earlier decode stands in for it (decodedFrame).
+      if (r.ok) retire(job);
     }
     notify();
   });

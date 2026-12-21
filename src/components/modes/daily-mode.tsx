@@ -152,7 +152,8 @@ export function DailyMode() {
   const [editing, setEditing] = useState(false);
   const f = forecast.data;
 
-  const failed = !f && forecast.errorUpdateCount > 0;
+  // Offline, the request waits for the connection instead of failing.
+  const failed = !f && (forecast.errorUpdateCount > 0 || forecast.fetchStatus === "paused");
   const ctx: Ctx | null = f ? { f, air: air.data, now } : null;
   const usable = layout.filter(available);
   const visible = usable.filter((x) => !x.hidden);

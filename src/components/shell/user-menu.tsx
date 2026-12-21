@@ -86,11 +86,14 @@ export function UserMenu() {
     setOpen(false);
   };
 
-  // Up/down arrows move between the panel's controls.
+  // Up/down arrows move between the panel's controls, before the units switch sees them: there they'd pick the other
+  // units on the way past (left/right do that). The switch is one stop, as for Tab.
   const onPanelKey = (e: React.KeyboardEvent<HTMLDivElement>) => {
     if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
     e.preventDefault();
-    const items = Array.from(e.currentTarget.querySelectorAll<HTMLElement>("a[href], button:not([disabled])"));
+    e.stopPropagation();
+    // Not the units switch where the bar has it: it's hidden, and can't take the focus.
+    const items = Array.from(e.currentTarget.querySelectorAll<HTMLElement>('a[href], button:not([disabled]):not([tabindex="-1"])')).filter((el) => el.getClientRects().length > 0);
     const i = items.indexOf(document.activeElement as HTMLElement);
     const nextIndex = e.key === "ArrowDown" ? (i + 1) % items.length : (i - 1 + items.length) % items.length;
     items[nextIndex]?.focus();
@@ -154,7 +157,7 @@ export function UserMenu() {
         {open && (
           <div
             id={panelId}
-            onKeyDown={onPanelKey}
+            onKeyDownCapture={onPanelKey}
             className="absolute top-full right-0 z-50 mt-2 w-56 rounded-[var(--radius-panel)] border border-line bg-surface-1 p-1"
           >
             {user ? (

@@ -3,6 +3,7 @@
 import { MapPin, Megaphone, Search, Settings } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useFit } from "@/hooks/use-fit";
 import { useT } from "@/lib/i18n/use-t";
 import { COMMUNITY_ENABLED } from "@/lib/platform";
 import { cn } from "@/lib/utils";
@@ -17,9 +18,12 @@ import { UserMenu } from "./user-menu";
  * Fixed, solid top bar (`--topbar-h`). Phones: logo, location/search,
  * report and account. md+: adds the mode tabs; lg+: the spotter network link
  * and the units switch inline (below lg they live in the account menu).
+ * When the rest needs the room, the search field gives way first, then the
+ * tabs stack, then the links go (they're in the account menu too).
  */
 export function TopBar() {
   const t = useT();
+  const row = useFit<HTMLDivElement>(2);
   const location = useAppStore((s) => s.location);
   // GPS without a town name is stored as "My location".
   const placeName = location.name === "My location" ? t("My location") : location.name;
@@ -31,7 +35,7 @@ export function TopBar() {
 
   return (
     <header data-chrome className="fixed inset-x-0 top-0 z-40 h-[var(--topbar-h)] border-b border-line bg-canvas pt-[env(safe-area-inset-top)]">
-      <div className={cn("mx-auto flex h-full max-w-[1600px] items-center gap-2 md:gap-3 lg:gap-4", GUTTER)}>
+      <div ref={row} className={cn("group/bar mx-auto flex h-full max-w-[1600px] items-center gap-2 md:gap-3 lg:gap-4", GUTTER)}>
         <Link
           href="/"
           aria-label={t("Storm Central home")}
@@ -46,7 +50,7 @@ export function TopBar() {
           type="button"
           onClick={() => setPaletteOpen(true)}
           aria-label={t("Location: {name}. Search places", { name: placeName })}
-          className="flex h-8 min-w-0 flex-1 items-center gap-2 rounded-[var(--radius-control)] border border-line bg-surface-2 px-2.5 text-left text-[13px] transition-colors hover:border-line-strong pointer-coarse:h-11 md:w-36 md:flex-none lg:w-60"
+          className="flex h-8 min-w-0 flex-1 items-center gap-2 rounded-[var(--radius-control)] border border-line bg-surface-2 px-2.5 text-left text-[13px] transition-colors hover:border-line-strong pointer-coarse:h-11 md:w-36 md:min-w-28 md:flex-initial lg:w-60"
         >
           <MapPin className="size-4 shrink-0 text-ink-3" aria-hidden />
           <span className="min-w-0 flex-1 truncate font-medium text-ink">{placeName}</span>
@@ -63,7 +67,7 @@ export function TopBar() {
               href="/community"
               aria-current={onCommunity ? "page" : undefined}
               className={cn(
-                "relative -mb-px hidden items-center self-stretch px-2.5 text-[13px] font-medium whitespace-nowrap transition-colors lg:flex",
+                "relative -mb-px hidden items-center self-stretch px-2.5 text-[13px] font-medium whitespace-nowrap transition-colors group-data-[tight=2]/bar:hidden lg:flex",
                 onCommunity ? "text-ink" : "text-ink-2 hover:text-ink",
               )}
             >
@@ -75,7 +79,7 @@ export function TopBar() {
             href="/news"
             aria-current={onNews ? "page" : undefined}
             className={cn(
-              "relative -mb-px hidden items-center self-stretch px-2.5 text-[13px] font-medium whitespace-nowrap transition-colors lg:flex",
+              "relative -mb-px hidden items-center self-stretch px-2.5 text-[13px] font-medium whitespace-nowrap transition-colors group-data-[tight=2]/bar:hidden lg:flex",
               onNews ? "text-ink" : "text-ink-2 hover:text-ink",
             )}
           >

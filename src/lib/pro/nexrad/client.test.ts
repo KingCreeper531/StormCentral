@@ -98,6 +98,26 @@ describe("decoded frame cache", () => {
     expect(decodedFrame({ ...next, angle: 1.5 } as DecodeJob)).toBeNull();
   });
 
+  it("keeps that last frame up when the newer chunks fail, until they decode", async () => {
+    vi.useFakeTimers();
+    const live = (...urls: string[]): DecodeJob => ({ kind: "l2chunks", urls, moment: "REF", angle: 0.9, scale: "ref" });
+    const first = live("part-1");
+    const next = live("part-1", "part-2");
+    const release = holdDecodes([first]);
+    await vi.advanceTimersByTimeAsync(0);
+    failing.add("part-2");
+    const releaseNext = holdDecodes([next]);
+    release();
+    await vi.advanceTimersByTimeAsync(40_000);
+    expect(peekDecoded(jobKey(next))?.state).toBe("error");
+    expect(decodedFrame(next)?.key).toBe(jobKey(first));
+    failing.delete("part-2");
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(decodedFrame(next)?.key).toBe(jobKey(next));
+    releaseNext();
+    vi.useRealTimers();
+  });
+
   it("tries a failed frame again while a pane shows it, a few times at most", async () => {
     vi.useFakeTimers();
     const tick = (ms: number) => vi.advanceTimersByTimeAsync(ms);

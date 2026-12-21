@@ -13,6 +13,7 @@
 import { alertCategory, baseRank, CATEGORY_COLORS, hazardColor, type AlertCategory } from "../alerts";
 import type { AlertsResponse, AlertSource, WeatherAlert } from "../api/types";
 import type { PolygonalGeometry } from "../geo";
+import { IS_STATIC_BUNDLE } from "../platform";
 import { cached } from "./cache";
 import type { Feed } from "./types";
 import { featuresOf, upstreamJson } from "./upstream";
@@ -464,31 +465,44 @@ const SOURCES: { id: AlertSource; ttl: number; load: () => Promise<WeatherAlert[
 /** As for the storm-based warnings (feeds/alerts.ts), with a little more room: these products change more slowly. */
 const STALE = { staleMs: typeof window === "undefined" ? 6 * 60_000 : 0 };
 /**
- * How long an answer waits for each source, so one that is down doesn't keep everyone from the rest of the map. It goes
- * on loading meanwhile and is in the next answer. One that failed or was late last time gets only a moment.
+ * How long an answer waits for each source, so one that is down doesn't keep everyone from the rest of the map. Then its
+ * last list stands in, if that isn't old, while it goes on loading for the next answer. The app on a phone has no server
+ * to fall back to and maybe a slow connection: it waits longer.
  */
-const PATIENCE_MS = { nws: 20_000, others: 10_000 };
+const PATIENCE_MS = IS_STATIC_BUNDLE ? { nws: 30_000, others: 16_000 } : { nws: 20_000, others: 10_000 };
+/** A source that failed or was late moments ago gets only this long. */
 const LATE_PATIENCE_MS = 1_500;
-const late = new Set<AlertSource>();
+const LATE_FOR_MS = 90_000;
+/** A list may stand in for this long after it was loaded: longer than the phone app's 5 minutes between answers. */
+const STAND_IN_MS = 6 * 60_000;
+const late = new Map<AlertSource, number>();
+const latest = new Map<AlertSource, { alerts: WeatherAlert[]; at: number }>();
 
-function within(id: AlertSource, load: Promise<WeatherAlert[]>): Promise<WeatherAlert[]> {
+function loadSource(s: (typeof SOURCES)[number]): Promise<WeatherAlert[]> {
+  const load = async () => {
+    try {
+      const alerts = await s.load();
+      late.delete(s.id);
+      latest.set(s.id, { alerts, at: Date.now() });
+      return alerts;
+    } catch (err) {
+      late.set(s.id, Date.now());
+      throw err;
+    }
+  };
   return new Promise((resolve, reject) => {
+    const hurry = Date.now() - (late.get(s.id) ?? 0) < LATE_FOR_MS;
     const timer = setTimeout(
       () => {
-        late.add(id);
-        reject(new Error(`${id} is taking too long`));
+        late.set(s.id, Date.now());
+        const last = latest.get(s.id);
+        if (last && Date.now() - last.at < STAND_IN_MS) resolve(last.alerts);
+        else reject(new Error(`${s.id} is taking too long`));
       },
-      late.has(id) ? LATE_PATIENCE_MS : id === "nws" ? PATIENCE_MS.nws : PATIENCE_MS.others,
+      hurry ? LATE_PATIENCE_MS : s.id === "nws" ? PATIENCE_MS.nws : PATIENCE_MS.others,
     );
-    load
-      .then((alerts) => {
-        late.delete(id);
-        resolve(alerts);
-      })
-      .catch((err: unknown) => {
-        late.add(id);
-        reject(err);
-      })
+    cached(`hazards:${s.id}`, s.ttl, load, STALE)
+      .then(resolve, reject)
       .finally(() => clearTimeout(timer));
   });
 }
@@ -505,11 +519,12 @@ export const hazardsFeed: Feed<HazardsResponse> = {
   path: "/api/hazards",
   // About 2 MB of polygons, refetched by clients every 2 minutes (5 on the phone): the CDN keeps a copy for 3, so the
   // function runs at most once per region every 3 minutes. Storm-based warnings come quicker through /api/alerts.
-  maxAge: 180,
+  // An answer without one of its sources is only kept until that has had time to load.
+  maxAge: (_params, data) => ((data as HazardsResponse).failed.length ? 30 : 180),
   async load(sp) {
     const wanted = new Set((sp.get("sources") ?? "nws,spc,wpc,eccc,dwd").split(",").map((s) => s.trim()));
     const picked = SOURCES.filter((s) => wanted.has(s.id));
-    const results = await Promise.allSettled(picked.map((s) => within(s.id, cached(`hazards:${s.id}`, s.ttl, s.load, STALE))));
+    const results = await Promise.allSettled(picked.map(loadSource));
     const failed: AlertSource[] = [];
     const parts: WeatherAlert[][] = [];
     results.forEach((r, i) => {

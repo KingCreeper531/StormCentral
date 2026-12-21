@@ -217,6 +217,33 @@ describe("storms heading your way", () => {
     expect(await checkStorms(c, x)).toHaveLength(0);
   });
 
+  it("speaks up again when an announced storm gets a tornado signature, once, whatever else is behind it", async () => {
+    let storms = [storm({ id: "a", level: 1 })];
+    const { io: x } = io({ fetchIncomingStorms: async () => storms });
+    const c = cfg({ storms: { enabled: true }, watchCurrent: true });
+    const first = await checkStorms(c, x);
+    storms = [storm({ id: "a", level: 4, tvs: "TVS" }), storm({ id: "b", level: 4, tvs: "TVS", etaMin: 40 })];
+    const next = await checkStorms(c, x);
+    expect(next).toHaveLength(first.length);
+    expect(next[0]!.title).toMatch(/^Storm with rotation/);
+    expect(await checkStorms(c, x)).toHaveLength(0);
+    // The signature comes and goes from scan to scan.
+    storms = [storm({ id: "a", level: 3 })];
+    expect(await checkStorms(c, x)).toHaveLength(0);
+    storms = [storm({ id: "a", level: 4, tvs: "TVS" })];
+    expect(await checkStorms(c, x)).toHaveLength(0);
+  });
+
+  it("reads what older versions remembered", async () => {
+    let storms = [storm({ id: "a", level: 2 })];
+    const { io: x } = io({ fetchIncomingStorms: async () => storms });
+    const c = cfg({ storms: { enabled: true }, watchCurrent: true });
+    x.kvSet("storms-seen", JSON.stringify({ "current:a": NOW - 60_000, "home:a": NOW - 60_000 }));
+    expect(await checkStorms(c, x)).toHaveLength(0);
+    storms = [...storms, storm({ id: "b", level: 3, etaMin: 30 })];
+    expect(await checkStorms(c, x)).toHaveLength(2);
+  });
+
   it("calls out rotation", async () => {
     const { io: x } = io({ fetchIncomingStorms: async () => [storm({ tvs: "TVS", level: 4 })] });
     const [n] = await checkStorms(cfg({ storms: { enabled: true }, watchCurrent: true }), x);

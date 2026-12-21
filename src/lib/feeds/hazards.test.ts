@@ -197,6 +197,19 @@ describe("hazardsFeed", () => {
     expect(await load()).toEqual({ failed: ["eccc"], waited: 1_500 });
     answer();
     expect(await load()).toEqual({ failed: [], waited: 0 });
+
+    // Slow again later: its last list stands in instead of dropping off the map, but not for long.
+    await vi.advanceTimersByTimeAsync(4 * 60_000);
+    expect(await load()).toEqual({ failed: [], waited: 10_000 });
+    await vi.advanceTimersByTimeAsync(3 * 60_000);
+    expect(await load()).toEqual({ failed: ["eccc"], waited: 10_000 });
     vi.useRealTimers();
+  });
+
+  it("keeps an answer without one of its sources only briefly", () => {
+    const maxAge = hazardsFeed.maxAge as (p: URLSearchParams, d: unknown) => number;
+    const sp = new URLSearchParams();
+    expect(maxAge(sp, { alerts: [], failed: [] })).toBe(180);
+    expect(maxAge(sp, { alerts: [], failed: ["dwd"] })).toBe(30);
   });
 });

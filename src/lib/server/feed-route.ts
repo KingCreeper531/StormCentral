@@ -8,7 +8,7 @@ export function feedRoute<T>(feed: Feed<T>) {
     const params = new URL(req.url).searchParams;
     try {
       const data = await feed.load(params);
-      return cachedJsonResponse(req, data, typeof feed.maxAge === "function" ? feed.maxAge(params) : feed.maxAge);
+      return cachedJsonResponse(req, data, typeof feed.maxAge === "function" ? feed.maxAge(params, data) : feed.maxAge);
     } catch (err) {
       return errorResponse(err);
     }

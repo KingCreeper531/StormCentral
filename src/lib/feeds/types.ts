@@ -9,5 +9,5 @@ export interface Feed<T = unknown> {
   /** Reject bad parameters with `HttpError(…, 400)`; upstream failures propagate. */
   load: (params: URLSearchParams) => Promise<T>;
   /** CDN cache lifetime (s) for the HTTP response. */
-  maxAge: number | ((params: URLSearchParams) => number);
+  maxAge: number | ((params: URLSearchParams, data: unknown) => number);
 }

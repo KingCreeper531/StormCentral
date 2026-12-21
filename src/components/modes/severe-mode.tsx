@@ -614,17 +614,21 @@ export function SevereMode({ studio }: { studio?: { onExit: () => void } } = {})
   );
 
   // ── Sheet body ────────────────────────────────────────────────────────────
-  const listPending = !ranked.length && (warningsFailed || !national.data);
+  const everyWarning = radar.warningsScope === "all";
+  const squareItems = everyWarning
+    ? [...warnings].sort((x, y) => y.rank - x.rank || Date.parse(x.ends ?? x.expires) - Date.parse(y.ends ?? y.expires))
+    : ranked.map((r) => r.alert);
+  // Nothing to list yet, or nothing known. Every US warning needs only the national list; the nearby ones also this place's own.
+  const listPending =
+    radar.warningsView === "squares" && everyWarning
+      ? !squareItems.length && (nationalFailed || !national.data)
+      : !ranked.length && (warningsFailed || !national.data);
   const reportCache = new Map<string, AlertReports>();
   const reportsFor = (a: WeatherAlert) => {
     let r = reportCache.get(a.id);
     if (!r) reportCache.set(a.id, (r = reportsInAlert(a, lsrList, now)));
     return r;
   };
-  const everyWarning = radar.warningsScope === "all";
-  const squareItems = everyWarning
-    ? [...warnings].sort((x, y) => y.rank - x.rank || Date.parse(x.ends ?? x.expires) - Date.parse(y.ends ?? y.expires))
-    : ranked.map((r) => r.alert);
   const warningsBody = (
     <>
       <div className="flex flex-wrap items-center gap-2 px-3 pt-3">

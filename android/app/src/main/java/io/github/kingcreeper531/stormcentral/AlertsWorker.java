@@ -711,26 +711,41 @@ public final class AlertsWorker extends Worker {
     private static final String[] COMPASS_EN = {"north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"};
     private static final String[] COMPASS_ES = {"el norte", "el noreste", "el este", "el sureste", "el sur", "el suroeste", "el oeste", "el noroeste"};
 
+    private static final int TORNADO_SIGNATURE = 10;
+
     /** How dangerous the radar makes a storm look (stormDanger in lib/alerting/extras.ts). */
     private static int stormDanger(JSONObject s) {
-        return str(s, "tvs").isEmpty() ? s.optInt("level", 0) : 10;
+        return str(s, "tvs").isEmpty() ? s.optInt("level", 0) : TORNADO_SIGNATURE;
+    }
+
+    /** When a storm was announced: [time, how dangerous it looked], or only the time from versions before that was kept. */
+    private static long stormSeenAt(JSONObject seen, String key) {
+        JSONArray v = seen.optJSONArray(key);
+        return v != null ? v.optLong(0, 0) : seen.optLong(key, 0);
+    }
+
+    /** How dangerous a storm looked when it was announced, -1 when it wasn't. */
+    private static int stormTold(JSONObject seen, String key, JSONObject s, long now) {
+        if (now - stormSeenAt(seen, key) >= STORM_REPEAT_MS) return -1;
+        JSONArray v = seen.optJSONArray(key);
+        return v != null ? v.optInt(1, 0) : stormDanger(s);
     }
 
     /**
      * The storm to tell a place about: the soonest, or once that's been announced, only a more dangerous one than
-     * any announced (stormToAnnounce in lib/alerting/extras.ts).
+     * what was announced (stormToAnnounce in lib/alerting/extras.ts).
      */
     private static JSONObject stormToAnnounce(JSONArray storms, JSONObject seen, String placeId, long now) {
-        int told = -1;
+        int most = -1;
         for (int i = 0; storms != null && i < storms.length(); i++) {
             JSONObject s = storms.optJSONObject(i);
-            if (s != null && now - seen.optLong(placeId + ":" + str(s, "id"), 0) < STORM_REPEAT_MS) told = Math.max(told, stormDanger(s));
+            if (s != null) most = Math.max(most, stormTold(seen, placeId + ":" + str(s, "id"), s, now));
         }
         for (int i = 0; storms != null && i < storms.length(); i++) {
             JSONObject s = storms.optJSONObject(i);
             if (s == null) continue;
-            boolean announced = now - seen.optLong(placeId + ":" + str(s, "id"), 0) < STORM_REPEAT_MS;
-            if (!announced && (i == 0 || stormDanger(s) > told)) return s;
+            int told = stormTold(seen, placeId + ":" + str(s, "id"), s, now);
+            if (told >= 0 ? told < TORNADO_SIGNATURE && stormDanger(s) >= TORNADO_SIGNATURE : i == 0 || stormDanger(s) > most) return s;
         }
         return null;
     }
@@ -753,7 +768,8 @@ public final class AlertsWorker extends Worker {
             }
             JSONObject s = stormToAnnounce(storms, seen, p.id, now);
             if (s == null) continue;
-            seen.put(p.id + ":" + str(s, "id"), now);
+            String key = p.id + ":" + str(s, "id");
+            seen.put(key, new JSONArray().put(now).put(stormDanger(s)));
 
             boolean tvs = !str(s, "tvs").isEmpty();
             int level = s.optInt("level", 0);
@@ -795,7 +811,7 @@ public final class AlertsWorker extends Worker {
         List<String> stale = new ArrayList<>();
         while (it.hasNext()) {
             String k = it.next();
-            if (now - seen.optLong(k, 0) > 6 * HOUR) stale.add(k);
+            if (now - stormSeenAt(seen, k) > 6 * HOUR) stale.add(k);
         }
         for (String k : stale) seen.remove(k);
         writeJson(ctx, STORMS_SEEN, seen);

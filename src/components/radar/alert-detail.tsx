@@ -7,6 +7,7 @@ import type { WeatherAlert } from "@/lib/api/types";
 import { eventName } from "@/lib/i18n/nws-events";
 import { useT } from "@/lib/i18n/use-t";
 import { stormEta } from "@/lib/science/storm-motion";
+import { PATH_EVENTS, PATH_MINUTES } from "@/lib/storm-path";
 import { cn } from "@/lib/utils";
 import { clockIn, issuedIn, untilIn } from "@/lib/weather/view";
 import { useAppStore } from "@/store/app-store";
@@ -62,7 +63,9 @@ export function AlertDetail({
   const link = productLink(a);
   const [expanded, setExpanded] = useState(false);
   const textId = useId();
-  const eta = a.motion ? stormEta(a.motion, loc, 15, now) : null;
+  // As the banner does: no guessing further ahead than the warning is about.
+  const reach = a.motion && PATH_EVENTS.has(a.event) ? stormEta(a.motion, loc, 15, now) : null;
+  const eta = reach != null && reach <= PATH_MINUTES ? reach : null;
   // Towns the storm reaches in the next hour, from the map's storm path layer (empty when tracks are off).
   const path = useStormPathStore((s) => s.towns[a.id]);
   const event = eventName(t.lang, a.event);

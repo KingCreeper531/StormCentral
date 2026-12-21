@@ -72,6 +72,11 @@ const GLIDE_KM = 150;
 
 /** The basemap gets this long to answer before the map goes on without it. */
 const BASEMAP_TIMEOUT_MS = 12_000;
+/** While the plain map stands in: when the basemap is first asked for again, the waits after that, and how long each try may take. */
+const PROBE_SOON_MS = 5_000;
+const PROBE_FIRST_MS = 30_000;
+const PROBE_MAX_MS = 5 * 60_000;
+const PROBE_TIMEOUT_MS = 60_000;
 
 /**
  * MapLibre needs WebGL 2. Some machines don't have it (blocklisted GPU drivers,
@@ -119,6 +124,8 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
   const basemapId = resolveBasemap(useMapStyleStore((s) => s.style.basemap), theme);
   /** Counts up to build the map again, for the real basemap after a plain stand-in. */
   const [attempt, setAttempt] = useState(0);
+  /** The basemap a probe got while the plain one stood in, so the rebuilt map doesn't have to load it again. */
+  const probed = useRef<{ url: string; style: StyleSpecification } | null>(null);
   const viewCb = useRef(onViewChange);
   const readyCb = useRef(onReady);
   const zoomRef = useRef(zoom);
@@ -142,11 +149,12 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
     }
     const tilted = allow3d && interactive && useMapStyleStore.getState().style.terrain3d;
     const view = lastView.current;
+    const styleUrl = basemapUrl(basemapId, MAPTILER_KEY);
     let map: MlMap;
     try {
       map = new MlMap({
         container: container.current,
-        style: basemapUrl(basemapId, MAPTILER_KEY),
+        style: probed.current?.url === styleUrl ? probed.current.style : styleUrl,
         center: view?.center ?? [center.lon, center.lat],
         zoom: view?.zoom ?? zoom,
         bearing: view?.bearing ?? 0,
@@ -201,14 +209,38 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
     }
 
     // The basemap's server is down, blocked or out of reach: radar and warnings go on a plain map instead of none at
-    // all, and the real one is tried again when the connection comes back.
+    // all. The real one is asked for again after a moment, then less and less often, and when the connection comes back;
+    // the map is only rebuilt once it's here.
     let styled = false;
-    const retry = () => setAttempt((n) => n + 1);
+    let probe: AbortController | null = null;
+    let probeTimer: ReturnType<typeof setTimeout> | undefined;
+    let nextProbe = PROBE_FIRST_MS;
+    const probeBasemap = async () => {
+      if (probe) return;
+      clearTimeout(probeTimer);
+      const ctl = (probe = new AbortController());
+      const tooLong = setTimeout(() => ctl.abort(), PROBE_TIMEOUT_MS);
+      const style = await fetch(styleUrl, { signal: ctl.signal }).then(
+        (r) => (r.ok ? (r.json() as Promise<StyleSpecification>) : null),
+        () => null,
+      ).catch(() => null);
+      clearTimeout(tooLong);
+      if (probe !== ctl) return; // this map is gone
+      probe = null;
+      if (style) {
+        probed.current = { url: styleUrl, style };
+        setAttempt((n) => n + 1);
+        return;
+      }
+      probeTimer = setTimeout(probeBasemap, nextProbe);
+      nextProbe = Math.min(nextProbe * 2, PROBE_MAX_MS);
+    };
     const goPlain = () => {
       if (styled) return;
       styled = true;
       map.setStyle(plainStyle(isDarkBasemap(basemapId)), { diff: false });
-      window.addEventListener("online", retry, { once: true });
+      probeTimer = setTimeout(probeBasemap, PROBE_SOON_MS);
+      window.addEventListener("online", probeBasemap);
     };
     const basemapTimer = setTimeout(goPlain, BASEMAP_TIMEOUT_MS);
     // Only until there's a style: later errors (missing tiles, say) belong to the layers.
@@ -228,7 +260,9 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
       viewCb.current?.({ west: b.getWest(), south: b.getSouth(), east: b.getEast(), north: b.getNorth() }, map.getZoom());
     };
 
-    map.on("load", () => {
+    // As soon as there's a style. The `load` event waits for the basemap's tiles, and never comes if their server doesn't
+    // answer: radar and warnings mustn't wait for that.
+    map.once("style.load", () => {
       const style = map.getStyle() as StyleSpecification;
       const basemap = new Set(style.layers.map((l) => l.id));
       // Copied before anything restyles them (BasemapStyle works from these originals).
@@ -249,7 +283,11 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
     return () => {
       attribWatch?.disconnect();
       clearTimeout(basemapTimer);
-      window.removeEventListener("online", retry);
+      clearTimeout(probeTimer);
+      const running = probe;
+      probe = null;
+      running?.abort();
+      window.removeEventListener("online", probeBasemap);
       const c = map.getCenter();
       lastView.current = { center: [c.lng, c.lat], zoom: map.getZoom(), bearing: map.getBearing(), pitch: map.getPitch(), padding: map.getPadding() };
       setLoaded(UNLOADED);
