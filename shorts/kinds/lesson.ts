@@ -16,6 +16,7 @@ import { join } from "node:path";
 import { DISCLAIMER, DISCLAIMER_ES, LINK_LINE, LINK_LINE_ES, SITE } from "../meta";
 import type { Screens } from "../app-capture";
 import { loadCase, type CaseData, type CaseSpec } from "../radar-archive";
+import { digits } from "../script";
 import type { Kind, Video } from "../video";
 
 /** The first Wednesday of the series (lesson 1). */
@@ -849,6 +850,19 @@ export function validLesson(raw: unknown): Lesson {
     ...(o.checked === "auto" || o.checked === "person" ? { checked: o.checked } : {}),
     ...(Array.isArray(o.sources) ? { sources: o.sources.map((s) => (s && typeof s === "object" ? (s as Record<string, unknown>) : {})).map((s) => ({ title: str(s.title, 120), url: str(s.url, 300) })).filter((s) => /^https:\/\//.test(s.url)) } : {}),
   };
+}
+
+const figures = (s: string) => (s.match(/\d+(?:[.,]\d+)*/g) ?? []).map((n) => n.replace(/,/g, ""));
+
+/** Beats whose on-screen text shows a figure the narrator doesn't say. Said as a word counts: "zero dB" for 0 dB, "one pound" for 1 lb. */
+export function unspokenNumbers(lesson: Pick<Lesson, "chapters">): string[] {
+  return lesson.chapters
+    .flatMap((ch) => ch.beats)
+    .flatMap((b) => {
+      const said = figures(digits(b.say).replace(/\bone\b/gi, "1"));
+      const shown = [...new Set([...figures(b.caption ?? ""), ...figures(b.bullet ?? "")])].filter((n) => !said.includes(n));
+      return shown.length ? [`${shown.join(", ")} on screen, but the narrator says "${b.say}"`] : [];
+    });
 }
 
 /** Drafted lessons in shorts/lessons/ (approved ones only, unless `all`), in file-name order. */

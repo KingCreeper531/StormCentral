@@ -44,6 +44,12 @@ describe("auto-approval gates", () => {
     expect(g.find((x) => x.name === "Every kept line backed and reviewed")!.ok).toBe(false);
   });
 
+  it("fails when the screen shows a number the narrator doesn't say", () => {
+    const [first, ...rest] = full.chapters;
+    const wrong = { ...full, chapters: [{ ...first!, beats: [{ ...first!.beats[0]!, caption: "Hail: 97 dBZ" }, ...first!.beats.slice(1)] }, ...rest] };
+    expect(gates(good, wrong).find((x) => x.name === "Screen and narrator say the same numbers")!.ok).toBe(false);
+  });
+
   it("knows safety talk when it sees it", () => {
     expect(SAFETY.test("Never try to outrun a tornado in a car.")).toBe(true);
     expect(SAFETY.test("Green means toward the radar.")).toBe(false);
