@@ -38,6 +38,8 @@ export interface ProContext {
   /** Pane id → sampler. Mutated in place: panes register and leave without re-rendering anyone. */
   probes: Map<string, PaneProbe>;
   tools: ToolActions;
+  /** Panels in other windows run on this window's loop, so it keeps going even while this window is hidden. */
+  followed: boolean;
 }
 
 const Ctx = createContext<ProContext | null>(null);

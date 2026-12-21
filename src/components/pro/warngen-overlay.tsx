@@ -100,6 +100,9 @@ export function WarnGenOverlay() {
       index = -1;
       dragging = false;
       dragUntil = Date.now() + 300;
+      window.removeEventListener("pointerup", end);
+      window.removeEventListener("pointercancel", end);
+      window.removeEventListener("mouseup", end);
       map.off("mousemove", move);
       map.off("touchmove", move);
       map.getCanvas().style.cursor = "";
@@ -120,8 +123,11 @@ export function WarnGenOverlay() {
       map.getCanvas().style.cursor = "grabbing";
       map.on("mousemove", move);
       map.on("touchmove", move);
-      map.once("mouseup", end);
-      map.once("touchend", end);
+      // On the window: let go outside the map, the corner must still be let go of.
+      window.addEventListener("pointerup", end);
+      window.addEventListener("pointercancel", end);
+      // After a tap, browsers send a mouse press of their own, with no pointer event to end it.
+      window.addEventListener("mouseup", end);
     };
     const remove = (e: MapLayerMouseEvent) => {
       const f = e.features?.[0];

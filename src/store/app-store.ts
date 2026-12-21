@@ -171,6 +171,9 @@ export interface AppState {
   setPaletteOpen: (open: boolean) => void;
 }
 
+/** The modes that can look back at the radar archive. */
+export const MODES_WITH_ARCHIVE: ReadonlySet<ModeId> = new Set(["severe", "professional"]);
+
 export type WidgetBackground = "solid" | "transparent";
 
 /** Norman, OK — home of the Storm Prediction Center. */
@@ -281,9 +284,12 @@ export const useAppStore = create<AppState>()(
       paletteOpen: false,
       archiveAt: null,
       setArchiveAt: (archiveAt) => set({ archiveAt }),
-      setMode: (mode) => {
+      setMode: (to) => {
         const cur = get().mode;
-        if (cur !== mode) set({ mode, previousMode: cur });
+        // The Pro workspace only opens with Professional mode on; its link shows the radar otherwise.
+        const mode = to === "professional" && !get().professional ? "severe" : to;
+        // The radar archive belongs to the radar screens: elsewhere its old warnings would show over live radar.
+        if (cur !== mode) set({ mode, previousMode: cur, ...(MODES_WITH_ARCHIVE.has(mode) ? {} : { archiveAt: null }) });
       },
       setLocation: (location) => set({ location }),
       setUnits: (u) =>
@@ -343,8 +349,9 @@ export const useAppStore = create<AppState>()(
           ...(isModeId(p.mode) && p.mode === "professional" && p.professional !== true ? { mode: "severe" as const } : {}),
         };
       },
-      onRehydrateStorage: () => (state) => {
-        if (!state) return;
+      onRehydrateStorage: () => (restored) => {
+        // Unreadable saved settings come back as nothing: carry on with the defaults rather than wait forever.
+        const state = restored ?? useAppStore.getState();
         // Before anything renders with the restored settings.
         setTimePrefs({ clock: state.clock, zone: state.timeZoneMode });
         // First visit: pick units from the browser locale.

@@ -232,7 +232,11 @@ export function startSync() {
     document.removeEventListener("visibilitychange", visible);
     window.removeEventListener("focus", visible);
     clearInterval(every);
-    if (timer) clearTimeout(timer);
+    // A change still waiting to be sent (leaving the page right after it): note when it happened, so the next sync sends it.
+    if (timer) {
+      clearTimeout(timer);
+      if (fingerprint(local()) !== readMeta().agreed) writeMeta({ changedAt: firstAt });
+    }
     pendingSince = 0;
   };
 }

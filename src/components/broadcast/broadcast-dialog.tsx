@@ -4,6 +4,7 @@ import { ArrowDown, ArrowUp, ImageUp, MapPinPlus, Trash2, X } from "lucide-react
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
+import { useDialogFocus } from "@/hooks/use-dialog-focus";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
 import { DEFAULT_ACCENT, logoFromFile, MAX_SCENES, TOUR_SECONDS, useBroadcastStore, type BroadcastParts } from "@/store/broadcast-store";
@@ -72,6 +73,8 @@ function Panel({ onClose, currentView }: BroadcastDialogProps) {
     const id = requestAnimationFrame(() => ref.current?.focus());
     return () => cancelAnimationFrame(id);
   }, []);
+
+  useDialogFocus(ref);
 
   // Esc closes it wherever the focus is.
   const closeRef = useRef(onClose);

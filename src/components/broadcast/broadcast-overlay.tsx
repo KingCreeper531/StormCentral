@@ -10,6 +10,7 @@ import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
 import { fmtIn } from "@/lib/weather/view";
 import { useBroadcastStore } from "@/store/broadcast-store";
+import type { WarningsState } from "./use-broadcast-graphics";
 
 /** The station's logo, or the app's icon. */
 export function StationLogo({ className }: { className?: string }) {
@@ -41,9 +42,10 @@ function Clock({ timeZone }: { timeZone?: string }) {
   );
 }
 
-function Countdown({ until }: { until: string }) {
+/** `at`: the archive's moment, when looking back (nothing counts down then). */
+function Countdown({ until, at }: { until: string; at: number | null }) {
   const now = useNow(1000);
-  return <>{countdown(until, now)}</>;
+  return <>{countdown(until, at ?? now)}</>;
 }
 
 /**
@@ -56,12 +58,18 @@ function Countdown({ until }: { until: string }) {
  */
 export function BroadcastOverlay({
   warnings,
+  state = "ready",
+  at = null,
   lower,
   lowerKey,
   timeZone,
   onInsets,
 }: {
   warnings: readonly WeatherAlert[];
+  /** With no warnings to list: whether that's known, still loading, or couldn't be loaded. */
+  state?: WarningsState;
+  /** The archive's moment, when looking back. */
+  at?: number | null;
   lower: LowerThird;
   lowerKey: string;
   timeZone?: string;
@@ -136,7 +144,7 @@ export function BroadcastOverlay({
                   </div>
                 ))
               ) : (
-                <p className="text-[13px] font-semibold text-[#cfd5e2]">{t("None in effect")}</p>
+                <p className="text-[13px] font-semibold text-[#cfd5e2]">{state === "failed" ? t("Warnings unavailable") : state === "loading" ? t("Loading warnings") : t("None in effect")}</p>
               )}
             </div>
           )}
@@ -165,7 +173,7 @@ export function BroadcastOverlay({
             <div className="flex flex-col items-end justify-center border-l border-white/[0.07] bg-gradient-to-r from-transparent to-white/[0.05] px-[18px]">
               <small className="text-[10.5px] font-extrabold tracking-[1.8px] opacity-60">{t("ENDS IN")}</small>
               <b className="font-black" style={{ color: lower.color, fontSize: Math.round(26 * k) }}>
-                <Countdown until={lower.ends} />
+                <Countdown until={lower.ends} at={at} />
               </b>
             </div>
           )}
@@ -198,7 +206,13 @@ export function BroadcastOverlay({
                   </span>
                 ))
               ) : (
-                <span className="mr-[34px] font-semibold opacity-70">{t("No tornado, severe thunderstorm or flash flood warnings in effect.")}</span>
+                <span className="mr-[34px] font-semibold opacity-70">
+                  {state === "failed"
+                    ? t("Warnings couldn't be loaded right now. Check weather.gov for warnings in effect.")
+                    : state === "loading"
+                      ? t("Loading warnings")
+                      : t("No tornado, severe thunderstorm or flash flood warnings in effect.")}
+                </span>
               )}
             </div>
           </div>

@@ -33,6 +33,7 @@ export function UserMenu() {
   const qc = useQueryClient();
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const [signOutFailed, setSignOutFailed] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelId = useId();
@@ -70,17 +71,29 @@ export function UserMenu() {
   const close = () => setOpen(false);
 
   const signOut = async () => {
-    await fetch("/api/auth/logout", { method: "POST" });
+    const ok = await fetch("/api/auth/logout", { method: "POST" }).then(
+      (r) => r.ok,
+      () => false,
+    );
+    // Still signed in on the server: saying otherwise would leave the account open on a shared computer.
+    if (!ok) return setSignOutFailed(true);
     qc.setQueryData(qk.session, null);
+    // Members-only map layers go with the session.
+    void qc.resetQueries({ queryKey: qk.chasers });
+    void qc.resetQueries({ queryKey: qk.spotterWarnings });
     void qc.invalidateQueries({ queryKey: ["posts"] });
+    setSignOutFailed(false);
     setOpen(false);
   };
 
-  // Up/down arrows move between the panel's controls.
+  // Up/down arrows move between the panel's controls, before the units switch sees them: there they'd pick the other
+  // units on the way past (left/right do that). The switch is one stop, as for Tab.
   const onPanelKey = (e: React.KeyboardEvent<HTMLDivElement>) => {
     if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
     e.preventDefault();
-    const items = Array.from(e.currentTarget.querySelectorAll<HTMLElement>("a[href], button:not([disabled])"));
+    e.stopPropagation();
+    // Not the units switch where the bar has it: it's hidden, and can't take the focus.
+    const items = Array.from(e.currentTarget.querySelectorAll<HTMLElement>('a[href], button:not([disabled]):not([tabindex="-1"])')).filter((el) => el.getClientRects().length > 0);
     const i = items.indexOf(document.activeElement as HTMLElement);
     const nextIndex = e.key === "ArrowDown" ? (i + 1) % items.length : (i - 1 + items.length) % items.length;
     items[nextIndex]?.focus();
@@ -144,7 +157,7 @@ export function UserMenu() {
         {open && (
           <div
             id={panelId}
-            onKeyDown={onPanelKey}
+            onKeyDownCapture={onPanelKey}
             className="absolute top-full right-0 z-50 mt-2 w-56 rounded-[var(--radius-panel)] border border-line bg-surface-1 p-1"
           >
             {user ? (
@@ -169,6 +182,11 @@ export function UserMenu() {
                 <button type="button" onClick={signOut} className={ITEM}>
                   <LogOut className="size-4 shrink-0" aria-hidden /> {t("Sign out")}
                 </button>
+                {signOutFailed && (
+                  <p role="alert" className="px-2.5 pb-1.5 text-xs text-nogo">
+                    {t("Couldn't sign out. Check your connection and try again.")}
+                  </p>
+                )}
               </>
             ) : (
               <>

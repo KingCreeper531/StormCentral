@@ -7,6 +7,7 @@ import { alertsFeed, parseIemWarnings } from "./alerts";
 import { FEEDS } from "./index";
 import { radarScansFeed } from "./radar";
 import { stormReportsFeed } from "./storm-reports";
+import type { Feed } from "./types";
 
 const API = path.resolve(import.meta.dirname, "../../app/api");
 
@@ -57,7 +58,7 @@ describe("the radar archive", () => {
   });
 
   it("is cached for a day once the time has settled", () => {
-    const maxAge = (f: { maxAge: number | ((sp: URLSearchParams) => number) }, q: string) => (typeof f.maxAge === "number" ? f.maxAge : f.maxAge(new URLSearchParams(q)));
+    const maxAge = (f: Pick<Feed, "maxAge">, q: string) => (typeof f.maxAge === "number" ? f.maxAge : f.maxAge(new URLSearchParams(q), null));
     expect(maxAge(alertsFeed, "at=2013-05-20T20:00Z")).toBe(86_400);
     expect(maxAge(alertsFeed, `at=${new Date().toISOString()}`)).toBe(60);
     expect(maxAge(radarScansFeed, "site=USCOMP&product=N0Q&end=2013-05-20T20:00Z")).toBe(86_400);
@@ -108,5 +109,9 @@ describe("the radar archive", () => {
       url: "https://mesonet.agron.iastate.edu/api/1/nwstext/201305202000-KEAX-WUUS53-SVREAX",
     });
     expect(second!.geometry?.type).toBe("MultiPolygon");
+    // With an updated polygon, the warning still began when it was issued.
+    expect(second!.issued).toBeUndefined();
+    const updated = parseIemWarnings([{ ...sv, properties: { ...sv.properties, polygon_begin: "2013-05-20T20:20:00Z" } }]);
+    expect(updated[0]).toMatchObject({ sent: "2013-05-20T20:20:00Z", issued: "2013-05-20T20:00:00Z" });
   });
 });

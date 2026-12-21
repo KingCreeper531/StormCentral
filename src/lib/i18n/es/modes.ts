@@ -30,8 +30,8 @@ export const MODES: Record<string, string> = {
   Extrapolated: "Extrapolado",
   "Mosaic (rolling)": "Mosaico (continuo)",
   "Multi-radar national mosaic, 1 km": "Mosaico nacional multirradar, 1 km",
-  "Over your location, until {time}": "Sobre tu ubicación, hasta las {time}",
-  "{distance} away, until {time}": "A {distance}, hasta las {time}",
+  "Over your location, until {time}": "Sobre tu ubicación, hasta {time}",
+  "{distance} away, until {time}": "A {distance}, hasta {time}",
   "Storm report": "Reporte de tormenta",
   "Radar storm cell": "Celda de tormenta del radar",
   "Spotter report": "Reporte de observador",
@@ -57,6 +57,8 @@ export const MODES: Record<string, string> = {
   "All US ({n})": "Todo EE. UU. ({n})",
   "All US": "Todo EE. UU.",
   "Loading NWS warnings": "Cargando avisos del NWS",
+  "Some watches, advisories or other countries' warnings couldn't be loaded, so the map may be missing them. Trying again automatically.":
+    "Algunas vigilancias, advertencias o avisos de otros países no se pudieron cargar, así que pueden faltar en el mapa. Se vuelve a intentar automáticamente.",
   "No active warnings in the US": "No hay avisos activos en EE. UU.",
   "Every active NWS warning. Reports are NWS local storm reports from the last {n} hours (trained spotters, chasers, emergency managers).":
     "Todos los avisos activos del NWS. Los reportes son reportes locales de tormentas del NWS de las últimas {n} horas (observadores capacitados, cazadores de tormentas, gestores de emergencias).",

@@ -7,7 +7,10 @@
  */
 import type { StormMotion } from "./api/types";
 import { bearingDeg, destination, haversineKm, type LatLon } from "./geo";
+import { alongLine } from "./science/storm-motion";
 
+/** Warnings whose motion line gives a storm to follow. */
+export const PATH_EVENTS: ReadonlySet<string> = new Set(["Tornado Warning", "Severe Thunderstorm Warning", "Extreme Wind Warning", "Snow Squall Warning"]);
 /** How far ahead the path goes. */
 export const PATH_MINUTES = 60;
 /** Marks along the centre line. */
@@ -22,10 +25,10 @@ const RAD = Math.PI / 180;
 const kmPerMin = (m: StormMotion) => (m.speedKt * 1.852) / 60;
 export const coneHalfKm = (alongKm: number) => START_HALF_KM + Math.max(0, alongKm) * SPREAD;
 
-/** Where each of the warning's reference points is now (moved on from its time, at most an hour). */
-export function stormNow(m: StormMotion, now: number): LatLon[] {
+/** Where each of the warning's reference points (or `from`) is now: moved on from its time, at most an hour. */
+export function stormNow(m: StormMotion, now: number, from: LatLon[] = m.positions.map(([lon, lat]) => ({ lat, lon }))): LatLon[] {
   const elapsed = Math.min(60, Math.max(0, (now - Date.parse(m.time)) / 60_000) || 0);
-  return m.positions.map(([lon, lat]) => destination({ lat, lon }, m.headingDeg, kmPerMin(m) * elapsed));
+  return from.map((p) => destination(p, m.headingDeg, kmPerMin(m) * elapsed));
 }
 
 export interface StormPath {
@@ -68,6 +71,14 @@ export interface PathPlace extends LatLon {
   size: number;
 }
 
+/** Whether two lists name the same towns (in any order: map tiles arrive in no fixed one). */
+export function samePlaces(a: readonly PathPlace[], b: readonly PathPlace[]): boolean {
+  if (a.length !== b.length) return false;
+  const key = (p: PathPlace) => `${p.name}|${p.size}|${p.lat.toFixed(2)}|${p.lon.toFixed(2)}`;
+  const have = new Set(a.map(key));
+  return b.every((p) => have.has(key(p)));
+}
+
 export interface PathTown extends PathPlace {
   /** Minutes until the storm gets there (from now). */
   minutes: number;
@@ -76,14 +87,15 @@ export interface PathTown extends PathPlace {
 }
 
 /**
- * Towns inside the cone within the path's hour, soonest first. A town reached
- * by more than one of the storm's reference points counts once, at the first.
+ * Towns inside the cone within the path's hour, soonest first. Between a
+ * line's reference points the line itself counts, and a town reached from
+ * more than one place along it counts once, at the first.
  */
 export function townsInPath(m: StormMotion, places: readonly PathPlace[], now: number, until = Infinity): PathTown[] {
   if (m.speedKt < MIN_PATH_KT) return [];
   const minutes = Math.min(PATH_MINUTES, Math.max(0, (until - now) / 60_000));
   const v = kmPerMin(m);
-  const starts = stormNow(m, now);
+  const starts = stormNow(m, now, alongLine(m.positions));
   const best = new Map<string, PathTown>();
   for (const p of places) {
     for (const s of starts) {

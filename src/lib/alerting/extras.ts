@@ -328,25 +328,53 @@ export function stormNotification(cfg: WatchConfig, place: SavedPlace, s: Incomi
   return { id: hashId(`storm:${place.id}:${s.id}`), title, body: parts.join(" "), kind: "storm" };
 }
 
-/** For each watched place, the soonest strong storm arriving within the hour, announced once. */
+/** How dangerous the radar makes a storm look: a tornado signature over everything, then the tracker's level. */
+const stormDanger = (s: IncomingStorm) => (s.tvs ? TORNADO_SIGNATURE : s.level);
+
+const TORNADO_SIGNATURE = 10;
+
+/** When a storm was announced and how dangerous it looked then; only the time, from versions before that was kept. */
+type StormSeen = number | [at: number, danger: number];
+const seenAt = (v: StormSeen | undefined) => (Array.isArray(v) ? v[0] : (v ?? 0));
+
+/**
+ * The storm to tell a place about: the soonest, unless it was announced
+ * already. Then only a more dangerous one than what was announced: an ordinary
+ * storm on its way must not keep a tornado signature behind it quiet, nor one
+ * it develops itself. `told` is how dangerous a storm looked when it was
+ * announced, null when it wasn't.
+ */
+export function stormToAnnounce(storms: readonly IncomingStorm[], told: (s: IncomingStorm) => number | null): IncomingStorm | undefined {
+  const before = storms.map(told);
+  const most = Math.max(...before.map((d) => d ?? -1));
+  return storms.find((s, i) => {
+    const was = before[i];
+    if (was != null) return was < TORNADO_SIGNATURE && stormDanger(s) >= TORNADO_SIGNATURE;
+    return i === 0 || stormDanger(s) > most;
+  });
+}
+
+/** For each watched place, a strong storm arriving within the hour (see stormToAnnounce), each announced once. */
 export async function checkStorms(cfg: WatchConfig, io: ExtrasIO): Promise<AppNotification[]> {
   const fetchStorms = io.fetchIncomingStorms;
   if (!cfg.settings.enabled || !cfg.settings.storms?.enabled || !fetchStorms) return [];
   const now = io.now();
-  const seen = readJson<Record<string, number>>(io, STORMS_KEY, {});
+  const seen = readJson<Record<string, StormSeen>>(io, STORMS_KEY, {});
   const sent: AppNotification[] = [];
   for (const place of watched(cfg)) {
     const storms: IncomingStorm[] = await fetchStorms(place.lat, place.lon).catch(() => []);
-    const s: IncomingStorm | undefined = storms[0];
+    const s = stormToAnnounce(storms, (x) => {
+      const v = seen[`${place.id}:${x.id}`];
+      if (now - seenAt(v) >= STORM_REPEAT_MS) return null;
+      return Array.isArray(v) ? v[1] : stormDanger(x);
+    });
     if (!s) continue;
-    const key = `${place.id}:${s.id}`;
-    if (now - (seen[key] ?? 0) < STORM_REPEAT_MS) continue;
-    seen[key] = now;
+    seen[`${place.id}:${s.id}`] = [now, stormDanger(s)];
     const n = stormNotification(cfg, place, s);
     await io.notify(n);
     sent.push(n);
   }
-  for (const [k, t] of Object.entries(seen)) if (now - t > 6 * 3_600_000) delete seen[k];
+  for (const [k, v] of Object.entries(seen)) if (now - seenAt(v) > 6 * 3_600_000) delete seen[k];
   io.kvSet(STORMS_KEY, JSON.stringify(seen));
   return sent;
 }

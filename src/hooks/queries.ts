@@ -6,7 +6,7 @@
  * the active mode polls its feeds hard while everything else idles.
  */
 import { keepPreviousData, useInfiniteQuery, useQueries, useQuery, type QueryClient } from "@tanstack/react-query";
-import { getJson } from "@/lib/api/http";
+import { getJson, HttpError } from "@/lib/api/http";
 import { COMMUNITY_ENABLED, IS_STATIC_BUNDLE } from "@/lib/platform";
 import { fetchAirGrid, fetchAirQuality, fetchRecentPrecip, type GridVariable } from "@/lib/api/open-meteo";
 import { keyTag, loadForecast } from "@/lib/forecast-load";
@@ -27,16 +27,17 @@ import type { StormCellsResponse } from "@/lib/feeds/storm-cells";
 import type { StormEtaResponse } from "@/lib/storm-eta";
 import type { StormReportsResponse } from "@/lib/feeds/storm-reports";
 import type { TropicalResponse } from "@/lib/feeds/tropical";
-import type { BBox, LatLon } from "@/lib/geo";
+import { bearingDeg, haversineKm, measuredFrom, type BBox, type LatLon } from "@/lib/geo";
 import { MAX_GAUGE_RADIUS_KM, useAppStore } from "@/store/app-store";
 import { pollFor, type Feed, type ModeId } from "@/modes/registry";
 import type { IntlTimesResponse, NoaaTimesResponse } from "@/lib/feeds/radar";
 import type { IntlRadarId } from "@/lib/radar/intl";
 import type { ClimateResponse } from "@/lib/feeds/climate";
-import type { FloodGaugesResponse } from "@/lib/feeds/flood-gauges";
+import { worstCategory, type FloodGaugesResponse } from "@/lib/feeds/flood-gauges";
 import type { ForecasterNotesResponse } from "@/lib/feeds/forecaster-notes";
 import type { WildfiresResponse } from "@/lib/feeds/wildfires";
 import type { HazardsResponse } from "@/lib/feeds/hazards";
+import { keepFailedSources } from "@/lib/alerts";
 import type { AlertTextResponse } from "@/lib/feeds/alerts";
 import type { NewsResponse } from "@/lib/feeds/news";
 import type { StormHistory } from "@/lib/feeds/storm-history";
@@ -87,6 +88,19 @@ export const qk = {
   posts: (params: Record<string, string>) => ["posts", params] as const,
 };
 
+/**
+ * The last answer stays up while the next loads, but only for the same area:
+ * another town's weather under this one's name is wrong, however briefly.
+ * (The keys hold the coordinates after the name; about 25 km is a GPS drift
+ * or a drive across town.)
+ */
+function keepSameArea(loc: LatLon) {
+  return <T>(last: T | undefined, query?: { queryKey: readonly unknown[] }): T | undefined => {
+    const [, lat, lon] = query?.queryKey ?? [];
+    return typeof lat === "number" && typeof lon === "number" && haversineKm({ lat, lon }, loc) < 25 ? last : undefined;
+  };
+}
+
 function usePoll(feed: Feed) {
   const mode = useAppStore((s) => s.mode);
   const hydrated = useAppStore((s) => s.hydrated);
@@ -110,7 +124,7 @@ export function useForecast() {
     refetchInterval: (q) =>
       !enabled ? false : q.state.status === "error" ? 60_000 : google && refetchInterval ? Math.max(refetchInterval, 30 * 60_000) : (refetchInterval ?? false),
     staleTime: google ? 30 * 60_000 : 5 * 60_000,
-    placeholderData: keepPreviousData,
+    placeholderData: keepSameArea(loc),
   });
 }
 
@@ -124,7 +138,7 @@ export function useAirQuality(force = false) {
     enabled: hydrated && (enabled || force),
     refetchInterval,
     staleTime: 15 * 60_000,
-    placeholderData: keepPreviousData,
+    placeholderData: keepSameArea(loc),
   });
 }
 
@@ -157,7 +171,12 @@ export function useLocalAlerts() {
   const { enabled, refetchInterval } = usePoll("localAlerts");
   return useQuery({
     queryKey: qk.localAlerts(loc),
-    queryFn: ({ signal }) => getJson<AlertsResponse>(`/api/alerts?lat=${r2(loc.lat)}&lon=${r2(loc.lon)}`, { signal }),
+    queryFn: ({ signal }) =>
+      getJson<AlertsResponse>(`/api/alerts?lat=${r2(loc.lat)}&lon=${r2(loc.lon)}`, { signal }).catch((err): AlertsResponse => {
+        // The NWS answers 400 for places outside the area it covers: it has no alerts there, and nothing failed.
+        if (err instanceof HttpError && err.status === 400) return { alerts: [], updated: new Date().toISOString() };
+        throw err;
+      }),
     enabled,
     refetchInterval,
     staleTime: 60_000,
@@ -198,7 +217,11 @@ export function useHazards(enabled: boolean) {
   const sources = intl ? "nws,spc,wpc,eccc,dwd" : "nws,spc,wpc";
   return useQuery({
     queryKey: ["hazards", sources] as const,
-    queryFn: ({ signal }) => getJson<HazardsResponse>(`/api/hazards?sources=${sources}`, { signal, timeoutMs: 40_000 }),
+    queryFn: async ({ signal, client, queryKey }) => {
+      const next = await getJson<HazardsResponse>(`/api/hazards?sources=${sources}`, { signal, timeoutMs: 40_000 });
+      const last = client.getQueryState<HazardsResponse>(queryKey);
+      return keepFailedSources(next, last?.data, last?.dataUpdatedAt ?? 0);
+    },
     enabled: hydrated && enabled,
     // On the phone app the feed runs on the device (a couple of MB per refresh): poll less.
     refetchInterval: IS_STATIC_BUNDLE ? 5 * 60_000 : 2 * 60_000,
@@ -234,7 +257,8 @@ export function useNoaaTimes(layer: { workspace: string; layer: string } | null,
     // MRMS updates every 2 minutes.
     refetchInterval: refetchInterval ?? 60_000,
     staleTime: 30_000,
-    placeholderData: keepPreviousData,
+    // A longer or shorter loop of the same radar keeps its frames up meanwhile; another radar's times aren't this one's.
+    placeholderData: (last, q) => (q?.queryKey[1] === layer?.workspace && q?.queryKey[2] === layer?.layer ? last : undefined),
     retry: 1,
   });
 }
@@ -253,7 +277,8 @@ export function useRadarScans(site: string | null, product: string, minutes: num
     // The past doesn't change.
     refetchInterval: end != null ? false : (refetchInterval ?? 2 * 60_000),
     staleTime: end != null ? Infinity : 30_000,
-    placeholderData: keepPreviousData,
+    // As above: only for the same site and product, and live or past alike.
+    placeholderData: (last, q) => (q?.queryKey[1] === site && q?.queryKey[2] === product && (q?.queryKey[4] == null) === (end == null) ? last : undefined),
     retry: 1,
   });
 }
@@ -315,6 +340,7 @@ export function useRivers() {
   const { enabled, refetchInterval } = usePoll("rivers");
   return useQuery({
     ...riversQuery(loc, radius),
+    select: (d) => ({ ...d, sites: measuredFrom(d.sites, loc) }),
     enabled,
     refetchInterval,
     staleTime: 5 * 60_000,
@@ -394,7 +420,7 @@ export function useRecentPrecip() {
     enabled,
     refetchInterval,
     staleTime: 15 * 60_000,
-    placeholderData: keepPreviousData,
+    placeholderData: keepSameArea(loc),
   });
 }
 
@@ -406,6 +432,8 @@ export function useFloodGauges() {
   return useQuery({
     queryKey: qk.floodGauges(loc, radiusKm),
     queryFn: ({ signal }) => getJson<FloodGaugesResponse>(`/api/flood-gauges?lat=${r1(loc.lat)}&lon=${r1(loc.lon)}&radiusKm=${radiusKm}`, { signal, timeoutMs: 30_000 }),
+    // Still the worst flooding first (feeds/flood-gauges.ts), nearest first within each.
+    select: (d) => ({ ...d, gauges: measuredFrom(d.gauges, loc).sort((a, b) => worstCategory(b) - worstCategory(a)) }),
     enabled,
     refetchInterval,
     staleTime: 10 * 60_000,
@@ -451,6 +479,7 @@ export function useWildfires() {
   return useQuery({
     queryKey: qk.wildfires(loc),
     queryFn: ({ signal }) => getJson<WildfiresResponse>(`/api/wildfires?lat=${lat}&lon=${lon}`, { signal, timeoutMs: 30_000 }),
+    select: (d) => ({ ...d, fires: measuredFrom(d.fires, loc).map((w) => ({ ...w, bearingDeg: bearingDeg(loc, w) })) }),
     enabled,
     refetchInterval,
     staleTime: 15 * 60_000,

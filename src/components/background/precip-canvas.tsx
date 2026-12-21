@@ -30,15 +30,19 @@ const FIELD = 0.6;
 /**
  * Canvas2D precipitation engine. One draw call batch per frame (a single
  * path for rain streaks), DPR capped at 1.5, particle budget scaled to the
- * visible sky band, and the loop parks itself when the tab is hidden.
+ * visible sky band, and the loop only runs while there is something to
+ * animate: not in a hidden tab, while paused, or under a dry sky.
  * Lightning is a brief, low-opacity sky flash (no blend-mode white-out).
  */
 export function PrecipCanvas({ kind, intensity, wind, lightning, paused }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const flashRef = useRef<HTMLDivElement>(null);
   const cfg = useRef({ kind, intensity, wind, lightning, paused });
+  /** Starts the loop again if the new settings give it something to draw. */
+  const wake = useRef<(() => void) | null>(null);
   useEffect(() => {
     cfg.current = { kind, intensity, wind, lightning, paused };
+    wake.current?.();
   }, [kind, intensity, wind, lightning, paused]);
 
   useEffect(() => {
@@ -73,7 +77,9 @@ export function PrecipCanvas({ kind, intensity, wind, lightning, paused }: Props
     };
 
     const budget = () => {
-      const { kind: k, intensity: i } = cfg.current;
+      const k = cfg.current.kind;
+      // Still picture (reduced motion): a light sprinkle that conveys the condition.
+      const i = reduced ? Math.min(cfg.current.intensity, 0.4) : cfg.current.intensity;
       if (k === "none" || i <= 0) return 0;
       const area = (w * h) / 10_000;
       const per = k === "snow" ? 1.6 : k === "drizzle" ? 2.2 : k === "hail" ? 0.9 : 3.2;
@@ -92,12 +98,10 @@ export function PrecipCanvas({ kind, intensity, wind, lightning, paused }: Props
       return pts;
     };
 
-    const frame = (now: number) => {
-      raf = requestAnimationFrame(frame);
+    const draw = (now: number) => {
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
       const c = cfg.current;
-      if (c.paused) return;
 
       const target = budget();
       // First fill covers the whole screen; later growth enters from above.
@@ -170,28 +174,37 @@ export function PrecipCanvas({ kind, intensity, wind, lightning, paused }: Props
       }
     };
 
-    resize();
-    window.addEventListener("resize", resize);
-    if (reduced) {
-      // Static frame only: a light sprinkle that conveys the condition.
-      cfg.current = { ...cfg.current, intensity: Math.min(cfg.current.intensity, 0.4) };
-      frame(performance.now());
-      cancelAnimationFrame(raf);
-    } else {
-      raf = requestAnimationFrame(frame);
-    }
-    const onVis = () => {
-      if (document.hidden) cancelAnimationFrame(raf);
-      else if (!reduced) {
-        last = performance.now();
-        raf = requestAnimationFrame(frame);
-      }
+    const frame = (now: number) => {
+      draw(now);
+      // Under a dry sky with no storm, that frame cleared the canvas: nothing more to do until something changes.
+      raf = particles.length || cfg.current.lightning ? requestAnimationFrame(frame) : 0;
     };
-    document.addEventListener("visibilitychange", onVis);
-    return () => {
+    const run = () => {
       cancelAnimationFrame(raf);
-      window.removeEventListener("resize", resize);
-      document.removeEventListener("visibilitychange", onVis);
+      raf = 0;
+      if (document.hidden || cfg.current.paused) return;
+      last = performance.now();
+      if (reduced) {
+        particles = [];
+        draw(last);
+      } else raf = requestAnimationFrame(frame);
+    };
+    const onResize = () => {
+      // Resizing a canvas also clears it.
+      resize();
+      if (reduced) run();
+    };
+
+    resize();
+    run();
+    wake.current = run;
+    window.addEventListener("resize", onResize);
+    document.addEventListener("visibilitychange", run);
+    return () => {
+      wake.current = null;
+      cancelAnimationFrame(raf);
+      window.removeEventListener("resize", onResize);
+      document.removeEventListener("visibilitychange", run);
       particles = [];
     };
   }, []);

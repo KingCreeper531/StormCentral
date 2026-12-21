@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { useForecast, useLocalAlerts } from "@/hooks/queries";
 import type { WeatherAlert } from "@/lib/api/types";
 import { alertCategory, alertMatchesLevel } from "@/lib/alerting/engine";
-import { clockFromIso } from "@/lib/alerting/format";
+import { untilFromIso } from "@/lib/alerting/format";
 import { useFormat } from "@/hooks/use-format";
 import { useNow } from "@/hooks/use-now";
 import { eventName } from "@/lib/i18n/nws-events";
@@ -127,7 +127,7 @@ export function DesktopTraySync() {
   const status = useMemo(() => {
     if (!hasData) return null;
     const lead = warning
-      ? `${t("{event} until {time}", { event: eventName(t.lang, warning.alert.event), time: clockFromIso(warning.alert.ends ?? warning.alert.expires, t.lang) })}\n`
+      ? `${t("{event} until {time}", { event: eventName(t.lang, warning.alert.event), time: untilFromIso(warning.alert.ends ?? warning.alert.expires, now, t.lang) })}\n`
       : "";
     const placeName = place === "My location" ? t(place) : place;
     const room = MAX_PLACE - Math.max(0, lead.length - 40);
@@ -141,7 +141,7 @@ export function DesktopTraySync() {
       label: iconLabel(tempC, fmt.units.temp),
       badge: warning?.badge ?? null,
     };
-  }, [hasData, place, tempC, code, fmt, warning, t]);
+  }, [hasData, place, tempC, code, fmt, warning, now, t]);
 
   useEffect(() => {
     const bridge = desktopBridge();

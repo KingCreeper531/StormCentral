@@ -12,6 +12,9 @@ let nextId = 1;
 const waiting = new Map<number, (r: SurfaceReply) => void>();
 /** Volumes the worker was sent (it may have let some go since: it says so, and they're sent again). */
 const sent = new Set<string>();
+/** The worker holds tens of megabytes of volumes: unused this long, it goes (the next request starts another). */
+const REST_MS = 3 * 60_000;
+let rest: ReturnType<typeof setTimeout> | undefined;
 
 function reset(error: string) {
   for (const [id, resolve] of waiting) resolve({ id, ok: false, error });
@@ -28,6 +31,8 @@ function post(m: Omit<SurfaceMessage, "id">): Promise<SurfaceReply> {
     worker.onmessage = (e: MessageEvent<SurfaceReply>) => {
       waiting.get(e.data.id)?.(e.data);
       waiting.delete(e.data.id);
+      clearTimeout(rest);
+      rest = setTimeout(() => waiting.size || reset("Unused"), REST_MS);
     };
     worker.onerror = (e) => {
       e.preventDefault();
@@ -35,6 +40,7 @@ function post(m: Omit<SurfaceMessage, "id">): Promise<SurfaceReply> {
     };
   }
   const id = nextId++;
+  clearTimeout(rest);
   return new Promise((resolve) => {
     waiting.set(id, resolve);
     worker!.postMessage({ ...m, id } satisfies SurfaceMessage);

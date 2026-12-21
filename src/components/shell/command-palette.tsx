@@ -1,10 +1,12 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bookmark, BookmarkCheck, Crosshair, MapPin, Search } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
-import { searchPlaces, type Place } from "@/lib/api/open-meteo";
+import { preconnect } from "react-dom";
+import { PLACE_HOSTS, searchPlaces, type Place } from "@/lib/api/open-meteo";
+import { useDialogFocus } from "@/hooks/use-dialog-focus";
 import { useGeolocate } from "@/hooks/use-geolocate";
 import { useHotkeys } from "@/hooks/use-hotkeys";
 import { useT } from "@/lib/i18n/use-t";
@@ -22,6 +24,9 @@ const placeName = (p: Place) => [p.name, p.countryCode === "US" ? p.region : p.c
 const near = (a: { lat: number; lon: number }, b: { lat: number; lon: number }) => Math.abs(a.lat - b.lat) < 0.01 && Math.abs(a.lon - b.lon) < 0.01;
 
 const KBD = "rounded-[4px] border border-line px-1.5 font-mono text-[11px] leading-4 text-ink-3";
+
+const geocode = (term: string) =>
+  queryOptions({ queryKey: ["geocode", term.toLowerCase()], queryFn: ({ signal }) => searchPlaces(term, signal), staleTime: 24 * 3_600_000 });
 
 /** Save or unsave a place without choosing it (the row itself picks it). */
 function BookmarkButton({ saved, label, onToggle }: { saved: boolean; label: string; onToggle: () => void }) {
@@ -65,16 +70,32 @@ export function CommandPalette() {
   const saved = useAlertsStore((s) => s.places);
   const addPlace = useAlertsStore((s) => s.addPlace);
   const removePlace = useAlertsStore((s) => s.removePlace);
-  const { locate } = useGeolocate();
+  const qc = useQueryClient();
+  const { locate, state: gps, error: gpsError, clearError } = useGeolocate();
   const [term, setTerm] = useState("");
   const [cursor, setCursor] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(dialogRef, open);
   const q = useDebounced(term.trim(), 220);
+
+  const places = useQuery({ ...geocode(q), enabled: open && q.length >= 2 });
+
+  /** Counts up when a GPS fix still on its way isn't wanted any more: the search was closed, or a place typed. */
+  const asked = useRef(0);
+  const close = () => {
+    asked.current++;
+    setOpen(false);
+    setTerm("");
+    setCursor(0);
+    clearError();
+  };
 
   useHotkeys({
     "mod+k": (e) => {
       e.preventDefault();
-      setOpen(!useAppStore.getState().paletteOpen);
+      if (useAppStore.getState().paletteOpen) close();
+      else setOpen(true);
     },
     "/": (e) => {
       e.preventDefault();
@@ -82,25 +103,14 @@ export function CommandPalette() {
     },
   });
 
-  const places = useQuery({
-    queryKey: ["geocode", q.toLowerCase()],
-    queryFn: ({ signal }) => searchPlaces(q, signal),
-    enabled: open && q.length >= 2,
-    staleTime: 24 * 3_600_000,
-  });
-
-  const close = () => {
-    setOpen(false);
-    setTerm("");
-    setCursor(0);
-  };
-
   // Empty search: your location and saved places. Typing: matching saved places, then search results.
   const items = useMemo<Item[]>(() => {
     const needle = term.trim().toLowerCase();
-    const savedHits = saved.filter((p) => !needle || p.name.toLowerCase().includes(needle)).map<Item>((place) => ({ kind: "saved", place }));
+    // From the start of a word: "york" finds New York, "ames" is not Jamestown.
+    const savedHits = saved.filter((p) => !needle || ` ${p.name.toLowerCase()}`.includes(` ${needle}`)).map<Item>((place) => ({ kind: "saved", place }));
     const results = (places.data ?? []).map<Item>((place) => ({ kind: "place", place }));
-    return [{ kind: "gps" }, ...savedHits, ...results];
+    // Only with nothing typed: first in the list, Enter would pick it instead of the place typed.
+    return needle ? [...savedHits, ...results] : [{ kind: "gps" }, ...savedHits];
   }, [places.data, term, saved]);
 
   const isSaved = (p: Place) => saved.find((s) => near(s, p));
@@ -118,19 +128,44 @@ export function CommandPalette() {
     } else if (item.kind === "saved") {
       const p = item.place;
       setLocation({ lat: p.lat, lon: p.lon, name: p.name, source: "search" });
-    } else locate();
+    } else {
+      // Stay open until there is a fix, so what went wrong can be said.
+      const request = ++asked.current;
+      void locate(() => asked.current === request).then((done) => done && close());
+      return;
+    }
     close();
   };
 
+  /** Enter: the highlighted row. Pressed before the search caught up with the typing, the first match for what was typed. */
+  const enter = async () => {
+    const typed = term.trim();
+    const item = items[cursor];
+    if (cursor > 0 || item?.kind === "saved" || typed.length < 2 || (typed === q && !places.isFetching && (item || !places.isError))) return choose(item);
+    const found = await qc.fetchQuery(geocode(typed)).catch(() => null);
+    if (found?.[0] && inputRef.current?.value.trim() === typed) choose({ kind: "place", place: found[0] });
+  };
+
   useEffect(() => {
-    if (open) requestAnimationFrame(() => inputRef.current?.focus());
+    if (!open) return;
+    requestAnimationFrame(() => inputRef.current?.focus());
+    // Connect now to what the search and the new place's weather come from, so neither waits for that later.
+    for (const host of PLACE_HOSTS) preconnect(host, { crossOrigin: "anonymous" });
   }, [open]);
 
-  const status = places.isFetching
-    ? t("Searching…")
-    : q.length >= 2 && places.data?.length === 0
-      ? t("No places match “{q}”.", { q })
-      : "";
+  const status = !term.trim()
+    ? gps === "locating"
+      ? t("Finding your location…")
+      : gpsError
+        ? t(gpsError)
+        : ""
+    : places.isFetching
+      ? t("Searching…")
+      : q.length >= 2 && (places.isError || (places.fetchStatus === "paused" && !places.data))
+        ? t("The search didn't work just now. Check your connection and try again.")
+        : q.length >= 2 && places.data?.length === 0
+          ? t("No places match “{q}”.", { q })
+          : "";
 
   return (
     <AnimatePresence>
@@ -145,6 +180,7 @@ export function CommandPalette() {
           onMouseDown={(e) => e.target === e.currentTarget && close()}
         >
           <div
+            ref={dialogRef}
             role="dialog"
             aria-modal="true"
             aria-label={t("Search places")}
@@ -157,8 +193,10 @@ export function CommandPalette() {
                 ref={inputRef}
                 value={term}
                 onChange={(e) => {
+                  asked.current++;
                   setTerm(e.target.value);
                   setCursor(0);
+                  clearError();
                 }}
                 onKeyDown={(e) => {
                   if (e.key === "ArrowDown") {
@@ -169,7 +207,7 @@ export function CommandPalette() {
                     setCursor((c) => Math.max(0, c - 1));
                   } else if (e.key === "Enter") {
                     e.preventDefault();
-                    choose(items[cursor]);
+                    void enter();
                   }
                 }}
                 placeholder={t("Search a city, ZIP or landmark")}
@@ -224,6 +262,8 @@ export function CommandPalette() {
                       role="option"
                       aria-selected={selected}
                       onMouseEnter={() => setCursor(i)}
+                      // The focus stays in the search box, where Esc and the arrow keys are handled.
+                      onMouseDown={(e) => e.preventDefault()}
                       onClick={() => choose(item)}
                       className={cn(
                         "flex min-h-10 cursor-pointer items-center gap-3 rounded-[var(--radius-control)] px-2.5 text-sm pointer-coarse:min-h-12",

@@ -172,29 +172,58 @@
 
   // ── Trailer ────────────────────────────────────────────────────────────
   //
-  // The trailer has no sound, so it plays by itself (muted, looping) while
-  // it's on screen and pauses when scrolled away; with reduced motion it
-  // waits for the play button. Pausing it yourself stops the autoplay.
+  // The trailer plays by itself (muted, looping) while it's on screen and
+  // pauses when scrolled away; with reduced motion it waits for the play
+  // button. Pausing it yourself stops the autoplay. Browsers only allow sound
+  // after a tap, so a button turns it on: from the beginning the first time,
+  // then once through instead of looping, with the browser's own controls for
+  // pausing, volume and captions.
 
   const video = $("#trailer-video");
   const videoBox = $("#video");
   const play = $("#video-play");
-  if (video && play) {
+  const sound = $("#video-sound");
+  if (video && play && sound) {
     let autoplay = !reduceMotion;
     let ours = false; // a pause the page made, not the viewer
+    // The pause event comes a moment later, so that's where this is cleared.
     const pauseQuietly = () => {
       ours = true;
       video.pause();
-      ours = false;
     };
     play.addEventListener("click", () => {
       video.controls = true;
       video.play().catch(() => {});
     });
+    let heard = false; // the sound has been on, so don't start over again
+    const silent = () => video.muted || video.volume === 0;
+    sound.addEventListener("click", () => {
+      if (!silent()) {
+        video.muted = true;
+        return;
+      }
+      video.muted = false;
+      if (video.volume === 0) video.volume = 1;
+      if (!heard) video.currentTime = 0;
+      video.controls = true;
+      video.play().catch(() => {});
+    });
+    // Also when the sound is changed with the browser's own controls.
+    video.addEventListener("volumechange", () => {
+      const off = silent();
+      if (!off) heard = true;
+      sound.classList.toggle("used", heard);
+      video.loop = off;
+      sound.classList.toggle("btn-primary", off);
+      sound.classList.toggle("btn-secondary", !off);
+      $("#video-sound-label").textContent = off ? "Turn sound on" : "Turn sound off";
+    });
+    sound.hidden = false;
     video.addEventListener("play", () => videoBox.classList.add("playing"));
     video.addEventListener("pause", () => {
       videoBox.classList.remove("playing");
       if (!ours) autoplay = false;
+      ours = false;
     });
     if ("IntersectionObserver" in window) {
       new IntersectionObserver(

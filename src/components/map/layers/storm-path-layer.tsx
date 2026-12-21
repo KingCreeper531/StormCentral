@@ -5,7 +5,7 @@ import type { MapStyleImageMissingEvent, Map as MlMap } from "maplibre-gl";
 import { useEffect, useMemo, useState } from "react";
 import type { WeatherAlert } from "@/lib/api/types";
 import { useT } from "@/lib/i18n/use-t";
-import { stormPaths, townsInPath, type PathPlace, type PathTown } from "@/lib/storm-path";
+import { PATH_EVENTS, samePlaces, stormPaths, townsInPath, type PathPlace, type PathTown } from "@/lib/storm-path";
 import { clockIn } from "@/lib/weather/view";
 import { useStormPathStore } from "@/store/storm-path-store";
 import { mapAlive, SLOTS, useMapContext } from "../map-view";
@@ -13,8 +13,6 @@ import { pathCallout } from "./storm-path-callout";
 import { PATH_SRC, pathCalloutId, stormPathLayers } from "./storm-path-style";
 import { useGeoJsonLayers } from "./use-geojson-source";
 
-/** Warnings whose motion line gives a storm to follow. */
-const PATH_EVENTS = new Set(["Tornado Warning", "Severe Thunderstorm Warning", "Extreme Wind Warning", "Snow Squall Warning"]);
 /** Callouts per path: the soonest towns, so the map stays readable. */
 const MAX_CALLOUTS = 8;
 const SIZE: Record<string, number> = { city: 0, town: 1, village: 2 };
@@ -61,18 +59,24 @@ export function StormPathLayer({ alerts, selectedId, now, timeZone }: { alerts: 
   const setTowns = useStormPathStore((s) => s.setTowns);
   const [places, setPlaces] = useState<PathPlace[]>([]);
 
-  // Towns come from the tiles on screen, so they're read again whenever the map settles.
+  const tracked = useMemo(() => alerts.filter((a) => a.motion && PATH_EVENTS.has(a.event)), [alerts]);
+  const tracking = tracked.length > 0;
+
+  // Towns come from the tiles on screen, so they're read again whenever the map settles. The same towns as before
+  // must stay the same list: a new one redraws the paths, which settles the map again, and it would never rest.
   useEffect(() => {
-    if (!mapAlive(map)) return;
-    const read = () => mapAlive(map) && setPlaces(basemapPlaces(map));
+    if (!tracking || !mapAlive(map)) return;
+    const read = () => {
+      if (!mapAlive(map)) return;
+      const next = basemapPlaces(map);
+      setPlaces((prev) => (samePlaces(prev, next) ? prev : next));
+    };
     read();
     map.on("idle", read);
     return () => {
       map.off("idle", read);
     };
-  }, [map]);
-
-  const tracked = useMemo(() => alerts.filter((a) => a.motion && PATH_EVENTS.has(a.event)), [alerts]);
+  }, [map, tracking]);
 
   const towns = useMemo(() => {
     const out: Record<string, PathTown[]> = {};

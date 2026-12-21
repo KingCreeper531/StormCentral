@@ -77,7 +77,7 @@ export function BroadcastStage({
     };
   }, [map, leave]);
 
-  const { warnings, lower, lowerKey } = useBroadcastGraphics({ activeAlert, scene: tour.current, title, placeName, timeZone });
+  const { warnings, state, at, lower, lowerKey } = useBroadcastGraphics({ activeAlert, scene: tour.current, title, placeName, timeZone });
 
   // The logo, decoded once for exported frames.
   const logo = useRef<HTMLImageElement | null>(null);
@@ -117,7 +117,7 @@ export function BroadcastStage({
 
   return (
     <>
-      <BroadcastOverlay warnings={warnings} lower={lower} lowerKey={lowerKey} timeZone={timeZone} />
+      <BroadcastOverlay warnings={warnings} state={state} at={at} lower={lower} lowerKey={lowerKey} timeZone={timeZone} />
       <BroadcastControls
         tour={tour}
         onSettings={() => setSettings(true)}

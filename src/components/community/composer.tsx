@@ -16,6 +16,7 @@ import { MPING_OPTIONS } from "@/lib/mping";
 import { currentHourIndex } from "@/lib/weather/view";
 import { cn } from "@/lib/utils";
 import { qk, useMpingEnabled, useSession } from "@/hooks/queries";
+import { useDialogFocus } from "@/hooks/use-dialog-focus";
 import { useAppStore } from "@/store/app-store";
 import { Button, buttonClass, IconButton } from "../ui/button";
 import { Skeleton } from "../ui/misc";
@@ -79,6 +80,7 @@ export function Composer() {
 
   useEffect(() => () => (photo ? URL.revokeObjectURL(photo.url) : undefined), [photo]);
 
+  useDialogFocus(dialogRef, open);
   // Move focus into the dialog so Escape and screen readers start there.
   useEffect(() => {
     if (!open) return;

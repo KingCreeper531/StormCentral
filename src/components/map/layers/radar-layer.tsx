@@ -16,7 +16,7 @@ interface Props {
 }
 
 /** Hidden this long, the loop lets go of every frame but the one on screen. */
-const RELEASE_HIDDEN_MS = 20_000;
+export const RELEASE_HIDDEN_MS = 20_000;
 
 /**
  * Declarative wrapper around RadarLayerManager (see lib/radar/layer-manager.ts).

@@ -240,6 +240,7 @@ describe("lsrKind", () => {
   it.each([
     ["TORNADO", "tornado"],
     ["WATERSPOUT", "tornado"],
+    ["WATER SPOUT", "tornado"],
     ["FUNNEL CLOUD", "funnel"],
     ["COLD AIR FUNNEL", "funnel"],
     ["HAIL", "hail"],

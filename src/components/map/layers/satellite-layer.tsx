@@ -13,7 +13,9 @@ import {
   type GoesSat,
   type SatBand,
 } from "@/lib/radar/satellite";
+import { usePageHidden } from "@/hooks/use-page-hidden";
 import { mapAlive, SLOTS, useMapContext } from "../map-view";
+import { RELEASE_HIDDEN_MS } from "./radar-layer";
 
 /** The satellite image currently on screen. */
 export interface SatelliteImage {
@@ -190,7 +192,9 @@ export function SatelliteLayer({ band, times, current, opacity = 0.75, onImage }
   }, [map]);
 
   // Frame times arrive as a fresh array each render; key on the slots they map to.
-  const slotKey = slotsFor([...times, current]).join(",");
+  // Hidden a while, only the image on screen stays loaded (like the radar loop).
+  const hidden = usePageHidden(RELEASE_HIDDEN_MS);
+  const slotKey = slotsFor(hidden ? [current] : [...times, current]).join(",");
   const slots = useMemo(() => (slotKey ? slotKey.split(",").map(Number) : []), [slotKey]);
 
   useEffect(() => {

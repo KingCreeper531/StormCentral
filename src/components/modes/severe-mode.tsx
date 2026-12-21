@@ -19,6 +19,7 @@ import { useAviationAdvisories, useAviationMetars } from "@/hooks/use-aviation";
 import { useFormat } from "@/hooks/use-format";
 import { useBuoys, useWaveGrid } from "@/hooks/use-marine";
 import { useMapAlerts } from "@/hooks/use-map-alerts";
+import { alertsUnknown, inEffect } from "@/lib/alerts";
 import { useModelField } from "@/hooks/use-model-field";
 import { useHotkeys } from "@/hooks/use-hotkeys";
 import { useIsDesktop, useMediaQuery } from "@/hooks/use-media-query";
@@ -279,10 +280,12 @@ export function SevereMode({ studio }: { studio?: { onExit: () => void } } = {})
 
   // ── Overlays ──────────────────────────────────────────────────────────────
   // Storm-based warnings plus the watches, advisories, discussions… picked in the layer settings.
-  const { national, hazards, spotter, all: mapAlerts } = useMapAlerts();
+  const { national, warnings, warningsFailed: nationalFailed, hazards, hazardsFailed, spotter, all: mapAlerts } = useMapAlerts();
   const local = useLocalAlerts();
+  // An empty list then means "unknown", not "none".
+  const warningsFailed = nationalFailed || (!archived && alertsUnknown(local, liveNow));
   // The location's own zone alerts are today's.
-  const localAlerts = useMemo(() => (archived ? [] : (local.data?.alerts ?? [])), [archived, local.data]);
+  const localAlerts = useMemo(() => (archived ? [] : inEffect(local.data?.alerts ?? [], liveNow)), [archived, local.data, liveNow]);
   const outlook = useOutlook(layers.showOutlook, radar.outlookKind);
   const reports = useReportsInView(bbox, layers.showReports);
   // Also feeds the spotter reports shown on each warning.
@@ -316,7 +319,7 @@ export function SevereMode({ studio }: { studio?: { onExit: () => void } } = {})
 
   const ranked = useMemo<RankedAlert[]>(() => {
     const out = new Map<string, RankedAlert>();
-    for (const a of national.data?.alerts ?? []) {
+    for (const a of warnings) {
       if (!a.geometry) continue;
       const inside = geometryContains(a.geometry, loc);
       const d = inside ? 0 : distanceToGeometryKm(a.geometry, loc);
@@ -324,7 +327,7 @@ export function SevereMode({ studio }: { studio?: { onExit: () => void } } = {})
     }
     for (const a of localAlerts) if (!out.has(a.id)) out.set(a.id, { alert: a, distanceKm: 0, inside: true });
     return [...out.values()].sort((x, y) => Number(y.inside) - Number(x.inside) || y.alert.rank - x.alert.rank || x.distanceKm - y.distanceKm);
-  }, [national.data, localAlerts, loc, radiusKm]);
+  }, [warnings, localAlerts, loc, radiusKm]);
 
   const allAlerts = useMemo(() => [...(national.data?.alerts ?? []), ...localAlerts, ...hazards, ...spotter], [national.data, localAlerts, hazards, spotter]);
   const alertById = (id: string | null) => (id ? allAlerts.find((a) => a.id === id) : undefined);
@@ -439,8 +442,8 @@ export function SevereMode({ studio }: { studio?: { onExit: () => void } } = {})
   // ── Sheet header ──────────────────────────────────────────────────────────
   const where = (r: RankedAlert) =>
     r.inside
-      ? t("Over your location, until {time}", { time: alertUntil(r.alert, timeZone, t.locale) })
-      : t("{distance} away, until {time}", { distance: fmt.distanceKm(r.distanceKm), time: alertUntil(r.alert, timeZone, t.locale) });
+      ? t("Over your location, until {time}", { time: alertUntil(r.alert, timeZone, now, t) })
+      : t("{distance} away, until {time}", { distance: fmt.distanceKm(r.distanceKm), time: alertUntil(r.alert, timeZone, now, t) });
   const top = ranked[0];
   const hasSelection = !!(activeAlert || activeReport || activeLsr || activeCell || activeStorm || activeChaser || activeCam || activeBuoy || activeAirport || activeAdvisory);
   /** The selection replaces the list (and the tabs) in the panel/sheet. */
@@ -514,7 +517,7 @@ export function SevereMode({ studio }: { studio?: { onExit: () => void } } = {})
   let peek: { color: string | null; title: string; sub: string };
   if (activeAlert) {
     const r = ranked.find((x) => x.alert.id === activeAlert.id);
-    peek = { color: activeAlert.color, title: eventName(t.lang, activeAlert.event), sub: r ? where(r) : t("Until {time}", { time: alertUntil(activeAlert, timeZone, t.locale) }) };
+    peek = { color: activeAlert.color, title: eventName(t.lang, activeAlert.event), sub: r ? where(r) : t("Until {time}", { time: alertUntil(activeAlert, timeZone, now, t) }) };
   } else if (activeReport) {
     const cat = CATEGORIES[activeReport.category] ?? CATEGORIES.observation;
     peek = { color: null, title: t("Spotter report"), sub: activeReport.place ? `${t(cat.label)}, ${activeReport.place}` : t(cat.label) };
@@ -532,9 +535,9 @@ export function SevereMode({ studio }: { studio?: { onExit: () => void } } = {})
     peek = { color: null, title: selectionTitle, sub: t("Tap for details") };
   } else if (top) {
     peek = { color: top.alert.color, title: eventName(t.lang, top.alert.event), sub: where(top) };
-  } else if (national.isLoading) {
+  } else if (!warningsFailed && !national.data) {
     peek = { color: null, title: t("Loading warnings"), sub: t("NWS active alerts") };
-  } else if (national.error) {
+  } else if (warningsFailed) {
     peek = { color: null, title: t("Warnings unavailable"), sub: t("NWS alerts could not be loaded") };
   } else {
     peek = { color: null, title: t("No warnings nearby"), sub: t("Within {distance} of {place}", { distance: fmt.distanceKm(radiusKm), place: placeName }) };
@@ -611,17 +614,21 @@ export function SevereMode({ studio }: { studio?: { onExit: () => void } } = {})
   );
 
   // ── Sheet body ────────────────────────────────────────────────────────────
-  const listPending = !ranked.length && (national.isLoading || !!national.error);
+  const everyWarning = radar.warningsScope === "all";
+  const squareItems = everyWarning
+    ? [...warnings].sort((x, y) => y.rank - x.rank || Date.parse(x.ends ?? x.expires) - Date.parse(y.ends ?? y.expires))
+    : ranked.map((r) => r.alert);
+  // Nothing to list yet, or nothing known. Every US warning needs only the national list; the nearby ones also this place's own.
+  const listPending =
+    radar.warningsView === "squares" && everyWarning
+      ? !squareItems.length && (nationalFailed || !national.data)
+      : !ranked.length && (warningsFailed || !national.data);
   const reportCache = new Map<string, AlertReports>();
   const reportsFor = (a: WeatherAlert) => {
     let r = reportCache.get(a.id);
     if (!r) reportCache.set(a.id, (r = reportsInAlert(a, lsrList, now)));
     return r;
   };
-  const everyWarning = radar.warningsScope === "all";
-  const squareItems = everyWarning
-    ? [...(national.data?.alerts ?? [])].sort((x, y) => y.rank - x.rank || Date.parse(x.ends ?? x.expires) - Date.parse(y.ends ?? y.expires))
-    : ranked.map((r) => r.alert);
   const warningsBody = (
     <>
       <div className="flex flex-wrap items-center gap-2 px-3 pt-3">
@@ -643,17 +650,22 @@ export function SevereMode({ studio }: { studio?: { onExit: () => void } } = {})
             onChange={(warningsScope) => setRadar({ warningsScope })}
             options={[
               { value: "nearby", label: t("Nearby") },
-              { value: "all", label: national.data ? t("All US ({n})", { n: national.data.alerts.length }) : t("All US") },
+              { value: "all", label: national.data ? t("All US ({n})", { n: warnings.length }) : t("All US") },
             ]}
           />
         )}
       </div>
       {national.isLoading && <p className="label px-4 pt-3 pb-1">{t("Loading NWS warnings")}</p>}
-      {national.error ? (
+      {warningsFailed && (
         <div className="px-4 pt-3 pb-1">
-          <ErrorNote error={national.error} what="the NWS warnings" />
+          <ErrorNote error={national.error ?? local.error} what="the NWS warnings" />
         </div>
-      ) : null}
+      )}
+      {hazardsFailed && !warningsFailed && (
+        <p role="status" className="px-4 pt-3 text-xs text-ink-3">
+          {t("Some watches, advisories or other countries' warnings couldn't be loaded, so the map may be missing them. Trying again automatically.")}
+        </p>
+      )}
       {!listPending &&
         (radar.warningsView === "squares" ? (
           <WarningSquares
@@ -672,7 +684,7 @@ export function SevereMode({ studio }: { studio?: { onExit: () => void } } = {})
             }
           />
         ) : (
-          <AlertList items={ranked} selectedId={selectedAlert} onSelect={focusAlert} timeZone={timeZone} />
+          <AlertList items={ranked} selectedId={selectedAlert} onSelect={focusAlert} now={now} timeZone={timeZone} />
         ))}
       {(radar.warningsView === "squares" ? squareItems.length : ranked.length) > 0 && (
         <p className="label border-t border-line px-4 py-3">

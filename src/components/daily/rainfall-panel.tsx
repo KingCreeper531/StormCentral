@@ -4,6 +4,7 @@ import { ExternalLink } from "lucide-react";
 import { useMemo } from "react";
 import { useFloodGauges, useLocalAlerts, useRecentPrecip } from "@/hooks/queries";
 import { useFormat } from "@/hooks/use-format";
+import { useNow } from "@/hooks/use-now";
 import type { Forecast } from "@/lib/api/open-meteo";
 import type { WeatherAlert } from "@/lib/api/types";
 import { tagLabel } from "@/lib/alerts";
@@ -12,7 +13,7 @@ import { eventName } from "@/lib/i18n/nws-events";
 import { useT } from "@/lib/i18n/use-t";
 import { dailyBars, rainTotals } from "@/lib/rainfall";
 import { cn } from "@/lib/utils";
-import { clockIn, dayFmtIn } from "@/lib/weather/view";
+import { dayFmtIn, untilIn } from "@/lib/weather/view";
 import { Skeleton } from "../ui/misc";
 import { Panel } from "../ui/panel";
 
@@ -24,6 +25,7 @@ const FLOOD_EVENT = /flood|hydrologic/i;
 
 function AlertRow({ a, timeZone }: { a: WeatherAlert; timeZone: string }) {
   const t = useT();
+  const now = useNow();
   const until = a.ends ?? a.expires;
   const emergency = a.tags.find((tag) => tag.includes("EMERGENCY"));
   return (
@@ -32,7 +34,7 @@ function AlertRow({ a, timeZone }: { a: WeatherAlert; timeZone: string }) {
         <span aria-hidden className="size-2.5 shrink-0 rounded-[2px]" style={{ background: a.color }} />
         <span className="min-w-0 flex-1">
           <span className={cn("block truncate text-[13px] font-medium", emergency ? "text-nogo" : "text-ink")}>{emergency ? t(tagLabel(emergency)) : eventName(t.lang, a.event)}</span>
-          <span className="block truncate text-xs text-ink-3">{t("Until {time}", { time: clockIn(timeZone, until, t.locale) })}</span>
+          <span className="block truncate text-xs text-ink-3">{t("Until {time}", { time: untilIn(timeZone, until, now, t) })}</span>
         </span>
       </summary>
       <p className="pb-2.5 text-xs leading-relaxed whitespace-pre-line text-ink-2">{a.description}</p>
@@ -149,7 +151,7 @@ export function RainfallPanel({ f, now, className }: { f: Forecast; now: number;
       ) : (
         <>
           <div className="grid grid-cols-3 gap-x-4 gap-y-3 sm:grid-cols-6 lg:grid-cols-3 xl:grid-cols-6">
-            <Total label={t("Today")} mm={totals.today} strong />
+            <Total label={t("Today so far")} mm={totals.today} strong />
             <Total label={t("Past 24 h")} mm={totals.last24h} strong />
             <Total label={t("Past 7 days")} mm={totals.last7d} strong />
             <Total label={t("Past hour")} mm={totals.lastHour} />

@@ -7,7 +7,7 @@ import { useFormat } from "@/hooks/use-format";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
 import { useAppStore } from "@/store/app-store";
-import { EmptyState } from "../ui/misc";
+import { EmptyState, ErrorNote } from "../ui/misc";
 import { Panel } from "../ui/panel";
 import { PostCard } from "./post-card";
 
@@ -42,6 +42,8 @@ export function NearbyReports({ now }: { now: number }) {
             </li>
           ))}
         </ul>
+      ) : feed.error ? (
+        <ErrorNote error={feed.error} what="reports" />
       ) : (
         <EmptyState title={feed.isLoading ? t("Loading reports…") : t("No reports within {radius} recently", { radius })}>
           {t("Reports posted near this location appear here and on the radar map.")}

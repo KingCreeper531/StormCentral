@@ -44,6 +44,40 @@ export function clockFromIso(iso: string, lang: "en" | "es" = "en"): string {
   return Number.isFinite(ms) ? clockAt(ms, 0, lang) + " UTC" : iso;
 }
 
+const WEEKDAYS = { en: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], es: ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"] } as const;
+const MONTHS = {
+  en: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+  es: ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"],
+} as const;
+
+/**
+ * When something ends, to go after "until": `clockFromIso`, and the day too
+ * when that isn't today at the office ("Wed 12 PM", or "Jan 4 12 PM" from a
+ * week away on). In Spanish with its article, "las 12 p. m.",
+ * "el mié a las 12 p. m.". The page's own version is untilIn (weather/view).
+ */
+export function untilFromIso(iso: string, now: number, lang: "en" | "es" = "en"): string {
+  const clock = clockFromIso(iso, lang);
+  const ms = Date.parse(iso);
+  if (!Number.isFinite(ms)) return clock;
+  const off = /([+-])(\d{2}):?(\d{2})$/.exec(iso);
+  const offsetSec = off ? (off[1] === "-" ? -1 : 1) * (Number(off[2]) * 3600 + Number(off[3]) * 60) : 0;
+  const d = new Date(ms + offsetSec * 1000);
+  const day =
+    dayKeyAt(ms, offsetSec) === dayKeyAt(now, offsetSec)
+      ? null
+      : Math.abs(ms - now) < 6 * 86_400_000
+        ? WEEKDAYS[lang][d.getUTCDay()]!
+        : lang === "es"
+          ? `${d.getUTCDate()} ${MONTHS.es[d.getUTCMonth()]}`
+          : `${MONTHS.en[d.getUTCMonth()]} ${d.getUTCDate()}`;
+  if (lang === "es") {
+    const at = `${/^1\D/.test(clock) ? "la" : "las"} ${clock}`;
+    return day ? `el ${day} a ${at}` : at;
+  }
+  return day ? `${day} ${clock}` : clock;
+}
+
 export function formatTemp(c: number, unit: TempUnit): string {
   return unit === "F" ? `${Math.round((c * 9) / 5 + 32)}°F` : `${Math.round(c)}°C`;
 }

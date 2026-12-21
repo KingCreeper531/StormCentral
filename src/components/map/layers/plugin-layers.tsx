@@ -1,7 +1,7 @@
 "use client";
 
 import type { LayerSpecification } from "maplibre-gl";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { expandTileUrl, type PluginLayer } from "@/lib/addons/manifest";
 import { useAddonsStore } from "@/store/addons-store";
 import { mapAlive, SLOTS, useMapContext } from "../map-view";
@@ -66,7 +66,15 @@ export function PluginLayers() {
     [plugins],
   );
 
+  // What's on the map, whatever its opacity: dragging the opacity slider mustn't reload every plugin's tiles.
+  const latest = useRef(entries);
   useEffect(() => {
+    latest.current = entries;
+  }, [entries]);
+  const onMap = JSON.stringify(entries.map(({ key, layer }) => [key, layer]));
+
+  useEffect(() => {
+    const entries = latest.current;
     if (!mapAlive(map) || !entries.length) return;
     const added: { sources: string[]; layers: string[] } = { sources: [], layers: [] };
     for (const e of entries) {
@@ -93,6 +101,14 @@ export function PluginLayers() {
       for (const id of added.layers) if (map.getLayer(id)) map.removeLayer(id);
       for (const id of added.sources) if (map.getSource(id)) map.removeSource(id);
     };
+  }, [map, onMap]);
+
+  useEffect(() => {
+    if (!mapAlive(map)) return;
+    for (const { spec } of entries.flatMap(layersFor)) {
+      if (!map.getLayer(spec.id)) continue;
+      for (const [name, value] of Object.entries(spec.paint ?? {})) if (name.endsWith("-opacity")) map.setPaintProperty(spec.id, name as "raster-opacity", value as number);
+    }
   }, [map, entries]);
 
   return null;

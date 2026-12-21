@@ -37,10 +37,23 @@ export function useGisData(config: GisLayerConfig) {
 
 /** Icon sheets, decoded once per link for every map. */
 const sheets = new Map<string, Promise<ImageBitmap | null>>();
+/** One that failed is asked for again after this long, then ever more rarely. */
+const SHEET_RETRY_MS = 60_000;
+const SHEET_RETRY_MAX_MS = 30 * 60_000;
 const loadSheet = (url: string) => {
-  if (!sheets.has(url)) sheets.set(url, fetchIconSheet(url).catch(() => null));
-  return sheets.get(url)!;
+  let sheet = sheets.get(url);
+  if (!sheet) {
+    sheet = fetchIconSheet(url).catch(() => {
+      // Kept for a moment, so a file with a hundred icons on this sheet asks once.
+      setTimeout(() => sheets.delete(url), SHEET_RETRY_MS / 2);
+      return null;
+    });
+    sheets.set(url, sheet);
+  }
+  return sheet;
 };
+/** The images on each map that are only pins standing in for an icon whose sheet didn't load. */
+const standIns = new WeakMap<MlMap, Set<string>>();
 
 /** One icon cut from its sheet, hotspot and offset at the image's centre; null when the sheet has no such cell. */
 function cutIcon(sheet: ImageBitmap, file: IconFile, n: number, dx: number, dy: number): ImageData | null {
@@ -58,19 +71,32 @@ function cutIcon(sheet: ImageBitmap, file: IconFile, n: number, dx: number, dy: 
   return out.getImageData(0, 0, f.width, f.height);
 }
 
-/** Adds every icon image a layer uses: symbols, cells of its sheets, and a pin for any that can't be read. */
-async function registerIcons(map: MlMap, layerId: string, data: GisData) {
+/**
+ * Adds every icon image a layer uses: symbols, cells of its sheets, and a pin for any that can't be read.
+ * Answers whether every sheet loaded; asked again, it replaces the pins of those that load by then.
+ */
+async function registerIcons(map: MlMap, layerId: string, data: GisData): Promise<boolean> {
+  let complete = true;
+  const pins = standIns.get(map) ?? new Set<string>();
+  standIns.set(map, pins);
   for (const img of iconImages(layerId, data)) {
-    if (!mapAlive(map)) return;
-    if (map.hasImage(img.id)) continue;
+    if (!mapAlive(map)) return complete;
+    if (map.hasImage(img.id) && !pins.has(img.id)) continue;
     let pixels: ImageData | null = null;
     let pixelRatio = 1;
     if (!isSymbol(img.icon)) {
       const [fileN, n] = img.icon.split("-").map(Number);
       const file = data.iconFiles.find((f) => f.n === fileN);
       const sheet = file ? await loadSheet(file.url) : null;
-      if (!mapAlive(map)) return;
-      if (map.hasImage(img.id)) continue;
+      if (!mapAlive(map)) return complete;
+      if (file && !sheet) complete = false;
+      if (map.hasImage(img.id)) {
+        // Another layer's pass added it meanwhile, or it's a pin that still has nothing better.
+        if (!pins.has(img.id) || !sheet) continue;
+        map.removeImage(img.id);
+        pins.delete(img.id);
+      }
+      if (file && !sheet) pins.add(img.id);
       pixels = sheet && file ? cutIcon(sheet, file, n!, img.dx, img.dy) : null;
     }
     if (!pixels) {
@@ -79,6 +105,7 @@ async function registerIcons(map: MlMap, layerId: string, data: GisData) {
     }
     if (pixels) map.addImage(img.id, pixels, { pixelRatio });
   }
+  return complete;
 }
 
 function specs(src: string, buckets: number[], opacity: number, font: string[]): { spec: AddLayerObject; before: string }[] {
@@ -186,9 +213,19 @@ function GisLayer({ config, onPick }: { config: GisLayerConfig; onPick: (e: MapL
   // Data, and the icons it uses.
   useEffect(() => {
     if (!mapAlive(map) || !data) return;
-    void registerIcons(map, config.id, data).then(() => {
-      if (mapAlive(map)) (map.getSource(src) as GeoJSONSource | undefined)?.setData(prepareFeatures(config.id, data));
-    });
+    let retry: ReturnType<typeof setTimeout> | undefined;
+    let alive = true;
+    const load = (wait: number) =>
+      void registerIcons(map, config.id, data).then((complete) => {
+        if (!alive || !mapAlive(map)) return;
+        (map.getSource(src) as GeoJSONSource | undefined)?.setData(prepareFeatures(config.id, data));
+        if (!complete) retry = setTimeout(() => load(Math.min(SHEET_RETRY_MAX_MS, wait * 2)), wait);
+      });
+    load(SHEET_RETRY_MS);
+    return () => {
+      alive = false;
+      clearTimeout(retry);
+    };
   }, [map, data, src, config.id, ids]);
 
   // The source goes with the component.

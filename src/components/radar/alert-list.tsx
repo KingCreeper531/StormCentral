@@ -6,9 +6,10 @@ import { useAppStore } from "@/store/app-store";
 import { tagLabel } from "@/lib/alerts";
 import type { WeatherAlert } from "@/lib/api/types";
 import { eventName } from "@/lib/i18n/nws-events";
+import type { Translator } from "@/lib/i18n/core";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
-import { clockIn } from "@/lib/weather/view";
+import { untilIn } from "@/lib/weather/view";
 import { EmptyState } from "../ui/misc";
 import { sentenceCase } from "./radar-legend";
 
@@ -18,8 +19,8 @@ export interface RankedAlert {
   inside: boolean;
 }
 
-/** Clock time the alert ends ("5:45 PM") in the selected location's zone (`locale`: `t.locale`). */
-export const alertUntil = (a: WeatherAlert, timeZone: string | undefined, locale?: string) => clockIn(timeZone, a.ends ?? a.expires, locale);
+/** When the alert ends ("5:45 PM", "Wed 12:00 PM") in the selected location's zone, to go after "until". */
+export const alertUntil = (a: WeatherAlert, timeZone: string | undefined, now: number, t: Translator) => untilIn(timeZone, a.ends ?? a.expires, now, t);
 
 /** Hazard colour as the 8 px square swatch (the one hazard-colour encoding in lists, peek and details). */
 export function HazardSwatch({ color, className }: { color: string; className?: string }) {
@@ -49,11 +50,13 @@ export function AlertList({
   items,
   selectedId,
   onSelect,
+  now,
   timeZone,
 }: {
   items: RankedAlert[];
   selectedId: string | null;
   onSelect: (a: WeatherAlert) => void;
+  now: number;
   /** IANA zone of the selected location; times use the device's zone when omitted. */
   timeZone: string | undefined;
 }) {
@@ -87,7 +90,7 @@ export function AlertList({
                 <span className="mt-0.5 block truncate text-xs text-ink-3">{a.areaDesc}</span>
                 <span className="mt-0.5 flex items-baseline justify-between gap-3 text-xs tabular">
                   <span className={inside ? "font-medium text-ink-2" : "text-ink-3"}>{inside ? t("Over your location") : t("{distance} away", { distance: fmt.distanceKm(distanceKm) })}</span>
-                  <span className="shrink-0 text-ink-3">{t("Until {time}", { time: alertUntil(a, timeZone, t.locale) })}</span>
+                  <span className="shrink-0 text-ink-3">{t("Until {time}", { time: alertUntil(a, timeZone, now, t) })}</span>
                 </span>
               </span>
             </button>

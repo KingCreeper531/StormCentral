@@ -22,4 +22,16 @@ describe("cachedJsonResponse", () => {
     }
     expect(cachedJsonResponse(req(etag), { a: 2 }, 60).status).toBe(200);
   });
+
+  it("writes an unchanged answer out only once", () => {
+    let reads = 0;
+    const data = {
+      get a() {
+        return ++reads;
+      },
+    };
+    const first = cachedJsonResponse(req(), data, 60).headers.get("ETag");
+    expect(cachedJsonResponse(req(), data, 60).headers.get("ETag")).toBe(first);
+    expect(reads).toBe(1);
+  });
 });

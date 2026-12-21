@@ -1,3 +1,4 @@
+import { withTimeout } from "./api/http";
 import { fetchForecast, type Forecast } from "./api/open-meteo";
 import { forecastSource, hasForecastData, type ForecastSourceId } from "./forecast-sources";
 import { fetchGoogleForecast, GoogleKeyError } from "./google-weather";
@@ -35,7 +36,7 @@ export async function loadForecast(
   if (id !== "google") return base;
   if (!googleKey) return { ...base, notice: t("Add your Google Weather API key to see Google's forecast.") };
   try {
-    return await fetchGoogleForecast(googleKey, base, signal);
+    return await fetchGoogleForecast(googleKey, base, withTimeout(signal, 20_000));
   } catch (err) {
     if (signal?.aborted) throw err;
     return {

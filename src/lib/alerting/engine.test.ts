@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { WeatherAlert } from "../api/types";
 import type { Forecast } from "../api/open-meteo";
 import { alertCategory, alertMatchesLevel, checkRules, checkWarnings, keepLastGood, widgetSnapshot, type EngineIO } from "./engine";
-import { clockAt, clockFromIso, dayKeyAt, hashId } from "./format";
+import { clockAt, clockFromIso, dayKeyAt, hashId, untilFromIso } from "./format";
 import { describeRule, firstHit, fromDisplay, toDisplay } from "./metrics";
 import type { AppNotification, WatchConfig } from "./types";
 import { translator } from "../i18n/core";
@@ -221,6 +221,13 @@ describe("format and metrics", () => {
     expect(clockFromIso("2026-05-20T16:45:00-05:00")).toBe("4:45 PM");
     expect(clockFromIso("2026-05-20T09:00:00-05:00", "es")).toBe("9 a. m.");
     expect(clockFromIso("2026-05-20T21:00:00Z", "es")).toBe("9 p. m. UTC");
+    // A watch that ends on another day says which, by the issuing office's calendar.
+    const issued = Date.parse("2026-12-21T23:30:00-08:00");
+    expect(untilFromIso("2026-12-21T23:45:00-08:00", issued)).toBe("11:45 PM");
+    expect(untilFromIso("2026-12-23T12:00:00-08:00", issued)).toBe("Wed 12 PM");
+    expect(untilFromIso("2026-12-23T12:00:00-08:00", issued, "es")).toBe("el mié a las 12 p. m.");
+    expect(untilFromIso("2026-12-21T13:00:00-08:00", issued, "es")).toBe("la 1 p. m.");
+    expect(untilFromIso("2027-01-04T12:00:00-08:00", issued)).toBe("Jan 4 12 PM");
   });
 
   it("hashes to a positive 31-bit integer", () => {

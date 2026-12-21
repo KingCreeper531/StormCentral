@@ -56,6 +56,12 @@ export interface RadarLoop {
 }
 
 /**
+ * Failed, or has only ever failed: a new try clears `isError` while it runs,
+ * and the radar standing in for this source shouldn't blink out each time.
+ */
+const onlyFailed = (q: { isError: boolean; data?: unknown; errorUpdateCount: number }) => q.isError || (!q.data && q.errorUpdateCount > 0);
+
+/**
  * Drives a radar loop: scan index → immutable frames → playback clock.
  * The clock only advances onto frames whose tiles are buffered, so the
  * viewer never sees a half-loaded frame.
@@ -87,7 +93,7 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
   }, [noaaLayer]);
   const noaaTimes = useNoaaTimes(noaaLayer, minutes, noaaOk === true);
   const noaaList = noaaTimes.data?.times;
-  const noaaFailed = noaaOk === false || noaaTimes.isError || (noaaTimes.isSuccess && !noaaList?.length);
+  const noaaFailed = noaaOk === false || onlyFailed(noaaTimes) || (noaaTimes.isSuccess && !noaaList?.length);
   const useIem = !noaaLayer || noaaFailed;
   const noaaPending = !useIem && !noaaList?.length;
   const spanMs = (historyMinutes > 0 ? historyMinutes : count * (isMosaic ? 5 : 6)) * 60_000;
@@ -95,15 +101,25 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
   const scans = useRadarScans(useIem ? iemSite : null, iemProduct, minutes, archiveEnd);
   const scanList = useIem ? scans.data?.scans : undefined;
   // The rolling offset layers only ever show the last hour.
-  const usingFallback = !archived && isMosaic && useIem && (scans.isError || (scans.isSuccess && !scanList?.length));
+  const usingFallback = !archived && isMosaic && useIem && (onlyFailed(scans) || (scans.isSuccess && !scanList?.length));
+  // Those layers roll forward every 5 minutes, and their times with them.
+  const [rolled, setRolled] = useState(0);
+  useEffect(() => {
+    if (!usingFallback) return;
+    const id = setInterval(() => setRolled(Math.floor(Date.now() / 300_000)), 20_000);
+    return () => {
+      clearInterval(id);
+      setRolled(0);
+    };
+  }, [usingFallback]);
   const live = useMemo(() => {
     if (!useIem && noaaLayer && noaaList?.length) return noaaFrames(noaaLayer, noaaList, count, spanMs);
     // The feed may answer with a related code (N0U for N0G) when the preferred one has no scans.
     if (scanList?.length) return framesFromScans(scanList, iemSite, scans.data?.product ?? iemProduct, count, historyMinutes * 60_000);
     // Rolling-offset mosaic needs no index — always available as a fallback.
-    if (usingFallback) return mosaicOffsetFrames(new Date(), Math.min(count, 12));
+    if (usingFallback) return mosaicOffsetFrames(rolled ? new Date(rolled * 300_000) : new Date(), Math.min(count, 12));
     return [];
-  }, [useIem, noaaLayer, noaaList, spanMs, scanList, iemSite, iemProduct, count, usingFallback, scans.data?.product, historyMinutes]);
+  }, [useIem, noaaLayer, noaaList, spanMs, scanList, iemSite, iemProduct, count, usingFallback, rolled, scans.data?.product, historyMinutes]);
   const source: RadarSource = !useIem && live.length ? "noaa" : "iem";
   // Future frames follow the newest scan (which stands in for "now"); each new scan rebuilds them.
   const lastLive = live.at(-1)?.time ?? 0;

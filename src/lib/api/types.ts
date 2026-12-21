@@ -50,6 +50,8 @@ export interface WeatherAlert {
   url?: string | null;
   /** Earlier messages this one updates (NWS gives each update of a warning a new id). */
   references?: string[];
+  /** When the first of those was sent, for an update: how long this warning has been out. */
+  issued?: string;
 }
 
 /** Spotter: an unofficial warning from the spotter network (Professional mode's WarnGen). */

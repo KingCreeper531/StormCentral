@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 
 import { useIntlTimes, useNoaaTimes, useRadarProducts } from "@/hooks/queries";
 import { useRadarLoop } from "@/hooks/use-radar-loop";
 import { listLevel2, listLevel3, liveVolumes, newest } from "@/lib/pro/nexrad/aws";
-import { decodedVersion, holdDecodes, jobKey, liveJob, maxTrailSweeps, peekDecoded, subscribeDecoded, type DecodeJob } from "@/lib/pro/nexrad/client";
+import { decodedFrame, decodedVersion, holdDecodes, jobKey, liveJob, maxTrailSweeps, peekDecoded, subscribeDecoded, type DecodeJob } from "@/lib/pro/nexrad/client";
 import type { DeriveSpec, TdsMark } from "@/lib/pro/nexrad/derive";
 import { archiveNote, l3CodeFor, mrmsLayer, PRO_PRODUCTS, satelliteFrames, type ProProductId } from "@/lib/pro/products";
 import { sweepColors, type Sweep } from "@/lib/pro/nexrad/sweep";
@@ -145,12 +145,12 @@ function useDecodedFrames(jobs: readonly { job: DecodeJob; time: number }[], sca
   useSyncExternalStore(subscribeDecoded, decodedVersion, () => 0);
   // Identity only changes when the set of finished frames does.
   // (Newline-separated: job keys themselves contain "|".)
-  const readyKey = jobs.map((j) => (peekDecoded(jobKey(j.job))?.state === "done" ? jobKey(j.job) : "")).join("\n");
+  const readyKey = jobs.map((j) => decodedFrame(j.job)?.key ?? "").join("\n");
   const { frames, marks } = useMemo(() => {
-    const done = new Set(readyKey.split("\n"));
+    const keys = readyKey.split("\n");
     const marks = new Map<number, TdsMark[]>();
-    const frames = jobs.flatMap(({ job, time }): RadarFrame[] => {
-      const e = done.has(jobKey(job)) ? peekDecoded(jobKey(job)) : undefined;
+    const frames = jobs.flatMap(({ time }, i): RadarFrame[] => {
+      const e = keys[i] ? peekDecoded(keys[i]) : undefined;
       if (e?.state !== "done") return [];
       if (e.frame.marks) marks.set(time, e.frame.marks);
       // A new id for new colours: the GPU layer uploads each frame once per id.
@@ -164,14 +164,15 @@ function useDecodedFrames(jobs: readonly { job: DecodeJob; time: number }[], sca
   // A constant when there are none: a new [] each render would re-report the feed forever.
   let cuts: readonly number[] = NO_CUTS;
   let elevation: number | null = null;
-  for (const j of jobs) {
-    const e = peekDecoded(jobKey(j.job));
-    if (e?.state === "error") {
+  for (const { job } of jobs) {
+    const f = decodedFrame(job);
+    const e = f ? undefined : peekDecoded(jobKey(job));
+    if (f) {
+      if (f.cuts.length) cuts = f.cuts;
+      elevation = f.sweep.elevation;
+    } else if (e?.state === "error") {
       failed++;
       if (e.cuts?.length) cuts = e.cuts;
-    } else if (e?.state === "done") {
-      if (e.frame.cuts.length) cuts = e.frame.cuts;
-      elevation = e.frame.sweep.elevation;
     }
   }
   return { frames, marks, failed, cuts, elevation };

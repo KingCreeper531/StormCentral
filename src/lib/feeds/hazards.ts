@@ -13,9 +13,10 @@
 import { alertCategory, baseRank, CATEGORY_COLORS, hazardColor, type AlertCategory } from "../alerts";
 import type { AlertsResponse, AlertSource, WeatherAlert } from "../api/types";
 import type { PolygonalGeometry } from "../geo";
+import { IS_STATIC_BUNDLE } from "../platform";
 import { cached } from "./cache";
 import type { Feed } from "./types";
-import { upstreamJson } from "./upstream";
+import { featuresOf, upstreamJson } from "./upstream";
 
 const WWA = "https://mapservices.weather.noaa.gov/eventdriven/rest/services/WWA/watch_warn_adv/MapServer/1/query";
 const IEM = "https://mesonet.agron.iastate.edu/api/1";
@@ -33,8 +34,10 @@ interface FeatureCollection<P> {
 }
 
 export interface HazardsResponse extends AlertsResponse {
-  /** Sources that failed this time (their polygons are missing). */
+  /** Sources that failed this time (their polygons are missing, unless `kept` has them). */
   failed: AlertSource[];
+  /** In the app: failed sources whose last polygons are still shown, and when those were loaded (keepFailedSources). */
+  kept?: Partial<Record<AlertSource, number>>;
 }
 
 /* ---------- Geometry helpers ---------- */
@@ -290,13 +293,22 @@ export function parseEccc(fc: FeatureCollection<EcccProps>, now = Date.now()): W
     return f.properties.alert_name_en && (!Number.isFinite(end) || end > now);
   });
   const key = (p: EcccProps) => [p.alert_code, p.alert_name_en, p.province, p.publication_datetime, (p.alert_text_en ?? "").slice(0, 120)].join("|");
+  // Which areas each alert names, collected once: there can be hundreds of features per alert.
+  const areasOf = new Map<string, Set<string>>();
+  for (const { properties: p } of live) {
+    if (!p.feature_name_en) continue;
+    const k = key(p);
+    const names = areasOf.get(k);
+    if (names) names.add(p.feature_name_en);
+    else areasOf.set(k, new Set([p.feature_name_en]));
+  }
   return group(live, key, 0.004).flatMap(({ props: p, polys }) => {
     const geometry = merge(polys);
     if (!geometry) return [];
     const event = titleCase(p.alert_name_en!.trim());
     const type = p.alert_type ?? "";
     const category: AlertCategory = type === "warning" ? "warning" : type === "watch" ? "watch" : type === "advisory" ? "advisory" : "statement";
-    const areas = [...new Set(live.filter((f) => key(f.properties) === key(p)).map((f) => f.properties.feature_name_en).filter(Boolean))] as string[];
+    const areas = [...(areasOf.get(key(p)) ?? [])];
     const sent = iso(p.publication_datetime) ?? new Date(now).toISOString();
     return [
       alert({
@@ -418,15 +430,19 @@ export function parseDwd(fc: FeatureCollection<DwdProps>, now = Date.now()): Wea
 
 /* ---------- Feed ---------- */
 
+/** The collection, or an error when it isn't one: read as empty, a failed query would look like no hazards anywhere. */
+const checked = <P,>(fc: FeatureCollection<P>): FeatureCollection<P> => ({ features: featuresOf(fc) });
+
 const SOURCES: { id: AlertSource; ttl: number; load: () => Promise<WeatherAlert[]> }[] = [
   {
     id: "nws",
     ttl: 90_000,
     load: async () =>
       parseWwa(
-        await upstreamJson<FeatureCollection<WwaProps>>(
-          `${WWA}?where=1%3D1&outFields=cap_id,prod_type,wfo,issuance,onset,expiration,ends,url&returnGeometry=true&maxAllowableOffset=0.01&geometryPrecision=3&outSR=4326&f=geojson`,
-          { timeoutMs: 25_000 },
+        checked(await upstreamJson<FeatureCollection<WwaProps>>(
+            `${WWA}?where=1%3D1&outFields=cap_id,prod_type,wfo,issuance,onset,expiration,ends,url&returnGeometry=true&maxAllowableOffset=0.01&geometryPrecision=3&outSR=4326&f=geojson`,
+            { timeoutMs: 25_000 },
+          ),
         ),
       ),
   },
@@ -438,13 +454,61 @@ const SOURCES: { id: AlertSource; ttl: number; load: () => Promise<WeatherAlert[
         upstreamJson<FeatureCollection<IemDiscussionProps>>(`${IEM}/nws/spc_mcd.geojson`),
         upstreamJson<FeatureCollection<WatchOutlineProps>>(`${IEM}/spc_watch_outline.geojson`).catch(() => ({ features: [] })),
       ]);
-      return [...parseDiscussions(mds, "spc"), ...parseWatchOutlines(watches)];
+      return [...parseDiscussions(checked(mds), "spc"), ...parseWatchOutlines(watches)];
     },
   },
-  { id: "wpc", ttl: 120_000, load: async () => parseDiscussions(await upstreamJson<FeatureCollection<IemDiscussionProps>>(`${IEM}/nws/wpc_mpd.geojson`), "wpc") },
-  { id: "eccc", ttl: 180_000, load: async () => parseEccc(await upstreamJson<FeatureCollection<EcccProps>>(ECCC, { timeoutMs: 15_000 })) },
-  { id: "dwd", ttl: 180_000, load: async () => parseDwd(await upstreamJson<FeatureCollection<DwdProps>>(DWD, { timeoutMs: 15_000 })) },
+  { id: "wpc", ttl: 120_000, load: async () => parseDiscussions(checked(await upstreamJson<FeatureCollection<IemDiscussionProps>>(`${IEM}/nws/wpc_mpd.geojson`)), "wpc") },
+  { id: "eccc", ttl: 180_000, load: async () => parseEccc(checked(await upstreamJson<FeatureCollection<EcccProps>>(ECCC, { timeoutMs: 15_000 }))) },
+  { id: "dwd", ttl: 180_000, load: async () => parseDwd(checked(await upstreamJson<FeatureCollection<DwdProps>>(DWD, { timeoutMs: 15_000 }))) },
 ];
+
+/** As for the storm-based warnings (feeds/alerts.ts), with a little more room: these products change more slowly. */
+const STALE = { staleMs: typeof window === "undefined" ? 6 * 60_000 : 0 };
+/**
+ * How long an answer waits for each source, so one that is down doesn't keep everyone from the rest of the map. Then its
+ * last list stands in, if that isn't old, while it goes on loading for the next answer. The app on a phone has no server
+ * to fall back to and maybe a slow connection: it waits longer.
+ */
+const PATIENCE_MS = IS_STATIC_BUNDLE ? { nws: 30_000, others: 16_000 } : { nws: 20_000, others: 10_000 };
+/** A source that failed or was late moments ago gets only this long. */
+const LATE_PATIENCE_MS = 1_500;
+const LATE_FOR_MS = 90_000;
+/** A list may stand in for this long after it was loaded: longer than the phone app's 5 minutes between answers. */
+const STAND_IN_MS = 6 * 60_000;
+const late = new Map<AlertSource, number>();
+const latest = new Map<AlertSource, { alerts: WeatherAlert[]; at: number }>();
+
+function loadSource(s: (typeof SOURCES)[number]): Promise<WeatherAlert[]> {
+  const load = async () => {
+    try {
+      const alerts = await s.load();
+      late.delete(s.id);
+      latest.set(s.id, { alerts, at: Date.now() });
+      return alerts;
+    } catch (err) {
+      late.set(s.id, Date.now());
+      throw err;
+    }
+  };
+  return new Promise((resolve, reject) => {
+    const hurry = Date.now() - (late.get(s.id) ?? 0) < LATE_FOR_MS;
+    const timer = setTimeout(
+      () => {
+        late.set(s.id, Date.now());
+        const last = latest.get(s.id);
+        if (last && Date.now() - last.at < STAND_IN_MS) resolve(last.alerts);
+        else reject(new Error(`${s.id} is taking too long`));
+      },
+      hurry ? LATE_PATIENCE_MS : s.id === "nws" ? PATIENCE_MS.nws : PATIENCE_MS.others,
+    );
+    cached(`hazards:${s.id}`, s.ttl, load, STALE)
+      .then(resolve, reject)
+      .finally(() => clearTimeout(timer));
+  });
+}
+
+/** The last answer for each set of sources, with the lists it was put together from. */
+const answers = new Map<string, { parts: WeatherAlert[][]; data: HazardsResponse }>();
 
 /**
  * `/api/hazards?sources=nws,spc,wpc,eccc,dwd` (all by default). Sorted
@@ -455,22 +519,31 @@ export const hazardsFeed: Feed<HazardsResponse> = {
   path: "/api/hazards",
   // About 2 MB of polygons, refetched by clients every 2 minutes (5 on the phone): the CDN keeps a copy for 3, so the
   // function runs at most once per region every 3 minutes. Storm-based warnings come quicker through /api/alerts.
-  maxAge: 180,
+  // An answer without one of its sources is only kept until that has had time to load.
+  maxAge: (_params, data) => ((data as HazardsResponse).failed.length ? 30 : 180),
   async load(sp) {
     const wanted = new Set((sp.get("sources") ?? "nws,spc,wpc,eccc,dwd").split(",").map((s) => s.trim()));
     const picked = SOURCES.filter((s) => wanted.has(s.id));
-    const results = await Promise.allSettled(picked.map((s) => cached(`hazards:${s.id}`, s.ttl, s.load)));
+    const results = await Promise.allSettled(picked.map(loadSource));
     const failed: AlertSource[] = [];
-    const alerts: WeatherAlert[] = [];
+    const parts: WeatherAlert[][] = [];
     results.forEach((r, i) => {
-      if (r.status === "fulfilled") alerts.push(...r.value);
+      if (r.status === "fulfilled") parts.push(r.value);
       else failed.push(picked[i]!.id);
     });
     const now = Date.now();
-    return {
-      alerts: alerts.filter((a) => Date.parse(a.ends ?? a.expires) > now).sort((a, b) => b.rank - a.rank),
+    const current = (a: WeatherAlert) => Date.parse(a.ends ?? a.expires) > now;
+    // Nothing new from any source and nothing ended: the very same answer, so the route doesn't write out 2 MB again
+    // and a browser that has it gets an empty 304 (a new `updated` each time would make every answer look changed).
+    const key = picked.map((s) => s.id).join(",");
+    const last = answers.get(key);
+    if (last && last.parts.length === parts.length && last.parts.every((p, i) => p === parts[i]) && last.data.alerts.every(current)) return last.data;
+    const data: HazardsResponse = {
+      alerts: parts.flat().filter(current).sort((a, b) => b.rank - a.rank),
       updated: new Date(now).toISOString(),
       failed,
     };
+    answers.set(key, { parts, data });
+    return data;
   },
 };

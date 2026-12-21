@@ -62,7 +62,10 @@ export function PostCard({ post, now: nowProp, compact = false }: { post: PostDt
   const [showComments, setShowComments] = useState(false);
   const [reporting, setReporting] = useState(false);
   const blockUser = useBlock();
-  const [verified, setVerified] = useState({ on: post.viewerVerified, n: post.verifications });
+  // Your confirmation shows at once; after that the list's own counts, as they refresh, are what counts.
+  const served = `${post.viewerVerified}:${post.verifications}`;
+  const [mine, setMine] = useState<{ over: string; on: boolean; n: number } | null>(null);
+  const verified = mine?.over === served ? mine : { on: post.viewerVerified, n: post.verifications };
   const cat = CATEGORIES[post.category] ?? CATEGORIES.observation;
   const tier = badgeFor(post.author);
   const swatch = SEVERITY_SWATCH[post.severity] ?? null;
@@ -70,9 +73,9 @@ export function PostCard({ post, now: nowProp, compact = false }: { post: PostDt
 
   const verify = useMutation({
     mutationFn: () => send(`/api/posts/${post.id}/verify`, "POST") as Promise<{ verified: boolean; count: number }>,
-    onMutate: () => setVerified((v) => ({ on: !v.on, n: v.n + (v.on ? -1 : 1) })),
-    onSuccess: (r) => setVerified({ on: r.verified, n: r.count }),
-    onError: () => setVerified({ on: post.viewerVerified, n: post.verifications }),
+    onMutate: () => setMine({ over: served, on: !verified.on, n: verified.n + (verified.on ? -1 : 1) }),
+    onSuccess: (r) => setMine({ over: served, on: r.verified, n: r.count }),
+    onError: () => setMine(null),
   });
   const remove = useMutation({
     mutationFn: () => send(`/api/posts/${post.id}`, "DELETE"),

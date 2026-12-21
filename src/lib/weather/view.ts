@@ -1,6 +1,7 @@
 /** Helpers for slicing a columnar forecast relative to "now". */
 import type { Forecast } from "../api/open-meteo";
 import { timePrefsVersion, withClock, zoneFor } from "../clock";
+import type { Translator } from "../i18n/core";
 
 /** Index of the hourly slot containing `nowMs` (hourly.time is epoch seconds). */
 export function currentHourIndex(f: Forecast, nowMs: number): number {
@@ -93,4 +94,51 @@ export function clockIn(zone: string | undefined, at: Date | number | string, lo
   const there = clockFmt(tz, false, locale).format(d);
   if (!tz || clockFmt(undefined, false, locale).format(d) === there) return there;
   return clockFmt(tz, true, locale).format(d);
+}
+
+/** Day formatters by zone, locale and kind. */
+const days = new Map<string, Intl.DateTimeFormat>();
+function dayFmt(tz: string | undefined, kind: "date" | "weekday" | "short", locale: string | undefined) {
+  const key = `${tz ?? ""}|${kind}|${locale ?? ""}`;
+  let f = days.get(key);
+  if (!f) {
+    const opts: Intl.DateTimeFormatOptions =
+      kind === "weekday" ? { weekday: "short" } : kind === "short" ? { month: "short", day: "numeric" } : { year: "numeric", month: "numeric", day: "numeric" };
+    f = dayFmtIn(tz, opts, locale);
+    days.set(key, f);
+  }
+  return f;
+}
+
+/** The day `at` falls on in the zone ("Wed", or "Jan 4" from a week away on), or null when it's today there. */
+function dayUnlessToday(zone: string | undefined, at: Date, now: number, locale: string | undefined): string | null {
+  const tz = zoneFor(zone);
+  const date = dayFmt(tz, "date", undefined);
+  if (date.format(at) === date.format(now)) return null;
+  return dayFmt(tz, Math.abs(at.getTime() - now) < 6 * 86_400_000 ? "weekday" : "short", locale).format(at);
+}
+
+type Lang = Pick<Translator, "lang" | "locale">;
+/** Spanish clock times take an article: "la 1:00", "las 5:45". */
+const withArticle = (clock: string) => `${/^0?1\D/.test(clock) ? "la" : "las"} ${clock}`;
+
+/**
+ * When something ends, to go after "until": the clock, and the day too when
+ * that isn't today, because watches and winter warnings run for days ("until
+ * 12:00 PM" on one ending Wednesday reads as nearly over). "5:45 PM",
+ * "Wed 12:00 PM"; in Spanish with its article, "las 5:45 p. m.",
+ * "el mié a las 12:00 p. m.".
+ */
+export function untilIn(zone: string | undefined, at: Date | number | string, now: number, t: Lang): string {
+  const d = at instanceof Date ? at : new Date(at);
+  const clock = clockIn(zone, d, t.locale);
+  const day = dayUnlessToday(zone, d, now, t.locale);
+  if (t.lang === "es") return day ? `el ${day} a ${withArticle(clock)}` : withArticle(clock);
+  return day ? `${day} ${clock}` : clock;
+}
+
+/** When something was sent, to go after "issued": like `untilIn`, but "a las 5:45 p. m." in Spanish. */
+export function issuedIn(zone: string | undefined, at: Date | number | string, now: number, t: Lang): string {
+  const text = untilIn(zone, at, now, t);
+  return t.lang === "es" && !text.startsWith("el ") ? `a ${text}` : text;
 }

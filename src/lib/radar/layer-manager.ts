@@ -21,7 +21,11 @@
  *     loads: the others are hidden (hidden layers request no tiles) and
  *     reported not ready, so the loop holds still and all the bandwidth goes
  *     to the visible frame. Buffering resumes shortly after the map settles.
- *  7. Decoded radar (`RadarFrame.sweep`) skips all of that: one GPU layer
+ *  7. Otherwise a few frames load at a time: the one on screen, then the
+ *     observed scans newest first, then the forecast. All at once, every
+ *     frame would wait for the others and there'd be nothing to play until the
+ *     whole loop was in; this way it starts within a second or two.
+ *  8. Decoded radar (`RadarFrame.sweep`) skips all of that: one GPU layer
  *     (lib/pro/nexrad/sweep-layer) holds every sweep of the loop as textures
  *     and draws the one on screen, so those frames are always ready.
  */
@@ -53,6 +57,7 @@ export interface RadarMap {
           id: string;
           type: "raster";
           source: string;
+          layout?: { visibility: "visible" | "none" };
           paint: Record<string, unknown>;
         }
       | CustomLayerInterface,
@@ -92,6 +97,10 @@ const LAYER_PREFIX = "radar-lyr-";
 let sweepLayers = 0;
 /** Wait this long after the map stops before buffering the rest of the loop again. */
 const RESUME_MS = 500;
+/** How many frames load their tiles at once. */
+const BUFFER_AT_ONCE = 3;
+/** A frame still loading after this long doesn't hold up the next ones. */
+const SLOW_FRAME_MS = 6_000;
 
 export class RadarLayerManager {
   private frames: RadarFrame[] = [];
@@ -104,6 +113,9 @@ export class RadarLayerManager {
   private destroyed = false;
   private moving = false;
   private resumeTimer: ReturnType<typeof setTimeout> | null = null;
+  /** The frames that may load tiles, and since when. The others are hidden: hidden layers request none. */
+  private readonly buffering = new Map<string, number>();
+  private slowTimer: ReturnType<typeof setTimeout> | null = null;
   /** Decoded frames (`RadarFrame.sweep`) all draw through one GPU layer; it shows one at a time. */
   private sweeps: SweepLayer | null = null;
 
@@ -115,7 +127,7 @@ export class RadarLayerManager {
     this.crossfadeMs = opts.crossfadeMs ?? 0;
     this.crisp = opts.crisp ?? false;
     map.on("sourcedata", this.onData);
-    map.on("idle", this.onData);
+    map.on("idle", this.onIdle);
     map.on("error", this.onError);
     map.on("movestart", this.onMoveStart);
     map.on("moveend", this.onMoveEnd);
@@ -135,12 +147,10 @@ export class RadarLayerManager {
     for (const f of next) if (f.sweep) sweeps.set(f.id, f.sweep);
     if (sweeps.size || this.sweeps) this.sweepLayer().setFrames(sweeps);
 
-    // Add newest first so the most recent scan's tiles are requested first.
-    const toAdd = next.filter((f) => !f.sweep && !this.map.getSource(SOURCE_PREFIX + f.id));
-    for (let i = toAdd.length - 1; i >= 0; i--) this.addFrame(toAdd[i]!);
-
     this.frames = [...next];
     if (this.visibleId && !nextIds.has(this.visibleId)) this.visibleId = null;
+    for (const f of this.inOrder()) if (!f.sweep && !this.map.getSource(SOURCE_PREFIX + f.id)) this.addFrame(f);
+    this.buffer();
     this.scheduleStatus();
   }
 
@@ -157,10 +167,8 @@ export class RadarLayerManager {
     if (!frame || frame.id === this.visibleId) return;
     const prev = this.visibleId;
     this.sweeps?.show(frame.sweep ? frame.id : null);
-    if (this.moving) {
-      this.setVisible(frame.id, true);
-      if (prev) this.setVisible(prev, false);
-    }
+    if (!frame.sweep) this.allow(frame.id);
+    if (this.moving && prev) this.hold(prev);
     this.setLayerOpacity(frame.id, this.opacity);
     if (prev) this.setLayerOpacity(prev, 0);
     this.visibleId = frame.id;
@@ -201,11 +209,12 @@ export class RadarLayerManager {
     this.frames = [];
     this.visibleId = null;
     this.map.off("sourcedata", this.onData);
-    this.map.off("idle", this.onData);
+    this.map.off("idle", this.onIdle);
     this.map.off("error", this.onError);
     this.map.off("movestart", this.onMoveStart);
     this.map.off("moveend", this.onMoveEnd);
     if (this.resumeTimer) clearTimeout(this.resumeTimer);
+    if (this.slowTimer) clearTimeout(this.slowTimer);
     this.destroyed = true;
   }
 
@@ -232,6 +241,8 @@ export class RadarLayerManager {
         id: LAYER_PREFIX + f.id,
         type: "raster",
         source: sourceId,
+        // Until it's this frame's turn (buffer).
+        layout: { visibility: "none" },
         paint: {
           "raster-opacity": 0,
           "raster-opacity-transition": { duration: this.crossfadeMs, delay: 0 },
@@ -242,8 +253,39 @@ export class RadarLayerManager {
       },
       beforeId && this.map.getLayer(beforeId) ? beforeId : undefined,
     );
-    // Added mid-gesture: stay hidden until the map settles.
-    if (this.moving && f.id !== this.visibleId) this.setVisible(f.id, false);
+  }
+
+  /** The order frames load in: the one on screen, the observed scans newest first, then the forecast soonest first. */
+  private inOrder(): RadarFrame[] {
+    const observed = this.frames.filter((f) => !f.forecast).reverse();
+    const all = [...observed, ...this.frames.filter((f) => f.forecast)];
+    const shown = all.find((f) => f.id === this.visibleId);
+    return shown ? [shown, ...all.filter((f) => f !== shown)] : all;
+  }
+
+  /** Let a frame load its tiles. */
+  private allow(id: string) {
+    if (this.buffering.has(id)) return;
+    this.buffering.set(id, Date.now());
+    this.setVisible(id, true);
+  }
+
+  /** Stop a frame loading (and let its tiles go). */
+  private hold(id: string) {
+    if (this.buffering.delete(id)) this.setVisible(id, false);
+  }
+
+  /** Start the next frames as the ones before them finish. */
+  private buffer() {
+    if (this.moving || this.destroyed) return;
+    const now = Date.now();
+    let busy = 0;
+    for (const [id, since] of this.buffering) if (now - since < SLOW_FRAME_MS && !this.sourceLoaded(id)) busy++;
+    const waiting = this.inOrder().filter((f) => !f.sweep && !this.buffering.has(f.id));
+    const next = waiting.slice(0, Math.max(0, BUFFER_AT_ONCE - busy));
+    for (const f of next) this.allow(f.id);
+    if (this.slowTimer) clearTimeout(this.slowTimer);
+    this.slowTimer = waiting.length > next.length ? setTimeout(() => this.buffer(), SLOW_FRAME_MS) : null;
   }
 
   private sweepLayer(): SweepLayer {
@@ -256,14 +298,28 @@ export class RadarLayerManager {
     return this.sweeps;
   }
 
+  /**
+   * After the GPU drops everything (a driver reset, too many maps open),
+   * MapLibre brings its own layers back but not a custom one: put a fresh one in.
+   */
+  private restoreSweeps() {
+    if (!this.sweeps || this.map.getLayer(this.sweeps.id)) return;
+    this.sweeps = null;
+    const layer = this.sweepLayer();
+    layer.setFrames(new Map(this.frames.flatMap((f) => (f.sweep ? [[f.id, f.sweep] as const] : []))));
+    layer.show(this.frames.find((f) => f.id === this.visibleId)?.sweep ? this.visibleId : null);
+  }
+
   /** Decoded frames are on the GPU as soon as they're in the loop (uploaded on the next draw). */
   private frameLoaded(f: RadarFrame) {
-    return f.sweep ? true : this.sourceLoaded(f.id);
+    // One that isn't loading yet has no tiles for this view (MapLibre calls a hidden layer's source loaded).
+    return f.sweep ? true : this.buffering.has(f.id) && this.sourceLoaded(f.id);
   }
 
   private removeFrame(id: string) {
     const layerId = LAYER_PREFIX + id;
     const sourceId = SOURCE_PREFIX + id;
+    this.buffering.delete(id);
     if (this.map.getLayer(layerId)) this.map.removeLayer(layerId);
     if (this.map.getSource(sourceId)) this.map.removeSource(sourceId);
   }
@@ -298,7 +354,7 @@ export class RadarLayerManager {
     }
     if (this.moving || this.destroyed) return;
     this.moving = true;
-    for (const f of this.frames) if (f.id !== this.visibleId) this.setVisible(f.id, false);
+    for (const f of this.frames) if (f.id !== this.visibleId) this.hold(f.id);
     this.scheduleStatus();
   };
 
@@ -308,12 +364,18 @@ export class RadarLayerManager {
       this.resumeTimer = null;
       if (this.destroyed) return;
       this.moving = false;
-      for (const f of this.frames) this.setVisible(f.id, true);
+      this.buffer();
       this.scheduleStatus();
     }, RESUME_MS);
   };
 
   private readonly onData = () => this.scheduleStatus();
+
+  private readonly onIdle = () => {
+    if (this.destroyed) return;
+    this.restoreSweeps();
+    this.scheduleStatus();
+  };
 
   /** Tile 404s (e.g. outside coverage) are expected; don't spam the console. */
   private readonly onError = (e: unknown) => {
@@ -328,8 +390,8 @@ export class RadarLayerManager {
     const run = () => {
       this.scheduled = false;
       if (this.destroyed) return;
-      // Mid-gesture, hidden frames have no tiles for the new view: only the visible one counts.
-      const ready = this.frames.map((f) => (!this.moving || f.id === this.visibleId || !!f.sweep) && this.frameLoaded(f));
+      const ready = this.frames.map((f) => this.frameLoaded(f));
+      this.buffer();
       const key = ready.map((r) => (r ? 1 : 0)).join("") + this.frames.map((f) => f.id).join("|");
       if (key === this.lastStatusKey) return;
       this.lastStatusKey = key;

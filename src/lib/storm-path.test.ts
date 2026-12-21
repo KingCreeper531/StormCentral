@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { StormMotion } from "./api/types";
 import { destination, haversineKm } from "./geo";
-import { coneHalfKm, stormNow, stormPaths, townsInPath, type PathPlace } from "./storm-path";
+import { coneHalfKm, samePlaces, stormNow, stormPaths, townsInPath, type PathPlace } from "./storm-path";
 
 const NOW = Date.parse("2026-05-20T22:00:00Z");
 // Moving due east at 30 kt (55.56 km/h) from near Norman, OK, as of now.
@@ -47,7 +47,24 @@ describe("stormPaths", () => {
   });
 });
 
+describe("samePlaces", () => {
+  it("compares towns by what they are, not their order", () => {
+    const a = ahead(10, 0, "A");
+    const b = ahead(20, 0, "B");
+    expect(samePlaces([a, b], [{ ...b }, { ...a }])).toBe(true);
+    expect(samePlaces([a, b], [a])).toBe(false);
+    expect(samePlaces([a], [b])).toBe(false);
+  });
+});
+
 describe("townsInPath", () => {
+  it("finds towns ahead of the middle of a line of storms", () => {
+    const south = destination(start, 180, 60);
+    const line = { ...EAST, positions: [[start.lon, start.lat], [south.lon, south.lat]] as [number, number][] };
+    const middle = destination(destination(start, 180, 30), 90, 20);
+    expect(townsInPath(line, [{ name: "Middle", size: 1, ...middle }], NOW).map((t) => t.name)).toEqual(["Middle"]);
+  });
+
   it("finds the towns inside the cone, soonest first, with arrival times", () => {
     const towns = townsInPath(EAST, [ahead(40, 0, "Later"), ahead(20, 2, "Sooner"), ahead(30, 15, "Off to the side"), ahead(-10, 0, "Behind"), ahead(80, 0, "Too far")], NOW);
     expect(towns.map((t) => t.name)).toEqual(["Sooner", "Later"]);

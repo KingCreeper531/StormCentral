@@ -2,7 +2,8 @@
  * What the next three hours of 15-minute precipitation say: dry, rain on the
  * way (when, how hard, for how long), or raining now (until when). Shared by
  * the Daily page's nowcast card, the rain-soon notification and, in Java,
- * the Android check (AlertsWorker.rainOutlook); keep them in step.
+ * the Android check (AlertsWorker.rainOutlook); keep them in step (but for
+ * `current`, `heavierInMin` and `easesInMin`, which only the card uses).
  *
  * Open-Meteo's 15-minute precipitation is the total for the 15 minutes
  * BEFORE each timestamp, so slot i covers [t[i] - 15 min, t[i]).
@@ -12,7 +13,8 @@ export const SLOT_MS = 15 * 60_000;
 /** Below this many mm in 15 minutes it's dry (a trace the forecast can't place). */
 export const WET_MM = 0.1;
 
-export type RainIntensity = "light" | "moderate" | "heavy";
+const FORCE = ["light", "moderate", "heavy"] as const;
+export type RainIntensity = (typeof FORCE)[number];
 
 export interface RainOutlook {
   state: "dry" | "starting" | "wet";
@@ -23,6 +25,12 @@ export interface RainOutlook {
   /** Heaviest 15 minutes of this spell, mm. */
   peakMm: number;
   intensity: RainIntensity;
+  /** How hard it's coming down in the 15 minutes we're in; null unless `wet`. */
+  current: RainIntensity | null;
+  /** `wet`: minutes until it's heavier than now, if it gets heavier. */
+  heavierInMin: number | null;
+  /** `wet`, and it only gets lighter: minutes until it does, before it stops. */
+  easesInMin: number | null;
   /** Minutes of forecast ahead of now. */
   horizonMin: number;
 }
@@ -47,19 +55,28 @@ export function rainOutlook(times: readonly number[], precip: readonly (number |
 
   let start = first;
   while (start < end && !wet(start)) start++;
-  if (start >= end) return { state: "dry", startsInMin: null, endsInMin: null, peakMm: 0, intensity: "light", horizonMin };
+  if (start >= end) return { state: "dry", startsInMin: null, endsInMin: null, peakMm: 0, intensity: "light", current: null, heavierInMin: null, easesInMin: null, horizonMin };
 
   let stop = start;
   let peak = 0;
   while (stop < end && wet(stop)) peak = Math.max(peak, precip[stop++] ?? 0);
   const endsInMin = stop < end ? minsTo(times[stop - 1]! * 1000) : null;
   const raining = start === first;
+  const force = (i: number) => FORCE.indexOf(intensityOf(precip[i] ?? 0));
+  const changes = (is: (i: number) => boolean) => {
+    for (let i = start + 1; raining && i < stop; i++) if (is(i)) return minsTo(times[i]! * 1000 - SLOT_MS);
+    return null;
+  };
+  const heavierInMin = changes((i) => force(i) > force(start));
   return {
     state: raining ? "wet" : "starting",
     startsInMin: raining ? null : minsTo(times[start]! * 1000 - SLOT_MS),
     endsInMin,
     peakMm: peak,
     intensity: intensityOf(peak),
+    current: raining ? intensityOf(precip[start] ?? 0) : null,
+    heavierInMin,
+    easesInMin: heavierInMin == null ? changes((i) => force(i) < force(start)) : null,
     horizonMin,
   };
 }

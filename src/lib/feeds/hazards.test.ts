@@ -1,7 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { alertCategory, hazardColor, visibleHazards } from "../alerts";
 import type { WeatherAlert } from "../api/types";
-import { parseDiscussions, parseDwd, parseEccc, parseWatchOutlines, parseWwa, simplifyRing } from "./hazards";
+import { hazardsFeed, parseDiscussions, parseDwd, parseEccc, parseWatchOutlines, parseWwa, simplifyRing } from "./hazards";
+import { setUpstreamTransport } from "./upstream";
 
 const NOW = Date.parse("2026-10-19T17:30:00Z");
 const square = (x: number, y: number, d = 0.5) => [
@@ -168,5 +169,47 @@ describe("simplifyRing", () => {
       [0, 1],
       [0, 0],
     ]);
+  });
+});
+
+describe("hazardsFeed", () => {
+  it("gives the very same answer until a source has something new", async () => {
+    setUpstreamTransport(async () => ({ features: [] }));
+    const sp = new URLSearchParams("sources=wpc,dwd");
+    const first = await hazardsFeed.load(sp);
+    expect(await hazardsFeed.load(sp)).toBe(first);
+    expect(await hazardsFeed.load(new URLSearchParams("sources=wpc"))).not.toBe(first);
+  });
+
+  it("doesn't keep the rest of the map waiting for a source that is down, and adds it once it answers", async () => {
+    vi.useFakeTimers();
+    let answer = () => {};
+    setUpstreamTransport((url) => (url.includes("weather.gc.ca") ? new Promise((r) => (answer = () => r({ features: [] }))) : Promise.resolve({ features: [] })));
+    const sp = new URLSearchParams("sources=nws,eccc");
+    const load = async () => {
+      const t = Date.now();
+      const p = hazardsFeed.load(sp).then((r) => ({ failed: r.failed, waited: Date.now() - t }));
+      await vi.advanceTimersByTimeAsync(10_000);
+      return p;
+    };
+    expect(await load()).toEqual({ failed: ["eccc"], waited: 10_000 });
+    // Late last time: only a moment now.
+    expect(await load()).toEqual({ failed: ["eccc"], waited: 1_500 });
+    answer();
+    expect(await load()).toEqual({ failed: [], waited: 0 });
+
+    // Slow again later: its last list stands in instead of dropping off the map, but not for long.
+    await vi.advanceTimersByTimeAsync(4 * 60_000);
+    expect(await load()).toEqual({ failed: [], waited: 10_000 });
+    await vi.advanceTimersByTimeAsync(3 * 60_000);
+    expect(await load()).toEqual({ failed: ["eccc"], waited: 10_000 });
+    vi.useRealTimers();
+  });
+
+  it("keeps an answer without one of its sources only briefly", () => {
+    const maxAge = hazardsFeed.maxAge as (p: URLSearchParams, d: unknown) => number;
+    const sp = new URLSearchParams();
+    expect(maxAge(sp, { alerts: [], failed: [] })).toBe(180);
+    expect(maxAge(sp, { alerts: [], failed: ["dwd"] })).toBe(30);
   });
 });

@@ -45,14 +45,14 @@ export function BroadcastProStage({ onExit }: { onExit: () => void }) {
   const placeName = loc.name === "My location" ? t(loc.name) : loc.name;
   // The workspace's radar: the pinned site, else the nearest one (as the workspace picks it).
   const site = getSite(pinned) ?? nearestSites(loc, 1)[0]!;
-  const { warnings, lower, lowerKey } = useBroadcastGraphics({ scene: null, title: t("{site} multi-panel radar", { site: site.icao }), placeName, timeZone });
+  const { warnings, state, at, lower, lowerKey } = useBroadcastGraphics({ scene: null, title: t("{site} multi-panel radar", { site: site.icao }), placeName, timeZone });
 
   return (
     <>
       <div className="absolute inset-x-0" style={{ top: Math.max(insets.top, CONTROLS_CLEARANCE), bottom: insets.bottom }}>
         <ProfessionalWorkspace />
       </div>
-      <BroadcastOverlay warnings={warnings} lower={lower} lowerKey={lowerKey} timeZone={timeZone} onInsets={setInsets} />
+      <BroadcastOverlay warnings={warnings} state={state} at={at} lower={lower} lowerKey={lowerKey} timeZone={timeZone} onInsets={setInsets} />
       <BroadcastControls onSettings={() => setSettings(true)} onExit={onExit} />
       <BroadcastDialog open={settings} onClose={() => setSettings(false)} />
     </>

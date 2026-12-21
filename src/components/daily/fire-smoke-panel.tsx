@@ -13,7 +13,7 @@ import { useT } from "@/lib/i18n/use-t";
 import { rainTotals } from "@/lib/rainfall";
 import { pm25ToAqi, usAqiCategory } from "@/lib/science/air";
 import { cn } from "@/lib/utils";
-import { clockIn, dayFmtIn } from "@/lib/weather/view";
+import { clockIn, untilIn, dayFmtIn } from "@/lib/weather/view";
 import { useAddonsStore } from "@/store/addons-store";
 import { useAppStore } from "@/store/app-store";
 import { Button } from "../ui/button";
@@ -75,7 +75,7 @@ export function FireSmokePanel({ f, air, now, className }: { f: Forecast; air: A
               <span aria-hidden className="size-2.5 shrink-0 rounded-[2px]" style={{ background: a.color }} />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[13px] font-medium text-ink">{eventName(t.lang, a.event)}</span>
-                <span className="block truncate text-xs text-ink-3">{t("Until {time}", { time: clockIn(f.timezone, a.ends ?? a.expires, t.locale) })}</span>
+                <span className="block truncate text-xs text-ink-3">{t("Until {time}", { time: untilIn(f.timezone, a.ends ?? a.expires, now, t) })}</span>
               </span>
             </li>
           ))}

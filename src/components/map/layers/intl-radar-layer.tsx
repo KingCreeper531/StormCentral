@@ -2,15 +2,18 @@
 
 import { useEffect, useMemo, useRef } from "react";
 import { useIntlTimes } from "@/hooks/queries";
+import { usePageHidden } from "@/hooks/use-page-hidden";
 import { INTL_RADARS, intlRadarsInView, matchFrames, type IntlRadar, type IntlRadarId } from "@/lib/radar/intl";
 import { RadarLayerManager, type RadarMap } from "@/lib/radar/layer-manager";
 import type { RadarFrame } from "@/lib/radar/frames";
 import { mapAlive, SLOTS, useMapContext } from "../map-view";
+import { RELEASE_HIDDEN_MS } from "./radar-layer";
 
 /** One source's frames on the map, showing whichever matches the loop's current time (none: hidden). */
 function IntlSource({ frames, index, opacity, crossfadeMs }: { frames: RadarFrame[]; index: number; opacity: number; crossfadeMs: number }) {
   const { map } = useMapContext();
   const mgr = useRef<RadarLayerManager | null>(null);
+  const hidden = usePageHidden(RELEASE_HIDDEN_MS);
   useEffect(() => {
     if (!map) return;
     // Beneath NOAA's radar: where both cover (the US–Canada border), NEXRAD wins.
@@ -22,9 +25,11 @@ function IntlSource({ frames, index, opacity, crossfadeMs }: { frames: RadarFram
     };
   }, [map]);
   useEffect(() => {
-    mgr.current?.sync(frames);
-    mgr.current?.show(index);
-  }, [frames, index, map]);
+    // Hidden a while, only the frame on screen stays loaded (like the main loop).
+    const only = hidden ? frames[index] : undefined;
+    mgr.current?.sync(hidden ? (only ? [only] : []) : frames);
+    mgr.current?.show(hidden ? (only ? 0 : -1) : index);
+  }, [frames, index, hidden, map]);
   useEffect(() => mgr.current?.setOpacity(opacity), [opacity, map]);
   useEffect(() => mgr.current?.setCrossfade(crossfadeMs), [crossfadeMs, map]);
   return null;

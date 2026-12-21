@@ -9,8 +9,10 @@ import {
   filterValues,
   insertionPoints,
   isDefaultStyle,
+  isPlain,
   layerGroup,
   normalizeMapStyle,
+  plainStyle,
   resolveBasemap,
   scaleSize,
   type BaseLayer,
@@ -293,7 +295,11 @@ describe("basemapOps", () => {
 describe("insertionPoints and county lines", () => {
   it("puts shading under the first basemap line and our counties with the borders, handing over at the basemap's county zoom", () => {
     expect(insertionPoints(CARTO)).toEqual({ hillshade: "waterway", counties: "boundary_state", countyMinzoom: 9 });
-    expect(insertionPoints([{ id: "bg", type: "background" }])).toEqual({ hillshade: undefined, counties: undefined, countyMinzoom: 9 });
+    expect(insertionPoints([{ id: "roads", type: "line" }])).toMatchObject({ counties: undefined, countyMinzoom: 9 });
+    // On the plain stand-in for a basemap that can't be reached, ours are the only lines: they stay.
+    expect(isPlain(plainStyle(true).layers)).toBe(true);
+    expect(isPlain(CARTO)).toBe(false);
+    expect(insertionPoints(plainStyle(true).layers)).toEqual({ hillshade: undefined, counties: undefined, countyMinzoom: 24 });
   });
 
   it("draws our county lines in the person's colour, else the basemap's", () => {

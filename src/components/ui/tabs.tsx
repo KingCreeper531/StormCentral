@@ -1,6 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
+import { onRovingKey } from "./roving";
 
 export interface TabItem<T extends string> {
   value: T;
@@ -9,7 +10,7 @@ export interface TabItem<T extends string> {
   count?: number;
 }
 
-/** Underline tabs: text-only, accent rule under the active tab. */
+/** Underline tabs: text-only, accent rule under the active tab. Tab stops at the active one; the arrow keys move between them. */
 export function Tabs<T extends string>({
   items,
   value,
@@ -23,8 +24,9 @@ export function Tabs<T extends string>({
   ariaLabel: string;
   className?: string;
 }) {
+  const stop = items.some((t) => t.value === value) ? value : items[0]?.value;
   return (
-    <div role="tablist" aria-label={ariaLabel} className={cn("flex gap-4", className)}>
+    <div role="tablist" aria-label={ariaLabel} onKeyDown={(e) => onRovingKey(e, "tab")} className={cn("flex gap-4", className)}>
       {items.map((t) => {
         const active = t.value === value;
         return (
@@ -33,6 +35,7 @@ export function Tabs<T extends string>({
             type="button"
             role="tab"
             aria-selected={active}
+            tabIndex={t.value === stop ? 0 : -1}
             onClick={() => onChange(t.value)}
             className={cn(
               "relative -mb-px flex h-10 items-center gap-1.5 border-b-2 text-[13px] font-medium whitespace-nowrap transition-colors",

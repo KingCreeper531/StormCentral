@@ -157,7 +157,7 @@ export const RADAR: Record<string, string> = {
   "{n} reports": "{n} reportes",
 
   // ─── alert-detail.tsx ──────────────────────────────────────────────────────
-  "Issued {issued}, until {until}": "Emitido a las {issued}, hasta las {until}",
+  "Issued {issued}, until {until}": "Emitido {issued}, hasta {until}",
   "Close alert": "Cerrar alerta",
   "Projected arrival at {place}": "Llegada estimada a {place}",
   "In the path": "En la trayectoria",
@@ -450,6 +450,8 @@ export const RADAR: Record<string, string> = {
   "ACTIVE WARNINGS": "AVISOS ACTIVOS",
   "ENDS IN": "TERMINA EN",
   "None in effect": "Ninguno vigente",
+  "Warnings couldn't be loaded right now. Check weather.gov for warnings in effect.":
+    "Los avisos no se pudieron cargar por ahora. Consulta weather.gov para ver los avisos vigentes.",
   "No tornado, severe thunderstorm or flash flood warnings in effect.": "No hay avisos de tornado, tormenta eléctrica severa ni inundación repentina vigentes.",
   "Severe storm": "Tormenta severa",
   "Extreme wind": "Viento extremo",

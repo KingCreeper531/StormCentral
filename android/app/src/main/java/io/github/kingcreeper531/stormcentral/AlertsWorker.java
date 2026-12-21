@@ -338,7 +338,7 @@ public final class AlertsWorker extends Worker {
             if (event.isEmpty() || event.toLowerCase(Locale.US).contains("test message") || "Cancel".equalsIgnoreCase(str(props, "messageType"))) continue;
             String text = (str(props, "description") + " " + str(props, "headline")).toUpperCase(Locale.US);
             boolean emergency = text.contains("TORNADO EMERGENCY") || text.contains("FLASH FLOOD EMERGENCY");
-            boolean isWarning = event.matches("(?i).*(warning|emergency).*") || emergency;
+            boolean isWarning = event.matches("(?i).*(warning|emergency|evacuation).*") || emergency;
             if (!all && !isWarning) continue;
             if (cats != null && cats.has(category(event)) && !cats.optBoolean(category(event), true)) continue;
             String endsIso = str(props, "ends").isEmpty() ? str(props, "expires") : str(props, "ends");
@@ -363,7 +363,7 @@ public final class AlertsWorker extends Worker {
             StringBuilder body = new StringBuilder();
             if (emergency) body.append(text.contains("TORNADO EMERGENCY") ? Lang.pick(es, "Tornado emergency. ", "Emergencia de tornado. ") : Lang.pick(es, "Flash flood emergency. ", "Emergencia de inundación repentina. "));
             if (text.contains("PARTICULARLY DANGEROUS SITUATION")) body.append(Lang.pick(es, "Particularly dangerous situation. ", "Situación particularmente peligrosa. "));
-            if (ends != WeatherWidgetData.NO_TIME) body.append(Lang.pick(es, "Until ", "Hasta las ")).append(clock(ends, es)).append(". ");
+            if (ends != WeatherWidgetData.NO_TIME) body.append(Lang.pick(es, "Until ", "Hasta ")).append(until(ends, now, es)).append(". ");
             String detail = (str(props, "headline").isEmpty() ? str(props, "areaDesc") : str(props, "headline")).replaceAll("\\s+", " ").trim();
             if (detail.length() > 160) detail = detail.substring(0, 157) + "…";
             body.append(detail);
@@ -711,6 +711,45 @@ public final class AlertsWorker extends Worker {
     private static final String[] COMPASS_EN = {"north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"};
     private static final String[] COMPASS_ES = {"el norte", "el noreste", "el este", "el sureste", "el sur", "el suroeste", "el oeste", "el noroeste"};
 
+    private static final int TORNADO_SIGNATURE = 10;
+
+    /** How dangerous the radar makes a storm look (stormDanger in lib/alerting/extras.ts). */
+    private static int stormDanger(JSONObject s) {
+        return str(s, "tvs").isEmpty() ? s.optInt("level", 0) : TORNADO_SIGNATURE;
+    }
+
+    /** When a storm was announced: [time, how dangerous it looked], or only the time from versions before that was kept. */
+    private static long stormSeenAt(JSONObject seen, String key) {
+        JSONArray v = seen.optJSONArray(key);
+        return v != null ? v.optLong(0, 0) : seen.optLong(key, 0);
+    }
+
+    /** How dangerous a storm looked when it was announced, -1 when it wasn't. */
+    private static int stormTold(JSONObject seen, String key, JSONObject s, long now) {
+        if (now - stormSeenAt(seen, key) >= STORM_REPEAT_MS) return -1;
+        JSONArray v = seen.optJSONArray(key);
+        return v != null ? v.optInt(1, 0) : stormDanger(s);
+    }
+
+    /**
+     * The storm to tell a place about: the soonest, or once that's been announced, only a more dangerous one than
+     * what was announced (stormToAnnounce in lib/alerting/extras.ts).
+     */
+    private static JSONObject stormToAnnounce(JSONArray storms, JSONObject seen, String placeId, long now) {
+        int most = -1;
+        for (int i = 0; storms != null && i < storms.length(); i++) {
+            JSONObject s = storms.optJSONObject(i);
+            if (s != null) most = Math.max(most, stormTold(seen, placeId + ":" + str(s, "id"), s, now));
+        }
+        for (int i = 0; storms != null && i < storms.length(); i++) {
+            JSONObject s = storms.optJSONObject(i);
+            if (s == null) continue;
+            int told = stormTold(seen, placeId + ":" + str(s, "id"), s, now);
+            if (told >= 0 ? told < TORNADO_SIGNATURE && stormDanger(s) >= TORNADO_SIGNATURE : i == 0 || stormDanger(s) > most) return s;
+        }
+        return null;
+    }
+
     /** For each place, the soonest strong storm due within the hour (from our server), announced once. */
     private static int checkStorms(Context ctx, JSONObject cfg, String server, List<Place> places, long now) throws Exception {
         JSONObject seen = readJson(ctx, STORMS_SEEN);
@@ -727,11 +766,10 @@ public final class AlertsWorker extends Worker {
                 // This place's request failed; the others' storms, and what's been told, still count.
                 continue;
             }
-            JSONObject s = storms == null ? null : storms.optJSONObject(0);
+            JSONObject s = stormToAnnounce(storms, seen, p.id, now);
             if (s == null) continue;
             String key = p.id + ":" + str(s, "id");
-            if (now - seen.optLong(key, 0) < STORM_REPEAT_MS) continue;
-            seen.put(key, now);
+            seen.put(key, new JSONArray().put(now).put(stormDanger(s)));
 
             boolean tvs = !str(s, "tvs").isEmpty();
             int level = s.optInt("level", 0);
@@ -773,7 +811,7 @@ public final class AlertsWorker extends Worker {
         List<String> stale = new ArrayList<>();
         while (it.hasNext()) {
             String k = it.next();
-            if (now - seen.optLong(k, 0) > 6 * HOUR) stale.add(k);
+            if (now - stormSeenAt(seen, k) > 6 * HOUR) stale.add(k);
         }
         for (String k : stale) seen.remove(k);
         writeJson(ctx, STORMS_SEEN, seen);
@@ -860,6 +898,23 @@ public final class AlertsWorker extends Worker {
         c.setTimeInMillis(ms);
         int h = c.get(Calendar.HOUR_OF_DAY);
         return String.format(Locale.US, "%d:%02d %s", h % 12 == 0 ? 12 : h % 12, c.get(Calendar.MINUTE), Lang.ampm(es, h < 12));
+    }
+
+    /**
+     * When something ends, to go after "until": the clock, and the day too when that isn't today (untilFromIso in
+     * lib/alerting/format.ts). In Spanish with its article.
+     */
+    static String until(long ms, long now, boolean es) {
+        Calendar end = Calendar.getInstance();
+        end.setTimeInMillis(ms);
+        Calendar today = Calendar.getInstance();
+        today.setTimeInMillis(now);
+        String at = clock(ms, es);
+        if (es) at = (at.startsWith("1:") ? "la " : "las ") + at;
+        if (end.get(Calendar.YEAR) == today.get(Calendar.YEAR) && end.get(Calendar.DAY_OF_YEAR) == today.get(Calendar.DAY_OF_YEAR)) return at;
+        String pattern = Math.abs(ms - now) < 6 * 24 * HOUR ? "EEE" : es ? "d MMM" : "MMM d";
+        String day = new SimpleDateFormat(pattern, es ? new Locale("es", "US") : Locale.US).format(end.getTime());
+        return es ? "el " + day + " a " + at : day + " " + at;
     }
 
     /** "https://site" without a trailing slash, or null for anything but HTTPS (or the local test server). */

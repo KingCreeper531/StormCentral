@@ -432,8 +432,24 @@ export function insertionPoints(layers: readonly BaseLayer[]): { hillshade: stri
   const firstLine = groups.find(([l, g]) => l.type === "line" || g === "water")?.[0].id;
   const border = groups.find(([, g]) => g === "states" || g === "countries")?.[0].id;
   const county = groups.find(([, g]) => g === "counties")?.[0];
-  return { hillshade: firstLine, counties: border, countyMinzoom: county?.minzoom ?? 9 };
+  // On a plain map there's nothing to hand over to: ours stay at every zoom.
+  return { hillshade: firstLine, counties: border, countyMinzoom: county?.minzoom ?? (isPlain(layers) ? 24 : 9) };
 }
+
+/** The basemap has no lines on it at all: plainStyle is standing in. */
+export const isPlain = (layers: readonly BaseLayer[]) => !layers.some((l) => l.type === "line");
+
+/**
+ * Stands in for the basemap when its server can't be reached: plain land, so
+ * the radar and warnings still show, over our own county lines (insertionPoints).
+ * No `glyphs`: MapLibre draws the text itself then.
+ */
+export const plainStyle = (dark: boolean) => ({
+  version: 8 as const,
+  name: "Plain",
+  sources: {},
+  layers: [{ id: "background", type: "background" as const, paint: { "background-color": dark ? DARK_LAND : "#eceef1" } }],
+});
 
 /** The colour our zoomed-out county lines take: the person's, else the basemap's own county colour, else a neutral grey. */
 export function countyLineColor(layers: readonly BaseLayer[], s: MapStyle, dark: boolean): string {
