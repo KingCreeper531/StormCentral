@@ -1,6 +1,102 @@
 {
- "updated": "2026-12-20T16:15:42.894Z",
+ "updated": "2026-12-21T01:22:13.740Z",
  "stories": [
+  {
+   "headline": "Heavy mountain snow and high winds hit the West as a cold front moves in",
+   "dek": "Cooke City, Montana, reported 19 inches of snow, the most of any site in the briefing's reports.",
+   "topic": "winter",
+   "region": "the West and the Northern Rockies",
+   "importance": 4,
+   "paragraphs": [
+    "The National Weather Service's Weather Prediction Center said heavy snow and gusty winds will create Winter Storm conditions for high elevations in the Cascades, Rockies and Sierra Nevada through early Tuesday as a storm system and cold front move onshore. Winter Storm Warnings were in effect for higher mountain elevations in parts of California on Monday.",
+    "Preliminary snow reports included 19 inches at Cooke City, Montana, and 18 inches at Lost Trail Pass, Montana. Bozeman, Montana, reported 9 inches. Across the country, 98 places reported at least an inch of snow, 14 reported at least six inches and 2 reported a foot or more. Preliminary storm reports included a gust of 64 mph at Seminoe Dam, Wyoming.",
+    "The Weather Prediction Center said the front will move into the Great Basin and Four Corners region by Tuesday, bringing 1 to 4 inches of snow at lower elevations and isolated pockets of 4 to 8 inches in the highest peaks. Follow your local National Weather Service office and local officials."
+   ],
+   "id": "2026-12-21-heavy-mountain-snow-and-high-winds-hit-the-west-as-a-cold-front-moves-",
+   "published": "2026-12-21T01:21:56.049Z",
+   "sourceLinks": [
+    {
+     "name": "NOAA Weather Prediction Center",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
+    },
+    {
+     "name": "National Weather Service active alerts",
+     "url": "https://www.weather.gov/alerts"
+    },
+    {
+     "name": "National Weather Service local storm reports (via the Iowa Environmental Mesonet)",
+     "url": "https://mesonet.agron.iastate.edu/lsr/"
+    }
+   ]
+  },
+  {
+   "headline": "Arctic air brings freeze warnings to Arizona and extreme cold watches to the Mountain West",
+   "dek": "Wind chills could fall below zero in isolated cold spots, the Weather Prediction Center said.",
+   "topic": "winter",
+   "region": "the West",
+   "importance": 3,
+   "paragraphs": [
+    "Below-freezing temperatures have prompted Freeze Warnings in Arizona, extending down to the U.S.-Mexico border, the Weather Prediction Center said. Extreme Cold Watches have been issued across the Mountain West.",
+    "Temperatures will swiftly plunge across the West behind a strong cold front moving through the Pacific area late Sunday and Monday, and then across the Great Basin and Four Corners region on Tuesday. High temperatures Tuesday and Wednesday are forecast to fall into the 20s and 30s across much of the higher terrain, and into the 40s and 50s in southern valleys of California, Arizona and New Mexico.",
+    "Follow your local National Weather Service office and local officials for updated guidance."
+   ],
+   "id": "2026-12-21-arctic-air-brings-freeze-warnings-to-arizona-and-extreme-cold-watches-",
+   "published": "2026-12-21T01:21:56.049Z",
+   "sourceLinks": [
+    {
+     "name": "NOAA Weather Prediction Center",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
+    },
+    {
+     "name": "National Weather Service active alerts",
+     "url": "https://www.weather.gov/alerts"
+    }
+   ]
+  },
+  {
+   "headline": "Severe storms and heavy rain return to the southern Plains and Gulf Coast Tuesday",
+   "dek": "The Storm Prediction Center has a broad Slight Risk across the Southern Plains into the Ark-La-Tex.",
+   "topic": "severe",
+   "region": "the southern Plains and the Gulf Coast",
+   "importance": 3,
+   "paragraphs": [
+    "The Storm Prediction Center said a cold front and a strong upper-level jet will move into the Central Plains beginning Tuesday, raising the chance of severe weather. Large hail, damaging winds and a few tornadoes are possible across the Southern Plains into the Ark-La-Tex.",
+    "The Weather Prediction Center highlighted a Slight Risk of excessive rainfall across the central Gulf Coast, with a broader Marginal Risk extending north into parts of the Deep South. A couple of inches of rain are possible, and Gulf moisture will lift northward into the southern and eastern U.S.",
+    "Heavy rainfall and possible scattered flash flooding are forecast to shift northeast toward the Blue Ridge and Mid-Atlantic by the middle of the week. Follow your local National Weather Service office and local officials."
+   ],
+   "id": "2026-12-21-severe-storms-and-heavy-rain-return-to-the-southern-plains-and-gulf-co",
+   "published": "2026-12-21T01:21:56.049Z",
+   "sourceLinks": [
+    {
+     "name": "NOAA Storm Prediction Center",
+     "url": "https://www.spc.noaa.gov/products/outlook/"
+    },
+    {
+     "name": "NOAA Weather Prediction Center",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
+    }
+   ]
+  },
+  {
+   "headline": "Colorado's Aspen Acres Fire is 96 percent contained at 102,007 acres",
+   "dek": "Oregon's Bench Fire, at 67,071 acres, is 90 percent contained.",
+   "topic": "fire",
+   "region": "Colorado and Oregon",
+   "importance": 2,
+   "paragraphs": [
+    "The National Interagency Fire Center's data show the Aspen Acres Fire in Colorado has burned 102,007 acres and is 96 percent contained.",
+    "The Bench Fire in Oregon has burned 67,071 acres and is 90 percent contained. Florida's Bee Haven (2) (24-06) Fire has burned 2,060 acres and is 90 percent contained. The 5-4 Fire in California has burned 1,318 acres, with no containment figure reported.",
+    "Fire information is reported by the National Interagency Fire Center and may change as crews make progress."
+   ],
+   "id": "2026-12-21-colorado-s-aspen-acres-fire-is-96-percent-contained-at-102-007-acres",
+   "published": "2026-12-21T01:21:56.049Z",
+   "sourceLinks": [
+    {
+     "name": "National Interagency Fire Center",
+     "url": "https://www.nifc.gov/fire-information"
+    }
+   ]
+  },
   {
    "headline": "Heavy snow and winter storm warnings spread across the Northwest and Northern Rockies",
    "dek": "Five Winter Storm Warnings are in effect in California, Washington and Montana as a storm moves onshore.",
