@@ -1,6 +1,93 @@
 {
- "updated": "2026-12-21T01:22:13.740Z",
+ "updated": "2026-12-21T20:22:15.923Z",
  "stories": [
+  {
+   "headline": "Winter storm moves east from the West, bringing snow and strong winds through midweek",
+   "dek": "Snow, gusty winds and flooding rain are forecast across the central U.S., according to the Weather Prediction Center.",
+   "topic": "winter",
+   "region": "the central U.S.",
+   "importance": 4,
+   "paragraphs": [
+    "A potent winter storm over the western U.S. will move east tonight and Tuesday, the Weather Prediction Center said. Snow and lower-elevation rain, along with gusty winds west of the Continental Divide, are expected to subside Tuesday morning as a strong cold front advances into the Upper Midwest and southern Plains.",
+    "As low pressure organizes across the southern High Plains on Tuesday, locally heavy snow is forecast for the central to southern Rockies, with 6 to 12+ inches possible in the higher terrain of Colorado into northern New Mexico. Gusts of 50 to 60 mph are possible in the southern Texas Panhandle, southeastern New Mexico and far western Texas.",
+    "On the back side of the low, expected to track northeast from the Texas Panhandle to eastern Wisconsin, snow is forecast from the Oklahoma Panhandle and southwestern Kansas into Iowa and the upper Mississippi Valley. The Weather Prediction Center said 4 to 6 inches of snow is likely in Iowa and southeastern Minnesota through Wednesday evening, with locally higher totals possible. The National Weather Service has issued 13 winter storm warnings in Minnesota, Wisconsin, Kansas, Iowa, Missouri and Nebraska."
+   ],
+   "id": "2026-12-21-winter-storm-moves-east-from-the-west-bringing-snow-and-strong-winds-t",
+   "published": "2026-12-21T20:21:58.887Z",
+   "sourceLinks": [
+    {
+     "name": "NOAA Weather Prediction Center",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
+    },
+    {
+     "name": "National Weather Service active alerts",
+     "url": "https://www.weather.gov/alerts"
+    }
+   ]
+  },
+  {
+   "headline": "Severe storms and flash flooding possible from the Plains to the Southeast",
+   "dek": "The Storm Prediction Center has a Slight Risk for severe weather on Tuesday and Wednesday, and no severe storms are forecast today.",
+   "topic": "severe",
+   "region": "the Plains, Mississippi Valley and Southeast",
+   "importance": 4,
+   "paragraphs": [
+    "The Storm Prediction Center said severe thunderstorms are not forecast across the contiguous U.S. today and tonight. Its Day 2 and Day 3 outlooks both show a Slight Risk.",
+    "Ahead of the cold front, warm and moist air will spread into the lower Plains and Mississippi Valley. Rain and thunderstorms are expected to develop later Tuesday from eastern Kansas and Oklahoma into the lower Mississippi Valley, with the potential for severe thunderstorms and flash flooding continuing into Wednesday morning.",
+    "On Wednesday, the focus for severe thunderstorms will be portions of the Midwest and Southeast. The Weather Prediction Center said flash flooding is expected in portions of the Southeast, spreading into the eastern U.S. later in the day. People in affected areas should follow their local National Weather Service office and local officials."
+   ],
+   "id": "2026-12-21-severe-storms-and-flash-flooding-possible-from-the-plains-to-the-south",
+   "published": "2026-12-21T20:21:58.887Z",
+   "sourceLinks": [
+    {
+     "name": "NOAA Storm Prediction Center",
+     "url": "https://www.spc.noaa.gov/products/outlook/"
+    },
+    {
+     "name": "NOAA Weather Prediction Center",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
+    }
+   ]
+  },
+  {
+   "headline": "Temperatures to swing sharply as storm passes, with the East running well above average",
+   "dek": "Midwest highs could run 20 to 30 degrees above average Tuesday and Wednesday before colder air arrives behind the front.",
+   "topic": "outlook",
+   "region": "the U.S.",
+   "importance": 2,
+   "paragraphs": [
+    "Temperatures will fall in the wake of the storm system on Tuesday and Wednesday, with 24-hour temperature changes of 20 to 30 degrees colder, the Weather Prediction Center said. High temperatures are expected to be 10 to 20 degrees below average Wednesday in the central to southern Rockies, and most of the western U.S. will experience colder than average temperatures through midweek.",
+    "Ahead of the cold front, widespread warmth will affect the eastern half of the nation. The greatest departures, 20 to 30 degrees above average, are expected in the Midwest on Tuesday and Wednesday."
+   ],
+   "id": "2026-12-21-temperatures-to-swing-sharply-as-storm-passes-with-the-east-running-we",
+   "published": "2026-12-21T20:21:58.887Z",
+   "sourceLinks": [
+    {
+     "name": "NOAA Weather Prediction Center",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
+    }
+   ]
+  },
+  {
+   "headline": "Aspen Acres Fire in Colorado is 96% contained after burning 102,007 acres",
+   "dek": "The Bench Fire in Oregon, at 67,071 acres, is 90% contained, according to the National Interagency Fire Center.",
+   "topic": "fire",
+   "region": "Colorado and Oregon",
+   "importance": 2,
+   "paragraphs": [
+    "The Aspen Acres Fire in Colorado has burned 102,007 acres and is 96% contained, the National Interagency Fire Center reported.",
+    "The Bench Fire in Oregon has burned 67,071 acres and is 90% contained. In Florida, the Bee Haven (2) (24-06) Fire has burned 2,060 acres and is 90% contained.",
+    "The 5-4 Fire in California has burned 1,318 acres. The National Interagency Fire Center did not report a containment figure for it."
+   ],
+   "id": "2026-12-21-aspen-acres-fire-in-colorado-is-96-contained-after-burning-102-007-acr",
+   "published": "2026-12-21T20:21:58.887Z",
+   "sourceLinks": [
+    {
+     "name": "National Interagency Fire Center",
+     "url": "https://www.nifc.gov/fire-information"
+    }
+   ]
+  },
   {
    "headline": "Heavy mountain snow and high winds hit the West as a cold front moves in",
    "dek": "Cooke City, Montana, reported 19 inches of snow, the most of any site in the briefing's reports.",
@@ -1050,198 +1137,6 @@
     {
      "name": "National Interagency Fire Center",
      "url": "https://www.nifc.gov/fire-information"
-    }
-   ]
-  },
-  {
-   "headline": "Flash flooding and severe storms threaten central Florida",
-   "dek": "The Weather Prediction Center has put part of central Florida under a Moderate Risk of excessive rainfall.",
-   "topic": "flood",
-   "region": "Central Florida",
-   "importance": 4,
-   "paragraphs": [
-    "The National Weather Service Weather Prediction Center has placed portions of central Florida under a Moderate Risk (level 3 of 4) of excessive rainfall. Repeated rounds of thunderstorms could bring locally heavy totals of 4 to 6 inches or more, with scattered to widespread instances of flash flooding.",
-    "More scattered flash flooding is possible into northern Florida and the southeastern Atlantic coast. The Storm Prediction Center maintains a Slight Risk (level 2 of 5) for damaging winds and a few tornadoes across the Florida Peninsula today through tonight, with a 5% tornado, 15% wind and 5% hail chance in its day-one outlook.",
-    "The National Weather Service had active alerts for Florida on Monday that included a tornado warning, a severe thunderstorm warning and a flash flood warning, along with flood watches in Florida and Georgia. Residents should follow their local National Weather Service office and local officials."
-   ],
-   "id": "2026-12-14-flash-flooding-and-severe-storms-threaten-central-florida",
-   "published": "2026-12-14T10:02:20.585Z",
-   "sourceLinks": [
-    {
-     "name": "NOAA Weather Prediction Center",
-     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
-    },
-    {
-     "name": "NOAA Storm Prediction Center",
-     "url": "https://www.spc.noaa.gov/products/outlook/"
-    },
-    {
-     "name": "National Weather Service active alerts",
-     "url": "https://www.weather.gov/alerts"
-    }
-   ]
-  },
-  {
-   "headline": "Bands of snow to cross the Great Lakes and reach Appalachians",
-   "dek": "Central Illinois through southern Michigan could see 2 to 4 inches of snow, locally higher.",
-   "topic": "winter",
-   "region": "the Great Lakes",
-   "importance": 3,
-   "paragraphs": [
-    "Bands of snow showers behind an eastward-moving cold front will spread from the southern Plains and Mississippi Valley into the Great Lakes through Monday, the Weather Prediction Center said.",
-    "The agency forecast additional totals of around 1 to 2 inches from the Ozarks into the Middle Mississippi Valley, and 2 to 4 inches, locally higher, from central Illinois northeast through northern Indiana and into southern Michigan.",
-    "The snow showers will spread east into the Lower Great Lakes and Appalachians on Tuesday, with light to moderate accumulations expected. Highs will be in the 30s and 40s across the central and northern Plains and Midwest behind the front."
-   ],
-   "id": "2026-12-14-bands-of-snow-to-cross-the-great-lakes-and-reach-appalachians",
-   "published": "2026-12-14T10:02:20.585Z",
-   "sourceLinks": [
-    {
-     "name": "NOAA Weather Prediction Center",
-     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
-    }
-   ]
-  },
-  {
-   "headline": "Heavy mountain snow reported in Oregon and New Mexico",
-   "dek": "Preliminary reports show Elgin, Oregon, with 13.5 inches of snow in the latest reporting window.",
-   "topic": "winter",
-   "region": "the Pacific Northwest and northern New Mexico",
-   "importance": 3,
-   "paragraphs": [
-    "Preliminary snow reports from the past day include 13.5 inches at Elgin, Oregon, and 10 inches at Dayton, Oregon. In New Mexico, Pecos National Historical Park reported 11 inches, Glorieta reported 10 inches and the Santa Fe Ski Area reported 9 inches.",
-    "The Weather Prediction Center said periods of snow will continue for higher elevations of the Pacific Northwest and the Great Basin and Rockies, with the heaviest snow spreading from the Cascades on Monday into parts of the northern Great Basin and Rockies on Tuesday.",
-    "The National Weather Service has active winter storm warnings in Oregon and Alaska, along with winter weather advisories in several states, including Oregon and Idaho."
-   ],
-   "id": "2026-12-14-heavy-mountain-snow-reported-in-oregon-and-new-mexico",
-   "published": "2026-12-14T10:02:20.585Z",
-   "sourceLinks": [
-    {
-     "name": "National Weather Service local storm reports (via the Iowa Environmental Mesonet)",
-     "url": "https://mesonet.agron.iastate.edu/lsr/"
-    },
-    {
-     "name": "NOAA Weather Prediction Center",
-     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
-    },
-    {
-     "name": "National Weather Service active alerts",
-     "url": "https://www.weather.gov/alerts"
-    }
-   ]
-  },
-  {
-   "headline": "High wind warnings in Montana and Maine as gusty winds spread east",
-   "dek": "Gusty winds are also forecast for the coastal Mid-Atlantic and southern New England later Monday.",
-   "topic": "wind",
-   "region": "Montana, Maine and the East Coast",
-   "importance": 3,
-   "paragraphs": [
-    "The National Weather Service had four active high wind warnings in Montana and Maine on Monday, with five high wind watches in Wyoming and Montana, according to active alerts.",
-    "The Weather Prediction Center said gusty winds are forecast for portions of the coastal Mid-Atlantic and especially southern New England later Monday and Monday night. Wind advisories were active in eight states, including Virginia, Maine, New Hampshire, New Jersey, Pennsylvania and Delaware.",
-    "The Storm Prediction Center's day-one outlook gives a 15% chance of damaging wind gusts across the Florida Peninsula. Preliminary local storm reports for the past day logged one wind report nationwide."
-   ],
-   "id": "2026-12-14-high-wind-warnings-in-montana-and-maine-as-gusty-winds-spread-east",
-   "published": "2026-12-14T10:02:20.585Z",
-   "sourceLinks": [
-    {
-     "name": "National Weather Service active alerts",
-     "url": "https://www.weather.gov/alerts"
-    },
-    {
-     "name": "NOAA Weather Prediction Center",
-     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
-    },
-    {
-     "name": "NOAA Storm Prediction Center",
-     "url": "https://www.spc.noaa.gov/products/outlook/"
-    },
-    {
-     "name": "National Weather Service local storm reports (via the Iowa Environmental Mesonet)",
-     "url": "https://mesonet.agron.iastate.edu/lsr/"
-    }
-   ]
-  },
-  {
-   "headline": "Hail up to 4 inches reported in Texas as severe storms moved through",
-   "dek": "Preliminary local storm reports logged 15 hail reports and one wind report, with no tornado reports.",
-   "topic": "severe",
-   "region": "Eastern Texas and Louisiana",
-   "importance": 3,
-   "paragraphs": [
-    "Preliminary local storm reports logged 15 hail reports and one wind report over the most recent 24 hours, according to the National Weather Service. The largest hail was 4 inches, in Trinity, Texas. Texas and Louisiana had the most reports, and no tornado reports were logged.",
-    "The NOAA Storm Prediction Center has a Slight Risk of severe thunderstorms for parts of eastern Texas into the lower Mississippi Valley tonight. Its outlook gives a 15% chance of severe hail and a 15% chance of severe wind, with a 5% chance of tornadoes.",
-    "Storm reports are preliminary and may change as they are verified. Residents should follow their local National Weather Service office and local officials."
-   ],
-   "id": "2026-12-14-hail-up-to-4-inches-reported-in-texas-as-severe-storms-moved-through",
-   "published": "2026-12-14T02:34:11.829Z",
-   "sourceLinks": [
-    {
-     "name": "National Weather Service local storm reports (via the Iowa Environmental Mesonet)",
-     "url": "https://mesonet.agron.iastate.edu/lsr/"
-    },
-    {
-     "name": "NOAA Storm Prediction Center",
-     "url": "https://www.spc.noaa.gov/products/outlook/"
-    },
-    {
-     "name": "National Weather Service active alerts",
-     "url": "https://www.weather.gov/alerts"
-    }
-   ]
-  },
-  {
-   "headline": "Heavy snow falls in Oregon and Montana as storm system moves in",
-   "dek": "Elgin, Oregon, reported 13.5 inches, the largest snowfall total in the briefing.",
-   "topic": "winter",
-   "region": "the Cascades and the Northern Rockies",
-   "importance": 3,
-   "paragraphs": [
-    "Snow fell across the Pacific Northwest and Northern Rockies, with 244 places reporting at least an inch, 36 reporting at least six inches and one reporting a foot or more, according to local storm reports.",
-    "The largest reported totals were 13.5 inches in Elgin, Oregon; 11 inches at Pecos National His, New Mexico; and 10 inches each in Basin, Montana, Glorieta, New Mexico, and Dayton, Oregon.",
-    "The National Weather Service has Winter Storm Warnings and Winter Weather Advisories in place over parts of the Cascades and the Northern Intermountain Region. Forecasters say the snow will continue into Tuesday, when rain along the Northwest coast changes over to snow at higher elevations."
-   ],
-   "id": "2026-12-14-heavy-snow-falls-in-oregon-and-montana-as-storm-system-moves-in",
-   "published": "2026-12-14T02:34:11.829Z",
-   "sourceLinks": [
-    {
-     "name": "National Weather Service local storm reports (via the Iowa Environmental Mesonet)",
-     "url": "https://mesonet.agron.iastate.edu/lsr/"
-    },
-    {
-     "name": "NOAA Weather Prediction Center",
-     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
-    },
-    {
-     "name": "National Weather Service active alerts",
-     "url": "https://www.weather.gov/alerts"
-    }
-   ]
-  },
-  {
-   "headline": "Florida faces severe storms and flash flood risk into Monday",
-   "dek": "The Storm Prediction Center has a Slight Risk of severe storms over Florida, and the Weather Prediction Center warns of localized flash flooding.",
-   "topic": "flood",
-   "region": "Florida and the Southeast",
-   "importance": 3,
-   "paragraphs": [
-    "The NOAA Storm Prediction Center has a Slight Risk, level 2 of 5, for strong thunderstorms over parts of central and northern Florida late Sunday evening and overnight. The storms could bring tornadoes and damaging wind gusts, and the threat is expected to continue on Monday.",
-    "The NOAA Weather Prediction Center has a Slight Risk, level 2 of 4, of excessive rainfall over the Eastern Gulf Coast and Southeast on Sunday, and from the Carolina coast into Florida on Monday. The agency said the heavy rain could cause localized flash flooding in urban areas, on roads, along small streams and in low-lying areas.",
-    "Flood Watches are in effect in Florida, Georgia and North Carolina, and Coastal Flood Advisories have been issued in several states along the Atlantic and Gulf coasts. Residents should follow their local National Weather Service office and local officials."
-   ],
-   "id": "2026-12-14-florida-faces-severe-storms-and-flash-flood-risk-into-monday",
-   "published": "2026-12-14T02:34:11.829Z",
-   "sourceLinks": [
-    {
-     "name": "NOAA Storm Prediction Center",
-     "url": "https://www.spc.noaa.gov/products/outlook/"
-    },
-    {
-     "name": "NOAA Weather Prediction Center",
-     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
-    },
-    {
-     "name": "National Weather Service active alerts",
-     "url": "https://www.weather.gov/alerts"
     }
    ]
   }
