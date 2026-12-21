@@ -55,6 +55,8 @@ export function useModelField(field: ModelFieldSetting, view: BBox | null) {
   useEffect(() => {
     if (!playing || count < 2) return;
     const id = setInterval(() => {
+      // Hidden (a background tab, the desktop app in the tray): hold the hour, nobody's watching.
+      if (document.hidden) return;
       setAt((cur) => {
         const i = hourIndex(times, cur ?? Date.now());
         return times[(i + 1) % count]!;

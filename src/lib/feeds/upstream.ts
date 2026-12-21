@@ -32,6 +32,17 @@ export function setUpstreamTransport(next: UpstreamTransport) {
   transport = next;
 }
 
+/**
+ * The features of a GeoJSON or ArcGIS answer. ArcGIS reports a failed query as
+ * an `error` in a 200 answer; read as an empty list, that would say there are
+ * no warnings.
+ */
+export function featuresOf<F>(answer: { features?: F[] }): F[] {
+  const error = (answer as { error?: { message?: string } } | null)?.error;
+  if (error || !Array.isArray(answer?.features)) throw new HttpError(`Upstream: ${error?.message ?? "no features in the answer"}`, 502);
+  return answer.features;
+}
+
 export function upstreamJson<T>(url: string, { headers, timeoutMs = 12_000 }: { headers?: Record<string, string>; timeoutMs?: number } = {}) {
   const req = {
     // Browsers won't let scripts set User-Agent (and it would force a CORS preflight).

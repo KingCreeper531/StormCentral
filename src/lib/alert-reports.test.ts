@@ -32,6 +32,13 @@ describe("reportsInAlert", () => {
     expect(r).toMatchObject({ spotters: 2, maxHailIn: 1.75, maxWindMph: 70, tornadoes: 1 });
   });
 
+  it("counts from a warning's first message, not its latest update", () => {
+    const updated = { ...alert, sent: "2026-10-12T20:45:00Z", issued: "2026-10-12T20:00:00Z" } as WeatherAlert;
+    const now = Date.parse("2026-10-12T20:50:00Z");
+    expect(reportsInAlert(updated, [report({})], now).reports).toHaveLength(1);
+    expect(reportsInAlert({ ...updated, issued: undefined }, [report({})], now).reports).toHaveLength(0);
+  });
+
   it("recognises spotter sources", () => {
     expect(isSpotterSource("TRAINED SPOTTER")).toBe(true);
     expect(isSpotterSource("EMERGENCY MNGR")).toBe(true);

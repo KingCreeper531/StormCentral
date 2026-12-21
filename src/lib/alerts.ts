@@ -4,6 +4,7 @@
  * sorting and z-ordering polygons.
  */
 import type { WeatherAlert } from "./api/types";
+import type { HazardsResponse } from "./feeds/hazards";
 import type { PolygonalGeometry } from "./geo";
 import { parseEventMotion } from "./science/storm-motion";
 
@@ -262,12 +263,20 @@ interface RawAlertFeature {
     description?: string | null;
     instruction?: string | null;
     messageType?: string;
-    references?: { identifier?: string }[] | null;
+    references?: { identifier?: string; sent?: string }[] | null;
     parameters?: Record<string, string[] | undefined>;
   };
 }
 
 const first = (p: Record<string, string[] | undefined> | undefined, k: string) => p?.[k]?.[0];
+
+/** The hail tag in inches ("Up to .75" → "0.75"); warnings without hail say "0.00". */
+function hailTag(v: string | undefined): string | undefined {
+  const inches = Number(/\d*\.?\d+/.exec(v ?? "")?.[0]);
+  return inches > 0 ? inches.toFixed(2) : undefined;
+}
+/** The wind tag as sent ("60 MPH", "34 knots"), unless it's zero. */
+const windTag = (v: string | undefined) => (v && /[1-9]/.test(v) ? v : undefined);
 
 /** A warning's impact-based tags (damage threat, tornado detection), however they were sent. */
 export interface ImpactTags {
@@ -320,6 +329,10 @@ export function normalizeAlert(f: RawAlertFeature): WeatherAlert {
   });
   const rank = baseRank(p.event) + (SEVERITY_RANK[p.severity ?? ""] ?? 0) + bonus;
   const refs = (p.references ?? []).map((r) => r?.identifier).filter((id): id is string => typeof id === "string" && !!id);
+  const firstSent = (p.references ?? [])
+    .map((r) => r?.sent)
+    .filter((at): at is string => typeof at === "string" && Date.parse(at) < Date.parse(p.sent))
+    .sort((a, b) => Date.parse(a) - Date.parse(b))[0];
 
   const geometry =
     f.geometry && (f.geometry.type === "Polygon" || f.geometry.type === "MultiPolygon")
@@ -342,8 +355,8 @@ export function normalizeAlert(f: RawAlertFeature): WeatherAlert {
     description,
     instruction: p.instruction ?? null,
     hazards: {
-      maxHail: first(params, "maxHailSize"),
-      maxWind: first(params, "maxWindGust"),
+      maxHail: hailTag(first(params, "maxHailSize")),
+      maxWind: windTag(first(params, "maxWindGust")),
       tornado: tornadoDetection,
       damageThreat: tornadoThreat ?? tstmThreat ?? ffThreat,
     },
@@ -353,6 +366,7 @@ export function normalizeAlert(f: RawAlertFeature): WeatherAlert {
     motion: parseEventMotion(first(params, "eventMotionDescription")),
     geometry,
     ...(refs.length ? { references: refs } : {}),
+    ...(firstSent ? { issued: firstSent } : {}),
   };
 }
 
@@ -377,4 +391,44 @@ export function visibleHazards(hazards: readonly WeatherAlert[], warnings: reado
   return hazards.filter(
     (a) => a.geometry && !have.has(a.id) && want.has(a.category ?? alertCategory(a.event)) && (intl || (a.source !== "eccc" && a.source !== "dwd")),
   );
+}
+
+/** How long a failed source's last polygons stay on the map. */
+const KEEP_MS = 15 * 60_000;
+
+/**
+ * An answer with a source missing would wipe that source's watches and
+ * advisories off the map: keep the ones from the last answer (`before`, loaded
+ * at `loadedAt`) that haven't ended, for a while.
+ */
+export function keepFailedSources(next: HazardsResponse, before: HazardsResponse | undefined, loadedAt: number, now = Date.now()): HazardsResponse {
+  if (!next.failed.length || !before) return next;
+  const kept: NonNullable<HazardsResponse["kept"]> = {};
+  for (const source of next.failed) {
+    const at = before.failed.includes(source) ? before.kept?.[source] : loadedAt;
+    if (at != null && now - at < KEEP_MS) kept[source] = at;
+  }
+  if (!Object.keys(kept).length) return next;
+  const old = before.alerts.filter((a) => a.source && a.source in kept && Date.parse(a.ends ?? a.expires) > now);
+  return { ...next, alerts: [...next.alerts, ...old].sort((a, b) => b.rank - a.rank), kept };
+}
+
+/** The alerts that haven't ended yet; the same list when none has (a failing feed keeps its last answer, ended warnings and all). */
+export function inEffect<T extends Pick<WeatherAlert, "ends" | "expires">>(alerts: T[], now: number): T[] {
+  const over = (a: T) => Date.parse(a.ends ?? a.expires) <= now;
+  return alerts.some(over) ? alerts.filter((a) => !over(a)) : alerts;
+}
+
+/** How long the alerts can go without a successful refresh before the page says so. */
+const STALE_MS = 10 * 60_000;
+
+/**
+ * Whether the alerts for the selected place can't be relied on: none could be
+ * loaded, or the last ones are old and refreshing them fails.
+ */
+export function alertsUnknown(q: { data?: unknown; error: unknown; errorUpdateCount: number; fetchStatus: string; dataUpdatedAt: number }, now: number): boolean {
+  if (q.fetchStatus === "paused") return !q.data || now - q.dataUpdatedAt > STALE_MS; // no connection
+  // With nothing loaded yet, a new try clears `error` while it runs: it still has only failed so far.
+  if (!q.data) return q.error != null || q.errorUpdateCount > 0;
+  return q.error != null && now - q.dataUpdatedAt > STALE_MS;
 }

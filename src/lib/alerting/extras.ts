@@ -328,7 +328,22 @@ export function stormNotification(cfg: WatchConfig, place: SavedPlace, s: Incomi
   return { id: hashId(`storm:${place.id}:${s.id}`), title, body: parts.join(" "), kind: "storm" };
 }
 
-/** For each watched place, the soonest strong storm arriving within the hour, announced once. */
+/** How dangerous the radar makes a storm look: a tornado signature over everything, then the tracker's level. */
+const stormDanger = (s: IncomingStorm) => (s.tvs ? 10 : s.level);
+
+/**
+ * The storm to tell a place about: the soonest, unless it was announced
+ * already. Then only a more dangerous one than any announced: an ordinary
+ * storm on its way must not keep a tornado signature behind it quiet.
+ */
+export function stormToAnnounce(storms: readonly IncomingStorm[], announced: (s: IncomingStorm) => boolean): IncomingStorm | undefined {
+  const first = storms[0];
+  if (!first || !announced(first)) return first;
+  const told = Math.max(...storms.filter(announced).map(stormDanger));
+  return storms.find((s) => !announced(s) && stormDanger(s) > told);
+}
+
+/** For each watched place, a strong storm arriving within the hour (see stormToAnnounce), each announced once. */
 export async function checkStorms(cfg: WatchConfig, io: ExtrasIO): Promise<AppNotification[]> {
   const fetchStorms = io.fetchIncomingStorms;
   if (!cfg.settings.enabled || !cfg.settings.storms?.enabled || !fetchStorms) return [];
@@ -337,11 +352,9 @@ export async function checkStorms(cfg: WatchConfig, io: ExtrasIO): Promise<AppNo
   const sent: AppNotification[] = [];
   for (const place of watched(cfg)) {
     const storms: IncomingStorm[] = await fetchStorms(place.lat, place.lon).catch(() => []);
-    const s: IncomingStorm | undefined = storms[0];
+    const s = stormToAnnounce(storms, (x) => now - (seen[`${place.id}:${x.id}`] ?? 0) < STORM_REPEAT_MS);
     if (!s) continue;
-    const key = `${place.id}:${s.id}`;
-    if (now - (seen[key] ?? 0) < STORM_REPEAT_MS) continue;
-    seen[key] = now;
+    seen[`${place.id}:${s.id}`] = now;
     const n = stormNotification(cfg, place, s);
     await io.notify(n);
     sent.push(n);

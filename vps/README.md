@@ -47,8 +47,12 @@ One-time setup:
    It points the address at your server, sets Cloudflare's SSL to *Full* and adds a rule so Cloudflare caches the
    app's feeds (as their own `Cache-Control` headers allow).
    **No second server for a watcher?** Skip this step and do in Cloudflare what it would: DNS → the app's record
-   (`app`) as an `A` record to the app server's IP, proxied (orange cloud); SSL/TLS → *Full*. Nothing then moves the
-   address to Vercel if the server goes down.
+   (`app`) as an `A` record to the app server's IP, proxied (orange cloud); SSL/TLS → *Full*; and Caching → Cache
+   Rules → Create rule: *Custom filter expression* `(http.host eq "app.stormcentralwx.com" and
+   starts_with(http.request.uri.path, "/api/"))`, *Eligible for cache*, Edge TTL → *Use cache-control header if
+   present, bypass cache if not*, Browser TTL → *Respect origin TTL*. Without the rule Cloudflare passes every feed
+   request on to the server (it doesn't cache JSON by itself). Nothing then moves the address to Vercel if the
+   server goes down.
 6. **The apps**: GitHub → Settings → Secrets and variables → Actions → Variables: `STORMCENTRAL_URL` =
    `https://app.stormcentralwx.com`, so the next Windows and Android releases use the new address.
 

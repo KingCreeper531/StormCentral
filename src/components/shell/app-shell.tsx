@@ -8,6 +8,7 @@ import { useNow } from "@/hooks/use-now";
 import { useMapStyleLink } from "@/hooks/use-map-style-link";
 import { useSettingsSync } from "@/hooks/use-settings-sync";
 import { useUrlSync } from "@/hooks/use-url-sync";
+import { alertsUnknown } from "@/lib/alerts";
 import { useT } from "@/lib/i18n/use-t";
 import { COMMUNITY_ENABLED } from "@/lib/platform";
 import { cn } from "@/lib/utils";
@@ -17,7 +18,7 @@ import { useAppStore } from "@/store/app-store";
 import { WeatherBackground } from "../background/weather-background";
 import { Composer } from "../community/composer";
 import { Skeleton } from "../ui/misc";
-import { AlertBanner } from "./alert-banner";
+import { AlertBanner, AlertsUnknownNote } from "./alert-banner";
 import { AppUpdateNotice } from "./app-update-notice";
 import { OpenInApp } from "./open-in-app";
 import { GUTTER, PAGE_PAD } from "./chrome";
@@ -103,13 +104,14 @@ export function AppShell() {
       >
         {!immersive && (
           // `empty:hidden` drops the gap when there's no alert.
-          <div className="mb-4 empty:hidden">
+          <div className="mb-4 space-y-2 empty:hidden">
             <AlertBanner
               local={localAlerts.data?.alerts ?? []}
               national={nationalAlerts.data?.alerts ?? []}
               now={now}
               timeZone={f?.timezone}
             />
+            {alertsUnknown(localAlerts, now) && <AlertsUnknownNote />}
           </div>
         )}
         <AnimatePresence mode="popLayout" initial={false}>

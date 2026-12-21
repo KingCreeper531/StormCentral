@@ -8,7 +8,7 @@ import type { Translator } from "@/lib/i18n/core";
 import { useT } from "@/lib/i18n/use-t";
 import type { IncomingStorm } from "@/lib/storm-eta";
 import { roundMinutes } from "@/lib/weather/rain-outlook";
-import { fmtIn } from "@/lib/weather/view";
+import { clockIn } from "@/lib/weather/view";
 import { useAppStore } from "@/store/app-store";
 import { CELL_COLORS } from "../map/layers/storm-cells-layer";
 import { Button } from "../ui/button";
@@ -27,19 +27,20 @@ function stormLabel(s: IncomingStorm, t: Translator): string {
  * Daily page: radar storm cells due to reach the selected location within
  * the hour, with arrival time, hail and motion. Renders nothing when none are.
  */
-export function IncomingStormsPanel() {
+export function IncomingStormsPanel({ now, timeZone }: { now: number; timeZone?: string }) {
   const t = useT();
   const { data } = useIncomingStorms();
   const fmt = useFormat();
   const setMode = useAppStore((s) => s.setMode);
-  const storms = data?.storms ?? [];
+  // The list is a few minutes old between refreshes (longer if they fail): count from now, and drop what should be here already.
+  const storms = (data?.storms ?? []).filter((s) => s.arrivesAt > now - 60_000);
   if (!storms.length) return null;
   const first = storms[0]!;
-  const clock = fmtIn(undefined, { hour: "numeric", minute: "2-digit" }, t.locale);
+  const clock = (at: number) => clockIn(timeZone, at, t.locale);
   const title =
     storms.length === 1
-      ? t("Storm arriving around {time}", { time: clock.format(first.arrivesAt) })
-      : t("{n} storms heading your way, first around {time}", { n: storms.length, time: clock.format(first.arrivesAt) });
+      ? t("Storm arriving around {time}", { time: clock(first.arrivesAt) })
+      : t("{n} storms heading your way, first around {time}", { n: storms.length, time: clock(first.arrivesAt) });
   return (
     <Panel
       title={<span className="whitespace-normal">{title}</span>}
@@ -68,8 +69,8 @@ export function IncomingStormsPanel() {
                 <span className="block text-xs text-ink-3">{details.join(" · ")}</span>
               </span>
               <span className="shrink-0 text-right">
-                <span className="block text-sm font-semibold text-ink tabular">{clock.format(s.arrivesAt)}</span>
-                <span className="block text-xs text-ink-3 tabular">{t("in {n} min", { n: roundMinutes(Math.max(1, s.etaMin)) })}</span>
+                <span className="block text-sm font-semibold text-ink tabular">{clock(s.arrivesAt)}</span>
+                <span className="block text-xs text-ink-3 tabular">{t("in {n} min", { n: roundMinutes(Math.max(1, (s.arrivesAt - now) / 60_000)) })}</span>
               </span>
             </li>
           );

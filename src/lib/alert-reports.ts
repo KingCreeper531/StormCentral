@@ -26,7 +26,8 @@ export const isSpotterSource = (source: string | null) => !!source && SPOTTER.te
 export function reportsInAlert(a: WeatherAlert, reports: readonly StormReport[], now: number): AlertReports {
   const out: AlertReports = { reports: [], spotters: 0, maxHailIn: null, maxWindMph: null, tornadoes: 0 };
   if (!a.geometry) return out;
-  const start = Date.parse(a.sent || a.effective) - LEAD_MS;
+  // An update of a warning has its own sent time: count from the first.
+  const start = Date.parse(a.issued ?? (a.sent || a.effective)) - LEAD_MS;
   const end = Math.min(now, Date.parse(a.ends ?? a.expires) || now);
   for (const r of reports) {
     const t = Date.parse(r.time);

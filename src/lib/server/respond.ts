@@ -12,14 +12,25 @@ export function jsonResponse(data: unknown, maxAgeSec: number, init: ResponseIni
   });
 }
 
+/** The JSON and ETag of an answer already sent. Feeds hand out the same object until their data changes (feeds/cache.ts). */
+const written = new WeakMap<object, { body: string; etag: string }>();
+
+function write(data: unknown) {
+  const known = typeof data === "object" && data !== null ? written.get(data) : undefined;
+  if (known) return known;
+  const body = JSON.stringify(data);
+  const out = { body, etag: `"${createHash("sha1").update(body).digest("base64url")}"` };
+  if (typeof data === "object" && data !== null) written.set(data, out);
+  return out;
+}
+
 /**
  * A feed's JSON with CDN caching and an ETag: when a poll finds the data
  * unchanged, the browser gets an empty 304 instead of the whole payload
  * again (the hazard map alone is hundreds of kilobytes every 2 minutes).
  */
 export function cachedJsonResponse(req: Request, data: unknown, maxAgeSec: number) {
-  const body = JSON.stringify(data);
-  const etag = `"${createHash("sha1").update(body).digest("base64url")}"`;
+  const { body, etag } = write(data);
   const headers = { "Cache-Control": cacheControl(maxAgeSec), ETag: etag };
   const match = req.headers.get("if-none-match");
   if (match && match.split(",").some((t) => t.trim().replace(/^W\//, "") === etag)) return new Response(null, { status: 304, headers });

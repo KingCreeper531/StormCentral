@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { decodedValueAt, holdDecodes, jobKey, peekDecoded, requestDecode, type DecodeJob } from "./client";
+import { decodedFrame, decodedValueAt, holdDecodes, jobKey, peekDecoded, requestDecode, type DecodeJob } from "./client";
 import { parseLevel3 } from "./level3";
 import type { DecodeRequest } from "./protocol";
 import { azimuthIndex, levelAt } from "./sweep";
@@ -11,13 +11,20 @@ const sweep = parseLevel3(new Uint8Array(readFileSync(join(__dirname, "__fixture
 /** Decodes held back until the test lets them finish. */
 const slow = new Map<string, () => void>();
 
+/** URLs that fail to decode, and how many times each was asked for. */
+const failing = new Set<string>();
+const asked = new Map<string, number>();
+
 /** The decode worker, answering at once (or when let go, for URLs starting "slow"). */
 class FakeWorker {
   onmessage: ((e: MessageEvent) => void) | null = null;
   onerror: unknown = null;
   postMessage(req: DecodeRequest) {
-    const answer = () => this.onmessage?.({ data: { id: req.id, ok: true, sweep, colors: new Uint8Array(4), cuts: [], complete: true } } as MessageEvent);
-    if (req.kind === "l3" && req.url.startsWith("slow")) slow.set(req.url, answer);
+    const url = req.kind === "l2chunks" ? req.urls.at(-1)! : "url" in req ? req.url : "";
+    asked.set(url, (asked.get(url) ?? 0) + 1);
+    const result = failing.has(url) ? { ok: false, error: "Download failed" } : { ok: true, sweep, colors: new Uint8Array(4), cuts: [], complete: req.kind !== "l2chunks" };
+    const answer = () => this.onmessage?.({ data: { id: req.id, ...result } } as MessageEvent);
+    if (url.startsWith("slow")) slow.set(url, answer);
     else queueMicrotask(answer);
   }
   terminate() {}
@@ -73,6 +80,55 @@ describe("decoded frame cache", () => {
     slow.get("slow-1")!();
     await settle();
     expect(state("slow-1")).toBe("done");
+  });
+
+  it("keeps showing a live sweep's last frame while its newer chunks decode", async () => {
+    const live = (...urls: string[]): DecodeJob => ({ kind: "l2chunks", urls, moment: "REF", angle: 0.5, scale: "ref" });
+    const first = live("chunk-1");
+    const next = live("chunk-1", "slow-chunk-2");
+    requestDecode(first);
+    await settle();
+    requestDecode(next);
+    expect(peekDecoded(jobKey(next))?.state).toBe("pending");
+    expect(decodedFrame(next)?.key).toBe(jobKey(first));
+    slow.get("slow-chunk-2")!();
+    await settle();
+    expect(decodedFrame(next)?.key).toBe(jobKey(next));
+    // Another tilt of the same volume isn't a stand-in.
+    expect(decodedFrame({ ...next, angle: 1.5 } as DecodeJob)).toBeNull();
+  });
+
+  it("tries a failed frame again while a pane shows it, a few times at most", async () => {
+    vi.useFakeTimers();
+    const tick = (ms: number) => vi.advanceTimersByTimeAsync(ms);
+    failing.add("flaky").add("gone");
+    const release = holdDecodes([job("flaky"), job("gone")]);
+    await tick(0);
+    expect(state("flaky")).toBe("error");
+    failing.delete("flaky");
+    await tick(61_000);
+    expect(state("flaky")).toBe("done");
+    await tick(60 * 60_000);
+    expect(asked.get("gone")).toBe(4);
+    release();
+    vi.useRealTimers();
+  });
+
+  it("lets everything decoded go once nothing has shown it for a minute", async () => {
+    vi.useFakeTimers();
+    const release = holdDecodes([job("resting")]);
+    await vi.advanceTimersByTimeAsync(10 * 60_000);
+    expect(state("resting")).toBe("done");
+    release();
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(state("resting")).toBe("done");
+    await vi.advanceTimersByTimeAsync(31_000);
+    expect(state("resting")).toBeUndefined();
+    // And it decodes again when asked.
+    holdDecodes([job("resting")]);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(state("resting")).toBe("done");
+    vi.useRealTimers();
   });
 
   it("reads exact values from the frame's own sweep", () => {

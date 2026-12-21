@@ -130,7 +130,7 @@ function featuresOf(raw: unknown): Record<string, unknown>[] {
  */
 const KIND_RULES: [RegExp, StormReportKind][] = [
   [/FUNNEL|WALL CLOUD/, "funnel"],
-  [/TORNADO|LANDSPOUT|WATERSPOUT/, "tornado"],
+  [/TORNADO|LAND ?SPOUT|WATER ?SPOUT/, "tornado"],
   [/HAIL/, "hail"],
   [/CHILL/, "other"],
   [/\b(WND|WIND|TSTM) ?(DMG|DAMAGE)\b|DOWNBURST|MICROBURST/, "wind-damage"],

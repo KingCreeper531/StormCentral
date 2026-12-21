@@ -1,6 +1,7 @@
 "use client";
 
 import { useForecast } from "@/hooks/queries";
+import { useSettingsSync } from "@/hooks/use-settings-sync";
 import { COMMUNITY_ENABLED } from "@/lib/platform";
 import { cn } from "@/lib/utils";
 import { useAppStore } from "@/store/app-store";
@@ -13,6 +14,8 @@ import { TopBar } from "./top-bar";
 
 /** Chrome for secondary pages: same sky, top bar and tab bar, with a narrower content column. */
 export function SubpageShell({ children, width = "max-w-2xl" }: { children: React.ReactNode; width?: string }) {
+  // Here too: /settings is where most synced settings change.
+  useSettingsSync();
   const loc = useAppStore((s) => s.location);
   const f = useForecast().data;
   return (

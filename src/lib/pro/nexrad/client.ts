@@ -52,8 +52,13 @@ export const jobKey = (j: DecodeJob) =>
 
 type Entry = { state: "pending" } | { state: "done"; frame: DecodedFrame } | { state: "error"; error: string; cuts?: number[]; at: number };
 
-/** Failed decodes (a dropped download, say) are retried after this long. */
+/** Failed decodes (a dropped download, say) are retried after this long, while a pane shows them. */
 const RETRY_MS = 60_000;
+/** Tries in all, each a while after the last: a file that keeps failing isn't going to decode. */
+const MAX_TRIES = 4;
+const tries = new Map<string, number>();
+/** With no pane showing decoded radar for this long, the workers and everything decoded (hundreds of megabytes) are let go. */
+const REST_MS = 60_000;
 /** A decode taking this long (download included) is stuck: the pool is replaced so the rest can go on. */
 const JOB_TIMEOUT_MS = 120_000;
 
@@ -76,12 +81,50 @@ export function subscribeDecoded(cb: () => void) {
 export const decodedVersion = () => version;
 export const peekDecoded = (key: string) => entries.get(key);
 
+/**
+ * A job's decoded frame, once there is one. For a sweep still being scanned
+ * whose newest chunks are decoding (or failed to): the last one decoded, so
+ * the live frame doesn't blink out each time more of it arrives.
+ */
+export function decodedFrame(job: DecodeJob): DecodedFrame | null {
+  const e = entries.get(jobKey(job));
+  if (e?.state === "done") return e.frame;
+  if (job.kind !== "l2chunks") return null;
+  const group = `${chunkGroup(job)}|`;
+  let best: DecodedFrame | null = null;
+  let most = 0;
+  for (const [key, x] of entries) {
+    if (x.state !== "done" || !key.startsWith(group)) continue;
+    const chunks = Number(key.slice(group.length));
+    if (chunks > most) [most, best] = [chunks, x.frame];
+  }
+  return best;
+}
+
 // ── Worker pool ─────────────────────────────────────────────────────────────
 
 let pool: Worker[] | null = null;
 let rr = 0;
 let nextId = 1;
 const waiting = new Map<number, (r: DecodeResponse | VolumeResponse | TrailResponse) => void>();
+
+let rest: ReturnType<typeof setTimeout> | undefined;
+
+/** Nothing decoded is on screen: let it all go unless something is asked for soon. */
+function restSoon() {
+  clearTimeout(rest);
+  if (held.size) return;
+  rest = setTimeout(() => {
+    if (held.size) return;
+    if (waiting.size) return restSoon();
+    resetPool("Unused");
+    entries.clear();
+    trails.clear();
+    volumes.clear();
+    settled.clear();
+    tries.clear();
+  }, REST_MS);
+}
 
 /** Fail everything in flight and drop the workers; the next request starts a fresh pool. */
 function resetPool(error: string) {
@@ -117,9 +160,11 @@ function post<R>(req: DecodeRequest, route?: string): Promise<R> {
   const id = req.id;
   return new Promise((resolve) => {
     const timer = setTimeout(() => waiting.has(id) && resetPool("Decoder timed out"), JOB_TIMEOUT_MS);
+    clearTimeout(rest);
     waiting.set(id, (r) => {
       clearTimeout(timer);
       resolve(r as R);
+      restSoon();
     });
     const ws = workers();
     let at = rr++;
@@ -162,8 +207,14 @@ export function requestDecode(job: DecodeJob): void {
   evict();
   void run(job).then((r) => {
     if (!entries.has(key)) return;
-    if (r.ok) entries.set(key, { state: "done", frame: { key, sweep: r.sweep, colors: r.colors, cuts: r.cuts, complete: r.complete, ...(r.marks && { marks: r.marks }) } });
-    else entries.set(key, { state: "error", error: r.error, cuts: r.cuts, at: Date.now() });
+    if (r.ok) {
+      entries.set(key, { state: "done", frame: { key, sweep: r.sweep, colors: r.colors, cuts: r.cuts, complete: r.complete, ...(r.marks && { marks: r.marks }) } });
+      tries.delete(key);
+    } else {
+      entries.set(key, { state: "error", error: r.error, cuts: r.cuts, at: Date.now() });
+      // `cuts` with an error means the volume was read and doesn't have this tilt: asking again won't change that.
+      if (!r.cuts?.length) retryLater(job, key);
+    }
     if (job.kind === "l2chunks") {
       const group = chunkGroup(job);
       if (r.ok && r.complete && !settled.has(group)) {
@@ -176,6 +227,20 @@ export function requestDecode(job: DecodeJob): void {
   });
 }
 
+/** Try a failed decode again while a pane still shows it (a past loop's list never changes, so nothing else would ask). */
+function retryLater(job: DecodeJob, key: string) {
+  const n = (tries.get(key) ?? 1) + 1;
+  if (n > MAX_TRIES) return;
+  tries.set(key, n);
+  while (tries.size > 200) tries.delete(tries.keys().next().value!);
+  setTimeout(
+    () => {
+      if (held.has(key) && entries.get(key)?.state === "error") requestDecode(job);
+    },
+    RETRY_MS * (n - 1) + 500,
+  );
+}
+
 /**
  * Decode these jobs and keep them while a pane shows them; returns the
  * release. The cache stays bounded: the panes' frames, plus up to
@@ -184,6 +249,7 @@ export function requestDecode(job: DecodeJob): void {
 export function holdDecodes(jobs: readonly DecodeJob[]): () => void {
   const keys = jobs.map(jobKey);
   for (const k of keys) held.set(k, (held.get(k) ?? 0) + 1);
+  if (keys.length) clearTimeout(rest);
   for (const j of jobs) requestDecode(j);
   // Released frames go at the next decode, not now: a pane lets go of its old list just before holding the new one,
   // which mostly has the same frames.
@@ -193,6 +259,7 @@ export function holdDecodes(jobs: readonly DecodeJob[]): () => void {
       if (n > 0) held.set(k, n);
       else held.delete(k);
     }
+    restSoon();
   };
 }
 

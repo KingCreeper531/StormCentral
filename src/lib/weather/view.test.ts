@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it } from "vitest";
 import type { Forecast } from "../api/open-meteo";
 import { setTimePrefs } from "../clock";
-import { clockIn, dailyTempRange, dayFmtIn, todayIndex } from "./view";
+import { translator } from "../i18n/core";
+import { clockIn, dailyTempRange, dayFmtIn, issuedIn, todayIndex, untilIn } from "./view";
 
 afterEach(() => setTimePrefs({ zone: "auto" }));
 
@@ -70,5 +71,31 @@ describe("dayFmtIn", () => {
 
   it("survives an unknown zone", () => {
     expect(dayFmtIn("Not/AZone", { weekday: "short" }, "en-US").format(thursday)).toBe(new Intl.DateTimeFormat("en-US", { weekday: "short" }).format(thursday));
+  });
+});
+
+describe("untilIn", () => {
+  const en = translator("en");
+  const es = translator("es");
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  // Monday Dec 21 2026, 10:00 in the test machine's zone.
+  const now = new Date(2026, 11, 21, 10).getTime();
+  const at = (day: number, hour: number, min = 0) => new Date(2026, 11, day, hour, min);
+  // The spaces in Spanish times differ between ICU versions.
+  const plain = (s: string) => s.replace(/\s/g, " ").replace(/([ap])\. ?m\./, "$1. m.");
+
+  it("gives the day only when it isn't today", () => {
+    expect(plain(untilIn(zone, at(21, 17, 45), now, en))).toBe("5:45 PM");
+    expect(plain(untilIn(zone, at(23, 12), now, en))).toBe("Wed 12:00 PM");
+    expect(plain(untilIn(zone, new Date(2027, 0, 4, 12), now, en))).toBe("Jan 4 12:00 PM");
+  });
+
+  it("reads right after hasta and emitido in Spanish", () => {
+    expect(plain(untilIn(zone, at(21, 17, 45), now, es))).toBe("las 5:45 p. m.");
+    expect(plain(untilIn(zone, at(21, 13), now, es))).toBe("la 1:00 p. m.");
+    expect(plain(untilIn(zone, at(23, 12), now, es))).toBe("el mié a las 12:00 p. m.");
+    expect(plain(issuedIn(zone, at(21, 9), now, es))).toBe("a las 9:00 a. m.");
+    expect(plain(issuedIn(zone, at(20, 9), now, es))).toBe("el dom a las 9:00 a. m.");
+    expect(plain(issuedIn(zone, at(20, 9), now, en))).toBe("Sun 9:00 AM");
   });
 });

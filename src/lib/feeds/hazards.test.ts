@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { alertCategory, hazardColor, visibleHazards } from "../alerts";
 import type { WeatherAlert } from "../api/types";
-import { parseDiscussions, parseDwd, parseEccc, parseWatchOutlines, parseWwa, simplifyRing } from "./hazards";
+import { hazardsFeed, parseDiscussions, parseDwd, parseEccc, parseWatchOutlines, parseWwa, simplifyRing } from "./hazards";
+import { setUpstreamTransport } from "./upstream";
 
 const NOW = Date.parse("2026-10-19T17:30:00Z");
 const square = (x: number, y: number, d = 0.5) => [
@@ -168,5 +169,15 @@ describe("simplifyRing", () => {
       [0, 1],
       [0, 0],
     ]);
+  });
+});
+
+describe("hazardsFeed", () => {
+  it("gives the very same answer until a source has something new", async () => {
+    setUpstreamTransport(async () => ({ features: [] }));
+    const sp = new URLSearchParams("sources=wpc,dwd");
+    const first = await hazardsFeed.load(sp);
+    expect(await hazardsFeed.load(sp)).toBe(first);
+    expect(await hazardsFeed.load(new URLSearchParams("sources=wpc"))).not.toBe(first);
   });
 });

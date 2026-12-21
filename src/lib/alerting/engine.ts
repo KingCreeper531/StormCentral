@@ -14,7 +14,7 @@ import { translate, translator, type Lang } from "../i18n/core";
 import { eventName } from "../i18n/nws-events";
 import { describeCode } from "../weather/wmo";
 import { currentHourIndex, todayIndex } from "../weather/view";
-import { clockAt, clockFromIso, dayKeyAt, formatTemp, hashId } from "./format";
+import { clockAt, dayKeyAt, formatTemp, hashId, untilFromIso } from "./format";
 import { describeRule, firstHit, formatMetric, metricDef, metricSeries } from "./metrics";
 import type { AlertCategory, AlertRule, AppNotification, SavedPlace, WatchConfig } from "./types";
 import { CURRENT_PLACE_ID } from "./types";
@@ -62,18 +62,18 @@ export function alertCategory(event: string): AlertCategory {
   return "other";
 }
 
-/** Warnings and emergencies; with level "all", watches, advisories and statements too. */
+/** Warnings, emergencies and evacuation orders; with level "all", watches, advisories and statements too. */
 export function alertMatchesLevel(a: WeatherAlert, level: WatchConfig["settings"]["level"]): boolean {
   if (/test message/i.test(a.event)) return false;
   if (level === "all") return true;
-  return /warning|emergency/i.test(a.event) || a.tags.some((t) => /EMERGENCY/.test(t));
+  return /warning|emergency|evacuation/i.test(a.event) || a.tags.some((t) => /EMERGENCY/.test(t));
 }
 
 /** "… 4:45 p. m.." → "… 4:45 p. m.": Spanish clock times already end in a period. */
 const oneStop = (s: string) => s.replace(/\.\.$/, ".");
 
-function warningNotification(a: WeatherAlert, place: SavedPlace, lang: Lang = "en"): AppNotification {
-  const until = clockFromIso(a.ends ?? a.expires, lang);
+function warningNotification(a: WeatherAlert, place: SavedPlace, now: number, lang: Lang = "en"): AppNotification {
+  const until = untilFromIso(a.ends ?? a.expires, now, lang);
   // "TORNADO POSSIBLE" → "Tornado possible", then into the person's language.
   const tags = a.tags.filter((t) => t !== "PDS").map((t) => translate(lang, t.charAt(0) + t.slice(1).toLowerCase()));
   const lead = [
@@ -143,7 +143,7 @@ export async function checkWarnings(cfg: WatchConfig, io: EngineIO): Promise<War
 
   fresh.sort((x, y) => y.a.rank - x.a.rank);
   for (const { a, place } of fresh.slice(0, MAX_PER_CHECK)) {
-    const n = warningNotification(a, place, cfg.lang ?? "en");
+    const n = warningNotification(a, place, now, cfg.lang ?? "en");
     await io.notify(n);
     sent.push(n);
   }

@@ -202,6 +202,21 @@ describe("storms heading your way", () => {
     expect(sent).toHaveLength(2);
   });
 
+  it("tells about a more dangerous storm behind one already announced, but not an ordinary one", async () => {
+    let storms = [storm({ id: "a", level: 2 })];
+    const { io: x } = io({ fetchIncomingStorms: async () => storms });
+    const c = cfg({ storms: { enabled: true }, watchCurrent: true });
+    const first = await checkStorms(c, x);
+    expect(first.length).toBeGreaterThan(0);
+    storms = [storm({ id: "a", level: 2 }), storm({ id: "b", level: 2, etaMin: 30 })];
+    expect(await checkStorms(c, x)).toHaveLength(0);
+    storms = [...storms, storm({ id: "c", level: 3, tvs: "TVS", etaMin: 35 })];
+    const next = await checkStorms(c, x);
+    expect(next).toHaveLength(first.length);
+    expect(next[0]!.title).toMatch(/^Storm with rotation/);
+    expect(await checkStorms(c, x)).toHaveLength(0);
+  });
+
   it("calls out rotation", async () => {
     const { io: x } = io({ fetchIncomingStorms: async () => [storm({ tvs: "TVS", level: 4 })] });
     const [n] = await checkStorms(cfg({ storms: { enabled: true }, watchCurrent: true }), x);

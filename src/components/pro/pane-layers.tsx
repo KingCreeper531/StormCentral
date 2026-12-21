@@ -3,6 +3,7 @@
 import type { FeatureCollection } from "geojson";
 import type { MapLayerMouseEvent, MapMouseEvent } from "maplibre-gl";
 import { useEffect, useMemo, useRef } from "react";
+import { usePageHidden } from "@/hooks/use-page-hidden";
 import { frameAt, sameCamera, syncTime } from "@/lib/pro/sync";
 import { toaFan, type Motion } from "@/lib/pro/storm-tools";
 import type { RadarFrame } from "@/lib/radar/frames";
@@ -11,6 +12,7 @@ import { circleRing } from "@/lib/draw/shapes";
 import { destination, type LatLon } from "@/lib/geo";
 import type { ProTool } from "@/store/pro-store";
 import { mapAlive, SLOTS, useMapContext } from "../map/map-view";
+import { RELEASE_HIDDEN_MS } from "../map/layers/radar-layer";
 import { useGeoJsonLayers } from "../map/layers/use-geojson-source";
 import { usePro } from "./pro-context";
 import { warngenDragging } from "./warngen-overlay";
@@ -18,11 +20,15 @@ import { warngenDragging } from "./warngen-overlay";
 /**
  * A pane's raster loop: the shared frame pool (RadarLayerManager) driven by
  * the sync bus. The loop clock is subscribed to outside React, so stepping
- * frames is a paint-property flip per pane with no re-render.
+ * frames is a paint-property flip per pane with no re-render. In a window
+ * hidden a while it keeps only the frame on screen (like the radar map's
+ * loop), unless other windows need to know when this pane's frames are ready.
  */
 export function ProFrames({ frames, opacity, crisp, onStatus }: { frames: readonly RadarFrame[]; opacity: number; crisp: boolean; onStatus?: (s: BufferStatus) => void }) {
   const { map } = useMapContext();
-  const { sync } = usePro();
+  const { sync, followed } = usePro();
+  const hidden = usePageHidden(RELEASE_HIDDEN_MS);
+  const release = hidden && !(followed && onStatus);
   const mgr = useRef<RadarLayerManager | null>(null);
   const statusCb = useRef(onStatus);
   const lastStatus = useRef<BufferStatus | null>(null);
@@ -54,8 +60,14 @@ export function ProFrames({ frames, opacity, crisp, onStatus }: { frames: readon
   useEffect(() => {
     const m = mgr.current;
     if (!m) return;
-    m.sync(frames);
     const times = frames.map((f) => f.time);
+    if (release) {
+      const i = frameAt(times, syncTime(sync.getState()));
+      m.sync(i >= 0 ? [frames[i]!] : []);
+      if (i >= 0) m.show(0);
+      return;
+    }
+    m.sync(frames);
     const apply = (t: number) => {
       const i = frameAt(times, t);
       if (i >= 0) m.show(i);
@@ -64,7 +76,7 @@ export function ProFrames({ frames, opacity, crisp, onStatus }: { frames: readon
     return sync.subscribe((s, prev) => {
       if (s.index !== prev.index || s.timeline !== prev.timeline) apply(syncTime(s));
     });
-  }, [frames, sync, map]);
+  }, [frames, release, sync, map]);
 
   useEffect(() => mgr.current?.setOpacity(opacity), [opacity, map]);
   useEffect(() => mgr.current?.setCrisp(crisp), [crisp, map]);

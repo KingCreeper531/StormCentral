@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronRight, Siren } from "lucide-react";
+import { ChevronRight, CloudOff, Siren } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useMemo } from "react";
 import { tagLabel } from "@/lib/alerts";
@@ -9,7 +9,8 @@ import { geometryContains } from "@/lib/geo";
 import { eventName } from "@/lib/i18n/nws-events";
 import { useT } from "@/lib/i18n/use-t";
 import { stormEta } from "@/lib/science/storm-motion";
-import { clockIn } from "@/lib/weather/view";
+import { PATH_EVENTS, PATH_MINUTES } from "@/lib/storm-path";
+import { untilIn } from "@/lib/weather/view";
 import { useAppStore } from "@/store/app-store";
 
 /** Tag chip recipe from DESIGN.md §5. */
@@ -38,19 +39,22 @@ export function AlertBanner({
   const setMode = useAppStore((s) => s.setMode);
 
   const top = useMemo(() => {
-    const inside = national.filter((a) => geometryContains(a.geometry, loc));
-    const all = [...inside, ...local.filter((l) => !inside.some((i) => i.id === l.id))].sort((a, b) => b.rank - a.rank);
-    const approaching = national
-      .filter((a) => a.motion && !inside.includes(a))
+    // A list kept while refreshes fail can hold warnings that have ended since.
+    const current = (a: WeatherAlert) => !(Date.parse(a.ends ?? a.expires) <= now);
+    const active = national.filter(current);
+    const inside = active.filter((a) => geometryContains(a.geometry, loc));
+    const all = [...inside, ...local.filter((l) => current(l) && !inside.some((i) => i.id === l.id))].sort((a, b) => b.rank - a.rank);
+    const approaching = active
+      .filter((a) => a.motion && PATH_EVENTS.has(a.event) && !inside.includes(a))
       .map((a) => ({ a, eta: stormEta(a.motion!, loc, 12, now) }))
-      .filter((x): x is { a: WeatherAlert; eta: number } => x.eta != null && x.eta < 90)
+      .filter((x): x is { a: WeatherAlert; eta: number } => x.eta != null && x.eta <= PATH_MINUTES)
       .sort((x, y) => x.eta - y.eta)[0];
     return { alert: all[0], insideCount: inside.length, approaching };
   }, [local, national, loc, now]);
 
   const a = top.alert;
   const subject = a ?? top.approaching?.a;
-  const until = a ? clockIn(timeZone, a.ends ?? a.expires, t.locale) : "";
+  const until = a ? untilIn(timeZone, a.ends ?? a.expires, now, t) : "";
   const eta = top.approaching ? Math.round(top.approaching.eta) : null;
 
   return (
@@ -105,5 +109,28 @@ export function AlertBanner({
         </motion.button>
       )}
     </AnimatePresence>
+  );
+}
+
+/** Shown in the banner's place, so alerts that couldn't be loaded never look like an all-clear. */
+export function AlertsUnknownNote() {
+  const t = useT();
+  const { lat, lon } = useAppStore((s) => s.location);
+  return (
+    <p role="status" className="flex items-start gap-3 rounded-[var(--radius-panel)] border border-line bg-surface-1 px-4 py-2.5 text-xs text-ink-2">
+      <CloudOff className="mt-0.5 size-4 shrink-0 text-caution" aria-hidden />
+      <span className="min-w-0">
+        <span className="block text-sm font-semibold text-ink">{t("Weather alerts couldn't be loaded")}</span>
+        {t("There may be warnings for this place that aren't shown. Trying again automatically.")}{" "}
+        <a
+          href={`https://forecast.weather.gov/MapClick.php?lat=${lat.toFixed(3)}&lon=${lon.toFixed(3)}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="font-medium text-ink underline underline-offset-2"
+        >
+          {t("Check weather.gov")}
+        </a>
+      </span>
+    </p>
   );
 }

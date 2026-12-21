@@ -37,7 +37,7 @@ interface Ctx {
 
 /** Every Daily panel by id. Panels size to their column; several render nothing when they don't apply. */
 const RENDER: Record<DailyPanelId, (c: Ctx) => React.ReactNode> = {
-  storms: () => <IncomingStormsPanel />,
+  storms: ({ f, now }) => <IncomingStormsPanel now={now} timeZone={f.timezone} />,
   hero: ({ f, now }) => <CurrentHero f={f} now={now} />,
   nowcast: ({ f, now }) => <NowcastCard f={f} now={now} />,
   hourly: ({ f, now }) => <HourlyPanel f={f} now={now} />,

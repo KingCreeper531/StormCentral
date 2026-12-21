@@ -289,6 +289,9 @@ function Report({ query, h }: { query: Query; h: StormHistory }) {
     return s ? `${icao}, ${s.place}, ${s.state}` : icao;
   };
 
+  /** A tile whose archive couldn't be read: a dash, never "None". */
+  const unread = (part: string) => (h.missing.includes(part) ? { value: "—", sub: t("Couldn't be read") } : null);
+
   const verdict = h.hail
     ? h.hail.inches >= 1
       ? t("Radar estimated hail up to {size} ({name}) in storms that passed over this place.", {
@@ -350,7 +353,7 @@ function Report({ query, h }: { query: Query; h: StormHistory }) {
       )}
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 print:grid-cols-4">
-        <Tile label={t("Radar hail estimate")} value={h.hail ? hailText(h.hail.inches) : t("None")} sub={h.hail ? sizeName(h.hail.inches) : t("within {near}", { near })} />
+        <Tile label={t("Radar hail estimate")} value={h.hail ? hailText(h.hail.inches) : t("None")} sub={h.hail ? sizeName(h.hail.inches) : t("within {near}", { near })} {...unread("radar")} />
         <Tile
           label={t("Largest hail reported")}
           value={h.largestHailReport?.magnitude != null ? hailText(h.largestHailReport.magnitude) : t("None")}
@@ -361,9 +364,10 @@ function Report({ query, h }: { query: Query; h: StormHistory }) {
                 })
               : t("within {radius}", { radius })
           }
+          {...unread("reports")}
         />
-        <Tile label={t("Warnings here")} value={String(h.warnings.length)} sub={h.warnings.length ? warningSummary(h, lang) : t("None covered this place")} />
-        <Tile label={t("Storm reports")} value={String(h.reports.length)} sub={t("within {radius}", { radius })} />
+        <Tile label={t("Warnings here")} value={String(h.warnings.length)} sub={h.warnings.length ? warningSummary(h, lang) : t("None covered this place")} {...unread("warnings")} />
+        <Tile label={t("Storm reports")} value={String(h.reports.length)} sub={t("within {radius}", { radius })} {...unread("reports")} />
       </div>
 
       {h.peak && (
@@ -401,13 +405,18 @@ function Report({ query, h }: { query: Query; h: StormHistory }) {
           <HailTimeline h={h} time={time} hailText={hailText} />
           {h.hail && (
             <p className="mt-3 text-xs text-ink-3">
-              {t("Peak: {size} at {time}, from {radar}, in a storm {distance} from the place (probability of severe hail {posh}%).", {
-                size: hailText(h.hail.inches),
-                time: time(h.hail.time),
-                radar: radarName(h.hail.radar),
-                distance: dist(h.hail.distanceKm),
-                posh: h.hail.posh ?? 0,
-              })}
+              {t(
+                h.hail.posh != null
+                  ? "Peak: {size} at {time}, from {radar}, in a storm {distance} from the place (probability of severe hail {posh}%)."
+                  : "Peak: {size} at {time}, from {radar}, in a storm {distance} from the place.",
+                {
+                  size: hailText(h.hail.inches),
+                  time: time(h.hail.time),
+                  radar: radarName(h.hail.radar),
+                  distance: dist(h.hail.distanceKm),
+                  posh: h.hail.posh ?? "",
+                },
+              )}
             </p>
           )}
         </Panel>

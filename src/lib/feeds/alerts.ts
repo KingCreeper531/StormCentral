@@ -4,10 +4,16 @@ import { archiveMaxAge, archiveTime, isoMinute } from "../radar/archive";
 import type { AlertsResponse, WeatherAlert } from "../api/types";
 import { cached } from "./cache";
 import type { Feed } from "./types";
-import { badParams, parseLatLon, upstreamJson, upstreamText } from "./upstream";
+import { badParams, featuresOf, parseLatLon, upstreamJson, upstreamText } from "./upstream";
 
 const NWS = "https://api.weather.gov/alerts/active";
 const HEADERS = { Accept: "application/geo+json" };
+/**
+ * Warnings are only worth showing while they're current. The server may repeat its last answer for 3 minutes when
+ * the NWS fails; an app or browser not at all, so it falls back to the server (feeds/browser.ts) or reports the
+ * failure, and the screen keeps the last list marked as such.
+ */
+const STALE = { staleMs: typeof window === "undefined" ? 3 * 60_000 : 0 };
 
 /**
  * `scope=national` → storm-based warning polygons (CONUS+).
@@ -27,7 +33,7 @@ export const alertsFeed: Feed<AlertsResponse | AlertTextResponse> = {
       const ts = isoMinute(at);
       return cached(`alerts:at:${ts}`, archiveMaxAge(ts, 60) * 1000, async () => {
         const raw = await upstreamJson<{ features?: IemSbwFeature[] }>(`https://mesonet.agron.iastate.edu/geojson/sbw.geojson?ts=${ts}`, { timeoutMs: 20_000 });
-        return { alerts: parseIemWarnings(raw.features ?? []), updated: ts };
+        return { alerts: parseIemWarnings(featuresOf(raw)), updated: ts };
       });
     }
     const id = sp.get("id");
@@ -48,9 +54,9 @@ export const alertsFeed: Feed<AlertsResponse | AlertTextResponse> = {
       return cached("alerts:national", 45_000, async () => {
         const url = `${NWS}?status=actual&message_type=alert,update&event=${POLYGON_EVENTS.map(encodeURIComponent).join(",")}`;
         const raw = await upstreamJson<{ features?: RawAlertFeature[] }>(url, { headers: HEADERS, timeoutMs: 20_000 });
-        const alerts = normalizeAlerts(raw.features ?? []).filter((a) => a.geometry);
+        const alerts = normalizeAlerts(featuresOf(raw)).filter((a) => a.geometry);
         return { alerts, updated: new Date().toISOString() };
-      });
+      }, STALE);
     }
 
     const p = parseLatLon(sp);
@@ -58,8 +64,8 @@ export const alertsFeed: Feed<AlertsResponse | AlertTextResponse> = {
     const point = `${p.lat.toFixed(3)},${p.lon.toFixed(3)}`;
     return cached(`alerts:${point}`, 60_000, async () => {
       const raw = await upstreamJson<{ features?: RawAlertFeature[] }>(`${NWS}?status=actual&message_type=alert,update&point=${point}`, { headers: HEADERS });
-      return { alerts: normalizeAlerts(raw.features ?? []), updated: new Date().toISOString() };
-    });
+      return { alerts: normalizeAlerts(featuresOf(raw)), updated: new Date().toISOString() };
+    }, STALE);
   },
 };
 

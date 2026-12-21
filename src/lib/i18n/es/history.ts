@@ -38,6 +38,9 @@ export const HISTORY: Record<string, string> = {
   "Every 10 minutes, storms within {near}": "Cada 10 minutos, tormentas a menos de {near}",
   "Peak: {size} at {time}, from {radar}, in a storm {distance} from the place (probability of severe hail {posh}%).":
     "Máximo: {size} a las {time}, del radar {radar}, en una tormenta a {distance} del lugar (probabilidad de granizo severo {posh}%).",
+  "Peak: {size} at {time}, from {radar}, in a storm {distance} from the place.":
+    "Máximo: {size} a las {time}, del radar {radar}, en una tormenta a {distance} del lugar.",
+  "Couldn't be read": "No se pudo leer",
   "Storm reports nearby": "Reportes de tormenta cercanos",
   "Official National Weather Service reports within {radius}": "Reportes oficiales del Servicio Nacional de Meteorología a menos de {radius}",
   "The storm reports couldn't be read right now.": "Los reportes de tormenta no se pudieron leer por ahora.",

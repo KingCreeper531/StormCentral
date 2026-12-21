@@ -188,6 +188,22 @@ describe("RadarLayerManager", () => {
     expect(map.layers).toEqual([]);
   });
 
+  it("puts the decoded frames' layer back when the map has lost it (a GPU reset)", () => {
+    const map = mockMap();
+    const mgr = new RadarLayerManager(map, { schedule: (fn) => fn(), onStatus: () => {} });
+    const sweep = { sweep: { lat: 35.33, lon: -97.28 } as Sweep, colors: new Uint8Array(4) };
+    mgr.sync([0, 5].map((m) => ({ ...frame(m), tileUrl: "", sweep })));
+    mgr.show(1);
+    // MapLibre rebuilds its own layers after a reset, but drops custom ones.
+    map.layers.length = 0;
+    map.emit("idle");
+    expect(map.layers.map((l) => l.id)).toEqual([expect.stringMatching(/^radar-sweeps-/)]);
+    map.emit("idle");
+    expect(map.layers).toHaveLength(1);
+    mgr.destroy();
+    expect(map.layers).toEqual([]);
+  });
+
   it("loads only the visible frame while the map moves, then resumes", () => {
     vi.useFakeTimers();
     const map = mockMap();

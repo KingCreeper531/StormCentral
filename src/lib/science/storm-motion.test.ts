@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { destination } from "../geo";
-import { parseEventMotion, stormEta } from "./storm-motion";
+import { alongLine, parseEventMotion, stormEta } from "./storm-motion";
 
 describe("storm motion", () => {
   const text = "2024-05-21T21:47:00-00:00...storm...240DEG...30KT...4153 9178";
@@ -12,6 +12,27 @@ describe("storm motion", () => {
     expect(m.positions).toEqual([[-91.78, 41.53]]);
     expect(parseEventMotion("garbage")).toBeNull();
     expect(parseEventMotion(null)).toBeNull();
+  });
+
+  it("parses the decimal points api.weather.gov sends", () => {
+    const m = parseEventMotion("2026-12-21T19:25:00-00:00...storm...308DEG...28KT...41.19,-111.93 40.94,-112.22 40.7,-112.74")!;
+    expect(m).toMatchObject({ time: "2026-12-21T19:25:00-00:00", headingDeg: 128, speedKt: 28 });
+    expect(m.positions).toEqual([[-111.93, 41.19], [-112.22, 40.94], [-112.74, 40.7]]);
+    // West of the date line (Guam).
+    expect(parseEventMotion("2026-12-21T19:25:00-00:00...storm...90DEG...10KT...13.5,144.8")!.positions).toEqual([[144.8, 13.5]]);
+    expect(parseEventMotion("2026-12-21T19:25:00-00:00...storm...90DEG...10KT...13.5,144.8 oops")).toBeNull();
+    expect(parseEventMotion("2026-12-21T19:25:00-00:00...storm...90DEG...10KT...135,144.8")).toBeNull();
+  });
+
+  it("counts the whole of a line of storms, not only its points", () => {
+    // A north-south line 60 km long, moving east at 30 kt.
+    const north = { lat: 41, lon: -100 };
+    const south = destination(north, 180, 60);
+    const line = { time: "2024-05-21T21:47:00Z", headingDeg: 90, speedKt: 30, positions: [[north.lon, north.lat], [south.lon, south.lat]] as [number, number][] };
+    const aheadOfMiddle = destination(destination(north, 180, 30), 90, 27.78);
+    expect(stormEta(line, aheadOfMiddle, 12, Date.parse(line.time))).toBeCloseTo(30, 0);
+    expect(alongLine(line.positions)).toHaveLength(9);
+    expect(alongLine([[-100, 41]])).toEqual([{ lat: 41, lon: -100 }]);
   });
 
   it("computes ETA only for locations in the path", () => {

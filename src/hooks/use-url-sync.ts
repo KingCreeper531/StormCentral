@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { isModeId } from "@/modes/registry";
 import { archiveTime, isoMinute } from "@/lib/radar/archive";
-import { useAppStore, type AppLocation } from "@/store/app-store";
+import { MODES_WITH_ARCHIVE, useAppStore, type AppLocation } from "@/store/app-store";
 
 /** Rounded as the query string holds it (-0 and 0 alike). */
 const at4 = (v: number) => Number(v.toFixed(4));
@@ -41,7 +41,7 @@ export function useUrlSync() {
     const loc = urlLocation(sp, useAppStore.getState().location);
     if (loc) setLocation(loc);
     const at = archiveTime(sp.get("at"));
-    if (at != null) setArchiveAt(at);
+    if (at != null && MODES_WITH_ARCHIVE.has(useAppStore.getState().mode)) setArchiveAt(at);
   }, [hydrated]);
 
   // store → URL

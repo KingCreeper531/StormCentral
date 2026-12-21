@@ -84,7 +84,7 @@ export function WarningSquares({
                 aria-current={selected ? "true" : undefined}
                 title={t("{event} until {time}", {
                   event,
-                  time: alertUntil(a, timeZone, t.locale),
+                  time: alertUntil(a, timeZone, now, t),
                 })}
                 className={cn(
                   "relative flex h-full w-full flex-col overflow-hidden rounded-[var(--radius-panel)] border p-2 text-left transition-colors",

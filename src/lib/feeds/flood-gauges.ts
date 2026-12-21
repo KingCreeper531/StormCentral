@@ -113,6 +113,9 @@ export function parseStages(g: RawGauge): { stages: FloodStages | null; stageUni
   return { stages: any ? stages : null, stageUnit: any ? (g.flood?.stageUnits ?? "ft") : null };
 }
 
+/** A gauge's flooding now or at its forecast crest, whichever is worse, for sorting. */
+export const worstCategory = (g: FloodGauge) => Math.max(floodRank(g.observed?.category), floodRank(g.forecast?.category));
+
 /** Reporting gauges within `radiusKm`, worst flooding first, then nearest. */
 export function parseGaugeList(raw: unknown, p: LatLon, radiusKm: number): FloodGauge[] {
   const list = (raw as { gauges?: RawGauge[] })?.gauges;
@@ -136,8 +139,7 @@ export function parseGaugeList(raw: unknown, p: LatLon, radiusKm: number): Flood
       stageUnit: null,
     });
   }
-  const worst = (g: FloodGauge) => Math.max(floodRank(g.observed?.category), floodRank(g.forecast?.category));
-  return out.sort((a, b) => worst(b) - worst(a) || a.distanceKm - b.distanceKm);
+  return out.sort((a, b) => worstCategory(b) - worstCategory(a) || a.distanceKm - b.distanceKm);
 }
 
 const MAX_GAUGES = 6;

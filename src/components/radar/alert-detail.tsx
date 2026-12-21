@@ -8,7 +8,7 @@ import { eventName } from "@/lib/i18n/nws-events";
 import { useT } from "@/lib/i18n/use-t";
 import { stormEta } from "@/lib/science/storm-motion";
 import { cn } from "@/lib/utils";
-import { clockIn } from "@/lib/weather/view";
+import { clockIn, issuedIn, untilIn } from "@/lib/weather/view";
 import { useAppStore } from "@/store/app-store";
 import { useStormPathStore } from "@/store/storm-path-store";
 import { IconButton } from "../ui/button";
@@ -65,7 +65,6 @@ export function AlertDetail({
   const eta = a.motion ? stormEta(a.motion, loc, 15, now) : null;
   // Towns the storm reaches in the next hour, from the map's storm path layer (empty when tracks are off).
   const path = useStormPathStore((s) => s.towns[a.id]);
-  const time = (iso: string) => clockIn(timeZone, iso, t.locale);
   const event = eventName(t.lang, a.event);
   const hasFacts = !!(a.hazards.maxHail || a.hazards.maxWind || a.hazards.tornado || a.motion);
   // "Observed" repeats the Tornado fact below.
@@ -74,7 +73,7 @@ export function AlertDetail({
     <>
       <p className="text-xs text-ink-3">{a.sender}</p>
       <p className="text-xs text-ink-3 tabular">
-        {t("Issued {issued}, until {until}", { issued: time(a.sent), until: time(a.ends ?? a.expires) })}
+        {t("Issued {issued}, until {until}", { issued: issuedIn(timeZone, a.sent, now, t), until: untilIn(timeZone, a.ends ?? a.expires, now, t) })}
       </p>
     </>
   );

@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { normalizeAlerts, type RawAlertFeature } from "./alerts";
+import { alertsUnknown, inEffect, normalizeAlerts, type RawAlertFeature, keepFailedSources } from "./alerts";
+import type { AlertSource, WeatherAlert } from "./api/types";
+import type { HazardsResponse } from "./feeds/hazards";
 
 const future = new Date(Date.now() + 3600_000).toISOString();
 const past = new Date(Date.now() - 3600_000).toISOString();
@@ -47,5 +49,88 @@ describe("alerts", () => {
     expect(out.map((a) => a.id)).toEqual(["urn:2", "urn:4"]);
     expect(out[0]!.references).toEqual(["urn:1"]);
     expect(out[1]!.references).toBeUndefined();
+  });
+});
+
+describe("normalizeAlert", () => {
+  const [a, b] = normalizeAlerts([
+    feature("Severe Thunderstorm Warning", { maxHailSize: ["Up to .75"], maxWindGust: ["60 MPH"] }, {
+      id: "urn:9",
+      sent: "2026-12-21T08:41:00-07:00",
+      references: [
+        { identifier: "urn:8", sent: "2026-12-21T08:31:00-07:00" },
+        { identifier: "urn:7", sent: "2026-12-21T08:04:00-07:00" },
+      ],
+    }),
+    feature("Snow Squall Warning", { maxHailSize: ["0.00"], maxWindGust: ["0 MPH"], eventMotionDescription: ["2026-12-21T19:25:00-00:00...storm...308DEG...28KT...41.19,-111.93 40.94,-112.22 40.7,-112.74"] }, { id: "urn:10" }),
+  ]);
+
+  it("reads the hail and wind tags as the NWS sends them, zero meaning none", () => {
+    expect(a!.hazards).toMatchObject({ maxHail: "0.75", maxWind: "60 MPH" });
+    expect(b!.hazards.maxHail).toBeUndefined();
+    expect(b!.hazards.maxWind).toBeUndefined();
+  });
+
+  it("knows how long an updated warning has been out", () => {
+    expect(a!.issued).toBe("2026-12-21T08:04:00-07:00");
+    expect(b!.issued).toBeUndefined();
+  });
+
+  it("follows the storm", () => {
+    expect(b!.motion).toMatchObject({ headingDeg: 128, speedKt: 28, positions: [[-111.93, 41.19], [-112.22, 40.94], [-112.74, 40.7]] });
+  });
+});
+
+describe("keepFailedSources", () => {
+  const now = Date.UTC(2026, 11, 21, 18);
+  const alert = (id: string, source: AlertSource, endsInMin = 60) => ({ id, source, rank: 1, expires: new Date(now + endsInMin * 60_000).toISOString(), ends: null }) as unknown as WeatherAlert;
+  const answer = (alerts: WeatherAlert[], failed: AlertSource[] = []): HazardsResponse => ({ alerts, failed, updated: "" });
+  const before = answer([alert("watch", "nws"), alert("over", "nws", -1), alert("md", "spc")]);
+
+  it("keeps a failed source's polygons that haven't ended, and nothing of the others'", () => {
+    const out = keepFailedSources(answer([alert("md2", "spc")], ["nws"]), before, now - 120_000, now);
+    expect(out.alerts.map((a) => a.id).sort()).toEqual(["md2", "watch"]);
+    expect(out.kept).toEqual({ nws: now - 120_000 });
+    // It fails again: still counted from when they were loaded, and dropped after 15 minutes.
+    expect(keepFailedSources(answer([], ["nws"]), out, now, now + 5 * 60_000).kept).toEqual({ nws: now - 120_000 });
+    expect(keepFailedSources(answer([], ["nws"]), out, now, now + 14 * 60_000).alerts).toEqual([]);
+  });
+
+  it("leaves a complete answer, or one with nothing before it, alone", () => {
+    const next = answer([], ["nws"]);
+    expect(keepFailedSources(next, undefined, 0, now)).toBe(next);
+    const full = answer([]);
+    expect(keepFailedSources(full, before, now, now)).toBe(full);
+  });
+});
+
+describe("alertsUnknown", () => {
+  const now = Date.UTC(2026, 11, 21, 18);
+  const q = { data: undefined as unknown, error: null as unknown, errorUpdateCount: 0, fetchStatus: "idle", dataUpdatedAt: 0 };
+  const loaded = { ...q, data: { alerts: [] } };
+
+  it("speaks up when alerts couldn't be loaded, or there's no connection to load them", () => {
+    expect(alertsUnknown({ ...q, error: new Error("offline") }, now)).toBe(true);
+    expect(alertsUnknown({ ...q, fetchStatus: "paused" }, now)).toBe(true);
+    // Still loading isn't a failure, but trying again after one that failed is (the error is cleared meanwhile).
+    expect(alertsUnknown({ ...q, fetchStatus: "fetching" }, now)).toBe(false);
+    expect(alertsUnknown({ ...q, fetchStatus: "fetching", errorUpdateCount: 1 }, now)).toBe(true);
+  });
+
+  it("allows a failed refresh for ten minutes", () => {
+    expect(alertsUnknown({ ...loaded, error: new Error("busy"), dataUpdatedAt: now - 5 * 60_000 }, now)).toBe(false);
+    expect(alertsUnknown({ ...loaded, error: new Error("busy"), dataUpdatedAt: now - 11 * 60_000 }, now)).toBe(true);
+    // An old list that isn't failing (a tab just brought back) is about to refresh.
+    expect(alertsUnknown({ ...loaded, dataUpdatedAt: now - 60 * 60_000 }, now)).toBe(false);
+  });
+});
+
+describe("inEffect", () => {
+  it("drops warnings that have ended, and hands back the same list when none have", () => {
+    const now = Date.UTC(2026, 11, 21, 18);
+    const at = (id: string, min: number | null) => ({ id, expires: min == null ? undefined : new Date(now + min * 60_000).toISOString() }) as unknown as WeatherAlert;
+    const list = [at("a", 10), at("b", null)];
+    expect(inEffect(list, now)).toBe(list);
+    expect(inEffect([...list, at("c", -1)], now).map((a) => a.id)).toEqual(["a", "b"]);
   });
 });

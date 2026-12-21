@@ -115,7 +115,7 @@ export class RadarLayerManager {
     this.crossfadeMs = opts.crossfadeMs ?? 0;
     this.crisp = opts.crisp ?? false;
     map.on("sourcedata", this.onData);
-    map.on("idle", this.onData);
+    map.on("idle", this.onIdle);
     map.on("error", this.onError);
     map.on("movestart", this.onMoveStart);
     map.on("moveend", this.onMoveEnd);
@@ -201,7 +201,7 @@ export class RadarLayerManager {
     this.frames = [];
     this.visibleId = null;
     this.map.off("sourcedata", this.onData);
-    this.map.off("idle", this.onData);
+    this.map.off("idle", this.onIdle);
     this.map.off("error", this.onError);
     this.map.off("movestart", this.onMoveStart);
     this.map.off("moveend", this.onMoveEnd);
@@ -254,6 +254,18 @@ export class RadarLayerManager {
       this.map.addLayer(this.sweeps, beforeId && this.map.getLayer(beforeId) ? beforeId : undefined);
     }
     return this.sweeps;
+  }
+
+  /**
+   * After the GPU drops everything (a driver reset, too many maps open),
+   * MapLibre brings its own layers back but not a custom one: put a fresh one in.
+   */
+  private restoreSweeps() {
+    if (!this.sweeps || this.map.getLayer(this.sweeps.id)) return;
+    this.sweeps = null;
+    const layer = this.sweepLayer();
+    layer.setFrames(new Map(this.frames.flatMap((f) => (f.sweep ? [[f.id, f.sweep] as const] : []))));
+    layer.show(this.frames.find((f) => f.id === this.visibleId)?.sweep ? this.visibleId : null);
   }
 
   /** Decoded frames are on the GPU as soon as they're in the loop (uploaded on the next draw). */
@@ -314,6 +326,12 @@ export class RadarLayerManager {
   };
 
   private readonly onData = () => this.scheduleStatus();
+
+  private readonly onIdle = () => {
+    if (this.destroyed) return;
+    this.restoreSweeps();
+    this.scheduleStatus();
+  };
 
   /** Tile 404s (e.g. outside coverage) are expected; don't spam the console. */
   private readonly onError = (e: unknown) => {

@@ -70,7 +70,7 @@ export const LIB: Record<string, string> = {
   // ─── alerting/engine.ts (notifications) ────────────────────────────────────
   "{event}: {place}": "{event}: {place}",
   "Particularly dangerous situation.": "Situación particularmente peligrosa.",
-  "Until {time}.": "Hasta las {time}.",
+  "Until {time}.": "Hasta {time}.",
   Observed: "Observado",
   "Tornado possible": "Posible tornado",
   Considerable: "Considerable",
@@ -472,6 +472,8 @@ export const LIB: Record<string, string> = {
   "Couldn't get a current location fix. Try again with a clear view of the sky.":
     "No se pudo obtener tu ubicación actual. Intenta de nuevo con vista despejada al cielo.",
   "Location permission denied": "Permiso de ubicación denegado",
+  "Couldn't get your location": "No se pudo obtener tu ubicación",
+  "Geolocation isn't available in this browser": "La ubicación no está disponible en este navegador",
   "No long-record weather station near this location (US only)":
     "No hay una estación meteorológica con registro largo cerca de este lugar (solo EE. UU.)",
   "Forecaster notes are only available in the US": "Las notas del pronosticador solo están disponibles en EE. UU.",

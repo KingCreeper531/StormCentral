@@ -33,6 +33,7 @@ export function UserMenu() {
   const qc = useQueryClient();
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const [signOutFailed, setSignOutFailed] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelId = useId();
@@ -70,9 +71,18 @@ export function UserMenu() {
   const close = () => setOpen(false);
 
   const signOut = async () => {
-    await fetch("/api/auth/logout", { method: "POST" });
+    const ok = await fetch("/api/auth/logout", { method: "POST" }).then(
+      (r) => r.ok,
+      () => false,
+    );
+    // Still signed in on the server: saying otherwise would leave the account open on a shared computer.
+    if (!ok) return setSignOutFailed(true);
     qc.setQueryData(qk.session, null);
+    // Members-only map layers go with the session.
+    void qc.resetQueries({ queryKey: qk.chasers });
+    void qc.resetQueries({ queryKey: qk.spotterWarnings });
     void qc.invalidateQueries({ queryKey: ["posts"] });
+    setSignOutFailed(false);
     setOpen(false);
   };
 
@@ -169,6 +179,11 @@ export function UserMenu() {
                 <button type="button" onClick={signOut} className={ITEM}>
                   <LogOut className="size-4 shrink-0" aria-hidden /> {t("Sign out")}
                 </button>
+                {signOutFailed && (
+                  <p role="alert" className="px-2.5 pb-1.5 text-xs text-nogo">
+                    {t("Couldn't sign out. Check your connection and try again.")}
+                  </p>
+                )}
               </>
             ) : (
               <>

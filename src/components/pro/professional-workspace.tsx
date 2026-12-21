@@ -114,6 +114,7 @@ export function ProfessionalWorkspace({
   // in a window of its own, the first radar panel there, whose window then sets the timeline.
   const local = panes.filter((p) => !popped.has(p.id));
   const basisAway = !local.length;
+  const followed = popped.size > 0;
   const lead = basisAway ? panes : local;
   const basisId = (lead.find((p) => !isSatellite(p.product)) ?? lead[0])!.id;
   // Pop-out: its panel sets the timeline (the workspace said so).
@@ -153,6 +154,11 @@ export function ProfessionalWorkspace({
     if (popout) return;
     let timer: ReturnType<typeof setTimeout>;
     const tick = () => {
+      // Hidden, with no panel in another window: hold the frame, nobody's watching.
+      if (document.hidden && !followed) {
+        timer = setTimeout(tick, 1000);
+        return;
+      }
       const s = sync.getState();
       let delay = 400;
       if (s.playing && s.timeline.length > 1) {
@@ -165,7 +171,7 @@ export function ProfessionalWorkspace({
     };
     timer = setTimeout(tick, 400);
     return () => clearTimeout(timer);
-  }, [sync, speed, popout]);
+  }, [sync, speed, popout, followed]);
 
   const step = useCallback(
     (d: number) => {
@@ -313,7 +319,7 @@ export function ProfessionalWorkspace({
     }),
     [sync, setVector, addToaPoint, t],
   );
-  const ctx = useMemo<ProContext>(() => ({ sync, probes, tools }), [sync, probes, tools]);
+  const ctx = useMemo<ProContext>(() => ({ sync, probes, tools, followed: followed || !!popout }), [sync, probes, tools, followed, popout]);
 
   const motion = useMemo(() => (vector?.b ? stormMotion(vector.a, vector.b) : null), [vector]);
   const shapes = useMemo<ToolShapes>(

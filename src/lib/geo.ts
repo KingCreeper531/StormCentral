@@ -44,6 +44,11 @@ export function compassPoint(deg: number): (typeof COMPASS)[number] {
   return COMPASS[i] as (typeof COMPASS)[number];
 }
 
+/** Items measured from `p` again, nearest first: feeds measure from a rounded point, so neighbours can share their answers. */
+export function measuredFrom<T extends LatLon & { distanceKm: number }>(items: readonly T[], p: LatLon): T[] {
+  return items.map((i) => ({ ...i, distanceKm: haversineKm(p, i) })).sort((a, b) => a.distanceKm - b.distanceKm);
+}
+
 type Ring = ReadonlyArray<readonly [number, number] | readonly number[]>;
 
 /** Ray-casting point-in-ring (ring may be open or closed). */
@@ -76,14 +81,39 @@ export function geometryContains(geometry: PolygonalGeometry | null | undefined,
   return false;
 }
 
-/** Distance (km) from p to the nearest vertex of a polygonal geometry — cheap proximity proxy. */
+/** The longitude nearest `ref` (within 180°) that means the same place, so nothing jumps at the date line. */
+const nearLon = (lon: number, ref: number) => lon - 360 * Math.round((lon - ref) / 360);
+
+/** The point `f` (0–1) of the way from a to b, straight on the map: for short stretches. */
+export function interpolate(a: LatLon, b: LatLon, f: number): LatLon {
+  const lon = a.lon + (nearLon(b.lon, a.lon) - a.lon) * f;
+  return { lat: a.lat + (b.lat - a.lat) * f, lon: nearLon(lon, 0) };
+}
+
+/** Distance (km) from p to the nearest point of the segment a–b. */
+function distanceToSegmentKm(p: LatLon, a: LatLon, b: LatLon): number {
+  // The nearest point is found on a flat map centred on p, then measured properly.
+  const k = Math.cos(toRad(p.lat));
+  const ax = (nearLon(a.lon, p.lon) - p.lon) * k;
+  const ay = a.lat - p.lat;
+  const bx = (nearLon(b.lon, p.lon) - p.lon) * k;
+  const by = b.lat - p.lat;
+  const len2 = (bx - ax) ** 2 + (by - ay) ** 2;
+  const f = len2 === 0 ? 0 : Math.min(1, Math.max(0, -(ax * (bx - ax) + ay * (by - ay)) / len2));
+  return haversineKm(p, interpolate(a, b, f));
+}
+
+/** Distance (km) from p to the nearest edge of a polygonal geometry; 0 inside it. */
 export function distanceToGeometryKm(geometry: PolygonalGeometry, p: LatLon): number {
   if (geometryContains(geometry, p)) return 0;
   const polys = geometry.type === "Polygon" ? [geometry.coordinates] : geometry.coordinates;
   let best = Number.POSITIVE_INFINITY;
   for (const poly of polys)
-    for (const ring of poly)
-      for (const [lon, lat] of ring as [number, number][]) best = Math.min(best, haversineKm(p, { lat, lon }));
+    for (const ring of poly as [number, number][][])
+      ring.forEach(([lon, lat], i) => {
+        const next = ring[i + 1] ?? ring[0]!;
+        best = Math.min(best, distanceToSegmentKm(p, { lat, lon }, { lat: next[1], lon: next[0] }));
+      });
   return best;
 }
 
