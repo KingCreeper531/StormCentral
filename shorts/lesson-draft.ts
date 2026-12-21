@@ -8,9 +8,10 @@
  * and must call it supported, or the line goes too.
  *
  * With --auto the draft approves itself when it passes every gate (gates()):
- * enough backed lines, few dropped, full length, and safety advice only from
- * NOAA/NWS pages. Otherwise it's saved unapproved for a person. Only approved
- * lessons are ever made into videos (kinds/lesson.ts), each in its own week.
+ * enough backed lines, few dropped, full length, the same numbers on screen as
+ * in the narration, and safety advice only from NOAA/NWS pages. Otherwise it's
+ * saved unapproved for a person. Only approved lessons are ever made into
+ * videos (kinds/lesson.ts), each in its own week.
  *
  * Run by the "Draft a Radar School lesson" workflow:
  *   npx tsx shorts/lesson-draft.ts --topic "radar velocity" --id velocity [--urls a,b] [--auto]
@@ -23,7 +24,7 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { ANTHROPIC_API, ANTHROPIC_VERSION } from "./anthropic";
-import { CASES, nextFreeWeek, timeline, validLesson, type Lesson } from "./kinds/lesson";
+import { CASES, nextFreeWeek, timeline, unspokenNumbers, validLesson, type Lesson } from "./kinds/lesson";
 import { checkEvidence, NOAA_RADAR, pages, relevant, wikipedia, type Evidence, type Source } from "./research";
 
 const env = process.env;
@@ -211,11 +212,13 @@ export function gates(checked: Checked[], lesson: Lesson): Gate[] {
   const droppedShare = claims.length ? (claims.length - kept.length) / claims.length : 1;
   const unsafe = kept.filter((x) => SAFETY.test(x.beat.say) && !(x.evidence?.quotes ?? []).some((q) => q.source.kind === "noaa"));
   const minutes = timeline(lesson).end / 60;
+  const unspoken = unspokenNumbers(lesson);
   return [
     { name: "Enough backed lines", ok: kept.length >= 14, detail: `${kept.length} factual lines kept (need 14)` },
     { name: "Few lines dropped", ok: droppedShare <= 0.3, detail: `${Math.round(droppedShare * 100)}% of factual lines dropped (at most 30%)` },
     { name: "Every kept line backed and reviewed", ok: kept.every((x) => x.evidence?.verdict === "supported" && x.review === "supported"), detail: "quote found word for word and the second model agreed" },
     { name: "Safety advice only from NOAA/NWS", ok: unsafe.length === 0, detail: unsafe.length ? unsafe.map((x) => `"${x.beat.say}"`).join("; ") : "none from other sources" },
+    { name: "Screen and narrator say the same numbers", ok: unspoken.length === 0, detail: unspoken.join("; ") || "every number on screen is spoken" },
     { name: "Full length", ok: minutes >= 4, detail: `${minutes.toFixed(1)} minutes (need 4)` },
     { name: "Enough chapters", ok: lesson.chapters.length >= 5, detail: `${lesson.chapters.length} chapters including introduction and recap (need 5)` },
   ];

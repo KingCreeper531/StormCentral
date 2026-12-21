@@ -1,10 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { narration } from "../narration";
 import type { Screens } from "../app-capture";
-import { draftedLessons, LESSONS, lessonVideo, nextFreeWeek, pickLesson, screensIn, SERIES_START, seriesWeek, stamp, timeline, validLesson, type StormSpec } from "./lesson";
+import { draftedLessons, LESSONS, lessonVideo, nextFreeWeek, pickLesson, screensIn, SERIES_START, seriesWeek, stamp, timeline, unspokenNumbers, validLesson, type StormSpec } from "./lesson";
 
 const WEEK = 7 * 86_400_000;
-const numbers = (s: string) => (s.match(/\d+(?:[.,]\d+)*/g) ?? []).map((n) => n.replace(/,/g, ""));
 
 describe("Radar School lessons", () => {
   for (const [i, lesson] of LESSONS.entries()) {
@@ -41,11 +40,7 @@ describe("Radar School lessons", () => {
       });
 
       it("keeps the screen and the narrator saying the same numbers", () => {
-        for (const ch of lesson.chapters)
-          for (const b of ch.beats) {
-            const said = numbers(b.say);
-            for (const n of [...numbers(b.caption ?? ""), ...numbers(b.bullet ?? "")]) expect(said, `${b.caption ?? b.bullet} vs "${b.say}"`).toContain(n);
-          }
+        expect(unspokenNumbers(lesson)).toEqual([]);
       });
 
       it("keeps on-screen text short enough to read", () => {
@@ -72,6 +67,25 @@ describe("Radar School lessons", () => {
       });
     });
   }
+});
+
+describe("unspokenNumbers", () => {
+  const beat = (say: string, caption?: string, bullet?: string) => unspokenNumbers({ chapters: [{ title: "A", beats: [{ say, caption, bullet, visual: { type: "title" } }] }] });
+
+  it("counts a number the narrator says as a word", () => {
+    expect(beat("ZDR is usually near or below zero dB.", "ZDR", "Debris: ZDR near or below 0 dB")).toEqual([]);
+    expect(beat("Echoes above fifty-five dBZ often mean hail.", "55 dBZ")).toEqual([]);
+    expect(beat("Most debris heavier than one pound isn't moved very far.", "Over 1 lb: usually stays close")).toEqual([]);
+  });
+
+  it("leaves words on screen alone", () => {
+    expect(beat("Click the core, step the loop, and click it again.", "Storm vector: two clicks")).toEqual([]);
+  });
+
+  it("catches a number only the screen has", () => {
+    expect(beat("Echoes above 50 dBZ often mean hail.", "Hail: 55 dBZ")).toHaveLength(1);
+    expect(beat("ZDR is usually low.", "ZDR", "ZDR near 0 dB")[0]).toMatch(/^0 on screen/);
+  });
 });
 
 describe("pickLesson", () => {
