@@ -3,9 +3,10 @@
 import { MapPin, Megaphone, Search, Settings } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useSyncExternalStore } from "react";
 import { useFit } from "@/hooks/use-fit";
 import { useT } from "@/lib/i18n/use-t";
-import { COMMUNITY_ENABLED } from "@/lib/platform";
+import { appleKeyboard, COMMUNITY_ENABLED } from "@/lib/platform";
 import { cn } from "@/lib/utils";
 import { useAppStore } from "@/store/app-store";
 import { Button } from "../ui/button";
@@ -13,6 +14,8 @@ import { GUTTER } from "./chrome";
 import { ModeSwitcher } from "./mode-switcher";
 import { UnitsToggle } from "./units-toggle";
 import { UserMenu } from "./user-menu";
+
+const never = () => () => {};
 
 /**
  * Fixed, solid top bar (`--topbar-h`). Phones: logo, location/search,
@@ -24,6 +27,7 @@ import { UserMenu } from "./user-menu";
 export function TopBar() {
   const t = useT();
   const row = useFit<HTMLDivElement>(2);
+  const apple = useSyncExternalStore(never, appleKeyboard, () => false);
   const location = useAppStore((s) => s.location);
   // GPS without a town name is stored as "My location".
   const placeName = location.name === "My location" ? t("My location") : location.name;
@@ -55,7 +59,7 @@ export function TopBar() {
           <MapPin className="size-4 shrink-0 text-ink-3" aria-hidden />
           <span className="min-w-0 flex-1 truncate font-medium text-ink">{placeName}</span>
           <Search className="size-3.5 shrink-0 text-ink-3 lg:hidden" aria-hidden />
-          <kbd className="hidden rounded-[4px] border border-line px-1 font-mono text-[11px] leading-4 text-ink-3 lg:inline">⌘K</kbd>
+          <kbd className="hidden rounded-[4px] border border-line px-1 font-mono text-[11px] leading-4 whitespace-nowrap text-ink-3 lg:inline">{apple ? "⌘K" : "Ctrl K"}</kbd>
         </button>
 
         <ModeSwitcher className="-mb-px hidden self-stretch md:flex" />

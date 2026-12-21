@@ -23,6 +23,9 @@ export const GITHUB_REPO = process.env.NEXT_PUBLIC_GITHUB_REPO || "KingCreeper53
 /** Added to the Android app's user agent (capacitor.config.ts appendUserAgent). */
 export const APP_USER_AGENT = "StormCentralApp";
 
+/** The ⌘ key, not Ctrl, is the one for shortcuts. */
+export const appleKeyboard = () => typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
+
 /**
  * True inside the Android app's web view even where Capacitor's bridge isn't
  * (the backup server it falls back to), so the app's native features aren't

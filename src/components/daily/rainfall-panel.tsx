@@ -151,7 +151,7 @@ export function RainfallPanel({ f, now, className }: { f: Forecast; now: number;
       ) : (
         <>
           <div className="grid grid-cols-3 gap-x-4 gap-y-3 sm:grid-cols-6 lg:grid-cols-3 xl:grid-cols-6">
-            <Total label={t("Today")} mm={totals.today} strong />
+            <Total label={t("Today so far")} mm={totals.today} strong />
             <Total label={t("Past 24 h")} mm={totals.last24h} strong />
             <Total label={t("Past 7 days")} mm={totals.last7d} strong />
             <Total label={t("Past hour")} mm={totals.lastHour} />

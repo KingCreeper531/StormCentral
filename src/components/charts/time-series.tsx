@@ -55,8 +55,8 @@ interface Props {
   legend?: boolean;
   ariaLabel: string;
   className?: string;
-  /** Label every Nth timestamp instead of choosing round local hours. */
-  tickEvery?: number;
+  /** Each value is the total of this long BEFORE its time: its bar covers that stretch of the axis, which starts "Now". */
+  slotMs?: number;
 }
 
 const PAD = { top: 10, right: 10, bottom: 22, left: 38 };
@@ -153,7 +153,7 @@ export function TimeSeriesChart({
   legend,
   ariaLabel,
   className,
-  tickEvery,
+  slotMs = 0,
 }: Props) {
   const t = useT();
   const [ref, { width }] = useMeasure<HTMLDivElement>();
@@ -194,13 +194,16 @@ export function TimeSeriesChart({
   const { t0, t1, innerW } = geo;
   const xTicks = useMemo(() => {
     if (compact || !times.length) return [];
-    if (tickEvery || t1 <= t0) {
+    if (t1 <= t0) {
       const fmt = fmtIn(timeZone, { hour: "numeric" }, t.locale);
-      return times.filter((_, i) => i % (tickEvery || 1) === 0).map((at) => ({ t: at, label: fmt.format(at) }));
+      return times.map((at) => ({ t: at, label: fmt.format(at) }));
     }
     // Round local hours (or midnights) spaced by time, at least ~64 px apart.
-    return timeTicks(t0, t1, Math.max(2, Math.floor(innerW / 64)), timeZone, t.locale);
-  }, [times, compact, t0, t1, innerW, timeZone, tickEvery, t]);
+    const hours = timeTicks(t0 - slotMs, t1, Math.max(2, Math.floor(innerW / 64)), timeZone, t.locale);
+    if (!slotMs) return hours;
+    const start = t0 - slotMs;
+    return [...((hours[0]?.t ?? Infinity) - start >= 2 * slotMs ? [{ t: start, label: t("Now") }] : []), ...hours];
+  }, [times, compact, t0, t1, innerW, timeZone, slotMs, t]);
 
   const thresholdLabels =
     compact || width <= 0
@@ -310,7 +313,7 @@ export function TimeSeriesChart({
               </g>
             ))}
             {xTicks.map(({ t: at, label }) => {
-              const x = geo.sx(at);
+              const x = geo.sx(at + slotMs / 2); // a bar is centred on its slot, half of one before its time
               // Keep a tick at the right edge inside the plot instead of half-clipped.
               return (
                 <text key={at} x={x} y={height - 6} textAnchor={x > width - pad.right - 12 ? "end" : "middle"} className="fill-ink-3 text-[10px] tabular">
@@ -455,7 +458,7 @@ export function TimeSeriesChart({
             className="pointer-events-none absolute top-0 z-10 w-max rounded-[var(--radius-control)] border border-line bg-surface-1 px-2.5 py-1.5 text-xs"
             style={tipStyle}
           >
-            <p className="mb-1 truncate text-ink-3 tabular">{fmtTime.format(times[hover]!)}</p>
+            <p className="mb-1 truncate text-ink-3 tabular">{slotMs ? fmtTime.formatRange(times[hover]! - slotMs, times[hover]!) : fmtTime.format(times[hover]!)}</p>
             {keyed.map((s) => {
               const v = s.values[hover];
               const lo = s.kind === "range" ? s.lower?.[hover] : null;

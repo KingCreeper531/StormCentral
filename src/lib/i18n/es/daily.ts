@@ -18,6 +18,10 @@ export const DAILY: Record<string, string> = {
   // ─── nowcast-card.tsx ──────────────────────────────────────────────────────
   "No precipitation expected in the next 3 hours": "No se espera precipitación en las próximas 3 horas",
   "{what} ending in about {n} min": "{what}, termina en unos {n} min",
+  "{what} now, heavier in about {n} min, over in about {m} min": "{what} ahora, más fuerte en unos {n} min, termina en unos {m} min",
+  "{what} now, lighter in about {n} min, over in about {m} min": "{what} ahora, más débil en unos {n} min, termina en unos {m} min",
+  "{what} now, heavier in about {n} min": "{what} ahora, más fuerte en unos {n} min",
+  "{what} now, lighter in about {n} min": "{what} ahora, más débil en unos {n} min",
   "{what} continuing for the next few hours": "{what} durante las próximas horas",
   "{what} starting in a few minutes": "{what} en pocos minutos",
   "{what} starting in about {n} min": "{what} en unos {n} min",
@@ -54,6 +58,7 @@ export const DAILY: Record<string, string> = {
   "Air quality (US AQI)": "Calidad del aire (AQI de EE. UU.)",
   "No data": "Sin datos",
   "Precipitation today": "Precipitación hoy",
+  "Today so far": "Hoy hasta ahora",
   "{pct} chance": "{pct} de probabilidad",
   "Tomorrow {amount}": "Mañana {amount}",
   "{h} h {m} min of daylight": "{h} h {m} min de luz del día",

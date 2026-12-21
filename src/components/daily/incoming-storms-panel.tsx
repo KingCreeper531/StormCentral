@@ -44,7 +44,8 @@ export function IncomingStormsPanel({ now, timeZone }: { now: number; timeZone?:
   return (
     <Panel
       title={<span className="whitespace-normal">{title}</span>}
-      subtitle={t("From radar storm tracking; follow official warnings")}
+      // All of it, however narrow: the last words are the ones that matter.
+      subtitle={<span className="whitespace-normal">{t("From radar storm tracking; follow official warnings")}</span>}
       action={
         <Button size="sm" variant="ghost" onClick={() => setMode("severe")}>
           <MapIcon className="size-4" aria-hidden />

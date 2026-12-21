@@ -26,6 +26,18 @@ describe("rainOutlook", () => {
     expect(rainOutlook(times, times.map(() => 0.2), NOW)).toMatchObject({ state: "wet", endsInMin: null });
   });
 
+  it("says when it turns heavier, not that heavy rain is ending", () => {
+    // Light now, heavy for half an hour, a last light quarter.
+    const p = times.map((_, i) => [0.4, 7.6, 6.1, 0.3][i] ?? 0);
+    expect(rainOutlook(times, p, NOW)).toMatchObject({ state: "wet", intensity: "heavy", current: "light", heavierInMin: 14, easesInMin: null, endsInMin: 59 });
+    // Heavy now, lighter from the third slot on.
+    const q = times.map((_, i) => [4, 5, 0.4, 0.3][i] ?? 0);
+    expect(rainOutlook(times, q, NOW)).toMatchObject({ current: "heavy", heavierInMin: null, easesInMin: 29, endsInMin: 59 });
+    // The same all along, or not raining yet: nothing to add.
+    expect(rainOutlook(times, times.map(() => 0.2), NOW)).toMatchObject({ current: "light", heavierInMin: null, easesInMin: null });
+    expect(rainOutlook(times, times.map((_, i) => [0, 0.2, 5][i] ?? 0), NOW)).toMatchObject({ state: "starting", current: null, heavierInMin: null, easesInMin: null });
+  });
+
   it("returns null when the forecast is over", () => {
     expect(rainOutlook(times, times.map(() => 1), (T0 + 13 * 900) * 1000)).toBeNull();
   });

@@ -5,7 +5,7 @@
  */
 import type { StormCell } from "./feeds/storm-cells";
 import { cellEta, cellHeading, cellSeverity, type CellLevel } from "./feeds/storm-parse";
-import { haversineKm, type LatLon } from "./geo";
+import { destination, haversineKm, type LatLon } from "./geo";
 
 /** A cell this strong (dBZ) counts as a thunderstorm worth knowing about even without hail or rotation. */
 export const STRONG_DBZ = 50;
@@ -19,6 +19,7 @@ export interface IncomingStorm {
   /** Epoch ms of arrival. */
   arrivesAt: number;
   level: CellLevel;
+  /** How far away it is now: moved on from where the radar last saw it, like `etaMin`. */
   distanceKm: number;
   /** Direction it moves toward, degrees, and speed in knots. */
   headingDeg: number;
@@ -29,6 +30,7 @@ export interface IncomingStorm {
   meso: number | null;
   radar: string;
   stormId: string;
+  /** Where the radar last saw it. */
   lat: number;
   lon: number;
 }
@@ -50,13 +52,15 @@ export function incomingStorms(cells: readonly StormCell[], p: LatLon, now: numb
     if (!c.motion || !isNotableCell(c)) continue;
     const eta = cellEta(c, p, { now, corridorKm: CORRIDOR_KM });
     if (eta == null) continue;
+    const headingDeg = cellHeading(c.motion);
+    const moved = (c.motion.speedKt * 1.852 * Math.max(0, now - Date.parse(c.time) || 0)) / 3_600_000;
     out.push({
       id: c.id,
       etaMin: Math.max(0, Math.round(eta)),
       arrivesAt: now + Math.round(eta * 60_000),
       level: cellSeverity(c),
-      distanceKm: Math.round(haversineKm(c, p) * 10) / 10,
-      headingDeg: Math.round(cellHeading(c.motion)),
+      distanceKm: Math.round(haversineKm(destination(c, headingDeg, moved), p) * 10) / 10,
+      headingDeg: Math.round(headingDeg),
       speedKt: Math.round(c.motion.speedKt),
       maxHailIn: c.maxHailIn,
       maxDbz: c.maxDbz,
