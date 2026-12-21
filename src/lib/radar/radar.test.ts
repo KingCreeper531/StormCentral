@@ -91,6 +91,9 @@ describe("playback", () => {
     expect(nextPlayableIndex(0, [true, false, true, false])).toBe(2);
     expect(nextPlayableIndex(3, [true, false, true, true])).toBe(0);
     expect(nextPlayableIndex(0, [false, false])).toBe(0);
+    // More than one still to come: the loop is only starting, so what's in plays round.
+    expect(nextPlayableIndex(3, [false, false, true, true, false, false])).toBe(2);
+    expect(nextPlayableIndex(3, [false, false, false, true, false, false])).toBe(3);
     expect(nextPlayableIndex(0, [])).toBe(0);
   });
 
@@ -113,7 +116,7 @@ function mockMap() {
     addSource: (id, s) => sources.set(id, s),
     removeSource: (id) => sources.delete(id),
     getSource: (id) => sources.get(id),
-    addLayer: (l) => layers.push({ id: l.id, paint: "paint" in l ? { ...l.paint } : {} }),
+    addLayer: (l) => layers.push({ id: l.id, paint: "paint" in l ? { ...l.paint, "layout:visibility": l.layout?.visibility } : {} }),
     removeLayer: (id) => layers.splice(layers.findIndex((l) => l.id === id), 1),
     getLayer: (id) => layers.find((l) => l.id === id),
     setPaintProperty: (id, k, v) => {
@@ -204,6 +207,45 @@ describe("RadarLayerManager", () => {
     expect(map.layers).toEqual([]);
   });
 
+  it("loads a few frames at a time: the one on screen, newest scans first, then the forecast", () => {
+    vi.useFakeTimers();
+    const map = mockMap();
+    const statuses: boolean[][] = [];
+    const mgr = new RadarLayerManager(map, { schedule: (fn) => fn(), onStatus: (s) => statuses.push(s.ready) });
+    const frames = [0, 5, 10, 15, 20, 25].map((m) => ({ ...frame(m), forecast: m > 15 }));
+    const loading = () => map.layers.filter((l) => l.paint["layout:visibility"] === "visible").map((l) => l.id.slice(-2)).sort();
+    const load = (...ms: number[]) => {
+      for (const m of ms) map.loaded.add(`radar-src-${frame(m).id}`);
+      map.emit("sourcedata");
+    };
+    mgr.sync(frames);
+    mgr.show(3);
+    expect(loading()).toEqual(["05", "10", "15"]);
+    // MapLibre says a hidden layer's source is loaded; it has nothing for this view.
+    load(0);
+    expect(statuses.at(-1)).toEqual([false, false, false, false, false, false]);
+    load(15);
+    expect(statuses.at(-1)).toEqual([false, false, false, true, false, false]);
+    expect(loading()).toContain("00");
+    load(5, 10);
+    expect(loading()).toHaveLength(6);
+    load(20, 25);
+    expect(statuses.at(-1)).toEqual(Array(6).fill(true));
+
+    // Stepping to a frame that's still waiting loads it at once; ones that never finish don't hold up the rest.
+    map.loaded.clear();
+    map.emit("movestart");
+    map.emit("moveend");
+    vi.advanceTimersByTime(600);
+    expect(loading()).toEqual(["05", "10", "15"]);
+    mgr.show(5);
+    expect(loading()).toEqual(["05", "10", "15", "25"]);
+    vi.advanceTimersByTime(7_000);
+    expect(loading()).toHaveLength(6);
+    mgr.destroy();
+    vi.useRealTimers();
+  });
+
   it("loads only the visible frame while the map moves, then resumes", () => {
     vi.useFakeTimers();
     const map = mockMap();
@@ -217,7 +259,7 @@ describe("RadarLayerManager", () => {
 
     map.emit("movestart");
     const vis = (suffix: string) => map.layers.find((l) => l.id.endsWith(suffix))!.paint["layout:visibility"];
-    expect([vis("00"), vis("05"), vis("10")]).toEqual(["none", "none", undefined]);
+    expect([vis("00"), vis("05"), vis("10")]).toEqual(["none", "none", "visible"]);
     expect(statuses.at(-1)).toEqual([false, false, true]);
 
     // Playback during the gesture swaps which frame is shown.

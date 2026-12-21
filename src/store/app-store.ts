@@ -284,8 +284,10 @@ export const useAppStore = create<AppState>()(
       paletteOpen: false,
       archiveAt: null,
       setArchiveAt: (archiveAt) => set({ archiveAt }),
-      setMode: (mode) => {
+      setMode: (to) => {
         const cur = get().mode;
+        // The Pro workspace only opens with Professional mode on; its link shows the radar otherwise.
+        const mode = to === "professional" && !get().professional ? "severe" : to;
         // The radar archive belongs to the radar screens: elsewhere its old warnings would show over live radar.
         if (cur !== mode) set({ mode, previousMode: cur, ...(MODES_WITH_ARCHIVE.has(mode) ? {} : { archiveAt: null }) });
       },

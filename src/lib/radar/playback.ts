@@ -24,11 +24,13 @@ export function frameDelayMs(index: number, total: number, speed: number): numbe
 export function nextPlayableIndex(current: number, ready: readonly boolean[]): number {
   const n = ready.length;
   const newestReady = ready.lastIndexOf(true);
+  const pending = n - 1 - newestReady;
   for (let step = 1; step <= n; step++) {
     const i = (current + step) % n;
     if (ready[i]) return i;
-    // Newer than everything buffered (a scan that just arrived): wait for it rather than wrap past it.
-    if (i > newestReady) return current;
+    // The newest scan has just arrived: wait for it rather than wrap past it. With more than that still to come
+    // (a loop that's only starting to load, or its forecast), play what's there.
+    if (i > newestReady && pending === 1) return current;
   }
   return current;
 }

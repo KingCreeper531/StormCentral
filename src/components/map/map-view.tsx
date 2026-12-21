@@ -3,10 +3,10 @@
 import "maplibre-gl/dist/maplibre-gl.css";
 import { AttributionControl, getVersion, Map as MlMap, NavigationControl, setWorkerUrl, type PaddingOptions, type StyleSpecification } from "maplibre-gl";
 import { createContext, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import type { BBox } from "@/lib/geo";
+import { haversineKm, type BBox } from "@/lib/geo";
 import { useResolvedTheme } from "@/hooks/use-resolved-theme";
 import { useT } from "@/lib/i18n/use-t";
-import { basemapUrl, isDarkBasemap, MAX_PITCH, resolveBasemap, START_PITCH, type BaseLayer } from "@/lib/map/style";
+import { basemapUrl, isDarkBasemap, MAX_PITCH, plainStyle, resolveBasemap, START_PITCH, type BaseLayer } from "@/lib/map/style";
 import { cn } from "@/lib/utils";
 import { useMapStyleStore } from "@/store/map-style-store";
 import { BasemapStyle } from "./basemap-style";
@@ -67,6 +67,12 @@ export const useMapContext = () => useContext(Ctx);
 
 let workerConfigured = false;
 
+/** The map glides to a new centre up to this far away, and goes straight to one farther off. */
+const GLIDE_KM = 150;
+
+/** The basemap gets this long to answer before the map goes on without it. */
+const BASEMAP_TIMEOUT_MS = 12_000;
+
 /**
  * MapLibre needs WebGL 2. Some machines don't have it (blocklisted GPU drivers,
  * VMs, remote desktop sessions) and the map constructor throws there, so probe
@@ -111,6 +117,8 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
   // A theme or basemap switch rebuilds the map on the new style, keeping the view; layers re-add themselves.
   const theme = useResolvedTheme();
   const basemapId = resolveBasemap(useMapStyleStore((s) => s.style.basemap), theme);
+  /** Counts up to build the map again, for the real basemap after a plain stand-in. */
+  const [attempt, setAttempt] = useState(0);
   const viewCb = useRef(onViewChange);
   const readyCb = useRef(onReady);
   const zoomRef = useRef(zoom);
@@ -192,6 +200,29 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
       attribWatch.observe(attrib, { attributes: true, attributeFilter: ["class"] });
     }
 
+    // The basemap's server is down, blocked or out of reach: radar and warnings go on a plain map instead of none at
+    // all, and the real one is tried again when the connection comes back.
+    let styled = false;
+    const retry = () => setAttempt((n) => n + 1);
+    const goPlain = () => {
+      if (styled) return;
+      styled = true;
+      map.setStyle(plainStyle(isDarkBasemap(basemapId)), { diff: false });
+      window.addEventListener("online", retry, { once: true });
+    };
+    const basemapTimer = setTimeout(goPlain, BASEMAP_TIMEOUT_MS);
+    // Only until there's a style: later errors (missing tiles, say) belong to the layers.
+    const onStyleError = (e: { error: unknown }) => {
+      console.error("[map] basemap:", e.error);
+      goPlain();
+    };
+    map.once("styledata", () => {
+      styled = true;
+      clearTimeout(basemapTimer);
+      map.off("error", onStyleError);
+    });
+    map.on("error", onStyleError);
+
     const emitView = () => {
       const b = map.getBounds();
       viewCb.current?.({ west: b.getWest(), south: b.getSouth(), east: b.getEast(), north: b.getNorth() }, map.getZoom());
@@ -217,6 +248,8 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
 
     return () => {
       attribWatch?.disconnect();
+      clearTimeout(basemapTimer);
+      window.removeEventListener("online", retry);
       const c = map.getCenter();
       lastView.current = { center: [c.lng, c.lat], zoom: map.getZoom(), bearing: map.getBearing(), pitch: map.getPitch(), padding: map.getPadding() };
       setLoaded(UNLOADED);
@@ -225,15 +258,19 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
     };
     // The map is created once per style; centre changes are applied imperatively below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [interactive, supported, basemapId]);
+  }, [interactive, supported, basemapId, attempt]);
 
   useEffect(() => {
     const map = ctx.map;
     if (!map || !follow) return;
     if (followed.current.lat === center.lat && followed.current.lon === center.lon) return;
     followed.current = { lat: center.lat, lon: center.lon };
-    map.flyTo({ center: [center.lon, center.lat], zoom: Math.max(map.getZoom(), zoomRef.current), speed: 1.4, essential: true });
-  }, [ctx.map, center.lat, center.lon, follow]);
+    const to = { center: [center.lon, center.lat] as [number, number], zoom: Math.max(map.getZoom(), zoomRef.current) };
+    const c = map.getCenter();
+    // Straight there: flying across the country takes seconds, and loads radar for everywhere on the way.
+    if (haversineKm({ lat: c.lat, lon: c.lng }, center) > GLIDE_KM) map.jumpTo(to);
+    else map.easeTo({ ...to, duration: 500 });
+  }, [ctx.map, center, follow]);
 
   return (
     <Ctx.Provider value={ctx}>

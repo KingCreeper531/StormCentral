@@ -35,6 +35,37 @@ interface Ctx {
   now: number;
 }
 
+/**
+ * While a place's forecast loads: the panels that don't need it, and the
+ * space the biggest others will take. They keep their place on the page, so
+ * the radar map moves to the new town instead of being built again.
+ */
+const LOADING: Partial<Record<DailyPanelId, (now: number) => React.ReactNode>> = {
+  hero: () => <LoadingHero />,
+  hourly: () => <Skeleton className="h-96" />,
+  radar: (now) => <RadarPreview now={now} />,
+  conditions: () => <Skeleton className="h-72" />,
+  outlook: () => <Skeleton className="h-96" />,
+  sunmoon: () => <Skeleton className="h-48" />,
+  notes: (now) => <ForecasterNotesPanel now={now} />,
+  reports: (now) => <NearbyReports now={now} />,
+};
+/** Of those, what still works when the forecast can't be loaded. */
+const WITHOUT_FORECAST: ReadonlySet<DailyPanelId> = new Set(["radar", "notes", "reports"]);
+
+/** The new place's name at once, with room for its weather. */
+function LoadingHero() {
+  const t = useT();
+  const name = useAppStore((s) => s.location.name);
+  return (
+    <div className="py-1 sm:py-3">
+      <p className="truncate text-sm text-ink-2">{name === "My location" ? t(name) : name}</p>
+      <Skeleton className="mt-2 h-20 w-44 sm:h-24" />
+      <Skeleton className="mt-3 h-14 w-60 max-w-full" />
+    </div>
+  );
+}
+
 /** Every Daily panel by id. Panels size to their column; several render nothing when they don't apply. */
 const RENDER: Record<DailyPanelId, (c: Ctx) => React.ReactNode> = {
   storms: ({ f, now }) => <IncomingStormsPanel now={now} timeZone={f.timezone} />,
@@ -121,28 +152,18 @@ export function DailyMode() {
   const [editing, setEditing] = useState(false);
   const f = forecast.data;
 
-  if (forecast.error && !f) return <ErrorNote error={forecast.error} what="the forecast" />;
-  if (!f)
-    return (
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12" aria-busy="true">
-        <Skeleton className="h-48 lg:col-span-7" />
-        <Skeleton className="h-44 lg:col-span-5 lg:self-end" />
-        <Skeleton className="h-96 lg:col-span-7" />
-        <Skeleton className="h-80 lg:col-span-5 lg:h-auto" />
-      </div>
-    );
-
-  const ctx: Ctx = { f, air: air.data, now };
+  const failed = !f && forecast.errorUpdateCount > 0;
+  const ctx: Ctx | null = f ? { f, air: air.data, now } : null;
   const usable = layout.filter(available);
   const visible = usable.filter((x) => !x.hidden);
   const hidden = usable.filter((x) => x.hidden);
   // A panel that fails hides itself; the rest keeps working. Each retries on a new place.
-  const place = `${f.lat},${f.lon}`;
+  const place = f ? `${f.lat},${f.lon}` : "loading";
 
   const panel = (item: DailyItem) => {
     const body = (
       <PanelBoundary name={panelInfo(item.id).label} resetKey={place}>
-        {RENDER[item.id](ctx)}
+        {ctx ? RENDER[item.id](ctx) : failed && !WITHOUT_FORECAST.has(item.id) ? null : LOADING[item.id]?.(now)}
       </PanelBoundary>
     );
     if (!editing) return <div key={item.id} className="min-w-0 empty:hidden">{body}</div>;
@@ -154,8 +175,8 @@ export function DailyMode() {
   };
 
   return (
-    <div className="flex flex-col gap-4">
-      <ForecastSourceBar f={f} />
+    <div className="flex flex-col gap-4" aria-busy={!f && !failed}>
+      {f ? <ForecastSourceBar f={f} /> : failed ? <ErrorNote error={forecast.error} what="the forecast" /> : <Skeleton className="h-9 w-80 max-w-full self-end" />}
       {editing && (
         <div className="surface sticky top-[calc(var(--topbar-h)+8px)] z-30 p-3 shadow-lg sm:p-4">
           <div className="flex flex-wrap items-center gap-2">

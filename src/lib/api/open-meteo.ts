@@ -15,6 +15,9 @@ const FORECAST_URL = "https://api.open-meteo.com/v1/forecast";
 const AIR_URL = "https://air-quality-api.open-meteo.com/v1/air-quality";
 const GEOCODE_URL = "https://geocoding-api.open-meteo.com/v1/search";
 
+/** What picking a new place talks to first: the place search, then its forecast. */
+export const PLACE_HOSTS = [GEOCODE_URL, FORECAST_URL].map((u) => new URL(u).origin);
+
 type Series = (number | null)[];
 
 const HOURLY_VARS = {

@@ -4,7 +4,8 @@ import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bookmark, BookmarkCheck, Crosshair, MapPin, Search } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
-import { searchPlaces, type Place } from "@/lib/api/open-meteo";
+import { preconnect } from "react-dom";
+import { PLACE_HOSTS, searchPlaces, type Place } from "@/lib/api/open-meteo";
 import { useDialogFocus } from "@/hooks/use-dialog-focus";
 import { useGeolocate } from "@/hooks/use-geolocate";
 import { useHotkeys } from "@/hooks/use-hotkeys";
@@ -140,7 +141,10 @@ export function CommandPalette() {
   };
 
   useEffect(() => {
-    if (open) requestAnimationFrame(() => inputRef.current?.focus());
+    if (!open) return;
+    requestAnimationFrame(() => inputRef.current?.focus());
+    // Connect now to what the search and the new place's weather come from, so neither waits for that later.
+    for (const host of PLACE_HOSTS) preconnect(host, { crossOrigin: "anonymous" });
   }, [open]);
 
   const status = !term.trim()

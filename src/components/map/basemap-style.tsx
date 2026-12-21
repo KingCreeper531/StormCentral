@@ -8,6 +8,7 @@ import {
   countyLineWidth,
   hillshadePaint,
   insertionPoints,
+  isPlain,
   MAX_PITCH,
   skyFor,
   START_PITCH,
@@ -83,8 +84,8 @@ export function BasemapStyle({ allow3d }: { allow3d: boolean }) {
     for (const [prop, value] of Object.entries(hillshadePaint(shade, dark))) map.setPaintProperty(HILLSHADE, prop as PaintProp, value as never);
   }, [map, shade, dark]);
 
-  // County lines when zoomed out, handing over to the basemap's own at its county zoom.
-  const allCounties = style.counties.show === "always";
+  // County lines when zoomed out, handing over to the basemap's own at its county zoom. On a plain map they're all there is.
+  const allCounties = style.counties.show === "always" || (isPlain(baseLayers) && style.counties.show !== "off");
   useEffect(() => {
     if (!mapAlive(map) || !allCounties) return;
     let alive = true;

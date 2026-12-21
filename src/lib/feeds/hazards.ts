@@ -463,6 +463,36 @@ const SOURCES: { id: AlertSource; ttl: number; load: () => Promise<WeatherAlert[
 
 /** As for the storm-based warnings (feeds/alerts.ts), with a little more room: these products change more slowly. */
 const STALE = { staleMs: typeof window === "undefined" ? 6 * 60_000 : 0 };
+/**
+ * How long an answer waits for each source, so one that is down doesn't keep everyone from the rest of the map. It goes
+ * on loading meanwhile and is in the next answer. One that failed or was late last time gets only a moment.
+ */
+const PATIENCE_MS = { nws: 20_000, others: 10_000 };
+const LATE_PATIENCE_MS = 1_500;
+const late = new Set<AlertSource>();
+
+function within(id: AlertSource, load: Promise<WeatherAlert[]>): Promise<WeatherAlert[]> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(
+      () => {
+        late.add(id);
+        reject(new Error(`${id} is taking too long`));
+      },
+      late.has(id) ? LATE_PATIENCE_MS : id === "nws" ? PATIENCE_MS.nws : PATIENCE_MS.others,
+    );
+    load
+      .then((alerts) => {
+        late.delete(id);
+        resolve(alerts);
+      })
+      .catch((err: unknown) => {
+        late.add(id);
+        reject(err);
+      })
+      .finally(() => clearTimeout(timer));
+  });
+}
+
 /** The last answer for each set of sources, with the lists it was put together from. */
 const answers = new Map<string, { parts: WeatherAlert[][]; data: HazardsResponse }>();
 
@@ -479,7 +509,7 @@ export const hazardsFeed: Feed<HazardsResponse> = {
   async load(sp) {
     const wanted = new Set((sp.get("sources") ?? "nws,spc,wpc,eccc,dwd").split(",").map((s) => s.trim()));
     const picked = SOURCES.filter((s) => wanted.has(s.id));
-    const results = await Promise.allSettled(picked.map((s) => cached(`hazards:${s.id}`, s.ttl, s.load, STALE)));
+    const results = await Promise.allSettled(picked.map((s) => within(s.id, cached(`hazards:${s.id}`, s.ttl, s.load, STALE))));
     const failed: AlertSource[] = [];
     const parts: WeatherAlert[][] = [];
     results.forEach((r, i) => {
