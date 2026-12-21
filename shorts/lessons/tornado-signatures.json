@@ -1,0 +1,449 @@
+{
+  "id": "tornado-signatures",
+  "title": "Tornado Signatures on Radar: TVS, Debris Balls and Correlation Coefficient",
+  "youtube": "How to Spot a Tornado on Radar: TVS, Debris Ball and Correlation Coefficient | Radar School",
+  "summary": "This lesson shows how radar can point to a tornado. First comes the rotation pattern called a tornado vortex signature, then the debris ball, a sign that a tornado may be lifting debris. You will also learn how correlation coefficient and other dual-polarization products help confirm debris, when debris balls do and don't appear, and how lofted debris can show up on radar far from the tornado.",
+  "es": {
+    "title": "Tornado Signatures on Radar: TVS, Debris Balls and Correlation Coefficient | Escuela de Radar",
+    "summary": "This lesson shows how radar can point to a tornado. First comes the rotation pattern called a tornado vortex signature, then the debris ball, a sign that a tornado may be lifting debris. You will also learn how correlation coefficient and other dual-polarization products help confirm debris, when debris balls do and don't appear, and how lofted debris can show up on radar far from the tornado."
+  },
+  "thumb": {
+    "lines": [
+      "TORNADO",
+      "SIGNATURES",
+      "ON RADAR:"
+    ],
+    "visual": {
+      "storm": {
+        "kind": "supercell",
+        "p": {
+          "hook": 1,
+          "notch": 1
+        }
+      }
+    }
+  },
+  "chapters": [
+    {
+      "title": "Introduction",
+      "beats": [
+        {
+          "say": "This lesson shows how radar can point to a tornado. First comes the rotation pattern called a tornado vortex signature, then the debris ball, a sign that a tornado may be lifting debris. You will also learn how correlation coefficient and other dual-polarization products help confirm debris, when debris balls do and don't appear, and how lofted debris can show up on radar far from the tornado.",
+          "visual": {
+            "type": "title"
+          },
+          "min": 7
+        },
+        {
+          "say": "We'll cover the tornado vortex signature (tvs), the debris ball on reflectivity, correlation coefficient and dual-polarization clues, when debris balls show up, and when they don't, debris fallout: signals after and away from the tornado.",
+          "caption": "What we'll cover",
+          "visual": {
+            "type": "bullets",
+            "heading": "In this lesson",
+            "items": [
+              "The Tornado Vortex Signature (TVS)",
+              "The Debris Ball on Reflectivity",
+              "Correlation Coefficient and Dual-Polarization Clues",
+              "When Debris Balls Show Up, and When They Don't",
+              "Debris Fallout: Signals After and Away From the Tornado"
+            ]
+          },
+          "min": 8
+        }
+      ]
+    },
+    {
+      "title": "The Tornado Vortex Signature (TVS)",
+      "beats": [
+        {
+          "say": "Meet the tornado vortex signature, or TVS. It's a pattern in Doppler radar velocity data, which shows how the wind is moving. A TVS points to a small area of intense, concentrated rotation.",
+          "caption": "What is a Tornado Vortex Signature (TVS)?",
+          "bullet": "TVS = tight rotation in velocity data",
+          "visual": {
+            "type": "bullets",
+            "heading": "What is a Tornado Vortex Signature (TVS)?",
+            "items": [
+              "What is a Tornado Vortex Signature (TVS)?"
+            ]
+          }
+        },
+        {
+          "say": "Here's why it matters. A TVS can appear on radar several kilometers above the ground, before a tornado touches down. That makes it an early warning sign.",
+          "caption": "A TVS can show up before touchdown",
+          "bullet": "Seen aloft before the tornado lands",
+          "visual": {
+            "type": "bullets",
+            "heading": "A TVS can show up before touchdown",
+            "items": [
+              "A TVS can show up before touchdown"
+            ]
+          }
+        },
+        {
+          "say": "A mesocyclone is the large rotating updraft inside a supercell storm. A TVS is different. Its rotation is smaller and tighter than a mesocyclone's.",
+          "caption": "TVS vs. mesocyclone",
+          "bullet": "TVS: smaller, tighter spin",
+          "visual": {
+            "type": "bullets",
+            "heading": "TVS vs. mesocyclone",
+            "items": [
+              "TVS vs. mesocyclone"
+            ]
+          }
+        },
+        {
+          "say": "One important caution. A TVS does not guarantee a tornado. But it does strongly increase the chance that one will happen.",
+          "caption": "A TVS is not a guarantee",
+          "bullet": "Not a sure thing, but a big red flag",
+          "visual": {
+            "type": "bullets",
+            "heading": "A TVS is not a guarantee",
+            "items": [
+              "A TVS is not a guarantee"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "title": "The Debris Ball on Reflectivity",
+      "beats": [
+        {
+          "say": "A tornadic debris signature, or TDS, is often called a debris ball. It's an area of high reflectivity, meaning strong echoes, caused by debris lofted into the air, usually by a tornado.",
+          "caption": "The debris ball: a tornadic debris signature",
+          "bullet": "TDS = debris ball",
+          "visual": {
+            "type": "bullets",
+            "heading": "The debris ball: a tornadic debris signature",
+            "items": [
+              "The debris ball: a tornadic debris signature"
+            ]
+          }
+        },
+        {
+          "say": "On a reflectivity image, look for a small, roundish spot of high values. That compact blob is the debris ball.",
+          "caption": "Look for a small, round, bright spot",
+          "bullet": "Small, roundish, high reflectivity",
+          "visual": {
+            "type": "bullets",
+            "heading": "Look for a small, round, bright spot",
+            "items": [
+              "Look for a small, round, bright spot"
+            ]
+          }
+        },
+        {
+          "say": "Reflectivity is measured in units called dBZ. In research on debris balls from the 2011 Super Outbreak, their reflectivity ranged from 51 to 72 dBZ.",
+          "caption": "2011 Super Outbreak: 51 to 72 dBZ",
+          "bullet": "Studied range: 51–72 dBZ",
+          "visual": {
+            "type": "bullets",
+            "heading": "2011 Super Outbreak: 51 to 72 dBZ",
+            "items": [
+              "2011 Super Outbreak: 51 to 72 dBZ"
+            ]
+          }
+        },
+        {
+          "say": "That same research on debris balls from the 2011 Super Outbreak found something else. The reflectivity values got weaker the higher up you looked.",
+          "caption": "Debris ball reflectivity decreased with height",
+          "bullet": "2011 Super Outbreak study: debris ball reflec",
+          "visual": {
+            "type": "bullets",
+            "heading": "Debris ball reflectivity decreased with height",
+            "items": [
+              "Debris ball reflectivity decreased with height"
+            ]
+          }
+        },
+        {
+          "say": "A debris ball almost always comes with a strong velocity couplet, the tight rotation signature on velocity, and with a tornado vortex signature, or TVS. Check for both together.",
+          "caption": "Round spot plus strong couplet",
+          "bullet": "Debris ball + couplet together",
+          "visual": {
+            "type": "bullets",
+            "heading": "Round spot plus strong couplet",
+            "items": [
+              "Round spot plus strong couplet"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "title": "Correlation Coefficient and Dual-Polarization Clues",
+      "beats": [
+        {
+          "say": "One dual-pol product is correlation coefficient, often called CC. Its symbol is rho-h-v. Debris comes in odd, mixed sizes and shapes, so debris balls usually show a CC below 0.80.",
+          "caption": "Correlation coefficient (CC, ρhv)",
+          "bullet": "Debris: CC usually below 0.80",
+          "visual": {
+            "type": "bullets",
+            "heading": "Correlation coefficient (CC, ρhv)",
+            "items": [
+              "Correlation coefficient (CC, ρhv)"
+            ]
+          }
+        },
+        {
+          "say": "Another dual-pol product is differential reflectivity, or ZDR. In debris balls, ZDR is usually near or below zero dB. That's because the debris tumbles around randomly.",
+          "caption": "Differential reflectivity (ZDR)",
+          "bullet": "Debris: ZDR near or below 0 dB",
+          "visual": {
+            "type": "bullets",
+            "heading": "Differential reflectivity (ZDR)",
+            "items": [
+              "Differential reflectivity (ZDR)"
+            ]
+          }
+        },
+        {
+          "say": "Now put the clues together. Dual-polarization radar can show its own debris clue, called a polarimetric tornado debris signature, or PTDS. When a PTDS shows up in the same spot as the strong reflectivity of a debris ball, meteorologists use that as confirmation that a tornado is occurring.",
+          "caption": "PTDS + debris ball in the same spot = tornado confirmed",
+          "bullet": "PTDS on top of a debris ball: used as confirm",
+          "visual": {
+            "type": "bullets",
+            "heading": "PTDS + debris ball in the same spot = tornado confirmed",
+            "items": [
+              "PTDS + debris ball in the same spot = tornado confirmed"
+            ]
+          }
+        },
+        {
+          "say": "The US National Weather Service also uses an algorithm, a computer program, called PTDS, short for Polarimetric Tornado Debris Signature. It combines dual-pol data with reflectivity and velocity data.",
+          "caption": "PTDS: the debris-finding algorithm",
+          "bullet": "PTDS = dual-pol + reflectivity + velocity",
+          "visual": {
+            "type": "bullets",
+            "heading": "PTDS: the debris-finding algorithm",
+            "items": [
+              "PTDS: the debris-finding algorithm"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "title": "When Debris Balls Show Up, and When They Don't",
+      "beats": [
+        {
+          "say": "A debris ball is a small, roundish spot of strong echo on radar, caused by debris lofted into the air. It's more likely when a tornado crosses a place full of things to pick up.",
+          "caption": "Debris balls need debris to pick up",
+          "bullet": "More likely over forests or towns",
+          "visual": {
+            "type": "bullets",
+            "heading": "Debris balls need debris to pick up",
+            "items": [
+              "Debris balls need debris to pick up"
+            ]
+          }
+        },
+        {
+          "say": "Distance from the radar matters too. A debris ball is most likely to be seen when the tornado is closer to the radar. The farther from the radar a debris ball shows up, the more likely the tornado is stronger.",
+          "caption": "Distance from the radar changes what a debris ball tells you",
+          "bullet": "Closer to radar: debris ball more likely seen",
+          "visual": {
+            "type": "bullets",
+            "heading": "Distance from the radar changes what a debris ball tells you",
+            "items": [
+              "Distance from the radar changes what a debris ball tells you"
+            ]
+          }
+        },
+        {
+          "say": "It takes strong winds to wreck buildings and throw debris into the air. So debris balls normally come from EF3 or stronger tornadoes on the Enhanced Fujita Scale, which rates tornado strength.",
+          "caption": "Usually a sign of EF3 or stronger",
+          "bullet": "Normally EF3+ tornadoes",
+          "visual": {
+            "type": "bullets",
+            "heading": "Usually a sign of EF3 or stronger",
+            "items": [
+              "Usually a sign of EF3 or stronger"
+            ]
+          }
+        },
+        {
+          "say": "But no debris ball does not mean no tornado. Weaker tornadoes are mostly short-lived, so the radar may never catch their debris.",
+          "caption": "No debris ball does not mean no tornado",
+          "bullet": "Weak tornadoes can be missed",
+          "visual": {
+            "type": "bullets",
+            "heading": "No debris ball does not mean no tornado",
+            "items": [
+              "No debris ball does not mean no tornado"
+            ]
+          }
+        },
+        {
+          "say": "When you do see a debris ball, it's a strong clue. A debris ball on radar can verify a tornado about 70 to 80 percent of the time.",
+          "caption": "Verifies a tornado about 70–80% of the time",
+          "bullet": "About 70–80% verification",
+          "visual": {
+            "type": "bullets",
+            "heading": "Verifies a tornado about 70–80% of the time",
+            "items": [
+              "Verifies a tornado about 70–80% of the time"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "title": "Debris Fallout: Signals After and Away From the Tornado",
+      "beats": [
+        {
+          "say": "Debris fallout is stuff a tornado throws into the air that later falls back to the ground. And it can keep falling well after the tornado itself has lifted.",
+          "caption": "What Is Debris Fallout?",
+          "bullet": "Lofted debris falls back down later",
+          "visual": {
+            "type": "bullets",
+            "heading": "What Is Debris Fallout?",
+            "items": [
+              "What Is Debris Fallout?"
+            ]
+          }
+        },
+        {
+          "say": "Radar can spot this falling debris. The key tool is correlation coefficient, or CC, a dual-polarization radar product that can mark where debris is.",
+          "caption": "Correlation Coefficient Can Reveal Fallout",
+          "bullet": "Watch the CC product",
+          "visual": {
+            "type": "bullets",
+            "heading": "Correlation Coefficient Can Reveal Fallout",
+            "items": [
+              "Correlation Coefficient Can Reveal Fallout"
+            ]
+          }
+        },
+        {
+          "say": "Most debris heavier than one pound isn't moved very far. But lighter objects, especially paper, can be pulled into the storm's updraft. From there they move into a part of the storm called the forward-flank downdraft. Its winds, which aren't the tornado itself, can carry them even farther.",
+          "caption": "Heavy debris drops nearby; light debris, like paper, can ride the stor",
+          "bullet": "Over 1 lb: usually stays close. Paper: can tr",
+          "visual": {
+            "type": "bullets",
+            "heading": "Heavy debris drops nearby; light debris, like paper, can ride the stor",
+            "items": [
+              "Heavy debris drops nearby; light debris, like paper, can ride the stor"
+            ]
+          }
+        },
+        {
+          "say": "Take the 2019 Lawrence–Linwood tornado. A 2020 study found that lofted debris became visible on radar after the tornado reached violent intensity.",
+          "caption": "Case Study: Lawrence–Linwood, 2019",
+          "bullet": "Debris showed up once it turned violent",
+          "visual": {
+            "type": "bullets",
+            "heading": "Case Study: Lawrence–Linwood, 2019",
+            "items": [
+              "Case Study: Lawrence–Linwood, 2019"
+            ]
+          }
+        },
+        {
+          "say": "Kansas City International Airport, 75 kilometers from the tornado, later found lots of debris on its runway. Radar showed a debris signature over the airport up to an hour before anyone reported it.",
+          "caption": "Debris Over an Airport 75 km Away",
+          "bullet": "Radar saw it up to an hour early",
+          "visual": {
+            "type": "bullets",
+            "heading": "Debris Over an Airport 75 km Away",
+            "items": [
+              "Debris Over an Airport 75 km Away"
+            ]
+          }
+        },
+        {
+          "say": "One more thing. Debris that falls back down directly over the tornado's vortex can make the tornado debris signature look bigger on radar.",
+          "caption": "Falling debris can make the debris signature look bigger",
+          "bullet": "Debris falling directly over the vortex can e",
+          "visual": {
+            "type": "bullets",
+            "heading": "Falling debris can make the debris signature look bigger",
+            "items": [
+              "Falling debris can make the debris signature look bigger"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "title": "Recap",
+      "beats": [
+        {
+          "say": "That's the lesson: the tornado vortex signature (tvs), the debris ball on reflectivity, correlation coefficient and dual-polarization clues, when debris balls show up, and when they don't, debris fallout: signals after and away from the tornado. Subscribe for a new Radar School lesson every week.",
+          "caption": "What to remember",
+          "visual": {
+            "type": "bullets",
+            "heading": "Recap",
+            "items": [
+              "TVS = tight rotation in velocity data",
+              "Seen aloft before the tornado lands",
+              "TVS: smaller, tighter spin",
+              "Not a sure thing, but a big red flag",
+              "TDS = debris ball",
+              "Small, roundish, high reflectivity"
+            ]
+          },
+          "min": 12
+        }
+      ]
+    }
+  ],
+  "tags": [
+    "weather radar",
+    "how to read radar",
+    "tornado signatures on radar: tornado vor",
+    "meteorology",
+    "severe weather",
+    "Radar School",
+    "Storm Central"
+  ],
+  "approved": true,
+  "checked": "auto",
+  "sources": [
+    {
+      "title": "Research Tools: Radar",
+      "url": "https://www.nssl.noaa.gov/tools/radar/"
+    },
+    {
+      "title": "Research Tools:NEXRAD",
+      "url": "https://www.nssl.noaa.gov/tools/radar/nexrad/"
+    },
+    {
+      "title": "Research Tools:Dual Polarized Radar",
+      "url": "https://www.nssl.noaa.gov/tools/radar/dualpol/"
+    },
+    {
+      "title": "Severe Weather 101: Thunderstorm Detection",
+      "url": "https://www.nssl.noaa.gov/education/svrwx101/thunderstorms/detection/"
+    },
+    {
+      "title": "Severe Weather 101: Tornado Detection",
+      "url": "https://www.nssl.noaa.gov/education/svrwx101/tornadoes/detection/"
+    },
+    {
+      "title": "Severe Weather 101: Hail Detection",
+      "url": "https://www.nssl.noaa.gov/education/svrwx101/hail/detection/"
+    },
+    {
+      "title": "Severe Weather 101: Damaging Winds Detection",
+      "url": "https://www.nssl.noaa.gov/education/svrwx101/wind/detection/"
+    },
+    {
+      "title": "Severe Weather 101: Flood Detection",
+      "url": "https://www.nssl.noaa.gov/education/svrwx101/floods/detection/"
+    },
+    {
+      "title": "Severe Weather 101: Winter Weather Detection",
+      "url": "https://www.nssl.noaa.gov/education/svrwx101/winter/detection/"
+    },
+    {
+      "title": "Wikipedia: Debris fallout",
+      "url": "https://en.wikipedia.org/wiki/Debris_fallout"
+    },
+    {
+      "title": "Wikipedia: Tornado debris signature",
+      "url": "https://en.wikipedia.org/wiki/Tornado_debris_signature"
+    }
+  ],
+  "week": 8
+}
