@@ -12,7 +12,7 @@ type Lang = Pick<Translator, "lang" | "locale">;
 interface Clock {
   /** "7:45", or "7" on the hour on a 12-hour clock. */
   time: string;
-  /** " PM", " p. m." or "" on a 24-hour clock. */
+  /** " PM", " p. m." or "" on a 24-hour clock; its spaces never break, so a line can't end between "10" and "PM". */
   half: string;
   /** " CDT", or "" when the place's clock reads like the device's. */
   zone: string;
@@ -24,7 +24,7 @@ const CLOCK = /^(\d{1,2}):(\d{2})(\s?(?:AM|PM|[ap]\.\s?m\.))?(\s.+)?$/;
 function parts(zone: string | undefined, at: number, t: Lang): Clock | null {
   const m = CLOCK.exec(clockIn(zone, at, t.locale));
   if (!m) return null;
-  const half = m[3] ?? "";
+  const half = (m[3] ?? "").replace(/\s/g, "\u00a0");
   const onTheHour = half !== "" && m[2] === "00";
   return { time: onTheHour ? m[1]! : `${m[1]}:${m[2]}`, half, zone: m[4] ?? "" };
 }
