@@ -27,7 +27,7 @@ function HeaderTransport({ timeZone }: { timeZone?: string }) {
   return (
     <div className={cn("flex shrink-0 items-center gap-2 pr-1.5", BAR_UNIT)}>
       <span className="hidden text-xs whitespace-nowrap text-ink-2 tabular min-[360px]:inline">{frameTimeLabel(loop, timeZone, t)}</span>
-      <PlayButton loop={loop} className="size-9 rounded-[var(--radius-control)] pointer-coarse:size-10" iconClass="size-[18px]" />
+      <PlayButton loop={loop} className="size-9 rounded-[var(--radius-control)] pointer-coarse:size-11" iconClass="size-[18px]" />
     </div>
   );
 }
