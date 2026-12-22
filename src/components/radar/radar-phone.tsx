@@ -3,12 +3,14 @@
 import { Layers } from "lucide-react";
 import { useCallback, useState } from "react";
 import { useFormat } from "@/hooks/use-format";
+import { useHeight } from "@/hooks/use-height";
+import { useMediaQuery } from "@/hooks/use-media-query";
 import type { OpeningModel } from "@/hooks/use-opening";
 import { eventName } from "@/lib/i18n/nws-events";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
 import { CheckLine, StormTracking } from "../opening";
-import { Sheet, type Detent } from "../ui/sheet";
+import { Sheet, TOUCH_HANDLE_EXTRA, type Detent } from "../ui/sheet";
 import { alertUntil, HazardSwatch, type RankedAlert } from "./alert-list";
 import { useLoop } from "./loop-context";
 import { DetailBox, DetailHeader, PanelTabs, TabBody, type PanelActions } from "./radar-panel";
@@ -17,21 +19,6 @@ import { frameTimeLabel } from "./radar-timeline";
 import { BAR_UNIT, PlayButton } from "./time-bar";
 import type { RadarData } from "./use-radar-data";
 import type { PanelTab, PanelTabItem } from "./use-radar-tabs";
-
-/** Border-box height of an element that may mount late or move between parents. */
-export function useHeight<T extends HTMLElement>() {
-  const [height, setHeight] = useState(0);
-  const ref = useCallback((el: T | null) => {
-    if (!el) return;
-    const ro = new ResizeObserver(([entry]) => {
-      const h = Math.round(entry?.borderBoxSize?.[0]?.blockSize ?? el.offsetHeight);
-      setHeight((prev) => (prev === h ? prev : h));
-    });
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-  return [ref, height] as const;
-}
 
 /** The sheet lies over the time bar when it's open, so its header keeps play, pause and the frame's time. */
 function HeaderTransport({ timeZone }: { timeZone?: string }) {
@@ -71,10 +58,21 @@ export interface PhoneSheetProps {
  */
 export function PhoneSheet({ data: d, opening, mapped, items, tab, onTab, selection, detail, tabsInFront, onBack, actions, detent, onDetent, onOpen, onLayout }: PhoneSheetProps) {
   const t = useT();
+  const coarse = useMediaQuery("(pointer: coarse)");
+  // The sheet at rest is as tall as its handle and what's under it, whatever the text size.
   const [peekRef, peekH] = useHeight<HTMLDivElement>();
+  const [handle, setHandle] = useState(20);
+  const measure = useCallback(
+    (el: HTMLDivElement | null) => {
+      const above = el?.previousElementSibling;
+      if (above instanceof HTMLElement) setHandle(above.offsetHeight);
+      return peekRef(el);
+    },
+    [peekRef],
+  );
   const showDetail = detail && !tabsInFront;
   const peek = (
-    <div ref={peekRef} className="flex items-center gap-1 pr-2">
+    <div ref={measure} className="flex items-center gap-1 pr-2">
       <Peek data={d} opening={opening} mapped={mapped} detail={detail} actions={actions} onOpen={onOpen} />
       <button
         type="button"
@@ -103,7 +101,7 @@ export function PhoneSheet({ data: d, opening, mapped, items, tab, onTab, select
       detent={detent}
       onDetentChange={onDetent}
       ariaLabel={t("Warnings and radar layers")}
-      peekHeight={20 + (peekH || 64)}
+      peekHeight={(peekH || 72) + handle - (coarse ? TOUCH_HANDLE_EXTRA : 0)}
       header={detent === "peek" ? peek : open}
       onLayout={onLayout}
     >

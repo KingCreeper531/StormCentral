@@ -4,6 +4,7 @@ import type { Map as MlMap } from "maplibre-gl";
 import { AnimatePresence, motion } from "motion/react";
 import { Info, PencilLine } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
+import { useHeight } from "@/hooks/use-height";
 import { useHotkeys } from "@/hooks/use-hotkeys";
 import { useIsDesktop, useMediaQuery } from "@/hooks/use-media-query";
 import { useOpening } from "@/hooks/use-opening";
@@ -30,7 +31,7 @@ import { LayerLegends, MapNotes } from "../radar/map-notes";
 import { HiddenColumn, RadarColumn, useColumnOpen } from "../radar/radar-column";
 import { RadarMap } from "../radar/radar-map";
 import { DetailBox, type PanelActions } from "../radar/radar-panel";
-import { PhoneSheet, useHeight } from "../radar/radar-phone";
+import { PhoneSheet } from "../radar/radar-phone";
 import { SelectionDetail, useActiveSelection, type Selection, type SelectionKind } from "../radar/radar-selection";
 import { DesktopTimeBar, GHOST_BUTTON, PhoneTimeBar, type BarWarning } from "../radar/time-bar";
 import { ArchivePanel, ToolsMenu, ToolStrip, useRadarTools, ZoomPair } from "../radar/tools";
@@ -234,7 +235,8 @@ export function SevereMode({ studio }: { studio?: { onExit: () => void } } = {})
     }
     setDetent((d) => (d === "peek" ? "half" : d));
   }, []);
-  const columnWidth = short ? "300px" : large ? "372px" : medium ? "340px" : "320px";
+  // Wider with larger text, as far as the map can spare it.
+  const columnWidth = short ? "300px" : `max(${large ? "372px" : medium ? "340px" : "320px"}, min(23.25rem, 36vw))`;
   const pickDate = useCallback(() => setArchive(true), [setArchive]);
   const closeKey = () => tools.setKey(false);
   const toggleKey = () => tools.setKey(!tools.key);
@@ -242,21 +244,28 @@ export function SevereMode({ studio }: { studio?: { onExit: () => void } } = {})
   const keyButton = (
     <KeyButton open={tools.key} onClick={toggleKey} className={GHOST_BUTTON}>
       <Info className="size-[17px]" aria-hidden />
-      {t("Key")}
+      {/* Where "Tools" is a long word there isn't room for both on a phone. */}
+      <span className={cn(t("Tools").length > 7 && !desktop && "sr-only")}>{t("Key")}</span>
     </KeyButton>
   );
+  const wideView = (className: string) => <WideViewButton view={frame.view} onWide={frame.showWide} onWarning={frame.showWarning} className={className} />;
   const scale = <ScaleWords family={product.family} className="[--scale-h:8px]" />;
 
   return (
     <LoopProvider options={data.loopOptions}>
       <LoopKeys />
-      <div className={cn("absolute inset-0 flex flex-col bg-canvas", !broadcasting && "pr-[env(safe-area-inset-right)] md:pr-0")}>
+      <div className={cn(
+          "absolute inset-0 flex flex-col",
+          broadcasting ? "bg-canvas" : "on-frame pr-[env(safe-area-inset-right)]",
+          // With large text on a phone it's all taller than the screen: then it scrolls, and the map keeps some room.
+          !broadcasting && !desktop && "overflow-x-hidden overflow-y-auto overscroll-contain",
+        )}>
         {!broadcasting && !desktop && (
-          <div className="relative z-10 max-h-[45%] shrink-0 overflow-y-auto">
+          <div className="relative z-10 shrink-0">
             <OpeningLead model={opening} size="bar" mapped={mapped} />
           </div>
         )}
-        <div className="relative flex min-h-0 flex-1">
+        <div className={cn("relative flex flex-1", !broadcasting && !desktop ? "min-h-[min(200px,32vh)]" : "min-h-0")}>
           {!broadcasting && desktop && panelOpen && (
             <RadarColumn
               data={data}
@@ -303,13 +312,12 @@ export function SevereMode({ studio }: { studio?: { onExit: () => void } } = {})
                   ) : (
                     <LegendCard data={data} keyOpen={tools.key} onKey={toggleKey} />
                   )}
+                  {!short && wideView("pointer-events-auto ml-auto")}
                 </div>
                 {!short && <ToolStrip map={map} tools={tools} onTouch={touched} className="absolute right-4 bottom-4 z-[35]" />}
               </>
             )}
-            {!broadcasting && (
-              <WideViewButton view={frame.view} onWide={frame.showWide} onWarning={frame.showWarning} className={cn("absolute z-[34]", desktop && !short ? "top-4 right-4 max-[1100px]:top-auto max-[1100px]:right-[106px] max-[1100px]:bottom-4" : desktop ? "right-[112px] bottom-3" : "top-2.5 right-2.5")} />
-            )}
+            {!broadcasting && !desktop && wideView("absolute top-2.5 right-2.5 z-[34]")}
 
             {/* Along the foot of the map: what belongs to the layers that are on. */}
             {!broadcasting && (
@@ -319,6 +327,7 @@ export function SevereMode({ studio }: { studio?: { onExit: () => void } } = {})
                 style={sheetOver ? { bottom: sheetOver + 10 } : undefined}
               >
                 <MapNotes data={data} legends={desktop && !short} onPickDate={pickDate} className="flex-1" />
+                {short && desktop && wideView("pointer-events-auto")}
                 {(!desktop || short) && <ZoomPair map={map} onTouch={touched} className="pointer-events-auto ml-auto" />}
               </div>
             )}

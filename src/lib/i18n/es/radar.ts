@@ -532,7 +532,7 @@ export const RADAR: Record<string, string> = {
 
   // ─── the radar page: legend, tools, time bar, reports (components/radar) ───
   Heavy: "Fuerte",
-  "Hail likely": "Probable granizo",
+  "Hail likely": "Granizo",
   "Toward the radar": "Hacia el radar",
   "Away from it": "Se aleja de él",
   "Debris, clutter": "Escombros, ecos falsos",
@@ -552,11 +552,11 @@ export const RADAR: Record<string, string> = {
   "Radar product": "Producto del radar",
   "{site} radar alone": "solo el radar {site}",
   "Storm-relative": "Relativa a la tormenta",
-  "NOAA {source} mosaic": "Mosaico {source} de la NOAA",
+  "NOAA {source} mosaic": "Mosaico {source} de NOAA",
   "National mosaic, rolling": "Mosaico nacional, continuo",
   "Our estimate, {when}. Not observed": "Estimación nuestra, {when}. No observado",
   "HRRR forecast, {when}. Not observed": "Pronóstico HRRR, {when}. No observado",
-  "{source}. Scan from {time}": "{source}. Escaneo de las {time}",
+  "{source}. Scan from {time}": "{source}, {time}",
   "Radar legend": "Leyenda del radar",
   "Key and credits": "Clave y créditos",
   "{source}, updated now": "{source}, actualizado ahora",

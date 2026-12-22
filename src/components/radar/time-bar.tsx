@@ -79,7 +79,7 @@ function StepButton({ loop, by }: { loop: RadarLoop; by: 1 | -1 }) {
   const Icon = by < 0 ? ChevronLeft : ChevronRight;
   const label = t(by < 0 ? "Previous frame" : "Next frame");
   return (
-    <button type="button" aria-label={label} title={label} onClick={() => loop.step(by)} className="grid h-11 w-[calc(34*var(--u))] shrink-0 place-items-center rounded-[var(--radius-control)] text-ink transition-colors hover:bg-surface-2 pointer-coarse:w-11">
+    <button type="button" aria-label={label} title={label} onClick={() => loop.step(by)} className="grid h-[calc(44*var(--u))] w-[calc(34*var(--u))] shrink-0 place-items-center rounded-[var(--radius-control)] text-ink transition-colors hover:bg-surface-2 pointer-coarse:w-11">
       <Icon className="size-[calc(22*var(--u))]" aria-hidden />
     </button>
   );
@@ -383,7 +383,7 @@ export function DesktopTimeBar({ columnWidth, speed, onSpeed, now, timeZone, arr
   const t = useT();
   const { loop } = useLoop();
   return (
-    <div data-chrome className={cn("on-frame relative z-20 flex shrink-0 border-t border-line pr-[env(safe-area-inset-right)]", BAR_UNIT)}>
+    <div data-chrome className={cn("on-frame relative z-20 flex shrink-0 border-t border-line", BAR_UNIT)}>
       <div className={cn("@container shrink-0", !columnWidth && "w-[calc(340*var(--u))]")} style={columnWidth ? { width: columnWidth } : undefined}>
         <div className="flex h-full items-center gap-[calc(6*var(--u))] pl-[18px]">
           <StepButton loop={loop} by={-1} />
@@ -408,7 +408,7 @@ export function DesktopTimeBar({ columnWidth, speed, onSpeed, now, timeZone, arr
 }
 
 const GHOST =
-  "inline-flex h-11 shrink-0 items-center justify-center gap-[7px] rounded-[9px] border border-line-strong px-[calc(11*var(--u))] text-[calc(14*var(--u))] font-semibold whitespace-nowrap text-ink transition-colors hover:bg-surface-2 aria-expanded:bg-surface-3";
+  "inline-flex h-[calc(44*var(--u))] shrink-0 items-center justify-center gap-[7px] rounded-[9px] border border-line-strong px-[calc(10*var(--u))] text-[calc(14*var(--u))] font-semibold whitespace-nowrap text-ink transition-colors hover:bg-surface-2 aria-expanded:bg-surface-3";
 
 /** Phones: under the map and its scale strip. `row` is a phone on its side: everything in one line. */
 export function PhoneTimeBar({ speed, onSpeed, now, timeZone, arrivals, warning, source, scale, tools, row = false }: TimeBarProps & { source?: string; /** The colour scale: a strip above, or inside the row. */ scale: React.ReactNode; /** The Key and Tools buttons. */ tools: { key: React.ReactNode; menu: React.ReactNode }; row?: boolean }) {
@@ -416,7 +416,7 @@ export function PhoneTimeBar({ speed, onSpeed, now, timeZone, arrivals, warning,
   const { loop } = useLoop();
   const from = source ?? loop.sourceLabel;
   const time = (
-    <p className={cn("min-w-0 flex-1 text-[calc(13*var(--u))] leading-[calc(17*var(--u))] text-ink-2 tabular", row && "w-[calc(128*var(--u))] flex-none")}>
+    <p className={cn("min-w-[calc(80*var(--u))] flex-1 text-[calc(13*var(--u))] leading-[calc(17*var(--u))] text-ink-2 tabular", row && "w-[calc(128*var(--u))] flex-none")}>
       <FrameTime loop={loop} timeZone={timeZone} className="block truncate text-[calc(18.5*var(--u))] leading-[calc(22*var(--u))] font-bold tracking-[-0.01em]" />
       <span className="block truncate">
         {frameNote(loop, now, t)}
@@ -425,11 +425,11 @@ export function PhoneTimeBar({ speed, onSpeed, now, timeZone, arrivals, warning,
       </span>
     </p>
   );
-  const play = <PlayButton loop={loop} className="size-11" iconClass="size-[21px]" />;
-  const speedButton = <SpeedButton speed={speed} onSpeed={onSpeed} className={cn(GHOST, "min-w-[46px] px-1")} />;
+  const play = <PlayButton loop={loop} className="size-[calc(44*var(--u))]" iconClass="size-[calc(21*var(--u))]" />;
+  const speedButton = <SpeedButton speed={speed} onSpeed={onSpeed} className={cn(GHOST, "min-w-[calc(44*var(--u))] px-1")} />;
   if (row) {
     return (
-      <div data-chrome className={cn("on-frame relative z-20 flex shrink-0 items-center gap-2.5 border-t border-line pr-[max(12px,env(safe-area-inset-right))] pl-3", BAR_UNIT)}>
+      <div data-chrome className={cn("on-frame relative z-20 flex shrink-0 items-center gap-2.5 border-t border-line px-3", BAR_UNIT)}>
         {play}
         {time}
         <TimeScale size="row" now={now} timeZone={timeZone} arrivals={arrivals} warning={warning} className="min-w-0 flex-1" />
@@ -442,7 +442,7 @@ export function PhoneTimeBar({ speed, onSpeed, now, timeZone, arrivals, warning,
   return (
     <div data-chrome className={cn("on-frame relative shrink-0 border-t border-line px-3 pb-1", BAR_UNIT)}>
       <div className="pt-2.5">{scale}</div>
-      <div className="flex h-[54px] items-center gap-2">
+      <div className="flex min-h-[calc(54*var(--u))] flex-wrap items-center gap-2 py-[calc(5*var(--u))]">
         {play}
         {time}
         {tools.key}

@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 export type Detent = "peek" | "half" | "full";
 const ORDER: Detent[] = ["peek", "half", "full"];
 /** How much taller the drag handle is on touch screens (pointer-coarse:h-7 vs h-5). */
-const TOUCH_HANDLE_EXTRA = 8;
+export const TOUCH_HANDLE_EXTRA = 8;
 
 interface SheetProps {
   /** Mobile detent (controlled). Ignored on desktop. */

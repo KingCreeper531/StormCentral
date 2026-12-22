@@ -126,7 +126,7 @@ export function ToolsMenu({ map, tools }: { map: MlMap | null; tools: RadarTools
   const using = tools.measuring || tools.drawing || tools.archive;
   return (
     <>
-      <button ref={button} type="button" aria-expanded={menu} onClick={() => setMenu(!menu)} className={cn(GHOST_BUTTON, using && "border-accent text-accent")}>
+      <button ref={button} type="button" aria-expanded={menu} onClick={() => setMenu(!menu)} className={cn(GHOST_BUTTON, t("Tools").length > 7 && "px-[calc(6*var(--u))] text-[calc(12.5*var(--u))]", using && "border-accent text-accent")}>
         {t("Tools")}
       </button>
       {menu && (
@@ -174,7 +174,7 @@ function MenuBox({ button, onClose, children }: { button: React.RefObject<HTMLBu
       role="group"
       aria-label={t("Tools")}
       {...MAP_OVERLAY}
-      className="on-frame map-card absolute right-[max(12px,env(safe-area-inset-right))] bottom-[calc(100%+8px)] z-40 w-max max-w-[calc(100%-24px)] py-1 shadow-xl outline-none"
+      className="on-frame map-card absolute right-3 bottom-[calc(100%+8px)] z-40 w-max max-w-[calc(100%-24px)] py-1 shadow-xl outline-none"
     >
       {children}
     </div>

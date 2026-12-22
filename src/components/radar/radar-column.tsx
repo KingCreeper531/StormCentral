@@ -3,6 +3,7 @@
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { OpeningModel } from "@/hooks/use-opening";
+import { useHeight } from "@/hooks/use-height";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { useT } from "@/lib/i18n/use-t";
 import { alertRow } from "@/lib/opening";
@@ -16,7 +17,7 @@ import { SelectionDetail, type ActiveSelection, type Selection } from "./radar-s
 import type { RadarData } from "./use-radar-data";
 import type { PanelTab, PanelTabItem } from "./use-radar-tabs";
 
-/** The warning's line at the top while its slab is scrolled away; the tabs stop under it. */
+/** The warning's line at the top while its slab is scrolled away; the tabs stop under it. Taller with larger text. */
 const LINE_H = 44;
 /** With less than this left for a tab's list, choosing the tab brings it to the top. */
 const LIST_MIN = 200;
@@ -49,6 +50,7 @@ export function RadarColumn({ data: d, opening, mapped, items, tab, onTab, selec
   const lead = useRef<HTMLDivElement>(null);
   const tabs = useRef<HTMLDivElement>(null);
   const [gone, setGone] = useState(false);
+  const [lineRef, measured] = useHeight<HTMLDivElement>();
   const warning = opening.opening.warning;
 
   // Whether the slab is still in view.
@@ -65,7 +67,7 @@ export function RadarColumn({ data: d, opening, mapped, items, tab, onTab, selec
 
   // Another tab's list starts at its top; with little room under the tabs they move up first.
   const pressed = useRef(false);
-  const lineH = warning ? LINE_H : 0;
+  const lineH = warning ? measured || LINE_H : 0;
   useLayoutEffect(() => {
     const el = box.current;
     const bar = tabs.current;
@@ -84,7 +86,7 @@ export function RadarColumn({ data: d, opening, mapped, items, tab, onTab, selec
       <PlaceHeader
         className="border-b border-line"
         right={
-          <IconButton label={t("Hide panel")} data-panel-toggle onClick={onHide} className="size-11">
+          <IconButton label={t("Hide panel")} data-panel-toggle onClick={onHide} className="size-[min(2.75rem,52px)]">
             <PanelLeftClose className="size-5" aria-hidden />
           </IconButton>
         }
@@ -99,13 +101,13 @@ export function RadarColumn({ data: d, opening, mapped, items, tab, onTab, selec
             <StormTracking model={opening} mapped={mapped} className={cn((opening.opening.kind === "storm" || opening.opening.kind === "unknown") && "border-t border-line")} />
             <CheckLine model={opening} className="border-t-0 px-4 md:px-6" />
           </div>
-          <div ref={tabs} className={cn("sticky z-[2] border-y border-line bg-surface-1", warning ? "top-11" : "top-0")}>
+          <div ref={tabs} className="sticky z-[2] border-y border-line bg-surface-1" style={{ top: lineH }}>
             <PanelTabs items={items} value={tab} onChange={choose} />
           </div>
           <TabBody tab={tab} data={d} selection={selection} actions={actions} />
         </div>
         {warning && gone && !detail && (
-          <div className="absolute inset-x-0 top-0 z-[3]">
+          <div ref={lineRef} className="absolute inset-x-0 top-0 z-[3]">
             <AlertRow row={alertRow(warning.alert, opening.say)} inline className="min-h-11 md:px-6" />
           </div>
         )}

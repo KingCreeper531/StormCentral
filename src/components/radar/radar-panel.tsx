@@ -41,7 +41,7 @@ export function PanelTabs({ items, value, onChange, className }: { items: PanelT
       role="tablist"
       aria-label={t("Warnings and layers")}
       onKeyDown={(e) => onRovingKey(e, "tab")}
-      className={cn("no-scrollbar relative flex min-w-0 justify-between gap-x-3.5 overflow-x-auto px-4 [--focus-offset:-3px] md:gap-x-1.5 md:pr-3 md:pl-6 xl:gap-x-3.5 xl:pr-6", className)}
+      className={cn("no-scrollbar relative flex min-w-0 justify-between gap-x-3.5 overflow-x-auto px-4 [--focus-offset:-3px] md:gap-x-1.5 md:pr-3 md:pl-6 xl:pr-6", className)}
     >
       {items.map((i) => {
         const on = i.value === value;
