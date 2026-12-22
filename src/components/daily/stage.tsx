@@ -11,6 +11,7 @@ import type { LatLon } from "@/lib/geo";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
 import { hoursHeading } from "@/lib/weather/sentences";
+import { withReading } from "@/lib/weather/view";
 import { HoursChart } from "../charts/hours-chart";
 import { CheckLine, Opening, OpeningLead, StormTracking } from "../opening";
 import { PAD } from "../opening/parts";
@@ -88,9 +89,10 @@ const HoursLoading = () => (
   </div>
 );
 
-export function HoursSection({ f, now, look, stern, className, bleed }: { f: Forecast; now: number; look: "band" | "stage" | "flat"; stern?: boolean; className?: string; bleed?: boolean }) {
+export function HoursSection({ f: forecast, now, look, stern, className, bleed }: { f: Forecast; now: number; look: "band" | "stage" | "flat"; stern?: boolean; className?: string; bleed?: boolean }) {
   const t = useT();
   const say = useSay(now);
+  const f = withReading(forecast, now);
   return (
     <section aria-label={t("Next 24 hours")} className={cn("flex min-w-0 flex-col", className)}>
       <HoursChart

@@ -18,6 +18,18 @@ export function hourRange(f: Forecast, nowMs: number, count: number) {
   return { start, end, idx: Array.from({ length: end - start }, (_, k) => start + k) };
 }
 
+/**
+ * The forecast with the thermometer's reading as this hour's temperature, for
+ * a chart that calls its first hour "Now" beside the big figure: the hour's
+ * own value is from when it began, and late in it that can be degrees off.
+ */
+export function withReading(f: Forecast, nowMs: number): Forecast {
+  const i = f.hourly.time.findIndex((t) => t * 1000 <= nowMs && nowMs < (t + 3600) * 1000);
+  const { time, temp } = f.current;
+  if (i < 0 || !Number.isFinite(temp) || !(Math.abs(nowMs - time * 1000) <= 3_600_000)) return f;
+  return { ...f, hourly: { ...f.hourly, temp: f.hourly.temp.map((v, k) => (k === i ? temp : v)) } };
+}
+
 export function pick<T>(arr: readonly T[], idx: readonly number[]): T[] {
   return idx.map((i) => arr[i]!);
 }
