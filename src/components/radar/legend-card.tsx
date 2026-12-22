@@ -112,7 +112,7 @@ export const ProductSwitch = memo(function ProductSwitch({ product, archived, on
             )}
           >
             <span className="block truncate">{t(x.name)}</span>
-            <small className="block truncate text-[min(0.78125rem,15px)] leading-4 font-normal text-ink-2">
+            <small className={cn("block truncate text-[min(0.78125rem,15px)] leading-4 font-normal", on ? "text-ink" : "text-ink-2")}>
               {srv ? t("Storm-relative") : t(x.what)}
               {moves && can && <span className="hidden @min-[400px]:inline">, {productSite.icao}</span>}
               {moves && can && <span className="sr-only @min-[400px]:hidden">, {site}</span>}

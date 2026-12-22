@@ -374,7 +374,8 @@ export function SevereMode({ studio }: { studio?: { onExit: () => void } } = {})
           (desktop && !short ? (
             <DesktopTimeBar {...bar} columnWidth={panelOpen ? columnWidth : null} />
           ) : (
-            <div ref={barRef} className="relative z-20 shrink-0">
+            // Under the open sheet nothing here can be seen, so the keyboard doesn't go there either (the sheet has its own play button).
+            <div ref={barRef} inert={!desktop && detent !== "peek"} className="relative z-20 shrink-0">
               <PhoneTimeBar {...bar} row={desktop} source={product.site?.icao} scale={scale} tools={{ key: keyButton, menu: <ToolsMenu map={map} tools={tools} /> }} />
             </div>
           ))}
