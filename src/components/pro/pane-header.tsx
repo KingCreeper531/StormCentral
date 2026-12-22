@@ -61,16 +61,16 @@ function SrvMotionControl({ srv }: { srv: ResolvedSrvMotion | null }) {
       {setting.source === "typed" && (
         <div className="mt-1.5 grid grid-cols-2 gap-1.5">
           <label className="block">
-            <span className="text-[11px] text-ink-3">{t("From (°)")}</span>
+            <span className="text-[11px] text-ink-2">{t("From (°)")}</span>
             <input type="number" min={0} max={359} step={1} value={setting.fromDeg} onChange={(e) => num(e.target.value, "fromDeg")} className={cn(INPUT, "font-mono")} />
           </label>
           <label className="block">
-            <span className="text-[11px] text-ink-3">{t("Speed (kt)")}</span>
+            <span className="text-[11px] text-ink-2">{t("Speed (kt)")}</span>
             <input type="number" min={0} max={150} step={1} value={setting.speedKt} onChange={(e) => num(e.target.value, "speedKt")} className={cn(INPUT, "font-mono")} />
           </label>
         </div>
       )}
-      <p className="mt-1 text-[11px] text-ink-3">
+      <p className="mt-1 text-[11px] text-ink-2">
         {srv
           ? t("In use: from {dir}° at {speed} kt ({source}).", {
               dir: String(Math.round((srv.towardDeg + 180) % 360) % 360).padStart(3, "0"),
@@ -138,7 +138,7 @@ export function PaneHeader({
   return (
     <div className="pointer-events-none absolute inset-x-1.5 top-1.5 z-10 flex items-start gap-1.5">
       <div className="pointer-events-auto flex min-w-0 items-center gap-1.5 rounded-[var(--radius-control)] border border-line bg-canvas/85 py-0.5 pr-1 pl-1.5 text-[11px] backdrop-blur-sm pointer-coarse:h-[46px] pointer-coarse:py-0 pointer-coarse:text-[12px]">
-        <span className="shrink-0 font-semibold text-ink-3">P{n}</span>
+        <span className="shrink-0 font-semibold text-ink-2">P{n}</span>
         {/* The product's code always shows whole; its name joins it when the panel has room. The menu itself lies on top, unseen. */}
         <span className="relative flex min-w-0 items-center gap-1 self-stretch rounded-[3px] font-medium text-ink has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent">
           <span className="shrink-0">{def.short}</span>
@@ -224,7 +224,7 @@ export function PaneHeader({
           <SlidersHorizontal className="size-3.5" aria-hidden />
         </summary>
         <div className="absolute top-8 right-0 max-h-[calc(100cqh-2.875rem)] w-56 pointer-coarse:top-12 pointer-coarse:max-h-[calc(100cqh-4rem)] space-y-3 overflow-y-auto rounded-[var(--radius-control)] border border-line bg-surface-1 p-3 text-[12px] shadow-xl">
-          {def.hint && <p className="text-[11px] text-ink-3">{t(def.hint)}</p>}
+          {def.hint && <p className="text-[11px] text-ink-2">{t(def.hint)}</p>}
           <label className="block">
             <span className="label">{t("Opacity")}</span>
             <input
@@ -242,7 +242,7 @@ export function PaneHeader({
           {feed.decoded && feed.scaleId && feed.scaleId !== "hc" && (
             <div>
               <Toggle label={t("Max value trail")} checked={config.trail} onChange={(v) => set({ trail: v })} />
-              <p className="text-[11px] text-ink-3">
+              <p className="text-[11px] text-ink-2">
                 {t("Each spot keeps its highest value over the loop (the strongest either way for velocity and NROT), so rotation and hail cores leave tracks. Starts over when the site, product or tilt changes.")}
               </p>
             </div>
@@ -250,14 +250,14 @@ export function PaneHeader({
           {feed.dealias && (
             <div>
               <Toggle label={t("Dealias velocity")} checked={dealias} onChange={setDealias} />
-              <p className="text-[11px] text-ink-3">{t("Unfolds winds faster than the radar's Nyquist velocity, which otherwise show in the opposite colour. Applies to every Level II velocity panel.")}</p>
+              <p className="text-[11px] text-ink-2">{t("Unfolds winds faster than the radar's Nyquist velocity, which otherwise show in the opposite colour. Applies to every Level II velocity panel.")}</p>
             </div>
           )}
           <Toggle label={t("Warnings")} checked={config.warnings} onChange={(v) => set({ warnings: v })} />
           <Toggle label={t("Storm cells")} checked={config.cells} onChange={(v) => set({ cells: v })} />
           <Toggle label={t("Satellite map (no clouds)")} checked={config.satelliteMap} onChange={(v) => set({ satelliteMap: v })} />
           <Toggle label={t("Range rings")} checked={config.rings} onChange={(v) => set({ rings: v })} />
-          <p className={cn("text-[11px] text-ink-3", compact && "pt-1")}>{feed.source || t("Loading")}</p>
+          <p className={cn("text-[11px] text-ink-2", compact && "pt-1")}>{feed.source || t("Loading")}</p>
         </div>
       </details>
     </div>

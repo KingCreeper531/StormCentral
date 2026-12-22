@@ -77,7 +77,7 @@ export function ColourTablePicker({ scaleId }: { scaleId: DecodedScaleId }) {
               remove(chosen);
               setNote(null);
             }}
-            className="text-[11px] text-ink-3 hover:text-ink"
+            className="text-[11px] text-ink-2 hover:text-ink"
           >
             {t("Remove this palette")}
           </button>
@@ -95,7 +95,7 @@ export function ColourTablePicker({ scaleId }: { scaleId: DecodedScaleId }) {
         }}
       />
       {note && (
-        <p role="status" className={cn("mt-1 text-[11px]", note.ok ? "text-ink-3" : "text-caution")}>
+        <p role="status" className={cn("mt-1 text-[11px]", note.ok ? "text-ink-2" : "text-caution")}>
           {note.text}
         </p>
       )}

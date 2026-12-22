@@ -416,11 +416,11 @@ export function ProfessionalWorkspace({
       return (
         <>
           {liveOnly}
-          {xsect?.b ? <CrossSectionPanel a={xsect.a} b={xsect.b} /> : <p className="p-3 text-[12px] text-ink-3">{t(xsect ? "Now click the end point (A′)." : "Click the start point (A) on any panel.")}</p>}
+          {xsect?.b ? <CrossSectionPanel a={xsect.a} b={xsect.b} /> : <p className="p-3 text-[12px] text-ink-2">{t(xsect ? "Now click the end point (A′)." : "Click the start point (A) on any panel.")}</p>}
         </>
       );
     if (tool === "volume") return <VolumePanel point={volumeAt} site={site} until={archiveAt} onPoint={setVolumeAt} />;
-    if (tool === "warngen") return archiveAt != null ? <p className="p-3 text-[12px] text-ink-3">{t("WarnGen works on live radar only.")}</p> : <WarnGenPanel timeZone={timeZone} />;
+    if (tool === "warngen") return archiveAt != null ? <p className="p-3 text-[12px] text-ink-2">{t("WarnGen works on live radar only.")}</p> : <WarnGenPanel timeZone={timeZone} />;
     if (tool === "vector" || tool === "toa")
       return (
         <StormToolsPanel
@@ -442,14 +442,14 @@ export function ProfessionalWorkspace({
       );
     return (
       <div className="space-y-3 p-3">
-        <p className="text-[12px] text-ink-3">{t("Click a warning polygon to inspect its impact-based tags. Pick a tool above for soundings, cross-sections and storm tracking.")}</p>
+        <p className="text-[12px] text-ink-2">{t("Click a warning polygon to inspect its impact-based tags. Pick a tool above for soundings, cross-sections and storm tracking.")}</p>
         <div className="space-y-1.5">
           <p className="text-[11px] font-semibold text-ink-2">{t("Storm-based warnings always show. Also draw:")}</p>
           <AlertKindsPicker settings={radar} onChange={setRadar} compact />
         </div>
         <details className="group border-t border-line pt-2.5">
           <summary className="cursor-pointer list-none text-[12px] font-semibold text-ink-2 [&::-webkit-details-marker]:hidden">
-            <span className="mr-1 inline-block text-ink-3 transition-transform group-open:rotate-90" aria-hidden>
+            <span className="mr-1 inline-block text-ink-2 transition-transform group-open:rotate-90" aria-hidden>
               ›
             </span>
             {t("Your layers")}
@@ -484,7 +484,7 @@ export function ProfessionalWorkspace({
           {popout === PANEL_KEY ? (
             <>
               <div className="flex items-center gap-2 border-b border-line px-3 py-1.5">
-                <toolDef.Icon className="size-4 text-ink-3" aria-hidden />
+                <toolDef.Icon className="size-4 text-ink-2" aria-hidden />
                 <h1 className="flex-1 text-[13px] font-semibold text-ink">{panelTitle}</h1>
               </div>
               {panelBody}
@@ -499,7 +499,7 @@ export function ProfessionalWorkspace({
               <ReadoutHud site={site} />
             </>
           ) : (
-            <p className="m-auto text-[13px] text-ink-3">{t("This panel isn't in the workspace any more.")}</p>
+            <p className="m-auto text-[13px] text-ink-2">{t("This panel isn't in the workspace any more.")}</p>
           )}
         </div>
       </ProProvider>
@@ -532,7 +532,7 @@ export function ProfessionalWorkspace({
               popped.has(p.id) ? (
                 <div key={p.id} className="grid place-items-center bg-canvas p-4 text-center">
                   <div className="space-y-2">
-                    <p className="text-[12px] text-ink-3">{t("Panel {n} is open in another window.", { n: i + 1 })}</p>
+                    <p className="text-[12px] text-ink-2">{t("Panel {n} is open in another window.", { n: i + 1 })}</p>
                     <Button size="sm" onClick={() => bringBack(p.id)}>
                       {t("Bring it back")}
                     </Button>
@@ -565,11 +565,11 @@ export function ProfessionalWorkspace({
             >
               <div className="flex items-center gap-2 border-b border-line px-3 py-1.5">
                 {guideOpen ? (
-                  <BookOpen className="size-4 text-ink-3" aria-hidden />
+                  <BookOpen className="size-4 text-ink-2" aria-hidden />
                 ) : archiveOpen ? (
-                  <History className="size-4 text-ink-3" aria-hidden />
+                  <History className="size-4 text-ink-2" aria-hidden />
                 ) : (
-                  <toolDef.Icon className="size-4 text-ink-3" aria-hidden />
+                  <toolDef.Icon className="size-4 text-ink-2" aria-hidden />
                 )}
                 <h2 className="flex-1 text-[13px] font-semibold text-ink">{panelTitle}</h2>
                 {!narrow && !archiveOpen && !guideOpen && (

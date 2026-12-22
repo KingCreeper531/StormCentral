@@ -128,7 +128,7 @@ export function ProTour({ steps, onClose }: { steps: readonly TourStep[]; onClos
         </div>
         <p className="mt-1.5 text-[12.5px] leading-relaxed text-ink-2">{t(step.body)}</p>
         <div className="mt-3 flex items-center gap-2">
-          <span className="flex-1 text-[11px] text-ink-3 tabular-nums">{t("Step {n} of {total}", { n: i + 1, total: steps.length })}</span>
+          <span className="flex-1 text-[11px] text-ink-2 tabular-nums">{t("Step {n} of {total}", { n: i + 1, total: steps.length })}</span>
           {i > 0 && (
             <Button size="sm" onClick={() => setI(i - 1)}>
               {t("Back")}

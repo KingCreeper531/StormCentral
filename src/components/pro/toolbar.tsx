@@ -112,7 +112,7 @@ export function ProToolbar({
               aria-label={l}
               title={l}
               onClick={() => setLayout(l)}
-              className={cn("grid size-7 place-items-center rounded-[4px] pointer-coarse:size-11", layout === l ? "bg-surface-3 text-ink shadow-[inset_0_0_0_1px_var(--color-line-strong)]" : "text-ink-3 hover:text-ink")}
+              className={cn("grid size-7 place-items-center rounded-[4px] pointer-coarse:size-11", layout === l ? "bg-surface-3 text-ink shadow-[inset_0_0_0_1px_var(--color-line-strong)]" : "text-ink-2 hover:text-ink")}
             >
               <Icon className="size-4" aria-hidden />
             </button>
@@ -121,7 +121,7 @@ export function ProToolbar({
       </div>
 
       <label data-tour="site" className="flex min-w-0 items-center gap-1.5 max-md:flex-1">
-        <Layers className="size-3.5 shrink-0 text-ink-3 max-md:hidden" aria-hidden />
+        <Layers className="size-3.5 shrink-0 text-ink-2 max-md:hidden" aria-hidden />
         <span className="sr-only">{t("Radar site")}</span>
         <select value={pinned ?? ""} onChange={(e) => setSite(e.target.value || null)} className="max-w-[12rem] min-w-0 rounded-[4px] border border-line bg-surface-2 px-1.5 py-1 font-mono text-ink max-md:w-full pointer-coarse:h-11">
           <option value="">{t("Nearest ({site})", { site: nearestSites(loc, 1)[0]!.icao })}</option>
@@ -144,7 +144,7 @@ export function ProToolbar({
             onClick={() => setTool(id)}
             className={cn(
               "flex h-7 items-center justify-center gap-1 rounded-[4px] px-2 pointer-coarse:h-11 pointer-coarse:min-w-11",
-              tool === id ? "bg-surface-3 text-ink shadow-[inset_0_0_0_1px_var(--color-line-strong)]" : "text-ink-3 hover:text-ink",
+              tool === id ? "bg-surface-3 text-ink shadow-[inset_0_0_0_1px_var(--color-line-strong)]" : "text-ink-2 hover:text-ink",
             )}
           >
             <Icon className="size-3.5" aria-hidden />

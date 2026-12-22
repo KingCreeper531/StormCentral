@@ -53,6 +53,11 @@ describe("THEME_BOOT_SCRIPT", () => {
       expect(bootAt("2023-04-19T19:35:00-05:00", at(-33.87, 151.21))).toBe("light");
     });
 
+    it("knows a theme file's own word for it", () => {
+      expect(bootAt("2023-04-19T19:35:00-05:00", withTheme({ base: "auto", sky: "vivid", colors: {} }))).toBe("light");
+      expect(bootAt("2023-04-19T21:00:00-05:00", withTheme({ base: "auto", sky: "vivid", colors: {} }))).toBe("dark");
+    });
+
     it("takes the place from the address when a link has one, and Norman before any place was picked", () => {
       expect(bootAt("2023-04-19T19:35:00-05:00", at(35.22, -97.44), "?mode=daily&lat=51.5000&lon=-0.1200&name=London")).toBe("dark");
       expect(bootAt("2023-04-19T19:35:00-05:00", sky)).toBe("light");

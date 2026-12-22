@@ -145,7 +145,7 @@ export function WarnGenPanel({ timeZone }: { timeZone?: string }) {
     );
   }, [draft, g, places.place, places.locations, session.data, timeZone, now]);
 
-  if (session.isPending) return <p className="p-3 text-[12px] text-ink-3">{t("Loading")}</p>;
+  if (session.isPending) return <p className="p-3 text-[12px] text-ink-2">{t("Loading")}</p>;
   if (!session.data)
     return (
       <div className="space-y-3 p-3 text-[12px]">
@@ -239,7 +239,7 @@ export function WarnGenPanel({ timeZone }: { timeZone?: string }) {
           {draft.editing && (
             <div className="flex items-center justify-between gap-2 rounded-[4px] bg-accent/15 px-2 py-1.5 text-ink">
               <span>{t("Updating an issued warning")}</span>
-              <button type="button" className="text-ink-3 hover:text-ink" onClick={() => (resetDraft(), setVector(null))}>
+              <button type="button" className="text-ink-2 hover:text-ink" onClick={() => (resetDraft(), setVector(null))}>
                 {t("Stop")}
               </button>
             </div>
@@ -271,7 +271,7 @@ export function WarnGenPanel({ timeZone }: { timeZone?: string }) {
             <div className="flex items-center justify-between gap-2">
               <span className="font-semibold text-ink">{t("Storm")}</span>
               {g.storm && (
-                <button type="button" className="text-ink-3 hover:text-ink" onClick={() => (setVector(null), setDraft({ motion: null, polygon: null }))}>
+                <button type="button" className="text-ink-2 hover:text-ink" onClick={() => (setVector(null), setDraft({ motion: null, polygon: null }))}>
                   {t("Re-pick")}
                 </button>
               )}
@@ -301,7 +301,7 @@ export function WarnGenPanel({ timeZone }: { timeZone?: string }) {
                   {t("Set motion")}
                 </Button>
                 {draft.motion && (
-                  <button type="button" className="pb-1.5 text-ink-3 hover:text-ink" onClick={() => setDraft({ motion: null })}>
+                  <button type="button" className="pb-1.5 text-ink-2 hover:text-ink" onClick={() => setDraft({ motion: null })}>
                     {t("Use picks")}
                   </button>
                 )}
@@ -313,11 +313,11 @@ export function WarnGenPanel({ timeZone }: { timeZone?: string }) {
             <section className="space-y-1 rounded-[4px] bg-surface-2 p-2">
               <div className="flex items-center justify-between gap-2">
                 <span className="font-semibold text-ink">{t("Polygon")}</span>
-                <span className="font-mono text-ink-3">
+                <span className="font-mono text-ink-2">
                   {openRing(g.polygon).length} · {Math.round(ringAreaKm2(g.polygon)).toLocaleString(t.locale)} km²
                 </span>
               </div>
-              <p className="text-ink-3">{t("Drag corners on any panel. Drag a midpoint to add a corner; right-click or double-click a corner to remove it.")}</p>
+              <p className="text-ink-2">{t("Drag corners on any panel. Drag a midpoint to add a corner; right-click or double-click a corner to remove it.")}</p>
               {!g.auto && (
                 <button type="button" className="text-accent hover:underline" onClick={() => setDraft({ polygon: null })}>
                   {t("Redraw from the track")}
@@ -381,7 +381,7 @@ export function WarnGenPanel({ timeZone }: { timeZone?: string }) {
           {preview && (
             <details open className="rounded-[4px] border border-line">
               <summary className="cursor-pointer px-2 py-1 font-semibold text-ink">
-                {t("Product text")} {places.looking && <span className="font-normal text-ink-3">{t("looking up towns…")}</span>}
+                {t("Product text")} {places.looking && <span className="font-normal text-ink-2">{t("looking up towns…")}</span>}
               </summary>
               <pre className="max-h-72 overflow-auto px-2 pb-2 font-mono text-[11px] leading-snug whitespace-pre-wrap text-ink-2">{preview}</pre>
             </details>
@@ -407,14 +407,14 @@ export function WarnGenPanel({ timeZone }: { timeZone?: string }) {
 
       <section className="space-y-1.5 border-t border-line pt-3">
         <h3 className="font-semibold text-ink">{t("Spotter network warnings")}</h3>
-        {!active.length && !ended.length && <p className="text-ink-3">{t("None right now.")}</p>}
+        {!active.length && !ended.length && <p className="text-ink-2">{t("None right now.")}</p>}
         {[...active, ...ended].map((w) => (
           <div key={w.id} className={cn("rounded-[4px] border border-line p-2", w.status !== "active" && "opacity-60")}>
             <div className="flex items-start gap-2">
               <span className="mt-1 size-2.5 shrink-0 rounded-[2px]" style={{ background: WARN_PRODUCTS[w.kind].color }} aria-hidden />
               <div className="min-w-0 flex-1">
                 <p className="font-semibold text-ink">{productName(w.kind, w.number)}</p>
-                <p className="truncate text-ink-3">
+                <p className="truncate text-ink-2">
                   @{w.issuer.username},{" "}
                   {w.status === "active"
                     ? t("until {time}", { time: clockIn(timeZone, w.expiresAt, t.locale) })

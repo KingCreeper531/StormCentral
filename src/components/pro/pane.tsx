@@ -152,7 +152,7 @@ export const Pane = memo(function Pane({ config, n, site, frameCount, basis, too
         </div>
       )}
       {(feed.empty || (feed.loading && !feed.frames.length)) && (
-        <div className={cn("pointer-events-none absolute inset-x-0 bottom-3 z-[5] text-center text-[11px]", feed.empty ? "text-caution" : "text-ink-3")}>
+        <div className={cn("pointer-events-none absolute inset-x-0 bottom-3 z-[5] text-center text-[11px]", feed.empty ? "text-caution" : "text-ink-2")}>
           {feed.note
             ? t(feed.note)
             : feed.missing

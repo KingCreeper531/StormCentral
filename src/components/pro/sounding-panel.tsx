@@ -20,7 +20,7 @@ const n1 = (v: number | null | undefined) => (v == null || !Number.isFinite(v) ?
 function Cell({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
     <div className="min-w-0 rounded-[4px] bg-surface-2 px-2 py-1" title={hint}>
-      <div className="truncate text-[10px] text-ink-3">{label}</div>
+      <div className="truncate text-[10px] text-ink-2">{label}</div>
       <div className="font-mono text-[12px] text-ink tabular-nums">{value}</div>
     </div>
   );
@@ -36,9 +36,9 @@ export function SoundingPanel({ point, motion }: { point: LatLon; motion: Motion
   const m = q.data;
   const a = useMemo(() => (m?.sounding ? analyze(m.sounding) : null), [m]);
 
-  if (q.isLoading) return <p className="p-3 text-[12px] text-ink-3">{t("Loading the model profile…")}</p>;
+  if (q.isLoading) return <p className="p-3 text-[12px] text-ink-2">{t("Loading the model profile…")}</p>;
   if (q.isError || !m) return <p className="p-3 text-[12px] text-caution">{t("Couldn't load the model profile. Try again in a moment.")}</p>;
-  if (!m.sounding || !a) return <p className="p-3 text-[12px] text-ink-3">{t("The model has too few levels above the ground here.")}</p>;
+  if (!m.sounding || !a) return <p className="p-3 text-[12px] text-ink-2">{t("The model has too few levels above the ground here.")}</p>;
 
   const parcel: ParcelResult = a[kind];
   const lclZ = atPressure(m.sounding.levels, parcel.lclP, (l) => l.z);
@@ -51,7 +51,7 @@ export function SoundingPanel({ point, motion }: { point: LatLon; motion: Motion
 
   return (
     <div className="space-y-3 p-3">
-      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-ink-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-ink-2">
         <span className="font-mono">
           {m.lat.toFixed(2)}, {m.lon.toFixed(2)}, {f.height(m.elevation)}
         </span>
@@ -95,7 +95,7 @@ export function SoundingPanel({ point, motion }: { point: LatLon; motion: Motion
       <div className="mx-auto max-w-[280px]">
         <Hodograph sounding={m.sounding} rm={a.storm?.rm} lm={a.storm?.lm} mean={a.storm?.mean} observed={obs} />
       </div>
-      <p className="text-[10px] leading-snug text-ink-3">{t("Model profile from Open-Meteo (HRRR/NAM/GFS blend) for the current hour, not an observed sounding. SRH uses the Bunkers right mover.")}</p>
+      <p className="text-[10px] leading-snug text-ink-2">{t("Model profile from Open-Meteo (HRRR/NAM/GFS blend) for the current hour, not an observed sounding. SRH uses the Bunkers right mover.")}</p>
     </div>
   );
 }
