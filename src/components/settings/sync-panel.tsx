@@ -9,7 +9,7 @@ import { timeAgo } from "@/lib/time";
 import { disableSync, enableSync, forgetRemote, remoteDiffers, syncNow, syncOnFor, useSyncStatus } from "@/lib/sync/client";
 import { Button } from "../ui/button";
 import { Toggle } from "../ui/misc";
-import { Panel } from "../ui/panel";
+import { Section } from "../ui/section";
 
 /**
  * Settings sync (lib/sync): on for the signed-in account on this device, its
@@ -74,8 +74,8 @@ export function SyncPanel() {
           : null;
 
   return (
-    <Panel title={t("Sync settings")} subtitle={t("Between your computer, phone and the web, through your account")}>
-      <div className="space-y-3 text-[13px]">
+    <Section title={t("Sync settings")} subtitle={t("Between your computer, phone and the web, through your account")}>
+      <div className="space-y-3 text-sm">
         <Toggle label={t("Sync settings on this device")} checked={on || choosing} onChange={(v) => (v ? void turnOn() : turnOff())} />
         {choosing && (
           <div className="space-y-2 rounded-[var(--radius-control)] border border-line bg-surface-2 p-3">
@@ -95,7 +95,7 @@ export function SyncPanel() {
         )}
         {on && statusText && (
           <div className="flex items-center justify-between gap-2">
-            <p role="status" className={sync.state === "error" ? "text-caution" : "text-ink-3"}>
+            <p role="status" className={sync.state === "error" ? "text-caution" : "text-ink-2"}>
               {statusText}
             </p>
             <Button size="sm" variant="ghost" disabled={sync.state === "syncing"} onClick={() => void syncNow()}>
@@ -104,7 +104,7 @@ export function SyncPanel() {
             </Button>
           </div>
         )}
-        <p className="text-[12px] text-ink-3">
+        <p className="note">
           {t(
             "Syncs units, theme and language, radar and map style settings, map presets, colour tables, the Professional workspace, saved places and custom alerts, themes and plugins, custom layers from links, and broadcast graphics. Your location, the notifications switch, files you loaded, the broadcast logo and chaser sharing stay on each device.",
           )}
@@ -112,7 +112,7 @@ export function SyncPanel() {
         {!on && !choosing && (
           <button
             type="button"
-            className="text-[12px] text-ink-3 underline-offset-2 hover:text-ink hover:underline"
+            className="note underline-offset-2 hover:text-ink hover:underline"
             onClick={async () => {
               try {
                 await forgetRemote();
@@ -126,11 +126,11 @@ export function SyncPanel() {
           </button>
         )}
         {note && (
-          <p role="status" className="text-[12px] text-ink-3">
+          <p role="status" className="note">
             {note}
           </p>
         )}
       </div>
-    </Panel>
+    </Section>
   );
 }

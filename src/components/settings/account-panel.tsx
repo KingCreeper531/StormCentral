@@ -14,7 +14,7 @@ import { useBlock } from "../community/moderation";
 import { ChangePasswordPanel } from "../community/password-forms";
 import { Button } from "../ui/button";
 import { Avatar } from "../ui/misc";
-import { Panel } from "../ui/panel";
+import { Section } from "../ui/section";
 import { SyncPanel } from "./sync-panel";
 
 interface Profile {
@@ -86,7 +86,7 @@ function ProfilePanel({ profile, hue }: { profile: Profile; hue: number }) {
     });
 
   return (
-    <Panel title={t("Profile")} subtitle={`@${profile.username} · ${profile.email}`}>
+    <Section title={t("Profile")} subtitle={`@${profile.username}, ${profile.email}`}>
       <div className="flex items-center gap-4">
         <Avatar name={profile.displayName} hue={hue} src={profile.avatarUrl} size={64} />
         <div className="flex flex-wrap gap-2">
@@ -142,7 +142,7 @@ function ProfilePanel({ profile, hue }: { profile: Profile; hue: number }) {
           />
         </Field>
         {error && (
-          <p role="alert" className="rounded-[var(--radius-control)] border border-nogo/30 bg-nogo/10 px-3 py-2 text-xs text-ink-2">
+          <p role="alert" className="rounded-[var(--radius-control)] border border-nogo/30 bg-nogo/10 px-3 py-2 note">
             {t(error)}
           </p>
         )}
@@ -156,12 +156,12 @@ function ProfilePanel({ profile, hue }: { profile: Profile; hue: number }) {
               {t("Saved.")}
             </span>
           )}
-          <Link href={`/u/${profile.username}`} className="text-[13px] text-ink-2 hover:text-ink hover:underline">
+          <Link href={`/u/${profile.username}`} className="text-sm text-ink-2 hover:text-ink hover:underline">
             {t("View my profile")}
           </Link>
         </div>
       </form>
-    </Panel>
+    </Section>
   );
 }
 
@@ -175,11 +175,11 @@ function BlockedAccountsPanel() {
   const list = blocked.data ?? [];
   const t = useT();
   return (
-    <Panel title={t("Blocked accounts")} subtitle={t("You don't see each other's reports or comments, and can't interact")}>
-      {blocked.isLoading && <p className="text-[13px] text-ink-3">{t("Loading…")}</p>}
-      {blocked.error && <p className="text-[13px] text-ink-3">{t("Couldn't load your blocked accounts.")}</p>}
+    <Section title={t("Blocked accounts")} subtitle={t("You don't see each other's reports or comments, and can't interact")}>
+      {blocked.isLoading && <p className="note">{t("Loading…")}</p>}
+      {blocked.error && <p className="note">{t("Couldn't load your blocked accounts.")}</p>}
       {blocked.isSuccess && !list.length && (
-        <p className="text-[13px] text-ink-3">{t("You haven't blocked anyone. Use the ⋯ menu on a report, comment or profile to block someone.")}</p>
+        <p className="note">{t("You haven't blocked anyone. Use the ⋯ menu on a report, comment or profile to block someone.")}</p>
       )}
       {list.length > 0 && (
         <ul className="-my-2 divide-y divide-line">
@@ -188,7 +188,7 @@ function BlockedAccountsPanel() {
               <Avatar name={b.displayName} hue={b.avatarHue} src={b.avatarUrl} size={28} />
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-medium text-ink">{b.displayName}</p>
-                <p className="truncate text-xs text-ink-3">@{b.username}</p>
+                <p className="truncate note">@{b.username}</p>
               </div>
               <Button size="sm" onClick={() => unblock.mutate({ username: b.username, blocked: false })} disabled={unblock.isPending}>
                 {t("Unblock")}
@@ -198,11 +198,11 @@ function BlockedAccountsPanel() {
         </ul>
       )}
       {unblock.error && (
-        <p role="alert" className="mt-2 text-xs text-ink-2">
+        <p role="alert" className="mt-2 note">
           {t((unblock.error as Error).message)}
         </p>
       )}
-    </Panel>
+    </Section>
   );
 }
 
@@ -210,16 +210,16 @@ function BlockedAccountsPanel() {
 function ModerationLink() {
   const t = useT();
   return (
-    <Panel padded={false}>
-      <Link href="/moderation" className="flex min-h-14 items-center gap-3 px-4 text-sm text-ink hover:bg-surface-2 sm:px-5">
-        <ShieldCheck className="size-4 shrink-0 text-ink-3" aria-hidden />
+    <Section className="py-0">
+      <Link href="/moderation" className="flex min-h-[62px] items-center gap-3 text-sm text-ink hover:underline">
+        <ShieldCheck className="size-4 shrink-0 text-ink-2" aria-hidden />
         <span className="min-w-0 flex-1">
-          <span className="block font-medium">{t("Moderation queue")}</span>
-          <span className="block text-xs text-ink-3">{t("Review reported content and accounts")}</span>
+          <span className="block font-semibold">{t("Moderation queue")}</span>
+          <span className="block note">{t("Review reported content and accounts")}</span>
         </span>
-        <ChevronRight className="size-4 shrink-0 text-ink-3" aria-hidden />
+        <ChevronRight className="size-4 shrink-0 text-ink-2" aria-hidden />
       </Link>
-    </Panel>
+    </Section>
   );
 }
 
@@ -232,7 +232,7 @@ function DeleteAccountPanel() {
   const [error, setError] = useState<string | null>(null);
   const t = useT();
   return (
-    <Panel title={t("Delete account")} subtitle={t("Removes your account, reports, photos and comments for good")}>
+    <Section title={t("Delete account")} subtitle={t("Removes your account, reports, photos and comments for good")}>
       {!open ? (
         <Button variant="danger" onClick={() => setOpen(true)}>
           <Trash2 className="size-4" aria-hidden />
@@ -261,7 +261,7 @@ function DeleteAccountPanel() {
             <input id={`${uid}-pw`} name="password" type="password" required autoComplete="current-password" className={INPUT} />
           </Field>
           {error && (
-            <p role="alert" className="rounded-[var(--radius-control)] border border-nogo/30 bg-nogo/10 px-3 py-2 text-xs text-ink-2">
+            <p role="alert" className="rounded-[var(--radius-control)] border border-nogo/30 bg-nogo/10 px-3 py-2 note">
               {t(error)}
             </p>
           )}
@@ -276,7 +276,7 @@ function DeleteAccountPanel() {
           </div>
         </form>
       )}
-    </Panel>
+    </Section>
   );
 }
 
@@ -293,7 +293,7 @@ export function AccountSection() {
   return (
     <>
       {session.data.suspendedUntil != null && (
-        <p role="status" className="rounded-[var(--radius-control)] border border-nogo/30 bg-nogo/10 px-3 py-2 text-[13px] text-ink-2">
+        <p role="status" className="mb-4 rounded-[var(--radius-control)] border border-nogo/30 bg-nogo/10 px-3 py-2 text-sm text-ink-2">
           {suspensionText(session.data.suspendedUntil, t)} {t("You can still read reports, but you can't post, comment, confirm or edit your profile.")}
         </p>
       )}

@@ -11,7 +11,7 @@ export function JoinedLine({ username, createdAt }: { username: string; createdA
   const joined = new Date(createdAt).toLocaleDateString(t.locale, { month: "long", year: "numeric" });
   return (
     <>
-      @{username} · {t("Joined {date}", { date: joined })}
+      @{username}, {t("Joined {date}", { date: joined })}
     </>
   );
 }
@@ -28,7 +28,7 @@ export function RankProgress({ reputation, tier, nextTier }: { reputation: numbe
   if (!nextTier)
     return (
       <>
-        <p className="label">{t("Rank")}</p>
+        <p className="note">{t("Rank")}</p>
         <p className="mt-0.5 text-sm text-ink-2">{t("Highest rank reached.")}</p>
       </>
     );
@@ -38,13 +38,13 @@ export function RankProgress({ reputation, tier, nextTier }: { reputation: numbe
   return (
     <>
       <div className="flex items-baseline justify-between gap-3">
-        <p className="label">{progress}</p>
-        <p className="text-xs text-ink-2 tabular">
+        <p className="note">{progress}</p>
+        <p className="note tabular">
           {reputation} / {nextTier.min}
         </p>
       </div>
       <Meter value={Math.max(0, reputation - tier.min)} max={nextTier.min - tier.min} color={tier.color} label={progress} className="mt-2" />
-      <p className="label mt-1.5">
+      <p className="note mt-1.5">
         {t.plural(toNext, "{n} more confirmation to reach {rank}.", "{n} more confirmations to reach {rank}.", { rank: name })}
       </p>
     </>

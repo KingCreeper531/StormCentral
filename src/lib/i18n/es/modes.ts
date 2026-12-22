@@ -141,7 +141,7 @@ export const MODES: Record<string, string> = {
   "Hourly flight status": "Estado de vuelo por hora",
   "Score {n}": "Puntuación {n}",
   "Wind {wind}, gusts {gust}": "Viento {wind}, ráfagas {gust}",
-  "Brighter cells score higher.": "Las celdas más brillantes tienen mayor puntuación.",
+  "Stronger colours score higher.": "Un color más intenso indica mayor puntuación.",
   "G{g} storm": "Tormenta G{g}",
   Active: "Activo",
   Quiet: "Tranquilo",

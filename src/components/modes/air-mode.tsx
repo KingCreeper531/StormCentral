@@ -9,17 +9,19 @@ import { fetchAirQuality, reverseGeocode, type AirQuality } from "@/lib/api/open
 import type { BBox } from "@/lib/geo";
 import { bestOutdoorWindow, pm25ToAqi, pollenLevel, US_AQI_CATEGORIES, usAqiCategory, type PollenLevel, type PollenType } from "@/lib/science/air";
 import { useT } from "@/lib/i18n/use-t";
+import { cn } from "@/lib/utils";
 import { fmtIn } from "@/lib/weather/view";
 import { useAirGrid, useAirQuality } from "@/hooks/queries";
 import { useNow } from "@/hooks/use-now";
 import { useAppStore } from "@/store/app-store";
 import { TimeSeriesChart, type SeriesDef } from "../charts/time-series";
 import { HeatLayer } from "../map/layers/heat-layer";
+import { MAP_OVERLAY } from "../map/layers/mark-dom";
 import { UserMarker } from "../map/layers/user-marker";
 import { MapView } from "../map/map-view";
 import { Meter } from "../ui/meter";
-import { ErrorNote, Row, Skeleton, Stat } from "../ui/misc";
-import { Panel } from "../ui/panel";
+import { ErrorNote, Row, Skeleton } from "../ui/misc";
+import { Figure, LEAD_FIGURE, Section, Sections } from "../ui/section";
 import { IconButton } from "../ui/button";
 import { Segmented } from "../ui/segmented";
 
@@ -49,6 +51,9 @@ const LEVEL_SWATCH: Record<PollenLevel, string> = {
   high: "#ff7e00",
   "very high": "var(--color-nogo)",
 };
+
+/** A note in the map's corner. */
+const MAP_NOTE = "pointer-events-none absolute top-2 left-2 rounded-[var(--radius-control)] border border-line bg-surface-1/95 px-2.5 py-1.5 text-[13px] leading-[17px] text-ink-2";
 
 /** AQI category bounds drawn as ticks on the 0–300 meter. */
 const AQI_TICKS = [50, 100, 150, 200];
@@ -108,13 +113,13 @@ function PickedAir({ lat, lon, now, onClose }: { lat: number; lon: number; now: 
   const o3 = a?.hourly.o3[i];
   const name = place.data && place.data !== "My location" ? place.data : `${lat.toFixed(2)}, ${lon.toFixed(2)}`;
   return (
-    <div role="status" className="overlay absolute right-2 bottom-2 left-2 z-10 flex items-start gap-3 p-3 sm:right-auto sm:w-72">
+    <div {...MAP_OVERLAY} role="status" className="overlay absolute right-2 bottom-2 left-2 z-10 flex items-start gap-3 p-3 sm:right-auto sm:w-72">
       <div className="min-w-0 flex-1">
-        <p className="truncate text-[13px] font-medium text-ink">{name}</p>
+        <p className="truncate text-sm font-semibold text-ink">{name}</p>
         {q.isLoading ? (
-          <p className="mt-1 text-xs text-ink-3">{t("Loading air quality…")}</p>
+          <p className="note mt-1">{t("Loading air quality…")}</p>
         ) : q.error || !a ? (
-          <p className="mt-1 text-xs text-ink-3">
+          <p className="note mt-1">
             {q.error instanceof HttpError && q.error.status === 429
               ? t("The air quality service is busy. Try again in a minute.")
               : t("Couldn't load air quality here. Try again.")}
@@ -123,10 +128,10 @@ function PickedAir({ lat, lon, now, onClose }: { lat: number; lon: number; now: 
           <>
             <p className="mt-1 flex items-center gap-2 text-sm text-ink">
               {cat && <span className="size-2.5 shrink-0 rounded-[2px]" style={{ background: cat.color }} aria-hidden />}
-              <span className="text-xl font-light tabular">{aqi != null ? Math.round(aqi) : "—"}</span>
+              <span className="text-xl font-[650] tabular">{aqi != null ? Math.round(aqi) : "—"}</span>
               <span className="text-ink-2">{t(cat?.label ?? "US AQI")}</span>
             </p>
-            <p className="mt-0.5 text-xs text-ink-3 tabular">
+            <p className="note mt-0.5 tabular">
               {t("PM2.5 {pm} · Ozone {o3}", { pm: pm != null ? `${Math.round(pm)} µg/m³` : "—", o3: o3 != null ? `${Math.round(o3)} µg/m³` : "—" })}
             </p>
           </>
@@ -199,192 +204,197 @@ export function AirMode() {
     : null;
 
   return (
-    <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-      <Panel title={t("Current air quality")} subtitle={t("US AQI, this hour")} className="lg:order-2 lg:col-span-4">
-        {!a || !view ? (
-          <Skeleton className="h-72" />
-        ) : (
-          <>
-            <div className="flex items-end gap-4">
-              <p className="display-num text-5xl font-light tracking-tight text-ink tabular">{aqi != null ? Math.round(aqi) : "—"}</p>
-              {cat && (
-                <div className="min-w-0 pb-1">
-                  <p className="flex items-center gap-2 text-sm font-medium text-ink">
-                    <span className="size-2.5 shrink-0 rounded-[2px]" style={{ background: cat.color }} aria-hidden />
-                    {t(cat.label)}
-                  </p>
-                  <p className="label mt-0.5">{t("US AQI")}</p>
+    <>
+      <h1 className="sr-only">{t("Air quality")}</h1>
+      <Sections cols="lg" rule={false} className="lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:gap-x-8 xl:gap-x-12">
+        <Section title={t("Current air quality")} subtitle={t("US AQI, this hour")} className="lg:order-2">
+          {!a || !view ? (
+            <Skeleton className="h-72" />
+          ) : (
+            <>
+              <div className="flex items-end gap-4">
+                <p className={LEAD_FIGURE}>{aqi != null ? Math.round(aqi) : "—"}</p>
+                {cat && (
+                  <div className="min-w-0">
+                    <p className="flex items-center gap-2 text-[15px] leading-5 font-semibold text-ink">
+                      <span className="size-2.5 shrink-0 rounded-[2px]" style={{ background: cat.color }} aria-hidden />
+                      {t(cat.label)}
+                    </p>
+                    <p className="note mt-0.5">{t("US AQI")}</p>
+                  </div>
+                )}
+              </div>
+              {aqi != null && cat && <Meter value={Math.min(aqi, 300)} max={300} color={cat.color} ticks={AQI_TICKS} label={t("US AQI")} className="mt-3" />}
+              {cat && <p className="mt-3 text-[14.5px] leading-[21px] text-ink-2">{t(cat.advice)}</p>}
+
+              {(view.best || view.peak) && (
+                <div className="mt-3 divide-y divide-line border-t border-line">
+                  {view.best && (
+                    <Row
+                      label={t("Cleanest 2 h window")}
+                      value={`${timeFmt.format(view.best.start * 1000)}–${hourFmt.format(view.best.end * 1000)}`}
+                      sub={t("AQI about {n}", { n: Math.round(view.best.meanAqi) })}
+                    />
+                  )}
+                  {view.peak && (
+                    <Row
+                      label={t("Highest in next 24 h")}
+                      value={Math.round(view.peak.v)}
+                      sub={`${timeFmt.format(view.times[view.peak.k]!)}, ${t(usAqiCategory(view.peak.v)?.short ?? "")}`}
+                    />
+                  )}
                 </div>
               )}
-            </div>
-            {aqi != null && cat && <Meter value={Math.min(aqi, 300)} max={300} color={cat.color} ticks={AQI_TICKS} label={t("US AQI")} className="mt-3" />}
-            {cat && <p className="mt-3 text-sm text-ink-2">{t(cat.advice)}</p>}
 
-            {(view.best || view.peak) && (
-              <div className="mt-3 divide-y divide-line border-t border-line">
-                {view.best && (
-                  <Row
-                    label={t("Cleanest 2 h window")}
-                    value={`${timeFmt.format(view.best.start * 1000)}–${hourFmt.format(view.best.end * 1000)}`}
-                    sub={t("AQI about {n}", { n: Math.round(view.best.meanAqi) })}
-                  />
-                )}
-                {view.peak && (
-                  <Row
-                    label={t("Highest in next 24 h")}
-                    value={Math.round(view.peak.v)}
-                    sub={`${timeFmt.format(view.times[view.peak.k]!)}, ${t(usAqiCategory(view.peak.v)?.short ?? "")}`}
-                  />
-                )}
+              <div className="@container mt-3 border-t border-line pt-3">
+                <div className="grid grid-cols-2 gap-x-4 gap-y-3 @min-[20rem]:grid-cols-3">
+                  {POLLUTANTS.map((p) => {
+                    const v = a.hourly[p.key][view.i];
+                    return (
+                      <Figure
+                        key={p.key}
+                        label={t(p.label)}
+                        value={v != null ? (v >= 100 ? Math.round(v) : v.toFixed(1)) : "—"}
+                        sub={p.key === "pm25" && v != null ? `AQI ${pm25ToAqi(v)}` : undefined}
+                      />
+                    );
+                  })}
+                </div>
+                <p className="note mt-3">{t("Concentrations in µg/m³, hourly model values.")}</p>
+                {!pollenAvailable && <p className="note mt-1">{t("No pollen model for this region (CAMS covers Europe only).")}</p>}
               </div>
-            )}
+            </>
+          )}
+        </Section>
 
-            <div className="@container mt-3 border-t border-line pt-3">
-              <div className="grid grid-cols-2 gap-x-4 gap-y-3 @min-[20rem]:grid-cols-3">
-                {POLLUTANTS.map((p) => {
+        <Section
+          title={t("Air quality map")}
+          subtitle={t("CAMS via Open-Meteo")}
+          aria-label={t("Air quality map")}
+          action={
+            <Segmented
+              ariaLabel={t("Map variable")}
+              size="sm"
+              value={layer}
+              onChange={setLayer}
+              options={[
+                { value: "us_aqi", label: t("US AQI") },
+                { value: "pm2_5", label: "PM2.5" },
+              ]}
+            />
+          }
+          className="flex flex-col lg:order-1"
+        >
+          {/* Edge to edge on a phone, framed elsewhere. */}
+          <div className="relative h-72 overflow-hidden border-line max-sm:-mx-4 max-sm:border-y sm:h-[clamp(18rem,60dvh,420px)] sm:rounded-[var(--radius-panel)] sm:border lg:h-auto lg:min-h-[420px] lg:flex-1">
+            <MapView
+              center={loc}
+              zoom={6.2}
+              onViewChange={(bbox, zoom) => setMapState({ bbox, zoom })}
+              onReady={(m) => {
+                cooperativeOnTouch(m);
+                m.on("click", (e) => setPicked({ lat: e.lngLat.lat, lon: e.lngLat.wrap().lng }));
+              }}
+            >
+              <HeatLayer id="aq-heat-wide" grid={heatOn ? (wide.data ?? null) : null} />
+              <HeatLayer grid={heatOn ? (grid.data ?? null) : null} />
+              <UserMarker lat={loc.lat} lon={loc.lon} />
+            </MapView>
+            {mapState && !heatOn && (
+              <span {...MAP_OVERLAY} className={MAP_NOTE}>
+                {t("Zoom in to see the colour map. Tap anywhere for a reading.")}
+              </span>
+            )}
+            {picked && <PickedAir lat={picked.lat} lon={picked.lon} now={now} onClose={() => setPicked(null)} />}
+            {heatOn && grid.isFetching && (
+              <span {...MAP_OVERLAY} className={MAP_NOTE}>
+                {t("Sampling grid…")}
+              </span>
+            )}
+          </div>
+          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5">
+            <p className="note">{layer === "pm2_5" ? t("PM2.5 on the AQI scale") : t("US AQI")}</p>
+            <ul aria-label={t("AQI categories")} className="flex flex-wrap gap-x-3.5 gap-y-1 text-sm text-ink-2">
+              {US_AQI_CATEGORIES.map((c) => (
+                <li key={c.level} className="flex items-center gap-1.5">
+                  <span className="size-2.5 shrink-0 rounded-[2px]" style={{ background: c.color }} aria-hidden />
+                  {t(c.short)}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </Section>
+      </Sections>
+
+      <Sections cols="lg" className={cn("lg:gap-x-8 xl:gap-x-12", showPollen && "lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]")}>
+        <Section title={t("AQI forecast")} subtitle={t("Next 48 hours")}>
+          {view && a && aqiBars ? (
+            <>
+              <TimeSeriesChart
+                ariaLabel={t("US AQI, next 48 hours")}
+                times={view.times}
+                height={170}
+                timeZone={a.timezone}
+                yDomain={[0, Math.max(100, ...view.aqi.map((v) => v ?? 0))]}
+                thresholds={[{ value: 100, label: t("USG threshold"), color: USG_COLOR }]}
+                series={[aqiBars]}
+              />
+              <div className="mt-4 border-t border-line pt-3">
+                <p className="note mb-1">{t("UV index")}</p>
+                <TimeSeriesChart
+                  ariaLabel={t("UV index, next 48 hours")}
+                  times={view.times}
+                  height={90}
+                  timeZone={a.timezone}
+                  yDomain={[0, 11]}
+                  series={[
+                    {
+                      key: "uv",
+                      label: t("UV index"),
+                      color: "var(--color-series-2)",
+                      values: view.idx.map((k) => a.hourly.uv[k] ?? null),
+                      kind: "area",
+                      format: (v) => v.toFixed(1),
+                      axisFormat: (v) => String(Math.round(v)),
+                    },
+                  ]}
+                />
+              </div>
+            </>
+          ) : (
+            <Skeleton className="h-72" />
+          )}
+        </Section>
+
+        {showPollen && (
+          <Section title={t("Pollen")} subtitle={t("Grains per m³, NAB scale")}>
+            {!a || !view ? (
+              <Skeleton className="h-48" />
+            ) : (
+              <ul aria-label={t("Pollen by type")} className="divide-y divide-line">
+                {POLLEN.map((p) => {
                   const v = a.hourly[p.key][view.i];
+                  const lvl = pollenLevel(p.key, v);
                   return (
-                    <Stat
-                      key={p.key}
-                      label={t(p.label)}
-                      value={v != null ? (v >= 100 ? Math.round(v) : v.toFixed(1)) : "—"}
-                      sub={p.key === "pm25" && v != null ? `AQI ${pm25ToAqi(v)}` : undefined}
-                    />
+                    <li key={p.key} className="grid grid-cols-[minmax(0,1fr)_auto_6.25rem] items-center gap-3 py-2 text-sm first:pt-0 last:pb-0">
+                      <span className="truncate text-ink-2">{t(p.label)}</span>
+                      <span className="text-right font-semibold text-ink tabular">{v != null ? Math.round(v) : "—"}</span>
+                      {lvl ? (
+                        <span className="inline-flex items-center gap-1.5 justify-self-start rounded-[4px] border border-line px-1.5 py-px text-[12.5px] font-medium text-ink-2">
+                          <span className="size-2 shrink-0 rounded-[1px]" style={{ background: LEVEL_SWATCH[lvl] }} aria-hidden />
+                          {sentence(t(lvl))}
+                        </span>
+                      ) : (
+                        <span aria-hidden />
+                      )}
+                    </li>
                   );
                 })}
-              </div>
-              <p className="label mt-3">{t("Concentrations in µg/m³, hourly model values.")}</p>
-              {!pollenAvailable && <p className="label mt-1">{t("No pollen model for this region (CAMS covers Europe only).")}</p>}
-            </div>
-          </>
+              </ul>
+            )}
+          </Section>
         )}
-      </Panel>
-
-      <Panel
-        title={t("Air quality map")}
-        subtitle={t("CAMS via Open-Meteo")}
-        aria-label={t("Air quality map")}
-        action={
-          <Segmented
-            ariaLabel={t("Map variable")}
-            size="sm"
-            value={layer}
-            onChange={setLayer}
-            options={[
-              { value: "us_aqi", label: t("US AQI") },
-              { value: "pm2_5", label: "PM2.5" },
-            ]}
-          />
-        }
-        className="flex flex-col lg:order-1 lg:col-span-8"
-      >
-        {/* The map and its legend run edge to edge under the standard header. */}
-        <div className="relative -mx-4 h-72 border-y border-line sm:-mx-5 sm:h-[clamp(18rem,60dvh,420px)] lg:h-auto lg:min-h-[420px] lg:flex-1">
-          <MapView
-            center={loc}
-            zoom={6.2}
-            onViewChange={(bbox, zoom) => setMapState({ bbox, zoom })}
-            onReady={(m) => {
-              cooperativeOnTouch(m);
-              m.on("click", (e) => setPicked({ lat: e.lngLat.lat, lon: e.lngLat.wrap().lng }));
-            }}
-          >
-            <HeatLayer id="aq-heat-wide" grid={heatOn ? (wide.data ?? null) : null} />
-            <HeatLayer grid={heatOn ? (grid.data ?? null) : null} />
-            <UserMarker lat={loc.lat} lon={loc.lon} />
-          </MapView>
-          {mapState && !heatOn && (
-            <span className="pointer-events-none absolute top-2 left-2 rounded-[var(--radius-control)] border border-line bg-surface-1/90 px-2 py-1 text-[11px] text-ink-2">
-              {t("Zoom in to see the colour map. Tap anywhere for a reading.")}
-            </span>
-          )}
-          {picked && <PickedAir lat={picked.lat} lon={picked.lon} now={now} onClose={() => setPicked(null)} />}
-          {heatOn && grid.isFetching && (
-            <span className="pointer-events-none absolute top-2 left-2 rounded-[var(--radius-control)] border border-line bg-surface-1/90 px-2 py-1 text-[11px] text-ink-2">
-              {t("Sampling grid…")}
-            </span>
-          )}
-        </div>
-        <div className="-mx-4 -mb-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 px-4 py-2.5 sm:-mx-5 sm:-mb-5 sm:px-5">
-          <p className="label">{layer === "pm2_5" ? t("PM2.5 on the AQI scale") : t("US AQI")}</p>
-          <ul aria-label={t("AQI categories")} className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-ink-2">
-            {US_AQI_CATEGORIES.map((c) => (
-              <li key={c.level} className="flex items-center gap-1.5">
-                <span className="size-2 shrink-0 rounded-[1px]" style={{ background: c.color }} aria-hidden />
-                {t(c.short)}
-              </li>
-            ))}
-          </ul>
-        </div>
-      </Panel>
-
-      <Panel title={t("AQI forecast")} subtitle={t("Next 48 hours")} className={showPollen ? "lg:order-3 lg:col-span-8" : "lg:order-3 lg:col-span-12"}>
-        {view && a && aqiBars ? (
-          <>
-            <TimeSeriesChart
-              ariaLabel={t("US AQI, next 48 hours")}
-              times={view.times}
-              height={170}
-              timeZone={a.timezone}
-              yDomain={[0, Math.max(100, ...view.aqi.map((v) => v ?? 0))]}
-              thresholds={[{ value: 100, label: t("USG threshold"), color: USG_COLOR }]}
-              series={[aqiBars]}
-            />
-            <div className="mt-4 border-t border-line pt-3">
-              <p className="label mb-1">{t("UV index")}</p>
-              <TimeSeriesChart
-                ariaLabel={t("UV index, next 48 hours")}
-                times={view.times}
-                height={90}
-                timeZone={a.timezone}
-                yDomain={[0, 11]}
-                series={[
-                  {
-                    key: "uv",
-                    label: t("UV index"),
-                    color: "var(--color-series-2)",
-                    values: view.idx.map((k) => a.hourly.uv[k] ?? null),
-                    kind: "area",
-                    format: (v) => v.toFixed(1),
-                    axisFormat: (v) => String(Math.round(v)),
-                  },
-                ]}
-              />
-            </div>
-          </>
-        ) : (
-          <Skeleton className="h-72" />
-        )}
-      </Panel>
-
-      {showPollen && (
-        <Panel title={t("Pollen")} subtitle={t("Grains per m³, NAB scale")} className="lg:order-4 lg:col-span-4">
-          {!a || !view ? (
-            <Skeleton className="h-48" />
-          ) : (
-            <ul aria-label={t("Pollen by type")} className="divide-y divide-line">
-              {POLLEN.map((p) => {
-                const v = a.hourly[p.key][view.i];
-                const lvl = pollenLevel(p.key, v);
-                return (
-                  <li key={p.key} className="grid grid-cols-[minmax(0,1fr)_auto_5.5rem] items-center gap-3 py-2 text-[13px] first:pt-0 last:pb-0">
-                    <span className="truncate text-ink-2">{t(p.label)}</span>
-                    <span className="text-right font-medium text-ink tabular">{v != null ? Math.round(v) : "—"}</span>
-                    {lvl ? (
-                      <span className="inline-flex items-center gap-1.5 justify-self-start rounded-[4px] border border-line px-1.5 py-px text-[11px] font-medium text-ink-2">
-                        <span className="size-1.5 shrink-0 rounded-[1px]" style={{ background: LEVEL_SWATCH[lvl] }} aria-hidden />
-                        {sentence(t(lvl))}
-                      </span>
-                    ) : (
-                      <span aria-hidden />
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </Panel>
-      )}
-    </div>
+      </Sections>
+    </>
   );
 }

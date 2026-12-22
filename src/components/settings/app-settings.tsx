@@ -20,7 +20,7 @@ import { useProStore } from "@/store/pro-store";
 import { useForecast, useSession } from "@/hooks/queries";
 import { Button, buttonClass } from "../ui/button";
 import { Skeleton, Toggle } from "../ui/misc";
-import { Panel } from "../ui/panel";
+import { Section, Sections } from "../ui/section";
 import { Segmented } from "../ui/segmented";
 import { Tabs } from "../ui/tabs";
 import { MapStyleControls } from "../map/map-style-controls";
@@ -73,9 +73,9 @@ function AppearancePanel({ onBrowse }: { onBrowse: () => void }) {
   const custom = useAddonsStore(selectActiveTheme);
   const t = useT();
   return (
-    <Panel title={t("Appearance")}>
+    <Section title={t("Appearance")}>
       {/* Both words, so the row is findable whichever language is showing. */}
-      <Row label={t.lang === "es" ? "Idioma" : "Language · Idioma"}>
+      <Row label={t.lang === "es" ? "Idioma" : "Language / Idioma"}>
         <Segmented<LangPref>
           ariaLabel={t("Language")}
           stretch
@@ -118,7 +118,7 @@ function AppearancePanel({ onBrowse }: { onBrowse: () => void }) {
           ]}
         />
       </Row>
-      <p className="label">
+      <p className="note">
         {custom
           ? custom.followSun
             ? t("\"{name}\" is light while the sun is up and dark at night.", { name: custom.name })
@@ -131,7 +131,7 @@ function AppearancePanel({ onBrowse }: { onBrowse: () => void }) {
         <p className="mb-2 text-sm text-ink">{t("Color theme")}</p>
         <ThemePicker onBrowse={onBrowse} />
       </div>
-    </Panel>
+    </Section>
   );
 }
 
@@ -143,7 +143,7 @@ function UnitsPanel() {
   const expanded = open || preset === "custom";
   const t = useT();
   return (
-    <Panel title={t("Units")} subtitle={preset === "custom" ? t("Custom mix") : undefined}>
+    <Section title={t("Units")} subtitle={preset === "custom" ? t("Custom mix") : undefined}>
       <Row label={t("System")}>
         <Segmented<Preset>
           ariaLabel={t("Unit system")}
@@ -158,7 +158,7 @@ function UnitsPanel() {
         />
       </Row>
       {!expanded && (
-        <button type="button" onClick={() => setOpen(true)} className="inline-flex items-center gap-1 text-xs text-ink-2 underline-offset-2 hover:underline">
+        <button type="button" onClick={() => setOpen(true)} className="inline-flex items-center gap-1 note underline-offset-2 hover:underline">
           {t("Set each unit separately")} <ChevronDown className="size-3.5" aria-hidden />
         </button>
       )}
@@ -176,7 +176,7 @@ function UnitsPanel() {
           </Row>
         ))}
       </div>
-    </Panel>
+    </Section>
   );
 }
 
@@ -283,7 +283,7 @@ function UpdatesPanel() {
   const legacyDesktop = host === "desktop" && !desktopBridge()?.checkForUpdates;
 
   return (
-    <Panel title={t("Updates")} subtitle={version ? `Storm Central ${version}` : undefined}>
+    <Section title={t("Updates")} subtitle={version ? `Storm Central ${version}` : undefined}>
       <div className="flex flex-wrap items-center gap-3">
         {check.kind === "ready" ? (
           <Button variant="primary" onClick={() => void desktopBridge()?.installUpdate?.()}>
@@ -336,17 +336,17 @@ function UpdatesPanel() {
       {inApp.available && inApp.status && (
         <div className="mt-3 border-t border-line pt-1">
           <Toggle label={t("Install updates automatically")} checked={inApp.status.auto} onChange={inApp.setAuto} />
-          <p className="label">
+          <p className="note">
             {inApp.status.auto
               ? inApp.status.silent
                 ? t("New versions install in the background while you're not using the app.")
                 : t("New versions download in the background; Android asks you to tap Install. After the first in-app update, Android 12 and newer install them without asking.")
               : t("You'll get a notification when a new version is out.")}
           </p>
-          {inApp.status.state === "failed" && inApp.status.error && <p className="mt-1 text-xs text-nogo">{inApp.status.error}</p>}
+          {inApp.status.state === "failed" && inApp.status.error && <p className="mt-1 text-[13.5px] text-nogo">{inApp.status.error}</p>}
         </div>
       )}
-      <p className="label mt-3">
+      <p className="note mt-3">
         {host === "desktop" && check.kind === "store"
           ? t("Microsoft Store apps update in the background.")
           : host === "desktop"
@@ -355,7 +355,7 @@ function UpdatesPanel() {
             ? t("The app checks every few hours, and when it opens.")
             : t("The app also checks when it opens and shows a notice when a new version is out.")}
       </p>
-    </Panel>
+    </Section>
   );
 }
 
@@ -399,7 +399,7 @@ function TimePanel() {
   else note = t("Following {place}: {zone}. Turn on My location to use the zone you're in.", { place: location.name, zone: zone(placeZone) });
 
   return (
-    <Panel title={t("Time")} subtitle={t("Times look like {time}", { time: sample })}>
+    <Section title={t("Time")} subtitle={t("Times look like {time}", { time: sample })}>
       <Row label={t("Clock")}>
         <Segmented<ClockPref>
           ariaLabel={t("Clock")}
@@ -425,8 +425,8 @@ function TimePanel() {
           ]}
         />
       </Row>
-      <p className="label">{note}</p>
-    </Panel>
+      <p className="note">{note}</p>
+    </Section>
   );
 }
 
@@ -437,14 +437,14 @@ function LocationPanel() {
   const gps = useAppStore((s) => s.location.source === "gps");
   const t = useT();
   return (
-    <Panel title={t("Location")}>
+    <Section title={t("Location")}>
       <Toggle label={t("Follow me as I move")} checked={follow} onChange={setFollow} />
-      <p className="label mt-1">
+      <p className="note mt-1">
         {gps
           ? t("With My location on, the forecast, warnings and town name update as you travel, about every 2 km.")
           : t("Works when My location is selected: tap the search bar and choose Use my current location.")}
       </p>
-    </Panel>
+    </Section>
   );
 }
 
@@ -455,14 +455,14 @@ function BroadcastPanel() {
   const set = useBroadcastStore((s) => s.set);
   const t = useT();
   return (
-    <Panel title={t("Broadcast mode")}>
+    <Section title={t("Broadcast mode")}>
       <Toggle label={t("Boot into Broadcast mode")} checked={boot} onChange={(on) => set({ boot: on })} />
-      <p className="label mt-1">{t("Opens Broadcast mode whenever the app starts on this device, for a screen that's always on air. Leaving Broadcast mode still opens the radar.")}</p>
+      <p className="note mt-1">{t("Opens Broadcast mode whenever the app starts on this device, for a screen that's always on air. Leaving Broadcast mode still opens the radar.")}</p>
       <Link href="/broadcast" className={buttonClass("secondary", "sm", "mt-3")}>
         <Radio className="size-4" aria-hidden />
         {t("Open Broadcast mode")}
       </Link>
-    </Panel>
+    </Section>
   );
 }
 
@@ -474,9 +474,9 @@ function ProfessionalPanel() {
   const setGuideButton = useProStore((s) => s.setGuideButton);
   const t = useT();
   return (
-    <Panel title={t("Professional mode")}>
+    <Section title={t("Professional mode")}>
       <Toggle label={t("Professional mode")} checked={on} onChange={setOn} />
-      <p className="label mt-1">
+      <p className="note mt-1">
         {t(
           "Adds Pro to the modes: an AWIPS-style workspace with up to nine synced radar and satellite panels, cursor sampling, model soundings, cross-sections and storm tracking tools.",
         )}
@@ -485,7 +485,7 @@ function ProfessionalPanel() {
         <>
           <div className="mt-3">
             <Toggle label={t("Guide button")} checked={guideButton} onChange={setGuideButton} />
-            <p className="label">
+            <p className="note">
               {t("Shows a Guide button in Pro's toolbar: an optional tour of the workspace and what every product, tool and term means. Nothing opens unless you press it.")}
             </p>
           </div>
@@ -494,7 +494,7 @@ function ProfessionalPanel() {
           </Button>
         </>
       )}
-    </Panel>
+    </Section>
   );
 }
 
@@ -511,39 +511,39 @@ function RadiusPanel() {
   const current = options.reduce((best, o) => (Math.abs(o.value - radiusKm) < Math.abs(best.value - radiusKm) ? o : best)).value;
   const gaugeCap = miles ? `${Math.round(MAX_GAUGE_RADIUS_KM / 1.609344)} mi` : `${MAX_GAUGE_RADIUS_KM} km`;
   return (
-    <Panel title={t("Search radius")} subtitle={t("How far to look for warnings, spotter reports and river gauges")}>
+    <Section title={t("Search radius")} subtitle={t("How far to look for warnings, spotter reports and river gauges")}>
       <Segmented<number> ariaLabel={t("Search radius")} stretch size="sm" value={current} onChange={setRadiusKm} options={options} />
-      <p className="label mt-2">{t("River gauges stop at {distance}.", { distance: gaugeCap })}</p>
-    </Panel>
+      <p className="note mt-2">{t("River gauges stop at {distance}.", { distance: gaugeCap })}</p>
+    </Section>
   );
 }
 
 function LinkRow({ href, icon, title, sub }: { href: string; icon: React.ReactNode; title: string; sub: string }) {
   return (
-    <Link href={href} className="surface flex items-center gap-3 p-4 transition-colors hover:border-line-strong sm:px-5">
+    <Link href={href} className="page-section group flex min-h-[62px] items-center gap-3 py-3">
       <span className="grid size-9 shrink-0 place-items-center rounded-[var(--radius-control)] bg-surface-2 text-ink-2">{icon}</span>
       <span className="min-w-0 flex-1">
-        <span className="block text-sm font-semibold text-ink">{title}</span>
-        <span className="block truncate text-xs text-ink-3">{sub}</span>
+        <span className="block text-[15px] leading-5 font-semibold text-ink group-hover:underline">{title}</span>
+        <span className="note block">{sub}</span>
       </span>
-      <ChevronRight className="size-4 shrink-0 text-ink-3" aria-hidden />
+      <ChevronRight className="size-4 shrink-0 text-ink-2" aria-hidden />
     </Link>
   );
 }
 
-type Section = "general" | "alerts" | "account" | "addons" | "app";
-const SECTIONS: Section[] = ["general", "alerts", "account", "addons", "app"];
+type Tab = "general" | "alerts" | "account" | "addons" | "app";
+const SECTIONS: Tab[] = ["general", "alerts", "account", "addons", "app"];
 
 // The open section lives in the URL hash (#addons), so links and Back work.
 function subscribeHash(cb: () => void) {
   window.addEventListener("hashchange", cb);
   return () => window.removeEventListener("hashchange", cb);
 }
-const hashSection = (): Section => {
-  const h = window.location.hash.slice(1) as Section;
+const hashSection = (): Tab => {
+  const h = window.location.hash.slice(1) as Tab;
   return SECTIONS.includes(h) ? h : "general";
 };
-function openSection(s: Section) {
+function openSection(s: Tab) {
   history.replaceState(null, "", s === "general" ? window.location.pathname + window.location.search : `#${s}`);
   window.dispatchEvent(new HashChangeEvent("hashchange"));
 }
@@ -551,7 +551,7 @@ function openSection(s: Section) {
 function SignedOutAccount() {
   const t = useT();
   return (
-    <Panel>
+    <Section>
       <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center">
         <span className="grid size-9 shrink-0 place-items-center rounded-[var(--radius-control)] bg-surface-2 text-ink-2">
           <UserRound className="size-4" aria-hidden />
@@ -561,14 +561,14 @@ function SignedOutAccount() {
           {t("Sign in")}
         </Link>
       </div>
-    </Panel>
+    </Section>
   );
 }
 
 /** /settings: grouped into tabs so each screen stays short. Stored on this device. */
 export function AppSettings() {
   const hydrated = useAppStore((s) => s.hydrated);
-  const section = useSyncExternalStore(subscribeHash, hashSection, () => "general" as Section);
+  const section = useSyncExternalStore(subscribeHash, hashSection, () => "general" as Tab);
   const host = useSyncExternalStore(noSubscribe, hostSnapshot, () => "web" as Host);
   const signedIn = !!useSession().data;
   const t = useT();
@@ -583,16 +583,16 @@ export function AppSettings() {
   const current = tabs.some((tab) => tab.value === section) ? section : "general";
   return (
     <div>
-      <div className="-mx-4 mb-4 overflow-x-auto border-b border-line px-4 sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden">
-        <Tabs<Section> ariaLabel={t("Settings sections")} items={tabs} value={current} onChange={openSection} className="gap-5" />
+      <div className="no-scrollbar -mx-4 mb-5 overflow-x-auto border-b border-line px-4 sm:mx-0 sm:px-0 vivid:rounded-[var(--radius-panel)] vivid:border vivid:bg-surface-1 vivid:sm:px-4">
+        <Tabs<Tab> ariaLabel={t("Settings sections")} items={tabs} value={current} onChange={openSection} className="gap-5" />
       </div>
-      <div className="space-y-4" role="tabpanel">
+      <Sections rule={false} role="tabpanel">
         {current === "general" && (
           <>
             <AppearancePanel onBrowse={() => openSection("addons")} />
-            <Panel title={t("Map style")} subtitle={t("Basemap, terrain, borders, roads and labels on every map")}>
+            <Section title={t("Map style")} subtitle={t("Basemap, terrain, borders, roads and labels on every map")}>
               <MapStyleControls />
-            </Panel>
+            </Section>
             <UnitsPanel />
             <TimePanel />
             <LocationPanel />
@@ -624,17 +624,16 @@ export function AppSettings() {
             <DesktopSettings />
           </>
         )}
-        <p className="text-xs text-ink-3">
-          {t("Settings are saved on this device.")}{" "}
-          <a href={`https://github.com/${GITHUB_REPO}/releases/latest`} target="_blank" rel="noreferrer" className="text-ink-2 underline-offset-2 hover:underline">
+        <p className="page-section note flex flex-wrap gap-x-4 gap-y-1 pt-4">
+          <span>{t("Settings are saved on this device.")}</span>
+          <a href={`https://github.com/${GITHUB_REPO}/releases/latest`} target="_blank" rel="noreferrer" className="font-semibold text-accent hover:underline">
             {t("Latest version and release notes")}
           </a>
-          {" · "}
-          <Link href="/privacy" className="text-ink-2 underline-offset-2 hover:underline">
+          <Link href="/privacy" className="font-semibold text-accent hover:underline">
             {t("Privacy policy")}
           </Link>
         </p>
-      </div>
+      </Sections>
     </div>
   );
 }

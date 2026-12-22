@@ -1,11 +1,12 @@
 "use client";
 
-import { ArrowLeft, ExternalLink } from "lucide-react";
-import Link from "next/link";
+import { ExternalLink } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useNews } from "@/hooks/queries";
 import { useT } from "@/lib/i18n/use-t";
+import { cn } from "@/lib/utils";
 import { EmptyState, ErrorNote, Skeleton } from "@/components/ui/misc";
+import { BackLink, SECTION_TITLE } from "../ui/section";
 import { TOPIC_LABEL } from "./news-list";
 
 /**
@@ -19,15 +20,11 @@ export function NewsReader() {
   const news = useNews();
   const item = news.data?.items.find((i) => i.id === id);
 
-  const back = (
-    <Link href="/news" className="mb-5 inline-flex items-center gap-1.5 text-sm text-ink-2 hover:text-ink">
-      <ArrowLeft className="size-4" aria-hidden /> {t("Weather news")}
-    </Link>
-  );
+  const back = <BackLink href="/news">{t("Weather news")}</BackLink>;
 
   if (news.isPending)
     return (
-      <div aria-busy>
+      <div className="page-section pt-0" aria-busy>
         {back}
         <Skeleton className="mb-3 h-8 w-full" />
         <Skeleton className="mb-6 h-4 w-1/3" />
@@ -38,14 +35,14 @@ export function NewsReader() {
     );
   if (news.isError && !news.data)
     return (
-      <div>
+      <div className="page-section pt-0">
         {back}
         <ErrorNote error={news.error} what="the news" />
       </div>
     );
   if (!item?.body?.length)
     return (
-      <div>
+      <div className="page-section pt-0">
         {back}
         <EmptyState title={t("This story isn't available anymore")}>{t("Stories stay in the news for a week.")}</EmptyState>
       </div>
@@ -53,17 +50,18 @@ export function NewsReader() {
 
   const date = new Date(item.published).toLocaleDateString(t.locale, { month: "long", day: "numeric", year: "numeric" });
   return (
-    <article>
+    <article className="page-section pt-0">
       {back}
       <header className="mb-6">
-        <p className="text-xs font-medium text-ink-3">
-          {item.publisher} · <time dateTime={item.published}>{date}</time>
+        <p className="note flex flex-wrap gap-x-2.5">
+          <span className="font-semibold">{item.publisher}</span>
+          <time dateTime={item.published}>{date}</time>
         </p>
-        <h1 className="mt-1.5 text-2xl leading-tight font-semibold text-ink sm:text-3xl">{item.title}</h1>
-        {item.topics.length > 0 && (
+        <h1 className="mt-1.5 text-[26px] leading-8 font-[650] tracking-[-0.022em] text-balance text-ink sm:text-[32px] sm:leading-[38px]">{item.title}</h1>
+        {item.topics.some((x) => TOPIC_LABEL[x]) && (
           <p className="mt-3 flex flex-wrap gap-1">
-            {item.topics.slice(0, 3).map((x) => (
-              <span key={x} className="rounded-full bg-surface-3 px-2 py-0.5 text-[11px] font-medium text-ink-2">
+            {item.topics.filter((x) => TOPIC_LABEL[x]).slice(0, 3).map((x) => (
+              <span key={x} className="rounded-full bg-surface-3 px-2 py-0.5 text-[12.5px] font-medium text-ink-2">
                 {t(TOPIC_LABEL[x])}
               </span>
             ))}
@@ -73,7 +71,7 @@ export function NewsReader() {
       <div className="space-y-4 text-[15px] leading-relaxed text-ink sm:text-base">
         {item.body.map((b, i) =>
           b.type === "h" ? (
-            <h2 key={i} className="pt-2 text-lg font-semibold text-ink">
+            <h2 key={i} className={cn(SECTION_TITLE, "pt-2")}>
               {b.text}
             </h2>
           ) : b.type === "li" ? (
@@ -89,7 +87,7 @@ export function NewsReader() {
           ),
         )}
       </div>
-      <footer className="mt-8 rounded-[var(--radius-panel)] border border-line bg-surface-1 p-4 text-sm text-ink-2">
+      <footer className="note mt-8 border-t border-line pt-4">
         {item.source === "stormcentral" ? (
           <>
             <p>{t("Storm Central wrote this story automatically from official weather data. Always follow the National Weather Service and local officials.")}</p>

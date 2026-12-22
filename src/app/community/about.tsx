@@ -1,11 +1,11 @@
 "use client";
 
 import { ChevronDown } from "lucide-react";
-import { Panel } from "@/components/ui/panel";
+import { Section, Sections } from "@/components/ui/section";
 import { TIERS } from "@/lib/community";
 import { useT } from "@/lib/i18n/use-t";
 
-const PROSE = "text-[13px] leading-relaxed text-ink-2";
+const PROSE = "text-sm leading-[21px] text-ink-2";
 
 /** Sentence with one emphasized word: `{x}` in the (translated) template becomes `word`. */
 function Emphasis({ template, word }: { template: string; word: string }) {
@@ -35,13 +35,13 @@ function HowItWorks() {
 function Ranks() {
   const t = useT();
   return (
-    <table className="w-full text-[13px]">
+    <table className="w-full text-sm">
       <thead>
         <tr className="border-b border-line">
-          <th scope="col" className="label pb-1.5 text-left font-normal">
+          <th scope="col" className="note pb-1.5 text-left font-normal">
             {t("Rank")}
           </th>
-          <th scope="col" className="label pb-1.5 text-right font-normal">
+          <th scope="col" className="note pb-1.5 text-right font-normal">
             {t("Confirmations")}
           </th>
         </tr>
@@ -78,7 +78,7 @@ function Guidelines() {
   const t = useT();
   return (
     <div className="space-y-2">
-      <ul className="list-disc space-y-1 pl-4 text-[13px] leading-relaxed text-ink-2 marker:text-ink-3">
+      <ul className="list-disc space-y-1 pl-4 text-sm leading-relaxed text-ink-2 marker:text-ink-3">
         <li>{t("Post real weather you saw yourself. No fake or exaggerated reports.")}</li>
         <li>{t("Be respectful. No harassment, hate, threats or sexual content.")}</li>
         <li>{t("Don’t share anyone’s private information, or photos of people without their consent.")}</li>
@@ -107,15 +107,15 @@ const ABOUT = [
 export function AboutDetails() {
   const t = useT();
   return (
-    <details className="surface group overflow-hidden lg:hidden">
-      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 text-sm font-medium text-ink select-none [&::-webkit-details-marker]:hidden">
+    <details className="group border-line lg:hidden vivid:rounded-[var(--radius-panel)] vivid:border vivid:bg-surface-1">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-[15px] font-semibold text-ink select-none vivid:px-4 [&::-webkit-details-marker]:hidden">
         {t("About the spotter network")}
-        <ChevronDown className="size-4 shrink-0 text-ink-3 transition-transform group-open:rotate-180" aria-hidden />
+        <ChevronDown className="size-4 shrink-0 text-ink-2 transition-transform group-open:rotate-180" aria-hidden />
       </summary>
       <div className="divide-y divide-line border-t border-line">
         {ABOUT.map(({ title, Body }) => (
-          <section key={title} className="p-4">
-            <h2 className="mb-2 text-sm font-semibold text-ink">{t(title)}</h2>
+          <section key={title} className="py-4 vivid:px-4">
+            <h2 className="mb-2 text-[15px] leading-5 font-semibold text-ink">{t(title)}</h2>
             <Body />
           </section>
         ))}
@@ -128,12 +128,14 @@ export function AboutDetails() {
 export function AboutAside() {
   const t = useT();
   return (
-    <aside className="hidden space-y-4 lg:block" aria-label={t("About the spotter network")}>
-      {ABOUT.map(({ title, Body }) => (
-        <Panel key={title} title={t(title)}>
-          <Body />
-        </Panel>
-      ))}
+    <aside className="hidden lg:block" aria-label={t("About the spotter network")}>
+      <Sections>
+        {ABOUT.map(({ title, Body }) => (
+          <Section key={title} title={t(title)}>
+            <Body />
+          </Section>
+        ))}
+      </Sections>
     </aside>
   );
 }

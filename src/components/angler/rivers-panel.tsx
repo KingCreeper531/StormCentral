@@ -8,8 +8,8 @@ import { useFormat } from "@/hooks/use-format";
 import { MAX_GAUGE_RADIUS_KM, useAppStore } from "@/store/app-store";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { TimeSeriesChart } from "../charts/time-series";
-import { EmptyState, ErrorNote, Skeleton, Stat } from "../ui/misc";
-import { Panel } from "../ui/panel";
+import { EmptyState, ErrorNote, Skeleton } from "../ui/misc";
+import { Figure, Section } from "../ui/section";
 
 const signed = (v: number, digits: number) => `${v >= 0 ? "+" : "−"}${Math.abs(v).toFixed(digits)}`;
 
@@ -21,14 +21,13 @@ const unitLabel = (u?: string) => (u === "ft3/s" ? "ft³/s" : (u ?? ""));
  * Narrower screens: one column, with the detail opened directly under the
  * selected row so the selection and its readings stay together.
  */
-export function RiversPanel({
+export function Rivers({
   sites,
   selected,
   onSelect,
   error,
   loading,
   timeZone,
-  className,
 }: {
   sites: RiverSite[];
   selected: RiverSite | null;
@@ -36,7 +35,6 @@ export function RiversPanel({
   error: unknown;
   loading: boolean;
   timeZone: string;
-  className?: string;
 }) {
   const t = useT();
   const fmt = useFormat();
@@ -44,7 +42,7 @@ export function RiversPanel({
   const wide = useMediaQuery("(min-width: 1024px)");
 
   return (
-    <Panel title={t("Rivers near you")} subtitle={t("USGS real-time stream gauges")} className={className}>
+    <Section title={t("Rivers near you")} subtitle={t("USGS real-time stream gauges")}>
       {error ? (
         <ErrorNote error={error} what="the river gauges" />
       ) : loading ? (
@@ -54,34 +52,34 @@ export function RiversPanel({
           {t("USGS gauges cover the United States. Try a location near a river.")}
         </EmptyState>
       ) : (
-        <div className="-mx-4 -mb-4 grid grid-cols-1 border-t border-line sm:-mx-5 sm:-mb-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-          <ul aria-label={t("Stream gauges")} className="divide-y divide-line lg:border-r lg:border-line">
+        <div className="grid grid-cols-1 border-t border-line lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-x-8 xl:gap-x-12">
+          <ul aria-label={t("Stream gauges")} className="divide-y divide-line">
             {sites.map((s) => {
               const active = s.id === selected?.id;
               return (
-                <li key={s.id} className={cn("border-l-2", active ? "border-l-accent" : "border-l-transparent")}>
+                <li key={s.id}>
                   <button
                     type="button"
                     aria-pressed={active}
                     onClick={() => onSelect(s.id)}
                     className={cn(
-                      "grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 py-2.5 pr-4 pl-3.5 text-left transition-colors sm:pr-5 sm:pl-[18px] pointer-coarse:min-h-11",
-                      active ? "bg-surface-2" : "hover:bg-surface-2",
+                      "relative grid min-h-[54px] w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 rounded-[var(--radius-control)] px-3 py-2 text-left transition-colors",
+                      active ? "bg-surface-2 before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-full before:bg-accent" : "hover:bg-surface-2",
                     )}
                   >
                     <span className="min-w-0">
-                      <span className="block truncate text-[13px] font-medium text-ink">{s.name}</span>
-                      <span className="block text-xs text-ink-3 tabular">{t("{distance} away", { distance: fmt.distanceKm(s.distanceKm) })}</span>
+                      <span className="block truncate text-sm font-semibold text-ink">{s.name}</span>
+                      <span className="note block tabular">{t("{distance} away", { distance: fmt.distanceKm(s.distanceKm) })}</span>
                     </span>
                     <span className="text-right">
-                      <span className="block text-[13px] font-medium whitespace-nowrap text-ink tabular">
+                      <span className="block text-sm font-semibold whitespace-nowrap text-ink tabular">
                         {s.discharge ? `${Math.round(s.discharge.latest).toLocaleString(t.locale)} ${unitLabel(s.discharge.unit)}` : "—"}
                       </span>
                       {s.discharge?.change24h != null && <ChangeText v={s.discharge.change24h} />}
                     </span>
                   </button>
                   {active && !wide && (
-                    <div className="pt-3 pr-4 pb-4 pl-3.5 sm:pr-5 sm:pl-[18px]">
+                    <div className="px-3 pt-3 pb-4">
                       <RiverDetail site={s} timeZone={timeZone} />
                     </div>
                   )}
@@ -90,13 +88,13 @@ export function RiversPanel({
             })}
           </ul>
           {wide && selected && (
-            <div className="min-w-0 p-5">
+            <div className="min-w-0 pt-4">
               <RiverDetail site={selected} timeZone={timeZone} showName />
             </div>
           )}
         </div>
       )}
-    </Panel>
+    </Section>
   );
 }
 
@@ -104,10 +102,10 @@ export function RiversPanel({
 function ChangeText({ v }: { v: number }) {
   const t = useT();
   const pct = Math.round(v * 100);
-  if (pct === 0) return <span className="block text-xs text-ink-3">{t("Steady")}</span>;
+  if (pct === 0) return <span className="note block">{t("Steady")}</span>;
   const Icon = pct > 0 ? ArrowUp : ArrowDown;
   return (
-    <span className={cn("flex items-center justify-end gap-0.5 text-xs whitespace-nowrap tabular", Math.abs(pct) < 5 ? "text-ink-3" : "text-ink-2")}>
+    <span className={cn("flex items-center justify-end gap-0.5 text-[13.5px] leading-[19px] whitespace-nowrap text-ink-2 tabular")}>
       <Icon className="size-3 shrink-0" aria-hidden />
       <span className="sr-only">{pct > 0 ? t("Up") : t("Down")}</span>
       {t("{pct}% in 24 h", { pct: Math.abs(pct) })}
@@ -122,24 +120,24 @@ function RiverDetail({ site, timeZone, showName = false }: { site: RiverSite; ti
   const h = site.gageHeight;
   return (
     <div className="min-w-0">
-      {showName && <h3 className="text-sm font-semibold text-ink">{site.name}</h3>}
-      <p className={cn("font-mono text-xs text-ink-3", showName && "mt-0.5")}>USGS {site.id}</p>
+      {showName && <h3 className="text-[15px] leading-5 font-semibold text-ink">{site.name}</h3>}
+      <p className={cn("font-mono text-sm text-ink-2", showName && "mt-0.5")}>USGS {site.id}</p>
       <div className="mt-3 grid grid-cols-3 gap-3">
-        <Stat
+        <Figure
           label={t("Discharge")}
           value={q ? `${Math.round(q.latest).toLocaleString(t.locale)} ${unitLabel(q.unit)}` : "—"}
           sub={q?.change24h != null ? t("{pct}% in 24 h", { pct: signed(q.change24h * 100, 0) }) : undefined}
         />
-        <Stat
+        <Figure
           label={t("Gage height")}
           value={h ? `${h.latest.toFixed(2)} ${h.unit}` : "—"}
           sub={h?.delta24h != null ? t("{delta} in 24 h", { delta: signed(h.delta24h, 2) }) : undefined}
         />
-        <Stat label={t("Water temp")} value={site.waterTemp ? fmt.temp(site.waterTemp.latest, true) : "—"} />
+        <Figure label={t("Water temp")} value={site.waterTemp ? fmt.temp(site.waterTemp.latest, true) : "—"} />
       </div>
       {q && q.series.length > 2 && (
         <div className="mt-4 border-t border-line pt-3">
-          <p className="label mb-1">{t("Discharge, last 48 hours ({unit})", { unit: unitLabel(q.unit) })}</p>
+          <p className="note mb-1">{t("Discharge, last 48 hours ({unit})", { unit: unitLabel(q.unit) })}</p>
           <TimeSeriesChart
             ariaLabel={t("Discharge at {site}, last 48 hours", { site: site.name })}
             times={q.series.map((p) => p.t)}

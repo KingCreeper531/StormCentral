@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { SubpageShell } from "@/components/shell/subpage-shell";
+import { PAGE_TITLE, SECTION_TITLE } from "@/components/ui/section";
 import { GITHUB_REPO } from "@/lib/platform";
 
 export const metadata: Metadata = {
@@ -12,14 +13,14 @@ const EFFECTIVE = "December 21, 2026";
 /** Where privacy questions and requests go (GitHub issues are public, so not for personal requests). */
 const CONTACT_EMAIL = "stormcentralwxofficial@gmail.com";
 
-const P = "text-sm leading-relaxed text-ink-2";
-const UL = "list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-ink-2 marker:text-ink-3";
+const P = "text-[15px] leading-6 text-ink-2";
+const UL = "list-disc space-y-1.5 pl-5 text-[15px] leading-6 text-ink-2 marker:text-ink-3";
 const A = "text-accent underline-offset-2 hover:underline";
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="space-y-2.5">
-      <h2 className="text-base font-semibold text-ink">{title}</h2>
+    <section className="space-y-2.5 border-t border-line pt-5">
+      <h2 className={SECTION_TITLE}>{title}</h2>
       {children}
     </section>
   );
@@ -29,11 +30,11 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 export default function PrivacyPage() {
   const issues = `https://github.com/${GITHUB_REPO}/issues`;
   return (
-    <SubpageShell width="max-w-3xl">
-      <article className="surface space-y-7 p-5 sm:p-7">
+    <SubpageShell width="max-w-[760px]">
+      <article className="page-section space-y-6 pt-0">
         <header className="space-y-2">
-          <h1 className="text-xl font-semibold text-ink sm:text-2xl">Privacy policy</h1>
-          <p className="text-[13px] text-ink-3">Effective {EFFECTIVE}</p>
+          <h1 className={PAGE_TITLE}>Privacy policy</h1>
+          <p className="note">Effective {EFFECTIVE}</p>
           <p className={P}>
             Storm Central is a free, open-source weather app for the web, Windows and Android. This policy explains what information Storm Central handles, why,
             and the control you have over it. The short version: Storm Central has no ads, no analytics and no tracking, and it doesn&apos;t sell or share your

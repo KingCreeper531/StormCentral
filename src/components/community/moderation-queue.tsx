@@ -31,8 +31,8 @@ function QueueItem({ item, now }: { item: QueueItemDto; now: number }) {
 
   return (
     <article className="space-y-3 p-4 sm:px-5" aria-label={t("{kind} by {name}", { kind: t(KIND[item.type]), name: a.displayName })}>
-      <header className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-3">
-        <span className="rounded-[4px] border border-line px-1.5 py-px text-[11px] font-medium text-ink-2">{t(KIND[item.type])}</span>
+      <header className="flex flex-wrap items-center gap-x-2 gap-y-1 note">
+        <span className="rounded-[4px] border border-line px-1.5 py-px text-[12.5px] font-medium text-ink-2">{t(KIND[item.type])}</span>
         <span>{t.plural(item.flags.length, "{n} report · first {time}", "{n} reports · first {time}", { time: timeAgo(item.firstFlaggedAt, now, t) })}</span>
         {item.hidden && (
           <span className="inline-flex items-center gap-1 text-ink-2">
@@ -49,14 +49,14 @@ function QueueItem({ item, now }: { item: QueueItemDto; now: number }) {
             <Link href={`/u/${a.username}`} className="font-semibold text-ink hover:underline">
               {a.displayName}
             </Link>{" "}
-            <span className="text-ink-3">@{a.username}</span>
-            {item.createdAt != null && item.type !== "user" && <span className="text-xs text-ink-3"> · {t("posted {time}", { time: timeAgo(item.createdAt, now, t) })}</span>}
+            <span className="text-ink-2">@{a.username}</span>
+            {item.createdAt != null && item.type !== "user" && <span className="note"> · {t("posted {time}", { time: timeAgo(item.createdAt, now, t) })}</span>}
           </p>
-          {a.suspendedUntil != null && <p className="text-xs text-nogo">{suspensionText(a.suspendedUntil, t)}</p>}
+          {a.suspendedUntil != null && <p className="text-[13.5px] text-nogo">{suspensionText(a.suspendedUntil, t)}</p>}
           {item.body ? (
             <p className="mt-1 text-sm leading-relaxed break-words whitespace-pre-wrap text-ink">{item.body}</p>
           ) : (
-            item.type === "user" && <p className="mt-1 text-sm text-ink-3">{t("No bio.")}</p>
+            item.type === "user" && <p className="mt-1 text-sm text-ink-2">{t("No bio.")}</p>
           )}
           {item.image && (
             // eslint-disable-next-line @next/next/no-img-element
@@ -65,14 +65,14 @@ function QueueItem({ item, now }: { item: QueueItemDto; now: number }) {
         </div>
       </div>
 
-      <div className="rounded-[var(--radius-control)] bg-surface-2 px-3 py-2 text-[13px]">
+      <div className="rounded-[var(--radius-control)] bg-surface-2 px-3 py-2 text-sm">
         <p className="text-ink-2">{reasons.map(([r, n]) => `${t(FLAG_REASONS[r as keyof typeof FLAG_REASONS])}${n > 1 ? ` (${n})` : ""}`).join(" · ")}</p>
         {item.flags.some((f) => f.details) && (
           <ul className="mt-1.5 space-y-1">
             {item.flags
               .filter((f) => f.details)
               .map((f, i) => (
-                <li key={i} className="text-xs text-ink-3">
+                <li key={i} className="note">
                   <span className="text-ink-2">@{f.reporter}:</span> {f.details}
                 </li>
               ))}
@@ -104,8 +104,8 @@ function QueueItem({ item, now }: { item: QueueItemDto; now: number }) {
             {t("Lift suspension")}
           </Button>
         ) : (
-          <label className="inline-flex items-center gap-1.5 text-[13px] text-ink-2">
-            <UserX className="size-4 text-ink-3" aria-hidden />
+          <label className="inline-flex items-center gap-1.5 text-sm text-ink-2">
+            <UserX className="size-4 text-ink-2" aria-hidden />
             <span className="sr-only sm:not-sr-only">{t("Suspend")}</span>
             <select
               aria-label={t("Suspend {name}", { name: a.displayName })}
@@ -126,7 +126,7 @@ function QueueItem({ item, now }: { item: QueueItemDto; now: number }) {
                 if (confirm(question))
                   act.mutate({ action: "suspend", username: a.username, days });
               }}
-              className="h-8 rounded-[var(--radius-control)] border border-line bg-surface-2 px-2 text-[13px] text-ink pointer-coarse:h-11"
+              className="h-8 rounded-[var(--radius-control)] border border-line bg-surface-2 px-2 text-sm text-ink pointer-coarse:h-11"
             >
               <option value="" disabled>
                 {t("Choose…")}
@@ -139,10 +139,10 @@ function QueueItem({ item, now }: { item: QueueItemDto; now: number }) {
             </select>
           </label>
         )}
-        {busy && <Loader2 className="size-4 animate-spin text-ink-3" aria-hidden />}
+        {busy && <Loader2 className="size-4 animate-spin text-ink-2" aria-hidden />}
       </div>
       {act.error && (
-        <p role="alert" className="text-xs text-ink-2">
+        <p role="alert" className="note">
           {errorText(t, (act.error as Error).message)}
         </p>
       )}
@@ -161,23 +161,28 @@ export function ModerationQueue() {
   });
   if (queue.isLoading)
     return (
-      <div className="surface space-y-3 p-4" aria-busy="true">
+      <div className="page-section space-y-3" aria-busy="true">
         <Skeleton className="h-24" />
         <Skeleton className="h-24" />
       </div>
     );
-  if (queue.error) return <ErrorNote error={queue.error} what="the moderation queue" />;
+  if (queue.error)
+    return (
+      <div className="page-section">
+        <ErrorNote error={queue.error} what="the moderation queue" />
+      </div>
+    );
   const items = queue.data ?? [];
   if (!items.length)
     return (
-      <div className="surface">
+      <div className="page-section">
         <EmptyState title={t("Nothing to review")}>
           <p>{t("Reported content and accounts show up here.")}</p>
         </EmptyState>
       </div>
     );
   return (
-    <section className="surface divide-y divide-line overflow-hidden" aria-label={t("Moderation queue")}>
+    <section className="page-section divide-y divide-line" aria-label={t("Moderation queue")}>
       {items.map((item) => (
         <QueueItem key={`${item.type}:${item.id}`} item={item} now={now} />
       ))}

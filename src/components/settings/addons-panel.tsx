@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
 import { useAddonsStore, type InstalledPlugin } from "@/store/addons-store";
 import { Button, IconButton } from "../ui/button";
 import { Toggle } from "../ui/misc";
-import { Panel } from "../ui/panel";
+import { Section, Sections } from "../ui/section";
 import { Segmented } from "../ui/segmented";
 
 const GUIDE = `https://github.com/${GITHUB_REPO}/tree/main/examples/addons#readme`;
@@ -59,10 +59,10 @@ export function ThemePicker({ onBrowse }: { onBrowse: () => void }) {
   return (
     <div>
       <div role="radiogroup" aria-label={t("Color theme")} className="grid gap-2 sm:grid-cols-2">
-        {option(null, "Storm Central", <Palette className="size-4 text-ink-3" aria-hidden />)}
+        {option(null, "Storm Central", <Palette className="size-4 text-ink-2" aria-hidden />)}
         {themes.map((th) => option(th.id, th.name, <Swatch theme={th} />))}
       </div>
-      <button type="button" onClick={onBrowse} className="mt-2 text-xs text-ink-2 underline-offset-2 hover:underline">
+      <button type="button" onClick={onBrowse} className="mt-2 note underline-offset-2 hover:underline">
         {t("Get themes from GitHub")}
       </button>
     </div>
@@ -90,7 +90,7 @@ function InstallForm() {
     }
   };
   return (
-    <Panel title={t("Install from GitHub")} subtitle={t("A repository, folder or link to its {file}", { file: MANIFEST_FILE })}>
+    <Section title={t("Install from GitHub")} subtitle={t("A repository, folder or link to its {file}", { file: MANIFEST_FILE })}>
       <form
         className="flex gap-2"
         onSubmit={(e) => {
@@ -117,14 +117,14 @@ function InstallForm() {
           {state.text}
         </p>
       )}
-      <p className="label mt-3">
+      <p className="note mt-3">
         {t("Add-ons are JSON only (colours and map layers), never code.")}{" "}
         <a href={GUIDE} target="_blank" rel="noreferrer" className="text-ink-2 underline-offset-2 hover:underline">
           {t("Make your own")}
         </a>
       </p>
       <BrowseList onInstall={(repo) => void submit(repo)} busy={state.kind === "busy"} />
-    </Panel>
+    </Section>
   );
 }
 
@@ -160,28 +160,28 @@ function BrowseList({ onInstall, busy }: { onInstall: (repo: string) => void; bu
           { value: "plugin", label: t("Plugins") },
         ]}
       />
-      <p className="label mt-2">
+      <p className="note mt-2">
         {tagBefore}
         <span className="font-mono">{ADDON_TOPICS[type]}</span>
         {tagAfter} {t("Community-made; check the repository before installing.")}
       </p>
       {q.isPending ? (
-        <p className="mt-3 text-sm text-ink-3">{t("Searching GitHub")}</p>
+        <p className="mt-3 text-sm text-ink-2">{t("Searching GitHub")}</p>
       ) : q.isError ? (
         <p className="mt-3 text-sm text-nogo">{errText(q.error, t)}</p>
       ) : !q.data.length ? (
-        <p className="mt-3 text-sm text-ink-3">{t("Nothing tagged yet. Be the first: add the topic to your repository.")}</p>
+        <p className="mt-3 text-sm text-ink-2">{t("Nothing tagged yet. Be the first: add the topic to your repository.")}</p>
       ) : (
         <ul className="mt-2 divide-y divide-line">
           {q.data.map((r) => (
             <li key={r.fullName} className="flex items-center gap-3 py-2.5">
               <span className="min-w-0 flex-1">
-                <a href={r.url} target="_blank" rel="noreferrer" className="block truncate text-[13px] font-medium text-ink hover:underline">
+                <a href={r.url} target="_blank" rel="noreferrer" className="block truncate text-sm font-medium text-ink hover:underline">
                   {r.fullName}
                 </a>
-                {r.description && <span className="block truncate text-xs text-ink-3">{r.description}</span>}
+                {r.description && <span className="block truncate note">{r.description}</span>}
               </span>
-              <span className="flex shrink-0 items-center gap-1 text-xs text-ink-3 tabular">
+              <span className="flex shrink-0 items-center gap-1 note tabular">
                 <Star className="size-3" aria-hidden /> {r.stars}
               </span>
               <Button size="sm" disabled={busy} onClick={() => onInstall(r.fullName)}>
@@ -192,7 +192,7 @@ function BrowseList({ onInstall, busy }: { onInstall: (repo: string) => void; bu
         </ul>
       )}
       {!q.isPending && (
-        <p className="label mt-3">
+        <p className="note mt-3">
           {t("Just tagged yours? GitHub can take a few minutes to list it.")}{" "}
           <button
             type="button"
@@ -212,7 +212,7 @@ function SourceLink({ href }: { href: string | null }) {
   const t = useT();
   if (!href) return null;
   return (
-    <a href={href} target="_blank" rel="noreferrer" aria-label={t("Open on GitHub")} className="grid size-8 shrink-0 place-items-center rounded-[var(--radius-control)] text-ink-3 hover:bg-surface-2 hover:text-ink pointer-coarse:size-11">
+    <a href={href} target="_blank" rel="noreferrer" aria-label={t("Open on GitHub")} className="grid size-8 shrink-0 place-items-center rounded-[var(--radius-control)] text-ink-2 hover:bg-surface-2 hover:text-ink pointer-coarse:size-11">
       <ExternalLink className="size-4" aria-hidden />
     </a>
   );
@@ -230,11 +230,11 @@ function PluginRow({ p }: { p: InstalledPlugin }) {
           <Layers className="size-4" aria-hidden />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-[13px] font-medium text-ink">
+          <span className="block truncate text-sm font-medium text-ink">
             {p.name}
-            {p.version && <span className="font-normal text-ink-3"> {p.version}</span>}
+            {p.version && <span className="font-normal text-ink-2"> {p.version}</span>}
           </span>
-          <span className="block truncate text-xs text-ink-3">{p.description ?? p.layers.map((l) => l.name).join(", ")}</span>
+          <span className="block truncate note">{p.description ?? p.layers.map((l) => l.name).join(", ")}</span>
         </span>
         <SourceLink href={p.homepage} />
         <IconButton label={t("Remove {name}", { name: p.name })} size="sm" variant="danger" onClick={() => remove(p.id)}>
@@ -243,7 +243,7 @@ function PluginRow({ p }: { p: InstalledPlugin }) {
       </div>
       {p.layers.length > 1 && (
         <div className="mt-2 sm:pl-11">
-          <p className="label mb-1.5">{t("Choose what it shows")}</p>
+          <p className="note mb-1.5">{t("Choose what it shows")}</p>
           <div className="flex flex-wrap gap-1.5">
             {p.layers.map((l) => {
               const on = !p.hidden.includes(l.id);
@@ -256,7 +256,7 @@ function PluginRow({ p }: { p: InstalledPlugin }) {
                   onClick={() => setLayerVisible(p.id, l.id, !on)}
                   className={cn(
                     "inline-flex min-h-8 items-center gap-1.5 rounded-full border px-3 text-xs transition-colors disabled:opacity-40 pointer-coarse:min-h-10",
-                    on ? "border-accent bg-surface-2 text-ink" : "border-line text-ink-3 hover:text-ink",
+                    on ? "border-accent bg-surface-2 text-ink" : "border-line text-ink-2 hover:text-ink",
                   )}
                 >
                   {on && <Check className="size-3.5 text-accent" aria-hidden />}
@@ -269,7 +269,7 @@ function PluginRow({ p }: { p: InstalledPlugin }) {
       )}
       <div className="mt-1 grid gap-x-6 sm:grid-cols-2 sm:pl-11">
         <Toggle label={t("Show on maps")} checked={p.enabled} onChange={(enabled) => setPlugin(p.id, { enabled })} />
-        <label className="flex min-h-10 items-center gap-3 text-[13px] text-ink-2">
+        <label className="flex min-h-10 items-center gap-3 text-sm text-ink-2">
           <span>{t("Opacity")}</span>
           <input
             type="range"
@@ -295,11 +295,11 @@ function ThemeRow({ theme }: { theme: ThemeAddon }) {
     <li className="flex items-center gap-3 py-3">
       <Swatch theme={theme} />
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-[13px] font-medium text-ink">
+        <span className="block truncate text-sm font-medium text-ink">
           {theme.name}
-          {active && <span className="font-normal text-accent"> · {t("in use")}</span>}
+          {active && <span className="font-normal text-accent">, {t("in use")}</span>}
         </span>
-        <span className="block truncate text-xs text-ink-3">
+        <span className="block truncate note">
           {[theme.author && t("by {author}", { author: theme.author }), theme.base === "light" ? t("Light") : t("Dark")].filter(Boolean).join(" · ")}
         </span>
       </span>
@@ -328,9 +328,9 @@ function FeaturedPlugins() {
               <Layers className="size-4" aria-hidden />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block text-[13px] font-medium text-ink">{p.name}</span>
-              <span className="block text-xs text-ink-3">{p.description}</span>
-              <span className="block truncate text-[11px] text-ink-3">{p.layers.map((l) => l.name).join(" · ")}</span>
+              <span className="block text-sm font-medium text-ink">{p.name}</span>
+              <span className="block note">{p.description}</span>
+              <span className="block truncate text-[12.5px] text-ink-2">{p.layers.map((l) => l.name).join(", ")}</span>
             </span>
             <Button size="sm" variant={added ? "ghost" : "secondary"} disabled={added} onClick={() => addPlugin(p)}>
               {added ? (
@@ -356,8 +356,8 @@ function FeaturedPanel() {
   const t = useT();
   const wearTheme = (th: ThemeAddon) => (themes.some((x) => x.id === th.id) ? setActive(th.id) : install(th));
   return (
-    <Panel title={t("Featured")} subtitle={t("Made for Storm Central. Tap a theme to wear it; add a plugin, then choose what it shows.")}>
-      <p className="label mb-2">{t("Themes")}</p>
+    <Section title={t("Featured")} subtitle={t("Made for Storm Central. Tap a theme to wear it; add a plugin, then choose what it shows.")}>
+      <p className="note mb-2">{t("Themes")}</p>
       <div role="radiogroup" aria-label={t("Featured themes")} className="grid grid-cols-2 gap-2 sm:grid-cols-3">
         {FEATURED_THEMES.map((th) => {
           const on = active === th.id;
@@ -381,11 +381,11 @@ function FeaturedPanel() {
           );
         })}
       </div>
-      <p className="label mt-1.5">{t("Tap the theme in use again to go back to Storm Central's own colours.")}</p>
+      <p className="note mt-1.5">{t("Tap the theme in use again to go back to Storm Central's own colours.")}</p>
 
-      <p className="label mt-5 mb-1">{t("Plugins")}</p>
+      <p className="note mt-5 mb-1">{t("Plugins")}</p>
       <FeaturedPlugins />
-    </Panel>
+    </Section>
   );
 }
 
@@ -394,8 +394,8 @@ export function PluginsManager() {
   const plugins = useAddonsStore((s) => s.plugins);
   const t = useT();
   return (
-    <div className="space-y-4">
-      <Panel title={t("Your plugins")} subtitle={t("Extra map layers on the Radar and Air maps")}>
+    <Sections rule={false}>
+      <Section title={t("Your plugins")} subtitle={t("Extra map layers on the Radar and Air maps")}>
         {plugins.length ? (
           <ul className="-my-3 divide-y divide-line">
             {plugins.map((p) => (
@@ -403,14 +403,14 @@ export function PluginsManager() {
             ))}
           </ul>
         ) : (
-          <p className="text-sm text-ink-3">{t("No plugins yet. Add one below.")}</p>
+          <p className="text-sm text-ink-2">{t("No plugins yet. Add one below.")}</p>
         )}
-      </Panel>
-      <Panel title={t("Featured")} subtitle={t("Made for Storm Central. Add a plugin, then choose what it shows.")}>
+      </Section>
+      <Section title={t("Featured")} subtitle={t("Made for Storm Central. Add a plugin, then choose what it shows.")}>
         <FeaturedPlugins />
-      </Panel>
+      </Section>
       <InstallForm />
-    </div>
+    </Sections>
   );
 }
 
@@ -420,9 +420,9 @@ export function AddonsSection() {
   const plugins = useAddonsStore((s) => s.plugins);
   const t = useT();
   return (
-    <div className="space-y-4">
+    <>
       <FeaturedPanel />
-      <Panel title={t("Your plugins")} subtitle={t("Extra map layers on the Radar and Air maps")}>
+      <Section title={t("Your plugins")} subtitle={t("Extra map layers on the Radar and Air maps")}>
         {plugins.length ? (
           <ul className="-my-3 divide-y divide-line">
             {plugins.map((p) => (
@@ -430,10 +430,10 @@ export function AddonsSection() {
             ))}
           </ul>
         ) : (
-          <p className="text-sm text-ink-3">{t("No plugins yet. Add one from Featured above.")}</p>
+          <p className="text-sm text-ink-2">{t("No plugins yet. Add one from Featured above.")}</p>
         )}
-      </Panel>
-      <Panel title={t("Your themes")} subtitle={t("Pick one here or under General → Appearance")}>
+      </Section>
+      <Section title={t("Your themes")} subtitle={t("Pick one here or under General → Appearance")}>
         {themes.length ? (
           <ul className="-my-3 divide-y divide-line">
             {themes.map((th) => (
@@ -441,10 +441,10 @@ export function AddonsSection() {
             ))}
           </ul>
         ) : (
-          <p className="text-sm text-ink-3">{t("No themes yet.")}</p>
+          <p className="text-sm text-ink-2">{t("No themes yet.")}</p>
         )}
-      </Panel>
+      </Section>
       <InstallForm />
-    </div>
+    </>
   );
 }
