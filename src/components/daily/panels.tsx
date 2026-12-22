@@ -184,7 +184,8 @@ export function Chapters({ shown, width, quiet, outlook, source, c }: { shown: R
         </Cell>
       ))}
       {more.length > 0 && (
-        <div className={cell}>
+        // Without its heading when none of them has anything to say.
+        <div className={cn(cell, "has-[>div>h2:last-child]:hidden")}>
           <div className="page-section pb-0! vivid:pb-2!">
             <h2 className={cn(SECTION_TITLE, "mb-2")}>{t("More detail")}</h2>
             {more.map((id) => (
