@@ -11,7 +11,7 @@ import { Button } from "../ui/button";
 import { rich } from "./rich";
 
 const FIELD =
-  "h-9 min-w-0 rounded-[var(--radius-control)] border border-line bg-surface-2 px-3 text-sm text-ink placeholder:text-ink-3 focus:border-line-strong pointer-coarse:h-11";
+  "h-9 min-w-0 rounded-[var(--radius-control)] border border-line bg-surface-2 px-3 text-sm text-ink focus:border-line-strong pointer-coarse:h-11";
 
 /** The person's own Google Weather API key: kept on this device, sent only to Google. */
 function GoogleKeyForm({ onDone }: { onDone: () => void }) {

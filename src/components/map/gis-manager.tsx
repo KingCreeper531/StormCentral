@@ -176,7 +176,7 @@ export function GisManager() {
           placeholder="https://…/placefile.txt"
           aria-label={t("Link to a placefile, KML or GeoJSON")}
           disabled={full}
-          className="h-9 min-w-0 flex-1 rounded-[var(--radius-control)] border border-line bg-surface-2 px-2.5 text-[13px] text-ink outline-none placeholder:text-ink-3 focus:border-line-strong"
+          className="h-9 min-w-0 flex-1 rounded-[var(--radius-control)] border border-line bg-surface-2 px-2.5 text-[13px] text-ink outline-none focus:border-line-strong"
         />
         <Button type="submit" size="sm" disabled={busy || full || !link.trim()}>
           <Plus className="size-3.5" aria-hidden />

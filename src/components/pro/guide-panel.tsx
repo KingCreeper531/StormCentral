@@ -175,7 +175,7 @@ export function GuidePanel({ onTour, onHide }: { onTour: () => void; onHide: () 
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t("Search the guide")}
             aria-label={t("Search the guide")}
-            className="h-8 min-w-0 flex-1 bg-transparent text-[12.5px] text-ink outline-none placeholder:text-ink-3"
+            className="h-8 min-w-0 flex-1 bg-transparent text-[12.5px] text-ink outline-none"
           />
         </label>
         {!q && (

@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { fitLabel } from "./fit";
 
 /**
  * One row of the rail: an icon over its label. The label goes at `rail-short`
@@ -16,5 +17,12 @@ export const RAIL_CHARS = 11;
 
 /** A row's label. Longer words, as in Spanish ("Configuración"), are set a little smaller and tighter to stay on one line, and in the text font where a theme sets labels in mono. */
 export function RailLabel({ children }: { children: string }) {
-  return <span className={cn("max-w-full truncate rail-short:sr-only", children.length > RAIL_CHARS && "font-sans text-[min(0.6875rem,11.5px)] tracking-[-0.03em]")}>{children}</span>;
+  const long = children.length > RAIL_CHARS;
+  return (
+    <span className="@container w-full rail-short:sr-only">
+      <span className={cn("block truncate text-center", long && "font-sans tracking-[-0.03em]")} style={{ fontSize: fitLabel(children, long ? "0.6875rem, 11.5px" : "var(--text-xs)") }}>
+        {children}
+      </span>
+    </span>
+  );
 }

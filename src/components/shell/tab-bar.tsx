@@ -4,6 +4,7 @@ import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
 import { MODES, visibleModes } from "@/modes/registry";
 import { useAppStore } from "@/store/app-store";
+import { fitLabel } from "./fit";
 import { useModeNav } from "./use-mode-nav";
 
 /**
@@ -39,7 +40,11 @@ export function TabBar() {
               )}
             >
               <Icon className={cn("size-[22px] shrink-0", on && "text-accent")} strokeWidth={1.75} aria-hidden />
-              <span className="max-w-full truncate px-0.5">{t(m.short)}</span>
+              <span className="@container w-full px-0.5">
+                <span className="block truncate" style={{ fontSize: fitLabel(t(m.short), "var(--text-xs)") }}>
+                  {t(m.short)}
+                </span>
+              </span>
             </button>
           );
         })}

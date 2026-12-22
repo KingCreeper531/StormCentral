@@ -121,7 +121,7 @@ export function RolesPanel() {
           autoCorrect="off"
           spellCheck={false}
           maxLength={25}
-          className="h-9 min-w-0 flex-1 rounded-[var(--radius-control)] border border-line bg-surface-2 px-3 text-sm text-ink placeholder:text-ink-3 focus:border-line-strong pointer-coarse:h-11"
+          className="h-9 min-w-0 flex-1 rounded-[var(--radius-control)] border border-line bg-surface-2 px-3 text-sm text-ink focus:border-line-strong pointer-coarse:h-11"
         />
         <Button type="submit" disabled={!input.trim()}>
           <Search className="size-4" aria-hidden />

@@ -106,7 +106,7 @@ function InstallForm() {
           autoCapitalize="none"
           autoCorrect="off"
           spellCheck={false}
-          className="h-9 min-w-0 flex-1 rounded-[var(--radius-control)] border border-line bg-surface-2 px-3 text-sm text-ink placeholder:text-ink-3 focus:border-line-strong pointer-coarse:h-11"
+          className="h-9 min-w-0 flex-1 rounded-[var(--radius-control)] border border-line bg-surface-2 px-3 text-sm text-ink focus:border-line-strong pointer-coarse:h-11"
         />
         <Button type="submit" variant="primary" disabled={state.kind === "busy" || !url.trim()}>
           {state.kind === "busy" ? t("Installing") : t("Install")}

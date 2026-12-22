@@ -24,7 +24,7 @@ function safeNext(next: string | null) {
 
 /** DESIGN.md input recipe; 16 px text on touch devices so iOS doesn't zoom on focus. */
 export const INPUT =
-  "h-9 w-full rounded-[var(--radius-control)] border border-line bg-surface-2 px-3 text-sm text-ink outline-none placeholder:text-ink-3 focus:border-accent pointer-coarse:h-11 pointer-coarse:text-base";
+  "h-9 w-full rounded-[var(--radius-control)] border border-line bg-surface-2 px-3 text-sm text-ink outline-none focus:border-accent pointer-coarse:h-11 pointer-coarse:text-base";
 
 export function Field({ id, label, hint, optional, children }: { id: string; label: string; hint?: string; optional?: boolean; children: React.ReactNode }) {
   const t = useT();

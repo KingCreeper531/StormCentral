@@ -8,6 +8,7 @@ import { COMMUNITY_ENABLED } from "@/lib/platform";
 import { cn } from "@/lib/utils";
 import { visibleModes } from "@/modes/registry";
 import { useAppStore } from "@/store/app-store";
+import { fitLabel } from "./fit";
 import { ModeSwitcher } from "./mode-switcher";
 import { RailLabel, railItem } from "./rail-item";
 import { RailUnits } from "./units-toggle";
@@ -42,14 +43,16 @@ export function Rail() {
           href="/"
           aria-label={t("Storm Central home")}
           title="Storm Central"
-          className="mb-3.5 flex shrink-0 flex-col items-center gap-[7px] justify-center rounded-lg pointer-coarse:min-h-11 pointer-coarse:min-w-11 rail-tight:mb-2 rail-short:mb-1.5 rail-tiny:hidden"
+          className="mb-3.5 flex w-full shrink-0 flex-col items-center gap-[7px] justify-center rounded-lg pointer-coarse:min-h-11 pointer-coarse:min-w-11 rail-tight:mb-2 rail-short:mb-1.5 rail-tiny:hidden"
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/icon.svg" alt="" width={38} height={38} className="size-[38px]" />
-          <span className="text-center text-[12.5px] leading-[15px] font-[650] rail-tight:hidden">
-            Storm
-            <br />
-            Central
+          <span className="@container w-full text-center leading-[1.2] font-[650] rail-tight:hidden">
+            <span className="block" style={{ fontSize: fitLabel("Central", "12.5px") }}>
+              Storm
+              <br />
+              Central
+            </span>
           </span>
         </Link>
 

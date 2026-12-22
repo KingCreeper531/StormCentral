@@ -310,7 +310,7 @@ export function Composer() {
                       required
                       aria-describedby="composer-count"
                       placeholder={t("e.g. Quarter-size hail for 5 minutes, ground turning white. Wind gusting hard from the west.")}
-                      className="block w-full resize-none rounded-[var(--radius-control)] border border-line bg-surface-2 px-3 py-2 text-sm leading-relaxed text-ink outline-none placeholder:text-ink-3 focus:border-accent pointer-coarse:text-base"
+                      className="block w-full resize-none rounded-[var(--radius-control)] border border-line bg-surface-2 px-3 py-2 text-sm leading-relaxed text-ink outline-none focus:border-accent pointer-coarse:text-base"
                     />
                     <p id="composer-count" className="label mt-1 text-right tabular">
                       {body.length}/1000

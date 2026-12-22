@@ -28,7 +28,7 @@ const SEVERITY_SWATCH: (string | null)[] = [null, null, "var(--color-caution)", 
 
 /** Comment input — the DESIGN.md input recipe (16 px text on touch so iOS doesn't zoom). */
 const INPUT =
-  "h-9 w-full min-w-0 rounded-[var(--radius-control)] border border-line bg-surface-2 px-3 text-sm text-ink outline-none placeholder:text-ink-3 focus:border-accent pointer-coarse:h-11 pointer-coarse:text-base";
+  "h-9 w-full min-w-0 rounded-[var(--radius-control)] border border-line bg-surface-2 px-3 text-sm text-ink outline-none focus:border-accent pointer-coarse:h-11 pointer-coarse:text-base";
 
 async function send(url: string, method: "POST" | "DELETE", body?: unknown) {
   const res = await fetch(url, {

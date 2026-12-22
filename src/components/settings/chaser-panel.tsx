@@ -73,7 +73,7 @@ export function ChaserPanel() {
           placeholder="youtube.com/@yourchannel"
           aria-invalid={!streamOk}
           aria-describedby="chaser-stream-hint"
-          className="h-9 w-full min-w-0 rounded-[var(--radius-control)] border border-line bg-surface-2 px-3 text-sm text-ink outline-none placeholder:text-ink-3 focus:border-accent aria-[invalid=true]:border-nogo pointer-coarse:h-11 pointer-coarse:text-base"
+          className="h-9 w-full min-w-0 rounded-[var(--radius-control)] border border-line bg-surface-2 px-3 text-sm text-ink outline-none focus:border-accent aria-[invalid=true]:border-nogo pointer-coarse:h-11 pointer-coarse:text-base"
         />
         <p id="chaser-stream-hint" className="note mt-1">
           {streamOk
