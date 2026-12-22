@@ -15,6 +15,7 @@ export const HISTORY: Record<string, string> = {
   "Make the report": "Hacer el informe",
   "Any day since {year}. A storm day runs from 12:00 to 12:00 UTC, early morning to early morning in the U.S.":
     "Cualquier día desde {year}. Un día de tormentas va de 12:00 a 12:00 UTC, de madrugada a madrugada en EE. UU.",
+  "hail up to {size}": "granizo de hasta {size}",
   "Radar estimated hail up to {size} ({name}) in storms that passed over this place.": "El radar estimó granizo de hasta {size} ({name}) en tormentas que pasaron sobre este lugar.",
   "Radar estimated small hail, up to {size}, in storms that passed over this place.": "El radar estimó granizo pequeño, de hasta {size}, en tormentas que pasaron sobre este lugar.",
   "The radar's hail estimates couldn't be read right now.": "Las estimaciones de granizo del radar no se pudieron leer por ahora.",
