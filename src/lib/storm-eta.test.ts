@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { StormCell } from "./feeds/storm-cells";
-import { destination } from "./geo";
-import { incomingStorms } from "./storm-eta";
+import { bearingDeg, destination, haversineKm } from "./geo";
+import { CORRIDOR_KM, incomingStorms, PASS_KM, passingStorms, stormPosition, type IncomingStorm, type StormEtaResponse } from "./storm-eta";
 
 const SCAN = "2023-04-20T00:27:00Z";
 const HOME = { lat: 35.2226, lon: -97.4395 };
@@ -21,5 +21,139 @@ describe("incomingStorms", () => {
     expect(later!.etaMin).toBe(13);
     expect(later!.distanceKm / later!.etaMin).toBeCloseTo((26 * 1.852) / 60, 1);
     expect([later!.lat, later!.lon]).toEqual([at.lat, at.lon]);
+  });
+});
+
+/** A rotating cell on 19 April 2023, moving east-northeast south of Norman. */
+const rotation = {
+  id: "TLX-H1", radar: "TLX", stormId: "H1", lat: 35.075, lon: -97.648, time: SCAN, motion: { fromDeg: 256, speedKt: 26 }, tvs: "TVS", meso: 9, maxHailIn: 2, severeHailProb: 90, hailProb: 100, maxDbz: 66,
+} as unknown as StormCell;
+const NOW = Date.parse(SCAN) + 8 * 60_000;
+/** A cell heading east that will pass `km` to the side of home (positive: south of it), `west` km out at the scan. */
+const abeam = (km: number, west: number, extra: Partial<StormCell> = {}): StormCell => {
+  const beside = destination(HOME, km >= 0 ? 180 : 0, Math.abs(km));
+  // Back along its own track, so it really comes closest there.
+  return { ...rotation, ...destination(beside, 270, west), motion: { fromDeg: 270, speedKt: 26 }, ...extra } as StormCell;
+};
+
+describe("passingStorms", () => {
+  it("says when, how far off and on which side a rotating storm goes by, moved on to now", () => {
+    const [p] = passingStorms([rotation], HOME, NOW);
+    expect(p!.passesInMin).toBeGreaterThanOrEqual(18);
+    expect(p!.passesInMin).toBeLessThanOrEqual(22);
+    expect(p!.passesAt).toBeCloseTo(NOW + p!.passesInMin * 60_000, -5);
+    // About 7 miles, to the south.
+    expect(p!.closestKm / 1.609).toBeCloseTo(7, 0);
+    expect(p!.sideDeg).toBeGreaterThan(135);
+    expect(p!.sideDeg).toBeLessThan(200);
+    // 12 miles off now, less than where the radar saw it.
+    expect(p!.distanceKm / 1.609).toBeCloseTo(12, 0);
+    expect(p!.distanceKm).toBeLessThan(haversineKm(HOME, rotation));
+    expect([p!.lat, p!.lon]).toEqual([rotation.lat, rotation.lon]);
+  });
+
+  it("gives the same moment and distance however old the scan is", () => {
+    const a = passingStorms([rotation], HOME, Date.parse(SCAN))[0]!;
+    const b = passingStorms([rotation], HOME, NOW)[0]!;
+    expect(Math.abs(a.passesAt - b.passesAt)).toBeLessThan(30_000);
+    expect(a.closestKm).toBeCloseTo(b.closestKm, 0);
+    expect(a.passesInMin - b.passesInMin).toBe(8);
+  });
+
+  it("knows north from south", () => {
+    const side = (km: number) => passingStorms([abeam(km, 25)], HOME, Date.parse(SCAN))[0]!.sideDeg;
+    expect(Math.abs(side(12) - 180)).toBeLessThan(3);
+    expect(Math.min(side(-12), 360 - side(-12))).toBeLessThan(3);
+  });
+
+  it("is only for rotation: a tornado signature or a mesocyclone", () => {
+    const at = Date.parse(SCAN);
+    expect(passingStorms([abeam(12, 25, { tvs: null, meso: 5 })], HOME, at)).toHaveLength(1);
+    expect(passingStorms([abeam(12, 25, { tvs: null, meso: 4 })], HOME, at)).toHaveLength(0);
+    expect(passingStorms([abeam(12, 25, { tvs: null, meso: null })], HOME, at)).toHaveLength(0);
+    expect(passingStorms([abeam(12, 25, { tvs: "ETVS" as StormCell["tvs"], meso: null })], HOME, at)[0]!.level).toBe(4);
+  });
+
+  it("leaves out storms too far off, gone by, not moving or more than an hour away", () => {
+    const at = Date.parse(SCAN);
+    const none = (c: StormCell) => expect(passingStorms([c], HOME, at)).toEqual([]);
+    none(abeam(PASS_KM + 1, 25));
+    none(abeam(12, -5));
+    none(abeam(12, 60));
+    none({ ...rotation, motion: null } as StormCell);
+    none({ ...rotation, motion: { fromDeg: 256, speedKt: 0 } } as StormCell);
+    // Went by while the answer was on its way.
+    expect(passingStorms([rotation], HOME, NOW + 45 * 60_000)).toEqual([]);
+  });
+
+  it("never lists a storm in both, whatever its course", () => {
+    let passing = 0;
+    let arriving = 0;
+    for (let i = 0; i < 400; i++) {
+      // Spread over every distance, direction and heading, without randomness.
+      const from = (i * 47) % 360;
+      const c = { ...rotation, id: `C${i}`, ...destination(HOME, from, 5 + (i % 45)), motion: { fromDeg: (from + ((i * 7) % 61) - 30 + 360) % 360, speedKt: 5 + (i % 50) } } as StormCell;
+      const now = Date.parse(SCAN) + (i % 20) * 60_000;
+      const a = incomingStorms([c], HOME, now, 99);
+      const p = passingStorms([c], HOME, now, 99);
+      expect(a.length + p.length).toBeLessThanOrEqual(1);
+      arriving += a.length;
+      passing += p.length;
+      for (const s of p) {
+        expect(s.closestKm).toBeGreaterThan(CORRIDOR_KM - 0.1);
+        expect(s.closestKm).toBeLessThanOrEqual(PASS_KM + 0.1);
+        expect(s.passesAt).toBeGreaterThanOrEqual(now);
+        expect(s.closestKm).toBeLessThanOrEqual(s.distanceKm + 0.1);
+      }
+    }
+    expect(passing).toBeGreaterThan(20);
+    expect(arriving).toBeGreaterThan(20);
+  });
+
+  it("doesn't change the arriving list when it's crowded, soonest first and at most three", () => {
+    const many = [30, 20, 25, 15].map((w, i) => abeam(12, w, { id: `P${i}` }));
+    const at = Date.parse(SCAN);
+    expect(passingStorms(many, HOME, at).map((s) => s.id)).toEqual(["P3", "P1", "P2"]);
+    expect(incomingStorms(many, HOME, at)).toEqual([]);
+    expect(incomingStorms([...many, cell], HOME, at)).toEqual(incomingStorms([cell], HOME, at));
+  });
+});
+
+describe("the /api/storm-eta answer", () => {
+  it("keeps every field older apps read, in storms, exactly as it was", () => {
+    const s = incomingStorms([cell], HOME, Date.parse(SCAN))[0]!;
+    expect(Object.keys(s).sort()).toEqual(["arrivesAt", "distanceKm", "etaMin", "headingDeg", "id", "lat", "level", "lon", "maxDbz", "maxHailIn", "meso", "radar", "speedKt", "stormId", "tvs"]);
+    // An answer from an older server, or a saved one, has no `passing`.
+    const old: StormEtaResponse = { storms: [s], updated: SCAN };
+    expect(old.passing ?? []).toEqual([]);
+  });
+});
+
+describe("stormPosition", () => {
+  it("moves an arriving storm on from an answer that's minutes old", () => {
+    const at = Date.parse(SCAN);
+    const s = incomingStorms([cell], HOME, at)[0]!;
+    expect(stormPosition(s, HOME, at).distanceKm).toBeCloseTo(17, 0);
+    const later = stormPosition(s, HOME, at + 8 * 60_000);
+    expect(later.distanceKm).toBeCloseTo(incomingStorms([cell], HOME, at + 8 * 60_000)[0]!.distanceKm, 0);
+    expect(Math.abs(later.bearingDeg - 270)).toBeLessThan(2);
+    // On top of the place when it's due, and past it after.
+    expect(stormPosition(s, HOME, s.arrivesAt).distanceKm).toBeLessThan(0.5);
+    expect(Math.abs(stormPosition(s, HOME, s.arrivesAt + 10 * 60_000).bearingDeg - 90)).toBeLessThan(5);
+  });
+  it("puts a passing storm where it will be closest at that moment", () => {
+    const p = passingStorms([rotation], HOME, NOW)[0]!;
+    const now = stormPosition(p, HOME, NOW);
+    expect(now.distanceKm).toBeCloseTo(p.distanceKm, 0);
+    expect(now.bearingDeg).toBeGreaterThan(200);
+    expect(now.bearingDeg).toBeLessThan(250);
+    const closest = stormPosition(p, HOME, p.passesAt);
+    expect(closest.distanceKm).toBeCloseTo(p.closestKm, 0);
+    expect(Math.abs(closest.bearingDeg - p.sideDeg)).toBeLessThan(4);
+  });
+  it("stands still for a storm that isn't moving", () => {
+    const s = { ...incomingStorms([cell], HOME, Date.parse(SCAN))[0]!, speedKt: 0 } as IncomingStorm;
+    expect(Number.isFinite(stormPosition(s, HOME, Date.parse(SCAN)).distanceKm)).toBe(true);
+    expect(bearingDeg(HOME, stormPosition(s, HOME, Date.parse(SCAN)))).not.toBeNaN();
   });
 });
