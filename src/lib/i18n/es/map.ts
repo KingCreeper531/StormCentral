@@ -6,6 +6,7 @@ export const MAP: Record<string, string> = {
   // layers/wide-view-button.tsx
   "Wide view": "Vista amplia",
   "Warning area": "Zona del aviso",
+  "Storm area": "Zona de la tormenta",
 
   // layers/storm-cells-layer.tsx (CELL_LEVEL_LABEL)
   "Tornado vortex signature": "Firma de vórtice tornádico",
