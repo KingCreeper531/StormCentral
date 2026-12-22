@@ -41,6 +41,8 @@ import type { Detent } from "../ui/sheet";
 
 /** Viewports this short (a phone on its side): one-row time bar, and the column starts hidden. */
 const SHORT_QUERY = "(max-height: 520px)";
+/** An upright tablet: beside the column the map is narrow and has height to spare. */
+const TALL_QUERY = "(max-width: 1023px) and (min-height: 900px)";
 /** Where a detail fits on the map between the legend and the tools. Elsewhere it takes the list's place in the panel. */
 const FLOAT_QUERY = "(min-width: 1420px) and (min-height: 600px)";
 const DETAIL_W = 380;
@@ -96,6 +98,7 @@ export function SevereMode({ studio }: { studio?: { onExit: () => void } } = {})
   const large = useMediaQuery("(min-width: 1280px)");
   const medium = useMediaQuery("(min-width: 1024px)");
   const float = useMediaQuery(FLOAT_QUERY);
+  const tall = useMediaQuery(TALL_QUERY);
   const [map, setMap] = useState<MlMap | null>(null);
   const { open: panelOpen, show: showPanel, forDetail, afterDetail } = useColumnOpen(() => typeof window === "undefined" || !window.matchMedia(SHORT_QUERY).matches);
   const [picked, setPicked] = useState<PanelTab | null>(null);
@@ -105,6 +108,7 @@ export function SevereMode({ studio }: { studio?: { onExit: () => void } } = {})
   /** Phones: the tabs were asked for while something is selected. */
   const [tabsInFront, setTabsInFront] = useState(false);
   const [legendRef, legendH] = useHeight<HTMLDivElement>();
+  const [stripRef, stripH] = useHeight<HTMLDivElement>();
   const [barRef, barH] = useHeight<HTMLDivElement>();
   const tools = useRadarTools();
 
@@ -147,8 +151,11 @@ export function SevereMode({ studio }: { studio?: { onExit: () => void } } = {})
     if (!desktop) return { top: 8, left: 8, right: 8, bottom: 8 + sheetOver };
     // On a short screen the hidden column's card fills the left; elsewhere cards lie along the top.
     if (short) return { top: 12, left: hidden ? 384 : 12, right: 12, bottom: 12 };
+    // Beside the column on a tall, narrow window the storm goes above the tools: beside them it would be half as large.
+    // (With enlarged text the cards leave too little height for that.)
+    if (tall && !hidden && stripH && legendH + stripH < 560) return { top: legendH + 28, left: 16, right: 16, bottom: stripH + 28 };
     return { top: legendH ? legendH + 28 : 16, left: 16, right: STRIP_W + (hasFloat ? DETAIL_W + 12 : 0), bottom: 12 };
-  }, [broadcasting, desktop, short, hidden, legendH, hasFloat, sheetOver]);
+  }, [broadcasting, desktop, short, tall, hidden, legendH, stripH, hasFloat, sheetOver]);
 
   // Storms on their way without a warning: just as close, or their dashed arrows would be specks beside the place.
   const storms = mapped && !opening.lead && opening.marks.length > 0;
@@ -309,7 +316,11 @@ export function SevereMode({ studio }: { studio?: { onExit: () => void } } = {})
                   {/* At the right edge, or under the legend at the left where the tools would cover it. */}
                   {!short && <WideViewButton {...wideView} className="pointer-events-auto" />}
                 </div>
-                {!short && <ToolStrip map={map} tools={tools} onTouch={touched} className="absolute right-[16px] bottom-[16px] z-[35]" />}
+                {!short && (
+                  <div ref={stripRef} className="absolute right-[16px] bottom-[16px] z-[35]">
+                    <ToolStrip map={map} tools={tools} onTouch={touched} />
+                  </div>
+                )}
               </>
             )}
 
