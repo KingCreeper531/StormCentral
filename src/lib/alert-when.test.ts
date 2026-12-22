@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, it, vi } from "vitest";
-import { startsAt, whenLine, whenText } from "./alert-when";
+import { begunFirst, startsAt, whenLine, whenText } from "./alert-when";
 import { translator } from "./i18n/core";
 
 // The place's zone is the device's: clock times come without its name.
@@ -41,5 +41,14 @@ describe("whenText", () => {
     expect(plain(whenText(open, ZONE, NOW, en))).toBe("from Wed 6:00 AM until further notice");
     expect(plain(whenText({ ...redFlag, ends: null, expires: "" }, ZONE, NOW, en))).toBe("from Wed 6:00 AM");
     expect(whenText({ ...redFlag, onset: undefined, ends: null, expires: "" }, ZONE, NOW, en)).toBeNull();
+    // A flood's message can expire before the water rises: that isn't its end.
+    expect(plain(whenText({ ...redFlag, onset: "2026-12-24T10:00:00-06:00", ends: null, expires: "2026-12-22T22:30:00-06:00" }, ZONE, NOW, en))).toBe("from Thu 10:00 AM");
+  });
+});
+
+describe("begunFirst", () => {
+  it("puts what's going on before what's to come, and the soonest first", () => {
+    const [now, soon, late] = [{ onset: undefined }, { onset: "2026-12-23T00:00:00Z" }, { onset: "2026-12-24T00:00:00Z" }];
+    expect([late, soon, now].sort(begunFirst(NOW))).toEqual([now, soon, late]);
   });
 });

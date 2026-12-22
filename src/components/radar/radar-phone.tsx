@@ -6,7 +6,8 @@ import { useFormat } from "@/hooks/use-format";
 import { useHeight } from "@/hooks/use-height";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import type { OpeningModel } from "@/hooks/use-opening";
-import { whenLine, whenText } from "@/lib/alert-when";
+import { startsAt, whenLine, whenText } from "@/lib/alert-when";
+import { untilIn } from "@/lib/weather/view";
 import { eventName } from "@/lib/i18n/nws-events";
 import { useT } from "@/lib/i18n/use-t";
 import { saidByLead } from "@/lib/opening-tracks";
@@ -139,10 +140,12 @@ function Peek({ data: d, opening, mapped, detail, actions, onOpen }: Pick<PhoneS
   const t = useT();
   const fmt = useFormat();
   const { ranked, warningsFailed, national } = d.alerts;
-  const where = (r: RankedAlert) =>
-    r.inside
-      ? t("Over your location, {when}", { when: whenText(r.alert, d.timeZone, d.now, t) ?? "" })
-      : t("{distance} away, {when}", { distance: fmt.distanceKm(r.distanceKm), when: whenText(r.alert, d.timeZone, d.now, t) ?? "" });
+  const where = (r: RankedAlert) => {
+    // The peek has one line: of one that hasn't begun, when it does.
+    const begins = startsAt(r.alert, d.now);
+    const when = begins != null ? t("from {start}", { start: untilIn(d.timeZone, begins, d.now, t) }) : (whenText(r.alert, d.timeZone, d.now, t) ?? "");
+    return r.inside ? t("Over your location, {when}", { when }) : t("{distance} away, {when}", { distance: fmt.distanceKm(r.distanceKm), when });
+  };
   const top = ranked[0];
 
   // Also when a storm warning leads and there's no time to give: the slab has said which warning, the sheet says that.

@@ -401,10 +401,10 @@ public class WeatherWidgetProvider extends AppWidgetProvider {
         if (until <= nowMs) return null;
         long from = WeatherWidgetData.parseIso(WeatherWidgetData.string(alert, "from"));
         if (from != WeatherWidgetData.NO_TIME && from > nowMs) {
-            return context.getString(R.string.widget_alert_from, event, WeatherWidgetData.formatTime(context, from, nowMs));
+            return context.getString(R.string.widget_alert_from, event, WeatherWidgetData.formatWhen(context, from, nowMs));
         }
         return context.getString(R.string.widget_alert_until,
-                event, WeatherWidgetData.formatTime(context, until, nowMs));
+                event, WeatherWidgetData.formatWhen(context, until, nowMs));
     }
 
     /** Every view in widget_weather.xml: each gets the tap, so the whole widget opens the app. */

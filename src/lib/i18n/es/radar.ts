@@ -463,7 +463,6 @@ export const RADAR: Record<string, string> = {
   "{list} and {last}": "{list} y {last}",
   "{list} and {n} more": "{list} y {n} más",
   "{name}: {areas} until {time}": "{name}: {areas} hasta las {time}",
-  "{areas} · until {time}": "{areas} · hasta las {time}",
   "Video only: a GIF this wide would be very large.": "Solo video: un GIF tan ancho sería muy pesado.",
   "With your broadcast graphics: station, radar time, lower third and ticker.": "Con tus gráficos de transmisión: estación, hora del radar, tercio inferior y cinta.",
 

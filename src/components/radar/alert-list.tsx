@@ -86,7 +86,7 @@ export function AlertList({
                 <span className="mt-0.5 block truncate text-xs text-ink-3">{a.areaDesc}</span>
                 <span className="mt-0.5 flex flex-wrap items-baseline justify-between gap-x-3 text-xs tabular">
                   <span className={inside ? "font-medium text-ink-2" : "text-ink-3"}>{inside ? t("Over your location") : t("{distance} away", { distance: fmt.distanceKm(distanceKm) })}</span>
-                  <span className="shrink-0 text-ink-3">{whenLine(a, timeZone, now, t)}</span>
+                  <span className="min-w-0 text-ink-3">{whenLine(a, timeZone, now, t)}</span>
                 </span>
               </span>
             </button>

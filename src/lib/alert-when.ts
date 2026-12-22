@@ -13,6 +13,15 @@ export function startsAt(a: Pick<WeatherAlert, "onset">, now: number): number | 
   return at > now ? at : null;
 }
 
+/** Those that have begun first, then the soonest to: to choose between alerts that weigh the same. */
+export const begunFirst = (now: number) => (a: Pick<WeatherAlert, "onset">, b: Pick<WeatherAlert, "onset">) => (startsAt(a, now) ?? 0) - (startsAt(b, now) ?? 0);
+
+/** When it ends, in epoch ms; null when that isn't known: a flood without an end has a message that can expire before the water rises (`begins`). */
+export function endAfter(a: Pick<WeatherAlert, "ends" | "expires">, begins: number): number | null {
+  const end = Date.parse(a.ends ?? a.expires);
+  return end > begins ? end : null;
+}
+
 const OPEN_ENDED = /until further notice/i;
 
 /** Whether it has no end yet: its text says so, and only the message itself expires. */
@@ -26,10 +35,10 @@ export function whenText(a: Pick<WeatherAlert, "onset" | "ends" | "expires" | "h
   const begins = startsAt(a, now);
   const start = begins == null ? null : untilIn(zone, begins, now, t);
   if (openEnded(a)) return start ? t("from {start} until further notice", { start }) : t("until further notice");
-  const end = Date.parse(a.ends ?? a.expires);
-  if (!Number.isFinite(end)) return start ? t("from {start}", { start }) : null;
+  const end = endAfter(a, begins ?? -Infinity);
+  if (end == null) return start ? t("from {start}", { start }) : null;
   // The end's day is only said when it isn't the day it begins.
-  return begins != null && start ? t("from {start} until {when}", { start, when: untilIn(zone, Math.max(end, begins), begins, t) }) : t("until {when}", { when: untilIn(zone, end, now, t) });
+  return begins != null && start ? t("from {start} until {when}", { start, when: untilIn(zone, end, begins, t) }) : t("until {when}", { when: untilIn(zone, end, now, t) });
 }
 
 /** The same, to stand on its own: "Until 8:00 PM". */

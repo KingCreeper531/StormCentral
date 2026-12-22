@@ -10,6 +10,7 @@ export const OPENING: Record<string, string> = {
   "The warning ends at {time} unless it is extended.": "El aviso termina a {time}, a menos que se extienda.",
   "In effect until {when} unless it is extended.": "Vigente hasta {when}, a menos que se extienda.",
   "In effect from {start} until {when} unless it is extended.": "Vigente desde {start} hasta {when}, a menos que se extienda.",
+  "In effect from {start} until further notice.": "Vigente desde {start} hasta nuevo aviso.",
   "In effect until further notice.": "Vigente hasta nuevo aviso.",
   "Issued {time}, {n} min left.": "Emitido {time}, quedan {n} min.",
   "Issued {time}, less than a minute left.": "Emitido {time}, queda menos de un minuto.",

@@ -31,7 +31,7 @@ export const SETTINGS: Record<string, string> = {
   Inches: "Pulgadas",
   Millimeters: "Milímetros",
   Feet: "Pies",
-  Metres: "Metros",
+  Meters: "Metros",
 
   // ─── app-settings.tsx: updates ─────────────────────────────────────────────
   Updates: "Actualizaciones",

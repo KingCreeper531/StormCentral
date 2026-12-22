@@ -53,12 +53,19 @@ describe("broadcast graphics", () => {
     const items = tickerItems([tor, svr], "America/Chicago");
     expect(items[0]).toEqual({ code: "TOR", color: "#ff3b3b", text: "Tornado Warning: Oklahoma, OK and Cleveland, OK until 5:45 PM" });
     expect(tickerItems([tor, svr, tor], "America/Chicago", undefined, 2).at(-1)!.text).toBe("and 1 more");
-    expect(warningLowerThird(tor, "America/Chicago")).toEqual({
+    expect(warningLowerThird(tor, "America/Chicago", NOW)).toEqual({
       title: "TORNADO WARNING",
-      subtitle: "Oklahoma, OK and Cleveland, OK · until 5:45 PM",
+      subtitle: "Oklahoma, OK and Cleveland, OK · until 5:45 PM CDT",
       color: "#ff3b3b",
       ends: "2026-10-20T22:45:00Z",
     });
+  });
+
+  it("don't count down to the end of one that hasn't begun", () => {
+    const later = { ...tor, event: "Red Flag Warning", onset: "2026-10-21T11:00:00Z", ends: "2026-10-21T23:00:00Z" };
+    const low = warningLowerThird(later, "America/Chicago", NOW);
+    expect(low.ends).toBeNull();
+    expect(low.subtitle.replace(/\u202f/g, " ")).toMatch(/ · from Wed 6:00 AM.* until 6:00 PM/);
   });
 
   it("count down to the end", () => {

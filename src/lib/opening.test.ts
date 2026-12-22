@@ -168,6 +168,9 @@ describe("the end", () => {
     const o = { onset: "2023-04-22T11:00:00Z", ends: "2023-04-22T23:00:00Z" };
     expect(until(o)).toBe("from Sat 6:00 AM until 6:00 PM");
     expect(plain(endsLine(alert("Wind Advisory", o), say))).toBe("In effect from Sat 6:00 AM until 6:00 PM unless it is extended.");
+    const open = { ...o, ends: null, description: "...IN EFFECT UNTIL FURTHER NOTICE..." };
+    expect(plain(endsLine(alert("Storm Surge Warning", open), say))).toBe("In effect from Sat 6:00 AM until further notice.");
+    expect(endsLine(alert("Flood Warning", { ...o, ends: null, expires: at(40) }), say)).toBeNull();
   });
   it("words the sheet's last line", () => {
     expect(plain(endsLine(tornado, say))).toBe("The warning ends at 8:00 PM unless it is extended.");

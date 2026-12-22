@@ -29,6 +29,10 @@
     <string name="widget_hilo">H %1$d° L %2$d°</string>
     <string name="widget_alert_until">%1$s until %2$s</string>
     <string name="widget_alert_from">%1$s from %2$s</string>
+    <!-- The time after "until" or "from", for languages with an article there: today, at one o'clock, and on another day. -->
+    <string name="widget_at">%1$s</string>
+    <string name="widget_at_one">%1$s</string>
+    <string name="widget_day_at">%1$s %2$s</string>
     <string name="widget_updated">Updated %1$s</string>
     <!-- A time on another day than today, e.g. "Thu 6:00 AM". -->
     <string name="widget_day_time">%1$s %2$s</string>

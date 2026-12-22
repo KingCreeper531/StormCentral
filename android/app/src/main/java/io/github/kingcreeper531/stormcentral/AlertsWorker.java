@@ -366,10 +366,13 @@ public final class AlertsWorker extends Worker {
             if (ends != WeatherWidgetData.NO_TIME) {
                 // Sent ahead of time (lib/alert-when.ts): "From Wed 6:00 AM until 6:00 PM."
                 long start = str(props, "onset").isEmpty() ? WeatherWidgetData.NO_TIME : WeatherWidgetData.parseIso(str(props, "onset"));
-                boolean ahead = start != WeatherWidgetData.NO_TIME && start > now && start < ends;
-                if (ahead) body.append(Lang.pick(es, "From ", "Desde ")).append(until(start, now, es)).append(Lang.pick(es, " until ", " hasta "));
-                else body.append(Lang.pick(es, "Until ", "Hasta "));
-                body.append(until(ends, ahead ? start : now, es)).append(". ");
+                boolean ahead = start != WeatherWidgetData.NO_TIME && start > now;
+                if (ahead) body.append(Lang.pick(es, "From ", "Desde ")).append(until(start, now, es));
+                // A flood without an end: its message can expire before the water rises.
+                if (!ahead) body.append(Lang.pick(es, "Until ", "Hasta ")).append(until(ends, now, es));
+                else if (ends > start && !text.contains("UNTIL FURTHER NOTICE")) body.append(Lang.pick(es, " until ", " hasta ")).append(until(ends, start, es));
+                // Spanish clock times already end in a period.
+                body.append(body.charAt(body.length() - 1) == '.' ? " " : ". ");
             }
             String detail = (str(props, "headline").isEmpty() ? str(props, "areaDesc") : str(props, "headline")).replaceAll("\\s+", " ").trim();
             if (detail.length() > 160) detail = detail.substring(0, 157) + "…";

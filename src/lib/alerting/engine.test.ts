@@ -93,7 +93,11 @@ describe("checkWarnings", () => {
     const { io } = fakeIO({ "35.22": [wind] });
     const { sent } = await checkWarnings(cfg(), io);
     expect(sent[0]!.body).toMatch(/^From Thu 6 AM until 6 PM\. /);
+    const flood = alert("flood", "Flood Warning", { onset: "2026-05-22T11:00:00-05:00", expires: "2026-05-21T13:00:00-05:00", description: "UNTIL FURTHER NOTICE" });
+    expect((await checkWarnings(cfg(), fakeIO({ "35.22": [flood] }).io)).sent[0]!.body).toMatch(/^From Fri 11 AM\. /);
     const place = cfg().places[0]!;
+    const today = { ...wind, id: "today", onset: undefined, ends: "2026-05-20T23:00:00-05:00" };
+    expect(widgetSnapshot(place, "F", null, [wind, today], NOW).alert).toEqual({ event: "High Wind Warning", until: today.ends });
     expect(widgetSnapshot(place, "F", null, [wind], NOW).alert).toEqual({ event: "High Wind Warning", from: wind.onset, until: wind.ends });
     expect(widgetSnapshot(place, "F", null, [wind], Date.parse(wind.onset!) + 1).alert).toEqual({ event: "High Wind Warning", until: wind.ends });
   });

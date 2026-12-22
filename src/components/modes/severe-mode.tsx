@@ -223,7 +223,7 @@ export function SevereMode({ studio }: { studio?: { onExit: () => void } } = {})
   const leadLevel = lead?.level;
   const barWarning = useMemo<BarWarning | null>(() => {
     if (archived || !leadAlert || !leadLevel || openEnded(leadAlert)) return null;
-    const from = Date.parse(leadAlert.sent);
+    const from = Date.parse(leadAlert.onset ?? leadAlert.sent);
     const until = Date.parse(leadAlert.ends ?? leadAlert.expires);
     return Number.isFinite(from) && Number.isFinite(until) ? { from, until, level: leadLevel } : null;
   }, [archived, leadAlert, leadLevel]);

@@ -8,7 +8,7 @@
  * only ever come from a successful, recent answer. And estimates of ours are
  * always called ours, next to "Follow official warnings".
  */
-import { openEnded, startsAt, whenText } from "./alert-when";
+import { endAfter, openEnded, startsAt, whenText } from "./alert-when";
 import { alertCategory, inEffect, tagLabel } from "./alerts";
 import type { StormMotion, WeatherAlert } from "./api/types";
 import { compassWord } from "./alerting/extras";
@@ -143,11 +143,12 @@ export const untilText = (a: WeatherAlert, { t, now, timeZone }: Pick<Speaking, 
 
 /** "The warning ends at 8:00 PM unless it is extended.", for the What to do sheet. */
 export function endsLine(a: WeatherAlert, { t, now, timeZone }: Pick<Speaking, "t" | "now" | "timeZone">): string | null {
-  if (openEnded(a)) return t("In effect until further notice.");
-  const end = endOf(a);
-  if (!Number.isFinite(end)) return null;
-  const start = startsAt(a, now);
-  if (start != null) return t("In effect from {start} until {when} unless it is extended.", { start: untilIn(timeZone, start, now, t), when: untilIn(timeZone, end, start, t) });
+  const begins = startsAt(a, now);
+  const start = begins == null ? null : untilIn(timeZone, begins, now, t);
+  if (openEnded(a)) return start ? t("In effect from {start} until further notice.", { start }) : t("In effect until further notice.");
+  const end = endAfter(a, begins ?? -Infinity);
+  if (end == null) return null;
+  if (begins != null && start) return t("In effect from {start} until {when} unless it is extended.", { start, when: untilIn(timeZone, end, begins, t) });
   const when = untilIn(timeZone, end, now, t);
   // Today: just the clock.
   const today = when === withArticle(clockIn(timeZone, end, t.locale), t);

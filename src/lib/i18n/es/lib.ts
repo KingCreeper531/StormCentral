@@ -72,6 +72,7 @@ export const LIB: Record<string, string> = {
   "Particularly dangerous situation.": "Situación particularmente peligrosa.",
   "Until {time}.": "Hasta {time}.",
   "From {start} until {time}.": "Desde {start} hasta {time}.",
+  "From {start}.": "Desde {start}.",
   Observed: "Observado",
   "Tornado possible": "Posible tornado",
   Considerable: "Considerable",

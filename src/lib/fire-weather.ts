@@ -26,6 +26,8 @@ export function hourFireLevel(rh: number | null, wind: number | null, gust: numb
 export interface FireDay {
   /** Epoch ms of local midnight. */
   time: number;
+  /** The next local midnight: 23 or 25 hours later when the clocks change. */
+  end: number;
   level: FireLevel;
   minRh: number | null;
   maxGust: number | null;
@@ -69,7 +71,7 @@ export function fireDays(f: Forecast, nowMs: number, days = 3): FireDay[] {
     }
     let level = ([3, 2, 1].find((k) => counts[k]! >= 2) ?? 0) as FireLevel;
     if (level > 0 && (rain >= 2.5 || before >= 10)) level = (level - 1) as FireLevel;
-    out.push({ time: from, level, minRh, maxGust, maxTemp, rainMm: rain });
+    out.push({ time: from, end: to, level, minRh, maxGust, maxTemp, rainMm: rain });
   }
   return out;
 }
@@ -85,11 +87,10 @@ const isFireWatch = (a: Pick<WeatherAlert, "event">) => /^fire weather watch$/i.
  * the NWS says it is.
  */
 export function withFireAlerts(days: readonly FireDay[], alerts: readonly Pick<WeatherAlert, "event" | "onset" | "sent" | "ends" | "expires">[]): FireDay[] {
-  return days.map((d, i) => {
-    const to = days[i + 1]?.time ?? d.time + 86_400_000;
+  return days.map((d) => {
     const least = alerts.reduce((level, a) => {
       const says = isRedFlag(a) ? 2 : isFireWatch(a) ? 1 : 0;
-      return says > level && Date.parse(a.onset ?? a.sent) < to && Date.parse(a.ends ?? a.expires) > d.time ? says : level;
+      return says > level && Date.parse(a.onset ?? a.sent) < d.end && Date.parse(a.ends ?? a.expires) > d.time ? says : level;
     }, 0);
     return least > d.level ? { ...d, level: least as FireLevel } : d;
   });

@@ -6,6 +6,7 @@
  * the person's language, so the on-screen overlay and an exported video say
  * the same words.
  */
+import { openEnded, startsAt, whenText } from "../alert-when";
 import type { WeatherAlert } from "../api/types";
 import { translator, type Translator } from "../i18n";
 import { eventName } from "../i18n/nws-events";
@@ -108,16 +109,16 @@ export interface LowerThird {
   title: string;
   subtitle: string;
   color: string;
-  /** Counted down to, for a warning. */
+  /** Counted down to, for a warning in effect. */
   ends: string | null;
 }
 
 /** The lower third for a warning: its name, then where and until when. */
-export function warningLowerThird(a: WeatherAlert, timeZone: string | undefined, t: Translator = EN): LowerThird {
+export function warningLowerThird(a: WeatherAlert, timeZone: string | undefined, now: number, t: Translator = EN): LowerThird {
   return {
     title: warningName(a, t).toUpperCase(),
-    subtitle: t("{areas} · until {time}", { areas: shortAreas(a.areaDesc, t, 4), time: clockLabel(a.ends ?? a.expires, timeZone, t.locale) }),
+    subtitle: [shortAreas(a.areaDesc, t, 4), whenText(a, timeZone, now, t)].filter(Boolean).join(" · "),
     color: styleOf(a).color,
-    ends: a.ends ?? a.expires,
+    ends: startsAt(a, now) != null || openEnded(a) ? null : (a.ends ?? a.expires),
   };
 }

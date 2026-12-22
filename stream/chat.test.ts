@@ -57,6 +57,10 @@ describe("answers", () => {
       { event: "Tornado Watch", ends: "2026-05-21T06:00:00Z" },
     ]);
     expect(t).toBe("Moore, OK: Tornado Warning until 8:15 PM CDT · Tornado Watch until 1:00 AM CDT");
+    // The Winter Storm Warning Topeka sent on the afternoon of December 22, 2026.
+    const storm = [{ event: "Winter Storm Warning", onset: "2026-12-23T00:00:00-06:00", ends: "2026-12-23T12:00:00-06:00" }];
+    expect(alertsText("Topeka, KS", "KS", storm, Date.parse("2026-12-22T20:16:00Z"))).toBe("Topeka, KS: Winter Storm Warning from Wed 12:00 AM until 12:00 PM CST");
+    expect(alertsText("Topeka, KS", "KS", storm, Date.parse("2026-12-23T07:00:00Z"))).toBe("Topeka, KS: Winter Storm Warning until 12:00 PM CST");
     const many = alertsText("Moore, OK", "OK", Array.from({ length: 12 }, (_, i) => ({ event: `Some Long Advisory Number ${i}`, ends: null })));
     expect(many.length).toBeLessThanOrEqual(200);
     expect(many).toMatch(/and \d+ more$/);

@@ -5,7 +5,7 @@ import { useMemo } from "react";
 import { useLocalAlerts, useRecentPrecip, useWildfires } from "@/hooks/queries";
 import { useFormat } from "@/hooks/use-format";
 import { FEATURED_PLUGINS } from "@/lib/addons/featured";
-import { whenLine, whenText } from "@/lib/alert-when";
+import { begunFirst, whenLine, whenText } from "@/lib/alert-when";
 import type { AirQuality, Forecast } from "@/lib/api/open-meteo";
 import { inEffect } from "@/lib/alerts";
 import { fireDays, FIRE_LEVELS, isRedFlag, smokeOutlook, withFireAlerts } from "@/lib/fire-weather";
@@ -49,7 +49,7 @@ export function FireSmokePanel({ f, air, now, className, fold }: PanelProps & { 
   const official = useMemo(() => (alerts.data?.alerts ?? []).filter((a) => FIRE_EVENT.test(a.event)).sort((a, b) => b.rank - a.rank), [alerts.data]);
   const days = withFireAlerts(fireDays(f, now, 3), inEffect(official, now));
   // An official warning is the heading: "Fire danger is low" would contradict one that starts tomorrow.
-  const redFlag = inEffect(official, now).find(isRedFlag);
+  const redFlag = inEffect(official, now).filter(isRedFlag).sort(begunFirst(now))[0];
   const fireAlerts = inEffect(official, now).filter((a) => a !== redFlag);
   const smoke = air ? smokeOutlook(air, now) : null;
   const dry = recent.data ? rainTotals(recent.data, now).dryDays : null;

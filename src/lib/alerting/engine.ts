@@ -9,7 +9,7 @@
  */
 import type { WidgetNote } from "../widget-note";
 import type { AirQuality, Forecast } from "../api/open-meteo";
-import { startsAt } from "../alert-when";
+import { begunFirst, endAfter, openEnded, startsAt } from "../alert-when";
 import type { WeatherAlert } from "../api/types";
 import { translate, translator, type Lang } from "../i18n/core";
 import { eventName } from "../i18n/nws-events";
@@ -76,10 +76,12 @@ const oneStop = (s: string) => s.replace(/\.\.$/, ".");
 function warningNotification(a: WeatherAlert, place: SavedPlace, now: number, lang: Lang = "en"): AppNotification {
   const start = startsAt(a, now);
   const end = a.ends ?? a.expires;
-  const when =
-    start != null
-      ? translate(lang, "From {start} until {time}.", { start: untilFromIso(a.onset!, now, lang), time: untilFromIso(end, start, lang) })
-      : translate(lang, "Until {time}.", { time: untilFromIso(end, now, lang) });
+  const from = start != null && untilFromIso(a.onset!, now, lang);
+  const when = !from
+    ? translate(lang, "Until {time}.", { time: untilFromIso(end, now, lang) })
+    : openEnded(a) || endAfter(a, start!) == null
+      ? translate(lang, "From {start}.", { start: from })
+      : translate(lang, "From {start} until {time}.", { start: from, time: untilFromIso(end, start!, lang) });
   // "TORNADO POSSIBLE" → "Tornado possible", then into the person's language.
   const tags = a.tags.filter((t) => t !== "PDS").map((t) => translate(lang, t.charAt(0) + t.slice(1).toLowerCase()));
   const lead = [
@@ -281,7 +283,7 @@ export function widgetSnapshot(
   /** Language of the condition text (`now.text`). */
   lang: Lang = "en",
 ): WidgetSnapshot {
-  const top = (alerts ?? []).filter((a) => Date.parse(a.ends ?? a.expires) > now).sort((a, b) => b.rank - a.rank)[0];
+  const top = (alerts ?? []).filter((a) => Date.parse(a.ends ?? a.expires) > now).sort((a, b) => b.rank - a.rank || begunFirst(now)(a, b))[0];
   let current: WidgetSnapshot["now"] = null;
   if (f && f.current.temp != null) {
     const di = todayIndex(f, now);
