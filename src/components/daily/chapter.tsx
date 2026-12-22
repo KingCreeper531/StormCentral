@@ -61,8 +61,8 @@ export function Chapter({
   );
 }
 
-/** What's small in the heading goes to a second line before the link on the right does. */
-const KEEP_UP = "[&>header>:first-child]:grow [&>header>:first-child]:basis-40";
+/** What's small in the heading goes to a second line before the link on the right does, which stays level with the title. */
+const KEEP_UP = "[&>header]:items-baseline [&>header>:first-child]:grow [&>header>:first-child]:basis-40";
 
 /** The word beside a heading that leads somewhere: "Show on map", "All reports". 44 px tall under a finger. */
 export const HEAD_LINK = "inline-flex items-center gap-1 text-sm leading-6 font-semibold whitespace-nowrap text-accent hover:underline pointer-coarse:-my-2.5 pointer-coarse:min-h-11";

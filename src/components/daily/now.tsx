@@ -162,7 +162,7 @@ export function QuietHero({ f, now, className }: Props) {
       <div className="mt-auto flex flex-wrap items-center gap-x-[0.6875rem] text-base leading-6 whitespace-nowrap text-ink">
         <span>{t("Low {temp}", { temp: fmt.temp(lo) })}</span>
         <span aria-hidden className="relative h-1.5 min-w-8 flex-1 rounded-[3px] bg-ink">
-          {at != null && <span className="absolute top-1/2 size-[13px] -translate-1/2 rounded-full border-[3px] border-ink bg-(--color-sky)" style={{ left: `${Math.max(0, Math.min(100, at))}%` }} />}
+          {at != null && <span className="absolute top-1/2 size-[13px] -translate-1/2 rounded-full border-[3px] border-ink bg-surface-1" style={{ left: `${Math.max(0, Math.min(100, at))}%` }} />}
         </span>
         <b className="font-[650]">{t("High {temp}", { temp: fmt.temp(hi) })}</b>
       </div>

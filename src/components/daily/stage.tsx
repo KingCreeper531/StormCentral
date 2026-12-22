@@ -151,7 +151,7 @@ export function Stage({ model: m, f, air, airFailed, now, width, top, error, spo
       </Opening>
     )
   ) : (
-    <div className={cn("flex h-full min-w-0 flex-col", m.tone === "sky" ? "on-sky" : "on-frame")}>
+    <div className={cn("flex h-full min-w-0 flex-col", m.tone === "sky" ? "on-sky" : "on-frame border-b border-line")}>
       <PlaceHeader tone={m.tone} className="bg-transparent!" />
       <Opening model={m} mapped={map} forecastBelow className="grow bg-transparent!">
         {quiet}
@@ -166,7 +166,7 @@ export function Stage({ model: m, f, air, airFailed, now, width, top, error, spo
   const body: Record<StageBlock, (p: StagePlace) => React.ReactNode> = {
     lead: () => lead,
     tracking: () => (
-      <div className="on-frame">
+      <div className="on-frame border-b border-line">
         <StormTracking model={m} size="compact" mapped={map} />
         <CheckLine model={m} className="mx-4" />
       </div>
@@ -207,9 +207,9 @@ export function Stage({ model: m, f, air, airFailed, now, width, top, error, spo
       );
     },
     map: (p) => (
-      <div className={cn("relative size-full overflow-hidden", phone ? (storm ? "h-[calc(206px+3.25rem)]" : "h-[8.125rem]") : p.row === 1 ? "" : cn("min-h-[18.75rem]", p.row === 2 && "min-h-[16.5rem]", "border-t border-line"))}>
+      <div className={cn("relative size-full overflow-hidden", phone ? (storm ? "min-h-[calc(168px+3.25rem)]" : "h-[8.125rem]") : p.row === 1 ? "" : cn("min-h-[18.75rem]", p.row === 2 && "min-h-[16.5rem]", "border-t border-line"))}>
         <div className="absolute inset-0">
-          <RadarStage model={m} now={now} timeZone={f?.timezone} storm={storm} chips={phone && !storm} spotters={spotters} />
+          <RadarStage model={m} now={now} timeZone={f?.timezone} storm={storm} chips={phone && !storm} spotters={spotters && !phone} />
         </div>
       </div>
     ),
@@ -244,7 +244,23 @@ export function Stage({ model: m, f, air, airFailed, now, width, top, error, spo
               ),
         );
 
-  if (phone) return <div className="flex flex-col">{cells}</div>;
+  if (phone) {
+    // Under a warning the first screen ends with the hours: the map takes the height that the words leave.
+    const first = settled && storm && map ? Math.max(plan.findIndex((p) => p.id === "map"), plan.findLastIndex((p) => p.id === "hours")) + 1 : 0;
+    return (
+      <div className="flex flex-col">
+        {first > 0 && (
+          <div
+            className="grid min-h-[calc(min(100svh,60rem)-var(--topbar-h)-var(--tabbar-h))] print:min-h-0"
+            style={{ gridTemplateRows: plan.slice(0, first).map((p) => (p.id === "map" ? "minmax(min-content, 1fr)" : "auto")).join(" ") }}
+          >
+            {cells.slice(0, first)}
+          </div>
+        )}
+        {cells.slice(first)}
+      </div>
+    );
+  }
   return (
     <div
       aria-busy={!settled}

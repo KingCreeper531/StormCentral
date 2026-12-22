@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import type { Forecast } from "@/lib/api/open-meteo";
 import { useFormat } from "@/hooks/use-format";
 import { monotonePath, segments } from "@/lib/charts";
@@ -14,14 +14,16 @@ import { SkyIcon } from "../daily/sky-icon";
 
 /** As many hours as there are in "the next 24 hours", this one included. */
 const HOURS = 25;
+/** How wide an hour is at least, in the strip's own text size. */
+const HOUR_EM = 3.0375;
 /** Chances from here on are worth a figure. */
 const SOME_CHANCE = 20;
 
-/** Tracks whether a horizontal scroller is at either end (for the paging buttons). */
+/** Tracks whether a horizontal scroller is at either end (for the paging buttons), and hands it `--fit`: the width at which only whole hours are seen. */
 function useScrollEdges<T extends HTMLElement>() {
   const ref = useRef<T>(null);
   const [edges, setEdges] = useState({ start: true, end: false });
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
     const update = () => {
@@ -30,8 +32,13 @@ function useScrollEdges<T extends HTMLElement>() {
       setEdges((prev) => (prev.start === start && prev.end === end ? prev : { start, end }));
     };
     el.addEventListener("scroll", update, { passive: true });
-    // Also delivers the initial measurement.
-    const ro = new ResizeObserver(update);
+    const fit = () => {
+      const least = parseFloat(getComputedStyle(el).fontSize) * HOUR_EM;
+      el.style.setProperty("--fit", `${el.clientWidth / Math.max(1, Math.floor(el.clientWidth / least))}px`);
+      update();
+    };
+    // Also delivers the initial measurement, before the first paint.
+    const ro = new ResizeObserver(fit);
     ro.observe(el);
     return () => {
       el.removeEventListener("scroll", update);
@@ -117,10 +124,11 @@ export function HoursChart({ f, now, look = "band", stern, className, heading, b
         className={cn(
           // Measured in the text's own size (em of this 1 rem), so larger text gets wider hours and room above the curve.
           "no-scrollbar relative min-h-0 grow snap-x overflow-x-auto overflow-y-hidden overscroll-x-contain text-[1rem]",
+          bleed && "scroll-pl-[0.3125rem]",
           look === "flat" ? "h-[5.8125em] grow-0" : look === "band" ? cn("h-[12.25em] [--bot:1em] [--top:6.25em] max-md:h-[10.75em] max-md:[--bot:1.125em]", wet ? "max-md:[--top:6.125em]" : "max-md:[--top:5.5em]") : "[--bot:7.625em] [--top:7.25em] [--words:1.75em]",
         )}
       >
-        <div className={cn("relative flex h-full w-max min-w-full [--hw:3.0375em] max-md:[--hw:3.375em]", bleed && "ml-[0.3125rem]")} style={{ minWidth: `max(100%, calc(var(--hw) * ${idx.length}))` }}>
+        <div className={cn("relative flex h-full w-max min-w-full", bleed ? "ml-[0.3125rem] [--hw:3.375em]" : "[--hw:var(--fit,3.0375em)]")} style={{ minWidth: `max(100%, calc(var(--hw) * ${idx.length}))` }}>
           {look === "stage" && (
             // The space under the curve, down to where the marks' words begin.
             <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 bottom-(--words) overflow-hidden">
@@ -139,7 +147,7 @@ export function HoursChart({ f, now, look = "band", stern, className, heading, b
               preserveAspectRatio="none"
             >
               {runs.map((r, i) => (
-                <path key={i} d={monotonePath(r)} fill="none" stroke="var(--color-ink)" strokeWidth={2.6} strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+                <path key={i} d={monotonePath(r)} fill="none" stroke="var(--curve,var(--color-ink))" strokeWidth={2.6} strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
               ))}
             </svg>
           )}
@@ -164,7 +172,7 @@ export function HoursChart({ f, now, look = "band", stern, className, heading, b
                   {plotted && (
                     <span
                       aria-hidden
-                      className={cn("absolute left-1/2 -translate-1/2 rounded-full", k === 0 ? "size-[0.625rem] bg-ink" : "size-[0.5rem] border-2 border-ink bg-surface-1")}
+                      className={cn("absolute left-1/2 -translate-1/2 rounded-full", k === 0 ? "size-[0.625rem] bg-ink" : "size-[0.5rem] border-2 border-(--curve,var(--color-ink)) bg-surface-1")}
                       style={{ top: `calc(var(--top) + (100% - var(--top) - var(--bot)) * ${y(temp).toFixed(4)})` }}
                     />
                   )}

@@ -89,7 +89,15 @@ export function ConditionsPanel({ f, air, now, feels, strip, className }: {
               sub={gusts == null ? undefined : peak != null && fmt.wind(peak) !== gusts ? t("Gusts {now} now, peak {peak} today", { now: fmt.wind(c.windGust, false), peak: fmt.wind(peak, false) }) : t("Gusts {wind}", { wind: gusts })}
             />
           </div>
-          <Fact className={cell} label={t("Humidity")} value={fmt.percent(c.rh)} sub={feels ? `${dew}, ${t("feels like {temp}", { temp: fmt.temp(c.feelsLike) })}` : dew} />
+          <Fact className={cell} label={t("Humidity")} value={fmt.percent(c.rh)} sub={
+              feels ? (
+                <>
+                  <span className="inline-block">{dew},</span> <span className="inline-block">{t("feels like {temp}", { temp: fmt.temp(c.feelsLike) })}</span>
+                </>
+              ) : (
+                dew
+              )
+            } />
           <Fact
             className={cell}
             label={t("Pressure")}

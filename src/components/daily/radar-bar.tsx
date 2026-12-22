@@ -135,9 +135,9 @@ export function RadarBar({
   const t = useT();
   const { time, age, source } = useScanWords(loop, now, timeZone);
   return (
-    <div data-chrome className={cn("@container relative shrink-0 border-line md:border-l", framed ? "on-frame max-md:border-b" : "border-t bg-surface-1", className)}>
-      <Frames loop={loop} now={now} timeZone={timeZone} thin className="absolute inset-x-0 bottom-[calc(100%-0.25rem)] z-10 @min-[34rem]:hidden" />
-      <div className="flex min-h-12 flex-wrap items-center gap-x-[0.875rem] gap-y-1 px-[0.875rem] text-[0.84375rem] leading-[1.125rem] @max-[34rem]:min-h-[3.25rem] @max-[34rem]:gap-x-[0.6875rem] @max-[34rem]:px-3 @max-[34rem]:text-sm @min-[60rem]:pr-6">
+    <div data-chrome className={cn("@container relative shrink-0 border-line md:border-l", framed ? "on-frame border-b" : "border-t bg-surface-1", className)}>
+      <Frames loop={loop} now={now} timeZone={timeZone} thin className="absolute inset-x-0 bottom-full z-10 @min-[34rem]:hidden" />
+      <div className="flex min-h-12 flex-wrap items-center gap-x-[0.875rem] gap-y-1 px-[0.875rem] text-[0.84375rem] leading-[1.125rem] @max-[34rem]:min-h-[3.25rem] @max-[34rem]:gap-x-[0.6875rem] @max-[34rem]:px-3 @max-[34rem]:text-sm @min-[34rem]:pr-6">
         <PlayButton loop={loop} className="size-[2.125rem] pointer-coarse:size-11 @max-[34rem]:size-11" iconClass="@max-[34rem]:size-5" />
         <p className="min-w-min @max-[34rem]:flex-1" title={source}>
           <b className="font-[650] whitespace-nowrap text-ink tabular @max-[34rem]:text-base">{time}</b>{" "}

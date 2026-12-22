@@ -35,8 +35,8 @@ export const DAILY: Record<string, string> = {
   "{what} continuing for the next few hours": "{what} durante las próximas horas",
   "{what} starting in a few minutes": "{what} en pocos minutos",
   "{what} starting in about {n} min": "{what} en unos {n} min",
-  "Inches every 15 minutes": "Pulgadas cada 15 minutos",
-  "mm every 15 minutes": "mm cada 15 minutos",
+  "Inches every 15 min": "Pulgadas cada 15 min",
+  "mm every 15 min": "mm cada 15 min",
   "Nothing measurable in these 3 hours": "Nada medible en estas 3 horas",
   "Precipitation over the next three hours": "Precipitación en las próximas tres horas",
 
@@ -93,6 +93,7 @@ export const DAILY: Record<string, string> = {
   // ─── fire-smoke-panel.tsx ("la amenaza": the levels are feminine) ──────────
   "Fire danger is {level}": "Amenaza de incendio {level}",
   "{level} on {day}": "{level} el {day}",
+  "Through {day}": "Hasta el {day}",
   "Not above that through {day}": "No pasa de ahí hasta el {day}",
   "Humidity {pct}, gusts {wind}": "Humedad {pct}, ráfagas {wind}",
   "No active wildfires within {distance}.": "Sin incendios forestales activos a menos de {distance}.",

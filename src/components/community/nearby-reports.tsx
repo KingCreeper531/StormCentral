@@ -23,7 +23,8 @@ function Report({ post: p, now }: { post: PostDto; now: number }) {
   const severity = SEVERITY_LABELS[p.severity];
   const snap = p.conditions;
   const handle = p.author.displayName.toLowerCase() !== p.author.username.toLowerCase() ? `@${p.author.username}` : null;
-  const where = [isGenericPlace(p.place) ? null : p.place, p.distanceKm != null ? t("{distance} away", { distance: fmt.distanceKm(p.distanceKm) }) : null].filter(Boolean).join(", ");
+  const distance = p.distanceKm != null ? fmt.distanceKm(p.distanceKm) : null;
+  const where = isGenericPlace(p.place) ? distance && t("{distance} away", { distance }) : [p.place, distance].filter(Boolean).join(", ");
   return (
     <article aria-label={t("{category} report by {name}", { category: t(cat.label), name: p.author.displayName })}>
       <header className="mb-[0.4375rem] flex items-start gap-2.5 text-[0.84375rem] leading-[1.125rem] text-ink-2">

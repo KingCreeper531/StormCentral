@@ -31,8 +31,8 @@ const COLUMN_OPTIONS: { value: DailyColumn; label: string }[] = [
   { value: "full", label: "Full" },
 ];
 
-/** What the page's drawings are coloured with: rain, a range from low to high, and warmer than normal. */
-const COLORS = "[--range:color-mix(in_srgb,var(--color-series-1)_38%,var(--color-ink-2))] [--rain:var(--color-series-1)] [--rain-text:var(--rain)] in-data-[theme=dark]:[--rain-text:color-mix(in_srgb,var(--rain)_72%,var(--color-ink))] [--warm:var(--color-series-2)]";
+/** What the page's drawings are coloured with: rain, a range from low to high, the temperature's curve, and warmer than normal. */
+const COLORS = "[--curve:color-mix(in_srgb,var(--color-series-1)_26%,var(--color-ink))] in-data-[theme=dark]:[--curve:color-mix(in_srgb,var(--color-series-1)_14%,var(--color-ink))] [--range:color-mix(in_srgb,var(--color-series-1)_38%,var(--color-ink-2))] [--rain:var(--color-series-1)] [--rain-text:var(--rain)] in-data-[theme=dark]:[--rain-text:color-mix(in_srgb,var(--rain)_72%,var(--color-ink))] [--warm:var(--color-series-2)]";
 
 /** Edit-mode chrome around one panel: its name, move, placement and hide. */
 function EditFrame({ item, columns, children }: { item: DailyItem; columns: boolean; children: React.ReactNode }) {

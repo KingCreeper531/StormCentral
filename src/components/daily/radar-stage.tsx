@@ -10,6 +10,7 @@ import { useMapAlerts } from "@/hooks/use-map-alerts";
 import type { OpeningModel } from "@/hooks/use-opening";
 import { useRadarLoop, type RadarLoop } from "@/hooks/use-radar-loop";
 import { badgeFor, isGenericPlace, type PostDto } from "@/lib/community";
+import type { LatLon, PolygonalGeometry } from "@/lib/geo";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
 import { useAppStore } from "@/store/app-store";
@@ -23,7 +24,7 @@ import { useWarningFrame } from "../map/layers/use-warning-frame";
 import { UserMarker } from "../map/layers/user-marker";
 import { WarningsLayer } from "../map/layers/warnings-layer";
 import { WideViewButton } from "../map/layers/wide-view-button";
-import { MapView } from "../map/map-view";
+import { mapAlive, MapView } from "../map/map-view";
 import { Frames, OpenRadar, PlayButton, RadarBar, useScanWords } from "./radar-bar";
 
 /** As Daily's map always opened: the region around the place. */
@@ -32,6 +33,15 @@ const ZOOM = 6;
 const SPOTTER_MS = 30 * 60_000;
 const SPOTTER_KM = 40;
 const NONE: PostDto[] = [];
+/** How much of the small map its row of buttons covers. */
+const CHIPS_PX = 48;
+
+/** The place and some 15 km around it, for a view of the storms near it. */
+function around({ lat, lon }: LatLon): PolygonalGeometry {
+  const y = 15 / 111;
+  const x = y / Math.max(0.2, Math.cos((lat * Math.PI) / 180));
+  return { type: "Polygon", coordinates: [[[lon - x, lat - y], [lon + x, lat - y], [lon + x, lat + y], [lon - x, lat + y], [lon - x, lat - y]]] };
+}
 
 /** Plays only while it can be seen: scrolled away it stops, and goes on where it was unless the person had stopped it. */
 function useInView(loop: RadarLoop) {
@@ -81,7 +91,7 @@ function SpotterNote({ post: p, now }: { post: PostDto; now: number }) {
     <Link
       href="/community"
       {...MAP_OVERLAY}
-      className="absolute bottom-[1.125rem] left-5 z-10 hidden w-[21.125rem] max-w-[calc(100%-2.5rem)] grid-cols-[1.5rem_minmax(0,1fr)] gap-x-2.5 rounded-[min(var(--radius-control),1rem)] border border-frame-line bg-frame py-[0.6875rem] pr-3.5 pl-3 text-[0.84375rem] leading-[1.125rem] text-frame-ink hover:bg-frame-2 @min-[40rem]:grid print:hidden"
+      className="absolute bottom-[1.125rem] left-5 z-10 hidden w-[21.125rem] max-w-[calc(100%-2.5rem)] grid-cols-[1.5rem_minmax(0,1fr)] gap-x-2.5 rounded-[calc(var(--radius-panel)-4px)] border border-frame-line bg-frame py-[0.6875rem] pr-3.5 pl-3 text-[0.84375rem] leading-[1.125rem] text-frame-ink hover:bg-frame-2 @min-[40rem]:grid print:hidden"
     >
       <span className="[--color-surface-1:var(--color-frame)]">
         <ReportMarkIcon post={p.category} size={24} />
@@ -118,7 +128,7 @@ export default function RadarStage({
   storm: boolean;
   /** A phone's small map on a quiet day: time and buttons on the map instead of a bar. */
   chips?: boolean;
-  /** The page shows reports from the spotter network (it has asked for them already). */
+  /** The newest report from nearby goes on the map: the page shows them (it has asked for them already), and there's room beside the arrows. */
   spotters: boolean;
 }) {
   const t = useT();
@@ -131,12 +141,22 @@ export default function RadarStage({
   const [map, setMap] = useState<MlMap | null>(null);
   const credits = useCredits(chips ? null : map);
   const place = useMemo(() => ({ lat: loc.lat, lon: loc.lon }), [loc.lat, loc.lon]);
-  const frame = useWarningFrame({ map, alert: m.lead, place, marks: m.marks, now: m.marksAt, openingZoom: ZOOM });
+  // Storms on their way without a warning: just as close, or their dashed arrows would be specks beside the place.
+  const near = useMemo(() => (m.lead || !m.marks.length ? null : { id: `storms ${place.lat},${place.lon}`, geometry: around(place) }), [m.lead, m.marks.length, place]);
+  const frame = useWarningFrame({ map, alert: m.lead ?? near, place, marks: m.marks, now: m.marksAt, openingZoom: ZOOM });
   const radiusKm = useAppStore((s) => s.radiusKm);
   const feed = useFeed(nearbyFeed(loc, radiusKm), spotters && storm);
   const newest = spotters && storm ? feed.data?.pages[0]?.posts.filter((p) => !p.hidden && now - p.createdAt < SPOTTER_MS && (p.distanceKm ?? Infinity) <= SPOTTER_KM).sort((a, b) => b.createdAt - a.createdAt)[0] : undefined;
   const posts = useMemo(() => (newest ? [newest] : NONE), [newest]);
   const open = () => setMode("severe");
+  // The buttons on the small map cover its lower edge: the place stands in the middle of what is free.
+  useEffect(() => {
+    if (!map || !chips) return;
+    map.setPadding({ top: 0, right: 0, bottom: CHIPS_PX, left: 0 });
+    return () => {
+      if (mapAlive(map)) map.setPadding({ top: 0, right: 0, bottom: 0, left: 0 });
+    };
+  }, [map, chips]);
   const words = useScanWords(loop, now, timeZone);
 
   return (
@@ -156,7 +176,7 @@ export default function RadarStage({
           <UserMarker lat={loc.lat} lon={loc.lon} storms={m.marks} />
         </MapView>
         {newest && <SpotterNote post={newest} now={now} />}
-        {!chips && <WideViewButton view={frame.view} onWide={frame.showWide} onWarning={frame.showWarning} className="absolute right-4 bottom-4 z-10 max-md:hidden" />}
+        {!chips && <WideViewButton view={frame.view} onWide={frame.showWide} onWarning={frame.showWarning} back={near ? t("Storm area") : undefined} className="absolute right-4 bottom-4 z-10 max-md:hidden" />}
         {chips && <Frames loop={loop} now={now} timeZone={timeZone} thin className="absolute inset-x-0 bottom-0 z-10" />}
         {chips && (
           <div className="pointer-events-none absolute inset-x-2.5 bottom-3 z-10 flex flex-wrap items-center gap-2 [&>*]:pointer-events-auto">

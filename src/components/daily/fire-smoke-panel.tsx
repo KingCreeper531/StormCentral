@@ -59,25 +59,27 @@ export function FireSmokePanel({ f, air, now, className, fold }: PanelProps & { 
   const first = days[0];
   const title = first ? t("Fire danger is {level}", { level: level(first.level) }) : name;
   const worst = days.reduce((a, b) => (b.level > a.level ? b : a), days[0]!);
-  const ahead = !first || days.length < 2 ? null : worst.level > first.level ? t("{level} on {day}", { level: sentence(level(worst.level)), day: longDay.format(worst.time) }) : t("Not above that through {day}", { day: longDay.format(days.at(-1)!.time) });
+  const ahead = !first || days.length < 2 ? null : worst.level > first.level ? t("{level} on {day}", { level: sentence(level(worst.level)), day: longDay.format(worst.time) }) : t(days.every((d) => d.level === first.level) ? "Through {day}" : "Not above that through {day}", { day: longDay.format(days.at(-1)!.time) });
   const wild =
     fires.data &&
     (nearby.length === 0
       ? t("No active wildfires within {distance}.", { distance: fmt.distanceKm(fires.data.radiusKm) })
       : t.plural(nearby.length, "{n} active wildfire within {distance}.", "{n} active wildfires within {distance}.", { distance: fmt.distanceKm(fires.data.radiusKm) }));
 
-  return (
+  // With room, the heading and its notes stand beside the figures; fire alerts go between them, across.
+  const beside = fireAlerts.length === 0;
+  const chapter = (
     <Chapter
       name={name}
       title={title}
       subtitle={fold ? t("Fire weather from humidity and wind; smoke from PM2.5") : undefined}
-      className={cn("@container", className)}
+      className={cn("@min-[62rem]:grid @min-[62rem]:grid-cols-[18.5rem_minmax(0,1fr)] @min-[62rem]:grid-rows-[auto_1fr] @min-[62rem]:gap-x-7", !beside && "@min-[62rem]:[&>header]:col-span-full", className)}
       fold={fold}
       icon={Flame}
       line={fireAlerts[0] ? eventName(t.lang, fireAlerts[0].event) : [ahead, smoke && t(smoke.label)].filter(Boolean).join(". ")}
     >
       {fireAlerts.length > 0 && (
-        <ul className="mb-4 border-t border-line">
+        <ul className="col-span-full mb-4 border-t border-line">
           {fireAlerts.map((a) => (
             <li key={a.id} className="flex items-center gap-2.5 border-b border-line py-2">
               <span aria-hidden className="size-2.5 shrink-0 rounded-[2px]" style={{ background: a.color }} />
@@ -89,11 +91,11 @@ export function FireSmokePanel({ f, air, now, className, fold }: PanelProps & { 
           ))}
         </ul>
       )}
-      <div className="grid gap-x-7 gap-y-4 @min-[62rem]:grid-cols-[18.5rem_minmax(0,3fr)_minmax(0,1.6fr)]">
-        <div className="note space-y-1">
-          {dry != null && dry >= 3 && <p>{t("{n} days since meaningful rain, so vegetation is drying out.", { n: dry })}</p>}
-          {!fold && <p>{t("Fire weather from humidity and wind; smoke from PM2.5")}</p>}
-        </div>
+      <div className="note mb-4 space-y-1 empty:hidden @min-[62rem]:mb-0">
+        {dry != null && dry >= 3 && <p>{t("{n} days since meaningful rain, so vegetation is drying out.", { n: dry })}</p>}
+        {!fold && <p>{t("Fire weather from humidity and wind; smoke from PM2.5")}</p>}
+      </div>
+      <div className={cn("grid gap-x-7 gap-y-4 @min-[62rem]:grid-cols-[minmax(0,3fr)_minmax(0,1.6fr)]", beside && "@min-[62rem]:col-start-2 @min-[62rem]:row-span-2 @min-[62rem]:row-start-1")}>
         <ol className="flex flex-wrap gap-x-4 gap-y-3 *:min-w-min *:flex-1">
           {days.map((d, i) => (
             <li key={d.time}>
@@ -137,7 +139,7 @@ export function FireSmokePanel({ f, air, now, className, fold }: PanelProps & { 
         </div>
       </div>
       {nearby.length > 0 && (
-        <div className="mt-4 border-t border-line pt-3">
+        <div className="col-span-full mt-4 border-t border-line pt-3">
           <div className="flex items-baseline justify-between gap-3">
             <h3 className="text-[0.90625rem] leading-5 font-semibold text-ink">{t("Active wildfires nearby")}</h3>
             {WILDFIRES && (
@@ -175,4 +177,5 @@ export function FireSmokePanel({ f, air, now, className, fold }: PanelProps & { 
       )}
     </Chapter>
   );
+  return <div className="@container">{chapter}</div>;
 }

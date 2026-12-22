@@ -57,7 +57,7 @@ export function RainSection({ f, now, className }: { f: Forecast; now: number; c
   return (
     <section aria-label={t("Next 3 hours")} className={cn("flex min-w-0 flex-col", className)}>
       <h2 className={SECTION_TITLE}>{h?.title ?? sentence(rainOutlook(m.time, m.precip, now), f.current.temp, t)}</h2>
-      <RainChart f={f} now={now} aside={[h?.starts, h?.over].filter(Boolean).join(". ") || null} className={ahead.wet ? "mt-3 h-[9.5rem] md:mt-[1.375rem] md:h-[12.125rem]" : "mt-1 h-20"} />
+      <RainChart f={f} now={now} aside={[h?.starts, h?.over].filter(Boolean).join(". ") || null} over={h?.over != null} className={ahead.wet ? "mt-3 h-[9.5rem] md:mt-[1.375rem] md:h-[12.125rem]" : "mt-1 h-20"} />
     </section>
   );
 }
