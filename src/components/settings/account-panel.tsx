@@ -12,7 +12,7 @@ import { qk, useSession } from "@/hooks/queries";
 import { Field, INPUT } from "../community/auth-form";
 import { useBlock } from "../community/moderation";
 import { ChangePasswordPanel } from "../community/password-forms";
-import { Button } from "../ui/button";
+import { Button, TEXT_LINK } from "../ui/button";
 import { Avatar } from "../ui/misc";
 import { Section } from "../ui/section";
 import { SyncPanel } from "./sync-panel";
@@ -156,7 +156,7 @@ function ProfilePanel({ profile, hue }: { profile: Profile; hue: number }) {
               {t("Saved.")}
             </span>
           )}
-          <Link href={`/u/${profile.username}`} className="text-sm text-ink-2 hover:text-ink hover:underline">
+          <Link href={`/u/${profile.username}`} className={TEXT_LINK}>
             {t("View my profile")}
           </Link>
         </div>

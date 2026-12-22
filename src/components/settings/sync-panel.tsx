@@ -7,7 +7,7 @@ import { useNow } from "@/hooks/use-now";
 import { useT } from "@/lib/i18n/use-t";
 import { timeAgo } from "@/lib/time";
 import { disableSync, enableSync, forgetRemote, remoteDiffers, syncNow, syncOnFor, useSyncStatus } from "@/lib/sync/client";
-import { Button } from "../ui/button";
+import { Button, TEXT_LINK } from "../ui/button";
 import { Toggle } from "../ui/misc";
 import { Section } from "../ui/section";
 
@@ -112,7 +112,7 @@ export function SyncPanel() {
         {!on && !choosing && (
           <button
             type="button"
-            className="note underline-offset-2 hover:text-ink hover:underline"
+            className={TEXT_LINK}
             onClick={async () => {
               try {
                 await forgetRemote();

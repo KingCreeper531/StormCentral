@@ -7,7 +7,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useId, useState, useSyncExternalStore } from "react";
 import { qk } from "@/hooks/queries";
 import { useT } from "@/lib/i18n/use-t";
-import { Button } from "../ui/button";
+import { Button, TEXT_LINK } from "../ui/button";
 import { PAGE_TITLE } from "../ui/section";
 import { errorText } from "./moderation";
 
@@ -168,8 +168,8 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
             <Field id={id("password")} label={t("Password")}>
               <input id={id("password")} name="password" type="password" required autoComplete="current-password" className={INPUT} />
             </Field>
-            <p className="-mt-2 text-right text-sm">
-              <Link href="/forgot-password" className="text-ink-2 hover:text-ink hover:underline">
+            <p className="-mt-3 text-right">
+              <Link href="/forgot-password" className={TEXT_LINK}>
                 {t("Forgot your password?")}
               </Link>
             </p>

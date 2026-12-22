@@ -53,7 +53,7 @@ export function SoundingPanel({ point, motion }: { point: LatLon; motion: Motion
     <div className="space-y-3 p-3">
       <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-ink-3">
         <span className="font-mono">
-          {m.lat.toFixed(2)}, {m.lon.toFixed(2)} · {f.height(m.elevation)}
+          {m.lat.toFixed(2)}, {m.lon.toFixed(2)}, {f.height(m.elevation)}
         </span>
         <span>
           {t("Model valid {time}", { time: `${String(valid.getUTCHours()).padStart(2, "0")}Z` })}

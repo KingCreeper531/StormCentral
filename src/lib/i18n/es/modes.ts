@@ -214,7 +214,7 @@ export const MODES: Record<string, string> = {
   "Loading air quality…": "Cargando calidad del aire…",
   "The air quality service is busy. Try again in a minute.": "El servicio de calidad del aire está ocupado. Intenta de nuevo en un minuto.",
   "Couldn't load air quality here. Try again.": "No se pudo cargar la calidad del aire aquí. Intenta de nuevo.",
-  "PM2.5 {pm} · Ozone {o3}": "PM2.5 {pm} · Ozono {o3}",
+  "PM2.5 {pm}, ozone {o3}": "PM2.5 {pm}, ozono {o3}",
   "the air quality": "la calidad del aire",
   "Current air quality": "Calidad del aire actual",
   "US AQI, this hour": "AQI de EE. UU., esta hora",

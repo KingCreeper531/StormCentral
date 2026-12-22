@@ -11,7 +11,7 @@ import { useT } from "@/lib/i18n/use-t";
 import { GITHUB_REPO } from "@/lib/platform";
 import { cn } from "@/lib/utils";
 import { useAddonsStore, type InstalledPlugin } from "@/store/addons-store";
-import { Button, IconButton } from "../ui/button";
+import { Button, IconButton, TEXT_LINK } from "../ui/button";
 import { Toggle } from "../ui/misc";
 import { Section, Sections } from "../ui/section";
 import { Segmented } from "../ui/segmented";
@@ -62,7 +62,7 @@ export function ThemePicker({ onBrowse }: { onBrowse: () => void }) {
         {option(null, "Storm Central", <Palette className="size-4 text-ink-2" aria-hidden />)}
         {themes.map((th) => option(th.id, th.name, <Swatch theme={th} />))}
       </div>
-      <button type="button" onClick={onBrowse} className="mt-2 note underline-offset-2 hover:underline">
+      <button type="button" onClick={onBrowse} className={cn(TEXT_LINK, "mt-1")}>
         {t("Get themes from GitHub")}
       </button>
     </div>
@@ -119,7 +119,7 @@ function InstallForm() {
       )}
       <p className="note mt-3">
         {t("Add-ons are JSON only (colours and map layers), never code.")}{" "}
-        <a href={GUIDE} target="_blank" rel="noreferrer" className="text-ink-2 underline-offset-2 hover:underline">
+        <a href={GUIDE} target="_blank" rel="noreferrer" className="font-semibold text-accent hover:underline">
           {t("Make your own")}
         </a>
       </p>
@@ -255,7 +255,7 @@ function PluginRow({ p }: { p: InstalledPlugin }) {
                   disabled={!p.enabled}
                   onClick={() => setLayerVisible(p.id, l.id, !on)}
                   className={cn(
-                    "inline-flex min-h-8 items-center gap-1.5 rounded-full border px-3 text-xs transition-colors disabled:opacity-40 pointer-coarse:min-h-10",
+                    "inline-flex min-h-8 items-center gap-1.5 rounded-full border px-3 text-[12.5px] transition-colors disabled:opacity-40 pointer-coarse:min-h-11",
                     on ? "border-accent bg-surface-2 text-ink" : "border-line text-ink-2 hover:text-ink",
                   )}
                 >
@@ -300,7 +300,7 @@ function ThemeRow({ theme }: { theme: ThemeAddon }) {
           {active && <span className="font-normal text-accent">, {t("in use")}</span>}
         </span>
         <span className="block truncate note">
-          {[theme.author && t("by {author}", { author: theme.author }), theme.base === "light" ? t("Light") : t("Dark")].filter(Boolean).join(" · ")}
+          {[theme.author && t("by {author}", { author: theme.author }), theme.followSun ? t("Light by day, dark at night") : theme.base === "light" ? t("Light") : t("Dark")].filter(Boolean).join(", ")}
         </span>
       </span>
       <SourceLink href={theme.homepage} />

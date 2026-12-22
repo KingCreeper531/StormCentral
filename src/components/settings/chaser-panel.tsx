@@ -7,6 +7,7 @@ import { timeAgo } from "@/lib/time";
 import { clockIn } from "@/lib/weather/view";
 import { useAppStore } from "@/store/app-store";
 import { useChaserStore } from "@/store/chaser-store";
+import { TEXT_LINK } from "../ui/button";
 import { Toggle } from "../ui/misc";
 import { Section } from "../ui/section";
 import { Segmented } from "../ui/segmented";
@@ -88,7 +89,7 @@ export function ChaserPanel() {
       {!showChasers && (
         <p className="note mt-3">
           {t("To see other chasers, turn on Storm chasers in the radar's layers.")}{" "}
-          <button type="button" className="text-ink-2 underline-offset-2 hover:underline" onClick={() => setRadar({ showChasers: true })}>
+          <button type="button" className={TEXT_LINK} onClick={() => setRadar({ showChasers: true })}>
             {t("Turn on now")}
           </button>
         </p>

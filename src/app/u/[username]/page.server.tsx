@@ -64,8 +64,8 @@ export default async function ProfilePage({ params }: Params) {
             </p>
           )}
 
-          <div className="mt-4 grid grid-cols-1 gap-4 border-t border-line pt-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] sm:gap-6">
-            <div className="grid grid-cols-3 gap-4">
+          <div className="mt-4 grid grid-cols-1 gap-4 border-t border-line pt-4 sm:grid-cols-2 sm:gap-8">
+            <div className="grid grid-cols-[auto_auto_auto] justify-between gap-4">
               <Figure label={<T>Reports</T>} value={profile.posts} />
               <Figure label={<T>Confirmations</T>} value={profile.reputation} />
               <Figure label={<T>NWS-confirmed</T>} value={profile.nwsConfirmed} />

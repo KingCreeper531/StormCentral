@@ -49,7 +49,7 @@ export function NewsList() {
                 aria-pressed={active}
                 onClick={() => setTopic(x.id)}
                 className={cn(
-                  "min-h-8 rounded-full border px-3 text-[13px] font-medium transition-colors pointer-coarse:min-h-11",
+                  "min-h-8 rounded-full border px-3 text-[13px] font-medium transition-colors pointer-coarse:min-h-11 pointer-coarse:min-w-11",
                   active ? "border-accent bg-surface-3 text-ink" : "border-line text-ink-2 hover:bg-surface-2 hover:text-ink",
                 )}
               >

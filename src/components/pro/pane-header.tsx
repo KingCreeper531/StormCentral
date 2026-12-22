@@ -137,7 +137,7 @@ export function PaneHeader({
 
   return (
     <div className="pointer-events-none absolute inset-x-1.5 top-1.5 z-10 flex items-start gap-1.5">
-      <div className="pointer-events-auto flex min-w-0 items-center gap-1.5 rounded-[var(--radius-control)] border border-line bg-canvas/85 py-0.5 pr-1 pl-1.5 text-[11px] backdrop-blur-sm pointer-coarse:h-11 pointer-coarse:text-[12px]">
+      <div className="pointer-events-auto flex min-w-0 items-center gap-1.5 rounded-[var(--radius-control)] border border-line bg-canvas/85 py-0.5 pr-1 pl-1.5 text-[11px] backdrop-blur-sm pointer-coarse:h-[46px] pointer-coarse:py-0 pointer-coarse:text-[12px]">
         <span className="shrink-0 font-semibold text-ink-3">P{n}</span>
         {/* The product's code always shows whole; its name joins it when the panel has room. The menu itself lies on top, unseen. */}
         <span className="relative flex min-w-0 items-center gap-1 self-stretch rounded-[3px] font-medium text-ink has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent">
@@ -156,7 +156,7 @@ export function PaneHeader({
               <optgroup key={g} label={t(g)}>
                 {PRO_PRODUCT_IDS.filter((id) => PRO_PRODUCTS[id].group === g && productUsable(id, { volume })).map((id) => (
                   <option key={id} value={id} title={PRO_PRODUCTS[id].hint ? t(PRO_PRODUCTS[id].hint!) : undefined}>
-                    {PRO_PRODUCTS[id].short} · {t(PRO_PRODUCTS[id].label)}
+                    {PRO_PRODUCTS[id].short}: {t(PRO_PRODUCTS[id].label)}
                   </option>
                 ))}
               </optgroup>

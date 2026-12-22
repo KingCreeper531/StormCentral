@@ -11,7 +11,7 @@ export function JoinedLine({ username, createdAt }: { username: string; createdA
   const joined = new Date(createdAt).toLocaleDateString(t.locale, { month: "long", year: "numeric" });
   return (
     <>
-      @{username}, {t("Joined {date}", { date: joined })}
+      @{username} <span className="ml-1.5">{t("Joined {date}", { date: joined })}</span>
     </>
   );
 }

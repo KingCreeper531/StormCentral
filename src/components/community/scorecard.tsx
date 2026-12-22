@@ -153,7 +153,7 @@ function MissRow({ m, now, fmt }: { m: ScorecardMiss; now: number; fmt: ReturnTy
       </div>
       <p className="mt-0.5 flex min-w-0 items-baseline gap-1.5 note whitespace-nowrap">
         <span className="min-w-0 truncate">{m.place || t("Unnamed place")}</span>
-        <Link href={`/u/${m.username}`} className="shrink-0 text-ink-2 hover:underline">
+        <Link href={`/u/${m.username}`} className="shrink-0 text-ink-2 hover:underline pointer-coarse:-my-3 pointer-coarse:py-3">
           @{m.username}
         </Link>
       </p>

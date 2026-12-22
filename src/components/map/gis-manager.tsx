@@ -55,15 +55,15 @@ function LayerRow({ layer }: { layer: GisLayerConfig }) {
     : q.isLoading
       ? t("Loading")
       : layer.url
-        ? t("{n} items · updated {ago}", { n: count, ago: timeAgo(q.dataUpdatedAt, now, t) })
-        : t("{n} items · from a file", { n: count });
+        ? t("{n} items, updated {ago}", { n: count, ago: timeAgo(q.dataUpdatedAt, now, t) })
+        : t("{n} items, from a file", { n: count });
   return (
     <li className="space-y-1.5 py-2.5">
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
           <Toggle label={layer.name} checked={layer.enabled} onChange={(enabled) => setLayer(layer.id, { enabled })} />
           <p className={q.error ? "-mt-1 text-[11px] text-caution" : "-mt-1 text-[11px] text-ink-3"}>
-            {t(FORMAT_LABEL[layer.format])} · {status}
+            {t(FORMAT_LABEL[layer.format])}, {status}
           </p>
         </div>
         <IconButton size="sm" label={t("Remove {name}", { name: layer.name })} onClick={() => remove(layer.id)}>

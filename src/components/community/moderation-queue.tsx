@@ -30,10 +30,10 @@ function QueueItem({ item, now }: { item: QueueItemDto; now: number }) {
   const busy = act.isPending;
 
   return (
-    <article className="space-y-3 p-4 sm:px-5" aria-label={t("{kind} by {name}", { kind: t(KIND[item.type]), name: a.displayName })}>
+    <article className="space-y-3 py-4 first:pt-0 last:pb-0" aria-label={t("{kind} by {name}", { kind: t(KIND[item.type]), name: a.displayName })}>
       <header className="flex flex-wrap items-center gap-x-2 gap-y-1 note">
         <span className="rounded-[4px] border border-line px-1.5 py-px text-[12.5px] font-medium text-ink-2">{t(KIND[item.type])}</span>
-        <span>{t.plural(item.flags.length, "{n} report · first {time}", "{n} reports · first {time}", { time: timeAgo(item.firstFlaggedAt, now, t) })}</span>
+        <span>{t.plural(item.flags.length, "{n} report, first {time}", "{n} reports, first {time}", { time: timeAgo(item.firstFlaggedAt, now, t) })}</span>
         {item.hidden && (
           <span className="inline-flex items-center gap-1 text-ink-2">
             <EyeOff className="size-3.5" aria-hidden />
@@ -50,7 +50,7 @@ function QueueItem({ item, now }: { item: QueueItemDto; now: number }) {
               {a.displayName}
             </Link>{" "}
             <span className="text-ink-2">@{a.username}</span>
-            {item.createdAt != null && item.type !== "user" && <span className="note"> · {t("posted {time}", { time: timeAgo(item.createdAt, now, t) })}</span>}
+            {item.createdAt != null && item.type !== "user" && <span className="note">, {t("posted {time}", { time: timeAgo(item.createdAt, now, t) })}</span>}
           </p>
           {a.suspendedUntil != null && <p className="text-[13.5px] text-nogo">{suspensionText(a.suspendedUntil, t)}</p>}
           {item.body ? (
@@ -66,7 +66,7 @@ function QueueItem({ item, now }: { item: QueueItemDto; now: number }) {
       </div>
 
       <div className="rounded-[var(--radius-control)] bg-surface-2 px-3 py-2 text-sm">
-        <p className="text-ink-2">{reasons.map(([r, n]) => `${t(FLAG_REASONS[r as keyof typeof FLAG_REASONS])}${n > 1 ? ` (${n})` : ""}`).join(" · ")}</p>
+        <p className="text-ink-2">{reasons.map(([r, n]) => `${t(FLAG_REASONS[r as keyof typeof FLAG_REASONS])}${n > 1 ? ` (${n})` : ""}`).join(", ")}</p>
         {item.flags.some((f) => f.details) && (
           <ul className="mt-1.5 space-y-1">
             {item.flags

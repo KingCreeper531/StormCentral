@@ -569,6 +569,14 @@ select option {
 .maplibregl-ctrl-attrib-button {
   filter: var(--map-icon-filter);
 }
+/* The 24 px "i" of a map's credits takes a finger's width of touch around it. */
+@media (pointer: coarse) {
+  .maplibregl-ctrl-attrib-button::before {
+    content: "";
+    position: absolute;
+    inset: -10px;
+  }
+}
 
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -600,20 +608,22 @@ select option {
 /* What lies on the sky. Sections are cards; the quiet-day column and the page's
    title let it through, but only so far that their text reads on every sky
    (checked in lib/theme-tokens.test.ts). The phone bar stays solid: the page
-   scrolls under it. */
-:root[data-sky="vivid"] .page-row {
-  gap: 16px;
-  border-top: 0;
-  margin-bottom: 16px;
-}
-:root[data-sky="vivid"] .page-row > * + * {
-  border-top: 0;
-}
-:root[data-sky="vivid"] .page-section {
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-panel);
-  background: var(--color-surface-1);
-  padding: 16px;
+   scrolls under it. On paper there's no sky: the sections keep their plain rules. */
+@media screen {
+  :root[data-sky="vivid"] .page-row {
+    gap: 16px;
+    border-top: 0;
+    margin-bottom: 16px;
+  }
+  :root[data-sky="vivid"] .page-row > * + * {
+    border-top: 0;
+  }
+  :root[data-sky="vivid"] .page-section {
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-panel);
+    background: var(--color-surface-1);
+    padding: 16px;
+  }
 }
 :root[data-sky="vivid"] .page-head {
   align-self: start;
@@ -843,6 +853,13 @@ select option {
   }
   main {
     padding: 14mm !important;
+    /* On every sheet, not only the first and last. */
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
     max-width: none !important;
+  }
+  .page-section {
+    padding-top: 14px !important;
+    padding-bottom: 14px !important;
   }
 }

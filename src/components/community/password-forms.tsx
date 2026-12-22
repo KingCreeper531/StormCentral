@@ -7,7 +7,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useId, useState } from "react";
 import { qk } from "@/hooks/queries";
 import { useT } from "@/lib/i18n/use-t";
-import { Button } from "../ui/button";
+import { cn } from "@/lib/utils";
+import { Button, TEXT_LINK } from "../ui/button";
 import { PAGE_TITLE, Section } from "../ui/section";
 import { Field, INPUT } from "./auth-form";
 import { errorText } from "./moderation";
@@ -117,7 +118,7 @@ export function ResetPasswordForm() {
       <div className={CARD}>
         <h1 className={PAGE_TITLE}>{t("Reset link missing")}</h1>
         <p className="mt-1.5 text-[14.5px] leading-[21px] text-ink-2">{t("Open the link from your email again, or ask for a new one.")}</p>
-        <Link href="/forgot-password" className="mt-4 inline-block text-sm font-semibold text-accent hover:underline">
+        <Link href="/forgot-password" className={cn(TEXT_LINK, "mt-3")}>
           {t("Send a new reset link")}
         </Link>
       </div>
@@ -157,7 +158,7 @@ export function ResetPasswordForm() {
         </Button>
       </form>
       {error?.includes("expired") && (
-        <Link href="/forgot-password" className="mt-4 inline-block text-sm font-semibold text-accent hover:underline">
+        <Link href="/forgot-password" className={cn(TEXT_LINK, "mt-3")}>
           {t("Send a new reset link")}
         </Link>
       )}
@@ -208,7 +209,7 @@ export function ChangePasswordPanel() {
             {pending && <Loader2 className="size-4 animate-spin" aria-hidden />}
             {t("Change password")}
           </Button>
-          <Link href="/forgot-password" className="text-sm text-ink-2 hover:text-ink hover:underline">
+          <Link href="/forgot-password" className={TEXT_LINK}>
             {t("Forgot your current password?")}
           </Link>
         </div>

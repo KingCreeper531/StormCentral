@@ -41,12 +41,6 @@ async function send(url: string, method: "POST" | "DELETE", body?: unknown) {
   return data;
 }
 
-function Sep() {
-  return (
-    <span aria-hidden>·</span>
-  );
-}
-
 /**
  * One spotter report. Unframed on purpose: lists separate posts with
  * hairlines (`divide-y`), and the radar overlay/sheet embed it directly.
@@ -107,13 +101,13 @@ export function PostCard({ post, now: nowProp, compact = false, flush = false }:
     <article className={cn("min-w-0", compact ? "py-3 first:pt-0 last:pb-0" : flush ? "py-4" : "p-4 sm:px-5")} aria-label={t("{category} report by {name}", { category: t(cat.label), name: post.author.displayName })}>
       <header className="flex items-start gap-3">
         {/* The name link next to it carries the accessible name; this one is a pointer shortcut. */}
-        <Link href={profile} tabIndex={-1} aria-hidden className="shrink-0">
+        <Link href={profile} tabIndex={-1} aria-hidden className="shrink-0 pointer-coarse:-m-1.5 pointer-coarse:p-1.5">
           <Avatar name={post.author.displayName} hue={post.author.avatarHue} src={post.author.avatarUrl} size={32} />
         </Link>
         <div className="min-w-0 flex-1">
           {/* Always one line (name, then meta = two lines), so every header in a list has the same shape. */}
           <p className="flex min-w-0 items-baseline gap-2 text-sm leading-5 whitespace-nowrap">
-            <Link href={profile} className="min-w-0 truncate font-semibold text-ink hover:underline">
+            <Link href={profile} className="min-w-0 truncate font-semibold text-ink hover:underline pointer-coarse:-my-3 pointer-coarse:py-3">
               {post.author.displayName}
             </Link>
             {/* The display name defaults to the username; only show the handle when it adds something. */}
@@ -124,22 +118,12 @@ export function PostCard({ post, now: nowProp, compact = false, flush = false }:
             </span>
           </p>
           {/* One line: the place truncates first so time and distance stay readable. */}
-          <p className="mt-0.5 flex min-w-0 items-center gap-1.5 note whitespace-nowrap">
+          <p className="mt-0.5 flex min-w-0 items-center gap-2.5 note whitespace-nowrap">
             <time dateTime={new Date(post.createdAt).toISOString()} className="shrink-0 tabular">
               {timeAgo(post.createdAt, now, t)}
             </time>
-            {!isGenericPlace(post.place) && (
-              <>
-                <Sep />
-                <span className="min-w-0 truncate">{post.place}</span>
-              </>
-            )}
-            {post.distanceKm != null && (
-              <>
-                <Sep />
-                <span className="shrink-0 tabular">{t("{distance} away", { distance: fmt.distanceKm(post.distanceKm) })}</span>
-              </>
-            )}
+            {!isGenericPlace(post.place) && <span className="min-w-0 truncate">{post.place}</span>}
+            {post.distanceKm != null && <span className="shrink-0 tabular">{t("{distance} away", { distance: fmt.distanceKm(post.distanceKm) })}</span>}
           </p>
         </div>
       </header>
@@ -205,8 +189,8 @@ export function PostCard({ post, now: nowProp, compact = false, flush = false }:
               aria-pressed={verified.on}
               aria-label={
                 verified.on
-                  ? t("Verified · {n} (confirmed by you)", { n: verified.n })
-                  : t.plural(verified.n, "I can confirm · {n} confirmation", "I can confirm · {n} confirmations")
+                  ? t("Verified, {n} (confirmed by you)", { n: verified.n })
+                  : t.plural(verified.n, "I can confirm, {n} confirmation", "I can confirm, {n} confirmations")
               }
               className={cn(verified.on && "bg-surface-3 text-ink hover:bg-surface-3")}
             >

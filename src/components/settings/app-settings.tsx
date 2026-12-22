@@ -18,7 +18,7 @@ import { MAX_GAUGE_RADIUS_KM, RADIUS_KM, RADIUS_MI, useAppStore } from "@/store/
 import { useBroadcastStore } from "@/store/broadcast-store";
 import { useProStore } from "@/store/pro-store";
 import { useForecast, useSession } from "@/hooks/queries";
-import { Button, buttonClass } from "../ui/button";
+import { Button, buttonClass, TEXT_LINK } from "../ui/button";
 import { Skeleton, Toggle } from "../ui/misc";
 import { Section, Sections } from "../ui/section";
 import { Segmented } from "../ui/segmented";
@@ -158,7 +158,7 @@ function UnitsPanel() {
         />
       </Row>
       {!expanded && (
-        <button type="button" onClick={() => setOpen(true)} className="inline-flex items-center gap-1 note underline-offset-2 hover:underline">
+        <button type="button" onClick={() => setOpen(true)} className={TEXT_LINK}>
           {t("Set each unit separately")} <ChevronDown className="size-3.5" aria-hidden />
         </button>
       )}
@@ -624,12 +624,12 @@ export function AppSettings() {
             <DesktopSettings />
           </>
         )}
-        <p className="page-section note flex flex-wrap gap-x-4 gap-y-1 pt-4">
+        <p className="page-section note flex flex-wrap items-center gap-x-4 pt-3 [&>span]:py-1.5">
           <span>{t("Settings are saved on this device.")}</span>
-          <a href={`https://github.com/${GITHUB_REPO}/releases/latest`} target="_blank" rel="noreferrer" className="font-semibold text-accent hover:underline">
+          <a href={`https://github.com/${GITHUB_REPO}/releases/latest`} target="_blank" rel="noreferrer" className={TEXT_LINK}>
             {t("Latest version and release notes")}
           </a>
-          <Link href="/privacy" className="font-semibold text-accent hover:underline">
+          <Link href="/privacy" className={TEXT_LINK}>
             {t("Privacy policy")}
           </Link>
         </p>

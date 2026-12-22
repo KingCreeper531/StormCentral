@@ -280,7 +280,7 @@ export function WarnGenPanel({ timeZone }: { timeZone?: string }) {
               <p className="text-ink-2">{t("Click the storm's core on any panel (drag me to storm).")}</p>
             ) : g.motion ? (
               <p className="font-mono text-ink">
-                {t("Moving {dir} at {mph} mph", { dir: compassPoint(g.motion.headingDeg), mph: Math.round(g.motion.speedKt * KT_TO_MPH) })} · {String(Math.round(motionFrom(g.motion))).padStart(3, "0")}°/{Math.round(g.motion.speedKt)} kt
+                {t("Moving {dir} at {mph} mph", { dir: compassPoint(g.motion.headingDeg), mph: Math.round(g.motion.speedKt * KT_TO_MPH) })}, {String(Math.round(motionFrom(g.motion))).padStart(3, "0")}°/{Math.round(g.motion.speedKt)} kt
               </p>
             ) : (
               <p className="text-ink-2">
@@ -340,7 +340,7 @@ export function WarnGenPanel({ timeZone }: { timeZone?: string }) {
                     <option value={0}>{t("None")}</option>
                     {hailOptions.map((h) => (
                       <option key={h.inches} value={h.inches}>
-                        {h.inches.toFixed(2)}″ · {t(h.name)}
+                        {h.inches.toFixed(2)}″ {t(h.name)}
                       </option>
                     ))}
                   </select>
@@ -381,7 +381,7 @@ export function WarnGenPanel({ timeZone }: { timeZone?: string }) {
           {preview && (
             <details open className="rounded-[4px] border border-line">
               <summary className="cursor-pointer px-2 py-1 font-semibold text-ink">
-                {t("Product text")} {places.looking && <span className="font-normal text-ink-3">· {t("looking up towns…")}</span>}
+                {t("Product text")} {places.looking && <span className="font-normal text-ink-3">{t("looking up towns…")}</span>}
               </summary>
               <pre className="max-h-72 overflow-auto px-2 pb-2 font-mono text-[11px] leading-snug whitespace-pre-wrap text-ink-2">{preview}</pre>
             </details>
@@ -415,13 +415,13 @@ export function WarnGenPanel({ timeZone }: { timeZone?: string }) {
               <div className="min-w-0 flex-1">
                 <p className="font-semibold text-ink">{productName(w.kind, w.number)}</p>
                 <p className="truncate text-ink-3">
-                  @{w.issuer.username} ·{" "}
+                  @{w.issuer.username},{" "}
                   {w.status === "active"
                     ? t("until {time}", { time: clockIn(timeZone, w.expiresAt, t.locale) })
                     : w.status === "cancelled"
                       ? t("cancelled")
                       : t("expired")}
-                  {w.revision > 0 && ` · ${t("updated")}`}
+                  {w.revision > 0 && `, ${t("updated")}`}
                 </p>
               </div>
             </div>
