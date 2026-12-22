@@ -407,7 +407,7 @@ export function SevereMode({ studio }: { studio?: { onExit: () => void } } = {})
             layers={<LayerControls data={data} />}
           />
         )}
-        {!broadcasting && <LoopExport data={data} map={map} open={tools.exporting} onClose={() => tools.setExporting(false)} />}
+        {!broadcasting && <LoopExport data={data} map={map} open={tools.exporting} onClose={() => tools.setExporting(false)} noteClass={!desktop ? "bottom-[250px]" : short ? "bottom-[72px]" : "bottom-[124px]"} />}
       </div>
     </LoopProvider>
   );

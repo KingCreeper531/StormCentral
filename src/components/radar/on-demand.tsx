@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import type { WeatherAlert } from "@/lib/api/types";
 import { useT } from "@/lib/i18n/use-t";
 import { FAMILIES } from "@/lib/radar/products";
+import { cn } from "@/lib/utils";
 import { MAP_OVERLAY } from "../map/layers/mark-dom";
 import { Button, IconButton } from "../ui/button";
 import { useLoop } from "./loop-context";
@@ -37,15 +38,21 @@ function usePart<P>(load: () => Promise<React.ComponentType<P>>, wanted: boolean
   return { Part: part?.Part, failed: failed && wanted, retry };
 }
 
-function LoadFailed({ onRetry, onClose }: { onRetry: () => void; onClose: () => void }) {
+function LoadFailed({ onRetry, onClose, className }: { onRetry: () => void; onClose: () => void; className?: string }) {
   const t = useT();
+  // The button that asked for it has the focus again before this goes, so whatever opens next can give it back there.
+  const [from] = useState(() => document.activeElement);
+  const back = (then: () => void) => () => {
+    if (from instanceof HTMLElement) from.focus({ preventScroll: true });
+    then();
+  };
   return (
-    <div {...MAP_OVERLAY} role="alert" className="on-frame map-card absolute top-20 left-1/2 z-50 flex w-[min(360px,calc(100%-24px))] -translate-x-1/2 items-center gap-2 py-2 pr-1.5 pl-3.5">
+    <div {...MAP_OVERLAY} role="alert" className={cn("on-frame map-card absolute left-1/2 z-50 flex w-[min(360px,calc(100%-24px))] -translate-x-1/2 items-center gap-2 py-2 pr-1.5 pl-3.5", className)}>
       <p className="min-w-0 flex-1 text-sm leading-snug text-ink">{t("This couldn't be loaded. Check your connection.")}</p>
-      <Button size="sm" onClick={onRetry}>
+      <Button size="sm" onClick={back(onRetry)}>
         {t("Try again")}
       </Button>
-      <IconButton label={t("Close")} onClick={onClose}>
+      <IconButton label={t("Close")} onClick={back(onClose)}>
         <X className="size-4" aria-hidden />
       </IconButton>
     </div>
@@ -60,7 +67,7 @@ function useLoopTitle({ product }: RadarData) {
 }
 
 /** The dialog that turns the loop into a video or GIF. */
-export function LoopExport({ data: d, map, open, onClose }: { data: RadarData; map: MlMap | null; open: boolean; onClose: () => void }) {
+export function LoopExport({ data: d, map, open, onClose, noteClass }: { data: RadarData; map: MlMap | null; open: boolean; onClose: () => void; /** Where the note goes when it can't be loaded. */ noteClass?: string }) {
   const { loop } = useLoop();
   const title = useLoopTitle(d);
   const { Part, failed, retry } = usePart(exportDialog, open);
@@ -68,7 +75,7 @@ export function LoopExport({ data: d, map, open, onClose }: { data: RadarData; m
     retry();
     onClose();
   };
-  if (failed) return <LoadFailed onRetry={retry} onClose={close} />;
+  if (failed) return <LoadFailed onRetry={retry} onClose={close} className={noteClass} />;
   return Part ? <Part open={open} onClose={onClose} map={map} loop={loop} speed={d.radar.speed} title={title} subtitle={d.placeName} timeZone={d.timeZone} /> : null;
 }
 
@@ -77,6 +84,6 @@ export function OnAir({ data: d, map, activeAlert, onExit, extra, layers }: { da
   const { loop } = useLoop();
   const title = useLoopTitle(d);
   const { Part, failed, retry } = usePart(broadcastStage, true);
-  if (failed) return <LoadFailed onRetry={retry} onClose={onExit} />;
+  if (failed) return <LoadFailed onRetry={retry} onClose={onExit} className="bottom-6" />;
   return Part ? <Part map={map} loop={loop} speed={d.radar.speed} activeAlert={activeAlert} title={title} placeName={d.placeName} timeZone={d.timeZone} onExit={onExit} extra={extra} layers={layers} /> : null;
 }
