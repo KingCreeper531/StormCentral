@@ -3,6 +3,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { usePathname, useRouter } from "next/navigation";
 import { prefetchMode } from "@/hooks/queries";
+import { viewQuery } from "@/hooks/use-url-sync";
 import type { ModeId } from "@/modes/registry";
 import { useAppStore } from "@/store/app-store";
 
@@ -21,7 +22,8 @@ export function useModeNav() {
 
   const select = (m: ModeId) => {
     setStoreMode(m);
-    if (!onHome) router.push("/");
+    // With the mode and place in the address, so a copied link opens the same view.
+    if (!onHome) router.push(`/?${viewQuery(useAppStore.getState())}`);
   };
   /** Prefetch a mode's feeds so the switch lands on data, not skeletons. */
   const warm = (m: ModeId) => prefetchMode(qc, m, useAppStore.getState().location);

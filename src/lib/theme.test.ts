@@ -1,14 +1,15 @@
-import { describe, expect, it } from "vitest";
-import { computedToHex, FRAME_COLOR, THEME_BOOT_SCRIPT } from "./theme";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { DEFAULT_LOCATION } from "@/store/app-store";
+import { computedToHex, FRAME_COLOR, sunTheme, THEME_BOOT_SCRIPT } from "./theme";
 
 /** Runs the pre-paint boot script against a stand-in document and storage; returns <html>'s state. */
-function boot(stored: Record<string, unknown>) {
+function boot(stored: Record<string, unknown>, search = "") {
   const props: Record<string, string> = {};
   const root = { dataset: {} as Record<string, string>, style: { colorScheme: "", setProperty: (k: string, v: string) => (props[k] = v) } };
   const meta = { content: "", setAttribute: (_: string, v: string) => (meta.content = v) };
   const storage = { getItem: (k: string) => (k in stored ? JSON.stringify(stored[k]) : null) };
   const media = () => ({ matches: false });
-  new Function("localStorage", "window", "matchMedia", "document", THEME_BOOT_SCRIPT)(storage, { matchMedia: media }, media, { documentElement: root, querySelectorAll: () => [meta] });
+  new Function("localStorage", "window", "matchMedia", "document", THEME_BOOT_SCRIPT)(storage, { matchMedia: media, location: { search } }, media, { documentElement: root, querySelectorAll: () => [meta] });
   return { dataset: root.dataset, props, bar: meta.content };
 }
 
@@ -32,6 +33,41 @@ describe("THEME_BOOT_SCRIPT", () => {
     expect(boot(withTheme({ base: "dark", colors: { "surface-1": "#282a36" } })).dataset.custom).toBe("");
     expect(boot(withTheme({ base: "light", colors: {}, sky: "vivid" })).dataset).not.toHaveProperty("custom");
     expect(boot(withTheme({ base: "light", colors: { ink: "red" } })).dataset).not.toHaveProperty("custom");
+  });
+
+  describe("a theme that follows the sun", () => {
+    afterEach(() => vi.useRealTimers());
+    const sky = withTheme({ base: "dark", followSun: true, sky: "vivid", colors: {} });
+    const at = (lat: number, lon: number) => ({ ...sky, "stormcentral:v1": { state: { location: { lat, lon } } } });
+    const bootAt = (iso: string, stored: Record<string, unknown>, search?: string) => {
+      vi.useFakeTimers({ now: new Date(iso) });
+      return boot(stored, search).dataset.theme;
+    };
+
+    it("opens light while the sun is up at the saved place, also after 7 PM", () => {
+      expect(bootAt("2023-04-19T19:35:00-05:00", at(35.22, -97.44))).toBe("light");
+      expect(bootAt("2023-04-19T21:00:00-05:00", at(35.22, -97.44))).toBe("dark");
+      expect(bootAt("2023-12-21T18:30:00-06:00", at(35.22, -97.44))).toBe("dark");
+      // Midnight sun, and the other side of the world.
+      expect(bootAt("2023-06-21T23:30:00+02:00", at(69.65, 18.96))).toBe("light");
+      expect(bootAt("2023-04-19T19:35:00-05:00", at(-33.87, 151.21))).toBe("light");
+    });
+
+    it("takes the place from the address when a link has one, and Norman before any place was picked", () => {
+      expect(bootAt("2023-04-19T19:35:00-05:00", at(35.22, -97.44), "?mode=daily&lat=51.5000&lon=-0.1200&name=London")).toBe("dark");
+      expect(bootAt("2023-04-19T19:35:00-05:00", sky)).toBe("light");
+      expect(THEME_BOOT_SCRIPT).toContain(`{lat:${DEFAULT_LOCATION.lat},lon:${DEFAULT_LOCATION.lon}}`);
+    });
+
+    it("agrees with what the app picks a moment later, anywhere and at any time", () => {
+      let seed = 7;
+      const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+      for (let i = 0; i < 1500; i++) {
+        const [lat, lon, ms] = [rnd() * 180 - 90, rnd() * 360 - 180, Date.UTC(2024, 0, 1) + rnd() * 4 * 365 * 86_400_000];
+        vi.useFakeTimers({ now: ms });
+        expect(boot(at(lat, lon)).dataset.theme, `${lat} ${lon} ${new Date(ms).toISOString()}`).toBe(sunTheme(ms, lat, lon));
+      }
+    });
   });
 
   it("gives the browser's bar the frame's colour", () => {

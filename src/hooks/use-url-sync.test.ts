@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AppLocation } from "@/store/app-store";
-import { urlLocation } from "./use-url-sync";
+import { urlLocation, viewQuery } from "./use-url-sync";
 
 // Followed by GPS: full precision; the address bar holds it to 4 decimals.
 const here: AppLocation = { lat: 35.222641, lon: -97.439517, name: "Norman", source: "gps" };
@@ -21,5 +21,20 @@ describe("urlLocation", () => {
     expect(urlLocation(url("mode=daily"), here)).toBeNull();
     expect(urlLocation(url("lat=&lon="), here)).toBeNull();
     expect(urlLocation(url("lat=95&lon=10"), here)).toBeNull();
+  });
+});
+
+describe("viewQuery", () => {
+  it("names the mode and place, and the archive time only while looking back", () => {
+    expect(viewQuery({ mode: "severe", location: here, archiveAt: null })).toBe("mode=severe&lat=35.2226&lon=-97.4395&name=Norman");
+    expect(viewQuery({ mode: "severe", location: here, archiveAt: Date.UTC(2013, 4, 20, 20) })).toContain("at=2013-05-20T20%3A00Z");
+  });
+
+  it("keeps what else is in the address", () => {
+    expect(viewQuery({ mode: "daily", location: here, archiveAt: null }, "?style=abc&mode=severe&at=2013-05-20T20:00Z")).toBe("style=abc&mode=daily&lat=35.2226&lon=-97.4395&name=Norman");
+  });
+
+  it("opens the same place again without changing where it came from", () => {
+    expect(urlLocation(url(viewQuery({ mode: "severe", location: here, archiveAt: null })), here)).toBeNull();
   });
 });
