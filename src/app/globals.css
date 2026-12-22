@@ -345,7 +345,7 @@ body {
 /* The framework's half-strength text is too faint on inputs in most themes. */
 @layer base {
   ::placeholder {
-    color: var(--color-ink-3);
+    color: color-mix(in srgb, var(--color-ink-3) 75%, var(--color-ink));
   }
 }
 

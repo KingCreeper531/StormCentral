@@ -443,12 +443,12 @@ export function ProfessionalWorkspace({
     return (
       <div className="space-y-3 p-3">
         <p className="text-[12px] text-ink-2">{t("Click a warning polygon to inspect its impact-based tags. Pick a tool above for soundings, cross-sections and storm tracking.")}</p>
-        <div className="space-y-1.5">
+        <div className="space-y-1.5 pointer-coarse:[&_[role=checkbox]]:h-11">
           <p className="text-[11px] font-semibold text-ink-2">{t("Storm-based warnings always show. Also draw:")}</p>
           <AlertKindsPicker settings={radar} onChange={setRadar} compact />
         </div>
         <details className="group border-t border-line pt-2.5">
-          <summary className="cursor-pointer list-none text-[12px] font-semibold text-ink-2 [&::-webkit-details-marker]:hidden">
+          <summary className="cursor-pointer list-none text-[12px] font-semibold text-ink-2 pointer-coarse:py-3.5 [&::-webkit-details-marker]:hidden">
             <span className="mr-1 inline-block text-ink-2 transition-transform group-open:rotate-90" aria-hidden>
               ›
             </span>

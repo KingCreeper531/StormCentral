@@ -118,7 +118,8 @@ export const Pane = memo(function Pane({ config, n, site, frameCount, basis, too
 
   return (
     // A size container: the header and its settings fit themselves to the panel.
-    <div className="relative min-h-0 min-w-0 overflow-hidden bg-canvas [container-type:size]">
+    // The map's own zoom buttons go when a panel is too low for them and its settings button (very large page zoom); the wheel and + and - still zoom.
+    <div className="relative min-h-0 min-w-0 overflow-hidden bg-canvas [container-type:size] [&_.maplibregl-ctrl-group]:[@container_(height<130px)]:hidden">
       <FrameSource product={config.product} site={config.site ?? site} tilt={config.tilt} elev={config.elev} frameCount={frameCount} basis={basis} caps={caps} srv={srv} onFeed={onFeed} />
       <MapView center={home} zoom={6.2} follow={false} onReady={(m) => (map.current = m)}>
         {config.satelliteMap && <SatelliteMapLayer />}

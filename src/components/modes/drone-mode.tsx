@@ -11,6 +11,7 @@ import { fmtIn, hourRange } from "@/lib/weather/view";
 import { compassPoint } from "@/lib/geo";
 import { useT } from "@/lib/i18n/use-t";
 import { useForecast, useGnss, useSpaceWeather } from "@/hooks/queries";
+import { cn } from "@/lib/utils";
 import { useFormat } from "@/hooks/use-format";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { useNow } from "@/hooks/use-now";
@@ -21,7 +22,7 @@ import { kpLevel, roundKp } from "../drone/kp";
 import { CONSTELLATION_STYLE, CONSTELLATIONS, Marker, SkyPlot } from "../drone/sky-plot";
 import { ScoreReadout } from "../ui/meter";
 import { ErrorNote, Skeleton } from "../ui/misc";
-import { Figure, FIGURE_2, Section, Sections } from "../ui/section";
+import { Figure, FIGURE_2, FIGURES, Section, Sections } from "../ui/section";
 import { Segmented } from "../ui/segmented";
 import { StatusText, statusColor } from "../ui/status";
 
@@ -235,9 +236,9 @@ export function DroneMode() {
               {cur.result.factors.map((fa) => (
                 <li
                   key={fa.key}
-                  className="flex items-start justify-between gap-3 border-t border-line py-2.5 first:border-t-0 first:pt-0 @min-[30rem]:nth-2:border-t-0 @min-[30rem]:nth-2:pt-0"
+                  className="flex flex-wrap items-start justify-between gap-x-3 gap-y-0.5 border-t border-line py-2.5 first:border-t-0 first:pt-0 @min-[30rem]:nth-2:border-t-0 @min-[30rem]:nth-2:pt-0"
                 >
-                  <span className="min-w-0">
+                  <span className="min-w-min flex-1">
                     <span className="block text-sm font-semibold text-ink">{fa.label}</span>
                     <span className="note block">{fa.detail}</span>
                   </span>
@@ -272,7 +273,7 @@ export function DroneMode() {
         <Section title={t("Vertical profile")} subtitle={t("Low-level wind and shear, now")}>
           <ul aria-label={t("Wind by height")} className="divide-y divide-line">
             {cur.prof.map((p, k) => (
-              <li key={p.heightM} className="grid grid-cols-[3.5rem_minmax(0,1fr)_4.5rem_3.5rem] items-center gap-2.5 py-2.5 text-sm first:pt-0">
+              <li key={p.heightM} className="grid grid-cols-[minmax(3.5rem,max-content)_minmax(0,1fr)_minmax(4.5rem,max-content)_minmax(3.5rem,max-content)] items-center gap-2.5 py-2.5 text-sm first:pt-0">
                 <span className="text-ink-2 tabular">{fmt.height(p.heightM)}</span>
                 <span className="relative h-2 rounded-[2px] bg-surface-3">
                   <span
@@ -296,7 +297,7 @@ export function DroneMode() {
             {t("The red line marks the {profile} limit of {wind}. Arrows point downwind.", { profile: profileName, wind: fmt.wind(profile.maxWindMs) })}
           </p>
           {shear && (
-            <div className="mt-4 grid grid-cols-3 gap-3 border-t border-line pt-4">
+            <div className={cn(FIGURES, "mt-4 border-t border-line pt-4")}>
               <Figure label={t("Bulk shear")} value={fmt.wind(shear.deltaMs)} sub={`${fmt.height(10, false)}–${fmt.height(120)}`} />
               {fmt.units.height === "ft" ? (
                 <Figure label={t("Per 100 ft")} value={fmt.wind(shear.per100m * 0.3048)} sub={sentence(t(shear.classification))} />
@@ -378,7 +379,7 @@ export function DroneMode() {
         </Section>
 
         <Section title={t("Ceiling and visibility")} subtitle={t("Current hour")} className="flex flex-col">
-          <div className="mb-4 grid grid-cols-3 gap-3 lg:grid-cols-1 lg:gap-4">
+          <div className={cn(FIGURES, "mb-4 lg:flex-col lg:gap-4 lg:*:flex-none")}>
             <Figure
               label={t("Ceiling (est.)")}
               value={cur.ceiling.baseM != null ? fmt.height(cur.ceiling.baseM) : t("Unlimited")}

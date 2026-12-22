@@ -38,40 +38,43 @@ export function FlightWindows({ hours, timeZone }: { hours: FlightHour[]; timeZo
 
   return (
     <Section title={t("Flight windows")} subtitle={t("Next 24 hours")}>
-      <ol
-        aria-label={t("Hourly flight status")}
-        className="grid grid-cols-12 gap-x-[2px] gap-y-3 md:grid-cols-24"
-        onPointerLeave={(e) => {
-          // Touch pointers "leave" right after lifting; keep the tapped hour selected.
-          if (e.pointerType === "mouse") setSel(null);
-        }}
-      >
-        {hours.map((hr, k) => {
-          const verdict = t(VERDICT[hr.result.status]);
-          const text = `${hourFmt.format(hr.t)}: ${verdict} (${hr.result.score})`;
-          return (
-            <li key={hr.i} title={text} className="flex min-w-0 flex-col" onPointerEnter={() => setSel(k)} onPointerDown={() => setSel(k)}>
-              <span
-                aria-hidden
-                className="h-10 rounded-[2px]"
-                style={{ background: statusColor(hr.result.status), opacity: 0.35 + (hr.result.score / 100) * 0.65 }}
-              />
-              <span aria-hidden className={cn("mt-1 h-0.5 rounded-[1px]", k === shown ? "bg-accent" : "bg-transparent")} />
-              <span
-                aria-hidden
-                className={cn(
-                  "mt-1.5 text-[11.5px] leading-none whitespace-nowrap tabular",
-                  k === 0 ? "font-semibold text-ink" : "text-ink-2",
-                  k % 3 !== 0 && "invisible lg:visible",
-                )}
-              >
-                {hourLabel(k, hr.t)}
-              </span>
-              <span className="sr-only">{text}</span>
-            </li>
-          );
-        })}
-      </ol>
+      {/* Every hour has its name where they fit side by side at the size they are written in, else every third. */}
+      <div className="@container text-[11.5px]">
+        <ol
+          aria-label={t("Hourly flight status")}
+          className="grid grid-cols-12 gap-x-[2px] gap-y-3 md:grid-cols-24"
+          onPointerLeave={(e) => {
+            // Touch pointers "leave" right after lifting; keep the tapped hour selected.
+            if (e.pointerType === "mouse") setSel(null);
+          }}
+        >
+          {hours.map((hr, k) => {
+            const verdict = t(VERDICT[hr.result.status]);
+            const text = `${hourFmt.format(hr.t)}: ${verdict} (${hr.result.score})`;
+            return (
+              <li key={hr.i} title={text} className="flex min-w-0 flex-col" onPointerEnter={() => setSel(k)} onPointerDown={() => setSel(k)}>
+                <span
+                  aria-hidden
+                  className="h-10 rounded-[2px]"
+                  style={{ background: statusColor(hr.result.status), opacity: 0.35 + (hr.result.score / 100) * 0.65 }}
+                />
+                <span aria-hidden className={cn("mt-1 h-0.5 rounded-[1px]", k === shown ? "bg-accent" : "bg-transparent")} />
+                <span
+                  aria-hidden
+                  className={cn(
+                    "mt-1.5 text-[11.5px] leading-none whitespace-nowrap tabular",
+                    k === 0 ? "font-semibold text-ink" : "text-ink-2",
+                    k % 3 !== 0 && "invisible @min-[75em]:visible",
+                  )}
+                >
+                  {hourLabel(k, hr.t)}
+                </span>
+                <span className="sr-only">{text}</span>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
 
       <div className="mt-4 flex flex-col gap-3 border-t border-line pt-3 lg:flex-row lg:items-center lg:justify-between">
         {h && (

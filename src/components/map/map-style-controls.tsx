@@ -154,7 +154,7 @@ export function MapStyleControls() {
         {style.countries.show && <LineDetails id="map-countries" name={t("Countries")} line={style.countries} onChange={line("countries")} />}
         <Toggle label={t("States and provinces")} checked={style.states.show} onChange={(show) => line("states")({ show })} />
         {style.states.show && <LineDetails id="map-states" name={t("States and provinces")} line={style.states} onChange={line("states")} />}
-        <div className="flex min-h-10 items-center justify-between gap-3 pointer-coarse:min-h-11">
+        <div className="flex min-h-10 flex-wrap items-center justify-between gap-x-3 pointer-coarse:min-h-11">
           <span className="text-[13px] text-ink-2">{t("Counties")}</span>
           <Segmented<CountyMode>
             ariaLabel={t("Counties")}

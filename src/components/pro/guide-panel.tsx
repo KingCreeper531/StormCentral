@@ -56,7 +56,7 @@ function Entry({ title, badge, open, children }: { title: React.ReactNode; badge
           ›
         </span>
         <span className="min-w-0 flex-1">{title}</span>
-        {badge && <span className="shrink-0 rounded-sm bg-surface-3 px-1 text-[10px] text-ink-2">{badge}</span>}
+        {badge && <span className="shrink-0 rounded-sm bg-surface-3 px-1 text-[10px] text-ink">{badge}</span>}
       </summary>
       {children}
     </details>
