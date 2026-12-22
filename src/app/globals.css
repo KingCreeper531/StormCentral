@@ -506,8 +506,8 @@ select option {
 }
 /* Small print on a page: under a heading, a figure or a control. (`label` is the smaller, fainter one of dense panels.) */
 @utility note {
-  font-size: 13.5px;
-  line-height: 19px;
+  font-size: 0.84375rem;
+  line-height: 1.1875rem;
   color: var(--color-ink-2);
   text-wrap: pretty;
 }
