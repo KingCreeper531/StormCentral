@@ -32,7 +32,7 @@ const COLUMN_OPTIONS: { value: DailyColumn; label: string }[] = [
 ];
 
 /** What the page's drawings are coloured with: rain, a range from low to high, and warmer than normal. */
-const COLORS = "[--range:color-mix(in_srgb,var(--color-series-1)_38%,var(--color-ink-2))] [--rain:var(--color-series-1)] [--warm:var(--color-series-2)]";
+const COLORS = "[--range:color-mix(in_srgb,var(--color-series-1)_38%,var(--color-ink-2))] [--rain:var(--color-series-1)] [--rain-text:var(--rain)] in-data-[theme=dark]:[--rain-text:color-mix(in_srgb,var(--rain)_72%,var(--color-ink))] [--warm:var(--color-series-2)]";
 
 /** Edit-mode chrome around one panel: its name, move, placement and hide. */
 function EditFrame({ item, columns, children }: { item: DailyItem; columns: boolean; children: React.ReactNode }) {
@@ -49,10 +49,10 @@ function EditFrame({ item, columns, children }: { item: DailyItem; columns: bool
           {panel}
           {"hint" in info && <span className="block note font-normal">{t(info.hint)}</span>}
         </span>
-        <Button size="sm" variant="ghost" aria-label={t("Move {panel} up", { panel })} disabled={!canMoveDailyItem(layout, item.id, -1, columns)} onClick={() => setLayout(moveDailyItem(layout, item.id, -1, columns))}>
+        <Button size="sm" variant="ghost" className="pointer-coarse:min-w-11" aria-label={t("Move {panel} up", { panel })} disabled={!canMoveDailyItem(layout, item.id, -1, columns)} onClick={() => setLayout(moveDailyItem(layout, item.id, -1, columns))}>
           <ArrowUp className="size-4" aria-hidden />
         </Button>
-        <Button size="sm" variant="ghost" aria-label={t("Move {panel} down", { panel })} disabled={!canMoveDailyItem(layout, item.id, 1, columns)} onClick={() => setLayout(moveDailyItem(layout, item.id, 1, columns))}>
+        <Button size="sm" variant="ghost" className="pointer-coarse:min-w-11" aria-label={t("Move {panel} down", { panel })} disabled={!canMoveDailyItem(layout, item.id, 1, columns)} onClick={() => setLayout(moveDailyItem(layout, item.id, 1, columns))}>
           <ArrowDown className="size-4" aria-hidden />
         </Button>
         {/* Placement only matters on wide screens. */}
@@ -64,7 +64,7 @@ function EditFrame({ item, columns, children }: { item: DailyItem; columns: bool
           onChange={(col) => patch({ col })}
           options={COLUMN_OPTIONS.map((o) => ({ ...o, label: t(o.label) }))}
         />
-        <Button size="sm" variant="ghost" aria-label={t("Hide {panel}", { panel })} onClick={() => patch({ hidden: true })}>
+        <Button size="sm" variant="ghost" className="pointer-coarse:min-w-11" aria-label={t("Hide {panel}", { panel })} onClick={() => patch({ hidden: true })}>
           <EyeOff className="size-4" aria-hidden />
           <span className="max-sm:sr-only">{t("Hide")}</span>
         </Button>

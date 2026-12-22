@@ -177,7 +177,7 @@ export function HoursChart({ f, now, look = "band", stern, className, heading, b
                       <span className="sr-only">, {sky}</span>
                     </span>
                   </span>
-                  <span className="order-2 text-[0.8125rem] leading-4 font-semibold text-[color:var(--rain)] tabular">
+                  <span className="order-2 text-[0.8125rem] leading-4 font-semibold text-(--rain-text) tabular">
                     {pop >= SOME_CHANCE ? (
                       <>
                         {pop}%<span className="sr-only"> {t("chance of precipitation")}</span>

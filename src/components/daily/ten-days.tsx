@@ -57,7 +57,7 @@ export function TenDays({ f, now, stern, className }: { f: Forecast; now: number
             >
               <span className="truncate text-[0.96875rem] font-semibold text-ink @[38rem]:order-1 @[38rem]:text-[0.9375rem]">{k === 0 ? t("Today") : dayFmt.format(f.daily.time[i]! * 1000)}</span>
               <SkyIcon name={iconName(f.daily.code[i], true)} stern={stern} size={40} animated={false} label={t(describeCode(f.daily.code[i]).label)} className="-ml-0.5 w-[min(2.25rem,10.5cqi)] shrink-0 max-w-none @[38rem]:order-3 @[38rem]:w-[2.25rem] @[38rem]:-mr-1 @[38rem]:ml-auto" />
-              <span className="text-[0.84375rem] font-semibold text-(--rain) tabular @[38rem]:order-2 @[38rem]:text-[0.8125rem]">
+              <span className="text-[0.84375rem] font-semibold text-(--rain-text) tabular @[38rem]:order-2 @[38rem]:text-[0.8125rem]">
                 {pop >= 20 ? (
                   <>
                     {pop}%<span className="sr-only"> {t("chance of precipitation")}</span>
