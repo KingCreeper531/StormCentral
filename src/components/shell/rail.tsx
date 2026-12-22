@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 import { visibleModes } from "@/modes/registry";
 import { useAppStore } from "@/store/app-store";
 import { ModeSwitcher } from "./mode-switcher";
-import { RAIL_LABEL, railItem } from "./rail-item";
+import { RailLabel, railItem } from "./rail-item";
 import { RailUnits } from "./units-toggle";
 import { UserMenu } from "./user-menu";
 
@@ -42,7 +42,7 @@ export function Rail() {
           href="/"
           aria-label={t("Storm Central home")}
           title="Storm Central"
-          className="mb-3.5 flex shrink-0 flex-col items-center gap-[7px] rounded-lg pointer-coarse:min-w-11 rail-tight:mb-2 rail-short:mb-1.5 rail-tiny:hidden"
+          className="mb-3.5 flex shrink-0 flex-col items-center gap-[7px] justify-center rounded-lg pointer-coarse:min-h-11 pointer-coarse:min-w-11 rail-tight:mb-2 rail-short:mb-1.5 rail-tiny:hidden"
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/icon.svg" alt="" width={38} height={38} className="size-[38px]" />
@@ -60,12 +60,12 @@ export function Rail() {
             {COMMUNITY_ENABLED && (
               <Link href="/community" title={t("Spotter network")} aria-current={onCommunity ? "page" : undefined} className={railItem(onCommunity)}>
                 <Users className={cn("size-5 shrink-0", onCommunity && "text-accent")} strokeWidth={1.75} aria-hidden />
-                <span className={RAIL_LABEL}>{t("Spotters")}</span>
+                <RailLabel>{t("Spotters")}</RailLabel>
               </Link>
             )}
             <Link href="/news" title={t("Weather news")} aria-current={onNews ? "page" : undefined} className={railItem(onNews)}>
               <Newspaper className={cn("size-5 shrink-0", onNews && "text-accent")} strokeWidth={1.75} aria-hidden />
-              <span className={RAIL_LABEL}>{t("News")}</span>
+              <RailLabel>{t("News")}</RailLabel>
             </Link>
           </div>
         </div>
@@ -75,13 +75,13 @@ export function Rail() {
         {COMMUNITY_ENABLED && (
           <button type="button" onClick={() => setComposerOpen(true)} aria-label={t("Report weather")} title={t("Report weather")} className={railItem()}>
             <Megaphone className="size-5 shrink-0" strokeWidth={1.75} aria-hidden />
-            <span className={RAIL_LABEL}>{t("Report")}</span>
+            <RailLabel>{t("Report")}</RailLabel>
           </button>
         )}
         <RailUnits className="mt-1 mb-1.5 rail-short:hidden" />
         <Link href="/settings" title={t("Settings")} aria-current={onSettings ? "page" : undefined} className={railItem(onSettings)}>
           <Settings className={cn("size-5 shrink-0", onSettings && "text-accent")} strokeWidth={1.75} aria-hidden />
-          <span className={RAIL_LABEL}>{t("Settings")}</span>
+          <RailLabel>{t("Settings")}</RailLabel>
         </Link>
         <UserMenu placement="rail" />
       </div>

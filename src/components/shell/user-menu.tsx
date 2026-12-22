@@ -10,7 +10,7 @@ import { useT } from "@/lib/i18n/use-t";
 import { COMMUNITY_ENABLED } from "@/lib/platform";
 import { cn } from "@/lib/utils";
 import { Avatar } from "../ui/misc";
-import { RAIL_LABEL, railItem } from "./rail-item";
+import { RailLabel, railItem } from "./rail-item";
 import { UnitsToggle } from "./units-toggle";
 
 const ITEM =
@@ -160,7 +160,7 @@ export function UserMenu({ placement }: { placement: "bar" | "rail" }) {
         ) : (
           <Icon className={cn("shrink-0", rail ? "size-5" : "size-[22px]")} strokeWidth={1.75} aria-hidden />
         )}
-        {rail && <span className={RAIL_LABEL}>{railLabel}</span>}
+        {rail && <RailLabel>{railLabel}</RailLabel>}
       </button>
 
       {open && (

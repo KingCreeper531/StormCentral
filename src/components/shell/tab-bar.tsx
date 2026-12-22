@@ -35,7 +35,7 @@ export function TabBar() {
               title={`${t(m.label)} — ${t(m.tagline)}`}
               className={cn(
                 "flex min-w-0 flex-col items-center justify-center gap-1 rounded-[9px] text-xs leading-[14px] transition-colors",
-                on ? "bg-surface-3 font-[650] text-ink" : "font-medium text-ink-2 active:text-ink",
+                on ? "bg-surface-3 font-[650] text-ink forced-colors:border-2" : "font-medium text-ink-2 active:text-ink",
               )}
             >
               <Icon className={cn("size-[22px] shrink-0", on && "text-accent")} strokeWidth={1.75} aria-hidden />

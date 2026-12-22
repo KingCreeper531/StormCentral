@@ -192,12 +192,12 @@
   }
 }
 /* The rail without its labels: the same heights as the `rail-short` variant. */
-@media (min-width: 768px) and (max-height: 551px) {
+@media (min-width: 768px) and (max-height: 551px), (min-width: 768px) and (pointer: coarse) and (max-height: 617px) {
   :root:has([data-rail]) {
     --rail-w: calc(60px + env(safe-area-inset-left, 0px));
   }
 }
-@media (min-width: 768px) and (max-height: 605px) {
+@media (min-width: 768px) and (max-height: 605px), (min-width: 768px) and (pointer: coarse) and (max-height: 671px) {
   :root:has([data-rail="6"]) {
     --rail-w: calc(60px + env(safe-area-inset-left, 0px));
   }
@@ -205,7 +205,8 @@
 
 /*
  * What the rail gives up on short windows, in this order. A sixth mode
- * (Professional) takes one more 54 px row, so its steps come that much sooner.
+ * (Professional) takes one more 54 px row, so its steps come that much sooner,
+ * and so do a touch screen's: its units switch is stacked, 44 px each half.
  *  rail-fold   Spotters and News go to the account menu (there they always are).
  *  rail-tight  the name under the logo goes.
  *  rail-short  labels go: icons in a 60 px rail (--rail-w above), units in the menu.
@@ -220,7 +221,6 @@
       @slot;
     }
   }
-  /* Touch screens stack the units switch (44 px each), which takes 58 px more. */
   @media (pointer: coarse) and (max-height: 777px) {
     @slot;
   }
@@ -239,12 +239,28 @@
       @slot;
     }
   }
+  @media (pointer: coarse) and (max-height: 653px) {
+    @slot;
+  }
+  @media (pointer: coarse) and (max-height: 707px) {
+    &:where([data-rail="6"] *) {
+      @slot;
+    }
+  }
 }
 @custom-variant rail-short {
   @media (max-height: 551px) {
     @slot;
   }
   @media (max-height: 605px) {
+    &:where([data-rail="6"] *) {
+      @slot;
+    }
+  }
+  @media (pointer: coarse) and (max-height: 617px) {
+    @slot;
+  }
+  @media (pointer: coarse) and (max-height: 671px) {
     &:where([data-rail="6"] *) {
       @slot;
     }
@@ -558,6 +574,11 @@ select option {
 }
 :root[data-font="dot"] :is(.label, .text-xs, .text-\[11px\], .text-\[10px\], time) {
   font-family: var(--font-mono);
+}
+/* The rail's labels in the wider mono; its long ones (RailLabel) stay in the text font. */
+:root[data-font="dot"] [data-rail] .text-xs {
+  font-size: 11px;
+  letter-spacing: -0.04em;
 }
 
 /* Pill controls ("corners": "pill"): buttons, button-like links, single-line

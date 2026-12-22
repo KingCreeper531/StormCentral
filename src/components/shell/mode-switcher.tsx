@@ -6,11 +6,8 @@ import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
 import { MODES, visibleModes } from "@/modes/registry";
 import { useAppStore } from "@/store/app-store";
-import { RAIL_LABEL, railItem } from "./rail-item";
+import { RAIL_CHARS, RailLabel, railItem } from "./rail-item";
 import { useModeNav } from "./use-mode-nav";
-
-/** The longest label that fits the rail on one line; past that the phone bar's short one is used ("Pro", "Aire"). */
-const RAIL_CHARS = 11;
 
 /**
  * The modes in the rail (md+). Hover/focus prefetches the target mode's
@@ -50,7 +47,8 @@ export function ModeSwitcher({ className }: { className?: string }) {
             className={railItem(on)}
           >
             <Icon className={cn("size-[21px] shrink-0", on && "text-accent")} strokeWidth={1.75} aria-hidden />
-            <span className={RAIL_LABEL}>{label.length > RAIL_CHARS ? t(m.short) : label}</span>
+            {/* The phone bar's short label where the full one doesn't fit ("Pro", "Aire"); the title has it in full. */}
+            <RailLabel>{label.length > RAIL_CHARS ? t(m.short) : label}</RailLabel>
           </button>
         );
       })}
