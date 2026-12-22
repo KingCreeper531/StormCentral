@@ -4,7 +4,7 @@ import type { Map as MlMap } from "maplibre-gl";
 import { AnimatePresence, motion } from "motion/react";
 import { Info, PencilLine } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
-import { useHeight } from "@/hooks/use-height";
+import { useHeight, useSize } from "@/hooks/use-height";
 import { useHotkeys } from "@/hooks/use-hotkeys";
 import { useIsDesktop, useMediaQuery } from "@/hooks/use-media-query";
 import { useOpening } from "@/hooks/use-opening";
@@ -46,8 +46,6 @@ const TALL_QUERY = "(max-width: 1023px) and (min-height: 900px)";
 /** Where a detail fits on the map between the legend and the tools. Elsewhere it takes the list's place in the panel. */
 const FLOAT_QUERY = "(min-width: 1420px) and (min-height: 600px)";
 const DETAIL_W = 380;
-/** The tool strip and the space on both sides of it. */
-const STRIP_W = 102;
 
 const appear = {
   initial: { opacity: 0, y: -4 },
@@ -108,7 +106,7 @@ export function SevereMode({ studio }: { studio?: { onExit: () => void } } = {})
   /** Phones: the tabs were asked for while something is selected. */
   const [tabsInFront, setTabsInFront] = useState(false);
   const [legendRef, legendH] = useHeight<HTMLDivElement>();
-  const [stripRef, stripH] = useHeight<HTMLDivElement>();
+  const [stripRef, strip] = useSize<HTMLDivElement>();
   const [barRef, barH] = useHeight<HTMLDivElement>();
   const tools = useRadarTools();
 
@@ -153,9 +151,9 @@ export function SevereMode({ studio }: { studio?: { onExit: () => void } } = {})
     if (short) return { top: 12, left: hidden ? 384 : 12, right: 12, bottom: 12 };
     // Beside the column on a tall, narrow window the storm goes above the tools: beside them it would be half as large.
     // (With enlarged text the cards leave too little height for that.)
-    if (tall && !hidden && stripH && legendH + stripH < 560) return { top: legendH + 28, left: 16, right: 16, bottom: stripH + 28 };
-    return { top: legendH ? legendH + 28 : 16, left: 16, right: STRIP_W + (hasFloat ? DETAIL_W + 12 : 0), bottom: 12 };
-  }, [broadcasting, desktop, short, tall, hidden, legendH, stripH, hasFloat, sheetOver]);
+    if (tall && !hidden && strip.height && legendH + strip.height < 560) return { top: legendH + 28, left: 16, right: 16, bottom: strip.height + 28 };
+    return { top: legendH ? legendH + 28 : 16, left: 16, right: (strip.width || 74) + 28 + (hasFloat ? DETAIL_W + 12 : 0), bottom: 12 };
+  }, [broadcasting, desktop, short, tall, hidden, legendH, strip, hasFloat, sheetOver]);
 
   // Storms on their way without a warning: just as close, or their dashed arrows would be specks beside the place.
   const storms = mapped && !opening.lead && opening.marks.length > 0;
