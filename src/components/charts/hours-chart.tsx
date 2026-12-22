@@ -115,11 +115,12 @@ export function HoursChart({ f, now, look = "band", stern, className, heading, b
         // Keyboard-scrollable; the focus ring inside, or the scroller would cut it off.
         style={{ outlineOffset: -2 }}
         className={cn(
-          "no-scrollbar relative min-h-0 grow snap-x overflow-x-auto overflow-y-hidden overscroll-x-contain",
-          look === "flat" ? "h-[5.8125rem] grow-0" : look === "band" ? cn("h-[12.25rem] [--bot:1rem] [--top:6.25rem] max-md:h-[10.75rem] max-md:[--bot:1.125rem]", wet ? "max-md:[--top:6.125rem]" : "max-md:[--top:5.5rem]") : "[--bot:7.625rem] [--top:7.25rem] [--words:1.75rem]",
+          // Measured in the text's own size (em of this 1 rem), so larger text gets wider hours and room above the curve.
+          "no-scrollbar relative min-h-0 grow snap-x overflow-x-auto overflow-y-hidden overscroll-x-contain text-[1rem]",
+          look === "flat" ? "h-[5.8125em] grow-0" : look === "band" ? cn("h-[12.25em] [--bot:1em] [--top:6.25em] max-md:h-[10.75em] max-md:[--bot:1.125em]", wet ? "max-md:[--top:6.125em]" : "max-md:[--top:5.5em]") : "[--bot:7.625em] [--top:7.25em] [--words:1.75em]",
         )}
       >
-        <div className={cn("relative flex h-full w-max min-w-full [--hw:3.0375rem] max-md:[--hw:3.375rem]", bleed && "ml-[0.3125rem]")} style={{ minWidth: `max(100%, calc(var(--hw) * ${idx.length}))` }}>
+        <div className={cn("relative flex h-full w-max min-w-full [--hw:3.0375em] max-md:[--hw:3.375em]", bleed && "ml-[0.3125rem]")} style={{ minWidth: `max(100%, calc(var(--hw) * ${idx.length}))` }}>
           {look === "stage" && (
             // The space under the curve, down to where the marks' words begin.
             <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 bottom-(--words) overflow-hidden">
@@ -143,9 +144,9 @@ export function HoursChart({ f, now, look = "band", stern, className, heading, b
             </svg>
           )}
           {marks.map((m) => (
-            <p key={m.id} aria-hidden className="pointer-events-none absolute bottom-0 flex h-(--words) -translate-x-1/2 flex-col items-center text-[0.84375rem] leading-[1.125rem] whitespace-nowrap text-ink-2" style={{ left: `${((m.at + 0.5) / idx.length) * 100}%` }}>
+            <p key={m.id} aria-hidden className="pointer-events-none absolute bottom-0 flex h-(--words) -translate-x-1/2 flex-col items-center whitespace-nowrap text-ink-2" style={{ left: `${((m.at + 0.5) / idx.length) * 100}%` }}>
               <span className="mb-1 h-1.5 w-px bg-line-strong" />
-              {m.text}
+              <span className="text-[0.84375rem] leading-[1.125rem]">{m.text}</span>
             </p>
           ))}
           <ol className="flex h-full w-full" aria-label={t("Hourly forecast")}>
@@ -168,15 +169,13 @@ export function HoursChart({ f, now, look = "band", stern, className, heading, b
                     />
                   )}
                   <span
-                    className={cn(
-                      "leading-5 font-[650] text-ink tabular",
-                      plotted ? "absolute left-1/2 -translate-x-1/2 -translate-y-full pb-[0.5rem]" : "order-3 mt-auto",
-                      look === "stage" || k === 0 || look === "flat" ? "text-base" : "text-[0.9375rem]",
-                    )}
-                    style={plotted ? { top: `calc(var(--top) + (100% - var(--top) - var(--bot)) * ${y(temp).toFixed(4)})`, marginLeft: `${aside(k).toFixed(3)}rem` } : undefined}
+                    className={plotted ? "absolute left-1/2 -translate-x-1/2 -translate-y-full pb-[0.5rem]" : "order-3 mt-auto"}
+                    style={plotted ? { top: `calc(var(--top) + (100% - var(--top) - var(--bot)) * ${y(temp).toFixed(4)})`, marginLeft: `${aside(k).toFixed(3)}em` } : undefined}
                   >
-                    {fmt.temp(temp)}
-                    <span className="sr-only">, {sky}</span>
+                    <span className={cn("block leading-5 font-[650] text-ink tabular", look === "stage" || k === 0 || look === "flat" ? "text-base" : "text-[0.9375rem]")}>
+                      {fmt.temp(temp)}
+                      <span className="sr-only">, {sky}</span>
+                    </span>
                   </span>
                   <span className="order-2 text-[0.8125rem] leading-4 font-semibold text-[color:var(--rain)] tabular">
                     {pop >= SOME_CHANCE ? (

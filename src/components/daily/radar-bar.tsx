@@ -133,9 +133,9 @@ export function RadarBar({
   const { time, age, source } = useScanWords(loop, now, timeZone);
   return (
     <div data-chrome className={cn("@container shrink-0 border-line md:border-l", framed ? "on-frame max-md:border-b" : "border-t bg-surface-1", className)}>
-      <div className="flex min-h-12 items-center gap-[0.875rem] px-[0.875rem] text-[0.84375rem] leading-[1.125rem] @max-[34rem]:min-h-[3.25rem] @max-[34rem]:gap-[0.6875rem] @max-[34rem]:px-3 @max-[34rem]:text-sm @min-[60rem]:pr-6">
+      <div className="flex min-h-12 flex-wrap items-center gap-x-[0.875rem] gap-y-1 px-[0.875rem] text-[0.84375rem] leading-[1.125rem] @max-[34rem]:min-h-[3.25rem] @max-[34rem]:gap-x-[0.6875rem] @max-[34rem]:px-3 @max-[34rem]:text-sm @min-[60rem]:pr-6">
         <PlayButton loop={loop} className="size-[2.125rem] pointer-coarse:size-11 @max-[34rem]:size-11" iconClass="@max-[34rem]:size-5" />
-        <p className="min-w-0 @max-[34rem]:flex-1" title={source}>
+        <p className="min-w-min @max-[34rem]:flex-1" title={source}>
           <b className="font-[650] whitespace-nowrap text-ink tabular @max-[34rem]:text-base">{time}</b>{" "}
           <span className="text-ink-2">
             {age && <span className="whitespace-nowrap">{age}</span>}

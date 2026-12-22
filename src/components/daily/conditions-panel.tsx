@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 import { rainToCome } from "@/lib/weather/rain-to-come";
 import { currentHourIndex, dayFmtIn, todayIndex } from "@/lib/weather/view";
 import { WindCompass } from "../ui/dials";
-import { Fact, Unit } from "./chapter";
+import { Fact, FACTS, Unit } from "./chapter";
 import { SECTION_TITLE } from "../ui/section";
 
 /** WHO / EPA UV index categories with their standard colours (data colouring). */
@@ -80,8 +80,8 @@ export function ConditionsPanel({ f, air, now, feels, strip, className }: {
     <section aria-label={t("Conditions")} className={cn("page-section md:pt-6! md:pb-[1.625rem]!", className)}>
       <h2 className={cn(SECTION_TITLE, "mb-3 md:mb-4", strip && "xl:sr-only")}>{t("Conditions now")}</h2>
       <div className="@container">
-        <div className="grid grid-cols-2 gap-4 @min-[34rem]:grid-cols-4 @min-[66rem]:grid-cols-[2.1fr_repeat(6,minmax(0,1fr))] @min-[66rem]:gap-0">
-          <div className="col-span-2 flex items-center gap-4 @min-[66rem]:col-span-1 @min-[66rem]:pr-3.5">
+        <div className={cn(FACTS, "gap-y-4 @min-[34rem]:*:basis-[calc(25%-0.8rem)] @min-[66rem]:gap-x-0 @min-[66rem]:*:basis-[12.3%]")}>
+          <div className="flex items-center gap-4 basis-full! @min-[34rem]:basis-[calc(50%-0.55rem)]! @min-[66rem]:basis-[25.9%]! @min-[66rem]:pr-3.5">
             <WindCompass plain dirDeg={c.windDir} size={84} label={from ? t("Wind from {dir}", { dir: from }) : t("Wind direction unknown")} />
             <Fact
               label={from ? t("Wind from {dir}", { dir: from }) : t("Wind")}

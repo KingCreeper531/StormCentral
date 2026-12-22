@@ -11,7 +11,7 @@ import { rainTotals } from "@/lib/rainfall";
 import { cn } from "@/lib/utils";
 import { dayFmtIn, todayIndex } from "@/lib/weather/view";
 import { Skeleton } from "../ui/misc";
-import { Chapter, Fact, Folds, type PanelProps } from "./chapter";
+import { Chapter, Fact, FACTS, Folds, type PanelProps } from "./chapter";
 
 function headline(diffC: number | null, unit: "F" | "C", t: Translator) {
   if (diffC == null) return null;
@@ -46,11 +46,11 @@ function DepartureStrip({ f, c, now }: { f: Forecast; c: ClimateTable; now: numb
   const down = Math.max(0, ...days.map((d) => -(d.diff ?? 0)));
   const span = Math.max(4, up + down);
   return (
-    <ol className="mt-5 grid grid-cols-7 text-[0.8125rem] leading-[1.125rem]" aria-label={t("Forecast highs compared with normal, next 7 days")}>
+    <ol className="mt-5 flex flex-wrap gap-y-3 text-[0.8125rem] leading-[1.125rem]" aria-label={t("Forecast highs compared with normal, next 7 days")}>
       {days.map((d) => {
         const h = d.diff == null ? 0 : Math.max(0.03, Math.abs(d.diff) / span);
         return (
-          <li key={d.t} className="flex min-w-0 flex-col items-center text-center">
+          <li key={d.t} className="flex min-w-min flex-1 flex-col items-center text-center">
             {/* Over the line: warmer than normal; under it: cooler. The line is where the days need it. */}
             <div className="relative h-14 w-full" aria-hidden>
               <span className="absolute inset-x-0 h-px bg-line-strong" style={{ top: `${(up / span) * 100}%` }} />
@@ -146,7 +146,7 @@ export function ClimatePanel({ f, now, className, fold }: PanelProps & { f: Fore
         </p>
       )}
       <div className="@container">
-        <div className="grid grid-cols-2 gap-x-4 gap-y-3.5 @min-[22rem]:grid-cols-4">
+        <div className={cn(FACTS, "@min-[22rem]:*:basis-[calc(25%-0.8rem)]")}>
           <Fact label={t("High")} value={fmt.temp(hi)} sub={norm(fmt.temp(nHi))} />
           <Fact label={t("Low")} value={fmt.temp(lo)} sub={norm(fmt.temp(nLo))} />
           <Fact label={t("Record high")} value={fmt.temp(rHi)} sub={c.recHiYear[s] ?? undefined} />

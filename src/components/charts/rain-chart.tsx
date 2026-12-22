@@ -52,6 +52,8 @@ export function RainChart({ f, now, aside, className }: { f: Forecast; now: numb
   const top = Math.max(1, ...slots.map((s) => s.mm ?? 0));
   const heights = slots.map((s, i) => (wet[i] ? Math.max(0.03, s.mm! / top) : 0));
   const label = figures(heights, 0.13);
+  /** With very large text only every second one has room. */
+  const big = figures(heights, 0.34);
   const unit = fmt.units.precip === "in" ? t("Inches every 15 minutes") : t("mm every 15 minutes");
   const first = wet.indexOf(true);
   const last = wet.lastIndexOf(true);
@@ -67,7 +69,7 @@ export function RainChart({ f, now, aside, className }: { f: Forecast; now: numb
   );
 
   return (
-    <div className={cn("flex flex-col text-[0.8125rem] leading-[1.1875rem] text-ink-2", className)}>
+    <div className={cn("@container flex flex-col text-[0.8125rem] leading-[1.1875rem] text-ink-2", className)}>
       <div className="relative min-h-0 grow border-b border-ink-2">
         <ol className="flex h-full items-end pt-5" aria-label={t("Precipitation over the next three hours")}>
           {slots.map((s, i) => {
@@ -77,7 +79,7 @@ export function RainChart({ f, now, aside, className }: { f: Forecast; now: numb
                 <span className="sr-only">{text}</span>
                 <span aria-hidden className="absolute inset-x-[1.5px] bottom-0 rounded-t-[2px] bg-(--rain)" style={{ height: `${heights[i]! * 100}%` }} />
                 {label.has(i) && (
-                  <span aria-hidden className="absolute left-1/2 -translate-x-1/2 pb-0.5 font-semibold tracking-[-0.04em] text-ink tabular" style={{ bottom: `${heights[i]! * 100}%` }}>
+                  <span aria-hidden className={cn("absolute left-1/2 -translate-x-1/2 pb-0.5 font-semibold tracking-[-0.04em] text-ink tabular", !big.has(i) && "@max-[15.5em]:hidden")} style={{ bottom: `${heights[i]! * 100}%` }}>
                     {fmt.precip(s.mm, false)}
                   </span>
                 )}
@@ -97,12 +99,13 @@ export function RainChart({ f, now, aside, className }: { f: Forecast; now: numb
       <div aria-hidden className="flex">
         {slots.map((s, i) => {
           const half = new Date(s.from).getMinutes() % 30 === 0;
+          const odd = Math.floor((s.from - slots[0]!.from) / (2 * SLOT_MS)) % 2 === 1;
           return (
             <span key={s.from} className="relative h-6 min-w-0 flex-1">
               {half && (
                 <>
                   <span className="absolute top-0 left-0 h-1.5 w-px bg-ink-2" />
-                  <span className={cn("absolute top-1.5 left-0 whitespace-nowrap tabular", i > 0 && "-translate-x-1/2")}>{shortClock(clock, s.from)}</span>
+                  <span className={cn("absolute top-1.5 left-0 whitespace-nowrap tabular", i > 0 && "-translate-x-1/2", odd && "@max-[15.5em]:hidden")}>{shortClock(clock, s.from)}</span>
                 </>
               )}
             </span>

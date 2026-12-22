@@ -184,7 +184,7 @@ export function SevereRiskPanel({ className, timeZone }: { className?: string; t
         ))}
       </div>
 
-      <div className="mb-3 grid grid-cols-3 gap-3">
+      <div className="mb-3 flex flex-wrap gap-3 *:min-w-min *:flex-1">
         {HAZARDS.map(({ kind, label }) => {
           const h = hazards[kind];
           const failed = !h && byHazard[kind].isError;

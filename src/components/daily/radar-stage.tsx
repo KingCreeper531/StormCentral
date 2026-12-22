@@ -158,9 +158,9 @@ export default function RadarStage({
         {newest && <SpotterNote post={newest} now={now} />}
         {!chips && <WideViewButton view={frame.view} onWide={frame.showWide} onWarning={frame.showWarning} className="absolute right-4 bottom-4 z-10 max-md:hidden" />}
         {chips && (
-          <div className="pointer-events-none absolute inset-x-2.5 bottom-2.5 z-10 flex items-center gap-2 [&>*]:pointer-events-auto">
-            <p {...MAP_OVERLAY} className="mr-auto min-w-0 rounded-[var(--radius-control)] bg-surface-1/85 px-1.5 py-0.5 text-[0.84375rem] leading-[1.125rem] text-ink" title={words.source}>
-              <b className="font-[650] tabular">{words.time}</b> <span className="text-ink-2">{words.age}</span>
+          <div className="pointer-events-none absolute inset-x-2.5 bottom-2.5 z-10 flex flex-wrap items-center gap-2 [&>*]:pointer-events-auto">
+            <p {...MAP_OVERLAY} className="mr-auto min-w-min rounded-[var(--radius-control)] bg-surface-1/85 px-1.5 py-0.5 text-[0.84375rem] leading-[1.125rem] text-ink" title={words.source}>
+              <b className="font-[650] whitespace-nowrap tabular">{words.time}</b> <span className="whitespace-nowrap text-ink-2">{words.age}</span>
               <span className="sr-only">, {words.source}</span>
             </p>
             <div {...MAP_OVERLAY} className="on-frame flex gap-2 bg-transparent!">

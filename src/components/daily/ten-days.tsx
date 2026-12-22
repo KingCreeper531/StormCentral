@@ -39,7 +39,7 @@ export function TenDays({ f, now, stern, className }: { f: Forecast; now: number
 
   return (
     <div className={cn("@container", className)}>
-      <ul className="grid grid-cols-1 @[38rem]:grid-cols-5 @[79rem]:grid-cols-[repeat(var(--days),minmax(0,1fr))]" style={{ "--days": days.length } as React.CSSProperties}>
+      <ul className="grid grid-cols-[minmax(52px,auto)_auto_minmax(40px,auto)_minmax(32px,auto)_minmax(0,1fr)_minmax(34px,auto)] gap-x-[6px] @[38rem]:gap-x-0 @[38rem]:grid-cols-5 @[79rem]:grid-cols-[repeat(var(--days),minmax(0,1fr))]" style={{ "--days": days.length } as React.CSSProperties}>
         {days.map((i, k) => {
           const lo = f.daily.tMin[i] ?? null;
           const hi = f.daily.tMax[i] ?? null;
@@ -50,13 +50,13 @@ export function TenDays({ f, now, stern, className }: { f: Forecast; now: number
               key={i}
               title={longFmt.format(f.daily.time[i]! * 1000)}
               className={cn(
-                "grid min-h-11 min-w-0 grid-cols-[minmax(3.25rem,auto)_2.25rem_2.5rem_minmax(2rem,auto)_minmax(0,1fr)_2.125rem] items-center gap-x-1.5 border-t border-line py-1 text-[0.96875rem] first:border-t-0",
-                "@[38rem]:flex @[38rem]:flex-wrap @[38rem]:content-start @[38rem]:border-l @[38rem]:px-[0.6875rem] @[38rem]:pt-4 @[38rem]:pb-5 @[38rem]:text-[0.90625rem] @[38rem]:nth-[-n+5]:border-t-0 @[38rem]:nth-[5n+1]:border-l-0 @[38rem]:nth-[5n+1]:pl-0 @[38rem]:nth-[5n]:pr-0",
+                "col-span-full grid min-h-11 min-w-0 grid-cols-subgrid items-center border-t border-line py-1 text-[0.96875rem] first:border-t-0",
+                "@[38rem]:col-span-1 @[38rem]:flex @[38rem]:flex-wrap @[38rem]:gap-x-1.5 @[38rem]:content-start @[38rem]:border-l @[38rem]:px-[0.6875rem] @[38rem]:pt-4 @[38rem]:pb-5 @[38rem]:text-[0.90625rem] @[38rem]:nth-[-n+5]:border-t-0 @[38rem]:nth-[5n+1]:border-l-0 @[38rem]:nth-[5n+1]:pl-0 @[38rem]:nth-[5n]:pr-0",
                 "@[79rem]:border-t-0 @[79rem]:nth-5:pr-[0.6875rem] @[79rem]:nth-6:border-l @[79rem]:nth-6:pl-[0.6875rem]",
               )}
             >
               <span className="truncate text-[0.96875rem] font-semibold text-ink @[38rem]:order-1 @[38rem]:text-[0.9375rem]">{k === 0 ? t("Today") : dayFmt.format(f.daily.time[i]! * 1000)}</span>
-              <SkyIcon name={iconName(f.daily.code[i], true)} stern={stern} size={40} animated={false} label={t(describeCode(f.daily.code[i]).label)} className="-ml-0.5 w-[2.25rem] @[38rem]:order-3 @[38rem]:-mr-1 @[38rem]:ml-auto" />
+              <SkyIcon name={iconName(f.daily.code[i], true)} stern={stern} size={40} animated={false} label={t(describeCode(f.daily.code[i]).label)} className="-ml-0.5 w-[min(2.25rem,10.5cqi)] shrink-0 max-w-none @[38rem]:order-3 @[38rem]:w-[2.25rem] @[38rem]:-mr-1 @[38rem]:ml-auto" />
               <span className="text-[0.84375rem] font-semibold text-(--rain) tabular @[38rem]:order-2 @[38rem]:text-[0.8125rem]">
                 {pop >= 20 ? (
                   <>

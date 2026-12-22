@@ -139,12 +139,12 @@ const Cell = ({ className, ...rest }: React.ComponentProps<"div">) => <div class
 function Row({ ids, narrow, c }: { ids: DailyPanelId[]; /** The first one is a small one. */ narrow?: DailyPanelId; c: PanelContext }) {
   if (!ids.length) return null;
   return (
-    <div className="mx-6 flex flex-wrap gap-x-12 border-line not-has-[>:not(:empty)]:hidden xl:flex-nowrap xl:border-t vivid:gap-x-4 vivid:border-t-0">
+    <div className="mx-6 flex flex-wrap gap-x-12 border-line not-has-[>:not(:empty)]:hidden xl:border-t vivid:gap-x-4 vivid:border-t-0">
       {ids.map((id) => (
         <Cell
           key={id}
           className={cn(
-            "grow basis-80 border-t border-line xl:basis-0 xl:border-t-0 vivid:mb-4 vivid:border-t-0 vivid:*:h-full",
+            "grow basis-80 border-t border-line xl:min-w-[17rem] xl:basis-0 xl:border-t-0 vivid:mb-4 vivid:border-t-0 vivid:*:h-full",
             // Alone in its row (the others don't apply here) it takes all of it.
             id === narrow && "xl:[&:has(~:not(:empty))]:grow-0 xl:[&:has(~:not(:empty))]:basis-[20.25rem]",
           )}

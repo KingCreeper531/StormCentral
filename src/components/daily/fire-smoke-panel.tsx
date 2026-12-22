@@ -94,7 +94,7 @@ export function FireSmokePanel({ f, air, now, className, fold }: PanelProps & { 
           {dry != null && dry >= 3 && <p>{t("{n} days since meaningful rain, so vegetation is drying out.", { n: dry })}</p>}
           {!fold && <p>{t("Fire weather from humidity and wind; smoke from PM2.5")}</p>}
         </div>
-        <ol className="grid grid-cols-3 gap-x-4">
+        <ol className="flex flex-wrap gap-x-4 gap-y-3 *:min-w-min *:flex-1">
           {days.map((d, i) => (
             <li key={d.time}>
               <Fact

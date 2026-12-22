@@ -101,6 +101,9 @@ export function Folds({ items, className }: { items: { id: string; label: React.
   );
 }
 
+/** Facts in two equal columns; `cols` says from which width there are more. One whose figure doesn't fit its column (very large text) takes a row of its own. */
+export const FACTS = "flex flex-wrap gap-x-4 gap-y-3.5 *:min-w-min *:grow *:basis-[calc(50%-0.55rem)]";
+
 /** A name over a figure, and a note under it: the page's way to show a number. */
 export function Fact({ label, value, sub, className }: { label: React.ReactNode; value: React.ReactNode; sub?: React.ReactNode; className?: string }) {
   return (

@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils";
 import { rainToCome } from "@/lib/weather/rain-to-come";
 import { dayFmtIn, untilIn } from "@/lib/weather/view";
 import { Skeleton } from "../ui/misc";
-import { Chapter, Fact, Folds, HEAD_LINK, type PanelProps } from "./chapter";
+import { Chapter, Fact, FACTS, Folds, HEAD_LINK, type PanelProps } from "./chapter";
 
 /** NWS hydrograph colours for each flood category (data colouring, not text). */
 const FLOOD_COLOR: Record<FloodCategory, string> = { none: "#2fb344", action: "#f5d90a", minor: "#ff9900", moderate: "#ff2a2a", major: "#cc33ff" };
@@ -177,7 +177,7 @@ export function RainfallPanel({ f, now, className, fold }: PanelProps & { f: For
       ) : (
         <>
           <div className="@container">
-            <div className="grid grid-cols-2 gap-x-4 gap-y-3.5 @min-[24rem]:grid-cols-4">
+            <div className={cn(FACTS, "@min-[24rem]:*:basis-[calc(25%-0.8rem)]")}>
               <Fact label={t("Today so far")} value={fmt.precip(totals.today, false)} sub={`${t("Past hour")} ${fmt.precip(totals.lastHour, false)}`} />
               <Fact label={t("Past 7 days")} value={fmt.precip(totals.last7d, false)} sub={`${t("Past 24 h")} ${fmt.precip(totals.last24h, false)}`} />
               <Fact label={t("Still to come")} value={fmt.precip(toCome, false)} sub={`${t("Next 24 h")} ${fmt.precip(totals.next24h, false)}`} />
