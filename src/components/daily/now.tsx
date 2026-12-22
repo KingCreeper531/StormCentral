@@ -38,8 +38,8 @@ export function SavedNote({ f, now, className }: Props) {
   if (online && !(failed && minutes > 15)) return null;
   const time = fmtIn(undefined, minutes > 18 * 60 ? { weekday: "short", hour: "numeric", minute: "2-digit" } : { hour: "numeric", minute: "2-digit" }, t.locale).format(f.fetchedAt);
   return (
-    <p className={cn("flex items-start gap-1.5 text-[0.84375rem] leading-[1.1875rem] font-medium text-caution", className)}>
-      <WifiOff className="mt-[0.1875rem] size-3.5 shrink-0" aria-hidden />
+    <p className={cn("flex items-start gap-1.5 text-[0.84375rem] leading-[1.1875rem] font-medium text-ink", className)}>
+      <WifiOff className="mt-[0.1875rem] size-3.5 shrink-0 text-caution" aria-hidden />
       <span>{online ? t("Can't reach the forecast. Showing the one saved at {time}.", { time }) : t("Offline. Showing the forecast saved at {time}.", { time })}</span>
     </p>
   );
