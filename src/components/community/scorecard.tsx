@@ -34,7 +34,7 @@ import { Segmented } from "../ui/segmented";
 const RATE_COLOR = "var(--color-series-1)";
 
 /** Chip recipe from DESIGN.md §5: hairline, 4 px corners, small text. Colour only as a swatch. */
-const CHIP = "inline-flex items-center gap-1.5 rounded-[4px] border border-line px-1.5 py-px text-[12.5px] font-medium text-ink-2";
+const CHIP = "inline-flex items-center gap-1.5 rounded-[4px] border border-line px-1.5 py-px text-[0.78125rem] font-medium text-ink-2";
 const SEVERITY_SWATCH: (string | null)[] = [null, null, "var(--color-caution)", "var(--color-nogo)"];
 
 const pct = (rate: number | null) => (rate == null ? "—" : `${Math.round(rate * 100)}%`);

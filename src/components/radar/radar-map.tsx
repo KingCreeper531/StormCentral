@@ -4,6 +4,7 @@ import { memo, useMemo } from "react";
 import type { Map as MlMap } from "maplibre-gl";
 import { useFormat } from "@/hooks/use-format";
 import type { OpeningModel } from "@/hooks/use-opening";
+import { cellSeverity } from "@/lib/feeds/storm-parse";
 import type { Insets } from "@/lib/map-labels";
 import type { StormMark } from "@/lib/map-marks";
 import { COMMUNITY_ENABLED } from "@/lib/platform";
@@ -48,22 +49,23 @@ function LoopSatellite({ data }: { data: RadarData }) {
   const { loop, setSatImage } = useLoop();
   const band = data.layers.satellite;
   // There's no imagery of the future: it holds the newest scan's image while forecast frames play.
-  const sat = satelliteTimes(loop.frames, loop.index, data.now);
+  const sat = satelliteTimes(loop.drawn.frames, loop.drawn.index, data.now);
   return band === "off" ? null : <SatelliteLayer band={band} times={sat.times} current={sat.current} onImage={setSatImage} />;
 }
 
 function LoopRadar({ data }: { data: RadarData }) {
   const { loop } = useLoop();
   const { radar, product, layers, bbox } = data;
+  const { frames, index } = loop.drawn;
   // Other countries' radar is matched to the loop's observed scans (forecast frames get none).
-  const loopTimes = useMemo(() => loop.frames.map((f) => (f.forecast ? Number.NaN : f.time)), [loop.frames]);
+  const loopTimes = useMemo(() => frames.map((f) => (f.forecast ? Number.NaN : f.time)), [frames]);
   const view = useMemo<[number, number, number, number] | null>(() => (bbox ? [bbox.west, bbox.south, bbox.east, bbox.north] : null), [bbox]);
   return (
     <>
-      {layers.intlRadar && <IntlRadarLayers view={view} loopTimes={loopTimes} index={loop.index} opacity={radar.opacity} crossfadeMs={loop.crossfadeMs} />}
+      {layers.intlRadar && <IntlRadarLayers view={view} loopTimes={loopTimes} index={index} opacity={radar.opacity} crossfadeMs={loop.crossfadeMs} />}
       <RadarLayer
-        frames={loop.frames}
-        index={loop.index}
+        frames={frames}
+        index={index}
         opacity={radar.opacity}
         crisp={(FAMILIES[product.family].crisp && product.isSite) || !radar.smooth}
         crossfadeMs={loop.crossfadeMs}
@@ -102,9 +104,13 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
   // The arrows are projected tracks too: "Projected storm tracks" in Layers hides both.
   const marks = broadcasting || !radar.showTracks ? NO_MARKS : opening.marks;
   const arrows = useMemo(() => new Set(marks.flatMap((m) => m.cell ?? [])), [marks]);
-  // The storms' words keep off the reports' signs, the spotters' as well as the official ones.
+  // The storms' words keep off the reports' signs, the spotters' as well as the official ones, and the other storms' dots.
   const posts = COMMUNITY_ENABLED && layers.showReports ? d.posts : null;
-  const signs = useMemo(() => [...(radar.showStormReports ? d.lsrList : []), ...(posts ?? [])], [radar.showStormReports, d.lsrList, posts]);
+  const cells = layers.showCells ? d.cellList : null;
+  const signs = useMemo(
+    () => [...(radar.showStormReports ? d.lsrList : []), ...(posts ?? []), ...(cells?.filter((c) => cellSeverity(c) > 0 && !arrows.has(c.id)) ?? [])],
+    [radar.showStormReports, d.lsrList, posts, cells, arrows],
+  );
   return (
     <MapView center={loc} zoom={product.isSite ? 7.5 : 6} allow3d controls={broadcasting} onViewChange={d.setBbox} onReady={onReady}>
       {radar.satelliteMap && <SatelliteMapLayer />}

@@ -57,11 +57,11 @@ export function NewsReader() {
           <span className="font-semibold">{item.publisher}</span>
           <time dateTime={item.published}>{date}</time>
         </p>
-        <h1 className="mt-1.5 text-[26px] leading-8 font-[650] tracking-[-0.022em] text-balance text-ink sm:text-[32px] sm:leading-[38px]">{item.title}</h1>
+        <h1 className="mt-1.5 text-[1.625rem] leading-8 font-[650] tracking-[-0.022em] text-balance text-ink sm:text-[2rem] sm:leading-[2.375rem]">{item.title}</h1>
         {item.topics.some((x) => TOPIC_LABEL[x]) && (
           <p className="mt-3 flex flex-wrap gap-1">
             {item.topics.filter((x) => TOPIC_LABEL[x]).slice(0, 3).map((x) => (
-              <span key={x} className="rounded-full bg-surface-3 px-2 py-0.5 text-[12.5px] font-medium text-ink">
+              <span key={x} className="rounded-full bg-surface-3 px-2 py-0.5 text-[0.78125rem] font-medium text-ink">
                 {t(TOPIC_LABEL[x])}
               </span>
             ))}

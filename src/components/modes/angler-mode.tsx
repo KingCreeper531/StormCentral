@@ -30,7 +30,7 @@ const BITE_COLOR = "var(--color-series-3)";
 const BAND_MAJOR = "color-mix(in srgb, var(--color-ink) 16%, transparent)";
 const BAND_MINOR = "color-mix(in srgb, var(--color-ink) 7%, transparent)";
 
-const CHIP = "inline-flex items-center rounded-[4px] border px-1.5 py-px text-[12.5px] font-medium";
+const CHIP = "inline-flex items-center rounded-[4px] border px-1.5 py-px text-[0.78125rem] font-medium";
 
 const EVENT_LABEL: Record<SolunarPeriod["event"], string> = {
   transit: "Overhead",
@@ -148,7 +148,7 @@ function BiteNow({ bite }: { bite: BiteIndex }) {
     <Section title={t("Bite index")} subtitle={t("Current hour")}>
       <div className="@container">
         <div className="grid grid-cols-1 gap-4 @min-[24rem]:grid-cols-[minmax(min-content,9rem)_minmax(0,1fr)] @min-[24rem]:gap-6">
-          <ScoreReadout score={bite.score} color={BITE_COLOR} label={t("Bite index")} caption={<p className="text-[15px] font-semibold text-ink">{t(bite.label)}</p>} />
+          <ScoreReadout score={bite.score} color={BITE_COLOR} label={t("Bite index")} caption={<p className="text-[0.9375rem] font-semibold text-ink">{t(bite.label)}</p>} />
           <div className="min-w-0">
             <p className="note">{t("Main factors")}</p>
             <ul className="mt-1 divide-y divide-line">
@@ -193,7 +193,7 @@ function Solunar({ solunar, now, timeZone }: { solunar: SolunarForecast; now: nu
       <div className="flex items-center gap-4">
         <MoonDisc fraction={moon.fraction} waxing={moon.waxing} size={56} />
         <div className="min-w-0">
-          <p className="text-[15px] leading-5 font-semibold text-ink">{sentence(t(moon.name))}</p>
+          <p className="text-[0.9375rem] leading-5 font-semibold text-ink">{sentence(t(moon.name))}</p>
           <p className="note tabular">
             {t("{pct}% illuminated, day {day} of the cycle", { pct: Math.round(moon.fraction * 100), day: moon.age.toLocaleString(t.locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) })}
           </p>
@@ -279,7 +279,7 @@ function Barometer({ f, now }: { f: Forecast; now: number }) {
           <p className="note">{t("Now")}</p>
           <p className="mt-0.5 flex items-baseline gap-1.5">
             <span className={FIGURE_2}>{fmt.pressure(f.current.pressureMsl, false)}</span>
-            <span className="text-[15px] text-ink-2">{fmt.units.pressure}</span>
+            <span className="text-[0.9375rem] text-ink-2">{fmt.units.pressure}</span>
           </p>
         </div>
         <Figure label={t("3 h change")} value={tend ? fmt.pressureDelta(tend.delta3h) : "—"} sub={tend ? sentence(t(tend.term)) : undefined} className="shrink-0 text-right" />

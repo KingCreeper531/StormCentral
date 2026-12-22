@@ -32,7 +32,7 @@ function QueueItem({ item, now }: { item: QueueItemDto; now: number }) {
   return (
     <article className="space-y-3 py-4 first:pt-0 last:pb-0" aria-label={t("{kind} by {name}", { kind: t(KIND[item.type]), name: a.displayName })}>
       <header className="flex flex-wrap items-center gap-x-2 gap-y-1 note">
-        <span className="rounded-[4px] border border-line px-1.5 py-px text-[12.5px] font-medium text-ink-2">{t(KIND[item.type])}</span>
+        <span className="rounded-[4px] border border-line px-1.5 py-px text-[0.78125rem] font-medium text-ink-2">{t(KIND[item.type])}</span>
         <span>{t.plural(item.flags.length, "{n} report, first {time}", "{n} reports, first {time}", { time: timeAgo(item.firstFlaggedAt, now, t) })}</span>
         {item.hidden && (
           <span className="inline-flex items-center gap-1 text-ink-2">
@@ -52,7 +52,7 @@ function QueueItem({ item, now }: { item: QueueItemDto; now: number }) {
             <span className="text-ink-2">@{a.username}</span>
             {item.createdAt != null && item.type !== "user" && <span className="note">, {t("posted {time}", { time: timeAgo(item.createdAt, now, t) })}</span>}
           </p>
-          {a.suspendedUntil != null && <p className="text-[13.5px] text-nogo">{suspensionText(a.suspendedUntil, t)}</p>}
+          {a.suspendedUntil != null && <p className="text-[0.84375rem] text-nogo">{suspensionText(a.suspendedUntil, t)}</p>}
           {item.body ? (
             <p className="mt-1 text-sm leading-relaxed break-words whitespace-pre-wrap text-ink">{item.body}</p>
           ) : (

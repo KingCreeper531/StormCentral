@@ -7,7 +7,7 @@ import { compassPoint } from "@/lib/geo";
 import { useFormat } from "@/hooks/use-format";
 import { useT } from "@/lib/i18n/use-t";
 import type { TrackLine } from "@/lib/opening-tracks";
-import { MAX_TRACKS, mainTracks } from "@/lib/opening-tracks";
+import { MAX_TRACKS, mainTracks, saidByLead } from "@/lib/opening-tracks";
 import { cn } from "@/lib/utils";
 import { EstimateArrowIcon, StormMarkIcon } from "../map/layers/mark-icons";
 import { Skeleton } from "../ui/misc";
@@ -107,9 +107,7 @@ export function StormTracking({
   const shown = all ? m.tracks : mainTracks(m.tracks, max);
   const more = m.tracks.length - shown.length;
   const waiting = m.trackStatus === "loading" && !!m.opening.warning;
-  // The only storm leads the page: it said all of this already.
-  const said = m.opening.kind === "storm" && m.tracks.length === 1 && m.tracks[0]!.storm === m.opening.storm?.storm;
-  if (said || (!m.tracks.length && !m.trackNote && !waiting)) return null;
+  if (saidByLead(m.opening, m.tracks) || (!m.tracks.length && !m.trackNote && !waiting)) return null;
   const arrow = m.tracks.length > 0 && mapped;
 
   const list = m.tracks.length ? (

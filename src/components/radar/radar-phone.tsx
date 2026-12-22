@@ -8,6 +8,7 @@ import { useMediaQuery } from "@/hooks/use-media-query";
 import type { OpeningModel } from "@/hooks/use-opening";
 import { eventName } from "@/lib/i18n/nws-events";
 import { useT } from "@/lib/i18n/use-t";
+import { saidByLead } from "@/lib/opening-tracks";
 import { cn } from "@/lib/utils";
 import { CheckLine, StormTracking } from "../opening";
 import { Sheet, TOUCH_HANDLE_EXTRA, type Detent } from "../ui/sheet";
@@ -50,6 +51,8 @@ export interface PhoneSheetProps {
   onBack: () => void;
   actions: PanelActions;
   detent: Detent;
+  /** The time bar lies under the sheet at rest: its play button is here then. */
+  barCovered: boolean;
   onDetent: (d: Detent) => void;
   /** Opens the sheet on the tabs. */
   onOpen: (tab?: PanelTab) => void;
@@ -60,8 +63,9 @@ export interface PhoneSheetProps {
  * Phones: at rest the sheet shows the next two storm times (or the selection, the nearest warning, or that there's
  * none) and the Layers button; open, it has the tabs or the detail of what's selected.
  */
-export function PhoneSheet({ data: d, opening, mapped, items, tab, onTab, selection, detail, tabsInFront, onBack, actions, detent, onDetent, onOpen, onLayout }: PhoneSheetProps) {
+export function PhoneSheet({ data: d, opening, mapped, items, tab, onTab, selection, detail, tabsInFront, onBack, actions, detent, barCovered, onDetent, onOpen, onLayout }: PhoneSheetProps) {
   const t = useT();
+  const { loop } = useLoop();
   const coarse = useMediaQuery("(pointer: coarse)");
   // The sheet at rest is as tall as its handle and what's under it, whatever the text size.
   const [peekRef, peekH] = useHeight<HTMLDivElement>();
@@ -78,15 +82,18 @@ export function PhoneSheet({ data: d, opening, mapped, items, tab, onTab, select
   const peek = (
     <div ref={measure} className="flex items-center gap-1 pr-2">
       <Peek data={d} opening={opening} mapped={mapped} detail={detail} actions={actions} onOpen={onOpen} />
-      <button
-        type="button"
-        aria-label={t("Radar & layers")}
-        onClick={() => onOpen("radar")}
-        className="flex min-h-14 w-[60px] shrink-0 flex-col items-center justify-center gap-1 rounded-[9px] text-[min(0.75rem,16px)] leading-[1.17] font-medium text-ink transition-colors hover:bg-surface-3"
-      >
-        <Layers className="size-[22px]" aria-hidden />
-        {t("Layers")}
-      </button>
+      <div className="flex shrink-0 flex-col items-center gap-1 min-[480px]:flex-row min-[480px]:gap-2">
+        {barCovered && <PlayButton loop={loop} className="size-11" iconClass="size-[21px]" />}
+        <button
+          type="button"
+          aria-label={t("Radar & layers")}
+          onClick={() => onOpen("radar")}
+          className="flex min-h-14 min-w-[60px] flex-col items-center justify-center gap-1 rounded-[9px] text-[min(0.75rem,16px)] leading-[1.17] font-medium text-ink transition-colors hover:bg-surface-3"
+        >
+          <Layers className="size-[22px]" aria-hidden />
+          {t("Layers")}
+        </button>
+      </div>
     </div>
   );
   const open = showDetail ? (
@@ -95,8 +102,7 @@ export function PhoneSheet({ data: d, opening, mapped, items, tab, onTab, select
     </DetailHeader>
   ) : (
     <div className="flex items-center gap-1">
-      {/* The names fade out at both ends of the row: there are more to that side. */}
-      <PanelTabs items={items} value={tab} onChange={onTab} className="flex-1 gap-x-2.5 [mask-image:linear-gradient(to_right,transparent,black_14px,black_calc(100%-14px),transparent)]" />
+      <PanelTabs items={items} value={tab} onChange={onTab} className="flex-1" />
       <HeaderTransport timeZone={d.timeZone} brief />
     </div>
   );
@@ -112,7 +118,7 @@ export function PhoneSheet({ data: d, opening, mapped, items, tab, onTab, select
     >
       {showDetail && (
         <DetailBox active={detail} scrollBack>
-          <SelectionDetail active={detail} data={d} />
+          <SelectionDetail active={detail} data={d} opening={opening} />
         </DetailBox>
       )}
       {/* Kept while a detail is in front, so the way back leads to the same row. */}
@@ -139,7 +145,7 @@ function Peek({ data: d, opening, mapped, detail, actions, onOpen }: Pick<PhoneS
   const top = ranked[0];
 
   // Also when a storm warning leads and there's no time to give: the slab has said which warning, the sheet says that.
-  if (!detail && !d.archived && (opening.tracks.length > 0 || opening.trackNote)) {
+  if (!detail && !d.archived && !saidByLead(opening.opening, opening.tracks) && (opening.tracks.length > 0 || opening.trackNote)) {
     return (
       // Close under the sheet's handle, which still takes a press that lands beside the words.
       <div className="pointer-events-none -mt-[13px] min-w-0 flex-1 [&_button]:pointer-events-auto">

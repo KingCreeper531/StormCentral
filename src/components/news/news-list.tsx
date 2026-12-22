@@ -49,7 +49,7 @@ export function NewsList() {
                 aria-pressed={active}
                 onClick={() => setTopic(x.id)}
                 className={cn(
-                  "min-h-8 rounded-full border px-3 text-[13px] font-medium transition-colors pointer-coarse:min-h-11 pointer-coarse:min-w-11",
+                  "min-h-8 rounded-full border px-3 text-[0.8125rem] font-medium transition-colors pointer-coarse:min-h-11 pointer-coarse:min-w-11",
                   active ? "border-accent bg-surface-3 text-ink" : "border-line text-ink-2 hover:bg-surface-2 hover:text-ink",
                 )}
               >
@@ -115,12 +115,12 @@ function NewsCard({ item, now }: { item: NewsItem; now: number }) {
           <ExternalLink className="ml-auto size-3.5 shrink-0 opacity-60 group-hover:opacity-100" aria-hidden />
         )}
       </p>
-      <h2 className="mt-1 text-base leading-[22px] font-[650] tracking-[-0.01em] text-ink group-hover:underline sm:text-[17px]">{item.title}</h2>
-      {item.summary && <p className="mt-1.5 line-clamp-2 text-[14.5px] leading-[21px] text-ink-2">{item.summary}</p>}
+      <h2 className="mt-1 text-base leading-[1.375rem] font-[650] tracking-[-0.01em] text-ink group-hover:underline sm:text-[1.0625rem]">{item.title}</h2>
+      {item.summary && <p className="mt-1.5 line-clamp-2 text-[0.90625rem] leading-[1.3125rem] text-ink-2">{item.summary}</p>}
       {item.topics.some((x) => TOPIC_LABEL[x]) && (
         <p className="mt-2 flex flex-wrap gap-1">
           {item.topics.filter((x) => TOPIC_LABEL[x]).slice(0, 3).map((x) => (
-            <span key={x} className="rounded-full bg-surface-3 px-2 py-0.5 text-[12.5px] font-medium text-ink">
+            <span key={x} className="rounded-full bg-surface-3 px-2 py-0.5 text-[0.78125rem] font-medium text-ink">
               {t(TOPIC_LABEL[x])}
             </span>
           ))}

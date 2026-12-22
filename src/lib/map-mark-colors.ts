@@ -85,7 +85,7 @@ export function placeDot(accent: string, ink: string, frame: string): string {
   return frame;
 }
 
-/** From the page's computed colours; a token that isn't there falls back to the built-in frame. */
+/** From the page's computed colours. A token that isn't there falls back to the built-in frame, and so do both when they can't be told apart. */
 export function markColors(read: { frame?: string; ink?: string; accent?: string }): MarkColors {
   const pick = (css: string | undefined, fallback: string) => {
     const c = css ? parseColor(css) : null;
@@ -93,6 +93,7 @@ export function markColors(read: { frame?: string; ink?: string; accent?: string
   };
   const frame = pick(read.frame, BUILT_IN_MARKS.frame);
   const ink = pick(read.ink, BUILT_IN_MARKS.ink);
+  if (contrast(frame, ink) < MARK_CONTRAST) return BUILT_IN_MARKS;
   return { frame, ink, dot: placeDot(pick(read.accent, BUILT_IN_MARKS.dot), ink, frame) };
 }
 

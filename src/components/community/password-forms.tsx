@@ -66,7 +66,7 @@ export function ForgotPasswordForm() {
   return (
     <div className={CARD}>
       <h1 className={PAGE_TITLE}>{t("Reset your password")}</h1>
-      <p className="mt-1.5 text-[14.5px] leading-[21px] text-ink-2">{t("Enter the email you signed up with and we'll send you a link to choose a new password.")}</p>
+      <p className="mt-1.5 text-[0.90625rem] leading-[1.3125rem] text-ink-2">{t("Enter the email you signed up with and we'll send you a link to choose a new password.")}</p>
       {sent ? (
         <div className="mt-5">
           <Done>{t("If an account uses that email, a reset link is on its way. It works once, for 30 minutes. Check your spam folder too.")}</Done>
@@ -117,7 +117,7 @@ export function ResetPasswordForm() {
     return (
       <div className={CARD}>
         <h1 className={PAGE_TITLE}>{t("Reset link missing")}</h1>
-        <p className="mt-1.5 text-[14.5px] leading-[21px] text-ink-2">{t("Open the link from your email again, or ask for a new one.")}</p>
+        <p className="mt-1.5 text-[0.90625rem] leading-[1.3125rem] text-ink-2">{t("Open the link from your email again, or ask for a new one.")}</p>
         <Link href="/forgot-password" className={cn(TEXT_LINK, "mt-3")}>
           {t("Send a new reset link")}
         </Link>
@@ -128,7 +128,7 @@ export function ResetPasswordForm() {
   return (
     <div className={CARD}>
       <h1 className={PAGE_TITLE}>{t("Choose a new password")}</h1>
-      <p className="mt-1.5 text-[14.5px] leading-[21px] text-ink-2">{t("You'll be signed in here and signed out on your other devices.")}</p>
+      <p className="mt-1.5 text-[0.90625rem] leading-[1.3125rem] text-ink-2">{t("You'll be signed in here and signed out on your other devices.")}</p>
       <form
         className="mt-5 space-y-4"
         noValidate

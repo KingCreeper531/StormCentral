@@ -35,7 +35,7 @@ function AccountRoles({ info }: { info: RoleInfoDto }) {
     <div className="mt-4 rounded-[var(--radius-control)] border border-line p-3">
       <p className="text-sm font-medium text-ink">
         {info.displayName} <span className="font-normal text-ink-2">@{info.username}</span>
-        {info.builtIn.developer && <span className="ml-2 rounded-[4px] border border-line px-1.5 py-px text-[12.5px] text-ink-2">{t("Developer")}</span>}
+        {info.builtIn.developer && <span className="ml-2 rounded-[4px] border border-line px-1.5 py-px text-[0.78125rem] text-ink-2">{t("Developer")}</span>}
       </p>
       <ul className="mt-2 divide-y divide-line">
         {[...GRANTABLE_ROLES].reverse().map((role) => {
@@ -70,7 +70,7 @@ function AccountRoles({ info }: { info: RoleInfoDto }) {
         </p>
       )}
       {change.error && (
-        <p role="alert" className="mt-2 text-[13.5px] text-nogo">
+        <p role="alert" className="mt-2 text-[0.84375rem] text-nogo">
           {errorText(t, change.error.message)}
         </p>
       )}
@@ -165,7 +165,7 @@ export function RolesPanel() {
         <p className="text-sm text-ink-2">{t("No roles given in the app yet.")}</p>
       )}
       {remove.error && (
-        <p role="alert" className="mt-2 text-[13.5px] text-nogo">
+        <p role="alert" className="mt-2 text-[0.84375rem] text-nogo">
           {errorText(t, remove.error.message)}
         </p>
       )}

@@ -56,7 +56,7 @@ export function ScoreReadout({
     <div className="min-w-0">
       <p className="flex items-baseline gap-1.5">
         <span className={LEAD_FIGURE}>{Math.round(score)}</span>
-        <span className="text-[15px] text-ink-2">/ {max}</span>
+        <span className="text-[0.9375rem] text-ink-2">/ {max}</span>
       </p>
       <Meter value={score} max={max} color={color} label={label} ticks={[25, 50, 75].map((t) => (t / 100) * max)} className="mt-3" />
       {caption && <div className="mt-2.5">{caption}</div>}

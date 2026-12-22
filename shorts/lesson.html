@@ -677,7 +677,7 @@ function productMenu(u) {
   if (!groups.length) return;
   const a = easeOut(seg(u, 0.8, 1.4));
   const x = VIEW.x + VIEW.w - 600, y = VIEW.y + 80, w = 570;
-  const rows = groups.map((g) => ({ head: g.group, line: g.items.map((s) => s.split(" · ")[0]).join(" · ") }));
+  const rows = groups.map((g) => ({ head: g.group, line: g.items.map((s) => s.split(/ · |: /)[0]).join(" · ") }));
   const lines = rows.map((r) => wrap(r.line, w - 48, 24, 600));
   const h = 40 + lines.reduce((n, l) => n + 44 + l.length * 32, 0);
   ctx.save(); ctx.globalAlpha = a;

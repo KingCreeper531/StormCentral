@@ -23,6 +23,9 @@ import { WarningsTab } from "./warnings-tab";
  * Reports 5, Warnings 1, Storms, Layers, Chasers: in one row that scrolls sideways when the names are longer than
  * the panel. Tab stops at the active one; the arrow keys move between them.
  */
+/** The names fade out at both ends of the row: there are more to that side. */
+const FADE = "[mask-image:linear-gradient(to_right,transparent,black_14px,black_calc(100%-14px),transparent)]";
+
 export function PanelTabs({ items, value, onChange, className }: { items: PanelTabItem[]; value: PanelTab; onChange: (v: PanelTab) => void; className?: string }) {
   const t = useT();
   const row = useRef<HTMLDivElement>(null);
@@ -41,7 +44,7 @@ export function PanelTabs({ items, value, onChange, className }: { items: PanelT
       role="tablist"
       aria-label={t("Warnings and layers")}
       onKeyDown={(e) => onRovingKey(e, "tab")}
-      className={cn("no-scrollbar relative flex min-w-0 justify-between gap-x-3.5 overflow-x-auto px-4 [--focus-offset:-3px] md:gap-x-[3px] md:pr-2.5 md:pl-6 lg:gap-x-1.5 lg:pr-3 xl:pr-6", className)}
+      className={cn("no-scrollbar relative flex min-w-0 justify-between gap-x-2.5 overflow-x-auto px-4 [--focus-offset:-3px] md:pr-3.5 md:pl-6 xl:pr-6", FADE, className)}
     >
       {items.map((i) => {
         const on = i.value === value;
@@ -55,7 +58,7 @@ export function PanelTabs({ items, value, onChange, className }: { items: PanelT
             onClick={() => onChange(i.value)}
             className={cn(
               "min-h-[42px] shrink-0 border-y-[3px] border-transparent py-1 text-[0.84375rem] md:max-lg:text-[0.78125rem] md:max-lg:tracking-[-0.01em] leading-tight font-medium whitespace-nowrap tabular transition-colors pointer-coarse:min-h-11",
-              on ? "border-b-accent font-[650] text-ink" : "text-ink-2 hover:text-ink",
+              on ? "border-b-accent font-[650] text-ink" : "text-ink-2 hover:text-ink forced-colors:border-[Canvas]",
             )}
           >
             {i.label}

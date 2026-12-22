@@ -89,7 +89,7 @@ export function PageHead({
         <h1 className={cn(PAGE_TITLE, "flex-1")}>{title}</h1>
         {children && (
           <div className="w-full sm:order-3">
-            <div className="max-w-[68ch] text-[14.5px] leading-[21px] text-ink-2">{children}</div>
+            <div className="max-w-[68ch] text-[0.90625rem] leading-[1.3125rem] text-ink-2">{children}</div>
           </div>
         )}
         {action && <div className="sm:order-2">{action}</div>}
@@ -97,12 +97,12 @@ export function PageHead({
     </header>
   );
 }
-export const PAGE_TITLE = "min-w-0 text-[26px] leading-8 font-[650] tracking-[-0.02em] text-ink";
+export const PAGE_TITLE = "min-w-0 text-[1.625rem] leading-8 font-[650] tracking-[-0.02em] text-ink";
 
 /** The one large figure a section opens with (the temperature on Daily, a score). */
-export const LEAD_FIGURE = "display-num text-[56px] leading-[52px] font-semibold tracking-[-0.045em] text-ink tabular";
+export const LEAD_FIGURE = "display-num text-[3.5rem] leading-[3.25rem] font-semibold tracking-[-0.045em] text-ink tabular";
 /** A smaller one, where a section holds more than the figure. */
-export const FIGURE_2 = "display-num text-[34px] leading-9 font-semibold tracking-[-0.03em] text-ink tabular";
+export const FIGURE_2 = "display-num text-[2.125rem] leading-9 font-semibold tracking-[-0.03em] text-ink tabular";
 
 /** A row of `<Figure>`s of equal width. With very large text the last ones go on the next row. */
 export const FIGURES = "flex flex-wrap gap-3 *:min-w-min *:flex-1";
@@ -112,7 +112,7 @@ export function Figure({ label, value, sub, className }: { label: React.ReactNod
   return (
     <div className={cn("min-w-0", className)}>
       <p className="note">{label}</p>
-      <p className="text-[21px] leading-[27px] font-[650] tracking-[-0.01em] text-ink tabular">{value}</p>
+      <p className="text-[1.3125rem] leading-[1.6875rem] font-[650] tracking-[-0.01em] text-ink tabular">{value}</p>
       {sub && <p className="note tabular">{sub}</p>}
     </div>
   );

@@ -127,6 +127,8 @@ export const commentSchema = z.object({
   body: z.string().trim().min(1).max(500),
 });
 
+/** The most posts one answer for a part of the map has. */
+export const MAX_VIEW_POSTS = 300;
 export const MAX_IMAGE_BYTES = 2.5 * 1024 * 1024;
 
 /* ---------- Blocking and moderation ---------- */

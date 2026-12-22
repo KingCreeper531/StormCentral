@@ -8,6 +8,7 @@ import { WarningFramer, type FramedView } from "@/lib/map-framer";
 import { WIDE_ZOOM } from "@/lib/map-framing";
 import type { Insets } from "@/lib/map-labels";
 import type { StormMark } from "@/lib/map-marks";
+import { useAppStore } from "@/store/app-store";
 
 const NONE: readonly StormMark[] = [];
 const NO_PADDING: Partial<Insets> = {};
@@ -59,18 +60,20 @@ export function useWarningFrame({
     return () => framer.detach();
   }, [map, movable, framer]);
 
+  const travelling = useAppStore((s) => s.location.source === "gps");
   const { lat, lon } = place;
   useEffect(() => {
     framer.update({
       alert: alert ? { id: alert.id, references: alert.references, geometry: alert.geometry } : null,
       place: { lat, lon },
+      travelling,
       marks,
       now,
       padding,
       openingZoom,
       enabled,
     });
-  }, [framer, map, alert, lat, lon, marks, now, padding, openingZoom, enabled]);
+  }, [framer, map, alert, lat, lon, travelling, marks, now, padding, openingZoom, enabled]);
 
   return useMemo(() => ({ view, showWide: framer.showWide, showWarning: framer.showWarning, touched: framer.touched }), [view, framer]);
 }

@@ -100,16 +100,17 @@ function SiteSource({ product, site, tilt, frameCount, onFeed }: SourceProps) {
   const chosen = tilts.find((x) => x.prefix === tilt) ?? tilts[0] ?? null;
   const code = iemTilts.find((x) => x.prefix === "N0")?.code ?? `N0${FAMILIES[family].letters[0]}`;
   const loop = useRadarLoop({ site, product: letter ? `N0${FAMILIES[family].letters[0]}` : (chosen?.code ?? code), frameCount, speed: 1, crossfade: false, autoplay: false });
+  const { frames } = loop.drawn;
   useReport(onFeed, {
-    frames: loop.frames,
+    frames,
     family,
     tilts,
     tilt: chosen,
     source: loop.sourceLabel ? `NOAA ${loop.sourceLabel}` : `IEM ${site} ${chosen?.code ?? code}`,
-    loading: loop.isLoading,
-    empty: !loop.isLoading && !loop.frames.length,
+    loading: loop.isLoading && !frames.length,
+    empty: !loop.isLoading && !frames.length,
     // IEM listed the site's products and this family isn't among them.
-    missing: !letter && !!available && !iemTilts.length && !loop.frames.length,
+    missing: !letter && !!available && !iemTilts.length && !frames.length,
   });
   return null;
 }
@@ -374,14 +375,15 @@ function ServerSource({ product, frameCount, onFeed }: SourceProps) {
 
 function MosaicSource({ frameCount, onFeed, until = null }: SourceProps) {
   const loop = useRadarLoop({ site: null, product: "N0Q", frameCount, speed: 1, crossfade: false, autoplay: false, archiveEnd: until });
+  const { frames } = loop.drawn;
   useReport(onFeed, {
-    frames: loop.frames,
+    frames,
     family: "reflectivity",
     tilts: noTilts,
     tilt: null,
     source: loop.sourceLabel ? `NOAA ${loop.sourceLabel}` : "IEM national mosaic",
-    loading: loop.isLoading,
-    empty: !loop.isLoading && !loop.frames.length,
+    loading: loop.isLoading && !frames.length,
+    empty: !loop.isLoading && !frames.length,
   });
   return null;
 }

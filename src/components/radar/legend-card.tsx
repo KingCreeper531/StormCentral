@@ -59,10 +59,10 @@ export const ScaleWords = memo(function ScaleWords({ family, className }: { fami
           <span key={s.value} className={cn("flex-1", i > 0 && words.some(([at]) => at === i) && "border-l-2 border-[var(--color-canvas)]")} style={{ background: s.color }} />
         ))}
       </div>
-      {/* Each word starts under its first colour and has the room up to the next one. */}
-      <div className="mt-[3px] grid text-[min(0.8125rem,18px,4.25cqi)] leading-[1.25] font-[550] text-ink" style={{ gridTemplateColumns: words.map(([at], i) => `minmax(0,${(words[i + 1]?.[0] ?? stops.length) - at}fr)`).join(" ") }}>
-        {words.map(([at, w, translated]) => (
-          <span key={at} className={cn("truncate", at > 0 && "pl-px")}>
+      {/* Each word starts under its first colour, or a little on where the word before needs the room; enlarged text goes on to a second line. */}
+      <div className="mt-[3px] flex flex-wrap text-[min(0.8125rem,18px,4.25cqi)] leading-[1.25] font-[550] text-ink">
+        {words.map(([at, w, translated], i) => (
+          <span key={at} className={cn("basis-0 whitespace-nowrap", at > 0 && "pl-px", i < words.length - 1 && "pr-1")} style={{ flexGrow: (words[i + 1]?.[0] ?? stops.length) - at }}>
             {t.lang === "en" ? w : t(translated ?? w)}
           </span>
         ))}
@@ -108,7 +108,7 @@ export const ProductSwitch = memo(function ProductSwitch({ product, archived, on
             onClick={() => onChange(isSite || x.family === "reflectivity" ? { family: x.family } : { source: "site", family: x.family })}
             className={cn(
               "min-h-[50px] min-w-0 grow basis-auto px-1.5 py-1.5 @max-[359px]:px-0.5 @max-[359px]:text-[min(0.78125rem,15px)] text-center text-[min(0.875rem,17px)] leading-[1.286] font-semibold whitespace-nowrap text-ink transition-colors first:rounded-tl-[8px] last:rounded-tr-[8px] hover:bg-surface-3/60 disabled:opacity-45 disabled:hover:bg-transparent",
-              on && "bg-(--map-card-on) font-[650] hover:bg-(--map-card-on)",
+              on && "bg-(--map-card-on) font-[650] hover:bg-(--map-card-on) forced-colors:underline",
             )}
           >
             <span className="block truncate">{t(x.name)}</span>
@@ -186,10 +186,12 @@ function Credits({ map }: { map: MlMap | null }) {
   useEffect(() => {
     if (!map || !host.current) return;
     const control = new AttributionControl({ compact: false });
-    host.current.append(control.onAdd(map));
+    const credits = control.onAdd(map);
+    host.current.append(credits);
     return () => {
-      // The map may be gone already (a theme switch builds a new one).
+      // The map may be gone already (a theme switch builds a new one): then its line still has to go.
       if (mapAlive(map)) control.onRemove();
+      credits.remove();
     };
   }, [map]);
   return (

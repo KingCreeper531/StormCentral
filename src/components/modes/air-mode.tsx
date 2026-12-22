@@ -216,7 +216,7 @@ export function AirMode() {
                 <p className={LEAD_FIGURE}>{aqi != null ? Math.round(aqi) : "—"}</p>
                 {cat && (
                   <div className="min-w-0">
-                    <p className="flex items-center gap-2 text-[15px] leading-5 font-semibold text-ink">
+                    <p className="flex items-center gap-2 text-[0.9375rem] leading-5 font-semibold text-ink">
                       <span className="size-2.5 shrink-0 rounded-[2px]" style={{ background: cat.color }} aria-hidden />
                       {t(cat.label)}
                     </p>
@@ -225,7 +225,7 @@ export function AirMode() {
                 )}
               </div>
               {aqi != null && cat && <Meter value={Math.min(aqi, 300)} max={300} color={cat.color} ticks={AQI_TICKS} label={t("US AQI")} className="mt-3" />}
-              {cat && <p className="mt-3 text-[14.5px] leading-[21px] text-ink-2">{t(cat.advice)}</p>}
+              {cat && <p className="mt-3 text-[0.90625rem] leading-[1.3125rem] text-ink-2">{t(cat.advice)}</p>}
 
               {(view.best || view.peak) && (
                 <div className="mt-3 divide-y divide-line border-t border-line">
@@ -380,7 +380,7 @@ export function AirMode() {
                       <span className="truncate text-ink-2">{t(p.label)}</span>
                       <span className="text-right font-semibold text-ink tabular">{v != null ? Math.round(v) : "—"}</span>
                       {lvl ? (
-                        <span className="inline-flex items-center gap-1.5 justify-self-start rounded-[4px] border border-line px-1.5 py-px text-[12.5px] font-medium text-ink-2">
+                        <span className="inline-flex items-center gap-1.5 justify-self-start rounded-[4px] border border-line px-1.5 py-px text-[0.78125rem] font-medium text-ink-2">
                           <span className="size-2 shrink-0 rounded-[1px]" style={{ background: LEVEL_SWATCH[lvl] }} aria-hidden />
                           {sentence(t(lvl))}
                         </span>

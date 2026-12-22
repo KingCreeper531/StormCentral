@@ -64,7 +64,7 @@ export function FlightWindows({ hours, timeZone }: { hours: FlightHour[]; timeZo
                   className={cn(
                     "mt-1.5 text-[11.5px] leading-none whitespace-nowrap tabular",
                     k === 0 ? "font-semibold text-ink" : "text-ink-2",
-                    k % 3 !== 0 && "invisible @min-[75em]:visible",
+                    k % 3 !== 0 && "invisible overflow-hidden @min-[75em]:visible @min-[75em]:overflow-visible",
                   )}
                 >
                   {hourLabel(k, hr.t)}

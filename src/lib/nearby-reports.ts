@@ -37,6 +37,9 @@ export function boxAround({ lat, lon }: LatLon, radiusKm: number): BBox {
   return { west: Math.max(-180, down(lon - dLon)), south: Math.max(-90, down(lat - dLat)), east: Math.min(180, up(lon + dLon)), north: Math.min(90, up(lat + dLat)) };
 }
 
+/** Whether one box lies wholly inside another. */
+export const holdsBox = (outer: BBox, inner: BBox) => outer.west <= inner.west && outer.south <= inner.south && outer.east >= inner.east && outer.north >= inner.north;
+
 const TITLE_MAX = 64;
 
 /** A post's first sentence as its title in a list, cut at a word when it's long. Empty for a post without words. */

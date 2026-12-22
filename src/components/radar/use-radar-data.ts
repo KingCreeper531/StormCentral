@@ -13,10 +13,11 @@ import { alertsUnknown, inEffect } from "@/lib/alerts";
 import { reportsInAlert, type AlertReports } from "@/lib/alert-reports";
 import type { WeatherAlert } from "@/lib/api/types";
 import { liveFor, liveIndex, type LiveChaserStream } from "@/lib/chaser-streams";
-import { distanceToGeometryKm, geometryContains, type BBox } from "@/lib/geo";
+import { MAX_VIEW_POSTS } from "@/lib/community";
+import { distanceToGeometryKm, geometryContains, type BBox, type LatLon } from "@/lib/geo";
 import type { StormReport } from "@/lib/feeds/storm-reports";
 import { useT } from "@/lib/i18n/use-t";
-import { boxAround, nearbyReports } from "@/lib/nearby-reports";
+import { boxAround, holdsBox, nearbyReports } from "@/lib/nearby-reports";
 import { iemSiteId } from "@/lib/radar/frames";
 import { FAMILIES, familiesAvailable, resolveTilts, siteProducts } from "@/lib/radar/products";
 import { getSite, nearestSites } from "@/lib/radar/site-utils";
@@ -52,6 +53,23 @@ function reportLookup(reports: StormReport[], now: number): (a: WeatherAlert) =>
     if (!r) cache.set(a.id, (r = reportsInAlert(a, reports, now)));
     return r;
   };
+}
+
+/** Posts this old are asked for again (useReportsInView). */
+const POSTS_MS = 2 * 60_000;
+
+/**
+ * The spotters' posts in view, and the ones near the place: the list keeps those while the map looks somewhere else.
+ * With the place's surroundings in view the first answer has them all, and there's no second request every time.
+ */
+function usePosts(bbox: BBox | null, loc: LatLon, radiusKm: number, on: boolean, now: number) {
+  const home = useMemo(() => boxAround(loc, radiusKm), [loc, radiusKm]);
+  const inView = useReportsInView(bbox, on);
+  const both = !!bbox && holdsBox(bbox, home) && (inView.data?.length ?? 0) < MAX_VIEW_POSTS;
+  const own = useReportsInView(home, on && !both);
+  // Just back from somewhere else, the view still has that place's posts.
+  const near = both && !(inView.isPlaceholderData && now - own.dataUpdatedAt < POSTS_MS) ? inView : own;
+  return { inView, near };
 }
 
 /** Which radar and product the loop shows, from the settings and what the radars actually have. */
@@ -123,6 +141,8 @@ export function useRadarData({ map, chasersOpen }: { map: MlMap | null; /** The 
   const local = useLocalAlerts();
   // An empty list then means "unknown", not "none".
   const warningsFailed = nationalFailed || (!archived && alertsUnknown(local, liveNow));
+  // The place's own list has what the national one can't place: warnings for a whole county or zone.
+  const warningsLoading = !national.data || (!archived && !local.data);
   // The location's own zone alerts are today's.
   const localAlerts = useMemo(() => (archived ? [] : inEffect(local.data?.alerts ?? [], liveNow)), [archived, local.data, liveNow]);
   const ranked = useMemo<RankedAlert[]>(() => {
@@ -143,10 +163,7 @@ export function useRadarData({ map, chasersOpen }: { map: MlMap | null; /** The 
   // Also feeds the spotter reports shown on each warning.
   const lsr = useStormReports(true, LSR_HOURS, archiveAt);
   const lsrList = useMemo(() => lsr.data?.reports ?? [], [lsr.data]);
-  const posts = useReportsInView(bbox, layers.showReports);
-  // The list keeps the place's own reports while the map looks somewhere else.
-  const home = useMemo(() => boxAround(loc, radiusKm), [loc, radiusKm]);
-  const nearPosts = useReportsInView(home, layers.showReports);
+  const { inView: posts, near: nearPosts } = usePosts(bbox, loc, radiusKm, layers.showReports, liveNow);
   const postList = useMemo(() => posts.data ?? [], [posts.data]);
   const nearby = useMemo(
     () => nearbyReports(layers.showStormReports ? lsrList : [], layers.showReports ? (nearPosts.data ?? []) : [], loc, { radiusKm, now, hours: LSR_HOURS }),
@@ -196,7 +213,7 @@ export function useRadarData({ map, chasersOpen }: { map: MlMap | null; /** The 
     setBbox,
     product,
     loopOptions,
-    alerts: { national, warnings, nationalFailed, warningsFailed, hazardsFailed, error: national.error ?? local.error, ranked, map: mapAlerts, all: allAlerts, reportsFor },
+    alerts: { national, warnings, nationalFailed, warningsFailed, warningsLoading, hazardsFailed, error: national.error ?? local.error, ranked, map: mapAlerts, all: allAlerts, reportsFor },
     outlook,
     lsr,
     lsrList,

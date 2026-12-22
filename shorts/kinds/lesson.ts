@@ -460,9 +460,9 @@ const professional: Lesson = {
         },
         {
           visual: screen("overview", "navPro", {}, "tools"),
-          caption: "Then pick it in the top bar, or press 6",
-          bullet: "Top bar, or the 6 key",
-          say: "Then choose Professional Mode in the top bar, or press 6 on your keyboard.",
+          caption: "Then pick it in the menu on the left, or press 6",
+          bullet: "Menu on the left, or the 6 key",
+          say: "Then choose Professional Mode in the menu on the left, or press 6 on your keyboard.",
         },
         {
           visual: screen("overview", "panes"),

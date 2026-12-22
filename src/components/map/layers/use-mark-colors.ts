@@ -12,12 +12,15 @@ let current: MarkColors = BUILT_IN_MARKS;
 let observer: MutationObserver | null = null;
 const listeners = new Set<() => void>();
 
-/** A token as the browser computes it: a probe resolves var() and color-mix(), which getPropertyValue leaves as text. */
+/**
+ * A token as the browser computes it: a probe resolves var() and color-mix(), which getPropertyValue leaves as text.
+ * Without `forced-color-adjust` a Windows contrast theme would give every token the one colour of its text.
+ */
 function computed(token: string): string | undefined {
   const root = document.documentElement;
   if (!getComputedStyle(root).getPropertyValue(token).trim()) return undefined;
   const probe = document.createElement("span");
-  probe.style.cssText = `display:none;color:var(${token})`;
+  probe.style.cssText = `display:none;forced-color-adjust:none;color:var(${token})`;
   root.append(probe);
   const color = getComputedStyle(probe).color;
   probe.remove();

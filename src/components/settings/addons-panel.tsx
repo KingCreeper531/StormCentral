@@ -255,7 +255,7 @@ function PluginRow({ p }: { p: InstalledPlugin }) {
                   disabled={!p.enabled}
                   onClick={() => setLayerVisible(p.id, l.id, !on)}
                   className={cn(
-                    "inline-flex min-h-8 items-center gap-1.5 rounded-full border px-3 text-[12.5px] transition-colors disabled:opacity-40 pointer-coarse:min-h-11",
+                    "inline-flex min-h-8 items-center gap-1.5 rounded-full border px-3 text-[0.78125rem] transition-colors disabled:opacity-40 pointer-coarse:min-h-11",
                     on ? "border-accent bg-surface-2 text-ink" : "border-line text-ink-2 hover:text-ink",
                   )}
                 >
@@ -330,7 +330,7 @@ function FeaturedPlugins() {
             <span className="min-w-0 flex-1">
               <span className="block text-sm font-medium text-ink">{p.name}</span>
               <span className="block note">{p.description}</span>
-              <span className="block truncate text-[12.5px] text-ink-2">{p.layers.map((l) => l.name).join(", ")}</span>
+              <span className="block truncate text-[0.78125rem] text-ink-2">{p.layers.map((l) => l.name).join(", ")}</span>
             </span>
             <Button size="sm" variant={added ? "ghost" : "secondary"} disabled={added} onClick={() => addPlugin(p)}>
               {added ? (

@@ -50,7 +50,7 @@ export function Toggle({ checked, onChange, label, hideLabel = false }: { checke
         aria-checked={checked}
         onClick={() => onChange(!checked)}
         className={cn(
-          "relative h-5 w-9 shrink-0 rounded-full transition-colors pointer-coarse:h-6 pointer-coarse:w-11",
+          "relative h-5 w-9 shrink-0 rounded-full transition-colors pointer-coarse:h-6 pointer-coarse:w-11 forced-colors:border",
           checked ? "bg-accent" : "bg-surface-3",
         )}
       >
@@ -58,8 +58,8 @@ export function Toggle({ checked, onChange, label, hideLabel = false }: { checke
         <span
           aria-hidden
           className={cn(
-            "absolute top-0.5 left-0.5 size-4 rounded-full bg-white transition-transform pointer-coarse:size-5",
-            checked ? "translate-x-4 pointer-coarse:translate-x-5" : "translate-x-0",
+            "absolute top-0.5 left-0.5 size-4 rounded-full transition-transform pointer-coarse:size-5 forced-colors:bg-[ButtonText]",
+            checked ? "translate-x-4 bg-surface-1 pointer-coarse:translate-x-5" : "translate-x-0 bg-white",
           )}
         />
       </button>

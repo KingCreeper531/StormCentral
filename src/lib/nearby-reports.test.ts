@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { PostDto } from "./community";
 import type { StormReport } from "./feeds/storm-reports";
-import { boxAround, nearbyReports, postTitle } from "./nearby-reports";
+import { boxAround, holdsBox, nearbyReports, postTitle } from "./nearby-reports";
 
 const NOW = Date.UTC(2026, 9, 14, 0, 35);
 const MIN = 60_000;
@@ -27,6 +27,13 @@ describe("boxAround", () => {
     const b = boxAround(PLACE, 100);
     expect(b.north).toBeGreaterThanOrEqual(PLACE.lat + 100 / 111);
     expect(b.west).toBeLessThanOrEqual(PLACE.lon - 100 / (111.3 * Math.cos((35.22 * Math.PI) / 180)));
+  });
+  it("fits in a view only when no side sticks out", () => {
+    const b = boxAround(PLACE, 100);
+    expect(holdsBox(b, b)).toBe(true);
+    expect(holdsBox({ west: -104, south: 32, east: -90, north: 38 }, b)).toBe(true);
+    for (const side of ["west", "south"] as const) expect(holdsBox({ ...b, [side]: b[side] + 0.1 }, b)).toBe(false);
+    for (const side of ["east", "north"] as const) expect(holdsBox({ ...b, [side]: b[side] - 0.1 }, b)).toBe(false);
   });
   it("stays on the globe", () => {
     expect(boxAround({ lat: 89, lon: 179 }, 500)).toMatchObject({ north: 90, east: 180 });

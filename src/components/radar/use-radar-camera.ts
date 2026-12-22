@@ -83,8 +83,8 @@ export function useRadarCamera(map: MlMap | null, padding: Padding, framed: bool
   }, [map, padding, request, framed]);
 
   const show = useCallback((bounds: Bounds, near = false) => setRequest((r) => ({ bounds, near, n: (r?.n ?? 0) + 1 })), []);
-  /** Centres the map on a point, at most `d` degrees to each side in view: closer in, it stays that close. */
-  const showPoint = useCallback((p: { lat: number; lon: number }, d = 0.6) => show([[p.lon - d, p.lat - d], [p.lon + d, p.lat + d]], true), [show]);
+  /** Centres the map on a point with `d` degrees to each side in view; `near`: closer in already, it stays that close. */
+  const showPoint = useCallback((p: { lat: number; lon: number }, { d = 0.6, near = true } = {}) => show([[p.lon - d, p.lat - d], [p.lon + d, p.lat + d]], near), [show]);
   const showArea = useCallback((g: PolygonalGeometry) => show(boundsOf(g)), [show]);
   return { showPoint, showArea };
 }

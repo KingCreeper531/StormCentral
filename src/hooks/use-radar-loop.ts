@@ -2,11 +2,12 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { hrrrFrames } from "@/lib/radar/hrrr";
-import { frameBudget, framesFromScans, iemSiteId, MOSAIC_SITE, mosaicOffsetFrames, type RadarFrame } from "@/lib/radar/frames";
+import { frameBudget, framesFromScans, iemSiteId, mayNameScans, MOSAIC_SITE, mosaicOffsetFrames, type RadarFrame } from "@/lib/radar/frames";
 import type { BufferStatus } from "@/lib/radar/layer-manager";
 import { crossfadeFor, frameDelayMs, nextPlayableIndex, stepIndex, type Speed } from "@/lib/radar/playback";
 import { useNowcast, type NowcastMap } from "./use-nowcast";
 import { useNoaaTimes, useRadarScans } from "./queries";
+import { useOnline } from "./use-online";
 import { noaaFrames, noaaLayerFor, noaaTilesUsable } from "@/lib/radar/noaa";
 
 export type RadarSource = "noaa" | "iem";
@@ -30,8 +31,13 @@ export interface RadarLoopOptions {
 }
 
 export interface RadarLoop {
+  /** What the time bar and the captions may name: empty while there's no radar picture behind the times. */
   frames: RadarFrame[];
   index: number;
+  /** The same loop for the map to draw, also when nothing of it has loaded (yet). */
+  drawn: { frames: RadarFrame[]; index: number };
+  /** Why there are no frames, when they can't be loaded. */
+  unavailable: "offline" | "failed" | null;
   playing: boolean;
   ready: boolean[];
   buffered: number;
@@ -61,6 +67,9 @@ export interface RadarLoop {
  */
 const onlyFailed = (q: { isError: boolean; data?: unknown; errorUpdateCount: number }) => q.isError || (!q.data && q.errorUpdateCount > 0);
 
+const NO_FRAMES: RadarFrame[] = [];
+const NOT_READY: boolean[] = [];
+
 /**
  * Drives a radar loop: scan index → immutable frames → playback clock.
  * The clock only advances onto frames whose tiles are buffered, so the
@@ -68,6 +77,7 @@ const onlyFailed = (q: { isError: boolean; data?: unknown; errorUpdateCount: num
  */
 export function useRadarLoop({ site, product, frameCount, speed, crossfade, autoplay = true, futureHours = 0, historyMinutes = 0, nowcast, archiveEnd = null }: RadarLoopOptions): RadarLoop {
   const archived = archiveEnd != null;
+  const online = useOnline();
   const isMosaic = site === null;
   const iemSite = isMosaic ? MOSAIC_SITE : iemSiteId(site);
   const iemProduct = isMosaic ? "N0Q" : product;
@@ -116,10 +126,10 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
     if (!useIem && noaaLayer && noaaList?.length) return noaaFrames(noaaLayer, noaaList, count, spanMs);
     // The feed may answer with a related code (N0U for N0G) when the preferred one has no scans.
     if (scanList?.length) return framesFromScans(scanList, iemSite, scans.data?.product ?? iemProduct, count, historyMinutes * 60_000);
-    // Rolling-offset mosaic needs no index — always available as a fallback.
-    if (usingFallback) return mosaicOffsetFrames(rolled ? new Date(rolled * 300_000) : new Date(), Math.min(count, 12));
+    // Rolling-offset mosaic needs no index — a fallback for as long as there's a connection.
+    if (usingFallback && online) return mosaicOffsetFrames(rolled ? new Date(rolled * 300_000) : new Date(), Math.min(count, 12));
     return [];
-  }, [useIem, noaaLayer, noaaList, spanMs, scanList, iemSite, iemProduct, count, usingFallback, rolled, scans.data?.product, historyMinutes]);
+  }, [useIem, noaaLayer, noaaList, spanMs, scanList, iemSite, iemProduct, count, usingFallback, online, rolled, scans.data?.product, historyMinutes]);
   const source: RadarSource = !useIem && live.length ? "noaa" : "iem";
   // Future frames follow the newest scan (which stands in for "now"); each new scan rebuilds them.
   const lastLive = live.at(-1)?.time ?? 0;
@@ -138,6 +148,7 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
   const [index, setIndexState] = useState(0);
   const [playing, setPlaying] = useState(autoplay);
   const [ready, setReady] = useState<boolean[]>([]);
+  const [pictures, setPictures] = useState<boolean | null>(null);
   const indexRef = useRef(index);
   const readyRef = useRef(ready);
   const framesRef = useRef(frames);
@@ -162,6 +173,7 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
   const onStatus = useCallback((s: BufferStatus) => {
     readyRef.current = s.ready;
     setReady(s.ready);
+    setPictures(s.pictures);
   }, []);
 
   // Playback clock (setTimeout chain: exact per-frame delays incl. last-frame dwell).
@@ -191,20 +203,29 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
     [setIndex],
   );
 
+  const drawn = useMemo(() => ({ frames, index: Math.min(index, Math.max(0, frames.length - 1)) }), [frames, index]);
+  const named = mayNameScans({ pictures, approximate: usingFallback, online });
+  const shown = named ? frames : NO_FRAMES;
+  // The clock's times wait for the first picture; with a connection it's either on its way or it fails.
+  const isLoading = online && (noaaPending || (useIem && scans.isLoading) || (!named && pictures == null && !ready.some(Boolean) && frames.length > 0));
+  const unavailable = shown.length || isLoading ? null : !online ? "offline" : frames.length ? "failed" : null;
+
   return {
-    frames,
-    index: Math.min(index, Math.max(0, frames.length - 1)),
-    playing,
-    ready,
-    buffered: ready.filter(Boolean).length,
+    frames: shown,
+    index: named ? drawn.index : 0,
+    drawn,
+    unavailable,
+    playing: playing && !unavailable,
+    ready: named ? ready : NOT_READY,
+    buffered: named ? ready.filter(Boolean).length : 0,
     crossfadeMs: crossfadeFor(speed, crossfade),
-    isLoading: noaaPending || (useIem && scans.isLoading),
+    isLoading,
     error: usingFallback || !useIem ? null : scans.error,
     usingFallback,
     source,
     sourceLabel: source === "noaa" && noaaLayer ? noaaLayer.label : null,
     product: scans.data?.product ?? iemProduct,
-    liveCount,
+    liveCount: named ? liveCount : 0,
     setIndex: (i) => {
       setPlaying(false);
       setIndex(i);
