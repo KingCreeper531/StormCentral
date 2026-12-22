@@ -5,7 +5,7 @@ import { Section, Sections } from "@/components/ui/section";
 import { TIERS } from "@/lib/community";
 import { useT } from "@/lib/i18n/use-t";
 
-const PROSE = "text-sm leading-[21px] text-ink-2";
+const PROSE = "text-sm leading-[1.3125rem] text-ink-2";
 
 /** Sentence with one emphasized word: `{x}` in the (translated) template becomes `word`. */
 function Emphasis({ template, word }: { template: string; word: string }) {
@@ -108,14 +108,14 @@ export function AboutDetails() {
   const t = useT();
   return (
     <details className="group border-line lg:hidden vivid:rounded-[var(--radius-panel)] vivid:border vivid:bg-surface-1">
-      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-[15px] font-semibold text-ink select-none vivid:px-4 [&::-webkit-details-marker]:hidden">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-[0.9375rem] font-semibold text-ink select-none vivid:px-4 [&::-webkit-details-marker]:hidden">
         {t("About the spotter network")}
         <ChevronDown className="size-4 shrink-0 text-ink-2 transition-transform group-open:rotate-180" aria-hidden />
       </summary>
       <div className="divide-y divide-line border-t border-line">
         {ABOUT.map(({ title, Body }) => (
           <section key={title} className="py-4 vivid:px-4">
-            <h2 className="mb-2 text-[15px] leading-5 font-semibold text-ink">{t(title)}</h2>
+            <h2 className="mb-2 text-[0.9375rem] leading-5 font-semibold text-ink">{t(title)}</h2>
             <Body />
           </section>
         ))}

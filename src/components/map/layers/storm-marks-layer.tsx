@@ -39,7 +39,7 @@ export function StormMarksLayer({
   area?: PolygonalGeometry | null;
   /** Edges of the map covered by the column, the player, the sheet… (px). */
   padding?: Partial<Insets>;
-  /** Report marks: covered only when there's nowhere better. */
+  /** Report marks and other storms' dots: covered only when there's nowhere better. */
   avoid?: readonly LatLon[];
   /** Off: the arrows alone. */
   labels?: boolean;

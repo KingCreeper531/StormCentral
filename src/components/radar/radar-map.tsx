@@ -4,6 +4,7 @@ import { memo, useMemo } from "react";
 import type { Map as MlMap } from "maplibre-gl";
 import { useFormat } from "@/hooks/use-format";
 import type { OpeningModel } from "@/hooks/use-opening";
+import { cellSeverity } from "@/lib/feeds/storm-parse";
 import type { Insets } from "@/lib/map-labels";
 import type { StormMark } from "@/lib/map-marks";
 import { COMMUNITY_ENABLED } from "@/lib/platform";
@@ -103,9 +104,13 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
   // The arrows are projected tracks too: "Projected storm tracks" in Layers hides both.
   const marks = broadcasting || !radar.showTracks ? NO_MARKS : opening.marks;
   const arrows = useMemo(() => new Set(marks.flatMap((m) => m.cell ?? [])), [marks]);
-  // The storms' words keep off the reports' signs, the spotters' as well as the official ones.
+  // The storms' words keep off the reports' signs, the spotters' as well as the official ones, and the other storms' dots.
   const posts = COMMUNITY_ENABLED && layers.showReports ? d.posts : null;
-  const signs = useMemo(() => [...(radar.showStormReports ? d.lsrList : []), ...(posts ?? [])], [radar.showStormReports, d.lsrList, posts]);
+  const cells = layers.showCells ? d.cellList : null;
+  const signs = useMemo(
+    () => [...(radar.showStormReports ? d.lsrList : []), ...(posts ?? []), ...(cells?.filter((c) => cellSeverity(c) > 0 && !arrows.has(c.id)) ?? [])],
+    [radar.showStormReports, d.lsrList, posts, cells, arrows],
+  );
   return (
     <MapView center={loc} zoom={product.isSite ? 7.5 : 6} allow3d controls={broadcasting} onViewChange={d.setBbox} onReady={onReady}>
       {radar.satelliteMap && <SatelliteMapLayer />}

@@ -97,7 +97,7 @@ const SpeedRow = memo(function SpeedRow({ speed, onSpeed, className }: { speed: 
           aria-checked={s === speed}
           tabIndex={s === speed ? 0 : -1}
           onClick={() => onSpeed(s)}
-          className={cn("h-[calc(30*var(--u))] rounded-[6px] px-[calc(9*var(--u))] tabular transition-colors hover:text-ink pointer-coarse:h-9", s === speed && "bg-surface-3 font-[650] text-ink")}
+          className={cn("h-[calc(30*var(--u))] rounded-[6px] px-[calc(9*var(--u))] tabular transition-colors hover:text-ink pointer-coarse:h-11 pointer-coarse:min-w-11", s === speed && "bg-surface-3 font-[650] text-ink")}
         >
           {s}×
         </button>
@@ -417,7 +417,7 @@ export function DesktopTimeBar({ columnWidth, speed, onSpeed, now, timeZone, arr
   const { loop } = useLoop();
   return (
     <div data-chrome className={cn("on-frame relative z-20 flex shrink-0 border-t border-line", BAR_UNIT)}>
-      {/* "20.6em" is 330 px at the usual text size, and grows with everything in here. */}
+      {/* "20.6em" is 330 px at the usual text size, and grows with everything in here. Four speeds for a finger need 358 px. */}
       <div className={cn("@container shrink-0 text-[calc(16*var(--u))]", !columnWidth && "w-[calc(340*var(--u))]")} style={columnWidth ? { width: columnWidth } : undefined}>
         <div className="flex h-full items-center gap-[calc(6*var(--u))] pl-[18px]">
           <StepButton loop={loop} by={-1} />
@@ -426,10 +426,10 @@ export function DesktopTimeBar({ columnWidth, speed, onSpeed, now, timeZone, arr
           <div className="ml-[calc(10*var(--u))] min-w-0 flex-1 text-[calc(13.5*var(--u))] leading-[calc(18*var(--u))] text-ink-2 @max-[20.6em]:ml-1">
             <p className="flex items-baseline gap-[calc(8*var(--u))] overflow-hidden whitespace-nowrap">
               <FrameTime loop={loop} timeZone={timeZone} className="text-[calc(21*var(--u))] leading-[calc(25*var(--u))] font-bold tracking-[-0.015em] @max-[20.6em]:text-[min(calc(21*var(--u)),23px)] @max-[20.6em]:whitespace-normal" />
-              <span className="truncate tabular @max-[20.6em]:hidden">{frameNote(loop, now, t, archived, timeZone)}</span>
+              <span className="truncate tabular @max-[20.6em]:hidden pointer-coarse:@max-[22.4em]:hidden">{frameNote(loop, now, t, archived, timeZone)}</span>
             </p>
-            <SpeedRow speed={speed} onSpeed={onSpeed} className="mt-[calc(5*var(--u))] ml-[calc(-9*var(--u))] @max-[20.6em]:hidden" />
-            <p className="hidden items-center gap-2 @max-[20.6em]:flex">
+            <SpeedRow speed={speed} onSpeed={onSpeed} className="mt-[calc(5*var(--u))] ml-[calc(-9*var(--u))] @max-[20.6em]:hidden pointer-coarse:@max-[22.4em]:hidden" />
+            <p className="hidden items-center gap-2 @max-[20.6em]:flex pointer-coarse:@max-[22.4em]:flex">
               <SpeedButton speed={speed} onSpeed={onSpeed} className="h-[calc(32*var(--u))] shrink-0 rounded-[var(--radius-control)] bg-surface-3 px-[calc(8*var(--u))] font-[650] text-ink pointer-coarse:h-11 pointer-coarse:min-w-11" />
               <span className="truncate tabular">{frameNote(loop, now, t, archived, timeZone)}</span>
             </p>

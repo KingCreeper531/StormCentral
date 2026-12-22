@@ -70,6 +70,8 @@ export const MODES: Record<string, string> = {
   "the NEXRAD storm cells": "las celdas de tormenta de NEXRAD",
   "the NWS storm reports": "los reportes de tormentas del NWS",
   "HRRR forecast": "Pronóstico HRRR",
+  "No connection: the radar pictures can't be loaded.": "Sin conexión: no se pueden cargar las imágenes de radar.",
+  "The radar pictures couldn't be loaded. Trying again automatically.": "No se pudieron cargar las imágenes de radar. Se vuelve a intentar automáticamente.",
   "Radar index unavailable for {product}. Try another product or site.":
     "El índice del radar no está disponible para {product}. Prueba otro producto u otro sitio.",
   mosaic: "mosaico",

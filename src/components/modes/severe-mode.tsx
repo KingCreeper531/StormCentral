@@ -75,6 +75,9 @@ function LoopKeys() {
   return null;
 }
 
+/** The least the map keeps on a phone, where the page scrolls instead (`barCovered` counts with the same). */
+const MAP_MIN = "min-h-[min(200px,32vh)]";
+
 /** Someone else's dialog is open (a warning's text, the export): Escape is for that one. */
 const dialogOpen = () => !!document.querySelector("[aria-modal=true], dialog[open]");
 
@@ -108,6 +111,8 @@ export function SevereMode({ studio }: { studio?: { onExit: () => void } } = {})
   const [legendRef, legendH] = useHeight<HTMLDivElement>();
   const [stripRef, strip] = useSize<HTMLDivElement>();
   const [barRef, barH] = useHeight<HTMLDivElement>();
+  const [pageRef, pageH] = useHeight<HTMLDivElement>();
+  const [slabRef, slabH] = useHeight<HTMLDivElement>();
   const tools = useRadarTools();
 
   const data = useRadarData({ map, chasersOpen: picked === "chasers" });
@@ -143,6 +148,8 @@ export function SevereMode({ studio }: { studio?: { onExit: () => void } } = {})
   const hidden = desktop && !panelOpen;
   const hasFloat = floating && !!active;
   const sheetOver = !desktop && sheet && detent !== "peek" ? Math.max(0, sheet.half - sheet.peek - barH) : 0;
+  // Very large text or zoom: everything is taller than the screen, and the time bar starts out under the sheet.
+  const barCovered = !desktop && !!sheet && pageH > 0 && slabH + Math.min(200, window.innerHeight * 0.32) + barH + sheet.peek > pageH + 1;
   const padding = useMemo<Padding>(() => {
     // On air nothing covers the map.
     if (broadcasting) return { top: 0, left: 0, right: 0, bottom: 0 };
@@ -251,6 +258,9 @@ export function SevereMode({ studio }: { studio?: { onExit: () => void } } = {})
     <LoopProvider options={data.loopOptions}>
       <LoopKeys />
       <div
+        ref={pageRef}
+        // What the keyboard reaches here stops above the sheet, not under it.
+        style={sheet && !desktop ? { scrollPaddingBottom: sheet.peek } : undefined}
         className={cn(
           "absolute inset-0 flex flex-col",
           broadcasting ? "bg-canvas" : "on-frame pr-[env(safe-area-inset-right)]",
@@ -259,11 +269,11 @@ export function SevereMode({ studio }: { studio?: { onExit: () => void } } = {})
         )}
       >
         {!broadcasting && !desktop && (
-          <div className="relative z-10 shrink-0">
+          <div ref={slabRef} data-off-air className="relative z-10 shrink-0">
             <OpeningLead model={opening} size="bar" mapped={mapped} />
           </div>
         )}
-        <div className={cn("relative flex flex-1", !broadcasting && !desktop ? "min-h-[min(200px,32vh)]" : "min-h-0")}>
+        <div className={cn("relative flex flex-1", !broadcasting && !desktop ? MAP_MIN : "min-h-0")}>
           {!broadcasting && desktop && panelOpen && (
             <RadarColumn
               data={data}
@@ -387,7 +397,7 @@ export function SevereMode({ studio }: { studio?: { onExit: () => void } } = {})
         {!broadcasting && !desktop && (
           <>
             {/* The sheet's place at rest: the frame shows behind its round corners. */}
-            <div aria-hidden className="on-frame shrink-0" style={{ height: sheet?.peek ?? 96 }} />
+            <div aria-hidden data-off-air className="on-frame shrink-0" style={{ height: sheet?.peek ?? 96 }} />
             <PhoneSheet
               data={data}
               opening={opening}
@@ -404,6 +414,7 @@ export function SevereMode({ studio }: { studio?: { onExit: () => void } } = {})
               onBack={clearSelection}
               actions={actions}
               detent={detent}
+              barCovered={barCovered}
               onDetent={setDetent}
               onOpen={openSheet}
               onLayout={setSheet}

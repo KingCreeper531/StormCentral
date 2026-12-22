@@ -107,7 +107,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
   return (
     <div className="page-section mx-auto w-full max-w-[400px] pt-0 sm:mt-6">
       <h1 className={PAGE_TITLE}>{login ? t("Sign in") : t("Create an account")}</h1>
-      <p className="mt-1.5 text-[14.5px] leading-[21px] text-ink-2">
+      <p className="mt-1.5 text-[0.90625rem] leading-[1.3125rem] text-ink-2">
         {login
           ? t("Post weather reports and confirm observations from other spotters.")
           : t("An account lets you post weather reports and confirm other spotters' observations.")}

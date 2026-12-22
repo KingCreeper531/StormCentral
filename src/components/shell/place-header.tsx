@@ -64,8 +64,13 @@ export function PlaceHeader({ tone = "frame", right, className }: { tone?: Frame
       <span aria-hidden className="pointer-events-none relative min-w-0 grow truncate text-[21px] leading-[26px] font-[650] tracking-[-0.02em]">
         {placeName}
       </span>
-      {clock && <time className="pointer-events-none relative shrink-0 text-sm whitespace-nowrap text-ink-2 tabular @max-[15em]:sr-only">{clock}</time>}
-      {/* The hint gives way to a long name: when it doesn't fit whole it wraps out of its one-line box. */}
+      {/* The hint gives way to a long name, then the clock (still read out): what doesn't fit whole wraps out of its one-line box. */}
+      {clock && (
+        <span className="pointer-events-none relative flex h-[1.375rem] min-w-0 shrink-[999] flex-wrap justify-end overflow-hidden text-sm leading-[1.375rem] whitespace-nowrap text-ink-2 tabular">
+          <span aria-hidden className="h-full w-px" />
+          <time>{clock}</time>
+        </span>
+      )}
       <span aria-hidden className="pointer-events-none relative hidden h-[1.375rem] min-w-0 shrink-[99999] flex-wrap justify-end overflow-hidden pointer-fine:flex">
         <span className="h-full w-px" />
         <kbd className="rounded-[5px] border border-line px-1.5 font-sans text-xs leading-5 whitespace-nowrap text-ink-2">{apple ? "⌘K" : "Ctrl K"}</kbd>

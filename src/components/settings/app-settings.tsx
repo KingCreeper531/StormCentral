@@ -343,7 +343,7 @@ function UpdatesPanel() {
                 : t("New versions download in the background; Android asks you to tap Install. After the first in-app update, Android 12 and newer install them without asking.")
               : t("You'll get a notification when a new version is out.")}
           </p>
-          {inApp.status.state === "failed" && inApp.status.error && <p className="mt-1 text-[13.5px] text-nogo">{inApp.status.error}</p>}
+          {inApp.status.state === "failed" && inApp.status.error && <p className="mt-1 text-[0.84375rem] text-nogo">{inApp.status.error}</p>}
         </div>
       )}
       <p className="note mt-3">
@@ -523,7 +523,7 @@ function LinkRow({ href, icon, title, sub }: { href: string; icon: React.ReactNo
     <Link href={href} className="page-section group flex min-h-[62px] items-center gap-3 py-3">
       <span className="grid size-9 shrink-0 place-items-center rounded-[var(--radius-control)] bg-surface-2 text-ink-2">{icon}</span>
       <span className="min-w-0 flex-1">
-        <span className="block text-[15px] leading-5 font-semibold text-ink group-hover:underline">{title}</span>
+        <span className="block text-[0.9375rem] leading-5 font-semibold text-ink group-hover:underline">{title}</span>
         <span className="note block">{sub}</span>
       </span>
       <ChevronRight className="size-4 shrink-0 text-ink-2" aria-hidden />

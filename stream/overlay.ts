@@ -47,8 +47,8 @@ export function drawOverlay(s: OverlayState) {
 :root{--topbar-h:0px!important;--place-h:0px!important;--rail-w:0px!important}
 /* The app's controls (rail, place bar, radar playback, the layers button, zoom buttons): nothing to press on air. */
 header.fixed.top-0,[data-chrome],.maplibregl-ctrl-group{display:none!important}
-/* The dot on the scene's place (components/map/layers/user-marker): the stream names the place instead. */
-.maplibregl-marker[aria-label="Selected location"]{display:none!important}
+/* What the stream says itself: the place's dot and name, the warning's slab, the phone's sheet (globals.css hides them too). */
+[data-off-air]{display:none!important}
 /* No frosted glass: every blurred panel is redone on the CPU each time the radar under it changes, and that halved
    the map's frame rate on a 2-core server. The panels are nearly opaque, so the blur hardly showed. */
 *,*::before,*::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
@@ -152,8 +152,6 @@ header.fixed.top-0,[data-chrome],.maplibregl-ctrl-group{display:none!important}
 @media (orientation:portrait){
 :root{--tabbar-h:0px!important}
 [data-chrome],.maplibregl-ctrl-group,div:has(>[data-tour="layout"]),[data-tour="readout"]{display:none!important}
-/* The bottom sheet is only made invisible: gone, its space would leave the app's map padding and move the storm. */
-div.fixed.z-30:has(>section[aria-label]){visibility:hidden!important}
 /* Professional mode: its two stacked panes between the top row and the lower third. */
 div.absolute.inset-0.flex.flex-col:has(>div>[data-tour="layout"]){top:148px!important;bottom:420px!important}
 #scl-live .bug{left:16px;top:84px;gap:10px;padding:7px 12px 7px 7px}

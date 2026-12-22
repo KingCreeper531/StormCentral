@@ -59,8 +59,8 @@ export const ScaleWords = memo(function ScaleWords({ family, className }: { fami
           <span key={s.value} className={cn("flex-1", i > 0 && words.some(([at]) => at === i) && "border-l-2 border-[var(--color-canvas)]")} style={{ background: s.color }} />
         ))}
       </div>
-      {/* Each word starts under its first colour and has the room up to the next one. */}
-      <div className="mt-[3px] grid text-[min(0.8125rem,18px,4.25cqi)] leading-[1.25] font-[550] text-ink" style={{ gridTemplateColumns: words.map(([at], i) => `minmax(0,${(words[i + 1]?.[0] ?? stops.length) - at}fr)`).join(" ") }}>
+      {/* Each word starts under its first colour, or a little on where the word before needs the room. */}
+      <div className="mt-[3px] grid text-[min(0.8125rem,18px,4.25cqi)] leading-[1.25] font-[550] text-ink" style={{ gridTemplateColumns: words.map(([at], i) => `minmax(min-content,${(words[i + 1]?.[0] ?? stops.length) - at}fr)`).join(" ") }}>
         {words.map(([at, w, translated]) => (
           <span key={at} className={cn("truncate", at > 0 && "pl-px")}>
             {t.lang === "en" ? w : t(translated ?? w)}
@@ -186,10 +186,12 @@ function Credits({ map }: { map: MlMap | null }) {
   useEffect(() => {
     if (!map || !host.current) return;
     const control = new AttributionControl({ compact: false });
-    host.current.append(control.onAdd(map));
+    const credits = control.onAdd(map);
+    host.current.append(credits);
     return () => {
-      // The map may be gone already (a theme switch builds a new one).
+      // The map may be gone already (a theme switch builds a new one): then its line still has to go.
       if (mapAlive(map)) control.onRemove();
+      credits.remove();
     };
   }, [map]);
   return (

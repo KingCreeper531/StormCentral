@@ -122,6 +122,7 @@ export function Sheet({ detent, onDetentChange, header, children, ariaLabel, pee
 
   return (
     <motion.div
+      data-off-air
       className="fixed right-0 left-[var(--rail-w)] z-30"
       style={{ y, height: full, bottom }}
       drag="y"

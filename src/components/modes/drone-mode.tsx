@@ -169,7 +169,7 @@ export function DroneMode() {
                 caption={<StatusText status={cur.result.status} label={t(VERDICT[cur.result.status])} />}
               />
               <div className="min-w-0 space-y-3">
-                <p className="text-[14.5px] leading-[21px] text-ink-2">
+                <p className="text-[0.90625rem] leading-[1.3125rem] text-ink-2">
                   {rich(
                     cur.atAlt
                       ? t("Wind at altitude {wind} from {dir}, gusts to {gust}.", { dir: t(compassPoint(cur.atAlt.dirDeg)) })

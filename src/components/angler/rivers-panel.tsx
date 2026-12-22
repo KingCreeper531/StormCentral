@@ -105,7 +105,7 @@ function ChangeText({ v }: { v: number }) {
   if (pct === 0) return <span className="note block">{t("Steady")}</span>;
   const Icon = pct > 0 ? ArrowUp : ArrowDown;
   return (
-    <span className={cn("flex items-center justify-end gap-0.5 text-[13.5px] leading-[19px] whitespace-nowrap text-ink-2 tabular")}>
+    <span className={cn("flex items-center justify-end gap-0.5 text-[0.84375rem] leading-[1.1875rem] whitespace-nowrap text-ink-2 tabular")}>
       <Icon className="size-3 shrink-0" aria-hidden />
       <span className="sr-only">{pct > 0 ? t("Up") : t("Down")}</span>
       {t("{pct}% in 24 h", { pct: Math.abs(pct) })}
@@ -120,7 +120,7 @@ function RiverDetail({ site, timeZone, showName = false }: { site: RiverSite; ti
   const h = site.gageHeight;
   return (
     <div className="min-w-0">
-      {showName && <h3 className="text-[15px] leading-5 font-semibold text-ink">{site.name}</h3>}
+      {showName && <h3 className="text-[0.9375rem] leading-5 font-semibold text-ink">{site.name}</h3>}
       <p className={cn("font-mono text-sm text-ink-2", showName && "mt-0.5")}>USGS {site.id}</p>
       <div className={cn(FIGURES, "mt-3")}>
         <Figure

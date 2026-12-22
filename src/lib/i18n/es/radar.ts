@@ -308,7 +308,7 @@ export const RADAR: Record<string, string> = {
   "Couldn't load the full text right now.": "No se pudo cargar el texto completo ahora.",
   "Open the product on {site}": "Abrir el producto en {site}",
   "Unofficial spotter-network warning. Not from the National Weather Service: always follow official warnings.":
-    "Aviso no oficial de la red de observadores. No es del Servicio Meteorológico Nacional: sigue siempre los avisos oficiales.",
+    "Aviso no oficial de la red de observadores. No es del Servicio Nacional de Meteorología: sigue siempre los avisos oficiales.",
 
   // ─── radar-controls.tsx / severe-mode.tsx: storm chasers ──────────────────
   "Storm chasers (live)": "Cazadores de tormentas (en vivo)",
@@ -566,7 +566,7 @@ export const RADAR: Record<string, string> = {
     "Velocidad, correlación y diferencial muestran solo el radar más cercano: {site}, {place}.",
   "Solid outline: an official warning": "Contorno sólido: un aviso oficial",
   "Dashed: our estimate. Follow official warnings": "Discontinua: estimación nuestra. Sigue los avisos oficiales",
-  "Square: a National Weather Service report": "Cuadrado: un reporte del Servicio Meteorológico Nacional",
+  "Square: a National Weather Service report": "Cuadrado: un reporte del Servicio Nacional de Meteorología",
   "Disc: a spotter's post": "Disco: una publicación de un observador",
   "Map credits": "Créditos del mapa",
   "NWS report, {place}": "Reporte del NWS, {place}",
@@ -587,7 +587,7 @@ export const RADAR: Record<string, string> = {
   "Show spotter posts": "Mostrar las publicaciones de observadores",
   "The newest {n} of {total}.": "Los {n} más recientes de {total}.",
   "Within {distance} of {place}, last {n} hours.": "A menos de {distance} de {place}, últimas {n} horas.",
-  "Spotter posts aren't checked by the National Weather Service.": "El Servicio Meteorológico Nacional no revisa las publicaciones de observadores.",
+  "Spotter posts aren't checked by the National Weather Service.": "El Servicio Nacional de Meteorología no revisa las publicaciones de observadores.",
   "our estimate": "estimación nuestra",
   "HRRR model": "modelo HRRR",
   "Radar scans": "Escaneos del radar",

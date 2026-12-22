@@ -777,6 +777,17 @@ select option {
   top: auto;
   bottom: 132px;
 }
+/* The live stream draws its graphics (#scl-live, stream/overlay.ts) into this app: no bars or controls on air, and none of
+   what the stream says itself ([data-off-air]). Its server is set up by hand, so its own rules can be older than the app. */
+:root:has(#scl-live) {
+  --rail-w: 0px;
+  --place-h: 0px;
+  --topbar-h: 0px;
+  --tabbar-h: 0px;
+}
+:root:has(#scl-live) :is([data-chrome], [data-off-air]) {
+  display: none !important;
+}
 .bc {
   position: absolute;
   inset: 0;

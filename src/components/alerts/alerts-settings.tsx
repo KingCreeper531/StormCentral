@@ -190,7 +190,7 @@ function NotificationsPanel() {
         <Bell className="size-4" aria-hidden />
         {tested === "sent" ? t("Sent") : t("Send a test notification")}
       </Button>
-      {tested === "failed" && <p className="mt-2 text-[13.5px] text-nogo">{t("Couldn't show a notification. Check that Storm Central's notifications are allowed in your phone's settings.")}</p>}
+      {tested === "failed" && <p className="mt-2 text-[0.84375rem] text-nogo">{t("Couldn't show a notification. Check that Storm Central's notifications are allowed in your phone's settings.")}</p>}
       {nativeChecks.available && nativeChecks.status && settings.enabled && <NativeStatus status={nativeChecks.status} />}
     </Section>
   );

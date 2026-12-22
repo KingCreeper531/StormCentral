@@ -58,8 +58,8 @@ export function Toggle({ checked, onChange, label, hideLabel = false }: { checke
         <span
           aria-hidden
           className={cn(
-            "absolute top-0.5 left-0.5 size-4 rounded-full bg-white transition-transform pointer-coarse:size-5",
-            checked ? "translate-x-4 pointer-coarse:translate-x-5" : "translate-x-0",
+            "absolute top-0.5 left-0.5 size-4 rounded-full transition-transform pointer-coarse:size-5",
+            checked ? "translate-x-4 bg-surface-1 pointer-coarse:translate-x-5" : "translate-x-0 bg-white",
           )}
         />
       </button>

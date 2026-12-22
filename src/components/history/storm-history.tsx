@@ -329,7 +329,7 @@ function Report({ query, h }: { query: Query; h: StormHistory }) {
       <Sections className="print:border-t-0">
         <header className="page-section">
           <p className="note">{t("Storm history report")}</p>
-          <h2 id="history-title" className="mt-0.5 text-[23px] leading-[29px] font-[650] tracking-[-0.018em] text-ink">
+          <h2 id="history-title" className="mt-0.5 text-[1.4375rem] leading-[1.8125rem] font-[650] tracking-[-0.018em] text-ink">
             {query.name}
           </h2>
           <p className="mt-0.5 text-sm text-ink-2">
@@ -341,7 +341,7 @@ function Report({ query, h }: { query: Query; h: StormHistory }) {
               end: time(h.end, true),
             })}
           </p>
-          <p className="mt-3 text-[15px] leading-relaxed text-ink">{verdict}</p>
+          <p className="mt-3 text-[0.9375rem] leading-relaxed text-ink">{verdict}</p>
           <div className="mt-3 flex flex-wrap gap-2 print:hidden">
             <Button size="sm" variant="secondary" onClick={() => window.print()}>
               <Printer className="size-4" aria-hidden /> {t("Print or save as PDF")}
@@ -581,7 +581,7 @@ function HailTimeline({ h, time, hailText }: { h: StormHistory; time: (iso: stri
           </div>
         ))}
       </div>
-      <div className="mt-1 flex justify-between text-[12.5px] text-ink-2 tabular">
+      <div className="mt-1 flex justify-between text-[0.78125rem] text-ink-2 tabular">
         <span>{time(slots[0]!.time)}</span>
         <span>{t("Top of scale: {size}", { size: hailText(ceiling) })}</span>
         <span>{time(slots.at(-1)!.time)}</span>

@@ -56,6 +56,8 @@ export function UserMarker({
     const size = small ? 18.5 : 20.5;
     const el = document.createElement("div");
     el.className = "pointer-events-none";
+    // The live stream names the place itself.
+    el.dataset.offAir = "";
     el.style.cssText = `width:${size}px;height:${size}px`;
     const disc = document.createElement("div");
     disc.className = "grid size-full place-items-center rounded-full";

@@ -26,6 +26,7 @@ export function WideViewButton({ view, onWide, onWarning, back, icon = false, cl
   return (
     <button
       type="button"
+      data-off-air
       onClick={wide ? onWide : onWarning}
       className={cn("inline-flex min-h-[min(2.25rem,46px)] items-center gap-2 rounded-[var(--radius-control)] border border-frame-line bg-frame px-3.5 text-[min(0.875rem,18px)] font-medium whitespace-nowrap text-frame-ink transition-colors hover:bg-frame-2 pointer-coarse:min-h-11", className)}
       {...MAP_OVERLAY}
