@@ -296,7 +296,8 @@
   --color-frame-ink-2: color-mix(in srgb, var(--color-ink-2) 75%, var(--color-ink));
   --color-frame-mark: var(--color-accent);
   --color-est: color-mix(in srgb, var(--color-caution) 70%, var(--color-ink));
-  --color-sky: color-mix(in srgb, var(--color-accent) 16%, var(--color-surface-1));
+  /* From the first chart colour, not the accent: a red accent would tint the calm page with a warning's colour. */
+  --color-sky: color-mix(in srgb, var(--color-series-1) 16%, var(--color-surface-1));
   --color-sky-line: color-mix(in srgb, var(--color-ink) 22%, var(--color-sky));
   --color-sky-ink: var(--color-ink);
   --color-sky-ink-2: color-mix(in srgb, var(--color-ink-2) 75%, var(--color-ink));
@@ -312,7 +313,7 @@
   --color-frame-ink: var(--color-surface-1);
   --color-frame-ink-2: color-mix(in srgb, var(--color-surface-1) 72%, var(--color-ink));
   /* frame-mark and est stay the built-in yellow. */
-  --color-sky: color-mix(in srgb, var(--color-accent) 14%, var(--color-surface-1));
+  --color-sky: color-mix(in srgb, var(--color-series-1) 14%, var(--color-surface-1));
   --color-sky-line: color-mix(in srgb, var(--color-ink) 22%, var(--color-sky));
   --color-sky-ink: var(--color-ink);
   --color-sky-ink-2: var(--color-ink-2);
