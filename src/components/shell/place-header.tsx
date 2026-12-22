@@ -64,7 +64,7 @@ export function PlaceHeader({ tone = "frame", right, className }: { tone?: Frame
       <span aria-hidden className="pointer-events-none relative min-w-0 grow truncate text-[21px] leading-[26px] font-[650] tracking-[-0.02em]">
         {placeName}
       </span>
-      {clock && <time className="pointer-events-none relative shrink-0 text-sm whitespace-nowrap text-ink-2 tabular">{clock}</time>}
+      {clock && <time className="pointer-events-none relative shrink-0 text-sm whitespace-nowrap text-ink-2 tabular @max-[15em]:sr-only">{clock}</time>}
       {/* The hint gives way to a long name: when it doesn't fit whole it wraps out of its one-line box. */}
       <span aria-hidden className="pointer-events-none relative hidden h-[1.375rem] min-w-0 shrink-[99999] flex-wrap justify-end overflow-hidden pointer-fine:flex">
         <span className="h-full w-px" />
