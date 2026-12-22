@@ -1,33 +1,37 @@
 "use client";
 
-import type { Feature, FeatureCollection } from "geojson";
-import type { ExpressionSpecification } from "maplibre-gl";
+import type { FeatureCollection } from "geojson";
 import { useEffect, useMemo } from "react";
 import { useFormat } from "@/hooks/use-format";
 import { reportMagnitude, type ReportGroup } from "@/lib/feeds/storm-parse";
 import type { StormReport, StormReportKind } from "@/lib/feeds/storm-reports";
+import { groupCount, groupReports, REPORT_GLYPH, type MapReport } from "@/lib/map-reports";
 import { mapAlive, SLOTS, useMapContext } from "../map-view";
-import { useLayerClick } from "./use-layer-click";
+import { ensureRing, ensureSmallSquares, ensureTiles, smallSquareId, tileId, type TileSpec } from "./mark-images";
+import { useGroupZoom, useReportMarks } from "./report-marks";
+import { REPORT_SRC_KIND, reportSquares, reportTileLayers } from "./report-style";
 import { useGeoJsonLayers } from "./use-geojson-source";
+import { useMarkColors } from "./use-mark-colors";
 
 const SRC = "storm-reports";
 
 /**
- * Report colours. They follow the SPC storm-report map where a convention
- * exists (tornado red, hail green, wind blue) and are lifted in lightness so
- * they read on the near-black basemap:
+ * Report colours, on the small squares of a map zoomed out and in lists. They
+ * follow the SPC storm-report map where a convention exists (tornado red, hail
+ * green, wind blue), each in a black edge so they read on any basemap. Zoomed
+ * in, a report is a tile with a sign instead (lib/map-reports):
  *
- * | kind               | colour    | mark                                         |
+ * | kind               | colour    | small mark                                   |
  * |--------------------|-----------|----------------------------------------------|
- * | tornado, waterspout| `#ff453a` | filled red dot                               |
- * | funnel cloud       | `#ff453a` | hollow red ring (rotation, no ground contact)|
+ * | tornado, waterspout| `#ff453a` | filled red square                            |
+ * | funnel cloud       | `#ff453a` | hollow red square (no ground contact)        |
  * | hail               | `#4cd964` | green                                        |
  * | wind gust, damage  | `#4d8dff` | blue                                         |
  * | flood, heavy rain  | `#1f9e74` | dark green (NWS flood products are green)    |
  * | snow, sleet, ice   | `#9fd6ff` | light blue                                   |
  * | other              | `#9aa0a6` | grey                                         |
  *
- * Selection is a white ring, never the accent blue (too close to wind).
+ * Selection is a light ring in a dark one, never the accent (too close to wind).
  */
 export const REPORT_COLORS: Record<StormReportKind, string> = {
   tornado: "#ff453a",
@@ -57,14 +61,22 @@ const RANK: Record<StormReportKind, number> = { tornado: 8, funnel: 7, hail: 6, 
 const SIG_HAIL_MM = 50.8;
 const SIG_WIND_MS = 33.4;
 
-/** Opacity from 1 for a fresh report to 0.35 at the end of the window (`age` is 0–1). */
-const FADE: ExpressionSpecification = ["interpolate", ["linear"], ["get", "age"], 0, 1, 1, 0.35];
-const HOLLOW: ExpressionSpecification = ["==", ["get", "hollow"], 1];
+/** One report as a mark: what's drawn, and what its group shows if it ends up standing for one. */
+interface Mark extends MapReport {
+  kind: StormReportKind;
+  sig: boolean;
+  /** 0 for a fresh report, 1 at the end of the window. */
+  age: number;
+  /** "2.00 in", "63 mph", or nothing. */
+  label: string;
+  size: number;
+}
 
 /**
- * Official NWS local storm reports: one dot per report, coloured by kind,
- * larger for tornadoes and significant hail or wind, fading with age over the
- * window. Hail sizes and wind speeds label the dots from zoom 8.
+ * Official NWS local storm reports, as squares: small ones in the hazard's colour from far away, dark tiles with the
+ * hazard's sign from zoom 7, where reports of one kind that would cover each other become one tile with a count.
+ * Larger for tornadoes and significant hail or wind, fading with age over the window. Hail sizes and wind speeds
+ * stand beside the tiles from zoom 8. A tap opens the report; further taps on a tile with a count go through its reports.
  */
 export function StormReportsLayer({
   reports,
@@ -81,89 +93,86 @@ export function StormReportsLayer({
   hours?: number;
 }) {
   const fmt = useFormat();
-  const data = useMemo<FeatureCollection>(() => {
+  const { map } = useMapContext();
+  const colors = useMarkColors();
+  const zoom = useGroupZoom(map);
+
+  const marks = useMemo<Mark[]>(() => {
     const windowMin = Math.max(1, hours) * 60;
-    const features: Feature[] = reports.map((r) => {
+    return reports.map((r) => {
       const ageMin = Math.max(0, (now - Date.parse(r.time)) / 60_000);
       const age = Number.isFinite(ageMin) ? Math.min(1, ageMin / windowMin) : 1;
       const m = reportMagnitude(r);
-      const sig =
-        r.kind === "tornado" ||
-        (r.kind === "hail" && m?.kind === "length" && m.mm >= SIG_HAIL_MM) ||
-        ((r.kind === "wind" || r.kind === "wind-damage") && m?.kind === "speed" && m.ms >= SIG_WIND_MS);
-      const label =
-        r.kind === "hail" && m?.kind === "length" ? fmt.precip(m.mm) : (r.kind === "wind" || r.kind === "wind-damage") && m?.kind === "speed" ? fmt.wind(m.ms) : "";
+      const wind = r.kind === "wind" || r.kind === "wind-damage";
+      const size = r.kind === "hail" && m?.kind === "length" ? m.mm : wind && m?.kind === "speed" ? m.ms : 0;
       return {
-        type: "Feature",
-        geometry: { type: "Point", coordinates: [r.lon, r.lat] },
-        properties: {
-          id: r.id,
-          color: REPORT_COLORS[r.kind] ?? REPORT_COLORS.other,
-          hollow: r.kind === "funnel" ? 1 : 0,
-          r: sig ? 6.5 : 4.5,
-          // Newer reports of the same kind paint above older ones.
-          z: (RANK[r.kind] ?? 0) * 10 + (1 - age) * 9,
-          age,
-          label,
-        },
+        id: r.id,
+        lat: r.lat,
+        lon: r.lon,
+        glyph: REPORT_GLYPH[r.kind] ?? REPORT_GLYPH.other,
+        kind: r.kind,
+        sig: r.kind === "tornado" || (r.kind === "hail" && size >= SIG_HAIL_MM) || (wind && size >= SIG_WIND_MS),
+        // Newer reports of the same kind paint above older ones.
+        z: (RANK[r.kind] ?? 0) * 10 + (1 - age) * 9,
+        age,
+        label: !size ? "" : wind ? fmt.wind(size) : fmt.precip(size),
+        size,
       };
     });
-    return { type: "FeatureCollection", features };
   }, [reports, now, hours, fmt]);
+
+  const tiles = useMemo(() => {
+    const byId = new Map(marks.map((m) => [m.id, m]));
+    return groupReports(marks, zoom).map(({ top, ids }) => {
+      const all = ids.map((id) => byId.get(id)!);
+      const spec: TileSpec = { shape: "square", glyph: top.glyph, count: groupCount(ids.length) };
+      // A group shows its worst: the largest hail or strongest gust under it.
+      const worst = all.reduce((a, b) => (b.size > a.size ? b : a));
+      return { top, ids, spec, label: worst.label, sig: all.some((m) => m.sig) };
+    });
+  }, [marks, zoom]);
+
+  // The images the features below ask for, before they ask (effects run in order).
+  useEffect(() => {
+    if (!mapAlive(map)) return;
+    ensureSmallSquares(map, marks.map((m) => ({ color: REPORT_COLORS[m.kind] ?? REPORT_COLORS.other, hollow: m.kind === "funnel" })));
+    ensureTiles(map, tiles.map((g) => g.spec), colors);
+    ensureRing(map, "square", colors);
+  }, [map, marks, tiles, colors]);
+
+  const data = useMemo<FeatureCollection>(
+    () => ({
+      type: "FeatureCollection",
+      features: [
+        ...marks.map((m) => ({
+          type: "Feature" as const,
+          geometry: { type: "Point" as const, coordinates: [m.lon, m.lat] },
+          properties: {
+            kind: REPORT_SRC_KIND.one,
+            id: m.id,
+            ids: JSON.stringify([m.id]),
+            icon: smallSquareId(REPORT_COLORS[m.kind] ?? REPORT_COLORS.other, m.kind === "funnel"),
+            scale: m.sig ? 1.3 : 0.9,
+            z: m.z,
+            opacity: 1 - 0.65 * m.age,
+          },
+        })),
+        ...tiles.map(({ top, ids, spec, label, sig }) => ({
+          type: "Feature" as const,
+          geometry: { type: "Point" as const, coordinates: [top.lon, top.lat] },
+          properties: { kind: REPORT_SRC_KIND.tile, id: top.id, ids: JSON.stringify(ids), icon: tileId(spec), scale: sig ? 1.15 : 1, z: top.z, opacity: 1 - 0.45 * top.age, label },
+        })),
+      ],
+    }),
+    [marks, tiles],
+  );
 
   useGeoJsonLayers(
     SRC,
     data,
-    (font) => [
-      {
-        id: "lsr-dot",
-        type: "circle",
-        source: SRC,
-        layout: { "circle-sort-key": ["get", "z"] },
-        paint: {
-          "circle-radius": ["interpolate", ["linear"], ["zoom"], 4, ["*", 0.75, ["get", "r"]], 9, ["get", "r"]],
-          "circle-color": ["get", "color"],
-          "circle-opacity": ["case", HOLLOW, 0, FADE],
-          "circle-stroke-color": ["case", HOLLOW, ["get", "color"], "#000000"],
-          "circle-stroke-width": ["case", HOLLOW, 2, 1],
-          "circle-stroke-opacity": FADE,
-        },
-      },
-      {
-        id: "lsr-selected",
-        type: "circle",
-        source: SRC,
-        filter: ["==", ["get", "id"], ""],
-        paint: { "circle-radius": ["+", ["get", "r"], 5], "circle-opacity": 0, "circle-stroke-color": "#ffffff", "circle-stroke-width": 2 },
-      },
-      {
-        id: "lsr-label",
-        type: "symbol",
-        source: SRC,
-        minzoom: 8,
-        filter: ["!=", ["get", "label"], ""],
-        layout: {
-          "text-field": ["get", "label"],
-          "text-font": font,
-          "text-size": 10,
-          "text-anchor": "left",
-          "text-offset": [0.9, 0],
-          "symbol-sort-key": ["-", 0, ["get", "z"]],
-        },
-        paint: { "text-color": "#ececed", "text-halo-color": "#000000", "text-halo-width": 1.2, "text-opacity": FADE },
-      },
-    ],
+    (font) => [reportSquares("lsr-dot", SRC), ...reportTileLayers("lsr", SRC, "square", font)],
     SLOTS.stormReports,
   );
-
-  const { map } = useMapContext();
-  useEffect(() => {
-    if (mapAlive(map) && map.getLayer("lsr-selected")) map.setFilter("lsr-selected", ["==", ["get", "id"], selectedId ?? ""]);
-  }, [map, selectedId]);
-
-  useLayerClick(["lsr-dot"], (e) => {
-    const id = e.features?.[0]?.properties?.id;
-    if (typeof id === "string") onSelect(id);
-  });
+  useReportMarks("lsr", ["lsr-dot", "lsr-tile"], selectedId, onSelect);
   return null;
 }

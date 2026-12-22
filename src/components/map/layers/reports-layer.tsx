@@ -1,70 +1,105 @@
 "use client";
 
 import type { FeatureCollection } from "geojson";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { CATEGORIES, type PostDto } from "@/lib/community";
-import { SLOTS } from "../map-view";
-import { useLayerClick } from "./use-layer-click";
+import { groupCount, groupReports, POST_GLYPH, type MapReport } from "@/lib/map-reports";
+import { mapAlive, SLOTS, useMapContext } from "../map-view";
+import { ensureRing, ensureTiles, tileId, type TileSpec } from "./mark-images";
+import { useGroupZoom, useReportMarks } from "./report-marks";
+import { postDots, REPORT_SRC_KIND, reportTileLayers } from "./report-style";
 import { useGeoJsonLayers } from "./use-geojson-source";
+import { useMarkColors } from "./use-mark-colors";
 
 const SRC = "spotter-reports";
+/** Posts fade over six hours. */
+const FADE_MIN = 360;
+
+interface Mark extends MapReport {
+  color: string;
+  severity: number;
+  /** Minutes since it was posted. */
+  ageMin: number;
+  confirmed: boolean;
+}
 
 /**
- * Community ground-truth reports, sized by severity and faded by age. Recent
- * reports carry a thin ring that fades out over six hours.
+ * Spotter posts, always round so they can't pass for official reports: small dots in the category's colour from far
+ * away, with a ring that fades out over six hours; from zoom 7 light discs with the category's sign, larger the more
+ * severe, with a stronger ring once other people confirmed them. A tap opens the post; further taps on a disc with a
+ * count go through its posts.
  */
-export function ReportsLayer({ posts, now, onSelect }: { posts: PostDto[]; now: number; onSelect: (id: string) => void }) {
+export function ReportsLayer({ posts, now, onSelect, selectedId = null }: { posts: PostDto[]; now: number; onSelect: (id: string) => void; selectedId?: string | null }) {
+  const { map } = useMapContext();
+  const colors = useMarkColors();
+  const zoom = useGroupZoom(map);
+
+  const marks = useMemo<Mark[]>(
+    () =>
+      posts.map((p) => {
+        const ageMin = Math.max(0, (now - p.createdAt) / 60_000);
+        return {
+          id: p.id,
+          lat: p.lat,
+          lon: p.lon,
+          glyph: POST_GLYPH[p.category] ?? POST_GLYPH.observation,
+          color: CATEGORIES[p.category]?.color ?? "#94a3b8",
+          severity: p.severity,
+          ageMin,
+          confirmed: p.verifications > 0,
+          z: p.severity * 10 + 9 * Math.max(0, 1 - ageMin / FADE_MIN),
+        };
+      }),
+    [posts, now],
+  );
+  const tiles = useMemo(
+    () =>
+      groupReports(marks, zoom).map(({ top, ids }) => {
+        const spec: TileSpec = { shape: "round", glyph: top.glyph, count: groupCount(ids.length), confirmed: top.confirmed };
+        return { top, ids, spec };
+      }),
+    [marks, zoom],
+  );
+  // The images the features below ask for, before they ask (effects run in order).
+  useEffect(() => {
+    if (!mapAlive(map)) return;
+    ensureTiles(map, tiles.map((g) => g.spec), colors);
+    ensureRing(map, "round", colors);
+  }, [map, tiles, colors]);
+
   const data = useMemo<FeatureCollection>(
     () => ({
       type: "FeatureCollection",
-      features: posts.map((p) => ({
-        type: "Feature",
-        geometry: { type: "Point", coordinates: [p.lon, p.lat] },
-        properties: {
-          id: p.id,
-          color: CATEGORIES[p.category]?.color ?? "#94a3b8",
-          severity: p.severity,
-          ageMin: Math.max(0, (now - p.createdAt) / 60_000),
-          verified: p.verifications,
-        },
-      })),
+      features: [
+        ...marks.map((m) => ({
+          type: "Feature" as const,
+          geometry: { type: "Point" as const, coordinates: [m.lon, m.lat] },
+          properties: { kind: REPORT_SRC_KIND.one, id: m.id, ids: JSON.stringify([m.id]), color: m.color, severity: m.severity, ageMin: m.ageMin, verified: m.confirmed ? 1 : 0 },
+        })),
+        ...tiles.map(({ top, ids, spec }) => ({
+          type: "Feature" as const,
+          geometry: { type: "Point" as const, coordinates: [top.lon, top.lat] },
+          properties: {
+            kind: REPORT_SRC_KIND.tile,
+            id: top.id,
+            ids: JSON.stringify(ids),
+            icon: tileId(spec),
+            scale: 1 + 0.05 * top.severity,
+            z: top.z,
+            opacity: 1 - 0.45 * Math.min(1, top.ageMin / FADE_MIN),
+          },
+        })),
+      ],
     }),
-    [posts, now],
+    [marks, tiles],
   );
+
   useGeoJsonLayers(
     SRC,
     data,
-    () => [
-      {
-        id: "report-halo",
-        type: "circle",
-        source: SRC,
-        paint: {
-          "circle-radius": ["+", 9, ["*", 1.5, ["get", "severity"]]],
-          "circle-opacity": 0,
-          "circle-stroke-color": ["get", "color"],
-          "circle-stroke-width": 1.25,
-          "circle-stroke-opacity": ["interpolate", ["linear"], ["get", "ageMin"], 0, 0.7, 360, 0],
-        },
-      },
-      {
-        id: "report-dot",
-        type: "circle",
-        source: SRC,
-        paint: {
-          "circle-radius": ["+", 4.5, ["get", "severity"]],
-          "circle-color": ["get", "color"],
-          "circle-stroke-color": ["case", [">", ["get", "verified"], 0], "#ffffff", "#000000"],
-          "circle-stroke-width": 2,
-          "circle-opacity": ["interpolate", ["linear"], ["get", "ageMin"], 0, 1, 360, 0.45],
-        },
-      },
-    ],
+    (font) => [...postDots(SRC, FADE_MIN), ...reportTileLayers("report", SRC, "round", font)],
     SLOTS.reports,
   );
-  useLayerClick(["report-dot"], (e) => {
-    const id = e.features?.[0]?.properties?.id;
-    if (typeof id === "string") onSelect(id);
-  });
+  useReportMarks("report", ["report-dot", "report-tile"], selectedId, onSelect);
   return null;
 }

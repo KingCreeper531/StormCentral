@@ -13,8 +13,15 @@ export interface MarkColors {
   dot: string;
 }
 
+/** What the basemap under a mark is like: which of the two colours its words take. */
+export type MapLook = "light" | "dark" | "satellite";
+export const mapLook = (m: { dark: boolean; satellite: boolean }): MapLook => (m.satellite ? "satellite" : m.dark ? "dark" : "light");
+
+/** Words straight on the map: dark with a light halo on a light map, the other way round on a dark one and on satellite. */
+export const wordColors = (look: MapLook, c: MarkColors) => (look === "light" ? { text: c.frame, halo: c.ink } : { text: c.ink, halo: c.frame });
+
 /** The built-in frame, for where there's no page to read it from. */
-export const BUILT_IN_MARKS: MarkColors = { frame: "#12213c", ink: "#f3f6fc", dot: "#2563d4" };
+export const BUILT_IN_MARKS: MarkColors = { frame: "#12213c", ink: "#ffffff", dot: "#2563d4" };
 
 export type Rgb = readonly [number, number, number];
 

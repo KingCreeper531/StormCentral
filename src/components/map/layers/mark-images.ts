@@ -1,6 +1,7 @@
 import type { Map as MlMap } from "maplibre-gl";
 import { GLYPHS, type GlyphId } from "@/lib/map-glyphs";
 import type { MarkColors } from "@/lib/map-mark-colors";
+import { SELECTED_SITE_ICON } from "./sites-style";
 
 /**
  * The marks MapLibre draws from images: report tiles, small report squares, the arrow heads. Painted on a canvas in
@@ -16,6 +17,7 @@ const BADGE_OFFSET = 10;
 /** The small squares further out. */
 const SMALL_BOX = 13;
 const HEAD_BOX = 26;
+const SITE_BOX = 16;
 
 export type TileShape = "square" | "round";
 export interface TileSpec {
@@ -138,6 +140,18 @@ function head(c: MarkColors): Draw {
   };
 }
 
+/** The radar site in use: a ring in a ring. */
+function siteRing(c: MarkColors): Draw {
+  return (g) => {
+    for (const [color, r] of [[c.ink, 7], [c.frame, 5.6], [c.ink, 2.9]] as const) {
+      g.beginPath();
+      g.arc(0, 0, r, 0, 2 * Math.PI);
+      g.fillStyle = color;
+      g.fill();
+    }
+  };
+}
+
 function put(map: MlMap, id: string, data: ImageData | null) {
   if (!data) return;
   if (map.hasImage(id)) map.updateImage(id, data);
@@ -163,6 +177,8 @@ export const ensureSmallSquares = (map: MlMap, squares: Iterable<{ color: string
   for (const s of squares) ensure(map, smallSquareId(s.color, s.hollow), "", SMALL_BOX, smallSquare(s.color, s.hollow));
 };
 export const ensureArrowHead = (map: MlMap, c: MarkColors) => ensure(map, HEAD_ICON, colorKey(c), HEAD_BOX, head(c));
+
+export const ensureSiteRing = (map: MlMap, c: MarkColors) => ensure(map, SELECTED_SITE_ICON, colorKey(c), SITE_BOX, siteRing(c));
 
 /** An empty image of a size, for a layer that only keeps the basemap's names from being written there. */
 export function ensureBlank(map: MlMap, w: number, h: number): string {
