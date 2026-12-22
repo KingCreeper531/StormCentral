@@ -119,10 +119,11 @@ export const SpeedButton = memo(function SpeedButton({ speed, onSpeed, className
 
 /* ---------- which frame ---------- */
 
-/** What the frame is, under or beside its time: how old a scan is, or that it wasn't observed. */
-function frameNote(loop: RadarLoop, now: number, t: Translator): string {
+/** What the frame is, under or beside its time: how old a scan is, its day in the archive, or that it wasn't observed. */
+function frameNote(loop: RadarLoop, now: number, t: Translator, archived: boolean, zone: string | undefined): string {
   const f = loop.frames[loop.index];
   if (!f) return "";
+  if (archived) return fmtIn(zone, { month: "short", day: "numeric", year: "numeric" }, t.locale).format(f.time);
   if (f.nowcast) return t("our estimate");
   if (f.forecast) return t("HRRR model");
   return agoLabel(f.time, now, t);
@@ -376,10 +377,12 @@ export interface TimeBarProps {
   timeZone?: string;
   arrivals: readonly BarArrival[];
   warning: BarWarning | null;
+  /** Looking back at a past date: the frame's day stands where its age would. */
+  archived: boolean;
 }
 
 /** Desktop: across the bottom of the page. The buttons stand under the column, the bar under the map. */
-export function DesktopTimeBar({ columnWidth, speed, onSpeed, now, timeZone, arrivals, warning }: TimeBarProps & { /** Null while the column is hidden. */ columnWidth: string | null }) {
+export function DesktopTimeBar({ columnWidth, speed, onSpeed, now, timeZone, arrivals, warning, archived }: TimeBarProps & { /** Null while the column is hidden. */ columnWidth: string | null }) {
   const t = useT();
   const { loop } = useLoop();
   return (
@@ -392,12 +395,12 @@ export function DesktopTimeBar({ columnWidth, speed, onSpeed, now, timeZone, arr
           <div className="ml-[calc(10*var(--u))] min-w-0 flex-1 text-[calc(13.5*var(--u))] leading-[calc(18*var(--u))] text-ink-2 @max-[330px]:ml-1">
             <p className="flex items-baseline gap-[calc(8*var(--u))] overflow-hidden whitespace-nowrap">
               <FrameTime loop={loop} timeZone={timeZone} className="text-[calc(21*var(--u))] leading-[calc(25*var(--u))] font-bold tracking-[-0.015em]" />
-              <span className="truncate tabular @max-[330px]:hidden">{frameNote(loop, now, t)}</span>
+              <span className="truncate tabular @max-[330px]:hidden">{frameNote(loop, now, t, archived, timeZone)}</span>
             </p>
             <SpeedRow speed={speed} onSpeed={onSpeed} className="mt-[calc(5*var(--u))] ml-[calc(-9*var(--u))] @max-[330px]:hidden" />
             <p className="hidden items-center gap-2 @max-[330px]:flex">
               <SpeedButton speed={speed} onSpeed={onSpeed} className="h-8 shrink-0 rounded-[6px] bg-surface-3 px-2 font-[650] text-ink pointer-coarse:h-9" />
-              <span className="truncate tabular">{frameNote(loop, now, t)}</span>
+              <span className="truncate tabular">{frameNote(loop, now, t, archived, timeZone)}</span>
             </p>
           </div>
         </div>
@@ -411,7 +414,7 @@ const GHOST =
   "inline-flex h-[calc(44*var(--u))] shrink-0 items-center justify-center gap-[7px] rounded-[9px] border border-line-strong px-[calc(10*var(--u))] text-[calc(14*var(--u))] font-semibold whitespace-nowrap text-ink transition-colors hover:bg-surface-2 aria-expanded:bg-surface-3";
 
 /** Phones: under the map and its scale strip. `row` is a phone on its side: everything in one line. */
-export function PhoneTimeBar({ speed, onSpeed, now, timeZone, arrivals, warning, source, scale, tools, row = false }: TimeBarProps & { source?: string; /** The colour scale: a strip above, or inside the row. */ scale: React.ReactNode; /** The Key and Tools buttons. */ tools: { key: React.ReactNode; menu: React.ReactNode }; row?: boolean }) {
+export function PhoneTimeBar({ speed, onSpeed, now, timeZone, arrivals, warning, archived, source, scale, tools, row = false }: TimeBarProps & { source?: string; /** The colour scale: a strip above, or inside the row. */ scale: React.ReactNode; /** The Key and Tools buttons. */ tools: { key: React.ReactNode; menu: React.ReactNode }; row?: boolean }) {
   const t = useT();
   const { loop } = useLoop();
   const from = source ?? loop.sourceLabel;
@@ -419,7 +422,7 @@ export function PhoneTimeBar({ speed, onSpeed, now, timeZone, arrivals, warning,
     <p className={cn("min-w-[calc(80*var(--u))] flex-1 text-[calc(13*var(--u))] leading-[calc(17*var(--u))] text-ink-2 tabular", row && "w-[calc(128*var(--u))] flex-none")}>
       <FrameTime loop={loop} timeZone={timeZone} className="block truncate text-[calc(18.5*var(--u))] leading-[calc(22*var(--u))] font-bold tracking-[-0.01em]" />
       <span className="block truncate">
-        {frameNote(loop, now, t)}
+        {frameNote(loop, now, t, archived, timeZone)}
         {/* The radar's name where there's room for all of it. */}
         {from && !loop.frames[loop.index]?.forecast && <span className={cn(!row && "max-[379px]:hidden")}>, {from}</span>}
       </span>
