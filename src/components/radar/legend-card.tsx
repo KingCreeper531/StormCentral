@@ -59,10 +59,10 @@ export const ScaleWords = memo(function ScaleWords({ family, className }: { fami
           <span key={s.value} className={cn("flex-1", i > 0 && words.some(([at]) => at === i) && "border-l-2 border-[var(--color-canvas)]")} style={{ background: s.color }} />
         ))}
       </div>
-      {/* Each word starts under its first colour, or a little on where the word before needs the room. */}
-      <div className="mt-[3px] grid text-[min(0.8125rem,18px,4.25cqi)] leading-[1.25] font-[550] text-ink" style={{ gridTemplateColumns: words.map(([at], i) => `minmax(min-content,${(words[i + 1]?.[0] ?? stops.length) - at}fr)`).join(" ") }}>
-        {words.map(([at, w, translated]) => (
-          <span key={at} className={cn("truncate", at > 0 && "pl-px")}>
+      {/* Each word starts under its first colour, or a little on where the word before needs the room; enlarged text goes on to a second line. */}
+      <div className="mt-[3px] flex flex-wrap text-[min(0.8125rem,18px,4.25cqi)] leading-[1.25] font-[550] text-ink">
+        {words.map(([at, w, translated], i) => (
+          <span key={at} className={cn("basis-0 whitespace-nowrap", at > 0 && "pl-px", i < words.length - 1 && "pr-1")} style={{ flexGrow: (words[i + 1]?.[0] ?? stops.length) - at }}>
             {t.lang === "en" ? w : t(translated ?? w)}
           </span>
         ))}
