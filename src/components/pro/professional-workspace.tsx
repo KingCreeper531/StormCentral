@@ -448,7 +448,7 @@ export function ProfessionalWorkspace({
           <AlertKindsPicker settings={radar} onChange={setRadar} compact />
         </div>
         <details className="group border-t border-line pt-2.5">
-          <summary className="cursor-pointer list-none text-[12px] font-semibold text-ink-2 pointer-coarse:py-3 [&::-webkit-details-marker]:hidden">
+          <summary className="cursor-pointer list-none text-[12px] font-semibold text-ink-2 pointer-coarse:py-3.5 [&::-webkit-details-marker]:hidden">
             <span className="mr-1 inline-block text-ink-2 transition-transform group-open:rotate-90" aria-hidden>
               ›
             </span>

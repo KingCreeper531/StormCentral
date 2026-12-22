@@ -197,7 +197,7 @@ export function PaneHeader({
           <FrameClock feed={feed} satellite={def.kind === "gibs" || def.kind === "nowcoast"} />
         </span>
         {basis && (
-          <span data-tour="pane-basis" title={t("Time basis: the loop steps through this panel's scan times")} className="shrink-0 rounded-sm bg-surface-3 px-1 font-mono text-[10px] text-ink-2">
+          <span data-tour="pane-basis" title={t("Time basis: the loop steps through this panel's scan times")} className="shrink-0 rounded-sm bg-surface-3 px-1 font-mono text-[10px] text-ink">
             TB
           </span>
         )}

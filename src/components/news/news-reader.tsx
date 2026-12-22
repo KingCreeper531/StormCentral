@@ -61,7 +61,7 @@ export function NewsReader() {
         {item.topics.some((x) => TOPIC_LABEL[x]) && (
           <p className="mt-3 flex flex-wrap gap-1">
             {item.topics.filter((x) => TOPIC_LABEL[x]).slice(0, 3).map((x) => (
-              <span key={x} className="rounded-full bg-surface-3 px-2 py-0.5 text-[12.5px] font-medium text-ink-2">
+              <span key={x} className="rounded-full bg-surface-3 px-2 py-0.5 text-[12.5px] font-medium text-ink">
                 {t(TOPIC_LABEL[x])}
               </span>
             ))}
