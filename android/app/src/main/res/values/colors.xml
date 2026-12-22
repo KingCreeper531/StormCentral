@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The app's dark frame colour (FRAME_COLOR in src/lib/theme.ts). -->
+    <color name="frame">#101C34</color>
+</resources>

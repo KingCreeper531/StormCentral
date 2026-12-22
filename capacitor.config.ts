@@ -29,7 +29,8 @@ const config: CapacitorConfig = {
   appId: "io.github.kingcreeper531.stormcentral",
   appName: "Storm Central",
   webDir: "out",
-  backgroundColor: "#000000",
+  // The dark frame colour (FRAME_COLOR in src/lib/theme.ts), behind the page until it paints.
+  backgroundColor: "#101c34",
   // Lets pages tell they're in the app even without Capacitor's bridge (the backup server);
   // APP_USER_AGENT in src/lib/platform.ts.
   appendUserAgent: "StormCentralApp",
@@ -47,7 +48,8 @@ const config: CapacitorConfig = {
       // the top bar and tab bar itself (viewport-fit=cover).
       insetsHandling: "native",
       initialViewportFitValueHint: "cover",
-      // Light icons on the app's black background.
+      // Light icons on the dark frame while the app starts; from then on the page sets
+      // them to suit its own colours (src/lib/native/system-bars.ts).
       style: "DARK",
     },
     // Warnings and custom alerts while the app is closed: a headless JS runner

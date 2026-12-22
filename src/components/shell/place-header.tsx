@@ -32,7 +32,8 @@ export function usePlaceClock(): string | null {
  * The place, its clock and the search, in one row (`--place-h`). Pressing
  * anywhere on it except the right slot opens the place search. From 768 px
  * Daily and Radar put it at the top of their own column (`ownPlaceHeader` in
- * modes/registry); every other page has it in the slim bar at the top.
+ * modes/registry); every other page has it in the slim bar at the top. It
+ * hides itself on phones, where the top bar has the place and the search.
  *
  * `<PlaceHeader tone="sky" right={<HidePanelButton />} />`
  */
@@ -46,7 +47,7 @@ export function PlaceHeader({ tone = "frame", right, className }: { tone?: Frame
   return (
     <div
       className={cn(
-        "@container relative flex h-[var(--place-h)] shrink-0 items-center gap-2.5 pr-5 pl-6 [--focus-offset:-4px]",
+        "@container relative hidden h-[var(--place-h)] shrink-0 items-center gap-2.5 pr-5 pl-6 [--focus-offset:-4px] md:flex",
         tone === "sky" ? "on-sky" : "on-frame",
         right ? "pr-3" : undefined,
         className,
