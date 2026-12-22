@@ -12,9 +12,11 @@ import { useT } from "@/lib/i18n/use-t";
 import { untilText, warningName, whatToDo } from "@/lib/opening";
 import { agencyOf, creditLine } from "@/lib/warning-advice";
 import { oneStop } from "@/lib/weather/say-time";
+import { cn } from "@/lib/utils";
 import { useAppStore } from "@/store/app-store";
 import { AlertDetail } from "../radar/alert-detail";
 import { Button, IconButton } from "../ui/button";
+import { fitWords } from "./parts";
 import { closeWarningSheet, openWarningText, openWhatToDo, useWarningSheet } from "./sheet-store";
 
 const never = () => () => {};
@@ -36,7 +38,15 @@ function useScrollLock(on: boolean) {
 /** The newest message of the same warning: updates have ids of their own and name the ones before. */
 const latest = (a: WeatherAlert, alerts: readonly WeatherAlert[]) => alerts.find((x) => x.id === a.id) ?? alerts.find((x) => x.references?.includes(a.id)) ?? a;
 
-const outline = "min-h-11 w-full border-line bg-transparent text-[0.9375rem] font-[650]";
+const outline = "h-auto min-h-11 w-full border-line bg-transparent py-2 text-[0.9375rem] font-[650] whitespace-normal";
+
+/**
+ * Where there's height for it (36 rem of screen), the title and the buttons
+ * stay put and the text between them scrolls. On a phone on its side or with
+ * large text they'd leave the text no room: there the whole sheet scrolls.
+ */
+const BOX_ROOMY = "[@container_(min-height:36rem)]:overflow-hidden";
+const BODY_ROOMY = "[@container_(min-height:36rem)]:min-h-0 [@container_(min-height:36rem)]:flex-1 [@container_(min-height:36rem)]:shrink [@container_(min-height:36rem)]:overflow-y-auto";
 
 /** "What to do": the steps, whose words they are, when it ends, and the other warnings to act on now. */
 function WhatToDoBody({ alert, model: m }: { alert: WeatherAlert; model: OpeningModel }) {
@@ -115,6 +125,7 @@ export function WarningSheets({ model: m }: { model: OpeningModel }) {
     if (!page) return;
     const id = requestAnimationFrame(() => {
       box.current?.focus({ preventScroll: true });
+      box.current?.scrollTo(0, 0);
       body.current?.scrollTo(0, 0);
     });
     return () => cancelAnimationFrame(id);
@@ -135,7 +146,7 @@ export function WarningSheets({ model: m }: { model: OpeningModel }) {
       {a && (
         <motion.div
           key="warning"
-          className="fixed inset-0 z-[70] flex flex-col justify-end bg-black/60 md:items-center md:justify-center md:p-4 print:hidden"
+          className="fixed inset-0 z-[70] flex flex-col justify-end [container-type:size] bg-black/60 md:items-center md:justify-center md:p-4 print:hidden"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -154,21 +165,24 @@ export function WarningSheets({ model: m }: { model: OpeningModel }) {
             aria-labelledby="warning-sheet-title"
             aria-describedby="warning-sheet-sub"
             tabIndex={-1}
-            className="flex max-h-[calc(100dvh-2.5rem)] min-h-0 w-full flex-col overflow-hidden rounded-t-[var(--radius-sheet)] border-t border-line bg-surface-1 text-ink outline-none [--focus-offset:-2px] md:max-h-[min(780px,100%)] md:max-w-[480px] md:rounded-[var(--radius-panel)] md:border"
+            className={cn(
+              BOX_ROOMY,
+              "flex max-h-[calc(100dvh-40px)] min-h-0 w-full flex-col overflow-y-auto overscroll-contain rounded-t-[var(--radius-sheet)] border-t border-line bg-surface-1 text-ink outline-none [--focus-offset:-2px] md:max-h-[min(780px,100%)] md:max-w-[480px] md:rounded-[var(--radius-panel)] md:border",
+            )}
             onKeyDown={(e) => {
               if (e.key === "Escape") closeWarningSheet();
               // The page's shortcuts (Radar's Escape, 1 to 6 for the pages) aren't for a sheet over it.
               if (e.key !== "Tab" && !e.ctrlKey && !e.metaKey) e.stopPropagation();
             }}
           >
-            <div className="flex items-start gap-2 px-5 pt-[18px] pb-3.5">
+            <div className="flex shrink-0 items-start gap-2 px-5 pt-[18px] pb-3.5">
               {view.from === "do" && (
                 <IconButton label={t("Back to what to do")} onClick={() => openWhatToDo(a)} className="-mt-1 -ml-2">
                   <ArrowLeft className="size-5" aria-hidden />
                 </IconButton>
               )}
-              <div className="min-w-0 flex-1">
-                <h2 id="warning-sheet-title" className="text-[1.625rem] leading-[1.9375rem] font-bold tracking-[-0.025em] text-balance break-words">
+              <div className="@container min-w-0 flex-1">
+                <h2 id="warning-sheet-title" style={{ fontSize: fitWords(title ?? "", 1.625) }} className="leading-[1.19] font-bold tracking-[-0.025em] text-balance break-words">
                   {title}
                 </h2>
                 <p id="warning-sheet-sub" className="mt-1 text-[0.84375rem] leading-[1.1875rem] text-ink-2">
@@ -180,10 +194,10 @@ export function WarningSheets({ model: m }: { model: OpeningModel }) {
                 <X className="size-5" aria-hidden />
               </IconButton>
             </div>
-            <div ref={body} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5">
+            <div ref={body} className={cn(BODY_ROOMY, "shrink-0 overscroll-contain px-5")}>
               {view.kind === "do" ? <WhatToDoBody alert={a} model={m} /> : <AlertDetail key={a.id} alert={a} now={now} timeZone={m.say.timeZone} hideTitle whole className="border-t border-line pt-3 pb-4" />}
             </div>
-            <div className="grid gap-2.5 border-t border-line px-5 pt-3 pb-[calc(env(safe-area-inset-bottom)_+_16px)] md:pb-5">
+            <div className="grid shrink-0 gap-2.5 border-t border-line px-5 pt-3 pb-[calc(env(safe-area-inset-bottom)_+_16px)] md:pb-5">
               {view.kind === "do" ? (
                 <Button className={outline} onClick={() => openWarningText(a, "do")}>
                   {t("Read the full warning")}
