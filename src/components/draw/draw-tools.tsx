@@ -214,7 +214,9 @@ export function DrawToolbar({ presenter, airStatus, side = "right", wide = false
       role="toolbar"
       aria-label={t("Drawing tools")}
       className={cn(
-        "absolute top-1/2 z-40 max-h-[calc(100%-12px)] -translate-y-1/2 gap-0.5 overflow-y-auto py-1.5",
+        "absolute z-40 max-h-[calc(100%-12px)] gap-0.5 overflow-y-auto py-1.5",
+        // Small maps: at the top, clear of the zoom buttons.
+        wide ? "top-1.5" : "top-1/2 -translate-y-1/2",
         side === "left" ? "overlay left-3" : "on-frame map-card right-[var(--map-tools-right,12px)]",
         wide ? "grid grid-cols-3 place-items-center px-1.5 [&>span]:hidden" : "flex w-11 flex-col items-center",
       )}

@@ -106,8 +106,8 @@ describe("placeLabels", () => {
     expect(placeLabels(labels, 90).map((l) => l.text)).toEqual(["Now 7:35", "8:00 warning ends", "6:53 PM"]);
     // Both get shorter rather than one going away.
     expect(placeLabels(labels, 40).map((l) => l.text)).toEqual(["Now", "8:00 warning ends", "6:53 PM"]);
-    // "8:00 ends" can't stay beside "Now" here.
-    expect(placeLabels(labels, 14).map((l) => l.text)).toEqual(["Now", "6:53"]);
+    // "8:00 ends" can't stay beside "Now" here, so "Now" has room for its time.
+    expect(placeLabels(labels, 14).map((l) => l.text)).toEqual(["Now 7:35", "6:53"]);
     expect(placeLabels(labels, 0)).toEqual([]);
   });
   it("never lets a word leave the bar", () => {

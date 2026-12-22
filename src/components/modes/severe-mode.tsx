@@ -284,7 +284,8 @@ export function SevereMode({ studio }: { studio?: { onExit: () => void } } = {})
           )}
           <div
             className={cn("relative isolate min-w-0 flex-1 overflow-hidden", broadcasting ? "" : desktop && !short ? "[--map-tools-right:102px]" : "[--map-tools-right:10px]")}
-            style={!broadcasting && desktop && !short && legendH ? ({ "--map-tools-top": `${legendH + 28}px`, "--map-tools-left": "16px", "--map-tools-shift": "0px" } as React.CSSProperties) : undefined}
+            // Where the measuring line and the drawing tools go, clear of the cards.
+            style={!broadcasting && desktop && legendH ? ({ "--map-tools-top": `${(short ? 43 : legendH) + 28}px`, "--map-tools-left": short && hidden ? "384px" : "16px", "--map-tools-shift": "0px" } as React.CSSProperties) : undefined}
           >
             <RadarMap
               data={data}
@@ -306,7 +307,7 @@ export function SevereMode({ studio }: { studio?: { onExit: () => void } } = {})
                 <div ref={legendRef} className={cn("pointer-events-none absolute top-4 left-4 z-[35] flex flex-wrap items-start gap-3", short ? "top-3 right-3 left-3 justify-between" : "right-4")}>
                   {hidden && <HiddenColumn opening={opening} mapped={mapped} count={data.alerts.ranked.length} onShow={() => showPanel(true)} className="w-[min(100%,360px)] shrink-0" />}
                   {short ? (
-                    <div {...MAP_OVERLAY} data-chrome className="on-frame map-card pointer-events-auto min-w-[200px] flex-1 px-3 pt-2 pb-1.5 max-w-[360px]">
+                    !tools.drawing && <div {...MAP_OVERLAY} data-chrome className="on-frame map-card pointer-events-auto min-w-[200px] flex-1 px-3 pt-2 pb-1.5 max-w-[360px]">
                       {scale}
                     </div>
                   ) : (
@@ -317,7 +318,7 @@ export function SevereMode({ studio }: { studio?: { onExit: () => void } } = {})
                 {!short && <ToolStrip map={map} tools={tools} onTouch={touched} className="absolute right-4 bottom-4 z-[35]" />}
               </>
             )}
-            {!broadcasting && !desktop && wideView("absolute top-2.5 right-2.5 z-[34]")}
+            {!broadcasting && !desktop && !tools.drawing && !tools.measuring && wideView("absolute top-2.5 right-2.5 z-[34]")}
 
             {/* Along the foot of the map: what belongs to the layers that are on. */}
             {!broadcasting && (

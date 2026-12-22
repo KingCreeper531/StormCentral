@@ -104,7 +104,7 @@ export function RadarColumn({ data: d, opening, mapped, items, tab, onTab, selec
           <div ref={tabs} className="sticky z-[2] border-y border-line bg-surface-1" style={{ top: lineH }}>
             <PanelTabs items={items} value={tab} onChange={choose} />
           </div>
-          <TabBody tab={tab} data={d} selection={selection} actions={actions} />
+          <TabBody tab={tab} data={d} uncovered={opening.opening.notice?.about === "uncovered"} selection={selection} actions={actions} />
         </div>
         {warning && gone && !detail && (
           <div ref={lineRef} className="absolute inset-x-0 top-0 z-[3]">

@@ -117,7 +117,7 @@ export function PhoneSheet({ data: d, opening, mapped, items, tab, onTab, select
             <StormTracking model={opening} size="compact" mapped={mapped} className="border-b border-line" />
           )}
           <CheckLine model={opening} className="border-t-0 border-b px-4" />
-          <TabBody tab={tab} data={d} selection={selection} actions={actions} />
+          <TabBody tab={tab} data={d} uncovered={opening.opening.notice?.about === "uncovered"} selection={selection} actions={actions} />
       </div>
     </Sheet>
   );
@@ -141,14 +141,18 @@ function Peek({ data: d, opening, mapped, detail, actions, onOpen }: Pick<PhoneS
     );
   }
   // Otherwise one useful line: the selection, else the most serious warning nearby, else what's known about warnings.
+  const { notice } = opening.opening;
   let line: { color?: string; title: string; sub: string; press: () => void };
   if (detail) {
     const r = detail.kind === "alert" ? ranked.find((x) => x.alert.id === detail.id) : undefined;
     const sub = detail.kind === "alert" ? (r ? where(r) : t("Until {time}", { time: alertUntil(detail.alert, d.timeZone, d.now, t) })) : (selectionLine(detail, t) ?? "");
     line = { color: detail.kind === "alert" ? detail.alert.color : undefined, title: selectionTitle(detail, t), sub, press: () => onOpen() };
   } else if (top) line = { color: top.alert.color, title: eventName(t.lang, top.alert.event), sub: where(top), press: () => actions.focusAlert(top.alert) };
-  else if (warningsFailed) line = { title: t("Warnings unavailable"), sub: t("NWS alerts could not be loaded"), press: () => onOpen("alerts") };
-  else if (!national.data) line = { title: t("Loading warnings"), sub: t("NWS active alerts"), press: () => onOpen("alerts") };
+  else if (d.archived && national.data && !warningsFailed) line = { title: t("No warnings in effect then"), sub: t("Within {distance} of {place}", { distance: fmt.distanceKm(d.radiusKm), place: d.placeName }), press: () => onOpen("alerts") };
+  // Nobody we ask warns for this place: then there's no "no warnings" either.
+  else if (notice?.about === "uncovered") line = { title: notice.title, sub: notice.detail, press: () => onOpen("alerts") };
+  else if (warningsFailed || notice?.about === "unknown") line = { title: t("Warnings unavailable"), sub: t("NWS alerts could not be loaded"), press: () => onOpen("alerts") };
+  else if (!national.data || notice) line = { title: t("Loading warnings"), sub: t("NWS active alerts"), press: () => onOpen("alerts") };
   else line = { title: t("No warnings nearby"), sub: t("Within {distance} of {place}", { distance: fmt.distanceKm(d.radiusKm), place: d.placeName }), press: () => onOpen() };
   return (
     <button type="button" onClick={line.press} className="flex min-h-14 min-w-0 flex-1 items-center gap-2.5 pl-4 text-left">

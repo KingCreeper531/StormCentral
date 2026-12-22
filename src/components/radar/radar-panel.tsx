@@ -78,12 +78,12 @@ export interface PanelActions {
 }
 
 /** The chosen tab's contents, the same in the desktop column and the phone sheet. */
-export function TabBody({ tab, data: d, selection, actions }: { tab: PanelTab; data: RadarData; selection: Selection | null; actions: PanelActions }) {
+export function TabBody({ tab, data: d, uncovered = false, selection, actions }: { tab: PanelTab; data: RadarData; /** No agency we ask warns for this place. */ uncovered?: boolean; selection: Selection | null; actions: PanelActions }) {
   switch (tab) {
     case "reports":
       return <ReportsTab data={d} selection={selection} onFocus={actions.focusPoint} />;
     case "alerts":
-      return <WarningsTab data={d} selectedId={selection?.kind === "alert" ? selection.id : null} onFocus={actions.focusAlert} />;
+      return <WarningsTab data={d} uncovered={uncovered} selectedId={selection?.kind === "alert" ? selection.id : null} onFocus={actions.focusAlert} />;
     case "storms":
       return <StormsTab data={d} selection={selection} onFocus={actions.focusPoint} />;
     case "radar":

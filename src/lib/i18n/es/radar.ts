@@ -604,4 +604,5 @@ export const RADAR: Record<string, string> = {
   Draw: "Dibujar",
   "Map tools": "Herramientas del mapa",
   Zoom: "Zoom",
+  "No US warnings within {distance}": "No hay avisos de EE. UU. a menos de {distance}",
 };

@@ -2,7 +2,6 @@
 
 import { CircleAlert } from "lucide-react";
 import { useFormat } from "@/hooks/use-format";
-import { useAppStore } from "@/store/app-store";
 import { tagLabel } from "@/lib/alerts";
 import type { WeatherAlert } from "@/lib/api/types";
 import { eventName } from "@/lib/i18n/nws-events";
@@ -52,6 +51,7 @@ export function AlertList({
   onSelect,
   now,
   timeZone,
+  emptyTitle,
 }: {
   items: RankedAlert[];
   selectedId: string | null;
@@ -59,11 +59,11 @@ export function AlertList({
   now: number;
   /** IANA zone of the selected location; times use the device's zone when omitted. */
   timeZone: string | undefined;
+  emptyTitle: string;
 }) {
   const fmt = useFormat();
   const t = useT();
-  const radiusKm = useAppStore((s) => s.radiusKm);
-  if (!items.length) return <EmptyState title={t("No active warnings within {distance}", { distance: fmt.distanceKm(radiusKm) })} />;
+  if (!items.length) return <EmptyState title={emptyTitle} />;
   return (
     <ul className="divide-y divide-line">
       {items.map(({ alert: a, distanceKm, inside }) => {
