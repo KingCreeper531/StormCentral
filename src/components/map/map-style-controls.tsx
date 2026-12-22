@@ -24,14 +24,16 @@ const times = (n: number) => `×${Number(n.toFixed(2))}`;
 function ColorChoice({ label, value, presets, onChange }: { label: string; value: string | null; presets: readonly string[]; onChange: (c: string | null) => void }) {
   const t = useT();
   const custom = value !== null && !presets.includes(value);
-  const swatch = "size-6 shrink-0 rounded-full border-2 pointer-coarse:size-8";
+  // Each colour is a 24 px dot; under a finger the room around it counts too.
+  const hit = "group/swatch relative grid size-6 shrink-0 cursor-pointer place-items-center rounded-full pointer-coarse:size-11";
+  const dot = "size-6 rounded-full border-2 pointer-coarse:size-8";
   return (
-    <div role="group" aria-label={label} className="flex flex-wrap items-center gap-1.5">
+    <div role="group" aria-label={label} className="flex flex-wrap items-center gap-1.5 pointer-coarse:gap-0">
       <button
         type="button"
         aria-pressed={value === null}
         onClick={() => onChange(null)}
-        className={cn("h-6 rounded-full border px-2 text-[11px] text-ink-2 pointer-coarse:h-8", value === null ? "border-ink text-ink" : "border-line hover:border-line-strong")}
+        className={cn("h-6 rounded-full border px-2 text-[11px] text-ink-2 pointer-coarse:mr-1.5 pointer-coarse:h-11 pointer-coarse:px-3 pointer-coarse:text-[12.5px]", value === null ? "border-ink text-ink" : "border-line hover:border-line-strong")}
       >
         {t("Map's own")}
       </button>
@@ -42,11 +44,13 @@ function ColorChoice({ label, value, presets, onChange }: { label: string; value
           aria-label={t("Colour {c}", { c })}
           aria-pressed={value === c}
           onClick={() => onChange(c)}
-          className={cn(swatch, value === c ? "border-accent" : "border-line")}
-          style={{ background: c }}
-        />
+          className={hit}
+        >
+          <span aria-hidden className={cn(dot, value === c ? "border-accent" : "border-line")} style={{ background: c }} />
+        </button>
       ))}
-      <label className={cn(swatch, "relative cursor-pointer overflow-hidden", custom ? "border-accent" : "border-line")} style={{ background: custom ? value! : "conic-gradient(#f87171, #facc15, #4ade80, #38bdf8, #a78bfa, #f87171)" }}>
+      <label className={cn(hit, "overflow-hidden has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent")}>
+        <span aria-hidden className={cn(dot, custom ? "border-accent" : "border-line")} style={{ background: custom ? value! : "conic-gradient(#f87171, #facc15, #4ade80, #38bdf8, #a78bfa, #f87171)" }} />
         <span className="sr-only">{t("Pick any colour")}</span>
         <input type="color" value={value ?? "#ffffff"} onChange={(e) => onChange(e.target.value)} className="absolute inset-0 cursor-pointer opacity-0" />
       </label>
@@ -80,7 +84,7 @@ function LineDetails({ id, name, line, onChange }: { id: string; name: string; l
 }
 
 function Heading({ children }: { children: React.ReactNode }) {
-  return <h4 className="pt-1 text-[12px] font-semibold tracking-wide text-ink-3 uppercase">{children}</h4>;
+  return <h4 className="pt-1 text-[12px] font-semibold text-ink-2">{children}</h4>;
 }
 
 /**
@@ -150,7 +154,7 @@ export function MapStyleControls() {
         {style.countries.show && <LineDetails id="map-countries" name={t("Countries")} line={style.countries} onChange={line("countries")} />}
         <Toggle label={t("States and provinces")} checked={style.states.show} onChange={(show) => line("states")({ show })} />
         {style.states.show && <LineDetails id="map-states" name={t("States and provinces")} line={style.states} onChange={line("states")} />}
-        <div className="flex min-h-10 items-center justify-between gap-3 pointer-coarse:min-h-11">
+        <div className="flex min-h-10 flex-wrap items-center justify-between gap-x-3 pointer-coarse:min-h-11">
           <span className="text-[13px] text-ink-2">{t("Counties")}</span>
           <Segmented<CountyMode>
             ariaLabel={t("Counties")}

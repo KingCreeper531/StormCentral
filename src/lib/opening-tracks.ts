@@ -1,0 +1,146 @@
+/**
+ * The storms behind "Storm tracking", ready to draw: the lines of the list
+ * and the marks on the map, made from the same rows so both always say the
+ * same words and times. And what a screen reader is told when a warning is
+ * new. Pure, like lib/opening.
+ */
+import type { WeatherAlert } from "./api/types";
+import { compassWord } from "./alerting/extras";
+import { haversineKm, type LatLon } from "./geo";
+import type { StormMark, StormMarkKind } from "./map-marks";
+import { describeWarning, HAIL_IN, placeInSentence, type Place, type Speaking, type TrackingRow } from "./opening";
+import { stormPosition } from "./storm-eta";
+import { slabLevel } from "./warning-advice";
+import { oneStop } from "./weather/say-time";
+import { formatters } from "./weather/units";
+
+/** One line of the storm tracking list, with the words the smaller places use. */
+export interface TrackLine extends TrackingRow {
+  id: string;
+  /** Which sign it carries. */
+  kind: StormMarkKind;
+  /** For narrow lists: "Heaviest rain, hail", "Rotation, 7 mi south". */
+  shortTitle: string;
+  /** For the smallest labels on the map: "Rain, hail", "Rotation". */
+  tag: string;
+  /** The label on the map, under the time: "Heaviest rain and hail," / "7 mi west now". */
+  label: readonly string[];
+}
+
+/** Lists and maps show this many storms before "2 more". */
+export const MAX_TRACKS = 3;
+
+const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
+const noStop = (s: string) => s.replace(/\.$/, "");
+
+function trackLine(row: TrackingRow, place: Place, say: Speaking): TrackLine {
+  const { t, units, now } = say;
+  const { storm: s, from } = row;
+  const fmt = formatters(units);
+  const id = `${from}-${s.id}`;
+  if (from === "passing" && "closestKm" in s) {
+    const vars = { distance: fmt.distanceKm(s.closestKm), side: t(compassWord(s.sideDeg)) };
+    const name = placeInSentence(place.name);
+    return {
+      ...row,
+      id,
+      kind: "rotation",
+      shortTitle: t("Rotation, {distance} {side}", vars),
+      tag: t("Rotation"),
+      label: [t("Rotation passes"), name ? t("{distance} {side} of {place}", { ...vars, place: name }) : t("{distance} {side}", vars)],
+    };
+  }
+  const p = stormPosition(s, place, now);
+  const hail = (s.maxHailIn ?? 0) >= HAIL_IN;
+  const rotating = s.level >= 3;
+  const where = noStop(t("{distance} {side} now.", { distance: fmt.distanceKm(p.distanceKm), side: t(compassWord(p.bearingDeg)) }));
+  return {
+    ...row,
+    id,
+    kind: rotating ? "rotation" : hail ? "hail" : "rain",
+    shortTitle: !rotating && hail ? t("Heaviest rain, hail") : row.title,
+    tag: rotating ? t("Rotation") : hail ? t("Rain, hail") : t("Rain"),
+    label: [`${row.title},`, lowerFirst(where)],
+  };
+}
+
+/** The storm tracking rows as lines to draw, soonest first. */
+export const trackLines = (rows: readonly TrackingRow[], place: Place, say: Speaking): TrackLine[] => rows.map((r) => trackLine(r, place, say));
+
+/** The storms to show when there isn't room for all: rotating ones before the rest, then the soonest; in order of time. */
+export function mainTracks(lines: readonly TrackLine[], max = MAX_TRACKS): TrackLine[] {
+  if (lines.length <= max) return [...lines];
+  return [...lines]
+    .sort((a, b) => Number(b.kind === "rotation") - Number(a.kind === "rotation") || a.at - b.at)
+    .slice(0, max)
+    .sort((a, b) => a.at - b.at);
+}
+
+/** The same storms as marks for the map (StormMarksLayer, useWarningFrame). */
+export function stormMarks(lines: readonly TrackLine[], place: LatLon, now: number): StormMark[] {
+  return lines.map((l) => {
+    const { lat, lon } = stormPosition(l.storm, place, now);
+    return {
+      id: l.id,
+      kind: l.kind,
+      scan: { lat: l.storm.lat, lon: l.storm.lon },
+      now: { lat, lon },
+      headingDeg: l.storm.headingDeg,
+      speedKt: l.storm.speedKt,
+      at: l.at,
+      time: l.time,
+      lines: l.label,
+      short: l.tag,
+    };
+  });
+}
+
+/** A storm that moved less than this since its mark was drawn doesn't need drawing again. */
+const MOVED_KM = 1;
+
+/**
+ * Whether two sets of marks look the same on a map: the same storms, words,
+ * times and tracks, and none has moved a kilometre. The clock ticking alone
+ * then changes nothing, and the map isn't drawn again.
+ */
+export function sameMarks(a: readonly StormMark[], b: readonly StormMark[]): boolean {
+  return (
+    a.length === b.length &&
+    a.every((m, i) => {
+      const n = b[i]!;
+      return (
+        m.id === n.id && m.kind === n.kind && m.time === n.time && m.short === n.short && m.headingDeg === n.headingDeg && m.speedKt === n.speedKt &&
+        m.scan?.lat === n.scan?.lat && m.scan?.lon === n.scan?.lon &&
+        m.lines.length === n.lines.length && m.lines.every((x, k) => x === n.lines[k]) &&
+        haversineKm(m.now, n.now) < MOVED_KM
+      );
+    })
+  );
+}
+
+/* ---------- Saying a new warning out loud ---------- */
+
+/** What was said already: the id of each message, and the name it was said by. */
+export type Said = Map<string, string>;
+
+const saidAs = (a: WeatherAlert) => `${slabLevel(a)} ${a.event} ${a.tags.filter((x) => / EMERGENCY$|^PDS$|^OBSERVED$/.test(x)).join()}`;
+
+/**
+ * The sentences for the warnings to act on now that haven't been said yet,
+ * most urgent first, or null. Every update of a warning has a new id: it's
+ * only said again when it became something worse (a tornado emergency, a
+ * tornado seen). Notes them in `said`.
+ */
+export function announceNew(alerts: readonly WeatherAlert[], said: Said, place: Place, say: Speaking): string | null {
+  const out: string[] = [];
+  for (const a of alerts) {
+    if (!slabLevel(a)) continue;
+    const as = saidAs(a);
+    const known = [a.id, ...(a.references ?? [])].some((id) => said.get(id) === as);
+    said.set(a.id, as);
+    if (known) continue;
+    const w = describeWarning(a, place, say, { applies: true });
+    out.push([`${[w.name, w.until].filter(Boolean).join(" ")}.`, `${w.action}.`, w.inside].filter(Boolean).join(" "));
+  }
+  return out.length ? oneStop(out.join(" ")) : null;
+}

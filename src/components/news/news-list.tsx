@@ -10,6 +10,7 @@ import { useT } from "@/lib/i18n/use-t";
 import { timeAgo } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { EmptyState, ErrorNote, Skeleton } from "@/components/ui/misc";
+import { Sections } from "../ui/section";
 
 const TOPICS: { id: NewsTopic | "all"; label: string }[] = [
   { id: "all", label: "All" },
@@ -36,58 +37,60 @@ export function NewsList() {
   const shown = topic === "all" ? items : items.filter((i) => i.topics.includes(topic));
 
   return (
-    <div>
-      <div role="group" aria-label={t("Topics")} className="-mx-1 mb-4 flex flex-wrap gap-1.5 px-1">
-        {available.map((x) => {
-          const active = topic === x.id;
-          return (
-            <button
-              key={x.id}
-              type="button"
-              aria-pressed={active}
-              onClick={() => setTopic(x.id)}
-              className={cn(
-                "min-h-8 rounded-full border px-3 text-[13px] font-medium transition-colors pointer-coarse:min-h-11",
-                active ? "border-accent bg-surface-3 text-ink" : "border-line text-ink-2 hover:bg-surface-2 hover:text-ink",
-              )}
-            >
-              {t(x.label)}
-            </button>
-          );
-        })}
+    <Sections>
+      <div className="page-section pt-4">
+        <div role="group" aria-label={t("Topics")} className="mb-2 flex flex-wrap gap-1.5">
+          {available.map((x) => {
+            const active = topic === x.id;
+            return (
+              <button
+                key={x.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setTopic(x.id)}
+                className={cn(
+                  "min-h-8 rounded-full border px-3 text-[13px] font-medium transition-colors pointer-coarse:min-h-11 pointer-coarse:min-w-11",
+                  active ? "border-accent bg-surface-3 text-ink" : "border-line text-ink-2 hover:bg-surface-2 hover:text-ink",
+                )}
+              >
+                {t(x.label)}
+              </button>
+            );
+          })}
+        </div>
+
+        {news.isPending ? (
+          <ul className="divide-y divide-line" aria-busy>
+            {Array.from({ length: 6 }, (_, i) => (
+              <li key={i} className="py-4">
+                <Skeleton className="mb-2 h-3 w-32" />
+                <Skeleton className="mb-2 h-5 w-full" />
+                <Skeleton className="h-4 w-2/3" />
+              </li>
+            ))}
+          </ul>
+        ) : news.isError && !items.length ? (
+          <ErrorNote error={news.error} what="the news" />
+        ) : !shown.length ? (
+          <EmptyState icon={<Newspaper className="size-6 text-ink-2" aria-hidden />} title={t("No stories right now")}>
+            {t("Check back soon.")}
+          </EmptyState>
+        ) : (
+          <ul className="divide-y divide-line">
+            {shown.map((item) => (
+              <NewsCard key={item.id} item={item} now={now} />
+            ))}
+          </ul>
+        )}
+
+        {news.data && (
+          <p className="note mt-2 border-t border-line pt-4">
+            {t("Storm Central's own stories, written from official weather data, and news from NOAA, NASA Earth Observatory, Yale Climate Connections and outlets found by Google News.")}
+            {news.data.unavailable.length > 0 && ` ${t("Not available right now: {sources}.", { sources: news.data.unavailable.join(", ") })}`}
+          </p>
+        )}
       </div>
-
-      {news.isPending ? (
-        <ul className="space-y-3" aria-busy>
-          {Array.from({ length: 6 }, (_, i) => (
-            <li key={i} className="rounded-[var(--radius-panel)] border border-line bg-surface-1 p-4">
-              <Skeleton className="mb-2 h-3 w-32" />
-              <Skeleton className="mb-2 h-5 w-full" />
-              <Skeleton className="h-4 w-2/3" />
-            </li>
-          ))}
-        </ul>
-      ) : news.isError && !items.length ? (
-        <ErrorNote error={news.error} what="the news" />
-      ) : !shown.length ? (
-        <EmptyState icon={<Newspaper className="size-6 text-ink-3" aria-hidden />} title={t("No stories right now")}>
-          {t("Check back soon.")}
-        </EmptyState>
-      ) : (
-        <ul className="space-y-3">
-          {shown.map((item) => (
-            <NewsCard key={item.id} item={item} now={now} />
-          ))}
-        </ul>
-      )}
-
-      {news.data && (
-        <p className="mt-5 text-xs text-ink-3">
-          {t("Storm Central's own stories, written from official weather data, and news from NOAA, NASA Earth Observatory, Yale Climate Connections and outlets found by Google News.")}
-          {news.data.unavailable.length > 0 && ` ${t("Not available right now: {sources}.", { sources: news.data.unavailable.join(", ") })}`}
-        </p>
-      )}
-    </div>
+    </Sections>
   );
 }
 
@@ -96,12 +99,11 @@ function NewsCard({ item, now }: { item: NewsItem; now: number }) {
   const when = Date.parse(item.published);
   // Public-domain stories (NOAA, NASA) are read here; the rest open on their publisher's site.
   const readHere = !!item.body?.length;
-  const className = "group block rounded-[var(--radius-panel)] border border-line bg-surface-1 p-4 transition-colors hover:border-line-strong hover:bg-surface-2";
+  const className = "group block rounded-[var(--radius-control)] py-4";
   const content = (
     <>
-      <p className="flex items-center gap-1.5 text-xs text-ink-3">
-        <span className="truncate font-medium text-ink-2">{item.publisher}</span>
-        <span aria-hidden>·</span>
+      <p className="note flex items-center gap-2.5">
+        <span className="truncate font-semibold">{item.publisher}</span>
         <time dateTime={item.published} className="shrink-0 tabular">
           {timeAgo(when, now, t)}
         </time>
@@ -113,12 +115,12 @@ function NewsCard({ item, now }: { item: NewsItem; now: number }) {
           <ExternalLink className="ml-auto size-3.5 shrink-0 opacity-60 group-hover:opacity-100" aria-hidden />
         )}
       </p>
-      <h2 className="mt-1 text-[15px] leading-snug font-semibold text-ink group-hover:underline sm:text-base">{item.title}</h2>
-      {item.summary && <p className="mt-1.5 line-clamp-2 text-sm text-ink-2">{item.summary}</p>}
-      {item.topics.length > 0 && (
+      <h2 className="mt-1 text-base leading-[22px] font-[650] tracking-[-0.01em] text-ink group-hover:underline sm:text-[17px]">{item.title}</h2>
+      {item.summary && <p className="mt-1.5 line-clamp-2 text-[14.5px] leading-[21px] text-ink-2">{item.summary}</p>}
+      {item.topics.some((x) => TOPIC_LABEL[x]) && (
         <p className="mt-2 flex flex-wrap gap-1">
-          {item.topics.slice(0, 3).map((x) => (
-            <span key={x} className="rounded-full bg-surface-3 px-2 py-0.5 text-[11px] font-medium text-ink-2">
+          {item.topics.filter((x) => TOPIC_LABEL[x]).slice(0, 3).map((x) => (
+            <span key={x} className="rounded-full bg-surface-3 px-2 py-0.5 text-[12.5px] font-medium text-ink">
               {t(TOPIC_LABEL[x])}
             </span>
           ))}

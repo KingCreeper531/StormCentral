@@ -7,8 +7,9 @@ import { timeAgo } from "@/lib/time";
 import { clockIn } from "@/lib/weather/view";
 import { useAppStore } from "@/store/app-store";
 import { useChaserStore } from "@/store/chaser-store";
+import { TEXT_LINK } from "../ui/button";
 import { Toggle } from "../ui/misc";
-import { Panel } from "../ui/panel";
+import { Section } from "../ui/section";
 import { Segmented } from "../ui/segmented";
 
 /**
@@ -41,15 +42,15 @@ export function ChaserPanel() {
           : t("Waiting for a GPS fix.");
 
   return (
-    <Panel title={t("Storm chasing")}>
+    <Section title={t("Storm chasing")}>
       <Toggle label={t("Share my location as a storm chaser")} checked={sharing} onChange={(on) => setSharing(on)} />
-      <p className="label mt-1">
+      <p className="note mt-1">
         {t(
           "While this is on and Storm Central is open, signed-in spotters see your live position, speed and heading on the radar map. It turns off by itself after the time below, and your position is deleted when you stop or sign out.",
         )}
       </p>
       <div className="mt-3">
-        <p className="label mb-1.5">{t("Stop sharing after")}</p>
+        <p className="note mb-1.5">{t("Stop sharing after")}</p>
         <Segmented<ShareHours>
           ariaLabel={t("Stop sharing after")}
           size="sm"
@@ -60,7 +61,7 @@ export function ChaserPanel() {
         />
       </div>
       <div className="mt-3">
-        <label htmlFor="chaser-stream" className="label mb-1.5 block">
+        <label htmlFor="chaser-stream" className="note mb-1.5 block">
           {t("Your YouTube live stream (optional)")}
         </label>
         <input
@@ -74,25 +75,25 @@ export function ChaserPanel() {
           aria-describedby="chaser-stream-hint"
           className="h-9 w-full min-w-0 rounded-[var(--radius-control)] border border-line bg-surface-2 px-3 text-sm text-ink outline-none placeholder:text-ink-3 focus:border-accent aria-[invalid=true]:border-nogo pointer-coarse:h-11 pointer-coarse:text-base"
         />
-        <p id="chaser-stream-hint" className="label mt-1">
+        <p id="chaser-stream-hint" className="note mt-1">
           {streamOk
             ? t("Your channel or a live video link. Spotters who tap your marker get a Watch live button.")
             : t("That isn't a YouTube channel or live video link.")}
         </p>
       </div>
       {sharing && until != null && (
-        <p className="mt-3 rounded-[var(--radius-control)] border border-line bg-surface-2 px-3 py-2 text-[13px] text-ink-2">
+        <p className="mt-3 rounded-[var(--radius-control)] border border-line bg-surface-2 px-3 py-2 text-sm text-ink-2">
           {t("Sharing until {time}.", { time: clockIn(undefined, until, t.locale) })} {state}
         </p>
       )}
       {!showChasers && (
-        <p className="label mt-3">
+        <p className="note mt-3">
           {t("To see other chasers, turn on Storm chasers in the radar's layers.")}{" "}
-          <button type="button" className="text-ink-2 underline-offset-2 hover:underline" onClick={() => setRadar({ showChasers: true })}>
+          <button type="button" className={TEXT_LINK} onClick={() => setRadar({ showChasers: true })}>
             {t("Turn on now")}
           </button>
         </p>
       )}
-    </Panel>
+    </Section>
   );
 }

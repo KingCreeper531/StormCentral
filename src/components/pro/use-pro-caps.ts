@@ -10,10 +10,13 @@ import { useMediaQuery } from "@/hooks/use-media-query";
 export function useProCaps() {
   const wide = useMediaQuery("(min-width: 768px)");
   const fine = useMediaQuery("(pointer: fine)");
+  const short = useMediaQuery("(max-height: 500px)");
   const full = wide && fine;
   return {
     /** Phone-sized screen. */
     narrow: !wide,
+    /** A phone on its side: room for one row of panels. */
+    short,
     /** Level II volume products. */
     volume: full,
     maxFrames: full ? 20 : 6,

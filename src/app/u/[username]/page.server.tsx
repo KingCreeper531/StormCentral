@@ -3,12 +3,13 @@ import { notFound } from "next/navigation";
 import { Feed } from "@/components/community/feed";
 import { ProfileActions } from "@/components/community/profile-actions";
 import { SubpageShell } from "@/components/shell/subpage-shell";
-import { Avatar, Stat } from "@/components/ui/misc";
-import { Panel } from "@/components/ui/panel";
+import { Avatar } from "@/components/ui/misc";
+import { Figure, PAGE_TITLE, Section, Sections } from "@/components/ui/section";
 import { T } from "@/components/ui/t";
 import { getSessionUser } from "@/lib/auth/session";
 import { badgeFor, rankOf, tierFor, TIERS } from "@/lib/community";
 import { getProfile } from "@/lib/server/community-repo";
+import { cn } from "@/lib/utils";
 import { blockedBetween, isBlocking } from "@/lib/server/moderation-repo";
 import { HiddenFeedNote, JoinedLine, RankProgress, SuspensionNote } from "./profile-text";
 
@@ -37,53 +38,54 @@ export default async function ProfilePage({ params }: Params) {
 
   return (
     <SubpageShell>
-      <Panel as="section" aria-labelledby="profile-name" className="mb-6">
-        <div className="flex items-center gap-4">
-          <Avatar name={profile.displayName} hue={profile.avatarHue} src={profile.avatarUrl} size={56} />
-          <div className="min-w-0 flex-1">
-            <h1 id="profile-name" className="truncate text-xl font-semibold text-ink">
-              {profile.displayName}
-            </h1>
-            <p className="truncate text-[13px] text-ink-3">
-              <JoinedLine username={profile.username} createdAt={profile.createdAt} />
+      <Sections rule={false}>
+        <Section aria-labelledby="profile-name">
+          <div className="flex items-center gap-4">
+            <Avatar name={profile.displayName} hue={profile.avatarHue} src={profile.avatarUrl} size={56} />
+            <div className="min-w-0 flex-1">
+              <h1 id="profile-name" className={cn(PAGE_TITLE, "truncate")}>
+                {profile.displayName}
+              </h1>
+              <p className="truncate note">
+                <JoinedLine username={profile.username} createdAt={profile.createdAt} />
+              </p>
+              <p className="mt-1 inline-flex items-center gap-1.5 text-sm font-medium text-ink-2">
+                <span aria-hidden className="size-1.5 shrink-0 rounded-full" style={{ background: badge.color }} />
+                <T>{badge.name}</T>
+              </p>
+            </div>
+            <div className="self-start">
+              <ProfileActions username={profile.username} displayName={profile.displayName} userId={profile.id} blocked={iBlocked} />
+            </div>
+          </div>
+          {suspendedNow && (
+            <p className="mt-3 rounded-[var(--radius-control)] border border-line bg-surface-2 px-3 py-2 text-sm text-ink-2">
+              <SuspensionNote until={profile.suspendedUntil!} />
             </p>
-            <p className="mt-1 inline-flex items-center gap-1.5 text-[13px] font-medium text-ink-2">
-              <span aria-hidden className="size-1.5 shrink-0 rounded-full" style={{ background: badge.color }} />
-              <T>{badge.name}</T>
+          )}
+
+          <div className="mt-4 grid grid-cols-1 gap-4 border-t border-line pt-4 sm:grid-cols-2 sm:gap-8">
+            <div className="grid grid-cols-[auto_auto_auto] justify-between gap-4">
+              <Figure label={<T>Reports</T>} value={profile.posts} />
+              <Figure label={<T>Confirmations</T>} value={profile.reputation} />
+              <Figure label={<T>NWS-confirmed</T>} value={profile.nwsConfirmed} />
+            </div>
+            <div className="min-w-0">
+              <RankProgress reputation={profile.reputation} tier={tier} nextTier={nextTier} />
+            </div>
+          </div>
+        </Section>
+
+        <Section title={<T>Reports</T>}>
+          {showFeed ? (
+            <Feed user={profile.username} />
+          ) : (
+            <p className="text-sm text-ink-2">
+              <HiddenFeedNote blocked={iBlocked} separated={separated} displayName={profile.displayName} />
             </p>
-          </div>
-          <div className="self-start">
-            <ProfileActions username={profile.username} displayName={profile.displayName} userId={profile.id} blocked={iBlocked} />
-          </div>
-        </div>
-        {suspendedNow && (
-          <p className="mt-3 rounded-[var(--radius-control)] border border-line bg-surface-2 px-3 py-2 text-[13px] text-ink-2">
-            <SuspensionNote until={profile.suspendedUntil!} />
-          </p>
-        )}
-
-        <div className="mt-4 grid grid-cols-1 gap-4 border-t border-line pt-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] sm:gap-6">
-          <div className="grid grid-cols-3 gap-4">
-            <Stat label={<T>Reports</T>} value={profile.posts} />
-            <Stat label={<T>Confirmations</T>} value={profile.reputation} />
-            <Stat label={<T>NWS-confirmed</T>} value={profile.nwsConfirmed} />
-          </div>
-          <div className="min-w-0">
-            <RankProgress reputation={profile.reputation} tier={tier} nextTier={nextTier} />
-          </div>
-        </div>
-      </Panel>
-
-      <h2 className="mb-3 text-sm font-semibold text-ink">
-        <T>Reports</T>
-      </h2>
-      {showFeed ? (
-        <Feed user={profile.username} />
-      ) : (
-        <p className="surface p-4 text-sm text-ink-2">
-          <HiddenFeedNote blocked={iBlocked} separated={separated} displayName={profile.displayName} />
-        </p>
-      )}
+          )}
+        </Section>
+      </Sections>
     </SubpageShell>
   );
 }

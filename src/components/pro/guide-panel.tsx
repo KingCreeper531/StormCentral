@@ -19,7 +19,7 @@ function Topic({ topic, steps }: { topic: GuideTopic; steps?: readonly string[] 
       <p>{t(topic.what)}</p>
       {steps && (
         <div>
-          <p className="text-[11px] font-semibold text-ink-3">{t("How to use it")}</p>
+          <p className="text-[11px] font-semibold text-ink-2">{t("How to use it")}</p>
           <ol className="mt-0.5 list-decimal space-y-0.5 pl-4">
             {steps.map((s) => (
               <li key={s}>{t(s)}</li>
@@ -29,13 +29,13 @@ function Topic({ topic, steps }: { topic: GuideTopic; steps?: readonly string[] 
       )}
       {topic.read && (
         <div>
-          <p className="text-[11px] font-semibold text-ink-3">{t("How to read it")}</p>
+          <p className="text-[11px] font-semibold text-ink-2">{t("How to read it")}</p>
           <p>{t(topic.read)}</p>
         </div>
       )}
       {topic.look && (
         <div>
-          <p className="text-[11px] font-semibold text-ink-3">{t("Look for")}</p>
+          <p className="text-[11px] font-semibold text-ink-2">{t("Look for")}</p>
           <ul className="mt-0.5 list-disc space-y-0.5 pl-4">
             {topic.look.map((s) => (
               <li key={s}>{t(s)}</li>
@@ -52,11 +52,11 @@ function Entry({ title, badge, open, children }: { title: React.ReactNode; badge
   return (
     <details open={open} className="group border-b border-line py-1.5 last:border-b-0">
       <summary className="flex cursor-pointer list-none items-center gap-2 text-[12.5px] font-medium text-ink [&::-webkit-details-marker]:hidden">
-        <span className="text-ink-3 transition-transform group-open:rotate-90" aria-hidden>
+        <span className="text-ink-2 transition-transform group-open:rotate-90" aria-hidden>
           ›
         </span>
         <span className="min-w-0 flex-1">{title}</span>
-        {badge && <span className="shrink-0 rounded-sm bg-surface-3 px-1 text-[10px] text-ink-3">{badge}</span>}
+        {badge && <span className="shrink-0 rounded-sm bg-surface-3 px-1 text-[10px] text-ink">{badge}</span>}
       </summary>
       {children}
     </details>
@@ -104,7 +104,7 @@ export function GuidePanel({ onTour, onHide }: { onTour: () => void; onHide: () 
       if (!inGroup.length) return null;
       return (
         <section key={g} className="pt-2">
-          <h3 className="text-[11px] font-semibold tracking-wide text-ink-3 uppercase">{t(g)}</h3>
+          <h3 className="text-[11px] font-semibold text-ink-2">{t(g)}</h3>
           {inGroup.map((id) => (
             <Entry
               key={id}
@@ -112,7 +112,7 @@ export function GuidePanel({ onTour, onHide }: { onTour: () => void; onHide: () 
               open={!!q && ids.length <= 3}
               title={
                 <>
-                  <span className="mr-1.5 font-mono text-[11px] text-ink-3">{PRO_PRODUCTS[id].short}</span>
+                  <span className="mr-1.5 font-mono text-[11px] text-ink-2">{PRO_PRODUCTS[id].short}</span>
                   {t(PRO_PRODUCTS[id].label)}
                 </>
               }
@@ -132,7 +132,7 @@ export function GuidePanel({ onTour, onHide }: { onTour: () => void; onHide: () 
           open={!!q && ids.length <= 2}
           title={
             <span className="flex items-center gap-1.5">
-              <def.Icon className="size-3.5 text-ink-3" aria-hidden />
+              <def.Icon className="size-3.5 text-ink-2" aria-hidden />
               {t(def.label)}
             </span>
           }
@@ -168,7 +168,7 @@ export function GuidePanel({ onTour, onHide }: { onTour: () => void; onHide: () 
     <div className="flex min-h-full flex-col">
       <div className="sticky top-0 z-10 space-y-2 border-b border-line bg-surface-1 px-3 pt-2.5">
         <label className="flex items-center gap-2 rounded-[var(--radius-control)] border border-line bg-surface-2 px-2">
-          <Search className="size-3.5 shrink-0 text-ink-3" aria-hidden />
+          <Search className="size-3.5 shrink-0 text-ink-2" aria-hidden />
           <input
             type="search"
             value={query}
@@ -210,7 +210,7 @@ export function GuidePanel({ onTour, onHide }: { onTour: () => void; onHide: () 
               {terms.length > 0 && <div className="pt-2">{termList(terms)}</div>}
             </>
           ) : (
-            <p className="pt-3 text-[12px] text-ink-3">{t("Nothing in the guide matches that.")}</p>
+            <p className="pt-3 text-[12px] text-ink-2">{t("Nothing in the guide matches that.")}</p>
           )
         ) : section === "start" ? (
           <div className="space-y-3 pt-3">
@@ -238,7 +238,7 @@ export function GuidePanel({ onTour, onHide }: { onTour: () => void; onHide: () 
         )}
       </div>
 
-      <div className="border-t border-line px-3 py-2 text-[11px] text-ink-3">
+      <div className="border-t border-line px-3 py-2 text-[11px] text-ink-2">
         <button type="button" onClick={onHide} className="font-medium text-ink-2 underline-offset-2 hover:underline">
           {t("Hide the guide button")}
         </button>{" "}

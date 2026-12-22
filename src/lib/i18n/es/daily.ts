@@ -7,15 +7,25 @@ export const DAILY: Record<string, string> = {
   "Next 24 hours": "Próximas 24 horas",
   "chance of precipitation": "de probabilidad de precipitación",
 
-  // ─── current-hero.tsx ──────────────────────────────────────────────────────
-  "Feels like": "Sensación térmica",
-  "Can't reach the forecast · showing the forecast saved at {time}":
-    "No se puede obtener el pronóstico · se muestra el pronóstico guardado a las {time}",
-  "Offline · showing the forecast saved at {time}": "Sin conexión · se muestra el pronóstico guardado a las {time}",
-  "Updated just now · {source}": "Actualizado hace un momento · {source}",
-  "Updated {n} min ago · {source}": "Actualizado hace {n} min · {source}",
+  // ─── now.tsx ───────────────────────────────────────────────────────────────
+  "Can't reach the forecast. Showing the one saved at {time}.": "No se puede obtener el pronóstico. Se muestra el guardado a las {time}.",
+  "Offline. Showing the forecast saved at {time}.": "Sin conexión. Se muestra el pronóstico guardado a las {time}.",
+  "Feels like {temp}": "Sensación térmica {temp}",
+  "{sky}, feels like {temp}": "{sky}, sensación térmica {temp}",
+  "{sky}, high {temp}": "{sky}, máxima {temp}",
+  "{first}, low {temp}": "{first}, mínima {temp}",
+  "High today {high}, tonight {low}": "Máxima hoy {high}, esta noche {low}",
+  "High today {high}, low {low}": "Máxima hoy {high}, mínima {low}",
+  "Low {temp}": "Mínima {temp}",
+  "High {temp}": "Máxima {temp}",
+  "Wind {speed} {dir}, gusts {gust}": "Viento {speed} {dir}, ráfagas {gust}",
+  "Wind {speed} {dir}": "Viento {speed} {dir}",
+  "Sunrise {time}": "Amanecer {time}",
+  "Sunset {time}": "Atardecer {time}",
+  "The rest of today": "El resto de hoy",
+  "Rain in the next 3 hours": "Lluvia en las próximas 3 horas",
 
-  // ─── nowcast-card.tsx ──────────────────────────────────────────────────────
+  // ─── rain-section.tsx, charts/rain-chart.tsx ───────────────────────────────
   "No precipitation expected in the next 3 hours": "No se espera precipitación en las próximas 3 horas",
   "{what} ending in about {n} min": "{what}, termina en unos {n} min",
   "{what} now, heavier in about {n} min, over in about {m} min": "{what} ahora, más fuerte en unos {n} min, termina en unos {m} min",
@@ -25,64 +35,77 @@ export const DAILY: Record<string, string> = {
   "{what} continuing for the next few hours": "{what} durante las próximas horas",
   "{what} starting in a few minutes": "{what} en pocos minutos",
   "{what} starting in about {n} min": "{what} en unos {n} min",
-  "Next 3 hours, inches per 15 minutes": "Próximas 3 horas, pulgadas cada 15 minutos",
-  "Next 3 hours, mm per 15 minutes": "Próximas 3 horas, mm cada 15 minutos",
+  "Inches every 15 min": "Pulgadas cada 15 min",
+  "mm every 15 min": "mm cada 15 min",
+  "Nothing measurable in these 3 hours": "Nada medible en estas 3 horas",
   "Precipitation over the next three hours": "Precipitación en las próximas tres horas",
 
-  // ─── incoming-storms-panel.tsx ─────────────────────────────────────────────
-  "Storm with rotation (tornado vortex signature)": "Tormenta con rotación (firma de vórtice tornádico)",
-  "Rotating storm (mesocyclone)": "Tormenta rotatoria (mesociclón)",
-  "Storm with severe hail": "Tormenta con granizo severo",
-  "Storm with hail or weak rotation": "Tormenta con granizo o rotación débil",
-  "Strong thunderstorm": "Tormenta eléctrica fuerte",
-  "Storm arriving around {time}": "Tormenta llega cerca de las {time}",
-  "{n} storms heading your way, first around {time}": "{n} tormentas se dirigen hacia ti, la primera cerca de las {time}",
-  "From radar storm tracking; follow official warnings": "Según el seguimiento de tormentas del radar; sigue los avisos oficiales",
-  "hail up to {size}": "granizo de hasta {size}",
-  "moving {dir} at {speed}": "se mueve hacia el {dir} a {speed}",
+  // ─── lib/weather/hour-marks.ts ({span} reads "de 3 a 5 p. m.", {time} "las 3 p. m.") ───
+  "Warmest {span}": "Lo más cálido, {span}",
+  "Warmest at {time}": "Lo más cálido, a {time}",
+
+  // ─── opening/storm-tracking.tsx ────────────────────────────────────────────
   "in {n} min": "en {n} min",
 
-  // ─── radar-preview.tsx ─────────────────────────────────────────────────────
-  "Radar preview": "Vista previa del radar",
+  // ─── panels.tsx ────────────────────────────────────────────────────────────
+  "10 days": "10 días",
+  "More detail": "Más detalles",
+
+  // ─── radar-bar.tsx, radar-stage.tsx ────────────────────────────────────────
   "NEXRAD national mosaic": "Mosaico nacional NEXRAD",
   "Open radar": "Abrir radar",
+  "Radar preview": "Vista previa del radar",
+  "Map credits": "Créditos del mapa",
+  "{who}, {distance} away, just now": "{who}, a {distance}, hace un momento",
+  "{who}, {distance} away, {n} min ago": "{who}, a {distance}, hace {n} min",
+  "Not an official warning.": "No es un aviso oficial.",
 
-  // ─── details-grid.tsx ──────────────────────────────────────────────────────
+  // ─── conditions-panel.tsx, sun-moon-panel.tsx ──────────────────────────────
+  "Conditions now": "Condiciones ahora",
+  "Gusts {now} now, peak {peak} today": "Ráfagas {now} ahora, máx. {peak} hoy",
+  "feels like {temp}": "sensación {temp}",
+  "Rain still to come": "Lluvia por venir",
+  "Rain or snow still to come": "Lluvia o nieve por venir",
+  "{amount} all day": "{amount} en todo el día",
+  "Sunrise in {n} min": "Amanece en {n} min",
+  "Sunset in {n} min": "Atardece en {n} min",
+  "sunrise {time}": "amanecer {time}",
+  "sunset {time}": "atardecer {time}",
   "Wind from {dir}": "Viento del {dir}",
   "Wind direction unknown": "Dirección del viento desconocida",
-  "From {dir}, gusts {gust}": "Del {dir}, ráfagas de {gust}",
   "Dew point {temp}": "Punto de rocío {temp}",
   "{delta} in 3 h": "{delta} en 3 h",
   "Max {n} today": "Máx. {n} hoy",
   "Cloud cover {pct}": "Nubosidad {pct}",
-  "Air quality (US AQI)": "Calidad del aire (AQI de EE. UU.)",
   "No data": "Sin datos",
   "Precipitation today": "Precipitación hoy",
   "Today so far": "Hoy hasta ahora",
   "{pct} chance": "{pct} de probabilidad",
-  "Tomorrow {amount}": "Mañana {amount}",
   "{h} h {m} min of daylight": "{h} h {m} min de luz del día",
   Sunrise: "Amanecer",
   Sunset: "Atardecer",
-  Moon: "Luna",
   "{pct}% illuminated": "{pct}% iluminada",
 
-  // ─── hourly-panel.tsx ──────────────────────────────────────────────────────
+  // ─── charts/hours-chart.tsx ────────────────────────────────────────────────
   "Earlier hours": "Horas anteriores",
   "Later hours": "Horas siguientes",
-  "Temperature, next 24 hours": "Temperatura, próximas 24 horas",
 
-  // ─── fire-smoke-panel.tsx ──────────────────────────────────────────────────
+  // ─── fire-smoke-panel.tsx ("la amenaza": the levels are feminine) ──────────
+  "Fire danger is {level}": "Amenaza de incendio {level}",
+  "{level} on {day}": "{level} el {day}",
+  "Through {day}": "Hasta el {day}",
+  "Not above that through {day}": "No pasa de ahí hasta el {day}",
+  "Humidity {pct}, gusts {wind}": "Humedad {pct}, ráfagas {wind}",
+  "No active wildfires within {distance}.": "Sin incendios forestales activos a menos de {distance}.",
+  "{n} active wildfire within {distance}.": "{n} incendio forestal activo a menos de {distance}.",
+  "{n} active wildfires within {distance}.": "{n} incendios forestales activos a menos de {distance}.",
   "Fire weather from humidity and wind; smoke from PM2.5": "Tiempo de incendios según humedad y viento; humo según PM2.5",
-  Map: "Mapa",
-  "Humidity {pct}": "Humedad {pct}",
   "Gusts {wind}": "Ráfagas {wind}",
   "{n} days since meaningful rain, so vegetation is drying out.":
     "{n} días sin lluvia significativa, así que la vegetación se está secando.",
   "Smoke and haze": "Humo y bruma",
   "Worsening: up to {n} µg/m³ around {day} {time}": "Empeorando: hasta {n} µg/m³ cerca del {day} a las {time}",
   "Active wildfires nearby": "Incendios forestales activos cercanos",
-  "None reported within {distance}.": "Ninguno reportado a menos de {distance}.",
   "{acres} acres, {pct}% contained": "{acres} acres, {pct}% contenido",
   "{acres} acres": "{acres} acres",
   "Size unknown, {pct}% contained": "Tamaño desconocido, {pct}% contenido",
@@ -92,6 +115,16 @@ export const DAILY: Record<string, string> = {
     "Solo como orientación. El peligro de incendio oficial lo indican los avisos de bandera roja de tu oficina local del NWS y las agencias de bomberos.",
 
   // ─── rainfall-panel.tsx ────────────────────────────────────────────────────
+  "No rain so far today": "Hoy no ha llovido",
+  "{amount} of rain so far today": "{amount} de lluvia en lo que va de hoy",
+  "{amount} so far today": "{amount} en lo que va de hoy",
+  "{amount} still to come": "{amount} por venir",
+  "Still to come": "Por venir",
+  "all in inches": "todo en pulgadas",
+  "all in mm": "todo en mm",
+  "Estimated from weather models": "Estimado con modelos meteorológicos",
+  "No flooding on the rivers nearby.": "Sin inundación en los ríos cercanos.",
+  "River levels from NOAA gauges.": "Niveles de ríos de los medidores de NOAA.",
   Normal: "Normal",
   "Near flood stage": "Cerca del nivel de inundación",
   "Minor flooding": "Inundación menor",
@@ -104,8 +137,6 @@ export const DAILY: Record<string, string> = {
   "Forecast to fall to {value} {unit}": "Se pronostica que baje a {value} {unit}",
   "{date}: {amount} (forecast)": "{date}: {amount} (pronóstico)",
   "{date}: {amount}": "{date}: {amount}",
-  "Totals estimated from weather models; river levels from NOAA gauges":
-    "Totales estimados con modelos meteorológicos; niveles de ríos de los medidores de NOAA",
   "Rain totals are unavailable right now.": "Los totales de lluvia no están disponibles en este momento.",
   "Past 24 h": "Últimas 24 h",
   "Past 7 days": "Últimos 7 días",
@@ -124,13 +155,17 @@ export const DAILY: Record<string, string> = {
   "{n} gauges, none flooding": "{n} medidores, ninguno con inundación",
 
   // ─── climate-panel.tsx ─────────────────────────────────────────────────────
+  "High {temp}, normal {normal} for {date}": "Máxima {temp}, normal {normal} para el {date}",
+  "{month} rain": "Lluvia de {month}",
+  "Normals and source": "Valores normales y fuente",
+  "Normal rain in {month}: {toDate} by today, {total} for the month.": "Lluvia normal en {month}: {toDate} hasta hoy, {total} en el mes.",
+  "Normal for the last 30 days: {amount}.": "Normal en los últimos 30 días: {amount}.",
   "Today is close to normal for the date": "Hoy está cerca de lo normal para la fecha",
   "Today is {d}° warmer than normal": "Hoy está {d}° más cálido de lo normal",
   "Today is {d}° warmer than normal, well out of the ordinary": "Hoy está {d}° más cálido de lo normal, algo muy fuera de lo común",
   "Today is {d}° cooler than normal": "Hoy está {d}° más fresco de lo normal",
   "Today is {d}° cooler than normal, well out of the ordinary": "Hoy está {d}° más fresco de lo normal, algo muy fuera de lo común",
   "Forecast highs compared with normal, next 7 days": "Máximas pronosticadas comparadas con lo normal, próximos 7 días",
-  "Climate for {date}": "Clima del {date}",
   "Normals unavailable for today": "No hay valores normales para hoy",
   "Forecast high beats the record for the date": "La máxima pronosticada supera el récord para la fecha",
   "Forecast high is near the record": "La máxima pronosticada está cerca del récord",
@@ -139,10 +174,7 @@ export const DAILY: Record<string, string> = {
   "Normal {value}": "Normal {value}",
   "Record high": "Máxima récord",
   "Record low": "Mínima récord",
-  "in {year}": "en {year}",
-  "Rain in {month} so far": "Lluvia en {month} hasta ahora",
   "{pct}% of normal": "{pct}% de lo normal",
-  "Normal {toDate} to date, {month} for the month": "Normal {toDate} a la fecha, {month} para el mes",
   "Last 30 days": "Últimos 30 días",
   "Official {from}–{to} normals and records since {since} for {station}, from NOAA ACIS.":
     "Normales oficiales {from}–{to} y récords desde {since} para {station}, de NOAA ACIS.",
@@ -154,12 +186,13 @@ export const DAILY: Record<string, string> = {
   "Latest thinking": "Análisis más reciente",
   "National Weather Service": "Servicio Nacional de Meteorología",
   Original: "Original",
-  "Read the full discussion": "Leer la discusión completa",
-  "More: {sections}": "Más: {sections}",
-  "Jargon decoder ({n} term)": "Glosario ({n} término)",
-  "Jargon decoder ({n} terms)": "Glosario ({n} términos)",
+  "Full discussion": "Discusión completa",
+  "Jargon decoder, {n} term": "Glosario, {n} término",
+  "Jargon decoder, {n} terms": "Glosario, {n} términos",
 
-  // ─── forecast-source-bar.tsx ───────────────────────────────────────────────
+  // ─── forecast-source.tsx ───────────────────────────────────────────────────
+  "updated just now, {source}": "actualizado hace un momento, {source}",
+  "updated {n} min ago, {source}": "actualizado hace {n} min, {source}",
   "Your Google Weather API key": "Tu clave de la API Google Weather",
   "It stays on this device and goes straight to Google, so it uses your own free allowance (10,000 calls a month).":
     "Se queda en este dispositivo y va directo a Google, así que usa tu propia cuota gratuita (10,000 llamadas al mes).",
@@ -175,8 +208,8 @@ export const DAILY: Record<string, string> = {
   // ─── severe-risk-panel.tsx ─────────────────────────────────────────────────
   "Show on map": "Ver en el mapa",
   "No severe risk": "Sin riesgo de tiempo severo",
-  "SPC Day 1, valid until {time}": "SPC día 1, válida hasta {time}",
-  ", level {n} of 5": ", nivel {n} de 5",
+  "SPC Day 1, valid until {time}.": "SPC día 1, válida hasta {time}.",
+  "SPC Day 1.": "SPC día 1.",
   "SPC risk level": "Nivel de riesgo del SPC",
   Unavailable: "No disponible",
   "Chance of each hazard within 25 miles of this location.": "Probabilidad de cada peligro a menos de 25 millas de este lugar.",

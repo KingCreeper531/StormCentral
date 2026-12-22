@@ -1,6 +1,9 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { vividSkyGradient } from "@/components/background/sky";
+import type { SkyPhase } from "./astro/sun";
+import type { Scene } from "./weather/wmo";
 import { FEATURED_THEMES } from "./addons/featured";
 import { themeVars } from "./addons/manifest";
 import { FRAME_COLOR } from "./theme";
@@ -138,5 +141,33 @@ describe("the frame's colours", () => {
     expect(frame("Dracula")).toEqual(hex(featured("Dracula").colors["surface-1"]!));
     expect(frame("Paper")).toEqual(hex(featured("Paper").colors.ink!));
     expect(frame("Sky, light")).toEqual(hex(FRAME_COLOR.light));
+  });
+});
+
+describe("the live sky of the Sky theme", () => {
+  const SCENES: Scene[] = ["clear", "partly", "cloudy", "fog", "drizzle", "rain", "freezing", "snow", "hail", "storm"];
+  /** The theme follows the sun: light until the end of civil twilight. */
+  const PHASES: [SkyPhase, Vars][] = [["day", LIGHT], ["golden", LIGHT], ["civil", LIGHT], ["nautical", DARK], ["astronomical", DARK], ["night", DARK]];
+  /** A rule's background, as the share of a token that covers the sky. */
+  const veil = (selector: string) => {
+    const m = /^color-mix\(in srgb, var\(--color-([\w-]+)\) (\d+)%, transparent\)$/.exec(block(selector)["background"] ?? block(selector)["background-color"] ?? "");
+    if (!m) throw new Error(`${selector} has no see-through background`);
+    return { token: m[1]!, share: Number(m[2]) / 100 };
+  };
+
+  it.each([
+    ['the quiet-day column', ':root[data-sky="vivid"] .on-sky:not([data-chrome])', ["sky-ink", "sky-ink-2"]],
+    ["a page's title", ':root[data-sky="vivid"] .page-head', ["ink", "ink-2"]],
+  ] as const)("%s lets the sky through and its text still reads, whatever the weather and the hour", (_name, selector, inks) => {
+    const { token, share } = veil(selector);
+    expect(share).toBeLessThanOrEqual(0.85);
+    for (const scene of SCENES)
+      for (const [phase, vars] of PHASES)
+        // Storm clouds are dark bands across a grey day (live-sky.tsx): about this colour at their middle.
+        for (const [stop] of `${vividSkyGradient(scene, phase)}${scene === "storm" || scene === "hail" ? " #404857" : ""}`.matchAll(/#[0-9a-f]{6}/g)) {
+          const cover = color(`var(--color-${token})`, vars);
+          const ground = cover.map((c, i) => c * share + hex(stop)[i]! * (1 - share)) as Rgb;
+          for (const ink of inks) expect(contrast(color(`var(--color-${ink})`, vars), ground), `${ink}, ${scene}, ${phase}, ${stop}`).toBeGreaterThanOrEqual(4.5);
+        }
   });
 });

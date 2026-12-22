@@ -12,11 +12,10 @@ import { ChaserBeacon } from "@/components/community/chaser-beacon";
 import { isTransient, retryDelay } from "@/lib/api/http";
 import { COMMUNITY_ENABLED, IS_STATIC_BUNDLE } from "@/lib/platform";
 import { themeVars } from "@/lib/addons/manifest";
-import { applyCustomVars, applyTheme, resolveTheme, restoreBootTheme } from "@/lib/theme";
+import { applyCustomVars, applyTheme, resolveTheme, restoreBootTheme, sunTheme } from "@/lib/theme";
 import { selectActiveTheme, useAddonsStore } from "@/store/addons-store";
 import { useAlertsStore } from "@/store/alerts-store";
 import { useChaserStore } from "@/store/chaser-store";
-import { sunPosition } from "@/lib/astro/sun";
 import { useLang } from "@/lib/i18n/use-t";
 import { useAppStore } from "@/store/app-store";
 
@@ -109,7 +108,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
       // Light while the sun is up at the selected location (civil twilight counts as day), dark at night.
       const apply = () => {
         const { lat, lon } = useAppStore.getState().location;
-        applyTheme(sunPosition(new Date(), lat, lon).altitude > -6 ? "light" : "dark");
+        applyTheme(sunTheme(Date.now(), lat, lon));
       };
       apply();
       const id = setInterval(apply, 5 * 60_000);

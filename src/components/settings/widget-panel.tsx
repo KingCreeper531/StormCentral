@@ -12,7 +12,7 @@ import { useT } from "@/lib/i18n/use-t";
 import { isNativeApp } from "@/lib/platform";
 import { useAppStore } from "@/store/app-store";
 import { Button } from "../ui/button";
-import { Panel } from "../ui/panel";
+import { Section } from "../ui/section";
 import { Segmented } from "../ui/segmented";
 
 const noSubscribe = () => () => {};
@@ -56,11 +56,11 @@ export function WidgetPanel() {
   };
 
   return (
-    <Panel title={t("Home-screen widgets")} subtitle={t("Show the selected location's weather and top warning")}>
+    <Section title={t("Home-screen widgets")} subtitle={t("Show the selected location's weather and top warning")}>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <p className="text-sm text-ink">{t("Background")}</p>
-          <p className="text-xs text-ink-3">{t("Transparent shows your wallpaper behind white text.")}</p>
+          <p className="note">{t("Transparent shows your wallpaper behind white text.")}</p>
         </div>
         <Segmented
           ariaLabel={t("Widget background")}
@@ -82,12 +82,12 @@ export function WidgetPanel() {
           {result.text}
         </p>
       )}
-      <p className="label mt-3">
+      <p className="note mt-3">
         {t(
           "Six styles: Weather, Clock and weather, Temperature, Hourly forecast, 5-day forecast and Dot (dot-matrix type, in the style of Nothing OS). Long-press your home screen, tap Widgets, then Storm Central. They follow your theme and clock settings and update when you leave the app.",
         )}
       </p>
-      <p className="label mt-2">{t("Nothing phones: on Phone (3), pick Storm Central weather in Settings → Glyph Interface → Glyph Toys to show the weather on the back. On other Nothing phones the Glyph lights flash for a warning while the app is open; for warnings while it's closed, turn on Glyph notifications for Storm Central there.")}</p>
-    </Panel>
+      <p className="note mt-2">{t("Nothing phones: on Phone (3), pick Storm Central weather in Settings → Glyph Interface → Glyph Toys to show the weather on the back. On other Nothing phones the Glyph lights flash for a warning while the app is open; for warnings while it's closed, turn on Glyph notifications for Storm Central there.")}</p>
+    </Section>
   );
 }

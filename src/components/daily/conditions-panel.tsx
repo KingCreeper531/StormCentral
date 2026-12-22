@@ -1,0 +1,154 @@
+"use client";
+
+import type { AirQuality, Forecast } from "@/lib/api/open-meteo";
+import { useFormat } from "@/hooks/use-format";
+import { compassPoint } from "@/lib/geo";
+import type { Translator } from "@/lib/i18n/core";
+import { useT } from "@/lib/i18n/use-t";
+import { usAqiCategory } from "@/lib/science/air";
+import { tendencyAt } from "@/lib/science/pressure";
+import { cn } from "@/lib/utils";
+import { rainToCome } from "@/lib/weather/rain-to-come";
+import { currentHourIndex, dayFmtIn, todayIndex } from "@/lib/weather/view";
+import { WindCompass } from "../ui/dials";
+import { Fact, FACTS, Unit } from "./chapter";
+import { SECTION_TITLE } from "../ui/section";
+
+/** WHO / EPA UV index categories with their standard colours (data colouring). */
+const UV_SCALE: { max: number; label: string; color: string }[] = [
+  { max: 3, label: "Low", color: "#4eb400" },
+  { max: 6, label: "Moderate", color: "#f7e400" },
+  { max: 8, label: "High", color: "#f85900" },
+  { max: 11, label: "Very high", color: "#d8001d" },
+  { max: Number.POSITIVE_INFINITY, label: "Extreme", color: "#6b49c8" },
+];
+
+/** By the whole number that is shown beside it, as the index is defined: 7.6 reads 8, very high. */
+function uvCategory(uv: number) {
+  const n = Math.round(uv);
+  return UV_SCALE.find((c) => n < c.max) ?? UV_SCALE[UV_SCALE.length - 1]!;
+}
+
+const sentence = (s: string) => s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
+
+/** UV category in the display language: the lowercase level ids ("very high") read as sentence case. */
+const uvLabel = (label: string, t: Translator) => sentence(t(label.toLowerCase()));
+
+const Swatch = ({ color }: { color: string }) => <span className="mr-1.5 inline-block size-2 rounded-[2px] align-[0.05em]" style={{ background: color }} aria-hidden />;
+
+/** The largest gust in what's left of the day. */
+function peakGust(f: Forecast, now: number): number | null {
+  const end = (f.daily.time[todayIndex(f, now) + 1] ?? Infinity) * 1000;
+  const left = f.hourly.time.flatMap((s, i) => (s * 1000 > now - 3_600_000 && s * 1000 < end ? [f.hourly.gust10[i]] : [])).filter((v): v is number => v != null);
+  return left.length ? Math.max(...left, f.current.windGust ?? 0) : null;
+}
+
+/** Conditions now: the wind on its dial, then one figure beside the other as wide as there is room, else in two columns. */
+export function ConditionsPanel({ f, air, now, feels, strip, className }: {
+  f: Forecast;
+  air: AirQuality | undefined;
+  now: number;
+  /** Add "Feels like": the page doesn't say it anywhere else. */
+  feels?: boolean;
+  /** Across the whole page, where the row needs no heading of its own. */
+  strip?: boolean;
+  className?: string;
+}) {
+  const t = useT();
+  const fmt = useFormat();
+  const i = currentHourIndex(f, now);
+  const d = todayIndex(f, now);
+  const c = f.current;
+  const tendency = tendencyAt(f.hourly.pressureMsl, i);
+  const uv = f.hourly.uv[i] ?? 0;
+  const uvMax = f.daily.uvMax[d];
+  const uvCat = uvCategory(uv);
+  const ai = air ? air.hourly.time.findIndex((s) => s * 1000 > now - 3_600_000) : -1;
+  const aqi = ai >= 0 ? air!.hourly.usAqi[ai] : null;
+  const cat = usAqiCategory(aqi);
+  const longCat = !!cat && cat.label.length > 10;
+  const from = c.windDir != null ? t(compassPoint(c.windDir)) : null;
+  const peak = peakGust(f, now);
+  const gusts = c.windGust == null ? null : fmt.wind(c.windGust);
+  const toCome = rainToCome(f, now);
+  const total = f.daily.precipSum[d];
+  const nextDay = f.daily.time[d + 1];
+  const tomorrow = nextDay != null ? `${fmt.precip(f.daily.precipSum[d + 1], false)} ${dayFmtIn(f.timezone, { weekday: "short" }, t.locale).format(nextDay * 1000)}` : null;
+  const frozen = f.hourly.time.some((s, k) => s * 1000 > now && nextDay != null && s <= nextDay && (f.hourly.temp[k] ?? 99) <= 2);
+  const cell = "@min-[66rem]:border-l @min-[66rem]:border-line @min-[66rem]:px-3.5";
+  const dew = t("Dew point {temp}", { temp: fmt.temp(f.hourly.dewPoint[i]) });
+
+  return (
+    <section aria-label={t("Conditions")} className={cn("page-section md:pt-6! md:pb-[1.625rem]!", className)}>
+      <h2 className={cn(SECTION_TITLE, "mb-3 md:mb-4", strip && "xl:sr-only")}>{t("Conditions now")}</h2>
+      <div className="@container">
+        <div className={cn(FACTS, "gap-y-4 @min-[34rem]:*:basis-[calc(25%-0.8rem)] @min-[66rem]:gap-x-0 @min-[66rem]:*:basis-[12.3%]")}>
+          <div className="flex items-center gap-4 basis-full! @min-[34rem]:basis-[calc(50%-0.55rem)]! @min-[66rem]:basis-[25.9%]! @min-[66rem]:pr-3.5">
+            <WindCompass plain dirDeg={c.windDir} size={84} label={from ? t("Wind from {dir}", { dir: from }) : t("Wind direction unknown")} />
+            <Fact
+              label={from ? t("Wind from {dir}", { dir: from }) : t("Wind")}
+              value={fmt.wind(c.windSpeed)}
+              sub={gusts == null ? undefined : peak != null && fmt.wind(peak) !== gusts ? t("Gusts {now} now, peak {peak} today", { now: fmt.wind(c.windGust, false), peak: fmt.wind(peak, false) }) : t("Gusts {wind}", { wind: gusts })}
+            />
+          </div>
+          <Fact className={cell} label={t("Humidity")} value={fmt.percent(c.rh)} sub={
+              feels ? (
+                <>
+                  <span className="inline-block">{dew},</span> <span className="inline-block">{t("feels like {temp}", { temp: fmt.temp(c.feelsLike) })}</span>
+                </>
+              ) : (
+                dew
+              )
+            } />
+          <Fact
+            className={cell}
+            label={t("Pressure")}
+            value={<Unit>{fmt.pressure(c.pressureMsl)}</Unit>}
+            sub={tendency ? `${sentence(t(tendency.term))}, ${t("{delta} in 3 h", { delta: fmt.pressureDelta(tendency.delta3h).split(/\s/)[0]! })}` : "—"}
+          />
+          <Fact
+            className={cell}
+            label={t("UV index")}
+            value={`${Math.round(uv)} ${uvLabel(uvCat.label, t)}`}
+            sub={
+              uvMax != null ? (
+                <>
+                  <Swatch color={uvCategory(uvMax).color} />
+                  {t("Max {n} today", { n: Math.round(uvMax) })}
+                </>
+              ) : undefined
+            }
+          />
+          <Fact className={cell} label={t("Visibility")} value={fmt.visibility(f.hourly.visibility[i])} sub={t("Cloud cover {pct}", { pct: fmt.percent(c.cloud) })} />
+          <Fact
+            className={cell}
+            label={t("Air quality")}
+            value={aqi != null ? `${Math.round(aqi)}${cat && !longCat ? ` ${t(cat.label)}` : ""}` : "—"}
+            sub={
+              cat ? (
+                <>
+                  <Swatch color={cat.color} />
+                  {longCat ? `${t(cat.label)}, ${t("US AQI")}` : t("US AQI")}
+                </>
+              ) : (
+                t("No data")
+              )
+            }
+          />
+          <Fact
+            className={cn(cell, "@min-[66rem]:pr-0")}
+            label={toCome == null ? t("Precipitation today") : frozen ? t("Rain or snow still to come") : t("Rain still to come")}
+            value={fmt.precip(toCome ?? total)}
+            sub={[
+              t("{pct} chance", { pct: fmt.percent(f.daily.precipProbMax[d]) }),
+              toCome != null && fmt.precip(toCome) !== fmt.precip(total) ? t("{amount} all day", { amount: fmt.precip(total) }) : null,
+              tomorrow,
+            ]
+              .filter(Boolean)
+              .join(", ")}
+          />
+        </div>
+      </div>
+    </section>
+  );
+}

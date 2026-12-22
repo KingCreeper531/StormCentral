@@ -49,7 +49,7 @@ function LoopClock({ dated }: { dated: boolean }) {
       if (s.index !== prev.index || s.timeline !== prev.timeline) write();
     });
   }, [sync, dated]);
-  return <span ref={ref} className="min-w-[7.5rem] font-mono text-[12px] text-ink tabular-nums whitespace-pre" />;
+  return <span ref={ref} className="min-w-[7.5rem] font-mono max-md:min-w-[6rem] text-[12px] text-ink tabular-nums whitespace-pre" />;
 }
 
 export function ProToolbar({
@@ -60,6 +60,7 @@ export function ProToolbar({
   timeZone,
   onArchive,
   onGuide,
+  children,
 }: {
   site: RadarSite;
   onStep: (d: number) => void;
@@ -69,12 +70,16 @@ export function ProToolbar({
   onArchive: () => void;
   /** Opens the optional guide (only shown while its button is switched on). */
   onGuide: () => void;
+  /** Buttons at the end (the side panel's). */
+  children?: React.ReactNode;
 }) {
   const t = useT();
   const caps = useProCaps();
   const { sync } = usePro();
   const playing = useProSync(sync, (s) => s.playing);
-  const layout = useProStore((s) => s.layout);
+  const saved = useProStore((s) => s.layout);
+  // The layout a small screen shows for a saved bigger one.
+  const layout: Layout = narrow && saved !== "1x1" ? "1x2" : saved;
   const setLayout = useProStore((s) => s.setLayout);
   const tool = useProStore((s) => s.tool);
   const setTool = useProStore((s) => s.setTool);
@@ -92,8 +97,9 @@ export function ProToolbar({
     return near.some((s) => s.icao === site.icao) ? near : [{ ...site, distanceKm: 0 }, ...near];
   }, [loc, site]);
 
+  // On a phone the rows are: layout, site and the archive; tools and the guide; the loop.
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-line bg-canvas/95 px-2 py-1.5 text-[12px]">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 max-md:gap-x-1.5 border-b border-line bg-canvas/95 px-2 py-1.5 text-[12px]">
       <div data-tour="layout" role="radiogroup" aria-label={t("Panel layout")} className="flex items-center rounded-[var(--radius-control)] border border-line bg-surface-2 p-0.5">
         {LAYOUTS.filter((l) => !narrow || l === "1x1" || l === "1x2").map((l) => {
           const Icon = LAYOUT_ICON[l];
@@ -106,7 +112,7 @@ export function ProToolbar({
               aria-label={l}
               title={l}
               onClick={() => setLayout(l)}
-              className={cn("grid size-7 place-items-center rounded-[4px] pointer-coarse:size-10", layout === l ? "bg-surface-3 text-ink shadow-[inset_0_0_0_1px_var(--color-line-strong)]" : "text-ink-3 hover:text-ink")}
+              className={cn("grid size-7 place-items-center rounded-[4px] pointer-coarse:size-11", layout === l ? "bg-surface-3 text-ink shadow-[inset_0_0_0_1px_var(--color-line-strong)]" : "text-ink-2 hover:text-ink")}
             >
               <Icon className="size-4" aria-hidden />
             </button>
@@ -114,20 +120,20 @@ export function ProToolbar({
         })}
       </div>
 
-      <label data-tour="site" className="flex items-center gap-1.5">
-        <Layers className="size-3.5 text-ink-3" aria-hidden />
+      <label data-tour="site" className="flex min-w-0 items-center gap-1.5 max-md:flex-1">
+        <Layers className="size-3.5 shrink-0 text-ink-2 max-md:hidden" aria-hidden />
         <span className="sr-only">{t("Radar site")}</span>
-        <select value={pinned ?? ""} onChange={(e) => setSite(e.target.value || null)} className="max-w-[12rem] rounded-[4px] border border-line bg-surface-2 px-1.5 py-1 font-mono text-ink">
+        <select value={pinned ?? ""} onChange={(e) => setSite(e.target.value || null)} className="max-w-[12rem] min-w-0 rounded-[4px] border border-line bg-surface-2 px-1.5 py-1 font-mono text-ink max-md:w-full pointer-coarse:h-11">
           <option value="">{t("Nearest ({site})", { site: nearestSites(loc, 1)[0]!.icao })}</option>
           {sites.map((s) => (
             <option key={s.icao} value={s.icao}>
-              {s.icao} · {s.place}, {s.state}
+              {s.icao} {s.place}, {s.state}
             </option>
           ))}
         </select>
       </label>
 
-      <div data-tour="tools" role="radiogroup" aria-label={t("Tool")} className="flex items-center rounded-[var(--radius-control)] border border-line bg-surface-2 p-0.5">
+      <div data-tour="tools" role="radiogroup" aria-label={t("Tool")} className="flex max-md:order-1 flex-wrap items-center rounded-[var(--radius-control)] border border-line bg-surface-2 p-0.5">
         {TOOLS.filter((x) => x.id !== "volume" || caps.volume).map(({ id, label, Icon, hint }) => (
           <button
             key={id}
@@ -137,8 +143,8 @@ export function ProToolbar({
             title={`${t(label)}: ${t(hint)}`}
             onClick={() => setTool(id)}
             className={cn(
-              "flex h-7 items-center gap-1 rounded-[4px] px-2 pointer-coarse:h-10",
-              tool === id ? "bg-surface-3 text-ink shadow-[inset_0_0_0_1px_var(--color-line-strong)]" : "text-ink-3 hover:text-ink",
+              "flex h-7 shrink-0 items-center justify-center gap-1 rounded-[4px] px-2 whitespace-nowrap pointer-coarse:h-11 pointer-coarse:min-w-11",
+              tool === id ? "bg-surface-3 text-ink shadow-[inset_0_0_0_1px_var(--color-line-strong)]" : "text-ink-2 hover:text-ink",
             )}
           >
             <Icon className="size-3.5" aria-hidden />
@@ -147,16 +153,16 @@ export function ProToolbar({
         ))}
       </div>
 
-      <ArchiveStrip timeZone={timeZone} onPick={onArchive} variant="inline" />
+      <ArchiveStrip timeZone={timeZone} onPick={onArchive} variant="inline" className="max-md:order-2 max-md:w-full" />
 
-      <div className="ml-auto flex items-center gap-1">
+      <div className="ml-auto flex items-center gap-1 max-md:contents">
         {guideButton && (
           <button
             type="button"
             data-tour="guide"
             onClick={onGuide}
             title={t("Professional mode guide")}
-            className="flex h-7 items-center gap-1 rounded-[var(--radius-control)] border border-line bg-surface-2 px-2 text-ink-2 hover:text-ink pointer-coarse:h-10"
+            className="flex h-7 items-center justify-center gap-1 rounded-[var(--radius-control)] border max-md:order-1 max-md:ml-auto border-line bg-surface-2 px-2 text-ink-2 hover:text-ink pointer-coarse:h-11 pointer-coarse:min-w-11"
           >
             <BookOpen className="size-3.5" aria-hidden />
             <span className="max-sm:sr-only">{t("Guide")}</span>
@@ -167,7 +173,7 @@ export function ProToolbar({
             <History className="size-4" aria-hidden />
           </IconButton>
         )}
-        <div data-tour="loop" className="flex items-center gap-1">
+        <div data-tour="loop" className="flex items-center gap-1 max-md:order-2 max-md:w-full max-md:justify-between max-md:gap-0">
           <IconButton size="sm" label={t("Previous frame")} onClick={() => onStep(-1)}>
             <SkipBack className="size-4" aria-hidden />
           </IconButton>
@@ -178,14 +184,14 @@ export function ProToolbar({
             <SkipForward className="size-4" aria-hidden />
           </IconButton>
           <LoopClock dated={archived} />
-          <select aria-label={t("Frames")} value={frames} onChange={(e) => setFrames(Number(e.target.value))} className="rounded-[4px] border border-line bg-surface-2 px-1 py-1 font-mono text-ink">
+          <select aria-label={t("Frames")} value={frames} onChange={(e) => setFrames(Number(e.target.value))} className="rounded-[4px] border border-line bg-surface-2 px-1 py-1 font-mono text-ink pointer-coarse:h-11">
             {[6, 8, 10, 12, 16, 20].map((n) => (
               <option key={n} value={n}>
                 {n}f
               </option>
             ))}
           </select>
-          <select aria-label={t("Speed")} value={speed} onChange={(e) => setSpeed(Number(e.target.value) as 0.5 | 1 | 2)} className="rounded-[4px] border border-line bg-surface-2 px-1 py-1 font-mono text-ink">
+          <select aria-label={t("Speed")} value={speed} onChange={(e) => setSpeed(Number(e.target.value) as 0.5 | 1 | 2)} className="rounded-[4px] border border-line bg-surface-2 px-1 py-1 font-mono text-ink pointer-coarse:h-11">
             {[0.5, 1, 2].map((n) => (
               <option key={n} value={n}>
                 {n}×
@@ -193,6 +199,7 @@ export function ProToolbar({
             ))}
           </select>
         </div>
+        {children}
       </div>
     </div>
   );

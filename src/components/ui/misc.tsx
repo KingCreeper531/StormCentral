@@ -19,8 +19,8 @@ export function EmptyState({ icon, title, children }: { icon?: React.ReactNode; 
   return (
     <div className="flex flex-col items-center justify-center gap-1.5 py-8 text-center">
       {icon}
-      <p className="text-sm font-medium text-ink-2">{title}</p>
-      {children && <div className="max-w-sm text-xs text-ink-3">{children}</div>}
+      <p className="text-sm font-semibold text-ink">{title}</p>
+      {children && <div className="note max-w-sm">{children}</div>}
     </div>
   );
 }
@@ -42,7 +42,7 @@ export function ErrorNote({ error, what }: { error: unknown; what: string }) {
 /** `hideLabel`: the label is for screen readers only (a row already shows it). */
 export function Toggle({ checked, onChange, label, hideLabel = false }: { checked: boolean; onChange: (v: boolean) => void; label: string; hideLabel?: boolean }) {
   return (
-    <label className="flex min-h-10 cursor-pointer items-center justify-between gap-3 text-[13px] text-ink-2 pointer-coarse:min-h-11">
+    <label className="flex min-h-10 cursor-pointer items-center justify-between gap-3 text-[13px] text-ink-2 pointer-coarse:min-h-11 [.page-section_&]:text-sm [.page-section_&]:text-ink">
       <span className={hideLabel ? "sr-only" : undefined}>{label}</span>
       <button
         type="button"
@@ -88,10 +88,10 @@ export function Avatar({ name, hue, size = 32, src }: { name: string; hue: numbe
 export function Row({ label, value, sub, className }: { label: React.ReactNode; value: React.ReactNode; sub?: React.ReactNode; className?: string }) {
   return (
     <div className={cn("flex items-baseline justify-between gap-4 py-2", className)}>
-      <span className="min-w-0 text-[13px] text-ink-2">{label}</span>
+      <span className="min-w-0 text-sm text-ink-2">{label}</span>
       <span className="text-right">
-        <span className="text-[13px] font-medium text-ink tabular">{value}</span>
-        {sub && <span className="block text-xs text-ink-3 tabular">{sub}</span>}
+        <span className="text-sm font-semibold text-ink tabular">{value}</span>
+        {sub && <span className="block text-[13px] text-ink-2 tabular">{sub}</span>}
       </span>
     </div>
   );

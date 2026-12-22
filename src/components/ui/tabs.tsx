@@ -26,7 +26,7 @@ export function Tabs<T extends string>({
 }) {
   const stop = items.some((t) => t.value === value) ? value : items[0]?.value;
   return (
-    <div role="tablist" aria-label={ariaLabel} onKeyDown={(e) => onRovingKey(e, "tab")} className={cn("flex gap-4", className)}>
+    <div role="tablist" aria-label={ariaLabel} onKeyDown={(e) => onRovingKey(e, "tab")} className={cn("flex flex-wrap gap-x-4", className)}>
       {items.map((t) => {
         const active = t.value === value;
         return (
@@ -38,8 +38,8 @@ export function Tabs<T extends string>({
             tabIndex={t.value === stop ? 0 : -1}
             onClick={() => onChange(t.value)}
             className={cn(
-              "relative -mb-px flex h-10 items-center gap-1.5 border-b-2 text-[13px] font-medium whitespace-nowrap transition-colors",
-              active ? "border-accent text-ink" : "border-transparent text-ink-3 hover:text-ink-2",
+              "relative -mb-px flex h-10 shrink-0 items-center gap-1.5 border-b-2 text-sm font-medium whitespace-nowrap transition-colors pointer-coarse:h-11 pointer-coarse:min-w-11 pointer-coarse:justify-center",
+              active ? "border-accent font-semibold text-ink" : "border-transparent text-ink-2 hover:text-ink",
             )}
           >
             {t.label}

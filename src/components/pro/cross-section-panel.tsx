@@ -95,7 +95,7 @@ export function CrossSectionPanel({ a, b }: { a: LatLon; b: LatLon }) {
   }, [cols]);
 
   const km = haversineKm(a, b);
-  if (q.isLoading) return <p className="p-3 text-[12px] text-ink-3">{t("Loading the cross-section…")}</p>;
+  if (q.isLoading) return <p className="p-3 text-[12px] text-ink-2">{t("Loading the cross-section…")}</p>;
   if (q.isError || !grid) return <p className="p-3 text-[12px] text-caution">{t("Couldn't load the cross-section. Try again in a moment.")}</p>;
   const line = (pts: [number, number][]) => pts.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)},${y.toFixed(1)}`).join("");
 
@@ -109,7 +109,7 @@ export function CrossSectionPanel({ a, b }: { a: LatLon; b: LatLon }) {
         {[1000, 850, 700, 500, 300, 200].map((p) => (
           <g key={p}>
             <line x1={0} x2={W} y1={yOf(p)} y2={yOf(p)} stroke="#000" strokeOpacity={0.25} strokeWidth={0.6} />
-            <text x={-4} y={yOf(p) + 3} textAnchor="end" className="fill-ink-3 text-[9px]">
+            <text x={-4} y={yOf(p) + 3} textAnchor="end" className="fill-ink-2 text-[9px]">
               {p}
             </text>
           </g>
@@ -123,16 +123,16 @@ export function CrossSectionPanel({ a, b }: { a: LatLon; b: LatLon }) {
         <text x={W - 2} y={H + 13} textAnchor="end" className="fill-ink-2 text-[10px] font-semibold">
           A′
         </text>
-        <text x={W / 2} y={H + 13} textAnchor="middle" className="fill-ink-3 text-[9px]">
+        <text x={W / 2} y={H + 13} textAnchor="middle" className="fill-ink-2 text-[9px]">
           {f.distanceKm(km)}
         </text>
       </svg>
-      <div className="flex items-center gap-2 text-[10px] text-ink-3">
+      <div className="flex items-center gap-2 text-[10px] text-ink-2">
         <span>θe</span>
         <span className="h-2 flex-1 rounded-sm" style={{ background: `linear-gradient(90deg, ${RAMP.map(([v]) => color(v)).join(", ")})` }} />
         <span className="font-mono">295–370 K</span>
       </div>
-      <p className="text-[10px] leading-snug text-ink-3">{t("Dashed lines: 0 °C (white) and −20 °C (blue), the hail growth zone between them. Model data for the current hour.")}</p>
+      <p className="text-[10px] leading-snug text-ink-2">{t("Dashed lines: 0 °C (white) and −20 °C (blue), the hail growth zone between them. Model data for the current hour.")}</p>
     </div>
   );
 }

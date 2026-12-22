@@ -60,6 +60,9 @@
  * checked for every theme in lib/theme-tokens.test.ts.
  */
 @theme static {
+  /* The page itself: one flat surface that its open sections lie on. */
+  --color-page: var(--color-surface-1);
+
   --color-frame: #101c34;
   --color-frame-2: #1d2d4e;
   --color-frame-line: #2b3c5e;
@@ -293,7 +296,8 @@
   --color-frame-ink-2: color-mix(in srgb, var(--color-ink-2) 75%, var(--color-ink));
   --color-frame-mark: var(--color-accent);
   --color-est: color-mix(in srgb, var(--color-caution) 70%, var(--color-ink));
-  --color-sky: color-mix(in srgb, var(--color-accent) 16%, var(--color-surface-1));
+  /* From the first chart colour, not the accent: a red accent would tint the calm page with a warning's colour. */
+  --color-sky: color-mix(in srgb, var(--color-series-1) 16%, var(--color-surface-1));
   --color-sky-line: color-mix(in srgb, var(--color-ink) 22%, var(--color-sky));
   --color-sky-ink: var(--color-ink);
   --color-sky-ink-2: color-mix(in srgb, var(--color-ink-2) 75%, var(--color-ink));
@@ -309,7 +313,7 @@
   --color-frame-ink: var(--color-surface-1);
   --color-frame-ink-2: color-mix(in srgb, var(--color-surface-1) 72%, var(--color-ink));
   /* frame-mark and est stay the built-in yellow. */
-  --color-sky: color-mix(in srgb, var(--color-accent) 14%, var(--color-surface-1));
+  --color-sky: color-mix(in srgb, var(--color-series-1) 14%, var(--color-surface-1));
   --color-sky-line: color-mix(in srgb, var(--color-ink) 22%, var(--color-sky));
   --color-sky-ink: var(--color-ink);
   --color-sky-ink-2: var(--color-ink-2);
@@ -317,12 +321,17 @@
 
 html,
 body {
-  background: var(--color-canvas);
+  background: var(--color-page);
   color: var(--color-ink);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   -webkit-tap-highlight-color: transparent;
   text-size-adjust: 100%;
+}
+
+/* What the page scrolls to (a link to a part of it, the next field with Tab) stops clear of the fixed bars. */
+html {
+  scroll-padding: calc(var(--topbar-h) + 16px) 0 calc(var(--tabbar-h) + 16px);
 }
 
 body {
@@ -332,6 +341,13 @@ body {
   overflow-x: hidden;
   font-size: 14px;
   line-height: 1.45;
+}
+
+/* The framework's half-strength text is too faint on inputs in most themes. */
+@layer base {
+  ::placeholder {
+    color: color-mix(in srgb, var(--color-ink-3) 75%, var(--color-ink));
+  }
 }
 
 ::selection {
@@ -459,6 +475,46 @@ select option {
   -webkit-backdrop-filter: blur(8px);
 }
 
+/*
+ * Open sections: a page is one flat surface, and its parts are set apart by
+ * thin rules and space instead of boxes. `<Sections>` and `<Section>`
+ * (components/ui/section.tsx) put these on.
+ *  page-row      sections one under the other, or side by side with a grid
+ *                template; a rule above the row and between stacked sections
+ *  page-section  one of them
+ *  page-head     the page's title block
+ * With the Sky theme the live sky is behind the page: there each section is a
+ * card on it (at the end of this file).
+ */
+@utility page-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  column-gap: 48px;
+  border-top: 1px solid var(--color-line);
+  & > * + * {
+    border-top: 1px solid var(--color-line);
+  }
+}
+@utility page-section {
+  position: relative;
+  min-width: 0;
+  padding-block: 20px 24px;
+}
+@utility page-head {
+  min-width: 0;
+  padding-bottom: 20px;
+}
+/* Small print on a page: under a heading, a figure or a control. (`label` is the smaller, fainter one of dense panels.) */
+@utility note {
+  font-size: 0.84375rem;
+  line-height: 1.1875rem;
+  color: var(--color-ink-2);
+  text-wrap: pretty;
+}
+
+/* `vivid:bg-transparent` applies only with the live sky behind the page. */
+@custom-variant vivid (&:where([data-sky="vivid"] *));
+
 @utility tabular {
   font-variant-numeric: tabular-nums;
 }
@@ -471,7 +527,7 @@ select option {
 }
 
 @utility skeleton {
-  background: linear-gradient(90deg, var(--color-surface-1) 25%, var(--color-surface-2) 50%, var(--color-surface-1) 75%);
+  background: linear-gradient(90deg, var(--color-surface-2) 25%, var(--color-surface-3) 50%, var(--color-surface-2) 75%);
   background-size: 200% 100%;
   animation: var(--animate-shimmer);
   border-radius: var(--radius-panel);
@@ -521,6 +577,14 @@ select option {
 .maplibregl-ctrl-attrib-button {
   filter: var(--map-icon-filter);
 }
+/* The 24 px "i" of a map's credits takes a finger's width of touch around it. */
+@media (pointer: coarse) {
+  .maplibregl-ctrl-attrib-button::before {
+    content: "";
+    position: absolute;
+    inset: -10px;
+  }
+}
 
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -537,11 +601,47 @@ select option {
   to { opacity: 0.95; transform: scale(1.1); }
 }
 
-/* Vivid-sky themes ("sky": "vivid" in a theme add-on). The body's own
-   background would paint over the fixed sky (z-index -10) behind the page;
-   let it through so only <html> keeps the canvas colour. */
+/* Vivid-sky themes ("sky": "vivid" in a theme add-on). The live sky is a
+   fixed layer behind the page (z-index -10), so the body must be see-through.
+   <html> has a plain sky until the live one is there (weather-background). */
+:root[data-sky="vivid"] {
+  background: linear-gradient(180deg, #2a2c8c 0%, #3a3dab 50%, #5357cf 100%) fixed;
+}
+:root[data-sky="vivid"][data-theme="light"] {
+  background: linear-gradient(180deg, #7fd2f3 0%, #a9e1f6 50%, #cdeef9 100%) fixed;
+}
 :root[data-sky="vivid"] body {
   background: transparent;
+}
+/* What lies on the sky. Sections are cards; the quiet-day column and the page's
+   title let it through, but only so far that their text reads on every sky
+   (checked in lib/theme-tokens.test.ts). The phone bar stays solid: the page
+   scrolls under it. On paper there's no sky: the sections keep their plain rules. */
+@media screen {
+  :root[data-sky="vivid"] .page-row {
+    gap: 16px;
+    border-top: 0;
+    margin-bottom: 16px;
+  }
+  :root[data-sky="vivid"] .page-row > * + * {
+    border-top: 0;
+  }
+  :root[data-sky="vivid"] .page-section {
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-panel);
+    background: var(--color-surface-1);
+    padding: 16px;
+  }
+}
+:root[data-sky="vivid"] .page-head {
+  align-self: start;
+  margin-bottom: 16px;
+  border-radius: var(--radius-panel);
+  background: color-mix(in srgb, var(--color-surface-1) 80%, transparent);
+  padding: 12px 16px;
+}
+:root[data-sky="vivid"] .on-sky:not([data-chrome]) {
+  background-color: color-mix(in srgb, var(--color-sky) 82%, transparent);
 }
 
 /* Vivid days put pale blue sky behind the page, where the light theme's
@@ -761,6 +861,13 @@ select option {
   }
   main {
     padding: 14mm !important;
+    /* On every sheet, not only the first and last. */
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
     max-width: none !important;
+  }
+  .page-section {
+    padding-top: 14px !important;
+    padding-bottom: 14px !important;
   }
 }

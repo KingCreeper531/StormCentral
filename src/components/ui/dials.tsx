@@ -1,10 +1,28 @@
 import { compassPoint } from "@/lib/geo";
 import { useT } from "@/lib/i18n/use-t";
 
-/** Wind compass: the arrow points where the wind is blowing *to*. */
-export function WindCompass({ dirDeg, size = 108, label }: { dirDeg: number | null; size?: number; label: string }) {
+/** Wind compass: the arrow points where the wind is blowing *to*. `plain`: a ring with the four letters, without the scale. */
+export function WindCompass({ dirDeg, size = 108, label, plain = false }: { dirDeg: number | null; size?: number; label: string; plain?: boolean }) {
   const t = useT();
   const r = size / 2;
+  if (plain)
+    return (
+      <svg width={size} height={size} viewBox="-42 -42 84 84" role="img" aria-label={label} className="shrink-0">
+        <circle r={40.8} fill="none" stroke="var(--color-line-strong)" strokeWidth={2} />
+        {(["N", "E", "S", "W"] as const).map((c, i) => (
+          <text key={c} x={[0, 32, 0, -32][i]} y={[-31, 0, 31, 0][i]} dy="0.36em" textAnchor="middle" fill="var(--color-ink-2)" fontSize={12.5} fontWeight={600} aria-hidden>
+            {t(c)}
+          </text>
+        ))}
+        {dirDeg != null && (
+          <g transform={`rotate(${(dirDeg + 180) % 360})`} stroke="var(--color-ink)" fill="var(--color-ink)">
+            <line y1={18} y2={-10} strokeWidth={3} />
+            <path d="M0,-20L6.6,-7.5L-6.6,-7.5Z" strokeWidth={1.5} strokeLinejoin="round" />
+            <circle cy={18} r={4.6} stroke="none" />
+          </g>
+        )}
+      </svg>
+    );
   return (
     <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label={label}>
       <circle cx={r} cy={r} r={r - 2} fill="none" stroke="var(--color-grid)" strokeWidth={1} />
@@ -35,35 +53,6 @@ export function WindCompass({ dirDeg, size = 108, label }: { dirDeg: number | nu
       <text x={r} y={r + 4} textAnchor="middle" className="sr-only">
         {dirDeg != null ? t(compassPoint(dirDeg)) : ""}
       </text>
-    </svg>
-  );
-}
-
-/**
- * Sun-path arc between sunrise and sunset with the sun's current position.
- * The arc is a flattened half-ellipse; the height is derived from it so the
- * apex and the sun marker (radius + stroke) always sit inside the viewBox.
- */
-export function SunArc({ progress, width = 200 }: { progress: number | null; width?: number }) {
-  const r = width / 2 - 10;
-  const ry = r * 0.6;
-  const h = ry + 18;
-  const cx = width / 2;
-  const cy = h - 8;
-  const p = progress == null ? null : Math.max(0, Math.min(1, progress));
-  const ang = p == null ? 0 : Math.PI * (1 - p);
-  const sx = cx + r * Math.cos(ang);
-  const sy = cy - ry * Math.sin(ang);
-  return (
-    <svg width={width} height={h} viewBox={`0 0 ${width} ${h}`} aria-hidden>
-      <line x1={4} x2={width - 4} y1={cy} y2={cy} stroke="var(--color-line)" strokeWidth={1} />
-      <path d={`M${cx - r},${cy} A${r},${ry} 0 0 1 ${cx + r},${cy}`} fill="none" stroke="var(--color-line-strong)" strokeWidth={1.5} strokeDasharray="3 4" />
-      {p != null && p > 0 && p < 1 && (
-        <>
-          <path d={`M${cx - r},${cy} A${r},${ry} 0 0 1 ${sx},${sy}`} fill="none" stroke="#f5c451" strokeWidth={2} strokeLinecap="round" />
-          <circle cx={sx} cy={sy} r={5.5} fill="#f5c451" stroke="var(--color-surface-1)" strokeWidth={2} />
-        </>
-      )}
     </svg>
   );
 }

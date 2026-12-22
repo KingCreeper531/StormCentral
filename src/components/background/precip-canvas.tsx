@@ -21,29 +21,28 @@ interface Props {
   /** Screen-space wind push, -1..1 (negative = blowing left). */
   wind: number;
   lightning: boolean;
-  paused: boolean;
 }
 
-/** Share of the viewport height that holds the sky; the scrim fades the rest to black. */
+/** Share of the viewport height it falls through: further down the page is mostly cards. */
 const FIELD = 0.6;
 
 /**
  * Canvas2D precipitation engine. One draw call batch per frame (a single
  * path for rain streaks), DPR capped at 1.5, particle budget scaled to the
  * visible sky band, and the loop only runs while there is something to
- * animate: not in a hidden tab, while paused, or under a dry sky.
+ * animate: not in a hidden tab or under a dry sky.
  * Lightning is a brief, low-opacity sky flash (no blend-mode white-out).
  */
-export function PrecipCanvas({ kind, intensity, wind, lightning, paused }: Props) {
+export function PrecipCanvas({ kind, intensity, wind, lightning }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const flashRef = useRef<HTMLDivElement>(null);
-  const cfg = useRef({ kind, intensity, wind, lightning, paused });
+  const cfg = useRef({ kind, intensity, wind, lightning });
   /** Starts the loop again if the new settings give it something to draw. */
   const wake = useRef<(() => void) | null>(null);
   useEffect(() => {
-    cfg.current = { kind, intensity, wind, lightning, paused };
+    cfg.current = { kind, intensity, wind, lightning };
     wake.current?.();
-  }, [kind, intensity, wind, lightning, paused]);
+  }, [kind, intensity, wind, lightning]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -62,7 +61,6 @@ export function PrecipCanvas({ kind, intensity, wind, lightning, paused }: Props
     const resize = () => {
       dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       w = window.innerWidth;
-      // Only the sky band is drawn: below it the scene is black anyway.
       h = Math.ceil(window.innerHeight * FIELD);
       canvas.width = Math.floor(w * dpr);
       canvas.height = Math.floor(h * dpr);
@@ -182,7 +180,7 @@ export function PrecipCanvas({ kind, intensity, wind, lightning, paused }: Props
     const run = () => {
       cancelAnimationFrame(raf);
       raf = 0;
-      if (document.hidden || cfg.current.paused) return;
+      if (document.hidden) return;
       last = performance.now();
       if (reduced) {
         particles = [];

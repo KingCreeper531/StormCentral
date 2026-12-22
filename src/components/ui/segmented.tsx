@@ -35,7 +35,7 @@ export function Segmented<T extends string | number>({
       role="radiogroup"
       aria-label={ariaLabel}
       onKeyDown={(e) => onRovingKey(e, "radio")}
-      className={cn("inline-flex rounded-[var(--radius-control)] border border-line bg-surface-2 p-0.5", stretch && "flex w-full", className)}
+      className={cn("inline-flex max-w-full shrink-0 flex-wrap rounded-[var(--radius-control)] border border-line bg-surface-2 p-0.5", stretch && "flex w-full", className)}
     >
       {options.map((o) => {
         const active = o.value === value;
@@ -50,13 +50,14 @@ export function Segmented<T extends string | number>({
             disabled={o.disabled}
             onClick={() => onChange(o.value)}
             className={cn(
-              "rounded-[4px] font-medium whitespace-nowrap transition-colors disabled:opacity-35 pointer-coarse:min-h-10 pointer-coarse:min-w-11",
+              "rounded-[4px] font-medium whitespace-nowrap transition-colors disabled:opacity-35 pointer-coarse:min-h-11",
               size === "sm" ? "h-7 px-2.5 text-xs" : "h-8 px-3 text-[13px]",
-              stretch && "flex-1",
-              active ? "bg-surface-3 text-ink shadow-[inset_0_0_0_1px_var(--color-line-strong)]" : "text-ink-3 hover:text-ink",
+              stretch ? "min-w-min flex-1" : "shrink-0",
+              active ? "bg-surface-3 text-ink shadow-[inset_0_0_0_1px_var(--color-line-strong)]" : "text-ink-2 hover:text-ink",
             )}
           >
-            {o.label}
+            {/* 44 px wide with the padding, without letting a long label be squeezed: it goes on a second row instead. */}
+            <span className="inline-block text-center pointer-coarse:min-w-6">{o.label}</span>
           </button>
         );
       })}

@@ -7,7 +7,7 @@ import { fmtIn } from "@/lib/weather/view";
 import { useFormat } from "@/hooks/use-format";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
-import { Panel } from "../ui/panel";
+import { Section } from "../ui/section";
 import { StatusText, statusColor } from "../ui/status";
 
 /** English; show with `t(VERDICT[status])`. */
@@ -27,7 +27,7 @@ export interface FlightHour {
  * hour label every 3 hours; md+: one row of 24. Pointing at or tapping a cell
  * shows that hour in the readout underneath, so nothing depends on hover.
  */
-export function FlightWindows({ hours, timeZone, className }: { hours: FlightHour[]; timeZone: string; className?: string }) {
+export function FlightWindows({ hours, timeZone }: { hours: FlightHour[]; timeZone: string }) {
   const t = useT();
   const fmt = useFormat();
   const [sel, setSel] = useState<number | null>(null);
@@ -37,58 +37,61 @@ export function FlightWindows({ hours, timeZone, className }: { hours: FlightHou
   const hourLabel = (k: number, time: number) => (k === 0 ? t("Now") : hourFmt.format(time));
 
   return (
-    <Panel title={t("Flight windows")} subtitle={t("Next 24 hours")} className={className}>
-      <ol
-        aria-label={t("Hourly flight status")}
-        className="grid grid-cols-12 gap-x-[2px] gap-y-3 md:grid-cols-24"
-        onPointerLeave={(e) => {
-          // Touch pointers "leave" right after lifting; keep the tapped hour selected.
-          if (e.pointerType === "mouse") setSel(null);
-        }}
-      >
-        {hours.map((hr, k) => {
-          const verdict = t(VERDICT[hr.result.status]);
-          const text = `${hourFmt.format(hr.t)}: ${verdict} (${hr.result.score})`;
-          return (
-            <li key={hr.i} title={text} className="flex min-w-0 flex-col" onPointerEnter={() => setSel(k)} onPointerDown={() => setSel(k)}>
-              <span
-                aria-hidden
-                className="h-10 rounded-[2px]"
-                style={{ background: statusColor(hr.result.status), opacity: 0.35 + (hr.result.score / 100) * 0.65 }}
-              />
-              <span aria-hidden className={cn("mt-1 h-0.5 rounded-[1px]", k === shown ? "bg-accent" : "bg-transparent")} />
-              <span
-                aria-hidden
-                className={cn(
-                  "mt-1 text-[10px] leading-none whitespace-nowrap tabular",
-                  k === 0 ? "font-medium text-ink-2" : "text-ink-3",
-                  k % 3 !== 0 && "invisible lg:visible",
-                )}
-              >
-                {hourLabel(k, hr.t)}
-              </span>
-              <span className="sr-only">{text}</span>
-            </li>
-          );
-        })}
-      </ol>
+    <Section title={t("Flight windows")} subtitle={t("Next 24 hours")}>
+      {/* Every hour has its name where they fit side by side at the size they are written in, else every third. */}
+      <div className="@container text-[11.5px]">
+        <ol
+          aria-label={t("Hourly flight status")}
+          className="grid grid-cols-12 gap-x-[2px] gap-y-3 md:grid-cols-24"
+          onPointerLeave={(e) => {
+            // Touch pointers "leave" right after lifting; keep the tapped hour selected.
+            if (e.pointerType === "mouse") setSel(null);
+          }}
+        >
+          {hours.map((hr, k) => {
+            const verdict = t(VERDICT[hr.result.status]);
+            const text = `${hourFmt.format(hr.t)}: ${verdict} (${hr.result.score})`;
+            return (
+              <li key={hr.i} title={text} className="flex min-w-0 flex-col" onPointerEnter={() => setSel(k)} onPointerDown={() => setSel(k)}>
+                <span
+                  aria-hidden
+                  className="h-10 rounded-[2px]"
+                  style={{ background: statusColor(hr.result.status), opacity: 0.35 + (hr.result.score / 100) * 0.65 }}
+                />
+                <span aria-hidden className={cn("mt-1 h-0.5 rounded-[1px]", k === shown ? "bg-accent" : "bg-transparent")} />
+                <span
+                  aria-hidden
+                  className={cn(
+                    "mt-1.5 text-[11.5px] leading-none whitespace-nowrap tabular",
+                    k === 0 ? "font-semibold text-ink" : "text-ink-2",
+                    k % 3 !== 0 && "invisible @min-[75em]:visible",
+                  )}
+                >
+                  {hourLabel(k, hr.t)}
+                </span>
+                <span className="sr-only">{text}</span>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
 
       <div className="mt-4 flex flex-col gap-3 border-t border-line pt-3 lg:flex-row lg:items-center lg:justify-between">
         {h && (
-          <p className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-[13px]">
-            <span className="min-w-12 font-medium text-ink tabular">{hourLabel(shown, h.t)}</span>
+          <p className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+            <span className="min-w-12 font-semibold text-ink tabular">{hourLabel(shown, h.t)}</span>
             <StatusText status={h.result.status} label={t(VERDICT[h.result.status])} />
             <span className="text-ink-2 tabular">{t("Score {n}", { n: h.result.score })}</span>
-            <span className="text-ink-3 tabular">{t("Wind {wind}, gusts {gust}", { wind: fmt.wind(h.atAlt?.speedMs), gust: fmt.wind(h.gustAtAlt) })}</span>
+            <span className="text-ink-2 tabular">{t("Wind {wind}, gusts {gust}", { wind: fmt.wind(h.atAlt?.speedMs), gust: fmt.wind(h.gustAtAlt) })}</span>
           </p>
         )}
         <div role="group" aria-label={t("Legend")} className="flex flex-wrap items-center gap-x-4 gap-y-1">
-          <StatusText status="go" label={t("Go")} className="text-xs text-ink-2" />
-          <StatusText status="caution" label={t("Caution")} className="text-xs text-ink-2" />
-          <StatusText status="no-go" label={t("No-go")} className="text-xs text-ink-2" />
-          <span className="text-xs text-ink-3">{t("Brighter cells score higher.")}</span>
+          <StatusText status="go" label={t("Go")} className="text-sm text-ink-2" />
+          <StatusText status="caution" label={t("Caution")} className="text-sm text-ink-2" />
+          <StatusText status="no-go" label={t("No-go")} className="text-sm text-ink-2" />
+          <span className="note">{t("Stronger colours score higher.")}</span>
         </div>
       </div>
-    </Panel>
+    </Section>
   );
 }

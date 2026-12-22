@@ -43,8 +43,9 @@ export function drawOverlay(s: OverlayState) {
   if (!root) {
     const css = d.createElement("style");
     css.textContent = `
-:root{--topbar-h:0px!important}
-/* The app's controls (top bar, radar playback, the layers button, zoom buttons): nothing to press on air. */
+/* No room kept for the app's own bars and rail (globals.css "Layout heights"). */
+:root{--topbar-h:0px!important;--place-h:0px!important;--rail-w:0px!important}
+/* The app's controls (rail, place bar, radar playback, the layers button, zoom buttons): nothing to press on air. */
 header.fixed.top-0,[data-chrome],.maplibregl-ctrl-group{display:none!important}
 /* The dot on the scene's place (components/map/layers/user-marker): the stream names the place instead. */
 .maplibregl-marker[aria-label="Selected location"]{display:none!important}
@@ -152,7 +153,7 @@ header.fixed.top-0,[data-chrome],.maplibregl-ctrl-group{display:none!important}
 :root{--tabbar-h:0px!important}
 [data-chrome],.maplibregl-ctrl-group,div:has(>[data-tour="layout"]),[data-tour="readout"]{display:none!important}
 /* The bottom sheet is only made invisible: gone, its space would leave the app's map padding and move the storm. */
-div.fixed.inset-x-0.z-30:has(>section[aria-label]){visibility:hidden!important}
+div.fixed.z-30:has(>section[aria-label]){visibility:hidden!important}
 /* Professional mode: its two stacked panes between the top row and the lower third. */
 div.absolute.inset-0.flex.flex-col:has(>div>[data-tour="layout"]){top:148px!important;bottom:420px!important}
 #scl-live .bug{left:16px;top:84px;gap:10px;padding:7px 12px 7px 7px}

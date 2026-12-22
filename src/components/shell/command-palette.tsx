@@ -41,7 +41,7 @@ function BookmarkButton({ saved, label, onToggle }: { saved: boolean; label: str
         e.stopPropagation();
         onToggle();
       }}
-      className="grid size-8 shrink-0 place-items-center rounded-[var(--radius-control)] text-ink-3 hover:bg-surface-3 hover:text-ink pointer-coarse:size-10"
+      className="grid size-8 shrink-0 place-items-center rounded-[var(--radius-control)] text-ink-3 hover:bg-surface-3 hover:text-ink pointer-coarse:size-11"
     >
       {saved ? <BookmarkCheck className="size-4 text-accent" aria-hidden /> : <Bookmark className="size-4" aria-hidden />}
     </button>

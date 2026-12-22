@@ -36,12 +36,16 @@ function Fact({ label, children }: { label: string; children: React.ReactNode })
  * it (map overlay on desktop, inside the bottom sheet on phones).
  * `onClose` renders a close button in the title row; `hideTitle` drops the
  * swatch and event name when the surrounding header already shows them.
+ * `whole` is for reading it in a dialog of its own (opening/warning-sheets),
+ * which has the title: all of the text at once, the area it covers, and no
+ * second dialog role.
  */
 export function AlertDetail({
   alert: given,
   now,
   onClose,
   hideTitle = false,
+  whole = false,
   className,
   timeZone,
   reports,
@@ -54,6 +58,7 @@ export function AlertDetail({
   timeZone: string | undefined;
   onClose?: () => void;
   hideTitle?: boolean;
+  whole?: boolean;
   className?: string;
 }) {
   const t = useT();
@@ -61,7 +66,8 @@ export function AlertDetail({
   // Hazard-map alerts arrive without their text: fetch it now.
   const { alert: a, loading, failed } = useFullAlert(given);
   const link = productLink(a);
-  const [expanded, setExpanded] = useState(false);
+  const [open, setExpanded] = useState(false);
+  const expanded = whole || open;
   const textId = useId();
   // As the banner does: no guessing further ahead than the warning is about.
   const reach = a.motion && PATH_EVENTS.has(a.event) ? stormEta(a.motion, loc, 15, now) : null;
@@ -82,7 +88,7 @@ export function AlertDetail({
   );
 
   return (
-    <div className={cn("min-w-0", className)} role="dialog" aria-label={event}>
+    <div className={cn("min-w-0", className)} {...(!whole && { role: "dialog", "aria-label": event })}>
       {hideTitle ? (
         <div>{issued}</div>
       ) : (
@@ -153,7 +159,7 @@ export function AlertDetail({
           </p>
         )}
         {a.headline && a.source !== "spotter" && <p className="text-sm font-medium text-ink">{a.headline}</p>}
-        {a.areaDesc && a.source && a.source !== "nws" && <p className="mt-1 text-xs text-ink-3">{a.areaDesc}</p>}
+        {a.areaDesc && (whole || (a.source && a.source !== "nws")) && <p className="mt-1 text-xs text-ink-3">{a.areaDesc}</p>}
         {loading && <p className="mt-2 text-[13px] text-ink-3">{t("Loading the full text…")}</p>}
         {failed && <p className="mt-2 text-[13px] text-caution">{t("Couldn't load the full text right now.")}</p>}
         <div id={textId}>
@@ -174,15 +180,17 @@ export function AlertDetail({
             </div>
           )}
         </div>
-        <button
-          type="button"
-          onClick={() => setExpanded((e) => !e)}
-          aria-expanded={expanded}
-          aria-controls={textId}
-          className="mt-2 inline-flex items-center text-[13px] font-medium text-accent hover:underline pointer-coarse:min-h-11"
-        >
-          {expanded ? t("Show less") : a.instruction ? t("Full text and safety instructions") : t("Full text")}
-        </button>
+        {!whole && (
+          <button
+            type="button"
+            onClick={() => setExpanded((e) => !e)}
+            aria-expanded={expanded}
+            aria-controls={textId}
+            className="mt-2 inline-flex items-center text-[13px] font-medium text-accent hover:underline pointer-coarse:min-h-11"
+          >
+            {expanded ? t("Show less") : a.instruction ? t("Full text and safety instructions") : t("Full text")}
+          </button>
+        )}
         {link && (
           <a href={link} target="_blank" rel="noopener noreferrer" className="mt-1 block text-[13px] font-medium text-accent hover:underline pointer-coarse:min-h-11">
             {t("Open the product on {site}", { site: new URL(link).hostname.replace(/^www\./, "") })} ↗
