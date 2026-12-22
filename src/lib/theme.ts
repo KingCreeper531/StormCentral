@@ -95,6 +95,23 @@ export function applyCustomVars(vars: Record<string, string> | null) {
  * only hex colours are applied, matching lib/addons/manifest. `data-custom`
  * (see applyCustomVars) goes on here too, so an add-on's frame is right from
  * the first paint, and the browser's bar gets its colour: the theme's surface-1
- * in the dark, its ink in the light, as in globals.css.
+ * in the dark, its ink in the light, as in globals.css. It stays on `window`
+ * for restoreBootTheme().
  */
-export const THEME_BOOT_SCRIPT = `(function(){try{var p=(JSON.parse(localStorage.getItem("stormcentral:v1")||"{}").state||{}).theme;var t=p==="light"||p==="dark"?p:(window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches?"light":"dark");var r=document.documentElement;var a=(JSON.parse(localStorage.getItem("stormcentral:addons:v1")||"{}").state)||{};var c=null,b=null;(a.themes||[]).forEach(function(x){if(x&&x.id===a.activeTheme)c=x});if(c&&c.colors){t=c.followSun?((new Date().getHours()+18)%24<13?"light":"dark"):(c.base==="light"?"light":"dark");var h=/^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;for(var k in c.colors){if(/^[a-z0-9-]+$/.test(k)&&h.test(c.colors[k])){r.style.setProperty("--color-"+k,c.colors[k]);r.dataset.custom=""}}b=c.colors[t==="dark"?"surface-1":"ink"];if(!h.test(b))b=null;if(h.test(c.colors["surface-1"]))r.style.setProperty("--overlay-bg","color-mix(in srgb, "+c.colors["surface-1"]+" 93%, transparent)");if(c.sky==="vivid")r.dataset.sky="vivid";if(c.font==="dot")r.dataset.font="dot";if(c.icons==="dot")r.dataset.icons="dot";if(c.corners==="pill")r.dataset.corners="pill"}r.dataset.theme=t;r.style.colorScheme=t;document.querySelectorAll('meta[name="theme-color"]').forEach(function(m){m.setAttribute("content",b||(t==="light"?"${FRAME_COLOR.light}":"${FRAME_COLOR.dark}"))});}catch(e){}})();`;
+export const THEME_BOOT_SCRIPT = `(window.__stormTheme=function(){try{var p=(JSON.parse(localStorage.getItem("stormcentral:v1")||"{}").state||{}).theme;var t=p==="light"||p==="dark"?p:(window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches?"light":"dark");var r=document.documentElement;var a=(JSON.parse(localStorage.getItem("stormcentral:addons:v1")||"{}").state)||{};var c=null,b=null;(a.themes||[]).forEach(function(x){if(x&&x.id===a.activeTheme)c=x});if(c&&c.colors){t=c.followSun?((new Date().getHours()+18)%24<13?"light":"dark"):(c.base==="light"?"light":"dark");var h=/^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;for(var k in c.colors){if(/^[a-z0-9-]+$/.test(k)&&h.test(c.colors[k])){r.style.setProperty("--color-"+k,c.colors[k]);r.dataset.custom=""}}b=c.colors[t==="dark"?"surface-1":"ink"];if(!h.test(b))b=null;if(h.test(c.colors["surface-1"]))r.style.setProperty("--overlay-bg","color-mix(in srgb, "+c.colors["surface-1"]+" 93%, transparent)");if(c.sky==="vivid")r.dataset.sky="vivid";if(c.font==="dot")r.dataset.font="dot";if(c.icons==="dot")r.dataset.icons="dot";if(c.corners==="pill")r.dataset.corners="pill"}r.dataset.theme=t;r.style.colorScheme=t;document.querySelectorAll('meta[name="theme-color"]').forEach(function(m){m.setAttribute("content",b||(t==="light"?"${FRAME_COLOR.light}":"${FRAME_COLOR.dark}"))});}catch(e){}})();`;
+
+declare global {
+  interface Window {
+    __stormTheme?: () => void;
+  }
+}
+
+/**
+ * Runs the boot script's work again, for a layout effect on the first render:
+ * when the server's markup doesn't match (the sky drawn for another time of
+ * day), React starts <html> over with the server's attributes, and the page
+ * would paint in the built-in dark theme until the stores are read.
+ */
+export function restoreBootTheme() {
+  window.__stormTheme?.();
+}
