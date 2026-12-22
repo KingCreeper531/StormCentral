@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import type { OpeningModel } from "@/hooks/use-opening";
 import { useT } from "@/lib/i18n/use-t";
 import { IS_STATIC_BUNDLE } from "@/lib/platform";
+import { PATH_EVENTS } from "@/lib/storm-path";
 import type { RadarData } from "./use-radar-data";
 
 export type PanelTab = "reports" | "alerts" | "storms" | "radar" | "chasers";
@@ -27,7 +28,9 @@ export function useRadarTabs(d: RadarData, opening: OpeningModel, picked: PanelT
   const [decided, setDecided] = useState<{ place: string; first: boolean } | null>(null);
   const known = decided?.place === place ? decided : null;
   if (settled && (!known || (!known.first && busy && !picked))) setDecided({ place, first: busy });
-  const first = known ? known.first : busy;
+  // Under a storm warning it ends up on Reports: there from the start, instead of changing tabs when the storms arrive.
+  const underStorm = !d.archived && opening.lead != null && PATH_EVENTS.has(opening.lead.event);
+  const first = known ? known.first : busy || underStorm;
 
   const { radar, layers } = d;
   const storms = radar.showStormReports || layers.showCells || layers.showTropical || layers.showCams;
