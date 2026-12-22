@@ -87,7 +87,7 @@ export function RadarColumn({ data: d, opening, mapped, items, tab, onTab, selec
         className="border-b border-line"
         right={
           <IconButton label={t("Hide panel")} data-panel-toggle onClick={onHide} className="size-[min(2.75rem,52px)]">
-            <PanelLeftClose className="size-5" aria-hidden />
+            <PanelLeftClose className="size-[min(1.25rem,24px)]" aria-hidden />
           </IconButton>
         }
       />
@@ -95,7 +95,7 @@ export function RadarColumn({ data: d, opening, mapped, items, tab, onTab, selec
         {/* Hidden, not taken away, while a detail is in front: the list keeps its place for the way back. */}
         <div ref={box} inert={!!detail} className={cn("absolute inset-0 overflow-y-auto overscroll-contain", detail && "invisible")}>
           <div>
-            <div ref={lead}>
+            <div ref={lead} className="[--bar-beside:9.75rem] [--bar-pl:1.5rem]">
               <OpeningLead model={opening} size={low ? "bar" : "full"} mapped={mapped} />
             </div>
             <StormTracking model={opening} mapped={mapped} className={cn((opening.opening.kind === "storm" || opening.opening.kind === "unknown") && "border-t border-line")} />
@@ -138,8 +138,8 @@ export function HiddenColumn({ opening, mapped, count, onShow, className }: { op
       <PlaceHeader
         className="bg-transparent! pl-4"
         right={
-          <IconButton label={t("Warnings & layers")} data-panel-toggle onClick={onShow} className="h-11 w-auto min-w-11 gap-1.5 px-2">
-            <PanelLeftOpen className="size-5" aria-hidden />
+          <IconButton label={t("Warnings & layers")} data-panel-toggle onClick={onShow} className="h-[min(2.75rem,52px)] w-auto min-w-[min(2.75rem,52px)] gap-1.5 px-[8px]">
+            <PanelLeftOpen className="size-[min(1.25rem,24px)]" aria-hidden />
             {count > 0 && <span className="text-sm font-semibold tabular">{count}</span>}
           </IconButton>
         }

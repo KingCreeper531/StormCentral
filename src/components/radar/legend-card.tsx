@@ -52,7 +52,7 @@ export const ScaleWords = memo(function ScaleWords({ family, className }: { fami
   }
   const words = WORDS[family];
   return (
-    <div className={className}>
+    <div className={cn("@container", className)}>
       <span className="sr-only">{name}</span>
       <div aria-hidden className="flex h-[var(--scale-h,10px)]">
         {stops.map((s, i) => (
@@ -60,7 +60,7 @@ export const ScaleWords = memo(function ScaleWords({ family, className }: { fami
         ))}
       </div>
       {/* Each word starts under its first colour and has the room up to the next one. */}
-      <div className="mt-[3px] grid text-[min(0.8125rem,18px)] leading-[1.25] font-[550] text-ink" style={{ gridTemplateColumns: words.map(([at], i) => `minmax(0,${(words[i + 1]?.[0] ?? stops.length) - at}fr)`).join(" ") }}>
+      <div className="mt-[3px] grid text-[min(0.8125rem,18px,4.25cqi)] leading-[1.25] font-[550] text-ink" style={{ gridTemplateColumns: words.map(([at], i) => `minmax(0,${(words[i + 1]?.[0] ?? stops.length) - at}fr)`).join(" ") }}>
         {words.map(([at, w, translated]) => (
           <span key={at} className={cn("truncate", at > 0 && "pl-px")}>
             {t.lang === "en" ? w : t(translated ?? w)}
@@ -88,7 +88,7 @@ export const ProductSwitch = memo(function ProductSwitch({ product, archived, on
   const has = familiesAvailable(available);
   const items = family === "hc" ? [...SWITCH, { family: "hc" as const, name: "Type", what: "What it is" }] : SWITCH;
   return (
-    <div role="radiogroup" aria-label={t("Radar product")} onKeyDown={(e) => onRovingKey(e, "radio")} className={cn("@container flex border-b border-line", className)}>
+    <div role="radiogroup" aria-label={t("Radar product")} onKeyDown={(e) => onRovingKey(e, "radio")} className={cn("@container flex border-b border-line in-data-[corners=pill]:p-1", className)}>
       {items.map((x) => {
         // Storm-relative velocity is chosen in Layers; it's the same reading, so it shows here too.
         const srv = x.family === "velocity" && family === "srv";
@@ -108,7 +108,7 @@ export const ProductSwitch = memo(function ProductSwitch({ product, archived, on
             onClick={() => onChange(isSite || x.family === "reflectivity" ? { family: x.family } : { source: "site", family: x.family })}
             className={cn(
               "min-h-[50px] min-w-0 grow basis-auto px-1.5 py-1.5 @max-[359px]:px-0.5 @max-[359px]:text-[min(0.78125rem,15px)] text-center text-[min(0.875rem,17px)] leading-[1.286] font-semibold whitespace-nowrap text-ink transition-colors first:rounded-tl-[8px] last:rounded-tr-[8px] hover:bg-surface-3/60 disabled:opacity-45 disabled:hover:bg-transparent",
-              on && "bg-[color-mix(in_srgb,var(--color-surface-3)_80%,var(--color-ink-2))] font-[650] hover:bg-[color-mix(in_srgb,var(--color-surface-3)_80%,var(--color-ink-2))]",
+              on && "bg-(--map-card-on) font-[650] hover:bg-(--map-card-on)",
             )}
           >
             <span className="block truncate">{t(x.name)}</span>

@@ -41,7 +41,7 @@ export function PanelTabs({ items, value, onChange, className }: { items: PanelT
       role="tablist"
       aria-label={t("Warnings and layers")}
       onKeyDown={(e) => onRovingKey(e, "tab")}
-      className={cn("no-scrollbar relative flex min-w-0 justify-between gap-x-3.5 overflow-x-auto px-4 [--focus-offset:-3px] md:gap-x-[3px] md:pr-1.5 md:pl-6 lg:gap-x-1.5 lg:pr-3 xl:pr-6", className)}
+      className={cn("no-scrollbar relative flex min-w-0 justify-between gap-x-3.5 overflow-x-auto px-4 [--focus-offset:-3px] md:gap-x-[3px] md:pr-2.5 md:pl-6 lg:gap-x-1.5 lg:pr-3 xl:pr-6", className)}
     >
       {items.map((i) => {
         const on = i.value === value;
@@ -54,7 +54,7 @@ export function PanelTabs({ items, value, onChange, className }: { items: PanelT
             tabIndex={on ? 0 : -1}
             onClick={() => onChange(i.value)}
             className={cn(
-              "min-h-[42px] shrink-0 border-y-[3px] border-transparent py-1 text-[0.84375rem] leading-tight font-medium whitespace-nowrap tabular transition-colors pointer-coarse:min-h-11",
+              "min-h-[42px] shrink-0 border-y-[3px] border-transparent py-1 text-[0.84375rem] md:max-lg:text-[0.8125rem] leading-tight font-medium whitespace-nowrap tabular transition-colors pointer-coarse:min-h-11",
               on ? "border-b-accent font-[650] text-ink" : "text-ink-2 hover:text-ink",
             )}
           >

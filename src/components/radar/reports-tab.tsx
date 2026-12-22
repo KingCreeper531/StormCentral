@@ -8,7 +8,6 @@ import type { StormReport } from "@/lib/feeds/storm-reports";
 import { useT } from "@/lib/i18n/use-t";
 import { postTitle, type NearbyReport } from "@/lib/nearby-reports";
 import { COMMUNITY_ENABLED } from "@/lib/platform";
-import { timeAgo } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { clockIn } from "@/lib/weather/view";
 import { ReportMarkIcon } from "../map/layers/mark-icons";
@@ -16,6 +15,7 @@ import { Button } from "../ui/button";
 import { EmptyState, ErrorNote, Skeleton } from "../ui/misc";
 import type { Selection, SelectionKind } from "./radar-selection";
 import { useMagnitude } from "./storm-detail";
+import { agoLabel } from "./time-bar";
 import { LSR_HOURS, type RadarData } from "./use-radar-data";
 
 /** How many the list shows; the newest are what matters while a storm is on. */
@@ -42,11 +42,12 @@ function Row({ item, now, timeZone, selected, onSelect }: { item: NearbyReport; 
       >
         {official ? <ReportMarkIcon report={item.report.kind} size={24} className="shrink-0" /> : <ReportMarkIcon post={item.post.category} size={24} className="shrink-0" />}
         <span className="min-w-0">
-          <span className="block truncate text-sm leading-[1.125rem] font-semibold text-ink">{title}</span>
+          {/* What a person wrote is read whole, or nearly: half a sentence about a tornado says too little. */}
+          <span className="line-clamp-2 text-sm leading-[1.125rem] font-semibold break-words text-ink">{title}</span>
           <span className="block truncate text-[0.78125rem] leading-4 text-ink-2">{where ? t(official ? "NWS report, {place}" : "Spotter post, {place}", { place: where }) : t(official ? "NWS report" : "Spotter post")}</span>
         </span>
         <span className="text-[0.8125rem] whitespace-nowrap text-ink-2 tabular" title={clockIn(timeZone, item.at, t.locale)}>
-          {timeAgo(item.at, now, t)}
+          {agoLabel(item.at, now, t)}
         </span>
       </button>
     </li>

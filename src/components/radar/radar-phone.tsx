@@ -20,13 +20,17 @@ import { BAR_UNIT, PlayButton } from "./time-bar";
 import type { RadarData } from "./use-radar-data";
 import type { PanelTab, PanelTabItem } from "./use-radar-tabs";
 
-/** The sheet lies over the time bar when it's open, so its header keeps play, pause and the frame's time. */
-function HeaderTransport({ timeZone }: { timeZone?: string }) {
+/**
+ * The sheet lies over the time bar when it's open, so its header keeps play, pause and the frame's time. Beside the
+ * tabs (`brief`) the time shows only while it says something: the newest scan, standing still, leaves its room to them.
+ */
+function HeaderTransport({ timeZone, brief = false }: { timeZone?: string; brief?: boolean }) {
   const t = useT();
   const { loop } = useLoop();
+  const still = !loop.playing && loop.index === loop.liveCount - 1;
   return (
     <div className={cn("flex shrink-0 items-center gap-2 pr-1.5", BAR_UNIT)}>
-      <span className="hidden text-xs whitespace-nowrap text-ink-2 tabular min-[360px]:inline">{frameTimeLabel(loop, timeZone, t)}</span>
+      {!(brief && still) && <span className="hidden text-xs whitespace-nowrap text-ink-2 tabular min-[360px]:inline">{frameTimeLabel(loop, timeZone, t)}</span>}
       <PlayButton loop={loop} className="size-9 rounded-[var(--radius-control)] pointer-coarse:size-11" iconClass="size-[18px]" />
     </div>
   );
@@ -91,8 +95,9 @@ export function PhoneSheet({ data: d, opening, mapped, items, tab, onTab, select
     </DetailHeader>
   ) : (
     <div className="flex items-center gap-1">
-      <PanelTabs items={items} value={tab} onChange={onTab} className="flex-1" />
-      <HeaderTransport timeZone={d.timeZone} />
+      {/* The names fade out at both ends of the row: there are more to that side. */}
+      <PanelTabs items={items} value={tab} onChange={onTab} className="flex-1 gap-x-2.5 [mask-image:linear-gradient(to_right,transparent,black_14px,black_calc(100%-14px),transparent)]" />
+      <HeaderTransport timeZone={d.timeZone} brief />
     </div>
   );
   return (
@@ -133,9 +138,11 @@ function Peek({ data: d, opening, mapped, detail, actions, onOpen }: Pick<PhoneS
       : t("{distance} away, until {time}", { distance: fmt.distanceKm(r.distanceKm), time: alertUntil(r.alert, d.timeZone, d.now, t) });
   const top = ranked[0];
 
-  if (!detail && !d.archived && opening.tracks.length > 0) {
+  // Also when a storm warning leads and there's no time to give: the slab has said which warning, the sheet says that.
+  if (!detail && !d.archived && (opening.tracks.length > 0 || opening.trackNote)) {
     return (
-      <div className="-mt-2 min-w-0 flex-1">
+      // Close under the sheet's handle, which still takes a press that lands beside the words.
+      <div className="pointer-events-none -mt-[13px] min-w-0 flex-1 [&_button]:pointer-events-auto">
         <StormTracking model={opening} size="compact" mapped={mapped} />
       </div>
     );
