@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { Forecast } from "../api/open-meteo";
 import { setTimePrefs } from "../clock";
 import { translator } from "../i18n/core";
-import { clockIn, dailyTempRange, dayFmtIn, issuedIn, todayIndex, untilIn } from "./view";
+import { clockIn, dailyTempRange, dayFmtIn, issuedIn, todayIndex, untilIn, withReading } from "./view";
 
 afterEach(() => setTimePrefs({ zone: "auto" }));
 
@@ -31,6 +31,25 @@ describe("clockIn", () => {
   it("accepts ISO strings and Dates, and survives an unknown zone", () => {
     expect(clockIn(elsewhere, new Date(at).toISOString())).toBe(clockIn(elsewhere, new Date(at)));
     expect(clockIn("Not/AZone", at)).toBe(plain(device));
+  });
+});
+
+describe("withReading", () => {
+  const T = s("2026-12-22T19:00Z");
+  const of = (temp: number | null, time: number) => ({ current: { temp, time }, hourly: { time: [T - 3600, T, T + 3600], temp: [18.9, 19.4, 20.6] } }) as unknown as Forecast;
+  const late = (T + 59 * 60) * 1000;
+
+  it("puts the reading in the hour that is running, and changes nothing else", () => {
+    const f = of(21.1, T + 45 * 60);
+    expect(withReading(f, late).hourly.temp).toEqual([18.9, 21.1, 20.6]);
+    expect(withReading(f, late).hourly.time).toBe(f.hourly.time);
+    expect(f.hourly.temp).toEqual([18.9, 19.4, 20.6]);
+  });
+
+  it("leaves the forecast alone without a recent reading, or outside its hours", () => {
+    for (const f of [of(21.1, T - 3600), of(null, T + 45 * 60), of(21.1, Number.NaN)]) expect(withReading(f, late)).toBe(f);
+    const f = of(21.1, T + 3 * 3600);
+    expect(withReading(f, (T + 3 * 3600) * 1000)).toBe(f);
   });
 });
 

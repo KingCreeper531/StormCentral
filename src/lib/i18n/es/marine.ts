@@ -2,7 +2,7 @@
 export const MARINE: Record<string, string> = {
   // Layer menu
   Buoys: "Boyas",
-  "NOAA buoys and coastal stations, coloured by their latest wave height (grey: no wave sensor). Tap one for its waves, wind and water temperature.":
+  "NOAA buoys and coastal stations, colored by their latest wave height (gray: no wave sensor). Tap one for its waves, wind and water temperature.":
     "Boyas y estaciones costeras de la NOAA, coloreadas según la altura de las olas más reciente (gris: sin sensor de oleaje). Toca una para ver sus olas, viento y temperatura del agua.",
   "Wave forecast (48 h)": "Pronóstico de oleaje (48 h)",
   "Wave height and direction over the sea from Open-Meteo's marine forecast. Pick the hour with the slider by the legend.":

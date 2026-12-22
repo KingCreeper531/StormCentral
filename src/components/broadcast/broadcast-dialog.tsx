@@ -169,8 +169,8 @@ function Panel({ onClose, currentView }: BroadcastDialogProps) {
           </label>
           <div className="flex items-center gap-3">
             <label className="flex items-center gap-2 text-[13px] text-ink-2">
-              <input type="color" value={s.accent} onChange={(e) => s.set({ accent: e.target.value })} className="h-8 w-10 cursor-pointer rounded border border-line bg-transparent" aria-label={t("Accent colour")} />
-              {t("Accent colour")}
+              <input type="color" value={s.accent} onChange={(e) => s.set({ accent: e.target.value })} className="h-8 w-10 cursor-pointer rounded border border-line bg-transparent" aria-label={t("Accent color")} />
+              {t("Accent color")}
             </label>
             {s.accent.toLowerCase() !== DEFAULT_ACCENT && (
               <Button size="sm" variant="ghost" onClick={() => s.set({ accent: DEFAULT_ACCENT })}>

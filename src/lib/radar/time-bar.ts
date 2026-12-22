@@ -126,7 +126,7 @@ export function frameAt(bar: TimeBar, x: number): number | null {
   return best ? best.i : null;
 }
 
-/** The warning's line: from when it was sent to its end, or to the end of the bar when it goes on longer (`open`). Null when none of it is in view. */
+/** The warning's line: from when it was sent, or begins, to its end, or to the end of the bar when it goes on longer (`open`). Null when none of it is in view. */
 export function warningSpan(bar: TimeBar, from: number, until: number): { x0: number; x1: number; open: boolean } | null {
   // Only under the scans and the estimate: hours into the model it would say more than anyone knows.
   const near = bar.parts.filter((p) => p.kind !== "model").at(-1);

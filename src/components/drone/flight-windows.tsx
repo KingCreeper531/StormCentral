@@ -89,7 +89,7 @@ export function FlightWindows({ hours, timeZone }: { hours: FlightHour[]; timeZo
           <StatusText status="go" label={t("Go")} className="text-sm text-ink-2" />
           <StatusText status="caution" label={t("Caution")} className="text-sm text-ink-2" />
           <StatusText status="no-go" label={t("No-go")} className="text-sm text-ink-2" />
-          <span className="note">{t("Stronger colours score higher.")}</span>
+          <span className="note">{t("Stronger colors score higher.")}</span>
         </div>
       </div>
     </Section>

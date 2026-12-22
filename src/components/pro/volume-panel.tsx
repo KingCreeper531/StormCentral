@@ -419,7 +419,7 @@ export function VolumePanel({ point, site, until, onPoint }: { point: LatLon | n
         className="flex items-center gap-1.5 text-[12px] text-accent hover:underline"
       >
         <Crosshair className="size-3.5" aria-hidden />
-        {t("Centre on the map's middle")}
+        {t("Center on the map's middle")}
       </button>
     </div>
   );

@@ -34,7 +34,7 @@ import java.util.regex.Pattern;
  *   "unit": "F",
  *   "now": { "tempC": 24.5, "code": 95, "text": "Thunderstorm", "hiC": 31.0, "loC": 17.2,
  *            "isDay": true, "time": "2026-10-07T19:00:00Z" },
- *   "alert": { "event": "Tornado Warning", "until": "2026-10-07T20:12:00Z" },
+ *   "alert": { "event": "Tornado Warning", "until": "2026-10-07T20:12:00Z" },   (and "from" while it's still ahead)
  *   "days": [ { "date": "2026-10-07", "code": 95, "hiC": 31.0, "loC": 17.2 }, ... ],
  *   "hours": [ { "time": "2026-10-07T19:00:00Z", "code": 95, "tempC": 24.5 }, ... ],
  *   "updated": "2026-10-07T19:05:00Z" }
@@ -775,17 +775,37 @@ final class WeatherWidgetData {
      * weekday in front when it is not today ("Thu 3:12 PM").
      */
     static String formatTime(Context context, long millis, long nowMs) {
-        Date date = new Date(millis);
-        String time = new SimpleDateFormat(use24Hour(context) ? "HH:mm" : "h:mm a", Locale.getDefault()).format(date);
+        String day = dayUnlessToday(millis, nowMs);
+        return day == null ? clock(context, millis) : context.getString(R.string.widget_day_time, day, clock(context, millis));
+    }
+
+    /**
+     * The same to go after "until" or "from". Spanish needs its articles there: "las 6:00 p. m.",
+     * "la 1:00 p. m.", "el mié a las 6:00 a. m.".
+     */
+    static String formatWhen(Context context, long millis, long nowMs) {
+        String time = clock(context, millis);
+        boolean one = time.matches("0?1\\D.*");
+        String at = context.getString(one ? R.string.widget_at_one : R.string.widget_at, time);
+        String day = dayUnlessToday(millis, nowMs);
+        return day == null ? at : context.getString(R.string.widget_day_at, day, at);
+    }
+
+    /** "3:12 PM" in the device's zone and the app's 12/24-hour setting. */
+    private static String clock(Context context, long millis) {
+        return new SimpleDateFormat(use24Hour(context) ? "HH:mm" : "h:mm a", Locale.getDefault()).format(new Date(millis));
+    }
+
+    /** The weekday in the device's zone ("Thu"), or null when it's today. */
+    private static String dayUnlessToday(long millis, long nowMs) {
         Calendar then = Calendar.getInstance();
         then.setTimeInMillis(millis);
         Calendar today = Calendar.getInstance();
         today.setTimeInMillis(nowMs);
         if (then.get(Calendar.YEAR) == today.get(Calendar.YEAR)
                 && then.get(Calendar.DAY_OF_YEAR) == today.get(Calendar.DAY_OF_YEAR)) {
-            return time;
+            return null;
         }
-        CharSequence day = android.text.format.DateFormat.format("EEE", date);
-        return context.getString(R.string.widget_day_time, day, time);
+        return android.text.format.DateFormat.format("EEE", new Date(millis)).toString();
     }
 }

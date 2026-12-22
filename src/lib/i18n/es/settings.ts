@@ -27,11 +27,11 @@ export const SETTINGS: Record<string, string> = {
   "Height and altitude": "Altura y altitud",
   knots: "nudos",
   Miles: "Millas",
-  Kilometres: "Kilómetros",
+  Kilometers: "Kilómetros",
   Inches: "Pulgadas",
-  Millimetres: "Milímetros",
+  Millimeters: "Milímetros",
   Feet: "Pies",
-  Metres: "Metros",
+  Meters: "Metros",
 
   // ─── app-settings.tsx: updates ─────────────────────────────────────────────
   Updates: "Actualizaciones",
@@ -149,7 +149,7 @@ export const SETTINGS: Record<string, string> = {
   "A repository, folder or link to its {file}": "Un repositorio, una carpeta o un enlace a su {file}",
   "owner/repo or github.com link": "owner/repo o enlace de github.com",
   "GitHub link": "Enlace de GitHub",
-  "Add-ons are JSON only (colours and map layers), never code.": "Los complementos son solo JSON (colores y capas de mapa), nunca código.",
+  "Add-ons are JSON only (colors and map layers), never code.": "Los complementos son solo JSON (colores y capas de mapa), nunca código.",
   "Make your own": "Crea el tuyo",
   "Browse community add-ons": "Explorar complementos de la comunidad",
   "Public repositories tagged {topic}.": "Repositorios públicos con la etiqueta {topic}.",
@@ -172,7 +172,7 @@ export const SETTINGS: Record<string, string> = {
   "Made for Storm Central. Tap a theme to wear it; add a plugin, then choose what it shows.":
     "Hechos para Storm Central. Toca un tema para usarlo; agrega un plugin y luego elige qué muestra.",
   "Featured themes": "Temas destacados",
-  "Tap the theme in use again to go back to Storm Central's own colours.": "Toca de nuevo el tema en uso para volver a los colores propios de Storm Central.",
+  "Tap the theme in use again to go back to Storm Central's own colors.": "Toca de nuevo el tema en uso para volver a los colores propios de Storm Central.",
   Added: "Agregado",
   "Your plugins": "Tus plugins",
   "Extra map layers on the Radar and Air maps": "Capas adicionales en los mapas de Radar y Aire",
@@ -266,7 +266,7 @@ export const SETTINGS: Record<string, string> = {
   "Up to date ({ago})": "Al día ({ago})",
   "Up to date": "Al día",
   "Sync now": "Sincronizar ahora",
-  "Syncs units, theme and language, radar and map style settings, map presets, colour tables, the Professional workspace, saved places and custom alerts, themes and plugins, custom layers from links, and broadcast graphics. Your location, the notifications switch, files you loaded, the broadcast logo and chaser sharing stay on each device.":
+  "Syncs units, theme and language, radar and map style settings, map presets, color tables, the Professional workspace, saved places and custom alerts, themes and plugins, custom layers from links, and broadcast graphics. Your location, the notifications switch, files you loaded, the broadcast logo and chaser sharing stay on each device.":
     "Sincroniza unidades, tema e idioma, los ajustes del radar y del estilo del mapa, los ajustes predefinidos del mapa, las tablas de colores, el espacio de trabajo Profesional, los lugares guardados y las alertas personalizadas, temas y complementos, las capas propias desde enlaces y los gráficos de transmisión. Tu ubicación, el interruptor de notificaciones, los archivos que cargaste, el logotipo de transmisión y compartir como cazador se quedan en cada dispositivo.",
   "Remove the settings kept on your account": "Quitar los ajustes guardados en tu cuenta",
   "Removed the settings kept on your account. Each device keeps its own.": "Se quitaron los ajustes guardados en tu cuenta. Cada dispositivo conserva los suyos.",

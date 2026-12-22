@@ -20,7 +20,11 @@
     <string name="widget_no_data">Aún no hay datos</string>
     <string name="widget_temp">%1$d°</string>
     <string name="widget_hilo">Máx %1$d° Mín %2$d°</string>
-    <string name="widget_alert_until">%1$s hasta las %2$s</string>
+    <string name="widget_alert_until">%1$s hasta %2$s</string>
+    <string name="widget_alert_from">%1$s desde %2$s</string>
+    <string name="widget_at">las %1$s</string>
+    <string name="widget_at_one">la %1$s</string>
+    <string name="widget_day_at">el %1$s a %2$s</string>
     <string name="widget_updated">Actualizado %1$s</string>
     <string name="widget_day_time">%1$s %2$s</string>
     <string name="widget_cond_clear">Despejado</string>

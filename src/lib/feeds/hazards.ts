@@ -118,6 +118,9 @@ const iso = (v: string | number | null | undefined): string | null => {
   return Number.isFinite(t) ? new Date(t).toISOString() : null;
 };
 
+/** `onset` as alerts keep it: only when it's later than the alert was sent. */
+const ahead = (onset: string | null, sent: string) => (onset && Date.parse(onset) > Date.parse(sent) ? { onset } : {});
+
 function alert(base: Pick<WeatherAlert, "id" | "event" | "sent" | "expires" | "geometry"> & Partial<WeatherAlert> & { source: AlertSource }): WeatherAlert {
   const category: AlertCategory = base.category ?? alertCategory(base.event);
   return {
@@ -172,6 +175,7 @@ export function parseWwa(fc: FeatureCollection<WwaProps>, now = Date.now()): Wea
         event: p.prod_type!,
         sent,
         effective: iso(p.onset) ?? sent,
+        ...ahead(iso(p.onset), sent),
         expires: iso(p.expiration) ?? iso(p.ends) ?? sent,
         ends: iso(p.ends),
         sender: p.wfo ? `NWS ${p.wfo.replace(/^[KP](?=[A-Z]{3}$)/, "")}` : "National Weather Service",
@@ -412,6 +416,7 @@ export function parseDwd(fc: FeatureCollection<DwdProps>, now = Date.now()): Wea
         headline: p.HEADLINE ?? null,
         sent,
         effective: iso(p.ONSET) ?? iso(p.EFFECTIVE) ?? sent,
+        ...ahead(iso(p.ONSET), sent),
         expires: iso(p.EXPIRES) ?? new Date(now + 6 * 3_600_000).toISOString(),
         areaDesc: p.AREADESC ?? "",
         sender: "Deutscher Wetterdienst",

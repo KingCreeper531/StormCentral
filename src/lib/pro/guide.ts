@@ -47,7 +47,7 @@ const ZDR_READ = "In dB. Near 0: round or tumbling targets (small drops, hail, d
 
 const INTL: GuideTopic = {
   what: "Another country's national radar composite, from its weather service: Canada (ECCC), Germany (DWD), Finland (FMI), the Netherlands (KNMI) and Japan (JMA), matched to the loop's times.",
-  read: "In that service's own colours and units: reflectivity for Germany and Finland, precipitation rate for the others. The panel's colour bar shows the scale.",
+  read: "In that service's own colors and units: reflectivity for Germany and Finland, precipitation rate for the others. The panel's color bar shows the scale.",
 };
 
 const VOLUME_LOOK = [
@@ -73,7 +73,7 @@ export const PRODUCT_GUIDE: Record<ProProductId, GuideTopic> = {
     look: [
       "Couplet: bright green right next to bright red. That's rotation. Tight and strong near the ground, it can be a tornado.",
       "Green and red facing each other is wind coming together; back to back near the ground, it's a downburst spreading out.",
-      "A strong band of one colour behind a line of storms is a damaging-wind surge.",
+      "A strong band of one color behind a line of storms is a damaging-wind surge.",
     ],
   },
   srv: {
@@ -104,7 +104,7 @@ export const PRODUCT_GUIDE: Record<ProProductId, GuideTopic> = {
   },
   hc: {
     what: "Hydrometeor classification: the radar's best guess of what fills each spot, worked out from all the dual-pol products together.",
-    read: "One colour per class: biological, ground clutter, ice crystals, dry snow, wet snow, rain, heavy rain, big drops, graupel, hail with rain, large hail and giant hail.",
+    read: "One color per class: biological, ground clutter, ice crystals, dry snow, wet snow, rain, heavy rain, big drops, graupel, hail with rain, large hail and giant hail.",
     look: ["It's an algorithm, not a measurement: check reflectivity, ZDR and CC yourself before trusting it, especially far from the radar."],
   },
   kdp: {
@@ -189,7 +189,7 @@ export const PRODUCT_GUIDE: Record<ProProductId, GuideTopic> = {
   },
   "mrms-mesh": {
     what: "Maximum expected size of hail (MRMS): the biggest hail likely at the ground, estimated from how much strong echo sits above the freezing level. Needs the Pro data server.",
-    read: "Hail diameter. The colour bar shows the sizes.",
+    read: "Hail diameter. The color bar shows the sizes.",
     look: ["It's an estimate: reports from the ground confirm it."],
   },
   "mrms-mesh60": {
@@ -199,7 +199,7 @@ export const PRODUCT_GUIDE: Record<ProProductId, GuideTopic> = {
   },
   "mrms-rotation": {
     what: "Rotation track (MRMS): the strongest low-level rotation at each spot over the last hour, from every radar. Needs the Pro data server.",
-    read: "Brighter colours mean stronger rotation.",
+    read: "Brighter colors mean stronger rotation.",
     look: ["A long, narrow track is where a mesocyclone, and possibly a tornado, has travelled."],
   },
   "mrms-vil": {
@@ -222,20 +222,20 @@ export const PRODUCT_GUIDE: Record<ProProductId, GuideTopic> = {
   },
   "sat-ir": {
     what: "Clean infrared (GOES ABI band 13): how cold cloud tops are, day and night.",
-    read: "Colder tops are higher. The coldest colours are the tallest storms.",
+    read: "Colder tops are higher. The coldest colors are the tallest storms.",
     look: ["Tops cooling fast: a storm growing.", "A V of cold cloud spreading downwind of a storm's top (an enhanced V) marks a very strong updraft."],
   },
   "sat-wv": {
     what: "Water vapour: moisture in the middle and upper atmosphere, not clouds near the ground. Latest image only.",
-    read: "Bright or coloured is moist, dark is dry.",
+    read: "Bright or colored is moist, dark is dry.",
     look: ["Dark dry slots wrapping into a storm system, and the swirls of upper-level lows and jet streams."],
   },
   "sat-airmass": {
-    what: "Air Mass RGB: colours the air by temperature and moisture.",
+    what: "Air Mass RGB: colors the air by temperature and moisture.",
     read: "Green: warm, moist air. Blue and purple: cold air. Red and orange: dry air from high up sinking down, often near a strengthening low or jet. White: thick, high clouds.",
   },
   "sat-geocolor": {
-    what: "GeoColor: true colour by day; at night, low clouds in a light blue over a picture of city lights.",
+    what: "GeoColor: true color by day; at night, low clouds in a light blue over a picture of city lights.",
     look: ["An easy all-day view of where the clouds and storms are."],
   },
   "sat-dust": {
@@ -256,7 +256,7 @@ export const PRODUCT_GUIDE: Record<ProProductId, GuideTopic> = {
     read: "Fog and low cloud look aqua; high, cold clouds red; thin high cloud dark.",
   },
   "goes-sandwich": {
-    what: "IR Sandwich: the detail of visible with infrared colours on top. Daytime only. Needs the Pro data server.",
+    what: "IR Sandwich: the detail of visible with infrared colors on top. Daytime only. Needs the Pro data server.",
     look: ["The texture of storm tops (overshooting tops, waves) together with how cold they are."],
   },
 };
@@ -280,7 +280,7 @@ export const TOOL_GUIDE: Record<ProTool, ToolTopic> = {
   sounding: {
     what: "A model sounding for any spot: the atmosphere's temperature, moisture and wind from the ground up.",
     steps: ["Pick Sounding, then click a spot on any panel. Click again anywhere to move it.", "Choose the parcel to lift: surface, mixed layer or most unstable."],
-    read: "Skew-T: the red line is temperature, green is dew point and the dashed line is the rising parcel, with its cloud base (LCL) and level of free convection (LFC) marked on the right. The gap between the parcel and the red line is CAPE. Hodograph: the wind at each height, coloured 0–1 km pink, 1–3 km red, 3–6 km green, 6–9 km yellow and 9–12 km cyan. RM and LM are the expected right- and left-moving supercell motions, MW the mean wind and OBS the motion from your storm vector. A long, curved hodograph means strong, turning wind shear, which favours supercells. The numbers under it are explained in the glossary.",
+    read: "Skew-T: the red line is temperature, green is dew point and the dashed line is the rising parcel, with its cloud base (LCL) and level of free convection (LFC) marked on the right. The gap between the parcel and the red line is CAPE. Hodograph: the wind at each height, colored 0–1 km pink, 1–3 km red, 3–6 km green, 6–9 km yellow and 9–12 km cyan. RM and LM are the expected right- and left-moving supercell motions, MW the mean wind and OBS the motion from your storm vector. A long, curved hodograph means strong, turning wind shear, which favors supercells. The numbers under it are explained in the glossary.",
     look: ["It's a model forecast for this hour (Open-Meteo's HRRR/NAM/GFS blend), not a weather balloon."],
   },
   meteogram: {
@@ -300,7 +300,7 @@ export const TOOL_GUIDE: Record<ProTool, ToolTopic> = {
   xsect: {
     what: "A vertical slice of the model atmosphere along a line you draw.",
     steps: ["Pick Cross-section and click the start (A) on any panel.", "Click the end (A′). Clicking again starts a new line."],
-    read: "Colours are θe (equivalent potential temperature): warm colours are warm, moist air; cool colours dry or cold air. The dashed lines are 0 °C (white) and −20 °C (blue); hail grows between them. The ground is shaded at the bottom.",
+    read: "Colors are θe (equivalent potential temperature): warm colors are warm, moist air; cool colors dry or cold air. The dashed lines are 0 °C (white) and −20 °C (blue); hail grows between them. The ground is shaded at the bottom.",
     look: ["A tongue of high θe below lower values: unstable air ready for storms.", "Draw it across a front or dry line to see its slope."],
   },
   vector: {
@@ -466,8 +466,8 @@ export const BASICS: readonly { title: string; body: string }[] = [
     body: "Single-site radar comes from NOAA and the Iowa Environmental Mesonet, plus Level III and Level II data decoded in the app. National products come from NOAA's MRMS, satellite from GOES-East and -West. Level II volumes need a desktop; a few products need the Pro data server, and they're only listed when one is connected.",
   },
   {
-    title: "Colour tables",
-    body: "Radar decoded in the app (Level II and Level III) can be drawn in other colours: open a panel's settings and pick a colour table, or import a GRLevelX palette (.pal). The pick applies to every panel showing that product, and the values you read don't change.",
+    title: "Color tables",
+    body: "Radar decoded in the app (Level II and Level III) can be drawn in other colors: open a panel's settings and pick a color table, or import a GRLevelX palette (.pal). The pick applies to every panel showing that product, and the values you read don't change.",
   },
   {
     title: "Keyboard",
@@ -541,7 +541,7 @@ export const TOUR: readonly TourStep[] = [
   { target: "pane-basis", title: "Time basis", body: "TB marks the panel whose scan times the loop steps through. Next to it is this panel's own scan time in UTC." },
   { target: "pane-settings", title: "Panel settings", body: "Opacity, warnings, storm cells and the cloud-free satellite map, for this panel only." },
   { target: "pane-popout", title: "Pop out", body: "Open this panel in a window of its own, for another monitor. It stays in step with the workspace." },
-  { target: "pane-legend", title: "Colour scale", body: "What the colours mean, with the unit in the middle." },
+  { target: "pane-legend", title: "Color scale", body: "What the colors mean, with the unit in the middle." },
   { target: "loop", title: "Loop", body: "Step, play and pause; the clock shows the loop time in UTC and the frame number. Pick how many frames to loop and how fast." },
   { target: "archive", title: "Radar archive", body: "Look back at any date since 1995, or replay a famous storm." },
   { target: "readout", title: "Readout", body: "Move the pointer over a panel and this bar reads every panel at that spot, with the range from the radar and the model's conditions there." },

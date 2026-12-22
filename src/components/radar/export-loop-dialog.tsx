@@ -329,8 +329,8 @@ function ExportPanel({ map, loop, title, subtitle, timeZone, speed = 1, overlay,
           />
           <p className="label mt-2">
             {format === "video" && videoType
-              ? t("{format} video. Smaller file, full colour.", { format: videoType.includes("mp4") ? "MP4" : "WebM" })
-              : t("Animated GIF. Plays everywhere; larger file, 256 colours.")}
+              ? t("{format} video. Smaller file, full color.", { format: videoType.includes("mp4") ? "MP4" : "WebM" })
+              : t("Animated GIF. Plays everywhere; larger file, 256 colors.")}
           </p>
         </div>
 

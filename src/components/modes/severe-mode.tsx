@@ -8,9 +8,9 @@ import { useHeight, useSize } from "@/hooks/use-height";
 import { useHotkeys } from "@/hooks/use-hotkeys";
 import { useIsDesktop, useMediaQuery } from "@/hooks/use-media-query";
 import { useOpening } from "@/hooks/use-opening";
+import { openEnded } from "@/lib/alert-when";
 import { useT } from "@/lib/i18n/use-t";
 import type { LatLon, PolygonalGeometry } from "@/lib/geo";
-import { openEnded } from "@/lib/opening";
 import { mainTracks } from "@/lib/opening-tracks";
 import type { ArchiveEvent } from "@/lib/radar/archive";
 import { cn } from "@/lib/utils";
@@ -223,7 +223,7 @@ export function SevereMode({ studio }: { studio?: { onExit: () => void } } = {})
   const leadLevel = lead?.level;
   const barWarning = useMemo<BarWarning | null>(() => {
     if (archived || !leadAlert || !leadLevel || openEnded(leadAlert)) return null;
-    const from = Date.parse(leadAlert.sent);
+    const from = Date.parse(leadAlert.onset ?? leadAlert.sent);
     const until = Date.parse(leadAlert.ends ?? leadAlert.expires);
     return Number.isFinite(from) && Number.isFinite(until) ? { from, until, level: leadLevel } : null;
   }, [archived, leadAlert, leadLevel]);

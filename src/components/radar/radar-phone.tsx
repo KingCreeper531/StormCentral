@@ -6,13 +6,15 @@ import { useFormat } from "@/hooks/use-format";
 import { useHeight } from "@/hooks/use-height";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import type { OpeningModel } from "@/hooks/use-opening";
+import { startsAt, whenLine, whenText } from "@/lib/alert-when";
+import { untilIn } from "@/lib/weather/view";
 import { eventName } from "@/lib/i18n/nws-events";
 import { useT } from "@/lib/i18n/use-t";
 import { saidByLead } from "@/lib/opening-tracks";
 import { cn } from "@/lib/utils";
 import { CheckLine, StormTracking } from "../opening";
 import { Sheet, TOUCH_HANDLE_EXTRA, type Detent } from "../ui/sheet";
-import { alertUntil, HazardSwatch, type RankedAlert } from "./alert-list";
+import { HazardSwatch, type RankedAlert } from "./alert-list";
 import { useLoop } from "./loop-context";
 import { DetailBox, DetailHeader, PanelTabs, TabBody, type PanelActions } from "./radar-panel";
 import { SelectionDetail, selectionLine, selectionTitle, type ActiveSelection, type Selection } from "./radar-selection";
@@ -138,10 +140,12 @@ function Peek({ data: d, opening, mapped, detail, actions, onOpen }: Pick<PhoneS
   const t = useT();
   const fmt = useFormat();
   const { ranked, warningsFailed, national } = d.alerts;
-  const where = (r: RankedAlert) =>
-    r.inside
-      ? t("Over your location, until {time}", { time: alertUntil(r.alert, d.timeZone, d.now, t) })
-      : t("{distance} away, until {time}", { distance: fmt.distanceKm(r.distanceKm), time: alertUntil(r.alert, d.timeZone, d.now, t) });
+  const where = (r: RankedAlert) => {
+    // The peek has one line: of one that hasn't begun, when it does.
+    const begins = startsAt(r.alert, d.now);
+    const when = begins != null ? t("from {start}", { start: untilIn(d.timeZone, begins, d.now, t) }) : (whenText(r.alert, d.timeZone, d.now, t) ?? "");
+    return r.inside ? t("Over your location, {when}", { when }) : t("{distance} away, {when}", { distance: fmt.distanceKm(r.distanceKm), when });
+  };
   const top = ranked[0];
 
   // Also when a storm warning leads and there's no time to give: the slab has said which warning, the sheet says that.
@@ -158,7 +162,7 @@ function Peek({ data: d, opening, mapped, detail, actions, onOpen }: Pick<PhoneS
   let line: { color?: string; title: string; sub: string; press: () => void };
   if (detail) {
     const r = detail.kind === "alert" ? ranked.find((x) => x.alert.id === detail.id) : undefined;
-    const sub = detail.kind === "alert" ? (r ? where(r) : t("Until {time}", { time: alertUntil(detail.alert, d.timeZone, d.now, t) })) : (selectionLine(detail, t) ?? "");
+    const sub = detail.kind === "alert" ? (r ? where(r) : whenLine(detail.alert, d.timeZone, d.now, t)) : (selectionLine(detail, t) ?? "");
     line = { color: detail.kind === "alert" ? detail.alert.color : undefined, title: selectionTitle(detail, t), sub, press: () => onOpen() };
   } else if (top) line = { color: top.alert.color, title: eventName(t.lang, top.alert.event), sub: where(top), press: () => actions.focusAlert(top.alert) };
   else if (d.archived && national.data && !warningsFailed) line = { title: t("No warnings in effect then"), sub: t("Within {distance} of {place}", { distance: fmt.distanceKm(d.radiusKm), place: d.placeName }), press: () => onOpen("alerts") };

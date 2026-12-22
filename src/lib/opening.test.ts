@@ -164,6 +164,14 @@ describe("the end", () => {
     expect(until({ ends: null, expires: "not a date" })).toBe("");
     expect(endsLine(alert("Flood Warning", { ends: null, expires: "" }), say)).toBeNull();
   });
+  it("says when one sent ahead of time begins", () => {
+    const o = { onset: "2023-04-22T11:00:00Z", ends: "2023-04-22T23:00:00Z" };
+    expect(until(o)).toBe("from Sat 6:00 AM until 6:00 PM");
+    expect(plain(endsLine(alert("Wind Advisory", o), say))).toBe("In effect from Sat 6:00 AM until 6:00 PM unless it is extended.");
+    const open = { ...o, ends: null, description: "...IN EFFECT UNTIL FURTHER NOTICE..." };
+    expect(plain(endsLine(alert("Storm Surge Warning", open), say))).toBe("In effect from Sat 6:00 AM until further notice.");
+    expect(endsLine(alert("Flood Warning", { ...o, ends: null, expires: at(40) }), say)).toBeNull();
+  });
   it("words the sheet's last line", () => {
     expect(plain(endsLine(tornado, say))).toBe("The warning ends at 8:00 PM unless it is extended.");
     expect(plain(endsLine(tornado, { ...say, t: es }))).toBe("El aviso termina a las 8:00 p. m., a menos que se extienda.");
@@ -447,6 +455,38 @@ describe("openingState", () => {
     expect(plain(open({ national: [{ ...coming, geometry: around(-98, -97.5) }], passing }).storm!.detail)).toMatch(/^Closest in \d+ min, 12 mi southwest now\./);
     // Another storm's time isn't this one's.
     expect(open({ national: [{ ...coming, geometry: ELSEWHERE }], storms: core }).storm!.detail).toMatch(/^Arrival in about \d+ min\. Our estimate from the storm's motion/);
+  });
+
+  it("doesn't call the last warning of a storm approaching to those under its next one", () => {
+    // Culbertson, Nebraska, May 17, 2019, 5:40 PM: the NWS Goodland's tornado warnings 7 (until 5:45) and 8 (from 5:37), as issued.
+    const now = Date.parse("2019-05-17T22:40:00Z");
+    const place = { name: "Culbertson, NE", lat: 40.2286, lon: -100.8382 };
+    const area = (ring: [number, number][]) => ({ type: "Polygon" as const, coordinates: [ring] });
+    const until = (time: string) => ({ expires: time, ends: time });
+    const last = alert("Tornado Warning", {
+      sent: "2019-05-17T22:33:00Z", effective: "2019-05-17T22:33:00Z", ...until("2019-05-17T22:45:00Z"),
+      geometry: area([[-100.79, 40.09], [-100.94, 40], [-101.04, 40.08], [-100.93, 40.22], [-100.79, 40.09]]),
+      motion: { headingDeg: 46, speedKt: 28, positions: [[-100.91, 40.08]], time: "2019-05-17T22:32:00Z" },
+    });
+    const next = alert("Tornado Warning", {
+      sent: "2019-05-17T22:37:00Z", effective: "2019-05-17T22:37:00Z", ...until("2019-05-17T23:00:00Z"),
+      geometry: area([[-100.87, 40.01], [-100.99, 40.08], [-100.76, 40.33], [-100.54, 40.2], [-100.87, 40.01]]),
+      motion: { headingDeg: 46, speedKt: 25, positions: [[-100.85, 40.09]], time: "2019-05-17T22:37:00Z" },
+    });
+    const there = (o: Partial<OpeningInput>) => openingState({ place, local: [], unknown: false, checkedAt: now - 20_000, ...o }, { ...say, now });
+    expect(there({ national: [last] }).storm).toMatchObject({ from: "warning", alert: last });
+    const o = there({ local: [next], national: [last, next] });
+    expect(o).toMatchObject({ kind: "red", storm: null });
+    expect(o.warning!.alert).toBe(next);
+    // Another storm still is, and so is a warning more serious than the one here.
+    const other = { ...last, motion: { ...last.motion!, positions: [[-101.2, 39.9]] as [number, number][] } };
+    expect(there({ local: [next], national: [other] }).storm).toMatchObject({ from: "warning", alert: other });
+    const milder = { ...next, event: "Severe Thunderstorm Warning" };
+    expect(there({ local: [milder], national: [last] }).storm).toMatchObject({ from: "warning", alert: last });
+    const emergency = { ...last, rank: last.rank + 10 };
+    expect(there({ local: [next], national: [emergency] }).storm).toMatchObject({ from: "warning", alert: emergency });
+    // A warning here that says nothing of a storm's place can't be compared.
+    expect(there({ local: [{ ...next, motion: null }], national: [last] }).storm).toMatchObject({ from: "warning", alert: last });
   });
 
   it("is quiet, and calm, only on a recent answer", () => {

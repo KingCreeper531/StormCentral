@@ -58,12 +58,12 @@ export function useBroadcastGraphics({
   const accent = useBroadcastStore((s) => s.accent);
   const warnings = useMemo(() => broadcastWarnings(alerts, now), [alerts, now]);
   const lower = useMemo<LowerThird>(() => {
-    if (activeAlert) return warningLowerThird(activeAlert, timeZone, t);
+    if (activeAlert) return warningLowerThird(activeAlert, timeZone, now, t);
     // A warning keeps its own words and colour; otherwise the look's title, subtitle and bar colour apply.
     const subtitle = look.lowerSubtitle.trim() || title;
     const color = look.lowerColor ?? accent;
     if (scene) return { title: scene.name.toUpperCase(), subtitle, color, ends: null };
     return { title: (look.lowerTitle.trim() || placeName || title).toUpperCase(), subtitle, color, ends: null };
-  }, [activeAlert, scene, title, placeName, timeZone, t, accent, look]);
+  }, [activeAlert, scene, title, placeName, timeZone, now, t, accent, look]);
   return { warnings, state, at: archiveAt, lower, lowerKey: activeAlert?.id ?? scene?.id ?? "view" };
 }
