@@ -129,7 +129,7 @@ export function AlertDetail({
             <span className="label min-w-0">{t("Projected arrival at {place}", { place: loc.name })}</span>
             <span className="shrink-0 text-lg leading-6 font-semibold text-ink tabular">~{Math.round(eta)} min</span>
           </div>
-          <p className="mt-0.5 text-xs text-ink-3">{t("Our estimate from the storm's motion in the warning.")}</p>
+          <p className="mt-0.5 text-xs text-ink-2">{t("Our estimate from the storm's motion in the warning.")}</p>
         </div>
       )}
 

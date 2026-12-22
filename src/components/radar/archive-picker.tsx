@@ -156,7 +156,8 @@ export function ArchiveStrip({
       )}
     >
       <History className="size-3.5 shrink-0 text-accent" aria-hidden />
-      <button type="button" onClick={onPick} className="min-w-0 truncate px-1 text-left font-medium text-ink tabular hover:underline" title={t("Pick another time")}>
+      {/* On a phone the zoom buttons share its row: then the hour goes on a second line instead of being cut off. */}
+      <button type="button" onClick={onPick} className={cn("min-w-0 px-1 text-left font-medium text-ink tabular hover:underline", variant === "overlay" ? "leading-tight" : "truncate")} title={t("Pick another time")}>
         {archiveLabel(archiveAt, timeZone, t.locale)}
       </button>
       <IconButton size="sm" label={t("An hour earlier")} onClick={() => shiftArchive(-3_600_000)} disabled={archiveAt <= ARCHIVE_START}>
