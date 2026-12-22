@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { stagePlan, type StageParts } from "./daily-stage";
+import { stagePlan, staysArranged, type StageParts } from "./daily-stage";
 
 const all: StageParts = { width: "wide", storm: true, hero: true, rain: true, wet: true, hours: true, map: true };
 /** "lead map / now rain hours": rows as they're read. */
@@ -51,5 +51,17 @@ describe("stagePlan", () => {
             expect(cells.filter((x) => x.last)).toEqual([cells.at(-1)]);
           }
         }
+  });
+});
+
+describe("staysArranged", () => {
+  const norman = { lat: 35.2226, lon: -97.4395 };
+  it("keeps the page while warnings are asked for again here, or a step further down the road", () => {
+    expect(staysArranged(norman, { ...norman })).toBe(true);
+    expect(staysArranged(norman, { lat: 35.24, lon: -97.45 })).toBe(true);
+  });
+  it("waits before the first answer, and for another town", () => {
+    expect(staysArranged(null, norman)).toBe(false);
+    expect(staysArranged(norman, { lat: 36.154, lon: -95.993 })).toBe(false);
   });
 });

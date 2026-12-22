@@ -7,6 +7,10 @@ export const DAILY: Record<string, string> = {
   "Next 24 hours": "Próximas 24 horas",
   "chance of precipitation": "de probabilidad de precipitación",
 
+  // ─── stage.tsx, radar-bar.tsx ─────────────────────────────────────────────
+  "The map couldn't be loaded. Check your connection.": "No se pudo cargar el mapa. Revisa tu conexión.",
+  "The radar picture couldn't be loaded": "No se pudo cargar la imagen del radar",
+
   // ─── now.tsx ───────────────────────────────────────────────────────────────
   "Can't reach the forecast. Showing the one saved at {time}.": "No se puede obtener el pronóstico. Se muestra el guardado a las {time}.",
   "Offline. Showing the forecast saved at {time}.": "Sin conexión. Se muestra el pronóstico guardado a las {time}.",

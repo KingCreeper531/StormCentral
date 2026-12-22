@@ -16,12 +16,14 @@ import { OpeningLead } from "../opening";
 export function AlertBanner() {
   const t = useT();
   const setMode = useAppStore((s) => s.setMode);
+  // Radar itself only has it while its own code can't be loaded: no way there from there.
+  const onRadar = useAppStore((s) => s.mode === "severe");
   const model = useOpening({ estimate: false });
   const { kind, alerts, storm } = model.opening;
   if (!alerts.length && !storm && kind !== "unknown") return null;
   return (
     <div className="overflow-hidden rounded-[var(--radius-panel)] [--focus-offset:-3px] print:rounded-none forced-colors:rounded-none">
-      <OpeningLead model={model} size="bar" onPress={() => setMode("severe")} pressLabel={t("Open radar")} />
+      <OpeningLead model={model} size="bar" {...(!onRadar && { onPress: () => setMode("severe"), pressLabel: t("Open radar") })} />
     </div>
   );
 }

@@ -5,6 +5,8 @@
  * person has hidden is simply not in it: the others move up and take the room.
  */
 
+import { haversineKm, type LatLon } from "./geo";
+
 export type StageBlock =
   /** The warning, or the temperature on the sky. */
   | "lead"
@@ -41,6 +43,16 @@ export interface StageParts {
   hours: boolean;
   map: boolean;
 }
+
+/** A step on the road, or the town next door: about the same sky, and the same page. */
+const SAME_PAGE_KM = 25;
+
+/**
+ * Whether the page stays as it stands while the warnings for `place` are on their way: it was arranged there, or
+ * nearby, before (`arranged`). An answer that only got old (a phone in a pocket) or a place that moves along with
+ * someone is no reason to take the page apart; another town is.
+ */
+export const staysArranged = (arranged: LatLon | null, place: LatLon) => arranged != null && haversineKm(arranged, place) < SAME_PAGE_KM;
 
 /** The parts in reading order, each with its place. */
 export function stagePlan({ width, storm, hero, rain, wet, hours, map }: StageParts): StagePlace[] {

@@ -10,6 +10,7 @@ export const SHELL: Record<string, string> = {
   Installing: "Instalando",
   "{app} is available.": "{app} está disponible.",
   "Update now": "Actualizar ahora",
+  "{page} couldn't be loaded. Check your connection.": "No se pudo cargar {page}. Revisa tu conexión.",
   "Weather alerts couldn't be loaded": "No se pudieron cargar las alertas del tiempo",
   "There may be warnings for this place that aren't shown. Trying again automatically.": "Puede haber avisos para este lugar que no se muestran. Se vuelve a intentar automáticamente.",
   "Check weather.gov": "Consultar weather.gov",

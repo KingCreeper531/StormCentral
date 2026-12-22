@@ -2,7 +2,8 @@
 
 import type { Map as MlMap } from "maplibre-gl";
 import { X } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
+import { usePart } from "@/hooks/use-part";
 import type { WeatherAlert } from "@/lib/api/types";
 import { useT } from "@/lib/i18n/use-t";
 import { FAMILIES } from "@/lib/radar/products";
@@ -12,31 +13,9 @@ import { Button, IconButton } from "../ui/button";
 import { useLoop } from "./loop-context";
 import type { RadarData } from "./use-radar-data";
 
+// Parts of the page most visits never open: their code loads the first time they're wanted.
 const exportDialog = () => import("./export-loop-dialog").then((m) => m.ExportLoopDialog);
 const broadcastStage = () => import("../broadcast/broadcast-stage").then((m) => m.BroadcastStage);
-
-/**
- * A part of the page most visits never open: its code loads the first time it's wanted. Unlike next/dynamic, a load
- * that fails (no connection) doesn't take the page down and can be tried again.
- */
-function usePart<P>(load: () => Promise<React.ComponentType<P>>, wanted: boolean) {
-  const [part, setPart] = useState<{ Part: React.ComponentType<P> } | null>(null);
-  const [failed, setFailed] = useState(false);
-  const missing = wanted && !part && !failed;
-  useEffect(() => {
-    if (!missing) return;
-    let on = true;
-    load().then(
-      (Part) => on && setPart({ Part }),
-      () => on && setFailed(true),
-    );
-    return () => {
-      on = false;
-    };
-  }, [missing, load]);
-  const retry = useCallback(() => setFailed(false), []);
-  return { Part: part?.Part, failed: failed && wanted, retry };
-}
 
 function LoadFailed({ onRetry, onClose, className }: { onRetry: () => void; onClose: () => void; className?: string }) {
   const t = useT();

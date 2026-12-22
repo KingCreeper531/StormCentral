@@ -114,15 +114,21 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
   // The app keeps trying for 15 seconds before a request counts as failed. That's long to leave someone with
   // "Checking warnings": after two tries it says what's known by then, and goes on trying.
   const unknown = alertsUnknown(local, now);
+  // On the road "My location" is a new place every other kilometre, and each asks anew: until its answer is here (or
+  // without a signal, for as long as that takes) the last one's warnings still say whose area holds it.
+  const [last, setLast] = useState(local.data);
+  if (local.data && last !== local.data) setLast(local.data);
+  const lastAlerts = local.data ? NO_ALERTS : (last?.alerts ?? NO_ALERTS);
   // A list kept from an earlier visit to Radar may hold warnings cancelled since: it counts while it's recent, or
   // when the place's own answer can't be had.
   const elsewhere = useMemo(() => {
     const usable = (at: number) => at > 0 && (now - at <= FRESH_MS || unknown);
     return [
+      ...lastAlerts,
       ...(usable(national.dataUpdatedAt) ? (national.data?.alerts ?? NO_ALERTS) : NO_ALERTS),
       ...(usable(hazards.dataUpdatedAt) ? (hazards.data?.alerts ?? NO_ALERTS).filter((a) => a.source === "eccc" || a.source === "dwd") : NO_ALERTS),
     ];
-  }, [national.data, national.dataUpdatedAt, hazards.data, hazards.dataUpdatedAt, now, unknown]);
+  }, [national.data, national.dataUpdatedAt, hazards.data, hazards.dataUpdatedAt, lastAlerts, now, unknown]);
 
   const opening = useMemo(
     () =>

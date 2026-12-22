@@ -1,12 +1,13 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import type { OpeningModel } from "@/hooks/use-opening";
+import { usePart } from "@/hooks/use-part";
 import type { AirQuality, Forecast } from "@/lib/api/open-meteo";
 import type { DailyPanelId } from "@/lib/daily-layout";
-import { stagePlan, type StageBlock, type StageParts, type StagePlace } from "@/lib/daily-stage";
+import { stagePlan, staysArranged, type StageBlock, type StageParts, type StagePlace } from "@/lib/daily-stage";
+import type { LatLon } from "@/lib/geo";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
 import { hoursHeading } from "@/lib/weather/sentences";
@@ -16,14 +17,22 @@ import { PAD } from "../opening/parts";
 import { PlaceHeader } from "../shell/place-header";
 import { ErrorNote, Skeleton } from "../ui/misc";
 import { PanelBoundary } from "../ui/panel-boundary";
+import { PartFailed } from "../ui/part-failed";
 import { SECTION_TITLE } from "../ui/section";
 import { ForecastSource } from "./forecast-source";
 import { NowBlock, NowLine, QuietFacts, QuietHero, QuietWords, RainLine, useSay } from "./now";
 import { rainAhead, RainSection } from "./rain-section";
 
-const loadRadar = () => import("./radar-stage");
+const loadRadar = () => import("./radar-stage").then((m) => m.default);
+
 /** The map with its engine is the heaviest part of the page: it comes on its own, into the space kept for it. */
-export const RadarStage = dynamic(loadRadar, { ssr: false, loading: () => <div aria-hidden className="size-full bg-surface-2" /> });
+export function RadarStage(props: React.ComponentProps<Awaited<ReturnType<typeof loadRadar>>>) {
+  const t = useT();
+  const { Part, failed, retry } = usePart(loadRadar);
+  if (Part) return <Part {...props} />;
+  if (failed) return <PartFailed text={t("The map couldn't be loaded. Check your connection.")} onRetry={retry} className="size-full bg-surface-2" />;
+  return <div aria-hidden className="size-full bg-surface-2" />;
+}
 
 export type StageWidth = StageParts["width"];
 
@@ -40,15 +49,18 @@ export const leads = (m: OpeningModel) => !!m.opening.warning || m.opening.kind 
 /** Asking for warnings usually takes a moment. This long the page waits to be told how to arrange itself, with only the temperature shown. */
 const WAIT_MS = 2000;
 
-function useSettled(checking: boolean, place: string): boolean {
-  const [late, setLate] = useState<string | null>(null);
+/** Whether the page can be arranged for this place, and whether it was for any: then its map is there already. */
+function useSettled(checking: boolean, place: LatLon): { settled: boolean; before: boolean } {
+  const [arranged, setArranged] = useState<LatLon | null>(null);
+  const settled = !checking || staysArranged(arranged, place);
+  if (settled && arranged !== place) setArranged(place);
   useEffect(() => {
-    void loadRadar();
-    if (!checking) return;
-    const id = setTimeout(() => setLate(place), WAIT_MS);
+    loadRadar().catch(() => {}); // <RadarStage> says so
+    if (settled) return;
+    const id = setTimeout(() => setArranged(place), WAIT_MS);
     return () => clearTimeout(id);
-  }, [checking, place]);
-  return !checking || late === place;
+  }, [settled, place]);
+  return { settled, before: arranged != null };
 }
 
 /** The temperature's place while the forecast loads. */
@@ -116,7 +128,7 @@ export interface StageProps {
 /** The opening and the band under it, as pictured: the map leads beside a warning, the hours on a quiet day. */
 export function Stage({ model: m, f, air, airFailed, now, width, top, error, spotters, details, resetKey }: StageProps) {
   const storm = leads(m);
-  const settled = useSettled(m.opening.kind === "checking", `${m.place.lat},${m.place.lon}`);
+  const { settled, before } = useSettled(m.opening.kind === "checking", m.place);
   const phone = width === "phone";
   const failed = error != null;
   const rain = f && top.has("nowcast") ? rainAhead(f, now) : { known: false, wet: false };
@@ -208,9 +220,10 @@ export function Stage({ model: m, f, air, airFailed, now, width, top, error, spo
     },
     map: (p) => (
       <div className={cn("relative size-full overflow-hidden", phone ? (storm ? "min-h-[13.75rem]" : "h-[8.125rem]") : p.row === 1 ? "" : cn("min-h-[18.75rem]", p.row === 2 && "min-h-[16.5rem]", "border-t border-line"))}>
-        <div className="absolute inset-0">
+        <div className="absolute inset-0" inert={!settled}>
           <RadarStage model={m} now={now} timeZone={f?.timezone} storm={storm} chips={phone && !storm} spotters={spotters && !phone} />
         </div>
+        {!settled && <Skeleton className="absolute inset-0 z-20 rounded-none bg-surface-2" />}
       </div>
     ),
   };
@@ -227,32 +240,34 @@ export function Stage({ model: m, f, air, airFailed, now, width, top, error, spo
   );
 
   // Until it's known whether a warning leads, only the lead is there, and the room for the rest: what would have to
-  // move a moment later isn't shown first.
-  const cells = settled
-    ? plan.map((p) => cell(p, p.id === "lead" ? body.lead(p) : <PanelBoundary name={p.id} resetKey={resetKey}>{body[p.id](p)}</PanelBoundary>, p.id))
-    : plan
-        .filter((p) => p.row < 3 || phone)
-        .map((p) =>
-          p.id === "lead"
-            ? cell(p, lead, "lead")
-            : cell(
-                p,
-                <div className={cn("h-full", phone ? "p-4" : "min-h-[16.5rem] p-6")} aria-hidden>
-                  <Skeleton className={phone ? "h-28" : "size-full min-h-[13.5rem]"} />
-                </div>,
-                `${p.id}-room`,
-              ),
-        );
+  // move a moment later isn't shown first. A map from the last place stays, under a cover: it moves to the new one
+  // instead of being built again, its loop paused or not.
+  const kept = (p: StagePlace) => settled || p.id === "lead" || (p.id === "map" && before);
+  const cells = plan
+    .filter((p) => kept(p) || p.row < 3 || phone)
+    .map((p) =>
+      kept(p)
+        ? cell(p, p.id === "lead" ? lead : <PanelBoundary name={p.id} resetKey={resetKey}>{body[p.id](p)}</PanelBoundary>, p.id)
+        : cell(
+            p,
+            <div className={cn("h-full", phone ? "p-4" : "min-h-[16.5rem] p-6")} aria-hidden>
+              <Skeleton className={phone ? "h-28" : "size-full min-h-[13.5rem]"} />
+            </div>,
+            `${p.id}-room`,
+          ),
+    );
 
   if (phone) {
-    // Under a warning the first screen ends with the hours: the map takes the height that the words leave.
-    const first = settled && storm && map ? Math.max(plan.findIndex((p) => p.id === "map"), plan.findLastIndex((p) => p.id === "hours")) + 1 : 0;
+    // Under a warning the first screen ends with the hours: the map takes the height that the words leave. The box
+    // around it is there without one too, or the map would be built again when a warning comes or goes.
+    const tall = settled && storm;
+    const first = map ? Math.max(plan.findIndex((p) => p.id === "map"), tall ? plan.findLastIndex((p) => p.id === "hours") : 0) + 1 : 0;
     return (
       <div className="flex flex-col">
         {first > 0 && (
           <div
-            className="grid min-h-[calc(min(100svh,60rem)-var(--topbar-h)-var(--tabbar-h))] print:min-h-0"
-            style={{ gridTemplateRows: plan.slice(0, first).map((p) => (p.id === "map" ? "minmax(min-content, 1fr)" : "auto")).join(" ") }}
+            className={cn("grid grid-cols-1", tall && "min-h-[calc(min(100svh,60rem)-var(--topbar-h)-var(--tabbar-h))] print:min-h-0")}
+            style={tall ? { gridTemplateRows: plan.slice(0, first).map((p) => (p.id === "map" ? "minmax(min-content, 1fr)" : "auto")).join(" ") } : undefined}
           >
             {cells.slice(0, first)}
           </div>
