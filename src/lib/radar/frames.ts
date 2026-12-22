@@ -123,6 +123,14 @@ export function mosaicOffsetFrames(now: Date, count: number): RadarFrame[] {
 }
 
 /**
+ * Whether the loop's times may be shown: not for pictures that failed to
+ * load, and with nothing loaded yet only when the radar's own list of scans
+ * is recent, not when the times are the clock's (`approximate`) or the
+ * device is offline.
+ */
+export const mayNameScans = ({ pictures, approximate, online }: { pictures: boolean | null; approximate: boolean; online: boolean }) => pictures ?? (online && !approximate);
+
+/**
  * Frame budget scaled to device memory (Chrome exposes deviceMemory in GB).
  * Each frame holds a full viewport of 256² RGBA textures (~256 KB/tile).
  */

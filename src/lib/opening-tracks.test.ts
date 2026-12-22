@@ -2,8 +2,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { WeatherAlert } from "./api/types";
 import { setTimePrefs } from "./clock";
 import { translator } from "./i18n/core";
-import { trackingRows, type Speaking } from "./opening";
-import { announceNew, mainTracks, MAX_TRACKS, sameMarks, stormMarks, trackLines, type Said } from "./opening-tracks";
+import { arrivingWords, trackingRows, type Speaking } from "./opening";
+import { announceNew, hasTrackedTime, mainTracks, MAX_TRACKS, saidByLead, sameMarks, stormMarks, trackLines, type Said } from "./opening-tracks";
 import type { IncomingStorm, PassingStorm } from "./storm-eta";
 import { UNIT_PRESETS } from "./weather/units";
 
@@ -60,6 +60,41 @@ describe("mainTracks", () => {
     expect(mainTracks(many)).toHaveLength(MAX_TRACKS);
     expect(mainTracks(many, 2).map((l) => l.id)).toEqual(["arriving-a", "passing-b"]);
     expect(mainTracks(many.slice(0, 2)).map((l) => l.id)).toEqual(["arriving-a", "arriving-c"]);
+  });
+});
+
+describe("one storm, one time", () => {
+  const box = (west: number, east: number, south = 35.1, north = 35.3) => ({ type: "Polygon" as const, coordinates: [[[west, south], [east, south], [east, north], [west, north], [west, south]]] });
+  const here = { id: "w", geometry: box(-97.8, -97.3) };
+  const elsewhere = { id: "x", geometry: box(-99, -98.5) };
+  const tracked = (a: typeof here, ls = lines([hail()]), lead: typeof here | null = null) => hasTrackedTime(a, ls, lead, NORMAN, NOW);
+
+  it("knows the warning whose storm has a time in the list", () => {
+    expect(tracked(here)).toBe(true);
+    expect(tracked(elsewhere)).toBe(false);
+    // The storm that arrives is the leading warning's, even when it's just off its drawn area.
+    expect(tracked(elsewhere, undefined, elsewhere)).toBe(true);
+    expect(tracked(here, [], here)).toBe(false);
+  });
+
+  it("goes by where the storm is now, not at the scan", () => {
+    const ahead = { id: "y", geometry: box(-97.5, -97.4) };
+    expect(tracked(ahead)).toBe(false);
+    expect(hasTrackedTime(ahead, lines([hail()]), null, NORMAN, NOW + 10 * MIN)).toBe(true);
+  });
+
+  it("counts a storm that passes only inside its own warning", () => {
+    const by = lines([], [pass()]);
+    expect(tracked(here, by, here)).toBe(false);
+    expect(tracked({ id: "z", geometry: box(-98, -97.5, 34.8, 35.05) }, by)).toBe(true);
+  });
+
+  it("leaves the list out only when its single storm leads the page", () => {
+    const storm = hail();
+    const lead = { kind: "storm" as const, storm: arrivingWords(storm, NORMAN, say) };
+    expect(saidByLead(lead, lines([storm]))).toBe(true);
+    expect(saidByLead(lead, lines([storm, hail({ id: "c", arrivesAt: NOW + 20 * MIN })]))).toBe(false);
+    expect(saidByLead({ ...lead, kind: "red" }, lines([storm]))).toBe(false);
   });
 });
 

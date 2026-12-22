@@ -48,22 +48,23 @@ function LoopSatellite({ data }: { data: RadarData }) {
   const { loop, setSatImage } = useLoop();
   const band = data.layers.satellite;
   // There's no imagery of the future: it holds the newest scan's image while forecast frames play.
-  const sat = satelliteTimes(loop.frames, loop.index, data.now);
+  const sat = satelliteTimes(loop.drawn.frames, loop.drawn.index, data.now);
   return band === "off" ? null : <SatelliteLayer band={band} times={sat.times} current={sat.current} onImage={setSatImage} />;
 }
 
 function LoopRadar({ data }: { data: RadarData }) {
   const { loop } = useLoop();
   const { radar, product, layers, bbox } = data;
+  const { frames, index } = loop.drawn;
   // Other countries' radar is matched to the loop's observed scans (forecast frames get none).
-  const loopTimes = useMemo(() => loop.frames.map((f) => (f.forecast ? Number.NaN : f.time)), [loop.frames]);
+  const loopTimes = useMemo(() => frames.map((f) => (f.forecast ? Number.NaN : f.time)), [frames]);
   const view = useMemo<[number, number, number, number] | null>(() => (bbox ? [bbox.west, bbox.south, bbox.east, bbox.north] : null), [bbox]);
   return (
     <>
-      {layers.intlRadar && <IntlRadarLayers view={view} loopTimes={loopTimes} index={loop.index} opacity={radar.opacity} crossfadeMs={loop.crossfadeMs} />}
+      {layers.intlRadar && <IntlRadarLayers view={view} loopTimes={loopTimes} index={index} opacity={radar.opacity} crossfadeMs={loop.crossfadeMs} />}
       <RadarLayer
-        frames={loop.frames}
-        index={loop.index}
+        frames={frames}
+        index={index}
         opacity={radar.opacity}
         crisp={(FAMILIES[product.family].crisp && product.isSite) || !radar.smooth}
         crossfadeMs={loop.crossfadeMs}

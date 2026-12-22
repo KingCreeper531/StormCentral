@@ -160,6 +160,7 @@ export const RADAR: Record<string, string> = {
   "Issued {issued}, until {until}": "Emitido {issued}, hasta {until}",
   "Close alert": "Cerrar alerta",
   "Projected arrival at {place}": "Llegada estimada a {place}",
+  "Our estimate from the storm's motion in the warning.": "Estimación nuestra según el movimiento de la tormenta que da el aviso.",
   "In the path": "En la trayectoria",
   "in {min} min": "en {min} min",
   "Max hail": "Granizo máximo",

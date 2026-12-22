@@ -2,7 +2,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { and, desc, eq, gt, gte, inArray, isNull, lt, lte, or, sql, type SQL } from "drizzle-orm";
 import type { ActivityItem, CommentDto, ConditionsSnapshot, FeedResponse, PostDto } from "../community";
-import { avatarUrl, conditionsSchema } from "../community";
+import { avatarUrl, conditionsSchema, MAX_VIEW_POSTS } from "../community";
 import { isDeveloper } from "../auth/session";
 import { grantedTrusted, isTrusted } from "./roles-repo";
 import { getDb } from "../db/client";
@@ -77,7 +77,7 @@ export async function listPosts(q: FeedQuery, viewerId: string | null, moderator
   if (q.sort === "top" || q.sort === "bbox") where.push(gte(posts.createdAt, Date.now() - q.hours * 3_600_000));
   if (q.sort === "bbox") {
     where.push(gte(posts.lat, q.bbox.south), lte(posts.lat, q.bbox.north), gte(posts.lon, q.bbox.west), lte(posts.lon, q.bbox.east));
-    limit = 300;
+    limit = MAX_VIEW_POSTS;
   }
   if (q.sort === "user") where.push(eq(users.username, q.username));
 

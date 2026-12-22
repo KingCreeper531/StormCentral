@@ -8,6 +8,7 @@ import { useMediaQuery } from "@/hooks/use-media-query";
 import type { OpeningModel } from "@/hooks/use-opening";
 import { eventName } from "@/lib/i18n/nws-events";
 import { useT } from "@/lib/i18n/use-t";
+import { saidByLead } from "@/lib/opening-tracks";
 import { cn } from "@/lib/utils";
 import { CheckLine, StormTracking } from "../opening";
 import { Sheet, TOUCH_HANDLE_EXTRA, type Detent } from "../ui/sheet";
@@ -112,7 +113,7 @@ export function PhoneSheet({ data: d, opening, mapped, items, tab, onTab, select
     >
       {showDetail && (
         <DetailBox active={detail} scrollBack>
-          <SelectionDetail active={detail} data={d} />
+          <SelectionDetail active={detail} data={d} opening={opening} />
         </DetailBox>
       )}
       {/* Kept while a detail is in front, so the way back leads to the same row. */}
@@ -139,7 +140,7 @@ function Peek({ data: d, opening, mapped, detail, actions, onOpen }: Pick<PhoneS
   const top = ranked[0];
 
   // Also when a storm warning leads and there's no time to give: the slab has said which warning, the sheet says that.
-  if (!detail && !d.archived && (opening.tracks.length > 0 || opening.trackNote)) {
+  if (!detail && !d.archived && !saidByLead(opening.opening, opening.tracks) && (opening.tracks.length > 0 || opening.trackNote)) {
     return (
       // Close under the sheet's handle, which still takes a press that lands beside the words.
       <div className="pointer-events-none -mt-[13px] min-w-0 flex-1 [&_button]:pointer-events-auto">

@@ -187,7 +187,8 @@ export function SevereMode({ studio }: { studio?: { onExit: () => void } } = {})
       },
       showEvent: (e: ArchiveEvent) => {
         touched();
-        showPoint(e, 1.2);
+        // All of it: a past storm is a region, however close the map was.
+        showPoint(e, { d: 1.2, near: false });
         setArchive(false);
       },
     }),
@@ -198,7 +199,8 @@ export function SevereMode({ studio }: { studio?: { onExit: () => void } } = {})
   useHotkeys({
     Escape: () => {
       // One thing at a time, the topmost first. Measuring and drawing close themselves.
-      if (dialogOpen() || broadcasting) return;
+      // On air, clearing takes a picked warning off again; the layers panel there is a dialog that leaves the map in use.
+      if (dialogOpen() || (broadcasting && document.querySelector("[role=dialog]"))) return;
       if (tools.menu) tools.setMenu(false);
       else if (tools.key) tools.setKey(false);
       else if (tools.archive) tools.setArchive(false);
@@ -363,7 +365,7 @@ export function SevereMode({ studio }: { studio?: { onExit: () => void } } = {})
                   {active && (
                     <motion.div key={`${active.kind}-${active.id}`} {...appear} {...MAP_OVERLAY} className="on-frame map-card pointer-events-auto max-h-full overflow-y-auto overscroll-contain">
                       <DetailBox active={active}>
-                        <SelectionDetail active={active} data={data} onClose={clearSelection} />
+                        <SelectionDetail active={active} data={data} opening={opening} onClose={clearSelection} />
                       </DetailBox>
                     </motion.div>
                   )}

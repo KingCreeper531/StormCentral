@@ -6,9 +6,9 @@
  */
 import type { WeatherAlert } from "./api/types";
 import { compassWord } from "./alerting/extras";
-import { haversineKm, type LatLon } from "./geo";
+import { geometryContains, haversineKm, type LatLon } from "./geo";
 import type { StormMark, StormMarkKind } from "./map-marks";
-import { describeWarning, HAIL_IN, placeInSentence, type Place, type Speaking, type TrackingRow } from "./opening";
+import { describeWarning, HAIL_IN, placeInSentence, type Opening, type Place, type Speaking, type TrackingRow } from "./opening";
 import { stormPosition } from "./storm-eta";
 import { slabLevel } from "./warning-advice";
 import { oneStop } from "./weather/say-time";
@@ -74,6 +74,19 @@ export function mainTracks(lines: readonly TrackLine[], max = MAX_TRACKS): Track
     .sort((a, b) => Number(b.kind === "rotation") - Number(a.kind === "rotation") || a.at - b.at)
     .slice(0, max)
     .sort((a, b) => a.at - b.at);
+}
+
+/** The only storm on its way leads the page, which said all of it already: the list has nothing to add. */
+export const saidByLead = (o: Pick<Opening, "kind" | "storm">, lines: readonly TrackLine[]) => o.kind === "storm" && lines.length === 1 && lines[0]!.storm === o.storm?.storm;
+
+/**
+ * Whether the storm tracking has a time for this warning's storm: one that
+ * arrives while the warning leads, or any storm inside the warning's area.
+ * Its full text then leaves out the arrival worked out from its own motion
+ * line: one storm, one time.
+ */
+export function hasTrackedTime(a: Pick<WeatherAlert, "id" | "geometry">, lines: readonly TrackLine[], lead: Pick<WeatherAlert, "id"> | null, place: LatLon, now: number): boolean {
+  return lines.some((l) => (l.from === "arriving" && a.id === lead?.id) || geometryContains(a.geometry, stormPosition(l.storm, place, now)));
 }
 
 /** The same storms as marks for the map (StormMarksLayer, useWarningFrame). */

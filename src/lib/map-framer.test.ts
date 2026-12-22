@@ -188,6 +188,73 @@ describe("WarningFramer", () => {
     expect(views).toEqual(["warning", null]);
   });
 
+  it("goes back to the wide view when the warning is over, unless the person has the map", () => {
+    const { map, update, wait } = setup();
+    update();
+    map.arrive();
+    expect(map.at.zoom).toBeGreaterThan(7);
+    wait(60_000);
+    update({ alert: null });
+    map.arrive();
+    expect(map.at).toEqual({ ...NORMAN, zoom: 6 });
+    // The same warning again, after an answer without it: shown again.
+    update({ alert: { id: "w1", geometry: area(0) } });
+    map.arrive();
+    map.fire("wheel");
+    update({ alert: null });
+    expect(map.calls).toEqual(["ease", "ease", "ease"]);
+  });
+
+  it("doesn't stay close up when the next place has no warning", () => {
+    const { map, update, views } = setup();
+    update();
+    map.arrive();
+    const tulsa = { lat: 36.15, lon: -95.99 };
+    update({ place: tulsa, alert: null });
+    expect(map.at).toEqual({ ...tulsa, zoom: 6 });
+    expect(views).toEqual(["warning", null]);
+  });
+
+  describe("on the road", () => {
+    const down = (n: number) => ({ place: { lat: NORMAN.lat + n * 0.02, lon: NORMAN.lon }, travelling: true });
+
+    it("leaves a map alone that the person zoomed, for the whole drive", () => {
+      const { map, update, views } = setup({ input: { travelling: true } });
+      update();
+      map.arrive();
+      map.fire("wheel");
+      for (const n of [1, 2, 3]) update(down(n));
+      // The storms' own framing has the place in its name.
+      update({ ...down(4), alert: { id: "storms 35.3,-97.4", geometry: area(0) } });
+      expect(map.calls).toEqual(["ease"]);
+      expect(views).toEqual(["warning", null]);
+    });
+
+    it("and one on the wide view", () => {
+      const { framer, map, update, views } = setup({ input: { travelling: true } });
+      update();
+      map.arrive();
+      framer.showWide();
+      map.arrive();
+      update(down(1));
+      expect(map.calls).toEqual(["ease", "ease"]);
+      expect(views).toEqual(["warning", "wide"]);
+    });
+
+    it("but keeps the warning in view while nobody touched it, and starts afresh after a jump", () => {
+      const { map, update } = setup({ input: { travelling: true } });
+      update();
+      map.arrive();
+      update(down(1));
+      expect(map.calls).toEqual(["ease", "ease"]);
+      map.arrive();
+      map.fire("wheel");
+      // The position was wrong until now: this is another place.
+      update({ place: { lat: 35.2, lon: -97.75 }, travelling: true });
+      expect(map.calls).toHaveLength(3);
+    });
+  });
+
   it("asks the browser about motion and time by default", () => {
     vi.stubGlobal("window", { matchMedia: () => ({ matches: true }) });
     const map = fakeMap();

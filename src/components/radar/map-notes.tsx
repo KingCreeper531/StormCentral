@@ -41,7 +41,12 @@ function LoopNotes({ data: d }: { data: RadarData }) {
   return (
     <>
       {sat && <p className="overlay px-2.5 py-1 text-xs text-ink-2 tabular">{sat}</p>}
-      {loop.error ? (
+      {loop.unavailable ? (
+        <p role="status" className="overlay flex items-start gap-2 px-3 py-2 text-xs text-ink-2">
+          <CircleAlert className="mt-px size-3.5 shrink-0 text-caution" aria-hidden />
+          <span>{loop.unavailable === "offline" ? t("No connection: the radar pictures can't be loaded.") : t("The radar pictures couldn't be loaded. Trying again automatically.")}</span>
+        </p>
+      ) : loop.error ? (
         <p role="status" className="overlay flex items-start gap-2 px-3 py-2 text-xs text-ink-2">
           <CircleAlert className="mt-px size-3.5 shrink-0 text-nogo" aria-hidden />
           <span>

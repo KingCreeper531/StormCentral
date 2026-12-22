@@ -2,6 +2,7 @@
 
 import { X } from "lucide-react";
 import { useMemo } from "react";
+import type { OpeningModel } from "@/hooks/use-opening";
 import type { WeatherAlert } from "@/lib/api/types";
 import type { ChaserDto } from "@/lib/chasers";
 import { CATEGORIES, type PostDto } from "@/lib/community";
@@ -13,6 +14,7 @@ import { stormTitle } from "@/lib/feeds/tropical-parse";
 import type { Translator } from "@/lib/i18n/core";
 import { eventName } from "@/lib/i18n/nws-events";
 import { useT } from "@/lib/i18n/use-t";
+import { hasTrackedTime } from "@/lib/opening-tracks";
 import { ChaserDetail } from "../community/chaser-detail";
 import { PostCard } from "../community/post-card";
 import { IconButton } from "../ui/button";
@@ -149,14 +151,26 @@ const EMBED_POST = "[&>article]:rounded-none [&>article]:border-0 [&>article]:bg
  * The whole detail of what's selected. With `onClose` it has its own title and close button (the card over the map);
  * without, the header around it has both (the column, the sheet).
  */
-export function SelectionDetail({ active: a, data: d, onClose, className = "p-4" }: { active: ActiveSelection; data: RadarData; onClose?: () => void; className?: string }) {
+export function SelectionDetail({
+  active: a,
+  data: d,
+  opening,
+  onClose,
+  className = "p-4",
+}: {
+  active: ActiveSelection;
+  data: RadarData;
+  opening: OpeningModel;
+  onClose?: () => void;
+  className?: string;
+}) {
   const t = useT();
   const { now, timeZone, loc } = d;
   const hideTitle = !onClose;
   const common = { now, timeZone, hideTitle, onClose, className };
   switch (a.kind) {
     case "alert":
-      return <AlertDetail alert={a.alert} {...common} reports={d.alerts.reportsFor(a.alert)} />;
+      return <AlertDetail alert={a.alert} {...common} reports={d.alerts.reportsFor(a.alert)} tracked={hasTrackedTime(a.alert, opening.tracks, opening.lead, loc, now)} />;
     case "post":
       return (
         <>

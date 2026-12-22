@@ -15,12 +15,12 @@ export const WarningsTab = memo(function WarningsTab({ data: d, uncovered, selec
   const t = useT();
   const fmt = useFormat();
   const { radar, setRadar, now, timeZone, archived } = d;
-  const { national, warnings, nationalFailed, warningsFailed, hazardsFailed, error, ranked, reportsFor } = d.alerts;
+  const { national, warnings, nationalFailed, warningsFailed, warningsLoading, hazardsFailed, error, ranked, reportsFor } = d.alerts;
   const squares = radar.warningsView === "squares";
   const all = radar.warningsScope === "all";
   const items = all ? [...warnings].sort((x, y) => y.rank - x.rank || Date.parse(x.ends ?? x.expires) - Date.parse(y.ends ?? y.expires)) : ranked.map((r) => r.alert);
   // Nothing to list yet, or nothing known. Every US warning needs only the national list; the nearby ones also this place's own.
-  const pending = squares && all ? !items.length && (nationalFailed || !national.data) : !ranked.length && (warningsFailed || !national.data);
+  const pending = squares && all ? !items.length && (nationalFailed || !national.data) : !ranked.length && (warningsFailed || warningsLoading);
   const within = { distance: fmt.distanceKm(d.radiusKm), place: d.placeName, n: LSR_HOURS };
   const noneNearby = uncovered ? t("No US warnings within {distance}", within) : t("No active warnings within {distance}", within);
   return (
@@ -49,7 +49,7 @@ export const WarningsTab = memo(function WarningsTab({ data: d, uncovered, selec
           />
         )}
       </div>
-      {national.isLoading && !warningsFailed && (
+      {(national.isLoading || (pending && warningsLoading)) && !warningsFailed && (
         <p role="status" className="label px-4 pt-3 pb-1 md:px-6">
           {t("Loading NWS warnings")}
         </p>

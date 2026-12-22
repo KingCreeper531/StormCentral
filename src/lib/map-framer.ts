@@ -1,7 +1,7 @@
 /**
  * Opens a map on the warning that covers the place (lib/map-framing works out the view), once for each warning, and
  * only while nobody has touched the map. After that the map is the person's: a warning's updates, new storm data and
- * a changed layout move nothing. components/map/layers/use-warning-frame ties it to React.
+ * a changed layout move nothing. When the warning is over, a map still on its view goes back to the wide one. components/map/layers/use-warning-frame ties it to React.
  */
 import { haversineKm, type LatLon, type PolygonalGeometry } from "./geo";
 import { isSameWarning, warningFrame, type MapFrame } from "./map-framing";
@@ -29,6 +29,8 @@ export interface FramerInput {
   /** The warning over the place, or null when there's none. */
   alert: { id: string; references?: readonly string[]; geometry: PolygonalGeometry | null } | null;
   place: LatLon;
+  /** The place is the person's own position, which moves along with them. */
+  travelling?: boolean;
   marks: readonly StormMark[];
   now: number;
   padding: Partial<Insets>;
@@ -48,6 +50,8 @@ const MARKS_MS = 10_000;
 const EASE_MS = 700;
 /** Further than this the map goes straight there instead of flying over the country. */
 const GLIDE_KM = 150;
+/** Following someone on the road, the place moves by steps shorter than this (location-follower): not another place. */
+const STEP_KM = 25;
 
 /** Events only a person causes. Buttons of our own that zoom or move the map call `touched()`. */
 const TOUCHES = ["mousedown", "touchstart", "wheel"] as const;
@@ -96,14 +100,25 @@ export class WarningFramer {
   update(input: FramerInput) {
     const was = this.input;
     this.input = input;
-    // Another place is a fresh start: its warning may frame the map again.
-    if (was && haversineKm(was.place, input.place) > 1) {
-      this.handsOn = false;
-      this.seen.clear();
-      this.framedAt = -Infinity;
-      this.setView(null);
-    }
+    const framed = this.view === "warning";
+    // Another place is a fresh start: its warning may frame the map again. Down the road it's only that for a map
+    // that still shows our view: one the person zoomed or moved stays as they left it.
+    const km = was ? haversineKm(was.place, input.place) : 0;
+    if (km > 1 && !(input.travelling && km < STEP_KM && this.handsOn && !framed)) this.reset();
     this.apply();
+    // What the map was framed on is over, or was another place's: back to the view it opens with. Without this a map
+    // that can't be moved (Daily's) would stay on the empty area.
+    if (framed && !this.view && this.map) {
+      this.reset();
+      this.go(this.wide(input));
+    }
+  }
+
+  private reset() {
+    this.handsOn = false;
+    this.seen.clear();
+    this.framedAt = -Infinity;
+    this.setView(null);
   }
 
   /** The person has the map: nothing here moves it from now on. */
@@ -118,7 +133,7 @@ export class WarningFramer {
     const { map, input } = this;
     if (!map || !input) return;
     this.handsOn = true;
-    this.go({ center: [input.place.lon, input.place.lat], zoom: input.openingZoom, padding: this.padding() });
+    this.go(this.wide(input));
     this.setView("wide");
   };
 
@@ -186,6 +201,7 @@ export class WarningFramer {
   }
 
   private padding = (): Insets => ({ top: 0, right: 0, bottom: 0, left: 0, ...this.input?.padding });
+  private wide = ({ place, openingZoom }: FramerInput): Camera => ({ center: [place.lon, place.lat], zoom: openingZoom, padding: this.padding() });
   private camera = (f: MapFrame): Camera => ({ center: [f.center.lon, f.center.lat], zoom: f.zoom, padding: this.padding() });
 
   private isAt(c: Camera): boolean {

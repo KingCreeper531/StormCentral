@@ -7,7 +7,9 @@ import type { WeatherAlert } from "@/lib/api/types";
 import { eventName } from "@/lib/i18n/nws-events";
 import { useT } from "@/lib/i18n/use-t";
 import { stormEta } from "@/lib/science/storm-motion";
-import { PATH_EVENTS, PATH_MINUTES } from "@/lib/storm-path";
+import { haversineKm } from "@/lib/geo";
+import type { Place } from "@/lib/opening";
+import { PATH_EVENTS, PATH_MINUTES, type PathTown } from "@/lib/storm-path";
 import { cn } from "@/lib/utils";
 import { clockIn, issuedIn, untilIn } from "@/lib/weather/view";
 import { useAppStore } from "@/store/app-store";
@@ -19,6 +21,9 @@ import { isSpotterSource, type AlertReports } from "@/lib/alert-reports";
 import { placeName, reportMagnitude, reportTitle, sourceLabel } from "@/lib/feeds/storm-parse";
 import { useFormat } from "@/hooks/use-format";
 import { timeAgo } from "@/lib/time";
+
+/** The selected place among the towns in the path: by its name, or right beside it. */
+const isPlace = (town: PathTown, place: Place) => town.name === place.name.split(",")[0]!.trim() || haversineKm(town, place) < 3;
 
 const sentence = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -49,8 +54,11 @@ export function AlertDetail({
   className,
   timeZone,
   reports,
+  tracked = false,
 }: {
   alert: WeatherAlert;
+  /** The page's storm tracking has a time for this storm (lib/opening-tracks `hasTrackedTime`): no second one here. */
+  tracked?: boolean;
   /** NWS storm reports filed inside the warning (lib/alert-reports). */
   reports?: AlertReports;
   now: number;
@@ -70,10 +78,11 @@ export function AlertDetail({
   const expanded = whole || open;
   const textId = useId();
   // As the banner does: no guessing further ahead than the warning is about.
-  const reach = a.motion && PATH_EVENTS.has(a.event) ? stormEta(a.motion, loc, 15, now) : null;
+  const reach = a.motion && !tracked && PATH_EVENTS.has(a.event) ? stormEta(a.motion, loc, 15, now) : null;
   const eta = reach != null && reach <= PATH_MINUTES ? reach : null;
   // Towns the storm reaches in the next hour, from the map's storm path layer (empty when tracks are off).
-  const path = useStormPathStore((s) => s.towns[a.id]);
+  const towns = useStormPathStore((s) => s.towns[a.id]);
+  const path = tracked ? towns?.filter((town) => !isPlace(town, loc)) : towns;
   const event = eventName(t.lang, a.event);
   const hasFacts = !!(a.hazards.maxHail || a.hazards.maxWind || a.hazards.tornado || a.motion);
   // "Observed" repeats the Tornado fact below.
@@ -115,9 +124,12 @@ export function AlertDetail({
       )}
 
       {eta != null && (
-        <div className="mt-3 flex items-baseline justify-between gap-3 border-t border-line pt-3">
-          <span className="label min-w-0">{t("Projected arrival at {place}", { place: loc.name })}</span>
-          <span className="shrink-0 text-lg leading-6 font-semibold text-ink tabular">~{Math.round(eta)} min</span>
+        <div className="mt-3 border-t border-line pt-3">
+          <div className="flex items-baseline justify-between gap-3">
+            <span className="label min-w-0">{t("Projected arrival at {place}", { place: loc.name })}</span>
+            <span className="shrink-0 text-lg leading-6 font-semibold text-ink tabular">~{Math.round(eta)} min</span>
+          </div>
+          <p className="mt-0.5 text-xs text-ink-3">{t("Our estimate from the storm's motion in the warning.")}</p>
         </div>
       )}
 

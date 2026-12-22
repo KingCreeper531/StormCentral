@@ -19,6 +19,11 @@ describe("marks in every theme", () => {
     expect(markColors({}).frame).toBe(BUILT_IN_MARKS.frame);
     expect(markColors({ frame: "color(srgb 0 0 0)", ink: "#fff" })).toMatchObject({ frame: "#000000", ink: "#ffffff" });
   });
+  it("never let the signs disappear into their tiles", () => {
+    // What a Windows contrast theme, or an add-on with one colour for both, would give.
+    expect(markColors({ frame: "rgb(255, 255, 255)", ink: "rgb(255, 255, 255)", accent: "rgb(255, 255, 255)" })).toEqual(BUILT_IN_MARKS);
+    expect(markColors({ frame: "#777777", ink: "#999999" })).toEqual(BUILT_IN_MARKS);
+  });
   it("are the theme's own colours, and read in every one of them", () => {
     const themed = FEATURED_THEMES.filter((t) => t.colors["surface-1"] && t.colors.ink);
     expect(themed.length).toBeGreaterThan(10);
