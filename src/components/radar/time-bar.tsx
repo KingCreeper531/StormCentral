@@ -394,12 +394,12 @@ export function DesktopTimeBar({ columnWidth, speed, onSpeed, now, timeZone, arr
           <StepButton loop={loop} by={1} />
           <div className="ml-[calc(10*var(--u))] min-w-0 flex-1 text-[calc(13.5*var(--u))] leading-[calc(18*var(--u))] text-ink-2 @max-[330px]:ml-1">
             <p className="flex items-baseline gap-[calc(8*var(--u))] overflow-hidden whitespace-nowrap">
-              <FrameTime loop={loop} timeZone={timeZone} className="text-[calc(21*var(--u))] leading-[calc(25*var(--u))] font-bold tracking-[-0.015em]" />
+              <FrameTime loop={loop} timeZone={timeZone} className="text-[calc(21*var(--u))] leading-[calc(25*var(--u))] font-bold tracking-[-0.015em] @max-[330px]:text-[min(calc(21*var(--u)),23px)]" />
               <span className="truncate tabular @max-[330px]:hidden">{frameNote(loop, now, t, archived, timeZone)}</span>
             </p>
             <SpeedRow speed={speed} onSpeed={onSpeed} className="mt-[calc(5*var(--u))] ml-[calc(-9*var(--u))] @max-[330px]:hidden" />
             <p className="hidden items-center gap-2 @max-[330px]:flex">
-              <SpeedButton speed={speed} onSpeed={onSpeed} className="h-8 shrink-0 rounded-[6px] bg-surface-3 px-2 font-[650] text-ink pointer-coarse:h-9" />
+              <SpeedButton speed={speed} onSpeed={onSpeed} className="h-8 shrink-0 rounded-[6px] bg-surface-3 px-2 font-[650] text-ink pointer-coarse:h-11 pointer-coarse:min-w-11" />
               <span className="truncate tabular">{frameNote(loop, now, t, archived, timeZone)}</span>
             </p>
           </div>
@@ -411,7 +411,7 @@ export function DesktopTimeBar({ columnWidth, speed, onSpeed, now, timeZone, arr
 }
 
 const GHOST =
-  "inline-flex h-[calc(44*var(--u))] shrink-0 items-center justify-center gap-[7px] rounded-[9px] border border-line-strong px-[calc(10*var(--u))] text-[calc(14*var(--u))] font-semibold whitespace-nowrap text-ink transition-colors hover:bg-surface-2 aria-expanded:bg-surface-3";
+  "inline-flex h-[calc(44*var(--u))] shrink-0 items-center justify-center gap-[7px] rounded-[9px] border border-line-strong px-[calc(10*var(--u))] text-[calc(14*var(--u))] font-semibold whitespace-nowrap text-ink transition-colors hover:bg-surface-2 aria-expanded:bg-surface-3 min-w-[calc(44*var(--u))]";
 
 /** Phones: under the map and its scale strip. `row` is a phone on its side: everything in one line. */
 export function PhoneTimeBar({ speed, onSpeed, now, timeZone, arrivals, warning, archived, source, scale, tools, row = false }: TimeBarProps & { source?: string; /** The colour scale: a strip above, or inside the row. */ scale: React.ReactNode; /** The Key and Tools buttons. */ tools: { key: React.ReactNode; menu: React.ReactNode }; row?: boolean }) {
@@ -419,9 +419,10 @@ export function PhoneTimeBar({ speed, onSpeed, now, timeZone, arrivals, warning,
   const { loop } = useLoop();
   const from = source ?? loop.sourceLabel;
   const time = (
-    <p className={cn("min-w-[calc(80*var(--u))] flex-1 text-[calc(13*var(--u))] leading-[calc(17*var(--u))] text-ink-2 tabular", row && "w-[calc(128*var(--u))] flex-none")}>
+    <p className={cn("min-w-[calc(80*var(--u))] flex-1 text-[calc(13*var(--u))] leading-[calc(17*var(--u))] text-ink-2 tabular", row && "w-auto min-w-[calc(128*var(--u))] flex-none")}>
       <FrameTime loop={loop} timeZone={timeZone} className="block truncate text-[calc(18.5*var(--u))] leading-[calc(22*var(--u))] font-bold tracking-[-0.01em]" />
-      <span className="block truncate">
+      {/* Beside the scale only the time sets the width, so the bar doesn't shift while the loop plays. */}
+      <span className={cn("block truncate", row && "w-0 min-w-full")}>
         {frameNote(loop, now, t, archived, timeZone)}
         {/* The radar's name where there's room for all of it. */}
         {from && !loop.frames[loop.index]?.forecast && <span className={cn(!row && "max-[379px]:hidden")}>, {from}</span>}

@@ -162,7 +162,7 @@ export function LegendCard({ data, keyOpen, onKey, className }: { data: RadarDat
         <ScaleWords family={data.product.family} />
         <div className="mt-1 flex items-center gap-2 text-[min(0.8125rem,18px)] leading-[1.3] text-ink-2">
           <Caption data={data} />
-          <KeyButton open={keyOpen} onClick={onKey} className="-mr-2 inline-flex min-h-7 shrink-0 items-center gap-[7px] rounded-[var(--radius-control)] px-2 text-ink-2 transition-colors hover:bg-surface-3 hover:text-ink aria-expanded:bg-surface-3 aria-expanded:text-ink pointer-coarse:min-h-10">
+          <KeyButton open={keyOpen} onClick={onKey} className="-mr-2 inline-flex min-h-7 shrink-0 items-center gap-[7px] rounded-[var(--radius-control)] px-2 text-ink-2 transition-colors hover:bg-surface-3 hover:text-ink aria-expanded:bg-surface-3 aria-expanded:text-ink pointer-coarse:-my-1.5 pointer-coarse:min-h-11">
             <Info className="size-4 shrink-0" aria-hidden />
             {t("Key and credits")}
           </KeyButton>

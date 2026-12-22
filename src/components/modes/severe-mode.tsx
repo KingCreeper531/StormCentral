@@ -254,12 +254,14 @@ export function SevereMode({ studio }: { studio?: { onExit: () => void } } = {})
   return (
     <LoopProvider options={data.loopOptions}>
       <LoopKeys />
-      <div className={cn(
+      <div
+        className={cn(
           "absolute inset-0 flex flex-col",
           broadcasting ? "bg-canvas" : "on-frame pr-[env(safe-area-inset-right)]",
           // With large text on a phone it's all taller than the screen: then it scrolls, and the map keeps some room.
           !broadcasting && !desktop && "overflow-x-hidden overflow-y-auto overscroll-contain",
-        )}>
+        )}
+      >
         {!broadcasting && !desktop && (
           <div className="relative z-10 shrink-0">
             <OpeningLead model={opening} size="bar" mapped={mapped} />
@@ -304,16 +306,19 @@ export function SevereMode({ studio }: { studio?: { onExit: () => void } } = {})
             {/* Over the map on a desktop: the legend (and the hidden column's card) along the top, the tools down the right. */}
             {!broadcasting && desktop && (
               <>
-                <div ref={legendRef} className={cn("pointer-events-none absolute top-4 left-4 z-[35] flex flex-wrap items-start gap-3", short ? "top-3 right-3 left-3 justify-between" : "right-4")}>
-                  {hidden && <HiddenColumn opening={opening} mapped={mapped} count={data.alerts.ranked.length} onShow={() => showPanel(true)} className="w-[min(100%,360px)] shrink-0" />}
-                  {short ? (
-                    !tools.drawing && <div {...MAP_OVERLAY} data-chrome className="on-frame map-card pointer-events-auto min-w-[200px] flex-1 px-3 pt-2 pb-1.5 max-w-[360px]">
-                      {scale}
-                    </div>
-                  ) : (
-                    <LegendCard data={data} keyOpen={tools.key} onKey={toggleKey} />
-                  )}
-                  {!short && wideView("pointer-events-auto ml-auto")}
+                <div ref={legendRef} className={cn("pointer-events-none absolute top-4 left-4 z-[35] flex flex-wrap items-start justify-between gap-3", short ? "top-3 right-3 bottom-3 left-3" : "right-4")}>
+                  <div className={cn("flex min-w-0 flex-wrap items-start gap-3", short && "h-full flex-1 justify-between")}>
+                    {hidden && <HiddenColumn opening={opening} mapped={mapped} count={data.alerts.ranked.length} onShow={() => showPanel(true)} className="max-h-full w-[min(100%,360px)] shrink-0 overflow-y-auto" />}
+                    {short ? (
+                      !tools.drawing && <div {...MAP_OVERLAY} data-chrome className="on-frame map-card pointer-events-auto min-w-[200px] flex-1 px-3 pt-2 pb-1.5 max-w-[360px]">
+                        {scale}
+                      </div>
+                    ) : (
+                      <LegendCard data={data} keyOpen={tools.key} onKey={toggleKey} />
+                    )}
+                  </div>
+                  {/* At the right edge, or under the legend at the left where the tools would cover it. */}
+                  {!short && wideView("pointer-events-auto")}
                 </div>
                 {!short && <ToolStrip map={map} tools={tools} onTouch={touched} className="absolute right-4 bottom-4 z-[35]" />}
               </>
