@@ -1,51 +1,56 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { useHotkeys } from "@/hooks/use-hotkeys";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
 import { MODES, visibleModes } from "@/modes/registry";
 import { useAppStore } from "@/store/app-store";
+import { RAIL_LABEL, railItem } from "./rail-item";
 import { useModeNav } from "./use-mode-nav";
 
+/** The longest label that fits the rail on one line; past that the phone bar's short one is used ("Pro", "Aire"). */
+const RAIL_CHARS = 11;
+
 /**
- * Desktop mode tabs (md+), rendered in the top bar. Underline tabs whose
- * accent rule sits on the bar's bottom edge. Below xl (tablets, phones in
- * landscape) the short tab-bar label stacks under the icon, since a tooltip
- * never shows on touch; xl+ puts the full label beside it, unless the bar is short of room. Hover/focus prefetches
- * the target mode's feeds; keys 1–5 (6 for Professional Mode) switch instantly (registered here only,
- * so the phone tab bar doesn't double-bind them).
+ * The modes in the rail (md+). Hover/focus prefetches the target mode's
+ * feeds; keys 1–5 (6 for Professional Mode) switch instantly (registered here
+ * only, so the phone tab bar doesn't double-bind them).
  */
 export function ModeSwitcher({ className }: { className?: string }) {
   const { active, select, warm } = useModeNav();
   const t = useT();
   const modes = visibleModes(useAppStore((s) => s.professional));
+  const currentRef = useRef<HTMLButtonElement>(null);
 
   useHotkeys(Object.fromEntries(modes.map((id) => [MODES[id].hotkey, () => select(id)])));
 
+  // On a window so short that the modes scroll, the current one is in view.
+  useEffect(() => {
+    currentRef.current?.scrollIntoView({ block: "nearest" });
+  }, [active]);
+
   return (
-    <nav aria-label={t("Operating mode")} className={cn("items-stretch", className)}>
+    <nav aria-label={t("Operating mode")} className={className}>
       {modes.map((id) => {
         const m = MODES[id];
         const Icon = m.Icon;
         const on = id === active;
+        const label = t(m.label);
         return (
           <button
             key={id}
+            ref={on ? currentRef : undefined}
             type="button"
             onClick={() => select(id)}
             onPointerEnter={() => warm(id)}
             onFocus={() => warm(id)}
             aria-current={on ? "page" : undefined}
-            title={`${t(m.label)} — ${t(m.tagline)} (${m.hotkey})`}
-            className={cn(
-              "relative flex flex-col items-center justify-center gap-1 px-2 font-medium whitespace-nowrap transition-colors pointer-coarse:min-w-11 xl:not-group-data-tight/bar:flex-row xl:not-group-data-tight/bar:gap-1.5 xl:not-group-data-tight/bar:px-2.5",
-              on ? "text-ink" : "text-ink-3 hover:text-ink-2",
-            )}
+            title={`${label} — ${t(m.tagline)} (${m.hotkey})`}
+            className={railItem(on)}
           >
-            <Icon className="size-4 shrink-0" aria-hidden />
-            <span className="text-[11px] leading-none xl:not-group-data-tight/bar:hidden">{t(m.short)}</span>
-            <span className="hidden text-[13px] xl:not-group-data-tight/bar:inline">{t(m.label)}</span>
-            {on && <span aria-hidden className="absolute inset-x-2.5 bottom-0 h-0.5 bg-accent" />}
+            <Icon className={cn("size-[21px] shrink-0", on && "text-accent")} strokeWidth={1.75} aria-hidden />
+            <span className={RAIL_LABEL}>{label.length > RAIL_CHARS ? t(m.short) : label}</span>
           </button>
         );
       })}

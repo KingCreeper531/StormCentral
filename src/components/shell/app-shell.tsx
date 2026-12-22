@@ -23,6 +23,7 @@ import { AppUpdateNotice } from "./app-update-notice";
 import { OpenInApp } from "./open-in-app";
 import { GUTTER, PAGE_PAD } from "./chrome";
 import { CommandPalette } from "./command-palette";
+import { Rail } from "./rail";
 import { TabBar } from "./tab-bar";
 import { TopBar } from "./top-bar";
 
@@ -31,6 +32,13 @@ const ModeLoading = () => (
     <Skeleton className="h-64 md:col-span-2" />
     <Skeleton className="h-64" />
     <Skeleton className="h-40 md:col-span-3" />
+  </div>
+);
+
+/** A full-width mode has no page padding of its own yet while it loads. */
+const FullLoading = () => (
+  <div className={cn("py-4 sm:py-6", GUTTER)}>
+    <ModeLoading />
   </div>
 );
 
@@ -46,7 +54,7 @@ function MapLoading() {
 
 // Each mode is its own chunk: the map-heavy modes never load for a user who only reads the daily view.
 const MODE_COMPONENTS: Record<ModeId, React.ComponentType> = {
-  daily: dynamic(() => import("../modes/daily-mode").then((m) => m.DailyMode), { loading: ModeLoading }),
+  daily: dynamic(() => import("../modes/daily-mode").then((m) => m.DailyMode), { loading: MODES.daily.fullWidth ? FullLoading : ModeLoading }),
   severe: dynamic(() => import("../modes/severe-mode").then((m) => m.SevereMode), { ssr: false, loading: MapLoading }),
   drone: dynamic(() => import("../modes/drone-mode").then((m) => m.DroneMode), { loading: ModeLoading }),
   angler: dynamic(() => import("../modes/angler-mode").then((m) => m.AnglerMode), { loading: ModeLoading }),
@@ -72,6 +80,7 @@ export function AppShell() {
   const def = MODES[mode];
   const Mode = MODE_COMPONENTS[mode];
   const immersive = def.immersiveMap;
+  const full = !immersive && !!def.fullWidth;
 
   const f = forecast.data;
   const i = f ? currentHourIndex(f, now) : 0;
@@ -88,7 +97,8 @@ export function AppShell() {
         precipMm={f?.hourly.precip[i] ?? f?.current.precip ?? null}
         hidden={immersive}
       />
-      <TopBar />
+      <Rail />
+      <TopBar ownPlace={def.ownPlaceHeader} line={!full} />
       <CommandPalette />
       {COMMUNITY_ENABLED && <Composer />}
       <AppUpdateNotice />
@@ -97,14 +107,17 @@ export function AppShell() {
       <main
         className={
           immersive
-            ? // The map fills exactly the space between the top bar and the phone tab bar.
-              "fixed inset-x-0 top-[var(--topbar-h)] bottom-[var(--tabbar-h)]"
-            : cn("relative mx-auto w-full max-w-[1600px]", GUTTER, PAGE_PAD)
+            ? // The map fills exactly the space the rail, the top bar and the phone tab bar leave.
+              "fixed top-[var(--topbar-h)] right-0 bottom-[var(--tabbar-h)] left-[var(--rail-w)]"
+            : full
+              ? // The mode lays out everything right of the rail itself, edge to edge.
+                "relative w-full pt-[var(--topbar-h)] pb-[var(--tabbar-h)]"
+              : cn("relative mx-auto w-full max-w-[1600px]", GUTTER, PAGE_PAD)
         }
       >
-        {!immersive && (
+        {!immersive && !def.drawsOwnAlerts && (
           // `empty:hidden` drops the gap when there's no alert.
-          <div className="mb-4 space-y-2 empty:hidden">
+          <div className={cn("mb-4 space-y-2 empty:hidden", full && cn("pt-4", GUTTER))}>
             <AlertBanner
               local={localAlerts.data?.alerts ?? []}
               national={nationalAlerts.data?.alerts ?? []}
@@ -123,7 +136,7 @@ export function AppShell() {
             exit={{ opacity: 0 }}
             transition={{ duration: 0.16, ease: "easeOut" }}
           >
-            {hydrated ? <Mode /> : immersive ? <MapLoading /> : <ModeLoading />}
+            {hydrated ? <Mode /> : immersive ? <MapLoading /> : full ? <FullLoading /> : <ModeLoading />}
           </motion.div>
         </AnimatePresence>
       </main>

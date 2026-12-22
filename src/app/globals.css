@@ -336,7 +336,8 @@ select option {
 
 :focus-visible {
   outline: 2px solid var(--color-accent);
-  outline-offset: 2px;
+  /* A scrolling box sets --focus-offset: -2px, or it would cut its items' rings off. */
+  outline-offset: var(--focus-offset, 2px);
 }
 
 /*
