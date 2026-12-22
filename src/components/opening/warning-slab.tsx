@@ -70,12 +70,12 @@ export function WarningSlab({
   );
   const rowClass = "flex items-start gap-2 text-left";
   const what = (short: boolean) => (
-    <button type="button" className={slabButton("solid", w.level, bar ? "relative z-[1] px-[15px]" : "grow basis-[max-content]")} onClick={() => openWhatToDo(w.alert)}>
+    <button type="button" className={slabButton("solid", w.level, bar ? "relative z-[1] px-[15px]" : "min-w-max flex-1")} onClick={() => openWhatToDo(w.alert)}>
       {short ? t("What to do") : <Fitting long={t("What to do now")} short={t("What to do")} />}
     </button>
   );
   const read = (
-    <button type="button" className={slabButton("line", w.level, bar ? "relative z-[1] hidden px-[15px] @xl:inline-flex" : "grow basis-[max-content]")} onClick={() => openWarningText(w.alert)}>
+    <button type="button" className={slabButton("line", w.level, bar ? "relative z-[1] hidden px-[15px] @xl:inline-flex" : "min-w-max flex-1")} onClick={() => openWarningText(w.alert)}>
       <Fitting long={t("Read the warning")} short={t("Read it")} />
     </button>
   );

@@ -53,11 +53,11 @@ function Row({ line: l }: { line: TrackLine }) {
       <Eta line={l} compact={false} />
       <span className="block min-w-0 grow basis-32 pt-1">
         <span className="flex items-center gap-[7px] text-[0.9375rem] leading-5 font-semibold">
-          <StormMarkIcon kind={l.kind} className="shrink-0" />
+          <StormMarkIcon kind={l.kind} size={20} className="shrink-0" />
           <span className="min-w-0 break-words">{l.title}</span>
         </span>
         <span className="mt-0.5 block text-[0.8125rem] leading-[1.0625rem] text-ink-2">
-          {l.detail} {s.speedKt >= 3 && t("Moving {dir} at {speed}.", { dir: t(compassPoint(s.headingDeg)), speed: fmt.wind(s.speedKt / 1.943844) })}
+          {l.detail} {s.speedKt >= 3 && <span className="inline-block">{t("Moving {dir} at {speed}.", { dir: t(compassPoint(s.headingDeg)), speed: fmt.wind(s.speedKt / 1.943844) })}</span>}
         </span>
       </span>
     </li>

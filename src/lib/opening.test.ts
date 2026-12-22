@@ -306,7 +306,7 @@ describe("storms in words", () => {
     const rows = trackingRows([...rotating, ...core], passing, NORMAN, say);
     expect(rows.map((r) => r.from)).toEqual(["arriving", "passing", "arriving"]);
     expect(rows[0]).toMatchObject({ title: "Heaviest rain and hail", minutes: 13 });
-    expect(plain(rows[0]!.detail)).toBe("7 mi west now. Hail up to 2.00 in.");
+    expect(plain(rows[0]!.detail)).toBe("7 mi west now. Hail up to 2 in.");
     expect(rows[1]!.title).toBe("Rotation passes south");
     expect(plain(rows[1]!.detail)).toBe("Possible tornado. 12 mi southwest now, 7 mi south at its closest.");
     expect(rows[2]!.title).toBe("Rotating storm");

@@ -410,7 +410,7 @@ export function trackingRows(storms: readonly IncomingStorm[], passing: readonly
       const title = isRotating(s) ? t("Rotating storm") : hail ? t("Heaviest rain and hail") : t("Heaviest rain");
       const detail = [t("{distance} {side} now.", whereNow(s, place, say))];
       if (s.tvs) detail.push(t("Possible tornado."));
-      if (hail) detail.push(t("Hail up to {size}.", { size: fmt.precip(s.maxHailIn! * 25.4) }));
+      if (hail) detail.push(t("Hail up to {size}.", { size: whole(fmt.precip(s.maxHailIn! * 25.4)) }));
       return row(s, "arriving", s.arrivesAt, title, detail);
     }),
     ...(passing ?? []).filter(stillPassing(now)).map((s) => {
@@ -421,6 +421,9 @@ export function trackingRows(storms: readonly IncomingStorm[], passing: readonly
     }),
   ].sort((a, b) => a.at - b.at);
 }
+
+/** "2.00 in" as "2 in": an estimate isn't known to the hundredth. */
+export const whole = (size: string) => size.replace(/[.,]0+(?=\D|$)/, "");
 
 /** For a storm on radar whose track gives no arrival time. */
 export const noArrivalLine = (t: Translator) => t("No arrival time right now. The radar track is not clear enough.");

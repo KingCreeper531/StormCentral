@@ -15,6 +15,7 @@ import { slabLevel } from "@/lib/warning-advice";
 import { useAppStore } from "@/store/app-store";
 import { useForecast, useHazards, useIncomingStorms, useLocalAlerts, useNationalAlerts, useStormCells } from "./queries";
 import { useNow } from "./use-now";
+import { useOnline } from "./use-online";
 
 const NO_ALERTS: readonly WeatherAlert[] = [];
 /** Storm tracks older than this say nothing any more: the storm turned, grew or died since. */
@@ -99,6 +100,7 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
   const clock = timePrefsVersion();
   const now = useNow(60_000);
   const forecast = useForecast();
+  const online = useOnline();
   const timeZone = forecast.data?.timezone;
   const local = useLocalAlerts();
   const national = useNationalAlerts();
@@ -161,6 +163,6 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
     say,
     retry,
     retrying: local.isFetching,
-    forecastFresh: !!forecast.data && !forecast.isError && now - forecast.dataUpdatedAt <= 30 * 60_000,
+    forecastFresh: online && !!forecast.data && !forecast.isError && now - forecast.dataUpdatedAt <= 30 * 60_000,
   };
 }

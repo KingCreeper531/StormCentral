@@ -3,7 +3,7 @@
 import { Clock, Globe, RefreshCw, ShieldCheck, Siren, TriangleAlert } from "lucide-react";
 import type { OpeningModel } from "@/hooks/use-opening";
 import { useT } from "@/lib/i18n/use-t";
-import { HAIL_IN, type StormWords } from "@/lib/opening";
+import { HAIL_IN, whole, type StormWords } from "@/lib/opening";
 import { cn } from "@/lib/utils";
 import { hourIn } from "@/lib/weather/say-time";
 import { formatters } from "@/lib/weather/units";
@@ -106,7 +106,7 @@ function StormTitle({ storm: s, model: m }: { storm: StormWords; model: Model })
 function extras(s: StormWords, { t, units }: Model["say"]): string {
   if (!s.storm) return "";
   const hail = s.storm.maxHailIn ?? 0;
-  return [s.storm.tvs && t("Possible tornado."), hail >= HAIL_IN && t("Hail up to {size}.", { size: formatters(units).precip(hail * 25.4) })].filter(Boolean).join(" ");
+  return [s.storm.tvs && t("Possible tornado."), hail >= HAIL_IN && t("Hail up to {size}.", { size: whole(formatters(units).precip(hail * 25.4)) })].filter(Boolean).join(" ");
 }
 
 /**
