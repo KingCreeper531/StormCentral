@@ -167,28 +167,55 @@ const NAMES: Record<BarPartKind, readonly [string, string]> = {
   model: ["HRRR forecast model", "Model"],
 };
 
-/** The labels' box in em of their text, so what fits is known without measuring words. */
-function useWidthInEm() {
+/** How wide a text is in a font, in em, at the weight of the bar's bolder words. Undefined where text can't be measured. */
+function measurer(font: string) {
+  const g = document.createElement("canvas").getContext("2d");
+  if (!g) return undefined;
+  g.font = `600 100px ${font}`;
+  const widths = new Map<string, number>();
+  return (text: string) => {
+    const known = widths.get(text);
+    if (known !== undefined) return known;
+    const w = g.measureText(text).width / 100;
+    widths.set(text, w);
+    return w;
+  };
+}
+
+/** The labels' box in em of their text, and how wide words are in it: what fits is known before it's drawn. */
+function useLabelRoom() {
   const ref = useRef<HTMLDivElement>(null);
-  const [em, setEm] = useState(0);
+  const [room, setRoom] = useState<{ em: number; font: string; measure?: (text: string) => number }>({ em: 0, font: "" });
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const ro = new ResizeObserver(() => setEm(Math.round((el.clientWidth / (parseFloat(getComputedStyle(el).fontSize) || 13)) * 10) / 10));
+    const look = (anew: boolean) => {
+      const css = getComputedStyle(el);
+      const em = Math.round((el.clientWidth / (parseFloat(css.fontSize) || 13)) * 10) / 10;
+      const font = css.fontFamily;
+      setRoom((was) => (anew || was.font !== font ? { em, font, measure: measurer(font) } : was.em === em ? was : { ...was, em }));
+    };
+    const ro = new ResizeObserver(() => look(false));
     ro.observe(el);
-    return () => ro.disconnect();
+    // Words measured before the font came have the other font's widths.
+    const late = () => look(true);
+    document.fonts.addEventListener("loadingdone", late);
+    return () => {
+      ro.disconnect();
+      document.fonts.removeEventListener("loadingdone", late);
+    };
   }, []);
-  return [ref, em] as const;
+  return [ref, room] as const;
 }
 
-/** The colours of the warning's line and words: the slab's own, light enough for the frame. */
-const WARN = { red: "[--w:var(--color-warn)]", orange: "[--w:var(--color-urgent)]" } as const;
+/** The colours of the warning's line and words: the slab's own hue, light enough for the frame. */
+const WARN = { red: "[--w:var(--bar-warn)] [--w-ink:var(--bar-warn-ink)]", orange: "[--w:var(--bar-urgent)] [--w-ink:var(--bar-urgent-ink)]" } as const;
 
 /** Everything on the bar that stays the same from one frame to the next. */
 const Around = memo(function Around({ bar, frames, size, now, timeZone, arrivals, warning, loading }: { bar: TimeBar; frames: readonly RadarFrame[]; size: Size; now: number; timeZone?: string; arrivals: readonly BarArrival[]; warning: BarWarning | null; loading: string | null }) {
   const t = useT();
   const g = GEOMETRY[size];
-  const [ref, em] = useWidthInEm();
+  const [ref, { em, measure }] = useLabelRoom();
   const nowX = xOf(bar, now);
   const span = warning && warningSpan(bar, warning.from, warning.until);
   const labels = useMemo(() => {
@@ -219,15 +246,15 @@ const Around = memo(function Around({ bar, frames, size, now, timeZone, arrivals
       const mid = scans[Math.round(scans.length * 0.55)]!;
       out.push({ key: "scan-mid", x: (mid.x0 + mid.x1) / 2, texts: [noHalf(bareTime(at(mid.i), timeZone, t))], align: "middle" });
     }
-    return placeLabels(out, em);
-  }, [bar, frames, em, now, nowX, span, warning, timeZone, t, size]);
+    return placeLabels(out, em, measure);
+  }, [bar, frames, em, measure, now, nowX, span, warning, timeZone, t, size]);
 
   return (
     <div aria-hidden className={cn("pointer-events-none absolute inset-0", warning && WARN[warning.level])}>
       {bar.parts.map((p, i) => {
         const room = (bar.parts[i + 1]?.x0 ?? 1) - p.x0;
         const [long, short] = NAMES[p.kind].map((n) => t(n)) as [string, string];
-        const fits = (s: string) => s.length * 0.56 < room * em;
+        const fits = (s: string) => (measure?.(s) ?? s.length * 0.56) + 0.4 < room * em;
         const name = size !== "phone" && fits(long) ? long : short;
         return (
           <span key={p.kind} className="absolute truncate font-semibold text-ink" style={{ left: pc(p.x0), width: pc(room), top: u(g.name) }}>
@@ -242,7 +269,7 @@ const Around = memo(function Around({ bar, frames, size, now, timeZone, arrivals
           return <span key={k} className="absolute rounded-[3px] border border-dashed border-ink-2/70 bg-surface-3" style={{ left: `calc(${pc(bar.hour!.x0 + k * w)} + 1.5px)`, width: `calc(${pc(w)} - 3px)`, top: below(g.top), height: u(g.fh) }} />;
         })}
       {span && (
-        <span className="absolute h-1 bg-[color-mix(in_srgb,var(--w)_72%,var(--color-ink))]" style={{ left: pc(span.x0), width: pc(span.x1 - span.x0), top: below(g.top + g.fh + 7) }}>
+        <span className="absolute h-1 bg-(--w)" style={{ left: pc(span.x0), width: pc(span.x1 - span.x0), top: below(g.top + g.fh + 7) }}>
           {!span.open && <span className="absolute -top-[3px] right-0 h-2.5 w-[3px] bg-inherit" />}
         </span>
       )}
@@ -260,7 +287,7 @@ const Around = memo(function Around({ bar, frames, size, now, timeZone, arrivals
             key={l.key}
             className={cn(
               "absolute whitespace-nowrap",
-              l.key === "now" ? "font-bold text-ink" : l.key === "ends" ? "font-semibold text-[color-mix(in_srgb,var(--w)_38%,var(--color-ink))]" : "font-medium text-ink-2",
+              l.key === "now" ? "font-bold text-ink" : l.key === "ends" ? "font-semibold text-(--w-ink)" : "font-medium text-ink-2",
             )}
             style={{ left: pc(l.left) }}
           >
@@ -274,7 +301,7 @@ const Around = memo(function Around({ bar, frames, size, now, timeZone, arrivals
 
 /** What each kind of frame looks like: observed scans are solid, our estimate is dashed, the model is hollow. */
 function blockClass(kind: BarPartKind, ready: boolean): string {
-  if (kind === "scans") return ready ? "rounded-[1.5px] bg-ink-2/80 group-hover:bg-ink" : "rounded-[1.5px] border border-ink-2/50 group-hover:border-ink-2";
+  if (kind === "scans") return ready ? "rounded-[1.5px] bg-(--bar-scan) group-hover:bg-ink" : "rounded-[1.5px] border border-ink-2/50 group-hover:border-ink-2";
   if (kind === "estimate") return cn("rounded-[3px] border border-dashed group-hover:border-ink", ready ? "border-ink-2/80 bg-surface-3" : "border-ink-2/45");
   return cn("rounded-[1.5px] border group-hover:border-ink", ready ? "border-ink-2/80" : "border-ink-2/40");
 }
@@ -390,19 +417,20 @@ export function DesktopTimeBar({ columnWidth, speed, onSpeed, now, timeZone, arr
   const { loop } = useLoop();
   return (
     <div data-chrome className={cn("on-frame relative z-20 flex shrink-0 border-t border-line", BAR_UNIT)}>
-      <div className={cn("@container shrink-0", !columnWidth && "w-[calc(340*var(--u))]")} style={columnWidth ? { width: columnWidth } : undefined}>
+      {/* "20.6em" is 330 px at the usual text size, and grows with everything in here. */}
+      <div className={cn("@container shrink-0 text-[calc(16*var(--u))]", !columnWidth && "w-[calc(340*var(--u))]")} style={columnWidth ? { width: columnWidth } : undefined}>
         <div className="flex h-full items-center gap-[calc(6*var(--u))] pl-[18px]">
           <StepButton loop={loop} by={-1} />
           <PlayButton loop={loop} className="size-[calc(52*var(--u))]" />
           <StepButton loop={loop} by={1} />
-          <div className="ml-[calc(10*var(--u))] min-w-0 flex-1 text-[calc(13.5*var(--u))] leading-[calc(18*var(--u))] text-ink-2 @max-[330px]:ml-1">
+          <div className="ml-[calc(10*var(--u))] min-w-0 flex-1 text-[calc(13.5*var(--u))] leading-[calc(18*var(--u))] text-ink-2 @max-[20.6em]:ml-1">
             <p className="flex items-baseline gap-[calc(8*var(--u))] overflow-hidden whitespace-nowrap">
-              <FrameTime loop={loop} timeZone={timeZone} className="text-[calc(21*var(--u))] leading-[calc(25*var(--u))] font-bold tracking-[-0.015em] @max-[330px]:text-[min(calc(21*var(--u)),23px)] @max-[330px]:whitespace-normal" />
-              <span className="truncate tabular @max-[330px]:hidden">{frameNote(loop, now, t, archived, timeZone)}</span>
+              <FrameTime loop={loop} timeZone={timeZone} className="text-[calc(21*var(--u))] leading-[calc(25*var(--u))] font-bold tracking-[-0.015em] @max-[20.6em]:text-[min(calc(21*var(--u)),23px)] @max-[20.6em]:whitespace-normal" />
+              <span className="truncate tabular @max-[20.6em]:hidden">{frameNote(loop, now, t, archived, timeZone)}</span>
             </p>
-            <SpeedRow speed={speed} onSpeed={onSpeed} className="mt-[calc(5*var(--u))] ml-[calc(-9*var(--u))] @max-[330px]:hidden" />
-            <p className="hidden items-center gap-2 @max-[330px]:flex">
-              <SpeedButton speed={speed} onSpeed={onSpeed} className="h-8 shrink-0 rounded-[6px] bg-surface-3 px-2 font-[650] text-ink pointer-coarse:h-11 pointer-coarse:min-w-11" />
+            <SpeedRow speed={speed} onSpeed={onSpeed} className="mt-[calc(5*var(--u))] ml-[calc(-9*var(--u))] @max-[20.6em]:hidden" />
+            <p className="hidden items-center gap-2 @max-[20.6em]:flex">
+              <SpeedButton speed={speed} onSpeed={onSpeed} className="h-[calc(32*var(--u))] shrink-0 rounded-[6px] bg-surface-3 px-[calc(8*var(--u))] font-[650] text-ink pointer-coarse:h-11 pointer-coarse:min-w-11" />
               <span className="truncate tabular">{frameNote(loop, now, t, archived, timeZone)}</span>
             </p>
           </div>
@@ -449,7 +477,7 @@ export function PhoneTimeBar({ speed, onSpeed, now, timeZone, arrivals, warning,
   return (
     <div data-chrome className={cn("on-frame relative shrink-0 border-t border-line px-3 pb-1", BAR_UNIT)}>
       <div className="pt-2.5">{scale}</div>
-      <div className="flex min-h-[calc(54*var(--u))] flex-wrap items-center gap-2 py-[calc(5*var(--u))]">
+      <div className="flex min-h-[calc(54*var(--u))] flex-wrap items-center gap-2 max-[379px]:gap-1.5 py-[calc(5*var(--u))]">
         {play}
         {time}
         {tools.key}

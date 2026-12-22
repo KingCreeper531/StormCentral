@@ -158,23 +158,23 @@ export interface PlacedLabel {
   left: number;
 }
 
-/** A letter's width on average, in em. Digits and capitals are wider than most. */
-const LETTER_EM = 0.58;
-const SPACE_EM = 0.9;
+/** A text's width in em when nobody measured it: digits and capitals are wider than most letters. */
+const roughly = (text: string) => text.length * 0.58;
+const SPACE_EM = 0.6;
 
 /**
  * Puts the words where they belong and keeps them apart. The labels come in order of importance: as many as fit, the
  * important ones first, and then each as long as the others leave room for. `width` is the bar's, in em of the
- * labels' text.
+ * labels' text, and so is what `measure` says of a text.
  */
-export function placeLabels(labels: readonly AxisLabel[], width: number): PlacedLabel[] {
+export function placeLabels(labels: readonly AxisLabel[], width: number, measure: (text: string) => number = roughly): PlacedLabel[] {
   if (!(width > 0)) return [];
   let best: PlacedLabel[] = [];
   let bestScore = -1;
   // Every choice of long and short forms: two or three of at most eight labels, once per bar.
   const forms = labels.map(() => 0);
   for (;;) {
-    const { placed, score } = place(labels, forms, width);
+    const { placed, score } = place(labels, forms, width, measure);
     if (score > bestScore) [best, bestScore] = [placed, score];
     let i = labels.length - 1;
     while (i >= 0 && forms[i] === labels[i]!.texts.length - 1) forms[i--] = 0;
@@ -183,7 +183,7 @@ export function placeLabels(labels: readonly AxisLabel[], width: number): Placed
   }
 }
 
-function place(labels: readonly AxisLabel[], forms: readonly number[], width: number) {
+function place(labels: readonly AxisLabel[], forms: readonly number[], width: number, measure: (text: string) => number) {
   const taken: { from: number; to: number }[] = [];
   const placed: PlacedLabel[] = [];
   let kept = 0;
@@ -191,7 +191,7 @@ function place(labels: readonly AxisLabel[], forms: readonly number[], width: nu
   labels.forEach((l, i) => {
     kept *= 2;
     const text = l.texts[forms[i]!]!;
-    const w = text.length * LETTER_EM;
+    const w = measure(text);
     const at = l.x * width;
     const from = Math.max(0, Math.min(width - w, l.align === "start" ? at : l.align === "end" ? at - w : at - w / 2));
     const to = from + w;

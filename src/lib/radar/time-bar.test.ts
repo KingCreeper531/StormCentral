@@ -110,6 +110,14 @@ describe("placeLabels", () => {
     expect(placeLabels(labels, 14).map((l) => l.text)).toEqual(["Now 7:35", "6:53"]);
     expect(placeLabels(labels, 0)).toEqual([]);
   });
+  it("goes by the words' measured widths when it's given them", () => {
+    const labels = [
+      { key: "end", x: 0.48, texts: ["8:00 warning ends", "8:00 ends"], align: "start" as const },
+      { key: "model", x: 0.68, texts: ["8:30"], align: "start" as const },
+    ];
+    expect(placeLabels(labels, 28).map((l) => l.text)).toEqual(["8:00 warning ends"]);
+    expect(placeLabels(labels, 28, (s) => s.length * 0.5).map((l) => l.text)).toEqual(["8:00 ends", "8:30"]);
+  });
   it("never lets a word leave the bar", () => {
     const [l] = placeLabels([{ key: "last", x: 1, texts: ["1 AM"], align: "middle" }], 30);
     expect(l!.left).toBeLessThan(1);
