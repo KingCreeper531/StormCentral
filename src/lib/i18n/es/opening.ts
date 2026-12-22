@@ -44,6 +44,7 @@ export const OPENING: Record<string, string> = {
   "Rotating storm passes {distance} {side} about {time}": "Tormenta con rotación pasa a {distance} hacia {side} cerca de {time}",
   "Closest in {n} min, {distance} {side} now. Our estimate from radar.":
     "Más cerca en {n} min, ahora a {distance} hacia {side}. Estimación nuestra según el radar.",
+  "Arrival in about {n} min. Our estimate from the storm's motion in the warning.": "Llegada en unos {n} min. Estimación nuestra según el movimiento de la tormenta que da el aviso.",
   "Closest now. Our estimate from radar.": "Ahora está en su punto más cercano. Estimación nuestra según el radar.",
   "Follow official warnings.": "Sigue los avisos oficiales.",
   "Rotating storm": "Tormenta con rotación",

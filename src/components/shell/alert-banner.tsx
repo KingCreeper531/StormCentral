@@ -20,11 +20,11 @@ export function AlertBanner() {
   const { kind, alerts, storm } = model.opening;
   if (!alerts.length && !storm && kind !== "unknown") return null;
   return (
-    <div className="overflow-hidden rounded-[var(--radius-panel)] [--focus-offset:-3px]">
+    <div className="overflow-hidden rounded-[var(--radius-panel)] [--focus-offset:-3px] print:rounded-none forced-colors:rounded-none">
       <OpeningLead model={model} size="bar" onPress={() => setMode("severe")} pressLabel={t("Open radar")} />
       {model.opening.warning && storm && (
         <p className="on-frame px-4 py-2 text-[0.84375rem] leading-[1.125rem]">
-          <b className="font-semibold">{storm.title}.</b> <span className="text-ink-2">{`${storm.detail}. ${storm.note}`}</span>
+          <b className="font-semibold">{storm.title}.</b> <span className="text-ink-2">{`${storm.detail} ${storm.note}`}</span>
         </p>
       )}
     </div>

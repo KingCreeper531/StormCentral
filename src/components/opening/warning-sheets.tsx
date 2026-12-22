@@ -140,7 +140,12 @@ export function WarningSheets({ model: m }: { model: OpeningModel }) {
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: still ? 0 : 0.15, ease: "easeOut" }}
-          onMouseDown={(e) => e.target === e.currentTarget && closeWarningSheet()}
+          onMouseDown={(e) => {
+            if (e.target !== e.currentTarget) return;
+            // Without this the press itself would take the focus off the button it goes back to.
+            e.preventDefault();
+            closeWarningSheet();
+          }}
         >
           <div
             ref={box}

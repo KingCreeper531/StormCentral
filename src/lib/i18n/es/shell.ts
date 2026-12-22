@@ -27,7 +27,6 @@ export const SHELL: Record<string, string> = {
   "Until {time}": "Hasta {time}",
   "Storm ETA about {n} min": "Llegada de la tormenta en unos {n} min",
   "{event} approaching": "{event} se aproxima",
-  "Arrival in about {n} min, based on NWS storm motion": "Llegada en unos {n} min, según el movimiento de la tormenta del NWS",
   "Storm Central app": "La app de Storm Central",
   "{app} adds warning notifications and a widget.": "{app} agrega notificaciones de avisos y un widget.",
   "{app} adds warning notifications and a tray icon.": "{app} agrega notificaciones de avisos y un ícono en la bandeja del sistema.",

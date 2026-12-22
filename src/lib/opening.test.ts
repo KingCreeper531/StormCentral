@@ -395,7 +395,7 @@ describe("openingState", () => {
     const coming = alert("Tornado Warning", { geometry: ELSEWHERE, motion });
     const o = open({ national: [coming], storms: core });
     expect(o.kind).toBe("storm");
-    expect(o.storm).toMatchObject({ from: "warning", title: "Tornado Warning approaching", detail: "Arrival in about 29 min, based on NWS storm motion", alert: coming });
+    expect(o.storm).toMatchObject({ from: "warning", title: "Tornado Warning approaching", detail: "Arrival in about 29 min. Our estimate from the storm's motion in the warning.", alert: coming });
     // Not one that's over, replaced, a test, unofficial or going elsewhere.
     for (const bad of [{ ends: at(-1) }, { headline: "The Tornado Warning has been cancelled." }, { description: "THIS IS A TEST" }, { source: "spotter" as const }, { motion: { ...motion, headingDeg: 270 } }, { event: "Flash Flood Warning" }])
       expect(open({ national: [{ ...coming, ...bad }] }).kind).toBe("quiet");

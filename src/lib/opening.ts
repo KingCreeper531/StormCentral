@@ -370,7 +370,7 @@ function approachingWords(a: WeatherAlert, etaMin: number, say: Speaking): Storm
   return {
     from: "warning",
     title: t("{event} approaching", { event: warningName(a, t) }),
-    detail: t("Arrival in about {n} min, based on NWS storm motion", { n }),
+    detail: t("Arrival in about {n} min. Our estimate from the storm's motion in the warning.", { n }),
     note: t("Follow official warnings."),
     at: now + etaMin * MIN,
     alert: a,

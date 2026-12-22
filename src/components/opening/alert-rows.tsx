@@ -5,7 +5,7 @@ import { useId, useState } from "react";
 import { useT } from "@/lib/i18n/use-t";
 import { alertRow, type AlertRow as Row, type Opening, type Speaking } from "@/lib/opening";
 import { cn } from "@/lib/utils";
-import { AlertIcon, COVER, PAD, slabButton } from "./parts";
+import { AlertIcon, COVER, PAD, PrintedText, slabButton } from "./parts";
 import { openWarningText } from "./sheet-store";
 
 const surfaceOf = (level: Row["level"]) => (level === "red" ? "bg-warn-2 text-warn-ink [--color-accent:var(--color-warn-ink)]" : level === "orange" ? "bg-urgent-2 text-warn-ink [--color-accent:var(--color-warn-ink)]" : "on-frame");
@@ -23,7 +23,7 @@ export function AlertRow({ row, inline = false, onPress, pressLabel, className }
   return (
     <div
       className={cn(
-        "relative flex min-h-[52px] items-center gap-[9px] py-2 transition-[filter] hover:brightness-110",
+        "relative flex min-h-[52px] items-center gap-[9px] py-2 print:flex-wrap transition-[filter] hover:brightness-110",
         inline ? "min-h-11 px-4 py-1.5" : PAD,
         surfaceOf(row.level),
         "border-t border-line first:border-t-0 print:border print:border-black forced-colors:border forced-colors:border-[CanvasText]",
@@ -36,7 +36,7 @@ export function AlertRow({ row, inline = false, onPress, pressLabel, className }
         <span className={cn("block text-sm leading-[1.125rem] break-words", inline && "flex flex-wrap gap-x-2")}>
           <span className={cn("font-[650]", !inline && "block")}>{row.name}</span> {row.until && <span>{row.until}</span>}
         </span>
-        <span className="sr-only">{onPress ? pressLabel : t("Read the full text")}</span>
+        <span className="sr-only">. {onPress ? pressLabel : t("Read the full text")}</span>
       </button>
       {onPress ? (
         <button type="button" onClick={read} className={slabButton("line", row.level, "relative z-[1] text-sm")}>
@@ -45,6 +45,7 @@ export function AlertRow({ row, inline = false, onPress, pressLabel, className }
       ) : (
         <ChevronRight className="size-[18px] shrink-0 opacity-85 print:hidden" aria-hidden />
       )}
+      {row.level && <PrintedText alert={row.alert} className="mt-0 basis-full" />}
     </div>
   );
 }

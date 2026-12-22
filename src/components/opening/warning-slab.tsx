@@ -90,7 +90,7 @@ export function WarningSlab({
               // The button is the row; its ::before is the whole slab.
               <button type="button" onClick={onPress} className={cn(rowClass, "w-full", COVER)}>
                 {title}
-                <span className="sr-only">{pressLabel}</span>
+                <span className="sr-only">{pressLabel && `. ${pressLabel}`}</span>
               </button>
             ) : (
               <div className={rowClass}>{title}</div>
@@ -114,7 +114,7 @@ export function WarningSlab({
             {read}
           </div>
         </div>
-        <PrintedText warning={w} className="px-4 pb-3" />
+        <PrintedText alert={w.alert} className="px-4 pb-3" />
       </section>
     );
   }
@@ -143,7 +143,7 @@ export function WarningSlab({
           </p>
         )}
         {stale && <p className="mt-1 text-[0.78125rem] leading-4 font-semibold">{stale}</p>}
-        <PrintedText warning={w} />
+        <PrintedText alert={w.alert} />
       </div>
     </section>
   );

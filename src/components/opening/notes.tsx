@@ -159,7 +159,7 @@ export function StormLead({
               )}
             </PlainHeading>
             <p className="text-[0.84375rem] leading-[1.125rem] text-pretty text-ink-2">
-              {/[.]$/.test(s.detail) ? s.detail : `${s.detail}.`} {s.note}
+              {s.detail} {s.note}
             </p>
           </div>
         </div>

@@ -1,7 +1,7 @@
 "use client";
 
 import { CloudFog, CloudRain, Flame, Siren, Snowflake, Thermometer, TriangleAlert, Waves, Wind, type LucideIcon } from "lucide-react";
-import type { WarningWords } from "@/lib/opening";
+import type { WeatherAlert } from "@/lib/api/types";
 import type { SlabLevel } from "@/lib/warning-advice";
 import { cn } from "@/lib/utils";
 
@@ -78,8 +78,8 @@ export function AlertIcon({ event, className }: { event: string; className?: str
 }
 
 /** The whole official text for paper, where nobody can press "Read the warning". */
-export function PrintedText({ warning: w, className }: { warning: Pick<WarningWords, "alert">; className?: string }) {
-  const { headline, areaDesc, description, instruction } = w.alert;
+export function PrintedText({ alert: a, className }: { alert: WeatherAlert; className?: string }) {
+  const { headline, areaDesc, description, instruction } = a;
   return (
     <div className={cn("mt-3 hidden space-y-2 text-xs whitespace-pre-line print:block", className)}>
       {[headline, areaDesc, description, instruction].filter(Boolean).map((x, i) => (
