@@ -43,13 +43,13 @@ export function ColourTablePicker({ scaleId }: { scaleId: DecodedScaleId }) {
     const r = parsePal(await f.text(), f.name, scaleId);
     if (!r.ok) return setNote({ ok: false, text: t(r.error, r.params) });
     if (!add(r.palette)) return setNote({ ok: false, text: t("You can keep up to {n} palettes. Remove one first.", { n: LIMITS.imported }) });
-    setNote({ ok: true, text: r.palette.scale === scaleId ? t("Added and picked.") : t("Added to the {product} colour tables.", { product: t(SCALE_NAME[r.palette.scale]) }) });
+    setNote({ ok: true, text: r.palette.scale === scaleId ? t("Added and picked.") : t("Added to the {product} color tables.", { product: t(SCALE_NAME[r.palette.scale]) }) });
   };
 
   return (
     <div>
       <label className="block">
-        <span className="label">{t("Colour table")}</span>
+        <span className="label">{t("Color table")}</span>
         <select
           value={chosen}
           onChange={(e) => {

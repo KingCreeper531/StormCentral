@@ -288,7 +288,7 @@ export function RadarControls({
           <Toggle label={t("Buoys")} checked={settings.showBuoys} onChange={(showBuoys) => onChange({ showBuoys })} />
           {settings.showBuoys && (
             <p className="label py-2.5">
-              {t("NOAA buoys and coastal stations, coloured by their latest wave height (grey: no wave sensor). Tap one for its waves, wind and water temperature.")}
+              {t("NOAA buoys and coastal stations, colored by their latest wave height (gray: no wave sensor). Tap one for its waves, wind and water temperature.")}
             </p>
           )}
           <Toggle label={t("Wave forecast (48 h)")} checked={settings.showWaves} onChange={(showWaves) => onChange({ showWaves })} />
@@ -298,7 +298,7 @@ export function RadarControls({
           <Toggle label={t("Aviation weather")} checked={settings.showAviation} onChange={(showAviation) => onChange({ showAviation })} />
           {settings.showAviation && (
             <p className="label py-2.5">
-              {t("Airports coloured by flight category from their latest METAR (VFR green, MVFR blue, IFR red, LIFR magenta), with SIGMETs and AIRMETs, from the NOAA Aviation Weather Center. Airports show once the map spans a few states or less. Tap one for its METAR and TAF.")}
+              {t("Airports colored by flight category from their latest METAR (VFR green, MVFR blue, IFR red, LIFR magenta), with SIGMETs and AIRMETs, from the NOAA Aviation Weather Center. Airports show once the map spans a few states or less. Tap one for its METAR and TAF.")}
             </p>
           )}
           <Toggle label={t("Radar sites")} checked={settings.showSites} onChange={(showSites) => onChange({ showSites })} />

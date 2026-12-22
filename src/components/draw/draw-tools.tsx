@@ -243,7 +243,7 @@ export function DrawToolbar({ presenter, airStatus, side = "right", wide = false
           <button
             key={c}
             type="button"
-            aria-label={t("Colour {c}", { c })}
+            aria-label={t("Color {c}", { c })}
             aria-pressed={s.color === c}
             onClick={() => s.setColor(c)}
             className={cn("m-0.5 shrink-0 rounded-full border-2", wide ? "size-6" : "size-5", s.color === c ? "border-ink" : "border-transparent")}

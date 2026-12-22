@@ -41,7 +41,7 @@ function ColorChoice({ label, value, presets, onChange }: { label: string; value
         <button
           key={c}
           type="button"
-          aria-label={t("Colour {c}", { c })}
+          aria-label={t("Color {c}", { c })}
           aria-pressed={value === c}
           onClick={() => onChange(c)}
           className={hit}
@@ -51,7 +51,7 @@ function ColorChoice({ label, value, presets, onChange }: { label: string; value
       ))}
       <label className={cn(hit, "overflow-hidden has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent")}>
         <span aria-hidden className={cn(dot, custom ? "border-accent" : "border-line")} style={{ background: custom ? value! : "conic-gradient(#f87171, #facc15, #4ade80, #38bdf8, #a78bfa, #f87171)" }} />
-        <span className="sr-only">{t("Pick any colour")}</span>
+        <span className="sr-only">{t("Pick any color")}</span>
         <input type="color" value={value ?? "#ffffff"} onChange={(e) => onChange(e.target.value)} className="absolute inset-0 cursor-pointer opacity-0" />
       </label>
     </div>
@@ -77,7 +77,7 @@ function LineDetails({ id, name, line, onChange }: { id: string; name: string; l
   const t = useT();
   return (
     <div className="space-y-2 pb-3">
-      <ColorChoice label={t("{name} colour", { name })} value={line.color} presets={LINE_COLORS} onChange={(color) => onChange({ color })} />
+      <ColorChoice label={t("{name} color", { name })} value={line.color} presets={LINE_COLORS} onChange={(color) => onChange({ color })} />
       <Slider id={`${id}-width`} label={t("Line width")} aside={times(line.width)} min={LIMITS.width[0]} max={LIMITS.width[1]} step={0.25} value={line.width} onChange={(width) => onChange({ width })} />
     </div>
   );
@@ -186,7 +186,7 @@ export function MapStyleControls() {
           { value: "all", label: t("All roads") },
         ]}
       />
-      {style.roads !== "off" && <ColorChoice label={t("Road colour")} value={style.roadColor} presets={ROAD_COLORS} onChange={(roadColor) => set({ roadColor })} />}
+      {style.roads !== "off" && <ColorChoice label={t("Road color")} value={style.roadColor} presets={ROAD_COLORS} onChange={(roadColor) => set({ roadColor })} />}
 
       <Heading>{t("Labels")}</Heading>
       <div className="-mt-2">
@@ -209,11 +209,11 @@ export function MapStyleControls() {
       <Heading>{t("Land and water")}</Heading>
       <div className="space-y-1.5">
         <p className="label">{t("Water")}</p>
-        <ColorChoice label={t("Water colour")} value={style.water} presets={WATER_COLORS} onChange={(water) => set({ water })} />
+        <ColorChoice label={t("Water color")} value={style.water} presets={WATER_COLORS} onChange={(water) => set({ water })} />
       </div>
       <div className="space-y-1.5">
         <p className="label">{t("Land")}</p>
-        <ColorChoice label={t("Land colour")} value={style.land} presets={LAND_COLORS} onChange={(land) => set({ land })} />
+        <ColorChoice label={t("Land color")} value={style.land} presets={LAND_COLORS} onChange={(land) => set({ land })} />
       </div>
       <div className="-mt-1">
         <Toggle label={t("Parks, woods and land use")} checked={style.landcover} onChange={(landcover) => set({ landcover })} />

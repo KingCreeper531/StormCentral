@@ -64,7 +64,7 @@ export const GUIDE: Record<string, string> = {
     "En dB. Cerca de 0: blancos redondos o que giran (gotas pequeñas, granizo, nieve seca). 1–4 dB: gotas de lluvia grandes y aplanadas. Valores muy altos en eco débil: insectos o aves.",
   "Another country's national radar composite, from its weather service: Canada (ECCC), Germany (DWD), Finland (FMI), the Netherlands (KNMI) and Japan (JMA), matched to the loop's times.":
     "El compuesto nacional de radar de otro país, de su servicio meteorológico: Canadá (ECCC), Alemania (DWD), Finlandia (FMI), Países Bajos (KNMI) y Japón (JMA), sincronizado con los tiempos del bucle.",
-  "In that service's own colours and units: reflectivity for Germany and Finland, precipitation rate for the others. The panel's colour bar shows the scale.":
+  "In that service's own colors and units: reflectivity for Germany and Finland, precipitation rate for the others. The panel's color bar shows the scale.":
     "En los colores y unidades de ese servicio: reflectividad para Alemania y Finlandia, intensidad de precipitación para los demás. La barra de colores del panel muestra la escala.",
   "Step up through the tilts to see a storm's structure: rotation from the ground to mid levels, a core leaning over its updraft, hail high up.":
     "Sube por los ángulos para ver la estructura de una tormenta: rotación desde el suelo hasta niveles medios, un núcleo inclinado sobre su corriente ascendente, granizo en lo alto.",
@@ -86,7 +86,7 @@ export const GUIDE: Record<string, string> = {
     "Par de velocidades: verde intenso justo al lado de rojo intenso. Es rotación. Si es estrecho y fuerte cerca del suelo, puede ser un tornado.",
   "Green and red facing each other is wind coming together; back to back near the ground, it's a downburst spreading out.":
     "Verde y rojo de frente es viento que converge; espalda con espalda cerca del suelo, es una ráfaga descendente que se dispersa.",
-  "A strong band of one colour behind a line of storms is a damaging-wind surge.": "Una banda fuerte de un solo color detrás de una línea de tormentas es un empuje de viento dañino.",
+  "A strong band of one color behind a line of storms is a damaging-wind surge.": "Una banda fuerte de un solo color detrás de una línea de tormentas es un empuje de viento dañino.",
   "Storm-relative velocity: velocity with the radar's estimate of the storms' average motion taken out, so rotation inside a fast-moving storm stands out.":
     "Velocidad relativa a la tormenta: la velocidad sin el movimiento promedio de las tormentas que estima el radar, para que destaque la rotación dentro de una tormenta rápida.",
   "Couplets often look tighter and stronger than on base velocity, especially when storms move fast.":
@@ -107,7 +107,7 @@ export const GUIDE: Record<string, string> = {
   "Hail core: high reflectivity with ZDR near 0.": "Núcleo de granizo: reflectividad alta con ZDR cerca de 0.",
   "Hydrometeor classification: the radar's best guess of what fills each spot, worked out from all the dual-pol products together.":
     "Clasificación de hidrometeoros: la mejor estimación del radar de qué hay en cada punto, calculada con todos los productos de polarización dual juntos.",
-  "One colour per class: biological, ground clutter, ice crystals, dry snow, wet snow, rain, heavy rain, big drops, graupel, hail with rain, large hail and giant hail.":
+  "One color per class: biological, ground clutter, ice crystals, dry snow, wet snow, rain, heavy rain, big drops, graupel, hail with rain, large hail and giant hail.":
     "Un color por clase: biológico, ecos del terreno, cristales de hielo, nieve seca, nieve húmeda, lluvia, lluvia fuerte, gotas grandes, granizo blando, granizo con lluvia, granizo grande y granizo gigante.",
   "It's an algorithm, not a measurement: check reflectivity, ZDR and CC yourself before trusting it, especially far from the radar.":
     "Es un algoritmo, no una medición: revisa tú la reflectividad, el ZDR y el CC antes de confiar en él, sobre todo lejos del radar.",
@@ -175,7 +175,7 @@ export const GUIDE: Record<string, string> = {
   "Compare storms at a glance: the tallest are usually the strongest.": "Compara tormentas de un vistazo: las más altas suelen ser las más fuertes.",
   "Maximum expected size of hail (MRMS): the biggest hail likely at the ground, estimated from how much strong echo sits above the freezing level. Needs the Pro data server.":
     "Tamaño máximo esperado de granizo (MRMS): el granizo más grande probable en el suelo, estimado por cuánto eco fuerte hay sobre el nivel de congelación. Requiere el servidor de datos Pro.",
-  "Hail diameter. The colour bar shows the sizes.": "Diámetro del granizo. La barra de colores muestra los tamaños.",
+  "Hail diameter. The color bar shows the sizes.": "Diámetro del granizo. La barra de colores muestra los tamaños.",
   "It's an estimate: reports from the ground confirm it.": "Es una estimación: los reportes desde el suelo la confirman.",
   "The biggest MESH at each spot over the last hour: the path a storm's hail has taken. Needs the Pro data server.":
     "El MESH más grande en cada punto durante la última hora: el camino que siguió el granizo de una tormenta. Requiere el servidor de datos Pro.",
@@ -183,7 +183,7 @@ export const GUIDE: Record<string, string> = {
   "Long, wide swaths mark long-lived hail storms.": "Franjas largas y anchas marcan tormentas de granizo de larga duración.",
   "Rotation track (MRMS): the strongest low-level rotation at each spot over the last hour, from every radar. Needs the Pro data server.":
     "Trayectoria de rotación (MRMS): la rotación más fuerte en niveles bajos en cada punto durante la última hora, de todos los radares. Requiere el servidor de datos Pro.",
-  "Brighter colours mean stronger rotation.": "Los colores más brillantes indican rotación más fuerte.",
+  "Brighter colors mean stronger rotation.": "Los colores más brillantes indican rotación más fuerte.",
   "A long, narrow track is where a mesocyclone, and possibly a tornado, has travelled.": "Una trayectoria larga y estrecha es por donde pasó un mesociclón, y posiblemente un tornado.",
   "Vertically integrated liquid for the whole country (MRMS). Needs the Pro data server.": "Líquido integrado verticalmente de todo el país (MRMS). Requiere el servidor de datos Pro.",
   "In kg/m².": "En kg/m².",
@@ -194,19 +194,19 @@ export const GUIDE: Record<string, string> = {
   "Overshooting tops: bumpy domes above a storm's anvil, often casting a shadow.": "Topes sobresalientes: domos irregulares sobre el yunque de una tormenta, que a menudo proyectan sombra.",
   "Arcs of low cloud racing out from storms: outflow boundaries.": "Arcos de nubes bajas que se alejan rápido de las tormentas: límites de flujo de salida.",
   "Clean infrared (GOES ABI band 13): how cold cloud tops are, day and night.": "Infrarrojo limpio (banda 13 de GOES ABI): qué tan frías están las cimas de las nubes, de día y de noche.",
-  "Colder tops are higher. The coldest colours are the tallest storms.": "Las cimas más frías son más altas. Los colores más fríos son las tormentas más altas.",
+  "Colder tops are higher. The coldest colors are the tallest storms.": "Las cimas más frías son más altas. Los colores más fríos son las tormentas más altas.",
   "Tops cooling fast: a storm growing.": "Cimas que se enfrían rápido: una tormenta que crece.",
   "A V of cold cloud spreading downwind of a storm's top (an enhanced V) marks a very strong updraft.":
     "Una V de nube fría que se extiende a sotavento de la cima de una tormenta (una V realzada) marca una corriente ascendente muy fuerte.",
   "Water vapour: moisture in the middle and upper atmosphere, not clouds near the ground. Latest image only.":
     "Vapor de agua: la humedad en la atmósfera media y alta, no las nubes cerca del suelo. Solo la imagen más reciente.",
-  "Bright or coloured is moist, dark is dry.": "Lo claro o con color es húmedo, lo oscuro es seco.",
+  "Bright or colored is moist, dark is dry.": "Lo claro o con color es húmedo, lo oscuro es seco.",
   "Dark dry slots wrapping into a storm system, and the swirls of upper-level lows and jet streams.":
     "Ranuras secas oscuras que se enrollan en un sistema de tormentas, y los remolinos de bajas en altura y corrientes en chorro.",
-  "Air Mass RGB: colours the air by temperature and moisture.": "RGB de masa de aire: colorea el aire según su temperatura y humedad.",
+  "Air Mass RGB: colors the air by temperature and moisture.": "RGB de masa de aire: colorea el aire según su temperatura y humedad.",
   "Green: warm, moist air. Blue and purple: cold air. Red and orange: dry air from high up sinking down, often near a strengthening low or jet. White: thick, high clouds.":
     "Verde: aire cálido y húmedo. Azul y morado: aire frío. Rojo y naranja: aire seco de lo alto que desciende, a menudo cerca de una baja que se intensifica o de una corriente en chorro. Blanco: nubes altas y gruesas.",
-  "GeoColor: true colour by day; at night, low clouds in a light blue over a picture of city lights.":
+  "GeoColor: true color by day; at night, low clouds in a light blue over a picture of city lights.":
     "GeoColor: color real de día; de noche, nubes bajas en azul claro sobre una imagen de las luces de las ciudades.",
   "An easy all-day view of where the clouds and storms are.": "Una vista fácil, de día y de noche, de dónde están las nubes y las tormentas.",
   "Dust RGB: blowing dust, day and night.": "RGB de polvo: polvo en suspensión, de día y de noche.",
@@ -221,7 +221,7 @@ export const GUIDE: Record<string, string> = {
   "Night Fog (nighttime microphysics): picks out fog and low cloud at night. Needs the Pro data server.":
     "Niebla nocturna (microfísica nocturna): distingue la niebla y las nubes bajas de noche. Requiere el servidor de datos Pro.",
   "Fog and low cloud look aqua; high, cold clouds red; thin high cloud dark.": "La niebla y las nubes bajas se ven aguamarina; las nubes altas y frías, rojas; las nubes altas delgadas, oscuras.",
-  "IR Sandwich: the detail of visible with infrared colours on top. Daytime only. Needs the Pro data server.":
+  "IR Sandwich: the detail of visible with infrared colors on top. Daytime only. Needs the Pro data server.":
     "Sándwich IR: el detalle del visible con los colores del infrarrojo encima. Solo de día. Requiere el servidor de datos Pro.",
   "The texture of storm tops (overshooting tops, waves) together with how cold they are.": "La textura de las cimas de las tormentas (topes sobresalientes, ondas) junto con qué tan frías están.",
 
@@ -238,14 +238,14 @@ export const GUIDE: Record<string, string> = {
     "Un sondeo del modelo para cualquier punto: la temperatura, la humedad y el viento de la atmósfera desde el suelo hacia arriba.",
   "Pick Sounding, then click a spot on any panel. Click again anywhere to move it.": "Elige Sondeo y haz clic en un punto de cualquier panel. Vuelve a hacer clic en cualquier lugar para moverlo.",
   "Choose the parcel to lift: surface, mixed layer or most unstable.": "Elige la parcela que se eleva: superficie, capa de mezcla o más inestable.",
-  "Skew-T: the red line is temperature, green is dew point and the dashed line is the rising parcel, with its cloud base (LCL) and level of free convection (LFC) marked on the right. The gap between the parcel and the red line is CAPE. Hodograph: the wind at each height, coloured 0–1 km pink, 1–3 km red, 3–6 km green, 6–9 km yellow and 9–12 km cyan. RM and LM are the expected right- and left-moving supercell motions, MW the mean wind and OBS the motion from your storm vector. A long, curved hodograph means strong, turning wind shear, which favours supercells. The numbers under it are explained in the glossary.":
+  "Skew-T: the red line is temperature, green is dew point and the dashed line is the rising parcel, with its cloud base (LCL) and level of free convection (LFC) marked on the right. The gap between the parcel and the red line is CAPE. Hodograph: the wind at each height, colored 0–1 km pink, 1–3 km red, 3–6 km green, 6–9 km yellow and 9–12 km cyan. RM and LM are the expected right- and left-moving supercell motions, MW the mean wind and OBS the motion from your storm vector. A long, curved hodograph means strong, turning wind shear, which favours supercells. The numbers under it are explained in the glossary.":
     "Skew-T: la línea roja es la temperatura, la verde el punto de rocío y la discontinua la parcela que asciende, con su base de nube (LCL) y su nivel de convección libre (LFC) marcados a la derecha. El espacio entre la parcela y la línea roja es el CAPE. Hodógrafa: el viento a cada altura, en rosa de 0–1 km, rojo de 1–3 km, verde de 3–6 km, amarillo de 6–9 km y cian de 9–12 km. RM y LM son los movimientos esperados de una supercelda derecha e izquierda, MW el viento medio y OBS el movimiento de tu vector de tormenta. Una hodógrafa larga y curva indica cizalladura fuerte y con giro, que favorece las superceldas. Los números de abajo se explican en el glosario.",
   "It's a model forecast for this hour (Open-Meteo's HRRR/NAM/GFS blend), not a weather balloon.":
     "Es un pronóstico del modelo para esta hora (la combinación HRRR/NAM/GFS de Open-Meteo), no un globo sonda.",
   "A vertical slice of the model atmosphere along a line you draw.": "Un corte vertical de la atmósfera del modelo a lo largo de una línea que trazas.",
   "Pick Cross-section and click the start (A) on any panel.": "Elige Corte vertical y haz clic en el inicio (A) en cualquier panel.",
   "Click the end (A′). Clicking again starts a new line.": "Haz clic en el final (A′). Otro clic empieza una línea nueva.",
-  "Colours are θe (equivalent potential temperature): warm colours are warm, moist air; cool colours dry or cold air. The dashed lines are 0 °C (white) and −20 °C (blue); hail grows between them. The ground is shaded at the bottom.":
+  "Colors are θe (equivalent potential temperature): warm colors are warm, moist air; cool colors dry or cold air. The dashed lines are 0 °C (white) and −20 °C (blue); hail grows between them. The ground is shaded at the bottom.":
     "Los colores son θe (temperatura potencial equivalente): los colores cálidos son aire cálido y húmedo; los fríos, aire seco o frío. Las líneas discontinuas son 0 °C (blanca) y −20 °C (azul); entre ellas crece el granizo. El terreno aparece sombreado abajo.",
   "A tongue of high θe below lower values: unstable air ready for storms.": "Una lengua de θe alto debajo de valores más bajos: aire inestable listo para tormentas.",
   "Draw it across a front or dry line to see its slope.": "Trázalo a través de un frente o una línea seca para ver su inclinación.",
@@ -442,8 +442,8 @@ export const GUIDE: Record<string, string> = {
   "Pop out": "Abrir aparte",
   "Open this panel in a window of its own, for another monitor. It stays in step with the workspace.":
     "Abre este panel en su propia ventana, para otro monitor. Se mantiene sincronizado con el espacio de trabajo.",
-  "Colour scale": "Escala de colores",
-  "What the colours mean, with the unit in the middle.": "Qué significan los colores, con la unidad en el medio.",
+  "Color scale": "Escala de colores",
+  "What the colors mean, with the unit in the middle.": "Qué significan los colores, con la unidad en el medio.",
   Loop: "Bucle",
   "Step, play and pause; the clock shows the loop time in UTC and the frame number. Pick how many frames to loop and how fast.":
     "Avanza, reproduce y pausa; el reloj muestra la hora del bucle en UTC y el número de cuadro. Elige cuántos cuadros reproducir y a qué velocidad.",
@@ -478,8 +478,8 @@ export const GUIDE: Record<string, string> = {
   Meteogram: "Meteograma",
   "A chart of one place's forecast over time, here for several models or an ensemble at once.":
     "Un gráfico del pronóstico de un lugar a lo largo del tiempo, aquí para varios modelos o un ensamble a la vez.",
-  "Colour tables": "Tablas de colores",
-  "Radar decoded in the app (Level II and Level III) can be drawn in other colours: open a panel's settings and pick a colour table, or import a GRLevelX palette (.pal). The pick applies to every panel showing that product, and the values you read don't change.":
+  "Color tables": "Tablas de colores",
+  "Radar decoded in the app (Level II and Level III) can be drawn in other colors: open a panel's settings and pick a color table, or import a GRLevelX palette (.pal). The pick applies to every panel showing that product, and the values you read don't change.":
     "El radar decodificado en la app (Nivel II y Nivel III) puede dibujarse con otros colores: abre los ajustes de un panel y elige una tabla de colores, o importa una paleta de GRLevelX (.pal). La elección se aplica a todos los paneles que muestran ese producto, y los valores que lees no cambian.",
   // TOOL_GUIDE.volume
   "A storm in 3D: every tilt of the radar's newest Level II scan around a spot, at the height the beam really reaches.":
