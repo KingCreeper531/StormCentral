@@ -605,4 +605,5 @@ export const RADAR: Record<string, string> = {
   "Map tools": "Herramientas del mapa",
   Zoom: "Zoom",
   "No US warnings within {distance}": "No hay avisos de EE. UU. a menos de {distance}",
+  "This couldn't be loaded. Check your connection.": "No se pudo cargar. Revisa tu conexión.",
 };

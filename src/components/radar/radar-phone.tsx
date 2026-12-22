@@ -112,12 +112,12 @@ export function PhoneSheet({ data: d, opening, mapped, items, tab, onTab, select
       )}
       {/* Kept while a detail is in front, so the way back leads to the same row. */}
       <div hidden={!!showDetail}>
-          {/* With storms on their way they lead the open sheet too: the times mustn't go away for the layers. */}
-          {tab !== "radar" && opening.tracks.length > 0 && (
-            <StormTracking model={opening} size="compact" mapped={mapped} className="border-b border-line" />
-          )}
-          <CheckLine model={opening} className="border-t-0 border-b px-4" />
-          <TabBody tab={tab} data={d} uncovered={opening.opening.notice?.about === "uncovered"} selection={selection} actions={actions} />
+        {/* With storms on their way they lead the open sheet too: the times mustn't go away for the layers. */}
+        {tab !== "radar" && opening.tracks.length > 0 && (
+          <StormTracking model={opening} size="compact" mapped={mapped} className="border-b border-line" />
+        )}
+        <CheckLine model={opening} className="border-t-0 border-b px-4" />
+        <TabBody tab={tab} data={d} uncovered={opening.opening.notice?.about === "uncovered"} selection={selection} actions={actions} />
       </div>
     </Sheet>
   );

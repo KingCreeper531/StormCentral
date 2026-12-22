@@ -8,26 +8,23 @@ import { useHeight } from "@/hooks/use-height";
 import { useHotkeys } from "@/hooks/use-hotkeys";
 import { useIsDesktop, useMediaQuery } from "@/hooks/use-media-query";
 import { useOpening } from "@/hooks/use-opening";
-import type { WeatherAlert } from "@/lib/api/types";
 import { useT } from "@/lib/i18n/use-t";
 import { openEnded } from "@/lib/opening";
 import { mainTracks } from "@/lib/opening-tracks";
 import type { ArchiveEvent } from "@/lib/radar/archive";
-import { FAMILIES } from "@/lib/radar/products";
 import { cn } from "@/lib/utils";
 import type { RadarSettings } from "@/store/app-store";
-import { BroadcastStage } from "../broadcast/broadcast-stage";
 import { DrawCanvas, DrawToolbar } from "../draw/draw-tools";
 import { useLiveDrawingPublisher, usePresenter } from "../draw/live-drawing";
 import { MAP_OVERLAY } from "../map/layers/mark-dom";
 import { useWarningFrame } from "../map/layers/use-warning-frame";
 import { WideViewButton } from "../map/layers/wide-view-button";
 import { OpeningLead } from "../opening";
-import { ExportLoopDialog } from "../radar/export-loop-dialog";
 import { LayerControls } from "../radar/layers-tab";
 import { KeyButton, KeyPanel, LegendCard, ScaleWords } from "../radar/legend-card";
 import { LoopProvider, useLoop } from "../radar/loop-context";
 import { LayerLegends, MapNotes } from "../radar/map-notes";
+import { LoopExport, OnAir } from "../radar/on-demand";
 import { HiddenColumn, RadarColumn, useColumnOpen } from "../radar/radar-column";
 import { RadarMap } from "../radar/radar-map";
 import { DetailBox, type PanelActions } from "../radar/radar-panel";
@@ -36,7 +33,7 @@ import { SelectionDetail, useActiveSelection, type Selection, type SelectionKind
 import { DesktopTimeBar, GHOST_BUTTON, PhoneTimeBar, type BarWarning } from "../radar/time-bar";
 import { ArchivePanel, ToolsMenu, ToolStrip, useRadarTools, ZoomPair } from "../radar/tools";
 import { useRadarCamera, type Padding } from "../radar/use-radar-camera";
-import { useRadarData, type RadarData } from "../radar/use-radar-data";
+import { useRadarData } from "../radar/use-radar-data";
 import { useRadarTabs, type PanelTab } from "../radar/use-radar-tabs";
 import { IconButton } from "../ui/button";
 import type { Detent } from "../ui/sheet";
@@ -68,25 +65,6 @@ function LoopKeys() {
     ArrowRight: () => loop.step(1),
   });
   return null;
-}
-
-/** What the loop is called in exports and on air: "NEXRAD mosaic, reflectivity", "KTLX velocity". */
-function useLoopTitle({ product }: RadarData) {
-  const t = useT();
-  const name = t(FAMILIES[product.family].label).toLowerCase();
-  return product.site ? `${product.site.icao} ${name}` : t("NEXRAD mosaic, {product}", { product: name });
-}
-
-function LoopExport({ data: d, map, open, onClose }: { data: RadarData; map: MlMap | null; open: boolean; onClose: () => void }) {
-  const { loop } = useLoop();
-  const title = useLoopTitle(d);
-  return <ExportLoopDialog open={open} onClose={onClose} map={map} loop={loop} speed={d.radar.speed} title={title} subtitle={d.placeName} timeZone={d.timeZone} />;
-}
-
-function OnAir({ data: d, map, activeAlert, onExit, extra, layers }: { data: RadarData; map: MlMap | null; activeAlert: WeatherAlert | undefined; onExit: () => void; extra: React.ReactNode; layers: React.ReactNode }) {
-  const { loop } = useLoop();
-  const title = useLoopTitle(d);
-  return <BroadcastStage map={map} loop={loop} speed={d.radar.speed} activeAlert={activeAlert} title={title} placeName={d.placeName} timeZone={d.timeZone} onExit={onExit} extra={extra} layers={layers} />;
 }
 
 /** Someone else's dialog is open (a warning's text, the export): Escape is for that one. */
