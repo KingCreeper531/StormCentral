@@ -1,14 +1,15 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { setTimePrefs } from "../clock";
 import { translator } from "../i18n/core";
-import { atHour, hourIn, hourSpan, withArticle } from "./say-time";
+import { atHour, hourIn, hourSpan, oneStop, withArticle } from "./say-time";
 
 const en = translator("en");
 const es = translator("es");
 /** The zone of whoever runs the tests, so no zone name is added. */
 const HERE = Intl.DateTimeFormat().resolvedOptions().timeZone;
 const at = (h: number, m = 0) => new Date(2026, 3, 19, h, m).getTime();
-const plain = (s: string) => s.replace(/[\u202f\u00a0]/g, " ");
+/** Engines differ in the space before "PM" and inside "p. m.". */
+const plain = (s: string) => s.replace(/[\u202f\u00a0]/g, " ").replace(/([ap])\.m\./g, "$1. m.");
 
 afterEach(() => setTimePrefs({ clock: "auto", zone: "auto" }));
 
@@ -59,6 +60,15 @@ describe("Spanish", () => {
     setTimePrefs({ clock: "24" });
     expect(atHour(HERE, at(13), es)).toBe("las 13:00");
     expect(withArticle("01:00", es)).toBe("la 01:00");
+  });
+});
+
+describe("oneStop", () => {
+  it("takes the second dot off a sentence ending in a Spanish time", () => {
+    expect(oneStop("Emitido a las 7:21 p.m..")).toBe("Emitido a las 7:21 p.m.");
+    expect(oneStop("Hasta las 7 p. m.. Luego seco.")).toBe("Hasta las 7 p. m. Luego seco.");
+    expect(oneStop("Issued 7:21 PM.")).toBe("Issued 7:21 PM.");
+    expect(oneStop("Read on...")).toBe("Read on...");
   });
 });
 

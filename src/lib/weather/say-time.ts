@@ -49,6 +49,9 @@ export const withArticle = (clock: string, t: Lang) => (t.lang === "es" ? `${/^0
 /** A time after a word such as "by", "until" or "about": like `hourIn`, with its article in Spanish. */
 export const atHour = (zone: string | undefined, at: number, t: Lang) => withArticle(hourIn(zone, at, t), t);
 
+/** A sentence that ends in a Spanish time has one dot, not two ("Emitido a las 7:21 p.m."). */
+export const oneStop = (sentence: string) => sentence.replace(/(\b[ap]\.\s?m\.)\./g, "$1");
+
 /**
  * "7:45 to 8:15 PM", "11 AM to 2 PM", "noon to 3 PM", "19:45 to 20:15"; with
  * `from`, "from 1 to 6 PM". Spanish reads "de 7:45 a 8:15 p. m." either way.
