@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { CATEGORY_IDS } from "./community";
+import { haversineKm } from "./geo";
 import { GLYPHS } from "./map-glyphs";
-import { groupCount, groupReports, groupZoom, nextInGroup, POST_GLYPH, REPORT_GLYPH, type MapReport } from "./map-reports";
+import { kmPerPx } from "./map-marks";
+import { groupCount, groupReports, groupZoom, nextInGroup, POST_GLYPH, REPORT_GLYPH, standAside, type MapReport } from "./map-reports";
 
 const at = (id: string, lat: number, lon: number, glyph: MapReport["glyph"] = "hail", z = 1): MapReport => ({ id, lat, lon, glyph, z });
 
@@ -45,5 +47,27 @@ describe("groupReports", () => {
     expect(nextInGroup(["a", "b"], "elsewhere")).toBe("a");
     expect(groupZoom(8.42)).toBe(8);
     expect(groupZoom(8.5)).toBe(8.5);
+  });
+});
+
+describe("standAside", () => {
+  const funnel = { lat: 35.075, lon: -97.64 };
+  const track: [typeof funnel, typeof funnel] = [{ lat: 35.075, lon: -97.648 }, { lat: 35.13, lon: -97.4 }];
+  const px = (a: typeof funnel, b: typeof funnel, zoom: number) => haversineKm(a, b) / kmPerPx(35.1, zoom);
+
+  it("steps out from under a storm's arrow, by no more than its own size", () => {
+    const at = standAside(funnel, 8.5, { lines: [track] });
+    expect(px(at, funnel, 8.5)).toBeGreaterThan(12);
+    expect(px(at, funnel, 8.5)).toBeLessThan(31);
+  });
+  it("off an official report's tile, even one at the same spot", () => {
+    const at = standAside(funnel, 8.5, { points: [funnel] });
+    expect(px(at, funnel, 8.5)).toBeCloseTo(25, 0);
+  });
+  it("stays put with nothing in the way", () => {
+    expect(standAside(funnel, 8.5, {})).toBe(funnel);
+    expect(standAside(funnel, 8.5, { points: [{ lat: 35.5, lon: -97 }], lines: [[{ lat: 35.4, lon: -98 }, { lat: 35.4, lon: -97 }]] })).toBe(funnel);
+    // Zoomed in there's room for both.
+    expect(standAside({ lat: 35.05, lon: -97.64 }, 11, { lines: [track] })).toEqual({ lat: 35.05, lon: -97.64 });
   });
 });

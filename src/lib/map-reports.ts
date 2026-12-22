@@ -5,6 +5,7 @@
  */
 import type { Category } from "./community";
 import type { StormReportKind } from "./feeds/storm-reports";
+import { latFromMercatorY, mercatorY, type LatLon } from "./geo";
 import type { GlyphId } from "./map-glyphs";
 
 /** Only an official report of a tornado (landspout, waterspout) gets the tornado sign. */
@@ -54,10 +55,13 @@ export interface MapReportGroup<T extends MapReport> {
   ids: string[];
 }
 
-const worldPx = (r: MapReport, zoom: number) => {
+const worldPx = (r: LatLon, zoom: number) => {
   const world = 512 * 2 ** zoom;
-  const s = Math.sin((Math.max(-85, Math.min(85, r.lat)) * Math.PI) / 180);
-  return { x: ((r.lon + 180) / 360) * world, y: (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * world };
+  return { x: ((r.lon + 180) / 360) * world, y: (0.5 - mercatorY(Math.max(-85, Math.min(85, r.lat))) / (2 * Math.PI)) * world };
+};
+const fromWorldPx = (p: { x: number; y: number }, zoom: number): LatLon => {
+  const world = 512 * 2 ** zoom;
+  return { lon: (p.x / world) * 360 - 180, lat: latFromMercatorY((0.5 - p.y / world) * 2 * Math.PI) };
 };
 
 /**
@@ -86,6 +90,53 @@ export function groupReports<T extends MapReport>(reports: readonly T[], zoom: n
     else cells.set(key, [g]);
   }
   return groups.map(({ top, ids }) => ({ top, ids }));
+}
+
+/** What a tile must not hide or be hidden by: other tiles, and storm arrows. */
+export interface Obstacles {
+  points?: readonly LatLon[];
+  lines?: readonly (readonly [LatLon, LatLon])[];
+}
+const POINT_GAP = 25;
+const LINE_GAP = 19;
+const MAX_SHIFT = 30;
+
+/**
+ * Where a tile is drawn: at its report, or a few pixels aside when it would lie under a storm's arrow or on another
+ * tile (a funnel is reported right where the rotation is). Never more than about its own size, and none of it once
+ * the map is zoomed in enough for both.
+ */
+export function standAside(at: LatLon, zoom: number, o: Obstacles): LatLon {
+  const from = worldPx(at, zoom);
+  const p = { ...from };
+  const segments = [
+    ...(o.points ?? []).map((q) => ({ a: worldPx(q, zoom), b: worldPx(q, zoom), gap: POINT_GAP })),
+    ...(o.lines ?? []).map(([a, b]) => ({ a: worldPx(a, zoom), b: worldPx(b, zoom), gap: LINE_GAP })),
+  ].filter((s) => Math.min(s.a.x, s.b.x) - from.x < 60 && from.x - Math.max(s.a.x, s.b.x) < 60 && Math.min(s.a.y, s.b.y) - from.y < 60 && from.y - Math.max(s.a.y, s.b.y) < 60);
+  // Out of one can be into the next: a few rounds settle it.
+  for (let round = 0; round < 4; round++) {
+    let moved = false;
+    for (const { a, b, gap } of segments) {
+      const [dx, dy] = [b.x - a.x, b.y - a.y];
+      const len2 = dx * dx + dy * dy;
+      const k = len2 ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / len2)) : 0;
+      const [vx, vy] = [p.x - (a.x + k * dx), p.y - (a.y + k * dy)];
+      const d = Math.hypot(vx, vy);
+      if (d >= gap - 0.5) continue;
+      // Right on it: below a line, below and to the right of a point.
+      const len = Math.sqrt(len2);
+      const side = dx >= 0 ? 1 : -1;
+      const [ux, uy] = d > 0.5 ? [vx / d, vy / d] : len ? [(-dy / len) * side, (dx / len) * side] : [Math.SQRT1_2, Math.SQRT1_2];
+      p.x += ux * (gap - d);
+      p.y += uy * (gap - d);
+      moved = true;
+    }
+    if (!moved) break;
+  }
+  const shift = Math.hypot(p.x - from.x, p.y - from.y);
+  if (shift === 0) return at;
+  const k = Math.min(1, MAX_SHIFT / shift);
+  return fromWorldPx({ x: from.x + (p.x - from.x) * k, y: from.y + (p.y - from.y) * k }, zoom);
 }
 
 /** The groups only change with the zoom, and in steps: the same answer for every zoom in between. */

@@ -56,6 +56,15 @@ describe("warningFrame", () => {
     expect(390 - right).toBeGreaterThan(115);
   });
 
+  it("shows the weather around the warning on a large map, and all of the warning it can on a small one", () => {
+    // The zooms the design was drawn at: 8.3 and 8.4 on a desktop, 8 on a phone.
+    const zoom = (width: number, height: number) => frameOf({ width, height }).frame!.zoom;
+    expect(Math.abs(zoom(984, 492) - 8.3)).toBeLessThan(0.35);
+    expect(Math.abs(zoom(984, 792) - 8.4)).toBeLessThan(0.35);
+    expect(Math.abs(zoom(390, 206) - 8)).toBeLessThan(0.35);
+    expect(Math.abs(zoom(390, 354) - 8)).toBeLessThan(0.35);
+  });
+
   it("returns bounds that are the free part of the map", () => {
     const { input, frame } = frameOf({ width: 1356, height: 792, padding: { left: 372, bottom: 108 } });
     const nw = onScreen(frame!, input, { lat: frame!.bounds.north, lon: frame!.bounds.west });

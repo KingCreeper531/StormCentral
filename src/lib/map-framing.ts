@@ -11,6 +11,12 @@ import { stormArrow, type StormMark } from "./map-marks";
 export const WIDE_ZOOM = 6;
 /** Closer than this, a small warning would fill the screen without saying more. */
 const MAX_ZOOM = 9.5;
+/**
+ * How much of the free map a warning may fill: nearly all of a small one, less and less of a large one, where the
+ * weather around it says more than a closer look would.
+ */
+const fillWidth = (w: number) => Math.min(w, 240 + 0.3 * w);
+const fillHeight = (h: number) => Math.min(h, 150 + 0.17 * h);
 /** Kept free around the warning, and between it and a label. */
 const MARGIN = 18;
 const LABEL_GAP = 26;
@@ -76,7 +82,7 @@ export function warningFrame(i: FrameInput): MapFrame | null {
 
   // Labels need their width beside the warning, but never more than two fifths of the map.
   const room = arrows.length ? Math.min((i.labelWidth ?? labelRoom(i.width)) + LABEL_GAP, w * 0.4) : 0;
-  const world = Math.min((w - room) / Math.max(x1 - x0, 1e-9), h / Math.max(y1 - y0, 1e-9));
+  const world = Math.min(Math.min(w - room, fillWidth(w)) / Math.max(x1 - x0, 1e-9), fillHeight(h) / Math.max(y1 - y0, 1e-9));
   const fit = Math.log2(world / 512);
   const zoom = Math.min(MAX_ZOOM, Math.max(WIDE_ZOOM, fit));
   const px = 512 * 2 ** zoom;

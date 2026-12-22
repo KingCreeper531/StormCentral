@@ -5,10 +5,11 @@ import { useEffect, useMemo } from "react";
 import { useFormat } from "@/hooks/use-format";
 import { reportMagnitude, type ReportGroup } from "@/lib/feeds/storm-parse";
 import type { StormReport, StormReportKind } from "@/lib/feeds/storm-reports";
-import { groupCount, groupReports, REPORT_GLYPH, type MapReport } from "@/lib/map-reports";
+import type { StormMark } from "@/lib/map-marks";
+import { groupCount, groupReports, REPORT_GLYPH, standAside, type MapReport } from "@/lib/map-reports";
 import { mapAlive, SLOTS, useMapContext } from "../map-view";
 import { ensureRing, ensureSmallSquares, ensureTiles, smallSquareId, tileId, type TileSpec } from "./mark-images";
-import { useGroupZoom, useReportMarks } from "./report-marks";
+import { NO_STORMS, stormLines, useGroupZoom, useReportMarks } from "./report-marks";
 import { REPORT_SRC_KIND, reportSquares, reportTileLayers } from "./report-style";
 import { useGeoJsonLayers } from "./use-geojson-source";
 import { useMarkColors } from "./use-mark-colors";
@@ -84,6 +85,7 @@ export function StormReportsLayer({
   selectedId,
   onSelect,
   hours = 6,
+  storms = NO_STORMS,
 }: {
   reports: StormReport[];
   now: number;
@@ -91,6 +93,8 @@ export function StormReportsLayer({
   onSelect: (id: string) => void;
   /** Length of the report window; reports fade over it. */
   hours?: number;
+  /** The storm arrows on the map (StormMarksLayer): tiles step out from under them. */
+  storms?: readonly StormMark[];
 }) {
   const fmt = useFormat();
   const { map } = useMapContext();
@@ -121,6 +125,7 @@ export function StormReportsLayer({
     });
   }, [reports, now, hours, fmt]);
 
+  const lines = useMemo(() => stormLines(storms, now), [storms, now]);
   const tiles = useMemo(() => {
     const byId = new Map(marks.map((m) => [m.id, m]));
     return groupReports(marks, zoom).map(({ top, ids }) => {
@@ -128,9 +133,9 @@ export function StormReportsLayer({
       const spec: TileSpec = { shape: "square", glyph: top.glyph, count: groupCount(ids.length) };
       // A group shows its worst: the largest hail or strongest gust under it.
       const worst = all.reduce((a, b) => (b.size > a.size ? b : a));
-      return { top, ids, spec, label: worst.label, sig: all.some((m) => m.sig) };
+      return { top, ids, spec, label: worst.label, sig: all.some((m) => m.sig), at: standAside(top, zoom, { lines }) };
     });
-  }, [marks, zoom]);
+  }, [marks, zoom, lines]);
 
   // The images the features below ask for, before they ask (effects run in order).
   useEffect(() => {
@@ -157,9 +162,9 @@ export function StormReportsLayer({
             opacity: 1 - 0.65 * m.age,
           },
         })),
-        ...tiles.map(({ top, ids, spec, label, sig }) => ({
+        ...tiles.map(({ top, ids, spec, label, sig, at }) => ({
           type: "Feature" as const,
-          geometry: { type: "Point" as const, coordinates: [top.lon, top.lat] },
+          geometry: { type: "Point" as const, coordinates: [at.lon, at.lat] },
           properties: { kind: REPORT_SRC_KIND.tile, id: top.id, ids: JSON.stringify(ids), icon: tileId(spec), scale: sig ? 1.15 : 1, z: top.z, opacity: 1 - 0.45 * top.age, label },
         })),
       ],

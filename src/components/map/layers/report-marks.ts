@@ -1,5 +1,7 @@
 import type { MapGeoJSONFeature, Map as MlMap } from "maplibre-gl";
 import { useCallback, useEffect, useSyncExternalStore } from "react";
+import type { LatLon } from "@/lib/geo";
+import { stormArrow, type StormMark } from "@/lib/map-marks";
 import { groupZoom, nextInGroup, TILE_ZOOM } from "@/lib/map-reports";
 import { mapLook, wordColors } from "@/lib/map-mark-colors";
 import { mapAlive, useMapContext } from "../map-view";
@@ -23,6 +25,14 @@ export function useGroupZoom(map: MlMap | null): number {
   );
   return useSyncExternalStore(subscribe, () => (mapAlive(map) ? Math.max(TILE_ZOOM, groupZoom(map.getZoom())) : TILE_ZOOM), () => TILE_ZOOM);
 }
+
+export const NO_STORMS: readonly StormMark[] = [];
+/** The storms' arrows as lines on the ground, as long as the times they aim at. */
+export const stormLines = (storms: readonly StormMark[], now: number): [LatLon, LatLon][] =>
+  storms.map((m) => {
+    const a = stormArrow(m, now, { kmPerPx: 0 });
+    return [a.tail, a.head];
+  });
 
 const idsOf = (f: MapGeoJSONFeature): string[] => {
   try {

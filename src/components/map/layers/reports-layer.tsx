@@ -3,15 +3,18 @@
 import type { FeatureCollection } from "geojson";
 import { useEffect, useMemo } from "react";
 import { CATEGORIES, type PostDto } from "@/lib/community";
-import { groupCount, groupReports, POST_GLYPH, type MapReport } from "@/lib/map-reports";
+import type { LatLon } from "@/lib/geo";
+import type { StormMark } from "@/lib/map-marks";
+import { groupCount, groupReports, POST_GLYPH, standAside, type MapReport } from "@/lib/map-reports";
 import { mapAlive, SLOTS, useMapContext } from "../map-view";
 import { ensureRing, ensureTiles, tileId, type TileSpec } from "./mark-images";
-import { useGroupZoom, useReportMarks } from "./report-marks";
+import { NO_STORMS, stormLines, useGroupZoom, useReportMarks } from "./report-marks";
 import { postDots, REPORT_SRC_KIND, reportTileLayers } from "./report-style";
 import { useGeoJsonLayers } from "./use-geojson-source";
 import { useMarkColors } from "./use-mark-colors";
 
 const SRC = "spotter-reports";
+const NONE: readonly LatLon[] = [];
 /** Posts fade over six hours. */
 const FADE_MIN = 360;
 
@@ -29,7 +32,23 @@ interface Mark extends MapReport {
  * severe, with a stronger ring once other people confirmed them. A tap opens the post; further taps on a disc with a
  * count go through its posts.
  */
-export function ReportsLayer({ posts, now, onSelect, selectedId = null }: { posts: PostDto[]; now: number; onSelect: (id: string) => void; selectedId?: string | null }) {
+export function ReportsLayer({
+  posts,
+  now,
+  onSelect,
+  selectedId = null,
+  storms = NO_STORMS,
+  official = NONE,
+}: {
+  posts: PostDto[];
+  now: number;
+  onSelect: (id: string) => void;
+  selectedId?: string | null;
+  /** The storm arrows on the map (StormMarksLayer): discs step out from under them. */
+  storms?: readonly StormMark[];
+  /** The official reports on the map (StormReportsLayer): a post never covers one. */
+  official?: readonly LatLon[];
+}) {
   const { map } = useMapContext();
   const colors = useMarkColors();
   const zoom = useGroupZoom(map);
@@ -52,13 +71,14 @@ export function ReportsLayer({ posts, now, onSelect, selectedId = null }: { post
       }),
     [posts, now],
   );
+  const lines = useMemo(() => stormLines(storms, now), [storms, now]);
   const tiles = useMemo(
     () =>
       groupReports(marks, zoom).map(({ top, ids }) => {
         const spec: TileSpec = { shape: "round", glyph: top.glyph, count: groupCount(ids.length), confirmed: top.confirmed };
-        return { top, ids, spec };
+        return { top, ids, spec, at: standAside(top, zoom, { lines, points: official }) };
       }),
-    [marks, zoom],
+    [marks, zoom, lines, official],
   );
   // The images the features below ask for, before they ask (effects run in order).
   useEffect(() => {
@@ -76,9 +96,9 @@ export function ReportsLayer({ posts, now, onSelect, selectedId = null }: { post
           geometry: { type: "Point" as const, coordinates: [m.lon, m.lat] },
           properties: { kind: REPORT_SRC_KIND.one, id: m.id, ids: JSON.stringify([m.id]), color: m.color, severity: m.severity, ageMin: m.ageMin, verified: m.confirmed ? 1 : 0 },
         })),
-        ...tiles.map(({ top, ids, spec }) => ({
+        ...tiles.map(({ top, ids, spec, at }) => ({
           type: "Feature" as const,
-          geometry: { type: "Point" as const, coordinates: [top.lon, top.lat] },
+          geometry: { type: "Point" as const, coordinates: [at.lon, at.lat] },
           properties: {
             kind: REPORT_SRC_KIND.tile,
             id: top.id,

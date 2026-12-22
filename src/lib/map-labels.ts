@@ -90,6 +90,9 @@ const CROSS_ARROW_COST = 260;
 const CROSS_LINE_COST = 420;
 const CROSS_PLACE_COST = 420;
 const SOFT_COST = 140;
+/** A line over a report's sign, or nearly. */
+const CROSS_SOFT_COST = 70;
+const SOFT_R = 15;
 /** A label already on the map stays unless another spot is this much better. */
 const STAY_BONUS = 120;
 /** Candidates kept per label, and combinations carried from label to label. */
@@ -231,6 +234,7 @@ function spotCost(id: string, form: LabelForm, side: LabelSide, box: Rect, leade
     }
     if (f.place.some((b) => segmentHitsRect(from, to, b))) cost += CROSS_PLACE_COST;
     if (f.blocks.some((b) => segmentHitsRect(from, to, b))) cost += CROSS_PLACE_COST;
+    for (const p of f.soft) if (segmentHitsRect(from, to, { x: p.x - SOFT_R, y: p.y - SOFT_R, w: 2 * SOFT_R, h: 2 * SOFT_R })) cost += CROSS_SOFT_COST;
   }
   const near = inflate(box, 10);
   for (const p of f.soft) if (inRect(p, near)) cost += SOFT_COST;
