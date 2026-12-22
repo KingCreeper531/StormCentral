@@ -9,9 +9,9 @@
  * always called ours, next to "Follow official warnings".
  */
 import { alertCategory, inEffect, tagLabel } from "./alerts";
-import type { WeatherAlert } from "./api/types";
+import type { StormMotion, WeatherAlert } from "./api/types";
 import { compassWord } from "./alerting/extras";
-import { geometryContains, type LatLon } from "./geo";
+import { destination, geometryContains, haversineKm, type LatLon } from "./geo";
 import type { Translator } from "./i18n/core";
 import { eventName } from "./i18n/nws-events";
 import { stormEta } from "./science/storm-motion";
@@ -525,13 +525,35 @@ function checkedLine(checkedAt: number, { t, now }: Speaking): string {
   return n < 2 ? t("{agency}, checked just now", { agency }) : t("{agency}, checked {n} min ago", { agency, n });
 }
 
+/** Two warnings whose storms are this close together now are about one storm: forecasters mark its spot by eye, minutes apart. */
+const SAME_STORM_KM = 10;
+
+/** Where the storm of a warning is now, by the warning's own motion: one spot, or the corners of a line of storms. */
+const warnedSpots = (m: StormMotion, now: number): LatLon[] => {
+  const km = (m.speedKt * 1.852 * (Math.max(0, now - Date.parse(m.time)) || 0)) / 3_600_000;
+  return m.positions.map(([lon, lat]) => destination({ lat, lon }, m.headingDeg, km));
+};
+
+/**
+ * Whether a warning over the place is already about this warning's storm, and
+ * at least as serious. As a storm moves on, the NWS issues the next warning
+ * while the last one still runs out: the last one isn't "approaching" those
+ * who are under the next.
+ */
+const alreadyWarned = (a: WeatherAlert, here: readonly WeatherAlert[], now: number) =>
+  here.some((h) => {
+    if (!a.motion || !h.motion || !PATH_EVENTS.has(h.event) || levelRank(h) < levelRank(a) || h.rank < a.rank) return false;
+    const spots = warnedSpots(h.motion, now);
+    return warnedSpots(a.motion, now).some((p) => spots.some((q) => haversineKm(p, q) <= SAME_STORM_KM));
+  });
+
 /** The storm to lead with when there's no warning: a warned one, then rotation, then the soonest. */
 function leadingStorm(input: OpeningInput, alerts: readonly WeatherAlert[], say: Speaking): StormWords | null {
   const { now } = say;
   const have = new Set(alerts.map((a) => a.id));
   const replaced = new Set([...input.local, ...(input.national ?? [])].flatMap((a) => a.references ?? []));
   const approaching = inEffect([...(input.national ?? [])], now)
-    .filter((a) => a.motion && PATH_EVENTS.has(a.event) && !have.has(a.id) && !replaced.has(a.id) && !NOT_FOR_PLACES.has(a.source) && !isTest(a) && !isOver(a) && !geometryContains(a.geometry, input.place))
+    .filter((a) => a.motion && PATH_EVENTS.has(a.event) && !have.has(a.id) && !replaced.has(a.id) && !NOT_FOR_PLACES.has(a.source) && !isTest(a) && !isOver(a) && !geometryContains(a.geometry, input.place) && !alreadyWarned(a, alerts, now))
     .map((a) => ({ a, eta: stormEta(a.motion!, input.place, 12, now) }))
     .filter((x): x is { a: WeatherAlert; eta: number } => x.eta != null && x.eta <= PATH_MINUTES)
     .sort((x, y) => levelRank(y.a) - levelRank(x.a) || x.eta - y.eta)[0];
