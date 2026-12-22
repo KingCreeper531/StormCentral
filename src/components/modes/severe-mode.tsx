@@ -308,7 +308,7 @@ export function SevereMode({ studio }: { studio?: { onExit: () => void } } = {})
               <>
                 <div ref={legendRef} className={cn("pointer-events-none absolute top-4 left-4 z-[35] flex flex-wrap items-start justify-between gap-3", short ? "top-3 right-3 bottom-3 left-3" : "right-4")}>
                   <div className={cn("flex min-w-0 flex-wrap items-start gap-3", short && "h-full flex-1 justify-between")}>
-                    {hidden && <HiddenColumn opening={opening} mapped={mapped} count={data.alerts.ranked.length} onShow={() => showPanel(true)} className="max-h-full w-[min(100%,360px)] shrink-0 overflow-y-auto" />}
+                    {hidden && <HiddenColumn opening={opening} mapped={mapped} count={data.alerts.ranked.length} onShow={() => showPanel(true)} className="max-h-full w-[360px] max-w-full shrink-0 overflow-y-auto" />}
                     {short ? (
                       !tools.drawing && <div {...MAP_OVERLAY} data-chrome className="on-frame map-card pointer-events-auto min-w-[200px] flex-1 px-3 pt-2 pb-1.5 max-w-[360px]">
                         {scale}
