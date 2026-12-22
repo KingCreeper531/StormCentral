@@ -381,6 +381,15 @@ describe("openingState", () => {
     expect(open({ storms: core, checkedAt: after - MIN }, { ...say, now: after }).kind).toBe("quiet");
   });
 
+  it("still says what is known about warnings under a storm that leads, and never more", () => {
+    const say1 = open({ storms: core });
+    expect(say1).toMatchObject({ kind: "storm", calm: false, notice: null, noWarnings: { title: "No warnings for Norman", detail: "National Weather Service, checked just now" } });
+    const old = open({ storms: core, checkedAt: NOW - FRESH_MS - 1 });
+    expect(old).toMatchObject({ kind: "storm", noWarnings: null, notice: { about: "checking", title: "Checking warnings" } });
+    expect(open({ storms: core, covered: false })).toMatchObject({ kind: "storm", noWarnings: null, notice: { title: "Check your national weather service" } });
+    expect(open({ storms: core, local: [alert("Tornado Watch")] })).toMatchObject({ kind: "storm", noWarnings: null, notice: null });
+  });
+
   it("leads with a warned storm heading here, as the banner always did", () => {
     const motion = { headingDeg: 90, speedKt: 30, positions: [[NORMAN.lon - 0.3, NORMAN.lat]] as [number, number][], time: at(0) };
     const coming = alert("Tornado Warning", { geometry: ELSEWHERE, motion });
@@ -418,7 +427,7 @@ describe("openingState", () => {
     const toronto = { name: "Toronto", lat: 43.65, lon: -79.38 };
     const o = open({ place: toronto, covered: false });
     expect(o).toMatchObject({ kind: "uncovered", calm: false, noWarnings: null });
-    expect(o.notice).toEqual({ title: "Check your national weather service", detail: "The National Weather Service doesn't cover Toronto, so we can't tell you there are no warnings." });
+    expect(o.notice).toEqual({ about: "uncovered", title: "Check your national weather service", detail: "The National Weather Service doesn't cover Toronto, so we can't tell you there are no warnings." });
     const box = { type: "Polygon" as const, coordinates: [[[-80, 43], [-80, 44], [-79, 44], [-79, 43], [-80, 43]]] };
     const ca = alert("Tornado Warning", { source: "eccc", category: "warning", sender: "Environment and Climate Change Canada", geometry: box });
     const w = open({ place: toronto, covered: false, national: [ca] });
@@ -451,7 +460,7 @@ describe("openingState", () => {
           const o = open({ local, unknown, storms });
           expect(!!o.warning).toBe(o.kind === "red" || o.kind === "orange");
           expect(!!o.notice).toBe(o.kind === "unknown");
-          expect(o.noWarnings !== null).toBe(o.kind === "quiet" && o.alerts.length === 0);
+          expect(o.noWarnings !== null).toBe((o.kind === "quiet" || o.kind === "storm") && o.alerts.length === 0);
           expect(o.calm).toBe(o.kind === "quiet");
           expect((o.warning ? 1 : 0) + o.rows.length + o.more).toBe(o.alerts.length);
           if (local.includes(tornado)) expect(o.kind).toBe("red");

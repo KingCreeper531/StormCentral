@@ -325,7 +325,7 @@ export interface StormWords {
 
 const isRotating = (s: Pick<IncomingStorm, "level">) => s.level >= 3;
 /** Smaller hail isn't worth naming. */
-const HAIL_IN = 0.5;
+export const HAIL_IN = 0.5;
 const aboutTime = (at: number, { t, timeZone }: Speaking) => withArticle(hourIn(timeZone, at, t), t);
 const minutesTo = (at: number, now: number) => Math.max(0, Math.round((at - now) / MIN));
 
@@ -465,6 +465,9 @@ export interface AlertRow {
   level: SlabLevel | null;
 }
 
+/** An alert on one line, for a row of its own. */
+export const alertRow = (a: WeatherAlert, say: Speaking): AlertRow => ({ alert: a, name: warningName(a, say.t), until: untilText(a, say), level: slabLevel(a) });
+
 export interface Opening {
   kind: OpeningKind;
   /** The only time the calm sky colour may be used: a recent answer from an agency that covers the place, with nothing to act on. */
@@ -476,7 +479,9 @@ export interface Opening {
   moreText: string | null;
   /** The storm on its way that leads the `storm` state. Filled in under the others too (a warned storm coming while another warning leads). */
   storm: StormWords | null;
-  notice: { title: string; detail: string } | null;
+  /** Why there's no "No warnings": they can't be checked, haven't been yet, or nobody we ask covers the place. Under a storm that leads too. */
+  notice: { about: "unknown" | "checking" | "uncovered"; title: string; detail: string } | null;
+  /** Only from a recent answer that was empty: on a quiet day, and at the foot of a storm without a warning. */
   noWarnings: { title: string; detail: string } | null;
   /** The warnings shown couldn't be refreshed: "Last checked 7:21 PM, 14 min ago." */
   stale: string | null;
@@ -534,18 +539,21 @@ export function openingState(input: OpeningInput, say: Speaking): Opening {
   const kind: OpeningKind = level ?? (input.unknown ? "unknown" : storm ? "storm" : !fresh ? "checking" : !covered && !alerts.length ? "uncovered" : "quiet");
 
   const rest = level ? alerts.slice(1) : alerts;
-  const rows = rest.slice(0, MAX_ROWS).map((a) => ({ alert: a, name: warningName(a, t), until: untilText(a, say), level: slabLevel(a) }));
+  const rows = rest.slice(0, MAX_ROWS).map((a) => alertRow(a, say));
   const more = rest.length - rows.length;
 
+  // What can be said about warnings when none leads: a storm on its way doesn't answer that.
+  const check: OpeningKind = kind !== "storm" ? kind : !fresh ? "checking" : !covered && !alerts.length ? "uncovered" : "quiet";
   const checked = lastChecked(checkedAt, say);
   const maybe = t("There may be a warning we can't see. Use a weather radio, local TV or weather.gov.");
-  const notice =
+  const notice: Opening["notice"] =
     kind === "unknown"
-      ? { title: t("We can't check warnings right now"), detail: checked ? `${checked} ${maybe}` : maybe }
-      : kind === "checking"
-        ? { title: t("Checking warnings"), detail: checked ?? t("This takes a few seconds.") }
-        : kind === "uncovered"
+      ? { about: "unknown", title: t("We can't check warnings right now"), detail: checked ? `${checked} ${maybe}` : maybe }
+      : check === "checking"
+        ? { about: "checking", title: t("Checking warnings"), detail: checked ?? t("This takes a few seconds.") }
+        : check === "uncovered"
           ? {
+              about: "uncovered",
               title: t("Check your national weather service"),
               detail: name
                 ? t("The National Weather Service doesn't cover {place}, so we can't tell you there are no warnings.", { place: name })
@@ -563,7 +571,7 @@ export function openingState(input: OpeningInput, say: Speaking): Opening {
     storm,
     notice,
     noWarnings:
-      kind === "quiet" && !alerts.length
+      check === "quiet" && !alerts.length
         ? { title: name ? t("No warnings for {place}", { place: name }) : t("No warnings for your area"), detail: checkedLine(checkedAt, say) }
         : null,
     stale: input.unknown && kind !== "unknown" ? checked : null,
