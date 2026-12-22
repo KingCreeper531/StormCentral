@@ -9,7 +9,7 @@ import { MAX_GAUGE_RADIUS_KM, useAppStore } from "@/store/app-store";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { TimeSeriesChart } from "../charts/time-series";
 import { EmptyState, ErrorNote, Skeleton } from "../ui/misc";
-import { Figure, Section } from "../ui/section";
+import { Figure, FIGURES, Section } from "../ui/section";
 
 const signed = (v: number, digits: number) => `${v >= 0 ? "+" : "−"}${Math.abs(v).toFixed(digits)}`;
 
@@ -122,7 +122,7 @@ function RiverDetail({ site, timeZone, showName = false }: { site: RiverSite; ti
     <div className="min-w-0">
       {showName && <h3 className="text-[15px] leading-5 font-semibold text-ink">{site.name}</h3>}
       <p className={cn("font-mono text-sm text-ink-2", showName && "mt-0.5")}>USGS {site.id}</p>
-      <div className="mt-3 grid grid-cols-3 gap-3">
+      <div className={cn(FIGURES, "mt-3")}>
         <Figure
           label={t("Discharge")}
           value={q ? `${Math.round(q.latest).toLocaleString(t.locale)} ${unitLabel(q.unit)}` : "—"}

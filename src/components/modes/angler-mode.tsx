@@ -147,7 +147,7 @@ function BiteNow({ bite }: { bite: BiteIndex }) {
   return (
     <Section title={t("Bite index")} subtitle={t("Current hour")}>
       <div className="@container">
-        <div className="grid grid-cols-1 gap-4 @min-[24rem]:grid-cols-[minmax(0,9rem)_minmax(0,1fr)] @min-[24rem]:gap-6">
+        <div className="grid grid-cols-1 gap-4 @min-[24rem]:grid-cols-[minmax(min-content,9rem)_minmax(0,1fr)] @min-[24rem]:gap-6">
           <ScoreReadout score={bite.score} color={BITE_COLOR} label={t("Bite index")} caption={<p className="text-[15px] font-semibold text-ink">{t(bite.label)}</p>} />
           <div className="min-w-0">
             <p className="note">{t("Main factors")}</p>
@@ -209,45 +209,48 @@ function Solunar({ solunar, now, timeZone }: { solunar: SolunarForecast; now: nu
       </div>
 
       {upcoming.length ? (
-        <table className="mt-4 w-full text-sm">
-          <caption className="sr-only">{t("Upcoming solunar periods")}</caption>
-          <thead>
-            <tr className="border-b border-line">
-              <th scope="col" className="note pb-1.5 text-left font-normal">
-                {t("Period")}
-              </th>
-              <th scope="col" className="note pb-1.5 text-left font-normal">
-                {t("Event")}
-              </th>
-              <th scope="col" className="note pb-1.5 text-right font-normal">
-                {t("Time")}
-              </th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-line">
-            {upcoming.map((p) => (
-              <tr key={`${p.event}-${p.peak.getTime()}`}>
-                <td className="w-16 py-2 pr-2">
-                  <span className={cn(CHIP, p.kind === "major" ? "border-line-strong text-ink" : "border-line text-ink-2")}>{p.kind === "major" ? t("Major") : t("Minor")}</span>
-                </td>
-                <td className="py-2 pr-2 text-ink-2">
-                  <span className="inline-flex items-center gap-1.5">
-                    {t(EVENT_LABEL[p.event])}
-                    {p.coincidesWithSunEvent && (
-                      <>
-                        <Sunrise className="size-3.5 shrink-0 text-ink-2" aria-hidden />
-                        <span className="sr-only">, {t("overlaps sunrise or sunset")}</span>
-                      </>
-                    )}
-                  </span>
-                </td>
-                <td className="py-2 text-right font-semibold whitespace-nowrap text-ink tabular">
-                  {timeFmt.format(p.start)}–{timeFmt.format(p.end)}
-                </td>
+        <div className="mt-4 overflow-x-auto">
+          <table className="w-full text-sm">
+            <caption className="sr-only">{t("Upcoming solunar periods")}</caption>
+            <thead>
+              <tr className="border-b border-line">
+                <th scope="col" className="note pb-1.5 text-left font-normal">
+                  {t("Period")}
+                </th>
+                <th scope="col" className="note pb-1.5 text-left font-normal">
+                  {t("Event")}
+                </th>
+                <th scope="col" className="note pb-1.5 text-right font-normal">
+                  {t("Time")}
+                </th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody className="divide-y divide-line">
+              {upcoming.map((p) => (
+                <tr key={`${p.event}-${p.peak.getTime()}`}>
+                  <td className="w-16 py-2 pr-2">
+                    <span className={cn(CHIP, p.kind === "major" ? "border-line-strong text-ink" : "border-line text-ink-2")}>{p.kind === "major" ? t("Major") : t("Minor")}</span>
+                  </td>
+                  <td className="py-2 pr-2 text-ink-2">
+                    <span className="inline-flex items-center gap-1.5">
+                      {t(EVENT_LABEL[p.event])}
+                      {p.coincidesWithSunEvent && (
+                        <>
+                          <Sunrise className="size-3.5 shrink-0 text-ink-2" aria-hidden />
+                          <span className="sr-only">, {t("overlaps sunrise or sunset")}</span>
+                        </>
+                      )}
+                    </span>
+                  </td>
+                  <td className="py-2 text-right font-semibold text-ink tabular">
+                    {timeFmt.format(p.start)}–<wbr />
+                    {timeFmt.format(p.end)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       ) : (
         <p className="note mt-4 border-t border-line pt-3">{t("No solunar periods in the next day.")}</p>
       )}
@@ -271,8 +274,8 @@ function Barometer({ f, now }: { f: Forecast; now: number }) {
   const tend = tendencyAt(f.hourly.pressureMsl, i0);
   return (
     <Section title={t("Barometer")} subtitle={t("Sea-level pressure, past and next 24 h")}>
-      <div className="flex items-start justify-between gap-4">
-        <div className="min-w-0">
+      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+        <div>
           <p className="note">{t("Now")}</p>
           <p className="mt-0.5 flex items-baseline gap-1.5">
             <span className={FIGURE_2}>{fmt.pressure(f.current.pressureMsl, false)}</span>

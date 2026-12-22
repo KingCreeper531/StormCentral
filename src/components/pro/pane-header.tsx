@@ -137,10 +137,10 @@ export function PaneHeader({
 
   return (
     <div className="pointer-events-none absolute inset-x-1.5 top-1.5 z-10 flex items-start gap-1.5">
-      <div className="pointer-events-auto flex min-w-0 items-center gap-1.5 rounded-[var(--radius-control)] border border-line bg-canvas/85 py-0.5 pr-1 pl-1.5 text-[11px] backdrop-blur-sm pointer-coarse:h-[46px] pointer-coarse:py-0 pointer-coarse:text-[12px]">
+      <div className="pointer-events-auto flex min-w-0 items-center gap-1.5 overflow-x-clip rounded-[var(--radius-control)] border border-line bg-canvas/85 py-0.5 pr-1 pl-1.5 text-[11px] backdrop-blur-sm pointer-coarse:h-[46px] pointer-coarse:py-0 pointer-coarse:text-[12px]">
         <span className="shrink-0 font-semibold text-ink-2">P{n}</span>
         {/* The product's code always shows whole; its name joins it when the panel has room. The menu itself lies on top, unseen. */}
-        <span className="relative flex min-w-0 items-center gap-1 self-stretch rounded-[3px] font-medium text-ink has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent">
+        <span className="relative flex shrink-0 items-center gap-1 self-stretch rounded-[3px] font-medium @min-[23rem]:min-w-0 @min-[23rem]:shrink text-ink has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent">
           <span className="shrink-0">{def.short}</span>
           <span className="hidden min-w-0 truncate font-normal text-ink-2 @min-[23rem]:block">{t(def.label)}</span>
           <ChevronDown className="size-3 shrink-0 text-ink-2" aria-hidden />

@@ -133,7 +133,7 @@ export function ProToolbar({
         </select>
       </label>
 
-      <div data-tour="tools" role="radiogroup" aria-label={t("Tool")} className="flex max-md:order-1 items-center rounded-[var(--radius-control)] border border-line bg-surface-2 p-0.5">
+      <div data-tour="tools" role="radiogroup" aria-label={t("Tool")} className="flex max-md:order-1 flex-wrap items-center rounded-[var(--radius-control)] border border-line bg-surface-2 p-0.5">
         {TOOLS.filter((x) => x.id !== "volume" || caps.volume).map(({ id, label, Icon, hint }) => (
           <button
             key={id}
@@ -143,7 +143,7 @@ export function ProToolbar({
             title={`${t(label)}: ${t(hint)}`}
             onClick={() => setTool(id)}
             className={cn(
-              "flex h-7 items-center justify-center gap-1 rounded-[4px] px-2 pointer-coarse:h-11 pointer-coarse:min-w-11",
+              "flex h-7 shrink-0 items-center justify-center gap-1 rounded-[4px] px-2 whitespace-nowrap pointer-coarse:h-11 pointer-coarse:min-w-11",
               tool === id ? "bg-surface-3 text-ink shadow-[inset_0_0_0_1px_var(--color-line-strong)]" : "text-ink-2 hover:text-ink",
             )}
           >

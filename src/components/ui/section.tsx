@@ -104,6 +104,9 @@ export const LEAD_FIGURE = "display-num text-[56px] leading-[52px] font-semibold
 /** A smaller one, where a section holds more than the figure. */
 export const FIGURE_2 = "display-num text-[34px] leading-9 font-semibold tracking-[-0.03em] text-ink tabular";
 
+/** A row of `<Figure>`s of equal width. With very large text the last ones go on the next row. */
+export const FIGURES = "flex flex-wrap gap-3 *:min-w-min *:flex-1";
+
 /** One figure with its name above and a note below, in the sizes of the Daily page. */
 export function Figure({ label, value, sub, className }: { label: React.ReactNode; value: React.ReactNode; sub?: React.ReactNode; className?: string }) {
   return (
