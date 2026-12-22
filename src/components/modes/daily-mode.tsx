@@ -98,13 +98,15 @@ function Editor({ model, items, hidden, c, onDone }: { model: OpeningModel; item
                 {wide ? t("Move panels with the arrows, choose left, right or full width, or hide the ones you don't need.") : t("Move panels with the arrows or hide the ones you don't need.")}
               </span>
             </p>
-            <Button size="sm" variant="ghost" onClick={() => setLayout(defaultDailyLayout())}>
-              <RotateCcw className="size-3.5" aria-hidden />
-              {t("Reset")}
-            </Button>
-            <Button size="sm" variant="primary" onClick={onDone}>
-              {t("Done")}
-            </Button>
+            <div className="ml-auto flex items-center gap-2">
+              <Button size="sm" variant="ghost" onClick={() => setLayout(defaultDailyLayout())}>
+                <RotateCcw className="size-3.5" aria-hidden />
+                {t("Reset")}
+              </Button>
+              <Button size="sm" variant="primary" onClick={onDone}>
+                {t("Done")}
+              </Button>
+            </div>
           </div>
           {hidden.length > 0 && (
             <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-line pt-3">
