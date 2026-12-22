@@ -29,20 +29,35 @@ export function slabButton(kind: "solid" | "line", level?: SlabLevel | null, cla
   );
 }
 
-/** Average width of a letter of the headline, as a part of its size. */
+/**
+ * A heading in the text font. The dot themes set every <h1> and <h2> in dots:
+ * they look the part, but they're faint and slow to read. What a warning asks
+ * people to do has to be the clearest text on the page in every theme, and
+ * dots this small (the bars' and rows' titles) can't be read at all.
+ */
+export function PlainHeading({ level = 2, ...props }: { level?: 1 | 2 | 3 } & React.ComponentProps<"div">) {
+  return <div role="heading" aria-level={level} {...props} />;
+}
+
+/** How wide a letter of the headline is on average, as a part of its size. */
 const LETTER = 0.53;
+/** The size at which the longest word fills the line; wide letters (and the dot themes' ones) included. */
+const wordFits = (text: string) => `calc(100cqi / ${(Math.max(...text.split(/\s+/).map((w) => w.length)) * 0.62).toFixed(2)})`;
+
+/** A title that only gets smaller when a word wouldn't fit on a line otherwise: large text on a small phone. In an `@container`. */
+export const fitWords = (text: string, max: number) => `min(${max}rem, ${wordFits(text)})`;
 
 /**
  * A headline as large as its box allows: on one line for "Take cover now",
- * on two for the long ones, never smaller than `min`, and it still wraps
- * wherever it must. Its box is the nearest `@container`; `beside` is what
+ * on two for the long ones, never smaller than `min` unless a word wouldn't
+ * fit, and it still wraps wherever it must. Its box is the nearest `@container`; `beside` is what
  * shares the line with it. Sizes in rem, so they follow the browser's text size.
  */
 export function fitHeadline(text: string, { max, twoLines, min, beside = "0rem" }: { max: number; twoLines: number; min: number; beside?: string }): string {
   const long = text.length > 18;
   // On two lines words don't fill the first one: allow for a gap.
-  const em = long ? (text.length / 2) * LETTER * 1.2 : text.length * LETTER;
-  return `max(${min}rem, min(${long ? twoLines : max}rem, calc((100cqi - ${beside}) / ${em.toFixed(2)})))`;
+  const em = (long ? (text.length / 2) * 1.2 : text.length) * LETTER;
+  return `max(${fitWords(text, min)}, min(${long ? twoLines : max}rem, calc((100cqi - ${beside}) / ${em.toFixed(2)})))`;
 }
 
 const ICONS: [RegExp, LucideIcon][] = [

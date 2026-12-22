@@ -27,7 +27,7 @@ export function AlertRow({ row, inline = false, onPress, pressLabel, className }
         inline ? "min-h-11 px-4 py-1.5" : PAD,
         surfaceOf(row.level),
         "border-t border-line first:border-t-0 print:border print:border-black forced-colors:border forced-colors:border-[CanvasText]",
-        row.level && "border-t-0",
+        row.level && "border-warn-ink/25",
         className,
       )}
     >
@@ -87,7 +87,7 @@ export function OtherAlerts({
             aria-expanded={open}
             aria-controls={id}
             onClick={() => setOpen(!open)}
-            className={cn("on-frame flex min-h-11 w-full items-center gap-[9px] border-t border-line text-left text-sm font-medium transition-[filter] hover:brightness-110 print:hidden", PAD)}
+            className={cn("on-frame flex min-h-11 w-full items-center gap-[9px] border-t border-line text-left text-sm font-medium transition-[filter] hover:brightness-110 print:hidden", inline ? "px-4" : PAD)}
           >
             <ChevronDown className={cn("size-5 shrink-0 transition-transform", open && "rotate-180")} aria-hidden />
             {open ? t("Show fewer") : t("{n} more", { n: rest.length })}

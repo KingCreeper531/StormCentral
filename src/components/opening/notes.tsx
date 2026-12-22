@@ -8,12 +8,13 @@ import { cn } from "@/lib/utils";
 import { hourIn } from "@/lib/weather/say-time";
 import { formatters } from "@/lib/weather/units";
 import { EstimateArrowIcon, StormMarkIcon } from "../map/layers/mark-icons";
-import { COVER, PAD, slabButton } from "./parts";
+import { COVER, fitWords, PAD, PlainHeading, slabButton } from "./parts";
 import { openWarningText } from "./sheet-store";
 
 type Model = OpeningModel;
 
-const TITLE = "text-[2.0625rem] leading-[2.3125rem] font-bold tracking-[-0.03em] text-balance break-words";
+const TITLE = "leading-[1.12] font-bold tracking-[-0.03em] text-balance break-words";
+const TITLE_REM = 2.0625;
 const TEXT = "text-[0.90625rem] leading-[1.3125rem] text-pretty text-ink-2";
 
 /** The place's own page at the National Weather Service. */
@@ -40,13 +41,13 @@ export function UnknownNote({ model: m, size = "full", className }: { model: Mod
   if (!n) return null;
   const bar = size === "bar";
   const again = (
-    <button type="button" aria-disabled={m.retrying} onClick={() => !m.retrying && m.retry()} className={slabButton("solid", null, bar ? "text-sm" : "min-w-max flex-1")}>
+    <button type="button" aria-disabled={m.retrying} onClick={() => !m.retrying && m.retry()} className={slabButton("solid", null, bar ? "basis-[max-content] text-sm" : "grow basis-[max-content]")}>
       <RefreshCw className={cn("mr-2 size-4", m.retrying ? "animate-spin" : "hidden")} aria-hidden />
       {t("Try again")}
     </button>
   );
   const link = (
-    <a href={weatherGov(m.place)} target="_blank" rel="noopener noreferrer" className={slabButton("line", null, bar ? "text-sm" : "min-w-max flex-1")}>
+    <a href={weatherGov(m.place)} target="_blank" rel="noopener noreferrer" className={slabButton("line", null, bar ? "basis-[max-content] text-sm" : "grow basis-[max-content]")}>
       {t("Open weather.gov")}
     </a>
   );
@@ -56,7 +57,7 @@ export function UnknownNote({ model: m, size = "full", className }: { model: Mod
         <div className="flex min-w-0 grow basis-64 items-start gap-3">
           <TriangleAlert className="size-6 shrink-0 text-est" aria-hidden />
           <div className="min-w-0">
-            <h2 className="text-base leading-6 font-[650] break-words">{n.title}</h2>
+            <PlainHeading className="text-base leading-6 font-[650] break-words">{n.title}</PlainHeading>
             <p className="mt-0.5 text-[0.84375rem] leading-[1.125rem] text-pretty text-ink-2">
               <CheckedDetail detail={n.detail} />
             </p>
@@ -71,7 +72,11 @@ export function UnknownNote({ model: m, size = "full", className }: { model: Mod
   return (
     <section aria-label={n.title} className={cn("pt-3 pb-4 md:pt-[18px]", PAD, className)}>
       <TriangleAlert className="size-[30px] text-est" aria-hidden />
-      <h1 className={cn(TITLE, "my-2")}>{n.title}</h1>
+      <div className="@container">
+        <h1 className={cn(TITLE, "my-2")} style={{ fontSize: fitWords(n.title, TITLE_REM) }}>
+          {n.title}
+        </h1>
+      </div>
       <p className={TEXT}>
         <CheckedDetail detail={n.detail} />
       </p>
@@ -143,7 +148,7 @@ export function StormLead({
         <div className="flex min-w-0 grow basis-64 items-start gap-3">
           {warned ? <Siren className="mt-0.5 size-5 shrink-0 text-est" aria-hidden /> : <StormMarkIcon kind={m.tracks.find((l) => l.storm === s.storm)?.kind ?? "rain"} size={24} className="shrink-0" />}
           <div className="min-w-0">
-            <h2 className="text-base leading-6 font-[650] break-words">
+            <PlainHeading className="text-base leading-6 font-[650] break-words">
               {onPress ? (
                 <button type="button" onClick={onPress} className={cn("text-left", COVER)}>
                   <StormTitle storm={s} model={m} />
@@ -152,7 +157,7 @@ export function StormLead({
               ) : (
                 <StormTitle storm={s} model={m} />
               )}
-            </h2>
+            </PlainHeading>
             <p className="text-[0.84375rem] leading-[1.125rem] text-pretty text-ink-2">
               {/[.]$/.test(s.detail) ? s.detail : `${s.detail}.`} {s.note}
             </p>
@@ -163,9 +168,11 @@ export function StormLead({
     );
   return (
     <section aria-label={t("Storm on its way")} className={cn("pt-3 pb-4 md:pt-1.5", PAD, className)}>
-      <h1 className={cn(TITLE, "mb-2 md:mt-2")}>
-        <StormTitle storm={s} model={m} />
-      </h1>
+      <div className="@container">
+        <h1 className={cn(TITLE, "mb-2 md:mt-2")} style={{ fontSize: fitWords(s.title, TITLE_REM) }}>
+          <StormTitle storm={s} model={m} />
+        </h1>
+      </div>
       <p className={TEXT}>
         <b className="font-semibold text-ink">{first}</b> {rest} {extras(s, m.say)}
       </p>

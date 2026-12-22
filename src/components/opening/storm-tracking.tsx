@@ -9,7 +9,7 @@ import { MAX_TRACKS, mainTracks } from "@/lib/opening-tracks";
 import { cn } from "@/lib/utils";
 import { EstimateArrowIcon, StormMarkIcon } from "../map/layers/mark-icons";
 import { Skeleton } from "../ui/misc";
-import { PAD } from "./parts";
+import { PAD, PlainHeading } from "./parts";
 
 /** "7:48 PM CDT" → the clock, and the zone beside it in small letters (only there when the place's clock isn't yours). */
 function splitZone(time: string): [string, string | null] {
@@ -30,8 +30,8 @@ function Eta({ line: l, compact }: { line: TrackLine; compact: boolean }) {
       >
         {clock}
         {zone && <small className="ml-1 text-[0.8125rem] font-medium tracking-normal">{zone}</small>}
-      </time>
-      <span className={cn("text-[0.8125rem] leading-[1.0625rem] font-medium whitespace-nowrap text-ink-2", compact ? "ml-1.5" : "block")}>
+      </time>{" "}
+      <span className={cn("text-[0.8125rem] leading-[1.0625rem] font-medium whitespace-nowrap text-ink-2", compact ? "ml-0.5" : "block")}>
         <span aria-hidden>{soon ? t("now") : t("in {n} min", { n: l.minutes })}</span>
         <span className="sr-only">{soon ? t("now") : t.plural(l.minutes, "in {n} minute", "in {n} minutes")}</span>
       </span>
@@ -60,7 +60,7 @@ function Row({ line: l }: { line: TrackLine }) {
 /** One storm of the row under a phone's map: time and a few words. */
 function Cell({ line: l }: { line: TrackLine }) {
   return (
-    <li className="grow basis-[8.5rem] border-l border-line pl-[14px]">
+    <li className="min-w-0 grow basis-[8.5rem] border-l border-line pl-[14px]">
       <Eta line={l} compact />
       <span className="block text-sm leading-[1.125rem] font-semibold break-words">{l.shortTitle}</span>
       <span className="sr-only">{l.detail}</span>
@@ -158,10 +158,7 @@ export function StormTracking({
   return (
     <section aria-label={t("Storm tracking")} className={cn("flex flex-col pt-3 pb-2.5", PAD, className)}>
       <div className="flex flex-wrap justify-between gap-x-3 text-[0.8125rem] leading-[1.125rem] text-ink-2">
-        {/* Not an <h2>: the dot themes would set it in dots, and at this size they can't be read. */}
-        <span role="heading" aria-level={2} className="font-semibold text-ink">
-          {t("Storm tracking")}
-        </span>
+        <PlainHeading className="font-semibold text-ink">{t("Storm tracking")}</PlainHeading>
         <span>{t("Our estimate from radar")}</span>
       </div>
       {list}
