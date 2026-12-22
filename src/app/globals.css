@@ -342,6 +342,13 @@ body {
   line-height: 1.45;
 }
 
+/* The framework's half-strength text is too faint on inputs in most themes. */
+@layer base {
+  ::placeholder {
+    color: var(--color-ink-3);
+  }
+}
+
 ::selection {
   background: color-mix(in oklab, var(--color-accent) 40%, transparent);
 }
