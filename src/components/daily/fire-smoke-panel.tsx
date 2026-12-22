@@ -5,15 +5,17 @@ import { useMemo } from "react";
 import { useLocalAlerts, useRecentPrecip, useWildfires } from "@/hooks/queries";
 import { useFormat } from "@/hooks/use-format";
 import { FEATURED_PLUGINS } from "@/lib/addons/featured";
+import { whenLine, whenText } from "@/lib/alert-when";
 import type { AirQuality, Forecast } from "@/lib/api/open-meteo";
-import { fireDays, FIRE_LEVELS, smokeOutlook } from "@/lib/fire-weather";
+import { inEffect } from "@/lib/alerts";
+import { fireDays, FIRE_LEVELS, isRedFlag, smokeOutlook, withFireAlerts } from "@/lib/fire-weather";
 import { compassPoint } from "@/lib/geo";
 import { eventName } from "@/lib/i18n/nws-events";
 import { useT } from "@/lib/i18n/use-t";
 import { rainTotals } from "@/lib/rainfall";
 import { pm25ToAqi, usAqiCategory } from "@/lib/science/air";
 import { cn } from "@/lib/utils";
-import { clockIn, untilIn, dayFmtIn } from "@/lib/weather/view";
+import { clockIn, dayFmtIn } from "@/lib/weather/view";
 import { useAddonsStore } from "@/store/addons-store";
 import { useAppStore } from "@/store/app-store";
 import { Chapter, Fact, HEAD_LINK, type PanelProps } from "./chapter";
@@ -44,8 +46,11 @@ export function FireSmokePanel({ f, air, now, className, fold }: PanelProps & { 
   const alerts = useLocalAlerts();
   const fires = useWildfires();
   const recent = useRecentPrecip();
-  const fireAlerts = useMemo(() => (alerts.data?.alerts ?? []).filter((a) => FIRE_EVENT.test(a.event)).sort((a, b) => b.rank - a.rank), [alerts.data]);
-  const days = fireDays(f, now, 3);
+  const official = useMemo(() => (alerts.data?.alerts ?? []).filter((a) => FIRE_EVENT.test(a.event)).sort((a, b) => b.rank - a.rank), [alerts.data]);
+  const days = withFireAlerts(fireDays(f, now, 3), inEffect(official, now));
+  // An official warning is the heading: "Fire danger is low" would contradict one that starts tomorrow.
+  const redFlag = inEffect(official, now).find(isRedFlag);
+  const fireAlerts = inEffect(official, now).filter((a) => a !== redFlag);
   const smoke = air ? smokeOutlook(air, now) : null;
   const dry = recent.data ? rainTotals(recent.data, now).dryDays : null;
   const dayFmt = dayFmtIn(f.timezone, { weekday: "short" }, t.locale);
@@ -57,7 +62,7 @@ export function FireSmokePanel({ f, air, now, className, fold }: PanelProps & { 
   const longDay = dayFmtIn(f.timezone, { weekday: "long" }, t.locale);
   const name = t("Fire and smoke");
   const first = days[0];
-  const title = first ? t("Fire danger is {level}", { level: level(first.level) }) : name;
+  const title = redFlag ? [eventName(t.lang, redFlag.event), whenText(redFlag, f.timezone, now, t)].filter(Boolean).join(" ") : first ? t("Fire danger is {level}", { level: level(first.level) }) : name;
   const worst = days.reduce((a, b) => (b.level > a.level ? b : a), days[0]!);
   const ahead = !first || days.length < 2 ? null : worst.level > first.level ? t("{level} on {day}", { level: sentence(level(worst.level)), day: longDay.format(worst.time) }) : t(days.every((d) => d.level === first.level) ? "Through {day}" : "Not above that through {day}", { day: longDay.format(days.at(-1)!.time) });
   const wild =
@@ -76,7 +81,7 @@ export function FireSmokePanel({ f, air, now, className, fold }: PanelProps & { 
       className={cn("@min-[62rem]:grid @min-[62rem]:grid-cols-[18.5rem_minmax(0,1fr)] @min-[62rem]:grid-rows-[auto_1fr] @min-[62rem]:gap-x-7", !beside && "@min-[62rem]:[&>header]:col-span-full", className)}
       fold={fold}
       icon={Flame}
-      line={fireAlerts[0] ? eventName(t.lang, fireAlerts[0].event) : [ahead, smoke && t(smoke.label)].filter(Boolean).join(". ")}
+      line={fireAlerts[0] ? eventName(t.lang, fireAlerts[0].event) : redFlag ? (first && worst.level > first.level ? ahead : t("Fire danger is {level}", { level: level(worst.level) })) : [ahead, smoke && t(smoke.label)].filter(Boolean).join(". ")}
     >
       {fireAlerts.length > 0 && (
         <ul className="col-span-full mb-4 border-t border-line">
@@ -85,7 +90,7 @@ export function FireSmokePanel({ f, air, now, className, fold }: PanelProps & { 
               <span aria-hidden className="size-2.5 shrink-0 rounded-[2px]" style={{ background: a.color }} />
               <span className="min-w-0 flex-1">
                 <span className="block text-[0.90625rem] leading-5 font-semibold text-ink">{eventName(t.lang, a.event)}</span>
-                <span className="note block">{t("Until {time}", { time: untilIn(f.timezone, a.ends ?? a.expires, now, t) })}</span>
+                <span className="note block">{whenLine(a, f.timezone, now, t)}</span>
               </span>
             </li>
           ))}

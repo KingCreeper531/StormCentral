@@ -164,6 +164,11 @@ describe("the end", () => {
     expect(until({ ends: null, expires: "not a date" })).toBe("");
     expect(endsLine(alert("Flood Warning", { ends: null, expires: "" }), say)).toBeNull();
   });
+  it("says when one sent ahead of time begins", () => {
+    const o = { onset: "2023-04-22T11:00:00Z", ends: "2023-04-22T23:00:00Z" };
+    expect(until(o)).toBe("from Sat 6:00 AM until 6:00 PM");
+    expect(plain(endsLine(alert("Wind Advisory", o), say))).toBe("In effect from Sat 6:00 AM until 6:00 PM unless it is extended.");
+  });
   it("words the sheet's last line", () => {
     expect(plain(endsLine(tornado, say))).toBe("The warning ends at 8:00 PM unless it is extended.");
     expect(plain(endsLine(tornado, { ...say, t: es }))).toBe("El aviso termina a las 8:00 p. m., a menos que se extienda.");

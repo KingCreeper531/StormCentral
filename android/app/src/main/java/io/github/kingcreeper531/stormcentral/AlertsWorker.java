@@ -363,7 +363,14 @@ public final class AlertsWorker extends Worker {
             StringBuilder body = new StringBuilder();
             if (emergency) body.append(text.contains("TORNADO EMERGENCY") ? Lang.pick(es, "Tornado emergency. ", "Emergencia de tornado. ") : Lang.pick(es, "Flash flood emergency. ", "Emergencia de inundación repentina. "));
             if (text.contains("PARTICULARLY DANGEROUS SITUATION")) body.append(Lang.pick(es, "Particularly dangerous situation. ", "Situación particularmente peligrosa. "));
-            if (ends != WeatherWidgetData.NO_TIME) body.append(Lang.pick(es, "Until ", "Hasta ")).append(until(ends, now, es)).append(". ");
+            if (ends != WeatherWidgetData.NO_TIME) {
+                // Sent ahead of time (lib/alert-when.ts): "From Wed 6:00 AM until 6:00 PM."
+                long start = str(props, "onset").isEmpty() ? WeatherWidgetData.NO_TIME : WeatherWidgetData.parseIso(str(props, "onset"));
+                boolean ahead = start != WeatherWidgetData.NO_TIME && start > now && start < ends;
+                if (ahead) body.append(Lang.pick(es, "From ", "Desde ")).append(until(start, now, es)).append(Lang.pick(es, " until ", " hasta "));
+                else body.append(Lang.pick(es, "Until ", "Hasta "));
+                body.append(until(ends, ahead ? start : now, es)).append(". ");
+            }
             String detail = (str(props, "headline").isEmpty() ? str(props, "areaDesc") : str(props, "headline")).replaceAll("\\s+", " ").trim();
             if (detail.length() > 160) detail = detail.substring(0, 157) + "…";
             body.append(detail);

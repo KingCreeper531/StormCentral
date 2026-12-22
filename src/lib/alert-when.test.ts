@@ -1,0 +1,45 @@
+import { afterAll, describe, expect, it, vi } from "vitest";
+import { startsAt, whenLine, whenText } from "./alert-when";
+import { translator } from "./i18n/core";
+
+// The place's zone is the device's: clock times come without its name.
+vi.stubEnv("TZ", "America/Chicago");
+afterAll(() => vi.unstubAllEnvs());
+
+/** Narrow no-break spaces in clock times read as plain ones. */
+const plain = (s: string | null) => (s ?? "").replace(/[\u202f\u00a0]/g, " ");
+const ZONE = "America/Chicago";
+const en = translator("en");
+const es = translator("es");
+/** Tuesday, December 22, 2026, 2:16 PM in Laredo, Texas. */
+const NOW = Date.parse("2026-12-22T20:16:00Z");
+/** The Red Flag Warning Corpus Christi sent that afternoon for the next day. */
+const redFlag = { onset: "2026-12-23T06:00:00-06:00", ends: "2026-12-23T18:00:00-06:00", expires: "2026-12-23T03:00:00-06:00", headline: null, description: "" };
+
+describe("whenText", () => {
+  it("says when an alert sent ahead of time begins, and the day only once", () => {
+    expect(plain(whenText(redFlag, ZONE, NOW, en))).toBe("from Wed 6:00 AM until 6:00 PM");
+    expect(plain(whenText(redFlag, ZONE, NOW, es))).toMatch(/^desde el mié\.? a las 6:00 a\. ?m\. hasta las 6:00 p\. ?m\.$/);
+    expect(plain(whenLine(redFlag, ZONE, NOW, en))).toBe("From Wed 6:00 AM until 6:00 PM");
+  });
+  it("names both days when it ends on another", () => {
+    const storm = { ...redFlag, onset: "2026-12-23T00:00:00-06:00", ends: "2026-12-24T12:00:00-06:00" };
+    expect(plain(whenText(storm, ZONE, NOW, en))).toBe("from Wed 12:00 AM until Thu 12:00 PM");
+  });
+  it("leaves today's day out", () => {
+    expect(plain(whenText({ ...redFlag, onset: "2026-12-22T18:00:00-06:00", ends: "2026-12-22T22:00:00-06:00" }, ZONE, NOW, en))).toBe("from 6:00 PM until 10:00 PM");
+  });
+  it("only gives the end once it has begun, or when no start is known", () => {
+    const later = Date.parse(redFlag.onset) + 60_000;
+    expect(plain(whenText(redFlag, ZONE, later, en))).toBe("until 6:00 PM");
+    expect(startsAt(redFlag, later)).toBeNull();
+    expect(plain(whenText({ ...redFlag, onset: undefined }, ZONE, NOW, en))).toBe("until Wed 6:00 PM");
+    expect(startsAt({ onset: "soon" }, NOW)).toBeNull();
+  });
+  it("handles an alert without an end", () => {
+    const open = { ...redFlag, ends: null, description: "...IN EFFECT UNTIL FURTHER NOTICE..." };
+    expect(plain(whenText(open, ZONE, NOW, en))).toBe("from Wed 6:00 AM until further notice");
+    expect(plain(whenText({ ...redFlag, ends: null, expires: "" }, ZONE, NOW, en))).toBe("from Wed 6:00 AM");
+    expect(whenText({ ...redFlag, onset: undefined, ends: null, expires: "" }, ZONE, NOW, en)).toBeNull();
+  });
+});

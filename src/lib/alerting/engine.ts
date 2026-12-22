@@ -9,6 +9,7 @@
  */
 import type { WidgetNote } from "../widget-note";
 import type { AirQuality, Forecast } from "../api/open-meteo";
+import { startsAt } from "../alert-when";
 import type { WeatherAlert } from "../api/types";
 import { translate, translator, type Lang } from "../i18n/core";
 import { eventName } from "../i18n/nws-events";
@@ -73,7 +74,12 @@ export function alertMatchesLevel(a: WeatherAlert, level: WatchConfig["settings"
 const oneStop = (s: string) => s.replace(/\.\.$/, ".");
 
 function warningNotification(a: WeatherAlert, place: SavedPlace, now: number, lang: Lang = "en"): AppNotification {
-  const until = untilFromIso(a.ends ?? a.expires, now, lang);
+  const start = startsAt(a, now);
+  const end = a.ends ?? a.expires;
+  const when =
+    start != null
+      ? translate(lang, "From {start} until {time}.", { start: untilFromIso(a.onset!, now, lang), time: untilFromIso(end, start, lang) })
+      : translate(lang, "Until {time}.", { time: untilFromIso(end, now, lang) });
   // "TORNADO POSSIBLE" → "Tornado possible", then into the person's language.
   const tags = a.tags.filter((t) => t !== "PDS").map((t) => translate(lang, t.charAt(0) + t.slice(1).toLowerCase()));
   const lead = [
@@ -84,7 +90,7 @@ function warningNotification(a: WeatherAlert, place: SavedPlace, now: number, la
   return {
     id: hashId(`${a.id}@${place.id}`),
     title: translate(lang, "{event}: {place}", { event: eventName(lang, a.event), place: place.name }),
-    body: [lead, oneStop(translate(lang, "Until {time}.", { time: until })), detail.length > 140 ? `${detail.slice(0, 137)}…` : detail].filter(Boolean).join(" "),
+    body: [lead, oneStop(when), detail.length > 140 ? `${detail.slice(0, 137)}…` : detail].filter(Boolean).join(" "),
     kind: "warning",
   };
 }
@@ -232,7 +238,8 @@ export interface WidgetSnapshot {
   place: { name: string; lat: number; lon: number };
   unit: "F" | "C";
   now: { tempC: number; code: number; text: string; hiC: number | null; loC: number | null; isDay: boolean; time: string } | null;
-  alert: { event: string; until: string } | null;
+  /** `from`: when it begins, for one sent ahead of time. */
+  alert: { event: string; from?: string; until: string } | null;
   /** Next days for the 5-day widget: the place's local date ("2026-10-07"). */
   days?: { date: string; code: number | null; hiC: number | null; loC: number | null }[];
   /** Next hours for the hourly widget, starting with the current hour (ISO instants). */
@@ -293,7 +300,7 @@ export function widgetSnapshot(
     place: { name: place.name, lat: place.lat, lon: place.lon },
     unit,
     now: current,
-    alert: top ? { event: top.event, until: top.ends ?? top.expires } : null,
+    alert: top ? { event: top.event, ...(startsAt(top, now) != null && { from: top.onset }), until: top.ends ?? top.expires } : null,
     ...(f ? widgetForecast(f, now) : {}),
     note: note && Date.parse(note.until) > now ? note : null,
     updated: new Date(now).toISOString(),

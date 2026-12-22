@@ -2,6 +2,7 @@
 
 import { X } from "lucide-react";
 import { useId, useState } from "react";
+import { whenText } from "@/lib/alert-when";
 import { tagLabel } from "@/lib/alerts";
 import type { WeatherAlert } from "@/lib/api/types";
 import { eventName } from "@/lib/i18n/nws-events";
@@ -11,7 +12,7 @@ import { haversineKm } from "@/lib/geo";
 import type { Place } from "@/lib/opening";
 import { PATH_EVENTS, PATH_MINUTES, type PathTown } from "@/lib/storm-path";
 import { cn } from "@/lib/utils";
-import { clockIn, issuedIn, untilIn } from "@/lib/weather/view";
+import { clockIn, issuedIn } from "@/lib/weather/view";
 import { useAppStore } from "@/store/app-store";
 import { useStormPathStore } from "@/store/storm-path-store";
 import { IconButton } from "../ui/button";
@@ -91,7 +92,7 @@ export function AlertDetail({
     <>
       <p className="text-xs text-ink-3">{a.sender}</p>
       <p className="text-xs text-ink-3 tabular">
-        {t("Issued {issued}, until {until}", { issued: issuedIn(timeZone, a.sent, now, t), until: untilIn(timeZone, a.ends ?? a.expires, now, t) })}
+        {t("Issued {issued}, {when}", { issued: issuedIn(timeZone, a.sent, now, t), when: whenText(a, timeZone, now, t) ?? "" })}
       </p>
     </>
   );

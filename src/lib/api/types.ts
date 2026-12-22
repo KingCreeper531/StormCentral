@@ -20,6 +20,8 @@ export interface WeatherAlert {
   certainty: string;
   sent: string;
   effective: string;
+  /** When what it warns of begins, for an alert sent ahead of time; missing when that isn't later than it was sent. */
+  onset?: string;
   expires: string;
   ends: string | null;
   areaDesc: string;

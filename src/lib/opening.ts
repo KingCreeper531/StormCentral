@@ -8,6 +8,7 @@
  * only ever come from a successful, recent answer. And estimates of ours are
  * always called ours, next to "Follow official warnings".
  */
+import { openEnded, startsAt, whenText } from "./alert-when";
 import { alertCategory, inEffect, tagLabel } from "./alerts";
 import type { StormMotion, WeatherAlert } from "./api/types";
 import { compassWord } from "./alerting/extras";
@@ -136,23 +137,17 @@ export function insideLine(a: Pick<WeatherAlert, "geometry" | "area" | "source" 
 }
 
 const endOf = (a: Pick<WeatherAlert, "ends" | "expires">) => Date.parse(a.ends ?? a.expires);
-const OPEN_ENDED = /until further notice/i;
 
-/** Whether it has no end yet: its text says so, and only the message itself expires. */
-export const openEnded = (a: WeatherAlert) => !a.ends && (OPEN_ENDED.test(a.headline ?? "") || OPEN_ENDED.test(a.description));
-
-/** "until 8:00 PM", "until Wed 12:00 PM", "until further notice"; null when it gives no usable time. */
-export function untilText(a: WeatherAlert, { t, now, timeZone }: Pick<Speaking, "t" | "now" | "timeZone">): string | null {
-  if (openEnded(a)) return t("until further notice");
-  const end = endOf(a);
-  return Number.isFinite(end) ? t("until {when}", { when: untilIn(timeZone, end, now, t) }) : null;
-}
+/** "until 8:00 PM", "from Wed 6:00 AM until 6:00 PM" before it begins; null when it gives no usable time. */
+export const untilText = (a: WeatherAlert, { t, now, timeZone }: Pick<Speaking, "t" | "now" | "timeZone">) => whenText(a, timeZone, now, t);
 
 /** "The warning ends at 8:00 PM unless it is extended.", for the What to do sheet. */
 export function endsLine(a: WeatherAlert, { t, now, timeZone }: Pick<Speaking, "t" | "now" | "timeZone">): string | null {
   if (openEnded(a)) return t("In effect until further notice.");
   const end = endOf(a);
   if (!Number.isFinite(end)) return null;
+  const start = startsAt(a, now);
+  if (start != null) return t("In effect from {start} until {when} unless it is extended.", { start: untilIn(timeZone, start, now, t), when: untilIn(timeZone, end, start, t) });
   const when = untilIn(timeZone, end, now, t);
   // Today: just the clock.
   const today = when === withArticle(clockIn(timeZone, end, t.locale), t);
@@ -164,7 +159,7 @@ function timingLine(a: WeatherAlert, { t, now, timeZone }: Speaking): string | n
   const issued = Date.parse(a.issued ?? a.sent);
   if (!Number.isFinite(issued)) return null;
   const time = issuedIn(timeZone, issued, now, t);
-  const left = openEnded(a) ? NaN : Math.floor((endOf(a) - now) / MIN);
+  const left = openEnded(a) || startsAt(a, now) != null ? NaN : Math.floor((endOf(a) - now) / MIN);
   if (left >= 1 && left <= 90) return t("Issued {time}, {n} min left.", { time, n: left });
   if (left === 0) return t("Issued {time}, less than a minute left.", { time });
   return oneStop(t("Issued {time}.", { time }));

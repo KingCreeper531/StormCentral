@@ -1,4 +1,5 @@
 import type { AirQuality, Forecast } from "./api/open-meteo";
+import type { WeatherAlert } from "./api/types";
 
 /**
  * Fire weather and smoke from the forecast. The levels follow the shape of
@@ -71,6 +72,27 @@ export function fireDays(f: Forecast, nowMs: number, days = 3): FireDay[] {
     out.push({ time: from, level, minRh, maxGust, maxTemp, rainMm: rain });
   }
   return out;
+}
+
+/** The NWS's own word that fires would spread fast, now or soon. */
+export const isRedFlag = (a: Pick<WeatherAlert, "event">) => /^(red flag warning|extreme fire danger)$/i.test(a.event.trim());
+const isFireWatch = (a: Pick<WeatherAlert, "event">) => /^fire weather watch$/i.test(a.event.trim());
+
+/**
+ * The days with the official word over our estimate: a Red Flag Warning means
+ * critical conditions, a Fire Weather Watch that they may come. The forecast's
+ * hourly humidity and wind can miss both, and never makes a day safer than
+ * the NWS says it is.
+ */
+export function withFireAlerts(days: readonly FireDay[], alerts: readonly Pick<WeatherAlert, "event" | "onset" | "sent" | "ends" | "expires">[]): FireDay[] {
+  return days.map((d, i) => {
+    const to = days[i + 1]?.time ?? d.time + 86_400_000;
+    const least = alerts.reduce((level, a) => {
+      const says = isRedFlag(a) ? 2 : isFireWatch(a) ? 1 : 0;
+      return says > level && Date.parse(a.onset ?? a.sent) < to && Date.parse(a.ends ?? a.expires) > d.time ? says : level;
+    }, 0);
+    return least > d.level ? { ...d, level: least as FireLevel } : d;
+  });
 }
 
 export interface SmokeOutlook {

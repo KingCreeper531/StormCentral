@@ -148,6 +148,9 @@ export const RADAR: Record<string, string> = {
   Ending: "Terminando",
   "{n} min left": "Quedan {n} min",
   "{n} d left": "Quedan {n} d",
+  "Starts in {n} min": "Empieza en {n} min",
+  "Starts in {n} h": "Empieza en {n} h",
+  "Starts in {n} d": "Empieza en {n} d",
   "{h} h {m} min left": "Quedan {h} h {m} min",
   "{n} tornado": "{n} tornado",
   "{n} tornadoes": "{n} tornados",
@@ -157,7 +160,7 @@ export const RADAR: Record<string, string> = {
   "{n} reports": "{n} reportes",
 
   // ─── alert-detail.tsx ──────────────────────────────────────────────────────
-  "Issued {issued}, until {until}": "Emitido {issued}, hasta {until}",
+  "Issued {issued}, {when}": "Emitido {issued}, {when}",
   "Close alert": "Cerrar alerta",
   "Projected arrival at {place}": "Llegada estimada a {place}",
   "Our estimate from the storm's motion in the warning.": "Estimación nuestra según el movimiento de la tormenta que da el aviso.",

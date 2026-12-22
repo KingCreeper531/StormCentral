@@ -21,6 +21,14 @@ const feature = (event: string, params: Record<string, string[]>, extra: Partial
 });
 
 describe("alerts", () => {
+  it("keeps the start of one sent ahead of time, and only then", () => {
+    const [ahead] = normalizeAlerts([feature("Winter Storm Warning", {}, { onset: future, ends: new Date(Date.now() + 7200_000).toISOString() })]);
+    expect(ahead!.onset).toBe(future);
+    const [begun] = normalizeAlerts([feature("Winter Storm Warning", {}, { onset: past })]);
+    expect(begun).not.toHaveProperty("onset");
+    expect(normalizeAlerts([feature("Winter Storm Warning", {}, { onset: null })])[0]).not.toHaveProperty("onset");
+  });
+
   it("tags, ranks and drops expired alerts", () => {
     const out = normalizeAlerts([
       feature("Severe Thunderstorm Warning", { thunderstormDamageThreat: ["DESTRUCTIVE"], maxHailSize: ["2.75"] }),

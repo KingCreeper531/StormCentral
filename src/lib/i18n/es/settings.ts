@@ -27,9 +27,9 @@ export const SETTINGS: Record<string, string> = {
   "Height and altitude": "Altura y altitud",
   knots: "nudos",
   Miles: "Millas",
-  Kilometres: "Kilómetros",
+  Kilometers: "Kilómetros",
   Inches: "Pulgadas",
-  Millimetres: "Milímetros",
+  Millimeters: "Milímetros",
   Feet: "Pies",
   Metres: "Metros",
 

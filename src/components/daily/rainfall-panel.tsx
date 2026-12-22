@@ -5,6 +5,7 @@ import { useMemo } from "react";
 import { useFloodGauges, useLocalAlerts, useRecentPrecip } from "@/hooks/queries";
 import { useFormat } from "@/hooks/use-format";
 import { useNow } from "@/hooks/use-now";
+import { whenLine } from "@/lib/alert-when";
 import type { Forecast } from "@/lib/api/open-meteo";
 import type { WeatherAlert } from "@/lib/api/types";
 import { tagLabel } from "@/lib/alerts";
@@ -14,7 +15,7 @@ import { useT } from "@/lib/i18n/use-t";
 import { dailyBars, rainTotals } from "@/lib/rainfall";
 import { cn } from "@/lib/utils";
 import { rainToCome } from "@/lib/weather/rain-to-come";
-import { dayFmtIn, untilIn } from "@/lib/weather/view";
+import { dayFmtIn } from "@/lib/weather/view";
 import { Skeleton } from "../ui/misc";
 import { Chapter, Fact, FACTS, Folds, HEAD_LINK, type PanelProps } from "./chapter";
 
@@ -27,7 +28,6 @@ const FLOOD_EVENT = /flood|hydrologic/i;
 function AlertRow({ a, timeZone }: { a: WeatherAlert; timeZone: string }) {
   const t = useT();
   const now = useNow();
-  const until = a.ends ?? a.expires;
   const emergency = a.tags.find((tag) => tag.includes("EMERGENCY"));
   return (
     <details className="group border-b border-line">
@@ -35,7 +35,7 @@ function AlertRow({ a, timeZone }: { a: WeatherAlert; timeZone: string }) {
         <span aria-hidden className="size-2.5 shrink-0 rounded-[2px]" style={{ background: a.color }} />
         <span className="min-w-0 flex-1">
           <span className={cn("block text-[0.90625rem] leading-5 font-semibold", emergency ? "text-nogo" : "text-ink")}>{emergency ? t(tagLabel(emergency)) : eventName(t.lang, a.event)}</span>
-          <span className="block note">{t("Until {time}", { time: untilIn(timeZone, until, now, t) })}</span>
+          <span className="block note">{whenLine(a, timeZone, now, t)}</span>
         </span>
         <ChevronDown className="size-[1.125rem] shrink-0 text-ink-2 transition-transform group-open:rotate-180" aria-hidden />
       </summary>
