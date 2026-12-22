@@ -43,8 +43,8 @@ function Row({ item, now, timeZone, selected, onSelect }: { item: NearbyReport; 
         {official ? <ReportMarkIcon report={item.report.kind} size={24} className="shrink-0" /> : <ReportMarkIcon post={item.post.category} size={24} className="shrink-0" />}
         <span className="min-w-0">
           {/* What a person wrote is read whole, or nearly: half a sentence about a tornado says too little. */}
-          <span className="line-clamp-2 text-sm leading-[1.125rem] font-semibold break-words text-ink">{title}</span>
-          <span className="block truncate text-[0.78125rem] leading-4 text-ink-2">{where ? t(official ? "NWS report, {place}" : "Spotter post, {place}", { place: where }) : t(official ? "NWS report" : "Spotter post")}</span>
+          <span className="line-clamp-3 text-sm leading-[1.125rem] font-semibold break-words text-ink">{title}</span>
+          <span className="line-clamp-2 text-[0.78125rem] leading-4 text-ink-2">{where ? t(official ? "NWS report, {place}" : "Spotter post, {place}", { place: where }) : t(official ? "NWS report" : "Spotter post")}</span>
         </span>
         <span className="text-[0.8125rem] whitespace-nowrap text-ink-2 tabular" title={clockIn(timeZone, item.at, t.locale)}>
           {agoLabel(item.at, now, t)}

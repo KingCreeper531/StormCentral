@@ -186,13 +186,13 @@ export function AlertDetail({
             onClick={() => setExpanded((e) => !e)}
             aria-expanded={expanded}
             aria-controls={textId}
-            className="mt-2 inline-flex items-center text-[13px] font-medium text-[color-mix(in_srgb,var(--color-accent)_80%,var(--color-ink))] hover:underline pointer-coarse:min-h-11"
+            className="mt-2 inline-flex items-center text-[13px] font-medium text-[color-mix(in_srgb,var(--color-accent)_70%,var(--color-ink))] hover:underline pointer-coarse:min-h-11"
           >
             {expanded ? t("Show less") : a.instruction ? t("Full text and safety instructions") : t("Full text")}
           </button>
         )}
         {link && (
-          <a href={link} target="_blank" rel="noopener noreferrer" className="mt-1 block text-[13px] font-medium text-[color-mix(in_srgb,var(--color-accent)_80%,var(--color-ink))] hover:underline pointer-coarse:min-h-11">
+          <a href={link} target="_blank" rel="noopener noreferrer" className="mt-1 block text-[13px] font-medium text-[color-mix(in_srgb,var(--color-accent)_70%,var(--color-ink))] hover:underline pointer-coarse:min-h-11">
             {t("Open the product on {site}", { site: new URL(link).hostname.replace(/^www\./, "") })} ↗
           </a>
         )}
@@ -231,7 +231,7 @@ function SpotterReports({ r, now }: { r: AlertReports; now: number }) {
                 <span className="min-w-0">
                   <span className="font-medium text-ink">{t(reportTitle(x.typeText))}</span>
                   {v && <span className="text-ink-2"> · {v}</span>}
-                  <span className="block truncate text-xs text-ink-3">
+                  <span className="block text-xs text-ink-3">
                     {[placeName(x.place), x.source ? t(sourceLabel(x.source)) : null].filter(Boolean).join(" · ")}
                     {isSpotterSource(x.source) ? " ✓" : ""}
                   </span>

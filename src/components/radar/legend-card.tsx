@@ -88,7 +88,7 @@ export const ProductSwitch = memo(function ProductSwitch({ product, archived, on
   const has = familiesAvailable(available);
   const items = family === "hc" ? [...SWITCH, { family: "hc" as const, name: "Type", what: "What it is" }] : SWITCH;
   return (
-    <div role="radiogroup" aria-label={t("Radar product")} onKeyDown={(e) => onRovingKey(e, "radio")} className={cn("@container flex border-b border-line in-data-[corners=pill]:p-1", className)}>
+    <div role="radiogroup" aria-label={t("Radar product")} onKeyDown={(e) => onRovingKey(e, "radio")} className={cn("@container flex flex-wrap border-b border-line in-data-[corners=pill]:p-1", className)}>
       {items.map((x) => {
         // Storm-relative velocity is chosen in Layers; it's the same reading, so it shows here too.
         const srv = x.family === "velocity" && family === "srv";
@@ -146,7 +146,7 @@ function useCaption(product: RadarData["product"], now: number, timeZone: string
 function Caption({ data }: { data: RadarData }) {
   const text = useCaption(data.product, data.now, data.timeZone);
   return (
-    <span className="min-w-0 flex-1 truncate tabular" title={text}>
+    <span className="line-clamp-2 min-w-0 flex-[1_1_10em] tabular" title={text}>
       {text}
     </span>
   );
@@ -160,7 +160,7 @@ export function LegendCard({ data, keyOpen, onKey, className }: { data: RadarDat
       <ProductSwitch product={data.product} archived={data.archived} onChange={data.setRadar} />
       <div className="px-3.5 pt-[13px] pb-[7px]">
         <ScaleWords family={data.product.family} />
-        <div className="mt-1 flex items-center gap-2 text-[min(0.8125rem,18px)] leading-[1.3] text-ink-2">
+        <div className="mt-1 flex flex-wrap items-center justify-between gap-x-2 text-[min(0.8125rem,18px)] leading-[1.3] text-ink-2">
           <Caption data={data} />
           <KeyButton open={keyOpen} onClick={onKey} className="-mr-2 inline-flex min-h-7 shrink-0 items-center gap-[7px] rounded-[var(--radius-control)] px-2 text-ink-2 transition-colors hover:bg-surface-3 hover:text-ink aria-expanded:bg-surface-3 aria-expanded:text-ink pointer-coarse:-my-1.5 pointer-coarse:min-h-11">
             <Info className="size-4 shrink-0" aria-hidden />
