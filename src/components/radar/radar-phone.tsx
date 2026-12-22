@@ -1,0 +1,167 @@
+"use client";
+
+import { Layers } from "lucide-react";
+import { useCallback, useState } from "react";
+import { useFormat } from "@/hooks/use-format";
+import type { OpeningModel } from "@/hooks/use-opening";
+import { eventName } from "@/lib/i18n/nws-events";
+import { useT } from "@/lib/i18n/use-t";
+import { cn } from "@/lib/utils";
+import { CheckLine, StormTracking } from "../opening";
+import { Sheet, type Detent } from "../ui/sheet";
+import { alertUntil, HazardSwatch, type RankedAlert } from "./alert-list";
+import { useLoop } from "./loop-context";
+import { DetailBox, DetailHeader, PanelTabs, TabBody, type PanelActions } from "./radar-panel";
+import { SelectionDetail, selectionLine, selectionTitle, type ActiveSelection, type Selection } from "./radar-selection";
+import { frameTimeLabel } from "./radar-timeline";
+import { BAR_UNIT, PlayButton } from "./time-bar";
+import type { RadarData } from "./use-radar-data";
+import type { PanelTab, PanelTabItem } from "./use-radar-tabs";
+
+/** Border-box height of an element that may mount late or move between parents. */
+export function useHeight<T extends HTMLElement>() {
+  const [height, setHeight] = useState(0);
+  const ref = useCallback((el: T | null) => {
+    if (!el) return;
+    const ro = new ResizeObserver(([entry]) => {
+      const h = Math.round(entry?.borderBoxSize?.[0]?.blockSize ?? el.offsetHeight);
+      setHeight((prev) => (prev === h ? prev : h));
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return [ref, height] as const;
+}
+
+/** The sheet lies over the time bar when it's open, so its header keeps play, pause and the frame's time. */
+function HeaderTransport({ timeZone }: { timeZone?: string }) {
+  const t = useT();
+  const { loop } = useLoop();
+  return (
+    <div className={cn("flex shrink-0 items-center gap-2 pr-1.5", BAR_UNIT)}>
+      <span className="hidden text-xs whitespace-nowrap text-ink-2 tabular min-[360px]:inline">{frameTimeLabel(loop, timeZone, t)}</span>
+      <PlayButton loop={loop} className="size-9 rounded-[var(--radius-control)] pointer-coarse:size-10" iconClass="size-[18px]" />
+    </div>
+  );
+}
+
+export interface PhoneSheetProps {
+  data: RadarData;
+  opening: OpeningModel;
+  mapped: boolean;
+  items: PanelTabItem[];
+  tab: PanelTab;
+  onTab: (v: PanelTab) => void;
+  selection: Selection | null;
+  detail: ActiveSelection | null;
+  /** The tabs are in front of a selection (someone pressed Layers with something selected). */
+  tabsInFront: boolean;
+  onBack: () => void;
+  actions: PanelActions;
+  detent: Detent;
+  onDetent: (d: Detent) => void;
+  /** Opens the sheet on the tabs. */
+  onOpen: (tab?: PanelTab) => void;
+  onLayout: (heights: Record<Detent, number>) => void;
+}
+
+/**
+ * Phones: at rest the sheet shows the next two storm times (or the selection, the nearest warning, or that there's
+ * none) and the Layers button; open, it has the tabs or the detail of what's selected.
+ */
+export function PhoneSheet({ data: d, opening, mapped, items, tab, onTab, selection, detail, tabsInFront, onBack, actions, detent, onDetent, onOpen, onLayout }: PhoneSheetProps) {
+  const t = useT();
+  const [peekRef, peekH] = useHeight<HTMLDivElement>();
+  const showDetail = detail && !tabsInFront;
+  const peek = (
+    <div ref={peekRef} className="flex items-center gap-1 pr-2 pb-2 pl-4">
+      <Peek data={d} opening={opening} mapped={mapped} detail={detail} actions={actions} onOpen={onOpen} />
+      <button
+        type="button"
+        aria-label={t("Radar & layers")}
+        onClick={() => onOpen("radar")}
+        className="flex min-h-14 w-[60px] shrink-0 flex-col items-center justify-center gap-1 rounded-[9px] text-[min(0.75rem,16px)] leading-[1.17] font-medium text-ink transition-colors hover:bg-surface-3"
+      >
+        <Layers className="size-[22px]" aria-hidden />
+        {t("Layers")}
+      </button>
+    </div>
+  );
+  const open = showDetail ? (
+    <DetailHeader active={detail} onBack={onBack}>
+      <HeaderTransport timeZone={d.timeZone} />
+    </DetailHeader>
+  ) : (
+    <div className="flex items-center gap-1">
+      <PanelTabs items={items} value={tab} onChange={onTab} className="flex-1" />
+      <HeaderTransport timeZone={d.timeZone} />
+    </div>
+  );
+  return (
+    <Sheet
+      tone="frame"
+      detent={detent}
+      onDetentChange={onDetent}
+      ariaLabel={t("Warnings and radar layers")}
+      peekHeight={20 + (peekH || 64)}
+      header={detent === "peek" ? peek : open}
+      onLayout={onLayout}
+    >
+      {showDetail && (
+        <DetailBox active={detail} scrollBack>
+          <SelectionDetail active={detail} data={d} />
+        </DetailBox>
+      )}
+      {/* Kept while a detail is in front, so the way back leads to the same row. */}
+      <div hidden={!!showDetail}>
+          {/* With storms on their way they lead the open sheet too: the times mustn't go away for the layers. */}
+          {tab !== "radar" && opening.tracks.length > 0 && (
+            <div className="border-b border-line px-4 py-3">
+              <StormTracking model={opening} size="compact" mapped={mapped} />
+            </div>
+          )}
+          <CheckLine model={opening} className="border-t-0 border-b px-4" />
+          <TabBody tab={tab} data={d} selection={selection} actions={actions} />
+      </div>
+    </Sheet>
+  );
+}
+
+function Peek({ data: d, opening, mapped, detail, actions, onOpen }: Pick<PhoneSheetProps, "data" | "opening" | "mapped" | "detail" | "actions" | "onOpen">) {
+  const t = useT();
+  const fmt = useFormat();
+  const { ranked, warningsFailed, national } = d.alerts;
+  const where = (r: RankedAlert) =>
+    r.inside
+      ? t("Over your location, until {time}", { time: alertUntil(r.alert, d.timeZone, d.now, t) })
+      : t("{distance} away, until {time}", { distance: fmt.distanceKm(r.distanceKm), time: alertUntil(r.alert, d.timeZone, d.now, t) });
+  const top = ranked[0];
+
+  if (!detail && !d.archived && opening.tracks.length > 0) {
+    return (
+      <div className="min-w-0 flex-1 pb-1">
+        <StormTracking model={opening} size="compact" mapped={mapped} />
+      </div>
+    );
+  }
+  // Otherwise one useful line: the selection, else the most serious warning nearby, else what's known about warnings.
+  let line: { color?: string; title: string; sub: string; press: () => void };
+  if (detail) {
+    const r = detail.kind === "alert" ? ranked.find((x) => x.alert.id === detail.id) : undefined;
+    const sub = detail.kind === "alert" ? (r ? where(r) : t("Until {time}", { time: alertUntil(detail.alert, d.timeZone, d.now, t) })) : (selectionLine(detail, t) ?? "");
+    line = { color: detail.kind === "alert" ? detail.alert.color : undefined, title: selectionTitle(detail, t), sub, press: () => onOpen() };
+  } else if (top) line = { color: top.alert.color, title: eventName(t.lang, top.alert.event), sub: where(top), press: () => actions.focusAlert(top.alert) };
+  else if (warningsFailed) line = { title: t("Warnings unavailable"), sub: t("NWS alerts could not be loaded"), press: () => onOpen("alerts") };
+  else if (!national.data) line = { title: t("Loading warnings"), sub: t("NWS active alerts"), press: () => onOpen("alerts") };
+  else line = { title: t("No warnings nearby"), sub: t("Within {distance} of {place}", { distance: fmt.distanceKm(d.radiusKm), place: d.placeName }), press: () => onOpen() };
+  return (
+    <button type="button" onClick={line.press} className="flex min-h-14 min-w-0 flex-1 items-center gap-2.5 text-left">
+      {line.color && <HazardSwatch color={line.color} className="mt-4 self-start" />}
+      <span className="min-w-0 flex-1">
+        <span className="block text-[0.9375rem] leading-5 font-semibold break-words text-ink">{line.title}</span>
+        <span className="block text-[0.8125rem] leading-[1.125rem] break-words text-ink-2 tabular">{line.sub}</span>
+      </span>
+      {!detail && ranked.length > 1 && <span className="shrink-0 text-xs text-ink-2 tabular">{t.plural(ranked.length, "{n} warning", "{n} warnings")}</span>}
+    </button>
+  );
+}

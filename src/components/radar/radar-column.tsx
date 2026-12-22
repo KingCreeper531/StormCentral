@@ -1,0 +1,172 @@
+"use client";
+
+import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import type { OpeningModel } from "@/hooks/use-opening";
+import { useMediaQuery } from "@/hooks/use-media-query";
+import { useT } from "@/lib/i18n/use-t";
+import { alertRow } from "@/lib/opening";
+import { cn } from "@/lib/utils";
+import { MAP_OVERLAY } from "../map/layers/mark-dom";
+import { AlertRow, CheckLine, OpeningLead, StormTracking } from "../opening";
+import { PlaceHeader } from "../shell/place-header";
+import { IconButton } from "../ui/button";
+import { DetailBox, DetailHeader, PanelTabs, TabBody, type PanelActions } from "./radar-panel";
+import { SelectionDetail, type ActiveSelection, type Selection } from "./radar-selection";
+import type { RadarData } from "./use-radar-data";
+import type { PanelTab, PanelTabItem } from "./use-radar-tabs";
+
+/** The warning's line at the top while its slab is scrolled away; the tabs stop under it. */
+const LINE_H = 44;
+/** With less than this left for a tab's list, choosing the tab brings it to the top. */
+const LIST_MIN = 260;
+
+export interface RadarColumnProps {
+  data: RadarData;
+  opening: OpeningModel;
+  /** The map draws the storms' arrows. */
+  mapped: boolean;
+  items: PanelTabItem[];
+  tab: PanelTab;
+  onTab: (v: PanelTab) => void;
+  selection: Selection | null;
+  /** What to show in the list's place (where details have no room beside the map). */
+  detail: ActiveSelection | null;
+  onBack: () => void;
+  onHide: () => void;
+  actions: PanelActions;
+  width: string;
+}
+
+/**
+ * Desktop: the page's left column in the frame's colour. The place, what leads, the storms on their way and the tabs,
+ * all in one box that scrolls; the tabs stay in view, and so does the warning, as one line, once its slab is gone.
+ */
+export function RadarColumn({ data: d, opening, mapped, items, tab, onTab, selection, detail, onBack, onHide, actions, width }: RadarColumnProps) {
+  const t = useT();
+  const low = useMediaQuery("(max-height: 799px)");
+  const box = useRef<HTMLDivElement>(null);
+  const lead = useRef<HTMLDivElement>(null);
+  const tabs = useRef<HTMLDivElement>(null);
+  const [gone, setGone] = useState(false);
+  const warning = opening.opening.warning;
+
+  // Whether the slab is still in view.
+  const leads = !!warning;
+  useEffect(() => {
+    if (!leads || !lead.current || !box.current) return;
+    const io = new IntersectionObserver(([e]) => setGone(!!e && !e.isIntersecting), { root: box.current, rootMargin: `-${LINE_H}px 0px 0px 0px` });
+    io.observe(lead.current);
+    return () => {
+      io.disconnect();
+      setGone(false);
+    };
+  }, [leads]);
+
+  const choose = (v: PanelTab) => {
+    onTab(v);
+    const el = box.current;
+    const bar = tabs.current;
+    if (!el || !bar) return;
+    // The new list starts at its top; with little room under the tabs they move up first.
+    const start = bar.previousElementSibling instanceof HTMLElement ? bar.previousElementSibling.offsetHeight : 0;
+    if (el.clientHeight - start - bar.offsetHeight < LIST_MIN) el.scrollTo({ top: Math.max(0, start - (warning ? LINE_H : 0)) });
+    else el.scrollTo({ top: 0 });
+  };
+
+  return (
+    <aside aria-label={t("Warnings and radar layers")} data-chrome className="on-frame relative z-10 flex min-h-0 shrink-0 flex-col border-r border-line" style={{ width }}>
+      <PlaceHeader
+        className="border-b border-line"
+        right={
+          <IconButton label={t("Hide panel")} data-panel-toggle onClick={onHide} className="size-11">
+            <PanelLeftClose className="size-5" aria-hidden />
+          </IconButton>
+        }
+      />
+      <div className="relative min-h-0 flex-1">
+        {/* Hidden, not taken away, while a detail is in front: the list keeps its place for the way back. */}
+        <div ref={box} inert={!!detail} className={cn("absolute inset-0 overflow-y-auto overscroll-contain", detail && "invisible")}>
+          <div>
+            <div ref={lead}>
+              <OpeningLead model={opening} size={low ? "bar" : "full"} mapped={mapped} />
+            </div>
+            <StormTracking model={opening} mapped={mapped} className={cn((opening.opening.kind === "storm" || opening.opening.kind === "unknown") && "border-t border-line")} />
+            <CheckLine model={opening} className="border-t-0 px-4 md:px-6" />
+          </div>
+          <div ref={tabs} className={cn("sticky z-[2] border-y border-line bg-surface-1", warning ? "top-11" : "top-0")}>
+            <PanelTabs items={items} value={tab} onChange={choose} />
+          </div>
+          <TabBody tab={tab} data={d} selection={selection} actions={actions} />
+        </div>
+        {warning && gone && !detail && (
+          <div className="absolute inset-x-0 top-0 z-[3]">
+            <AlertRow row={alertRow(warning.alert, opening.say)} inline className="min-h-11 md:px-6" />
+          </div>
+        )}
+        {detail && (
+          <div className="on-frame absolute inset-0 flex min-h-0 flex-col">
+            {warning && <AlertRow row={alertRow(warning.alert, opening.say)} inline className="min-h-11 shrink-0 md:px-6" />}
+            <div className="shrink-0 border-b border-line">
+              <DetailHeader active={detail} onBack={onBack} />
+            </div>
+            <DetailBox active={detail} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+              <SelectionDetail active={detail} data={d} className="p-4 md:px-6" />
+            </DetailBox>
+          </div>
+        )}
+      </div>
+    </aside>
+  );
+}
+
+/** The column while it's hidden: the place and the way back in, and a small slab when a warning leads. */
+export function HiddenColumn({ opening, mapped, count, onShow, className }: { opening: OpeningModel; mapped: boolean; /** Warnings nearby. */ count: number; onShow: () => void; className?: string }) {
+  const t = useT();
+  return (
+    <div {...MAP_OVERLAY} data-chrome className={cn("on-frame map-card pointer-events-auto min-w-0 overflow-hidden", className)}>
+      <PlaceHeader
+        className="bg-transparent! pl-4"
+        right={
+          <IconButton label={t("Warnings & layers")} data-panel-toggle onClick={onShow} className="h-11 w-auto min-w-11 gap-1.5 px-2">
+            <PanelLeftOpen className="size-5" aria-hidden />
+            {count > 0 && <span className="text-sm font-semibold tabular">{count}</span>}
+          </IconButton>
+        }
+      />
+      <OpeningLead model={opening} size="bar" mapped={mapped} />
+    </div>
+  );
+}
+
+/**
+ * Whether the column is open. `show`: its own buttons, after which the focus goes to the one that does the opposite.
+ * A detail that needs the column opens it (`forDetail`), and `afterDetail` hides it again if that's why it was open.
+ */
+export function useColumnOpen(initial: () => boolean) {
+  const [open, setOpen] = useState(initial);
+  const pressed = useRef(false);
+  const borrowed = useRef(false);
+  useLayoutEffect(() => {
+    if (!pressed.current) return;
+    pressed.current = false;
+    document.querySelector<HTMLElement>("[data-panel-toggle]")?.focus({ preventScroll: true });
+  }, [open]);
+  const show = useCallback((next: boolean) => {
+    pressed.current = true;
+    borrowed.current = false;
+    setOpen(next);
+  }, []);
+  const forDetail = useCallback(() => {
+    setOpen((was) => {
+      if (!was) borrowed.current = true;
+      return true;
+    });
+  }, []);
+  const afterDetail = useCallback(() => {
+    if (!borrowed.current) return;
+    borrowed.current = false;
+    setOpen(false);
+  }, []);
+  return { open, show, forDetail, afterDetail };
+}

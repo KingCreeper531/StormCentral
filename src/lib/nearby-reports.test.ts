@@ -1,0 +1,49 @@
+import { describe, expect, it } from "vitest";
+import type { PostDto } from "./community";
+import type { StormReport } from "./feeds/storm-reports";
+import { boxAround, nearbyReports, postTitle } from "./nearby-reports";
+
+const NOW = Date.UTC(2026, 9, 14, 0, 35);
+const MIN = 60_000;
+const PLACE = { lat: 35.22, lon: -97.44 };
+const lsr = (id: string, minutesAgo: number, lat = 35.2, lon = -97.6) => ({ id, time: new Date(NOW - minutesAgo * MIN).toISOString(), lat, lon, kind: "hail" }) as StormReport;
+const post = (id: string, minutesAgo: number, lat = 35.15, lon = -97.45) => ({ id, createdAt: NOW - minutesAgo * MIN, lat, lon }) as PostDto;
+
+describe("nearbyReports", () => {
+  const o = { radiusKm: 100, now: NOW, hours: 6 };
+  it("mixes official reports and posts, newest first", () => {
+    expect(nearbyReports([lsr("a", 14), lsr("b", 6)], [post("p", 4), post("q", 12)], PLACE, o).map((r) => `${r.kind}:${r.id}`)).toEqual(["post:p", "lsr:b", "post:q", "lsr:a"]);
+  });
+  it("leaves out what's old or far away", () => {
+    expect(nearbyReports([lsr("old", 400), lsr("far", 5, 41, -88), lsr("ok", 5)], [post("old", 361), post("far", 1, 30, -97)], PLACE, o).map((r) => r.id)).toEqual(["ok"]);
+  });
+  it("puts the nearer one first when two came at the same time", () => {
+    expect(nearbyReports([lsr("far", 5, 35.6, -97.6), lsr("near", 5)], [], PLACE, o).map((r) => r.id)).toEqual(["near", "far"]);
+  });
+});
+
+describe("boxAround", () => {
+  it("holds the whole circle", () => {
+    const b = boxAround(PLACE, 100);
+    expect(b.north).toBeGreaterThanOrEqual(PLACE.lat + 100 / 111);
+    expect(b.west).toBeLessThanOrEqual(PLACE.lon - 100 / (111.3 * Math.cos((35.22 * Math.PI) / 180)));
+  });
+  it("stays on the globe", () => {
+    expect(boxAround({ lat: 89, lon: 179 }, 500)).toMatchObject({ north: 90, east: 180 });
+  });
+});
+
+describe("postTitle", () => {
+  it("is the first sentence without its stop", () => {
+    expect(postTitle("Rotating wall cloud, sirens. Moving NE slowly.")).toBe("Rotating wall cloud, sirens");
+    expect(postTitle("Golf ball size hail!")).toBe("Golf ball size hail");
+    expect(postTitle("Hail 1.75 in here\nstill falling")).toBe("Hail 1.75 in here");
+    expect(postTitle("  ")).toBe("");
+  });
+  it("cuts a long one at a word", () => {
+    const s = postTitle("There is a very large and quite clearly rotating wall cloud just to the south west of the town right now");
+    expect(s.endsWith("…")).toBe(true);
+    expect(s.length).toBeLessThanOrEqual(65);
+    expect(s).not.toMatch(/\s…$/);
+  });
+});

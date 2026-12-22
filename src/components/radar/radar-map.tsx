@@ -1,0 +1,158 @@
+"use client";
+
+import { memo, useMemo } from "react";
+import type { Map as MlMap } from "maplibre-gl";
+import { useFormat } from "@/hooks/use-format";
+import type { OpeningModel } from "@/hooks/use-opening";
+import type { Insets } from "@/lib/map-labels";
+import type { StormMark } from "@/lib/map-marks";
+import { COMMUNITY_ENABLED } from "@/lib/platform";
+import { FAMILIES } from "@/lib/radar/products";
+import { satelliteTimes } from "@/lib/radar/satellite";
+import { useDrawStore } from "@/store/draw-store";
+import { DrawingLayer } from "../draw/drawing-layer";
+import { LiveDrawingLayer } from "../draw/live-drawing";
+import { AviationLayer } from "../map/layers/aviation-layer";
+import { BuoysLayer } from "../map/layers/buoys-layer";
+import { ChasersLayer } from "../map/layers/chasers-layer";
+import { GisLayers } from "../map/layers/gis-layers";
+import { IntlRadarLayers } from "../map/layers/intl-radar-layer";
+import { LightningLayer } from "../map/layers/lightning-layer";
+import { ModelFieldLayer } from "../map/layers/model-field-layer";
+import { OutlookLayer } from "../map/layers/outlook-layer";
+import { RadarLayer } from "../map/layers/radar-layer";
+import { RangeRingsLayer } from "../map/layers/range-rings-layer";
+import { ReportsLayer } from "../map/layers/reports-layer";
+import { SatelliteLayer } from "../map/layers/satellite-layer";
+import { SatelliteMapLayer } from "../map/layers/satellite-map-layer";
+import { SitesLayer } from "../map/layers/sites-layer";
+import { SnowLayer } from "../map/layers/snow-layer";
+import { StormCellsLayer } from "../map/layers/storm-cells-layer";
+import { StormMarksLayer } from "../map/layers/storm-marks-layer";
+import { StormPathLayer } from "../map/layers/storm-path-layer";
+import { StormReportsLayer } from "../map/layers/storm-reports-layer";
+import { TropicalLayer } from "../map/layers/tropical-layer";
+import { UserMarker } from "../map/layers/user-marker";
+import { WarningsLayer } from "../map/layers/warnings-layer";
+import { WavesLayer } from "../map/layers/waves-layer";
+import { WebcamsLayer } from "../map/layers/webcams-layer";
+import { MapView } from "../map/map-view";
+import { MeasureTool } from "../map/measure-tool";
+import { useLoop } from "./loop-context";
+import type { Selection, SelectionKind } from "./radar-selection";
+import { LSR_HOURS, type RadarData } from "./use-radar-data";
+
+/* ---------- the layers that follow the loop: only these are drawn again with each frame ---------- */
+
+function LoopSatellite({ data }: { data: RadarData }) {
+  const { loop, setSatImage } = useLoop();
+  const band = data.layers.satellite;
+  // There's no imagery of the future: it holds the newest scan's image while forecast frames play.
+  const sat = satelliteTimes(loop.frames, loop.index, data.now);
+  return band === "off" ? null : <SatelliteLayer band={band} times={sat.times} current={sat.current} onImage={setSatImage} />;
+}
+
+function LoopRadar({ data }: { data: RadarData }) {
+  const { loop } = useLoop();
+  const { radar, product, layers, bbox } = data;
+  // Other countries' radar is matched to the loop's observed scans (forecast frames get none).
+  const loopTimes = useMemo(() => loop.frames.map((f) => (f.forecast ? Number.NaN : f.time)), [loop.frames]);
+  const view = useMemo<[number, number, number, number] | null>(() => (bbox ? [bbox.west, bbox.south, bbox.east, bbox.north] : null), [bbox]);
+  return (
+    <>
+      {layers.intlRadar && <IntlRadarLayers view={view} loopTimes={loopTimes} index={loop.index} opacity={radar.opacity} crossfadeMs={loop.crossfadeMs} />}
+      <RadarLayer
+        frames={loop.frames}
+        index={loop.index}
+        opacity={radar.opacity}
+        crisp={(FAMILIES[product.family].crisp && product.isSite) || !radar.smooth}
+        crossfadeMs={loop.crossfadeMs}
+        onStatus={loop.onStatus}
+      />
+    </>
+  );
+}
+
+/** Your own drawing, which changes with every stroke. */
+function OwnDrawing() {
+  const shapes = useDrawStore((s) => s.shapes);
+  return <DrawingLayer id="mine" shapes={shapes} />;
+}
+
+const NO_MARKS: readonly StormMark[] = [];
+
+export interface RadarMapProps {
+  data: RadarData;
+  opening: OpeningModel;
+  selection: Selection | null;
+  onSelect: (kind: SelectionKind, id: string) => void;
+  onReady: (map: MlMap) => void;
+  padding: Partial<Insets>;
+  measuring: boolean;
+  onStopMeasuring: () => void;
+  /** On air: the map's own zoom buttons and credits, and none of our estimates. */
+  broadcasting: boolean;
+}
+
+/** The radar's map with every layer, bottom to top. */
+export const RadarMap = memo(function RadarMap({ data: d, opening, selection, onSelect, onReady, padding, measuring, onStopMeasuring, broadcasting }: RadarMapProps) {
+  const fmt = useFormat();
+  const { loc, layers, radar, now, archived, product, timeZone, model } = d;
+  const picked = (kind: SelectionKind) => (selection?.kind === kind ? selection.id : null);
+  // The arrows are projected tracks too: "Projected storm tracks" in Layers hides both.
+  const marks = broadcasting || !radar.showTracks ? NO_MARKS : opening.marks;
+  return (
+    <MapView center={loc} zoom={product.isSite ? 7.5 : 6} allow3d controls={broadcasting} onViewChange={d.setBbox} onReady={onReady}>
+      {radar.satelliteMap && <SatelliteMapLayer />}
+      <LoopSatellite data={d} />
+      {/* Live forecasts and analyses only: nothing to show for an archived moment. */}
+      {!archived && radar.snow !== "off" && <SnowLayer map={radar.snow} threshold={radar.snowThreshold} />}
+      {layers.modelField !== "off" && model.grid && <ModelFieldLayer field={layers.modelField} grid={model.grid} hour={model.index} particles={radar.modelParticles} />}
+      {layers.showOutlook && <OutlookLayer features={d.outlook.data?.features ?? []} kind={d.outlook.data?.kind ?? radar.outlookKind} />}
+      {layers.showTropical && <TropicalLayer storms={d.storms} selectedId={picked("storm")} onSelect={(id) => onSelect("storm", id)} />}
+      {layers.showWaves && <WavesLayer grid={d.waves.data ?? null} hour={d.waveHour} />}
+      {layers.showLightning && <LightningLayer />}
+      <GisLayers />
+      <LoopRadar data={d} />
+      {radar.showWarnings && (
+        <WarningsLayer
+          alerts={d.alerts.map}
+          selectedId={picked("alert")}
+          onSelect={(id) => {
+            if (d.alerts.all.some((a) => a.id === id)) onSelect("alert", id);
+          }}
+        />
+      )}
+      {radar.showWarnings && radar.showTracks && (
+        <StormPathLayer alerts={d.alerts.national.data?.alerts ?? []} selectedId={picked("alert")} now={now} timeZone={timeZone} except={marks.length ? opening.lead?.id : undefined} />
+      )}
+      {layers.showSites && <SitesLayer selected={product.site?.icao ?? null} onSelect={(icao) => d.setRadar({ source: "site", site: icao })} />}
+      {layers.showCells && <StormCellsLayer cells={d.cellList} selectedId={picked("cell")} onSelect={(id) => onSelect("cell", id)} />}
+      {radar.showStormReports && <StormReportsLayer reports={d.lsrList} now={now} hours={LSR_HOURS} selectedId={picked("lsr")} onSelect={(id) => onSelect("lsr", id)} storms={marks} />}
+      {COMMUNITY_ENABLED && layers.showReports && (
+        <ReportsLayer posts={d.posts} now={now} official={radar.showStormReports ? d.lsrList : undefined} selectedId={picked("post")} onSelect={(id) => onSelect("post", id)} storms={marks} />
+      )}
+      {layers.showCams && <WebcamsLayer cams={d.camList} selectedId={picked("cam")} onSelect={(id) => onSelect("cam", id)} />}
+      {layers.showBuoys && <BuoysLayer buoys={d.buoyList} selectedId={picked("buoy")} onSelect={(id) => onSelect("buoy", id)} />}
+      {layers.showAviation && (
+        <AviationLayer
+          airports={d.airportList}
+          advisories={d.advisoryList}
+          selectedAirport={picked("airport")}
+          selectedAdvisory={picked("advisory")}
+          onSelectAirport={(id) => onSelect("airport", id)}
+          onSelectAdvisory={(id) => onSelect("advisory", id)}
+        />
+      )}
+      {COMMUNITY_ENABLED && layers.showChasers && (
+        <ChasersLayer chasers={d.chaserList} isLive={(c) => !!d.liveOf(c)} fetchedAt={d.chasers.dataUpdatedAt} now={now} onSelect={(u) => onSelect("chaser", u)} />
+      )}
+      {radar.showRings && <RangeRingsLayer center={product.site ?? loc} step={radar.ringStep} unit={fmt.units.distance} spokes={radar.ringSpokes} />}
+      {measuring && <MeasureTool cells={d.cellList} onClose={onStopMeasuring} />}
+      {marks.length > 0 && <StormMarksLayer marks={marks} place={loc} now={opening.marksAt} area={opening.lead?.geometry} padding={padding} avoid={radar.showStormReports ? d.lsrList : undefined} />}
+      <UserMarker lat={loc.lat} lon={loc.lon} storms={marks} />
+      <OwnDrawing />
+      <LiveDrawingLayer />
+    </MapView>
+  );
+});

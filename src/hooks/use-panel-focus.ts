@@ -1,0 +1,23 @@
+"use client";
+
+import { useEffect, type RefObject } from "react";
+
+/**
+ * Keyboard focus for a panel that leaves the page usable (a detail beside the map, a small menu): it goes into the
+ * panel when it opens, and back to what opened it when it closes, unless something else has it by then. `key`: what
+ * the panel shows; another thing in the same panel takes the focus again but keeps the first opener. `scrollBack`:
+ * the opener is in a list that scrolled meanwhile, so it's brought back into view.
+ */
+export function usePanelFocus(ref: RefObject<HTMLElement | null>, key: string, { scrollBack = false }: { scrollBack?: boolean } = {}) {
+  useEffect(() => {
+    const opener = document.activeElement;
+    const box = ref.current;
+    return () => {
+      const at = document.activeElement;
+      if ((!at || at === document.body || !at.isConnected || box?.contains(at)) && opener instanceof HTMLElement && opener.isConnected) opener.focus({ preventScroll: !scrollBack });
+    };
+  }, [ref, scrollBack]);
+  useEffect(() => {
+    ref.current?.focus({ preventScroll: true });
+  }, [ref, key]);
+}

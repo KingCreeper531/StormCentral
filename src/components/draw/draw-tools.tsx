@@ -197,11 +197,11 @@ export function DrawCanvas({ map }: { map: MlMap | null }) {
  * (for presenters) putting the drawing on the live stream. Shortcuts:
  * M P L A C T for the tools, Ctrl+Z / Ctrl+Shift+Z, Esc to stop drawing.
  */
-export function DrawToolbar({ presenter, airStatus, side = "right" }: { presenter: boolean; airStatus: "idle" | "sending" | "error"; side?: "left" | "right" }) {
+export function DrawToolbar({ presenter, airStatus, side = "right", wide = false }: { presenter: boolean; airStatus: "idle" | "sending" | "error"; side?: "left" | "right"; /** Three across instead of one long column, where the map isn't tall enough for that. */ wide?: boolean }) {
   const t = useT();
   const s = useDrawStore();
   const keys: Record<string, (e: KeyboardEvent) => void> = {
-    Escape: () => (s.tool ? s.setTool(null) : s.setOpen(false)),
+    Escape: () => s.setOpen(false),
     // Not while typing: a text field's own undo has those keys.
     "mod+z": (e: KeyboardEvent) => !isTyping(e.target) && (e.shiftKey ? s.redo() : s.undo()),
     "mod+y": (e: KeyboardEvent) => !isTyping(e.target) && s.redo(),
@@ -213,7 +213,11 @@ export function DrawToolbar({ presenter, airStatus, side = "right" }: { presente
     <div
       role="toolbar"
       aria-label={t("Drawing tools")}
-      className={cn("overlay absolute top-1/2 z-40 flex w-11 -translate-y-1/2 flex-col items-center gap-0.5 py-1.5", side === "left" ? "left-3" : "right-14 pointer-coarse:right-3")}
+      className={cn(
+        "absolute top-1/2 z-40 max-h-[calc(100%-12px)] -translate-y-1/2 gap-0.5 overflow-y-auto py-1.5",
+        side === "left" ? "overlay left-3" : "on-frame map-card right-[var(--map-tools-right,12px)]",
+        wide ? "grid grid-cols-3 place-items-center px-1.5 [&>span]:hidden" : "flex w-11 flex-col items-center",
+      )}
     >
       {TOOLS.map(({ id, label, Icon, key }) => (
         <IconButton key={label} size="sm" label={`${t(label)} (${key.toUpperCase()})`} aria-pressed={s.tool === id} onClick={() => s.setTool(id)} className={cn(s.tool === id && "bg-surface-3 text-ink")}>

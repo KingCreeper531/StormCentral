@@ -34,8 +34,8 @@ export const RADAR: Record<string, string> = {
   "Shown with reflectivity only.": "Solo se muestra con la reflectividad.",
   "Future radar (next 6 hours)": "Radar futuro (próximas 6 horas)",
   "Shown with the national mosaic only.": "Solo se muestra con el mosaico nacional.",
-  "HRRR model forecast after the live scans, marked in orange on the timeline.":
-    "Pronóstico del modelo HRRR después de los escaneos en vivo, marcado en naranja en la línea de tiempo.",
+  "HRRR model forecast after the live scans, in its own part of the time bar.":
+    "Pronóstico del modelo HRRR después de los escaneos en vivo, en su propia parte de la barra de tiempo.",
   "GOES satellite": "Satélite GOES",
   "Satellite imagery": "Imágenes de satélite",
   Infrared: "Infrarrojo",

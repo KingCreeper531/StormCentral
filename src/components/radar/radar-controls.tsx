@@ -205,7 +205,7 @@ export function RadarControls({
         </div>
         <div>
           <Toggle label={t("Future radar (next 6 hours)")} checked={settings.future} onChange={(future) => onChange({ future })} />
-          <p className="label">{isSite ? t("Shown with the national mosaic only.") : t("HRRR model forecast after the live scans, marked in orange on the timeline.")}</p>
+          <p className="label">{isSite ? t("Shown with the national mosaic only.") : t("HRRR model forecast after the live scans, in its own part of the time bar.")}</p>
         </div>
         <Field label={t("GOES satellite")}>
           <Segmented

@@ -97,7 +97,7 @@ export function Sheet({ detent, onDetentChange, header, children, ariaLabel, pee
     return () => ctrl.stop();
     // heights derive from `full`
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [detent, full, desktop]);
+  }, [detent, full, desktop, detent === "peek" ? peek : 0]);
 
   useEffect(() => {
     if (!desktop) layoutCb.current?.({ peek, half: Math.round(full * 0.48), full });
