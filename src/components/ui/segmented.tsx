@@ -50,10 +50,10 @@ export function Segmented<T extends string | number>({
             disabled={o.disabled}
             onClick={() => onChange(o.value)}
             className={cn(
-              "rounded-[4px] font-medium whitespace-nowrap transition-colors disabled:opacity-35 pointer-coarse:min-h-10 pointer-coarse:min-w-11",
+              "rounded-[4px] font-medium whitespace-nowrap transition-colors disabled:opacity-35 pointer-coarse:min-h-11 pointer-coarse:min-w-11",
               size === "sm" ? "h-7 px-2.5 text-xs" : "h-8 px-3 text-[13px]",
               stretch && "flex-1",
-              active ? "bg-surface-3 text-ink shadow-[inset_0_0_0_1px_var(--color-line-strong)]" : "text-ink-3 hover:text-ink",
+              active ? "bg-surface-3 text-ink shadow-[inset_0_0_0_1px_var(--color-line-strong)]" : "text-ink-2 hover:text-ink",
             )}
           >
             {o.label}

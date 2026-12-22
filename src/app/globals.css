@@ -328,6 +328,11 @@ body {
   text-size-adjust: 100%;
 }
 
+/* What the page scrolls to (a link to a part of it, the next field with Tab) stops clear of the fixed bars. */
+html {
+  scroll-padding: calc(var(--topbar-h) + 16px) 0 calc(var(--tabbar-h) + 16px);
+}
+
 body {
   min-height: 100dvh;
   /* The rail is fixed: everything in the page's flow starts to its right. Fixed elements use left: var(--rail-w). */
@@ -490,6 +495,13 @@ select option {
 @utility page-head {
   min-width: 0;
   padding-bottom: 20px;
+}
+/* Small print on a page: under a heading, a figure or a control. (`label` is the smaller, fainter one of dense panels.) */
+@utility note {
+  font-size: 13.5px;
+  line-height: 19px;
+  color: var(--color-ink-2);
+  text-wrap: pretty;
 }
 
 /* `vivid:bg-transparent` applies only with the live sky behind the page. */
