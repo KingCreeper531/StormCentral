@@ -1,0 +1,201 @@
+"use client";
+
+import { Clock, Globe, RefreshCw, ShieldCheck, Siren, TriangleAlert } from "lucide-react";
+import type { OpeningModel } from "@/hooks/use-opening";
+import { useT } from "@/lib/i18n/use-t";
+import { HAIL_IN, type StormWords } from "@/lib/opening";
+import { cn } from "@/lib/utils";
+import { hourIn } from "@/lib/weather/say-time";
+import { formatters } from "@/lib/weather/units";
+import { EstimateArrowIcon, StormMarkIcon } from "../map/layers/mark-icons";
+import { COVER, PAD, slabButton } from "./parts";
+import { openWarningText } from "./sheet-store";
+
+type Model = OpeningModel;
+
+const TITLE = "text-[2.0625rem] leading-[2.3125rem] font-bold tracking-[-0.03em] text-balance break-words";
+const TEXT = "text-[0.90625rem] leading-[1.3125rem] text-pretty text-ink-2";
+
+/** The place's own page at the National Weather Service. */
+export const weatherGov = ({ lat, lon }: { lat: number; lon: number }) => `https://forecast.weather.gov/MapClick.php?lat=${lat.toFixed(3)}&lon=${lon.toFixed(3)}`;
+
+/** The first sentences of the note in bold: how old the last answer is. */
+function CheckedDetail({ detail }: { detail: string }) {
+  const t = useT();
+  const at = detail.indexOf(t("There may be a warning we can't see. Use a weather radio, local TV or weather.gov."));
+  return at > 0 ? (
+    <>
+      <b className="font-semibold text-ink">{detail.slice(0, at)}</b>
+      {detail.slice(at)}
+    </>
+  ) : (
+    detail
+  );
+}
+
+/** Warnings couldn't be loaded: never looks calm, says how old the last answer is, and where else to look. */
+export function UnknownNote({ model: m, size = "full", className }: { model: Model; size?: "full" | "bar"; className?: string }) {
+  const t = useT();
+  const n = m.opening.notice;
+  if (!n) return null;
+  const bar = size === "bar";
+  const again = (
+    <button type="button" aria-disabled={m.retrying} onClick={() => !m.retrying && m.retry()} className={slabButton("solid", null, bar ? "text-sm" : "min-w-max flex-1")}>
+      <RefreshCw className={cn("mr-2 size-4", m.retrying ? "animate-spin" : "hidden")} aria-hidden />
+      {t("Try again")}
+    </button>
+  );
+  const link = (
+    <a href={weatherGov(m.place)} target="_blank" rel="noopener noreferrer" className={slabButton("line", null, bar ? "text-sm" : "min-w-max flex-1")}>
+      {t("Open weather.gov")}
+    </a>
+  );
+  if (bar)
+    return (
+      <section aria-label={n.title} className={cn("on-frame flex flex-wrap items-center gap-x-6 gap-y-2.5 py-3", PAD, className)}>
+        <div className="flex min-w-0 grow basis-64 items-start gap-3">
+          <TriangleAlert className="size-6 shrink-0 text-est" aria-hidden />
+          <div className="min-w-0">
+            <h2 className="text-base leading-6 font-[650] break-words">{n.title}</h2>
+            <p className="mt-0.5 text-[0.84375rem] leading-[1.125rem] text-pretty text-ink-2">
+              <CheckedDetail detail={n.detail} />
+            </p>
+          </div>
+        </div>
+        <div className="flex flex-wrap gap-2.5 max-sm:w-full max-sm:*:flex-1">
+          {again}
+          {link}
+        </div>
+      </section>
+    );
+  return (
+    <section aria-label={n.title} className={cn("pt-3 pb-4 md:pt-[18px]", PAD, className)}>
+      <TriangleAlert className="size-[30px] text-est" aria-hidden />
+      <h1 className={cn(TITLE, "my-2")}>{n.title}</h1>
+      <p className={TEXT}>
+        <CheckedDetail detail={n.detail} />
+      </p>
+      <div className="mt-4 flex flex-wrap gap-2.5">
+        {again}
+        {link}
+      </div>
+    </section>
+  );
+}
+
+/** "Rain and hail about 7:48 PM", with the time in the colour of estimates. */
+function StormTitle({ storm: s, model: m }: { storm: StormWords; model: Model }) {
+  const time = hourIn(m.say.timeZone, s.at, m.say.t);
+  const at = s.from === "warning" ? -1 : s.title.lastIndexOf(time);
+  if (at < 0) return s.title;
+  return (
+    <>
+      {s.title.slice(0, at)}
+      <span className="whitespace-nowrap text-est">{time}</span>
+      {s.title.slice(at + time.length)}
+    </>
+  );
+}
+
+/** What else the radar sees in it, that the headline leaves out. */
+function extras(s: StormWords, { t, units }: Model["say"]): string {
+  if (!s.storm) return "";
+  const hail = s.storm.maxHailIn ?? 0;
+  return [s.storm.tvs && t("Possible tornado."), hail >= HAIL_IN && t("Hail up to {size}.", { size: formatters(units).precip(hail * 25.4) })].filter(Boolean).join(" ");
+}
+
+/**
+ * A storm on its way and no warning for the place: the estimate leads because
+ * it's all there is, on the frame's colour, never red and never the calm sky.
+ * Also a storm that has a warning elsewhere and is heading here.
+ */
+export function StormLead({
+  model: m,
+  size = "full",
+  mapped = true,
+  onPress,
+  pressLabel,
+  className,
+}: {
+  model: Model;
+  size?: "full" | "bar";
+  mapped?: boolean;
+  /** The bar as a button (it opens Radar on the other pages). */
+  onPress?: () => void;
+  pressLabel?: string;
+  className?: string;
+}) {
+  const t = useT();
+  const s = m.opening.storm;
+  if (!s) return null;
+  // The first sentence is the news; the rest says whose estimate it is.
+  const cut = s.detail.search(/(?<=\.)\s/);
+  const [first, rest] = cut > 0 ? [s.detail.slice(0, cut), s.detail.slice(cut + 1)] : [s.detail, ""];
+  const warned = s.alert;
+  const read = warned && (
+    <button type="button" onClick={() => openWarningText(warned)} className={slabButton("line", null, size === "bar" ? "relative z-[1] text-sm" : "mt-4")}>
+      {t("Read the warning")}
+    </button>
+  );
+  if (size === "bar")
+    return (
+      <section aria-label={t("Storm on its way")} className={cn("on-frame relative flex flex-wrap items-center gap-x-6 gap-y-2.5 py-2.5", PAD, className)}>
+        <div className="flex min-w-0 grow basis-64 items-start gap-3">
+          {warned ? <Siren className="mt-0.5 size-5 shrink-0 text-est" aria-hidden /> : <StormMarkIcon kind={m.tracks.find((l) => l.storm === s.storm)?.kind ?? "rain"} size={24} className="shrink-0" />}
+          <div className="min-w-0">
+            <h2 className="text-base leading-6 font-[650] break-words">
+              {onPress ? (
+                <button type="button" onClick={onPress} className={cn("text-left", COVER)}>
+                  <StormTitle storm={s} model={m} />
+                  <span className="sr-only">. {pressLabel}</span>
+                </button>
+              ) : (
+                <StormTitle storm={s} model={m} />
+              )}
+            </h2>
+            <p className="text-[0.84375rem] leading-[1.125rem] text-pretty text-ink-2">
+              {/[.]$/.test(s.detail) ? s.detail : `${s.detail}.`} {s.note}
+            </p>
+          </div>
+        </div>
+        {read}
+      </section>
+    );
+  return (
+    <section aria-label={t("Storm on its way")} className={cn("pt-3 pb-4 md:pt-1.5", PAD, className)}>
+      <h1 className={cn(TITLE, "mb-2 md:mt-2")}>
+        <StormTitle storm={s} model={m} />
+      </h1>
+      <p className={TEXT}>
+        <b className="font-semibold text-ink">{first}</b> {rest} {extras(s, m.say)}
+      </p>
+      <p className="mt-3.5 flex items-center gap-[9px] text-[0.8125rem] leading-[1.0625rem] text-ink-2">
+        {mapped && !warned && <EstimateArrowIcon className="shrink-0 text-ink" />}
+        <span>{mapped && !warned ? t("Dashed on the map. Follow official warnings.") : s.note}</span>
+      </p>
+      {read}
+    </section>
+  );
+}
+
+/**
+ * The line at the foot of the opening that answers "is there a warning?" when
+ * none leads: no warnings (from a recent answer only), still checking, or a
+ * place the National Weather Service doesn't cover. Nothing when a warning or
+ * "we can't check warnings" already leads, or a watch is shown.
+ */
+export function CheckLine({ model: m, className }: { model: Pick<Model, "opening">; className?: string }) {
+  const { noWarnings, notice } = m.opening;
+  const line = noWarnings ?? (notice?.about === "unknown" ? null : notice);
+  if (!line) return null;
+  const Icon = noWarnings ? ShieldCheck : notice?.about === "uncovered" ? Globe : Clock;
+  return (
+    <div className={cn("flex items-start gap-2.5 border-t border-line py-2.5 text-[0.90625rem] leading-[1.1875rem] md:pt-[13px] md:pb-3.5", className)}>
+      <Icon className="mt-2 size-[21px] shrink-0" aria-hidden />
+      <p className="min-w-0 break-words">
+        <b className="block font-semibold">{line.title}</b>
+        <span className="text-ink-2">{line.detail}</span>
+      </p>
+    </div>
+  );
+}

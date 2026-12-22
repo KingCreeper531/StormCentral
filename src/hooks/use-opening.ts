@@ -1,0 +1,164 @@
+"use client";
+
+import { useCallback, useMemo, useState } from "react";
+import type { FrameTone } from "@/components/shell/frame-tone";
+import { alertsUnknown } from "@/lib/alerts";
+import type { WeatherAlert } from "@/lib/api/types";
+import { timePrefsVersion } from "@/lib/clock";
+import { useT } from "@/lib/i18n/use-t";
+import type { StormMark } from "@/lib/map-marks";
+import { FRESH_MS, noArrivalLine, openingState, trackingRows, type Opening, type Place, type Speaking } from "@/lib/opening";
+import { mainTracks, sameMarks, stormMarks, trackLines, type TrackLine } from "@/lib/opening-tracks";
+import { incomingStorms, passingStorms, type IncomingStorm, type PassingStorm } from "@/lib/storm-eta";
+import { PATH_EVENTS } from "@/lib/storm-path";
+import { slabLevel } from "@/lib/warning-advice";
+import { useAppStore } from "@/store/app-store";
+import { useForecast, useHazards, useIncomingStorms, useLocalAlerts, useNationalAlerts, useStormCells } from "./queries";
+import { useNow } from "./use-now";
+
+const NO_ALERTS: readonly WeatherAlert[] = [];
+/** Storm tracks older than this say nothing any more: the storm turned, grew or died since. */
+const TRACK_MS = 20 * 60_000;
+/** The server answers for the place rounded like this; so must anything worked out here, or the times would differ. */
+const r2 = (v: number) => Math.round(v * 100) / 100;
+
+/** Where the storm tracks are: not asked for on this page, on their way, here, or not to be had. */
+export type TrackStatus = "off" | "loading" | "ready" | "failed";
+
+export interface OpeningModel {
+  /** What leads and all its words (lib/opening). */
+  opening: Opening;
+  /** The page's surface under the opening: "sky" only on a day that is known to be quiet. */
+  tone: FrameTone;
+  /** Storms on their way or passing, soonest first. Our estimate. */
+  tracks: TrackLine[];
+  trackStatus: TrackStatus;
+  /** Shown in place of the list, when a storm warning leads and there's no arrival time. */
+  trackNote: string | null;
+  /** The main storms for the map, same words and times as the list. The same array until something about them changes. */
+  marks: readonly StormMark[];
+  /** The moment `marks` show: hand this to the map as `now`, not the ticking clock. */
+  marksAt: number;
+  /** The warning that leads, for `useWarningFrame` and the map's `area`. */
+  lead: WeatherAlert | null;
+  place: Place;
+  /** The time, language, units and zone the words were made with. */
+  say: Speaking;
+  /** Asks for the place's warnings (and storm tracks) again: "Try again". */
+  retry: () => void;
+  retrying: boolean;
+  /** The forecast on screen is recent, for "the forecast is still up to date" when warnings can't be checked. */
+  forecastFresh: boolean;
+}
+
+/** The storms heading for the place and passing it, without asking for anything today's page doesn't ask for. */
+function useTracks(place: Place, wanted: boolean, now: number): { storms?: IncomingStorm[]; passing?: PassingStorm[]; status: TrackStatus; retry: () => void } {
+  const mode = useAppStore((s) => s.mode);
+  const showCells = useAppStore((s) => s.radar.showCells);
+  const archived = useAppStore((s) => s.archiveAt != null);
+  // Radar loads every storm cell for its map already: the same sums as the server's, on the same data. Where it
+  // doesn't (the cells are off), it asks the server like Daily.
+  const from = !wanted || archived ? "none" : mode === "severe" && showCells ? "cells" : mode === "severe" || mode === "daily" ? "server" : "none";
+  const eta = useIncomingStorms(from === "server");
+  const cells = useStormCells(false);
+  const lat = r2(place.lat);
+  const lon = r2(place.lon);
+  const cellsAt = cells.dataUpdatedAt;
+  const own = useMemo(
+    () => (from === "cells" && cells.data ? { storms: incomingStorms(cells.data.cells, { lat, lon }, cellsAt), passing: passingStorms(cells.data.cells, { lat, lon }, cellsAt) } : undefined),
+    [from, cells.data, cellsAt, lat, lon],
+  );
+  const q = from === "cells" ? cells : eta;
+  const old = q.dataUpdatedAt > 0 && now - q.dataUpdatedAt > TRACK_MS;
+  const answer = from === "cells" ? own : from === "server" ? eta.data : undefined;
+  const status: TrackStatus = from === "none" ? "off" : answer && !old ? "ready" : q.isError || q.fetchStatus === "paused" || old ? "failed" : "loading";
+  const refetch = eta.refetch;
+  const retry = useCallback(() => {
+    if (from === "server") void refetch();
+  }, [from, refetch]);
+  return { ...(status === "ready" && { storms: answer?.storms, passing: answer?.passing }), status, retry };
+}
+
+/**
+ * Everything a page opens with, for the selected place: which warning, storm
+ * or note leads, in words; the storm tracking list; the same storms for the
+ * map. Every page that shows any of it uses this hook, so they agree.
+ *
+ * It only reads feeds the app loads anyway, at the pace the mode has today.
+ * `estimate: false` leaves our own storm tracking out (someone hid "Storms
+ * heading your way", or a page without it): nothing is asked for, and official
+ * warnings are untouched.
+ */
+export function useOpening({ estimate = true }: { estimate?: boolean } = {}): OpeningModel {
+  const t = useT();
+  const loc = useAppStore((s) => s.location);
+  const units = useAppStore((s) => s.units);
+  // Times are formatted with these, so they count as part of what was said.
+  useAppStore((s) => s.clock);
+  useAppStore((s) => s.timeZoneMode);
+  const clock = timePrefsVersion();
+  const now = useNow(60_000);
+  const forecast = useForecast();
+  const timeZone = forecast.data?.timezone;
+  const local = useLocalAlerts();
+  const national = useNationalAlerts();
+  // Only what Radar left behind: Canada's and Germany's own warnings, where the NWS has none.
+  const hazards = useHazards(false);
+
+  const place = useMemo<Place>(() => ({ name: loc.name, lat: loc.lat, lon: loc.lon }), [loc.name, loc.lat, loc.lon]);
+  const say = useMemo<Speaking & { clock: number }>(() => ({ t, units, now, timeZone, clock }), [t, units, now, timeZone, clock]);
+  const { storms, passing, status, retry: retryTracks } = useTracks(place, estimate, now);
+
+  const unknown = alertsUnknown(local, now);
+  // A list kept from an earlier visit to Radar may hold warnings cancelled since: it counts while it's recent, or
+  // when the place's own answer can't be had.
+  const elsewhere = useMemo(() => {
+    const usable = (at: number) => at > 0 && (now - at <= FRESH_MS || unknown);
+    return [
+      ...(usable(national.dataUpdatedAt) ? (national.data?.alerts ?? NO_ALERTS) : NO_ALERTS),
+      ...(usable(hazards.dataUpdatedAt) ? (hazards.data?.alerts ?? NO_ALERTS).filter((a) => a.source === "eccc" || a.source === "dwd") : NO_ALERTS),
+    ];
+  }, [national.data, national.dataUpdatedAt, hazards.data, hazards.dataUpdatedAt, now, unknown]);
+
+  const opening = useMemo(
+    () =>
+      openingState(
+        { place, local: local.data?.alerts ?? NO_ALERTS, national: elsewhere, unknown, checkedAt: local.dataUpdatedAt, covered: local.data?.covered !== false, storms, passing },
+        say,
+      ),
+    [place, local.data, local.dataUpdatedAt, elsewhere, unknown, storms, passing, say],
+  );
+
+  const tracks = useMemo(() => trackLines(trackingRows(storms ?? [], passing, place, say), place, say), [storms, passing, place, say]);
+
+  // The map only hears of it when a storm, a word or a time changed: the minute ticking by isn't a reason to draw.
+  const fresh = useMemo(() => ({ marks: stormMarks(mainTracks(tracks), place, now), at: now }), [tracks, place, now]);
+  const [drawn, setDrawn] = useState(fresh);
+  if (drawn !== fresh && !sameMarks(drawn.marks, fresh.marks)) setDrawn(fresh);
+
+  const aboutStorm = opening.warning != null && opening.alerts.some((a) => slabLevel(a) && PATH_EVENTS.has(a.event));
+  const trackNote =
+    !aboutStorm || tracks.length ? null : status === "ready" ? noArrivalLine(t) : status === "failed" ? t("No arrival time right now. Storm tracking couldn't be loaded.") : null;
+
+  const refetchLocal = local.refetch;
+  const retry = useCallback(() => {
+    void refetchLocal();
+    retryTracks();
+  }, [refetchLocal, retryTracks]);
+
+  return {
+    opening,
+    tone: opening.calm ? "sky" : "frame",
+    tracks,
+    trackStatus: status,
+    trackNote,
+    marks: drawn.marks,
+    marksAt: drawn.at,
+    lead: opening.warning?.alert ?? null,
+    place,
+    say,
+    retry,
+    retrying: local.isFetching,
+    forecastFresh: !!forecast.data && !forecast.isError && now - forecast.dataUpdatedAt <= 30 * 60_000,
+  };
+}

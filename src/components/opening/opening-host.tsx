@@ -1,0 +1,59 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+import { useOpening, type OpeningModel } from "@/hooks/use-opening";
+import { announceNew, type Said } from "@/lib/opening-tracks";
+import { WarningSheets } from "./warning-sheets";
+
+/** For the whole visit, so changing pages or places doesn't say the same warning again. */
+const said: Said = new Map();
+/** Long enough to be read out; then it's gone, so nobody comes across the words a second time. */
+const CLEAR_MS = 20_000;
+
+/**
+ * Tells screen readers about a new warning to act on, once: not on every
+ * refresh, not every minute, and not again for an update that changes
+ * nothing. The slab itself is a labelled region, not a live one. That
+ * warnings can't be checked is said once too, more quietly.
+ */
+function Announcer({ model: { opening: o, place, say } }: { model: OpeningModel }) {
+  const alarm = useRef<HTMLDivElement>(null);
+  const status = useRef<HTMLDivElement>(null);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+
+  useEffect(() => {
+    const text = announceNew(o.alerts, said, place, say);
+    if (!text) return;
+    clearTimeout(timer.current);
+    // After the empty region is on the page: text that comes with its region isn't read out.
+    timer.current = setTimeout(() => {
+      if (alarm.current) alarm.current.textContent = text;
+      timer.current = setTimeout(() => {
+        if (alarm.current) alarm.current.textContent = "";
+      }, CLEAR_MS);
+    }, 300);
+  }, [o.alerts, place, say]);
+
+  const unknown = o.kind === "unknown" ? o.notice!.title : "";
+  useEffect(() => {
+    if (status.current) status.current.textContent = unknown;
+  }, [unknown]);
+
+  return (
+    <>
+      <div ref={alarm} role="alert" className="sr-only print:hidden" />
+      <div ref={status} role="status" className="sr-only print:hidden" />
+    </>
+  );
+}
+
+/** What the opening needs once per window, on every page: the warning sheets, and the voice for screen readers. Lives in the app shell. */
+export function OpeningHost() {
+  const model = useOpening({ estimate: false });
+  return (
+    <>
+      <Announcer model={model} />
+      <WarningSheets model={model} />
+    </>
+  );
+}

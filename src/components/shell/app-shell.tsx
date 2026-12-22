@@ -2,13 +2,12 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import dynamic from "next/dynamic";
-import { useForecast, useLocalAlerts, useNationalAlerts } from "@/hooks/queries";
+import { useForecast } from "@/hooks/queries";
 import { useBootBroadcast } from "@/hooks/use-boot-broadcast";
 import { useNow } from "@/hooks/use-now";
 import { useMapStyleLink } from "@/hooks/use-map-style-link";
 import { useSettingsSync } from "@/hooks/use-settings-sync";
 import { useUrlSync } from "@/hooks/use-url-sync";
-import { alertsUnknown } from "@/lib/alerts";
 import { useT } from "@/lib/i18n/use-t";
 import { COMMUNITY_ENABLED } from "@/lib/platform";
 import { cn } from "@/lib/utils";
@@ -17,8 +16,9 @@ import { MODES, type ModeId } from "@/modes/registry";
 import { useAppStore } from "@/store/app-store";
 import { WeatherBackground } from "../background/weather-background";
 import { Composer } from "../community/composer";
+import { OpeningHost } from "../opening/opening-host";
 import { Skeleton } from "../ui/misc";
-import { AlertBanner, AlertsUnknownNote } from "./alert-banner";
+import { AlertBanner } from "./alert-banner";
 import { AppUpdateNotice } from "./app-update-notice";
 import { OpenInApp } from "./open-in-app";
 import { GUTTER, PAGE_PAD } from "./chrome";
@@ -74,8 +74,6 @@ export function AppShell() {
   const mode = storeMode === "professional" && !professional ? "severe" : storeMode;
   const location = useAppStore((s) => s.location);
   const forecast = useForecast();
-  const localAlerts = useLocalAlerts();
-  const nationalAlerts = useNationalAlerts();
   const now = useNow(60_000);
   const def = MODES[mode];
   const Mode = MODE_COMPONENTS[mode];
@@ -103,6 +101,8 @@ export function AppShell() {
       {COMMUNITY_ENABLED && <Composer />}
       <AppUpdateNotice />
       <OpenInApp />
+      {/* The warning sheets any page opens, and the words for screen readers. It loads the place's warnings on every page. */}
+      <OpeningHost />
 
       <main
         className={
@@ -118,13 +118,7 @@ export function AppShell() {
         {!immersive && !def.drawsOwnAlerts && (
           // `empty:hidden` drops the gap when there's no alert.
           <div className={cn("mb-4 space-y-2 empty:hidden", full && cn("pt-4", GUTTER))}>
-            <AlertBanner
-              local={localAlerts.data?.alerts ?? []}
-              national={nationalAlerts.data?.alerts ?? []}
-              now={now}
-              timeZone={f?.timezone}
-            />
-            {alertsUnknown(localAlerts, now) && <AlertsUnknownNote />}
+            <AlertBanner />
           </div>
         )}
         <AnimatePresence mode="popLayout" initial={false}>

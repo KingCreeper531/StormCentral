@@ -1,0 +1,113 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { WeatherAlert } from "./api/types";
+import { setTimePrefs } from "./clock";
+import { translator } from "./i18n/core";
+import { trackingRows, type Speaking } from "./opening";
+import { announceNew, mainTracks, MAX_TRACKS, sameMarks, stormMarks, trackLines, type Said } from "./opening-tracks";
+import type { IncomingStorm, PassingStorm } from "./storm-eta";
+import { UNIT_PRESETS } from "./weather/units";
+
+vi.stubEnv("TZ", "America/Chicago");
+afterEach(() => setTimePrefs({ clock: "auto", zone: "auto" }));
+
+const NORMAN = { name: "Norman, OK", lat: 35.2226, lon: -97.4395 };
+const NOW = Date.parse("2023-04-20T00:35:00Z");
+const MIN = 60_000;
+const say: Speaking = { t: translator("en"), units: { ...UNIT_PRESETS.imperial }, now: NOW, timeZone: "America/Chicago" };
+const es: Speaking = { ...say, t: translator("es"), units: { ...UNIT_PRESETS.metric } };
+const plain = (s: string) => s.replace(/[\u202f\u00a0]/g, " ").replace(/([ap])\.m\./g, "$1. m.");
+
+/** West of Norman, moving east. */
+const hail = (o: Partial<IncomingStorm> = {}): IncomingStorm => ({
+  id: "a", etaMin: 13, arrivesAt: NOW + 13 * MIN, level: 2, distanceKm: 11, headingDeg: 90, speedKt: 27, maxHailIn: 1.5, maxDbz: 65, tvs: null, meso: null, radar: "KTLX", stormId: "A1",
+  lat: 35.2226, lon: -97.56, ...o,
+});
+const pass = (o: Partial<PassingStorm> = {}): PassingStorm => ({
+  id: "b", passesInMin: 25, passesAt: NOW + 25 * MIN, closestKm: 11.3, sideDeg: 180, level: 4, distanceKm: 30, headingDeg: 60, speedKt: 30, maxHailIn: null, maxDbz: 60, tvs: "TVS", meso: 10, radar: "KTLX", stormId: "B1",
+  lat: 35.0, lon: -97.7, ...o,
+} as PassingStorm);
+const lines = (storms: IncomingStorm[], passing: PassingStorm[] = [], s = say) => trackLines(trackingRows(storms, passing, NORMAN, s), NORMAN, s);
+
+describe("trackLines", () => {
+  it("gives the list, the narrow list and the map the same storm in the same words", () => {
+    const [a, b] = lines([hail()], [pass()]);
+    expect(a).toMatchObject({ id: "arriving-a", kind: "hail", title: "Heaviest rain and hail", shortTitle: "Heaviest rain, hail", tag: "Rain, hail" });
+    expect(a!.label[0]).toBe("Heaviest rain and hail,");
+    expect(plain(a!.label[1]!)).toMatch(/^\d+ mi west now$/);
+    expect(b).toMatchObject({ id: "passing-b", kind: "rotation", tag: "Rotation" });
+    expect([b!.shortTitle, ...b!.label].map(plain)).toEqual(["Rotation, 7 mi south", "Rotation passes", "7 mi south of Norman"]);
+    expect(plain(a!.time)).toBe("7:48 PM");
+  });
+
+  it("only talks of hail when there is some worth naming, and of rotation when it's coming here", () => {
+    expect(lines([hail({ maxHailIn: 0.25 })])[0]).toMatchObject({ kind: "rain", tag: "Rain" });
+    expect(lines([hail({ maxHailIn: null })])[0]!.shortTitle).toBe(lines([hail({ maxHailIn: null })])[0]!.title);
+    expect(lines([hail({ level: 4, tvs: "TVS" })])[0]).toMatchObject({ kind: "rotation", tag: "Rotation" });
+  });
+
+  it("is translated", () => {
+    const [a, b] = lines([hail()], [pass()], es);
+    for (const l of [a!, b!]) for (const s of [l.title, l.shortTitle, l.tag, ...l.label]) expect(s).not.toMatch(/rain|hail|Rotation|\bmi\b|south|west/);
+    expect(plain(b!.shortTitle)).toMatch(/11 km hacia el sur/);
+  });
+});
+
+describe("mainTracks", () => {
+  it("keeps rotating storms, then the soonest, in order of time", () => {
+    const many = lines([hail(), hail({ id: "c", arrivesAt: NOW + 20 * MIN }), hail({ id: "d", arrivesAt: NOW + 22 * MIN }), hail({ id: "e", arrivesAt: NOW + 30 * MIN })], [pass({ passesAt: NOW + 50 * MIN })]);
+    expect(many).toHaveLength(5);
+    expect(mainTracks(many).map((l) => l.id)).toEqual(["arriving-a", "arriving-c", "passing-b"]);
+    expect(mainTracks(many)).toHaveLength(MAX_TRACKS);
+    expect(mainTracks(many, 2).map((l) => l.id)).toEqual(["arriving-a", "passing-b"]);
+    expect(mainTracks(many.slice(0, 2)).map((l) => l.id)).toEqual(["arriving-a", "arriving-c"]);
+  });
+});
+
+describe("the marks on the map", () => {
+  const at = (now: number, storms = [hail()], s = say) => stormMarks(lines(storms, [], { ...s, now }), NORMAN, now);
+
+  it("carry the list's time and words", () => {
+    const l = lines([hail()]);
+    const [m] = stormMarks(l, NORMAN, NOW);
+    expect(m).toMatchObject({ id: l[0]!.id, kind: l[0]!.kind, time: l[0]!.time, lines: l[0]!.label, short: l[0]!.tag, scan: { lat: 35.2226, lon: -97.56 }, headingDeg: 90, speedKt: 27, at: l[0]!.at });
+  });
+
+  it("are the same while nothing one can see changes, so the clock alone doesn't draw the map again", () => {
+    expect(sameMarks(at(NOW), at(NOW))).toBe(true);
+    const slow = [hail({ speedKt: 5 })];
+    expect(sameMarks(at(NOW, slow), at(NOW + MIN, slow))).toBe(true);
+    expect(sameMarks(at(NOW), at(NOW + 5 * MIN))).toBe(false);
+    expect(sameMarks(at(NOW), at(NOW, [hail({ arrivesAt: NOW + 15 * MIN })]))).toBe(false);
+    expect(sameMarks(at(NOW), at(NOW, [hail()], es))).toBe(false);
+    expect(sameMarks(at(NOW), [])).toBe(false);
+  });
+});
+
+describe("announceNew", () => {
+  const AROUND = { type: "Polygon" as const, coordinates: [[[-97.72, 34.98], [-97.8, 35.16], [-97.67, 35.24], [-97.32, 35.37], [-97.19, 35.08], [-97.72, 34.98]]] };
+  const alert = (id: string, event: string, o: Partial<WeatherAlert> = {}): WeatherAlert => ({
+    id, event, headline: null, severity: "Extreme", urgency: "Immediate", certainty: "Observed", sent: new Date(NOW).toISOString(), effective: new Date(NOW).toISOString(),
+    expires: new Date(NOW + 25 * MIN).toISOString(), ends: new Date(NOW + 25 * MIN).toISOString(), areaDesc: "", sender: "NWS Norman OK", description: "", instruction: null, hazards: {}, tags: [], color: "#f00", rank: 100, motion: null, geometry: AROUND, ...o,
+  });
+
+  it("says a new warning once: name, end, what to do and where", () => {
+    const said: Said = new Map();
+    const a = alert("1", "Tornado Warning");
+    expect(plain(announceNew([a], said, NORMAN, say)!)).toMatch(/^Tornado Warning until 8:00 PM\. Take cover now\. Norman is inside/);
+    expect(announceNew([a], said, NORMAN, { ...say, now: NOW + MIN })).toBeNull();
+    // An update of the same warning has an id of its own.
+    expect(announceNew([alert("2", "Tornado Warning", { references: ["1"] })], said, NORMAN, say)).toBeNull();
+    expect(announceNew([alert("3", "Tornado Warning", { references: ["1", "2"] })], said, NORMAN, say)).toBeNull();
+  });
+
+  it("speaks up again when it became worse, or for another warning", () => {
+    const said: Said = new Map();
+    announceNew([alert("1", "Tornado Warning")], said, NORMAN, say);
+    expect(announceNew([alert("2", "Tornado Warning", { references: ["1"], tags: ["TORNADO EMERGENCY"] })], said, NORMAN, say)).toMatch(/Tornado Emergency/i);
+    expect(announceNew([alert("9", "Severe Thunderstorm Warning")], said, NORMAN, say)).toMatch(/Severe Thunderstorm Warning/);
+  });
+
+  it("leaves watches and advisories alone", () => {
+    expect(announceNew([alert("1", "Tornado Watch"), alert("2", "Wind Advisory")], new Map(), NORMAN, say)).toBeNull();
+  });
+});

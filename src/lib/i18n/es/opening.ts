@@ -56,6 +56,42 @@ export const OPENING: Record<string, string> = {
   "{distance} {side} now, {closest} {closestSide} at its closest.": "Ahora a {distance} hacia {side}, a {closest} hacia {closestSide} en su punto más cercano.",
   "No arrival time right now. The radar track is not clear enough.": "Sin hora de llegada por ahora. La trayectoria en el radar no es lo bastante clara.",
 
+  // ─── components/opening: the slab, the rows and the storm list ─────────────
+  "Official warning: {name}": "Aviso oficial: {name}",
+  "What to do now": "Qué hacer ahora",
+  "What to do": "Qué hacer",
+  "Read the warning": "Leer el aviso",
+  "Read it": "Leer",
+  "{place} is inside it.": "{place} está dentro.",
+  "Your area is inside it.": "Tu zona está dentro.",
+  "Show fewer": "Mostrar menos",
+  "Storm tracking": "Seguimiento de tormentas",
+  "Storm tracking, our estimate": "Seguimiento de tormentas, estimación nuestra",
+  "Our estimate from radar": "Estimación nuestra según el radar",
+  "Our estimate. Follow official warnings.": "Estimación nuestra. Sigue los avisos oficiales.",
+  "Dashed on the map. Follow official warnings.": "Línea punteada en el mapa. Sigue los avisos oficiales.",
+  "No arrival time right now. Storm tracking couldn't be loaded.": "Sin hora de llegada por ahora. No se pudo cargar el seguimiento de tormentas.",
+  now: "ahora",
+  "in {n} minute": "en {n} minuto",
+  "in {n} minutes": "en {n} minutos",
+  "Storm on its way": "Tormenta en camino",
+  "Open weather.gov": "Abrir weather.gov",
+  "The forecast below is still up to date.": "El pronóstico de abajo sigue al día.",
+  // On the map and in narrow lists. {side} comes with its article: "el oeste".
+  "Rotation, {distance} {side}": "Rotación, a {distance} hacia {side}",
+  "Rotation passes": "La rotación pasa",
+  "{distance} {side} of {place}": "a {distance} hacia {side} de {place}",
+  "{distance} {side}": "a {distance} hacia {side}",
+  "Heaviest rain, hail": "Lluvia fuerte, granizo",
+  "Rain, hail": "Lluvia, granizo",
+
+  // ─── components/opening: the sheets ────────────────────────────────────────
+  "Read the full warning": "Leer el aviso completo",
+  "Back to what to do": "Volver a qué hacer",
+  "In the words of {agency}": "En palabras de {agency}",
+  "Also in effect here": "También vigente aquí",
+  "This one has ended.": "Este ya terminó.",
+
   // ─── opening.ts: no warning, or no answer ──────────────────────────────────
   "{n} more": "{n} más",
   "Last checked {time}, {n} min ago.": "Última comprobación {time}, hace {n} min.",
