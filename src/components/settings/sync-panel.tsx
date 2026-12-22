@@ -106,7 +106,7 @@ export function SyncPanel() {
         )}
         <p className="note">
           {t(
-            "Syncs units, theme and language, radar and map style settings, map presets, colour tables, the Professional workspace, saved places and custom alerts, themes and plugins, custom layers from links, and broadcast graphics. Your location, the notifications switch, files you loaded, the broadcast logo and chaser sharing stay on each device.",
+            "Syncs units, theme and language, radar and map style settings, map presets, color tables, the Professional workspace, saved places and custom alerts, themes and plugins, custom layers from links, and broadcast graphics. Your location, the notifications switch, files you loaded, the broadcast logo and chaser sharing stay on each device.",
           )}
         </p>
         {!on && !choosing && (

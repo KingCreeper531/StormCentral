@@ -97,7 +97,7 @@ export function parsePal(text: string, name: string, scale?: DecodedScaleId): Pa
       const end = key.startsWith("solid") ? first : rest.length >= 2 * per ? color(per) : undefined;
       entries.push({ value, color: first, end });
     }
-    if (entries.length > LIMITS.entries) return { ok: false, error: "This palette has too many colours." };
+    if (entries.length > LIMITS.entries) return { ok: false, error: "This palette has too many colors." };
   }
   const target = product ?? scale;
   if (!target) return unknownProduct ? { ok: false, error: "Palettes for {product} can't be used here.", params: { product: unknownProduct.slice(0, 12) } } : { ok: false, error: "The file doesn't say which product it's for." };
@@ -112,7 +112,7 @@ export function parsePal(text: string, name: string, scale?: DecodedScaleId): Pa
   if (sorted.some((e) => Math.abs(e.value) > 10_000)) return { ok: false, error: "This palette's values are out of range." };
 
   const stops = stopsFrom(sorted);
-  if (stops.length < 2) return { ok: false, error: "This palette has no visible colours." };
+  if (stops.length < 2) return { ok: false, error: "This palette has no visible colors." };
   return { ok: true, palette: { name: name.replace(/\.pal$/i, "").replace(/\p{Cc}/gu, " ").trim().slice(0, LIMITS.name) || "Palette", scale: target, stops, ...(rf ? { rf } : {}) } };
 }
 
@@ -163,7 +163,7 @@ export const BUILTIN_PALETTES: readonly Palette[] = [
   },
   {
     id: "ref-plasma",
-    name: "Plasma (colour-blind safe)",
+    name: "Plasma (color-blind safe)",
     scale: "ref",
     stops: [
       { value: 5, color: "#0d0887" }, { value: 20, color: "#6a00a8" }, { value: 30, color: "#b12a90" }, { value: 40, color: "#e16462" },
@@ -181,7 +181,7 @@ export const BUILTIN_PALETTES: readonly Palette[] = [
   },
   {
     id: "vel-blue-orange",
-    name: "Blue–orange (colour-blind safe)",
+    name: "Blue–orange (color-blind safe)",
     scale: "vel",
     stops: [
       { value: -100, color: "#9be3ff" }, { value: -60, color: "#2b8cf0" }, { value: -30, color: "#1c5fbf" }, { value: -10, color: "#173d7a" },

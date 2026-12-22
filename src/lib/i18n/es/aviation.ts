@@ -7,7 +7,7 @@
 export const AVIATION: Readonly<Record<string, string>> = {
   // ─── radar-controls.tsx ────────────────────────────────────────────────────
   "Aviation weather": "Clima para aviación",
-  "Airports coloured by flight category from their latest METAR (VFR green, MVFR blue, IFR red, LIFR magenta), with SIGMETs and AIRMETs, from the NOAA Aviation Weather Center. Airports show once the map spans a few states or less. Tap one for its METAR and TAF.":
+  "Airports colored by flight category from their latest METAR (VFR green, MVFR blue, IFR red, LIFR magenta), with SIGMETs and AIRMETs, from the NOAA Aviation Weather Center. Airports show once the map spans a few states or less. Tap one for its METAR and TAF.":
     "Aeropuertos coloreados por categoría de vuelo según su último METAR (VFR verde, MVFR azul, IFR rojo, LIFR magenta), con SIGMET y AIRMET, del Centro de Meteorología Aeronáutica de NOAA. Los aeropuertos aparecen cuando el mapa abarca unos pocos estados o menos. Toca uno para ver su METAR y TAF.",
 
   // ─── aviation-detail.tsx: airport ──────────────────────────────────────────

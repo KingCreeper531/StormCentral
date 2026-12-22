@@ -302,7 +302,7 @@ export function AirMode() {
             </MapView>
             {mapState && !heatOn && (
               <span {...MAP_OVERLAY} className={MAP_NOTE}>
-                {t("Zoom in to see the colour map. Tap anywhere for a reading.")}
+                {t("Zoom in to see the color map. Tap anywhere for a reading.")}
               </span>
             )}
             {picked && <PickedAir lat={picked.lat} lon={picked.lon} now={now} onClose={() => setPicked(null)} />}

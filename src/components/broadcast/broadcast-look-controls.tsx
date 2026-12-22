@@ -68,7 +68,7 @@ export function LowerThirdControls() {
   const setLook = useBroadcastStore((s) => s.setLook);
   return (
     <section className="space-y-3">
-      <SectionHead title={t("Lower third")} sub={t("A warning you pick keeps its own words and colour.")} keys={LOWER_KEYS} />
+      <SectionHead title={t("Lower third")} sub={t("A warning you pick keeps its own words and color.")} keys={LOWER_KEYS} />
       <label className="block">
         <span className={LABEL}>{t("Title")}</span>
         <input className={FIELD} value={look.lowerTitle} maxLength={60} onChange={(e) => setLook({ lowerTitle: e.target.value })} placeholder={t("The place's name")} />
@@ -78,9 +78,9 @@ export function LowerThirdControls() {
         <input className={FIELD} value={look.lowerSubtitle} maxLength={80} onChange={(e) => setLook({ lowerSubtitle: e.target.value })} placeholder={t("The radar product")} />
       </label>
       <div className="grid gap-1 sm:grid-cols-2 sm:gap-x-4">
-        <ColorField k="lowerColor" label={t("Bar colour")} followsAccent />
+        <ColorField k="lowerColor" label={t("Bar color")} followsAccent />
         <ColorField k="lowerBg" label={t("Background")} />
-        <ColorField k="lowerText" label={t("Text colour")} />
+        <ColorField k="lowerText" label={t("Text color")} />
         <label className="flex min-h-9 items-center gap-3 text-[13px] text-ink-2">
           <span>{t("Opacity")}</span>
           <input
@@ -132,9 +132,9 @@ export function TickerControls() {
         <input className={FIELD} value={look.tickerMessage} maxLength={140} onChange={(e) => setLook({ tickerMessage: e.target.value })} placeholder={t("Runs before the warnings, e.g. your website")} />
       </label>
       <div className="grid gap-1 sm:grid-cols-2 sm:gap-x-4">
-        <ColorField k="tickerLabelColor" label={t("Label colour")} followsAccent />
+        <ColorField k="tickerLabelColor" label={t("Label color")} followsAccent />
         <ColorField k="tickerBg" label={t("Background")} />
-        <ColorField k="tickerText" label={t("Text colour")} />
+        <ColorField k="tickerText" label={t("Text color")} />
       </div>
       <div className="flex items-center justify-between gap-3">
         <span className="text-[12px] text-ink-2">{t("Speed")}</span>

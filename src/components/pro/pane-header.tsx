@@ -250,7 +250,7 @@ export function PaneHeader({
           {feed.dealias && (
             <div>
               <Toggle label={t("Dealias velocity")} checked={dealias} onChange={setDealias} />
-              <p className="text-[11px] text-ink-2">{t("Unfolds winds faster than the radar's Nyquist velocity, which otherwise show in the opposite colour. Applies to every Level II velocity panel.")}</p>
+              <p className="text-[11px] text-ink-2">{t("Unfolds winds faster than the radar's Nyquist velocity, which otherwise show in the opposite color. Applies to every Level II velocity panel.")}</p>
             </div>
           )}
           <Toggle label={t("Warnings")} checked={config.warnings} onChange={(v) => set({ warnings: v })} />

@@ -129,7 +129,7 @@ export function TropicalDetail({
       )}
 
       <div className="mt-3 border-t border-line pt-3">
-        <p className="text-xs text-ink-3">{t("The cone shows the probable track of the centre, not the size of the storm.")}</p>
+        <p className="text-xs text-ink-3">{t("The cone shows the probable track of the center, not the size of the storm.")}</p>
         {s.advisoryUrl && (
           <a
             href={s.advisoryUrl}

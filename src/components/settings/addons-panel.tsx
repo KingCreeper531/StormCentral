@@ -118,7 +118,7 @@ function InstallForm() {
         </p>
       )}
       <p className="note mt-3">
-        {t("Add-ons are JSON only (colours and map layers), never code.")}{" "}
+        {t("Add-ons are JSON only (colors and map layers), never code.")}{" "}
         <a href={GUIDE} target="_blank" rel="noreferrer" className="font-semibold text-accent hover:underline">
           {t("Make your own")}
         </a>
@@ -381,7 +381,7 @@ function FeaturedPanel() {
           );
         })}
       </div>
-      <p className="note mt-1.5">{t("Tap the theme in use again to go back to Storm Central's own colours.")}</p>
+      <p className="note mt-1.5">{t("Tap the theme in use again to go back to Storm Central's own colors.")}</p>
 
       <p className="note mt-5 mb-1">{t("Plugins")}</p>
       <FeaturedPlugins />
