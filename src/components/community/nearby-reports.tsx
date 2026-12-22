@@ -50,7 +50,7 @@ function Report({ post: p, now }: { post: PostDto; now: number }) {
           {t("Hidden from others while moderators review reports about it. Only you can see it.")}
         </p>
       )}
-      <p className="line-clamp-3 text-[0.9375rem] leading-[1.3125rem] break-words whitespace-pre-wrap text-ink">{p.body}</p>
+      <p className="line-clamp-5 text-[0.9375rem] leading-[1.3125rem] break-words whitespace-pre-wrap text-ink">{p.body}</p>
       {(p.nws || snap) && (
         <p className="note mt-1 tabular">
           {p.nws && (
