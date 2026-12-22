@@ -39,8 +39,8 @@ function boundsOf(g: PolygonalGeometry): Bounds {
  * use-warning-frame's, which has its own padding: when the layout changes, that view is fitted again (`reframe`).
  */
 export function useRadarCamera(map: MlMap | null, padding: Padding, framed: boolean, reframe: () => void) {
-  /** A request to frame bounds; `n` makes repeat requests for the same bounds distinct. */
-  const [request, setRequest] = useState<{ bounds: Bounds; n: number } | null>(null);
+  /** A request to frame bounds, not from further away than now if `near`; `n` makes repeat requests for the same bounds distinct. */
+  const [request, setRequest] = useState<{ bounds: Bounds; near: boolean; n: number } | null>(null);
   const done = useRef(0);
   const reframeRef = useRef(reframe);
   useEffect(() => {
@@ -63,7 +63,7 @@ export function useRadarCamera(map: MlMap | null, padding: Padding, framed: bool
           map.cameraForBounds(request.bounds, { padding: margin, absolutePadding: true, maxZoom: 9 }) ??
           map.cameraForBounds(request.bounds, { padding: pad, absolutePadding: true, maxZoom: 9 });
         if (cam?.center) {
-          map.flyTo({ center: cam.center, zoom: cam.zoom, padding: pad, duration: 900, essential: true });
+          map.flyTo({ center: cam.center, zoom: request.near ? Math.max(cam.zoom ?? 0, map.getZoom()) : cam.zoom, padding: pad, duration: 900, essential: true });
           return;
         }
       }
@@ -82,9 +82,9 @@ export function useRadarCamera(map: MlMap | null, padding: Padding, framed: bool
     };
   }, [map, padding, request, framed]);
 
-  const show = useCallback((bounds: Bounds) => setRequest((r) => ({ bounds, n: (r?.n ?? 0) + 1 })), []);
-  /** Centres the map on a point, `d` degrees to each side in view. */
-  const showPoint = useCallback((p: { lat: number; lon: number }, d = 0.6) => show([[p.lon - d, p.lat - d], [p.lon + d, p.lat + d]]), [show]);
+  const show = useCallback((bounds: Bounds, near = false) => setRequest((r) => ({ bounds, near, n: (r?.n ?? 0) + 1 })), []);
+  /** Centres the map on a point, at most `d` degrees to each side in view: closer in, it stays that close. */
+  const showPoint = useCallback((p: { lat: number; lon: number }, d = 0.6) => show([[p.lon - d, p.lat - d], [p.lon + d, p.lat + d]], true), [show]);
   const showArea = useCallback((g: PolygonalGeometry) => show(boundsOf(g)), [show]);
   return { showPoint, showArea };
 }
