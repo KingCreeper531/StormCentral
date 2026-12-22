@@ -112,7 +112,7 @@ export function NearbyReports({ now, className }: { now: number; className?: str
         </div>
       ) : (
         <div>
-          <p className="font-semibold text-ink">{t("No reports within {radius} recently", { radius })}</p>
+          <p className="text-sm font-semibold text-ink">{t("No reports within {radius} recently", { radius })}</p>
           <p className="mt-1 text-[0.90625rem] leading-6 text-pretty text-ink-2">{t("Reports posted near this location appear here and on the radar map.")}</p>
         </div>
       )}

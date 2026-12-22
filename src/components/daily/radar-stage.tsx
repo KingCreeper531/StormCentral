@@ -33,8 +33,6 @@ const ZOOM = 6;
 const SPOTTER_MS = 30 * 60_000;
 const SPOTTER_KM = 40;
 const NONE: PostDto[] = [];
-/** How much of the small map its row of buttons covers. */
-const CHIPS_PX = 48;
 
 /** The place and some 15 km around it, for a view of the storms near it. */
 function around({ lat, lon }: LatLon): PolygonalGeometry {
@@ -97,7 +95,7 @@ function SpotterNote({ post: p, now }: { post: PostDto; now: number }) {
         <ReportMarkIcon post={p.category} size={24} />
       </span>
       <span className="min-w-0">
-        <b className="font-[650]">{min < 1 ? t("{who}, {distance} away, just now", { who, distance }) : t("{who}, {distance} away, {n} min ago", { who, distance, n: min })}</b>
+        <b className="block font-[650] text-pretty">{min < 1 ? t("{who}, {distance} away, just now", { who, distance }) : t("{who}, {distance} away, {n} min ago", { who, distance, n: min })}</b>
         <span className="line-clamp-3 break-words">{p.body}</span>
         <small className="mt-[3px] block text-[0.78125rem] leading-[1.0625rem] text-frame-ink-2">
           {isGenericPlace(p.place) ? t("Not an official warning.") : `${p.place}. ${t("Not an official warning.")}`}
@@ -149,10 +147,11 @@ export default function RadarStage({
   const newest = spotters && storm ? feed.data?.pages[0]?.posts.filter((p) => !p.hidden && now - p.createdAt < SPOTTER_MS && (p.distanceKm ?? Infinity) <= SPOTTER_KM).sort((a, b) => b.createdAt - a.createdAt)[0] : undefined;
   const posts = useMemo(() => (newest ? [newest] : NONE), [newest]);
   const open = () => setMode("severe");
+  const buttons = useRef<HTMLDivElement>(null);
   // The buttons on the small map cover its lower edge: the place stands in the middle of what is free.
   useEffect(() => {
     if (!map || !chips) return;
-    map.setPadding({ top: 0, right: 0, bottom: CHIPS_PX, left: 0 });
+    map.setPadding({ top: 0, right: 0, bottom: (buttons.current?.offsetHeight ?? 44) + 4, left: 0 });
     return () => {
       if (mapAlive(map)) map.setPadding({ top: 0, right: 0, bottom: 0, left: 0 });
     };
@@ -179,7 +178,7 @@ export default function RadarStage({
         {!chips && <WideViewButton view={frame.view} onWide={frame.showWide} onWarning={frame.showWarning} back={near ? t("Storm area") : undefined} className="absolute right-4 bottom-4 z-10 max-md:hidden" />}
         {chips && <Frames loop={loop} now={now} timeZone={timeZone} thin className="absolute inset-x-0 bottom-0 z-10" />}
         {chips && (
-          <div className="pointer-events-none absolute inset-x-2.5 bottom-3 z-10 flex flex-wrap items-center gap-2 [&>*]:pointer-events-auto">
+          <div ref={buttons} className="pointer-events-none absolute inset-x-2.5 bottom-3 z-10 flex flex-wrap items-center gap-2 [&>*]:pointer-events-auto">
             <p {...MAP_OVERLAY} className="mr-auto min-w-min rounded-[var(--radius-control)] bg-surface-1/85 px-1.5 py-0.5 text-[0.84375rem] leading-[1.125rem] text-ink" title={words.source}>
               <b className="font-[650] whitespace-nowrap tabular">{words.time}</b> <span className="whitespace-nowrap text-ink-2">{words.age}</span>
               <span className="sr-only">, {words.source}</span>

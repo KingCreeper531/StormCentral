@@ -207,7 +207,7 @@ export function Stage({ model: m, f, air, airFailed, now, width, top, error, spo
       );
     },
     map: (p) => (
-      <div className={cn("relative size-full overflow-hidden", phone ? (storm ? "min-h-[calc(168px+3.25rem)]" : "h-[8.125rem]") : p.row === 1 ? "" : cn("min-h-[18.75rem]", p.row === 2 && "min-h-[16.5rem]", "border-t border-line"))}>
+      <div className={cn("relative size-full overflow-hidden", phone ? (storm ? "min-h-[13.75rem]" : "h-[8.125rem]") : p.row === 1 ? "" : cn("min-h-[18.75rem]", p.row === 2 && "min-h-[16.5rem]", "border-t border-line"))}>
         <div className="absolute inset-0">
           <RadarStage model={m} now={now} timeZone={f?.timezone} storm={storm} chips={phone && !storm} spotters={spotters && !phone} />
         </div>

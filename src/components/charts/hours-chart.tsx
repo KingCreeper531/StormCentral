@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Forecast } from "@/lib/api/open-meteo";
 import { useFormat } from "@/hooks/use-format";
 import { monotonePath, segments } from "@/lib/charts";
@@ -14,13 +14,14 @@ import { SkyIcon } from "../daily/sky-icon";
 
 /** As many hours as there are in "the next 24 hours", this one included. */
 const HOURS = 25;
-/** How wide an hour is at least, in the strip's own text size. */
+/** How wide an hour is at least, in the strip's own text size: "12 PM", and longer clock times ("12 p.m."). */
 const HOUR_EM = 3.0375;
+const LONG_HOUR_EM = 3.375;
 /** Chances from here on are worth a figure. */
 const SOME_CHANCE = 20;
 
 /** Tracks whether a horizontal scroller is at either end (for the paging buttons), and hands it `--fit`: the width at which only whole hours are seen. */
-function useScrollEdges<T extends HTMLElement>() {
+function useScrollEdges<T extends HTMLElement>(hourEm: number) {
   const ref = useRef<T>(null);
   const [edges, setEdges] = useState({ start: true, end: false });
   useLayoutEffect(() => {
@@ -33,7 +34,7 @@ function useScrollEdges<T extends HTMLElement>() {
     };
     el.addEventListener("scroll", update, { passive: true });
     const fit = () => {
-      const least = parseFloat(getComputedStyle(el).fontSize) * HOUR_EM;
+      const least = parseFloat(getComputedStyle(el).fontSize) * hourEm;
       el.style.setProperty("--fit", `${el.clientWidth / Math.max(1, Math.floor(el.clientWidth / least))}px`);
       update();
     };
@@ -44,8 +45,26 @@ function useScrollEdges<T extends HTMLElement>() {
       el.removeEventListener("scroll", update);
       ro.disconnect();
     };
-  }, []);
+  }, [hourEm]);
   return [ref, edges] as const;
+}
+
+/** Words under one of the hours. They show only while the strip shows all of them: never half a sentence at its edge. */
+function Mark({ text, left }: { text: string; left: string }) {
+  const ref = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(([e]) => (el.style.opacity = e!.intersectionRatio > 0.97 ? "" : "0"), { root: el.closest("[role=group]"), threshold: [0, 0.5, 0.97, 1] });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  return (
+    <p ref={ref} aria-hidden className="pointer-events-none absolute bottom-0 flex h-(--words) -translate-x-1/2 flex-col items-center whitespace-nowrap text-ink-2 transition-opacity" style={{ left }}>
+      <span className="mb-1 h-1.5 w-px bg-line-strong" />
+      <span className="text-[0.84375rem] leading-[1.125rem]">{text}</span>
+    </p>
+  );
 }
 
 const ARROW =
@@ -76,7 +95,8 @@ export function HoursChart({ f, now, look = "band", stern, className, heading, b
   const fmt = useFormat();
   const { idx } = hourRange(f, now, HOURS);
   const hourFmt = fmtIn(f.timezone, { hour: "numeric" }, t.locale);
-  const [strip, edges] = useScrollEdges<HTMLDivElement>();
+  const hourEm = idx.some((i) => hourFmt.format(f.hourly.time[i]! * 1000).length > 5) ? LONG_HOUR_EM : HOUR_EM;
+  const [strip, edges] = useScrollEdges<HTMLDivElement>(hourEm);
   const temps = pick(f.hourly.temp, idx);
   const known = temps.filter((v): v is number => v != null && Number.isFinite(v));
   const max = Math.max(...known);
@@ -101,8 +121,8 @@ export function HoursChart({ f, now, look = "band", stern, className, heading, b
 
   return (
     <div className={cn("flex min-w-0 flex-col", className)}>
-      <div className={cn("mb-3 flex min-h-6 items-center gap-2 md:mb-5", look === "stage" && "md:mb-[1.375rem]", bleed && "px-4 pointer-coarse:sr-only")}>
-        <div className="min-w-0 flex-1">{heading}</div>
+      <div className={cn("mb-3 flex min-h-6 flex-wrap items-center gap-2 md:mb-5", look === "stage" && "md:mb-[1.375rem]", bleed && "px-4 pointer-coarse:sr-only")}>
+        <div className="min-w-min flex-1">{heading}</div>
         {!(edges.start && edges.end) && (
           <div className="-my-1.5 hidden shrink-0 gap-2 pointer-fine:flex print:hidden">
             <button type="button" className={ARROW} aria-label={t("Earlier hours")} title={t("Earlier hours")} disabled={edges.start} onClick={() => page(-1)}>
@@ -125,16 +145,16 @@ export function HoursChart({ f, now, look = "band", stern, className, heading, b
           // Measured in the text's own size (em of this 1 rem), so larger text gets wider hours and room above the curve.
           "no-scrollbar relative min-h-0 grow snap-x overflow-x-auto overflow-y-hidden overscroll-x-contain text-[1rem]",
           bleed && "scroll-pl-[0.3125rem]",
-          look === "flat" ? "h-[5.8125em] grow-0" : look === "band" ? cn("h-[12.25em] [--bot:1em] [--top:6.25em] max-md:h-[10.75em] max-md:[--bot:1.125em]", wet ? "max-md:[--top:6.125em]" : "max-md:[--top:5.5em]") : "[--bot:7.625em] [--top:7.25em] [--words:1.75em]",
+          look === "flat" ? "h-[5.8125em] grow-0" : look === "band" ? cn("h-[12.25em] [--bot:1em] [--top:6.25em] max-md:h-[10.75em] max-md:[--bot:1.125em]", wet ? "max-md:[--top:6.125em]" : "max-md:[--top:5.5em]") : "[--bot:7.625em] [--top:7.25em] [--words:1.75em] [@media(max-height:499px)]:[--bot:3.5em] [@media(max-height:499px)]:[--top:6em]",
         )}
       >
-        <div className={cn("relative flex h-full w-max min-w-full", bleed ? "ml-[0.3125rem] [--hw:3.375em]" : "[--hw:var(--fit,3.0375em)]")} style={{ minWidth: `max(100%, calc(var(--hw) * ${idx.length}))` }}>
+        <div className={cn("relative flex h-full w-max min-w-full", bleed ? "ml-[0.3125rem] [--hw:3.375em]" : "[--hw:var(--fit,3.375em)]")} style={{ minWidth: `max(100%, calc(var(--hw) * ${idx.length}))` }}>
           {look === "stage" && (
             // The space under the curve, down to where the marks' words begin.
             <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 bottom-(--words) overflow-hidden">
               <svg className="absolute inset-x-0 top-(--top) h-[calc(100%+var(--words)-var(--top)-var(--bot))] w-full overflow-visible" viewBox={`0 0 ${idx.length * 100} 1000`} preserveAspectRatio="none">
                 {runs.map((r, i) => (
-                  <path key={i} d={`${monotonePath(r)}L${r.at(-1)!.x},4000L${r[0]!.x},4000Z`} fill="var(--color-surface-2)" />
+                  <path key={i} d={`${monotonePath(r)}L${r.at(-1)!.x},99999L${r[0]!.x},99999Z`} fill="var(--color-surface-2)" />
                 ))}
               </svg>
             </div>
@@ -152,10 +172,7 @@ export function HoursChart({ f, now, look = "band", stern, className, heading, b
             </svg>
           )}
           {marks.map((m) => (
-            <p key={m.id} aria-hidden className="pointer-events-none absolute bottom-0 flex h-(--words) -translate-x-1/2 flex-col items-center whitespace-nowrap text-ink-2" style={{ left: `${((m.at + 0.5) / idx.length) * 100}%` }}>
-              <span className="mb-1 h-1.5 w-px bg-line-strong" />
-              <span className="text-[0.84375rem] leading-[1.125rem]">{m.text}</span>
-            </p>
+            <Mark key={m.id} text={m.text} left={`${((m.at + 0.5) / idx.length) * 100}%`} />
           ))}
           <ol className="flex h-full w-full" aria-label={t("Hourly forecast")}>
             {idx.map((i, k) => {

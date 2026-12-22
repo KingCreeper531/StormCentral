@@ -39,7 +39,7 @@ export function TenDays({ f, now, stern, className }: { f: Forecast; now: number
 
   return (
     <div className={cn("@container", className)}>
-      <ul className="grid grid-cols-[minmax(52px,auto)_auto_minmax(40px,auto)_minmax(32px,auto)_minmax(0,1fr)_minmax(34px,auto)] gap-x-[6px] @[38rem]:gap-x-0 @[38rem]:grid-cols-5 @[79rem]:grid-cols-[repeat(var(--days),minmax(0,1fr))]" style={{ "--days": days.length } as React.CSSProperties}>
+      <ul className="grid grid-cols-[minmax(max-content,3.5rem)_auto_minmax(40px,auto)_minmax(32px,auto)_minmax(0,1fr)_minmax(34px,auto)] gap-x-[6px] @[38rem]:gap-x-0 @[38rem]:grid-cols-5 @[79rem]:grid-cols-[repeat(var(--days),minmax(0,1fr))]" style={{ "--days": days.length } as React.CSSProperties}>
         {days.map((i, k) => {
           const lo = f.daily.tMin[i] ?? null;
           const hi = f.daily.tMax[i] ?? null;
@@ -55,7 +55,7 @@ export function TenDays({ f, now, stern, className }: { f: Forecast; now: number
                 "@[79rem]:border-t-0 @[79rem]:nth-5:pr-[0.6875rem] @[79rem]:nth-6:border-l @[79rem]:nth-6:pl-[0.6875rem]",
               )}
             >
-              <span className="truncate text-[0.96875rem] font-semibold text-ink @[38rem]:order-1 @[38rem]:text-[0.9375rem]">{k === 0 ? t("Today") : dayFmt.format(f.daily.time[i]! * 1000)}</span>
+              <span className="whitespace-nowrap text-[0.96875rem] font-semibold text-ink @[38rem]:order-1 @[38rem]:text-[0.9375rem]">{k === 0 ? t("Today") : dayFmt.format(f.daily.time[i]! * 1000)}</span>
               <SkyIcon name={iconName(f.daily.code[i], true)} stern={stern} size={40} animated={false} label={t(describeCode(f.daily.code[i]).label)} className="-ml-0.5 w-[min(2.25rem,10.5cqi)] shrink-0 max-w-none @[38rem]:order-3 @[38rem]:w-[2.25rem] @[38rem]:-mr-1 @[38rem]:ml-auto" />
               <span className="text-[0.84375rem] font-semibold text-(--rain-text) tabular @[38rem]:order-2 @[38rem]:text-[0.8125rem]">
                 {pop >= 20 ? (
@@ -70,7 +70,7 @@ export function TenDays({ f, now, stern, className }: { f: Forecast; now: number
                 {fmt.temp(lo)}
               </span>
               <RangeBar
-                className="min-w-0 @[38rem]:order-6 @[38rem]:flex-1"
+                className="min-w-0 @max-[14rem]:invisible @[38rem]:order-6 @[38rem]:flex-1"
                 from={known ? ((lo - min) / span) * 100 : 0}
                 width={known ? Math.max(4, ((hi - lo) / span) * 100) : 0}
                 now={k === 0 && current != null && range ? ((current - min) / span) * 100 : null}

@@ -104,9 +104,9 @@ export function NowLine({ f, now, all, className }: Props & { all?: boolean }) {
   const line = rainAndTonight(f, say) ?? tonightLow(f, say);
   return (
     <section aria-label={t("Current conditions")} className={className}>
-      <div className="flex items-start gap-[0.8125rem]">
+      <div className="flex flex-wrap items-start gap-x-[0.8125rem] gap-y-1">
         <p className="display-num -ml-[3px] shrink-0 text-[3.5rem] leading-[2.75rem] font-semibold tracking-[-0.055em] text-ink tabular">{fmt.temp(c.temp)}</p>
-        <div className="min-w-0 flex-1">
+        <div className="min-w-min flex-1 basis-36">
           <p className="text-base leading-[1.3125rem] font-semibold text-ink">{t("{sky}, high {temp}", { sky, temp: fmt.temp(f.daily.tMax[d]) })}</p>
           <p className="text-[0.90625rem] leading-5 text-ink-2">
             {line ? (all ? `${feels}. ${line}` : line) : t("{first}, low {temp}", { first: feels, temp: fmt.temp(f.daily.tMin[d]) })}
