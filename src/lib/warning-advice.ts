@@ -313,8 +313,22 @@ const CORE: Partial<Record<WarningKind, RegExp>> = {
   tsunami: /\b(high(er)? ground|inland|beach|coast|evacuat|water)/i,
 };
 
+/** Which of those comes first, when the warning says several: the one that fits the headline. */
+const FIRST: Partial<Record<WarningKind, RegExp>> = { squall: /\b(avoid|delay|allow snow squalls to pass)/i, marine: /\bharbor\b/i };
+
 const MAX_SHORT = 170;
 const bare = (s: string) => s.toLowerCase().replace(/[^a-z ]/g, "").trim();
+/** Too little on its own: "Use extra caution.", "Avoid windows." */
+const isBrief = (s: string) => bare(s).length < 25;
+
+/** Says little that `first` didn't: starts the same way, or mostly uses its words. */
+function repeats(first: string, s: string): boolean {
+  const words = (x: string) => bare(x).split(/ +/);
+  const [a, b] = [words(first), words(s)];
+  if (a[0] === b[0] && a[1] === b[1]) return true;
+  const long = b.filter((w) => w.length >= 5);
+  return long.length > 0 && long.filter((w) => a.includes(w)).length / long.length >= 0.5;
+}
 
 /** Only English is sorted into steps: Germany's instructions are in German, and nobody translates the NWS's. */
 const readable = (a: Pick<WeatherAlert, "source">, t: Pick<Translator, "lang">) => t.lang === "en" && a.source !== "dwd";
@@ -341,9 +355,11 @@ export function shortInstruction(a: WeatherAlert, t: Translator): Instruction {
   const core = CORE[kind];
   const main = all.filter((s) => !core || core.test(s));
   // "If you spot a tornado, go at once..." only after one that is for everybody.
-  const first = main.find((s) => !/^if\b/i.test(s)) ?? main[0];
+  const clear = main.filter((s) => !isBrief(s));
+  const forAll = clear.filter((s) => !/^if\b/i.test(s));
+  const first = forAll.find((s) => FIRST[kind]?.test(s)) ?? forAll[0] ?? clear[0];
   if (!first) return ours;
-  const more = all.slice(all.indexOf(first) + 1).find((s) => first.length + 1 + s.length <= MAX_SHORT && bare(s) !== bare(first));
+  const more = all.slice(all.indexOf(first) + 1).find((s) => first.length + 1 + s.length <= MAX_SHORT && !repeats(first, s));
   return { text: more ? `${first} ${more}` : first, credit: agencyOf(a, t) };
 }
 
@@ -390,9 +406,10 @@ export function stepsFor(a: WeatherAlert, t: Translator): WhatToDoStep[] {
   }
   const action = bare(actionFor(a, t));
   return steps.map((step) => {
-    const own = (mine.get(step.id) ?? []).filter((s) => bare(s) !== action);
+    // "Slow down." says nothing next to the sentence that says why.
+    const own = (mine.get(step.id) ?? []).filter((s) => bare(s) !== action && bare(s).length >= 12);
     // "Avoid windows." alone is no answer to "In a building".
-    const enough = own.some((s) => bare(s).length >= 25 || step.id === "any");
+    const enough = own.some((s) => !isBrief(s));
     return enough ? { title: t(step.title), text: own.join(" "), credit: agencyOf(a, t) } : { title: t(step.title), text: t(step.text), credit: null };
   });
 }

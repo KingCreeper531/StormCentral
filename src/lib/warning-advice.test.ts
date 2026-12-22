@@ -181,6 +181,16 @@ describe("shortInstruction", () => {
   it("prefers what everybody should do over an if", () => {
     expect(short("Severe Thunderstorm Warning", THUNDER_TORNADO).text).toMatch(/^For your protection move to an interior room/);
   });
+  it("starts with what fits the headline, and doesn't say it twice", () => {
+    // The headline is "Stay off the roads now".
+    expect(short("Snow Squall Warning", SQUALL).text).toBe("Consider avoiding or delaying travel until the snow squall passes your location. If you must travel, use extra caution and allow extra time.");
+    expect(short("Special Marine Warning", "Move to safe harbor until hazardous weather passes.\n\nThunderstorms can produce sudden waterspouts. Seek safe harbor\nimmediately.").text).toBe("Move to safe harbor until hazardous weather passes.");
+    expect(short("Severe Thunderstorm Warning", `${THUNDER}\n\nTornadoes can develop quickly from severe thunderstorms. Seek shelter\nimmediately in an interior room on the lowest floor of a well-built\nstructure.`).text).toBe(
+      "Seek shelter inside a well-built structure and stay away from windows.",
+    );
+    // "Use extra caution." means nothing without the sentence before it.
+    expect(short("High Wind Warning", "Winds this strong can make driving difficult, especially for high\nprofile vehicles. Use extra caution.").credit).toBeNull();
+  });
   it("isn't fooled by text that doesn't say what to do", () => {
     const ours = { text: ADVICE.tornado.short, credit: null };
     expect(short("Tornado Warning", null)).toEqual(ours);
@@ -231,7 +241,7 @@ describe("stepsFor", () => {
   it("puts driving advice under driving", () => {
     const s = steps("Snow Squall Warning", SQUALL);
     expect(s[0]!.text).toMatch(/^Consider avoiding or delaying travel/);
-    expect(s[1]!.text).toMatch(/Slow down and be prepared for sudden loss of traction/);
+    expect(s[1]!.text).toBe("Slow down and be prepared for sudden loss of traction.");
     const flood = steps("Flash Flood Warning", FLOOD);
     expect(flood.find((x) => x.title === "On foot or driving")!.text).toMatch(/^Turn around/);
     // Their text says nothing on high ground: ours does, without their name.
