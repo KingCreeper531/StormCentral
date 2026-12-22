@@ -335,7 +335,8 @@ export function quietHeading(f: Forecast, say: Say): string | null {
     }
   }
   if (!first) return null;
-  const temp = peakOrLow(f, say, end, night);
+  // The night's low can come after 6 AM: the same window as `tonightLow`.
+  const temp = peakOrLow(f, say, night ? end + 2 * HOUR : end, night);
   return [oneStop(first), temp].filter(Boolean).join(" ");
 }
 
@@ -400,12 +401,16 @@ export function rainHeading(f: Forecast, say: Say): RainHeading | null {
     return { title: t("Dry until at least {time}", { time: atHour(tz, end, t) }), starts: null, over: null, overSentence: null };
   }
 
-  // The heaviest part, and what's as heavy right around it.
-  const force = q.map((x, k) => (wet[k] ? ["light", "moderate", "heavy"].indexOf(intensityOf(x.mm)) : -1));
-  const peak = q.reduce((best, x, k) => (x.mm > q[best]!.mm ? k : best), 0);
+  // The heavy part when there is one, else the whole spell: the one we're in, or the wettest. ("Rain 9 to 10 PM" while a lighter rain falls now would read as dry now.)
+  const heavy = (mm: number) => intensityOf(mm) === "heavy";
+  const wettest = (from: number, to: number) => q.reduce((best, x, k) => (k >= from && k < to && x.mm > q[best]!.mm ? k : best), from);
+  let peak = wettest(0, q.length);
+  const isHeavy = heavy(q[peak]!.mm);
+  if (!isHeavy && wet[0]) peak = wettest(0, wet.includes(false) ? wet.indexOf(false) : q.length);
+  const same = (k: number) => !!wet[k] && (!isHeavy || heavy(q[k]!.mm));
   let [a, b] = [peak, peak];
-  while (force[a - 1] === force[peak]) a--;
-  while (force[b + 1] === force[peak]) b++;
+  while (same(a - 1)) a--;
+  while (same(b + 1)) b++;
   const [from, to] = [q[a]!.from, q[b]!.to];
   const what = t(FORCE[fallingAt(f, from, to)][intensityOf(q[peak]!.mm)]);
   const time = (ms: number) => atHour(tz, ms, t);
@@ -668,12 +673,19 @@ const WIND_FROM = ["North wind", "Northeast wind", "East wind", "Southeast wind"
 export function windLine(f: Forecast, say: Say): FactLine | null {
   const { t, units, now } = say;
   const i0 = hourNow(f, now);
-  const list = i0 < 0 ? null : slots(f, at(f, i0), nextMidnight(f, now));
-  if (!list || list.length < 2) return null;
+  if (i0 < 0) return null;
+  const end = nextMidnight(f, now);
   const { gust10, wind10, dir10 } = f.hourly;
-  if (!list.every((i) => finite(wind10[i]) || finite(gust10[i]))) return null;
-  const gusts = list.every((i) => finite(gust10[i]));
-  if (!gusts && !list.every((i) => finite(wind10[i]))) return null;
+  // Gusts are the strongest of the hour before their time (Google: of the hour from it on); steady wind is a reading at its time.
+  const read = (gusts: boolean) => {
+    const before = gusts && f.source !== "google" ? HOUR : 0;
+    const list = slots(f, at(f, i0) + before, end - HOUR + before);
+    return list?.every((i) => finite((gusts ? gust10 : wind10)[i])) ? { list, before } : null;
+  };
+  const gusty = read(true);
+  const { list, before } = gusty ?? read(false) ?? { list: [], before: 0 };
+  if (!list.length) return null;
+  const gusts = !!gusty;
   const speed = (i: number) => (gusts ? gust10[i]! : wind10[i]!);
   const level = (i: number) => {
     const by = (v: number, steps: readonly number[]) => steps.filter((s) => v >= s).length;
@@ -689,21 +701,22 @@ export function windLine(f: Forecast, say: Say): FactLine | null {
 
   const tz = f.timezone;
   const what = t(WINDY[most]!);
+  const from = at(f, list[a]!) - before;
+  const until = at(f, list[b]!) - before + HOUR;
   let title: string;
-  if (b === list.length - 1) title = a === 0 ? t("{what} for the rest of the day", { what }) : t("{what} from {time}", { what, time: atHour(tz, at(f, list[a]!), t) });
-  // It lasts until the first hour without it.
-  else if (a === 0) title = t("{what} until {time}", { what, time: atHour(tz, at(f, list[b + 1]!), t) });
-  else title = `${what} ${hourSpan(tz, at(f, list[a]!), at(f, list[b + 1]!), t, { from: true })}`;
+  if (b === list.length - 1) title = a === 0 ? t("{what} for the rest of the day", { what }) : t("{what} from {time}", { what, time: atHour(tz, from, t) });
+  else if (a === 0) title = t("{what} until {time}", { what, time: atHour(tz, until, t) });
+  else title = `${what} ${hourSpan(tz, from, until, t, { from: true })}`;
 
   // The direction only when it holds through all of it.
   const run = list.slice(a, b + 1).map((i) => dir10[i]);
   const main = dir10[list[peak]!];
   const steady = finite(main) && run.every((d) => finite(d) && Math.abs(((d - main + 540) % 360) - 180) <= 45);
   const figure = formatters(units).wind(strongest);
-  const from = steady ? t(WIND_FROM[Math.round(main / 45) % 8]!) : null;
+  const side = steady ? t(WIND_FROM[Math.round(main / 45) % 8]!) : null;
   let detail: string;
-  if (gusts) detail = from ? t("{wind}, gusts to {gust}", { wind: from, gust: figure }) : t("Gusts to {gust}", { gust: figure });
-  else detail = from ? t("{wind}, up to {speed}", { wind: from, speed: figure }) : t("Up to {speed}", { speed: figure });
+  if (gusts) detail = side ? t("{wind}, gusts to {gust}", { wind: side, gust: figure }) : t("Gusts to {gust}", { gust: figure });
+  else detail = side ? t("{wind}, up to {speed}", { wind: side, speed: figure }) : t("Up to {speed}", { speed: figure });
   return { title, detail };
 }
 

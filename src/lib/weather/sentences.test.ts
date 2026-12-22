@@ -167,6 +167,13 @@ describe("rainHeading", () => {
     expect(r([0, 0, 0.2, 0.2])!).toMatchObject({ title: "Light rain from 8 PM", over: null });
     expect(r([0, 0.2, 0.2, 3, 0, 0])!).toMatchObject({ title: "Heavy rain 8:15 to 8:30 PM", starts: "Starts about 7:45 PM", over: "Over by 8:30 PM" });
   });
+  it("doesn't read as dry now while something lighter falls", () => {
+    // Steady rain, a little harder at times.
+    expect(r([0.4, 0.4, 0.8, 0.4, 0.9, 0.4, 0.7, 0.4])!.title).toBe("Rain until at least 9:30 PM");
+    expect(r([0.4, 0.4, 0, 0, 1.1, 1.1, 0, 0])!).toMatchObject({ title: "Light rain until 8 PM", over: "Over by 9 PM" });
+    expect(r([0, 0.4, 0, 0, 1.1, 0.5, 0, 0])!).toMatchObject({ title: "Rain 8:30 to 9 PM", starts: "Starts about 7:45 PM", over: "Over by 9 PM" });
+    expect(r([0.4, 0.4, 5, 0, 0, 0, 0, 0])!.title).toBe("Heavy rain 8 to 8:15 PM");
+  });
   it("says dry only as far as it knows, an hour at least", () => {
     expect(r([0, 0, 0, 0, 0, 0])!.title).toBe("Dry until at least 9 PM");
     expect(r([0, 0, 0, 0, 0, null, 5])!.title).toBe("Dry until at least 8:45 PM");
@@ -290,12 +297,21 @@ describe("windLine", () => {
   };
   const mph = (v: number) => v / 2.236936;
   it("matches the picture", () => {
-    expect(w(9.6, { gust10: (h) => mph(h < 18 ? 28 : 12) })).toEqual(["Breezy until 6 PM", "West wind, gusts to 28 mph"]);
+    expect(w(9.6, { gust10: (h) => mph(h <= 18 ? 28 : 12) })).toEqual(["Breezy until 6 PM", "West wind, gusts to 28 mph"]);
+  });
+  it("knows which hour a gust belongs to", () => {
+    // The strongest of the hour before 6 PM (Google: of the hour from 6 PM on); this hour's own gusts are in the next figure.
+    const gust10 = (h: number) => mph(h === 18 ? 35 : h === 9 ? 60 : 5);
+    expect(w(9.6, { gust10 })).toEqual(["Windy from 5 to 6 PM", "West wind, gusts to 35 mph"]);
+    const f = forecast({ now: MIDNIGHT + 10 * HOUR, source: "google", hourly: { gust10 } });
+    expect(plain(windLine(f, say(10))!.title)).toBe("Windy from 6 to 7 PM");
+    // Steady wind is a reading at its time.
+    expect(w(9, { gust10: () => null, wind10: (h) => mph(h >= 13 && h < 18 ? 27 : 5) })![0]).toBe("Windy from 1 to 6 PM");
   });
   it("covers later, all day and light wind", () => {
-    expect(w(9, { gust10: (h) => mph(h >= 13 && h < 18 ? 35 : 12) })).toEqual(["Windy from 1 to 6 PM", "West wind, gusts to 35 mph"]);
+    expect(w(9, { gust10: (h) => mph(h > 13 && h <= 18 ? 35 : 12) })).toEqual(["Windy from 1 to 6 PM", "West wind, gusts to 35 mph"]);
     expect(w(9, { gust10: () => mph(50) })![0]).toBe("Very windy for the rest of the day");
-    expect(w(9, { gust10: (h) => mph(h >= 20 ? 25 : 12) })![0]).toBe("Breezy from 8 PM");
+    expect(w(9, { gust10: (h) => mph(h > 20 ? 25 : 12) })![0]).toBe("Breezy from 8 PM");
     expect(w(9, {})).toEqual(["Light wind for the rest of the day", "West wind, gusts to 11 mph"]);
   });
   it("does without gusts, or a direction that holds", () => {
@@ -305,7 +321,7 @@ describe("windLine", () => {
     expect(w(9, { gust10: () => null, wind10: (h) => (h === 15 ? null : 3) })).toBeNull();
   });
   it("speaks Spanish and km/h", () => {
-    expect(w(9.6, { gust10: (h) => (h < 18 ? 12 : 4) }, { t: es, units: UNIT_PRESETS.metric })).toEqual(["Viento moderado hasta las 6 p. m.", "Viento del oeste, ráfagas de hasta 43 km/h"]);
+    expect(w(9.6, { gust10: (h) => (h <= 18 ? 12 : 4) }, { t: es, units: UNIT_PRESETS.metric })).toEqual(["Viento moderado hasta las 6 p. m.", "Viento del oeste, ráfagas de hasta 43 km/h"]);
   });
 });
 
@@ -507,7 +523,7 @@ describe("a few hundred odd forecasts", () => {
         for (const x of Q.filter((y) => y.from < to && y.to > from)) expect(x.mm ?? 0, `${where}: wet quarter called dry`).toBeLessThan(0.1);
         return over;
       };
-      const endOfDay = all.concat(H.time.map((x) => x * 1000)).filter((x) => x > now && !today(x)).sort((a, b) => a - b)[0] ?? spans.at(-1)!.to;
+      const endOfDay = all.concat(H.time.map((x) => x * 1000)).filter((x) => x > now && !today(x)).sort((a, b) => a - b)[0] ?? H.time.at(-1)! * 1000 + HOUR;
 
       // Everything said, in both languages: whole, plain sentences.
       const say2 = (t: Say["t"]) => {
@@ -577,7 +593,7 @@ describe("a few hundred odd forecasts", () => {
           const [, down, n, time] = /^(Down to )?(-?\d+)° by (.+?)\.?$/.exec(rest.join(" "))!;
           const x = when(time!, (y) => H.time.includes(y / 1000) && tempAt(y) === Number(n));
           expect(tempAt(x), `${where}: ${quiet}`).toBe(Number(n));
-          const between = H.time.map((y) => y * 1000).filter((y) => y > now && y <= until).map(tempAt);
+          const between = H.time.map((y) => y * 1000).filter((y) => y > now && y <= (night ? until + 2 * HOUR : until)).map(tempAt);
           expect(Number(n), `${where}: ${quiet}`).toBe(down ? Math.min(...between) : Math.max(...between));
         }
       }
@@ -596,7 +612,8 @@ describe("a few hundred odd forecasts", () => {
           if (upTo < 0) upTo = Q.length;
           const most = Math.max(...Q.slice(0, upTo).map((x) => x.mm!));
           const force = (mm: number) => (mm >= 2 ? "heavy" : mm >= 0.6 ? "moderate" : "light");
-          if (words === "Light" || words === "Heavy") expect(force(most), `${where}: ${rain.title}`).toBe(words.toLowerCase());
+          const heavy = /^Heavy/.test(rain.title);
+          expect(heavy, `${where}: ${rain.title}`).toBe(force(most) === "heavy");
           const tail = rain.title.replace(/^.*?(rain or snow|rain|snow) /i, "");
           const runs = Q.slice(0, upTo).flatMap((x, a) => Q.slice(a, upTo).map((y) => [x.from, y.to] as const));
           const said = runs.filter(([a, b]) => {
@@ -605,8 +622,14 @@ describe("a few hundred odd forecasts", () => {
             return tail === hourSpan(f.timezone, a, b, en) || (tail === `from ${atHour(f.timezone, a, en)}` && b === Q[upTo - 1]!.to);
           });
           // The night the clocks go back, one reading can be two moments: one of them must fit.
-          const fits = said.some(([a, b]) => Q.filter((x) => x.from >= a && x.to <= b).every((x) => force(x.mm!) === force(most) && x.mm! >= 0.1));
+          const fits = said.some(([a, b]) => {
+            const inside = Q.filter((x) => x.from >= a && x.to <= b).map((x) => x.mm!);
+            const top = force(Math.max(...inside));
+            return inside.every((x) => x >= 0.1 && (!heavy || force(x) === "heavy")) && (/^Light/.test(rain.title) ? top === "light" : /^(Rain|Snow)/.test(rain.title) ? top === "moderate" : true);
+          });
           expect(fits, `${where}: ${rain.title}`).toBe(true);
+          // Raining now: it says so, unless it tells of something heavy to come.
+          if (Q[0]!.mm! >= 0.1 && !heavy) expect(rain.title, where).toMatch(/ until /);
           if (rain.over) {
             count("over");
             const end = when(rain.over.replace("Over by ", ""), (x) => Q.every((y) => y.from < x || (y.mm ?? 0) < 0.1));
@@ -643,7 +666,7 @@ describe("a few hundred odd forecasts", () => {
           if (seven != null) {
             const ok = { clear: [0, 1], cloudy: [3], foggy: [45, 48], rain: null, snow: null }[morning[1]!];
             if (ok) expect(ok, `${where}: ${hours}`).toContain(H.code[seven]);
-            else expect(H.precip[seven]!, `${where}: ${hours}`).toBeGreaterThanOrEqual(0.1);
+            else expect((H.precip[seven] ?? 0) >= 0.1 || (H.snowfall[seven] ?? 0) >= 0.07, `${where}: ${hours}`).toBe(true);
           }
         }
       }
@@ -673,12 +696,22 @@ describe("a few hundred odd forecasts", () => {
       const wind = windLine(f, s);
       if (wind) {
         count("wind");
-        const xs = H.time.map((_, i) => i).filter((i) => H.time[i]! * 1000 > now - HOUR && H.time[i]! * 1000 <= endOfDay);
-        const gusts = xs.map((i) => H.gust10[i]).filter((x): x is number => x != null);
-        const most = Math.max(...(/usts to/.test(wind.detail!) ? gusts : xs.map((i) => H.wind10[i] ?? 0)));
+        // Each gust with the hour it was the strongest of; steady wind from its reading on.
+        const gusty = /usts to/.test(wind.detail!);
+        const early = gusty && f.source !== "google" ? HOUR : 0;
+        const xs = H.time.map((x, i) => ({ from: x * 1000 - early, v: (gusty ? H.gust10 : H.wind10)[i], steady: H.wind10[i] ?? 0 })).filter((x) => x.from + HOUR > now && x.from < endOfDay);
+        const most = Math.max(...xs.map((x) => x.v!));
+        const tail = wind.title.replace(/^(Light wind|Breezy|Windy|Very windy) /, "");
+        const step = ["Light", "Breezy", "Windy", "Very"].findIndex((x) => wind.title.startsWith(x));
+        const strength = (x: (typeof xs)[number]) => Math.max((gusty ? [8.9, 13.4, 20.1] : [6.7, 11.2, 17.9]).filter((y) => x.v! >= y).length, [6.7, 11.2, 17.9].filter((y) => x.steady >= y).length);
+        expect(Math.max(...xs.map(strength)), `${where}: ${wind.title}`).toBe(step);
+        const u = (x: number) => atHour(f.timezone, x, en);
+        const stretch = xs.flatMap((x, a) => xs.slice(a).map((y) => [x.from, y.from + HOUR] as const)).filter(([a, b]) =>
+          tail === "for the rest of the day" ? a <= now && b >= endOfDay : b >= endOfDay ? tail === `from ${u(a)}` : a <= now ? tail === `until ${u(b)}` : tail === hourSpan(f.timezone, a, b, en, { from: true }),
+        );
+        expect(stretch.some(([a, b]) => xs.filter((x) => x.from >= a && x.from < b).every((x) => strength(x) === step)), `${where}: ${wind.title}`).toBe(true);
         const shown = Number(/(\d+)\D*$/.exec(wind.detail!.replace(/km\/h|mph/, ""))![1]);
         expect(shown, `${where}: ${wind.detail}`).toBe(Math.round(most * (units.wind === "mph" ? 2.236936 : 3.6)));
-        if (/^Light/.test(wind.title)) expect(most, where).toBeLessThan(8.9);
       }
       const sun = sunLine(f, s);
       if (sun) {
