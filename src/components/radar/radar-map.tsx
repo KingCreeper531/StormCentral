@@ -101,6 +101,10 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
   const picked = (kind: SelectionKind) => (selection?.kind === kind ? selection.id : null);
   // The arrows are projected tracks too: "Projected storm tracks" in Layers hides both.
   const marks = broadcasting || !radar.showTracks ? NO_MARKS : opening.marks;
+  const arrows = useMemo(() => new Set(marks.flatMap((m) => m.cell ?? [])), [marks]);
+  // The storms' words keep off the reports' signs, the spotters' as well as the official ones.
+  const posts = COMMUNITY_ENABLED && layers.showReports ? d.posts : null;
+  const signs = useMemo(() => [...(radar.showStormReports ? d.lsrList : []), ...(posts ?? [])], [radar.showStormReports, d.lsrList, posts]);
   return (
     <MapView center={loc} zoom={product.isSite ? 7.5 : 6} allow3d controls={broadcasting} onViewChange={d.setBbox} onReady={onReady}>
       {radar.satelliteMap && <SatelliteMapLayer />}
@@ -127,7 +131,7 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
         <StormPathLayer alerts={d.alerts.national.data?.alerts ?? []} selectedId={picked("alert")} now={now} timeZone={timeZone} except={marks.length ? opening.lead?.id : undefined} />
       )}
       {layers.showSites && <SitesLayer selected={product.site?.icao ?? null} onSelect={(icao) => d.setRadar({ source: "site", site: icao })} />}
-      {layers.showCells && <StormCellsLayer cells={d.cellList} selectedId={picked("cell")} onSelect={(id) => onSelect("cell", id)} />}
+      {layers.showCells && <StormCellsLayer arrows={arrows} cells={d.cellList} selectedId={picked("cell")} onSelect={(id) => onSelect("cell", id)} />}
       {radar.showStormReports && <StormReportsLayer reports={d.lsrList} now={now} hours={LSR_HOURS} selectedId={picked("lsr")} onSelect={(id) => onSelect("lsr", id)} storms={marks} />}
       {COMMUNITY_ENABLED && layers.showReports && (
         <ReportsLayer posts={d.posts} now={now} official={radar.showStormReports ? d.lsrList : undefined} selectedId={picked("post")} onSelect={(id) => onSelect("post", id)} storms={marks} />
@@ -149,7 +153,7 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
       )}
       {radar.showRings && <RangeRingsLayer center={product.site ?? loc} step={radar.ringStep} unit={fmt.units.distance} spokes={radar.ringSpokes} />}
       {measuring && <MeasureTool cells={d.cellList} onClose={onStopMeasuring} />}
-      {marks.length > 0 && <StormMarksLayer marks={marks} place={loc} now={opening.marksAt} area={opening.lead?.geometry} padding={padding} avoid={radar.showStormReports ? d.lsrList : undefined} />}
+      {marks.length > 0 && <StormMarksLayer marks={marks} place={loc} now={opening.marksAt} area={opening.lead?.geometry} padding={padding} avoid={signs} />}
       <UserMarker lat={loc.lat} lon={loc.lon} storms={marks} />
       <OwnDrawing />
       <LiveDrawingLayer />

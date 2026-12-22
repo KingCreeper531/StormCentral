@@ -82,6 +82,7 @@ export function stormMarks(lines: readonly TrackLine[], place: LatLon, now: numb
     const { lat, lon } = stormPosition(l.storm, place, now);
     return {
       id: l.id,
+      cell: l.storm.id,
       kind: l.kind,
       scan: { lat: l.storm.lat, lon: l.storm.lon },
       now: { lat, lon },

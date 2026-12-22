@@ -104,7 +104,7 @@ export function ReportsLayer({
             id: top.id,
             ids: JSON.stringify(ids),
             icon: tileId(spec),
-            scale: 1 + 0.05 * top.severity,
+            scale: 1 + 0.02 * top.severity,
             z: top.z,
             opacity: 1 - 0.45 * Math.min(1, top.ageMin / FADE_MIN),
           },
