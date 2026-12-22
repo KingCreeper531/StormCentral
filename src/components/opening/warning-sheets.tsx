@@ -89,7 +89,7 @@ function WhatToDoBody({ alert, model: m }: { alert: WeatherAlert; model: Opening
                     </b>
                     <span className="block text-pretty">{x.instructionLine}</span>
                   </span>
-                  <ChevronRight className="size-[18px] shrink-0 text-ink-2" aria-hidden />
+                  <ChevronRight className="size-[1.125rem] shrink-0 text-ink-2" aria-hidden />
                 </button>
               </li>
             ))}

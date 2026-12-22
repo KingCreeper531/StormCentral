@@ -61,7 +61,7 @@ export function WarningSlab({
   // The time stands at the end of the line, or under the name when they don't fit side by side.
   const title = (
     <>
-      <Siren className="size-[19px] shrink-0" aria-hidden />
+      <Siren className="size-[1.1875rem] shrink-0" aria-hidden />
       <span className="flex min-w-0 flex-1 flex-wrap gap-x-2 leading-5">
         <span className={cn("min-w-0 grow text-[0.96875rem] font-[650] break-words", bar && "@xl:grow-0")}>{w.name}</span>
         {w.until && <span className={cn("text-[0.90625rem] font-medium", bar && "@xl:ml-1")}>{w.until}</span>}

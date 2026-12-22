@@ -43,7 +43,7 @@ export function AlertRow({ row, inline = false, onPress, pressLabel, className }
           {t("Read it")}
         </button>
       ) : (
-        <ChevronRight className="size-[18px] shrink-0 opacity-85 print:hidden" aria-hidden />
+        <ChevronRight className="size-[1.125rem] shrink-0 opacity-85 print:hidden" aria-hidden />
       )}
       {row.level && <PrintedText alert={row.alert} className="mt-0 basis-full" />}
     </div>

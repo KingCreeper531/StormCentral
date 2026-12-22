@@ -198,7 +198,7 @@ export function CheckLine({ model: m, className }: { model: Pick<Model, "opening
   const Icon = noWarnings ? ShieldCheck : notice?.about === "uncovered" ? Globe : Clock;
   return (
     <div className={cn("flex items-start gap-2.5 border-t border-line py-2.5 text-[0.90625rem] leading-[1.1875rem] md:pt-[13px] md:pb-3.5", className)}>
-      <Icon className="mt-2 size-[21px] shrink-0" aria-hidden />
+      <Icon className="mt-2 size-[1.3125rem] shrink-0" aria-hidden />
       <p className="min-w-0 break-words">
         <b className="block font-semibold">{line.title}</b>
         <span className="text-ink-2">{line.detail}</span>
