@@ -53,7 +53,7 @@ export function UnknownNote({ model: m, size = "full", className }: { model: Mod
   );
   if (bar)
     return (
-      <section aria-label={n.title} className={cn("on-frame flex flex-wrap items-center gap-x-6 gap-y-2.5 px-4 py-3", className)}>
+      <section aria-label={n.title} className={cn("on-frame flex flex-wrap items-center gap-x-6 gap-y-2.5 py-3", PAD, className)}>
         <div className="flex min-w-0 grow basis-64 items-start gap-3">
           <TriangleAlert className="size-6 shrink-0 text-est" aria-hidden />
           <div className="min-w-0">
@@ -144,7 +144,7 @@ export function StormLead({
   );
   if (size === "bar")
     return (
-      <section aria-label={t("Storm on its way")} className={cn("on-frame relative flex flex-wrap items-center gap-x-6 gap-y-2.5 px-4 py-2.5", className)}>
+      <section aria-label={t("Storm on its way")} className={cn("on-frame relative flex flex-wrap items-center gap-x-6 gap-y-2.5 py-2.5", PAD, className)}>
         <div className="flex min-w-0 grow basis-64 items-start gap-3">
           {warned ? <Siren className="mt-0.5 size-5 shrink-0 text-est" aria-hidden /> : <StormMarkIcon kind={m.tracks.find((l) => l.storm === s.storm)?.kind ?? "rain"} size={24} className="shrink-0" />}
           <div className="min-w-0">
