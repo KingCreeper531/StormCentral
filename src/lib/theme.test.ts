@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_LOCATION } from "@/store/app-store";
-import { computedToHex, FRAME_COLOR, sunTheme, THEME_BOOT_SCRIPT } from "./theme";
+import { computedToHex, FRAME_COLOR, paletteOf, sunTheme, THEME_BOOT_SCRIPT } from "./theme";
 
 /** Runs the pre-paint boot script against a stand-in document and storage; returns <html>'s state. */
 function boot(stored: Record<string, unknown>, search = "") {
@@ -25,14 +25,22 @@ describe("THEME_BOOT_SCRIPT", () => {
   });
 
   it("leaves the font alone for other themes, and for no theme", () => {
-    expect(boot(withTheme({ base: "light", colors: { canvas: "#ffffff" } })).dataset).toEqual({ theme: "light", custom: "" });
+    expect(boot(withTheme({ base: "light", colors: { canvas: "#ffffff" } })).dataset).toEqual({ theme: "light", custom: "light" });
     expect(boot({}).dataset).toEqual({ theme: "dark" });
   });
 
   it("marks a theme that sets colours, so its frame is right from the first paint, and not one that sets none", () => {
-    expect(boot(withTheme({ base: "dark", colors: { "surface-1": "#282a36" } })).dataset.custom).toBe("");
+    expect(boot(withTheme({ base: "dark", colors: { "surface-1": "#282a36" } })).dataset.custom).toBe("dark");
     expect(boot(withTheme({ base: "light", colors: {}, sky: "vivid" })).dataset).not.toHaveProperty("custom");
     expect(boot(withTheme({ base: "light", colors: { ink: "red" } })).dataset).not.toHaveProperty("custom");
+  });
+
+  it("agrees with the app on whether a theme's own colours are dark or light, in every way to write them", () => {
+    const COLORS = [undefined, "#282a36", "#f8f8f2", "#fff", "#fffc", "#222", "#4c4f69", "#eff1f5ff", "#073642"];
+    for (const base of ["dark", "light"] as const)
+      for (const surface of COLORS)
+        for (const ink of COLORS)
+          expect(boot(withTheme({ base, colors: { accent: "#ff0000", ...(surface && { "surface-1": surface }), ...(ink && { ink }) } })).dataset.custom, `${base} ${surface} ${ink}`).toBe(paletteOf(surface, ink, base));
   });
 
   describe("a theme that follows the sun", () => {
@@ -81,6 +89,23 @@ describe("THEME_BOOT_SCRIPT", () => {
     expect(boot(setting("dark")).bar).toBe(FRAME_COLOR.dark);
     expect(boot(withTheme({ base: "dark", colors: { "surface-1": "#282a36", ink: "#f8f8f2" } })).bar).toBe("#282a36");
     expect(boot(withTheme({ base: "light", colors: { "surface-1": "#ffffff", ink: "#111111" } })).bar).toBe("#111111");
+    expect(boot(withTheme({ base: "light", colors: { "surface-1": "#eff1f5", ink: "#4c4f69" } })).bar).toBe("color-mix(in srgb, #4c4f69 45%, #000000)");
+  });
+});
+
+describe("paletteOf", () => {
+  it("goes by the theme's own colours, not by the half of the day", () => {
+    for (const theme of ["dark", "light"] as const) {
+      expect(paletteOf("#282a36", "#f8f8f2", theme)).toBe("dark");
+      expect(paletteOf("#fbf9f4", "#1d1b17", theme)).toBe("light");
+      expect(paletteOf("#eff1f5", "#4c4f69", theme)).toBe("soft");
+    }
+  });
+  it("takes the built-in theme for what is left out", () => {
+    expect(paletteOf(undefined, undefined, "dark")).toBe("dark");
+    expect(paletteOf(undefined, undefined, "light")).toBe("light");
+    expect(paletteOf("#1e1e2e", undefined, "dark")).toBe("dark");
+    expect(paletteOf(undefined, "#5c5f77", "light")).toBe("soft");
   });
 });
 

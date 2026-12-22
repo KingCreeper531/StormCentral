@@ -77,7 +77,7 @@ The menu, the top bars, the storm column, the bars over the map and the
 quiet-day column take their colours from these slots too; there is nothing
 extra to set:
 
-| Part of the app | In a dark theme | In a light theme |
+| Part of the app | With light text on dark | With dark text on light |
 | --- | --- | --- |
 | Menu, bars and storm column | `surface-1` | `ink` |
 | Selected or raised in them | `surface-3` | `ink` with a little `surface-1` |
@@ -85,12 +85,17 @@ extra to set:
 | Text in them | `ink`, and `ink-2` with a little `ink` | `surface-1`, and `surface-1` with some `ink` |
 | Current tab's icon | `accent` | Storm Central's yellow |
 | Estimated times | `caution` with a little `ink` | Storm Central's yellow |
-| Quiet-day column | a little `accent` in `surface-1`, text in `ink` and `ink-2` | the same |
+| Quiet-day column | a little `series-1` in `surface-1`, text in `ink` and `ink-2` | the same |
 
 - Use solid colours for `surface-1` and `ink`: the page scrolls behind the bars.
 - Text needs a contrast of at least 4.5:1: `ink` and `ink-2` on `surface-1` and
-  `surface-3`. In a light theme the bars are your `ink`, so a dark `ink` works
-  best.
+  `surface-3`. In a light theme the bars are your `ink`; one paler than about
+  `#333333` is darkened there.
+- `series-1` tints the quiet-day column: left out, it's the built-in blue,
+  whatever your `accent` is.
+- With `"base": "auto"` the bars go by your own `surface-1` and `ink`, so one
+  set of colours looks the same by day and at night. Set every slot then: what
+  you leave out changes with the sun.
 - The browser's bar and the Android status bar follow the menu's colour.
 - The red and orange of act-now warnings are the same in every theme, and so
   are the radar, warning and outlook colours on the maps.

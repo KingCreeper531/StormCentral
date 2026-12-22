@@ -5,8 +5,8 @@ import { vividSkyGradient } from "@/components/background/sky";
 import type { SkyPhase } from "./astro/sun";
 import type { Scene } from "./weather/wmo";
 import { FEATURED_THEMES } from "./addons/featured";
-import { themeVars } from "./addons/manifest";
-import { FRAME_COLOR } from "./theme";
+import { THEME_SLOTS, themeVars } from "./addons/manifest";
+import { FRAME_COLOR, paletteOf } from "./theme";
 
 /*
  * Reads the colours out of globals.css itself and works them out as the
@@ -65,17 +65,34 @@ const contrast = (a: Rgb, b: Rgb) => {
 
 const featured = (name: string) => FEATURED_THEMES.find((t) => t.name === name)!;
 
+const PALETTES = {
+  dark: block(':root[data-custom="dark"]'),
+  light: block(':root:is([data-custom="light"], [data-custom="soft"])'),
+  soft: { ...block(':root:is([data-custom="light"], [data-custom="soft"])'), ...block(':root[data-custom="soft"]') },
+};
+
 /** The variables on <html> with a theme add-on in use: its own win over everything, and `data-custom` adds the worked-out ones. */
 function withAddon(base: "dark" | "light", colors: Vars): Vars {
   const own = Object.fromEntries(Object.entries(colors).filter(([k]) => k.startsWith("--color-")));
-  return { ...(base === "light" ? LIGHT : DARK), ...(Object.keys(own).length > 0 && { ...block(":root[data-custom]"), ...block(`:root[data-custom][data-theme="${base}"]`) }), ...own };
+  return { ...(base === "light" ? LIGHT : DARK), ...(Object.keys(own).length > 0 && { ...block(":root[data-custom]"), ...PALETTES[paletteOf(own["--color-surface-1"], own["--color-ink"], base)] }), ...own };
 }
 
 const THEMES: [string, Vars][] = [["built-in dark", DARK], ["built-in light", LIGHT]];
 for (const theme of FEATURED_THEMES) {
   // A theme that follows the sun is shown both ways.
   for (const base of theme.followSun ? (["dark", "light"] as const) : [theme.base]) THEMES.push([`${theme.name}, ${base}`, withAddon(base, themeVars(theme))]);
+  // Somebody's add-on may follow the sun with one palette for day and night: every slot set, over the other built-in theme.
+  if (theme.followSun) continue;
+  const whole = themeVars({ colors: Object.fromEntries(THEME_SLOTS.map((s) => [s, theme.colors[s] ?? (theme.base === "light" ? LIGHT : DARK)[`--color-${s}`]!])) });
+  THEMES.push([`${theme.name}'s colours in the ${theme.base === "light" ? "night" : "day"}`, withAddon(theme.base === "light" ? "dark" : "light", whole)]);
 }
+// Well-known light palettes with a paler text colour than any theme that ships: 4.5:1 on their own pages, as the guide asks.
+for (const [name, colors] of [
+  ["Catppuccin Latte", { "surface-1": "#eff1f5", "surface-2": "#e6e9ef", "surface-3": "#dce0e8", ink: "#4c4f69", "ink-2": "#5c5f77" }],
+  ["Rose Pine Dawn", { "surface-1": "#fffaf3", "surface-2": "#faf4ed", "surface-3": "#f2e9e1", ink: "#575279", "ink-2": "#625d85" }],
+  ["Solarized Light as published", { "surface-1": "#fdf6e3", "surface-2": "#f7f0dc", "surface-3": "#eee8d5", ink: "#586e75", "ink-2": "#586e75" }],
+] as const)
+  THEMES.push([name, withAddon("light", themeVars({ colors }))]);
 
 /** Text, then what it stands on. */
 const TEXT: [string, string][] = [

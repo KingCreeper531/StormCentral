@@ -163,7 +163,8 @@
   --on-frame-go: #3ecf6e;
   --on-frame-caution: #fab219;
   --on-frame-nogo: #ff8086;
-  /* Red on a deep blue sky needs some of the text colour to read. */
+  /* Red on a deep blue sky, and amber on a pale one, need some of the text colour to read. */
+  --on-sky-caution: color-mix(in srgb, var(--color-caution) 70%, var(--color-sky-ink));
   --on-sky-nogo: color-mix(in srgb, var(--color-nogo) 70%, var(--color-sky-ink));
 
   /* Sizes of the fixed frame, consumed by layouts and sheets. They include the
@@ -297,11 +298,13 @@
 /*
  * Theme add-ons only know the older slots (lib/addons/manifest.ts), so their
  * frame and sky are worked out from those. `data-custom` is on <html> while
- * the theme in use sets any colour (the boot script and applyCustomVars in
- * lib/theme.ts); the Sky theme sets none and keeps the navy frame. Mixed in
- * sRGB so the unit test can work out the same numbers.
+ * the theme in use sets any colour (the boot script and markPalette in
+ * lib/theme.ts); the Sky theme sets none and keeps the navy frame. It says
+ * what the theme's own colours are, dark or light: one that follows the sun
+ * with the same colours all day is not what `data-theme` says. Mixed in sRGB
+ * so the unit test can work out the same numbers.
  */
-:root[data-custom][data-theme="dark"] {
+:root[data-custom="dark"] {
   --color-frame: var(--color-surface-1);
   --color-frame-2: var(--color-surface-3);
   --color-frame-line: var(--color-line-strong);
@@ -320,17 +323,23 @@
   --on-frame-caution: var(--color-caution);
   --on-frame-nogo: var(--color-nogo);
 }
-:root[data-custom][data-theme="light"] {
+:root:is([data-custom="light"], [data-custom="soft"]) {
   --color-frame: var(--color-ink);
-  --color-frame-2: color-mix(in srgb, var(--color-ink) 86%, var(--color-surface-1));
-  --color-frame-line: color-mix(in srgb, var(--color-ink) 74%, var(--color-surface-1));
+  --color-frame-2: color-mix(in srgb, var(--color-frame) 86%, var(--color-surface-1));
+  --color-frame-line: color-mix(in srgb, var(--color-frame) 74%, var(--color-surface-1));
   --color-frame-ink: var(--color-surface-1);
-  --color-frame-ink-2: color-mix(in srgb, var(--color-surface-1) 72%, var(--color-ink));
+  --color-frame-ink-2: color-mix(in srgb, var(--color-surface-1) 72%, var(--color-frame));
   /* frame-mark and est stay the built-in yellow. */
   --color-sky: color-mix(in srgb, var(--color-series-1) 14%, var(--color-surface-1));
   --color-sky-line: color-mix(in srgb, var(--color-ink) 22%, var(--color-sky));
   --color-sky-ink: var(--color-ink);
   --color-sky-ink-2: var(--color-ink-2);
+}
+/* A mid-grey or mid-blue text colour reads on the page, but not on the quiet-day blue, nor small text on it as a bar. */
+:root[data-custom="soft"] {
+  --color-frame: color-mix(in srgb, var(--color-ink) 45%, #000000);
+  --color-sky-ink: color-mix(in srgb, var(--color-ink) 75%, #000000);
+  --color-sky-ink-2: color-mix(in srgb, var(--color-ink-2) 75%, #000000);
 }
 /* Radar's own colours: the built-in ones are picked for navy. */
 :root[data-custom] {
@@ -453,6 +462,7 @@ select option {
   --color-ink-2: var(--color-sky-ink-2);
   --color-ink-3: var(--color-sky-ink-2);
   --color-accent: var(--color-sky-ink);
+  --color-caution: var(--on-sky-caution);
   --color-nogo: var(--on-sky-nogo);
   background-color: var(--color-sky);
   color: var(--color-sky-ink);
