@@ -3,6 +3,8 @@
 import { useEffect, useRef } from "react";
 import { useOpening, type OpeningModel } from "@/hooks/use-opening";
 import { announceNew, type Said } from "@/lib/opening-tracks";
+import { useAppStore } from "@/store/app-store";
+import { useWarningSheet } from "./sheet-store";
 import { WarningSheets } from "./warning-sheets";
 
 /** For the whole visit, so changing pages or places doesn't say the same warning again. */
@@ -59,7 +61,11 @@ function Announcer({ model: { opening: o, place, say } }: { model: OpeningModel 
 
 /** What the opening needs once per window, on every page: the warning sheets, and the voice for screen readers. Lives in the app shell. */
 export function OpeningHost() {
-  const model = useOpening({ estimate: false });
+  // The full text leaves out its own arrival time where the page has one from radar: then it needs the page's storm
+  // tracking (the same answer, nothing more is asked for). Not where someone hid that from Daily.
+  const reading = useWarningSheet((s) => s.view?.kind === "read");
+  const hidden = useAppStore((s) => s.mode === "daily" && s.dailyLayout.some((x) => x.id === "storms" && x.hidden));
+  const model = useOpening({ estimate: reading && !hidden });
   return (
     <>
       <Announcer model={model} />
