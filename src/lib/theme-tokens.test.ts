@@ -65,7 +65,7 @@ const featured = (name: string) => FEATURED_THEMES.find((t) => t.name === name)!
 /** The variables on <html> with a theme add-on in use: its own win over everything, and `data-custom` adds the worked-out ones. */
 function withAddon(base: "dark" | "light", colors: Vars): Vars {
   const own = Object.fromEntries(Object.entries(colors).filter(([k]) => k.startsWith("--color-")));
-  return { ...(base === "light" ? LIGHT : DARK), ...(Object.keys(own).length > 0 && block(`:root[data-custom][data-theme="${base}"]`)), ...own };
+  return { ...(base === "light" ? LIGHT : DARK), ...(Object.keys(own).length > 0 && { ...block(":root[data-custom]"), ...block(`:root[data-custom][data-theme="${base}"]`) }), ...own };
 }
 
 const THEMES: [string, Vars][] = [["built-in dark", DARK], ["built-in light", LIGHT]];
@@ -120,6 +120,20 @@ describe.each(THEMES)("%s", (_name, vars) => {
       expect(contrast(at("accent"), at(surface)), `accent on ${surface}`).toBeGreaterThanOrEqual(3);
       for (const s of STATUS) expect(contrast(at(s), at(surface)), `${s} on ${surface}`).toBeGreaterThanOrEqual(3);
     }
+  });
+
+  // Radar's bar and cards have a few colours of their own.
+  it.each([
+    ["--bar-warn-ink", "--color-frame", 4.5],
+    ["--bar-urgent-ink", "--color-frame", 4.5],
+    ["--bar-warn", "--color-frame", 3],
+    ["--bar-urgent", "--color-frame", 3],
+    ["--bar-scan", "--color-frame", 3],
+    ["--color-frame-ink", "--map-card", 4.5],
+    ["--color-frame-ink-2", "--map-card", 4.5],
+    ["--color-frame-ink", "--map-card-on", 4.5],
+  ])("%s on %s reads", (mark, ground, least) => {
+    expect(contrast(color(`var(${mark})`, vars), color(`var(${ground})`, vars))).toBeGreaterThanOrEqual(least);
   });
 
   it("keeps the act-now red and orange", () => {

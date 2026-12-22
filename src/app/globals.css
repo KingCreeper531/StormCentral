@@ -130,6 +130,7 @@
   --overlay-bg: rgb(255 255 255 / 0.94);
   --map-card: var(--color-frame);
   --map-card-line: var(--color-frame);
+  --map-card-on: var(--color-frame-2);
   --map-icon-filter: none;
   --moon-dark: #3b4048;
   --moon-lit: #fbf6e3;
@@ -141,6 +142,14 @@
   /* Radar's cards over the map (the `map-card` utility): the frame, a step lighter with an edge on a dark map. */
   --map-card: color-mix(in srgb, var(--color-frame-2) 75%, var(--color-frame));
   --map-card-line: color-mix(in srgb, var(--color-frame-ink-2) 25%, var(--color-frame-2));
+  /* The chosen product on such a card. */
+  --map-card-on: #33497a;
+  /* Radar's time bar: a scan's block, and the line and the words of the warning that leads (red, then orange). */
+  --bar-scan: #8fa6cf;
+  --bar-warn: #ef3350;
+  --bar-warn-ink: #ffa9b6;
+  --bar-urgent: #f2762a;
+  --bar-urgent-ink: #ffbf94;
   --map-icon-filter: invert(1) opacity(0.8);
   /* Moon phase disc: shadowed and lit parts. */
   --moon-dark: var(--color-surface-3);
@@ -318,6 +327,15 @@
   --color-sky-line: color-mix(in srgb, var(--color-ink) 22%, var(--color-sky));
   --color-sky-ink: var(--color-ink);
   --color-sky-ink-2: var(--color-ink-2);
+}
+/* Radar's own colours: the built-in ones are picked for navy. */
+:root[data-custom] {
+  --map-card-on: color-mix(in srgb, var(--color-frame-2) 80%, var(--color-frame-ink-2));
+  --bar-scan: color-mix(in srgb, var(--color-frame-ink-2) 80%, var(--color-frame));
+  --bar-warn: color-mix(in srgb, var(--color-warn) 68%, var(--color-frame-ink));
+  --bar-warn-ink: color-mix(in srgb, var(--color-warn) 38%, var(--color-frame-ink));
+  --bar-urgent: color-mix(in srgb, var(--color-urgent) 68%, var(--color-frame-ink));
+  --bar-urgent-ink: color-mix(in srgb, var(--color-urgent) 38%, var(--color-frame-ink));
 }
 
 html,
