@@ -35,8 +35,9 @@ Remove these wherever they appear:
 
 | Token | Use |
 |---|---|
-| `bg-canvas` `#000` | Page background |
-| `bg-surface-1` | Panels (`surface` utility, or the `<Panel>` component) |
+| `bg-page` | The page itself: one flat surface, the same as `surface-1`, so dialogs and pages match |
+| `bg-canvas` | Behind maps and the workstation's panels |
+| `bg-surface-1` | Boxes that need an edge (`surface` utility, or the `<Panel>` component): dialogs, menus, cards over a map |
 | `bg-surface-2` | Inputs, segmented control track, hovered rows, secondary buttons |
 | `bg-surface-3` | Selected/pressed state, meter tracks |
 | `border-line` / `border-line-strong` | Hairlines (1 px) / emphasised hairlines |
@@ -74,6 +75,8 @@ Rules:
 
 **System bars.** The browser's `theme-color` and the Android clock take the colour that is really at the top of the window (`setEdges` in `src/lib/theme.ts`, set by the shell). A page with the sky at its top calls `useFrameTone("sky")`.
 
+**The live sky.** Only themes with `sky: "vivid"` (Sky) draw the animated weather (`<WeatherBackground>`, which is a no-op in every other theme and never part of the server's HTML). There, `page-section` becomes a card on it and `page-head` a veil; in every other theme both are plain. Use `useVividSky()` in code or the `vivid:` variant in classes for anything else that has to differ. On paper there is no sky.
+
 ### 3.2 Layout variables
 
 | Variable | Meaning |
@@ -86,15 +89,17 @@ Rules:
 
 The body is padded by `--rail-w`, so content in the page's flow needs nothing. Fixed elements that shouldn't lie under the rail use `left-[var(--rail-w)]`.
 
-Utilities: `surface`, `overlay`, `label` (12 px caption, ink-3), `tabular`, `skeleton`, `no-scrollbar`. The `pointer-coarse:` variant targets touch devices.
+Utilities: `surface`, `overlay`, `label` (12 px caption, ink-3), `note` (13.5/19 small print, ink-2), `tabular`, `skeleton`, `no-scrollbar`. The `pointer-coarse:` variant targets touch devices.
 
 ## 4. Typography
 
 | Role | Classes |
 |---|---|
 | Hero temperature | `text-7xl sm:text-8xl font-light tracking-tight tabular` |
-| Page title | `text-xl sm:text-2xl font-semibold` |
+| Page title | Comes from `<PageHead title>` (`PAGE_TITLE`, 26/32) |
+| Section title | Comes from `<Section title>` (`SECTION_TITLE`, 18/24) |
 | Panel title | Comes from `<Panel title>` (`text-sm font-semibold`) |
+| Lead figure of a page / other figures | `LEAD_FIGURE` / `<Figure label value sub>` |
 | Body | `text-sm` (14 px) / `text-[13px]` in dense lists |
 | Caption / stat label | `label` utility (12 px, ink-3, sentence case) |
 | Stat value | `text-lg font-medium tabular` (`<Stat>`), larger readouts `text-3xl font-light tabular` |
@@ -104,8 +109,10 @@ Numbers that update or align use `tabular`.
 
 ## 5. Components (`src/components/ui`)
 
-- **`<Panel title subtitle action padded>`** replaces `GlassCard`. Map `eyebrow` → `subtitle`, and make the title descriptive ("Hourly forecast", subtitle "Next 24 hours").
-- **`<Button variant="primary|secondary|ghost|danger" size="sm|md">`**, **`<IconButton label>`** and `buttonClass()` for `<Link>`s.
+- **`<PageHead title back action>`**: a page's title, with the way back above it. **`<BackLink>`** is that link on its own.
+- **`<Sections cols rule>`** and **`<Section title subtitle action>`**: a page's content, open on the page with a thin rule between sections; side by side from the breakpoint in `cols`. This is the default. A box around part of a page needs a reason.
+- **`<Panel title subtitle action padded>`**: a box, for what isn't a page: dialogs, sheets, things over a map. Map `eyebrow` → `subtitle`, and make the title descriptive ("Hourly forecast", subtitle "Next 24 hours").
+- **`<Button variant="primary|secondary|ghost|danger" size="sm|md">`**, **`<IconButton label>`** and `buttonClass()` for `<Link>`s. `TEXT_LINK` for a link or a quiet action in text: 44 px tall under a finger.
 - **`<Segmented>`**: rectangular radio group (`stretch` for full width on mobile).
 - **`<Tabs>`**: underline tabs for in-panel navigation.
 - **`<StatusText status label>`** replaces `StatusBadge`. `statusColor()` remains.
@@ -132,9 +139,10 @@ Recipes:
 - **Touch targets ≥ 44 px** (`pointer-coarse:` variants are built into Button/Segmented/Toggle). No hover-only affordances; anything revealed on hover must also work on tap.
 - **Map-first screens (Severe):** the map fills the space between top bar and tab bar. Controls, warnings and details live in a `<Sheet>`. The radar transport sits just above the sheet peek. Nothing permanently covers more than ~40% of the map.
 - Dialogs (search, report composer) are full-height sheets on phones.
+- **Professional mode:** at most two panels on a phone, stacked upright and side by side on its side. On an upright tablet the side panel sits under the panels. A panel's name gives way before its product code does (container widths in `pro/pane-header.tsx`).
 - Charts: tap-to-inspect works (pointer events) and vertical page scroll is never blocked (`touch-action: pan-y`).
 - Test at 360 × 740, 390 × 844, 430 × 932 and landscape 844 × 390.
 
 ## 7. Motion
 
-Motion explains change; it doesn't decorate. Use short (150–250 ms) opacity/translate transitions for appearing panels and mode changes, no springy overshoot on UI chrome, and no hover scale. The weather background may animate; `prefers-reduced-motion` turns it static.
+Motion explains change; it doesn't decorate. Use short (150–250 ms) opacity/translate transitions for appearing panels and mode changes, no springy overshoot on UI chrome, and no hover scale. The Sky theme's live sky may animate; `prefers-reduced-motion` turns it static.
