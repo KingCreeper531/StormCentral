@@ -1,10 +1,15 @@
+import { setSystemBars, watchSystemBarInsets } from "@/lib/native/system-bars";
+
 /** What the user picked in Settings. */
 export type ThemePref = "system" | "light" | "dark";
 /** What's on screen. */
 export type Theme = "light" | "dark";
 
-/** Browser chrome colour (status bar, title bar) per theme; matches `--color-canvas`. */
-export const THEME_COLOR: Record<Theme, string> = { dark: "#000000", light: "#f3f4f6" };
+/**
+ * The built-in frame (`--color-frame` in globals.css): the browser's bar colour
+ * before the page runs, and the app windows' background while they load.
+ */
+export const FRAME_COLOR: Record<Theme, string> = { dark: "#101c34", light: "#12213c" };
 
 export function resolveTheme(pref: ThemePref | undefined): Theme {
   if (pref === "light" || pref === "dark") return pref;
@@ -12,11 +17,53 @@ export function resolveTheme(pref: ThemePref | undefined): Theme {
 }
 
 /** Put a theme on the document: tokens switch on `data-theme`, form controls on `color-scheme`. */
-export function applyTheme(theme: Theme, chrome: string = THEME_COLOR[theme]) {
+export function applyTheme(theme: Theme) {
   const root = document.documentElement;
   if (root.dataset.theme !== theme) root.dataset.theme = theme;
   root.style.colorScheme = theme;
-  document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute("content", chrome));
+  syncBars();
+}
+
+/** What is drawn along an edge of the window: the navy frame, the quiet-day sky, or the page itself. */
+export type EdgeSurface = "frame" | "sky" | "page";
+const EDGE_TOKEN: Record<EdgeSurface, string> = { frame: "--color-frame", sky: "--color-sky", page: "--color-canvas" };
+/** Pages without the app's frame (broadcast, pop-out windows, not found) are "page" on both edges. */
+let edges: { top: EdgeSurface; bottom: EdgeSurface } = { top: "page", bottom: "page" };
+
+/** Set by the shell when what lies along the top or bottom edge changes; `null` when the shell goes away. */
+export function setEdges(next: { top: EdgeSurface; bottom: EdgeSurface } | null) {
+  edges = next ?? { top: "page", bottom: "page" };
+  syncBars();
+}
+
+/** A computed colour ("rgb(18, 33, 60)", or "color(srgb 0.07 0.13 0.24)" for a color-mix) as "#rrggbb"; null for anything else. */
+export function computedToHex(css: string): string | null {
+  const m = /^(rgba?|color)\((?:srgb )?([^)]*)\)$/.exec(css.trim());
+  if (!m) return null;
+  const nums = m[2]!.split(/[\s,/]+/).filter(Boolean).slice(0, 3).map(Number);
+  if (nums.length < 3 || nums.some((n) => !Number.isFinite(n))) return null;
+  const scale = m[1] === "color" ? 255 : 1;
+  return `#${nums.map((n) => Math.round(Math.min(255, Math.max(0, n * scale))).toString(16).padStart(2, "0")).join("")}`;
+}
+
+/** The colour a token has right now, whatever theme set it and however it is worked out in the stylesheet. */
+function tokenColor(token: string): string | null {
+  const probe = document.createElement("span");
+  probe.style.cssText = `position:absolute;visibility:hidden;forced-color-adjust:none;transition:none;color:var(${token})`;
+  document.documentElement.appendChild(probe);
+  const color = getComputedStyle(probe).color;
+  probe.remove();
+  return computedToHex(color);
+}
+
+/** The browser's bar and, in the Android app, the clock and navigation icons take the colour that is really there. */
+function syncBars() {
+  if (typeof document === "undefined") return;
+  const top = tokenColor(EDGE_TOKEN[edges.top]);
+  const bottom = tokenColor(EDGE_TOKEN[edges.bottom]);
+  if (top) document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute("content", top));
+  if (top && bottom) setSystemBars(top, bottom);
+  watchSystemBarInsets(syncBars);
 }
 
 const customProps = new Set<string>();
@@ -24,9 +71,12 @@ const customProps = new Set<string>();
 /**
  * Inline token overrides from a custom theme (see lib/addons). Inline styles on
  * <html> beat the `:root[data-theme]` blocks, so `null` falls back cleanly.
+ * `data-custom` is on while the theme sets any colour: globals.css then works
+ * out the frame and the sky from the theme's own colours.
  */
 export function applyCustomVars(vars: Record<string, string> | null) {
-  const style = document.documentElement.style;
+  const root = document.documentElement;
+  const style = root.style;
   // Also clear what the boot script set before React took over.
   for (const name of [...customProps, ...Array.from(style).filter((n) => n.startsWith("--color-") || n === "--overlay-bg")]) style.removeProperty(name);
   customProps.clear();
@@ -34,12 +84,17 @@ export function applyCustomVars(vars: Record<string, string> | null) {
     style.setProperty(name, value);
     customProps.add(name);
   }
+  if ([...customProps].some((n) => n.startsWith("--color-"))) root.dataset.custom = "";
+  else delete root.dataset.custom;
 }
 
 /**
  * Runs in <head> before the page paints, so a light-mode user never sees a
  * dark flash. Reads the persisted app store directly (key `stormcentral:v1`)
  * and any custom theme from the add-ons store (`stormcentral:addons:v1`);
- * only hex colours are applied, matching lib/addons/manifest.
+ * only hex colours are applied, matching lib/addons/manifest. `data-custom`
+ * (see applyCustomVars) goes on here too, so an add-on's frame is right from
+ * the first paint, and the browser's bar gets its colour: the theme's surface-1
+ * in the dark, its ink in the light, as in globals.css.
  */
-export const THEME_BOOT_SCRIPT = `(function(){try{var p=(JSON.parse(localStorage.getItem("stormcentral:v1")||"{}").state||{}).theme;var t=p==="light"||p==="dark"?p:(window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches?"light":"dark");var r=document.documentElement;var a=(JSON.parse(localStorage.getItem("stormcentral:addons:v1")||"{}").state)||{};var c=null;(a.themes||[]).forEach(function(x){if(x&&x.id===a.activeTheme)c=x});if(c&&c.colors){t=c.followSun?((new Date().getHours()+18)%24<13?"light":"dark"):(c.base==="light"?"light":"dark");var h=/^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;for(var k in c.colors){if(/^[a-z0-9-]+$/.test(k)&&h.test(c.colors[k]))r.style.setProperty("--color-"+k,c.colors[k])}if(h.test(c.colors["surface-1"]))r.style.setProperty("--overlay-bg","color-mix(in srgb, "+c.colors["surface-1"]+" 93%, transparent)");if(c.sky==="vivid")r.dataset.sky="vivid";if(c.font==="dot")r.dataset.font="dot";if(c.icons==="dot")r.dataset.icons="dot";if(c.corners==="pill")r.dataset.corners="pill"}r.dataset.theme=t;r.style.colorScheme=t;}catch(e){}})();`;
+export const THEME_BOOT_SCRIPT = `(function(){try{var p=(JSON.parse(localStorage.getItem("stormcentral:v1")||"{}").state||{}).theme;var t=p==="light"||p==="dark"?p:(window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches?"light":"dark");var r=document.documentElement;var a=(JSON.parse(localStorage.getItem("stormcentral:addons:v1")||"{}").state)||{};var c=null,b=null;(a.themes||[]).forEach(function(x){if(x&&x.id===a.activeTheme)c=x});if(c&&c.colors){t=c.followSun?((new Date().getHours()+18)%24<13?"light":"dark"):(c.base==="light"?"light":"dark");var h=/^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;for(var k in c.colors){if(/^[a-z0-9-]+$/.test(k)&&h.test(c.colors[k])){r.style.setProperty("--color-"+k,c.colors[k]);r.dataset.custom=""}}b=c.colors[t==="dark"?"surface-1":"ink"];if(!h.test(b))b=null;if(h.test(c.colors["surface-1"]))r.style.setProperty("--overlay-bg","color-mix(in srgb, "+c.colors["surface-1"]+" 93%, transparent)");if(c.sky==="vivid")r.dataset.sky="vivid";if(c.font==="dot")r.dataset.font="dot";if(c.icons==="dot")r.dataset.icons="dot";if(c.corners==="pill")r.dataset.corners="pill"}r.dataset.theme=t;r.style.colorScheme=t;document.querySelectorAll('meta[name="theme-color"]').forEach(function(m){m.setAttribute("content",b||(t==="light"?"${FRAME_COLOR.light}":"${FRAME_COLOR.dark}"))});}catch(e){}})();`;

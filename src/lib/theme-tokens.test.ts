@@ -1,0 +1,142 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+import { FEATURED_THEMES } from "./addons/featured";
+import { themeVars } from "./addons/manifest";
+import { FRAME_COLOR } from "./theme";
+
+/*
+ * Reads the colours out of globals.css itself and works them out as the
+ * browser does (variables, then color-mix in sRGB), for the built-in themes
+ * and every theme add-on that ships with the app. A theme that gets hard to
+ * read here is fixed in globals.css, in how the frame is worked out, not in
+ * the theme's own file.
+ */
+const css = readFileSync(path.resolve(import.meta.dirname, "../app/globals.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+
+type Vars = Record<string, string>;
+/** The declarations of every block with exactly this selector, outside any media query. */
+function block(selector: string): Vars {
+  const out: Vars = {};
+  for (const m of css.matchAll(new RegExp(`^${selector.replace(/[[\]().*+?^$|\\]/g, "\\$&")} \\{([^}]*)\\}`, "gm")))
+    for (const d of m[1]!.split(";")) {
+      const at = d.indexOf(":");
+      if (at > 0) out[d.slice(0, at).trim()] = d.slice(at + 1).trim();
+    }
+  return out;
+}
+
+const DARK = { ...block("@theme"), ...block("@theme static"), ...block(":root") };
+const LIGHT = { ...DARK, ...block(':root[data-theme="light"]') };
+
+type Rgb = [number, number, number];
+const hex = (h: string): Rgb => {
+  const s = h.length === 4 ? [...h.slice(1)].map((c) => c + c).join("") : h.slice(1, 7);
+  return [0, 2, 4].map((i) => parseInt(s.slice(i, i + 2), 16)) as Rgb;
+};
+
+/** What the browser would paint for a value, given the variables in force. */
+function color(value: string, vars: Vars): Rgb {
+  const v = value.trim();
+  if (/^#[0-9a-f]{3,8}$/i.test(v)) return hex(v);
+  const ref = /^var\((--[\w-]+)\)$/.exec(v);
+  if (ref) {
+    const next = vars[ref[1]!];
+    if (next === undefined) throw new Error(`${ref[1]} is not set`);
+    return color(next, vars);
+  }
+  const mix = /^color-mix\(in srgb, (.+?) (\d+)%, (.+)\)$/.exec(v);
+  if (!mix) throw new Error(`Can't work out "${v}"`);
+  const [a, b, p] = [color(mix[1]!, vars), color(mix[3]!, vars), Number(mix[2]) / 100];
+  return a.map((c, i) => c * p + b[i]! * (1 - p)) as Rgb;
+}
+
+const lum = (c: Rgb) => {
+  const [r, g, b] = c.map((x) => x / 255).map((x) => (x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+};
+const contrast = (a: Rgb, b: Rgb) => {
+  const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
+  return (hi! + 0.05) / (lo! + 0.05);
+};
+
+const featured = (name: string) => FEATURED_THEMES.find((t) => t.name === name)!;
+
+/** The variables on <html> with a theme add-on in use: its own win over everything, and `data-custom` adds the worked-out ones. */
+function withAddon(base: "dark" | "light", colors: Vars): Vars {
+  const own = Object.fromEntries(Object.entries(colors).filter(([k]) => k.startsWith("--color-")));
+  return { ...(base === "light" ? LIGHT : DARK), ...(Object.keys(own).length > 0 && block(`:root[data-custom][data-theme="${base}"]`)), ...own };
+}
+
+const THEMES: [string, Vars][] = [["built-in dark", DARK], ["built-in light", LIGHT]];
+for (const theme of FEATURED_THEMES) {
+  // A theme that follows the sun is shown both ways.
+  for (const base of theme.followSun ? (["dark", "light"] as const) : [theme.base]) THEMES.push([`${theme.name}, ${base}`, withAddon(base, themeVars(theme))]);
+}
+
+/** Text, then what it stands on. */
+const TEXT: [string, string][] = [
+  ["frame-ink", "frame"],
+  ["frame-ink", "frame-2"],
+  ["frame-ink-2", "frame"],
+  ["frame-ink-2", "frame-2"],
+  ["est", "frame"],
+  ["est", "frame-2"],
+  ["warn-ink", "warn"],
+  ["warn-ink", "warn-2"],
+  ["warn-ink", "urgent"],
+  ["warn-ink", "urgent-2"],
+  ["sky-ink", "sky"],
+  ["sky-ink-2", "sky"],
+];
+/** Icons, underlines and marks. */
+const MARKS: [string, string][] = [
+  ["frame-mark", "frame"],
+  ["frame-mark", "frame-2"],
+];
+const STATUS = ["go", "caution", "nogo"];
+const SURFACES = ["surface-1", "surface-2", "surface-3"];
+
+describe.each(THEMES)("%s", (_name, vars) => {
+  const get = (token: string, v = vars) => color(`var(--color-${token})`, v);
+
+  it.each(TEXT)("%s on %s reads as text", (ink, ground) => {
+    expect(contrast(get(ink), get(ground))).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it.each(MARKS)("%s on %s reads as a mark", (mark, ground) => {
+    expect(contrast(get(mark), get(ground))).toBeGreaterThanOrEqual(3);
+  });
+
+  // Inside `on-frame`, `on-frame-2` and `on-sky` the ordinary tokens point at the frame's colours.
+  it.each(["on-frame", "on-frame-2", "on-sky"])("%s: text and status colours read on each of its surfaces", (utility) => {
+    const own = block(`@utility ${utility}`);
+    expect(own["--color-ink"]).toBeDefined();
+    const inside = { ...vars, ...own };
+    // The utility's own declarations refer to the outer tokens, never to each other.
+    const at = (token: string) => (own[`--color-${token}`] ? color(own[`--color-${token}`]!, vars) : get(token, inside));
+    for (const surface of SURFACES) {
+      for (const ink of ["ink", "ink-2", "ink-3"]) expect(contrast(at(ink), at(surface)), `${ink} on ${surface}`).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(at("accent"), at(surface)), `accent on ${surface}`).toBeGreaterThanOrEqual(3);
+      for (const s of STATUS) expect(contrast(at(s), at(surface)), `${s} on ${surface}`).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it("keeps the act-now red and orange", () => {
+    for (const t of ["warn", "warn-2", "warn-ink", "urgent", "urgent-2"]) expect(vars[`--color-${t}`]).toBe(DARK[`--color-${t}`]);
+  });
+});
+
+describe("the frame's colours", () => {
+  it("are the same before the page runs (browser bar) as in the stylesheet", () => {
+    expect(FRAME_COLOR.dark).toBe(DARK["--color-frame"]);
+    expect(FRAME_COLOR.light).toBe(LIGHT["--color-frame"]);
+  });
+
+  it("follow a theme add-on that sets colours, and stay navy for one that sets none", () => {
+    const frame = (name: string) => color("var(--color-frame)", THEMES.find(([n]) => n.startsWith(name))![1]);
+    expect(frame("Dracula")).toEqual(hex(featured("Dracula").colors["surface-1"]!));
+    expect(frame("Paper")).toEqual(hex(featured("Paper").colors.ink!));
+    expect(frame("Sky, light")).toEqual(hex(FRAME_COLOR.light));
+  });
+});

@@ -118,7 +118,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
       };
     }
     if (custom) {
-      applyTheme(custom.base, custom.colors.canvas);
+      applyTheme(custom.base);
       return;
     }
     applyTheme(resolveTheme(themePref));
