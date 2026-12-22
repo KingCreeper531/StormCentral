@@ -1,0 +1,470 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { alertsUnknown, normalizeAlerts } from "./alerts";
+import type { WeatherAlert } from "./api/types";
+import { setTimePrefs } from "./clock";
+import type { StormCell } from "./feeds/storm-cells";
+import { destination } from "./geo";
+import { translator } from "./i18n/core";
+import {
+  alertsFor, arrivingWords, byUrgency, coverageOf, describeWarning, endsLine, FRESH_MS, insideLine, isOver, isTest, noArrivalLine, openingState, passingWords, placeInSentence, threatLine, trackingRows, untilText, warningName, whatToDo,
+  type OpeningInput, type Speaking,
+} from "./opening";
+import { incomingStorms, passingStorms } from "./storm-eta";
+import { UNIT_PRESETS } from "./weather/units";
+
+// As if the phone were in Norman, so times carry no zone name.
+vi.stubEnv("TZ", "America/Chicago");
+afterEach(() => setTimePrefs({ clock: "auto", zone: "auto" }));
+
+const en = translator("en");
+const es = translator("es");
+const NORMAN = { name: "Norman, OK", lat: 35.2226, lon: -97.4395 };
+/** Wednesday 19 April 2023, 7:35 PM in Norman. */
+const NOW = Date.parse("2023-04-20T00:35:00Z");
+const MIN = 60_000;
+const at = (min: number) => new Date(NOW + min * MIN).toISOString();
+const say: Speaking = { t: en, units: { ...UNIT_PRESETS.imperial }, now: NOW, timeZone: "America/Chicago" };
+const metric: Speaking = { ...say, units: { ...UNIT_PRESETS.metric } };
+/** Engines differ in the spaces around "PM" and "p. m.". */
+const plain = (s: string | null | undefined) => (s ?? "").replace(/[\u202f\u00a0]/g, " ").replace(/([ap])\.m\./g, "$1. m.");
+
+const AROUND = { type: "Polygon" as const, coordinates: [[[-97.72, 34.98], [-97.8, 35.16], [-97.67, 35.24], [-97.32, 35.37], [-97.19, 35.08], [-97.72, 34.98]]] };
+const ELSEWHERE = { type: "Polygon" as const, coordinates: [[[-99, 34], [-99, 34.4], [-98.6, 34.4], [-98.6, 34], [-99, 34]]] };
+
+let n = 0;
+const RANK: Record<string, number> = { "Tornado Warning": 120, "Severe Thunderstorm Warning": 95, "Flash Flood Warning": 90, "Extreme Wind Warning": 115, "Tornado Watch": 85, "Flood Warning": 58, "Wind Advisory": 24 };
+const alert = (event: string, o: Partial<WeatherAlert> = {}): WeatherAlert => ({
+  id: `${event}-${++n}`, event, headline: null, severity: "Extreme", urgency: "Immediate", certainty: "Observed", sent: at(-14), effective: at(-14), expires: at(25), ends: at(25), areaDesc: "Cleveland, OK", sender: "NWS Norman OK",
+  description: "", instruction: null, hazards: {}, tags: [], color: "#f00", rank: RANK[event] ?? 30, motion: null, geometry: AROUND, ...o,
+});
+const tornado = alert("Tornado Warning", {
+  hazards: { tornado: "RADAR INDICATED", maxHail: "2.00" },
+  instruction: "TAKE COVER NOW! Move to a basement or an interior room on the lowest\nfloor of a sturdy building. Avoid windows.",
+});
+
+const open = (o: Partial<OpeningInput> = {}, s: Speaking = say) => openingState({ place: NORMAN, local: [], unknown: false, checkedAt: NOW - 20_000, ...o }, s);
+
+describe("placeInSentence", () => {
+  it("uses short names, and 'your area' for long or missing ones", () => {
+    expect(placeInSentence("Norman, OK")).toBe("Norman");
+    expect(placeInSentence("San Luis Obispo, CA")).toBe("San Luis Obispo");
+    expect(placeInSentence("Wayne Township, Noble County, OH")).toBe("Wayne Township");
+    expect(placeInSentence("Llanfairpwllgwyngyllgogerychwyrndrobwllllantysiliogogoch")).toBeNull();
+    expect(placeInSentence("My location")).toBeNull();
+    expect(placeInSentence("Mi ubicación")).toBeNull();
+    expect(placeInSentence("35.22, -97.44")).toBeNull();
+    expect(placeInSentence("")).toBeNull();
+  });
+});
+
+describe("which alerts count", () => {
+  it("drops tests, drills and exercises, and only those", () => {
+    expect(isTest(alert("Required Weekly Test"))).toBe(true);
+    expect(isTest(alert("Tornado Warning", { headline: "THIS IS A TEST. Tornado Warning issued..." }))).toBe(true);
+    expect(isTest(alert("Tornado Warning", { description: "...THIS IS ONLY A TEST..." }))).toBe(true);
+    expect(isTest(alert("Tsunami Warning", { description: "TEST...TSUNAMI EXERCISE...TEST" }))).toBe(false);
+    expect(isTest(alert("Tsunami Warning", { description: "TEST... TEST... this is an exercise" }))).toBe(true);
+    expect(isTest(alert("Tornado Warning", { description: "This storm will test the drainage in Norman. HAZARD...Tornado." }))).toBe(false);
+  });
+
+  it("knows a headline that says it's over from one that says it goes on", () => {
+    const over = (event: string, headline: string | null) => isOver(alert(event, { headline }));
+    expect(over("Tornado Warning", "The Tornado Warning has been cancelled.")).toBe(true);
+    expect(over("Tornado Warning", "THE TORNADO WARNING HAS EXPIRED")).toBe(true);
+    expect(over("Winter Weather Advisory", "WINTER WEATHER ADVISORY NO LONGER IN EFFECT")).toBe(true);
+    expect(over("Tornado Warning", "Tornado Warning cancelled for Cleveland County, remains in effect for McClain County")).toBe(false);
+    expect(over("Wind Advisory", "HIGH WIND WARNING CANCELLED, WIND ADVISORY IN EFFECT UNTIL 6 PM")).toBe(false);
+    expect(over("Tornado Warning", "THE TORNADO WARNING WILL EXPIRE AT 8 PM")).toBe(false);
+    expect(over("Tornado Warning", null)).toBe(false);
+  });
+
+  it("puts the most urgent first, by color before rank", () => {
+    const ffe = alert("Flash Flood Warning", { tags: ["FLASH FLOOD EMERGENCY"], rank: 160 });
+    const svr = alert("Severe Thunderstorm Warning", { rank: 200 });
+    const watch = alert("Tornado Watch", { rank: 300 });
+    expect([watch, svr, tornado, ffe].sort(byUrgency)).toEqual([ffe, tornado, svr, watch]);
+    const [older, newer] = [alert("Tornado Warning", { sent: at(-20) }), alert("Tornado Warning", { sent: at(-2) })];
+    expect([older, newer].sort(byUrgency)).toEqual([newer, older]);
+  });
+
+  it("joins the point's alerts with the national ones around it, each once", () => {
+    const local = [alert("Tornado Watch", { geometry: null })];
+    const far = alert("Tornado Warning", { geometry: ELSEWHERE });
+    const list = alertsFor(NORMAN, local, [tornado, far, local[0]!], NOW);
+    expect(list).toEqual([tornado, local[0]]);
+  });
+
+  it("drops the ended and the replaced, also when the update leaves the place out", () => {
+    const old = alert("Tornado Warning", { id: "v1" });
+    const ended = alert("Tornado Warning", { ends: at(-1), expires: at(5) });
+    const update = alert("Tornado Warning", { id: "v2", references: ["v1"], geometry: ELSEWHERE });
+    expect(alertsFor(NORMAN, [old, ended], [update], NOW)).toEqual([]);
+    const here = { ...update, geometry: AROUND };
+    expect(alertsFor(NORMAN, [old], [here], NOW)).toEqual([here]);
+  });
+
+  it("leaves out outlooks, watch boxes and the unofficial spotter network", () => {
+    const list = [alert("Mesoscale Discussion", { source: "spc", category: "discussion" }), alert("Tornado Watch", { source: "spc" }), alert("Tornado Warning", { source: "spotter" })];
+    expect(alertsFor(NORMAN, [], list, NOW)).toEqual([]);
+  });
+
+  it("takes what the feed's own parser gives, cancellations gone", () => {
+    const raw = (messageType: string) => ({
+      geometry: AROUND,
+      properties: { id: messageType, event: "Tornado Warning", severity: "Extreme", sent: at(-5), effective: at(-5), expires: at(20), messageType, description: "TORNADO EMERGENCY for Norman", parameters: { tornadoDetection: ["OBSERVED"], tornadoDamageThreat: ["CATASTROPHIC"] } },
+    });
+    const list = alertsFor(NORMAN, normalizeAlerts([raw("Alert"), raw("Cancel")], NOW), [], NOW);
+    expect(list.map((a) => a.id)).toEqual(["Alert"]);
+    expect(openingState({ place: NORMAN, local: list, unknown: false, checkedAt: NOW }, say).warning!.name).toBe("Tornado Emergency");
+  });
+});
+
+describe("the inside line", () => {
+  const line = (a: WeatherAlert, place = NORMAN, applies = false) => insideLine(a, place, en, applies);
+  it("says inside only when the drawn area holds the place", () => {
+    expect(line(tornado)).toBe("Norman is inside the warning area.");
+    expect(line({ ...tornado, geometry: ELSEWHERE })).toBe("Norman is outside the warning area.");
+    expect(line(tornado, { ...NORMAN, name: "My location" })).toBe("Your area is inside the warning area.");
+    expect(line({ ...tornado, geometry: ELSEWHERE }, { ...NORMAN, name: "" })).toBe("Your area is outside the warning area.");
+  });
+  it("is honest about warnings issued for whole counties", () => {
+    const county = alert("Hurricane Warning", { geometry: null });
+    expect(line(county, NORMAN, true)).toBe("It covers the county or zone Norman is in.");
+    expect(line({ ...county, geometry: AROUND, area: true })).toBe("It covers the county or zone Norman is in.");
+    // Picked on the map, with no area to go by: nothing to claim.
+    expect(line(county)).toBeNull();
+    expect(line({ ...county, source: "eccc" }, { ...NORMAN, name: "Toronto" }, true)).toBe("It covers the region Toronto is in.");
+    expect(line({ ...county, geometry: AROUND, area: true, source: "dwd" }, { ...NORMAN, name: "" })).toBe("It covers the region you are looking at.");
+  });
+  it("doesn't call a place outside when the NWS lists the warning for it and it's just off the edge", () => {
+    expect(coverageOf({ geometry: ELSEWHERE }, NORMAN, true)).toBe("area");
+    expect(line({ ...tornado, geometry: ELSEWHERE }, NORMAN, true)).toBe("It covers the county or zone Norman is in.");
+  });
+  it("doesn't call a watch a warning", () => {
+    expect(line(alert("Flood Advisory"))).toBe("Norman is inside the area it covers.");
+    expect(line(alert("Flood Advisory", { geometry: ELSEWHERE }))).toBe("Norman is outside the area it covers.");
+  });
+});
+
+describe("the end", () => {
+  const until = (o: Partial<WeatherAlert>, s = say) => plain(untilText(alert("Flood Warning", o), s));
+  it("gives the clock today, the day later, and the message's expiry when there's no end", () => {
+    expect(until({ ends: at(25) })).toBe("until 8:00 PM");
+    expect(until({ ends: "2023-04-26T17:00:00Z" })).toBe("until Apr 26 12:00 PM");
+    expect(until({ ends: "2023-04-22T17:00:00Z" })).toBe("until Sat 12:00 PM");
+    expect(until({ ends: null, expires: at(40) })).toBe("until 8:15 PM");
+    expect(until({ ends: at(25) }, { ...say, t: es })).toBe("hasta las 8:00 p. m.");
+    setTimePrefs({ clock: "24" });
+    expect(until({ ends: at(25) })).toBe("until 20:00");
+  });
+  it("doesn't invent an end for a flood without one", () => {
+    const o = { ends: null, expires: at(40), description: "...FLOOD WARNING IN EFFECT UNTIL FURTHER NOTICE..." };
+    expect(until(o)).toBe("until further notice");
+    expect(endsLine(alert("Flood Warning", o), say)).toBe("In effect until further notice.");
+    expect(until({ ends: null, expires: "not a date" })).toBe("");
+    expect(endsLine(alert("Flood Warning", { ends: null, expires: "" }), say)).toBeNull();
+  });
+  it("words the sheet's last line", () => {
+    expect(plain(endsLine(tornado, say))).toBe("The warning ends at 8:00 PM unless it is extended.");
+    expect(plain(endsLine(tornado, { ...say, t: es }))).toBe("El aviso termina a las 8:00 p. m., a menos que se extienda.");
+    expect(plain(endsLine(alert("Flood Warning", { ends: "2023-04-22T17:00:00Z" }), say))).toBe("In effect until Sat 12:00 PM unless it is extended.");
+    expect(plain(endsLine(alert("Tornado Watch"), say))).toBe("In effect until 8:00 PM unless it is extended.");
+  });
+});
+
+describe("the threat", () => {
+  const threat = (o: Partial<WeatherAlert>, s = say) => plain(threatLine(alert("Severe Thunderstorm Warning", o), s));
+  it("reads the warning's own tags in the person's units", () => {
+    const o = { hazards: { maxHail: "1.75", maxWind: "60 MPH" } };
+    expect(threat(o)).toBe("Hail to 1.75 in and 60 mph wind.");
+    expect(threat(o, metric)).toMatch(/^Hail to 44\.[45] mm and 97 km\/h wind\.$/);
+    expect(threat({ hazards: { maxHail: "1.00" } })).toBe("Hail to 1.00 in.");
+    expect(threat({ hazards: { maxWind: "34 knots" } })).toBe("Wind to 39 mph.");
+    expect(threat({ hazards: { maxWind: "90 km/h" } }, metric)).toBe("Wind to 90 km/h.");
+    expect(threat({ hazards: { tornado: "POSSIBLE", maxWind: "70 MPH" } })).toBe("A tornado is possible. Wind to 70 mph.");
+  });
+  it("tells a tornado that's been seen from one on radar", () => {
+    expect(plain(threatLine(tornado, say))).toBe("Radar indicated tornado. Hail to 2.00 in.");
+    expect(threat({ hazards: { tornado: "OBSERVED" }, tags: ["PDS", "OBSERVED"] })).toBe("Particularly dangerous situation. Tornado observed.");
+  });
+  it("is nothing without tags, or with nonsense in them", () => {
+    expect(threatLine(alert("Tornado Warning"), say)).toBeNull();
+    expect(threatLine(alert("Tornado Warning", { hazards: { maxHail: "none", maxWind: "0 MPH", tornado: "" } }), say)).toBeNull();
+  });
+});
+
+describe("a warning in words", () => {
+  it("matches the picture: a tornado warning for Norman", () => {
+    const w = describeWarning(tornado, NORMAN, say, { applies: true });
+    expect(w).toMatchObject({ level: "red", name: "Tornado Warning", action: "Take cover now", inside: "Norman is inside the warning area.", untilBelow: false, agency: "National Weather Service", coverage: "inside" });
+    expect(plain(w.until)).toBe("until 8:00 PM");
+    expect(plain(w.timing)).toBe("Issued 7:21 PM, 25 min left.");
+    expect(w.instructionLine).toBe("National Weather Service: Move to a basement or an interior room on the lowest floor of a sturdy building. Avoid windows.");
+  });
+  it("puts until on its own line under a long name", () => {
+    expect(describeWarning(alert("Severe Thunderstorm Warning"), NORMAN, say).untilBelow).toBe(true);
+    expect(describeWarning(alert("Flash Flood Warning"), NORMAN, say).untilBelow).toBe(false);
+    expect(describeWarning(alert("Tornado Warning"), NORMAN, { ...say, t: es }).untilBelow).toBe(false);
+  });
+  it("goes by the emergency's name, and keeps the first time it was issued", () => {
+    const e = alert("Tornado Warning", { tags: ["TORNADO EMERGENCY", "OBSERVED"], issued: at(-30), sent: at(-3) });
+    const w = describeWarning(e, NORMAN, say);
+    expect(w.name).toBe("Tornado Emergency");
+    expect(w.tags).toEqual(["Tornado emergency", "Tornado observed"]);
+    expect(plain(w.timing)).toBe("Issued 7:05 PM, 25 min left.");
+    expect(warningName(alert("Flash Flood Warning", { tags: ["FLASH FLOOD EMERGENCY"] }), es)).toBe("Emergencia de inundación repentina");
+  });
+  it("counts minutes only when they help", () => {
+    const timing = (o: Partial<WeatherAlert>) => plain(describeWarning(alert("Flood Warning", o), NORMAN, say).timing);
+    expect(timing({ ends: at(90) })).toBe("Issued 7:21 PM, 90 min left.");
+    expect(timing({ ends: at(91) })).toBe("Issued 7:21 PM.");
+    expect(timing({ ends: at(0.5) })).toBe("Issued 7:21 PM, less than a minute left.");
+    expect(timing({ sent: "2023-04-18T15:00:00Z", ends: "2023-04-23T17:00:00Z" })).toBe("Issued Tue 10:00 AM.");
+    expect(timing({ sent: "?" })).toBe("");
+    const spanish = describeWarning(alert("Flood Warning", { ends: at(300) }), NORMAN, { ...say, t: es }).timing;
+    expect(plain(spanish)).toBe("Emitido a las 7:21 p. m.");
+  });
+  it("describes one picked on the map that isn't here", () => {
+    const w = describeWarning(alert("Tornado Warning", { geometry: ELSEWHERE }), NORMAN, say);
+    expect(w.inside).toBe("Norman is outside the warning area.");
+    expect(w.level).toBe("red");
+  });
+  it("credits other countries' agencies, and never the NWS for them", () => {
+    const ca = alert("Tornado Warning", { source: "eccc", category: "warning", sender: "Environment and Climate Change Canada", description: "Take cover immediately." });
+    const w = describeWarning(ca, { ...NORMAN, name: "Toronto" }, say);
+    expect(w.agency).toBe("Environment and Climate Change Canada");
+    expect(w.instruction.credit).toBeNull();
+    expect(JSON.stringify([w.inside, w.instructionLine, w.timing, w.threat])).not.toMatch(/National Weather Service/);
+  });
+});
+
+describe("What to do", () => {
+  it("gives steps, the end, and the other warnings to act on", () => {
+    const flood = alert("Flash Flood Warning");
+    const watch = alert("Tornado Watch");
+    const s = whatToDo(tornado, [tornado, watch, flood], say);
+    expect(s.title).toBe("Take cover now");
+    expect(s.steps[0]).toEqual({ title: "In a building", text: "Move to a basement or an interior room on the lowest floor of a sturdy building. Avoid windows.", credit: "National Weather Service" });
+    expect(s.ours).toBe(true);
+    expect(s.ourNote).toMatch(/^Steps without an agency's name/);
+    expect(plain(s.ends)).toBe("The warning ends at 8:00 PM unless it is extended.");
+    expect(s.also).toEqual([{ alert: flood, name: "Flash Flood Warning", action: "Move to higher ground now", instructionLine: "If you are where water can collect, move to high ground right away. Never walk or drive through flood water." }]);
+    expect(s.official).toEqual(["Take cover now. Move to a basement or an interior room on the lowest floor of a sturdy building. Avoid windows."]);
+  });
+  it("says all of it is ours when the warning gives no instruction", () => {
+    const s = whatToDo(alert("Severe Thunderstorm Warning"), [], say);
+    expect(s.official).toEqual([]);
+    expect(s.ourNote).toBe("This is general safety advice, not part of the warning.");
+    expect(s.steps.every((x) => x.credit === null)).toBe(true);
+  });
+  it("keeps the official text in its own language for the sheet", () => {
+    const de = alert("Severe thunderstorm warning (DWD)", { source: "dwd", category: "warning", sender: "Deutscher Wetterdienst", instruction: "Schließen Sie alle Fenster und Türen!" });
+    const s = whatToDo(de, [], say);
+    expect(s.official).toEqual(["Schließen Sie alle Fenster und Türen."]);
+    expect(s.agency).toBe("Deutscher Wetterdienst");
+    expect(s.steps.every((x) => !x.credit)).toBe(true);
+  });
+});
+
+/* ---------- Storms ---------- */
+
+const SCAN = "2023-04-20T00:27:00Z";
+const cell = (o: Partial<StormCell>) => ({ id: "TLX-A0", radar: "TLX", stormId: "A0", time: SCAN, tvs: null, meso: null, maxHailIn: 2, severeHailProb: 90, hailProb: 100, maxDbz: 66, motion: { fromDeg: 270, speedKt: 26 }, ...destination(NORMAN, 270, 17), ...o }) as unknown as StormCell;
+const core = incomingStorms([cell({})], NORMAN, NOW);
+const rotating = incomingStorms([cell({ id: "R", tvs: "TVS" as StormCell["tvs"], ...destination(NORMAN, 270, 30) })], NORMAN, NOW);
+const strong = incomingStorms([cell({ id: "S", maxHailIn: null, severeHailProb: null, ...destination(NORMAN, 270, 12) })], NORMAN, NOW);
+const passing = passingStorms([cell({ id: "P", tvs: "TVS" as StormCell["tvs"], meso: 9, lat: 35.075, lon: -97.648, motion: { fromDeg: 256, speedKt: 26 } })], NORMAN, NOW);
+
+describe("storms in words", () => {
+  it("says when it arrives, where it is, and that it's our estimate", () => {
+    const w = arrivingWords(core[0]!, NORMAN, say);
+    expect(plain(w.title)).toBe("Rain and hail about 7:48 PM");
+    expect(plain(w.detail)).toBe("In 13 min, 7 mi west now. Our estimate from radar.");
+    expect(w.note).toBe("Follow official warnings.");
+    expect(plain(arrivingWords(rotating[0]!, NORMAN, say).title)).toMatch(/^Rotating storm about 8:/);
+    expect(plain(arrivingWords(strong[0]!, NORMAN, say).title)).toMatch(/^Strong storm about 7:/);
+  });
+  it("counts on from the answer, not from when it was made", () => {
+    const later = arrivingWords(core[0]!, NORMAN, { ...say, now: NOW + 5 * MIN });
+    expect(plain(later.title)).toBe("Rain and hail about 7:48 PM");
+    expect(plain(later.detail)).toMatch(/^In 8 min, 4\.\d mi west now\./);
+    expect(arrivingWords(core[0]!, NORMAN, { ...say, now: core[0]!.arrivesAt }).detail).toBe("Arriving now. Our estimate from radar.");
+  });
+  it("works in Spanish, km and on a 24-hour clock", () => {
+    setTimePrefs({ clock: "24" });
+    const w = arrivingWords(core[0]!, NORMAN, { ...metric, t: es });
+    expect(w.title).toBe("Lluvia y granizo cerca de las 19:48");
+    expect(plain(w.detail)).toBe("En 13 min, ahora a 11 km hacia el oeste. Estimación nuestra según el radar.");
+  });
+  it("tells how close a passing storm comes and on which side", () => {
+    const w = passingWords(passing[0]!, NORMAN, say);
+    expect(plain(w.title)).toMatch(/^Rotating storm passes 7 mi south about 7:5\d PM$/);
+    expect(plain(w.detail)).toMatch(/^Closest in \d+ min, 12 mi southwest now\. Our estimate from radar\.$/);
+    expect(passingWords(passing[0]!, NORMAN, { ...say, now: passing[0]!.passesAt }).detail).toBe("Closest now. Our estimate from radar.");
+  });
+  it("lists every storm to come, soonest first, and lets go of the ones that came", () => {
+    const rows = trackingRows([...rotating, ...core], passing, NORMAN, say);
+    expect(rows.map((r) => r.from)).toEqual(["arriving", "passing", "arriving"]);
+    expect(rows[0]).toMatchObject({ title: "Heaviest rain and hail", minutes: 13 });
+    expect(plain(rows[0]!.detail)).toBe("7 mi west now. Hail up to 2.00 in.");
+    expect(rows[1]!.title).toBe("Rotation passes south");
+    expect(plain(rows[1]!.detail)).toBe("Possible tornado. 12 mi southwest now, 7 mi south at its closest.");
+    expect(rows[2]!.title).toBe("Rotating storm");
+    expect(trackingRows(core, undefined, NORMAN, { ...say, now: core[0]!.arrivesAt + 2 * MIN })).toEqual([]);
+    expect(trackingRows([], passing, NORMAN, { ...say, now: passing[0]!.passesAt + 2 * MIN })).toEqual([]);
+    expect(noArrivalLine(en)).toBe("No arrival time right now. The radar track is not clear enough.");
+  });
+});
+
+/* ---------- What leads ---------- */
+
+describe("openingState", () => {
+  it("leads with a red warning", () => {
+    const o = open({ local: [tornado], storms: core, passing });
+    expect(o.kind).toBe("red");
+    expect(o.calm).toBe(false);
+    expect(o.warning!.action).toBe("Take cover now");
+    expect(o.noWarnings).toBeNull();
+    expect(o.stale).toBeNull();
+  });
+
+  it("is orange for a severe thunderstorm warning, red for a destructive one", () => {
+    expect(open({ local: [alert("Severe Thunderstorm Warning")] }).kind).toBe("orange");
+    expect(open({ local: [alert("Severe Thunderstorm Warning", { tags: ["DESTRUCTIVE"] })] }).kind).toBe("red");
+  });
+
+  it("puts the others under it: two rows, then how many more", () => {
+    const o = open({ local: [alert("Tornado Watch"), alert("Flash Flood Warning"), tornado, alert("Flood Warning"), alert("Wind Advisory")] });
+    expect(o.warning!.alert).toBe(tornado);
+    expect(o.rows.map((r) => [r.name, r.level])).toEqual([["Flash Flood Warning", "orange"], ["Tornado Watch", null]]);
+    expect(plain(o.rows[0]!.until)).toBe("until 8:00 PM");
+    expect([o.more, o.moreText]).toEqual([2, "2 more"]);
+    expect(o.alerts).toHaveLength(5);
+    expect(open({ local: [tornado] }).moreText).toBeNull();
+  });
+
+  it("keeps showing a warning it already has when the feed fails, and says how old it is", () => {
+    const o = open({ local: [tornado], unknown: true, checkedAt: NOW - 14 * MIN });
+    expect(o.kind).toBe("red");
+    expect(plain(o.stale)).toBe("Last checked 7:21 PM, 14 min ago.");
+  });
+
+  it("says it can't check warnings, before any storm", () => {
+    const o = open({ unknown: true, checkedAt: NOW - 14 * MIN, storms: core });
+    expect(o.kind).toBe("unknown");
+    expect(o.calm).toBe(false);
+    expect(o.noWarnings).toBeNull();
+    expect(o.notice!.title).toBe("We can't check warnings right now");
+    expect(plain(o.notice!.detail)).toBe("Last checked 7:21 PM, 14 min ago. There may be a warning we can't see. Use a weather radio, local TV or weather.gov.");
+    expect(o.storm!.from).toBe("arriving");
+    const never = open({ unknown: true, checkedAt: 0 });
+    expect(never.notice!.detail).toBe("There may be a warning we can't see. Use a weather radio, local TV or weather.gov.");
+    expect(plain(open({ unknown: true, checkedAt: Date.parse("2023-04-18T15:00:00Z") }).notice!.detail)).toMatch(/^Last checked Tue 10:00 AM\. There may be/);
+  });
+
+  it("keeps a watch in sight while warnings can't be checked", () => {
+    const o = open({ local: [alert("Tornado Watch")], unknown: true, checkedAt: NOW - 14 * MIN });
+    expect(o.kind).toBe("unknown");
+    expect(o.rows).toHaveLength(1);
+  });
+
+  it("leads with a storm when there's no warning, rotation first", () => {
+    expect(plain(open({ storms: core }).storm!.title)).toBe("Rain and hail about 7:48 PM");
+    const o = open({ storms: [...core, ...rotating] });
+    expect(o.kind).toBe("storm");
+    expect(o.calm).toBe(false);
+    expect(o.storm!.title).toMatch(/^Rotating storm/);
+    expect(open({ passing }).storm!.from).toBe("passing");
+    expect(open({ passing, storms: core }).storm!.from).toBe("arriving");
+    // Once it should be here, the estimate is spent.
+    const after = core[0]!.arrivesAt + 2 * MIN;
+    expect(open({ storms: core, checkedAt: after - MIN }, { ...say, now: after }).kind).toBe("quiet");
+  });
+
+  it("leads with a warned storm heading here, as the banner always did", () => {
+    const motion = { headingDeg: 90, speedKt: 30, positions: [[NORMAN.lon - 0.3, NORMAN.lat]] as [number, number][], time: at(0) };
+    const coming = alert("Tornado Warning", { geometry: ELSEWHERE, motion });
+    const o = open({ national: [coming], storms: core });
+    expect(o.kind).toBe("storm");
+    expect(o.storm).toMatchObject({ from: "warning", title: "Tornado Warning approaching", detail: "Arrival in about 29 min, based on NWS storm motion", alert: coming });
+    // Not one that's over, replaced, a test, unofficial or going elsewhere.
+    for (const bad of [{ ends: at(-1) }, { headline: "The Tornado Warning has been cancelled." }, { description: "THIS IS A TEST" }, { source: "spotter" as const }, { motion: { ...motion, headingDeg: 270 } }, { event: "Flash Flood Warning" }])
+      expect(open({ national: [{ ...coming, ...bad }] }).kind).toBe("quiet");
+    expect(open({ national: [coming, alert("Tornado Warning", { geometry: ELSEWHERE, references: [coming.id] })] }).kind).toBe("quiet");
+    // Still told under a warning that leads.
+    expect(open({ local: [alert("Severe Thunderstorm Warning")], national: [coming] }).storm!.from).toBe("warning");
+  });
+
+  it("is quiet, and calm, only on a recent answer", () => {
+    const o = open();
+    expect(o).toMatchObject({ kind: "quiet", calm: true, noWarnings: { title: "No warnings for Norman", detail: "National Weather Service, checked just now" }, notice: null, storm: null, rows: [] });
+    expect(open({ checkedAt: NOW - 4 * MIN }).noWarnings!.detail).toBe("National Weather Service, checked 4 min ago");
+    expect(open({ place: { ...NORMAN, name: "My location" } }).noWarnings!.title).toBe("No warnings for your area");
+    for (const checkedAt of [0, NOW - FRESH_MS - 1, NOW - 86_400_000]) {
+      const old = open({ checkedAt });
+      expect(old).toMatchObject({ kind: "checking", calm: false, noWarnings: null });
+      expect(old.notice!.title).toBe("Checking warnings");
+    }
+  });
+
+  it("doesn't say 'no warnings' next to a watch", () => {
+    const o = open({ local: [alert("Tornado Watch")] });
+    expect(o).toMatchObject({ kind: "quiet", noWarnings: null });
+    expect(o.rows[0]!.name).toBe("Tornado Watch");
+    expect(open({ local: [alert("Flood Warning", { ends: "2023-04-23T17:00:00Z" })] }).kind).toBe("quiet");
+  });
+
+  it("never reads as an all-clear where the NWS doesn't answer", () => {
+    const toronto = { name: "Toronto", lat: 43.65, lon: -79.38 };
+    const o = open({ place: toronto, covered: false });
+    expect(o).toMatchObject({ kind: "uncovered", calm: false, noWarnings: null });
+    expect(o.notice).toEqual({ title: "Check your national weather service", detail: "The National Weather Service doesn't cover Toronto, so we can't tell you there are no warnings." });
+    const box = { type: "Polygon" as const, coordinates: [[[-80, 43], [-80, 44], [-79, 44], [-79, 43], [-80, 43]]] };
+    const ca = alert("Tornado Warning", { source: "eccc", category: "warning", sender: "Environment and Climate Change Canada", geometry: box });
+    const w = open({ place: toronto, covered: false, national: [ca] });
+    expect(w.kind).toBe("red");
+    expect(w.warning!.agency).toBe("Environment and Climate Change Canada");
+    const rain = open({ place: toronto, covered: false, national: [{ ...ca, event: "Rainfall Warning" }] });
+    expect(rain).toMatchObject({ kind: "quiet", calm: false, noWarnings: null });
+    expect(rain.rows[0]!.name).toBe("Rainfall Warning");
+  });
+
+  it("agrees with alertsUnknown: whatever that can't vouch for is never calm", () => {
+    const errors = [null, new Error("down")];
+    for (const error of errors)
+      for (const fetchStatus of ["idle", "fetching", "paused"])
+        for (const data of [undefined, { alerts: [] }])
+          for (const age of [0, 5, 9, 11, 45, 6000]) {
+            const q = { data, error, errorUpdateCount: error ? 1 : 0, fetchStatus, dataUpdatedAt: data ? NOW - age * MIN : 0 };
+            const o = open({ unknown: alertsUnknown(q, NOW), checkedAt: q.dataUpdatedAt });
+            const reliable = !!data && age <= 10;
+            expect([q, o.calm, !!o.noWarnings]).toEqual([q, reliable, reliable]);
+          }
+  });
+
+  it("never mixes states: one lead, and its own words with it", () => {
+    const pool = [tornado, alert("Severe Thunderstorm Warning"), alert("Tornado Watch"), alert("Flood Warning"), alert("Tornado Warning", { ends: at(-3) }), alert("Tornado Warning", { description: "THIS IS A TEST" })];
+    for (let i = 0; i < 2 ** pool.length; i++)
+      for (const unknown of [false, true])
+        for (const storms of [[], core]) {
+          const local = pool.filter((_, k) => i & (1 << k));
+          const o = open({ local, unknown, storms });
+          expect(!!o.warning).toBe(o.kind === "red" || o.kind === "orange");
+          expect(!!o.notice).toBe(o.kind === "unknown");
+          expect(o.noWarnings !== null).toBe(o.kind === "quiet" && o.alerts.length === 0);
+          expect(o.calm).toBe(o.kind === "quiet");
+          expect((o.warning ? 1 : 0) + o.rows.length + o.more).toBe(o.alerts.length);
+          if (local.includes(tornado)) expect(o.kind).toBe("red");
+          if (o.kind === "quiet") expect([unknown, storms.length]).toEqual([false, 0]);
+          expect(o.alerts.every((a) => Date.parse(a.ends!) > NOW && !isTest(a))).toBe(true);
+        }
+  });
+
+  it("speaks Spanish throughout", () => {
+    const o = open({ local: [tornado, alert("Tornado Watch")] }, { ...say, t: es });
+    expect(o.warning).toMatchObject({ name: "Aviso de tornado", action: "Refúgiate ahora", inside: "Norman está dentro del área del aviso." });
+    expect(plain(o.warning!.until)).toBe("hasta las 8:00 p. m.");
+    expect(o.rows[0]!.name).toBe("Vigilancia de tornado");
+    expect(open({}, { ...say, t: es }).noWarnings).toEqual({ title: "Sin avisos para Norman", detail: "Servicio Nacional de Meteorología, comprobado hace un momento" });
+  });
+});

@@ -1,0 +1,572 @@
+/**
+ * What the app opens with for a place: a red or orange warning, "we can't
+ * check warnings", a storm on the way without a warning, or a quiet sky. All
+ * the rules and all the words, without any drawing, so every screen says the
+ * same thing.
+ *
+ * Two rules are not negotiable. "No warnings" and the calm sky (`calm`)
+ * only ever come from a successful, recent answer. And estimates of ours are
+ * always called ours, next to "Follow official warnings".
+ */
+import { alertCategory, inEffect, tagLabel } from "./alerts";
+import type { WeatherAlert } from "./api/types";
+import { compassWord } from "./alerting/extras";
+import { geometryContains, type LatLon } from "./geo";
+import type { Translator } from "./i18n/core";
+import { eventName } from "./i18n/nws-events";
+import { stormEta } from "./science/storm-motion";
+import { stormPosition, type IncomingStorm, type PassingStorm } from "./storm-eta";
+import { PATH_EVENTS, PATH_MINUTES } from "./storm-path";
+import { actionFor, agencyOf, creditLine, officialText, shortInstruction, slabLevel, stepsFor, type Instruction, type SlabLevel, type WhatToDoStep } from "./warning-advice";
+import { hourIn, oneStop, withArticle } from "./weather/say-time";
+import { formatters, type UnitPrefs } from "./weather/units";
+import { clockIn, issuedIn, untilIn } from "./weather/view";
+
+export interface Place extends LatLon {
+  name: string;
+}
+
+/** What every sentence needs: the language, the units, the time and the place's zone. */
+export interface Speaking {
+  t: Translator;
+  units: UnitPrefs;
+  now: number;
+  /** IANA zone of the place. */
+  timeZone?: string;
+}
+
+const MIN = 60_000;
+/** "No warnings" may come from an answer at most this old (`alertsUnknown` in lib/alerts gives up on a failing feed after as long). */
+export const FRESH_MS = 10 * MIN;
+/** Names longer than this are "your area" inside sentences. */
+const LONG_NAME = 18;
+
+/** The place's name for use in a sentence ("Norman"), or null when "your area" reads better: no name of its own, or a long one. */
+export function placeInSentence(name: string): string | null {
+  const short = name.split(",")[0]!.trim();
+  if (!short || short.length > LONG_NAME || /^(my|current|your|dropped|mi|tu) /i.test(short) || /^-?\d/.test(short)) return null;
+  return short;
+}
+
+/* ---------- Which alerts count ---------- */
+
+const TEST_EVENT = /^(test|test message|required (weekly|monthly) test|national periodic test|practice\/demo warning|administrative message|network message notification)$/i;
+const TEST_TEXT = /\bthis is (only |just )?an? (test|drill|exercise)\b|\btest\s*\.{3}\s*test\b|\bexercise[\s.,]+exercise\b|\bthis is not (an actual|a real) (warning|alert|emergency)\b/i;
+
+/** Tests, drills and exercises: never shown as a warning. */
+export const isTest = (a: Pick<WeatherAlert, "event" | "headline" | "description">) =>
+  TEST_EVENT.test(a.event.trim()) || TEST_TEXT.test(a.headline ?? "") || TEST_TEXT.test(a.description);
+
+const OVER = /\b(cancell?ed|has ended|have ended|has expired|have expired|ended|no longer in effect)\b/i;
+
+/** Its own headline says it's over ("The Tornado Warning has been cancelled."), and not only for part of the area. */
+export function isOver(a: Pick<WeatherAlert, "event" | "headline">): boolean {
+  const h = a.headline ?? "";
+  return OVER.test(h) && h.toLowerCase().includes(a.event.toLowerCase()) && !/\bin effect\b/i.test(h.replace(/no longer in effect/gi, ""));
+}
+
+/** Outlooks, watch boxes (the NWS sends the watch itself for the place) and the unofficial spotter network: on the map, never the place's own warnings. */
+const NOT_FOR_PLACES = new Set<WeatherAlert["source"]>(["spc", "wpc", "spotter"]);
+
+const LEVEL_ORDER = { red: 2, orange: 1 } as const;
+const levelRank = (a: WeatherAlert) => {
+  const level = slabLevel(a);
+  return level ? LEVEL_ORDER[level] : 0;
+};
+
+/** Most urgent first: red, orange, the rest; then the app's usual rank; then the newest. */
+export const byUrgency = (a: WeatherAlert, b: WeatherAlert) =>
+  levelRank(b) - levelRank(a) || b.rank - a.rank || Date.parse(b.sent) - Date.parse(a.sent) || a.id.localeCompare(b.id);
+
+/**
+ * The alerts in effect at the place, most urgent first: the ones the NWS gave
+ * for the point, and those on the national map whose area holds it. Without
+ * the ended, the cancelled, the tests, and any that a newer message in either
+ * list replaced (each update has a new id, and an update can leave the place out).
+ */
+export function alertsFor(place: LatLon, local: readonly WeatherAlert[], national: readonly WeatherAlert[], now: number): WeatherAlert[] {
+  const replaced = new Set([...local, ...national].flatMap((a) => a.references ?? []));
+  const seen = new Set<string>();
+  const here = [...local, ...national.filter((a) => geometryContains(a.geometry, place))];
+  return inEffect(here, now)
+    .filter((a) => {
+      if (seen.has(a.id) || replaced.has(a.id) || NOT_FOR_PLACES.has(a.source) || isTest(a) || isOver(a)) return false;
+      seen.add(a.id);
+      return true;
+    })
+    .sort(byUrgency);
+}
+
+/* ---------- A warning in words ---------- */
+
+/** Whether an alert covers the place: inside its drawn area, outside it, issued for a whole county, zone or region it is in, or no way to tell. */
+export type Coverage = "inside" | "outside" | "area" | "unknown";
+
+/**
+ * `applies`: it's one of the place's own alerts (the NWS lists it for this
+ * point), so being just off the drawn edge isn't "outside" (positions are
+ * rounded), and having no drawn area isn't "unknown".
+ */
+export function coverageOf(a: Pick<WeatherAlert, "geometry" | "area">, place: LatLon, applies = false): Coverage {
+  const holds = geometryContains(a.geometry, place);
+  if (holds) return a.area ? "area" : "inside";
+  if (applies) return "area";
+  return a.geometry ? "outside" : "unknown";
+}
+
+const isWarning = (a: Pick<WeatherAlert, "event" | "category">) => (a.category ?? alertCategory(a.event)) === "warning";
+
+/** "Norman is inside the warning area.", and honestly less for an alert issued for a whole county or region; null when there's no telling. */
+export function insideLine(a: Pick<WeatherAlert, "geometry" | "area" | "source" | "event" | "category">, place: Place, t: Translator, applies = false): string | null {
+  const name = placeInSentence(place.name);
+  const warning = isWarning(a);
+  switch (coverageOf(a, place, applies)) {
+    case "inside":
+      if (!warning) return name ? t("{place} is inside the area it covers.", { place: name }) : t("Your area is inside the area it covers.");
+      return name ? t("{place} is inside the warning area.", { place: name }) : t("Your area is inside the warning area.");
+    case "outside":
+      if (!warning) return name ? t("{place} is outside the area it covers.", { place: name }) : t("Your area is outside the area it covers.");
+      return name ? t("{place} is outside the warning area.", { place: name }) : t("Your area is outside the warning area.");
+    case "area":
+      if (a.source === "eccc" || a.source === "dwd") return name ? t("It covers the region {place} is in.", { place: name }) : t("It covers the region you are looking at.");
+      return name ? t("It covers the county or zone {place} is in.", { place: name }) : t("It covers the county or zone you are looking at.");
+    default:
+      return null;
+  }
+}
+
+const endOf = (a: Pick<WeatherAlert, "ends" | "expires">) => Date.parse(a.ends ?? a.expires);
+const OPEN_ENDED = /until further notice/i;
+
+/** Whether it has no end yet: its text says so, and only the message itself expires. */
+const openEnded = (a: WeatherAlert) => !a.ends && (OPEN_ENDED.test(a.headline ?? "") || OPEN_ENDED.test(a.description));
+
+/** "until 8:00 PM", "until Wed 12:00 PM", "until further notice"; null when it gives no usable time. */
+export function untilText(a: WeatherAlert, { t, now, timeZone }: Pick<Speaking, "t" | "now" | "timeZone">): string | null {
+  if (openEnded(a)) return t("until further notice");
+  const end = endOf(a);
+  return Number.isFinite(end) ? t("until {when}", { when: untilIn(timeZone, end, now, t) }) : null;
+}
+
+/** "The warning ends at 8:00 PM unless it is extended.", for the What to do sheet. */
+export function endsLine(a: WeatherAlert, { t, now, timeZone }: Pick<Speaking, "t" | "now" | "timeZone">): string | null {
+  if (openEnded(a)) return t("In effect until further notice.");
+  const end = endOf(a);
+  if (!Number.isFinite(end)) return null;
+  const when = untilIn(timeZone, end, now, t);
+  // Today: just the clock.
+  const today = when === withArticle(clockIn(timeZone, end, t.locale), t);
+  return today && isWarning(a) ? t("The warning ends at {time} unless it is extended.", { time: when }) : t("In effect until {when} unless it is extended.", { when });
+}
+
+/** "Issued 7:21 PM, 25 min left."; the minutes only for the last hour and a half. */
+function timingLine(a: WeatherAlert, { t, now, timeZone }: Speaking): string | null {
+  const issued = Date.parse(a.issued ?? a.sent);
+  if (!Number.isFinite(issued)) return null;
+  const time = issuedIn(timeZone, issued, now, t);
+  const left = openEnded(a) ? NaN : Math.floor((endOf(a) - now) / MIN);
+  if (left >= 1 && left <= 90) return t("Issued {time}, {n} min left.", { time, n: left });
+  if (left === 0) return t("Issued {time}, less than a minute left.", { time });
+  return oneStop(t("Issued {time}.", { time }));
+}
+
+const MS_PER: readonly [RegExp, number][] = [
+  [/mph/i, 1 / 2.236936],
+  [/km\/?h/i, 1 / 3.6],
+  [/kts?\b|knots?/i, 1 / 1.943844],
+];
+
+/** The warning's wind tag ("60 MPH", "34 knots") in m/s. */
+function windMs(tag: string | undefined): number | null {
+  const n = Number(/\d+(\.\d+)?/.exec(tag ?? "")?.[0]);
+  if (!tag || !(n > 0)) return null;
+  return n * (MS_PER.find(([re]) => re.test(tag))?.[1] ?? 1 / 2.236936);
+}
+
+/** What the warning is for, from its own tags: "Tornado observed.", "Hail to 1.75 in and 60 mph wind." */
+export function threatLine(a: Pick<WeatherAlert, "hazards" | "tags" | "event">, { t, units }: Pick<Speaking, "t" | "units">): string | null {
+  const fmt = formatters(units);
+  const parts: string[] = [];
+  const tornado = (a.hazards.tornado ?? "").toUpperCase();
+  if (a.tags.includes("PDS")) parts.push(t("Particularly dangerous situation."));
+  if (tornado === "OBSERVED" || a.tags.includes("OBSERVED")) parts.push(t("Tornado observed."));
+  else if (tornado === "RADAR INDICATED") parts.push(t("Radar indicated tornado."));
+  else if (tornado === "POSSIBLE") parts.push(t("A tornado is possible."));
+  const inches = Number(a.hazards.maxHail);
+  const size = inches > 0 ? fmt.precip(inches * 25.4) : null;
+  const ms = windMs(a.hazards.maxWind);
+  const wind = ms ? fmt.wind(ms) : null;
+  if (size && wind) parts.push(t("Hail to {size} and {wind} wind.", { size, wind }));
+  else if (size) parts.push(t("Hail to {size}.", { size }));
+  else if (wind) parts.push(t("Wind to {wind}.", { wind }));
+  return parts.length ? parts.join(" ") : null;
+}
+
+/** The name on the slab or row: an emergency goes by that name. */
+export function warningName(a: Pick<WeatherAlert, "event" | "tags">, t: Translator): string {
+  if (a.tags.includes("TORNADO EMERGENCY")) return eventName(t.lang, "Tornado Emergency");
+  if (a.tags.includes("FLASH FLOOD EMERGENCY") && /flood/i.test(a.event)) return eventName(t.lang, "Flash Flood Emergency");
+  return eventName(t.lang, a.event);
+}
+
+/** Longer than this, "until" goes on a line of its own under the name. */
+const ONE_LINE = 36;
+
+export interface WarningWords {
+  alert: WeatherAlert;
+  /** Null for the kinds that are only ever a row. */
+  level: SlabLevel | null;
+  /** "Tornado Warning", "Tornado Emergency". */
+  name: string;
+  /** "until 8:00 PM". */
+  until: string | null;
+  /** The name is long: put `until` on its own line. */
+  untilBelow: boolean;
+  /** "Take cover now". */
+  action: string;
+  coverage: Coverage;
+  /** "Norman is inside the warning area."; null when there's no telling. */
+  inside: string | null;
+  /** "Radar indicated tornado.", "Hail to 1.75 in and 60 mph wind." */
+  threat: string | null;
+  /** The short instruction, and whose words it is. */
+  instruction: Instruction;
+  /** The same as one line: "National Weather Service: Move to a basement…", without a name when it's ours. */
+  instructionLine: string;
+  /** "Issued 7:21 PM, 25 min left." */
+  timing: string | null;
+  /** Who issued it: "National Weather Service", "Environment and Climate Change Canada". */
+  agency: string;
+  /** Impact tags in words, for chips: "Tornado observed". */
+  tags: string[];
+}
+
+/** One warning in words. `applies`: it's one of the place's own alerts (see `coverageOf`); leave it out for one picked on the map. */
+export function describeWarning(a: WeatherAlert, place: Place, say: Speaking, { applies = false } = {}): WarningWords {
+  const { t } = say;
+  const name = warningName(a, t);
+  const until = untilText(a, say);
+  const instruction = shortInstruction(a, t);
+  return {
+    alert: a,
+    level: slabLevel(a),
+    name,
+    until,
+    untilBelow: name.length + 1 + (until?.length ?? 0) > ONE_LINE,
+    action: actionFor(a, t),
+    coverage: coverageOf(a, place, applies),
+    inside: insideLine(a, place, t, applies),
+    threat: threatLine(a, say),
+    instruction,
+    instructionLine: creditLine(instruction, t),
+    timing: timingLine(a, say),
+    agency: agencyOf(a, t),
+    tags: a.tags.map((tag) => t(tagLabel(tag))),
+  };
+}
+
+/* ---------- "What to do" ---------- */
+
+export interface WhatToDo {
+  alert: WeatherAlert;
+  /** The sheet's title: the action. */
+  title: string;
+  steps: WhatToDoStep[];
+  /** Whether some steps are ours: show `ourNote` with them. */
+  ours: boolean;
+  /** "Steps without a name are general safety advice, not part of the warning." */
+  ourNote: string;
+  ends: string | null;
+  /** The other warnings to act on now, each with its own action and short instruction. */
+  also: { alert: WeatherAlert; name: string; action: string; instructionLine: string }[];
+  /** Everything the warning itself says to do, in its own language, paragraph by paragraph; empty when it says nothing. */
+  official: string[];
+  agency: string;
+}
+
+/** The "What to do" sheet for a warning; `others`: the rest of the place's alerts. */
+export function whatToDo(a: WeatherAlert, others: readonly WeatherAlert[], say: Speaking): WhatToDo {
+  const { t } = say;
+  const steps = stepsFor(a, t);
+  return {
+    alert: a,
+    title: actionFor(a, t),
+    steps,
+    ours: steps.some((s) => !s.credit),
+    ourNote: steps.some((s) => s.credit)
+      ? t("Steps without an agency's name are general safety advice, not part of the warning.")
+      : t("This is general safety advice, not part of the warning."),
+    ends: endsLine(a, say),
+    also: others
+      .filter((o) => o.id !== a.id && slabLevel(o))
+      .sort(byUrgency)
+      .map((o) => ({ alert: o, name: warningName(o, t), action: actionFor(o, t), instructionLine: creditLine(shortInstruction(o, t), t) })),
+    official: officialText(a.instruction).map((p) => p.join(" ")),
+    agency: agencyOf(a, t),
+  };
+}
+
+/* ---------- Storms without a warning ---------- */
+
+export interface StormWords {
+  /** A warned storm heading here, one the radar tracks here, or a rotating one going by. */
+  from: "warning" | "arriving" | "passing";
+  /** "Rain and hail about 7:48 PM". */
+  title: string;
+  /** "In 13 min, 7 mi west now. Our estimate from radar." */
+  detail: string;
+  /** "Follow official warnings." Belongs next to every estimate. */
+  note: string;
+  /** When it arrives, or is closest. */
+  at: number;
+  alert?: WeatherAlert;
+  storm?: IncomingStorm | PassingStorm;
+}
+
+const isRotating = (s: Pick<IncomingStorm, "level">) => s.level >= 3;
+/** Smaller hail isn't worth naming. */
+const HAIL_IN = 0.5;
+const aboutTime = (at: number, { t, timeZone }: Speaking) => withArticle(hourIn(timeZone, at, t), t);
+const minutesTo = (at: number, now: number) => Math.max(0, Math.round((at - now) / MIN));
+
+/** "7 mi west", as it is now. */
+function whereNow(s: IncomingStorm | PassingStorm, place: LatLon, { t, units, now }: Speaking): { distance: string; side: string } {
+  const p = stormPosition(s, place, now);
+  return { distance: formatters(units).distanceKm(p.distanceKm), side: t(compassWord(p.bearingDeg)) };
+}
+
+/** A storm the radar tracks toward the place. */
+export function arrivingWords(s: IncomingStorm, place: LatLon, say: Speaking): StormWords {
+  const { t, now } = say;
+  const time = aboutTime(s.arrivesAt, say);
+  const title = isRotating(s)
+    ? t("Rotating storm about {time}", { time })
+    : (s.maxHailIn ?? 0) >= HAIL_IN
+      ? t("Rain and hail about {time}", { time })
+      : t("Strong storm about {time}", { time });
+  const n = minutesTo(s.arrivesAt, now);
+  const where = whereNow(s, place, say);
+  const detail = n >= 1 ? t("In {n} min, {distance} {side} now. Our estimate from radar.", { n, ...where }) : t("Arriving now. Our estimate from radar.");
+  return { from: "arriving", title, detail, note: t("Follow official warnings."), at: s.arrivesAt, storm: s };
+}
+
+/** A rotating storm that will miss the place but come close. */
+export function passingWords(s: PassingStorm, place: LatLon, say: Speaking): StormWords {
+  const { t, units, now } = say;
+  const time = aboutTime(s.passesAt, say);
+  const closest = formatters(units).distanceKm(s.closestKm);
+  const title = t("Rotating storm passes {distance} {side} about {time}", { distance: closest, side: t(compassWord(s.sideDeg)), time });
+  const n = minutesTo(s.passesAt, now);
+  const where = whereNow(s, place, say);
+  const detail = n >= 1 ? t("Closest in {n} min, {distance} {side} now. Our estimate from radar.", { n, ...where }) : t("Closest now. Our estimate from radar.");
+  return { from: "passing", title, detail, note: t("Follow official warnings."), at: s.passesAt, storm: s };
+}
+
+/** A warned storm whose own motion line heads for the place, which its warning doesn't cover. */
+function approachingWords(a: WeatherAlert, etaMin: number, say: Speaking): StormWords {
+  const { t, now } = say;
+  const n = Math.max(1, Math.round(etaMin));
+  return {
+    from: "warning",
+    title: t("{event} approaching", { event: warningName(a, t) }),
+    detail: t("Arrival in about {n} min, based on NWS storm motion", { n }),
+    note: t("Follow official warnings."),
+    at: now + etaMin * MIN,
+    alert: a,
+  };
+}
+
+/** One line of the storm tracking list. */
+export interface TrackingRow {
+  storm: IncomingStorm | PassingStorm;
+  from: "arriving" | "passing";
+  /** "Heaviest rain and hail", "Rotation passes south". */
+  title: string;
+  /** "7 mi west now. Hail up to 2 in." */
+  detail: string;
+  /** When it arrives, or is closest: epoch ms, minutes from now, and the clock. */
+  at: number;
+  minutes: number;
+  time: string;
+}
+
+/** Every storm still to come, soonest first: the ones that arrive and the rotating ones that pass. */
+export function trackingRows(storms: readonly IncomingStorm[], passing: readonly PassingStorm[] | undefined, place: LatLon, say: Speaking): TrackingRow[] {
+  const { t, units, now, timeZone } = say;
+  const fmt = formatters(units);
+  const row = (storm: IncomingStorm | PassingStorm, from: TrackingRow["from"], at: number, title: string, detail: string[]): TrackingRow => ({
+    storm,
+    from,
+    title,
+    detail: detail.join(" "),
+    at,
+    minutes: minutesTo(at, now),
+    time: hourIn(timeZone, at, t),
+  });
+  return [
+    ...storms.filter(stillComing(now)).map((s) => {
+      const hail = (s.maxHailIn ?? 0) >= HAIL_IN;
+      const title = isRotating(s) ? t("Rotating storm") : hail ? t("Heaviest rain and hail") : t("Heaviest rain");
+      const detail = [t("{distance} {side} now.", whereNow(s, place, say))];
+      if (s.tvs) detail.push(t("Possible tornado."));
+      if (hail) detail.push(t("Hail up to {size}.", { size: fmt.precip(s.maxHailIn! * 25.4) }));
+      return row(s, "arriving", s.arrivesAt, title, detail);
+    }),
+    ...(passing ?? []).filter(stillPassing(now)).map((s) => {
+      const side = t(compassWord(s.sideDeg));
+      const where = whereNow(s, place, say);
+      const detail = t("{distance} {side} now, {closest} {closestSide} at its closest.", { ...where, closest: fmt.distanceKm(s.closestKm), closestSide: side });
+      return row(s, "passing", s.passesAt, t("Rotation passes {side}", { side }), s.tvs ? [t("Possible tornado."), detail] : [detail]);
+    }),
+  ].sort((a, b) => a.at - b.at);
+}
+
+/** For a storm on radar whose track gives no arrival time. */
+export const noArrivalLine = (t: Translator) => t("No arrival time right now. The radar track is not clear enough.");
+
+/** The answer is minutes old between refreshes: drop what should be here (or gone by) already. */
+const stillComing = (now: number) => (s: IncomingStorm) => s.arrivesAt > now - MIN;
+const stillPassing = (now: number) => (s: PassingStorm) => s.passesAt > now - MIN;
+
+/* ---------- The opening ---------- */
+
+export interface OpeningInput {
+  place: Place;
+  /** /api/alerts for the place (useLocalAlerts). */
+  local: readonly WeatherAlert[];
+  /** The warnings on the national map (and the hazard map's, with Canada and Germany), wherever they are. */
+  national?: readonly WeatherAlert[];
+  /** `alertsUnknown(localAlerts, now)`. */
+  unknown: boolean;
+  /** When the local alerts were last loaded (`dataUpdatedAt`), epoch ms; 0 for never. */
+  checkedAt: number;
+  /** False when the NWS said the place is outside the area it covers (an HTTP 400): its empty list means nothing there. */
+  covered?: boolean;
+  /** /api/storm-eta. */
+  storms?: readonly IncomingStorm[];
+  passing?: readonly PassingStorm[];
+}
+
+/**
+ * What leads:
+ * - `red`, `orange`: `warning` says it.
+ * - `unknown`: warnings can't be checked; `notice` says so.
+ * - `storm`: no warning here, but one is coming; `storm` says when.
+ * - `checking`: the first answer (or a fresh one) isn't in yet. Not calm.
+ * - `uncovered`: nobody we ask warns for this place; `notice` says so. Not calm.
+ * - `quiet`: a recent answer without anything to act on. `noWarnings` only when it was empty.
+ */
+export type OpeningKind = "red" | "orange" | "unknown" | "storm" | "checking" | "uncovered" | "quiet";
+
+export interface AlertRow {
+  alert: WeatherAlert;
+  name: string;
+  until: string | null;
+  level: SlabLevel | null;
+}
+
+export interface Opening {
+  kind: OpeningKind;
+  /** The only time the calm sky colour may be used: a recent answer from an agency that covers the place, with nothing to act on. */
+  calm: boolean;
+  warning: WarningWords | null;
+  /** The place's other alerts: at most two rows, then "2 more". */
+  rows: AlertRow[];
+  more: number;
+  moreText: string | null;
+  /** The storm on its way that leads the `storm` state. Filled in under the others too (a warned storm coming while another warning leads). */
+  storm: StormWords | null;
+  notice: { title: string; detail: string } | null;
+  noWarnings: { title: string; detail: string } | null;
+  /** The warnings shown couldn't be refreshed: "Last checked 7:21 PM, 14 min ago." */
+  stale: string | null;
+  /** All of the place's alerts, most urgent first. */
+  alerts: WeatherAlert[];
+}
+
+const MAX_ROWS = 2;
+
+/** "Last checked 7:21 PM, 14 min ago." */
+function lastChecked(checkedAt: number, { t, now, timeZone }: Speaking): string | null {
+  if (!(checkedAt > 0)) return null;
+  const time = issuedIn(timeZone, checkedAt, now, t);
+  const min = Math.max(0, Math.round((now - checkedAt) / MIN));
+  return min < 90 ? t("Last checked {time}, {n} min ago.", { time, n: min }) : oneStop(t("Last checked {time}.", { time }));
+}
+
+/** "National Weather Service, checked just now" */
+function checkedLine(checkedAt: number, { t, now }: Speaking): string {
+  const agency = t("National Weather Service");
+  const n = Math.floor(Math.max(0, now - checkedAt) / MIN);
+  return n < 2 ? t("{agency}, checked just now", { agency }) : t("{agency}, checked {n} min ago", { agency, n });
+}
+
+/** The storm to lead with when there's no warning: a warned one, then rotation, then the soonest. */
+function leadingStorm(input: OpeningInput, alerts: readonly WeatherAlert[], say: Speaking): StormWords | null {
+  const { now } = say;
+  const have = new Set(alerts.map((a) => a.id));
+  const replaced = new Set([...input.local, ...(input.national ?? [])].flatMap((a) => a.references ?? []));
+  const approaching = inEffect([...(input.national ?? [])], now)
+    .filter((a) => a.motion && PATH_EVENTS.has(a.event) && !have.has(a.id) && !replaced.has(a.id) && !NOT_FOR_PLACES.has(a.source) && !isTest(a) && !isOver(a) && !geometryContains(a.geometry, input.place))
+    .map((a) => ({ a, eta: stormEta(a.motion!, input.place, 12, now) }))
+    .filter((x): x is { a: WeatherAlert; eta: number } => x.eta != null && x.eta <= PATH_MINUTES)
+    .sort((x, y) => levelRank(y.a) - levelRank(x.a) || x.eta - y.eta)[0];
+  if (approaching) return approachingWords(approaching.a, approaching.eta, say);
+  const coming = (input.storms ?? []).filter(stillComing(now)).sort((a, b) => a.arrivesAt - b.arrivesAt);
+  const arriving = coming.find(isRotating);
+  if (arriving) return arrivingWords(arriving, input.place, say);
+  const passing = (input.passing ?? []).filter(stillPassing(now)).sort((a, b) => a.passesAt - b.passesAt)[0];
+  if (coming[0]) return arrivingWords(coming[0], input.place, say);
+  return passing ? passingWords(passing, input.place, say) : null;
+}
+
+/** Decides what the page opens with, and words it. */
+export function openingState(input: OpeningInput, say: Speaking): Opening {
+  const { t, now } = say;
+  const { place, checkedAt, covered = true } = input;
+  const alerts = alertsFor(place, input.local, input.national ?? [], now);
+  const level = alerts[0] ? slabLevel(alerts[0]) : null;
+  const fresh = !input.unknown && checkedAt > 0 && now - checkedAt <= FRESH_MS;
+  const storm = leadingStorm(input, alerts, say);
+  const name = placeInSentence(place.name);
+
+  // The place's own answer can't be relied on: nothing here may read as an all-clear.
+  const kind: OpeningKind = level ?? (input.unknown ? "unknown" : storm ? "storm" : !fresh ? "checking" : !covered && !alerts.length ? "uncovered" : "quiet");
+
+  const rest = level ? alerts.slice(1) : alerts;
+  const rows = rest.slice(0, MAX_ROWS).map((a) => ({ alert: a, name: warningName(a, t), until: untilText(a, say), level: slabLevel(a) }));
+  const more = rest.length - rows.length;
+
+  const checked = lastChecked(checkedAt, say);
+  const maybe = t("There may be a warning we can't see. Use a weather radio, local TV or weather.gov.");
+  const notice =
+    kind === "unknown"
+      ? { title: t("We can't check warnings right now"), detail: checked ? `${checked} ${maybe}` : maybe }
+      : kind === "checking"
+        ? { title: t("Checking warnings"), detail: checked ?? t("This takes a few seconds.") }
+        : kind === "uncovered"
+          ? {
+              title: t("Check your national weather service"),
+              detail: name
+                ? t("The National Weather Service doesn't cover {place}, so we can't tell you there are no warnings.", { place: name })
+                : t("The National Weather Service doesn't cover this place, so we can't tell you there are no warnings."),
+            }
+          : null;
+
+  return {
+    kind,
+    calm: kind === "quiet" && covered,
+    warning: level ? describeWarning(alerts[0]!, place, say, { applies: true }) : null,
+    rows,
+    more,
+    moreText: more > 0 ? t("{n} more", { n: more }) : null,
+    storm,
+    notice,
+    noWarnings:
+      kind === "quiet" && !alerts.length
+        ? { title: name ? t("No warnings for {place}", { place: name }) : t("No warnings for your area"), detail: checkedLine(checkedAt, say) }
+        : null,
+    stale: input.unknown && kind !== "unknown" ? checked : null,
+    alerts,
+  };
+}

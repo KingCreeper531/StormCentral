@@ -5,12 +5,14 @@
  */
 import type { StormCell } from "./feeds/storm-cells";
 import { cellEta, cellHeading, cellSeverity, type CellLevel } from "./feeds/storm-parse";
-import { destination, haversineKm, type LatLon } from "./geo";
+import { bearingDeg, destination, haversineKm, type LatLon } from "./geo";
 
 /** A cell this strong (dBZ) counts as a thunderstorm worth knowing about even without hail or rotation. */
 export const STRONG_DBZ = 50;
 /** Cells passing within this distance either side of the place count as arriving. */
 export const CORRIDOR_KM = 10;
+/** A rotating cell that misses that corridor but comes this close (10 miles) is told as passing nearby. */
+export const PASS_KM = 16;
 
 export interface IncomingStorm {
   id: string;
@@ -35,8 +37,44 @@ export interface IncomingStorm {
   lon: number;
 }
 
+/**
+ * A rotating cell (tornado vortex signature or mesocyclone) that will pass
+ * nearby without reaching the place. Never one of the `storms`: nothing
+ * arrives, so nothing that announces arrivals may read these.
+ */
+export interface PassingStorm {
+  id: string;
+  /** Minutes until it is closest (from now), and that moment in epoch ms. */
+  passesInMin: number;
+  passesAt: number;
+  /** How far from the place it is then, and in which direction from the place (degrees). */
+  closestKm: number;
+  sideDeg: number;
+  /** 4 with a tornado vortex signature, 3 with a mesocyclone. */
+  level: CellLevel;
+  /** How far away it is now: moved on from where the radar last saw it. */
+  distanceKm: number;
+  /** Direction it moves toward, degrees, and speed in knots. */
+  headingDeg: number;
+  speedKt: number;
+  maxHailIn: number | null;
+  maxDbz: number | null;
+  tvs: StormCell["tvs"];
+  meso: number | null;
+  radar: string;
+  stormId: string;
+  /** Where the radar last saw it. */
+  lat: number;
+  lon: number;
+}
+
 export interface StormEtaResponse {
   storms: IncomingStorm[];
+  /**
+   * Rotating storms passing nearby. A field of its own, so apps that only know
+   * `storms` ignore it; missing from answers saved by older versions.
+   */
+  passing?: PassingStorm[];
   /** When the radar data was fetched. */
   updated: string;
 }
@@ -73,4 +111,55 @@ export function incomingStorms(cells: readonly StormCell[], p: LatLon, now: numb
     });
   }
   return out.sort((a, b) => a.etaMin - b.etaMin || b.level - a.level).slice(0, limit);
+}
+
+/** Rotating cells that miss the place but pass within PASS_KM in the next hour, soonest first (most serious first on ties). */
+export function passingStorms(cells: readonly StormCell[], p: LatLon, now: number, limit = 3): PassingStorm[] {
+  const out: PassingStorm[] = [];
+  for (const c of cells) {
+    if (!c.motion || cellSeverity(c) < 3) continue;
+    // One that reaches the corridor is an arriving storm, and is only that.
+    if (cellEta(c, p, { now, corridorKm: CORRIDOR_KM }) != null) continue;
+    const min = cellEta(c, p, { now, corridorKm: PASS_KM });
+    if (min == null) continue;
+    const headingDeg = cellHeading(c.motion);
+    const kmPerMin = (c.motion.speedKt * 1.852) / 60;
+    const elapsedMin = Math.max(0, now - Date.parse(c.time) || 0) / 60_000;
+    const closest = destination(c, headingDeg, kmPerMin * (elapsedMin + min));
+    out.push({
+      id: c.id,
+      passesInMin: Math.max(0, Math.round(min)),
+      passesAt: now + Math.round(min * 60_000),
+      closestKm: Math.round(haversineKm(p, closest) * 10) / 10,
+      sideDeg: Math.round(bearingDeg(p, closest)) % 360,
+      level: cellSeverity(c),
+      distanceKm: Math.round(haversineKm(destination(c, headingDeg, kmPerMin * elapsedMin), p) * 10) / 10,
+      headingDeg: Math.round(headingDeg),
+      speedKt: Math.round(c.motion.speedKt),
+      maxHailIn: c.maxHailIn,
+      maxDbz: c.maxDbz,
+      tvs: c.tvs,
+      meso: c.meso,
+      radar: c.radar,
+      stormId: c.stormId,
+      lat: c.lat,
+      lon: c.lon,
+    });
+  }
+  return out.sort((a, b) => a.passesInMin - b.passesInMin || b.level - a.level).slice(0, limit);
+}
+
+/**
+ * Where an arriving or passing storm is at `now`, seen from the place. An
+ * answer can be minutes old (longer when refreshing fails), so its own
+ * `distanceKm` is out of date by then; this counts back along its track from
+ * the moment it is closest.
+ */
+export function stormPosition(s: IncomingStorm | PassingStorm, p: LatLon, now: number): LatLon & { distanceKm: number; bearingDeg: number } {
+  const closestAt = "arrivesAt" in s ? s.arrivesAt : s.passesAt;
+  const off = ((bearingDeg(s, p) - s.headingDeg) * Math.PI) / 180;
+  const alongKm = haversineKm(s, p) * Math.cos(off);
+  const leftKm = (s.speedKt * 1.852 * (closestAt - now)) / 3_600_000;
+  const at = destination(s, s.headingDeg, alongKm - leftKm);
+  return { ...at, distanceKm: haversineKm(p, at), bearingDeg: bearingDeg(p, at) };
 }
