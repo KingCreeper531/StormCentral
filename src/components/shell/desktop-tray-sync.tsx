@@ -137,7 +137,7 @@ export function DesktopTraySync() {
     const temp = fmt.temp(tempC, true);
     return {
       text: temp,
-      tooltip: `${lead}${name} · ${temp}${condition !== "—" ? `, ${condition.toLowerCase()}` : ""}`,
+      tooltip: `${lead}${name}: ${temp}${condition !== "—" ? `, ${condition.toLowerCase()}` : ""}`,
       label: iconLabel(tempC, fmt.units.temp),
       badge: warning?.badge ?? null,
     };

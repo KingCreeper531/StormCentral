@@ -375,7 +375,7 @@ app.on("web-contents-created", (_e, contents) => {
           ...bounds,
           minWidth: 320,
           minHeight: 240,
-          backgroundColor: "#000000", // no frame in a pop-out: the page's own background
+          backgroundColor: "#0e0f11", // no frame in a pop-out: the dark page (--color-page in globals.css)
           title: "Storm Central",
           autoHideMenuBar: true,
           icon: appIcon(),
@@ -412,7 +412,7 @@ function showAbout() {
   const opts = /** @type {import("electron").MessageBoxOptions} */ ({
     type: "info",
     message: `Storm Central ${app.getVersion()}`,
-    detail: `Open-data weather, NEXRAD radar and a community spotter network.\n\nElectron ${process.versions.electron} · ${REMOTE_URL ? `Server: ${REMOTE_URL}` : "Local server"}\nData folder: ${app.getPath("userData")}`,
+    detail: `Open-data weather, NEXRAD radar and a community spotter network.\n\nElectron ${process.versions.electron}, ${REMOTE_URL ? `server: ${REMOTE_URL}` : "local server"}\nData folder: ${app.getPath("userData")}`,
   });
   void (win ? dialog.showMessageBox(win, opts) : dialog.showMessageBox(opts));
 }
