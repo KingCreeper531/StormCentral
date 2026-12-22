@@ -23,7 +23,7 @@ const EMPTY: Record<Tab, { title: string; body: string }> = {
 
 function PostSkeleton() {
   return (
-    <div className="flex gap-3 p-4 sm:px-5" aria-hidden>
+    <div className="flex gap-3 py-4" aria-hidden>
       <Skeleton className="size-8 shrink-0 rounded-full" />
       <div className="min-w-0 flex-1 space-y-2.5 pt-1">
         <Skeleton className="h-3 w-2/5" />

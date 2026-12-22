@@ -19,8 +19,8 @@ export function EmptyState({ icon, title, children }: { icon?: React.ReactNode; 
   return (
     <div className="flex flex-col items-center justify-center gap-1.5 py-8 text-center">
       {icon}
-      <p className="text-sm font-medium text-ink-2">{title}</p>
-      {children && <div className="max-w-sm text-xs text-ink-3">{children}</div>}
+      <p className="text-sm font-semibold text-ink">{title}</p>
+      {children && <div className="note max-w-sm">{children}</div>}
     </div>
   );
 }

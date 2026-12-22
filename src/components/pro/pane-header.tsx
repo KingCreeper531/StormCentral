@@ -1,6 +1,6 @@
 "use client";
 
-import { PictureInPicture2, SlidersHorizontal } from "lucide-react";
+import { ChevronDown, PictureInPicture2, SlidersHorizontal } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { useT } from "@/lib/i18n/use-t";
 import { PRO_PRODUCT_IDS, PRO_PRODUCTS, productUsable, SAT_LATENCY_MS, type ProProduct, type ProProductId } from "@/lib/pro/products";
@@ -137,32 +137,39 @@ export function PaneHeader({
 
   return (
     <div className="pointer-events-none absolute inset-x-1.5 top-1.5 z-10 flex items-start gap-1.5">
-      <div className="pointer-events-auto flex min-w-0 items-center gap-1.5 rounded-[var(--radius-control)] border border-line bg-canvas/85 py-0.5 pr-1 pl-1.5 text-[11px] backdrop-blur-sm">
+      <div className="pointer-events-auto flex min-w-0 items-center gap-1.5 rounded-[var(--radius-control)] border border-line bg-canvas/85 py-0.5 pr-1 pl-1.5 text-[11px] backdrop-blur-sm pointer-coarse:h-11 pointer-coarse:text-[12px]">
         <span className="shrink-0 font-semibold text-ink-3">P{n}</span>
-        <select
-          data-tour="pane-product"
-          aria-label={t("Product for panel {n}", { n })}
-          value={config.product}
-          onChange={(e) => set({ product: e.target.value as ProProductId })}
-          className="min-w-0 max-w-[11rem] truncate bg-transparent font-medium text-ink outline-none"
-        >
-          {GROUPS.map((g) => (
-            <optgroup key={g} label={t(g)}>
-              {PRO_PRODUCT_IDS.filter((id) => PRO_PRODUCTS[id].group === g && productUsable(id, { volume })).map((id) => (
-                <option key={id} value={id} title={PRO_PRODUCTS[id].hint ? t(PRO_PRODUCTS[id].hint!) : undefined}>
-                  {PRO_PRODUCTS[id].short} · {t(PRO_PRODUCTS[id].label)}
-                </option>
-              ))}
-            </optgroup>
-          ))}
-        </select>
+        {/* The product's code always shows whole; its name joins it when the panel has room. The menu itself lies on top, unseen. */}
+        <span className="relative flex min-w-0 items-center gap-1 self-stretch rounded-[3px] font-medium text-ink has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent">
+          <span className="shrink-0">{def.short}</span>
+          <span className="hidden min-w-0 truncate font-normal text-ink-2 @min-[23rem]:block">{t(def.label)}</span>
+          <ChevronDown className="size-3 shrink-0 text-ink-2" aria-hidden />
+          <select
+            data-tour="pane-product"
+            aria-label={t("Product for panel {n}", { n })}
+            title={t(def.label)}
+            value={config.product}
+            onChange={(e) => set({ product: e.target.value as ProProductId })}
+            className="absolute inset-0 w-full cursor-pointer opacity-0"
+          >
+            {GROUPS.map((g) => (
+              <optgroup key={g} label={t(g)}>
+                {PRO_PRODUCT_IDS.filter((id) => PRO_PRODUCTS[id].group === g && productUsable(id, { volume })).map((id) => (
+                  <option key={id} value={id} title={PRO_PRODUCTS[id].hint ? t(PRO_PRODUCTS[id].hint!) : undefined}>
+                    {PRO_PRODUCTS[id].short} · {t(PRO_PRODUCTS[id].label)}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+          </select>
+        </span>
         {feed.tilts.length > 1 && (
           <select
             data-tour="pane-tilt"
             aria-label={t("Elevation tilt")}
             value={feed.tilt?.prefix ?? config.tilt}
             onChange={(e) => set({ tilt: e.target.value as TiltPrefix })}
-            className="shrink-0 bg-transparent font-mono text-ink-2 outline-none"
+            className="shrink-0 self-stretch rounded-[3px] bg-transparent font-mono text-ink-2"
           >
             {feed.tilts.map((x) => (
               <option key={x.prefix} value={x.prefix}>
@@ -177,7 +184,7 @@ export function PaneHeader({
             aria-label={t("Elevation tilt")}
             value={String(nearest(feed.elevations ?? [], config.elev))}
             onChange={(e) => set({ elev: Number(e.target.value) })}
-            className="shrink-0 bg-transparent font-mono text-ink-2 outline-none"
+            className="shrink-0 self-stretch rounded-[3px] bg-transparent font-mono text-ink-2"
           >
             {(feed.elevations?.length ? feed.elevations : [config.elev]).map((a) => (
               <option key={a} value={String(a)}>
@@ -202,7 +209,7 @@ export function PaneHeader({
           onClick={onPopOut}
           aria-label={t("Open panel {n} in a new window", { n })}
           title={t("Open panel {n} in a new window", { n })}
-          className="pointer-events-auto ml-auto grid size-7 shrink-0 place-items-center rounded-[var(--radius-control)] border border-line bg-canvas/85 text-ink-2 backdrop-blur-sm hover:text-ink"
+          className="pointer-events-auto ml-auto grid size-7 shrink-0 place-items-center pointer-coarse:size-11 rounded-[var(--radius-control)] border border-line bg-canvas/85 text-ink-2 backdrop-blur-sm hover:text-ink"
         >
           <PictureInPicture2 className="size-3.5" aria-hidden />
         </button>
@@ -212,11 +219,11 @@ export function PaneHeader({
           data-tour="pane-settings"
           aria-label={t("Panel {n} settings", { n })}
           title={t("Panel {n} settings", { n })}
-          className="grid size-7 cursor-pointer list-none place-items-center rounded-[var(--radius-control)] border border-line bg-canvas/85 text-ink-2 backdrop-blur-sm hover:text-ink [&::-webkit-details-marker]:hidden"
+          className="grid size-7 pointer-coarse:size-11 cursor-pointer list-none place-items-center rounded-[var(--radius-control)] border border-line bg-canvas/85 text-ink-2 backdrop-blur-sm hover:text-ink [&::-webkit-details-marker]:hidden"
         >
           <SlidersHorizontal className="size-3.5" aria-hidden />
         </summary>
-        <div className="absolute top-8 right-0 max-h-[70vh] w-56 space-y-3 overflow-y-auto rounded-[var(--radius-control)] border border-line bg-surface-1 p-3 text-[12px] shadow-xl">
+        <div className="absolute top-8 right-0 max-h-[calc(100cqh-2.875rem)] w-56 pointer-coarse:top-12 pointer-coarse:max-h-[calc(100cqh-4rem)] space-y-3 overflow-y-auto rounded-[var(--radius-control)] border border-line bg-surface-1 p-3 text-[12px] shadow-xl">
           {def.hint && <p className="text-[11px] text-ink-3">{t(def.hint)}</p>}
           <label className="block">
             <span className="label">{t("Opacity")}</span>

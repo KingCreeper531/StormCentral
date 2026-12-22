@@ -84,11 +84,16 @@ export function PageHead({
   return (
     <header className={cn("page-head", className)}>
       {back && <BackLink href={back.href}>{back.label}</BackLink>}
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <h1 className={PAGE_TITLE}>{title}</h1>
-        {action}
+      {/* On a phone the slot goes under the explanation, not between it and the heading. */}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+        <h1 className={cn(PAGE_TITLE, "flex-1")}>{title}</h1>
+        {children && (
+          <div className="w-full sm:order-3">
+            <div className="max-w-[68ch] text-[14.5px] leading-[21px] text-ink-2">{children}</div>
+          </div>
+        )}
+        {action && <div className="sm:order-2">{action}</div>}
       </div>
-      {children && <div className="mt-1.5 max-w-[68ch] text-[14.5px] leading-[21px] text-ink-2">{children}</div>}
     </header>
   );
 }

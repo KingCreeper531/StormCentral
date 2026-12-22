@@ -75,6 +75,7 @@ export function ProfessionalWorkspace({
   const home = useAppStore((s) => s.location);
   const caps = useProCaps();
   const narrow = caps.narrow;
+  const small = narrow || caps.short;
   const [sync] = useState(() => createProSync({ lng: home.lon, lat: home.lat, zoom: 6.4, source: "workspace" }));
   const [probes] = useState(() => new Map<string, PaneProbe>());
 
@@ -93,8 +94,8 @@ export function ProfessionalWorkspace({
   const radar = useAppStore((s) => s.radar);
   const setRadar = useAppStore((s) => s.setRadar);
 
-  // Phones get one or two stacked panels.
-  const layout: Layout = narrow && (storedLayout === "2x2" || storedLayout === "3x3") ? "1x2" : storedLayout;
+  // Phones get one or two panels: stacked upright, side by side on their side.
+  const layout: Layout = small && (storedLayout === "2x2" || storedLayout === "3x3") ? "1x2" : storedLayout;
   const grid = narrow && layout === "1x2" ? { cols: 1, rows: 2 } : GRID[layout];
   // A saved product this device can't show (a Level II volume on a phone, a server product with no server) shows its nearest stand-in.
   const volume = caps.volume;
@@ -263,7 +264,7 @@ export function ProfessionalWorkspace({
   );
   const bringBack = useCallback((key: PopoutKey) => link.current?.recall(key), []);
   // Phones start with the maps uncovered; the panel opens when a tool needs it.
-  const [panelOpen, setPanelOpen] = useState(!narrow);
+  const [panelOpen, setPanelOpen] = useState(!small);
   const toolRef = useRef(tool);
   useEffect(() => {
     toolRef.current = tool;
@@ -509,8 +510,20 @@ export function ProfessionalWorkspace({
   return (
     <ProProvider value={ctx}>
       <div className="absolute inset-0 flex flex-col bg-canvas">
-        <ProToolbar site={site} onStep={step} onToggle={toggle} narrow={narrow} timeZone={timeZone} onArchive={openArchive} onGuide={openGuide} />
-        <div className="relative flex min-h-0 flex-1">
+        <ProToolbar site={site} onStep={step} onToggle={toggle} narrow={small} timeZone={timeZone} onArchive={openArchive} onGuide={openGuide}>
+          {panelAway ? (
+            <IconButton size="sm" label={t("Bring the panel back from its window")} onClick={() => bringBack(PANEL_KEY)}>
+              <PanelRightOpen className="size-4" aria-hidden />
+            </IconButton>
+          ) : (
+            !panelOpen && (
+              <IconButton size="sm" label={t("Show panel")} onClick={() => setPanelOpen(true)}>
+                <PanelRightOpen className="size-4" aria-hidden />
+              </IconButton>
+            )
+          )}
+        </ProToolbar>
+        <div className="relative flex min-h-0 flex-1 max-lg:portrait:flex-col">
           <div
             className="grid min-h-0 min-w-0 flex-1 gap-px bg-line"
             style={{ gridTemplateColumns: `repeat(${grid.cols}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${grid.rows}, minmax(0, 1fr))` }}
@@ -541,18 +554,13 @@ export function ProfessionalWorkspace({
               ),
             )}
           </div>
-          {panelAway ? (
-            <div className="absolute top-1/2 right-1.5 z-20 -translate-y-1/2">
-              <IconButton size="sm" variant="secondary" label={t("Bring the panel back from its window")} onClick={() => bringBack(PANEL_KEY)}>
-                <PanelRightOpen className="size-4" aria-hidden />
-              </IconButton>
-            </div>
-          ) : panelOpen ? (
+          {panelOpen && !panelAway && (
             <aside
               data-tour="panel"
               className={cn(
                 "flex min-h-0 flex-col border-line bg-surface-1",
-                narrow ? "absolute inset-x-0 bottom-0 z-20 max-h-[60%] border-t shadow-2xl" : "w-[340px] shrink-0 border-l xl:w-[380px]",
+                narrow ? "absolute inset-x-0 bottom-0 z-20 max-h-[60%] border-t shadow-2xl" : // Beside the panels; under them on an upright tablet, where a column would leave them too narrow to read.
+                    "w-[340px] shrink-0 border-l max-lg:portrait:h-[38%] max-lg:portrait:w-full max-lg:portrait:border-t max-lg:portrait:border-l-0 xl:w-[380px]",
               )}
             >
               <div className="flex items-center gap-2 border-b border-line px-3 py-1.5">
@@ -583,12 +591,6 @@ export function ProfessionalWorkspace({
               </div>
               {panelBody}
             </aside>
-          ) : (
-            <div className="absolute top-1/2 right-1.5 z-20 -translate-y-1/2">
-              <IconButton size="sm" variant="secondary" label={t("Show panel")} onClick={() => setPanelOpen(true)}>
-                <PanelRightOpen className="size-4" aria-hidden />
-              </IconButton>
-            </div>
           )}
         </div>
         <ReadoutHud site={site} />
