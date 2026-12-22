@@ -67,7 +67,7 @@ export function PlayButton({ loop, className, iconClass = "size-[calc(24*var(--u
       title={loop.playing ? t("Pause radar loop") : t("Play radar loop")}
       onClick={loop.toggle}
       disabled={loop.frames.length < 2}
-      className={cn("grid shrink-0 place-items-center rounded-[10px] bg-ink text-canvas transition-opacity hover:opacity-90 disabled:opacity-40", className)}
+      className={cn("grid shrink-0 place-items-center rounded-[max(10px,var(--radius-control))] bg-ink text-canvas transition-opacity hover:opacity-90 disabled:opacity-40", className)}
     >
       <Icon className={iconClass} strokeWidth={2.2} aria-hidden />
     </button>
@@ -430,7 +430,7 @@ export function DesktopTimeBar({ columnWidth, speed, onSpeed, now, timeZone, arr
             </p>
             <SpeedRow speed={speed} onSpeed={onSpeed} className="mt-[calc(5*var(--u))] ml-[calc(-9*var(--u))] @max-[20.6em]:hidden" />
             <p className="hidden items-center gap-2 @max-[20.6em]:flex">
-              <SpeedButton speed={speed} onSpeed={onSpeed} className="h-[calc(32*var(--u))] shrink-0 rounded-[6px] bg-surface-3 px-[calc(8*var(--u))] font-[650] text-ink pointer-coarse:h-11 pointer-coarse:min-w-11" />
+              <SpeedButton speed={speed} onSpeed={onSpeed} className="h-[calc(32*var(--u))] shrink-0 rounded-[var(--radius-control)] bg-surface-3 px-[calc(8*var(--u))] font-[650] text-ink pointer-coarse:h-11 pointer-coarse:min-w-11" />
               <span className="truncate tabular">{frameNote(loop, now, t, archived, timeZone)}</span>
             </p>
           </div>
@@ -442,7 +442,7 @@ export function DesktopTimeBar({ columnWidth, speed, onSpeed, now, timeZone, arr
 }
 
 const GHOST =
-  "inline-flex h-[calc(44*var(--u))] shrink-0 items-center justify-center gap-[7px] rounded-[9px] border border-line-strong px-[calc(10*var(--u))] text-[calc(14*var(--u))] font-semibold whitespace-nowrap text-ink transition-colors hover:bg-surface-2 aria-expanded:bg-surface-3 min-w-[calc(44*var(--u))]";
+  "inline-flex h-[calc(44*var(--u))] shrink-0 items-center justify-center gap-[7px] rounded-[max(9px,var(--radius-control))] border border-line-strong px-[calc(10*var(--u))] text-[calc(14*var(--u))] font-semibold whitespace-nowrap text-ink transition-colors hover:bg-surface-2 aria-expanded:bg-surface-3 min-w-[calc(44*var(--u))]";
 
 /** Phones: under the map and its scale strip. `row` is a phone on its side: everything in one line. */
 export function PhoneTimeBar({ speed, onSpeed, now, timeZone, arrivals, warning, archived, source, scale, tools, row = false }: TimeBarProps & { source?: string; /** The colour scale: a strip above, or inside the row. */ scale: React.ReactNode; /** The Key and Tools buttons. */ tools: { key: React.ReactNode; menu: React.ReactNode }; row?: boolean }) {

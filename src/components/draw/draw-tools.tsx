@@ -231,7 +231,7 @@ export function DrawToolbar({ presenter, airStatus, side = "right", wide = false
     >
       <div className={row}>
         {TOOLS.map(({ id, label, Icon, key }) => (
-          <IconButton key={label} size="sm" label={`${t(label)} (${key.toUpperCase()})`} aria-pressed={s.tool === id} onClick={() => s.setTool(id)} className={cn(s.tool === id && "bg-surface-3 text-ink")}>
+          <IconButton key={label} size="sm" label={`${t(label)} (${key.toUpperCase()})`} aria-pressed={s.tool === id} onClick={() => s.setTool(id)} className={cn(s.tool === id && (side === "left" ? "bg-surface-3 text-ink" : "bg-(--map-card-on) text-ink"))}>
             <Icon className="size-4" aria-hidden />
           </IconButton>
         ))}
