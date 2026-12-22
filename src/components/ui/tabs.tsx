@@ -38,7 +38,7 @@ export function Tabs<T extends string>({
             tabIndex={t.value === stop ? 0 : -1}
             onClick={() => onChange(t.value)}
             className={cn(
-              "relative -mb-px flex h-10 items-center gap-1.5 border-b-2 text-sm font-medium whitespace-nowrap transition-colors pointer-coarse:h-11",
+              "relative -mb-px flex h-10 items-center gap-1.5 border-b-2 text-sm font-medium whitespace-nowrap transition-colors pointer-coarse:h-11 pointer-coarse:min-w-11 pointer-coarse:justify-center",
               active ? "border-accent font-semibold text-ink" : "border-transparent text-ink-2 hover:text-ink",
             )}
           >

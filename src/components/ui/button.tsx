@@ -60,6 +60,9 @@ export const IconButton = forwardRef<HTMLButtonElement, Omit<ButtonProps, "child
   },
 );
 
+/** A link or button that is only words, on a line of its own: 44 px tall under a finger. */
+export const TEXT_LINK = "inline-flex min-h-8 items-center gap-1 text-left text-sm font-semibold text-accent hover:underline pointer-coarse:min-h-11";
+
 /** Shared look for anchors that should read as buttons. */
 export function buttonClass(variant: Variant = "secondary", size: Size = "md", className?: string) {
   return cn(
