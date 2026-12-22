@@ -81,7 +81,7 @@ function SpotterNote({ post: p, now }: { post: PostDto; now: number }) {
     <Link
       href="/community"
       {...MAP_OVERLAY}
-      className="absolute bottom-[1.125rem] left-5 z-10 hidden w-[21.125rem] max-w-[calc(100%-2.5rem)] grid-cols-[1.5rem_minmax(0,1fr)] gap-x-2.5 rounded-[var(--radius-control)] border border-frame-line bg-frame py-[0.6875rem] pr-3.5 pl-3 text-[0.84375rem] leading-[1.125rem] text-frame-ink hover:bg-frame-2 @min-[40rem]:grid print:hidden"
+      className="absolute bottom-[1.125rem] left-5 z-10 hidden w-[21.125rem] max-w-[calc(100%-2.5rem)] grid-cols-[1.5rem_minmax(0,1fr)] gap-x-2.5 rounded-[min(var(--radius-control),1rem)] border border-frame-line bg-frame py-[0.6875rem] pr-3.5 pl-3 text-[0.84375rem] leading-[1.125rem] text-frame-ink hover:bg-frame-2 @min-[40rem]:grid print:hidden"
     >
       <span className="[--color-surface-1:var(--color-frame)]">
         <ReportMarkIcon post={p.category} size={24} />
