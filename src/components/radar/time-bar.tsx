@@ -97,7 +97,7 @@ const SpeedRow = memo(function SpeedRow({ speed, onSpeed, className }: { speed: 
           aria-checked={s === speed}
           tabIndex={s === speed ? 0 : -1}
           onClick={() => onSpeed(s)}
-          className={cn("h-[calc(30*var(--u))] rounded-[6px] px-[calc(9*var(--u))] tabular transition-colors hover:text-ink pointer-coarse:h-11 pointer-coarse:min-w-11", s === speed && "bg-surface-3 font-[650] text-ink")}
+          className={cn("h-[calc(30*var(--u))] rounded-[6px] px-[calc(9*var(--u))] tabular transition-colors hover:text-ink pointer-coarse:h-11 pointer-coarse:min-w-11", s === speed && "bg-surface-3 font-[650] text-ink forced-colors:underline")}
         >
           {s}×
         </button>
@@ -301,7 +301,7 @@ const Around = memo(function Around({ bar, frames, size, now, timeZone, arrivals
 
 /** What each kind of frame looks like: observed scans are solid, our estimate is dashed, the model is hollow. */
 function blockClass(kind: BarPartKind, ready: boolean): string {
-  if (kind === "scans") return ready ? "rounded-[1.5px] bg-(--bar-scan) group-hover:bg-ink" : "rounded-[1.5px] border border-ink-2/50 group-hover:border-ink-2";
+  if (kind === "scans") return ready ? "rounded-[1.5px] bg-(--bar-scan) group-hover:bg-ink forced-colors:bg-[CanvasText]" : "rounded-[1.5px] border border-ink-2/50 group-hover:border-ink-2";
   if (kind === "estimate") return cn("rounded-[3px] border border-dashed group-hover:border-ink", ready ? "border-ink-2/80 bg-surface-3" : "border-ink-2/45");
   return cn("rounded-[1.5px] border group-hover:border-ink", ready ? "border-ink-2/80" : "border-ink-2/40");
 }
@@ -389,7 +389,7 @@ export function TimeScale({ size, now, timeZone, arrivals, warning, className }:
             >
               <span
                 aria-hidden
-                className={cn("absolute -translate-y-1/2", c.kind === "scans" || current ? "inset-x-[min(1.25px,12%)]" : "inset-x-[min(1.5px,14%)]", current ? "rounded-[2.5px] bg-ink" : blockClass(c.kind, !!loop.ready[c.i]))}
+                className={cn("absolute -translate-y-1/2", c.kind === "scans" || current ? "inset-x-[min(1.25px,12%)]" : "inset-x-[min(1.5px,14%)]", current ? "rounded-[2.5px] bg-ink forced-colors:bg-[Highlight]" : blockClass(c.kind, !!loop.ready[c.i]))}
                 style={{ top: u(g.top + g.fh / 2 - top), height: u(h) }}
               />
             </button>

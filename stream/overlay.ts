@@ -91,7 +91,8 @@ header.fixed.top-0,[data-chrome],.maplibregl-ctrl-group{display:none!important}
 #scl-live .l3 .cd b{font-size:26px;font-weight:900;color:var(--c)}
 @keyframes scl-rise{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
 /* ticker */
-#scl-live .tick{position:absolute;left:0;right:0;bottom:0;height:36px;display:flex;background:#050810;border-top:1px solid rgba(255,255,255,.08)}
+/* Not fully opaque: for a full-width opaque bar over the map's foot, Chromium leaves out as much of the map at its top. */
+#scl-live .tick{position:absolute;left:0;right:0;bottom:0;height:36px;display:flex;background:rgba(5,8,16,.98);border-top:1px solid rgba(255,255,255,.08)}
 #scl-live .tick .lab{flex:none;display:flex;align-items:center;padding:0 14px;background:#e5162b;font-size:12px;font-weight:900;letter-spacing:2px;z-index:1;box-shadow:8px 0 16px #050810}
 #scl-live .tick .win{position:relative;flex:1;overflow:hidden}
 #scl-live .tick .run{position:absolute;top:0;left:0;height:36px;display:flex;align-items:center;white-space:nowrap;will-change:transform;animation:scl-tick var(--d,60s) linear infinite}

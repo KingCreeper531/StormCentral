@@ -480,6 +480,12 @@ select option {
   :is(header, nav)[data-chrome] svg {
     color: inherit !important;
   }
+  /* The map keeps its colours, so its words and signs do too, and so do the colour keys and swatches that explain it. */
+  .maplibregl-marker,
+  [aria-hidden][style*="background"],
+  [aria-hidden] > [style*="background"] {
+    forced-color-adjust: none;
+  }
 }
 
 /* Solid panel — the base surface for every content block. */
@@ -787,6 +793,10 @@ select option {
 }
 :root:has(#scl-live) :is([data-chrome], [data-off-air]) {
   display: none !important;
+}
+/* Where the map isn't drawn it's the map's dark, not the frame's blue. */
+:root:has(#scl-live) .maplibregl-map {
+  background: var(--color-canvas);
 }
 .bc {
   position: absolute;

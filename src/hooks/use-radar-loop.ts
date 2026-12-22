@@ -208,13 +208,14 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
   const shown = named ? frames : NO_FRAMES;
   // The clock's times wait for the first picture; with a connection it's either on its way or it fails.
   const isLoading = online && (noaaPending || (useIem && scans.isLoading) || (!named && pictures == null && !ready.some(Boolean) && frames.length > 0));
+  const unavailable = shown.length || isLoading ? null : !online ? "offline" : frames.length ? "failed" : null;
 
   return {
     frames: shown,
     index: named ? drawn.index : 0,
     drawn,
-    unavailable: shown.length || isLoading ? null : !online ? "offline" : frames.length ? "failed" : null,
-    playing,
+    unavailable,
+    playing: playing && !unavailable,
     ready: named ? ready : NOT_READY,
     buffered: named ? ready.filter(Boolean).length : 0,
     crossfadeMs: crossfadeFor(speed, crossfade),

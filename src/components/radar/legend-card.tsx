@@ -108,7 +108,7 @@ export const ProductSwitch = memo(function ProductSwitch({ product, archived, on
             onClick={() => onChange(isSite || x.family === "reflectivity" ? { family: x.family } : { source: "site", family: x.family })}
             className={cn(
               "min-h-[50px] min-w-0 grow basis-auto px-1.5 py-1.5 @max-[359px]:px-0.5 @max-[359px]:text-[min(0.78125rem,15px)] text-center text-[min(0.875rem,17px)] leading-[1.286] font-semibold whitespace-nowrap text-ink transition-colors first:rounded-tl-[8px] last:rounded-tr-[8px] hover:bg-surface-3/60 disabled:opacity-45 disabled:hover:bg-transparent",
-              on && "bg-(--map-card-on) font-[650] hover:bg-(--map-card-on)",
+              on && "bg-(--map-card-on) font-[650] hover:bg-(--map-card-on) forced-colors:underline",
             )}
           >
             <span className="block truncate">{t(x.name)}</span>

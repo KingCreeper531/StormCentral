@@ -58,7 +58,7 @@ export function PanelTabs({ items, value, onChange, className }: { items: PanelT
             onClick={() => onChange(i.value)}
             className={cn(
               "min-h-[42px] shrink-0 border-y-[3px] border-transparent py-1 text-[0.84375rem] md:max-lg:text-[0.78125rem] md:max-lg:tracking-[-0.01em] leading-tight font-medium whitespace-nowrap tabular transition-colors pointer-coarse:min-h-11",
-              on ? "border-b-accent font-[650] text-ink" : "text-ink-2 hover:text-ink",
+              on ? "border-b-accent font-[650] text-ink" : "text-ink-2 hover:text-ink forced-colors:border-[Canvas]",
             )}
           >
             {i.label}
