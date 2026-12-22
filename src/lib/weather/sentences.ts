@@ -1,0 +1,760 @@
+/**
+ * The forecast in sentences: "Dry and sunny all day. 72° by 3 PM.", "Heavy
+ * rain 7:45 to 8:15 PM", "70° or warmer from 1 to 6 PM, 58° by 10 PM". Every
+ * number comes from the forecast, and a sentence is only written when every
+ * hour it speaks for is known. Otherwise the answer is null and the screen
+ * shows the plain figures.
+ *
+ * Days, mornings and "tonight" are the place's own; clock times follow the
+ * person's clock settings (lib/clock), like every other time in the app.
+ */
+import type { AirQuality, Forecast } from "../api/open-meteo";
+import type { Translator } from "../i18n/core";
+import { usAqiCategory } from "../science/air";
+import { intensityOf, precipKind, SLOT_MS, WET_MM, type RainIntensity } from "./rain-outlook";
+import { atHour, hourSpan, oneStop } from "./say-time";
+import { convertTemp, formatters, type UnitPrefs } from "./units";
+import { dayFmtIn } from "./view";
+import { describeCode } from "./wmo";
+
+export interface Say {
+  t: Translator;
+  units: UnitPrefs;
+  now: number;
+}
+
+const MIN = 60_000;
+const HOUR = 60 * MIN;
+/** A saved forecast older than this isn't put into words. */
+const MAX_AGE_MS = 24 * HOUR;
+/** Snowfall (cm in an hour) that counts as snow: as much as `WET_MM` of water. */
+const SNOW_CM = 0.07;
+/** From this chance (%) on, "dry" isn't said. */
+const SOME_CHANCE = 20;
+/** From this chance on, rain is given a time. */
+const LIKELY = 50;
+/** A day's total (mm) that makes it a rainy day whatever its chance says. */
+const RAINY_DAY_MM = 0.5;
+
+/* ---------- The place's clock ---------- */
+
+const zoned = new Map<string, Intl.DateTimeFormat | null>();
+function zoneFmt(tz: string): Intl.DateTimeFormat | null {
+  if (!zoned.has(tz)) {
+    let f: Intl.DateTimeFormat | null = null;
+    try {
+      f = new Intl.DateTimeFormat("en-US", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric" });
+    } catch {
+      // An old browser that doesn't know the name: `hourNow` gives up, since clocks would show the device's time.
+    }
+    zoned.set(tz, f);
+  }
+  return zoned.get(tz)!;
+}
+
+/** The hour and the calendar day at the place, in a zone `hourNow` found usable. */
+function local(f: Pick<Forecast, "timezone">, at: number): { h: number; min: number; day: string } {
+  const p: Record<string, string> = {};
+  for (const { type, value } of zoneFmt(f.timezone)!.formatToParts(at)) p[type] = value;
+  return { h: Number(p.hour) % 24, min: Number(p.minute), day: `${p.year}-${p.month}-${p.day}` };
+}
+
+/** The place's next midnight; days on which the clocks change are 23 or 25 hours long. */
+function nextMidnight(f: Forecast, at: number): number {
+  const { h, min, day } = local(f, at);
+  let m = Math.floor(at / MIN) * MIN + (24 * 60 - h * 60 - min) * MIN;
+  while (local(f, m).day === day) m += 15 * MIN;
+  while (local(f, m - MIN).day !== day) m -= 15 * MIN;
+  return m;
+}
+
+/** The place's last midnight. */
+function lastMidnight(f: Forecast, at: number): number {
+  const { h, min, day } = local(f, at);
+  let m = Math.floor(at / MIN) * MIN - (h * 60 + min) * MIN;
+  while (local(f, m).day !== day) m += 15 * MIN;
+  while (local(f, m - MIN).day === day) m -= 15 * MIN;
+  return m;
+}
+
+/** `hour` o'clock on the day that starts at `midnight`. */
+function clockOn(f: Forecast, midnight: number, hour: number): number {
+  const at = midnight + hour * HOUR;
+  return at + (hour - local(f, at).h) * HOUR;
+}
+
+/* ---------- The hours ---------- */
+
+/** The hour we're in, or -1: the forecast must reach now, be no more than a day old, and be in a time zone the browser knows. */
+function hourNow(f: Forecast, now: number): number {
+  if (!(now - f.fetchedAt <= MAX_AGE_MS) || !f.timezone || !zoneFmt(f.timezone)) return -1;
+  return f.hourly.time.findIndex((t) => t * 1000 <= now && now < (t + 3600) * 1000);
+}
+
+/** Every slot from `from` to `to` (inclusive), or null when an hour is missing between them. */
+function slots(f: Forecast, from: number, to: number): number[] | null {
+  const out: number[] = [];
+  const time = f.hourly.time;
+  for (let i = 0; i < time.length; i++) {
+    const at = time[i]! * 1000;
+    if (at < from) continue;
+    if (at > to) break;
+    if (out.length && at - time[i - 1]! * 1000 !== HOUR) return null;
+    out.push(i);
+  }
+  if (!out.length || time[out[0]!]! * 1000 - from >= HOUR || to - time[out.at(-1)!]! * 1000 >= HOUR) return null;
+  return out;
+}
+
+const at = (f: Forecast, i: number) => f.hourly.time[i]! * 1000;
+const finite = (v: number | null | undefined): v is number => v != null && Number.isFinite(v);
+
+type Kind = "rain" | "snow" | "mix" | "freezing" | "storm";
+const NOUN: Record<Kind, string> = { rain: "rain", snow: "snow", mix: "rain or snow", freezing: "freezing rain", storm: "thunderstorms" };
+const TITLE: Record<Kind, string> = { rain: "Rain", snow: "Snow", mix: "Rain or snow", freezing: "Freezing rain", storm: "Thunderstorms" };
+
+/** One hour's rain: what falls between `from` and `to`. */
+interface Hour {
+  i: number;
+  from: number;
+  to: number;
+  /** `maybe`: a chance worth naming, or figures that disagree. */
+  state: "dry" | "maybe" | "wet" | "unknown";
+  /** The forecast has an amount for it, whatever its chance. */
+  falls: boolean;
+  chance: number | null;
+}
+
+const WET_SCENES = new Set(["drizzle", "rain", "freezing", "snow", "storm", "hail"]);
+const sceneOf = (code: number | null | undefined) => (finite(code) ? describeCode(code).scene : null);
+
+/** Google gives each hour's rain from its time on, the others up to its time. */
+function hourOf(f: Forecast, i: number): Hour {
+  const { precip, precipProb, snowfall, code } = f.hourly;
+  const start = at(f, i) - (f.source === "google" ? 0 : HOUR);
+  const mm = precip[i];
+  const chance = finite(precipProb[i]) ? precipProb[i]! : null;
+  const cm = snowfall[i] ?? 0;
+  const falls = (finite(mm) && mm >= WET_MM) || cm >= SNOW_CM;
+  let state: Hour["state"];
+  if (falls) state = chance == null || chance >= LIKELY ? "wet" : "maybe";
+  else if (!finite(mm)) state = "unknown";
+  else state = (chance ?? 0) >= SOME_CHANCE || cm > 0 || WET_SCENES.has(sceneOf(code[i]) ?? "") ? "maybe" : "dry";
+  return { i, from: start, to: start + HOUR, state, falls, chance };
+}
+
+/** The hours that cover `from` to `to` without a gap, or null. */
+function hours(f: Forecast, from: number, to: number): Hour[] | null {
+  const out = f.hourly.time.map((_, i) => i).map((i) => hourOf(f, i)).filter((h) => h.to > from && h.from < to);
+  if (!out.length || out[0]!.from > from || out.at(-1)!.to < to) return null;
+  return out.every((h, k) => k === 0 || h.from === out[k - 1]!.to) ? out : null;
+}
+
+/** What falls in those hours, from their codes, else from the snowfall and the temperature. */
+function kindOf(f: Forecast, list: readonly Hour[]): Kind {
+  const kinds = new Set<Kind>();
+  for (const { i } of list) {
+    const scene = sceneOf(f.hourly.code[i]);
+    if (scene === "storm" || scene === "hail") kinds.add("storm");
+    else if (scene === "freezing" || scene === "snow") kinds.add(scene);
+    else if (scene === "rain" || scene === "drizzle") kinds.add("rain");
+    else kinds.add((f.hourly.snowfall[i] ?? 0) > 0 ? "snow" : precipKind(f.hourly.temp[i] ?? f.current.temp));
+  }
+  if (kinds.has("storm")) return "storm";
+  if (kinds.has("freezing")) return "freezing";
+  return kinds.size === 1 ? [...kinds][0]! : "mix";
+}
+
+/** The 15-minute slots from the one we're in, up to the first unknown one or gap; empty without them. */
+function quarters(f: Forecast, now: number): { from: number; to: number; mm: number }[] {
+  const m = f.minutely15;
+  if (!m || !(now - f.fetchedAt <= MAX_AGE_MS)) return [];
+  const out: { from: number; to: number; mm: number }[] = [];
+  for (let i = 0; i < m.time.length; i++) {
+    const to = m.time[i]! * 1000;
+    if (to <= now) continue;
+    const mm = m.precip[i];
+    const from = to - SLOT_MS;
+    if (!finite(mm) || (out.length ? out.at(-1)!.to !== from : from > now)) break;
+    out.push({ from, to, mm });
+  }
+  return out;
+}
+
+/** Whether any 15 minutes between these times are wet, also past an unknown one. */
+const wetQuarter = (f: Forecast, from: number, to: number): boolean =>
+  !!f.minutely15?.time.some((x, i) => x * 1000 > from && x * 1000 - SLOT_MS < to && (f.minutely15!.precip[i] ?? 0) >= WET_MM);
+
+/** Whether something falls now; null when the figures don't settle it. */
+function wetNow(f: Forecast, now: number, list: readonly Hour[]): boolean | null {
+  const q = quarters(f, now)[0];
+  if (q) return q.mm >= WET_MM;
+  const h = list.find((x) => x.from <= now && now < x.to);
+  return h?.state === "wet" ? true : h?.state === "dry" ? false : null;
+}
+
+/** Whether every hour is dry, and every 15 minutes of them the forecast has. */
+const allDry = (f: Forecast, now: number, list: readonly Hour[] | null, end: number): boolean =>
+  !!list?.length && list.every((h) => h.state === "dry") && !wetQuarter(f, now, end);
+
+/* ---------- Temperatures ---------- */
+
+const degrees = (c: number, units: UnitPrefs) => Math.round(convertTemp(c, units.temp)) + 0;
+
+/** The thermometer now, when the reading is recent. */
+function readingNow(f: Forecast, now: number): number | null {
+  return Math.abs(now - f.current.time * 1000) <= HOUR && finite(f.current.temp) ? f.current.temp : null;
+}
+
+/** "72° by 3 PM": the warmest still to come, else "Down to 58° by 10 PM"; null when it hardly changes or an hour is missing. */
+function peakOrLow(f: Forecast, say: Say, end: number, night: boolean): string | null {
+  const { t, units, now } = say;
+  const i0 = hourNow(f, now);
+  const list = i0 < 0 ? null : slots(f, at(f, i0), end);
+  if (!list || list.length < 3) return null;
+  const temps = list.map((i) => f.hourly.temp[i]);
+  if (!temps.every(finite)) return null;
+  const deg = temps.map((c) => degrees(c, units));
+  const reading = readingNow(f, now);
+  const here = [deg[0]!, ...(reading == null ? [] : [degrees(reading, units)])];
+  const fmt = formatters(units);
+  const line = (k: number) => ({ temp: fmt.temp(temps[k]!), time: atHour(f.timezone, at(f, list[k]!), t) });
+  const top = Math.max(...deg);
+  if (!night && top > Math.max(...here)) return oneStop(t("{temp} by {time}.", line(deg.indexOf(top))));
+  const low = Math.min(...deg);
+  if (low < Math.min(...here)) return oneStop(t("Down to {temp} by {time}.", line(deg.indexOf(low))));
+  return null;
+}
+
+/* ---------- Quiet day ---------- */
+
+type Sky = "sunny" | "mostly" | "partly" | "cloudy" | null;
+
+/** The sky over these slots in one word, or null when it changes too much, or a code is missing. */
+function skyOf(f: Forecast, list: readonly number[]): Sky {
+  const codes = list.map((i) => f.hourly.code[i]);
+  if (codes.length < 3 || !codes.every(finite)) return null;
+  if (codes.every((c) => c === 3)) return "cloudy";
+  if (!codes.every((c) => c <= 2)) return null;
+  const clear = codes.filter((c) => c <= 1).length / codes.length;
+  return clear === 1 ? "sunny" : clear >= 0.6 ? "mostly" : "partly";
+}
+
+/** The part of the day a sentence speaks for: to midnight, or from the evening on to 6 AM. */
+function period(f: Forecast, now: number): { night: boolean; morning: boolean; end: number } {
+  const { h } = local(f, now);
+  const midnight = nextMidnight(f, now);
+  if (h < 4) return { night: true, morning: false, end: clockOn(f, lastMidnight(f, now), 6) };
+  if (h >= 18) return { night: true, morning: false, end: clockOn(f, midnight, 6) };
+  return { night: false, morning: h < 11, end: midnight };
+}
+
+function drySentence(f: Forecast, say: Say, night: boolean, morning: boolean, end: number): string {
+  const { t, now } = say;
+  const from = at(f, hourNow(f, now));
+  if (night) {
+    const sky = skyOf(f, slots(f, from, end) ?? []);
+    if (sky === "sunny") return t("Dry and clear tonight.");
+    if (sky === "mostly") return t("Dry and mostly clear tonight.");
+    if (sky === "cloudy") return t("Dry and cloudy tonight.");
+    return t("Dry tonight.");
+  }
+  const light = (since: number): Sky => {
+    const list = slots(f, since, end);
+    return list?.every((i) => f.hourly.isDay[i] != null) ? skyOf(f, list.filter((i) => f.hourly.isDay[i] === 1)) : null;
+  };
+  const midnight = lastMidnight(f, now);
+  if (morning && allDry(f, now, hours(f, midnight, end), end)) {
+    const sky = light(midnight);
+    if (sky === "sunny") return t("Dry and sunny all day.");
+    if (sky === "mostly") return t("Dry and mostly sunny all day.");
+    if (sky === "partly") return t("Dry and partly sunny all day.");
+    if (sky === "cloudy") return t("Dry and cloudy all day.");
+    if (!light(from)) return t("Dry all day.");
+  }
+  const sky = light(from);
+  if (sky === "sunny") return t("Dry and sunny for the rest of the day.");
+  if (sky === "mostly") return t("Dry and mostly sunny for the rest of the day.");
+  if (sky === "partly") return t("Dry and partly sunny for the rest of the day.");
+  if (sky === "cloudy") return t("Dry and cloudy for the rest of the day.");
+  return t("Dry for the rest of the day.");
+}
+
+function chanceSentence(p: number, what: string, night: boolean, morning: boolean, t: Translator): string {
+  const vars = { p: Math.round(p), what };
+  if (night) return t("{p}% chance of {what} tonight.", vars);
+  return morning ? t("{p}% chance of {what} today.", vars) : t("{p}% chance of {what} for the rest of the day.", vars);
+}
+
+/** The first thing to fall: when it starts and its chance. */
+function firstRain(f: Forecast, now: number, list: readonly Hour[], end: number): { at: number; kind: Kind; chance: number | null } | null {
+  const k = list.findIndex((h) => h.state === "wet");
+  const q = quarters(f, now).find((x) => x.mm >= WET_MM && x.from < end);
+  const hour = k < 0 ? null : list[k]!;
+  if (q && (!hour || q.from < hour.to)) {
+    const over = list.filter((h) => h.from < q.to && h.to > q.from);
+    return { at: q.from, kind: kindOf(f, over), chance: null };
+  }
+  if (!hour || list.slice(0, k).some((h) => h.state === "unknown")) return null;
+  // All of this rain, also past the end of the period, so every line on the page gives it the same chance.
+  const run: Hour[] = [hour];
+  for (let i = hour.i + 1; i < f.hourly.time.length; i++) {
+    const h = hourOf(f, i);
+    if (h.state !== "wet" || h.from !== run.at(-1)!.to) break;
+    run.push(h);
+  }
+  const chances = run.map((h) => h.chance).filter(finite);
+  return { at: hour.from, kind: kindOf(f, run), chance: chances.length ? Math.max(...chances) : null };
+}
+
+/** The heading of a day without a warning: "Dry and sunny all day. 72° by 3 PM.", "Rain from about 4 PM, 70% chance. 72° by 3 PM." */
+export function quietHeading(f: Forecast, say: Say): string | null {
+  const { t, now } = say;
+  if (hourNow(f, now) < 0) return null;
+  const { night, morning, end } = period(f, now);
+  const list = hours(f, now, end);
+  if (!list) return null;
+
+  let first: string | null = null;
+  const wet = wetNow(f, now, list);
+  if (wet) {
+    const what = t(TITLE[kindOf(f, list.filter((h) => h.from <= now && now < h.to))]);
+    const over = dryAgain(f, now, list, end);
+    first = over == null ? t("{what} now.", { what }) : t("{what} now, dry by {time}.", { what, time: atHour(f.timezone, over, t) });
+  } else if (allDry(f, now, list, end)) {
+    first = drySentence(f, say, night, morning, end);
+  } else {
+    const rain = firstRain(f, now, list, end);
+    if (rain && rain.at > now) {
+      const vars = { what: t(TITLE[rain.kind]), time: atHour(f.timezone, rain.at, t) };
+      first = rain.chance == null ? t("{what} from about {time}.", vars) : t("{what} from about {time}, {p}% chance.", { ...vars, p: Math.round(rain.chance) });
+    } else if (list.every((h) => h.state !== "unknown")) {
+      const chance = Math.max(...list.map((h) => h.chance ?? 0));
+      const risky = list.filter((h) => h.state !== "dry");
+      if (risky.length && chance >= SOME_CHANCE) first = chanceSentence(chance, t(NOUN[kindOf(f, risky)]), night, morning, t);
+    }
+  }
+  if (!first) return null;
+  const temp = peakOrLow(f, say, end, night);
+  return [oneStop(first), temp].filter(Boolean).join(" ");
+}
+
+/** When what's falling now is over, if the rest of the period is dry; null when more may come. */
+function dryAgain(f: Forecast, now: number, list: readonly Hour[], end: number): number | null {
+  const q = quarters(f, now);
+  const wetQ = q.findLastIndex((x) => x.mm >= WET_MM);
+  let k = list.length;
+  while (k > 0 && list[k - 1]!.state === "dry") k--;
+  if (k === list.length) return null;
+  // The 15-minute figures end it inside the last wet hour, when they reach past that hour.
+  const hour = k > 0 ? list[k - 1]!.to : now;
+  const quarter = wetQ >= 0 ? q[wetQ]!.to : 0;
+  if (wetQ === q.length - 1 && quarter >= hour) return null;
+  const over = q.length && q.at(-1)!.to >= hour ? quarter : Math.max(hour, quarter);
+  // A later wet hour whose quarters are all dry: the figures disagree.
+  if (k > 0 && over <= list[k - 1]!.from) return null;
+  return over > now && over < end && !wetQuarter(f, over, end) ? over : null;
+}
+
+/* ---------- Rain, every 15 minutes ---------- */
+
+export interface RainHeading {
+  /** "Heavy rain 7:45 to 8:15 PM", "Snow until 9 PM", "Dry until at least 10:30 PM". */
+  title: string;
+  /** "Starts about 8 PM", when something lighter comes before what the title names. */
+  starts: string | null;
+  /** "Over by 8:30 PM", when nothing follows it. */
+  over: string | null;
+  /** The same as a sentence: "Rain over by 8:30 PM." */
+  overSentence: string | null;
+}
+
+type Falling = "rain" | "snow" | "mix" | "freezing";
+const FORCE: Record<Falling, Record<RainIntensity, string>> = {
+  rain: { light: "Light rain", moderate: "Rain", heavy: "Heavy rain" },
+  snow: { light: "Light snow", moderate: "Snow", heavy: "Heavy snow" },
+  mix: { light: "Light rain or snow", moderate: "Rain or snow", heavy: "Heavy rain or snow" },
+  freezing: { light: "Freezing rain", moderate: "Freezing rain", heavy: "Heavy freezing rain" },
+};
+
+/** What falls between two times; thunderstorms are rain here. */
+function fallingAt(f: Forecast, from: number, to: number): Falling {
+  const list = f.hourly.time.map((_, i) => hourOf(f, i)).filter((h) => h.from < to && h.to > from);
+  if (!list.length) return precipKind(f.current.temp);
+  const kind = kindOf(f, list);
+  if (kind !== "storm") return kind;
+  const kinds = new Set(list.map(({ i }) => precipKind(f.hourly.temp[i] ?? f.current.temp)));
+  return kinds.size === 1 ? [...kinds][0]! : "mix";
+}
+
+/** The heading of the 15-minute rain chart: the heaviest part of the next three hours. Null without the figures. */
+export function rainHeading(f: Forecast, say: Say): RainHeading | null {
+  const { t, now } = say;
+  const q = quarters(f, now);
+  if (!q.length) return null;
+  const tz = f.timezone;
+  const end = q.at(-1)!.to;
+  const wet = q.map((x) => x.mm >= WET_MM);
+  if (!wet.includes(true)) {
+    if (end - now < HOUR) return null;
+    return { title: t("Dry until at least {time}", { time: atHour(tz, end, t) }), starts: null, over: null, overSentence: null };
+  }
+
+  // The heaviest part, and what's as heavy right around it.
+  const force = q.map((x, k) => (wet[k] ? ["light", "moderate", "heavy"].indexOf(intensityOf(x.mm)) : -1));
+  const peak = q.reduce((best, x, k) => (x.mm > q[best]!.mm ? k : best), 0);
+  let [a, b] = [peak, peak];
+  while (force[a - 1] === force[peak]) a--;
+  while (force[b + 1] === force[peak]) b++;
+  const [from, to] = [q[a]!.from, q[b]!.to];
+  const what = t(FORCE[fallingAt(f, from, to)][intensityOf(q[peak]!.mm)]);
+  const time = (ms: number) => atHour(tz, ms, t);
+  const toEnd = b === q.length - 1;
+  let title: string;
+  if (a === 0) title = toEnd ? t("{what} until at least {time}", { what, time: time(to) }) : t("{what} until {time}", { what, time: time(to) });
+  else title = toEnd ? t("{what} from {time}", { what, time: time(from) }) : `${what} ${hourSpan(tz, from, to, t)}`;
+
+  const firstWet = wet.indexOf(true);
+  const lastWet = wet.lastIndexOf(true);
+  const stop = q[lastWet]!.to;
+  // "Over" speaks for what comes after too: the rest of these figures, and the hours up to three later. A small chance of more doesn't undo it.
+  const after = hours(f, stop, stop + 3 * HOUR);
+  const isOver = lastWet < q.length - 1 && !wetQuarter(f, stop, Infinity) && !!after?.every((h) => h.from < stop || (!h.falls && h.state !== "unknown" && (h.chance ?? 0) < LIKELY));
+  const when = { time: time(stop) };
+  const falling = fallingAt(f, q[firstWet]!.from, stop);
+  return {
+    title,
+    starts: firstWet > 0 && firstWet < a ? t("Starts about {time}", { time: time(q[firstWet]!.from) }) : null,
+    over: isOver ? t("Over by {time}", when) : null,
+    overSentence: !isOver
+      ? null
+      : oneStop(
+          falling === "rain"
+            ? t("Rain over by {time}.", when)
+            : falling === "snow"
+              ? t("Snow over by {time}.", when)
+              : falling === "mix"
+                ? t("Rain or snow over by {time}.", when)
+                : t("Freezing rain over by {time}.", when),
+        ),
+  };
+}
+
+/** "Tonight 51°": the coming (or this) night's low; null when an hour of it is missing. */
+export function tonightLow(f: Forecast, { t, units, now }: Say): string | null {
+  const i0 = hourNow(f, now);
+  if (i0 < 0) return null;
+  const { h } = local(f, now);
+  const from = h < 4 || h >= 18 ? at(f, i0) : clockOn(f, lastMidnight(f, now), 18);
+  const end = clockOn(f, h < 4 ? lastMidnight(f, now) : nextMidnight(f, now), 8);
+  const temps = slots(f, from, end)?.map((i) => f.hourly.temp[i]);
+  if (!temps?.length || !temps.every(finite)) return null;
+  return t("Tonight {temp}", { temp: formatters(units).temp(Math.min(...temps)) });
+}
+
+/** The one-line form for phones: "Rain over by 8:30 PM. Tonight 51°". */
+export function rainAndTonight(f: Forecast, say: Say): string | null {
+  const over = rainHeading(f, say)?.overSentence;
+  const tonight = tonightLow(f, say);
+  return over && tonight ? `${over} ${tonight}` : null;
+}
+
+/* ---------- Hours ---------- */
+
+type Morning = "clear" | "cloudy" | "fog" | "rain" | "snow" | null;
+
+function skyAt(f: Forecast, i: number): Morning {
+  const h = hourOf(f, i);
+  if (h.state === "wet") {
+    const kind = kindOf(f, [h]);
+    return kind === "rain" || kind === "snow" ? kind : null;
+  }
+  if (h.state !== "dry") return null;
+  const code = f.hourly.code[i];
+  if (!finite(code)) return null;
+  return code <= 1 ? "clear" : code === 3 ? "cloudy" : sceneOf(code) === "fog" ? "fog" : null;
+}
+
+/** ", clear by morning": how it is at 6 and 7 AM, or all the way there. */
+function byMorning(f: Forecast, say: Say): string | null {
+  const { t, now } = say;
+  const { h } = local(f, now);
+  const midnight = h < 4 ? lastMidnight(f, now) : nextMidnight(f, now);
+  const list = slots(f, at(f, hourNow(f, now)), clockOn(f, midnight, 7));
+  if (!list || list.length < 4) return null;
+  const sky = list.map((i) => skyAt(f, i));
+  const last = sky.at(-1);
+  if (!last || sky.at(-2) !== last) return null;
+  if (sky.every((s) => s === last)) {
+    if (last === "clear") return t("clear all night");
+    if (last === "cloudy") return t("cloudy all night");
+    if (last === "fog") return t("foggy all night");
+    return last === "rain" ? t("rain all night") : t("snow all night");
+  }
+  if (last === "clear") return t("clear by morning");
+  if (last === "cloudy") return t("cloudy by morning");
+  if (last === "fog") return t("foggy by morning");
+  if (sky[0] === last) return null; // Falling now and again in the morning isn't "by morning".
+  return last === "rain" ? t("rain by morning") : t("snow by morning");
+}
+
+/** The heading over the hours: "70° or warmer from 1 to 6 PM, 58° by 10 PM", "66° by 9 PM, clear by morning". */
+export function hoursHeading(f: Forecast, say: Say): string | null {
+  const { t, units, now } = say;
+  const i0 = hourNow(f, now);
+  if (i0 < 0) return null;
+  const { h } = local(f, now);
+  const tz = f.timezone;
+  const deg = (i: number) => degrees(f.hourly.temp[i]!, units);
+  const known = (list: number[] | null): list is number[] => !!list && list.every((i) => finite(f.hourly.temp[i]));
+  const say1 = (n: number, i: number) => t("{temp} by {time}", { temp: `${n}°`, time: atHour(tz, at(f, i), t) });
+
+  const day = h >= 4 && h < 16 ? slots(f, at(f, i0), nextMidnight(f, now)) : null;
+  if (known(day)) {
+    const all = day.map(deg);
+    const top = Math.max(...all);
+    const warm = top - (units.temp === "F" ? 2 : 1);
+    const peak = all.indexOf(top);
+    let [a, b] = [peak, peak];
+    while (all[a - 1]! >= warm) a--;
+    while (all[b + 1]! >= warm) b++;
+    // Two hours or more, over before midnight, and a day with a warm part to speak of.
+    if (b - a >= 2 && b < all.length - 1 && top - Math.min(...all) >= 5) {
+      const [from, to] = [at(f, day[a]!), at(f, day[b]!)];
+      const temp = `${warm}°`;
+      const first = a === 0 ? t("{temp} or warmer until {time}", { temp, time: atHour(tz, to, t) }) : t("{temp} or warmer {span}", { temp, span: hourSpan(tz, from, to, t, { from: true }) });
+      const k = day.findIndex((i) => local(f, at(f, i)).h === 22);
+      const cooler = k > b + 1 && all[k]! <= warm - 3 && all.slice(b, k).every((d) => d > all[k]! - 1);
+      return cooler ? `${first}, ${say1(all[k]!, day[k]!)}` : first;
+    }
+  }
+
+  const ahead = slots(f, at(f, i0), at(f, i0) + 12 * HOUR);
+  if (!known(ahead)) return null;
+  const all = ahead.map(deg);
+  const reading = readingNow(f, now);
+  const here = reading == null ? all[0]! : degrees(reading, units);
+  const k = all.findIndex((d, j) => at(f, ahead[j]!) - now >= HOUR && Math.abs(d - here) >= 3);
+  // Nothing sooner is as far from now, so it is there "by" then.
+  if (k < 0 || all.slice(1, k).some((d) => Math.abs(d - here) >= Math.abs(all[k]! - here))) return null;
+  const first = say1(all[k]!, ahead[k]!);
+  const morning = h >= 16 || h < 4 ? byMorning(f, say) : null;
+  return morning ? `${first}, ${morning}` : first;
+}
+
+/* ---------- Next rain ---------- */
+
+export interface NextRain {
+  /** "Next rain Sunday", "No rain in the next 6 days". */
+  title: string;
+  /** "45% chance, 0.12 in" */
+  detail: string | null;
+  /** One line for phones: "No rain today. Next chance Sunday, 45%". */
+  line: string;
+}
+
+/** "Sunday", "tomorrow", "Jan 4"; Spanish with its article, "el domingo". */
+function dayName(f: Forecast, i: number, today: number, t: Translator): string {
+  if (i === today + 1) return t("tomorrow");
+  const noon = f.daily.time[i]! * 1000 + 12 * HOUR;
+  const opts: Intl.DateTimeFormatOptions = i - today < 7 ? { weekday: "long" } : { month: "short", day: "numeric" };
+  const name = dayFmtIn(f.timezone, opts, t.locale).format(noon);
+  return t.lang === "es" ? `el ${name}` : name;
+}
+
+/** The next rain or snow: later today, a day ahead, or none in sight. Null while it falls, or when a day before it is unknown. */
+export function nextRain(f: Forecast, say: Say): NextRain | null {
+  const { t, units, now } = say;
+  if (hourNow(f, now) < 0) return null;
+  const d = f.daily;
+  const today = d.time.findIndex((x, i) => x * 1000 <= now && now < (d.time[i + 1] ?? x + 86_400) * 1000);
+  const end = nextMidnight(f, now);
+  const rest = hours(f, now, end);
+  if (today < 0 || !rest || wetNow(f, now, rest)) return null;
+  const tz = f.timezone;
+
+  if (!allDry(f, now, rest, end)) {
+    const rain = firstRain(f, now, rest, end);
+    if (rain && rain.at > now) {
+      const time = atHour(tz, rain.at, t);
+      const title = t("Next {what} about {time}", { what: t(NOUN[rain.kind]), time });
+      const detail = rain.chance == null ? null : t("{p}% chance", { p: Math.round(rain.chance) });
+      return { title, detail, line: detail ? `${title}, ${detail}` : title };
+    }
+    const chance = Math.max(...rest.map((h) => h.chance ?? 0));
+    const risky = rest.filter((h) => h.state !== "dry");
+    if (!risky.length || chance < SOME_CHANCE || rest.some((h) => h.state === "unknown")) return null;
+    const title = t("{p}% chance of {what} later today", { p: Math.round(chance), what: t(NOUN[kindOf(f, risky)]) });
+    return { title, detail: null, line: title };
+  }
+
+  const cold = (from: number, to: number) => f.hourly.time.some((x, i) => x * 1000 >= from && x * 1000 <= to && (f.hourly.temp[i] ?? 99) <= 2);
+  const midnight = lastMidnight(f, now);
+  const sofar = hours(f, midnight, now);
+  const snowy = cold(midnight, end);
+  const dryToday =
+    sofar?.every((h) => h.state === "dry") === true
+      ? snowy
+        ? t("No rain or snow today.")
+        : t("No rain today.")
+      : sofar?.some((h) => h.state === "wet")
+        ? snowy
+          ? t("No more rain or snow today.")
+          : t("No more rain today.")
+        : snowy
+          ? t("No rain or snow for the rest of today.")
+          : t("No rain for the rest of today.");
+
+  let trace = false;
+  let known = 0;
+  for (let i = today + 1; i < d.time.length; i++) {
+    const from = d.time[i]! * 1000;
+    const inDay = f.hourly.time.map((_, k) => hourOf(f, k)).filter((h) => h.from >= from && h.to <= (d.time[i + 1] ?? d.time[i]! + 86_400) * 1000);
+    const hourly = inDay.filter((h) => h.state === "wet" || (h.state === "maybe" && (h.chance ?? 0) >= SOME_CHANCE));
+    const mm = d.precipSum[i];
+    const daily = d.precipProbMax[i];
+    const chances = [daily, ...hourly.map((h) => h.chance)].filter(finite);
+    const chance = chances.length ? Math.round(Math.max(...chances)) : null;
+    const falls = hourly.length > 0 || (chance ?? 0) >= SOME_CHANCE || (finite(mm) && (mm >= RAINY_DAY_MM || (chance == null && mm >= WET_MM)));
+    if (!falls) {
+      if (chance == null && !finite(mm)) break; // Nothing known from this day on.
+      known++;
+      if ((mm ?? 0) >= WET_MM || WET_SCENES.has(sceneOf(d.code[i]) ?? "") || inDay.some((h) => h.state === "maybe")) trace = true;
+      continue;
+    }
+    const kind = dayKind(f, i, hourly);
+    const day = dayName(f, i, today, t);
+    const what = t(NOUN[kind]);
+    const amount = finite(mm) && mm >= RAINY_DAY_MM && kind !== "snow" && kind !== "mix" ? formatters(units).precip(mm) : null;
+    const chanceText = chance != null && chance > 0 ? t("{p}% chance", { p: chance }) : null;
+    const title = chance == null || chance >= 40 ? t("Next {what} {day}", { what, day }) : t("Next chance of {what} {day}", { what, day });
+    const next = chance == null || chance === 0 ? title : kind === "rain" && !snowy ? t("Next chance {day}, {p}%", { day, p: chance }) : t("Next chance of {what} {day}, {p}%", { what, day, p: chance });
+    return { title, detail: chanceText && amount ? `${chanceText}, ${amount}` : (chanceText ?? amount), line: `${dryToday} ${next}` };
+  }
+  const n = known;
+  if (trace || n < 3) return null;
+  const freezing = d.tMin.slice(today + 1, today + 1 + n).some((c) => (c ?? 99) <= 2) || snowy;
+  const title = freezing ? t("No rain or snow in the next {n} days", { n }) : t("No rain in the next {n} days", { n });
+  return { title, detail: null, line: title };
+}
+
+function dayKind(f: Forecast, i: number, hourly: readonly Hour[]): Kind {
+  const scene = sceneOf(f.daily.code[i]);
+  if (scene === "storm" || scene === "hail") return "storm";
+  if (scene === "freezing") return "freezing";
+  if (hourly.length) return kindOf(f, hourly);
+  if (scene === "snow") return (f.daily.tMax[i] ?? 0) > 2 ? "mix" : "snow";
+  if (scene === "rain" || scene === "drizzle") return "rain";
+  const low = f.daily.tMin[i];
+  const high = f.daily.tMax[i];
+  return finite(high) && high <= 0 ? "snow" : finite(low) && low <= 2 ? "mix" : "rain";
+}
+
+/* ---------- Wind, sun, air ---------- */
+
+/** A short heading and the figures under it. */
+export interface FactLine {
+  title: string;
+  detail: string | null;
+}
+
+/** m/s: 20, 30 and 45 mph gusts; without gusts, 15, 25 and 40 mph of steady wind. */
+const GUSTY = [8.9, 13.4, 20.1];
+const STEADY = [6.7, 11.2, 17.9];
+const WINDY = ["Light wind", "Breezy", "Windy", "Very windy"] as const;
+const WIND_FROM = ["North wind", "Northeast wind", "East wind", "Southeast wind", "South wind", "Southwest wind", "West wind", "Northwest wind"] as const;
+
+/** "Breezy until 6 PM / West wind, gusts to 28 mph": the strongest part of the rest of the day. */
+export function windLine(f: Forecast, say: Say): FactLine | null {
+  const { t, units, now } = say;
+  const i0 = hourNow(f, now);
+  const list = i0 < 0 ? null : slots(f, at(f, i0), nextMidnight(f, now));
+  if (!list || list.length < 2) return null;
+  const { gust10, wind10, dir10 } = f.hourly;
+  if (!list.every((i) => finite(wind10[i]) || finite(gust10[i]))) return null;
+  const gusts = list.every((i) => finite(gust10[i]));
+  if (!gusts && !list.every((i) => finite(wind10[i]))) return null;
+  const speed = (i: number) => (gusts ? gust10[i]! : wind10[i]!);
+  const level = (i: number) => {
+    const by = (v: number, steps: readonly number[]) => steps.filter((s) => v >= s).length;
+    return Math.max(by(speed(i), gusts ? GUSTY : STEADY), finite(wind10[i]) ? by(wind10[i]!, STEADY) : 0);
+  };
+  const levels = list.map(level);
+  const most = Math.max(...levels);
+  const strongest = Math.max(...list.map(speed));
+  const peak = list.findIndex((i, k) => levels[k] === most && speed(i) === Math.max(...list.filter((_, j) => levels[j] === most).map(speed)));
+  let [a, b] = [peak, peak];
+  while (levels[a - 1] === most) a--;
+  while (levels[b + 1] === most) b++;
+
+  const tz = f.timezone;
+  const what = t(WINDY[most]!);
+  let title: string;
+  if (b === list.length - 1) title = a === 0 ? t("{what} for the rest of the day", { what }) : t("{what} from {time}", { what, time: atHour(tz, at(f, list[a]!), t) });
+  // It lasts until the first hour without it.
+  else if (a === 0) title = t("{what} until {time}", { what, time: atHour(tz, at(f, list[b + 1]!), t) });
+  else title = `${what} ${hourSpan(tz, at(f, list[a]!), at(f, list[b + 1]!), t, { from: true })}`;
+
+  // The direction only when it holds through all of it.
+  const run = list.slice(a, b + 1).map((i) => dir10[i]);
+  const main = dir10[list[peak]!];
+  const steady = finite(main) && run.every((d) => finite(d) && Math.abs(((d - main + 540) % 360) - 180) <= 45);
+  const figure = formatters(units).wind(strongest);
+  const from = steady ? t(WIND_FROM[Math.round(main / 45) % 8]!) : null;
+  let detail: string;
+  if (gusts) detail = from ? t("{wind}, gusts to {gust}", { wind: from, gust: figure }) : t("Gusts to {gust}", { gust: figure });
+  else detail = from ? t("{wind}, up to {speed}", { wind: from, speed: figure }) : t("Up to {speed}", { speed: figure });
+  return { title, detail };
+}
+
+function uvText(uv: number, t: Translator): string {
+  const n = Math.round(uv);
+  if (n >= 11) return t("UV {n}, extreme", { n });
+  if (n >= 8) return t("UV {n}, very high", { n });
+  if (n >= 6) return t("UV {n}, high", { n });
+  return n >= 3 ? t("UV {n}, moderate", { n }) : t("UV {n}, low", { n });
+}
+
+/** "Strong sun noon to 3 PM / UV 8, very high" for what's left of the day; null after sunset, or without the figures. */
+export function sunLine(f: Forecast, say: Say): FactLine | null {
+  const { t, now } = say;
+  const i0 = hourNow(f, now);
+  const list = i0 < 0 ? null : slots(f, at(f, i0), nextMidnight(f, now));
+  if (!list || !list.every((i) => finite(f.hourly.uv[i]))) return null;
+  const uv = list.map((i) => Math.round(f.hourly.uv[i]!));
+  const top = Math.max(...uv);
+  if (top <= 0) return null;
+  if (top < 6) {
+    const morning = slots(f, lastMidnight(f, now), now);
+    const today = morning?.every((i) => finite(f.hourly.uv[i]) && Math.round(f.hourly.uv[i]!) < 6);
+    return { title: today ? t("No strong sun today") : t("No strong sun for the rest of the day"), detail: uvText(top, t) };
+  }
+  const peak = uv.indexOf(top);
+  let [a, b] = [peak, peak];
+  while (uv[a - 1]! >= 6) a--;
+  while (uv[b + 1]! >= 6) b++;
+  const what = t("Strong sun");
+  const tz = f.timezone;
+  if (b === list.length - 1) return null;
+  const until = at(f, list[b + 1]!);
+  const title = a === 0 ? t("{what} until {time}", { what, time: atHour(tz, until, t) }) : `${what} ${hourSpan(tz, at(f, list[a]!), until, t)}`;
+  return { title, detail: uvText(top, t) };
+}
+
+/** "Air quality is good / US AQI 38", for this hour; null when it isn't known. */
+export function airLine(air: AirQuality | null | undefined, { t, now }: Pick<Say, "t" | "now">): FactLine | null {
+  const time = air?.hourly.time ?? [];
+  const i = time.findIndex((x, k) => x * 1000 <= now && now < Math.min(time[k + 1] ?? Infinity, x + 3600) * 1000);
+  const aqi = i < 0 ? null : air!.hourly.usAqi[i];
+  if (!finite(aqi) || aqi < 0 || !(now - air!.fetchedAt <= MAX_AGE_MS)) return null;
+  const n = Math.round(aqi);
+  const titles = [
+    t("Air quality is good"),
+    t("Air quality is moderate"),
+    t("Air quality is unhealthy for sensitive groups"),
+    t("Air quality is unhealthy"),
+    t("Air quality is very unhealthy"),
+    t("Air quality is hazardous"),
+  ];
+  return { title: titles[usAqiCategory(n)!.level]!, detail: t("US AQI {n}", { n }) };
+}
