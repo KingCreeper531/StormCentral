@@ -23,7 +23,7 @@
       property="og:description"
       content="Live NEXRAD radar with every watch and warning, severe weather alerts with storm arrival times, forecasts from eleven models, and an AWIPS-style Professional mode. Free for Windows, Mac, Android and the web."
     />
-    <meta property="og:image" content="https://www.stormcentralwx.com/assets/og.png" />
+    <meta property="og:image" content="https://www.stormcentralwx.com/assets/og-2.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
@@ -45,7 +45,7 @@
         "operatingSystem": "Windows 10, Windows 11, macOS 13 or newer, Android 7.0 or newer, Web",
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
         "description": "Free, open-source weather app with live NEXRAD radar, every NWS watch and warning, severe weather alerts with storm arrival times, forecasts from eleven models, and an AWIPS-style Professional mode.",
-        "image": "https://www.stormcentralwx.com/assets/og.png",
+        "image": "https://www.stormcentralwx.com/assets/og-2.png",
         "url": "https://www.stormcentralwx.com/",
         "downloadUrl": "https://github.com/KingCreeper531/StormCentral/releases/latest",
         "sameAs": ["https://www.youtube.com/@Storm_CentralWX", "https://github.com/KingCreeper531/StormCentral", "https://apps.microsoft.com/detail/9P3SXT2T0CLQ"]
@@ -108,17 +108,23 @@
       <!-- The app window tilts up into place as you scroll. -->
       <section class="showcase" id="showcase" aria-label="Storm Central on the desktop">
         <div class="showcase-stage">
-          <figure class="window" id="showcase-window">
-            <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i><span>Storm Central</span></div>
-            <img
-              src="assets/shots/radar-1600.webp"
-              srcset="assets/shots/radar-900.webp 900w, assets/shots/radar-1600.webp 1600w"
-              sizes="(max-width: 1200px) 94vw, 1120px"
-              width="1600"
-              height="900"
-              alt="Storm Central's radar mode: the NEXRAD mosaic over Oklahoma and Texas with storm tracks, a reflectivity legend and the future radar timeline."
-              fetchpriority="high"
-            />
+          <figure class="shot">
+            <div class="window phone-shot" id="showcase-window">
+              <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i><span>Storm Central</span></div>
+              <picture>
+                <source media="(max-width: 640px)" srcset="assets/shots/phone-storm-780.webp" width="780" height="1688" />
+                <img
+                  src="assets/shots/radar-storm-1600.webp"
+                  srcset="assets/shots/radar-storm-900.webp 900w, assets/shots/radar-storm-1600.webp 1600w, assets/shots/radar-storm-2400.webp 2400w"
+                  sizes="(max-width: 1200px) 94vw, 1120px"
+                  width="1600"
+                  height="900"
+                  alt="Storm Central during a tornado warning near Culbertson, Nebraska. A red panel says Take cover now, with what to do and when the storm arrives: 5:48 PM, in 8 minutes. The radar map shows the storm, the warning areas and an arrow along its path to the town."
+                  fetchpriority="high"
+                />
+              </picture>
+            </div>
+            <figcaption>Replay of May&nbsp;17, 2019 near Culbertson, Nebraska: real radar, warnings and storm reports. <span>Map © OpenStreetMap contributors, © CARTO.</span></figcaption>
           </figure>
         </div>
       </section>
@@ -127,7 +133,7 @@
       <section class="tour" id="tour" aria-labelledby="tour-title">
         <div class="section-head reveal">
           <h2 id="tour-title">One app, five ways to read the sky</h2>
-          <p>Switch modes with a tap or the 1 to 5 keys. Each one is built around the questions you actually ask before you head out.</p>
+          <p>Switch modes in the menu on the left, at the bottom on your phone, or with the 1 to 5 keys. Each one is built around the questions you actually ask before you head out.</p>
         </div>
 
         <div class="tour-grid">
@@ -144,7 +150,23 @@
                 <li>Storm Prediction Center tornado, hail and wind odds when you're in a risk area</li>
                 <li>Rainfall and flooding, fire weather and smoke, river gauges</li>
               </ul>
-              <img class="step-shot" src="assets/shots/daily-900.webp" width="900" height="506" loading="lazy" alt="" />
+              <figure class="shot step-shot">
+                <div class="phone-shot phone-shot-sky">
+                  <picture>
+                    <source media="(max-width: 640px)" srcset="assets/shots/phone-daily-780.webp" width="780" height="1688" />
+                    <img
+                      src="assets/shots/daily-sunny-900.webp"
+                      srcset="assets/shots/daily-sunny-900.webp 900w, assets/shots/daily-sunny-1600.webp 1600w"
+                      sizes="94vw"
+                      width="1600"
+                      height="900"
+                      loading="lazy"
+                      alt="Daily in Corpus Christi, Texas: 75 degrees, dry and mostly sunny for the rest of the day, no warnings, the temperature hour by hour, and the radar map."
+                    />
+                  </picture>
+                </div>
+                <figcaption>Real weather in Corpus Christi, Texas, on December&nbsp;22, 2026. <span>Map © OpenStreetMap contributors, © CARTO.</span></figcaption>
+              </figure>
             </article>
 
             <article class="step" data-step="1">
@@ -167,7 +189,23 @@
                 <li>Your own layers: GRLevelX placefiles, KML and GeoJSON, by link or from a file</li>
                 <li>Export the loop as a GIF or video</li>
               </ul>
-              <img class="step-shot" src="assets/shots/radar-900.webp" width="900" height="506" loading="lazy" alt="" />
+              <figure class="shot step-shot">
+                <div class="phone-shot">
+                  <picture>
+                    <source media="(max-width: 640px)" srcset="assets/shots/phone-radar-780.webp" width="780" height="1688" />
+                    <img
+                      src="assets/shots/radar-storm-dark-900.webp"
+                      srcset="assets/shots/radar-storm-dark-900.webp 900w, assets/shots/radar-storm-dark-1600.webp 1600w"
+                      sizes="94vw"
+                      width="1600"
+                      height="900"
+                      loading="lazy"
+                      alt="Radar with a tornado warning: the storm on the map with the warning areas, lightning and storm reports, its path toward the town, and the arrival time, 5:48 PM."
+                    />
+                  </picture>
+                </div>
+                <figcaption>Replay of May&nbsp;17, 2019 near Culbertson, Nebraska: real radar, warnings and storm reports. <span>Map © OpenStreetMap contributors, © CARTO.</span></figcaption>
+              </figure>
             </article>
 
             <article class="step" data-step="2">
@@ -182,11 +220,27 @@
                 <li>Satellite sky plot with count, PDOP and HDOP</li>
                 <li>Visibility and density altitude</li>
               </ul>
-              <img class="step-shot" src="assets/shots/uav-900.webp" width="900" height="506" loading="lazy" alt="" />
+              <figure class="shot step-shot">
+                <div class="phone-shot">
+                  <picture>
+                    <source media="(max-width: 640px)" srcset="assets/shots/phone-uav-780.webp" width="780" height="1688" />
+                    <img
+                      src="assets/shots/uav-pilot-900.webp"
+                      srcset="assets/shots/uav-pilot-900.webp 900w, assets/shots/uav-pilot-1600.webp 1600w"
+                      sizes="94vw"
+                      width="1600"
+                      height="900"
+                      loading="lazy"
+                      alt="UAV pilot in Knoxville, Tennessee: a score of 100 out of 100, good to fly, with the factors behind it and the best window, 2 to 5 PM."
+                    />
+                  </picture>
+                </div>
+                <figcaption>Real weather in Knoxville, Tennessee, on December&nbsp;22, 2026.</figcaption>
+              </figure>
             </article>
 
             <article class="step" data-step="3">
-              <p class="step-num">Air and allergy</p>
+              <p class="step-num">Air quality</p>
               <h3>Air you can plan around</h3>
               <p>
                 An air quality heatmap across the map, current AQI with health guidance, and the cleanest two-hour window to be outside. Pollen and UV
@@ -197,7 +251,23 @@
                 <li>Smoke and haze from wildfires</li>
                 <li>Angler mode, too: bite index, solunar periods and live river gauges</li>
               </ul>
-              <img class="step-shot" src="assets/shots/air-900.webp" width="900" height="506" loading="lazy" alt="" />
+              <figure class="shot step-shot">
+                <div class="phone-shot">
+                  <picture>
+                    <source media="(max-width: 640px)" srcset="assets/shots/phone-air-780.webp" width="780" height="1688" />
+                    <img
+                      src="assets/shots/air-quality-900.webp"
+                      srcset="assets/shots/air-quality-900.webp 900w, assets/shots/air-quality-1600.webp 1600w"
+                      sizes="94vw"
+                      width="1600"
+                      height="900"
+                      loading="lazy"
+                      alt="Air quality in St. Augustine, Florida: a map of the US air quality index and the forecast for the next 48 hours."
+                    />
+                  </picture>
+                </div>
+                <figcaption>Real air quality in St. Augustine, Florida, on December&nbsp;22, 2026. <span>Map © OpenStreetMap contributors, © CARTO.</span></figcaption>
+              </figure>
             </article>
           </div>
 
@@ -206,17 +276,18 @@
               <div class="window window-tour" id="tour-window" data-active="0">
                 <div class="window-bar"><i></i><i></i><i></i><span id="tour-caption">Daily</span></div>
                 <div class="tour-shots">
-                  <img src="assets/shots/daily-1600.webp" width="1600" height="900" alt="" data-shot="0" class="on" />
-                  <img src="assets/shots/radar-1600.webp" width="1600" height="900" alt="" data-shot="1" loading="lazy" />
-                  <img src="assets/shots/uav-1600.webp" width="1600" height="900" alt="" data-shot="2" loading="lazy" />
-                  <img src="assets/shots/air-1600.webp" width="1600" height="900" alt="" data-shot="3" loading="lazy" />
+                  <img src="assets/shots/daily-sunny-1600.webp" srcset="assets/shots/daily-sunny-900.webp 900w, assets/shots/daily-sunny-1600.webp 1600w" sizes="(min-width: 1200px) 636px, 55vw" width="1600" height="900" alt="" data-shot="0" class="on" loading="lazy" />
+                  <img src="assets/shots/radar-storm-dark-1600.webp" srcset="assets/shots/radar-storm-dark-900.webp 900w, assets/shots/radar-storm-dark-1600.webp 1600w" sizes="(min-width: 1200px) 636px, 55vw" width="1600" height="900" alt="" data-shot="1" loading="lazy" />
+                  <img src="assets/shots/uav-pilot-1600.webp" srcset="assets/shots/uav-pilot-900.webp 900w, assets/shots/uav-pilot-1600.webp 1600w" sizes="(min-width: 1200px) 636px, 55vw" width="1600" height="900" alt="" data-shot="2" loading="lazy" />
+                  <img src="assets/shots/air-quality-1600.webp" srcset="assets/shots/air-quality-900.webp 900w, assets/shots/air-quality-1600.webp 1600w" sizes="(min-width: 1200px) 636px, 55vw" width="1600" height="900" alt="" data-shot="3" loading="lazy" />
                 </div>
               </div>
+              <p class="shot-note" id="tour-note">Real weather in Corpus Christi, Texas, on December&nbsp;22, 2026. <span>Map © OpenStreetMap contributors, © CARTO.</span></p>
               <ol class="tour-dots">
                 <li class="on"><span>Daily</span></li>
                 <li><span>Radar</span></li>
                 <li><span>UAV pilot</span></li>
-                <li><span>Air and allergy</span></li>
+                <li><span>Air quality</span></li>
               </ol>
             </div>
           </div>
@@ -240,29 +311,32 @@
             </ul>
           </div>
 
-          <div class="phone reveal" id="phone">
-            <div class="phone-screen">
-              <div class="phone-status"><span>4:47</span><span class="phone-island"></span><span>5G</span></div>
-              <p class="phone-date">Thursday, May 21</p>
-              <p class="phone-clock">4:47</p>
-              <ul class="notes" id="notes">
-                <li class="note note-red">
-                  <span class="note-app"><img src="assets/icon.svg" alt="" width="16" height="16" />Storm Central<time>now</time></span>
-                  <strong>Tornado Warning: Home</strong>
-                  <span>Cleveland County until 5:15 PM CDT. You are inside the warned area. Take shelter now.</span>
-                </li>
-                <li class="note note-orange">
-                  <span class="note-app"><img src="assets/icon.svg" alt="" width="16" height="16" />Storm Central<time>2 min ago</time></span>
-                  <strong>Storm heading toward Work</strong>
-                  <span>Arriving in about 18 min. Hail up to 1.75 in, moving northeast at 35 mph.</span>
-                </li>
-                <li class="note">
-                  <span class="note-app"><img src="assets/icon.svg" alt="" width="16" height="16" />Storm Central<time>12 min ago</time></span>
-                  <strong>Rain starting in about 20 min</strong>
-                  <span>Moderate rain, lasting about 45 min.</span>
-                </li>
-              </ul>
+          <div class="phone-side">
+            <div class="phone reveal" id="phone">
+              <div class="phone-screen">
+                <div class="phone-status"><span>4:47</span><span class="phone-island"></span><span>5G</span></div>
+                <p class="phone-date">Thursday, May 21</p>
+                <p class="phone-clock">4:47</p>
+                <ul class="notes" id="notes">
+                  <li class="note note-red">
+                    <span class="note-app"><img src="assets/icon.svg" alt="" width="16" height="16" />Storm Central<time>now</time></span>
+                    <strong>Tornado Warning: Home</strong>
+                    <span>Cleveland County until 5:15 PM CDT. You are inside the warned area. Take shelter now.</span>
+                  </li>
+                  <li class="note note-orange">
+                    <span class="note-app"><img src="assets/icon.svg" alt="" width="16" height="16" />Storm Central<time>2 min ago</time></span>
+                    <strong>Storm heading toward Work</strong>
+                    <span>Arriving in about 18 min. Hail up to 1.75 in, moving northeast at 35 mph.</span>
+                  </li>
+                  <li class="note">
+                    <span class="note-app"><img src="assets/icon.svg" alt="" width="16" height="16" />Storm Central<time>12 min ago</time></span>
+                    <strong>Rain starting in about 20 min</strong>
+                    <span>Moderate rain, lasting about 45 min.</span>
+                  </li>
+                </ul>
+              </div>
             </div>
+            <p class="shot-note">Example notifications.</p>
           </div>
         </div>
       </section>
@@ -278,17 +352,23 @@
           </p>
         </div>
         <div class="pro-stage reveal">
-          <figure class="window">
-            <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i><span>Professional mode</span></div>
-            <img
-              src="assets/shots/pro-1600.webp"
-              srcset="assets/shots/pro-900.webp 900w, assets/shots/pro-1600.webp 1600w"
-              sizes="(max-width: 1200px) 94vw, 1120px"
-              width="1600"
-              height="900"
-              loading="lazy"
-              alt="Professional mode with four synced radar and satellite panels, warning polygons on each, and the cursor readout along the bottom."
-            />
+          <figure class="shot">
+            <div class="window">
+              <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i><span>Professional mode</span></div>
+              <picture>
+                <source media="(max-width: 640px)" srcset="assets/shots/pro-storm-small-960.webp" width="960" height="960" />
+                <img
+                  src="assets/shots/pro-storm-1600.webp"
+                  srcset="assets/shots/pro-storm-900.webp 900w, assets/shots/pro-storm-1600.webp 1600w, assets/shots/pro-storm-2400.webp 2400w"
+                  sizes="(max-width: 1200px) 94vw, 1120px"
+                  width="1600"
+                  height="900"
+                  loading="lazy"
+                  alt="Professional mode with four panels of the same radar scan: reflectivity, velocity, correlation coefficient and storm-relative velocity, with the warning areas on each and the tools and scan times along the top."
+                />
+              </picture>
+            </div>
+            <figcaption>Professional mode looking back at May&nbsp;17, 2019: Level II radar from Goodland, Kansas. <span>Map © OpenStreetMap contributors, © CARTO.</span></figcaption>
           </figure>
         </div>
         <div class="feature-grid">
@@ -584,7 +664,8 @@
       </div>
       <p class="footer-fine">
         Data from NOAA, the National Weather Service, the Storm Prediction Center, the Iowa Environmental Mesonet and Open-Meteo, with radar and
-        warnings from Environment and Climate Change Canada, Deutscher Wetterdienst, FMI, KNMI and the Japan Meteorological Agency.
+        warnings from Environment and Climate Change Canada, Deutscher Wetterdienst, FMI, KNMI and the Japan Meteorological Agency. Maps ©
+        <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, © <a href="https://carto.com/attributions">CARTO</a>.
       </p>
     </footer>
 

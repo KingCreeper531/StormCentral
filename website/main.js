@@ -53,6 +53,7 @@
   const shots = $$("#tour-window [data-shot]");
   const dots = $$(".tour-dots li");
   const caption = $("#tour-caption");
+  const note = $("#tour-note");
   const navLinks = $$(".nav-links a");
   const sections = navLinks.map((a) => $(a.getAttribute("href")));
   let activeStep = 0;
@@ -65,6 +66,8 @@
     shots.forEach((s, n) => s.classList.toggle("on", n === i));
     dots.forEach((d, n) => d.classList.toggle("on", n === i));
     if (caption) caption.textContent = dots[i]?.textContent ?? "";
+    // Where and when the picture was taken: the same line the step has under its own picture on a phone.
+    if (note) note.innerHTML = $("figcaption", steps[i])?.innerHTML ?? "";
   }
   steps[0]?.classList.add("is-active");
 
