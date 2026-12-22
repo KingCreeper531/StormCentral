@@ -246,7 +246,7 @@ export function VolumePanel({ point, site, until, onPoint }: { point: LatLon | n
     <div className={cn("relative overflow-hidden rounded-[var(--radius-control)] border border-line", expanded ? "min-h-0 flex-1" : "h-[320px]")}>
       <VolumeCanvas ref={view} scene={scene} label={label} unsupported={t("This device can't draw the 3D view (it needs WebGL 2).")} className="absolute inset-0" />
       {status && <p className="pointer-events-none absolute inset-x-3 top-11 rounded-[4px] bg-surface-1/90 px-2 py-1.5 text-[12px] text-ink-2">{status}</p>}
-      {surfacesView && surfaces.isFetching && shellSet && <p className="pointer-events-none absolute bottom-2 left-14 text-[11px] text-ink-3">{t("Building the surfaces…")}</p>}
+      {surfacesView && surfaces.isFetching && shellSet && <p className="pointer-events-none absolute bottom-2 left-14 text-[11px] text-ink-2">{t("Building the surfaces…")}</p>}
       <div className="absolute top-1.5 right-1.5 flex gap-1">
         <IconButton size="sm" variant="secondary" label={t("Zoom in")} onClick={() => view.current?.zoom(0.8)}>
           <ZoomIn className="size-3.5" aria-hidden />
@@ -426,19 +426,19 @@ export function VolumePanel({ point, site, until, onPoint }: { point: LatLon | n
 
   const facts = volume.data && (points || shellSet) && (
     <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[12px]">
-      <dt className="text-ink-3">{t("Volume")}</dt>
+      <dt className="text-ink-2">{t("Volume")}</dt>
       <dd className="text-ink tabular">
         {site.icao} {zulu(volume.data.sweeps[0]?.time ?? 0)}, {t.plural(volume.data.sweeps.length, "{n} tilt", "{n} tilts")} ({volume.data.sweeps[0]?.elevation}°–{volume.data.sweeps.at(-1)?.elevation}°)
       </dd>
       {echoTop != null && (
         <>
-          <dt className="text-ink-3">{t("Highest echo shown")}</dt>
+          <dt className="text-ink-2">{t("Highest echo shown")}</dt>
           <dd className="text-ink tabular">{formatHeight(echoTop, imperial)}</dd>
         </>
       )}
       {coreTop != null && (
         <>
-          <dt className="text-ink-3">{t("Top of the 50 dBZ core")}</dt>
+          <dt className="text-ink-2">{t("Top of the 50 dBZ core")}</dt>
           <dd className="text-ink tabular">
             {formatHeight(coreTop, imperial)}
             {levels.minus20 != null &&
@@ -448,7 +448,7 @@ export function VolumePanel({ point, site, until, onPoint }: { point: LatLon | n
       )}
       {box && (
         <>
-          <dt className="text-ink-3">{t("Surfaces")}</dt>
+          <dt className="text-ink-2">{t("Surfaces")}</dt>
           <dd className="text-ink-2">
             {t("Built on a {w} square around the spot, every {d} across and {dz} up, to {h}. Between tilts, values are blended by height.", {
               w: fmt.distanceKm(box.half * 2),
@@ -461,11 +461,11 @@ export function VolumePanel({ point, site, until, onPoint }: { point: LatLon | n
       )}
       {points && points.stride > 1 && (
         <>
-          <dt className="text-ink-3">{t("Detail")}</dt>
+          <dt className="text-ink-2">{t("Detail")}</dt>
           <dd className="text-ink-2">{t("Every {n}th gate and radial, to keep it smooth. A smaller area shows all of them.", { n: points.stride })}</dd>
         </>
       )}
-      <dt className="text-ink-3">{t("Heights")}</dt>
+      <dt className="text-ink-2">{t("Heights")}</dt>
       <dd className="text-ink-2">{t("Above sea level, where the beam reaches with standard refraction.")}</dd>
     </dl>
   );

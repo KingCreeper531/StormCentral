@@ -7,8 +7,9 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useId, useState } from "react";
 import { qk } from "@/hooks/queries";
 import { useT } from "@/lib/i18n/use-t";
-import { Button } from "../ui/button";
-import { Panel } from "../ui/panel";
+import { cn } from "@/lib/utils";
+import { Button, TEXT_LINK } from "../ui/button";
+import { PAGE_TITLE, Section } from "../ui/section";
 import { Field, INPUT } from "./auth-form";
 import { errorText } from "./moderation";
 
@@ -39,7 +40,7 @@ function ErrorText({ error }: { error: string | null }) {
   const t = useT();
   if (!error) return null;
   return (
-    <p role="alert" className="rounded-[var(--radius-control)] border border-nogo/30 bg-nogo/10 px-3 py-2 text-xs text-ink-2">
+    <p role="alert" className="rounded-[var(--radius-control)] border border-nogo/30 bg-nogo/10 px-3 py-2 note">
       {errorText(t, error)}
     </p>
   );
@@ -54,7 +55,7 @@ function Done({ children }: { children: React.ReactNode }) {
   );
 }
 
-const CARD = "surface mx-auto w-full max-w-[400px] p-5 sm:mt-6 sm:p-6";
+const CARD = "page-section mx-auto w-full max-w-[400px] pt-0 sm:mt-6";
 
 /** /forgot-password: email a one-time reset link. */
 export function ForgotPasswordForm() {
@@ -64,8 +65,8 @@ export function ForgotPasswordForm() {
   const [sent, setSent] = useState(false);
   return (
     <div className={CARD}>
-      <h1 className="text-xl font-semibold text-ink">{t("Reset your password")}</h1>
-      <p className="mt-1 text-sm text-ink-2">{t("Enter the email you signed up with and we'll send you a link to choose a new password.")}</p>
+      <h1 className={PAGE_TITLE}>{t("Reset your password")}</h1>
+      <p className="mt-1.5 text-[14.5px] leading-[21px] text-ink-2">{t("Enter the email you signed up with and we'll send you a link to choose a new password.")}</p>
       {sent ? (
         <div className="mt-5">
           <Done>{t("If an account uses that email, a reset link is on its way. It works once, for 30 minutes. Check your spam folder too.")}</Done>
@@ -93,9 +94,9 @@ export function ForgotPasswordForm() {
           </Button>
         </form>
       )}
-      <p className="mt-5 border-t border-line pt-4 text-[13px] text-ink-3">
+      <p className="mt-5 border-t border-line pt-4 note">
         {t("Remembered it?")}{" "}
-        <Link href="/login" className="font-medium text-accent hover:underline">
+        <Link href="/login" className="font-semibold text-accent hover:underline">
           {t("Sign in")}
         </Link>
       </p>
@@ -115,9 +116,9 @@ export function ResetPasswordForm() {
   if (!token) {
     return (
       <div className={CARD}>
-        <h1 className="text-xl font-semibold text-ink">{t("Reset link missing")}</h1>
-        <p className="mt-1 text-sm text-ink-2">{t("Open the link from your email again, or ask for a new one.")}</p>
-        <Link href="/forgot-password" className="mt-4 inline-block text-sm font-medium text-accent hover:underline">
+        <h1 className={PAGE_TITLE}>{t("Reset link missing")}</h1>
+        <p className="mt-1.5 text-[14.5px] leading-[21px] text-ink-2">{t("Open the link from your email again, or ask for a new one.")}</p>
+        <Link href="/forgot-password" className={cn(TEXT_LINK, "mt-3")}>
           {t("Send a new reset link")}
         </Link>
       </div>
@@ -126,8 +127,8 @@ export function ResetPasswordForm() {
 
   return (
     <div className={CARD}>
-      <h1 className="text-xl font-semibold text-ink">{t("Choose a new password")}</h1>
-      <p className="mt-1 text-sm text-ink-2">{t("You'll be signed in here and signed out on your other devices.")}</p>
+      <h1 className={PAGE_TITLE}>{t("Choose a new password")}</h1>
+      <p className="mt-1.5 text-[14.5px] leading-[21px] text-ink-2">{t("You'll be signed in here and signed out on your other devices.")}</p>
       <form
         className="mt-5 space-y-4"
         noValidate
@@ -157,7 +158,7 @@ export function ResetPasswordForm() {
         </Button>
       </form>
       {error?.includes("expired") && (
-        <Link href="/forgot-password" className="mt-4 inline-block text-sm font-medium text-accent hover:underline">
+        <Link href="/forgot-password" className={cn(TEXT_LINK, "mt-3")}>
           {t("Send a new reset link")}
         </Link>
       )}
@@ -172,7 +173,7 @@ export function ChangePasswordPanel() {
   const { error, setError, pending, run } = useSubmit();
   const [done, setDone] = useState(false);
   return (
-    <Panel title={t("Password")} subtitle={t("Changing it signs you out on your other devices")}>
+    <Section title={t("Password")} subtitle={t("Changing it signs you out on your other devices")}>
       <form
         className="space-y-4"
         noValidate
@@ -208,11 +209,11 @@ export function ChangePasswordPanel() {
             {pending && <Loader2 className="size-4 animate-spin" aria-hidden />}
             {t("Change password")}
           </Button>
-          <Link href="/forgot-password" className="text-[13px] text-ink-2 hover:text-ink hover:underline">
+          <Link href="/forgot-password" className={TEXT_LINK}>
             {t("Forgot your current password?")}
           </Link>
         </div>
       </form>
-    </Panel>
+    </Section>
   );
 }

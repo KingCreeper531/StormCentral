@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { CalendarDays, ExternalLink, Link2, MapPin, Printer, Radar, Search } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useStormHistory } from "@/hooks/queries";
 import { getJson } from "@/lib/api/http";
 import { searchPlaces } from "@/lib/api/open-meteo";
@@ -18,7 +18,7 @@ import { cn } from "@/lib/utils";
 import { useAppStore } from "@/store/app-store";
 import { Button } from "../ui/button";
 import { EmptyState, ErrorNote, Skeleton } from "../ui/misc";
-import { Panel } from "../ui/panel";
+import { Figure, Section, Sections } from "../ui/section";
 
 const INPUT = "h-9 w-full min-w-0 rounded-[var(--radius-control)] border border-line bg-surface-2 px-3 text-sm text-ink outline-none focus:border-accent pointer-coarse:h-11";
 
@@ -43,6 +43,8 @@ function readQuery(sp: URLSearchParams): Query | null {
   };
 }
 
+const noSubscribe = () => () => {};
+
 /** Today in the device's zone, as a date input holds it. */
 function today(): string {
   const d = new Date();
@@ -61,11 +63,13 @@ export function StormHistoryReport() {
     <div>
       <QueryForm query={query} />
       {!query ? (
-        <Panel className="print:hidden">
-          <EmptyState icon={<CalendarDays className="size-6 text-ink-3" aria-hidden />} title={t("Pick a place and a day")}>
-            {t("Search an address, town or city, choose the date of the storm, and make the report.")}
-          </EmptyState>
-        </Panel>
+        <Sections className="print:hidden">
+          <Section>
+            <EmptyState icon={<CalendarDays className="size-6 text-ink-2" aria-hidden />} title={t("Pick a place and a day")}>
+              {t("Search an address, town or city, choose the date of the storm, and make the report.")}
+            </EmptyState>
+          </Section>
+        </Sections>
       ) : history.isPending ? (
         <div className="space-y-3" aria-busy="true">
           <Skeleton className="h-24 w-full" />
@@ -109,7 +113,8 @@ function QueryForm({ query }: { query: Query | null }) {
   const [text, setText] = useState("");
   const [term, setTerm] = useState("");
   const [date, setDate] = useState(query?.date ?? "");
-  const max = today();
+  // The page is built ahead of time: today is only known in the browser.
+  const max = useSyncExternalStore(noSubscribe, today, () => undefined);
 
   useEffect(() => {
     const timer = setTimeout(() => setTerm(text.trim()), 300);
@@ -149,7 +154,7 @@ function QueryForm({ query }: { query: Query | null }) {
     })),
   ];
   const searching = term.length >= 2 && (places.isLoading || (addressQuery && addresses.isLoading));
-  const validDate = /^\d{4}-\d\d-\d\d$/.test(date) && date >= FIRST_DATE && date <= max;
+  const validDate = /^\d{4}-\d\d-\d\d$/.test(date) && date >= FIRST_DATE && !!max && date <= max;
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -164,87 +169,89 @@ function QueryForm({ query }: { query: Query | null }) {
   };
 
   return (
-    <form onSubmit={submit} className="mb-5 rounded-[var(--radius-panel)] border border-line bg-surface-1 p-3 sm:p-4 print:hidden" aria-label={t("Storm history report")}>
-      <div className="grid gap-3 sm:grid-cols-[1fr_11rem]">
-        <div className="min-w-0">
-          <label htmlFor="history-place" className="label mb-1.5 block">
-            {t("Address or place")}
-          </label>
-          {place && !editing ? (
-            <button
-              type="button"
-              onClick={() => setEditing(true)}
-              className="flex h-9 w-full min-w-0 items-center gap-2 rounded-[var(--radius-control)] border border-line bg-surface-2 px-3 text-left text-sm text-ink hover:border-line-strong pointer-coarse:h-11"
-            >
-              <MapPin className="size-4 shrink-0 text-ink-3" aria-hidden />
-              <span className="min-w-0 flex-1 truncate">{place.label}</span>
-              <span className="shrink-0 text-xs text-ink-3">{t("Change")}</span>
-            </button>
-          ) : (
-            <div className="relative">
-              <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-3" aria-hidden />
-              <input
-                id="history-place"
-                autoFocus={!!place}
-                value={text}
-                onChange={(e) => setText(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Escape" && place) {
-                    setText("");
-                    setEditing(false);
-                  }
-                }}
-                placeholder={t("123 Main St, Springfield, IL, or a town")}
-                className={`${INPUT} pl-9`}
-                autoComplete="off"
-              />
-            </div>
-          )}
-          {editing && term.length >= 2 && (
-            <ul className="mt-1 max-h-64 divide-y divide-line overflow-y-auto rounded-[var(--radius-control)] border border-line">
-              {searching && (
-                <li className="p-2">
-                  <Skeleton className="h-5 w-40" />
-                </li>
-              )}
-              {!searching && choices.length === 0 && (
-                <li className="px-3 py-2 text-xs text-ink-3">
-                  {t("No places match “{term}”.", { term })} {addressQuery ? null : t("For a street address, start with the house number.")}
-                </li>
-              )}
-              {choices.map((c) => (
-                <li key={c.key}>
-                  <button
-                    type="button"
-                    className="flex min-h-9 w-full items-center gap-2 px-3 text-left text-sm text-ink hover:bg-surface-2 pointer-coarse:min-h-11"
-                    onClick={() => {
-                      setPlace(c);
+    <Sections className="print:hidden">
+      <form onSubmit={submit} className="page-section" aria-label={t("Storm history report")}>
+        <div className="grid gap-3 sm:grid-cols-[1fr_11rem]">
+          <div className="min-w-0">
+            <label htmlFor="history-place" className="note mb-1.5 block">
+              {t("Address or place")}
+            </label>
+            {place && !editing ? (
+              <button
+                type="button"
+                onClick={() => setEditing(true)}
+                className="flex h-9 w-full min-w-0 items-center gap-2 rounded-[var(--radius-control)] border border-line bg-surface-2 px-3 text-left text-sm text-ink hover:border-line-strong pointer-coarse:h-11"
+              >
+                <MapPin className="size-4 shrink-0 text-ink-2" aria-hidden />
+                <span className="min-w-0 flex-1 truncate">{place.label}</span>
+                <span className="shrink-0 note">{t("Change")}</span>
+              </button>
+            ) : (
+              <div className="relative">
+                <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-2" aria-hidden />
+                <input
+                  id="history-place"
+                  autoFocus={!!place}
+                  value={text}
+                  onChange={(e) => setText(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Escape" && place) {
                       setText("");
                       setEditing(false);
-                    }}
-                  >
-                    <MapPin className="size-4 shrink-0 text-ink-3" aria-hidden />
-                    <span className="truncate">{c.label}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
+                    }
+                  }}
+                  placeholder={t("123 Main St, Springfield, IL, or a town")}
+                  className={`${INPUT} pl-9`}
+                  autoComplete="off"
+                />
+              </div>
+            )}
+            {editing && term.length >= 2 && (
+              <ul className="mt-1 max-h-64 divide-y divide-line overflow-y-auto rounded-[var(--radius-control)] border border-line">
+                {searching && (
+                  <li className="p-2">
+                    <Skeleton className="h-5 w-40" />
+                  </li>
+                )}
+                {!searching && choices.length === 0 && (
+                  <li className="px-3 py-2 note">
+                    {t("No places match “{term}”.", { term })} {addressQuery ? null : t("For a street address, start with the house number.")}
+                  </li>
+                )}
+                {choices.map((c) => (
+                  <li key={c.key}>
+                    <button
+                      type="button"
+                      className="flex min-h-9 w-full items-center gap-2 px-3 text-left text-sm text-ink hover:bg-surface-2 pointer-coarse:min-h-11"
+                      onClick={() => {
+                        setPlace(c);
+                        setText("");
+                        setEditing(false);
+                      }}
+                    >
+                      <MapPin className="size-4 shrink-0 text-ink-2" aria-hidden />
+                      <span className="truncate">{c.label}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+          <div>
+            <label htmlFor="history-date" className="note mb-1.5 block">
+              {t("Date of the storm")}
+            </label>
+            <input id="history-date" type="date" min={FIRST_DATE} max={max} value={date} onChange={(e) => setDate(e.target.value)} className={INPUT} required />
+          </div>
         </div>
-        <div>
-          <label htmlFor="history-date" className="label mb-1.5 block">
-            {t("Date of the storm")}
-          </label>
-          <input id="history-date" type="date" min={FIRST_DATE} max={max} value={date} onChange={(e) => setDate(e.target.value)} className={INPUT} required />
+        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+          <Button type="submit" variant="primary" disabled={!place || !validDate}>
+            {t("Make the report")}
+          </Button>
+          <p className="note">{t("Any day since {year}. A storm day runs from 12:00 to 12:00 UTC, early morning to early morning in the U.S.", { year: FIRST_DATE.slice(0, 4) })}</p>
         </div>
-      </div>
-      <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
-        <Button type="submit" variant="primary" disabled={!place || !validDate}>
-          {t("Make the report")}
-        </Button>
-        <p className="text-xs text-ink-3">{t("Any day since {year}. A storm day runs from 12:00 to 12:00 UTC, early morning to early morning in the U.S.", { year: FIRST_DATE.slice(0, 4) })}</p>
-      </div>
-    </form>
+      </form>
+    </Sections>
   );
 }
 
@@ -318,192 +325,194 @@ function Report({ query, h }: { query: Query; h: StormHistory }) {
   };
 
   return (
-    <article className="space-y-4 print:space-y-3" aria-labelledby="history-title">
-      <header className="rounded-[var(--radius-panel)] border border-line bg-surface-1 p-4 print:border-0 print:p-0">
-        <p className="label">{t("Storm history report")}</p>
-        <h2 id="history-title" className="mt-1 text-lg font-semibold text-ink sm:text-xl">
-          {query.name}
-        </h2>
-        <p className="mt-0.5 text-sm text-ink-2">
-          {longDate} · {h.place.lat.toFixed(3)}, {h.place.lon.toFixed(3)}
-        </p>
-        <p className="mt-0.5 text-xs text-ink-3">
-          {t("Storm day: {start} to {end}", {
-            start: time(h.start, true),
-            end: time(h.end, true),
-          })}
-        </p>
-        <p className="mt-3 text-[15px] leading-relaxed text-ink">{verdict}</p>
-        <div className="mt-3 flex flex-wrap gap-2 print:hidden">
-          <Button size="sm" variant="secondary" onClick={() => window.print()}>
-            <Printer className="size-4" aria-hidden /> {t("Print or save as PDF")}
-          </Button>
-          <Button size="sm" variant="ghost" onClick={copyLink}>
-            <Link2 className="size-4" aria-hidden /> {copied ? t("Link copied") : t("Copy link")}
-          </Button>
+    <article aria-labelledby="history-title">
+      <Sections className="print:border-t-0">
+        <header className="page-section">
+          <p className="note">{t("Storm history report")}</p>
+          <h2 id="history-title" className="mt-0.5 text-[23px] leading-[29px] font-[650] tracking-[-0.018em] text-ink">
+            {query.name}
+          </h2>
+          <p className="mt-0.5 text-sm text-ink-2">
+            {longDate}, {h.place.lat.toFixed(3)}, {h.place.lon.toFixed(3)}
+          </p>
+          <p className="mt-0.5 note">
+            {t("Storm day: {start} to {end}", {
+              start: time(h.start, true),
+              end: time(h.end, true),
+            })}
+          </p>
+          <p className="mt-3 text-[15px] leading-relaxed text-ink">{verdict}</p>
+          <div className="mt-3 flex flex-wrap gap-2 print:hidden">
+            <Button size="sm" variant="secondary" onClick={() => window.print()}>
+              <Printer className="size-4" aria-hidden /> {t("Print or save as PDF")}
+            </Button>
+            <Button size="sm" variant="ghost" onClick={copyLink}>
+              <Link2 className="size-4" aria-hidden /> {copied ? t("Link copied") : t("Copy link")}
+            </Button>
+          </div>
+
+        {h.missing.length > 0 && (
+          <p className="note mt-4 rounded-[var(--radius-control)] border border-caution/40 bg-caution/10 px-3 py-2">
+            {t("Not available right now: {sources}.", {
+              sources: h.missing.map((m) => t(MISSING[m] ?? m)).join(", "),
+            })}
+          </p>
+        )}
+
+        <div className="mt-4 grid grid-cols-2 gap-x-6 gap-y-4 border-t border-line pt-4 sm:grid-cols-4 print:grid-cols-4">
+          <Tile label={t("Radar hail estimate")} value={h.hail ? hailText(h.hail.inches) : t("None")} sub={h.hail ? sizeName(h.hail.inches) : t("within {near}", { near })} {...unread("radar")} />
+          <Tile
+            label={t("Largest hail reported")}
+            value={h.largestHailReport?.magnitude != null ? hailText(h.largestHailReport.magnitude) : t("None")}
+            sub={
+              h.largestHailReport
+                ? t("{distance} away", {
+                    distance: dist(h.largestHailReport.distanceMi * 1.609344),
+                  })
+                : t("within {radius}", { radius })
+            }
+            {...unread("reports")}
+          />
+          <Tile label={t("Warnings here")} value={String(h.warnings.length)} sub={h.warnings.length ? warningSummary(h, lang) : t("None covered this place")} {...unread("warnings")} />
+          <Tile label={t("Storm reports")} value={String(h.reports.length)} sub={t("within {radius}", { radius })} {...unread("reports")} />
         </div>
-      </header>
+        </header>
 
-      {h.missing.length > 0 && (
-        <p className="rounded-[var(--radius-control)] border border-caution/40 bg-caution/10 px-3 py-2 text-xs text-ink-2">
-          {t("Not available right now: {sources}.", {
-            sources: h.missing.map((m) => t(MISSING[m] ?? m)).join(", "),
-          })}
-        </p>
-      )}
-
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 print:grid-cols-4">
-        <Tile label={t("Radar hail estimate")} value={h.hail ? hailText(h.hail.inches) : t("None")} sub={h.hail ? sizeName(h.hail.inches) : t("within {near}", { near })} {...unread("radar")} />
-        <Tile
-          label={t("Largest hail reported")}
-          value={h.largestHailReport?.magnitude != null ? hailText(h.largestHailReport.magnitude) : t("None")}
-          sub={
-            h.largestHailReport
-              ? t("{distance} away", {
-                  distance: dist(h.largestHailReport.distanceMi * 1.609344),
-                })
-              : t("within {radius}", { radius })
-          }
-          {...unread("reports")}
-        />
-        <Tile label={t("Warnings here")} value={String(h.warnings.length)} sub={h.warnings.length ? warningSummary(h, lang) : t("None covered this place")} {...unread("warnings")} />
-        <Tile label={t("Storm reports")} value={String(h.reports.length)} sub={t("within {radius}", { radius })} {...unread("reports")} />
-      </div>
-
-      {h.peak && (
-        <Panel className="break-inside-avoid" title={t("Radar at the peak")} subtitle={time(h.peak, true)}>
-          <figure>
-            <div className="relative overflow-hidden rounded-[var(--radius-control)] border border-line bg-surface-2">
-              {/* eslint-disable-next-line @next/next/no-img-element -- a remote, generated picture */}
-              <img
-                src={radarImageUrl(h.place, h.peak)}
-                alt={t("Radar reflectivity around {place} at {time}", {
-                  place: query.name,
-                  time: time(h.peak),
-                })}
-                width={800}
-                height={600}
-                className="block h-auto w-full"
-              />
-              <span
-                aria-hidden
-                className="pointer-events-none absolute top-1/2 left-1/2 size-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow-[0_0_0_2px_rgb(0_0_0/0.6)]"
-              />
-            </div>
-            <figcaption className="mt-2 text-xs text-ink-3">{t("NEXRAD base reflectivity and the warnings in effect, about 110 km across. The circle marks the place.")}</figcaption>
-          </figure>
-          {radarLink && (
-            <Link href={radarLink} className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-accent hover:underline print:hidden">
-              <Radar className="size-4" aria-hidden /> {t("Play the radar from this moment")}
-            </Link>
-          )}
-        </Panel>
-      )}
-
-      {h.timeline.length > 0 && (
-        <Panel className="break-inside-avoid" title={t("Radar hail estimates over the day")} subtitle={t("Every 10 minutes, storms within {near}", { near })}>
-          <HailTimeline h={h} time={time} hailText={hailText} />
-          {h.hail && (
-            <p className="mt-3 text-xs text-ink-3">
-              {t(
-                h.hail.posh != null
-                  ? "Peak: {size} at {time}, from {radar}, in a storm {distance} from the place (probability of severe hail {posh}%)."
-                  : "Peak: {size} at {time}, from {radar}, in a storm {distance} from the place.",
-                {
-                  size: hailText(h.hail.inches),
-                  time: time(h.hail.time),
-                  radar: radarName(h.hail.radar),
-                  distance: dist(h.hail.distanceKm),
-                  posh: h.hail.posh ?? "",
-                },
-              )}
-            </p>
-          )}
-        </Panel>
-      )}
-
-      <Panel title={t("Storm reports nearby")} subtitle={t("Official National Weather Service reports within {radius}", { radius })}>
-        {h.reports.length === 0 ? (
-          <p className="text-sm text-ink-3">{h.missing.includes("reports") ? t("The storm reports couldn't be read right now.") : t("No storm reports within {radius} that day.", { radius })}</p>
-        ) : (
-          <ul className="-mx-1 divide-y divide-line">
-            {h.reports.map((r) => (
-              <li key={r.id} className="px-1 py-2 break-inside-avoid">
-                <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                  <span className="text-sm font-medium text-ink">{reportLabel(r, hailText, t)}</span>
-                  <span className="text-xs text-ink-3 tabular">{time(r.time)}</span>
-                  <span className="ml-auto text-xs text-ink-2 tabular">
-                    {t("{distance} away", {
-                      distance: dist(r.distanceMi * 1.609344),
-                    })}
-                  </span>
-                </div>
-                <p className="text-xs text-ink-2">
-                  {[r.place, r.county && `${r.county} ${t("County")}`, r.state].filter(Boolean).join(", ")}
-                  {r.source ? ` · ${r.source}` : ""}
-                </p>
-                {r.remark && <p className="mt-0.5 text-xs text-ink-3">{r.remark}</p>}
-              </li>
-            ))}
-          </ul>
+        {h.peak && (
+          <Section className="break-inside-avoid" title={t("Radar at the peak")} subtitle={time(h.peak, true)}>
+            <figure>
+              <div className="relative overflow-hidden rounded-[var(--radius-control)] border border-line bg-surface-2">
+                {/* eslint-disable-next-line @next/next/no-img-element -- a remote, generated picture */}
+                <img
+                  src={radarImageUrl(h.place, h.peak)}
+                  alt={t("Radar reflectivity around {place} at {time}", {
+                    place: query.name,
+                    time: time(h.peak),
+                  })}
+                  width={800}
+                  height={600}
+                  className="block h-auto w-full"
+                />
+                <span
+                  aria-hidden
+                  className="pointer-events-none absolute top-1/2 left-1/2 size-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow-[0_0_0_2px_rgb(0_0_0/0.6)]"
+                />
+              </div>
+              <figcaption className="mt-2 note">{t("NEXRAD base reflectivity and the warnings in effect, about 110 km across. The circle marks the place.")}</figcaption>
+            </figure>
+            {radarLink && (
+              <Link href={radarLink} className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-accent hover:underline print:hidden">
+                <Radar className="size-4" aria-hidden /> {t("Play the radar from this moment")}
+              </Link>
+            )}
+          </Section>
         )}
-      </Panel>
 
-      <Panel title={t("Warnings that covered this place")} subtitle={t("National Weather Service storm-based warnings")}>
-        {h.warnings.length === 0 ? (
-          <p className="text-sm text-ink-3">{h.missing.includes("warnings") ? t("The warnings couldn't be read right now.") : t("No warning covered this place that day.")}</p>
-        ) : (
-          <ul className="-mx-1 divide-y divide-line">
-            {h.warnings.map((w) => (
-              <li key={`${w.office}-${w.phenomena}-${w.issued}`} className="px-1 py-2 break-inside-avoid">
-                <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                  <span className={cn("text-sm font-medium", w.phenomena === "TO" ? "text-nogo" : "text-ink")}>{eventName(lang, w.name)}</span>
-                  <span className="text-xs text-ink-3 tabular">
-                    {time(w.issued)} – {time(w.expires)}
-                  </span>
-                </div>
-                <p className="text-xs text-ink-2">
-                  {[
-                    t("NWS {office}", { office: w.office }),
-                    w.hailInches != null && t("hail up to {size}", { size: hailText(w.hailInches) }),
-                    w.windMph != null && t("wind gusts to {mph} mph", { mph: w.windMph }),
-                    w.tornado && t("tornado: {tag}", { tag: t(w.tornado.toLowerCase()) }),
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </p>
-                {w.url && (
-                  <a href={w.url} target="_blank" rel="noopener noreferrer" className="mt-0.5 inline-flex items-center gap-1 text-xs text-accent hover:underline print:hidden">
-                    {t("The warning's text and map")} <ExternalLink className="size-3" aria-hidden />
-                  </a>
+        {h.timeline.length > 0 && (
+          <Section className="break-inside-avoid" title={t("Radar hail estimates over the day")} subtitle={t("Every 10 minutes, storms within {near}", { near })}>
+            <HailTimeline h={h} time={time} hailText={hailText} />
+            {h.hail && (
+              <p className="mt-3 note">
+                {t(
+                  h.hail.posh != null
+                    ? "Peak: {size} at {time}, from {radar}, in a storm {distance} from the place (probability of severe hail {posh}%)."
+                    : "Peak: {size} at {time}, from {radar}, in a storm {distance} from the place.",
+                  {
+                    size: hailText(h.hail.inches),
+                    time: time(h.hail.time),
+                    radar: radarName(h.hail.radar),
+                    distance: dist(h.hail.distanceKm),
+                    posh: h.hail.posh ?? "",
+                  },
                 )}
-              </li>
-            ))}
-          </ul>
+              </p>
+            )}
+          </Section>
         )}
-      </Panel>
 
-      <footer className="space-y-2 text-xs leading-relaxed text-ink-3">
-        <p>
-          {t(
-            "Radar hail sizes are estimates from the NEXRAD hail detection algorithm for storm cells whose center passed within {near}. They can be off by an inch or more, and hail falls in narrow swaths, so a spot a mile away can see something different. Storm reports are what spotters, officials and the public told the National Weather Service; most hail is never reported.",
-            { near },
+        <Section title={t("Storm reports nearby")} subtitle={t("Official National Weather Service reports within {radius}", { radius })}>
+          {h.reports.length === 0 ? (
+            <p className="text-sm text-ink-2">{h.missing.includes("reports") ? t("The storm reports couldn't be read right now.") : t("No storm reports within {radius} that day.", { radius })}</p>
+          ) : (
+            <ul className="-mx-1 divide-y divide-line">
+              {h.reports.map((r) => (
+                <li key={r.id} className="px-1 py-2 break-inside-avoid">
+                  <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                    <span className="text-sm font-medium text-ink">{reportLabel(r, hailText, t)}</span>
+                    <span className="note tabular">{time(r.time)}</span>
+                    <span className="ml-auto note tabular">
+                      {t("{distance} away", {
+                        distance: dist(r.distanceMi * 1.609344),
+                      })}
+                    </span>
+                  </div>
+                  <p className="note">
+                    {[r.place, r.county && `${r.county} ${t("County")}`, r.state].filter(Boolean).join(", ")}
+                    {r.source ? `, ${r.source}` : ""}
+                  </p>
+                  {r.remark && <p className="mt-0.5 note">{r.remark}</p>}
+                </li>
+              ))}
+            </ul>
           )}
-        </p>
-        <p>
-          {t(
-            "This report is not an official record. The official one is NOAA's Storm Events Database, published a few months after each storm. For an insurance claim, ask what your insurer accepts.",
+        </Section>
+
+        <Section title={t("Warnings that covered this place")} subtitle={t("National Weather Service storm-based warnings")}>
+          {h.warnings.length === 0 ? (
+            <p className="text-sm text-ink-2">{h.missing.includes("warnings") ? t("The warnings couldn't be read right now.") : t("No warning covered this place that day.")}</p>
+          ) : (
+            <ul className="-mx-1 divide-y divide-line">
+              {h.warnings.map((w) => (
+                <li key={`${w.office}-${w.phenomena}-${w.issued}`} className="px-1 py-2 break-inside-avoid">
+                  <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                    <span className={cn("text-sm font-medium", w.phenomena === "TO" ? "text-nogo" : "text-ink")}>{eventName(lang, w.name)}</span>
+                    <span className="note tabular">
+                      {time(w.issued)} – {time(w.expires)}
+                    </span>
+                  </div>
+                  <p className="note">
+                    {[
+                      t("NWS {office}", { office: w.office }),
+                      w.hailInches != null && t("hail up to {size}", { size: hailText(w.hailInches) }),
+                      w.windMph != null && t("wind gusts to {mph} mph", { mph: w.windMph }),
+                      w.tornado && t("tornado: {tag}", { tag: t(w.tornado.toLowerCase()) }),
+                    ]
+                      .filter(Boolean)
+                      .join(", ")}
+                  </p>
+                  {w.url && (
+                    <a href={w.url} target="_blank" rel="noopener noreferrer" className="mt-0.5 inline-flex items-center gap-1 text-xs text-accent hover:underline print:hidden">
+                      {t("The warning's text and map")} <ExternalLink className="size-3" aria-hidden />
+                    </a>
+                  )}
+                </li>
+              ))}
+            </ul>
           )}
-        </p>
-        <p>
-          {t("Sources: NWS storm reports, warnings and NEXRAD storm attributes via the Iowa Environmental Mesonet. Radars read: {radars}.", {
-            radars: h.radars.length ? h.radars.join(", ") : t("none in range"),
-          })}{" "}
-          {t("Made with Storm Central on {date}.", {
-            date: new Intl.DateTimeFormat(locale, { dateStyle: "long" }).format(new Date()),
-          })}
-        </p>
-      </footer>
+        </Section>
+
+        <footer className="page-section note space-y-2 pt-4">
+          <p>
+            {t(
+              "Radar hail sizes are estimates from the NEXRAD hail detection algorithm for storm cells whose center passed within {near}. They can be off by an inch or more, and hail falls in narrow swaths, so a spot a mile away can see something different. Storm reports are what spotters, officials and the public told the National Weather Service; most hail is never reported.",
+              { near },
+            )}
+          </p>
+          <p>
+            {t(
+              "This report is not an official record. The official one is NOAA's Storm Events Database, published a few months after each storm. For an insurance claim, ask what your insurer accepts.",
+            )}
+          </p>
+          <p>
+            {t("Sources: NWS storm reports, warnings and NEXRAD storm attributes via the Iowa Environmental Mesonet. Radars read: {radars}.", {
+              radars: h.radars.length ? h.radars.join(", ") : t("none in range"),
+            })}{" "}
+            {t("Made with Storm Central on {date}.", {
+              date: new Intl.DateTimeFormat(locale, { dateStyle: "long" }).format(new Date()),
+            })}
+          </p>
+        </footer>
+      </Sections>
     </article>
   );
 }
@@ -515,13 +524,7 @@ const MISSING: Record<string, string> = {
 };
 
 function Tile({ label, value, sub }: { label: string; value: string; sub: string | null }) {
-  return (
-    <div className="min-w-0 rounded-[var(--radius-panel)] border border-line bg-surface-1 p-3 break-inside-avoid">
-      <p className="label">{label}</p>
-      <p className="mt-0.5 text-xl font-semibold text-ink tabular">{value}</p>
-      {sub && <p className="truncate text-xs text-ink-3">{sub}</p>}
-    </div>
-  );
+  return <Figure label={label} value={value} sub={sub} className="break-inside-avoid" />;
 }
 
 function warningSummary(h: StormHistory, lang: Lang): string {
@@ -562,7 +565,7 @@ function HailTimeline({ h, time, hailText }: { h: StormHistory; time: (iso: stri
       <div className="relative flex h-32 items-end gap-px border-b border-line-strong" role="img" aria-label={t("Radar hail estimates over the day")}>
         {severe != null && (
           <div aria-hidden className="pointer-events-none absolute inset-x-0 border-t border-dashed border-line-strong" style={{ bottom: `${severe}%` }}>
-            <span className="absolute -top-4 right-0 text-[10px] text-ink-3">{t("severe (1 in)")}</span>
+            <span className="absolute -top-4 right-0 text-[10px] text-ink-2">{t("severe (1 in)")}</span>
           </div>
         )}
         {slots.map((b) => (
@@ -578,7 +581,7 @@ function HailTimeline({ h, time, hailText }: { h: StormHistory; time: (iso: stri
           </div>
         ))}
       </div>
-      <div className="mt-1 flex justify-between text-[11px] text-ink-3 tabular">
+      <div className="mt-1 flex justify-between text-[12.5px] text-ink-2 tabular">
         <span>{time(slots[0]!.time)}</span>
         <span>{t("Top of scale: {size}", { size: hailText(ceiling) })}</span>
         <span>{time(slots.at(-1)!.time)}</span>

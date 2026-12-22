@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { isModeId } from "@/modes/registry";
+import { isModeId, type ModeId } from "@/modes/registry";
 import { archiveTime, isoMinute } from "@/lib/radar/archive";
 import { MODES_WITH_ARCHIVE, useAppStore, type AppLocation } from "@/store/app-store";
 
@@ -21,6 +21,18 @@ export function urlLocation(sp: URLSearchParams, current: AppLocation): AppLocat
   if (!(Math.abs(lat) <= 90 && Math.abs(lon) <= 180)) return null;
   if (at4(lat) === at4(current.lat) && at4(lon) === at4(current.lon)) return null;
   return { lat, lon, name: sp.get("name")?.slice(0, 80) || `${lat.toFixed(2)}, ${lon.toFixed(2)}`, source: "url" };
+}
+
+/** The query string for what's on screen, on top of what the address already holds. */
+export function viewQuery(s: { mode: ModeId; location: AppLocation; archiveAt: number | null }, current = ""): string {
+  const sp = new URLSearchParams(current);
+  sp.set("mode", s.mode);
+  sp.set("lat", s.location.lat.toFixed(4));
+  sp.set("lon", s.location.lon.toFixed(4));
+  sp.set("name", s.location.name);
+  if (s.archiveAt != null) sp.set("at", isoMinute(s.archiveAt));
+  else sp.delete("at");
+  return sp.toString();
 }
 
 /**
@@ -44,6 +56,9 @@ export function useUrlSync() {
     // Broadcast's Pro view can leave the archive on without changing the mode; the other modes can't show or end it.
     if (!MODES_WITH_ARCHIVE.has(useAppStore.getState().mode)) setArchiveAt(null);
     else if (at != null) setArchiveAt(at);
+    // The plain address opens Daily for everyone else, so when it shows another mode here (the logo, a bookmark), it says so.
+    const s = useAppStore.getState();
+    if (!mode && s.mode !== "daily") window.history.replaceState(window.history.state, "", `${window.location.pathname}?${viewQuery(s, window.location.search)}`);
   }, [hydrated]);
 
   // store → URL
@@ -51,14 +66,7 @@ export function useUrlSync() {
     if (!hydrated) return;
     return useAppStore.subscribe((s, prev) => {
       if (s.mode === prev.mode && s.location === prev.location && s.archiveAt === prev.archiveAt) return;
-      const sp = new URLSearchParams(window.location.search);
-      sp.set("mode", s.mode);
-      sp.set("lat", s.location.lat.toFixed(4));
-      sp.set("lon", s.location.lon.toFixed(4));
-      sp.set("name", s.location.name);
-      if (s.archiveAt != null) sp.set("at", isoMinute(s.archiveAt));
-      else sp.delete("at");
-      window.history.replaceState(window.history.state, "", `${window.location.pathname}?${sp}`);
+      window.history.replaceState(window.history.state, "", `${window.location.pathname}?${viewQuery(s, window.location.search)}`);
     });
   }, [hydrated]);
 }

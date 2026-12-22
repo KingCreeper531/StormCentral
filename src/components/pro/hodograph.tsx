@@ -53,7 +53,7 @@ export function Hodograph({ sounding, rm, lm, mean, observed }: { sounding: Soun
       {RINGS.map((k) => (
         <g key={k}>
           <circle r={k * sc} fill="none" stroke="var(--color-line)" strokeWidth={0.7} />
-          <text x={k * sc * 0.71 + 2} y={-k * sc * 0.71 - 2} className="fill-ink-3 text-[8px]">
+          <text x={k * sc * 0.71 + 2} y={-k * sc * 0.71 - 2} className="fill-ink-2 text-[8px]">
             {k}
           </text>
         </g>

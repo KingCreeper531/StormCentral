@@ -180,6 +180,7 @@ export const SETTINGS: Record<string, string> = {
   "Your themes": "Tus temas",
   "Pick one here or under General → Appearance": "Elige uno aquí o en General → Apariencia",
   "No themes yet.": "Aún no tienes temas.",
+  "Light by day, dark at night": "Claro de día, oscuro de noche",
   // Errors from lib/addons (messages with a number or name in them stay in English)
   "That file isn't a Storm Central add-on.": "Ese archivo no es un complemento de Storm Central.",
   'The add-on needs a "name".': 'El complemento necesita un "name".',

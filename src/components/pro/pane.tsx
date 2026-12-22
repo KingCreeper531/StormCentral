@@ -117,7 +117,8 @@ export const Pane = memo(function Pane({ config, n, site, frameCount, basis, too
   const selectAlert = useCallback((id: string) => tools.selectAlert(id), [tools]);
 
   return (
-    <div className="relative min-h-0 min-w-0 overflow-hidden bg-canvas">
+    // A size container: the header and its settings fit themselves to the panel.
+    <div className="relative min-h-0 min-w-0 overflow-hidden bg-canvas [container-type:size]">
       <FrameSource product={config.product} site={config.site ?? site} tilt={config.tilt} elev={config.elev} frameCount={frameCount} basis={basis} caps={caps} srv={srv} onFeed={onFeed} />
       <MapView center={home} zoom={6.2} follow={false} onReady={(m) => (map.current = m)}>
         {config.satelliteMap && <SatelliteMapLayer />}
@@ -151,7 +152,7 @@ export const Pane = memo(function Pane({ config, n, site, frameCount, basis, too
         </div>
       )}
       {(feed.empty || (feed.loading && !feed.frames.length)) && (
-        <div className={cn("pointer-events-none absolute inset-x-0 bottom-3 z-[5] text-center text-[11px]", feed.empty ? "text-caution" : "text-ink-3")}>
+        <div className={cn("pointer-events-none absolute inset-x-0 bottom-3 z-[5] text-center text-[11px]", feed.empty ? "text-caution" : "text-ink-2")}>
           {feed.note
             ? t(feed.note)
             : feed.missing
