@@ -128,6 +128,8 @@
   --color-sky-ink-2: #3d5474;
 
   --overlay-bg: rgb(255 255 255 / 0.94);
+  --map-card: var(--color-frame);
+  --map-card-line: var(--color-frame);
   --map-icon-filter: none;
   --moon-dark: #3b4048;
   --moon-lit: #fbf6e3;
@@ -136,6 +138,9 @@
 :root {
   color-scheme: dark;
   --overlay-bg: rgb(14 15 17 / 0.92);
+  /* Radar's cards over the map (the `map-card` utility): the frame, a step lighter with an edge on a dark map. */
+  --map-card: color-mix(in srgb, var(--color-frame-2) 75%, var(--color-frame));
+  --map-card-line: color-mix(in srgb, var(--color-frame-ink-2) 25%, var(--color-frame-2));
   --map-icon-filter: invert(1) opacity(0.8);
   /* Moon phase disc: shadowed and lit parts. */
   --moon-dark: var(--color-surface-3);
@@ -457,6 +462,18 @@ select option {
   border-radius: var(--radius-panel);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
+}
+
+/* A card over the map in the frame's colours; needs `on-frame` for what's in it. */
+@utility map-card {
+  background: var(--map-card) !important;
+  border: 1px solid var(--map-card-line);
+  border-radius: 9px;
+}
+/* Around older `overlay` cards, to put them in the frame's colours too. */
+@utility map-cards {
+  --overlay-bg: var(--map-card);
+  background: none !important;
 }
 
 @utility tabular {
