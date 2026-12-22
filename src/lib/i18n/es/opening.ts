@@ -28,6 +28,9 @@ export const OPENING: Record<string, string> = {
   "Hail to {size} and {wind} wind.": "Granizo de hasta {size} y viento de {wind}.",
   "Hail to {size}.": "Granizo de hasta {size}.",
   "Wind to {wind}.": "Viento de hasta {wind}.",
+  "Destructive damage is possible.": "Puede haber daños destructivos.",
+  "Considerable damage is possible.": "Puede haber daños considerables.",
+  "Considerable flash flood damage is possible.": "Puede haber daños considerables por inundación repentina.",
   "{agency}: {text}": "{agency}: {text}",
   "Spotter network, not an official warning": "Red de observadores, no es un aviso oficial",
   "Steps without an agency's name are general safety advice, not part of the warning.":
@@ -38,23 +41,24 @@ export const OPENING: Record<string, string> = {
   "Rotating storm about {time}": "Tormenta con rotación cerca de {time}",
   "Rain and hail about {time}": "Lluvia y granizo cerca de {time}",
   "Strong storm about {time}": "Tormenta fuerte cerca de {time}",
-  // {side} comes with its article: "el oeste".
-  "In {n} min, {distance} {side} now. Our estimate from radar.": "En {n} min, ahora a {distance} hacia {side}. Estimación nuestra según el radar.",
+  // {side} is where it is, not where it goes: "al oeste" (say-time atSide).
+  "In {n} min, {distance} {side} now. Our estimate from radar.": "En {n} min, ahora a {distance} {side}. Estimación nuestra según el radar.",
   "Arriving now. Our estimate from radar.": "Está llegando. Estimación nuestra según el radar.",
-  "Rotating storm passes {distance} {side} about {time}": "Tormenta con rotación pasa a {distance} hacia {side} cerca de {time}",
+  "Rotating storm passes {distance} {side} about {time}": "Tormenta con rotación pasa a {distance} {side} cerca de {time}",
   "Closest in {n} min, {distance} {side} now. Our estimate from radar.":
-    "Más cerca en {n} min, ahora a {distance} hacia {side}. Estimación nuestra según el radar.",
+    "Más cerca en {n} min, ahora a {distance} {side}. Estimación nuestra según el radar.",
   "Arrival in about {n} min. Our estimate from the storm's motion in the warning.": "Llegada en unos {n} min. Estimación nuestra según el movimiento de la tormenta que da el aviso.",
   "Closest now. Our estimate from radar.": "Ahora está en su punto más cercano. Estimación nuestra según el radar.",
   "Follow official warnings.": "Sigue los avisos oficiales.",
   "Rotating storm": "Tormenta con rotación",
   "Heaviest rain and hail": "Lluvia más fuerte y granizo",
   "Heaviest rain": "Lluvia más fuerte",
-  "{distance} {side} now.": "Ahora a {distance} hacia {side}.",
+  "{distance} {side} now.": "Ahora a {distance} {side}.",
   "Possible tornado.": "Posible tornado.",
   "Hail up to {size}.": "Granizo de hasta {size}.",
-  "Rotation passes {side}": "La rotación pasa hacia {side}",
-  "{distance} {side} now, {closest} {closestSide} at its closest.": "Ahora a {distance} hacia {side}, a {closest} hacia {closestSide} en su punto más cercano.",
+  "Rotation passes {side}": "La rotación pasa {side} de aquí",
+  "{distance} {side} now, {closest} {closestSide} at its closest.": "Ahora a {distance} {side}, a {closest} {closestSide} en su punto más cercano.",
+  "No arrival time right now. Storm tracking couldn't be updated.": "Sin hora de llegada por ahora. No se pudo actualizar el seguimiento de tormentas.",
   "No arrival time right now. The radar track is not clear enough.": "Sin hora de llegada por ahora. La trayectoria en el radar no es lo bastante clara.",
 
   // ─── components/opening: the slab, the rows and the storm list ─────────────
@@ -78,11 +82,11 @@ export const OPENING: Record<string, string> = {
   "Storm on its way": "Tormenta en camino",
   "Open weather.gov": "Abrir weather.gov",
   "The forecast below is still up to date.": "El pronóstico de abajo sigue al día.",
-  // On the map and in narrow lists. {side} comes with its article: "el oeste".
-  "Rotation, {distance} {side}": "Rotación, a {distance} hacia {side}",
+  // On the map and in narrow lists. {side} is "al oeste".
+  "Rotation, {distance} {side}": "Rotación, a {distance} {side}",
   "Rotation passes": "La rotación pasa",
-  "{distance} {side} of {place}": "a {distance} hacia {side} de {place}",
-  "{distance} {side}": "a {distance} hacia {side}",
+  "{distance} {side} of {place}": "a {distance} {side} de {place}",
+  "{distance} {side}": "a {distance} {side}",
   "Heaviest rain, hail": "Lluvia fuerte, granizo",
   "Rain, hail": "Lluvia, granizo",
 
@@ -92,6 +96,7 @@ export const OPENING: Record<string, string> = {
   "In the words of {agency}": "En palabras de {agency}",
   "Also in effect here": "También vigente aquí",
   "This one has ended.": "Este ya terminó.",
+  "This one is no longer listed for this place.": "Este ya no aparece en la lista para este lugar.",
 
   // ─── opening.ts: no warning, or no answer ──────────────────────────────────
   "{n} more": "{n} más",
@@ -102,6 +107,7 @@ export const OPENING: Record<string, string> = {
   "We can't check warnings right now": "No podemos comprobar los avisos en este momento",
   "There may be a warning we can't see. Use a weather radio, local TV or weather.gov.":
     "Puede haber un aviso que no vemos. Usa una radio meteorológica, la televisión local o weather.gov.",
+  "There may be a newer warning we can't see.": "Puede haber un aviso más reciente que no vemos.",
   "Checking warnings": "Comprobando los avisos",
   "This takes a few seconds.": "Tarda unos segundos.",
   "Check your national weather service": "Consulta el servicio meteorológico de tu país",

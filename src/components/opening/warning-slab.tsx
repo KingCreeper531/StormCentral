@@ -35,6 +35,8 @@ export function WarningSlab({
   place,
   size = "full",
   stale,
+  onRetry,
+  retrying = false,
   onPress,
   pressLabel,
   className,
@@ -42,8 +44,10 @@ export function WarningSlab({
   warning: WarningWords;
   place: Place;
   size?: "full" | "bar";
-  /** "Last checked 7:21 PM, 14 min ago.", when it couldn't be refreshed. */
+  /** "Last checked 7:21 PM, 14 min ago. There may be a newer warning we can't see.", when the place's list couldn't be refreshed; `onRetry` puts "Try again" after it. */
   stale?: string | null;
+  onRetry?: () => void;
+  retrying?: boolean;
   onPress?: () => void;
   /** Where a press leads, for screen readers: "Open radar". */
   pressLabel?: string;
@@ -81,6 +85,23 @@ export function WarningSlab({
     </button>
   );
 
+  // Among the words, so it takes no room of its own; a finger gets more to press than the eye sees.
+  const old = stale && (
+    <>
+      {stale}{" "}
+      {onRetry && (
+        <button
+          type="button"
+          aria-disabled={retrying}
+          onClick={() => !retrying && onRetry()}
+          className="relative z-[1] font-[650] whitespace-nowrap underline underline-offset-2 before:absolute before:-inset-x-2 before:-inset-y-3 before:content-[''] aria-disabled:opacity-60 print:hidden"
+        >
+          {t("Try again")}
+        </button>
+      )}
+    </>
+  );
+
   if (bar) {
     const where = w.coverage === "inside" ? (name ? t("{place} is inside it.", { place: name }) : t("Your area is inside it.")) : w.inside;
     return (
@@ -107,7 +128,7 @@ export function WarningSlab({
             </div>
             <p className="mt-[3px] text-[0.90625rem] leading-[1.1875rem]">
               {[says(w) ? w.threat : null, where, `${w.agency}.`].filter(Boolean).join(" ")}
-              {stale && ` ${stale}`}
+              {old && <> {old}</>}
             </p>
           </div>
           <div className="hidden shrink-0 gap-2.5 @xl:flex">
@@ -143,7 +164,7 @@ export function WarningSlab({
             {w.threat} {w.timing && <span className="inline-block">{w.timing}</span>}
           </p>
         )}
-        {stale && <p className="mt-1 text-[0.78125rem] leading-4 font-semibold">{stale}</p>}
+        {old && <p className="mt-1 text-[0.78125rem] leading-4 font-semibold text-pretty">{old}</p>}
         <PrintedText alert={w.alert} />
       </div>
     </section>

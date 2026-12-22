@@ -2,14 +2,14 @@
 
 import { ArrowLeft, ChevronRight, X } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { useEffect, useRef, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { useDialogFocus } from "@/hooks/use-dialog-focus";
 import type { OpeningModel } from "@/hooks/use-opening";
 import { inEffect } from "@/lib/alerts";
 import type { WeatherAlert } from "@/lib/api/types";
 import { useT } from "@/lib/i18n/use-t";
-import { untilText, warningName, whatToDo } from "@/lib/opening";
+import { isAnswered, untilText, warningName, whatToDo } from "@/lib/opening";
 import { agencyOf, creditLine } from "@/lib/warning-advice";
 import { oneStop } from "@/lib/weather/say-time";
 import { cn } from "@/lib/utils";
@@ -131,15 +131,22 @@ export function WarningSheets({ model: m }: { model: OpeningModel }) {
     return () => cancelAnimationFrame(id);
   }, [page]);
 
+  // One of the place's own, seen in its list while the sheet is open: when a later answer leaves it out, it's over here.
+  const a = view && latest(view.alert, m.opening.alerts);
+  const key = a && `${view.alert.id} ${m.place.lat},${m.place.lon}`;
+  const inList = !!a && m.opening.alerts.some((x) => x.id === a.id);
+  const [listed, setListed] = useState<string | null>(null);
+  if (inList && listed !== key) setListed(key);
+
   if (!client) return null;
   const { now } = m.say;
-  const a = view && latest(view.alert, m.opening.alerts);
   const name = a && warningName(a, t);
   const agency = a && agencyOf(a, t);
   const until = a && untilText(a, m.say);
   const over = !!a && !inEffect([a], now).length;
+  const gone = !over && !inList && !!a && listed === key && isAnswered(m.opening);
   const title = a && (view.kind === "do" ? whatToDo(a, [], m.say).title : name);
-  const sub = a && oneStop([over ? null : view.kind === "do" ? [name, until].filter(Boolean).join(" ") : until && until.charAt(0).toUpperCase() + until.slice(1), agency].filter(Boolean).map((x) => `${x}.`).join(" "));
+  const sub = a && oneStop([over || gone ? null : view.kind === "do" ? [name, until].filter(Boolean).join(" ") : until && until.charAt(0).toUpperCase() + until.slice(1), agency].filter(Boolean).map((x) => `${x}.`).join(" "));
 
   return createPortal(
     <AnimatePresence>
@@ -188,7 +195,7 @@ export function WarningSheets({ model: m }: { model: OpeningModel }) {
                 <p id="warning-sheet-sub" className="mt-1 text-[0.84375rem] leading-[1.1875rem] text-ink-2">
                   {sub}
                 </p>
-                {over && <p className="mt-1 text-[0.84375rem] leading-[1.1875rem] font-semibold">{t("This one has ended.")}</p>}
+                {(over || gone) && <p className="mt-1 text-[0.84375rem] leading-[1.1875rem] font-semibold">{over ? t("This one has ended.") : t("This one is no longer listed for this place.")}</p>}
               </div>
               <IconButton label={t("Close")} onClick={closeWarningSheet} className="-mt-1 -mr-2">
                 <X className="size-5" aria-hidden />

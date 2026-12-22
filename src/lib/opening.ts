@@ -18,7 +18,7 @@ import { stormEta } from "./science/storm-motion";
 import { stormPosition, type IncomingStorm, type PassingStorm } from "./storm-eta";
 import { PATH_EVENTS, PATH_MINUTES } from "./storm-path";
 import { actionFor, agencyOf, creditLine, officialText, shortInstruction, slabLevel, stepsFor, type Instruction, type SlabLevel, type WhatToDoStep } from "./warning-advice";
-import { hourIn, oneStop, withArticle } from "./weather/say-time";
+import { atSide, hourIn, oneStop, withArticle } from "./weather/say-time";
 import { formatters, type UnitPrefs } from "./weather/units";
 import { clockIn, issuedIn, untilIn } from "./weather/view";
 
@@ -199,6 +199,8 @@ export function threatLine(a: Pick<WeatherAlert, "hazards" | "tags" | "event">, 
   if (size && wind) parts.push(t("Hail to {size} and {wind} wind.", { size, wind }));
   else if (size) parts.push(t("Hail to {size}.", { size }));
   else if (wind) parts.push(t("Wind to {wind}.", { wind }));
+  if (a.tags.includes("DESTRUCTIVE")) parts.push(t("Destructive damage is possible."));
+  else if (a.tags.includes("CONSIDERABLE")) parts.push(/flood/i.test(a.event) ? t("Considerable flash flood damage is possible.") : t("Considerable damage is possible."));
   return parts.length ? parts.join(" ") : null;
 }
 
@@ -333,7 +335,7 @@ const minutesTo = (at: number, now: number) => Math.max(0, Math.floor(at / MIN) 
 /** "7 mi west", as it is now. */
 function whereNow(s: IncomingStorm | PassingStorm, place: LatLon, { t, units, now }: Speaking): { distance: string; side: string } {
   const p = stormPosition(s, place, now);
-  return { distance: formatters(units).distanceKm(p.distanceKm), side: t(compassWord(p.bearingDeg)) };
+  return { distance: formatters(units).distanceKm(p.distanceKm), side: atSide(t(compassWord(p.bearingDeg)), t) };
 }
 
 /** A storm the radar tracks toward the place. */
@@ -356,23 +358,27 @@ export function passingWords(s: PassingStorm, place: LatLon, say: Speaking): Sto
   const { t, units, now } = say;
   const time = aboutTime(s.passesAt, say);
   const closest = formatters(units).distanceKm(s.closestKm);
-  const title = t("Rotating storm passes {distance} {side} about {time}", { distance: closest, side: t(compassWord(s.sideDeg)), time });
+  const title = t("Rotating storm passes {distance} {side} about {time}", { distance: closest, side: atSide(t(compassWord(s.sideDeg)), t), time });
   const n = minutesTo(s.passesAt, now);
   const where = whereNow(s, place, say);
   const detail = n >= 1 ? t("Closest in {n} min, {distance} {side} now. Our estimate from radar.", { n, ...where }) : t("Closest now. Our estimate from radar.");
   return { from: "passing", title, detail, note: t("Follow official warnings."), at: s.passesAt, storm: s };
 }
 
-/** A warned storm whose own motion line heads for the place, which its warning doesn't cover. */
-function approachingWords(a: WeatherAlert, etaMin: number, say: Speaking): StormWords {
+/**
+ * A warned storm whose own motion line heads for the place, which its warning
+ * doesn't cover. `tracked`: what the radar's track says of the storm in it.
+ * One storm has one time on a page, and the list under this has the radar's.
+ */
+function approachingWords(a: WeatherAlert, etaMin: number, tracked: StormWords | null, say: Speaking): StormWords {
   const { t, now } = say;
   const n = Math.max(1, Math.round(etaMin));
   return {
     from: "warning",
     title: t("{event} approaching", { event: warningName(a, t) }),
-    detail: t("Arrival in about {n} min. Our estimate from the storm's motion in the warning.", { n }),
+    detail: tracked?.detail ?? t("Arrival in about {n} min. Our estimate from the storm's motion in the warning.", { n }),
     note: t("Follow official warnings."),
-    at: now + etaMin * MIN,
+    at: tracked?.at ?? now + etaMin * MIN,
     alert: a,
   };
 }
@@ -414,7 +420,7 @@ export function trackingRows(storms: readonly IncomingStorm[], passing: readonly
       return row(s, "arriving", s.arrivesAt, title, detail);
     }),
     ...(passing ?? []).filter(stillPassing(now)).map((s) => {
-      const side = t(compassWord(s.sideDeg));
+      const side = atSide(t(compassWord(s.sideDeg)), t);
       const where = whereNow(s, place, say);
       const detail = t("{distance} {side} now, {closest} {closestSide} at its closest.", { ...where, closest: fmt.distanceKm(s.closestKm), closestSide: side });
       return row(s, "passing", s.passesAt, t("Rotation passes {side}", { side }), s.tvs ? [t("Possible tornado."), detail] : [detail]);
@@ -425,8 +431,14 @@ export function trackingRows(storms: readonly IncomingStorm[], passing: readonly
 /** "2.00 in" as "2 in": an estimate isn't known to the hundredth. */
 export const whole = (size: string) => size.replace(/[.,]0+(?=\D|$)/, "");
 
-/** For a storm on radar whose track gives no arrival time. */
-export const noArrivalLine = (t: Translator) => t("No arrival time right now. The radar track is not clear enough.");
+/** Storm tracks are asked for every other minute: older than this, they couldn't be. */
+const TRACKS_DUE_MS = 5 * MIN;
+
+/** Why a storm warning leads and the tracking has no time for its storm, from the last answer: `tracksAt` (0 for never) and whether asking again fails. */
+export function noArrivalLine(t: Translator, { tracksAt, failing, now }: { tracksAt: number; failing: boolean; now: number }): string {
+  if (!tracksAt) return t("No arrival time right now. Storm tracking couldn't be loaded.");
+  return failing || now - tracksAt > TRACKS_DUE_MS ? t("No arrival time right now. Storm tracking couldn't be updated.") : t("No arrival time right now. The radar track is not clear enough.");
+}
 
 /** The answer is minutes old between refreshes: drop what should be here (or gone by) already. */
 const stillComing = (now: number) => (s: IncomingStorm) => s.arrivesAt > now - MIN;
@@ -487,13 +499,16 @@ export interface Opening {
   notice: { about: "unknown" | "checking" | "uncovered"; title: string; detail: string } | null;
   /** Only from a recent answer that was empty: on a quiet day, and at the foot of a storm without a warning. */
   noWarnings: { title: string; detail: string } | null;
-  /** The warnings shown couldn't be refreshed: "Last checked 7:21 PM, 14 min ago." */
+  /** A warning leads, and the place's list couldn't be refreshed: "Last checked 7:21 PM, 14 min ago. There may be a newer warning we can't see." */
   stale: string | null;
   /** All of the place's alerts, most urgent first. */
   alerts: WeatherAlert[];
 }
 
 const MAX_ROWS = 2;
+
+/** The place's list is there and recent: what isn't in it isn't in effect here any more. */
+export const isAnswered = (o: Pick<Opening, "stale" | "notice">) => !o.stale && o.notice?.about !== "unknown" && o.notice?.about !== "checking";
 
 /** "Last checked 7:21 PM, 14 min ago." */
 function lastChecked(checkedAt: number, { t, now, timeZone }: Speaking): string | null {
@@ -520,13 +535,17 @@ function leadingStorm(input: OpeningInput, alerts: readonly WeatherAlert[], say:
     .map((a) => ({ a, eta: stormEta(a.motion!, input.place, 12, now) }))
     .filter((x): x is { a: WeatherAlert; eta: number } => x.eta != null && x.eta <= PATH_MINUTES)
     .sort((x, y) => levelRank(y.a) - levelRank(x.a) || x.eta - y.eta)[0];
-  if (approaching) return approachingWords(approaching.a, approaching.eta, say);
   const coming = (input.storms ?? []).filter(stillComing(now)).sort((a, b) => a.arrivesAt - b.arrivesAt);
-  const arriving = coming.find(isRotating);
-  if (arriving) return arrivingWords(arriving, input.place, say);
-  const passing = (input.passing ?? []).filter(stillPassing(now)).sort((a, b) => a.passesAt - b.passesAt)[0];
-  if (coming[0]) return arrivingWords(coming[0], input.place, say);
-  return passing ? passingWords(passing, input.place, say) : null;
+  const passing = (input.passing ?? []).filter(stillPassing(now)).sort((a, b) => a.passesAt - b.passesAt);
+  if (approaching) {
+    const { a, eta } = approaching;
+    const inside = (s: IncomingStorm | PassingStorm) => geometryContains(a.geometry, stormPosition(s, input.place, now));
+    const [comes, passes] = [coming.find(inside), passing.find(inside)];
+    return approachingWords(a, eta, comes ? arrivingWords(comes, input.place, say) : passes ? passingWords(passes, input.place, say) : null, say);
+  }
+  const first = coming.find(isRotating) ?? coming[0];
+  if (first) return arrivingWords(first, input.place, say);
+  return passing[0] ? passingWords(passing[0], input.place, say) : null;
 }
 
 /** Decides what the page opens with, and words it. */
@@ -578,7 +597,7 @@ export function openingState(input: OpeningInput, say: Speaking): Opening {
       check === "quiet" && !alerts.length
         ? { title: name ? t("No warnings for {place}", { place: name }) : t("No warnings for your area"), detail: checkedLine(checkedAt, say) }
         : null,
-    stale: input.unknown && kind !== "unknown" ? checked : null,
+    stale: input.unknown && level ? `${checked ?? `${t("We can't check warnings right now")}.`} ${t("There may be a newer warning we can't see.")}` : null,
     alerts,
   };
 }

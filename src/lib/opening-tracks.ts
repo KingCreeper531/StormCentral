@@ -11,7 +11,7 @@ import type { StormMark, StormMarkKind } from "./map-marks";
 import { describeWarning, HAIL_IN, placeInSentence, type Place, type Speaking, type TrackingRow } from "./opening";
 import { stormPosition } from "./storm-eta";
 import { slabLevel } from "./warning-advice";
-import { oneStop } from "./weather/say-time";
+import { atSide, oneStop } from "./weather/say-time";
 import { formatters } from "./weather/units";
 
 /** One line of the storm tracking list, with the words the smaller places use. */
@@ -39,7 +39,7 @@ function trackLine(row: TrackingRow, place: Place, say: Speaking): TrackLine {
   const fmt = formatters(units);
   const id = `${from}-${s.id}`;
   if (from === "passing" && "closestKm" in s) {
-    const vars = { distance: fmt.distanceKm(s.closestKm), side: t(compassWord(s.sideDeg)) };
+    const vars = { distance: fmt.distanceKm(s.closestKm), side: atSide(t(compassWord(s.sideDeg)), t) };
     const name = placeInSentence(place.name);
     return {
       ...row,
@@ -53,7 +53,7 @@ function trackLine(row: TrackingRow, place: Place, say: Speaking): TrackLine {
   const p = stormPosition(s, place, now);
   const hail = (s.maxHailIn ?? 0) >= HAIL_IN;
   const rotating = s.level >= 3;
-  const where = noStop(t("{distance} {side} now.", { distance: fmt.distanceKm(p.distanceKm), side: t(compassWord(p.bearingDeg)) }));
+  const where = noStop(t("{distance} {side} now.", { distance: fmt.distanceKm(p.distanceKm), side: atSide(t(compassWord(p.bearingDeg)), t) }));
   return {
     ...row,
     id,

@@ -21,6 +21,16 @@ function Announcer({ model: { opening: o, place, say } }: { model: OpeningModel 
   const status = useRef<HTMLDivElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
+  // Another place: the last one's warning isn't to be found beside its page, not for a moment.
+  const { lat, lon } = place;
+  useEffect(
+    () => () => {
+      clearTimeout(timer.current);
+      if (alarm.current) alarm.current.textContent = "";
+    },
+    [lat, lon],
+  );
+
   useEffect(() => {
     const text = announceNew(o.alerts, said, place, say);
     if (!text) return;

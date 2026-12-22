@@ -49,6 +49,9 @@ export const withArticle = (clock: string, t: Lang) => (t.lang === "es" ? `${/^0
 /** A time after a word such as "by", "until" or "about": like `hourIn`, with its article in Spanish. */
 export const atHour = (zone: string | undefined, at: number, t: Lang) => withArticle(hourIn(zone, at, t), t);
 
+/** A compass word as the side something is on, after a distance: "7 mi west". Spanish says "al oeste" there: "hacia el oeste" would be where it's going. */
+export const atSide = (word: string, t: Lang) => (t.lang === "es" ? word.replace(/^el /, "al ") : word);
+
 /** A sentence that ends in a Spanish time has one dot, not two ("Emitido a las 7:21 p.m."). */
 export const oneStop = (sentence: string) => sentence.replace(/(\b[ap]\.\s?m\.)\./g, "$1");
 

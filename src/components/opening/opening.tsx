@@ -4,7 +4,7 @@ import type { OpeningModel } from "@/hooks/use-opening";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
-import { OtherAlerts } from "./alert-rows";
+import { ApproachingRow, OtherAlerts } from "./alert-rows";
 import { CheckLine, StormLead, UnknownNote } from "./notes";
 import { PAD } from "./parts";
 import { StormTracking } from "./storm-tracking";
@@ -17,9 +17,9 @@ type Size = "full" | "bar" | "auto";
 
 /**
  * What leads, alone: the warning's slab, "we can't check warnings", or a
- * storm without a warning, with the place's other alerts as rows under it.
- * Nothing on a quiet day (or while checking), except the rows of a watch or
- * an advisory.
+ * storm without a warning, with the place's other alerts as rows under it,
+ * and a warned storm heading here that isn't the lead. Nothing on a quiet day
+ * (or while checking), except the rows of a watch or an advisory.
  *
  * For a phone's Daily, where the map goes between this and <StormTracking>;
  * <Opening> puts it all in one column.
@@ -47,13 +47,14 @@ export function OpeningLead({
   return (
     <>
       {o.warning ? (
-        <WarningSlab warning={o.warning} place={m.place} size={as} stale={o.stale} {...press} />
+        <WarningSlab warning={o.warning} place={m.place} size={as} stale={o.stale} onRetry={m.retry} retrying={m.retrying} {...press} />
       ) : o.kind === "unknown" ? (
         <UnknownNote model={m} size={as} />
       ) : o.kind === "storm" ? (
         <StormLead model={m} size={as} mapped={mapped} {...press} />
       ) : null}
       <OtherAlerts opening={o} say={m.say} show={as === "bar" ? 1 : 2} inline={as === "bar"} {...(!o.warning && o.kind !== "storm" && press)} />
+      {o.storm && o.kind !== "storm" && <ApproachingRow storm={o.storm} />}
     </>
   );
 }
@@ -88,11 +89,6 @@ export function Opening({
   return (
     <div className={cn("flex min-h-0 min-w-0 flex-col", m.tone === "sky" ? "on-sky" : "on-frame", className)}>
       <OpeningLead model={m} size={size} mapped={mapped} />
-      {o.warning && o.storm?.from === "warning" && (
-        <p className={cn("border-b border-line py-2.5 text-[0.8125rem] leading-[1.0625rem] text-ink-2", PAD)}>
-          <b className="font-semibold text-ink">{o.storm.title}.</b> {o.storm.detail}. {o.storm.note}
-        </p>
-      )}
       {!leads && children}
       <StormTracking model={m} mapped={mapped} className={cn("grow", (o.kind === "storm" || o.kind === "unknown") && "border-t border-line")} />
       <div className={cn("mt-auto", PAD)}>

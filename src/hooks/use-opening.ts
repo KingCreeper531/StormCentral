@@ -53,7 +53,7 @@ export interface OpeningModel {
 }
 
 /** The storms heading for the place and passing it, without asking for anything today's page doesn't ask for. */
-function useTracks(place: Place, wanted: boolean, now: number): { storms?: IncomingStorm[]; passing?: PassingStorm[]; status: TrackStatus; retry: () => void } {
+function useTracks(place: Place, wanted: boolean, now: number): { storms?: IncomingStorm[]; passing?: PassingStorm[]; status: TrackStatus; /** For `noArrivalLine`. */ tracksAt: number; failing: boolean; retry: () => void } {
   const mode = useAppStore((s) => s.mode);
   const showCells = useAppStore((s) => s.radar.showCells);
   const archived = useAppStore((s) => s.archiveAt != null);
@@ -77,7 +77,7 @@ function useTracks(place: Place, wanted: boolean, now: number): { storms?: Incom
   const retry = useCallback(() => {
     if (from === "server") void refetch();
   }, [from, refetch]);
-  return { ...(status === "ready" && { storms: answer?.storms, passing: answer?.passing }), status, retry };
+  return { ...(status === "ready" && { storms: answer?.storms, passing: answer?.passing }), status, tracksAt: q.dataUpdatedAt, failing: q.isError || q.fetchStatus === "paused", retry };
 }
 
 /**
@@ -109,7 +109,7 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
 
   const place = useMemo<Place>(() => ({ name: loc.name, lat: loc.lat, lon: loc.lon }), [loc.name, loc.lat, loc.lon]);
   const say = useMemo<Speaking & { clock: number }>(() => ({ t, units, now, timeZone, clock }), [t, units, now, timeZone, clock]);
-  const { storms, passing, status, retry: retryTracks } = useTracks(place, estimate, now);
+  const { storms, passing, status, tracksAt, failing, retry: retryTracks } = useTracks(place, estimate, now);
 
   // The app keeps trying for 15 seconds before a request counts as failed. That's long to leave someone with
   // "Checking warnings": after two tries it says what's known by then, and goes on trying.
@@ -141,8 +141,7 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
   if (drawn !== fresh && !sameMarks(drawn.marks, fresh.marks)) setDrawn(fresh);
 
   const aboutStorm = opening.warning != null && opening.alerts.some((a) => slabLevel(a) && PATH_EVENTS.has(a.event));
-  const trackNote =
-    !aboutStorm || tracks.length ? null : status === "ready" ? noArrivalLine(t) : status === "failed" ? t("No arrival time right now. Storm tracking couldn't be loaded.") : null;
+  const trackNote = aboutStorm && !tracks.length && (status === "ready" || status === "failed") ? noArrivalLine(t, { tracksAt, failing, now }) : null;
 
   const refetchLocal = local.refetch;
   const retry = useCallback(() => {

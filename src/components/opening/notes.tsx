@@ -137,6 +137,8 @@ export function StormLead({
   const cut = s.detail.search(/(?<=\.)\s/);
   const [first, rest] = cut > 0 ? [s.detail.slice(0, cut), s.detail.slice(cut + 1)] : [s.detail, ""];
   const warned = s.alert;
+  // With more storms than this one the list comes next, and ends in the same line: once is enough.
+  const listed = m.tracks.some((l) => l.storm !== s.storm);
   const read = warned && (
     <button type="button" onClick={() => openWarningText(warned)} className={slabButton("line", null, size === "bar" ? "relative z-[1] text-sm" : "mt-4")}>
       {t("Read the warning")}
@@ -176,10 +178,12 @@ export function StormLead({
       <p className={TEXT}>
         <b className="font-semibold text-ink">{first}</b> {rest} {extras(s, m.say)}
       </p>
-      <p className="mt-3.5 flex items-center gap-[9px] text-[0.8125rem] leading-[1.0625rem] text-ink-2">
-        {mapped && !warned && <EstimateArrowIcon className="shrink-0 text-ink" />}
-        <span>{mapped && !warned ? t("Dashed on the map. Follow official warnings.") : s.note}</span>
-      </p>
+      {!listed && (
+        <p className="mt-3.5 flex items-center gap-[9px] text-[0.8125rem] leading-[1.0625rem] text-ink-2">
+          {mapped && !warned && <EstimateArrowIcon className="shrink-0 text-ink" />}
+          <span>{mapped && !warned ? t("Dashed on the map. Follow official warnings.") : s.note}</span>
+        </p>
+      )}
       {read}
     </section>
   );

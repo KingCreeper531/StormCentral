@@ -1,9 +1,9 @@
 "use client";
 
-import { ChevronDown, ChevronRight } from "lucide-react";
+import { ChevronDown, ChevronRight, Siren } from "lucide-react";
 import { useId, useState } from "react";
 import { useT } from "@/lib/i18n/use-t";
-import { alertRow, type AlertRow as Row, type Opening, type Speaking } from "@/lib/opening";
+import { alertRow, type AlertRow as Row, type Opening, type Speaking, type StormWords } from "@/lib/opening";
 import { cn } from "@/lib/utils";
 import { AlertIcon, COVER, PAD, PrintedText, slabButton } from "./parts";
 import { openWarningText } from "./sheet-store";
@@ -46,6 +46,27 @@ export function AlertRow({ row, inline = false, onPress, pressLabel, className }
         <ChevronRight className="size-[1.125rem] shrink-0 opacity-85 print:hidden" aria-hidden />
       )}
       {row.level && <PrintedText alert={row.alert} className="mt-0 basis-full" />}
+    </div>
+  );
+}
+
+/**
+ * A warned storm heading here that doesn't lead: another warning does, or the
+ * place's own can't be checked. On every page that opens with either. A press
+ * opens that warning's text. Nothing for a storm only the radar sees: that one
+ * is in the storm tracking.
+ */
+export function ApproachingRow({ storm: { title, detail, note, alert } }: { storm: StormWords }) {
+  const t = useT();
+  if (!alert) return null;
+  return (
+    <div className={cn("on-frame relative flex min-h-11 items-center gap-[9px] border-t border-line py-2.5 transition-[filter] [--focus-offset:-3px] hover:brightness-110", PAD)}>
+      <Siren className="size-5 shrink-0 text-est" aria-hidden />
+      <button type="button" onClick={() => openWarningText(alert)} className={cn("min-w-0 flex-1 text-left text-[0.84375rem] leading-[1.125rem] text-pretty text-ink-2", COVER)}>
+        <b className="font-semibold text-ink">{title}.</b> {detail} {note}
+        <span className="sr-only"> {t("Read the full text")}</span>
+      </button>
+      <ChevronRight className="size-[1.125rem] shrink-0 opacity-85 print:hidden" aria-hidden />
     </div>
   );
 }
