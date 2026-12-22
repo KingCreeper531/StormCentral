@@ -53,7 +53,7 @@ export function RailUnits({ className }: { className?: string }) {
             onClick={() => setUnits(o.units)}
             className={cn(
               "h-[30px] w-[31px] text-xs font-semibold transition-colors pointer-coarse:h-11 pointer-coarse:w-full",
-              on ? "bg-surface-3 text-ink" : "text-ink-2 hover:text-ink",
+              on ? "bg-surface-3 text-ink forced-colors:underline" : "text-ink-2 hover:text-ink",
             )}
           >
             {o.label}

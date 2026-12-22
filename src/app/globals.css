@@ -429,6 +429,13 @@ select option {
   color: var(--color-warn-ink);
 }
 
+/* With forced colours (Windows contrast themes) icons keep the colour set on them, and the frame's are for navy. */
+@media (forced-colors: active) {
+  [data-chrome] svg {
+    color: inherit !important;
+  }
+}
+
 /* Solid panel — the base surface for every content block. */
 @utility surface {
   background: var(--color-surface-1);
