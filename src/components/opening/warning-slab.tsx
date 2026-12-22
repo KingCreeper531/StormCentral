@@ -84,7 +84,7 @@ export function WarningSlab({
     const where = w.coverage === "inside" ? (name ? t("{place} is inside it.", { place: name }) : t("Your area is inside it.")) : w.inside;
     return (
       <section aria-label={label} className={cn("@container relative", surface, className)}>
-        <div className="flex flex-wrap items-center gap-x-6 pt-[9px] pr-3 pb-[11px] pl-4 md:px-6">
+        <div className="flex flex-wrap items-center gap-x-6 pt-[9px] pr-3 pb-[11px] pl-4 md:pl-6 @xl:pr-6">
           <div className="min-w-0 flex-1">
             {onPress ? (
               // The button is the row; its ::before is the whole slab.
