@@ -57,35 +57,6 @@ export function WindCompass({ dirDeg, size = 108, label, plain = false }: { dirD
   );
 }
 
-/**
- * Sun-path arc between sunrise and sunset with the sun's current position.
- * The arc is a flattened half-ellipse; the height is derived from it so the
- * apex and the sun marker (radius + stroke) always sit inside the viewBox.
- */
-export function SunArc({ progress, width = 200 }: { progress: number | null; width?: number }) {
-  const r = width / 2 - 10;
-  const ry = r * 0.6;
-  const h = ry + 18;
-  const cx = width / 2;
-  const cy = h - 8;
-  const p = progress == null ? null : Math.max(0, Math.min(1, progress));
-  const ang = p == null ? 0 : Math.PI * (1 - p);
-  const sx = cx + r * Math.cos(ang);
-  const sy = cy - ry * Math.sin(ang);
-  return (
-    <svg width={width} height={h} viewBox={`0 0 ${width} ${h}`} aria-hidden>
-      <line x1={4} x2={width - 4} y1={cy} y2={cy} stroke="var(--color-line)" strokeWidth={1} />
-      <path d={`M${cx - r},${cy} A${r},${ry} 0 0 1 ${cx + r},${cy}`} fill="none" stroke="var(--color-line-strong)" strokeWidth={1.5} strokeDasharray="3 4" />
-      {p != null && p > 0 && p < 1 && (
-        <>
-          <path d={`M${cx - r},${cy} A${r},${ry} 0 0 1 ${sx},${sy}`} fill="none" stroke="#f5c451" strokeWidth={2} strokeLinecap="round" />
-          <circle cx={sx} cy={sy} r={5.5} fill="#f5c451" stroke="var(--color-surface-1)" strokeWidth={2} />
-        </>
-      )}
-    </svg>
-  );
-}
-
 /** Moon disc with a geometrically correct terminator. */
 export function MoonDisc({ fraction, waxing, size = 64 }: { fraction: number; waxing: boolean; size?: number }) {
   const r = size / 2 - 1;
