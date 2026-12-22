@@ -98,7 +98,7 @@ export function WarningSlab({
             <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
               <PlainHeading
                 className="-ml-px min-w-min grow basis-32 font-bold tracking-[-0.035em] break-words"
-                style={{ fontSize: fitHeadline(w.action, { max: 2.0625, twoLines: 1.75, min: 1.375, beside: "9.25rem" }), lineHeight: 1.13 }}
+                style={{ fontSize: fitHeadline(w.action, { max: 2.0625, twoLines: 1.75, min: 1.375, beside: "9.75rem" }), lineHeight: 1.13 }}
               >
                 {w.action}
               </PlainHeading>
