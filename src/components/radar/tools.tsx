@@ -82,17 +82,17 @@ export const ToolStrip = memo(function ToolStrip({ map, tools, onTouch, classNam
   return (
     <div {...MAP_OVERLAY} data-chrome role="group" aria-label={t("Map tools")} className={cn("on-frame map-card flex w-[max(74px,min(4.625rem,108px))] flex-col overflow-hidden py-1", className)}>
       <button type="button" className={STRIP_BUTTON} onClick={zoom(1)}>
-        <Plus className="size-5" aria-hidden />
+        <Plus className="size-[min(1.25rem,25px)]" aria-hidden />
         {t("Zoom in")}
       </button>
       <button type="button" className={STRIP_BUTTON} onClick={zoom(-1)}>
-        <Minus className="size-5" aria-hidden />
+        <Minus className="size-[min(1.25rem,25px)]" aria-hidden />
         {t("Zoom out")}
       </button>
       <hr className="mx-auto my-1 w-11 border-line" />
       {list.map(({ id, Icon, short, label, on, press, disabled }) => (
         <button key={id} type="button" className={STRIP_BUTTON} aria-label={t(label)} title={t(label)} aria-pressed={on} disabled={disabled} onClick={press}>
-          <Icon className="size-5" aria-hidden />
+          <Icon className="size-[min(1.25rem,25px)]" aria-hidden />
           <span className="max-w-full truncate">{t(short)}</span>
         </button>
       ))}
@@ -100,17 +100,20 @@ export const ToolStrip = memo(function ToolStrip({ map, tools, onTouch, classNam
   );
 });
 
-/** Phones: the two zoom buttons alone. The tools are behind "Tools". */
-export const ZoomPair = memo(function ZoomPair({ map, onTouch, className }: { map: MlMap | null; onTouch: () => void; className?: string }) {
+/** Buttons in the zoom box: 44 px, a little larger with larger text. */
+export const ZOOM_BUTTON = "grid size-[min(2.75rem,54px)] place-items-center text-ink transition-colors hover:bg-surface-3 [--focus-offset:-3px]";
+
+/** Phones: the two zoom buttons, after the way out of the warning's view (`before`) while the map shows it. The tools are behind "Tools". */
+export const ZoomPair = memo(function ZoomPair({ map, onTouch, before, className }: { map: MlMap | null; onTouch: () => void; before?: React.ReactNode; className?: string }) {
   const t = useT();
   const zoom = useZoom(map, onTouch);
-  const button = "grid size-11 place-items-center text-ink transition-colors hover:bg-surface-3 [--focus-offset:-3px]";
   return (
-    <div {...MAP_OVERLAY} data-chrome role="group" aria-label={t("Zoom")} className={cn("on-frame map-card flex shrink-0 overflow-hidden", className)}>
-      <button type="button" aria-label={t("Zoom in")} onClick={zoom(1)} className={cn(button, "border-r border-line")}>
+    <div {...MAP_OVERLAY} data-chrome role="group" aria-label={t("Zoom")} className={cn("on-frame map-card flex shrink-0 divide-x divide-line overflow-hidden", className)}>
+      {before}
+      <button type="button" aria-label={t("Zoom in")} onClick={zoom(1)} className={ZOOM_BUTTON}>
         <Plus className="size-[21px]" aria-hidden />
       </button>
-      <button type="button" aria-label={t("Zoom out")} onClick={zoom(-1)} className={button}>
+      <button type="button" aria-label={t("Zoom out")} onClick={zoom(-1)} className={ZOOM_BUTTON}>
         <Minus className="size-[21px]" aria-hidden />
       </button>
     </div>

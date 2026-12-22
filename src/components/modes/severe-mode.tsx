@@ -9,6 +9,7 @@ import { useHotkeys } from "@/hooks/use-hotkeys";
 import { useIsDesktop, useMediaQuery } from "@/hooks/use-media-query";
 import { useOpening } from "@/hooks/use-opening";
 import { useT } from "@/lib/i18n/use-t";
+import type { LatLon, PolygonalGeometry } from "@/lib/geo";
 import { openEnded } from "@/lib/opening";
 import { mainTracks } from "@/lib/opening-tracks";
 import type { ArchiveEvent } from "@/lib/radar/archive";
@@ -31,7 +32,7 @@ import { DetailBox, type PanelActions } from "../radar/radar-panel";
 import { PhoneSheet } from "../radar/radar-phone";
 import { SelectionDetail, useActiveSelection, type Selection, type SelectionKind } from "../radar/radar-selection";
 import { DesktopTimeBar, GHOST_BUTTON, PhoneTimeBar, type BarWarning } from "../radar/time-bar";
-import { ArchivePanel, ToolsMenu, ToolStrip, useRadarTools, ZoomPair } from "../radar/tools";
+import { ArchivePanel, ToolsMenu, ToolStrip, useRadarTools, ZOOM_BUTTON, ZoomPair } from "../radar/tools";
 import { useRadarCamera, type Padding } from "../radar/use-radar-camera";
 import { useRadarData } from "../radar/use-radar-data";
 import { useRadarTabs, type PanelTab } from "../radar/use-radar-tabs";
@@ -52,6 +53,13 @@ const appear = {
   exit: { opacity: 0, y: -4 },
   transition: { duration: 0.18, ease: "easeOut" },
 } as const;
+
+/** 15 km to every side of a place: what a map opens on for storms on their way there, beside their arrows. */
+function around({ lat, lon }: LatLon): PolygonalGeometry {
+  const y = 15 / 111;
+  const x = y / Math.max(0.2, Math.cos((lat * Math.PI) / 180));
+  return { type: "Polygon", coordinates: [[[lon - x, lat - y], [lon + x, lat - y], [lon + x, lat + y], [lon - x, lat + y], [lon - x, lat - y]]] };
+}
 
 /** The loop's keys: Space plays and pauses, the arrows step. */
 function LoopKeys() {
@@ -142,9 +150,12 @@ export function SevereMode({ studio }: { studio?: { onExit: () => void } } = {})
     return { top: legendH ? legendH + 28 : 16, left: 16, right: STRIP_W + (hasFloat ? DETAIL_W + 12 : 0), bottom: 12 };
   }, [broadcasting, desktop, short, hidden, legendH, hasFloat, sheetOver]);
 
+  // Storms on their way without a warning: just as close, or their dashed arrows would be specks beside the place.
+  const storms = mapped && !opening.lead && opening.marks.length > 0;
+  const near = useMemo(() => (storms ? { id: `storms ${loc.lat},${loc.lon}`, geometry: around(loc) } : null), [storms, loc]);
   const frame = useWarningFrame({
     map,
-    alert: opening.lead,
+    alert: opening.lead ?? near,
     place: loc,
     marks: mapped ? opening.marks : undefined,
     now: opening.marksAt,
@@ -226,7 +237,7 @@ export function SevereMode({ studio }: { studio?: { onExit: () => void } } = {})
       <span className={cn(t("Tools").length > 7 && !desktop && "sr-only")}>{t("Key")}</span>
     </KeyButton>
   );
-  const wideView = (className: string) => <WideViewButton view={frame.view} onWide={frame.showWide} onWarning={frame.showWarning} className={className} />;
+  const wideView = { view: frame.view, onWide: frame.showWide, onWarning: frame.showWarning, back: near ? t("Storm area") : undefined };
   const scale = <ScaleWords family={product.family} className="[--scale-h:8px]" />;
 
   return (
@@ -284,8 +295,8 @@ export function SevereMode({ studio }: { studio?: { onExit: () => void } } = {})
             {/* Over the map on a desktop: the legend (and the hidden column's card) along the top, the tools down the right. */}
             {!broadcasting && desktop && (
               <>
-                <div ref={legendRef} className={cn("pointer-events-none absolute top-4 left-4 z-[35] flex flex-wrap items-start justify-between gap-3", short ? "top-3 right-3 bottom-3 left-3" : "right-4")}>
-                  <div className={cn("flex min-w-0 flex-wrap items-start gap-3", short && "h-full flex-1 justify-between")}>
+                <div ref={legendRef} className={cn("pointer-events-none absolute z-[35] flex flex-wrap items-start justify-between gap-[12px]", short ? "inset-[12px]" : "top-[16px] right-[16px] left-[16px]")}>
+                  <div className={cn("flex min-w-0 flex-wrap items-start gap-[12px]", short && "h-full flex-1 justify-between")}>
                     {hidden && <HiddenColumn opening={opening} mapped={mapped} count={data.alerts.ranked.length} onShow={() => showPanel(true)} className="max-h-full w-[360px] max-w-full shrink-0 overflow-y-auto" />}
                     {short ? (
                       !tools.drawing && <div {...MAP_OVERLAY} data-chrome className="on-frame map-card pointer-events-auto min-w-[200px] flex-1 px-3 pt-2 pb-1.5 max-w-[360px]">
@@ -296,26 +307,22 @@ export function SevereMode({ studio }: { studio?: { onExit: () => void } } = {})
                     )}
                   </div>
                   {/* At the right edge, or under the legend at the left where the tools would cover it. */}
-                  {!short && wideView("pointer-events-auto")}
+                  {!short && <WideViewButton {...wideView} className="pointer-events-auto" />}
                 </div>
-                {!short && <ToolStrip map={map} tools={tools} onTouch={touched} className="absolute right-4 bottom-4 z-[35]" />}
+                {!short && <ToolStrip map={map} tools={tools} onTouch={touched} className="absolute right-[16px] bottom-[16px] z-[35]" />}
               </>
             )}
-            {!broadcasting && !desktop && !tools.drawing && !tools.measuring && wideView("absolute top-2.5 right-2.5 z-[34]")}
 
             {/* Along the foot of the map: what belongs to the layers that are on. */}
             {!broadcasting && (
               <div
-                className={cn("pointer-events-none absolute z-[33] flex items-end justify-between gap-2", desktop && !short ? "right-[114px] bottom-4 left-4" : "right-2.5 bottom-2.5 left-2.5")}
+                className={cn("pointer-events-none absolute z-[33] flex items-end justify-between gap-2", desktop && !short ? "right-[114px] bottom-[16px] left-[16px]" : "right-[10px] bottom-[10px] left-[10px]")}
                 // Phones: above the sheet while it's half open.
                 style={sheetOver ? { bottom: sheetOver + 10 } : undefined}
               >
                 <MapNotes data={data} legends={desktop && !short} onPickDate={pickDate} className="flex-1" />
                 {(!desktop || short) && (
-                  <div className="pointer-events-auto ml-auto flex items-end gap-2">
-                    {desktop && wideView("")}
-                    <ZoomPair map={map} onTouch={touched} />
-                  </div>
+                  <ZoomPair map={map} onTouch={touched} before={<WideViewButton {...wideView} icon className={ZOOM_BUTTON} />} className="pointer-events-auto ml-auto" />
                 )}
               </div>
             )}

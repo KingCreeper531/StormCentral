@@ -8,22 +8,30 @@ import { MAP_OVERLAY } from "./mark-dom";
 
 /**
  * The way out of a map that opened on a warning (use-warning-frame): the wide view the map opens with on other days,
- * and back. Gone once the person has moved the map themselves, or there's no warning to show.
+ * and back. Gone once the person has moved the map themselves, or there's no warning to show. `icon`: the sign alone,
+ * for the zoom buttons' box on phones, where a word would cover the storm.
  */
-export function WideViewButton({ view, onWide, onWarning, className }: { view: FramedView; onWide: () => void; onWarning: () => void; className?: string }) {
+export function WideViewButton({ view, onWide, onWarning, back, icon = false, className }: { view: FramedView; onWide: () => void; onWarning: () => void; /** The way back, when the close view isn't a warning's. */ back?: string; icon?: boolean; className?: string }) {
   const t = useT();
   if (!view) return null;
   const wide = view === "warning";
   const Icon = wide ? Maximize2 : Minimize2;
+  const label = wide ? t("Wide view") : (back ?? t("Warning area"));
+  if (icon)
+    return (
+      <button type="button" onClick={wide ? onWide : onWarning} aria-label={label} title={label} className={className}>
+        <Icon className="size-[19px]" aria-hidden />
+      </button>
+    );
   return (
     <button
       type="button"
       onClick={wide ? onWide : onWarning}
-      className={cn("inline-flex h-9 items-center gap-2 rounded-[var(--radius-control)] border border-frame-line bg-frame px-3.5 text-sm font-medium whitespace-nowrap text-frame-ink transition-colors hover:bg-frame-2 pointer-coarse:min-h-11", className)}
+      className={cn("inline-flex min-h-[min(2.25rem,46px)] items-center gap-2 rounded-[var(--radius-control)] border border-frame-line bg-frame px-3.5 text-[min(0.875rem,18px)] font-medium whitespace-nowrap text-frame-ink transition-colors hover:bg-frame-2 pointer-coarse:min-h-11", className)}
       {...MAP_OVERLAY}
     >
-      <Icon className="size-4" aria-hidden />
-      {wide ? t("Wide view") : t("Warning area")}
+      <Icon className="size-[min(1rem,20px)]" aria-hidden />
+      {label}
     </button>
   );
 }
