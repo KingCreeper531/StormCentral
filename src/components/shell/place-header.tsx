@@ -47,7 +47,7 @@ export function PlaceHeader({ tone = "frame", right, className }: { tone?: Frame
   return (
     <div
       className={cn(
-        "@container relative hidden h-[var(--place-h)] shrink-0 items-center gap-2.5 pr-5 pl-6 [--focus-offset:-4px] md:flex",
+        "@container relative hidden h-[var(--place-h)] shrink-0 items-center gap-2.5 pr-5 pl-6 [--focus-offset:-4px] [--text-sm:min(0.875rem,18px)] [--text-xs:min(0.75rem,15px)] md:flex",
         tone === "sky" ? "on-sky" : "on-frame",
         right ? "pr-3" : undefined,
         className,

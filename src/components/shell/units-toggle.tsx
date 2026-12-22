@@ -39,7 +39,7 @@ export function RailUnits({ className }: { className?: string }) {
       role="radiogroup"
       aria-label={t("Temperature units")}
       onKeyDown={(e) => onRovingKey(e, "radio")}
-      className={cn("flex shrink-0 overflow-hidden rounded-[7px] border border-line pointer-coarse:w-[62px] pointer-coarse:flex-col", className)}
+      className={cn("flex shrink-0 overflow-hidden rounded-[7px] border border-line [--text-xs:min(0.75rem,13.5px)] pointer-coarse:w-[62px] pointer-coarse:flex-col", className)}
     >
       {OPTIONS.map((o) => {
         const on = o.value === temp;

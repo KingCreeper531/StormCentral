@@ -429,9 +429,16 @@ select option {
   color: var(--color-warn-ink);
 }
 
+/* The bars and the rail have fixed sizes, so icons and buttons in them don't grow with the browser's
+   text size: they would push the labels out. The labels grow as far as there is room (--text-* on them).
+   Only the shell's own <header>s and <nav>: data-chrome alone also marks the map's legends and timeline. */
+:is(header, nav)[data-chrome] {
+  --spacing: 4px;
+}
+
 /* With forced colours (Windows contrast themes) icons keep the colour set on them, and the frame's are for navy. */
 @media (forced-colors: active) {
-  [data-chrome] svg {
+  :is(header, nav)[data-chrome] svg {
     color: inherit !important;
   }
 }

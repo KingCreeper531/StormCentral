@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
  */
 export const railItem = (on = false) =>
   cn(
-    "group/item relative flex h-[54px] w-full shrink-0 flex-col items-center justify-center gap-1 rounded-lg text-xs leading-[14px] whitespace-nowrap transition-colors rail-short:h-11",
+    "group/item relative flex h-[54px] w-full shrink-0 flex-col items-center justify-center gap-1 rounded-lg text-xs leading-[1.18] whitespace-nowrap [--text-xs:min(0.75rem,13.5px)] transition-colors rail-short:h-11",
     on ? "bg-surface-3 font-semibold text-ink forced-colors:border-2" : "font-medium text-ink-2 hover:bg-surface-2 hover:text-ink",
   );
 
@@ -16,5 +16,5 @@ export const RAIL_CHARS = 11;
 
 /** A row's label. Longer words, as in Spanish ("Configuración"), are set a little smaller and tighter to stay on one line, and in the text font where a theme sets labels in mono. */
 export function RailLabel({ children }: { children: string }) {
-  return <span className={cn("max-w-full truncate rail-short:sr-only", children.length > RAIL_CHARS && "font-sans text-[0.6875rem] tracking-[-0.03em]")}>{children}</span>;
+  return <span className={cn("max-w-full truncate rail-short:sr-only", children.length > RAIL_CHARS && "font-sans text-[min(0.6875rem,11.5px)] tracking-[-0.03em]")}>{children}</span>;
 }

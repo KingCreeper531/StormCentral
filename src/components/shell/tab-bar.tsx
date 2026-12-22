@@ -34,7 +34,7 @@ export function TabBar() {
               aria-current={on ? "page" : undefined}
               title={`${t(m.label)} — ${t(m.tagline)}`}
               className={cn(
-                "flex min-w-0 flex-col items-center justify-center gap-1 rounded-[9px] text-xs leading-[14px] transition-colors",
+                "flex min-w-0 flex-col items-center justify-center gap-1 rounded-[9px] text-xs leading-[1.18] transition-colors [--text-xs:min(0.75rem,14px)]",
                 on ? "bg-surface-3 font-[650] text-ink forced-colors:border-2" : "font-medium text-ink-2 active:text-ink",
               )}
             >
