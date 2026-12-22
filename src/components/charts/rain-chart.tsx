@@ -1,0 +1,115 @@
+"use client";
+
+import type { Forecast } from "@/lib/api/open-meteo";
+import { useFormat } from "@/hooks/use-format";
+import { useT } from "@/lib/i18n/use-t";
+import { cn } from "@/lib/utils";
+import { SLOT_MS, WET_MM } from "@/lib/weather/rain-outlook";
+import { fmtIn } from "@/lib/weather/view";
+
+/** Three hours. */
+const SLOTS = 12;
+
+/** The 15-minute figures from now on: when each one starts, and how much falls in it. Each value is for the 15 minutes before its time. */
+export function rainSlots(f: Forecast, now: number): { from: number; mm: number | null }[] {
+  const m = f.minutely15;
+  const start = m ? m.time.findIndex((s) => s * 1000 > now) : -1;
+  if (!m || start < 0) return [];
+  return m.time.slice(start, start + SLOTS).map((s, i) => ({ from: s * 1000 - SLOT_MS, mm: m.precip[start + i] ?? null }));
+}
+
+/** Which bars get their figure: the largest first, and none that would touch one already there. */
+function figures(bars: readonly number[], room: number): Set<number> {
+  const out = new Set<number>();
+  const order = bars.map((h, i) => ({ h, i })).filter((b) => b.h > 0).sort((a, b) => b.h - a.h);
+  for (const { h, i } of order) if (![i - 1, i + 1].some((n) => out.has(n) && Math.abs(bars[n]! - h) < room)) out.add(i);
+  return out;
+}
+
+/** "7:30", without AM and PM: the heading above has it, and there's no room under a half hour. */
+function shortClock(fmt: Intl.DateTimeFormat, at: number): string {
+  const parts = fmt.formatToParts(at);
+  return parts
+    .filter((p) => p.type === "hour" || p.type === "minute" || (p.type === "literal" && /[:.h]/.test(p.value)))
+    .map((p) => p.value)
+    .join("")
+    .trim();
+}
+
+/**
+ * Rain (or snow, as water) every 15 minutes for three hours, on a real clock:
+ * the bars stand between the quarter hours they are for. `aside` is what goes
+ * where nothing falls: "Over by 8:30 PM".
+ */
+export function RainChart({ f, now, aside, className }: { f: Forecast; now: number; aside?: string | null; className?: string }) {
+  const t = useT();
+  const fmt = useFormat();
+  const slots = rainSlots(f, now);
+  if (!slots.length) return null;
+  const clock = fmtIn(f.timezone, { hour: "numeric", minute: "2-digit" }, t.locale);
+  const wet = slots.map((s) => (s.mm ?? 0) >= WET_MM);
+  // A drizzle stays low: the tallest bar only fills the chart from 1 mm in 15 minutes on.
+  const top = Math.max(1, ...slots.map((s) => s.mm ?? 0));
+  const heights = slots.map((s, i) => (wet[i] ? Math.max(0.03, s.mm! / top) : 0));
+  const label = figures(heights, 0.13);
+  const unit = fmt.units.precip === "in" ? t("Inches every 15 minutes") : t("mm every 15 minutes");
+  const first = wet.indexOf(true);
+  const last = wet.lastIndexOf(true);
+  const any = first >= 0;
+  /** Where the words go: after the last bar, before the first, or under the chart. */
+  const after = slots.length - 1 - last;
+  const side = !any ? "all" : after >= 6 ? "after" : first >= 6 ? "before" : null;
+  const words = (
+    <>
+      {aside && <b className="block font-semibold text-ink">{aside}</b>}
+      <span>{any ? unit : t("Nothing measurable in these 3 hours")}</span>
+    </>
+  );
+
+  return (
+    <div className={cn("flex flex-col text-[0.8125rem] leading-[1.1875rem] text-ink-2", className)}>
+      <div className="relative min-h-0 grow border-b border-ink-2">
+        <ol className="flex h-full items-end pt-5" aria-label={t("Precipitation over the next three hours")}>
+          {slots.map((s, i) => {
+            const text = `${clock.format(s.from)}: ${fmt.precip(s.mm)}`;
+            return (
+              <li key={s.from} title={text} className="relative h-full min-w-0 flex-1 px-[1.5px]">
+                <span className="sr-only">{text}</span>
+                <span aria-hidden className="absolute inset-x-[1.5px] bottom-0 rounded-t-[2px] bg-(--rain)" style={{ height: `${heights[i]! * 100}%` }} />
+                {label.has(i) && (
+                  <span aria-hidden className="absolute left-1/2 -translate-x-1/2 pb-0.5 font-semibold text-ink tabular" style={{ bottom: `${heights[i]! * 100}%` }}>
+                    {fmt.precip(s.mm, false)}
+                  </span>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+        {side && (
+          <p
+            className={cn("pointer-events-none absolute bottom-1.5 text-pretty", side === "all" && "inset-x-0")}
+            style={side === "after" ? { left: `calc(${((last + 1) / slots.length) * 100}% + 0.75rem)`, right: 0 } : side === "before" ? { left: 0, width: `calc(${(first / slots.length) * 100}% - 0.5rem)` } : undefined}
+          >
+            {words}
+          </p>
+        )}
+      </div>
+      <div aria-hidden className="flex">
+        {slots.map((s, i) => {
+          const half = new Date(s.from).getMinutes() % 30 === 0;
+          return (
+            <span key={s.from} className="relative h-6 min-w-0 flex-1">
+              {half && (
+                <>
+                  <span className="absolute top-0 left-0 h-1.5 w-px bg-ink-2" />
+                  <span className={cn("absolute top-1.5 left-0 whitespace-nowrap tabular", i > 0 && "-translate-x-1/2")}>{shortClock(clock, s.from)}</span>
+                </>
+              )}
+            </span>
+          );
+        })}
+      </div>
+      {!side && <p className="mt-1 [&>b]:mr-1.5 [&>b]:inline">{words}</p>}
+    </div>
+  );
+}

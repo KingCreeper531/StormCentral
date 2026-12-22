@@ -1,0 +1,176 @@
+"use client";
+
+import type { Map as MlMap } from "maplibre-gl";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useFeed } from "@/hooks/queries";
+import { useFormat } from "@/hooks/use-format";
+import { useMapAlerts } from "@/hooks/use-map-alerts";
+import type { OpeningModel } from "@/hooks/use-opening";
+import { useRadarLoop, type RadarLoop } from "@/hooks/use-radar-loop";
+import { badgeFor, isGenericPlace, type PostDto } from "@/lib/community";
+import { useT } from "@/lib/i18n/use-t";
+import { cn } from "@/lib/utils";
+import { useAppStore } from "@/store/app-store";
+import { nearbyFeed } from "../community/nearby-feed";
+import { MAP_OVERLAY } from "../map/layers/mark-dom";
+import { ReportMarkIcon } from "../map/layers/mark-icons";
+import { RadarLayer } from "../map/layers/radar-layer";
+import { ReportsLayer } from "../map/layers/reports-layer";
+import { StormMarksLayer } from "../map/layers/storm-marks-layer";
+import { useWarningFrame } from "../map/layers/use-warning-frame";
+import { UserMarker } from "../map/layers/user-marker";
+import { WarningsLayer } from "../map/layers/warnings-layer";
+import { WideViewButton } from "../map/layers/wide-view-button";
+import { MapView } from "../map/map-view";
+import { OpenRadar, PlayButton, RadarBar, useScanWords } from "./radar-bar";
+
+/** As Daily's map always opened: the region around the place. */
+const ZOOM = 6;
+/** The report on the map is about this storm: from the last half hour, and close enough to be on its way or over it. */
+const SPOTTER_MS = 30 * 60_000;
+const SPOTTER_KM = 40;
+const NONE: PostDto[] = [];
+
+/** Plays only while it can be seen: scrolled away it stops, and goes on where it was unless the person had stopped it. */
+function useInView(loop: RadarLoop) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [away, setAway] = useState(false);
+  const live = useRef(loop);
+  const resume = useRef(false);
+  useEffect(() => {
+    live.current = loop;
+  });
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(([e]) => e && setAway(!e.isIntersecting), { rootMargin: "80px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  useEffect(() => {
+    if (away) {
+      resume.current = live.current.playing;
+      if (resume.current) live.current.pause();
+    } else if (resume.current) {
+      resume.current = false;
+      live.current.play();
+    }
+  }, [away]);
+  return ref;
+}
+
+/** The map's own credits box, opened from the bar under it. */
+function useCredits(map: MlMap | null) {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (map) map.getContainer().querySelector(".maplibregl-ctrl-attrib")?.classList.toggle("maplibregl-compact-show", open);
+  }, [map, open]);
+  return map ? { open, toggle: () => setOpen((o) => !o) } : null;
+}
+
+/** The newest report from someone nearby, over the map of a storm. */
+function SpotterNote({ post: p, now }: { post: PostDto; now: number }) {
+  const t = useT();
+  const fmt = useFormat();
+  const min = Math.max(0, Math.round((now - p.createdAt) / 60_000));
+  const who = t(badgeFor(p.author).name);
+  const distance = fmt.distanceKm(p.distanceKm);
+  return (
+    <Link
+      href="/community"
+      {...MAP_OVERLAY}
+      className="absolute bottom-[1.125rem] left-5 z-10 hidden w-[21.125rem] max-w-[calc(100%-2.5rem)] grid-cols-[1.5rem_minmax(0,1fr)] gap-x-2.5 rounded-[var(--radius-control)] border border-frame-line bg-frame py-[0.6875rem] pr-3.5 pl-3 text-[0.84375rem] leading-[1.125rem] text-frame-ink hover:bg-frame-2 @min-[40rem]:grid print:hidden"
+    >
+      <span className="[--color-surface-1:var(--color-frame)]">
+        <ReportMarkIcon post={p.category} size={24} />
+      </span>
+      <span className="min-w-0">
+        <b className="font-[650]">{min < 1 ? t("{who}, {distance} away, just now", { who, distance }) : t("{who}, {distance} away, {n} min ago", { who, distance, n: min })}</b>
+        <span className="line-clamp-3 break-words">{p.body}</span>
+        <small className="mt-[3px] block text-[0.78125rem] leading-[1.0625rem] text-frame-ink-2">
+          {isGenericPlace(p.place) ? t("Not an official warning.") : `${p.place}. ${t("Not an official warning.")}`}
+        </small>
+      </span>
+    </Link>
+  );
+}
+
+/**
+ * Daily's live map with its bar: the national radar as a loop, every warning
+ * on the map, and, under a warning, the storms' arrows and the newest report
+ * from nearby. It opens on the warning over the place, else on the region.
+ * Fills its box.
+ */
+export default function RadarStage({
+  model: m,
+  now,
+  timeZone,
+  storm,
+  chips = false,
+  spotters,
+}: {
+  model: OpeningModel;
+  now: number;
+  timeZone?: string;
+  /** Under a warning or an approaching storm: arrows, report and the bar in the frame's colours. */
+  storm: boolean;
+  /** A phone's small map on a quiet day: time and buttons on the map instead of a bar. */
+  chips?: boolean;
+  /** The page shows reports from the spotter network (it has asked for them already). */
+  spotters: boolean;
+}) {
+  const t = useT();
+  const loc = useAppStore((s) => s.location);
+  const setMode = useAppStore((s) => s.setMode);
+  const router = useRouter();
+  const alerts = useMapAlerts().all;
+  const loop = useRadarLoop({ site: null, product: "N0Q", frameCount: 10, speed: 1, crossfade: true });
+  const box = useInView(loop);
+  const [map, setMap] = useState<MlMap | null>(null);
+  const credits = useCredits(chips ? null : map);
+  const place = useMemo(() => ({ lat: loc.lat, lon: loc.lon }), [loc.lat, loc.lon]);
+  const frame = useWarningFrame({ map, alert: m.lead, place, marks: m.marks, now: m.marksAt, openingZoom: ZOOM });
+  const radiusKm = useAppStore((s) => s.radiusKm);
+  const feed = useFeed(nearbyFeed(loc, radiusKm), spotters && storm);
+  const newest = spotters && storm ? feed.data?.pages[0]?.posts.filter((p) => !p.hidden && now - p.createdAt < SPOTTER_MS && (p.distanceKm ?? Infinity) <= SPOTTER_KM).sort((a, b) => b.createdAt - a.createdAt)[0] : undefined;
+  const posts = useMemo(() => (newest ? [newest] : NONE), [newest]);
+  const open = () => setMode("severe");
+  const words = useScanWords(loop, now, timeZone);
+
+  return (
+    <section ref={box} aria-label={t("Radar preview")} className="flex size-full min-w-0 flex-col">
+      <div
+        className={cn(
+          "@container relative min-h-0 flex-1 overflow-hidden bg-surface-2",
+          // The bar has the button for the credits; without a bar the map keeps its own.
+          !chips && "md:[&_.maplibregl-ctrl-attrib:not(.maplibregl-compact-show)]:hidden md:[&_.maplibregl-ctrl-attrib-button]:hidden",
+        )}
+      >
+        <MapView center={loc} zoom={ZOOM} interactive={false} onReady={setMap}>
+          <RadarLayer frames={loop.frames} index={loop.index} opacity={0.8} crisp={false} crossfadeMs={loop.crossfadeMs} onStatus={loop.onStatus} />
+          <WarningsLayer alerts={alerts} selectedId={null} onSelect={open} />
+          {posts.length > 0 && <ReportsLayer posts={posts} now={now} storms={m.marks} onSelect={() => router.push("/community")} />}
+          <StormMarksLayer marks={m.marks} place={place} now={m.marksAt} area={m.lead?.geometry} avoid={posts} />
+          <UserMarker lat={loc.lat} lon={loc.lon} storms={m.marks} />
+        </MapView>
+        {newest && <SpotterNote post={newest} now={now} />}
+        {!chips && <WideViewButton view={frame.view} onWide={frame.showWide} onWarning={frame.showWarning} className="absolute right-4 bottom-4 z-10 max-md:hidden" />}
+        {chips && (
+          <div className="pointer-events-none absolute inset-x-2.5 bottom-2.5 z-10 flex items-center gap-2 [&>*]:pointer-events-auto">
+            <p {...MAP_OVERLAY} className="mr-auto min-w-0 rounded-[var(--radius-control)] bg-surface-1/85 px-1.5 py-0.5 text-[0.84375rem] leading-[1.125rem] text-ink" title={words.source}>
+              <b className="font-[650] tabular">{words.time}</b> <span className="text-ink-2">{words.age}</span>
+              <span className="sr-only">, {words.source}</span>
+            </p>
+            <div {...MAP_OVERLAY} className="on-frame flex gap-2 bg-transparent!">
+              <PlayButton loop={loop} className="size-11 border border-frame-line bg-frame! text-frame-ink!" iconClass="size-5" />
+              <OpenRadar onOpen={open} className="h-11 border-frame-line bg-frame! hover:bg-frame-2!" />
+            </div>
+          </div>
+        )}
+      </div>
+      {!chips && <RadarBar loop={loop} now={now} timeZone={timeZone} onOpen={open} credits={credits} framed={storm} />}
+    </section>
+  );
+}

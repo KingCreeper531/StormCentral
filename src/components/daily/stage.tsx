@@ -1,0 +1,256 @@
+"use client";
+
+import dynamic from "next/dynamic";
+import { useEffect, useState } from "react";
+import { useMediaQuery } from "@/hooks/use-media-query";
+import type { OpeningModel } from "@/hooks/use-opening";
+import type { AirQuality, Forecast } from "@/lib/api/open-meteo";
+import type { DailyPanelId } from "@/lib/daily-layout";
+import { stagePlan, type StageBlock, type StageParts, type StagePlace } from "@/lib/daily-stage";
+import { useT } from "@/lib/i18n/use-t";
+import { cn } from "@/lib/utils";
+import { hoursHeading } from "@/lib/weather/sentences";
+import { HoursChart } from "../charts/hours-chart";
+import { CheckLine, Opening, OpeningLead, StormTracking } from "../opening";
+import { PAD } from "../opening/parts";
+import { PlaceHeader } from "../shell/place-header";
+import { ErrorNote, Skeleton } from "../ui/misc";
+import { PanelBoundary } from "../ui/panel-boundary";
+import { SECTION_TITLE } from "../ui/section";
+import { ForecastSource } from "./forecast-source";
+import { NowBlock, NowLine, QuietFacts, QuietHero, QuietWords, RainLine, useSay } from "./now";
+import { rainAhead, RainSection } from "./rain-section";
+
+const loadRadar = () => import("./radar-stage");
+/** The map with its engine is the heaviest part of the page: it comes on its own, into the space kept for it. */
+export const RadarStage = dynamic(loadRadar, { ssr: false, loading: () => <div aria-hidden className="size-full bg-surface-2" /> });
+
+export type StageWidth = StageParts["width"];
+
+/** From 768 px the opening is a column with something beside it; from 1280 px the whole band under it fits in a row. */
+export function useStageWidth(): StageWidth {
+  const wide = useMediaQuery("(min-width: 1280px)");
+  const medium = useMediaQuery("(min-width: 768px)");
+  return wide ? "wide" : medium ? "medium" : "phone";
+}
+
+/** What leads takes the whole opening: a warning, a storm, or "we can't check warnings". */
+export const leads = (m: OpeningModel) => !!m.opening.warning || m.opening.kind === "unknown" || m.opening.kind === "storm";
+
+/** Asking for warnings usually takes a moment. This long the page waits to be told how to arrange itself, with only the temperature shown. */
+const WAIT_MS = 2000;
+
+function useSettled(checking: boolean, place: string): boolean {
+  const [late, setLate] = useState<string | null>(null);
+  useEffect(() => {
+    void loadRadar();
+    if (!checking) return;
+    const id = setTimeout(() => setLate(place), WAIT_MS);
+    return () => clearTimeout(id);
+  }, [checking, place]);
+  return !checking || late === place;
+}
+
+/** The temperature's place while the forecast loads. */
+export function HeroLoading() {
+  return (
+    <div className={cn("grow pt-2 pb-3.5 md:pt-[1.375rem] md:pb-[1.625rem]", PAD)} aria-hidden>
+      <Skeleton className="mt-2.5 h-[5.25rem] w-44 md:mt-0 md:h-[7.75rem] md:w-56" />
+      <Skeleton className="mt-6 h-5 w-40 md:mt-9" />
+      <Skeleton className="mt-3 h-16 w-64 max-w-full" />
+    </div>
+  );
+}
+
+const NowLoading = ({ className }: { className: string }) => (
+  <div className={className} aria-hidden>
+    <Skeleton className="h-11 w-24 md:h-[4.125rem] md:w-32" />
+    <Skeleton className="mt-4 hidden h-24 w-60 max-w-full md:block" />
+  </div>
+);
+
+const HoursLoading = () => (
+  <div aria-hidden className="h-full">
+    <Skeleton className="h-6 w-60 max-w-full" />
+    <Skeleton className="mt-5 h-[calc(100%-2.75rem)] min-h-[10.5rem] w-full" />
+  </div>
+);
+
+export function HoursSection({ f, now, look, className, bleed }: { f: Forecast; now: number; look: "band" | "stage" | "flat"; className?: string; bleed?: boolean }) {
+  const t = useT();
+  const say = useSay(now);
+  return (
+    <section aria-label={t("Next 24 hours")} className={cn("flex min-w-0 flex-col", className)}>
+      <HoursChart
+        f={f}
+        now={now}
+        look={look}
+        bleed={bleed}
+        className="min-h-0 grow"
+        heading={<h2 className={cn(SECTION_TITLE, look === "stage" && "md:text-[1.3125rem] md:leading-[1.625rem] md:tracking-[-0.018em]")}>{hoursHeading(f, say) ?? t("Next 24 hours")}</h2>}
+      />
+    </section>
+  );
+}
+
+export interface StageProps {
+  model: OpeningModel;
+  f: Forecast | undefined;
+  air: AirQuality | undefined;
+  airFailed: boolean;
+  now: number;
+  width: StageWidth;
+  /** The panels that belong to it (lib/daily-layout). */
+  top: ReadonlySet<DailyPanelId>;
+  /** The forecast can't be loaded and nothing is saved. */
+  error: unknown | null;
+  /** Reports from the spotter network are on the page. */
+  spotters: boolean;
+  /** Conditions stand further down, with "Feels like". */
+  details: boolean;
+  /** Changes with the place: a part that failed tries again. */
+  resetKey: string;
+}
+
+/** The opening and the band under it, as pictured: the map leads beside a warning, the hours on a quiet day. */
+export function Stage({ model: m, f, air, airFailed, now, width, top, error, spotters, details, resetKey }: StageProps) {
+  const storm = leads(m);
+  const settled = useSettled(m.opening.kind === "checking", `${m.place.lat},${m.place.lon}`);
+  const phone = width === "phone";
+  const failed = error != null;
+  const rain = f && top.has("nowcast") ? rainAhead(f, now) : { known: false, wet: false };
+  const hero = top.has("hero");
+  const map = top.has("radar");
+  const plan = stagePlan({ width, storm, hero: hero && !failed, rain: rain.known, wet: rain.wet, hours: top.has("hourly") && !failed, map });
+  const alone = !phone && plan.filter((p) => p.row === 1).length === 1;
+
+  const quiet = f ? (
+    hero ? (
+      <QuietHero f={f} now={now} className={cn(alone && "max-w-[38rem]")} />
+    ) : (
+      <QuietWords f={f} now={now} />
+    )
+  ) : failed ? (
+    <div className={cn("grow py-4", PAD)}>
+      <ErrorNote error={error} what="the forecast" />
+    </div>
+  ) : hero ? (
+    <HeroLoading />
+  ) : null;
+
+  const lead = phone ? (
+    storm ? (
+      <div className="on-frame">
+        <OpeningLead model={m} mapped={map} />
+        {failed && quiet}
+      </div>
+    ) : (
+      <Opening model={m} mapped={map}>
+        {quiet}
+      </Opening>
+    )
+  ) : (
+    <div className={cn("flex h-full min-w-0 flex-col", m.tone === "sky" ? "on-sky" : "on-frame")}>
+      <PlaceHeader tone={m.tone} className="bg-transparent!" />
+      <Opening model={m} mapped={map} forecastBelow className="grow bg-transparent!">
+        {quiet}
+      </Opening>
+      {storm && failed && quiet}
+    </div>
+  );
+
+  /** Side padding of a cell of the band: the page's margin at the edges, a gap between two. */
+  const pad = (p: StagePlace) => (phone ? "px-4" : cn(p.col === 1 ? "pl-6" : "pl-0", p.last ? "pr-6" : "pr-10"));
+
+  const body: Record<StageBlock, (p: StagePlace) => React.ReactNode> = {
+    lead: () => lead,
+    tracking: () => (
+      <div className="on-frame">
+        <StormTracking model={m} size="compact" mapped={map} />
+        <CheckLine model={m} className="mx-4" />
+      </div>
+    ),
+    now: (p) =>
+      !f ? (
+        <NowLoading className={cn("pt-[0.8125rem] md:pt-[1.375rem] md:pb-6", pad(p))} />
+      ) : phone ? (
+        <NowLine f={f} now={now} all={!details} className="px-4 pt-[0.8125rem]" />
+      ) : (
+        <NowBlock f={f} now={now} className={cn("pt-[1.375rem] pb-5", pad(p))} />
+      ),
+    facts: (p) => (f ? <QuietFacts f={f} air={air} airFailed={airFailed} now={now} className={cn("pt-3.5 pb-3", pad(p))} /> : <NowLoading className={cn("pt-[1.375rem] pb-6", pad(p))} />),
+    rain: (p) =>
+      !f ? null : phone && !storm && !rain.wet && hero ? (
+        <RainLine f={f} now={now} className="border-t border-line px-4 py-1" />
+      ) : (
+        <div className={cn(phone ? "border-t border-line pt-[1.125rem] pb-2" : cn("pt-[1.1875rem] pb-5", !storm && p.col > 1 && "border-l border-line pl-6!"), pad(p))}>
+          <RainSection f={f} now={now} className={cn(p.last && p.col === 1 && !phone && "max-w-[44rem]")} />
+          {phone && storm && <ForecastSource f={f} now={now} className="mt-1.5" />}
+        </div>
+      ),
+    hours: (p) => {
+      if (phone)
+        return f ? (
+          <HoursSection f={f} now={now} look={storm ? "flat" : "band"} bleed className={storm ? "pt-3 pb-4" : "pt-3.5 pb-3"} />
+        ) : (
+          <div className="px-4 pt-3 pb-4">
+            <Skeleton className={storm ? "h-[5.8125rem]" : "h-[10.75rem]"} />
+          </div>
+        );
+      // The big one beside the opening fills its row; in the band it has the height of the rain beside it.
+      const big = p.row === 1;
+      return (
+        <div className={cn("pt-[1.1875rem]", big ? "h-full px-6 pb-7" : cn("pb-5", pad(p)))}>
+          {f ? <HoursSection f={f} now={now} look={big ? "stage" : "band"} className={big ? "h-full" : undefined} /> : <HoursLoading />}
+        </div>
+      );
+    },
+    map: (p) => (
+      <div className={cn("relative size-full overflow-hidden", phone ? (storm ? "h-[calc(206px+3.25rem)]" : "h-[8.125rem]") : p.row === 1 ? "" : cn("min-h-[18.75rem]", p.row === 2 && "min-h-[16.5rem]", "border-t border-line"))}>
+        <div className="absolute inset-0">
+          <RadarStage model={m} now={now} timeZone={f?.timezone} storm={storm} chips={phone && !storm} spotters={spotters} />
+        </div>
+      </div>
+    ),
+  };
+
+  const cell = (p: StagePlace, content: React.ReactNode, key: string) => (
+    <div
+      key={key}
+      data-block={p.id}
+      className={cn("min-w-0", p.id !== "lead" && "vivid:bg-surface-1", !phone && p.row === 3 && p.id !== "map" && "mx-6 border-t border-line *:px-0! vivid:mx-0 vivid:*:px-6!")}
+      style={phone ? undefined : { gridRow: p.row, gridColumn: `${p.col} / ${p.last ? "-1" : "span 1"}` }}
+    >
+      {content}
+    </div>
+  );
+
+  // Until it's known whether a warning leads, only the lead is there, and the room for the rest: what would have to
+  // move a moment later isn't shown first.
+  const cells = settled
+    ? plan.map((p) => cell(p, p.id === "lead" ? body.lead(p) : <PanelBoundary name={p.id} resetKey={resetKey}>{body[p.id](p)}</PanelBoundary>, p.id))
+    : plan
+        .filter((p) => p.row < 3 || phone)
+        .map((p) =>
+          p.id === "lead"
+            ? cell(p, lead, "lead")
+            : cell(
+                p,
+                <div className={cn("h-full", phone ? "p-4" : "min-h-[16.5rem] p-6")} aria-hidden>
+                  <Skeleton className={phone ? "h-28" : "size-full min-h-[13.5rem]"} />
+                </div>,
+                `${p.id}-room`,
+              ),
+        );
+
+  if (phone) return <div className="flex flex-col">{cells}</div>;
+  return (
+    <div
+      aria-busy={!settled}
+      className={cn("grid [--stage-h:clamp(540px,60svh,760px)] [@media(max-height:499px)]:[--stage-h:calc(100svh-3rem)]", width === "wide" ? "grid-cols-[min(38%,clamp(23.25rem,22vw,30rem))_min(28%,20.5rem)_minmax(0,1fr)]" : "grid-cols-[min(50%,21.25rem)_minmax(0,1fr)]")}
+      style={{ gridTemplateRows: alone ? "auto" : "minmax(var(--stage-h), auto)" }}
+    >
+      {cells}
+    </div>
+  );
+}

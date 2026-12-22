@@ -1,6 +1,6 @@
 "use client";
 
-import { ExternalLink } from "lucide-react";
+import { ChevronDown, CloudRain } from "lucide-react";
 import { useMemo } from "react";
 import { useFloodGauges, useLocalAlerts, useRecentPrecip } from "@/hooks/queries";
 import { useFormat } from "@/hooks/use-format";
@@ -13,9 +13,10 @@ import { eventName } from "@/lib/i18n/nws-events";
 import { useT } from "@/lib/i18n/use-t";
 import { dailyBars, rainTotals } from "@/lib/rainfall";
 import { cn } from "@/lib/utils";
+import { rainToCome } from "@/lib/weather/rain-to-come";
 import { dayFmtIn, untilIn } from "@/lib/weather/view";
 import { Skeleton } from "../ui/misc";
-import { Panel } from "../ui/panel";
+import { Chapter, Fact, Folds, HEAD_LINK, type PanelProps } from "./chapter";
 
 /** NWS hydrograph colours for each flood category (data colouring, not text). */
 const FLOOD_COLOR: Record<FloodCategory, string> = { none: "#2fb344", action: "#f5d90a", minor: "#ff9900", moderate: "#ff2a2a", major: "#cc33ff" };
@@ -29,27 +30,18 @@ function AlertRow({ a, timeZone }: { a: WeatherAlert; timeZone: string }) {
   const until = a.ends ?? a.expires;
   const emergency = a.tags.find((tag) => tag.includes("EMERGENCY"));
   return (
-    <details className="group border-t border-line first:border-t-0">
-      <summary className="flex cursor-pointer list-none items-center gap-2.5 py-2 [&::-webkit-details-marker]:hidden">
+    <details className="group border-b border-line">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2.5 py-2 [&::-webkit-details-marker]:hidden">
         <span aria-hidden className="size-2.5 shrink-0 rounded-[2px]" style={{ background: a.color }} />
         <span className="min-w-0 flex-1">
-          <span className={cn("block truncate text-[13px] font-medium", emergency ? "text-nogo" : "text-ink")}>{emergency ? t(tagLabel(emergency)) : eventName(t.lang, a.event)}</span>
-          <span className="block truncate text-xs text-ink-3">{t("Until {time}", { time: untilIn(timeZone, until, now, t) })}</span>
+          <span className={cn("block text-[0.90625rem] leading-5 font-semibold", emergency ? "text-nogo" : "text-ink")}>{emergency ? t(tagLabel(emergency)) : eventName(t.lang, a.event)}</span>
+          <span className="block note">{t("Until {time}", { time: untilIn(timeZone, until, now, t) })}</span>
         </span>
+        <ChevronDown className="size-[1.125rem] shrink-0 text-ink-2 transition-transform group-open:rotate-180" aria-hidden />
       </summary>
-      <p className="pb-2.5 text-xs leading-relaxed whitespace-pre-line text-ink-2">{a.description}</p>
-      {a.instruction && <p className="pb-2.5 text-xs leading-relaxed font-medium whitespace-pre-line text-ink">{a.instruction}</p>}
+      <p className="pb-2.5 text-[0.84375rem] leading-[1.25rem] whitespace-pre-line text-ink-2">{a.description}</p>
+      {a.instruction && <p className="pb-2.5 text-[0.84375rem] leading-[1.25rem] font-semibold whitespace-pre-line text-ink">{a.instruction}</p>}
     </details>
-  );
-}
-
-function Total({ label, mm, strong }: { label: string; mm: number | null | undefined; strong?: boolean }) {
-  const fmt = useFormat();
-  return (
-    <div className="min-w-0">
-      <p className="label">{label}</p>
-      <p className={cn("mt-0.5 tabular", strong ? "text-lg font-medium text-ink" : "text-[15px] font-medium text-ink")}>{fmt.precip(mm ?? null)}</p>
-    </div>
   );
 }
 
@@ -65,21 +57,21 @@ function GaugeRow({ g }: { g: FloodGauge }) {
   const fc = g.forecast;
   const rising = fc && fc.unit === obs.unit ? fc.value - obs.value : null;
   return (
-    <li className="border-t border-line py-2.5 first:border-t-0">
+    <li className="border-t border-line py-2.5 first:border-t-0 first:pt-0">
       <div className="flex items-baseline justify-between gap-3">
-        <a href={`https://water.noaa.gov/gauges/${g.lid}`} target="_blank" rel="noreferrer" className="min-w-0 truncate text-[13px] font-medium text-ink hover:underline">
+        <a href={`https://water.noaa.gov/gauges/${g.lid}`} target="_blank" rel="noreferrer" className="min-w-0 text-[0.90625rem] leading-5 font-semibold text-ink hover:underline pointer-coarse:py-1.5">
           {g.name}
         </a>
-        <span className="shrink-0 text-[13px] font-medium text-ink tabular">
+        <span className="shrink-0 text-[0.90625rem] leading-5 font-semibold text-ink tabular">
           {obs.value.toFixed(1)} {obs.unit}
         </span>
       </div>
-      <div className="mt-0.5 flex items-baseline justify-between gap-3 text-xs text-ink-3 tabular">
-        <span className="inline-flex min-w-0 items-center gap-1.5">
+      <div className="note mt-0.5 flex flex-wrap items-baseline justify-between gap-x-3 tabular">
+        <span className="inline-flex min-w-0 items-baseline gap-1.5">
           <span aria-hidden className="size-2 shrink-0 rounded-[2px]" style={{ background: FLOOD_COLOR[cat] }} />
-          <span className={cn("truncate", floodRank(cat) >= 2 && "font-medium text-ink")}>{t(FLOOD_LABEL[cat])}</span>
-          <span aria-hidden>·</span>
-          <span className="shrink-0">{fmt.distanceKm(g.distanceKm)}</span>
+          <span>
+            <span className={cn(floodRank(cat) >= 2 && "font-semibold text-ink")}>{t(FLOOD_LABEL[cat])}</span>, {fmt.distanceKm(g.distanceKm)}
+          </span>
         </span>
         {st?.minor != null && <span className="shrink-0">{t("Floods at {stage} {unit}", { stage: st.minor.toFixed(0), unit: g.stageUnit ?? "" })}</span>}
       </div>
@@ -92,12 +84,12 @@ function GaugeRow({ g }: { g: FloodGauge }) {
         </div>
       )}
       {fc && floodRank(fc.category) > floodRank(cat) && (
-        <p className="mt-1 text-xs font-medium text-ink">
+        <p className="note mt-1 font-semibold text-ink">
           {t("Forecast to reach {value} {unit} ({category})", { value: fc.value.toFixed(1), unit: fc.unit, category: t(FLOOD_LABEL[fc.category]).toLowerCase() })}
         </p>
       )}
       {fc && floodRank(fc.category) <= floodRank(cat) && rising != null && Math.abs(rising) >= 0.5 && (
-        <p className="mt-1 text-xs text-ink-3 tabular">
+        <p className="note mt-1 tabular">
           {rising > 0
             ? t("Forecast to rise to {value} {unit}", { value: fc.value.toFixed(1), unit: fc.unit })
             : t("Forecast to fall to {value} {unit}", { value: fc.value.toFixed(1), unit: fc.unit })}
@@ -111,7 +103,7 @@ function GaugeRow({ g }: { g: FloodGauge }) {
  * Rain that has fallen and is on the way, flood alerts, and NWS river gauges
  * with their flood stages.
  */
-export function RainfallPanel({ f, now, className }: { f: Forecast; now: number; className?: string }) {
+export function RainfallPanel({ f, now, className, fold }: PanelProps & { f: Forecast; now: number }) {
   const t = useT();
   const fmt = useFormat();
   const recent = useRecentPrecip();
@@ -128,10 +120,44 @@ export function RainfallPanel({ f, now, className }: { f: Forecast; now: number;
     t(future ? "{date}: {amount} (forecast)" : "{date}: {amount}", { date: dateFmt.format(time), amount: fmt.precip(mm) });
   const g = gauges.data;
 
+  const toCome = rainToCome(f, now);
+  const none = totals?.today != null && fmt.precip(totals.today) === fmt.precip(0);
+  const flooding = g && g.flooding > 0 ? t.plural(g.total, "{flooding} of {n} gauge flooding", "{flooding} of {n} gauges flooding", { flooding: g.flooding }) : null;
+  const name = t("Rainfall and flooding");
+  const title = floodAlerts.length || totals?.today == null ? name : none ? t("No rain so far today") : t("{amount} of rain so far today", { amount: fmt.precip(totals.today) });
+  const lastRain =
+    totals &&
+    (totals.dryDays == null
+      ? t("No day with 1 mm or more in the past month.")
+      : totals.dryDays === 0
+        ? t("Rain has fallen today.")
+        : totals.dryDays === 1
+          ? t("Last rain (1 mm or more) was yesterday.")
+          : t("Last rain (1 mm or more) was {n} days ago.", { n: totals.dryDays }));
+  const still = toCome != null ? t("{amount} still to come", { amount: fmt.precip(toCome) }) : null;
+
   return (
-    <Panel title={t("Rainfall and flooding")} subtitle={t("Totals estimated from weather models; river levels from NOAA gauges")} className={className}>
+    <Chapter
+      name={name}
+      title={fold ? name : title}
+      subtitle={t("Estimated from weather models")}
+      className={className}
+      fold={fold}
+      icon={CloudRain}
+      line={
+        floodAlerts[0]
+          ? eventName(t.lang, floodAlerts[0].event)
+          : flooding
+            ? flooding
+            : totals?.today != null
+              ? [t("{amount} so far today", { amount: fmt.precip(totals.today) }), still].filter(Boolean).join(", ")
+              : recent.isError
+                ? t("Rain totals are unavailable right now.")
+                : t("Loading…")
+      }
+    >
       {floodAlerts.length > 0 && (
-        <div className="mb-4 rounded-[var(--radius-control)] border border-line px-3">
+        <div className="mb-4 border-t border-line">
           {floodAlerts.map((a) => (
             <AlertRow key={a.id} a={a} timeZone={f.timezone} />
           ))}
@@ -140,43 +166,35 @@ export function RainfallPanel({ f, now, className }: { f: Forecast; now: number;
 
       {!totals ? (
         recent.isError ? (
-          <p className="text-xs text-ink-3">{t("Rain totals are unavailable right now.")}</p>
+          <p className="note">{t("Rain totals are unavailable right now.")}</p>
         ) : (
-          <div className="grid grid-cols-3 gap-3" aria-busy="true">
-            <Skeleton className="h-11" />
-            <Skeleton className="h-11" />
-            <Skeleton className="h-11" />
+          <div className="grid grid-cols-4 gap-4" aria-busy="true">
+            {[0, 1, 2, 3].map((i) => (
+              <Skeleton key={i} className="h-16" />
+            ))}
           </div>
         )
       ) : (
         <>
-          <div className="grid grid-cols-3 gap-x-4 gap-y-3 sm:grid-cols-6 lg:grid-cols-3 xl:grid-cols-6">
-            <Total label={t("Today so far")} mm={totals.today} strong />
-            <Total label={t("Past 24 h")} mm={totals.last24h} strong />
-            <Total label={t("Past 7 days")} mm={totals.last7d} strong />
-            <Total label={t("Past hour")} mm={totals.lastHour} />
-            <Total label={t("Next 24 h")} mm={totals.next24h} />
-            <Total label={t("Next 3 days")} mm={totals.next72h} />
+          <div className="@container">
+            <div className="grid grid-cols-2 gap-x-4 gap-y-3.5 @min-[24rem]:grid-cols-4">
+              <Fact label={t("Today so far")} value={fmt.precip(totals.today, false)} sub={`${t("Past hour")} ${fmt.precip(totals.lastHour, false)}`} />
+              <Fact label={t("Past 7 days")} value={fmt.precip(totals.last7d, false)} sub={`${t("Past 24 h")} ${fmt.precip(totals.last24h, false)}`} />
+              <Fact label={t("Still to come")} value={fmt.precip(toCome, false)} sub={`${t("Next 24 h")} ${fmt.precip(totals.next24h, false)}`} />
+              <Fact label={t("Next 3 days")} value={fmt.precip(totals.next72h, false)} sub={fmt.units.precip === "in" ? t("all in inches") : t("all in mm")} />
+            </div>
           </div>
-          <p className="mt-2 text-xs text-ink-3">
-            {totals.dryDays == null
-              ? t("No day with 1 mm or more in the past month.")
-              : totals.dryDays === 0
-                ? t("Rain has fallen today.")
-                : totals.dryDays === 1
-                  ? t("Last rain (1 mm or more) was yesterday.")
-                  : t("Last rain (1 mm or more) was {n} days ago.", { n: totals.dryDays })}
-          </p>
 
           {bars.length > 0 && (
-            <ol className="mt-3 flex h-24 items-end gap-[3px] border-t border-line pt-3" aria-label={t("Daily rainfall, past two weeks and next days")}>
+            <ol className="mt-5 flex h-[6.75rem] items-end" aria-label={t("Daily rainfall, past two weeks and next days")}>
               {bars.map((b) => (
-                <li key={b.time} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1" title={barText(b.time, b.mm, b.future)}>
-                  <span
-                    className={cn("w-full rounded-t-[2px]", b.future ? "bg-accent/40" : "bg-accent", b.today && "outline outline-1 outline-offset-1 outline-ink-3")}
-                    style={{ height: `${b.mm > 0 ? Math.max(4, (b.mm / maxBar) * 100) : 1.5}%` }}
-                  />
-                  <span className={cn("text-[10px] leading-none tabular", b.today ? "font-semibold text-ink" : "text-ink-3")}>{dayFmt.format(b.time)}</span>
+                <li key={b.time} className="flex h-full min-w-0 flex-1 flex-col items-center text-center" title={barText(b.time, b.mm, b.future)}>
+                  <span className="flex w-full grow items-end border-b border-line-strong px-[2px]">
+                    <span className={cn("w-full rounded-t-[2px] bg-(--rain)", b.future && "opacity-50")} style={{ height: b.mm > 0 ? `${Math.max(4, (b.mm / maxBar) * 100)}%` : "2px" }} />
+                  </span>
+                  <span aria-hidden className={cn("pt-1 text-[0.8125rem] leading-[1.125rem]", b.today ? "font-bold text-ink" : "text-ink-2")}>
+                    {dayFmt.format(b.time)}
+                  </span>
                   <span className="sr-only">{barText(b.time, b.mm, b.future)}</span>
                 </li>
               ))}
@@ -184,35 +202,46 @@ export function RainfallPanel({ f, now, className }: { f: Forecast; now: number;
           )}
         </>
       )}
+      {(lastRain || g) && (
+        <p className="note mt-3">
+          {lastRain} {g && g.total > 0 && !flooding && t("No flooding on the rivers nearby.")}
+        </p>
+      )}
 
       {/* River gauges: US only; hidden when none report within range (or the service is down). */}
-      {(gauges.isLoading || (g && g.total > 0)) && (
-        <div className="mt-4 border-t border-line pt-3">
-          <div className="flex items-baseline justify-between gap-3">
-            <p className="label">{t("Rivers and streams")}</p>
-            {g && (
-              <p className={cn("text-xs tabular", g.flooding > 0 ? "font-medium text-nogo" : "text-ink-3")}>
-                {g.flooding > 0
-                  ? t.plural(g.total, "{flooding} of {n} gauge flooding", "{flooding} of {n} gauges flooding", { flooding: g.flooding })
-                  : t.plural(g.total, "{n} gauge, none flooding", "{n} gauges, none flooding")}
-              </p>
-            )}
-          </div>
-          {!g ? (
-            <Skeleton className="mt-2 h-16" />
-          ) : (
-            <ul className="mt-1">
-              {g.gauges.map((x) => (
-                <GaugeRow key={x.lid} g={x} />
-              ))}
-            </ul>
-          )}
-          <a href="https://water.noaa.gov/" target="_blank" rel="noreferrer" className="mt-2 inline-flex items-center gap-1 text-xs text-ink-3 hover:text-ink hover:underline">
-            National Water Prediction Service
-            <ExternalLink className="size-3" aria-hidden />
-          </a>
-        </div>
+      {gauges.isLoading && <Skeleton className="mt-3 h-11" />}
+      {g && g.total > 0 && (
+        <Folds
+          // Water over the banks is news: open from the start.
+          key={flooding ? "flooding" : "calm"}
+          className="mt-3"
+          items={[
+            {
+              id: "rivers",
+              open: !!flooding,
+              label: (
+                <>
+                  {t("Rivers and streams")},{" "}
+                  <span className={flooding ? "font-semibold text-nogo" : "font-normal text-ink-2"}>{flooding ?? t.plural(g.total, "{n} gauge, none flooding", "{n} gauges, none flooding")}</span>
+                </>
+              ),
+              body: (
+                <>
+                  <ul>
+                    {g.gauges.map((x) => (
+                      <GaugeRow key={x.lid} g={x} />
+                    ))}
+                  </ul>
+                  <p className="note mt-1">{t("River levels from NOAA gauges.")}</p>
+                  <a href="https://water.noaa.gov/" target="_blank" rel="noreferrer" className={cn(HEAD_LINK, "mt-1 pointer-coarse:my-0")}>
+                    National Water Prediction Service
+                  </a>
+                </>
+              ),
+            },
+          ]}
+        />
       )}
-    </Panel>
+    </Chapter>
   );
 }

@@ -1,0 +1,179 @@
+"use client";
+
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import type { Forecast } from "@/lib/api/open-meteo";
+import { useFormat } from "@/hooks/use-format";
+import { monotonePath, segments } from "@/lib/charts";
+import { useT } from "@/lib/i18n/use-t";
+import { cn } from "@/lib/utils";
+import { hourMarks } from "@/lib/weather/hour-marks";
+import { fmtIn, hourRange, pick } from "@/lib/weather/view";
+import { describeCode, iconName } from "@/lib/weather/wmo";
+import { WeatherIcon } from "../ui/weather-icon";
+
+/** As many hours as there are in "the next 24 hours", this one included. */
+const HOURS = 25;
+/** Chances from here on are worth a figure. */
+const SOME_CHANCE = 20;
+
+/** Tracks whether a horizontal scroller is at either end (for the paging buttons). */
+function useScrollEdges<T extends HTMLElement>() {
+  const ref = useRef<T>(null);
+  const [edges, setEdges] = useState({ start: true, end: false });
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const update = () => {
+      const start = el.scrollLeft <= 1;
+      const end = el.scrollLeft >= el.scrollWidth - el.clientWidth - 1;
+      setEdges((prev) => (prev.start === start && prev.end === end ? prev : { start, end }));
+    };
+    el.addEventListener("scroll", update, { passive: true });
+    // Also delivers the initial measurement.
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => {
+      el.removeEventListener("scroll", update);
+      ro.disconnect();
+    };
+  }, []);
+  return [ref, edges] as const;
+}
+
+const ARROW =
+  "grid size-[2.125rem] place-items-center rounded-[var(--radius-control)] border border-line text-ink-2 transition-colors hover:border-line-strong hover:text-ink disabled:pointer-events-none disabled:opacity-40 pointer-coarse:size-11";
+
+/**
+ * The next 24 hours in one drawing: time, sky, chance of rain and the
+ * temperature on one curve, every hour the same width. A list for screen
+ * readers, a strip to swipe or scroll with the arrow keys, and buttons that
+ * turn a page for the mouse.
+ *
+ *  - `band`: beside the rain, under the storm map
+ *  - `stage`: the big one of a quiet day: the space under the curve is filled, and the warmest hours and sunset are marked
+ *  - `flat`: no curve, the temperatures in a row (a phone under a warning)
+ */
+export function HoursChart({ f, now, look = "band", className, heading, bleed }: { f: Forecast; now: number; look?: "band" | "stage" | "flat"; className?: string; heading: React.ReactNode; /** The strip runs to the edges of a phone's screen. */ bleed?: boolean }) {
+  const t = useT();
+  const fmt = useFormat();
+  const { idx } = hourRange(f, now, HOURS);
+  const hourFmt = fmtIn(f.timezone, { hour: "numeric" }, t.locale);
+  const [strip, edges] = useScrollEdges<HTMLDivElement>();
+  const temps = pick(f.hourly.temp, idx);
+  const known = temps.filter((v): v is number => v != null && Number.isFinite(v));
+  const max = Math.max(...known);
+  const span = known.length ? Math.max(max - Math.min(...known), 3) : 1;
+  /** 0 at the top of the curve's space, 1 at its bottom. */
+  const y = (v: number) => (max - v) / span;
+  const runs = look === "flat" ? [] : segments(idx.map((_, k) => k), temps, (k) => k * 100 + 50, (v) => y(v) * 1000);
+  const marks = look === "stage" ? hourMarks(f, now, idx, { t, units: fmt.units }) : [];
+
+  const page = (dir: 1 | -1) => {
+    const el = strip.current;
+    if (!el) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.scrollBy({ left: dir * el.clientWidth * 0.8, behavior: reduce ? "auto" : "smooth" });
+  };
+
+  return (
+    <div className={cn("flex min-w-0 flex-col", className)}>
+      <div className={cn("mb-3 flex min-h-6 items-center gap-2 md:mb-5", look === "stage" && "md:mb-[1.375rem]", bleed && "px-4")}>
+        <div className="min-w-0 flex-1">{heading}</div>
+        {!(edges.start && edges.end) && (
+          <div className="-my-1.5 hidden shrink-0 gap-2 pointer-fine:flex print:hidden">
+            <button type="button" className={ARROW} aria-label={t("Earlier hours")} title={t("Earlier hours")} disabled={edges.start} onClick={() => page(-1)}>
+              <ChevronLeft className="size-[1.125rem]" aria-hidden />
+            </button>
+            <button type="button" className={ARROW} aria-label={t("Later hours")} title={t("Later hours")} disabled={edges.end} onClick={() => page(1)}>
+              <ChevronRight className="size-[1.125rem]" aria-hidden />
+            </button>
+          </div>
+        )}
+      </div>
+      <div
+        ref={strip}
+        role="group"
+        aria-label={t("Hourly forecast")}
+        tabIndex={0}
+        // Keyboard-scrollable; the focus ring inside, or the scroller would cut it off.
+        style={{ outlineOffset: -2 }}
+        className={cn(
+          "no-scrollbar relative min-h-0 grow snap-x overflow-x-auto overflow-y-hidden overscroll-x-contain",
+          look === "flat" ? "h-[5.8125rem] grow-0" : look === "band" ? "h-[12.25rem] [--bot:1rem] [--top:6.25rem] max-md:h-[10.75rem] max-md:[--bot:1.125rem] max-md:[--top:5.5rem]" : "[--bot:7.625rem] [--top:7.25rem]",
+        )}
+      >
+        <div className="relative flex h-full w-max min-w-full [--hw:3.0375rem] max-md:[--hw:3.375rem]" style={{ minWidth: `max(100%, calc(var(--hw) * ${idx.length}))` }}>
+          {runs.length > 0 && (
+            <svg
+              aria-hidden
+              className="pointer-events-none absolute inset-x-0 top-(--top) h-[calc(100%-var(--top)-var(--bot))] w-full overflow-visible"
+              viewBox={`0 0 ${idx.length * 100} 1000`}
+              preserveAspectRatio="none"
+            >
+              {look === "stage" &&
+                runs.map((r, i) => (
+                  <path key={i} d={`${monotonePath(r)}L${r.at(-1)!.x},2000L${r[0]!.x},2000Z`} fill="var(--color-surface-2)" />
+                ))}
+              {runs.map((r, i) => (
+                <path key={i} d={monotonePath(r)} fill="none" stroke="var(--color-ink)" strokeWidth={2.6} strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+              ))}
+            </svg>
+          )}
+          {marks.map((m) => (
+            <div
+              key={m.id}
+              aria-hidden
+              className="pointer-events-none absolute bottom-0 flex w-px flex-col items-center"
+              style={{ left: `${((m.at + 0.5) / idx.length) * 100}%`, top: `calc(var(--top) + (100% - var(--top) - var(--bot)) * ${y(m.temp).toFixed(4)} + 0.875rem)` }}
+            >
+              <span className="min-h-0 w-px grow bg-line-strong" />
+              <span className="py-1 text-[0.84375rem] leading-[1.125rem] whitespace-nowrap text-ink-2">{m.text}</span>
+            </div>
+          ))}
+          <ol className="flex h-full w-full" aria-label={t("Hourly forecast")}>
+            {idx.map((i, k) => {
+              const pop = f.hourly.precipProb[i] ?? 0;
+              const temp = f.hourly.temp[i];
+              const sky = t(describeCode(f.hourly.code[i]).label);
+              const time = hourFmt.format(f.hourly.time[i]! * 1000);
+              const chance = pop >= SOME_CHANCE ? `${pop}% ${t("chance of precipitation")}` : null;
+              const plotted = look !== "flat" && temp != null;
+              return (
+                <li key={i} title={[time, fmt.temp(temp), sky, chance].filter(Boolean).join(", ")} className="relative flex h-full w-(--hw) shrink-0 grow snap-start flex-col items-center text-center whitespace-nowrap">
+                  <span className={cn("text-[0.8125rem] leading-4 tabular", k === 0 ? "font-semibold text-ink" : "text-ink-2")}>{k === 0 ? t("Now") : time}</span>
+                  <WeatherIcon name={iconName(f.hourly.code[i], f.hourly.isDay[i] === 1)} size={look === "stage" ? 40 : 36} fluid animated={false} className={cn("mt-1", look === "stage" ? "w-[2.5rem]" : "w-[2.25rem]")} />
+                  <span className="sr-only">{sky}, </span>
+                  {plotted && (
+                    <span
+                      aria-hidden
+                      className={cn("absolute left-1/2 -translate-1/2 rounded-full", k === 0 ? "size-[0.625rem] bg-ink" : "size-[0.5rem] border-2 border-ink bg-surface-1")}
+                      style={{ top: `calc(var(--top) + (100% - var(--top) - var(--bot)) * ${y(temp).toFixed(4)})` }}
+                    />
+                  )}
+                  <span
+                    className={cn(
+                      "leading-5 font-[650] text-ink tabular",
+                      plotted ? "absolute left-1/2 -translate-x-1/2 -translate-y-full pb-[0.5rem]" : "order-3 mt-auto",
+                      look === "stage" || k === 0 || look === "flat" ? "text-base" : "text-[0.9375rem]",
+                    )}
+                    style={plotted ? { top: `calc(var(--top) + (100% - var(--top) - var(--bot)) * ${y(temp).toFixed(4)})` } : undefined}
+                  >
+                    {fmt.temp(temp)}
+                  </span>
+                  <span className="order-2 text-[0.8125rem] leading-4 font-semibold text-[color:var(--rain)] tabular">
+                    {pop >= SOME_CHANCE ? (
+                      <>
+                        {pop}%<span className="sr-only"> {t("chance of precipitation")}</span>
+                      </>
+                    ) : null}
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
+        </div>
+      </div>
+    </div>
+  );
+}

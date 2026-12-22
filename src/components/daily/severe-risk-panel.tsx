@@ -1,6 +1,5 @@
 "use client";
 
-import { Map as MapIcon } from "lucide-react";
 import { useMemo } from "react";
 import { useOutlook } from "@/hooks/queries";
 import { useNow } from "@/hooks/use-now";
@@ -10,12 +9,12 @@ import { geometryContains, type LatLon } from "@/lib/geo";
 import type { Translator } from "@/lib/i18n/core";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
+import { oneStop } from "@/lib/weather/say-time";
 import { clockIn, fmtIn } from "@/lib/weather/view";
 import { useAppStore } from "@/store/app-store";
 import { HATCH_SWATCH } from "../radar/outlook-legend";
-import { Button } from "../ui/button";
-import { Skeleton, Stat } from "../ui/misc";
-import { Panel } from "../ui/panel";
+import { Skeleton } from "../ui/misc";
+import { Chapter, Fact, HEAD_LINK } from "./chapter";
 
 const HAZARDS: { kind: SpcHazard; label: string }[] = [
   { kind: "tornado", label: "Tornado" },
@@ -120,15 +119,15 @@ export function SevereRiskPanel({ className, timeZone }: { className?: string; t
   const loading = [categorical, tornado, hail, wind].some((q) => q.data === undefined && !q.isError);
   if (loading)
     return (
-      <Panel title={t("Severe weather outlook")} subtitle={t("SPC Day 1")} aria-busy="true" className={className}>
-        <Skeleton className="h-5 w-48" />
-        <Skeleton className="mt-3 h-1.5 w-full" />
+      <Chapter name={t("Severe weather outlook")} aria-busy="true" className={className}>
+        <Skeleton className="h-7 w-52 max-w-full" />
+        <Skeleton className="mt-3 h-2 w-full" />
         <div className="mt-4 grid grid-cols-3 gap-3">
-          <Skeleton className="h-11" />
-          <Skeleton className="h-11" />
-          <Skeleton className="h-11" />
+          <Skeleton className="h-12" />
+          <Skeleton className="h-12" />
+          <Skeleton className="h-12" />
         </div>
-      </Panel>
+      </Chapter>
     );
 
   const { level, hazards, expires } = risk;
@@ -154,46 +153,44 @@ export function SevereRiskPanel({ className, timeZone }: { className?: string; t
   const until = expires ? untilLabel(expires, now, timeZone, t) : null;
 
   return (
-    <Panel
+    <Chapter
+      name={t("Severe weather outlook")}
       className={className}
-      title={t("Severe weather outlook")}
-      subtitle={until ? t("SPC Day 1, valid until {time}", { time: until }) : t("SPC Day 1")}
       action={
-        <Button
-          size="sm"
+        <button
+          type="button"
+          className={HEAD_LINK}
           onClick={() => {
             setRadar({ showOutlook: true, outlookKind: target });
             setMode("severe");
           }}
         >
-          <MapIcon className="size-3.5" aria-hidden />
           {t("Show on map")}
-        </Button>
+        </button>
       }
     >
-      <p className="text-lg font-medium text-ink">
+      <p className="text-[1.4375rem] leading-[1.8125rem] font-[650] tracking-[-0.018em] text-ink">
         {headline}
-        {levelNum > 0 && <span className="font-normal text-ink-3">{t(", level {n} of 5", { n: levelNum })}</span>}
+        {levelNum > 0 && (
+          <span className="text-[0.9375rem] font-normal tracking-normal text-ink-2">
+            <span className="sr-only">,</span> {t("level {n} of 5", { n: levelNum })}
+          </span>
+        )}
       </p>
       {/* Five steps, each in SPC's colour for that level; unreached steps stay neutral. */}
-      <div role="meter" aria-label={t("SPC risk level")} aria-valuenow={levelNum} aria-valuemin={0} aria-valuemax={5} aria-valuetext={headline} className="mt-2 grid grid-cols-5 gap-1">
+      <div role="meter" aria-label={t("SPC risk level")} aria-valuenow={levelNum} aria-valuemin={0} aria-valuemax={5} aria-valuetext={headline} className="mt-3 mb-4 grid grid-cols-5 gap-[3px]">
         {LEVELS.map((c, i) => (
-          <span
-            key={c}
-            aria-hidden
-            className={cn("h-1.5 rounded-[2px]", i >= levelNum && "bg-surface-3")}
-            style={i < levelNum ? { background: SPC_CATEGORICAL[c].fill } : undefined}
-          />
+          <span key={c} aria-hidden className={cn("h-2 rounded-[2px]", i >= levelNum && "bg-surface-3")} style={i < levelNum ? { background: SPC_CATEGORICAL[c].fill } : undefined} />
         ))}
       </div>
 
-      <div className="mt-4 grid grid-cols-3 gap-3 border-t border-line pt-3">
+      <div className="mb-3 grid grid-cols-3 gap-3">
         {HAZARDS.map(({ kind, label }) => {
           const h = hazards[kind];
           const failed = !h && byHazard[kind].isError;
           const floor = SPC_PROB_STEPS[kind][0]!;
           return (
-            <Stat
+            <Fact
               key={kind}
               label={t(label)}
               value={
@@ -201,8 +198,7 @@ export function SevereRiskPanel({ className, timeZone }: { className?: string; t
                   "—"
                 ) : h.pct > 0 ? (
                   <span className="inline-flex items-center gap-1.5">
-                    {h.fill && <span aria-hidden className="size-2 shrink-0 rounded-[2px]" style={{ background: h.fill }} />}
-                    {h.pct}%
+                    {h.pct}%{h.fill && <span aria-hidden className="size-2 shrink-0 rounded-[2px]" style={{ background: h.fill }} />}
                   </span>
                 ) : (
                   `<${floor}%`
@@ -212,11 +208,8 @@ export function SevereRiskPanel({ className, timeZone }: { className?: string; t
                 failed ? (
                   t("Unavailable")
                 ) : h?.significant ? (
-                  <span
-                    className="inline-flex items-center gap-1 rounded-[4px] border border-line px-1.5 py-px text-[11px] font-medium text-ink-2"
-                    title={t(h.significant.properties.name)}
-                  >
-                    <span aria-hidden className="size-2 shrink-0 rounded-[1px]" style={HATCH_SWATCH} />
+                  <span className="inline-flex items-center gap-1.5 font-medium text-ink" title={t(h.significant.properties.name)}>
+                    <span aria-hidden className="size-2.5 shrink-0 rounded-[1px]" style={HATCH_SWATCH} />
                     <span aria-hidden>{t("Significant")}</span>
                     <span className="sr-only">{t(h.significant.properties.name)}</span>
                   </span>
@@ -226,7 +219,9 @@ export function SevereRiskPanel({ className, timeZone }: { className?: string; t
           );
         })}
       </div>
-      <p className="mt-3 text-xs text-ink-3">{t("Chance of each hazard within 25 miles of this location.")}</p>
-    </Panel>
+      <p className="note">
+        {t("Chance of each hazard within 25 miles of this location.")} {until ? oneStop(t("SPC Day 1, valid until {time}.", { time: until })) : t("SPC Day 1.")}
+      </p>
+    </Chapter>
   );
 }

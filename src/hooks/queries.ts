@@ -516,7 +516,7 @@ export function useMpingEnabled(enabled: boolean) {
   });
 }
 
-export function useFeed(params: Record<string, string>) {
+export function useFeed(params: Record<string, string>, enabled = true) {
   return useInfiniteQuery({
     queryKey: qk.posts(params),
     queryFn: ({ pageParam, signal }) =>
@@ -525,7 +525,7 @@ export function useFeed(params: Record<string, string>) {
       }),
     initialPageParam: "" as string,
     getNextPageParam: (last) => last.nextCursor ?? undefined,
-    enabled: COMMUNITY_ENABLED,
+    enabled: COMMUNITY_ENABLED && enabled,
     staleTime: 30_000,
   });
 }

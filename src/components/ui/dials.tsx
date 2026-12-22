@@ -1,10 +1,28 @@
 import { compassPoint } from "@/lib/geo";
 import { useT } from "@/lib/i18n/use-t";
 
-/** Wind compass: the arrow points where the wind is blowing *to*. */
-export function WindCompass({ dirDeg, size = 108, label }: { dirDeg: number | null; size?: number; label: string }) {
+/** Wind compass: the arrow points where the wind is blowing *to*. `plain`: a ring with the four letters, without the scale. */
+export function WindCompass({ dirDeg, size = 108, label, plain = false }: { dirDeg: number | null; size?: number; label: string; plain?: boolean }) {
   const t = useT();
   const r = size / 2;
+  if (plain)
+    return (
+      <svg width={size} height={size} viewBox="-42 -42 84 84" role="img" aria-label={label} className="shrink-0">
+        <circle r={40.8} fill="none" stroke="var(--color-line-strong)" strokeWidth={2} />
+        {(["N", "E", "S", "W"] as const).map((c, i) => (
+          <text key={c} x={[0, 32, 0, -32][i]} y={[-31, 0, 31, 0][i]} dy="0.36em" textAnchor="middle" fill="var(--color-ink-2)" fontSize={12.5} fontWeight={600} aria-hidden>
+            {t(c)}
+          </text>
+        ))}
+        {dirDeg != null && (
+          <g transform={`rotate(${(dirDeg + 180) % 360})`} stroke="var(--color-ink)" fill="var(--color-ink)">
+            <line y1={18} y2={-10} strokeWidth={3} />
+            <path d="M0,-20L6.6,-7.5L-6.6,-7.5Z" strokeWidth={1.5} strokeLinejoin="round" />
+            <circle cy={18} r={4.6} stroke="none" />
+          </g>
+        )}
+      </svg>
+    );
   return (
     <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label={label}>
       <circle cx={r} cy={r} r={r - 2} fill="none" stroke="var(--color-grid)" strokeWidth={1} />

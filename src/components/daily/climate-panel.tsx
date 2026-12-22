@@ -1,5 +1,6 @@
 "use client";
 
+import { Thermometer } from "lucide-react";
 import { useClimate, useRecentPrecip } from "@/hooks/queries";
 import { useFormat } from "@/hooks/use-format";
 import type { Forecast } from "@/lib/api/open-meteo";
@@ -9,8 +10,8 @@ import { isoDateIn, normalPrecipOver, normalPrecipToDate, slotOf, type ClimateTa
 import { rainTotals } from "@/lib/rainfall";
 import { cn } from "@/lib/utils";
 import { dayFmtIn, todayIndex } from "@/lib/weather/view";
-import { Skeleton, Stat } from "../ui/misc";
-import { Panel } from "../ui/panel";
+import { Skeleton } from "../ui/misc";
+import { Chapter, Fact, Folds, type PanelProps } from "./chapter";
 
 function headline(diffC: number | null, unit: "F" | "C", t: Translator) {
   if (diffC == null) return null;
@@ -41,25 +42,27 @@ function DepartureStrip({ f, c, now }: { f: Forecast; c: ClimateTable; now: numb
     const normal = c.hi[slotOf(isoDateIn(time + 12 * 3_600_000, f.timezone))];
     days.push({ t: time, diff: hi != null && normal != null ? hi - normal : null, today: i === di });
   }
-  const span = Math.max(4, ...days.map((d) => Math.abs(d.diff ?? 0)));
+  const up = Math.max(0, ...days.map((d) => d.diff ?? 0));
+  const down = Math.max(0, ...days.map((d) => -(d.diff ?? 0)));
+  const span = Math.max(4, up + down);
   return (
-    <ol className="mt-4 grid grid-cols-7 gap-1 border-t border-line pt-3" aria-label={t("Forecast highs compared with normal, next 7 days")}>
+    <ol className="mt-5 grid grid-cols-7 text-[0.8125rem] leading-[1.125rem]" aria-label={t("Forecast highs compared with normal, next 7 days")}>
       {days.map((d) => {
-        const h = d.diff == null ? 0 : (Math.abs(d.diff) / span) * 100;
+        const h = d.diff == null ? 0 : Math.max(0.03, Math.abs(d.diff) / span);
         return (
-          <li key={d.t} className="flex min-w-0 flex-col items-center gap-1">
-            <span className={cn("text-[11px] tabular", d.today ? "font-semibold text-ink" : "text-ink-3")}>{d.today ? t("Today") : dayFmt.format(d.t)}</span>
-            {/* Upper half: warmer than normal; lower half: cooler. */}
-            <div className="relative h-14 w-3" aria-hidden>
-              <span className="absolute inset-x-0 top-1/2 h-px bg-line-strong" />
+          <li key={d.t} className="flex min-w-0 flex-col items-center text-center">
+            {/* Over the line: warmer than normal; under it: cooler. The line is where the days need it. */}
+            <div className="relative h-14 w-full" aria-hidden>
+              <span className="absolute inset-x-0 h-px bg-line-strong" style={{ top: `${(up / span) * 100}%` }} />
               {d.diff != null && (
                 <span
-                  className={cn("absolute inset-x-0 rounded-[2px]", d.diff >= 0 ? "bottom-1/2 bg-nogo" : "top-1/2 bg-accent")}
-                  style={{ height: `${Math.max(4, h / 2)}%` }}
+                  className={cn("absolute left-1/2 w-[1.625rem] -translate-x-1/2 rounded-[2px]", d.diff >= 0 ? "bg-(--warm)" : "bg-(--rain)")}
+                  style={d.diff >= 0 ? { bottom: `${(1 - up / span) * 100}%`, height: `${h * 100}%` } : { top: `${(up / span) * 100}%`, height: `${h * 100}%` }}
                 />
               )}
             </div>
-            <span className="text-[11px] text-ink-2 tabular">{fmt.tempDelta(d.diff)}</span>
+            <span className={cn("mt-1.5 max-w-full truncate", d.today ? "text-ink" : "text-ink-2")}>{d.today ? t("Today") : dayFmt.format(d.t)}</span>
+            <span className="font-semibold text-ink tabular">{fmt.tempDelta(d.diff)}</span>
           </li>
         );
       })}
@@ -71,7 +74,7 @@ function DepartureStrip({ f, c, now }: { f: Forecast; c: ClimateTable; now: numb
  * How today compares with the climate: departure from normal, the records
  * for the date, this month's rain against normal and the week ahead.
  */
-export function ClimatePanel({ f, now, className }: { f: Forecast; now: number; className?: string }) {
+export function ClimatePanel({ f, now, className, fold }: PanelProps & { f: Forecast; now: number }) {
   const t = useT();
   const fmt = useFormat();
   const unit = fmt.units.temp;
@@ -81,15 +84,14 @@ export function ClimatePanel({ f, now, className }: { f: Forecast; now: number; 
   if (q.isError && !c) return null;
   if (!c)
     return (
-      <Panel title={t("Compared with normal")} aria-busy="true" className={className}>
-        <Skeleton className="h-5 w-3/4" />
-        <div className="mt-4 grid grid-cols-2 gap-3">
-          <Skeleton className="h-11" />
-          <Skeleton className="h-11" />
-          <Skeleton className="h-11" />
-          <Skeleton className="h-11" />
+      <Chapter name={t("Compared with normal")} aria-busy="true" className={className} fold={fold} icon={Thermometer} line={t("Loading…")}>
+        <div className="grid grid-cols-2 gap-4 @min-[26rem]:grid-cols-4">
+          {[0, 1, 2, 3].map((i) => (
+            <Skeleton key={i} className="h-16" />
+          ))}
         </div>
-      </Panel>
+        <Skeleton className="mt-5 h-24" />
+      </Chapter>
     );
 
   const di = todayIndex(f, now);
@@ -114,13 +116,24 @@ export function ClimatePanel({ f, now, className }: { f: Forecast; now: number; 
   const d30Pct = pct(totals?.last30d, normal30);
   const monthName = dayFmtIn(f.timezone, { month: "long" }, t.locale).format(now);
   const norm = (value: string) => t("Normal {value}", { value });
+  const words = headline(diff, unit, t);
+  /** "April rain 0.50 in, 19% of normal." */
+  const amount = (label: string, mm: number | null | undefined, p: number | null) => `${label} ${fmt.precip(mm)}${p != null ? `, ${t("{pct}% of normal", { pct: p })}` : ""}.`;
 
   return (
-    <Panel title={t("Compared with normal")} subtitle={t("Climate for {date}", { date: dateLabel })} className={className}>
-      <p className="text-lg font-medium text-ink">{headline(diff, unit, t) ?? t("Normals unavailable for today")}</p>
+    <Chapter
+      name={t("Compared with normal")}
+      title={words ?? undefined}
+      subtitle={dateLabel}
+      className={className}
+      fold={fold}
+      icon={Thermometer}
+      line={hi != null && nHi != null ? t("High {temp}, normal {normal} for {date}", { temp: fmt.temp(hi), normal: fmt.temp(nHi), date: dateLabel }) : t("Normals unavailable for today")}
+    >
+      {!words && <p className="mb-3 text-[0.90625rem] text-ink-2">{t("Normals unavailable for today")}</p>}
       {(nearHi || nearLo) && (
-        <p className="mt-1.5 inline-flex items-center gap-1.5 rounded-[4px] border border-caution/40 bg-caution/10 px-2 py-0.5 text-xs font-medium text-ink">
-          <span aria-hidden className="size-2 rounded-[2px] bg-caution" />
+        <p className="mb-3 flex items-center gap-2 text-[0.90625rem] leading-5 font-semibold text-ink">
+          <span aria-hidden className="size-2.5 shrink-0 rounded-[2px] bg-caution" />
           {t(
             nearHi
               ? hi! >= rHi!
@@ -132,47 +145,49 @@ export function ClimatePanel({ f, now, className }: { f: Forecast; now: number; 
           )}
         </p>
       )}
-
-      <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-4 border-t border-line pt-3 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4">
-        <Stat label={t("High")} value={fmt.temp(hi)} sub={norm(fmt.temp(nHi))} />
-        <Stat label={t("Low")} value={fmt.temp(lo)} sub={norm(fmt.temp(nLo))} />
-        <Stat label={t("Record high")} value={fmt.temp(rHi)} sub={c.recHiYear[s] ? t("in {year}", { year: c.recHiYear[s] }) : undefined} />
-        <Stat label={t("Record low")} value={fmt.temp(rLo)} sub={c.recLoYear[s] ? t("in {year}", { year: c.recLoYear[s] }) : undefined} />
+      <div className="@container">
+        <div className="grid grid-cols-2 gap-x-4 gap-y-3.5 @min-[22rem]:grid-cols-4">
+          <Fact label={t("High")} value={fmt.temp(hi)} sub={norm(fmt.temp(nHi))} />
+          <Fact label={t("Low")} value={fmt.temp(lo)} sub={norm(fmt.temp(nLo))} />
+          <Fact label={t("Record high")} value={fmt.temp(rHi)} sub={c.recHiYear[s] ?? undefined} />
+          <Fact label={t("Record low")} value={fmt.temp(rLo)} sub={c.recLoYear[s] ?? undefined} />
+        </div>
       </div>
-
-      {totals && normalMonth && (
-        <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-line pt-3">
-          <div className="min-w-0">
-            <dt className="label">{t("Rain in {month} so far", { month: monthName })}</dt>
-            <dd className="mt-0.5 text-[15px] font-medium text-ink tabular">
-              {fmt.precip(totals.monthToDate)}
-              {monthPct != null && <span className="ml-1.5 text-xs font-normal text-ink-3">{t("{pct}% of normal", { pct: monthPct })}</span>}
-            </dd>
-            <dd className="text-xs text-ink-3 tabular">
-              {t("Normal {toDate} to date, {month} for the month", { toDate: fmt.precip(normalMonth.toDate), month: fmt.precip(normalMonth.month) })}
-            </dd>
-          </div>
-          <div className="min-w-0">
-            <dt className="label">{t("Last 30 days")}</dt>
-            <dd className="mt-0.5 text-[15px] font-medium text-ink tabular">
-              {fmt.precip(totals.last30d)}
-              {d30Pct != null && <span className="ml-1.5 text-xs font-normal text-ink-3">{t("{pct}% of normal", { pct: d30Pct })}</span>}
-            </dd>
-            <dd className="text-xs text-ink-3 tabular">{norm(fmt.precip(normal30))}</dd>
-          </div>
-        </dl>
-      )}
 
       <DepartureStrip f={f} c={c} now={now} />
 
-      <p className="mt-3 text-xs text-ink-3">
-        {t(
-          c.distanceKm >= 15
-            ? "Official {from}–{to} normals and records since {since} for {station} ({distance} away), from NOAA ACIS."
-            : "Official {from}–{to} normals and records since {since} for {station}, from NOAA ACIS.",
-          { from: c.normalYears[0], to: c.normalYears[1], since: c.recordYears[0], station: c.station, distance: fmt.distanceKm(c.distanceKm) },
-        )}
-      </p>
-    </Panel>
+      {totals && normalMonth && (
+        <p className="note mt-3">
+          {amount(t("{month} rain", { month: monthName }), totals.monthToDate, monthPct)} {amount(t("Last 30 days"), totals.last30d, d30Pct)}
+        </p>
+      )}
+      <Folds
+        className="mt-3"
+        items={[
+          {
+            id: "normals",
+            label: t("Normals and source"),
+            body: (
+              <div className="note space-y-1.5">
+                {normalMonth && (
+                  <p>
+                    {t("Normal rain in {month}: {toDate} by today, {total} for the month.", { month: monthName, toDate: fmt.precip(normalMonth.toDate), total: fmt.precip(normalMonth.month) })}{" "}
+                    {t("Normal for the last 30 days: {amount}.", { amount: fmt.precip(normal30) })}
+                  </p>
+                )}
+                <p>
+                  {t(
+                    c.distanceKm >= 15
+                      ? "Official {from}–{to} normals and records since {since} for {station} ({distance} away), from NOAA ACIS."
+                      : "Official {from}–{to} normals and records since {since} for {station}, from NOAA ACIS.",
+                    { from: c.normalYears[0], to: c.normalYears[1], since: c.recordYears[0], station: c.station, distance: fmt.distanceKm(c.distanceKm) },
+                  )}
+                </p>
+              </div>
+            ),
+          },
+        ]}
+      />
+    </Chapter>
   );
 }
