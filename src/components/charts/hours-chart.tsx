@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 import { hourMarks } from "@/lib/weather/hour-marks";
 import { fmtIn, hourRange, pick } from "@/lib/weather/view";
 import { describeCode, iconName } from "@/lib/weather/wmo";
-import { WeatherIcon } from "../ui/weather-icon";
+import { SkyIcon } from "../daily/sky-icon";
 
 /** As many hours as there are in "the next 24 hours", this one included. */
 const HOURS = 25;
@@ -54,7 +54,17 @@ const ARROW =
  *  - `stage`: the big one of a quiet day: the space under the curve is filled, and the warmest hours and sunset are marked
  *  - `flat`: no curve, the temperatures in a row (a phone under a warning)
  */
-export function HoursChart({ f, now, look = "band", className, heading, bleed }: { f: Forecast; now: number; look?: "band" | "stage" | "flat"; className?: string; heading: React.ReactNode; /** The strip runs to the edges of a phone's screen. */ bleed?: boolean }) {
+export function HoursChart({ f, now, look = "band", stern, className, heading, bleed }: {
+  f: Forecast;
+  now: number;
+  look?: "band" | "stage" | "flat";
+  /** A warning leads the page: icons without the sun. */
+  stern?: boolean;
+  className?: string;
+  heading: React.ReactNode;
+  /** The strip runs to the edges of a phone's screen, right under the temperature: its heading is for screen readers, and for a mouse in a narrow window. */
+  bleed?: boolean;
+}) {
   const t = useT();
   const fmt = useFormat();
   const { idx } = hourRange(f, now, HOURS);
@@ -78,7 +88,7 @@ export function HoursChart({ f, now, look = "band", className, heading, bleed }:
 
   return (
     <div className={cn("flex min-w-0 flex-col", className)}>
-      <div className={cn("mb-3 flex min-h-6 items-center gap-2 md:mb-5", look === "stage" && "md:mb-[1.375rem]", bleed && "px-4")}>
+      <div className={cn("mb-3 flex min-h-6 items-center gap-2 md:mb-5", look === "stage" && "md:mb-[1.375rem]", bleed && "px-4 pointer-coarse:sr-only")}>
         <div className="min-w-0 flex-1">{heading}</div>
         {!(edges.start && edges.end) && (
           <div className="-my-1.5 hidden shrink-0 gap-2 pointer-fine:flex print:hidden">
@@ -100,10 +110,20 @@ export function HoursChart({ f, now, look = "band", className, heading, bleed }:
         style={{ outlineOffset: -2 }}
         className={cn(
           "no-scrollbar relative min-h-0 grow snap-x overflow-x-auto overflow-y-hidden overscroll-x-contain",
-          look === "flat" ? "h-[5.8125rem] grow-0" : look === "band" ? "h-[12.25rem] [--bot:1rem] [--top:6.25rem] max-md:h-[10.75rem] max-md:[--bot:1.125rem] max-md:[--top:5.5rem]" : "[--bot:7.625rem] [--top:7.25rem]",
+          look === "flat" ? "h-[5.8125rem] grow-0" : look === "band" ? "h-[12.25rem] [--bot:1rem] [--top:6.25rem] max-md:h-[10.75rem] max-md:[--bot:1.125rem] max-md:[--top:5.5rem]" : "[--bot:7.625rem] [--top:7.25rem] [--words:1.75rem]",
         )}
       >
-        <div className="relative flex h-full w-max min-w-full [--hw:3.0375rem] max-md:[--hw:3.375rem]" style={{ minWidth: `max(100%, calc(var(--hw) * ${idx.length}))` }}>
+        <div className={cn("relative flex h-full w-max min-w-full [--hw:3.0375rem] max-md:[--hw:3.375rem]", bleed && "ml-[0.3125rem]")} style={{ minWidth: `max(100%, calc(var(--hw) * ${idx.length}))` }}>
+          {look === "stage" && (
+            // The space under the curve, down to where the marks' words begin.
+            <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 bottom-(--words) overflow-hidden">
+              <svg className="absolute inset-x-0 top-(--top) h-[calc(100%+var(--words)-var(--top)-var(--bot))] w-full overflow-visible" viewBox={`0 0 ${idx.length * 100} 1000`} preserveAspectRatio="none">
+                {runs.map((r, i) => (
+                  <path key={i} d={`${monotonePath(r)}L${r.at(-1)!.x},4000L${r[0]!.x},4000Z`} fill="var(--color-surface-2)" />
+                ))}
+              </svg>
+            </div>
+          )}
           {runs.length > 0 && (
             <svg
               aria-hidden
@@ -111,25 +131,16 @@ export function HoursChart({ f, now, look = "band", className, heading, bleed }:
               viewBox={`0 0 ${idx.length * 100} 1000`}
               preserveAspectRatio="none"
             >
-              {look === "stage" &&
-                runs.map((r, i) => (
-                  <path key={i} d={`${monotonePath(r)}L${r.at(-1)!.x},2000L${r[0]!.x},2000Z`} fill="var(--color-surface-2)" />
-                ))}
               {runs.map((r, i) => (
                 <path key={i} d={monotonePath(r)} fill="none" stroke="var(--color-ink)" strokeWidth={2.6} strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
               ))}
             </svg>
           )}
           {marks.map((m) => (
-            <div
-              key={m.id}
-              aria-hidden
-              className="pointer-events-none absolute bottom-0 flex w-px flex-col items-center"
-              style={{ left: `${((m.at + 0.5) / idx.length) * 100}%`, top: `calc(var(--top) + (100% - var(--top) - var(--bot)) * ${y(m.temp).toFixed(4)} + 0.875rem)` }}
-            >
-              <span className="min-h-0 w-px grow bg-line-strong" />
-              <span className="py-1 text-[0.84375rem] leading-[1.125rem] whitespace-nowrap text-ink-2">{m.text}</span>
-            </div>
+            <p key={m.id} aria-hidden className="pointer-events-none absolute bottom-0 flex h-(--words) -translate-x-1/2 flex-col items-center text-[0.84375rem] leading-[1.125rem] whitespace-nowrap text-ink-2" style={{ left: `${((m.at + 0.5) / idx.length) * 100}%` }}>
+              <span className="mb-1 h-1.5 w-px bg-line-strong" />
+              {m.text}
+            </p>
           ))}
           <ol className="flex h-full w-full" aria-label={t("Hourly forecast")}>
             {idx.map((i, k) => {
@@ -142,8 +153,7 @@ export function HoursChart({ f, now, look = "band", className, heading, bleed }:
               return (
                 <li key={i} title={[time, fmt.temp(temp), sky, chance].filter(Boolean).join(", ")} className="relative flex h-full w-(--hw) shrink-0 grow snap-start flex-col items-center text-center whitespace-nowrap">
                   <span className={cn("text-[0.8125rem] leading-4 tabular", k === 0 ? "font-semibold text-ink" : "text-ink-2")}>{k === 0 ? t("Now") : time}</span>
-                  <WeatherIcon name={iconName(f.hourly.code[i], f.hourly.isDay[i] === 1)} size={look === "stage" ? 40 : 36} fluid animated={false} className={cn("mt-1", look === "stage" ? "w-[2.5rem]" : "w-[2.25rem]")} />
-                  <span className="sr-only">{sky}, </span>
+                  <SkyIcon name={iconName(f.hourly.code[i], f.hourly.isDay[i] === 1)} stern={stern} size={look === "stage" ? 40 : 36} animated={false} className={cn("mt-1", look === "stage" ? "w-[2.5rem]" : "w-[2.25rem]")} />
                   {plotted && (
                     <span
                       aria-hidden
@@ -160,6 +170,7 @@ export function HoursChart({ f, now, look = "band", className, heading, bleed }:
                     style={plotted ? { top: `calc(var(--top) + (100% - var(--top) - var(--bot)) * ${y(temp).toFixed(4)})` } : undefined}
                   >
                     {fmt.temp(temp)}
+                    <span className="sr-only">, {sky}</span>
                   </span>
                   <span className="order-2 text-[0.8125rem] leading-4 font-semibold text-[color:var(--rain)] tabular">
                     {pop >= SOME_CHANCE ? (

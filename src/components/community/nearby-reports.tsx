@@ -6,7 +6,7 @@ import { useFeed } from "@/hooks/queries";
 import { useFormat } from "@/hooks/use-format";
 import { badgeFor, CATEGORIES, isGenericPlace, SEVERITY_LABELS, type PostDto } from "@/lib/community";
 import { useT } from "@/lib/i18n/use-t";
-import { timeAgo } from "@/lib/time";
+import { agoInText } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { describeCode } from "@/lib/weather/wmo";
 import { useAppStore } from "@/store/app-store";
@@ -35,7 +35,7 @@ function Report({ post: p, now }: { post: PostDto; now: number }) {
             <Link href={`/u/${p.author.username}`} title={handle ?? undefined} className="text-[0.90625rem] font-semibold text-ink hover:underline pointer-coarse:py-2">
               {p.author.displayName}
             </Link>{" "}
-            {t(badgeFor(p.author).name)}, <time dateTime={new Date(p.createdAt).toISOString()}>{timeAgo(p.createdAt, now, t)}</time>
+            {t(badgeFor(p.author).name)}, <time dateTime={new Date(p.createdAt).toISOString()}>{agoInText(p.createdAt, now, t)}</time>
           </span>
           <span className="block">
             {where && `${where}. `}

@@ -4,7 +4,7 @@ import { Newspaper } from "lucide-react";
 import { useForecasterNotes } from "@/hooks/queries";
 import type { AfdSection } from "@/lib/afd";
 import { useT } from "@/lib/i18n/use-t";
-import { timeAgo } from "@/lib/time";
+import { agoInText } from "@/lib/time";
 import { Skeleton } from "../ui/misc";
 import { Chapter, Folds, HEAD_LINK, type PanelProps } from "./chapter";
 
@@ -55,7 +55,7 @@ export function ForecasterNotesPanel({ now, className, fold }: PanelProps & { no
   return (
     <Chapter
       name={t("Forecaster notes")}
-      subtitle={`NWS ${d.officeName ?? d.office}${Number.isFinite(issued) ? `, ${timeAgo(issued, now, t)}` : ""}`}
+      subtitle={`NWS ${d.officeName ?? d.office}${Number.isFinite(issued) ? `, ${agoInText(issued, now, t)}` : ""}`}
       className={className}
       fold={fold}
       icon={Newspaper}

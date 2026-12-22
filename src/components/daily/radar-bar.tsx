@@ -3,7 +3,7 @@
 import { Info, Maximize2, Pause, Play } from "lucide-react";
 import type { RadarLoop } from "@/hooks/use-radar-loop";
 import { useT } from "@/lib/i18n/use-t";
-import { timeAgo } from "@/lib/time";
+import { agoInText } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { fmtIn } from "@/lib/weather/view";
 import { frameTimeLabel } from "../radar/radar-timeline";
@@ -14,7 +14,7 @@ export function useScanWords(loop: RadarLoop, now: number, timeZone: string | un
   const frame = loop.frames[loop.index];
   return {
     time: frameTimeLabel(loop, timeZone, t) ?? (loop.isLoading ? t("Loading scans") : t("No scans")),
-    age: frame ? timeAgo(frame.time, now, t) : null,
+    age: frame ? agoInText(frame.time, now, t) : null,
     source: t("NEXRAD national mosaic"),
   };
 }

@@ -205,7 +205,7 @@ export function DailyMode() {
           <h2 id="ten-days" className="sr-only">
             {t("10-day forecast")}
           </h2>
-          <div className="mx-6 border-t border-line">{f ? <TenDays f={f} now={now} /> : <Skeleton className="my-4 h-[3.75rem]" />}</div>
+          <div className="mx-6 border-t border-line">{f ? <TenDays f={f} now={now} stern={storm} /> : <Skeleton className="my-4 h-[3.75rem]" />}</div>
         </section>
       )}
       {page.designed ? (

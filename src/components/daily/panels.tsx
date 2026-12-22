@@ -72,12 +72,12 @@ function RadarPanel({ now, f, estimate, spotters }: PanelContext) {
   );
 }
 
-export function DaysPanel({ f, now, source, className }: { f: Forecast; now: number; /** The forecast's source under the days: a phone's quiet page has it here. */ source?: boolean; className?: string }) {
+export function DaysPanel({ f, now, stern, source, className }: { f: Forecast; now: number; stern?: boolean; /** The forecast's source under the days: a phone's quiet page has it here. */ source?: boolean; className?: string }) {
   const t = useT();
   return (
     <section aria-label={t("10-day forecast")} className={cn("page-section", className)}>
       <h2 className={cn(SECTION_TITLE, "mb-2")}>{t("10 days")}</h2>
-      <TenDays f={f} now={now} />
+      <TenDays f={f} now={now} stern={stern} />
       {source && <ForecastSource f={f} now={now} className="mt-1.5" />}
     </section>
   );
@@ -168,7 +168,7 @@ export function Chapters({ shown, width, quiet, outlook, source, c }: { shown: R
       </div>
     );
 
-  const days = outlook && (c.f ? <DaysPanel key="outlook" f={c.f} now={c.now} source={source} /> : <DailyPanel key="outlook" id="outlook" c={c} />);
+  const days = outlook && (c.f ? <DaysPanel key="outlook" f={c.f} now={c.now} stern={!quiet} source={source} /> : <DailyPanel key="outlook" id="outlook" c={c} />);
   const reports = shown.has("reports") && <DailyPanel key="reports" id="reports" c={c} />;
   // Under a warning people's reports come before next week.
   const open = [...(quiet ? [days, reports] : [reports, days]), ...pick("severe", "conditions").map((id) => <DailyPanel key={id} id={id} c={c} />)];

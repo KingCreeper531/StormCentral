@@ -32,3 +32,6 @@ export function timeAgo(ms: number, now = Date.now(), t?: Translator): string {
   if (abs < 7 * 86_400) return rtf.format(Math.round(s / 86_400), "day");
   return new Date(ms).toLocaleDateString(locale, { month: "short", day: "numeric" });
 }
+
+/** The same inside a sentence, where the period of English "min." would read as its end: "Trusted spotter, 4 min ago". */
+export const agoInText = (ms: number, now?: number, t?: Translator): string => timeAgo(ms, now, t).replace(/\b(min|hr)\./, "$1");

@@ -32,7 +32,7 @@ export function Chapter({
 }: Omit<SectionProps, "title" | "as"> & { name: string; title?: React.ReactNode; fold?: boolean; icon?: LucideIcon; /** The short answer, under the folded row's heading. */ line?: React.ReactNode }) {
   if (!fold)
     return (
-      <Section aria-label={name} title={title} subtitle={subtitle} action={action} className={cn("xl:pt-[1.625rem]! xl:pb-[1.875rem]!", className)} {...rest}>
+      <Section aria-label={name} title={title} subtitle={subtitle} action={action} className={cn("xl:pt-[1.625rem]! xl:pb-[1.875rem]!", action && KEEP_UP, className)} {...rest}>
         {children}
       </Section>
     );
@@ -61,6 +61,9 @@ export function Chapter({
   );
 }
 
+/** What's small in the heading goes to a second line before the link on the right does. */
+const KEEP_UP = "[&>header>:first-child]:grow [&>header>:first-child]:basis-40";
+
 /** The word beside a heading that leads somewhere: "Show on map", "All reports". 44 px tall under a finger. */
 export const HEAD_LINK = "inline-flex items-center gap-1 text-sm leading-6 font-semibold whitespace-nowrap text-accent hover:underline pointer-coarse:-my-2.5 pointer-coarse:min-h-11";
 
@@ -71,7 +74,7 @@ export function Folds({ items, className }: { items: { id: string; label: React.
   if (!items.length) return null;
   return (
     <div className={cn("border-t border-line", className)}>
-      <div className="flex flex-wrap justify-between gap-x-6">
+      <div className="flex flex-wrap justify-between gap-x-4">
         {items.map((x) => {
           const on = open.includes(x.id);
           return (
@@ -111,7 +114,7 @@ export function Fact({ label, value, sub, className }: { label: React.ReactNode;
 
 /** "0.00 in" with the unit small, as beside the pressure in the pictures. */
 export function Unit({ children }: { children: string }) {
-  const cut = children.indexOf(" ");
+  const cut = children.search(/\s/);
   return cut < 0 ? (
     <>{children}</>
   ) : (

@@ -76,7 +76,7 @@ const HoursLoading = () => (
   </div>
 );
 
-export function HoursSection({ f, now, look, className, bleed }: { f: Forecast; now: number; look: "band" | "stage" | "flat"; className?: string; bleed?: boolean }) {
+export function HoursSection({ f, now, look, stern, className, bleed }: { f: Forecast; now: number; look: "band" | "stage" | "flat"; stern?: boolean; className?: string; bleed?: boolean }) {
   const t = useT();
   const say = useSay(now);
   return (
@@ -85,6 +85,7 @@ export function HoursSection({ f, now, look, className, bleed }: { f: Forecast; 
         f={f}
         now={now}
         look={look}
+        stern={stern}
         bleed={bleed}
         className="min-h-0 grow"
         heading={<h2 className={cn(SECTION_TITLE, look === "stage" && "md:text-[1.3125rem] md:leading-[1.625rem] md:tracking-[-0.018em]")}>{hoursHeading(f, say) ?? t("Next 24 hours")}</h2>}
@@ -160,7 +161,7 @@ export function Stage({ model: m, f, air, airFailed, now, width, top, error, spo
   );
 
   /** Side padding of a cell of the band: the page's margin at the edges, a gap between two. */
-  const pad = (p: StagePlace) => (phone ? "px-4" : cn(p.col === 1 ? "pl-6" : "pl-0", p.last ? "pr-6" : "pr-10"));
+  const pad = (p: StagePlace) => (phone ? "px-4" : cn(p.col === 1 ? "pl-6" : "pl-0", p.last || p.col === 1 ? "pr-6" : "pr-10"));
 
   const body: Record<StageBlock, (p: StagePlace) => React.ReactNode> = {
     lead: () => lead,
@@ -176,14 +177,14 @@ export function Stage({ model: m, f, air, airFailed, now, width, top, error, spo
       ) : phone ? (
         <NowLine f={f} now={now} all={!details} className="px-4 pt-[0.8125rem]" />
       ) : (
-        <NowBlock f={f} now={now} className={cn("pt-[1.375rem] pb-5", pad(p))} />
+        <NowBlock f={f} now={now} className={cn("pt-[1.375rem] pb-3", pad(p))} />
       ),
     facts: (p) => (f ? <QuietFacts f={f} air={air} airFailed={airFailed} now={now} className={cn("pt-3.5 pb-3", pad(p))} /> : <NowLoading className={cn("pt-[1.375rem] pb-6", pad(p))} />),
     rain: (p) =>
       !f ? null : phone && !storm && !rain.wet && hero ? (
         <RainLine f={f} now={now} className="border-t border-line px-4 py-1" />
       ) : (
-        <div className={cn(phone ? "border-t border-line pt-[1.125rem] pb-2" : cn("pt-[1.1875rem] pb-5", !storm && p.col > 1 && "border-l border-line pl-6!"), pad(p))}>
+        <div className={cn(phone ? "border-t border-line pt-[1.125rem] pb-2" : cn("pt-[1.1875rem] pb-2", !storm && p.col > 1 && "border-l border-line pl-6!"), pad(p))}>
           <RainSection f={f} now={now} className={cn(p.last && p.col === 1 && !phone && "max-w-[44rem]")} />
           {phone && storm && <ForecastSource f={f} now={now} className="mt-1.5" />}
         </div>
@@ -191,7 +192,7 @@ export function Stage({ model: m, f, air, airFailed, now, width, top, error, spo
     hours: (p) => {
       if (phone)
         return f ? (
-          <HoursSection f={f} now={now} look={storm ? "flat" : "band"} bleed className={storm ? "pt-3 pb-4" : "pt-3.5 pb-3"} />
+          <HoursSection f={f} now={now} look={storm ? "flat" : "band"} stern={storm} bleed className={storm ? "pt-3 pb-4" : "pt-3.5 pb-3"} />
         ) : (
           <div className="px-4 pt-3 pb-4">
             <Skeleton className={storm ? "h-[5.8125rem]" : "h-[10.75rem]"} />
@@ -200,8 +201,8 @@ export function Stage({ model: m, f, air, airFailed, now, width, top, error, spo
       // The big one beside the opening fills its row; in the band it has the height of the rain beside it.
       const big = p.row === 1;
       return (
-        <div className={cn("pt-[1.1875rem]", big ? "h-full px-6 pb-7" : cn("pb-5", pad(p)))}>
-          {f ? <HoursSection f={f} now={now} look={big ? "stage" : "band"} className={big ? "h-full" : undefined} /> : <HoursLoading />}
+        <div className={cn("pt-[1.1875rem]", big ? "h-full px-6 pb-7" : cn("pb-2", pad(p)))}>
+          {f ? <HoursSection f={f} now={now} look={big ? "stage" : "band"} stern={storm} className={big ? "h-full" : undefined} /> : <HoursLoading />}
         </div>
       );
     },

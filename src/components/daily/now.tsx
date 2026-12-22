@@ -12,9 +12,9 @@ import { airLine, nextRain, quietHeading, rainAndTonight, rainHeading, sunLine, 
 import { clockIn, fmtIn, todayIndex } from "@/lib/weather/view";
 import { describeCode, iconName } from "@/lib/weather/wmo";
 import { PAD } from "../opening/parts";
-import { WeatherIcon } from "../ui/weather-icon";
 import { ForecastSource } from "./forecast-source";
 import { rich } from "./rich";
+import { SkyIcon } from "./sky-icon";
 import { daylight } from "./sun-moon-panel";
 
 interface Props {
@@ -121,6 +121,13 @@ export function NowLine({ f, now, all, className }: Props & { all?: boolean }) {
 /** The font size at which this many digits fit beside the icon: "54°" as large as pictured, "-12°" a little smaller. */
 const fit = (text: string, rem: number, icon: number) => `min(${rem}rem, calc((100cqi - ${icon}rem) / ${(text.replace("°", "").length * 0.585 + 0.4).toFixed(2)} / var(--wide, 1)))`;
 
+/** Each sentence starts on a line of its own when it fits on one. */
+const Sentences = ({ children }: { children: string }) => children.split(/(?<=\.) /).map((x, i) => (
+  <span key={i} className="inline-block pr-[0.25em]">
+    {x}
+  </span>
+));
+
 /** A quiet day's opening: the temperature, the day in a sentence, and where between low and high it is now. Stands on the sky (or on the frame while warnings are being checked). */
 export function QuietHero({ f, now, className }: Props) {
   const t = useT();
@@ -143,12 +150,14 @@ export function QuietHero({ f, now, className }: Props) {
         >
           {temp}
         </p>
-        <WeatherIcon name={iconName(c.code, c.isDay === 1, { gustMs: c.windGust ?? undefined })} size={149} fluid label={sky} className="absolute top-0 -right-7 w-[9.3125rem] max-md:-top-0.5" />
+        <SkyIcon name={iconName(c.code, c.isDay === 1, { gustMs: c.windGust ?? undefined })} size={131} label={sky} className="absolute -top-0.5 -right-8 w-[8.1875rem]" />
       </div>
       <p className="mt-3.5 text-base leading-[1.3125rem] text-ink-2 md:mt-[1.625rem] md:text-[1.0625rem] md:leading-[1.4375rem]">
         {heading ? t("{sky}, feels like {temp}", { sky, temp: fmt.temp(c.feelsLike) }) : t("Feels like {temp}", { temp: fmt.temp(c.feelsLike) })}
       </p>
-      <h1 className="mt-0.5 mb-3 text-[1.6875rem] leading-8 font-[650] tracking-[-0.025em] text-balance text-ink md:mt-3.5 md:mb-5 md:text-[1.875rem] md:leading-9">{heading ?? sky}</h1>
+      <h1 className="mt-0.5 mb-3 text-[1.6875rem] leading-8 font-[650] tracking-[-0.025em] text-balance text-ink md:mt-3.5 md:mb-5 md:text-[1.875rem] md:leading-9">
+        {heading ? <Sentences>{heading}</Sentences> : sky}
+      </h1>
       <SavedNote f={f} now={now} className="mb-3" />
       <div className="mt-auto flex items-center gap-[0.6875rem] text-base leading-6 whitespace-nowrap text-ink">
         <span>{t("Low {temp}", { temp: fmt.temp(lo) })}</span>
@@ -167,7 +176,9 @@ export function QuietWords({ f, now, className }: Props) {
   if (!heading) return null;
   return (
     <div className={cn("grow pt-3 pb-4 md:py-6", PAD, className)}>
-      <h1 className="text-[1.6875rem] leading-8 font-[650] tracking-[-0.025em] text-balance text-ink md:text-[1.875rem] md:leading-9">{heading}</h1>
+      <h1 className="text-[1.6875rem] leading-8 font-[650] tracking-[-0.025em] text-balance text-ink md:text-[1.875rem] md:leading-9">
+        <Sentences>{heading}</Sentences>
+      </h1>
     </div>
   );
 }

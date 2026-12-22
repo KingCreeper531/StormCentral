@@ -71,7 +71,7 @@ export function ConditionsPanel({ f, air, now, feels, strip, className }: {
   const toCome = rainToCome(f, now);
   const total = f.daily.precipSum[d];
   const nextDay = f.daily.time[d + 1];
-  const tomorrow = nextDay != null ? `${fmt.precip(f.daily.precipSum[d + 1])} ${dayFmtIn(f.timezone, { weekday: "short" }, t.locale).format(nextDay * 1000)}` : null;
+  const tomorrow = nextDay != null ? `${fmt.precip(f.daily.precipSum[d + 1], false)} ${dayFmtIn(f.timezone, { weekday: "short" }, t.locale).format(nextDay * 1000)}` : null;
   const frozen = f.hourly.time.some((s, k) => s * 1000 > now && nextDay != null && s <= nextDay && (f.hourly.temp[k] ?? 99) <= 2);
   const cell = "@min-[66rem]:border-l @min-[66rem]:border-line @min-[66rem]:px-3.5";
   const dew = t("Dew point {temp}", { temp: fmt.temp(f.hourly.dewPoint[i]) });
@@ -86,7 +86,7 @@ export function ConditionsPanel({ f, air, now, feels, strip, className }: {
             <Fact
               label={from ? t("Wind from {dir}", { dir: from }) : t("Wind")}
               value={fmt.wind(c.windSpeed)}
-              sub={gusts == null ? undefined : peak != null && fmt.wind(peak) !== gusts ? t("Gusts {now} now, peak {peak} today", { now: fmt.wind(c.windGust, false), peak: fmt.wind(peak) }) : t("Gusts {wind}", { wind: gusts })}
+              sub={gusts == null ? undefined : peak != null && fmt.wind(peak) !== gusts ? t("Gusts {now} now, peak {peak} today", { now: fmt.wind(c.windGust, false), peak: fmt.wind(peak, false) }) : t("Gusts {wind}", { wind: gusts })}
             />
           </div>
           <Fact className={cell} label={t("Humidity")} value={fmt.percent(c.rh)} sub={feels ? `${dew}, ${t("feels like {temp}", { temp: fmt.temp(c.feelsLike) })}` : dew} />
@@ -94,7 +94,7 @@ export function ConditionsPanel({ f, air, now, feels, strip, className }: {
             className={cell}
             label={t("Pressure")}
             value={<Unit>{fmt.pressure(c.pressureMsl)}</Unit>}
-            sub={tendency ? `${sentence(t(tendency.term))}, ${t("{delta} in 3 h", { delta: fmt.pressureDelta(tendency.delta3h) })}` : "—"}
+            sub={tendency ? `${sentence(t(tendency.term))}, ${t("{delta} in 3 h", { delta: fmt.pressureDelta(tendency.delta3h).split(/\s/)[0]! })}` : "—"}
           />
           <Fact
             className={cell}

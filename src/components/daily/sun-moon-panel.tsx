@@ -60,8 +60,9 @@ export function SunMoonPanel({ f, now, className, fold }: PanelProps & { f: Fore
   const next = progress == null ? null : rises ? sunrise! : progress < 1 ? sunset! : (f.daily.sunrise[d + 1] ?? null);
   const up = rises || (progress ?? 0) >= 1;
   const min = next ? Math.max(1, Math.round((next - s) / 60)) : null;
+  const soon = min != null && min < 100;
   const title =
-    next == null ? t("Sun and moon") : min! < 100 ? t(up ? "Sunrise in {n} min" : "Sunset in {n} min", { n: min! }) : t(up ? "Sunrise {time}" : "Sunset {time}", { time: at(next) });
+    next == null ? t("Sun and moon") : soon ? t(up ? "Sunrise in {n} min" : "Sunset in {n} min", { n: min! }) : t(up ? "Sunrise {time}" : "Sunset {time}", { time: at(next) });
 
   return (
     <Chapter
@@ -71,7 +72,14 @@ export function SunMoonPanel({ f, now, className, fold }: PanelProps & { f: Fore
       className={className}
       fold={fold}
       icon={up ? Sunrise : Sunset}
-      line={`${up ? `${at(sunrise)}, ${t("sunset {time}", { time: at(sunset) })}` : `${at(sunset)}, ${t("sunrise {time}", { time: at(sunrise) })}`}. ${phase}`}
+      // What the heading doesn't say yet.
+      line={
+        next == null
+          ? phase
+          : up
+            ? `${soon ? `${at(next)}, ${t("sunset {time}", { time: at(sunset) })}` : t("Sunset {time}", { time: at(sunset) })}. ${phase}`
+            : `${soon ? `${at(next)}, ${t("sunrise {time}", { time: at(sunrise) })}` : t("Sunrise {time}", { time: at(sunrise) })}. ${phase}`
+      }
     >
       <div className="@container">
         <div className="grid gap-x-10 @min-[36rem]:grid-cols-2 @min-[36rem]:items-center">

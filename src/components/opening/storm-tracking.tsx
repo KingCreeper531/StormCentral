@@ -3,6 +3,8 @@
 import { ChevronDown } from "lucide-react";
 import { useId, useState } from "react";
 import type { OpeningModel } from "@/hooks/use-opening";
+import { compassPoint } from "@/lib/geo";
+import { useFormat } from "@/hooks/use-format";
 import { useT } from "@/lib/i18n/use-t";
 import type { TrackLine } from "@/lib/opening-tracks";
 import { MAX_TRACKS, mainTracks } from "@/lib/opening-tracks";
@@ -43,6 +45,9 @@ const rowKey = (l: TrackLine) => l.id;
 
 /** One storm in the column: the time, the sign it has on the map, what it brings and where it is. */
 function Row({ line: l }: { line: TrackLine }) {
+  const t = useT();
+  const fmt = useFormat();
+  const s = l.storm;
   return (
     <li className="flex flex-wrap items-start gap-x-3 border-t border-line py-[9px] first:border-t-0">
       <Eta line={l} compact={false} />
@@ -51,7 +56,9 @@ function Row({ line: l }: { line: TrackLine }) {
           <StormMarkIcon kind={l.kind} className="shrink-0" />
           <span className="min-w-0 break-words">{l.title}</span>
         </span>
-        <span className="mt-0.5 block text-[0.8125rem] leading-[1.0625rem] text-ink-2">{l.detail}</span>
+        <span className="mt-0.5 block text-[0.8125rem] leading-[1.0625rem] text-ink-2">
+          {l.detail} {s.speedKt >= 3 && t("Moving {dir} at {speed}.", { dir: t(compassPoint(s.headingDeg)), speed: fmt.wind(s.speedKt / 1.943844) })}
+        </span>
       </span>
     </li>
   );

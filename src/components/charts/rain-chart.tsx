@@ -77,7 +77,7 @@ export function RainChart({ f, now, aside, className }: { f: Forecast; now: numb
                 <span className="sr-only">{text}</span>
                 <span aria-hidden className="absolute inset-x-[1.5px] bottom-0 rounded-t-[2px] bg-(--rain)" style={{ height: `${heights[i]! * 100}%` }} />
                 {label.has(i) && (
-                  <span aria-hidden className="absolute left-1/2 -translate-x-1/2 pb-0.5 font-semibold text-ink tabular" style={{ bottom: `${heights[i]! * 100}%` }}>
+                  <span aria-hidden className="absolute left-1/2 -translate-x-1/2 pb-0.5 font-semibold tracking-[-0.04em] text-ink tabular" style={{ bottom: `${heights[i]! * 100}%` }}>
                     {fmt.precip(s.mm, false)}
                   </span>
                 )}
