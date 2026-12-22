@@ -35,8 +35,8 @@ export function PlayButton({ loop, className, iconClass }: { loop: RadarLoop; cl
   );
 }
 
-/** One bar per scan, oldest on the left. Drag along it or use the arrow keys, Home and End. Hollow: still loading. */
-function Frames({ loop, now, timeZone, className }: { loop: RadarLoop; now: number; timeZone: string | undefined; className?: string }) {
+/** One bar per scan, oldest on the left. Drag along it or use the arrow keys, Home and End. Hollow: still loading. `thin`: a line along an edge, for a phone, with room for a finger above it. */
+export function Frames({ loop, now, timeZone, thin, className }: { loop: RadarLoop; now: number; timeZone: string | undefined; thin?: boolean; className?: string }) {
   const t = useT();
   const n = loop.frames.length;
   const fmt = fmtIn(timeZone, { hour: "numeric", minute: "2-digit" }, t.locale);
@@ -56,7 +56,7 @@ function Frames({ loop, now, timeZone, className }: { loop: RadarLoop; now: numb
       aria-valuemax={Math.max(1, n)}
       aria-valuenow={Math.min(n, loop.index + 1)}
       aria-valuetext={age ? `${time}, ${age}` : time}
-      className={cn("flex h-[2.125rem] min-w-0 cursor-pointer touch-none gap-[3px] rounded-[2px]", className)}
+      className={cn("flex min-w-0 cursor-pointer rounded-[2px]", thin ? "h-6 touch-pan-y gap-[2px]" : "h-[2.125rem] touch-none gap-[3px]", className)}
       onKeyDown={(e) => {
         if (e.key === "ArrowLeft") loop.step(-1);
         else if (e.key === "ArrowRight") loop.step(1);
@@ -75,14 +75,17 @@ function Frames({ loop, now, timeZone, className }: { loop: RadarLoop; now: numb
         if (n > 0 && e.currentTarget.hasPointerCapture(e.pointerId)) scrub(e);
       }}
     >
-      {n === 0 && <span aria-hidden className="my-auto h-2 w-full rounded-[1.5px] bg-surface-3" />}
+      {n === 0 && <span aria-hidden className={cn("w-full bg-surface-3", thin ? "mt-auto h-[3px]" : "my-auto h-2 rounded-[1.5px]")} />}
       {loop.frames.map((f, i) => (
-        <button key={f.id} type="button" tabIndex={-1} aria-label={t("Frame {time}", { time: fmt.format(f.time) })} onClick={() => loop.setIndex(i)} className="group flex h-full min-w-0 flex-1 items-center">
+        <button key={f.id} type="button" tabIndex={-1} aria-label={t("Frame {time}", { time: fmt.format(f.time) })} onClick={() => loop.setIndex(i)} className={cn("group flex h-full min-w-0 flex-1", thin ? "items-end" : "items-center")}>
           <span
             aria-hidden
             className={cn(
-              "block w-full rounded-[1.5px]",
-              i === loop.index ? "h-[1.125rem] bg-ink" : cn("h-2 group-hover:bg-ink", loop.ready[i] ? "bg-[color-mix(in_srgb,var(--color-ink-2)_70%,var(--color-surface-1))]" : "border border-line-strong"),
+              "block w-full",
+              !thin && "rounded-[1.5px]",
+              i === loop.index
+                ? cn("bg-ink", thin ? "h-1" : "h-[1.125rem]")
+                : cn(thin ? "h-[3px]" : "h-2 group-hover:bg-ink", loop.ready[i] ? "bg-[color-mix(in_srgb,var(--color-ink-2)_70%,var(--color-surface-1))]" : thin ? "bg-line-strong" : "border border-line-strong"),
             )}
           />
         </button>
@@ -109,7 +112,7 @@ export function OpenRadar({ onOpen, className }: { onOpen: () => void; className
  * Under Daily's map: play, the scan's time and age with its source, the
  * scans, the map's credits, and the way to the full radar. On the frame under
  * a warning, on the page's own surface otherwise. A narrow one (a phone)
- * keeps play, the time and Open radar.
+ * keeps play, the time and Open radar, with the scans along its top edge.
  */
 export function RadarBar({
   loop,
@@ -132,7 +135,8 @@ export function RadarBar({
   const t = useT();
   const { time, age, source } = useScanWords(loop, now, timeZone);
   return (
-    <div data-chrome className={cn("@container shrink-0 border-line md:border-l", framed ? "on-frame max-md:border-b" : "border-t bg-surface-1", className)}>
+    <div data-chrome className={cn("@container relative shrink-0 border-line md:border-l", framed ? "on-frame max-md:border-b" : "border-t bg-surface-1", className)}>
+      <Frames loop={loop} now={now} timeZone={timeZone} thin className="absolute inset-x-0 bottom-[calc(100%-0.25rem)] z-10 @min-[34rem]:hidden" />
       <div className="flex min-h-12 flex-wrap items-center gap-x-[0.875rem] gap-y-1 px-[0.875rem] text-[0.84375rem] leading-[1.125rem] @max-[34rem]:min-h-[3.25rem] @max-[34rem]:gap-x-[0.6875rem] @max-[34rem]:px-3 @max-[34rem]:text-sm @min-[60rem]:pr-6">
         <PlayButton loop={loop} className="size-[2.125rem] pointer-coarse:size-11 @max-[34rem]:size-11" iconClass="@max-[34rem]:size-5" />
         <p className="min-w-min @max-[34rem]:flex-1" title={source}>

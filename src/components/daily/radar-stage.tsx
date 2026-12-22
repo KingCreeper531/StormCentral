@@ -24,7 +24,7 @@ import { UserMarker } from "../map/layers/user-marker";
 import { WarningsLayer } from "../map/layers/warnings-layer";
 import { WideViewButton } from "../map/layers/wide-view-button";
 import { MapView } from "../map/map-view";
-import { OpenRadar, PlayButton, RadarBar, useScanWords } from "./radar-bar";
+import { Frames, OpenRadar, PlayButton, RadarBar, useScanWords } from "./radar-bar";
 
 /** As Daily's map always opened: the region around the place. */
 const ZOOM = 6;
@@ -157,8 +157,9 @@ export default function RadarStage({
         </MapView>
         {newest && <SpotterNote post={newest} now={now} />}
         {!chips && <WideViewButton view={frame.view} onWide={frame.showWide} onWarning={frame.showWarning} className="absolute right-4 bottom-4 z-10 max-md:hidden" />}
+        {chips && <Frames loop={loop} now={now} timeZone={timeZone} thin className="absolute inset-x-0 bottom-0 z-10" />}
         {chips && (
-          <div className="pointer-events-none absolute inset-x-2.5 bottom-2.5 z-10 flex flex-wrap items-center gap-2 [&>*]:pointer-events-auto">
+          <div className="pointer-events-none absolute inset-x-2.5 bottom-3 z-10 flex flex-wrap items-center gap-2 [&>*]:pointer-events-auto">
             <p {...MAP_OVERLAY} className="mr-auto min-w-min rounded-[var(--radius-control)] bg-surface-1/85 px-1.5 py-0.5 text-[0.84375rem] leading-[1.125rem] text-ink" title={words.source}>
               <b className="font-[650] whitespace-nowrap tabular">{words.time}</b> <span className="whitespace-nowrap text-ink-2">{words.age}</span>
               <span className="sr-only">, {words.source}</span>
