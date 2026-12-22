@@ -20,7 +20,7 @@ export function RailLabel({ children }: { children: string }) {
   const long = children.length > RAIL_CHARS;
   return (
     <span className="@container w-full rail-short:sr-only">
-      <span className={cn("block truncate text-center", long && "font-sans tracking-[-0.03em]")} style={{ fontSize: fitLabel(children, long ? "0.6875rem, 11.5px" : "var(--text-xs)") }}>
+      <span className={cn("block truncate text-center", long && "font-sans tracking-[-0.03em]")} style={{ fontSize: long ? fitLabel(children, "0.6875rem, 11.5px", "0.48") : fitLabel(children, "var(--text-xs)") }}>
         {children}
       </span>
     </span>

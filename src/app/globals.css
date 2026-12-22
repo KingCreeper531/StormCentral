@@ -733,9 +733,12 @@ select option {
 }
 :root[data-font="dot"] :is(.label, .text-xs, .text-\[11px\], .text-\[10px\], time) {
   font-family: var(--font-mono);
+  --letter: 0.6; /* for fitLabel (shell/fit.ts) */
 }
 /* The rail's labels in the wider mono; its long ones (RailLabel) stay in the text font. */
 :root[data-font="dot"] [data-rail] .text-xs {
+  --text-xs: 11px;
+  --letter: 0.56;
   font-size: 11px;
   letter-spacing: -0.04em;
 }

@@ -18,8 +18,9 @@ export function slabButton(kind: "solid" | "line", level?: SlabLevel | null, cla
     "inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] px-3 py-1.5 text-center text-[0.9375rem] leading-5 font-[650] transition-colors print:hidden",
     kind === "solid"
       ? level
-        ? cn("bg-warn-ink hover:bg-warn-ink/90", level === "red" ? "text-warn-2" : "text-urgent-2")
-        : "bg-ink text-surface-1 hover:bg-ink/90"
+        ? // Its focus ring is as white as the button: beside it, never inside.
+          cn("bg-warn-ink [--focus-offset:2px] hover:bg-warn-ink/90", level === "red" ? "text-warn-2" : "text-urgent-2")
+        : "bg-ink text-surface-1 [--focus-offset:2px] hover:bg-ink/90"
       : level
         ? "border-[1.5px] border-warn-ink/75 text-warn-ink hover:bg-warn-ink/10"
         : "border-[1.5px] border-line-strong text-ink hover:bg-surface-2",

@@ -81,7 +81,7 @@ function Mode({ id }: { id: ModeId }) {
     retry();
   };
   return (
-    <div className={cn(def.immersiveMap && "absolute inset-0 overflow-y-auto bg-canvas")}>
+    <div className={cn(def.immersiveMap && "absolute inset-0 overflow-y-auto bg-page")}>
       {def.ownPlaceHeader && <PlaceHeader className="border-b border-line" />}
       {(def.immersiveMap || def.drawsOwnAlerts) && (
         <div className={cn("pt-4 empty:hidden", GUTTER)}>
