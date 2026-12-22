@@ -142,20 +142,20 @@ export function QuietHero({ f, now, className }: Props) {
   const temp = fmt.temp(c.temp);
   const at = lo != null && hi != null && c.temp != null ? ((c.temp - lo) / Math.max(hi - lo, 1)) * 100 : null;
   return (
-    <section aria-label={t("Current conditions")} className={cn("flex grow flex-col overflow-hidden pt-2 pb-3.5 md:pt-[1.375rem] md:pb-[1.625rem]", PAD, className)}>
+    <section aria-label={t("Current conditions")} className={cn("flex grow flex-col overflow-hidden pt-2 pb-3.5 md:pt-[1.375rem] md:pb-[1.625rem] md:[@media(max-height:499px)]:pt-1 md:[@media(max-height:499px)]:pb-2", PAD, className)}>
       <div className="@container relative">
         <p
-          className="display-num -ml-1.5 pt-2.5 leading-[0.81] font-semibold tracking-[-0.045em] whitespace-nowrap text-ink tabular [--size:var(--phone)] in-data-[font=dot]:[--wide:1.12] md:-ml-2 md:pt-0 md:[--size:var(--wide-size)]"
+          className="display-num -ml-1.5 pt-2.5 leading-[0.81] font-semibold tracking-[-0.045em] whitespace-nowrap text-ink tabular [--size:var(--phone)] in-data-[font=dot]:[--wide:1.12] md:-ml-2 md:pt-0 md:[--size:var(--wide-size)] md:[@media(max-height:499px)]:[--size:6.5rem]"
           style={{ fontSize: "var(--size)", "--phone": fit(temp, 6.5, 6), "--wide-size": fit(temp, 9.5, 5.2) } as React.CSSProperties}
         >
           {temp}
         </p>
-        <SkyIcon name={iconName(c.code, c.isDay === 1, { gustMs: c.windGust ?? undefined })} size={131} label={sky} className="absolute -top-0.5 -right-8 w-[8.1875rem]" />
+        <SkyIcon name={iconName(c.code, c.isDay === 1, { gustMs: c.windGust ?? undefined })} size={131} label={sky} className="absolute -top-0.5 -right-8 w-[8.1875rem] md:[@media(max-height:499px)]:-right-6 md:[@media(max-height:499px)]:w-[6.5rem]" />
       </div>
-      <p className="mt-3.5 text-base leading-[1.3125rem] text-ink-2 md:mt-[1.625rem] md:text-[1.0625rem] md:leading-[1.4375rem]">
+      <p className="mt-3.5 text-base leading-[1.3125rem] text-ink-2 md:mt-[1.625rem] md:text-[1.0625rem] md:[@media(max-height:499px)]:mt-3 md:leading-[1.4375rem]">
         {heading ? t("{sky}, feels like {temp}", { sky, temp: fmt.temp(c.feelsLike) }) : t("Feels like {temp}", { temp: fmt.temp(c.feelsLike) })}
       </p>
-      <h1 className="mt-0.5 mb-3 text-[1.6875rem] leading-8 font-[650] tracking-[-0.025em] text-balance text-ink md:mt-3.5 md:mb-5 md:text-[1.875rem] md:leading-9">
+      <h1 className="mt-0.5 mb-3 text-[1.6875rem] leading-8 font-[650] tracking-[-0.025em] text-balance text-ink md:mt-3.5 md:mb-5 md:[@media(max-height:499px)]:mt-1 md:[@media(max-height:499px)]:mb-2 md:text-[1.75rem] md:leading-9 xl:text-[1.875rem]">
         {heading ? <Sentences>{heading}</Sentences> : sky}
       </h1>
       <SavedNote f={f} now={now} className="mb-3" />
@@ -176,7 +176,7 @@ export function QuietWords({ f, now, className }: Props) {
   if (!heading) return null;
   return (
     <div className={cn("grow pt-3 pb-4 md:py-6", PAD, className)}>
-      <h1 className="text-[1.6875rem] leading-8 font-[650] tracking-[-0.025em] text-balance text-ink md:text-[1.875rem] md:leading-9">
+      <h1 className="text-[1.6875rem] leading-8 font-[650] tracking-[-0.025em] text-balance text-ink md:text-[1.75rem] md:leading-9 xl:text-[1.875rem]">
         <Sentences>{heading}</Sentences>
       </h1>
     </div>
@@ -220,10 +220,10 @@ export function QuietFacts({ f, air, airFailed, now, className }: Props & { air:
     [Leaf, airLine(air, say) ?? { title: t("Air quality"), detail: air || airFailed ? t("No data") : t("Loading…") }],
   ];
   return (
-    <section aria-label={t("The rest of today")} className={cn("min-w-0", className)}>
-      <ul>
+    <section aria-label={t("The rest of today")} className={cn("@container min-w-0", className)}>
+      <ul className="@[44rem]:grid @[44rem]:grid-cols-2 @[44rem]:gap-x-10 @[70rem]:grid-cols-4">
         {facts.map(([Icon, { title, detail }], i) => (
-          <li key={i} className="grid min-h-[2.9375rem] grid-cols-[1.375rem_minmax(0,1fr)] items-center gap-3 border-t border-line py-1 first:border-t-0">
+          <li key={i} className="grid min-h-[2.9375rem] grid-cols-[1.375rem_minmax(0,1fr)] items-center gap-3 border-t border-line py-1 first:border-t-0 @[44rem]:nth-2:border-t-0 @[70rem]:border-t-0">
             <Icon className="size-[1.3125rem] text-ink-2" aria-hidden />
             <p>
               <b className="block text-[0.9375rem] leading-5 font-semibold text-ink">{title}</b>

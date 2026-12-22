@@ -38,6 +38,8 @@ export interface PanelContext {
   fold?: boolean;
   /** Add "Feels like" to the conditions: nothing above says it. */
   feels?: boolean;
+  /** A warning leads the page: icons without the sun. */
+  stern?: boolean;
   /** Across the whole page. */
   strip?: boolean;
 }
@@ -105,11 +107,11 @@ const RENDER: Record<DailyPanelId, (c: PanelContext & { f: Forecast }) => React.
   storms: () => <StormsPanel />,
   hero: ({ f, now }) => <NowBlock f={f} now={now} className="page-section" />,
   nowcast: ({ f, now }) => <RainSection f={f} now={now} className="page-section" />,
-  hourly: ({ f, now }) => <HoursSection f={f} now={now} look="band" className="page-section" />,
+  hourly: ({ f, now, stern }) => <HoursSection f={f} now={now} stern={stern} look="band" className="page-section" />,
   radar: (c) => <RadarPanel {...c} />,
   severe: ({ f }) => <SevereRiskPanel timeZone={f?.timezone} />,
   conditions: ({ f, air, now, feels, strip }) => <ConditionsPanel f={f} air={air} now={now} feels={feels} strip={strip} />,
-  outlook: ({ f, now }) => <DaysPanel f={f} now={now} />,
+  outlook: ({ f, now, stern }) => <DaysPanel f={f} now={now} stern={stern} />,
   sunmoon: ({ f, now, fold }) => <SunMoonPanel f={f} now={now} fold={fold} />,
   notes: ({ now, fold }) => <ForecasterNotesPanel now={now} fold={fold} />,
   climate: ({ f, now, fold }) => <ClimatePanel f={f} now={now} fold={fold} />,

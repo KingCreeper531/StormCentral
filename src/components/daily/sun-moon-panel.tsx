@@ -5,6 +5,7 @@ import type { Forecast } from "@/lib/api/open-meteo";
 import { moonIllumination } from "@/lib/astro/moon";
 import type { Translator } from "@/lib/i18n/core";
 import { useT } from "@/lib/i18n/use-t";
+import { oneStop } from "@/lib/weather/say-time";
 import { fmtIn, todayIndex } from "@/lib/weather/view";
 import { MoonDisc } from "../ui/dials";
 import { Chapter, Fact, type PanelProps } from "./chapter";
@@ -61,6 +62,7 @@ export function SunMoonPanel({ f, now, className, fold }: PanelProps & { f: Fore
   const up = rises || (progress ?? 0) >= 1;
   const min = next ? Math.max(1, Math.round((next - s) / 60)) : null;
   const soon = min != null && min < 100;
+  const other = up ? t("sunset {time}", { time: at(sunset) }) : t("sunrise {time}", { time: at(sunrise) });
   const title =
     next == null ? t("Sun and moon") : soon ? t(up ? "Sunrise in {n} min" : "Sunset in {n} min", { n: min! }) : t(up ? "Sunrise {time}" : "Sunset {time}", { time: at(next) });
 
@@ -73,13 +75,7 @@ export function SunMoonPanel({ f, now, className, fold }: PanelProps & { f: Fore
       fold={fold}
       icon={up ? Sunrise : Sunset}
       // What the heading doesn't say yet.
-      line={
-        next == null
-          ? phase
-          : up
-            ? `${soon ? `${at(next)}, ${t("sunset {time}", { time: at(sunset) })}` : t("Sunset {time}", { time: at(sunset) })}. ${phase}`
-            : `${soon ? `${at(next)}, ${t("sunrise {time}", { time: at(sunrise) })}` : t("Sunrise {time}", { time: at(sunrise) })}. ${phase}`
-      }
+      line={next == null ? phase : oneStop(`${soon ? `${at(next)}, ${other}` : `${other.charAt(0).toUpperCase()}${other.slice(1)}`}. ${phase}`)}
     >
       <div className="@container">
         <div className="grid gap-x-10 @min-[36rem]:grid-cols-2 @min-[36rem]:items-center">

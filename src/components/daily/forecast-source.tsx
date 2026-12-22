@@ -100,18 +100,18 @@ export function ForecastSource({ f, now, className }: { f: Forecast; now: number
   const minutes = Math.max(0, Math.round((now - f.fetchedAt) / 60_000));
   const from = f.source && isForecastSourceId(f.source) ? t(forecastSource(f.source).short) : "Open-Meteo";
   const chosen = forecastSource(source);
-  const updated = minutes === 0 ? t("updated just now, {source}", { source: from }) : t("updated {n} min ago, {source}", { n: minutes, source: from });
+  const age = minutes === 0 ? t("updated just now, {source}") : t("updated {n} min ago, {source}", { n: minutes });
 
   return (
     <div className={cn("min-w-0", className)}>
       <div className="flex flex-wrap items-center gap-x-2">
         <label
           title={t(chosen.note)}
-          className="relative -mx-1.5 inline-flex min-h-[1.875rem] max-w-full min-w-0 items-center gap-1.5 rounded-[var(--radius-control)] px-1.5 text-[0.84375rem] leading-[1.125rem] text-ink-2 hover:text-ink has-focus-visible:outline-2 has-focus-visible:outline-(--color-accent) has-focus-visible:outline-solid pointer-coarse:min-h-11"
+          className="relative -mx-1.5 inline-flex min-h-[1.875rem] min-w-0 items-center gap-1.5 rounded-[var(--radius-control)] px-1.5 text-[0.84375rem] leading-[1.125rem] text-ink-2 hover:text-ink has-focus-visible:outline-2 has-focus-visible:outline-(--color-accent) has-focus-visible:outline-solid pointer-coarse:min-h-11"
         >
           <span aria-hidden className="min-w-0">
             <b className="mr-1.5 font-semibold text-accent">{t(chosen.label)}</b>
-            {updated}
+            {rich(age, { source: <span className="whitespace-nowrap">{from}</span> })}
           </span>
           <ChevronDown className="size-[1.125rem] shrink-0" aria-hidden />
           <select
@@ -130,7 +130,7 @@ export function ForecastSource({ f, now, className }: { f: Forecast; now: number
             ))}
           </select>
         </label>
-        <span className="sr-only">{updated}</span>
+        <span className="sr-only">{age.replace("{source}", from)}</span>
         {source === "google" && hasKey && (
           <Button size="sm" variant="ghost" onClick={() => setKeyOpen((v) => !v)} aria-expanded={keyOpen}>
             <KeyRound className="size-3.5" aria-hidden />

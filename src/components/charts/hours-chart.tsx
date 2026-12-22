@@ -77,6 +77,12 @@ export function HoursChart({ f, now, look = "band", stern, className, heading, b
   /** 0 at the top of the curve's space, 1 at its bottom. */
   const y = (v: number) => (max - v) / span;
   const runs = look === "flat" ? [] : segments(idx.map((_, k) => k), temps, (k) => k * 100 + 50, (v) => y(v) * 1000);
+  const wet = idx.some((i) => (f.hourly.precipProb[i] ?? 0) >= SOME_CHANCE);
+  /** How far a figure moves aside, in rem, so a steep curve doesn't run through it: away from the higher neighbour. */
+  const aside = (k: number) => {
+    const higher = (n: number) => Math.max(0, ((temps[n] ?? -Infinity) - temps[k]!) / span);
+    return look === "stage" ? Math.max(-1, Math.min(1, (higher(k - 1) - higher(k + 1)) * 6)) * 0.75 : 0;
+  };
   const marks = look === "stage" ? hourMarks(f, now, idx, { t, units: fmt.units }) : [];
 
   const page = (dir: 1 | -1) => {
@@ -110,7 +116,7 @@ export function HoursChart({ f, now, look = "band", stern, className, heading, b
         style={{ outlineOffset: -2 }}
         className={cn(
           "no-scrollbar relative min-h-0 grow snap-x overflow-x-auto overflow-y-hidden overscroll-x-contain",
-          look === "flat" ? "h-[5.8125rem] grow-0" : look === "band" ? "h-[12.25rem] [--bot:1rem] [--top:6.25rem] max-md:h-[10.75rem] max-md:[--bot:1.125rem] max-md:[--top:5.5rem]" : "[--bot:7.625rem] [--top:7.25rem] [--words:1.75rem]",
+          look === "flat" ? "h-[5.8125rem] grow-0" : look === "band" ? cn("h-[12.25rem] [--bot:1rem] [--top:6.25rem] max-md:h-[10.75rem] max-md:[--bot:1.125rem]", wet ? "max-md:[--top:6.125rem]" : "max-md:[--top:5.5rem]") : "[--bot:7.625rem] [--top:7.25rem] [--words:1.75rem]",
         )}
       >
         <div className={cn("relative flex h-full w-max min-w-full [--hw:3.0375rem] max-md:[--hw:3.375rem]", bleed && "ml-[0.3125rem]")} style={{ minWidth: `max(100%, calc(var(--hw) * ${idx.length}))` }}>
@@ -167,7 +173,7 @@ export function HoursChart({ f, now, look = "band", stern, className, heading, b
                       plotted ? "absolute left-1/2 -translate-x-1/2 -translate-y-full pb-[0.5rem]" : "order-3 mt-auto",
                       look === "stage" || k === 0 || look === "flat" ? "text-base" : "text-[0.9375rem]",
                     )}
-                    style={plotted ? { top: `calc(var(--top) + (100% - var(--top) - var(--bot)) * ${y(temp).toFixed(4)})` } : undefined}
+                    style={plotted ? { top: `calc(var(--top) + (100% - var(--top) - var(--bot)) * ${y(temp).toFixed(4)})`, marginLeft: `${aside(k).toFixed(3)}rem` } : undefined}
                   >
                     {fmt.temp(temp)}
                     <span className="sr-only">, {sky}</span>

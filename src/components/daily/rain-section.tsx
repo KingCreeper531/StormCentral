@@ -50,13 +50,14 @@ export function rainAhead(f: Forecast, now: number): { known: boolean; wet: bool
 export function RainSection({ f, now, className }: { f: Forecast; now: number; className?: string }) {
   const t = useT();
   const say = useSay(now);
-  if (!rainAhead(f, now).known) return null;
+  const ahead = rainAhead(f, now);
+  if (!ahead.known) return null;
   const h = rainHeading(f, say);
   const m = f.minutely15!;
   return (
     <section aria-label={t("Next 3 hours")} className={cn("flex min-w-0 flex-col", className)}>
       <h2 className={SECTION_TITLE}>{h?.title ?? sentence(rainOutlook(m.time, m.precip, now), f.current.temp, t)}</h2>
-      <RainChart f={f} now={now} aside={[h?.starts, h?.over].filter(Boolean).join(". ") || null} className="mt-3 h-[9.5rem] md:mt-[1.375rem] md:h-[12.125rem]" />
+      <RainChart f={f} now={now} aside={[h?.starts, h?.over].filter(Boolean).join(". ") || null} className={ahead.wet ? "mt-3 h-[9.5rem] md:mt-[1.375rem] md:h-[12.125rem]" : "mt-1 h-20"} />
     </section>
   );
 }

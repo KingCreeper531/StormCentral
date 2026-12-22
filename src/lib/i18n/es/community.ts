@@ -35,6 +35,7 @@ export const COMMUNITY: Record<string, string> = {
   "Spotter network · within {radius}": "Red de observadores · a menos de {radius}",
   "All reports": "Todos los reportes",
   "Loading reports…": "Cargando reportes…",
+  "Spotter network, {radius}": "Red de observadores, {radius}",
   "No reports within {radius} recently": "No hay reportes recientes a menos de {radius}",
   "Reports posted near this location appear here and on the radar map.": "Los reportes publicados cerca de este lugar aparecen aquí y en el mapa del radar.",
 

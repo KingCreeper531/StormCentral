@@ -12,7 +12,7 @@ import { describeCode } from "@/lib/weather/wmo";
 import { useAppStore } from "@/store/app-store";
 import { Chapter, HEAD_LINK } from "../daily/chapter";
 import { ReportMarkIcon } from "../map/layers/mark-icons";
-import { EmptyState, ErrorNote, Skeleton } from "../ui/misc";
+import { ErrorNote, Skeleton } from "../ui/misc";
 import { nearbyFeed } from "./nearby-feed";
 
 /** One report: the sign it has on the map, who saw it, where, what, and what they wrote. */
@@ -110,7 +110,10 @@ export function NearbyReports({ now, className }: { now: number; className?: str
           <Skeleton className="h-5 w-2/3" />
         </div>
       ) : (
-        <EmptyState title={t("No reports within {radius} recently", { radius })}>{t("Reports posted near this location appear here and on the radar map.")}</EmptyState>
+        <div>
+          <p className="font-semibold text-ink">{t("No reports within {radius} recently", { radius })}</p>
+          <p className="mt-1 text-[0.90625rem] leading-6 text-pretty text-ink-2">{t("Reports posted near this location appear here and on the radar map.")}</p>
+        </div>
       )}
     </Chapter>
   );
