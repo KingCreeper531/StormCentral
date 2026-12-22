@@ -1,6 +1,79 @@
 {
- "updated": "2026-12-21T20:22:15.923Z",
+ "updated": "2026-12-22T03:23:56.574Z",
  "stories": [
+  {
+   "headline": "Winter storm to bring snow, strong winds and severe storms across central U.S.",
+   "dek": "Forecasters expect 4 to 6 inches of snow in Iowa and southeastern Minnesota through Wednesday evening.",
+   "topic": "winter",
+   "region": "the central and eastern U.S.",
+   "importance": 4,
+   "paragraphs": [
+    "A potent winter storm now over the western U.S. will move east tonight and Tuesday, according to the NOAA Weather Prediction Center. Heavy snow is forecast for the higher terrain of Colorado into northern New Mexico, with 6 to 12+ inches possible. Gusts of 50 to 60 mph are possible in the southern Texas Panhandle, southeastern New Mexico and far western Texas.",
+    "Ahead of a strong cold front, rain and thunderstorms are expected to develop later in the day from eastern Kansas and Oklahoma into the lower Mississippi Valley. The NOAA Storm Prediction Center has a Slight Risk of severe thunderstorms for Tuesday and Wednesday. The Weather Prediction Center said flash flooding is expected for portions of the Southeast, spreading into the eastern U.S. later Wednesday.",
+    "Behind the cold front, snow is forecast from the Oklahoma Panhandle and southwestern Kansas into Iowa and the upper Mississippi Valley. The most significant accumulations are expected in Iowa and southeastern Minnesota, where 4 to 6 inches is likely through Wednesday evening. Temperatures will fall 20 to 30 degrees colder within 24 hours in the wake of the storm.",
+    "Ahead of the front, the eastern half of the nation will be unusually warm, with the Midwest running 20 to 30 degrees above average on Tuesday and Wednesday. Residents should follow their local National Weather Service office and local officials for warnings."
+   ],
+   "id": "2026-12-22-winter-storm-to-bring-snow-strong-winds-and-severe-storms-across-centr",
+   "published": "2026-12-22T03:23:41.202Z",
+   "sourceLinks": [
+    {
+     "name": "NOAA Weather Prediction Center",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
+    },
+    {
+     "name": "NOAA Storm Prediction Center",
+     "url": "https://www.spc.noaa.gov/products/outlook/"
+    },
+    {
+     "name": "National Weather Service active alerts",
+     "url": "https://www.weather.gov/alerts"
+    }
+   ]
+  },
+  {
+   "headline": "Snow and strong gusts reported in the West in the latest 24-hour period",
+   "dek": "Heavenly Ski Base, CA, and De Borgia, MT, each reported 18 inches of snow.",
+   "topic": "winter",
+   "region": "the western U.S.",
+   "importance": 3,
+   "paragraphs": [
+    "Storm reports for the latest 24-hour period show 332 places with at least an inch of snow and 75 places with at least six inches. Fourteen places reported at least a foot. Besides Heavenly Ski Base, CA, and De Borgia, MT, Dayton, OR, Libby, MT, and Kirkwood Meadows, CA, reported 15 to 18 inches.",
+    "The strongest wind gust reported was 61 mph at Buford, WY. Six wind reports were logged, and Wyoming had the most. No tornado or hail reports were recorded. These local storm reports are preliminary.",
+    "The National Weather Service had 112 active alerts nationwide. These included 12 Winter Storm Warnings in Alaska, Minnesota, Wisconsin, Kansas, Iowa, Missouri and Nebraska, and a Blizzard Warning in New Mexico."
+   ],
+   "id": "2026-12-22-snow-and-strong-gusts-reported-in-the-west-in-the-latest-24-hour-perio",
+   "published": "2026-12-22T03:23:41.202Z",
+   "sourceLinks": [
+    {
+     "name": "National Weather Service local storm reports (via the Iowa Environmental Mesonet)",
+     "url": "https://mesonet.agron.iastate.edu/lsr/"
+    },
+    {
+     "name": "National Weather Service active alerts",
+     "url": "https://www.weather.gov/alerts"
+    }
+   ]
+  },
+  {
+   "headline": "Aspen Acres Fire in Colorado reaches 96% containment",
+   "dek": "The fire has burned 102,007 acres, the largest of four wildfires listed by the National Interagency Fire Center.",
+   "topic": "fire",
+   "region": "Colorado, Oregon, Florida and California",
+   "importance": 2,
+   "paragraphs": [
+    "The Aspen Acres Fire in Colorado has burned 102,007 acres and is 96% contained, according to the National Interagency Fire Center.",
+    "The Bench Fire in Oregon has burned 67,071 acres and is 90% contained. The Bee Haven (2) (24-06) Fire in Florida has burned 2,060 acres and is 90% contained.",
+    "The 5-4 Fire in California has burned 1,318 acres. No containment figure was reported for that fire."
+   ],
+   "id": "2026-12-22-aspen-acres-fire-in-colorado-reaches-96-containment",
+   "published": "2026-12-22T03:23:41.202Z",
+   "sourceLinks": [
+    {
+     "name": "National Interagency Fire Center",
+     "url": "https://www.nifc.gov/fire-information"
+    }
+   ]
+  },
   {
    "headline": "Winter storm moves east from the West, bringing snow and strong winds through midweek",
    "dek": "Snow, gusty winds and flooding rain are forecast across the central U.S., according to the Weather Prediction Center.",
