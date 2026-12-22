@@ -22,7 +22,7 @@ export interface BarArrival {
   at: number;
   kind: StormMarkKind;
 }
-/** The warning that leads: a line under the bar from when it was sent to its end. */
+/** The warning that leads: a line under the bar from when it was sent, or begins, to its end. */
 export interface BarWarning {
   from: number;
   until: number;

@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef } from "react";
 import { useForecast, useLocalAlerts } from "@/hooks/queries";
+import { begunFirst, startsAt } from "@/lib/alert-when";
 import type { WeatherAlert } from "@/lib/api/types";
 import { alertCategory, alertMatchesLevel } from "@/lib/alerting/engine";
 import { untilFromIso } from "@/lib/alerting/format";
@@ -38,7 +39,7 @@ export function topWarning(alerts: readonly WeatherAlert[] | undefined, now: num
   const active = (alerts ?? []).filter((a) => alertMatchesLevel(a, "warnings") && Date.parse(a.ends ?? a.expires) > now);
   if (!active.length) return null;
   const rank = (a: WeatherAlert) => (a.tags.some((t) => /EMERGENCY/.test(t)) ? 3 : alertCategory(a.event) === "tornado" ? 2 : 1);
-  const alert = [...active].sort((a, b) => rank(b) - rank(a))[0]!;
+  const alert = [...active].sort((a, b) => rank(b) - rank(a) || b.rank - a.rank || begunFirst(now)(a, b))[0]!;
   return { alert, badge: rank(alert) >= 2 ? "red" : "orange" };
 }
 
@@ -127,7 +128,7 @@ export function DesktopTraySync() {
   const status = useMemo(() => {
     if (!hasData) return null;
     const lead = warning
-      ? `${t("{event} until {time}", { event: eventName(t.lang, warning.alert.event), time: untilFromIso(warning.alert.ends ?? warning.alert.expires, now, t.lang) })}\n`
+      ? `${startsAt(warning.alert, now) != null ? t("{event} from {start}", { event: eventName(t.lang, warning.alert.event), start: untilFromIso(warning.alert.onset!, now, t.lang) }) : t("{event} until {time}", { event: eventName(t.lang, warning.alert.event), time: untilFromIso(warning.alert.ends ?? warning.alert.expires, now, t.lang) })}\n`
       : "";
     const placeName = place === "My location" ? t(place) : place;
     const room = MAX_PLACE - Math.max(0, lead.length - 40);

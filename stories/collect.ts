@@ -47,8 +47,8 @@ export interface Briefing {
     strongestGust: { mph: number; place: string } | null;
   };
   snow?: { window: string; placesWithAnInch: number; placesWithSixInches: number; placesWithAFoot: number; biggest: { inches: number; place: string }[] };
-  /** Land alerts in effect now (marine ones left out), by type. */
-  alerts?: { total: number; byEvent: { event: string; count: number; states: string[] }[] };
+  /** Land alerts (marine ones left out), by type. */
+  alerts?: AlertCounts;
   tropical?: { name: string; stage: string; windMph: number | null; pressureMb: number | null; moving: string | null; basin: string | null }[];
   wildfires?: { name: string; state: string; acres: number; percentContained: number | null }[];
   /** The Weather Prediction Center's national forecast discussion: the big picture in a forecaster's words. */
@@ -83,6 +83,37 @@ const topCategory = (fc: GeoCollection) => {
 };
 /** The states an alert covers, from its zone codes ("NCZ012" → NC); marine zones ("ANZ...") have none. */
 const statesOf = (ugc: string[] | undefined) => [...new Set((ugc ?? []).map((z) => z.slice(0, 2)).filter((s) => s in STATE_NAMES))];
+export interface AlertCounts {
+  inEffectNow: number;
+  /** Issued ahead of time: they begin later today or in the next days. */
+  startingLater: number;
+  byEvent: { event: string; inEffectNow: number; startingLater: number; states: string[] }[];
+}
+type AlertFeature = { properties?: { event?: string; onset?: string | null; geocode?: { UGC?: string[] } } };
+
+/** The land alerts by type, the ones in effect apart from the ones that haven't begun: about half of what the NWS has out is ahead of time. */
+export function countAlerts(features: readonly AlertFeature[], now: number): AlertCounts {
+  const byEvent = new Map<string, { inEffectNow: number; startingLater: number; states: Set<string> }>();
+  const total = { inEffectNow: 0, startingLater: 0 };
+  for (const { properties: p } of features) {
+    const st = statesOf(p?.geocode?.UGC);
+    if (!p?.event || !st.length) continue;
+    const e = byEvent.get(p.event) ?? { inEffectNow: 0, startingLater: 0, states: new Set<string>() };
+    const when = Date.parse(p.onset ?? "") > now ? "startingLater" : "inEffectNow";
+    e[when]++;
+    total[when]++;
+    for (const s of st) e.states.add(s);
+    byEvent.set(p.event, e);
+  }
+  const count = (e: { inEffectNow: number; startingLater: number }) => e.inEffectNow + e.startingLater;
+  return {
+    ...total,
+    byEvent: [...byEvent.entries()]
+      .sort((a, c) => count(c[1]) - count(a[1]))
+      .slice(0, 20)
+      .map(([event, e]) => ({ event, inEffectNow: e.inEffectNow, startingLater: e.startingLater, states: [...e.states].slice(0, 12) })),
+  };
+}
 /** A product's body: the header lines and the sign-off dropped, lines joined into paragraphs. */
 const productBody = (text: string, max: number) =>
   text
@@ -168,26 +199,8 @@ export async function collectBriefing(now = Date.now()): Promise<Briefing> {
     }),
 
     part("NWS alerts", async () => {
-      const raw = await json<{ features?: { properties?: { event?: string; geocode?: { UGC?: string[] } } }[] }>(`${NWS}/alerts/active?status=actual&message_type=alert`);
-      const byEvent = new Map<string, { count: number; states: Set<string> }>();
-      let total = 0;
-      for (const f of raw.features ?? []) {
-        const event = f.properties?.event;
-        const st = statesOf(f.properties?.geocode?.UGC);
-        if (!event || !st.length) continue;
-        total++;
-        const e = byEvent.get(event) ?? { count: 0, states: new Set<string>() };
-        e.count++;
-        for (const s of st) e.states.add(s);
-        byEvent.set(event, e);
-      }
-      b.alerts = {
-        total,
-        byEvent: [...byEvent.entries()]
-          .sort((a, c) => c[1].count - a[1].count)
-          .slice(0, 20)
-          .map(([event, e]) => ({ event, count: e.count, states: [...e.states].slice(0, 12) })),
-      };
+      const raw = await json<{ features?: AlertFeature[] }>(`${NWS}/alerts/active?status=actual&message_type=alert`);
+      b.alerts = countAlerts(raw.features ?? [], now);
       source({ id: "nws-alerts", name: "National Weather Service active alerts", url: "https://www.weather.gov/alerts" });
     }),
 

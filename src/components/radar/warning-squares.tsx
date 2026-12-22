@@ -1,6 +1,7 @@
 "use client";
 
 import { Radio } from "lucide-react";
+import { startsAt, whenText } from "@/lib/alert-when";
 import { tagLabel } from "@/lib/alerts";
 import type { WeatherAlert } from "@/lib/api/types";
 import type { AlertReports } from "@/lib/alert-reports";
@@ -10,9 +11,14 @@ import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
 import { useFormat } from "@/hooks/use-format";
 import { EmptyState } from "../ui/misc";
-import { alertUntil } from "./alert-list";
 
+/** "25 min left", "Starts in 6 h" for one that hasn't begun. */
 function timeLeft(a: WeatherAlert, now: number, t: Translator): string {
+  const start = startsAt(a, now);
+  if (start != null) {
+    const wait = Math.max(1, Math.round((start - now) / 60_000));
+    return wait < 60 ? t("Starts in {n} min", { n: wait }) : wait < 48 * 60 ? t("Starts in {n} h", { n: Math.round(wait / 60) }) : t("Starts in {n} d", { n: Math.round(wait / 1440) });
+  }
   const min = Math.round((Date.parse(a.ends ?? a.expires) - now) / 60_000);
   if (!Number.isFinite(min) || min <= 0) return t("Ending");
   if (min < 60) return t("{n} min left", { n: min });
@@ -71,7 +77,7 @@ export function WarningSquares({
               type="button"
               onClick={() => onSelect(a)}
               aria-current={selected ? "true" : undefined}
-              title={t("{event} until {time}", { event, time: alertUntil(a, timeZone, now, t) })}
+              title={[event, whenText(a, timeZone, now, t)].filter(Boolean).join(" ")}
               className={cn(
                 "relative col-start-1 row-start-1 flex min-w-0 flex-col overflow-hidden rounded-[var(--radius-panel)] border p-2 text-left transition-colors",
                 selected ? "border-accent" : "border-line hover:border-line-strong",

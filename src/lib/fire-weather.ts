@@ -1,4 +1,5 @@
 import type { AirQuality, Forecast } from "./api/open-meteo";
+import type { WeatherAlert } from "./api/types";
 
 /**
  * Fire weather and smoke from the forecast. The levels follow the shape of
@@ -25,6 +26,8 @@ export function hourFireLevel(rh: number | null, wind: number | null, gust: numb
 export interface FireDay {
   /** Epoch ms of local midnight. */
   time: number;
+  /** The next local midnight: 23 or 25 hours later when the clocks change. */
+  end: number;
   level: FireLevel;
   minRh: number | null;
   maxGust: number | null;
@@ -68,9 +71,29 @@ export function fireDays(f: Forecast, nowMs: number, days = 3): FireDay[] {
     }
     let level = ([3, 2, 1].find((k) => counts[k]! >= 2) ?? 0) as FireLevel;
     if (level > 0 && (rain >= 2.5 || before >= 10)) level = (level - 1) as FireLevel;
-    out.push({ time: from, level, minRh, maxGust, maxTemp, rainMm: rain });
+    out.push({ time: from, end: to, level, minRh, maxGust, maxTemp, rainMm: rain });
   }
   return out;
+}
+
+/** The NWS's own word that fires would spread fast, now or soon. */
+export const isRedFlag = (a: Pick<WeatherAlert, "event">) => /^(red flag warning|extreme fire danger)$/i.test(a.event.trim());
+const isFireWatch = (a: Pick<WeatherAlert, "event">) => /^fire weather watch$/i.test(a.event.trim());
+
+/**
+ * The days with the official word over our estimate: a Red Flag Warning means
+ * critical conditions, a Fire Weather Watch that they may come. The forecast's
+ * hourly humidity and wind can miss both, and never makes a day safer than
+ * the NWS says it is.
+ */
+export function withFireAlerts(days: readonly FireDay[], alerts: readonly Pick<WeatherAlert, "event" | "onset" | "sent" | "ends" | "expires">[]): FireDay[] {
+  return days.map((d) => {
+    const least = alerts.reduce((level, a) => {
+      const says = isRedFlag(a) ? 2 : isFireWatch(a) ? 1 : 0;
+      return says > level && Date.parse(a.onset ?? a.sent) < d.end && Date.parse(a.ends ?? a.expires) > d.time ? says : level;
+    }, 0);
+    return least > d.level ? { ...d, level: least as FireLevel } : d;
+  });
 }
 
 export interface SmokeOutlook {

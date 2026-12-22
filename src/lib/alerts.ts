@@ -256,6 +256,7 @@ interface RawAlertFeature {
     certainty?: string;
     sent: string;
     effective: string;
+    onset?: string | null;
     expires: string;
     ends?: string | null;
     areaDesc?: string;
@@ -348,6 +349,7 @@ export function normalizeAlert(f: RawAlertFeature): WeatherAlert {
     certainty: p.certainty ?? "Unknown",
     sent: p.sent,
     effective: p.effective,
+    ...(p.onset && Date.parse(p.onset) > Date.parse(p.sent) ? { onset: p.onset } : {}),
     expires: p.expires,
     ends: p.ends ?? null,
     areaDesc: p.areaDesc ?? "",

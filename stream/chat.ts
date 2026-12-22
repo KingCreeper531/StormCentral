@@ -153,6 +153,8 @@ export function forecastText(label: string, f: ForecastData): string {
 
 export interface PointAlert {
   event: string;
+  /** When it begins. */
+  onset?: string | null;
   ends: string | null;
 }
 
@@ -162,17 +164,29 @@ export async function fetchAlerts(lat: number, lon: number, userAgent: string): 
     signal: AbortSignal.timeout(15_000),
   });
   if (!res.ok) throw new Error(`alerts ${res.status}`);
-  const fc = (await res.json()) as { features?: { properties: { event: string; ends?: string | null; expires?: string | null } }[] };
-  return (fc.features ?? []).map((f) => ({ event: f.properties.event, ends: f.properties.ends ?? f.properties.expires ?? null }));
+  const fc = (await res.json()) as { features?: { properties: { event: string; onset?: string | null; ends?: string | null; expires?: string | null } }[] };
+  return (fc.features ?? []).map((f) => ({ event: f.properties.event, onset: f.properties.onset ?? null, ends: f.properties.ends ?? f.properties.expires ?? null }));
+}
+
+/** "Tornado Warning until 8:15 PM CDT", "Wind Advisory from Wed 6:00 AM until 6:00 PM CST" for one that hasn't begun. */
+function alertWhen(a: PointAlert, state: string | undefined, now: number): string {
+  const at = (iso: string) => clockText(iso, zoneFor(state, iso)).short;
+  const far = Date.parse(a.onset ?? "") - now > 6 * 86_400_000;
+  const day = (iso: string) => new Intl.DateTimeFormat("en-US", { timeZone: zoneFor(state, iso), ...(far ? { month: "short", day: "numeric" } : { weekday: "short" }) }).format(Date.parse(iso));
+  const begins = Date.parse(a.onset ?? "");
+  if (!a.onset || !(begins > now)) return a.ends ? `${a.event} until ${at(a.ends)}` : a.event;
+  const start = day(a.onset) === day(new Date(now).toISOString()) ? "" : `${day(a.onset)} `;
+  if (!a.ends || Date.parse(a.ends) <= begins) return `${a.event} from ${start}${at(a.onset)}`;
+  return `${a.event} from ${start}${at(a.onset).replace(/ [A-Z]+$/, "")} until ${day(a.ends) === day(a.onset) ? "" : `${day(a.ends)} `}${at(a.ends)}`;
 }
 
 /** "Moore, OK: Tornado Warning until 8:15 PM CDT · Flood Watch until 1:00 AM CDT" (≤ 200 characters). */
-export function alertsText(label: string, state: string | undefined, alerts: PointAlert[]): string {
+export function alertsText(label: string, state: string | undefined, alerts: PointAlert[], now = Date.now()): string {
   if (!alerts.length) return `${label}: no watches, warnings or advisories in effect right now.`;
   const seen = new Set<string>();
   const items = alerts
     .filter((a) => !seen.has(a.event) && seen.add(a.event))
-    .map((a) => (a.ends ? `${a.event} until ${clockText(a.ends, zoneFor(state, a.ends)).short}` : a.event));
+    .map((a) => alertWhen(a, state, now));
   // As many as fit, with room left to say how many didn't.
   let text = `${label}: ${items[0]}`;
   for (let i = 1; i < items.length; i++) {
