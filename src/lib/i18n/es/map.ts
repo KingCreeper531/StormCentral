@@ -3,6 +3,10 @@ export const MAP: Record<string, string> = {
   "The map needs WebGL 2, which isn't available on this device. Forecasts and warnings still work.":
     "El mapa necesita WebGL 2, que no está disponible en este dispositivo. Los pronósticos y los avisos siguen funcionando.",
 
+  // layers/wide-view-button.tsx
+  "Wide view": "Vista amplia",
+  "Warning area": "Zona del aviso",
+
   // layers/storm-cells-layer.tsx (CELL_LEVEL_LABEL)
   "Tornado vortex signature": "Firma de vórtice tornádico",
   Mesocyclone: "Mesociclón",

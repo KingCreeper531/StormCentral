@@ -5,13 +5,15 @@ import type { MapStyleImageMissingEvent, Map as MlMap } from "maplibre-gl";
 import { useEffect, useMemo, useState } from "react";
 import type { WeatherAlert } from "@/lib/api/types";
 import { useT } from "@/lib/i18n/use-t";
+import { mapLook, wordColors } from "@/lib/map-mark-colors";
 import { PATH_EVENTS, samePlaces, stormPaths, townsInPath, type PathPlace, type PathTown } from "@/lib/storm-path";
 import { clockIn } from "@/lib/weather/view";
 import { useStormPathStore } from "@/store/storm-path-store";
 import { mapAlive, SLOTS, useMapContext } from "../map-view";
 import { pathCallout } from "./storm-path-callout";
-import { PATH_SRC, pathCalloutId, stormPathLayers } from "./storm-path-style";
+import { PATH_SRC, pathCalloutId, stormPathLayers, stormPathPaint } from "./storm-path-style";
 import { useGeoJsonLayers } from "./use-geojson-source";
+import { useMarkColors } from "./use-mark-colors";
 
 /** Callouts per path: the soonest towns, so the map stays readable. */
 const MAX_CALLOUTS = 8;
@@ -53,8 +55,22 @@ function basemapPlaces(map: MlMap): PathPlace[] {
  * time the storm gets there. The selected warning and tornadoes stand out; the
  * towns also go to the warning's details (store/storm-path-store).
  */
-export function StormPathLayer({ alerts, selectedId, now, timeZone }: { alerts: WeatherAlert[]; selectedId: string | null; now: number; timeZone?: string }) {
-  const { map } = useMapContext();
+export function StormPathLayer({
+  alerts,
+  selectedId,
+  now,
+  timeZone,
+  except = null,
+}: {
+  alerts: WeatherAlert[];
+  selectedId: string | null;
+  now: number;
+  timeZone?: string;
+  /** A warning whose storm is already on the map as an arrow (StormMarksLayer): no second path for it. Its towns still go to the details. */
+  except?: string | null;
+}) {
+  const { map, dark, satellite } = useMapContext();
+  const markColors = useMarkColors();
   const t = useT();
   const setTowns = useStormPathStore((s) => s.setTowns);
   const [places, setPlaces] = useState<PathPlace[]>([]);
@@ -95,6 +111,7 @@ export function StormPathLayer({ alerts, selectedId, now, timeZone }: { alerts: 
   const data = useMemo<FeatureCollection>(() => {
     const features: Feature[] = [];
     for (const a of tracked) {
+      if (a.id === except) continue;
       const focus = a.id === selectedId || a.event === "Tornado Warning";
       const props = { color: a.color, focus };
       for (const path of stormPaths(a.motion!, now, Date.parse(a.ends ?? a.expires))) {
@@ -116,20 +133,26 @@ export function StormPathLayer({ alerts, selectedId, now, timeZone }: { alerts: 
         });
     }
     return { type: "FeatureCollection", features };
-  }, [tracked, towns, selectedId, now, timeZone, t]);
+  }, [tracked, towns, selectedId, now, timeZone, t, except]);
 
   // A callout bubble per warning colour on the map, put back after a style reload.
   const colors = useMemo(() => [...new Set(tracked.map((a) => a.color))].join(), [tracked]);
+  const { frame } = markColors;
   useEffect(() => {
     if (!mapAlive(map)) return;
     const wanted = colors ? colors.split(",") : [];
     const add = () => {
       for (const color of wanted) {
         if (!mapAlive(map) || map.hasImage(pathCalloutId(color))) continue;
-        const img = pathCallout(color);
+        const img = pathCallout(color, frame);
         if (img) map.addImage(pathCalloutId(color), img.data, img.options);
       }
     };
+    // Bubbles drawn in another theme's colours are drawn again.
+    for (const color of wanted) {
+      const img = map.hasImage(pathCalloutId(color)) ? pathCallout(color, frame) : null;
+      if (img) map.updateImage(pathCalloutId(color), img.data);
+    }
     add();
     const onMissing = (e: MapStyleImageMissingEvent) => {
       if (e.id.startsWith("path-callout-")) add();
@@ -140,8 +163,13 @@ export function StormPathLayer({ alerts, selectedId, now, timeZone }: { alerts: 
       map.off("styledata", add);
       map.off("styleimagemissing", onMissing);
     };
-  }, [map, colors]);
+  }, [map, colors, frame]);
 
   useGeoJsonLayers(PATH_SRC, data, stormPathLayers, SLOTS.tracks);
+  useEffect(() => {
+    if (!mapAlive(map)) return;
+    for (const [layer, property, value] of stormPathPaint(wordColors(mapLook({ dark, satellite }), markColors), markColors.ink))
+      if (map.getLayer(layer)) map.setPaintProperty(layer, property, value);
+  }, [map, dark, satellite, markColors]);
   return null;
 }

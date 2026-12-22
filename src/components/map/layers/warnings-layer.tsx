@@ -3,18 +3,18 @@
 import type { FeatureCollection } from "geojson";
 import { useEffect, useMemo } from "react";
 import type { WeatherAlert } from "@/lib/api/types";
+import { casingFor } from "@/lib/map-mark-colors";
 import { mapAlive, SLOTS, useMapContext } from "../map-view";
 import { useLayerClick } from "./use-layer-click";
 import { useGeoJsonLayers } from "./use-geojson-source";
-
-const SRC = "warnings";
+import { WARNINGS_SRC, warningLayers } from "./warnings-style";
 
 /**
- * How a polygon is drawn: storm-based warnings bold with a dark casing;
- * zone/county products (watches, advisories, other countries' warnings) as a
- * light wash with a thin edge; SPC/WPC discussions and watch boxes as dashed
- * outlines; the spotter network's unofficial warnings dashed and labelled
- * "SPOTTER" so they can't be mistaken for the NWS's.
+ * How a polygon is drawn. Official products have solid lines, since dashed means "not official" all over the app:
+ * storm-based warnings bold in a white casing (dark around orange and yellow, which white would wash out);
+ * zone/county products (watches, advisories, other countries' warnings) as a light wash with a thin edge; SPC/WPC
+ * discussions and watch boxes as outlines with nothing inside; the spotter network's unofficial warnings dashed and
+ * labelled "SPOTTER" so they can't be mistaken for the NWS's.
  */
 type Look = "storm" | "area" | "outline" | "spotter";
 const lookOf = (a: WeatherAlert): Look =>
@@ -44,6 +44,7 @@ export function WarningsLayer({ alerts, selectedId, onSelect }: { alerts: Weathe
           properties: {
             id: a.id,
             color: a.color,
+            casing: casingFor(a.color),
             look,
             emergency: a.tags.some((t) => t.includes("EMERGENCY") || t === "PDS") ? 1 : 0,
             label: look === "spotter" ? `SPOTTER ${SPOTTER_SHORT[a.event] ?? ""}`.trim() : "",
@@ -53,77 +54,12 @@ export function WarningsLayer({ alerts, selectedId, onSelect }: { alerts: Weathe
     [alerts],
   );
 
-  useGeoJsonLayers(
-    SRC,
-    data,
-    (font) => [
-      {
-        id: "warn-fill",
-        type: "fill",
-        source: SRC,
-        paint: { "fill-color": ["get", "color"], "fill-opacity": ["match", ["get", "look"], "storm", 0.13, "area", 0.09, "spotter", 0.08, 0] },
-      },
-      {
-        id: "warn-casing",
-        type: "line",
-        source: SRC,
-        filter: ["==", ["get", "look"], "storm"],
-        paint: { "line-color": "#000", "line-width": ["case", ["==", ["get", "emergency"], 1], 6, 4.5], "line-opacity": 0.7 },
-      },
-      {
-        id: "warn-line",
-        type: "line",
-        source: SRC,
-        filter: ["match", ["get", "look"], ["storm", "area"], true, false],
-        paint: {
-          "line-color": ["get", "color"],
-          "line-width": ["match", ["get", "look"], "storm", ["case", ["==", ["get", "emergency"], 1], 3.5, 2.2], 1.1],
-          "line-opacity": ["match", ["get", "look"], "storm", 1, 0.85],
-        },
-      },
-      {
-        id: "warn-outline",
-        type: "line",
-        source: SRC,
-        filter: ["==", ["get", "look"], "outline"],
-        paint: { "line-color": ["get", "color"], "line-width": 2, "line-dasharray": [3, 2] },
-      },
-      {
-        id: "warn-spotter-casing",
-        type: "line",
-        source: SRC,
-        filter: ["==", ["get", "look"], "spotter"],
-        paint: { "line-color": "#000", "line-width": 4.5, "line-opacity": 0.55 },
-      },
-      {
-        id: "warn-spotter",
-        type: "line",
-        source: SRC,
-        filter: ["==", ["get", "look"], "spotter"],
-        paint: { "line-color": ["get", "color"], "line-width": 2.6, "line-dasharray": [2, 1.2] },
-      },
-      {
-        id: "warn-spotter-label",
-        type: "symbol",
-        source: SRC,
-        filter: ["==", ["get", "look"], "spotter"],
-        layout: { "text-field": ["get", "label"], "text-font": font, "text-size": 11, "text-letter-spacing": 0.08, "text-allow-overlap": false },
-        paint: { "text-color": "#fff", "text-halo-color": "#000", "text-halo-width": 1.5 },
-      },
-      {
-        id: "warn-selected",
-        type: "line",
-        source: SRC,
-        filter: ["==", ["get", "id"], ""],
-        paint: { "line-color": "#ffffff", "line-width": 2, "line-dasharray": [2, 1.5] },
-      },
-    ],
-    SLOTS.warnings,
-  );
+  useGeoJsonLayers(WARNINGS_SRC, data, warningLayers, SLOTS.warnings);
 
   const { map } = useMapContext();
   useEffect(() => {
-    if (mapAlive(map) && map.getLayer("warn-selected")) map.setFilter("warn-selected", ["==", ["get", "id"], selectedId ?? ""]);
+    if (!mapAlive(map)) return;
+    for (const id of ["warn-selected-edge", "warn-selected"]) if (map.getLayer(id)) map.setFilter(id, ["==", ["get", "id"], selectedId ?? ""]);
   }, [map, selectedId]);
 
   useLayerClick(["warn-fill"], (e) => {

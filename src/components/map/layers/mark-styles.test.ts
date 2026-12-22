@@ -1,0 +1,56 @@
+import { featureFilter, validateStyleMin } from "@maplibre/maplibre-gl-style-spec";
+import type { FeatureCollection } from "geojson";
+import type { LayerSpecification, StyleSpecification } from "maplibre-gl";
+import { describe, expect, it } from "vitest";
+import { BUILT_IN_MARKS, wordColors } from "@/lib/map-mark-colors";
+import { postDots, reportSquares, reportTileLayers } from "./report-style";
+import { sitePaint, siteLayers, SITES_SRC } from "./sites-style";
+import { STORM_MARKS_SRC, stormMarkLayers, stormMarkPaint } from "./storm-marks-style";
+import { PATH_SRC, stormPathLayers, stormPathPaint } from "./storm-path-style";
+import { WARNINGS_SRC, warningLayers } from "./warnings-style";
+
+const FONT = ["Noto Sans Regular"];
+const empty: FeatureCollection = { type: "FeatureCollection", features: [] };
+const problems = (source: string, layers: LayerSpecification[]) => {
+  const style: StyleSpecification = { version: 8, glyphs: "https://example.com/{fontstack}/{range}.pbf", sources: { [source]: { type: "geojson", data: empty } }, layers };
+  return validateStyleMin(style).map((e) => e.message);
+};
+const words = wordColors("light", BUILT_IN_MARKS);
+
+describe("map mark layers", () => {
+  // An invalid layer is silently left off the map.
+  it.each<[string, string, LayerSpecification[]]>([
+    ["storm arrows", STORM_MARKS_SRC, stormMarkLayers(BUILT_IN_MARKS)],
+    ["warnings", WARNINGS_SRC, warningLayers(FONT)],
+    ["official reports", "lsr", [reportSquares("lsr-dot", "lsr"), ...reportTileLayers("lsr", "lsr", "square", FONT)]],
+    ["spotter posts", "posts", [...postDots("posts", 360), ...reportTileLayers("report", "posts", "round", FONT)]],
+    ["radar sites", SITES_SRC, siteLayers(FONT)],
+    ["storm paths", PATH_SRC, stormPathLayers(FONT)],
+  ])("%s are valid MapLibre style", (_, source, layers) => {
+    expect(problems(source, layers)).toEqual([]);
+  });
+
+  it("theme colours only go to layers that are there", () => {
+    const has = (layers: LayerSpecification[], paint: [string, string, string][]) => paint.every(([id, property]) => layers.some((l) => l.id === id && (l.type === "circle" ? property.startsWith("circle") : l.type === "line" ? property.startsWith("line") : property.startsWith("text"))));
+    expect(has(stormMarkLayers(BUILT_IN_MARKS), stormMarkPaint(BUILT_IN_MARKS))).toBe(true);
+    expect(has(siteLayers(FONT), sitePaint("dark", BUILT_IN_MARKS))).toBe(true);
+    expect(has(stormPathLayers(FONT), stormPathPaint(words, "#ffffff"))).toBe(true);
+  });
+
+  it("dashes are for estimates and unofficial warnings only", () => {
+    const dashed = (layers: LayerSpecification[]) => layers.filter((l) => l.type === "line" && l.paint?.["line-dasharray"]).map((l) => l.id);
+    expect(dashed(warningLayers(FONT))).toEqual(["warn-spotter"]);
+    expect(dashed(stormMarkLayers(BUILT_IN_MARKS))).toEqual(["storm-mark-dashes"]);
+    expect(dashed(stormPathLayers(FONT))).toEqual(["path-cone-edge", "path-line"]);
+  });
+
+  it("finds the selected report in a tile of several", () => {
+    const on = (id: string, ids: string[]) => {
+      const filter = ["all", ["==", ["get", "kind"], "tile"], ["in", JSON.stringify(id), ["get", "ids"]]];
+      return featureFilter(filter as never, "filter").filter({ zoom: 8 } as never, { type: 1, properties: { kind: "tile", ids: JSON.stringify(ids) } } as never);
+    };
+    expect(on("a1", ["b", "a1"])).toBe(true);
+    // Part of another id isn't it.
+    expect(on("a1", ["b", "a12"])).toBe(false);
+  });
+});

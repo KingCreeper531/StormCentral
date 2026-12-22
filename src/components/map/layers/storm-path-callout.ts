@@ -1,6 +1,6 @@
 /**
- * The bubble behind a town's callout on a storm's path: dark, rounded, edged in
- * the warning's colour. MapLibre stretches it around the text (icon-text-fit),
+ * The bubble behind a town's callout on a storm's path: the theme's frame,
+ * rounded, edged in the warning's colour. MapLibre stretches it around the text (icon-text-fit),
  * keeping the corners as drawn.
  */
 const RATIO = 2;
@@ -13,7 +13,7 @@ export interface CalloutImage {
   options: { pixelRatio: number; stretchX: [number, number][]; stretchY: [number, number][]; content: [number, number, number, number] };
 }
 
-export function pathCallout(color: string): CalloutImage | null {
+export function pathCallout(color: string, frame: string): CalloutImage | null {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = SIZE;
   const g = canvas.getContext("2d");
@@ -21,7 +21,7 @@ export function pathCallout(color: string): CalloutImage | null {
   const inset = EDGE / 2;
   g.beginPath();
   g.roundRect(inset, inset, SIZE - EDGE, SIZE - EDGE, RADIUS);
-  g.fillStyle = "rgba(9,13,22,0.92)";
+  g.fillStyle = frame;
   g.fill();
   g.lineWidth = EDGE;
   g.strokeStyle = color;
