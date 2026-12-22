@@ -54,6 +54,37 @@
 }
 
 /*
+ * The frame (rail, storm column, phone bars, map bars), the act-now slabs and
+ * the quiet-day sky. `static`: the browser's bar colour is read from these at
+ * run time (lib/theme.ts), so they are always in the stylesheet. Every pair is
+ * checked for every theme in lib/theme-tokens.test.ts.
+ */
+@theme static {
+  --color-frame: #101c34;
+  --color-frame-2: #1d2d4e;
+  --color-frame-line: #2b3c5e;
+  --color-frame-ink: #ffffff;
+  --color-frame-ink-2: #b1bed5;
+  /* The active tab's icon and underline. */
+  --color-frame-mark: #fde047;
+  /* Estimated times ("our estimate"), on the frame only. */
+  --color-est: #fde047;
+
+  /* Act-now warnings. The same in every theme: red is "take cover now", orange every other act-now warning. */
+  --color-warn: #c8102e;
+  --color-warn-2: #a50d26;
+  --color-warn-ink: #ffffff;
+  --color-urgent: #c24f00;
+  --color-urgent-2: #9c3f00;
+
+  /* The quiet-day column. Only while the alert check succeeded and is fresh. */
+  --color-sky: #173354;
+  --color-sky-line: #2d4d74;
+  --color-sky-ink: #eef4fc;
+  --color-sky-ink-2: #b4c7de;
+}
+
+/*
  * Light theme: the same roles, re-tuned for a white surface. Status and accent
  * colours are darkened so they keep 4.5:1 as text on surface-1.
  */
@@ -86,6 +117,16 @@
   --color-series-8: #d03a3a;
   --color-grid: #eceef1;
 
+  /* Navy in both themes; a little lighter here, next to white. */
+  --color-frame: #12213c;
+  --color-frame-2: #1d3055;
+  --color-frame-line: #2d4269;
+
+  --color-sky: #d7e6f5;
+  --color-sky-line: #b3cbe3;
+  --color-sky-ink: #10233f;
+  --color-sky-ink-2: #3d5474;
+
   --overlay-bg: rgb(255 255 255 / 0.94);
   --map-icon-filter: none;
   --moon-dark: #3b4048;
@@ -101,17 +142,177 @@
   --moon-lit: #d9d7cf;
   /* Legacy alias — the accent is a single constant now (no per-mode theming). */
   --accent: var(--color-accent);
-  /* Heights of fixed chrome, consumed by layouts and sheets. They include the
-     safe-area insets, which are non-zero in the edge-to-edge Android app. */
-  --topbar-h: calc(56px + env(safe-area-inset-top));
+  /* Status colours on the frame (the `on-frame` utilities below). */
+  --on-frame-go: #3ecf6e;
+  --on-frame-caution: #fab219;
+  --on-frame-nogo: #ff8086;
+  /* Red on a deep blue sky needs some of the text colour to read. */
+  --on-sky-nogo: color-mix(in srgb, var(--color-nogo) 70%, var(--color-sky-ink));
+
+  /* Sizes of the fixed frame, consumed by layouts and sheets. They include the
+     safe-area insets, which are non-zero in the edge-to-edge Android app.
+     --rail-w    the rail's width: 0 wherever no rail is drawn (phones, broadcast, print, pop-out windows).
+     --topbar-h  phones: the top bar. From 768 px: the slim place bar, or only the
+                 safe area where the page draws its own <PlaceHeader>.
+     --tabbar-h  the phone tab bar; 0 from 768 px.
+     --place-h   a <PlaceHeader>'s height.
+     --safe-l    the left notch inset that content still has to clear: none beside the rail, which covers it. */
+  --place-h: 56px;
+  --rail-w: 0px;
+  --topbar-h: calc(var(--place-h) + env(safe-area-inset-top, 0px));
   --tabbar-h: 0px;
+  --safe-l: env(safe-area-inset-left, 0px);
 }
 
 @media (max-width: 767px) {
   :root {
-    --topbar-h: calc(52px + env(safe-area-inset-top));
-    --tabbar-h: calc(56px + env(safe-area-inset-bottom));
+    --topbar-h: calc(52px + env(safe-area-inset-top, 0px));
+    --tabbar-h: calc(60px + max(4px, env(safe-area-inset-bottom, 0px)));
   }
+}
+/* A phone on its side that is still under 768 px wide. */
+@media (max-width: 767px) and (max-height: 420px) {
+  :root {
+    --topbar-h: calc(48px + env(safe-area-inset-top, 0px));
+    --tabbar-h: calc(48px + max(4px, env(safe-area-inset-bottom, 0px)));
+  }
+}
+@media (max-height: 500px) {
+  :root {
+    --place-h: 48px;
+  }
+}
+@media (min-width: 768px) {
+  :root:has([data-rail]) {
+    --rail-w: calc(84px + env(safe-area-inset-left, 0px));
+    --safe-l: 0px;
+  }
+  :root:has([data-own-place]) {
+    --topbar-h: env(safe-area-inset-top, 0px);
+  }
+}
+/* The rail without its labels: the same heights as the `rail-short` variant. */
+@media (min-width: 768px) and (max-height: 551px), (min-width: 768px) and (pointer: coarse) and (max-height: 617px) {
+  :root:has([data-rail]) {
+    --rail-w: calc(60px + env(safe-area-inset-left, 0px));
+  }
+}
+@media (min-width: 768px) and (max-height: 605px), (min-width: 768px) and (pointer: coarse) and (max-height: 671px) {
+  :root:has([data-rail="6"]) {
+    --rail-w: calc(60px + env(safe-area-inset-left, 0px));
+  }
+}
+
+/*
+ * What the rail gives up on short windows, in this order. A sixth mode
+ * (Professional) takes one more 54 px row, so its steps come that much sooner,
+ * and so do a touch screen's: its units switch is stacked, 44 px each half.
+ *  rail-fold   Spotters and News go to the account menu (there they always are).
+ *  rail-tight  the name under the logo goes.
+ *  rail-short  labels go: icons in a 60 px rail (--rail-w above), units in the menu.
+ *  rail-tiny   the logo goes. After that the modes scroll; the rest stays in place.
+ */
+@custom-variant rail-fold {
+  @media (max-height: 719px) {
+    @slot;
+  }
+  @media (max-height: 773px) {
+    &:where([data-rail="6"] *) {
+      @slot;
+    }
+  }
+  @media (pointer: coarse) and (max-height: 777px) {
+    @slot;
+  }
+  @media (pointer: coarse) and (max-height: 831px) {
+    &:where([data-rail="6"] *) {
+      @slot;
+    }
+  }
+}
+@custom-variant rail-tight {
+  @media (max-height: 595px) {
+    @slot;
+  }
+  @media (max-height: 649px) {
+    &:where([data-rail="6"] *) {
+      @slot;
+    }
+  }
+  @media (pointer: coarse) and (max-height: 653px) {
+    @slot;
+  }
+  @media (pointer: coarse) and (max-height: 707px) {
+    &:where([data-rail="6"] *) {
+      @slot;
+    }
+  }
+}
+@custom-variant rail-short {
+  @media (max-height: 551px) {
+    @slot;
+  }
+  @media (max-height: 605px) {
+    &:where([data-rail="6"] *) {
+      @slot;
+    }
+  }
+  @media (pointer: coarse) and (max-height: 617px) {
+    @slot;
+  }
+  @media (pointer: coarse) and (max-height: 671px) {
+    &:where([data-rail="6"] *) {
+      @slot;
+    }
+  }
+}
+@custom-variant rail-tiny {
+  @media (max-height: 423px) {
+    @slot;
+  }
+  @media (max-height: 467px) {
+    &:where([data-rail="6"] *) {
+      @slot;
+    }
+  }
+}
+
+/*
+ * Theme add-ons only know the older slots (lib/addons/manifest.ts), so their
+ * frame and sky are worked out from those. `data-custom` is on <html> while
+ * the theme in use sets any colour (the boot script and applyCustomVars in
+ * lib/theme.ts); the Sky theme sets none and keeps the navy frame. Mixed in
+ * sRGB so the unit test can work out the same numbers.
+ */
+:root[data-custom][data-theme="dark"] {
+  --color-frame: var(--color-surface-1);
+  --color-frame-2: var(--color-surface-3);
+  --color-frame-line: var(--color-line-strong);
+  --color-frame-ink: var(--color-ink);
+  /* A little of the main text colour, so a soft secondary text still reads on the selected row. */
+  --color-frame-ink-2: color-mix(in srgb, var(--color-ink-2) 75%, var(--color-ink));
+  --color-frame-mark: var(--color-accent);
+  --color-est: color-mix(in srgb, var(--color-caution) 70%, var(--color-ink));
+  --color-sky: color-mix(in srgb, var(--color-accent) 16%, var(--color-surface-1));
+  --color-sky-line: color-mix(in srgb, var(--color-ink) 22%, var(--color-sky));
+  --color-sky-ink: var(--color-ink);
+  --color-sky-ink-2: color-mix(in srgb, var(--color-ink-2) 75%, var(--color-ink));
+
+  --on-frame-go: var(--color-go);
+  --on-frame-caution: var(--color-caution);
+  --on-frame-nogo: var(--color-nogo);
+}
+:root[data-custom][data-theme="light"] {
+  --color-frame: var(--color-ink);
+  --color-frame-2: color-mix(in srgb, var(--color-ink) 86%, var(--color-surface-1));
+  --color-frame-line: color-mix(in srgb, var(--color-ink) 74%, var(--color-surface-1));
+  --color-frame-ink: var(--color-surface-1);
+  --color-frame-ink-2: color-mix(in srgb, var(--color-surface-1) 72%, var(--color-ink));
+  /* frame-mark and est stay the built-in yellow. */
+  --color-sky: color-mix(in srgb, var(--color-accent) 14%, var(--color-surface-1));
+  --color-sky-line: color-mix(in srgb, var(--color-ink) 22%, var(--color-sky));
+  --color-sky-ink: var(--color-ink);
+  --color-sky-ink-2: var(--color-ink-2);
 }
 
 html,
@@ -126,6 +327,8 @@ body {
 
 body {
   min-height: 100dvh;
+  /* The rail is fixed: everything in the page's flow starts to its right. Fixed elements use left: var(--rail-w). */
+  padding-left: var(--rail-w);
   overflow-x: hidden;
   font-size: 14px;
   line-height: 1.45;
@@ -149,7 +352,95 @@ select option {
 
 :focus-visible {
   outline: 2px solid var(--color-accent);
-  outline-offset: 2px;
+  /* A scrolling box sets --focus-offset: -2px, or it would cut its items' rings off. */
+  outline-offset: var(--focus-offset, 2px);
+}
+
+/*
+ * Surfaces in the frame's, the slabs' and the sky's colours. Each one also
+ * points the ordinary tokens (surface, line, ink, accent) at its own colours,
+ * so tabs, rows, buttons, switches and focus rings inside it need no variants
+ * of their own: `<div className="on-frame"><Tabs …/></div>`. Selected things
+ * are surface-3 as everywhere else.
+ *  on-frame    the rail, the storm column, bars and cards over the map
+ *  on-frame-2  one step up: the phone sheet
+ *  on-sky      the quiet-day column and phone bar
+ *  on-warn     the red slab; on-urgent the orange one (text and focus rings only)
+ */
+@utility on-frame {
+  --color-canvas: var(--color-frame);
+  --color-surface-1: var(--color-frame);
+  --color-surface-2: color-mix(in srgb, var(--color-frame-2) 50%, var(--color-frame));
+  --color-surface-3: var(--color-frame-2);
+  --color-line: var(--color-frame-line);
+  --color-line-strong: color-mix(in srgb, var(--color-frame-ink-2) 45%, var(--color-frame));
+  --color-ink: var(--color-frame-ink);
+  --color-ink-2: var(--color-frame-ink-2);
+  --color-ink-3: var(--color-frame-ink-2);
+  --color-accent: var(--color-frame-mark);
+  --color-go: var(--on-frame-go);
+  --color-caution: var(--on-frame-caution);
+  --color-nogo: var(--on-frame-nogo);
+  color-scheme: dark;
+  background-color: var(--color-frame);
+  color: var(--color-frame-ink);
+}
+@utility on-frame-2 {
+  --color-canvas: var(--color-frame-2);
+  --color-surface-1: var(--color-frame-2);
+  --color-surface-2: color-mix(in srgb, var(--color-frame) 50%, var(--color-frame-2));
+  --color-surface-3: var(--color-frame);
+  --color-line: color-mix(in srgb, var(--color-frame-ink-2) 25%, var(--color-frame-2));
+  --color-line-strong: color-mix(in srgb, var(--color-frame-ink-2) 50%, var(--color-frame-2));
+  --color-ink: var(--color-frame-ink);
+  --color-ink-2: var(--color-frame-ink-2);
+  --color-ink-3: var(--color-frame-ink-2);
+  --color-accent: var(--color-frame-mark);
+  --color-go: var(--on-frame-go);
+  --color-caution: var(--on-frame-caution);
+  --color-nogo: var(--on-frame-nogo);
+  color-scheme: dark;
+  background-color: var(--color-frame-2);
+  color: var(--color-frame-ink);
+}
+@utility on-sky {
+  --color-canvas: var(--color-sky);
+  --color-surface-1: var(--color-sky);
+  --color-surface-2: color-mix(in srgb, var(--color-sky-ink) 3%, var(--color-sky));
+  --color-surface-3: color-mix(in srgb, var(--color-sky-ink) 6%, var(--color-sky));
+  --color-line: var(--color-sky-line);
+  --color-line-strong: var(--color-sky-line);
+  --color-ink: var(--color-sky-ink);
+  --color-ink-2: var(--color-sky-ink-2);
+  --color-ink-3: var(--color-sky-ink-2);
+  --color-accent: var(--color-sky-ink);
+  --color-nogo: var(--on-sky-nogo);
+  background-color: var(--color-sky);
+  color: var(--color-sky-ink);
+}
+@utility on-warn {
+  --color-accent: var(--color-warn-ink);
+  background-color: var(--color-warn);
+  color: var(--color-warn-ink);
+}
+@utility on-urgent {
+  --color-accent: var(--color-warn-ink);
+  background-color: var(--color-urgent);
+  color: var(--color-warn-ink);
+}
+
+/* The bars and the rail have fixed sizes, so icons and buttons in them don't grow with the browser's
+   text size: they would push the labels out. The labels grow as far as there is room (--text-* on them).
+   Only the shell's own <header>s and <nav>: data-chrome alone also marks the map's legends and timeline. */
+:is(header, nav)[data-chrome] {
+  --spacing: 4px;
+}
+
+/* With forced colours (Windows contrast themes) icons keep the colour set on them, and the frame's are for navy. */
+@media (forced-colors: active) {
+  :is(header, nav)[data-chrome] svg {
+    color: inherit !important;
+  }
 }
 
 /* Solid panel — the base surface for every content block. */
@@ -298,6 +589,11 @@ select option {
 :root[data-font="dot"] :is(.label, .text-xs, .text-\[11px\], .text-\[10px\], time) {
   font-family: var(--font-mono);
 }
+/* The rail's labels in the wider mono; its long ones (RailLabel) stay in the text font. */
+:root[data-font="dot"] [data-rail] .text-xs {
+  font-size: 11px;
+  letter-spacing: -0.04em;
+}
 
 /* Pill controls ("corners": "pill"): buttons, button-like links, single-line
    fields, selects and segmented switches round off fully; cards get 16 px
@@ -329,6 +625,8 @@ select option {
    live stream's style (stream/overlay.ts). The graphics are always dark,
    like a TV graphics package, whatever the app's theme. */
 :root[data-broadcast] {
+  --rail-w: 0px;
+  --safe-l: env(safe-area-inset-left, 0px);
   --topbar-h: 0px;
   --tabbar-h: 0px;
 }
@@ -410,21 +708,45 @@ select option {
  * whatever the theme, no app chrome or sky.
  */
 @media print {
+  /* !important: a theme add-on's colours are inline on <html>, which would win over these otherwise. */
   :root,
   :root[data-theme] {
-    color-scheme: light;
-    --color-canvas: #ffffff;
-    --color-surface-1: #ffffff;
-    --color-surface-2: #f5f6f8;
-    --color-surface-3: #e8eaee;
-    --color-line: #d5d8dd;
-    --color-line-strong: #b9bec5;
-    --color-ink: #000000;
-    --color-ink-2: #30343a;
-    --color-ink-3: #4a4f57;
-    --color-accent: #2563d4;
-    --color-caution: #a66a00;
-    --color-nogo: #c62a2f;
+    color-scheme: light !important;
+    --rail-w: 0px !important;
+    --topbar-h: 0px !important;
+    --tabbar-h: 0px !important;
+    --color-canvas: #ffffff !important;
+    --color-surface-1: #ffffff !important;
+    --color-surface-2: #f5f6f8 !important;
+    --color-surface-3: #e8eaee !important;
+    --color-line: #d5d8dd !important;
+    --color-line-strong: #b9bec5 !important;
+    --color-ink: #000000 !important;
+    --color-ink-2: #30343a !important;
+    --color-ink-3: #4a4f57 !important;
+    --color-accent: #2563d4 !important;
+    --color-caution: #a66a00 !important;
+    --color-nogo: #c62a2f !important;
+    /* Printers leave backgrounds out, so nothing may rely on a dark or red one behind white text. */
+    --color-frame: #ffffff !important;
+    --color-frame-2: #e8eaee !important;
+    --color-frame-line: #b9bec5 !important;
+    --color-frame-ink: #000000 !important;
+    --color-frame-ink-2: #30343a !important;
+    --color-frame-mark: #000000 !important;
+    --color-est: #000000 !important;
+    --color-warn: #ffffff !important;
+    --color-warn-2: #ffffff !important;
+    --color-warn-ink: #000000 !important;
+    --color-urgent: #ffffff !important;
+    --color-urgent-2: #ffffff !important;
+    --color-sky: #ffffff !important;
+    --color-sky-line: #b9bec5 !important;
+    --color-sky-ink: #000000 !important;
+    --color-sky-ink-2: #30343a !important;
+    --on-frame-go: #0a7a0a !important;
+    --on-frame-caution: #a66a00 !important;
+    --on-frame-nogo: #c62a2f !important;
   }
   html,
   body {

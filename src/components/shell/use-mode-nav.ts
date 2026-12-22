@@ -7,7 +7,7 @@ import type { ModeId } from "@/modes/registry";
 import { useAppStore } from "@/store/app-store";
 
 /**
- * Mode navigation shared by the desktop tabs and the phone tab bar.
+ * Mode navigation shared by the rail and the phone tab bar.
  * From sub-pages (community, profiles, auth) a mode pick also navigates home.
  */
 export function useModeNav() {
@@ -17,6 +17,7 @@ export function useModeNav() {
   const pathname = usePathname();
   const router = useRouter();
   const onHome = pathname === "/";
+  const professional = useAppStore((s) => s.professional);
 
   const select = (m: ModeId) => {
     setStoreMode(m);
@@ -25,7 +26,7 @@ export function useModeNav() {
   /** Prefetch a mode's feeds so the switch lands on data, not skeletons. */
   const warm = (m: ModeId) => prefetchMode(qc, m, useAppStore.getState().location);
 
-  /** The mode marked as current — none on sub-pages. */
-  const active: ModeId | null = onHome ? storeMode : null;
+  /** The mode marked as current — none on sub-pages; the radar where Professional mode was left on screen but is off now (app-shell). */
+  const active: ModeId | null = !onHome ? null : storeMode === "professional" && !professional ? "severe" : storeMode;
   return { active, select, warm };
 }

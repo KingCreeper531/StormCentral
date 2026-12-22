@@ -19,6 +19,15 @@ export interface ModeDef {
   hotkey: string;
   /** Map-first modes hide the sky background and go edge-to-edge. */
   immersiveMap: boolean;
+  /** The mode takes everything right of the rail, edge to edge, with no page padding or maximum width. */
+  fullWidth?: boolean;
+  /** From 768 px the mode draws its own <PlaceHeader>, so the shell leaves the slim place bar out. */
+  ownPlaceHeader?: boolean;
+  /**
+   * The mode shows the place's warnings itself, "couldn't be loaded" included,
+   * so the shell leaves its banner out. Map modes never have the banner.
+   */
+  drawsOwnAlerts?: boolean;
   /** Only offered while this setting is on (Settings → General). */
   requires?: "professional";
 }

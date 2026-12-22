@@ -9,10 +9,11 @@ import { WeatherBackground } from "../background/weather-background";
 import { Composer } from "../community/composer";
 import { GUTTER, PAGE_PAD } from "./chrome";
 import { CommandPalette } from "./command-palette";
+import { Rail } from "./rail";
 import { TabBar } from "./tab-bar";
 import { TopBar } from "./top-bar";
 
-/** Chrome for secondary pages: same sky, top bar and tab bar, with a narrower content column. */
+/** Chrome for secondary pages: same sky, rail, top bar and tab bar, with a narrower content column. */
 export function SubpageShell({ children, width = "max-w-2xl" }: { children: React.ReactNode; width?: string }) {
   // Here too: /settings is where most synced settings change.
   useSettingsSync();
@@ -29,6 +30,7 @@ export function SubpageShell({ children, width = "max-w-2xl" }: { children: Reac
         windDirDeg={f?.current.windDir ?? null}
         precipMm={f?.current.precip ?? null}
       />
+      <Rail />
       <TopBar />
       <CommandPalette />
       {COMMUNITY_ENABLED && <Composer />}

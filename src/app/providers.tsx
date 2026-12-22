@@ -4,7 +4,7 @@ import { QueryClient } from "@tanstack/react-query";
 import { createSyncStoragePersister } from "@tanstack/query-sync-storage-persister";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import { MotionConfig } from "motion/react";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { AlertWatcher } from "@/components/alerts/alert-watcher";
 import { DesktopTraySync } from "@/components/shell/desktop-tray-sync";
 import { LocationFollower } from "@/components/shell/location-follower";
@@ -12,7 +12,7 @@ import { ChaserBeacon } from "@/components/community/chaser-beacon";
 import { isTransient, retryDelay } from "@/lib/api/http";
 import { COMMUNITY_ENABLED, IS_STATIC_BUNDLE } from "@/lib/platform";
 import { themeVars } from "@/lib/addons/manifest";
-import { applyCustomVars, applyTheme, resolveTheme } from "@/lib/theme";
+import { applyCustomVars, applyTheme, resolveTheme, restoreBootTheme } from "@/lib/theme";
 import { selectActiveTheme, useAddonsStore } from "@/store/addons-store";
 import { useAlertsStore } from "@/store/alerts-store";
 import { useChaserStore } from "@/store/chaser-store";
@@ -74,6 +74,8 @@ export function Providers({ children }: { children: React.ReactNode }) {
     }),
   );
 
+  useLayoutEffect(restoreBootTheme, []);
+
   useEffect(() => {
     restoreStores();
     // Not in the Android bundle: its assets come from the app's local file server.
@@ -118,7 +120,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
       };
     }
     if (custom) {
-      applyTheme(custom.base, custom.colors.canvas);
+      applyTheme(custom.base);
       return;
     }
     applyTheme(resolveTheme(themePref));

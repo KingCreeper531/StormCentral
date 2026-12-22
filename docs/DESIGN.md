@@ -1,6 +1,6 @@
 # Storm Central design system
 
-Storm Central should read like a **professional instrument**: RadarScope, Windy, an aircraft EFB, Linear. It is a tool people trust during dangerous weather, so the UI stays quiet and the data carries the visual weight. Colour lives in data (radar, charts, warnings, status), not in chrome.
+Storm Central should read like a **professional instrument**: RadarScope, Windy, an aircraft EFB, Linear. It is a tool people trust during dangerous weather, so the UI stays quiet and the data carries the visual weight. Colour lives in data (radar, charts, warnings, status), not in chrome, with four narrow exceptions (§3.1): the navy frame, the yellow mark in it, the act-now slab and the quiet-day sky.
 
 Tokens live in `src/app/globals.css` (`@theme`). Primitives live in `src/components/ui/`.
 
@@ -10,10 +10,11 @@ Tokens live in `src/app/globals.css` (`@theme`). Primitives live in `src/compone
 
 1. **Data is loud, chrome is quiet.** Panels are flat neutral surfaces. Never decorate a container to make it look premium.
 2. **Hierarchy comes from type and space**, not from borders inside borders, glows, or gradients.
-3. **One accent** (`accent`, a blue) marks interactivity and selection only: focus rings, the active tab underline, toggles, links. Modes do not get their own colours.
+3. **One accent** marks interactivity and selection only: focus rings, the active tab underline, toggles, links. It is `accent`, a blue, on the page, and `frame-mark`, a yellow, inside the frame. Modes do not get their own colours.
 4. **Status = icon + plain label.** Use `<StatusText>`. Never a filled pill, never colour alone.
 5. **Plain, factual copy.** Sentence case everywhere, with no cute phrasing or exclamation marks. Write "Sign in", not "Welcome back, spotter". Write "No reports nearby", not "Nothing on radar here".
 6. **Mobile is a first-class layout,** not a squeezed desktop (see §6).
+7. **Every theme add-on recolours the whole app.** Use tokens for anything that isn't data. A hex colour in a component is a bug in thirteen themes.
 
 ## 2. Banned patterns ("vibe-coded" tells)
 
@@ -44,7 +45,46 @@ Remove these wherever they appear:
 | `go` / `caution` / `nogo` | Status icons and data marks only, never text colour for body copy |
 | `series-1/2/3`, `grid` | Charts |
 | `rounded-[var(--radius-control)]` (6) / `--radius-panel` (10) / `--radius-sheet` (14) | Corners |
-| `--topbar-h`, `--tabbar-h` | Fixed chrome heights (`--tabbar-h` is 0 on desktop) |
+
+### 3.1 The frame, the slab and the sky
+
+These are the only coloured surfaces that aren't data, and each has one job.
+
+| Token | Use |
+|---|---|
+| `frame` | Rail, storm column, phone top and tab bars, bars and cards on the map |
+| `frame-2` | Raised or selected inside the frame; the phone sheet |
+| `frame-line` | Hairlines in the frame |
+| `frame-ink`, `frame-ink-2` | Text on `frame` and `frame-2` (≥ 4.5:1 on both) |
+| `frame-mark` | The active tab's icon and underline, focus rings in the frame |
+| `est` | Estimated times ("our estimate"), on the frame only |
+| `warn`, `warn-2`, `warn-ink` | The red slab, its darker row, its text. **Only "take cover now"**: Tornado Warning, Extreme Wind Warning, or any emergency, PDS or destructive tag |
+| `urgent`, `urgent-2` | The orange slab and its darker row, text in `warn-ink`: every other act-now warning (severe thunderstorm, flash flood, snow squall) |
+| `sky`, `sky-line`, `sky-ink`, `sky-ink-2` | The quiet-day column. **Only when the alert check succeeded and is fresh** (`alertsUnknown()` is false) |
+
+Rules:
+
+- `warn` and `urgent` are the same in every theme. Everything else here follows the theme.
+- Watches, advisories and long flood warnings are one frame-coloured row, never a slab. One slab at most is on screen; a second act-now warning is a `warn-2` / `urgent-2` row under it.
+- The yellow never marks anything but the current tab, focus and our own estimates. It is not a warning colour.
+- Don't restyle components for the frame. Put `on-frame`, `on-frame-2`, `on-sky`, `on-warn` or `on-urgent` on the container: it sets the background and text, and points the ordinary tokens (`ink`, `line`, `surface-*`, `accent`, `go`, `caution`, `nogo`) at that surface's own colours for everything inside. `<Tabs>`, `<Button>`, `<Segmented>` and `<Toggle>` then just work. (`on-warn` and `on-urgent` set text and focus rings only.)
+- `src/lib/theme-tokens.test.ts` works out every pair in every bundled theme from `globals.css`. Add a row when you add a pairing.
+
+**Theme add-ons** only define the older slots, so the frame and sky are worked out from those in `globals.css`, under `:root[data-custom]` (set while the theme defines any colour, before first paint by the boot script and later by `applyCustomVars`, both in `src/lib/theme.ts`). Dark themes: the frame is `surface-1`, raised `surface-3`, marks in `accent`. Light themes: the frame is the theme's `ink` with `surface-1` as its text. If a theme fails the test, fix how the colours are worked out, not the theme's file.
+
+**System bars.** The browser's `theme-color` and the Android clock take the colour that is really at the top of the window (`setEdges` in `src/lib/theme.ts`, set by the shell). A page with the sky at its top calls `useFrameTone("sky")`.
+
+### 3.2 Layout variables
+
+| Variable | Meaning |
+|---|---|
+| `--rail-w` | The rail: 84 px from 768 px, 60 px on short windows, plus the notch. 0 wherever no rail is drawn: phones, broadcast, print, pop-out windows |
+| `--topbar-h` | Phones: the top bar. From 768 px: the slim place bar, or only the safe area where the page has its own `<PlaceHeader>` |
+| `--tabbar-h` | The phone tab bar; 0 from 768 px |
+| `--place-h` | A `<PlaceHeader>`: 56 px, 48 on short windows |
+| `--safe-l` | The left notch that content still has to clear: 0 beside the rail, which covers it. Use it, not `env(safe-area-inset-left)`, in page content |
+
+The body is padded by `--rail-w`, so content in the page's flow needs nothing. Fixed elements that shouldn't lie under the rail use `left-[var(--rail-w)]`.
 
 Utilities: `surface`, `overlay`, `label` (12 px caption, ink-3), `tabular`, `skeleton`, `no-scrollbar`. The `pointer-coarse:` variant targets touch devices.
 
@@ -75,6 +115,9 @@ Numbers that update or align use `tabular`.
 - `WeatherIcon`: Makin-Things illustrations are for **weather data** (current conditions, hourly, daily, report category). Don't use them as navigation or decoration icons; use lucide icons there.
 - `useIsDesktop()` (`hooks/use-media-query.ts`): the md (768 px) breakpoint in JS, for behaviour that differs, not just layout.
 
+- **`<Rail>`** (`components/shell`): the menu from 768 px. It gives things up as the window gets shorter (the `rail-*` variants in `globals.css`): Spotters and News, the name, the labels and units, the logo; then the modes scroll. Whatever goes is in the account menu.
+- **`<PlaceHeader tone right>`** (`components/shell`): place, local clock and search in one row. The slim bar on most pages; at the top of their own column on pages with `ownPlaceHeader` in `modes/registry.ts`.
+
 Recipes:
 
 - **List of things**: rows separated by `divide-y divide-line`, not a card per item.
@@ -85,7 +128,7 @@ Recipes:
 ## 6. Mobile (< 768 px)
 
 - Layout widths: 16 px side gutter (`px-4`), no horizontal page scroll. Every grid declares explicit tracks (`grid-cols-1`, `minmax(0,1fr)`) so wide content can't stretch the page.
-- **Navigation:** a fixed bottom **tab bar** (`--tabbar-h`, safe-area padded) with the 5 modes (lucide icon + `short` label). The top bar is compact (`--topbar-h`): logo, location button, search and account. Page content pads by both heights.
+- **Navigation:** a fixed bottom **tab bar** (`--tabbar-h`, safe-area padded) with the 5 modes (lucide icon + `short` label; a sixth with Professional Mode), and a compact top bar (`--topbar-h`): logo, place and search, report, settings and account. Both in the frame's colours. Page content pads by both heights. From 768 px the rail takes over.
 - **Touch targets ≥ 44 px** (`pointer-coarse:` variants are built into Button/Segmented/Toggle). No hover-only affordances; anything revealed on hover must also work on tap.
 - **Map-first screens (Severe):** the map fills the space between top bar and tab bar. Controls, warnings and details live in a `<Sheet>`. The radar transport sits just above the sheet peek. Nothing permanently covers more than ~40% of the map.
 - Dialogs (search, report composer) are full-height sheets on phones.

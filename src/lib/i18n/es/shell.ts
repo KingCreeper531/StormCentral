@@ -16,6 +16,7 @@ export const SHELL: Record<string, string> = {
   "Storm Central home": "Inicio de Storm Central",
   "Location: {name}. Search places": "Ubicación: {name}. Buscar lugares",
   "Spotter network": "Red de observadores",
+  Spotters: "Observadores",
   "Report weather": "Reportar el tiempo",
   Report: "Reportar",
   Units: "Unidades",
