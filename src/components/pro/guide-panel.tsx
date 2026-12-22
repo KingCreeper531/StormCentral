@@ -104,7 +104,7 @@ export function GuidePanel({ onTour, onHide }: { onTour: () => void; onHide: () 
       if (!inGroup.length) return null;
       return (
         <section key={g} className="pt-2">
-          <h3 className="text-[11px] font-semibold tracking-wide text-ink-2 uppercase">{t(g)}</h3>
+          <h3 className="text-[11px] font-semibold text-ink-2">{t(g)}</h3>
           {inGroup.map((id) => (
             <Entry
               key={id}

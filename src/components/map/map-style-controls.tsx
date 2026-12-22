@@ -84,7 +84,7 @@ function LineDetails({ id, name, line, onChange }: { id: string; name: string; l
 }
 
 function Heading({ children }: { children: React.ReactNode }) {
-  return <h4 className="pt-1 text-[12px] font-semibold tracking-wide text-ink-3 uppercase">{children}</h4>;
+  return <h4 className="pt-1 text-[12px] font-semibold text-ink-2">{children}</h4>;
 }
 
 /**
