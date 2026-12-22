@@ -60,6 +60,9 @@
  * checked for every theme in lib/theme-tokens.test.ts.
  */
 @theme static {
+  /* The page itself: one flat surface that its open sections lie on. */
+  --color-page: var(--color-surface-1);
+
   --color-frame: #101c34;
   --color-frame-2: #1d2d4e;
   --color-frame-line: #2b3c5e;
@@ -317,7 +320,7 @@
 
 html,
 body {
-  background: var(--color-canvas);
+  background: var(--color-page);
   color: var(--color-ink);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -459,6 +462,39 @@ select option {
   -webkit-backdrop-filter: blur(8px);
 }
 
+/*
+ * Open sections: a page is one flat surface, and its parts are set apart by
+ * thin rules and space instead of boxes. `<Sections>` and `<Section>`
+ * (components/ui/section.tsx) put these on.
+ *  page-row      sections one under the other, or side by side with a grid
+ *                template; a rule above the row and between stacked sections
+ *  page-section  one of them
+ *  page-head     the page's title block
+ * With the Sky theme the live sky is behind the page: there each section is a
+ * card on it (at the end of this file).
+ */
+@utility page-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  column-gap: 48px;
+  border-top: 1px solid var(--color-line);
+  & > * + * {
+    border-top: 1px solid var(--color-line);
+  }
+}
+@utility page-section {
+  position: relative;
+  min-width: 0;
+  padding-block: 20px 24px;
+}
+@utility page-head {
+  min-width: 0;
+  padding-bottom: 20px;
+}
+
+/* `vivid:bg-transparent` applies only with the live sky behind the page. */
+@custom-variant vivid (&:where([data-sky="vivid"] *));
+
 @utility tabular {
   font-variant-numeric: tabular-nums;
 }
@@ -471,7 +507,7 @@ select option {
 }
 
 @utility skeleton {
-  background: linear-gradient(90deg, var(--color-surface-1) 25%, var(--color-surface-2) 50%, var(--color-surface-1) 75%);
+  background: linear-gradient(90deg, var(--color-surface-2) 25%, var(--color-surface-3) 50%, var(--color-surface-2) 75%);
   background-size: 200% 100%;
   animation: var(--animate-shimmer);
   border-radius: var(--radius-panel);
@@ -537,11 +573,45 @@ select option {
   to { opacity: 0.95; transform: scale(1.1); }
 }
 
-/* Vivid-sky themes ("sky": "vivid" in a theme add-on). The body's own
-   background would paint over the fixed sky (z-index -10) behind the page;
-   let it through so only <html> keeps the canvas colour. */
+/* Vivid-sky themes ("sky": "vivid" in a theme add-on). The live sky is a
+   fixed layer behind the page (z-index -10), so the body must be see-through.
+   <html> has a plain sky until the live one is there (weather-background). */
+:root[data-sky="vivid"] {
+  background: linear-gradient(180deg, #2a2c8c 0%, #3a3dab 50%, #5357cf 100%) fixed;
+}
+:root[data-sky="vivid"][data-theme="light"] {
+  background: linear-gradient(180deg, #7fd2f3 0%, #a9e1f6 50%, #cdeef9 100%) fixed;
+}
 :root[data-sky="vivid"] body {
   background: transparent;
+}
+/* What lies on the sky. Sections are cards; the quiet-day column and the page's
+   title let it through, but only so far that their text reads on every sky
+   (checked in lib/theme-tokens.test.ts). The phone bar stays solid: the page
+   scrolls under it. */
+:root[data-sky="vivid"] .page-row {
+  gap: 16px;
+  border-top: 0;
+  margin-bottom: 16px;
+}
+:root[data-sky="vivid"] .page-row > * + * {
+  border-top: 0;
+}
+:root[data-sky="vivid"] .page-section {
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-panel);
+  background: var(--color-surface-1);
+  padding: 16px;
+}
+:root[data-sky="vivid"] .page-head {
+  align-self: start;
+  margin-bottom: 16px;
+  border-radius: var(--radius-panel);
+  background: color-mix(in srgb, var(--color-surface-1) 80%, transparent);
+  padding: 12px 16px;
+}
+:root[data-sky="vivid"] .on-sky:not([data-chrome]) {
+  background-color: color-mix(in srgb, var(--color-sky) 82%, transparent);
 }
 
 /* Vivid days put pale blue sky behind the page, where the light theme's
