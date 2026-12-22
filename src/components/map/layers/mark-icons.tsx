@@ -10,7 +10,8 @@ import type { StormReportKind } from "@/lib/feeds/storm-reports";
  * (`currentColor`) with the surface's colour inside, so they fit any theme and any surface that sets
  * --color-surface-1, the dark frame included. Decoration: the row says it in words.
  */
-type Props = Omit<SVGProps<SVGSVGElement>, "name" | "children"> & { size?: number };
+type Props = Omit<SVGProps<SVGSVGElement>, "name" | "children"> & { /** In px at the normal text size; it grows with the text beside it. */ size?: number };
+const rem = (px: number) => `${px / 16}rem`;
 
 const Strokes = ({ id, scale, color = "currentColor", width = 2.2 }: { id: GlyphId; scale: number; color?: string; width?: number }) => (
   <g transform={`scale(${scale}) translate(-12 -12)`} fill="none" stroke={color} strokeWidth={width} strokeLinecap="round" strokeLinejoin="round">
@@ -23,7 +24,7 @@ const Strokes = ({ id, scale, color = "currentColor", width = 2.2 }: { id: Glyph
 /** One sign on its own, as on the time bar. */
 export function MarkGlyph({ id, size = 18, ...rest }: Props & { id: GlyphId }) {
   return (
-    <svg width={size} height={size} viewBox="-12 -12 24 24" aria-hidden {...rest}>
+    <svg width={rem(size)} height={rem(size)} viewBox="-12 -12 24 24" aria-hidden {...rest}>
       <Strokes id={id} scale={1} />
     </svg>
   );
@@ -32,7 +33,7 @@ export function MarkGlyph({ id, size = 18, ...rest }: Props & { id: GlyphId }) {
 /** A storm's round sign: ring and sign in the text colour. */
 export function StormMarkIcon({ kind, size = 26, ...rest }: Props & { kind: StormMarkKind }) {
   return (
-    <svg width={size} height={size} viewBox="-13 -13 26 26" aria-hidden {...rest}>
+    <svg width={rem(size)} height={rem(size)} viewBox="-13 -13 26 26" aria-hidden {...rest}>
       <circle r={12.1} fill="none" stroke="currentColor" strokeWidth={1.7} />
       <Strokes id={kind} scale={16 / 24} />
     </svg>
@@ -43,7 +44,7 @@ export function StormMarkIcon({ kind, size = 26, ...rest }: Props & { kind: Stor
 export function ReportMarkIcon({ size = 30, ...props }: Props & ({ report: StormReportKind; post?: undefined } | { post: Category; report?: undefined })) {
   const { report, post, ...rest } = props;
   return (
-    <svg width={size} height={size} viewBox="-15 -15 30 30" aria-hidden {...rest}>
+    <svg width={rem(size)} height={rem(size)} viewBox="-15 -15 30 30" aria-hidden {...rest}>
       {report ? (
         <>
           <rect x={-13.5} y={-13.5} width={27} height={27} rx={6} fill="none" stroke="currentColor" strokeWidth={1.8} />
@@ -62,7 +63,7 @@ export function ReportMarkIcon({ size = 30, ...props }: Props & ({ report: Storm
 /** The dashed arrow, for the line that explains it: "Dashed on the map. Follow official warnings." */
 export function EstimateArrowIcon({ size = 34, ...rest }: Props) {
   return (
-    <svg width={size} height={(size * 14) / 34} viewBox="0 0 34 14" fill="none" stroke="currentColor" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden {...rest}>
+    <svg width={rem(size)} height={rem((size * 14) / 34)} viewBox="0 0 34 14" fill="none" stroke="currentColor" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden {...rest}>
       <path d="M2 7h5M13 7h5M24 7h6" />
       <path d="M26 2.5 31.5 7 26 11.5" />
     </svg>
