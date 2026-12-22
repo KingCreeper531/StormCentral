@@ -48,7 +48,7 @@ function Row({ line: l }: { line: TrackLine }) {
       <Eta line={l} compact={false} />
       <span className="block min-w-0 grow basis-32 pt-1">
         <span className="flex items-center gap-[7px] text-[0.9375rem] leading-5 font-semibold">
-          <StormMarkIcon kind={l.kind} className="shrink-0" />
+          <StormMarkIcon kind={l.kind} size={20} className="shrink-0" />
           <span className="min-w-0 break-words">{l.title}</span>
         </span>
         <span className="mt-0.5 block text-[0.8125rem] leading-[1.0625rem] text-ink-2">{l.detail}</span>
@@ -149,7 +149,7 @@ export function StormTracking({
       <section aria-label={t("Storm tracking, our estimate")} className={cn("px-4 py-[9px]", className)}>
         {list}
         {moreButton}
-        <p className="mt-1.5 flex items-center gap-2 text-[0.78125rem] leading-4 text-ink-2">
+        <p className="mt-1.5 flex items-center gap-2 text-[0.84375rem] leading-[1.0625rem] font-semibold text-ink-2">
           {arrow && <EstimateArrowIcon size={30} className="shrink-0 text-ink" />}
           <span>{m.tracks.length ? t("Our estimate. Follow official warnings.") : t("Follow official warnings.")}</span>
         </p>
