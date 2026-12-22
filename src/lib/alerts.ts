@@ -426,9 +426,13 @@ const STALE_MS = 10 * 60_000;
  * Whether the alerts for the selected place can't be relied on: none could be
  * loaded, or the last ones are old and refreshing them fails.
  */
-export function alertsUnknown(q: { data?: unknown; error: unknown; errorUpdateCount: number; fetchStatus: string; dataUpdatedAt: number }, now: number): boolean {
+export function alertsUnknown(
+  q: { data?: unknown; error: unknown; errorUpdateCount: number; failureCount?: number; fetchStatus: string; dataUpdatedAt: number },
+  now: number,
+): boolean {
   if (q.fetchStatus === "paused") return !q.data || now - q.dataUpdatedAt > STALE_MS; // no connection
   // With nothing loaded yet, a new try clears `error` while it runs: it still has only failed so far.
-  if (!q.data) return q.error != null || q.errorUpdateCount > 0;
+  // And after the second failed try there's no telling how long the rest take.
+  if (!q.data) return q.error != null || q.errorUpdateCount > 0 || (q.failureCount ?? 0) > 1;
   return q.error != null && now - q.dataUpdatedAt > STALE_MS;
 }

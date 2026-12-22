@@ -49,7 +49,7 @@ export const WarningsTab = memo(function WarningsTab({ data: d, uncovered, selec
           />
         )}
       </div>
-      {national.isLoading && (
+      {national.isLoading && !warningsFailed && (
         <p role="status" className="label px-4 pt-3 pb-1 md:px-6">
           {t("Loading NWS warnings")}
         </p>

@@ -451,6 +451,13 @@ describe("openingState", () => {
           }
   });
 
+  it("doesn't wait for the last try to say the warnings can't be checked", () => {
+    const first = { data: undefined, error: null, errorUpdateCount: 0, fetchStatus: "fetching", dataUpdatedAt: 0 };
+    expect([0, 1, 2, 4].map((failureCount) => alertsUnknown({ ...first, failureCount }, NOW))).toEqual([false, false, true, true]);
+    // With warnings from a moment ago, failed tries change nothing.
+    expect(alertsUnknown({ ...first, data: { alerts: [] }, dataUpdatedAt: NOW - 2 * MIN, failureCount: 3 }, NOW)).toBe(false);
+  });
+
   it("never mixes states: one lead, and its own words with it", () => {
     const pool = [tornado, alert("Severe Thunderstorm Warning"), alert("Tornado Watch"), alert("Flood Warning"), alert("Tornado Warning", { ends: at(-3) }), alert("Tornado Warning", { description: "THIS IS A TEST" })];
     for (let i = 0; i < 2 ** pool.length; i++)
