@@ -23,8 +23,10 @@ const UV_SCALE: { max: number; label: string; color: string }[] = [
   { max: Number.POSITIVE_INFINITY, label: "Extreme", color: "#6b49c8" },
 ];
 
+/** By the whole number that is shown beside it, as the index is defined: 7.6 reads 8, very high. */
 function uvCategory(uv: number) {
-  return UV_SCALE.find((c) => uv < c.max) ?? UV_SCALE[UV_SCALE.length - 1]!;
+  const n = Math.round(uv);
+  return UV_SCALE.find((c) => n < c.max) ?? UV_SCALE[UV_SCALE.length - 1]!;
 }
 
 const sentence = (s: string) => s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
