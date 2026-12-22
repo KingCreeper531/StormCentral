@@ -141,7 +141,7 @@ export default function RadarStage({
   const place = useMemo(() => ({ lat: loc.lat, lon: loc.lon }), [loc.lat, loc.lon]);
   // Storms on their way without a warning: just as close, or their dashed arrows would be specks beside the place.
   const near = useMemo(() => (m.lead || !m.marks.length ? null : { id: `storms ${place.lat},${place.lon}`, geometry: around(place) }), [m.lead, m.marks.length, place]);
-  const frame = useWarningFrame({ map, alert: m.lead ?? near, place, marks: m.marks, now: m.marksAt, openingZoom: ZOOM });
+  const frame = useWarningFrame({ map, alert: m.lead ?? near, place, marks: m.marks, now: m.marksAt, openingZoom: ZOOM, movable: false });
   const radiusKm = useAppStore((s) => s.radiusKm);
   const feed = useFeed(nearbyFeed(loc, radiusKm), spotters && storm);
   const newest = spotters && storm ? feed.data?.pages[0]?.posts.filter((p) => !p.hidden && now - p.createdAt < SPOTTER_MS && (p.distanceKm ?? Infinity) <= SPOTTER_KM).sort((a, b) => b.createdAt - a.createdAt)[0] : undefined;
@@ -179,9 +179,9 @@ export default function RadarStage({
         {chips && <Frames loop={loop} now={now} timeZone={timeZone} thin className="absolute inset-x-0 bottom-0 z-10" />}
         {chips && (
           <div ref={buttons} className="pointer-events-none absolute inset-x-2.5 bottom-3 z-10 flex flex-wrap items-center gap-2 [&>*]:pointer-events-auto">
-            <p {...MAP_OVERLAY} className="mr-auto min-w-min rounded-[var(--radius-control)] bg-surface-1/85 px-1.5 py-0.5 text-[0.84375rem] leading-[1.125rem] text-ink" title={words.source}>
-              <b className="font-[650] whitespace-nowrap tabular">{words.time}</b> <span className="whitespace-nowrap text-ink-2">{words.age}</span>
-              <span className="sr-only">, {words.source}</span>
+            <p {...MAP_OVERLAY} className="mr-auto min-w-min rounded-[var(--radius-control)] bg-surface-1/85 px-1.5 py-0.5 text-[0.84375rem] leading-[1.125rem] text-ink" title={words.source ?? undefined}>
+              <b className={cn("font-[650] tabular", !words.none && "whitespace-nowrap")}>{words.time}</b> <span className="whitespace-nowrap text-ink-2">{words.age}</span>
+              {words.source && <span className="sr-only">, {words.source}</span>}
             </p>
             <div {...MAP_OVERLAY} className="on-frame flex gap-2 bg-transparent!">
               <PlayButton loop={loop} className="size-11 border border-frame-line bg-frame! text-frame-ink!" iconClass="size-5" />

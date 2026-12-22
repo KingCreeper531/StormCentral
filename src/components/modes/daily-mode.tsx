@@ -89,37 +89,36 @@ function Editor({ model, items, hidden, c, onDone }: { model: OpeningModel; item
         <PlaceHeader />
         <OpeningLead model={model} size="bar" mapped={false} />
       </div>
-      <div className="p-4 pb-0 md:px-6">
-        <div className="surface sticky top-[calc(var(--topbar-h)+8px)] z-30 p-3 shadow-lg sm:p-4">
-          <div className="flex flex-wrap items-center gap-2">
-            <p className="min-w-0 flex-1 basis-56 text-sm text-ink">
-              <span className="font-semibold">{t("Customize Daily.")}</span>{" "}
-              <span className="text-ink-2">
-                {wide ? t("Move panels with the arrows, choose left, right or full width, or hide the ones you don't need.") : t("Move panels with the arrows or hide the ones you don't need.")}
-              </span>
-            </p>
-            <div className="ml-auto flex items-center gap-2">
-              <Button size="sm" variant="ghost" onClick={() => setLayout(defaultDailyLayout())}>
-                <RotateCcw className="size-3.5" aria-hidden />
-                {t("Reset")}
-              </Button>
-              <Button size="sm" variant="primary" onClick={onDone}>
-                {t("Done")}
-              </Button>
-            </div>
+      {/* Beside the panels, not in a box of its own: it stays in view as far as they go. */}
+      <div className="surface sticky top-[calc(var(--topbar-h)+8px)] z-30 mx-4 mt-4 p-3 shadow-lg sm:p-4 md:mx-6">
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="min-w-0 flex-1 basis-56 text-sm text-ink">
+            <span className="font-semibold">{t("Customize Daily.")}</span>{" "}
+            <span className="text-ink-2">
+              {wide ? t("Move panels with the arrows, choose left, right or full width, or hide the ones you don't need.") : t("Move panels with the arrows or hide the ones you don't need.")}
+            </span>
+          </p>
+          <div className="ml-auto flex items-center gap-2">
+            <Button size="sm" variant="ghost" onClick={() => setLayout(defaultDailyLayout())}>
+              <RotateCcw className="size-3.5" aria-hidden />
+              {t("Reset")}
+            </Button>
+            <Button size="sm" variant="primary" onClick={onDone}>
+              {t("Done")}
+            </Button>
           </div>
-          {hidden.length > 0 && (
-            <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-line pt-3">
-              <span className="mr-1 note">{t("Add back")}</span>
-              {hidden.map((x) => (
-                <Button key={x.id} size="sm" onClick={() => setLayout(layout.map((y) => (y.id === x.id ? { ...y, hidden: false } : y)))}>
-                  <Plus className="size-3.5" aria-hidden />
-                  {t(panelInfo(x.id).label)}
-                </Button>
-              ))}
-            </div>
-          )}
         </div>
+        {hidden.length > 0 && (
+          <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-line pt-3">
+            <span className="mr-1 note">{t("Add back")}</span>
+            {hidden.map((x) => (
+              <Button key={x.id} size="sm" onClick={() => setLayout(layout.map((y) => (y.id === x.id ? { ...y, hidden: false } : y)))}>
+                <Plus className="size-3.5" aria-hidden />
+                {t(panelInfo(x.id).label)}
+              </Button>
+            ))}
+          </div>
+        )}
       </div>
       <div className="py-4">
         <Arranged
@@ -177,7 +176,7 @@ export function DailyMode() {
     return (
       <div className={COLORS}>
         <Editor model={model} items={visible} hidden={usable.filter((x) => x.hidden)} c={c} onDone={() => setEditing(false)} />
-        {f && <ForecastSource f={f} now={now} className="px-4 pb-6 md:px-6" />}
+        {f && !has("hero") && <ForecastSource f={f} now={now} className="px-4 pb-6 md:px-6 vivid:bg-surface-1 vivid:py-2" />}
       </div>
     );
 

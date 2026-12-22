@@ -71,11 +71,14 @@ export class WarningFramer {
     },
   ) {}
 
-  /** The map on screen. A rebuilt one (new theme, new basemap) keeps the view it had, so nothing moves. */
-  attach(map: FramedMap) {
+  /**
+   * The map on screen. A rebuilt one (new theme, new basemap) keeps the view it had, so nothing moves. One that can't
+   * be moved by hand (not `movable`) tells of presses and the wheel all the same: there they only scroll the page.
+   */
+  attach(map: FramedMap, movable = true) {
     this.detach();
     this.map = map;
-    for (const t of TOUCHES) map.on(t, this.touched);
+    if (movable) for (const t of TOUCHES) map.on(t, this.touched);
     map.on("movestart", this.onMoveStart);
     map.on("moveend", this.onMoveEnd);
     map.on("resize", this.onResize);

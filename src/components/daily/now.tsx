@@ -8,6 +8,7 @@ import type { AirQuality, Forecast } from "@/lib/api/open-meteo";
 import { compassPoint } from "@/lib/geo";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
+import { oneStop } from "@/lib/weather/say-time";
 import { airLine, nextRain, quietHeading, rainAndTonight, rainHeading, sunLine, tonightLow, windLine, type FactLine, type Say } from "@/lib/weather/sentences";
 import { clockIn, fmtIn, todayIndex } from "@/lib/weather/view";
 import { describeCode, iconName } from "@/lib/weather/wmo";
@@ -214,7 +215,7 @@ export function QuietFacts({ f, air, airFailed, now, className }: Props & { air:
       rain
         ? { title: rain.title, detail: rain.detail ?? "" }
         : soon
-          ? { title: soon.title, detail: [soon.starts, soon.over].filter(Boolean).join(". ") }
+          ? { title: soon.title, detail: oneStop([soon.starts, soon.over].filter(Boolean).join(". ")) }
           : { title: t("Precipitation today"), detail: `${fmt.precip(f.daily.precipSum[d])}, ${t("{pct} chance", { pct: fmt.percent(f.daily.precipProbMax[d]) })}` },
     ],
     [Leaf, airLine(air, say) ?? { title: t("Air quality"), detail: air || airFailed ? t("No data") : t("Loading…") }],

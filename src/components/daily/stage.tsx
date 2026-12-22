@@ -187,7 +187,7 @@ export function Stage({ model: m, f, air, airFailed, now, width, top, error, spo
       !f ? (
         <NowLoading className={cn("pt-[0.8125rem] md:pt-[1.375rem] md:pb-6", pad(p))} />
       ) : phone ? (
-        <NowLine f={f} now={now} all={!details} className="px-4 pt-[0.8125rem]" />
+        <NowLine f={f} now={now} all={!details} className={cn("px-4 pt-[0.8125rem]", !top.has("hourly") && "pb-4")} />
       ) : (
         <NowBlock f={f} now={now} className={cn("pt-[1.375rem] pb-3", pad(p))} />
       ),
@@ -258,10 +258,10 @@ export function Stage({ model: m, f, air, airFailed, now, width, top, error, spo
     );
 
   if (phone) {
-    // Under a warning the first screen ends with the hours: the map takes the height that the words leave. The box
+    // Under a warning the first screen ends before the rain: the map takes the height that the words leave. The box
     // around it is there without one too, or the map would be built again when a warning comes or goes.
     const tall = settled && storm;
-    const first = map ? Math.max(plan.findIndex((p) => p.id === "map"), tall ? plan.findLastIndex((p) => p.id === "hours") : 0) + 1 : 0;
+    const first = map ? (tall ? plan.findLastIndex((p) => p.id !== "rain") : plan.findIndex((p) => p.id === "map")) + 1 : 0;
     return (
       <div className="flex flex-col">
         {first > 0 && (

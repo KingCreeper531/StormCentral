@@ -242,7 +242,7 @@ export function PageFoot({ onCustomize, f, now, source, narrow }: { onCustomize:
         <LayoutGrid className="size-[1.125rem]" aria-hidden />
         {t("Customize this page")}
       </button>
-      {source && f && <ForecastSource f={f} now={now} />}
+      {source && f && <ForecastSource f={f} now={now} className="vivid:rounded-[var(--radius-control)] vivid:bg-surface-1 vivid:px-3 vivid:py-1.5" />}
     </div>
   );
 }

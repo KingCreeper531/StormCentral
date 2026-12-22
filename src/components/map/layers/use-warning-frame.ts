@@ -26,6 +26,7 @@ export function useWarningFrame({
   padding = NO_PADDING,
   openingZoom = WIDE_ZOOM,
   enabled = true,
+  movable = true,
 }: {
   map: MlMap | null;
   /** The most serious warning that covers the place, if any. */
@@ -39,6 +40,8 @@ export function useWarningFrame({
   openingZoom?: number;
   /** Off while the map was opened for something else (a link to a place or a warning, a selection). */
   enabled?: boolean;
+  /** False for a map that only shows (`interactive={false}`): scrolling the page over it leaves the view alone. */
+  movable?: boolean;
 }): {
   /** "warning" while the map shows the warning's view, "wide" after Wide view, null once the person took over. */
   view: FramedView;
@@ -52,9 +55,9 @@ export function useWarningFrame({
 
   useEffect(() => {
     if (!map) return;
-    framer.attach(map);
+    framer.attach(map, movable);
     return () => framer.detach();
-  }, [map, framer]);
+  }, [map, movable, framer]);
 
   const { lat, lon } = place;
   useEffect(() => {

@@ -98,6 +98,18 @@ describe("WarningFramer", () => {
     expect(views).toEqual([]);
   });
 
+  it("keeps the view of a map that can't be moved, whatever scrolls or presses over it", () => {
+    const { framer, update, views } = setup();
+    const still = fakeMap();
+    framer.attach(still as unknown as FramedMap, false);
+    update();
+    still.arrive();
+    for (const type of ["wheel", "touchstart", "mousedown"]) still.fire(type);
+    expect(views).toEqual(["warning"]);
+    framer.showWide();
+    expect(views).toEqual(["warning", "wide"]);
+  });
+
   it("nor after a move or zoom of the person's, even in the middle of ours", () => {
     const { map, update, views, wait } = setup();
     update();

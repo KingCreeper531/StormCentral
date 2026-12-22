@@ -8,14 +8,16 @@ import { cn } from "@/lib/utils";
 import { fmtIn } from "@/lib/weather/view";
 import { frameTimeLabel } from "../radar/radar-timeline";
 
-/** When the scan on the map was made, how long ago, and whose picture it is. */
+/** When the scan on the map was made, how long ago, and whose picture it is. Without one (`none`), that: a map without rain must not pass for a dry one. */
 export function useScanWords(loop: RadarLoop, now: number, timeZone: string | undefined) {
   const t = useT();
   const frame = loop.frames[loop.index];
+  const none = !frame && !loop.isLoading;
   return {
-    time: frameTimeLabel(loop, timeZone, t) ?? (loop.isLoading ? t("Loading scans") : t("No scans")),
+    none,
+    time: frameTimeLabel(loop, timeZone, t) ?? (none ? t("The radar picture couldn't be loaded") : t("Loading scans")),
     age: frame ? agoInText(frame.time, now, t) : null,
-    source: t("NEXRAD national mosaic"),
+    source: none ? null : t("NEXRAD national mosaic"),
   };
 }
 
@@ -133,14 +135,14 @@ export function RadarBar({
   className?: string;
 }) {
   const t = useT();
-  const { time, age, source } = useScanWords(loop, now, timeZone);
+  const { time, age, source, none } = useScanWords(loop, now, timeZone);
   return (
     <div data-chrome className={cn("@container relative shrink-0 border-line md:border-l", framed ? "on-frame border-b" : "border-t bg-surface-1", className)}>
       <Frames loop={loop} now={now} timeZone={timeZone} thin className="absolute inset-x-0 bottom-full z-10 @min-[34rem]:hidden" />
       <div className="flex min-h-12 flex-wrap items-center gap-x-[0.875rem] gap-y-1 px-[0.875rem] text-[0.84375rem] leading-[1.125rem] @max-[34rem]:min-h-[3.25rem] @max-[34rem]:gap-x-[0.6875rem] @max-[34rem]:px-3 @max-[34rem]:text-sm @min-[34rem]:pr-6">
         <PlayButton loop={loop} className="size-[2.125rem] pointer-coarse:size-11 @max-[34rem]:size-11" iconClass="@max-[34rem]:size-5" />
-        <p className="min-w-min @max-[34rem]:flex-1" title={source}>
-          <b className="font-[650] whitespace-nowrap text-ink tabular @max-[34rem]:text-base">{time}</b>{" "}
+        <p className={cn("min-w-min @max-[34rem]:flex-1", none && "py-1.5")} title={source ?? undefined}>
+          <b className={cn("font-[650] text-ink tabular", !none && "whitespace-nowrap @max-[34rem]:text-base")}>{time}</b>{" "}
           <span className="text-ink-2">
             {age && <span className="whitespace-nowrap">{age}</span>}
             <span className="@max-[46rem]:sr-only">
