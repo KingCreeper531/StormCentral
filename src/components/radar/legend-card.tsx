@@ -20,9 +20,12 @@ import { HC_CLASSES, sentenceCase } from "./radar-legend";
 import { agoLabel } from "./time-bar";
 import type { RadarData } from "./use-radar-data";
 
-/** What the colours mean, in words, from the stop each word starts at. (Hydrometeor classes have names of their own.) */
-const WORDS: Record<Exclude<ProductFamily, "hc">, readonly (readonly [number, string])[]> = {
-  reflectivity: [[0, "Light"], [6, "Moderate"], [9, "Heavy"], [12, "Hail likely"]],
+/**
+ * What the colours mean, in words, from the stop each word starts at. (Hydrometeor classes have names of their own.)
+ * "Light" alone is the light theme's name to the translations: they go by "Light rain".
+ */
+const WORDS: Record<Exclude<ProductFamily, "hc">, readonly (readonly [number, string, string?])[]> = {
+  reflectivity: [[0, "Light", "Light rain"], [6, "Moderate"], [9, "Heavy"], [12, "Hail likely"]],
   velocity: [[0, "Toward the radar"], [6, "Away from it"]],
   srv: [[0, "Toward the radar"], [4, "Away from it"]],
   cc: [[0, "Debris, clutter"], [2, "Mixed, hail"], [4, "Rain, snow"]],
@@ -58,9 +61,9 @@ export const ScaleWords = memo(function ScaleWords({ family, className }: { fami
       </div>
       {/* Each word starts under its first colour and has the room up to the next one. */}
       <div className="mt-[3px] grid text-[min(0.8125rem,18px)] leading-[1.25] font-[550] text-ink" style={{ gridTemplateColumns: words.map(([at], i) => `minmax(0,${(words[i + 1]?.[0] ?? stops.length) - at}fr)`).join(" ") }}>
-        {words.map(([at, w]) => (
+        {words.map(([at, w, translated]) => (
           <span key={at} className={cn("truncate", at > 0 && "pl-px")}>
-            {t(w)}
+            {t.lang === "en" ? w : t(translated ?? w)}
           </span>
         ))}
       </div>
@@ -104,7 +107,7 @@ export const ProductSwitch = memo(function ProductSwitch({ product, archived, on
             title={moves && can ? site : undefined}
             onClick={() => onChange(isSite || x.family === "reflectivity" ? { family: x.family } : { source: "site", family: x.family })}
             className={cn(
-              "min-h-[50px] min-w-0 flex-1 px-1 py-1.5 text-center text-[min(0.875rem,17px)] leading-[1.286] font-semibold whitespace-nowrap text-ink transition-colors first:rounded-tl-[8px] last:rounded-tr-[8px] hover:bg-surface-3/60 disabled:opacity-45 disabled:hover:bg-transparent",
+              "min-h-[50px] min-w-0 grow basis-auto px-1.5 py-1.5 @max-[359px]:px-0.5 @max-[359px]:text-[min(0.78125rem,15px)] text-center text-[min(0.875rem,17px)] leading-[1.286] font-semibold whitespace-nowrap text-ink transition-colors first:rounded-tl-[8px] last:rounded-tr-[8px] hover:bg-surface-3/60 disabled:opacity-45 disabled:hover:bg-transparent",
               on && "bg-[color-mix(in_srgb,var(--color-surface-3)_80%,var(--color-ink-2))] font-[650] hover:bg-[color-mix(in_srgb,var(--color-surface-3)_80%,var(--color-ink-2))]",
             )}
           >

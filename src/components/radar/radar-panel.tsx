@@ -26,8 +26,14 @@ import { WarningsTab } from "./warnings-tab";
 export function PanelTabs({ items, value, onChange, className }: { items: PanelTabItem[]; value: PanelTab; onChange: (v: PanelTab) => void; className?: string }) {
   const t = useT();
   const row = useRef<HTMLDivElement>(null);
+  // The chosen one in sight, moving only this row (scrollIntoView would scroll the panel too).
   useEffect(() => {
-    row.current?.querySelector<HTMLElement>("[aria-selected=true]")?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+    const el = row.current;
+    const on = el?.querySelector<HTMLElement>("[aria-selected=true]");
+    if (!el || !on) return;
+    const left = on.offsetLeft;
+    if (left < el.scrollLeft) el.scrollLeft = left - 16;
+    else if (left + on.offsetWidth > el.scrollLeft + el.clientWidth) el.scrollLeft = left + on.offsetWidth - el.clientWidth + 16;
   }, [value]);
   return (
     <div
@@ -35,7 +41,7 @@ export function PanelTabs({ items, value, onChange, className }: { items: PanelT
       role="tablist"
       aria-label={t("Warnings and layers")}
       onKeyDown={(e) => onRovingKey(e, "tab")}
-      className={cn("no-scrollbar flex min-w-0 justify-between gap-x-3.5 overflow-x-auto px-4 [--focus-offset:-3px] md:px-6", className)}
+      className={cn("no-scrollbar relative flex min-w-0 justify-between gap-x-3.5 overflow-x-auto px-4 [--focus-offset:-3px] md:gap-x-1.5 md:pr-3 md:pl-6 xl:gap-x-3.5 xl:pr-6", className)}
     >
       {items.map((i) => {
         const on = i.value === value;

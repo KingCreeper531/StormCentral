@@ -74,7 +74,7 @@ export function PhoneSheet({ data: d, opening, mapped, items, tab, onTab, select
   const [peekRef, peekH] = useHeight<HTMLDivElement>();
   const showDetail = detail && !tabsInFront;
   const peek = (
-    <div ref={peekRef} className="flex items-center gap-1 pr-2 pb-2 pl-4">
+    <div ref={peekRef} className="flex items-center gap-1 pr-2">
       <Peek data={d} opening={opening} mapped={mapped} detail={detail} actions={actions} onOpen={onOpen} />
       <button
         type="button"
@@ -116,9 +116,7 @@ export function PhoneSheet({ data: d, opening, mapped, items, tab, onTab, select
       <div hidden={!!showDetail}>
           {/* With storms on their way they lead the open sheet too: the times mustn't go away for the layers. */}
           {tab !== "radar" && opening.tracks.length > 0 && (
-            <div className="border-b border-line px-4 py-3">
-              <StormTracking model={opening} size="compact" mapped={mapped} />
-            </div>
+            <StormTracking model={opening} size="compact" mapped={mapped} className="border-b border-line" />
           )}
           <CheckLine model={opening} className="border-t-0 border-b px-4" />
           <TabBody tab={tab} data={d} selection={selection} actions={actions} />
@@ -139,7 +137,7 @@ function Peek({ data: d, opening, mapped, detail, actions, onOpen }: Pick<PhoneS
 
   if (!detail && !d.archived && opening.tracks.length > 0) {
     return (
-      <div className="min-w-0 flex-1 pb-1">
+      <div className="-mt-2 min-w-0 flex-1">
         <StormTracking model={opening} size="compact" mapped={mapped} />
       </div>
     );
@@ -155,7 +153,7 @@ function Peek({ data: d, opening, mapped, detail, actions, onOpen }: Pick<PhoneS
   else if (!national.data) line = { title: t("Loading warnings"), sub: t("NWS active alerts"), press: () => onOpen("alerts") };
   else line = { title: t("No warnings nearby"), sub: t("Within {distance} of {place}", { distance: fmt.distanceKm(d.radiusKm), place: d.placeName }), press: () => onOpen() };
   return (
-    <button type="button" onClick={line.press} className="flex min-h-14 min-w-0 flex-1 items-center gap-2.5 text-left">
+    <button type="button" onClick={line.press} className="flex min-h-14 min-w-0 flex-1 items-center gap-2.5 pl-4 text-left">
       {line.color && <HazardSwatch color={line.color} className="mt-4 self-start" />}
       <span className="min-w-0 flex-1">
         <span className="block text-[0.9375rem] leading-5 font-semibold break-words text-ink">{line.title}</span>

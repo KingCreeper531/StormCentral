@@ -120,13 +120,12 @@ export const SpeedButton = memo(function SpeedButton({ speed, onSpeed, className
 /* ---------- which frame ---------- */
 
 /** What the frame is, under or beside its time: how old a scan is, or that it wasn't observed. */
-function frameNote(loop: RadarLoop, now: number, t: Translator, source?: string): string {
+function frameNote(loop: RadarLoop, now: number, t: Translator): string {
   const f = loop.frames[loop.index];
   if (!f) return "";
   if (f.nowcast) return t("our estimate");
   if (f.forecast) return t("HRRR model");
-  const ago = agoLabel(f.time, now, t);
-  return source ? `${ago}, ${source}` : ago;
+  return agoLabel(f.time, now, t);
 }
 
 /** The current frame's time, large, in the place's zone. Yellow for our estimate, like every estimated time. */
@@ -190,10 +189,7 @@ const Around = memo(function Around({ bar, frames, size, now, timeZone, arrivals
   const span = warning && warningSpan(bar, warning.from, warning.until);
   const labels = useMemo(() => {
     const out: AxisLabel[] = [];
-    const time = (at: number, i: number) => {
-      const whole = i ? roundTime(at, timeZone, t) : bareTime(at, timeZone, t);
-      return [whole, noHalf(whole)];
-    };
+    const time = (at: number) => [bareTime(at, timeZone, t), noHalf(bareTime(at, timeZone, t))];
     const cells = (kind: BarPartKind) => bar.cells.filter((c) => c.kind === kind);
     const scans = cells("scans");
     const model = cells("model");
@@ -207,14 +203,14 @@ const Around = memo(function Around({ bar, frames, size, now, timeZone, arrivals
       );
     }
     const at = (i: number) => frames[i]!.time;
-    if (scans.length) out.push({ key: "first", x: scans[0]!.x0, texts: time(at(scans[0]!.i), 0), align: "start" });
+    if (scans.length) out.push({ key: "first", x: scans[0]!.x0, texts: time(at(scans[0]!.i)), align: "start" });
     if (model.length) {
       out.push({ key: "model", x: model[0]!.x0, texts: [noHalf(bareTime(at(model[0]!.i), timeZone, t))], align: "start" });
-      if (model.length > 1) out.push({ key: "end", x: model.at(-1)!.x1, texts: time(at(model.at(-1)!.i), 1), align: "end" });
+      if (model.length > 1) out.push({ key: "end", x: model.at(-1)!.x1, texts: [roundTime(at(model.at(-1)!.i), timeZone, t)], align: "end" });
       const mid = model[model.length >> 1]!;
-      if (model.length > 4) out.push({ key: "model-mid", x: (mid.x0 + mid.x1) / 2, texts: time(at(mid.i), 1), align: "middle" });
+      if (model.length > 4) out.push({ key: "model-mid", x: (mid.x0 + mid.x1) / 2, texts: [roundTime(at(mid.i), timeZone, t)], align: "middle" });
     }
-    if (nowX == null && scans.length > 1) out.push({ key: "last", x: scans.at(-1)!.x1, texts: time(at(scans.at(-1)!.i), 0), align: "end" });
+    if (nowX == null && scans.length > 1) out.push({ key: "last", x: scans.at(-1)!.x1, texts: time(at(scans.at(-1)!.i)), align: "end" });
     if (size !== "phone" && scans.length > 4) {
       const mid = scans[Math.round(scans.length * 0.55)]!;
       out.push({ key: "scan-mid", x: (mid.x0 + mid.x1) / 2, texts: [noHalf(bareTime(at(mid.i), timeZone, t))], align: "middle" });
@@ -418,10 +414,15 @@ const GHOST =
 export function PhoneTimeBar({ speed, onSpeed, now, timeZone, arrivals, warning, source, scale, tools, row = false }: TimeBarProps & { source?: string; /** The colour scale: a strip above, or inside the row. */ scale: React.ReactNode; /** The Key and Tools buttons. */ tools: { key: React.ReactNode; menu: React.ReactNode }; row?: boolean }) {
   const t = useT();
   const { loop } = useLoop();
+  const from = source ?? loop.sourceLabel;
   const time = (
     <p className={cn("min-w-0 flex-1 text-[calc(13*var(--u))] leading-[calc(17*var(--u))] text-ink-2 tabular", row && "w-[calc(128*var(--u))] flex-none")}>
       <FrameTime loop={loop} timeZone={timeZone} className="block truncate text-[calc(18.5*var(--u))] leading-[calc(22*var(--u))] font-bold tracking-[-0.01em]" />
-      <span className="block truncate">{frameNote(loop, now, t, source)}</span>
+      <span className="block truncate">
+        {frameNote(loop, now, t)}
+        {/* The radar's name where there's room for all of it. */}
+        {from && !loop.frames[loop.index]?.forecast && <span className={cn(!row && "max-[379px]:hidden")}>, {from}</span>}
+      </span>
     </p>
   );
   const play = <PlayButton loop={loop} className="size-11" iconClass="size-[21px]" />;

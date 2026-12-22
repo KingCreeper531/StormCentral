@@ -14,6 +14,7 @@ import { mainTracks } from "@/lib/opening-tracks";
 import type { ArchiveEvent } from "@/lib/radar/archive";
 import { FAMILIES } from "@/lib/radar/products";
 import { cn } from "@/lib/utils";
+import type { RadarSettings } from "@/store/app-store";
 import { BroadcastStage } from "../broadcast/broadcast-stage";
 import { DrawCanvas, DrawToolbar } from "../draw/draw-tools";
 import { useLiveDrawingPublisher, usePresenter } from "../draw/live-drawing";
@@ -158,7 +159,7 @@ export function SevereMode({ studio }: { studio?: { onExit: () => void } } = {})
     if (broadcasting) return { top: 0, left: 0, right: 0, bottom: 0 };
     if (!desktop) return { top: 8, left: 8, right: 8, bottom: 8 + sheetOver };
     // On a short screen the hidden column's card fills the left; elsewhere cards lie along the top.
-    if (short) return { top: 12, left: hidden ? 344 : 12, right: 12, bottom: 12 };
+    if (short) return { top: 12, left: hidden ? 384 : 12, right: 12, bottom: 12 };
     return { top: legendH ? legendH + 28 : 16, left: 16, right: STRIP_W + (hasFloat ? DETAIL_W + 12 : 0), bottom: 12 };
   }, [broadcasting, desktop, short, hidden, legendH, hasFloat, sheetOver]);
 
@@ -172,7 +173,7 @@ export function SevereMode({ studio }: { studio?: { onExit: () => void } } = {})
     openingZoom: product.isSite ? 7.5 : 6,
     enabled: !broadcasting && !archived,
   });
-  const camera = useRadarCamera(map, padding, frame.view != null);
+  const camera = useRadarCamera(map, padding, frame.view != null, frame.view === "wide" ? frame.showWide : frame.showWarning);
   const { touched } = frame;
   const { showArea, showPoint } = camera;
   const { setArchive } = tools;
@@ -222,7 +223,7 @@ export function SevereMode({ studio }: { studio?: { onExit: () => void } } = {})
     const until = Date.parse(leadAlert.ends ?? leadAlert.expires);
     return Number.isFinite(from) && Number.isFinite(until) ? { from, until, level: leadLevel } : null;
   }, [archived, leadAlert, leadLevel]);
-  const onSpeed = useCallback((speed: number) => setRadar({ speed }), [setRadar]);
+  const onSpeed = useCallback((speed: RadarSettings["speed"]) => setRadar({ speed }), [setRadar]);
   const bar = { speed: radar.speed, onSpeed, now, timeZone, arrivals, warning: barWarning, archived };
 
   // ── The panel ─────────────────────────────────────────────────────────────
@@ -233,7 +234,7 @@ export function SevereMode({ studio }: { studio?: { onExit: () => void } } = {})
     }
     setDetent((d) => (d === "peek" ? "half" : d));
   }, []);
-  const columnWidth = short ? "300px" : large ? "372px" : medium ? "340px" : "304px";
+  const columnWidth = short ? "300px" : large ? "372px" : medium ? "340px" : "320px";
   const pickDate = useCallback(() => setArchive(true), [setArchive]);
   const closeKey = () => tools.setKey(false);
   const toggleKey = () => tools.setKey(!tools.key);
@@ -273,8 +274,8 @@ export function SevereMode({ studio }: { studio?: { onExit: () => void } } = {})
             />
           )}
           <div
-            className={cn("relative min-w-0 flex-1 overflow-hidden", broadcasting ? "" : desktop && !short ? "[--map-tools-right:102px]" : "[--map-tools-right:10px]")}
-            style={!broadcasting && desktop && !short && legendH ? ({ "--map-tools-top": `${legendH + 28}px` } as React.CSSProperties) : undefined}
+            className={cn("relative isolate min-w-0 flex-1 overflow-hidden", broadcasting ? "" : desktop && !short ? "[--map-tools-right:102px]" : "[--map-tools-right:10px]")}
+            style={!broadcasting && desktop && !short && legendH ? ({ "--map-tools-top": `${legendH + 28}px`, "--map-tools-left": "16px", "--map-tools-shift": "0px" } as React.CSSProperties) : undefined}
           >
             <RadarMap
               data={data}
@@ -293,10 +294,10 @@ export function SevereMode({ studio }: { studio?: { onExit: () => void } } = {})
             {/* Over the map on a desktop: the legend (and the hidden column's card) along the top, the tools down the right. */}
             {!broadcasting && desktop && (
               <>
-                <div ref={legendRef} className={cn("pointer-events-none absolute top-4 left-4 z-[35] flex flex-wrap items-start gap-3", short ? "top-3 right-3 left-3 justify-between" : "right-[102px]")}>
-                  {hidden && <HiddenColumn opening={opening} mapped={mapped} count={data.alerts.ranked.length} onShow={() => showPanel(true)} className="w-[min(100%,324px)]" />}
+                <div ref={legendRef} className={cn("pointer-events-none absolute top-4 left-4 z-[35] flex flex-wrap items-start gap-3", short ? "top-3 right-3 left-3 justify-between" : "right-4")}>
+                  {hidden && <HiddenColumn opening={opening} mapped={mapped} count={data.alerts.ranked.length} onShow={() => showPanel(true)} className="w-[min(100%,360px)] shrink-0" />}
                   {short ? (
-                    <div {...MAP_OVERLAY} data-chrome className="on-frame map-card pointer-events-auto w-[min(100%,236px)] px-3 pt-2 pb-1.5">
+                    <div {...MAP_OVERLAY} data-chrome className="on-frame map-card pointer-events-auto min-w-[200px] flex-1 px-3 pt-2 pb-1.5 max-w-[360px]">
                       {scale}
                     </div>
                   ) : (
@@ -312,9 +313,13 @@ export function SevereMode({ studio }: { studio?: { onExit: () => void } } = {})
 
             {/* Along the foot of the map: what belongs to the layers that are on. */}
             {!broadcasting && (
-              <div className={cn("pointer-events-none absolute z-[33] flex items-end justify-between gap-2", desktop && !short ? "bottom-4 left-4 right-[114px]" : "right-2.5 bottom-2.5 left-2.5")}>
+              <div
+                className={cn("pointer-events-none absolute z-[33] flex items-end justify-between gap-2", desktop && !short ? "right-[114px] bottom-4 left-4" : "right-2.5 bottom-2.5 left-2.5")}
+                // Phones: above the sheet while it's half open.
+                style={sheetOver ? { bottom: sheetOver + 10 } : undefined}
+              >
                 <MapNotes data={data} legends={desktop && !short} onPickDate={pickDate} className="flex-1" />
-                {(!desktop || short) && <ZoomPair map={map} onTouch={touched} className="pointer-events-auto" />}
+                {(!desktop || short) && <ZoomPair map={map} onTouch={touched} className="pointer-events-auto ml-auto" />}
               </div>
             )}
 
@@ -365,7 +370,8 @@ export function SevereMode({ studio }: { studio?: { onExit: () => void } } = {})
           ))}
         {!broadcasting && !desktop && (
           <>
-            <div aria-hidden className="on-frame-2 shrink-0" style={{ height: (sheet?.peek ?? 84) - 14 }} />
+            {/* The sheet's place at rest: the frame shows behind its round corners. */}
+            <div aria-hidden className="on-frame shrink-0" style={{ height: sheet?.peek ?? 96 }} />
             <PhoneSheet
               data={data}
               opening={opening}

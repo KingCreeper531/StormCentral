@@ -146,7 +146,7 @@ export interface AxisLabel {
   key: string;
   /** 0 to 1. */
   x: number;
-  /** The longest first; the first one that fits is used. */
+  /** The longest first. */
   texts: readonly string[];
   /** Which part of the text stands at `x`. */
   align: "start" | "middle" | "end";
@@ -163,34 +163,43 @@ const LETTER_EM = 0.58;
 const SPACE_EM = 0.9;
 
 /**
- * Puts the words where they belong and keeps them apart: given in order of importance, a label that would touch one
- * already there takes its shorter form or stays away. All of them get shorter together when more of them fit that
- * way. `width` is the bar's, in em of the labels' text.
+ * Puts the words where they belong and keeps them apart. The labels come in order of importance: as many as fit, the
+ * important ones first, and then each as long as the others leave room for. `width` is the bar's, in em of the
+ * labels' text.
  */
 export function placeLabels(labels: readonly AxisLabel[], width: number): PlacedLabel[] {
   if (!(width > 0)) return [];
   let best: PlacedLabel[] = [];
-  for (let short = 0; short < Math.max(1, ...labels.map((l) => l.texts.length)); short++) {
-    const placed = place(labels.map((l) => ({ ...l, texts: l.texts.slice(Math.min(short, l.texts.length - 1)) })), width);
-    if (placed.length > best.length) best = placed;
+  let bestScore = -1;
+  // Every choice of long and short forms: two or three of at most eight labels, once per bar.
+  const forms = labels.map(() => 0);
+  for (;;) {
+    const { placed, score } = place(labels, forms, width);
+    if (score > bestScore) [best, bestScore] = [placed, score];
+    let i = labels.length - 1;
+    while (i >= 0 && forms[i] === labels[i]!.texts.length - 1) forms[i--] = 0;
+    if (i < 0) return best;
+    forms[i]!++;
   }
-  return best;
 }
 
-function place(labels: readonly AxisLabel[], width: number): PlacedLabel[] {
+function place(labels: readonly AxisLabel[], forms: readonly number[], width: number) {
   const taken: { from: number; to: number }[] = [];
-  const out: PlacedLabel[] = [];
-  for (const l of labels) {
-    for (const text of l.texts) {
-      const w = text.length * LETTER_EM;
-      const at = l.x * width;
-      const from = Math.max(0, Math.min(width - w, l.align === "start" ? at : l.align === "end" ? at - w : at - w / 2));
-      const to = from + w;
-      if (w > width || taken.some((t) => from < t.to + SPACE_EM && to > t.from - SPACE_EM)) continue;
-      taken.push({ from, to });
-      out.push({ key: l.key, text, left: from / width });
-      break;
-    }
-  }
-  return out;
+  const placed: PlacedLabel[] = [];
+  let kept = 0;
+  let letters = 0;
+  labels.forEach((l, i) => {
+    kept *= 2;
+    const text = l.texts[forms[i]!]!;
+    const w = text.length * LETTER_EM;
+    const at = l.x * width;
+    const from = Math.max(0, Math.min(width - w, l.align === "start" ? at : l.align === "end" ? at - w : at - w / 2));
+    const to = from + w;
+    if (w > width || taken.some((t) => from < t.to + SPACE_EM && to > t.from - SPACE_EM)) return;
+    taken.push({ from, to });
+    placed.push({ key: l.key, text, left: from / width });
+    kept += 1;
+    letters += text.length;
+  });
+  return { placed, score: kept * 1000 + letters };
 }

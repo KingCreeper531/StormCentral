@@ -36,12 +36,16 @@ function boundsOf(g: PolygonalGeometry): Bounds {
 /**
  * The map's camera: its padding follows what covers the map, so centring and framing use the part people can see;
  * and `showPoint`/`showArea` frame what was picked in a list. While `framed`, the map shows a view of
- * use-warning-frame's, which has its own padding: this one leaves it alone.
+ * use-warning-frame's, which has its own padding: when the layout changes, that view is fitted again (`reframe`).
  */
-export function useRadarCamera(map: MlMap | null, padding: Padding, framed: boolean) {
+export function useRadarCamera(map: MlMap | null, padding: Padding, framed: boolean, reframe: () => void) {
   /** A request to frame bounds; `n` makes repeat requests for the same bounds distinct. */
   const [request, setRequest] = useState<{ bounds: Bounds; n: number } | null>(null);
   const done = useRef(0);
+  const reframeRef = useRef(reframe);
+  useEffect(() => {
+    reframeRef.current = reframe;
+  });
 
   useEffect(() => {
     if (!map) return;
@@ -63,9 +67,10 @@ export function useRadarCamera(map: MlMap | null, padding: Padding, framed: bool
           return;
         }
       }
-      if (framed) return;
       const follow = () => {
-        if (!samePadding(map.getPadding(), pad)) map.easeTo({ padding: pad, duration: 250 });
+        if (framed) {
+          if (!samePadding(map.getPadding(), padding)) reframeRef.current();
+        } else if (!samePadding(map.getPadding(), pad)) map.easeTo({ padding: pad, duration: 250 });
       };
       // A glide on its way (to the warning, to another place) carries its own padding: it isn't cut short.
       if (map.isMoving()) map.once("moveend", (waiting = () => requestAnimationFrame(follow)));

@@ -19,7 +19,7 @@ import type { PanelTab, PanelTabItem } from "./use-radar-tabs";
 /** The warning's line at the top while its slab is scrolled away; the tabs stop under it. */
 const LINE_H = 44;
 /** With less than this left for a tab's list, choosing the tab brings it to the top. */
-const LIST_MIN = 260;
+const LIST_MIN = 200;
 
 export interface RadarColumnProps {
   data: RadarData;
@@ -63,15 +63,20 @@ export function RadarColumn({ data: d, opening, mapped, items, tab, onTab, selec
     };
   }, [leads]);
 
-  const choose = (v: PanelTab) => {
-    onTab(v);
+  // Another tab's list starts at its top; with little room under the tabs they move up first.
+  const pressed = useRef(false);
+  const lineH = warning ? LINE_H : 0;
+  useLayoutEffect(() => {
     const el = box.current;
     const bar = tabs.current;
-    if (!el || !bar) return;
-    // The new list starts at its top; with little room under the tabs they move up first.
-    const start = bar.previousElementSibling instanceof HTMLElement ? bar.previousElementSibling.offsetHeight : 0;
-    if (el.clientHeight - start - bar.offsetHeight < LIST_MIN) el.scrollTo({ top: Math.max(0, start - (warning ? LINE_H : 0)) });
-    else el.scrollTo({ top: 0 });
+    if (!pressed.current || !el || !bar) return;
+    pressed.current = false;
+    const above = bar.previousElementSibling instanceof HTMLElement ? bar.previousElementSibling.offsetHeight : 0;
+    el.scrollTo({ top: el.clientHeight - above - bar.offsetHeight < LIST_MIN ? Math.max(0, above - lineH) : 0 });
+  }, [tab, lineH]);
+  const choose = (v: PanelTab) => {
+    pressed.current = v !== tab;
+    onTab(v);
   };
 
   return (
