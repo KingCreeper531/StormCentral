@@ -333,8 +333,12 @@ export function SevereMode({ studio }: { studio?: { onExit: () => void } } = {})
                 style={sheetOver ? { bottom: sheetOver + 10 } : undefined}
               >
                 <MapNotes data={data} legends={desktop && !short} onPickDate={pickDate} className="flex-1" />
-                {short && desktop && wideView("pointer-events-auto")}
-                {(!desktop || short) && <ZoomPair map={map} onTouch={touched} className="pointer-events-auto ml-auto" />}
+                {(!desktop || short) && (
+                  <div className="pointer-events-auto ml-auto flex items-end gap-2">
+                    {desktop && wideView("")}
+                    <ZoomPair map={map} onTouch={touched} />
+                  </div>
+                )}
               </div>
             )}
 

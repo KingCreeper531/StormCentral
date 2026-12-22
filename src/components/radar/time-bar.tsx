@@ -156,6 +156,9 @@ const GEOMETRY: Record<Size, { h: number; top: number; fh: number; name: number;
   row: { h: 60, top: 19, fh: 15, name: 0, axis: 43, model: 9, over: 3 },
 };
 const u = (n: number) => `calc(${n} * var(--u))`;
+/** Below the names. A browser set to enlarge only the text makes their line taller than its 16 units: all of this then moves down by that much. */
+const GROW = "[--grow:max(0px,1lh_-_16*var(--u))]";
+const below = (n: number, times = 1) => `calc(${n} * var(--u) + ${times} * var(--grow))`;
 const pc = (x: number) => `${(x * 100).toFixed(3)}%`;
 
 const NAMES: Record<BarPartKind, readonly [string, string]> = {
@@ -236,10 +239,10 @@ const Around = memo(function Around({ bar, frames, size, now, timeZone, arrivals
       {bar.hour &&
         Array.from({ length: 6 }, (_, k) => {
           const w = (bar.hour!.x1 - bar.hour!.x0) / 6;
-          return <span key={k} className="absolute rounded-[3px] border border-dashed border-ink-2/70 bg-surface-3" style={{ left: `calc(${pc(bar.hour!.x0 + k * w)} + 1.5px)`, width: `calc(${pc(w)} - 3px)`, top: u(g.top), height: u(g.fh) }} />;
+          return <span key={k} className="absolute rounded-[3px] border border-dashed border-ink-2/70 bg-surface-3" style={{ left: `calc(${pc(bar.hour!.x0 + k * w)} + 1.5px)`, width: `calc(${pc(w)} - 3px)`, top: below(g.top), height: u(g.fh) }} />;
         })}
       {span && (
-        <span className="absolute h-1 bg-[color-mix(in_srgb,var(--w)_72%,var(--color-ink))]" style={{ left: pc(span.x0), width: pc(span.x1 - span.x0), top: u(g.top + g.fh + 7) }}>
+        <span className="absolute h-1 bg-[color-mix(in_srgb,var(--w)_72%,var(--color-ink))]" style={{ left: pc(span.x0), width: pc(span.x1 - span.x0), top: below(g.top + g.fh + 7) }}>
           {!span.open && <span className="absolute -top-[3px] right-0 h-2.5 w-[3px] bg-inherit" />}
         </span>
       )}
@@ -248,10 +251,10 @@ const Around = memo(function Around({ bar, frames, size, now, timeZone, arrivals
         // On the frames of our estimate only: over the model's hours it would claim a precision it doesn't have.
         if (x == null || !bar.parts.some((p) => p.kind === "estimate" && x >= p.x0 && x <= p.x1)) return null;
         const s = size === "wide" ? 18 : size === "phone" ? 15 : 13;
-        return <MarkGlyph key={a.id} id={a.kind} size={s} className="absolute z-[2] -translate-x-1/2 -translate-y-1/2 text-est" style={{ left: pc(x), top: u(g.top + g.fh / 2) }} />;
+        return <MarkGlyph key={a.id} id={a.kind} size={s} className="absolute z-[2] -translate-x-1/2 -translate-y-1/2 text-est" style={{ left: pc(x), top: below(g.top + g.fh / 2) }} />;
       })}
-      {nowX != null && <span className="absolute z-[1] w-0.5 -translate-x-1/2 bg-ink" style={{ left: pc(nowX), top: u(g.top - 9), height: u(g.fh + 21) }} />}
-      <div ref={ref} className="absolute inset-x-0 h-4 tabular" style={{ top: u(g.axis) }}>
+      {nowX != null && <span className="absolute z-[1] w-0.5 -translate-x-1/2 bg-ink" style={{ left: pc(nowX), top: below(g.top - 9), height: u(g.fh + 21) }} />}
+      <div ref={ref} className="absolute inset-x-0 h-4 tabular" style={{ top: below(g.axis) }}>
         {labels.map((l) => (
           <span
             key={l.key}
@@ -305,15 +308,15 @@ export function TimeScale({ size, now, timeZone, arrivals, warning, className }:
   const top = Math.max(0, g.top - pad);
 
   return (
-    <div data-chrome className={cn("relative text-[calc(13*var(--u))] leading-[calc(16*var(--u))]", size === "row" && "text-[calc(12*var(--u))]", className)} style={{ height: u(g.h) }}>
+    <div data-chrome className={cn("relative", size === "row" ? "text-[calc(12*var(--u))]" : "text-[calc(13*var(--u))]", "leading-[calc(16*var(--u))]", GROW, className)} style={{ height: below(g.h, 2) }}>
       {n > 0 ? (
         <Around bar={bar} frames={frames} size={size} now={now} timeZone={timeZone} arrivals={arrivals} warning={warning} loading={loading} />
       ) : (
-        <span aria-hidden className={cn("absolute inset-x-0 rounded-[2px] bg-surface-3", loop.isLoading && "animate-pulse")} style={{ top: u(g.top), height: u(g.fh) }} />
+        <span aria-hidden className={cn("absolute inset-x-0 rounded-[2px] bg-surface-3", loop.isLoading && "animate-pulse")} style={{ top: below(g.top), height: u(g.fh) }} />
       )}
       <div
         className="absolute inset-x-0 cursor-pointer touch-none rounded-[4px] select-none"
-        style={{ top: u(top), height: u(g.top + g.fh + pad - top) }}
+        style={{ top: below(top), height: u(g.top + g.fh + pad - top) }}
         role="slider"
         aria-label={t("Radar frame")}
         aria-valuemin={1}
@@ -394,7 +397,7 @@ export function DesktopTimeBar({ columnWidth, speed, onSpeed, now, timeZone, arr
           <StepButton loop={loop} by={1} />
           <div className="ml-[calc(10*var(--u))] min-w-0 flex-1 text-[calc(13.5*var(--u))] leading-[calc(18*var(--u))] text-ink-2 @max-[330px]:ml-1">
             <p className="flex items-baseline gap-[calc(8*var(--u))] overflow-hidden whitespace-nowrap">
-              <FrameTime loop={loop} timeZone={timeZone} className="text-[calc(21*var(--u))] leading-[calc(25*var(--u))] font-bold tracking-[-0.015em] @max-[330px]:text-[min(calc(21*var(--u)),23px)]" />
+              <FrameTime loop={loop} timeZone={timeZone} className="text-[calc(21*var(--u))] leading-[calc(25*var(--u))] font-bold tracking-[-0.015em] @max-[330px]:text-[min(calc(21*var(--u)),23px)] @max-[330px]:whitespace-normal" />
               <span className="truncate tabular @max-[330px]:hidden">{frameNote(loop, now, t, archived, timeZone)}</span>
             </p>
             <SpeedRow speed={speed} onSpeed={onSpeed} className="mt-[calc(5*var(--u))] ml-[calc(-9*var(--u))] @max-[330px]:hidden" />
