@@ -11,6 +11,8 @@ export type StormMarkKind = "rotation" | "hail" | "rain" | "wind";
 /** One tracked thing on the map: a storm on its way here, or a rotation passing by. */
 export interface StormMark {
   id: string;
+  /** The radar's storm cell it comes from: a map that shows both marks the storm once. */
+  cell?: string;
   kind: StormMarkKind;
   /** Where the radar last saw it: the arrow starts there. */
   scan?: LatLon | null;

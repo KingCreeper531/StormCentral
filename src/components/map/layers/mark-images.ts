@@ -67,9 +67,10 @@ function tilePath(g: CanvasRenderingContext2D, shape: TileShape, size: number) {
 function tile(s: TileSpec, c: MarkColors): Draw {
   return (g) => {
     const official = s.shape === "square";
-    const size = official ? TILE : TILE + 1;
+    // The disc and its rim come out as large as the square: a post is never the heavier mark.
+    const size = official ? TILE : TILE - 1;
     // A thin outer rim in the opposite colour, so the tile keeps its edge on light, dark and radar alike.
-    tilePath(g, s.shape, size + (official ? 3.4 : s.confirmed ? 6.4 : 5));
+    tilePath(g, s.shape, size + (official ? 3.4 : s.confirmed ? 5.6 : 4));
     g.fillStyle = official ? c.ink : c.frame;
     g.fill();
     if (!official) {

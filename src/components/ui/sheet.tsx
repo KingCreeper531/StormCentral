@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 export type Detent = "peek" | "half" | "full";
 const ORDER: Detent[] = ["peek", "half", "full"];
 /** How much taller the drag handle is on touch screens (pointer-coarse:h-7 vs h-5). */
-const TOUCH_HANDLE_EXTRA = 8;
+export const TOUCH_HANDLE_EXTRA = 8;
 
 interface SheetProps {
   /** Mobile detent (controlled). Ignored on desktop. */
@@ -97,7 +97,7 @@ export function Sheet({ detent, onDetentChange, header, children, ariaLabel, pee
     return () => ctrl.stop();
     // heights derive from `full`
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [detent, full, desktop]);
+  }, [detent, full, desktop, detent === "peek" ? peek : 0]);
 
   useEffect(() => {
     if (!desktop) layoutCb.current?.({ peek, half: Math.round(full * 0.48), full });

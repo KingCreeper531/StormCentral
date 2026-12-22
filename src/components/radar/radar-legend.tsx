@@ -2,7 +2,7 @@ import { useT } from "@/lib/i18n/use-t";
 import { FAMILIES, legendGradient, type ProductFamily } from "@/lib/radar/products";
 import { cn } from "@/lib/utils";
 
-const HC_CLASSES = [
+export const HC_CLASSES = [
   { code: "BIO", name: "Biological / clutter" },
   { code: "IC", name: "Ice crystals" },
   { code: "DS", name: "Dry snow" },

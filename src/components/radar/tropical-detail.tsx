@@ -135,7 +135,7 @@ export function TropicalDetail({
             href={s.advisoryUrl}
             target="_blank"
             rel="noreferrer"
-            className="mt-2 inline-flex items-center gap-1.5 text-[13px] font-medium text-accent hover:underline pointer-coarse:min-h-11"
+            className="mt-2 inline-flex items-center gap-1.5 text-[13px] font-medium text-[color-mix(in_srgb,var(--color-accent)_80%,var(--color-ink))] hover:underline pointer-coarse:min-h-11"
           >
             {s.advisory?.number ? t("NHC advisory {n}", { n: s.advisory.number }) : t("NHC advisory")}
             <ExternalLink className="size-3.5" aria-hidden />

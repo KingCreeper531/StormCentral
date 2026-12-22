@@ -37,14 +37,18 @@ function cellLabel(c: StormCell, level: CellLevel): string {
  * NEXRAD storm cells (SCIT): a dot per cell coloured by its strongest
  * signature, with the radar's forecast track (15–60 min) as a dashed line and
  * ticks. Tracks only show for cells with a signal, to keep busy days legible.
+ *
+ * `arrows`: the cells our own arrows show already (StormMarksLayer). One storm has one mark: theirs is only drawn
+ * while it's selected, and can still be pressed.
  */
-export function StormCellsLayer({ cells, selectedId, onSelect }: { cells: StormCell[]; selectedId: string | null; onSelect: (id: string) => void }) {
+export function StormCellsLayer({ cells, selectedId, onSelect, arrows }: { cells: StormCell[]; selectedId: string | null; onSelect: (id: string) => void; arrows?: ReadonlySet<string> }) {
   const data = useMemo<FeatureCollection>(() => {
     const features: Feature[] = [];
     for (const c of cells) {
       const level = cellSeverity(c);
       const color = CELL_COLORS[level];
-      const track = level >= 1 || c.id === selectedId ? cellTrack(c) : [];
+      const quiet = c.id !== selectedId && !!arrows?.has(c.id);
+      const track = !quiet && (level >= 1 || c.id === selectedId) ? cellTrack(c) : [];
       if (track.length) {
         features.push({
           type: "Feature",
@@ -56,13 +60,13 @@ export function StormCellsLayer({ cells, selectedId, onSelect }: { cells: StormC
       features.push({
         type: "Feature",
         geometry: { type: "Point", coordinates: [c.lon, c.lat] },
-        properties: { kind: "cell", id: c.id, level, color, label: cellLabel(c, level) },
+        properties: { kind: "cell", id: c.id, level, color, label: quiet ? "" : cellLabel(c, level), shown: quiet ? 0 : 1 },
       });
     }
     // Strongest on top.
     features.sort((a, b) => (a.properties?.level as number) - (b.properties?.level as number));
     return { type: "FeatureCollection", features };
-  }, [cells, selectedId]);
+  }, [cells, selectedId, arrows]);
 
   useGeoJsonLayers(
     SRC,
@@ -91,8 +95,10 @@ export function StormCellsLayer({ cells, selectedId, onSelect }: { cells: StormC
         paint: {
           "circle-radius": ["interpolate", ["linear"], LEVEL, 0, 3.5, 4, 7],
           "circle-color": ["get", "color"],
+          "circle-opacity": ["get", "shown"],
           "circle-stroke-color": "#000000",
           "circle-stroke-width": 1.25,
+          "circle-stroke-opacity": ["get", "shown"],
         },
       },
       {

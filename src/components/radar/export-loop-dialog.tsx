@@ -6,6 +6,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import type { RadarLoop } from "@/hooks/use-radar-loop";
+import { useDialogFocus } from "@/hooks/use-dialog-focus";
 import { useT } from "@/lib/i18n/use-t";
 import { isNativeApp } from "@/lib/platform";
 import {
@@ -121,6 +122,8 @@ function ExportPanel({ map, loop, title, subtitle, timeZone, speed = 1, overlay,
   const [status, setStatus] = useState<Status>({ kind: "idle" });
   const native = isNativeApp();
 
+  // Tab stays in the dialog, and the focus goes back to its button when it closes.
+  useDialogFocus(dialogRef);
   // Move focus into the dialog so Escape and screen readers start there.
   useEffect(() => {
     const id = requestAnimationFrame(() => dialogRef.current?.focus());
@@ -133,9 +136,14 @@ function ExportPanel({ map, loop, title, subtitle, timeZone, speed = 1, overlay,
   // Esc closes it even when the focus has left the dialog (its button can vanish mid-export).
   const closeRef = useRef<() => void>(() => {});
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && closeRef.current();
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    // First in line, and marked as used: the radar's own Escape mustn't also close what's behind.
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      closeRef.current();
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
   }, []);
 
   // Release the preview's object URL when it is replaced or the dialog closes.

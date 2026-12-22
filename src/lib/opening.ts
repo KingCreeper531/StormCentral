@@ -139,7 +139,7 @@ const endOf = (a: Pick<WeatherAlert, "ends" | "expires">) => Date.parse(a.ends ?
 const OPEN_ENDED = /until further notice/i;
 
 /** Whether it has no end yet: its text says so, and only the message itself expires. */
-const openEnded = (a: WeatherAlert) => !a.ends && (OPEN_ENDED.test(a.headline ?? "") || OPEN_ENDED.test(a.description));
+export const openEnded = (a: WeatherAlert) => !a.ends && (OPEN_ENDED.test(a.headline ?? "") || OPEN_ENDED.test(a.description));
 
 /** "until 8:00 PM", "until Wed 12:00 PM", "until further notice"; null when it gives no usable time. */
 export function untilText(a: WeatherAlert, { t, now, timeZone }: Pick<Speaking, "t" | "now" | "timeZone">): string | null {

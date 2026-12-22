@@ -1,0 +1,137 @@
+"use client";
+
+import { ChevronLeft } from "lucide-react";
+import { useEffect, useId, useRef } from "react";
+import type { WeatherAlert } from "@/lib/api/types";
+import type { ArchiveEvent } from "@/lib/radar/archive";
+import { useT } from "@/lib/i18n/use-t";
+import { usePanelFocus } from "@/hooks/use-panel-focus";
+import { cn } from "@/lib/utils";
+import { IconButton } from "../ui/button";
+import { onRovingKey } from "../ui/roving";
+import { HazardSwatch } from "./alert-list";
+import { ChaserStreams } from "./chaser-streams";
+import { LayersTab } from "./layers-tab";
+import { selectionTitle, type ActiveSelection, type Selection, type SelectionKind } from "./radar-selection";
+import { ReportsTab } from "./reports-tab";
+import { StormsTab } from "./storms-tab";
+import type { RadarData } from "./use-radar-data";
+import type { PanelTab, PanelTabItem } from "./use-radar-tabs";
+import { WarningsTab } from "./warnings-tab";
+
+/**
+ * Reports 5, Warnings 1, Storms, Layers, Chasers: in one row that scrolls sideways when the names are longer than
+ * the panel. Tab stops at the active one; the arrow keys move between them.
+ */
+export function PanelTabs({ items, value, onChange, className }: { items: PanelTabItem[]; value: PanelTab; onChange: (v: PanelTab) => void; className?: string }) {
+  const t = useT();
+  const row = useRef<HTMLDivElement>(null);
+  // The chosen one in sight, moving only this row (scrollIntoView would scroll the panel too).
+  useEffect(() => {
+    const el = row.current;
+    const on = el?.querySelector<HTMLElement>("[aria-selected=true]");
+    if (!el || !on) return;
+    const left = on.offsetLeft;
+    if (left < el.scrollLeft) el.scrollLeft = left - 16;
+    else if (left + on.offsetWidth > el.scrollLeft + el.clientWidth) el.scrollLeft = left + on.offsetWidth - el.clientWidth + 16;
+  }, [value]);
+  return (
+    <div
+      ref={row}
+      role="tablist"
+      aria-label={t("Warnings and layers")}
+      onKeyDown={(e) => onRovingKey(e, "tab")}
+      className={cn("no-scrollbar relative flex min-w-0 justify-between gap-x-3.5 overflow-x-auto px-4 [--focus-offset:-3px] md:gap-x-[3px] md:pr-2.5 md:pl-6 lg:gap-x-1.5 lg:pr-3 xl:pr-6", className)}
+    >
+      {items.map((i) => {
+        const on = i.value === value;
+        return (
+          <button
+            key={i.value}
+            type="button"
+            role="tab"
+            aria-selected={on}
+            tabIndex={on ? 0 : -1}
+            onClick={() => onChange(i.value)}
+            className={cn(
+              "min-h-[42px] shrink-0 border-y-[3px] border-transparent py-1 text-[0.84375rem] md:max-lg:text-[0.78125rem] md:max-lg:tracking-[-0.01em] leading-tight font-medium whitespace-nowrap tabular transition-colors pointer-coarse:min-h-11",
+              on ? "border-b-accent font-[650] text-ink" : "text-ink-2 hover:text-ink",
+            )}
+          >
+            {i.label}
+            {!!i.count && ` ${i.count}`}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** What the panel's lists do on the map. */
+export interface PanelActions {
+  /** Selects a warning and frames its area. */
+  focusAlert: (a: WeatherAlert) => void;
+  /** Selects something and centres the map on it. */
+  focusPoint: (kind: SelectionKind, id: string, lon: number, lat: number) => void;
+  /** A past storm was picked: frame where it was. */
+  showEvent: (e: ArchiveEvent) => void;
+}
+
+/** The chosen tab's contents, the same in the desktop column and the phone sheet. */
+export function TabBody({ tab, data: d, uncovered = false, selection, actions }: { tab: PanelTab; data: RadarData; /** No agency we ask warns for this place. */ uncovered?: boolean; selection: Selection | null; actions: PanelActions }) {
+  switch (tab) {
+    case "reports":
+      return <ReportsTab data={d} selection={selection} onFocus={actions.focusPoint} />;
+    case "alerts":
+      return <WarningsTab data={d} uncovered={uncovered} selectedId={selection?.kind === "alert" ? selection.id : null} onFocus={actions.focusAlert} />;
+    case "storms":
+      return <StormsTab data={d} selection={selection} onFocus={actions.focusPoint} />;
+    case "radar":
+      return <LayersTab data={d} onEvent={actions.showEvent} />;
+    case "chasers":
+      return (
+        <div className="md:px-2">
+          <ChaserStreams
+            data={d.streams.data}
+            pending={d.streams.isLoading}
+            error={d.streams.error}
+            chaserFor={d.chaserForStream}
+            onShowOnMap={(c) => {
+              d.setRadar({ showChasers: true });
+              actions.focusPoint("chaser", c.username, c.lon, c.lat);
+            }}
+            now={d.now}
+          />
+        </div>
+      );
+  }
+}
+
+/** Over a detail that takes the list's place: the way back, and what it is. */
+export function DetailHeader({ active, onBack, children }: { active: ActiveSelection; onBack: () => void; children?: React.ReactNode }) {
+  const t = useT();
+  const id = useId();
+  return (
+    <div className="flex min-h-11 items-center gap-2 py-0.5 pr-1.5 pl-1 md:pl-2.5">
+      <IconButton label={t("Back to list")} onClick={onBack} className="pointer-fine:size-10">
+        <ChevronLeft className="size-5" aria-hidden />
+      </IconButton>
+      {active.kind === "alert" && <HazardSwatch color={active.alert.color} />}
+      <h2 id={id} className="min-w-0 flex-1 text-sm leading-tight font-semibold break-words text-ink">
+        {selectionTitle(active, t)}
+      </h2>
+      {children}
+    </div>
+  );
+}
+
+/** Around a detail: the focus goes in when it opens (and for the next one picked), and back when it closes. */
+export function DetailBox({ active, scrollBack, className, children }: { active: ActiveSelection; /** The list it was opened from comes back into view. */ scrollBack?: boolean; className?: string; children: React.ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  usePanelFocus(ref, `${active.kind}-${active.id}`, { scrollBack });
+  return (
+    <div ref={ref} tabIndex={-1} className={cn("outline-none", className)}>
+      {children}
+    </div>
+  );
+}

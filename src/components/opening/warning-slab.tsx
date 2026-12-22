@@ -24,6 +24,7 @@ const says = (w: WarningWords) => w.alert.tags.length > 0;
  *
  * - `full`: a column, or the full width of a phone.
  * - `bar`: one low slab, for the other pages and for phones on their side.
+ *   In a column, `--bar-pl` lines it up with the rest (and `--bar-beside` counts it in).
  *   With `onPress` all of it is a button (it opens Radar there); "What to do"
  *   stays a button of its own.
  *
@@ -84,7 +85,7 @@ export function WarningSlab({
     const where = w.coverage === "inside" ? (name ? t("{place} is inside it.", { place: name }) : t("Your area is inside it.")) : w.inside;
     return (
       <section aria-label={label} className={cn("@container relative", surface, className)}>
-        <div className="flex flex-wrap items-center gap-x-6 pt-[9px] pr-3 pb-[11px] pl-4 md:pl-6 @xl:pr-6">
+        <div className="flex flex-wrap items-center gap-x-6 pt-[9px] pr-3 pb-[11px] pl-[var(--bar-pl,1rem)] md:pl-[var(--bar-pl,1.5rem)] @xl:pr-6">
           <div className="min-w-0 flex-1">
             {onPress ? (
               // The button is the row; its ::before is the whole slab.
@@ -98,7 +99,7 @@ export function WarningSlab({
             <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
               <PlainHeading
                 className="-ml-px min-w-min grow basis-32 font-bold tracking-[-0.035em] break-words"
-                style={{ fontSize: fitHeadline(w.action, { max: 2.0625, twoLines: 1.75, min: 1.375, beside: "9.75rem" }), lineHeight: 1.13 }}
+                style={{ fontSize: fitHeadline(w.action, { max: 2.0625, twoLines: 1.75, min: 1.375, beside: "var(--bar-beside, 9.75rem)" }), lineHeight: 1.13 }}
               >
                 {w.action}
               </PlainHeading>

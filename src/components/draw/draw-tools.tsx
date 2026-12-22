@@ -197,77 +197,94 @@ export function DrawCanvas({ map }: { map: MlMap | null }) {
  * (for presenters) putting the drawing on the live stream. Shortcuts:
  * M P L A C T for the tools, Ctrl+Z / Ctrl+Shift+Z, Esc to stop drawing.
  */
-export function DrawToolbar({ presenter, airStatus, side = "right" }: { presenter: boolean; airStatus: "idle" | "sending" | "error"; side?: "left" | "right" }) {
+export function DrawToolbar({ presenter, airStatus, side = "right", wide = false }: { presenter: boolean; airStatus: "idle" | "sending" | "error"; side?: "left" | "right"; /** Two rows instead of one long column, where the map isn't tall enough for that. */ wide?: boolean }) {
   const t = useT();
   const s = useDrawStore();
   const keys: Record<string, (e: KeyboardEvent) => void> = {
-    Escape: () => (s.tool ? s.setTool(null) : s.setOpen(false)),
+    Escape: () => s.setOpen(false),
     // Not while typing: a text field's own undo has those keys.
     "mod+z": (e: KeyboardEvent) => !isTyping(e.target) && (e.shiftKey ? s.redo() : s.undo()),
     "mod+y": (e: KeyboardEvent) => !isTyping(e.target) && s.redo(),
   };
   for (const tool of TOOLS) keys[tool.key] = () => s.setTool(tool.id);
   useHotkeys(keys);
+  const row = wide ? "flex items-center justify-between gap-0.5" : "contents";
+  const line = !wide && <span className="my-1 h-px w-6 bg-line" aria-hidden />;
+  const close = (
+    <IconButton size="sm" label={t("Stop drawing")} onClick={() => s.setOpen(false)}>
+      <X className="size-4" aria-hidden />
+    </IconButton>
+  );
 
   return (
     <div
       role="toolbar"
       aria-label={t("Drawing tools")}
-      className={cn("overlay absolute top-1/2 z-40 flex w-11 -translate-y-1/2 flex-col items-center gap-0.5 py-1.5", side === "left" ? "left-3" : "right-14 pointer-coarse:right-3")}
-    >
-      {TOOLS.map(({ id, label, Icon, key }) => (
-        <IconButton key={label} size="sm" label={`${t(label)} (${key.toUpperCase()})`} aria-pressed={s.tool === id} onClick={() => s.setTool(id)} className={cn(s.tool === id && "bg-surface-3 text-ink")}>
-          <Icon className="size-4" aria-hidden />
-        </IconButton>
-      ))}
-      <span className="my-1 h-px w-6 bg-line" aria-hidden />
-      {DRAW_COLORS.map((c) => (
-        <button
-          key={c}
-          type="button"
-          aria-label={t("Colour {c}", { c })}
-          aria-pressed={s.color === c}
-          onClick={() => s.setColor(c)}
-          className={cn("m-0.5 size-5 rounded-full border-2", s.color === c ? "border-ink" : "border-transparent")}
-          style={{ background: c }}
-        />
-      ))}
-      <button
-        type="button"
-        aria-label={s.width === DRAW_WIDTHS[1] ? t("Thick lines") : t("Thin lines")}
-        title={t("Line width")}
-        onClick={() => s.setWidth(s.width === DRAW_WIDTHS[0] ? DRAW_WIDTHS[1] : DRAW_WIDTHS[0])}
-        className="flex h-8 w-8 items-center justify-center rounded-[var(--radius-control)] hover:bg-surface-2"
-      >
-        <span className="w-5 rounded-full" style={{ height: s.width === DRAW_WIDTHS[1] ? 6 : 3, background: s.color }} />
-      </button>
-      <span className="my-1 h-px w-6 bg-line" aria-hidden />
-      <IconButton size="sm" label={t("Undo")} disabled={!s.past.length} onClick={s.undo}>
-        <Undo2 className="size-4" aria-hidden />
-      </IconButton>
-      <IconButton size="sm" label={t("Redo")} disabled={!s.future.length} onClick={s.redo}>
-        <Redo2 className="size-4" aria-hidden />
-      </IconButton>
-      <IconButton size="sm" label={t("Clear the drawing")} disabled={!s.shapes.length} onClick={s.clear}>
-        <Eraser className="size-4" aria-hidden />
-      </IconButton>
-      {presenter && (
-        <>
-          <span className="my-1 h-px w-6 bg-line" aria-hidden />
-          <IconButton
-            size="sm"
-            label={s.onAir ? t("Take the drawing off the live stream") : t("Show the drawing on the live stream")}
-            aria-pressed={s.onAir}
-            onClick={() => s.setOnAir(!s.onAir)}
-            className={cn(s.onAir && (airStatus === "error" ? "bg-caution/20 text-caution" : "bg-[#e5162b] text-white hover:bg-[#e5162b]"))}
-          >
-            <Radio className="size-4" aria-hidden />
-          </IconButton>
-        </>
+      className={cn(
+        "absolute z-40 max-h-[calc(100%-12px)] gap-0.5 overflow-y-auto py-1.5",
+        // Small maps: at the top, clear of the zoom buttons.
+        wide ? "top-1.5" : "top-1/2 -translate-y-1/2",
+        side === "left" ? "overlay left-3" : "on-frame map-card right-[var(--map-tools-right,12px)]",
+        "flex flex-col",
+        wide ? "max-w-[calc(100%-20px)] px-1.5" : "w-11 items-center",
       )}
-      <IconButton size="sm" label={t("Stop drawing")} onClick={() => s.setOpen(false)}>
-        <X className="size-4" aria-hidden />
-      </IconButton>
+    >
+      <div className={row}>
+        {TOOLS.map(({ id, label, Icon, key }) => (
+          <IconButton key={label} size="sm" label={`${t(label)} (${key.toUpperCase()})`} aria-pressed={s.tool === id} onClick={() => s.setTool(id)} className={cn(s.tool === id && (side === "left" ? "bg-surface-3 text-ink" : "bg-(--map-card-on) text-ink"))}>
+            <Icon className="size-4" aria-hidden />
+          </IconButton>
+        ))}
+        {wide && close}
+      </div>
+      {line}
+      <div className={row}>
+        {DRAW_COLORS.map((c) => (
+          <button
+            key={c}
+            type="button"
+            aria-label={t("Colour {c}", { c })}
+            aria-pressed={s.color === c}
+            onClick={() => s.setColor(c)}
+            className={cn("m-0.5 shrink-0 rounded-full border-2", wide ? "size-6" : "size-5", s.color === c ? "border-ink" : "border-transparent")}
+            style={{ background: c }}
+          />
+        ))}
+        <button
+          type="button"
+          aria-label={s.width === DRAW_WIDTHS[1] ? t("Thick lines") : t("Thin lines")}
+          title={t("Line width")}
+          onClick={() => s.setWidth(s.width === DRAW_WIDTHS[0] ? DRAW_WIDTHS[1] : DRAW_WIDTHS[0])}
+          className="flex h-8 w-8 items-center justify-center rounded-[var(--radius-control)] hover:bg-surface-2"
+        >
+          <span className="w-5 rounded-full" style={{ height: s.width === DRAW_WIDTHS[1] ? 6 : 3, background: s.color }} />
+        </button>
+        {line}
+        <IconButton size="sm" label={t("Undo")} disabled={!s.past.length} onClick={s.undo}>
+          <Undo2 className="size-4" aria-hidden />
+        </IconButton>
+        <IconButton size="sm" label={t("Redo")} disabled={!s.future.length} onClick={s.redo}>
+          <Redo2 className="size-4" aria-hidden />
+        </IconButton>
+        <IconButton size="sm" label={t("Clear the drawing")} disabled={!s.shapes.length} onClick={s.clear}>
+          <Eraser className="size-4" aria-hidden />
+        </IconButton>
+        {presenter && (
+          <>
+            {line}
+            <IconButton
+              size="sm"
+              label={s.onAir ? t("Take the drawing off the live stream") : t("Show the drawing on the live stream")}
+              aria-pressed={s.onAir}
+              onClick={() => s.setOnAir(!s.onAir)}
+              className={cn(s.onAir && (airStatus === "error" ? "bg-caution/20 text-caution" : "bg-[#e5162b] text-white hover:bg-[#e5162b]"))}
+            >
+              <Radio className="size-4" aria-hidden />
+            </IconButton>
+          </>
+        )}
+      </div>
+      {!wide && close}
     </div>
   );
 }
