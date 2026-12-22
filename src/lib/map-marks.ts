@@ -81,14 +81,52 @@ export function placeLabel(name: string | null | undefined): string {
   return town.length > MAX_PLACE_NAME ? `${town.slice(0, MAX_PLACE_NAME - 1).trimEnd()}…` : town;
 }
 
-/**
- * Which side of the marker its name stands on: right, unless a storm comes in from the east, where its arrow would
- * end on the name.
- */
-export function nameSide(place: LatLon, marks: readonly Pick<StormMark, "now">[]): "left" | "right" {
+/** How the place's name keeps clear of the storms. */
+export interface NameRule {
+  /** The side of the marker it stands on: right, unless a storm comes in from the east, where its arrow would end on the name. */
+  side: "left" | "right";
+  /** Whether the other side will do where the map ends: not when a storm comes in from there. */
+  flip: boolean;
+  /** Where it goes when neither will: over the marker for a storm from the south, under it for one from the north. */
+  over: "above" | "below";
+}
+
+export function nameRule(place: LatLon, marks: readonly Pick<StormMark, "now">[]): NameRule {
   // The nearest one decides: the others are too far off to reach the name.
   const near = marks.map((m) => ({ m, d: haversineKm(place, m.now) })).sort((a, b) => a.d - b.d)[0];
-  if (!near || near.d < 0.5) return "right";
+  if (!near || near.d < 0.5) return { side: "right", flip: true, over: "above" };
   const deg = (bearing(place, near.m.now) + 360) % 360;
-  return deg > 45 && deg < 135 ? "left" : "right";
+  const east = deg > 45 && deg < 135;
+  const west = deg > 225 && deg < 315;
+  return { side: east ? "left" : "right", flip: !east && !west, over: deg > 90 && deg < 270 ? "above" : "below" };
+}
+
+/** From the marker's edge to the name beside it and over it, and room kept at the map's edge. */
+const NAME_GAP = 5;
+const NAME_OVER_GAP = 2;
+const NAME_EDGE = 8;
+
+/**
+ * Where the name's box starts, in pixels from the marker's middle. A long name on a phone often has no room on its
+ * side of the marker; on the storm's side it would lie on the arrow, the one thing the map is there to show.
+ */
+export function nameSpot(
+  o: { /** The marker's middle on the map. */ at: { x: number; y: number }; map: { w: number; h: number }; size: { w: number; h: number }; r: number },
+  rule: NameRule,
+): { x: number; y: number } {
+  const { at, map, r } = o;
+  const { w, h } = o.size;
+  const beside = (side: "left" | "right") => ({ x: side === "right" ? r + NAME_GAP : -(r + NAME_GAP + w), y: -h / 2 });
+  const fits = ({ x }: { x: number }) => at.x + x >= NAME_EDGE && at.x + x + w <= map.w - NAME_EDGE;
+  const wanted = beside(rule.side);
+  if (fits(wanted)) return wanted;
+  if (rule.flip) return beside(rule.side === "right" ? "left" : "right");
+  // Pushed in from the edge, but never away from its marker.
+  const left = Math.min(r - w, -w / 2);
+  const right = Math.max(-r, -w / 2);
+  const pushed = Math.max(NAME_EDGE - at.x, Math.min(map.w - NAME_EDGE - w - at.x, rule.side === "right" ? right : left));
+  const above = -(r + NAME_OVER_GAP + h);
+  const below = r + NAME_OVER_GAP;
+  const over = rule.over === "above" ? at.y + above >= NAME_EDGE || at.y + below + h > map.h - NAME_EDGE : at.y + below + h > map.h - NAME_EDGE && at.y + above >= NAME_EDGE;
+  return { x: Math.min(right, Math.max(left, pushed)), y: over ? above : below };
 }

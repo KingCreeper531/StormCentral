@@ -3,7 +3,7 @@
 import { Marker } from "maplibre-gl";
 import { useEffect, useMemo } from "react";
 import { useT } from "@/lib/i18n/use-t";
-import { nameSide, placeLabel, type StormMark } from "@/lib/map-marks";
+import { nameRule, nameSpot, placeLabel, type StormMark } from "@/lib/map-marks";
 import { mapLook, wordColors } from "@/lib/map-mark-colors";
 import { withoutTown } from "@/lib/map-place-label";
 import { layerGroup } from "@/lib/map/style";
@@ -13,9 +13,6 @@ import { halo, isSmallMap, nameBlockers } from "./mark-dom";
 import { useMarkColors } from "./use-mark-colors";
 
 const NO_STORMS: readonly Pick<StormMark, "now">[] = [];
-/** From the disc's middle to the name, and room kept at the map's edge. */
-const NAME_GAP = 5;
-const EDGE = 8;
 
 /**
  * "You are here": a light disc with an accent centre and a dark edge, so it holds up over bright radar, and the
@@ -24,7 +21,8 @@ const EDGE = 8;
  * draws above the map's own layers; it ignores pointer events so a report underneath stays tappable.
  *
  * The basemap's own name for the same town is hidden while the marker is there. The name stands on the right, on the
- * left when a storm comes in from the east or the map ends there.
+ * left when a storm comes in from the east or the map ends there, and over or under the marker when the map ends on
+ * one side and the storm comes in from the other (lib/map-marks: nameSpot).
  */
 export function UserMarker({
   lat,
@@ -47,7 +45,7 @@ export function UserMarker({
   // "My location" is stored in English when there's no town for it.
   const label = placeLabel(full === "My location" ? t("My location") : full);
   const storm = storms.length > 0;
-  const side = useMemo(() => nameSide({ lat, lon }, storms), [lat, lon, storms]);
+  const { side, flip, over } = useMemo(() => nameRule({ lat, lon }, storms), [lat, lon, storms]);
   const look = mapLook({ dark, satellite });
 
   useEffect(() => {
@@ -82,23 +80,20 @@ export function UserMarker({
     const text = document.createElement("span");
     text.textContent = label;
     text.dataset.mapName = "";
-    text.style.cssText = `position:absolute;top:50%;transform:translateY(-50%);white-space:nowrap;font-family:var(--font-sans);font-weight:700;font-size:${small ? 15 : 16}px;line-height:20px;color:${words.text};text-shadow:${halo(words.halo, 2.2)}`;
+    text.style.cssText = `position:absolute;white-space:nowrap;font-family:var(--font-sans);font-weight:700;font-size:${small ? 15 : 16}px;line-height:20px;color:${words.text};text-shadow:${halo(words.halo, 2.2)}`;
     el.append(text);
     const blockers = nameBlockers(map, "place-name-room");
-    let at: "left" | "right" | null = null;
+    const r = size / 2;
     const place = () => {
       if (!mapAlive(map)) return;
-      const w = text.offsetWidth;
-      const room = map.getContainer().clientWidth - map.project([lon, lat]).x - size / 2 - NAME_GAP - EDGE;
-      const next = side === "left" || room < w ? "left" : "right";
-      if (next !== at) {
-        at = next;
-        text.style.left = next === "right" ? `${size + NAME_GAP}px` : "auto";
-        text.style.right = next === "left" ? `${size + NAME_GAP}px` : "auto";
-      }
+      const box = map.getContainer();
+      const [w, h] = [text.offsetWidth, text.offsetHeight];
+      const { x, y } = nameSpot({ at: map.project([lon, lat]), map: { w: box.clientWidth, h: box.clientHeight }, size: { w, h }, r }, { side, flip, over });
+      text.style.left = `${r + x}px`;
+      text.style.top = `${r + y}px`;
       // The disc and the name as one box.
-      const total = size + NAME_GAP + w;
-      blockers.set([{ at: { lat, lon }, dx: ((next === "right" ? 1 : -1) * (total - size)) / 2, dy: 0, w: total, h: size }]);
+      const [x0, x1, y0, y1] = [Math.min(-r, x), Math.max(r, x + w), Math.min(-r, y), Math.max(r, y + h)];
+      blockers.set([{ at: { lat, lon }, dx: (x0 + x1) / 2, dy: (y0 + y1) / 2, w: x1 - x0, h: y1 - y0 }]);
     };
     place();
     map.on("moveend", place);
@@ -115,7 +110,7 @@ export function UserMarker({
       blockers.remove();
       marker.remove();
     };
-  }, [map, lat, lon, t, colors, label, storm, side, look]);
+  }, [map, lat, lon, t, colors, label, storm, side, flip, over, look]);
 
   // The basemap's own name for the town goes while ours is there. A place that drifts a little (GPS) keeps the same
   // condition: changing it lays the basemap's names out again.
