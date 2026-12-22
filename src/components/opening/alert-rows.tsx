@@ -24,8 +24,7 @@ export function AlertRow({ row, inline = false, onPress, pressLabel, className }
     <div
       className={cn(
         "relative flex min-h-[52px] items-center gap-[9px] py-2 transition-[filter] hover:brightness-110",
-        inline && "min-h-11 py-1.5",
-        PAD,
+        inline ? "min-h-11 px-4 py-1.5" : PAD,
         surfaceOf(row.level),
         "border-t border-line first:border-t-0 print:border print:border-black forced-colors:border forced-colors:border-[CanvasText]",
         row.level && "border-t-0",

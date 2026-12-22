@@ -77,7 +77,8 @@ function Cell({ line: l }: { line: TrackLine }) {
  *   Radar's sheet. No heading; the line below says whose estimate it is.
  *
  * Takes the colours of the surface it's on (on-frame, on-frame-2). Nothing
- * at all when there's no storm and no storm warning.
+ * at all when there's no storm and no storm warning, or when the only storm
+ * leads the page already.
  */
 export function StormTracking({
   model: m,
@@ -99,7 +100,9 @@ export function StormTracking({
   const shown = all ? m.tracks : mainTracks(m.tracks, max);
   const more = m.tracks.length - shown.length;
   const waiting = m.trackStatus === "loading" && !!m.opening.warning;
-  if (!m.tracks.length && !m.trackNote && !waiting) return null;
+  // The only storm leads the page: it said all of this already.
+  const said = m.opening.kind === "storm" && m.tracks.length === 1 && m.tracks[0]!.storm === m.opening.storm?.storm;
+  if (said || (!m.tracks.length && !m.trackNote && !waiting)) return null;
   const arrow = m.tracks.length > 0 && mapped;
 
   const list = m.tracks.length ? (

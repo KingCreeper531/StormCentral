@@ -327,7 +327,8 @@ const isRotating = (s: Pick<IncomingStorm, "level">) => s.level >= 3;
 /** Smaller hail isn't worth naming. */
 export const HAIL_IN = 0.5;
 const aboutTime = (at: number, { t, timeZone }: Speaking) => withArticle(hourIn(timeZone, at, t), t);
-const minutesTo = (at: number, now: number) => Math.max(0, Math.round((at - now) / MIN));
+/** Counted from one clock reading to the other, as people do: at 7:35, 7:48 is in 13 min, whatever the seconds say. */
+const minutesTo = (at: number, now: number) => Math.max(0, Math.floor(at / MIN) - Math.floor(now / MIN));
 
 /** "7 mi west", as it is now. */
 function whereNow(s: IncomingStorm | PassingStorm, place: LatLon, { t, units, now }: Speaking): { distance: string; side: string } {

@@ -23,7 +23,7 @@ export function AlertBanner() {
     <div className="overflow-hidden rounded-[var(--radius-panel)] [--focus-offset:-3px]">
       <OpeningLead model={model} size="bar" onPress={() => setMode("severe")} pressLabel={t("Open radar")} />
       {model.opening.warning && storm && (
-        <p className="on-frame px-4 py-2 text-[0.84375rem] leading-[1.125rem] md:px-6">
+        <p className="on-frame px-4 py-2 text-[0.84375rem] leading-[1.125rem]">
           <b className="font-semibold">{storm.title}.</b> <span className="text-ink-2">{`${storm.detail}. ${storm.note}`}</span>
         </p>
       )}

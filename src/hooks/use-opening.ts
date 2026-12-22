@@ -109,7 +109,9 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
   const say = useMemo<Speaking & { clock: number }>(() => ({ t, units, now, timeZone, clock }), [t, units, now, timeZone, clock]);
   const { storms, passing, status, retry: retryTracks } = useTracks(place, estimate, now);
 
-  const unknown = alertsUnknown(local, now);
+  // The app keeps trying for 15 seconds before a request counts as failed. That's long to leave someone with
+  // "Checking warnings": after two tries it says what's known by then, and goes on trying.
+  const unknown = alertsUnknown(local, now) || (!local.data && local.failureCount > 1);
   // A list kept from an earlier visit to Radar may hold warnings cancelled since: it counts while it's recent, or
   // when the place's own answer can't be had.
   const elsewhere = useMemo(() => {

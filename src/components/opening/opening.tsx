@@ -85,8 +85,6 @@ export function Opening({
   const t = useT();
   const o = m.opening;
   const leads = o.warning || o.kind === "unknown" || o.kind === "storm";
-  // A lone storm that leads has said it all above.
-  const list = o.kind !== "storm" || m.tracks.length > 1 || o.storm?.from === "warning";
   return (
     <div className={cn("flex min-h-0 min-w-0 flex-col", m.tone === "sky" ? "on-sky" : "on-frame", className)}>
       <OpeningLead model={m} size={size} mapped={mapped} />
@@ -96,7 +94,7 @@ export function Opening({
         </p>
       )}
       {!leads && children}
-      {list && <StormTracking model={m} mapped={mapped} className={cn("grow", o.kind === "storm" && "border-t border-line")} />}
+      <StormTracking model={m} mapped={mapped} className={cn("grow", (o.kind === "storm" || o.kind === "unknown") && "border-t border-line")} />
       <div className={cn("mt-auto", PAD)}>
         <CheckLine model={m} />
         {o.kind === "unknown" && forecastBelow && m.forecastFresh && <p className="border-t border-line pt-[13px] pb-[15px] text-[0.90625rem] leading-5 text-ink-2">{t("The forecast below is still up to date.")}</p>}

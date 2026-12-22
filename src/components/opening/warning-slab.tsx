@@ -50,16 +50,17 @@ export function WarningSlab({
     "transition-opacity duration-150 starting:opacity-0",
   );
   const label = t("Official warning: {name}", { name: w.name });
+  // The time stands at the end of the line, or under the name when they don't fit side by side.
   const title = (
     <>
-      <Siren className="size-[19px] shrink-0 self-start" aria-hidden />
-      <span className="min-w-0 text-[0.96875rem] leading-5 font-[650] break-words">{w.name}</span>
-      {w.until && (
-        <span className={cn("text-[0.90625rem] leading-5 font-medium", w.untilBelow && !bar ? "basis-full pl-[27px]" : bar ? "ml-auto @xl:ml-1" : "ml-auto")}>{w.until}</span>
-      )}
+      <Siren className="size-[19px] shrink-0" aria-hidden />
+      <span className="flex min-w-0 flex-1 flex-wrap gap-x-2 leading-5">
+        <span className={cn("min-w-0 grow text-[0.96875rem] font-[650] break-words", bar && "@xl:grow-0")}>{w.name}</span>
+        {w.until && <span className={cn("text-[0.90625rem] font-medium", bar && "@xl:ml-1")}>{w.until}</span>}
+      </span>
     </>
   );
-  const rowClass = cn("flex flex-wrap items-center gap-x-2 text-left", !bar && "relative");
+  const rowClass = "flex items-start gap-2 text-left";
   const what = (short: boolean) => (
     <button type="button" className={slabButton("solid", w.level, bar ? "relative z-[1] px-[15px]" : "min-w-max flex-1")} onClick={() => openWhatToDo(w.alert)}>
       {short ? t("What to do") : t("What to do now")}
@@ -128,8 +129,8 @@ export function WarningSlab({
         </div>
         {/* Phones leave the small print to the sheet, except what makes this one worse than most, and how old it is. */}
         {(w.threat || w.timing) && (
-          <p className={cn("mt-2 text-[0.78125rem] leading-4 md:mt-[11px]", !says(w) && "max-md:hidden", w.level === "red" && "text-[color-mix(in_srgb,var(--color-warn-ink)_88%,var(--color-warn))]")}>
-            {[w.threat, w.timing].filter(Boolean).join(" ")}
+          <p className={cn("mt-2 text-[0.78125rem] leading-4 text-pretty md:mt-[11px]", !says(w) && "max-md:hidden", w.level === "red" && "text-[color-mix(in_srgb,var(--color-warn-ink)_88%,var(--color-warn))]")}>
+            {w.threat} {w.timing && <span className="inline-block">{w.timing}</span>}
           </p>
         )}
         {stale && <p className="mt-1 text-[0.78125rem] leading-4 font-semibold">{stale}</p>}
