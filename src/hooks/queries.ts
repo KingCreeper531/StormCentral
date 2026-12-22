@@ -173,8 +173,8 @@ export function useLocalAlerts() {
     queryKey: qk.localAlerts(loc),
     queryFn: ({ signal }) =>
       getJson<AlertsResponse>(`/api/alerts?lat=${r2(loc.lat)}&lon=${r2(loc.lon)}`, { signal }).catch((err): AlertsResponse => {
-        // The NWS answers 400 for places outside the area it covers: it has no alerts there, and nothing failed.
-        if (err instanceof HttpError && err.status === 400) return { alerts: [], updated: new Date().toISOString() };
+        // The NWS answers 400 for places outside the area it covers: nothing failed, but it can't say there are no warnings there.
+        if (err instanceof HttpError && err.status === 400) return { alerts: [], updated: new Date().toISOString(), covered: false };
         throw err;
       }),
     enabled,
@@ -516,7 +516,7 @@ export function useMpingEnabled(enabled: boolean) {
   });
 }
 
-export function useFeed(params: Record<string, string>) {
+export function useFeed(params: Record<string, string>, enabled = true) {
   return useInfiniteQuery({
     queryKey: qk.posts(params),
     queryFn: ({ pageParam, signal }) =>
@@ -525,7 +525,7 @@ export function useFeed(params: Record<string, string>) {
       }),
     initialPageParam: "" as string,
     getNextPageParam: (last) => last.nextCursor ?? undefined,
-    enabled: COMMUNITY_ENABLED,
+    enabled: COMMUNITY_ENABLED && enabled,
     staleTime: 30_000,
   });
 }
@@ -562,13 +562,13 @@ export function prefetchMode(qc: QueryClient, mode: ModeId, loc: LatLon) {
 }
 
 /** Strong radar storms heading for the selected location within the hour (every 2 minutes while the page shows). */
-export function useIncomingStorms() {
+export function useIncomingStorms(enabled = true) {
   const loc = useAppStore((s) => s.location);
   const hydrated = useAppStore((s) => s.hydrated);
   return useQuery({
     queryKey: ["stormEta", r2(loc.lat), r2(loc.lon)] as const,
     queryFn: ({ signal }) => getJson<StormEtaResponse>(`/api/storm-eta?lat=${r2(loc.lat)}&lon=${r2(loc.lon)}`, { signal }),
-    enabled: hydrated,
+    enabled: hydrated && enabled,
     refetchInterval: 2 * 60_000,
     staleTime: 60_000,
   });

@@ -25,11 +25,11 @@ export function IbwInspector({ alert, onClose }: { alert: WeatherAlert; onClose:
         <span className="mt-1 size-3 shrink-0 rounded-sm" style={{ background: alert.color }} aria-hidden />
         <div className="min-w-0 flex-1">
           <h3 className="font-semibold text-ink">{t(alert.event)}</h3>
-          <p className="truncate text-ink-3" title={alert.areaDesc}>
+          <p className="truncate text-ink-2" title={alert.areaDesc}>
             {alert.areaDesc}
           </p>
         </div>
-        <button type="button" onClick={onClose} className="text-ink-3 hover:text-ink">
+        <button type="button" onClick={onClose} className="text-ink-2 hover:text-ink">
           {t("Close")}
         </button>
       </div>
@@ -52,15 +52,15 @@ export function IbwInspector({ alert, onClose }: { alert: WeatherAlert; onClose:
       </div>
       <dl className="grid grid-cols-3 gap-1.5">
         <div className="rounded-[4px] bg-surface-2 px-2 py-1">
-          <dt className="text-[10px] text-ink-3">{t("Max hail")}</dt>
+          <dt className="text-[10px] text-ink-2">{t("Max hail")}</dt>
           <dd className="font-mono">{d.maxHail ? `${d.maxHail} in` : "—"}</dd>
         </div>
         <div className="rounded-[4px] bg-surface-2 px-2 py-1">
-          <dt className="text-[10px] text-ink-3">{t("Max wind")}</dt>
+          <dt className="text-[10px] text-ink-2">{t("Max wind")}</dt>
           <dd className="font-mono">{d.maxWind ?? "—"}</dd>
         </div>
         <div className="rounded-[4px] bg-surface-2 px-2 py-1">
-          <dt className="text-[10px] text-ink-3">{t("Expires")}</dt>
+          <dt className="text-[10px] text-ink-2">{t("Expires")}</dt>
           <dd className="font-mono">{zulu(alert.expires)}</dd>
         </div>
       </dl>
@@ -76,12 +76,12 @@ export function IbwInspector({ alert, onClose }: { alert: WeatherAlert; onClose:
       ].map(([k, v]) =>
         v ? (
           <div key={k}>
-            <div className="text-[10px] font-semibold tracking-wide text-ink-3">{k}</div>
+            <div className="text-[10px] font-semibold tracking-wide text-ink-2">{k}</div>
             <p className="leading-snug text-ink">{v}</p>
           </div>
         ) : null,
       )}
-      {!d.hazard && !d.source && !d.impact && <p className="text-ink-3">{t("This product has no HAZARD / SOURCE / IMPACT section.")}</p>}
+      {!d.hazard && !d.source && !d.impact && <p className="text-ink-2">{t("This product has no HAZARD / SOURCE / IMPACT section.")}</p>}
     </div>
   );
 }

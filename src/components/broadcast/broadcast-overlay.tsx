@@ -181,7 +181,8 @@ export function BroadcastOverlay({
       )}
 
       {tickerOn && (
-        <div className="absolute inset-x-0 bottom-0 flex border-t border-white/[0.08]" style={{ height: tickerH, background: L.tickerBg }}>
+        // Not quite opaque: a solid bar across the foot makes Chromium leave out a strip as high at the top of the map.
+        <div className="absolute inset-x-0 bottom-0 flex border-t border-white/[0.08] opacity-99" style={{ height: tickerH, background: L.tickerBg }}>
           <div
             className="z-[1] flex shrink-0 items-center px-3.5 font-black tracking-[2px] text-white"
             style={{ background: L.tickerLabelColor ?? s.accent, boxShadow: `8px 0 16px ${L.tickerBg}`, fontSize: L.tickerLarge ? 14 : 12 }}

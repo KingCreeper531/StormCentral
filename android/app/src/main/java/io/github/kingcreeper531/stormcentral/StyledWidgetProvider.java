@@ -308,7 +308,7 @@ public abstract class StyledWidgetProvider extends AppWidgetProvider {
         String hilo = Double.isNaN(hi) || Double.isNaN(lo) ? null
                 : context.getString(R.string.widget_hilo, WeatherWidgetData.displayTemp(hi, f), WeatherWidgetData.displayTemp(lo, f));
         // Second line: high/low and the place, as far as they fit.
-        String detail = hilo == null ? placeName : placeName == null ? hilo : hilo + " · " + placeName;
+        String detail = hilo == null ? placeName : placeName == null ? hilo : hilo + ", " + placeName;
 
         views.setTextViewText(R.id.widget_icon, code >= 0 ? WeatherWidgetData.icon(code, isDay) : "");
         views.setTextViewText(R.id.widget_temp, temp(context, tempC, f));

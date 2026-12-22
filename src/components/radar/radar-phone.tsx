@@ -1,0 +1,180 @@
+"use client";
+
+import { Layers } from "lucide-react";
+import { useCallback, useState } from "react";
+import { useFormat } from "@/hooks/use-format";
+import { useHeight } from "@/hooks/use-height";
+import { useMediaQuery } from "@/hooks/use-media-query";
+import type { OpeningModel } from "@/hooks/use-opening";
+import { eventName } from "@/lib/i18n/nws-events";
+import { useT } from "@/lib/i18n/use-t";
+import { saidByLead } from "@/lib/opening-tracks";
+import { cn } from "@/lib/utils";
+import { CheckLine, StormTracking } from "../opening";
+import { Sheet, TOUCH_HANDLE_EXTRA, type Detent } from "../ui/sheet";
+import { alertUntil, HazardSwatch, type RankedAlert } from "./alert-list";
+import { useLoop } from "./loop-context";
+import { DetailBox, DetailHeader, PanelTabs, TabBody, type PanelActions } from "./radar-panel";
+import { SelectionDetail, selectionLine, selectionTitle, type ActiveSelection, type Selection } from "./radar-selection";
+import { frameTimeLabel } from "./radar-timeline";
+import { BAR_UNIT, PlayButton } from "./time-bar";
+import type { RadarData } from "./use-radar-data";
+import type { PanelTab, PanelTabItem } from "./use-radar-tabs";
+
+/**
+ * The sheet lies over the time bar when it's open, so its header keeps play, pause and the frame's time. Beside the
+ * tabs (`brief`) the time shows only while it says something: the newest scan, standing still, leaves its room to them.
+ */
+function HeaderTransport({ timeZone, brief = false }: { timeZone?: string; brief?: boolean }) {
+  const t = useT();
+  const { loop } = useLoop();
+  const still = !loop.playing && loop.index === loop.liveCount - 1;
+  return (
+    <div className={cn("flex shrink-0 items-center gap-2 pr-1.5", BAR_UNIT)}>
+      {!(brief && still) && <span className="hidden text-xs whitespace-nowrap text-ink-2 tabular min-[360px]:inline">{frameTimeLabel(loop, timeZone, t)}</span>}
+      <PlayButton loop={loop} className="size-9 rounded-[var(--radius-control)] pointer-coarse:size-11" iconClass="size-[18px]" />
+    </div>
+  );
+}
+
+export interface PhoneSheetProps {
+  data: RadarData;
+  opening: OpeningModel;
+  mapped: boolean;
+  items: PanelTabItem[];
+  tab: PanelTab;
+  onTab: (v: PanelTab) => void;
+  selection: Selection | null;
+  detail: ActiveSelection | null;
+  /** The tabs are in front of a selection (someone pressed Layers with something selected). */
+  tabsInFront: boolean;
+  onBack: () => void;
+  actions: PanelActions;
+  detent: Detent;
+  /** The time bar lies under the sheet at rest: its play button is here then. */
+  barCovered: boolean;
+  onDetent: (d: Detent) => void;
+  /** Opens the sheet on the tabs. */
+  onOpen: (tab?: PanelTab) => void;
+  onLayout: (heights: Record<Detent, number>) => void;
+}
+
+/**
+ * Phones: at rest the sheet shows the next two storm times (or the selection, the nearest warning, or that there's
+ * none) and the Layers button; open, it has the tabs or the detail of what's selected.
+ */
+export function PhoneSheet({ data: d, opening, mapped, items, tab, onTab, selection, detail, tabsInFront, onBack, actions, detent, barCovered, onDetent, onOpen, onLayout }: PhoneSheetProps) {
+  const t = useT();
+  const { loop } = useLoop();
+  const coarse = useMediaQuery("(pointer: coarse)");
+  // The sheet at rest is as tall as its handle and what's under it, whatever the text size.
+  const [peekRef, peekH] = useHeight<HTMLDivElement>();
+  const [handle, setHandle] = useState(20);
+  const measure = useCallback(
+    (el: HTMLDivElement | null) => {
+      const above = el?.previousElementSibling;
+      if (above instanceof HTMLElement) setHandle(above.offsetHeight);
+      return peekRef(el);
+    },
+    [peekRef],
+  );
+  const showDetail = detail && !tabsInFront;
+  const peek = (
+    <div ref={measure} className="flex items-center gap-1 pr-2">
+      <Peek data={d} opening={opening} mapped={mapped} detail={detail} actions={actions} onOpen={onOpen} />
+      <div className="flex shrink-0 flex-col items-center gap-1 min-[480px]:flex-row min-[480px]:gap-2">
+        {barCovered && <PlayButton loop={loop} className="size-11" iconClass="size-[21px]" />}
+        <button
+          type="button"
+          aria-label={t("Radar & layers")}
+          onClick={() => onOpen("radar")}
+          className="flex min-h-14 min-w-[60px] flex-col items-center justify-center gap-1 rounded-[9px] text-[min(0.75rem,16px)] leading-[1.17] font-medium text-ink transition-colors hover:bg-surface-3"
+        >
+          <Layers className="size-[22px]" aria-hidden />
+          {t("Layers")}
+        </button>
+      </div>
+    </div>
+  );
+  const open = showDetail ? (
+    <DetailHeader active={detail} onBack={onBack}>
+      <HeaderTransport timeZone={d.timeZone} />
+    </DetailHeader>
+  ) : (
+    <div className="flex items-center gap-1">
+      <PanelTabs items={items} value={tab} onChange={onTab} className="flex-1" />
+      <HeaderTransport timeZone={d.timeZone} brief />
+    </div>
+  );
+  return (
+    <Sheet
+      tone="frame"
+      detent={detent}
+      onDetentChange={onDetent}
+      ariaLabel={t("Warnings and radar layers")}
+      peekHeight={(peekH || 72) + handle - (coarse ? TOUCH_HANDLE_EXTRA : 0)}
+      header={detent === "peek" ? peek : open}
+      onLayout={onLayout}
+    >
+      {showDetail && (
+        <DetailBox active={detail} scrollBack>
+          <SelectionDetail active={detail} data={d} opening={opening} />
+        </DetailBox>
+      )}
+      {/* Kept while a detail is in front, so the way back leads to the same row. */}
+      <div hidden={!!showDetail}>
+        {/* With storms on their way they lead the open sheet too: the times mustn't go away for the layers. */}
+        {tab !== "radar" && opening.tracks.length > 0 && (
+          <StormTracking model={opening} size="compact" mapped={mapped} className="border-b border-line" />
+        )}
+        <CheckLine model={opening} className="border-t-0 border-b px-4" />
+        <TabBody tab={tab} data={d} uncovered={opening.opening.notice?.about === "uncovered"} selection={selection} actions={actions} />
+      </div>
+    </Sheet>
+  );
+}
+
+function Peek({ data: d, opening, mapped, detail, actions, onOpen }: Pick<PhoneSheetProps, "data" | "opening" | "mapped" | "detail" | "actions" | "onOpen">) {
+  const t = useT();
+  const fmt = useFormat();
+  const { ranked, warningsFailed, national } = d.alerts;
+  const where = (r: RankedAlert) =>
+    r.inside
+      ? t("Over your location, until {time}", { time: alertUntil(r.alert, d.timeZone, d.now, t) })
+      : t("{distance} away, until {time}", { distance: fmt.distanceKm(r.distanceKm), time: alertUntil(r.alert, d.timeZone, d.now, t) });
+  const top = ranked[0];
+
+  // Also when a storm warning leads and there's no time to give: the slab has said which warning, the sheet says that.
+  if (!detail && !d.archived && !saidByLead(opening.opening, opening.tracks) && (opening.tracks.length > 0 || opening.trackNote)) {
+    return (
+      // Close under the sheet's handle, which still takes a press that lands beside the words.
+      <div className="pointer-events-none -mt-[13px] min-w-0 flex-1 [&_button]:pointer-events-auto">
+        <StormTracking model={opening} size="compact" mapped={mapped} />
+      </div>
+    );
+  }
+  // Otherwise one useful line: the selection, else the most serious warning nearby, else what's known about warnings.
+  const { notice } = opening.opening;
+  let line: { color?: string; title: string; sub: string; press: () => void };
+  if (detail) {
+    const r = detail.kind === "alert" ? ranked.find((x) => x.alert.id === detail.id) : undefined;
+    const sub = detail.kind === "alert" ? (r ? where(r) : t("Until {time}", { time: alertUntil(detail.alert, d.timeZone, d.now, t) })) : (selectionLine(detail, t) ?? "");
+    line = { color: detail.kind === "alert" ? detail.alert.color : undefined, title: selectionTitle(detail, t), sub, press: () => onOpen() };
+  } else if (top) line = { color: top.alert.color, title: eventName(t.lang, top.alert.event), sub: where(top), press: () => actions.focusAlert(top.alert) };
+  else if (d.archived && national.data && !warningsFailed) line = { title: t("No warnings in effect then"), sub: t("Within {distance} of {place}", { distance: fmt.distanceKm(d.radiusKm), place: d.placeName }), press: () => onOpen("alerts") };
+  // Nobody we ask warns for this place: then there's no "no warnings" either.
+  else if (notice?.about === "uncovered") line = { title: notice.title, sub: notice.detail, press: () => onOpen("alerts") };
+  else if (warningsFailed || notice?.about === "unknown") line = { title: t("Warnings unavailable"), sub: t("NWS alerts could not be loaded"), press: () => onOpen("alerts") };
+  else if (!national.data || notice) line = { title: t("Loading warnings"), sub: t("NWS active alerts"), press: () => onOpen("alerts") };
+  else line = { title: t("No warnings nearby"), sub: t("Within {distance} of {place}", { distance: fmt.distanceKm(d.radiusKm), place: d.placeName }), press: () => onOpen() };
+  return (
+    <button type="button" onClick={line.press} className="flex min-h-14 min-w-0 flex-1 items-center gap-2.5 pl-4 text-left">
+      {line.color && <HazardSwatch color={line.color} className="mt-4 self-start" />}
+      <span className="min-w-0 flex-1">
+        <span className="block text-[0.9375rem] leading-5 font-semibold break-words text-ink">{line.title}</span>
+        <span className="block text-[0.8125rem] leading-[1.125rem] break-words text-ink-2 tabular">{line.sub}</span>
+      </span>
+      {!detail && ranked.length > 1 && <span className="shrink-0 text-xs text-ink-2 tabular">{t.plural(ranked.length, "{n} warning", "{n} warnings")}</span>}
+    </button>
+  );
+}

@@ -47,7 +47,7 @@ export function SkyPlot({ sats, size = 220, className }: { sats: SkySat[]; size?
       viewBox={`0 0 ${size} ${size}`}
       role="img"
       aria-label={t.plural(sats.length, "Sky plot: {n} satellite above the 10° mask", "Sky plot: {n} satellites above the 10° mask")}
-      className={cn("block h-auto w-full", className)}
+      className={cn("block h-auto w-full overflow-visible", className)}
       style={{ maxWidth: size }}
     >
       {/* Elevation rings at 30° and 60°, spokes every 90°: grid colour, barely there. */}

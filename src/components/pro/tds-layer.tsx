@@ -145,16 +145,16 @@ export function TdsLayer({ frames, marks }: { frames: readonly RadarFrame[]; mar
     >
       <div className="mb-1 font-semibold text-ink">{t("Tornado debris signature")}</div>
       <dl className="grid grid-cols-[auto_1fr] gap-x-2 gap-y-0.5 font-mono tabular-nums">
-        <dt className="font-sans text-ink-3">{t("Max PTDS")}</dt>
+        <dt className="font-sans text-ink-2">{t("Max PTDS")}</dt>
         <dd>{Math.round(m.maxPtds)} %</dd>
-        <dt className="font-sans text-ink-3">{t("Area")}</dt>
+        <dt className="font-sans text-ink-2">{t("Area")}</dt>
         <dd>{f.units.distance === "mi" ? `${(m.areaKm2 * 0.386102).toFixed(2)} mi²` : `${m.areaKm2.toFixed(2)} km²`}</dd>
-        <dt className="font-sans text-ink-3">NROT</dt>
+        <dt className="font-sans text-ink-2">NROT</dt>
         <dd>{m.nrot.toFixed(1)}</dd>
-        <dt className="font-sans text-ink-3">{t("Tilts")}</dt>
+        <dt className="font-sans text-ink-2">{t("Tilts")}</dt>
         <dd>{m.tilts.map((a) => `${a.toFixed(1)}°`).join(", ")}</dd>
       </dl>
-      <p className="mt-1 text-[10px] text-ink-3">{t("Debris in the air: a tornado has done damage here. It doesn't prove one is on the ground now.")}</p>
+      <p className="mt-1 text-[10px] text-ink-2">{t("Debris in the air: a tornado has done damage here. It doesn't prove one is on the ground now.")}</p>
     </div>
   );
 }

@@ -160,7 +160,7 @@ export function MeasureTool({ cells = [], onClose }: { cells?: readonly StormCel
   );
 
   return (
-    <div role="status" className="overlay absolute top-3 left-1/2 z-30 flex max-w-[calc(100%-24px)] -translate-x-1/2 items-center gap-2 py-1 pr-1 pl-3">
+    <div role="status" className="on-frame map-card pointer-events-none absolute top-[var(--map-tools-top,12px)] left-[var(--map-tools-left,50%)] z-[35] flex w-max max-w-[calc(100%-24px)] translate-x-[var(--map-tools-shift,-50%)] items-center gap-2 py-1 pr-1 pl-3">
       <div className="min-w-0 text-[13px]">
         {text ? (
           <p className="font-semibold text-ink tabular">{text}</p>
@@ -175,7 +175,7 @@ export function MeasureTool({ cells = [], onClose }: { cells?: readonly StormCel
           </p>
         )}
       </div>
-      <IconButton size="sm" label={t("Stop measuring")} onClick={onClose}>
+      <IconButton size="sm" label={t("Stop measuring")} onClick={onClose} className="pointer-events-auto">
         <X className="size-4" aria-hidden />
       </IconButton>
     </div>

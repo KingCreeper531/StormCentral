@@ -8,7 +8,7 @@ import { GRANTABLE_ROLES, ROLE_LABELS, type GrantableRole, type GrantedListDto, 
 import { useT } from "@/lib/i18n/use-t";
 import { Button } from "../ui/button";
 import { ErrorNote, Skeleton, Toggle } from "../ui/misc";
-import { Panel } from "../ui/panel";
+import { Section } from "../ui/section";
 import { errorText, sendJson } from "./moderation";
 
 const ROLE_HELP: Record<GrantableRole, string> = {
@@ -33,9 +33,9 @@ function AccountRoles({ info }: { info: RoleInfoDto }) {
   });
   return (
     <div className="mt-4 rounded-[var(--radius-control)] border border-line p-3">
-      <p className="text-[13px] font-medium text-ink">
-        {info.displayName} <span className="font-normal text-ink-3">@{info.username}</span>
-        {info.builtIn.developer && <span className="ml-2 rounded-[4px] border border-line px-1.5 py-px text-[11px] text-ink-2">{t("Developer")}</span>}
+      <p className="text-sm font-medium text-ink">
+        {info.displayName} <span className="font-normal text-ink-2">@{info.username}</span>
+        {info.builtIn.developer && <span className="ml-2 rounded-[4px] border border-line px-1.5 py-px text-[0.78125rem] text-ink-2">{t("Developer")}</span>}
       </p>
       <ul className="mt-2 divide-y divide-line">
         {[...GRANTABLE_ROLES].reverse().map((role) => {
@@ -44,19 +44,19 @@ function AccountRoles({ info }: { info: RoleInfoDto }) {
           return (
             <li key={role} className="py-2">
               {builtIn ? (
-                <div className="flex min-h-10 items-center justify-between gap-3 text-[13px] text-ink-2">
+                <div className="flex min-h-10 items-center justify-between gap-3 text-sm text-ink-2">
                   <span>{t(ROLE_LABELS[role])}</span>
-                  <span className="text-xs text-ink-3">{t("Built in")}</span>
+                  <span className="note">{t("Built in")}</span>
                 </div>
               ) : info.canChange[role] ? (
                 <Toggle label={t(ROLE_LABELS[role])} checked={!!given} onChange={(on) => change.mutate({ username: info.username, role, on })} />
               ) : (
-                <div className="flex min-h-10 items-center justify-between gap-3 text-[13px] text-ink-2">
+                <div className="flex min-h-10 items-center justify-between gap-3 text-sm text-ink-2">
                   <span>{t(ROLE_LABELS[role])}</span>
-                  <span className="text-xs text-ink-3">{given ? t("Yes") : t("No")}</span>
+                  <span className="note">{given ? t("Yes") : t("No")}</span>
                 </div>
               )}
-              <p className="text-xs text-ink-3">
+              <p className="note">
                 {t(ROLE_HELP[role])}
                 {given && ` ${t("Given by {name} on {date}.", { name: given.by ? `@${given.by}` : t("a deleted account"), date: date(given.at, t.locale) })}`}
               </p>
@@ -65,16 +65,16 @@ function AccountRoles({ info }: { info: RoleInfoDto }) {
         })}
       </ul>
       {change.isPending && (
-        <p className="mt-2 inline-flex items-center gap-1.5 text-xs text-ink-3">
+        <p className="mt-2 inline-flex items-center gap-1.5 note">
           <Loader2 className="size-3.5 animate-spin" aria-hidden /> {t("Saving")}
         </p>
       )}
       {change.error && (
-        <p role="alert" className="mt-2 text-xs text-nogo">
+        <p role="alert" className="mt-2 text-[0.84375rem] text-nogo">
           {errorText(t, change.error.message)}
         </p>
       )}
-      {!info.canChange.trusted && !info.canChange.moderator && <p className="mt-2 text-xs text-ink-3">{t("You can't change your own roles.")}</p>}
+      {!info.canChange.trusted && !info.canChange.moderator && <p className="mt-2 note">{t("You can't change your own roles.")}</p>}
     </div>
   );
 }
@@ -104,7 +104,7 @@ export function RolesPanel() {
   });
 
   return (
-    <Panel title={t("Roles")} subtitle={t("Give spotters a role, or take it away. Roles set in the site's settings show as built in.")}>
+    <Section title={t("Roles")} subtitle={t("Give spotters a role, or take it away. Roles set in the site's settings show as built in.")}>
       <form
         className="flex gap-2"
         onSubmit={(e) => {
@@ -121,7 +121,7 @@ export function RolesPanel() {
           autoCorrect="off"
           spellCheck={false}
           maxLength={25}
-          className="h-9 min-w-0 flex-1 rounded-[var(--radius-control)] border border-line bg-surface-2 px-3 text-sm text-ink placeholder:text-ink-3 focus:border-line-strong pointer-coarse:h-11"
+          className="h-9 min-w-0 flex-1 rounded-[var(--radius-control)] border border-line bg-surface-2 px-3 text-sm text-ink focus:border-line-strong pointer-coarse:h-11"
         />
         <Button type="submit" disabled={!input.trim()}>
           <Search className="size-4" aria-hidden />
@@ -136,7 +136,7 @@ export function RolesPanel() {
       )}
       {info.data && <AccountRoles key={info.data.username} info={info.data} />}
 
-      <h3 className="mt-6 mb-1 text-[13px] font-semibold text-ink">{t("Given in the app")}</h3>
+      <h3 className="mt-6 mb-1 text-sm font-semibold text-ink">{t("Given in the app")}</h3>
       {list.isLoading ? (
         <Skeleton className="h-16" />
       ) : list.error ? (
@@ -147,11 +147,11 @@ export function RolesPanel() {
             const canRemove = list.data.canChange[g.role] && g.username.toLowerCase() !== list.data.you.toLowerCase();
             return (
               <li key={`${g.username}:${g.role}`} className="flex items-center gap-3 py-2">
-                <ShieldCheck className="size-4 shrink-0 text-ink-3" aria-hidden />
-                <button type="button" className="min-w-0 flex-1 truncate text-left text-[13px] text-ink hover:underline" onClick={() => (setInput(g.username), setLookup(g.username))}>
-                  {g.displayName} <span className="text-ink-3">@{g.username}</span>
+                <ShieldCheck className="size-4 shrink-0 text-ink-2" aria-hidden />
+                <button type="button" className="min-w-0 flex-1 truncate text-left text-sm text-ink hover:underline" onClick={() => (setInput(g.username), setLookup(g.username))}>
+                  {g.displayName} <span className="text-ink-2">@{g.username}</span>
                 </button>
-                <span className="shrink-0 text-xs text-ink-2">{t(ROLE_LABELS[g.role])}</span>
+                <span className="shrink-0 note">{t(ROLE_LABELS[g.role])}</span>
                 {canRemove && (
                   <Button size="sm" variant="ghost" disabled={remove.isPending} onClick={() => remove.mutate({ username: g.username, role: g.role, on: false })}>
                     {t("Remove")}
@@ -162,13 +162,13 @@ export function RolesPanel() {
           })}
         </ul>
       ) : (
-        <p className="text-sm text-ink-3">{t("No roles given in the app yet.")}</p>
+        <p className="text-sm text-ink-2">{t("No roles given in the app yet.")}</p>
       )}
       {remove.error && (
-        <p role="alert" className="mt-2 text-xs text-nogo">
+        <p role="alert" className="mt-2 text-[0.84375rem] text-nogo">
           {errorText(t, remove.error.message)}
         </p>
       )}
-    </Panel>
+    </Section>
   );
 }

@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 export type Detent = "peek" | "half" | "full";
 const ORDER: Detent[] = ["peek", "half", "full"];
 /** How much taller the drag handle is on touch screens (pointer-coarse:h-7 vs h-5). */
-const TOUCH_HANDLE_EXTRA = 8;
+export const TOUCH_HANDLE_EXTRA = 8;
 
 interface SheetProps {
   /** Mobile detent (controlled). Ignored on desktop. */
@@ -32,6 +32,8 @@ interface SheetProps {
   accessory?: React.ReactNode;
   /** Phones: the visible height (px) of each detent, reported whenever the layout changes. */
   onLayout?: (heights: Record<Detent, number>) => void;
+  /** Phones: "frame" puts the sheet in the frame's raised colour (`on-frame-2`), with everything in it. */
+  tone?: "surface" | "frame";
 }
 
 function readPx(name: string) {
@@ -45,7 +47,7 @@ function readPx(name: string) {
 
 /** Viewport height minus the fixed top bar and tab bar, kept fresh on resize. */
 function measureLayout() {
-  if (typeof window === "undefined") return { vh: 800, top: 52, bottom: 56 };
+  if (typeof window === "undefined") return { vh: 800, top: 52, bottom: 64 };
   return { vh: window.innerHeight, top: readPx("--topbar-h"), bottom: readPx("--tabbar-h") };
 }
 
@@ -69,7 +71,7 @@ function useViewportLayout() {
  * a plain side panel positioned by `desktopClassName`; it sizes to its
  * content and scrolls once it reaches its max height.
  */
-export function Sheet({ detent, onDetentChange, header, children, ariaLabel, peekHeight = 76, desktopClassName, accessory, onLayout }: SheetProps) {
+export function Sheet({ detent, onDetentChange, header, children, ariaLabel, peekHeight = 76, desktopClassName, accessory, onLayout, tone = "surface" }: SheetProps) {
   const t = useT();
   const desktop = useIsDesktop();
   const { vh, top, bottom } = useViewportLayout();
@@ -95,7 +97,7 @@ export function Sheet({ detent, onDetentChange, header, children, ariaLabel, pee
     return () => ctrl.stop();
     // heights derive from `full`
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [detent, full, desktop]);
+  }, [detent, full, desktop, detent === "peek" ? peek : 0]);
 
   useEffect(() => {
     if (!desktop) layoutCb.current?.({ peek, half: Math.round(full * 0.48), full });
@@ -120,7 +122,8 @@ export function Sheet({ detent, onDetentChange, header, children, ariaLabel, pee
 
   return (
     <motion.div
-      className="fixed inset-x-0 z-30"
+      data-off-air
+      className="fixed right-0 left-[var(--rail-w)] z-30"
       style={{ y, height: full, bottom }}
       drag="y"
       dragControls={controls}
@@ -144,7 +147,7 @@ export function Sheet({ detent, onDetentChange, header, children, ariaLabel, pee
           {accessory}
         </div>
       )}
-      <section aria-label={ariaLabel} className="flex h-full flex-col overflow-hidden rounded-t-[var(--radius-sheet)] border-t border-line bg-surface-1">
+      <section aria-label={ariaLabel} className={cn("flex h-full flex-col overflow-hidden rounded-t-[var(--radius-sheet)] border-t border-line", tone === "frame" ? "on-frame-2" : "bg-surface-1")}>
         <div ref={headerRef} className="shrink-0 touch-none select-none" onPointerDown={(e) => controls.start(e)}>
           <button
             type="button"

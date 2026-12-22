@@ -24,6 +24,6 @@ export const NEWS: Record<string, string> = {
     "Esta noticia la publicó {publisher}, una agencia del gobierno de EE. UU. Su texto es de dominio público.",
   "Read the original, with photos, at {publisher}": "Lee el original, con fotos, en {publisher}",
   "Storm Central wrote this story automatically from official weather data. Always follow the National Weather Service and local officials.":
-    "Storm Central escribió esta noticia automáticamente a partir de datos meteorológicos oficiales. Sigue siempre al Servicio Meteorológico Nacional y a las autoridades locales.",
+    "Storm Central escribió esta noticia automáticamente a partir de datos meteorológicos oficiales. Sigue siempre al Servicio Nacional de Meteorología y a las autoridades locales.",
   "Sources:": "Fuentes:",
 };

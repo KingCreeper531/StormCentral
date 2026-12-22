@@ -19,13 +19,22 @@ export interface ModeDef {
   hotkey: string;
   /** Map-first modes hide the sky background and go edge-to-edge. */
   immersiveMap: boolean;
+  /** The mode takes everything right of the rail, edge to edge, with no page padding or maximum width. */
+  fullWidth?: boolean;
+  /** From 768 px the mode draws its own <PlaceHeader>, so the shell leaves the slim place bar out. */
+  ownPlaceHeader?: boolean;
+  /**
+   * The mode shows the place's warnings itself, "couldn't be loaded" included,
+   * so the shell leaves its banner out. Map modes never have the banner.
+   */
+  drawsOwnAlerts?: boolean;
   /** Only offered while this setting is on (Settings → General). */
   requires?: "professional";
 }
 
 export const MODES: Record<ModeId, ModeDef> = {
-  daily: { id: "daily", label: "Daily", short: "Daily", tagline: "Conditions, hourly and 10-day forecast", Icon: CloudSun, hotkey: "1", immersiveMap: false },
-  severe: { id: "severe", label: "Radar", short: "Radar", tagline: "NEXRAD radar, warnings and storm tracks", Icon: Radar, hotkey: "2", immersiveMap: true },
+  daily: { id: "daily", label: "Daily", short: "Daily", tagline: "Conditions, hourly and 10-day forecast", Icon: CloudSun, hotkey: "1", immersiveMap: false, fullWidth: true, ownPlaceHeader: true, drawsOwnAlerts: true },
+  severe: { id: "severe", label: "Radar", short: "Radar", tagline: "NEXRAD radar, warnings and storm tracks", Icon: Radar, hotkey: "2", immersiveMap: true, ownPlaceHeader: true },
   drone: { id: "drone", label: "UAV pilot", short: "UAV", tagline: "Winds aloft, shear, Kp, ceiling and GNSS", Icon: Drone, hotkey: "3", immersiveMap: false },
   angler: { id: "angler", label: "Angler", short: "Angler", tagline: "River gauges, pressure trend and solunar", Icon: Fish, hotkey: "4", immersiveMap: false },
   air: { id: "air", label: "Air quality", short: "Air", tagline: "AQI map, particulates, ozone and pollen", Icon: Leaf, hotkey: "5", immersiveMap: false },

@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { LEAD_FIGURE } from "./section";
 
 /**
  * Linear meter: the fill carries the value, the track is a neutral step.
@@ -54,11 +55,11 @@ export function ScoreReadout({
   return (
     <div className="min-w-0">
       <p className="flex items-baseline gap-1.5">
-        <span className="display-num text-5xl font-light tracking-tight text-ink tabular">{Math.round(score)}</span>
-        <span className="text-sm text-ink-3">/ {max}</span>
+        <span className={LEAD_FIGURE}>{Math.round(score)}</span>
+        <span className="text-[0.9375rem] text-ink-2">/ {max}</span>
       </p>
-      <Meter value={score} max={max} color={color} label={label} ticks={[25, 50, 75].map((t) => (t / 100) * max)} className="mt-2" />
-      {caption && <div className="mt-2">{caption}</div>}
+      <Meter value={score} max={max} color={color} label={label} ticks={[25, 50, 75].map((t) => (t / 100) * max)} className="mt-3" />
+      {caption && <div className="mt-2.5">{caption}</div>}
     </div>
   );
 }

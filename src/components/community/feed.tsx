@@ -23,7 +23,7 @@ const EMPTY: Record<Tab, { title: string; body: string }> = {
 
 function PostSkeleton() {
   return (
-    <div className="flex gap-3 p-4 sm:px-5" aria-hidden>
+    <div className="flex gap-3 py-4" aria-hidden>
       <Skeleton className="size-8 shrink-0 rounded-full" />
       <div className="min-w-0 flex-1 space-y-2.5 pt-1">
         <Skeleton className="h-3 w-2/5" />
@@ -35,7 +35,7 @@ function PostSkeleton() {
 }
 
 /**
- * Report feed: one surface with underline tabs on top and posts separated by
+ * Report feed: underline tabs on top and posts separated by
  * hairlines. With `user`, it lists that spotter's reports and has no tabs.
  */
 export function Feed({ user }: { user?: string }) {
@@ -60,9 +60,9 @@ export function Feed({ user }: { user?: string }) {
   const empty = user ? { title: "No reports yet", body: "This spotter hasn't posted any reports." } : EMPTY[tab];
 
   return (
-    <section className="surface min-w-0 overflow-hidden" aria-label={user ? t("Reports") : t("Spotter reports")}>
+    <section className={user ? "-mt-3" : "page-section pt-1"} aria-label={user ? t("Reports") : t("Spotter reports")}>
       {!user && (
-        <div className="border-b border-line px-4 sm:px-5">
+        <div className="border-b border-line">
           <Tabs<Tab>
             ariaLabel={t("Feed")}
             value={tab}
@@ -77,7 +77,7 @@ export function Feed({ user }: { user?: string }) {
         </div>
       )}
       {!user && tab === "nearby" && hydrated && (
-        <p className="truncate border-b border-line px-4 py-2 text-xs text-ink-3 sm:px-5">
+        <p className="note truncate border-b border-line py-2">
           {t("Within {radius} of {place}", { radius, place: loc.name })}
         </p>
       )}
@@ -91,7 +91,7 @@ export function Feed({ user }: { user?: string }) {
           </div>
         )}
         {feed.error && (
-          <div className="p-4 sm:px-5">
+          <div className="py-4">
             <ErrorNote error={feed.error} what="reports" />
           </div>
         )}
@@ -108,14 +108,14 @@ export function Feed({ user }: { user?: string }) {
         {posts.length > 0 && (
           <div className="divide-y divide-line">
             {posts.map((p) => (
-              <PostCard key={p.id} post={p} now={now} />
+              <PostCard key={p.id} post={p} now={now} flush />
             ))}
           </div>
         )}
       </div>
 
       {feed.hasNextPage && (
-        <div className="flex justify-center border-t border-line p-3">
+        <div className="flex justify-center border-t border-line pt-4">
           <Button onClick={() => feed.fetchNextPage()} disabled={feed.isFetchingNextPage}>
             {feed.isFetchingNextPage && <Loader2 className="size-4 animate-spin" aria-hidden />}
             {t("Load more")}

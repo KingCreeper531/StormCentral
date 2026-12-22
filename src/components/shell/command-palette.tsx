@@ -23,7 +23,7 @@ type Item =
 const placeName = (p: Place) => [p.name, p.countryCode === "US" ? p.region : p.country].filter(Boolean).join(", ");
 const near = (a: { lat: number; lon: number }, b: { lat: number; lon: number }) => Math.abs(a.lat - b.lat) < 0.01 && Math.abs(a.lon - b.lon) < 0.01;
 
-const KBD = "rounded-[4px] border border-line px-1.5 font-mono text-[11px] leading-4 text-ink-3";
+const KBD = "rounded-[4px] border border-line px-1.5 font-mono text-[11px] leading-4 text-ink-2";
 
 const geocode = (term: string) =>
   queryOptions({ queryKey: ["geocode", term.toLowerCase()], queryFn: ({ signal }) => searchPlaces(term, signal), staleTime: 24 * 3_600_000 });
@@ -41,7 +41,7 @@ function BookmarkButton({ saved, label, onToggle }: { saved: boolean; label: str
         e.stopPropagation();
         onToggle();
       }}
-      className="grid size-8 shrink-0 place-items-center rounded-[var(--radius-control)] text-ink-3 hover:bg-surface-3 hover:text-ink pointer-coarse:size-10"
+      className="grid size-8 shrink-0 place-items-center rounded-[var(--radius-control)] text-ink-2 hover:bg-surface-3 hover:text-ink pointer-coarse:size-11"
     >
       {saved ? <BookmarkCheck className="size-4 text-accent" aria-hidden /> : <Bookmark className="size-4" aria-hidden />}
     </button>
@@ -185,10 +185,10 @@ export function CommandPalette() {
             aria-modal="true"
             aria-label={t("Search places")}
             onKeyDown={(e) => e.key === "Escape" && close()}
-            className="flex min-h-0 w-full flex-1 flex-col overflow-hidden bg-canvas pt-[env(safe-area-inset-top)] md:max-w-[560px] md:flex-none md:rounded-[var(--radius-panel)] md:border md:border-line md:bg-surface-1 md:pt-0"
+            className="flex min-h-0 w-full flex-1 flex-col overflow-hidden bg-surface-1 pt-[env(safe-area-inset-top)] md:max-w-[560px] md:flex-none md:rounded-[var(--radius-panel)] md:border md:border-line md:pt-0"
           >
             <div className="flex h-14 shrink-0 items-center gap-3 border-b border-line pr-2 pl-4 md:h-12 md:pr-3">
-              <Search className="size-4 shrink-0 text-ink-3" aria-hidden />
+              <Search className="size-4 shrink-0 text-ink-2" aria-hidden />
               <input
                 ref={inputRef}
                 value={term}
@@ -216,7 +216,7 @@ export function CommandPalette() {
                 autoCorrect="off"
                 spellCheck={false}
                 // 16 px on phones so iOS doesn't zoom the page on focus.
-                className="h-full min-w-0 flex-1 bg-transparent text-base text-ink placeholder:text-ink-3 md:text-[15px]"
+                className="h-full min-w-0 flex-1 bg-transparent text-base text-ink md:text-[15px]"
                 // The whole header row reads as the field; a focus outline around the bare input would be noise.
                 style={{ outline: "none" }}
                 role="combobox"
@@ -236,7 +236,7 @@ export function CommandPalette() {
             </div>
 
             {/* Always mounted (zero height when empty) so screen readers announce changes. */}
-            <p role="status" aria-live="polite" className={cn("px-4 text-xs text-ink-3", status && "pt-2.5 pb-1")}>
+            <p role="status" aria-live="polite" className={cn("px-4 text-xs text-ink-2", status && "pt-2.5 pb-1")}>
               {status}
             </p>
 
@@ -272,14 +272,14 @@ export function CommandPalette() {
                     >
                       {item.kind === "gps" ? (
                         <>
-                          <span className="grid w-7 shrink-0 place-items-center text-ink-3">
+                          <span className="grid w-7 shrink-0 place-items-center text-ink-2">
                             <Crosshair className="size-4" aria-hidden />
                           </span>
                           <span className="min-w-0 flex-1 truncate">{t("Use my current location")}</span>
                         </>
                       ) : item.kind === "saved" ? (
                         <>
-                          <span className="grid w-7 shrink-0 place-items-center text-ink-3">
+                          <span className="grid w-7 shrink-0 place-items-center text-ink-2">
                             <MapPin className="size-4" aria-hidden />
                           </span>
                           <span className="min-w-0 flex-1 truncate font-medium text-ink">{item.place.name}</span>
@@ -287,12 +287,12 @@ export function CommandPalette() {
                         </>
                       ) : (
                         <>
-                          <span className="grid h-5 min-w-7 shrink-0 place-items-center rounded-[4px] border border-line px-1 font-mono text-[11px] text-ink-3">
+                          <span className="grid h-5 min-w-7 shrink-0 place-items-center rounded-[4px] border border-line px-1 font-mono text-[11px] text-ink-2">
                             {item.place.countryCode}
                           </span>
                           <span className="min-w-0 flex-1 truncate">
                             <span className="font-medium text-ink">{item.place.name}</span>
-                            <span className="ml-2 text-ink-3">{[item.place.region, item.place.country].filter(Boolean).join(", ")}</span>
+                            <span className="ml-2 text-ink-2">{[item.place.region, item.place.country].filter(Boolean).join(", ")}</span>
                           </span>
                           <BookmarkButton saved={!!isSaved(item.place)} label={placeName(item.place)} onToggle={() => toggleSave(item.place)} />
                         </>

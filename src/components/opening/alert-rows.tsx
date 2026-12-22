@@ -1,0 +1,127 @@
+"use client";
+
+import { ChevronDown, ChevronRight, Siren } from "lucide-react";
+import { useId, useState } from "react";
+import { useT } from "@/lib/i18n/use-t";
+import { alertRow, type AlertRow as Row, type Opening, type Speaking, type StormWords } from "@/lib/opening";
+import { cn } from "@/lib/utils";
+import { AlertIcon, COVER, PAD, PrintedText, slabButton } from "./parts";
+import { openWarningText } from "./sheet-store";
+
+const surfaceOf = (level: Row["level"]) => (level === "red" ? "bg-warn-2 text-warn-ink [--color-accent:var(--color-warn-ink)]" : level === "orange" ? "bg-urgent-2 text-warn-ink [--color-accent:var(--color-warn-ink)]" : "on-frame");
+
+/**
+ * One alert on one line: a second warning (dark red or orange) or a watch or
+ * advisory (the frame's colour). A press opens its own text.
+ *
+ * With `onPress` the row does that instead (it opens Radar on the other
+ * pages) and gets a "Read it" button for the text.
+ */
+export function AlertRow({ row, inline = false, onPress, pressLabel, className }: { row: Row; /** Name and time on one line, for the bar. */ inline?: boolean; onPress?: () => void; pressLabel?: string; className?: string }) {
+  const t = useT();
+  const read = () => openWarningText(row.alert);
+  return (
+    <div
+      className={cn(
+        "relative flex min-h-[52px] items-center gap-[9px] py-2 print:flex-wrap transition-[filter] hover:brightness-110",
+        PAD, inline && "min-h-11 py-1.5",
+        surfaceOf(row.level),
+        "border-t border-line first:border-t-0 print:border print:border-black forced-colors:border forced-colors:border-[CanvasText]",
+        row.level && "border-warn-ink/25",
+        className,
+      )}
+    >
+      <AlertIcon event={row.alert.event} className="size-5 shrink-0" />
+      <button type="button" onClick={onPress ?? read} className={cn("min-w-0 flex-1 text-left", COVER)}>
+        <span className={cn("block text-sm leading-[1.125rem] break-words", inline && "flex flex-wrap gap-x-2")}>
+          <span className={cn("font-[650]", !inline && "block")}>{row.name}</span> {row.until && <span>{row.until}</span>}
+        </span>
+        <span className="sr-only">. {onPress ? pressLabel : t("Read the full text")}</span>
+      </button>
+      {onPress ? (
+        <button type="button" onClick={read} className={slabButton("line", row.level, "relative z-[1] text-sm")}>
+          {t("Read it")}
+        </button>
+      ) : (
+        <ChevronRight className="size-[1.125rem] shrink-0 opacity-85 print:hidden" aria-hidden />
+      )}
+      {row.level && <PrintedText alert={row.alert} className="mt-0 basis-full" />}
+    </div>
+  );
+}
+
+/**
+ * A warned storm heading here that doesn't lead: another warning does, or the
+ * place's own can't be checked. On every page that opens with either. A press
+ * opens that warning's text. Nothing for a storm only the radar sees: that one
+ * is in the storm tracking.
+ */
+export function ApproachingRow({ storm: { title, detail, note, alert } }: { storm: StormWords }) {
+  const t = useT();
+  if (!alert) return null;
+  return (
+    <div className={cn("on-frame relative flex min-h-11 items-center gap-[9px] border-t border-line py-2.5 transition-[filter] [--focus-offset:-3px] hover:brightness-110", PAD)}>
+      <Siren className="size-5 shrink-0 text-est" aria-hidden />
+      <button type="button" onClick={() => openWarningText(alert)} className={cn("min-w-0 flex-1 text-left text-[0.84375rem] leading-[1.125rem] text-pretty text-ink-2", COVER)}>
+        <b className="font-semibold text-ink">{title}.</b> {detail} {note}
+        <span className="sr-only"> {t("Read the full text")}</span>
+      </button>
+      <ChevronRight className="size-[1.125rem] shrink-0 opacity-85 print:hidden" aria-hidden />
+    </div>
+  );
+}
+
+/**
+ * The place's alerts under the one that leads: `show` rows, then "2 more",
+ * which opens the rest right there. Nothing without any.
+ */
+export function OtherAlerts({
+  opening: o,
+  say,
+  show = 2,
+  inline = false,
+  onPress,
+  pressLabel,
+}: {
+  opening: Opening;
+  say: Speaking;
+  show?: number;
+  inline?: boolean;
+  /** For the first row, when no warning leads (see AlertRow). */
+  onPress?: () => void;
+  pressLabel?: string;
+}) {
+  const t = useT();
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  const rows = (o.warning ? o.alerts.slice(1) : o.alerts).map((a) => alertRow(a, say));
+  if (!rows.length) return null;
+  const rest = rows.slice(show);
+  return (
+    <div className="[--focus-offset:-3px]">
+      {rows.slice(0, show).map((r, i) => (
+        <AlertRow key={r.alert.id} row={r} inline={inline} {...(onPress && i === 0 && !o.warning && { onPress, pressLabel })} />
+      ))}
+      {rest.length > 0 && (
+        <>
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-controls={id}
+            onClick={() => setOpen(!open)}
+            className={cn("on-frame flex min-h-11 w-full items-center gap-[9px] border-t border-line text-left text-sm font-medium transition-[filter] hover:brightness-110 print:hidden", PAD)}
+          >
+            <ChevronDown className={cn("size-5 shrink-0 transition-transform", open && "rotate-180")} aria-hidden />
+            {open ? t("Show fewer") : t("{n} more", { n: rest.length })}
+          </button>
+          {/* On paper all of them. */}
+          <div id={id} className={cn(!open && "hidden print:block")}>
+            {rest.map((r) => (
+              <AlertRow key={r.alert.id} row={r} inline={inline} />
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}

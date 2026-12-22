@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { GeistMono } from "geist/font/mono";
 import { GeistSans } from "geist/font/sans";
 import { IS_STATIC_BUNDLE, PUBLIC_APP_URL } from "@/lib/platform";
-import { THEME_BOOT_SCRIPT } from "@/lib/theme";
+import { FRAME_COLOR, THEME_BOOT_SCRIPT } from "@/lib/theme";
 import { Providers } from "./providers";
 import "./globals.css";
 
@@ -29,8 +29,8 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  // Updated to the active theme on the client (lib/theme.ts).
-  themeColor: "#000000",
+  // The frame's colour; the client keeps it in step with the theme and with what is at the top of the page (lib/theme.ts).
+  themeColor: FRAME_COLOR.dark,
   colorScheme: "dark light",
   width: "device-width",
   initialScale: 1,

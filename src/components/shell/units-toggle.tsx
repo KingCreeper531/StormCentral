@@ -1,10 +1,17 @@
 "use client";
 
 import { useT } from "@/lib/i18n/use-t";
+import { cn } from "@/lib/utils";
 import { useAppStore } from "@/store/app-store";
+import { onRovingKey } from "../ui/roving";
 import { Segmented } from "../ui/segmented";
 
-/** °F / °C switch. Inline in the top bar at lg+, and inside the account menu below that. */
+const OPTIONS = [
+  { value: "F", label: "°F", units: "imperial" },
+  { value: "C", label: "°C", units: "metric" },
+] as const;
+
+/** °F / °C switch in the account menu, where the rail has no room for its own (and on phones). */
 export function UnitsToggle({ className, stretch }: { className?: string; stretch?: boolean }) {
   const t = useT();
   const units = useAppStore((s) => s.units);
@@ -16,11 +23,43 @@ export function UnitsToggle({ className, stretch }: { className?: string; stretc
       stretch={stretch}
       value={units.temp}
       onChange={(v) => setUnits(v === "F" ? "imperial" : "metric")}
-      options={[
-        { value: "F", label: "°F" },
-        { value: "C", label: "°C" },
-      ]}
+      options={OPTIONS.map(({ value, label }) => ({ value, label }))}
       className={className}
     />
+  );
+}
+
+/** The same switch in the rail: side by side, or stacked on touch screens so each half is 44 px tall. */
+export function RailUnits({ className }: { className?: string }) {
+  const t = useT();
+  const temp = useAppStore((s) => s.units.temp);
+  const setUnits = useAppStore((s) => s.setUnits);
+  return (
+    <div
+      role="radiogroup"
+      aria-label={t("Temperature units")}
+      onKeyDown={(e) => onRovingKey(e, "radio")}
+      className={cn("flex shrink-0 overflow-hidden rounded-[7px] border border-line [--text-xs:min(0.75rem,13.5px)] pointer-coarse:w-[62px] pointer-coarse:flex-col", className)}
+    >
+      {OPTIONS.map((o) => {
+        const on = o.value === temp;
+        return (
+          <button
+            key={o.value}
+            type="button"
+            role="radio"
+            aria-checked={on}
+            tabIndex={on ? 0 : -1}
+            onClick={() => setUnits(o.units)}
+            className={cn(
+              "h-[30px] w-[31px] text-xs font-semibold transition-colors pointer-coarse:h-11 pointer-coarse:w-full",
+              on ? "bg-surface-3 text-ink forced-colors:underline" : "text-ink-2 hover:text-ink",
+            )}
+          >
+            {o.label}
+          </button>
+        );
+      })}
+    </div>
   );
 }

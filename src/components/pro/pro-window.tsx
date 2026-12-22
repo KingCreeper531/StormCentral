@@ -30,7 +30,7 @@ export function ProWindow() {
   }, [view, t]);
 
   if (view === null || !hydrated) return null;
-  if (!view) return <p className="p-6 text-sm text-ink-3">{t("Open panels from Professional mode.")}</p>;
+  if (!view) return <p className="p-6 text-sm text-ink-2">{t("Open panels from Professional mode.")}</p>;
   return (
     <main className="fixed inset-0 bg-canvas">
       <Workspace popout={view} workspace={ws} />

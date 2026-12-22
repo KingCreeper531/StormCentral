@@ -1,0 +1,728 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { AirQuality, Forecast } from "../api/open-meteo";
+import { setTimePrefs } from "../clock";
+import { translator } from "../i18n/core";
+import { airLine, hoursHeading, nextRain, quietHeading, rainAndTonight, rainHeading, sunLine, tonightLow, windLine, type Say } from "./sentences";
+import { atHour, hourSpan } from "./say-time";
+import { convertTemp, UNIT_PRESETS } from "./units";
+
+// As if the phone were in Norman, so times there carry no zone name.
+vi.stubEnv("TZ", "America/Chicago");
+afterEach(() => setTimePrefs({ clock: "auto", zone: "auto" }));
+
+const en = translator("en");
+const es = translator("es");
+const HOUR = 3_600_000;
+const fToC = (f: number) => ((f - 32) * 5) / 9;
+/** Engines differ in the spaces around "PM" and "p. m.". */
+const plain = (s: string | null | undefined) => (s ?? "").replace(/[\u202f\u00a0]/g, " ").replace(/([ap])\.m\./g, "$1. m.");
+
+type Hourly = Partial<Record<keyof Forecast["hourly"], (h: number) => number | null>>;
+type Daily = Partial<Record<keyof Forecast["daily"], (number | null)[]>>;
+
+/** Norman's day: midnight of April 20, 2023, coolest at 6 AM (50°), 72° at 3 PM, 58° at 10 PM, sun from 7 AM to 8 PM. */
+const MIDNIGHT = Date.parse("2023-04-20T05:00:00Z");
+const DAY_F = [54, 53, 52, 51, 51, 50, 50, 52, 55, 59, 62, 65, 68, 70, 71, 72, 71, 71, 70, 67, 64, 61, 58, 56];
+const light = (h: number) => (h % 24 >= 7 && h % 24 < 20 ? 1 : 0);
+
+function forecast({ hourly = {}, daily = {}, quarters, current = {}, now = MIDNIGHT + 9 * HOUR, ...rest }: {
+  hourly?: Hourly; daily?: Daily; quarters?: [startMs: number, mm: (number | null)[]]; current?: Partial<Forecast["current"]>; now?: number;
+} & Partial<Omit<Forecast, "hourly" | "daily" | "current" | "minutely15">> = {}): Forecast {
+  const n = 24 * 7;
+  const none = () => null;
+  const base: Hourly = {
+    temp: (h) => fToC(DAY_F[h % 24]!), precip: () => 0, precipProb: () => 0, snowfall: () => 0, code: () => 0, isDay: light,
+    wind10: () => 3, gust10: () => 5, dir10: () => 270, uv: (h) => (light(h) ? Math.max(0, 8 - Math.abs((h % 24) - 13) * 1.2) : 0),
+  };
+  const keys = ["temp", "rh", "dewPoint", "feelsLike", "precipProb", "precip", "snowfall", "code", "pressureMsl", "surfacePressure", "cloud", "cloudLow", "cloudMid", "cloudHigh", "visibility", "wind10", "wind80", "wind120", "wind180", "dir10", "dir80", "dir120", "dir180", "gust10", "uv", "isDay", "cape"] as const;
+  const series = Object.fromEntries(keys.map((k) => [k, Array.from({ length: n }, (_, h) => (hourly[k] ?? base[k] ?? none)(h))]));
+  const days = Array.from({ length: 7 }, (_, d) => (MIDNIGHT + d * 24 * HOUR) / 1000);
+  const fill = (v: number | null) => days.map(() => v);
+  return {
+    lat: 35.22, lon: -97.44, elevation: 350, timezone: "America/Chicago", utcOffsetSeconds: -18_000, fetchedAt: now - 60_000,
+    current: { time: now / 1000, temp: null, rh: null, feelsLike: null, isDay: 1, precip: 0, code: 0, cloud: 0, pressureMsl: null, surfacePressure: null, windSpeed: null, windDir: null, windGust: null, ...current },
+    hourly: { ...series, time: Array.from({ length: n }, (_, h) => (MIDNIGHT + h * HOUR) / 1000) } as Forecast["hourly"],
+    daily: {
+      time: days, code: fill(0), tMax: fill(22), tMin: fill(10), sunrise: fill(null), sunset: fill(null), uvMax: fill(8), precipSum: fill(0), precipProbMax: fill(0),
+      windMax: fill(5), gustMax: fill(8), windDir: fill(270), daylight: fill(46_000), ...daily,
+    } as Forecast["daily"],
+    minutely15: quarters ? { time: quarters[1].map((_, i) => (quarters[0] + (i + 1) * HOUR / 4) / 1000), precip: quarters[1] } : null,
+    ...rest,
+  };
+}
+
+const say = (h: number, o: Partial<Say> = {}): Say => ({ t: en, units: { ...UNIT_PRESETS.imperial }, now: MIDNIGHT + h * HOUR, ...o });
+/** Rain in these hours of the first day (the total for the hour before each). */
+const wetHours = (from: number, to: number, o: { mm?: number; p?: number | null; code?: number } = {}): Hourly => {
+  const inside = (h: number) => h >= from && h <= to;
+  return { precip: (h) => (inside(h) ? (o.mm ?? 2) : 0), precipProb: (h) => (o.p === null ? null : inside(h) ? (o.p ?? 80) : 5), code: (h) => (inside(h) ? (o.code ?? 63) : 1) };
+};
+
+describe("quietHeading", () => {
+  const q = (h: number, f = {}, s = {}) => plain(quietHeading(forecast({ now: MIDNIGHT + h * HOUR, ...f }), say(h, s)));
+
+  it("matches the picture on a dry, sunny morning", () => {
+    expect(q(9.6)).toBe("Dry and sunny all day. 72° by 3 PM.");
+  });
+  it("speaks for the rest of the day later on, and for the night", () => {
+    expect(q(12)).toBe("Dry and sunny for the rest of the day. 72° by 3 PM.");
+    expect(q(16)).toBe("Dry and sunny for the rest of the day. Down to 54° by midnight.");
+    expect(q(19)).toBe("Dry and clear tonight. Down to 50° by 5 AM.");
+    expect(q(2)).toBe("Dry and clear tonight. Down to 50° by 5 AM.");
+  });
+  it("works in °C, on a 24-hour clock, in Spanish and in another zone", () => {
+    expect(q(9, {}, { units: UNIT_PRESETS.metric })).toBe("Dry and sunny all day. 22° by 2 PM.");
+    expect(q(9, {}, { t: es })).toBe("Seco y soleado todo el día. 72° para las 3 p. m.");
+    setTimePrefs({ clock: "24" });
+    expect(q(9)).toBe("Dry and sunny all day. 72° by 15:00.");
+    setTimePrefs({ clock: "auto" });
+    vi.stubEnv("TZ", "America/New_York");
+    setTimePrefs({ clock: "12" });
+    expect(q(9)).toBe("Dry and sunny all day. 72° by 3 PM CDT.");
+    vi.stubEnv("TZ", "America/Chicago");
+  });
+  it("describes the sky only when it holds", () => {
+    const sky = (code: Hourly["code"]) => q(9, { hourly: { code } });
+    expect(sky(() => 3)).toMatch(/^Dry and cloudy all day\./);
+    expect(sky((h) => (h % 4 ? 1 : 2))).toMatch(/^Dry and mostly sunny all day\./);
+    expect(sky(() => 2)).toMatch(/^Dry and partly sunny all day\./);
+    expect(sky((h) => (h < 14 ? 0 : 3))).toMatch(/^Dry all day\./);
+    expect(sky(() => null)).toMatch(/^Dry all day\./);
+    expect(q(9, { hourly: { isDay: () => null } })).toMatch(/^Dry all day\./);
+  });
+  it("doesn't say all day when it rained this morning", () => {
+    expect(q(9, { hourly: wetHours(4, 6) })).toBe("Dry and sunny for the rest of the day. 72° by 3 PM.");
+    expect(q(9, { hourly: { precip: (h: number) => (h < 6 ? null : 0) } })).toMatch(/for the rest of the day/);
+  });
+  it("says when rain or snow starts, with its chance", () => {
+    expect(q(9, { hourly: wetHours(17, 19) })).toBe("Rain from about 4 PM, 80% chance. 72° by 3 PM.");
+    expect(q(9, { hourly: wetHours(17, 19, { p: null }) })).toBe("Rain from about 4 PM. 72° by 3 PM.");
+    expect(q(9, { hourly: wetHours(17, 19, { code: 95 }) })).toMatch(/^Thunderstorms from about 4 PM/);
+    expect(q(9, { hourly: { ...wetHours(17, 19, { code: 73 }), temp: () => -4 } })).toBe("Snow from about 4 PM, 80% chance.");
+    // Google gives the hour that starts then.
+    expect(q(9, { source: "google", hourly: wetHours(17, 19) })).toMatch(/^Rain from about 5 PM/);
+  });
+  it("gives a chance when that's all there is, and nothing when the figures disagree", () => {
+    expect(q(9, { hourly: { precipProb: (h: number) => (h === 15 ? 35 : 5) } })).toBe("35% chance of rain today. 72° by 3 PM.");
+    expect(q(13, { hourly: { precipProb: (h: number) => (h === 15 ? 35 : 5) } })).toMatch(/^35% chance of rain for the rest of the day\./);
+    expect(q(20, { hourly: { precipProb: () => 25 } })).toMatch(/^25% chance of rain tonight\./);
+    expect(q(9, { hourly: { precip: (h: number) => (h === 15 ? 1 : 0) } })).toBe("");
+    expect(q(9, { hourly: { code: (h: number) => (h === 15 ? 61 : 0) } })).toBe("");
+  });
+  it("says it's raining, and when it's dry again", () => {
+    expect(q(9.5, { hourly: wetHours(9, 11) })).toBe("Rain now, dry by 11 AM. 72° by 3 PM.");
+    expect(q(9.5, { hourly: { precip: () => 1, precipProb: () => 90, code: () => 63 } })).toBe("Rain now. 72° by 3 PM.");
+    expect(q(9.1, { hourly: wetHours(10, 10), quarters: [MIDNIGHT + 9 * HOUR, [0.4, 0.4, 0.4, 0, 0, 0]] })).toMatch(/^Rain now, dry by 9:45 AM\./);
+    // The hours have more, the quarters don't: no telling when it's over.
+    expect(q(9.1, { hourly: wetHours(11, 11), quarters: [MIDNIGHT + 9 * HOUR, [0.4, 0.4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]] })).toMatch(/^Rain now\. /);
+    // Dry by the hour, wet by the quarter: the quarter wins.
+    expect(q(9.5, { quarters: [MIDNIGHT + 9.5 * HOUR, [0.4, 0.4, 0, 0, 0, 0]] })).toBe("Rain now, dry by 10 AM. 72° by 3 PM.");
+    expect(q(9.5, { quarters: [MIDNIGHT + 9.5 * HOUR, [0, 0, 0.4, 0, 0, 0]] })).toMatch(/^Rain from about 10 AM\./);
+  });
+  it("is silent about hours it doesn't know, old forecasts, and times outside it", () => {
+    expect(q(9, { hourly: { precip: (h: number) => (h === 20 ? null : 0) } })).toBe("");
+    expect(q(9, { hourly: { temp: (h: number) => (h === 20 ? null : 20) } })).toBe("Dry and sunny all day.");
+    expect(q(9, { fetchedAt: MIDNIGHT - 20 * HOUR })).toBe("");
+    expect(q(9, { fetchedAt: MIDNIGHT })).toMatch(/^Dry and sunny all day/);
+    expect(q(9, { fetchedAt: Number.NaN })).toBe("");
+    expect(q(-3)).toBe("");
+    expect(q(24 * 7 + 2)).toBe("");
+    expect(q(9, { timezone: "Nowhere/Atall" })).toBe("");
+    expect(q(9, { timezone: "" })).toBe("");
+    const gap = forecast();
+    gap.hourly.time = gap.hourly.time.map((t, i) => (i > 14 ? t + 3600 : t));
+    expect(quietHeading(gap, say(9))).toBeNull();
+    const empty = forecast();
+    empty.hourly = Object.fromEntries(Object.keys(empty.hourly).map((k) => [k, []])) as unknown as Forecast["hourly"];
+    const nowhere = forecast({ timezone: "Nowhere/Atall" });
+    for (const line of [quietHeading, hoursHeading, nextRain, windLine, sunLine, tonightLow, rainHeading])
+      for (const f of [empty, nowhere]) expect(line(f, say(9))).toBeNull();
+  });
+  it("doesn't promise a temperature that's already here", () => {
+    expect(q(14.5, { current: { temp: fToC(73) } })).toBe("Dry and sunny for the rest of the day. Down to 54° by midnight.");
+  });
+  it("doesn't call a polar night sunny, or a polar day's evening dark", () => {
+    expect(q(9, { hourly: { isDay: () => 0 } })).toMatch(/^Dry all day\./);
+    expect(q(20, { hourly: { isDay: () => 1 } })).toMatch(/^Dry and clear tonight\./);
+    expect(q(14, { hourly: { isDay: () => 1 } })).toMatch(/^Dry and sunny for the rest of the day\./);
+  });
+});
+
+describe("rainHeading", () => {
+  const T = 19 + 35 / 60; // 7:35 PM
+  /** The picture's storm: 15-minute totals from 7:30 PM. */
+  const STORM = [0.8, 7.6, 6.1, 1.3, 0, 0, 0, 0, 0, 0, 0, 0];
+  const r = (mm: (number | null)[], h = T, f = {}, s = {}, from = Math.floor(h * 4) / 4) => {
+    const x = rainHeading(forecast({ now: MIDNIGHT + h * HOUR, quarters: [MIDNIGHT + from * HOUR, mm], ...f }), say(h, s));
+    return x && { title: plain(x.title), starts: x.starts && plain(x.starts), over: x.over && plain(x.over), overSentence: x.overSentence && plain(x.overSentence) };
+  };
+  it("matches the picture", () => {
+    expect(r(STORM)).toEqual({ title: "Heavy rain 7:45 to 8:15 PM", starts: null, over: "Over by 8:30 PM", overSentence: "Rain over by 8:30 PM." });
+    expect(r(STORM, T, {}, { t: es })!.title).toBe("Lluvia fuerte de 7:45 a 8:15 p. m.");
+    expect(r(STORM, T, {}, { t: es })!.overSentence).toBe("La lluvia termina para las 8:30 p. m.");
+  });
+  it("covers rain that's on now, later, or past the end", () => {
+    expect(r([3, 3, 0, 0, 0, 0])!.title).toBe("Heavy rain until 8 PM");
+    expect(r([0.2, 0.2, 0.2, 0.2])!).toMatchObject({ title: "Light rain until at least 8:30 PM", over: null });
+    expect(r([0, 0, 0.2, 0.2])!).toMatchObject({ title: "Light rain from 8 PM", over: null });
+    expect(r([0, 0.2, 0.2, 3, 0, 0])!).toMatchObject({ title: "Heavy rain 8:15 to 8:30 PM", starts: "Starts about 7:45 PM", over: "Over by 8:30 PM" });
+  });
+  it("doesn't read as dry now while something lighter falls", () => {
+    // Steady rain, a little harder at times.
+    expect(r([0.4, 0.4, 0.8, 0.4, 0.9, 0.4, 0.7, 0.4])!.title).toBe("Rain until at least 9:30 PM");
+    expect(r([0.4, 0.4, 0, 0, 1.1, 1.1, 0, 0])!).toMatchObject({ title: "Light rain until 8 PM", over: "Over by 9 PM" });
+    expect(r([0, 0.4, 0, 0, 1.1, 0.5, 0, 0])!).toMatchObject({ title: "Rain 8:30 to 9 PM", starts: "Starts about 7:45 PM", over: "Over by 9 PM" });
+    expect(r([0.4, 0.4, 5, 0, 0, 0, 0, 0])!.title).toBe("Heavy rain 8 to 8:15 PM");
+  });
+  it("says dry only as far as it knows, an hour at least", () => {
+    expect(r([0, 0, 0, 0, 0, 0])!.title).toBe("Dry until at least 9 PM");
+    expect(r([0, 0, 0, 0, 0, null, 5])!.title).toBe("Dry until at least 8:45 PM");
+    expect(r([0, 0, null, 0])).toBeNull();
+    expect(r([null, 0, 0, 0, 0])).toBeNull();
+    expect(r([])).toBeNull();
+    expect(rainHeading(forecast(), say(9))).toBeNull();
+    // Saved hours ago: nothing left of its three hours.
+    expect(r(STORM, T, {}, {}, 10)).toBeNull();
+  });
+  it("takes back 'over' when more is coming", () => {
+    expect(r([3, 0, 0, 0.5, 0, 0])!.over).toBe("Over by 8:30 PM");
+    expect(r([3, 0, 0, 0.5, null])!.over).toBeNull();
+    expect(r(STORM, T, { hourly: wetHours(23, 24) })!.over).toBeNull();
+    expect(r(STORM, T, { hourly: { precipProb: () => 30 } })!.over).toBe("Over by 8:30 PM");
+    expect(r(STORM, T, { hourly: { precipProb: () => 60 } })!.over).toBeNull();
+  });
+  it("names what falls", () => {
+    const kind = (hourly: Hourly) => r([3, 3, 0, 0, 0, 0], T, { hourly })!.title;
+    expect(kind({ code: () => 73, temp: () => -3 })).toBe("Heavy snow until 8 PM");
+    expect(kind({ code: () => 0, temp: () => 1 })).toBe("Heavy rain or snow until 8 PM");
+    expect(kind({ code: () => 66, temp: () => -1 })).toBe("Heavy freezing rain until 8 PM");
+    expect(kind({ code: () => 99 })).toBe("Heavy rain until 8 PM");
+  });
+  it("has a one-line form with tonight's low", () => {
+    const f = forecast({ now: MIDNIGHT + T * HOUR, quarters: [MIDNIGHT + 19.5 * HOUR, STORM] });
+    expect(plain(rainAndTonight(f, say(T)))).toBe("Rain over by 8:30 PM. Tonight 50°");
+    expect(rainAndTonight(forecast(), say(9))).toBeNull();
+  });
+});
+
+describe("tonightLow", () => {
+  it("is the coming night's, or this one's", () => {
+    expect(tonightLow(forecast(), say(9))).toBe("Tonight 50°");
+    expect(tonightLow(forecast({ hourly: { temp: (h) => (h === 3 ? 0 : h === 27 ? 5 : 20) } }), say(2))).toBe("Tonight 32°");
+    expect(tonightLow(forecast({ hourly: { temp: (h) => (h === 3 ? 0 : h === 27 ? 5 : 20) } }), say(22))).toBe("Tonight 41°");
+    expect(tonightLow(forecast({ hourly: { temp: (h) => (h === 27 ? null : 20) } }), say(22))).toBeNull();
+  });
+});
+
+describe("hoursHeading", () => {
+  const h = (hour: number, f = {}, s = {}) => plain(hoursHeading(forecast({ now: MIDNIGHT + hour * HOUR, ...f }), say(hour, s)));
+  it("matches the pictures", () => {
+    expect(h(9.6)).toBe("70° or warmer from 1 to 6 PM, 58° by 10 PM");
+    expect(h(14)).toBe("70° or warmer until 6 PM, 58° by 10 PM");
+    // A stormy evening that clears overnight.
+    expect(h(19.6, { hourly: { code: (x: number) => (x < 27 ? 3 : 0) } })).toBe("61° by 9 PM, clear by morning");
+  });
+  it("tells how the night goes", () => {
+    const night = (hourly: Hourly) => h(19.6, { hourly }).split(", ")[1];
+    expect(night({})).toBe("clear all night");
+    expect(night({ code: () => 3 })).toBe("cloudy all night");
+    expect(night({ code: (x) => (x < 27 ? 0 : 3) })).toBe("cloudy by morning");
+    expect(night({ code: (x) => (x < 27 ? 0 : 45) })).toBe("foggy by morning");
+    expect(night(wetHours(28, 33))).toBe("rain by morning");
+    expect(night({ ...wetHours(0, 40, { code: 73 }) })).toBe("snow all night");
+    expect(night({ code: (x) => (x === 31 ? 3 : 0) })).toBeUndefined();
+    expect(night({ precip: (x) => (x === 30 ? null : 0) })).toBeUndefined();
+    expect(night({ precipProb: () => 30 })).toBeUndefined();
+  });
+  it("works in °C and Spanish", () => {
+    expect(h(9.6, {}, { units: UNIT_PRESETS.metric, t: es })).toBe("21° o más de 1 a 6 p. m., 14° para las 10 p. m.");
+  });
+  it("is nothing on a flat day or with hours missing", () => {
+    expect(h(9, { hourly: { temp: () => 15 } })).toBe("");
+    expect(h(9, { hourly: { temp: (x: number) => (x === 12 ? null : 15) } })).toBe("");
+  });
+});
+
+describe("nextRain", () => {
+  const n = (hour: number, f = {}, s = {}) => {
+    const x = nextRain(forecast({ now: MIDNIGHT + hour * HOUR, ...f }), say(hour, s));
+    return x && { title: plain(x.title), detail: x.detail && plain(x.detail), line: plain(x.line) };
+  };
+  const days = (o: Daily) => ({ daily: o });
+  /** April 20, 2023 is a Thursday: index 3 is Sunday. */
+  const sunday = days({ precipProbMax: [0, 5, 10, 45, 0, 0, 0], precipSum: [0, 0, 0, 3.05, 0, 0, 0], code: [0, 0, 0, 61, 0, 0, 0] });
+  it("matches the picture", () => {
+    expect(n(9, sunday)).toEqual({ title: "Next rain Sunday", detail: "45% chance, 0.12 in", line: "No rain today. Next chance Sunday, 45%" });
+    expect(n(9, sunday, { t: es })).toEqual({ title: "Pronóstico de lluvia el domingo", detail: "45% de probabilidad, 0.12 in", line: "Sin lluvia hoy. Próxima probabilidad el domingo, 45%" });
+  });
+  it("doesn't skip a small chance before it", () => {
+    expect(n(9, days({ precipProbMax: [0, 25, 0, 45, 0, 0, 0] }))).toEqual({ title: "Next chance of rain tomorrow", detail: "25% chance", line: "No rain today. Next chance tomorrow, 25%" });
+    // The hours of that day count too.
+    expect(n(9, { hourly: { precipProb: (h: number) => (h === 40 ? 30 : 0) } })!.title).toBe("Next chance of rain tomorrow");
+  });
+  it("covers rain later today, and is silent while it rains", () => {
+    expect(n(9, { hourly: wetHours(17, 19) })).toEqual({ title: "Next rain about 4 PM", detail: "80% chance", line: "Next rain about 4 PM, 80% chance" });
+    expect(n(9, { hourly: { precipProb: (h: number) => (h === 15 ? 35 : 5) } })!.title).toBe("35% chance of rain later today");
+    expect(n(9.5, { hourly: wetHours(9, 11) })).toBeNull();
+  });
+  it("gives the same chance as the day's heading", () => {
+    const f = forecast({ now: MIDNIGHT + 21 * HOUR, hourly: { ...wetHours(23, 30), precipProb: (h) => (h >= 23 && h <= 30 ? 60 + h : 5) } });
+    expect(plain(quietHeading(f, say(21)))).toMatch(/^Rain from about 10 PM, 90% chance\./);
+    expect(plain(nextRain(f, say(21))!.line)).toBe("Next rain about 10 PM, 90% chance");
+  });
+  it("knows what fell earlier", () => {
+    expect(n(9, { ...sunday, hourly: wetHours(4, 6) })!.line).toBe("No more rain today. Next chance Sunday, 45%");
+    expect(n(9, { ...sunday, hourly: { precip: (h: number) => (h === 3 ? null : 0) } })!.line).toMatch(/^No rain for the rest of today\./);
+  });
+  it("says none only for days it knows", () => {
+    expect(n(9)!.title).toBe("No rain in the next 6 days");
+    expect(n(9, days({ precipSum: [0, 0, 0, 0, null, null, null], precipProbMax: [0, 0, 0, 0, null, null, null] }))!.title).toBe("No rain in the next 3 days");
+    expect(n(9, days({ precipSum: [0, null, 9, 0, 0, 0, 0], precipProbMax: [0, null, 90, 0, 0, 0, 0] }))).toBeNull();
+    // A trace on Friday: neither "rain" nor "no rain".
+    expect(n(9, days({ precipSum: [0, 0.3, 0, 0, 0, 0, 0] }))).toBeNull();
+  });
+  it("speaks of snow in the cold, without the water it holds", () => {
+    const cold = { hourly: { temp: () => -5 }, daily: { tMax: Array(7).fill(-2), tMin: Array(7).fill(-9), code: [0, 0, 73, 0, 0, 0, 0], precipProbMax: [0, 0, 80, 0, 0, 0, 0], precipSum: [0, 0, 6, 0, 0, 0, 0] } };
+    expect(n(9, cold)).toEqual({ title: "Next snow Saturday", detail: "80% chance", line: "No rain or snow today. Next chance of snow Saturday, 80%" });
+  });
+  it("gives the amount alone when there's no chance to go with it", () => {
+    expect(n(9, days({ precipProbMax: Array(7).fill(null), precipSum: [0, 0, 0, 0, 0, 0, 12.7] }))).toMatchObject({ title: "Next rain Wednesday", detail: "0.50 in" });
+  });
+});
+
+describe("windLine", () => {
+  const w = (hour: number, hourly: Hourly, s = {}) => {
+    const x = windLine(forecast({ now: MIDNIGHT + hour * HOUR, hourly }), say(hour, s));
+    return x && [plain(x.title), plain(x.detail)];
+  };
+  const mph = (v: number) => v / 2.236936;
+  it("matches the picture", () => {
+    expect(w(9.6, { gust10: (h) => mph(h <= 18 ? 28 : 12) })).toEqual(["Breezy until 6 PM", "West wind, gusts to 28 mph"]);
+  });
+  it("knows which hour a gust belongs to", () => {
+    // The strongest of the hour before 6 PM (Google: of the hour from 6 PM on); this hour's own gusts are in the next figure.
+    const gust10 = (h: number) => mph(h === 18 ? 35 : h === 9 ? 60 : 5);
+    expect(w(9.6, { gust10 })).toEqual(["Windy from 5 to 6 PM", "West wind, gusts to 35 mph"]);
+    const f = forecast({ now: MIDNIGHT + 10 * HOUR, source: "google", hourly: { gust10 } });
+    expect(plain(windLine(f, say(10))!.title)).toBe("Windy from 6 to 7 PM");
+    // Steady wind is a reading at its time.
+    expect(w(9, { gust10: () => null, wind10: (h) => mph(h >= 13 && h < 18 ? 27 : 5) })![0]).toBe("Windy from 1 to 6 PM");
+  });
+  it("covers later, all day and light wind", () => {
+    expect(w(9, { gust10: (h) => mph(h > 13 && h <= 18 ? 35 : 12) })).toEqual(["Windy from 1 to 6 PM", "West wind, gusts to 35 mph"]);
+    expect(w(9, { gust10: () => mph(50) })![0]).toBe("Very windy for the rest of the day");
+    expect(w(9, { gust10: (h) => mph(h > 20 ? 25 : 12) })![0]).toBe("Breezy from 8 PM");
+    expect(w(9, {})).toEqual(["Light wind for the rest of the day", "West wind, gusts to 11 mph"]);
+  });
+  it("does without gusts, or a direction that holds", () => {
+    expect(w(9, { gust10: () => null, wind10: () => mph(18) })).toEqual(["Breezy for the rest of the day", "West wind, up to 18 mph"]);
+    expect(w(9, { dir10: (h) => h * 40 })![1]).toBe("Gusts to 11 mph");
+    expect(w(9, { dir10: (h) => (h % 2 ? 350 : 10) })![1]).toMatch(/^North wind/);
+    expect(w(9, { gust10: () => null, wind10: (h) => (h === 15 ? null : 3) })).toBeNull();
+  });
+  it("speaks Spanish and km/h", () => {
+    expect(w(9.6, { gust10: (h) => (h <= 18 ? 12 : 4) }, { t: es, units: UNIT_PRESETS.metric })).toEqual(["Viento moderado hasta las 6 p. m.", "Viento del oeste, ráfagas de hasta 43 km/h"]);
+  });
+});
+
+describe("sunLine", () => {
+  const u = (hour: number, uv?: Hourly["uv"], s = {}) => {
+    const x = sunLine(forecast({ now: MIDNIGHT + hour * HOUR, ...(uv && { hourly: { uv } }) }), say(hour, s));
+    return x && [plain(x.title), plain(x.detail)];
+  };
+  it("matches the picture", () => {
+    expect(u(9.6, (h) => (h >= 12 && h < 15 ? 8 : light(h) ? 4 : 0))).toEqual(["Strong sun noon to 3 PM", "UV 8, very high"]);
+    expect(u(9.6, (h) => (h >= 12 && h < 15 ? 8 : light(h) ? 4 : 0), { t: es })).toEqual(["Sol fuerte de 12 a 3 p. m.", "UV 8, muy alto"]);
+    expect(u(13, (h) => (h >= 12 && h < 15 ? 11 : 0))).toEqual(["Strong sun until 3 PM", "UV 11, extreme"]);
+  });
+  it("says so when it isn't strong, and nothing at night or without figures", () => {
+    expect(u(9, (h) => (light(h) ? 2 : 0))).toEqual(["No strong sun today", "UV 2, low"]);
+    expect(u(17, (h) => (h === 13 ? 9 : light(h) ? 4 : 0))).toEqual(["No strong sun for the rest of the day", "UV 4, moderate"]);
+    expect(u(21)).toBeNull();
+    expect(u(9, () => 0)).toBeNull();
+    expect(u(9, () => null)).toBeNull();
+    expect(u(9, (h) => (h === 14 ? null : 8))).toBeNull();
+  });
+});
+
+describe("airLine", () => {
+  const air = (aqi: (number | null)[], fetchedAt = MIDNIGHT) => ({ timezone: "America/Chicago", fetchedAt, hourly: { time: aqi.map((_, h) => MIDNIGHT / 1000 + h * 3600), usAqi: aqi } }) as unknown as AirQuality;
+  const line = (aqi: number | null) => airLine(air([aqi]), say(0.5));
+  it("names the EPA's categories", () => {
+    expect(line(38)).toEqual({ title: "Air quality is good", detail: "US AQI 38" });
+    expect([50, 51, 101, 151, 201, 301, 700].map((n) => line(n)!.title.replace("Air quality is ", ""))).toEqual(["good", "moderate", "unhealthy for sensitive groups", "unhealthy", "very unhealthy", "hazardous", "hazardous"]);
+    // 50.4 shows as 50, and reads as 50.
+    expect(line(50.4)).toEqual({ title: "Air quality is good", detail: "US AQI 50" });
+    expect(airLine(air([38]), { t: es, now: MIDNIGHT })).toEqual({ title: "La calidad del aire es buena", detail: "AQI de EE. UU.: 38" });
+  });
+  it("is null without this hour's figure", () => {
+    expect(line(null)).toBeNull();
+    expect(line(-1)).toBeNull();
+    expect(airLine(null, say(0))).toBeNull();
+    expect(airLine(undefined, say(0))).toBeNull();
+    expect(airLine(air([38]), say(3))).toBeNull();
+    expect(airLine(air([38], MIDNIGHT - 30 * HOUR), say(0.5))).toBeNull();
+  });
+});
+
+/* ---------- A few hundred odd forecasts ---------- */
+
+/** A small deterministic random source (mulberry32). */
+function random(seed: number) {
+  return () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let x = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
+    return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const ZONES = ["America/Chicago", "Asia/Kolkata", "Asia/Kathmandu", "Europe/Berlin", "America/St_Johns", "Arctic/Longyearbyen", "Pacific/Auckland", "Pacific/Kiritimati", "Africa/Abidjan", "Nowhere/Atall"];
+/** Ordinary days, both nights the clocks change, midsummer and midwinter. */
+const STARTS = ["2026-07-10", "2026-03-08", "2026-11-01", "2026-03-29", "2026-10-25", "2026-06-21", "2026-12-21", "2026-04-05"];
+
+function odd(seed: number): { f: Forecast; now: number; units: Say["units"]; clock: "12" | "24" } {
+  const r = random(seed);
+  const pickOf = <T,>(list: readonly T[]) => list[Math.floor(r() * list.length)]!;
+  const timezone = pickOf(ZONES);
+  const start = Date.parse(`${pickOf(STARTS)}T00:00:00Z`) - Math.floor(r() * 12) * HOUR;
+  const mood = pickOf(["dry", "dry", "dry", "showers", "wet", "snow"]);
+  const n = pickOf([30, 72, 120, 168]);
+  const gaps = r() < 0.25;
+  const noChance = r() < 0.2;
+  const maybe = (v: number) => (gaps && r() < 0.03 ? null : v);
+  const offset = (() => {
+    try {
+      const p = new Intl.DateTimeFormat("en-US", { timeZone: timezone, timeZoneName: "longOffset" }).formatToParts(start).find((x) => x.type === "timeZoneName")!.value;
+      const m = /GMT([+-])(\d+):?(\d+)?/.exec(p);
+      return m ? (m[1] === "-" ? -1 : 1) * (Number(m[2]) * 60 + Number(m[3] ?? 0)) * 60 : 0;
+    } catch {
+      return 0;
+    }
+  })();
+  // Hours on the place's own clock, as the feeds give them.
+  const first = Math.floor((start / 1000 + offset) / 86_400) * 86_400 - offset;
+  const time = Array.from({ length: n }, (_, i) => first + i * 3600);
+  const polar = timezone === "Arctic/Longyearbyen" ? (r() < 0.5 ? 1 : 0) : null;
+  const hourOfDay = (i: number) => i % 24;
+  const base = mood === "snow" ? -6 : pickOf([-12, 1, 14, 27, 40]);
+  const swing = pickOf([0, 1, 5, 9]);
+  let drift = 0;
+  let sky = pickOf([0, 1, 2, 3, 45]);
+  let falling = 0;
+  const h: Record<string, (number | null)[]> = { temp: [], precip: [], precipProb: [], snowfall: [], code: [], isDay: [], wind10: [], gust10: [], dir10: [], uv: [] };
+  let gusty = r() * 10;
+  for (let i = 0; i < n; i++) {
+    drift += (r() - 0.5) * 1.5;
+    if (r() < 0.12) sky = pickOf([0, 1, 2, 3, 3, 45]);
+    if (mood !== "dry" && r() < 0.12) falling = falling ? 0 : r() * (mood === "wet" ? 9 : 2);
+    gusty = Math.max(0, gusty + (r() - 0.5) * 4);
+    const temp = base + swing * Math.sin(((hourOfDay(i) - 9) / 24) * 2 * Math.PI) + drift;
+    const day = polar ?? (hourOfDay(i) >= 7 && hourOfDay(i) < 19 ? 1 : 0);
+    h.temp!.push(maybe(temp));
+    h.precip!.push(maybe(falling));
+    h.precipProb!.push(noChance ? null : maybe(Math.min(100, Math.round(falling ? 30 + r() * 70 : mood === "dry" ? r() * 12 : r() * 40))));
+    h.snowfall!.push(maybe(mood === "snow" ? falling * 0.7 : 0));
+    h.code!.push(maybe(falling ? pickOf(mood === "snow" ? [71, 73, 85] : [61, 63, 80, 95, 66, sky]) : sky));
+    h.isDay!.push(maybe(day));
+    h.wind10!.push(maybe(gusty * 0.6));
+    h.gust10!.push(noChance ? null : maybe(gusty));
+    h.dir10!.push(maybe((200 + drift * 20 + 720) % 360));
+    h.uv!.push(maybe(day ? Math.max(0, 9 - Math.abs(hourOfDay(i) - 12) * 1.6) : 0));
+  }
+  const now = (first + Math.floor(r() * Math.min(n, 60) * 3600)) * 1000;
+  const dayCount = Math.ceil(n / 24);
+  const wide = (fn: (a: number[]) => number, key: string) =>
+    Array.from({ length: dayCount }, (_, d) => {
+      const v = h[key]!.slice(d * 24, d * 24 + 24).filter((x): x is number => x != null);
+      return v.length ? maybe(fn(v)) : null;
+    });
+  // The place's midnights, whatever its clocks do.
+  const daily = Array.from({ length: dayCount }, (_, d) => {
+    let m = first + d * 86_400;
+    if (timezone === "Nowhere/Atall") return m;
+    const fmt = new Intl.DateTimeFormat("en-US", { timeZone: timezone, hourCycle: "h23", hour: "numeric", minute: "numeric" });
+    const clock = fmt.format(m * 1000);
+    if (clock === "23:00") m += 3600;
+    if (clock === "01:00") m -= 3600;
+    return m;
+  });
+  const quarterStart = Math.floor(now / 1000 / 900) * 900 - Math.floor(r() * 3) * 900;
+  let shower = r() < 0.4 ? r() * 3 : 0;
+  const quarters = Array.from({ length: 12 }, () => {
+    if (r() < 0.25) shower = mood === "dry" && r() < 0.9 ? 0 : shower ? 0 : r() * 4;
+    return mood === "dry" && r() < 0.95 ? 0 : maybe(shower);
+  });
+  return {
+    now,
+    units: { ...(r() < 0.5 ? UNIT_PRESETS.metric : UNIT_PRESETS.imperial) },
+    clock: r() < 0.3 ? "24" : "12",
+    f: {
+      ...forecast(),
+      timezone, utcOffsetSeconds: offset, fetchedAt: now - pickOf([1, 5, 300, 900, 1600]) * 60_000,
+      current: { ...forecast().current, time: now / 1000 - pickOf([0, 900, 40_000]), temp: r() < 0.3 ? null : base + (r() - 0.5) * 4 },
+      hourly: { ...forecast().hourly, ...h, time } as Forecast["hourly"],
+      daily: {
+        ...forecast().daily, time: daily, code: wide((v) => Math.max(...v), "code"), tMax: wide((v) => Math.max(...v), "temp"), tMin: wide((v) => Math.min(...v), "temp"),
+        precipSum: wide((v) => v.reduce((a, b) => a + b, 0), "precip"), precipProbMax: noChance ? Array(dayCount).fill(null) : wide((v) => Math.max(...v), "precipProb"),
+      } as Forecast["daily"],
+      minutely15: r() < 0.3 ? null : { time: quarters.map((_, i) => quarterStart + (i + 1) * 900), precip: quarters },
+      ...(r() < 0.2 && { source: "google" }),
+    },
+  };
+}
+
+describe("a few hundred odd forecasts", () => {
+  const SEEDS = 600;
+  const seen: Record<string, number> = {};
+  const count = (k: string) => (seen[k] = (seen[k] ?? 0) + 1);
+
+  /** Every moment a clock in a sentence can mean, in the next 36 hours: hours and quarters. */
+  function moments(f: Forecast, now: number): number[] {
+    const q = (f.minutely15?.time ?? []).flatMap((x) => [x * 1000 - HOUR / 4, x * 1000]);
+    const h = f.hourly.time.flatMap((x) => [x * 1000]);
+    return [...new Set([...q, ...h])].filter((x) => x > now - HOUR && x < now + 36 * HOUR).sort((a, b) => a - b);
+  }
+
+  it("never says what the data doesn't", () => {
+    for (let seed = 1; seed <= SEEDS; seed++) {
+      const { f, now, units, clock } = odd(seed);
+      setTimePrefs({ clock });
+      const s: Say = { t: en, units, now };
+      const where = `seed ${seed}`;
+      const all = moments(f, now);
+      /** The moment a clock means. The night the clocks go back a reading comes twice: then the one that fits, if any. */
+      const when = (text: string, fits: (x: number) => boolean = () => true) => {
+        const m = all.filter((x) => x >= now - HOUR && atHour(f.timezone, x, en) === text.replace(/\.$/, ""));
+        expect(m.length, `${where}: no such time as "${text}"`).toBeGreaterThan(0);
+        return m.find(fits) ?? m[0]!;
+      };
+      const H = f.hourly;
+      const spans = H.time.map((x, i) => {
+        const from = x * 1000 - (f.source === "google" ? 0 : HOUR);
+        return { i, from, to: from + HOUR, mm: H.precip[i], p: H.precipProb[i], snow: (H.snowfall[i] ?? 0) >= 0.07 };
+      });
+      const Q = (f.minutely15?.time ?? []).map((x, i) => ({ from: x * 1000 - HOUR / 4, to: x * 1000, mm: f.minutely15!.precip[i] })).filter((x) => x.to > now);
+      const known = f.timezone !== "Nowhere/Atall";
+      const dates = new Intl.DateTimeFormat("en-CA", { timeZone: known ? f.timezone : "UTC", dateStyle: "short" });
+      const clocks = new Intl.DateTimeFormat("en-US", { timeZone: known ? f.timezone : "UTC", hourCycle: "h23", hour: "numeric" });
+      const day = (x: number) => dates.format(x);
+      const local = (x: number) => Number(clocks.format(x)) % 24;
+      const rounded = (c: number) => Math.round(convertTemp(c, units.temp)) + 0;
+      const tempAt = (x: number) => rounded(H.temp[H.time.indexOf(x / 1000)]!);
+      const today = (x: number) => day(x) === day(now);
+      const dry = (from: number, to: number) => {
+        // An hour that's partly over by then: its quarters say the rest of it is dry.
+        const settled = (x: { from: number; to: number }) => x.from < from && from > now && Q.some((y) => y.to >= x.to) && Q.every((y) => y.to <= from || y.from >= x.to || (y.mm ?? 1) < 0.1);
+        const over = spans.filter((x) => x.from < to && x.to > from && !settled(x));
+        for (const x of over) {
+          expect(x.mm, `${where}: unknown or wet hour called dry`).not.toBeNull();
+          expect(x.mm!, `${where}: wet hour called dry`).toBeLessThan(0.1);
+          expect(x.p ?? 0, `${where}: likely rain called dry`).toBeLessThan(20);
+        }
+        for (const x of Q.filter((y) => y.from < to && y.to > from)) expect(x.mm ?? 0, `${where}: wet quarter called dry`).toBeLessThan(0.1);
+        return over;
+      };
+      const endOfDay = all.concat(H.time.map((x) => x * 1000)).filter((x) => x > now && !today(x)).sort((a, b) => a - b)[0] ?? H.time.at(-1)! * 1000 + HOUR;
+
+      // Everything said, in both languages: whole, plain sentences.
+      const say2 = (t: Say["t"]) => {
+        const x = { t, units, now };
+        const [r, n, w, u] = [rainHeading(f, x), nextRain(f, x), windLine(f, x), sunLine(f, x)];
+        return [quietHeading(f, x), hoursHeading(f, x), tonightLow(f, x), rainAndTonight(f, x), r?.title, r?.starts, r?.over, r?.overSentence, n?.title, n?.detail, n?.line, w?.title, w?.detail, u?.title, u?.detail];
+      };
+      const [english, spanish] = [say2(en), say2(es)];
+      english.forEach((e, i) => {
+        expect(!!e, `${where}: said in one language only`).toBe(!!spanish[i]);
+        for (const x of [e, spanish[i]]) if (x) expect(x, where).not.toMatch(/—|NaN|undefined|null|Infinity|[{}!·]|\.\.|\s{2}|-0°|Invalid/);
+        if (e) expect(e.length, `${where}: ${e}`).toBeLessThanOrEqual(110);
+        if (spanish[i]) expect(spanish[i], where).not.toMatch(/\b(rain|snow|dry|by|until|chance|wind|from|the|today|tonight|heavy|light|freezing|thunderstorms|breezy|windy|gusts|strong|sun|tomorrow|or)\b/i);
+      });
+      // Too old, or not about now.
+      const past = (now - f.fetchedAt) / HOUR > 24 || !known || now / 1000 >= H.time.at(-1)! + 3600;
+      if (past) expect(english.filter((_, i) => i < 4 || i > 7).every((x) => !x), where).toBe(true);
+      if ((now - f.fetchedAt) / HOUR > 24) expect(english.every((x) => !x), where).toBe(true);
+
+      /* quietHeading */
+      const quiet = quietHeading(f, s);
+      if (quiet) {
+        const [head, ...rest] = quiet.split(/(?<=\.) (?=[\dD-])/);
+        const night = local(now) >= 18 || local(now) < 4;
+        if (/tonight/.test(head!)) expect(night, `${where}: ${head}`).toBe(true);
+        const six = H.time.map((x) => x * 1000).find((x) => x > now && local(x) === 6) ?? spans.at(-1)!.to;
+        const until = night ? six : endOfDay;
+        if (head!.startsWith("Dry")) {
+          count("dry");
+          const over = dry(now, until);
+          if (/all day/.test(head!)) dry(H.time.map((x) => x * 1000).find(today)!, until);
+          const codes = H.time.map((_, i) => i).filter((i) => H.time[i]! * 1000 > now - HOUR && H.time[i]! * 1000 < until && (night || H.isDay[i] === 1)).map((i) => H.code[i]);
+          if (/ and (sunny|clear)/.test(head!)) expect(codes.every((c) => c === 0 || c === 1), `${where}: ${head}`).toBe(true);
+          if (/cloudy/.test(head!)) expect(codes.every((c) => c === 3), `${where}: ${head}`).toBe(true);
+          if (/sunny/.test(head!)) expect(codes.length, `${where}: sunny in the dark`).toBeGreaterThan(2);
+          expect(over.length, where).toBeGreaterThan(0);
+        } else if (/ from about /.test(head!)) {
+          count("rain from");
+          const [, time, p] = /from about (.+?)(?:, (\d+)% chance)?\.$/.exec(head!)!;
+          const falls = (x: number) => {
+            const hour = spans.find((y) => y.from === x);
+            return (hour?.mm ?? 0) >= 0.1 || !!hour?.snow || (Q.find((y) => y.from === x)?.mm ?? 0) >= 0.1;
+          };
+          const start = when(time!, falls);
+          expect(falls(start), `${where}: ${head}`).toBe(true);
+          if (p) expect(spans.some((x) => x.p === Number(p)), `${where}: ${head}`).toBe(true);
+          if (!night) expect(start, `${where}: tomorrow's rain today`).toBeLessThan(until);
+        } else if (/% chance/.test(head!)) {
+          count("chance");
+          const most = Math.max(...spans.filter((x) => x.from < until && x.to > now).map((x) => x.p ?? 0));
+          expect(Number(/^(\d+)%/.exec(head!)![1]), where).toBe(most);
+          expect(most).toBeGreaterThanOrEqual(20);
+        } else {
+          expect(head, where).toMatch(/ now(\.|, dry by )/);
+          count("rain now");
+          const current = Q[0] && Q[0].from <= now ? Q[0].mm : null;
+          const hour = spans.find((x) => x.from <= now && x.to > now)!;
+          expect(current == null ? hour.mm! >= 0.1 || hour.snow : current >= 0.1, `${where}: ${head}`).toBe(true);
+          const by = /dry by (.+)\.$/.exec(head!)?.[1];
+          if (by) {
+            const dryFrom = (x: number) => spans.every((y) => y.to <= x || y.from >= until || (y.mm ?? 1) < 0.1);
+            dry(when(by, dryFrom), until);
+          }
+        }
+        if (rest.length) {
+          count("temperature");
+          const [, down, n, time] = /^(Down to )?(-?\d+)° by (.+?)\.?$/.exec(rest.join(" "))!;
+          const x = when(time!, (y) => H.time.includes(y / 1000) && tempAt(y) === Number(n));
+          expect(tempAt(x), `${where}: ${quiet}`).toBe(Number(n));
+          const between = H.time.map((y) => y * 1000).filter((y) => y > now && y <= (night ? until + 2 * HOUR : until)).map(tempAt);
+          expect(Number(n), `${where}: ${quiet}`).toBe(down ? Math.min(...between) : Math.max(...between));
+        }
+      }
+
+      /* rainHeading */
+      const rain = rainHeading(f, s);
+      if (rain) {
+        const words = /^(Dry|Light|Heavy|Rain|Snow|Freezing)/.exec(rain.title)![1]!;
+        if (words === "Dry") {
+          count("dry until");
+          const end = when(/at least (.+)$/.exec(rain.title)![1]!, (x) => x > now);
+          expect(Q.filter((x) => x.from < end).every((x) => x.mm != null && x.mm < 0.1), `${where}: ${rain.title}`).toBe(true);
+        } else {
+          count("rain chart");
+          let upTo = Q.findIndex((x) => x.mm == null);
+          if (upTo < 0) upTo = Q.length;
+          const most = Math.max(...Q.slice(0, upTo).map((x) => x.mm!));
+          const force = (mm: number) => (mm >= 2 ? "heavy" : mm >= 0.6 ? "moderate" : "light");
+          const heavy = /^Heavy/.test(rain.title);
+          expect(heavy, `${where}: ${rain.title}`).toBe(force(most) === "heavy");
+          const tail = rain.title.replace(/^.*?(rain or snow|rain|snow) /i, "");
+          const runs = Q.slice(0, upTo).flatMap((x, a) => Q.slice(a, upTo).map((y) => [x.from, y.to] as const));
+          const said = runs.filter(([a, b]) => {
+            const u = atHour(f.timezone, b, en);
+            if (a <= now) return tail === `until ${u}` || tail === `until at least ${u}`;
+            return tail === hourSpan(f.timezone, a, b, en) || (tail === `from ${atHour(f.timezone, a, en)}` && b === Q[upTo - 1]!.to);
+          });
+          // The night the clocks go back, one reading can be two moments: one of them must fit.
+          const fits = said.some(([a, b]) => {
+            const inside = Q.filter((x) => x.from >= a && x.to <= b).map((x) => x.mm!);
+            const top = force(Math.max(...inside));
+            return inside.every((x) => x >= 0.1 && (!heavy || force(x) === "heavy")) && (/^Light/.test(rain.title) ? top === "light" : /^(Rain|Snow)/.test(rain.title) ? top === "moderate" : true);
+          });
+          expect(fits, `${where}: ${rain.title}`).toBe(true);
+          // Raining now: it says so, unless it tells of something heavy to come.
+          if (Q[0]!.mm! >= 0.1 && !heavy) expect(rain.title, where).toMatch(/ until /);
+          if (rain.over) {
+            count("over");
+            const end = when(rain.over.replace("Over by ", ""), (x) => Q.every((y) => y.from < x || (y.mm ?? 0) < 0.1));
+            expect(Q.filter((x) => x.from >= end).every((x) => (x.mm ?? 0) < 0.1), `${where}: ${rain.over}`).toBe(true);
+            expect(spans.filter((x) => x.from >= end && x.from < end + 3 * HOUR).every((x) => x.mm != null && x.mm < 0.1), `${where}: ${rain.over}`).toBe(true);
+          }
+          if (rain.starts) {
+            const start = when(rain.starts.replace("Starts about ", ""), (x) => Q.every((y) => y.to > x || (y.mm ?? 0) < 0.1));
+            expect(Q.filter((x) => x.to <= start).every((x) => x.mm! < 0.1), `${where}: ${rain.starts}`).toBe(true);
+          }
+        }
+      }
+
+      /* hoursHeading */
+      const hours = hoursHeading(f, s);
+      if (hours) {
+        for (const [, n, time] of hours.matchAll(/(-?\d+)° by ([^,]+)/g)) {
+          count("by");
+          expect(tempAt(when(time!, (y) => H.time.includes(y / 1000) && tempAt(y) === Number(n))), `${where}: ${hours}`).toBe(Number(n));
+        }
+        const warm = /^(-?\d+)° or warmer (.+?)(?:,|$)/.exec(hours);
+        if (warm) {
+          count("warmer");
+          const xs = H.time.map((x) => x * 1000).filter((x) => x > now - HOUR && x < now + 26 * HOUR);
+          const said = xs.flatMap((a) => xs.filter((b) => b > a).map((b) => [a, b] as const)).filter(([a, b]) => (a <= now ? warm[2] === `until ${atHour(f.timezone, b, en)}` : warm[2] === hourSpan(f.timezone, a, b, en, { from: true })));
+          expect(said.length, `${where}: ${hours}`).toBeGreaterThan(0);
+          expect(xs.filter((x) => x >= said[0]![0] && x <= said[0]![1]).every((x) => tempAt(x) >= Number(warm[1])), `${where}: ${hours}`).toBe(true);
+        }
+        const morning = /, (clear|cloudy|foggy|rain|snow) (by morning|all night)$/.exec(hours);
+        if (morning) {
+          count("morning");
+          const xs = H.time.map((_, i) => i).filter((i) => H.time[i]! * 1000 > now && H.time[i]! * 1000 < now + 15 * HOUR);
+          const seven = xs.find((i) => atHour(f.timezone, H.time[i]! * 1000, en).startsWith(clock === "24" ? "07:00" : "7 AM") || atHour(f.timezone, H.time[i]! * 1000, en) === "7:00");
+          if (seven != null) {
+            const ok = { clear: [0, 1], cloudy: [3], foggy: [45, 48], rain: null, snow: null }[morning[1]!];
+            if (ok) expect(ok, `${where}: ${hours}`).toContain(H.code[seven]);
+            else expect((H.precip[seven] ?? 0) >= 0.1 || (H.snowfall[seven] ?? 0) >= 0.07, `${where}: ${hours}`).toBe(true);
+          }
+        }
+      }
+
+      /* nextRain */
+      const next = nextRain(f, s);
+      if (next) {
+        count("next rain");
+        const D = f.daily;
+        const i0 = D.time.findLastIndex((x) => x * 1000 <= now);
+        if (/^No (more )?rain/.test(next.line) && / today\./.test(next.line)) dry(now, endOfDay);
+        if (/^No rain( or snow)? today\./.test(next.line)) dry(D.time[i0]! * 1000 + 1, endOfDay);
+        const n = /in the next (\d+) days/.exec(next.title)?.[1];
+        if (n) {
+          count("none in days");
+          for (let i = i0 + 1; i <= i0 + Number(n); i++) {
+            expect(D.precipSum[i] ?? 0, `${where}: ${next.title}`).toBeLessThan(0.1);
+            expect(D.precipProbMax[i] ?? 0, `${where}: ${next.title}`).toBeLessThan(20);
+          }
+        }
+        const p = /(\d+)%/.exec(next.detail ?? next.title)?.[1];
+        if (p) expect([...H.precipProb, ...D.precipProbMax].some((x) => x === Number(p)), `${where}: ${next.title}`).toBe(true);
+        if (/tomorrow/.test(next.title)) expect((D.precipProbMax[i0 + 1] ?? 0) >= 20 || (D.precipSum[i0 + 1] ?? 0) >= 0.1 || spans.some((x) => x.i >= 24 * (i0 + 1) - 2 && ((x.mm ?? 0) >= 0.1 || (x.p ?? 0) >= 20)), `${where}: ${next.title}`).toBe(true);
+      }
+
+      /* windLine, sunLine */
+      const wind = windLine(f, s);
+      if (wind) {
+        count("wind");
+        // Each gust with the hour it was the strongest of; steady wind from its reading on.
+        const gusty = /usts to/.test(wind.detail!);
+        const early = gusty && f.source !== "google" ? HOUR : 0;
+        const xs = H.time.map((x, i) => ({ from: x * 1000 - early, v: (gusty ? H.gust10 : H.wind10)[i], steady: H.wind10[i] ?? 0 })).filter((x) => x.from + HOUR > now && x.from < endOfDay);
+        const most = Math.max(...xs.map((x) => x.v!));
+        const tail = wind.title.replace(/^(Light wind|Breezy|Windy|Very windy) /, "");
+        const step = ["Light", "Breezy", "Windy", "Very"].findIndex((x) => wind.title.startsWith(x));
+        const strength = (x: (typeof xs)[number]) => Math.max((gusty ? [8.9, 13.4, 20.1] : [6.7, 11.2, 17.9]).filter((y) => x.v! >= y).length, [6.7, 11.2, 17.9].filter((y) => x.steady >= y).length);
+        expect(Math.max(...xs.map(strength)), `${where}: ${wind.title}`).toBe(step);
+        const u = (x: number) => atHour(f.timezone, x, en);
+        const stretch = xs.flatMap((x, a) => xs.slice(a).map((y) => [x.from, y.from + HOUR] as const)).filter(([a, b]) =>
+          tail === "for the rest of the day" ? a <= now && b >= endOfDay : b >= endOfDay ? tail === `from ${u(a)}` : a <= now ? tail === `until ${u(b)}` : tail === hourSpan(f.timezone, a, b, en, { from: true }),
+        );
+        expect(stretch.some(([a, b]) => xs.filter((x) => x.from >= a && x.from < b).every((x) => strength(x) === step)), `${where}: ${wind.title}`).toBe(true);
+        const shown = Number(/(\d+)\D*$/.exec(wind.detail!.replace(/km\/h|mph/, ""))![1]);
+        expect(shown, `${where}: ${wind.detail}`).toBe(Math.round(most * (units.wind === "mph" ? 2.236936 : 3.6)));
+      }
+      const sun = sunLine(f, s);
+      if (sun) {
+        count("sun");
+        const xs = H.time.map((_, i) => i).filter((i) => H.time[i]! * 1000 > now - HOUR && H.time[i]! * 1000 <= endOfDay);
+        const top = Math.round(Math.max(...xs.map((i) => H.uv[i]!)));
+        expect(sun.detail, where).toContain(`UV ${top},`);
+        expect(/^Strong/.test(sun.title), `${where}: ${sun.title}`).toBe(top >= 6);
+      }
+    }
+    // The odd forecasts did reach every kind of sentence.
+    for (const k of ["dry", "rain from", "chance", "rain now", "temperature", "dry until", "rain chart", "over", "by", "warmer", "morning", "next rain", "none in days", "wind", "sun"]) expect([k, (seen[k] ?? 0) >= 5]).toEqual([k, true]);
+  }, 60_000);
+});

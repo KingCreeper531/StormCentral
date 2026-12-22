@@ -1,14 +1,14 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
-import dynamic from "next/dynamic";
-import { useForecast, useLocalAlerts, useNationalAlerts } from "@/hooks/queries";
+import { useRef } from "react";
+import { useForecast } from "@/hooks/queries";
 import { useBootBroadcast } from "@/hooks/use-boot-broadcast";
 import { useNow } from "@/hooks/use-now";
 import { useMapStyleLink } from "@/hooks/use-map-style-link";
+import { usePart } from "@/hooks/use-part";
 import { useSettingsSync } from "@/hooks/use-settings-sync";
 import { useUrlSync } from "@/hooks/use-url-sync";
-import { alertsUnknown } from "@/lib/alerts";
 import { useT } from "@/lib/i18n/use-t";
 import { COMMUNITY_ENABLED } from "@/lib/platform";
 import { cn } from "@/lib/utils";
@@ -17,12 +17,16 @@ import { MODES, type ModeId } from "@/modes/registry";
 import { useAppStore } from "@/store/app-store";
 import { WeatherBackground } from "../background/weather-background";
 import { Composer } from "../community/composer";
+import { OpeningHost } from "../opening/opening-host";
 import { Skeleton } from "../ui/misc";
-import { AlertBanner, AlertsUnknownNote } from "./alert-banner";
+import { PartFailed } from "../ui/part-failed";
+import { AlertBanner } from "./alert-banner";
 import { AppUpdateNotice } from "./app-update-notice";
 import { OpenInApp } from "./open-in-app";
 import { GUTTER, PAGE_PAD } from "./chrome";
 import { CommandPalette } from "./command-palette";
+import { PlaceHeader } from "./place-header";
+import { Rail } from "./rail";
 import { TabBar } from "./tab-bar";
 import { TopBar } from "./top-bar";
 
@@ -31,6 +35,13 @@ const ModeLoading = () => (
     <Skeleton className="h-64 md:col-span-2" />
     <Skeleton className="h-64" />
     <Skeleton className="h-40 md:col-span-3" />
+  </div>
+);
+
+/** A full-width mode has no page padding of its own yet while it loads. */
+const FullLoading = () => (
+  <div className={cn("py-4 sm:py-6", GUTTER)}>
+    <ModeLoading />
   </div>
 );
 
@@ -44,15 +55,43 @@ function MapLoading() {
   );
 }
 
-// Each mode is its own chunk: the map-heavy modes never load for a user who only reads the daily view.
-const MODE_COMPONENTS: Record<ModeId, React.ComponentType> = {
-  daily: dynamic(() => import("../modes/daily-mode").then((m) => m.DailyMode), { loading: ModeLoading }),
-  severe: dynamic(() => import("../modes/severe-mode").then((m) => m.SevereMode), { ssr: false, loading: MapLoading }),
-  drone: dynamic(() => import("../modes/drone-mode").then((m) => m.DroneMode), { loading: ModeLoading }),
-  angler: dynamic(() => import("../modes/angler-mode").then((m) => m.AnglerMode), { loading: ModeLoading }),
-  air: dynamic(() => import("../modes/air-mode").then((m) => m.AirMode), { ssr: false, loading: ModeLoading }),
-  professional: dynamic(() => import("../pro/professional-workspace").then((m) => m.ProfessionalWorkspace), { ssr: false, loading: MapLoading }),
+/** Each mode is its own chunk: the map-heavy modes never load for a user who only reads the daily view. */
+const MODE_PARTS: Record<ModeId, { load: () => Promise<React.ComponentType>; Loading: React.ComponentType }> = {
+  daily: { load: () => import("../modes/daily-mode").then((m) => m.DailyMode), Loading: MODES.daily.fullWidth ? FullLoading : ModeLoading },
+  severe: { load: () => import("../modes/severe-mode").then((m) => m.SevereMode), Loading: MapLoading },
+  drone: { load: () => import("../modes/drone-mode").then((m) => m.DroneMode), Loading: ModeLoading },
+  angler: { load: () => import("../modes/angler-mode").then((m) => m.AnglerMode), Loading: ModeLoading },
+  air: { load: () => import("../modes/air-mode").then((m) => m.AirMode), Loading: ModeLoading },
+  professional: { load: () => import("../pro/professional-workspace").then((m) => m.ProfessionalWorkspace), Loading: MapLoading },
 };
+
+/** A mode, once its code is here. When it can't be fetched the menu stays, and the place and its warnings take the mode's place. */
+function Mode({ id }: { id: ModeId }) {
+  const t = useT();
+  const { load, Loading } = MODE_PARTS[id];
+  const { Part, failed, retry } = usePart(load);
+  const tried = useRef(false);
+  if (Part) return <Part />;
+  if (!failed) return <Loading />;
+  const def = MODES[id];
+  const again = () => {
+    // Twice, with a connection: the app was updated since and this version's files are gone.
+    if (tried.current && navigator.onLine) return window.location.reload();
+    tried.current = true;
+    retry();
+  };
+  return (
+    <div className={cn(def.immersiveMap && "absolute inset-0 overflow-y-auto bg-page")}>
+      {def.ownPlaceHeader && <PlaceHeader className="border-b border-line" />}
+      {(def.immersiveMap || def.drawsOwnAlerts) && (
+        <div className={cn("pt-4 empty:hidden", GUTTER)}>
+          <AlertBanner />
+        </div>
+      )}
+      <PartFailed text={t("{page} couldn't be loaded. Check your connection.", { page: t(def.label) })} onRetry={again} className="min-h-64" />
+    </div>
+  );
+}
 
 export function AppShell() {
   useUrlSync();
@@ -66,12 +105,10 @@ export function AppShell() {
   const mode = storeMode === "professional" && !professional ? "severe" : storeMode;
   const location = useAppStore((s) => s.location);
   const forecast = useForecast();
-  const localAlerts = useLocalAlerts();
-  const nationalAlerts = useNationalAlerts();
   const now = useNow(60_000);
   const def = MODES[mode];
-  const Mode = MODE_COMPONENTS[mode];
   const immersive = def.immersiveMap;
+  const full = !immersive && !!def.fullWidth;
 
   const f = forecast.data;
   const i = f ? currentHourIndex(f, now) : 0;
@@ -88,30 +125,30 @@ export function AppShell() {
         precipMm={f?.hourly.precip[i] ?? f?.current.precip ?? null}
         hidden={immersive}
       />
-      <TopBar />
+      <Rail />
+      <TopBar ownPlace={def.ownPlaceHeader} line={!full} />
       <CommandPalette />
       {COMMUNITY_ENABLED && <Composer />}
       <AppUpdateNotice />
       <OpenInApp />
+      {/* The warning sheets any page opens, and the words for screen readers. It loads the place's warnings on every page. */}
+      <OpeningHost />
 
       <main
         className={
           immersive
-            ? // The map fills exactly the space between the top bar and the phone tab bar.
-              "fixed inset-x-0 top-[var(--topbar-h)] bottom-[var(--tabbar-h)]"
-            : cn("relative mx-auto w-full max-w-[1600px]", GUTTER, PAGE_PAD)
+            ? // The map fills exactly the space the rail, the top bar and the phone tab bar leave.
+              "fixed top-[var(--topbar-h)] right-0 bottom-[var(--tabbar-h)] left-[var(--rail-w)]"
+            : full
+              ? // The mode lays out everything right of the rail itself, edge to edge.
+                "relative w-full pt-[var(--topbar-h)] pb-[var(--tabbar-h)]"
+              : cn("relative mx-auto w-full max-w-[1600px]", GUTTER, PAGE_PAD)
         }
       >
-        {!immersive && (
+        {!immersive && !def.drawsOwnAlerts && (
           // `empty:hidden` drops the gap when there's no alert.
-          <div className="mb-4 space-y-2 empty:hidden">
-            <AlertBanner
-              local={localAlerts.data?.alerts ?? []}
-              national={nationalAlerts.data?.alerts ?? []}
-              now={now}
-              timeZone={f?.timezone}
-            />
-            {alertsUnknown(localAlerts, now) && <AlertsUnknownNote />}
+          <div className={cn("mb-4 space-y-2 empty:hidden", full && cn("pt-4", GUTTER))}>
+            <AlertBanner />
           </div>
         )}
         <AnimatePresence mode="popLayout" initial={false}>
@@ -123,7 +160,7 @@ export function AppShell() {
             exit={{ opacity: 0 }}
             transition={{ duration: 0.16, ease: "easeOut" }}
           >
-            {hydrated ? <Mode /> : immersive ? <MapLoading /> : <ModeLoading />}
+            {hydrated ? <Mode id={mode} /> : immersive ? <MapLoading /> : full ? <FullLoading /> : <ModeLoading />}
           </motion.div>
         </AnimatePresence>
       </main>

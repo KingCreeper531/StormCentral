@@ -60,6 +60,8 @@ export type AlertSource = "nws" | "spc" | "wpc" | "eccc" | "dwd" | "spotter";
 export interface AlertsResponse {
   alerts: WeatherAlert[];
   updated: string;
+  /** False when the NWS doesn't cover the place (it answers 400 there): the empty list then says nothing about warnings. */
+  covered?: false;
 }
 
 export interface ScansResponse {

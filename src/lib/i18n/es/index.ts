@@ -44,8 +44,10 @@ import { MARINE } from "./marine";
 import { MODES } from "./modes";
 import { NEWS } from "./news";
 import { NOTIFY } from "./notify";
+import { OPENING } from "./opening";
 import { PRO } from "./pro";
 import { RADAR } from "./radar";
+import { SENTENCES } from "./sentences";
 import { SETTINGS } from "./settings";
 import { SHELL } from "./shell";
 
@@ -67,4 +69,6 @@ export const ES: Readonly<Record<string, string>> = {
   ...AVIATION,
   ...NEWS,
   ...HISTORY,
+  ...OPENING,
+  ...SENTENCES,
 };

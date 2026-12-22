@@ -1,34 +1,135 @@
 "use client";
 
 import { Marker } from "maplibre-gl";
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { useT } from "@/lib/i18n/use-t";
+import { nameRule, nameSpot, placeLabel, type StormMark } from "@/lib/map-marks";
+import { mapLook, wordColors } from "@/lib/map-mark-colors";
+import { withoutTown } from "@/lib/map-place-label";
+import { layerGroup } from "@/lib/map/style";
+import { useAppStore } from "@/store/app-store";
 import { mapAlive, useMapContext } from "../map-view";
+import { halo, isSmallMap, nameBlockers } from "./mark-dom";
+import { useMarkColors } from "./use-mark-colors";
+
+const NO_STORMS: readonly Pick<StormMark, "now">[] = [];
 
 /**
- * "You are here" marker: a 20 px white disc with a 10 px accent centre and a
- * 1 px dark outer edge so it holds up over bright radar. Map data never uses
- * this shape (reports are coloured dots, the selected radar site is a square),
- * so it can't be mistaken for a report under it. Static, no glow. A DOM
- * marker, so it always draws above the map's own layers; it ignores pointer
- * events so a report underneath stays tappable.
+ * "You are here": a light disc with an accent centre and a dark edge, so it holds up over bright radar, and the
+ * place's name in bold beside it, there even when the basemap has no names. Map data never uses this shape (official
+ * reports are squares, posts are signs on a disc), so it can't be mistaken for a report. A DOM marker, so it always
+ * draws above the map's own layers; it ignores pointer events so a report underneath stays tappable.
+ *
+ * The basemap's own name for the same town is hidden while the marker is there. The name stands on the right, on the
+ * left when a storm comes in from the east or the map ends there, and over or under the marker when the map ends on
+ * one side and the storm comes in from the other (lib/map-marks: nameSpot).
  */
-export function UserMarker({ lat, lon }: { lat: number; lon: number }) {
-  const { map } = useMapContext();
+export function UserMarker({
+  lat,
+  lon,
+  name,
+  storms = NO_STORMS,
+}: {
+  lat: number;
+  lon: number;
+  /** Shown beside the marker. Left out: the selected location's, when this is it. Null: no name. */
+  name?: string | null;
+  /** The storms coming here (StormMarksLayer's marks): the name keeps out of their way, dark on a light halo like the picture's. */
+  storms?: readonly Pick<StormMark, "now">[];
+}) {
+  const { map, baseLayers, dark, satellite } = useMapContext();
   const t = useT();
+  const colors = useMarkColors();
+  const own = useAppStore((s) => (s.location.lat === lat && s.location.lon === lon ? s.location.name : null));
+  const full = name === undefined ? own : name;
+  // "My location" is stored in English when there's no town for it.
+  const label = placeLabel(full === "My location" ? t("My location") : full);
+  const storm = storms.length > 0;
+  const { side, flip, over } = useMemo(() => nameRule({ lat, lon }, storms), [lat, lon, storms]);
+  const look = mapLook({ dark, satellite });
+
   useEffect(() => {
     if (!map) return;
+    const small = isSmallMap(map);
+    const size = small ? 18.5 : 20.5;
     const el = document.createElement("div");
-    el.className = "pointer-events-none grid size-5 place-items-center rounded-full bg-white ring-1 ring-black/70";
-    el.setAttribute("role", "img");
-    el.setAttribute("aria-label", t("Selected location"));
+    el.className = "pointer-events-none";
+    // The live stream names the place itself.
+    el.dataset.offAir = "";
+    el.style.cssText = `width:${size}px;height:${size}px`;
+    const disc = document.createElement("div");
+    disc.className = "grid size-full place-items-center rounded-full";
+    disc.style.cssText = `background:${colors.ink};border:2.5px solid ${colors.frame};box-sizing:border-box`;
+    disc.setAttribute("role", "img");
+    disc.setAttribute("aria-label", t("Selected location"));
     const dot = document.createElement("span");
-    dot.className = "block size-2.5 rounded-full bg-accent";
-    el.append(dot);
+    dot.className = "block rounded-full";
+    dot.style.cssText = `width:${size * 0.42}px;height:${size * 0.42}px;background:${colors.dot}`;
+    disc.append(dot);
+    el.append(disc);
     const marker = new Marker({ element: el }).setLngLat([lon, lat]).addTo(map);
-    return () => {
-      if (mapAlive(map)) marker.remove();
+    if (!label) {
+      return () => {
+        if (mapAlive(map)) marker.remove();
+        else el.remove();
+      };
+    }
+
+    // Over a storm's colours dark on light reads best on every map; on a quiet map the words follow the map.
+    const words = wordColors(storm ? "light" : look, colors);
+    const text = document.createElement("span");
+    text.textContent = label;
+    text.dataset.mapName = "";
+    text.style.cssText = `position:absolute;white-space:nowrap;font-family:var(--font-sans);font-weight:700;font-size:${small ? 15 : 16}px;line-height:20px;color:${words.text};text-shadow:${halo(words.halo, 2.2)}`;
+    el.append(text);
+    const blockers = nameBlockers(map, "place-name-room");
+    const r = size / 2;
+    const place = () => {
+      if (!mapAlive(map)) return;
+      const box = map.getContainer();
+      const [w, h] = [text.offsetWidth, text.offsetHeight];
+      const { x, y } = nameSpot({ at: map.project([lon, lat]), map: { w: box.clientWidth, h: box.clientHeight }, size: { w, h }, r }, { side, flip, over });
+      text.style.left = `${r + x}px`;
+      text.style.top = `${r + y}px`;
+      // The disc and the name as one box.
+      const [x0, x1, y0, y1] = [Math.min(-r, x), Math.max(r, x + w), Math.min(-r, y), Math.max(r, y + h)];
+      blockers.set([{ at: { lat, lon }, dx: (x0 + x1) / 2, dy: (y0 + y1) / 2, w: x1 - x0, h: y1 - y0 }]);
     };
-  }, [map, lat, lon, t]);
+    place();
+    map.on("moveend", place);
+    map.on("resize", place);
+    document.fonts?.addEventListener("loadingdone", place);
+    return () => {
+      document.fonts?.removeEventListener("loadingdone", place);
+      if (!mapAlive(map)) {
+        el.remove();
+        return;
+      }
+      map.off("moveend", place);
+      map.off("resize", place);
+      blockers.remove();
+      marker.remove();
+    };
+  }, [map, lat, lon, t, colors, label, storm, side, flip, over, look]);
+
+  // The basemap's own name for the town goes while ours is there. A place that drifts a little (GPS) keeps the same
+  // condition: changing it lays the basemap's names out again.
+  const [nearLat, nearLon] = [Math.round(lat * 20) / 20, Math.round(lon * 20) / 20];
+  useEffect(() => {
+    if (!mapAlive(map) || !label) return;
+    const town = (full ?? "").split(",")[0]!.trim();
+    const changed: { id: string; filter: unknown }[] = [];
+    for (const l of baseLayers) {
+      if (layerGroup(l) !== "placeLabels" || !map.getLayer(l.id)) continue;
+      const filter = withoutTown(l.filter, town, { lat: nearLat, lon: nearLon });
+      if (!filter) continue;
+      map.setFilter(l.id, filter as Parameters<typeof map.setFilter>[1]);
+      changed.push({ id: l.id, filter: l.filter });
+    }
+    return () => {
+      if (!mapAlive(map)) return;
+      for (const { id, filter } of changed) if (map.getLayer(id)) map.setFilter(id, filter as Parameters<typeof map.setFilter>[1]);
+    };
+  }, [map, baseLayers, label, full, nearLat, nearLon]);
   return null;
 }

@@ -19,7 +19,7 @@ import { MAX_PLACES, MAX_RULES, useAlertsStore } from "@/store/alerts-store";
 import { useAppStore } from "@/store/app-store";
 import { Button, IconButton } from "../ui/button";
 import { EmptyState, Skeleton, Toggle } from "../ui/misc";
-import { Panel } from "../ui/panel";
+import { Section, Sections } from "../ui/section";
 import { Segmented } from "../ui/segmented";
 
 const INPUT =
@@ -81,7 +81,7 @@ function NativeStatus({ status }: { status: NativeAlertsStatus }) {
   const t = useT();
   const ago = status.lastRun ? timeAgo(status.lastRun, now, t) : "";
   return (
-    <div className="mt-3 space-y-2 rounded-[var(--radius-control)] border border-line bg-surface-2 px-3 py-2.5 text-xs text-ink-2">
+    <div className="mt-3 space-y-2 rounded-[var(--radius-control)] border border-line bg-surface-2 px-3 py-2.5 note">
       <p>
         <span className="font-medium text-ink">{t("Background checks:")}</span>{" "}
         {status.lastRun
@@ -153,13 +153,13 @@ function NotificationsPanel() {
           : t("Checked every 2 minutes while Storm Central is open (the Windows app keeps checking from the tray).");
 
   return (
-    <Panel title={t("Notifications")} subtitle={t("NWS warnings for your places, and your custom alerts")}>
+    <Section title={t("Notifications")} subtitle={t("NWS warnings for your places, and your custom alerts")}>
       <div className="divide-y divide-line">
         <Toggle label={t("Notify me")} checked={settings.enabled} onChange={setEnabled} />
         <Toggle label={t("Watch my selected location")} checked={settings.watchCurrent} onChange={(watchCurrent) => setSettings({ watchCurrent })} />
       </div>
       <div className="mt-3">
-        <p className="label mb-1.5">{t("Which alerts: warnings only, or warnings plus watches and advisories")}</p>
+        <p className="note mb-1.5">{t("Which alerts: warnings only, or warnings plus watches and advisories")}</p>
         <Segmented
           ariaLabel={t("Which alerts")}
           stretch
@@ -172,7 +172,7 @@ function NotificationsPanel() {
         />
       </div>
       <div className="mt-4">
-        <p className="label mb-1">{t("Notify me about")}</p>
+        <p className="note mb-1">{t("Notify me about")}</p>
         <div className="divide-y divide-line">
           {ALERT_CATEGORIES.map((c) => (
             <Toggle
@@ -185,14 +185,14 @@ function NotificationsPanel() {
           <Toggle label={t("My custom alerts")} checked={settings.custom !== false} onChange={(custom) => setSettings({ custom })} />
         </div>
       </div>
-      <p className="mt-3 text-xs text-ink-3">{status}</p>
+      <p className="mt-3 note">{status}</p>
       <Button size="sm" className="mt-3" onClick={() => void test()} disabled={perm === "unsupported" || perm === "denied"}>
         <Bell className="size-4" aria-hidden />
         {tested === "sent" ? t("Sent") : t("Send a test notification")}
       </Button>
-      {tested === "failed" && <p className="mt-2 text-xs text-nogo">{t("Couldn't show a notification. Check that Storm Central's notifications are allowed in your phone's settings.")}</p>}
+      {tested === "failed" && <p className="mt-2 text-[0.84375rem] text-nogo">{t("Couldn't show a notification. Check that Storm Central's notifications are allowed in your phone's settings.")}</p>}
       {nativeChecks.available && nativeChecks.status && settings.enabled && <NativeStatus status={nativeChecks.status} />}
-    </Panel>
+    </Section>
   );
 }
 
@@ -209,7 +209,7 @@ function OptionRow({ label, hint, children }: { label: string; hint: string; chi
     <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2.5">
       <div className="min-w-0 flex-1 basis-48">
         <p className="text-sm text-ink">{label}</p>
-        <p className="text-xs text-ink-3">{hint}</p>
+        <p className="note">{hint}</p>
       </div>
       <div className="flex shrink-0 items-center gap-2">{children}</div>
     </div>
@@ -231,7 +231,7 @@ function MoreAlertsPanel() {
   const off = !settings.enabled;
   const t = useT();
   return (
-    <Panel title={t("More notifications")} subtitle={off ? t("Turn on Notify me above to use these") : t("For your watched places")}>
+    <Section title={t("More notifications")} subtitle={off ? t("Turn on Notify me above to use these") : t("For your watched places")}>
       <div className="divide-y divide-line">
         <OptionRow label={t("Rain starting soon")} hint={t("When rain or snow is about to start where you are, once per spell (15-minute forecast)")}>
           <select
@@ -309,7 +309,7 @@ function MoreAlertsPanel() {
           </OptionRow>
         )}
       </div>
-    </Panel>
+    </Section>
   );
 }
 
@@ -331,7 +331,7 @@ function PlacesPanel() {
   const savedHere = places.some((p) => Math.abs(p.lat - location.lat) < 0.01 && Math.abs(p.lon - location.lon) < 0.01);
 
   return (
-    <Panel
+    <Section
       title={t("Saved places")}
       subtitle={t("Warnings are checked for each place (up to {n})", { n: MAX_PLACES })}
       action={
@@ -347,7 +347,7 @@ function PlacesPanel() {
         <ul className="-mx-1 divide-y divide-line">
           {places.map((p) => (
             <li key={p.id} className="flex items-center gap-2 px-1 py-1.5">
-              <MapPin className="size-4 shrink-0 text-ink-3" aria-hidden />
+              <MapPin className="size-4 shrink-0 text-ink-2" aria-hidden />
               <button
                 type="button"
                 className="min-w-0 flex-1 truncate text-left text-sm text-ink hover:underline"
@@ -366,11 +366,11 @@ function PlacesPanel() {
 
       {!full && (
         <div className="mt-3">
-          <label htmlFor="place-search" className="label mb-1.5 block">
+          <label htmlFor="place-search" className="note mb-1.5 block">
             {t("Add a place")}
           </label>
           <div className="relative">
-            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-3" aria-hidden />
+            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-2" aria-hidden />
             <input id="place-search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("Search a city or town")} className={`${INPUT} pl-9`} autoComplete="off" />
           </div>
           {term.length >= 2 && (
@@ -380,7 +380,7 @@ function PlacesPanel() {
                   <Skeleton className="h-5 w-40" />
                 </li>
               )}
-              {results.data?.length === 0 && <li className="px-3 py-2 text-xs text-ink-3">{t("No places match “{term}”.", { term })}</li>}
+              {results.data?.length === 0 && <li className="px-3 py-2 note">{t("No places match “{term}”.", { term })}</li>}
               {results.data?.map((r) => {
                 const name = [r.name, r.countryCode === "US" ? r.region : r.country].filter(Boolean).join(", ");
                 return (
@@ -393,7 +393,7 @@ function PlacesPanel() {
                         setQ("");
                       }}
                     >
-                      <Plus className="size-4 shrink-0 text-ink-3" aria-hidden />
+                      <Plus className="size-4 shrink-0 text-ink-2" aria-hidden />
                       <span className="truncate">{name}</span>
                     </button>
                   </li>
@@ -403,7 +403,7 @@ function PlacesPanel() {
           )}
         </div>
       )}
-    </Panel>
+    </Section>
   );
 }
 
@@ -437,20 +437,20 @@ function RulesPanel() {
   const unit = unitLabel(def.kind, units);
 
   return (
-    <Panel title={t("Custom alerts")} subtitle={t("Get notified when a forecast crosses your threshold, once a day per alert")}>
+    <Section title={t("Custom alerts")} subtitle={t("Get notified when a forecast crosses your threshold, once a day per alert")}>
       {rules.length === 0 ? (
-        <p className="text-sm text-ink-3">{t("For example: wind at flight altitude below 15 mph, or bite index above 70.")}</p>
+        <p className="text-sm text-ink-2">{t("For example: wind at flight altitude below 15 mph, or bite index above 70.")}</p>
       ) : (
         <ul className="-mx-1 divide-y divide-line">
           {rules.map((r) => (
             <li key={r.id} className="flex items-center gap-2 px-1 py-2">
               <div className="min-w-0 flex-1">
-                <p className={`truncate text-sm ${r.enabled ? "text-ink" : "text-ink-3"}`}>{describeRule(r.metric, r.op, r.value, units, t)}</p>
-                <p className="truncate text-xs text-ink-3">
+                <p className={`truncate text-sm ${r.enabled ? "text-ink" : "text-ink-2"}`}>{describeRule(r.metric, r.op, r.value, units, t)}</p>
+                <p className="truncate note">
                   {t("{place}, next {n} h", { place: placeName(r.placeId), n: r.hours })}
                 </p>
               </div>
-              <label className="flex shrink-0 items-center gap-1.5 text-xs text-ink-3">
+              <label className="flex shrink-0 items-center gap-1.5 note">
                 <input type="checkbox" checked={r.enabled} onChange={(e) => updateRule(r.id, { enabled: e.target.checked })} className="size-4 accent-[var(--color-accent)]" />
                 {t("On")}
               </label>
@@ -472,7 +472,7 @@ function RulesPanel() {
           }}
         >
           <label className="col-span-2 sm:col-span-1">
-            <span className="label mb-1.5 block">{t("When")}</span>
+            <span className="note mb-1.5 block">{t("When")}</span>
             <select value={metric} onChange={(e) => pickMetric(e.target.value as RuleMetric)} className={INPUT}>
               {GROUPS.map((g) => (
                 <optgroup key={g} label={t(g)}>
@@ -486,18 +486,18 @@ function RulesPanel() {
             </select>
           </label>
           <label>
-            <span className="label mb-1.5 block">{t("Is")}</span>
+            <span className="note mb-1.5 block">{t("Is")}</span>
             <select value={op} onChange={(e) => setOp(e.target.value as RuleOp)} className={INPUT}>
               <option value="above">{t("Above")}</option>
               <option value="below">{t("Below")}</option>
             </select>
           </label>
           <label>
-            <span className="label mb-1.5 block">{unit ? t("Value ({unit})", { unit }) : t("Value")}</span>
+            <span className="note mb-1.5 block">{unit ? t("Value ({unit})", { unit }) : t("Value")}</span>
             <input type="number" inputMode="decimal" step="any" value={value} onChange={(e) => setValue(e.target.value)} className={INPUT} aria-invalid={!valid} />
           </label>
           <label className="col-span-2 sm:col-span-1">
-            <span className="label mb-1.5 block">{t("At")}</span>
+            <span className="note mb-1.5 block">{t("At")}</span>
             <select value={placeId} onChange={(e) => setPlaceId(e.target.value)} className={INPUT}>
               <option value={CURRENT_PLACE_ID}>{t("Selected location")}</option>
               {places.map((p) => (
@@ -508,7 +508,7 @@ function RulesPanel() {
             </select>
           </label>
           <label>
-            <span className="label mb-1.5 block">{t("Within")}</span>
+            <span className="note mb-1.5 block">{t("Within")}</span>
             <select value={hours} onChange={(e) => setHours(Number(e.target.value))} className={INPUT}>
               {WINDOWS.map((h) => (
                 <option key={h} value={h}>
@@ -525,7 +525,7 @@ function RulesPanel() {
           </div>
         </form>
       )}
-    </Panel>
+    </Section>
   );
 }
 
@@ -535,12 +535,12 @@ export function AlertsSettings() {
   const t = useT();
   if (!hydrated) return <Skeleton className="h-64 w-full" />;
   return (
-    <div className="space-y-4">
+    <Sections>
       <NotificationsPanel />
       <MoreAlertsPanel />
       <PlacesPanel />
       <RulesPanel />
-      <p className="text-xs text-ink-3">{t("Places and alerts are stored on this device only. Notifications can be late or missed; always follow official warnings.")}</p>
-    </div>
+      <p className="page-section note pt-4">{t("Places and alerts are stored on this device only. Notifications can be late or missed; always follow official warnings.")}</p>
+    </Sections>
   );
 }

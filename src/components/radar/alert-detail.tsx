@@ -7,7 +7,9 @@ import type { WeatherAlert } from "@/lib/api/types";
 import { eventName } from "@/lib/i18n/nws-events";
 import { useT } from "@/lib/i18n/use-t";
 import { stormEta } from "@/lib/science/storm-motion";
-import { PATH_EVENTS, PATH_MINUTES } from "@/lib/storm-path";
+import { haversineKm } from "@/lib/geo";
+import type { Place } from "@/lib/opening";
+import { PATH_EVENTS, PATH_MINUTES, type PathTown } from "@/lib/storm-path";
 import { cn } from "@/lib/utils";
 import { clockIn, issuedIn, untilIn } from "@/lib/weather/view";
 import { useAppStore } from "@/store/app-store";
@@ -19,6 +21,9 @@ import { isSpotterSource, type AlertReports } from "@/lib/alert-reports";
 import { placeName, reportMagnitude, reportTitle, sourceLabel } from "@/lib/feeds/storm-parse";
 import { useFormat } from "@/hooks/use-format";
 import { timeAgo } from "@/lib/time";
+
+/** The selected place among the towns in the path: by its name, or right beside it. */
+const isPlace = (town: PathTown, place: Place) => town.name === place.name.split(",")[0]!.trim() || haversineKm(town, place) < 3;
 
 const sentence = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -36,17 +41,24 @@ function Fact({ label, children }: { label: string; children: React.ReactNode })
  * it (map overlay on desktop, inside the bottom sheet on phones).
  * `onClose` renders a close button in the title row; `hideTitle` drops the
  * swatch and event name when the surrounding header already shows them.
+ * `whole` is for reading it in a dialog of its own (opening/warning-sheets),
+ * which has the title: all of the text at once, the area it covers, and no
+ * second dialog role.
  */
 export function AlertDetail({
   alert: given,
   now,
   onClose,
   hideTitle = false,
+  whole = false,
   className,
   timeZone,
   reports,
+  tracked = false,
 }: {
   alert: WeatherAlert;
+  /** The page's storm tracking has a time for this storm (lib/opening-tracks `hasTrackedTime`): no second one here. */
+  tracked?: boolean;
   /** NWS storm reports filed inside the warning (lib/alert-reports). */
   reports?: AlertReports;
   now: number;
@@ -54,6 +66,7 @@ export function AlertDetail({
   timeZone: string | undefined;
   onClose?: () => void;
   hideTitle?: boolean;
+  whole?: boolean;
   className?: string;
 }) {
   const t = useT();
@@ -61,13 +74,15 @@ export function AlertDetail({
   // Hazard-map alerts arrive without their text: fetch it now.
   const { alert: a, loading, failed } = useFullAlert(given);
   const link = productLink(a);
-  const [expanded, setExpanded] = useState(false);
+  const [open, setExpanded] = useState(false);
+  const expanded = whole || open;
   const textId = useId();
   // As the banner does: no guessing further ahead than the warning is about.
-  const reach = a.motion && PATH_EVENTS.has(a.event) ? stormEta(a.motion, loc, 15, now) : null;
+  const reach = a.motion && !tracked && PATH_EVENTS.has(a.event) ? stormEta(a.motion, loc, 15, now) : null;
   const eta = reach != null && reach <= PATH_MINUTES ? reach : null;
   // Towns the storm reaches in the next hour, from the map's storm path layer (empty when tracks are off).
-  const path = useStormPathStore((s) => s.towns[a.id]);
+  const towns = useStormPathStore((s) => s.towns[a.id]);
+  const path = tracked ? towns?.filter((town) => !isPlace(town, loc)) : towns;
   const event = eventName(t.lang, a.event);
   const hasFacts = !!(a.hazards.maxHail || a.hazards.maxWind || a.hazards.tornado || a.motion);
   // "Observed" repeats the Tornado fact below.
@@ -82,7 +97,7 @@ export function AlertDetail({
   );
 
   return (
-    <div className={cn("min-w-0", className)} role="dialog" aria-label={event}>
+    <div className={cn("min-w-0", className)} {...(!whole && { role: "dialog", "aria-label": event })}>
       {hideTitle ? (
         <div>{issued}</div>
       ) : (
@@ -109,9 +124,12 @@ export function AlertDetail({
       )}
 
       {eta != null && (
-        <div className="mt-3 flex items-baseline justify-between gap-3 border-t border-line pt-3">
-          <span className="label min-w-0">{t("Projected arrival at {place}", { place: loc.name })}</span>
-          <span className="shrink-0 text-lg leading-6 font-semibold text-ink tabular">~{Math.round(eta)} min</span>
+        <div className="mt-3 border-t border-line pt-3">
+          <div className="flex items-baseline justify-between gap-3">
+            <span className="label min-w-0">{t("Projected arrival at {place}", { place: loc.name })}</span>
+            <span className="shrink-0 text-lg leading-6 font-semibold text-ink tabular">~{Math.round(eta)} min</span>
+          </div>
+          <p className="mt-0.5 text-xs text-ink-2">{t("Our estimate from the storm's motion in the warning.")}</p>
         </div>
       )}
 
@@ -153,7 +171,7 @@ export function AlertDetail({
           </p>
         )}
         {a.headline && a.source !== "spotter" && <p className="text-sm font-medium text-ink">{a.headline}</p>}
-        {a.areaDesc && a.source && a.source !== "nws" && <p className="mt-1 text-xs text-ink-3">{a.areaDesc}</p>}
+        {a.areaDesc && (whole || (a.source && a.source !== "nws")) && <p className="mt-1 text-xs text-ink-3">{a.areaDesc}</p>}
         {loading && <p className="mt-2 text-[13px] text-ink-3">{t("Loading the full text…")}</p>}
         {failed && <p className="mt-2 text-[13px] text-caution">{t("Couldn't load the full text right now.")}</p>}
         <div id={textId}>
@@ -174,17 +192,19 @@ export function AlertDetail({
             </div>
           )}
         </div>
-        <button
-          type="button"
-          onClick={() => setExpanded((e) => !e)}
-          aria-expanded={expanded}
-          aria-controls={textId}
-          className="mt-2 inline-flex items-center text-[13px] font-medium text-accent hover:underline pointer-coarse:min-h-11"
-        >
-          {expanded ? t("Show less") : a.instruction ? t("Full text and safety instructions") : t("Full text")}
-        </button>
+        {!whole && (
+          <button
+            type="button"
+            onClick={() => setExpanded((e) => !e)}
+            aria-expanded={expanded}
+            aria-controls={textId}
+            className="mt-2 inline-flex items-center text-[13px] font-medium text-[color-mix(in_srgb,var(--color-accent)_70%,var(--color-ink))] hover:underline pointer-coarse:min-h-11"
+          >
+            {expanded ? t("Show less") : a.instruction ? t("Full text and safety instructions") : t("Full text")}
+          </button>
+        )}
         {link && (
-          <a href={link} target="_blank" rel="noopener noreferrer" className="mt-1 block text-[13px] font-medium text-accent hover:underline pointer-coarse:min-h-11">
+          <a href={link} target="_blank" rel="noopener noreferrer" className="mt-1 block text-[13px] font-medium text-[color-mix(in_srgb,var(--color-accent)_70%,var(--color-ink))] hover:underline pointer-coarse:min-h-11">
             {t("Open the product on {site}", { site: new URL(link).hostname.replace(/^www\./, "") })} ↗
           </a>
         )}
@@ -223,7 +243,7 @@ function SpotterReports({ r, now }: { r: AlertReports; now: number }) {
                 <span className="min-w-0">
                   <span className="font-medium text-ink">{t(reportTitle(x.typeText))}</span>
                   {v && <span className="text-ink-2"> · {v}</span>}
-                  <span className="block truncate text-xs text-ink-3">
+                  <span className="block text-xs text-ink-3">
                     {[placeName(x.place), x.source ? t(sourceLabel(x.source)) : null].filter(Boolean).join(" · ")}
                     {isSpotterSource(x.source) ? " ✓" : ""}
                   </span>

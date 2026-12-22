@@ -45,15 +45,15 @@ export function StormToolsPanel({
       {motion && (
         <div className="grid grid-cols-3 gap-1.5">
           <div className="rounded-[4px] bg-surface-2 px-2 py-1">
-            <div className="text-[10px] text-ink-3">{t("From")}</div>
+            <div className="text-[10px] text-ink-2">{t("From")}</div>
             <div className="font-mono">{String(Math.round(motionFrom(motion))).padStart(3, "0")}°</div>
           </div>
           <div className="rounded-[4px] bg-surface-2 px-2 py-1">
-            <div className="text-[10px] text-ink-3">{t("Speed")}</div>
+            <div className="text-[10px] text-ink-2">{t("Speed")}</div>
             <div className="font-mono">{Math.round(motion.speedKt)} kt</div>
           </div>
           <div className="rounded-[4px] bg-surface-2 px-2 py-1">
-            <div className="text-[10px] text-ink-3">{t("As of")}</div>
+            <div className="text-[10px] text-ink-2">{t("As of")}</div>
             <div className="font-mono">{clockIn(timeZone, motion.origin.t, t.locale)}</div>
           </div>
         </div>
@@ -78,9 +78,9 @@ export function StormToolsPanel({
               })}
             </ul>
           ) : (
-            <p className="text-ink-3">{t("Nothing within two hours of the track.")}</p>
+            <p className="text-ink-2">{t("Nothing within two hours of the track.")}</p>
           )}
-          <p className="mt-1 text-[10px] text-ink-3">{t("Yellow: inside the ±20° fan (likely path). Use the TOA tool to add points.")}</p>
+          <p className="mt-1 text-[10px] text-ink-2">{t("Yellow: inside the ±20° fan (likely path). Use the TOA tool to add points.")}</p>
         </div>
       )}
       <div className="flex flex-wrap gap-2">

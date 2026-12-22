@@ -3,6 +3,7 @@
 import { X } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
+import { useDialogFocus } from "@/hooks/use-dialog-focus";
 import { useT } from "@/lib/i18n/use-t";
 import type { TourStep } from "@/lib/pro/guide";
 import { Button, IconButton } from "../ui/button";
@@ -58,9 +59,12 @@ export function ProTour({ steps, onClose }: { steps: readonly TourStep[]; onClos
   const [i, setI] = useState(0);
   const step = steps[Math.min(i, steps.length - 1)]!;
   const nums = useTargetBox(step.target);
+  const card = useRef<HTMLDivElement>(null);
   const next = useRef<HTMLButtonElement>(null);
   const last = i >= steps.length - 1;
 
+  // Before the effect that focuses the Next button, so it still sees what opened the tour.
+  useDialogFocus(card);
   // The workspace's own keys (Space, ←, →) mustn't move the loop underneath.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -87,12 +91,12 @@ export function ProTour({ steps, onClose }: { steps: readonly TourStep[]; onClos
   const w = Math.min(CARD_W, vw - 2 * EDGE);
   const clampX = (x: number) => Math.max(EDGE, Math.min(vw - w - EDGE, x));
 
-  let card: React.CSSProperties = { left: (vw - w) / 2, top: "50%", transform: "translateY(-50%)", width: w };
+  let place: React.CSSProperties = { left: (vw - w) / 2, top: "50%", transform: "translateY(-50%)", width: w };
   if (box) {
-    if (vh - (box.y + box.h) >= CARD_ROOM + GAP) card = { left: clampX(box.x), top: box.y + box.h + GAP, width: w };
-    else if (box.y >= CARD_ROOM + GAP) card = { left: clampX(box.x), bottom: vh - box.y + GAP, width: w };
-    else if (box.x >= w + GAP + EDGE) card = { left: box.x - w - GAP, top: "50%", transform: "translateY(-50%)", width: w };
-    else if (vw - (box.x + box.w) >= w + GAP + EDGE) card = { left: box.x + box.w + GAP, top: "50%", transform: "translateY(-50%)", width: w };
+    if (vh - (box.y + box.h) >= CARD_ROOM + GAP) place = { left: clampX(box.x), top: box.y + box.h + GAP, width: w };
+    else if (box.y >= CARD_ROOM + GAP) place = { left: clampX(box.x), bottom: vh - box.y + GAP, width: w };
+    else if (box.x >= w + GAP + EDGE) place = { left: box.x - w - GAP, top: "50%", transform: "translateY(-50%)", width: w };
+    else if (vw - (box.x + box.w) >= w + GAP + EDGE) place = { left: box.x + box.w + GAP, top: "50%", transform: "translateY(-50%)", width: w };
   }
 
   return createPortal(
@@ -107,11 +111,12 @@ export function ProTour({ steps, onClose }: { steps: readonly TourStep[]; onClos
         />
       )}
       <div
+        ref={card}
         role="dialog"
         aria-modal="true"
         aria-labelledby="pro-tour-title"
         className="absolute rounded-[var(--radius-control)] border border-line-strong bg-surface-1 p-3.5 shadow-2xl"
-        style={card}
+        style={place}
       >
         <div className="flex items-start gap-2">
           <h2 id="pro-tour-title" className="flex-1 text-[14px] font-semibold text-ink">
@@ -123,7 +128,7 @@ export function ProTour({ steps, onClose }: { steps: readonly TourStep[]; onClos
         </div>
         <p className="mt-1.5 text-[12.5px] leading-relaxed text-ink-2">{t(step.body)}</p>
         <div className="mt-3 flex items-center gap-2">
-          <span className="flex-1 text-[11px] text-ink-3 tabular-nums">{t("Step {n} of {total}", { n: i + 1, total: steps.length })}</span>
+          <span className="flex-1 text-[11px] text-ink-2 tabular-nums">{t("Step {n} of {total}", { n: i + 1, total: steps.length })}</span>
           {i > 0 && (
             <Button size="sm" onClick={() => setI(i - 1)}>
               {t("Back")}

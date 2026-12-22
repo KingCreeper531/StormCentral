@@ -7,16 +7,18 @@ import { useEffect, useMemo, useState } from "react";
 import { useNow } from "@/hooks/use-now";
 import { getJson } from "@/lib/api/http";
 import { boltsFromFile, flashesBbox, flashesUrl, LIGHTNING_ATTRIBUTION, LIGHTNING_REFRESH_MS, lightningTileUrl, type Bbox, type LightningFile } from "@/lib/radar/lightning";
+import type { MarkColors } from "@/lib/map-mark-colors";
 import { mapAlive, SLOTS, useMapContext } from "../map-view";
 import { useGeoJsonLayers } from "./use-geojson-source";
+import { useMarkColors } from "./use-mark-colors";
 
 const SRC = "lightning";
 const ICON = "lightning-bolt";
 const DENSITY_SRC = "lightning-density";
 const slotNow = () => Math.floor(Date.now() / LIGHTNING_REFRESH_MS);
 
-/** The lightning bolt: plain white with a black outline, drawn at 2× so it stays crisp. */
-function boltImage(): ImageData | null {
+/** The lightning bolt: the theme's light mark colour in a dark outline, drawn at 2× so it stays crisp. */
+function boltImage({ frame, ink }: MarkColors): ImageData | null {
   const ratio = 2;
   // Room for the outline around the 14×20 bolt.
   const pad = 1.5;
@@ -34,9 +36,9 @@ function boltImage(): ImageData | null {
   g.lineJoin = "round";
   // Stroked under the fill, so 1.5 px of the 3 px line shows outside it.
   g.lineWidth = 3 * ratio;
-  g.strokeStyle = "#000";
+  g.strokeStyle = frame;
   g.stroke();
-  g.fillStyle = "#fff";
+  g.fillStyle = ink;
   g.fill();
   return g.getImageData(0, 0, w, h);
 }
@@ -106,7 +108,7 @@ function DensityGrid({ opacity }: { opacity: number }) {
 }
 
 /**
- * Lightning: a plain white bolt with a black outline for each GOES GLM flash
+ * Lightning: a white bolt with a dark outline for each GOES GLM flash
  * of the last 15 minutes (dense storms thin out: bolts don't overlap, the
  * newest win). If the flashes can't be had, NOAA nowCOAST's strike-density
  * squares instead.
@@ -118,12 +120,14 @@ export function LightningLayer({ opacity = 1 }: { opacity?: number }) {
   // Ages tick on between fetches, so bolts leave the 15 minutes on time.
   const now = useNow(30_000);
 
-  // Register the bolt before the layers below are added (effects run in order).
+  // Register the bolt before the layers below are added (effects run in order), and draw it again in a new theme's colours.
+  const colors = useMarkColors();
   useEffect(() => {
-    if (!mapAlive(map) || map.hasImage(ICON)) return;
-    const img = boltImage();
-    if (img) map.addImage(ICON, img, { pixelRatio: 2 });
-  }, [map]);
+    const img = mapAlive(map) ? boltImage(colors) : null;
+    if (!img || !mapAlive(map)) return;
+    if (map.hasImage(ICON)) map.updateImage(ICON, img);
+    else map.addImage(ICON, img, { pixelRatio: 2 });
+  }, [map, colors]);
 
   const data = useMemo<FeatureCollection>(() => {
     const bolts = !useDensity && glm.data ? boltsFromFile(glm.data, now) : [];

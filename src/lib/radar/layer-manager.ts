@@ -77,6 +77,8 @@ export interface BufferStatus {
   ready: boolean[];
   loaded: number;
   total: number;
+  /** Whether any scan's picture is in: false once those that finished only failed, null while there's no telling (or nothing to load here). */
+  pictures: boolean | null;
 }
 
 export interface LayerManagerOptions {
@@ -116,6 +118,9 @@ export class RadarLayerManager {
   /** The frames that may load tiles, and since when. The others are hidden: hidden layers request none. */
   private readonly buffering = new Map<string, number>();
   private slowTimer: ReturnType<typeof setTimeout> | null = null;
+  /** The frames with at least one tile in, and those with one that failed (MapLibre calls both loaded). */
+  private readonly pictured = new Set<string>();
+  private readonly failed = new Set<string>();
   /** Decoded frames (`RadarFrame.sweep`) all draw through one GPU layer; it shows one at a time. */
   private sweeps: SweepLayer | null = null;
 
@@ -320,6 +325,8 @@ export class RadarLayerManager {
     const layerId = LAYER_PREFIX + id;
     const sourceId = SOURCE_PREFIX + id;
     this.buffering.delete(id);
+    this.pictured.delete(id);
+    this.failed.delete(id);
     if (this.map.getLayer(layerId)) this.map.removeLayer(layerId);
     if (this.map.getSource(sourceId)) this.map.removeSource(sourceId);
   }
@@ -369,7 +376,11 @@ export class RadarLayerManager {
     }, RESUME_MS);
   };
 
-  private readonly onData = () => this.scheduleStatus();
+  private readonly onData = (e: unknown) => {
+    const { sourceId, tile } = (e ?? {}) as { sourceId?: string; tile?: unknown };
+    if (tile && sourceId?.startsWith(SOURCE_PREFIX)) this.pictured.add(sourceId.slice(SOURCE_PREFIX.length));
+    this.scheduleStatus();
+  };
 
   private readonly onIdle = () => {
     if (this.destroyed) return;
@@ -377,12 +388,21 @@ export class RadarLayerManager {
     this.scheduleStatus();
   };
 
-  /** Tile 404s (e.g. outside coverage) are expected; don't spam the console. */
+  /** Tiles that can't be fetched are expected (offline, a busy server); don't spam the console. (404s, outside coverage, don't come here.) */
   private readonly onError = (e: unknown) => {
     const sourceId = (e as { sourceId?: string } | undefined)?.sourceId;
-    if (sourceId?.startsWith(SOURCE_PREFIX)) this.scheduleStatus();
-    else console.error((e as { error?: unknown })?.error ?? e);
+    if (sourceId?.startsWith(SOURCE_PREFIX)) {
+      this.failed.add(sourceId.slice(SOURCE_PREFIX.length));
+      this.scheduleStatus();
+    } else console.error((e as { error?: unknown })?.error ?? e);
   };
+
+  private hasPictures(ready: readonly boolean[]): boolean | null {
+    const scans = this.frames.filter((f) => !f.forecast);
+    if (scans.some((f) => f.sweep || this.pictured.has(f.id))) return true;
+    const done = scans.filter((f) => ready[this.frames.indexOf(f)]);
+    return done.length > 0 && done.every((f) => this.failed.has(f.id)) ? false : null;
+  }
 
   private scheduleStatus() {
     if (this.scheduled || this.destroyed) return;
@@ -392,10 +412,11 @@ export class RadarLayerManager {
       if (this.destroyed) return;
       const ready = this.frames.map((f) => this.frameLoaded(f));
       this.buffer();
-      const key = ready.map((r) => (r ? 1 : 0)).join("") + this.frames.map((f) => f.id).join("|");
+      const pictures = this.hasPictures(ready);
+      const key = `${pictures}${ready.map((r) => (r ? 1 : 0)).join("")}${this.frames.map((f) => f.id).join("|")}`;
       if (key === this.lastStatusKey) return;
       this.lastStatusKey = key;
-      this.opts.onStatus?.({ ready, loaded: ready.filter(Boolean).length, total: ready.length });
+      this.opts.onStatus?.({ ready, loaded: ready.filter(Boolean).length, total: ready.length, pictures });
     };
     (this.opts.schedule ?? ((fn) => requestAnimationFrame(fn)))(run);
   }

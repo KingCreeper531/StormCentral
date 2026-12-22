@@ -58,6 +58,7 @@ export const PRO: Record<string, string> = {
     "Cada punto conserva su valor más alto durante el bucle (el más fuerte en cualquier sentido para la velocidad y el NROT), así la rotación y los núcleos de granizo dejan rastro. Vuelve a empezar al cambiar la estación, el producto o el ángulo.",
   max: "máx.",
   "Storm cells' average": "Promedio de las celdas de tormenta",
+  "Storm cells": "Celdas de tormenta",
   "Selected warning": "Aviso seleccionado",
   "Typed in": "Escrito a mano",
   "From (°)": "Desde (°)",

@@ -7,7 +7,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useId, useState, useSyncExternalStore } from "react";
 import { qk } from "@/hooks/queries";
 import { useT } from "@/lib/i18n/use-t";
-import { Button } from "../ui/button";
+import { Button, TEXT_LINK } from "../ui/button";
+import { PAGE_TITLE } from "../ui/section";
 import { errorText } from "./moderation";
 
 /** Only same-site paths are allowed as post-login redirects (control characters and backslashes can turn a path into another host). */
@@ -23,21 +24,21 @@ function safeNext(next: string | null) {
 
 /** DESIGN.md input recipe; 16 px text on touch devices so iOS doesn't zoom on focus. */
 export const INPUT =
-  "h-9 w-full rounded-[var(--radius-control)] border border-line bg-surface-2 px-3 text-sm text-ink outline-none placeholder:text-ink-3 focus:border-accent pointer-coarse:h-11 pointer-coarse:text-base";
+  "h-9 w-full rounded-[var(--radius-control)] border border-line bg-surface-2 px-3 text-sm text-ink outline-none focus:border-accent pointer-coarse:h-11 pointer-coarse:text-base";
 
 export function Field({ id, label, hint, optional, children }: { id: string; label: string; hint?: string; optional?: boolean; children: React.ReactNode }) {
   const t = useT();
   return (
     <div>
       <div className="mb-1.5 flex items-baseline justify-between gap-3">
-        <label htmlFor={id} className="text-[13px] font-medium text-ink-2">
+        <label htmlFor={id} className="text-sm font-medium text-ink-2">
           {label}
         </label>
-        {optional && <span className="label">{t("Optional")}</span>}
+        {optional && <span className="note">{t("Optional")}</span>}
       </div>
       {children}
       {hint && (
-        <p id={`${id}-hint`} className="label mt-1.5">
+        <p id={`${id}-hint`} className="note mt-1.5">
           {hint}
         </p>
       )}
@@ -57,7 +58,7 @@ function ServerNote() {
   if (!host) return null;
   const local = /^(127\.0\.0\.1|localhost)(:\d+)?$/.test(host);
   return (
-    <p className="label mt-4">
+    <p className="note mt-4">
       {local
         ? t("Accounts on this server are stored only on this computer. Update the app to use the shared spotter network.")
         : t("Account server: {host}", { host })}
@@ -104,9 +105,9 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
   const login = mode === "login";
 
   return (
-    <div className="surface mx-auto w-full max-w-[400px] p-5 sm:mt-6 sm:p-6">
-      <h1 className="text-xl font-semibold text-ink">{login ? t("Sign in") : t("Create an account")}</h1>
-      <p className="mt-1 text-sm text-ink-2">
+    <div className="page-section mx-auto w-full max-w-[400px] pt-0 sm:mt-6">
+      <h1 className={PAGE_TITLE}>{login ? t("Sign in") : t("Create an account")}</h1>
+      <p className="mt-1.5 text-[0.90625rem] leading-[1.3125rem] text-ink-2">
         {login
           ? t("Post weather reports and confirm observations from other spotters.")
           : t("An account lets you post weather reports and confirm other spotters' observations.")}
@@ -167,15 +168,15 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
             <Field id={id("password")} label={t("Password")}>
               <input id={id("password")} name="password" type="password" required autoComplete="current-password" className={INPUT} />
             </Field>
-            <p className="-mt-2 text-right text-[13px]">
-              <Link href="/forgot-password" className="text-ink-2 hover:text-ink hover:underline">
+            <p className="-mt-3 text-right">
+              <Link href="/forgot-password" className={TEXT_LINK}>
                 {t("Forgot your password?")}
               </Link>
             </p>
           </>
         )}
         {error && (
-          <p role="alert" className="rounded-[var(--radius-control)] border border-nogo/30 bg-nogo/10 px-3 py-2 text-xs text-ink-2">
+          <p role="alert" className="rounded-[var(--radius-control)] border border-nogo/30 bg-nogo/10 px-3 py-2 note">
             {errorText(t, error)}
           </p>
         )}
@@ -186,18 +187,18 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
       </form>
 
       <ServerNote />
-      <p className="mt-5 border-t border-line pt-4 text-[13px] text-ink-3">
+      <p className="mt-5 border-t border-line pt-4 note">
         {login ? (
           <>
             {t("No account yet?")}{" "}
-            <Link href={`/register?next=${encodeURIComponent(next)}`} className="font-medium text-accent hover:underline">
+            <Link href={`/register?next=${encodeURIComponent(next)}`} className="font-semibold text-accent hover:underline">
               {t("Create an account")}
             </Link>
           </>
         ) : (
           <>
             {t("Already have an account?")}{" "}
-            <Link href={`/login?next=${encodeURIComponent(next)}`} className="font-medium text-accent hover:underline">
+            <Link href={`/login?next=${encodeURIComponent(next)}`} className="font-semibold text-accent hover:underline">
               {t("Sign in")}
             </Link>
           </>

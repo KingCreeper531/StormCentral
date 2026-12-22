@@ -93,7 +93,7 @@ export function ReadoutHud({ site }: { site: RadarSite | null }) {
   return (
     <div data-tour="readout" className="flex min-h-9 flex-wrap items-center gap-x-4 gap-y-1 border-t border-line bg-canvas/95 px-3 py-1.5 font-mono text-[11px] text-ink-2 tabular-nums">
       {!cursor ? (
-        <span className="font-sans text-ink-3">{t("Move the pointer over a panel (or tap) to sample every panel at that spot.")}</span>
+        <span className="font-sans text-ink-2">{t("Move the pointer over a panel (or tap) to sample every panel at that spot.")}</span>
       ) : (
         <>
           <span className="text-ink">
@@ -108,7 +108,7 @@ export function ReadoutHud({ site }: { site: RadarSite | null }) {
           <span className="hidden h-4 w-px bg-line sm:block" aria-hidden />
           {values.map((v) => (
             <span key={v.label}>
-              <span className="text-ink-3">{v.label}</span> <span className="text-ink">{v.text}</span>
+              <span className="text-ink-2">{v.label}</span> <span className="text-ink">{v.text}</span>
             </span>
           ))}
           {model && (

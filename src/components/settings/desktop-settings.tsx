@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { Panel } from "@/components/ui/panel";
+import { Section } from "@/components/ui/section";
 import { Skeleton, Toggle } from "@/components/ui/misc";
 import { useT } from "@/lib/i18n/use-t";
 import { desktopBridge, type DesktopSettings as Settings } from "@/lib/native/desktop";
@@ -56,7 +56,7 @@ export function DesktopSettings() {
   const mac = bridge.platform === "darwin";
 
   return (
-    <Panel title={t("Desktop app")}>
+    <Section title={t("Desktop app")}>
       {settings ? (
         <div className="divide-y divide-line">
           <Toggle
@@ -77,17 +77,17 @@ export function DesktopSettings() {
         )
       )}
       {settings?.closeToTray && (
-        <p className="mt-2 text-xs text-ink-3">
+        <p className="mt-2 note">
           {mac
             ? t("With the window closed, Storm Central keeps checking for warnings. Quit from the menu bar icon or with ⌘Q.")
             : t("With the window closed, Storm Central keeps checking for warnings. Quit from the tray icon.")}
         </p>
       )}
       {error && (
-        <p role="alert" className="mt-2 text-xs text-ink-2">
+        <p role="alert" className="mt-2 note">
           {error === "save" ? t("Couldn't save that setting. Try again.") : t("Couldn't load the desktop app settings.")}
         </p>
       )}
-    </Panel>
+    </Section>
   );
 }

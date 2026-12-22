@@ -24,11 +24,16 @@ export function timeAgo(ms: number, now = Date.now(), t?: Translator): string {
   const locale = t?.locale;
   const s = Math.round((ms - now) / 1000);
   const abs = Math.abs(s);
+  // Half a unit rounds away from now, as the radar's time bar does, so one scan has one age on every page.
+  const whole = (unit: number) => Math.sign(s) * Math.round(abs / unit);
   const rtf = rtfFor(locale);
   if (!rtf) return new Date(ms).toLocaleString(locale);
   if (abs < 45) return (t ?? EN)("just now");
-  if (abs < 3600) return rtf.format(Math.round(s / 60), "minute");
-  if (abs < 86_400) return rtf.format(Math.round(s / 3600), "hour");
-  if (abs < 7 * 86_400) return rtf.format(Math.round(s / 86_400), "day");
+  if (abs < 3600) return rtf.format(whole(60), "minute");
+  if (abs < 86_400) return rtf.format(whole(3600), "hour");
+  if (abs < 7 * 86_400) return rtf.format(whole(86_400), "day");
   return new Date(ms).toLocaleDateString(locale, { month: "short", day: "numeric" });
 }
+
+/** The same inside a sentence, where the period of English "min." would read as its end: "Trusted spotter, 4 min ago". */
+export const agoInText = (ms: number, now?: number, t?: Translator): string => timeAgo(ms, now, t).replace(/\b(min|hr)\./, "$1");

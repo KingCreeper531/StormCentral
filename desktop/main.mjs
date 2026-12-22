@@ -102,6 +102,9 @@ function openExternal(url) {
 
 // ─── Static pages shown before the app loads ────────────────────────────────
 
+/** The app's dark frame colour (FRAME_COLOR in src/lib/theme.ts): the window while the page loads, and these pages. */
+const FRAME = "#101c34";
+
 const ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="56" height="56"><defs><radialGradient id="g" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#38bdf8"/><stop offset="1" stop-color="#0b1220"/></radialGradient></defs><rect width="64" height="64" rx="14" fill="#000"/><circle cx="32" cy="32" r="22" fill="url(#g)" opacity=".35"/><circle cx="32" cy="32" r="22" fill="none" stroke="#38bdf8" stroke-opacity=".5" stroke-width="1.5"/><circle cx="32" cy="32" r="14" fill="none" stroke="#38bdf8" stroke-opacity=".35" stroke-width="1.5"/><path d="M32 32 L49 18 A22 22 0 0 1 54 32 Z" fill="#38bdf8" opacity=".55"/><path d="M35 14 L26 34 h7 l-4 16 L41 28 h-7 z" fill="#fde047"/></svg>`;
 
 /** @param {string} body */
@@ -109,11 +112,11 @@ const page = (body) =>
   "data:text/html;charset=utf-8," +
   encodeURIComponent(`<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Storm Central</title>
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
-<style>html,body{height:100%;margin:0;background:#000;color:#a8acb3;font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+<style>html,body{height:100%;margin:0;background:${FRAME};color:#b1bed5;font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
 main{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:0 24px}
-h1{margin:0;font-size:15px;font-weight:600;color:#ececed}p{margin:0;max-width:420px}
-a{display:inline-block;margin-top:6px;padding:7px 14px;border:1px solid #25282d;border-radius:6px;background:#16181b;color:#ececed;text-decoration:none}
-a:hover{background:#1f2226}</style></head><body><main>${ICON}${body}</main></body></html>`);
+h1{margin:0;font-size:15px;font-weight:600;color:#fff}p{margin:0;max-width:420px}
+a{display:inline-block;margin-top:6px;padding:7px 14px;border:1px solid #2b3c5e;border-radius:6px;background:#1d2d4e;color:#fff;text-decoration:none}
+a:hover{background:#2b3c5e}</style></head><body><main>${ICON}${body}</main></body></html>`);
 
 const SPLASH = page(`<p>Starting Storm Central…</p>`);
 
@@ -134,7 +137,7 @@ function createWindow({ hidden }) {
     minWidth: 360,
     minHeight: 560,
     show: false,
-    backgroundColor: "#000000",
+    backgroundColor: FRAME,
     title: "Storm Central",
     autoHideMenuBar: true,
     webPreferences: {
@@ -372,7 +375,7 @@ app.on("web-contents-created", (_e, contents) => {
           ...bounds,
           minWidth: 320,
           minHeight: 240,
-          backgroundColor: "#000000",
+          backgroundColor: "#0e0f11", // no frame in a pop-out: the dark page (--color-page in globals.css)
           title: "Storm Central",
           autoHideMenuBar: true,
           icon: appIcon(),
@@ -409,7 +412,7 @@ function showAbout() {
   const opts = /** @type {import("electron").MessageBoxOptions} */ ({
     type: "info",
     message: `Storm Central ${app.getVersion()}`,
-    detail: `Open-data weather, NEXRAD radar and a community spotter network.\n\nElectron ${process.versions.electron} · ${REMOTE_URL ? `Server: ${REMOTE_URL}` : "Local server"}\nData folder: ${app.getPath("userData")}`,
+    detail: `Open-data weather, NEXRAD radar and a community spotter network.\n\nElectron ${process.versions.electron}, ${REMOTE_URL ? `server: ${REMOTE_URL}` : "local server"}\nData folder: ${app.getPath("userData")}`,
   });
   void (win ? dialog.showMessageBox(win, opts) : dialog.showMessageBox(opts));
 }

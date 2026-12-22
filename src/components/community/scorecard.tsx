@@ -26,15 +26,15 @@ import { describeCode } from "@/lib/weather/wmo";
 import { useFormat } from "@/hooks/use-format";
 import { useNow } from "@/hooks/use-now";
 import { Meter } from "../ui/meter";
-import { EmptyState, ErrorNote, Skeleton, Stat } from "../ui/misc";
-import { Panel } from "../ui/panel";
+import { EmptyState, ErrorNote, Skeleton } from "../ui/misc";
+import { Figure, LEAD_FIGURE, Section, Sections } from "../ui/section";
 import { Segmented } from "../ui/segmented";
 
 /** Hit rates are a single magnitude series: one chart hue, never status colours. */
 const RATE_COLOR = "var(--color-series-1)";
 
-/** Chip recipe from DESIGN.md §5: hairline, 4 px corners, 11 px text. Colour only as a swatch. */
-const CHIP = "inline-flex items-center gap-1.5 rounded-[4px] border border-line px-1.5 py-px text-[11px] font-medium text-ink-2";
+/** Chip recipe from DESIGN.md §5: hairline, 4 px corners, small text. Colour only as a swatch. */
+const CHIP = "inline-flex items-center gap-1.5 rounded-[4px] border border-line px-1.5 py-px text-[0.78125rem] font-medium text-ink-2";
 const SEVERITY_SWATCH: (string | null)[] = [null, null, "var(--color-caution)", "var(--color-nogo)"];
 
 const pct = (rate: number | null) => (rate == null ? "—" : `${Math.round(rate * 100)}%`);
@@ -58,23 +58,23 @@ function Overall({ data }: { data: ScorecardSummary }) {
   const { overall } = data;
   const withoutData = overall.reports - overall.scored;
   return (
-    <Panel title={t("Overall")} subtitle={t("Last {n} days", { n: data.days })}>
+    <Section title={t("Overall")} subtitle={t("Last {n} days", { n: data.days })}>
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] sm:gap-6">
         <div className="min-w-0">
           <p className="flex items-baseline gap-1">
-            <span className="display-num text-5xl font-light tracking-tight text-ink tabular">{overall.hitRate == null ? "—" : Math.round(overall.hitRate * 100)}</span>
-            <span className="text-lg text-ink-3">%</span>
+            <span className={LEAD_FIGURE}>{overall.hitRate == null ? "—" : Math.round(overall.hitRate * 100)}</span>
+            <span className="text-lg text-ink-2">%</span>
           </p>
-          <p className="label mt-0.5">{t("Hit rate")}</p>
+          <p className="note mt-0.5">{t("Hit rate")}</p>
           <Meter value={(overall.hitRate ?? 0) * 100} color={RATE_COLOR} ticks={[25, 50, 75]} label={t("Overall hit rate")} className="mt-2" />
         </div>
         <div className="grid grid-cols-3 content-start gap-4">
-          <Stat label={t("Scored")} value={overall.scored} />
-          <Stat label={t("Hits")} value={overall.hits} />
-          <Stat label={t("Misses")} value={overall.scored - overall.hits} />
+          <Figure label={t("Scored")} value={overall.scored} />
+          <Figure label={t("Hits")} value={overall.hits} />
+          <Figure label={t("Misses")} value={overall.scored - overall.hits} />
         </div>
       </div>
-      <div className="mt-4 space-y-1.5 border-t border-line pt-3 text-xs leading-relaxed text-ink-3">
+      <div className="mt-4 space-y-1.5 border-t border-line pt-3 note">
         <p>
           {t(
             "Each report is checked against the forecast model's conditions at that place when it was posted. It counts as a hit when the model showed the reported weather, such as thunderstorms for hail or strong gusts for wind damage.",
@@ -92,7 +92,7 @@ function Overall({ data }: { data: ScorecardSummary }) {
           </p>
         )}
       </div>
-    </Panel>
+    </Section>
   );
 }
 
@@ -103,13 +103,13 @@ function CategoryRow({ c }: { c: CategoryScore }) {
   return (
     <li className="py-2.5">
       <div className="flex items-baseline justify-between gap-4">
-        <span className="flex min-w-0 items-center gap-2 text-[13px] font-medium text-ink">
+        <span className="flex min-w-0 items-center gap-2 text-sm font-medium text-ink">
           <Swatch color={cat.color} />
           <span className="truncate">{t(cat.label)}</span>
         </span>
-        <span className={cn("shrink-0 text-[13px] font-medium tabular", c.hitRate == null ? "text-ink-3" : "text-ink")}>{pct(c.hitRate)}</span>
+        <span className={cn("shrink-0 text-sm font-medium tabular", c.hitRate == null ? "text-ink-2" : "text-ink")}>{pct(c.hitRate)}</span>
       </div>
-      <div className="mt-0.5 flex items-baseline justify-between gap-4 text-xs text-ink-3">
+      <div className="mt-0.5 flex items-baseline justify-between gap-4 note">
         <span className="min-w-0 truncate">{t(HIT_RULE[c.category])}</span>
         <span className="shrink-0 tabular">{detail}</span>
       </div>
@@ -138,7 +138,7 @@ function MissRow({ m, now, fmt }: { m: ScorecardMiss; now: number; fmt: ReturnTy
     <li className="py-2.5">
       <div className="flex items-center justify-between gap-3">
         <span className="flex min-w-0 items-center gap-2">
-          <span className="flex min-w-0 items-center gap-2 text-[13px] font-medium text-ink">
+          <span className="flex min-w-0 items-center gap-2 text-sm font-medium text-ink">
             <Swatch color={cat.color} />
             <span className="truncate">{t(cat.label)}</span>
           </span>
@@ -147,18 +147,18 @@ function MissRow({ m, now, fmt }: { m: ScorecardMiss; now: number; fmt: ReturnTy
             {t(SEVERITY_LABELS[m.severity] ?? "")}
           </span>
         </span>
-        <time dateTime={new Date(m.createdAt).toISOString()} className="shrink-0 text-xs text-ink-3 tabular">
+        <time dateTime={new Date(m.createdAt).toISOString()} className="shrink-0 note tabular">
           {timeAgo(m.createdAt, now, t)}
         </time>
       </div>
-      <p className="mt-0.5 flex min-w-0 items-baseline gap-1.5 text-xs whitespace-nowrap text-ink-3">
+      <p className="mt-0.5 flex min-w-0 items-baseline gap-1.5 note whitespace-nowrap">
         <span className="min-w-0 truncate">{m.place || t("Unnamed place")}</span>
-        <Link href={`/u/${m.username}`} className="shrink-0 text-ink-2 hover:underline">
+        <Link href={`/u/${m.username}`} className="shrink-0 text-ink-2 hover:underline pointer-coarse:-my-3 pointer-coarse:py-3">
           @{m.username}
         </Link>
       </p>
-      <p className="mt-0.5 text-xs text-ink-2">
-        <span className="text-ink-3">{t("Model showed")} </span>
+      <p className="mt-0.5 note">
+        <span className="text-ink-2">{t("Model showed")} </span>
         {modelText(m.model, fmt, t)}
       </p>
     </li>
@@ -167,21 +167,21 @@ function MissRow({ m, now, fmt }: { m: ScorecardMiss; now: number; fmt: ReturnTy
 
 function LoadingState() {
   return (
-    <div className="space-y-4" aria-hidden>
-      <Panel>
+    <Sections aria-hidden>
+      <Section>
         <Skeleton className="h-3 w-24" />
         <Skeleton className="mt-4 h-12 w-32" />
         <Skeleton className="mt-3 h-1.5 w-full" />
-      </Panel>
-      <Panel>
+      </Section>
+      <Section>
         {Array.from({ length: 4 }, (_, i) => (
           <div key={i} className="space-y-2 py-2.5">
             <Skeleton className="h-3 w-2/5" />
             <Skeleton className="h-1.5 w-full" />
           </div>
         ))}
-      </Panel>
-    </div>
+      </Section>
+    </Sections>
   );
 }
 
@@ -196,47 +196,49 @@ export function Scorecard() {
   const enough = data != null && data.overall.scored >= MIN_SCORED;
 
   return (
-    <div className="space-y-4">
+    <>
       <Segmented<ScorecardWindow>
         ariaLabel={t("Time window")}
         value={days}
         onChange={setDays}
         stretch
-        className="sm:w-72"
+        className="mb-5 sm:w-72"
         options={SCORECARD_WINDOWS.map((d) => ({ value: d, label: t.plural(d, "{n} day", "{n} days") }))}
       />
 
       {q.isLoading && <LoadingState />}
       {q.error && !data && (
-        <Panel>
-          <ErrorNote error={q.error} what="the scorecard" />
-        </Panel>
+        <Sections>
+          <Section>
+            <ErrorNote error={q.error} what="the scorecard" />
+          </Section>
+        </Sections>
       )}
 
       {data && (
-        <div className={cn("space-y-4 transition-opacity", q.isPlaceholderData && "opacity-60")} aria-busy={q.isPlaceholderData}>
+        <Sections className={cn("transition-opacity", q.isPlaceholderData && "opacity-60")} aria-busy={q.isPlaceholderData}>
           {!enough ? (
-            <Panel>
-              <EmptyState icon={<BarChart3 className="size-5 text-ink-3" aria-hidden />} title={t("Not enough reports with forecast data yet")}>
+            <Section>
+              <EmptyState icon={<BarChart3 className="size-5 text-ink-2" aria-hidden />} title={t("Not enough reports with forecast data yet")}>
                 <p>
                   {t("The scorecard needs at least {min} scored reports in the last {n} days.", { min: MIN_SCORED, n: data.days })}
                   {data.days < 90 && ` ${t("Try a longer window.")}`}
                 </p>
               </EmptyState>
-            </Panel>
+            </Section>
           ) : (
             <>
               <Overall data={data} />
 
-              <Panel title={t("By report type")} subtitle={t("Share of scored reports where the model showed that weather")}>
+              <Section title={t("By report type")} subtitle={t("Share of scored reports where the model showed that weather")}>
                 <ul className="-my-2.5 divide-y divide-line">
                   {data.categories.map((c) => (
                     <CategoryRow key={c.category} c={c} />
                   ))}
                 </ul>
-              </Panel>
+              </Section>
 
-              <Panel title={t("Recent misses")} subtitle={t("Significant and dangerous reports the model didn't show")}>
+              <Section title={t("Recent misses")} subtitle={t("Significant and dangerous reports the model didn't show")}>
                 {data.misses.length ? (
                   <ul className="-my-2.5 divide-y divide-line">
                     {data.misses.map((m) => (
@@ -244,13 +246,13 @@ export function Scorecard() {
                     ))}
                   </ul>
                 ) : (
-                  <p className="text-[13px] text-ink-3">{t("No significant reports were missed in this window.")}</p>
+                  <p className="note">{t("No significant reports were missed in this window.")}</p>
                 )}
-              </Panel>
+              </Section>
             </>
           )}
-        </div>
+        </Sections>
       )}
-    </div>
+    </>
   );
 }

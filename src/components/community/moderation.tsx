@@ -146,7 +146,7 @@ export function ReportDialog({ type, id, onClose }: { type: FlagTarget; id: stri
               onChange={(e) => setDetails(e.target.value)}
               maxLength={500}
               rows={3}
-              className="mt-1 w-full resize-none rounded-[var(--radius-control)] border border-line bg-surface-2 px-3 py-2 text-sm text-ink outline-none placeholder:text-ink-3 focus:border-accent pointer-coarse:text-base"
+              className="mt-1 w-full resize-none rounded-[var(--radius-control)] border border-line bg-surface-2 px-3 py-2 text-sm text-ink outline-none focus:border-accent pointer-coarse:text-base"
               placeholder={t("Anything that helps the moderators understand")}
             />
           </label>

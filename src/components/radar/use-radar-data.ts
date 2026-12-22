@@ -1,0 +1,243 @@
+"use client";
+
+import type { Map as MlMap } from "maplibre-gl";
+import { useCallback, useMemo, useState } from "react";
+import { useChasers, useChaserStreams, useForecast, useLocalAlerts, useOutlook, useRadarProducts, useReportsInView, useStormCells, useStormReports, useTropical, useWebcams } from "@/hooks/queries";
+import { useAviationAdvisories, useAviationMetars } from "@/hooks/use-aviation";
+import { useMapAlerts } from "@/hooks/use-map-alerts";
+import { useBuoys, useWaveGrid } from "@/hooks/use-marine";
+import { useModelField } from "@/hooks/use-model-field";
+import { useNow } from "@/hooks/use-now";
+import type { RadarLoopOptions } from "@/hooks/use-radar-loop";
+import { alertsUnknown, inEffect } from "@/lib/alerts";
+import { reportsInAlert, type AlertReports } from "@/lib/alert-reports";
+import type { WeatherAlert } from "@/lib/api/types";
+import { liveFor, liveIndex, type LiveChaserStream } from "@/lib/chaser-streams";
+import { MAX_VIEW_POSTS } from "@/lib/community";
+import { distanceToGeometryKm, geometryContains, type BBox, type LatLon } from "@/lib/geo";
+import type { StormReport } from "@/lib/feeds/storm-reports";
+import { useT } from "@/lib/i18n/use-t";
+import { boxAround, holdsBox, nearbyReports } from "@/lib/nearby-reports";
+import { iemSiteId } from "@/lib/radar/frames";
+import { FAMILIES, familiesAvailable, resolveTilts, siteProducts } from "@/lib/radar/products";
+import { getSite, nearestSites } from "@/lib/radar/site-utils";
+import { useAppStore } from "@/store/app-store";
+import type { RankedAlert } from "./alert-list";
+
+/** Hours of storm reports on the map and in the lists. */
+export const LSR_HOURS = 6;
+
+/** What an archived moment doesn't have: only the national mosaic, warnings and storm reports go back. */
+const NOT_ARCHIVED = {
+  satellite: "off",
+  showOutlook: false,
+  showReports: false,
+  showCells: false,
+  showTropical: false,
+  showChasers: false,
+  showCams: false,
+  showBuoys: false,
+  showWaves: false,
+  showAviation: false,
+  showLightning: false,
+  showSites: false,
+  intlRadar: false,
+  modelField: "off",
+} as const;
+
+/** The storm reports inside a warning; a list of warnings asks for each one more than once. */
+function reportLookup(reports: StormReport[], now: number): (a: WeatherAlert) => AlertReports {
+  const cache = new Map<string, AlertReports>();
+  return (a) => {
+    let r = cache.get(a.id);
+    if (!r) cache.set(a.id, (r = reportsInAlert(a, reports, now)));
+    return r;
+  };
+}
+
+/** Posts this old are asked for again (useReportsInView). */
+const POSTS_MS = 2 * 60_000;
+
+/**
+ * The spotters' posts in view, and the ones near the place: the list keeps those while the map looks somewhere else.
+ * With the place's surroundings in view the first answer has them all, and there's no second request every time.
+ */
+function usePosts(bbox: BBox | null, loc: LatLon, radiusKm: number, on: boolean, now: number) {
+  const home = useMemo(() => boxAround(loc, radiusKm), [loc, radiusKm]);
+  const inView = useReportsInView(bbox, on);
+  const both = !!bbox && holdsBox(bbox, home) && (inView.data?.length ?? 0) < MAX_VIEW_POSTS;
+  const own = useReportsInView(home, on && !both);
+  // Just back from somewhere else, the view still has that place's posts.
+  const near = both && !(inView.isPlaceholderData && now - own.dataUpdatedAt < POSTS_MS) ? inView : own;
+  return { inView, near };
+}
+
+/** Which radar and product the loop shows, from the settings and what the radars actually have. */
+function useProduct(archived: boolean) {
+  const loc = useAppStore((s) => s.location);
+  const radar = useAppStore((s) => s.radar);
+  // The archive has no single-site tiles (Professional mode has the radars' own volumes).
+  const isSite = radar.source === "site" && !archived;
+  const nearest = useMemo(() => nearestSites(loc, 1)[0]!, [loc]);
+  const site = isSite ? (getSite(radar.site) ?? nearest) : null;
+  // What the site (or, on the mosaic, the nearest one a product button switches to) actually has.
+  const productSite = site ?? nearest;
+  const products = useRadarProducts(iemSiteId(productSite.icao));
+  const available = useMemo(() => siteProducts(productSite.icao, products.data?.products), [productSite.icao, products.data]);
+  // A saved product the site no longer has (dual-pol that IEM stopped publishing) falls back to reflectivity.
+  const radarFamily = familiesAvailable(available).includes(radar.family) ? radar.family : "reflectivity";
+  const tilts = isSite ? resolveTilts(radarFamily, available) : [];
+  const tilt = tilts.find((x) => x.prefix === radar.tilt) ?? tilts[0];
+  return {
+    isSite,
+    site,
+    /** The radar the other products switch to from the national mosaic. */
+    productSite,
+    available,
+    family: isSite ? radarFamily : ("reflectivity" as const),
+    productCode: isSite ? (tilt?.code ?? `N0${FAMILIES[radarFamily].letters[0]}`) : "N0Q",
+  };
+}
+
+/**
+ * Everything the radar page shows except the loop itself: the settings as they apply right now, the product, the
+ * warnings, and each overlay's data. Nothing here changes from one radar frame to the next.
+ */
+export function useRadarData({ map, chasersOpen }: { map: MlMap | null; /** The Chasers tab is showing. */ chasersOpen: boolean }) {
+  const t = useT();
+  const loc = useAppStore((s) => s.location);
+  const radar = useAppStore((s) => s.radar);
+  const setRadar = useAppStore((s) => s.setRadar);
+  const radiusKm = useAppStore((s) => s.radiusKm);
+  const placeName = loc.name === "My location" ? t(loc.name) : loc.name;
+  // Looking back at the archive: that moment stands in for now everywhere on this page.
+  const archiveAt = useAppStore((s) => s.archiveAt);
+  const archived = archiveAt != null;
+  const liveNow = useNow(30_000);
+  const now = archiveAt ?? liveNow;
+  /** The settings with what the archive doesn't have switched off. */
+  const layers = useMemo(() => (archived ? { ...radar, ...NOT_ARCHIVED } : radar), [archived, radar]);
+  // Times (warning expiry, radar frames) read in the selected location's zone, like the rest of the app.
+  const timeZone = useForecast().data?.timezone;
+  const [bbox, setBbox] = useState<BBox | null>(null);
+
+  const product = useProduct(archived);
+  const loopOptions: RadarLoopOptions = {
+    site: product.site?.icao ?? null,
+    product: product.productCode,
+    frameCount: radar.frames,
+    speed: radar.speed,
+    crossfade: radar.crossfade,
+    futureHours: radar.future && !product.isSite ? 6 : 0,
+    historyMinutes: radar.history === "4h" ? 240 : radar.history === "2h" ? 120 : 0,
+    // Extrapolating velocity or dual-pol means nothing: reflectivity only.
+    nowcast: { map, enabled: radar.nowcast && product.family === "reflectivity" },
+    archiveEnd: archiveAt,
+  };
+
+  // ── Warnings ──────────────────────────────────────────────────────────────
+  // Storm-based warnings plus the watches, advisories, discussions… picked in the layer settings.
+  const { national, warnings, warningsFailed: nationalFailed, hazards, hazardsFailed, spotter, all: mapAlerts } = useMapAlerts();
+  const local = useLocalAlerts();
+  // An empty list then means "unknown", not "none".
+  const warningsFailed = nationalFailed || (!archived && alertsUnknown(local, liveNow));
+  // The place's own list has what the national one can't place: warnings for a whole county or zone.
+  const warningsLoading = !national.data || (!archived && !local.data);
+  // The location's own zone alerts are today's.
+  const localAlerts = useMemo(() => (archived ? [] : inEffect(local.data?.alerts ?? [], liveNow)), [archived, local.data, liveNow]);
+  const ranked = useMemo<RankedAlert[]>(() => {
+    const out = new Map<string, RankedAlert>();
+    for (const a of warnings) {
+      if (!a.geometry) continue;
+      const inside = geometryContains(a.geometry, loc);
+      const d = inside ? 0 : distanceToGeometryKm(a.geometry, loc);
+      if (d <= radiusKm) out.set(a.id, { alert: a, distanceKm: d, inside });
+    }
+    for (const a of localAlerts) if (!out.has(a.id)) out.set(a.id, { alert: a, distanceKm: 0, inside: true });
+    return [...out.values()].sort((x, y) => Number(y.inside) - Number(x.inside) || y.alert.rank - x.alert.rank || x.distanceKm - y.distanceKm);
+  }, [warnings, localAlerts, loc, radiusKm]);
+  const allAlerts = useMemo(() => [...(national.data?.alerts ?? []), ...localAlerts, ...hazards, ...spotter], [national.data, localAlerts, hazards, spotter]);
+
+  // ── Overlays ──────────────────────────────────────────────────────────────
+  const outlook = useOutlook(layers.showOutlook, radar.outlookKind);
+  // Also feeds the spotter reports shown on each warning.
+  const lsr = useStormReports(true, LSR_HOURS, archiveAt);
+  const lsrList = useMemo(() => lsr.data?.reports ?? [], [lsr.data]);
+  const { inView: posts, near: nearPosts } = usePosts(bbox, loc, radiusKm, layers.showReports, liveNow);
+  const postList = useMemo(() => posts.data ?? [], [posts.data]);
+  const nearby = useMemo(
+    () => nearbyReports(layers.showStormReports ? lsrList : [], layers.showReports ? (nearPosts.data ?? []) : [], loc, { radiusKm, now, hours: LSR_HOURS }),
+    [layers.showStormReports, layers.showReports, lsrList, nearPosts.data, loc, radiusKm, now],
+  );
+  const cells = useStormCells(layers.showCells);
+  const cellList = useMemo(() => cells.data?.cells ?? [], [cells.data]);
+  const tropical = useTropical(layers.showTropical);
+  const storms = useMemo(() => tropical.data?.storms ?? [], [tropical.data]);
+  const chasers = useChasers(layers.showChasers);
+  const chaserList = useMemo(() => chasers.data?.chasers ?? [], [chasers.data]);
+  const webcams = useWebcams(layers.showCams);
+  const camList = useMemo(() => webcams.data ?? [], [webcams.data]);
+  const buoys = useBuoys(layers.showBuoys);
+  const buoyList = useMemo(() => buoys.data?.buoys ?? [], [buoys.data]);
+  // The wave forecast covers the view; the slider picks one of its next 48 hours (0 = this hour).
+  const waves = useWaveGrid(layers.showWaves ? bbox : null);
+  const [waveHour, setWaveHour] = useState(0);
+  // Aviation weather: airports in view (by tile) and SIGMETs/AIRMETs.
+  const aviation = useAviationMetars(bbox, layers.showAviation);
+  const airportList = useMemo(() => aviation.data?.airports ?? [], [aviation.data]);
+  const advisories = useAviationAdvisories(layers.showAviation);
+  const advisoryList = useMemo(() => advisories.data?.advisories ?? [], [advisories.data]);
+  // Forecast fields (wind, temperature, CAPE…) under the radar: fetched only while on.
+  const model = useModelField(layers.modelField, bbox);
+  // Live storm chaser streams: the Chasers tab, and LIVE on the chasers layer.
+  const streams = useChaserStreams(chasersOpen || layers.showChasers);
+  const liveByKey = useMemo(() => liveIndex(streams.data?.live ?? []), [streams.data]);
+  const liveOf = useCallback((c: { stream: Parameters<typeof liveFor>[0] }) => liveFor(c.stream, liveByKey), [liveByKey]);
+  const chaserForStream = (s: LiveChaserStream) => chaserList.find((c) => liveOf(c)?.videoId === s.videoId) ?? null;
+
+  /** What NWS storm reports say inside a warning, worked out once per answer. */
+  const reportsFor = useMemo(() => reportLookup(lsrList, now), [lsrList, now]);
+
+  return {
+    loc,
+    placeName,
+    radiusKm,
+    radar,
+    setRadar,
+    layers,
+    archiveAt,
+    archived,
+    now,
+    timeZone,
+    bbox,
+    setBbox,
+    product,
+    loopOptions,
+    alerts: { national, warnings, nationalFailed, warningsFailed, warningsLoading, hazardsFailed, error: national.error ?? local.error, ranked, map: mapAlerts, all: allAlerts, reportsFor },
+    outlook,
+    lsr,
+    lsrList,
+    posts: postList,
+    nearPosts,
+    nearby,
+    cells,
+    cellList,
+    tropical,
+    storms,
+    chasers,
+    chaserList,
+    webcams,
+    camList,
+    buoyList,
+    waves,
+    waveHour,
+    setWaveHour,
+    airportList,
+    advisoryList,
+    model,
+    streams,
+    liveOf,
+    chaserForStream,
+  };
+}
+export type RadarData = ReturnType<typeof useRadarData>;

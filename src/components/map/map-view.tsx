@@ -110,9 +110,11 @@ interface Props {
   children?: React.ReactNode;
   onViewChange?: (bbox: BBox, zoom: number) => void;
   onReady?: (map: MlMap) => void;
+  /** False: no zoom buttons and no credits on the map. The page has its own (Radar), and must show the credits. */
+  controls?: boolean;
 }
 
-export function MapView({ center, zoom = 6.5, interactive = true, follow = true, allow3d = false, className, children, onViewChange, onReady }: Props) {
+export function MapView({ center, zoom = 6.5, interactive = true, follow = true, allow3d = false, className, children, onViewChange, onReady, controls = true }: Props) {
   const t = useT();
   const container = useRef<HTMLDivElement>(null);
   const [loaded, setLoaded] = useState<LoadedMap>(UNLOADED);
@@ -184,11 +186,11 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
     // Attribution is always the compact (i) button. A non-interactive preview
     // runs its own transport along the bottom edge, so its button sits top-right.
     // Added before the zoom buttons so those stack above it.
-    map.addControl(new AttributionControl({ compact: true }), interactive ? "bottom-right" : "top-right");
+    if (controls) map.addControl(new AttributionControl({ compact: true }), interactive ? "bottom-right" : "top-right");
     // Zoom buttons are for mouse users; touch devices pinch, and on phones the
     // control would only collide with the bottom sheet and tab bar.
     const coarse = window.matchMedia("(pointer: coarse)").matches;
-    if (interactive && !coarse) map.addControl(new NavigationControl({ showCompass: false }), "bottom-right");
+    if (controls && interactive && !coarse) map.addControl(new NavigationControl({ showCompass: false }), "bottom-right");
 
     // MapLibre switches the control to compact mode, expanded, the first time an
     // attributed source appears. For the basemap that can be before 'load'; for

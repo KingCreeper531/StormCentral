@@ -31,7 +31,7 @@ function Background() {
       {[1000, 850, 700, 500, 400, 300, 250, 200, 150, 100].map((p) => (
         <g key={p}>
           <line x1={0} x2={W} y1={yOf(p)} y2={yOf(p)} stroke="var(--color-line)" strokeWidth={0.6} />
-          <text x={-4} y={yOf(p) + 3} textAnchor="end" className="fill-ink-3 text-[9px]">
+          <text x={-4} y={yOf(p) + 3} textAnchor="end" className="fill-ink-2 text-[9px]">
             {p}
           </text>
         </g>
@@ -49,7 +49,7 @@ function Background() {
         <path key={w} d={path(PS.filter((p) => p >= 600).map((p) => [xOf(dewpointFromMixingRatio(p, w / 1000), p), yOf(p)]))} fill="none" stroke="#0891b2" strokeOpacity={0.45} strokeWidth={0.6} strokeDasharray="1 2" />
       ))}
       {[-30, -20, -10, 0, 10, 20, 30, 40].map((t) => (
-        <text key={t} x={xOf(t, P_BOTTOM)} y={H + 11} textAnchor="middle" className="fill-ink-3 text-[9px]">
+        <text key={t} x={xOf(t, P_BOTTOM)} y={H + 11} textAnchor="middle" className="fill-ink-2 text-[9px]">
           {t}
         </text>
       ))}

@@ -8,7 +8,7 @@ import { Toggle } from "../ui/misc";
 import { Segmented } from "../ui/segmented";
 
 const FIELD =
-  "h-9 w-full min-w-0 rounded-[var(--radius-control)] border border-line bg-surface-2 px-2.5 text-[13px] text-ink outline-none placeholder:text-ink-3 focus:border-line-strong";
+  "h-9 w-full min-w-0 rounded-[var(--radius-control)] border border-line bg-surface-2 px-2.5 text-[13px] text-ink outline-none focus:border-line-strong";
 const LABEL = "mb-1.5 block text-[12px] font-medium text-ink-2";
 
 type ColorKey = { [K in keyof BroadcastLook]: BroadcastLook[K] extends string | null ? K : never }[keyof BroadcastLook];

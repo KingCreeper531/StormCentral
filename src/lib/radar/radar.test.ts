@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { translator } from "../i18n/core";
-import { compactUtc, frameLabel, framesFromScans, frameBudget, iemSiteId, mosaicOffsetFrames, MOSAIC_SITE } from "./frames";
+import { compactUtc, frameLabel, framesFromScans, frameBudget, iemSiteId, mosaicOffsetFrames, MOSAIC_SITE, mayNameScans } from "./frames";
 import { RadarLayerManager, type RadarMap } from "./layer-manager";
 import { crossfadeFor, frameDelayMs, nextPlayableIndex, stepIndex } from "./playback";
 import { familiesAvailable, resolveTilts, siteProducts } from "./products";
@@ -49,6 +49,18 @@ describe("frames", () => {
       "nexrad-n0q-900913",
     ]);
     expect(f[2]!.time).toBe(Date.parse("2026-10-07T14:15:00Z"));
+  });
+
+  it("only names scans that can be there", () => {
+    const may = (pictures: boolean | null, approximate: boolean, online: boolean) => mayNameScans({ pictures, approximate, online });
+    // The radar's own list, still loading its pictures.
+    expect(may(null, false, true)).toBe(true);
+    // Times from the clock, an old list with no connection, pictures that failed.
+    expect(may(null, true, true)).toBe(false);
+    expect(may(null, false, false)).toBe(false);
+    expect(may(false, false, true)).toBe(false);
+    // Whatever the rest says, a picture on the map has a time.
+    expect(may(true, true, false)).toBe(true);
   });
 
   it("scales the frame budget with device memory", () => {
@@ -110,7 +122,7 @@ function mockMap() {
   const layers: { id: string; paint: Record<string, unknown> }[] = [];
   const loaded = new Set<string>();
   const handlers = new Map<string, Set<(e: unknown) => void>>();
-  const map: RadarMap & { layers: typeof layers; loaded: Set<string>; emit: (t: string) => void } = {
+  const map: RadarMap & { layers: typeof layers; loaded: Set<string>; emit: (t: string, e?: unknown) => void } = {
     layers,
     loaded,
     addSource: (id, s) => sources.set(id, s),
@@ -130,7 +142,7 @@ function mockMap() {
     isSourceLoaded: (id) => loaded.has(id),
     on: (t, fn) => handlers.set(t, (handlers.get(t) ?? new Set()).add(fn)),
     off: (t, fn) => handlers.get(t)?.delete(fn),
-    emit: (t) => handlers.get(t)?.forEach((fn) => fn({})),
+    emit: (t, e = {}) => handlers.get(t)?.forEach((fn) => fn(e)),
   };
   return map;
 }
@@ -171,6 +183,33 @@ describe("RadarLayerManager", () => {
 
     mgr.destroy();
     expect(map.layers).toHaveLength(0);
+  });
+
+  it("knows a picture from a tile that failed", () => {
+    const map = mockMap();
+    let pictures: boolean | null | undefined;
+    const mgr = new RadarLayerManager(map, { schedule: (fn) => fn(), onStatus: (s) => (pictures = s.pictures) });
+    const src = (m: number) => `radar-src-${frame(m).id}`;
+    const forecast = { ...frame(30), forecast: true };
+    mgr.sync([frame(0), frame(5), forecast]);
+    mgr.show(1);
+    expect(pictures).toBeNull();
+    // MapLibre calls a source loaded when its tiles have failed, too. A forecast's picture isn't a scan's.
+    map.loaded.add(src(5));
+    map.emit("error", { sourceId: src(5), tile: {} });
+    map.emit("sourcedata", { sourceId: src(30), tile: {} });
+    expect(mgr.isReady(1)).toBe(true);
+    expect(pictures).toBe(false);
+    map.emit("sourcedata", { sourceId: src(0), tile: {} });
+    expect(pictures).toBe(true);
+    // A later scan that fails leaves the pictures there are; without those there's nothing again.
+    mgr.sync([frame(5), frame(10)]);
+    expect(pictures).toBe(false);
+    // Loaded without a tile, and without an error: nothing to draw here (outside the coverage).
+    map.loaded.add(src(15));
+    mgr.sync([frame(15)]);
+    expect(pictures).toBeNull();
+    mgr.destroy();
   });
 
   it("sends decoded frames to one GPU layer, always ready, and the rest to raster sources", () => {

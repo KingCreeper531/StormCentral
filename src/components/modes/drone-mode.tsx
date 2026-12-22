@@ -11,6 +11,7 @@ import { fmtIn, hourRange } from "@/lib/weather/view";
 import { compassPoint } from "@/lib/geo";
 import { useT } from "@/lib/i18n/use-t";
 import { useForecast, useGnss, useSpaceWeather } from "@/hooks/queries";
+import { cn } from "@/lib/utils";
 import { useFormat } from "@/hooks/use-format";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { useNow } from "@/hooks/use-now";
@@ -20,8 +21,8 @@ import { FlightWindows, VERDICT } from "../drone/flight-windows";
 import { kpLevel, roundKp } from "../drone/kp";
 import { CONSTELLATION_STYLE, CONSTELLATIONS, Marker, SkyPlot } from "../drone/sky-plot";
 import { ScoreReadout } from "../ui/meter";
-import { ErrorNote, Skeleton, Stat } from "../ui/misc";
-import { Panel } from "../ui/panel";
+import { ErrorNote, Skeleton } from "../ui/misc";
+import { Figure, FIGURE_2, FIGURES, Section, Sections } from "../ui/section";
 import { Segmented } from "../ui/segmented";
 import { StatusText, statusColor } from "../ui/status";
 
@@ -43,8 +44,8 @@ function rich(text: string, parts: Record<string, React.ReactNode>): React.React
 
 /**
  * Phones: one column in reading order (verdict, factors, hourly windows,
- * winds aloft, profile, Kp, GNSS, ceiling). Desktop: a 12-column grid with
- * the verdict and its factors side by side.
+ * winds aloft, profile, Kp, GNSS, ceiling). Desktop: rows of open sections,
+ * with the verdict and its factors side by side.
  */
 export function DroneMode() {
   const t = useT();
@@ -112,7 +113,7 @@ export function DroneMode() {
   if (forecast.error && !f) return <ErrorNote error={forecast.error} what="the forecast" />;
   if (!f || !hours.length)
     return (
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12" aria-busy="true">
+      <div className="grid grid-cols-1 gap-x-12 gap-y-6 lg:grid-cols-12" aria-busy="true">
         <Skeleton className="h-64 lg:col-span-5" />
         <Skeleton className="h-64 lg:col-span-7" />
         <Skeleton className="h-36 lg:col-span-12" />
@@ -155,232 +156,241 @@ export function DroneMode() {
   const profileMax = Math.max(profile.maxWindMs, ...cur.prof.map((x) => x.speedMs));
 
   return (
-    <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-      <Panel title={t("Flight conditions")} subtitle={t("{profile} at {height} AGL", { profile: profileName, height: fmt.height(altitudeM) })} className="flex flex-col lg:col-span-5">
-        <div className="@container flex flex-1 flex-col">
-          <div className="mb-4 grid grid-cols-1 gap-4 @min-[22rem]:grid-cols-[minmax(0,10rem)_minmax(0,1fr)] @min-[22rem]:gap-6">
-            <ScoreReadout
-              score={cur.result.score}
-              color={statusColor(cur.result.status)}
-              label={t("Flyability score")}
-              caption={<StatusText status={cur.result.status} label={t(VERDICT[cur.result.status])} />}
-            />
-            <div className="min-w-0 space-y-3">
-              <p className="text-sm text-ink-2">
-                {rich(
-                  cur.atAlt
-                    ? t("Wind at altitude {wind} from {dir}, gusts to {gust}.", { dir: t(compassPoint(cur.atAlt.dirDeg)) })
-                    : t("Wind at altitude {wind}, gusts to {gust}."),
-                  {
-                    wind: <span className="font-medium text-ink tabular">{fmt.wind(cur.atAlt?.speedMs)}</span>,
-                    gust: <span className="font-medium text-ink tabular">{fmt.wind(cur.gustAtAlt)}</span>,
-                  },
-                )}
-              </p>
-              {best.length ? (
-                <Stat
-                  label={t("Best window")}
-                  value={`${hourFmt.format(best[0]!.t)}–${hourFmt.format(best[best.length - 1]!.t + 3_600_000)}`}
-                  sub={t("{n} h of go conditions", { n: best.length })}
-                />
-              ) : (
-                <Stat label={t("Best window")} value={t("No window")} sub={t("No go hours in the next 24 h")} />
-              )}
-            </div>
-          </div>
-
-          <div className="mt-auto grid grid-cols-1 gap-3 border-t border-line pt-4 @min-[32.5rem]:grid-cols-[minmax(0,1fr)_auto]">
-            <div className="min-w-0">
-              <label className="block">
-                <span className="label mb-1.5 block">{t("Airframe")}</span>
-                <span className="relative block">
-                  <select
-                    value={profile.id}
-                    onChange={(e) => setDrone({ profileId: e.target.value })}
-                    aria-describedby={airframeHintId}
-                    className="h-9 w-full appearance-none truncate rounded-[var(--radius-control)] border border-line bg-surface-2 pr-8 pl-3 text-sm text-ink outline-none focus:border-accent pointer-coarse:h-11"
-                  >
-                    {DRONE_PROFILES.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {t(p.name)}
-                      </option>
-                    ))}
-                  </select>
-                  <ChevronDown className="pointer-events-none absolute top-1/2 right-2.5 size-4 -translate-y-1/2 text-ink-3" aria-hidden />
-                </span>
-              </label>
-              <p id={airframeHintId} className="label mt-1">
-                {t("Wind limit {wind}", { wind: fmt.wind(profile.maxWindMs) })}
-              </p>
-            </div>
-            <div className="min-w-0">
-              <p className="label mb-1.5">{t("Flight altitude")}</p>
-              <Segmented
-                ariaLabel={t("Flight altitude")}
-                stretch
-                value={altitudeM}
-                onChange={(altitudeM) => setDrone({ altitudeM })}
-                options={altOptions.map((m) => ({ value: m, label: fmt.height(m) }))}
+    <>
+      <h1 className="sr-only">{t("UAV pilot")}</h1>
+      <Sections cols="lg" rule={false} className="lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+        <Section title={t("Flight conditions")} subtitle={t("{profile} at {height} AGL", { profile: profileName, height: fmt.height(altitudeM) })} className="flex flex-col">
+          <div className="@container flex flex-1 flex-col">
+            <div className="mb-4 grid grid-cols-1 gap-4 @min-[22rem]:grid-cols-[minmax(0,10rem)_minmax(0,1fr)] @min-[22rem]:gap-6">
+              <ScoreReadout
+                score={cur.result.score}
+                color={statusColor(cur.result.status)}
+                label={t("Flyability score")}
+                caption={<StatusText status={cur.result.status} label={t(VERDICT[cur.result.status])} />}
               />
+              <div className="min-w-0 space-y-3">
+                <p className="text-[0.90625rem] leading-[1.3125rem] text-ink-2">
+                  {rich(
+                    cur.atAlt
+                      ? t("Wind at altitude {wind} from {dir}, gusts to {gust}.", { dir: t(compassPoint(cur.atAlt.dirDeg)) })
+                      : t("Wind at altitude {wind}, gusts to {gust}."),
+                    {
+                      wind: <span className="font-semibold text-ink tabular">{fmt.wind(cur.atAlt?.speedMs)}</span>,
+                      gust: <span className="font-semibold text-ink tabular">{fmt.wind(cur.gustAtAlt)}</span>,
+                    },
+                  )}
+                </p>
+                {best.length ? (
+                  <Figure
+                    label={t("Best window")}
+                    value={`${hourFmt.format(best[0]!.t)}–${hourFmt.format(best[best.length - 1]!.t + 3_600_000)}`}
+                    sub={t("{n} h of go conditions", { n: best.length })}
+                  />
+                ) : (
+                  <Figure label={t("Best window")} value={t("No window")} sub={t("No go hours in the next 24 h")} />
+                )}
+              </div>
+            </div>
+
+            <div className="mt-auto grid grid-cols-1 gap-3 border-t border-line pt-4 @min-[32.5rem]:grid-cols-[minmax(0,1fr)_auto]">
+              <div className="min-w-0">
+                <label className="block">
+                  <span className="note mb-1.5 block">{t("Airframe")}</span>
+                  <span className="relative block">
+                    <select
+                      value={profile.id}
+                      onChange={(e) => setDrone({ profileId: e.target.value })}
+                      aria-describedby={airframeHintId}
+                      className="h-9 w-full appearance-none truncate rounded-[var(--radius-control)] border border-line bg-surface-2 pr-8 pl-3 text-sm text-ink outline-none focus:border-accent pointer-coarse:h-11"
+                    >
+                      {DRONE_PROFILES.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {t(p.name)}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown className="pointer-events-none absolute top-1/2 right-2.5 size-4 -translate-y-1/2 text-ink-2" aria-hidden />
+                  </span>
+                </label>
+                <p id={airframeHintId} className="note mt-1">
+                  {t("Wind limit {wind}", { wind: fmt.wind(profile.maxWindMs) })}
+                </p>
+              </div>
+              <div className="min-w-0">
+                <p className="note mb-1.5">{t("Flight altitude")}</p>
+                <Segmented
+                  ariaLabel={t("Flight altitude")}
+                  stretch
+                  value={altitudeM}
+                  onChange={(altitudeM) => setDrone({ altitudeM })}
+                  options={altOptions.map((m) => ({ value: m, label: fmt.height(m) }))}
+                />
+              </div>
             </div>
           </div>
-        </div>
-      </Panel>
+        </Section>
 
-      <Panel title={t("Factors")} subtitle={t("What sets the score this hour")} className="lg:col-span-7">
-        <div className="@container">
-          <ul className="grid grid-cols-1 @min-[30rem]:grid-cols-2 @min-[30rem]:gap-x-6">
-            {cur.result.factors.map((fa) => (
-              <li
-                key={fa.key}
-                className="flex items-start justify-between gap-3 border-t border-line py-2.5 first:border-t-0 first:pt-0 @min-[30rem]:nth-2:border-t-0 @min-[30rem]:nth-2:pt-0"
-              >
-                <span className="min-w-0">
-                  <span className="block text-[13px] font-medium text-ink">{fa.label}</span>
-                  <span className="block text-xs text-ink-3">{fa.detail}</span>
+        <Section title={t("Factors")} subtitle={t("What sets the score this hour")}>
+          <div className="@container">
+            <ul className="grid grid-cols-1 @min-[30rem]:grid-cols-2 @min-[30rem]:gap-x-8">
+              {cur.result.factors.map((fa) => (
+                <li
+                  key={fa.key}
+                  className="flex flex-wrap items-start justify-between gap-x-3 gap-y-0.5 border-t border-line py-2.5 first:border-t-0 first:pt-0 @min-[30rem]:nth-2:border-t-0 @min-[30rem]:nth-2:pt-0"
+                >
+                  <span className="min-w-min flex-1">
+                    <span className="block text-sm font-semibold text-ink">{fa.label}</span>
+                    <span className="note block">{fa.detail}</span>
+                  </span>
+                  <StatusText status={fa.status} className="shrink-0" />
+                </li>
+              ))}
+            </ul>
+          </div>
+        </Section>
+      </Sections>
+
+      <Sections>
+        <FlightWindows hours={hours} timeZone={f.timezone} />
+      </Sections>
+
+      <Sections cols="lg" className="lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+        <Section title={t("Winds aloft")} subtitle={t("{height} AGL against the {profile} limit", { height: fmt.height(altitudeM), profile: profileName })}>
+          <TimeSeriesChart
+            ariaLabel={t("Wind and gust at flight altitude, next 24 hours")}
+            times={hours.map((h) => h.t)}
+            height={190}
+            timeZone={f.timezone}
+            yDomain={[0, null]}
+            thresholds={[{ value: convertWind(profile.maxWindMs, fmt.units.wind), label: t("Limit {wind}", { wind: fmt.wind(profile.maxWindMs) }) }]}
+            series={[
+              { key: "w", label: t("Wind at altitude"), color: "var(--color-series-1)", values: hours.map((h) => (h.atAlt ? convertWind(h.atAlt.speedMs, fmt.units.wind) : null)), kind: "area", format: (v) => `${Math.round(v)}` },
+              { key: "g", label: t("Gust"), color: "var(--color-series-2)", values: hours.map((h) => (h.gustAtAlt != null ? convertWind(h.gustAtAlt, fmt.units.wind) : null)), dashed: true, format: (v) => `${Math.round(v)}` },
+            ]}
+          />
+        </Section>
+
+        <Section title={t("Vertical profile")} subtitle={t("Low-level wind and shear, now")}>
+          <ul aria-label={t("Wind by height")} className="divide-y divide-line">
+            {cur.prof.map((p, k) => (
+              <li key={p.heightM} className="grid grid-cols-[minmax(3.5rem,max-content)_minmax(0,1fr)_minmax(4.5rem,max-content)_minmax(3.5rem,max-content)] items-center gap-2.5 py-2.5 text-sm first:pt-0">
+                <span className="text-ink-2 tabular">{fmt.height(p.heightM)}</span>
+                <span className="relative h-2 rounded-[2px] bg-surface-3">
+                  <span
+                    className="block h-full rounded-[2px]"
+                    style={{ width: `${(p.speedMs / profileMax) * 100}%`, background: LEVEL_COLORS[LEVELS.indexOf(p.heightM as (typeof LEVELS)[number])] ?? LEVEL_COLORS[k] }}
+                  />
+                  <span aria-hidden className="absolute -inset-y-1 -ml-px w-px bg-nogo" style={{ left: `${(profile.maxWindMs / profileMax) * 100}%` }} />
                 </span>
-                <StatusText status={fa.status} className="shrink-0" />
+                <span className="text-right font-semibold text-ink tabular">{fmt.wind(p.speedMs)}</span>
+                <span className="flex items-center gap-1 text-ink-2">
+                  <ArrowUp className="size-3.5 shrink-0" style={{ transform: `rotate(${(p.dirDeg + 180) % 360}deg)` }} aria-hidden />
+                  <span>
+                    <span className="sr-only">{t("From {dir}", { dir: t(compassPoint(p.dirDeg)) })}</span>
+                    <span aria-hidden>{t(compassPoint(p.dirDeg))}</span>
+                  </span>
+                </span>
               </li>
             ))}
           </ul>
-        </div>
-      </Panel>
-
-      <FlightWindows hours={hours} timeZone={f.timezone} className="lg:col-span-12" />
-
-      <Panel title={t("Winds aloft")} subtitle={t("{height} AGL against the {profile} limit", { height: fmt.height(altitudeM), profile: profileName })} className="lg:col-span-7">
-        <TimeSeriesChart
-          ariaLabel={t("Wind and gust at flight altitude, next 24 hours")}
-          times={hours.map((h) => h.t)}
-          height={190}
-          timeZone={f.timezone}
-          yDomain={[0, null]}
-          thresholds={[{ value: convertWind(profile.maxWindMs, fmt.units.wind), label: t("Limit {wind}", { wind: fmt.wind(profile.maxWindMs) }) }]}
-          series={[
-            { key: "w", label: t("Wind at altitude"), color: "var(--color-series-1)", values: hours.map((h) => (h.atAlt ? convertWind(h.atAlt.speedMs, fmt.units.wind) : null)), kind: "area", format: (v) => `${Math.round(v)}` },
-            { key: "g", label: t("Gust"), color: "var(--color-series-2)", values: hours.map((h) => (h.gustAtAlt != null ? convertWind(h.gustAtAlt, fmt.units.wind) : null)), dashed: true, format: (v) => `${Math.round(v)}` },
-          ]}
-        />
-      </Panel>
-
-      <Panel title={t("Vertical profile")} subtitle={t("Low-level wind and shear, now")} className="lg:col-span-5">
-        <ul aria-label={t("Wind by height")} className="divide-y divide-line">
-          {cur.prof.map((p, k) => (
-            <li key={p.heightM} className="grid grid-cols-[3.25rem_minmax(0,1fr)_4.25rem_3.25rem] items-center gap-2.5 py-2 text-[13px] first:pt-0">
-              <span className="text-ink-3 tabular">{fmt.height(p.heightM)}</span>
-              <span className="relative h-2 rounded-[2px] bg-surface-3">
-                <span
-                  className="block h-full rounded-[2px]"
-                  style={{ width: `${(p.speedMs / profileMax) * 100}%`, background: LEVEL_COLORS[LEVELS.indexOf(p.heightM as (typeof LEVELS)[number])] ?? LEVEL_COLORS[k] }}
-                />
-                <span aria-hidden className="absolute -inset-y-1 -ml-px w-px bg-nogo" style={{ left: `${(profile.maxWindMs / profileMax) * 100}%` }} />
-              </span>
-              <span className="text-right font-medium text-ink tabular">{fmt.wind(p.speedMs)}</span>
-              <span className="flex items-center gap-1 text-ink-2">
-                <ArrowUp className="size-3.5 shrink-0" style={{ transform: `rotate(${(p.dirDeg + 180) % 360}deg)` }} aria-hidden />
-                <span>
-                  <span className="sr-only">{t("From {dir}", { dir: t(compassPoint(p.dirDeg)) })}</span>
-                  <span aria-hidden>{t(compassPoint(p.dirDeg))}</span>
-                </span>
-              </span>
-            </li>
-          ))}
-        </ul>
-        <p className="label mt-2">
-          {t("The red line marks the {profile} limit of {wind}. Arrows point downwind.", { profile: profileName, wind: fmt.wind(profile.maxWindMs) })}
-        </p>
-        {shear && (
-          <div className="mt-4 grid grid-cols-3 gap-3 border-t border-line pt-4">
-            <Stat label={t("Bulk shear")} value={fmt.wind(shear.deltaMs)} sub={`${fmt.height(10, false)}–${fmt.height(120)}`} />
-            {fmt.units.height === "ft" ? (
-              <Stat label={t("Per 100 ft")} value={fmt.wind(shear.per100m * 0.3048)} sub={sentence(t(shear.classification))} />
-            ) : (
-              <Stat label={t("Per 100 m")} value={fmt.wind(shear.per100m)} sub={sentence(t(shear.classification))} />
-            )}
-            <Stat label={t("Veer")} value={`${shear.veerDeg > 0 ? "+" : ""}${Math.round(shear.veerDeg)}°`} sub={shear.veerDeg >= 0 ? t("Veering") : t("Backing")} />
-          </div>
-        )}
-      </Panel>
-
-      <Panel title={t("Planetary K-index")} subtitle={t("NOAA SWPC, observed and forecast")} className="flex flex-col lg:col-span-4">
-        {kp.error ? (
-          <ErrorNote error={kp.error} what="the Kp data" />
-        ) : (
-          <>
-            <div className="flex items-start justify-between gap-4">
-              <div className="min-w-0">
-                <p className="label">{t("Now")}</p>
-                <p className="mt-0.5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                  <span className="text-3xl font-light text-ink tabular">{kpNow != null ? kpNow.toFixed(1) : "—"}</span>
-                  {kpNowLevel && <StatusText status={kpNowLevel.status} label={kpNowLevel.label} />}
-                </p>
-              </div>
-              <Stat label={t("Next 24 h max")} value={kp.data?.maxNext24h?.toFixed(1) ?? "—"} className="shrink-0 text-right" />
-            </div>
-            <div className="mt-3 flex-1">
-              {kp.data ? (
-                <TimeSeriesChart
-                  ariaLabel={t("Kp index, past and forecast")}
-                  times={(kpSeries ?? []).map((p) => Date.parse(p.time))}
-                  height={wide ? 150 : 110}
-                  timeZone={f.timezone}
-                  yDomain={[0, 9]}
-                  now={now}
-                  thresholds={[{ value: 5, label: "G1", color: "var(--color-caution)" }]}
-                  series={[kpBars]}
-                />
+          <p className="note mt-2">
+            {t("The red line marks the {profile} limit of {wind}. Arrows point downwind.", { profile: profileName, wind: fmt.wind(profile.maxWindMs) })}
+          </p>
+          {shear && (
+            <div className={cn(FIGURES, "mt-4 border-t border-line pt-4")}>
+              <Figure label={t("Bulk shear")} value={fmt.wind(shear.deltaMs)} sub={`${fmt.height(10, false)}–${fmt.height(120)}`} />
+              {fmt.units.height === "ft" ? (
+                <Figure label={t("Per 100 ft")} value={fmt.wind(shear.per100m * 0.3048)} sub={sentence(t(shear.classification))} />
               ) : (
-                <Skeleton className="h-[110px] lg:h-[150px]" />
+                <Figure label={t("Per 100 m")} value={fmt.wind(shear.per100m)} sub={sentence(t(shear.classification))} />
               )}
+              <Figure label={t("Veer")} value={`${shear.veerDeg > 0 ? "+" : ""}${Math.round(shear.veerDeg)}°`} sub={shear.veerDeg >= 0 ? t("Veering") : t("Backing")} />
             </div>
-            <p className="mt-3 text-xs text-ink-3">{t("Kp 5 or higher degrades GNSS accuracy and magnetometer heading.")}</p>
-          </>
-        )}
-      </Panel>
+          )}
+        </Section>
+      </Sections>
 
-      <Panel title={t("Satellite visibility")} subtitle={t("GNSS, SGP4 from CelesTrak elements")} className="lg:col-span-5">
-        {gnss.error ? (
-          <ErrorNote error={gnss.error} what="the satellite elements" />
-        ) : !sky ? (
-          <Skeleton className="h-56" />
-        ) : (
-          <div className="@container">
-            <div className="grid grid-cols-1 items-center gap-4 @min-[26rem]:grid-cols-[minmax(0,200px)_minmax(0,1fr)] @min-[26rem]:gap-5">
-              <SkyPlot sats={sky.sats} size={200} className="mx-auto" />
-              <div className="min-w-0">
-                <div className="grid grid-cols-2 gap-3">
-                  <Stat label={t("In view")} value={sky.count} sub={t("Above 10° mask")} />
-                  <Stat label="PDOP" value={sky.dop ? sky.dop.pdop.toFixed(1) : "—"} sub={sky.dop ? `HDOP ${sky.dop.hdop.toFixed(1)}` : undefined} />
+      <Sections cols="lg" className="lg:grid-cols-[minmax(0,4fr)_minmax(0,5fr)_minmax(0,3fr)] lg:gap-x-8 xl:gap-x-12">
+        <Section title={t("Planetary K-index")} subtitle={t("NOAA SWPC, observed and forecast")} className="flex flex-col">
+          {kp.error ? (
+            <ErrorNote error={kp.error} what="the Kp data" />
+          ) : (
+            <>
+              <div className="flex items-start justify-between gap-4">
+                <div className="min-w-0">
+                  <p className="note">{t("Now")}</p>
+                  <p className="mt-0.5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                    <span className={FIGURE_2}>{kpNow != null ? kpNow.toFixed(1) : "—"}</span>
+                    {kpNowLevel && <StatusText status={kpNowLevel.status} label={kpNowLevel.label} />}
+                  </p>
                 </div>
-                <ul className="mt-3 divide-y divide-line border-t border-line" aria-label={t("Satellites by constellation")}>
-                  {CONSTELLATIONS.map((c) => (
-                    <li key={c} className="flex items-center gap-2 py-1.5 text-[13px]">
-                      <svg width={12} height={12} className="shrink-0" aria-hidden>
-                        <Marker shape={CONSTELLATION_STYLE[c].shape} x={6} y={6} r={4} color={CONSTELLATION_STYLE[c].color} />
-                      </svg>
-                      <span className="min-w-0 flex-1 text-ink-2">{c}</span>
-                      <span className="font-medium text-ink tabular">{sky.byConstellation[c]}</span>
-                    </li>
-                  ))}
-                </ul>
+                <Figure label={t("Next 24 h max")} value={kp.data?.maxNext24h?.toFixed(1) ?? "—"} className="shrink-0 text-right" />
+              </div>
+              <div className="mt-3 flex-1">
+                {kp.data ? (
+                  <TimeSeriesChart
+                    ariaLabel={t("Kp index, past and forecast")}
+                    times={(kpSeries ?? []).map((p) => Date.parse(p.time))}
+                    height={wide ? 150 : 110}
+                    timeZone={f.timezone}
+                    yDomain={[0, 9]}
+                    now={now}
+                    thresholds={[{ value: 5, label: "G1", color: "var(--color-caution)" }]}
+                    series={[kpBars]}
+                  />
+                ) : (
+                  <Skeleton className="h-[110px] lg:h-[150px]" />
+                )}
+              </div>
+              <p className="note mt-3">{t("Kp 5 or higher degrades GNSS accuracy and magnetometer heading.")}</p>
+            </>
+          )}
+        </Section>
+
+        <Section title={t("Satellite visibility")} subtitle={t("GNSS, SGP4 from CelesTrak elements")}>
+          {gnss.error ? (
+            <ErrorNote error={gnss.error} what="the satellite elements" />
+          ) : !sky ? (
+            <Skeleton className="h-56" />
+          ) : (
+            <div className="@container">
+              <div className="grid grid-cols-1 items-center gap-4 @min-[26rem]:grid-cols-[minmax(0,200px)_minmax(0,1fr)] @min-[26rem]:gap-5">
+                <SkyPlot sats={sky.sats} size={200} className="mx-auto" />
+                <div className="min-w-0">
+                  <div className="grid grid-cols-2 gap-3">
+                    <Figure label={t("In view")} value={sky.count} sub={t("Above 10° mask")} />
+                    <Figure label="PDOP" value={sky.dop ? sky.dop.pdop.toFixed(1) : "—"} sub={sky.dop ? `HDOP ${sky.dop.hdop.toFixed(1)}` : undefined} />
+                  </div>
+                  <ul className="mt-3 divide-y divide-line border-t border-line" aria-label={t("Satellites by constellation")}>
+                    {CONSTELLATIONS.map((c) => (
+                      <li key={c} className="flex items-center gap-2 py-2 text-sm">
+                        <svg width={12} height={12} className="shrink-0" aria-hidden>
+                          <Marker shape={CONSTELLATION_STYLE[c].shape} x={6} y={6} r={4} color={CONSTELLATION_STYLE[c].color} />
+                        </svg>
+                        <span className="min-w-0 flex-1 text-ink-2">{c}</span>
+                        <span className="font-semibold text-ink tabular">{sky.byConstellation[c]}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               </div>
             </div>
-          </div>
-        )}
-      </Panel>
+          )}
+        </Section>
 
-      <Panel title={t("Ceiling and visibility")} subtitle={t("Current hour")} className="flex flex-col lg:col-span-3">
-        <div className="mb-4 grid grid-cols-3 gap-3 lg:grid-cols-1 lg:gap-4">
-          <Stat
-            label={t("Ceiling (est.)")}
-            value={cur.ceiling.baseM != null ? fmt.height(cur.ceiling.baseM) : t("Unlimited")}
-            sub={cur.ceiling.baseM != null ? t("{pct}% {layer} cover", { pct: Math.round(cur.ceiling.coverPct), layer: t(cur.ceiling.layer) }) : t("No BKN/OVC")}
-          />
-          <Stat label={t("Visibility")} value={fmt.visibility(f.hourly.visibility[cur.i])} sub={t("3 SM minimum")} />
-          <Stat label={t("Density altitude")} value={da != null ? fmt.height(da) : "—"} sub={t("Lift and battery")} />
-        </div>
-        <p className="mt-auto border-t border-line pt-3 text-xs text-ink-3">{t("Check airspace (LAANC or B4UFLY) and NOTAMs before every flight.")}</p>
-      </Panel>
-    </div>
+        <Section title={t("Ceiling and visibility")} subtitle={t("Current hour")} className="flex flex-col">
+          <div className={cn(FIGURES, "mb-4 lg:flex-col lg:gap-4 lg:*:flex-none")}>
+            <Figure
+              label={t("Ceiling (est.)")}
+              value={cur.ceiling.baseM != null ? fmt.height(cur.ceiling.baseM) : t("Unlimited")}
+              sub={cur.ceiling.baseM != null ? t("{pct}% {layer} cover", { pct: Math.round(cur.ceiling.coverPct), layer: t(cur.ceiling.layer) }) : t("No BKN/OVC")}
+            />
+            <Figure label={t("Visibility")} value={fmt.visibility(f.hourly.visibility[cur.i])} sub={t("3 SM minimum")} />
+            <Figure label={t("Density altitude")} value={da != null ? fmt.height(da) : "—"} sub={t("Lift and battery")} />
+          </div>
+          <p className="note mt-auto border-t border-line pt-3">{t("Check airspace (LAANC or B4UFLY) and NOTAMs before every flight.")}</p>
+        </Section>
+      </Sections>
+    </>
   );
 }
