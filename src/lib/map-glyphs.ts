@@ -13,8 +13,8 @@ export const GLYPHS: Record<GlyphId, readonly string[]> = {
   rotation: ["M14.9 12a2.9 2.9 0 1 1-5.8 0a2.9 2.9 0 1 1 5.8 0", "M14.9 12c.2 5.6-4.1 8.4-9.7 7.8", "M9.1 12c-.2-5.6 4.1-8.4 9.7-7.8"],
   // Reaches the ground: only where the report itself says tornado, landspout or waterspout.
   tornado: ["M21 4H3", "M18 8H6", "M19 12H9", "M16 16h-6", "M11 20H9"],
-  // Tapers off high above a line for the ground, which it doesn't reach.
-  funnel: ["M21 3.5H3", "M17.5 7.5H7", "M14.5 11.5h-4", "M12.5 15h-.5", "M4 21h16"],
+  // An open cone under the cloud, ending above a line for the ground: never to be taken for the tornado's.
+  funnel: ["M3 3.5h18", "M6.5 3.5c.6 4.6 3.6 6 4 10.5", "M17.5 3.5c-1 4.4-5.4 5.4-7 10.5", "M4 21h16"],
   hail: [CLOUD, "M16 14v2", "M8 14v2", "M16 20h.01", "M8 20h.01", "M12 16v2", "M12 22h.01"],
   wind: ["M12.8 19.6A2 2 0 1 0 14 16H2", "M17.5 8a2.5 2.5 0 1 1 2 4H2", "M9.8 4.4A2 2 0 1 1 11 8H2"],
   flood: [WAVE(6), WAVE(12), WAVE(18)],

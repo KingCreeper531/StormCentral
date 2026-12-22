@@ -951,7 +951,7 @@ export function SevereMode({ studio }: { studio?: { onExit: () => void } } = {})
         {layers.showSites && <SitesLayer selected={site?.icao ?? null} onSelect={(icao) => setRadar({ source: "site", site: icao })} />}
         {layers.showCells && <StormCellsLayer cells={cellList} selectedId={selectedId("cell")} onSelect={(id) => select("cell", id)} />}
         {radar.showStormReports && <StormReportsLayer reports={lsrList} now={now} hours={LSR_HOURS} selectedId={selectedId("lsr")} onSelect={(id) => select("lsr", id)} />}
-        {COMMUNITY_ENABLED && layers.showReports && <ReportsLayer posts={(reports.data ?? []) as PostDto[]} now={now} onSelect={(id) => select("post", id)} />}
+        {COMMUNITY_ENABLED && layers.showReports && <ReportsLayer posts={(reports.data ?? []) as PostDto[]} now={now} official={radar.showStormReports ? lsrList : undefined} selectedId={selectedId("post")} onSelect={(id) => select("post", id)} />}
         {layers.showCams && <WebcamsLayer cams={camList} selectedId={selectedId("cam")} onSelect={(id) => select("cam", id)} />}
         {layers.showBuoys && <BuoysLayer buoys={buoyList} selectedId={selectedId("buoy")} onSelect={(id) => select("buoy", id)} />}
         {layers.showAviation && (
