@@ -261,11 +261,12 @@ jobs:
           key: shorts-retry-${{ env.SHORTS_KIND }}-${{ github.run_id }}
       - name: Mark today as posted
         # always(): a run where one of two videos failed still records the one it posted.
-        if: always() && steps.make.outputs.uploaded == 'true'
+        # Not for an old video made again: today's own still has to go up.
+        if: always() && steps.make.outputs.uploaded == 'true' && !inputs.replace
         run: mkdir -p shorts/.posted && date -u > shorts/.posted/at
       - uses: actions/cache/save@v5
         # always(): a run where one of two videos failed still records the one it posted.
-        if: always() && steps.make.outputs.uploaded == 'true'
+        if: always() && steps.make.outputs.uploaded == 'true' && !inputs.replace
         with:
           path: shorts/.posted
           key: shorts-posted-et-${{ env.SHORTS_KIND }}-${{ steps.today.outputs.date }}
