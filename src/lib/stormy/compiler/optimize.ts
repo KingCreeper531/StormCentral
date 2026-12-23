@@ -309,6 +309,24 @@ export function hoist(body: St[], f: FnIR, checks: boolean): St[] {
       }
       rest = after;
     }
+    // Checks that only some rounds get to stay where they are, but nobody has to look when they hold for the whole range.
+    if (checks && s.k === "each") {
+      const safe = new Map<string, Ex>();
+      const quick = (list: St[]): St[] =>
+        list.map((x) => {
+          const c = x.k === "check" ? wholeRange(s, x.c, still, true) : null;
+          if (!c) return withBodies(x, quick);
+          const k = keyOf(c);
+          if (!safe.has(k)) {
+            const id = f.locals.push({ t: "bool", name: "safe" }) - 1;
+            counts[id] = 1;
+            pre.push({ k: "set", id, e: c });
+            safe.set(k, get(id, "bool"));
+          }
+          return { k: "if", c: not(safe.get(k)!), a: [x], b: [] };
+        });
+      rest = quick(rest);
+    }
     return [...pre, { ...s, body: rest }];
   };
 

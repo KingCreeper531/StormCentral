@@ -399,6 +399,24 @@ export fn larger(a: [f32], b: [f32], out to: [f32]) {
     const code = Array.from(compile(source).wasm, (x) => String.fromCharCode(x)).join("");
     expect([code.includes("\xfd\x43"), code.includes("\xfd\x49")]).toEqual([true, false]);
   });
+  it("checks places that only some rounds read, also when the whole range fits", () => {
+    const source = `
+export fn f(a: [f32?], b: [f32], out to: [f32]) {
+  each i in 0..a.length {
+    let x = a[i] else skip
+    to[i] = x + b[i]
+  }
+}`;
+    const run = (missing: number, length: number) =>
+      agree(source, (p) => {
+        const to = new Float32Array(20);
+        p.f!(Float32Array.from({ length: 20 }, (_, i) => (i >= missing ? NaN : i)), new Float32Array(length).fill(1), to);
+        return Array.from(to);
+      });
+    expect(run(20, 20)).toEqual(Array.from({ length: 20 }, (_, i) => i + 1));
+    expect(run(13, 13)).toEqual(Array.from({ length: 20 }, (_, i) => (i < 13 ? i + 1 : 0)));
+    expect(() => run(14, 13)).toThrow("line 5");
+  });
   it("stops the program from inside only when a round that counts says so", () => {
     const f = 'export fn f(a: [f32]) -> i32 {\n var n = 0\n each i in 0..a.length {\n if a[i] > 100.0 { fail "too strong" }\n n += 1\n }\n return n\n}';
     expect(agree(f, (p) => p.f!(new Float32Array(13)))).toBe(13);
