@@ -111,5 +111,16 @@ jobs:
           fi
           branch="radar-school/$ID"
           git push -f origin "HEAD:refs/heads/$branch"
-          gh pr create --title "Radar School: $TOPIC" --body "$(head -c 60000 "$REPORT")" --base main --head "$branch" \
-            || echo "::warning::Couldn't open the pull request (the repository may not allow GitHub Actions to create them). The draft is on the $branch branch, and its review report is in this run's summary and artifact."
+          title="Radar School: $TOPIC"
+          report="$(head -c 60000 "$REPORT")"
+          saved="The draft is on the $branch branch, and its review report is in this run's summary and artifact."
+          # A topic that failed is drafted again the next week. If its pull request is still open, the push above
+          # replaced the lesson in it, so its text has to become the new report too.
+          open=$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=open&head=$GITHUB_REPOSITORY_OWNER:$branch" --jq '.[0].number // empty') || open=""
+          if [ -n "$open" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/pulls/$open" -f title="$title" -f body="$report" --silent \
+              || echo "::warning::Couldn't put the new review report in pull request #$open, so its text is about an earlier draft. $saved"
+          else
+            gh pr create --title "$title" --body "$report" --base main --head "$branch" \
+              || echo "::warning::Couldn't open a pull request (the line above says why; the repository may not allow GitHub Actions to create them). $saved"
+          fi
