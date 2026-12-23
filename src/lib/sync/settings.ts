@@ -3,9 +3,9 @@
  * desktop app, the web, the Android app), kept on their account
  * (/api/settings). Each section is one of the app's saved stores, read and
  * written as the store keeps it in local storage (`{ state, version }`);
- * after writing, the store is rehydrated, so its own `merge` checks and
- * repairs everything that came from the account, as it does for anything
- * read from storage.
+ * after writing, the open store takes over what changed there (client.ts), so
+ * its own `merge` checks and repairs everything that came from the account, as
+ * it does for anything read from storage.
  *
  * Some things stay on each device: where you are, which mode is open, your
  * own Google key, chaser position sharing, the notifications master switch
@@ -126,7 +126,7 @@ export function collect(get: (key: string) => string | null): SyncedSettings {
 
 /**
  * Lay the account's settings over this device's in local storage. Returns
- * the sections whose stored state changed (their stores need rehydrating).
+ * the sections whose stored state changed (their stores have to take it over).
  */
 export function applySettings(remote: SyncedSettings, get: (key: string) => string | null, set: (key: string, value: string) => void): SectionId[] {
   const changed: SectionId[] = [];
