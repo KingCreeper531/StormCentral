@@ -113,22 +113,6 @@
      "name": "National Weather Service active alerts",
      "url": "https://www.weather.gov/alerts"
     }
-   ],
-   "pictures": [
-    {
-     "file": "winter-0e294ccbf6d1",
-     "width": 1200,
-     "height": 800,
-     "caption": "How much trouble snow, ice and wind were forecast to cause from {time} to {end}.",
-     "alt": "Map of the United States with the winter storm severity index from {time} to {end}. The highest level on it: {risk}.",
-     "credit": "Storm Central, data NOAA/NWS Weather Prediction Center",
-     "creditUrl": "https://www.wpc.ncep.noaa.gov/wwd/wssi/wssi.php",
-     "vars": {
-      "time": "2026-12-23T06:00:00.000Z",
-      "end": "2026-12-24T06:00:00.000Z",
-      "risk": "Major impacts"
-     }
-    }
    ]
   },
   {
