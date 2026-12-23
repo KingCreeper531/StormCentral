@@ -1,0 +1,65 @@
+import { describe, expect, it } from "vitest";
+import type { WeatherAlert } from "../api/types";
+import { following, pickLead, timeLeftPct } from "./lead";
+
+const HERE = { lat: 40, lon: -100 };
+function warning(id: string, event: string, at: [number, number], o: Partial<WeatherAlert> = {}): WeatherAlert {
+  const [lon, lat] = at;
+  return {
+    id, event, headline: null, severity: "", urgency: "", certainty: "", sent: "2026-06-01T20:00:00Z", effective: "", expires: "2026-06-01T21:00:00Z", ends: null,
+    areaDesc: "", sender: "", description: "", instruction: null, hazards: {}, tags: [], color: "#f00", rank: 100, motion: null,
+    geometry: { type: "Polygon", coordinates: [[[lon - 0.2, lat - 0.2], [lon + 0.2, lat - 0.2], [lon + 0.2, lat + 0.2], [lon - 0.2, lat + 0.2], [lon - 0.2, lat - 0.2]]] },
+    ...o,
+  };
+}
+const severe = warning("s", "Severe Thunderstorm Warning", [-100, 40]);
+const tornado = warning("t", "Tornado Warning", [-101, 40]);
+const flood = warning("f", "Flash Flood Warning", [-100.5, 40], { tags: ["FLASH FLOOD EMERGENCY"], rank: 130 });
+const far = warning("far", "Tornado Warning", [-90, 40]);
+
+describe("the warning that leads", () => {
+  it("is the most serious one near the place", () => {
+    expect(pickLead({ pick: "auto", warnings: [severe, far], place: HERE })?.id).toBe("s");
+    expect(pickLead({ pick: "auto", warnings: [severe, tornado, far], place: HERE })?.id).toBe("t");
+    expect(pickLead({ pick: "auto", warnings: [severe, tornado, flood], place: HERE })?.id).toBe("f");
+    expect(pickLead({ pick: "auto", warnings: [far], place: HERE })).toBeNull();
+    expect(pickLead({ pick: "auto", warnings: [], place: HERE })).toBeNull();
+  });
+  it("is one the scene shows, while a scene is on", () => {
+    const view = { west: -92, east: -88, south: 38, north: 42 };
+    expect(pickLead({ pick: "auto", warnings: [severe, tornado, far], place: HERE, view })?.id).toBe("far");
+    expect(pickLead({ pick: "auto", warnings: [severe], place: HERE, view })).toBeNull();
+  });
+  it("is the one picked, wherever it is and whatever kind, until it ends", () => {
+    expect(pickLead({ pick: { id: "far" }, warnings: [severe, tornado, far], place: HERE })?.id).toBe("far");
+    const watch = warning("w", "Tornado Watch", [-100, 40]);
+    expect(pickLead({ pick: { id: "w" }, warnings: [severe], all: [watch], place: HERE })?.id).toBe("w");
+    expect(pickLead({ pick: { id: "gone" }, warnings: [severe], place: HERE })?.id).toBe("s");
+    expect(pickLead({ pick: "none", warnings: [severe, tornado], place: HERE })).toBeNull();
+  });
+  it("follows a warning through its updates", () => {
+    const next = warning("t2", "Tornado Warning", [-101, 40], { references: ["t"] });
+    expect(following("t", [severe, next])?.id).toBe("t2");
+    expect(pickLead({ pick: { id: "t" }, warnings: [severe, next], place: HERE })?.id).toBe("t2");
+  });
+  it("doesn't jump between two that are alike, but gives way to a worse one", () => {
+    const other = warning("s2", "Severe Thunderstorm Warning", [-100.5, 40]);
+    const outside = warning("s3", "Severe Thunderstorm Warning", [-101, 40]);
+    expect(pickLead({ pick: "auto", warnings: [outside, other], place: HERE })?.id).toBe("s2");
+    expect(pickLead({ pick: "auto", warnings: [outside, other], place: HERE, before: "s3" })?.id).toBe("s3");
+    expect(pickLead({ pick: "auto", warnings: [outside, severe], place: HERE, before: "s3" })?.id).toBe("s");
+    expect(pickLead({ pick: "auto", warnings: [outside, tornado], place: HERE, before: "s3" })?.id).toBe("t");
+  });
+});
+
+describe("the time bar", () => {
+  it("shows what is left of the warning's whole time", () => {
+    const at = (m: string) => Date.parse(`2026-06-01T20:${m}:00Z`);
+    expect(timeLeftPct(severe, at("00"))).toBe(100);
+    expect(timeLeftPct(severe, at("45"))).toBe(25);
+    // An update sent at 8:30 of a warning from 8:00 doesn't start over.
+    expect(timeLeftPct({ ...severe, sent: "2026-06-01T20:30:00Z", issued: "2026-06-01T20:00:00Z" }, at("45"))).toBe(25);
+    expect(timeLeftPct(severe, Date.parse("2026-06-01T22:00:00Z"))).toBe(0);
+    expect(timeLeftPct({ ...severe, expires: "nonsense" }, at("00"))).toBeNull();
+  });
+});
