@@ -5,7 +5,8 @@ import { BOUNDS, openLayer } from "./compile";
 import { hasSimd, LayerEngine } from "./engine";
 import { LAYER_COLORS, LIMITS } from "./model";
 import type { PaintRequest } from "./protocol";
-import { seal, waysOut } from "./seal";
+import { isAllowed, seal, waysOut } from "./seal";
+import { goodland } from "./testing";
 
 const rule = (where: string) => `layer "x"\n  color pink where ${where}\n`;
 const wrong = (code: string) => {
@@ -170,6 +171,23 @@ describe("the worker's walls", () => {
     // Nobody puts them back.
     expect(() => { "use strict"; (scope as { fetch: unknown }).fetch = Math.max; }).toThrow();
     expect(() => Object.defineProperty(scope, "navigator", { value: 1 })).toThrow();
+  });
+  it("leave all that the engine needs", () => {
+    const { ref: REF, vel: VEL } = goodland();
+    const code = `# é\nlayer "x"\nfn f(x: f32 dBZ?) -> f64 {\n  let y = x else return 0\n  return sin((y / 1 dBZ) as rad)\n}\ncolor pink where f(rain) > 0.2 and wind > 5 kt\ncolor teal where rain - rain_before > 1 dBZ or from_place < 9 km\n`;
+    const engine = new LayerEngine();
+    // Nothing else runs in between, so what's taken away here is only missing for the engine.
+    const taken = Object.entries(Object.getOwnPropertyDescriptors(globalThis)).filter(([name, d]) => d.configurable && !isAllowed(name));
+    const answers = [];
+    for (const [name] of taken) Object.defineProperty(globalThis, name, { value: undefined, configurable: true, writable: true });
+    try {
+      answers.push(engine.handle({ id: 1, kind: "read", code }), engine.handle({ id: 2, kind: "read", code: "layer" }));
+      answers.push(engine.handle({ id: 3, kind: "keep", scan: "a", cut: { REF, VEL } }), engine.handle({ id: 4, kind: "paint", code, scan: "a", before: "a", place: { lat: 39, lon: -101 }, motion: { towardDeg: 40, speedKt: 30 } }));
+    } finally {
+      for (const [name, d] of taken) Object.defineProperty(globalThis, name, d);
+    }
+    expect(taken.length).toBeGreaterThan(20);
+    expect(answers.map((a) => (a.kind === "no" ? (a.error ?? a.why) : a.kind === "read" ? a.mistakes.map((m) => m.text) : a.kind))).toEqual([[], ["This needs the layer's name in quotes, but the line ends."], "done", "paint"]);
   });
   it("tell when something can't be taken away", () => {
     const scope = {} as Record<string, unknown>;
