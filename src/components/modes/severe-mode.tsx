@@ -28,7 +28,7 @@ import { LoopExport } from "../radar/on-demand";
 import { HiddenColumn, RadarColumn, useColumnOpen } from "../radar/radar-column";
 import { RadarMap } from "../radar/radar-map";
 import { DetailBox, type PanelActions } from "../radar/radar-panel";
-import { PhoneSheet } from "../radar/radar-phone";
+import { PhoneSheet, sheetAtRest } from "../radar/radar-phone";
 import { SelectionDetail, useActiveSelection, type Selection, type SelectionKind } from "../radar/radar-selection";
 import { DesktopTimeBar, GHOST_BUTTON, PhoneTimeBar, type BarWarning } from "../radar/time-bar";
 import { ArchivePanel, ToolsMenu, ToolStrip, useRadarTools, ZOOM_BUTTON, ZoomPair } from "../radar/tools";
@@ -97,6 +97,7 @@ export function SevereMode() {
   const medium = useMediaQuery("(min-width: 1024px)");
   const float = useMediaQuery(FLOAT_QUERY);
   const tall = useMediaQuery(TALL_QUERY);
+  const coarse = useMediaQuery("(pointer: coarse)");
   const [map, setMap] = useState<MlMap | null>(null);
   const { open: panelOpen, show: showPanel, forDetail, afterDetail } = useColumnOpen(() => typeof window === "undefined" || !window.matchMedia(SHORT_QUERY).matches);
   const [picked, setPicked] = useState<PanelTab | null>(null);
@@ -386,7 +387,7 @@ export function SevereMode() {
         {!desktop && (
           <>
             {/* The sheet's place at rest: the frame shows behind its round corners. */}
-            <div aria-hidden data-off-air className="on-frame shrink-0" style={{ height: sheet?.peek ?? 96 }} />
+            <div aria-hidden data-off-air className="on-frame shrink-0" style={{ height: sheet?.peek ?? sheetAtRest(coarse) }} />
             <PhoneSheet
               data={data}
               opening={opening}

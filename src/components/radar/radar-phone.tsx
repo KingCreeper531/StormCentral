@@ -13,7 +13,7 @@ import { useT } from "@/lib/i18n/use-t";
 import { saidByLead } from "@/lib/opening-tracks";
 import { cn } from "@/lib/utils";
 import { CheckLine, StormTracking } from "../opening";
-import { Sheet, TOUCH_HANDLE_EXTRA, type Detent } from "../ui/sheet";
+import { HANDLE, Sheet, TOUCH_HANDLE_EXTRA, type Detent } from "../ui/sheet";
 import { HazardSwatch, type RankedAlert } from "./alert-list";
 import { useLoop } from "./loop-context";
 import { DetailBox, DetailHeader, PanelTabs, TabBody, type PanelActions } from "./radar-panel";
@@ -38,6 +38,11 @@ function HeaderTransport({ timeZone, brief = false }: { timeZone?: string; brief
     </div>
   );
 }
+
+/** The sheet's one line at rest: a row to press (min-h-14). */
+const PEEK_LINE = 56;
+/** What the sheet takes at rest until it has measured itself. It must be right at the usual text size, or the sheet and the time bar above it jump. */
+export const sheetAtRest = (coarse: boolean) => PEEK_LINE + HANDLE + (coarse ? TOUCH_HANDLE_EXTRA : 0);
 
 export interface PhoneSheetProps {
   data: RadarData;
@@ -71,7 +76,7 @@ export function PhoneSheet({ data: d, opening, mapped, items, tab, onTab, select
   const coarse = useMediaQuery("(pointer: coarse)");
   // The sheet at rest is as tall as its handle and what's under it, whatever the text size.
   const [peekRef, peekH] = useHeight<HTMLDivElement>();
-  const [handle, setHandle] = useState(20);
+  const [handle, setHandle] = useState(HANDLE + (coarse ? TOUCH_HANDLE_EXTRA : 0));
   const measure = useCallback(
     (el: HTMLDivElement | null) => {
       const above = el?.previousElementSibling;
@@ -114,7 +119,7 @@ export function PhoneSheet({ data: d, opening, mapped, items, tab, onTab, select
       detent={detent}
       onDetentChange={onDetent}
       ariaLabel={t("Warnings and radar layers")}
-      peekHeight={(peekH || 72) + handle - (coarse ? TOUCH_HANDLE_EXTRA : 0)}
+      peekHeight={(peekH || PEEK_LINE) + handle - (coarse ? TOUCH_HANDLE_EXTRA : 0)}
       header={detent === "peek" ? peek : open}
       onLayout={onLayout}
     >
