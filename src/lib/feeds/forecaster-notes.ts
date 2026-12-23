@@ -42,14 +42,11 @@ export const forecasterNotesFeed: Feed<ForecasterNotesResponse> = {
       { persist: true },
     );
     return cached(`afd:${office}`, 10 * 60_000, async () => {
-      const list = await upstreamJson<{ "@graph"?: { id?: string; issuanceTime?: string }[] }>(`${NWS}/products/types/AFD/locations/${office}`);
-      const latest = list["@graph"]?.[0];
-      if (!latest?.id) throw new HttpError(`No forecast discussion from ${office} right now`, 404);
-      const product = await upstreamJson<{ productText?: string; issuanceTime?: string }>(`${NWS}/products/${encodeURIComponent(latest.id)}`);
+      const product = await upstreamJson<{ productText?: string; issuanceTime?: string }>(`${NWS}/products/types/AFD/locations/${office}/latest`);
       if (!product.productText) throw new HttpError("Empty forecast discussion", 502);
       return {
         office,
-        issued: product.issuanceTime ?? latest.issuanceTime ?? new Date().toISOString(),
+        issued: product.issuanceTime ?? new Date().toISOString(),
         url: `https://forecast.weather.gov/product.php?site=${office}&issuedby=${office}&product=AFD`,
         ...parseAfd(product.productText),
       };

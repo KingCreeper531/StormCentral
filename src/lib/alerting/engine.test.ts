@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import "../i18n/all";
 import type { WeatherAlert } from "../api/types";
 import type { Forecast } from "../api/open-meteo";
 import { alertCategory, alertMatchesLevel, checkRules, checkWarnings, keepLastGood, widgetSnapshot, type EngineIO } from "./engine";

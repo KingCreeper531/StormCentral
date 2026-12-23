@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import "./i18n/all";
 import { alertsUnknown, normalizeAlerts } from "./alerts";
 import type { WeatherAlert } from "./api/types";
 import { setTimePrefs } from "./clock";

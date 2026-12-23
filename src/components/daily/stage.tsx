@@ -56,7 +56,6 @@ function useSettled(checking: boolean, place: LatLon): { settled: boolean; befor
   const settled = !checking || staysArranged(arranged, place);
   if (settled && arranged !== place) setArranged(place);
   useEffect(() => {
-    loadRadar().catch(() => {}); // <RadarStage> says so
     if (settled) return;
     const id = setTimeout(() => setArranged(place), WAIT_MS);
     return () => clearTimeout(id);

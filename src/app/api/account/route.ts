@@ -1,7 +1,7 @@
 import { and, eq, inArray, or } from "drizzle-orm";
 import { verifyPassword } from "@/lib/auth/password";
 import { destroySession, getSessionUser } from "@/lib/auth/session";
-import { deleteAccountSchema, firstIssue, profileSchema } from "@/lib/community";
+import { deleteAccountSchema, firstIssue, profileSchema } from "@/lib/community-schemas";
 import { getDb } from "@/lib/db/client";
 import { blocks, chaserPositions, comments, flags, media, passwordResets, posts, sessions, spotterWarnings, userRoles, users, userSettings, verifications } from "@/lib/db/schema";
 import { readJson } from "@/lib/server/body";

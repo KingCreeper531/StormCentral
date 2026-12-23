@@ -24,6 +24,14 @@ export interface CacheOptions {
    * By default four more lifetimes, at least 15 minutes. 0 never does.
    */
   staleMs?: number;
+  /**
+   * Server only: for this long past its lifetime an entry is still answered at
+   * once, and the next one loads behind it, so nobody waits for a slow source.
+   * Never longer than `staleMs`. Not for warnings or anything else a person
+   * acts on within minutes. (A browser or phone shows its last answer itself
+   * while it asks for the next, so there it would only make the data older.)
+   */
+  behindMs?: number;
 }
 
 const STALE_MIN_MS = 15 * 60_000;
@@ -53,6 +61,11 @@ function writePersisted(key: string, entry: Entry<unknown>) {
   }
 }
 
+/** Whether `cached` just gave an older copy for this key and the next one is on its way: worth asking again in a moment. */
+export function refreshing(key: string): boolean {
+  return inflight.has(key) && store.has(key);
+}
+
 export async function cached<T>(key: string, ttlMs: number, load: () => Promise<T>, opts: CacheOptions = {}): Promise<T> {
   let hit = store.get(key) as Entry<T> | undefined;
   if (!hit && opts.persist) {
@@ -64,8 +77,10 @@ export async function cached<T>(key: string, ttlMs: number, load: () => Promise<
   const staleUntil = hit ? hit.expires + (opts.staleMs ?? Math.max(STALE_MIN_MS, ttlMs * 4)) : 0;
   if (hit?.retryAt && hit.retryAt > now && staleUntil > now) return hit.value;
 
+  const behind = hit && typeof window === "undefined" && now < Math.min(staleUntil, hit.expires + (opts.behindMs ?? 0));
+
   const pending = inflight.get(key) as Promise<T> | undefined;
-  if (pending) return pending;
+  if (pending) return behind ? hit!.value : pending;
 
   const p = load()
     .then((value) => {
@@ -82,5 +97,9 @@ export async function cached<T>(key: string, ttlMs: number, load: () => Promise<
     })
     .finally(() => inflight.delete(key));
   inflight.set(key, p);
+  if (behind) {
+    p.catch(() => {}); // nobody is waiting for this one; the next request finds out
+    return hit!.value;
+  }
   return p;
 }

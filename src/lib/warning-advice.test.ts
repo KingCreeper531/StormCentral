@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import "./i18n/all";
 import { impactTags } from "./alerts";
 import type { WeatherAlert } from "./api/types";
 import { translate, translator } from "./i18n/core";
