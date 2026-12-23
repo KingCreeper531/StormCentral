@@ -10,6 +10,11 @@ export interface ListedVolume {
   files: { url: string } | { urls: string[] };
 }
 
+type Asked = { isError: boolean; isPaused: boolean };
+const fails = (q: Asked) => q.isError || q.isPaused;
+/** No new scans can come right now: neither list answers. `live` is null in the past, where there are none to wait for. */
+export const noNewScans = (archive: Asked, live: Asked | null) => !!live && fails(archive) && fails(live);
+
 /**
  * A radar's newest Level II volumes, oldest first: enough for a loop of
  * `count` and a few before it. `until`: up to this past time instead of now.
@@ -39,5 +44,5 @@ export function useVolumeList(site: string, count: number, until: number | null)
     const live = (until == null ? (chunked.data ?? []) : []).filter((v) => v.time > lastFile + 30_000);
     return [...files.map((f): ListedVolume => ({ time: f.time, files: { url: f.url } })), ...live.map((v): ListedVolume => ({ time: v.time, files: { urls: v.urls } }))];
   }, [list.data, chunked.data, until]);
-  return { volumes, isLoading: list.isLoading, isError: list.isError, isPaused: list.isPaused, isSuccess: list.isSuccess };
+  return { volumes, isLoading: list.isLoading, isError: list.isError, isSuccess: list.isSuccess, stopped: noNewScans(list, until == null ? chunked : null) };
 }
