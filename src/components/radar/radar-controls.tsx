@@ -11,6 +11,7 @@ import { COMMUNITY_ENABLED } from "@/lib/platform";
 import { FIELDS, MODEL_FIELDS, type ModelFieldSetting } from "@/lib/model-fields/scales";
 import { cn } from "@/lib/utils";
 import type { RadarSettings } from "@/store/app-store";
+import { useMapStyleStore } from "@/store/map-style-store";
 import { Toggle } from "../ui/misc";
 import { SignInNote } from "../ui/sign-in-note";
 import { AlertKindsPicker } from "./alert-kinds";
@@ -75,6 +76,7 @@ export function RadarControls({
   const signedOut = useSession().data === null;
   // Under a switch that's on but has nothing to show for a past moment. It counts again back at live.
   const past = archived && t("Not in the archive.");
+  const in3d = useMapStyleStore((s) => s.style.terrain3d);
   const pastLine = (on: boolean) => past && on && <p className="label mt-1.5">{past}</p>;
 
   return (
@@ -202,7 +204,7 @@ export function RadarControls({
           <Toggle label={t("Smoothed radar")} checked={settings.smooth} onChange={(smooth) => onChange({ smooth })} />
           <p className="label">{t("Blends pixels when zoomed in for a cleaner picture. Velocity and dual-pol stay sharp.")}</p>
         </div>
-        <Toggle label={t("Smooth cross-fade")} checked={settings.crossfade} onChange={(crossfade) => onChange({ crossfade })} />
+        <Toggle label={t("Smooth cross-fade")} waiting={in3d && t("Off while 3D terrain is on.")} checked={settings.crossfade} onChange={(crossfade) => onChange({ crossfade })} />
         <div>
           <Toggle label={t("Other countries' radar")} waiting={past} checked={settings.intlRadar} onChange={(intlRadar) => onChange({ intlRadar })} />
           <p className="label">{t("National weather services' composites (Canada, Germany, Finland, Netherlands, Japan), matched to the loop's times.")}</p>

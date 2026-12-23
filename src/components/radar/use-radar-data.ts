@@ -24,6 +24,7 @@ import { FAMILIES, familiesAvailable, resolveTilts, siteProducts } from "@/lib/r
 import { getSite, nearestSites } from "@/lib/radar/site-utils";
 import { useAppStore, type RadarSettings } from "@/store/app-store";
 import { useBroadcastStore } from "@/store/broadcast-store";
+import { useMapStyleStore } from "@/store/map-style-store";
 import { mapAlive } from "../map/map-view";
 import type { RankedAlert } from "./alert-list";
 
@@ -146,12 +147,14 @@ export function useRadarData({ map, chasersOpen, onAir = false }: { map: MlMap |
   const [bbox, setBbox] = useState<BBox | null>(null);
 
   const product = useProduct(archived);
+  const in3d = useMapStyleStore((s) => s.style.terrain3d);
   const loopOptions: RadarLoopOptions = {
     site: product.site?.icao ?? null,
     product: product.productCode,
     frameCount: radar.frames,
     speed: radar.speed,
-    crossfade: radar.crossfade,
+    // In 3D every step of a fade paints the whole ground anew: there one scan takes the other's place at once.
+    crossfade: radar.crossfade && !in3d,
     futureHours: radar.future && !product.isSite ? 6 : 0,
     historyMinutes: radar.history === "4h" ? 240 : radar.history === "2h" ? 120 : 0,
     // Extrapolating velocity or dual-pol means nothing: reflectivity only.

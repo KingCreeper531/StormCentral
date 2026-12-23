@@ -156,8 +156,13 @@ export function BasemapStyle({ allow3d, restyle }: { allow3d: boolean; restyle?:
   // 3D terrain: the map tilts and turns (right-drag, two fingers, Shift with the arrow keys) while it's on. The page
   // has the button that lays it flat again (hooks/use-map-tilt).
   const terrain = allow3d && style.terrain3d;
+  const begun = useRef<MlMap | null>(null);
   useEffect(() => {
+    // A map made while 3D is on already has the tilt it should have, also a flat one (map-view.tsx).
+    const fresh = begun.current !== map;
+    begun.current = map;
     if (!mapAlive(map) || !terrain) return;
+    const tiltable = map.getMaxPitch() > 0;
     map.addSource(DEM_3D, elevationSource());
     map.setTerrain({ source: DEM_3D, exaggeration: latest.current.exaggeration });
     map.setMaxPitch(MAX_PITCH);
@@ -166,8 +171,15 @@ export function BasemapStyle({ allow3d, restyle }: { allow3d: boolean; restyle?:
     map.keyboard.enableRotation();
     map.touchZoomRotate.enableRotation();
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (map.getPitch() < 5) map.easeTo({ pitch: START_PITCH, duration: reduced ? 0 : 900 });
+    if (map.getPitch() < 5 && !(fresh && tiltable)) map.easeTo({ pitch: START_PITCH, duration: reduced ? 0 : 900 });
+    // In 3D, MapLibre keeps the ground as pictures. It paints them anew when a value is set but not while the value
+    // fades, so they would stay as they were when the fade began: another radar scan, or the old colors.
+    const fading = () => {
+      if (map.style.hasTransitions()) map.terrain?.tileManager.releaseAllRTT();
+    };
+    map.on("render", fading);
     return () => {
+      map.off("render", fading);
       if (!mapAlive(map)) return;
       map.setTerrain(null);
       removeSource(map, DEM_3D);
