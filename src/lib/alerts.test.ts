@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { replaceEqualDeep } from "@tanstack/react-query";
 import { alertsUnknown, hazardsIncomplete, inEffect, joinHazards, normalizeAlerts, type RawAlertFeature, keepFailedSources } from "./alerts";
 import type { AlertSource, WeatherAlert } from "./api/types";
 import type { HazardsResponse } from "./feeds/hazards";
@@ -163,6 +164,16 @@ describe("the hazard map's sources together", () => {
     expect(hazardsIncomplete(r, now)).toBe(false);
     expect(r.waiting).toBe(true); // too long, and the map says that something may be missing (useMapAlerts)
     expect(joinHazards([loaded([])]).waiting).toBe(false);
+  });
+
+  it("is the same answer as long as its parts are, and isn't gone over point by point", () => {
+    const parts = [loaded([alert("tor", 90)]), loaded([alert("md", 30)])];
+    const before = joinHazards(parts);
+    expect(joinHazards(parts.map((p) => ({ ...p, fetchStatus: "fetching" }))).data).toBe(before.data);
+    // React Query keeps what is alike of plain objects, and looks at every point of every shape for it.
+    const next = joinHazards([loaded([alert("tor", 90)]), parts[1]!]);
+    expect(next.data).not.toBe(before.data);
+    expect(replaceEqualDeep(before, next).data).toBe(next.data);
   });
 
   it("says so while any of them is missing something", () => {
