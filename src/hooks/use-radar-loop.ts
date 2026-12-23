@@ -2,11 +2,12 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { hrrrFrames } from "@/lib/radar/hrrr";
-import { frameBudget, framesFromScans, iemSiteId, mayNameScans, MOSAIC_SITE, mosaicOffsetFrames, type RadarFrame } from "@/lib/radar/frames";
+import { frameBudget, framesFromScans, iemSiteId, mayNameScans, MOSAIC_SITE, mosaicOffsetFrames, withScanOnScreen, type RadarFrame } from "@/lib/radar/frames";
 import type { BufferStatus } from "@/lib/radar/layer-manager";
-import { crossfadeFor, frameDelayMs, indexAfterUpdate, nextPlayableIndex, stepIndex, type LoopFrames, type Speed } from "@/lib/radar/playback";
+import { crossfadeFor, frameDelayMs, LEFT_MS, newestIsIn, nextPlayableIndex, placeAfterUpdate, stepIndex, type LoopFrames, type LoopPlace, type Speed } from "@/lib/radar/playback";
 import { useNowcast, type NowcastMap } from "./use-nowcast";
 import { useNoaaTimes, useRadarScans } from "./queries";
+import { useNow } from "./use-now";
 import { useOnline } from "./use-online";
 import { noaaFrames, noaaLayerFor, noaaTilesUsable } from "@/lib/radar/noaa";
 
@@ -72,6 +73,12 @@ const keysOf = (frames: readonly RadarFrame[]): LoopFrames => ({ keys: frames.ma
 
 const NO_FRAMES: RadarFrame[] = [];
 const NOT_READY: boolean[] = [];
+
+interface Place extends LoopPlace {
+  /** The list of frames it was settled for, and that list with the scan on screen in it (`withScanOnScreen`). */
+  list: RadarFrame[];
+  frames: RadarFrame[];
+}
 
 /**
  * Drives a radar loop: scan index → immutable frames → playback clock.
@@ -148,8 +155,7 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
     () => (isMosaic && !archived && futureHours > 0 && lastLive ? hrrrFrames(lastAhead, lastLive, futureHours) : []),
     [isMosaic, archived, futureHours, lastLive, lastAhead],
   );
-  const frames = useMemo(() => (ahead.length || future.length ? [...live, ...ahead, ...future] : live), [live, ahead, future]);
-  const liveCount = live.length;
+  const list = useMemo(() => (ahead.length || future.length ? [...live, ...ahead, ...future] : live), [live, ahead, future]);
 
   const [playing, setPlaying] = useState(autoplay);
   const [ready, setReady] = useState<boolean[]>([]);
@@ -158,30 +164,49 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
   // Which frame shows, and in which list. A new list is settled while rendering (as React recommends for
   // adjusting state): after it, the map would get the new list with the old place in it for a moment,
   // show another scan and ask for its pictures, on opening those of the oldest one.
-  const [place, setPlace] = useState<{ frames: readonly RadarFrame[]; index: number }>({ frames: NO_FRAMES, index: 0 });
-  let index = place.index;
-  if (place.frames !== frames) {
-    index = indexAfterUpdate(keysOf(place.frames), place.index, keysOf(frames), playing);
-    setPlace({ frames, index });
+  const [place, setPlace] = useState<Place>({ list: NO_FRAMES, frames: NO_FRAMES, index: 0, next: false });
+  // When someone last pressed or moved something of the loop, and the time now.
+  const [touchedAt, setTouchedAt] = useState(0);
+  const now = useNow();
+  let at = place;
+  if (place.list !== list) {
+    // Without a map that says what's in (Pro has a clock of its own for these frames) there's nothing to wait for.
+    const waits = ready.length > 0;
+    const next = waits ? withScanOnScreen(list, place.frames, place.index) : list;
+    at = { list, frames: next, ...placeAfterUpdate(keysOf(place.frames), place, keysOf(next), { playing, left: next !== list || now - touchedAt > LEFT_MS }) };
+    if (at.next && !waits) at = { ...at, index: keysOf(list).live - 1, next: false };
+    setPlace(at);
   }
-  const indexRef = useRef(index);
-  const readyRef = useRef(ready);
-  const framesRef = useRef(frames);
+  const { frames, index } = at;
+  const liveCount = useMemo(() => keysOf(frames).live, [frames]);
+  const placeRef = useRef(at);
+  const statusRef = useRef<Pick<BufferStatus, "ready" | "failed">>({ ready: NOT_READY, failed: NOT_READY });
   useEffect(() => {
-    framesRef.current = frames;
-    indexRef.current = index;
-  }, [frames, index]);
+    placeRef.current = at;
+  }, [at]);
 
   const setIndex = useCallback((i: number) => {
-    indexRef.current = i;
-    setPlace((p) => ({ ...p, index: i }));
+    placeRef.current = { ...placeRef.current, index: i, next: false };
+    setPlace((p) => ({ ...p, index: i, next: false }));
   }, []);
 
-  const onStatus = useCallback((s: BufferStatus) => {
-    readyRef.current = s.ready;
-    setReady(s.ready);
-    setPictures(s.pictures);
-  }, []);
+  /** Someone uses the loop's controls: they decide where it stands. */
+  const touch = useCallback((play: boolean | ((p: boolean) => boolean)) => {
+    setTouchedAt(Date.now());
+    setIndex(placeRef.current.index);
+    setPlaying(play);
+  }, [setIndex]);
+
+  const onStatus = useCallback(
+    (s: BufferStatus) => {
+      statusRef.current = s;
+      setReady(s.ready);
+      setPictures(s.pictures);
+      const loop = keysOf(placeRef.current.frames);
+      if (placeRef.current.next && newestIsIn(loop, s.ready)) setIndex(loop.live - 1);
+    },
+    [setIndex],
+  );
 
   // Playback clock (setTimeout chain: exact per-frame delays incl. last-frame dwell).
   useEffect(() => {
@@ -193,21 +218,21 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
         timer = setTimeout(tick, 1000);
         return;
       }
-      const cur = indexRef.current;
-      const next = nextPlayableIndex(cur, readyRef.current);
+      const cur = placeRef.current.index;
+      const next = nextPlayableIndex(cur, statusRef.current.ready, statusRef.current.failed);
       if (next !== cur) setIndex(next);
-      timer = setTimeout(tick, frameDelayMs(next, framesRef.current.length, speed));
+      timer = setTimeout(tick, frameDelayMs(next, placeRef.current.frames.length, speed));
     };
-    timer = setTimeout(tick, frameDelayMs(indexRef.current, frames.length, speed));
+    timer = setTimeout(tick, frameDelayMs(placeRef.current.index, frames.length, speed));
     return () => clearTimeout(timer);
   }, [playing, speed, frames.length, setIndex]);
 
   const step = useCallback(
     (delta: number) => {
-      setPlaying(false);
-      setIndex(stepIndex(indexRef.current, delta, framesRef.current.length));
+      touch(false);
+      setIndex(stepIndex(placeRef.current.index, delta, placeRef.current.frames.length));
     },
-    [setIndex],
+    [setIndex, touch],
   );
 
   const drawn = useMemo(() => ({ frames, index: Math.min(index, Math.max(0, frames.length - 1)) }), [frames, index]);
@@ -234,12 +259,12 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
     product: scans.data?.product ?? iemProduct,
     liveCount: named ? liveCount : 0,
     setIndex: (i) => {
-      setPlaying(false);
+      touch(false);
       setIndex(i);
     },
-    toggle: () => setPlaying((p) => !p),
-    play: () => setPlaying(true),
-    pause: () => setPlaying(false),
+    toggle: () => touch((p) => !p),
+    play: () => touch(true),
+    pause: () => touch(false),
     step,
     onStatus,
   };

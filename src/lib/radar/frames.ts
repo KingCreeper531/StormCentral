@@ -108,6 +108,20 @@ export function loopTimes(times: readonly number[], count: number, spanMs: numbe
   return picked.reverse();
 }
 
+/**
+ * A loop's new list of frames, with the scan on screen (`before[index]`) kept
+ * in it when it's no longer one of them, so that there's a picture until
+ * another scan's is in. Not across loops: another radar, product or day has
+ * none of the frames there were.
+ */
+export function withScanOnScreen(list: RadarFrame[], before: readonly RadarFrame[], index: number): RadarFrame[] {
+  const shown = before[index];
+  if (!shown || shown.forecast || list.some((f) => f.id === shown.id)) return list;
+  const known = new Set(before.map((f) => f.id));
+  const next = list.findIndex((f) => !f.forecast && f.time > shown.time);
+  return next >= 0 && list.some((f) => known.has(f.id)) ? [...list.slice(0, next), shown, ...list.slice(next)] : list;
+}
+
 export function framesFromScans(
   scans: readonly string[],
   site: string,

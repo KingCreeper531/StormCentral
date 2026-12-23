@@ -15,7 +15,7 @@ import { connectProLink, openPopout, PANEL_KEY, workspaceId, type PopoutKey, typ
 import { createProSync, syncTime } from "@/lib/pro/sync";
 import type { RadarFrame } from "@/lib/radar/frames";
 import type { BufferStatus } from "@/lib/radar/layer-manager";
-import { frameDelayMs, indexAfterUpdate, nextPlayableIndex, stepIndex } from "@/lib/radar/playback";
+import { frameDelayMs, LEFT_MS, newestIsIn, nextPlayableIndex, placeAfterUpdate, stepIndex } from "@/lib/radar/playback";
 import { getSite, nearestSites } from "@/lib/radar/site-utils";
 import { cn } from "@/lib/utils";
 import { useAlertsStore } from "@/store/alerts-store";
@@ -137,17 +137,40 @@ export function ProfessionalWorkspace({
   const timeZone = useForecast().data?.timezone;
 
   // ── Loop clock ────────────────────────────────────────────────────────────
+  // Standing still: when someone last chose where (in any of the windows), and whether it goes on to the newest scan once that's in.
+  const still = useRef({ since: 0, next: false });
+  useEffect(
+    () =>
+      sync.subscribe((s, prev) => {
+        if (!s.playing && s.timeline === prev.timeline && (s.index !== prev.index || prev.playing)) still.current = { since: Date.now(), next: false };
+      }),
+    [sync],
+  );
   const onBasisFeed = useCallback(
     (list: RadarFrame[]) => {
       const times = list.map((f) => f.time);
       const s = sync.getState();
-      const index = indexAfterUpdate({ keys: s.timeline, live: s.timeline.length }, s.index, { keys: times, live: times.length }, s.playing);
+      const { index, next } = placeAfterUpdate(
+        { keys: s.timeline, live: s.timeline.length },
+        { index: s.index, next: still.current.next },
+        { keys: times, live: times.length },
+        { playing: s.playing, left: Date.now() - still.current.since > LEFT_MS },
+      );
+      still.current.next = next;
       // `ready` is left alone: the basis panel's buffer status for these frames arrives separately (and may already have).
       sync.setState({ timeline: times, index });
     },
     [sync],
   );
-  const onBasisStatus = useCallback((st: BufferStatus) => sync.setState({ ready: st.ready }), [sync]);
+  const onBasisStatus = useCallback(
+    (st: BufferStatus) => {
+      const { timeline } = sync.getState();
+      const go = still.current.next && newestIsIn({ keys: timeline, live: timeline.length }, st.ready);
+      // The clock doesn't wait for pictures that failed.
+      sync.setState({ ready: st.ready.map((r, i) => r || st.failed[i]!), ...(go && { index: timeline.length - 1 }) });
+    },
+    [sync],
+  );
 
   useEffect(() => {
     // Pop-outs follow the workspace's clock.

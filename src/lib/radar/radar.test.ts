@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 import "../i18n/all";
 import { translator } from "../i18n/core";
-import { compactUtc, frameLabel, framesFromScans, frameBudget, iemSiteId, loopTimes, mosaicOffsetFrames, MOSAIC_SITE, mayNameScans } from "./frames";
+import { compactUtc, frameLabel, framesFromScans, frameBudget, iemSiteId, loopTimes, mosaicOffsetFrames, MOSAIC_SITE, mayNameScans, withScanOnScreen, type RadarFrame } from "./frames";
 import { RadarLayerManager, type BufferStatus, type RadarMap } from "./layer-manager";
-import { crossfadeFor, frameDelayMs, indexAfterUpdate, nextPlayableIndex, stepIndex } from "./playback";
+import { crossfadeFor, frameDelayMs, newestIsIn, nextPlayableIndex, placeAfterUpdate, stepIndex, type LoopPlace } from "./playback";
 import { familiesAvailable, resolveTilts, siteProducts } from "./products";
 import { getSite, nearestSites } from "./site-utils";
 import type { Sweep } from "../pro/nexrad/sweep";
@@ -202,34 +202,95 @@ describe("playback", () => {
     expect(nextPlayableIndex(0, [])).toBe(0);
   });
 
-  it("keeps its place when new scans arrive, and stays on the newest when it stands there", () => {
-    const list = (observed: number[], forecast: number[] = []) => ({ keys: [...observed, ...forecast], live: observed.length });
-    const before = list([10, 16, 22, 28], [38, 48]);
-    // Playing, or looking at an earlier scan: the same scan, wherever it is now.
-    expect(indexAfterUpdate(before, 3, list([16, 22, 28, 34], [44, 54]), true)).toBe(2);
-    expect(indexAfterUpdate(before, 1, list([16, 22, 28, 34], [44, 54]), false)).toBe(0);
-    // Standing still on the newest: the one that is the newest now, even with the old one still in the loop.
-    expect(indexAfterUpdate(before, 3, list([16, 22, 28, 34], [44, 54]), false)).toBe(3);
-    // The scan left the loop, or it was a forecast that has been made anew: the newest observed one.
-    expect(indexAfterUpdate(before, 0, list([16, 22, 28, 34], [44, 54]), true)).toBe(3);
-    expect(indexAfterUpdate(before, 4, list([16, 22, 28, 34], [44, 54]), false)).toBe(3);
-    // The first scans, only a forecast added, and none at all.
-    expect(indexAfterUpdate(list([]), 0, list([10, 16]), true)).toBe(1);
-    expect(indexAfterUpdate(list([10, 16]), 1, list([10, 16], [26]), false)).toBe(1);
-    expect(indexAfterUpdate(before, 3, list([]), false)).toBe(0);
+  it("passes over frames whose pictures failed", () => {
+    // In the middle, and on the newest scan: there's nothing to wait for.
+    expect(nextPlayableIndex(0, [true, false, true], [false, true, false])).toBe(2);
+    expect(nextPlayableIndex(1, [true, true, false], [false, false, true])).toBe(0);
+    // One that is on its way is still waited for.
+    expect(nextPlayableIndex(1, [true, true, false, false], [false, false, false, true])).toBe(1);
+    expect(nextPlayableIndex(0, [false, false], [true, true])).toBe(0);
   });
 
-  it("never leaves someone who stands on the newest scan on an older one", () => {
-    const times = Array.from({ length: 120 }, (_, i) => Date.parse("2026-12-23T00:00:12Z") + i * 121_000);
-    const at = (k: number) => {
-      const keys = loopTimes(times.slice(Math.max(0, k - 37), k + 1), 12, 60 * 60_000);
-      return { keys, live: keys.length };
-    };
-    for (let k = 40; k < 100; k++)
+  it("keeps its place when new scans arrive, and goes on to the newest when it stands there", () => {
+    const list = (observed: number[], forecast: number[] = []) => ({ keys: [...observed, ...forecast], live: observed.length });
+    const before = list([10, 16, 22, 28], [38, 48]);
+    const after = list([16, 22, 28, 34], [44, 54]);
+    const place = (index: number, next = false) => ({ index, next });
+    const playing = { playing: true, left: false }, standing = { playing: false, left: false };
+    // Playing, or looking at an earlier scan: the same scan, wherever it is now.
+    expect(placeAfterUpdate(before, place(3), after, playing)).toEqual(place(2));
+    expect(placeAfterUpdate(before, place(1), after, standing)).toEqual(place(0));
+    // Standing still on the newest: on to the one that is the newest now, once its pictures are in.
+    expect(placeAfterUpdate(before, place(3), after, standing)).toEqual(place(2, true));
+    expect(newestIsIn(after, [true, true, true, false, true, true])).toBe(false);
+    expect(newestIsIn(after, [true, true, true, true, false, false])).toBe(true);
+    // Not told by the readiness of another list.
+    expect(newestIsIn(after, [true, true, true, true])).toBe(false);
+    // Another one comes in while it waits: still waiting, now for that one.
+    expect(placeAfterUpdate(after, place(2, true), list([22, 28, 34, 40]), standing)).toEqual(place(1, true));
+    // The scan left the loop, or it was a forecast that has been made anew: the newest observed one.
+    expect(placeAfterUpdate(before, place(0), after, playing)).toEqual(place(3));
+    expect(placeAfterUpdate(before, place(4), after, standing)).toEqual(place(3));
+    // The first scans, only a forecast added, and none at all.
+    expect(placeAfterUpdate(list([]), place(0), list([10, 16]), playing)).toEqual(place(1));
+    expect(placeAfterUpdate(list([10, 16]), place(1), list([10, 16], [26]), standing)).toEqual(place(1));
+    expect(placeAfterUpdate(before, place(3), list([]), standing)).toEqual(place(0));
+  });
+
+  it("goes on to the newest scan from an older one that has been left alone", () => {
+    const list = (...keys: number[]) => ({ keys, live: keys.length });
+    const before = list(10, 16, 22, 28), after = list(16, 22, 28, 34), left = { playing: false, left: true };
+    expect(placeAfterUpdate(before, { index: 1, next: false }, after, left)).toEqual({ index: 0, next: true });
+    // Not without a newer scan (only the forecast changed), and a loop that plays goes on by itself.
+    expect(placeAfterUpdate(before, { index: 1, next: false }, before, left)).toEqual({ index: 1, next: false });
+    expect(placeAfterUpdate(before, { index: 1, next: false }, after, { playing: true, left: true })).toEqual({ index: 0, next: false });
+  });
+
+  /** A loop of 12 national scans, two minutes apart, with scan `k` the newest. */
+  const times = Array.from({ length: 160 }, (_, i) => Date.parse("2026-12-23T00:00:12Z") + i * 121_000);
+  const loopOf = (k: number): RadarFrame[] => loopTimes(times.slice(Math.max(0, k - 43), k + 1), 12, 60 * 60_000).map((time) => ({ id: `s${time}`, time, tileUrl: "", maxzoom: 8 }));
+  const keysOf = (frames: readonly RadarFrame[]) => ({ keys: frames.map((f) => f.id), live: frames.length });
+  /** What the radar's loop does with a new list (hooks/use-radar-loop). */
+  const update = (frames: RadarFrame[], place: LoopPlace, list: RadarFrame[], playing: boolean, left = false) => {
+    const next = withScanOnScreen(list, frames, place.index);
+    return { frames: next, place: placeAfterUpdate(keysOf(frames), place, keysOf(next), { playing, left: left || next !== list }) };
+  };
+
+  it("keeps the scan on screen until the next one's pictures are in, and never for good", () => {
+    for (let k = 50; k < 100; k++)
       for (const more of [1, 2, 3, 5, 10]) {
-        const next = at(k + more);
-        expect(next.keys[indexAfterUpdate(at(k), at(k).live - 1, next, false)]).toBe(times[k + more]);
+        const was = loopOf(k);
+        const { frames, place } = update(was, { index: 11, next: false }, loopOf(k + more), false);
+        // Still the picture there is, under its own time, and on its way to the newest.
+        expect(frames[place.index]!.time).toBe(times[k]);
+        expect(frames.at(-1)!.time).toBe(times[k + more]);
+        expect(place.next).toBe(true);
+        expect(frames.map((f) => f.time)).toEqual([...frames.map((f) => f.time)].sort((a, b) => a - b));
+        // With the one after that it's gone from the list.
+        const on = update(frames, { index: frames.length - 1, next: false }, loopOf(k + more + 1), false);
+        expect(on.frames.length).toBeLessThanOrEqual(13);
+        expect(on.frames.some((f) => f.time === times[k]) && !loopOf(k + more + 1).some((f) => f.time === times[k])).toBe(false);
       }
+  });
+
+  it("goes on from a paused scan that has dropped out of the loop", () => {
+    const was = loopOf(60);
+    const { frames, place } = update(was, { index: 0, next: false }, loopOf(70), false);
+    expect(frames[place.index]!.id).toBe(was[0]!.id);
+    expect(place.next).toBe(true);
+    // While playing, the clock goes on from it by itself.
+    expect(update(was, { index: 0, next: false }, loopOf(70), true).place).toEqual({ index: 0, next: false });
+  });
+
+  it("takes nothing along to another loop", () => {
+    const list = loopOf(60);
+    // Another radar or product, and a day in the archive that ends before the scan on screen.
+    expect(withScanOnScreen(list.map((f) => ({ ...f, id: `${f.id}-other` })), loopOf(59), 11)).toHaveLength(12);
+    const archive = loopOf(55);
+    expect(withScanOnScreen(archive, list, 11)).toBe(archive);
+    // Nor a forecast frame: it's made anew with each scan.
+    const forecast = { ...list[11]!, id: "later", time: list[11]!.time + 600_000, forecast: true };
+    expect(withScanOnScreen(loopOf(61), [...list, forecast], 12)).toHaveLength(12);
   });
 
   it("dwells on the newest frame and caps crossfades", () => {
