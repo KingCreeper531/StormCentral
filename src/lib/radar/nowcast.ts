@@ -16,6 +16,8 @@
  * Plain functions on plain arrays, so it's tested in Node. The worker
  * (nowcast.worker.ts) fetches and draws the scans, use-nowcast.ts shows them.
  */
+import { nowcast, type Nowcast } from "../stormy/kernels/nowcast";
+import type { Grid as Pixels } from "../stormy/runtime";
 
 /** Minutes between future frames, and how far ahead they go. */
 export const NOWCAST_STEP_MIN = 10;
@@ -105,99 +107,51 @@ export interface MatchOptions {
   minCover?: number;
 }
 
-/** Best shift of `prev` for the region of `next` at (x0, y0, bw, bh); null when it's flat or ambiguous. */
-function matchRegion(prev: Float32Array, next: Float32Array, w: number, h: number, x0: number, y0: number, bw: number, bh: number, search: number) {
-  const side = 2 * search + 1;
-  const cost = new Float64Array(side * side).fill(Number.NaN);
-  let best = Infinity;
-  let bi = -1;
-  let sum = 0;
-  let count = 0;
-  for (let dy = -search; dy <= search; dy++)
-    for (let dx = -search; dx <= search; dx++) {
-      let s = 0;
-      let n = 0;
-      for (let y = y0; y < y0 + bh; y++) {
-        const sy = y - dy;
-        if (sy < 0 || sy >= h) continue;
-        const row = y * w;
-        const srow = sy * w;
-        for (let x = x0; x < x0 + bw; x++) {
-          const sx = x - dx;
-          if (sx < 0 || sx >= w) continue;
-          s += Math.abs(next[row + x]! - prev[srow + sx]!);
-          n++;
-        }
-      }
-      // Shifts that leave most of the block outside the older scan prove nothing.
-      if (n < bw * bh * 0.5) continue;
-      const c = s / n;
-      const i = (dy + search) * side + dx + search;
-      cost[i] = c;
-      sum += c;
-      count++;
-      // Ties go to the smaller shift.
-      if (c < best - 1e-9 || (Math.abs(c - best) <= 1e-9 && dx * dx + dy * dy < shiftSq(bi, side, search))) {
-        best = c;
-        bi = i;
-      }
-    }
-  if (bi < 0 || !count) return null;
-  // A minimum that barely stands out from the rest is texture-free (a uniform shield) or ambiguous.
-  if (best > 0.85 * (sum / count)) return null;
-  const bx = (bi % side) - search;
-  const by = Math.floor(bi / side) - search;
-  const refine = (l: number, c: number, r: number) => {
-    const den = l - 2 * c + r;
-    return Number.isFinite(den) && den > 1e-9 ? Math.max(-0.5, Math.min(0.5, (l - r) / (2 * den))) : 0;
-  };
-  const at = (dx: number, dy: number) => (Math.abs(dx) > search || Math.abs(dy) > search ? Number.NaN : cost[(dy + search) * side + dx + search]!);
-  return { u: bx + refine(at(bx - 1, by), best, at(bx + 1, by)), v: by + refine(at(bx, by - 1), best, at(bx, by + 1)) };
-}
-
-function shiftSq(i: number, side: number, search: number) {
-  if (i < 0) return Infinity;
-  const dx = (i % side) - search;
-  const dy = Math.floor(i / side) - search;
-  return dx * dx + dy * dy;
+/** Best shift of `prev` for the region of `next` at (x0, y0, bw, bh); null when it's flat or ambiguous. Written in Stormy (stormy/kernels/nowcast.stormy). */
+function matchRegion(stormy: Nowcast, prev: Pixels<Float32Array>, next: Pixels<Float32Array>, x0: number, y0: number, bw: number, bh: number, search: number) {
+  const [u, v] = stormy.match(next, prev, x0, y0, bw, bh, search);
+  return Number.isNaN(u) ? null : { u, v };
 }
 
 /** Block-matching motion from `prev` to `next` (echo intensities, both w×h): next(x) ≈ prev(x − motion). */
 export function estimateMotion(prev: Float32Array, next: Float32Array, w: number, h: number, { block = 24, search = 14, minCover = 0.1 }: MatchOptions = {}): Motion {
-  const cols = Math.max(1, Math.floor(w / block));
-  const rows = Math.max(1, Math.floor(h / block));
-  const bw = Math.min(block, w);
-  const bh = Math.min(block, h);
-  const m: Motion = {
-    cols,
-    rows,
-    block,
-    ox: Math.floor((w - cols * bw) / 2),
-    oy: Math.floor((h - rows * bh) / 2),
-    u: new Float32Array(cols * rows),
-    v: new Float32Array(cols * rows),
-    valid: new Uint8Array(cols * rows),
-  };
-  for (let by = 0; by < rows; by++)
-    for (let bx = 0; bx < cols; bx++) {
-      const x0 = m.ox + bx * bw;
-      const y0 = m.oy + by * bh;
-      let echoes = 0;
-      for (let y = y0; y < y0 + bh; y++) for (let x = x0; x < x0 + bw; x++) if (next[y * w + x]! > 0) echoes++;
-      if (echoes < minCover * bw * bh) continue;
-      const hit = matchRegion(prev, next, w, h, x0, y0, bw, bh, search);
-      if (!hit) continue;
-      const i = by * cols + bx;
-      m.u[i] = hit.u;
-      m.v[i] = hit.v;
-      m.valid[i] = 1;
-    }
-  return m;
+  return nowcast.run((stormy) => {
+    const cols = Math.max(1, Math.floor(w / block));
+    const rows = Math.max(1, Math.floor(h / block));
+    const bw = Math.min(block, w);
+    const bh = Math.min(block, h);
+    const m: Motion = {
+      cols,
+      rows,
+      block,
+      ox: Math.floor((w - cols * bw) / 2),
+      oy: Math.floor((h - rows * bh) / 2),
+      u: new Float32Array(cols * rows),
+      v: new Float32Array(cols * rows),
+      valid: new Uint8Array(cols * rows),
+    };
+    const [older, newer] = [prev, next].map((data) => ({ data: stormy.hold(data), rows: h, cols: w })) as [Pixels<Float32Array>, Pixels<Float32Array>];
+    for (let by = 0; by < rows; by++)
+      for (let bx = 0; bx < cols; bx++) {
+        const x0 = m.ox + bx * bw;
+        const y0 = m.oy + by * bh;
+        let echoes = 0;
+        for (let y = y0; y < y0 + bh; y++) for (let x = x0; x < x0 + bw; x++) if (next[y * w + x]! > 0) echoes++;
+        if (echoes < minCover * bw * bh) continue;
+        const hit = matchRegion(stormy, older, newer, x0, y0, bw, bh, search);
+        if (!hit) continue;
+        const i = by * cols + bx;
+        m.u[i] = hit.u;
+        m.v[i] = hit.v;
+        m.valid[i] = 1;
+      }
+    return m;
+  });
 }
 
 /** One motion for the whole grid: the fallback when too few blocks have echoes of their own. */
 export function globalMotion(prev: Float32Array, next: Float32Array, w: number, h: number, search = 14): { u: number; v: number } | null {
-  return matchRegion(prev, next, w, h, 0, 0, w, h, search);
+  return nowcast.run((stormy) => matchRegion(stormy, { data: prev, rows: h, cols: w }, { data: next, rows: h, cols: w }, 0, 0, w, h, search));
 }
 
 const median = (xs: number[]) => {
