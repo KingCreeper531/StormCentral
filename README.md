@@ -127,7 +127,7 @@ Every colour slot and layer option, plus ready-made examples to copy (Nord, Drac
 | Satellite map (cloud-free imagery of the ground) | [Sentinel-2 cloudless 2016](https://s2maps.eu) by EOX IT Services (contains modified Copernicus Sentinel data 2016, CC BY 4.0) |
 | Suggested custom layers: spotter positions, storm attributes, warning motion (placefiles) | [Spotter Network](https://www.spotternetwork.org), [Iowa Environmental Mesonet](https://mesonet.agron.iastate.edu/request/grx/) |
 | Planetary Kp | [NOAA SWPC](https://www.swpc.noaa.gov) |
-| River discharge, stage, water temperature | [USGS Water Services](https://waterservices.usgs.gov) (OGC API fallback) |
+| River discharge, stage, water temperature | [USGS Water Data API](https://api.waterdata.usgs.gov) (the older [Water Services](https://waterservices.usgs.gov) helps out until USGS closes it in February 2027) |
 | River forecast points, flood stages and forecast crests | [NOAA National Water Prediction Service](https://water.noaa.gov) |
 | Forecaster notes (Area Forecast Discussion) | [api.weather.gov](https://www.weather.gov/documentation/services-web-api) |
 | Daily normals (1991–2020) and records | [NOAA ACIS](https://www.rcc-acis.org) (threaded NWS climate sites) |

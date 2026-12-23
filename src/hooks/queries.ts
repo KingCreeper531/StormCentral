@@ -342,7 +342,8 @@ export function useRivers() {
     ...riversQuery(loc, radius),
     select: (d) => ({ ...d, sites: measuredFrom(d.sites, loc) }),
     enabled,
-    refetchInterval,
+    // An older copy came first so nobody waits for USGS: ask for the new one as soon as it can be there.
+    refetchInterval: (q) => (refetchInterval && q.state.data?.refreshing ? 10_000 : (refetchInterval ?? false)),
     staleTime: 5 * 60_000,
   });
 }

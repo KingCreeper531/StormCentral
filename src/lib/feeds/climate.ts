@@ -44,6 +44,29 @@ async function findStations(lat: number, lon: number): Promise<AcisStation[]> {
   throw new HttpError("No long-record weather station near this location (US only)", 404);
 }
 
+/** One station's records and normals, or null when ACIS has no such station. Kept a day, so the places around one city ask for its record once. */
+const stationData = (sid: string) =>
+  cached(`climate-data:${sid}`, 86_400_000, async () => {
+    const [records, normals] = await Promise.all([
+      acis("StnData", { sid, sdate: "por", edate: "por", elems: RECORD_ELEMS, meta: "name,valid_daterange" }).catch((err) => {
+        if (err instanceof HttpError && err.status === 404) return null;
+        throw err;
+      }),
+      // Normals for a leap year give all 366 days.
+      acis("StnData", {
+        sid,
+        sdate: "2024-01-01",
+        edate: "2024-12-31",
+        elems: [
+          { name: "maxt", normal: "1" },
+          { name: "mint", normal: "1" },
+          { name: "pcpn", normal: "1" },
+        ],
+      }).catch(() => ({ data: [] })),
+    ]);
+    return records && { records, normals };
+  });
+
 /**
  * `lat` & `lon`: daily normals and records from the best nearby station (US).
  * The stations near a grid cell are cached for a month, the table for a week.
@@ -63,32 +86,21 @@ export const climateFeed: Feed<ClimateResponse> = {
       7 * 86_400_000,
       async () => {
         // A threaded record ("PITthr") joins a city's old downtown and newer airport stations: records back to the 1800s.
-        // Only some airports carry one (PIT does, nearby AGC doesn't), so the nearest few are tried.
-        let sid = best.sid;
-        let station = best;
-        let records: AcisReply | null = null;
-        for (const s of stations.filter((x) => x.faa && x.distanceKm < 60).slice(0, 3)) {
-          records = await acis("StnData", { sid: `${s.faa}thr`, sdate: "por", edate: "por", elems: RECORD_ELEMS, meta: "name,valid_daterange" }).catch(() => null);
-          if (records) {
-            sid = `${s.faa}thr`;
-            station = s;
-            break;
-          }
+        // Only some airports carry one (PIT does, nearby AGC doesn't): the nearest is tried first, then the next two together.
+        const thread = (s: AcisStation) =>
+          stationData(`${s.faa}thr`).then(
+            (data) => data && { station: s, data },
+            () => null,
+          );
+        const [nearest, ...others] = stations.filter((x) => x.faa && x.distanceKm < 60).slice(0, 3);
+        const found = (nearest && (await thread(nearest))) || (await Promise.all(others.map(thread))).find(Boolean);
+        if (found) {
+          const { records, normals } = found.data;
+          return buildClimate(records, normals, found.station, records.meta?.name, records.meta?.valid_daterange?.[0]);
         }
-        records ??= await acis("StnData", { sid, sdate: "por", edate: "por", elems: RECORD_ELEMS, meta: "name,valid_daterange" });
-        // Normals for a leap year give all 366 days.
-        const normals = await acis("StnData", {
-          sid,
-          sdate: "2024-01-01",
-          edate: "2024-12-31",
-          elems: [
-            { name: "maxt", normal: "1" },
-            { name: "mint", normal: "1" },
-            { name: "pcpn", normal: "1" },
-          ],
-        }).catch(() => ({ data: [] }));
-        const name = records.meta?.name;
-        return buildClimate(records, normals, station, sid === station.sid ? undefined : name, records.meta?.valid_daterange?.[0]);
+        const own = await stationData(best.sid);
+        if (!own) throw new HttpError(`ACIS has no record for ${best.name}`, 404);
+        return buildClimate(own.records, own.normals, best, undefined, own.records.meta?.valid_daterange?.[0]);
       },
       { persist: true },
     );
