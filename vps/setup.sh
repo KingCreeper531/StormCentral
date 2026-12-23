@@ -115,6 +115,50 @@ umask 022
 
 # The web app's settings (.env.example lists them): the same values as the backup copy's.
 APP_ENV=$CONF/app.env
+
+# A pasted value without the quotes and spaces around it.
+bare() {
+  local v=$1 was="" q
+  while [ "$v" != "$was" ]; do
+    was=$v
+    for q in '[[:space:]]' \" \' \` “ ” ‘ ’; do
+      v=${v#$q}
+      v=${v%$q}
+    done
+  done
+  printf '%s' "$v"
+}
+# A setting's value in a settings file, as the app's service hands it over: the last one if it's there twice, without
+# the spaces around it and one pair of plain quotes. Anything else stays, because the app gets it too.
+setting() {
+  local v
+  v=$(sed -n "s/^$1=//p" "$2" | tail -n 1 | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')
+  case $v in \"*\" | \'*\') v=${v:1:-1} ;; esac
+  printf '%s' "$v"
+}
+# What's wrong with a settings file's database address or token, without ever showing either; nothing if both look
+# right. The app itself starts without a database, so a bad one would only show when somebody signs in.
+database_problem() { # database_problem FILE
+  local url token dots
+  url=$(setting DATABASE_URL "$1")
+  token=$(setting DATABASE_AUTH_TOKEN "$1")
+  [ -n "$token" ] || token=$(setting TURSO_AUTH_TOKEN "$1")
+  dots=${token//[^.]/}
+  if [[ $url == file:?* ]]; then
+    : # A local file needs no token.
+  elif ! [[ $url =~ ^(libsql|https)://[A-Za-z0-9.-]+(:[0-9]+)?/?$ ]]; then
+    echo "DATABASE_URL isn't an address starting with libsql:// or https:// and nothing else (or file: and a path, for a local file)."
+  elif [ -z "$token" ]; then
+    echo "There's no DATABASE_AUTH_TOKEN, and only a local file: database works without one."
+  elif [[ $token == *=* ]]; then
+    echo "DATABASE_AUTH_TOKEN has a name in front of the token. Only the token itself goes after the equals sign."
+  elif [[ $token == eyJ* ]] && [ "${#dots}" -gt 2 ]; then
+    echo "DATABASE_AUTH_TOKEN is more than one token run together."
+  elif ! [[ $token =~ ^eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$ ]]; then
+    echo "DATABASE_AUTH_TOKEN isn't a database token. One starts with eyJ and has three parts with dots between them, and nothing else, like a stray quote or a space."
+  fi
+}
+
 if [ -n "$APP_DOMAIN" ]; then
   if [ ! -s "$APP_ENV" ] || ! grep -q '^DATABASE_URL=' "$APP_ENV"; then
     { : </dev/tty; } 2>/dev/null || { echo "The web app needs its settings ($APP_ENV); run this from a terminal." >&2; exit 1; }
@@ -126,13 +170,21 @@ if [ -n "$APP_DOMAIN" ]; then
     while IFS= read -r line </dev/tty; do
       [ -z "$line" ] && break
       # Vercel's Turso integration names them TURSO_DATABASE_URL / TURSO_AUTH_TOKEN; the app reads either.
-      line=${line/#TURSO_DATABASE_URL=/DATABASE_URL=}
-      line=${line/#TURSO_AUTH_TOKEN=/DATABASE_AUTH_TOKEN=}
+      if [[ $line =~ ^[[:space:]]*(TURSO_)?DATABASE_URL[[:space:]]*=(.*)$ ]]; then
+        line="DATABASE_URL=$(bare "${BASH_REMATCH[2]}")"
+      elif [[ $line =~ ^[[:space:]]*(TURSO|DATABASE)_AUTH_TOKEN[[:space:]]*=(.*)$ ]]; then
+        line="DATABASE_AUTH_TOKEN=$(bare "${BASH_REMATCH[2]}")"
+      fi
       [[ "$line" =~ ^[A-Za-z_][A-Za-z0-9_]*= ]] && printf '%s\n' "$line" >>"$APP_ENV.new"
     done
     grep -q '^DATABASE_URL=' "$APP_ENV.new" || { rm -f "$APP_ENV.new"; echo "No DATABASE_URL (or TURSO_DATABASE_URL); nothing changed." >&2; exit 1; }
+    problem=$(database_problem "$APP_ENV.new")
+    [ -z "$problem" ] || { rm -f "$APP_ENV.new"; echo "$problem Nothing changed: run this again and paste the settings with the right one." >&2; exit 1; }
     grep -q '^NWS_USER_AGENT=' "$APP_ENV.new" || echo 'NWS_USER_AGENT="StormCentral (github.com/KingCreeper531/StormCentral)"' >>"$APP_ENV.new"
     mv "$APP_ENV.new" "$APP_ENV"
+  else
+    problem=$(database_problem "$APP_ENV")
+    [ -z "$problem" ] || warn "In $APP_ENV: $problem Sign-in, spotter posts and profiles won't work until it's put right."
   fi
   grep -qE '^DATABASE_URL="?(libsql|https)://' "$APP_ENV" || warn "DATABASE_URL isn't a Turso (libsql://) address: a backup copy and this server would keep separate data."
   # Links in emails (password reset) always point here, whatever headers a request carries.
