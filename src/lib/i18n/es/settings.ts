@@ -266,8 +266,8 @@ export const SETTINGS: Record<string, string> = {
   "Up to date ({ago})": "Al día ({ago})",
   "Up to date": "Al día",
   "Sync now": "Sincronizar ahora",
-  "Syncs units, theme and language, radar and map style settings, map presets, color tables, the Professional workspace, saved places and custom alerts, themes and plugins, custom layers from links, and broadcast graphics. Your location, the notifications switch, files you loaded, the broadcast logo and chaser sharing stay on each device.":
-    "Sincroniza unidades, tema e idioma, los ajustes del radar y del estilo del mapa, los ajustes predefinidos del mapa, las tablas de colores, el espacio de trabajo Profesional, los lugares guardados y las alertas personalizadas, temas y complementos, las capas propias desde enlaces y los gráficos de transmisión. Tu ubicación, el interruptor de notificaciones, los archivos que cargaste, el logotipo de transmisión y compartir como cazador se quedan en cada dispositivo.",
+  "Syncs units, theme and language, radar and map style settings, map presets, color tables, the Professional workspace, your own radar layers, saved places and custom alerts, themes and plugins, custom layers from links, and broadcast graphics. Your location, the notifications switch, files you loaded, the broadcast logo and chaser sharing stay on each device.":
+    "Sincroniza unidades, tema e idioma, los ajustes del radar y del estilo del mapa, los ajustes predefinidos del mapa, las tablas de colores, el espacio de trabajo Profesional, tus capas de radar, los lugares guardados y las alertas personalizadas, temas y complementos, las capas propias desde enlaces y los gráficos de transmisión. Tu ubicación, el interruptor de notificaciones, los archivos que cargaste, el logotipo de transmisión y compartir como cazador se quedan en cada dispositivo.",
   "Remove the settings kept on your account": "Quitar los ajustes guardados en tu cuenta",
   "Removed the settings kept on your account. Each device keeps its own.": "Se quitaron los ajustes guardados en tu cuenta. Cada dispositivo conserva los suyos.",
   "No plugins yet. Add one below.": "Aún no hay plugins. Añade uno abajo.",

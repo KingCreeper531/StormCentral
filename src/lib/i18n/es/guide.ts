@@ -315,6 +315,18 @@ export const GUIDE: Record<string, string> = {
   "Look at the hodograph's shape: long and curved favours supercells.": "Mira la forma de la hodógrafa: larga y curva favorece las superceldas.",
   "Draw a cross-section across a front or dry line.": "Traza un corte vertical a través de un frente o una línea seca.",
   "Watch visible satellite for towering cumulus along boundaries.": "Observa el satélite visible en busca de cúmulos en torre a lo largo de los límites.",
+  "Make a radar layer of your own": "Crear una capa de radar propia",
+  "In a panel's product menu, pick a ready-made layer, or New layer under My layers.":
+    "En el menú de productos de un panel, elige una capa ya hecha, o Nueva capa en Mis capas.",
+  "Pick a color and what it should look for, like rain and hail over 55 dBZ. The map follows as you move a slider.":
+    "Elige un color y lo que debe buscar, como lluvia y granizo por encima de 55 dBZ. El mapa cambia mientras mueves un control.",
+  "Add more colors below it. Each spot gets the first color that fits it, so put the rarest first.":
+    "Agrega más colores debajo. Cada punto toma el primer color que le corresponde, así que pon primero el menos común.",
+  "The Stormy code tab has the same layer as text. It can do more than the sliders.":
+    "La pestaña Código Stormy tiene la misma capa como texto. Permite más que los controles.",
+  "Save it, or share it as a link. Whoever opens the link sees the layer before keeping it.":
+    "Guárdala o compártela como enlace. Quien abra el enlace ve la capa antes de quedársela.",
+  "A layer is not a warning: it only colors what the radar measured.": "Una capa no es un aviso: solo colorea lo que midió el radar.",
   "Issue a spotter-network warning": "Emitir un aviso para la red de observadores",
   "Sign in with your spotter account.": "Inicia sesión con tu cuenta de observador.",
   "Pick WarnGen and choose the product.": "Elige WarnGen y el producto.",
