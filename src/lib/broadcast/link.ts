@@ -9,15 +9,16 @@
  *   tour, "hold the picture", since when it's on air;
  * - where the map was moved by hand, and how it's tilted in 3D, both ways;
  * - the scan on screen from the picture, so the preview shows the same one;
- * - the saved settings that were changed, as they are in that window: in
- *   storage they may be another tab's by now (the picture sends the Pro view's
- *   panels); and the archive's moment, which isn't saved;
+ * - the saved settings that were changed, both ways, as they are in that
+ *   window: in storage they may be another tab's by now; and the archive's
+ *   moment, which isn't saved;
  * - "still here" every two seconds from both, with whether their window can
  *   be seen: a covered picture stands still in most browsers, and the timers of
  *   a page behind others hardly run, so it speaks up about once a minute.
  *
  * The picture goes on by itself when the controls are closed or reload, and
- * tells them everything when they're back.
+ * tells them everything when they're back, the settings too: what viewers see
+ * stays as it is.
  */
 import { NEW_SESSION, type AirSession } from "@/store/air-store";
 
@@ -47,6 +48,8 @@ export interface AirView extends Partial<AirTilt> {
 export interface SavedState {
   key: string;
   state: unknown;
+  /** The settings that were changed, as they were before. Without it all of them are to be taken over. */
+  was?: Record<string, unknown>;
 }
 
 /** What the picture's window says about itself. */
@@ -103,8 +106,8 @@ export interface AirLinkOptions {
   /** The controls: the scan on screen in the picture. */
   onScan?: (at: number) => void;
   /** These settings were changed in the other window. */
-  onSaved?: (key: string, state: unknown) => void;
-  /** The controls, when a picture opens: all the settings as they are here. */
+  onSaved?: (change: SavedState) => void;
+  /** For a window that just opened or reloaded: all the settings as they are here. */
   settings?: () => readonly SavedState[];
   /** The controls: how the picture's window is doing. */
   onPicture?: (state: PictureState, news: PictureNews | null) => void;
@@ -125,7 +128,7 @@ export interface AirLink {
   /** The picture: this scan is on screen. */
   sendScan(at: number): void;
   /** These settings were changed here. */
-  saved(key: string, state: unknown): void;
+  saved(change: SavedState): void;
   /** The picture: something about it changed. */
   tell(): void;
   /** The controls: a picture's window is opening. */
@@ -243,7 +246,7 @@ export function connectAirLink(o: AirLinkOptions): AirLink {
         o.onScan?.(m.at);
         break;
       case "saved":
-        o.onSaved?.(m.key, m.state);
+        o.onSaved?.({ key: m.key, state: m.state, was: m.was });
         break;
       case "hello":
         all();
@@ -295,7 +298,7 @@ export function connectAirLink(o: AirLinkOptions): AirLink {
     sendView: (v) => post({ t: "view", v }),
     sendTilt: ({ pitch, bearing }, ms) => post({ t: "tilt", pitch, bearing, ms }),
     sendScan: (at) => post({ t: "scan", at }),
-    saved: (key, state) => post({ t: "saved", key, state }),
+    saved: (change) => post({ t: "saved", ...change }),
     tell: beat,
     expect() {
       expected = now();

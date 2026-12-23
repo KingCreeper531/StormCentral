@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { inEffect } from "../alerts";
 import { HttpError } from "../api/http";
 import { localApi } from "../native/local-api";
 import { alertsFeed, parseIemWarnings } from "./alerts";
@@ -66,6 +67,17 @@ describe("the radar archive", () => {
     expect(maxAge(stormReportsFeed, "hours=6&end=2013-05-20T20:00Z")).toBe(86_400);
     // Late reports still come in the day after.
     expect(maxAge(stormReportsFeed, `hours=6&end=${new Date(Date.now() - 3 * 3_600_000).toISOString()}`)).toBe(120);
+  });
+
+  it("keeps an archived warning that was extended for as long as its shape", () => {
+    // Issued until 20:30, extended later: IEM's record still has the first end, and the shape's own is after it.
+    const properties = { phenomena: "FF", significance: "W", ps: "Flash Flood Warning", wfo: "HUN", eventid: 25, year: 2011, polygon_begin: "2011-04-27T20:12:00Z", polygon_end: "2011-04-27T22:00:00Z", issue: "2011-04-27T17:30:00Z", expire_utc: "2011-04-27T20:30:00Z" };
+    const geometry = { type: "Polygon", coordinates: [[[-86.8, 34.6], [-86.4, 34.6], [-86.4, 34.9], [-86.8, 34.6]]] };
+    const [extended] = parseIemWarnings([{ geometry, properties } as never]);
+    expect(extended!.ends).toBe("2011-04-27T22:00:00Z");
+    expect(inEffect([extended!], Date.parse("2011-04-27T21:00:00Z"))).toHaveLength(1);
+    // Without either there's only its beginning.
+    expect(parseIemWarnings([{ geometry, properties: { ...properties, polygon_end: null, expire_utc: null } } as never])[0]!.ends).toBe("2011-04-27T17:30:00Z");
   });
 
   it("reads IEM's archived warnings like live ones", () => {

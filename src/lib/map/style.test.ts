@@ -17,6 +17,8 @@ import {
   plainStyle,
   resolveBasemap,
   scaleSize,
+  startPitch,
+  START_PITCH,
   statesWhenZoomedOut,
   type BaseLayer,
   type MapStyle,
@@ -372,5 +374,16 @@ describe("what the settings reach at the radar's own zoom", () => {
     expect(changeCounties(near, { color: "#ffffff" }, 10).show).toBe("near");
     expect(changeCounties(near, { width: 2 }, null).show).toBe("near");
     expect(changeCounties({ ...near, show: "always" }, { width: 2 }, 6)).toEqual({ show: "always", color: null, width: 2 });
+  });
+});
+
+describe("the tilt a map in 3D starts with", () => {
+  it("is the usual one when 3D and the basemap change together: the map before couldn't tilt", () => {
+    expect(startPitch({ pitch: 0, tiltable: false })).toBe(START_PITCH);
+    expect(startPitch(null)).toBe(START_PITCH);
+  });
+  it("stays as it was for another basemap, also flat", () => {
+    expect(startPitch({ pitch: 0, tiltable: true })).toBe(0);
+    expect(startPitch({ pitch: 35, tiltable: true })).toBe(35);
   });
 });
