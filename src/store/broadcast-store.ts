@@ -4,7 +4,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { Translator } from "@/lib/i18n/core";
 import { cleanLook, DEFAULT_LOOK, type BroadcastLook } from "@/lib/broadcast/look";
-import { sharedStorage } from "./shared-storage";
+import { sharedSettings } from "./shared-storage";
 
 /**
  * Broadcast mode's settings (components/broadcast): the station's name, tag
@@ -119,10 +119,9 @@ export const useBroadcastStore = create<BroadcastState>()(
           return { scenes };
         }),
     }),
-    {
+    sharedSettings({
       name: "stormcentral:broadcast:v1",
       version: 1,
-      storage: sharedStorage(),
       partialize: ({ name, tagline, logo, accent, live, parts, scenes, tourSeconds, look, boot, proView }) => ({ name, tagline, logo, accent, live, parts, scenes, tourSeconds, look, boot, proView }),
       merge: (persisted, current) => {
         const p = (persisted ?? {}) as Partial<BroadcastSettings>;
@@ -143,7 +142,7 @@ export const useBroadcastStore = create<BroadcastState>()(
           proView: p.proView === true,
         };
       },
-    },
+    }),
   ),
 );
 

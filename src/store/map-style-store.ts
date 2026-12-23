@@ -5,7 +5,7 @@ import { persist } from "zustand/middleware";
 import { cleanName, cleanPresets, decodeStyle, LIMITS, type MapPreset } from "@/lib/map/presets";
 import { DEFAULT_MAP_STYLE, LEAST_SHADE_IN_3D, NEEDS, normalizeMapStyle, type MapStyle } from "@/lib/map/style";
 import { changeWithNeeds, type Lent } from "@/lib/needs";
-import { sharedStorage } from "./shared-storage";
+import { sharedSettings } from "./shared-storage";
 
 /**
  * The map's look (lib/map/style.ts): basemap, terrain, borders, roads,
@@ -79,15 +79,14 @@ export const useMapStyleStore = create<MapStyleState>()(
         return { preset, saved };
       },
     }),
-    {
+    sharedSettings({
       name: "stormcentral:map-style:v1",
       version: 1,
-      storage: sharedStorage(),
       partialize: ({ style, presets, lent }) => ({ style, presets, lent }),
       merge: (persisted, current) => {
         const p = (persisted ?? {}) as Partial<MapStyleState>;
         return { ...current, style: normalizeMapStyle(p.style), presets: cleanPresets(p.presets), lent: lentOf(p) };
       },
-    },
+    }),
   ),
 );

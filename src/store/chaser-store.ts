@@ -3,7 +3,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { DEFAULT_SHARE_HOURS, SHARE_HOURS, type ShareHours } from "@/lib/chasers";
-import { followOtherTabs, sharedStorage } from "./shared-storage";
+import { followOtherTabs, sharedSettings } from "./shared-storage";
 
 /** What the sharing beacon (components/community/chaser-beacon) is doing, for Settings to show. */
 export type BeaconStatus = "off" | "locating" | "live" | "denied" | "vague" | "soon" | "error";
@@ -63,16 +63,15 @@ export const useChaserStore = create<ChaserState>()(
       setHours: (hours, now = Date.now()) => set((s) => (s.sharing ? { hours, until: now + hours * 3_600_000 } : { hours })),
       setStatus: (status, lastSentAt) => set((s) => ({ status, lastSentAt: lastSentAt ?? s.lastSentAt })),
     }),
-    {
+    sharedSettings({
       name: "stormcentral:chaser:v1",
       version: 1,
       // Rehydrated from a client effect (Providers) so SSR markup and first render match.
       skipHydration: true,
-      storage: sharedStorage(),
       partialize: (s): Persisted => ({ sharing: s.sharing, by: s.by, hours: s.hours, until: s.until, stream: s.stream }),
       merge: (persisted, current) => ({ ...current, ...normalizeChaser(persisted as Partial<Persisted>, Date.now()) }),
       onRehydrateStorage: () => () => useChaserStore.setState({ hydrated: true }),
-    },
+    }),
   ),
 );
 

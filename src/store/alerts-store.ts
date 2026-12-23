@@ -4,7 +4,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { AlertRule, AlertSettings, SavedPlace } from "@/lib/alerting/types";
 import { changeWithNeeds, type Need } from "@/lib/needs";
-import { followOtherTabs, sharedStorage } from "./shared-storage";
+import { followOtherTabs, sharedSettings } from "./shared-storage";
 
 /**
  * Saved places, notification settings and custom alerts. Kept apart from the
@@ -84,12 +84,11 @@ export const useAlertsStore = create<AlertsState>()(
       updateRule: (id, patch) => set((s) => withRules(s, s.rules.map((r) => (r.id === id ? { ...r, ...patch, id } : r)), patch.enabled === true)),
       removeRule: (id) => set((s) => ({ rules: s.rules.filter((r) => r.id !== id) })),
     }),
-    {
+    sharedSettings({
       name: "stormcentral:alerts:v1",
       version: 1,
       // Rehydrated from a client effect (Providers) so SSR markup and first render match.
       skipHydration: true,
-      storage: sharedStorage(),
       partialize: (s) => ({ places: s.places, settings: s.settings, rules: s.rules }),
       merge: (persisted, current) => {
         const p = (persisted ?? {}) as Partial<AlertsState>;
@@ -101,7 +100,7 @@ export const useAlertsStore = create<AlertsState>()(
         };
       },
       onRehydrateStorage: () => () => useAlertsStore.setState({ hydrated: true }),
-    },
+    }),
   ),
 );
 

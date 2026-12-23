@@ -21,7 +21,7 @@ import type { ThemePref } from "@/lib/theme";
 import { defaultUnitsForLocale, UNIT_PRESETS, type UnitPrefs } from "@/lib/weather/units";
 import { isModeId, type ModeId } from "@/modes/registry";
 import { isModelFieldSetting, type ModelFieldSetting } from "@/lib/model-fields/scales";
-import { followOtherTabs, sharedStorage } from "./shared-storage";
+import { followOtherTabs, sharedSettings } from "./shared-storage";
 
 export interface AppLocation extends LatLon {
   name: string;
@@ -333,12 +333,11 @@ export const useAppStore = create<AppState>()(
       setComposerOpen: (composerOpen) => set({ composerOpen }),
       setPaletteOpen: (paletteOpen) => set({ paletteOpen }),
     }),
-    {
+    sharedSettings({
       name: APP_STORE_KEY,
       version: 1,
       // Rehydrated from a client effect so SSR markup and first client render match.
       skipHydration: true,
-      storage: sharedStorage(),
       partialize: (s) => ({ mode: s.mode, riverGauges: s.riverGauges, location: s.location, units: s.units, theme: s.theme, radar: s.radar, drone: s.drone, airLayer: s.airLayer, radiusKm: s.radiusKm, clock: s.clock, timeZoneMode: s.timeZoneMode, followLocation: s.followLocation, widgetBackground: s.widgetBackground, forecastSource: s.forecastSource, dailyLayout: s.dailyLayout, googleKey: s.googleKey, language: s.language, professional: s.professional }),
       merge: (persisted, current) => {
         const p = (persisted ?? {}) as Partial<AppState>;
@@ -387,7 +386,7 @@ export const useAppStore = create<AppState>()(
         if (words) void Promise.race([words, new Promise((r) => setTimeout(r, WORDS_WAIT_MS))]).then(ready);
         else ready();
       },
-    },
+    }),
   ),
 );
 

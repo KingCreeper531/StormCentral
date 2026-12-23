@@ -1,38 +1,56 @@
 "use client";
 
-import { createJSONStorage, type PersistStorage } from "zustand/middleware";
+import { createJSONStorage, type PersistOptions } from "zustand/middleware";
 import { mergeChanges, sameJson } from "@/lib/merge";
 
 /**
- * Local storage for a store's saved settings that several open tabs or windows
- * write to. Each keeps its settings in memory, so a plain save would put back
- * everything another tab has changed since: this one writes only what this tab
- * changed, over what is there.
+ * persist's options for settings that several open tabs or windows write to.
+ * Each keeps them in memory, so a plain save would put back everything another
+ * tab has changed since: here every save writes only what this tab changed
+ * itself, over what is stored by then.
  */
-export function sharedStorage<S>(): PersistStorage<S> | undefined {
+export function sharedSettings<S, P>(options: PersistOptions<S, P> & Required<Pick<PersistOptions<S, P>, "partialize" | "merge">>): PersistOptions<S, P> {
+  const { partialize, merge } = options;
   // None when site data is blocked: the store then runs on its defaults.
-  const json = createJSONStorage<S>(() => localStorage);
-  if (!json) return undefined;
-  /** This tab's settings as last read or saved, and the text it left in storage. */
-  let mine: S | undefined;
-  let wrote: string | null = null;
+  const json = createJSONStorage<P>(() => localStorage);
+  if (!json) return { ...options, storage: undefined };
+  /**
+   * This tab's settings as last loaded or saved: whatever differs from them is its own change. Taken after the store's
+   * checks and defaults, or a setting that wasn't stored yet would count as this tab's choice.
+   */
+  let mine: P | undefined;
+  let loading = false;
+  /** What is stored now, or null when there is nothing to join with. */
+  const stored = (name: string, version?: number): P | null => {
+    try {
+      const other = json.getItem(name) as Awaited<ReturnType<typeof json.getItem>>;
+      return other && other.version === version ? other.state : null;
+    } catch {
+      return null; // Unreadable.
+    }
+  };
   return {
-    ...json,
-    getItem: (name) => {
-      const saved = json.getItem(name) as Awaited<ReturnType<typeof json.getItem>>;
-      mine = saved?.state;
-      wrote = localStorage.getItem(name);
-      return saved;
+    ...options,
+    storage: {
+      ...json,
+      getItem: (name) => {
+        const saved = json.getItem(name);
+        loading = true;
+        return saved;
+      },
+      setItem: (name, value) => {
+        const theirs = mine === undefined ? null : stored(name, value.version);
+        json.setItem(name, theirs ? { ...value, state: mergeChanges(mine, value.state, theirs, "mine") } : value);
+        // Only now: a change that couldn't be saved (no room) goes with the next save.
+        mine = value.state;
+      },
     },
-    setItem: (name, value) => {
-      let state = value.state;
-      if (mine !== undefined && localStorage.getItem(name) !== wrote) {
-        const other = json.getItem(name) as Awaited<ReturnType<typeof json.getItem>>;
-        if (other && other.version === value.version) state = mergeChanges(mine, state, other.state, "mine");
-      }
-      mine = value.state;
-      json.setItem(name, { ...value, state });
-      wrote = localStorage.getItem(name);
+    merge: (saved, current) => {
+      const state = merge(saved, current);
+      // Not when followOtherTabs only checks another tab's settings with it.
+      if (loading) mine = partialize(state);
+      loading = false;
+      return state;
     },
   };
 }

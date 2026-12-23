@@ -4,7 +4,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { BUILTIN_PALETTES, cleanPalettes, LIMITS, PALETTE_SCALES, type Palette } from "@/lib/pro/palettes";
 import type { DecodedScaleId } from "@/lib/pro/scales";
-import { followOtherTabs, sharedStorage } from "./shared-storage";
+import { followOtherTabs, sharedSettings } from "./shared-storage";
 
 /**
  * Colour tables for decoded radar (lib/pro/palettes.ts): the one picked for
@@ -47,10 +47,9 @@ export const usePaletteStore = create<PaletteState>()(
           return { imported: s.imported.filter((p) => p.id !== id), chosen };
         }),
     }),
-    {
+    sharedSettings({
       name: "stormcentral:palettes:v1",
       version: 1,
-      storage: sharedStorage(),
       partialize: ({ chosen, imported }) => ({ chosen, imported }),
       merge: (persisted, current) => {
         const p = (persisted ?? {}) as Partial<PaletteState>;
@@ -63,7 +62,7 @@ export const usePaletteStore = create<PaletteState>()(
         }
         return { ...current, imported, chosen };
       },
-    },
+    }),
   ),
 );
 
