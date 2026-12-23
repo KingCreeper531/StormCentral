@@ -491,12 +491,17 @@ describe("RadarLayerManager", () => {
     vi.useRealTimers();
   });
 
-  it("drops nothing when the map only changes its size", () => {
+  it("loads the scan on screen first in a new size as well", () => {
     vi.useFakeTimers({ now: 10_000 });
-    const { mgr, visible, at } = loading(3);
+    const { map, mgr, visible, at } = loading(6);
     expect(visible()).toBe(6);
+    // A larger window: every scan needs pictures it doesn't have.
+    map.loaded.clear();
     at("resize");
-    expect(visible()).toBe(6);
+    expect(visible()).toBe(1);
+    map.loaded.add(`radar-src-${frame(25).id}`);
+    map.emit("sourcedata");
+    expect(visible()).toBe(4);
     mgr.destroy();
     vi.useRealTimers();
   });
