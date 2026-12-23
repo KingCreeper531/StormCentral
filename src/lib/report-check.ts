@@ -25,20 +25,27 @@ export type CheckBasis = (typeof BASES)[number];
 
 /** One thing found, as numbers: the card says it in the reader's language and units. `deg` is the way from the report. */
 export type CheckReason =
-  | { kind: "rotation" | "hail" | "storm" | "rain" | "echo"; km: number; deg: number; at: number; inches?: number }
-  | { kind: "official"; type: StormReportKind; km: number; deg: number; at: number }
+  /** `at` is when the storm came that close, going by its motion. */
+  | { kind: "rotation" | "hail" | "storm"; km: number; deg: number; at: number; inches?: number }
+  | { kind: "rain" | "echo"; km: number; deg: number; at: number }
+  /** `past`: too long ago to be about a tornado of now. Worth knowing, but nothing to go by. */
+  | { kind: "official"; type: StormReportKind; km: number; deg: number; at: number; past?: true }
   | { kind: "warning"; event: string; km: number }
   | { kind: "lightning"; km: number }
   | { kind: "cold" | "snowfall" | "gust" | "warm"; km: number; tempC?: number; gustMs?: number }
   | { kind: "people"; n: number; km: number }
   /** Why it doesn't fit: nothing within this far. */
-  | { kind: "no-storm" | "no-rain"; km: number }
-  /** Why it can't be told: the radar is far off, there is no recent data, or it simply shows nothing. */
+  | { kind: "no-storm"; km: number }
+  /** It would not fit, but it says it was earlier. */
+  | { kind: "earlier" }
+  /** Why it can't be told: the radar is far off, there is none to compare with, no recent data, or it simply shows nothing. */
   | { kind: "far-radar"; km: number }
+  | { kind: "no-radar" }
   | { kind: "no-data" }
   | { kind: "not-seen" }
-  /** It didn't fit, and then a person confirmed it. */
-  | { kind: "cleared" };
+  | { kind: "no-snow" }
+  /** It didn't fit, and then a person confirmed it or a moderator let it through. */
+  | { kind: "cleared"; by?: "moderator" };
 
 export interface ReportCheck {
   level: CheckLevel;
@@ -61,7 +68,7 @@ const BASIS_OF: Partial<Record<CheckReason["kind"], CheckBasis>> = {
 
 export function basisOf(check: ReportCheck): CheckBasis | null {
   if (check.level !== "fits") return null;
-  const found = new Set(check.reasons.map((r) => BASIS_OF[r.kind]));
+  const found = new Set(check.reasons.map((r) => (r.kind === "official" && r.past ? undefined : BASIS_OF[r.kind])));
   return BASES.find((b) => found.has(b)) ?? null;
 }
 
@@ -82,6 +89,8 @@ export interface EchoField {
 
 export interface Station extends LatLon {
   at: number;
+  /** Metres above the sea. */
+  elevM: number | null;
   tempC: number | null;
   gustMs: number | null;
   /** Reports snow, sleet or freezing rain. */
@@ -108,9 +117,9 @@ export interface Evidence {
   /** The nearest strike of the last 15 minutes: null when there is none within reach, undefined when unknown. */
   lightningKm?: number | null;
   stations: readonly Station[] | null;
-  /** The forecast's temperature when it was posted. */
-  modelTempC?: number | null;
-  /** Reports of the same kind by other people whose accounts aren't new, one per person. */
+  /** The forecast for the very place, which the server looks up itself: what a writer's app sends along can be anything. */
+  spot?: { tempC: number; elevM: number | null } | null;
+  /** Reports of the same kind by other people who have been here a while, one per person. */
   people: readonly { lat: number; lon: number; at: number }[];
   /** Distances to the nearest and second nearest weather radars. */
   radarKm: readonly [number, number];
@@ -125,27 +134,49 @@ const WIND_KM = 40;
 const LIGHTNING_KM = 40;
 /** "Nothing for a long way around". */
 export const WIDE_KM = 100;
-const WIDE_RAIN_KM = 60;
 /** An echo from here up might be a storm, however weak: "no storm" means nothing stronger than light rain anywhere around. */
 const STORM_DBZ = 25;
-/** No snow falls or lies where even the coolest station within WIDE_KM is this warm (68 °F). */
+/** No snow falls where even the coolest station within WIDE_KM is this warm (68 °F), and hardly any where the forecast says 64 °F. */
 const TOO_WARM_C = 20;
+const WARM_SPOT_C = 18;
+/** Snow lies on a mountain this far above the stations in the valley, however warm they are. */
+const HIGH_ABOVE_M = 600;
+/** The radars of the US reach this far at the very most: beyond it, theirs aren't the ones to ask. */
+const RADAR_REACH_KM = 460;
 
 /** Says it was earlier: such a report is never held against the radar of now. */
-const EARLIER = /\b(yesterday|last (?:night|evening|week)|earlier|this morning|\d+ ?(?:h|hrs?|hours?) ago|(?:an|one|two|three|few) hours? ago|ayer|anoche|esta mañana|hace (?:una|dos|tres|unas|\d+) horas?|m[aá]s temprano)(?![\p{L}\p{N}])/iu;
+const DAY_EN = "(?:(?:mon|tues|wednes|thurs|fri|satur|sun)days?)";
+const DAY_ES = "(?:lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo)";
+const COUNT_EN = "(?:\\d+|an?|half an|one|two|three|four|five|six|ten|fifteen|twenty|thirty|a few|few|several|a couple(?: of)?|couple(?: of)?)";
+const COUNT_ES = "(?:\\d+|una?|media|dos|tres|cuatro|cinco|seis|diez|quince|veinte|treinta|unos|unas|varios|varias)";
+const EARLIER = new RegExp(
+  `(?<![\\p{L}\\p{N}])(?:yesterday|earlier|overnight|last (?:nite|night|evening|week(?:end)?|month|${DAY_EN})|this (?:morning|am|afternoon)|since (?:midnight|noon|dawn|last|yesterday|${DAY_EN})|(?:on|from|this past) ${DAY_EN}|${COUNT_EN} ?(?:m|mins?|minutes?|h|hrs?|hours?|days?|weeks?) ago|(?:a )?while (?:ago|back)|damage from|` +
+    `ayer|anoche|anteayer|antier|m[aá]s temprano|(?:esta|en la|de|por la) (?:mañana|madrugada|tarde)|en la noche|hace (?:un )?rato|hace ${COUNT_ES} (?:min(?:uto)?s?|horas?|hrs?|d[ií]as?|semanas?)|desde (?:ayer|anoche|la madrugada|el ${DAY_ES})|del? (?:el )?${DAY_ES}|el ${DAY_ES}(?: pasado)?|(?:la )?semana pasada|fin de semana)(?![\\p{L}\\p{N}])`,
+  "iu",
+);
 export const saysEarlier = (body: string | undefined) => !!body && EARLIER.test(body);
 
-/** The closest a storm came to a place between two times, going by its last scan and its motion. Null when that scan is from another time altogether. */
-export function closestPass(c: StormCell, p: LatLon, from: number, to: number): { km: number; deg: number } | null {
+/** Snow that has been lying there for weeks says nothing about today's temperature. */
+const LYING = /(?<!\p{L})(?:still|deep|on the ground|old snow|snow ?(?:pack|banks?|drifts?|fields?)|melting|summit|todav[ií]a|a[uú]n|sigue|acumulad[ao]|(?:cm|cent[ií]metros|metros?) de nieve|cumbre|cima)(?!\p{L})/iu;
+
+export interface Pass {
+  km: number;
+  deg: number;
+  at: number;
+}
+/** The closest a storm came to a place between two times, and when, going by its last scan and its motion. Null when that scan is from another time altogether. */
+export function closestPass(c: StormCell, p: LatLon, from: number, to: number): Pass | null {
   const scan = Date.parse(c.time);
   if (!Number.isFinite(scan) || scan < from - 30 * MIN || scan > to + 40 * MIN) return null;
+  const pass = (at: LatLon, t: number): Pass => ({ km: haversineKm(p, at), deg: bearingDeg(p, at), at: t });
   const speed = c.motion && c.motion.speedKt >= 1 ? (c.motion.speedKt * 1.852) / 60 : 0;
-  let best = { km: Infinity, deg: 0 };
+  // Standing still, or not known to move: it was seen there at the scan.
+  if (!speed) return pass(c, scan);
+  let best: Pass | null = null;
   // Every 5 minutes is close enough: a fast storm covers 8 km in that.
   for (let t = from; t <= to; t += 5 * MIN) {
-    const at = speed ? destination(c, cellHeading(c.motion!), (speed * (t - scan)) / MIN) : c;
-    const km = haversineKm(p, at);
-    if (km < best.km) best = { km, deg: bearingDeg(p, at) };
+    const there = pass(destination(c, cellHeading(c.motion!), (speed * (t - scan)) / MIN), t);
+    if (!best || there.km < best.km) best = there;
   }
   return best;
 }
@@ -197,19 +228,25 @@ export function checkReport(r: CheckedReport, e: Evidence): ReportCheck | null {
   const kinds = NWS_KINDS[category];
   // "The roof came off two hours ago": the NWS's report is as old as the storm, not as the post.
   const back = saysEarlier(r.body) ? 12 * 60 * MIN : 60 * MIN;
-  const official = nearest(
-    (e.officials ?? [])
-      .filter((o) => kinds?.includes(o.kind) && Date.parse(o.time) > r.at - back && Date.parse(o.time) < r.at + 45 * MIN)
-      .map((o) => ({ o, km: haversineKm(r, o) }))
-      .filter((o) => o.km <= 25),
-  );
-  if (official) reasons.push({ kind: "official", type: official.o.kind, ...place({ km: official.km, deg: bearingDeg(r, official.o) }), at: Date.parse(official.o.time) });
+  const officials = (e.officials ?? [])
+    .filter((o) => kinds?.includes(o.kind))
+    .map((o) => ({ o, at: Date.parse(o.time), km: haversineKm(r, o) }))
+    .filter((o) => o.km <= 25 && o.at > r.at - back && o.at < r.at + 45 * MIN)
+    // This morning's tornado doesn't back up one of now, whatever the text says about earlier.
+    .map((o) => ({ ...o, past: category === "tornado" && o.at <= r.at - 60 * MIN }));
+  const official = nearest(officials.filter((o) => !o.past)) ?? nearest(officials);
+  if (official) reasons.push({ kind: "official", type: official.o.kind, ...place({ km: official.km, deg: bearingDeg(r, official.o) }), at: official.at, ...(official.past ? { past: true } : {}) });
 
   // Storms as the radars track them.
   const passes = (e.cells ?? []).flatMap((c) => {
     const pass = closestPass(c, r, from, to);
     return pass ? [{ c, ...pass }] : [];
   });
+  // One still on its way is told of as it was when the report was written, not minutes ahead of it.
+  const seen = (p: Pass & { c: StormCell }) => {
+    const { km, deg, at } = p.at > r.at ? (closestPass(p.c, r, from, r.at) ?? p) : p;
+    return { ...place({ km, deg }), at };
+  };
   const cell = (km: number, is: (c: StormCell) => boolean) => nearest(passes.filter((p) => p.km <= km && is(p.c)));
   const rotation = category === "tornado" ? cell(ROTATION_KM, (c) => !!c.tvs || (c.meso ?? 0) >= MESO_RANK) : undefined;
   const hail = category === "hail" ? cell(HAIL_KM, (c) => (c.maxHailIn ?? 0) >= 0.5 || (c.severeHailProb ?? 0) >= 20 || (c.hailProb ?? 0) >= 50) : undefined;
@@ -221,9 +258,10 @@ export function checkReport(r: CheckedReport, e: Evidence): ReportCheck | null {
         : category === "lightning"
           ? cell(HAIL_KM, (c) => (c.maxDbz ?? 0) >= 45 && (c.topKft ?? 0) >= 20)
           : undefined;
-  if (rotation) reasons.push({ kind: "rotation", ...place(rotation), at: Date.parse(rotation.c.time) });
-  if (hail) reasons.push({ kind: "hail", ...place(hail), at: Date.parse(hail.c.time), ...(hail.c.maxHailIn ? { inches: hail.c.maxHailIn } : {}) });
-  else if (strong) reasons.push({ kind: "storm", ...place(strong), at: Date.parse(strong.c.time) });
+  if (rotation) reasons.push({ kind: "rotation", ...seen(rotation) });
+  // A hundredth of an inch is the radar's way of saying it doesn't know the size.
+  if (hail) reasons.push({ kind: "hail", ...seen(hail), ...((hail.c.maxHailIn ?? 0) >= 0.25 ? { inches: hail.c.maxHailIn! } : {}) });
+  else if (strong) reasons.push({ kind: "storm", ...seen(strong) });
 
   // Rain and snow as the radar mosaic shows them where the report stands.
   const echo = e.echo && Math.abs(e.echo.at - r.at) <= 20 * MIN ? e.echo : null;
@@ -236,10 +274,13 @@ export function checkReport(r: CheckedReport, e: Evidence): ReportCheck | null {
     const rain = category === "rain" ? near(35, 12) : category === "flooding" ? near(40, 20) : null;
     if (rain) reasons.push({ kind: "rain", ...place(rain), at: echo.at });
     if (category === "snow") {
-      const cold = nearest(stations.filter((s) => s.km <= 60 && s.tempC != null && s.tempC <= 3.5));
-      const seen = near(5, 15);
-      if (seen && (cold || (e.modelTempC != null && e.modelTempC <= 2))) {
-        reasons.push({ kind: "echo", ...place(seen), at: echo.at });
+      const around = stations.filter((s) => s.km <= 60 && s.tempC != null);
+      const cold = nearest(around.filter((s) => s.tempC! <= 3.5));
+      const falls = near(5, 15);
+      // The forecast says it's cold there: never against every station nearby.
+      const warm = around.length > 0 && around.every((s) => s.tempC! >= TOO_WARM_C);
+      if (falls && (cold || (!warm && e.spot && e.spot.tempC <= 2))) {
+        reasons.push({ kind: "echo", ...place(falls), at: echo.at });
         if (cold) reasons.push({ kind: "cold", km: round1(cold.km), tempC: cold.tempC! });
       }
     }
@@ -269,30 +310,37 @@ export function checkReport(r: CheckedReport, e: Evidence): ReportCheck | null {
   const others = e.people.map((p) => ({ ...p, km: haversineKm(r, p) })).filter((p) => p.km <= 25 && Math.abs(p.at - r.at) <= 45 * MIN);
   if (others.length >= 2) reasons.push({ kind: "people", n: others.length, km: round1(Math.max(...others.map((p) => p.km))) });
 
-  if (reasons.length) return { level: "fits", reasons };
-  return against(r, e, category, passes, echo, stations);
+  const past = reasons.filter((x) => x.kind === "official" && x.past);
+  if (reasons.length > past.length) return { level: "fits", reasons };
+  const found = against(r, e, category, passes, echo, stations);
+  return past.length ? { ...found, reasons: [...past, ...found.reasons] } : found;
 }
 
 /** Nothing backs it up: is that because there is plainly nothing there, or because it can't be told? */
-function against(r: CheckedReport, e: Evidence, category: Category, passes: { km: number }[], echo: EchoField | null, stations: { km: number; tempC: number | null }[]): ReportCheck {
+function against(r: CheckedReport, e: Evidence, category: Category, passes: { km: number }[], echo: EchoField | null, stations: { km: number; tempC: number | null; elevM: number | null }[]): ReportCheck {
   const unsure = (reason: CheckReason): ReportCheck => ({ level: "unconfirmed", reasons: [reason] });
-  const doubt = e.people.length > 0 || saysEarlier(r.body);
+  // Told about later: the label stays gentle, but nobody is alerted to it (heldBack).
+  const doesntFit = (reason: CheckReason): ReportCheck => (saysEarlier(r.body) ? { level: "unconfirmed", reasons: [reason, { kind: "earlier" }] } : { level: "misfit", reasons: [reason] });
 
   if (category === "snow") {
-    const temps = stations.flatMap((s) => (s.km <= WIDE_KM && s.tempC != null ? [{ km: s.km, tempC: s.tempC }] : []));
-    const coolest = [...temps].sort((a, b) => a.tempC - b.tempC || a.km - b.km)[0];
-    // One station can be broken: two have to say so, or one and the forecast.
-    const enough = temps.length >= 2 || (temps.length === 1 && (e.modelTempC ?? -99) >= TOO_WARM_C - 2);
+    const temps = stations.flatMap((s) => (s.km <= WIDE_KM && s.tempC != null ? [{ ...s, tempC: s.tempC }] : []));
+    if (!temps.length) return unsure({ kind: "no-data" });
+    const coolest = [...temps].sort((a, b) => a.tempC - b.tempC || a.km - b.km)[0]!;
+    // Every station around and the forecast for the very place have to say it's warm, and not from far below it.
+    const highest = Math.max(...temps.map((s) => s.elevM ?? 0));
+    const warm = coolest.tempC >= TOO_WARM_C && !!e.spot && e.spot.tempC >= WARM_SPOT_C && e.spot.elevM != null && e.spot.elevM - highest < HIGH_ABOVE_M;
     // Hail lying deep looks like snow.
     const storm = passes.some((p) => p.km <= WIDE_KM);
-    if (coolest && enough && coolest.tempC >= TOO_WARM_C && !storm && !doubt) return { level: "misfit", reasons: [{ kind: "warm", km: round1(coolest.km), tempC: coolest.tempC }] };
-    return unsure({ kind: temps.length || echo ? "not-seen" : "no-data" });
+    if (!warm || storm || e.people.length || LYING.test(r.body ?? "")) return unsure({ kind: "no-snow" });
+    return doesntFit({ kind: "warm", km: round1(coolest.km), tempC: coolest.tempC });
   }
 
   const [first, second] = e.radarKm;
+  if (first > RADAR_REACH_KM) return unsure({ kind: "no-radar" });
   if (first > 150) return unsure({ kind: "far-radar", km: Math.round(first) });
   if (!e.cells || (!echo && (category === "rain" || category === "flooding"))) return unsure({ kind: "no-data" });
-  if (category !== "tornado" && category !== "hail" && category !== "rain") return unsure({ kind: "not-seen" });
+  // Rain is told about by the gauge, often hours after it stopped; radar misses wind, floods and lightning.
+  if (category !== "tornado" && category !== "hail") return unsure({ kind: "not-seen" });
 
   // Both radars near: with one of them down for repairs, the other still sees any real storm.
   const covered = first <= 140 && second <= 250;
@@ -301,27 +349,46 @@ function against(r: CheckedReport, e: Evidence, category: Category, passes: { km
   const warned = !e.alerts || e.alerts.some((a) => /tornado|thunderstorm|flood/i.test(a.event) && (!a.geometry || distanceToGeometryKm(a.geometry, r) <= WIDE_KM));
   // Any storm, or official report of one, within a day and the wide distance.
   const stormy = !e.officials || e.officials.some((o) => haversineKm(r, o) <= WIDE_KM && (o.kind === "tornado" || o.kind === "funnel" || o.kind === "hail" || o.kind === "wind" || o.kind === "wind-damage"));
-  if (!covered || !fields || warned || stormy || doubt || passes.some(near)) return unsure({ kind: "not-seen" });
-  if (category === "rain") {
-    const any = fields.map((f) => nearestEcho(f, 5)).some((p) => p && p.km <= WIDE_RAIN_KM);
-    return any ? unsure({ kind: "not-seen" }) : { level: "misfit", reasons: [{ kind: "no-rain", km: WIDE_RAIN_KM }] };
-  }
+  if (!covered || !fields || warned || stormy || e.people.length || passes.some(near)) return unsure({ kind: "not-seen" });
   if (fields.some((f) => near(nearestEcho(f, STORM_DBZ)))) return unsure({ kind: "not-seen" });
-  return { level: "misfit", reasons: [{ kind: "no-storm", km: WIDE_KM }] };
+  return doesntFit({ kind: "no-storm", km: WIDE_KM });
 }
 
-/** What stands after looking again: once something backed a report up, that stays; a person's word stays too. */
+const clearedBy = (check: ReportCheck) => check.reasons.find((r) => r.kind === "cleared");
+/** A person's word stands against what doesn't fit. */
+export const isCleared = (check: ReportCheck) => !!clearedBy(check);
+export const clearedByModerator = (check: ReportCheck) => clearedBy(check)?.by === "moderator";
+
+/**
+ * Nobody is alerted to it and it isn't sent on, until a person confirms it: it doesn't fit, or it wouldn't if it didn't
+ * say it was earlier. What was earlier isn't happening now, so nobody misses anything.
+ */
+export const heldBack = (check: ReportCheck) => !isCleared(check) && (check.level === "misfit" || check.reasons.some((r) => r.kind === "earlier"));
+
+/**
+ * What stands after looking again: once something backed a report up, that stays; a person's word stays too, and so does
+ * what was ruled out when a later look has less to go by.
+ */
 export function settle(before: ReportCheck | null, now: ReportCheck): ReportCheck {
   if (before?.level === "fits") return before;
-  if (now.level === "misfit" && before?.reasons.some((r) => r.kind === "cleared")) return before;
-  return now;
+  if (!before || now.level === "fits") return now;
+  return isCleared(before) || (heldBack(before) && now.reasons.some((r) => r.kind === "no-data")) ? before : now;
 }
 
-/** After a person confirmed a report that didn't fit. */
-export const clear = (check: ReportCheck): ReportCheck =>
-  check.level !== "misfit" ? check : { level: "unconfirmed", reasons: [...check.reasons, { kind: "cleared" }] };
+/** After a person confirmed a report that didn't fit, or a moderator let it through. */
+export const clear = (check: ReportCheck, by?: "moderator"): ReportCheck =>
+  heldBack(check) || (by && isCleared(check) && !clearedByModerator(check))
+    ? { level: "unconfirmed", reasons: [...check.reasons.filter((r) => r.kind !== "cleared"), by ? { kind: "cleared", by } : { kind: "cleared" }] }
+    : check;
 
-const KINDS = new Set(["rotation", "hail", "storm", "rain", "echo", "official", "warning", "lightning", "cold", "snowfall", "gust", "warm", "people", "no-storm", "no-rain", "far-radar", "no-data", "not-seen", "cleared"]);
+/** After the last one who confirmed it took that back. A moderator's word isn't theirs to take. */
+export function unclear(check: ReportCheck): ReportCheck {
+  if (!isCleared(check) || clearedByModerator(check)) return check;
+  const reasons = check.reasons.filter((r) => r.kind !== "cleared");
+  return { level: reasons.some((r) => r.kind === "earlier") ? "unconfirmed" : "misfit", reasons };
+}
+
+const KINDS = new Set(["rotation", "hail", "storm", "rain", "echo", "official", "warning", "lightning", "cold", "snowfall", "gust", "warm", "people", "no-storm", "earlier", "far-radar", "no-radar", "no-data", "not-seen", "no-snow", "cleared"]);
 
 /** A stored check, or null when missing or malformed. */
 export function parseCheck(level: string | null | undefined, reasons: string | null | undefined): ReportCheck | null {
@@ -343,10 +410,22 @@ export const CHECKING_MS = 20_000;
  * seconds before it has been looked at. A tornado never waits for that.
  */
 export function mayAlert(p: { category: string; createdAt: number; check?: ReportCheck | null }, now: number): boolean {
-  if (p.check) return p.check.level !== "misfit";
+  if (p.check) return !heldBack(p.check);
   return p.category === "tornado" || !CHECKABLE.has(p.category) || now - p.createdAt > CHECKING_MS;
 }
 
-/** A tornado nobody and nothing backs up yet: people are told at once, and told that. */
-export const unconfirmedTornado = (p: { category: string; verifications: number; nws: unknown; check?: ReportCheck | null }) =>
-  p.category === "tornado" && p.check?.level !== "fits" && !p.nws && !p.verifications;
+/** Says there's a tornado, not a tornado warning or the sirens. */
+const SAYS_TORNADO = /(?<!\p{L})(?:tornad(?:o|oes|os|ote|otes)|twisters?|torbellinos?)(?!\p{L})(?! (?:warnings?|warned|watch(?:es)?|sirens?|emergency|drills?|shelters?|chas\p{L}+))/iu;
+
+/**
+ * Whether an alert about a report has to say it isn't confirmed yet: a tornado nothing backs up but other reports, one
+ * filed as something else, and whatever there is nothing to check with. `confirmed`: by the NWS, or by somebody whose
+ * account isn't new. The server decides, so the web and Android say the same.
+ */
+export function needsCaution(p: { category: string; body: string; confirmed: boolean; check?: ReportCheck | null }): boolean {
+  if (p.confirmed) return false;
+  if (!CHECKABLE.has(p.category)) return true;
+  if (p.category !== "tornado") return SAYS_TORNADO.test(p.body);
+  const basis = p.check ? basisOf(p.check) : null;
+  return !basis || basis === "people";
+}

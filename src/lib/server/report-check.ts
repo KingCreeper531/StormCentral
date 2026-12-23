@@ -1,12 +1,26 @@
 import "server-only";
 import { and, eq, gt, gte, inArray, isNull, lt, lte, ne, or, sql } from "drizzle-orm";
 import { letThroughPrint } from "../automod/text";
-import { conditionsSchema } from "../community-schemas";
 import { getDb } from "../db/client";
 import { posts, reportChecks, users, verifications } from "../db/schema";
 import { haversineKm } from "../geo";
 import { nearestSites } from "../radar/site-utils";
-import { CHECKABLE, checkReport, clear, parseCheck, RECHECK_FOR_MS, settle, type CheckedReport, type EchoField, type Evidence, type ReportCheck } from "../report-check";
+import {
+  CHECKABLE,
+  checkReport,
+  clear,
+  clearedByModerator,
+  heldBack,
+  isCleared,
+  parseCheck,
+  RECHECK_FOR_MS,
+  settle,
+  unclear,
+  type CheckedReport,
+  type EchoField,
+  type Evidence,
+  type ReportCheck,
+} from "../report-check";
 import { closeHolds, NEW_ACCOUNT_MS, sendToModerators } from "./automod";
 import { mpingEnabled, sendPostToMping } from "./mping";
 import { live, within, type Alerts, type Sources } from "./report-evidence";
@@ -36,7 +50,6 @@ const COLUMNS = {
   lat: posts.lat,
   lon: posts.lon,
   at: posts.createdAt,
-  conditions: posts.conditions,
   hidden: posts.hidden,
   level: reportChecks.level,
   reasons: reportChecks.reasons,
@@ -50,7 +63,6 @@ interface Row {
   lat: number;
   lon: number;
   at: number;
-  conditions: string | null;
   hidden: number;
   level: string | null;
   reasons: string | null;
@@ -65,26 +77,21 @@ const shared = async (from: Sources): Promise<Shared> => {
   return { cells, officials, warnings };
 };
 
-function temperatureOf(conditions: string | null): number | null {
-  if (!conditions) return null;
-  try {
-    const c = conditionsSchema.safeParse(JSON.parse(conditions));
-    return c.success ? (c.data.tempC ?? null) : null;
-  } catch {
-    return null;
-  }
-}
+/** Not suspended, and at least this old: a throwaway account's word backs nothing up. The feed asks the same (confirmedSql in community-repo). */
+const settled = (at: number, age = NEW_ACCOUNT_MS) => and(lte(users.createdAt, at - age), or(isNull(users.suspendedUntil), lte(users.suspendedUntil, at)));
 
-/** Accounts old enough to count as somebody: a throwaway one's word backs nothing up. */
-const settled = (at: number) => and(lte(users.createdAt, at - NEW_ACCOUNT_MS), or(isNull(users.suspendedUntil), lte(users.suspendedUntil, at)));
+const WEEK_MS = 7 * 24 * 60 * MIN;
+/** Whose own report can back up another's: here for a week, or once right by the NWS's word. Accounts made the day before for it aren't. */
+const known = (at: number) =>
+  or(settled(at, WEEK_MS), and(settled(at), sql`EXISTS (SELECT 1 FROM posts np WHERE np.user_id = ${users.id} AND np.nws_confirmed_at IS NOT NULL)`));
 
-/** Reports of the same kind close by from other people, one each; not from new accounts, and not ones that don't fit themselves. */
+/** Reports of the same kind close by from other people who have been here a while, one each; not ones held back themselves. */
 async function othersNear(r: Row): Promise<Evidence["people"]> {
   const db = await getDb();
   const dLat = 25 / 111;
   const dLon = dLat / Math.max(0.1, Math.cos((r.lat * Math.PI) / 180));
   const rows = await db
-    .select({ userId: posts.userId, lat: posts.lat, lon: posts.lon, at: posts.createdAt })
+    .select({ userId: posts.userId, lat: posts.lat, lon: posts.lon, at: posts.createdAt, level: reportChecks.level, reasons: reportChecks.reasons })
     .from(posts)
     .innerJoin(users, eq(posts.userId, users.id))
     .leftJoin(reportChecks, eq(reportChecks.postId, posts.id))
@@ -99,13 +106,14 @@ async function othersNear(r: Row): Promise<Evidence["people"]> {
         lte(posts.lat, r.lat + dLat),
         gte(posts.lon, r.lon - dLon),
         lte(posts.lon, r.lon + dLon),
-        settled(r.at),
-        or(isNull(reportChecks.level), ne(reportChecks.level, "misfit")),
+        known(r.at),
       ),
     )
     .limit(50);
   const nearest = new Map<string, (typeof rows)[number]>();
   for (const p of rows) {
+    const check = parseCheck(p.level, p.reasons);
+    if (check && heldBack(check)) continue;
     const had = nearest.get(p.userId);
     if (!had || haversineKm(r, p) < haversineKm(r, had)) nearest.set(p.userId, p);
   }
@@ -144,12 +152,16 @@ async function look(r: Row, common: Shared, from: Sources, now: number): Promise
     earlier: echo ? [echo] : null,
     lightningKm,
     stations,
-    modelTempC: temperatureOf(r.conditions),
     people,
     radarKm: [near?.distanceKm ?? Infinity, second?.distanceKm ?? Infinity],
   };
   const found = checkReport(at, evidence);
-  if (found?.level !== "misfit" || r.category === "snow") return found;
+  if (r.category === "snow") {
+    if (found?.level === "fits") return found;
+    const spot = await within(() => from.spot(at, r.at), null);
+    return spot ? checkReport(at, { ...evidence, spot }) : found;
+  }
+  if (!found || !heldBack(found)) return found;
   const before = await Promise.all([60, 120].map((m) => within(() => from.echo(at, r.at - m * MIN), null)));
   const earlier = before.every(Boolean) ? (before as EchoField[]) : null;
   return checkReport(at, { ...evidence, earlier });
@@ -160,10 +172,10 @@ async function keep(r: Row, found: ReportCheck, mping: string | null) {
   const db = await getDb();
   const before = parseCheck(r.level, r.reasons);
   let now = settle(before, found);
-  if (now.level === "misfit" && (await confirmedBySomebody(r.id))) now = clear(now);
+  if (heldBack(now) || (isCleared(now) && !clearedByModerator(now))) now = (await confirmedBySomebody(r.id)) ? clear(now) : unclear(now);
   const waiting = mping ?? r.mping;
-  const misfit = now.level === "misfit";
-  const row = { level: now.level, reasons: JSON.stringify(now.reasons), checkedAt: Date.now(), mping: misfit ? waiting : null };
+  const held = heldBack(now);
+  const row = { level: now.level, reasons: JSON.stringify(now.reasons), checkedAt: Date.now(), mping: held ? waiting : null };
   // Gone in the meantime: nothing to keep. What fitted stays, also when two instances look at once.
   const [still] = await db.select({ id: posts.id }).from(posts).where(eq(posts.id, r.id));
   if (!still) return;
@@ -171,11 +183,10 @@ async function keep(r: Row, found: ReportCheck, mping: string | null) {
     .insert(reportChecks)
     .values({ postId: r.id, ...row })
     .onConflictDoUpdate({ target: reportChecks.postId, set: row, setWhere: ne(reportChecks.level, "fits") });
-  if (misfit) {
-    if (before?.level !== "misfit") await sendToModerators({ reason: "misfit", found: null, print: letThroughPrint(r.body) }, r.userId, "post", r.id);
-    return;
-  }
-  if (before?.level === "misfit") await closeHolds("post", r.id, "fixed", "misfit");
+  if (now.level === "misfit" && before?.level !== "misfit") await sendToModerators({ reason: "misfit", found: null, print: letThroughPrint(r.body) }, r.userId, "post", r.id);
+  if (held) return;
+  // Something showed up after all. A person's word alone leaves it with the moderators, who see who gave it.
+  if (before && (before.level === "misfit" || isCleared(before)) && !isCleared(now)) await closeHolds("post", r.id, "fixed", "misfit");
   if (waiting && !r.hidden) await sendOn(r, waiting);
 }
 
@@ -205,19 +216,44 @@ export async function checkNewPost(id: string, { mping = null, from = live }: { 
   }
 }
 
-/** A person said so (somebody confirmed it, or a moderator let it through): it isn't held against the report any more. */
-export async function clearMisfit(postId: string, { byModerator = false } = {}): Promise<void> {
+const checkedRow = async (postId: string) => {
   const db = await getDb();
   const [row] = await db.select(COLUMNS).from(posts).innerJoin(reportChecks, eq(reportChecks.postId, posts.id)).where(eq(posts.id, postId));
-  const check = parseCheck(row?.level, row?.reasons);
-  if (!row || check?.level !== "misfit" || (!byModerator && !(await confirmedBySomebody(postId)))) return;
-  const now = clear(check);
+  return row && { row, check: parseCheck(row.level, row.reasons) };
+};
+/** Unless something else was found in the meantime. */
+const replace = async (row: Row, now: ReportCheck) => {
+  const db = await getDb();
   await db
     .update(reportChecks)
-    .set({ level: now.level, reasons: JSON.stringify(now.reasons), mping: null })
-    .where(and(eq(reportChecks.postId, postId), eq(reportChecks.level, "misfit")));
-  await closeHolds("post", postId, byModerator ? "kept" : "fixed", "misfit");
-  if (row.mping) await sendOn(row, row.mping);
+    .set({ level: now.level, reasons: JSON.stringify(now.reasons) })
+    .where(and(eq(reportChecks.postId, row.id), eq(reportChecks.level, row.level!), eq(reportChecks.reasons, row.reasons!)));
+};
+
+/**
+ * Somebody confirmed a report or took that back. While one person whose account isn't new stands by it, what doesn't fit
+ * isn't held against it: people nearby are alerted, and the next look sends it on to mPING. It stays with the
+ * moderators, and comes back to what it was when nobody stands by it any more.
+ */
+export async function confirmationsChanged(postId: string): Promise<void> {
+  const found = await checkedRow(postId);
+  if (!found?.check || clearedByModerator(found.check)) return;
+  const now = (await confirmedBySomebody(postId)) ? clear(found.check) : unclear(found.check);
+  if (now !== found.check) await replace(found.row, now);
+}
+
+/** A moderator let it through: that's for good. */
+export async function clearForModerator(postId: string): Promise<void> {
+  const found = await checkedRow(postId);
+  if (!found?.check) return;
+  const now = clear(found.check, "moderator");
+  if (now === found.check) return;
+  await replace(found.row, now);
+  await closeHolds("post", postId, "kept", "misfit");
+  if (!found.row.mping) return;
+  const db = await getDb();
+  await db.update(reportChecks).set({ mping: null }).where(eq(reportChecks.postId, postId));
+  await sendOn(found.row, found.row.mping);
 }
 
 /** Looks again at what nothing backed up yet, while it is new enough for it to matter. Returns how many it looked at. */

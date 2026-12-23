@@ -201,6 +201,8 @@ export interface PostDto {
   heldFor?: string;
   /** The NWS Local Storm Report that confirmed it (lib/nws-match), when one did. */
   nws: NwsReportRef | null;
+  /** An alert about it says that it isn't confirmed yet (needsCaution in lib/report-check). */
+  unconfirmed?: true;
   /** Whether it fits the radar and the rest (lib/report-check). Missing: nothing to say. */
   check?: ReportCheck;
   distanceKm?: number;

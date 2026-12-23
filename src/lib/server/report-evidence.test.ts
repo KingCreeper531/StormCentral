@@ -1,7 +1,7 @@
 import { deflateSync } from "node:zlib";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { nearestEcho } from "../report-check";
-import { echoField, live, mosaicUrl, parseStations, within } from "./report-evidence";
+import { echoField, live, mosaicUrl, parseSpot, parseStations, within } from "./report-evidence";
 
 /** A PNG with an alpha channel, transparent except for these pixels. */
 function png(size: number, spots: [x: number, y: number, r: number, g: number, b: number][]): Buffer {
@@ -58,17 +58,38 @@ describe("the radar mosaic around a place", () => {
 describe("weather stations", () => {
   it("reads temperature, gusts and snow from airport reports", () => {
     const rows = [
-      { icaoId: "KOUN", lat: 35.24, lon: -97.47, obsTime: 1681950900, temp: -1.1, wgst: 35, wxString: "-SN BR" },
+      { icaoId: "KOUN", lat: 35.24, lon: -97.47, obsTime: 1681950900, elev: 357, temp: -1.1, wgst: 35, wxString: "-SN BR" },
       { icaoId: "KOKC", lat: "35.39", lon: "-97.6", obsTime: 1681950900, temp: null, wgst: null, wxString: null },
       { icaoId: "KBAD" },
       null,
     ];
     expect(parseStations(rows)).toEqual([
-      { lat: 35.24, lon: -97.47, at: 1681950900000, tempC: -1.1, gustMs: 18, wintry: true },
-      { lat: 35.39, lon: -97.6, at: 1681950900000, tempC: null, gustMs: null, wintry: false },
+      { lat: 35.24, lon: -97.47, at: 1681950900000, elevM: 357, tempC: -1.1, gustMs: 18, wintry: true },
+      { lat: 35.39, lon: -97.6, at: 1681950900000, elevM: null, tempC: null, gustMs: null, wintry: false },
     ]);
     expect(parseStations(null)).toEqual([]);
     expect(parseStations({ error: "x" })).toEqual([]);
+  });
+});
+
+describe("the temperature at the place itself", () => {
+  const at = Date.parse("2026-12-23T11:40:00Z");
+  const hour = (h: number) => Date.UTC(2026, 11, 23, h) / 1000;
+
+  it("is the hour nearest to the report, with the height of the ground", () => {
+    expect(parseSpot({ elevation: 1650, hourly: { time: [hour(10), hour(11), hour(12), hour(13)], temperature_2m: [-6, -5, -4.5, -4] } }, at)).toEqual({ tempC: -4.5, elevM: 1650 });
+    expect(parseSpot({ hourly: { time: [hour(11), hour(12)], temperature_2m: [-5, null] } }, at)).toEqual({ tempC: -5, elevM: null });
+    expect(parseSpot({ elevation: 1650, hourly: { time: [hour(8)], temperature_2m: [-6] } }, at)).toBeNull();
+    for (const nothing of [null, {}, { error: true, reason: "Daily API request limit exceeded." }, { hourly: { time: "x" } }]) expect(parseSpot(nothing, at)).toBeNull();
+  });
+
+  it("is asked for at the rounded position everybody sees", async () => {
+    const fetched = vi.fn(async (..._: unknown[]) => Response.json({ elevation: 357, hourly: { time: [hour(12)], temperature_2m: [4] } }));
+    vi.stubGlobal("fetch", fetched);
+    expect(await live.spot({ lat: 35.2234, lon: -97.4412 }, at)).toEqual({ tempC: 4, elevM: 357 });
+    const url = new URL(String(fetched.mock.calls[0]![0]));
+    expect(url.host).toBe("api.open-meteo.com");
+    expect([url.searchParams.get("latitude"), url.searchParams.get("longitude")]).toEqual(["35.22", "-97.44"]);
   });
 });
 

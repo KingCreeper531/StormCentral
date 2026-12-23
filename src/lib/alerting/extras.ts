@@ -9,7 +9,7 @@
 import type { Forecast } from "../api/open-meteo";
 import type { ActivityItem, PostDto } from "../community";
 import { NWS_BONUS } from "../nws-match";
-import { mayAlert, unconfirmedTornado } from "../report-check";
+import { mayAlert } from "../report-check";
 import { translate, translatePlural, type Vars } from "../i18n/core";
 import type { IncomingStorm } from "../storm-eta";
 import { precipKind, rainOutlook, roundMinutes, type PrecipKind, type RainIntensity } from "../weather/rain-outlook";
@@ -139,7 +139,7 @@ export function reportNotification(p: PostDto, place: SavedPlace, mi: boolean, c
       d < 1
         ? tr(c, "{what} reported nearby", { what })
         : tr(c, "{what} reported {n} {unit} from {place}", { what, n: Math.round(d), unit: mi ? "mi" : "km", place: place.name }),
-    body: unconfirmedTornado(p) ? `${tr(c, "Not confirmed yet.")} ${said}` : said,
+    body: p.unconfirmed ? `${tr(c, "Not confirmed yet.")} ${said}` : said,
     kind: "spotter",
   };
 }

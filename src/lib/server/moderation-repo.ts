@@ -16,7 +16,7 @@ import { automodHolds, blocks, comments, flags, posts, reportChecks, users } fro
 import { parseCheck } from "../report-check";
 import { closeHolds } from "./automod";
 import { deleteComment, deletePost, getComment, getPostOwner } from "./community-repo";
-import { clearMisfit } from "./report-check";
+import { clearForModerator } from "./report-check";
 
 const DAY = 86_400_000;
 
@@ -240,7 +240,7 @@ export async function keepContent(type: FlagTarget, id: string) {
   if (type === "post") await db.update(posts).set({ hidden: 0 }).where(eq(posts.id, id));
   if (type === "comment") await db.update(comments).set({ hidden: 0 }).where(eq(comments.id, id));
   // First, while what the info checker sent here is still open.
-  if (type === "post") await clearMisfit(id, { byModerator: true });
+  if (type === "post") await clearForModerator(id);
   await Promise.all([closeFlags(type, id, "kept"), closeHolds(type, id, "kept")]);
 }
 

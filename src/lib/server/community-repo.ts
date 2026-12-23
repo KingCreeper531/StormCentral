@@ -10,8 +10,8 @@ import { getDb } from "../db/client";
 import { automodHolds, comments, flags, media, posts, reportChecks, users, verifications } from "../db/schema";
 import { haversineKm, type BBox, type LatLon } from "../geo";
 import { NWS_BONUS, parseNwsRef } from "../nws-match";
-import { parseCheck, UNCONFIRMED_FOR_MS } from "../report-check";
-import { holdRow, openHolds, quoted, type Hold } from "./automod";
+import { needsCaution, parseCheck, UNCONFIRMED_FOR_MS } from "../report-check";
+import { holdRow, NEW_ACCOUNT_MS, openHolds, quoted, type Hold } from "./automod";
 
 const PAGE = 20;
 
@@ -85,6 +85,9 @@ export async function listPosts(q: FeedQuery, viewerId: string | null, moderator
   if (q.sort === "user") where.push(eq(users.username, q.username));
 
   const verifyCount = sql<number>`(SELECT COUNT(*) FROM verifications v WHERE v.post_id = ${posts.id})`;
+  // By somebody whose account is neither new nor suspended: a throwaway one's word takes no warning off an alert.
+  const confirmedSql = sql<number>`EXISTS (SELECT 1 FROM verifications v JOIN users vu ON vu.id = v.user_id
+    WHERE v.post_id = ${posts.id} AND vu.created_at <= ${now - NEW_ACCOUNT_MS} AND (vu.suspended_until IS NULL OR vu.suspended_until <= ${now}))`;
   // Counts only the comments this viewer would see.
   const commentCount = sql<number>`(SELECT COUNT(*) FROM comments c JOIN users cu ON cu.id = c.user_id WHERE c.post_id = ${posts.id}
     AND (c.user_id = ${viewerId ?? ""} OR (c.hidden = 0 AND (cu.suspended_until IS NULL OR cu.suspended_until <= ${now})))
@@ -104,6 +107,7 @@ export async function listPosts(q: FeedQuery, viewerId: string | null, moderator
       mediaHeight: media.height,
       checkLevel: reportChecks.level,
       checkReasons: reportChecks.reasons,
+      confirmed: confirmedSql,
     })
     .from(posts)
     .innerJoin(users, eq(posts.userId, users.id))
@@ -160,6 +164,7 @@ export async function listPosts(q: FeedQuery, viewerId: string | null, moderator
     heldFor: quoted(held.get(r.post.id)),
     nws: parseNwsRef(r.post.nwsReport),
     check: checkOf(r, now),
+    unconfirmed: needsCaution({ category: r.post.category, body: r.post.body, confirmed: !!r.post.nwsReport || !!Number(r.confirmed), check: parseCheck(r.checkLevel, r.checkReasons) }) || undefined,
   }));
 
   if (q.sort === "nearby") {

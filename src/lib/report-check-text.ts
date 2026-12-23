@@ -45,14 +45,19 @@ export function checkReasons(check: ReportCheck, t: Translator, units: UnitPrefs
     r.km < 1.6
       ? t("{what} right here at {time}", { what, time: clock(r.at) })
       : t("{what} {distance} {side} at {time}", { what, distance: away(r.km), side: atSide(t(compassWord(r.deg)), t), time: clock(r.at) });
+  // A storm between two scans: where it was then goes by its motion.
+  const pass = (what: string, r: { km: number; deg: number; at: number }) =>
+    r.km < 1.6
+      ? t("{what} right here about {time}", { what, time: clock(r.at) })
+      : t("{what} {distance} {side} about {time}", { what, distance: away(r.km), side: atSide(t(compassWord(r.deg)), t), time: clock(r.at) });
   const line = (r: CheckReason): string => {
     switch (r.kind) {
       case "rotation":
-        return spot(t("Rotation on radar"), r);
+        return pass(t("Rotation on radar"), r);
       case "hail":
-        return spot(r.inches ? t("Hail up to {size} on radar", { size: fmt.precip(r.inches * 25.4) }) : t("Hail on radar"), r);
+        return pass(r.inches ? t("Hail up to {size} on radar", { size: fmt.precip(r.inches * 25.4) }) : t("Hail on radar"), r);
       case "storm":
-        return spot(t("Strong storm on radar"), r);
+        return pass(t("Strong storm on radar"), r);
       case "rain":
         return spot(t("Heavy rain on radar"), r);
       case "echo":
@@ -77,16 +82,20 @@ export function checkReasons(check: ReportCheck, t: Translator, units: UnitPrefs
         return t("{n} other spotters within {distance} report the same", { n: r.n, distance: away(r.km) });
       case "no-storm":
         return t("No storm on radar within {distance}, then or in the two hours before", { distance: away(r.km) });
-      case "no-rain":
-        return t("No rain on radar within {distance}, then or in the two hours before", { distance: away(r.km) });
+      case "earlier":
+        return t("It says it was earlier, so that isn't held against it");
       case "far-radar":
-        return t("The nearest weather radar is {distance} away, too far to see it", { distance: away(r.km) });
+        return t("The nearest radar we can compare with is {distance} away, too far to see it", { distance: away(r.km) });
+      case "no-radar":
+        return t("We can't compare reports here with radar yet");
       case "no-data":
-        return t("There's no recent radar data to compare it with");
+        return t("There's no recent data here to compare it with");
       case "not-seen":
-        return t("Nothing on radar or in the warnings shows it so far. Radar misses small and low things.");
+        return t("Nothing on radar shows it so far. Radar misses small and low things.");
+      case "no-snow":
+        return t("The weather stations around don't show snow so far. They can be far away or lower down.");
       case "cleared":
-        return t("A person confirmed it");
+        return r.by === "moderator" ? t("A moderator let it through") : t("A person confirmed it");
     }
   };
   const lines = check.reasons.map(line).filter(Boolean);

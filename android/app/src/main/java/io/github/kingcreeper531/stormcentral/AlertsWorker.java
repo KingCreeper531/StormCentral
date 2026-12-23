@@ -506,10 +506,8 @@ public final class AlertsWorker extends Worker {
                 if (text.length() > 140) text = text.substring(0, 137) + "…";
                 String name = str(author, "displayName").isEmpty() ? Lang.pick(es, "A spotter", "Un observador") : str(author, "displayName");
                 String said = name + ": " + text;
-                // A tornado nobody and nothing backs up yet: told at once, and told that (unconfirmedTornado in lib/report-check).
-                boolean unconfirmed = cat.equals("tornado") && !"fits".equals(str(post.optJSONObject("check"), "level"))
-                        && post.optJSONObject("nws") == null && post.optInt("verifications", 0) == 0;
-                if (unconfirmed) said = Lang.pick(es, "Not confirmed yet.", "Aún sin confirmar.") + " " + said;
+                // Nothing backs it up yet: told at once, and told that. The server decides (needsCaution in lib/report-check).
+                if (post.optBoolean("unconfirmed")) said = Lang.pick(es, "Not confirmed yet.", "Aún sin confirmar.") + " " + said;
                 if (Notifier.show(ctx, id("report:" + postId), Notifier.SPOTTER, title, said)) sent++;
             }
         }

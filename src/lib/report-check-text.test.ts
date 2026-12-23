@@ -30,21 +30,28 @@ const ALL: CheckReason[] = [
   { kind: "warm", km: 40, tempC: 26.7 },
   { kind: "people", n: 2, km: 9 },
   { kind: "no-storm", km: 100 },
-  { kind: "no-rain", km: 60 },
-  { kind: "far-radar", km: 420 },
+  { kind: "earlier" },
+  { kind: "far-radar", km: 220 },
+  { kind: "no-radar" },
   { kind: "no-data" },
   { kind: "not-seen" },
+  { kind: "no-snow" },
   { kind: "cleared" },
+  { kind: "cleared", by: "moderator" },
 ];
 
 describe("the info checker in words", () => {
   it("says what a report matches, with distance, direction and time", () => {
     const c = check("fits", ALL[1]!, ALL[7]!);
     expect(checkLabel(c)).toBe("Matches radar");
-    expect(plain(checkReasons(c, en, us))).toEqual(["Rotation on radar 3 mi west at 10:40 PM", "Inside a warning: Tornado Warning"]);
-    expect(plain(checkReasons(c, es, metric))[0]).toMatch(/^Rotación en el radar a 5 km al oeste, 10:40 p\.\s?m\.$/);
+    expect(plain(checkReasons(c, en, us))).toEqual(["Rotation on radar 3 mi west about 10:40 PM", "Inside a warning: Tornado Warning"]);
+    expect(plain(checkReasons(c, es, metric))[0]).toMatch(/^Rotación en el radar a 5 km al oeste, aprox\. 10:40 p\.\s?m\.$/);
     expect(plain(checkReasons(c, es, metric))[1]).toBe("Dentro de un aviso: Aviso de tornado");
-    expect(plain(checkReasons(check("fits", ALL[2]!, ALL[3]!), en, us))).toEqual(["Hail up to 1.75 in on radar 3 mi west at 10:40 PM", "Hail on radar right here at 10:40 PM"]);
+    expect(plain(checkReasons(check("fits", ALL[2]!, ALL[3]!), en, us))).toEqual(["Hail up to 1.75 in on radar 3 mi west about 10:40 PM", "Hail on radar right here about 10:40 PM"]);
+  });
+
+  it("claims nothing about warnings or far-off radars outside the US", () => {
+    for (const r of [{ kind: "no-radar" }, { kind: "not-seen" }] as CheckReason[]) expect(plain(checkReasons(check("unconfirmed", r), en, us))[0]).not.toMatch(/warning|\d/);
   });
 
   it("names the label after the strongest thing", () => {

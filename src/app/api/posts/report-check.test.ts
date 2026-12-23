@@ -41,7 +41,9 @@ const { eq } = await import("drizzle-orm");
 const DAY = 86_400_000;
 const MIN = 60_000;
 const person = (username: string, extra: Partial<SessionUser> = {}): SessionUser => ({ id: `u-${username}`, username, displayName: username, avatarHue: 1, avatarUrl: null, moderator: false, suspendedUntil: null, ...extra });
-const [ANA, BEN, CAM, NEW, NEW2] = ["ana", "ben", "cam", "newbie", "newbie2"].map((n) => person(n)) as [SessionUser, SessionUser, SessionUser, SessionUser, SessionUser];
+const [ANA, BEN, CAM, NEW, NEW2, YOUNG, YOUNG2] = ["ana", "ben", "cam", "newbie", "newbie2", "young", "young2"].map((n) => person(n)) as [SessionUser, SessionUser, SessionUser, SessionUser, SessionUser, SessionUser, SessionUser];
+/** How long each has been here. */
+const AGE = new Map([[NEW, 0], [NEW2, 0], [YOUNG, 1.1 * DAY], [YOUNG2, 1.1 * DAY]]);
 const MOD = person("mia", { moderator: true });
 const headers = { host: "storm.test", origin: "https://storm.test" };
 
@@ -59,6 +61,7 @@ function weather(extra: Record<string, unknown> = {}) {
     echo: (_: unknown, at: number) => clearSky(at),
     lightning: () => null,
     stations: () => [],
+    spot: () => null,
     ...extra,
   };
 }
@@ -106,7 +109,7 @@ const later = async (id: string, minutes: number) => {
 
 beforeAll(async () => {
   const db = await getDb();
-  for (const u of [ANA, BEN, CAM, MOD, NEW, NEW2]) await db.insert(users).values({ id: u.id, username: u.username, email: `${u.username}@example.com`, displayName: u.displayName, passwordHash: "x", avatarHue: 1, createdAt: Date.now() - (u === NEW || u === NEW2 ? 0 : 400 * DAY) });
+  for (const u of [ANA, BEN, CAM, MOD, NEW, NEW2, YOUNG, YOUNG2]) await db.insert(users).values({ id: u.id, username: u.username, email: `${u.username}@example.com`, displayName: u.displayName, passwordHash: "x", avatarHue: 1, createdAt: Date.now() - (AGE.get(u) ?? 400 * DAY) });
 });
 beforeEach(async () => {
   weather();
@@ -167,12 +170,88 @@ describe("the info checker, the whole way through", () => {
     expect((await checkOf(id))?.level).toBe("misfit");
     expect(await confirm(BEN, id)).toBe(200);
     expect(await checkOf(id)).toMatchObject({ level: "unconfirmed", reasons: [{ kind: "no-storm" }, { kind: "cleared" }] });
-    expect(await queue()).toEqual([]);
     expect(await feed(null, NEARBY, ANDROID)).toHaveLength(1);
+    // A second account can be the writer's own: the moderators still get to look.
+    expect((await queue()).map((i) => [i.id, i.check?.reasons.map((r) => r.kind)])).toEqual([[id, ["no-storm", "cleared"]]]);
     // Looking again finds the same empty sky, and the person's word stands.
     await later(id, 10);
     expect(await checks.recheckReports()).toBe(1);
     expect((await checkOf(id))?.level).toBe("unconfirmed");
+    // Until a storm turns up after all.
+    await later(id, 10);
+    weather({ cells: () => [storm()] });
+    await checks.recheckReports();
+    expect((await checkOf(id))?.level).toBe("fits");
+    expect(await queue()).toEqual([]);
+  });
+
+  it("goes back to what it was when the only one who confirmed it takes that back", async () => {
+    const id = await posted(ANA, "hail", { mping: "2.00" });
+    await confirm(BEN, id);
+    expect((await checkOf(id))?.level).toBe("unconfirmed");
+    await confirm(BEN, id);
+    expect(await checkOf(id)).toEqual({ level: "misfit", reasons: [{ kind: "no-storm", km: 100 }] });
+    expect(await feed(null, NEARBY, ANDROID)).toHaveLength(0);
+    expect(await queue()).toHaveLength(1);
+    await later(id, 10);
+    await checks.recheckReports();
+    expect(mping.sendPostToMping).not.toHaveBeenCalled();
+    expect((await checkOf(id))?.level).toBe("misfit");
+    // While another one stands by it, it stays.
+    await confirm(BEN, id);
+    await confirm(CAM, id);
+    await confirm(BEN, id);
+    expect((await checkOf(id))?.level).toBe("unconfirmed");
+  });
+
+  it("says in an alert that a tornado isn't confirmed, until somebody whose account isn't new says so", async () => {
+    weather({ echo: () => null });
+    const id = await posted(ANA, "tornado");
+    const told = async () => (await feed(null, NEARBY, ANDROID)).find((p) => p.id === id)?.unconfirmed;
+    expect(await told()).toBe(true);
+    await confirm(NEW, id);
+    expect((await feed(null))[0]).toMatchObject({ verifications: 1, unconfirmed: true });
+    await confirm(BEN, id);
+    expect(await told()).toBeUndefined();
+    await confirm(BEN, id);
+    expect(await told()).toBe(true);
+    weather({ cells: () => [storm()] });
+    await later(id, 6);
+    await checks.recheckReports();
+    expect(await told()).toBeUndefined();
+  });
+
+  it("says so as well when a tornado is filed as an observation", async () => {
+    await posted(ANA, "observation", { body: "HUGE TORNADO on the ground heading for Norman", severity: "3" });
+    expect((await feed(null, NEARBY, ANDROID))[0]).toMatchObject({ category: "observation", unconfirmed: true });
+  });
+
+  it("alerts nobody to a hail report under a clear sky because it says 'this morning'", async () => {
+    const id = await posted(ANA, "hail", { body: "Baseball hail smashing cars downtown right now, it was sunny this morning", mping: "2.75" });
+    expect(await checkOf(id)).toEqual({ level: "unconfirmed", reasons: [{ kind: "no-storm", km: 100 }, { kind: "earlier" }] });
+    expect(await feed(null, NEARBY, ANDROID)).toHaveLength(0);
+    expect(mping.sendPostToMping).not.toHaveBeenCalled();
+    // The hours before were looked at as well: with a storm in them it counts.
+    weather({ echo: (_: unknown, at: number) => (Date.now() - at > 30 * MIN ? { ...clearSky(at), dbz: new Int8Array(2500).fill(50) } : clearSky(at)) });
+    await later(id, 6);
+    await checks.recheckReports();
+    expect(await checkOf(id)).toEqual({ level: "unconfirmed", reasons: [{ kind: "not-seen" }] });
+    expect(await feed(null, NEARBY, ANDROID)).toHaveLength(1);
+    expect(mping.sendPostToMping).toHaveBeenCalledTimes(1);
+  });
+
+  it("doesn't go by the temperature the writer's app sends along", async () => {
+    const raining = { echo: (_: unknown, at: number) => ({ ...clearSky(at), dbz: new Int8Array(2500).fill(30) }) };
+    const warm = [0.1, 0.2, 0.3].map((d) => ({ lat: 35.22 + d, lon: -97.44, at: Date.now() - 10 * MIN, elevM: 350, tempC: 28, gustMs: null, wintry: false }));
+    const spot = vi.fn(() => ({ tempC: 27, elevM: 357 }));
+    weather({ ...raining, stations: () => warm, spot });
+    const cold = JSON.stringify({ tempC: -5, humidity: 90, windMs: 3, windDir: 0, gustMs: 5, pressureHpa: 1012, weatherCode: 73, dewpointC: -6 });
+    const id = await posted(ANA, "snow", { body: "Six inches of snow here", conditions: cold });
+    expect(await checkOf(id)).toMatchObject({ level: "misfit", reasons: [{ kind: "warm" }] });
+    expect(spot).toHaveBeenCalledTimes(1);
+    // Nothing the server can look up itself: nothing to go by either way.
+    weather(raining);
+    expect((await checkOf(await posted(BEN, "snow", { body: "Six inches of snow here", conditions: cold, lat: "36.7" })))?.level).toBe("unconfirmed");
   });
 
   it("holds nothing against a report a moderator let through", async () => {
@@ -180,6 +259,10 @@ describe("the info checker, the whole way through", () => {
     session.user = MOD;
     const res = await moderation.POST(new Request("https://storm.test/api/moderation", { method: "POST", headers: { ...headers, "content-type": "application/json" }, body: JSON.stringify({ action: "keep", type: "post", id }) }));
     expect(res.status).toBe(200);
+    expect(await checkOf(id)).toMatchObject({ level: "unconfirmed", reasons: [{ kind: "no-storm" }, { kind: "cleared", by: "moderator" }] });
+    // Somebody confirming it and taking that back doesn't undo what the moderator said.
+    await confirm(BEN, id);
+    await confirm(BEN, id);
     expect((await checkOf(id))?.level).toBe("unconfirmed");
     expect(await queue()).toEqual([]);
     await later(id, 10);
@@ -251,6 +334,21 @@ describe("the info checker, the whole way through", () => {
     expect(await checkOf(last)).toMatchObject({ level: "fits", reasons: [{ kind: "people", n: 2 }] });
   });
 
+  it("wants more than a day-old account to back up another's report", async () => {
+    weather({ echo: () => null });
+    await posted(YOUNG, "tornado", { body: "Tornado on the ground" });
+    await posted(YOUNG2, "tornado", { body: "Tornado by the school" });
+    const id = await posted(ANA, "tornado");
+    expect((await checkOf(id))?.level).toBe("unconfirmed");
+    // One the NWS once agreed with counts sooner.
+    const db = await getDb();
+    for (const u of [YOUNG, YOUNG2]) await db.insert(posts).values({ id: `old-${u.id}`, userId: u.id, body: "Hail", category: "hail", severity: 2, lat: 40, lon: -90, createdAt: Date.now() - DAY, nwsConfirmedAt: Date.now() - DAY });
+    await later(id, 6);
+    await checks.recheckReports();
+    // And still an alert says it isn't confirmed: only other reports say so.
+    expect((await feed(null, NEARBY, ANDROID)).find((p) => p.id === id)).toMatchObject({ unconfirmed: true, check: { level: "fits", reasons: [{ kind: "people", n: 2 }] } });
+  });
+
   it("sends mPING what fits or can't be told, and the rest once a person confirms it", async () => {
     weather({ cells: () => [storm()] });
     const fits = await posted(ANA, "hail", { mping: "1.00" });
@@ -266,6 +364,10 @@ describe("the info checker, the whole way through", () => {
     expect((await checkOf(misfit))?.level).toBe("misfit");
     expect(mping.sendPostToMping).not.toHaveBeenCalled();
     await confirm(ANA, misfit);
+    // With the next look, so a confirmation taken right back sends nothing.
+    expect(mping.sendPostToMping).not.toHaveBeenCalled();
+    await later(misfit, 10);
+    await checks.recheckReports();
     expect(mping.sendPostToMping.mock.calls).toEqual([[misfit, expect.objectContaining({ option: "2.00" })]]);
     // Once.
     await later(misfit, 10);

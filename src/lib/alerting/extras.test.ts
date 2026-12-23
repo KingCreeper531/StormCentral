@@ -121,8 +121,8 @@ describe("spotter reports", () => {
     const unsure = { level: "unconfirmed" as const, reasons: [{ kind: "not-seen" as const }] };
     const tornado = (id: string, over: Partial<PostDto> = {}) => post({ id, category: "tornado", body: "Funnel to the west", ...over });
     const reports = [
-      tornado("new", { createdAt: NOW - 3_000 }),
-      tornado("unsure", { check: unsure }),
+      tornado("new", { createdAt: NOW - 3_000, unconfirmed: true }),
+      tornado("unsure", { check: unsure, unconfirmed: true }),
       tornado("seen", { check: unsure, verifications: 1 }),
       tornado("fits", { check: fits }),
       post({ id: "misfit", check: misfit }),

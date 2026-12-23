@@ -35,6 +35,8 @@ export interface Sources {
   echo(p: LatLon, at: number): Promise<EchoField | null>;
   lightning(p: LatLon): Promise<number | null>;
   stations(p: LatLon): Promise<Station[]>;
+  /** The forecast's temperature for that very place at a time, and how high it lies. */
+  spot(p: LatLon, at: number): Promise<Evidence["spot"]>;
 }
 
 /* ---------- The radar mosaic ---------- */
@@ -88,7 +90,7 @@ async function loadEcho(p: LatLon, at: number): Promise<EchoField | null> {
 
 const num = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : typeof v === "string" && v.trim() && Number.isFinite(Number(v)) ? Number(v) : null);
 
-/** Airport reports from aviationweather.gov: `metar?format=json` rows (temp °C, wgst kt, wxString "-SN BR", obsTime in s). */
+/** Airport reports from aviationweather.gov: `metar?format=json` rows (temp °C, wgst kt, elev m, wxString "-SN BR", obsTime in s). */
 export function parseStations(raw: unknown): Station[] {
   if (!Array.isArray(raw)) return [];
   return (raw as Record<string, unknown>[]).flatMap((m) => {
@@ -97,7 +99,7 @@ export function parseStations(raw: unknown): Station[] {
     const obs = num(m?.obsTime);
     if (lat == null || lon == null || obs == null) return [];
     const gust = num(m.wgst);
-    return [{ lat, lon, at: obs * 1000, tempC: num(m.temp), gustMs: gust == null ? null : Math.round((gust / 1.943844) * 10) / 10, wintry: typeof m.wxString === "string" && /SN|SG|PL|FZRA|FZDZ|GS/.test(m.wxString) }];
+    return [{ lat, lon, at: obs * 1000, elevM: num(m.elev), tempC: num(m.temp), gustMs: gust == null ? null : Math.round((gust / 1.943844) * 10) / 10, wintry: typeof m.wxString === "string" && /SN|SG|PL|FZRA|FZDZ|GS/.test(m.wxString) }];
   });
 }
 
@@ -114,6 +116,30 @@ async function loadStations(p: LatLon): Promise<Station[]> {
       throw err;
     }
   });
+}
+
+/** Open-Meteo's answer for one place, hour by hour: the hour nearest to `at`, and the ground's height. Null when it's more than an hour off. */
+export function parseSpot(raw: unknown, at: number): NonNullable<Evidence["spot"]> | null {
+  const r = raw as { elevation?: unknown; hourly?: { time?: unknown; temperature_2m?: unknown } } | null;
+  const times = Array.isArray(r?.hourly?.time) ? (r.hourly.time as unknown[]) : [];
+  const temps = Array.isArray(r?.hourly?.temperature_2m) ? (r.hourly.temperature_2m as unknown[]) : [];
+  let best: { off: number; tempC: number } | null = null;
+  times.forEach((t, i) => {
+    const time = num(t);
+    const tempC = num(temps[i]);
+    if (time == null || tempC == null) return;
+    const off = Math.abs(time * 1000 - at);
+    if (off <= 60 * MIN && (!best || off < best.off)) best = { off, tempC };
+  });
+  const found = best as { tempC: number } | null;
+  return found && { tempC: found.tempC, elevM: num(r?.elevation) };
+}
+
+function loadSpot(p: LatLon, at: number): Promise<Evidence["spot"]> {
+  const where = `latitude=${p.lat.toFixed(2)}&longitude=${p.lon.toFixed(2)}`;
+  return cached(`spot:${where}:${Math.floor(at / (30 * MIN))}`, 30 * MIN, async () =>
+    parseSpot(await upstreamJson(`https://api.open-meteo.com/v1/forecast?${where}&hourly=temperature_2m&past_hours=3&forecast_hours=2&timeformat=unixtime`, { timeoutMs: WAIT_MS }), at),
+  );
 }
 
 /* ---------- Everything else ---------- */
@@ -133,6 +159,7 @@ export const live: Sources = {
   echo: loadEcho,
   lightning: (p) => nearestLightningKm(p.lat, p.lon, 50, AbortSignal.timeout(WAIT_MS)),
   stations: loadStations,
+  spot: loadSpot,
 };
 
 /** What a source says, or `none` when it fails or takes too long: a missing source never counts against a report. */

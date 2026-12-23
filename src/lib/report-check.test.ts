@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { StormCell } from "./feeds/storm-cells";
 import type { StormReport } from "./feeds/storm-reports";
 import { destination } from "./geo";
-import { basisOf, checkReport, clear, closestPass, mayAlert, nearestEcho, parseCheck, saysEarlier, settle, type CheckedReport, type EchoField, type Evidence, type Station } from "./report-check";
+import { basisOf, checkReport, clear, closestPass, heldBack, mayAlert, nearestEcho, needsCaution, parseCheck, saysEarlier, settle, unclear, type CheckedReport, type EchoField, type Evidence, type Station } from "./report-check";
 
 const NORMAN = { lat: 35.22, lon: -97.44 };
 const AT = Date.parse("2023-04-20T00:35:00Z");
@@ -40,7 +40,7 @@ const cell = (km: number, deg: number, extra: Partial<StormCell> = {}): StormCel
 });
 const official = (kind: StormReport["kind"], km: number, minutes = -10): StormReport =>
   ({ id: "x", kind, typeText: kind.toUpperCase(), ...destination(NORMAN, 90, km), time: new Date(AT + minutes * MIN).toISOString(), magnitude: null, unit: null, place: "Norman", state: "OK", source: null, remark: null }) as unknown as StormReport;
-const station = (km: number, tempC: number | null, extra: Partial<Station> = {}): Station => ({ ...destination(NORMAN, 200, km), at: AT - 20 * MIN, tempC, gustMs: null, wintry: false, ...extra });
+const station = (km: number, tempC: number | null, extra: Partial<Station> = {}): Station => ({ ...destination(NORMAN, 200, km), at: AT - 20 * MIN, elevM: 350, tempC, gustMs: null, wintry: false, ...extra });
 const box = (km: number, half = 0.1) => {
   const c = destination(NORMAN, 90, km);
   return { type: "Polygon" as const, coordinates: [[[c.lon - half, c.lat - half], [c.lon + half, c.lat - half], [c.lon + half, c.lat + half], [c.lon - half, c.lat + half], [c.lon - half, c.lat - half]]] };
@@ -48,7 +48,7 @@ const box = (km: number, half = 0.1) => {
 const warning = (event: string, km = 0) => ({ event, geometry: box(km), from: AT - 20 * MIN, to: AT + 25 * MIN });
 
 /** A quiet evening with everything known and nothing on radar. */
-const quiet: Evidence = { cells: [], echo: field(), earlier: [field([], AT - 60 * MIN), field([], AT - 120 * MIN)], alerts: [], officials: [], lightningKm: null, stations: [station(10, 26), station(40, 25)], modelTempC: 26, people: [], radarKm: [30, 110] };
+const quiet: Evidence = { cells: [], echo: field(), earlier: [field([], AT - 60 * MIN), field([], AT - 120 * MIN)], alerts: [], officials: [], lightningKm: null, stations: [station(10, 26), station(40, 25)], spot: { tempC: 26, elevM: 357 }, people: [], radarKm: [30, 110] };
 const with_ = (e: Partial<Evidence>): Evidence => ({ ...quiet, ...e });
 const level = (category: string, e: Partial<Evidence>, extra?: Partial<CheckedReport>) => checkReport(report(category, extra), with_(e))?.level;
 
@@ -73,8 +73,24 @@ describe("what backs a report up", () => {
     expect(got.level).toBe("fits");
     expect(got.reasons[0]).toMatchObject({ kind: "hail", inches: 1.75 });
     expect((got.reasons[0] as { km: number }).km).toBeLessThan(4);
+    // Said with the time it was here, not that of the scan, when it was long gone.
+    expect((got.reasons[0] as { at: number }).at).toBe(AT - 20 * MIN);
+    expect((got.reasons[0] as { deg: number; km: number }).km).toBeCloseTo(0.9, 0);
     // The same storm going the other way hasn't been here yet.
     expect(level("hail", { cells: [{ ...c, motion: { fromDeg: 90, speedKt: 50 } }] })).toBe("unconfirmed");
+  });
+
+  it("tells of a storm on its way as it was when the report was written", () => {
+    // 22 km west at the report and coming closer at 1.5 km a minute.
+    const c = cell(22, 270, { tvs: "TVS", motion: { fromDeg: 270, speedKt: 50 }, time: new Date(AT).toISOString() });
+    expect(checkReport(report("tornado"), with_({ cells: [c] }))!.reasons[0]).toEqual({ kind: "rotation", km: 22, deg: 270, at: AT });
+    // Within reach only minutes later: it still counts.
+    expect(checkReport(report("tornado"), with_({ cells: [{ ...c, ...destination(NORMAN, 270, 30) }] }))).toMatchObject({ level: "fits", reasons: [{ km: 30, at: AT }] });
+  });
+
+  it("leaves out a hail size the radar doesn't know", () => {
+    expect(checkReport(report("hail"), with_({ cells: [cell(5, 0, { hailProb: 70, maxHailIn: 0.01 })] }))!.reasons[0]).not.toHaveProperty("inches");
+    expect(checkReport(report("hail"), with_({ cells: [cell(5, 0, { hailProb: 70, maxHailIn: 0.25 })] }))!.reasons[0]).toHaveProperty("inches", 0.25);
   });
 
   it("takes wind damage well away from the core", () => {
@@ -92,8 +108,13 @@ describe("what backs a report up", () => {
 
   it("takes snow when something falls and it is cold, or a station reports it", () => {
     expect(level("snow", { echo: field([[18, 6, 0]]), stations: [station(20, -2)] })).toBe("fits");
-    expect(level("snow", { echo: field([[18, 6, 0]]), stations: [station(20, 9)], modelTempC: 9 })).toBe("unconfirmed");
+    expect(level("snow", { echo: field([[18, 6, 0]]), stations: [station(20, 9)], spot: { tempC: 9, elevM: 350 } })).toBe("unconfirmed");
     expect(basisOf(checkReport(report("snow"), with_({ stations: [station(20, 0, { wintry: true })] }))!)).toBe("station");
+    // The forecast for the place says it's cold where no station is near, or none disagrees.
+    const falling = { echo: field([[18, 6, 0]]), spot: { tempC: -5, elevM: 1650 } };
+    expect(level("snow", { ...falling, stations: [] })).toBe("fits");
+    expect(level("snow", { ...falling, stations: [station(20, 8), station(30, 21)] })).toBe("fits");
+    expect(level("snow", { ...falling, stations: [station(20, 28), station(30, 27), station(80, 2)] })).toBe("unconfirmed");
   });
 
   it("goes by the lightning data for lightning", () => {
@@ -125,6 +146,17 @@ describe("what backs a report up", () => {
     expect(checkReport(report("hail", { body: "Golf balls about three hours ago" }), with_({ officials: [official("hail", 5, -1200)] }))!.level).toBe("unconfirmed");
   });
 
+  it("doesn't let this morning's tornado back up one of now", () => {
+    const body = "Huge tornado on the ground heading for the school, bigger than earlier";
+    const got = checkReport(report("tornado", { body }), with_({ officials: [official("tornado", 15, -11 * 60)] }))!;
+    expect(got).toMatchObject({ level: "unconfirmed", reasons: [{ kind: "official", past: true }, { kind: "not-seen" }] });
+    expect(needsCaution({ category: "tornado", body, confirmed: false, check: got })).toBe(true);
+    // One of just now does, also when the old one is nearer; and the old one names no label.
+    const both = checkReport(report("tornado", { body }), with_({ officials: [official("tornado", 3, -11 * 60), official("tornado", 15, -10)] }))!;
+    expect(both).toMatchObject({ level: "fits", reasons: [{ kind: "official", km: 15 }] });
+    expect(basisOf(checkReport(report("tornado", { body }), with_({ officials: [official("tornado", 3, -11 * 60)], alerts: [warning("Tornado Warning")] }))!)).toBe("warning");
+  });
+
   it("wants two other people, not one", () => {
     const by = (km: number) => ({ ...destination(NORMAN, 45, km), at: AT - 5 * MIN });
     expect(level("wind", { people: [by(4)] })).toBe("unconfirmed");
@@ -143,17 +175,45 @@ describe("what doesn't fit", () => {
   it("is hail or a tornado with nothing on good radar for a long way around", () => {
     expect(checkReport(report("hail"), quiet)).toEqual({ level: "misfit", reasons: [{ kind: "no-storm", km: 100 }] });
     expect(level("tornado", {})).toBe("misfit");
-    expect(checkReport(report("rain"), quiet)).toEqual({ level: "misfit", reasons: [{ kind: "no-rain", km: 60 }] });
+  });
+
+  it("is never rain: a gauge is read in the morning", () => {
+    expect(checkReport(report("rain", { body: "1.02 in the gauge" }), quiet)).toEqual({ level: "unconfirmed", reasons: [{ kind: "not-seen" }] });
+  });
+
+  it("goes easy on a report about earlier, but alerts nobody to it until a person confirms it", () => {
+    for (const body of ["Baseball hail smashing cars downtown right now, it was sunny this morning", "hail damage to my car from Tuesday"]) {
+      const got = checkReport(report("hail", { body }), quiet)!;
+      expect(got).toEqual({ level: "unconfirmed", reasons: [{ kind: "no-storm", km: 100 }, { kind: "earlier" }] });
+      expect(heldBack(got)).toBe(true);
+      expect(mayAlert({ category: "hail", createdAt: AT - 60_000, check: got }, AT)).toBe(false);
+      expect(heldBack(clear(got))).toBe(false);
+      expect(unclear(clear(got))).toEqual(got);
+    }
+    // With anything at all around, the word changes nothing.
+    const got = checkReport(report("hail", { body: "Hail, worse than earlier" }), with_({ echo: field([[28, 80, 300]]) }))!;
+    expect(got).toEqual({ level: "unconfirmed", reasons: [{ kind: "not-seen" }] });
+    expect(heldBack(got)).toBe(false);
   });
 
   it("is snow where even the coolest station is warm", () => {
     expect(checkReport(report("snow"), quiet)).toEqual({ level: "misfit", reasons: [{ kind: "warm", km: 40, tempC: 25 }] });
     expect(level("snow", { stations: [station(10, 26), station(70, 12)] })).toBe("unconfirmed"); // a mountain station
-    expect(level("snow", { stations: [station(10, 26)], modelTempC: 24 })).toBe("misfit");
-    expect(level("snow", { stations: [station(10, 26)], modelTempC: 4 })).toBe("unconfirmed"); // the station may be broken
-    expect(level("snow", { stations: [station(10, 26)], modelTempC: null })).toBe("unconfirmed");
-    expect(level("snow", { stations: null, modelTempC: 30 })).toBe("unconfirmed");
+    // The forecast for the place itself has to say so too, and be there.
+    expect(level("snow", { spot: { tempC: 24, elevM: 357 } })).toBe("misfit");
+    expect(level("snow", { spot: { tempC: -3, elevM: 357 } })).toBe("unconfirmed");
+    expect(level("snow", { spot: null })).toBe("unconfirmed");
+    expect(level("snow", { stations: null })).toBe("unconfirmed");
     expect(level("snow", { cells: [cell(20, 90)] })).toBe("unconfirmed"); // hail can lie like snow
+  });
+
+  it("isn't snow on a mountain above warm valleys, or snow that has been lying there", () => {
+    // Paradise on Mt. Rainier, May 14, 2023: 1,650 m, the airports below at 24 to 31 °C.
+    const rainier = { stations: [station(60, 31, { elevM: 130 }), station(80, 24, { elevM: 360 })], spot: { tempC: 19, elevM: 1650 } };
+    expect(level("snow", rainier)).toBe("unconfirmed");
+    expect(level("snow", { ...rainier, spot: { tempC: 19, elevM: null } })).toBe("unconfirmed");
+    for (const body of ["Paradise still has 11 ft of snow on the ground, road is plowed", "nieve en Pradollano, 80 cm de nieve", "old snow pack melting"]) expect(level("snow", {}, { body }), body).toBe("unconfirmed");
+    expect(checkReport(report("snow", { body: "Six inches of snow since this morning" }), quiet)).toMatchObject({ level: "unconfirmed", reasons: [{ kind: "warm" }, { kind: "earlier" }] });
   });
 
   it("is never said when anything is missing, old, far away or in doubt", () => {
@@ -173,18 +233,22 @@ describe("what doesn't fit", () => {
       ["a warning 70 km off", { alerts: [warning("Severe Thunderstorm Warning", 70)] }],
       ["hail reported nearby that day", { officials: [official("hail", 70, -400)] }],
       ["one other person saying the same", { people: [{ ...NORMAN, at: AT }] }],
-      ["it says it was earlier", {}, { body: "Hail from last night, still on the grass" }],
     ];
     for (const [why, e, extra] of doubts) for (const c of ["hail", "tornado"]) expect(level(c, e, extra), `${c}: ${why}`).toBe("unconfirmed");
   });
 
   it("is never said of wind, floods or lightning, which radar can miss", () => {
-    for (const c of ["wind", "flooding", "lightning"]) expect(level(c, {}), c).toBe("unconfirmed");
+    for (const c of ["wind", "flooding", "lightning", "rain"]) expect(level(c, {}), c).toBe("unconfirmed");
   });
 
   it("says why it can't be told", () => {
     const why = (category: string, e: Partial<Evidence>) => checkReport(report(category), with_(e))!.reasons;
-    expect(why("hail", { radarKm: [420, 900] })).toEqual([{ kind: "far-radar", km: 420 }]);
+    expect(why("hail", { radarKm: [220, 300] })).toEqual([{ kind: "far-radar", km: 220 }]);
+    // Berlin: those of the US have nothing to do with it.
+    expect(why("tornado", { radarKm: [5618, 5700] })).toEqual([{ kind: "no-radar" }]);
+    expect(why("snow", {})).toEqual([{ kind: "warm", km: 40, tempC: 25 }]);
+    expect(why("snow", { spot: null })).toEqual([{ kind: "no-snow" }]);
+    expect(why("snow", { stations: [] })).toEqual([{ kind: "no-data" }]);
     expect(why("hail", { cells: null })).toEqual([{ kind: "no-data" }]);
     expect(why("flooding", { echo: null })).toEqual([{ kind: "no-data" }]);
     expect(why("wind", {})).toEqual([{ kind: "not-seen" }]);
@@ -208,6 +272,10 @@ describe("looking again", () => {
     expect(settle(misfit, fits)).toBe(fits);
     expect(settle(unsure, misfit)).toBe(misfit);
     expect(settle(null, unsure)).toBe(unsure);
+    // A source that doesn't answer for once changes nothing about what was plain before.
+    expect(settle(misfit, unsure)).toBe(misfit);
+    const near = checkReport(report("hail"), with_({ echo: field([[28, 80, 300]]) }))!;
+    expect(settle(misfit, near)).toBe(near);
   });
 
   it("lets a person's word stand", () => {
@@ -216,6 +284,14 @@ describe("looking again", () => {
     expect(settle(cleared, misfit)).toBe(cleared);
     expect(settle(cleared, fits)).toBe(fits);
     expect(clear(fits)).toBe(fits);
+    expect(clear(unsure)).toBe(unsure);
+    expect(settle(cleared, unsure)).toBe(cleared);
+    // Taken back; but not a moderator's.
+    expect(unclear(cleared)).toEqual(misfit);
+    const let_ = clear(cleared, "moderator");
+    expect(let_.reasons).toEqual([...misfit.reasons, { kind: "cleared", by: "moderator" }]);
+    expect(unclear(let_)).toBe(let_);
+    expect(clear(let_)).toBe(let_);
   });
 
   it("sets off no alert while it doesn't fit, or before anyone looked", () => {
@@ -229,6 +305,26 @@ describe("looking again", () => {
     expect(mayAlert(p(null, "hail", 5_000), AT)).toBe(false);
     expect(mayAlert(p(null, "tornado", 5_000), AT)).toBe(true);
     expect(mayAlert(p(null, "fog", 5_000), AT)).toBe(true);
+  });
+
+  it("has an alert say so when nothing real backs it up", () => {
+    const needs = (category: string, body: string, check?: typeof misfit | null, confirmed = false) => needsCaution({ category, body, check, confirmed });
+    const by = (km: number) => ({ ...destination(NORMAN, 45, km), at: AT - 5 * MIN });
+    const others = checkReport(report("tornado"), with_({ people: [by(4), by(9)] }))!;
+    const radar = checkReport(report("tornado"), with_({ cells: [cell(5, 270, { tvs: "TVS" })], people: [by(4), by(9)] }))!;
+    expect(basisOf(others)).toBe("people");
+    expect(needs("tornado", "Tornado", others)).toBe(true);
+    expect(needs("tornado", "Tornado", radar)).toBe(false);
+    expect(needs("tornado", "Tornado", unsure)).toBe(true);
+    expect(needs("tornado", "Tornado", null)).toBe(true);
+    expect(needs("tornado", "Tornado", unsure, true)).toBe(false);
+    // Filed as something else.
+    expect(needs("observation", "HUGE TORNADO on the ground heading for Norman")).toBe(true);
+    expect(needs("sky", "This cloud is turning")).toBe(true);
+    expect(needs("wind", "Tornado on the ground, roofs gone", radar)).toBe(true);
+    expect(needs("hail", "Tornadote y granizo", radar)).toBe(true);
+    expect(needs("hail", "Golf balls, tornado warning and the tornado sirens going", radar)).toBe(false);
+    expect(needs("hail", "Golf balls", misfit)).toBe(false);
   });
 
   it("survives being stored", () => {
@@ -256,7 +352,13 @@ describe("the pieces", () => {
   });
 
   it("knows a report about earlier in both languages", () => {
-    for (const s of ["Hail last night", "this was 2 hours ago", "from earlier today", "Granizo de anoche", "hace dos horas cayó esto", "Ayer por la tarde"]) expect(saysEarlier(s), s).toBe(true);
-    for (const s of ["Hail falling now", "quarter size hail in Moore", "Está cayendo granizo", "Se hace grande", undefined]) expect(saysEarlier(s), String(s)).toBe(false);
+    const yes = [
+      ...["Hail last night", "this was 2 hours ago", "from earlier today", "1.02 in the gauge overnight", "2 in since midnight", "hail this am", "hail last nite", "came down this afternoon", "30 min ago", "an hr ago", "last weekend", "hail on Tuesday"],
+      ...["tornado damage from saturday", "damage from the storm", "a couple of hours ago", "a while ago"],
+      ...["Granizo de anoche", "hace dos horas cayó esto", "Ayer por la tarde", "cayó hace rato", "hace 3 días", "en la madrugada", "Granizo del sábado", "hace media hora"],
+    ];
+    const no = ["Hail falling now", "quarter size hail in Moore", "2 min", "Friday Harbor", "Está cayendo granizo", "Se hace grande", "hace calor", "antes de que llegue la tormenta", undefined];
+    expect(yes.filter((s) => !saysEarlier(s))).toEqual([]);
+    expect(no.filter((s) => saysEarlier(s))).toEqual([]);
   });
 });
