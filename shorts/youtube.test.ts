@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { addToPlaylist, liveBroadcast } from "./youtube";
+import { addToPlaylist, liveBroadcast, makePrivate, videoId } from "./youtube";
 
 // Shapes from the YouTube Data API's liveStreams.list and liveBroadcasts.list.
 const STREAMS = {
@@ -87,5 +87,36 @@ describe("addToPlaylist", () => {
     const inserts = playlist([403]);
     await expect(addToPlaylist("vid", "Daily Severe Weather Outlook", "", "token", [0, 0])).rejects.toThrow("(403)");
     expect(inserts).toEqual([403]);
+  });
+});
+
+describe("making a video again", () => {
+  it("reads the id from any kind of link, and nothing else", () => {
+    for (const link of ["UkgSBBpgOh8", "https://youtu.be/UkgSBBpgOh8", "https://youtube.com/shorts/UkgSBBpgOh8", "https://www.youtube.com/watch?v=UkgSBBpgOh8&t=5s", " https://m.youtube.com/watch?app=x&v=UkgSBBpgOh8 "]) expect(videoId(link)).toBe("UkgSBBpgOh8");
+    for (const other of ["", "https://example.com/UkgSBBpgOh8", "https://youtube.com/@Storm_CentralWX", "UkgSBBpgOh"]) expect(videoId(other)).toBeNull();
+  });
+
+  /** The Data API holding one video; what was sent to it. */
+  function video(privacyStatus: string | null) {
+    const sent: { method: string; body: unknown }[] = [];
+    vi.stubGlobal("fetch", async (_url: string, init: RequestInit) => {
+      if (init.method === "PUT") sent.push({ method: "PUT", body: JSON.parse(String(init.body)) });
+      const status = { privacyStatus, uploadStatus: "processed", embeddable: true, license: "youtube", publicStatsViewable: true, madeForKids: false, selfDeclaredMadeForKids: false };
+      return new Response(JSON.stringify({ items: privacyStatus ? [{ id: "UkgSBBpgOh8", status }] : [] }), { status: 200 });
+    });
+    return sent;
+  }
+
+  it("makes the older copy private and keeps its other settings", async () => {
+    const sent = video("public");
+    await makePrivate("UkgSBBpgOh8", "token");
+    expect(sent).toEqual([{ method: "PUT", body: { id: "UkgSBBpgOh8", status: { embeddable: true, license: "youtube", publicStatsViewable: true, selfDeclaredMadeForKids: false, privacyStatus: "private" } } }]);
+  });
+
+  it("leaves one that's private already alone, and says when there's no such video", async () => {
+    expect(video("private")).toEqual([]);
+    await makePrivate("UkgSBBpgOh8", "token");
+    video(null);
+    await expect(makePrivate("UkgSBBpgOh8", "token")).rejects.toThrow("No video UkgSBBpgOh8");
   });
 });

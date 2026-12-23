@@ -130,13 +130,28 @@ usually takes a few weeks.
 | `SHORTS_TROPICAL_MAX` | `2` | at most this many hurricane updates a day |
 | `SHORTS_FIRE_MAX` | `1` | at most this many wildfire updates a day |
 | `SHORTS_BREAKING_DAILY_MAX` | `2` | at most this many breaking-news Shorts a day |
-| `SHORTS_VOICE` | `true` | `false` turns off the narrator (Andrew, via edge-tts; no key needed) |
+| `SHORTS_VOICE` | `true` | `false` turns off the narrator (Andrew, via edge-tts; no key needed). While it's on, a video never goes up without its voice (below) |
 | `SHORTS_VOICE_NAME` | `en-US-AndrewNeural` | another Microsoft neural voice for the narrator |
 | `SHORTS_PLAYLISTS` | `true` | `false` to leave videos out of playlists |
 | `SHORTS_AI` | `true` | `false` for the plain narration (AI narration, below) |
 | `SHORTS_AI_MODEL` | `gemma3:12b` | the Ollama model that writes it without an Anthropic key (and drafts Radar School lessons) |
 | `ANTHROPIC_MODEL` | `claude-haiku-5-5` | the Anthropic model that writes it when the `ANTHROPIC_API_KEY` secret is set |
 | `REVIEW_MODEL` | `qwen3:8b` | the second model that reviews every line of a Radar School draft |
+
+## When the voice service is busy
+
+Microsoft's voice service drops some voices for minutes at a time, mostly
+between 9 AM and 3 PM Eastern. A video that one voice can't read is read by
+the next (Andrew, Andrew Multilingual, Brian, Brian Multilingual), then by all
+of them again a minute and four minutes later, then by a voice that runs on
+the runner itself (Kokoro, `scripts/offline-voice.sh`). One voice reads the
+whole video. If even that fails, or the finished video has no sound, it isn't
+posted: the run fails, and `youtube-retry.yml` makes it again every hour until
+it has a voice or its news is old (5 PM Eastern for the morning outlook, the end
+of the day for most others, six days for a lesson).
+
+**To make a video again**, run the workflow with **upload** ticked and the
+older copy's link in **replace**: that one goes private once the new one is up.
 
 ## Livelier narration with AI
 

@@ -32,8 +32,10 @@
  *   SHORTS_REVIEW_UNTIL    review: end the week at this past time (ISO) instead of now, to make an old week's (testing)
  *   SHORTS_SKIP_QUIET=true outlook: no video on days under SHORTS_OUTLOOK_MIN_LEVEL (default 2, Slight); weekly: none for a week without a risk
  *                          (on by default in the workflow: look-alike "nothing today" posts drag the channel down)
- *   SHORTS_VOICE=false     no narrator (otherwise edge-tts reads a script timed to the scenes; see voice.ts)
- *   SHORTS_VOICE_NAME      the narrator's voice (default en-US-AndrewNeural)
+ *   SHORTS_VOICE=false     no narrator (otherwise edge-tts reads a script timed to the scenes; see voice.ts). With one, a
+ *                          video whose narration fails isn't posted
+ *   SHORTS_VOICE_NAME      the narrator's voice (default en-US-AndrewNeural; "offline" for the backup voice)
+ *   SHORTS_REPLACE         the YouTube id or link of an older copy, made private once the new video is up
  *   SHORTS_AI=true         livelier narration: a model rewrites the script, every line checked against the facts (script.ts)
  *   ANTHROPIC_API_KEY      the Anthropic API writes it instead of Ollama (ANTHROPIC_MODEL, default claude-haiku-5-5)
  *   SHORTS_AI_MODEL        the Ollama model, without an Anthropic key (default gemma3:12b)
@@ -71,7 +73,7 @@ import { livelyNarration } from "./script";
 import type { Kind, Video } from "./video";
 import { chooseVariety, freshTitle, readMemory, repeatOf, varietyData, writeMemory } from "./variety";
 import { addVoice, DEFAULT_VOICE, seconds } from "./voice";
-import { accessToken, addToPlaylist, credentialsFromEnv, setThumbnail, uploadVideo, YouTubeError, type VideoMeta } from "./youtube";
+import { accessToken, addToPlaylist, credentialsFromEnv, makePrivate, setThumbnail, uploadVideo, videoId, YouTubeError, type VideoMeta } from "./youtube";
 
 const env = process.env;
 const KINDS: Record<string, Kind> = { outlook: outlookKind, recap: recapKind, weekly: weeklyKind, tropical: tropicalKind, fire: fireKind, breaking: breakingKind, lesson: lessonKind, seasonal: seasonalKind, snow: snowKind, review: reviewKind, history: historyKind };
@@ -137,9 +139,11 @@ async function main() {
     }),
   );
 
+  if (env.SHORTS_REPLACE && !videoId(env.SHORTS_REPLACE)) throw new Error(`SHORTS_REPLACE isn't a YouTube video: ${env.SHORTS_REPLACE}`);
   const creds = credentialsFromEnv();
   const upload = env.SHORTS_UPLOAD === "1" && !!creds;
-  const token = upload ? await accessToken(creds!) : null;
+  // Asked for now, so a login that no longer works stops the run before the rendering.
+  if (upload) await accessToken(creds!);
   let uploaded = 0;
   let failed: unknown = null;
 
@@ -178,22 +182,28 @@ async function main() {
         if (env.SHORTS_AI_COMPARE === "1") {
           const other = join(outDir, `${v.key}-plain.mp4`);
           copyFileSync(out, other);
-          await addVoice(other, plain, voice).catch((err: unknown) => console.warn(`::warning::No plain narration for ${v.key}: ${err instanceof Error ? err.message : err}`));
+          await addVoice(other, plain, voice, [0]).catch((err: unknown) => console.warn(`::warning::No plain narration for ${v.key}: ${err instanceof Error ? err.message : err}`));
         }
       }
-      // A narrator is nice to have: when the voice service is down, the Short still goes up, silent.
-      await addVoice(out, cues, voice).then(
-        (said) => {
-          console.log("Added the narration.");
-          saveMeta(said);
-        },
-        (err: unknown) => console.warn(`::warning::No narration for ${v.key}: ${err instanceof Error ? err.message : err}`),
-      );
+      // Never posted without its voice: it's made again every hour (retry.ts; breaking news at the next check, within 10 minutes).
+      try {
+        const said = await addVoice(out, cues, voice, v.template === "breaking.html" ? [0] : undefined);
+        console.log("Added the narration.");
+        saveMeta(said);
+      } catch (err) {
+        console.error(`::error::No narration for ${v.key}, so it isn't posted: ${err instanceof Error ? err.message : err}`);
+        // The workflow leaves a marker, and youtube-retry.yml makes it again every hour until it has a voice.
+        if (upload) setOutput("voiceless", "true");
+        failed = err;
+        continue;
+      }
     }
-    if (!token) continue;
+    if (!upload) continue;
 
     // One video failing to upload doesn't stop the others (two storms, say); the run still fails at the end.
     try {
+      // A token lasts an hour, and a full-length video can take longer than that to render and read.
+      const token = await accessToken(creds!);
       const id = await uploadVideo(out, meta, token);
       // Recorded at once for the posted marker: whatever goes wrong later in the run, a backup run mustn't post it again.
       if (!uploaded++) setOutput("uploaded", "true");
@@ -210,6 +220,14 @@ async function main() {
                   (err instanceof YouTubeError && err.status === 403 ? " (custom thumbnails need a verified channel: youtube.com/verify)" : ""),
               ),
           );
+      }
+      // A video made again: the older copy goes private (kept on the channel, out of everyone's sight).
+      const old = videos.length === 1 && env.SHORTS_REPLACE ? videoId(env.SHORTS_REPLACE) : null;
+      if (old) {
+        await makePrivate(old, token).then(
+          () => console.log(`Made the older copy private: ${old}`),
+          (err: unknown) => console.warn(`::warning::Couldn't make the older copy (${old}) private: ${err instanceof Error ? err.message : err}`),
+        );
       }
       if (env.SHORTS_PLAYLISTS !== "false") {
         await addToPlaylist(id, v.playlist, PLAYLIST_ABOUT[v.playlist] ?? "", token).then(
@@ -230,7 +248,7 @@ async function main() {
     }
   }
 
-  if (!token) console.log(creds ? "\nNot uploading (SHORTS_UPLOAD isn't 1)." : "\nNo YouTube credentials; rendered only.");
+  if (!upload) console.log(creds ? "\nNot uploading (SHORTS_UPLOAD isn't 1)." : "\nNo YouTube credentials; rendered only.");
   if (failed) throw failed;
 }
 

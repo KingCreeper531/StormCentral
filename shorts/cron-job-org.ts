@@ -68,6 +68,8 @@ const PLANS: Plan[] = [
   { name: "snow", workflow: "youtube-shorts.yml", inputs: { kind: "snow" }, hours: [9], minutes: [50] },
   // Five minutes after GitHub's own every-10-minutes schedule, so together they look every 5.
   { name: "breaking", workflow: "youtube-breaking.yml", inputs: {}, hours: EVERY, minutes: [5, 15, 25, 35, 45, 55] },
+  // Every hour: videos that had no voice to read them (retry.ts).
+  { name: "retry", workflow: "youtube-retry.yml", inputs: {}, hours: EVERY, minutes: [25] },
 ];
 
 /** The cron-job.org jobs that start each Short through GitHub's workflow-dispatch API. */

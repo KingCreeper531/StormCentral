@@ -204,3 +204,23 @@ export async function setVideoTitle(videoId: string, title: string, token: strin
   });
   if (!res.ok) throw await failure(res, "Changing the title");
 }
+
+/** The video id in a YouTube link (youtu.be/…, /shorts/…, watch?v=…), or the id itself; null for anything else. */
+export function videoId(link: string): string | null {
+  return /^(?:https?:\/\/(?:www\.|m\.)?(?:youtube\.com\/(?:shorts\/|watch\?(?:[^#]*&)?v=)|youtu\.be\/))?([\w-]{11})(?:[?&#].*)?$/.exec(link.trim())?.[1] ?? null;
+}
+
+/** Makes one of the channel's videos private: nobody else sees it, and it can be made public again. Costs 51 quota units. */
+export async function makePrivate(id: string, token: string): Promise<void> {
+  type Status = { privacyStatus: string; embeddable?: boolean; license?: string; publicStatsViewable?: boolean; selfDeclaredMadeForKids?: boolean };
+  const got = await api<{ items?: { status: Status }[] }>(token, `videos?part=status&id=${encodeURIComponent(id)}`, "Reading the video");
+  const old = got.items?.[0]?.status;
+  if (!old) throw new YouTubeError(`No video ${id}`, 404);
+  if (old.privacyStatus === "private") return;
+  // An update replaces the whole status: the settings that can be sent back are.
+  const { embeddable, license, publicStatsViewable, selfDeclaredMadeForKids } = old;
+  await api(token, "videos?part=status", "Making the video private", {
+    method: "PUT",
+    body: { id, status: { embeddable, license, publicStatsViewable, selfDeclaredMadeForKids, privacyStatus: "private" } },
+  });
+}
