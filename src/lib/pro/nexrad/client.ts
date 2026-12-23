@@ -431,8 +431,10 @@ export function decodedValueAt(sweep: Sweep, lat: number, lon: number): { value:
 // ── Max value trails ────────────────────────────────────────────────────────
 
 /** Recent trails by the frames and colours they were made from. */
-const trails = new Map<string, Promise<{ sweeps: Sweep[]; colors: Uint8Array[] } | null>>();
+const trails = new Map<string, { made: boolean; answer: Promise<{ sweeps: Sweep[]; colors: Uint8Array[] } | null> }>();
 const MAX_TRAILS = 6;
+/** Whether a trail is made and still here: asking for it is no more work. */
+export const hasTrail = (id: string) => !!trails.get(id)?.made;
 
 /**
  * Max value trails (trail.ts) of a loop's sweeps, oldest first, coloured on
@@ -440,21 +442,22 @@ const MAX_TRAILS = 6;
  * failed.
  */
 export function maxTrailSweeps(id: string, sweeps: Sweep[], signed: boolean, scale: ValueScale & { clearBelow?: boolean }): Promise<{ sweeps: Sweep[]; colors: Uint8Array[] } | null> {
-  let p = trails.get(id);
-  if (p) {
+  const kept = trails.get(id);
+  if (kept) {
     trails.delete(id);
-    trails.set(id, p);
-    return p;
+    trails.set(id, kept);
+    return kept.answer;
   }
-  p = copiesOf(sweeps)
+  const answer = copiesOf(sweeps)
     .then((copies) => post<TrailResponse>({ id: nextId++, kind: "trail", sweeps: copies, signed, scale }, undefined, copies.map((s) => s.data.buffer)))
     .then((r) => (r.ok ? { sweeps: r.sweeps, colors: r.colors } : null))
     // No memory for the copies, say.
     .catch(() => null);
-  p.then((r) => r || trails.delete(id));
-  trails.set(id, p);
+  const trail = { made: false, answer };
+  answer.then((r) => (r ? (trail.made = true) : trails.delete(id)));
+  trails.set(id, trail);
   while (trails.size > MAX_TRAILS) trails.delete(trails.keys().next().value!);
-  return p;
+  return answer;
 }
 
 /** Copies of the sweeps' gates to hand over, one sweep at a time: twenty of them are 26 MB, and copying it in one go held the page up. */

@@ -443,11 +443,15 @@ describe("max value trails", () => {
     }
     vi.resetModules();
     vi.stubGlobal("Worker", TrailWorker);
-    const { maxTrailSweeps } = await import("./client");
+    const { hasTrail, maxTrailSweeps } = await import("./client");
     const sweeps = [sweep, { ...sweep, time: 1 }, { ...sweep, time: 2 }] as Sweep[];
     const scale = { stops: [], unit: "", decimals: 0 };
-    const [a, b] = await Promise.all([maxTrailSweeps("one", sweeps, false, scale), maxTrailSweeps("one", sweeps, false, scale)]);
+    const both = Promise.all([maxTrailSweeps("one", sweeps, false, scale), maxTrailSweeps("one", sweeps, false, scale)]);
+    // One that's still being made isn't there yet.
+    expect(hasTrail("one")).toBe(false);
+    const [a, b] = await both;
     expect(a).toBe(b);
+    expect(hasTrail("one")).toBe(true);
     expect(got).toHaveLength(1);
     expect(got[0]!.sweeps.map((s) => s.time)).toEqual([sweep!.time, 1, 2]);
     expect(got[0]!.moved).toEqual(got[0]!.sweeps.map((s) => s.data.buffer));
@@ -459,6 +463,7 @@ describe("max value trails", () => {
     // Where there's no room for the copies, the plain loop stays.
     const none = { ...sweep, data: { slice: () => { throw new RangeError("Array buffer allocation failed"); } } } as unknown as Sweep;
     expect(await maxTrailSweeps("two", [none], false, scale)).toBeNull();
+    expect(hasTrail("two")).toBe(false);
     vi.unstubAllGlobals();
   });
 });
