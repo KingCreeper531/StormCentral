@@ -33,7 +33,7 @@ import { CrossSectionPanel } from "./cross-section-panel";
 import { GuidePanel } from "./guide-panel";
 import { GisManager } from "../map/gis-manager";
 import { IbwInspector } from "./ibw-inspector";
-import { LayersPanel } from "./layers/layers-panel";
+import { LayersPart } from "./layers/layers-part";
 import { Pane } from "./pane";
 import type { ToolShapes } from "./pane-layers";
 import { ProProvider, type PaneProbe, type ProContext, type ToolActions } from "./pro-context";
@@ -420,7 +420,7 @@ export function ProfessionalWorkspace({
   const panel = (() => {
     if (layersOpen && layersOffered)
       return (
-        <LayersPanel
+        <LayersPart
           pane={layersPane}
           panes={panes.map((p, i) => ({ id: p.id, n: i + 1, label: layers.get(p.id)?.name ?? t(PRO_PRODUCTS[p.product].label) }))}
           shown={layers}
