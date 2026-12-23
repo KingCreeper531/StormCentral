@@ -919,7 +919,12 @@ fn mean_wind(winds: [f32 kt?], rows: [i32], gates: [i32], gate_from: [i32], from
     for j in 0..TRIED { best[i * TRIED + j] = fit[i * TRIED + j] - SPEED_COST * mean * sqrt((i - SIDE) * (i - SIDE) + (j - SIDE) * (j - SIDE)) * (TRIAL as number) }
   }
   let cost = CHANGE_COST * mean * (TRIAL as number) * (TRIAL as number)
-  for h in 1..LAYERS {
+  # One tilt alone reaches only so high. Above, the wind stays as it is.
+  var top = LAYERS - 1
+  if slow > 0 {
+    while top > 0 and weight[top] == 0 { top -= 1 }
+  }
+  for h in 1..=top {
     copy(below, best)
     climb(below, fit[h * all..(h + 1) * all], cost, best, way[h * all..(h + 1) * all])
   }
@@ -932,7 +937,7 @@ fn mean_wind(winds: [f32 kt?], rows: [i32], gates: [i32], gate_from: [i32], from
     east[h] = (k // TRIED - SIDE) * (TRIAL to kt)
     north[h] = (k % TRIED - SIDE) * (TRIAL to kt)
     trust[h] = if weight[h] > 0 { max(0.0, fit[h * all + k] / weight[h]) } else { 0.0 }
-    k = way[h * all + k]
+    if h <= top { k = way[h * all + k] }
     h -= 1
   }
 }
