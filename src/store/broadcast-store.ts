@@ -33,7 +33,7 @@ export interface BroadcastParts {
 }
 
 /** Switches of the map's layers that are Broadcast mode's own: the radar page keeps its own ones. */
-export type BroadcastSigns = Pick<RadarSettings, "showLightning" | "showCells" | "showStormReports" | "showReports" | "showSites">;
+export type BroadcastSigns = Pick<RadarSettings, "showLightning" | "showCells" | "showTvs" | "showStormReports" | "showReports" | "showSites">;
 
 /** The picture's shape: from the window's own, or always a wide or an upright one. */
 export type BroadcastFormat = "auto" | "wide" | "tall";
@@ -87,8 +87,8 @@ const FORMATS: readonly BroadcastFormat[] = ["auto", "wide", "tall"];
 const OLD_ACCENT = "#e5162b";
 const OLD_TAGLINE = "Radar · Warnings";
 
-/** The map's small signs, specks in a small video: off on air until someone switches them on there. */
-const NO_SIGNS: BroadcastSigns = { showLightning: false, showCells: false, showStormReports: false, showReports: false, showSites: false };
+/** The map's small signs, specks in a small video: off on air until someone switches them on there. The rotation triangle is drawn large. */
+const FEW_SIGNS: BroadcastSigns = { showLightning: false, showCells: false, showTvs: true, showStormReports: false, showReports: false, showSites: false };
 
 const DEFAULTS: BroadcastSettings = {
   name: "Storm Central",
@@ -100,7 +100,7 @@ const DEFAULTS: BroadcastSettings = {
   scenes: [],
   tourSeconds: 15,
   look: DEFAULT_LOOK,
-  signs: NO_SIGNS,
+  signs: FEW_SIGNS,
   boot: false,
   format: "auto",
   proView: false,

@@ -69,6 +69,7 @@ export const PRO: Record<string, string> = {
   "No storm motion yet: pick one in this panel's settings": "Aún no hay movimiento de tormenta: elige uno en los ajustes de este panel",
   "This volume has no dual-pol data": "Este volumen no tiene datos de polarización dual",
   "Tornado debris signature": "Firma de escombros de tornado",
+  DEBRIS: "ESCOMBROS",
   "Max PTDS": "PTDS máx.",
   Area: "Área",
   Tilts: "Ángulos",
@@ -95,8 +96,8 @@ export const PRO: Record<string, string> = {
   "Hide panel": "Ocultar panel",
   "Show panel": "Mostrar panel",
   "Warning inspector": "Inspector de avisos",
-  "Click a warning polygon to inspect its impact-based tags. Pick a tool above for soundings, cross-sections and storm tracking.":
-    "Haz clic en el polígono de un aviso para ver sus etiquetas de impacto. Elige una herramienta arriba para sondeos, cortes verticales y seguimiento de tormentas.",
+  "Click a warning polygon to inspect its impact-based tags, or a storm cell or rotation triangle for its details. Pick a tool above for soundings, cross-sections and storm tracking.":
+    "Haz clic en el polígono de un aviso para ver sus etiquetas de impacto, o en una celda de tormenta o un triángulo de rotación para ver sus detalles. Elige una herramienta arriba para sondeos, cortes verticales y seguimiento de tormentas.",
   "Both clicks were on the same frame. Step the loop, then click the storm again.": "Los dos clics fueron en el mismo cuadro. Avanza el bucle y vuelve a hacer clic en la tormenta.",
   "Click the start point (A) on any panel.": "Haz clic en el punto inicial (A) en cualquier panel.",
   "Now click the end point (A′).": "Ahora haz clic en el punto final (A′).",

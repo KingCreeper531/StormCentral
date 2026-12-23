@@ -4,6 +4,7 @@ import type { FeatureCollection } from "geojson";
 import { useEffect, useMemo } from "react";
 import { useFormat } from "@/hooks/use-format";
 import { reportMagnitude, type ReportGroup } from "@/lib/feeds/storm-parse";
+import type { LatLon } from "@/lib/geo";
 import type { StormReport, StormReportKind } from "@/lib/feeds/storm-reports";
 import type { StormMark } from "@/lib/map-marks";
 import { groupCount, groupReports, REPORT_GLYPH, standAside, type MapReport } from "@/lib/map-reports";
@@ -15,6 +16,7 @@ import { useGeoJsonLayers } from "./use-geojson-source";
 import { useMarkColors } from "./use-mark-colors";
 
 const SRC = "storm-reports";
+const NO_ROTATIONS: readonly LatLon[] = [];
 
 /**
  * Report colours, on the small squares of a map zoomed out and in lists. They
@@ -86,6 +88,7 @@ export function StormReportsLayer({
   onSelect,
   hours = 6,
   storms = NO_STORMS,
+  rotations = NO_ROTATIONS,
 }: {
   reports: StormReport[];
   now: number;
@@ -95,6 +98,8 @@ export function StormReportsLayer({
   hours?: number;
   /** The storm arrows on the map (StormMarksLayer): tiles step out from under them. */
   storms?: readonly StormMark[];
+  /** Where a radar detected rotation (TvsLayer): tiles step out from under those triangles. */
+  rotations?: readonly LatLon[];
 }) {
   const fmt = useFormat();
   const { map } = useMapContext();
@@ -133,9 +138,9 @@ export function StormReportsLayer({
       const spec: TileSpec = { shape: "square", glyph: top.glyph, count: groupCount(ids.length) };
       // A group shows its worst: the largest hail or strongest gust under it.
       const worst = all.reduce((a, b) => (b.size > a.size ? b : a));
-      return { top, ids, spec, label: worst.label, sig: all.some((m) => m.sig), at: standAside(top, zoom, { lines }) };
+      return { top, ids, spec, label: worst.label, sig: all.some((m) => m.sig), at: standAside(top, zoom, { lines, points: rotations }) };
     });
-  }, [marks, zoom, lines]);
+  }, [marks, zoom, lines, rotations]);
 
   // The images the features below ask for, before they ask (effects run in order).
   useEffect(() => {

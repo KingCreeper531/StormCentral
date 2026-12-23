@@ -412,7 +412,7 @@ export function trackingRows(storms: readonly IncomingStorm[], passing: readonly
       const hail = (s.maxHailIn ?? 0) >= HAIL_IN;
       const title = isRotating(s) ? t("Rotating storm") : hail ? t("Heaviest rain and hail") : t("Heaviest rain");
       const detail = [t("{distance} {side} now.", whereNow(s, place, say))];
-      if (s.tvs) detail.push(t("Possible tornado."));
+      if (s.tvs) detail.push(t("Radar-detected rotation."));
       if (hail) detail.push(t("Hail up to {size}.", { size: whole(fmt.precip(s.maxHailIn! * 25.4)) }));
       return row(s, "arriving", s.arrivesAt, title, detail);
     }),
@@ -420,7 +420,7 @@ export function trackingRows(storms: readonly IncomingStorm[], passing: readonly
       const side = atSide(t(compassWord(s.sideDeg)), t);
       const where = whereNow(s, place, say);
       const detail = t("{distance} {side} now, {closest} {closestSide} at its closest.", { ...where, closest: fmt.distanceKm(s.closestKm), closestSide: side });
-      return row(s, "passing", s.passesAt, t("Rotation passes {side}", { side }), s.tvs ? [t("Possible tornado."), detail] : [detail]);
+      return row(s, "passing", s.passesAt, t("Rotation passes {side}", { side }), s.tvs ? [t("Radar-detected rotation."), detail] : [detail]);
     }),
   ].sort((a, b) => a.at - b.at);
 }

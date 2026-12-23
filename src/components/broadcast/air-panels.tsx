@@ -7,6 +7,7 @@ import { usePlaceZone } from "@/hooks/use-place-zone";
 import { overlayInsets } from "@/lib/broadcast/pro-view";
 import { useT } from "@/lib/i18n/use-t";
 import { useAppStore } from "@/store/app-store";
+import { useBroadcastStore } from "@/store/broadcast-store";
 import type { PanelLoop } from "../pro/professional-workspace";
 import { AirPicture } from "./air-picture";
 import { NOTHING_SHARED, useAirShared } from "./air-shared";
@@ -59,6 +60,7 @@ export function AirPanels({
   const t = useT();
   const loc = useAppStore((s) => s.location);
   const timeZone = usePlaceZone() ?? undefined;
+  const rotations = useBroadcastStore((s) => s.signs.showTvs);
   const [own, setPanels] = useState<PanelLoop>(NO_SCANS);
   const newest = elsewhere?.newest ?? null;
   const panels = useMemo<PanelLoop>(() => (elsewhere ? { playing: true, newest } : own), [elsewhere, newest, own]);
@@ -91,7 +93,7 @@ export function AirPanels({
           </div>
         ) : (
           <div className="origin-top-left" style={{ width: `${100 / shrink}%`, height: `${100 / shrink}%`, transform: shrink < 1 ? `scale(${shrink})` : undefined }}>
-            <ProfessionalWorkspace workspace={workspace} onLoop={heard} />
+            <ProfessionalWorkspace workspace={workspace} onLoop={heard} rotations={rotations} />
           </div>
         )}
       </div>

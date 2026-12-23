@@ -10,7 +10,7 @@ export const MAP: Record<string, string> = {
   "Storm area": "Zona de la tormenta",
 
   // layers/storm-cells-layer.tsx (CELL_LEVEL_LABEL)
-  "Tornado vortex signature": "Firma de vórtice tornádico",
+  "Radar-detected rotation": "Rotación detectada por el radar",
   Mesocyclone: "Mesociclón",
   "Severe hail likely": "Granizo severo probable",
   "Hail or weak rotation": "Granizo o rotación débil",
