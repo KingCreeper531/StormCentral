@@ -70,8 +70,34 @@ describe("3D terrain and its shading", () => {
     applySettings({ ...collect(() => null), sections: { mapStyle: { style: { terrain3d: true, hillshade: 0 }, presets: [] } } }, (k) => saved.get(k) ?? null, (k, v) => void saved.set(k, v));
     await useMapStyleStore.persist.rehydrate();
     expect(store().style).toMatchObject({ terrain3d: true, hillshade: 0.5 });
-    // What was borrowed is this device's own business.
-    expect(collect((k) => saved.get(k) ?? null).sections.mapStyle).not.toHaveProperty("lent");
+  });
+
+  it("gives the flat map back on whichever of two synced devices turns 3D off", async () => {
+    const get = (k: string) => saved.get(k) ?? null;
+    /** What one device holds, on the other. */
+    const sync = async () => {
+      const account = collect(get);
+      saved.clear();
+      store().reset();
+      saved.clear();
+      applySettings(account, get, (k, v) => void saved.set(k, v));
+      await useMapStyleStore.persist.rehydrate();
+    };
+    store().setStyle({ terrain3d: true });
+    await sync();
+    expect(store().style).toMatchObject({ terrain3d: true, hillshade: 0.5 });
+    store().setStyle({ terrain3d: false });
+    expect(store().style).toEqual(DEFAULT_MAP_STYLE);
+    // Off again where it was turned on, with nothing left borrowed.
+    await sync();
+    expect(store()).toMatchObject({ style: DEFAULT_MAP_STYLE, lent: {} });
+    // A strength somebody chose stays, wherever they chose it.
+    store().setStyle({ terrain3d: true });
+    await sync();
+    store().setStyle({ hillshade: 0.8 });
+    await sync();
+    store().setStyle({ terrain3d: false });
+    expect(store().style.hillshade).toBe(0.8);
   });
 
   it("keeps the built-in presets as they are, and a code brings the same style back", () => {

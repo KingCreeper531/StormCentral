@@ -15,7 +15,7 @@ import { sharedSettings } from "./shared-storage";
 interface MapStyleState {
   style: MapStyle;
   presets: MapPreset[];
-  /** What was there before a setting turned on what it needs (the shading under 3D terrain). Stays on this device. */
+  /** What was there before a setting turned on what it needs (the shading under 3D terrain). Syncs with the style: another device may turn it off. */
   lent: Lent<MapStyle>;
   setStyle: (patch: Partial<MapStyle>) => void;
   reset: () => void;

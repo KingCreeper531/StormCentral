@@ -54,7 +54,7 @@ export const SECTIONS: readonly SectionDef[] = [
     version: 1,
     ...plain("units", "theme", "radar", "drone", "airLayer", "radiusKm", "clock", "timeZoneMode", "followLocation", "widgetBackground", "forecastSource", "dailyLayout", "language", "professional", "riverGauges"),
   },
-  { id: "mapStyle", key: "stormcentral:map-style:v1", version: 1, ...plain("style", "presets") },
+  { id: "mapStyle", key: "stormcentral:map-style:v1", version: 1, ...plain("style", "presets", "lent") },
   { id: "palettes", key: "stormcentral:palettes:v1", version: 1, ...plain("chosen", "imported") },
   { id: "pro", key: "stormcentral:pro", version: 1, ...plain("layout", "panes", "site", "frames", "speed", "guideButton", "dealias", "srvMotion", "meteogramModels", "meteogramEnsemble", "volume3d") },
   {
