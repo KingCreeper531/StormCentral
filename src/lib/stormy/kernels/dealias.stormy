@@ -1590,14 +1590,17 @@ const SAME = 2 mps
 # unfolded it. `beside` has the guide's radial at each radial's azimuth, and the
 # ones to either side; the sweep's first gate is the guide's `first`. Where the
 # guide has nothing (or something else) the folds of `own`, the sweep as it was
-# unfolded here, stay. Gives back how many gates both have, how many of them are the
+# unfolded here, stay. So they do where a guide of one degree mixes two radials that
+# blow against each other, as in a tornado: `pair` is the other radial it has in one.
+# Gives back how many gates both have, how many of them are the
 # same wind but for whole folds, and how many get another fold than their own.
-export fn guide_folds(levels: grid[u16], worth: [f32 kt?], own: grid[u16], own_worth: [f32 kt?], nyquist: [f32 kt], guide: grid[u16], guide_worth: [f32 kt?], beside: [i32?], first: i32, out to: [i8]) -> (i32, i32, i32) {
+export fn guide_folds(levels: grid[u16], worth: [f32 kt?], own: grid[u16], own_worth: [f32 kt?], nyquist: [f32 kt], guide: grid[u16], guide_worth: [f32 kt?], beside: [i32?], pair: [i32?], first: i32, out to: [i8]) -> (i32, i32, i32) {
   fill(to, 0)
   var both = 0
   var same = 0
   var changed = 0
   let nothing = new u16[guide.cols]
+  let alone = new u16[levels.cols]
   for r in 0..levels.rows {
     let vn = nyquist[r]
     if not (vn > 0 kt) { skip }
@@ -1605,7 +1608,7 @@ export fn guide_folds(levels: grid[u16], worth: [f32 kt?], own: grid[u16], own_w
     let b = guide[beside[3 * r + 1]] else nothing
     let c = guide[beside[3 * r + 2]] else nothing
     let n = levels.cols
-    let x, y, z = guide_radial(levels[r], worth, own[r], own_worth, vn, a, b, c, guide_worth, first, to[r * n..(r + 1) * n])
+    let x, y, z = guide_radial(levels[r], worth, own[r], own[pair[r]] else alone, own_worth, vn, a, b, c, guide_worth, first, to[r * n..(r + 1) * n])
     both += x
     same += y
     changed += z
@@ -1613,7 +1616,7 @@ export fn guide_folds(levels: grid[u16], worth: [f32 kt?], own: grid[u16], own_w
   return both, same, changed
 }
 
-fn guide_radial(levels: [u16], worth: [f32 kt?], own: [u16], own_worth: [f32 kt?], vn: f64 kt, guide: [u16], left: [u16], right: [u16], guide_worth: [f32 kt?], first: i32, out to: [i8]) -> (i32, i32, i32) {
+fn guide_radial(levels: [u16], worth: [f32 kt?], own: [u16], other: [u16], own_worth: [f32 kt?], vn: f64 kt, guide: [u16], left: [u16], right: [u16], guide_worth: [f32 kt?], first: i32, out to: [i8]) -> (i32, i32, i32) {
   var both = 0
   var same = 0
   var changed = 0
@@ -1635,7 +1638,7 @@ fn guide_radial(levels: [u16], worth: [f32 kt?], own: [u16], own_worth: [f32 kt?
       if let there = w {
         let n = nearest((there - x) / (2 * vn))
         let apart = abs(x + 2 * n * vn - there)
-        if apart <= FOLLOW * vn { fold = i32(n) }
+        if apart <= FOLLOW * vn and abs(u - (own_worth[other[g]] else u)) <= vn { fold = i32(n) }
         if guide_worth[guide[h]] is not missing and apart <= SAME to kt { same += 1 }
       }
     }

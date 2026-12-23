@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { decodedValueAt } from "./client";
-import { dealiasSweep, guidedSweep, unfoldSweep, velocityFolds } from "./dealias";
+import { dealiasSweep, guidedSweep, unfoldSweep } from "./dealias";
 import { gunzipIfNeeded } from "./gzip";
 import { parseLevel2 } from "./level2";
 import type { Sweep } from "./sweep";
@@ -437,6 +437,26 @@ describe("the weather service's folds as a guide", () => {
     const { nGates } = raw;
     const out = guidedSweep(raw, own, level3({ without: (i) => i % nGates > 400 }))!;
     for (let i = 0; i < raw.data.length; i += 7) if (raw.data[i]! >= 2 && i % nGates > 402) expect(out.table[out.data[i]!]).toBeCloseTo(own.table[own.data[i]!]!, 3);
+  });
+
+  it("keeps both sides of a tornado apart where a file of one degree mixes them", () => {
+    // Two neighboring radials in one of the file's: 40 m/s away from the radar on one, 40 toward it on the other.
+    const { nGates } = raw;
+    const [r, g] = [200, 300];
+    const put = (s: Sweep, q: number, ms: number) => {
+      for (let k = g; k < g + 4; k++) s.data[q * nGates + k] = Math.round(ms * 2) + 129;
+    };
+    const vn = 26;
+    const [there, mine] = [{ ...raw, data: raw.data.slice() }, { ...raw, data: raw.data.slice() }];
+    put(there, r, 40 - 2 * vn);
+    put(mine, r, 40);
+    put(there, r + 1, -40 + 2 * vn);
+    put(mine, r + 1, -40);
+    const file = level3({ wide: true });
+    for (let k = g; k < g + 4; k++) file.data[(r / 2) * 1200 + k + 8] = 40 * 2 + 129;
+    const out = guidedSweep(there, mine, file)!;
+    expect(out.table[out.data[r * nGates + g + 1]!]! / KT).toBeCloseTo(40, 0);
+    expect(out.table[out.data[(r + 1) * nGates + g + 1]!]! / KT).toBeCloseTo(-40, 0);
   });
 
   it("refuses a file that isn't this scan", () => {

@@ -266,7 +266,8 @@ const SAME_ANGLE = 0.15;
 /**
  * The sweep with the folds that the weather service found for the same scan
  * (`guide`: its Level III velocity). Where that has nothing, those of `own`
- * stay, which is the sweep as it was unfolded here. `own` itself when both
+ * stay, which is the sweep as it was unfolded here; also inside a tornado's
+ * rotation where the guide is a degree wide and mixes both of its sides. `own` itself when both
  * agree everywhere; null when the guide isn't this scan.
  */
 export function guidedSweep(raw: Sweep, own: Sweep, guide: Sweep): Sweep | null {
@@ -274,7 +275,7 @@ export function guidedSweep(raw: Sweep, own: Sweep, guide: Sweep): Sweep | null 
   const per = foldSteps(raw);
   if (!nyquist || !per || Math.abs(guide.elevation - raw.elevation) > SAME_ANGLE || Math.abs(guide.gateKm - raw.gateKm) > 1e-3) return null;
   const azimuths = azimuthIndex(guide);
-  const { centre } = clockwise(raw);
+  const { centre, next, prev } = clockwise(raw);
   const width = Math.max(1, Math.round((guide.azWidth[0] ?? 1) * 10));
   const beside = new Int32Array(3 * raw.nRadials).fill(-1);
   for (let r = 0; r < raw.nRadials; r++) {
@@ -282,6 +283,8 @@ export function guidedSweep(raw: Sweep, own: Sweep, guide: Sweep): Sweep | null 
     if (!Number.isFinite(at)) continue;
     [0, -width, width].forEach((d, k) => (beside[3 * r + k] = azimuths[(((at + d) % 3600) + 3600) % 3600]!));
   }
+  // Two radials of half a degree in one of the guide's.
+  const pair = Int32Array.from({ length: raw.nRadials }, (_, r) => [next[r]!, prev[r]!].find((q) => q >= 0 && beside[3 * r]! >= 0 && beside[3 * q] === beside[3 * r]) ?? -1);
   const first = Math.round((raw.firstGateKm - guide.firstGateKm) / guide.gateKm);
   const { nRadials: rows, nGates: cols } = raw;
   return dealias.run((stormy) => {
@@ -289,7 +292,7 @@ export function guidedSweep(raw: Sweep, own: Sweep, guide: Sweep): Sweep | null 
     const folds = stormy.hold(new Int8Array(rows * cols));
     const [both, same, changed] = stormy.guide_folds(
       { data: levels, rows, cols }, worthOf(raw), { data: new Uint16Array(own.data), rows, cols }, worthOf(own), nyquist,
-      { data: new Uint16Array(guide.data), rows: guide.nRadials, cols: guide.nGates }, worthOf(guide), beside, first, folds,
+      { data: new Uint16Array(guide.data), rows: guide.nRadials, cols: guide.nGates }, worthOf(guide), beside, pair, first, folds,
     );
     if (!both || same < SAME_SCAN * both) return null;
     return changed ? withFolds(stormy, raw, per, levels, folds) : own;
