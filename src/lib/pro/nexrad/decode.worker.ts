@@ -43,7 +43,7 @@ self.onmessage = async (e: MessageEvent<DecodeRequest>) => {
   }
   if (req.kind === "trail") {
     try {
-      const sweeps = maxTrails(req.key, req.sweeps, req.signed);
+      const sweeps = maxTrails(req.sweeps, req.signed);
       const colors = sweeps.map((s) => sweepColors(s, req.scale));
       self.postMessage({ id: req.id, ok: true, sweeps, colors } satisfies TrailResponse, [...sweeps.flatMap(buffersOf), ...colors.map((c) => c.buffer)] as Transferable[]);
     } catch (err) {
