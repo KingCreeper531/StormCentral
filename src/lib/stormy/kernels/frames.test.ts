@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { advectFrames, echoIntensity, type Motion } from "@/lib/radar/nowcast";
+import { advectFrames, type Motion } from "@/lib/radar/nowcast";
 import { useEngine as run } from "../runtime";
 import * as before from "./reference/frames";
 import { dice, same } from "./reference/sweeps";
@@ -27,32 +27,6 @@ function motion(cols: number, rows: number, block: number, seed: number, far: nu
   const field = () => Float32Array.from({ length: cols * rows }, () => (x() - 0.5) * 2 * far);
   return { cols, rows, block, ox: Math.floor(x() * 20), oy: Math.floor(x() * 20), u: field(), v: field(), valid: new Uint8Array(cols * rows).fill(1) };
 }
-
-describe("the strength of the echoes", () => {
-  it("is the one the TypeScript gave, for every kind of color", () => {
-    for (const [w, h, seed] of [[200, 100, 1], [33, 7, 2], [1, 1, 3], [0, 5, 4]] as const) {
-      const from = picture(w, h, seed);
-      const want = before.echoIntensity(from, w, h);
-      for (const engine of ENGINES) {
-        run(engine);
-        same(echoIntensity(from, w, h), want, `${w} x ${h}, ${engine}`);
-        same(echoIntensity([...from], w, h), want, `a plain array, ${engine}`);
-      }
-    }
-  });
-
-  it("is the same for each step of the color wheel, and each opacity", () => {
-    const from = new Uint8ClampedArray(4 * 52 * 52 * 52 + 4 * 256);
-    let i = 0;
-    for (let r = 0; r < 256; r += 5) for (let g = 0; g < 256; g += 5) for (let b = 0; b < 256; b += 5) from.set([r, g, b, 255], 4 * i++);
-    for (let a = 0; a < 256; a++) from.set([200, 40, 30, a], 4 * i++);
-    const want = before.echoIntensity(from, i, 1);
-    for (const engine of ENGINES) {
-      run(engine);
-      same(echoIntensity(from, i, 1), want, engine);
-    }
-  });
-});
 
 describe("the frames", () => {
   it("are the ones the TypeScript drew", () => {
@@ -94,6 +68,7 @@ describe("the frames", () => {
         run(engine);
         [...advectFrames(inside, w, h, m, 2, 1)].forEach((f, s) => same(f, want[s]!, `${shift} bytes in, ${engine}`));
         same(inside, from, engine);
+        [...advectFrames([...inside], w, h, m, 2, 1)].forEach((f, s) => same(f, want[s]!, `a plain array, ${engine}`));
       }
     }
   });

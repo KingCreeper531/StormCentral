@@ -1,28 +1,5 @@
-/** Future radar's echo strengths and frames as they were in plain TypeScript, before Stormy: what the Stormy ones have to match. */
+/** Future radar's frames as they were in plain TypeScript, before Stormy: what the Stormy ones have to match. */
 import type { Motion } from "@/lib/radar/nowcast";
-
-export function echoIntensity(rgba: ArrayLike<number>, w: number, h: number): Float32Array {
-  const out = new Float32Array(w * h);
-  for (let i = 0, p = 0; i < out.length; i++, p += 4) {
-    const a = rgba[p + 3]!;
-    if (a < 32) continue;
-    const r = rgba[p]! / 255;
-    const g = rgba[p + 1]! / 255;
-    const b = rgba[p + 2]! / 255;
-    const max = Math.max(r, g, b);
-    const d = max - Math.min(r, g, b);
-    let rank: number;
-    if (d < 0.15) rank = max > 0.8 ? 5 : 1;
-    else {
-      let hue = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
-      hue *= 60;
-      if (hue < 0) hue += 360;
-      rank = hue >= 300 ? 5 : hue >= 150 ? 1 + (240 - Math.min(240, hue)) / 90 : hue >= 60 ? 2 + (150 - hue) / 90 : 3 + (60 - hue) / 60;
-    }
-    out[i] = (a / 255) * rank;
-  }
-  return out;
-}
 
 function sampleInto(m: Motion, x: number, y: number, out: Float64Array) {
   const gx = Math.max(0, Math.min(m.cols - 1, (x - m.ox) / m.block - 0.5));

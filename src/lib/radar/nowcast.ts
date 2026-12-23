@@ -28,13 +28,6 @@ export const NOWCAST_LEADS = Array.from({ length: NOWCAST_MAX_MIN / NOWCAST_STEP
 
 // ── Echo intensity ──────────────────────────────────────────────────────────
 
-/** A picture's first `n` pixels as one number each, red in the lowest byte: for Stormy, without a copy when it can. */
-function colors(rgba: ArrayLike<number>, n: number): Uint32Array {
-  const bytes = rgba instanceof Uint8ClampedArray && rgba.byteOffset % 4 === 0 && rgba.length >= n * 4 ? rgba : new Uint8ClampedArray(n * 4);
-  if (bytes !== rgba) for (let i = Math.min(n * 4, rgba.length) - 1; i >= 0; i--) bytes[i] = rgba[i]!;
-  return new Uint32Array(bytes.buffer, bytes.byteOffset, n);
-}
-
 /**
  * Echo strength from radar colours, roughly along the reflectivity scale:
  * blue 1 → green 2 → yellow 3 → red 4 → magenta or white 5, scaled by
@@ -42,12 +35,25 @@ function colors(rgba: ArrayLike<number>, n: number): Uint32Array {
  * NOAA) runs from cool to warm colours, which is all block matching needs.
  */
 export function echoIntensity(rgba: ArrayLike<number>, w: number, h: number): Float32Array {
-  const from = colors(rgba, w * h);
   const out = new Float32Array(w * h);
-  // A piece at a time, small enough to stay in the processor's cache.
-  frames.run((stormy) => {
-    for (let i = 0; i < out.length; i += 16384) stormy.echoes(from.subarray(i, i + 16384), out.subarray(i, i + 16384));
-  });
+  for (let i = 0, p = 0; i < out.length; i++, p += 4) {
+    const a = rgba[p + 3]!;
+    if (a < 32) continue;
+    const r = rgba[p]! / 255;
+    const g = rgba[p + 1]! / 255;
+    const b = rgba[p + 2]! / 255;
+    const max = Math.max(r, g, b);
+    const d = max - Math.min(r, g, b);
+    let rank: number;
+    if (d < 0.15) rank = max > 0.8 ? 5 : 1;
+    else {
+      let hue = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+      hue *= 60;
+      if (hue < 0) hue += 360;
+      rank = hue >= 300 ? 5 : hue >= 150 ? 1 + (240 - Math.min(240, hue)) / 90 : hue >= 60 ? 2 + (150 - hue) / 90 : 3 + (60 - hue) / 60;
+    }
+    out[i] = (a / 255) * rank;
+  }
   return out;
 }
 
@@ -325,6 +331,13 @@ export function advect(rgba: ArrayLike<number>, w: number, h: number, m: Motion,
       out[dst + 3] = a * fade;
     }
   return out;
+}
+
+/** A picture's first `n` pixels as one number each, red in the lowest byte: for Stormy, without a copy when it can. */
+function colors(rgba: ArrayLike<number>, n: number): Uint32Array {
+  const bytes = rgba instanceof Uint8ClampedArray && rgba.byteOffset % 4 === 0 && rgba.length >= n * 4 ? rgba : new Uint8ClampedArray(n * 4);
+  if (bytes !== rgba) for (let i = Math.min(n * 4, rgba.length) - 1; i >= 0; i--) bytes[i] = rgba[i]!;
+  return new Uint32Array(bytes.buffer, bytes.byteOffset, n);
 }
 
 /**

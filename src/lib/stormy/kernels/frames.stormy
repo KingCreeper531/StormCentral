@@ -1,32 +1,7 @@
-# The pictures of future radar. radar/nowcast.ts explains the method. A color is
-# one number here: red in the lowest byte, then green, blue, and the opacity.
-
-# How strong the echoes are, by the color wheel of a radar palette: blue 1,
-# green 2, yellow 3, red 4, magenta or white 5, less when they're see-through.
-export fn echoes(colors: [u32], out to: [f32]) {
-  each i in 0..to.length {
-    to[i] = 0
-    let color = colors[i]
-    let opacity = color >> 24
-    if opacity >= 32 {
-      let r = (color & 0xff) / 255
-      let g = (color >> 8 & 0xff) / 255
-      let b = (color >> 16 & 0xff) / 255
-      let most = max(max(r, g), b)
-      let spread = most - min(min(r, g), b)
-      var rank = if most > 0.8 { 5.0 } else { 1.0 }
-      if spread >= 0.15 {
-        let turn = if most == r { (g - b) / spread } else if most == g { (b - r) / spread + 2 } else { (r - g) / spread + 4 }
-        let hue = if turn * 60 < 0 { turn * 60 + 360 } else { turn * 60 }
-        rank = if hue >= 300 { 5 } else if hue >= 150 { 1 + (240 - min(240, hue)) / 90 } else if hue >= 60 { 2 + (150 - hue) / 90 } else { 3 + (60 - hue) / 60 }
-      }
-      to[i] = opacity / 255 * rank
-    }
-  }
-}
-
-# Each pixel of a future picture looks back along the motion of the echoes to
-# where its own was, and takes the color there.
+# The pictures of future radar: each pixel looks back along the motion of the
+# echoes to where its own was, and takes the color there. radar/nowcast.ts
+# explains the method. A color is one number here: red in the lowest byte, then
+# green, blue, and the opacity.
 
 # The motion of the echoes is known in the middles of large square blocks. A
 # place gets its motion from the four middles around it, by how near they are.
