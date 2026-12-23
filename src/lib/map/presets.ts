@@ -38,6 +38,7 @@ export const BUILTIN_PRESETS: readonly MapPreset[] = [
     poiLabels: false,
     landcover: false,
     buildings: false,
+    streetLines: false,
     labelSize: 1.3,
   }),
   preset("terrain", "Terrain", { hillshade: 0.8, terrain3d: true, exaggeration: 2 }),
@@ -49,6 +50,7 @@ export const BUILTIN_PRESETS: readonly MapPreset[] = [
     poiLabels: false,
     landcover: false,
     buildings: false,
+    streetLines: false,
   }),
   preset("light", "Light", { basemap: "light", states: { show: true, color: "#374151", width: 1.25 } }),
 ];

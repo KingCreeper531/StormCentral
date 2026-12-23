@@ -25,6 +25,7 @@ import { MapView } from "../map/map-view";
 import { SatelliteMapLayer } from "../map/layers/satellite-map-layer";
 import { GisLayers } from "../map/layers/gis-layers";
 import { RangeRingsLayer } from "../map/layers/range-rings-layer";
+import { StreetLinesLayer } from "../map/layers/street-lines-layer";
 import { StormCellsLayer } from "../map/layers/storm-cells-layer";
 import { TvsLayer } from "../map/layers/tvs-layer";
 import { UserMarker } from "../map/layers/user-marker";
@@ -171,6 +172,7 @@ export const Pane = memo(function Pane({ config, n, site, frameCount, basis, too
       <FrameSource product={config.product} site={config.site ?? site} tilt={config.tilt} elev={config.elev} frameCount={frameCount} basis={basis} caps={caps} srv={srv} onFeed={onFeed} layer={layer} place={home} first={onScreen} />
       <MapView center={home} zoom={6.2} follow={false} onReady={(m) => (map.current = m)}>
         {config.satelliteMap && <SatelliteMapLayer />}
+        <StreetLinesLayer />
         <CameraSync paneId={config.id} />
         <CursorSync paneId={config.id} crosshair={crosshair} />
         <ProFrames frames={shown} opacity={config.opacity} crisp={crisp} onStatus={basis ? onBasisStatus : undefined} />

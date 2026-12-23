@@ -18,8 +18,8 @@ import { clockIn, issuedIn } from "@/lib/weather/view";
 import { useAppStore } from "@/store/app-store";
 import { useStormPathStore } from "@/store/storm-path-store";
 import { IconButton } from "../ui/button";
-import { MappedHere } from "./mapped-here";
 import { AlertTag, HazardSwatch } from "./alert-list";
+import { InThisWarning } from "./in-this-warning";
 import { productLink, useFullAlert } from "./use-full-alert";
 import { isSpotterSource, type AlertReports } from "@/lib/alert-reports";
 import { placeName, reportMagnitude, reportTitle, sourceLabel } from "@/lib/feeds/storm-parse";
@@ -139,8 +139,6 @@ export function AlertDetail({
         </div>
       )}
 
-      <MappedHere geometry={a.geometry ?? given.geometry} />
-
       {path && path.length > 0 && (
         <div className="mt-3 border-t border-line pt-3">
           <p className="label">{t("In the path")}</p>
@@ -171,6 +169,8 @@ export function AlertDetail({
       )}
 
       {reports && <SpotterReports r={reports} now={now} />}
+
+      <InThisWarning alert={a} />
 
       <div className="mt-3 border-t border-line pt-3">
         {a.source === "spotter" && (

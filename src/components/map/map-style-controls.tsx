@@ -3,10 +3,11 @@
 import { RotateCcw } from "lucide-react";
 import { useId } from "react";
 import { useT } from "@/lib/i18n/use-t";
-import { changeCounties, isDefaultStyle, LEAST_SHADE_IN_3D, LIMITS, type BasemapId, type CountyMode, type LineStyle, type MapStyle, type RoadMode } from "@/lib/map/style";
+import { changeCounties, isDefaultStyle, LEAST_SHADE_IN_3D, LIMITS, type BasemapId, type CountyMode, type LineStyle, type MapStyle, type PhotoLook, type RoadMode } from "@/lib/map/style";
 import { cn } from "@/lib/utils";
 import { useAppStore } from "@/store/app-store";
 import { useMapStyleStore } from "@/store/map-style-store";
+import { useProStore } from "@/store/pro-store";
 import { Button } from "../ui/button";
 import { MapPresets } from "./map-presets";
 import { Toggle } from "../ui/misc";
@@ -102,7 +103,9 @@ export function MapStyleControls({ zoom, onAir = false }: { /** The zoom of the 
   const set = useMapStyleStore((s) => s.setStyle);
   const reset = useMapStyleStore((s) => s.reset);
   // The satellite map hides the basemap's own land, water, parks and buildings.
-  const covered = useAppStore((s) => s.radar.satelliteMap);
+  const onRadar = useAppStore((s) => s.radar.satelliteMap);
+  const onPanel = useProStore((s) => s.panes.some((p) => p.satelliteMap));
+  const covered = onRadar || onPanel;
   const setRadar = useAppStore((s) => s.setRadar);
   const line = (key: "countries" | "states") => (patch: Partial<LineStyle>) => set({ [key]: { ...style[key], ...patch } } as Partial<MapStyle>);
 
@@ -201,6 +204,28 @@ export function MapStyleControls({ zoom, onAir = false }: { /** The zoom of the 
         ]}
       />
       {style.roads !== "off" && <ColorChoice label={t("Road color")} value={style.roadColor} presets={ROAD_COLORS} onChange={(roadColor) => set({ roadColor })} />}
+
+      <div className="-mt-1">
+        <Toggle label={t("Streets and houses through the radar")} checked={style.streetLines} onChange={(streetLines) => set({ streetLines })} />
+        <p className="label">{t("See which streets are under the storm: thin lines over the radar when you zoom in.")}</p>
+      </div>
+
+      {covered && (
+        <>
+          <Heading>{t("Satellite map")}</Heading>
+          <Segmented<PhotoLook>
+            ariaLabel={t("Satellite map")}
+            size="sm"
+            stretch
+            value={style.photos}
+            onChange={(photos) => set({ photos })}
+            options={[
+              { value: "color", label: t("Color") },
+              { value: "gray", label: t("Black and white") },
+            ]}
+          />
+        </>
+      )}
 
       <Heading>{t("Labels")}</Heading>
       {onAir && (

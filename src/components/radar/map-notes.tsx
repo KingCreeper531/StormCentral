@@ -9,8 +9,11 @@ import { MAP_OVERLAY } from "../map/layers/mark-dom";
 import { Button } from "../ui/button";
 import { ArchiveStrip } from "./archive-picker";
 import { useLoop } from "./loop-context";
+import { FloodKey } from "./flood-key";
+import { GroundNote } from "./ground-note";
 import { ModelFieldBar } from "./model-field-bar";
 import { OutlookLegend } from "./outlook-legend";
+import { ScanNote } from "./scan-note";
 import { SnowLegend } from "./snow-legend";
 import type { RadarData } from "./use-radar-data";
 import { WaveLegend } from "./wave-legend";
@@ -87,6 +90,9 @@ export const MapNotes = memo(function MapNotes({ data: d, legends, onPickDate, c
       className={cn("on-frame map-cards pointer-events-none flex min-w-0 flex-col items-start gap-2 empty:hidden [&>*]:pointer-events-auto [&>*]:max-w-full [&>.overlay]:rounded-[9px]", className)}
     >
       {legends && <LayerLegends data={d} />}
+      {legends && <FloodKey data={d} />}
+      <GroundNote data={d} />
+      <ScanNote data={d} />
       <LoopNotes data={d} />
       {layers.showWaves && <WaveLegend grid={waves.data} hour={d.waveHour} onHour={d.setWaveHour} pending={waves.isLoading} error={waves.error} timeZone={timeZone} />}
       {layers.modelField !== "off" && <ModelFieldBar field={layers.modelField} model={model} timeZone={timeZone} />}

@@ -13,7 +13,6 @@
  */
 import type { Theme } from "../theme";
 import type { Need } from "../needs";
-import { detail } from "../detail/flags";
 import { SATELLITE_MAP_LABELS, satelliteMapPlan } from "../radar/satellite-map";
 
 export type BasemapId = "auto" | "dark" | "light" | "streets";
@@ -61,7 +60,13 @@ export interface MapStyle {
   poiLabels: boolean;
   /** Times the basemap's own label size. */
   labelSize: number;
+  /** Close in, thin lines of the streets and houses over the radar (./street-lines). */
+  streetLines: boolean;
+  /** The satellite map's pictures in color or in black and white (../radar/satellite-map). */
+  photos: PhotoLook;
 }
+
+export type PhotoLook = "color" | "gray";
 
 const LINE: LineStyle = { show: true, color: null, width: 1 };
 
@@ -84,6 +89,8 @@ export const DEFAULT_MAP_STYLE: MapStyle = {
   waterLabels: true,
   poiLabels: true,
   labelSize: 1,
+  streetLines: true,
+  photos: "color",
 };
 
 export const LIMITS = {
@@ -137,6 +144,9 @@ export function normalizeMapStyle(raw: unknown): MapStyle {
     waterLabels: bool(s.waterLabels, d.waterLabels),
     poiLabels: bool(s.poiLabels, d.poiLabels),
     labelSize: clamp(s.labelSize, LIMITS.labelSize, d.labelSize),
+    // A style saved before there were any: who had turned the roads off gets no streets either.
+    streetLines: bool(s.streetLines, s.roads !== "off"),
+    photos: oneOf(s.photos, ["color", "gray"] as const, d.photos),
   };
 }
 
@@ -453,13 +463,6 @@ export function basemapOps(layers: readonly BaseLayer[], s: MapStyle, ctx: OpsCo
       paint["line-color"] = s.roadColor ?? p["line-color"];
     } else if ((group === "roadsMajor" || group === "roadsMinor") && layer.type === "line") {
       paint["line-color"] = (s.roadColor && outlineColor(layer, byId.get(fillIdOf(layer.id)), s.roadColor)) || p["line-color"];
-    }
-    // Over the sharp pictures close in: thin and see-through, so they don't hide the houses.
-    if (ctx.satellite && detail("ground") && layer.type === "line" && (group === "roadsMajor" || group === "roadsMinor")) {
-      const fill = byId.get(fillIdOf(layer.id));
-      if (roleOf(layer.id) === "casing" && fill && (fill.minzoom ?? 0) <= (layer.minzoom ?? 0)) layout.visibility = "none";
-      paint["line-color"] = "#ffffff";
-      paint["line-opacity"] = ["interpolate", ["linear"], ["zoom"], 11, 0.5, 14, group === "roadsMajor" ? 0.3 : 0.16, 17, group === "roadsMajor" ? 0.22 : 0.12];
     }
     if (layer.type === "symbol") {
       layout["text-size"] = scaleSize(layer.layout?.["text-size"], s.labelSize, TEXT_DEFAULT_SIZE);

@@ -37,6 +37,8 @@ const CONNECT = [
   "https://gibs.earthdata.nasa.gov",
   // The cloud-free satellite map (EOX Sentinel-2 cloudless).
   "https://tiles.maps.eox.at",
+  // The satellite map close in, over the US (USGS The National Map).
+  "https://basemap.nationalmap.gov",
   // Terrain shading and 3D terrain (Terrain Tiles on AWS Open Data).
   "https://s3.amazonaws.com",
   "https://*.cartocdn.com",

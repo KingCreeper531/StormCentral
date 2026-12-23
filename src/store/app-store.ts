@@ -16,6 +16,7 @@ import { loadWords } from "@/lib/i18n/words";
 import { changeWithNeeds } from "@/lib/needs";
 import { AIR_NEEDS, RADAR_NEEDS } from "@/lib/radar/needs";
 import { DEFAULT_RING_STEP, isRingStep, type RingStep } from "@/lib/range-rings";
+import { SHOWN_KINDS, type PlaceKind } from "@/lib/places/places";
 import { cleanGaugePicks, pickGauge, type GaugePick } from "@/lib/river-gauges";
 import type { ThemePref } from "@/lib/theme";
 import { defaultUnitsForLocale, UNIT_PRESETS, type UnitPrefs } from "@/lib/weather/units";
@@ -104,6 +105,10 @@ export interface RadarSettings {
   showWaves: boolean;
   /** Aviation weather: airports by flight category, SIGMETs and AIRMETs (lib/aviation). Off unless turned on. */
   showAviation: boolean;
+  /** Which places get a sign on the radar map close in (lib/places). Airports and schools unless changed. */
+  signs: PlaceKind[];
+  /** FEMA's flood zones over the radar, close in (lib/flood-zones). Off unless turned on. */
+  showFlood: boolean;
   /** Model map under the radar (Open-Meteo forecast field with a time slider, lib/model-fields). Off unless turned on. */
   modelField: ModelFieldSetting;
   /** Wind particles flowing over the model map. */
@@ -247,6 +252,8 @@ export const DEFAULT_RADAR: RadarSettings = {
   showBuoys: false,
   showWaves: false,
   showAviation: false,
+  signs: ["airport", "school"],
+  showFlood: false,
   modelField: "off",
   modelParticles: true,
 };
@@ -271,6 +278,8 @@ export function normalizeRadar(r: RadarSettings): RadarSettings {
     showBuoys: r.showBuoys === true,
     showWaves: r.showWaves === true,
     showAviation: r.showAviation === true,
+    signs: Array.isArray(r.signs) ? SHOWN_KINDS.filter((k) => r.signs.includes(k)) : [...DEFAULT_RADAR.signs],
+    showFlood: r.showFlood === true,
     modelField: isModelFieldSetting(r.modelField) ? r.modelField : "off",
     modelParticles: r.modelParticles !== false,
     satelliteMap: r.satelliteMap === true,
