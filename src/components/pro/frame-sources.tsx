@@ -6,7 +6,8 @@ import { useIntlTimes, useNoaaTimes, useRadarProducts } from "@/hooks/queries";
 import { useRadarLoop } from "@/hooks/use-radar-loop";
 import { listLevel2, listLevel3, liveVolumes, newest } from "@/lib/pro/nexrad/aws";
 import { decodedFrame, decodedVersion, holdDecodes, jobKey, liveJob, maxTrailSweeps, peekDecoded, subscribeDecoded, type DecodeJob } from "@/lib/pro/nexrad/client";
-import type { DeriveSpec, TdsMark } from "@/lib/pro/nexrad/derive";
+import type { TdsMark } from "@/lib/pro/nexrad/derive";
+import type { DeriveSpec } from "@/lib/pro/nexrad/protocol";
 import { archiveNote, l3CodeFor, mrmsLayer, PRO_PRODUCTS, satelliteFrames, type ProProductId } from "@/lib/pro/products";
 import { sweepColors, type Sweep } from "@/lib/pro/nexrad/sweep";
 import { paletteScale, type Palette } from "@/lib/pro/palettes";
@@ -331,16 +332,16 @@ export function useTrailFrames(frames: RadarFrame[], key: string | null, signed:
   const usable = !!key && !!scale && frames.length > 0 && frames.every((f) => f.sweep);
   const id = usable ? `${key}\n${signed}\n${frames.map((f) => f.id).join("\n")}` : "";
   useEffect(() => {
-    if (!id || !key || !scale) return;
+    if (!id || !scale) return;
     let alive = true;
-    void maxTrailSweeps(id, key, frames.map((f) => f.sweep!.sweep), signed, scale).then((r) => {
+    void maxTrailSweeps(id, frames.map((f) => f.sweep!.sweep), signed, scale).then((r) => {
       if (!alive || !r) return;
       setDone({ id, frames: frames.map((f, i) => ({ ...f, id: `${f.id}#max`, sweep: { sweep: r.sweeps[i]!, colors: r.colors[i]! } })) });
     });
     return () => {
       alive = false;
     };
-  }, [id, key, frames, signed, scale]);
+  }, [id, frames, signed, scale]);
   return id && done?.id === id ? done.frames : frames;
 }
 

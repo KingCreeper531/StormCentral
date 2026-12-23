@@ -4,6 +4,7 @@
  * they follow the 12/24-hour and time zone settings, and name the zone when
  * the place's clock isn't the device's ("3 PM CDT").
  */
+import type { PlaceZone } from "../clock";
 import type { Translator } from "../i18n/core";
 import { clockIn } from "./view";
 
@@ -21,7 +22,7 @@ interface Clock {
 // \s also matches the narrow no-break space newer engines put before "PM".
 const CLOCK = /^(\d{1,2}):(\d{2})(\s?(?:AM|PM|[ap]\.\s?m\.))?(\s.+)?$/;
 
-function parts(zone: string | undefined, at: number, t: Lang): Clock | null {
+function parts(zone: PlaceZone, at: number, t: Lang): Clock | null {
   const m = CLOCK.exec(clockIn(zone, at, t.locale));
   if (!m) return null;
   const half = (m[3] ?? "").replace(/\s/g, "\u00a0");
@@ -38,7 +39,7 @@ function word(c: Clock, t: Lang): string | null {
 const whole = (c: Clock, t: Lang) => (word(c, t) ?? c.time + c.half) + c.zone;
 
 /** A time on its own: "3 PM", "7:45 PM", "noon", "15:00", "3 PM CDT". */
-export function hourIn(zone: string | undefined, at: number, t: Lang): string {
+export function hourIn(zone: PlaceZone, at: number, t: Lang): string {
   const c = parts(zone, at, t);
   return c ? whole(c, t) : clockIn(zone, at, t.locale);
 }
@@ -47,7 +48,7 @@ export function hourIn(zone: string | undefined, at: number, t: Lang): string {
 export const withArticle = (clock: string, t: Lang) => (t.lang === "es" ? `${/^0?1(?!\d)/.test(clock) ? "la" : "las"} ${clock}` : clock);
 
 /** A time after a word such as "by", "until" or "about": like `hourIn`, with its article in Spanish. */
-export const atHour = (zone: string | undefined, at: number, t: Lang) => withArticle(hourIn(zone, at, t), t);
+export const atHour = (zone: PlaceZone, at: number, t: Lang) => withArticle(hourIn(zone, at, t), t);
 
 /** A compass word as the side something is on, after a distance: "7 mi west". Spanish says "al oeste" there: "hacia el oeste" would be where it's going. */
 export const atSide = (word: string, t: Lang) => (t.lang === "es" ? word.replace(/^el /, "al ") : word);
@@ -59,7 +60,7 @@ export const oneStop = (sentence: string) => sentence.replace(/(\b[ap]\.\s?m\.)\
  * "7:45 to 8:15 PM", "11 AM to 2 PM", "noon to 3 PM", "19:45 to 20:15"; with
  * `from`, "from 1 to 6 PM". Spanish reads "de 7:45 a 8:15 p. m." either way.
  */
-export function hourSpan(zone: string | undefined, start: number, end: number, t: Translator, { from = false } = {}): string {
+export function hourSpan(zone: PlaceZone, start: number, end: number, t: Translator, { from = false } = {}): string {
   const a = parts(zone, start, t);
   const b = parts(zone, end, t);
   let first = hourIn(zone, start, t);

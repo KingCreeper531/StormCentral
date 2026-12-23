@@ -383,6 +383,7 @@ export const PRO: Record<string, string> = {
   Heights: "Alturas",
   "Above sea level, where the beam reaches with standard refraction.": "Sobre el nivel del mar, donde llega el haz con refracción estándar.",
   "The surfaces couldn't be built.": "No se pudieron construir las superficies.",
+  "The points couldn't be made.": "No se pudieron crear los puntos.",
   "Building the surfaces…": "Construyendo las superficies…",
   "Turn on a surface to see the storm.": "Activa una superficie para ver la tormenta.",
   "3D radar reflectivity surfaces from {site} around the spot, at {levels} dBZ": "Superficies de reflectividad de radar en 3D de {site} alrededor del punto, a {levels} dBZ",

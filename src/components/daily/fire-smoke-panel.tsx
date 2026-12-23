@@ -8,7 +8,7 @@ import { FEATURED_PLUGINS } from "@/lib/addons/featured";
 import { begunFirst, whenLine, whenText } from "@/lib/alert-when";
 import type { AirQuality, Forecast } from "@/lib/api/open-meteo";
 import { inEffect } from "@/lib/alerts";
-import { fireDays, FIRE_LEVELS, isRedFlag, smokeOutlook, withFireAlerts } from "@/lib/fire-weather";
+import { fireDays, fireSize, FIRE_LEVELS, isRedFlag, smokeOutlook, withFireAlerts } from "@/lib/fire-weather";
 import { compassPoint } from "@/lib/geo";
 import { eventName } from "@/lib/i18n/nws-events";
 import { useT } from "@/lib/i18n/use-t";
@@ -54,7 +54,6 @@ export function FireSmokePanel({ f, air, now, className, fold }: PanelProps & { 
   const smoke = air ? smokeOutlook(air, now) : null;
   const dry = recent.data ? rainTotals(recent.data, now).dryDays : null;
   const dayFmt = dayFmtIn(f.timezone, { weekday: "short" }, t.locale);
-  const acresFmt = new Intl.NumberFormat(t.locale, { maximumFractionDigits: 0 });
   const nearby = fires.data?.fires ?? [];
   const aqiNow = smoke?.now != null ? usAqiCategory(pm25ToAqi(smoke.now)) : null;
 
@@ -161,13 +160,7 @@ export function FireSmokePanel({ f, air, now, className, fold }: PanelProps & { 
                   <span className="min-w-0">
                     <span className="block text-[0.90625rem] leading-5 font-semibold text-ink">{w.name === "Unnamed fire" ? t(w.name) : w.name}</span>
                     <span className="note block tabular">
-                      {w.acres != null
-                        ? w.contained != null
-                          ? t("{acres} acres, {pct}% contained", { acres: acresFmt.format(w.acres), pct: Math.round(w.contained) })
-                          : t("{acres} acres", { acres: acresFmt.format(w.acres) })
-                        : w.contained != null
-                          ? t("Size unknown, {pct}% contained", { pct: Math.round(w.contained) })
-                          : t("Size unknown")}
+                      {fireSize(w, t)}
                     </span>
                   </span>
                 </span>

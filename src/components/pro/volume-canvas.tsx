@@ -1,7 +1,8 @@
 "use client";
 
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
-import type { Mesh, Rgb } from "@/lib/pro/isosurface";
+import type { Mesh } from "@/lib/pro/isosurface";
+import type { Rgb } from "@/lib/pro/surface-look";
 import type { VolumePoints } from "@/lib/pro/volume3d";
 import { cn } from "@/lib/utils";
 
