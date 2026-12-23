@@ -33,6 +33,8 @@ export interface ArrayVal {
   links: Ex[];
   /** The arrays it can be part of. */
   roots: string[];
+  /** The same for a sweep's links. */
+  linkRoots: string[][];
   writable: boolean;
   /** False when it's a row that may not be there (a gap between radials). */
   present: Ex | null;
@@ -72,6 +74,8 @@ class Reported extends Error {}
 const NOUN: Record<Num, string> = { i32: "a whole number (i32)", u32: "a whole number (u32)", f32: "a small decimal number (f32)", f64: "a decimal number (f64)", bool: "true or false" };
 const LIMITS: Partial<Record<Elem, [number, number]>> = { u8: [0, 255], i8: [-128, 127], u16: [0, 65535], i16: [-32768, 32767] };
 const whole = (t: Num) => t === "i32" || t === "u32";
+/** The largest i32. */
+const MOST = 2147483647;
 
 /** One input → the same kind and unit out. */
 const SAME = new Set(["abs", "floor", "ceil", "trunc", "round", "nearest"]);
@@ -174,7 +178,7 @@ export function check(items: Item[], source: string, errors: StormyError[]): { p
       const names = p.type.shape === "list" ? ["length"] : p.type.shape === "grid" ? ["rows", "cols"] : ["radials", "gates"];
       const dims = names.map((n) => one("i32", `${p.name}_${n}`));
       const links = p.type.shape === "sweep" ? [one("ref", `${p.name}_next`), one("ref", `${p.name}_prev`)] : [];
-      declare(p.name, { kind: "array", shape: p.type.shape, elem, unit: p.type.unit, maybe: p.type.maybe, ref, dims, links, roots: [p.name], writable: p.out, present: null }, p);
+      declare(p.name, { kind: "array", shape: p.type.shape, elem, unit: p.type.unit, maybe: p.type.maybe, ref, dims, links, roots: [p.name], linkRoots: links.map((_, i) => [`${p.name}.${i ? "prev" : "next"}`]), writable: p.out, present: null }, p);
     };
 
     // ── Values ──
@@ -197,13 +201,20 @@ export function check(items: Item[], source: string, errors: StormyError[]): { p
       return n;
     };
     const eval1 = (e: Expr): NumVal => sure(expr(e), e);
+    /** What was read before the steps from `mark` on keeps the value it had then, when they change something. */
+    const early = (mark: number, e: Ex, name: string): Ex => {
+      if (!readsMemory(e) || !changesMemory(out.slice(mark))) return e;
+      const id = local(e.t, name);
+      out.splice(mark, 0, { k: "set", id, e });
+      return get(id, e.t);
+    };
     /** Several parts in order. A part read before a call keeps the value it had then. */
     const evalAll = <T>(parts: (() => T)[], exprsIn: (v: T) => Ex[], swap: (v: T, f: (e: Ex) => Ex) => T): T[] => {
       const vals: T[] = [];
       for (const part of parts) {
         const mark = out.length;
         const v = part();
-        if (calls(out.slice(mark))) {
+        if (changesMemory(out.slice(mark))) {
           const saves: St[] = [];
           for (let i = 0; i < vals.length; i++)
             if (exprsIn(vals[i]!).some(readsMemory))
@@ -226,6 +237,7 @@ export function check(items: Item[], source: string, errors: StormyError[]): { p
       const e = cvt(v.e, t);
       if (v.lit && t !== "bool" && v.t !== "bool") {
         if (isFloat(t)) return { ...v, t, e };
+        if (t === "i32" && v.t === "u32" && v.e.v > MOST) err("This number is too big for an i32.", at, `An i32 goes up to ${MOST}. \`i32(...)\` takes the bits as they are.`);
         if (whole(v.t) && v.e.v >= 0) return { ...v, t, e };
       }
       if (v.maybe && !(isFloat(t) && isFloat(v.t))) err(`A number that can be missing can't become ${NOUN[t]} as it is.`, at, "Say what happens when it's missing first.");
@@ -297,7 +309,7 @@ export function check(items: Item[], source: string, errors: StormyError[]): { p
       const present = i.maybe ? keep(bin("ge", i.e, num("i32", 0)), "there") : null;
       // A row that isn't there is an empty piece of the start, so nothing outside is ever pointed at.
       const start = bin("mul", present ? sel(present, i.e, num("i32", 0)) : i.e, cols);
-      return { ...a, shape: "list", ref: ex("part", "ref", [a.ref, start], 0, a.elem), dims: [cols], links: [], present };
+      return { ...a, shape: "list", ref: ex("part", "ref", [a.ref, start], 0, a.elem), dims: [cols], links: [], linkRoots: [], present };
     };
     /** Where `a[...]` is, checked. A radial that may be missing gives `there`. */
     const spot = (a: ArrayVal, at: Expr[], span: Span): { i: Ex; there: Ex | null; checks: St[] } => {
@@ -370,13 +382,15 @@ export function check(items: Item[], source: string, errors: StormyError[]): { p
           const i = names.indexOf(e.name);
           if (i >= 0) return mk("i32", a.dims[i]!, PLAIN, { range: [0, 2147483647] });
           if (a.shape === "sweep" && (e.name === "next" || e.name === "prev"))
-            return { kind: "array", shape: "list", elem: "i32", unit: PLAIN, maybe: true, ref: a.links[e.name === "next" ? 0 : 1]!, dims: [a.dims[0]!], links: [], roots: [`${a.roots[0]}.${e.name}`], writable: false, present: null };
+            return { kind: "array", shape: "list", elem: "i32", unit: PLAIN, maybe: true, ref: a.links[e.name === "next" ? 0 : 1]!, dims: [a.dims[0]!], links: [], roots: a.linkRoots[e.name === "next" ? 0 : 1]!, linkRoots: [], writable: false, present: null };
           return err(`This has no \`${e.name}\`.`, e, `It has ${[...names, ...(a.shape === "sweep" ? ["next", "prev"] : [])].map((n) => `\`${n}\``).join(", ")}.`);
         }
         case "index": {
-          const a = arrayOf(e.of);
+          let a = arrayOf(e.of);
+          const mark = out.length;
           if (a.shape !== "list" && e.at.length === 1) return rowOf(a, index(e.at[0]!), e);
           const { i, there, checks } = spot(a, e.at, e);
+          a = { ...a, ref: early(mark, a.ref, "row") };
           const v = element(a, i);
           if (!there) return v;
           // A missing radial has no value there.
@@ -676,7 +690,7 @@ export function check(items: Item[], source: string, errors: StormyError[]): { p
             return l;
           });
           emit({ k: "check", c: ok, why: "size", line: lineOf(e) });
-          return { ...a, shape: name, dims: [r, c], links: links.map((l) => l.ref) };
+          return { ...a, shape: name, dims: [r, c], links: links.map((l) => l.ref), linkRoots: links.map((l) => l.roots) };
         }
         case "fill": {
           count(2, "fill(list, value)");
@@ -730,8 +744,10 @@ export function check(items: Item[], source: string, errors: StormyError[]): { p
       // A function that writes an array is the only one looking at it.
       given.forEach((g, i) => {
         if (!g.array || !fn.params[i]!.out) return;
+        const written = new Set(g.array.roots);
         given.forEach((h, j) => {
-          if (j !== i && h.array?.roots.some((r) => g.array!.roots.some((s) => r === s || r.startsWith(`${s}.`)))) err(`\`${name}\` writes into this, so it can't get the same array twice.`, args[j]!);
+          // A sweep comes with its links, and those are only read.
+          if (h.array && [...(j === i ? [] : h.array.roots), ...h.array.linkRoots.flat()].some((r) => written.has(r))) err(`\`${name}\` writes into this, so it can't get the same array twice.`, args[j]!);
         });
       });
       const rets = fn.returns.map((r) => local(valueType(r), name));
@@ -801,16 +817,20 @@ export function check(items: Item[], source: string, errors: StormyError[]): { p
       const range = !changes && v.kind === "num" && whole(v.t) && whole(t) ? v.range : rangeOf(get(id, t));
       declare(name, mk(t, get(id, t), unit, { maybe, range }), at, { changes, id });
     };
-    const rangeEnds = (r: Range, at: Span): [Ex, Ex] => {
+    const rangeEnds = (r: Range): [Ex, Ex] => {
       const parts = r.from ? [r.from, r.to] : [r.to];
       const vs = evalNums(parts).map((v, i) => {
         if (!isPlain(v.unit) || !(v.t === "i32" || (v.lit && whole(v.t)))) err(`A loop counts in whole numbers, but this is ${isPlain(v.unit) ? NOUN[v.t] : `in ${v.unit.name}`}.`, parts[i]!, "Use `i32(...)`.");
-        return v.e;
+        return to(v, "i32", parts[i]!).e;
       });
       const lo = r.from ? vs[0]! : num("i32", 0);
       let hi = vs.at(-1)!;
-      if (r.through) hi = bin("add", hi, num("i32", 1));
-      void at;
+      if (r.through) {
+        // The end is one further, and past the last whole number there's nothing.
+        if (hi.op === "const" && hi.v === MOST) err(`This counts past the end of the whole numbers: ${MOST} is the last one there is.`, r.to, "Stop one earlier.");
+        if (rangeOf(hi)[1] === MOST) emit({ k: "check", c: bin("ne", hi, num("i32", MOST)), why: "size", line: lineOf(r.to) });
+        hi = bin("add", hi, num("i32", 1));
+      }
       return [keep(lo, "from"), keep(hi, "to")];
     };
     const counter = (name: string, id: number, lo: Ex, hi: Ex, at: Span) => declare(name, mk("i32", get(id, "i32"), PLAIN, { range: [rangeOf(lo)[0], Math.max(rangeOf(lo)[0], rangeOf(hi)[1] - 1)] }), at, { lane: true });
@@ -840,14 +860,13 @@ export function check(items: Item[], source: string, errors: StormyError[]): { p
         if (place.there) err("This radial can be missing, so there may be nowhere to write.", target, "Settle it first: `let q = v.next[r] else skip`.");
         const mark = out.length;
         let v = expr(s.value);
-        // The place was worked out first: keep it if the value called something.
-        if (calls(out.slice(mark)) && readsMemory(place.i)) {
-          const id = local("i32", "place");
-          out.splice(mark, 0, { k: "set", id, e: place.i });
-          place.i = get(id, "i32");
+        // The place and what was in it come first, whatever the value does.
+        if (s.op) {
+          const old = sure(element(a, place.i), target);
+          v = operate(s.op, { ...old, e: early(mark, old.e, "before") }, sure(v, s.value), { ...span(s), a: target, b: s.value });
         }
-        if (s.op) v = operate(s.op, sure(element(a, place.i), target), sure(v, s.value), { ...span(s), a: target, b: s.value });
-        return emit({ k: "store", elem: a.elem, ref: a.ref, i: place.i, e: stored(a, v, s.value), at: span(s) });
+        const e = stored(a, v, s.value);
+        return emit({ k: "store", elem: a.elem, ref: early(mark, a.ref, "to"), i: early(mark, place.i, "place"), e, at: span(s) });
       }
       const name = (s.target as Expr & { k: "name" }).name;
       const sym = find(name) ?? err(`Stormy doesn't know \`${name}\`.`, s.target, `Make it first: \`var ${name} = ...\`.`);
@@ -973,12 +992,12 @@ export function check(items: Item[], source: string, errors: StormyError[]): { p
           return emit({ k: "loop", label: l.label, body });
         }
         case "for": {
-          const [lo, hi] = rangeEnds(s.range, s);
+          const [lo, hi] = rangeEnds(s.range);
           let by = 1;
           if (s.step) {
             const v = eval1(s.step);
             if (v.e.op !== "const" || !whole(v.t) || v.e.v < 1) err("The step of a `for` is a whole number written out, 1 or more.", s.step, "Use `while` for anything else.");
-            by = v.e.v;
+            by = to(v, "i32", s.step).e.v;
           }
           const l: Loop = { label: label(), next: label(), each: false };
           const id = local("i32", s.name);
@@ -992,7 +1011,7 @@ export function check(items: Item[], source: string, errors: StormyError[]): { p
         }
         case "each": {
           if (lanes) err("An `each` loop can't hold another one.", s, "Use `for` for the inner or the outer one.");
-          const [lo, hi] = rangeEnds(s.range, s);
+          const [lo, hi] = rangeEnds(s.range);
           const l: Loop = { label: -1, next: label(), each: true };
           const id = local("i32", s.name);
           loops.push(l);
@@ -1027,7 +1046,7 @@ export function check(items: Item[], source: string, errors: StormyError[]): { p
       const n = keep(to(eval1(e.count), "i32", e.count).e, `${s.names[0]!.name}_size`);
       const id = local("ref", s.names[0]!.name);
       emit({ k: "new", id, elem, count: n, line: lineOf(e) });
-      declare(s.names[0]!.name, { kind: "array", shape: "list", elem, unit: e.elem.unit, maybe: e.elem.maybe, ref: get(id, "ref"), dims: [n], links: [], roots: [`${s.names[0]!.name}#${id}`], writable: true, present: null }, s.names[0]!);
+      declare(s.names[0]!.name, { kind: "array", shape: "list", elem, unit: e.elem.unit, maybe: e.elem.maybe, ref: get(id, "ref"), dims: [n], links: [], roots: [`${s.names[0]!.name}#${id}`], linkRoots: [], writable: true, present: null }, s.names[0]!);
       if (e.elem.maybe) emit({ k: "fill", elem, ref: get(id, "ref"), n, e: elem === "f32" ? num("f32", NaN) : missingOf(LOADS[elem] as Num) });
     };
 
@@ -1063,7 +1082,7 @@ export function check(items: Item[], source: string, errors: StormyError[]): { p
     });
   const init = context(INIT_NAME, []);
   const global = (name: string, s: Partial<Sym>, val: Val, at: Span) => {
-    if (globals.has(name)) err(`There's already a \`${name}\`.`, at, "Pick another name.");
+    if (globals.has(name) || fns.has(name)) err(`There's already a ${fns.has(name) ? "function called " : ""}\`${name}\`.`, at, "Pick another name.");
     globals.set(name, { name, val, changes: false, id: -1, state: "", isSum: false, lane: false, ...s });
   };
   for (const [name, v] of [["pi", Math.PI], ["infinity", Infinity]] as const) globals.set(name, { name, val: mk("f64", num("f64", v), PLAIN, { lit: true }), changes: false, id: -1, state: "", isSum: false, lane: false });
@@ -1089,7 +1108,7 @@ export function check(items: Item[], source: string, errors: StormyError[]): { p
       const elem = elemType(it.type);
       const n = it.values ? it.values.length : known(it.count!, null, it.name).e.v;
       if (n < 1 || n > 1 << 20) err("A table holds from 1 to about a million numbers.", it.count ?? it);
-      const array: ArrayVal = { kind: "array", shape: "list", elem, unit: it.type.unit, maybe: it.type.maybe, ref: ex("table", "ref", [], 0, it.name), dims: [num("i32", n)], links: [], roots: [it.name], writable: false, present: null };
+      const array: ArrayVal = { kind: "array", shape: "list", elem, unit: it.type.unit, maybe: it.type.maybe, ref: ex("table", "ref", [], 0, it.name), dims: [num("i32", n)], links: [], roots: [it.name], linkRoots: [], writable: false, present: null };
       program.tables.push({ name: it.name, elem, count: n });
       if (it.values)
         it.values.forEach((v, i) => {
@@ -1130,10 +1149,11 @@ export function check(items: Item[], source: string, errors: StormyError[]): { p
 
 const INIT_NAME = ir.INIT;
 
-const calls = (body: St[]): boolean => {
+/** Whether these steps can change what a value before them read. */
+const changesMemory = (body: St[]): boolean => {
   let found = false;
   ir.walk(body, (s) => {
-    if (s.k === "call") found = true;
+    if (s.k === "call" || s.k === "tofront") found = true;
   });
   return found;
 };

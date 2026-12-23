@@ -4,8 +4,9 @@
  * typed arrays, with the same answers bit for bit, sums in lanes included.
  */
 import type { Elem } from "./ast";
-import { bin, ex as make, get, INIT, isFloat, keyOf, mapEx, num, sel, sizeOf, walk, withBodies, withExprs, bodiesOf, exprsOf, type Ex, type FnIR, type ModuleIR, type St } from "./ir";
+import { bin, get, INIT, isFloat, mapEx, num, sizeOf, walk, withBodies, withExprs, bodiesOf, exprsOf, type Ex, type FnIR, type ModuleIR, type St } from "./ir";
 import { finish } from "./optimize";
+import { splitRefs } from "./rows";
 
 export const ARRAYS: Record<Elem, string> = { u8: "Uint8Array", i8: "Int8Array", u16: "Uint16Array", i16: "Int16Array", i32: "Int32Array", u32: "Uint32Array", f32: "Float32Array", f64: "Float64Array" };
 /** Largest array a program can make, in elements times bytes. */
@@ -15,41 +16,10 @@ const UNROLL = 600;
 
 const RESERVED = new Set("break case catch class const continue debugger default delete do else enum export extends false finally for function if import in instanceof new null return super switch this throw true try typeof var void while with let static yield await async of Math undefined NaN Infinity arguments eval".split(" "));
 
-/**
- * A piece of an array as the whole array and how far in it starts, because
- * making a `subarray` for each row would cost more than the row's own work.
- */
-function splitRefs(f: FnIR) {
-  const starts = new Map<number, number>();
-  f.locals.slice().forEach((l, id) => {
-    if (l.t === "ref" && !f.params.includes(id)) starts.set(id, f.locals.push({ t: "i32", name: `${l.name}_at` }) - 1);
-  });
-  const zero = num("i32", 0);
-  const whole = (e: Ex): Ex => {
-    if (e.op === "part") return whole(e.a[0]!);
-    if (e.op !== "sel") return e;
-    const [a, b] = [whole(e.a[1]!), whole(e.a[2]!)];
-    return keyOf(a) === keyOf(b) ? a : { ...e, a: [e.a[0]!, a, b] };
-  };
-  const start = (e: Ex): Ex => (e.op === "part" ? bin("add", start(e.a[0]!), e.a[1]!) : e.op === "sel" ? sel(e.a[0]!, start(e.a[1]!), start(e.a[2]!)) : e.op === "get" && starts.has(e.v) ? get(starts.get(e.v)!, "i32") : zero);
-  const loads = (e: Ex) => mapEx(e, (x) => (x.op === "load" ? { ...x, a: [whole(x.a[0]!), bin("add", start(x.a[0]!), x.a[1]!)] } : x));
-  const visit = (body: St[]): St[] =>
-    body.flatMap((raw): St[] => {
-      const s = withBodies(withExprs(raw, loads), visit);
-      if (s.k === "set" && f.locals[s.id]!.t === "ref") return [{ ...s, e: whole(s.e) }, { k: "set", id: starts.get(s.id)!, e: start(s.e) }];
-      if (s.k === "new") return [s, { k: "set", id: starts.get(s.id)!, e: zero }];
-      if (s.k === "store") return [{ ...s, ref: whole(s.ref), i: bin("add", start(s.ref), s.i) }];
-      if (s.k === "tofront") return [{ ...s, ref: whole(s.ref), from: bin("add", start(s.ref), s.from), i: bin("add", start(s.ref), s.i) }];
-      if (s.k === "call" || s.k === "fill" || s.k === "copy") return [withExprs(s, (e) => (e.t !== "ref" ? e : make("part", "ref", [whole(e), start(e)], 0, e.s)))];
-      return [s];
-    });
-  f.body = visit(f.body);
-}
-
 export function printJs(source: ModuleIR): string {
   const program = { ...source, fns: new Map([...source.fns].map(([name, f]) => [name, { ...f, locals: f.locals.map((l) => ({ ...l })) }])) };
   for (const f of program.fns.values()) {
-    splitRefs(f);
+    f.body = splitRefs(f, f.body, f.locals.flatMap((l, id) => (l.t === "ref" && !f.params.includes(id) ? [id] : [])));
     finish(f);
   }
   const lines: string[] = ['"use strict";', "const { i32: $i32, u32: $u32, nearest: $nearest, copysign: $copysign, bits: $bits, fromBits: $fromBits, stop: $stop, fail: $fail } = $;"];
@@ -270,8 +240,10 @@ export const foldPiles = <T>(p: T[], add: (x: T, y: T) => T): T[] => p.slice(0, 
 /** The same steps for the round `k` further on. */
 function shift(body: St[], id: number, k: number): St[] {
   if (!k) return body;
-  const f = (e: Ex) => (e.op === "get" && e.v === id ? bin("add", e, num("i32", k)) : e);
-  return body.map((s) => withBodies(withExprs(s, (e) => mapEx(e, f)), (b) => shift(b, id, k)));
+  // In two goes: i - 1 becomes i again on the way (k is 1), and that one stays.
+  const away = (e: Ex) => (e.op === "get" && e.v === id ? bin("add", { ...e, v: -1 }, num("i32", k)) : e);
+  const back = (e: Ex) => (e.op === "get" && e.v === -1 ? { ...e, v: id } : e);
+  return body.map((s) => withBodies(withExprs(s, (e) => mapEx(mapEx(e, away), back)), (b) => shift(b, id, k)));
 }
 
 function jumpsTo(body: readonly St[], label: number): boolean {

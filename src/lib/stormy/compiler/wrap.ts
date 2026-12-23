@@ -37,6 +37,8 @@ function declare(s: Signature): string {
 
 export function wrap(name: string, source: string): string {
   const c = compile(source, { file: `${name}.stormy` });
+  // The app would quietly run the slower JavaScript instead.
+  if (!WebAssembly.validate(c.wasm)) throw new Error(`${name}.stormy: the compiler made WebAssembly that no browser takes.`);
   const type = camel(`-${name}`);
   const body = c.js.split("\n").slice(1).map((l) => (l ? `    ${l}` : l)).join("\n");
   return `// Made by \`npm run stormy\` from ${name}.stormy. Change that file, not this one.

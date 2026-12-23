@@ -6,6 +6,7 @@
 import { StormyError, type Span } from "./errors";
 import { bin, bodiesOf, exprsOf, keyOf, num, walk, walkEx, writes, type Ex, type FnIR, type St } from "./ir";
 import { linear } from "./optimize";
+import { rowsIn, whole } from "./rows";
 
 /** The arrays a reference can point into, and how far in when there's only one. */
 export function rootOf(ref: Ex, defs: ReadonlyMap<number, Ex>): { roots: string[]; offset: Ex | null } {
@@ -80,12 +81,14 @@ function one(loop: St & { k: "each" }, counts: ReadonlyMap<number, number>, defs
     write: boolean;
   }
   const uses: Use[] = [];
+  const rows = rowsIn(loop.body, defs);
   const look = (body: St[]) => {
     for (const s of body) {
       if (s.k === "call") throw new StormyError("An `each` loop can't call this.", s.at);
       if (s.k === "tofront") throw new StormyError("`tofront` can't run inside an `each` loop.", loop.at, "Each round changes the list for the next one, so this takes a `for`.");
       if (s.k === "fill" || s.k === "copy") throw new StormyError("`fill` and `copy` can't run inside an `each` loop.", loop.at, "Write the elements one by one: `out[i] = ...`.");
       for (const e of exprsOf(s)) walkEx(e, (x) => {
+        if (x.op === "sel" && x.t === "ref" && differs(x.a[0]!) && keyOf(whole(x.a[1]!, rows)) !== keyOf(whole(x.a[2]!, rows))) throw new StormyError("This `each` loop reads another array in some rounds than in others.", (s.k === "store" && s.at) || loop.at, "Read a value from each of them and pick one, or use a plain `for`.");
         if (x.op === "load") uses.push({ ref: x.a[0]!, i: x.a[1]!, at: loop.at, write: false });
         if (x.op === "math" && differs(x)) throw new StormyError(`\`${x.s === "fmod" ? "%" : x.s}\` has no form that works on several numbers at a time.`, x.at ?? loop.at, x.s === "fmod" ? "Bring the numbers into range with `if` or `floor` instead, or use a plain `for`." : "Work it out before the loop when it's the same for every round (once per radial, say), or use a plain `for`.");
       });

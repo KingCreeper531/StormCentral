@@ -61,7 +61,7 @@ function copyOf(f: FnIR, callee: FnIR, call: St & { k: "call" }): St[] {
     body.flatMap((x): St[] => {
       const s = withBodies(withExprs(x, (e) => mapEx(e, fix)), copy);
       switch (s.k) {
-        case "set": case "reduce": case "sumnew": case "sumadd": case "new": return [{ ...s, id: id(s.id) }];
+        case "set": case "reduce": case "sumnew": case "sumadd": case "new": case "tofront": return [{ ...s, id: id(s.id) }];
         case "for": return [{ ...s, id: id(s.id), label: label(s.label), next: label(s.next) }];
         case "each": return [{ ...s, id: id(s.id), next: label(s.next) }];
         case "block": case "break": case "loop": return [{ ...s, label: label(s.label) }];
@@ -70,7 +70,10 @@ function copyOf(f: FnIR, callee: FnIR, call: St & { k: "call" }): St[] {
         default: return [s];
       }
     });
-  return [...call.args.map((e, i): St => ({ k: "set", id: id(callee.params[i]!), e })), { k: "block", label: out, body: copy(callee.body) }];
+  // A `return` in a loop comes at another time for each lane of an `each`, so the answer has a value before.
+  const inLoop = (body: readonly St[], loop: boolean): boolean => body.some((s) => (s.k === "return" && loop) || bodiesOf(s).some((b) => inLoop(b, loop || s.k === "loop" || s.k === "for")));
+  const before = inLoop(callee.body, false) ? call.rets.map((r): St => ({ k: "set", id: r, e: num(f.locals[r]!.t, 0) })) : [];
+  return [...before, ...call.args.map((e, i): St => ({ k: "set", id: id(callee.params[i]!), e })), { k: "block", label: out, body: copy(callee.body) }];
 }
 
 // ── Shape ───────────────────────────────────────────────────────────────────

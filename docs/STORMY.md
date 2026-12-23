@@ -71,7 +71,7 @@ A program is a list of functions, constants, tables, states and units. Each stat
 
 Reading an `f32` from an array gives an `f64`, as in JavaScript, so the math is the same as in TypeScript. `f32(x)` asks for 32-bit math.
 
-A whole number becomes a decimal by itself. The other way needs a word: `i32(x)` cuts the decimals off, after `floor(x)`, `round(x)` or as it is. `/` always gives a decimal, `//` divides whole numbers, `%` is the rest. Numbers can be written as `1_000`, `0xff`, `1e-9`.
+A whole number becomes a decimal by itself. The other way needs a word: `i32(x)` cuts the decimals off, after `floor(x)`, `round(x)` or as it is. `/` always gives a decimal, `//` divides whole numbers, `%` is the rest. Numbers can be written as `1_000`, `0xff`, `1e-9`. One that's too big for an `i32` can't become one by accident: `i32(0xffffffff)` takes its bits, which is -1.
 
 `i32` and `u32` don't mix. Bits (`&` `|` `^` `~` `<<` `>>`) bind tighter than comparisons, so `x & 4 == 4` means what it looks like. `>>` keeps the sign of an `i32` and brings zeros into a `u32`.
 
@@ -212,6 +212,7 @@ The compiler checks the promise:
 
 - A round may write only places of its own, like `out[i]` or `out[4 * i + 1]`.
 - It can't `stop` or `return`, but it can `skip`. `if`, small functions and inner `for` loops all work. An inner loop needs the same range in every round.
+- All rounds read from the same arrays. `let row = v[v.next[r]] else skip` is fine, a row of `v` for some rounds and another array for the rest isn't.
 - Decimals are added up in a `sum`. The order of adding changes the last digits of a decimal, so a `sum` has a fixed order that both outputs follow: round `i` goes into pile `i % 8`, and at the end the piles are added up half by half. `sum total by 4` (or 16) picks another number of piles. It's not the order of a plain loop, so check what it does to an answer that has to stay the same.
 - Whole numbers can be counted with `+=`, and `x = min(x, ...)`, `max`, `and`, `or` work too.
 
@@ -238,6 +239,7 @@ A program that reaches outside an array stops with a `StormyStop` that names the
 | `compiler/check.ts`, `units.ts` | kinds, units, missing numbers; the tree to simple steps |
 | `compiler/each.ts` | proves that the rounds of an `each` don't meet |
 | `compiler/optimize.ts` | small functions written out, checks and math moved in front of loops, nothing worked out twice |
+| `compiler/rows.ts` | rows and parts of arrays as places in the whole array |
 | `compiler/lanes.ts` | `each` loops to SIMD, with a mask for the rounds that don't take part |
 | `compiler/wasm.ts`, `js.ts` | the two outputs |
 | `compiler/wrap.ts` | the TypeScript file |

@@ -258,6 +258,12 @@ export function asF32(e: Ex): Ex | null {
   return null;
 }
 
+/** Whether `x` is exactly 2, 4, 8, 0.5 and so on (its logarithm is rounded, so that alone can't tell). */
+function isPowerOf2(x: number): boolean {
+  const k = Math.round(Math.log2(x));
+  return Math.abs(k) < 100 && 2 ** k === x;
+}
+
 /** One step of tidying: known numbers worked out, and shapes that have a shorter form with the very same answer. */
 export function simplify(e: Ex): Ex {
   const [a, b, c] = e.a as [Ex, Ex, Ex];
@@ -294,8 +300,13 @@ export function simplify(e: Ex): Ex {
       break;
     case "div":
       if (isNum(b, 1)) return a;
+      // The lowest i32 has no opposite: it stays as it is, in both outputs.
+      if (e.t === "i32" && isNum(b, -1)) return un("neg", a);
       // Halving is exact, and so is multiplying by the exact inverse.
-      if (!whole && isConst(b) && Number.isInteger(Math.log2(Math.abs(b.v))) && Math.abs(Math.log2(Math.abs(b.v))) < 100) return simplify(ex("mul", e.t, [a, num(e.t, 1 / b.v)]));
+      if (!whole && isConst(b) && isPowerOf2(Math.abs(b.v))) return simplify(ex("mul", e.t, [a, num(e.t, 1 / b.v)]));
+      break;
+    case "rem":
+      if (e.t === "i32" && isNum(b, -1)) return num("i32", 0);
       break;
     case "shl":
     case "shr":

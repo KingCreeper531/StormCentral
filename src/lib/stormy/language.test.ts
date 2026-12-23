@@ -56,6 +56,18 @@ describe("numbers", () => {
     expect(value("i32", "return i8(x0)", 200)).toBe(-56);
     expect(value("i32", "return i16(x0)", 40000)).toBe(-25536);
   });
+  it("don't take a written number that's too big for them", () => {
+    for (const body of ["return i < 4000000000", "let x: i32 = 3000000000\n  return x > 0", "let x: i32 = 0xffffffff\n  return min(x, 5) > 0", "return i & 0x80000000 != 0", "for k in 0..3000000000 { if k == i { return true } }\n  return false", "for k in 0..9 by 3000000000 { if k == i { return true } }\n  return false"])
+      expect(complaint(`export fn f(i: i32) -> bool {\n  ${body}\n}`)).toContain("too big for an i32");
+    // Decimals and u32s have room, and `i32(...)` takes the bits.
+    expect(value("bool", "return x0 / 1 < 4000000000", 5)).toBe(true);
+    expect(value("i32", "return i32(0xffffffff)", 0)).toBe(-1);
+    expect(value("i32", "return max(x0, -2147483648)", -2147483648)).toBe(-2147483648);
+    expect(agree("export fn f(u: u32) -> bool { return u < 4000000000 }", (p) => p.f!(3999999999))).toBe(true);
+  });
+  it("divides by numbers close to a power of two like any other", () => {
+    for (const by of [1024.0000000000002, 0.12500000000000003, 7.999999999999999, 1024, 0.125]) for (const x of [1, 3, 5, 7, 11, 13, 1e5]) expect(decimal("f64", `return x0 / ${by}`, x)).toBe(x / by);
+  });
   it("does 32-bit decimals when asked", () => {
     expect(decimal("f64", "return f32(x0) * f32(x1)", 0.1, 0.7)).toBe(Math.fround(Math.fround(0.1) * Math.fround(0.7)));
     expect(decimal("u32", "return f32bits(f32(x0))", -1.5)).toBe(0xbfc00000);
@@ -133,6 +145,28 @@ describe("arrays", () => {
     const rows = "export fn f(g: grid[f32], y: i32, x: i32) -> f64 { return g[y, x] }";
     expect(() => agree(rows, (p) => p.f!({ data: new Float32Array(12), rows: 3, cols: 4 }, 0, 4))).toThrow("outside the array");
   });
+  it("aren't given twice to a function that writes one, a sweep's own links included", () => {
+    const program = (call: string) => `fn link(v: sweep[f32], out n: [i32?]) {
+  for i in 1..n.length { n[i] = v.next[i - 1] }
+}
+fn list(next: [i32?], out n: [i32?]) {
+  for i in 1..n.length { n[i] = next[i - 1] }
+}
+fn row(d: [f32], out n: [i32?]) {
+  for i in 0..n.length { n[i] = i32(d[0]) }
+}
+fn itself(out v: sweep[i32?]) {
+  for i in 1..v.radials { v[i, 0] = v.next[i - 1] }
+}
+export fn f(d: [f32], out nx: [i32?], out pv: [i32?], out more: [i32?]) {
+  let s = sweep(d, nx.length, 1, nx, pv)
+  ${call}
+}`;
+    for (const call of ["link(s, nx)", "link(s, pv)", "list(s.next, nx)", "list(s.prev, pv)"]) expect(complaint(program(call)), call).toContain("can't get the same array twice");
+    expect(complaint(program("let own = sweep(nx, nx.length, 1, nx, pv)\n  itself(own)"))).toContain("can't get the same array twice");
+    // The numbers of a sweep are not its links.
+    for (const call of ["link(s, more)", "list(s.prev, nx)", "row(s[1], nx)", "let own = sweep(more, nx.length, 1, nx, pv)\n  itself(own)"]) expect(complaint(program(call)), call).toBe("");
+  });
   it("only change when they're marked `out`", () => {
     expect(inside("a[0] = 1.0")).toContain("only for reading");
     expect(complaint("fn g(out x: [f32], y: [f32]) { x[0] = y[0] }\nexport fn f(out a: [f32]) { g(a, a[1..2]) }")).toContain("can't get the same array twice");
@@ -193,6 +227,11 @@ describe("steps", () => {
   it("counts in big steps without running over", () => {
     expect(agree("export fn f() -> i32 {\n var n = 0\n for i in 0..2147483647 by 1073741823 { n += 1 }\n return n\n}", (p) => p.f!())).toBe(3);
   });
+  it("doesn't count past the largest whole number", () => {
+    expect(inside("for k in 0..=2147483647 { if k == i { stop } }")).toContain("2147483647 is the last one there is");
+    expect(agree("export fn f(n: i32) -> i32 {\n  var c = 0\n  for k in 2147483640..=n { c += 1 }\n  return c\n}", (p) => p.f!(2147483646))).toBe(7);
+    expect(() => agree("export fn f(n: i32) -> i32 {\n  var c = 0\n  for k in 2147483640..=n { c += 1 }\n  return c\n}", (p) => p.f!(2147483647))).toThrow("line 3: this size doesn't fit");
+  });
   it("calls itself", () => {
     expect(agree("fn fib(n: i32) -> i32 {\n if n < 2 { return n }\n return fib(n - 1) + fib(n - 2)\n}\nexport fn f(n: i32) -> i32 { return fib(n) }", (p) => p.f!(17))).toBe(1597);
   });
@@ -200,9 +239,18 @@ describe("steps", () => {
     const f = "state n = 1\nfn next() -> i32 {\n n = n * 2\n return n\n}\nexport fn f(out a: [i32]) -> i32 {\n a[n] = n + next() + n\n return a[1] * 100 + n\n}";
     expect(agree(f, (p) => [p.f!(new Int32Array(9)), p.f!(new Int32Array(9))])).toEqual([1 + 2 + 2 === 5 ? 502 : 0, 4]);
   });
+  it("keeps the order when a value is read before the list changes", () => {
+    const list = () => Uint8Array.of(1, 2, 3, 4, 5);
+    expect(agree("export fn f(out l: [u8]) -> i32 { return l[0] * 100 + tofront(l, 3) }", (p) => p.f!(list()))).toBe(104);
+    const add = "fn up(out l: [i32]) -> i32 {\n  l[0] += 10\n  return 100\n}\nexport fn f(out l: [i32]) { l[0] += up(l) }";
+    expect(agree(add, (p) => { const l = Int32Array.of(1, 2); p.f!(l); return Array.from(l); })).toEqual([101, 2]);
+  });
   it("needs an answer on every way out", () => {
     expect(complaint("export fn f(a: i32) -> i32 { if a > 0 { return 1 } }")).toContain("without giving anything back");
     expect(complaint("export fn f(a: i32) -> i32 { loop { if a > 0 { return 1 } } }")).toBe("");
+  });
+  it("has one meaning for each name", () => {
+    for (const made of ["state x: i32 = 0", "const x = 5", "table x[k in 4]: i32 = k"]) expect(complaint(`${made}\nfn x() -> i32 { return 3 }\nexport fn f() -> i32 { return x() }`), made).toContain("There's already a function called `x`");
   });
   it("gives up with its own words", () => {
     expect(() => agree('export fn f(n: i32) -> i32 {\n if n > 3 { fail "bzip2: unexpected end of data" }\n return n\n}', (p) => p.f!(4))).toThrow(/^Error: bzip2: unexpected end of data$/);
@@ -355,6 +403,89 @@ describe("each", () => {
 export fn f(a: [f32], out o: [f32]) { each i in 0..a.length { o[i] = grade(a[i]) } }`;
     const a = Float32Array.from({ length: 19 }, (_, i) => (i - 4) * 1.5);
     expect(agree(f, (p) => { const o = new Float32Array(19); p.f!(a, o); return Array.from(o); })).toEqual(Array.from(a, (x) => (x < 0 ? -1 : x > 10 ? 10 : Math.fround(x * x))));
+  });
+  it("takes rows and parts that move with the loop", () => {
+    const grid = () => ({ data: Float32Array.from({ length: 34 }, (_, i) => i + 1), rows: 17, cols: 2 });
+    const go = (source: string, n: number, ...given: unknown[]) => agree(source, (p) => {
+      const b = new Float32Array(n);
+      p.f!(...given, b);
+      return Array.from(b);
+    });
+    const every = (n: number, f: (i: number) => number) => Array.from({ length: n }, (_, i) => f(i));
+    expect(go("export fn f(g: grid[f32], out b: [f32]) {\n  each i in 0..g.rows {\n    let row = g[i]\n    b[i] = row[1]\n  }\n}", 17, grid())).toEqual(every(17, (i) => 2 * i + 2));
+    expect(go("export fn f(g: grid[f32], out b: [f32]) {\n  each i in 0..g.rows { b[i] = g[i][1] }\n}", 17, grid())).toEqual(every(17, (i) => 2 * i + 2));
+    expect(go("export fn f(a: [f32], out b: [f32]) {\n  each i in 0..b.length {\n    let p = a[i..i + 3]\n    b[i] = p[2]\n  }\n}", 13, grid().data)).toEqual(every(13, (i) => i + 3));
+    const at = Int32Array.of(2, 0, 1, 16, 0, 7, 9, 9, 3);
+    expect(go("export fn f(g: grid[f32], at: [i32], out b: [f32]) {\n  each i in 0..at.length { b[i] = g[at[i]][1] }\n}", 9, grid(), at)).toEqual(Array.from(at, (r) => 2 * r + 2));
+    // A small function that gets a row, and the row beside a radial, or none.
+    const best = "fn best(row: [f32], from: i32) -> f64 {\n  var m = 0.0\n  for k in 0..2 { m = max(m, row[from + k]) }\n  return m\n}\nexport fn f(g: grid[f32], out b: [f32]) {\n  each i in 0..g.rows { b[i] = best(g[i], 0) }\n}";
+    expect(go(best, 17, grid())).toEqual(every(17, (i) => 2 * i + 2));
+    const around = { data: grid().data, radials: 17, gates: 2, next: Int32Array.from({ length: 17 }, (_, i) => (i === 4 ? -1 : (i + 1) % 17)), prev: new Int32Array(17) };
+    expect(go("export fn f(v: sweep[f32 mps?], out b: [f32]) {\n  each r in 0..v.radials {\n    let after = v[v.next[r]] else skip\n    let x = after[1] else skip\n    b[r] = x as number\n  }\n}", 17, around)).toEqual(every(17, (i) => (i === 4 ? 0 : 2 * ((i + 1) % 17) + 2)));
+    // Written to as well, where the rounds surely stay apart.
+    const rows = "export fn f(out a: [f32], n: i32, b: [f32]) {\n  let g = grid(a, n, 4)\n  each i in 0..g.rows {\n    let row = g[i]\n    row[2] = b[i]\n  }\n}";
+    expect(agree(rows, (p) => { const a = new Float32Array(36); p.f!(a, 9, grid().data); return Array.from(a); })).toEqual(every(36, (i) => (i % 4 === 2 ? (i - 2) / 4 + 1 : 0)));
+  });
+  it("doesn't switch between arrays from round to round", () => {
+    const source = "export fn f(a: [f32], c: [f32?], v: sweep[f32], out b: [f32]) {\n  each r in 0..v.radials {\n    let x = v[v.next[r]] else a\n    b[r] = x[0]\n  }\n}";
+    expect(complaint(source)).toContain("reads another array in some rounds than in others");
+  });
+  it("adds up neighbors, the same everywhere", () => {
+    const a = Float32Array.from({ length: 21 }, (_, i) => i + 1);
+    const sum = (from: number, by: number, f: (i: number) => string) => agree(`export fn f(a: [f32]) -> f64 {\n  sum s: f64 by ${by}\n  each i in ${from}..a.length { s += ${f(0)} }\n  return s\n}`, (p) => p.f!(a));
+    expect(sum(1, 4, () => "a[i] * a[i - 1]")).toBe(3080);
+    expect(sum(3, 8, () => "abs(a[i] - a[i - 3])")).toBe(54);
+    expect(sum(5, 16, () => "a[i - 5] + 2.0 * a[i - 1] - a[i - 2]")).toBe(a.slice(5).reduce((n, _, k) => n + a[k]! + 2 * a[k + 4]! - a[k + 3]!, 0));
+  });
+  it("decides once what an `if` does, also when it changes what it asked", () => {
+    const a = Float32Array.of(1, -1, 2, -2, 3, -3, 4, -4, 5);
+    const go = (body: string) => agree(`export fn f(a: [f32], out b: [i32]) {\n  each i in 0..a.length {\n    var on = a[i] > 0.0\n${body}\n  }\n}`, (p) => {
+      const b = new Int32Array(9);
+      p.f!(a, b);
+      return Array.from(b);
+    });
+    expect(go("    if on {\n      on = false\n      b[i] = 1\n    }")).toEqual([1, 0, 1, 0, 1, 0, 1, 0, 1]);
+    expect(go("    if on {\n      on = false\n      b[i] = 1\n    } else { b[i] = 2 }")).toEqual([1, 2, 1, 2, 1, 2, 1, 2, 1]);
+    expect(go("    if on {\n      on = i > 3\n      b[i] = 1\n    } else {\n      on = true\n      b[i] = 2\n    }\n    if on { b[i] += 10 }")).toEqual([1, 12, 1, 12, 11, 12, 11, 12, 11]);
+    expect(go("    var n = 0\n    while on {\n      n += 1\n      on = f64(n) < a[i]\n    }\n    b[i] = n")).toEqual([1, 0, 2, 0, 3, 0, 4, 0, 5]);
+  });
+  it("remembers which rounds gave their answer inside a loop", () => {
+    const a = Int32Array.from({ length: 40 }, (_, i) => (i % 3 === 2 ? 9 : i % 7));
+    const go = (fn: string) => agree(`${fn}\nexport fn f(a: [i32], out b: [i32]) {\n  each i in 0..b.length { b[i] = find(a, i) }\n}`, (p) => {
+      const b = new Int32Array(17);
+      p.f!(a, b);
+      return Array.from(b);
+    });
+    const plain = (f: (i: number) => number) => Array.from({ length: 17 }, (_, i) => f(i));
+    const first = (i: number) => { for (let j = 0; j < 8; j++) if (a[i + j]! > 5) return j; return -1; };
+    expect(go("fn find(a: [i32], i: i32) -> i32 {\n  for j in 0..8 {\n    if a[i + j] > 5 { return j }\n  }\n  return -1\n}")).toEqual(plain(first));
+    // Counts first, so that a loop that forgets still ends.
+    expect(go("fn find(a: [i32], i: i32) -> i32 {\n  var j = 0\n  loop {\n    j += 1\n    if j > 8 { return -1 }\n    if a[i + j - 1] > 5 { return j - 1 }\n  }\n}")).toEqual(plain(first));
+    // One way out, two loops deep.
+    expect(go("fn find(a: [i32], i: i32) -> i32 {\n  for k in 0..3 {\n    for j in 0..4 {\n      if a[i + 4 * k + j] == k + 2 { return 10 * k + j }\n    }\n  }\n  fail \"none\"\n}".replace("  fail \"none\"\n", "  return -1\n"))).toEqual(plain((i) => { for (let k = 0; k < 3; k++) for (let j = 0; j < 4; j++) if (a[i + 4 * k + j] === k + 2) return 10 * k + j; return -1; }));
+    // Some rounds stop the inner loop; the others return from it all at once.
+    expect(go("fn find(a: [i32], i: i32) -> i32 {\n  for j in 0..8 {\n    if a[i + j] > 5 { stop }\n    if j == 1 { return 100 }\n  }\n  return 5\n}")).toEqual(plain((i) => { for (let j = 0; j < 8; j++) { if (a[i + j]! > 5) break; if (j === 1) return 100; } return 5; }));
+  });
+  it("skips only its own round, whatever is around the `skip`", () => {
+    const source = `export fn f(on: bool, off: bool, out b: [i32]) -> i32 {
+  each i in 0..b.length {
+    if on {
+      if off { skip }
+      b[i] = 1
+    }
+    b[i] += 2
+  }
+  for i in 0..b.length { b[i] += 100 }
+  return 5
+}`;
+    for (const [on, off, want] of [[true, true, 100], [true, false, 103], [false, true, 102]] as const)
+      expect(agree(source, (p) => { const b = new Int32Array(11); return [p.f!(on, off, b), Array.from(b)]; })).toEqual([5, Array(11).fill(want)]);
+  });
+  it("divides by -1 without surprises", () => {
+    const a = Int32Array.of(-2147483648, 5, -7, 2147483647, -2147483648);
+    const go = (op: string) => agree(`export fn f(a: [i32], out b: [i32]) {\n  each i in 0..a.length { b[i] = a[i] ${op} -1 }\n}`, (p) => { const b = new Int32Array(5); p.f!(a, b); return Array.from(b); });
+    expect(go("//")).toEqual([-2147483648, -5, 7, -2147483647, -2147483648]);
+    expect(go("%")).toEqual([0, 0, 0, 0, 0]);
   });
   it("reads nothing for rounds that don't take part", () => {
     const f = `export fn f(a: [f32], b: [f32], idx: [i32], k: i32, out o: [f64]) {
@@ -517,6 +648,10 @@ describe("moving to the front", () => {
         });
         expect(got).toEqual([[...list.subarray(0, skipped), ...want], taken]);
       }
+  });
+  it("works in a small function too", () => {
+    const source = "fn front(out l: [u8], i: i32) -> i32 { return tofront(l, i) }\nexport fn f(out l: [u8]) -> (i32, i32, i32) {\n  let x = l[0] * 100\n  let y = front(l, 3)\n  return x, y, l[1] * 7\n}";
+    expect(agree(source, (p) => { const l = Uint8Array.of(1, 2, 3, 4, 5); return [p.f!(l), Array.from(l)]; })).toEqual([[100, 4, 7], [4, 1, 2, 3, 5]]);
   });
   it("stops at places outside the list", () => {
     for (const i of [4, -1]) expect(() => agree(f, (p) => p.f!(Int32Array.of(i), 1, new Uint8Array(5), new Int32Array(1)))).toThrow("line 3: outside the array");

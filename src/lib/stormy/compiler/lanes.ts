@@ -7,12 +7,13 @@
  * lane is harmless: the arena is padded at both ends (wasm.ts), and its value
  * is never used.
  */
-import { SIZE, bin, bodiesOf, cvt, ex, exprsOf, get, isComparison, isFloat, LOADS, not, num, sel, simplify, sizeOf, un, walk, walkEx, withBodies, withExprs, mapEx, type Ex, type FnIR, type St, type Ty } from "./ir";
+import { SIZE, bin, cvt, ex, exprsOf, get, isComparison, isFloat, LOADS, not, num, sel, simplify, sizeOf, un, walk, walkEx, withBodies, withExprs, writes, mapEx, type Ex, type FnIR, type St, type Ty } from "./ir";
 import type { Elem } from "./ast";
 import { definitions, variance } from "./each";
 import { StormyError } from "./errors";
 import { foldPiles } from "./js";
 import { linear } from "./optimize";
+import { rowsIn, splitRefs } from "./rows";
 
 /** Strides up to this many elements are read lane by lane at fixed distances. */
 const NEAR = 8;
@@ -57,7 +58,23 @@ function pickLanes(loop: St & { k: "each" }, differs: (e: Ex) => boolean): numbe
   return wide ? 4 : 8;
 }
 
+/** Rows that move with their `each` loop (`g[i]`), as places that move in the whole array. */
+function placeRows(f: FnIR) {
+  const { counts, defs } = definitions(f.body);
+  const visit = (body: St[]): St[] =>
+    body.map((s) => {
+      if (s.k !== "each") return withBodies(s, visit);
+      const { differs } = variance(s, counts);
+      let move = false;
+      walk(s.body, (x) => exprsOf(x).forEach((e) => walkEx(e, (y) => void (y.t === "ref" && differs(y) && (move = true)))));
+      const rows = rowsIn(s.body, defs);
+      return move ? { ...s, body: splitRefs(f, s.body, rows.keys(), rows) } : s;
+    });
+  f.body = visit(f.body);
+}
+
 export function vectorize(f: FnIR) {
+  placeRows(f);
   /** Each sum's registers. */
   const piles = new Map<number, number[]>();
   f.locals.forEach((l, id) => {
@@ -116,6 +133,8 @@ export function vectorize(f: FnIR) {
     const tailRegs = range(L / 4).map(() => fresh("v128", "tail"));
     const tail = body(s, L, { w: 32, regs: tailRegs.map((r) => get(r, "v128")) }, varying, differs, gathered);
     const out = f.labels++;
+    // A `skip` that all lanes take together ends the round, and only that.
+    const round = (steps: St[]): St => ({ k: "block", label: s.next, body: steps });
     return [
       { k: "set", id: s.id, e: s.lo },
       {
@@ -123,11 +142,11 @@ export function vectorize(f: FnIR) {
         c: bin("lt", s.lo, s.hi),
         a: [
           ...start,
-          { k: "if", c: bin("ge", left, lanes), a: [{ k: "loop", label: out, body: [...main, { k: "set", id: s.id, e: bin("add", i, num("i32", L)) }, { k: "if", c: bin("lt", left, lanes), a: [{ k: "break", label: out }], b: [] }] }], b: [] },
+          { k: "if", c: bin("ge", left, lanes), a: [{ k: "loop", label: out, body: [round(main), { k: "set", id: s.id, e: bin("add", i, num("i32", L)) }, { k: "if", c: bin("lt", left, lanes), a: [{ k: "break", label: out }], b: [] }] }], b: [] },
           {
             k: "if",
             c: bin("lt", i, s.hi),
-            a: [...tailRegs.map((id, r): St => ({ k: "set", id, e: v("i32x4.gt_s", [v("i32x4.splat", [bin("sub", s.hi, i)]), vconst(`i32x4:${range(4).map((k) => r * 4 + k).join(",")}`)]) })), ...tail],
+            a: [...tailRegs.map((id, r): St => ({ k: "set", id, e: v("i32x4.gt_s", [v("i32x4.splat", [bin("sub", s.hi, i)]), vconst(`i32x4:${range(4).map((k) => r * 4 + k).join(",")}`)]) })), round(tail)],
             b: [],
           },
           ...finish,
@@ -203,7 +222,10 @@ export function vectorize(f: FnIR) {
 
     const emit = (x: St) => void out.push(x);
     const keep = (e: Ex): Ex => {
-      if (e.op === "get" || e.op === "vconst" || e.op === "const") return e;
+      return e.op === "get" || e.op === "vconst" || e.op === "const" ? e : copy(e);
+    };
+    /** The same for a variable that's about to change. */
+    const copy = (e: Ex): Ex => {
       const id = fresh(e.t, "part");
       emit({ k: "set", id, e });
       return get(id, e.t);
@@ -342,7 +364,7 @@ export function vectorize(f: FnIR) {
         const l = a.t === "f32" && a.op === "load" ? place(a.a[1]!) : null;
         // Two f32s at a time, straight from memory.
         if (l?.k === 1) {
-          const from = keep(at(scalar(a.a[0]!), safe(first(l)), "f32"));
+          const from = keep(at(one(a.a[0]!), safe(first(l)), "f32"));
           return range(n).map((r) => v("f64x2.promote_low_f32x4", [v("v128.load64_zero", [from], r * 8)]));
         }
         const op = a.t === "f32" ? "f64x2.promote_low_f32x4" : a.t === "u32" ? "f64x2.convert_low_i32x4_u" : "f64x2.convert_low_i32x4_s";
@@ -388,10 +410,15 @@ export function vectorize(f: FnIR) {
     };
 
     // ── Memory ──
+    /** The array of a read or a write: one for all lanes, each `placeRows` has seen to that. */
+    const one = (ref: Ex): Ex => {
+      if (differs(ref)) throw new Error("Lanes in different arrays");
+      return scalar(ref);
+    };
     const load = (elem: Elem, ref: Ex, i: Ex): Ex[] => {
       const l = place(i);
       const n = regsOf(LOADS[elem], L);
-      const to = scalar(ref);
+      const to = one(ref);
       const size = SIZE[elem];
       const small = size < 4;
       const sign = elem[0] === "u" ? "u" : "s";
@@ -437,7 +464,7 @@ export function vectorize(f: FnIR) {
 
     const store = (x: St & { k: "store" }) => {
       const l = place(x.i)!;
-      const to = scalar(x.ref);
+      const to = one(x.ref);
       const size = SIZE[x.elem];
       let value = vec(x.e);
       if (l.k !== 1) {
@@ -491,13 +518,35 @@ export function vectorize(f: FnIR) {
       const here = m ? maskOf(m, 32) : null;
       return { w: 32, regs: gone.map((g, k) => keep(here ? v("v128.andnot", [here[k]!, g]) : v("v128.not", [g]))) };
     };
-    /** Whether lanes can part ways here: then a jump out of `label` takes lanes away instead of jumping. */
-    const partsWays = (list: readonly St[], label: number, split: boolean): boolean =>
-      list.some((x) => {
-        if (x.k === "break") return x.label === label && split;
-        const s2 = split || (x.k === "if" && differs(x.c));
-        return bodiesOf(x).some((b) => partsWays(b, label, s2));
-      });
+    /**
+     * Whether lanes can part ways here: then a jump out of `label` takes lanes
+     * away instead of jumping. They do inside an `if`, and also when others
+     * have left a block or loop in here early and wait at its end.
+     */
+    const partsWays = (list: readonly St[], label: number, split: boolean): boolean => {
+      let found = false;
+      const look = (steps: readonly St[], split: boolean, waiting: ReadonlySet<number>): ReadonlySet<number> => {
+        for (const x of steps) {
+          if (x.k === "break" && (split || waiting.size)) {
+            if (x.label === label) found = true;
+            else waiting = new Set(waiting).add(x.label);
+          } else if (x.k === "if") {
+            const s2 = split || differs(x.c);
+            waiting = new Set([...look(x.a, s2, waiting), ...look(x.b, s2, waiting)]);
+          } else if (x.k === "block" || x.k === "loop" || x.k === "for") {
+            // Who left a loop in one round is still away in the next.
+            for (let before = -1; before !== waiting.size; ) {
+              before = waiting.size;
+              waiting = new Set([...waiting, ...look(x.body, split, waiting)].filter((l) => x.k !== "for" || l !== x.next));
+            }
+            waiting = new Set([...waiting].filter((l) => l !== x.label));
+          }
+        }
+        return waiting;
+      };
+      look(list, split, new Set());
+      return found;
+    };
     const open = (label: number, list: readonly St[]) => {
       if (label < 0 || !partsWays(list, label, !!mask && mask !== base)) return;
       for (const id of leave(label)) emit({ k: "set", id, e: ZERO });
@@ -513,6 +562,8 @@ export function vectorize(f: FnIR) {
         }
       }
     };
+    /** The labels that lanes left for in earlier rounds of a loop: its own, and those of places around it. */
+    const goneFrom = (x: St & { k: "loop" | "for" }): number[] => [...(left.has(x.label) ? [x.label] : []), ...exits([x])];
     const step = (x: St): void => {
       switch (x.k) {
         case "set":
@@ -536,7 +587,11 @@ export function vectorize(f: FnIR) {
         case "if": {
           if (!differs(x.c)) return emit({ k: "if", c: scalar(x.c), a: within(() => run(x.a), mask, some), b: within(() => run(x.b), mask, some) });
           const w = natural(x.c);
-          const c = truth(x.c, w).map(keep);
+          // Decided once: a branch may change the very variable that was asked.
+          const asked = x.c;
+          let changes = false;
+          walk([...x.a, ...x.b], (y) => void (asked.op === "get" && writes(y).includes(asked.v) && (changes = true)));
+          const c = truth(asked, w).map(changes ? copy : keep);
           const m = mask && maskOf(mask, w);
           const side = (list: St[], yes: boolean) => {
             if (!list.length) return;
@@ -563,10 +618,10 @@ export function vectorize(f: FnIR) {
           return emit(x);
         case "loop": {
           open(x.label, x.body);
-          const parts = left.has(x.label);
+          const gone = goneFrom(x);
           const got = within(() => {
-            if (parts) {
-              mask = without(mask, [x.label]);
+            if (gone.length) {
+              mask = without(mask, gone);
               some = true;
               emit({ k: "if", c: not(anyOf(mask!.regs)), a: [{ k: "break", label: x.label }], b: [] });
             }
@@ -577,10 +632,10 @@ export function vectorize(f: FnIR) {
         case "for": {
           if (differs(x.lo) || differs(x.hi)) throw new StormyError("This inner loop runs a different number of times in each lane.", s.at, "Give it the same range in every round of the `each` loop, and `skip` what doesn't belong.");
           open(x.label, x.body);
-          const parts = left.has(x.label);
+          const gone = goneFrom(x);
           const got = within(() => {
-            if (parts) {
-              mask = without(mask, [x.label]);
+            if (gone.length) {
+              mask = without(mask, gone);
               some = true;
               emit({ k: "if", c: not(anyOf(mask!.regs)), a: [{ k: "break", label: x.label }], b: [] });
             }

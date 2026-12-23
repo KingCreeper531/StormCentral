@@ -16,7 +16,7 @@ export const nowcast = /* @__PURE__ */ program<Nowcast>({
   name: "nowcast",
   shapes: {"match":{"params":[{"name":"next","shape":"grid","num":"f32","out":false},{"name":"prev","shape":"grid","num":"f32","out":false},{"name":"x0","shape":"value","num":"i32","out":false},{"name":"y0","shape":"value","num":"i32","out":false},{"name":"bw","shape":"value","num":"i32","out":false},{"name":"bh","shape":"value","num":"i32","out":false},{"name":"search","shape":"value","num":"i32","out":false}],"returns":["f64","f64"]}},
   messages: [],
-  wasm: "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",
+  wasm: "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",
   js: ($) => {
     const { i32: $i32, u32: $u32, nearest: $nearest, copysign: $copysign, bits: $bits, fromBits: $fromBits, stop: $stop, fail: $fail } = $;
     function reset$() {  }
@@ -87,7 +87,7 @@ export const nowcast = /* @__PURE__ */ program<Nowcast>({
       return 0;
     }
     function match(next, next_rows, next_cols, prev, prev_rows, prev_cols, x0, y0, bw, bh, search) {
-      let side = 0, cost_size = 0, cost = null, best = 0, u = 0, v = 0, all = 0, count = 0, from = 0, to = 0, dy = 0, dx = 0, difference$1 = 0, difference$2 = 0, c = 0, i = 0, either = 0, left = 0, either$1 = 0, right = 0, either$2 = 0, up = 0, either$3 = 0, down = 0, refine$1 = 0, refine$2 = 0, c$1 = 0, den = 0, c$2 = 0, den$1 = 0, still = 0, still$1 = 0, still$2 = 0, once = 0, once$1 = 0, once$2 = 0, once$3 = 0, once$4 = 0, once$5 = 0, still$3 = null, still$4 = null;
+      let side = 0, cost_size = 0, cost = null, best = 0, u = 0, v = 0, all = 0, count = 0, from = 0, to = 0, dy = 0, dx = 0, difference$1 = 0, difference$2 = 0, c = 0, i = 0, either = 0, left = 0, either$1 = 0, right = 0, either$2 = 0, up = 0, either$3 = 0, down = 0, refine$1 = 0, refine$2 = 0, c$1 = 0, den = 0, c$2 = 0, den$1 = 0, still = 0, still$1 = 0, still$2 = 0, once = false, once$1 = 0, once$2 = 0, once$3 = 0, once$4 = 0, once$5 = 0, once$6 = 0, still$4 = null, still$5 = null;
       side = (Math.imul(search, 2) + 1 | 0);
       cost_size = Math.imul(side, side);
       if (!(cost_size >= 0 && cost_size * Float64Array.BYTES_PER_ELEMENT <= 1073741824)) throw $stop("size", 42);
@@ -98,22 +98,25 @@ export const nowcast = /* @__PURE__ */ program<Nowcast>({
       v = 0;
       all = 0;
       count = 0;
+      once = (search !== 2147483647);
+      if (!once) throw $stop("size", 48);
       from = (-search | 0);
       to = (search + 1 | 0);
       still = (Math.imul(bw, bh) * 0.5);
-      still$3 = next;
-      still$4 = prev;
+      if (!((from >= to) || once)) throw $stop("size", 49);
+      still$4 = next;
+      still$5 = prev;
       for (dy = from; dy < to; dy += 1) {
         still$1 = (Math.imul((dy + search | 0), side) + search | 0);
         still$2 = Math.imul(dy, dy);
         for (dx = from; dx < to; dx += 1) {
-          [difference$1, difference$2] = difference(still$3, next_rows, next_cols, still$4, prev_rows, prev_cols, x0, y0, bw, bh, dx, dy);
-          once = difference$2;
-          if (!(once < still)) {
-            c = (difference$1 / once);
-            once$1 = (dx + still$1 | 0);
-            if (!(once$1 >>> 0 < cost_size)) throw $stop("place", 54);
-            cost[once$1] = c;
+          [difference$1, difference$2] = difference(still$4, next_rows, next_cols, still$5, prev_rows, prev_cols, x0, y0, bw, bh, dx, dy);
+          once$1 = difference$2;
+          if (!(once$1 < still)) {
+            c = (difference$1 / once$1);
+            once$2 = (dx + still$1 | 0);
+            if (!(once$2 >>> 0 < cost_size)) throw $stop("place", 54);
+            cost[once$2] = c;
             all = (all + c);
             count = (count + 1 | 0);
             if (((c < (best - 1e-9)) ? true : ((Math.abs((c - best)) <= 1e-9) ? ((Math.imul(dx, dx) + still$2 | 0) < (Math.imul(u, u) + Math.imul(v, v) | 0)) : false))) {
@@ -132,33 +135,33 @@ export const nowcast = /* @__PURE__ */ program<Nowcast>({
       }
       i = ((Math.imul((v + search | 0), side) + u | 0) + search | 0);
       if ((u > from)) {
-        once$2 = (i + (-1) | 0);
-        if (!(once$2 >>> 0 < cost_size)) throw $stop("place", 69);
-        either = cost[once$2];
+        once$3 = (i + (-1) | 0);
+        if (!(once$3 >>> 0 < cost_size)) throw $stop("place", 69);
+        either = cost[once$3];
       } else {
         either = NaN;
       }
       left = either;
       if ((u < search)) {
-        once$3 = (i + 1 | 0);
-        if (!(once$3 >>> 0 < cost_size)) throw $stop("place", 70);
-        either$1 = cost[once$3];
+        once$4 = (i + 1 | 0);
+        if (!(once$4 >>> 0 < cost_size)) throw $stop("place", 70);
+        either$1 = cost[once$4];
       } else {
         either$1 = NaN;
       }
       right = either$1;
       if ((v > from)) {
-        once$4 = (i - side | 0);
-        if (!(once$4 >>> 0 < cost_size)) throw $stop("place", 71);
-        either$2 = cost[once$4];
+        once$5 = (i - side | 0);
+        if (!(once$5 >>> 0 < cost_size)) throw $stop("place", 71);
+        either$2 = cost[once$5];
       } else {
         either$2 = NaN;
       }
       up = either$2;
       if ((v < search)) {
-        once$5 = (i + side | 0);
-        if (!(once$5 >>> 0 < cost_size)) throw $stop("place", 72);
-        either$3 = cost[once$5];
+        once$6 = (i + side | 0);
+        if (!(once$6 >>> 0 < cost_size)) throw $stop("place", 72);
+        either$3 = cost[once$6];
       } else {
         either$3 = NaN;
       }

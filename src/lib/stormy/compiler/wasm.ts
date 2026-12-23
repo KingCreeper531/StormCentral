@@ -540,7 +540,11 @@ function printFn(f: FnIR, index: ReadonlyMap<string, number>, globals: ReadonlyM
           block(s.b);
         });
       case "block": return within(s.label, () => block(s.body));
-      case "break": return put(0x0c, ...leb(open.length - 1 - open.lastIndexOf(s.label)));
+      case "break": {
+        const at = open.lastIndexOf(s.label);
+        if (at < 0) throw new Error("A jump to a place that isn't around it");
+        return put(0x0c, ...leb(open.length - 1 - at));
+      }
       case "loop":
         return within(s.label, () => {
           put(0x03, VOID);
