@@ -1,7 +1,7 @@
 import { eq, or } from "drizzle-orm";
 import { verifyAgainstDummy, verifyPassword } from "@/lib/auth/password";
 import { createSession } from "@/lib/auth/session";
-import { firstIssue, loginSchema } from "@/lib/community";
+import { firstIssue, loginSchema } from "@/lib/community-schemas";
 import { getDb } from "@/lib/db/client";
 import { users } from "@/lib/db/schema";
 import { readJson } from "@/lib/server/body";

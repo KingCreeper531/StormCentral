@@ -18,6 +18,7 @@ import {
   stormTitle,
   type TropicalLayerKind,
 } from "../../src/lib/feeds/tropical-parse";
+import "../../src/lib/i18n/all";
 import { translator } from "../../src/lib/i18n/core";
 import { DISCLAIMER, DISCLAIMER_ES, fitTitle, LINK_LINE, LINK_LINE_ES, shortDayEn, shortDayEs } from "../meta";
 import { getJson, readVendor } from "../source";

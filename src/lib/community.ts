@@ -1,9 +1,12 @@
 /**
- * Community "Spotter Network" — shared (client + server) definitions.
+ * Community "Spotter Network" — shared (client + server) definitions. What the server checks requests with is in
+ * community-schemas.ts: every page loads this file, and only the server needs the validation library.
  */
-import { z } from "zod";
+import type { ConditionsSnapshot } from "./community-schemas";
 import type { NwsReportRef } from "./nws-match";
 import { translator, type Translator } from "./i18n/core";
+
+export type { ConditionsSnapshot, ModerationAction, RoleChange } from "./community-schemas";
 
 export const CATEGORIES = {
   observation: { label: "Observation", icon: "cloudy-2-day", color: "#94a3b8" },
@@ -49,84 +52,6 @@ export function badgeFor(author: { reputation: number; developer?: boolean; trus
   return author.developer ? DEVELOPER_BADGE : tierFor(rankOf(author));
 }
 
-const username = z
-  .string()
-  .trim()
-  .min(3, "Username must be at least 3 characters")
-  .max(24, "Username must be at most 24 characters")
-  .regex(/^[a-zA-Z0-9_]+$/, "Letters, numbers and underscores only");
-
-export const registerSchema = z.object({
-  username,
-  email: z.string().trim().toLowerCase().pipe(z.email("Enter a valid email")).pipe(z.string().max(254)),
-  password: z.string().min(10, "Use at least 10 characters").max(200, "Password is too long"),
-  displayName: z.string().trim().max(40).optional(),
-});
-
-const newPassword = z.string().min(10, "Use at least 10 characters").max(200, "Password is too long");
-
-export const forgotSchema = z.object({
-  email: z.string().trim().toLowerCase().pipe(z.email("Enter a valid email")).pipe(z.string().max(254)),
-});
-
-export const resetSchema = z.object({
-  token: z.string().min(16).max(128),
-  password: newPassword,
-});
-
-export const changePasswordSchema = z.object({
-  current: z.string().min(1, "Enter your current password").max(200),
-  password: newPassword,
-});
-
-export const profileSchema = z.object({
-  displayName: z.string().trim().min(1, "Enter a display name").max(40, "Keep it under 40 characters"),
-  bio: z.string().trim().max(300, "Keep your bio under 300 characters").optional(),
-});
-
-export const deleteAccountSchema = z.object({
-  password: z.string().min(1, "Enter your password").max(200),
-});
-
-export const loginSchema = z.object({
-  identifier: z.string().trim().min(1, "Enter your username or email").max(254),
-  password: z.string().min(1, "Enter your password").max(200),
-});
-
-export const conditionsSchema = z
-  .object({
-    tempC: z.number().min(-90).max(65).nullable(),
-    code: z.number().int().min(0).max(99).nullable(),
-    windMs: z.number().min(0).max(150).nullable(),
-    gustMs: z.number().min(0).max(150).nullable(),
-    /** Model precipitation this hour (mm) and its probability (%); scored by the forecast scorecard. */
-    precipMm: z.number().min(0).max(500).nullable().optional(),
-    precipProb: z.number().min(0).max(100).nullable().optional(),
-  })
-  .strict();
-
-export type ConditionsSnapshot = z.infer<typeof conditionsSchema>;
-
-export const postSchema = z.object({
-  body: z.string().trim().min(3, "Say a little more").max(1000, "Keep it under 1000 characters"),
-  category: z.enum(CATEGORY_IDS),
-  severity: z.coerce.number().int().min(0).max(3),
-  lat: z.coerce.number().min(-90).max(90),
-  lon: z.coerce.number().min(-180).max(180),
-  place: z.string().trim().max(80).optional(),
-  /** Opt-in: keep ~100 m precision. Default rounds to ~1 km for privacy. */
-  precise: z
-    .union([z.boolean(), z.enum(["true", "false", "on"])])
-    .optional()
-    .transform((v) => v === true || v === "true" || v === "on"),
-  /** Opt-in: also send it to NOAA's mPING, as this MPING_OPTIONS entry (lib/mping). */
-  mping: z.string().trim().max(40).optional(),
-});
-
-export const commentSchema = z.object({
-  body: z.string().trim().min(1).max(500),
-});
-
 /** The most posts one answer for a part of the map has. */
 export const MAX_VIEW_POSTS = 300;
 export const MAX_IMAGE_BYTES = 2.5 * 1024 * 1024;
@@ -153,29 +78,10 @@ export type FlagTarget = (typeof FLAG_TARGETS)[number];
 /** Open flags from this many different people hide a report or comment until a moderator looks at it. */
 export const AUTO_HIDE_FLAGS = 3;
 
-export const flagSchema = z.object({
-  type: z.enum(FLAG_TARGETS),
-  id: z.string().trim().min(1).max(64),
-  reason: z.enum(FLAG_REASON_IDS),
-  details: z.string().trim().max(500, "Keep it under 500 characters").optional(),
-});
-
-export const blockSchema = z.object({ username });
-
 /** Suspension lengths a moderator can choose, in days; 0 means permanent. */
 export const SUSPENSION_DAYS = [1, 7, 30, 0] as const;
 /** Stored for permanent suspensions (year 9999). */
 export const PERMANENT_SUSPENSION = 253_402_300_799_000;
-
-export const moderationActionSchema = z.discriminatedUnion("action", [
-  /** Close the flags and show the content again. */
-  z.object({ action: z.literal("keep"), type: z.enum(FLAG_TARGETS), id: z.string().min(1).max(64) }),
-  /** Delete the report or comment and close its flags. */
-  z.object({ action: z.literal("remove"), type: z.enum(["post", "comment"]), id: z.string().min(1).max(64) }),
-  z.object({ action: z.literal("suspend"), username, days: z.literal(SUSPENSION_DAYS) }),
-  z.object({ action: z.literal("unsuspend"), username }),
-]);
-export type ModerationAction = z.infer<typeof moderationActionSchema>;
 
 /**
  * Roles a moderator can give or take away in the app (stored in user_roles),
@@ -186,9 +92,6 @@ export type ModerationAction = z.infer<typeof moderationActionSchema>;
 export const GRANTABLE_ROLES = ["trusted", "warngen", "moderator"] as const;
 export type GrantableRole = (typeof GRANTABLE_ROLES)[number];
 export const ROLE_LABELS: Record<GrantableRole, string> = { trusted: "Trusted Spotter", warngen: "WarnGen", moderator: "Moderator" };
-
-export const roleChangeSchema = z.object({ username, role: z.enum(GRANTABLE_ROLES), on: z.boolean() });
-export type RoleChange = z.infer<typeof roleChangeSchema>;
 
 /** One account's roles, for the moderators' Roles panel. */
 export interface RoleInfoDto {
@@ -317,8 +220,4 @@ export interface ActivityItem {
 export interface FeedResponse {
   posts: PostDto[];
   nextCursor: string | null;
-}
-
-export function firstIssue(err: z.ZodError) {
-  return err.issues[0]?.message ?? "Invalid input";
 }

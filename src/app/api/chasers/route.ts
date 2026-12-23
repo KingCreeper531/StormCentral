@@ -1,6 +1,7 @@
 import { getSessionUser } from "@/lib/auth/session";
-import { MIN_UPDATE_MS, parseStream, positionSchema, type ChasersResponse } from "@/lib/chasers";
-import { firstIssue } from "@/lib/community";
+import { MIN_UPDATE_MS, parseStream, type ChasersResponse } from "@/lib/chasers";
+import { positionSchema } from "@/lib/chasers-schema";
+import { firstIssue } from "@/lib/community-schemas";
 import { readJson } from "@/lib/server/body";
 import { listChasers, pruneChasers, stopSharing, upsertPosition } from "@/lib/server/chaser-repo";
 import { forbidden, sameOrigin, suspended, tooMany, unauthorized } from "@/lib/server/guard";
