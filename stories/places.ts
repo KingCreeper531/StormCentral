@@ -99,9 +99,42 @@ export function boxOf(codes: readonly string[]): Box | null {
   return box;
 }
 
-/** Whether any corner of the shapes lies in one of the states' boxes. No states named: the map of the country fits. */
+/** Whether a point lies in a shape: inside an odd number of its rings, since a hole is a ring too. */
+function holds(rings: readonly Position[][], [x, y]: [number, number]): boolean {
+  let odd = false;
+  for (const ring of rings)
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const [ax, ay] = ring[i] as [number, number];
+      const [bx, by] = ring[j] as [number, number];
+      if (ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax) odd = !odd;
+    }
+  return odd;
+}
+
+/** Degrees between two points looked at on a shape's edge: a long straight one can cross a state without a corner in it. */
+const STEP = 0.25;
+const alongEdges = (ring: readonly Position[]) =>
+  ring.flatMap(([x, y], i): [number, number][] => {
+    const [px, py] = ring[Math.max(0, i - 1)] as [number, number];
+    const n = Math.max(1, Math.ceil(Math.max(Math.abs(x! - px), Math.abs(y! - py)) / STEP));
+    return Array.from({ length: n }, (_, k) => [px + ((x! - px) * (k + 1)) / n, py + ((y! - py) * (k + 1)) / n]);
+  });
+
+/** Whether the shapes cover any part of the states themselves, not just of a box around them. No states named: the map of the country fits. */
 export function reaches(shapesOnMap: readonly (Polygon | MultiPolygon)[], codes: readonly string[]): boolean {
   if (!codes.length) return shapesOnMap.length > 0;
-  const boxes = codes.map((c) => boxOf([c])).filter((b): b is Box => !!b);
-  return shapesOnMap.some((g) => ringsOf(g).some((ring) => ring.some(([x, y]) => boxes.some((b) => x! >= b[0] && x! <= b[2] && y! >= b[1] && y! <= b[3]))));
+  const states = codes.flatMap((c) => {
+    const [shape, box] = [stateShapes().get(c), boxOf([c])];
+    return shape && box ? [{ rings: ringsOf(shape), box }] : [];
+  });
+  return shapesOnMap.some((g) => {
+    const rings = ringsOf(g);
+    const edge = rings.flatMap(alongEdges);
+    return states.some(
+      ({ rings: state, box: [w, s, e, n] }) =>
+        edge.some((p) => p[0] >= w && p[0] <= e && p[1] >= s && p[1] <= n && holds(state, p)) ||
+        // The state may lie inside the shape, or an island of it.
+        state.some((ring) => holds(rings, ring[0] as [number, number])),
+    );
+  });
 }

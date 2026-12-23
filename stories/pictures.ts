@@ -36,6 +36,8 @@ export interface Found {
   vars: Record<string, string>;
   credit: string;
   creditUrl: string;
+  /** Which outlook day it shows (1 is today), for the maps that show one. */
+  day?: number;
 }
 
 const TYPES = ["image/png", "image/gif", "image/jpeg", "image/webp"] as const;
@@ -60,21 +62,106 @@ const WEEKDAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "frida
 /** The day the outlooks call Day 1 at `now`, as a UTC date at midnight: they run from morning to morning, and the night's outlook is still the day before's. */
 export const outlookDay1 = (now: number) => Math.floor((now - 6 * HOUR) / DAY) * DAY;
 
-/**
- * 1 to 3: which of the outlook days a story is about, by the weekday it names ("Severe storms return Tuesday"), or
- * today. "Through Thursday" and "since Monday" are not the day it's about. Null: a day too far off for the outlooks.
- */
-export function outlookDay(story: Pick<Told, "headline" | "dek">, now: number): number | null {
+/** Day words. "Through Thursday", "into early Friday" and "since Monday" say until or since when, not which day it is about. */
+const DAYS_IN_TEXT = new RegExp(
+  `\\b(?:(?<today>tonight|today|this (?:morning|afternoon|evening))|(?<past>yesterday|last night)|(?<!\\b(?:through|until|since|by|after|into|ending|early)\\s+(?:early\\s+|late\\s+)?)(?:(?<tomorrow>tomorrow)|(?<weekday>${WEEKDAYS.join("|")})))\\b`,
+  "gi",
+);
+
+/** The days a story names, in its order, counted from the outlooks' Day 1 (0): headline, first line, first two paragraphs. */
+function daysNamed(story: Told, now: number): number[] {
   const today = new Date(outlookDay1(now)).getUTCDay();
-  for (const text of [story.headline, story.dek]) {
-    if (/\b(tonight|today|this (morning|afternoon|evening)|now|in effect)\b/i.test(text)) return 1;
-    const m = new RegExp(`(?<!\\b(?:through|until|since|by|after|from|early)\\s)\\b(${WEEKDAYS.join("|")})\\b`, "i").exec(text);
-    if (!m) continue;
-    const ahead = (WEEKDAYS.indexOf(m[1]!.toLowerCase()) - today + 7) % 7;
-    // Yesterday's name reads as six days ahead: a story that looks back, still about now.
-    return ahead === 6 ? 1 : ahead <= 2 ? ahead + 1 : null;
+  const days = [story.headline, story.dek, ...story.paragraphs.slice(0, 2)].flatMap((text) => {
+    const named = [...text.matchAll(DAYS_IN_TEXT)].map(({ groups: g }) => {
+      if (g!.weekday) {
+        const ahead = (WEEKDAYS.indexOf(g!.weekday.toLowerCase()) - today + 7) % 7;
+        return ahead === 6 ? -1 : ahead;
+      }
+      return g!.today ? 0 : g!.tomorrow ? 1 : -1;
+    });
+    // "Watches in effect" is about now, unless it goes on "for Wednesday".
+    return named.length || !/\b(now|in effect)\b/i.test(text) ? named : [0];
+  });
+  return [...new Set(days)];
+}
+
+/**
+ * Which outlook days (1 is today, 3 the day after tomorrow) a story is about, its own first: today when it names none.
+ * Empty when that is a day that's over, or too far off for the outlooks.
+ */
+export function storyDays(story: Told, now: number): number[] {
+  const named = daysNamed(story, now);
+  if (!named.length) return [1];
+  const known = (d: number) => d >= 0 && d <= 2;
+  return known(named[0]!) ? named.filter(known).map((d) => d + 1) : [];
+}
+
+const OVER = /\b(reported|reports|totals?|depths?|confirm(s|ed)|damages?|damaged|destroy(s|ed)?|injur(e|es|ed|ies)|kill(s|ed)?|dead|deaths?|left|aftermath|cleanup|recover(y|ing|s)?|surveys?)\b/i;
+const AHEAD = /\b(possible|could|may|might|will|expected|likely|forecast|threat\w*|risk|return\w*|warn(s|ed)?|watch(es)?|tonight|today|tomorrow)\b/i;
+
+/** Whether a story is about what a storm has done. No forecast shows that, nor the radar of now. */
+function looksBack(story: Told): boolean {
+  // Snow already on the ground stands in the first line of many a story about the snow to come.
+  for (const text of story.topic === "winter" ? [story.headline] : [story.headline, story.dek]) {
+    if (AHEAD.test(text)) return false;
+    if (OVER.test(text)) return true;
   }
-  return 1;
+  return false;
+}
+
+// ─── The risk it names ──────────────────────────────────────────────────────
+
+/** The levels of the two outlooks, lowest first. */
+const RISKS = { severe: ["Marginal", "Slight", "Enhanced", "Moderate", "High"], rain: ["Marginal", "Slight", "Moderate", "High"] };
+type Outlook = keyof typeof RISKS;
+const ABOUT = { severe: /\b(severe|thunderstorms?|tornado(es)?|hail|wind gusts?|storm prediction center)\b/i, rain: /\b(rain\w*|(flash )?flood\w*)\b/i };
+/** "a Moderate Risk", "Moderate flash flood risk", "Moderate to High Risk", "level 3 of 4". */
+const RISK =
+  /\b(marginal|slight|enhanced|moderate|high)\b(?=(?:[\s-]+(?:to|and|or|marginal|slight|enhanced|moderate|high|flash|flood\w*|severe|\w*storms?|weather|excessive|rain\w*))*[\s-]+risk\b)|\blevel (\d) of (\d)\b/gi;
+
+/** The highest level a story gives its risk, or null when it names none. The other outlook's levels, which many stories mention too, don't count. */
+function riskNamed(story: Told, kind: Outlook): number | null {
+  const [own, other] = kind === "severe" ? [ABOUT.severe, ABOUT.rain] : [ABOUT.rain, ABOUT.severe];
+  for (const text of [`${story.headline}. ${story.dek}`, story.paragraphs.slice(0, 2).join(" ")]) {
+    const levels = text.split(/(?<=[.!?])\s+/).flatMap((sentence) => {
+      const named = [...sentence.matchAll(RISK)];
+      return named.flatMap((m, i) => {
+        // "A Slight Risk of severe storms and a Moderate Risk of flash floods": each goes with the words after it.
+        const after = sentence.slice(m.index, named[i + 1]?.index);
+        const about = own.test(after) || other.test(after) ? after : sentence;
+        if (other.test(about) && !own.test(about)) return [];
+        if (m[2]) return +m[3]! === RISKS[kind].length ? [+m[2] - 1] : [];
+        return [RISKS[kind].findIndex((r) => r.toLowerCase() === m[1]!.toLowerCase())];
+      });
+    });
+    const known = levels.filter((l) => l >= 0 && l < RISKS[kind].length);
+    if (known.length) return Math.max(...known);
+  }
+  return null;
+}
+
+const placesOf = (story: Told) => statesIn(`${story.headline} ${story.dek} ${story.region}`);
+
+interface Area {
+  level: number;
+  geometry: Severity["geometry"];
+}
+
+/**
+ * The outlook that fits a story: the one of its day, with a risk where the story is. When the story names a level, it
+ * has to be the one the map shows there, or the two would contradict each other; a story that names no day gets the
+ * first day with that level. Null when none fits.
+ */
+async function outlookFor<T extends { areas: Area[] }>(story: Told, now: number, kind: Outlook, load: (day: number) => Promise<T | null>): Promise<(T & { day: number; highest: number }) | null> {
+  const risk = riskNamed(story, kind);
+  const days = storyDays(story, now);
+  for (const day of risk === null ? days.slice(0, 1) : daysNamed(story, now).length ? days : [1, 2, 3]) {
+    const outlook = await load(day);
+    const risky = outlook?.areas.filter((a) => a.level >= 0) ?? [];
+    const here = Math.max(-1, ...risky.filter((a) => reaches([a.geometry], placesOf(story))).map((a) => a.level));
+    if (outlook && here >= 0 && (risk === null || here === risk)) return { ...outlook, day, highest: Math.max(...risky.map((a) => a.level)) };
+  }
+  return null;
 }
 
 // ─── The maps ───────────────────────────────────────────────────────────────
@@ -98,25 +185,31 @@ export function outlookPages(day: number, now: number): string[] {
     .map((o) => o.page);
 }
 
-const RISKS = ["Marginal", "Slight", "Enhanced", "Moderate", "High"];
+const SPC_LABELS = ["MRGL", "SLGT", "ENH", "MDT", "HIGH"];
+const outline = (f: Partial<Severity<unknown>>) => f.geometry?.type === "Polygon" || f.geometry?.type === "MultiPolygon";
 
-async function severeMap(story: Told, b: Briefing, now: number, get: Get): Promise<Found | null> {
-  const day = outlookDay(story, now);
-  const risk = day === 1 ? b.outlook?.day1.risk : day === 2 ? b.outlook?.day2 : day === 3 ? b.outlook?.day3 : null;
-  const level = RISKS.findIndex((r) => risk?.startsWith(r));
-  if (!day || level < 0) return null;
-  for (const page of outlookPages(day, now)) {
-    const original = await fetchPicture(get, `${page}_prt.png`);
-    if (!original) continue;
-    const vars = { date: iso(outlookDay1(now) + (day - 1) * DAY).slice(0, 10), risk: `${RISKS[level]} (${level + 1} of 5)` };
-    return { key: page, original, words: "severe", vars, credit: "NOAA/NWS Storm Prediction Center", creditUrl: `${page}.html` };
-  }
-  return null;
+async function severeMap(story: Told, now: number, get: Get): Promise<Found | null> {
+  const outlook = await outlookFor(story, now, "severe", async (day) => {
+    for (const page of outlookPages(day, now)) {
+      // The same outlook as shapes, to know what the map shows and where.
+      const res = await get(`${page}_cat.lyr.geojson`);
+      if (res.status === 404) continue;
+      if (!res.ok) throw new Error(`www.spc.noaa.gov ${res.status}`);
+      const { features } = (await res.json()) as { features?: Severity<{ LABEL?: string }>[] };
+      if (!Array.isArray(features)) throw new Error("www.spc.noaa.gov sent no shapes");
+      return { page, areas: features.filter(outline).map((f) => ({ level: SPC_LABELS.indexOf(f.properties?.LABEL ?? ""), geometry: f.geometry })) };
+    }
+    return null;
+  });
+  if (!outlook) return null;
+  const { page, day, highest } = outlook;
+  const original = await fetchPicture(get, `${page}_prt.png`);
+  const vars = { date: iso(outlookDay1(now) + (day - 1) * DAY).slice(0, 10), risk: `${RISKS.severe[highest]} (${highest + 1} of 5)` };
+  return original && { key: page, original, words: "severe", vars, credit: "NOAA/NWS Storm Prediction Center", creditUrl: `${page}.html`, day };
 }
 
 const MAPS = "https://mapservices.weather.noaa.gov/vector/rest/services";
 const IEM = "https://mesonet.agron.iastate.edu";
-const RAIN_RISKS = ["Marginal", "Slight", "Moderate", "High"];
 
 async function shapesOf<P>(get: Get, layer: string, fields: string): Promise<Severity<P>[]> {
   const res = await get(`${MAPS}/${layer}/query?where=1%3D1&outFields=${fields}&outSR=4326&geometryPrecision=2&maxAllowableOffset=0.03&f=geojson`);
@@ -124,53 +217,66 @@ async function shapesOf<P>(get: Get, layer: string, fields: string): Promise<Sev
   const { features } = (await res.json()) as { features?: Severity<P>[] };
   // A failed query is an error in a good answer: read as "no risk", that would be wrong.
   if (!Array.isArray(features)) throw new Error("mapservices.weather.noaa.gov sent no shapes");
-  return features.filter((f) => f.geometry);
+  return features.filter(outline);
+}
+
+/**
+ * Of the map service's layers, one per day, the one that covers the afternoon of an outlook day. They don't all change
+ * over at the same hour, so a layer's number doesn't say which day it is.
+ */
+async function layerFor<P>(day: number, now: number, numbers: readonly number[], load: (n: number) => Promise<Severity<P>[]>, hours: (p: P) => [from: number | null, to: number | null]) {
+  const about = Math.max(now, outlookDay1(now) + (day - 1) * DAY + 18 * HOUR);
+  for (const n of numbers) {
+    const features = await load(n);
+    for (const f of features) {
+      const [from, to] = hours(f.properties);
+      if (from && to && from <= about && about < to) return { n, features, from, to };
+    }
+  }
+  return null;
 }
 
 /** "2026-12-23 01:00:00", in UTC. */
 const utc = (s: string | undefined) => Date.parse(`${s?.replace(" ", "T")}Z`);
 
 async function rainMap(story: Told, now: number, get: Get): Promise<Found | null> {
-  const day = outlookDay(story, now);
-  if (!day) return null;
-  // These outlooks change over at another hour than the storm ones, so the one that covers the afternoon the story is about is looked up.
-  const about = Math.max(now, outlookDay1(now) + (day - 1) * DAY + 18 * HOUR);
-  for (const n of [day, day + 1]) {
-    const areas = await shapesOf<{ outlook?: string; start_time?: string; end_time?: string }>(get, `hazards/wpc_precip_hazards/MapServer/${n - 1}`, "outlook,start_time,end_time");
-    if (areas.some((f) => utc(f.properties?.start_time) <= about && about < utc(f.properties?.end_time))) return rainOutlook(story, now, get, n, areas);
-  }
-  return null;
-}
-
-async function rainOutlook(story: Told, now: number, get: Get, day: number, areas: Severity<{ outlook?: string; start_time?: string }>[]): Promise<Found | null> {
-  const levelOf = (f: (typeof areas)[number]) => RAIN_RISKS.findIndex((r) => f.properties?.outlook?.startsWith(r));
-  const risky = areas.filter((f) => levelOf(f) >= 0);
-  if (!reaches(risky.map((f) => f.geometry), statesIn(`${story.headline} ${story.dek} ${story.region}`))) return null;
-  const level = Math.max(...risky.map(levelOf));
+  type Rain = { outlook?: string; start_time?: string; end_time?: string };
+  const layers = new Map<number, Promise<Severity<Rain>[]>>();
+  const load = (n: number) => {
+    if (!layers.has(n)) layers.set(n, shapesOf<Rain>(get, `hazards/wpc_precip_hazards/MapServer/${n}`, "outlook,start_time,end_time"));
+    return layers.get(n)!;
+  };
+  const outlook = await outlookFor(story, now, "rain", async (day) => {
+    const layer = await layerFor(day, now, [day - 1, day], load, (p) => [utc(p?.start_time), utc(p?.end_time)]);
+    return layer && { ...layer, areas: layer.features.map((f) => ({ level: RISKS.rain.findIndex((r) => f.properties?.outlook?.startsWith(r)), geometry: f.geometry })) };
+  });
+  if (!outlook) return null;
+  const { n, from, day, highest } = outlook;
   // Their maps of a past moment aren't kept anywhere we can reach; Iowa State University draws the same outlook for any time.
-  const url = `${IEM}/plotting/auto/plot/220/which:${day}E::cat:categorical::t:state::csector:conus::valid:${iso(now).slice(0, 10)}%20${iso(now).slice(11, 16).replace(":", "")}::_r:t::dpi:100.png`;
+  const url = `${IEM}/plotting/auto/plot/220/which:${n + 1}E::cat:categorical::t:state::csector:conus::valid:${iso(now).slice(0, 10)}%20${iso(now).slice(11, 16).replace(":", "")}::_r:t::dpi:100.png`;
   const original = await fetchPicture(get, url);
-  if (!original) return null;
   // They run from morning to morning too; the night's starts after midnight and is still the day before's.
-  const vars = { date: iso(utc(areas[0]!.properties?.start_time) - 12 * HOUR + 1).slice(0, 10), risk: `${RAIN_RISKS[level]} (${level + 1} of 4)` };
-  return { key: url, original, words: "rain", vars, credit: "Iowa Environmental Mesonet, data NWS Weather Prediction Center", creditUrl: url };
+  const vars = { date: iso(from - 12 * HOUR + 1).slice(0, 10), risk: `${RISKS.rain[highest]} (${highest + 1} of 4)` };
+  return original && { key: url, original, words: "rain", vars, credit: "Iowa Environmental Mesonet, data NWS Weather Prediction Center", creditUrl: url, day };
 }
 
 /** The least that counts as trouble on the winter map: "Minor impacts". */
 const LEAST_WINTER = 1;
 
 async function snowMap(story: Told, now: number, get: Get): Promise<Found | null> {
-  const day = outlookDay(story, now);
+  const [day] = storyDays(story, now);
   if (!day) return null;
-  const areas = await shapesOf<{ impact?: string; start_time?: string; end_time?: string }>(get, `outlooks/wpc_wssi/MapServer/${day}`, "impact,start_time,end_time");
-  const levelOf = (f: (typeof areas)[number]) => LEVELS.findIndex((l) => l.id === f.properties?.impact);
-  const trouble = areas.filter((f) => levelOf(f) >= LEAST_WINTER);
-  if (!reaches(trouble.map((f) => f.geometry), statesIn(`${story.headline} ${story.dek} ${story.region}`))) return null;
-  const [from, to] = [wpcTime(areas[0]?.properties?.start_time), wpcTime(areas[0]?.properties?.end_time)];
-  if (!from || !to || to < now) return null;
-  const original: Original = { type: "image/svg+xml", bytes: new TextEncoder().encode(winterMap(areas, from, to)) };
+  type Snow = { impact?: string; start_time?: string; end_time?: string };
+  const load = (n: number) => shapesOf<Snow>(get, `outlooks/wpc_wssi/MapServer/${n}`, "impact,start_time,end_time");
+  const layer = await layerFor(day, now, day > 1 ? [day, day - 1] : [day, day + 1], load, (p) => [wpcTime(p?.start_time), wpcTime(p?.end_time)]);
+  if (!layer) return null;
+  const { features, from, to } = layer;
+  const levelOf = (f: (typeof features)[number]) => LEVELS.findIndex((l) => l.id === f.properties?.impact);
+  const trouble = features.filter((f) => levelOf(f) >= LEAST_WINTER);
+  if (!reaches(trouble.map((f) => f.geometry), placesOf(story))) return null;
+  const original: Original = { type: "image/svg+xml", bytes: new TextEncoder().encode(winterMap(features, from, to)) };
   const vars = { time: iso(from), end: iso(to), risk: LEVELS[Math.max(...trouble.map(levelOf))]!.name };
-  return { key: `wssi ${day} ${from}`, original, words: "winter", vars, credit: "Storm Central, data NOAA/NWS Weather Prediction Center", creditUrl: "https://www.wpc.ncep.noaa.gov/wwd/wssi/wssi.php" };
+  return { key: `wssi ${from} ${to} ${iso(now).slice(0, 13)}`, original, words: "winter", vars, credit: "Storm Central, data NOAA/NWS Weather Prediction Center", creditUrl: "https://www.wpc.ncep.noaa.gov/wwd/wssi/wssi.php", day };
 }
 
 /** Every watch, warning and advisory in the country. Its address always shows the newest, so this copy is the only one of that moment. */
@@ -210,7 +316,7 @@ const LEAST_RADAR = 0.015;
 
 /** The radar over the story's states, minutes before it was written. */
 async function radarMap(story: Told, now: number, get: Get, studio: Studio): Promise<Found | null> {
-  const box = boxOf(statesIn(`${story.headline} ${story.dek} ${story.region}`).filter((s) => !["AK", "HI", "PR"].includes(s)));
+  const box = boxOf(placesOf(story).filter((s) => !["AK", "HI", "PR"].includes(s)));
   if (!box) return null;
   // As wide as the picture is: 16 by 9, with a margin.
   const [lon, lat] = [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2];
@@ -233,19 +339,19 @@ export function mapsFor(story: Told): ("severe" | "rain" | "winter" | "warnings"
   const head = `${story.headline} ${story.dek}`;
   const text = `${head} ${story.paragraphs.join(" ")}`;
   const warned = /\b(warnings?|watch(es)?|advisor(y|ies))\b/i.test(head);
+  const ahead = !looksBack(story);
   switch (story.topic) {
     case "severe":
-      return ["severe"];
+      return ahead ? ["severe"] : [];
     case "outlook":
-      return /\b(severe|thunderstorms?|tornado(es)?|hail)\b/i.test(head) ? ["severe"] : [];
+      return ahead && /\b(severe|thunderstorms?|tornado(es)?|hail)\b/i.test(head) ? ["severe"] : [];
     case "tropical":
       return ["tropical"];
     case "flood":
-      return [...(/\b(flash flood\w*|excessive rain\w*|heavy rain|heavy downpours?|atmospheric river)\b/i.test(text) ? (["rain"] as const) : []), ...(warned ? (["warnings"] as const) : [])];
+      return [...(ahead && /\b(flash flood\w*|excessive rain\w*|heavy rain|heavy downpours?|atmospheric river)\b/i.test(text) ? (["rain"] as const) : []), ...(warned ? (["warnings"] as const) : [])];
     case "winter":
-      // What has already fallen isn't on a forecast map, and cold without snow isn't on this one.
-      if (/\b(snow(fall)? (totals?|reports?|depths?)|reported)\b/i.test(head)) return [];
-      return [...(/\b(snow\w*|ice|icy|blizzard|sleet|freezing rain|winter storms?|clipper)\b/i.test(head) ? (["winter"] as const) : []), ...(warned ? (["warnings"] as const) : [])];
+      // Cold without snow isn't on this map.
+      return [...(ahead && /\b(snow\w*|ice|icy|blizzard|sleet|freezing rain|winter storms?|clipper)\b/i.test(head) ? (["winter"] as const) : []), ...(warned ? (["warnings"] as const) : [])];
     case "wind":
     case "heat":
     case "fire":
@@ -271,7 +377,7 @@ export async function findPictures(story: Told, b: Briefing, studio: Studio, get
     }
   };
   const makers = {
-    severe: () => severeMap(story, b, now, get),
+    severe: () => severeMap(story, now, get),
     rain: () => rainMap(story, now, get),
     winter: () => snowMap(story, now, get),
     warnings: () => warningsMap(now, get),
@@ -284,8 +390,9 @@ export async function findPictures(story: Told, b: Briefing, studio: Studio, get
     found.push(picture);
     break;
   }
-  // Radar belongs to a story about now, not to one about the day after tomorrow.
-  if (story.importance >= RADAR_FROM && RADAR_TOPICS.includes(story.topic) && outlookDay(story, now) === 1) {
+  // Radar belongs to a story about now, not to one about tomorrow or about what a storm has done.
+  const isNow = !looksBack(story) && storyDays(story, now)[0] === 1 && (found[0]?.day ?? 1) === 1;
+  if (story.importance >= RADAR_FROM && RADAR_TOPICS.includes(story.topic) && isNow) {
     const radar = await attempt("radar", () => radarMap(story, now, get, studio));
     if (radar) found.push(radar);
   }
