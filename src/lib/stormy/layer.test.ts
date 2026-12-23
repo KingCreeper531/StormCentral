@@ -218,6 +218,36 @@ describe("a layer's limits", () => {
     expect(wrong(`${rule("f30(rotation) > 1")}\nfn f0(x: f64) -> f64 { return x }\n${double}`)).toContain("the functions used here get too long");
     expect(performance.now() - t).toBeLessThan(3000);
   });
+  // Short code that once doubled in size with every step: a dozen of them took seconds and gigabytes.
+  const nested: [string, (n: number) => string][] = [
+    ["`else` in `else`", (n) => `let b = rain > 5 dBZ\ncolor pink where ${"(".repeat(n)}b${" else b)".repeat(n)}`],
+    ["comparisons after `else`", (n) => `color pink where ${"(".repeat(n)}rain > 1 dBZ${" else far > 2 km)".repeat(n)}`],
+    ["`if` in a condition", (n) => `let b = rain > 5 dBZ\ncolor pink where ${"(if ".repeat(n)}b${" {false} else {true}) else b".repeat(n)}`],
+    ["`if` in `if`", (n) => `let b = rain is missing\ncolor pink where ${"if b {false} else {".repeat(n)}true${"}".repeat(n)}`],
+    ["numbers from `if`", (n) => `let b = rain > 5 dBZ\ncolor pink where ${"(if b {".repeat(n)}1.0${"} else {far / 1 km}) + 1.0".repeat(n)} > 1`],
+    ["`is missing` in itself", (n) => `color pink where ${"(if ".repeat(n)}rain is missing${" {rain} else {0 dBZ}) is missing".repeat(n)}`],
+    ["`==` in itself", (n) => `color pink where ${"(if (".repeat(n)}rotation${" + 1.0) == 2.0 {1.0} else {rotation})".repeat(n)} > 1`],
+    ["`if` in a function", (n) => `fn f(x: f64) -> f64 { return ${"if x > 1.0 {0.0} else {".repeat(n)}x${"}".repeat(n)} }\ncolor pink where f(rotation) > 1`],
+    ["`is missing` in a function", (n) => `fn f(x: f64?) -> f64 { return if ${"(if ".repeat(n)}x is missing${" {x} else {0.0}) is missing".repeat(n)} {1.0} else {2.0} }\ncolor pink where f(rotation) > 1`],
+    ["names made of names", (n) => `let a0 = rain > 5 dBZ\n${Array.from({ length: n }, (_, i) => `let a${i + 1} = a${i} else a${i}`).join("\n")}\ncolor pink where a${n}`],
+  ];
+  it.each(nested)("compile %s quickly, as deep as a layer's length allows", (_, make) => {
+    let most = 12;
+    while (make(most + 1).length < 2980) most++;
+    // The first is deep enough to be slow when it doubles, and shallow enough to end.
+    for (const n of [11, most]) {
+      const t = performance.now();
+      expect(wrong(`layer "x"\n${make(n)}`)).toBe("");
+      expect(performance.now() - t).toBeLessThan(n === 11 ? 1000 : 4000);
+    }
+  });
+  it("say when there's too much in a layer, before that takes long", () => {
+    expect(wrong(rule("rain > 5 dBZ and rotation > 1"), { size: 20 })).toBe("This layer is too complicated. Use fewer steps, or make two layers of it.");
+  });
+  it("keep the names of units short", () => {
+    const product = Array.from({ length: 30 }, (_, i) => `let a${i + 2} = a${i}*a${i + 1}`).join("\n");
+    expect(wrong(`layer "x"\nlet a0 = wind\nlet a1 = far\n${product}\ncolor pink where a31 > 5 kt`).length).toBeLessThan(300);
+  });
   it("tell about something nested too deeply instead of breaking down", () => {
     expect(wrong(rule(`${"(".repeat(20_000)}rain${")".repeat(20_000)} > 5 dBZ`))).toContain("nested too deeply");
   });

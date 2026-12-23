@@ -92,8 +92,9 @@ const PLAIN_IN = new Set(["exp", "log", "log2", "log10"]);
 const CASTS = new Set(["i32", "u32", "f32", "f64", "u8", "i8", "u16", "i16"]);
 const BUILTINS = new Set([...SAME, ...ANGLE_IN, ...ANGLE_OUT, ...PLAIN_IN, ...CASTS, "min", "max", "sqrt", "clamp", "atan2", "pow", "hypot", "clz", "pixel", "grid", "sweep", "fill", "copy", "tofront", "f32bits", "f32from"]);
 
-/** `reads`: what a layer can read (layer.ts), for better hints. */
-export function check(items: Item[], source: string, errors: StormyError[], reads: readonly string[] = []): { program: ModuleIR; signatures: Signature[] } {
+/** `layer`: this is a radar layer (layer.ts), which can read these. Anyone may have written it. */
+export function check(items: Item[], source: string, errors: StormyError[], layer: { reads: readonly string[] } | null = null): { program: ModuleIR; signatures: Signature[] } {
+  const reads = layer?.reads ?? [];
   const program: ModuleIR = { fns: new Map(), states: [], tables: [], messages: [] };
   const signatures: Signature[] = [];
   const globals = new Map<string, Sym>();
@@ -144,6 +145,12 @@ export function check(items: Item[], source: string, errors: StormyError[], read
       emit({ k: "set", id, e });
       return get(id, e.t);
     };
+    /**
+     * An expression that's needed more than once. A layer's are kept in a local
+     * then: written out twice at every step, a line of code would become
+     * gigabytes. (The app's own programs have none like that.)
+     */
+    const once = (e: Ex): Ex => (!layer || e.op === "get" || (e.op === "cvt" && e.a[0]!.op === "get") ? e : keep(e, "once"));
     const inside = (body: () => void): St[] => {
       const before = out;
       const mine: St[] = [];
@@ -222,7 +229,8 @@ export function check(items: Item[], source: string, errors: StormyError[], read
     const verdict = (e: Expr): { yes: Ex; no: Ex; sure: boolean } => {
       const v = numeric(expr(e), e);
       if (v.no) return { yes: v.e, no: v.no, sure: false };
-      const yes = to(v.t === "bool" ? sure(v, e) : { ...v, maybe: false }, "bool", e).e;
+      const one = to(v.t === "bool" ? sure(v, e) : { ...v, maybe: false }, "bool", e).e;
+      const yes = rules ? once(one) : one;
       return { yes, no: ir.not(yes), sure: true };
     };
     const told = (yes: Ex, no: Ex, known: boolean): NumVal => mk("bool", yes, PLAIN, known ? {} : { no });
@@ -297,7 +305,11 @@ export function check(items: Item[], source: string, errors: StormyError[], read
       const unit = other.unit.name;
       return `A plain number has no unit. ${plain.lit && plain.e.op === "const" ? `Write \`${plain.e.v} ${unit}\`` : `Write it with one, like \`5 ${unit}\`, or label it with \`as\``}.`;
     };
-    const isMissing = (v: NumVal): Ex => (isFloat(v.t) ? bin("ne", v.e, v.e) : bin("lt", v.e, num("i32", 0)));
+    const isMissing = (v: NumVal): Ex => {
+      if (!isFloat(v.t)) return bin("lt", v.e, num("i32", 0));
+      const e = once(v.e);
+      return bin("ne", e, e);
+    };
     const missingOf = (t: Num) => (isFloat(t) ? num(t, NaN) : num("i32", -1));
     /** `v` brought to a wanted kind, unit and certainty (for `=`, inputs and results). */
     const fit = (v: Val, want: { t: Num; unit: Unit; maybe: boolean }, at: Span, what: string): Ex => {
@@ -460,8 +472,8 @@ export function check(items: Item[], source: string, errors: StormyError[], read
           const n = numeric(v, e.a);
           if (n.no) return mk("bool", e.not ? ir.or(n.e, n.no) : ir.not(ir.or(n.e, n.no)));
           if (!n.maybe) err("This is never missing.", e.a, "Only a value whose type has a `?` can be.");
-          const m = isMissing(n);
-          return mk("bool", e.not ? (isFloat(n.t) ? bin("eq", n.e, n.e) : ir.not(m)) : m);
+          const seen = isFloat(n.t) ? { ...n, e: once(n.e) } : n;
+          return mk("bool", !e.not ? isMissing(seen) : isFloat(n.t) ? bin("eq", seen.e, seen.e) : ir.not(isMissing(seen)));
         }
         case "convert": {
           const v = numeric(expr(e.a), e.a);
@@ -490,9 +502,10 @@ export function check(items: Item[], source: string, errors: StormyError[], read
           }
           const v = numeric(a, e.a);
           if (v.no) {
+            const [yes, no] = [once(v.e), once(v.no)];
             const b = verdict(e.b);
-            const open = ir.not(ir.or(v.e, v.no));
-            return told(ir.or(v.e, and(open, b.yes)), ir.or(v.no, and(open, b.no)), b.sure);
+            const open = once(ir.not(ir.or(yes, no)));
+            return told(ir.or(yes, and(open, b.yes)), ir.or(no, and(open, b.no)), b.sure);
           }
           if (!v.maybe) err("This is never missing, so the `else` never happens.", e.a);
           const kept = keep(v.e, "value");
@@ -511,17 +524,11 @@ export function check(items: Item[], source: string, errors: StormyError[], read
         }
         case "if": {
           const { yes: c, no, sure: known } = verdict(e.cond);
-          // Both sides are looked at once to agree on a kind, then again for real.
-          const [a, b] = quietly(() => [expr(e.a), expr(e.b)]);
-          const [na, nb] = [a!.kind === "missing" ? null : numeric(a!, e.a), b!.kind === "missing" ? null : numeric(b!, e.b)];
-          if (!na && !nb) err("Both sides are missing.", e);
-          const [x, y, t] = na && nb ? pair(na, nb, e) : [na ?? nb!, nb ?? na!, (na ?? nb)!.t];
-          const unit = oneUnit(x, y, e, "gives %a on one side and %b on the other");
-          const maybe = !na || !nb || na.maybe || nb.maybe;
+          const { t, unit, maybe, range } = agree(e);
           const side = (s: Expr) => () => ({ v: fit(expr(s), { t, unit, maybe }, s, "This side") });
           if (!known && t === "bool") {
-            const [a, b] = [side(e.a)().v, side(e.b)().v];
-            return told(ir.or(and(c, a), and(no, b)), ir.or(and(c, ir.not(a)), and(no, ir.not(b))), false);
+            const [a, b, first, second] = [once(side(e.a)().v), once(side(e.b)().v), once(c), once(no)];
+            return told(ir.or(and(first, a), and(second, b)), ir.or(and(first, ir.not(a)), and(second, ir.not(b))), false);
           }
           if (!known) {
             // Which side it is can't always be told, and then there's no number.
@@ -529,12 +536,33 @@ export function check(items: Item[], source: string, errors: StormyError[], read
             const as = (s: Expr) => () => ({ v: cvt(side(s)().v, float) });
             return mk(float, choose(c, as(e.a), () => ({ v: choose(no, as(e.b), () => ({ v: num(float, NaN) }), float) }), float), unit, { maybe: true });
           }
-          return mk(t, choose(c, side(e.a), side(e.b), t), unit, { maybe, range: [Math.min(x.range[0], y.range[0]), Math.max(x.range[1], y.range[1])] });
+          return mk(t, choose(c, side(e.a), side(e.b), t), unit, { maybe, range });
         }
         case "call": return call(e);
         case "new": return err("`new` makes an array to keep: `let name = new f32[n]`.", e);
       }
     }
+
+    /** What the two sides of an `if` have in common. */
+    const agreed = new WeakMap<Expr, Pick<NumVal, "t" | "unit" | "maybe" | "range">>();
+    /**
+     * Both sides are looked at once to agree on a kind, and later again for
+     * real. What they agreed on is remembered, or an `if` in an `if` in an
+     * `if` would be looked at twice as often with each one.
+     */
+    const agree = (e: Expr & { k: "if" }) => {
+      const known = agreed.get(e);
+      if (known) return known;
+      const [a, b] = quietly(() => [expr(e.a), expr(e.b)]);
+      const [na, nb] = [a!.kind === "missing" ? null : numeric(a!, e.a), b!.kind === "missing" ? null : numeric(b!, e.b)];
+      if (!na && !nb) err("Both sides are missing.", e);
+      const [x, y, t] = na && nb ? pair(na, nb, e) : [na ?? nb!, nb ?? na!, (na ?? nb)!.t];
+      const unit = oneUnit(x, y, e, "gives %a on one side and %b on the other");
+      const range: NumVal["range"] = [Math.min(x.range[0], y.range[0]), Math.max(x.range[1], y.range[1])];
+      const both = { t, unit, maybe: !na || !nb || na.maybe || nb.maybe, range };
+      agreed.set(e, both);
+      return both;
+    };
 
     /** Runs `f` without keeping the steps it takes. */
     function quietly<T>(f: () => T): T {
@@ -565,10 +593,12 @@ export function check(items: Item[], source: string, errors: StormyError[], read
         const wantsB = e.op === "and";
         return mk("bool", choose(a, () => ({ v: wantsB ? truth(e.b) : bool(true) }), () => ({ v: wantsB ? bool(false) : truth(e.b) }), "bool"));
       }
-      const [a, b] = evalNums([e.a, e.b], soft) as [NumVal, NumVal];
-      const r = operate(e.op, a, b, e);
-      if (!a.maybe && !b.maybe) return r;
+      let [a, b] = evalNums([e.a, e.b], soft) as [NumVal, NumVal];
       const other = OPPOSITE[e.op];
+      const known = !a.maybe && !b.maybe;
+      if (other && !known) [a, b] = [{ ...a, e: once(a.e) }, { ...b, e: once(b.e) }];
+      const r = operate(e.op, a, b, e);
+      if (known) return r;
       if (!other) return { ...r, maybe: true };
       // A missing side makes every comparison false, so neither this one nor its opposite is true there.
       const [x, y] = pair(a, b, e);
@@ -794,7 +824,8 @@ export function check(items: Item[], source: string, errors: StormyError[], read
             const v = expr(a);
             // In a layer's rules, a function that needs all its inputs gives nothing back when one is missing.
             const open = rules && !p.type.maybe && isFloat(valueType(p.type)) && v.kind === "num" && v.maybe && isFloat(v.t);
-            const x = fit(v, { t: valueType(p.type), unit: p.type.unit, maybe: p.type.maybe || open }, a, `\`${p.name}\``);
+            const given = fit(v, { t: valueType(p.type), unit: p.type.unit, maybe: p.type.maybe || open }, a, `\`${p.name}\``);
+            const x = open ? once(given) : given;
             if (open) gaps.push(isMissing({ ...(v as NumVal), t: x.t as Num, e: x }));
             return { exs: [x], array: null as ArrayVal | null };
           }

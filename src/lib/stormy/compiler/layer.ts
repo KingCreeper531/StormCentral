@@ -20,7 +20,7 @@ import type { Expr, Item, LayerTree, Rule, Stmt, TypeNode } from "./ast";
 import { check, type Signature } from "./check";
 import { checkEach } from "./each";
 import { StormyError, StormyErrors, type Span } from "./errors";
-import { exprsOf, walk, walkEx, type Ex, type FnIR } from "./ir";
+import { exprsOf, sizeOf, walk, walkEx, type Ex, type FnIR } from "./ir";
 import { inline, optimize } from "./optimize";
 import { parse } from "./parser";
 import { PLAIN, UNITS } from "./units";
@@ -206,8 +206,12 @@ export function compileLayer(source: string, o: LayerOptions): CompiledLayer {
       doc: "",
     });
     const make = (simd: boolean): CompiledLayer => {
-      const { program, signatures } = check([...items, paint(simd)], source, errors, Object.keys(o.reads));
+      const { program, signatures } = check([...items, paint(simd)], source, errors, { reads: Object.keys(o.reads) });
       stop(errors, source);
+      // Everything after this takes time with the size of what the checker made.
+      let size = 0;
+      for (const f of program.fns.values()) size += sizeOf(f.body, o.size);
+      if (size > o.size) throw new StormyError("This layer is too complicated.", layer.nameSpan, "Use fewer steps, or make two layers of it.");
       inline(program, o.size);
       const f = program.fns.get("paint")!;
       // `sin` and its like work on one number at a time.

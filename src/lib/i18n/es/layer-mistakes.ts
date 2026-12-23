@@ -94,6 +94,8 @@ export const LAYER_MISTAKES: Record<string, string> = {
   "Take it apart with `let`.": "Sepáralo con `let`.",
   "Written out in place, the functions used here get too long.": "Escritas en su lugar, las funciones usadas aquí son demasiado largas.",
   "Call fewer of them inside each other.": "Llama a menos funciones una dentro de otra.",
+  "This layer is too complicated.": "Esta capa es demasiado complicada.",
+  "Use fewer steps, or make two layers of it.": "Usa menos pasos o haz dos capas con ella.",
   "In a layer, a whole number can't be missing.": "En una capa, un número entero no puede faltar.",
   "Let the function give back an f64.": "Haz que la función devuelva un f64.",
   "This code is too long: a layer has at most {0} characters.": "Este código es demasiado largo: una capa tiene como máximo {0} caracteres.",
