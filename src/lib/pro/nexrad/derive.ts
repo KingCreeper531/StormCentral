@@ -50,6 +50,7 @@ interface Parsed {
   sweep: Sweep | null;
   cuts: number[];
   complete: boolean;
+  /** No more of it will come (`Level2Result.over`). */
   over: boolean;
 }
 
@@ -119,6 +120,13 @@ const tdsAt = (volume: RadarVolume, c: VolumeCache, angle: number, site: Site) =
   });
 
 /**
+ * Whether the debris at a tilt has all it needs. The lowest tilts are scanned twice, rain first and then wind, and
+ * without the wind no debris is marked.
+ */
+const tdsOver = async (volume: RadarVolume, c: VolumeCache, angle: number, site: Site) =>
+  (await moment(volume, c, "RHO", angle, site)).over && (await moment(volume, c, "VEL", angle, site)).over;
+
+/**
  * The debris field on the CC scan's gates and its signatures, from one
  * tilt's moments (each on its own scan's grid; velocity's NROT with it).
  */
@@ -154,8 +162,12 @@ async function compute(volume: RadarVolume, angle: number, spec: DeriveSpec, opt
   }
   // The same signatures on the next tilts up: how deep the debris reaches (only worth decoding when there's one).
   const above: { angle: number; areas: readonly TdsArea[] }[] = [];
-  for (const a of shown.areas.length ? higher(p.cuts, angle, EXTRA_TILTS) : []) above.push({ angle: a, areas: (await tdsAt(volume, c, a, site))?.areas ?? [] });
-  return { cuts: p.cuts, complete: p.complete, sweep: encodeSweep(shown.grid, shown.ptds, 0, 100, 1), marks: markTilts(shown.grid.elevation, shown.areas, above) };
+  let complete = await tdsOver(volume, c, angle, site);
+  for (const a of shown.areas.length ? higher(p.cuts, angle, EXTRA_TILTS) : []) {
+    above.push({ angle: a, areas: (await tdsAt(volume, c, a, site))?.areas ?? [] });
+    complete &&= await tdsOver(volume, c, a, site);
+  }
+  return { cuts: p.cuts, complete, sweep: encodeSweep(shown.grid, shown.ptds, 0, 100, 1), marks: markTilts(shown.grid.elevation, shown.areas, above) };
 }
 
 /** The shown tilt's signatures as marks, each with the tilts (of those checked above it) that have one within MATCH_KM. */

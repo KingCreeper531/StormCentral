@@ -5,12 +5,13 @@ import { destination, haversineKm } from "../../geo";
 import { dealiasSweep } from "./dealias";
 import { cutParts, debris, deriveLevel2, markTilts } from "./derive";
 import { gunzipIfNeeded } from "./gzip";
-import { parseLevel2, recordSize, VOLUME_HEADER } from "./level2";
+import { parseLevel2, recordSize, unpackRecord, VOLUME_HEADER } from "./level2";
 import { NROT_MIN_KM, nrotField } from "./nrot";
 import { gateValues } from "./polar";
 import { deriveKey, type CutPart } from "./protocol";
 import type { Sweep } from "./sweep";
 import { KT, polarSweep, random, rankine, xyOf } from "./test-sweeps";
+import { bzip2 } from "./testing";
 import { RadarVolume, VolumeShelf } from "./volume";
 
 const DEG = Math.PI / 180;
@@ -153,6 +154,34 @@ describe("derived Level II products on a real volume (KTLX 19 Oct 2026, clear ai
     expect(b.sweep!.data).toEqual(a.sweep!.data);
     expect(deriveKey(motion)).toBe("srv60/30");
     expect(deriveKey({ kind: "srv", towardDeg: 359.6, speedKt: 30.2 })).toBe("srv0/30");
+  });
+});
+
+describe("debris in a volume that's still being scanned", () => {
+  it("isn't finished before the wind has come", async () => {
+    // The lowest tilt is scanned twice: rain first (seven records with the scan pattern), then the wind.
+    const bytes = new Uint8Array(readFileSync(join(__dirname, "__fixtures__", "KTLX_cut1_V06")));
+    const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    const pieces: Uint8Array[] = [];
+    for (let from = 0, to = VOLUME_HEADER; to < bytes.length; from = to) {
+      to += 4 + recordSize(dv, to);
+      pieces.push(bytes.subarray(from, to));
+    }
+    // The file ends early in the wind scan: one more piece, whose last radial says it's the scan's end.
+    const last = unpackRecord(pieces.at(-1)!.subarray(4))!;
+    const size = (p: number) => 12 + 2 * new DataView(last.buffer, last.byteOffset).getUint16(p + 12);
+    let p = 0;
+    while (p + size(p) < last.length) p += size(p);
+    last[p + 28 + 21] = 2;
+    const packed = bzip2(last);
+    const end = new Uint8Array(4 + packed.length);
+    new DataView(end.buffer).setInt32(0, packed.length);
+    end.set(packed, 4);
+    pieces.push(end);
+    const shelf = new VolumeShelf({ get: async (url) => new Response(pieces[Number(url)] as BodyInit) });
+    const urls = pieces.map((_, i) => `${i}`);
+    const finished = async (n: number) => (await deriveLevel2(shelf.live(urls.slice(0, n)), `first ${n}`, 0.5, { kind: "tds" })).complete;
+    expect([await finished(7), await finished(8), await finished(pieces.length)]).toEqual([false, false, true]);
   });
 });
 
