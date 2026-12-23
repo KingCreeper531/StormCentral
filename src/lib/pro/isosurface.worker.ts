@@ -19,21 +19,22 @@ self.onmessage = (e: MessageEvent<SurfaceMessage>) => {
   const m = e.data;
   for (const v of m.volumes) {
     volumes.delete(v.key);
-    volumes.set(v.key, v.key === m.vel ? unfoldVolume(v.sweeps) : v.sweeps);
+    volumes.set(v.key, v.key === m.job.vel ? unfoldVolume(v.sweeps) : v.sweeps);
     while (volumes.size > MAX_VOLUMES) volumes.delete(volumes.keys().next().value!);
   }
-  const ref = volumes.get(m.ref);
-  const vel = m.vel ? volumes.get(m.vel) : null;
-  if (!ref || (m.vel && !vel)) {
+  const { make } = m.job;
+  const ref = volumes.get(m.job.ref);
+  const vel = m.job.vel ? volumes.get(m.job.vel) : null;
+  if (!ref || (m.job.vel && !vel)) {
     self.postMessage({ id: m.id, ok: false, error: "volume not here", missing: true } satisfies SurfaceReply);
     return;
   }
   try {
-    if ("points" in m.job) {
-      const made = volumePoints(ref, m.job.points);
+    if ("points" in make) {
+      const made = volumePoints(ref, make.points);
       self.postMessage({ id: m.id, ok: true, made } satisfies SurfaceReply, [made.positions, made.colors, made.sizes, made.values].map((a) => a.buffer as ArrayBuffer));
     } else {
-      const made = buildSurfaces(ref, vel ?? null, m.job.surfaces);
+      const made = buildSurfaces(ref, vel ?? null, make.surfaces);
       self.postMessage({ id: m.id, ok: true, made } satisfies SurfaceReply, surfaceBuffers(made));
     }
   } catch (err) {

@@ -74,6 +74,8 @@ function legacyCuts(file: Uint8Array): Level2Cut[] {
 
 interface Radial {
   az: number;
+  /** When it was measured, epoch ms. */
+  time: number;
   spacing: number;
   gates: number;
   first: number;
@@ -85,6 +87,9 @@ interface Radial {
   nyquist: number;
   data: Uint8Array;
 }
+
+/** The radar counts days from January 1, 1970 being the first, and milliseconds from midnight. */
+const radialTime = (day: number, ms: number) => (day - 1) * 86_400_000 + ms;
 
 /** Sanity limits: past these a header is corrupt, not a radar (super-res has 1832 gates and 720 radials a cut). */
 const MAX_GATES = 2048;
@@ -286,6 +291,7 @@ function level2Reader(start: Uint8Array, moment: Moment, angle: number | null | 
         }
         found = {
           az: azAngle,
+          time: radialTime(dv.getUint16(o + 8), dv.getUint32(o + 4)),
           spacing,
           gates,
           first: dv.getUint16(p + 10) / 1000,
@@ -328,6 +334,7 @@ function level2Reader(start: Uint8Array, moment: Moment, angle: number | null | 
     vcp ||= dv.getUint16(o + 44) || null;
     const radial: Radial = {
       az: dv.getUint16(o + 8) * BAM,
+      time: radialTime(dv.getUint16(o + 4), dv.getUint32(o)),
       spacing: 1,
       gates,
       first: dv.getInt16(o + (def.doppler ? 20 : 18)) / 1000,
@@ -457,6 +464,7 @@ function buildSweep(d: Decoded, cut: CutRadials, moment: Moment): { sweep: Sweep
   const data = wide ? new Uint16Array(nRadials * nGates) : new Uint8Array(nRadials * nGates);
   const azStart = new Float32Array(nRadials);
   const azWidth = new Float32Array(nRadials);
+  const seconds = Float32Array.from(radials, (r) => (r.time - d.time) / 1000);
   radials.forEach((r, i) => {
     azStart[i] = (r.az - r.spacing / 2 + 360) % 360;
     azWidth[i] = r.spacing;
@@ -486,6 +494,7 @@ function buildSweep(d: Decoded, cut: CutRadials, moment: Moment): { sweep: Sweep
       gateKm: ref.width,
       azStart,
       azWidth,
+      seconds,
       data,
       table,
       special: [{ level: 1, label: "RF" }],
