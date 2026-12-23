@@ -58,6 +58,11 @@ export interface DesktopBridge {
   checkForUpdates?(): Promise<DesktopUpdateStatus>;
   /** Restarts into a downloaded update (the Mac app opens the new version's download instead). */
   installUpdate?(): Promise<boolean>;
+  /**
+   * Opens another site's page in a window of the app that shows its address and has no way into the app
+   * (lib/native/outside.ts). False when the address isn't https. Missing in apps older than 0.8.
+   */
+  openOutsidePage?(url: string): Promise<boolean>;
 }
 
 function isBridge(value: unknown): value is DesktopBridge {

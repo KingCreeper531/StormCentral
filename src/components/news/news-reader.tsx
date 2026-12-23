@@ -1,24 +1,36 @@
 "use client";
 
 import { ExternalLink } from "lucide-react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useNews } from "@/hooks/queries";
+import type { NewsItem } from "@/lib/feeds/news";
+import type { ArticleBlock } from "@/lib/feeds/news-parse";
 import { useT } from "@/lib/i18n/use-t";
+import { timeAgo } from "@/lib/time";
 import { cn } from "@/lib/utils";
+import { buttonClass } from "@/components/ui/button";
 import { EmptyState, ErrorNote, Skeleton } from "@/components/ui/misc";
 import { BackLink, SECTION_TITLE } from "../ui/section";
-import { TOPIC_LABEL } from "./news-list";
+import { newsHref, TOPIC_LABEL } from "./news-list";
+import { NewsFigure } from "./news-picture";
+import { OutsideLink } from "./outside-link";
+
+/** How many stories to offer under one that is read elsewhere. */
+const MORE = 4;
 
 /**
- * A story read on Storm Central: a public-domain one (NOAA, NASA) with credit
- * and a link to the original, or one of our own with the data it came from.
- * Its full text comes from the news feed as plain text blocks (never HTML).
+ * A story's page. Our own stories and the government's are here in full, with their pictures and a link to the
+ * source under the headline and at the end. An outlet's text and pictures belong to it, so its story's page has the
+ * headline, the outlet, the time, what its feed says about it, and a button that leads there. Everything from a feed
+ * is shown as plain text, never as HTML.
  */
 export function NewsReader() {
   const t = useT();
   const id = useSearchParams().get("id");
   const news = useNews();
-  const item = news.data?.items.find((i) => i.id === id);
+  const items = news.data?.items ?? [];
+  const item = items.find((i) => i.id === id);
 
   const back = <BackLink href="/news">{t("Weather news")}</BackLink>;
 
@@ -40,7 +52,7 @@ export function NewsReader() {
         <ErrorNote error={news.error} what="the news" />
       </div>
     );
-  if (!item?.body?.length)
+  if (!item)
     return (
       <div className="page-section pt-0">
         {back}
@@ -48,72 +60,139 @@ export function NewsReader() {
       </div>
     );
 
-  const date = new Date(item.published).toLocaleDateString(t.locale, { month: "long", day: "numeric", year: "numeric" });
   return (
     <article className="page-section pt-0">
       {back}
-      <header className="mb-6">
-        <p className="note flex flex-wrap gap-x-2.5">
-          <span className="font-semibold">{item.publisher}</span>
-          <time dateTime={item.published}>{date}</time>
+      <StoryHead item={item} />
+      {item.body?.length ? <FullStory item={item} body={item.body} /> : <ElsewhereStory item={item} items={items} />}
+    </article>
+  );
+}
+
+function StoryHead({ item }: { item: NewsItem }) {
+  const t = useT();
+  const when = new Date(item.published).toLocaleString(t.locale, { month: "long", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
+  const topics = item.topics.filter((x) => TOPIC_LABEL[x]).slice(0, 3);
+  return (
+    <header className="mb-5">
+      <p className="note flex flex-wrap gap-x-2.5">
+        <span className="font-semibold">{item.publisher}</span>
+        <time dateTime={item.published}>{when}</time>
+      </p>
+      <h1 className="mt-1.5 text-[1.625rem] leading-8 font-[650] tracking-[-0.022em] text-balance wrap-break-word text-ink sm:text-[2rem] sm:leading-[2.375rem]">{item.title}</h1>
+      {topics.length > 0 && (
+        <p className="mt-3 flex flex-wrap gap-1">
+          {topics.map((x) => (
+            <span key={x} className="rounded-full bg-surface-3 px-2 py-0.5 text-[0.78125rem] font-medium text-ink">
+              {t(TOPIC_LABEL[x])}
+            </span>
+          ))}
         </p>
-        <h1 className="mt-1.5 text-[1.625rem] leading-8 font-[650] tracking-[-0.022em] text-balance text-ink sm:text-[2rem] sm:leading-[2.375rem]">{item.title}</h1>
-        {item.topics.some((x) => TOPIC_LABEL[x]) && (
-          <p className="mt-3 flex flex-wrap gap-1">
-            {item.topics.filter((x) => TOPIC_LABEL[x]).slice(0, 3).map((x) => (
-              <span key={x} className="rounded-full bg-surface-3 px-2 py-0.5 text-[0.78125rem] font-medium text-ink">
-                {t(TOPIC_LABEL[x])}
-              </span>
-            ))}
-          </p>
-        )}
-      </header>
-      <div className="space-y-4 text-[15px] leading-relaxed text-ink sm:text-base">
-        {item.body.map((b, i) =>
-          b.type === "h" ? (
-            <h2 key={i} className={cn(SECTION_TITLE, "pt-2")}>
-              {b.text}
-            </h2>
-          ) : b.type === "li" ? (
-            <p key={i} className="relative pl-5 before:absolute before:left-1 before:text-ink-3 before:content-['•']">
-              {b.text}
-            </p>
-          ) : b.type === "quote" ? (
-            <blockquote key={i} className="border-l-2 border-line-strong pl-4 text-ink-2">
-              {b.text}
-            </blockquote>
-          ) : (
-            <p key={i}>{b.text}</p>
-          ),
-        )}
+      )}
+      {!!item.body?.length && <Sources item={item} className="mt-3" />}
+    </header>
+  );
+}
+
+/** Where a story read here comes from: the official data behind one of ours, or the page it was published on. */
+function Sources({ item, className }: { item: NewsItem; className?: string }) {
+  const t = useT();
+  const links = item.source === "stormcentral" ? (item.sourceLinks ?? []) : [{ name: item.publisher, url: item.url }];
+  if (!links.length) return null;
+  return (
+    <p className={cn("note", className)}>
+      {item.source === "stormcentral" ? t("Sources:") : t("Original:")}{" "}
+      {links.map((l, i) => (
+        <span key={l.url}>
+          {i > 0 && ", "}
+          <OutsideLink href={l.url} className="font-medium text-accent hover:underline">
+            {l.name}
+          </OutsideLink>
+        </span>
+      ))}
+    </p>
+  );
+}
+
+const TEXT = "space-y-4 text-[15px] leading-relaxed wrap-break-word text-ink sm:text-base";
+
+function Block({ block, sourceUrl }: { block: ArticleBlock; sourceUrl: string }) {
+  switch (block.type) {
+    case "picture":
+      return <NewsFigure picture={block.picture} sourceUrl={sourceUrl} />;
+    case "h":
+      return <h2 className={cn(SECTION_TITLE, "pt-2")}>{block.text}</h2>;
+    case "li":
+      return <p className="relative pl-5 before:absolute before:left-1 before:text-ink-3 before:content-['•']">{block.text}</p>;
+    case "quote":
+      return <blockquote className="border-l-2 border-line-strong pl-4 text-ink-2">{block.text}</blockquote>;
+    default:
+      return <p>{block.text}</p>;
+  }
+}
+
+function FullStory({ item, body }: { item: NewsItem; body: ArticleBlock[] }) {
+  const t = useT();
+  return (
+    <>
+      {item.picture && <NewsFigure key={item.picture.src} picture={item.picture} sourceUrl={item.url} lead />}
+      <div className={TEXT}>
+        {body.map((b, i) => (
+          <Block key={i} block={b} sourceUrl={item.url} />
+        ))}
       </div>
       <footer className="note mt-8 border-t border-line pt-4">
-        {item.source === "stormcentral" ? (
-          <>
-            <p>{t("Storm Central wrote this story automatically from official weather data. Always follow the National Weather Service and local officials.")}</p>
-            {!!item.sourceLinks?.length && (
-              <p className="mt-2">
-                {t("Sources:")}{" "}
-                {item.sourceLinks.map((l, i) => (
-                  <span key={l.url}>
-                    {i > 0 && ", "}
-                    <a href={l.url} target="_blank" rel="noopener noreferrer" className="font-medium text-accent hover:underline">
-                      {l.name}
-                    </a>
-                  </span>
-                ))}
-              </p>
-            )}
-          </>
-        ) : (
-          <>
-            <p>{t("This story was published by {publisher}, a U.S. government agency. Its text is in the public domain.", { publisher: item.publisher })}</p>
-            <a href={item.url} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex items-center gap-1.5 font-medium text-accent hover:underline">
-              {t("Read the original, with photos, at {publisher}", { publisher: item.publisher })} <ExternalLink className="size-3.5" aria-hidden />
-            </a>
-          </>
-        )}
+        <p>
+          {item.source === "stormcentral"
+            ? t("Storm Central wrote this story automatically from official weather data. Always follow the National Weather Service and local officials.")
+            : t("This was published by {publisher}, part of the U.S. government. It is in the public domain.", { publisher: item.publisher })}
+        </p>
+        <Sources item={item} className="mt-2" />
       </footer>
-    </article>
+    </>
+  );
+}
+
+/** A story that can only be read at the outlet: what we may say about it, ours on the same storm or fire, and the way there. */
+function ElsewhereStory({ item, items }: { item: NewsItem; items: NewsItem[] }) {
+  const t = useT();
+  const ours = items.find((i) => i.id === item.ours && i.body?.length);
+  const topic = item.topics.find((x) => TOPIC_LABEL[x]);
+  const more = topic ? items.filter((i) => i.body?.length && i !== ours && i.topics.includes(topic)).slice(0, MORE) : [];
+  return (
+    <>
+      {item.picture && <NewsFigure picture={item.picture} sourceUrl={item.url} lead />}
+      {item.summary && <p className={TEXT}>{item.summary}</p>}
+      <p className="note mt-4">{t("{publisher} wrote this story, so its text and pictures are on their site.", { publisher: item.publisher })}</p>
+      <OutsideLink href={item.url} className={buttonClass("primary", "md", "mt-3 h-auto min-h-11 max-w-full py-2 whitespace-normal")}>
+        {t("Read the story at {publisher}", { publisher: item.publisher })} <ExternalLink className="size-4 shrink-0" aria-hidden />
+      </OutsideLink>
+      {ours && <StoryLinks title={t("Our story about this")} items={[ours]} />}
+      {topic && more.length > 0 && <StoryLinks title={t("Other stories you can read here: {topic}", { topic: t(TOPIC_LABEL[topic]) })} items={more} />}
+    </>
+  );
+}
+
+function StoryLinks({ title, items }: { title: string; items: NewsItem[] }) {
+  const t = useT();
+  return (
+    <section className="mt-8 border-t border-line pt-5">
+      <h2 className={SECTION_TITLE}>{title}</h2>
+      <ul className="mt-1 divide-y divide-line">
+        {items.map((i) => (
+          <li key={i.id}>
+            <Link href={newsHref(i)} className="group block py-3">
+              <span className="note flex gap-2.5">
+                <span className="truncate font-semibold">{i.publisher}</span>
+                <time dateTime={i.published} className="shrink-0 tabular">
+                  {timeAgo(Date.parse(i.published), undefined, t)}
+                </time>
+              </span>
+              <span className="mt-0.5 block text-base leading-[1.375rem] font-[650] tracking-[-0.01em] text-ink group-hover:underline">{i.title}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
