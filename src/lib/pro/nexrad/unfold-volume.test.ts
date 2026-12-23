@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { messySweep, same } from "@/lib/stormy/kernels/reference/sweeps";
 import { useEngine as run } from "@/lib/stormy/runtime";
-import { dealiasSweep, gatePlaces, unfoldVolume, unfoldVolumeWithWind, type MeanWind } from "./dealias";
+import { clockwise, dealiasSweep, gatePlaces, unfoldVolume, unfoldVolumeWithWind, type MeanWind } from "./dealias";
 import { polarOf, type Sweep } from "./sweep";
 import { rankine, random } from "./test-sweeps";
 import { readVolume } from "./test-volumes";
@@ -53,6 +53,47 @@ function foldedAgain(unfolded: Sweep[], raw: Sweep[], part: number): Sweep[] {
     }
     return { ...raw[q]!, data, nyquist, table };
   });
+}
+
+/** The value in m/s at an azimuth and a distance along the beam. */
+function at(s: Sweep, az: number, km: number) {
+  let r = 0;
+  for (let k = 1; k < s.nRadials; k++) if (Math.abs(middle(s, k) - az) < Math.abs(middle(s, r) - az)) r = k;
+  return valueAt(s, r * s.nGates + Math.round((km - s.firstGateKm) / s.gateKm)) / KT;
+}
+
+/**
+ * The patches of 3 to 60 gates that together get other folds than each tilt
+ * alone, and how much the winds jump along their edges each way (m/s).
+ */
+function patches(alone: Sweep, together: Sweep) {
+  const N = alone.nGates;
+  const { next, prev } = clockwise(alone);
+  const changed = (i: number) => Math.abs(valueAt(together, i) - valueAt(alone, i)) > 5 * KT;
+  const seen = new Set<number>();
+  const found: { gates: number; alone: number; together: number }[] = [];
+  for (let start = 0; start < alone.data.length; start++) {
+    if (seen.has(start) || !changed(start)) continue;
+    const list = [start];
+    seen.add(start);
+    const jumps = { alone: 0, together: 0 };
+    for (const i of list) {
+      const [r, g] = [(i / N) | 0, i % N];
+      const around = [g > 0 ? i - 1 : -1, g < N - 1 ? i + 1 : -1, next[r]! < 0 ? -1 : next[r]! * N + g, prev[r]! < 0 ? -1 : prev[r]! * N + g];
+      for (const j of around) {
+        if (j < 0 || Number.isNaN(valueAt(alone, j))) continue;
+        if (!changed(j)) {
+          jumps.alone += Math.abs(valueAt(alone, i) - valueAt(alone, j)) / KT;
+          jumps.together += Math.abs(valueAt(together, i) - valueAt(together, j)) / KT;
+        } else if (!seen.has(j)) {
+          seen.add(j);
+          list.push(j);
+        }
+      }
+    }
+    if (list.length >= 3 && list.length <= 60) found.push({ gates: list.length, ...jumps });
+  }
+  return found;
 }
 
 describe("unfolding a whole volume", () => {
@@ -128,6 +169,65 @@ describe("unfolding a whole volume", () => {
       expect(spread(known[q]!)).toBeGreaterThan(45);
       expect(Math.abs(spread(found[q]!) - spread(known[q]!))).toBeLessThan(2);
     }
+  });
+
+  it("doesn't let the tilts beside a tornado turn one side of it over", () => {
+    // A tornado leans, so its other side is above a small patch of this one. The winds toward the radar
+    // in Mayfield (KPAH, December 11, 2021) and Beauregard (KMXX, March 3, 2019), beside those away from it.
+    const mayfield = readVolume("mayfield");
+    const beauregard = readVolume("beauregard-low");
+    const [m, b] = [unfoldVolume(mayfield)[0]!, unfoldVolume(beauregard)[0]!];
+    for (const [az, km] of [[158.2, 37.375], [158.2, 37.625], [158.7, 37.375], [158.7, 37.625]] as const) expect(at(m, az, km)).toBeLessThan(-40);
+    expect(at(m, 159.7, 37.625)).toBeGreaterThan(30);
+    for (const az of [98.2, 98.7]) expect(at(b, az, 40.125)).toBeLessThan(-10);
+    expect(at(b, 100.2, 39.875)).toBeGreaterThan(45);
+    // No small patch fits its own tilt clearly worse than when the tilt is unfolded alone.
+    for (const [raw, sweep] of [[mayfield, m], [beauregard, b]] as const)
+      for (const p of patches(dealiasSweep(raw[0]!), sweep)) expect(p.together, JSON.stringify(p)).toBeLessThan(1.1 * p.alone);
+  });
+
+  it("leaves the ground at rest when the wind above is a whole fold (KBIS, February 27, 2019)", () => {
+    // The slow clear-air scan: a fold is 25 m/s, and so is the wind 2 km up. Hills and a wind farm 35 km
+    // to the west-northwest read 0 on all tilts.
+    const raw = readVolume("bismarck");
+    const sweeps = unfoldVolume(raw);
+    const resting = (list: Sweep[], q: number, where: (az: number, km: number) => boolean) => {
+      const still = (r: number, g: number) => Math.abs(valueAt(raw[q]!, r * raw[q]!.nGates + g)) < 1.1 * KT;
+      let n = 0;
+      const moved = share(list[q]!, where, (v, r, g) => {
+        if (!still(r, g)) return false;
+        n++;
+        return Math.abs(v) > 15 * KT;
+      });
+      return { n, share: (moved.share * moved.n) / n };
+    };
+    for (const q of [0, 1, 2]) {
+      const near = resting(sweeps, q, (_, km) => km > 12 && km < 45);
+      expect(near.n).toBeGreaterThan(2000);
+      expect(near.share).toBeLessThan(0.01);
+      const farm = resting(sweeps, q, (az, km) => az > 285 && az < 310 && km > 28 && km < 45);
+      expect(farm.n).toBeGreaterThan(250);
+      expect(farm.share).toBeLessThan(0.01);
+    }
+    // The snow 3 km up in the southeast, on that same fold, still goes with the wind.
+    const snow = share(sweeps[2]!, (az, km) => az > 130 && az < 145 && km > 50 && km < 60, (v) => v > 15 * KT);
+    expect(snow.n).toBeGreaterThan(1000);
+    expect(snow.share).toBeGreaterThan(0.95);
+  });
+
+  it.each([1, 4])("unfolds each tilt alone when that would take too long together (noise, tilts: %i)", { timeout: 120_000 }, (tilts) => {
+    // Noise folds anywhere. One tilt of it needs too many looks at its borders, and four have too many borders.
+    const rnd = random(5);
+    const [nRadials, nGates] = [720, 900];
+    const noise = Array.from({ length: tilts }, (_, q): Sweep => ({
+      lat: 35, lon: -97, heightM: 300, time: 0, elevation: 0.5 + 0.4 * q, nRadials, nGates, firstGateKm: 2.125, gateKm: 0.25,
+      azStart: Float32Array.from({ length: nRadials }, (_, r) => r / 2), azWidth: new Float32Array(nRadials).fill(0.5),
+      table: Float32Array.from({ length: 256 }, (_, l) => (l < 2 ? NaN : ((l - 129) / 2) * KT)), special: [], nyquist: new Float32Array(nRadials).fill(8 * KT),
+      data: Uint8Array.from({ length: nRadials * nGates }, () => 113 + Math.floor(rnd() * 33)),
+    }));
+    const { sweeps, wind } = unfoldVolumeWithWind(noise);
+    expect(wind).toBeNull();
+    sweeps.forEach((s, q) => same(s.data, dealiasSweep(noise[q]!).data, `tilt ${q}`));
   });
 
   it("finds a made-up storm's winds, with a rotation that jumps by over a fold", () => {
