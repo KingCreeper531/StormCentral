@@ -5,7 +5,7 @@ import { ES } from "../../i18n/es";
 import { openLayer } from "./compile";
 import { LIMITS } from "./model";
 import { READY_MADE, readyMade } from "./ready-made";
-import { conditionText, HOW_WORDS, LINK_WORDS, needs, NO_DATA_WORDS, NOTE_WORDS, OP_WORDS, PROBLEM_WORDS, READ_WORDS, ruleText, SAVE_WORDS, WHY_WORDS } from "./words";
+import { COLOR_WORDS, conditionText, HOW_WORDS, LINK_WORDS, needs, NO_DATA_WORDS, NOTE_WORDS, OP_WORDS, PROBLEM_WORDS, READ_WORDS, ruleText, SAVE_WORDS, TEXT_WORDS, WHY_WORDS } from "./words";
 
 const en = translator("en");
 const es = translator("es");
@@ -19,7 +19,7 @@ describe("what's said about layers", () => {
   it("is all there in Spanish", () => {
     const all = [
       ...Object.values(READ_WORDS).flatMap((w) => [w.name, w.about]),
-      ...[HOW_WORDS, OP_WORDS, NOTE_WORDS, PROBLEM_WORDS, SAVE_WORDS, LINK_WORDS, WHY_WORDS].flatMap((w) => Object.values(w)),
+      ...[HOW_WORDS, OP_WORDS, COLOR_WORDS, TEXT_WORDS, NOTE_WORDS, PROBLEM_WORDS, SAVE_WORDS, LINK_WORDS, WHY_WORDS].flatMap((w) => Object.values(w)),
       ...["{what}, either way", "{what}, change since one scan ago", "{what}, one scan ago", "Everywhere else", "A color of its own", NO_DATA_WORDS],
       ...needs({ place: true, motion: true }),
       ...READY_MADE.flatMap((l) => [l.name, l.about, ...[...l.code.matchAll(/"([^"]+)"|^# (.+)$/gm)].map((m) => m[1] ?? m[2]!)]),

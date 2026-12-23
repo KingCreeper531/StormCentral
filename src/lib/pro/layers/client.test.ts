@@ -217,6 +217,12 @@ describe("a layer on a map", () => {
     a.close();
     await settle();
     expect(a.getState().frames).toEqual([]);
+    // Another layer in its place starts from the same scans.
+    a.show({ code: code("rain > 40 dBZ"), volumes: volumes(2), count: 2, angle: 0.5 });
+    await settle();
+    expect([a.getState().frames.length, decoded.length]).toEqual([2, 2]);
+    a.close();
+    await vi.advanceTimersByTimeAsync(3000);
     expect(workers[0]!.got.at(-1)).toMatchObject({ kind: "drop", scans: ["v2|0.5"] });
     await vi.advanceTimersByTimeAsync(70_000);
     expect(workers[0]!.gone).toBe(false);
