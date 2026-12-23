@@ -3,16 +3,18 @@
 import type { Map as MlMap } from "maplibre-gl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAlertText } from "@/hooks/queries";
+import { useMediaQuery } from "@/hooks/use-media-query";
 import type { RadarLoop } from "@/hooks/use-radar-loop";
 import type { WeatherAlert } from "@/lib/api/types";
-import type { AlertTextResponse } from "@/lib/feeds/alerts";
 import { airFormat, layoutAir, type AirFormat, type AirLayout, type Measure } from "@/lib/broadcast/layout";
 import { nearWarnings, pickLead } from "@/lib/broadcast/lead";
 import type { BoxAt } from "@/lib/broadcast/map-layout";
 import { airModel, MAX_TICKS, TICK_SECONDS, type AirFrame, type AirInput } from "@/lib/broadcast/model";
+import type { BroadcastLook } from "@/lib/broadcast/look";
 import { paintAir } from "@/lib/broadcast/paint";
 import { motionIn, warnedPlaces } from "@/lib/broadcast/places";
 import { airSign } from "@/lib/broadcast/sign";
+import type { AlertTextResponse } from "@/lib/feeds/alerts";
 import type { BBox, LatLon } from "@/lib/geo";
 import { useT } from "@/lib/i18n/use-t";
 import type { ExportLoopOptions } from "@/lib/radar/export-loop";
@@ -134,7 +136,10 @@ export interface Air {
  */
 export function useAir({ map, loop, family, place, all, openingZoom, scene, timeZone, dark, size }: AirOptions): Air {
   const t = useT();
-  const { name, tagline, accent, live, parts, look } = useBroadcastStore();
+  const { name, tagline, accent, live, parts, look: chosen } = useBroadcastStore();
+  // A ticker that runs would stand still on its first warnings for someone who asked for less motion: they take turns instead.
+  const still = useMediaQuery("(prefers-reduced-motion: reduce)");
+  const look = useMemo<BroadcastLook>(() => (still && chosen.tickerMode === "scroll" ? { ...chosen, tickerMode: "one" } : chosen), [chosen, still]);
   const { pick, held: holding, follow } = useAirStore();
   // The Pro view's panels go on by themselves, so there's no picture to hold.
   const held = holding && !!loop;
