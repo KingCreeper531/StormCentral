@@ -250,7 +250,7 @@ export function rangeOf(e: Ex): Limits {
 }
 
 /** Whether an f64 holds a value an f32 can hold too, and that f32. */
-function asF32(e: Ex): Ex | null {
+export function asF32(e: Ex): Ex | null {
   if (e.op === "cvt" && e.a[0]!.t === "f32") return e.a[0]!;
   if (isConst(e) && (Object.is(Math.fround(e.v), e.v) || Number.isNaN(e.v))) return num("f32", e.v);
   return null;
@@ -322,6 +322,8 @@ export function simplify(e: Ex): Ex {
       break;
     case "sel":
       if (isConst(a)) return a.v ? b : c;
+      // Between two f32s: chosen as f32s, which take half the room.
+      if (e.t === "f64" && !(isConst(b) && isConst(c)) && asF32(b) && asF32(c)) return ex("cvt", "f64", [simplify(ex("sel", "f32", [a, asF32(b)!, asF32(c)!]))]);
       break;
     case "cvt":
       if (a.t === e.t) return a;

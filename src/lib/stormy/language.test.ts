@@ -371,6 +371,30 @@ export fn f(a: [f32], out o: [f32]) { each i in 0..a.length { o[i] = grade(a[i])
     for (const k of [100_000_000, -100_000_000]) expect(run([0, 0, -1, -2, 0, 0, 0, 0, 0], k)).toEqual(new Array(9).fill(0));
     expect(() => run([0, 0, -1, -2, 0, 0, 0, 0, 3], 100_000_000)).toThrow("outside the array");
   });
+  it("keeps decimals of 32 bits small, so more fit side by side", () => {
+    const source = `
+export fn larger(a: [f32], b: [f32], out to: [f32]) {
+  each i in 0..to.length {
+    let x = a[i]
+    let y = b[i]
+    var best = x
+    if x < y { best = y }
+    to[i] = if best > 2 { best } else { 2 }
+  }
+}`;
+    const numbers = [NaN, -0, 0, Infinity, -Infinity, 1.5, 3.25, -7, 1e-40];
+    const a = Float32Array.from(numbers.flatMap((x) => numbers.map(() => x)));
+    const b = Float32Array.from(numbers.flatMap(() => numbers));
+    const got = agree(source, (p) => {
+      const to = new Float32Array(a.length);
+      p.larger!(a, b, to);
+      return to;
+    });
+    expect(got).toEqual(a.map((x, i) => Math.max(2, x < b[i]! ? b[i]! : x === x ? x : 2)));
+    // Compares four at a time (f32x4.lt), never two (f64x2.lt).
+    const code = Array.from(compile(source).wasm, (x) => String.fromCharCode(x)).join("");
+    expect([code.includes("\xfd\x43"), code.includes("\xfd\x49")]).toEqual([true, false]);
+  });
   it("stops the program from inside only when a round that counts says so", () => {
     const f = 'export fn f(a: [f32]) -> i32 {\n var n = 0\n each i in 0..a.length {\n if a[i] > 100.0 { fail "too strong" }\n n += 1\n }\n return n\n}';
     expect(agree(f, (p) => p.f!(new Float32Array(13)))).toBe(13);
