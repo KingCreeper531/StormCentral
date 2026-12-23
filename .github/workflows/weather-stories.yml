@@ -1,8 +1,10 @@
 # Storm Central's weather stories: twice a day, gathers the official weather data and has Claude Haiku write
 # the day's stories from it (stories/main.ts). Stories that pass the fact check are added to stories.json on
-# the stories-data branch, which the app and the website read. That branch holds only that file and two
-# vercel.json files that turn Vercel off for it (Vercel reads vercel.json from the branch it builds, so main's
-# "deploy main only" doesn't apply there): a run never touches main or starts a deploy.
+# the stories-data branch, which the app and the website read, with their maps in pictures/ beside it. That
+# branch holds only those and two vercel.json files that turn Vercel off for it (Vercel reads vercel.json from
+# the branch it builds, so main's "deploy main only" doesn't apply there): a run never touches main or starts a
+# deploy. The branch is always one single commit: pictures of stories that are gone would otherwise stay in its
+# history, some 250 MB a year.
 name: Weather stories
 on:
   schedule:
@@ -18,7 +20,7 @@ concurrency:
 jobs:
   stories:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -28,10 +30,10 @@ jobs:
       - name: Install
         run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Build
-        run: npx esbuild stories/main.ts --bundle --platform=node --format=esm --target=node22 --outfile="$RUNNER_TEMP/stories.mjs" --log-level=warning --banner:js="import { createRequire } from 'module'; const require = createRequire(import.meta.url);"
+        run: npx esbuild stories/main.ts --bundle --platform=node --format=esm --target=node22 --outfile=stories/out/stories.mjs --log-level=warning --external:playwright-core --banner:js="import { createRequire } from 'module'; const require = createRequire(import.meta.url);"
       - name: Get the published stories
         run: |
-          # The stories-data branch: one file, stories.json. The first run starts it.
+          # The stories-data branch: stories.json and its pictures. The first run starts it.
           if git fetch --depth=1 origin stories-data; then
             git worktree add "$RUNNER_TEMP/data" FETCH_HEAD
             git -C "$RUNNER_TEMP/data" switch -c stories-data
@@ -45,7 +47,7 @@ jobs:
           STORIES_OUT_DIR: ${{ runner.temp }}/run
         run: |
           if [ -z "$ANTHROPIC_API_KEY" ]; then echo "::error::The ANTHROPIC_API_KEY repository secret isn't set."; exit 1; fi
-          node "$RUNNER_TEMP/stories.mjs"
+          node stories/out/stories.mjs
           cat "$RUNNER_TEMP"/run/*.md >> "$GITHUB_STEP_SUMMARY"
       - name: Publish
         working-directory: ${{ runner.temp }}/data
@@ -56,6 +58,10 @@ jobs:
           # (the repo root) and one for the website (its project builds from website/).
           mkdir -p website
           for f in vercel.json website/vercel.json; do printf '%s\n' '{ "git": { "deploymentEnabled": false } }' > "$f"; done
-          git add stories.json vercel.json website/vercel.json
-          git commit -m "Weather stories, $(date -u +%Y-%m-%dT%H:%MZ)" || { echo "No new stories."; exit 0; }
-          git push origin stories-data
+          git add stories.json pictures vercel.json website/vercel.json
+          if git rev-parse -q --verify HEAD > /dev/null && git diff --cached --quiet HEAD; then echo "No new stories."; exit 0; fi
+          # One fresh commit with today's files takes the place of the last one, unless something else was
+          # published since this run began.
+          before="$(git rev-parse -q --verify HEAD || true)"
+          commit="$(git commit-tree "$(git write-tree)" -m "Weather stories, $(date -u +%Y-%m-%dT%H:%MZ)")"
+          git push --force-with-lease="stories-data:$before" origin "$commit:refs/heads/stories-data"

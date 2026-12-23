@@ -42,9 +42,10 @@ export const NEWS: Record<string, string> = {
     "Dónde se pronosticó demasiada lluvia en poco tiempo para el {date}, lo que puede causar inundaciones repentinas.",
   "Map of the United States with the Weather Prediction Center's flash flood outlook for {date}. The highest risk on it: {risk}.":
     "Mapa de Estados Unidos con el pronóstico de inundaciones repentinas del Centro de Predicción del Tiempo para el {date}. El riesgo más alto: {risk}.",
-  "How much trouble snow, ice and wind were forecast to cause: {hours}.": "Cuántos problemas se pronosticó que causarían la nieve, el hielo y el viento: {hours}.",
-  "Map of the United States with the winter storm severity index: {hours}. The highest level on it: {risk}.":
-    "Mapa de Estados Unidos con el índice de severidad de tormentas invernales: {hours}. El nivel más alto: {risk}.",
+  "How much trouble snow, ice and wind were forecast to cause from {time} to {end}.":
+    "Cuántos problemas se pronosticó que causarían la nieve, el hielo y el viento, desde el {time} hasta el {end}.",
+  "Map of the United States with the winter storm severity index from {time} to {end}. The highest level on it: {risk}.":
+    "Mapa de Estados Unidos con el índice de severidad de tormentas invernales desde el {time} hasta el {end}. El nivel más alto: {risk}.",
   "The watches, warnings and advisories out on {time}. Each kind has its own color.": "Las vigilancias, avisos y advertencias vigentes el {time}. Cada tipo tiene su color.",
   "Map of the United States with every weather watch, warning and advisory out on {time}, each kind in its own color.":
     "Mapa de Estados Unidos con todas las vigilancias, avisos y advertencias del tiempo vigentes el {time}, cada tipo en su color.",

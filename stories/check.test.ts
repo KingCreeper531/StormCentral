@@ -43,8 +43,26 @@ describe("publishing", async () => {
       pub("b", "Rare flash flood risk for the Southern California coast Tuesday", "2026-11-30T22:25:00Z"),
       pub("c", "Blizzard warning for the northern Plains", "2026-11-30T22:25:00Z", 4),
     ];
-    const out = mergeStories(previous, fresh, NOW);
+    const out = mergeStories({ stories: previous }, fresh, [], NOW);
     expect(out.stories.map((s) => s.id)).toEqual(["c", "a"]);
     expect(out.updated).toBe(new Date(NOW).toISOString());
+  });
+
+  it("writes down the storms and fires a story names, for outlets' stories about the same ones", async () => {
+    const { eventsOf } = await import("./publish");
+    const b = {
+      tropical: [{ name: "Hurricane Ida", stage: "", windMph: null, pressureMb: null, moving: null, basin: null }],
+      wildfires: [{ name: "Aspen Acres Fire", state: "CO", acres: 1, percentContained: 1 }, { name: "Bench Fire", state: "OR", acres: 1, percentContained: 1 }],
+    };
+    expect(eventsOf({ headline: "Hurricane Ida nears Louisiana", dek: "" }, b)).toEqual(["storm:Ida"]);
+    expect(eventsOf({ headline: "Aspen Acres Fire is 96% contained", dek: "" }, b)).toEqual(["fire:Aspen Acres Fire:Colorado"]);
+    expect(eventsOf({ headline: "Snow in Maine", dek: "" }, b)).toEqual([]);
+  });
+
+  it("knows which picture files are still in use", async () => {
+    const { picturesUsed } = await import("./publish");
+    const picture = (file: string) => ({ file, width: 1, height: 1, alt: "", caption: null, credit: "", creditUrl: null });
+    const used = picturesUsed({ updated: "", stories: [{ ...pub("a", "A", ""), pictures: [picture("x"), picture("y")] }, pub("b", "B", "")], offices: [{ picture: picture("z") } as never] });
+    expect([...used].sort()).toEqual(["x", "y", "z"].flatMap((f) => [`${f}-large.webp`, `${f}-medium.webp`, `${f}-small.webp`]));
   });
 });

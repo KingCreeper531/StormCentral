@@ -123,8 +123,8 @@ export const PICTURE_WORDS = {
     alt: "Map of the United States with the Weather Prediction Center's flash flood outlook for {date}. The highest risk on it: {risk}.",
   },
   winter: {
-    caption: "How much trouble snow, ice and wind were forecast to cause: {hours}.",
-    alt: "Map of the United States with the winter storm severity index: {hours}. The highest level on it: {risk}.",
+    caption: "How much trouble snow, ice and wind were forecast to cause from {time} to {end}.",
+    alt: "Map of the United States with the winter storm severity index from {time} to {end}. The highest level on it: {risk}.",
   },
   warnings: {
     caption: "The watches, warnings and advisories out on {time}. Each kind has its own color.",
