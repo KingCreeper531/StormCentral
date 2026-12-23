@@ -1,5 +1,4 @@
-# How much each gate looks like tornado debris. tds.ts explains it, and works it
-# out for one gate the same way (ptdsAt).
+# How much each gate looks like tornado debris. tds.ts explains it.
 
 # 0 up to `a`, 1 from `b` on, a straight line between.
 fn ramp(x: f64, a: f64, b: f64) -> f64 {

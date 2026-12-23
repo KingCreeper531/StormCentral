@@ -1,11 +1,12 @@
 import { afterEach, expect, it } from "vitest";
-import { ptdsAt, ptdsField } from "@/lib/pro/nexrad/tds";
+import { ptdsField } from "@/lib/pro/nexrad/tds";
 import { useEngine as run } from "../runtime";
+import { ptdsAt } from "./reference/debris";
 import { dice, same } from "./reference/sweeps";
 
 afterEach(() => run());
 
-it("gives every gate the probability that ptdsAt gives one", () => {
+it("gives every gate the probability the TypeScript gave it", () => {
   const x = dice(1);
   // Values around the corners of the ramps, exactly on them, far off and missing.
   const field = (corners: number[]) =>

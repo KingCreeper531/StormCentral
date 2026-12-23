@@ -1,4 +1,4 @@
-/** Future radar's frames as they were in plain TypeScript, before Stormy: what the Stormy ones have to match. */
+/** Only for tests: future radar's frames as they were in plain TypeScript, before Stormy. */
 import type { Motion } from "@/lib/radar/nowcast";
 
 function sampleInto(m: Motion, x: number, y: number, out: Float64Array) {
@@ -20,6 +20,13 @@ function sampleInto(m: Motion, x: number, y: number, out: Float64Array) {
   const w11 = fx * fy;
   out[0] = m.u[i00]! * w00 + m.u[i10]! * w10 + m.u[i01]! * w01 + m.u[i11]! * w11;
   out[1] = m.v[i00]! * w00 + m.v[i10]! * w10 + m.v[i01]! * w01 + m.v[i11]! * w11;
+}
+
+/** Bilinear motion at full-grid pixel (x, y). */
+export function sampleMotion(m: Motion, x: number, y: number): [number, number] {
+  const out = new Float64Array(2);
+  sampleInto(m, x, y, out);
+  return [out[0]!, out[1]!];
 }
 
 export function* advectFrames(

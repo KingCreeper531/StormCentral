@@ -246,35 +246,6 @@ export function fieldIsReliable(m: Motion): boolean {
   return Math.sqrt(dev / n) <= Math.max(3, 1.5 * Math.hypot(mean.u, mean.v));
 }
 
-/** Bilinear motion at full-grid pixel (x, y), written into `out` (advection samples millions of times: no allocation). */
-function sampleInto(m: Motion, x: number, y: number, out: Float64Array) {
-  const gx = Math.max(0, Math.min(m.cols - 1, (x - m.ox) / m.block - 0.5));
-  const gy = Math.max(0, Math.min(m.rows - 1, (y - m.oy) / m.block - 0.5));
-  const x0 = Math.floor(gx);
-  const y0 = Math.floor(gy);
-  const x1 = Math.min(m.cols - 1, x0 + 1);
-  const y1 = Math.min(m.rows - 1, y0 + 1);
-  const fx = gx - x0;
-  const fy = gy - y0;
-  const i00 = y0 * m.cols + x0;
-  const i10 = y0 * m.cols + x1;
-  const i01 = y1 * m.cols + x0;
-  const i11 = y1 * m.cols + x1;
-  const w00 = (1 - fx) * (1 - fy);
-  const w10 = fx * (1 - fy);
-  const w01 = (1 - fx) * fy;
-  const w11 = fx * fy;
-  out[0] = m.u[i00]! * w00 + m.u[i10]! * w10 + m.u[i01]! * w01 + m.u[i11]! * w11;
-  out[1] = m.v[i00]! * w00 + m.v[i10]! * w10 + m.v[i01]! * w01 + m.v[i11]! * w11;
-}
-
-/** Bilinear motion at full-grid pixel (x, y). */
-export function sampleMotion(m: Motion, x: number, y: number): [number, number] {
-  const out = new Float64Array(2);
-  sampleInto(m, x, y, out);
-  return [out[0]!, out[1]!];
-}
-
 /**
  * The motion between two scans' echo intensities (w×h), ready to advect:
  * matched on a grid coarsened by `factor` (fast, and large enough shifts fit
@@ -300,39 +271,6 @@ export function motionField(prev: Float32Array, next: Float32Array, w: number, h
   return { ...m, block: m.block * factor, ox: m.ox * factor, oy: m.oy * factor, u: scale(m.u), v: scale(m.v) };
 }
 
-/**
- * The newest scan `steps` time steps ahead: each pixel traces back along the
- * field (`perStep` of the motion per step) to where its echo was, and keeps
- * its colour (nearest pixel, so palette colours stay exact) with its opacity
- * scaled by `fade`. Pixels that trace back off the grid are left empty.
- */
-export function advect(rgba: ArrayLike<number>, w: number, h: number, m: Motion, steps: number, perStep: number, fade = 1): Uint8ClampedArray<ArrayBuffer> {
-  const out = new Uint8ClampedArray(w * h * 4);
-  const uv = new Float64Array(2);
-  for (let y = 0; y < h; y++)
-    for (let x = 0; x < w; x++) {
-      let px = x + 0.5;
-      let py = y + 0.5;
-      for (let s = 0; s < steps; s++) {
-        sampleInto(m, px, py, uv);
-        px -= uv[0]! * perStep;
-        py -= uv[1]! * perStep;
-      }
-      const sx = Math.floor(px);
-      const sy = Math.floor(py);
-      if (sx < 0 || sy < 0 || sx >= w || sy >= h) continue;
-      const src = (sy * w + sx) * 4;
-      const a = rgba[src + 3]!;
-      if (!a) continue;
-      const dst = (y * w + x) * 4;
-      out[dst] = rgba[src]!;
-      out[dst + 1] = rgba[src + 1]!;
-      out[dst + 2] = rgba[src + 2]!;
-      out[dst + 3] = a * fade;
-    }
-  return out;
-}
-
 /** A picture's first `n` pixels as one number each, red in the lowest byte: for Stormy, without a copy when it can. */
 function colors(rgba: ArrayLike<number>, n: number): Uint32Array {
   const bytes = rgba instanceof Uint8ClampedArray && rgba.byteOffset % 4 === 0 && rgba.length >= n * 4 ? rgba : new Uint8ClampedArray(n * 4);
@@ -341,10 +279,13 @@ function colors(rgba: ArrayLike<number>, n: number): Uint32Array {
 }
 
 /**
- * Every frame from one step ahead to `steps` ahead, as `advect` would make
- * them, but tracing each pixel one step further per frame instead of from
- * the start each time. Frame `s` has its opacity scaled by `fade(s)`. The
- * drawing is in Stormy (`stormy/kernels/frames.stormy`).
+ * The newest scan one step ahead, two steps ahead, and so on up to `steps`:
+ * each pixel traces back along the field (`perStep` of the motion per step)
+ * to where its echo was, and keeps its color (nearest pixel, so palette
+ * colors stay exact). Each frame goes on from where the pixels were in the
+ * one before. Pixels that trace back off the grid are left empty. Frame `s`
+ * has its opacity scaled by `fade(s)`. The drawing is in Stormy
+ * (`stormy/kernels/frames.stormy`).
  */
 export function* advectFrames(
   rgba: ArrayLike<number>,
