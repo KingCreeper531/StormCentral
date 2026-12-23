@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Launch background before Android 12 (12+ draws its own splash from the theme). -->
+<!-- Launch background before Android 12 (12+ draws its own splash from the theme).
+     The icon has files of its own: the launcher's round one is 48dp, and would be stretched. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="@android:color/black" />
+    <item android:drawable="@color/frame" />
     <item
-        android:width="144dp"
-        android:height="144dp"
-        android:drawable="@mipmap/ic_launcher_foreground"
+        android:width="80dp"
+        android:height="80dp"
+        android:drawable="@drawable/splash_icon"
         android:gravity="center" />
 </layer-list>
