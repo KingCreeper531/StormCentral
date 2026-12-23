@@ -311,6 +311,7 @@ export function LayerSource({ code, place, first, site, elev, frameCount, onFeed
     // A mistake in the code isn't missing data.
     empty: !waits && !frames.length && !layer.mistakes.length,
     note: problem ? PROBLEM_WORDS[problem] : undefined,
+    decoded: true,
     layer,
   });
   return null;
