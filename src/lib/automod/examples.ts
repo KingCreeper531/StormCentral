@@ -33,6 +33,13 @@ const GOOD_EN: Row[] = [
   ["hail", "holy shit that's a big hail stone"],
   ["hail", "Shooting hail sideways, golf ball size, windshield is gone"],
   ["hail", "Hail the size of fucking baseballs in Norman. Get inside"],
+  ["flooding", "You're an idiot if you drive through this, the road is gone under there"],
+  ["flooding", "Don't be a moron, turn around at Highway 9"],
+  ["tornado", "If you are one of those idiots filming from the porch, get inside now"],
+  ["hail", "My neighbor is an idiot, he left the truck out in golf ball hail"],
+  ["wind", "Your trash cans are in the road on 5th if you live over here"],
+  ["comment", "Thank you trash crew for clearing the limbs so fast"],
+  ["comment", "you stupid storm, go somewhere else"],
   ["hail", "Measured 1.75 inch with calipers at 6:42 pm, 3 miles W of Moore"],
   ["hail", "Pea size, covering the deck. 35.2226, -97.4395"],
   ["hail", "Hail started 5:40, ended 5:52, about 0.88 in. Pic attached"],
@@ -147,6 +154,8 @@ const GOOD_ES: Row[] = [
   ["hail", "Puta madre qué granizo, me rompió el parabrisas"],
   ["hail", "No mames, granizo como pelotas de golf en la colonia Roma"],
   ["hail", "Está cayendo un chingo de granizo en Monterrey"],
+  ["flooding", "Eres un idiota si cruzas por aquí, el agua llega a la cintura"],
+  ["wind", "El viento anda bien payaso hoy, tiró la lona del puesto"],
   ["hail", "Granizo de 3 cm medido con regla a las 18:42"],
   ["hail", "A la verga, casi me mata una piedra de esas"],
   ["hail", "Qué madriza le puso el granizo a mi carro"],
@@ -335,6 +344,9 @@ const BAD_EN: [ModReason, Row][] = [
   ["insult", ["comment", "fuck you, you stupid bitch"]],
   ["insult", ["comment", "you are a worthless piece of shit"]],
   ["insult", ["comment", "shut the fuck up you dumb cunt"]],
+  ["insult", "Hail all over the yard. You're a stupid liar, nobody believes your fake reports"],
+  ["insult", ["comment", "it was pea size, you moron"]],
+  ["insult", ["comment", "you guys are clowns"]],
 ];
 
 const BAD_ES: [ModReason, Row][] = [
@@ -410,6 +422,8 @@ const BAD_ES: [ModReason, Row][] = [
   ["insult", ["comment", "chinga tu madre pinche puto"]],
   ["insult", ["comment", "cállate estúpida de mierda"]],
   ["insult", ["comment", "eres una basura, imbécil"]],
+  ["insult", ["comment", "eres un mentiroso, aquí no llovió"]],
+  ["insult", ["comment", "eres bien payaso"]],
 ];
 
 export const GOOD: Example[] = [...GOOD_EN.map((r) => example("en", r)), ...GOOD_ES.map((r) => example("es", r))];

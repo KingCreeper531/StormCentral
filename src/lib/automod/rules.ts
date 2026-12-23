@@ -214,9 +214,18 @@ const INSULTS: RegExp[] = [
   /(?<![a-z])(?:callate|callense|cierra)(?: (?:el|la|ya|tu))?(?: (?:hocico|boca))?,?(?: (?:pinche|puto|puta|maldit[oa]))* (?:hocico|estupid[oa]s?|pendej[oa]s?|put[oa]s?|imbecil(?:es)?|perra|idiota|cabron(?:es)?)(?![a-z])/,
   /(?<![a-z])(?:que te jodan|jodete|metetel[oa] por el culo|besa mi culo|me la pelas)(?![a-z])/,
 ];
+/** Milder words, but said to somebody: friends talk like that too, so a moderator looks. "You're an idiot if you drive in this" is advice. */
+const NOT_ADVICE = "(?![a-z])(?! (?:if|to|for|when|unless|storm|weather|hail|tornado|rain|snow|wind))";
+const MILD_INSULTS: RegExp[] = [
+  new RegExp(`(?<![a-z])(?<!if )(?:(?:you|u|y'?all)(?: guys| all)?|(?:you're|you are|your|ur|u r|you guys are|you all are|y'?all are)(?: an?| such an?| just| nothing but| a bunch of| some| really| all))(?: (?:just|really|total|complete|absolute|stupid|dumb|ugly|fat|lying|pathetic|little|damn|big|fake))* (?:idiots?|morons?|losers?|liars?|clowns?|imbeciles?|dumb ?ass(?:es)?|fools?)${NOT_ADVICE}`),
+  new RegExp(`(?<![a-z])(?<!if )(?:you're|you are|u r|you guys are|you all are|y'?all are)(?: (?:just|so|all|really|total|complete|absolute|fucking|such|lying))* (?:idiots?|morons?|losers?|liars?|clowns?|trash|garbage|pigs|pathetic|stupid|dumb)${NOT_ADVICE}`),
+  /(?<![a-z])(?<!si )(?:eres|sos)(?: tan| muy| bien| puros?)?(?: (?:un|una|unos|unas|pobre|gran|total))* (?:idiotas?|mentiros[oa]s?|payas[oa]s?|tont[oa]s?|tarad[oa]s?|ridicul[oa]s?|babos[oa]s?)(?![a-z])(?! (?:si|por|cuando))/,
+];
 const insult = (v: Views): Hit | null => {
   const found = INSULTS.map((re) => first(re, v.words)).find(Boolean);
-  return found ? { reason: "insult", sure: true, found } : null;
+  if (found) return { reason: "insult", sure: true, found };
+  const mild = MILD_INSULTS.map((re) => first(re, v.words)).find(Boolean);
+  return mild ? { reason: "insult", sure: false, found: mild } : null;
 };
 
 /* ─── Links ────────────────────────────────────────────────────────────── */
