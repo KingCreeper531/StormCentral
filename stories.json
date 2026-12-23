@@ -1,6 +1,136 @@
 {
- "updated": "2026-12-23T02:36:34.875Z",
+ "updated": "2026-12-23T09:28:21.362Z",
  "stories": [
+  {
+   "headline": "Severe storms threaten the Midwest, Ohio Valley and Gulf Coast today",
+   "dek": "Preliminary reports logged 5 tornadoes, 71 wind reports and 36 hail reports in the 24 hours ending Wednesday morning.",
+   "topic": "severe",
+   "region": "the Midwest, Ohio Valley and Gulf Coast",
+   "importance": 4,
+   "paragraphs": [
+    "The Storm Prediction Center has placed the Midwest, Ohio Valley and Tennessee Valley under a Slight Risk of severe storms today into early tonight. Multiple rounds of severe storms are also expected across the Gulf Coast States into the Carolinas.",
+    "The agency said severe gusts and tornadoes are the main threats in all of the risk areas. Its day 1 outlook gives a 30 percent chance of severe wind, and a 5 percent chance each of tornadoes and hail.",
+    "Preliminary local storm reports for the 24 hours ending Wednesday morning logged 5 tornadoes, 71 wind reports and 36 hail reports. Texas, Missouri, Oklahoma and Kansas had the most reports, and Texas and Missouri had the tornado reports. The strongest gust was 90 mph at Turkey, Texas, and the largest hail was 2.75 inches at Aubrey, Texas."
+   ],
+   "id": "2026-12-23-severe-storms-threaten-the-midwest-ohio-valley-and-gulf-coast-today",
+   "published": "2026-12-23T09:27:08.317Z",
+   "sourceLinks": [
+    {
+     "name": "NOAA Storm Prediction Center",
+     "url": "https://www.spc.noaa.gov/products/outlook/"
+    },
+    {
+     "name": "National Weather Service local storm reports (via the Iowa Environmental Mesonet)",
+     "url": "https://mesonet.agron.iastate.edu/lsr/"
+    }
+   ],
+   "pictures": [
+    {
+     "file": "severe-ac24fd22075a",
+     "width": 1200,
+     "height": 817,
+     "caption": "Where severe storms were forecast for {date}. The darker and redder the area, the higher the risk.",
+     "alt": "Map of the United States with the Storm Prediction Center's severe storm outlook for {date}. The highest risk on it: {risk}.",
+     "credit": "NOAA/NWS Storm Prediction Center",
+     "creditUrl": "https://www.spc.noaa.gov/products/outlook/archive/2026/day1otlk_20261223_1200.html",
+     "vars": {
+      "date": "2026-12-23",
+      "risk": "Slight (2 of 5)"
+     }
+    }
+   ]
+  },
+  {
+   "headline": "Heavy rain raises flash flood risk across the Southeast and Southern Appalachians",
+   "dek": "Two flash flood warnings are in effect in Alabama and Florida as forecasters flag a Moderate Risk for Wednesday.",
+   "topic": "flood",
+   "region": "the Southeast and Southern Appalachians",
+   "importance": 4,
+   "paragraphs": [
+    "The Weather Prediction Center has issued a Moderate Risk, level 3 of 4, of excessive rainfall over the Central Gulf Coast and Southeast, and over the Southern Appalachians, for Wednesday. The Center said numerous flash flooding events are possible.",
+    "Many streams may flood and could affect larger rivers. The flooding may include debris flows in or near recently burned areas.",
+    "The Center said the threat of excessive rainfall moves to the Northeast on Thursday, where it has issued two areas of a Moderate Risk. According to National Weather Service active alerts, two flash flood warnings are in effect in Alabama and Florida, and one flood watch is in effect, with six more starting later."
+   ],
+   "id": "2026-12-23-heavy-rain-raises-flash-flood-risk-across-the-southeast-and-southern-a",
+   "published": "2026-12-23T09:27:08.317Z",
+   "sourceLinks": [
+    {
+     "name": "NOAA Weather Prediction Center",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
+    },
+    {
+     "name": "National Weather Service active alerts",
+     "url": "https://www.weather.gov/alerts"
+    }
+   ],
+   "pictures": [
+    {
+     "file": "rain-7afac1ee1ac7",
+     "width": 1200,
+     "height": 675,
+     "caption": "Where too much rain in a short time was forecast for {date}, which can bring flash floods.",
+     "alt": "Map of the United States with the Weather Prediction Center's flash flood outlook for {date}. The highest risk on it: {risk}.",
+     "credit": "Iowa Environmental Mesonet, data NWS Weather Prediction Center",
+     "creditUrl": "https://mesonet.agron.iastate.edu/plotting/auto/plot/220/which:1E::cat:categorical::t:state::csector:conus::valid:2026-12-23%200927::_r:t::dpi:100.png",
+     "vars": {
+      "date": "2026-12-23",
+      "risk": "Moderate (3 of 4)"
+     }
+    },
+    {
+     "file": "radar-1abec7b9d1e1",
+     "width": 1200,
+     "height": 675,
+     "caption": "Rain and snow on the radar on {time}, with the storm warnings outlined.",
+     "alt": "Radar map of the states in this story on {time}, from light rain or snow in blue and green to the heaviest in red.",
+     "credit": "Iowa Environmental Mesonet, data NWS",
+     "creditUrl": "https://mesonet.agron.iastate.edu/GIS/radmap.php?width=1200&height=675&bbox=-98.00,23.60,-69.11,37.59&ts=202612230920&layers[]=nexrad&layers[]=sbw",
+     "vars": {
+      "time": "2026-12-23T09:20:00.000Z"
+     }
+    }
+   ]
+  },
+  {
+   "headline": "Snow piles up in Washington and Oregon mountains",
+   "dek": "Mount Saint Helens, Washington, reported 29 inches, the largest snow total in the latest reports.",
+   "topic": "winter",
+   "region": "Washington and Oregon",
+   "importance": 2,
+   "paragraphs": [
+    "Snow totals in the 24 hours ending Wednesday morning included 329 places with an inch, 31 places with six inches and 12 places with a foot.",
+    "The largest reports were 29 inches at Mount Saint Helens, Washington, 24 inches at Upper Lewis River, Washington, 19 inches at Mount Hood, Oregon, 17 inches at Santiam Pass, Oregon, and 15 inches at Willamette Pass, Oregon.",
+    "The Weather Prediction Center said heavy snow is expected Thursday over parts of the Cascades, Sierras and the Northern Intermountain Region. Winter Weather Advisories are in effect for parts of the Northwest into the Northern Intermountain Region."
+   ],
+   "id": "2026-12-23-snow-piles-up-in-washington-and-oregon-mountains",
+   "published": "2026-12-23T09:27:08.317Z",
+   "sourceLinks": [
+    {
+     "name": "NOAA Weather Prediction Center",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
+    },
+    {
+     "name": "National Weather Service active alerts",
+     "url": "https://www.weather.gov/alerts"
+    }
+   ],
+   "pictures": [
+    {
+     "file": "winter-0e294ccbf6d1",
+     "width": 1200,
+     "height": 800,
+     "caption": "How much trouble snow, ice and wind were forecast to cause from {time} to {end}.",
+     "alt": "Map of the United States with the winter storm severity index from {time} to {end}. The highest level on it: {risk}.",
+     "credit": "Storm Central, data NOAA/NWS Weather Prediction Center",
+     "creditUrl": "https://www.wpc.ncep.noaa.gov/wwd/wssi/wssi.php",
+     "vars": {
+      "time": "2026-12-23T06:00:00.000Z",
+      "end": "2026-12-24T06:00:00.000Z",
+      "risk": "Major impacts"
+     }
+    }
+   ]
+  },
   {
    "headline": "Severe storms and tornado watches threaten the southern Plains tonight",
    "dek": "Six tornado watches were in effect as the Storm Prediction Center's Slight Risk area covers Texas, Oklahoma and surrounding states.",
@@ -1136,102 +1266,183 @@
      "url": "https://www.nifc.gov/fire-information"
     }
    ]
+  }
+ ],
+ "offices": [
+  {
+   "id": "nws-tfx-97e5b1c0a40e",
+   "office": "TFX",
+   "publisher": "NWS Great Falls, MT",
+   "title": "Great Falls, MT: Ground Blizzard Starts This Afternoon",
+   "paragraphs": [
+    "A ground blizzard is expected around East Glacier Park, Babb, Browning and Heart Butte later today through Thursday. Travel could become impossible in some areas because of near zero visibility and snow drifts. Avoid travel in this area later today until conditions improve."
+   ],
+   "published": "2026-12-23T08:54:09.000Z",
+   "ends": "2026-12-24T06:00:00.000Z",
+   "url": "https://www.weather.gov/tfx",
+   "picture": {
+    "file": "nws-tfx-97e5b1c0a40e",
+    "width": 1200,
+    "height": 675,
+    "alt": "Ground Blizzard Starts This Afternoon",
+    "caption": null,
+    "credit": "National Weather Service, Great Falls, MT",
+    "creditUrl": "https://www.weather.gov/tfx"
+   }
   },
   {
-   "headline": "Heavy snow and strong winds forecast for Vermont, New Hampshire and Maine",
-   "dek": "Winter Storm Warnings cover portions of Maine, and Winter Weather Advisories are active across New England.",
-   "topic": "winter",
-   "region": "New England",
-   "importance": 4,
+   "id": "nws-crp-76ab708ecd76",
+   "office": "CRP",
+   "publisher": "NWS Corpus Christi, TX",
+   "title": "Corpus Christi, TX: Red Flag Warning/Fire Weather Conditions",
    "paragraphs": [
-    "The Weather Prediction Center said a developing area of low pressure along a front near New England will bring locally heavy snow to Upstate New York, New England and Maine, with confidence growing for Vermont, New Hampshire and Maine.",
-    "Snowfall amounts will vary from a few inches in the valleys to eight to ten inches in higher elevations of the Green Mountains in Vermont, the White Mountains in New Hampshire and northward into Maine.",
-    "Strong winds on the back side of the low will make travel difficult. National Weather Service alerts show Winter Weather Advisories active in New England and Winter Storm Warnings active across portions of Maine. Follow your local National Weather Service office and local officials."
+    "A Red Flag Warning is in effect for McMullen, Duval, La Salle and Webb counties through this afternoon. Elevated Fire Weather conditions are expected across the remainder of S TX and a Fire Danger Statement has been issued for these areas."
    ],
-   "id": "2026-12-16-heavy-snow-and-strong-winds-forecast-for-vermont-new-hampshire-and-mai",
-   "published": "2026-12-16T05:07:01.441Z",
-   "sourceLinks": [
-    {
-     "name": "NOAA Weather Prediction Center",
-     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
-    },
-    {
-     "name": "National Weather Service active alerts",
-     "url": "https://www.weather.gov/alerts"
-    }
-   ]
+   "published": "2026-12-23T06:57:54.000Z",
+   "ends": "2026-12-24T00:00:00.000Z",
+   "url": "https://www.weather.gov/crp",
+   "picture": {
+    "file": "nws-crp-76ab708ecd76",
+    "width": 1200,
+    "height": 675,
+    "alt": "A National Weather Service Corpus Christi graphic titled \"Red Flag Warning and Fire Danger\" for Wednesday. On the right, a map of South Texas highlights Webb, La Salle, Duval, and McMullen counties in red, labeled \"Red Flag Warning Area.\" The remainder of S TX is highlighted in tan, labeled Fire Danger Statement Area. Strong north to northwest winds gusting up to 35-40 mph and RH values 15-30% Western areas and 30-40% east.",
+    "caption": null,
+    "credit": "National Weather Service, Corpus Christi, TX",
+    "creditUrl": "https://www.weather.gov/crp"
+   }
   },
   {
-   "headline": "Freeze warnings and watches spread across the Southeast as cold air settles in",
-   "dek": "Temperatures in the low 30s and upper 20s are forecast across much of the Deep South Wednesday morning.",
-   "topic": "winter",
-   "region": "the Southeast",
-   "importance": 3,
+   "id": "nws-hgx-7dbbb79c9d8f",
+   "office": "HGX",
+   "publisher": "NWS Houston/Galveston, TX",
+   "title": "Houston/Galveston, TX: Severe Thunderstorm Watch",
    "paragraphs": [
-    "Temperatures have been dropping across the Southeast behind a seasonably strong cold front, the Weather Prediction Center said.",
-    "Wednesday morning temperatures are forecast to fall into the low 30s and upper 20s across much of the Deep South. Wednesday afternoon highs will be in the 40s and low 50s across the Southeast and the lower to middle 50s across Florida.",
-    "Thursday morning temperatures will cool again into the 20s and 30s across the Southeast, with central Florida a little warmer in the 40s and 50s. National Weather Service alerts show Freeze Warnings active in Florida and Georgia, Freeze Watches in Louisiana, Mississippi, Alabama, Florida and Georgia, and Frost Advisories in Florida and Georgia. Follow your local National Weather Service office and local officials."
+    "Severe Thunderstorm Watch",
+    "in effect until 7:00 AM Wednesday",
+    "WHAT: A Severe Thunderstorm Watch means that thunderstorms are POSSIBLE.",
+    "Severe Storms could produce damaging wind gusts, large hail and isolated Tornadoes.",
+    "WHERE: Southeast Texas",
+    "ACTIONS: Stay tuned to forecast updates",
+    "Be prepared to act if a WARNING is issued."
    ],
-   "id": "2026-12-16-freeze-warnings-and-watches-spread-across-the-southeast-as-cold-air-se",
-   "published": "2026-12-16T05:07:01.441Z",
-   "sourceLinks": [
-    {
-     "name": "NOAA Weather Prediction Center",
-     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
-    },
-    {
-     "name": "National Weather Service active alerts",
-     "url": "https://www.weather.gov/alerts"
-    }
-   ]
+   "published": "2026-12-23T06:27:22.000Z",
+   "ends": "2026-12-23T14:00:00.000Z",
+   "url": "https://www.weather.gov/hgx",
+   "picture": {
+    "file": "nws-hgx-7dbbb79c9d8f",
+    "width": 1200,
+    "height": 675,
+    "alt": "Weather Graphic from NWS Houston. It shows details on a Severe Thunderstorm Watch for southeast Texas. Additional info: Severe Thunderstorm Watch in effect until 7:00 AM Wednesday WHAT: A Severe Thunderstorm Watch means that thunderstorms are POSSIBLE. Severe Storms could produce damaging wind gusts, large hail and isolated Tornadoes. WHERE: Southeast Texas ACTIONS: Stay tuned to forecast updates Be prepared to act if a WARNING is issued.",
+    "caption": null,
+    "credit": "National Weather Service, Houston/Galveston, TX",
+    "creditUrl": "https://www.weather.gov/hgx"
+   }
   },
   {
-   "headline": "Snow squalls and high winds hit the Intermountain West and Plains",
-   "dek": "A Snow Squall Warning is in effect in Wyoming, and a preliminary gust of 65 mph was reported at Seminoe Dam, Wyoming.",
-   "topic": "wind",
-   "region": "the Intermountain West",
-   "importance": 3,
+   "id": "nws-lox-4dcdec3359aa",
+   "office": "LOX",
+   "publisher": "NWS Los Angeles, CA",
+   "title": "Los Angeles, CA: Coastal Flooding",
    "paragraphs": [
-    "A front moving across Idaho, Montana and Wyoming is creating a risk of snow squalls, and the Weather Prediction Center said travel will be hazardous at times through Wednesday evening.",
-    "National Weather Service alerts include a Snow Squall Warning in Wyoming, High Wind Warnings in Colorado, Kansas and Utah, and Wind Advisories in Oregon, Texas, Oklahoma and South Dakota.",
-    "Preliminary local storm reports for the 24 hours ending early Wednesday included six wind reports. The strongest gust was 65 mph at Seminoe Dam, Wyoming. These storm reports are preliminary and have not been verified."
+    "Tides will be peaking again this week, around Dec 23-24th but will still be quite high through Sun. Moderate coastal flooding impacts are expected. If you live near the coast, now is the time to prepare. Heed advice from local officials, they know where problems are anticipated. Protect your property with sandbags or barriers, especially for vulnerable areas. If you plan to visit the coast, check for closures ahead of time. Go where there are lifeguards on duty and follow their guidance. Stay back from the water’s edge, and never turn your back to the ocean. Stay off rocks and jetties. If the area is wet from sea water, it is not safe from ocean waves."
    ],
-   "id": "2026-12-16-snow-squalls-and-high-winds-hit-the-intermountain-west-and-plains",
-   "published": "2026-12-16T05:07:01.441Z",
-   "sourceLinks": [
-    {
-     "name": "NOAA Weather Prediction Center",
-     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
-    },
-    {
-     "name": "National Weather Service active alerts",
-     "url": "https://www.weather.gov/alerts"
-    },
-    {
-     "name": "National Weather Service local storm reports (via the Iowa Environmental Mesonet)",
-     "url": "https://mesonet.agron.iastate.edu/lsr/"
-    }
-   ]
+   "published": "2026-12-23T04:06:53.000Z",
+   "ends": "2026-12-25T02:00:00.000Z",
+   "url": "https://www.weather.gov/lox",
+   "picture": {
+    "file": "nws-lox-4dcdec3359aa",
+    "width": 1200,
+    "height": 675,
+    "alt": "Tides will be peaking again this week, around Dec 23-24th but will still be quite high into the weekend. Moderate coastal flooding impacts are expected. If you live near the coast, now is the time to prepare. Heed advice from local officials, they know where problems are anticipated. Protect your property with sandbags or barriers, especially for vulnerable areas. If you plan to visit the coast, check for closures ahead of time. Go where there are lifeguards on duty and follow their guidance. Stay back from the water’s edge, and never turn your back to the ocean. Stay off rocks and jetties. If the area is wet from sea water, it is not safe from ocean waves.",
+    "caption": null,
+    "credit": "National Weather Service, Los Angeles, CA",
+    "creditUrl": "https://www.weather.gov/lox"
+   }
   },
   {
-   "headline": "Aspen Acres Fire in Colorado is 96 percent contained",
-   "dek": "The Bench Fire in Oregon has burned 67,071 acres and is 90 percent contained.",
-   "topic": "fire",
-   "region": "the western U.S.",
-   "importance": 2,
+   "id": "nws-mrx-0ac46a47c053",
+   "office": "MRX",
+   "publisher": "NWS Morristown, TN",
+   "title": "Morristown, TN: Rainfall Through Christmas Eve",
    "paragraphs": [
-    "The National Interagency Fire Center lists the Aspen Acres Fire in Colorado at 102,007 acres and 96 percent contained.",
-    "The Bench Fire in Oregon has burned 67,071 acres and is 90 percent contained. The Border 2 Fire in Washington is 74 percent contained at 9,108 acres, and the Luna Fire in Washington is 42 percent contained at 8,553 acres.",
-    "In Florida, the Bee Haven (2) (24-06) Fire covers 2,060 acres and is 90 percent contained."
+    "Widespread rains will affect our forecast area tonight through Christmas Eve Morning. While widespread heavy rains aren't expected, some heavy rains could affect our western North Carolina counties, which could cause some isolated flooding issues. Elsewhere, rainfall amounts should remain low enough to not cause any flooding concerns."
    ],
-   "id": "2026-12-16-aspen-acres-fire-in-colorado-is-96-percent-contained",
-   "published": "2026-12-16T05:07:01.441Z",
-   "sourceLinks": [
-    {
-     "name": "National Interagency Fire Center",
-     "url": "https://www.nifc.gov/fire-information"
-    }
-   ]
+   "published": "2026-12-23T00:57:12.000Z",
+   "ends": "2026-12-23T14:01:00.000Z",
+   "url": "https://www.weather.gov/mrx",
+   "picture": {
+    "file": "nws-mrx-0ac46a47c053",
+    "width": 1200,
+    "height": 675,
+    "alt": "Widespread rains will affect our forecast area tonight through Christmas Eve Morning. While widespread heavy rains aren't expected, some heavy rains could affect our western North Carolina counties, which could cause some isolated flooding issues. Elsewhere, rainfall amounts should remain low enough to not cause any flooding concerns.",
+    "caption": null,
+    "credit": "National Weather Service, Morristown, TN",
+    "creditUrl": "https://www.weather.gov/mrx"
+   }
+  },
+  {
+   "id": "nws-dmx-bf34224bf28b",
+   "office": "DMX",
+   "publisher": "NWS Des Moines, IA",
+   "title": "Des Moines, IA: Winter Storm Impacts Timeline",
+   "paragraphs": [
+    "Here is the general timeline for winter storm impacts across the listed cities above, beginning this evening through the morning of Christmas Eve. Hazardous travel is likely to occur, especially Wednesday."
+   ],
+   "published": "2026-12-22T21:58:48.000Z",
+   "ends": "2026-12-24T12:00:00.000Z",
+   "url": "https://www.weather.gov/dmx",
+   "picture": {
+    "file": "nws-dmx-bf34224bf28b",
+    "width": 1200,
+    "height": 675,
+    "alt": "A winter storm impacts timeline chart for eight Iowa cities from Tuesday 6:00 PM through Thursday 6:00 AM, indicating rising risk levels and hazardous travel conditions peaking on Wednesday.",
+    "caption": null,
+    "credit": "National Weather Service, Des Moines, IA",
+    "creditUrl": "https://www.weather.gov/dmx"
+   }
+  },
+  {
+   "id": "nws-car-b2b43593b9a4",
+   "office": "CAR",
+   "publisher": "NWS Caribou, ME",
+   "title": "Caribou, ME: Significant Christmas Storm Thursday - Friday",
+   "paragraphs": [
+    "Chance for some freezing rain in northern Maine Wednesday night - Thursday morning. Light glaze possible. Plan ahead for slippery travel, particularly during the morning commute.",
+    "A storm system moves across the Great Lakes region mid-week, producing a warm front that will move across Maine Christmas Eve into Christmas Day. Anticipating temperatures to raise behind this warm front, potentially reaching record breaking values for this time of year. Heavy rain will fall areawide Thursday evening - early Friday morning, with the highest accumulations expected in the Central Highlands/Bangor/Downeast regions. High wind watch in effect for coastal Hancock and Washington counties, as gusty S/SE winds are expected. Potential for scattered, to numerous, power outages. Temperatures drastically drop Friday, helping change rain over to snow. Precipitation moves out of the region late Friday night. Temperatures quickly fall below freezing Friday night, resulting in flash freeze conditions as standing water on roadways freeze, resulting in slick surfaces."
+   ],
+   "published": "2026-12-22T21:49:40.000Z",
+   "ends": "2026-12-23T21:35:00.000Z",
+   "url": "https://www.weather.gov/car",
+   "picture": {
+    "file": "nws-car-b2b43593b9a4",
+    "width": 1200,
+    "height": 675,
+    "alt": "A graphic from the NWS in Caribou, for northern/eastern Maine, dated December 22, 2026. \"Significant Christmas Storm Thursday - Friday,\" and \"Heavy Rain, Strong Wind Gusts, Urban / Small Stream Flooding, and Coastal Flood Concerns.\" On the left, a map titled \"Maximum Wind Gust (Thursday - Friday)\" showing areas of Maine color-coded by wind speed. Wind gusts between 60 and 75+ mph along coastal areas. In the center, text boxes detailing the forecast: Light Freezing Rain with timing for Wednesday evening to early Thursday morning in the North Woods, Northeast Aroostook, and St. John Valley. Next, Christmas Eve/Day Storm with strong S/SE gusts, flooding, coastal flooding, and flash freeze, from Thursday to Friday morning, and highest impact areas including Southern Aroostook County, to the coast. On the right, a map titled \"Maximum Wind Gust (Thursday - Friday) 30 to 50 mph with isolated higher gusts. Icons indicating power outages, rainfall above 2inches, and difficult travel.",
+    "caption": null,
+    "credit": "National Weather Service, Caribou, ME",
+    "creditUrl": "https://www.weather.gov/car"
+   }
+  },
+  {
+   "id": "nws-mob-04678b789154",
+   "office": "MOB",
+   "publisher": "NWS Mobile/Pensacola",
+   "title": "Mobile/Pensacola: Multiple Rounds of Strong/Severe Storms Ahead",
+   "paragraphs": [
+    "Several rounds of strong to severe storms are possible, mainly starting tonight and continuing into Wednesday. Main concerns will be the potential for damaging winds and a few tornadoes."
+   ],
+   "published": "2026-12-22T21:32:11.000Z",
+   "ends": "2026-12-24T21:32:11.000Z",
+   "url": "https://www.weather.gov/mob",
+   "picture": {
+    "file": "nws-mob-04678b789154",
+    "width": 1200,
+    "height": 675,
+    "alt": "Several rounds of strong to severe storms are possible, mainly starting Tuesday night and continuing into Wednesday. Main concerns will be the potential for damaging winds and a few tornadoes.",
+    "caption": null,
+    "credit": "National Weather Service, Mobile/Pensacola",
+    "creditUrl": "https://www.weather.gov/mob"
+   }
   }
  ]
 }
