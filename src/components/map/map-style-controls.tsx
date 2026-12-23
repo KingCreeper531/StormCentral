@@ -2,8 +2,9 @@
 
 import { RotateCcw } from "lucide-react";
 import { useT } from "@/lib/i18n/use-t";
-import { isDefaultStyle, LEAST_SHADE_IN_3D, LIMITS, type BasemapId, type CountyMode, type LineStyle, type MapStyle, type RoadMode } from "@/lib/map/style";
+import { changeCounties, isDefaultStyle, LEAST_SHADE_IN_3D, LIMITS, type BasemapId, type CountyMode, type LineStyle, type MapStyle, type RoadMode } from "@/lib/map/style";
 import { cn } from "@/lib/utils";
+import { useAppStore } from "@/store/app-store";
 import { useMapStyleStore } from "@/store/map-style-store";
 import { Button } from "../ui/button";
 import { MapPresets } from "./map-presets";
@@ -73,7 +74,7 @@ function Slider({ id, label, aside, min, max, step, value, onChange }: { id: str
 }
 
 /** Colour and width for a kind of line, shown while it's on. */
-function LineDetails({ id, name, line, onChange }: { id: string; name: string; line: Omit<LineStyle, "show">; onChange: (patch: Partial<LineStyle>) => void }) {
+function LineDetails({ id, name, line, onChange }: { id: string; name: string; line: Omit<LineStyle, "show">; onChange: (patch: Partial<Omit<LineStyle, "show">>) => void }) {
   const t = useT();
   return (
     <div className="space-y-2 pb-3">
@@ -92,11 +93,14 @@ function Heading({ children }: { children: React.ReactNode }) {
  * terrain shading and 3D, borders, roads, labels and colours. Turning on 3D
  * brings its shading along (lib/needs.ts): the slider above it moves.
  */
-export function MapStyleControls() {
+export function MapStyleControls({ zoom }: { /** The zoom of the map beside the controls, when there is one. */ zoom?: () => number | null }) {
   const t = useT();
   const style = useMapStyleStore((s) => s.style);
   const set = useMapStyleStore((s) => s.setStyle);
   const reset = useMapStyleStore((s) => s.reset);
+  // The satellite map hides the basemap's own land, water, parks and buildings.
+  const covered = useAppStore((s) => s.radar.satelliteMap);
+  const setRadar = useAppStore((s) => s.setRadar);
   const line = (key: "countries" | "states") => (patch: Partial<LineStyle>) => set({ [key]: { ...style[key], ...patch } } as Partial<MapStyle>);
 
   return (
@@ -165,13 +169,14 @@ export function MapStyleControls() {
             onChange={(show) => set({ counties: { ...style.counties, show } })}
             options={[
               { value: "off", label: t("Off") },
-              { value: "near", label: t("Zoomed in"), title: t("From about city scale, as the map draws them") },
-              { value: "always", label: t("Always"), title: t("US counties at every zoom") },
+              { value: "near", label: t("Zoomed in") },
+              { value: "always", label: t("Always") },
             ]}
           />
         </div>
+        {style.counties.show === "near" && <p className="label pb-2">{t("Drawn from about city scale. Always shows US counties at every zoom.")}</p>}
         {style.counties.show !== "off" && (
-          <LineDetails id="map-counties" name={t("Counties")} line={style.counties} onChange={(patch) => set({ counties: { ...style.counties, ...patch, show: style.counties.show } })} />
+          <LineDetails id="map-counties" name={t("Counties")} line={style.counties} onChange={(patch) => set({ counties: changeCounties(style.counties, patch, zoom?.() ?? null) })} />
         )}
       </div>
 
@@ -209,6 +214,14 @@ export function MapStyleControls() {
       />
 
       <Heading>{t("Land and water")}</Heading>
+      {covered && (
+        <div className="-mt-2 flex flex-wrap items-center justify-between gap-2">
+          <p className="label min-w-0 flex-1">{t("The satellite map covers these.")}</p>
+          <Button size="sm" onClick={() => setRadar({ satelliteMap: false })}>
+            {t("Turn off the satellite map")}
+          </Button>
+        </div>
+      )}
       <div className="space-y-1.5">
         <p className="label">{t("Water")}</p>
         <ColorChoice label={t("Water color")} value={style.water} presets={WATER_COLORS} onChange={(water) => set({ water })} />

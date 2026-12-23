@@ -384,14 +384,19 @@ export type { RawAlertFeature };
 
 /**
  * Hazard-map polygons to draw next to the storm-based warnings: the kinds the
- * user picked, other countries' only when wanted, and nothing the warnings
- * feed already has (it carries the full text).
+ * user picked, other countries' only when wanted (all of theirs when no kind is
+ * picked beside them), and nothing the warnings feed already has (it carries
+ * the full text).
  */
 export function visibleHazards(hazards: readonly WeatherAlert[], warnings: readonly WeatherAlert[], kinds: readonly AlertCategory[], intl: boolean): WeatherAlert[] {
   const have = new Set(warnings.map((a) => a.id));
   const want = new Set(kinds);
   return hazards.filter(
-    (a) => a.geometry && !have.has(a.id) && want.has(a.category ?? alertCategory(a.event)) && (intl || (a.source !== "eccc" && a.source !== "dwd")),
+    (a) => {
+      const foreign = a.source === "eccc" || a.source === "dwd";
+      if (!a.geometry || have.has(a.id) || (foreign && !intl)) return false;
+      return want.has(a.category ?? alertCategory(a.event)) || (foreign && !want.size);
+    },
   );
 }
 

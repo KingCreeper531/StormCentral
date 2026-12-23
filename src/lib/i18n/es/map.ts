@@ -35,9 +35,11 @@ export const MAP: Record<string, string> = {
   "States and provinces": "Estados y provincias",
   Counties: "Condados",
   "Zoomed in": "Con zoom",
-  "From about city scale, as the map draws them": "Desde escala de ciudad, como los dibuja el mapa",
   Always: "Siempre",
-  "US counties at every zoom": "Condados de EE. UU. a cualquier zoom",
+  "Drawn from about city scale. Always shows US counties at every zoom.":
+    "Se dibujan más o menos desde la escala de una ciudad. Siempre muestra los condados de EE. UU. a cualquier zoom.",
+  "The satellite map covers these.": "El mapa satelital los cubre.",
+  "Turn off the satellite map": "Quitar el mapa satelital",
   "{name} color": "Color de {name}",
   "Map's own": "El del mapa",
   "Pick any color": "Elegir cualquier color",

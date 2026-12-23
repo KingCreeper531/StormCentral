@@ -13,6 +13,8 @@ import { defaultDailyLayout, normalizeDailyLayout, type DailyItem } from "@/lib/
 import { isValidClock, isValidZone, setTimePrefs, type ClockPref, type ZonePref } from "@/lib/clock";
 import { deviceLangs, isLangPref, resolveLang, type LangPref } from "@/lib/i18n/lang";
 import { loadWords } from "@/lib/i18n/words";
+import { changeWithNeeds } from "@/lib/needs";
+import { RADAR_NEEDS } from "@/lib/radar/needs";
 import { DEFAULT_RING_STEP, isRingStep, type RingStep } from "@/lib/range-rings";
 import type { ThemePref } from "@/lib/theme";
 import { defaultUnitsForLocale, UNIT_PRESETS, type UnitPrefs } from "@/lib/weather/units";
@@ -302,7 +304,7 @@ export const useAppStore = create<AppState>()(
       setUnits: (u) =>
         set((s) => ({ units: typeof u === "string" ? { ...UNIT_PRESETS[u] } : { ...s.units, ...u } })),
       setTheme: (theme) => set({ theme }),
-      setRadar: (r) => set((s) => ({ radar: { ...s.radar, ...r } })),
+      setRadar: (r) => set((s) => ({ radar: changeWithNeeds(s.radar, r, RADAR_NEEDS).settings })),
       setDrone: (d) => set((s) => ({ drone: { ...s.drone, ...d } })),
       setAirLayer: (airLayer) => set({ airLayer }),
       setRadiusKm: (radiusKm) => set({ radiusKm: Math.min(MAX_RADIUS_KM, Math.max(10, radiusKm)) }),

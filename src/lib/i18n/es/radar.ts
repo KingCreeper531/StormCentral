@@ -564,8 +564,20 @@ export const RADAR: Record<string, string> = {
   "Key and credits": "Clave y créditos",
   "{source}, updated now": "{source}, actualizado ahora",
   "{source}, updated {n} min ago": "{source}, actualizado hace {n} min",
-  "Velocity, correlation and differential show the nearest radar alone: {site}, {place}.":
-    "Velocidad, correlación y diferencial muestran solo el radar más cercano: {site}, {place}.",
+  "Velocity shows one radar alone: {site}, {place}.": "Velocidad muestra un solo radar: {site}, {place}.",
+  "Correlation (debris) and differential (drop shape) are in Professional mode. Turn it on in Settings, General.":
+    "Correlación (escombros) y diferencial (forma de las gotas) están en el modo profesional. Actívalo en Ajustes, General.",
+  "Professional mode has this product. Turn it on in Settings, General.": "El modo profesional tiene este producto. Actívalo en Ajustes, General.",
+  "Professional mode has the radars' other products and their higher tilts. Turn it on in Settings, General.":
+    "El modo profesional tiene los demás productos de los radares y sus ángulos más altos. Actívalo en Ajustes, General.",
+  "In Pro mode": "En modo Pro",
+  "Not from {site}": "No de {site}",
+  "Not in the archive": "No está en el archivo",
+  "Not in the archive.": "No está en el archivo.",
+  "The archive has storm-based warnings. The rest shows again back at live.": "El archivo tiene los avisos por tormenta. Lo demás se vuelve a mostrar en vivo.",
+  "Seen by signed-in members.": "Lo ven los miembros con sesión iniciada.",
+  "Sign in to see storm chasers.": "Inicia sesión para ver a los cazadores de tormentas.",
+  "Waiting for NWS warnings: the paths are drawn with them.": "En espera de los avisos del NWS: las trayectorias se dibujan con ellos.",
   "Solid outline: an official warning": "Contorno sólido: un aviso oficial",
   "Dashed: our estimate. Follow official warnings": "Discontinua: estimación nuestra. Sigue los avisos oficiales",
   "Square: a National Weather Service report": "Cuadrado: un reporte del Servicio Nacional de Meteorología",

@@ -1,14 +1,16 @@
 "use client";
 
-import type { GeoJSONSourceSpecification, Map as MlMap, SkySpecification } from "maplibre-gl";
+import type { AddLayerObject, FilterSpecification, GeoJSONSourceSpecification, Map as MlMap, SkySpecification } from "maplibre-gl";
 import { useEffect, useMemo, useRef } from "react";
 import {
   basemapOps,
   countyLineColor,
   countyLineWidth,
+  DEFAULT_MAP_STYLE,
   insertionPoints,
   isPlain,
   MAX_PITCH,
+  placeNamesOfOurOwn,
   skyFor,
   START_PITCH,
 } from "@/lib/map/style";
@@ -50,7 +52,7 @@ function removeSource(map: MlMap, id: string) {
  * 3D terrain with tilting.
  */
 export function BasemapStyle({ allow3d }: { allow3d: boolean }) {
-  const { map, baseLayers, dark, satellite } = useMapContext();
+  const { map, baseLayers, dark, satellite, font } = useMapContext();
   const style = useMapStyleStore((s) => s.style);
   const points = useMemo(() => insertionPoints(baseLayers), [baseLayers]);
 
@@ -59,10 +61,23 @@ export function BasemapStyle({ allow3d }: { allow3d: boolean }) {
     if (!mapAlive(map)) return;
     for (const op of basemapOps(baseLayers, style, { dark, satellite })) {
       if (!map.getLayer(op.id)) continue;
+      if (op.filter) map.setFilter(op.id, op.filter as FilterSpecification);
       for (const [prop, value] of Object.entries(op.layout)) map.setLayoutProperty(op.id, prop as LayoutProp, value as never);
       for (const [prop, value] of Object.entries(op.paint)) map.setPaintProperty(op.id, prop as PaintProp, value as never);
     }
   }, [map, baseLayers, style, dark, satellite]);
+
+  // Names of airports and peaks, on basemaps without them.
+  const { poiLabels, labelSize } = style;
+  useEffect(() => {
+    if (!mapAlive(map)) return;
+    const own = placeNamesOfOurOwn(baseLayers, { ...DEFAULT_MAP_STYLE, poiLabels, labelSize }, { dark, satellite }, font);
+    if (!own) return;
+    for (const layer of own.layers) map.addLayer(layer as unknown as AddLayerObject, own.before && map.getLayer(own.before) ? own.before : undefined);
+    return () => {
+      if (mapAlive(map)) for (const layer of own.layers) removeLayer(map, layer.id as string);
+    };
+  }, [map, baseLayers, poiLabels, labelSize, dark, satellite, font]);
 
   // Terrain shading.
   const shade = style.hillshade;

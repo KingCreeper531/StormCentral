@@ -124,7 +124,7 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
       {layers.showLightning && <LightningLayer />}
       <GisLayers />
       <LoopRadar data={d} />
-      {radar.showWarnings && (
+      {d.alerts.drawn && (
         <WarningsLayer
           alerts={d.alerts.map}
           selectedId={picked("alert")}

@@ -211,6 +211,7 @@ export type LayerGroup =
 export interface BaseLayer {
   id: string;
   type: string;
+  source?: string;
   "source-layer"?: string;
   filter?: unknown;
   minzoom?: number;
@@ -340,8 +341,41 @@ export function scaleSize(value: unknown, k: number, fallback: number): unknown 
 
 // ── What to set on the basemap ──────────────────────────────────────────────
 
+/**
+ * CARTO's newer styles draw state lines only from zoom 6, though their tiles have them farther out: on the radar's
+ * first zoom out they'd be gone. The same filter without that limit (a filter with no such part is kept as it is).
+ */
+export function statesWhenZoomedOut(filter: unknown): unknown {
+  if (!Array.isArray(filter)) return filter;
+  const [op, ...parts] = filter as [unknown, ...unknown[]];
+  if (op === "any") return [op, ...parts.map(statesWhenZoomedOut)];
+  if (op !== "all" || !filterValues(filter, "kind_detail").includes(4)) return filter;
+  const fromZoom = (p: unknown) => Array.isArray(p) && (p[0] === ">=" || p[0] === ">") && Array.isArray(p[1]) && p[1][0] === "zoom";
+  const rest = parts.filter((p) => !fromZoom(p));
+  return rest.length === parts.length ? filter : rest.length === 1 ? rest[0] : [op, ...rest];
+}
+
+/**
+ * Zoomed out, a road is only its outline: the layer that fills it in starts closer in. Until there the outline takes
+ * the road's colour, then goes back to its own. Undefined when it always has its fill, or its colour can't be split.
+ */
+function outlineColor(layer: BaseLayer, fill: BaseLayer | undefined, color: string): unknown {
+  const from = fill?.minzoom ?? 0;
+  if (!fill || from <= (layer.minzoom ?? 0)) return undefined;
+  const own = layer.paint?.["line-color"];
+  const stops: [number, unknown][] | undefined = typeof own === "string" ? [[from, own]] : own && !Array.isArray(own) && typeof own === "object" ? (own as { stops?: [number, unknown][] }).stops : undefined;
+  if (!stops?.length) return undefined;
+  const last = stops.filter(([z]) => z <= from).at(-1) ?? stops[0]!;
+  return { stops: [[from - 0.01, color], [from, last[1]], ...stops.filter(([z]) => z > from)] };
+}
+
+/** Layer ids that tell a road's fill from its outline: road_mot_case_noramp goes with road_mot_fill_noramp. */
+const fillIdOf = (id: string) => id.replace(/_(case|casing)(?=_|$)/, "_fill");
+
 export interface StyleOp {
   id: string;
+  /** Only for a layer whose filter changes. */
+  filter?: unknown;
   layout: Record<string, unknown>;
   paint: Record<string, unknown>;
 }
@@ -389,6 +423,7 @@ function shown(group: LayerGroup | null, s: MapStyle): boolean {
  */
 export function basemapOps(layers: readonly BaseLayer[], s: MapStyle, ctx: OpsContext): StyleOp[] {
   const ops: StyleOp[] = [];
+  const byId = new Map(layers.map((l) => [l.id, l]));
   // Under the satellite map: its plan says which area fills to hide (lib/radar/satellite-map).
   const satHide = new Set(ctx.satellite ? satelliteMapPlan(layers, new Set(layers.map((l) => l.id))).hide : []);
   for (const layer of layers) {
@@ -405,21 +440,70 @@ export function basemapOps(layers: readonly BaseLayer[], s: MapStyle, ctx: OpsCo
     if (group === "water") paint["fill-color"] = s.water ?? (ctx.dark ? DARK_WATER : p["fill-color"]);
     if (group === "waterways" && s.water) paint["line-color"] = s.water;
     else if (group === "waterways") paint["line-color"] = p["line-color"];
-    if (group === "countries" || group === "states" || group === "counties") {
+    // A border's soft outline (8 px wide, behind the line) keeps its own look: in the picked colour it'd be a thick blurry band.
+    if ((group === "countries" || group === "states" || group === "counties") && roleOf(layer.id) === "fill") {
       const l = s[group];
       paint["line-color"] = l.color ?? p["line-color"];
       paint["line-width"] = scaleSize(p["line-width"], l.width, LINE_DEFAULT_WIDTH);
     }
     if ((group === "roadsMajor" || group === "roadsMinor") && layer.type === "line" && roleOf(layer.id) === "fill") {
       paint["line-color"] = s.roadColor ?? p["line-color"];
+    } else if ((group === "roadsMajor" || group === "roadsMinor") && layer.type === "line") {
+      paint["line-color"] = (s.roadColor && outlineColor(layer, byId.get(fillIdOf(layer.id)), s.roadColor)) || p["line-color"];
     }
     if (layer.type === "symbol") {
       layout["text-size"] = scaleSize(layer.layout?.["text-size"], s.labelSize, TEXT_DEFAULT_SIZE);
       for (const [prop, value] of Object.entries(SATELLITE_MAP_LABELS)) paint[prop] = ctx.satellite ? value : p[prop];
     }
-    ops.push({ id: layer.id, layout, paint });
+    const filter = group === "states" ? statesWhenZoomedOut(layer.filter) : layer.filter;
+    ops.push({ id: layer.id, ...(filter !== layer.filter && { filter }), layout, paint });
   }
   return ops;
+}
+
+/**
+ * Names CARTO's newer styles leave out, though their tiles have them: airports from zoom 10 (small ones from 12) and
+ * mountain peaks from 11. Null on a basemap that names them itself, or has none. They go under the basemap's own names,
+ * so a town's name comes first.
+ */
+export function placeNamesOfOurOwn(layers: readonly BaseLayer[], s: MapStyle, ctx: OpsContext, font: string[]): { before: string | undefined; layers: Record<string, unknown>[] } | null {
+  const pois = layers.filter((l) => l["source-layer"] === "pois" && l.source);
+  if (!s.poiLabels || !pois.length || pois.some((l) => filterValues(l.filter, "kind").includes("aerodrome"))) return null;
+  const label = (id: string, kind: string, minzoom: number, extra: unknown[]) => ({
+    id,
+    type: "symbol",
+    source: pois[0]!.source,
+    "source-layer": "pois",
+    minzoom,
+    filter: ["all", ["==", ["get", "kind"], kind], ["has", "name"], ...extra],
+    layout: {
+      "text-field": ["coalesce", ["get", "name:en"], ["get", "name"]],
+      "text-font": font,
+      "text-size": ["interpolate", ["linear"], ["zoom"], 10, 10.5 * s.labelSize, 14, 12.5 * s.labelSize],
+      "text-max-width": 8,
+      "text-padding": 6,
+    },
+    paint: ctx.satellite ? { ...SATELLITE_MAP_LABELS } : { "text-color": ctx.dark ? "#a3adbd" : "#566072", "text-halo-color": ctx.dark ? "#0b0e14" : "#ffffff", "text-halo-width": 1.2 },
+  });
+  return {
+    before: layers.find((l) => l.type === "symbol")?.id,
+    layers: [
+      label("own-airports", "aerodrome", 10, [["any", ["has", "iata"], [">=", ["zoom"], 12]]]),
+      label("own-peaks", "peak", 11, []),
+    ],
+  };
+}
+
+/** The basemap draws its own county lines from this zoom on. */
+export const COUNTY_ZOOM = 9;
+
+/**
+ * A change to the county lines' colour or width. On "Zoomed in", farther out than the basemap draws them, it couldn't
+ * be seen: they go to "Always" with it. `zoom` is the map's now, null where there's no map to look at (Settings).
+ */
+export function changeCounties(before: CountyStyle, patch: Partial<Omit<CountyStyle, "show">>, zoom: number | null): CountyStyle {
+  const show = before.show === "near" && zoom != null && zoom < COUNTY_ZOOM ? "always" : before.show;
+  return { ...before, ...patch, show };
 }
 
 /**
@@ -434,7 +518,7 @@ export function insertionPoints(layers: readonly BaseLayer[]): { hillshade: stri
   const border = groups.find(([, g]) => g === "states" || g === "countries")?.[0].id;
   const county = groups.find(([, g]) => g === "counties")?.[0];
   // On a plain map there's nothing to hand over to: ours stay at every zoom.
-  return { hillshade: firstLine, counties: border, countyMinzoom: county?.minzoom ?? (isPlain(layers) ? 24 : 9) };
+  return { hillshade: firstLine, counties: border, countyMinzoom: county?.minzoom ?? (isPlain(layers) ? 24 : COUNTY_ZOOM) };
 }
 
 /** The basemap has no lines on it at all: plainStyle is standing in. */

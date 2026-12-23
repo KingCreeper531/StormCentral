@@ -37,8 +37,8 @@ export function useMapAlerts(shown?: boolean) {
   const now = archiveAt ?? liveNow;
   const warnings = useMemo(() => inEffect(national.data?.alerts ?? NONE, now), [national.data, now]);
   const warningsFailed = archiveAt != null ? archived.isError && !archived.data : alertsUnknown(live, liveNow);
-  const hazardsOn = archiveAt == null && showWarnings && alertKinds.length > 0;
-  const hazardsQ = useHazards(hazardsOn);
+  const hazardsOn = archiveAt == null && showWarnings && (alertKinds.length > 0 || intlAlerts);
+  const hazardsQ = useHazards(hazardsOn, alertKinds.length > 0);
   const hazards = useMemo(
     () => (hazardsOn ? visibleHazards(inEffect(hazardsQ.data?.alerts ?? NONE, now), warnings, alertKinds, intlAlerts) : NONE),
     [hazardsQ.data, warnings, now, hazardsOn, alertKinds, intlAlerts],

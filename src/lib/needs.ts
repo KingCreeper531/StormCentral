@@ -13,6 +13,8 @@ export interface Need<S> {
   isMet: (s: S) => boolean;
   /** What to switch on with it. */
   turnOn: Partial<S>;
+  /** What it switched on is a view of its own (another radar, the warnings): it stays when the setting goes off again. */
+  stays?: true;
 }
 
 /** What was there before a need switched something on, by the need's id. */
@@ -28,7 +30,7 @@ export function changeWithNeeds<S extends object>(before: S, patch: Partial<S>, 
       if (need.isMet(settings)) continue;
       const was: Partial<S> = {};
       for (const k of keys) was[k] = settings[k];
-      kept[need.id] = was;
+      if (!need.stays) kept[need.id] = was;
       settings = { ...settings, ...need.turnOn };
     } else if (!need.isOn(settings) && kept[need.id]) {
       // Only what is still as it was switched on: anything else is the person's own choice by now.
