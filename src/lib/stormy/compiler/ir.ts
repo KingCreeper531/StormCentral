@@ -52,6 +52,8 @@ export type St =
   | { k: "new"; id: number; elem: Elem; count: Ex; line: number }
   | { k: "fill"; elem: Elem; ref: Ex; n: Ex; e: Ex }
   | { k: "copy"; elem: Elem; to: Ex; from: Ex; n: Ex }
+  /** Takes byte `i` out of the list that starts at `from`, moves the ones before it up by one, and puts it in front. `id` gets the byte. */
+  | { k: "tofront"; id: number; ref: Ex; from: Ex; i: Ex }
   /** WebAssembly only: an instruction that writes memory. */
   | { k: "mem"; op: string; a: Ex[]; v: number; lane: number };
 
@@ -387,6 +389,7 @@ export function exprsOf(s: St): readonly Ex[] {
     case "new": return [s.count];
     case "fill": return [s.ref, s.n, s.e];
     case "copy": return [s.to, s.from, s.n];
+    case "tofront": return [s.ref, s.from, s.i];
     case "mem": return s.a;
     default: return [];
   }
@@ -404,6 +407,7 @@ export function withExprs(s: St, f: (e: Ex) => Ex): St {
     case "new": return { ...s, count: f(s.count) };
     case "fill": return { ...s, ref: f(s.ref), n: f(s.n), e: f(s.e) };
     case "copy": return { ...s, to: f(s.to), from: f(s.from), n: f(s.n) };
+    case "tofront": return { ...s, ref: f(s.ref), from: f(s.from), i: f(s.i) };
     case "mem": return { ...s, a: s.a.map(f) };
     default: return s;
   }
@@ -427,7 +431,7 @@ export function walk(body: readonly St[], f: (s: St) => void) {
 
 /** The locals a statement itself writes (`tee` in its expressions included). */
 export function writes(s: St): number[] {
-  const out: number[] = s.k === "set" || s.k === "reduce" || s.k === "new" || s.k === "for" || s.k === "each" || s.k === "sumnew" || s.k === "sumadd" ? [s.id] : s.k === "call" ? [...s.rets] : [];
+  const out: number[] = s.k === "set" || s.k === "reduce" || s.k === "new" || s.k === "for" || s.k === "each" || s.k === "sumnew" || s.k === "sumadd" || s.k === "tofront" ? [s.id] : s.k === "call" ? [...s.rets] : [];
   for (const e of exprsOf(s)) walkEx(e, (x) => x.op === "tee" && out.push(x.v));
   return out;
 }

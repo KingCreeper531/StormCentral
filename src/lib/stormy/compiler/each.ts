@@ -83,6 +83,7 @@ function one(loop: St & { k: "each" }, counts: ReadonlyMap<number, number>, defs
   const look = (body: St[]) => {
     for (const s of body) {
       if (s.k === "call") throw new StormyError("An `each` loop can't call this.", s.at);
+      if (s.k === "tofront") throw new StormyError("`tofront` can't run inside an `each` loop.", loop.at, "Each round changes the list for the next one, so this takes a `for`.");
       if (s.k === "fill" || s.k === "copy") throw new StormyError("`fill` and `copy` can't run inside an `each` loop.", loop.at, "Write the elements one by one: `out[i] = ...`.");
       for (const e of exprsOf(s)) walkEx(e, (x) => {
         if (x.op === "load") uses.push({ ref: x.a[0]!, i: x.a[1]!, at: loop.at, write: false });

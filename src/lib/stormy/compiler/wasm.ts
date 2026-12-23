@@ -11,7 +11,7 @@ import type { Elem } from "./ast";
 import { canFallOff } from "./check";
 import { bin, exprsOf, get, INIT, isComparison, isFloat, mapEx, not, num, SIZE, walk, walkEx, withBodies, withExprs, type Ex, type FnIR, type ModuleIR, type St, type Ty, type Why } from "./ir";
 import { MAX_BYTES } from "./js";
-import { vectorize } from "./lanes";
+import { vconst, vectorize } from "./lanes";
 import { finish } from "./optimize";
 
 export const PAD = 1024;
@@ -75,6 +75,49 @@ function fills(f: FnIR) {
   f.body = visit(f.body);
 }
 
+/**
+ * `tofront` in blocks of 16 bytes: each block moves up by one byte and takes in
+ * the last one of the block before. How far the byte comes from is hard to
+ * guess for a processor, and a wrong guess costs more than moving a few blocks
+ * too many, so there are only four cases. In a block, only the bytes up to the
+ * empty place move; the others (also those behind a short list) are written
+ * back as they were.
+ */
+function fronts(f: FnIR) {
+  const v = (op: string, a: Ex[], more: Partial<Ex> = {}): Ex => ({ op, t: "v128", a, v: 0, s: "", ...more });
+  const up = Array.from({ length: 16 }, (_, k) => 15 + k).join();
+  const one = (s: St & { k: "tofront" }): St[] => {
+    const local = (t: Ty, name: string, e: Ex): [St, Ex] => {
+      const id = f.locals.push({ t, name }) - 1;
+      return [{ k: "set", id, e }, get(id, t)];
+    };
+    const [setPlace, place] = local("i32", "place", s.i);
+    const [setStart, start] = local("i32", "start", { op: "at", t: "i32", a: [s.ref, s.from], v: 0, s: "u8" });
+    const taken = get(s.id, "i32");
+    const blocks = (n: number): St[] => {
+      const was = Array.from({ length: n }, (_, i) => local("v128", "block", v("v128.load", [start], { v: 16 * i })));
+      const [setLast, last] = local("v128", "last", v("i8x16.splat", [place]));
+      return [
+        ...was.map(([set]) => set),
+        setLast,
+        ...was.map(([, block], i): St => {
+          const moved = v("i8x16.shuffle", [i ? was[i - 1]![1] : v("i8x16.splat", [taken]), block], { s: up });
+          const places = Array.from({ length: 4 }, (_, q) => Math.imul(16 * i + 4 * q, 0x01010101) + 0x03020100).join();
+          return { k: "mem", op: "v128.store", a: [start, v("v128.bitselect", [moved, block, v("i8x16.le_u", [vconst(`i32x4:${places}`), last])])], v: 16 * i, lane: 0 };
+        }),
+      ];
+    };
+    const under = (n: number, a: St[], b: St[]): St[] => [{ k: "if", c: bin("lt", place, num("i32", n)), a, b }];
+    const far: St[] = [
+      { k: "copy", elem: "u8", to: bin("add", start, num("i32", 1)), from: start, n: place },
+      { k: "mem", op: "i32.store8", a: [start, taken], v: 0, lane: 0 },
+    ];
+    return [setPlace, setStart, { k: "set", id: s.id, e: { op: "load", t: "i32", a: [s.ref, place], v: 0, s: "u8" } }, ...under(32, blocks(2), under(128, blocks(8), under(256, blocks(16), far)))];
+  };
+  const visit = (body: St[]): St[] => body.flatMap((s) => (s.k === "tofront" ? one(s) : [withBodies(s, visit)]));
+  f.body = visit(f.body);
+}
+
 // ── Operations ──────────────────────────────────────────────────────────────
 
 const STORES: Record<Elem, string> = { u8: "i32.store8", i8: "i32.store8", u16: "i32.store16", i16: "i32.store16", i32: "i32.store", u32: "i32.store", f32: "f32.store", f64: "f64.store" };
@@ -95,8 +138,9 @@ const OPS = new Map<string, number>([
 const MISC = new Map<string, number>(table(0, "i32.trunc_sat_f32_s i32.trunc_sat_f32_u i32.trunc_sat_f64_s i32.trunc_sat_f64_u"));
 /** SIMD operations, behind the 0xfd byte. */
 const SIMD = new Map<string, number>([
-  ...table(0, "v128.load v128.load8x8_s v128.load8x8_u v128.load16x4_s v128.load16x4_u . . . . . . v128.store . i8x16.shuffle . . . i32x4.splat . f32x4.splat f64x2.splat"),
+  ...table(0, "v128.load v128.load8x8_s v128.load8x8_u v128.load16x4_s v128.load16x4_u . . . . . . v128.store . i8x16.shuffle . i8x16.splat . i32x4.splat . f32x4.splat f64x2.splat"),
   ...table(27, "i32x4.extract_lane i32x4.replace_lane . . f32x4.extract_lane f32x4.replace_lane f64x2.extract_lane f64x2.replace_lane"),
+  ["i8x16.le_u", 42],
   ...table(55, "i32x4.eq i32x4.ne i32x4.lt_s i32x4.lt_u i32x4.gt_s i32x4.gt_u i32x4.le_s i32x4.le_u i32x4.ge_s i32x4.ge_u"),
   ...table(65, "f32x4.eq f32x4.ne f32x4.lt f32x4.gt f32x4.le f32x4.ge f64x2.eq f64x2.ne f64x2.lt f64x2.gt f64x2.le f64x2.ge"),
   ...table(77, "v128.not v128.and v128.andnot v128.or v128.xor v128.bitselect v128.any_true"),
@@ -174,6 +218,7 @@ export function printWasm(program: ModuleIR): Uint8Array<ArrayBuffer> {
   }
   for (const f of program.fns.values()) {
     fills(f);
+    fronts(f);
     vectorize(f);
     lowerRefs(f, tables);
     finish(f);

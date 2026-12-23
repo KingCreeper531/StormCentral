@@ -71,6 +71,11 @@ export class StormyStop extends Error {
 /** What a job gets: the program's functions, and a way to hold arrays. */
 export type Job<F> = F & {
   hold<A extends Numbers>(array: A): Held<A>;
+  /**
+   * Room for `length` numbers (all 0) that the program writes: nothing is copied in or out, which counts for a big
+   * output. Take what's needed from `array` with `slice` before the job ends; after that it's gone.
+   */
+  room<A extends Numbers>(kind: new (length: number) => A, length: number): Held<A>;
   /** Brings what the program wrote into a held array back into it. */
   read(held: Held): void;
 };
@@ -219,7 +224,7 @@ export function program<F>(source: Source): Program<F> {
     }
     const made = source.js(helpers(name));
     const fns = made as unknown as Record<string, (...args: unknown[]) => unknown>;
-    const job: Record<string, unknown> = { hold: (array: Numbers): Held => ({ array, at: -1 }), read: () => {} };
+    const job: Record<string, unknown> = { hold: (array: Numbers): Held => ({ array, at: -1 }), read: () => {}, room: (kind: new (n: number) => Numbers, n: number): Held => ({ array: new kind(n), at: -1 }) };
     for (const [fn, shape] of Object.entries(shapes))
       job[fn] = (...args: unknown[]) => {
         const { arrays, flat } = unpack(name, fn, shape, args);
@@ -234,7 +239,12 @@ export function program<F>(source: Source): Program<F> {
     const room = (n: number): number => {
       const at = x.$top.value;
       const end = at + n + PAD;
-      if (end > memory.buffer.byteLength) memory.grow(Math.ceil((end - memory.buffer.byteLength) / 65536));
+      if (end > memory.buffer.byteLength)
+        try {
+          memory.grow(Math.ceil((end - memory.buffer.byteLength) / 65536));
+        } catch (e) {
+          throw new GaveOut(e as Error);
+        }
       x.$top.value = (at + n + 15) & ~15;
       return at;
     };
@@ -245,7 +255,13 @@ export function program<F>(source: Source): Program<F> {
       return at;
     };
     const back = (a: Numbers, at: number) => raw(a).set(new Uint8Array(memory.buffer, at, a.byteLength));
-    const job: Record<string, unknown> = { hold: (array: Numbers): Held => ({ array, at: place(array) }), read: (h: Held) => back(h.array, h.at) };
+    const space = (kind: { new (buffer: ArrayBuffer, at: number, n: number): Numbers; BYTES_PER_ELEMENT: number }, n: number): Held => {
+      const at = room(n * kind.BYTES_PER_ELEMENT);
+      new Uint8Array(memory.buffer, at, n * kind.BYTES_PER_ELEMENT).fill(0);
+      // Made again each time: when the memory grows, arrays that looked into it are cut off.
+      return { get array() { return new kind(memory.buffer, at, n); }, at };
+    };
+    const job: Record<string, unknown> = { hold: (array: Numbers): Held => ({ array, at: place(array) }), read: (h: Held) => back(h.array, h.at), room: space };
     for (const [fn, shape] of Object.entries(shapes))
       job[fn] = (...args: unknown[]) => {
         const { arrays, flat } = unpack(name, fn, shape, args);
@@ -262,7 +278,7 @@ export function program<F>(source: Source): Program<F> {
           const code = x.$oops.value;
           if (code > 0) throw new Error(source.messages[code - 1]);
           if (code < -3) throw new StormyStop(name, (["place", "zero", "size"] as const)[-code % 4]!, Math.floor(-code / 4));
-          throw e instanceof Error ? new GaveOut(e) : e;
+          throw e instanceof Error && !(e instanceof GaveOut) ? new GaveOut(e) : e;
         } finally {
           x.$top.value = top;
         }

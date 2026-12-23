@@ -39,6 +39,7 @@ function splitRefs(f: FnIR) {
       if (s.k === "set" && f.locals[s.id]!.t === "ref") return [{ ...s, e: whole(s.e) }, { k: "set", id: starts.get(s.id)!, e: start(s.e) }];
       if (s.k === "new") return [s, { k: "set", id: starts.get(s.id)!, e: zero }];
       if (s.k === "store") return [{ ...s, ref: whole(s.ref), i: bin("add", start(s.ref), s.i) }];
+      if (s.k === "tofront") return [{ ...s, ref: whole(s.ref), from: bin("add", start(s.ref), s.from), i: bin("add", start(s.ref), s.i) }];
       if (s.k === "call" || s.k === "fill" || s.k === "copy") return [withExprs(s, (e) => (e.t !== "ref" ? e : make("part", "ref", [whole(e), start(e)], 0, e.s)))];
       return [s];
     });
@@ -205,8 +206,16 @@ function printFn(f: FnIR, program: ModuleIR): string {
         const size = ARRAYS[s.elem];
         return line(`if (!(${ex(s.count)} >= 0 && ${ex(s.count)} * ${size}.BYTES_PER_ELEMENT <= ${MAX_BYTES})) throw $stop("size", ${s.line});`) + line(`${names[s.id]} = new ${size}(${ex(s.count)});`);
       }
-      case "fill": return line(`${ex(s.ref)}.fill(${ex(s.e)}, 0, ${ex(s.n)});`);
+      case "fill": {
+        // A part of an array is filled in place: making a `subarray` first would take longer than a short fill.
+        const [list, from] = s.ref.op === "part" ? [s.ref.a[0]!, s.ref.a[1]!] : [s.ref, num("i32", 0)];
+        return line(`${ex(list)}.fill(${ex(s.e)}, ${ex(from)}, ${ex(bin("add", from, s.n))});`);
+      }
       case "copy": return line(`${ex(s.to)}.set(${ex(s.from)}.subarray(0, ${ex(s.n)}));`);
+      case "tofront": {
+        const [list, from] = [ex(s.ref), ex(s.from)];
+        return line(`k$ = ${ex(s.i)};`) + line(`${names[s.id]} = ${list}[k$];`) + line(`if (k$ - ${from} > 24) ${list}.copyWithin(${from} + 1, ${from}, k$); else for (; k$ > ${from}; k$--) ${list}[k$] = ${list}[k$ - 1];`) + line(`${list}[${from}] = ${names[s.id]};`);
+      }
       case "mem": throw new Error("A WebAssembly step in the JavaScript output");
     }
   };
@@ -251,6 +260,7 @@ function printFn(f: FnIR, program: ModuleIR): string {
     else if (used.has(id)) vars.push(`${names[id]} = ${l.t === "ref" ? "null" : l.t === "bool" ? "false" : "0"}`);
   });
   if (body.includes("v$ = ")) vars.push("v$ = 0");
+  if (body.includes("k$ = ")) vars.push("k$ = 0");
   return `function ${ident(f.name)}(${f.params.map((p) => names[p]).join(", ")}) {\n${vars.length ? `  let ${vars.join(", ")};\n` : ""}${body}}`;
 }
 

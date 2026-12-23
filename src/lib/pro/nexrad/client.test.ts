@@ -15,6 +15,9 @@ const slow = new Map<string, () => void>();
 const failing = new Set<string>();
 const asked = new Map<string, number>();
 
+/** Which worker got what. */
+const jobsOf = new Map<FakeWorker, string[]>();
+
 /** The decode worker, answering at once (or when let go, for URLs starting "slow"). */
 class FakeWorker {
   onmessage: ((e: MessageEvent) => void) | null = null;
@@ -22,6 +25,7 @@ class FakeWorker {
   postMessage(req: DecodeRequest) {
     const url = req.kind === "l2chunks" ? req.urls.at(-1)! : "url" in req ? req.url : "";
     asked.set(url, (asked.get(url) ?? 0) + 1);
+    jobsOf.set(this, [...(jobsOf.get(this) ?? []), req.kind === "l2chunks" ? req.urls[0]! : url]);
     const result = failing.has(url) ? { ok: false, error: "Download failed" } : { ok: true, sweep, colors: new Uint8Array(4), cuts: [], complete: req.kind !== "l2chunks" };
     const answer = () => this.onmessage?.({ data: { id: req.id, ...result } } as MessageEvent);
     if (url.startsWith("slow")) slow.set(url, answer);
@@ -37,6 +41,24 @@ const settle = () => new Promise((r) => setTimeout(r, 0));
 describe("decoded frame cache", () => {
   beforeAll(() => vi.stubGlobal("Worker", FakeWorker));
   afterAll(() => vi.unstubAllGlobals());
+
+  it("asks one worker for everything from a volume, and spreads the volumes", async () => {
+    vi.stubGlobal("navigator", { hardwareConcurrency: 8 });
+    const l2 = (url: string, moment: "REF" | "VEL", angle: number): DecodeJob => ({ kind: "l2", url, moment, angle, scale: "ref" });
+    const volumes = Array.from({ length: 9 }, (_, i) => `volume${i}`);
+    for (const url of volumes) {
+      requestDecode(l2(url, "REF", 0.5));
+      requestDecode(l2(url, "VEL", 0.5));
+    }
+    for (const url of volumes.toReversed()) requestDecode(l2(url, "REF", 1.3));
+    requestDecode({ kind: "l2chunks", urls: ["scan/1", "scan/2"], moment: "REF", angle: 0.5, scale: "ref" });
+    requestDecode({ kind: "l2chunks", urls: ["scan/1", "scan/2", "scan/3"], moment: "REF", angle: 0.5, scale: "ref" });
+    await settle();
+    const homes = [...jobsOf.values()].map((urls) => new Set(urls.filter((u) => /^(volume|scan)/.test(u))));
+    expect(homes).toHaveLength(3);
+    for (const url of [...volumes, "scan/1"]) expect(homes.filter((h) => h.has(url))).toHaveLength(1);
+    expect(homes.map((h) => h.size).sort()).toEqual([3, 3, 4]);
+  });
 
   it("keeps the frames a pane shows while other panes decode theirs", async () => {
     const shown = Array.from({ length: 10 }, (_, i) => job(`shown${i}`));

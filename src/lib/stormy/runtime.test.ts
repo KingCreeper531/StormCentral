@@ -82,6 +82,31 @@ describe("the loader", () => {
     }
   });
 
+  it("sets aside room for an output, empty each time, also after the memory grew", () => {
+    const p = make("export fn add(a: [u8], out to: [i32]) -> i32 {\n for i in 0..a.length { to[i] += a[i] }\n return a.length\n}");
+    for (const engine of ["wasm", "js", "wasm"] as const) {
+      const got = p.run((s) => {
+        const to = s.room(Int32Array, 300_000);
+        const [n] = [s.add!(Uint8Array.of(1, 2, 3), to), s.add!(new Uint8Array(300_000).fill(4), to)];
+        return to.array.slice(0, n as number);
+      }, engine);
+      expect(Array.from(got)).toEqual([5, 6, 7]);
+      expect(got.buffer.byteLength).toBe(12);
+    }
+  });
+
+  it("goes on in plain JavaScript when there's no memory left to hold an array in", () => {
+    const p = make("export fn first(a: [u8]) -> i32 { return a[0] }");
+    const grow = vi.spyOn(WebAssembly.Memory.prototype, "grow").mockImplementation(() => {
+      throw new RangeError("WebAssembly.Memory.grow(): Maximum memory size exceeded");
+    });
+    const job = (s: Loose & { hold(a: Uint8Array): unknown }) => s.first!(s.hold(new Uint8Array(5_000_000).fill(7)));
+    expect(p.run(job)).toBe(7);
+    expect(() => p.run(job, "wasm")).toThrow("Maximum memory size");
+    grow.mockRestore();
+    expect(p.run(job, "wasm")).toBe(7);
+  });
+
   it("lets go of a memory that grew large, and keeps a small one", () => {
     const made = vi.spyOn(WebAssembly, "Instance");
     const p = make(DOUBLE);
