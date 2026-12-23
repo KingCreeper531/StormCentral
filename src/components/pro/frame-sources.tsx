@@ -14,7 +14,7 @@ import { paletteScale, type Palette } from "@/lib/pro/palettes";
 import type { DecodedScaleId, ValueScale } from "@/lib/pro/scales";
 import { fetchServerIndex, PRO_SERVER, serverFrames } from "@/lib/pro/server";
 import type { ResolvedSrvMotion } from "@/lib/pro/storm-tools";
-import { useProSync } from "@/lib/pro/sync";
+import { firstFrame, useProSync } from "@/lib/pro/sync";
 import { iemSiteId, type RadarFrame } from "@/lib/radar/frames";
 import { INTL_RADARS, intlFrame } from "@/lib/radar/intl";
 import { noaaFrames, noaaTilesUsable } from "@/lib/radar/noaa";
@@ -140,9 +140,10 @@ function useDecodedScale(scaleId: DecodedScaleId) {
  * ready, in order, in the picked colour table (the worker colours them in
  * the standard one).
  */
-function useDecodedFrames(jobs: readonly { job: DecodeJob; time: number }[], scaleId: DecodedScaleId, palette: Palette | null) {
+function useDecodedFrames(jobs: readonly { job: DecodeJob; time: number }[], scaleId: DecodedScaleId, palette: Palette | null, basis: boolean) {
+  const { sync } = usePro();
   // Held while shown: other panes' decodes don't evict this pane's frames.
-  useEffect(() => holdDecodes(jobs.map((j) => j.job)), [jobs]);
+  useEffect(() => holdDecodes(jobs.map((j) => j.job), firstFrame(jobs.map((j) => j.time), sync.getState(), basis)), [jobs, sync, basis]);
   // Re-render as frames land (anywhere); `readyKey` below decides whether this pane's changed.
   useSyncExternalStore(subscribeDecoded, decodedVersion, () => 0);
   // Identity only changes when the set of finished frames does.
@@ -183,7 +184,7 @@ function useDecodedFrames(jobs: readonly { job: DecodeJob; time: number }[], sca
 /** The older Level III code for the same moment: reflectivity and velocity before the super-res products. */
 const OLDER_CODE: Record<string, string> = { B: "Q", G: "U" };
 
-function L3Source({ product, site, tilt, frameCount, onFeed, until = null }: SourceProps) {
+function L3Source({ product, site, tilt, frameCount, basis, onFeed, until = null }: SourceProps) {
   const def = PRO_PRODUCTS[product];
   const code = l3CodeFor(product, tilt, until != null)!;
   const site3 = iemSiteId(site);
@@ -210,7 +211,7 @@ function L3Source({ product, site, tilt, frameCount, onFeed, until = null }: Sou
     [list.data, frameCount, scaleId],
   );
   const { palette, scale } = useDecodedScale(scaleId);
-  const { frames, failed, elevation } = useDecodedFrames(jobs, scaleId, palette);
+  const { frames, failed, elevation } = useDecodedFrames(jobs, scaleId, palette, basis);
   // Nominal angles, except the shown tilt's actual one (it varies with the scan pattern).
   const tilts = useMemo(() => (letter ? tiltsFor(letter).map((x) => (x.prefix === tilt && elevation != null ? { ...x, angle: elevation } : x)) : noTilts), [letter, tilt, elevation]);
   const shown = tilts.find((x) => x.prefix === tilt) ?? null;
@@ -229,7 +230,7 @@ function L3Source({ product, site, tilt, frameCount, onFeed, until = null }: Sou
   return null;
 }
 
-function VolumeSource({ product, site, elev, frameCount, onFeed, until = null, srv = null }: SourceProps) {
+function VolumeSource({ product, site, elev, frameCount, basis, onFeed, until = null, srv = null }: SourceProps) {
   const def = PRO_PRODUCTS[product];
   const moment = def.kind === "l2" ? def.moment : "REF";
   const scaleId = def.kind === "l2" ? def.scale : "ref";
@@ -281,7 +282,7 @@ function VolumeSource({ product, site, elev, frameCount, onFeed, until = null, s
   }, [list.data, chunked.data, until, count, moment, elev, scaleId, at, dealias, derive, noMotion]);
   const realTime = jobs.some((j) => j.job.kind === "l2chunks");
   const { palette, scale } = useDecodedScale(scaleId);
-  const { frames, marks, failed, cuts, elevation } = useDecodedFrames(jobs, scaleId, palette);
+  const { frames, marks, failed, cuts, elevation } = useDecodedFrames(jobs, scaleId, palette, basis);
   const elevations = useMemo(() => [...new Set(cuts.map((c) => Math.round(c * 10) / 10))].sort((a, b) => a - b), [cuts]);
   // Memoised like every other field of the feed: a new object each render would re-report it forever.
   const tilt = useMemo<ResolvedTilt | null>(() => (elevation != null ? { prefix: "N0", angle: elevation, code: moment } : null), [elevation, moment]);

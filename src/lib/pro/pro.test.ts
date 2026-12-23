@@ -7,7 +7,7 @@ import { isProProductId, PRO_PRODUCT_IDS, PRO_PRODUCTS, productUsable, satellite
 import { fillTileUrl, pixelAt, tileBbox, tileZoom, valueFromColor, wrapLon } from "./sample";
 import { DEFAULT_PRO_SERVER, PRO_SERVER, proServerFrom } from "./server";
 import { arrivals, minutesUntil, motionFrom, stormMotion, toaFan } from "./storm-tools";
-import { frameAt, syncTime } from "./sync";
+import { firstFrame, frameAt, syncTime } from "./sync";
 
 describe("sync clock", () => {
   it("shows each pane the newest frame at or before the clock", () => {
@@ -17,6 +17,19 @@ describe("sync clock", () => {
     expect(frameAt(times, 50)).toBe(0);
     expect(frameAt([], 50)).toBe(-1);
     expect(syncTime({ timeline: times, index: 5 })).toBe(300);
+  });
+
+  it("loads the newest frame first, or beside a stopped loop the one for its moment", () => {
+    const loop = { timeline: [100, 200, 300], index: 1, playing: false };
+    const times = [90, 190, 290, 310];
+    expect(firstFrame(times, loop, false)).toBe(1);
+    expect(firstFrame(times, { ...loop, playing: true }, false)).toBe(3);
+    // The pane that sets the times, and a loop that has none yet.
+    expect(firstFrame(times, loop, true)).toBe(3);
+    expect(firstFrame(times, { ...loop, timeline: [], index: 0 }, false)).toBe(3);
+    // Every scan is later than that moment.
+    expect(firstFrame([220, 320], loop, false)).toBe(0);
+    expect(firstFrame([], loop, false)).toBe(-1);
   });
 });
 
