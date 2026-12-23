@@ -127,7 +127,7 @@ describe("text that may come from anyone", () => {
   });
   it("finds characters that can't be seen in code", () => {
     expect(hiddenAt('layer "x"\n  color pink where rain > 5 dBZ # ¿qué? 🌪\n')).toBe(-1);
-    for (const c of ["\u202e", "\u2066", "\u200b", "\ufeff", "\u0000", "\u001b", "\u00ad", "\ud800", "\u2028"]) expect(hiddenAt(`ab${c}`)).toBe(2);
+    for (const c of ["\u202e", "\u2066", "\u200b", "\ufeff", "\u0000", "\u001b", "\u00ad", "\ud800", "\udf2a", "\ue001", "\u2028", "\u{e0041}", "\u{f0001}", "\u{10fffd}"]) expect(hiddenAt(`ab${c}`)).toBe(2);
   });
   it("keeps code in one form", () => {
     expect(tidyCode("a\r\nb \t \rc\n\n\n")).toBe("a\nb\nc\n");
