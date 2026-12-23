@@ -7,7 +7,7 @@
  *
  * Environment (the workflow passes each secret under the names it might have been saved as):
  *   CRONJOB_API_KEY (or CRON_JOB_API_KEY, CRONJOB_ORG_API_KEY, CRON_JOB_ORG_API_KEY, CRONJOB_KEY, CRON_API_KEY)
- *                     cron-job.org → Settings → API (no IP restriction: GitHub's runners change address)
+ *                     a cron-job.org API key (no IP restriction: GitHub's runners change address)
  *   SHORTS_DISPATCH_TOKEN (or DISPATCH_TOKEN, GH_PAT, PAT)
  *                     a fine-grained GitHub token for this repository with Actions: Read and write,
  *                     which cron-job.org sends to start the workflows
@@ -52,7 +52,7 @@ interface Plan {
   wdays?: number[];
 }
 
-/** When each Short starts, Eastern time (shorts/README.md has the same table). */
+/** When each Short starts, Eastern time. */
 const PLANS: Plan[] = [
   { name: "outlook", workflow: "youtube-shorts.yml", inputs: { kind: "outlook" }, hours: [9], minutes: [12] },
   { name: "tropical", workflow: "youtube-shorts.yml", inputs: { kind: "tropical" }, hours: [11], minutes: [40] },
@@ -151,7 +151,7 @@ async function main() {
   if (key) console.log(`cron-job.org API key: the ${key.name} secret.`);
   if (token) console.log(`GitHub token for cron-job.org to send: the ${token.name} secret.`);
   const missing = [!key && "a cron-job.org API key secret (CRONJOB_API_KEY)", !token && "a GitHub token secret (SHORTS_DISPATCH_TOKEN)", !repo && "REPO"].filter(Boolean);
-  if (missing.length) throw new Error(`Missing ${missing.join(" and ")}; see shorts/README.md, "A reliable schedule".`);
+  if (missing.length) throw new Error(`Missing ${missing.join(" and ")}.`);
   const { created, updated, deleted } = await syncJobs(key!.value, desiredJobs(repo!, token!.value));
   console.log(`\nDone: ${created} created, ${updated} updated, ${deleted} deleted. They're listed at https://console.cron-job.org/jobs.`);
 }

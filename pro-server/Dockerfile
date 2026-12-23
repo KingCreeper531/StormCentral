@@ -1,6 +1,6 @@
 # Storm Central pro data server (processor). Multi-arch: builds on linux/amd64 and
-# linux/arm64 (Oracle Ampere A1) - every dependency ships a manylinux wheel for
-# both, and --only-binary makes the build fail fast instead of compiling.
+# linux/arm64 - every dependency ships a manylinux wheel for both, and
+# --only-binary makes the build fail fast instead of compiling.
 FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \

@@ -8,8 +8,7 @@ import type { Feed } from "./types";
 /**
  * Feeds the web app runs in the browser instead of on Vercel, the way the
  * Android app runs every feed on the phone. Every byte a Vercel Function sends
- * the CDN counts as Fast Origin Transfer (10 GB a month on Hobby), and these
- * are the expensive ones:
+ * the CDN counts as Fast Origin Transfer, and these are the expensive ones:
  *
  * - /api/hazards: about 2 MB of polygons, refreshed every couple of minutes. Except the US map: the server keeps that
  *   one ready for everybody (feeds/held-shapes.ts), while putting it together takes a browser half a minute or more.

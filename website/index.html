@@ -10,8 +10,8 @@
     />
     <meta name="theme-color" content="#000000" />
     <meta name="color-scheme" content="dark" />
-    <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
-    <link rel="apple-touch-icon" href="assets/icon-180.png" />
+    <link rel="icon" href="assets/icon.svg?v=223db86e" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="assets/icon-180.png?v=9465f9e3" />
 
     <link rel="canonical" href="https://www.stormcentralwx.com/" />
 
@@ -23,7 +23,7 @@
       property="og:description"
       content="Live NEXRAD radar with every watch and warning, severe weather alerts with storm arrival times, forecasts from eleven models, and an AWIPS-style Professional mode. Free for Windows, Mac, Android and the web."
     />
-    <meta property="og:image" content="https://www.stormcentralwx.com/assets/og.png" />
+    <meta property="og:image" content="https://www.stormcentralwx.com/assets/og-3.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
@@ -31,7 +31,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="styles.css?v=138ada8d" />
     <script>
       document.documentElement.classList.add("js");
     </script>
@@ -45,7 +45,7 @@
         "operatingSystem": "Windows 10, Windows 11, macOS 13 or newer, Android 7.0 or newer, Web",
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
         "description": "Free, open-source weather app with live NEXRAD radar, every NWS watch and warning, severe weather alerts with storm arrival times, forecasts from eleven models, and an AWIPS-style Professional mode.",
-        "image": "https://www.stormcentralwx.com/assets/og.png",
+        "image": "https://www.stormcentralwx.com/assets/og-3.png",
         "url": "https://www.stormcentralwx.com/",
         "downloadUrl": "https://github.com/KingCreeper531/StormCentral/releases/latest",
         "sameAs": ["https://www.youtube.com/@Storm_CentralWX", "https://github.com/KingCreeper531/StormCentral", "https://apps.microsoft.com/detail/9P3SXT2T0CLQ"]
@@ -60,7 +60,7 @@
     <header class="nav" id="nav">
       <div class="nav-inner">
         <a class="brand" href="#top" aria-label="Storm Central, back to top">
-          <img src="assets/icon.svg" alt="" width="28" height="28" />
+          <img src="assets/icon.svg?v=223db86e" alt="" width="28" height="28" />
           <span>Storm Central</span>
         </a>
         <nav class="nav-links" aria-label="Sections">
@@ -106,19 +106,26 @@
       </section>
 
       <!-- The app window tilts up into place as you scroll. -->
-      <section class="showcase" id="showcase" aria-label="Storm Central on the desktop">
+      <section class="showcase" id="showcase" aria-label="Storm Central during a storm">
         <div class="showcase-stage">
-          <figure class="window" id="showcase-window">
-            <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i><span>Storm Central</span></div>
-            <img
-              src="assets/shots/radar-1600.webp"
-              srcset="assets/shots/radar-900.webp 900w, assets/shots/radar-1600.webp 1600w"
-              sizes="(max-width: 1200px) 94vw, 1120px"
-              width="1600"
-              height="900"
-              alt="Storm Central's radar mode: the NEXRAD mosaic over Oklahoma and Texas with storm tracks, a reflectivity legend and the future radar timeline."
-              fetchpriority="high"
-            />
+          <figure class="shot">
+            <p class="replay-line" aria-hidden="true">Replay of May&nbsp;17, 2019</p>
+            <div class="window phone-shot" id="showcase-window">
+              <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i><span><b>Replay of May&nbsp;17, 2019</b></span></div>
+              <picture>
+                <source media="(max-width: 640px)" srcset="assets/shots/phone-replay-780.webp?v=d5c4a855" width="780" height="1688" />
+                <img
+                  src="assets/shots/storm-replay-1600.webp?v=2aa347a7"
+                  srcset="assets/shots/storm-replay-900.webp?v=18607756 900w, assets/shots/storm-replay-1600.webp?v=2aa347a7 1600w, assets/shots/storm-replay-2400.webp?v=bd998d66 2400w"
+                  sizes="(max-width: 1200px) 94vw, 1120px"
+                  width="1600"
+                  height="900"
+                  alt="Storm Central during a tornado warning near Culbertson, Nebraska. A red panel says Take cover now, with what to do and when the storm arrives: 5:48 PM, in 8 minutes. The radar map shows the storm, the warning areas and an arrow along its path to the town."
+                  fetchpriority="high"
+                />
+              </picture>
+            </div>
+            <figcaption>Replay of May&nbsp;17, 2019 near Culbertson, Nebraska: real radar, warnings and storm reports.<em class="phone-only"> The temperatures are what was measured that day.</em> <span>Map © OpenStreetMap contributors, © CARTO.</span></figcaption>
           </figure>
         </div>
       </section>
@@ -127,7 +134,7 @@
       <section class="tour" id="tour" aria-labelledby="tour-title">
         <div class="section-head reveal">
           <h2 id="tour-title">One app, five ways to read the sky</h2>
-          <p>Switch modes with a tap or the 1 to 5 keys. Each one is built around the questions you actually ask before you head out.</p>
+          <p>Switch modes in the menu on the left, at the bottom on your phone, or with the 1 to 5 keys. Each one is built around the questions you actually ask before you head out.</p>
         </div>
 
         <div class="tour-grid">
@@ -144,7 +151,23 @@
                 <li>Storm Prediction Center tornado, hail and wind odds when you're in a risk area</li>
                 <li>Rainfall and flooding, fire weather and smoke, river gauges</li>
               </ul>
-              <img class="step-shot" src="assets/shots/daily-900.webp" width="900" height="506" loading="lazy" alt="" />
+              <figure class="shot step-shot">
+                <div class="phone-shot phone-shot-sky">
+                  <picture>
+                    <source media="(max-width: 640px)" srcset="assets/shots/phone-clear-780.webp?v=2d48ea32" width="780" height="1688" />
+                    <img
+                      src="assets/shots/daily-clear-900.webp?v=09f4d272"
+                      srcset="assets/shots/daily-clear-900.webp?v=09f4d272 900w, assets/shots/daily-clear-1600.webp?v=a18fc30a 1600w"
+                      sizes="94vw"
+                      width="1600"
+                      height="900"
+                      loading="lazy"
+                      alt="Daily in Anaheim, California: 60 degrees, dry and sunny for the rest of the day, no warnings, the temperature hour by hour, and the radar map."
+                    />
+                  </picture>
+                </div>
+                <figcaption>Real weather in Anaheim, California, on December&nbsp;22, 2026. <span>Map © OpenStreetMap contributors, © CARTO.</span></figcaption>
+              </figure>
             </article>
 
             <article class="step" data-step="1">
@@ -163,11 +186,28 @@
                 <li>Hurricane cones and tracks, and GOES satellite that loops with the radar</li>
                 <li>Live cameras: thousands of traffic, wildfire, river and volcano cameras, with the latest picture a tap away</li>
                 <li>Storm chasers live: who's streaming on YouTube right now, and spotters sharing their position on the map</li>
-                <li>A map that's yours: dark, light or streets, terrain shading or tilted 3D terrain, a cloud-free satellite map, and your own colours for borders, counties and roads</li>
+                <li>A map that's yours: dark, light or streets, terrain shading or tilted 3D terrain, a cloud-free satellite map, and your own colors for borders, counties and roads</li>
                 <li>Your own layers: GRLevelX placefiles, KML and GeoJSON, by link or from a file</li>
                 <li>Export the loop as a GIF or video</li>
               </ul>
-              <img class="step-shot" src="assets/shots/radar-900.webp" width="900" height="506" loading="lazy" alt="" />
+              <figure class="shot step-shot">
+                <p class="replay-line" aria-hidden="true">Replay of May&nbsp;17, 2019</p>
+                <div class="phone-shot">
+                  <picture>
+                    <source media="(max-width: 640px)" srcset="assets/shots/phone-radar-780.webp?v=15b8ce2c" width="780" height="1688" />
+                    <img
+                      src="assets/shots/storm-replay-dark-900.webp?v=d357d01a"
+                      srcset="assets/shots/storm-replay-dark-900.webp?v=d357d01a 900w, assets/shots/storm-replay-dark-1600.webp?v=c46257fc 1600w"
+                      sizes="94vw"
+                      width="1600"
+                      height="900"
+                      loading="lazy"
+                      alt="Radar with a tornado warning: the storm on the map with the warning areas, lightning and storm reports, its path toward the town, and the arrival time, 5:48 PM."
+                    />
+                  </picture>
+                </div>
+                <figcaption>Replay of May&nbsp;17, 2019 near Culbertson, Nebraska: real radar, warnings and storm reports. <span>Map © OpenStreetMap contributors, © CARTO.</span></figcaption>
+              </figure>
             </article>
 
             <article class="step" data-step="2">
@@ -182,41 +222,74 @@
                 <li>Satellite sky plot with count, PDOP and HDOP</li>
                 <li>Visibility and density altitude</li>
               </ul>
-              <img class="step-shot" src="assets/shots/uav-900.webp" width="900" height="506" loading="lazy" alt="" />
+              <figure class="shot step-shot">
+                <div class="phone-shot">
+                  <picture>
+                    <source media="(max-width: 640px)" srcset="assets/shots/phone-uav-780.webp?v=bcd62438" width="780" height="1688" />
+                    <img
+                      src="assets/shots/uav-pilot-900.webp?v=db89dccd"
+                      srcset="assets/shots/uav-pilot-900.webp?v=db89dccd 900w, assets/shots/uav-pilot-1600.webp?v=f60437e9 1600w"
+                      sizes="94vw"
+                      width="1600"
+                      height="900"
+                      loading="lazy"
+                      alt="UAV pilot in Knoxville, Tennessee: a score of 100 out of 100, good to fly, with the factors behind it and the best window, 2 to 5 PM."
+                    />
+                  </picture>
+                </div>
+                <figcaption>Real weather in Knoxville, Tennessee, on December&nbsp;22, 2026.</figcaption>
+              </figure>
             </article>
 
             <article class="step" data-step="3">
-              <p class="step-num">Air and allergy</p>
+              <p class="step-num">Air quality</p>
               <h3>Air you can plan around</h3>
               <p>
-                An air quality heatmap across the map, current AQI with health guidance, and the cleanest two-hour window to be outside. Pollen and UV
-                forecasts, and a breakdown of each pollutant.
+                An air quality heatmap across the map, current AQI with health guidance, and the cleanest two-hour window to be outside. UV
+                forecasts, pollen in Europe, and a breakdown of each pollutant.
               </p>
               <ul class="ticks">
                 <li>48-hour AQI and UV forecast</li>
                 <li>Smoke and haze from wildfires</li>
                 <li>Angler mode, too: bite index, solunar periods and live river gauges</li>
               </ul>
-              <img class="step-shot" src="assets/shots/air-900.webp" width="900" height="506" loading="lazy" alt="" />
+              <figure class="shot step-shot">
+                <div class="phone-shot">
+                  <picture>
+                    <source media="(max-width: 640px)" srcset="assets/shots/phone-air-map-780.webp?v=2c8bf269" width="780" height="1688" />
+                    <img
+                      src="assets/shots/air-map-900.webp?v=ad9bfa07"
+                      srcset="assets/shots/air-map-900.webp?v=ad9bfa07 900w, assets/shots/air-map-1600.webp?v=dbea7695 1600w"
+                      sizes="94vw"
+                      width="1600"
+                      height="900"
+                      loading="lazy"
+                      alt="Air quality in Sioux Falls, South Dakota: the US air quality index is 75, moderate, with a map of it around the town and the cleanest two hours, Wednesday 1 to 3 PM."
+                    />
+                  </picture>
+                </div>
+                <figcaption>Real air quality in Sioux Falls, South Dakota, on December&nbsp;22, 2026. <span>Map © OpenStreetMap contributors, © CARTO.</span></figcaption>
+              </figure>
             </article>
           </div>
 
-          <div class="tour-screen" aria-hidden="true">
+          <div class="tour-screen">
             <div class="tour-sticky">
               <div class="window window-tour" id="tour-window" data-active="0">
-                <div class="window-bar"><i></i><i></i><i></i><span id="tour-caption">Daily</span></div>
+                <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i><span id="tour-caption">Daily</span></div>
                 <div class="tour-shots">
-                  <img src="assets/shots/daily-1600.webp" width="1600" height="900" alt="" data-shot="0" class="on" />
-                  <img src="assets/shots/radar-1600.webp" width="1600" height="900" alt="" data-shot="1" loading="lazy" />
-                  <img src="assets/shots/uav-1600.webp" width="1600" height="900" alt="" data-shot="2" loading="lazy" />
-                  <img src="assets/shots/air-1600.webp" width="1600" height="900" alt="" data-shot="3" loading="lazy" />
+                  <img src="assets/shots/daily-clear-1600.webp?v=a18fc30a" srcset="assets/shots/daily-clear-900.webp?v=09f4d272 900w, assets/shots/daily-clear-1600.webp?v=a18fc30a 1600w" sizes="(min-width: 1200px) 636px, 55vw" width="1600" height="900" alt="Daily in Anaheim, California: 60 degrees, dry and sunny for the rest of the day, no warnings, the temperature hour by hour, and the radar map." data-shot="0" class="on" loading="lazy" />
+                  <img src="assets/shots/storm-replay-dark-1600.webp?v=c46257fc" srcset="assets/shots/storm-replay-dark-900.webp?v=d357d01a 900w, assets/shots/storm-replay-dark-1600.webp?v=c46257fc 1600w" sizes="(min-width: 1200px) 636px, 55vw" width="1600" height="900" alt="Radar with a tornado warning: the storm on the map with the warning areas, lightning and storm reports, its path toward the town, and the arrival time, 5:48 PM." data-shot="1" loading="lazy" />
+                  <img src="assets/shots/uav-pilot-1600.webp?v=f60437e9" srcset="assets/shots/uav-pilot-900.webp?v=db89dccd 900w, assets/shots/uav-pilot-1600.webp?v=f60437e9 1600w" sizes="(min-width: 1200px) 636px, 55vw" width="1600" height="900" alt="UAV pilot in Knoxville, Tennessee: a score of 100 out of 100, good to fly, with the factors behind it and the best window, 2 to 5 PM." data-shot="2" loading="lazy" />
+                  <img src="assets/shots/air-map-1600.webp?v=dbea7695" srcset="assets/shots/air-map-900.webp?v=ad9bfa07 900w, assets/shots/air-map-1600.webp?v=dbea7695 1600w" sizes="(min-width: 1200px) 636px, 55vw" width="1600" height="900" alt="Air quality in Sioux Falls, South Dakota: the US air quality index is 75, moderate, with a map of it around the town and the cleanest two hours, Wednesday 1 to 3 PM." data-shot="3" loading="lazy" />
                 </div>
               </div>
-              <ol class="tour-dots">
+              <p class="shot-note" id="tour-note">Real weather in Anaheim, California, on December&nbsp;22, 2026. <span>Map © OpenStreetMap contributors, © CARTO.</span></p>
+              <ol class="tour-dots" aria-hidden="true">
                 <li class="on"><span>Daily</span></li>
                 <li><span>Radar</span></li>
                 <li><span>UAV pilot</span></li>
-                <li><span>Air and allergy</span></li>
+                <li><span>Air quality</span></li>
               </ol>
             </div>
           </div>
@@ -240,29 +313,32 @@
             </ul>
           </div>
 
-          <div class="phone reveal" id="phone">
-            <div class="phone-screen">
-              <div class="phone-status"><span>4:47</span><span class="phone-island"></span><span>5G</span></div>
-              <p class="phone-date">Thursday, May 21</p>
-              <p class="phone-clock">4:47</p>
-              <ul class="notes" id="notes">
-                <li class="note note-red">
-                  <span class="note-app"><img src="assets/icon.svg" alt="" width="16" height="16" />Storm Central<time>now</time></span>
-                  <strong>Tornado Warning: Home</strong>
-                  <span>Cleveland County until 5:15 PM CDT. You are inside the warned area. Take shelter now.</span>
-                </li>
-                <li class="note note-orange">
-                  <span class="note-app"><img src="assets/icon.svg" alt="" width="16" height="16" />Storm Central<time>2 min ago</time></span>
-                  <strong>Storm heading toward Work</strong>
-                  <span>Arriving in about 18 min. Hail up to 1.75 in, moving northeast at 35 mph.</span>
-                </li>
-                <li class="note">
-                  <span class="note-app"><img src="assets/icon.svg" alt="" width="16" height="16" />Storm Central<time>12 min ago</time></span>
-                  <strong>Rain starting in about 20 min</strong>
-                  <span>Moderate rain, lasting about 45 min.</span>
-                </li>
-              </ul>
+          <div class="phone-side">
+            <div class="phone reveal" id="phone">
+              <div class="phone-screen">
+                <div class="phone-status"><span>4:47</span><span class="phone-island"></span><span>5G</span></div>
+                <p class="phone-date">Thursday, May 21</p>
+                <p class="phone-clock">4:47</p>
+                <ul class="notes" id="notes">
+                  <li class="note note-red">
+                    <span class="note-app"><img src="assets/icon.svg?v=223db86e" alt="" width="16" height="16" />Storm Central<time>now</time></span>
+                    <strong>Tornado Warning: Home</strong>
+                    <span>Cleveland County until 5:15 PM CDT. You are inside the warned area. Take shelter now.</span>
+                  </li>
+                  <li class="note note-orange">
+                    <span class="note-app"><img src="assets/icon.svg?v=223db86e" alt="" width="16" height="16" />Storm Central<time>2 min ago</time></span>
+                    <strong>Storm heading toward Work</strong>
+                    <span>Arriving in about 18 min. Hail up to 1.75 in, moving northeast at 35 mph.</span>
+                  </li>
+                  <li class="note">
+                    <span class="note-app"><img src="assets/icon.svg?v=223db86e" alt="" width="16" height="16" />Storm Central<time>12 min ago</time></span>
+                    <strong>Rain starting in about 20 min</strong>
+                    <span>Moderate rain, lasting about 45 min.</span>
+                  </li>
+                </ul>
+              </div>
             </div>
+            <p class="shot-note">Example notifications.</p>
           </div>
         </div>
       </section>
@@ -278,17 +354,23 @@
           </p>
         </div>
         <div class="pro-stage reveal">
-          <figure class="window">
-            <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i><span>Professional mode</span></div>
-            <img
-              src="assets/shots/pro-1600.webp"
-              srcset="assets/shots/pro-900.webp 900w, assets/shots/pro-1600.webp 1600w"
-              sizes="(max-width: 1200px) 94vw, 1120px"
-              width="1600"
-              height="900"
-              loading="lazy"
-              alt="Professional mode with four synced radar and satellite panels, warning polygons on each, and the cursor readout along the bottom."
-            />
+          <figure class="shot">
+            <div class="window">
+              <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i><span>Professional mode</span></div>
+              <picture>
+                <source media="(max-width: 640px)" srcset="assets/shots/pro-storm-small-960.webp?v=326736d1" width="960" height="960" />
+                <img
+                  src="assets/shots/pro-replay-1600.webp?v=7dda7819"
+                  srcset="assets/shots/pro-replay-900.webp?v=df40de02 900w, assets/shots/pro-replay-1600.webp?v=7dda7819 1600w, assets/shots/pro-replay-2400.webp?v=87cd1a0c 2400w"
+                  sizes="(max-width: 1200px) 94vw, 1120px"
+                  width="1600"
+                  height="900"
+                  loading="lazy"
+                  alt="Professional mode with four panels of the same radar scan: reflectivity, velocity, correlation coefficient and storm-relative velocity, with the warning areas on each and the tools and scan times along the top."
+                />
+              </picture>
+            </div>
+            <figcaption>Professional mode looking back at May&nbsp;17, 2019: Level II radar from Goodland, Kansas. <span>Map © OpenStreetMap contributors, © CARTO.</span></figcaption>
           </figure>
         </div>
         <div class="feature-grid">
@@ -329,7 +411,7 @@
           </article>
           <article class="feature reveal">
             <svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z"/><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/></svg>
-            <h3>Colour tables</h3>
+            <h3>Color tables</h3>
             <p>Classic NWS, plasma and other built-in tables, or import your GRLevelX .pal files. The legend and the cursor readout follow the table, and the values stay exact.</p>
           </article>
           <article class="feature reveal">
@@ -376,12 +458,12 @@
           <article class="feature reveal">
             <svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15"/><path d="M9 3.236v15"/></svg>
             <h3>Make the map yours</h3>
-            <p>Pick the basemap, add terrain shading or tilt into 3D terrain, and choose which borders, roads and labels show and in what colours. Save the look as a preset, or send it to a friend as a link.</p>
+            <p>Pick the basemap, add terrain shading or tilt into 3D terrain, and choose which borders, roads and labels show and in what colors. Save the look as a preset, or send it to a friend as a link.</p>
           </article>
           <article class="feature reveal">
             <svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 17H5"/><path d="M19 7h-9"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></svg>
             <h3>Your settings everywhere</h3>
-            <p>Sign in and turn on sync, and your map style, places, alerts, colour tables and Pro layout follow you between the Windows and Mac apps, the web and your phone.</p>
+            <p>Sign in and turn on sync, and your map style, places, alerts, color tables and Pro layout follow you between the Windows and Mac apps, the web and your phone.</p>
           </article>
           <article class="feature reveal">
             <svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.247 7.761a6 6 0 0 1 0 8.478"/><path d="M19.075 4.933a10 10 0 0 1 0 14.134"/><path d="M4.925 19.067a10 10 0 0 1 0-14.134"/><path d="M7.753 16.239a6 6 0 0 1 0-8.478"/><circle cx="12" cy="12" r="2"/></svg>
@@ -431,7 +513,7 @@
           <article class="feature reveal">
             <svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h.01"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/><path d="M5 12.859a10 10 0 0 1 5.17-2.69"/><path d="M19 12.859a10 10 0 0 0-2.007-1.523"/><path d="M2 8.82a15 15 0 0 1 4.177-2.643"/><path d="M22 8.82a15 15 0 0 0-11.288-3.764"/><path d="m2 2 20 20"/></svg>
             <h3>Works offline</h3>
-            <p>The app is cached, and the last forecast stays readable for three days with no signal, labelled with when it was saved.</p>
+            <p>The app is cached, and the last forecast stays readable for three days with no signal, labeled with when it was saved.</p>
           </article>
           <article class="feature reveal">
             <svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg>
@@ -462,17 +544,21 @@
           <h2 id="trailer-title">See it in motion</h2>
           <p>A 50-second tour of the app.</p>
         </div>
-        <div class="video reveal" id="video">
-          <video id="trailer-video" preload="none" muted loop playsinline poster="assets/trailer-poster.webp" width="1280" height="720">
-            <source src="assets/trailer-sound.mp4" type="video/mp4" />
-            <track kind="captions" srclang="en" label="English" src="assets/trailer.vtt" />
-          </video>
-          <button class="video-play" id="video-play" type="button" aria-label="Play the trailer"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/></svg></button>
+        <figure class="shot video-shot reveal">
+          <div class="video" id="video">
+            <video id="trailer-video" preload="none" muted loop playsinline poster="assets/trailer-new-design-poster.webp?v=88d34066" width="1920" height="1080">
+              <source media="(max-width: 640px)" src="assets/trailer-new-design-small.mp4?v=ebef9e53" type="video/mp4" />
+              <source src="assets/trailer-new-design.mp4?v=a4163545" type="video/mp4" />
+              <track kind="captions" srclang="en" label="English" src="assets/trailer-new-design.vtt?v=7f3731ea" />
+            </video>
+            <button class="video-play" id="video-play" type="button" aria-label="Play the trailer"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/></svg></button>
+          </div>
           <button class="btn btn-primary video-sound" id="video-sound" type="button" hidden>
             <svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><path class="when-off" d="m22 9-6 6M16 9l6 6"/><path class="when-on" d="M16 9a5 5 0 0 1 0 6M19.364 18.364a9 9 0 0 0 0-12.728"/></svg>
             <span id="video-sound-label">Turn sound on</span>
           </button>
-        </div>
+          <figcaption>Storm scenes: replay of May&nbsp;17, 2019 near Culbertson, Nebraska. Spotter posts are examples. Everything else is real weather on December&nbsp;22, 2026. <span>Map © OpenStreetMap contributors, © CARTO.</span></figcaption>
+        </figure>
       </section>
 
       <!-- Downloads: links filled in from the latest GitHub release. -->
@@ -568,7 +654,7 @@
     <footer class="footer">
       <div class="footer-inner">
         <div class="footer-brand">
-          <a class="brand" href="#top"><img src="assets/icon.svg" alt="" width="28" height="28" /><span>Storm Central</span></a>
+          <a class="brand" href="#top"><img src="assets/icon.svg?v=223db86e" alt="" width="28" height="28" /><span>Storm Central</span></a>
           <p>
             Storm Central is not an official warning system. Always follow the National Weather Service and your local emergency management.
           </p>
@@ -584,13 +670,14 @@
       </div>
       <p class="footer-fine">
         Data from NOAA, the National Weather Service, the Storm Prediction Center, the Iowa Environmental Mesonet and Open-Meteo, with radar and
-        warnings from Environment and Climate Change Canada, Deutscher Wetterdienst, FMI, KNMI and the Japan Meteorological Agency.
+        warnings from Environment and Climate Change Canada, Deutscher Wetterdienst, FMI, KNMI and the Japan Meteorological Agency. Maps ©
+        <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, © <a href="https://carto.com/attributions">CARTO</a>.
       </p>
     </footer>
 
-    <script src="vendor/lenis.min.js" defer></script>
-    <script src="vendor/qrcode.min.js" defer></script>
-    <script src="main.js" defer></script>
-    <script src="news.js" defer></script>
+    <script src="vendor/lenis.min.js?v=8e5c3404" defer></script>
+    <script src="vendor/qrcode.min.js?v=7129a2da" defer></script>
+    <script src="main.js?v=e30df8a2" defer></script>
+    <script src="news.js?v=24f20c18" defer></script>
   </body>
 </html>

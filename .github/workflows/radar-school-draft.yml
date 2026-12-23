@@ -1,11 +1,13 @@
 # Drafts the next Radar School lesson (shorts/lesson-draft.ts) every Sunday,
-# or one on a topic you name: Claude (with ANTHROPIC_API_KEY) or the local model writes it from Wikipedia and
+# or one on a given topic: Claude (with ANTHROPIC_API_KEY) or the local model writes it from Wikipedia and
 # NOAA/NWS pages, every factual line must quote a source word for word, and
 # a second, different model reviews every line; lines that fail are dropped.
 #
 # A draft that passes every gate approves itself and goes straight onto main,
 # scheduled for the next free Wednesday. One that fails a gate goes up as a
-# pull request instead and doesn't post unless someone approves it.
+# pull request instead and doesn't post unless someone approves it. The review
+# report is in the run's summary and in that pull request; only the lesson
+# itself is committed.
 name: Draft a Radar School lesson
 
 on:
@@ -81,7 +83,9 @@ jobs:
         if: always()
         with:
           name: radar-school-draft
-          path: shorts/lessons/
+          path: |
+            shorts/lessons/
+            shorts/out/*.review.md
           retention-days: 14
       - name: Schedule it (approved) or open a pull request (not approved)
         if: steps.draft.outputs.id != ''
@@ -90,10 +94,11 @@ jobs:
           ID: ${{ steps.draft.outputs.id }}
           APPROVED: ${{ steps.draft.outputs.approved }}
           TOPIC: ${{ steps.draft.outputs.topic }}
+          REPORT: ${{ steps.draft.outputs.report }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add "shorts/lessons/$ID.json" "shorts/lessons/$ID.review.md"
+          git add "shorts/lessons/$ID.json"
           if [ "$APPROVED" = true ]; then
             git commit -m "Radar School: $TOPIC (drafted and checked automatically)"
             if git push origin HEAD:main; then
@@ -106,5 +111,16 @@ jobs:
           fi
           branch="radar-school/$ID"
           git push -f origin "HEAD:refs/heads/$branch"
-          gh pr create --title "Radar School: $TOPIC" --body "$(head -c 60000 "shorts/lessons/$ID.review.md")" --base main --head "$branch" \
-            || echo "::warning::Couldn't open the pull request (Settings → Actions → General → Allow GitHub Actions to create pull requests). The draft is on the $branch branch and in this run's artifact."
+          title="Radar School: $TOPIC"
+          report="$(head -c 60000 "$REPORT")"
+          saved="The draft is on the $branch branch, and its review report is in this run's summary and artifact."
+          # A topic that failed is drafted again the next week. If its pull request is still open, the push above
+          # replaced the lesson in it, so its text has to become the new report too.
+          open=$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=open&head=$GITHUB_REPOSITORY_OWNER:$branch" --jq '.[0].number // empty') || open=""
+          if [ -n "$open" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/pulls/$open" -f title="$title" -f body="$report" --silent \
+              || echo "::warning::Couldn't put the new review report in pull request #$open, so its text is about an earlier draft. $saved"
+          else
+            gh pr create --title "$title" --body "$report" --base main --head "$branch" \
+              || echo "::warning::Couldn't open a pull request (the line above says why; the repository may not allow GitHub Actions to create them). $saved"
+          fi
