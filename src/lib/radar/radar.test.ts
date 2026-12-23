@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import "../i18n/all";
 import { translator } from "../i18n/core";
 import { compactUtc, frameLabel, framesFromScans, frameBudget, iemSiteId, loopTimes, mosaicOffsetFrames, MOSAIC_SITE, mayNameScans } from "./frames";
-import { RadarLayerManager, type RadarMap } from "./layer-manager";
+import { RadarLayerManager, type BufferStatus, type RadarMap } from "./layer-manager";
 import { crossfadeFor, frameDelayMs, indexAfterUpdate, nextPlayableIndex, stepIndex } from "./playback";
 import { familiesAvailable, resolveTilts, siteProducts } from "./products";
 import { getSite, nearestSites } from "./site-utils";
@@ -245,7 +245,8 @@ function mockMap() {
   const layers: { id: string; paint: Record<string, unknown> }[] = [];
   const loaded = new Set<string>();
   const handlers = new Map<string, Set<(e: unknown) => void>>();
-  const map: RadarMap & { layers: typeof layers; loaded: Set<string>; emit: (t: string, e?: unknown) => void } = {
+  const map: RadarMap & { sources: typeof sources; layers: typeof layers; loaded: Set<string>; emit: (t: string, e?: unknown) => void } = {
+    sources,
     layers,
     loaded,
     addSource: (id, s) => sources.set(id, s),
@@ -328,13 +329,55 @@ describe("RadarLayerManager", () => {
     expect(pictures).toBe(false);
     map.emit("sourcedata", { sourceId: src(0), tile: {} });
     expect(pictures).toBe(true);
-    // A later scan that fails leaves the pictures there are; without those there's nothing again.
+    // A new list asks again for what failed: no telling, until that fails as well.
     mgr.sync([frame(5), frame(10)]);
+    expect(pictures).toBeNull();
+    map.emit("error", { sourceId: src(5), tile: {} });
     expect(pictures).toBe(false);
     // Loaded without a tile, and without an error: nothing to draw here (outside the coverage).
     map.loaded.add(src(15));
     mgr.sync([frame(15)]);
     expect(pictures).toBeNull();
+    mgr.destroy();
+  });
+
+  it("asks again for pictures that failed, once the list changes", () => {
+    const map = mockMap();
+    const asked: { id: string; tiles: unknown }[] = [];
+    map.refreshTiles = (id, tiles) => asked.push({ id, tiles });
+    let status: BufferStatus | undefined;
+    const mgr = new RadarLayerManager(map, { schedule: (fn) => fn(), onStatus: (s) => (status = s) });
+    const src = (m: number) => `radar-src-${frame(m).id}`;
+    const failing = (m: number, x: number) => map.emit("error", { sourceId: src(m), tile: { tileID: { canonical: { x, y: 2, z: 5 } } } });
+    const loop = [0, 5, 10, 15].map(frame);
+    mgr.sync(loop);
+    mgr.show(3);
+    // The connection goes: nothing of one scan, a hole in the one on screen.
+    for (const f of loop) map.loaded.add(`radar-src-${f.id}`);
+    for (const m of [0, 5, 15]) map.emit("sourcedata", { sourceId: src(m), tile: {} });
+    failing(10, 1);
+    failing(15, 7);
+    expect(status!.failed).toEqual([false, false, true, false]);
+    expect(status!.ready).toEqual([true, true, false, true]);
+    // Steps of the loop ask for nothing.
+    const added = map.sources.get(src(10));
+    mgr.sync(loop);
+    mgr.show(3);
+    expect(map.sources.get(src(10))).toBe(added);
+    expect(asked).toEqual([]);
+    // The next scan: the empty one is loaded from scratch, the one on screen gets what it lacks and stays on.
+    const whole = map.sources.get(src(5));
+    mgr.sync([5, 10, 15, 20].map(frame));
+    mgr.show(2);
+    expect(map.sources.get(src(10))).not.toBe(added);
+    expect(map.sources.get(src(5))).toBe(whole);
+    expect(asked).toEqual([{ id: src(15), tiles: [{ x: 7, y: 2, z: 5 }] }]);
+    expect(map.layers.find((l) => l.id.endsWith("15"))!.paint["raster-opacity"]).toBe(0.85);
+    map.emit("sourcedata", { sourceId: src(10), tile: {} });
+    expect(status!.failed).toEqual([false, false, false, false]);
+    // Whole again, so nothing more to ask for.
+    mgr.sync([10, 15, 20, 25].map(frame));
+    expect(asked).toHaveLength(1);
     mgr.destroy();
   });
 

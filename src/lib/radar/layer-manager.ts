@@ -27,13 +27,23 @@
  *     forecast. All at once, every frame would wait for the others and there'd
  *     be nothing to play until the whole loop was in; this way it starts
  *     within a second or two.
- *  8. Decoded radar (`RadarFrame.sweep`) skips all of that: one GPU layer
+ *  8. Pictures that failed (a connection that was gone for a moment, a busy
+ *     server) are asked for again when the list of frames changes, so with the
+ *     next scan. A frame stays in the loop for an hour or two, and MapLibre
+ *     alone would leave it empty for as long.
+ *  9. Decoded radar (`RadarFrame.sweep`) skips all of that: one GPU layer
  *     (lib/pro/nexrad/sweep-layer) holds every sweep of the loop as textures
  *     and draws the one on screen, so those frames are always ready.
  */
 import type { CustomLayerInterface } from "maplibre-gl";
 import { SweepLayer, type SweepImageData } from "../pro/nexrad/sweep-layer";
 import type { RadarFrame } from "./frames";
+
+interface TileAt {
+  x: number;
+  y: number;
+  z: number;
+}
 
 /** The subset of maplibregl.Map we depend on (keeps this unit-testable). */
 export interface RadarMap {
@@ -69,14 +79,18 @@ export interface RadarMap {
   getLayer(id: string): unknown;
   setPaintProperty(layerId: string, name: string, value: unknown): unknown;
   setLayoutProperty?(layerId: string, name: string, value: unknown): unknown;
+  /** Loads these tiles again and leaves the source's others as they are. */
+  refreshTiles?(sourceId: string, tiles: TileAt[]): unknown;
   isSourceLoaded(id: string): boolean;
   on(type: string, listener: (e: unknown) => void): unknown;
   off(type: string, listener: (e: unknown) => void): unknown;
 }
 
 export interface BufferStatus {
-  /** Readiness per frame, aligned with the frames passed to `sync`. */
+  /** Per frame, aligned with those passed to `sync`: whether its pictures are in. */
   ready: boolean[];
+  /** Per frame: only errors came back. It's empty until its pictures are asked for again. */
+  failed: boolean[];
   loaded: number;
   total: number;
   /** Whether any scan's picture is in: false once those that finished only failed, null while there's no telling (or nothing to load here). */
@@ -125,9 +139,9 @@ export class RadarLayerManager {
   /** The frames that may load tiles, and since when. The others are hidden: hidden layers request none. */
   private readonly buffering = new Map<string, number>();
   private slowTimer: ReturnType<typeof setTimeout> | null = null;
-  /** The frames with at least one tile in, and those with one that failed (MapLibre calls both loaded). */
+  /** The frames with at least one tile in, and those with some that failed, and which (MapLibre calls both loaded). */
   private readonly pictured = new Set<string>();
-  private readonly failed = new Set<string>();
+  private readonly failed = new Map<string, TileAt[]>();
   /** Decoded frames (`RadarFrame.sweep`) all draw through one GPU layer; it shows one at a time. */
   private sweeps: SweepLayer | null = null;
 
@@ -153,7 +167,10 @@ export class RadarLayerManager {
   sync(next: readonly RadarFrame[]) {
     if (this.destroyed) return;
     const nextIds = new Set(next.map((f) => f.id));
+    const changed = next.length !== this.frames.length || this.frames.some((f) => !nextIds.has(f.id));
     for (const f of this.frames) if (!nextIds.has(f.id)) this.removeFrame(f.id);
+    // Not every time: this runs with every step of the loop as well.
+    if (changed) this.retryFailed();
 
     const sweeps = new Map<string, SweepImageData>();
     for (const f of next) if (f.sweep) sweeps.set(f.id, f.sweep);
@@ -265,6 +282,19 @@ export class RadarLayerManager {
       },
       beforeId && this.map.getLayer(beforeId) ? beforeId : undefined,
     );
+  }
+
+  /** Ask again for the pictures that failed. The frame on screen keeps those it has; the others are added anew and wait their turn. */
+  private retryFailed() {
+    for (const [id, tiles] of [...this.failed]) {
+      if (id === this.visibleId && tiles.length) {
+        this.failed.delete(id);
+        this.map.refreshTiles?.(SOURCE_PREFIX + id, tiles);
+      } else {
+        this.removeFrame(id);
+        if (id === this.visibleId) this.visibleId = null;
+      }
+    }
   }
 
   /** The order frames load in: the one on screen, the observed scans newest first, then the forecast soonest first. */
@@ -414,17 +444,24 @@ export class RadarLayerManager {
 
   /** Tiles that can't be fetched are expected (offline, a busy server); don't spam the console. (404s, outside coverage, don't come here.) */
   private readonly onError = (e: unknown) => {
-    const sourceId = (e as { sourceId?: string } | undefined)?.sourceId;
+    const { sourceId, tile } = (e ?? {}) as { sourceId?: string; tile?: { tileID?: { canonical: TileAt } } };
     if (sourceId?.startsWith(SOURCE_PREFIX)) {
-      this.failed.add(sourceId.slice(SOURCE_PREFIX.length));
+      const id = sourceId.slice(SOURCE_PREFIX.length);
+      const at = tile?.tileID?.canonical;
+      this.failed.set(id, [...(this.failed.get(id) ?? []), ...(at ? [{ x: at.x, y: at.y, z: at.z }] : [])]);
       this.scheduleStatus();
     } else console.error((e as { error?: unknown })?.error ?? e);
   };
 
-  private hasPictures(ready: readonly boolean[]): boolean | null {
+  /** Whether nothing but errors came back for a frame. */
+  private onlyFailed(id: string) {
+    return this.failed.has(id) && !this.pictured.has(id);
+  }
+
+  private hasPictures(loaded: readonly boolean[]): boolean | null {
     const scans = this.frames.filter((f) => !f.forecast);
     if (scans.some((f) => f.sweep || this.pictured.has(f.id))) return true;
-    const done = scans.filter((f) => ready[this.frames.indexOf(f)]);
+    const done = scans.filter((f) => loaded[this.frames.indexOf(f)]);
     return done.length > 0 && done.every((f) => this.failed.has(f.id)) ? false : null;
   }
 
@@ -434,13 +471,15 @@ export class RadarLayerManager {
     const run = () => {
       this.scheduled = false;
       if (this.destroyed) return;
-      const ready = this.frames.map((f) => this.frameLoaded(f));
+      const loaded = this.frames.map((f) => this.frameLoaded(f));
+      const failed = this.frames.map((f, i) => loaded[i]! && this.onlyFailed(f.id));
+      const ready = loaded.map((l, i) => l && !failed[i]);
       this.buffer();
-      const pictures = this.hasPictures(ready);
-      const key = `${pictures}${ready.map((r) => (r ? 1 : 0)).join("")}${this.frames.map((f) => f.id).join("|")}`;
+      const pictures = this.hasPictures(loaded);
+      const key = `${pictures}${ready.map((r, i) => (r ? 1 : failed[i] ? "x" : 0)).join("")}${this.frames.map((f) => f.id).join("|")}`;
       if (key === this.lastStatusKey) return;
       this.lastStatusKey = key;
-      this.opts.onStatus?.({ ready, loaded: ready.filter(Boolean).length, total: ready.length, pictures });
+      this.opts.onStatus?.({ ready, failed, loaded: ready.filter(Boolean).length, total: ready.length, pictures });
     };
     (this.opts.schedule ?? ((fn) => requestAnimationFrame(fn)))(run);
   }
