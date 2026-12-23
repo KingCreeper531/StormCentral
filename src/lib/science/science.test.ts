@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import "../i18n/all";
 import { bestOutdoorWindow, pm25ToAqi, pollenLevel, usAqiCategory } from "./air";
 import { dewPoint, estimateCeiling, lclHeightM } from "./atmosphere";
 import { computeDop, invert4 } from "./dop";

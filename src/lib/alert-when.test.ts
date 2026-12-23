@@ -1,4 +1,5 @@
 import { afterAll, describe, expect, it, vi } from "vitest";
+import "./i18n/all";
 import { begunFirst, startsAt, whenLine, whenText } from "./alert-when";
 import { translator } from "./i18n/core";
 

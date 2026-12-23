@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import "../i18n/all";
 import type { Forecast } from "../api/open-meteo";
 import type { ActivityItem, PostDto } from "../community";
 import type { IncomingStorm } from "../storm-eta";
