@@ -7,7 +7,15 @@ import type { PolygonalGeometry } from "@/lib/geo";
 export type Padding = { top: number; right: number; bottom: number; left: number };
 type Bounds = [[number, number], [number, number]];
 
-const samePadding = (a: Partial<Padding>, b: Padding) => (a.top ?? 0) === b.top && (a.right ?? 0) === b.right && (a.bottom ?? 0) === b.bottom && (a.left ?? 0) === b.left;
+/** The largest difference between two paddings, px. */
+const apart = (a: Partial<Padding>, b: Padding) => Math.max(...(["top", "right", "bottom", "left"] as const).map((k) => Math.abs((a[k] ?? 0) - b[k])));
+
+/**
+ * What covers the map grows and shrinks by a line of text here and there. The map doesn't move for that: the middle is off
+ * by half of it at most, and every move stops the radar loop for a moment.
+ */
+const A_LINE_OF_TEXT = 24;
+export const worthMoving = (now: Partial<Padding>, wanted: Padding) => apart(now, wanted) > A_LINE_OF_TEXT;
 
 /** Shrink padding pairs that would leave less than ~35% of the map (min 160 px) to frame things in. */
 export function clampPadding(p: Padding, w: number, h: number): Padding {
@@ -74,11 +82,10 @@ export function useRadarCamera(map: MlMap | null, padding: Padding, framed: bool
         const opening = padded.current !== map;
         padded.current = map;
         if (framed) {
-          if (!samePadding(map.getPadding(), padding)) reframeRef.current();
-        } else if (!samePadding(map.getPadding(), pad)) {
-          if (opening) map.jumpTo({ padding: pad });
-          else map.easeTo({ padding: pad, duration: 250 });
-        }
+          if (worthMoving(map.getPadding(), padding)) reframeRef.current();
+        } else if (opening) {
+          if (apart(map.getPadding(), pad) > 0) map.jumpTo({ padding: pad });
+        } else if (worthMoving(map.getPadding(), pad)) map.easeTo({ padding: pad, duration: 250 });
       };
       // A glide on its way (to the warning, to another place) carries its own padding: it isn't cut short.
       if (map.isMoving()) map.once("moveend", (waiting = () => requestAnimationFrame(follow)));
