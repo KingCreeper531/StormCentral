@@ -50,6 +50,7 @@ interface Parsed {
   sweep: Sweep | null;
   cuts: number[];
   complete: boolean;
+  over: boolean;
 }
 
 type Later<T> = Map<string, Promise<T>>;
@@ -97,7 +98,7 @@ const moment = (volume: RadarVolume, c: VolumeCache, m: Moment, angle: number, s
       return { ...raw, sweep: raw.sweep && dealiasSweep(raw.sweep) };
     }
     const r = await volume.tilt(m, angle, site);
-    return { sweep: r.sweep, cuts: r.cuts.map((x) => x.angle), complete: r.complete };
+    return { sweep: r.sweep, cuts: r.cuts.map((x) => x.angle), complete: r.complete, over: r.over };
   });
 
 const nrotAt = (volume: RadarVolume, c: VolumeCache, angle: number, site: Site) =>
@@ -191,20 +192,22 @@ export async function deriveLevel2(volume: RadarVolume, name: string, angle: num
   return { ...r, sweep: r.sweep && cloneSweep(r.sweep), marks: r.marks?.map((m) => ({ ...m, tilts: [...m.tilts] })) };
 }
 
-/** Several parts of the cut at `angle`, for a radar layer. They're the caller's to move to another thread. */
+/**
+ * Several parts of the cut at `angle`, for a radar layer. They're the caller's to move to another thread. The lowest
+ * tilts are scanned twice, rain first and then wind, so in a volume that's being scanned it's `complete` only when
+ * each part is, or won't come anymore.
+ */
 export function cutParts(volume: RadarVolume, angle: number, parts: readonly CutPart[], site?: Site): Promise<{ cut: CutParts | null; cuts: number[]; complete: boolean }> {
   return volume.use(async () => {
     const c = cacheOf(volume);
     const ref = await moment(volume, c, "REF", angle, site);
-    if (!ref.sweep) return { cut: null, cuts: ref.cuts, complete: ref.complete };
+    if (!ref.sweep) return { cut: null, cuts: ref.cuts, complete: ref.over };
     const cut: CutParts = { REF: cloneSweep(ref.sweep) };
-    let complete = ref.complete;
+    let complete = ref.over;
     const take = async (m: "VEL" | "RHO" | "ZDR") => {
       const p = await moment(volume, c, m, angle, site, m === "VEL");
-      // It can still come in a volume that's being scanned, until the antenna has moved on to a higher tilt.
-      if (!p.sweep) return void (complete &&= p.cuts.some((a) => a > angle + 0.25));
-      complete &&= p.complete;
-      cut[m] = cloneSweep(p.sweep);
+      complete &&= p.over;
+      if (p.sweep) cut[m] = cloneSweep(p.sweep);
     };
     if (parts.includes("VEL") || parts.includes("ROT")) await take("VEL");
     if (parts.includes("ROT") && cut.VEL) cut.ROT = (await nrotAt(volume, c, angle, site))!.values.slice();

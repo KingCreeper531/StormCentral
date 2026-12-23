@@ -5,13 +5,13 @@ import { destination, haversineKm } from "../../geo";
 import { dealiasSweep } from "./dealias";
 import { cutParts, debris, deriveLevel2, markTilts } from "./derive";
 import { gunzipIfNeeded } from "./gzip";
-import { parseLevel2 } from "./level2";
+import { parseLevel2, recordSize, VOLUME_HEADER } from "./level2";
 import { NROT_MIN_KM, nrotField } from "./nrot";
 import { gateValues } from "./polar";
-import { deriveKey } from "./protocol";
+import { deriveKey, type CutPart } from "./protocol";
 import type { Sweep } from "./sweep";
 import { KT, polarSweep, random, rankine, xyOf } from "./test-sweeps";
-import { RadarVolume } from "./volume";
+import { RadarVolume, VolumeShelf } from "./volume";
 
 const DEG = Math.PI / 180;
 
@@ -202,6 +202,26 @@ describe("several parts of one cut, for radar layers", () => {
     expect(again.RHO).toBeUndefined();
     for (const k of ["REF", "VEL"] as const) expect(again[k]!.data.buffer).not.toBe(cut![k]!.data.buffer);
     expect(again.ROT!.buffer).not.toBe(cut!.ROT!.buffer);
+  });
+  it("waits for the wind of a volume that's still being scanned", async () => {
+    // The lowest tilt is scanned twice: rain first (seven records with the scan pattern), then the wind.
+    const bytes = file("KTLX_cut1_V06");
+    const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    const pieces: Uint8Array[] = [];
+    for (let from = 0, to = VOLUME_HEADER; to < bytes.length; from = to) {
+      to += 4 + recordSize(dv, to);
+      pieces.push(bytes.subarray(from, to));
+    }
+    const shelf = new VolumeShelf({ get: async (url) => new Response(pieces[Number(url)] as BodyInit) });
+    const urls = pieces.map((_, i) => `${i}`);
+    const after = async (n: number, parts: CutPart[]) => {
+      const { cut, complete } = await cutParts(shelf.live(urls.slice(0, n)), 0.5, parts);
+      return { rain: cut!.REF.nRadials, wind: cut!.VEL?.nRadials ?? 0, complete };
+    };
+    expect(await after(5, ["REF", "ROT"])).toEqual({ rain: 480, wind: 0, complete: false });
+    expect(await after(7, ["REF"])).toEqual({ rain: 720, wind: 0, complete: true });
+    expect(await after(7, ["REF", "ROT"])).toEqual({ rain: 720, wind: 0, complete: false });
+    expect(await after(8, ["REF", "ROT"])).toEqual({ rain: 720, wind: 120, complete: false });
   });
   it("leaves out what the volume doesn't have", async () => {
     const volume = RadarVolume.of(await gunzipIfNeeded(file("KTLX20050510_000351_cut12.gz")));
