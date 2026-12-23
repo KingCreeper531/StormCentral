@@ -99,10 +99,14 @@ export function storyDays(story: Told, now: number): number[] {
 const OVER = /\b(reported|reports|totals?|depths?|confirm(s|ed)|damages?|damaged|destroy(s|ed)?|injur(e|es|ed|ies)|kill(s|ed)?|dead|deaths?|left|aftermath|cleanup|recover(y|ing|s)?|surveys?)\b/i;
 const AHEAD = /\b(possible|could|may|might|will|expected|likely|forecast|threat\w*|risk|return\w*|warn(s|ed)?|watch(es)?|tonight|today|tomorrow)\b/i;
 
+/** A headline about a winter storm on its way or under way, not about snow that has fallen. */
+const WINTER_COMING = /\b(storms?|blizzards?|clippers?|warnings?|advisor(y|ies)|bring(s|ing)?|hits?|heavy snow)\b/i;
+
 /** Whether a story is about what a storm has done. No forecast shows that, nor the radar of now. */
 function looksBack(story: Told): boolean {
-  // Snow already on the ground stands in the first line of many a story about the snow to come.
-  for (const text of story.topic === "winter" ? [story.headline] : [story.headline, story.dek]) {
+  // The first line of many a story about the snow to come says what is already on the ground: its headline has the word.
+  const said = [story.headline, story.dek];
+  for (const text of story.topic === "winter" && WINTER_COMING.test(story.headline) ? said.slice(0, 1) : said) {
     if (AHEAD.test(text)) return false;
     if (OVER.test(text)) return true;
   }
@@ -273,9 +277,11 @@ async function snowMap(story: Told, now: number, get: Get): Promise<Found | null
   const { features, from, to } = layer;
   const levelOf = (f: (typeof features)[number]) => LEVELS.findIndex((l) => l.id === f.properties?.impact);
   const trouble = features.filter((f) => levelOf(f) >= LEAST_WINTER);
-  if (!reaches(trouble.map((f) => f.geometry), placesOf(story))) return null;
+  const highest = Math.max(...trouble.map(levelOf));
+  // Little trouble where the story is and much of it elsewhere: that's the map of another storm.
+  if (!reaches(trouble.filter((f) => levelOf(f) >= highest - 1).map((f) => f.geometry), placesOf(story))) return null;
   const original: Original = { type: "image/svg+xml", bytes: new TextEncoder().encode(winterMap(features, from, to)) };
-  const vars = { time: iso(from), end: iso(to), risk: LEVELS[Math.max(...trouble.map(levelOf))]!.name };
+  const vars = { time: iso(from), end: iso(to), risk: LEVELS[highest]!.name };
   return { key: `wssi ${from} ${to} ${iso(now).slice(0, 13)}`, original, words: "winter", vars, credit: "Storm Central, data NOAA/NWS Weather Prediction Center", creditUrl: "https://www.wpc.ncep.noaa.gov/wwd/wssi/wssi.php", day };
 }
 
