@@ -249,14 +249,18 @@ function distanceOptions(imperial: boolean, km: readonly number[]) {
 const SELECT =
   "h-9 rounded-[var(--radius-control)] border border-line bg-surface-2 px-2 text-sm text-ink outline-none focus:border-accent disabled:opacity-40 pointer-coarse:h-11";
 
-/** "Also turned on: Notify me", when switching something on switched on what it needs. */
-function alsoOn(was: AlertSettings, now: AlertSettings, t: Translator): string {
-  const names = [
-    now.enabled && !was.enabled && t("Notify me"),
-    now.watchCurrent && !was.watchCurrent && t("Watch my selected location"),
-    now.custom !== false && was.custom === false && t("My custom alerts"),
-  ].filter(Boolean);
-  return names.length ? t("Also turned on: {what}", { what: names.join(", ") }) : "";
+/** The switches another one can turn on with it (store/alerts-store `alertNeeds`). */
+const NEEDED = [
+  { isOn: (s: AlertSettings) => s.enabled, label: "Notify me" },
+  { isOn: (s: AlertSettings) => s.watchCurrent, label: "Watch my selected location" },
+  { isOn: (s: AlertSettings) => s.custom !== false, label: "My custom alerts" },
+];
+type Needed = (typeof NEEDED)[number];
+const switchedOnBy = (was: AlertSettings, now: AlertSettings) => NEEDED.filter((x) => x.isOn(now) && !x.isOn(was));
+/** "Also turned on: Notify me", as long as it's still on. */
+function alsoOn(by: Needed[], now: AlertSettings, t: Translator): string | null {
+  const names = by.filter((x) => x.isOn(now)).map((x) => t(x.label));
+  return names.length ? t("Also turned on: {what}", { what: names.join(", ") }) : null;
 }
 
 /** Why a notification that's switched on isn't being sent now, or null. */
@@ -299,7 +303,7 @@ function MoreAlertsPanel({ notifications }: { notifications: Notifications }) {
   const { here, watched, home } = useWatching();
   const hold = useHold(notifications);
   const imperial = useAppStore((s) => s.units.distance) === "mi";
-  const [also, setAlso] = useState<{ id: string; text: string } | null>(null);
+  const [also, setAlso] = useState<{ id: string; on: Needed[] } | null>(null);
   const briefing = settings.briefing ?? DEFAULT_BRIEFING;
   const lightning = settings.lightning ?? DEFAULT_LIGHTNING;
   const spotter = settings.spotter ?? DEFAULT_SPOTTER;
@@ -314,11 +318,11 @@ function MoreAlertsPanel({ notifications }: { notifications: Notifications }) {
     on,
     onChange: (next: boolean) => {
       change(patch(next));
-      setAlso(next ? { id, text: alsoOn(settings, useAlertsStore.getState().settings, t) } : null);
+      setAlso(next ? { id, on: switchedOnBy(settings, useAlertsStore.getState().settings) } : null);
       if (next && notifications.perm !== "granted") void notifications.request();
     },
     waiting: hold ?? (needsPlace && !watched.length ? t("Waiting for a place to watch") : null),
-    also: also?.id === id && settings.enabled ? also.text : null,
+    also: also?.id === id ? alsoOn(also.on, settings, t) : null,
   });
   const place = home?.name ?? here.name;
   return (
@@ -537,7 +541,7 @@ function RulesPanel({ notifications }: { notifications: Notifications }) {
   // The number keeps the units it was typed in: switching units with the form open converts it.
   const [typed, setTyped] = useState(() => suggested(def));
   const value = retype(def.kind, typed.text, typed.units, units);
-  const [also, setAlso] = useState("");
+  const [also, setAlso] = useState<Needed[]>([]);
   const [placeId, setPlaceId] = useState<string>(CURRENT_PLACE_ID);
   const [hours, setHours] = useState<number>(24);
 
@@ -565,10 +569,11 @@ function RulesPanel({ notifications }: { notifications: Notifications }) {
         : notifications.perm === "default"
           ? t("Paused: notifications aren't allowed yet")
           : null;
+  const alsoText = alsoOn(also, settings, t);
   /** After adding or ticking one on: what that switched on with it, and the permission it needs. */
   const switchedOn = (change: () => void) => {
     change();
-    setAlso(alsoOn(settings, useAlertsStore.getState().settings, t));
+    setAlso(switchedOnBy(settings, useAlertsStore.getState().settings));
     if (notifications.perm !== "granted") void notifications.request();
   };
 
@@ -599,9 +604,9 @@ function RulesPanel({ notifications }: { notifications: Notifications }) {
         </ul>
       )}
 
-      {also && settings.enabled && (
+      {alsoText && (
         <p role="status" className="note mt-2 text-ink">
-          {also}
+          {alsoText}
         </p>
       )}
 
