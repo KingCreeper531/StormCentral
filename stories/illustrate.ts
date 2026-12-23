@@ -20,6 +20,8 @@ export interface Tools {
 /** Pictures may take this long in all. */
 export const PICTURE_TIME = 6 * 60_000;
 const CLOSING = 10_000;
+/** Wait before a server that failed is asked once more. */
+const AGAIN = 3_000;
 
 export async function withPictures(
   stories: readonly PublishedStory[],
@@ -34,6 +36,11 @@ export async function withPictures(
     const studio = await tools.open();
     try {
       const get: Get = async (url) => {
+        stop.throwIfAborted();
+        const res = await tools.get(stop)(url);
+        if (res.status < 500) return res;
+        // The government's map servers fail now and then, and answer the next time.
+        await new Promise((resolve) => setTimeout(resolve, AGAIN));
         stop.throwIfAborted();
         return tools.get(stop)(url);
       };

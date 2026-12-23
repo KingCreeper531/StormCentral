@@ -53,6 +53,20 @@ describe("the time for pictures", () => {
     expect(asked).toBe(before);
   });
 
+  it("is enough to ask a server again that failed once", async () => {
+    vi.useFakeTimers();
+    const asked = new Map<string, number>();
+    const get = () => async (url: string) => {
+      asked.set(url, (asked.get(url) ?? 0) + 1);
+      if (asked.get(url) === 1) return new Response("", { status: 503 });
+      return url.includes("US.png") ? png() : Response.json({ features: [] });
+    };
+    const run = withPictures([story("a")], briefing, { open: async () => studio(), look: () => async () => null, save: () => {}, get }, 60_000, () => {});
+    await vi.advanceTimersByTimeAsync(59_000);
+    expect((await run).stories[0]!.pictures).toHaveLength(1);
+    expect(Math.max(...asked.values())).toBe(2);
+  });
+
   it("isn't held up by a browser that won't close", async () => {
     vi.useFakeTimers();
     const tools: Tools = { open: async () => ({ ...studio(), close: () => new Promise(() => {}) }), look: () => async () => null, save: () => {}, get: () => async () => Response.json({ features: [] }) };

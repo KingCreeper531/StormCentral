@@ -30,7 +30,7 @@ const QUESTION = `This picture was published by a local office of the U.S. Natio
 Look closely at the background and along the edges. Backgrounds are often a photograph of the sky, a road, trees or water, made darker or blurred so that the text on it can be read: that is still a photograph. Photo credits are small and often stand in a corner ("Photo: @name", "Courtesy of ...", "Images via ...").`;
 
 /** The Weather Service's own names, and the icons beside its accounts, in case they are listed too: alone, or with an office's place after them ("NWS Topeka, KS"). A person's name may follow as well, so two words need the state. */
-const ITS_OWN = /^(@?NWS[A-Z][A-Za-z]*|(X|Twitter|Facebook|Instagram|YouTube)( logo| icon)?|(https?:\/\/)?(www\.)?(weather|noaa)\.gov(\/\S*)?|NOAA|National Oceanic and Atmospheric Administration|(U\.?S\.? )?Department of Commerce|(NWS|National Weather Service)( [A-Z][\w.-]+|( [A-Z][\w./-]+)+,? [A-Z]{2})?)$/;
+const ITS_OWN = /^(@?NWS[A-Z][A-Za-z]*( [A-Z][a-z]+)?|(X|Twitter|Facebook|Instagram|YouTube)( logo| icon)?|(https?:\/\/)?(www\.)?(weather|noaa)\.gov(\/\S*)?|NOAA|National Oceanic and Atmospheric Administration|(U\.?S\.? )?Department of Commerce|(NWS|National Weather Service)( [A-Z][\w.-]+|( [A-Z][\w./-]+)+,? [A-Z]{2})?)$/;
 
 /** Why a picture can't be shown as the government's own, or null when it can. */
 export function objection({ parts, others, clear }: Seen): string | null {

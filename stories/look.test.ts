@@ -7,7 +7,7 @@ const seen = (over: Partial<Seen> = {}): Seen => ({ parts: [{ what: "Map of snow
 describe("whether an office's picture may be shown as the government's own", () => {
   it("is yes for maps, tables, text and drawings", () => {
     expect(objection(seen())).toBeNull();
-    expect(objection(seen({ others: ["@NWSTopeka", "weather.gov/top", "NOAA", "National Weather Service Topeka, KS", "NWS Twin Cities/Chanhassen, MN", "National Weather Service", "NWSCaribou", "Facebook logo", "X"] }))).toBeNull();
+    expect(objection(seen({ others: ["@NWSTopeka", "weather.gov/top", "NOAA", "National Weather Service Topeka, KS", "NWS Twin Cities/Chanhassen, MN", "National Weather Service", "NWSCaribou", "NWSSan Diego", "Facebook logo", "X"] }))).toBeNull();
   });
   it("is no with a photograph in it, credited or not", () => {
     expect(objection(seen({ parts: [...seen().parts, { what: "A snowy road behind the text", kind: "photograph" }] }))).toContain("A snowy road behind the text");
