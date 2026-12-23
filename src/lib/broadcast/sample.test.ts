@@ -39,11 +39,18 @@ describe("the samples on the setup page", () => {
     for (const [w, h] of [[1920, 1080], [1080, 1920]] as const) {
       const f = airFormat(w, h);
       const layout = layoutAir(airModel(sampleInput("storm", options)), f, measure);
-      const marks = sampleMarks("storm", { t: options.t, layout, tall: f.tall, lead: true, path: true, measure });
+      const marks = sampleMarks("storm", { t: options.t, layout, tall: f.tall, lead: true, path: true, rotation: true, measure });
       expect(marks.names.filter((n) => n.main).map((n) => n.text)).toEqual(expect.arrayContaining(["Culbertson", "McCook"]));
       expect(marks.outlines.filter((o) => o.lead)).toHaveLength(1);
       expect(marks.estimate).not.toBeNull();
-      expect(sampleMarks("storm", { t: options.t, layout, tall: f.tall, lead: true, path: false, measure }).estimate).toBeNull();
+      // The radar's own detection, at the start of the estimate instead of its dot.
+      expect(marks.rotations).toMatchObject([{ tvs: "TVS", count: 1, off: [0, 0], at: marks.estimate!.from }]);
+      expect(marks.rotations[0]!.label).not.toBeNull();
+      expect(marks.estimate!.dot).toBe(false);
+      const less = sampleMarks("storm", { t: options.t, layout, tall: f.tall, lead: true, path: false, rotation: true, measure });
+      expect(less.estimate).toBeNull();
+      expect(less.rotations).toHaveLength(1);
+      expect(sampleMarks("storm", { t: options.t, layout, tall: f.tall, lead: true, path: true, rotation: false, measure })).toMatchObject({ rotations: [], estimate: { dot: true } });
       const [x, y] = sampleProject("storm", f)({ lat: 40.2292, lon: -100.8382 });
       expect(x).toBeGreaterThan(0.3 * w);
       expect(x).toBeLessThan(0.7 * w);

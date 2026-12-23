@@ -11,6 +11,7 @@ import { cellSeverity } from "@/lib/feeds/storm-parse";
 import type { Insets } from "@/lib/map-labels";
 import type { StormMark } from "@/lib/map-marks";
 import { COMMUNITY_ENABLED } from "@/lib/platform";
+import { tvsCells, type TvsDetection } from "@/lib/tvs-marks";
 import { FAMILIES } from "@/lib/radar/products";
 import { satelliteTimes } from "@/lib/radar/satellite";
 import { useBroadcastStore } from "@/store/broadcast-store";
@@ -37,6 +38,7 @@ import { StormMarksLayer } from "../map/layers/storm-marks-layer";
 import { StormPathLayer } from "../map/layers/storm-path-layer";
 import { StormReportsLayer } from "../map/layers/storm-reports-layer";
 import { TropicalLayer } from "../map/layers/tropical-layer";
+import { TvsLayer } from "../map/layers/tvs-layer";
 import { UserMarker } from "../map/layers/user-marker";
 import { WarningsLayer } from "../map/layers/warnings-layer";
 import { WavesLayer } from "../map/layers/waves-layer";
@@ -90,6 +92,7 @@ function OwnDrawing() {
 }
 
 const NO_MARKS: readonly StormMark[] = [];
+const NO_ROTATIONS: readonly TvsDetection[] = [];
 
 export interface RadarMapProps {
   data: RadarData;
@@ -122,6 +125,8 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
   // The storms' words keep off the reports' signs, the spotters' as well as the official ones, and the other storms' dots.
   const posts = COMMUNITY_ENABLED && layers.showReports ? d.posts : null;
   const cells = layers.showCells ? d.cellList : null;
+  // On air they're part of the picture's own marks (AirMarks), in the picture's own size.
+  const rotations = useMemo(() => (layers.showTvs && !broadcasting ? tvsCells(d.cellList) : NO_ROTATIONS), [layers.showTvs, broadcasting, d.cellList]);
   const signs = useMemo(
     () => [...(radar.showStormReports ? d.lsrList : []), ...(posts ?? []), ...(cells?.filter((c) => cellSeverity(c) > 0 && !arrows.has(c.id)) ?? [])],
     [radar.showStormReports, d.lsrList, posts, cells, arrows],
@@ -149,15 +154,15 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
           }}
         />
       )}
-      {broadcasting && <AirMarks others={radar.showWarnings} />}
+      {broadcasting && <AirMarks others={radar.showWarnings} rotations={layers.showTvs} />}
       {!broadcasting && radar.showWarnings && radar.showTracks && (
         <StormPathLayer alerts={d.alerts.national.data?.alerts ?? []} selectedId={picked("alert")} now={now} timeZone={warningZone} except={marks.length ? opening?.lead?.id : undefined} />
       )}
       {layers.showSites && <SitesLayer selected={product.site?.icao ?? null} onSelect={(icao) => d.setRadar({ source: "site", site: icao })} />}
-      {layers.showCells && <StormCellsLayer arrows={arrows} cells={d.cellList} selectedId={picked("cell")} onSelect={(id) => onSelect("cell", id)} />}
-      {radar.showStormReports && <StormReportsLayer reports={d.lsrList} now={now} hours={LSR_HOURS} selectedId={picked("lsr")} onSelect={(id) => onSelect("lsr", id)} storms={marks} />}
+      {layers.showCells && <StormCellsLayer arrows={arrows} triangles={layers.showTvs} cells={d.cellList} selectedId={picked("cell")} onSelect={(id) => onSelect("cell", id)} />}
+      {radar.showStormReports && <StormReportsLayer reports={d.lsrList} now={now} hours={LSR_HOURS} selectedId={picked("lsr")} onSelect={(id) => onSelect("lsr", id)} storms={marks} rotations={rotations} />}
       {COMMUNITY_ENABLED && layers.showReports && (
-        <ReportsLayer posts={d.posts} now={now} official={radar.showStormReports ? d.lsrList : undefined} selectedId={picked("post")} onSelect={(id) => onSelect("post", id)} storms={marks} />
+        <ReportsLayer posts={d.posts} now={now} official={radar.showStormReports ? d.lsrList : undefined} selectedId={picked("post")} onSelect={(id) => onSelect("post", id)} storms={marks} rotations={rotations} />
       )}
       {layers.showCams && <WebcamsLayer cams={d.camList} selectedId={picked("cam")} onSelect={(id) => onSelect("cam", id)} />}
       {layers.showBuoys && <BuoysLayer buoys={d.buoyList} selectedId={picked("buoy")} onSelect={(id) => onSelect("buoy", id)} />}
@@ -175,8 +180,10 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
         <ChasersLayer chasers={d.chaserList} isLive={(c) => !!d.liveOf(c)} fetchedAt={d.chasers.dataUpdatedAt} now={now} onSelect={(u) => onSelect("chaser", u)} />
       )}
       {radar.showRings && <RangeRingsLayer center={product.site ?? loc} step={radar.ringStep} unit={fmt.units.distance} spokes={radar.ringSpokes} />}
+      {/* After the other marks, so a tap on both opens this one. */}
+      {layers.showTvs && !broadcasting && <TvsLayer detections={rotations} marks={marks} place={loc} selectedId={picked("cell")} onSelect={(id) => onSelect("cell", id)} />}
       {measuring && <MeasureTool cells={d.cellList} onClose={onStopMeasuring} />}
-      {opening && marks.length > 0 && <StormMarksLayer marks={marks} place={loc} now={opening.marksAt} area={opening.lead?.geometry} padding={padding} avoid={signs} />}
+      {opening && marks.length > 0 && <StormMarksLayer marks={marks} place={loc} now={opening.marksAt} area={opening.lead?.geometry} padding={padding} avoid={signs} detections={rotations} />}
       {!broadcasting && <UserMarker lat={loc.lat} lon={loc.lon} storms={marks} />}
       {drawings && <OwnDrawing />}
       {drawings && <LiveDrawingLayer />}

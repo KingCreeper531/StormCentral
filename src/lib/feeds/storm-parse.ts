@@ -370,7 +370,7 @@ export function parseNexradAttr(raw: unknown, { now, maxAgeMin = 45 }: NexradAtt
       motion: motionOf(attr(pick(p, "drct", "dir")), attr(pick(p, "sknt", "speed"))),
       maxDbzHeightKft: attr(pick(p, "max_dbz_height", "max_dbz_hgt")),
       azimuthDeg: attr(pick(p, "azimuth", "az")),
-      rangeNm: attr(pick(p, "range", "rng")),
+      rangeKm: attr(pick(p, "range", "rng")),
     };
     const meaningful =
       cell.tvs ||

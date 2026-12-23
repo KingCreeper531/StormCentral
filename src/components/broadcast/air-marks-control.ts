@@ -4,11 +4,14 @@ import type { WeatherAlert } from "@/lib/api/types";
 import type { AirShape } from "@/lib/broadcast/layout";
 import { AIR, airColors, airKind } from "@/lib/broadcast/kinds";
 import { TOWN, type Point } from "@/lib/broadcast/map-layout";
-import { airMarks, HEAD, TAG_H, TAG_LINES, TAG_PAD, type EstimateMark, type Marks, type NameMark } from "@/lib/broadcast/marks";
+import { airMarks, HEAD, TAG_H, TAG_LINES, TAG_PAD, TVS_LINES, TVS_SCALE, UPRIGHT, type EstimateMark, type Marks, type MarksInput, type NameMark, type RotationMark } from "@/lib/broadcast/marks";
 import { paintAir } from "@/lib/broadcast/paint";
 import type { LatLon, PolygonalGeometry } from "@/lib/geo";
+import { groupCount } from "@/lib/map-reports";
 import { samePlaces, type PathPlace } from "@/lib/storm-path";
+import { tvsBox } from "@/lib/tvs-marks";
 import { basemapPlaces, basemapSource } from "../map/basemap-places";
+import { paintTvs } from "../map/layers/mark-images";
 import { mapAlive, SLOTS } from "../map/map-view";
 import type { AirShared } from "./air-shared";
 import { outlineOn } from "./outline-on";
@@ -16,7 +19,9 @@ import { outlineOn } from "./outline-on";
 const AREAS = "air-areas";
 const LINES = "air-lines";
 const POINTS = "air-points";
+const ROTATIONS = "air-rotations";
 const VILLAGES = "air-villages";
+const SOURCES = [AREAS, LINES, POINTS, ROTATIONS] as const;
 const NONE: FeatureCollection = { type: "FeatureCollection", features: [] };
 
 /** Widths in the picture's pixels: the leading outline in white and dark, the others with one edge. */
@@ -71,6 +76,8 @@ const LAYERS: readonly [AddLayerObject, string][] = [
     },
     SLOTS.reports,
   ],
+  // Never gone while the map moves: a triangle keeps to its storm at any zoom.
+  [{ id: "air-rotation", type: "symbol", source: ROTATIONS, layout: { "icon-image": ["get", "icon"], "icon-offset": ["array", "number", 2, ["get", "off"]], "icon-allow-overlap": true, "icon-ignore-placement": true, "symbol-sort-key": ["get", "z"] } }, SLOTS.tvs],
 ];
 const RESTING = ["air-hook-edge", "air-hook", "air-shaft-edge", "air-shaft", "air-dots", "air-names"] as const;
 
@@ -102,7 +109,9 @@ export interface AirMarksState {
   others: boolean;
   /** The towns nobody asked for too. */
   small: boolean;
-  estimate: { from: LatLon; to: LatLon; texts: readonly [string, string] } | null;
+  estimate: MarksInput["estimate"];
+  rotations: NonNullable<MarksInput["rotations"]>;
+  rotationWords: string;
   measure: (text: string, size: number, weight: number) => number;
   family: string;
 }
@@ -124,7 +133,7 @@ export class AirMarksControl {
     /** Told the towns on the map whenever they change: the estimate names one of them. */
     private readonly onTowns: (towns: PathPlace[]) => void,
   ) {
-    for (const id of [AREAS, LINES, POINTS]) map.addSource(id, { type: "geojson", data: NONE });
+    for (const id of SOURCES) map.addSource(id, { type: "geojson", data: NONE });
     for (const [layer, before] of LAYERS) map.addLayer(layer, before);
     map.on("moveend", this.rested);
     map.on("resize", this.rested);
@@ -149,7 +158,7 @@ export class AirMarksControl {
     map.off("resize", this.rested);
     map.off("sourcedata", this.arrived);
     for (const [{ id }] of LAYERS) if (map.getLayer(id)) map.removeLayer(id);
-    for (const id of [AREAS, LINES, POINTS]) if (map.getSource(id)) map.removeSource(id);
+    for (const id of SOURCES) if (map.getSource(id)) map.removeSource(id);
     this.villages(null);
     for (const id of this.images) if (map.hasImage(id)) map.removeImage(id);
   }
@@ -236,11 +245,13 @@ export class AirMarksControl {
       named: shared.named,
       small: state.small,
       estimate: state.estimate,
-      scale: H > W ? 1.08 : 1,
+      rotations: state.rotations,
+      rotationWords: state.rotationWords,
+      scale: H > W ? UPRIGHT : 1,
       project,
       measure: state.measure,
     });
-    this.names(marks, state, k);
+    this.names(marks, state, k, H > W ? UPRIGHT : 1);
   }
 
   private outlines({ shared, others }: AirMarksState, k: number) {
@@ -270,14 +281,14 @@ export class AirMarksControl {
     map.setPaintProperty("air-tint", "fill-opacity", shared.dark ? 0.34 : 0.15);
   }
 
-  private names({ names, estimate }: Marks, state: AirMarksState, k: number) {
+  private names({ names, estimate, rotations }: Marks, state: AirMarksState, k: number, size: number) {
     const { map } = this;
     const { dark } = state.shared;
     const zoom = map.getZoom();
     const ink = dark ? "#ffffff" : AIR.dark;
     const halo = dark ? "#04070d" : "#ffffff";
     const rim = dark ? AIR.dark : "#ffffff";
-    const placed = JSON.stringify([names, estimate, state.estimate?.texts, dark, k, map.getPixelRatio()]);
+    const placed = JSON.stringify([names, estimate, rotations, state.estimate?.texts, dark, k, map.getPixelRatio()]);
     if (placed === this.placed) return;
     this.placed = placed;
 
@@ -305,7 +316,7 @@ export class AirMarksControl {
       const line = (kind: string, a: Point, b: Point) => lines.push({ type: "Feature", geometry: { type: "LineString", coordinates: [lonLat(a), lonLat(b)] }, properties: { kind } });
       line("hook", tag.mid, tag.hook);
       line("shaft", from, end);
-      at(spot(from), { r: 13.5 * k, color: AIR.estimate, edge: 5 * k, rim: AIR.dark });
+      if (estimate.dot) at(spot(from), { r: 13.5 * k, color: AIR.estimate, edge: 5 * k, rim: AIR.dark });
       const head = this.image(`air-head|${k.toFixed(3)}|${map.getPixelRatio()}`, () => this.headImage(k));
       // The head's middle, halfway back from its tip.
       const u = (angle * Math.PI) / 180;
@@ -315,10 +326,20 @@ export class AirMarksControl {
       const label = this.image(`air-tag|${texts.join("|")}|${tag.w.toFixed(0)}|${k.toFixed(3)}|${map.getPixelRatio()}`, () => this.tagImage(texts, estimate, k, state));
       if (label) at(spot([tag.x + tag.w / 2, tag.y + tag.h / 2]), { icon: label, off: [0, 0] });
     }
+    const triangles = rotations.map((r, i): Feature => {
+      const icon = this.image(`air-tvs|${r.tvs}|${groupCount(r.count)}|${size}|${k.toFixed(3)}|${map.getPixelRatio()}`, () => this.rotationImage(r, k * size, state.family));
+      return { type: "Feature", geometry: { type: "Point", coordinates: [r.lon, r.lat] }, properties: { icon, off: [r.off[0] * k, r.off[1] * k], z: -i } };
+    });
+    for (const { label } of rotations) {
+      if (!label) continue;
+      const icon = this.image(`air-rot|${label.lines.join("|")}|${label.align}|${dark}|${size}|${k.toFixed(3)}|${map.getPixelRatio()}`, () => this.rotationWords(label, state, k, size, ink, halo));
+      if (icon) at(spot([label.x + label.w / 2, label.y + label.h / 2]), { icon, off: [0, 0] });
+    }
     this.data(LINES, lines);
     this.data(POINTS, points);
+    this.data(ROTATIONS, triangles);
     for (const id of RESTING) map.setLayerZoomRange(id, Math.max(0, zoom - ZOOM_SPAN), Math.min(24, zoom + ZOOM_SPAN));
-    this.forget(new Set(points.map((p) => String(p.properties?.icon))));
+    this.forget(new Set([...points, ...triangles].map((p) => String(p.properties?.icon))));
   }
 
   /** The image's id once it's on the map; drawn only the first time. */
@@ -348,6 +369,47 @@ export class AirMarksControl {
     const h = font * 1.1;
     const text: AirShape = { t: "text", x: EDGE, y: EDGE + h / 2 + font * 0.34, w, text: n.text, size: font, weight, spacing, fill: ink, halo: { color: halo, width: n.main ? 11 : 9 } };
     return draw(w + 2 * EDGE, h + 2 * EDGE, k, this.map.getPixelRatio(), (ctx, scale) => paintAir(ctx, { shapes: [text] }, { scale, fontFamily: family, logo: null }));
+  }
+
+  /** The triangle, its middle at the image's, with its number when it stands for more than one. */
+  private rotationImage({ tvs, count }: RotationMark, k: number, family: string): Img | null {
+    const n = groupCount(count);
+    const { w, h } = tvsBox({ at: { x: 0, y: 0 }, off: { x: 0, y: 0 } }, TVS_SCALE);
+    const [W, H] = [w + (n ? 64 : 4), h * 1.4 + (n ? 24 : 4)];
+    return draw(W, H, k, this.map.getPixelRatio(), (ctx, scale) => {
+      ctx.scale(scale, scale);
+      ctx.translate(W / 2, H / 2);
+      paintTvs(ctx, tvs, { frame: AIR.dark, ink: "#ffffff" }, TVS_SCALE);
+      if (!n) return;
+      ctx.translate(-30, -24);
+      const wide = n.length > 1 ? 7 : 0;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 18 + wide, 18, 0, 0, 2 * Math.PI);
+      ctx.fillStyle = "#ffffff";
+      ctx.fill();
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = AIR.dark;
+      ctx.stroke();
+      ctx.fillStyle = AIR.dark;
+      ctx.font = `750 27px ${family}`;
+      ctx.textAlign = "center";
+      ctx.fillText(n, 0, 9.5);
+    });
+  }
+
+  /** "TVS", and what that is under it, in the towns' letters. */
+  private rotationWords({ lines, align }: NonNullable<RotationMark["label"]>, { measure, family }: AirMarksState, k: number, size: number, ink: string, halo: string): Img | null {
+    const widths = lines.map((t, i) => measure(t, TVS_LINES[i]!.size, TVS_LINES[i]!.weight) + TVS_LINES[i]!.spacing * t.length);
+    const w = Math.max(...widths) + 2 * EDGE;
+    const h = (lines.length > 1 ? 74 : 42) + 2 * EDGE;
+    return draw(w, h, k * size, this.map.getPixelRatio(), (ctx, scale) => {
+      const shapes = lines.map((text, i): AirShape => {
+        const l = TVS_LINES[i]!;
+        const room = w - 2 * EDGE - widths[i]!;
+        return { t: "text", x: EDGE + (align === "right" ? room : align === "center" ? room / 2 : 0), y: EDGE + l.baseline, w: widths[i]!, text, size: l.size, weight: l.weight, spacing: l.spacing, fill: ink, halo: { color: halo, width: 9 } };
+      });
+      paintAir(ctx, { shapes }, { scale, fontFamily: family, logo: null });
+    });
   }
 
   /** The arrow's head, pointing up. */

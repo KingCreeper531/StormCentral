@@ -48,6 +48,8 @@ export interface RadarSettings {
   showStormReports: boolean;
   /** NEXRAD storm-cell attributes: hail size, rotation, motion. */
   showCells: boolean;
+  /** Tornado vortex signatures: a triangle where a radar found a tight rotation, also with the storm cells off. */
+  showTvs: boolean;
   /** GOES satellite imagery under the radar. */
   satellite: SatelliteBand;
   /** Cloud-free satellite pictures of the ground in place of the plain basemap (lib/radar/satellite-map). */
@@ -213,6 +215,7 @@ export const DEFAULT_RADAR: RadarSettings = {
   showReports: true,
   showStormReports: true,
   showCells: true,
+  showTvs: true,
   satellite: "off",
   satelliteMap: false,
   showTropical: true,
@@ -252,6 +255,7 @@ export function normalizeRadar(r: RadarSettings): RadarSettings {
     intlAlerts: r.intlAlerts !== false,
     intlRadar: r.intlRadar !== false,
     showSpotterWarnings: r.showSpotterWarnings !== false,
+    showTvs: r.showTvs !== false,
     showChasers: r.showChasers === true,
     showCams: r.showCams === true,
     showRings: r.showRings === true,

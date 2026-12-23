@@ -13,7 +13,7 @@ import type { AirFormat, AirLayout, Measure } from "./layout";
 import { COVERED_BELOW } from "./layout";
 import type { BroadcastLook } from "./look";
 import type { Point } from "./map-layout";
-import { airMarks, type EstimateMark, type Marks } from "./marks";
+import { airMarks, UPRIGHT, type EstimateMark, type Marks, type RotationMark } from "./marks";
 import { airTime, timeWords, type AirInput } from "./model";
 import { motionIn, warnedPlaces } from "./places";
 
@@ -66,6 +66,9 @@ const REST = [
   ...["Frontier, NE", "Hayes, NE", "Lincoln, NE", "Dundy, NE", "Logan, NE", "Rawlins, KS", "Decatur, KS", "Kanawha, WV", "Nicholas, WV", "Fayette, WV", "Putnam, WV", "Cabell, WV", "Reeves, TX", "Ward, TX", "Crane, TX", "Upton, TX"].map((where, i) => warning(`svr${i}`, SVR, i % 2 ? "23:30" : "23:15", where, null)),
 ];
 const STORM_WARNINGS = [...NEAR, ...REST];
+
+/** What the Goodland radar found in the storm at 5:32 PM. */
+const SAMPLE_ROTATION = { id: "GLD-N1", tvs: "TVS" as const, lat: 40.1286, lon: -100.9303, rangeKm: 107, headingDeg: 38 };
 
 const STORM_TOWNS: PathPlace[] = [
   { name: "Culbertson", size: 2, lat: 40.2292, lon: -100.8382 },
@@ -162,10 +165,11 @@ export interface SampleMarks {
   /** The names with where their dots are. */
   names: (Marks["names"][number] & { at: Point })[];
   estimate: (EstimateMark & { texts: readonly [string, string] }) | null;
+  rotations: (RotationMark & { at: Point })[];
 }
 
 /** The outlines and what stands on the sample's map, as air-marks-control.ts puts it on a real one. */
-export function sampleMarks(kind: SampleKind, { t, layout, tall, lead, path, measure }: { t: Translator; layout: AirLayout; tall: boolean; /** The warning box is on. */ lead: boolean; /** The estimate is on. */ path: boolean; measure: Measure }): SampleMarks {
+export function sampleMarks(kind: SampleKind, { t, layout, tall, lead, path, rotation, measure }: { t: Translator; layout: AirLayout; tall: boolean; /** The warning box is on. */ lead: boolean; /** The estimate is on. */ path: boolean; /** Radar-detected rotation is on. */ rotation: boolean; measure: Measure }): SampleMarks {
   const { W, H } = layout;
   const project = sampleProject(kind, { W, H, tall });
   const storm = kind === "storm";
@@ -176,7 +180,7 @@ export function sampleMarks(kind: SampleKind, { t, layout, tall, lead, path, mea
   const motion = motionIn(SAMPLE_LEAD.description, SAMPLE_LEAD.sent);
   const town = STORM_TOWNS[0]!;
   const texts = [t("Storm near {place}", { place: town.name }), t("about {time}, our estimate", { time: timeWords(airTime(Date.parse(at("22:48")), STORM_ZONE, t), t) })] as const;
-  const { names, estimate } = airMarks({
+  const { names, estimate, rotations } = airMarks({
     W,
     H,
     taken: [...layout.taken, ...layout.parts.filter((p) => p.part === "credit").map((p) => p.box)],
@@ -188,10 +192,12 @@ export function sampleMarks(kind: SampleKind, { t, layout, tall, lead, path, mea
     towns: storm ? STORM_TOWNS : QUIET_TOWNS,
     named: leading ? warnedPlaces(SAMPLE_LEAD, SAMPLE_LEAD.description).towns : [],
     small: true,
-    estimate: leading && path && motion ? { from: { lat: 40.1286, lon: -100.9303 }, to: town, texts } : null,
-    scale: tall ? 1.08 : 1,
+    estimate: leading && path && motion ? { from: SAMPLE_ROTATION, to: town, texts, cell: SAMPLE_ROTATION.id } : null,
+    rotations: storm && rotation ? [SAMPLE_ROTATION] : [],
+    rotationWords: t("Radar-detected rotation"),
+    scale: tall ? UPRIGHT : 1,
     project,
     measure,
   });
-  return { outlines, names: names.map((n) => ({ ...n, at: project(n) })), estimate: estimate && { ...estimate, texts } };
+  return { outlines, names: names.map((n) => ({ ...n, at: project(n) })), estimate: estimate && { ...estimate, texts }, rotations: rotations.map((r) => ({ ...r, at: project(r) })) };
 }

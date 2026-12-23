@@ -14,6 +14,7 @@ import type { LatLon, PolygonalGeometry } from "@/lib/geo";
 import { useT } from "@/lib/i18n/use-t";
 import { mayAlert } from "@/lib/report-check";
 import { checkLabel } from "@/lib/report-check-text";
+import type { TvsDetection } from "@/lib/tvs-marks";
 import { cn } from "@/lib/utils";
 import { useAppStore } from "@/store/app-store";
 import { nearbyFeed } from "../community/nearby-feed";
@@ -22,6 +23,7 @@ import { ReportMarkIcon } from "../map/layers/mark-icons";
 import { RadarLayer } from "../map/layers/radar-layer";
 import { ReportsLayer } from "../map/layers/reports-layer";
 import { StormMarksLayer } from "../map/layers/storm-marks-layer";
+import { TvsLayer } from "../map/layers/tvs-layer";
 import { useWarningFrame } from "../map/layers/use-warning-frame";
 import { UserMarker } from "../map/layers/user-marker";
 import { WarningsLayer } from "../map/layers/warnings-layer";
@@ -35,6 +37,7 @@ const ZOOM = 6;
 const SPOTTER_MS = 30 * 60_000;
 const SPOTTER_KM = 40;
 const NONE: PostDto[] = [];
+const NO_ROTATIONS: TvsDetection[] = [];
 
 /** The place and some 15 km around it, for a view of the storms near it. */
 function around({ lat, lon }: LatLon): PolygonalGeometry {
@@ -151,6 +154,9 @@ export default function RadarStage({
   const feed = useFeed(nearbyFeed(loc, radiusKm), spotters && storm);
   const newest = spotters && storm ? feed.data?.pages[0]?.posts.filter((p) => !p.hidden && mayAlert(p, now) && now - p.createdAt < SPOTTER_MS && (p.distanceKm ?? Infinity) <= SPOTTER_KM).sort((a, b) => b.createdAt - a.createdAt)[0] : undefined;
   const posts = useMemo(() => (newest ? [newest] : NONE), [newest]);
+  // This page doesn't load every storm cell: the ones that come near the place are what it knows of.
+  const showTvs = useAppStore((s) => s.radar.showTvs);
+  const rotations = useMemo(() => (showTvs ? m.marks.flatMap(({ cell, tvs, scan }): TvsDetection[] => (cell && tvs && scan ? [{ id: cell, tvs, ...scan }] : [])) : NO_ROTATIONS), [showTvs, m.marks]);
   const open = () => setMode("severe");
   const buttons = useRef<HTMLDivElement>(null);
   // The buttons on the small map cover its lower edge: the place stands in the middle of what is free.
@@ -175,8 +181,9 @@ export default function RadarStage({
         <MapView center={loc} zoom={ZOOM} interactive={false} onReady={setMap}>
           <RadarLayer {...loop.drawn} opacity={0.8} crisp={false} crossfadeMs={loop.crossfadeMs} onStatus={loop.onStatus} />
           <WarningsLayer alerts={alerts} selectedId={null} onSelect={open} />
-          {posts.length > 0 && <ReportsLayer posts={posts} now={now} storms={m.marks} onSelect={() => router.push("/community")} />}
-          <StormMarksLayer marks={m.marks} place={place} now={m.marksAt} area={m.lead?.geometry} avoid={posts} />
+          {posts.length > 0 && <ReportsLayer posts={posts} now={now} storms={m.marks} rotations={rotations} onSelect={() => router.push("/community")} />}
+          <StormMarksLayer marks={m.marks} place={place} now={m.marksAt} area={m.lead?.geometry} avoid={posts} detections={rotations} />
+          {rotations.length > 0 && <TvsLayer detections={rotations} marks={m.marks} place={place} onSelect={open} />}
           <UserMarker lat={loc.lat} lon={loc.lon} storms={m.marks} />
         </MapView>
         {newest && <SpotterNote post={newest} now={now} />}

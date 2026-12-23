@@ -4,6 +4,7 @@ import type { StormMarkKind } from "@/lib/map-marks";
 import { POST_GLYPH, REPORT_GLYPH } from "@/lib/map-reports";
 import type { Category } from "@/lib/community";
 import type { StormReportKind } from "@/lib/feeds/storm-reports";
+import { triangle, TVS_PINK, TVS_SHAPE, type TvsKind } from "@/lib/tvs-marks";
 
 /**
  * The map's marks for lists and keys, so a row shows the same sign as its mark. They're drawn in the text colour
@@ -56,6 +57,22 @@ export function ReportMarkIcon({ size = 30, ...props }: Props & ({ report: Storm
           <Strokes id={POST_GLYPH[post!]} scale={18 / 24} color="var(--color-surface-1)" />
         </>
       )}
+    </svg>
+  );
+}
+
+const corners = (w: number, h: number) =>
+  triangle(w, h)
+    .map((p) => `${p.x},${p.y}`)
+    .join(" ");
+
+/** The triangle where a radar detected rotation: filled for a TVS, open for an ETVS. */
+export function TvsIcon({ kind, size = 22, ...rest }: Props & { kind: TvsKind }) {
+  const { w, h, dark } = TVS_SHAPE;
+  return (
+    <svg width={rem(size)} height={rem(size)} viewBox="-13 -10.5 26 26" strokeLinejoin="round" aria-hidden {...rest}>
+      <polygon points={corners(w, h)} fill={kind === "TVS" ? TVS_PINK : "none"} stroke="currentColor" strokeWidth={dark * 2} paintOrder="stroke" />
+      {kind === "ETVS" && <polygon points={corners(w, h)} fill="var(--color-surface-1)" stroke={TVS_PINK} strokeWidth={2.6} />}
     </svg>
   );
 }

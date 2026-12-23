@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, useCallback, useEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { WeatherAlert } from "@/lib/api/types";
 import type { StormCell } from "@/lib/feeds/storm-cells";
 import { useT } from "@/lib/i18n/use-t";
@@ -18,12 +18,14 @@ import { getSite } from "@/lib/radar/site-utils";
 import { useAppStore } from "@/store/app-store";
 import { editLayer, showLayer, useLayerSeen, type ShownLayer } from "@/store/layer-draft";
 import { useProStore, type PaneConfig, type ProTool } from "@/store/pro-store";
+import { tvsCells } from "@/lib/tvs-marks";
 import { cn } from "@/lib/utils";
 import { MapView } from "../map/map-view";
 import { SatelliteMapLayer } from "../map/layers/satellite-map-layer";
 import { GisLayers } from "../map/layers/gis-layers";
 import { RangeRingsLayer } from "../map/layers/range-rings-layer";
 import { StormCellsLayer } from "../map/layers/storm-cells-layer";
+import { TvsLayer } from "../map/layers/tvs-layer";
 import { UserMarker } from "../map/layers/user-marker";
 import { WarningsLayer } from "../map/layers/warnings-layer";
 import { Button } from "../ui/button";
@@ -149,6 +151,7 @@ export const Pane = memo(function Pane({ config, n, site, frameCount, basis, too
     if (!layer.draft) editLayer(config.id, layer.id, t);
     openLayers?.(config.id);
   };
+  const rotations = useMemo(() => tvsCells(cells), [cells]);
   const selectAlert = useCallback((id: string) => tools.selectAlert(id), [tools]);
 
   return (
@@ -162,7 +165,8 @@ export const Pane = memo(function Pane({ config, n, site, frameCount, basis, too
         <CursorSync paneId={config.id} crosshair={crosshair} />
         <ProFrames frames={shown} opacity={config.opacity} crisp={crisp} onStatus={basis ? onBasisStatus : undefined} />
         {config.warnings && <WarningsLayer alerts={alerts} selectedId={selectedAlert} onSelect={selectAlert} />}
-        {config.cells && <StormCellsLayer cells={cells} selectedId={null} onSelect={() => {}} />}
+        {config.cells && <StormCellsLayer cells={cells} triangles selectedId={null} onSelect={() => {}} />}
+        {config.cells && <TvsLayer detections={rotations} place={home} />}
         <GisLayers />
         {ringSite && <RangeRingsLayer center={ringSite} step={ringStep} unit={unit} spokes={ringSpokes} />}
         <ToolOverlay shapes={shapes} />

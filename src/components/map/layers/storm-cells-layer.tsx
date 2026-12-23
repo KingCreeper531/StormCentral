@@ -5,6 +5,7 @@ import type { ExpressionSpecification } from "maplibre-gl";
 import { useEffect, useMemo } from "react";
 import { cellSeverity, cellTrack, type CellLevel } from "@/lib/feeds/storm-parse";
 import type { StormCell } from "@/lib/feeds/storm-cells";
+import { TVS_PINK } from "@/lib/tvs-marks";
 import { mapAlive, SLOTS, useMapContext } from "../map-view";
 import { useLayerClick } from "./use-layer-click";
 import { useGeoJsonLayers } from "./use-geojson-source";
@@ -16,9 +17,9 @@ const SRC = "storm-cells";
  * warning polygons it sits inside), mesocyclone orange, severe hail yellow,
  * weak signals pale grey, ordinary cells dark grey.
  */
-export const CELL_COLORS: Record<CellLevel, string> = { 4: "#ff2dd4", 3: "#ff9f0a", 2: "#ffd60a", 1: "#c7c7cc", 0: "#8e8e93" };
+export const CELL_COLORS: Record<CellLevel, string> = { 4: TVS_PINK, 3: "#ff9f0a", 2: "#ffd60a", 1: "#c7c7cc", 0: "#8e8e93" };
 /** English labels (the translation keys): show them with `t(CELL_LEVEL_LABEL[level])`. */
-export const CELL_LEVEL_LABEL: Record<CellLevel, string> = { 4: "Tornado vortex signature", 3: "Mesocyclone", 2: "Severe hail likely", 1: "Hail or weak rotation", 0: "Storm cell" };
+export const CELL_LEVEL_LABEL: Record<CellLevel, string> = { 4: "Radar-detected rotation", 3: "Mesocyclone", 2: "Severe hail likely", 1: "Hail or weak rotation", 0: "Storm cell" };
 
 const LEVEL = ["get", "level"] as unknown as ExpressionSpecification;
 const IS_TRACK: ExpressionSpecification = ["==", ["get", "kind"], "track"];
@@ -39,9 +40,10 @@ function cellLabel(c: StormCell, level: CellLevel): string {
  * ticks. Tracks only show for cells with a signal, to keep busy days legible.
  *
  * `arrows`: the cells our own arrows show already (StormMarksLayer). One storm has one mark: theirs is only drawn
- * while it's selected, and can still be pressed.
+ * while it's selected, and can still be pressed. `triangles`: the ones with a radar-detected rotation have their
+ * triangle (TvsLayer) in place of the dot, and keep only their track here.
  */
-export function StormCellsLayer({ cells, selectedId, onSelect, arrows }: { cells: StormCell[]; selectedId: string | null; onSelect: (id: string) => void; arrows?: ReadonlySet<string> }) {
+export function StormCellsLayer({ cells, selectedId, onSelect, arrows, triangles = false }: { cells: StormCell[]; selectedId: string | null; onSelect: (id: string) => void; arrows?: ReadonlySet<string>; triangles?: boolean }) {
   const data = useMemo<FeatureCollection>(() => {
     const features: Feature[] = [];
     for (const c of cells) {
@@ -57,6 +59,7 @@ export function StormCellsLayer({ cells, selectedId, onSelect, arrows }: { cells
         });
         for (const p of track) features.push({ type: "Feature", geometry: { type: "Point", coordinates: [p.lon, p.lat] }, properties: { kind: "tick", id: c.id, level, color } });
       }
+      if (triangles && c.tvs) continue;
       features.push({
         type: "Feature",
         geometry: { type: "Point", coordinates: [c.lon, c.lat] },
@@ -66,7 +69,7 @@ export function StormCellsLayer({ cells, selectedId, onSelect, arrows }: { cells
     // Strongest on top.
     features.sort((a, b) => (a.properties?.level as number) - (b.properties?.level as number));
     return { type: "FeatureCollection", features };
-  }, [cells, selectedId, arrows]);
+  }, [cells, selectedId, arrows, triangles]);
 
   useGeoJsonLayers(
     SRC,

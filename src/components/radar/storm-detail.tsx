@@ -17,16 +17,20 @@ import {
   type ReportGroup,
 } from "@/lib/feeds/storm-parse";
 import type { StormReport } from "@/lib/feeds/storm-reports";
+import { radarTown } from "@/lib/radar/site-utils";
 import { timeAgo } from "@/lib/time";
+import { TVS_CAUTION, TVS_FAR_KM, TVS_MEANING, TVS_NEAR_KM, TVS_TITLE, tvsCells, tvsNear } from "@/lib/tvs-marks";
 import { cn } from "@/lib/utils";
 import { KT_TO_MS } from "@/lib/weather/units";
 import { clockIn } from "@/lib/weather/view";
 import { CELL_COLORS, CELL_LEVEL_LABEL } from "../map/layers/storm-cells-layer";
+import { TvsIcon } from "../map/layers/mark-icons";
 import { REPORT_COLORS, REPORT_GROUP_COLORS } from "../map/layers/storm-reports-layer";
 import { IconButton } from "../ui/button";
 import { EmptyState } from "../ui/misc";
 import { HazardSwatch } from "./alert-list";
 
+const NO_CELLS: readonly StormCell[] = [];
 const COMPASS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
 const compass = (deg: number) => COMPASS[Math.round(((deg % 360) + 360) / 45) % 8]!;
 
@@ -42,10 +46,10 @@ function Fact({ label, children }: { label: string; children: React.ReactNode })
   );
 }
 
-function Title({ color, title, sub, onClose, closeLabel }: { color: string; title: string; sub: string; onClose?: () => void; closeLabel: string }) {
+function Title({ color, mark, title, sub, onClose, closeLabel }: { color: string; /** In place of the colour: the sign the map shows. */ mark?: React.ReactNode; title: string; sub: string; onClose?: () => void; closeLabel: string }) {
   return (
     <div className="flex items-start gap-3">
-      <HazardSwatch color={color} className="mt-2" />
+      {mark ?? <HazardSwatch color={color} className="mt-2" />}
       <div className="min-w-0 flex-1">
         <h3 className="text-base leading-6 font-semibold text-ink">{title}</h3>
         <p className="text-xs text-ink-3 tabular">{sub}</p>
@@ -116,12 +120,54 @@ export function StormReportDetail({
   );
 }
 
+/** What a radar-detected rotation is, how sure it is this far from the radar, and the other radars' detections right around it. */
+function Rotation({ cell: c, others, timeZone, onSelect }: { cell: StormCell & { tvs: "TVS" | "ETVS" }; others: readonly StormCell[]; timeZone: string | undefined; onSelect?: (c: StormCell) => void }) {
+  const fmt = useFormat();
+  const t = useT();
+  const near = tvsNear(c, tvsCells(others));
+  return (
+    <div className="space-y-2 text-sm leading-[1.375rem] text-ink">
+      <p>
+        {t(TVS_MEANING[c.tvs])} {t(TVS_CAUTION)}
+      </p>
+      {c.rangeKm != null && (
+        <p className="text-ink-2">
+          {t("It's {distance} from the {radar} radar.", { distance: fmt.distanceKm(c.rangeKm), radar: radarTown(c.radar) })}
+          {c.rangeKm > TVS_FAR_KM && ` ${t("That far away the beam passes high over the ground, so the detection is less sure.")}`}
+        </p>
+      )}
+      {near.length > 0 && (
+        <div className="space-y-1.5 pt-1">
+          <h4 className="label">{t("Other detections within {distance}", { distance: fmt.distanceKm(TVS_NEAR_KM) })}</h4>
+          <ul className="space-y-1.5">
+            {near.map((o) => (
+              <li key={o.id}>
+                <button
+                  type="button"
+                  disabled={!onSelect}
+                  onClick={() => onSelect?.(o)}
+                  className="flex min-h-10 w-full items-center gap-2.5 rounded-[var(--radius-control)] border border-line-strong px-3 py-1.5 text-left text-[13px] leading-[1.125rem] text-ink transition-colors enabled:hover:bg-surface-2 pointer-coarse:min-h-11"
+                >
+                  <TvsIcon kind={o.tvs} size={18} className="shrink-0" />
+                  <span className="min-w-0 tabular">{t("{kind} from the {radar} radar, scan {time}", { kind: o.tvs, radar: radarTown(o.radar), time: clockIn(timeZone, o.time, t.locale) })}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+}
+
 /** One NEXRAD storm cell: signatures, hail, motion and arrival at the selected location. */
 export function StormCellDetail({
   cell: c,
   now,
   timeZone,
   location,
+  cells = NO_CELLS,
+  onSelect,
   onClose,
   hideTitle = false,
   className,
@@ -130,6 +176,9 @@ export function StormCellDetail({
   now: number;
   timeZone: string | undefined;
   location: { lat: number; lon: number; name: string };
+  /** Every cell on the map, for the other detections around a rotation, and what picks one of them. */
+  cells?: readonly StormCell[];
+  onSelect?: (c: StormCell) => void;
   onClose?: () => void;
   hideTitle?: boolean;
   className?: string;
@@ -139,18 +188,21 @@ export function StormCellDetail({
   const level = cellSeverity(c);
   const eta = cellEta(c, location, { now });
   // The minutes are bold: split the sentence around them.
+  const { tvs } = c;
   const reach = t("Reaches {place} in about {eta} if it holds its course.", { place: location.name }).split("{eta}");
   return (
     <div className={cn("min-w-0 space-y-4", className)}>
       {!hideTitle && (
         <Title
           color={CELL_COLORS[level]}
-          title={t(CELL_LEVEL_LABEL[level])}
+          mark={tvs && <TvsIcon kind={tvs} size={20} className="mt-0.5 shrink-0" />}
+          title={t(tvs ? TVS_TITLE[tvs] : CELL_LEVEL_LABEL[level])}
           sub={t("Cell {id} on {radar}, scan {time}", { id: c.stormId, radar: c.radar, time: clockIn(timeZone, c.time, t.locale) })}
           onClose={onClose}
           closeLabel={t("Close storm cell")}
         />
       )}
+      {tvs && <Rotation cell={{ ...c, tvs }} others={cells} timeZone={timeZone} onSelect={onSelect} />}
       {eta != null && (
         <p className="rounded-[var(--radius-control)] border border-line-strong bg-surface-2 px-3 py-2 text-sm text-ink">
           {reach[0]}
@@ -243,28 +295,32 @@ export function StormReportsList({
   );
 }
 
-/** The strongest radar cells, those heading for the location first. */
+/** The strongest radar cells, those heading for the location first, and every radar-detected rotation. */
 export function StormCellList({
   cells,
   now,
   location,
+  rotationsOnly = false,
   selectedId,
   onSelect,
 }: {
-  cells: StormCell[];
+  cells: readonly StormCell[];
   now: number;
   location: { lat: number; lon: number };
+  /** The storm cells are switched off, and only the radar-detected rotations are on the map. */
+  rotationsOnly?: boolean;
   selectedId: string | null;
   onSelect: (c: StormCell) => void;
 }) {
   const fmt = useFormat();
   const t = useT();
-  const top = cells
+  const all = cells
     .map((c) => ({ c, level: cellSeverity(c), eta: cellEta(c, location, { now }) }))
     .filter((x) => x.level >= 2 || x.eta != null)
-    .sort((a, b) => Number(b.eta != null) - Number(a.eta != null) || b.level - a.level || (a.eta ?? 0) - (b.eta ?? 0))
-    .slice(0, 12);
-  if (!top.length) return <p className="px-4 py-3 text-xs text-ink-3">{t("No radar cells with rotation or severe hail right now.")}</p>;
+    .sort((a, b) => Number(b.eta != null) - Number(a.eta != null) || b.level - a.level || (a.eta ?? 0) - (b.eta ?? 0));
+  // Everything the map marks with a triangle can be reached here with the keyboard and a screen reader.
+  const top = all.filter((x, i) => i < 12 || x.c.tvs);
+  if (!top.length) return <p className="px-4 py-3 text-xs text-ink-3">{rotationsOnly ? t("No radar has detected this kind of rotation right now.") : t("No radar cells with rotation or severe hail right now.")}</p>;
   return (
     <ul className="divide-y divide-line">
       {top.map(({ c, level, eta }) => (
@@ -275,9 +331,9 @@ export function StormCellList({
             aria-current={selectedId === c.id || undefined}
             className={cn("flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors hover:bg-surface-2", selectedId === c.id && "bg-surface-2")}
           >
-            <span className="size-2.5 shrink-0 rounded-full" style={{ background: CELL_COLORS[level] }} aria-hidden />
+            {c.tvs ? <TvsIcon kind={c.tvs} size={18} className="-mx-1 shrink-0 text-ink" /> : <span className="size-2.5 shrink-0 rounded-full" style={{ background: CELL_COLORS[level] }} aria-hidden />}
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-[13px] font-medium text-ink">{t(CELL_LEVEL_LABEL[level])}</span>
+              <span className="block truncate text-[13px] font-medium text-ink">{t(c.tvs ? TVS_TITLE[c.tvs] : CELL_LEVEL_LABEL[level])}</span>
               <span className="block truncate text-xs text-ink-3 tabular">
                 {c.radar} {c.stormId}
                 {c.maxHailIn ? ` · ${t("hail {size}", { size: fmt.precip(c.maxHailIn * 25.4) })}` : ""}

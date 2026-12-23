@@ -1,10 +1,11 @@
 import type { Map as MlMap } from "maplibre-gl";
 import { GLYPHS, type GlyphId } from "@/lib/map-glyphs";
-import type { MarkColors } from "@/lib/map-mark-colors";
+import { wordColors, type MapLook, type MarkColors } from "@/lib/map-mark-colors";
+import { triangle, TVS_PINK, TVS_SHAPE, type TvsKind } from "@/lib/tvs-marks";
 import { SELECTED_SITE_ICON } from "./sites-style";
 
 /**
- * The marks MapLibre draws from images: report tiles, small report squares, the arrow heads. Painted on a canvas in
+ * The marks MapLibre draws from images: report tiles, small report squares, the arrow heads, the rotation triangles. Painted on a canvas in
  * the theme's colours, each under a name that says what it is, so a layer can ask for exactly the ones it needs.
  */
 const RATIO = 2;
@@ -35,14 +36,17 @@ export const HEAD_ICON = "storm-arrow-head";
 export const TILE_RING: Record<TileShape, string> = { square: "mark-ring-square", round: "mark-ring-round" };
 
 type Draw = (g: CanvasRenderingContext2D) => void;
+type Box = number | { w: number; h: number };
 /** A drawing in CSS pixels, centred on 0,0, as an image twice as dense. */
-function paint(size: number, draw: Draw): ImageData | null {
+function paint(size: Box, draw: Draw): ImageData | null {
+  const { w, h } = typeof size === "number" ? { w: size, h: size } : size;
   const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = size * RATIO;
+  canvas.width = w * RATIO;
+  canvas.height = h * RATIO;
   const g = canvas.getContext("2d");
   if (!g) return null;
   g.scale(RATIO, RATIO);
-  g.translate(size / 2, size / 2);
+  g.translate(w / 2, h / 2);
   g.lineCap = g.lineJoin = "round";
   draw(g);
   return g.getImageData(0, 0, canvas.width, canvas.height);
@@ -83,21 +87,98 @@ function tile(s: TileSpec, c: MarkColors): Draw {
       g.fill();
     }
     glyph(g, s.glyph, size * 0.66, official ? c.ink : c.frame);
-    if (!s.count) return;
-    g.translate(BADGE_OFFSET, -BADGE_OFFSET);
-    const wide = s.count.length > 1 ? 3 : 0;
-    g.beginPath();
-    g.roundRect(-7.5 - wide, -7.5, 15 + 2 * wide, 15, 7.5);
-    g.fillStyle = c.ink;
-    g.fill();
-    g.lineWidth = 1.6;
-    g.strokeStyle = c.frame;
+    if (s.count) badge(g, s.count, BADGE_OFFSET, -BADGE_OFFSET, c);
+  };
+}
+
+const appFont = () => getComputedStyle(document.body).fontFamily || "sans-serif";
+/** Part of the key of a picture with letters: painted again once the app's own have come. */
+const fontKey = () => `${appFont()}${document.fonts?.check(`700 12px ${appFont()}`) ?? ""}`;
+
+/** How many a mark stands for, over its corner. */
+function badge(g: CanvasRenderingContext2D, count: string, x: number, y: number, c: MarkColors) {
+  g.save();
+  g.translate(x, y);
+  const wide = count.length > 1 ? 3 : 0;
+  g.beginPath();
+  g.roundRect(-7.5 - wide, -7.5, 15 + 2 * wide, 15, 7.5);
+  g.fillStyle = c.ink;
+  g.fill();
+  g.lineWidth = 1.6;
+  g.strokeStyle = c.frame;
+  g.stroke();
+  g.fillStyle = c.frame;
+  g.font = `700 11.5px ${appFont()}`;
+  g.textAlign = "center";
+  g.textBaseline = "alphabetic";
+  g.fillText(count, 0, 4.1);
+  g.restore();
+}
+
+function trianglePath(g: CanvasRenderingContext2D, w: number, h: number) {
+  const [a, b, tip] = triangle(w, h);
+  g.beginPath();
+  g.moveTo(a.x, a.y);
+  g.lineTo(b.x, b.y);
+  g.lineTo(tip.x, tip.y);
+  g.closePath();
+}
+
+/**
+ * The rotation triangle: filled for a TVS, open for an ETVS, so the shape alone tells them apart. A dark line and a
+ * light one around it keep it apart from pink hail cores, white ones and any map. Also drawn on air, larger
+ * (components/broadcast/air-marks-control). `g` is centred on the triangle's middle.
+ */
+export function paintTvs(g: CanvasRenderingContext2D, kind: TvsKind, c: Pick<MarkColors, "frame" | "ink">, scale = 1) {
+  const { w, h, dark, light, ring } = TVS_SHAPE;
+  g.save();
+  g.scale(scale, scale);
+  g.lineJoin = "round";
+  for (const [color, out] of [[c.ink, light], [c.frame, dark]] as const) {
+    trianglePath(g, w, h);
+    g.lineWidth = 2 * out;
+    g.strokeStyle = color;
     g.stroke();
-    g.fillStyle = c.frame;
-    g.font = `700 11.5px ${getComputedStyle(document.body).fontFamily || "sans-serif"}`;
+  }
+  g.fillStyle = kind === "TVS" ? TVS_PINK : c.ink;
+  g.fill();
+  if (kind === "ETVS") {
+    // The ring lies inside the edge, so both kinds are the same size.
+    trianglePath(g, w - ring * 1.2, h - ring);
+    g.lineWidth = ring;
+    g.strokeStyle = TVS_PINK;
+    g.lineJoin = "miter";
+    g.stroke();
+  }
+  g.restore();
+}
+
+/** The selected triangle's ring, light inside dark like a report's. */
+function tvsRing(c: MarkColors): Draw {
+  return (g) => {
+    for (const [color, width] of [[c.frame, 5.5], [c.ink, 2.5]] as const) {
+      trianglePath(g, TVS_SHAPE.w + 20, TVS_SHAPE.h + 17.5);
+      g.strokeStyle = color;
+      g.lineWidth = width;
+      g.stroke();
+    }
+  };
+}
+
+const WORD_PX = 12.5;
+const WORD_HALO = 2.2;
+/** "TVS" beside its triangle, in the app's own bold letters: the basemap's font may be missing. */
+function tvsWord(kind: TvsKind, look: MapLook, c: MarkColors): Draw {
+  const { text, halo } = wordColors(look, c);
+  return (g) => {
+    g.font = `700 ${WORD_PX}px ${appFont()}`;
     g.textAlign = "center";
     g.textBaseline = "alphabetic";
-    g.fillText(s.count, 0, 4.1);
+    g.lineWidth = 2 * WORD_HALO;
+    g.strokeStyle = halo;
+    g.strokeText(kind, 0, WORD_PX * 0.36);
+    g.fillStyle = text;
+    g.fillText(kind, 0, WORD_PX * 0.36);
   };
 }
 
@@ -153,6 +234,13 @@ function siteRing(c: MarkColors): Draw {
   };
 }
 
+/** The triangle's image, with room around it so it's easier to tap and for its number: its middle is the triangle's. */
+export const TVS_BOX = { one: 32, more: 44 } as const;
+export const tvsIcon = (kind: TvsKind, count: string) => `mark-${kind}-${count}`;
+export const tvsWordIcon = (kind: TvsKind) => `mark-word-${kind}`;
+export const TVS_RING = "mark-ring-tvs";
+const WORD_BOX: Record<TvsKind, { w: number; h: number }> = { TVS: { w: 32, h: 18 }, ETVS: { w: 40, h: 18 } };
+
 function put(map: MlMap, id: string, data: ImageData | null) {
   if (!data) return;
   if (map.hasImage(id)) map.updateImage(id, data);
@@ -161,7 +249,7 @@ function put(map: MlMap, id: string, data: ImageData | null) {
 
 const drawn = new WeakMap<MlMap, Map<string, string>>();
 /** Puts an image on the map unless it's already there in these colours. */
-function ensure(map: MlMap, id: string, key: string, size: number, draw: Draw) {
+function ensure(map: MlMap, id: string, key: string, size: Box, draw: Draw) {
   let have = drawn.get(map);
   if (!have) drawn.set(map, (have = new Map()));
   if (have.get(id) === key && map.hasImage(id)) return;
@@ -178,6 +266,18 @@ export const ensureSmallSquares = (map: MlMap, squares: Iterable<{ color: string
   for (const s of squares) ensure(map, smallSquareId(s.color, s.hollow), "", SMALL_BOX, smallSquare(s.color, s.hollow));
 };
 export const ensureArrowHead = (map: MlMap, c: MarkColors) => ensure(map, HEAD_ICON, colorKey(c), HEAD_BOX, head(c));
+
+/** The rotation triangles, their words in the map's colours, and the selected one's ring. */
+export const ensureTvs = (map: MlMap, icons: Iterable<{ tvs: TvsKind; count: string }>, look: MapLook, c: MarkColors) => {
+  for (const { tvs, count } of icons)
+    ensure(map, tvsIcon(tvs, count), count ? colorKey(c) + fontKey() : colorKey(c), count ? TVS_BOX.more : TVS_BOX.one, (g) => {
+      paintTvs(g, tvs, c);
+      // On the left: most of these storms move to the right, and their arrow leaves there.
+      if (count) badge(g, count, -10.5, -9, c);
+    });
+  for (const kind of ["TVS", "ETVS"] as const) ensure(map, tvsWordIcon(kind), `${colorKey(c)}${look}${fontKey()}`, WORD_BOX[kind], tvsWord(kind, look, c));
+  ensure(map, TVS_RING, colorKey(c), 58, tvsRing(c));
+};
 
 export const ensureSiteRing = (map: MlMap, c: MarkColors) => ensure(map, SELECTED_SITE_ICON, colorKey(c), SITE_BOX, siteRing(c));
 

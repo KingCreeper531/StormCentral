@@ -32,9 +32,13 @@ export const SLOTS = {
   cells: "slot-cells",
   stormReports: "slot-storm-reports",
   reports: "slot-reports",
+  /** Our own estimate's arrows, over every report. */
+  marks: "slot-marks",
+  /** Where a radar detected rotation: over everything else the map draws, so nothing hides it. */
+  tvs: "slot-tvs",
 } as const;
 const BELOW_LABELS = [SLOTS.base, SLOTS.satellite, SLOTS.outlook, SLOTS.heat, SLOTS.radar, SLOTS.tropical, SLOTS.warnings] as const;
-const ABOVE_LABELS = [SLOTS.tracks, SLOTS.sites, SLOTS.cells, SLOTS.stormReports, SLOTS.reports] as const;
+const ABOVE_LABELS = [SLOTS.tracks, SLOTS.sites, SLOTS.cells, SLOTS.stormReports, SLOTS.reports, SLOTS.marks, SLOTS.tvs] as const;
 
 const MAPTILER_KEY = process.env.NEXT_PUBLIC_MAPTILER_KEY;
 

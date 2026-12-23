@@ -120,7 +120,7 @@ export function PhoneSheet({ data: d, opening, mapped, items, tab, onTab, select
     >
       {showDetail && (
         <DetailBox active={detail} scrollBack>
-          <SelectionDetail active={detail} data={d} opening={opening} />
+          <SelectionDetail active={detail} data={d} opening={opening} onFocus={actions.focusPoint} />
         </DetailBox>
       )}
       {/* Kept while a detail is in front, so the way back leads to the same row. */}

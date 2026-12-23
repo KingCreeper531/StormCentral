@@ -15,7 +15,7 @@ export interface Rect {
 }
 
 const overlap = (a: Rect, b: Rect) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
-const grown = (r: Rect, by: number): Rect => ({ x: r.x - by, y: r.y - by, w: r.w + 2 * by, h: r.h + 2 * by });
+export const grown = (r: Rect, by: number): Rect => ({ x: r.x - by, y: r.y - by, w: r.w + 2 * by, h: r.h + 2 * by });
 
 /** Points along a closed outline, close enough together that nothing slips between them. */
 function along(ring: readonly Point[], step = 14): Point[] {
@@ -212,13 +212,6 @@ export function placeTag({ from, to, size, width, height, taken, outlines }: Tag
   const leadLine = along(lead, 24);
   const otherLines = others.map((o) => along(o, 24));
   const arrow: Rect = { x: Math.min(from[0], to[0]) - 24, y: Math.min(from[1], to[1]) - 24, w: Math.abs(to[0] - from[0]) + 48, h: Math.abs(to[1] - from[1]) + 48 };
-  // The line joins the nearest of three points on the side that faces the arrow, and crosses no words on the way.
-  const hookOf = (r: Rect): Point => {
-    const nearest = (at: number, from: number, long: number) => [0.15, 0.5, 0.85].map((f) => from + f * long).reduce((a, b) => (Math.abs(b - at) < Math.abs(a - at) ? b : a));
-    const dx = mid[0] - (r.x + r.w / 2);
-    const dy = mid[1] - (r.y + r.h / 2);
-    return Math.abs(dy) > r.h / 2 && Math.abs(dy) * r.w > Math.abs(dx) * r.h * 0.5 ? [nearest(mid[0], r.x, r.w), dy < 0 ? r.y : r.y + r.h] : [dx < 0 ? r.x : r.x + r.w, r.y + r.h / 2];
-  };
   const crosses = (hook: Point) => {
     const n = Math.max(1, Math.ceil(Math.hypot(hook[0] - mid[0], hook[1] - mid[1]) / 12));
     for (let k = 0; k <= n; k++) {
@@ -226,6 +219,17 @@ export function placeTag({ from, to, size, width, height, taken, outlines }: Tag
       if (Math.hypot(p[0] - to[0], p[1] - to[1]) < 34 || taken.some((q) => within(grown(q, 10), p))) return true;
     }
     return false;
+  };
+  // The line joins the side that faces the arrow, at the nearest of three points it can reach without crossing words.
+  const hookOf = (r: Rect): { hook: Point; clear: boolean } => {
+    const dx = mid[0] - (r.x + r.w / 2);
+    const dy = mid[1] - (r.y + r.h / 2);
+    const upright = Math.abs(dy) > r.h / 2 && Math.abs(dy) * r.w > Math.abs(dx) * r.h * 0.5;
+    const hooks = upright
+      ? [0.15, 0.5, 0.85].map((f): Point => [r.x + f * r.w, dy < 0 ? r.y : r.y + r.h]).sort((a, b) => Math.abs(a[0] - mid[0]) - Math.abs(b[0] - mid[0]))
+      : [[dx < 0 ? r.x : r.x + r.w, r.y + r.h / 2] as Point];
+    const free = hooks.find((h) => !crosses(h));
+    return { hook: free ?? hooks[0]!, clear: !!free };
   };
   let best: { r: Rect; cost: number } | null = null;
   for (let y = 40; y + size.h <= height - 40; y += 20) {
@@ -242,11 +246,11 @@ export function placeTag({ from, to, size, width, height, taken, outlines }: Tag
       if (leadLine.some((p) => within(roomy, p)) || insideRing(lead, centre)) cost += 900;
       for (const [i, line] of otherLines.entries()) if (line.some((p) => within(roomy, p)) || insideRing(others[i]!, centre)) cost += 260;
       if (best && cost >= best.cost) continue;
-      if (crosses(hookOf(r))) cost += 700;
+      if (!hookOf(r).clear) cost += 700;
       if (!best || cost < best.cost) best = { r, cost };
     }
   }
   if (!best) return null;
   const { r } = best;
-  return { ...r, hook: hookOf(r), mid };
+  return { ...r, hook: hookOf(r).hook, mid };
 }

@@ -37,6 +37,7 @@ const NOT_ARCHIVED = {
   showOutlook: false,
   showReports: false,
   showCells: false,
+  showTvs: false,
   showTropical: false,
   showChasers: false,
   showCams: false,
@@ -198,7 +199,7 @@ export function useRadarData({ map, chasersOpen, onAir = false }: { map: MlMap |
     () => nearbyReports(layers.showStormReports ? lsrList : [], layers.showReports ? (nearPosts.data ?? []) : [], loc, { radiusKm, now, hours: LSR_HOURS }),
     [layers.showStormReports, layers.showReports, lsrList, nearPosts.data, loc, radiusKm, now],
   );
-  const cells = useStormCells(layers.showCells);
+  const cells = useStormCells(layers.showCells || layers.showTvs);
   const cellList = useMemo(() => cells.data?.cells ?? [], [cells.data]);
   const tropical = useTropical(layers.showTropical);
   const storms = useMemo(() => tropical.data?.storms ?? [], [tropical.data]);

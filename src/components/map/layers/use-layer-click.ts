@@ -20,7 +20,7 @@ export function useLayerClick(layerIds: string[], onClick: (e: MapLayerMouseEven
   });
   const key = layerIds.join("|");
   useEffect(() => {
-    if (!map) return;
+    if (!map || !key) return;
     const ids = key.split("|");
     const click = (e: MapLayerMouseEvent) => {
       if (!claimed.has(map)) cb.current(e);

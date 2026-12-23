@@ -102,10 +102,29 @@ describe("broadcast settings", () => {
 
   it("have switches of their own for the map's small signs, off until someone switches them on", async () => {
     const store = await opened(OLD);
-    expect(Object.values(store.getState().signs)).toEqual([false, false, false, false, false]);
+    const { showTvs, ...rest } = store.getState().signs;
+    expect(Object.values(rest)).toEqual([false, false, false, false, false]);
+    expect(showTvs).toBe(true);
     store.getState().setSigns({ showLightning: true });
     const kept = saved.get(KEY)!;
     expect((await opened(JSON.parse(kept).state)).getState().signs).toMatchObject({ showLightning: true, showCells: false });
+  });
+
+  it("have radar-detected rotation on until someone switches it off, also with signs saved before it was there", async () => {
+    const before = { showCells: true, showLightning: false, showLSR: false, showReports: false, showUnofficialWarnings: false };
+    const store = await opened({ ...OLD, signs: before });
+    expect(store.getState().signs).toMatchObject({ showCells: true, showTvs: true });
+    store.getState().setSigns({ showTvs: false });
+    expect((await opened(JSON.parse(saved.get(KEY)!).state)).getState().signs).toMatchObject({ showCells: true, showTvs: false });
+  });
+
+  it("keep that switch when another tab changes another one", async () => {
+    const one = await opened();
+    vi.resetModules();
+    const other = (await import("./broadcast-store")).useBroadcastStore;
+    one.getState().setSigns({ showTvs: false });
+    other.getState().setSigns({ showLightning: true });
+    expect(JSON.parse(saved.get(KEY)!).state.signs).toMatchObject({ showTvs: false, showLightning: true });
   });
 
   it("keep scenes in the order and with the names they're given", async () => {

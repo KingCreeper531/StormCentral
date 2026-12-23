@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { HttpError } from "../api/http";
 import { haversineKm } from "../geo";
+import { getSite } from "../radar/site-utils";
 import { stormCellsFeed, type StormCell } from "./storm-cells";
 import {
   cellEta,
@@ -403,7 +404,7 @@ describe("parseNexradAttr", () => {
       motion: { fromDeg: 240, speedKt: 30 },
       maxDbzHeightKft: 21.3,
       azimuthDeg: 237,
-      rangeNm: 31,
+      rangeKm: 31,
     } satisfies StormCell);
   });
 
@@ -434,6 +435,20 @@ describe("parseNexradAttr", () => {
     expect(byId["LOT-D2"]).toBeUndefined();
     // Without `now` there's no age filter.
     expect(parseNexradAttr(ATTR).some((c) => c.id === "HGX-Z9")).toBe(true);
+  });
+
+  it("has the distance from the radar in kilometers, as the feed does", () => {
+    // Goodland, Kansas, on May 17, 2019: how far away the feed says a storm is, and where it says it is.
+    const rows: [string, number, number, number, number][] = [
+      ["N1", 37, 87, 39.99250212203457, -101.09031140530233],
+      ["N3", 335, 181, 40.847076285269566, -102.59273286499169],
+      ["Y3", 314, 198, 40.60561793393412, -103.35907131976819],
+    ];
+    const features = rows.map(([storm_id, azimuth, range, lat, lon]) => ({ geometry: pt(lon, lat), properties: { storm_id, nexrad: "GLD", azimuth, range, tvs: "TVS", valid: "2019-05-17T22:10:00Z" } }));
+    const found = parseNexradAttr({ features });
+    expect(found).toHaveLength(3);
+    const radar = getSite("KGLD")!;
+    for (const c of found) expect(haversineKm(radar, c) / c.rangeKm!, c.id).toBeCloseTo(1, 1);
   });
 
   it("returns nothing for junk", () => {

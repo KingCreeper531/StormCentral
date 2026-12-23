@@ -121,7 +121,7 @@ export function RadarColumn({ data: d, opening, mapped, items, tab, onTab, selec
               <DetailHeader active={detail} onBack={onBack} />
             </div>
             <DetailBox active={detail} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-              <SelectionDetail active={detail} data={d} opening={opening} className="p-4 md:px-6" />
+              <SelectionDetail active={detail} data={d} opening={opening} onFocus={actions.focusPoint} className="p-4 md:px-6" />
             </DetailBox>
           </div>
         )}

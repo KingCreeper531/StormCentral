@@ -365,7 +365,7 @@ export function SevereMode() {
                   {active && (
                     <motion.div key={`${active.kind}-${active.id}`} {...appear} {...MAP_OVERLAY} className="on-frame map-card pointer-events-auto max-h-full overflow-y-auto overscroll-contain">
                       <DetailBox active={active}>
-                        <SelectionDetail active={active} data={data} opening={opening} onClose={clearSelection} />
+                        <SelectionDetail active={active} data={data} opening={opening} onFocus={actions.focusPoint} onClose={clearSelection} />
                       </DetailBox>
                     </motion.div>
                   )}

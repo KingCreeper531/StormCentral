@@ -15,6 +15,7 @@ import type { Translator } from "@/lib/i18n/core";
 import { eventName } from "@/lib/i18n/nws-events";
 import { useT } from "@/lib/i18n/use-t";
 import { hasTrackedTime } from "@/lib/opening-tracks";
+import { TVS_TITLE } from "@/lib/tvs-marks";
 import { ChaserDetail } from "../community/chaser-detail";
 import { PostCard } from "../community/post-card";
 import { IconButton } from "../ui/button";
@@ -67,7 +68,7 @@ export function useActiveSelection(sel: Selection | null, d: RadarData): ActiveS
       }
       case "cell": {
         const cell = d.cellList.find((c) => c.id === id);
-        return cell ? { kind, id, cell } : null;
+        return cell && (layers.showCells || (layers.showTvs && cell.tvs)) ? { kind, id, cell } : null;
       }
       case "storm": {
         const storm = d.storms.find((s) => s.id === id);
@@ -106,7 +107,7 @@ export function selectionTitle(a: ActiveSelection, t: Translator): string {
     case "lsr":
       return t(reportTitle(a.report.typeText));
     case "cell":
-      return t("Radar storm cell");
+      return t(a.cell.tvs ? TVS_TITLE[a.cell.tvs] : "Radar storm cell");
     case "storm":
       return stormTitle(a.storm.classification, a.storm.name, t);
     case "chaser":
@@ -155,12 +156,15 @@ export function SelectionDetail({
   active: a,
   data: d,
   opening,
+  onFocus,
   onClose,
   className = "p-4",
 }: {
   active: ActiveSelection;
   data: RadarData;
   opening: OpeningModel;
+  /** Shows another one in its place, on the map too. */
+  onFocus?: (kind: SelectionKind, id: string, lon: number, lat: number) => void;
   onClose?: () => void;
   className?: string;
 }) {
@@ -190,7 +194,7 @@ export function SelectionDetail({
     case "lsr":
       return <StormReportDetail report={a.report} {...common} />;
     case "cell":
-      return <StormCellDetail cell={a.cell} location={loc} {...common} />;
+      return <StormCellDetail cell={a.cell} cells={d.cellList} onSelect={onFocus && ((c) => onFocus("cell", c.id, c.lon, c.lat))} location={loc} {...common} />;
     case "storm":
       return <TropicalDetail storm={a.storm} timeZone={timeZone} onClose={onClose} className={className} />;
     case "chaser":

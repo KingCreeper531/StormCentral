@@ -85,6 +85,8 @@ export const RADAR: Record<string, string> = {
   "Projected storm tracks": "Trayectorias proyectadas de tormentas",
   "Lightning (last 15 min)": "Rayos (últimos 15 min)",
   "Radar storm cells": "Celdas de tormenta del radar",
+  "A pink triangle where the radar finds a tight, fast rotation in a storm. It doesn't always mean a tornado.":
+    "Un triángulo rosa donde el radar encuentra una rotación estrecha y rápida en una tormenta. No siempre significa que haya un tornado.",
   "NWS storm reports": "Reportes de tormentas del NWS",
   "Hurricanes and tropical storms": "Huracanes y tormentas tropicales",
   "SPC Day 1 outlook": "Perspectiva del SPC, día 1",
@@ -196,6 +198,19 @@ export const RADAR: Record<string, string> = {
   "Cell {id} on {radar}, scan {time}": "Celda {id} en {radar}, escaneo de las {time}",
   "Close storm cell": "Cerrar celda de tormenta",
   "Reaches {place} in about {eta} if it holds its course.": "Llega a {place} en unos {eta} si mantiene su rumbo.",
+  // lib/tvs-marks.ts and storm-detail.tsx (radar-detected rotation)
+  "Radar-detected rotation (TVS)": "Rotación detectada por el radar (TVS)",
+  "Radar-detected rotation (ETVS)": "Rotación detectada por el radar (ETVS)",
+  "The radar found a tight, fast rotation low in this storm, called a tornado vortex signature (TVS).":
+    "El radar encontró una rotación estrecha y rápida en la parte baja de esta tormenta, llamada firma de vórtice tornádico (TVS).",
+  "The radar found a tight, fast rotation higher up in this storm, called an elevated tornado vortex signature (ETVS).":
+    "El radar encontró una rotación estrecha y rápida más arriba en esta tormenta, llamada firma de vórtice tornádico elevada (ETVS).",
+  "It doesn't always mean a tornado. Warnings come from the National Weather Service.": "No siempre significa que haya un tornado. Los avisos los emite el Servicio Nacional de Meteorología.",
+  "It's {distance} from the {radar} radar.": "Está a {distance} del radar de {radar}.",
+  "That far away the beam passes high over the ground, so the detection is less sure.": "A esa distancia el haz pasa muy por encima del suelo, así que la detección es menos segura.",
+  "Other detections within {distance}": "Otras detecciones a menos de {distance}",
+  "{kind} from the {radar} radar, scan {time}": "{kind} del radar de {radar}, escaneo de las {time}",
+  "No radar has detected this kind of rotation right now.": "Ningún radar detecta este tipo de rotación en este momento.",
   "Severe hail chance": "Prob. de granizo severo",
   Rotation: "Rotación",
   "Meso, rank {n}": "Meso, rango {n}",
@@ -497,6 +512,8 @@ export const RADAR: Record<string, string> = {
   "Waiting for NWS warnings: the paths are drawn with them.": "En espera de los avisos del NWS: las trayectorias se dibujan con ellos.",
   "Solid outline: an official warning": "Contorno sólido: un aviso oficial",
   "Dashed: our estimate. Follow official warnings": "Discontinua: estimación nuestra. Sigue los avisos oficiales",
+  "Triangle: rotation the radar detected (TVS). Not a warning": "Triángulo: rotación que detectó el radar (TVS). No es un aviso",
+  "Open triangle: the rotation is higher up in the storm (ETVS)": "Triángulo hueco: la rotación está más arriba en la tormenta (ETVS)",
   "Square: a National Weather Service report": "Cuadrado: un reporte del Servicio Nacional de Meteorología",
   "Disc: a spotter's post": "Disco: una publicación de un observador",
   "Map credits": "Créditos del mapa",

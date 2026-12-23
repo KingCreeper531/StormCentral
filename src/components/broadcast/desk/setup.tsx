@@ -227,6 +227,7 @@ export function SetupSide() {
           <Row name={t("Ticker")} note={t("Your message, colors, speed")} {...part("ticker")} to="ticker" />
           <Row id="air-row-clock" name={t("Clock")} note={t("Time, zone and date")} {...part("clock")} />
           <Row name={t("Storm path")} note={t("Our estimate, always dashed")} waiting={!map ? t("Only on the radar map") : path === "warning" ? t("Shows with Warning, which is off") : path === "tracks" && t("Storm tracks are off in Layers")} {...part("path")} />
+          <Row name={t("Rotation (TVS)")} note={t("Pink triangle, from the radar")} waiting={!map && t("Only on the radar map")} on={s.signs.showTvs} onChange={(showTvs) => s.setSigns({ showTvs })} />
           <Row name={t("Drawing")} note={t("What you draw on the map")} waiting={!map && t("Only on the radar map")} {...part("drawing")} />
           <Row name={t("LIVE sign")} note={t("Only with the newest scan")} waiting={!tall && !s.parts.bug && t("Shows with Station, which is off")} on={s.live} onChange={setLive} />
           <Row name={t("Radar time, REPLAY")} note={t("Always on")} on={null} />
