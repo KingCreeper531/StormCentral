@@ -383,8 +383,9 @@ function level2Reader(start: Uint8Array, moment: Moment, angle: number | null | 
       typeof angle === "number" && elevations.every((n) => (targetEl >= 0 ? n < targetEl : cuts[n - 1] !== undefined && Math.abs(cuts[n - 1]!.angle - angle) > 0.25)),
     /** About how many records there are up to the end of the cut (a guess from the scan pattern, for loading ahead). */
     expected: () => {
+      if (all) return Infinity;
       const doppler = moment === "VEL" || moment === "SW";
-      const last = angle == null || all ? -1 : cuts.findIndex((c, i) => Math.abs(c.angle - angle) <= 0.25 && !(doppler && scans[i]?.surveillance));
+      const last = angle == null ? -1 : cuts.findIndex((c, i) => Math.abs(c.angle - angle) <= 0.25 && !(doppler && scans[i]?.surveillance));
       return last < 0 ? 0 : 1 + scans.slice(0, last + 1).reduce((n, x) => n + (x.fine ? 6 : 3), 0);
     },
     end: (fallbackCuts?: () => Level2Cut[]): Decoded => {

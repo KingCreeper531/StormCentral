@@ -318,7 +318,6 @@ export class RadarVolume {
     return this.read(
       (head) => cutReader(head, moment, angle, { site }),
       (file) => parseLevel2(file, moment, angle, { site }),
-      true,
     );
   }
 
@@ -327,7 +326,6 @@ export class RadarVolume {
     return this.read(
       (head) => volumeReader(head, moment, { site }) as Reader<Level2VolumeResult>,
       (file) => parseLevel2Volume(file, moment, { site }),
-      false,
     );
   }
 
@@ -374,7 +372,7 @@ export class RadarVolume {
     this.ended = this.broken = false;
   }
 
-  private read<R>(make: (head: Uint8Array) => Reader<R>, plain: (file: Uint8Array) => R, keep: boolean): Promise<R> {
+  private read<R>(make: (head: Uint8Array) => Reader<R>, plain: (file: Uint8Array) => R): Promise<R> {
     return this.use(async () => {
       for (;;) {
         const life = this.life;
@@ -391,12 +389,12 @@ export class RadarVolume {
           let rec = this.unpacked.get(packed);
           if (rec === undefined) {
             rec = unpackRecord(packed, this.mostUnpacked);
-            if (keep) this.unpacked.add(packed, rec);
+            this.unpacked.add(packed, rec);
           }
           this.inside[i] ??= rec && elevationsIn(rec);
           if (rec) reader.read(rec);
           else reader.skipDamaged();
-          if (!i) this.feed.expect(keep ? reader.expected() : Infinity);
+          if (!i) this.feed.expect(reader.expected());
         }
         if (this.life === life) return reader.result();
       }
