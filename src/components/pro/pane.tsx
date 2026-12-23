@@ -35,6 +35,7 @@ import { EMPTY_FEED, FrameSource, useTrailFrames, type PaneFeed } from "./frame-
 import { LayerLegend } from "./layers/layer-legend";
 import { CameraSync, CursorSync, ProFrames, ToolClicks, ToolOverlay, type ToolShapes } from "./pane-layers";
 import { PaneHeader } from "./pane-header";
+import { PaneNotes } from "./pane-notes";
 import { usePro } from "./pro-context";
 import { TdsLayer } from "./tds-layer";
 import { WarnGenOverlay } from "./warngen-overlay";
@@ -204,6 +205,7 @@ export const Pane = memo(function Pane({ config, n, site, frameCount, basis, too
           </div>
         </div>
       )}
+      <PaneNotes photos={config.satelliteMap} scan={!layer && !isSatellite(config.product)} frames={shown} oneRadar={["site", "l2", "l3"].includes(def.kind)} />
       {!layer && (feed.empty || (feed.loading && !feed.frames.length)) && (
         <div className={cn("pointer-events-none absolute inset-x-0 bottom-3 z-[5] text-center text-[11px]", feed.empty ? "text-caution" : "text-ink-2")}>
           {feed.note

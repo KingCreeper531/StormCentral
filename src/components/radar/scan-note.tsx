@@ -1,8 +1,29 @@
 "use client";
 
+import { useFormat } from "@/hooks/use-format";
+import { useT } from "@/lib/i18n/use-t";
+import { scanAge, SCAN_NOTE_ZOOM, spotWords } from "@/lib/radar/scan-words";
+import { useLoop } from "./loop-context";
 import type { RadarData } from "./use-radar-data";
 
+/**
+ * Zoomed in to the streets: how old the scan on screen is, and that radar isn't that exact (lib/radar/scan-words.ts).
+ * Not a live region: it changes with every frame, and the time bar already says the frame's age to a screen reader.
+ */
 export function ScanNote({ data }: { data: RadarData }) {
-  void data;
-  return null;
+  // Read again with every move of the map, which changes `data`.
+  return (data.zoom() ?? 0) >= SCAN_NOTE_ZOOM ? <Note data={data} /> : null;
+}
+
+function Note({ data }: { data: RadarData }) {
+  const t = useT();
+  const fmt = useFormat();
+  const { loop } = useLoop();
+  const frame = loop.frames[loop.index];
+  if (!frame) return null;
+  return (
+    <p className="overlay px-2.5 py-1 text-xs text-ink-2 tabular">
+      <span className="text-ink">{scanAge(frame, data, t)}</span> {spotWords(frame, data.product.isSite, fmt.distanceKm, t)}
+    </p>
+  );
 }
