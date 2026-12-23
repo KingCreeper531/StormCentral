@@ -331,16 +331,16 @@ export function useTrailFrames(frames: RadarFrame[], key: string | null, signed:
   const usable = !!key && !!scale && frames.length > 0 && frames.every((f) => f.sweep);
   const id = usable ? `${key}\n${signed}\n${frames.map((f) => f.id).join("\n")}` : "";
   useEffect(() => {
-    if (!id || !key || !scale) return;
+    if (!id || !scale) return;
     let alive = true;
-    void maxTrailSweeps(id, key, frames.map((f) => f.sweep!.sweep), signed, scale).then((r) => {
+    void maxTrailSweeps(id, frames.map((f) => f.sweep!.sweep), signed, scale).then((r) => {
       if (!alive || !r) return;
       setDone({ id, frames: frames.map((f, i) => ({ ...f, id: `${f.id}#max`, sweep: { sweep: r.sweeps[i]!, colors: r.colors[i]! } })) });
     });
     return () => {
       alive = false;
     };
-  }, [id, key, frames, signed, scale]);
+  }, [id, frames, signed, scale]);
   return id && done?.id === id ? done.frames : frames;
 }
 

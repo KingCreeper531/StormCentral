@@ -302,17 +302,17 @@ const MAX_TRAILS = 6;
 
 /**
  * Max value trails (trail.ts) of a loop's sweeps, oldest first, coloured on
- * `scale`: worked out once per set of frames (`id`), in a worker. `key`
- * names what the trail follows (site, product, tilt). Null if it failed.
+ * `scale`: worked out once per set of frames (`id`), in a worker. Null if it
+ * failed.
  */
-export function maxTrailSweeps(id: string, key: string, sweeps: Sweep[], signed: boolean, scale: ValueScale & { clearBelow?: boolean }): Promise<{ sweeps: Sweep[]; colors: Uint8Array[] } | null> {
+export function maxTrailSweeps(id: string, sweeps: Sweep[], signed: boolean, scale: ValueScale & { clearBelow?: boolean }): Promise<{ sweeps: Sweep[]; colors: Uint8Array[] } | null> {
   let p = trails.get(id);
   if (p) {
     trails.delete(id);
     trails.set(id, p);
     return p;
   }
-  p = post<TrailResponse>({ id: nextId++, kind: "trail", key, sweeps, signed, scale }).then((r) => (r.ok ? { sweeps: r.sweeps, colors: r.colors } : null));
+  p = post<TrailResponse>({ id: nextId++, kind: "trail", sweeps, signed, scale }).then((r) => (r.ok ? { sweeps: r.sweeps, colors: r.colors } : null));
   p.then((r) => r || trails.delete(id));
   trails.set(id, p);
   while (trails.size > MAX_TRAILS) trails.delete(trails.keys().next().value!);

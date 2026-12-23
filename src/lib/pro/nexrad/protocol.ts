@@ -13,7 +13,7 @@ export type DecodeRequest =
   /** Every cut of one moment in a volume (the 3D view). */
   | { id: number; kind: "l2volume"; url: string; moment: Moment; site?: { lat: number; lon: number; heightM?: number } }
   /** Max value trails over a loop's sweeps, oldest first (trail.ts), coloured on `scale`. */
-  | { id: number; kind: "trail"; key: string; sweeps: Sweep[]; signed: boolean; scale: ValueScale & { clearBelow?: boolean } };
+  | { id: number; kind: "trail"; sweeps: Sweep[]; signed: boolean; scale: ValueScale & { clearBelow?: boolean } };
 
 export type DecodeResponse =
   | {
