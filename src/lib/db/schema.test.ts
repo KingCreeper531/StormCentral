@@ -5,7 +5,7 @@ import { createClient } from "@libsql/client";
 import { and, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/libsql";
 import { afterAll, describe, expect, it } from "vitest";
-import { blocks, chaserPositions, comments, flags, liveDrawing, media, passwordResets, posts, SCHEMA_SQL, schema, sessions, spotterWarnings, users, userSettings, verifications } from "./schema";
+import { automodHolds, blocks, chaserPositions, comments, flags, liveDrawing, media, passwordResets, posts, SCHEMA_SQL, schema, sessions, spotterWarnings, users, userSettings, verifications } from "./schema";
 
 const dir = mkdtempSync(path.join(tmpdir(), "sc-db-"));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
@@ -39,6 +39,9 @@ describe("schema drift", () => {
     await db.insert(blocks).values({ blockerId: "u1", blockedId: "u3", createdAt: now });
     await db.insert(flags).values({ id: "f1", reporterId: "u3", targetType: "post", targetId: "p1", reason: "spam", createdAt: now });
     await expect(db.insert(flags).values({ id: "f2", reporterId: "u3", targetType: "post", targetId: "p1", reason: "hate", createdAt: now })).rejects.toThrow(); // one flag per person per target
+    await db.insert(automodHolds).values({ id: "h1", userId: "u1", targetType: "post", targetId: "p1", reason: "spam", found: "dm me", print: "dm me", createdAt: now });
+    await expect(db.insert(automodHolds).values({ id: "h2", userId: "u1", targetType: "post", targetId: "p1", reason: "spam", print: "x", createdAt: now })).rejects.toThrow(); // one per thing and reason
+    expect((await db.select().from(automodHolds))[0]).toMatchObject({ status: "open", resolvedAt: null });
 
     const ring = JSON.stringify([[-97.5, 35.1], [-97.2, 35.1], [-97.2, 35.4], [-97.5, 35.1]]);
     const warning = { userId: "u1", year: 2026, kind: "TOR", polygon: ring, west: -97.5, south: 35.1, east: -97.2, north: 35.4, issuedAt: now, updatedAt: now, expiresAt: now + 1_800_000, basis: "radar" };

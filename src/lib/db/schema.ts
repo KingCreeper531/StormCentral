@@ -163,6 +163,36 @@ export const flags = sqliteTable(
 );
 
 /**
+ * What the auto mod (server/automod) and the info checker (server/report-check) passed on to the moderators: a report
+ * or comment waiting out of sight, or an account whose name or bio needs a look. One row per thing and reason. A `kept`
+ * row remembers what a moderator let through, by `print` (automod/text fingerprint), so the same text isn't held again.
+ */
+export const automodHolds = sqliteTable(
+  "automod_holds",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    targetType: text("target_type").notNull(),
+    targetId: text("target_id").notNull(),
+    reason: text("reason").notNull(),
+    /** The words, link or count it went by, for the moderators only. */
+    found: text("found"),
+    print: text("print").notNull(),
+    status: text("status").notNull().default("open"),
+    createdAt: integer("created_at").notNull(),
+    resolvedAt: integer("resolved_at"),
+  },
+  (t) => [
+    uniqueIndex("automod_holds_once_idx").on(t.targetType, t.targetId, t.reason),
+    index("automod_holds_status_idx").on(t.status, t.createdAt),
+    index("automod_holds_print_idx").on(t.print, t.status),
+    index("automod_holds_user_idx").on(t.userId),
+  ],
+);
+
+/**
  * Spotter WarnGen: unofficial warnings a spotter drew and issued from
  * Professional mode, shown only to signed-in spotter-network members. One
  * row per warning; an update replaces the polygon, time and tags and bumps
@@ -360,6 +390,22 @@ CREATE TABLE IF NOT EXISTS flags (
 CREATE UNIQUE INDEX IF NOT EXISTS flags_once_idx ON flags(reporter_id, target_type, target_id);
 CREATE INDEX IF NOT EXISTS flags_target_idx ON flags(target_type, target_id, status);
 CREATE INDEX IF NOT EXISTS flags_status_idx ON flags(status, created_at);
+CREATE TABLE IF NOT EXISTS automod_holds (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  target_type TEXT NOT NULL,
+  target_id TEXT NOT NULL,
+  reason TEXT NOT NULL,
+  found TEXT,
+  print TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'open',
+  created_at INTEGER NOT NULL,
+  resolved_at INTEGER
+);
+CREATE UNIQUE INDEX IF NOT EXISTS automod_holds_once_idx ON automod_holds(target_type, target_id, reason);
+CREATE INDEX IF NOT EXISTS automod_holds_status_idx ON automod_holds(status, created_at);
+CREATE INDEX IF NOT EXISTS automod_holds_print_idx ON automod_holds(print, status);
+CREATE INDEX IF NOT EXISTS automod_holds_user_idx ON automod_holds(user_id);
 CREATE TABLE IF NOT EXISTS spotter_warnings (
   id TEXT PRIMARY KEY,
   user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -423,7 +469,7 @@ CREATE TABLE IF NOT EXISTS user_settings (
 );
 `;
 
-export const schema = { users, sessions, passwordResets, media, posts, verifications, comments, blocks, flags, spotterWarnings, chaserPositions, liveDrawing, userSettings, userRoles };
+export const schema = { users, sessions, passwordResets, media, posts, verifications, comments, blocks, flags, automodHolds, spotterWarnings, chaserPositions, liveDrawing, userSettings, userRoles };
 
 /**
  * Columns added after a table first shipped. CREATE TABLE IF NOT EXISTS
