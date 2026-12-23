@@ -626,4 +626,9 @@ export const RADAR: Record<string, string> = {
   Zoom: "Zoom",
   "No US warnings within {distance}": "No hay avisos de EE. UU. a menos de {distance}",
   "This couldn't be loaded. Check your connection.": "No se pudo cargar. Revisa tu conexión.",
+  "Shows with {part}, which is off below.": "Se muestra con {part}, que está desactivado abajo.",
+  "Shows on wider screens.": "Se muestra en pantallas más anchas.",
+  "The lower third is off, so scenes change the map without a name.":
+    "El tercio inferior está desactivado, así que las escenas cambian el mapa sin mostrar un nombre.",
+  "A scene's name takes its place while the scene is on.": "El nombre de una escena ocupa su lugar mientras la escena está al aire.",
 };

@@ -72,6 +72,7 @@ export function LowerThirdControls() {
       <label className="block">
         <span className={LABEL}>{t("Title")}</span>
         <input className={FIELD} value={look.lowerTitle} maxLength={60} onChange={(e) => setLook({ lowerTitle: e.target.value })} placeholder={t("The place's name")} />
+        {look.lowerTitle.trim() && <span className="mt-1 block text-[12px] text-ink-3">{t("A scene's name takes its place while the scene is on.")}</span>}
       </label>
       <label className="block">
         <span className={LABEL}>{t("Second line")}</span>

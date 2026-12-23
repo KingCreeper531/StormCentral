@@ -31,6 +31,7 @@
  *   Theme = Tema · Light / Dark / System = Claro / Oscuro / Sistema · Units = Unidades · Widget = Widget
  *   Update = Actualizar (noun: Actualización) · Download = Descargar · Install = Instalar
  */
+import { ADDONS } from "./addons";
 import { ALERTS } from "./alerts";
 import { AVIATION } from "./aviation";
 import { COMMON } from "./common";
@@ -45,6 +46,7 @@ import { MODES } from "./modes";
 import { NEWS } from "./news";
 import { NOTIFY } from "./notify";
 import { OPENING } from "./opening";
+import { PRIVACY } from "./privacy";
 import { PRO } from "./pro";
 import { RADAR } from "./radar";
 import { SENTENCES } from "./sentences";
@@ -70,5 +72,7 @@ export const ES: Readonly<Record<string, string>> = {
   ...NEWS,
   ...HISTORY,
   ...OPENING,
+  ...ADDONS,
+  ...PRIVACY,
   ...SENTENCES,
 };

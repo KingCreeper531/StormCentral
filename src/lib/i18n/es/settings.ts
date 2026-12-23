@@ -183,7 +183,7 @@ export const SETTINGS: Record<string, string> = {
   "Pick one here or under General → Appearance": "Elige uno aquí o en General → Apariencia",
   "No themes yet.": "Aún no tienes temas.",
   "Light by day, dark at night": "Claro de día, oscuro de noche",
-  // Errors from lib/addons (messages with a number or name in them stay in English)
+  // Errors from lib/addons (more in addons.ts)
   "That file isn't a Storm Central add-on.": "Ese archivo no es un complemento de Storm Central.",
   'The add-on needs a "name".': 'El complemento necesita un "name".',
   'The theme has no valid "colors" (hex values like "#2e3440").': 'El tema no tiene "colors" válidos (valores hexadecimales como "#2e3440").',

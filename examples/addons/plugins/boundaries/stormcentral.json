@@ -3,14 +3,14 @@
   "name": "Map boundaries",
   "author": "Storm Central",
   "description": "US county and state lines over the radar.",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "layers": [
     {
       "type": "raster",
       "id": "counties",
       "name": "Counties",
       "tiles": [
-        "https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/uscounties/{z}/{x}/{y}.png"
+        "https://mesonet.agron.iastate.edu/c/tile.py/1.0.0/uscounties/{z}/{x}/{y}.png"
       ],
       "maxzoom": 12,
       "opacity": 0.6,
@@ -21,7 +21,7 @@
       "id": "states",
       "name": "States",
       "tiles": [
-        "https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/usstates/{z}/{x}/{y}.png"
+        "https://mesonet.agron.iastate.edu/c/tile.py/1.0.0/usstates/{z}/{x}/{y}.png"
       ],
       "maxzoom": 12,
       "opacity": 0.8,

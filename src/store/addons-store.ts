@@ -4,6 +4,7 @@ import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { FEATURED_PLUGINS } from "@/lib/addons/featured";
 import { parseAddon, type Addon, type PluginAddon, type ThemeAddon } from "@/lib/addons/manifest";
+import { changeWithNeeds, type Need } from "@/lib/needs";
 
 export interface InstalledPlugin extends PluginAddon {
   enabled: boolean;
@@ -67,6 +68,27 @@ export function withBundled(p: PluginAddon): PluginAddon {
   return bundled && newerVersion(bundled.version, p.version) ? { ...p, ...bundled } : p;
 }
 
+/** The layers a plugin shows when it's first added: the ones its author chose, or its first. */
+function shownAtFirst(layers: PluginAddon["layers"]): string[] {
+  const hidden = layers.filter((l) => !l.visible).map((l) => l.id);
+  return hidden.length < layers.length ? hidden : hidden.slice(1);
+}
+/** Fainter than this, a layer can't be made out on the map. */
+const SEEN_FROM = 0.3;
+
+const NOTHING_CHOSEN = (p: InstalledPlugin) => p.layers.every((l) => p.hidden.includes(l.id));
+
+/** A plugin on the maps shows something (lib/needs.ts): switched on with nothing chosen, or too faint to see, it gets that too. */
+const pluginNeeds = (p: InstalledPlugin): Need<InstalledPlugin>[] => [
+  { id: "layers", isOn: (x) => x.enabled, isMet: (x) => !NOTHING_CHOSEN(x), turnOn: { hidden: shownAtFirst(p.layers) }, stays: true },
+  { id: "opacity", isOn: (x) => x.enabled, isMet: (x) => x.opacity >= SEEN_FROM, turnOn: { opacity: SEEN_FROM }, stays: true },
+];
+const changePlugin = (p: InstalledPlugin, patch: Partial<InstalledPlugin>): InstalledPlugin => {
+  const next = changeWithNeeds(p, patch, pluginNeeds(p)).settings;
+  // The last layer taken off takes the plugin off: no switch says on while the maps show nothing of it.
+  return next.enabled && NOTHING_CHOSEN(next) ? { ...next, enabled: false } : next;
+};
+
 export const useAddonsStore = create<AddonsState>()(
   persist(
     (set, get) => ({
@@ -82,7 +104,7 @@ export const useAddonsStore = create<AddonsState>()(
           const prev = get().plugins.find((p) => p.id === a.id);
           const rest = get().plugins.filter((p) => p.id !== a.id);
           const ids = new Set(a.layers.map((l) => l.id));
-          const hidden = prev ? prev.hidden.filter((h) => ids.has(h)) : a.layers.filter((l) => !l.visible).map((l) => l.id);
+          const hidden = prev ? prev.hidden.filter((h) => ids.has(h)) : shownAtFirst(a.layers);
           set({ plugins: [...rest, { ...a, enabled: prev?.enabled ?? true, opacity: prev?.opacity ?? 1, hidden }].slice(-MAX_ADDONS) });
         }
       },
@@ -93,11 +115,11 @@ export const useAddonsStore = create<AddonsState>()(
           activeTheme: s.activeTheme === id ? null : s.activeTheme,
         })),
       setActiveTheme: (id) => set((s) => ({ activeTheme: id && s.themes.some((t) => t.id === id) ? id : null })),
-      setPlugin: (id, patch) => set((s) => ({ plugins: s.plugins.map((p) => (p.id === id ? { ...p, ...patch } : p)) })),
+      setPlugin: (id, patch) => set((s) => ({ plugins: s.plugins.map((p) => (p.id === id ? changePlugin(p, patch) : p)) })),
       setLayerVisible: (id, layerId, visible) =>
         set((s) => ({
           plugins: s.plugins.map((p) =>
-            p.id !== id ? p : { ...p, hidden: visible ? p.hidden.filter((h) => h !== layerId) : [...new Set([...p.hidden, layerId])] },
+            p.id !== id ? p : changePlugin(p, { hidden: visible ? p.hidden.filter((h) => h !== layerId) : [...new Set([...p.hidden, layerId])] }),
           ),
         })),
     }),
@@ -115,7 +137,8 @@ export const useAddonsStore = create<AddonsState>()(
           const pl = withBundled(saved);
           const ids = new Set(pl.layers.map((l) => l.id));
           const hidden = Array.isArray(stored.hidden) ? stored.hidden.filter((h): h is string => typeof h === "string" && ids.has(h)) : [];
-          return { ...pl, enabled: stored.enabled !== false, opacity: typeof stored.opacity === "number" ? Math.min(1, Math.max(0.1, stored.opacity)) : 1, hidden };
+          const nothing = pl.layers.every((l) => hidden.includes(l.id));
+          return { ...pl, enabled: stored.enabled !== false && !nothing, opacity: typeof stored.opacity === "number" ? Math.min(1, Math.max(0.1, stored.opacity)) : 1, hidden };
         });
         const activeTheme = typeof p.activeTheme === "string" && themes.some((t) => t.id === p.activeTheme) ? p.activeTheme : null;
         return { ...current, themes, plugins, activeTheme };
