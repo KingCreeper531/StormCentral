@@ -253,19 +253,23 @@ export function requestDecode(job: DecodeJob): void {
   evict();
 }
 
-/** Volumes that wait for a loop's first one: its key, and what to ask for then. */
-const queued = new Map<string, { job: DecodeJob; behind: string }>();
+/** Volumes that wait for a loop's first one: its key, what to ask for then, and all of the loop but the first. */
+const queued = new Map<string, { job: DecodeJob; behind: string; rest: readonly DecodeJob[] }>();
 
-/** The turn of those that waited for `first`, except the ones no pane shows anymore. When it turned out to have `nothing` to show, the newest of them goes first in its place. */
+/** The turn of those that waited for `first`, except the ones no pane shows anymore. When it turned out to have `nothing` to show, they wait for the newest of the rest, unless that's there already. */
 function letGo(first: string, nothing = false) {
   const next: DecodeJob[] = [];
-  for (const [key, { job, behind }] of queued) {
+  const loops = new Set<readonly DecodeJob[]>();
+  for (const [key, { job, behind, rest }] of queued) {
     if (behind !== first) continue;
     queued.delete(key);
-    if (held.has(key)) next.unshift(job);
+    if (!held.has(key)) continue;
+    next.unshift(job);
+    loops.add(rest);
   }
   if (!next.length) return;
-  requestLoop(next, next.length - 1, nothing);
+  if (nothing) for (const rest of loops) requestLoop(rest.filter((j) => held.has(jobKey(j))));
+  else requestLoop(next, next.length - 1, false);
   touch(first);
 }
 
@@ -291,7 +295,7 @@ function requestLoop(jobs: readonly DecodeJob[], first = jobs.length - 1, ahead 
   for (const other of [...others].reverse()) {
     const k = jobKey(other);
     queued.delete(k);
-    if (wait && !entries.has(k)) queued.set(k, { job: other, behind: key });
+    if (wait && !entries.has(k)) queued.set(k, { job: other, behind: key, rest: others });
     else requestDecode(other);
   }
   if (wait) setTimeout(() => letGo(key), room() ? HEAD_START_MS : FIRST_ALONE_MS);

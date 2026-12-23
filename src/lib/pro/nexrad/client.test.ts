@@ -242,6 +242,34 @@ describe("decoded frame cache", () => {
       release();
     });
 
+    it("lets no other go alone in its place when the picture before it is there already, or on its way", async () => {
+      const live = (url: string): DecodeJob => ({ kind: "l2chunks", urls: [url], moment: "REF", angle: 4, scale: "ref" });
+      const loop = (name: string) => ["1", "2", "3"].map((n) => l2(name + n, 4));
+      without.add("slow-none1").add("slow-none2");
+
+      // The finished scans are listed sooner than the one under way.
+      const before = holdDecodes([l2("there4", 4)]);
+      await settle();
+      askedNow();
+      const release = holdDecodes([...loop("slow-there"), l2("there4", 4), live("slow-none1")]);
+      expect(askedNow()).toEqual(["slow-none1"]);
+      slow.get("slow-none1")!();
+      await settle();
+      expect(askedNow()).toEqual(["slow-there3", "slow-there2", "slow-there1"]);
+
+      const under = holdDecodes([l2("slow-coming4", 4)]);
+      askedNow();
+      const releaseB = holdDecodes([...loop("coming"), l2("slow-coming4", 4), live("slow-none2")]);
+      expect(askedNow()).toEqual(["slow-none2"]);
+      slow.get("slow-none2")!();
+      await settle();
+      expect(askedNow()).toEqual([]);
+      slow.get("slow-coming4")!();
+      await settle();
+      expect(askedNow()).toEqual(["coming3", "coming2", "coming1"]);
+      for (const r of [before, release, under, releaseB]) r();
+    });
+
     it("asks for another one first when told to (the scan a stopped loop stands on)", async () => {
       const release = holdDecodes(["s1", "slow-s2", "s3", "s4"].map((u) => l2(u)), 1);
       await settle();
