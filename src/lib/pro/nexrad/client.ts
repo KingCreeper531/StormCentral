@@ -8,7 +8,7 @@
 import type { DecodedScaleId, ValueScale } from "../scales";
 import type { TdsMark } from "./derive";
 import type { Moment } from "./level2";
-import { deriveKey, type DecodeRequest, type DecodeResponse, type DeriveSpec, type TrailResponse, type VolumeResponse } from "./protocol";
+import { deriveKey, type DecodeRequest, type DecodeResponse, type CutPart, type DeriveSpec, type PartsResponse, type TrailResponse, type VolumeResponse } from "./protocol";
 import { azimuthIndex, levelAt, type Sweep } from "./sweep";
 
 export interface DecodedFrame {
@@ -106,7 +106,7 @@ export function decodedFrame(job: DecodeJob): DecodedFrame | null {
 let pool: Worker[] | null = null;
 let rr = 0;
 let nextId = 1;
-const waiting = new Map<number, (r: DecodeResponse | VolumeResponse | TrailResponse) => void>();
+const waiting = new Map<number, (r: DecodeResponse | VolumeResponse | TrailResponse | PartsResponse) => void>();
 
 let rest: ReturnType<typeof setTimeout> | undefined;
 
@@ -142,7 +142,7 @@ function workers(): Worker[] {
   pool = Array.from({ length: size }, () => {
     // A classic worker: Turbopack's worker bootstrap loads its chunks with importScripts.
     const w = new Worker(new URL("./decode.worker.ts", import.meta.url));
-    w.onmessage = (e: MessageEvent<DecodeResponse | VolumeResponse | TrailResponse>) => {
+    w.onmessage = (e: MessageEvent<DecodeResponse | VolumeResponse | TrailResponse | PartsResponse>) => {
       waiting.get(e.data.id)?.(e.data);
       waiting.delete(e.data.id);
     };
@@ -324,6 +324,18 @@ export function maxTrailSweeps(id: string, sweeps: Sweep[], signed: boolean, sca
   trails.set(id, p);
   while (trails.size > MAX_TRAILS) trails.delete(trails.keys().next().value!);
   return p;
+}
+
+// ── Several parts of one cut (radar layers) ─────────────────────────────────
+
+/** A volume's file, or the chunks of one that's still being scanned. */
+export type VolumeFiles = { url: string } | { urls: string[] };
+
+/** Several parts of the cut at `angle`. Nothing is kept here: they belong to whoever asked. */
+export function decodeParts(files: VolumeFiles, angle: number, parts: CutPart[], site?: { lat: number; lon: number }): Promise<PartsResponse> {
+  const live = "urls" in files;
+  const urls = live ? files.urls : [files.url];
+  return post<PartsResponse>({ id: nextId++, kind: "l2parts", urls, live, angle, parts, site }, urls[0]);
 }
 
 // ── Whole volumes (the 3D view) ─────────────────────────────────────────────

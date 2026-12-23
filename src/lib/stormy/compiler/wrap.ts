@@ -16,7 +16,7 @@ function base64(bytes: Uint8Array): string {
   return btoa(s);
 }
 
-export const shapesOf = (c: Compiled) =>
+export const shapesOf = (c: Pick<Compiled, "signatures">) =>
   Object.fromEntries(c.signatures.map((s) => [s.name, { params: s.params.map(({ name, shape, num, out }) => ({ name, shape, num, out })), returns: s.returns.map((r) => r.num) }]));
 
 function declare(s: Signature): string {

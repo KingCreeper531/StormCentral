@@ -16,7 +16,7 @@ import { dealiasSweep } from "./dealias";
 import type { Moment } from "./level2";
 import { nrotField, nrotSweep } from "./nrot";
 import { cloneSweep, encodeSweep, gateValues, resample, valuesOn } from "./polar";
-import { deriveKey, type DeriveSpec } from "./protocol";
+import { deriveKey, type CutPart, type CutParts, type DeriveSpec } from "./protocol";
 import { stormRelative } from "./srv";
 import type { Sweep } from "./sweep";
 import { findTds, ptdsField, type TdsArea } from "./tds";
@@ -189,4 +189,27 @@ export async function deriveLevel2(volume: RadarVolume, name: string, angle: num
     }
   }
   return { ...r, sweep: r.sweep && cloneSweep(r.sweep), marks: r.marks?.map((m) => ({ ...m, tilts: [...m.tilts] })) };
+}
+
+/** Several parts of the cut at `angle`, for a radar layer. They're the caller's to move to another thread. */
+export function cutParts(volume: RadarVolume, angle: number, parts: readonly CutPart[], site?: Site): Promise<{ cut: CutParts | null; cuts: number[]; complete: boolean }> {
+  return volume.use(async () => {
+    const c = cacheOf(volume);
+    const ref = await moment(volume, c, "REF", angle, site);
+    if (!ref.sweep) return { cut: null, cuts: ref.cuts, complete: ref.complete };
+    const cut: CutParts = { REF: cloneSweep(ref.sweep) };
+    let complete = ref.complete;
+    const take = async (m: "VEL" | "RHO" | "ZDR") => {
+      const p = await moment(volume, c, m, angle, site, m === "VEL");
+      // It can still come in a volume that's being scanned, until the antenna has moved on to a higher tilt.
+      if (!p.sweep) return void (complete &&= p.cuts.some((a) => a > angle + 0.25));
+      complete &&= p.complete;
+      cut[m] = cloneSweep(p.sweep);
+    };
+    if (parts.includes("VEL") || parts.includes("ROT")) await take("VEL");
+    if (parts.includes("ROT") && cut.VEL) cut.ROT = (await nrotAt(volume, c, angle, site))!.values.slice();
+    if (parts.includes("RHO")) await take("RHO");
+    if (parts.includes("ZDR")) await take("ZDR");
+    return { cut, cuts: ref.cuts, complete };
+  });
 }

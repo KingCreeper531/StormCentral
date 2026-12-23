@@ -19,7 +19,7 @@ export type Grid = Pick<Sweep, "lat" | "lon" | "heightM" | "time" | "elevation" 
 export const BLOCK = 1 << 15;
 
 /** What each level is worth times `k` (NaN: no data or a special level such as range folded). */
-function worth(s: Sweep, k: number): Float32Array {
+export function worth(s: Pick<Sweep, "table" | "special">, k = 1): Float32Array {
   const lut = Float32Array.from(s.table, (v) => v * k);
   for (const sp of s.special) if (sp.level < lut.length) lut[sp.level] = NaN;
   return lut;
@@ -59,7 +59,8 @@ export function alignTo(src: Grid, dst: Grid): { radial: Int32Array; gate: Int32
   return { radial, gate };
 }
 
-const sameGates = (a: Grid, b: Grid) => a.nRadials === b.nRadials && a.nGates === b.nGates && a.firstGateKm === b.firstGateKm && a.gateKm === b.gateKm && a.azStart.every((x, i) => x === b.azStart[i]);
+/** Whether two sweeps have their gates in the same places. */
+export const sameGates = (a: Grid, b: Grid) => a.nRadials === b.nRadials && a.nGates === b.nGates && a.firstGateKm === b.firstGateKm && a.gateKm === b.gateKm && a.azStart.every((x, i) => x === b.azStart[i]);
 
 /** The gates that have one under them, when those follow each other without a jump (both sweeps have the same spacing). */
 function stretch(gate: Int32Array): { from: number; to: number; shift: number } | null {

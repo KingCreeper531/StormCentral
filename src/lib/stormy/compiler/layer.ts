@@ -60,6 +60,8 @@ export interface ReadLayer {
   nameSpan: Span;
   tree: LayerTree;
   rules: Rule[];
+  /** Its own functions, values and units. */
+  items: Item[];
 }
 
 /** The message of a layer that was stopped because it took too long. */
@@ -143,7 +145,7 @@ function read(source: string, o: Pick<LayerOptions, "colors" | "colorHint" | "ru
     }
   }
   if (rules.length && rules.every((r) => r.color === "none") && !errors.length) err("This layer paints nothing.", rules[0]!, "Give it a color, like `color pink where rain > 50 dBZ`.");
-  return { items, layer: { name: tree.name?.text.trim() ?? "", nameSpan: tree.name ?? NOWHERE, tree, rules } };
+  return { items, layer: { name: tree.name?.text.trim() ?? "", nameSpan: tree.name ?? NOWHERE, tree, rules, items } };
 }
 
 const stop = (errors: StormyError[], source: string) => {
