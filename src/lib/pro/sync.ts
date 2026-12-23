@@ -75,6 +75,16 @@ export function setTimeline(sync: ProSync, times: number[]) {
   sync.setState({ timeline: times, index: keep >= 0 ? keep : Math.max(0, times.length - 1) });
 }
 
+/**
+ * The frame a pane should load first: the newest, or beside a stopped loop
+ * the one for the moment it stands on. Any other would show another moment
+ * next to it until that one is there. (The lead pane sets the loop's times
+ * itself: a new product there starts at the newest.)
+ */
+export function firstFrame(times: readonly number[], s: Pick<SyncState, "timeline" | "index" | "playing">, lead: boolean): number {
+  return lead || s.playing ? times.length - 1 : frameAt(times, syncTime(s));
+}
+
 /** Same-moment check for two camera states (avoids echo loops and redundant jumps). */
 export function sameCamera(a: Pick<Camera, "lng" | "lat" | "zoom">, b: Pick<Camera, "lng" | "lat" | "zoom">): boolean {
   return Math.abs(a.lng - b.lng) < 1e-7 && Math.abs(a.lat - b.lat) < 1e-7 && Math.abs(a.zoom - b.zoom) < 1e-5;
