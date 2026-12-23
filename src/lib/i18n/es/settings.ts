@@ -81,10 +81,12 @@ export const SETTINGS: Record<string, string> = {
     "Siguiendo {place}: {zone}. Activa Mi ubicación para usar la zona en la que estás.",
   Location: "Ubicación",
   "Follow me as I move": "Seguirme mientras me muevo",
-  "With My location on, the forecast, warnings and town name update as you travel, about every 2 km.":
-    "Con Mi ubicación activada, el pronóstico, los avisos y el nombre de la localidad se actualizan mientras viajas, cada 2 km aproximadamente.",
-  "Works when My location is selected: tap the search bar and choose Use my current location.":
-    "Funciona cuando Mi ubicación está seleccionada: toca la barra de búsqueda y elige Usar mi ubicación actual.",
+  "With My location on, the forecast, warnings and town name update as you travel, about every {distance}.":
+    "Con Mi ubicación activada, el pronóstico, los avisos y el nombre de la localidad se actualizan mientras viajas, cada {distance} aproximadamente.",
+  "Finding where you are": "Buscando dónde estás",
+  "Waiting for My location: {place} is selected now.": "En espera de Mi ubicación: ahora está seleccionado {place}.",
+  "A link or bookmark to one of the app's pages opens that page.": "Un enlace o marcador a una de las páginas de la app abre esa página.",
+  "Settings are saved on this device and synced with your account.": "Los ajustes se guardan en este dispositivo y se sincronizan con tu cuenta.",
   "Search radius": "Radio de búsqueda",
   "How far to look for warnings, spotter reports and river gauges": "Hasta qué distancia buscar avisos, reportes de observadores y medidores de ríos",
   "River gauges stop at {distance}.": "Los medidores de ríos llegan hasta {distance}.",

@@ -10,6 +10,17 @@ const { DEFAULT_RADAR, useAppStore } = await import("./app-store");
 const radar = () => useAppStore.getState().radar;
 const set = (r: Parameters<ReturnType<typeof useAppStore.getState>["setRadar"]>[0]) => useAppStore.getState().setRadar(r);
 
+describe("a link to the Pro workspace", () => {
+  it("opens the radar and remembers why while Professional mode is off", () => {
+    useAppStore.setState({ mode: "daily", professional: false, proAsked: false });
+    useAppStore.getState().setMode("professional");
+    expect(useAppStore.getState()).toMatchObject({ mode: "severe", proAsked: true });
+    useAppStore.getState().setProfessional(true);
+    useAppStore.getState().setMode("professional");
+    expect(useAppStore.getState()).toMatchObject({ mode: "professional", proAsked: false });
+  });
+});
+
 describe("radar settings that need another one", () => {
   beforeEach(() => useAppStore.setState({ radar: DEFAULT_RADAR }));
 

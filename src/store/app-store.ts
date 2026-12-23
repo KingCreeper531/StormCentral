@@ -172,6 +172,8 @@ export interface AppState {
   archiveAt: number | null;
   setArchiveAt: (t: number | null) => void;
   setPaletteOpen: (open: boolean) => void;
+  /** The Pro workspace was asked for (a link) while Professional mode is off, so the radar opened. Not saved. */
+  proAsked: boolean;
 }
 
 /** The modes that can look back at the radar archive. */
@@ -291,6 +293,7 @@ export const useAppStore = create<AppState>()(
       professional: false,
       composerOpen: false,
       paletteOpen: false,
+      proAsked: false,
       archiveAt: null,
       setArchiveAt: (archiveAt) => set({ archiveAt }),
       setMode: (to) => {
@@ -299,6 +302,7 @@ export const useAppStore = create<AppState>()(
         const mode = to === "professional" && !get().professional ? "severe" : to;
         // The radar archive belongs to the radar screens: elsewhere its old warnings would show over live radar.
         if (cur !== mode) set({ mode, previousMode: cur, ...(MODES_WITH_ARCHIVE.has(mode) ? {} : { archiveAt: null }) });
+        if (get().proAsked !== (to !== mode)) set({ proAsked: to !== mode });
       },
       setLocation: (location) => set({ location }),
       setUnits: (u) =>
