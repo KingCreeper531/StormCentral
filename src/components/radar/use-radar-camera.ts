@@ -17,6 +17,12 @@ const apart = (a: Partial<Padding>, b: Padding) => Math.max(...(["top", "right",
 const A_LINE_OF_TEXT = 24;
 export const worthMoving = (now: Partial<Padding>, wanted: Padding) => apart(now, wanted) > A_LINE_OF_TEXT;
 
+/**
+ * The padding a map goes to that shows no view of ours. `bar` px of the top are a phone's alerts, which come and go by
+ * themselves: they lie over the map's edge and don't push the place down.
+ */
+export const besideBar = (now: Partial<Padding>, wanted: Padding, bar: number): Padding => ({ ...wanted, top: Math.min(wanted.top, Math.max(now.top ?? 0, wanted.top - bar)) });
+
 /** Shrink padding pairs that would leave less than ~35% of the map (min 160 px) to frame things in. */
 export function clampPadding(p: Padding, w: number, h: number): Padding {
   const fit = (a: number, b: number, size: number): [number, number] => {
@@ -45,8 +51,9 @@ function boundsOf(g: PolygonalGeometry): Bounds {
  * The map's camera: its padding follows what covers the map, so centring and framing use the part people can see;
  * and `showPoint`/`showArea` frame what was picked in a list. While `framed`, the map shows a view of
  * use-warning-frame's, which has its own padding: when the layout changes, that view is fitted again (`reframe`).
+ * `bar`: how much of the top padding is the phone's alerts.
  */
-export function useRadarCamera(map: MlMap | null, padding: Padding, framed: boolean, reframe: () => void) {
+export function useRadarCamera(map: MlMap | null, padding: Padding, framed: boolean, reframe: () => void, bar = 0) {
   /** A request to frame bounds, not from further away than now if `near`; `n` makes repeat requests for the same bounds distinct. */
   const [request, setRequest] = useState<{ bounds: Bounds; near: boolean; n: number } | null>(null);
   const done = useRef(0);
@@ -85,7 +92,10 @@ export function useRadarCamera(map: MlMap | null, padding: Padding, framed: bool
           if (worthMoving(map.getPadding(), padding)) reframeRef.current();
         } else if (opening) {
           if (apart(map.getPadding(), pad) > 0) map.jumpTo({ padding: pad });
-        } else if (worthMoving(map.getPadding(), pad)) map.easeTo({ padding: pad, duration: 250 });
+        } else {
+          const to = besideBar(map.getPadding(), pad, bar);
+          if (worthMoving(map.getPadding(), to)) map.easeTo({ padding: to, duration: 250 });
+        }
       };
       // A glide on its way (to the warning, to another place) carries its own padding: it isn't cut short.
       if (map.isMoving()) map.once("moveend", (waiting = () => requestAnimationFrame(follow)));
@@ -95,7 +105,7 @@ export function useRadarCamera(map: MlMap | null, padding: Padding, framed: bool
       cancelAnimationFrame(id);
       if (waiting) map.off("moveend", waiting);
     };
-  }, [map, padding, request, framed]);
+  }, [map, padding, request, framed, bar]);
 
   const show = useCallback((bounds: Bounds, near = false) => setRequest((r) => ({ bounds, near, n: (r?.n ?? 0) + 1 })), []);
   /** Centres the map on a point with `d` degrees to each side in view; `near`: closer in already, it stays that close. */
