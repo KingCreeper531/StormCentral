@@ -28,6 +28,7 @@ npm run dev                  # http://localhost:3000
 
 Without a database setting, accounts and spotter reports use a local SQLite file in `data/`. A host without a writable disk needs `DATABASE_URL` to point at a libSQL (Turso) database.
 
+- Documents and comments here are for people who use or change the code. Notes about running the project's own site, channel, servers or store listings don't belong in this repository.
 - How it fits together: [ARCHITECTURE.md](ARCHITECTURE.md). Design system: [docs/DESIGN.md](docs/DESIGN.md).
 - YouTube Shorts and Radar School: [shorts/README.md](shorts/README.md).
 - Weather stories (Claude Haiku writes the day's news from official data): [stories/README.md](stories/README.md).
