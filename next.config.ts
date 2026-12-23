@@ -75,6 +75,35 @@ const csp = [
   "object-src 'none'",
 ].join("; ");
 
+/**
+ * The app's page is the same file for everyone until the next update. Cloudflare keeps it for a minute (with the
+ * page's cache rule, vps/setup.sh) and may show the old one for five more while it fetches the new one; the old one's
+ * files stay available for longer than that (vps/app-deploy.sh). Browsers always ask.
+ *
+ * No longer than that, and never in place of an error: a copy looks like a server that is up. While it's shown, neither
+ * the page that says the server isn't answering (public/sw.js) nor the Android app's switch to the backup (its
+ * offline.html) can come up.
+ *
+ * A request with the `rsc` header isn't for the page but for its data, and is sent on to another address. Kept as the
+ * page, that answer would break it for everyone, so it's marked private and the cache rule leaves it out.
+ * Errors lose the header that lets Cloudflare keep them (src/lib/server/edge-errors.ts).
+ */
+const PAGE = [
+  {
+    source: "/",
+    missing: [{ type: "header" as const, key: "rsc" }],
+    headers: [
+      { key: "Cache-Control", value: "public, max-age=0, must-revalidate" },
+      { key: "Cloudflare-CDN-Cache-Control", value: "public, max-age=60, stale-while-revalidate=300, stale-if-error=0" },
+    ],
+  },
+  {
+    source: "/",
+    has: [{ type: "header" as const, key: "rsc" }],
+    headers: [{ key: "Cache-Control", value: "private, max-age=0, must-revalidate" }],
+  },
+];
+
 async function headers() {
   return [
     {
@@ -103,6 +132,7 @@ async function headers() {
         { key: "Service-Worker-Allowed", value: "/" },
       ],
     },
+    ...PAGE,
   ];
 }
 

@@ -1,0 +1,122 @@
+import { execFileSync, spawnSync } from "node:child_process";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
+import { tmpdir, userInfo } from "node:os";
+import path from "node:path";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
+/**
+ * vps/app-deploy.sh, run for real with its folders in a temporary one: a small git repository stands in for main, and
+ * what needs a server (npm, the build, systemd, the health check) is a few lines of shell. It only runs on Linux.
+ */
+const dir = mkdtempSync(path.join(tmpdir(), "app-deploy-"));
+const [app, repo, bin] = ["app", "repo", "bin"].map((d) => path.join(dir, d)) as [string, string, string];
+const env = { ...process.env, PATH: `${bin}:${process.env.PATH}`, STORMCENTRAL_REPO: repo, APP: app };
+
+const git = (...args: string[]) => execFileSync("git", ["-C", repo, "-c", "user.name=t", "-c", "user.email=t@example.test", "-c", "commit.gpgsign=false", ...args], { encoding: "utf8" }).trim();
+/** A new commit on main. `extra` names a file: "broken" doesn't build, "sick" doesn't come up. */
+function commit(version: string, extra?: "broken" | "sick") {
+  for (const f of ["broken", "sick"]) rmSync(path.join(repo, f), { force: true });
+  writeFileSync(path.join(repo, "version"), version);
+  if (extra) writeFileSync(path.join(repo, extra), "");
+  git("add", "-A");
+  git("commit", "-qm", version);
+  return git("rev-parse", "HEAD");
+}
+const deploy = (...args: string[]) => spawnSync("bash", [path.join(dir, "deploy.sh"), ...args], { env, encoding: "utf8" });
+const running = () => path.basename(realpathSync(path.join(app, "current")));
+/** The versions whose files a release (or the kept folder of one) has. */
+const filesOf = (folder: string) =>
+  readdirSync(path.join(folder, "chunks"))
+    .filter((f) => f !== "shared.js")
+    .map((f) => f.replace(".js", ""))
+    .sort();
+const served = (sha = running()) => filesOf(path.join(app, "releases", sha, ".next/static"));
+const daysAgo = (sha: string, days: number) => {
+  const at = Date.now() / 1000 - days * 86_400;
+  utimesSync(path.join(app, "static", sha), at, at);
+};
+
+describe.skipIf(process.platform !== "linux")("vps/app-deploy.sh keeps every version's files for three days", () => {
+  const sha: Record<string, string> = {};
+
+  beforeAll(() => {
+    for (const d of [repo, bin]) mkdirSync(d);
+    writeFileSync(path.join(dir, "app.env"), "");
+    let script = readFileSync(path.resolve(import.meta.dirname, "../vps/app-deploy.sh"), "utf8");
+    for (const [from, to] of [
+      ["APP=/opt/stormcentral/app", `APP=${app}`],
+      ["SVC_USER=stormcentral", `SVC_USER=${userInfo().username}`],
+      ["ENV_FILE=/etc/stormcentral/app.env", `ENV_FILE=${dir}/app.env`],
+      ["/run/stormcentral-app-deploy.lock", `${dir}/lock`],
+    ] as const) {
+      expect(script).toContain(from);
+      script = script.replace(from, to);
+    }
+    writeFileSync(path.join(dir, "deploy.sh"), script);
+    const stubs = {
+      runuser: 'shift 3; exec "$@"',
+      npm: "exit 0",
+      npx: 'if [ -f broken ]; then exit 1; fi; mkdir -p .next/static/chunks; echo same > .next/static/chunks/shared.js; cat version > ".next/static/chunks/$(cat version).js"',
+      systemctl: "exit 0",
+      journalctl: "exit 0",
+      sleep: "exit 0",
+      curl: 'if [ ! -f "$APP/current/sick" ]; then echo \'{"ok":true}\'; fi',
+    };
+    for (const [name, body] of Object.entries(stubs)) {
+      writeFileSync(path.join(bin, name), `#!/bin/bash\n${body}\n`);
+      chmodSync(path.join(bin, name), 0o755);
+    }
+    git("init", "-q", "-b", "main");
+  });
+  afterAll(() => rmSync(dir, { recursive: true, force: true }));
+
+  it("takes in the version an older script left running", () => {
+    sha.v1 = commit("v1");
+    expect(deploy().status).toBe(0);
+    rmSync(path.join(app, "static"), { recursive: true });
+    rmSync(path.join(app, "releases", sha.v1, ".kept"));
+
+    sha.v2 = commit("v2");
+    expect(deploy().status).toBe(0);
+    expect(running()).toBe(sha.v2);
+    expect(served()).toEqual(["v1", "v2"]);
+    // Only its own are kept as its own, or they would never go; and they are the same files, not copies.
+    expect(filesOf(path.join(app, "static", sha.v2))).toEqual(["v2"]);
+    expect(statSync(path.join(app, "static", sha.v1, "chunks/v1.js")).ino).toBe(statSync(path.join(app, "releases", sha.v2, ".next/static/chunks/v1.js")).ino);
+  });
+
+  it("changes nothing with --force or after a build that failed", () => {
+    expect(deploy("--force").status).toBe(0);
+    expect(served()).toEqual(["v1", "v2"]);
+    const broken = commit("v3", "broken");
+    expect(deploy().status).toBe(1);
+    expect(running()).toBe(sha.v2);
+    expect(served()).toEqual(["v1", "v2"]);
+    expect(existsSync(path.join(app, "static", broken))).toBe(false);
+  });
+
+  it("has the files of a version that didn't come up after going back", () => {
+    commit("v4", "sick");
+    expect(deploy().status).toBe(1);
+    expect(running()).toBe(sha.v2);
+    expect(served()).toEqual(["v1", "v2", "v4"]);
+  });
+
+  it("gives the older versions the new one's files, for going back by hand", () => {
+    sha.v5 = commit("v5");
+    expect(deploy().status).toBe(0);
+    expect(served()).toEqual(["v1", "v2", "v4", "v5"]);
+    expect(served(sha.v2)).toEqual(["v1", "v2", "v4", "v5"]);
+  });
+
+  it("lets a version's files go three days after it was replaced", () => {
+    // v1 was replaced four days ago; v5 has been running for four days and is replaced now.
+    daysAgo(sha.v1!, 4);
+    daysAgo(sha.v5!, 4);
+    commit("v6");
+    expect(deploy().status).toBe(0);
+    expect(served()).not.toContain("v1");
+    expect(served()).toEqual(expect.arrayContaining(["v5", "v6"]));
+    expect(existsSync(path.join(app, "static", sha.v1!))).toBe(false);
+  });
+});

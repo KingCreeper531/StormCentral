@@ -521,16 +521,32 @@ if [ -n "$WATCH_DOMAIN" ]; then
   # "Full" SSL: Cloudflare encrypts to both the app server (Caddy's own certificate) and the backup.
   cfapi -X PATCH "$CF/zones/$ZONE_ID/settings/ssl" --data '{"value":"full"}' | jq -e .success >/dev/null ||
     warn "Couldn't set the zone's SSL mode to Full (token without Zone Settings Edit?). The app server and the backup need it."
-  # Cache the app's feeds at Cloudflare as the app's Cache-Control headers say (private and no-store responses aren't).
-  desc="Storm Central: cache the app's feeds"
+  # Cache the app's feeds at Cloudflare as the app's own headers say (private and no-store responses aren't), and its
+  # page. Requests with an rsc header ask for the page's data instead and stay out of it (Cloudflare writes the names in
+  # this map in lowercase, however they were sent). The page's rule is left out:
+  #  - until the app server sends the header for it (next.config.ts): without that one, Next.js's own would have
+  #    Cloudflare keep the page for a year;
+  #  - while the zone's Always Online is on: Cloudflare then ignores how long the old page may be shown, and people would
+  #    get it for as long as the app server is down instead of the page that says so (public/sw.js).
+  feeds_rule="Storm Central: cache the app's feeds" page_rule="Storm Central: cache the app's page" page_ready=false
+  if ! curl -skI -m 20 --resolve "$WATCH_DOMAIN:443:$WATCH_IP" "https://$WATCH_DOMAIN/" | grep -qi '^cloudflare-cdn-cache-control: public'; then
+    warn "The app on $WATCH_IP doesn't say yet how long Cloudflare may keep its page, so the page's cache rule is left out. Running this again after the app's next update adds it."
+  elif [ "$(cfapi "$CF/zones/$ZONE_ID/settings/always_online" | jq -r '.result.value // ""')" = on ]; then
+    warn "Always Online is on for $ZONE_NAME, which would hide that the app server is down, so the page's cache rule is left out. Running this again with it off adds it."
+  else
+    page_ready=true
+  fi
   rules=$(cfapi "$CF/zones/$ZONE_ID/rulesets/phases/http_request_cache_settings/entrypoint" | jq -c '[.result.rules[]? | {expression, action, action_parameters, description, enabled}]' 2>/dev/null)
   [ -n "$rules" ] || rules='[]'
-  rule=$(jq -nc --arg d "$desc" --arg h "$WATCH_DOMAIN" '{description: $d, enabled: true, action: "set_cache_settings",
-    expression: ("(http.host eq \"" + $h + "\" and starts_with(http.request.uri.path, \"/api/\"))"),
-    action_parameters: {cache: true, edge_ttl: {mode: "bypass_by_default"}, browser_ttl: {mode: "respect_origin"}}}')
-  body=$(jq -nc --argjson r "$rules" --argjson n "$rule" --arg d "$desc" '{rules: ([$r[] | select(.description != $d)] + [$n])}')
+  body=$(jq -nc --argjson r "$rules" --arg feeds "$feeds_rule" --arg page "$page_rule" --arg h "$WATCH_DOMAIN" --argjson ready "$page_ready" '
+    def rule($name; $where): {description: $name, enabled: true, action: "set_cache_settings",
+      expression: ("(http.host eq \"" + $h + "\" and " + $where + ")"),
+      action_parameters: {cache: true, edge_ttl: {mode: "bypass_by_default"}, browser_ttl: {mode: "respect_origin"}}};
+    {rules: ([$r[] | select(.description != $feeds and .description != $page)]
+      + [rule($feeds; "starts_with(http.request.uri.path, \"/api/\")")]
+      + if $ready then [rule($page; "http.request.uri.path eq \"/\" and not has_key(http.request.headers, \"rsc\")")] else [] end)}')
   cfapi -X PUT "$CF/zones/$ZONE_ID/rulesets/phases/http_request_cache_settings/entrypoint" --data "$body" | jq -e .success >/dev/null ||
-    warn "Couldn't add the cache rule (token without Cache Rules Edit?). The app works without it, just with more load on the server."
+    warn "Couldn't add the cache rules (token without Cache Rules Edit?). The app works without them, just slower and with more load on the server."
 
   umask 077
   cat >"$CONF/failover.env" <<EOF

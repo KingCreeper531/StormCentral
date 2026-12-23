@@ -1,0 +1,56 @@
+import { spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+
+/** The part of vps/setup.sh that writes Cloudflare's cache rules, run for real; the app server and Cloudflare are a few lines of shell. */
+const setup = readFileSync(path.resolve(import.meta.dirname, "../vps/setup.sh"), "utf8");
+const part = setup.slice(setup.indexOf("  # Cache the app's feeds at Cloudflare"), setup.indexOf('\n  umask 077\n  cat >"$CONF/failover.env"'));
+
+const PAGE_HEADER = "cloudflare-cdn-cache-control: public, max-age=60";
+const [FEEDS, PAGE] = ["Storm Central: cache the app's feeds", "Storm Central: cache the app's page"];
+const theirs = { expression: '(http.host eq "x.test")', action: "set_cache_settings", action_parameters: { cache: false }, description: "Somebody else's", enabled: false };
+
+function run({ header = PAGE_HEADER, alwaysOnline = "off", rules = [] as { description: string }[] } = {}) {
+  const script = `set -euo pipefail
+CF=x ZONE_ID=z ZONE_NAME=app.test WATCH_DOMAIN=www.app.test WATCH_IP=192.0.2.1
+warn() { echo "$*" >&2; }
+curl() { printf 'HTTP/2 200\\r\\n%s\\r\\n' "$HEADER"; }
+cfapi() {
+  case "$*" in
+    *always_online) echo "$ALWAYS_ONLINE" ;;
+    -X*) printf '%s' "$5" >&3; echo '{"success":true}' ;;
+    *) echo "$RULES" ;;
+  esac
+}
+${part}`;
+  const env = { ...process.env, HEADER: header, ALWAYS_ONLINE: JSON.stringify({ result: { value: alwaysOnline } }), RULES: JSON.stringify({ result: { rules } }) };
+  // What it sends to Cloudflare comes out on a pipe of its own.
+  const { output, stderr, status } = spawnSync("bash", ["-c", script], { env, encoding: "utf8", stdio: ["ignore", "pipe", "pipe", "pipe"] });
+  expect(status, stderr).toBe(0);
+  return { rules: (JSON.parse(output[3]!) as { rules: { description: string; expression: string }[] }).rules, said: stderr };
+}
+
+describe.skipIf(process.platform !== "linux")("vps/setup.sh's cache rules", () => {
+  it("are one for the feeds and one for the page, beside the zone's own", () => {
+    const first = run({ rules: [theirs] });
+    expect(first.rules.map((r) => r.description)).toEqual([theirs.description, FEEDS, PAGE]);
+    expect(first.rules[0]).toEqual(theirs);
+    expect(first.rules[2]!.expression).toBe('(http.host eq "www.app.test" and http.request.uri.path eq "/" and not has_key(http.request.headers, "rsc"))');
+    expect(first.said).toBe("");
+    // Run again, they are replaced, not added twice.
+    expect(run({ rules: first.rules }).rules).toEqual(first.rules);
+  });
+
+  it("leave the page out until the app says how long it may be kept, and take its rule away again", () => {
+    const { rules, said } = run({ header: "cache-control: s-maxage=31536000", rules: [{ description: PAGE }] });
+    expect(rules.map((r) => r.description)).toEqual([FEEDS]);
+    expect(said).toContain("doesn't say yet");
+  });
+
+  it("leave the page out while Always Online would hide that the server is down", () => {
+    const { rules, said } = run({ alwaysOnline: "on" });
+    expect(rules.map((r) => r.description)).toEqual([FEEDS]);
+    expect(said).toContain("Always Online");
+  });
+});
