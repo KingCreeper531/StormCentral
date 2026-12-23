@@ -11,6 +11,7 @@ import { SPEEDS, type Speed } from "@/lib/radar/playback";
 import { frameAt, layoutBar, placeLabels, warningSpan, xOf, type AxisLabel, type BarPartKind, type TimeBar } from "@/lib/radar/time-bar";
 import { cn } from "@/lib/utils";
 import { clockIn, fmtIn } from "@/lib/weather/view";
+import { useOwnMap } from "@/store/own-map-store";
 import { MarkGlyph } from "../map/layers/mark-icons";
 import { onRovingKey } from "../ui/roving";
 import { useLoop } from "./loop-context";
@@ -448,7 +449,9 @@ const GHOST =
 export function PhoneTimeBar({ speed, onSpeed, now, timeZone, arrivals, warning, archived, source, scale, tools, row = false }: TimeBarProps & { source?: string; /** The colour scale: a strip above, or inside the row. */ scale: React.ReactNode; /** The Key and Tools buttons. */ tools: { key: React.ReactNode; menu: React.ReactNode }; row?: boolean }) {
   const t = useT();
   const { loop } = useLoop();
-  const from = source ?? loop.sourceLabel;
+  // While our own map is up, the line on the map says whose it is.
+  const ours = useOwnMap((s) => s.state === "shown");
+  const from = ours ? null : (source ?? loop.sourceLabel);
   const time = (
     <p className={cn("min-w-[calc(80*var(--u))] flex-1 text-[calc(13*var(--u))] leading-[calc(17*var(--u))] text-ink-2 tabular", row && "w-auto min-w-[calc(128*var(--u))] flex-none")}>
       <FrameTime loop={loop} timeZone={timeZone} className="block truncate text-[calc(18.5*var(--u))] leading-[calc(22*var(--u))] font-bold tracking-[-0.01em]" />

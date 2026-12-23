@@ -23,6 +23,7 @@ import { BuoysLayer } from "../map/layers/buoys-layer";
 import { ChasersLayer } from "../map/layers/chasers-layer";
 import { GisLayers } from "../map/layers/gis-layers";
 import { IntlRadarLayers } from "../map/layers/intl-radar-layer";
+import { JoinedRadarLayer } from "../map/layers/joined-radar-layer";
 import { LightningLayer } from "../map/layers/lightning-layer";
 import { ModelFieldLayer } from "../map/layers/model-field-layer";
 import { OutlookLayer } from "../map/layers/outlook-layer";
@@ -46,6 +47,7 @@ import { WebcamsLayer } from "../map/layers/webcams-layer";
 import { MapView } from "../map/map-view";
 import { MeasureTool } from "../map/measure-tool";
 import { useLoop } from "./loop-context";
+import { useJoinedStatus } from "./own-map";
 import type { Selection, SelectionKind } from "./radar-selection";
 import { LSR_HOURS, type RadarData } from "./use-radar-data";
 
@@ -59,9 +61,10 @@ function LoopSatellite({ data }: { data: RadarData }) {
   return band === "off" ? null : <SatelliteLayer band={band} times={sat.times} current={sat.current} onImage={setSatImage} />;
 }
 
-function LoopRadar({ data }: { data: RadarData }) {
+function LoopRadar({ data, broadcasting }: { data: RadarData; broadcasting: boolean }) {
   const { loop } = useLoop();
-  const { radar, product, layers, bbox } = data;
+  const { radar, product, layers, bbox, archived } = data;
+  const { onPictures, onScans } = useJoinedStatus(loop.onStatus);
   const { frames, index } = loop.drawn;
   // Other countries' radar is matched to the loop's observed scans (forecast frames get none).
   const loopTimes = useMemo(() => frames.map((f) => (f.forecast ? Number.NaN : f.time)), [frames]);
@@ -75,8 +78,10 @@ function LoopRadar({ data }: { data: RadarData }) {
         opacity={radar.opacity}
         crisp={(FAMILIES[product.family].crisp && product.isSite) || !radar.smooth}
         crossfadeMs={loop.crossfadeMs}
-        onStatus={loop.onStatus}
+        onStatus={onPictures}
       />
+      {/* Not in Broadcast mode yet, and there's no archive of it. */}
+      {radar.ownMap && !product.isSite && !archived && !broadcasting && <JoinedRadarLayer frames={frames} index={index} opacity={radar.opacity} smooth={radar.smooth} onReady={onScans} />}
     </>
   );
 }
@@ -143,7 +148,7 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
       {layers.showWaves && <WavesLayer grid={d.waves.data ?? null} hour={d.waveHour} />}
       {layers.showLightning && <LightningLayer />}
       <GisLayers />
-      <LoopRadar data={d} />
+      <LoopRadar data={d} broadcasting={broadcasting} />
       {d.alerts.drawn && (
         <WarningsLayer
           alerts={d.alerts.map}

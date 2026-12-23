@@ -66,6 +66,8 @@ export interface RadarSettings {
   showLightning: boolean;
   /** Blend radar pixels when zoomed in (velocity and dual-pol stay sharp). */
   smooth: boolean;
+  /** Our own radar map over NOAA's, from zoom 8 in (Experiment; lib/radar/joined). */
+  ownMap: boolean;
   /** Loop history: the latest scans back to back, or spread over 2 or 4 hours. */
   history: RadarHistory;
   /** Warnings tab: square tiles or the dense list. */
@@ -230,6 +232,7 @@ export const DEFAULT_RADAR: RadarSettings = {
   nowcast: true,
   showLightning: true,
   smooth: true,
+  ownMap: false,
   history: "latest",
   warningsView: "squares",
   warningsScope: "nearby",
@@ -274,6 +277,7 @@ export function normalizeRadar(r: RadarSettings): RadarSettings {
     modelField: isModelFieldSetting(r.modelField) ? r.modelField : "off",
     modelParticles: r.modelParticles !== false,
     satelliteMap: r.satelliteMap === true,
+    ownMap: r.ownMap === true,
     nowcast: r.nowcast !== false,
   };
 }

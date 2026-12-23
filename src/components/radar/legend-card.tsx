@@ -11,12 +11,14 @@ import { FAMILIES, familiesAvailable, legendGradient, type ProductFamily } from 
 import { TVS_KEY } from "@/lib/tvs-marks";
 import { cn } from "@/lib/utils";
 import { clockIn } from "@/lib/weather/view";
+import { useOwnMap } from "@/store/own-map-store";
 import { EstimateArrowIcon, ReportMarkIcon, TvsIcon } from "../map/layers/mark-icons";
 import { MAP_OVERLAY } from "../map/layers/mark-dom";
 import { mapAlive } from "../map/map-view";
 import { IconButton } from "../ui/button";
 import { onRovingKey } from "../ui/roving";
 import { useLoop } from "./loop-context";
+import { OWN_MAP_WHY, ownMapCaption } from "./own-map";
 import { HC_CLASSES, sentenceCase } from "./radar-legend";
 import { agoLabel } from "./time-bar";
 import type { RadarData } from "./use-radar-data";
@@ -139,7 +141,10 @@ export function radarSource(product: RadarData["product"], loop: Pick<RadarLoop,
 function useCaption(product: RadarData["product"], now: number, timeZone: string | undefined): string {
   const t = useT();
   const { loop } = useLoop();
+  const own = useOwnMap();
   const f = loop.frames[loop.index];
+  const ours = ownMapCaption(own.state, own.times, now, t);
+  if (ours) return ours;
   const from = radarSource(product, loop, t);
   if (!f) return from;
   if (f.nowcast) return t("Our estimate, {when}. Not observed", { when: agoLabel(f.time, now, t).toLowerCase() });
@@ -256,6 +261,11 @@ export function KeyPanel({ data, map, onClose, phone = false, extra, className, 
           <p className="mt-0.5 tabular">
             {data.archived || age == null ? from : age < 1 ? t("{source}, updated now", { source: from }) : t("{source}, updated {n} min ago", { source: from, n: age })}
           </p>
+          {data.radar.ownMap && !product.isSite && !data.archived && (
+            <p className="mt-0.5">
+              {t("Our own radar map is an experiment. Where it can't see well, NOAA's map shows.")} {t(OWN_MAP_WHY)}
+            </p>
+          )}
           {!data.archived && !familiesAvailable(product.available).includes("cc") && <p className="mt-0.5">{t("Correlation (debris) and differential (drop shape) are in Professional mode. Turn it on in Settings, General.")}</p>}
           {!product.isSite && !data.archived && <p className="mt-0.5">{t("Velocity shows one radar alone: {site}, {place}.", { site: product.productSite.icao, place: product.productSite.place })}</p>}
         </div>

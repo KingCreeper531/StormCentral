@@ -18,6 +18,7 @@ import { AlertKindsPicker } from "./alert-kinds";
 import { Segmented } from "../ui/segmented";
 import { GisManager } from "../map/gis-manager";
 import { sentenceCase } from "./radar-legend";
+import { OwnMapToggle } from "./own-map";
 import { RingOptions } from "./ring-options";
 import { SnowField } from "./snow-field";
 
@@ -97,6 +98,8 @@ export function RadarControls({
             ]}
           />
         </Field>
+
+        {!isSite && !onAir && <OwnMapToggle checked={settings.ownMap} onChange={(ownMap) => onChange({ ownMap })} waiting={past} />}
 
         {isSite && (
           <Field label={t("Radar site")} htmlFor="radar-site">

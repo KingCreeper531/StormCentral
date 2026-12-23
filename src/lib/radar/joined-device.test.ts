@@ -1,0 +1,383 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { destination } from "../geo";
+import { HIDDEN, NOTHING, writePiece, type JoinedList, type Piece } from "./joined";
+import { fetchJoinedList, JoinedPieces } from "./joined-client";
+import { fanOf, JOINED_LAYER, JoinedLayer } from "./joined-layer";
+import { agesOf, borderOf, drawnSites, momentOf, movedKm, readAt, scansAt, scansToShow, sitesInView, SOFT_KM, type JoinedScan, type LoadedScan } from "./joined-view";
+
+const MIN = 60_000;
+const NOW = Date.parse("2025-05-17T03:50:00Z");
+const JKL = { lat: 37.59, lon: -83.31 };
+const LVX = { lat: 37.98, lon: -85.94 };
+
+function list(radars: Record<string, { at?: { lat: number; lon: number }; ago: number[]; kind?: string }>): JoinedList {
+  return {
+    time: NOW,
+    radars: Object.fromEntries(Object.entries(radars).map(([id, r]) => [id, { ...(r.at ?? JKL), ...(r.kind && { kind: r.kind }), scans: r.ago.map((min) => [NOW - min * MIN, 7]) }])),
+  } as unknown as JoinedList;
+}
+const site = (id: string, at: { lat: number; lon: number }, heightKm = 0.4) => ({ id, ...at, heightKm });
+
+/** A piece with one level everywhere, out to `km` on the ground (the overlap comes on top). */
+function piece(over: Partial<Piece> & { km?: number; level?: number } = {}): Piece {
+  const { km = 100, level = 120, ...rest } = over;
+  const nRadials = 720;
+  const nGates = 900;
+  return {
+    site: "JKL",
+    time: NOW,
+    area: 7,
+    elevation: 0.5,
+    firstGateKm: 2.125,
+    gateKm: 0.25,
+    motion: null,
+    nRadials,
+    nGates,
+    azimuths: Uint16Array.from({ length: nRadials }, (_, i) => (i * 5) % 3600),
+    ends: new Uint16Array(nRadials).fill(Math.round((km + 15 - 2.125) / 0.25)),
+    data: new Uint8Array(nRadials * nGates).fill(level),
+    ...rest,
+  };
+}
+function loaded(p: Piece, at = JKL, id = p.site): LoadedScan {
+  return { site: site(id, at), time: p.time, area: p.area, key: `${id}/${p.time}-${p.area}.bin`, piece: p, border: borderOf(p) };
+}
+const from = (at: { lat: number; lon: number }, az: number, km: number) => destination(at, az, km);
+
+describe("which scans a moment shows", () => {
+  const l = list({ JKL: { ago: [22, 12, 7, 2] }, LVX: { at: LVX, ago: [30, 20] } });
+  const sites = drawnSites(l);
+
+  it("takes each radar's newest scan at that time, never a later one", () => {
+    expect(scansAt(l, sites, NOW).map((s) => [s.site.id, (NOW - s.time) / MIN])).toEqual([["JKL", 2]]);
+    expect(scansAt(l, sites, NOW - 7 * MIN).map((s) => [s.site.id, (NOW - s.time) / MIN])).toEqual([["JKL", 7]]);
+    expect(scansAt(l, sites, NOW - 8 * MIN).map((s) => [s.site.id, (NOW - s.time) / MIN])).toEqual([
+      ["JKL", 12],
+      ["LVX", 20],
+    ]);
+  });
+  it("shows none that is more than 12 minutes old by then", () => {
+    expect(scansAt(l, sites, NOW - 8 * MIN + 1).some((s) => s.site.id === "LVX")).toBe(false);
+    expect(scansAt(l, sites, NOW + 10 * MIN + 1)).toEqual([]);
+  });
+  it("names a scan the same in every list", () => {
+    expect(scansAt(l, sites, NOW)[0]!.key).toBe(`JKL/${NOW - 2 * MIN}-7.bin`);
+  });
+  it("lets the newest frame run ahead of NOAA's map, by six minutes at most, and no other frame", () => {
+    const frame = { time: NOW - 4 * MIN };
+    expect(momentOf(frame, true, l, sites)).toBe(NOW - 2 * MIN);
+    expect(momentOf(frame, false, l, sites)).toBe(frame.time);
+    expect(momentOf({ time: NOW - 20 * MIN }, true, l, sites)).toBe(NOW - 14 * MIN);
+    expect(momentOf({ time: NOW }, true, l, sites)).toBe(NOW);
+    expect(momentOf(frame, true, l, [])).toBe(frame.time);
+  });
+  it("leaves out the West, radars it doesn't know, other kinds and empty ones", () => {
+    const some = list({ JKL: { ago: [1] }, ATX: { at: { lat: 48.19, lon: -122.5 }, ago: [1] }, QQQ: { ago: [1] }, LVX: { at: LVX, ago: [1], kind: "canada" }, HPX: { ago: [] } });
+    expect(drawnSites(some).map((s) => s.id)).toEqual(["JKL"]);
+  });
+  it("keeps what a radar showed until its next scan is in, but not past its time", () => {
+    const before = [loaded(piece({ time: NOW - 5 * MIN }))];
+    const next = { ...before[0]!, time: NOW, key: "JKL/new" } as JoinedScan;
+    expect(scansToShow([next], NOW, before, () => null)).toEqual(before);
+    expect(scansToShow([next], NOW + 8 * MIN, before, () => null)).toEqual([]);
+    // Stepping back, a later scan isn't shown for an earlier moment.
+    expect(scansToShow([next], NOW - 6 * MIN, before, () => null)).toEqual([]);
+    const now = loaded(piece());
+    expect(scansToShow([next], NOW, before, () => now)).toEqual([now]);
+  });
+  it("says how old they are", () => {
+    expect(agesOf([NOW - 2.4 * MIN, NOW - 6.6 * MIN], NOW)).toEqual({ from: 2, to: 7 });
+    expect(agesOf([NOW + MIN], NOW)).toEqual({ from: 0, to: 0 });
+    expect(agesOf([], NOW)).toBeNull();
+  });
+});
+
+describe("the radars in view", () => {
+  const sites = [site("JKL", JKL), site("LVX", LVX), site("MRX", { lat: 36.17, lon: -83.4 })];
+  const box = (at: { lat: number; lon: number }, d: number) => ({ west: at.lon - d, east: at.lon + d, south: at.lat - d, north: at.lat + d });
+
+  it("is the one whose beam is lowest, right beside it", () => {
+    expect(sitesInView(sites, box(JKL, 0.3)).map((s) => s.id)).toEqual(["JKL"]);
+  });
+  it("is both where two share a border, the bigger one first", () => {
+    const middle = { lat: (JKL.lat + LVX.lat) / 2, lon: (JKL.lon + LVX.lon) / 2 };
+    expect(sitesInView(sites, box({ ...middle, lon: middle.lon + 0.3 }, 0.6)).map((s) => s.id).slice(0, 2)).toEqual(["JKL", "LVX"]);
+  });
+  it("is none far out at sea", () => {
+    expect(sitesInView(sites, box({ lat: 33, lon: -70 }, 1))).toEqual([]);
+  });
+});
+
+describe("the value at a place", () => {
+  it("is what the radar's gate there says, with whose it is", () => {
+    const p = piece();
+    const az = 45;
+    // One gate, 60 km out: 2.125 + 0.25 n along the beam.
+    const at = from(JKL, az + 0.25, 60);
+    const gate = Math.round((60.05 - 2.125) / 0.25);
+    for (let g = gate - 1; g <= gate + 1; g++) p.data[(az * 2) * p.nGates + g] = 160;
+    expect(readAt([loaded(p)], NOW, at)).toEqual({ dbz: 47, radar: "KJKL", time: NOW });
+    expect(readAt([loaded(p)], NOW, from(JKL, az + 3, 60))?.dbz).toBe(27);
+  });
+  it("tells nothing there from a place it can't see: that one is NOAA's", () => {
+    const at = from(JKL, 90.2, 50);
+    expect(readAt([loaded(piece({ level: NOTHING }))], NOW, at)).toMatchObject({ dbz: null });
+    expect(readAt([loaded(piece({ level: HIDDEN }))], NOW, at)).toBeNull();
+    // Below 5 dBZ it isn't drawn, so it isn't read out either.
+    expect(readAt([loaded(piece({ level: 70 }))], NOW, at)).toMatchObject({ dbz: null });
+  });
+  it("ends at the border, not at the overlap", () => {
+    const s = [loaded(piece({ km: 100 }))];
+    expect(readAt(s, NOW, from(JKL, 200, 99))).not.toBeNull();
+    expect(readAt(s, NOW, from(JKL, 200, 100 + SOFT_KM / 2 + 0.5))).toBeNull();
+  });
+  it("goes by the radar whose side of the border it is", () => {
+    // Two radars 200 km apart that meet in the middle.
+    const other = from(JKL, 270, 200);
+    const s = [loaded(piece({ level: 120 })), loaded(piece({ level: 140, site: "LVX" }), other, "LVX")];
+    expect(readAt(s, NOW, from(JKL, 270, 98))?.radar).toBe("KJKL");
+    expect(readAt(s, NOW, from(JKL, 270, 102))?.radar).toBe("KLVX");
+    expect(readAt([...s].reverse(), NOW, from(JKL, 270, 98))?.radar).toBe("KJKL");
+  });
+  it("takes a storm along to the moment shown", () => {
+    const p = piece({ level: NOTHING, motion: { east: 25, north: 0 } });
+    // A storm due east, 40 to 44 km out when the radar scanned.
+    for (let r = 170; r < 190; r++) for (let g = 0; g < p.nGates; g++) if (Math.abs(2.125 + g * 0.25 - 42) < 2) p.data[r * p.nGates + g] = 170;
+    expect(readAt([loaded(p)], NOW, from(JKL, 90, 42))?.dbz).toBe(52);
+    // Four minutes on it's 6 km further east.
+    expect(movedKm(p, NOW + 4 * MIN)).toEqual({ east: 6, north: 0 });
+    expect(readAt([loaded(p)], NOW + 4 * MIN, from(JKL, 90, 48))?.dbz).toBe(52);
+    expect(readAt([loaded(p)], NOW + 4 * MIN, from(JKL, 90, 42))?.dbz).toBeNull();
+  });
+});
+
+describe("a radar's border and its fan of triangles", () => {
+  it("knows how slanted the border is", () => {
+    const round = borderOf(piece({ km: 120 }));
+    expect(round.km[10]).toBeCloseTo(120, 0);
+    expect(round.slope[10]).toBeCloseTo(1, 5);
+    // A border that is a straight line 50 km east, seen at 60 degrees from it: the shortest way is half of the way out.
+    const p = piece();
+    p.ends = Uint16Array.from({ length: 720 }, (_, i) => Math.round(((Math.abs(i - 180) < 125 ? 50 / Math.cos(((i / 2 - 90) * Math.PI) / 180) : 60) + 15 - 2.125) / 0.25));
+    expect(borderOf(p).slope[180 + 120]).toBeCloseTo(0.5, 1);
+  });
+  it("covers all of it, wherever its first radial starts", () => {
+    const p = piece({ km: 40 });
+    // It begins at 90 degrees and goes further out to the south only.
+    p.azimuths = Uint16Array.from({ length: 720 }, (_, i) => (900 + i * 5) % 3600);
+    p.ends = Uint16Array.from({ length: 720 }, (_, i) => Math.round(((Math.abs(90 + i / 2 - 180) < 20 ? 150 : 40) + 15 - 2.125) / 0.25));
+    const fan = fanOf(loaded(p));
+    const reach = (az: number) => {
+      const o = ((az / 5) * 11 + 10) * 4;
+      return Math.hypot(fan[o + 2]!, fan[o + 3]!);
+    };
+    expect(reach(180)).toBeGreaterThan(152);
+    expect(reach(0)).toBeLessThan(45);
+    // The corner due south of the radar is on its meridian.
+    const o = ((180 / 5) * 11 + 10) * 4;
+    expect(fan[o]).toBeCloseTo((JKL.lon + 180) / 360, 6);
+  });
+});
+
+describe("the list", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const answer = (status: number, body: unknown, headers: Record<string, string> = {}) => vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(body), { status, headers })));
+
+  it("is null where the server has none, and an error where it can't be had", async () => {
+    answer(404, {});
+    expect(await fetchJoinedList()).toBeNull();
+    answer(502, {});
+    await expect(fetchJoinedList()).rejects.toThrow("502");
+    answer(200, { error: "?" });
+    await expect(fetchJoinedList()).rejects.toThrow();
+  });
+  it("tells a wrong clock from an answer that was kept for a while", async () => {
+    const l = list({ JKL: { ago: [1] } });
+    answer(200, l, { date: new Date().toUTCString(), age: "0" });
+    expect((await fetchJoinedList())!.clock).toBe(0);
+    answer(200, l, { date: new Date(Date.now() - 200_000).toUTCString(), age: "200" });
+    expect((await fetchJoinedList())!.clock).toBe(0);
+    answer(200, l, { date: new Date(Date.now() + 3 * 3600_000).toUTCString() });
+    expect((await fetchJoinedList())!.clock).toBeGreaterThan(2.9 * 3600_000);
+  });
+});
+
+describe("loading the scans", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+  const scan = (n: number): JoinedScan => ({ site: site("JKL", JKL), time: NOW - n * MIN, area: 7, key: `JKL/${n}` });
+  const flush = () => vi.advanceTimersByTimeAsync(0);
+
+  it("takes four at a time, the most urgent first, and drops what's no longer wanted", async () => {
+    const asked: string[] = [];
+    const aborted: string[] = [];
+    const done = new Map<string, (p: Piece) => void>();
+    const pieces = new JoinedPieces(
+      () => {},
+      (key, signal) =>
+        new Promise((ok, no) => {
+          asked.push(key);
+          done.set(key, ok);
+          signal.addEventListener("abort", () => (aborted.push(key), no(new Error("aborted"))));
+        }),
+    );
+    pieces.want([1, 2, 3, 4, 5, 6].map(scan));
+    expect(asked).toEqual(["JKL/1", "JKL/2", "JKL/3", "JKL/4"]);
+    done.get("JKL/2")!(piece());
+    await flush();
+    expect(asked.at(-1)).toBe("JKL/5");
+    expect(pieces.get("JKL/2")?.border.km.length).toBe(720);
+    expect(pieces.settled("JKL/2")).toBe(true);
+    expect(pieces.settled("JKL/1")).toBe(false);
+    // The map moved: 9 is what's on screen now.
+    pieces.want([scan(9), scan(2)]);
+    await flush();
+    expect(aborted.sort()).toEqual(["JKL/1", "JKL/3", "JKL/4", "JKL/5"]);
+    expect(asked.at(-1)).toBe("JKL/9");
+    expect(pieces.get("JKL/2")).not.toBeNull();
+    pieces.want([scan(9)]);
+    expect(pieces.get("JKL/2")).toBeNull();
+    expect(pieces.bytes).toBe(0);
+    pieces.stop();
+    expect(aborted).toContain("JKL/9");
+  });
+
+  it("keeps the rest of the loop while the map moves, but loads none of it then", async () => {
+    const asked: string[] = [];
+    const pieces = new JoinedPieces(
+      () => {},
+      async (key) => {
+        asked.push(key);
+        return piece();
+      },
+    );
+    pieces.want([scan(1)], [scan(2)]);
+    await flush();
+    expect(asked).toEqual(["JKL/1", "JKL/2"]);
+    pieces.want([scan(1)], [scan(2), scan(3)], true);
+    await flush();
+    expect(asked.length).toBe(2);
+    expect(pieces.get("JKL/2")).not.toBeNull();
+    pieces.want([scan(1)], [scan(2), scan(3)]);
+    await flush();
+    expect(asked).toEqual(["JKL/1", "JKL/2", "JKL/3"]);
+    pieces.stop();
+  });
+
+  it("asks again for one that failed, later each time, and doesn't hold up the loop for it", async () => {
+    let tries = 0;
+    let changes = 0;
+    const pieces = new JoinedPieces(
+      () => changes++,
+      async () => {
+        tries++;
+        if (tries < 3) throw new Error("HTTP 502");
+        return piece();
+      },
+    );
+    pieces.want([scan(1)]);
+    await flush();
+    expect([tries, pieces.settled("JKL/1"), pieces.get("JKL/1")]).toEqual([1, true, null]);
+    // Being asked for it again and again doesn't ask the server sooner.
+    pieces.want([scan(1)]);
+    pieces.want([scan(1)]);
+    await vi.advanceTimersByTimeAsync(1_400);
+    expect(tries).toBe(1);
+    await vi.advanceTimersByTimeAsync(200);
+    expect(tries).toBe(2);
+    await vi.advanceTimersByTimeAsync(5_100);
+    expect(tries).toBe(3);
+    expect(pieces.get("JKL/1")).not.toBeNull();
+    expect(changes).toBeGreaterThanOrEqual(2);
+    pieces.stop();
+  });
+
+  it("gives up on one that never comes", async () => {
+    let tries = 0;
+    const pieces = new JoinedPieces(
+      () => {},
+      async () => {
+        tries++;
+        throw new Error("no");
+      },
+    );
+    pieces.want([scan(1)]);
+    await vi.advanceTimersByTimeAsync(10 * MIN);
+    expect(tries).toBe(4);
+    pieces.stop();
+  });
+
+  it("reads what the app hands out: a gzipped piece, whoever unpacked it", async () => {
+    vi.useRealTimers();
+    const { gzipSync } = await import("node:zlib");
+    const bytes = writePiece(piece());
+    for (const body of [gzipSync(bytes), bytes]) {
+      vi.stubGlobal("fetch", vi.fn(async () => new Response(new Uint8Array(body))));
+      const pieces = new JoinedPieces(() => {});
+      pieces.want([scan(1)]);
+      await vi.waitFor(() => expect(pieces.get("JKL/1")?.piece.nGates).toBe(900));
+      pieces.stop();
+    }
+    vi.unstubAllGlobals();
+  });
+});
+
+describe("its place on the map", () => {
+  /** What the layer needs of a map: an ordered list of layers. */
+  function fakeMap(order: string[]) {
+    const layers = [...order];
+    const on = new Map<string, () => void>();
+    const map = {
+      layers,
+      on: (name: string, f: () => void) => on.set(name, f),
+      off: (name: string) => on.delete(name),
+      fire: (name: string) => on.get(name)?.(),
+      getLayersOrder: () => [...layers],
+      getLayer: (id: string) => (layers.includes(id) ? {} : undefined),
+      addLayer: ({ id }: { id: string }, before?: string) => layers.splice(before === undefined ? layers.length : layers.indexOf(before), 0, id),
+      moveLayer: (id: string, before: string) => {
+        layers.splice(layers.indexOf(id), 1);
+        layers.splice(layers.indexOf(before), 0, id);
+      },
+      removeLayer: (id: string) => layers.splice(layers.indexOf(id), 1),
+      triggerRepaint: vi.fn(),
+      getTerrain: () => null,
+    };
+    return map;
+  }
+  type Map = Parameters<JoinedLayer["attach"]>[0];
+  const attach = (map: ReturnType<typeof fakeMap>) => {
+    const layer = new JoinedLayer();
+    layer.attach(map as unknown as Map, "slot-radar");
+    return layer;
+  };
+
+  it("has NOAA's pictures between its two layers, and nothing else", () => {
+    const map = fakeMap(["base", "radar-lyr-a", "snow", "radar-sweeps-1", "slot-radar", "warnings"]);
+    const layer = attach(map);
+    expect(map.layers).toEqual(["base", "joined-radar-under", "radar-lyr-a", "radar-sweeps-1", JOINED_LAYER, "snow", "slot-radar", "warnings"]);
+    layer.detach(true);
+    expect(map.layers).toEqual(["base", "radar-lyr-a", "radar-sweeps-1", "snow", "slot-radar", "warnings"]);
+  });
+  it("is there before NOAA's pictures are", () => {
+    const map = fakeMap(["base", "slot-radar", "warnings"]);
+    attach(map);
+    expect(map.layers).toEqual(["base", "joined-radar-under", JOINED_LAYER, "slot-radar", "warnings"]);
+  });
+  it("comes back after the graphics card dropped everything, and leaves a map that's gone alone", () => {
+    const map = fakeMap(["base", "slot-radar"]);
+    const layer = attach(map);
+    map.layers.splice(0, 9, "base", "radar-lyr-a", "slot-radar");
+    map.fire("webglcontextlost");
+    map.fire("idle");
+    expect(map.layers).toEqual(["base", "joined-radar-under", "radar-lyr-a", JOINED_LAYER, "slot-radar"]);
+    map.fire("idle");
+    expect(map.layers.length).toBe(5);
+    layer.detach(false);
+    expect(map.layers.length).toBe(5);
+  });
+});

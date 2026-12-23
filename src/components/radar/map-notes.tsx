@@ -12,6 +12,7 @@ import { useLoop } from "./loop-context";
 import { ModelFieldBar } from "./model-field-bar";
 import { OutlookLegend } from "./outlook-legend";
 import { SnowLegend } from "./snow-legend";
+import { OwnMapLine } from "./own-map";
 import type { RadarData } from "./use-radar-data";
 import { WaveLegend } from "./wave-legend";
 
@@ -32,7 +33,7 @@ export function LayerLegends({ data: d }: { data: RadarData }) {
 }
 
 /** What the loop can't show, and which satellite picture is on. These follow the loop. */
-function LoopNotes({ data: d }: { data: RadarData }) {
+function LoopNotes({ data: d, legends }: { data: RadarData; legends: boolean }) {
   const t = useT();
   const { loop, satImage } = useLoop();
   const { product, layers, timeZone, setRadar } = d;
@@ -41,6 +42,7 @@ function LoopNotes({ data: d }: { data: RadarData }) {
   return (
     <>
       {sat && <p className="overlay px-2.5 py-1 text-xs text-ink-2 tabular">{sat}</p>}
+      {layers.ownMap && !loop.unavailable && <OwnMapLine now={d.now} caption={!legends} />}
       {loop.unavailable ? (
         <p role="status" className="overlay flex items-start gap-2 px-3 py-2 text-xs text-ink-2">
           <CircleAlert className="mt-px size-3.5 shrink-0 text-caution" aria-hidden />
@@ -87,7 +89,7 @@ export const MapNotes = memo(function MapNotes({ data: d, legends, onPickDate, c
       className={cn("on-frame map-cards pointer-events-none flex min-w-0 flex-col items-start gap-2 empty:hidden [&>*]:pointer-events-auto [&>*]:max-w-full [&>.overlay]:rounded-[9px]", className)}
     >
       {legends && <LayerLegends data={d} />}
-      <LoopNotes data={d} />
+      <LoopNotes data={d} legends={legends} />
       {layers.showWaves && <WaveLegend grid={waves.data} hour={d.waveHour} onHour={d.setWaveHour} pending={waves.isLoading} error={waves.error} timeZone={timeZone} />}
       {layers.modelField !== "off" && <ModelFieldBar field={layers.modelField} model={model} timeZone={timeZone} />}
       <ArchiveStrip timeZone={timeZone} onPick={onPickDate} className="w-full max-w-sm" />

@@ -9,6 +9,7 @@ import { tvsClipNote } from "@/lib/radar/clip-note";
 import { FAMILIES } from "@/lib/radar/products";
 import { tvsCells } from "@/lib/tvs-marks";
 import { cn } from "@/lib/utils";
+import { useOwnMap } from "@/store/own-map-store";
 import { MAP_OVERLAY } from "../map/layers/mark-dom";
 import { Button, IconButton } from "../ui/button";
 import type { ExportLoopProps } from "./export-loop-dialog";
@@ -42,7 +43,9 @@ function LoadFailed({ onRetry, onClose, className }: { onRetry: () => void; onCl
 /** What the loop is called in exports and on air: "NEXRAD mosaic, reflectivity", "KTLX velocity". */
 function useLoopTitle({ product }: RadarData) {
   const t = useT();
+  const ours = useOwnMap((s) => s.state === "shown");
   const name = t(FAMILIES[product.family].label).toLowerCase();
+  if (ours) return t("Our own radar map (Experiment)");
   return product.site ? `${product.site.icao} ${name}` : t("NEXRAD mosaic, {product}", { product: name });
 }
 
