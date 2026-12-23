@@ -202,6 +202,25 @@ describe("the info checker, the whole way through", () => {
     expect((await checkOf(id))?.level).toBe("fits");
   });
 
+  it("looks again within six minutes, whenever the last round was", async () => {
+    const start = Date.now() + 60 * MIN;
+    vi.useFakeTimers({ toFake: ["Date"], now: start });
+    try {
+      expect(await checks.maybeRecheckReports()).toBe(0);
+      vi.setSystemTime(start + MIN);
+      const id = await posted(ANA, "hail");
+      // Too soon for this one, and that round doesn't use up the turn.
+      vi.setSystemTime(start + 5 * MIN + 1000);
+      expect(await checks.maybeRecheckReports()).toBe(0);
+      weather({ cells: () => [storm({ time: new Date(start).toISOString() })] });
+      vi.setSystemTime(start + 6 * MIN + 2000);
+      expect(await checks.maybeRecheckReports()).toBe(1);
+      expect((await checkOf(id))?.level).toBe("fits");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("closes the moderators' entry when a storm turns up after all", async () => {
     const id = await posted(ANA, "hail");
     expect(await queue()).toHaveLength(1);

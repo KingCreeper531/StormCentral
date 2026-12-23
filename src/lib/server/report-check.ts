@@ -18,8 +18,10 @@ import { live, within, type Alerts, type Sources } from "./report-evidence";
  */
 
 const MIN = 60_000;
-/** Reports nothing backs up yet are looked at again this often, by each server instance. */
+/** A report nothing backs up yet is looked at again this often. */
 const EVERY_MS = 5 * MIN;
+/** How often each server instance sees whether any is due: one small question to the database. */
+const ROUND_MS = MIN;
 /** At most this many at a time, newest first. */
 const AT_ONCE = 40;
 const SIDE_BY_SIDE = 4;
@@ -260,11 +262,11 @@ export async function recheckReports({ now = Date.now(), from = live }: { now?: 
 let lastRun = 0;
 let running: Promise<number> | null = null;
 
-/** recheckReports at most every 5 minutes per server instance and never twice at once, for after() on the feed (as nws-sync does). */
+/** recheckReports at most once a minute per server instance and never twice at once, for after() on the feed (as nws-sync does). */
 export function maybeRecheckReports(): Promise<number> {
   const now = Date.now();
   if (running) return running;
-  if (now - lastRun < EVERY_MS) return Promise.resolve(0);
+  if (now - lastRun < ROUND_MS) return Promise.resolve(0);
   lastRun = now;
   running = recheckReports({ now })
     .catch((err: unknown) => {
