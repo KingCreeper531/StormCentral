@@ -3,10 +3,13 @@
 import { ChevronDown, PictureInPicture2, SlidersHorizontal } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { useT } from "@/lib/i18n/use-t";
-import { PRO_PRODUCT_IDS, PRO_PRODUCTS, productUsable, SAT_LATENCY_MS, type ProProduct, type ProProductId } from "@/lib/pro/products";
+import { useLayerList, useLayersOffered } from "@/hooks/use-pane-layer";
+import { readyId } from "@/lib/pro/layers/saved";
+import { isSatellite, PRO_PRODUCT_IDS, PRO_PRODUCTS, productUsable, SAT_LATENCY_MS, type ProProduct, type ProProductId } from "@/lib/pro/products";
 import { frameAt, syncTime } from "@/lib/pro/sync";
 import { PALETTE_SCALES } from "@/lib/pro/palettes";
 import { SRV_SOURCES, type ResolvedSrvMotion, type SrvSource } from "@/lib/pro/storm-tools";
+import { newLayer, showLayer, type ShownLayer } from "@/store/layer-draft";
 import { useProStore, type PaneConfig } from "@/store/pro-store";
 import { cn } from "@/lib/utils";
 import type { TiltPrefix } from "@/lib/radar/products";
@@ -34,6 +37,10 @@ const SOURCE_LABEL: Record<SrvSource, string> = {
 };
 
 const INPUT = "mt-1 h-8 w-full rounded-[var(--radius-control)] border border-line bg-surface-2 px-2 text-[12px] text-ink outline-none focus:border-accent";
+
+/** What the product menu has besides products and layers. */
+const NEW = "layers:new";
+const ALL = "layers:all";
 
 /**
  * The storm motion Level II storm-relative velocity takes out (shared by
@@ -113,6 +120,7 @@ export function PaneHeader({
   basis,
   compact,
   volume,
+  layer,
   srv,
   onPopOut,
 }: {
@@ -123,6 +131,8 @@ export function PaneHeader({
   compact: boolean;
   /** Level II products allowed on this device. */
   volume: boolean;
+  /** The radar layer shown in place of the product. */
+  layer: ShownLayer | null;
   /** The storm motion Level II storm-relative velocity takes out. */
   srv: ResolvedSrvMotion | null;
   /** Move this panel to a window of its own (another monitor). */
@@ -133,7 +143,22 @@ export function PaneHeader({
   const dealias = useProStore((s) => s.dealias);
   const setDealias = useProStore((s) => s.setDealias);
   const def = PRO_PRODUCTS[config.product];
+  const { openLayers } = usePro();
+  const layers = useLayersOffered(volume);
+  const { mine, ready } = useLayerList();
+  // A layer needs the storm's motion only when it compares scans, or wind inside the storm.
+  const needsMotion = layer ? !!feed.layer?.info && (feed.layer.info.motion || feed.layer.info.before) : def.kind === "l2" && def.derive === "srv";
   const set = (patch: Partial<Omit<PaneConfig, "id">>) => setPane(config.id, patch);
+
+  const pick = (v: string) => {
+    if (v.startsWith("layer:")) return showLayer(config.id, v.slice(6));
+    if (v === NEW || v === ALL) {
+      if (v === NEW) newLayer(config.id, t);
+      return openLayers?.(config.id);
+    }
+    showLayer(config.id, null);
+    set({ product: v as ProProductId });
+  };
 
   return (
     <div className="pointer-events-none absolute inset-x-1.5 top-1.5 z-10 flex items-start gap-1.5">
@@ -141,17 +166,39 @@ export function PaneHeader({
         <span className="shrink-0 font-semibold text-ink-2">P{n}</span>
         {/* The product's code always shows whole; its name joins it when the panel has room. The menu itself lies on top, unseen. */}
         <span className="relative flex shrink-0 items-center gap-1 self-stretch rounded-[3px] font-medium @min-[23rem]:min-w-0 @min-[23rem]:shrink text-ink has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent">
-          <span className="shrink-0">{def.short}</span>
-          <span className="hidden min-w-0 truncate font-normal text-ink-2 @min-[23rem]:block">{t(def.label)}</span>
+          <span className="shrink-0">{layer ? t("Layer") : def.short}</span>
+          <span className="hidden min-w-0 truncate font-normal text-ink-2 @min-[23rem]:block">{layer ? layer.name : t(def.label)}</span>
           <ChevronDown className="size-3 shrink-0 text-ink-2" aria-hidden />
           <select
             data-tour="pane-product"
             aria-label={t("Product for panel {n}", { n })}
-            title={t(def.label)}
-            value={config.product}
-            onChange={(e) => set({ product: e.target.value as ProProductId })}
+            title={layer ? layer.name : t(def.label)}
+            value={layer ? `layer:${layer.id}` : config.product}
+            onChange={(e) => pick(e.target.value)}
             className="absolute inset-0 w-full cursor-pointer opacity-0"
           >
+            {layers && (
+              <optgroup label={t("My layers")}>
+                {openLayers && <option value={NEW}>{t("New layer…")}</option>}
+                {/* One that isn't kept yet. */}
+                {layer?.draft && !mine.some((l) => l.id === layer.id) && <option value={`layer:${layer.id}`}>{t("{name} (not saved)", { name: layer.name })}</option>}
+                {mine.map((l) => (
+                  <option key={l.id} value={`layer:${l.id}`}>
+                    {l.name}
+                  </option>
+                ))}
+                {openLayers && <option value={ALL}>{t("Change, copy or share…")}</option>}
+              </optgroup>
+            )}
+            {layers && (
+              <optgroup label={t("Ready-made layers")}>
+                {ready.map((l) => (
+                  <option key={l.id} value={`layer:${readyId(l.id)}`} title={l.about}>
+                    {l.name}
+                  </option>
+                ))}
+              </optgroup>
+            )}
             {GROUPS.map((g) => (
               <optgroup key={g} label={t(g)}>
                 {PRO_PRODUCT_IDS.filter((id) => PRO_PRODUCTS[id].group === g && productUsable(id, { volume })).map((id) => (
@@ -163,7 +210,7 @@ export function PaneHeader({
             ))}
           </select>
         </span>
-        {feed.tilts.length > 1 && (
+        {!layer && feed.tilts.length > 1 && (
           <select
             data-tour="pane-tilt"
             aria-label={t("Elevation tilt")}
@@ -178,7 +225,7 @@ export function PaneHeader({
             ))}
           </select>
         )}
-        {def.kind === "l2" && (
+        {(layer || def.kind === "l2") && (
           <select
             data-tour="pane-tilt"
             aria-label={t("Elevation tilt")}
@@ -194,7 +241,7 @@ export function PaneHeader({
           </select>
         )}
         <span className="shrink-0 text-ink-2">
-          <FrameClock feed={feed} satellite={def.kind === "gibs" || def.kind === "nowcoast"} />
+          <FrameClock feed={feed} satellite={!layer && isSatellite(config.product)} />
         </span>
         {basis && (
           <span data-tour="pane-basis" title={t("Time basis: the loop steps through this panel's scan times")} className="shrink-0 rounded-sm bg-surface-3 px-1 font-mono text-[10px] text-ink">
@@ -224,7 +271,7 @@ export function PaneHeader({
           <SlidersHorizontal className="size-3.5" aria-hidden />
         </summary>
         <div className="absolute top-8 right-0 max-h-[calc(100cqh-2.875rem)] w-56 pointer-coarse:top-12 pointer-coarse:max-h-[calc(100cqh-4rem)] space-y-3 overflow-y-auto rounded-[var(--radius-control)] border border-line bg-surface-1 p-3 text-[12px] shadow-xl">
-          {def.hint && <p className="text-[11px] text-ink-2">{t(def.hint)}</p>}
+          {!layer && def.hint && <p className="text-[11px] text-ink-2">{t(def.hint)}</p>}
           <label className="block">
             <span className="label">{t("Opacity")}</span>
             <input
@@ -238,7 +285,7 @@ export function PaneHeader({
             />
           </label>
           {feed.decoded && feed.scaleId && PALETTE_SCALES.includes(feed.scaleId) && <ColourTablePicker scaleId={feed.scaleId} />}
-          {def.kind === "l2" && def.derive === "srv" && <SrvMotionControl srv={srv} />}
+          {needsMotion && <SrvMotionControl srv={srv} />}
           {feed.decoded && feed.scaleId && feed.scaleId !== "hc" && (
             <div>
               <Toggle label={t("Max value trail")} checked={config.trail} onChange={(v) => set({ trail: v })} />
