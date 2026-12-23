@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { translator } from "../i18n";
-import { heldOldStorm, keepPicture } from "./held";
+import { heldOldStorm, keepPicture, readyToKeep } from "./held";
 import { DEFAULT_LOOK } from "./look";
 import { airModel, type AirInput } from "./model";
 
@@ -54,6 +54,17 @@ describe("a picture that is held", () => {
     const m = watch({ held: true, ready: false, said: empty }, { held: true, said: live }, { held: true, ready: false, said: empty });
     expect(m.sign).toMatchObject({ word: "PICTURE HELD" });
     expect(m.radar!.label).toContain("Radar 3:00 PM");
+  });
+  it("that opens while it's held waits for the newest scan, not the loop's first", () => {
+    const opened = { whole: true, ran: false, playing: true, newest: TODAY };
+    expect(readyToKeep({ ...opened, frame: TODAY - 30 * 60_000 })).toBe(false);
+    expect(readyToKeep({ ...opened, frame: TODAY })).toBe(true);
+    // A paused loop never gets there, and without radar there is no scan to wait for.
+    expect(readyToKeep({ ...opened, playing: false, frame: TODAY - 30 * 60_000 })).toBe(true);
+    expect(readyToKeep({ ...opened, frame: null, newest: null })).toBe(true);
+    // Held by hand: that very moment, whichever scan it is.
+    expect(readyToKeep({ ...opened, ran: true, frame: TODAY - 30 * 60_000 })).toBe(true);
+    expect(readyToKeep({ ...opened, whole: false, ran: true, frame: TODAY })).toBe(false);
   });
 });
 

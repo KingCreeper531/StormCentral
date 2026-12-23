@@ -7,7 +7,7 @@ import { useMediaQuery } from "@/hooks/use-media-query";
 import type { RadarLoop } from "@/hooks/use-radar-loop";
 import type { WeatherAlert } from "@/lib/api/types";
 import { airFormat, layoutAir, type AirFormat, type AirLayout, type Measure } from "@/lib/broadcast/layout";
-import { keepPicture } from "@/lib/broadcast/held";
+import { keepPicture, readyToKeep } from "@/lib/broadcast/held";
 import { nearWarnings, pickLead } from "@/lib/broadcast/lead";
 import type { BoxAt } from "@/lib/broadcast/map-layout";
 import { airModel, MAX_TICKS, TICK_SECONDS, type AirFrame, type AirInput, type WarningsState } from "@/lib/broadcast/model";
@@ -250,10 +250,9 @@ export function useAir({ map, loop, panels, family, place, all, openingZoom, sce
     [t, timeZone, now, dark, sign, name, tagline, accent, parts, look, hasRadar, tileUrl, family, frame, frames, radarFailed, told, state, lead, leadText, scene, place.name, near, local.other, local.all, covered, turn, turnText, credits],
   );
   const whole = useWhole(map, state !== "loading" && (radarFailed || !!loop?.ready[loop.index]));
-  // Opened while the picture is held already, it holds the newest scan: nobody chose the moment here.
   const [ran, setRan] = useState(false);
   if (whole && !held && !ran) setRan(true);
-  const ready = whole && (ran || !loop?.playing || newest == null || frame?.time === newest);
+  const ready = readyToKeep({ whole, ran, playing: !!loop?.playing, frame: frame?.time ?? null, newest });
   const keep = keepPicture(kept, { held, ready, said });
   if (keep !== kept) setKept(keep);
   const input = keep ?? said;

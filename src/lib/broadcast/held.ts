@@ -27,6 +27,15 @@ export function keepPicture(
 }
 
 /**
+ * Whether a held picture may be kept now. Normally the moment is the one the
+ * person chose. A picture that opens while it's held already never had one: it
+ * waits for the newest scan, so viewers don't keep the start of the loop.
+ */
+export function readyToKeep({ whole, ran, playing, frame, newest }: { /** Map, radar and warnings are there. */ whole: boolean; /** It went on before it was held. */ ran: boolean; /** The loop goes from scan to scan. */ playing: boolean; frame: number | null; newest: number | null }) {
+  return whole && (ran || !playing || newest == null || frame === newest);
+}
+
+/**
  * Where an old storm stands, for the controls: `on` air, still on the picture
  * that's `held` though they are back at the radar of now, or `next` as soon as
  * a held picture of now is let go.
