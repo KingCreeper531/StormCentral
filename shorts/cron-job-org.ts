@@ -1,8 +1,8 @@
 /**
- * Sets up cron-job.org to start the Shorts workflows on time (GitHub often
+ * Sets up cron-job.org to start the Shorts and the weather stories on time (GitHub often
  * starts its own schedules late or drops them; those stay as a backup, and
  * each kind still posts once a day). Run by the "Set up cron-job.org"
- * workflow: creates one cron-job.org job per Short, or updates the ones it
+ * workflow: creates one cron-job.org job for each, or updates the ones it
  * made before (found by title), through cron-job.org's REST API.
  *
  * Environment (the workflow passes each secret under the names it might have been saved as):
@@ -52,7 +52,7 @@ interface Plan {
   wdays?: number[];
 }
 
-/** When each Short starts, Eastern time. */
+/** When each starts, Eastern time. */
 const PLANS: Plan[] = [
   { name: "outlook", workflow: "youtube-shorts.yml", inputs: { kind: "outlook" }, hours: [9], minutes: [12] },
   { name: "tropical", workflow: "youtube-shorts.yml", inputs: { kind: "tropical" }, hours: [11], minutes: [40] },
@@ -68,9 +68,10 @@ const PLANS: Plan[] = [
   { name: "snow", workflow: "youtube-shorts.yml", inputs: { kind: "snow" }, hours: [9], minutes: [50] },
   // Five minutes after GitHub's own every-10-minutes schedule, so together they look every 5.
   { name: "breaking", workflow: "youtube-breaking.yml", inputs: {}, hours: EVERY, minutes: [5, 15, 25, 35, 45, 55] },
+  { name: "stories", workflow: "weather-stories.yml", inputs: {}, hours: [6, 17], minutes: [25] },
 ];
 
-/** The cron-job.org jobs that start each Short through GitHub's workflow-dispatch API. */
+/** The cron-job.org jobs that start each through GitHub's workflow-dispatch API. */
 export function desiredJobs(repo: string, token: string): CronJob[] {
   return PLANS.map((p) => ({
     title: `${PREFIX} ${p.name}`,
