@@ -61,13 +61,13 @@ function StormsPanel() {
 }
 
 /** The map with its bar in a panel of its own. */
-function RadarPanel({ now, f, estimate, spotters }: PanelContext) {
+function RadarPanel({ now, estimate, spotters }: PanelContext) {
   const m = useOpening({ estimate });
   return (
     <div className="page-section">
       <div className="relative h-[21rem] overflow-hidden rounded-[var(--radius-panel)] border border-line">
         <div className="absolute inset-0">
-          <RadarStage model={m} now={now} timeZone={f?.timezone} storm={leads(m)} spotters={spotters} />
+          <RadarStage model={m} now={now} timeZone={m.say.timeZone ?? undefined} storm={leads(m)} spotters={spotters} />
         </div>
       </div>
     </div>
@@ -109,7 +109,7 @@ const RENDER: Record<DailyPanelId, (c: PanelContext & { f: Forecast }) => React.
   nowcast: ({ f, now }) => <RainSection f={f} now={now} className="page-section" />,
   hourly: ({ f, now, stern }) => <HoursSection f={f} now={now} stern={stern} look="band" className="page-section" />,
   radar: (c) => <RadarPanel {...c} />,
-  severe: ({ f }) => <SevereRiskPanel timeZone={f?.timezone} />,
+  severe: () => <SevereRiskPanel />,
   conditions: ({ f, air, now, feels, strip }) => <ConditionsPanel f={f} air={air} now={now} feels={feels} strip={strip} />,
   outlook: ({ f, now, stern }) => <DaysPanel f={f} now={now} stern={stern} />,
   sunmoon: ({ f, now, fold }) => <SunMoonPanel f={f} now={now} fold={fold} />,

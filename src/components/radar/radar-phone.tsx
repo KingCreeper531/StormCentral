@@ -143,7 +143,7 @@ function Peek({ data: d, opening, mapped, detail, actions, onOpen }: Pick<PhoneS
   const where = (r: RankedAlert) => {
     // The peek has one line: of one that hasn't begun, when it does.
     const begins = startsAt(r.alert, d.now);
-    const when = begins != null ? t("from {start}", { start: untilIn(d.timeZone, begins, d.now, t) }) : (whenText(r.alert, d.timeZone, d.now, t) ?? "");
+    const when = begins != null ? t("from {start}", { start: untilIn(d.warningZone, begins, d.now, t) }) : (whenText(r.alert, d.warningZone, d.now, t) ?? "");
     return r.inside ? t("Over your location, {when}", { when }) : t("{distance} away, {when}", { distance: fmt.distanceKm(r.distanceKm), when });
   };
   const top = ranked[0];
@@ -162,7 +162,7 @@ function Peek({ data: d, opening, mapped, detail, actions, onOpen }: Pick<PhoneS
   let line: { color?: string; title: string; sub: string; press: () => void };
   if (detail) {
     const r = detail.kind === "alert" ? ranked.find((x) => x.alert.id === detail.id) : undefined;
-    const sub = detail.kind === "alert" ? (r ? where(r) : whenLine(detail.alert, d.timeZone, d.now, t)) : (selectionLine(detail, t) ?? "");
+    const sub = detail.kind === "alert" ? (r ? where(r) : whenLine(detail.alert, d.warningZone, d.now, t)) : (selectionLine(detail, t) ?? "");
     line = { color: detail.kind === "alert" ? detail.alert.color : undefined, title: selectionTitle(detail, t), sub, press: () => onOpen() };
   } else if (top) line = { color: top.alert.color, title: eventName(t.lang, top.alert.event), sub: where(top), press: () => actions.focusAlert(top.alert) };
   else if (d.archived && national.data && !warningsFailed) line = { title: t("No warnings in effect then"), sub: t("Within {distance} of {place}", { distance: fmt.distanceKm(d.radiusKm), place: d.placeName }), press: () => onOpen("alerts") };
