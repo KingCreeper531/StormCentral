@@ -128,10 +128,11 @@ function shallow<T>(f: () => T, source: string): T {
   }
 }
 
-/** A layer's source to a tree, with the mistakes that can be told without working anything out. */
-function read(source: string, o: Pick<LayerOptions, "colors" | "colorHint" | "rules">, errors: StormyError[]): { items: Item[]; layer: ReadLayer } {
+/** A layer's source to a tree, with the mistakes that can be told without working anything out. `sound`: it can be looked at further, whatever they are. */
+function read(source: string, o: Pick<LayerOptions, "colors" | "colorHint" | "rules">, errors: StormyError[]): { items: Item[]; layer: ReadLayer; sound: boolean } {
   const tree: LayerTree = { name: null, parts: [] };
   const items = parse(source, errors, tree);
+  const parsed = !errors.length;
   const err = (text: string, at: Span, hint = "") => void errors.push(new StormyError(text, { pos: at.pos, end: Math.max(at.end, at.pos + 1) }, hint));
   const rules = tree.parts.filter((p) => p.k === "rule");
   if (!tree.name && !errors.length) err("This layer has no name.", NOWHERE, 'Start with one: `layer "Heavy rain"`.');
@@ -145,7 +146,7 @@ function read(source: string, o: Pick<LayerOptions, "colors" | "colorHint" | "ru
     }
   }
   if (rules.length && rules.every((r) => r.color === "none") && !errors.length) err("This layer paints nothing.", rules[0]!, "Give it a color, like `color pink where rain > 50 dBZ`.");
-  return { items, layer: { name: tree.name?.text.trim() ?? "", nameSpan: tree.name ?? NOWHERE, tree, rules, items } };
+  return { sound: parsed && rules.length > 0 && rules.length <= o.rules, items, layer: { name: tree.name?.text.trim() ?? "", nameSpan: tree.name ?? NOWHERE, tree, rules, items } };
 }
 
 const stop = (errors: StormyError[], source: string) => {
@@ -166,7 +167,8 @@ export function readLayer(source: string, o: Pick<LayerOptions, "colors" | "colo
 export function compileLayer(source: string, o: LayerOptions): CompiledLayer {
   const errors: StormyError[] = [];
   return shallow(() => {
-    const { items, layer } = read(source, o, errors);
+    const { items, layer, sound } = read(source, o, errors);
+    const before = errors.length;
     leftOut(items, errors);
     for (const it of items)
       if (it.k === "fn") {
@@ -174,7 +176,8 @@ export function compileLayer(source: string, o: LayerOptions): CompiledLayer {
         if (it.name === "paint") errors.push(new StormyError("`paint` is what the layer itself becomes.", it.nameSpan, "Pick another name."));
       }
     for (const f of circles(items)) errors.push(new StormyError(`\`${f.name}\` calls itself.`, f.nameSpan, "A layer's functions can't. Use a loop."));
-    stop(errors, source);
+    // A color that isn't there doesn't keep the conditions from being checked too.
+    if (!sound || errors.length > before) stop(errors, source);
 
     // What the rules read, each from a list of its own.
     const used = names(layer.tree.parts, "name");

@@ -2,12 +2,14 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { destination, haversineKm } from "../../geo";
-import { debris, deriveLevel2, markTilts } from "./derive";
+import { dealiasSweep } from "./dealias";
+import { cutParts, debris, deriveLevel2, markTilts } from "./derive";
 import { gunzipIfNeeded } from "./gzip";
 import { parseLevel2 } from "./level2";
 import { NROT_MIN_KM, nrotField } from "./nrot";
 import { gateValues } from "./polar";
 import { deriveKey } from "./protocol";
+import type { Sweep } from "./sweep";
 import { KT, polarSweep, random, rankine, xyOf } from "./test-sweeps";
 import { RadarVolume } from "./volume";
 
@@ -177,5 +179,34 @@ describe("derived Level II products on a volume from before dual-pol (KTLX 10 Ma
     }
     expect(n).toBeGreaterThan(90_000);
     expect(extreme / n).toBeLessThan(0.0005);
+  });
+});
+
+describe("several parts of one cut, for radar layers", () => {
+  const file = (name: string) => new Uint8Array(readFileSync(join(__dirname, "__fixtures__", name)));
+
+  it("gives each part asked for as it's decoded, and rotation unrounded", async () => {
+    const volume = RadarVolume.of(file("KTLX_cut1_V06"));
+    const { cut, cuts } = await cutParts(volume, 0.5, ["REF", "ROT", "RHO", "ZDR"]);
+    const direct = (m: "REF" | "VEL" | "RHO" | "ZDR") => parseLevel2(file("KTLX_cut1_V06"), m, 0.5).sweep!;
+    const vel = dealiasSweep(direct("VEL"));
+    // Compared as bytes: going through millions of numbers one by one takes seconds.
+    const bytes = (a: ArrayBufferView) => Buffer.from(a.buffer, a.byteOffset, a.byteLength);
+    const same = (a: Sweep, b: Sweep) => a.nGates === b.nGates && bytes(a.azStart).equals(bytes(b.azStart)) && bytes(a.table).equals(bytes(b.table)) && bytes(a.data).equals(bytes(b.data));
+    expect(same(cut!.VEL!, vel)).toBe(true);
+    expect(bytes(cut!.ROT!).equals(bytes(nrotField(vel)))).toBe(true);
+    for (const m of ["REF", "RHO", "ZDR"] as const) expect([m, same(cut![m]!, direct(m))]).toEqual([m, true]);
+    expect(cuts.length).toBeGreaterThan(0);
+    // Its own arrays each time: the caller moves them to another thread.
+    const again = (await cutParts(volume, 0.5, ["REF", "ROT"])).cut!;
+    expect(again.RHO).toBeUndefined();
+    for (const k of ["REF", "VEL"] as const) expect(again[k]!.data.buffer).not.toBe(cut![k]!.data.buffer);
+    expect(again.ROT!.buffer).not.toBe(cut!.ROT!.buffer);
+  });
+  it("leaves out what the volume doesn't have", async () => {
+    const volume = RadarVolume.of(await gunzipIfNeeded(file("KTLX20050510_000351_cut12.gz")));
+    const { cut } = await cutParts(volume, 0.5, ["REF", "VEL", "RHO", "ZDR"], { lat: 35.333, lon: -97.278 });
+    expect(Object.keys(cut!).sort()).toEqual(["REF", "VEL"]);
+    expect((await cutParts(volume, 9, ["REF"], { lat: 35.333, lon: -97.278 })).cut).toBeNull();
   });
 });

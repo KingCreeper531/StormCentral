@@ -291,7 +291,11 @@ export function check(items: Item[], source: string, errors: StormyError[], read
       if (isZero(b)) return a.unit;
       if (sameKind(a.unit, b.unit)) return err(`This ${doing.replace("%a", a.unit.name).replace("%b", b.unit.name)}.`, at, `Turn one into the other first: \`... to ${a.unit.name}\`.`);
       const [ka, kb] = [kindOf(a.unit), kindOf(b.unit)];
-      return err(`This ${doing.replace("%a", say(a.unit)).replace("%b", say(b.unit))}.`, at, ka && kb ? `One is ${ka}, the other ${kb}.` : isPlain(a.unit) || isPlain(b.unit) ? `A plain number has no unit. Write it with one, like \`5 ${isPlain(a.unit) ? b.unit.name : a.unit.name}\`, or label it with \`as\`.` : "They measure different things.");
+      return err(`This ${doing.replace("%a", say(a.unit)).replace("%b", say(b.unit))}.`, at, ka && kb ? `One is ${ka}, the other ${kb}.` : isPlain(a.unit) || isPlain(b.unit) ? noUnit(...(isPlain(a.unit) ? [a, b] : [b, a]) as [NumVal, NumVal]) : "They measure different things.");
+    };
+    const noUnit = (plain: NumVal, other: NumVal) => {
+      const unit = other.unit.name;
+      return `A plain number has no unit. ${plain.lit && plain.e.op === "const" ? `Write \`${plain.e.v} ${unit}\`` : `Write it with one, like \`5 ${unit}\`, or label it with \`as\``}.`;
     };
     const isMissing = (v: NumVal): Ex => (isFloat(v.t) ? bin("ne", v.e, v.e) : bin("lt", v.e, num("i32", 0)));
     const missingOf = (t: Num) => (isFloat(t) ? num(t, NaN) : num("i32", -1));

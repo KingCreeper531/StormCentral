@@ -197,9 +197,8 @@ describe("mistakes in a layer", () => {
 
   it("are all found at once, at their places", () => {
     const source = 'layer "x"\ncolor blue where rain > 5\ncolor pink where wnid > 5 kt';
-    expect(mistakes(source).map((e) => source.slice(e.span.pos, e.span.end))).toEqual(["blue"]);
-    const next = source.replace("blue", "gray");
-    expect(mistakes(next).map((e) => next.slice(e.span.pos, e.span.end))).toEqual(["rain > 5", "wnid"]);
+    expect(mistakes(source).map((e) => source.slice(e.span.pos, e.span.end))).toEqual(["blue", "rain > 5", "wnid"]);
+    expect(mistakes(source)[1]!.hint).toBe("A plain number has no unit. Write `5 dBZ`.");
   });
   it("aren't seen in what the app's own programs may use", () => {
     expect(wrong(`layer "x"\ncolor pink where rain > 5 dBZ\ncolor = 3`)).not.toBe("");
