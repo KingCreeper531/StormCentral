@@ -59,7 +59,7 @@ const ORDER = Object.keys(LOOKS) as StreetKind[];
 const EDGE_PX = 1.4;
 const EDGE_BLUR_PX = 0.6;
 /** How strong the two are. On the light map the line itself can't be seen beside the radar: its edge has to do more. */
-const OPACITY = { dark: { edge: 0.28, line: 0.42 }, light: { edge: 0.3, line: 0.55 } } as const;
+const OPACITY = { dark: { edge: 0.42, line: 0.52 }, light: { edge: 0.46, line: 0.62 } } as const;
 
 const curve = (stops: [number, number][], f: (n: number) => number) => ["interpolate", ["linear"], ["zoom"], ...stops.flatMap(([z, n]) => [z, Math.round(f(n) * 1000) / 1000])];
 
