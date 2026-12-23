@@ -61,7 +61,7 @@ describe("the info checker in words", () => {
     expect(plain(checkReasons(c, en, us))).toEqual(["No storm on radar within 62 mi, then or in the two hours before", "Radar can be wrong. If you see it too, confirm it."]);
     const warm = check("misfit", ALL[13]!);
     expect(checkLabel(warm)).toBe("Doesn't fit the temperature");
-    expect(plain(checkReasons(warm, en, us))[0]).toBe("80° at the coolest weather station around, 25 mi away");
+    expect(plain(checkReasons(warm, en, us))).toEqual(["80° at the coolest weather station around, 25 mi away", "Weather stations can be wrong. If you see it too, confirm it."]);
   });
 
   it("never calls anybody a liar, and says everything in both languages", () => {

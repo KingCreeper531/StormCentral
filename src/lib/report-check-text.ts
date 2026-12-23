@@ -90,6 +90,9 @@ export function checkReasons(check: ReportCheck, t: Translator, units: UnitPrefs
     }
   };
   const lines = check.reasons.map(line).filter(Boolean);
-  if (check.level === "misfit") lines.push(t("Radar can be wrong. If you see it too, confirm it."));
+  if (check.level === "misfit")
+    lines.push(
+      check.reasons[0]?.kind === "warm" ? t("Weather stations can be wrong. If you see it too, confirm it.") : t("Radar can be wrong. If you see it too, confirm it."),
+    );
   return lines;
 }

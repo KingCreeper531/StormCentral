@@ -400,4 +400,7 @@ export const COMMUNITY: Record<string, string> = {
     "Nada en el radar ni en los avisos lo muestra por ahora. Al radar se le escapa lo pequeño y lo bajo.",
   "A person confirmed it": "Una persona lo confirmó",
   "Radar can be wrong. If you see it too, confirm it.": "El radar puede equivocarse. Si tú también lo ves, confírmalo.",
+  "Weather stations can be wrong. If you see it too, confirm it.": "Las estaciones pueden equivocarse. Si tú también lo ves, confírmalo.",
+  "Each report is also compared with radar, warnings and weather stations. Its label says how it fits; press the label to see why.":
+    "Cada reporte también se compara con el radar, los avisos y las estaciones meteorológicas. Su etiqueta dice si coincide; tócala para ver por qué.",
 };
