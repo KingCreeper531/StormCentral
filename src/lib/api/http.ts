@@ -18,7 +18,18 @@ export class HttpError extends Error {
  */
 export function isTransient(err: unknown): boolean {
   if (!(err instanceof HttpError)) return true;
+  if (usedUp(err)) return false;
   return err.status === 408 || err.status === 425 || err.status === 429 || err.status >= 500;
+}
+
+/**
+ * A rate limit that lasts far longer than anyone waits for a screen: trying
+ * again seconds later only delays saying so. Open-Meteo's own words count,
+ * because browsers don't let a page read another site's Retry-After.
+ */
+function usedUp(err: HttpError): boolean {
+  if (err.status !== 429) return false;
+  return (err.retryAfterSec ?? 0) > 120 || /\b(hourly|daily|monthly)\b.*\blimit\b/i.test(err.message);
 }
 
 /** A request that ran out its time (or was cancelled), as opposed to one that failed fast. */

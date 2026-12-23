@@ -181,6 +181,8 @@ export const TERRAIN_SOURCE = {
 export const MAX_PITCH = 60;
 /** The tilt 3D terrain starts at, so turning it on shows something. */
 export const START_PITCH = 50;
+/** The tilt a map made in 3D starts with: that of the map it takes the place of, also a flat one, if that one was in 3D too. */
+export const startPitch = (before: { pitch: number; tiltable: boolean } | null): number => (before?.tiltable ? before.pitch : START_PITCH);
 
 /** Sky and haze at the horizon when the map is tilted. */
 export function skyFor(dark: boolean): Record<string, unknown> {
@@ -519,6 +521,19 @@ export function insertionPoints(layers: readonly BaseLayer[]): { hillshade: stri
   const county = groups.find(([, g]) => g === "counties")?.[0];
   // On a plain map there's nothing to hand over to: ours stay at every zoom.
   return { hillshade: firstLine, counties: border, countyMinzoom: county?.minzoom ?? (isPlain(layers) ? 24 : COUNTY_ZOOM) };
+}
+
+/**
+ * The basemap's names in the way of our own layers. Radar and warnings go above
+ * everything the basemap draws and under its names, but CARTO's light styles
+ * have a river name before their roads and buildings: below that name, white
+ * roads would cover the radar and even a warning's line. `early` are the names
+ * to move up before `next`, the first name after all ground (undefined: to the
+ * top). Ours then go under the first of them.
+ */
+export function namesAboveGround(layers: readonly Pick<BaseLayer, "id" | "type">[]): { early: string[]; next: string | undefined } {
+  const ground = layers.findLastIndex((l) => l.type !== "symbol");
+  return { early: layers.slice(0, ground + 1).filter((l) => l.type === "symbol").map((l) => l.id), next: layers[ground + 1]?.id };
 }
 
 /** The basemap has no lines on it at all: plainStyle is standing in. */

@@ -120,6 +120,13 @@ describe("the marks on the map", () => {
     expect(sameMarks(at(NOW), at(NOW, [hail()], es))).toBe(false);
     expect(sameMarks(at(NOW), [])).toBe(false);
   });
+
+  it("know which storm of the radar's they're for, and what it found in it", () => {
+    const [m] = at(NOW, [hail({ id: "TLX-A1", level: 4, tvs: "TVS" })]);
+    expect(m).toMatchObject({ cell: "TLX-A1", tvs: "TVS", kind: "rotation" });
+    // One that's found in the next scan is drawn at once.
+    expect(sameMarks(at(NOW, [hail({ level: 4, meso: 9 })]), at(NOW, [hail({ level: 4, meso: 9, tvs: "TVS" })]))).toBe(false);
+  });
 });
 
 describe("announceNew", () => {

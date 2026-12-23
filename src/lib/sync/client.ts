@@ -5,8 +5,10 @@
  * account's are fetched when the app opens, comes back into view, and every
  * few minutes. When both sides changed, each setting only one of them changed
  * stays changed, and one that both changed goes to the later change. Applying the
- * account's settings rewrites the stores' saved state and rehydrates them,
- * so each store's own checks run; that never counts as a change here.
+ * account's settings rewrites the stores' saved state, and each store takes over
+ * what they changed there, through its own checks; that never counts as a change
+ * here. The rest of the saved state can be another tab's (another place, another
+ * map) and stays out of this one, which may be on air.
  */
 import { create } from "zustand";
 import { useAddonsStore } from "@/store/addons-store";
@@ -14,14 +16,16 @@ import { useAlertsStore } from "@/store/alerts-store";
 import { useAppStore } from "@/store/app-store";
 import { useBroadcastStore } from "@/store/broadcast-store";
 import { useGisStore } from "@/store/gis-store";
+import { useLayerStore } from "@/store/layer-store";
 import { useMapStyleStore } from "@/store/map-style-store";
 import { usePaletteStore } from "@/store/palette-store";
 import { useProStore } from "@/store/pro-store";
+import { takeSettings, type TakingStore } from "@/store/shared-storage";
 import { mergeChanges, sameJson } from "../merge";
-import { applySettings, collect, fingerprint, type SectionId, type SyncedSettings } from "./settings";
+import { applySettings, collect, fingerprint, SECTIONS, type SectionId, type SyncedSettings } from "./settings";
 
-interface PersistedStore {
-  persist: { rehydrate: () => Promise<void> | void };
+interface PersistedStore extends TakingStore {
+  getState: () => unknown;
   subscribe: (listener: () => void) => () => void;
 }
 
@@ -33,6 +37,7 @@ const STORES: Record<SectionId, PersistedStore> = {
   alerts: useAlertsStore,
   addons: useAddonsStore,
   layers: useGisStore,
+  radarLayers: useLayerStore,
   broadcast: useBroadcastStore,
 };
 
@@ -146,14 +151,28 @@ const local = () => collect((k) => localStorage.getItem(k));
 
 let applying = false;
 
+/** What changed in storage from `was` to `now`, laid over the settings as this tab has them. */
+function takeChanges(id: SectionId, was: SyncedSettings, now: SyncedSettings) {
+  const { pick, overlay } = SECTIONS.find((s) => s.id === id)!;
+  const store = STORES[id];
+  const state = store.getState() as never;
+  const own = (store.persist?.getOptions().partialize?.(state) ?? state) as Record<string, unknown>;
+  const mine = pick(own);
+  // A setting that wasn't stored yet had its default, which this tab still has.
+  const base = { ...mine, ...was.sections[id] };
+  takeSettings(store, overlay(own, mergeChanges(base, now.sections[id] ?? {}, mine, "mine")));
+}
+
 /** Use the account's settings on this device. */
 async function applyRemote(data: SyncedSettings) {
   applying = true;
   try {
+    const was = local();
     const changed = applySettings(data, (k) => localStorage.getItem(k), (k, v) => localStorage.setItem(k, v));
-    await Promise.all(changed.map((id) => STORES[id].persist.rehydrate()));
+    const now = local();
+    for (const id of changed) takeChanges(id, was, now);
   } finally {
-    // Store listeners run during the rehydrate; let them pass first.
+    // Store listeners run while they take it over; let them pass first.
     await Promise.resolve();
     applying = false;
   }

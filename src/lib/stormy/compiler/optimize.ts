@@ -14,7 +14,9 @@ const mapBody = (body: St[], f: (e: Ex) => Ex): St[] => body.map((s) => withBodi
 
 // ── Functions written out in place ──────────────────────────────────────────
 
-export function inline(module: ModuleIR) {
+export function inline(module: ModuleIR, most = Infinity) {
+  /** How much was written out so far. Functions that call each other twice double it each time. */
+  let size = 0;
   const done = new Set<string>();
   const open = new Set<string>();
   const visit = (name: string) => {
@@ -29,15 +31,15 @@ export function inline(module: ModuleIR) {
     done.add(name);
   };
   /** Each call replaced by the function's own steps, on fresh locals. */
-  const expand = (f: FnIR, body: St[], lanes: boolean): St[] =>
+  const expand = (f: FnIR, body: St[], lanes: boolean, inside: readonly string[] = []): St[] =>
     body.flatMap((s): St[] => {
-      if (s.k !== "call") return [withBodies(s, (b) => expand(f, b, lanes || s.k === "each"))];
+      if (s.k !== "call") return [withBodies(s, (b) => expand(f, b, lanes || s.k === "each", inside))];
       const callee = module.fns.get(s.fn)!;
       let loops = false;
       walk(callee.body, (x) => {
         if (x.k === "loop" || x.k === "for" || x.k === "each" || x.k === "new") loops = true;
       });
-      if (open.has(s.fn)) {
+      if (open.has(s.fn) || inside.includes(s.fn)) {
         if (lanes) throw new StormyError(`\`${s.fn}\` calls itself, so an \`each\` loop can't use it.`, s.at);
         return [s];
       }
@@ -45,7 +47,11 @@ export function inline(module: ModuleIR) {
       if (lanes) walk(callee.body, (x) => {
         if (x.k === "each" || x.k === "new" || x.k === "gset") throw new StormyError(`\`${s.fn}\` ${x.k === "each" ? "has an `each` loop of its own" : x.k === "new" ? "makes an array" : "changes a `state`"}, so an \`each\` loop can't use it.`, s.at);
       });
-      return copyOf(f, callee, s);
+      size += sizeOf(callee.body);
+      if (size > most) throw new StormyError("Written out in place, the functions used here get too long.", s.at, "Call fewer of them inside each other.");
+      const copy = copyOf(f, callee, s);
+      // A long function keeps the calls it makes, but an `each` loop can't.
+      return lanes ? expand(f, copy, true, [...inside, s.fn]) : copy;
     });
   for (const name of module.fns.keys()) visit(name);
 }

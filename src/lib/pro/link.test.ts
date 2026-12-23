@@ -1,6 +1,6 @@
 import { createStore } from "zustand/vanilla";
 import { describe, expect, it, vi } from "vitest";
-import { connectProLink, HIDDEN_POPOUT_TIMEOUT_MS, popoutUrl, POPOUT_TIMEOUT_MS, type LinkOptions, type ToolPoints } from "./link";
+import { airWorkspace, connectProLink, HIDDEN_POPOUT_TIMEOUT_MS, popoutUrl, POPOUT_TIMEOUT_MS, workspaceId, type LinkOptions, type ToolPoints } from "./link";
 import { createProSync } from "./sync";
 
 /** BroadcastChannel stand-in: delivers to every other channel of the same name, synchronously. */
@@ -25,7 +25,7 @@ function hub() {
 function windowOf(role: LinkOptions["role"], channel: LinkOptions["channel"], key?: string, clock = { t: 0 }, workspace = "w1") {
   const sync = createProSync();
   const store = createStore<Record<string, unknown>>()(() => ({ panes: ["ref"], tool: "inspect", layoutOnlyHere: 1 }));
-  let tools: ToolPoints = { soundingAt: { lat: 35, lon: -97 }, xsect: null, selectedAlert: null };
+  let tools: ToolPoints = { soundingAt: { lat: 35, lon: -97 }, xsect: null, selectedAlert: null, selectedCell: null };
   const popouts: string[][] = [];
   const recalled = vi.fn();
   const basis: boolean[] = [];
@@ -207,5 +207,48 @@ describe("Pro link between windows", () => {
     expect(basisPop.basis.at(-1)).toBe(false);
     basisPop.sync.setState({ timeline: [9] });
     expect(ws.sync.getState().timeline).toEqual([2, 3, 4]);
+  });
+
+  describe("Broadcast mode's picture", () => {
+    /** The storage of a window; one opened by a page starts with a copy of that page's. */
+    const inWindow = <T,>(saved: Map<string, string>, run: () => T): T => {
+      vi.stubGlobal("sessionStorage", { getItem: (k: string) => saved.get(k) ?? null, setItem: (k: string, v: string) => saved.set(k, v) });
+      try {
+        return run();
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    };
+
+    it("isn't steered by Professional mode in the tab that opened it", () => {
+      const channel = hub();
+      const tab = new Map<string, string>();
+      const pro = windowOf("workspace", channel, undefined, undefined, inWindow(tab, workspaceId));
+      const window = new Map(tab);
+      const id = inWindow(window, () => airWorkspace("desk01"));
+      const air = windowOf("workspace", channel, undefined, undefined, id);
+      const airPop = windowOf("popout", channel, "p2", undefined, id);
+      pro.store.setState({ panes: ["cc"] });
+      pro.sync.setState({ camera: { lng: -84, lat: 30, zoom: 7, source: "p1" } });
+      expect(air.store.getState().panes).toEqual(["ref"]);
+      expect(air.sync.getState().camera).not.toMatchObject({ lng: -84 });
+      // A panel popped out of the picture is the picture's.
+      expect(pro.popouts).toEqual([]);
+      expect(air.popouts.at(-1)).toEqual(["p2"]);
+      airPop.store.setState({ panes: ["vel"] });
+      expect(air.store.getState().panes).toEqual(["vel"]);
+      expect(pro.store.getState().panes).toEqual(["cc"]);
+      // The same after a reload, and another picture's isn't.
+      expect(inWindow(window, () => airWorkspace("desk01"))).toBe(id);
+      expect(inWindow(window, () => airWorkspace("desk02"))).not.toBe(id);
+    });
+
+    it("has a workspace of its own without controls in another window too", () => {
+      const tab = new Map<string, string>();
+      const own = inWindow(tab, workspaceId);
+      const id = inWindow(tab, () => airWorkspace(null));
+      expect(id).not.toBe(own);
+      expect(inWindow(tab, () => airWorkspace(null))).toBe(id);
+    });
   });
 });

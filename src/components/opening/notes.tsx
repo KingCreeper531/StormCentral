@@ -9,6 +9,7 @@ import { hourIn } from "@/lib/weather/say-time";
 import { formatters } from "@/lib/weather/units";
 import { EstimateArrowIcon, StormMarkIcon } from "../map/layers/mark-icons";
 import { COVER, fitWords, PAD, PlainHeading, slabButton } from "./parts";
+import { RotationKey, type Mapped } from "./rotation-key";
 import { openWarningText } from "./sheet-store";
 
 type Model = OpeningModel;
@@ -106,7 +107,7 @@ function StormTitle({ storm: s, model: m }: { storm: StormWords; model: Model })
 function extras(s: StormWords, { t, units }: Model["say"]): string {
   if (!s.storm) return "";
   const hail = s.storm.maxHailIn ?? 0;
-  return [s.storm.tvs && t("Possible tornado."), hail >= HAIL_IN && t("Hail up to {size}.", { size: whole(formatters(units).precip(hail * 25.4)) })].filter(Boolean).join(" ");
+  return [s.storm.tvs && t("Radar-detected rotation."), hail >= HAIL_IN && t("Hail up to {size}.", { size: whole(formatters(units).precip(hail * 25.4)) })].filter(Boolean).join(" ");
 }
 
 /**
@@ -124,7 +125,7 @@ export function StormLead({
 }: {
   model: Model;
   size?: "full" | "bar";
-  mapped?: boolean;
+  mapped?: Mapped;
   /** The bar as a button (it opens Radar on the other pages). */
   onPress?: () => void;
   pressLabel?: string;
@@ -184,6 +185,7 @@ export function StormLead({
           <span>{mapped && !warned ? t("Dashed on the map. Follow official warnings.") : s.note}</span>
         </p>
       )}
+      {!listed && <RotationKey marks={m.marks} mapped={mapped} className="mt-1.5 gap-[9px] text-[0.8125rem] leading-[1.0625rem] text-ink-2" />}
       {read}
     </section>
   );

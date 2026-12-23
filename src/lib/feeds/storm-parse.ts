@@ -370,7 +370,7 @@ export function parseNexradAttr(raw: unknown, { now, maxAgeMin = 45 }: NexradAtt
       motion: motionOf(attr(pick(p, "drct", "dir")), attr(pick(p, "sknt", "speed"))),
       maxDbzHeightKft: attr(pick(p, "max_dbz_height", "max_dbz_hgt")),
       azimuthDeg: attr(pick(p, "azimuth", "az")),
-      rangeNm: attr(pick(p, "range", "rng")),
+      rangeKm: attr(pick(p, "range", "rng")),
     };
     const meaningful =
       cell.tvs ||
@@ -497,6 +497,18 @@ export function reportTitle(typeText: string): string {
 const COMPASS_POINTS = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"];
 const KEEP_UPPER = new Set([...COMPASS_POINTS, "US", "SR", "CR", "FM", "AFB", "NAS", "II", "III", "IV"]);
 const SMALL_WORDS = new Set(["of", "and", "the", "at", "on"]);
+
+/** Marine reports have a code for the waters where others have the state. */
+const WATERS: Readonly<Record<string, string>> = {
+  AM: "Atlantic waters", AN: "Atlantic waters", GM: "Gulf waters", PZ: "Pacific waters", PH: "Hawaiian waters", PK: "Alaskan waters",
+  LC: "Lake St. Clair", LE: "Lake Erie", LH: "Lake Huron", LM: "Lake Michigan", LO: "Lake Ontario", LS: "Lake Superior", SL: "St. Lawrence River",
+};
+
+/** The state a report is from, or the waters by their name (to be translated): "GM" is "Gulf waters". */
+export const reportRegion = (state: string | null | undefined): string | null => (state ? (WATERS[state] ?? state) : null);
+
+/** A report's county. Marine reports have the forecast zone's code there ("GMZ634"), which says nothing. */
+export const reportCounty = (county: string | null | undefined): string | null => (county && !/^[A-Z]{2}Z\d{3}$/.test(county) ? placeName(county) : null);
 
 /**
  * NWS place names arrive in capitals ("3 NW AMES"). Title-case them, keeping

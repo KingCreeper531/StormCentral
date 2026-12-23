@@ -451,11 +451,16 @@ export function writes(s: St): number[] {
   return out;
 }
 
-export function sizeOf(body: readonly St[]): number {
+/** How many parts these steps have. Counting ends soon after `most`. */
+export function sizeOf(body: readonly St[], most = Infinity): number {
   let n = 0;
+  const count = (e: Ex) => {
+    n++;
+    for (const x of e.a) if (n <= most) count(x);
+  };
   walk(body, (s) => {
     n++;
-    for (const e of exprsOf(s)) walkEx(e, () => n++);
+    for (const e of exprsOf(s)) if (n <= most) count(e);
   });
   return n;
 }

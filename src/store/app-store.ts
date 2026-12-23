@@ -14,7 +14,7 @@ import { isValidClock, isValidZone, setTimePrefs, type ClockPref, type ZonePref 
 import { deviceLangs, isLangPref, resolveLang, type LangPref } from "@/lib/i18n/lang";
 import { loadWords } from "@/lib/i18n/words";
 import { changeWithNeeds } from "@/lib/needs";
-import { RADAR_NEEDS } from "@/lib/radar/needs";
+import { AIR_NEEDS, RADAR_NEEDS } from "@/lib/radar/needs";
 import { DEFAULT_RING_STEP, isRingStep, type RingStep } from "@/lib/range-rings";
 import { cleanGaugePicks, pickGauge, type GaugePick } from "@/lib/river-gauges";
 import type { ThemePref } from "@/lib/theme";
@@ -48,6 +48,8 @@ export interface RadarSettings {
   showStormReports: boolean;
   /** NEXRAD storm-cell attributes: hail size, rotation, motion. */
   showCells: boolean;
+  /** Tornado vortex signatures: a triangle where a radar found a tight rotation, also with the storm cells off. */
+  showTvs: boolean;
   /** GOES satellite imagery under the radar. */
   satellite: SatelliteBand;
   /** Cloud-free satellite pictures of the ground in place of the plain basemap (lib/radar/satellite-map). */
@@ -156,7 +158,8 @@ export interface AppState {
   setLocation: (loc: AppLocation) => void;
   setUnits: (u: Partial<UnitPrefs> | "imperial" | "metric") => void;
   setTheme: (t: ThemePref) => void;
-  setRadar: (r: Partial<RadarSettings>) => void;
+  /** `onAir`: for Broadcast mode's map. */
+  setRadar: (r: Partial<RadarSettings>, onAir?: boolean) => void;
   setDrone: (d: Partial<DroneSettings>) => void;
   setAirLayer: (l: AppState["airLayer"]) => void;
   setRadiusKm: (km: number) => void;
@@ -180,6 +183,10 @@ export interface AppState {
   setRiverGauge: (id: string) => void;
   /** The Pro workspace was asked for (a link) while Professional mode is off, so the radar opened. Not saved. */
   proAsked: boolean;
+  /** A radar-detected rotation tapped on another page's map (a storm cell's id), until Radar has opened its details. Not saved. */
+  cellAsked: string | null;
+  /** Opens Radar on that rotation. */
+  showRotation: (cell: string) => void;
 }
 
 /** The modes that can look back at the radar archive. */
@@ -213,6 +220,7 @@ export const DEFAULT_RADAR: RadarSettings = {
   showReports: true,
   showStormReports: true,
   showCells: true,
+  showTvs: true,
   satellite: "off",
   satelliteMap: false,
   showTropical: true,
@@ -252,6 +260,7 @@ export function normalizeRadar(r: RadarSettings): RadarSettings {
     intlAlerts: r.intlAlerts !== false,
     intlRadar: r.intlRadar !== false,
     showSpotterWarnings: r.showSpotterWarnings !== false,
+    showTvs: r.showTvs !== false,
     showChasers: r.showChasers === true,
     showCams: r.showCams === true,
     showRings: r.showRings === true,
@@ -300,6 +309,11 @@ export const useAppStore = create<AppState>()(
       composerOpen: false,
       paletteOpen: false,
       proAsked: false,
+      cellAsked: null,
+      showRotation: (cellAsked) => {
+        set({ cellAsked });
+        get().setMode("severe");
+      },
       riverGauges: [],
       setRiverGauge: (id) => set((s) => ({ riverGauges: pickGauge(s.riverGauges, s.location, id) })),
       archiveAt: null,
@@ -316,7 +330,7 @@ export const useAppStore = create<AppState>()(
       setUnits: (u) =>
         set((s) => ({ units: typeof u === "string" ? { ...UNIT_PRESETS[u] } : { ...s.units, ...u } })),
       setTheme: (theme) => set({ theme }),
-      setRadar: (r) => set((s) => ({ radar: changeWithNeeds(s.radar, r, RADAR_NEEDS).settings })),
+      setRadar: (r, onAir = false) => set((s) => ({ radar: changeWithNeeds(s.radar, r, onAir ? AIR_NEEDS : RADAR_NEEDS).settings })),
       setDrone: (d) => set((s) => ({ drone: { ...s.drone, ...d } })),
       setAirLayer: (airLayer) => set({ airLayer }),
       setRadiusKm: (radiusKm) => set({ radiusKm: Math.min(MAX_RADIUS_KM, Math.max(10, radiusKm)) }),

@@ -3,9 +3,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useIntlTimes, useNoaaTimes, useRadarProducts } from "@/hooks/queries";
+import { useRadarLayer, type LayerLoop } from "@/hooks/use-radar-layer";
 import { useRadarLoop } from "@/hooks/use-radar-loop";
-import { listLevel2, listLevel3, liveVolumes, newest } from "@/lib/pro/nexrad/aws";
-import { decodedFrame, decodedVersion, holdDecodes, jobKey, liveJob, maxTrailSweeps, peekDecoded, subscribeDecoded, type DecodeJob } from "@/lib/pro/nexrad/client";
+import { useVolumeList } from "@/hooks/use-volume-list";
+import { newestOnly } from "@/lib/newest-only";
+import { listLevel3, newest } from "@/lib/pro/nexrad/aws";
+import { decodedFrame, decodedVersion, hasTrail, holdDecodes, jobKey, liveJob, maxTrailSweeps, peekDecoded, subscribeDecoded, type DecodeJob } from "@/lib/pro/nexrad/client";
 import type { TdsMark } from "@/lib/pro/nexrad/derive";
 import type { DeriveSpec } from "@/lib/pro/nexrad/protocol";
 import { archiveNote, l3CodeFor, mrmsLayer, PRO_PRODUCTS, satelliteFrames, type ProProductId } from "@/lib/pro/products";
@@ -14,14 +17,16 @@ import { paletteScale, type Palette } from "@/lib/pro/palettes";
 import type { DecodedScaleId, ValueScale } from "@/lib/pro/scales";
 import { fetchServerIndex, PRO_SERVER, serverFrames } from "@/lib/pro/server";
 import type { ResolvedSrvMotion } from "@/lib/pro/storm-tools";
-import { useProSync } from "@/lib/pro/sync";
+import { firstFrame, useProSync } from "@/lib/pro/sync";
 import { iemSiteId, type RadarFrame } from "@/lib/radar/frames";
 import { INTL_RADARS, intlFrame } from "@/lib/radar/intl";
 import { noaaFrames, noaaTilesUsable } from "@/lib/radar/noaa";
 import { FAMILIES, resolveTilts, TILTS, type ProductFamily, type ResolvedTilt, type TiltPrefix } from "@/lib/radar/products";
 import { pickSatellite } from "@/lib/radar/satellite";
 import { getSite } from "@/lib/radar/site-utils";
+import { PROBLEM_WORDS } from "@/lib/pro/layers/words";
 import { useAppStore } from "@/store/app-store";
+import type { ShownLayer } from "@/store/layer-draft";
 import { usePalette } from "@/store/palette-store";
 import { useProStore } from "@/store/pro-store";
 import { usePro } from "./pro-context";
@@ -50,12 +55,16 @@ export interface PaneFeed {
   scale?: ValueScale | null;
   /** Frames hold decoded radar: the readout reads exact values instead of colours. */
   decoded?: boolean;
+  /** Decoded products: the radar, product and tilt of these frames. Right after a switch they're still those of the last one. */
+  of?: string;
   /** Decoded products: which scale they're on (for picking a colour table). */
   scaleId?: DecodedScaleId;
   /** Level II velocity: the Dealias velocity setting applies. */
   dealias?: boolean;
   /** Debris signatures by frame time (the Level II debris product). */
   marks?: ReadonlyMap<number, TdsMark[]>;
+  /** The frames are someone's own radar layer: its name, legend, mistakes and what's missing. */
+  layer?: LayerLoop;
 }
 
 export const EMPTY_FEED: PaneFeed = { frames: [], family: null, tilts: [], tilt: null, source: "", loading: true, empty: false };
@@ -78,10 +87,10 @@ interface SourceProps {
 
 /** Report a feed upward whenever what it shows changes. */
 function useReport(onFeed: (f: PaneFeed) => void, feed: PaneFeed) {
-  const { frames, family, tilts, tilt, elevations, source, loading, empty, missing = false, note, scale, decoded, scaleId, dealias, marks } = feed;
+  const { frames, family, tilts, tilt, elevations, source, loading, empty, missing = false, note, scale, decoded, of, scaleId, dealias, marks, layer } = feed;
   useEffect(() => {
-    onFeed({ frames, family, tilts, tilt, elevations, source, loading, empty, missing, note, scale, decoded, scaleId, dealias, marks });
-  }, [onFeed, frames, family, tilts, tilt, elevations, source, loading, empty, missing, note, scale, decoded, scaleId, dealias, marks]);
+    onFeed({ frames, family, tilts, tilt, elevations, source, loading, empty, missing, note, scale, decoded, of, scaleId, dealias, marks, layer });
+  }, [onFeed, frames, family, tilts, tilt, elevations, source, loading, empty, missing, note, scale, decoded, of, scaleId, dealias, marks, layer]);
 }
 
 const noTilts: ResolvedTilt[] = [];
@@ -140,9 +149,10 @@ function useDecodedScale(scaleId: DecodedScaleId) {
  * ready, in order, in the picked colour table (the worker colours them in
  * the standard one).
  */
-function useDecodedFrames(jobs: readonly { job: DecodeJob; time: number }[], scaleId: DecodedScaleId, palette: Palette | null) {
+function useDecodedFrames(jobs: readonly { job: DecodeJob; time: number }[], scaleId: DecodedScaleId, palette: Palette | null, basis: boolean) {
+  const { sync } = usePro();
   // Held while shown: other panes' decodes don't evict this pane's frames.
-  useEffect(() => holdDecodes(jobs.map((j) => j.job)), [jobs]);
+  useEffect(() => holdDecodes(jobs.map((j) => j.job), firstFrame(jobs.map((j) => j.time), sync.getState(), basis)), [jobs, sync, basis]);
   // Re-render as frames land (anywhere); `readyKey` below decides whether this pane's changed.
   useSyncExternalStore(subscribeDecoded, decodedVersion, () => 0);
   // Identity only changes when the set of finished frames does.
@@ -183,7 +193,7 @@ function useDecodedFrames(jobs: readonly { job: DecodeJob; time: number }[], sca
 /** The older Level III code for the same moment: reflectivity and velocity before the super-res products. */
 const OLDER_CODE: Record<string, string> = { B: "Q", G: "U" };
 
-function L3Source({ product, site, tilt, frameCount, onFeed, until = null }: SourceProps) {
+function L3Source({ product, site, tilt, frameCount, basis, onFeed, until = null }: SourceProps) {
   const def = PRO_PRODUCTS[product];
   const code = l3CodeFor(product, tilt, until != null)!;
   const site3 = iemSiteId(site);
@@ -210,7 +220,7 @@ function L3Source({ product, site, tilt, frameCount, onFeed, until = null }: Sou
     [list.data, frameCount, scaleId],
   );
   const { palette, scale } = useDecodedScale(scaleId);
-  const { frames, failed, elevation } = useDecodedFrames(jobs, scaleId, palette);
+  const { frames, failed, elevation } = useDecodedFrames(jobs, scaleId, palette, basis);
   // Nominal angles, except the shown tilt's actual one (it varies with the scan pattern).
   const tilts = useMemo(() => (letter ? tiltsFor(letter).map((x) => (x.prefix === tilt && elevation != null ? { ...x, angle: elevation } : x)) : noTilts), [letter, tilt, elevation]);
   const shown = tilts.find((x) => x.prefix === tilt) ?? null;
@@ -224,12 +234,13 @@ function L3Source({ product, site, tilt, frameCount, onFeed, until = null }: Sou
     empty: list.isError || (list.isSuccess && !jobs.length) || (jobs.length > 0 && failed === jobs.length),
     scale,
     decoded: true,
+    of: `${site}|${product}|${tilt}`,
     scaleId,
   });
   return null;
 }
 
-function VolumeSource({ product, site, elev, frameCount, onFeed, until = null, srv = null }: SourceProps) {
+function VolumeSource({ product, site, elev, frameCount, basis, onFeed, until = null, srv = null }: SourceProps) {
   const def = PRO_PRODUCTS[product];
   const moment = def.kind === "l2" ? def.moment : "REF";
   const scaleId = def.kind === "l2" ? def.scale : "ref";
@@ -247,41 +258,19 @@ function VolumeSource({ product, site, elev, frameCount, onFeed, until = null, s
   // Storm-relative velocity without a storm motion has nothing to show.
   const noMotion = kind === "srv" && !derive;
   const count = Math.min(frameCount, 6);
-  const spanMin = count * 7 + 30;
-  const list = useQuery({
-    queryKey: ["pro-l2", site, spanMin, until],
-    queryFn: ({ signal }) => listLevel2(site, (until ?? Date.now()) - spanMin * 60_000, signal, until ?? undefined),
-    refetchInterval: until != null ? false : 90_000,
-    staleTime: until != null ? Infinity : 45_000,
-    retry: 1,
-  });
-  // Live, the volumes the archive bucket doesn't have yet (it publishes each about 11 minutes after
-  // the scan starts) come from the real-time chunks, the newest one as it's being scanned.
-  const chunked = useQuery({
-    queryKey: ["pro-l2-live", site],
-    queryFn: ({ signal }) => liveVolumes(site, 3, signal),
-    enabled: until == null,
-    refetchInterval: 15_000,
-    staleTime: 10_000,
-    retry: 1,
-  });
+  const list = useVolumeList(site, count, until);
+  const { volumes } = list;
   // Volumes from before 2008 don't say where the radar is.
   const where = getSite(site);
   const at = useMemo(() => (where ? { lat: where.lat, lon: where.lon } : undefined), [where]);
   const jobs = useMemo(() => {
     if (noMotion) return [];
-    const files = list.data ?? [];
-    const lastFile = files.at(-1)?.time ?? 0;
-    const extra = derive ? { derive } : {};
-    const archived = files.map((f) => ({ time: f.time, job: { kind: "l2", url: f.url, moment, angle: elev, scale: scaleId, site: at, dealias, ...extra } as DecodeJob }));
-    const live = (until == null ? (chunked.data ?? []) : [])
-      .filter((v) => v.time > lastFile + 30_000)
-      .map((v) => ({ time: v.time, job: liveJob({ kind: "l2chunks", urls: v.urls, moment, angle: elev, scale: scaleId, dealias, ...extra }) }));
-    return [...archived, ...live].slice(-count);
-  }, [list.data, chunked.data, until, count, moment, elev, scaleId, at, dealias, derive, noMotion]);
+    const what = { moment, angle: elev, scale: scaleId, dealias, ...(derive && { derive }) };
+    return volumes.slice(-count).map(({ time, files }): { time: number; job: DecodeJob } => ({ time, job: "urls" in files ? liveJob({ kind: "l2chunks", urls: files.urls, ...what }) : { kind: "l2", url: files.url, site: at, ...what } }));
+  }, [volumes, count, moment, elev, scaleId, at, dealias, derive, noMotion]);
   const realTime = jobs.some((j) => j.job.kind === "l2chunks");
   const { palette, scale } = useDecodedScale(scaleId);
-  const { frames, marks, failed, cuts, elevation } = useDecodedFrames(jobs, scaleId, palette);
+  const { frames, marks, failed, cuts, elevation } = useDecodedFrames(jobs, scaleId, palette, basis);
   const elevations = useMemo(() => [...new Set(cuts.map((c) => Math.round(c * 10) / 10))].sort((a, b) => a - b), [cuts]);
   // Memoised like every other field of the feed: a new object each render would re-report it forever.
   const tilt = useMemo<ResolvedTilt | null>(() => (elevation != null ? { prefix: "N0", angle: elevation, code: moment } : null), [elevation, moment]);
@@ -304,9 +293,42 @@ function VolumeSource({ product, site, elev, frameCount, onFeed, until = null, s
           : undefined,
     scale,
     decoded: true,
+    of: `${site}|${product}|${elev}`,
     scaleId,
     dealias: moment === "VEL" && kind !== "nrot",
     marks,
+  });
+  return null;
+}
+
+type LayerSourceProps = Pick<SourceProps, "site" | "elev" | "frameCount" | "onFeed" | "until" | "srv"> & {
+  /** Its Stormy code. */
+  code: string;
+  /** Where "from_place" measures from. */
+  place?: { lat: number; lon: number } | null;
+  /** The time on screen. */
+  first?: (() => number) | null;
+};
+
+/** Someone's own radar layer (lib/pro/layers) as a pane's loop. */
+export function LayerSource({ code, place, first, site, elev, frameCount, onFeed, until = null, srv = null }: LayerSourceProps) {
+  const layer = useRadarLayer({ code, site, angle: elev, frameCount, until, motion: srv, place, first });
+  const { frames, tilts: elevations, elevation, problem } = layer;
+  const tilt = useMemo<ResolvedTilt | null>(() => (elevation != null ? { prefix: "N0", angle: elevation, code: "REF" } : null), [elevation]);
+  const waits = layer.listing === "loading" || layer.waiting > 0;
+  useReport(onFeed, {
+    frames,
+    family: null,
+    tilts: noTilts,
+    tilt,
+    elevations: elevations as number[],
+    source: layer.realTime ? `NOAA Level II ${site}, real time` : `NOAA Level II ${site}`,
+    loading: waits && !frames.length,
+    // A mistake in the code isn't missing data.
+    empty: !waits && !frames.length && !layer.mistakes.length,
+    note: problem ? PROBLEM_WORDS[problem] : undefined,
+    decoded: true,
+    layer,
   });
   return null;
 }
@@ -320,6 +342,8 @@ function peekError(jobs: readonly { job: DecodeJob }[]): string | undefined {
   return undefined;
 }
 
+type Trails = Awaited<ReturnType<typeof maxTrailSweeps>>;
+
 /**
  * The loop as max value trails (lib/pro/nexrad/trail.ts) when `key` (what
  * the trail follows: site, product, tilt) is set: each frame shows the
@@ -331,17 +355,24 @@ export function useTrailFrames(frames: RadarFrame[], key: string | null, signed:
   const [done, setDone] = useState<{ id: string; frames: RadarFrame[] } | null>(null);
   const usable = !!key && !!scale && frames.length > 0 && frames.every((f) => f.sweep);
   const id = usable ? `${key}\n${signed}\n${frames.map((f) => f.id).join("\n")}` : "";
+  // One trail at a time, and then the one for the newest frames: while a loop fills, its scans land faster than trails
+  // are made, and the same workers open them. Another product doesn't wait for this one's, and one that's made already
+  // for nothing.
+  const [lane, setLane] = useState(() => ({ key, take: newestOnly<Trails>() }));
+  if (lane.key !== key) setLane({ key, take: newestOnly<Trails>() });
+  const { take } = lane;
   useEffect(() => {
     if (!id || !scale) return;
     let alive = true;
-    void maxTrailSweeps(id, frames.map((f) => f.sweep!.sweep), signed, scale).then((r) => {
+    const make = () => maxTrailSweeps(id, frames.map((f) => f.sweep!.sweep), signed, scale);
+    void (hasTrail(id) ? make() : take(async () => (alive ? make() : null))).then((r) => {
       if (!alive || !r) return;
       setDone({ id, frames: frames.map((f, i) => ({ ...f, id: `${f.id}#max`, sweep: { sweep: r.sweeps[i]!, colors: r.colors[i]! } })) });
     });
     return () => {
       alive = false;
     };
-  }, [id, frames, signed, scale]);
+  }, [id, frames, signed, scale, take]);
   return id && done?.id === id ? done.frames : frames;
 }
 
@@ -399,10 +430,11 @@ function MrmsSource({ product, frameCount, onFeed }: SourceProps) {
       alive = false;
     };
   }, []);
-  const minutes = Math.min(240, frameCount * 5 + 15);
-  const times = useNoaaTimes(layer, minutes, ok === true);
+  // As the radar's loops (use-radar-loop).
+  const minutes = Math.min(240, frameCount * 6 + 15);
+  const times = useNoaaTimes(layer, minutes, ok !== false);
   const list = times.data?.times;
-  const frames = useMemo(() => (layer && list?.length ? noaaFrames(layer, list, frameCount, frameCount * 5 * 60_000) : []), [layer, list, frameCount]);
+  const frames = useMemo(() => (ok && layer && list?.length ? noaaFrames(layer, list, frameCount, frameCount * 5 * 60_000) : []), [ok, layer, list, frameCount]);
   useReport(onFeed, {
     frames,
     family: null,
@@ -410,7 +442,7 @@ function MrmsSource({ product, frameCount, onFeed }: SourceProps) {
     tilt: null,
     source: "NOAA MRMS",
     loading: ok === null || times.isLoading,
-    empty: ok === false || times.isError || (times.isSuccess && !frames.length),
+    empty: ok === false || times.isError || (!!ok && times.isSuccess && !frames.length),
   });
   return null;
 }
@@ -485,8 +517,8 @@ function Unarchived({ note, onFeed }: SourceProps & { note: string }) {
 }
 const noFrames: RadarFrame[] = [];
 
-/** Picks the loader for a product; renders nothing. */
-export function FrameSource(sourceProps: SourceProps) {
+/** Picks the loader for a product, or for the radar layer that's shown in its place; renders nothing. */
+export function FrameSource({ layer, place, first, ...sourceProps }: SourceProps & { layer: ShownLayer | null } & Pick<LayerSourceProps, "place" | "first">) {
   const until = useAppStore((s) => s.archiveAt);
   const props = { ...sourceProps, until };
   const def = PRO_PRODUCTS[props.product];
@@ -494,6 +526,7 @@ export function FrameSource(sourceProps: SourceProps) {
   // Keyed so switching products (or between live and the archive) starts from a clean loader.
   // Products this device can't show never reach here (see `shownProduct`).
   const when = until ?? "live";
+  if (layer) return <LayerSource key={`layer-${layer.id}-${props.site}-${when}`} {...props} code={layer.code} place={place} first={first} />;
   if (note && def.kind === "site" && props.caps.volume && (def.family === "reflectivity" || def.family === "velocity")) {
     const volume = def.family === "velocity" ? "vol-vel" : "vol-ref";
     return <VolumeTiltSource key={`l2t-${props.product}-${props.site}-${when}`} {...props} volume={volume} />;

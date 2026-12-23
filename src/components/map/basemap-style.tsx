@@ -13,6 +13,7 @@ import {
   placeNamesOfOurOwn,
   skyFor,
   START_PITCH,
+  type MapStyle,
 } from "@/lib/map/style";
 import { groundOf, hillshadePaint } from "@/lib/map/shading";
 import { useMapStyleStore } from "@/store/map-style-store";
@@ -49,11 +50,18 @@ function removeSource(map: MlMap, id: string) {
  * Applies the map style (lib/map/style.ts) to the map it's mounted in: the
  * basemap's borders, roads, labels and colours, terrain shading
  * (lib/map/shading.ts), county lines when zoomed out and, where `allow3d`,
- * 3D terrain with tilting.
+ * 3D terrain with tilting. `restyle` has the last word on how the basemap
+ * looks (broadcast mode).
  */
-export function BasemapStyle({ allow3d }: { allow3d: boolean }) {
+export function BasemapStyle({ allow3d, restyle }: { allow3d: boolean; restyle?: (style: MapStyle, dark: boolean) => MapStyle }) {
   const { map, baseLayers, dark, satellite, font } = useMapContext();
-  const style = useMapStyleStore((s) => s.style);
+  const chosen = useMapStyleStore((s) => s.style);
+  const style = useMemo(() => restyle?.(chosen, dark || satellite) ?? chosen, [restyle, chosen, dark, satellite]);
+  // For what is drawn a moment later, in the colours of then.
+  const latest = useRef(style);
+  useEffect(() => {
+    latest.current = style;
+  });
   const points = useMemo(() => insertionPoints(baseLayers), [baseLayers]);
 
   // The basemap's own layers.
@@ -119,7 +127,7 @@ export function BasemapStyle({ allow3d }: { allow3d: boolean }) {
           minzoom: 3.5,
           maxzoom: points.countyMinzoom,
           layout: { "line-join": "round" },
-          paint: { "line-color": countyLineColor(baseLayers, useMapStyleStore.getState().style, dark), "line-width": countyLineWidth(useMapStyleStore.getState().style.counties.width) as never },
+          paint: { "line-color": countyLineColor(baseLayers, latest.current, dark), "line-width": countyLineWidth(latest.current.counties.width) as never },
         },
         map.getLayer(before) ? before : undefined,
       );
@@ -148,18 +156,30 @@ export function BasemapStyle({ allow3d }: { allow3d: boolean }) {
   // 3D terrain: the map tilts and turns (right-drag, two fingers, Shift with the arrow keys) while it's on. The page
   // has the button that lays it flat again (hooks/use-map-tilt).
   const terrain = allow3d && style.terrain3d;
+  const begun = useRef<MlMap | null>(null);
   useEffect(() => {
+    // A map made while 3D is on already has the tilt it should have, also a flat one (map-view.tsx).
+    const fresh = begun.current !== map;
+    begun.current = map;
     if (!mapAlive(map) || !terrain) return;
+    const tiltable = map.getMaxPitch() > 0;
     map.addSource(DEM_3D, elevationSource());
-    map.setTerrain({ source: DEM_3D, exaggeration: useMapStyleStore.getState().style.exaggeration });
+    map.setTerrain({ source: DEM_3D, exaggeration: latest.current.exaggeration });
     map.setMaxPitch(MAX_PITCH);
     map.dragRotate.enable();
     map.touchPitch.enable();
     map.keyboard.enableRotation();
     map.touchZoomRotate.enableRotation();
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (map.getPitch() < 5) map.easeTo({ pitch: START_PITCH, duration: reduced ? 0 : 900 });
+    if (map.getPitch() < 5 && !(fresh && tiltable)) map.easeTo({ pitch: START_PITCH, duration: reduced ? 0 : 900 });
+    // In 3D, MapLibre keeps the ground as pictures. It paints them anew when a value is set but not while the value
+    // fades, so they would stay as they were when the fade began: another radar scan, or the old colors.
+    const fading = () => {
+      if (map.style.hasTransitions()) map.terrain?.tileManager.releaseAllRTT();
+    };
+    map.on("render", fading);
     return () => {
+      map.off("render", fading);
       if (!mapAlive(map)) return;
       map.setTerrain(null);
       removeSource(map, DEM_3D);

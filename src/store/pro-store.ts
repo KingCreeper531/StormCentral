@@ -6,6 +6,7 @@
  */
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
+import { isLayerId } from "@/lib/pro/layers/saved";
 import { isProProductId, type ProProductId } from "@/lib/pro/products";
 import { DEFAULT_SRV_MOTION, SRV_SOURCES, type SrvMotionSetting } from "@/lib/pro/storm-tools";
 import { TILTS, type TiltPrefix } from "@/lib/radar/products";
@@ -35,6 +36,8 @@ export interface PaneConfig {
   rings: boolean;
   /** Decoded radar: each gate's highest value over the loop (lib/pro/nexrad/trail.ts). */
   trail: boolean;
+  /** A radar layer in place of the product (a saved one's id, or a ready-made one's); `product` is what it goes back to. */
+  layer?: string | null;
 }
 
 export type ProTool = "inspect" | "sounding" | "meteogram" | "xsect" | "vector" | "toa" | "warngen" | "volume";
@@ -139,6 +142,27 @@ export const newDraft = (kind: WarnKind = "SVR"): WarnDraft => ({
   editing: null,
 });
 
+/**
+ * A radar layer (lib/pro/layers) being made, changed or looked at: one panel
+ * shows it as it is now, saved or not. What's done with it is in
+ * layer-draft.ts.
+ */
+export interface LayerDraft {
+  /** The panel that shows it, and whether it does right now (off: what the panel is set to). */
+  pane: string;
+  on: boolean;
+  /** What it's saved under: a layer that's there already, or the one it will be. */
+  id: string;
+  code: string;
+  /** The code before anything was changed. */
+  start: string;
+  /** The last code without a mistake. */
+  good: string;
+  /** From a link, and not kept yet. */
+  shared: boolean;
+  view: "sliders" | "code";
+}
+
 /** Two clicks on storm centroids at two loop times. */
 export interface StormVector {
   a: LatLon & { t: number };
@@ -160,6 +184,7 @@ export interface ProState {
   /** Points of interest for the time-of-arrival fan (besides your location and saved places). */
   toaPoints: (LatLon & { name: string })[];
   warnDraft: WarnDraft;
+  layerDraft: LayerDraft | null;
   /** The toolbar's Guide button (the optional tour and reference); people who don't want it can hide it. */
   guideButton: boolean;
   /** Level II velocity panes unfold aliased (folded) velocities (lib/pro/nexrad/dealias.ts). */
@@ -180,6 +205,7 @@ export interface ProState {
   clearToaPoints: () => void;
   setWarnDraft: (patch: Partial<WarnDraft> | ((d: WarnDraft) => Partial<WarnDraft>)) => void;
   resetWarnDraft: (kind?: WarnKind) => void;
+  setLayerDraft: (draft: LayerDraft | null) => void;
   setGuideButton: (on: boolean) => void;
   setDealias: (on: boolean) => void;
   setSrvMotion: (patch: Partial<SrvMotionSetting>) => void;
@@ -226,6 +252,7 @@ function normalizePanes(raw: unknown): PaneConfig[] {
       satelliteMap: typeof p.satelliteMap === "boolean" ? p.satelliteMap : d.satelliteMap,
       rings: typeof p.rings === "boolean" ? p.rings : d.rings,
       trail: typeof p.trail === "boolean" ? p.trail : d.trail,
+      ...(isLayerId(p.layer) && { layer: p.layer }),
     };
   });
 }
@@ -242,6 +269,7 @@ export const useProStore = create<ProState>()(
       vector: null,
       toaPoints: [],
       warnDraft: newDraft(),
+      layerDraft: null,
       guideButton: true,
       dealias: true,
       srvMotion: DEFAULT_SRV_MOTION,
@@ -260,6 +288,7 @@ export const useProStore = create<ProState>()(
       clearToaPoints: () => set({ toaPoints: [] }),
       setWarnDraft: (patch) => set((s) => ({ warnDraft: { ...s.warnDraft, ...(typeof patch === "function" ? patch(s.warnDraft) : patch) } })),
       resetWarnDraft: (kind) => set((s) => ({ warnDraft: newDraft(kind ?? s.warnDraft.kind) })),
+      setLayerDraft: (layerDraft) => set({ layerDraft }),
       setGuideButton: (guideButton) => set({ guideButton }),
       setDealias: (dealias) => set({ dealias }),
       setSrvMotion: (patch) => set((s) => ({ srvMotion: normalizeSrvMotion({ ...s.srvMotion, ...patch }) })),

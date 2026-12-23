@@ -147,6 +147,30 @@ describe("two devices of one account", () => {
     expect(a.alerts.getState().settings.categories).toMatchObject({ wind: false, flood: false });
   });
 
+  it("changes only what the other device did, not what another tab here has saved", async () => {
+    const { a, b } = await pair();
+    const culbertson = { lat: 40.23, lon: -100.84, name: "Culbertson, NE", source: "search" as const };
+    a.change(() => a.app.getState().setLocation(culbertson));
+    const mode = a.app.getState().mode;
+    // Another tab of this browser: another place, another mode, other radar settings.
+    const other = JSON.parse(a.saved.get("stormcentral:v1")!);
+    other.state = { ...other.state, mode: "winter", location: { lat: 25.77, lon: -80.19, name: "Miami, FL", source: "search" }, radar: { ...other.state.radar, showLightning: !other.state.radar.showLightning } };
+    a.saved.set("stormcentral:v1", JSON.stringify(other));
+    const lightning = a.app.getState().radar.showLightning;
+    b.change(() => b.app.getState().setRadar({ opacity: 0.35 }));
+    await b.settle();
+    await a.settle();
+    expect(a.app.getState().radar.opacity).toBe(0.35);
+    expect(a.app.getState().radar.showLightning).toBe(lightning);
+    expect(a.app.getState().location.name).toBe("Culbertson, NE");
+    expect(a.app.getState().mode).toBe(mode);
+    // For the next visit it's all there.
+    expect(JSON.parse(a.saved.get("stormcentral:v1")!).state).toMatchObject({ mode: "winter", location: { name: "Miami, FL" }, radar: { opacity: 0.35, showLightning: !lightning } });
+    // Nor does the next change here put this tab's place back.
+    a.change(() => a.app.getState().setClock("24"));
+    expect(JSON.parse(a.saved.get("stormcentral:v1")!).state).toMatchObject({ clock: "24", location: { name: "Miami, FL" }, radar: { opacity: 0.35 } });
+  });
+
   it("still goes by the later change when it doesn't know what both last held (a sync from before)", async () => {
     const { a, b } = await pair();
     a.saved.delete("stormcentral:sync-base:v1");
