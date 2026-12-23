@@ -11,7 +11,8 @@
  * Decoding stops as soon as the requested cut is complete, so low tilts cost
  * a fraction of the volume. The cut list comes from the VCP (Message 5) in
  * the first record. `parseLevel2Volume` reads every cut of a moment in one
- * pass instead (the 3D view).
+ * pass instead (the 3D view). Both take a whole file; `level2Reader` takes it
+ * a record at a time, so `volume.ts` can stop a download early.
  */
 import { bunzip2 } from "./bzip2";
 import type { Sweep } from "./sweep";
@@ -118,7 +119,10 @@ interface Decoded {
  * `angle` null only the cut list is read.
  */
 export function parseLevel2(file: Uint8Array, moment: Moment, angle: number | null, opts: Level2Options = {}): Level2Result {
-  const d = decodeLevel2(file, moment, angle, opts);
+  return oneCut(decodeLevel2(file, moment, angle, opts), moment);
+}
+
+function oneCut(d: Decoded, moment: Moment): Level2Result {
   const cut = d.groups.values().next().value as CutRadials | undefined;
   const built = cut && buildSweep(d, cut, moment);
   return { site: d.site, time: d.time, vcp: d.vcp, cuts: d.cuts, sweep: built?.sweep ?? null, complete: cut?.complete ?? false, damaged: d.damaged + (built?.damaged ?? 0) };
@@ -133,7 +137,10 @@ export interface Level2VolumeResult extends Omit<Level2Result, "sweep" | "comple
 
 /** Every cut of `moment` in the volume, decoded in one pass. */
 export function parseLevel2Volume(file: Uint8Array, moment: Moment, opts: Level2Options = {}): Level2VolumeResult {
-  const d = decodeLevel2(file, moment, "all", opts);
+  return allCuts(decodeLevel2(file, moment, "all", opts), moment);
+}
+
+function allCuts(d: Decoded, moment: Moment): Level2VolumeResult {
   const byAngle = new Map<number, Sweep>();
   let damaged = d.damaged;
   for (const cut of d.groups.values()) {
@@ -150,15 +157,62 @@ export function parseLevel2Volume(file: Uint8Array, moment: Moment, opts: Level2
 }
 
 function decodeLevel2(file: Uint8Array, moment: Moment, angle: number | null | "all", opts: Level2Options): Decoded {
+  const reader = level2Reader(file, moment, angle, opts);
+  // Files from the NCEI archive before about 2016 (gunzipped) hold the messages uncompressed
+  // after the volume header; newer ones hold LDM records, each a length and a bzip2 stream.
+  if (!isPacked(file)) {
+    reader.read(file.subarray(VOLUME_HEADER));
+    // Older archives' scan pattern message is empty: the cut list comes from the radials themselves.
+    return reader.end(() => legacyCuts(file));
+  }
+  const dv = new DataView(file.buffer, file.byteOffset, file.byteLength);
+  for (let pos = VOLUME_HEADER; pos + 4 <= file.length && !reader.done; ) {
+    const size = recordSize(dv, pos);
+    pos += 4;
+    // A record cut short is the end of what's arrived (a download dropped, a volume still coming in).
+    if (!size || pos + size > file.length) break;
+    let rec = opts.records?.get(pos) ?? null;
+    if (!rec) {
+      rec = unpackRecord(file.subarray(pos, pos + size));
+      if (rec) opts.records?.set(pos, rec);
+    }
+    if (rec) reader.read(rec);
+    else reader.skipDamaged();
+    pos += size;
+  }
+  return reader.end();
+}
+
+export const VOLUME_HEADER = 24;
+/** LDM records come after the volume header (else plain messages do). Needs the file's first 31 bytes. */
+export const isPacked = (file: Uint8Array) => ascii(file, VOLUME_HEADER + 4, 3) === "BZh";
+/** The length word in front of a record. */
+export const recordSize = (dv: DataView, pos: number) => Math.abs(dv.getInt32(pos));
+
+/** A record's messages; null when it's corrupt (its radials are lost, a wedge of the sweep, not the volume). */
+export function unpackRecord(packed: Uint8Array, most?: number): Uint8Array | null {
+  try {
+    return bunzip2(packed, packed.length * 8, most);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Reads a volume record by record, for one cut (`angle`), every cut ("all"), or only the cut list (null). `start` is
+ * the file, or at least its 24-byte header. Feed it records in order until it's `done` or they run out.
+ */
+function level2Reader(start: Uint8Array, moment: Moment, angle: number | null | "all", opts: Pick<Level2Options, "site">) {
   const all = angle === "all";
-  const head = new DataView(file.buffer, file.byteOffset, 24);
+  const head = new DataView(start.buffer, start.byteOffset, VOLUME_HEADER);
   // "ARCHIVE2." before about 2000.
-  if (ascii(file, 0, 4) !== "AR2V" && ascii(file, 0, 8) !== "ARCHIVE2") throw new Error("Not an Archive II file");
+  if (ascii(start, 0, 4) !== "AR2V" && ascii(start, 0, 8) !== "ARCHIVE2") throw new Error("Not an Archive II file");
   const time = (head.getUint32(12) - 1) * 86_400_000 + head.getUint32(16);
-  const site = ascii(file, 20, 4);
-  const dvFile = new DataView(file.buffer, file.byteOffset, file.byteLength);
+  const site = ascii(start, 20, 4);
 
   const cuts: Level2Cut[] = [];
+  /** More about each cut from the scan pattern: half-degree radials, and a surveillance scan (no velocity on it). */
+  const scans: { fine: boolean; surveillance: boolean }[] = [];
   let vcp: number | null = null;
   let lat = 0;
   let lon = 0;
@@ -291,6 +345,7 @@ function decodeLevel2(file: Uint8Array, moment: Moment, angle: number | null | "
     for (let i = 0; i < n && i < 40; i++) {
       const raw = dv.getUint16(o + 22 + i * 46);
       cuts.push({ angle: Math.round(((raw * 360) / 65536) * 100) / 100 });
+      scans.push({ surveillance: dv.getUint8(o + 25 + i * 46) === 1, fine: (dv.getUint8(o + 26 + i * 46) & 1) === 1 });
     }
   };
 
@@ -299,56 +354,88 @@ function decodeLevel2(file: Uint8Array, moment: Moment, angle: number | null | "
     const dv = new DataView(rec.buffer, rec.byteOffset, rec.byteLength);
     let p = 0;
     while (p + CTM + 16 <= rec.length && !done) {
-      const sizeHw = dv.getUint16(p + CTM);
-      const type = dv.getUint8(p + CTM + 3);
-      let bytes = FRAME;
-      if (sizeHw) {
-        if (sizeHw === 65535) bytes = ((dv.getUint16(p + CTM + 12) << 16) | dv.getUint16(p + CTM + 14)) + CTM;
-        else if (type === 31 || type === 29) bytes = CTM + 2 * sizeHw;
-        // One bad message (a pointer past its end, a cut-off radial) loses that message, not the volume.
-        try {
-          if (type === 31) handleMsg31(rec, dv, p + CTM + 16);
-          else if (type === 1) handleMsg1(rec, dv, p + CTM + 16);
-          else if (type === 5 && !cuts.length) handleMsg5(dv, p + CTM + 16);
-        } catch {
-          damaged++;
-        }
-      }
-      p += Math.max(CTM + 16, bytes);
-    }
-  };
-
-  // Files from the NCEI archive before about 2016 (gunzipped) hold the messages uncompressed
-  // after the volume header; newer ones hold LDM records, each a length and a bzip2 stream.
-  const compressed = ascii(file, 28, 3) === "BZh";
-  if (!compressed) readMessages(file.subarray(24));
-  let pos = 24;
-  while (compressed && pos + 4 <= file.length && !done) {
-    const size = Math.abs(dvFile.getInt32(pos));
-    pos += 4;
-    // A record cut short is the end of what's arrived (a download dropped, a volume still coming in).
-    if (!size || pos + size > file.length) break;
-    // A corrupt record loses its radials (a wedge of the sweep), not the volume.
-    let rec: Uint8Array | null = opts.records?.get(pos) ?? null;
-    if (!rec) {
+      const { type, bytes } = messageAt(dv, p);
+      // One bad message (a pointer past its end, a cut-off radial) loses that message, not the volume.
       try {
-        rec = bunzip2(file.subarray(pos, pos + size), size * 8);
-        opts.records?.set(pos, rec);
+        if (type === 31) handleMsg31(rec, dv, p + CTM + 16);
+        else if (type === 1) handleMsg1(rec, dv, p + CTM + 16);
+        else if (type === 5 && !cuts.length) handleMsg5(dv, p + CTM + 16);
       } catch {
         damaged++;
       }
+      p += bytes;
     }
-    if (rec) readMessages(rec);
-    pos += size;
-    // Only the cut list was wanted: it's in the first (metadata) record.
-    if (angle == null && cuts.length) break;
-  }
+  };
 
-  // Older archives' scan pattern message is empty: the cut list comes from the radials themselves.
-  if (!cuts.length && !compressed) cuts.push(...legacyCuts(file));
-  // Message 1 doesn't say where the radar is.
-  if (!lat && opts.site) [lat, lon, heightM] = [opts.site.lat, opts.site.lon, opts.site.heightM ?? 0];
-  return { site, time, vcp, cuts, lat, lon, heightM, groups, damaged };
+  return {
+    /** Nothing more is needed. */
+    get done() {
+      // The cut list is in the first (metadata) record.
+      return done || (angle == null && cuts.length > 0);
+    },
+    read: readMessages,
+    skipDamaged: () => void damaged++,
+    /**
+     * Whether a record that holds only these elevation numbers' radials (`elevationsIn`) would change nothing. Radials
+     * are matched on the scan pattern's angle for their cut, so this knows without looking at them.
+     */
+    ignores: (elevations: readonly number[]) =>
+      typeof angle === "number" && elevations.every((n) => (targetEl >= 0 ? n < targetEl : cuts[n - 1] !== undefined && Math.abs(cuts[n - 1]!.angle - angle) > 0.25)),
+    /** About how many records there are up to the end of the cut (a guess from the scan pattern, for loading ahead). */
+    expected: () => {
+      const doppler = moment === "VEL" || moment === "SW";
+      const last = angle == null || all ? -1 : cuts.findIndex((c, i) => Math.abs(c.angle - angle) <= 0.25 && !(doppler && scans[i]?.surveillance));
+      return last < 0 ? 0 : 1 + scans.slice(0, last + 1).reduce((n, x) => n + (x.fine ? 6 : 3), 0);
+    },
+    end: (fallbackCuts?: () => Level2Cut[]): Decoded => {
+      if (!cuts.length && fallbackCuts) cuts.push(...fallbackCuts());
+      // Message 1 doesn't say where the radar is.
+      if (!lat && opts.site) [lat, lon, heightM] = [opts.site.lat, opts.site.lon, opts.site.heightM ?? 0];
+      return { site, time, vcp, cuts, lat, lon, heightM, groups, damaged };
+    },
+  };
+}
+
+/** A reader for one cut. */
+export function cutReader(start: Uint8Array, moment: Moment, angle: number | null, opts: Pick<Level2Options, "site"> = {}) {
+  const r = level2Reader(start, moment, angle, opts);
+  return Object.assign(r, { result: () => oneCut(r.end(), moment) });
+}
+
+/** A reader for every cut of a moment. */
+export function volumeReader(start: Uint8Array, moment: Moment, opts: Pick<Level2Options, "site"> = {}) {
+  const r = level2Reader(start, moment, "all", opts);
+  return Object.assign(r, { result: () => allCuts(r.end(), moment) });
+}
+
+/**
+ * The elevation numbers of a record's radials, each once; null when it holds something else that a reader has to see
+ * (the scan pattern, Message 1 radials, damage).
+ */
+export function elevationsIn(rec: Uint8Array): number[] | null {
+  const dv = new DataView(rec.buffer, rec.byteOffset, rec.byteLength);
+  const found = new Set<number>();
+  for (let p = 0; p + CTM + 16 <= rec.length; ) {
+    const { type, bytes } = messageAt(dv, p);
+    if (type === 1 || type === 5) return null;
+    if (type === 31) {
+      if (p + CTM + 16 + 32 > rec.length) return null;
+      found.add(dv.getUint8(p + CTM + 16 + 22));
+    }
+    p += bytes;
+  }
+  return [...found];
+}
+
+/** The message at `p`: its type (0 for an empty frame) and how far it is to the next. */
+function messageAt(dv: DataView, p: number): { type: number; bytes: number } {
+  const sizeHw = dv.getUint16(p + CTM);
+  if (!sizeHw) return { type: 0, bytes: FRAME };
+  const type = dv.getUint8(p + CTM + 3);
+  let bytes = FRAME;
+  if (sizeHw === 65535) bytes = ((dv.getUint16(p + CTM + 12) << 16) | dv.getUint16(p + CTM + 14)) + CTM;
+  else if (type === 31 || type === 29) bytes = CTM + 2 * sizeHw;
+  return { type, bytes: Math.max(CTM + 16, bytes) };
 }
 
 /** One cut's radials as a sweep. One gate geometry and scaling per sweep: a radial that disagrees with the first is damaged. */
