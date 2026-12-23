@@ -2,6 +2,7 @@
 
 import type { Map as MlMap } from "maplibre-gl";
 import { Map as MapIcon, Pause, Play, Plus, SkipBack, SkipForward } from "lucide-react";
+import { useEffect, useRef } from "react";
 import { useT } from "@/lib/i18n/use-t";
 import { nextScene, sceneTown, shortName } from "@/lib/broadcast/scenes";
 import { cn } from "@/lib/utils";
@@ -104,8 +105,17 @@ export function SceneControls() {
 }
 
 export function SceneButton({ scene, n, on, onClick, className }: { scene: BroadcastScene; n?: number; on: boolean; onClick: () => void; className?: string }) {
+  const ref = useRef<HTMLLIElement>(null);
+  // A tour or a key can pick one that's out of sight.
+  useEffect(() => {
+    const row = ref.current?.parentElement;
+    if (!on || !ref.current || !row) return;
+    const [me, all] = [ref.current.getBoundingClientRect(), row.getBoundingClientRect()];
+    if (me.left < all.left) row.scrollLeft -= all.left - me.left + 12;
+    else if (me.right > all.right) row.scrollLeft += me.right - all.right + 12;
+  }, [on]);
   return (
-    <li className={cn("shrink-0", className)}>
+    <li ref={ref} className={cn("shrink-0", className)}>
       <button type="button" aria-pressed={on} aria-keyshortcuts={n && n <= 9 ? String(n) : undefined} onClick={onClick} title={scene.name} className="group block w-full text-left">
         <ScenePicture scene={scene} className={cn("shadow-[0_0_0_1px_var(--color-line-strong)]", on ? "shadow-[0_0_0_3px_var(--color-accent)]" : "group-hover:shadow-[0_0_0_2px_var(--color-ink-3)]")} />
         <span className={cn("mt-1.5 flex items-center gap-1.5 text-[13px] leading-[19px] font-semibold text-ink", !n && "justify-center text-[12.5px]")}>
