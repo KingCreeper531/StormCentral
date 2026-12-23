@@ -77,10 +77,10 @@ const LOOP_STEP_MS = 2 * 60_000;
  * `times` (oldest first): all of them when they fit, always ending on the newest.
  *
  * Otherwise the newest and, going back, the scan nearest each mark of a clock
- * that is the same for everybody (every 6 minutes for the usual loops). A new
- * scan then adds a picture or two and the others stay. Counted back from the
- * newest instead, every frame would move on to the scan next to it each time,
- * one this device hasn't loaded yet and NOAA hasn't drawn for anybody.
+ * that is the same for everybody (every 6 minutes for the usual loops). When a
+ * new scan comes in, one or two frames change and the others stay. Counted back
+ * from the newest instead, every frame would move on to the scan next to it each
+ * time, one this device hasn't loaded yet and NOAA hasn't drawn for anybody.
  *
  * The scan nearest a mark never changes: marks stand between two scans, and
  * later ones are further away.
