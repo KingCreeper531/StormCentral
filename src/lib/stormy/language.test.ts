@@ -417,6 +417,37 @@ export fn f(a: [f32?], b: [f32], out to: [f32]) {
     expect(run(13, 13)).toEqual(Array.from({ length: 20 }, (_, i) => (i < 13 ? i + 1 : 0)));
     expect(() => run(14, 13)).toThrow("line 5");
   });
+  it("jumps over a division when no round of a group needs it", () => {
+    const source = (math: string) => `
+export fn f(a: [f32?], out to: [f32]) {
+  each i in 0..a.length {
+    let x = a[i] else skip
+    to[i] = ${math}
+  }
+}`;
+    // An `if` without a result, in the WebAssembly. Multiplying is done sooner than asking.
+    const jumps = (math: string) => Array.from(compile(source(math)).wasm, (x) => String.fromCharCode(x)).join("").split("\x04\x40").length - 1;
+    expect(jumps("(x - 1.5) / 0.7 / (x + 3.1)")).toBeGreaterThan(jumps("(x - 1.5) * 0.7 * (x + 3.1)"));
+    const a = Float32Array.from({ length: 50 }, (_, i) => (i > 9 && i < 31 ? NaN : i));
+    const got = agree(source("(x - 1.5) / 0.7 / (x + 3.1)"), (p) => {
+      const to = new Float32Array(50).fill(-1);
+      p.f!(a, to);
+      return to;
+    });
+    expect(got).toEqual(a.map((x) => (x === x ? (x - 1.5) / 0.7 / (x + 3.1) : -1)));
+  });
+  it("doesn't look whether a list's own places are in it", () => {
+    const source = (list: string) => `
+export fn f(a: [f32?], out to: [f32]) {
+  each i in 0..${list}.length {
+    let x = a[i] else skip
+    to[i] = x
+  }
+}`;
+    // Only the other list may be too short, and that's one look before the loop.
+    for (const list of ["a", "to"]) expect(compile(source(list)).js.match(/\$stop\("place"/g)).toHaveLength(1);
+    expect(() => agree(source("a"), (p) => p.f!(new Float32Array(9), new Float32Array(8)))).toThrow("line 5");
+  });
   it("stops the program from inside only when a round that counts says so", () => {
     const f = 'export fn f(a: [f32]) -> i32 {\n var n = 0\n each i in 0..a.length {\n if a[i] > 100.0 { fail "too strong" }\n n += 1\n }\n return n\n}';
     expect(agree(f, (p) => p.f!(new Float32Array(13)))).toBe(13);

@@ -18,6 +18,14 @@ import { linear } from "./optimize";
 const NEAR = 8;
 /** An `if` with more in it than this is jumped over when no lane needs it. */
 const HEAVY = 30;
+/** A division or a root takes about as long as this many other steps. */
+const SLOW = 10;
+/** How much work these steps are, about. */
+const workOf = (list: readonly St[]): number => {
+  let n = sizeOf(list);
+  walk(list, (s) => exprsOf(s).forEach((e) => walkEx(e, (x) => void (isFloat(x.t) && (x.op === "div" || x.op === "sqrt") && (n += SLOW)))));
+  return n;
+};
 
 const v = (op: string, a: Ex[], imm = 0, s = ""): Ex => ex(op, "v128", a, imm, s);
 export const vconst = (lanes: string): Ex => ex("vconst", "v128", [], 0, lanes);
@@ -533,7 +541,7 @@ export function vectorize(f: FnIR) {
           const side = (list: St[], yes: boolean) => {
             if (!list.length) return;
             const mine: Mask = { w, regs: c.map((r, k) => keep(yes ? (m ? v("v128.and", [m[k]!, r]) : r) : m ? v("v128.andnot", [m[k]!, r]) : v("v128.not", [r]))) };
-            const heavy = sizeOf(list) > HEAVY || list.some((y) => y.k === "loop" || y.k === "for");
+            const heavy = workOf(list) > HEAVY || list.some((y) => y.k === "loop" || y.k === "for");
             const got = within(() => run(list), mine, heavy);
             if (heavy) emit({ k: "if", c: anyOf(mine.regs), a: got, b: [] });
             else out.push(...got);

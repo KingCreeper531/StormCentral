@@ -337,6 +337,8 @@ export function simplify(e: Ex): Ex {
       break;
     default:
       if (isComparison(e.op)) {
+        // n - 1 < n, for a whole number: the last place of a list is inside it.
+        if (e.op === "lt" && a.op === "sub" && isConst(a.a[1]!) && a.a[1]!.v >= 1 && b.t === "f64" && b.op === "cvt" && !isFloat(b.a[0]!.t) && keyOf(a.a[0]!) === keyOf(b)) return bool(true);
         if (a.t === "f64" && !(isConst(a) && isConst(b))) {
           const [x, y] = [asF32(a), asF32(b)];
           if (x && y) return ex(e.op, "bool", [x, y]);

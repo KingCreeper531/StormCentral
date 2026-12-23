@@ -6,10 +6,9 @@ fn level(value: f64, low: f64, step: f64, top: i32) -> i32 {
   return i32(if l < 2 { 2 } else if l > top { top } else { l })
 }
 
-# Levels of 8 bits, for a `top` up to 255.
+# Levels of 8 bits, for a `top` up to 255. `to` is new, so it's all 0 already.
 export fn encode8(values: [f32?], low: f64, step: f64, top: i32, out to: [u8]) {
   each i in 0..to.length {
-    to[i] = 0
     let v = values[i] else skip
     to[i] = u8(level(v, low, step, top))
   }
@@ -18,7 +17,6 @@ export fn encode8(values: [f32?], low: f64, step: f64, top: i32, out to: [u8]) {
 # The same on 16 bits.
 export fn encode16(values: [f32?], low: f64, step: f64, top: i32, out to: [u16]) {
   each i in 0..to.length {
-    to[i] = 0
     let v = values[i] else skip
     to[i] = u16(level(v, low, step, top))
   }
