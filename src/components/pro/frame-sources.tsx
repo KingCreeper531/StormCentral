@@ -308,7 +308,8 @@ export function LayerSource({ code, place, first, site, elev, frameCount, onFeed
     elevations: elevations as number[],
     source: layer.realTime ? `NOAA Level II ${site}, real time` : `NOAA Level II ${site}`,
     loading: waits && !frames.length,
-    empty: !waits && !frames.length,
+    // A mistake in the code isn't missing data.
+    empty: !waits && !frames.length && !layer.mistakes.length,
     note: problem ? PROBLEM_WORDS[problem] : undefined,
     layer,
   });

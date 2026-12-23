@@ -4,6 +4,8 @@
  * nothing but `Math`); this is the second wall, for a mistake in ours.
  *
  * It works by what's allowed, so what browsers come up with later is out too.
+ * What stays is `import()`, which is a part of JavaScript: the content policy
+ * lets it load the app's own files and nothing else.
  */
 
 /** JavaScript itself, and what the worker needs: messages, timers, a clock, and text as bytes. */
