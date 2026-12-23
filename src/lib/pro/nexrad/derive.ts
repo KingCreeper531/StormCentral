@@ -15,7 +15,7 @@
 import { dealiasSweep } from "./dealias";
 import { parseLevel2, type Moment } from "./level2";
 import { nrotField, nrotSweep } from "./nrot";
-import { cloneSweep, encodeSweep, gateValues, resample } from "./polar";
+import { cloneSweep, encodeSweep, gateValues, resample, valuesOn } from "./polar";
 import { stormRelative, type SrvMotion } from "./srv";
 import type { Sweep } from "./sweep";
 import { findTds, ptdsField, type TdsArea } from "./tds";
@@ -126,8 +126,7 @@ function tdsAt(file: Uint8Array, c: VolumeCache, angle: number, site: { lat: num
 export function debris(m: { ref: Sweep; rho: Sweep; zdr: Sweep; sw: Sweep | null; nrot: { grid: Sweep; values: Float32Array } | null }): { grid: Sweep; ptds: Float32Array; areas: TdsArea[] } {
   const grid = m.rho;
   const nrot = m.nrot ? resample(m.nrot.values, m.nrot.grid, grid) : null;
-  const sw = m.sw ? resample(gateValues(m.sw, MS_PER_KT), m.sw, grid) : null;
-  const ptds = ptdsField(resample(gateValues(m.ref), m.ref, grid), gateValues(grid), resample(gateValues(m.zdr), m.zdr, grid), nrot, sw);
+  const ptds = ptdsField(valuesOn(m.ref, grid), gateValues(grid), valuesOn(m.zdr, grid), nrot, m.sw && valuesOn(m.sw, grid, MS_PER_KT));
   return { grid, ptds, areas: findTds(grid, ptds, nrot) };
 }
 
