@@ -5,13 +5,14 @@
  *
  *   - the YouTube refresh token, and that a Short went up in the last day
  *   - the Anthropic API key the Shorts' narration uses
- *   - the website and the app answering, and the app's database
+ *   - the website and the app answering, the app's database, and its warnings for closed phones
  *   - failed runs of the posting workflows in the last day
  *
  * Problems fail the run; warnings only show in the run's summary. Every check
  * is skipped, not failed, when its secret isn't set.
  */
 import { appendFileSync } from "node:fs";
+import type { PushState } from "../src/lib/server/push/watch";
 import { ANTHROPIC_API, ANTHROPIC_VERSION } from "./anthropic";
 import { accessToken, credentialsFromEnv } from "./youtube";
 
@@ -109,6 +110,8 @@ async function sites(f: Fetch): Promise<Check[]> {
 interface Health {
   /** Null when none is configured; versions before December 2026 don't say. */
   database?: "up" | "down" | "checking" | null;
+  /** The watcher that wakes phones for warnings (src/lib/server/push/watch.ts); versions before 2027 don't say. */
+  push?: PushState;
 }
 
 /** The app counts as up without its database (radar and warnings don't need one), so that is a check of its own. */
@@ -130,6 +133,23 @@ async function database(f: Fetch): Promise<Check> {
   }
   if (state === "checking") return { name, level: "warn", detail: "The app's server didn't say whether its database works." };
   return state === "up" ? { name, level: "ok", detail: "Works." } : { name, level: "skip", detail: "The app's server has no database to report on." };
+}
+
+/** The warnings that closed phones are woken for. */
+export function pushCheck(push: PushState | undefined): Check {
+  const name = "Warnings for closed phones";
+  if (!push || push.state === "off") return { name, level: "skip", detail: "Not switched on." };
+  const speed = push.delay ? ` ${push.delay.count} new warnings in the last day, half of them seen within ${push.delay.half} seconds, 9 of 10 within ${push.delay.most}.` : "";
+  if (push.state === "late") return { name, level: "problem", detail: `The app's server last heard from the National Weather Service ${push.age == null ? "before it started" : `${push.age} seconds ago`}.` };
+  if (push.state === "failing") return { name, level: "problem", detail: `The push service refuses more messages than it takes. The PUSH_ keys on the server may be wrong.${speed}` };
+  if (push.missed) return { name, level: "problem", detail: `The watcher missed ${push.missed} in the last day, and found them minutes later in the full list.${speed}` };
+  return { name, level: "ok", detail: `${push.state === "recording" ? "Only noted for now, not sent." : "Works."}${speed}` };
+}
+
+async function push(f: Fetch): Promise<Check> {
+  const res = await f(`${APP}/api/health`, { signal: AbortSignal.timeout(20_000) });
+  if (!res.ok) throw new Error(`the app's server answered ${res.status}`);
+  return pushCheck(((await res.json()) as Health).push);
 }
 
 async function workflows(env: Record<string, string | undefined>, f: Fetch, now: number): Promise<Check> {
@@ -175,6 +195,7 @@ export async function runChecks(env: Record<string, string | undefined> = proces
       safe("Anthropic API key", anthropicKey(env, f)),
       safe("Sites", sites(f)),
       safe("Database", database(f)),
+      safe("Warnings for closed phones", push(f)),
       safe("Posting workflows", workflows(env, f, now)),
     ])
   ).flat();

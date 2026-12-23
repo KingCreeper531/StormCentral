@@ -508,6 +508,14 @@ EOF
   systemctl enable caddy >/dev/null
   systemctl reload caddy 2>/dev/null || systemctl restart caddy
 
+  # Warnings for closed phones: the keys push services know this server by, made once and never shown. Phones register
+  # with them, so with new ones every phone has to do that again. "record" only writes down how late warnings are; what
+  # sends them is PUSH_WATCH=send.
+  if ! grep -q '^PUSH_PRIVATE_KEY=' "$APP_ENV"; then
+    node -e 'const pair = require("node:crypto").createECDH("prime256v1"); pair.generateKeys(); console.log(`PUSH_PUBLIC_KEY=${pair.getPublicKey("base64url")}\nPUSH_PRIVATE_KEY=${pair.getPrivateKey("base64url")}`)' >>"$APP_ENV"
+  fi
+  grep -q '^PUSH_WATCH=' "$APP_ENV" || echo "PUSH_WATCH=record" >>"$APP_ENV"
+
   mkdir -p "$BASE/app"
   chown "$SVC_USER:" "$BASE/app"
   install -m 755 "$SRC/vps/app-deploy.sh" /usr/local/bin/stormcentral-app-deploy
@@ -523,6 +531,9 @@ WorkingDirectory=$BASE/app/current
 EnvironmentFile=$APP_ENV
 EnvironmentFile=-$BASE/app/current/.deploy.env
 Environment=NODE_ENV=production NEXT_TELEMETRY_DISABLED=1
+# /var/lib/stormcentral-push: which warnings phones were told about, kept from one version of the app to the next.
+StateDirectory=stormcentral-push
+StateDirectoryMode=0700
 ExecStart=$(command -v node) node_modules/next/dist/bin/next start -H 127.0.0.1 -p 3000
 Restart=always
 RestartSec=3

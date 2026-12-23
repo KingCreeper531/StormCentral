@@ -131,4 +131,19 @@ describe("GET /api/health", () => {
     expect(text).toContain('"ok":true');
     expect(behind).toHaveLength(0);
   });
+
+  it("says what the warnings for closed phones are doing, which doesn't make the server less up", async () => {
+    const push = async () => (JSON.parse((await ask()).text) as { ok: boolean; push: unknown }).push;
+    expect(await push()).toEqual({ state: "off" });
+    const held = globalThis as { __stormcentralPush?: unknown };
+    try {
+      held.__stormcentralPush = { state: () => ({ state: "late", age: 90, missed: 0 }) };
+      const { status, text } = await ask();
+      expect(status).toBe(200);
+      expect(text).toContain('"ok":true');
+      expect(JSON.parse(text)).toMatchObject({ push: { state: "late", age: 90, missed: 0 } });
+    } finally {
+      delete held.__stormcentralPush;
+    }
+  });
 });

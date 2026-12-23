@@ -1,0 +1,49 @@
+/**
+ * The settings that turn warnings for closed phones on. vps/setup.sh makes the keys once, on our own server only:
+ *
+ *   PUSH_PUBLIC_KEY, PUSH_PRIVATE_KEY   what push services know us by. A phone's registration belongs to them, so with
+ *                                       new ones every phone has to register again.
+ *   PUSH_WATCH                          "record": watch, write down how late warnings arrive, and send nothing.
+ *                                       "send": wake phones. Anything else: off.
+ *   PUSH_CONTACT                        where a push service can read who we are (a web or mailto: address)
+ *   STATE_DIRECTORY                     where the watcher remembers what it told about (systemd sets it)
+ */
+import { createECDH } from "node:crypto";
+import path from "node:path";
+
+export interface PushKeys {
+  publicKey: Buffer;
+  privateKey: Buffer;
+  contact: string;
+}
+
+export type PushMode = "off" | "record" | "send";
+
+type Env = Record<string, string | undefined>;
+
+/** Our keys, or null when they aren't set or don't belong together. */
+export function pushKeys(env: Env = process.env): PushKeys | null {
+  const [publicKey, privateKey] = [env.PUSH_PUBLIC_KEY, env.PUSH_PRIVATE_KEY].map((key) => Buffer.from(key ?? "", "base64url")) as [Buffer, Buffer];
+  if (!publicKey.length || !privateKey.length || privateKey.length > 32) return null;
+  try {
+    const pair = createECDH("prime256v1");
+    pair.setPrivateKey(privateKey);
+    if (!pair.getPublicKey().equals(publicKey)) return null;
+  } catch {
+    return null;
+  }
+  // One that begins with zeros can have been written without them.
+  return { publicKey, privateKey: Buffer.concat([Buffer.alloc(32 - privateKey.length), privateKey]), contact: env.PUSH_CONTACT || "https://www.stormcentralwx.com" };
+}
+
+/** The backup copy on Vercel never sends, whatever it is set to: two watchers would wake everybody twice. */
+export function pushMode(env: Env = process.env): PushMode {
+  // `next build` starts servers of its own.
+  if (env.VERCEL || env.NEXT_PHASE === "phase-production-build" || (env.PUSH_WATCH !== "record" && env.PUSH_WATCH !== "send") || !pushKeys(env)) return "off";
+  return env.PUSH_WATCH;
+}
+
+export const pushFolder = (env: Env = process.env) => env.STATE_DIRECTORY?.split(":")[0] || path.resolve("data/push");
+
+/** Stand-ins for the weather service and the push service, for trying it all out. Never in a real one. */
+export const pushTest = (env: Env = process.env) => (env.NODE_ENV === "production" ? {} : { weather: env.PUSH_TEST_WEATHER, service: env.PUSH_TEST_SERVICE });

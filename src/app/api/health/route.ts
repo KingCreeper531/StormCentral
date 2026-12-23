@@ -1,5 +1,6 @@
 import { after } from "next/server";
 import { databaseState } from "@/lib/db/status";
+import { pushState } from "@/lib/server/push/watch";
 
 /**
  * Runs a look at the database once the answer is out. Vercel has to be told to wait for it, or it freezes the function
@@ -15,7 +16,8 @@ const later = (look: () => Promise<void>) => after(process.env.VERCEL ? look : (
  *
  * `ok` is about the server alone. A dead database is reported beside it, never
  * in it: radar and warnings work without one, and a backup copy shares the same
- * database, so rolling back or moving visitors there wouldn't help.
+ * database, so rolling back or moving visitors there wouldn't help. The same goes for `push`, the watcher that wakes
+ * phones for warnings: the backup copy never sends any.
  */
 export function GET() {
   return Response.json(
@@ -24,6 +26,7 @@ export function GET() {
       host: process.env.VERCEL ? "vercel" : "server",
       version: process.env.DEPLOYMENT_VERSION ?? process.env.VERCEL_GIT_COMMIT_SHA ?? null,
       database: databaseState(later),
+      push: pushState(),
     },
     { headers: { "Cache-Control": "no-store" } },
   );

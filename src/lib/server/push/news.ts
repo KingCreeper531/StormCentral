@@ -1,0 +1,151 @@
+/**
+ * What the watcher tells phones about: the rules of the phone itself (lib/alerting/told.ts), for areas in place of
+ * places. An event is told once wherever it reaches, again where it gets more dangerous, and where it grows. Ended,
+ * replaced and extended ones wake nobody.
+ */
+import { normalizeAlert, type RawAlertFeature } from "../../alerts";
+import { alertCategory, alertMatchesLevel } from "../../alerting/engine";
+import { dangerLevel, endOf, eventOf, isOver, KEEP_MS } from "../../alerting/told";
+import { ALERT_CATEGORIES } from "../../alerting/types";
+import type { WeatherAlert } from "../../api/types";
+import { grownIn, ringsOf, type Rings } from "./squares";
+
+/** A message as api.weather.gov sends it, with the fields only this uses. */
+export type NwsMessage = RawAlertFeature & { properties: { affectedZones?: string[]; replacedBy?: string } };
+
+export interface Message {
+  a: WeatherAlert;
+  /** What it says, on one line and in capitals. */
+  text: string;
+  /** As on the phone: the NWS's sentence, else the places it names. */
+  headline: string;
+  /** Its shape, or without one the zones and counties it is for: "forecast/SCZ027", "county/SCC063", "fire/SCZ027". */
+  rings: Rings | null;
+  codes: string[];
+  /** Cancels, ends or has been replaced by another. */
+  over: boolean;
+}
+
+export function readMessage(f: NwsMessage, now: number): Message {
+  const p = f.properties;
+  const a = normalizeAlert(f);
+  return {
+    a,
+    text: a.description.toUpperCase().replace(/\s+/g, " "),
+    headline: (p.headline || p.areaDesc || "").replace(/\s+/g, " ").trim(),
+    rings: a.geometry && ringsOf(a.geometry),
+    codes: (p.affectedZones ?? []).map((url) => url.split("/zones/")[1] ?? "").filter((code) => /^\w+\/[A-Z]{3}\d{3}$/.test(code)),
+    over: p.messageType === "Cancel" || !!p.replacedBy || isOver(a, now),
+  };
+}
+
+const sentAt = (m: Message) => Date.parse(m.a.sent);
+
+/**
+ * The messages that count at the moment. After a gap several about one event come at once, and only those of storms say
+ * that they've been replaced: a later one takes over the whole shape, or the zones it names.
+ */
+export function inForce(messages: readonly Message[]): Message[] {
+  const naming = new Map<string, Message[]>();
+  const about = (key: string, m: Message) => naming.set(key, [...(naming.get(key) ?? []), m]);
+  const event = (m: Message) => eventOf(m.a, () => undefined);
+  for (const m of messages) for (const key of new Set([event(m), ...(m.a.references ?? [])])) about(key, m);
+  return messages.flatMap((m) => {
+    if (m.over) return [];
+    const later = [...(naming.get(event(m)) ?? []).filter((l) => sentAt(l) > sentAt(m)), ...(naming.get(m.a.id) ?? []).filter((l) => l !== m)];
+    if (!later.length) return [m];
+    const codes = m.codes.filter((code) => !later.some((l) => l.codes.includes(code)));
+    return m.rings || !codes.length ? [] : [{ ...m, codes }];
+  });
+}
+
+/** Where an event was told about, and how dangerous it was then. */
+interface Part {
+  level: number;
+  rings?: Rings;
+  codes?: string[];
+}
+/** What was told about, by event (told.ts), and when that ends. */
+export type ToldAreas = Record<string, { ends: number; parts: Part[] }>;
+
+export interface News {
+  m: Message;
+  event: string;
+  level: number;
+  /** When this message says it ends. */
+  ends: number;
+  why: "new" | "worse" | "wider";
+  /** Where it is news: these squares, or everywhere in these zones and counties. */
+  squares?: string[];
+  codes?: string[];
+}
+
+/** Notes this message, and says where it's news: null when nowhere. The end known is brought up to date either way. */
+export function noteNews(told: ToldAreas, m: Message, now: number): News | null {
+  const event = eventOf(m.a, (name) => told[name]?.ends);
+  const known = [event, m.a.id, ...(m.a.references ?? [])].flatMap((name) => told[name] ?? []);
+  const level = dangerLevel(m.a);
+  const ends = endOf(m.a, now);
+  const parts = [...new Set(known.flatMap((k) => k.parts))];
+  const there = parts.filter((p) => p.level >= level);
+  told[event] = { ends: Math.max(ends, ...known.map((k) => k.ends)), parts };
+
+  const area = m.rings ? { squares: [...grownIn(m.rings, there.flatMap((p) => (p.rings ? [p.rings] : [])))] } : { codes: m.codes.filter((c) => !there.some((p) => p.codes?.includes(c))) };
+  if (!(area.squares ?? area.codes).length) return null;
+  parts.push(m.rings ? { level, rings: m.rings } : { level, codes: area.codes });
+  return { m, event, level, ends, why: !known.length ? "new" : there.length ? "wider" : "worse", ...area };
+}
+
+/** Drops what ended long enough ago. */
+export function forgetEnded(told: ToldAreas, now: number) {
+  for (const [event, { ends }] of Object.entries(told)) if (ends + KEEP_MS < now) delete told[event];
+}
+
+/** A phone's choice of kinds, one bit each: tornado 1, severe thunderstorm 2, flood 4… in the settings' order. */
+export const kindBit = (event: string) => 1 << ALERT_CATEGORIES.findIndex((c) => c.id === alertCategory(event));
+export const ALL_KINDS = 2 ** ALERT_CATEGORIES.length - 1;
+
+/** The most a message may weigh: push services take 4,096 bytes, and the encryption needs 103 of them. */
+const MAX_BYTES = 3_900;
+
+/**
+ * What goes to a phone, before encryption. Short names, since it all has to fit into one message:
+ *
+ * v 1 · t "warn" · k event · i message id · r earlier messages, where the event has no number · e kind, in English ·
+ * s, o, x when it was sent, begins and ends (seconds) · d danger 0-3 · f 1 tornado emergency, 2 flash flood emergency,
+ * 4 particularly dangerous, 8 until further notice · h headline · g rings [lat, lon, lat, lon…], inside being inside an
+ * odd number of them, or else z zones and counties, y fire weather zones · at when we sent it (ms)
+ *
+ * One too long for that comes without its area and with p 1: the phone looks for itself.
+ */
+export function packNews({ m: { a, text, headline, rings, codes }, event, level, ends }: News, at: number): string {
+  const seconds = (iso: string) => Math.round(Date.parse(iso) / 1000);
+  const flag = (bit: number, on: boolean) => (on ? bit : 0);
+  const about = {
+    v: 1,
+    t: "warn",
+    k: event,
+    i: a.id,
+    ...(event === a.id && a.references && { r: a.references.slice(-5) }),
+    e: a.event,
+    s: seconds(a.sent),
+    ...(a.onset && { o: seconds(a.onset) }),
+    x: Math.round(ends / 1000),
+    d: level,
+    f:
+      flag(1, a.tags.includes("TORNADO EMERGENCY")) |
+      flag(2, a.tags.includes("FLASH FLOOD EMERGENCY")) |
+      flag(4, a.tags.includes("PDS") || text.includes("PARTICULARLY DANGEROUS SITUATION")) |
+      flag(8, text.includes("UNTIL FURTHER NOTICE")),
+    h: headline.length > 160 ? `${headline.slice(0, 157)}…` : headline,
+    at,
+  };
+  const zones = codes.filter((c) => !c.startsWith("fire/")).map((c) => c.split("/")[1]);
+  const fire = codes.filter((c) => c.startsWith("fire/")).map((c) => c.split("/")[1]);
+  const short = (n = 0) => Math.round(n * 1000) / 1000;
+  const whole = JSON.stringify({ ...about, ...(rings ? { g: rings.map((ring) => ring.flatMap(([lon, lat]) => [short(lat), short(lon)])) } : { z: zones, ...(fire.length && { y: fire }) }) });
+  return Buffer.byteLength(whole) <= MAX_BYTES ? whole : JSON.stringify({ ...about, p: 1 });
+}
+
+/** Whether phones that want warnings only want this one. */
+export const isWarning = (a: WeatherAlert) => alertMatchesLevel(a, "warnings");
