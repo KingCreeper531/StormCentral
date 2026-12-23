@@ -195,9 +195,11 @@ export function checkReport(r: CheckedReport, e: Evidence): ReportCheck | null {
 
   // Official reports: the matcher that marks "Confirmed by NWS" is stricter and runs by itself; this one says there is one near.
   const kinds = NWS_KINDS[category];
+  // "The roof came off two hours ago": the NWS's report is as old as the storm, not as the post.
+  const back = saysEarlier(r.body) ? 12 * 60 * MIN : 60 * MIN;
   const official = nearest(
     (e.officials ?? [])
-      .filter((o) => kinds?.includes(o.kind) && Date.parse(o.time) > r.at - 60 * MIN && Date.parse(o.time) < r.at + 45 * MIN)
+      .filter((o) => kinds?.includes(o.kind) && Date.parse(o.time) > r.at - back && Date.parse(o.time) < r.at + 45 * MIN)
       .map((o) => ({ o, km: haversineKm(r, o) }))
       .filter((o) => o.km <= 25),
   );

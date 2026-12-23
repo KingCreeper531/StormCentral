@@ -119,6 +119,10 @@ describe("what backs a report up", () => {
     expect(level("hail", { officials: [official("hail", 60)] })).toBe("unconfirmed");
     expect(level("hail", { officials: [official("flood", 5)] })).not.toBe("fits");
     expect(level("hail", { officials: [official("hail", 5, -200)] })).toBe("unconfirmed");
+    // Told about hours later, and saying so.
+    expect(checkReport(report("hail", { body: "Golf balls about three hours ago, both cars dented" }), with_({ officials: [official("hail", 5, -200)] }))!.level).toBe("fits");
+    expect(checkReport(report("hail", { body: "Granizo grande hace tres horas" }), with_({ officials: [official("hail", 5, -200)] }))!.level).toBe("fits");
+    expect(checkReport(report("hail", { body: "Golf balls about three hours ago" }), with_({ officials: [official("hail", 5, -1200)] }))!.level).toBe("unconfirmed");
   });
 
   it("wants two other people, not one", () => {
