@@ -62,6 +62,9 @@ const REST_MS = 60_000;
 /** A decode taking this long (download included) is stuck: the pool is replaced so the rest can go on. */
 const JOB_TIMEOUT_MS = 120_000;
 
+/** A loop's other volumes wait for its newest this long at most. */
+const NEWEST_FIRST_MS = 4_000;
+
 const MAX_ENTRIES = 90;
 const entries = new Map<string, Entry>();
 /** How many panes show each key: those frames are never evicted. */
@@ -199,20 +202,24 @@ function evict() {
   }
 }
 
+/** Used just now: the last to be dropped. */
+function touch(key: string) {
+  const e = entries.get(key);
+  if (!e) return;
+  entries.delete(key);
+  entries.set(key, e);
+}
+
 /** Decode (once) and cache; listeners are notified when it lands. */
 export function requestDecode(job: DecodeJob): void {
   const key = jobKey(job);
   const hit = entries.get(key);
   if (hit?.state === "error" && Date.now() - hit.at > RETRY_MS) entries.delete(key);
-  else if (hit) {
-    // Refresh recency.
-    entries.delete(key);
-    entries.set(key, hit);
-    return;
-  }
+  else if (hit) return touch(key);
   entries.set(key, { state: "pending" });
   evict();
   void run(job).then((r) => {
+    letGo(key);
     if (!entries.has(key)) return;
     if (r.ok) {
       entries.set(key, { state: "done", frame: { key, sweep: r.sweep, colors: r.colors, cuts: r.cuts, complete: r.complete, ...(r.marks && { marks: r.marks }) } });
@@ -233,6 +240,43 @@ export function requestDecode(job: DecodeJob): void {
     }
     notify();
   });
+}
+
+/** Volumes that wait for a loop's newest one: its key, and what to ask for then. */
+const queued = new Map<string, { job: DecodeJob; behind: string }>();
+
+/** The turn of those that waited for `newest`, except the ones no pane shows anymore. */
+function letGo(newest: string) {
+  for (const [key, { job, behind }] of queued) {
+    if (behind !== newest) continue;
+    queued.delete(key);
+    if (held.has(key)) requestDecode(job);
+  }
+}
+
+/**
+ * Decode a loop's frames, the newest first: it's the one people look at. All
+ * at once, the volumes share the connection and arrive together at the end
+ * (six of them take 6 s at 10 Mbit/s, one takes 1 s). So the newest volume
+ * has the connection to itself, and the others follow when it's there. By
+ * then a pane may show something else, and they're never downloaded.
+ */
+function requestLoop(jobs: readonly DecodeJob[]) {
+  const newest = jobs.at(-1);
+  if (!newest) return;
+  requestDecode(newest);
+  const key = jobKey(newest);
+  // Level III files are small.
+  const wait = newest.kind !== "l3" && entries.get(key)?.state === "pending";
+  for (let i = jobs.length - 2; i >= 0; i--) {
+    const k = jobKey(jobs[i]!);
+    queued.delete(k);
+    if (wait && !entries.has(k)) queued.set(k, { job: jobs[i]!, behind: key });
+    else requestDecode(jobs[i]!);
+  }
+  if (wait) setTimeout(() => letGo(key), NEWEST_FIRST_MS);
+  // When there are too many, the oldest go first.
+  for (const job of jobs) touch(jobKey(job));
 }
 
 /** Try a failed decode again while a pane still shows it (a past loop's list never changes, so nothing else would ask). */
@@ -258,7 +302,7 @@ export function holdDecodes(jobs: readonly DecodeJob[]): () => void {
   const keys = jobs.map(jobKey);
   for (const k of keys) held.set(k, (held.get(k) ?? 0) + 1);
   if (keys.length) clearTimeout(rest);
-  for (const j of jobs) requestDecode(j);
+  requestLoop(jobs);
   // Released frames go at the next decode, not now: a pane lets go of its old list just before holding the new one,
   // which mostly has the same frames.
   return () => {

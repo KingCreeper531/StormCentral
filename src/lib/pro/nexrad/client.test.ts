@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { decodedFrame, decodedValueAt, holdDecodes, jobKey, peekDecoded, requestDecode, type DecodeJob } from "./client";
 import { parseLevel3 } from "./level3";
 import type { DecodeRequest } from "./protocol";
@@ -171,6 +171,88 @@ describe("decoded frame cache", () => {
     await vi.advanceTimersByTimeAsync(0);
     expect(state("resting")).toBe("done");
     vi.useRealTimers();
+  });
+
+  describe("the newest picture first", () => {
+    const l2 = (url: string, angle = 0.5): DecodeJob => ({ kind: "l2", url, moment: "REF", angle, scale: "ref" });
+    /** The addresses asked for since the last time. */
+    let seen = new Map<string, number>();
+    const askedNow = () => {
+      const fresh = [...asked].filter(([url, n]) => n > (seen.get(url) ?? 0)).map(([url]) => url);
+      seen = new Map(asked);
+      return fresh;
+    };
+    beforeEach(askedNow);
+
+    it("downloads a loop's newest volume before the others, which then come newest first", async () => {
+      const release = holdDecodes(["n1", "n2", "n3", "slow-n4"].map((u) => l2(u)));
+      await settle();
+      expect(askedNow()).toEqual(["slow-n4"]);
+      slow.get("slow-n4")!();
+      await settle();
+      expect(askedNow()).toEqual(["n3", "n2", "n1"]);
+      await settle();
+      expect(peekDecoded(jobKey(l2("n1")))?.state).toBe("done");
+      release();
+    });
+
+    it("leaves out the volumes nothing shows anymore when their turn comes", async () => {
+      // The archive's list is there first, then the real-time one: the loop moves on by two scans.
+      const release = holdDecodes(["left1", "left2", "left3", "slow-left4"].map((u) => l2(u)));
+      release();
+      const releaseNext = holdDecodes(["left3", "slow-left4", "left5", "slow-left6"].map((u) => l2(u)));
+      expect(askedNow()).toEqual(["slow-left4", "slow-left6"]);
+      // The rest wait for the newest there is now.
+      slow.get("slow-left4")!();
+      await settle();
+      expect(askedNow()).toEqual([]);
+      slow.get("slow-left6")!();
+      await settle();
+      expect(askedNow()).toEqual(["left5", "left3"]);
+      releaseNext();
+      // Another tilt before the first one's newest scan has arrived.
+      const releaseLow = holdDecodes(["tilt1", "slow-tilt2"].map((u) => l2(u)));
+      releaseLow();
+      slow.get("slow-tilt2")!();
+      await settle();
+      expect(askedNow()).toEqual(["slow-tilt2"]);
+    });
+
+    it("doesn't wait for one that fails or takes long", async () => {
+      failing.add("bad2");
+      const release = holdDecodes(["bad1", "bad2"].map((u) => l2(u)));
+      await settle();
+      expect(askedNow()).toEqual(["bad2", "bad1"]);
+      release();
+      vi.useFakeTimers();
+      const releaseLate = holdDecodes(["late1", "slow-late2"].map((u) => l2(u)));
+      await vi.advanceTimersByTimeAsync(3_900);
+      expect(askedNow()).toEqual(["slow-late2"]);
+      await vi.advanceTimersByTimeAsync(200);
+      expect(askedNow()).toEqual(["late1"]);
+      releaseLate();
+      vi.useRealTimers();
+    });
+
+    it("holds back nothing that another panel shows as its newest, or that's there already", async () => {
+      const releaseA = holdDecodes(["own1", "own2"].map((u) => l2(u)));
+      await settle();
+      askedNow();
+      const releaseB = holdDecodes(["own1", "own2", "own3", "slow-own4"].map((u) => l2(u)));
+      expect(peekDecoded(jobKey(l2("own1")))?.state).toBe("done");
+      const releaseC = holdDecodes([l2("own3")]);
+      expect(askedNow()).toEqual(["slow-own4", "own3"]);
+      slow.get("slow-own4")!();
+      await settle();
+      expect(askedNow()).toEqual([]);
+      for (const release of [releaseA, releaseB, releaseC]) release();
+    });
+
+    it("asks for the small Level III files all at once, newest first", async () => {
+      const release = holdDecodes(["small1", "small2", "slow-small3"].map(job));
+      expect(askedNow()).toEqual(["slow-small3", "small2", "small1"]);
+      release();
+    });
   });
 
   it("reads exact values from the frame's own sweep", () => {
