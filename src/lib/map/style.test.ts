@@ -12,6 +12,7 @@ import {
   isDefaultStyle,
   isPlain,
   layerGroup,
+  namesAboveGround,
   normalizeMapStyle,
   placeNamesOfOurOwn,
   plainStyle,
@@ -385,5 +386,32 @@ describe("the tilt a map in 3D starts with", () => {
   it("stays as it was for another basemap, also flat", () => {
     expect(startPitch({ pitch: 0, tiltable: true })).toBe(0);
     expect(startPitch({ pitch: 35, tiltable: true })).toBe(35);
+  });
+});
+
+describe("namesAboveGround", () => {
+  /** What the map ends up as: the names moved up, then our layers under the first name. */
+  const stacked = (layers: { id: string; type: string }[]) => {
+    const { early, next } = namesAboveGround(layers);
+    const ids = layers.map((l) => l.id).filter((id) => !early.includes(id));
+    ids.splice(next ? ids.indexOf(next) : ids.length, 0, ...early);
+    ids.splice(early[0] || next ? ids.indexOf((early[0] ?? next)!) : ids.length, 0, "radar", "warnings");
+    return ids;
+  };
+  const land = { id: "land", type: "background" }, road = { id: "road", type: "line" }, houses = { id: "houses", type: "fill" };
+  const river = { id: "river name", type: "symbol" }, town = { id: "town name", type: "symbol" };
+
+  it("puts radar and warnings over every road and building, also where a river's name comes before them (CARTO's light styles)", () => {
+    expect(stacked([land, river, road, houses, town])).toEqual(["land", "road", "houses", "radar", "warnings", "river name", "town name"]);
+  });
+
+  it("changes nothing where all names come last (CARTO's dark style)", () => {
+    expect(namesAboveGround([land, road, houses, river, town])).toEqual({ early: [], next: "river name" });
+    expect(stacked([land, road, houses, river, town])).toEqual(["land", "road", "houses", "radar", "warnings", "river name", "town name"]);
+  });
+
+  it("keeps the names on top when the last layer isn't one, and copes with a map without names", () => {
+    expect(stacked([land, river, road, town, houses])).toEqual(["land", "road", "houses", "radar", "warnings", "river name", "town name"]);
+    expect(stacked([land])).toEqual(["land", "radar", "warnings"]);
   });
 });
