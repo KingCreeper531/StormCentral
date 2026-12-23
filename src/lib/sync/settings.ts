@@ -3,9 +3,9 @@
  * desktop app, the web, the Android app), kept on their account
  * (/api/settings). Each section is one of the app's saved stores, read and
  * written as the store keeps it in local storage (`{ state, version }`);
- * after writing, the store is rehydrated, so its own `merge` checks and
- * repairs everything that came from the account, as it does for anything
- * read from storage.
+ * after writing, the open store takes over what changed there (client.ts), so
+ * its own `merge` checks and repairs everything that came from the account, as
+ * it does for anything read from storage.
  *
  * Some things stay on each device: where you are, which mode is open, your
  * own Google key, chaser position sharing, the notifications master switch
@@ -18,7 +18,7 @@ export const SYNC_VERSION = 1;
 /** The account keeps at most this much (JSON characters). */
 export const MAX_SETTINGS_CHARS = 128 * 1024;
 
-export type SectionId = "app" | "mapStyle" | "palettes" | "pro" | "alerts" | "addons" | "layers" | "broadcast";
+export type SectionId = "app" | "mapStyle" | "palettes" | "pro" | "alerts" | "addons" | "layers" | "radarLayers" | "broadcast";
 
 type State = Record<string, unknown>;
 
@@ -93,7 +93,9 @@ export const SECTIONS: readonly SectionDef[] = [
       return { ...local, layers: [...files, ...synced.layers] };
     },
   },
-  { id: "broadcast", key: "stormcentral:broadcast:v1", version: 1, ...plain("name", "tagline", "accent", "parts", "scenes", "tourSeconds", "look") },
+  // People's own radar layers (lib/pro/layers); `layers` above are files and links on the map.
+  { id: "radarLayers", key: "stormcentral:radar-layers:v1", version: 1, ...plain("layers") },
+  { id: "broadcast", key: "stormcentral:broadcast:v1", version: 1, ...plain("name", "tagline", "accent", "parts", "scenes", "tourSeconds", "look", "signs") },
 ];
 
 export interface SyncedSettings {
@@ -124,7 +126,7 @@ export function collect(get: (key: string) => string | null): SyncedSettings {
 
 /**
  * Lay the account's settings over this device's in local storage. Returns
- * the sections whose stored state changed (their stores need rehydrating).
+ * the sections whose stored state changed (their stores have to take it over).
  */
 export function applySettings(remote: SyncedSettings, get: (key: string) => string | null, set: (key: string, value: string) => void): SectionId[] {
   const changed: SectionId[] = [];

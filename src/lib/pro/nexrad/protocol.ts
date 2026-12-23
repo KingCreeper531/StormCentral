@@ -14,12 +14,28 @@ export type DeriveSpec = ({ kind: "srv" } & SrvMotion) | { kind: "nrot" } | { ki
 /** Part of a frame's cache key: motions are rounded to what changes the picture (1°, 1 kt). */
 export const deriveKey = (d: DeriveSpec) => (d.kind === "srv" ? `srv${Math.round(d.towardDeg) % 360}/${Math.round(d.speedKt)}` : d.kind);
 
+/** What a radar layer can ask of one cut (layers/): a moment, velocity unfolded, or `ROT`, the rotation of that velocity. */
+export type CutPart = "REF" | "VEL" | "ROT" | "RHO" | "ZDR";
+
+/** Several parts of one cut. Reflectivity is always there; the others when the volume has them. */
+export interface CutParts {
+  REF: Sweep;
+  /** Unfolded. */
+  VEL?: Sweep;
+  /** NROT (nrot.ts) at every gate of `VEL`, not rounded to levels. */
+  ROT?: Float32Array;
+  RHO?: Sweep;
+  ZDR?: Sweep;
+}
+
 export type DecodeRequest =
   | { id: number; kind: "l3"; url: string; scale: DecodedScaleId }
   /** `dealias`: unfold folded velocities (dealias.ts). `derive`: a product worked out from the volume instead (derive.ts). */
   | { id: number; kind: "l2"; url: string; moment: Moment; angle: number; scale: DecodedScaleId; site?: { lat: number; lon: number }; dealias?: boolean; derive?: DeriveSpec }
   /** A volume still being scanned: its real-time chunks, concatenated in order. */
   | { id: number; kind: "l2chunks"; urls: string[]; moment: Moment; angle: number; scale: DecodedScaleId; dealias?: boolean; derive?: DeriveSpec }
+  /** Several parts of one cut, of a finished volume (one address) or one still being scanned (its chunks). */
+  | { id: number; kind: "l2parts"; urls: string[]; live: boolean; angle: number; parts: CutPart[]; site?: { lat: number; lon: number } }
   /** Every cut of one moment in a volume (the 3D view). */
   | { id: number; kind: "l2volume"; url: string; moment: Moment; site?: { lat: number; lon: number; heightM?: number } }
   /** Max value trails over a loop's sweeps, oldest first (trail.ts), coloured on `scale`. */
@@ -40,6 +56,9 @@ export type DecodeResponse =
       marks?: TdsMark[];
     }
   | { id: number; ok: false; error: string; empty?: boolean; cuts?: number[] };
+
+/** The answer to an "l2parts" request; `cut` is null when the volume doesn't have that tilt. */
+export type PartsResponse = { id: number; ok: true; cut: CutParts | null; cuts: number[]; complete: boolean } | { id: number; ok: false; error: string };
 
 /** The answer to an "l2volume" request: one sweep per elevation angle, lowest first. */
 export type VolumeResponse = { id: number; ok: true; sweeps: Sweep[]; complete: boolean } | { id: number; ok: false; error: string };

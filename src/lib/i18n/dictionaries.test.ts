@@ -2,11 +2,13 @@ import { describe, expect, it } from "vitest";
 import { ADDONS } from "./es/addons";
 import { ALERTS } from "./es/alerts";
 import { AVIATION } from "./es/aviation";
+import { BROADCAST } from "./es/broadcast";
 import { COMMON } from "./es/common";
 import { COMMUNITY } from "./es/community";
 import { DAILY } from "./es/daily";
 import { GUIDE } from "./es/guide";
 import { HISTORY } from "./es/history";
+import { LAYERS } from "./es/layers";
 import { LIB } from "./es/lib";
 import { MAP } from "./es/map";
 import { MARINE } from "./es/marine";
@@ -21,7 +23,7 @@ import { SENTENCES } from "./es/sentences";
 import { SETTINGS } from "./es/settings";
 import { SHELL } from "./es/shell";
 
-const AREAS = { ADDONS, ALERTS, AVIATION, COMMON, COMMUNITY, DAILY, GUIDE, HISTORY, LIB, MAP, MARINE, MODES, NEWS, NOTIFY, OPENING, PRIVACY, PRO, RADAR, SENTENCES, SETTINGS, SHELL };
+const AREAS = { ADDONS, ALERTS, AVIATION, BROADCAST, COMMON, COMMUNITY, DAILY, GUIDE, HISTORY, LAYERS, LIB, MAP, MARINE, MODES, NEWS, NOTIFY, OPENING, PRIVACY, PRO, RADAR, SENTENCES, SETTINGS, SHELL };
 const placeholders = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
 
 describe("Spanish dictionaries", () => {

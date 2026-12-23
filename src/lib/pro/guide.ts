@@ -407,6 +407,18 @@ export const HOW_TOS: readonly HowTo[] = [
     ],
   },
   {
+    id: "layer",
+    title: "Make a radar layer of your own",
+    steps: [
+      "In a panel's product menu, pick a ready-made layer, or New layer under My layers.",
+      "Pick a color and what it should look for, like rain and hail over 55 dBZ. The map follows as you move a slider.",
+      "Add more colors below it. Each spot gets the first color that fits it, so put the rarest first.",
+      "The Stormy code tab has the same layer as text. It can do more than the sliders.",
+      "Save it, or share it as a link. Whoever opens the link sees the layer before keeping it.",
+      "A layer is not a warning: it only colors what the radar measured.",
+    ],
+  },
+  {
     id: "warngen",
     title: "Issue a spotter-network warning",
     steps: [

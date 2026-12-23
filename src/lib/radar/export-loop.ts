@@ -13,7 +13,6 @@ import type { Map as MlMap } from "maplibre-gl";
 import type { RadarLoop } from "@/hooks/use-radar-loop";
 import { translator, type Translator } from "@/lib/i18n/core";
 import { isNativeApp } from "@/lib/platform";
-import { clockIn } from "@/lib/weather/view";
 import { frameLabel, type RadarFrame } from "./frames";
 import { zoneFor } from "@/lib/clock";
 
@@ -64,13 +63,13 @@ export interface ExportLoopOptions {
   bufferTimeoutMs?: number;
   /**
    * Draws over each frame in place of the caption bar (broadcast mode's graphics).
-   * `time` is the clock time alone; `forecast` and `nowcast` say when the frame isn't an observed scan.
+   * `at` is the frame's moment (epoch ms); `forecast` and `nowcast` say when it isn't an observed scan.
    */
   overlay?: (
     ctx: CanvasRenderingContext2D,
     width: number,
     height: number,
-    frame: { time: string; date: string; fontFamily: string } & Pick<RadarFrame, "forecast" | "nowcast">,
+    frame: { at: number } & Pick<RadarFrame, "forecast" | "nowcast" | "approximate">,
   ) => void;
 }
 
@@ -668,11 +667,10 @@ export async function exportRadarLoop(opts: ExportLoopOptions): Promise<LoopExpo
         ctx.drawImage(map.getCanvas(), size.sx, size.sy, size.sw, size.sh, 0, 0, size.width, size.height);
       });
       if (!painted) throw new Error("The map stopped drawing. Keep Storm Central on screen while the loop exports.");
-      const date = dateLabel(frame.time, opts.timeZone, t.locale);
       if (opts.overlay) {
-        const time = `${frame.approximate ? "~" : ""}${clockIn(opts.timeZone, frame.time, t.locale)}`;
-        opts.overlay(ctx, size.width, size.height, { time, date, fontFamily, forecast: frame.forecast, nowcast: frame.nowcast });
+        opts.overlay(ctx, size.width, size.height, { at: frame.time, approximate: frame.approximate, forecast: frame.forecast, nowcast: frame.nowcast });
       } else {
+        const date = dateLabel(frame.time, opts.timeZone, t.locale);
         // Forecast and future frames say so, as on the timeline.
         const time = frameLabel(frame, opts.timeZone, t);
         drawCaption(ctx, size.width, size.height, { time, date, title: opts.title, subtitle: opts.subtitle, position: (k + 1) / todo.length, fontFamily });

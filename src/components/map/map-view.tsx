@@ -6,7 +6,7 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState, useSyn
 import { haversineKm, type BBox } from "@/lib/geo";
 import { useResolvedTheme } from "@/hooks/use-resolved-theme";
 import { useT } from "@/lib/i18n/use-t";
-import { basemapUrl, isDarkBasemap, MAX_PITCH, plainStyle, resolveBasemap, START_PITCH, type BaseLayer } from "@/lib/map/style";
+import { basemapUrl, isDarkBasemap, MAX_PITCH, plainStyle, resolveBasemap, startPitch, type BaseLayer, type MapStyle } from "@/lib/map/style";
 import { cn } from "@/lib/utils";
 import { useMapStyleStore } from "@/store/map-style-store";
 import { BasemapStyle } from "./basemap-style";
@@ -110,11 +110,13 @@ interface Props {
   children?: React.ReactNode;
   onViewChange?: (bbox: BBox, zoom: number) => void;
   onReady?: (map: MlMap) => void;
-  /** False: no zoom buttons and no credits on the map. The page has its own (Radar), and must show the credits. */
+  /** False: no zoom buttons and no credits on the map. The page has its own (Radar, broadcast mode), and must show the credits. */
   controls?: boolean;
+  /** Changes how the basemap looks here only, from the style the person chose. A stable function. */
+  restyle?: (style: MapStyle, dark: boolean) => MapStyle;
 }
 
-export function MapView({ center, zoom = 6.5, interactive = true, follow = true, allow3d = false, className, children, onViewChange, onReady, controls = true }: Props) {
+export function MapView({ center, zoom = 6.5, interactive = true, follow = true, allow3d = false, className, children, onViewChange, onReady, controls = true, restyle }: Props) {
   const t = useT();
   const container = useRef<HTMLDivElement>(null);
   const [loaded, setLoaded] = useState<LoadedMap>(UNLOADED);
@@ -137,7 +139,7 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
     zoomRef.current = zoom;
   });
   /** The previous map's camera: a rebuilt map picks up where it was, not at the starting view. */
-  const lastView = useRef<{ center: [number, number]; zoom: number; bearing: number; pitch: number; padding: PaddingOptions } | null>(null);
+  const lastView = useRef<{ center: [number, number]; zoom: number; bearing: number; pitch: number; /** It was in 3D. */ tiltable: boolean; padding: PaddingOptions } | null>(null);
   /** The centre last flown to. Only a new one moves the map (not a zoom change, nor a rebuilt map). */
   const followed = useRef(center);
 
@@ -174,7 +176,7 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
         touchPitch: false,
         // Flat unless 3D terrain is on (BasemapStyle unlocks tilting); starting tilted means
         // the first fly to the location keeps the tilt instead of cutting it short.
-        ...(tilted ? { pitch: view?.pitch ?? START_PITCH, maxPitch: MAX_PITCH } : { maxPitch: 0 }),
+        ...(tilted ? { pitch: startPitch(view), maxPitch: MAX_PITCH } : { maxPitch: 0 }),
         // Bounded per-source cache of tiles off screen: with one source per radar
         // frame (up to 20+ in a loop) this is what keeps GPU memory flat during
         // long loops and after panning around. 48 here meant about a thousand
@@ -299,7 +301,7 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
       running?.abort();
       window.removeEventListener("online", probeBasemap);
       const c = map.getCenter();
-      lastView.current = { center: [c.lng, c.lat], zoom: map.getZoom(), bearing: map.getBearing(), pitch: map.getPitch(), padding: map.getPadding() };
+      lastView.current = { center: [c.lng, c.lat], zoom: map.getZoom(), bearing: map.getBearing(), pitch: map.getPitch(), tiltable: map.getMaxPitch() > 0, padding: map.getPadding() };
       setLoaded(UNLOADED);
       setSatellite(false);
       map.remove();
@@ -331,7 +333,7 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
           </p>
         )}
       </div>
-      {ctx.map && <BasemapStyle allow3d={allow3d && interactive} />}
+      {ctx.map && <BasemapStyle allow3d={allow3d && interactive} restyle={restyle} />}
       {ctx.map && children}
       {ctx.map && interactive && <PluginLayers />}
     </Ctx.Provider>

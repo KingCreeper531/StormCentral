@@ -36,7 +36,7 @@ export interface Sweep {
   nyquist?: Float32Array;
 }
 
-const R_EARTH_KM = 6371.0088;
+export const R_EARTH_KM = 6371.0088;
 /** 4/3 effective earth radius for standard beam refraction. */
 const KA = (4 / 3) * R_EARTH_KM;
 const DEG = Math.PI / 180;
@@ -46,6 +46,12 @@ export function slantRange(groundKm: number, elevDeg: number): number {
   const phi = groundKm / KA;
   const c = Math.cos(elevDeg * DEG + phi);
   return c <= 0 ? Infinity : (KA * Math.sin(phi)) / c;
+}
+
+/** The other way: how far along the ground (km) a gate at `slantKm` is. */
+export function groundRange(slantKm: number, elevDeg: number): number {
+  const e = elevDeg * DEG;
+  return KA * Math.atan2(slantKm * Math.cos(e), KA + slantKm * Math.sin(e));
 }
 
 /** Gaps between radials up to this many 0.1° bins (rounding, a dropped radial or two) are filled from their neighbours. */

@@ -8,7 +8,7 @@ import { fillTileUrl, pixelAt, tileBbox, tileZoom, valueFromColor, wrapLon } fro
 import { DEFAULT_PRO_SERVER, PRO_SERVER, proServerFrom } from "./server";
 import { arrivals, minutesUntil, motionFrom, stormMotion, toaFan } from "./storm-tools";
 import { loopLength } from "./loop-length";
-import { createProSync, frameAt, setTimeline, syncTime } from "./sync";
+import { createProSync, firstFrame, frameAt, setTimeline, syncTime } from "./sync";
 
 describe("sync clock", () => {
   it("shows each pane the newest frame at or before the clock", () => {
@@ -18,6 +18,19 @@ describe("sync clock", () => {
     expect(frameAt(times, 50)).toBe(0);
     expect(frameAt([], 50)).toBe(-1);
     expect(syncTime({ timeline: times, index: 5 })).toBe(300);
+  });
+
+  it("loads the newest frame first, or beside a stopped loop the one for its moment", () => {
+    const loop = { timeline: [100, 200, 300], index: 1, playing: false };
+    const times = [90, 190, 290, 310];
+    expect(firstFrame(times, loop, false)).toBe(1);
+    expect(firstFrame(times, { ...loop, playing: true }, false)).toBe(3);
+    // The pane that sets the times, and a loop that has none yet.
+    expect(firstFrame(times, loop, true)).toBe(3);
+    expect(firstFrame(times, { ...loop, timeline: [], index: 0 }, false)).toBe(3);
+    // Every scan is later than that moment.
+    expect(firstFrame([220, 320], loop, false)).toBe(0);
+    expect(firstFrame([], loop, false)).toBe(-1);
   });
 
   it("keeps the moment on screen when the loop's times change, and rests when they don't", () => {
@@ -37,6 +50,22 @@ describe("sync clock", () => {
     expect(sync.getState().index).toBe(1);
     setTimeline(sync, []);
     expect(sync.getState()).toMatchObject({ timeline: [], index: 0 });
+  });
+
+  it("stands on the newest scan until the newer one is in, and leaves an older one only once nobody is there", () => {
+    const stopped = (index: number) => {
+      const sync = createProSync();
+      setTimeline(sync, [100, 200, 300]);
+      sync.setState({ playing: false, index });
+      return sync;
+    };
+    const newest = stopped(2);
+    expect(setTimeline(newest, [200, 300, 400])).toBe(true);
+    expect(newest.getState().index).toBe(1);
+    // The same times again while it waits: it goes on waiting.
+    expect(setTimeline(newest, [200, 300, 400], { next: true })).toBe(true);
+    expect(setTimeline(stopped(1), [200, 300, 400])).toBe(false);
+    expect(setTimeline(stopped(1), [200, 300, 400], { left: true })).toBe(true);
   });
 });
 

@@ -16,7 +16,7 @@ import { dealiasSweep } from "./dealias";
 import type { Moment } from "./level2";
 import { nrotField, nrotSweep } from "./nrot";
 import { cloneSweep, encodeSweep, gateValues, resample, valuesOn } from "./polar";
-import { deriveKey, type DeriveSpec } from "./protocol";
+import { deriveKey, type CutPart, type CutParts, type DeriveSpec } from "./protocol";
 import { stormRelative } from "./srv";
 import type { Sweep } from "./sweep";
 import { findTds, ptdsField, type TdsArea } from "./tds";
@@ -50,6 +50,8 @@ interface Parsed {
   sweep: Sweep | null;
   cuts: number[];
   complete: boolean;
+  /** No more of it will come (`Level2Result.over`). */
+  over: boolean;
 }
 
 type Later<T> = Map<string, Promise<T>>;
@@ -97,7 +99,7 @@ const moment = (volume: RadarVolume, c: VolumeCache, m: Moment, angle: number, s
       return { ...raw, sweep: raw.sweep && dealiasSweep(raw.sweep) };
     }
     const r = await volume.tilt(m, angle, site);
-    return { sweep: r.sweep, cuts: r.cuts.map((x) => x.angle), complete: r.complete };
+    return { sweep: r.sweep, cuts: r.cuts.map((x) => x.angle), complete: r.complete, over: r.over };
   });
 
 const nrotAt = (volume: RadarVolume, c: VolumeCache, angle: number, site: Site) =>
@@ -116,6 +118,13 @@ const tdsAt = (volume: RadarVolume, c: VolumeCache, angle: number, site: Site) =
     const sw = (await moment(volume, c, "SW", angle, site)).sweep;
     return debris({ ref, rho, zdr, sw, nrot });
   });
+
+/**
+ * Whether the debris at a tilt has all it needs. The lowest tilts are scanned twice, rain first and then wind, and
+ * without the wind no debris is marked.
+ */
+const tdsOver = async (volume: RadarVolume, c: VolumeCache, angle: number, site: Site) =>
+  (await moment(volume, c, "RHO", angle, site)).over && (await moment(volume, c, "VEL", angle, site)).over;
 
 /**
  * The debris field on the CC scan's gates and its signatures, from one
@@ -153,8 +162,12 @@ async function compute(volume: RadarVolume, angle: number, spec: DeriveSpec, opt
   }
   // The same signatures on the next tilts up: how deep the debris reaches (only worth decoding when there's one).
   const above: { angle: number; areas: readonly TdsArea[] }[] = [];
-  for (const a of shown.areas.length ? higher(p.cuts, angle, EXTRA_TILTS) : []) above.push({ angle: a, areas: (await tdsAt(volume, c, a, site))?.areas ?? [] });
-  return { cuts: p.cuts, complete: p.complete, sweep: encodeSweep(shown.grid, shown.ptds, 0, 100, 1), marks: markTilts(shown.grid.elevation, shown.areas, above) };
+  let complete = await tdsOver(volume, c, angle, site);
+  for (const a of shown.areas.length ? higher(p.cuts, angle, EXTRA_TILTS) : []) {
+    above.push({ angle: a, areas: (await tdsAt(volume, c, a, site))?.areas ?? [] });
+    complete &&= await tdsOver(volume, c, a, site);
+  }
+  return { cuts: p.cuts, complete, sweep: encodeSweep(shown.grid, shown.ptds, 0, 100, 1), marks: markTilts(shown.grid.elevation, shown.areas, above) };
 }
 
 /** The shown tilt's signatures as marks, each with the tilts (of those checked above it) that have one within MATCH_KM. */
@@ -189,4 +202,29 @@ export async function deriveLevel2(volume: RadarVolume, name: string, angle: num
     }
   }
   return { ...r, sweep: r.sweep && cloneSweep(r.sweep), marks: r.marks?.map((m) => ({ ...m, tilts: [...m.tilts] })) };
+}
+
+/**
+ * Several parts of the cut at `angle`, for a radar layer. They're the caller's to move to another thread. The lowest
+ * tilts are scanned twice, rain first and then wind, so in a volume that's being scanned it's `complete` only when
+ * each part is, or won't come anymore.
+ */
+export function cutParts(volume: RadarVolume, angle: number, parts: readonly CutPart[], site?: Site): Promise<{ cut: CutParts | null; cuts: number[]; complete: boolean }> {
+  return volume.use(async () => {
+    const c = cacheOf(volume);
+    const ref = await moment(volume, c, "REF", angle, site);
+    if (!ref.sweep) return { cut: null, cuts: ref.cuts, complete: ref.over };
+    const cut: CutParts = { REF: cloneSweep(ref.sweep) };
+    let complete = ref.over;
+    const take = async (m: "VEL" | "RHO" | "ZDR") => {
+      const p = await moment(volume, c, m, angle, site, m === "VEL");
+      complete &&= p.over;
+      if (p.sweep) cut[m] = cloneSweep(p.sweep);
+    };
+    if (parts.includes("VEL") || parts.includes("ROT")) await take("VEL");
+    if (parts.includes("ROT") && cut.VEL) cut.ROT = (await nrotAt(volume, c, angle, site))!.values.slice();
+    if (parts.includes("RHO")) await take("RHO");
+    if (parts.includes("ZDR")) await take("ZDR");
+    return { cut, cuts: ref.cuts, complete };
+  });
 }

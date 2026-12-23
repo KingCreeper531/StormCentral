@@ -2,7 +2,7 @@
 
 import type { Map as MlMap } from "maplibre-gl";
 import { AnimatePresence, motion } from "motion/react";
-import { Info, PencilLine } from "lucide-react";
+import { Info } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 import { useHeight, useSize } from "@/hooks/use-height";
 import { useHotkeys } from "@/hooks/use-hotkeys";
@@ -21,22 +21,20 @@ import { MAP_OVERLAY } from "../map/layers/mark-dom";
 import { useWarningFrame } from "../map/layers/use-warning-frame";
 import { WideViewButton } from "../map/layers/wide-view-button";
 import { OpeningLead } from "../opening";
-import { LayerControls } from "../radar/layers-tab";
 import { KeyButton, KeyPanel, LegendCard, ScaleWords } from "../radar/legend-card";
 import { LoopProvider, useLoop } from "../radar/loop-context";
 import { LayerLegends, MapNotes } from "../radar/map-notes";
-import { LoopExport, OnAir } from "../radar/on-demand";
+import { LoopExport } from "../radar/on-demand";
 import { HiddenColumn, RadarColumn, useColumnOpen } from "../radar/radar-column";
 import { RadarMap } from "../radar/radar-map";
 import { DetailBox, type PanelActions } from "../radar/radar-panel";
 import { PhoneSheet } from "../radar/radar-phone";
 import { SelectionDetail, useActiveSelection, type Selection, type SelectionKind } from "../radar/radar-selection";
 import { DesktopTimeBar, GHOST_BUTTON, PhoneTimeBar, type BarWarning } from "../radar/time-bar";
-import { ArchivePanel, TiltButton, ToolsMenu, ToolStrip, useRadarTools, ZOOM_BUTTON, ZoomPair } from "../radar/tools";
+import { ArchivePanel, ToolsMenu, ToolStrip, useRadarTools, ZOOM_BUTTON, ZoomPair } from "../radar/tools";
 import { useRadarCamera, type Padding } from "../radar/use-radar-camera";
 import { useRadarData } from "../radar/use-radar-data";
 import { useRadarTabs, type PanelTab } from "../radar/use-radar-tabs";
-import { IconButton } from "../ui/button";
 import type { Detent } from "../ui/sheet";
 
 /** Viewports this short (a phone on its side): one-row time bar, and the column starts hidden. */
@@ -88,13 +86,11 @@ const dialogOpen = () => !!document.querySelector("[aria-modal=true], dialog[ope
  *   legend and tools beside it, the time bar across the bottom. The column can be hidden; the place and a small slab
  *   then stay on the map. A phone on its side has the same page, with the column hidden and a one-row time bar.
  * - Phones: the slab, the map, the scale and the time bar, and a sheet (peek, half, full) with the tabs and details.
- * With `studio` it's the /broadcast page: the map full screen with on-air graphics (components/broadcast).
  *
  * The map takes the room the rest leaves, so little covers it; its camera padding is what still does.
  */
-export function SevereMode({ studio }: { studio?: { onExit: () => void } } = {}) {
+export function SevereMode() {
   const t = useT();
-  const broadcasting = !!studio;
   const desktop = useIsDesktop();
   const short = useMediaQuery(SHORT_QUERY);
   const large = useMediaQuery("(min-width: 1280px)");
@@ -118,7 +114,7 @@ export function SevereMode({ studio }: { studio?: { onExit: () => void } } = {})
 
   const data = useRadarData({ map, chasersOpen: picked === "chasers" });
   const { loc, radar, setRadar, archived, now, timeZone, product } = data;
-  const opening = useOpening({ estimate: !broadcasting });
+  const opening = useOpening();
   const mapped = radar.showTracks;
   const active = useActiveSelection(selection, data);
   const { items, tab } = useRadarTabs(data, opening, picked);
@@ -133,11 +129,11 @@ export function SevereMode({ studio }: { studio?: { onExit: () => void } } = {})
     (kind: SelectionKind, id: string) => {
       setSelection({ kind, id });
       setTabsInFront(false);
-      if (floating || broadcasting) return;
+      if (floating) return;
       if (desktop) forDetail();
       else setDetent((d) => (d === "full" ? "full" : "half"));
     },
-    [floating, desktop, broadcasting, forDetail],
+    [floating, desktop, forDetail],
   );
   const clearSelection = useCallback(() => {
     setSelection(null);
@@ -152,8 +148,6 @@ export function SevereMode({ studio }: { studio?: { onExit: () => void } } = {})
   // Very large text or zoom: everything is taller than the screen, and the time bar starts out under the sheet.
   const barCovered = !desktop && !!sheet && pageH > 0 && slabH + Math.min(200, window.innerHeight * 0.32) + barH + sheet.peek > pageH + 1;
   const padding = useMemo<Padding>(() => {
-    // On air nothing covers the map.
-    if (broadcasting) return { top: 0, left: 0, right: 0, bottom: 0 };
     if (!desktop) return { top: 8, left: 8, right: 8, bottom: 8 + sheetOver };
     // On a short screen the hidden column's card fills the left; elsewhere cards lie along the top.
     if (short) return { top: 12, left: hidden ? 384 : 12, right: 12, bottom: 12 };
@@ -161,7 +155,7 @@ export function SevereMode({ studio }: { studio?: { onExit: () => void } } = {})
     // (With enlarged text the cards leave too little height for that.)
     if (tall && !hidden && strip.height && legendH + strip.height < 560) return { top: legendH + 28, left: 16, right: 16, bottom: strip.height + 28 };
     return { top: legendH ? legendH + 28 : 16, left: 16, right: (strip.width || 74) + 28 + (hasFloat ? DETAIL_W + 12 : 0), bottom: 12 };
-  }, [broadcasting, desktop, short, tall, hidden, legendH, strip, hasFloat, sheetOver]);
+  }, [desktop, short, tall, hidden, legendH, strip, hasFloat, sheetOver]);
 
   // Storms on their way without a warning: just as close, or their dashed arrows would be specks beside the place.
   const storms = mapped && !opening.lead && opening.marks.length > 0;
@@ -174,7 +168,7 @@ export function SevereMode({ studio }: { studio?: { onExit: () => void } } = {})
     now: opening.marksAt,
     padding,
     openingZoom: product.isSite ? 7.5 : 6,
-    enabled: !broadcasting && !archived,
+    enabled: !archived,
   });
   const camera = useRadarCamera(map, padding, frame.view != null, frame.view === "wide" ? frame.showWide : frame.showWarning);
   const { touched } = frame;
@@ -207,8 +201,7 @@ export function SevereMode({ studio }: { studio?: { onExit: () => void } } = {})
   useHotkeys({
     Escape: () => {
       // One thing at a time, the topmost first. Measuring and drawing close themselves.
-      // On air, clearing takes a picked warning off again; the layers panel there is a dialog that leaves the map in use.
-      if (dialogOpen() || (broadcasting && document.querySelector("[role=dialog]"))) return;
+      if (dialogOpen()) return;
       if (tools.menu) tools.setMenu(false);
       else if (tools.key) tools.setKey(false);
       else if (tools.archive) tools.setArchive(false);
@@ -263,19 +256,18 @@ export function SevereMode({ studio }: { studio?: { onExit: () => void } } = {})
         // What the keyboard reaches here stops above the sheet, not under it.
         style={sheet && !desktop ? { scrollPaddingBottom: sheet.peek } : undefined}
         className={cn(
-          "absolute inset-0 flex flex-col",
-          broadcasting ? "bg-canvas" : "on-frame pr-[env(safe-area-inset-right)]",
+          "on-frame absolute inset-0 flex flex-col pr-[env(safe-area-inset-right)]",
           // With large text on a phone it's all taller than the screen: then it scrolls, and the map keeps some room.
-          !broadcasting && !desktop && "overflow-x-hidden overflow-y-auto overscroll-contain",
+          !desktop && "overflow-x-hidden overflow-y-auto overscroll-contain",
         )}
       >
-        {!broadcasting && !desktop && (
+        {!desktop && (
           <div ref={slabRef} data-off-air className="relative z-10 shrink-0">
             <OpeningLead model={opening} size="bar" mapped={mapped} />
           </div>
         )}
-        <div className={cn("relative flex flex-1", !broadcasting && !desktop ? MAP_MIN : "min-h-0")}>
-          {!broadcasting && desktop && panelOpen && (
+        <div className={cn("relative flex flex-1", !desktop ? MAP_MIN : "min-h-0")}>
+          {desktop && panelOpen && (
             <RadarColumn
               data={data}
               opening={opening}
@@ -292,9 +284,9 @@ export function SevereMode({ studio }: { studio?: { onExit: () => void } } = {})
             />
           )}
           <div
-            className={cn("relative isolate min-w-0 flex-1 overflow-hidden", broadcasting ? "" : desktop && !short ? "[--map-tools-right:102px]" : "[--map-tools-right:10px]")}
+            className={cn("relative isolate min-w-0 flex-1 overflow-hidden", desktop && !short ? "[--map-tools-right:102px]" : "[--map-tools-right:10px]")}
             // Where the measuring line and the drawing tools go, clear of the cards.
-            style={!broadcasting && desktop && legendH ? ({ "--map-tools-top": `${(short ? 43 : legendH) + 28}px`, "--map-tools-left": short && hidden ? "384px" : "16px", "--map-tools-shift": "0px" } as React.CSSProperties) : undefined}
+            style={desktop && legendH ? ({ "--map-tools-top": `${(short ? 43 : legendH) + 28}px`, "--map-tools-left": short && hidden ? "384px" : "16px", "--map-tools-shift": "0px" } as React.CSSProperties) : undefined}
           >
             <RadarMap
               data={data}
@@ -305,13 +297,12 @@ export function SevereMode({ studio }: { studio?: { onExit: () => void } } = {})
               padding={padding}
               measuring={tools.measuring}
               onStopMeasuring={() => tools.setMeasuring(false)}
-              broadcasting={broadcasting}
             />
             {tools.drawing && <DrawCanvas map={map} />}
-            {tools.drawing && <DrawToolbar presenter={presenter} airStatus={airStatus} side={broadcasting ? "left" : "right"} wide={!broadcasting && (!desktop || short)} />}
+            {tools.drawing && <DrawToolbar presenter={presenter} airStatus={airStatus} wide={!desktop || short} />}
 
             {/* Over the map on a desktop: the legend (and the hidden column's card) along the top, the tools down the right. */}
-            {!broadcasting && desktop && (
+            {desktop && (
               <>
                 <div ref={legendRef} className={cn("pointer-events-none absolute z-[35] flex flex-wrap items-start justify-between gap-[12px]", short ? "inset-[12px]" : "top-[16px] right-[16px] left-[16px]")}>
                   <div className={cn("flex min-w-0 flex-wrap items-start gap-[12px]", short && "h-full flex-1 justify-between")}>
@@ -336,20 +327,18 @@ export function SevereMode({ studio }: { studio?: { onExit: () => void } } = {})
             )}
 
             {/* Along the foot of the map: what belongs to the layers that are on. */}
-            {!broadcasting && (
-              <div
-                className={cn("pointer-events-none absolute z-[33] flex items-end justify-between gap-2", desktop && !short ? "right-[114px] bottom-[16px] left-[16px]" : "right-[10px] bottom-[10px] left-[10px]")}
-                // Phones: above the sheet while it's half open.
-                style={sheetOver ? { bottom: sheetOver + 10 } : undefined}
-              >
-                <MapNotes data={data} legends={desktop && !short} onPickDate={pickDate} className="flex-1" />
-                {(!desktop || short) && (
-                  <ZoomPair map={map} onTouch={touched} before={<WideViewButton {...wideView} icon className={ZOOM_BUTTON} />} className="pointer-events-auto ml-auto" />
-                )}
-              </div>
-            )}
+            <div
+              className={cn("pointer-events-none absolute z-[33] flex items-end justify-between gap-2", desktop && !short ? "right-[114px] bottom-[16px] left-[16px]" : "right-[10px] bottom-[10px] left-[10px]")}
+              // Phones: above the sheet while it's half open.
+              style={sheetOver ? { bottom: sheetOver + 10 } : undefined}
+            >
+              <MapNotes data={data} legends={desktop && !short} onPickDate={pickDate} className="flex-1" />
+              {(!desktop || short) && (
+                <ZoomPair map={map} onTouch={touched} before={<WideViewButton {...wideView} icon className={ZOOM_BUTTON} />} className="pointer-events-auto ml-auto" />
+              )}
+            </div>
 
-            {!broadcasting && tools.archive && (
+            {tools.archive && (
               <ArchivePanel
                 timeZone={timeZone}
                 onEvent={actions.showEvent}
@@ -357,7 +346,7 @@ export function SevereMode({ studio }: { studio?: { onExit: () => void } } = {})
                 className={cn("absolute z-40 max-h-[calc(100%-20px)]", desktop && !short ? "right-[106px] bottom-4 w-[min(360px,calc(100%-122px))]" : "right-2.5 bottom-2.5 w-[min(380px,calc(100%-20px))]")}
               />
             )}
-            {!broadcasting && tools.key && (
+            {tools.key && (
               <KeyPanel
                 data={data}
                 map={map}
@@ -370,7 +359,7 @@ export function SevereMode({ studio }: { studio?: { onExit: () => void } } = {})
             )}
 
             {/* Details, where the map has room for them beside the storm. */}
-            {!broadcasting && floating && (
+            {floating && (
               <div className="pointer-events-none absolute top-4 right-[106px] bottom-4 z-[36]" style={{ width: DETAIL_W }}>
                 <AnimatePresence mode="wait">
                   {active && (
@@ -386,16 +375,15 @@ export function SevereMode({ studio }: { studio?: { onExit: () => void } } = {})
           </div>
         </div>
 
-        {!broadcasting &&
-          (desktop && !short ? (
-            <DesktopTimeBar {...bar} columnWidth={panelOpen ? columnWidth : null} />
-          ) : (
-            // Under the open sheet nothing here can be seen, so the keyboard doesn't go there either (the sheet has its own play button).
-            <div ref={barRef} inert={!desktop && detent !== "peek"} className="relative z-20 shrink-0">
-              <PhoneTimeBar {...bar} row={desktop} source={product.site?.icao} scale={scale} tools={{ key: keyButton, menu: <ToolsMenu map={map} tools={tools} /> }} />
-            </div>
-          ))}
-        {!broadcasting && !desktop && (
+        {desktop && !short ? (
+          <DesktopTimeBar {...bar} columnWidth={panelOpen ? columnWidth : null} />
+        ) : (
+          // Under the open sheet nothing here can be seen, so the keyboard doesn't go there either (the sheet has its own play button).
+          <div ref={barRef} inert={!desktop && detent !== "peek"} className="relative z-20 shrink-0">
+            <PhoneTimeBar {...bar} row={desktop} source={product.site?.icao} scale={scale} tools={{ key: keyButton, menu: <ToolsMenu map={map} tools={tools} /> }} />
+          </div>
+        )}
+        {!desktop && (
           <>
             {/* The sheet's place at rest: the frame shows behind its round corners. */}
             <div aria-hidden data-off-air className="on-frame shrink-0" style={{ height: sheet?.peek ?? 96 }} />
@@ -423,24 +411,7 @@ export function SevereMode({ studio }: { studio?: { onExit: () => void } } = {})
           </>
         )}
 
-        {studio && (
-          <OnAir
-            data={data}
-            map={map}
-            activeAlert={active?.kind === "alert" ? active.alert : undefined}
-            onExit={studio.onExit}
-            extra={
-              <>
-                <TiltButton map={map} className="size-8 rounded-[var(--radius-control)] pointer-coarse:size-11" />
-                <IconButton size="sm" label={t("Draw on the map")} aria-pressed={tools.drawing} onClick={tools.toggleDrawing}>
-                  <PencilLine className="size-4" aria-hidden />
-                </IconButton>
-              </>
-            }
-            layers={<LayerControls data={data} />}
-          />
-        )}
-        {!broadcasting && <LoopExport data={data} map={map} open={tools.exporting} onClose={() => tools.setExporting(false)} noteClass={!desktop ? "bottom-[250px]" : short ? "bottom-[72px]" : "bottom-[124px]"} />}
+        <LoopExport data={data} map={map} open={tools.exporting} onClose={() => tools.setExporting(false)} noteClass={!desktop ? "bottom-[250px]" : short ? "bottom-[72px]" : "bottom-[124px]"} />
       </div>
     </LoopProvider>
   );
