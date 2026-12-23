@@ -82,6 +82,7 @@ export function Composer() {
   const sendToMping = !!mpingOptions && toMping;
   const danger = useMemo(() => soundsLikeDanger(body), [body]);
   const fileRef = useRef<HTMLInputElement>(null);
+  const errorRef = useRef<HTMLParagraphElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => () => (photo ? URL.revokeObjectURL(photo.url) : undefined), [photo]);
@@ -152,6 +153,11 @@ export function Composer() {
       else setOpen(false);
     },
   });
+
+  // The form is longer than most screens: what went wrong comes into view.
+  useEffect(() => {
+    if (submit.error) errorRef.current?.scrollIntoView({ block: "nearest" });
+  }, [submit.error]);
 
   const onFile = async (file: File | undefined) => {
     if (!file) return;
@@ -336,6 +342,12 @@ export function Composer() {
                       </p>
                     </div>
                     {danger && <DangerNote lon={loc.lon} className="mt-2" />}
+                    {/* Next to the words it is mostly about. */}
+                    {submit.error && (
+                      <p ref={errorRef} role="alert" className="mt-2 rounded-[var(--radius-control)] border border-nogo/40 bg-nogo/10 px-3 py-2 text-sm text-ink">
+                        {errorText(t, (submit.error as Error).message)}
+                      </p>
+                    )}
                   </div>
 
                   <div>
@@ -418,11 +430,6 @@ export function Composer() {
                     {rulesAfter}
                   </p>
 
-                  {submit.error && (
-                    <p role="alert" className="rounded-[var(--radius-control)] border border-nogo/30 bg-nogo/10 px-3 py-2 text-xs text-ink-2">
-                      {errorText(t, (submit.error as Error).message)}
-                    </p>
-                  )}
                 </div>
 
                 <footer className="hidden shrink-0 items-center justify-end gap-2 border-t border-line px-5 py-3 md:flex">

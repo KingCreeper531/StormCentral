@@ -110,6 +110,15 @@ describe("a report", () => {
     expect(await report(ANA, "We are trapped in the attic at 412 Elm Street, water rising, 405 555 0123", { category: "flooding" })).toEqual({ status: 201, id: expect.any(String), danger: true });
   });
 
+  it("from someone in danger never waits because of how often they write", async () => {
+    const help = "Help, we are trapped in the basement, the house is gone";
+    for (let i = 0; i < 6; i++) {
+      const r = await report(NEW, i < 3 ? help : `${help} ${i}`, { category: "tornado" });
+      expect(r, `${i}`).toMatchObject({ status: 201, danger: true });
+      expect(r.held, `${i}`).toBeUndefined();
+    }
+  });
+
   it("sent twice by a double tap goes up once", async () => {
     expect((await report(BEN, "Nickel hail here", { category: "hail" })).status).toBe(201);
     expect(await report(BEN, "Nickel hail here", { category: "hail" })).toMatchObject({ status: 400, reason: "repeat" });

@@ -87,10 +87,10 @@ export async function review(
   const v = judge({ text: draft.body, kind: isReport ? "report" : "comment", category: isReport ? draft.category : undefined, newAccount: past.newAccount });
   const seen = judgeHistory({ text: draft.body, at: now, ...(isReport ? { category: draft.category, lat: draft.lat, lon: draft.lon } : {}) }, past.recent, past.newAccount);
   const byWords = v.action !== "post" && v.reason && !past.kept.has(v.reason) ? { action: v.action, reason: v.reason, found: v.found } : null;
-  const byPast = seen && !past.kept.has(seen.reason) ? seen : null;
+  // Someone in danger may well write the same thing three times, or a lot at once.
+  const byPast = seen && !past.kept.has(seen.reason) && !(v.danger && isReport) ? seen : null;
   const hits = [byWords, byPast].filter((h) => h !== null);
-  // Someone in danger may well write the same thing three times.
-  const refused = hits.find((h) => h.action === "refuse" && !(v.danger && isReport));
+  const refused = hits.find((h) => h.action === "refuse");
   const held = refused || user.moderator ? undefined : hits.find((h) => h.action === "hold");
   return {
     refused: refused ? REFUSED[refused.reason] : null,
