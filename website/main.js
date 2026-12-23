@@ -225,7 +225,9 @@
     sound.hidden = false;
     video.addEventListener("play", () => videoBox.classList.add("playing"));
     video.addEventListener("pause", () => {
-      videoBox.classList.remove("playing");
+      // At the end the last picture has the name and the address in the middle, so the big button
+      // stays away. The browser's own controls are there by then.
+      if (!video.ended) videoBox.classList.remove("playing");
       if (!ours) autoplay = false;
       ours = false;
     });
