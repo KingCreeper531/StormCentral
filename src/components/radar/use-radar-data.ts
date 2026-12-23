@@ -22,7 +22,9 @@ import { boxAround, holdsBox, nearbyReports } from "@/lib/nearby-reports";
 import { iemSiteId } from "@/lib/radar/frames";
 import { FAMILIES, familiesAvailable, resolveTilts, siteProducts } from "@/lib/radar/products";
 import { getSite, nearestSites } from "@/lib/radar/site-utils";
-import { useAppStore } from "@/store/app-store";
+import { useAppStore, type RadarSettings } from "@/store/app-store";
+import { useBroadcastStore } from "@/store/broadcast-store";
+import { useMapStyleStore } from "@/store/map-style-store";
 import { mapAlive } from "../map/map-view";
 import type { RankedAlert } from "./alert-list";
 
@@ -46,6 +48,26 @@ const NOT_ARCHIVED = {
   intlRadar: false,
   modelField: "off",
 } as const;
+
+/** The radar's settings and their setter. On air, the switches Broadcast mode has of its own stand in for the radar page's. */
+function useRadarSettings(onAir: boolean): { radar: RadarSettings; setRadar: (patch: Partial<RadarSettings>) => void } {
+  const own = useAppStore((s) => s.radar);
+  const setOwn = useAppStore((s) => s.setRadar);
+  const signs = useBroadcastStore((s) => s.signs);
+  const setSigns = useBroadcastStore((s) => s.setSigns);
+  const radar = useMemo(() => (onAir ? { ...own, ...signs } : own), [onAir, own, signs]);
+  const setRadar = useCallback(
+    (patch: Partial<RadarSettings>) => {
+      if (!onAir) return setOwn(patch);
+      const mine = Object.entries(patch).filter(([k]) => k in signs);
+      if (mine.length) setSigns(Object.fromEntries(mine));
+      const rest = Object.entries(patch).filter(([k]) => !(k in signs));
+      if (rest.length) setOwn(Object.fromEntries(rest));
+    },
+    [onAir, setOwn, setSigns, signs],
+  );
+  return { radar, setRadar };
+}
 
 /** The storm reports inside a warning; a list of warnings asks for each one more than once. */
 function reportLookup(reports: StormReport[], now: number): (a: WeatherAlert) => AlertReports {
@@ -105,11 +127,10 @@ function useProduct(archived: boolean) {
  * Everything the radar page shows except the loop itself: the settings as they apply right now, the product, the
  * warnings, and each overlay's data. Nothing here changes from one radar frame to the next.
  */
-export function useRadarData({ map, chasersOpen }: { map: MlMap | null; /** The Chasers tab is showing. */ chasersOpen: boolean }) {
+export function useRadarData({ map, chasersOpen, onAir = false }: { map: MlMap | null; /** The Chasers tab is showing. */ chasersOpen: boolean; /** Broadcast mode, which has its own switches for the map's small signs. */ onAir?: boolean }) {
   const t = useT();
   const loc = useAppStore((s) => s.location);
-  const radar = useAppStore((s) => s.radar);
-  const setRadar = useAppStore((s) => s.setRadar);
+  const { radar, setRadar } = useRadarSettings(onAir);
   const radiusKm = useAppStore((s) => s.radiusKm);
   const placeName = loc.name === "My location" ? t(loc.name) : loc.name;
   // Looking back at the archive: that moment stands in for now everywhere on this page.
@@ -126,12 +147,14 @@ export function useRadarData({ map, chasersOpen }: { map: MlMap | null; /** The 
   const [bbox, setBbox] = useState<BBox | null>(null);
 
   const product = useProduct(archived);
+  const in3d = useMapStyleStore((s) => s.style.terrain3d);
   const loopOptions: RadarLoopOptions = {
     site: product.site?.icao ?? null,
     product: product.productCode,
     frameCount: radar.frames,
     speed: radar.speed,
-    crossfade: radar.crossfade,
+    // In 3D every step of a fade paints the whole ground anew: there one scan takes the other's place at once.
+    crossfade: radar.crossfade && !in3d,
     futureHours: radar.future && !product.isSite ? 6 : 0,
     historyMinutes: radar.history === "4h" ? 240 : radar.history === "2h" ? 120 : 0,
     // Extrapolating velocity or dual-pol means nothing: reflectivity only.

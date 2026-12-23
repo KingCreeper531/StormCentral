@@ -95,7 +95,7 @@ export const SECTIONS: readonly SectionDef[] = [
   },
   // People's own radar layers (lib/pro/layers); `layers` above are files and links on the map.
   { id: "radarLayers", key: "stormcentral:radar-layers:v1", version: 1, ...plain("layers") },
-  { id: "broadcast", key: "stormcentral:broadcast:v1", version: 1, ...plain("name", "tagline", "accent", "parts", "scenes", "tourSeconds", "look") },
+  { id: "broadcast", key: "stormcentral:broadcast:v1", version: 1, ...plain("name", "tagline", "accent", "parts", "scenes", "tourSeconds", "look", "signs") },
 ];
 
 export interface SyncedSettings {

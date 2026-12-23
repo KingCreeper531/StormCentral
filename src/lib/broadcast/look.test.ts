@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanLook, DEFAULT_LOOK, isDefault, LOWER_KEYS, TICKER_KEYS, tickerSeconds, withAlpha } from "./look";
+import { cleanLook, DEFAULT_LOOK, isDefault, LOWER_KEYS, savedLook, TICKER_KEYS } from "./look";
 
 describe("broadcast look", () => {
   it("keeps what's valid and drops the rest", () => {
@@ -21,7 +21,7 @@ describe("broadcast look", () => {
     expect(look.lowerSize).toBe("m");
     expect(look.tickerSpeed).toBe("fast");
     expect(look.tickerMessage).toHaveLength(140);
-    expect(look.tickerCodes).toBe(true);
+    expect(look.tickerCodes).toBe(false);
     expect(cleanLook(null)).toEqual(DEFAULT_LOOK);
   });
 
@@ -31,11 +31,47 @@ describe("broadcast look", () => {
     expect(cleanLook({ lowerColor: null }, cleanLook({ lowerColor: "#00ff00" })).lowerColor).toBeNull();
   });
 
-  it("times the ticker by its length and speed", () => {
-    expect(tickerSeconds(100, "normal")).toBe(30);
-    expect(tickerSeconds(900, "normal")).toBe(100);
-    expect(tickerSeconds(900, "slow")).toBe(160);
-    expect(tickerSeconds(900, "fast")).toBe(60);
+  describe("saved before the picture was redrawn", () => {
+    // What every device that opened Broadcast mode has saved.
+    const old = {
+      lowerTitle: "",
+      lowerSubtitle: "",
+      lowerColor: null,
+      lowerBg: "#0e1424",
+      lowerOpacity: 0.86,
+      lowerText: "#f4f6fb",
+      lowerSize: "m",
+      lowerSquare: false,
+      lowerCompact: false,
+      tickerLabel: "",
+      tickerLabelColor: null,
+      tickerBg: "#050810",
+      tickerText: "#e8ecf4",
+      tickerSpeed: "normal",
+      tickerLarge: false,
+      tickerCodes: true,
+      tickerMessage: "",
+    };
+
+    it("is the new look when nothing was changed", () => {
+      expect(savedLook(old)).toEqual(DEFAULT_LOOK);
+      expect(savedLook(undefined)).toEqual(DEFAULT_LOOK);
+    });
+
+    it("keeps everything that was", () => {
+      const mine = savedLook({ ...old, lowerTitle: "Severe coverage", lowerBg: "#003300", lowerColor: "#ffd400", tickerMessage: "drycreek.example", tickerLarge: true, tickerCodes: true });
+      expect(mine).toEqual({ ...DEFAULT_LOOK, lowerTitle: "Severe coverage", lowerBg: "#003300", lowerColor: "#ffd400", tickerMessage: "drycreek.example", tickerLarge: true });
+    });
+
+    it("keeps a ticker that runs for whoever set its speed", () => {
+      expect(savedLook({ ...old, tickerSpeed: "slow" })).toMatchObject({ tickerMode: "scroll", tickerSpeed: "slow" });
+      expect(savedLook({ ...old, tickerSpeed: "fast" })).toMatchObject({ tickerMode: "scroll", tickerSpeed: "fast" });
+    });
+
+    it("leaves a new look alone, also where someone picks a color that used to be the default", () => {
+      const mine = { ...DEFAULT_LOOK, lowerBg: "#0e1424", tickerCodes: true, tickerSpeed: "slow" };
+      expect(savedLook(mine)).toEqual(mine);
+    });
   });
 
   it("knows when a section is back to the default", () => {
@@ -43,6 +79,5 @@ describe("broadcast look", () => {
     const changed = cleanLook({ tickerSpeed: "slow" });
     expect(isDefault(changed, LOWER_KEYS)).toBe(true);
     expect(isDefault(changed, TICKER_KEYS)).toBe(false);
-    expect(withAlpha("#0e1424", 0.5)).toBe("rgba(14, 20, 36, 0.5)");
   });
 });

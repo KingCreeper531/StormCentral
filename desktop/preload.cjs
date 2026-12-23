@@ -26,6 +26,9 @@ const isObject = (v) => typeof v === "object" && v !== null && !Array.isArray(v)
 contextBridge.exposeInMainWorld("stormcentralDesktop", {
   platform: process.platform,
 
+  /** Broadcast mode's picture may open in a window of its own (main.mjs, popoutKey). */
+  pictureWindow: true,
+
   /** @param {{ text: string, tooltip: string, iconDataUrl?: string, badge?: "red" | "orange" }} status */
   setTrayStatus(status) {
     if (!isObject(status)) return;

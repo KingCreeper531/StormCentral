@@ -1,6 +1,6 @@
 "use client";
 
-import { createJSONStorage, type PersistOptions } from "zustand/middleware";
+import { createJSONStorage, type PersistOptions, type PersistStorage } from "zustand/middleware";
 import { mergeChanges, sameJson } from "@/lib/merge";
 
 /**
@@ -8,8 +8,12 @@ import { mergeChanges, sameJson } from "@/lib/merge";
  * Each keeps them in memory, so a plain save would put back everything another
  * tab has changed since: here every save writes only what this tab changed
  * itself, over what is stored by then.
+ *
+ * `upgrade`: settings an older version stored, as this one stores them, for a
+ * store whose `merge` reads those differently. A save would otherwise mix the
+ * two, and the next visit couldn't tell which it has.
  */
-export function sharedSettings<S, P>(options: PersistOptions<S, P> & Required<Pick<PersistOptions<S, P>, "partialize" | "merge">>): PersistOptions<S, P> {
+export function sharedSettings<S, P>({ upgrade = (saved) => saved, ...options }: PersistOptions<S, P> & Required<Pick<PersistOptions<S, P>, "partialize" | "merge">> & { upgrade?: (saved: P) => P }): PersistOptions<S, P> {
   const { partialize, merge } = options;
   // None when site data is blocked: the store then runs on its defaults.
   const json = createJSONStorage<P>(() => localStorage);
@@ -24,7 +28,7 @@ export function sharedSettings<S, P>(options: PersistOptions<S, P> & Required<Pi
   const stored = (name: string, version?: number): P | null => {
     try {
       const other = json.getItem(name) as Awaited<ReturnType<typeof json.getItem>>;
-      return other && other.version === version ? other.state : null;
+      return other && other.version === version ? upgrade(other.state) : null;
     } catch {
       return null; // Unreadable.
     }
@@ -53,6 +57,42 @@ export function sharedSettings<S, P>(options: PersistOptions<S, P> & Required<Pi
       return state;
     },
   };
+}
+
+/** What a store's `persist` says of itself, whatever it holds. */
+export interface TakingStore {
+  persist?: {
+    getOptions(): { storage?: { [K in keyof PersistStorage<unknown>]: (name: string, value: never) => unknown }; version?: number; partialize?: (state: never) => unknown };
+    setOptions(o: object): void;
+    rehydrate(): unknown;
+  };
+}
+
+/**
+ * Takes over another window's copy of these settings (`partialize`d), as if
+ * they had just been loaded: through the store's own checks, with nothing
+ * written, and none of it counting as changed in this window.
+ */
+export function takeSettings(store: TakingStore, state: unknown) {
+  const { persist } = store;
+  const { storage, version = 0 } = persist?.getOptions() ?? {};
+  if (!persist || !storage) return;
+  persist.setOptions({
+    storage: {
+      ...storage,
+      getItem: (name: string) => {
+        // So that sharedSettings knows it's a load.
+        void (storage as PersistStorage<unknown>).getItem(name);
+        return { state, version };
+      },
+    },
+  });
+  try {
+    // At once: this storage answers without a promise.
+    void persist.rehydrate();
+  } finally {
+    persist.setOptions({ storage });
+  }
 }
 
 interface FollowingStore<S> {
