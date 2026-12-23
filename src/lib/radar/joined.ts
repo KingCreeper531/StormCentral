@@ -55,7 +55,7 @@ export const PIECE_MAX_AGE_MS = 12 * 60_000;
 
 /** The radar looked, and there's nothing, or nothing that is weather. */
 export const NOTHING = 0;
-/** It can't see here: a mountain is in the way, or it can't tell what it sees. */
+/** It can't see here: a mountain is in the way, it's right beside the antenna, or it can't tell what it sees. */
 export const HIDDEN = 1;
 /** All other levels are half a dBZ a step, as in NOAA's own files. Under 5 dBZ isn't kept. */
 export const levelDbz = (level: number) => level / 2 - 33;

@@ -23,6 +23,8 @@ function levels(scan: Level3Product): Uint8Array {
 
 /** NOAA's own level for echo that came back from a pulse before, from who knows where. */
 const FOLDED = 1;
+/** Right beside the antenna there's never anything in a scan, km: it can't listen yet while its own pulse goes out. */
+const DEAF_KM = 2;
 
 /**
  * One cleaned scan, cut to the radar's own area. `keep` says what is weather, `sees` how far mountains let the beam see
@@ -33,12 +35,14 @@ export function cut(at: { site: string; time: number; area: number }, scan: Leve
   const nGates = end.reduce((a, b) => Math.max(a, b), 0);
   const level = levels(scan);
   const clear = sees && gatesWithin(scan, Uint16Array.from(sees, (km) => (km === 255 ? 9999 : km)));
+  const deaf = Math.max(0, Math.round((DEAF_KM - firstGateKm) / gateKm + 0.5));
   const data = new Uint8Array(nRadials * nGates);
   for (let r = 0; r < nRadials; r++) {
     const from = r * scan.nGates;
     const to = r * nGates;
     const until = Math.min(end[r]!, clear ? clear[r]! : Infinity);
-    for (let g = 0; g < until; g++) {
+    data.fill(HIDDEN, to, to + Math.min(deaf, end[r]!));
+    for (let g = deaf; g < until; g++) {
       const v = scan.data[from + g]!;
       if (v === FOLDED) data[to + g] = HIDDEN;
       else if (keep[from + g]) data[to + g] = level[v]!;

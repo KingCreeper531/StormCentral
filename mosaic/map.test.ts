@@ -140,6 +140,9 @@ describe("a piece", () => {
     // Echo from a pulse before.
     const folded = product(SCAN, (_, km) => (km < 20 ? 1 : 0));
     expect(value(cut(at, folded, all, end, null, true), 10, 10)).toBe(HIDDEN);
+    // Over the antenna itself, where scans never have anything: or there'd be a hole in the map at every radar.
+    const near = cut(at, product(SCAN, (_, km) => (km > 2 && km < 60 ? levelOf(30) : 0)), all, end, null, true);
+    expect([...near.data.subarray(0, 9)]).toEqual([...Array(8).fill(HIDDEN), levelOf(30)]);
   });
 
   /** Compared as bytes: element by element a third of a million of them takes minutes. */
