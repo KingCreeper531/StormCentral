@@ -1,20 +1,20 @@
 "use client";
 
 import { NavigationControl, type GeoJSONSourceSpecification, type Map as MlMap, type SkySpecification } from "maplibre-gl";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import {
   basemapOps,
   countyLineColor,
   countyLineWidth,
-  hillshadePaint,
   insertionPoints,
   isPlain,
   MAX_PITCH,
   skyFor,
   START_PITCH,
-  TERRAIN_SOURCE,
 } from "@/lib/map/style";
+import { groundOf, hillshadePaint } from "@/lib/map/shading";
 import { useMapStyleStore } from "@/store/map-style-store";
+import { elevationSource } from "./elevation-protocol";
 import { mapAlive, SLOTS, useMapContext } from "./map-view";
 
 type LayoutProp = Parameters<MlMap["setLayoutProperty"]>[1];
@@ -45,8 +45,9 @@ function removeSource(map: MlMap, id: string) {
 
 /**
  * Applies the map style (lib/map/style.ts) to the map it's mounted in: the
- * basemap's borders, roads, labels and colours, terrain shading, county
- * lines when zoomed out and, where `allow3d`, 3D terrain with tilting.
+ * basemap's borders, roads, labels and colours, terrain shading
+ * (lib/map/shading.ts), county lines when zoomed out and, where `allow3d`,
+ * 3D terrain with tilting.
  */
 export function BasemapStyle({ allow3d }: { allow3d: boolean }) {
   const { map, baseLayers, dark, satellite } = useMapContext();
@@ -65,24 +66,26 @@ export function BasemapStyle({ allow3d }: { allow3d: boolean }) {
 
   // Terrain shading.
   const shade = style.hillshade;
-  // The layer stays while only its strength changes.
+  const ground = groundOf({ satellite, land: style.land, dark });
+  // The layer stays while only its strength or colours change.
   const shading = shade > 0;
+  const paint = useRef<Record<string, unknown>>({});
+  useEffect(() => {
+    paint.current = hillshadePaint(shade, ground);
+    if (!mapAlive(map) || !map.getLayer(HILLSHADE)) return;
+    for (const [prop, value] of Object.entries(paint.current)) map.setPaintProperty(HILLSHADE, prop as PaintProp, value as never);
+  }, [map, shade, ground]);
   useEffect(() => {
     if (!mapAlive(map) || !shading) return;
-    map.addSource(DEM_SHADE, { ...TERRAIN_SOURCE, tiles: [...TERRAIN_SOURCE.tiles] });
+    map.addSource(DEM_SHADE, elevationSource());
     const before = points.hillshade && map.getLayer(points.hillshade) ? points.hillshade : SLOTS.base;
-    const paint = hillshadePaint(useMapStyleStore.getState().style.hillshade, dark);
-    map.addLayer({ id: HILLSHADE, type: "hillshade", source: DEM_SHADE, paint: paint as never }, map.getLayer(before) ? before : undefined);
+    map.addLayer({ id: HILLSHADE, type: "hillshade", source: DEM_SHADE, paint: paint.current as never }, map.getLayer(before) ? before : undefined);
     return () => {
       if (!mapAlive(map)) return;
       removeLayer(map, HILLSHADE);
       removeSource(map, DEM_SHADE);
     };
-  }, [map, shading, points.hillshade, dark]);
-  useEffect(() => {
-    if (!mapAlive(map) || !map.getLayer(HILLSHADE)) return;
-    for (const [prop, value] of Object.entries(hillshadePaint(shade, dark))) map.setPaintProperty(HILLSHADE, prop as PaintProp, value as never);
-  }, [map, shade, dark]);
+  }, [map, shading, points.hillshade]);
 
   // County lines when zoomed out, handing over to the basemap's own at its county zoom. On a plain map they're all there is.
   const allCounties = style.counties.show === "always" || (isPlain(baseLayers) && style.counties.show !== "off");
@@ -125,7 +128,7 @@ export function BasemapStyle({ allow3d }: { allow3d: boolean }) {
   const terrain = allow3d && style.terrain3d;
   useEffect(() => {
     if (!mapAlive(map) || !terrain) return;
-    map.addSource(DEM_3D, { ...TERRAIN_SOURCE, tiles: [...TERRAIN_SOURCE.tiles] });
+    map.addSource(DEM_3D, elevationSource());
     map.setTerrain({ source: DEM_3D, exaggeration: useMapStyleStore.getState().style.exaggeration });
     map.setSky(skyFor(dark) as SkySpecification);
     map.setMaxPitch(MAX_PITCH);

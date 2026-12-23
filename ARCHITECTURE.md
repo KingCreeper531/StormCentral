@@ -123,7 +123,9 @@ The **satellite map** (`satellite-map-layer.tsx`, a toggle in the radar's layers
   - **Opening a link** (`hooks/use-map-style-link.ts`) applies the style, saves it as a preset, and removes the parameter from the address. Pasting a link or code works too.
   - Everything read from a code goes through `normalizeMapStyle`, and names are plain text.
 - **County lines when zoomed out**: the basemap's tiles only carry them from zoom 9. On "always", lines for the whole US are drawn below that zoom: the borders between counties of the same state, from the Census Bureau's 1:10M boundaries via us-atlas, built into `public/vendor/us-county-lines.json` on install (`scripts/vendor-county-lines.mjs`, ~150 kB gzipped, fetched only when needed).
-- **Terrain**: AWS's open Terrarium elevation tiles (to zoom 12) feed a hillshade (the soft "igor" method, so radar colours stay true) under the water, borders and roads, and, on the radar map only (`allow3d`), MapLibre 3D terrain:
+- **Terrain**: AWS's open Terrarium elevation tiles (to zoom 12) feed a hillshade under the water, borders and roads, and, on the radar map only (`allow3d`), MapLibre 3D terrain:
+  - The tiles are cleaned on their way to MapLibre (`lib/map/elevation.ts`, `components/map/elevation-protocol.ts`): the sea floor is held at the sea's surface, and single wild values at the shores of reservoirs are replaced by the ground around them.
+  - The shading (`lib/map/shading.ts`) leaves flat ground alone. MapLibre counts slopes as up to 6 times steeper when zoomed out, which made plains look like hills; the lights stand so that nothing under a slope of 1.5% (zoom 6) to 4% (zoom 11) is shaded. A light map gets shadows, a dark one lit slopes, and the satellite map a little of both.
   - Turning it on unlocks tilting up to 60° (right-drag, two fingers, the compass) and adds a sky.
   - Turning it off levels the map and locks tilting again.
   - A map that starts with 3D on is created tilted, so the first fly to the location keeps the tilt.

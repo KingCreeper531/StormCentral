@@ -154,7 +154,8 @@ export const DARK_WATER = "#070b12";
  * Elevation tiles: the AWS Open Data terrain tiles (Mapzen's Terrarium
  * encoding; SRTM, USGS 3DEP, GMTED and others). Free, no key, CORS open.
  * They go to zoom 15; 12 is plenty for shading and 3D under weather and
- * keeps the tile count down.
+ * keeps the tile count down. The map gets them cleaned (./elevation), and
+ * shades them by ./shading.
  */
 export const TERRAIN_SOURCE = {
   type: "raster-dem",
@@ -169,17 +170,6 @@ export const TERRAIN_SOURCE = {
 export const MAX_PITCH = 60;
 /** The tilt 3D terrain starts at, so turning it on shows something. */
 export const START_PITCH = 50;
-
-/** Hillshade paint for a strength and basemap. The "igor" method softens flat ground so radar colours stay true. */
-export function hillshadePaint(strength: number, dark: boolean): Record<string, unknown> {
-  return {
-    "hillshade-method": "igor",
-    "hillshade-exaggeration": Math.min(1, Math.max(0, strength)),
-    "hillshade-shadow-color": dark ? "#000000" : "#3d4a5c",
-    "hillshade-highlight-color": dark ? "#9aa4b5" : "#ffffff",
-    "hillshade-accent-color": dark ? "#000000" : "#5c6b80",
-  };
-}
 
 /** Sky and haze at the horizon when the map is tilted. */
 export function skyFor(dark: boolean): Record<string, unknown> {
