@@ -9,10 +9,12 @@
  *   tour, "hold the picture", since when it's on air;
  * - where the map was moved by hand, both ways;
  * - the scan on screen from the picture, so the preview shows the same one;
- * - which of the saved settings the controls changed, for the picture to read
- *   them again, and the archive's moment, which isn't saved;
- * - "still here" every two seconds from both, with whether the picture's
- *   window can be seen: a covered one stands still in most browsers.
+ * - which of the saved settings were changed, for the other window to read
+ *   them again (the picture's: the Pro view's panels), and the archive's
+ *   moment, which isn't saved;
+ * - "still here" every two seconds from both, with whether their window can
+ *   be seen: a covered picture stands still in most browsers, and the timers of
+ *   a page behind others hardly run, so it speaks up about once a minute.
  *
  * The picture goes on by itself when the controls are closed or reload, and
  * tells them everything when they're back.
@@ -37,8 +39,6 @@ export interface AirView {
 
 /** What the picture's window says about itself. */
 export interface PictureNews {
-  /** Covered or minimized: nothing moves in it. */
-  hidden: boolean;
   width: number;
   height: number;
   full: boolean;
@@ -59,7 +59,7 @@ type Body =
   | { t: "saved"; key: string }
   /** Just opened (or reloaded): the other one answers with all it knows. */
   | { t: "hello" }
-  | { t: "here"; news?: PictureNews }
+  | { t: "here"; hidden: boolean; news?: PictureNews }
   | { t: "bye" }
   | { t: "end" };
 type Role = "desk" | "picture";
@@ -85,7 +85,7 @@ export interface AirLinkOptions {
   onView?: (v: AirView) => void;
   /** The controls: the scan on screen in the picture. */
   onScan?: (at: number) => void;
-  /** The picture: settings saved under this key are new. */
+  /** Settings saved under this key are new. */
   onSaved?: (key: string) => void;
   /** The controls, when a picture opens: the settings as they are here are written down and named. */
   keep?: () => readonly string[];
@@ -95,6 +95,8 @@ export interface AirLinkOptions {
   onDesk?: (there: boolean) => void;
   /** The picture: the broadcast was ended. */
   onEnd?: () => void;
+  /** Whether this window can't be seen. */
+  hidden?: () => boolean;
   /** For tests. */
   channel?: (name: string) => Pick<BroadcastChannel, "postMessage" | "close"> & { onmessage: ((e: MessageEvent) => void) | null };
   now?: () => number;
@@ -104,7 +106,7 @@ export interface AirLink {
   sendView(v: AirView): void;
   /** The picture: this scan is on screen. */
   sendScan(at: number): void;
-  /** The controls: a setting under this key was changed. */
+  /** A setting under this key was changed. */
   saved(key: string): void;
   /** The picture: something about it changed. */
   tell(): void;
@@ -180,7 +182,8 @@ export function connectAirLink(o: AirLinkOptions): AirLink {
     o.onPicture?.(state, state === "open" || state === "covered" ? news : null);
   };
 
-  const beat = () => post({ t: "here", ...(o.role === "picture" && { news: o.news?.() }) });
+  const hidden = o.hidden ?? (() => typeof document !== "undefined" && document.hidden);
+  const beat = () => post({ t: "here", hidden: hidden(), ...(o.role === "picture" && { news: o.news?.() }) });
   const all = () => {
     for (const key of o.keep?.() ?? []) post({ t: "saved", key });
     post({ t: "session", s: onlySession(o.session.get()) });
@@ -202,7 +205,7 @@ export function connectAirLink(o: AirLinkOptions): AirLink {
   ch.onmessage = (e: MessageEvent) => {
     const m = e.data as AirMessage;
     if (!m || typeof m !== "object" || m.desk !== o.desk || m.role === o.role) return;
-    if (m.t !== "bye") heard = { at: now(), hidden: m.t === "here" ? !!m.news?.hidden : (heard?.hidden ?? false) };
+    if (m.t !== "bye") heard = { at: now(), hidden: m.t === "here" ? !!m.hidden : (heard?.hidden ?? false) };
     switch (m.t) {
       case "session":
         apply(() => o.session.set(cleanSession(m.s)));
@@ -231,6 +234,8 @@ export function connectAirLink(o: AirLinkOptions): AirLink {
         heard = o.role === "desk" ? { at: 0, hidden: false } : null;
         break;
       case "end":
+        // Its last word was said for it: closing now isn't getting lost.
+        leaving = true;
         o.onEnd?.();
         break;
     }

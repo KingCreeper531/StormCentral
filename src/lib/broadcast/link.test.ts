@@ -35,7 +35,7 @@ function store<T extends object>(value: T): Linked<T> {
   };
 }
 
-const NEWS: PictureNews = { hidden: false, width: 1920, height: 1080, full: false, lead: null, newest: null };
+const NEWS: PictureNews = { width: 1920, height: 1080, full: false, lead: null, newest: null };
 const window = (channel: ReturnType<typeof air>, o: Partial<AirLinkOptions> & Pick<AirLinkOptions, "role">, start: Partial<AirSession> = {}) => {
   const session = store<AirSession>({ ...NEW_SESSION, ...start });
   const archive = store<{ at: number | null }>({ at: null });
@@ -67,13 +67,13 @@ describe("the controls and the picture's window", () => {
     vi.stubGlobal("window", win);
     const channel = air();
     const states: PictureState[] = [];
-    let news = NEWS;
-    window(channel, { role: "picture", news: () => news });
+    let away = false;
+    window(channel, { role: "picture", hidden: () => away });
     vi.unstubAllGlobals();
     window(channel, { role: "desk", onPicture: (s) => states.push(s) });
     expect(states.at(-1)).toBe("open");
     win.dispatchEvent(new Event("pagehide"));
-    news = { ...NEWS, hidden: true };
+    away = true;
     doc.dispatchEvent(new Event("visibilitychange"));
     // It may be a reload: a moment first.
     expect(states.at(-1)).toBe("opening");
@@ -123,18 +123,18 @@ describe("the controls and the picture's window", () => {
   it("the controls know whether viewers can see the picture", () => {
     const channel = air();
     const states: PictureState[] = [];
-    let news = NEWS;
+    let away = false;
     const desk = window(channel, { role: "desk", onPicture: (s) => states.push(s) });
     vi.advanceTimersByTime(10_000);
     expect(states).toEqual(["none"]);
     desk.link.expect();
     expect(states.at(-1)).toBe("opening");
-    const picture = window(channel, { role: "picture", news: () => news });
+    const picture = window(channel, { role: "picture", hidden: () => away });
     expect(states.at(-1)).toBe("open");
-    news = { ...NEWS, hidden: true };
+    away = true;
     picture.link.tell();
     expect(states.at(-1)).toBe("covered");
-    news = NEWS;
+    away = false;
     picture.link.tell();
     expect(states.at(-1)).toBe("open");
     // Closed by hand: a reload would say hello again within a moment.
@@ -160,7 +160,7 @@ describe("the controls and the picture's window", () => {
     window(channel, { role: "desk", now: () => clock, onPicture: (s) => (state = s) });
     // One that only speaks up when told to, like a sleeping window.
     const ch = channel();
-    ch.postMessage({ t: "here", role: "picture", desk: "a", news: { ...NEWS, hidden: true } });
+    ch.postMessage({ t: "here", role: "picture", desk: "a", hidden: true, news: NEWS });
     expect(state).toBe("covered");
     clock = HIDDEN_GONE_MS - 1;
     vi.advanceTimersByTime(2_000);
@@ -168,6 +168,45 @@ describe("the controls and the picture's window", () => {
     clock = HIDDEN_GONE_MS + 1;
     vi.advanceTimersByTime(2_000);
     expect(state).toBe("lost");
+  });
+
+  it("hidden controls get longer too: the picture doesn't take them for gone each time the browser rests their timers", () => {
+    let clock = 0;
+    const channel = air();
+    const there: boolean[] = [];
+    window(channel, { role: "picture", now: () => clock, onDesk: (d) => there.push(d) });
+    // The controls behind another tab: they say so, and then hardly speak.
+    channel().postMessage({ t: "here", role: "desk", desk: "a", hidden: true });
+    expect(there).toEqual([true]);
+    clock = 62_000;
+    vi.advanceTimersByTime(2_000);
+    expect(there).toEqual([true]);
+    // Closed or frozen by the browser: in the end they are gone.
+    clock = HIDDEN_GONE_MS + 1;
+    vi.advanceTimersByTime(2_000);
+    expect(there).toEqual([true, false]);
+  });
+
+  it("both say at once when they are hidden, and when they can be seen again", () => {
+    const channel = air();
+    const said: unknown[] = [];
+    const ear = channel();
+    ear.onmessage = (e) => e.data.t === "here" && said.push([e.data.role, e.data.hidden]);
+    let away = false;
+    for (const role of ["desk", "picture"] as const) {
+      const doc = new EventTarget();
+      vi.stubGlobal("document", doc);
+      vi.stubGlobal("window", new EventTarget());
+      const { link } = window(channel, { role, hidden: () => away });
+      vi.unstubAllGlobals();
+      said.length = 0;
+      away = true;
+      doc.dispatchEvent(new Event("visibilitychange"));
+      away = false;
+      doc.dispatchEvent(new Event("visibilitychange"));
+      expect(said).toEqual([[role, true], [role, false]]);
+      link.close();
+    }
   });
 
   it("only ending the broadcast closes the picture; closing the controls doesn't", () => {
@@ -186,6 +225,21 @@ describe("the controls and the picture's window", () => {
     again.link.end();
     expect(onEnd).toHaveBeenCalledOnce();
     expect(state).toBe("none");
+  });
+
+  it("a picture that ended isn't called lost when its window goes", () => {
+    const channel = air();
+    const states: PictureState[] = [];
+    const desk = window(channel, { role: "desk", onPicture: (s) => states.push(s) }, { since: 5 });
+    const onEnd = vi.fn();
+    const picture = window(channel, { role: "picture", onEnd });
+    desk.link.end();
+    expect(onEnd).toHaveBeenCalledOnce();
+    // A moment later, in its own window.
+    picture.session.set({ since: null });
+    picture.link.close();
+    vi.advanceTimersByTime(OPENING_MS + GONE_MS);
+    expect(states.at(-1)).toBe("none");
   });
 
   it("takes every part of a session from the other window", () => {

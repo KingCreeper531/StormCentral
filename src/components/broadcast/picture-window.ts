@@ -85,12 +85,16 @@ export function fullScreenPicture(): void {
 /** Ends the broadcast: the picture's window closes. */
 export function endPicture() {
   held.link?.end();
-  try {
-    held.win?.close();
-  } catch {
-    // Already gone.
-  }
+  const { win } = held;
   held.win = null;
+  // It closes itself when it hears that. Closed from here at once it might still think it's on air, and ask.
+  setTimeout(() => {
+    try {
+      win?.close();
+    } catch {
+      // Already gone.
+    }
+  }, 1000);
 }
 
 /** Window pixels to one of the picture's: on air now, or in the window that would open. */

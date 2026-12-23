@@ -14,17 +14,11 @@ import { useProStore } from "@/store/pro-store";
 import { useLoop } from "../radar/loop-context";
 import { useAirShared } from "./air-shared";
 import { airLink, holdLink, NO_PICTURE, usePicture } from "./picture-window";
+import { savedStores } from "./saved-stores";
 import { useStudio, viewOf } from "./studio";
 
-interface SavedStore {
-  /** Missing where nothing can be saved. */
-  persist?: { rehydrate: () => unknown };
-  setState: (partial: object) => unknown;
-  subscribe: (heard: () => void) => () => void;
-}
-
 /** The settings the picture is made of. Changed at the controls, the picture's window reads them again. */
-const STORES: Record<string, SavedStore> = {
+const saved = savedStores({
   broadcast: useBroadcastStore,
   app: useAppStore,
   mapStyle: useMapStyleStore,
@@ -33,8 +27,7 @@ const STORES: Record<string, SavedStore> = {
   addons: useAddonsStore,
   palettes: usePaletteStore,
   pro: useProStore,
-};
-const KEYS = Object.keys(STORES);
+});
 
 const session = { get: useAirStore.getState, set: (s: Partial<ReturnType<typeof useAirStore.getState>>) => useAirStore.setState(s), subscribe: useAirStore.subscribe };
 const archive = {
@@ -64,15 +57,16 @@ export function useDeskLink(desk: string, ready: boolean) {
       ...shared,
       role: "desk",
       desk,
-      // Written down as they are here: another tab of the app may have saved its own since.
-      keep: () => KEYS.filter((k) => STORES[k]!.persist).map((k) => (STORES[k]!.setState({}), k)),
+      keep: saved.keep,
+      // The Pro view's panels are changed in the picture's window. Read at once: behind other windows a timer here may wait a minute.
+      onSaved: saved.read,
       onScan: (scan) => usePicture.setState({ scan }),
       onPicture: (state, news) => usePicture.setState({ state, news, ...(news ? {} : { scan: null }) }),
     });
     holdLink(desk, link);
-    const offs = KEYS.map((k) => STORES[k]!.subscribe(() => link.saved(k)));
+    const off = saved.listen(saved.keys, (key) => link.saved(key));
     return () => {
-      offs.forEach((off) => off());
+      off();
       holdLink(desk, null);
       link.close();
       usePicture.setState(NO_PICTURE);
@@ -83,7 +77,7 @@ export function useDeskLink(desk: string, ready: boolean) {
 /** The picture's end. `there`: its controls are open in another window. */
 export function usePictureLink(desk: string | null, { ready, full, newest, onDesk, onEnd }: { ready: boolean; full: boolean; newest: number | null; onDesk: (there: boolean) => void; onEnd: () => void }) {
   const lead = useAirShared((s) => s.lead?.id ?? null);
-  const news = useEffectEvent((): PictureNews => ({ hidden: document.hidden, width: window.innerWidth, height: window.innerHeight, full, lead, newest }));
+  const news = useEffectEvent((): PictureNews => ({ width: window.innerWidth, height: window.innerHeight, full, lead, newest }));
   const told = useEffectEvent(onDesk);
   const ended = useEffectEvent(onEnd);
   useEffect(() => {
@@ -98,21 +92,22 @@ export function usePictureLink(desk: string | null, { ready, full, newest, onDes
       onDesk: (there) => told(there),
       onEnd: () => ended(),
       onSaved: (key) => {
-        const saved = Object.hasOwn(STORES, key) ? STORES[key]!.persist : null;
-        if (!saved || waiting.has(key)) return;
+        if (waiting.has(key)) return;
         waiting.set(
           key,
           setTimeout(() => {
             waiting.delete(key);
-            void saved.rehydrate();
+            saved.read(key);
           }, 60),
         );
       },
     });
     holdLink(desk, link);
+    const off = saved.listen(["pro"], (key) => link.saved(key));
     const sized = () => link.tell();
     window.addEventListener("resize", sized);
     return () => {
+      off();
       window.removeEventListener("resize", sized);
       waiting.forEach(clearTimeout);
       holdLink(desk, null);

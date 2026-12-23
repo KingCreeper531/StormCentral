@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { PollAs } from "@/hooks/poll-as";
 import { useHotkeys } from "@/hooks/use-hotkeys";
 import { useSettingsSync } from "@/hooks/use-settings-sync";
-import { deskId, deskIn, pictureUrl } from "@/lib/broadcast/link";
+import { deskId, deskIn, pictureSize, pictureUrl } from "@/lib/broadcast/link";
 import { proView } from "@/lib/broadcast/pro-view";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
@@ -14,7 +14,9 @@ import { useAppStore } from "@/store/app-store";
 import { useBroadcastStore, type BroadcastFormat } from "@/store/broadcast-store";
 import { AirPanels } from "./air-panels";
 import { NEW_DESK_UI, useDeskUi } from "./desk-ui";
+import { useGuardBack, useGuardClosing } from "./leave-guard";
 import { OneWindow } from "./one-window";
+import { ownButtons } from "./own-buttons";
 import { FULL_SCREEN } from "./picture-window";
 import { AirMap, AirStudio, useStudioMaybe } from "./studio";
 import { LinkedMap, LinkedScan, usePictureLink } from "./use-air-link";
@@ -27,7 +29,7 @@ const FRAME: Record<BroadcastFormat, React.CSSProperties | undefined> = {
 };
 /** Room for the bar with the buttons, so it never covers the Pro panels' own toolbar. */
 const BAR_CLEARANCE = 64;
-/** The controls that opened this window answer within this long; without them it gets buttons of its own. */
+/** The controls that opened this window answer within this long; without them it can bring buttons of its own (own-buttons.ts). */
 const NO_DESK_MS = 8000;
 
 /**
@@ -85,6 +87,7 @@ function Picture() {
   // ── The controls in the other window ──
   const [there, setThere] = useState(false);
   const [alone, setAlone] = useState(!desk);
+  const [used, setUsed] = useState(false);
   const [ended, setEnded] = useState(false);
   const [newest, setNewest] = useState<number | null>(null);
   usePictureLink(desk, {
@@ -93,16 +96,25 @@ function Picture() {
     newest,
     onDesk: setThere,
     onEnd: () => {
+      // Off air first: a window on air asks before it closes.
+      useAirStore.getState().goOffAir();
       setEnded(true);
       window.close();
     },
   });
   useEffect(() => {
     if (!desk || there) return;
-    const timer = setTimeout(() => setAlone(true), NO_DESK_MS);
+    const timer = setTimeout(() => {
+      // Under a finger they wait for a tap too.
+      useDeskUi.setState({ buttons: false });
+      setAlone(true);
+    }, NO_DESK_MS);
     return () => clearTimeout(timer);
   }, [desk, there]);
-  if (there && alone) setAlone(false);
+  if (there && alone) {
+    setAlone(false);
+    setUsed(false);
+  }
   const linked = !!desk && !alone;
   useEffect(() => {
     document.title = desk ? t("Broadcast picture") : t("Broadcast mode");
@@ -123,10 +135,8 @@ function Picture() {
     if (shape.current === format) return;
     shape.current = format;
     if (!linked || format === "auto" || document.fullscreenElement) return;
-    const { availWidth: aw, availHeight: ah } = window.screen;
-    const [w, h] = format === "tall" ? [1080, 1920] : [1920, 1080];
-    const k = Math.min(1, (aw * 0.9) / w, (ah * 0.86) / h);
-    window.resizeTo(Math.round(w * k) + window.outerWidth - window.innerWidth, Math.round(h * k) + window.outerHeight - window.innerHeight);
+    const { width, height } = pictureSize(format === "tall", { width: window.screen.availWidth, height: window.screen.availHeight });
+    window.resizeTo(width + window.outerWidth - window.innerWidth, height + window.outerHeight - window.innerHeight);
   }, [format, linked]);
 
   // ── One window for both ──
@@ -137,7 +147,9 @@ function Picture() {
     // Back where someone came from: the setup, or the radar.
     router.push(fresh ? "/broadcast/desk" : "/?mode=severe");
   }, [router, fresh]);
-  useLeaveGuard(!desk && fresh, () => useDeskUi.getState().ask("end"));
+  useGuardClosing();
+  // Opened for the picture, a window has no page to go back to. With controls in another window the question is theirs: here the page just stays.
+  useGuardBack(fresh, () => alone && useDeskUi.getState().ask("end"), desk ? pictureUrl(desk) : "/broadcast");
   useEffect(() => () => useDeskUi.setState(NEW_DESK_UI), []);
   const ownWindow = () => {
     const id = desk ?? deskId();
@@ -157,13 +169,15 @@ function Picture() {
     );
 
   const framed = format !== "auto";
+  const buttons = ownButtons({ linked: !!desk, alone, fresh, used });
   /** What the buttons cover of the picture itself, which may stand in the middle of the window. */
-  const below = (h: number) => Math.max(0, covered - (framed ? (window.innerHeight - h) / 2 : 0));
-  const controls = alone && <OneWindow open={fresh} full={full} onFull={toggleFull} onEnd={leave} onOwnWindow={ownWindow} onBelow={setCovered} />;
+  const below = (h: number) => (!buttons.there ? 0 : Math.max(0, covered - (framed ? (window.innerHeight - h) / 2 : 0)));
+  const controls = buttons.there && <OneWindow open={buttons.open} full={full} onFull={toggleFull} onEnd={leave} onOwnWindow={ownWindow} onBelow={setCovered} />;
   return (
     <PollAs.Provider value={pro ? "professional" : "severe"}>
       <div
         className={cn("absolute inset-0", framed && "grid place-items-center bg-black")}
+        onPointerDownCapture={() => alone && setUsed(true)}
         // A tap on the picture brings the buttons back.
         onClick={(e) => e.target instanceof Element && !e.target.closest("button, [role=region], [role=toolbar], [role=dialog], [role=alertdialog]") && useDeskUi.setState({ buttons: true })}
         onDoubleClick={linked ? toggleFull : undefined}
@@ -173,7 +187,7 @@ function Picture() {
         {pro ? (
           <>
             <div className="relative isolate h-full w-full overflow-hidden bg-canvas" style={FRAME[format]}>
-              <AirPanels clearance={linked ? 0 : BAR_CLEARANCE} below={below(window.innerHeight)} onNewest={setNewest} />
+              <AirPanels clearance={buttons.room ? BAR_CLEARANCE : 0} below={below(window.innerHeight)} onNewest={setNewest} />
             </div>
             {controls}
           </>
@@ -228,33 +242,4 @@ function Idle({ on }: { on: boolean }) {
     };
   }, [on]);
   return null;
-}
-
-/** On air in this window: the browser's Back button and closing the tab ask first. */
-function useLeaveGuard(on: boolean, onBack: () => void) {
-  const asked = useRef(onBack);
-  useEffect(() => {
-    asked.current = onBack;
-  });
-  useEffect(() => {
-    if (!on) return;
-    const { href } = window.location;
-    // One step more to go back to: the page stays, and the question comes.
-    const stay = () => window.history.pushState(window.history.state, "", href);
-    stay();
-    const back = () => {
-      if (useAirStore.getState().since == null) return;
-      stay();
-      asked.current();
-    };
-    const closing = (e: BeforeUnloadEvent) => {
-      if (useAirStore.getState().since != null) e.preventDefault();
-    };
-    window.addEventListener("popstate", back);
-    window.addEventListener("beforeunload", closing);
-    return () => {
-      window.removeEventListener("popstate", back);
-      window.removeEventListener("beforeunload", closing);
-    };
-  }, [on]);
 }

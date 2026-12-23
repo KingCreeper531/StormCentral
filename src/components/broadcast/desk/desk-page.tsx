@@ -18,6 +18,7 @@ import { CommandPalette } from "../../shell/command-palette";
 import { AirExport } from "../air-export";
 import { AirPanels } from "../air-panels";
 import { keysToPage, NEW_DESK_UI, useDeskUi } from "../desk-ui";
+import { useGuardBack, useGuardClosing } from "../leave-guard";
 import { PanelPage } from "../panel-pages";
 import { canOpenPicture, endPicture, fullScreenPicture, isThere, usePicture } from "../picture-window";
 import { Ask, AskEnd } from "../questions";
@@ -107,6 +108,11 @@ function Desk({ covered, shown, onShow }: { covered: boolean; shown: Shown; onSh
   const wide = useMediaQuery("(min-width: 1024px)");
   const setup = tab === "setup" || !canOpenPicture();
   const leave = () => (since == null ? router.push("/?mode=severe") : ask("leave"));
+  // Back and closing this tab leave a picture on air without its controls. Where both share one window, that one asks (broadcast-page.tsx).
+  const [wasLive, setWasLive] = useState(false);
+  if (since != null && !wasLive && canOpenPicture()) setWasLive(true);
+  useGuardBack(wasLive, () => ask("leave"), "/broadcast/desk");
+  useGuardClosing();
 
   // The preview has the shape of the picture's window, or of the one that would open.
   const shape = there && news?.width && news.height && format === "auto" ? Math.min(2.6, Math.max(0.42, news.width / news.height)) : format === "tall" ? 9 / 16 : 16 / 9;
