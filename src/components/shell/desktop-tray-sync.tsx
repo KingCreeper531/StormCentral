@@ -113,6 +113,7 @@ export function DesktopTraySync() {
   const alerts = useLocalAlerts().data?.alerts;
   const place = useAppStore((s) => s.location.name);
   const fmt = useFormat();
+  const h24 = useAppStore((s) => s.clock === "24");
   const lastSent = useRef("");
 
   // Placeholder data is the previous location's forecast; wait for the real one.
@@ -128,7 +129,7 @@ export function DesktopTraySync() {
   const status = useMemo(() => {
     if (!hasData) return null;
     const lead = warning
-      ? `${startsAt(warning.alert, now) != null ? t("{event} from {start}", { event: eventName(t.lang, warning.alert.event), start: untilFromIso(warning.alert.onset!, now, t.lang) }) : t("{event} until {time}", { event: eventName(t.lang, warning.alert.event), time: untilFromIso(warning.alert.ends ?? warning.alert.expires, now, t.lang) })}\n`
+      ? `${startsAt(warning.alert, now) != null ? t("{event} from {start}", { event: eventName(t.lang, warning.alert.event), start: untilFromIso(warning.alert.onset!, now, t.lang, h24) }) : t("{event} until {time}", { event: eventName(t.lang, warning.alert.event), time: untilFromIso(warning.alert.ends ?? warning.alert.expires, now, t.lang, h24) })}\n`
       : "";
     const placeName = place === "My location" ? t(place) : place;
     const room = MAX_PLACE - Math.max(0, lead.length - 40);
@@ -142,7 +143,7 @@ export function DesktopTraySync() {
       label: iconLabel(tempC, fmt.units.temp),
       badge: warning?.badge ?? null,
     };
-  }, [hasData, place, tempC, code, fmt, warning, now, t]);
+  }, [hasData, place, tempC, code, fmt, warning, now, h24, t]);
 
   useEffect(() => {
     const bridge = desktopBridge();

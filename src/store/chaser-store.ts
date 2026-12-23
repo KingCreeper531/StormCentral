@@ -1,8 +1,9 @@
 "use client";
 
 import { create } from "zustand";
-import { createJSONStorage, persist } from "zustand/middleware";
+import { persist } from "zustand/middleware";
 import { DEFAULT_SHARE_HOURS, SHARE_HOURS, type ShareHours } from "@/lib/chasers";
+import { followOtherTabs, sharedStorage } from "./shared-storage";
 
 /** What the sharing beacon (components/community/chaser-beacon) is doing, for Settings to show. */
 export type BeaconStatus = "off" | "locating" | "live" | "denied" | "error";
@@ -61,10 +62,13 @@ export const useChaserStore = create<ChaserState>()(
       version: 1,
       // Rehydrated from a client effect (Providers) so SSR markup and first render match.
       skipHydration: true,
-      storage: createJSONStorage(() => localStorage),
+      storage: sharedStorage(),
       partialize: (s): Persisted => ({ sharing: s.sharing, hours: s.hours, until: s.until, stream: s.stream }),
       merge: (persisted, current) => ({ ...current, ...normalizeChaser(persisted as Partial<Persisted>, Date.now()) }),
       onRehydrateStorage: () => () => useChaserStore.setState({ hydrated: true }),
     },
   ),
 );
+
+// Turning sharing off in one tab has to stop it in all of them.
+followOtherTabs(useChaserStore, ["sharing", "hours", "until", "stream"]);

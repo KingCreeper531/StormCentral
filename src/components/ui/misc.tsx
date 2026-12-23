@@ -44,6 +44,7 @@ export function ErrorNote({ error, what }: { error: unknown; what: string }) {
  * A switch never says "on" and does nothing. `waiting`: it's on, and shows once
  * something else is there; the track is drawn hollow, with what it waits for
  * under it. `blocked`: it can't work here at all; greyed out, with why under it.
+ * `noteId`: the row writes that itself, in the element with this id.
  */
 export function Toggle({
   checked,
@@ -52,6 +53,7 @@ export function Toggle({
   hideLabel = false,
   waiting,
   blocked,
+  noteId,
 }: {
   checked: boolean;
   onChange: (v: boolean) => void;
@@ -59,8 +61,10 @@ export function Toggle({
   hideLabel?: boolean;
   waiting?: React.ReactNode;
   blocked?: React.ReactNode;
+  noteId?: string;
 }) {
-  const id = useId();
+  const own = useId();
+  const id = noteId ?? own;
   const note = blocked || (checked ? waiting : null);
   const hollow = checked && !!note;
   const row = (
@@ -95,7 +99,7 @@ export function Toggle({
       </button>
     </label>
   );
-  if (!note) return row;
+  if (!note || noteId) return row;
   return (
     <div>
       {row}

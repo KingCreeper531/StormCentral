@@ -1,10 +1,11 @@
 "use client";
 
 import { create } from "zustand";
-import { createJSONStorage, persist } from "zustand/middleware";
+import { persist } from "zustand/middleware";
 import { cleanName, cleanPresets, decodeStyle, LIMITS, type MapPreset } from "@/lib/map/presets";
 import { DEFAULT_MAP_STYLE, LEAST_SHADE_IN_3D, NEEDS, normalizeMapStyle, type MapStyle } from "@/lib/map/style";
 import { changeWithNeeds, type Lent } from "@/lib/needs";
+import { sharedStorage } from "./shared-storage";
 
 /**
  * The map's look (lib/map/style.ts): basemap, terrain, borders, roads,
@@ -81,7 +82,7 @@ export const useMapStyleStore = create<MapStyleState>()(
     {
       name: "stormcentral:map-style:v1",
       version: 1,
-      storage: createJSONStorage(() => localStorage),
+      storage: sharedStorage(),
       partialize: ({ style, presets, lent }) => ({ style, presets, lent }),
       merge: (persisted, current) => {
         const p = (persisted ?? {}) as Partial<MapStyleState>;

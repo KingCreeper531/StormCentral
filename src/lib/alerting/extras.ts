@@ -15,7 +15,8 @@ import { precipKind, rainOutlook, roundMinutes, type PrecipKind, type RainIntens
 import { describeCode } from "../weather/wmo";
 import { clockAt, deviceOffsetSec, formatTemp, formatWind, hashId } from "./format";
 import type { AppNotification, SavedPlace, WatchConfig } from "./types";
-import { CURRENT_PLACE_ID, DEFAULT_LIGHTNING, DEFAULT_RAIN, DEFAULT_SPOTTER } from "./types";
+import { DEFAULT_LIGHTNING, DEFAULT_RAIN, DEFAULT_SPOTTER } from "./types";
+import { homePlace, spotOf, watchedPlaces } from "./watch";
 
 export interface ExtrasIO {
   now(): number;
@@ -62,7 +63,9 @@ function readJson<T>(io: ExtrasIO, key: string, fallback: T): T {
   }
 }
 
-const imperial = (cfg: WatchConfig) => cfg.units.temp === "F";
+const miles = (cfg: WatchConfig) => (cfg.units.distance ?? (cfg.units.temp === "F" ? "mi" : "km")) === "mi";
+const inches = (cfg: WatchConfig) => (cfg.units.precip ?? (cfg.units.temp === "F" ? "in" : "mm")) === "in";
+const clock = (cfg: WatchConfig, at: number, offsetSec: number) => clockAt(at, offsetSec, lang(cfg), cfg.clock === "24");
 const lang = (cfg: WatchConfig) => cfg.lang ?? "en";
 /** Notification text in the person's language. */
 const tr = (cfg: WatchConfig, en: string, vars?: Vars) => translate(lang(cfg), en, vars);
@@ -73,17 +76,12 @@ function distanceText(cfg: WatchConfig, km: number, mi: boolean) {
   return tr(cfg, "about {n} {unit} away", { n: Math.round(d), unit: mi ? "mi" : "km" });
 }
 
-/** Places warnings are checked for (the selected location only when asked). */
-function watched(cfg: WatchConfig): SavedPlace[] {
-  return cfg.settings.watchCurrent ? cfg.places : cfg.places.filter((p) => p.id !== CURRENT_PLACE_ID);
-}
-
 /* ---------- Lightning ---------- */
 
 export function lightningNotification(place: SavedPlace, km: number, mi: boolean, now: number, cfg?: WatchConfig): AppNotification {
   const c = cfg ?? ({ lang: "en" } as WatchConfig);
   return {
-    id: hashId(`lightning:${place.id}:${Math.floor(now / LIGHTNING_COOLDOWN_MS)}`),
+    id: hashId(`lightning:${spotOf(place)}:${Math.floor(now / LIGHTNING_COOLDOWN_MS)}`),
     title: tr(c, "Lightning near {place}", { place: place.name }),
     body: tr(c, "Lightning detected {distance} in the last 15 minutes. When thunder roars, go indoors.", { distance: distanceText(c, km, mi) }),
     kind: "lightning",
@@ -98,12 +96,12 @@ export async function checkLightning(cfg: WatchConfig, io: ExtrasIO): Promise<Ap
   const now = io.now();
   const last = readJson<Record<string, number>>(io, LIGHTNING_KEY, {});
   const sent: AppNotification[] = [];
-  for (const place of watched(cfg)) {
+  for (const place of watchedPlaces(cfg)) {
     if (now - (last[place.id] ?? 0) < LIGHTNING_COOLDOWN_MS) continue;
     const km = await io.fetchLightningKm(place.lat, place.lon, radius).catch(() => null);
     if (km == null) continue;
     last[place.id] = now;
-    const n = lightningNotification(place, km, imperial(cfg), now, cfg);
+    const n = lightningNotification(place, km, miles(cfg), now, cfg);
     await io.notify(n);
     sent.push(n);
   }
@@ -152,14 +150,14 @@ export async function checkSpotterReports(cfg: WatchConfig, io: ExtrasIO): Promi
   const muted = new Set(cfg.community.muted.map((u) => u.toLowerCase()));
   const seen = readJson<Record<string, number>>(io, REPORTS_KEY, {});
   const sent: AppNotification[] = [];
-  for (const place of watched(cfg)) {
+  for (const place of watchedPlaces(cfg)) {
     const posts = await io.fetchNearbyReports(place.lat, place.lon, radius).catch(() => [] as PostDto[]);
     for (const p of posts) {
       if (seen[p.id] || now - p.createdAt > REPORT_MAX_AGE_MS || p.isOwn || !isNotableReport(p)) continue;
       const author = p.author.username.toLowerCase();
       if (author === self || muted.has(author)) continue;
       seen[p.id] = p.createdAt;
-      const n = reportNotification(p, place, imperial(cfg), cfg);
+      const n = reportNotification(p, place, miles(cfg), cfg);
       await io.notify(n);
       sent.push(n);
     }
@@ -176,11 +174,6 @@ export function parseBriefingTime(t: string | undefined): number {
   const m = /^(\d{1,2}):(\d{2})$/.exec(t ?? "");
   const minutes = m ? Number(m[1]) * 60 + Number(m[2]) : NaN;
   return Number.isFinite(minutes) && minutes >= 0 && minutes < 1440 ? minutes : 420;
-}
-
-/** The place the briefing is for: the selected location, else the first saved place. */
-export function briefingPlace(cfg: WatchConfig): SavedPlace | null {
-  return cfg.places.find((p) => p.id === CURRENT_PLACE_ID) ?? cfg.places[0] ?? null;
 }
 
 /** Today's summary: conditions, high/low, rain chance and when, notable gusts and UV. */
@@ -215,7 +208,7 @@ export function briefingText(f: Forecast, cfg: WatchConfig, now: number): string
     });
     parts.push(
       pop >= 40 && best > 0
-        ? tr(cfg, "{pop}% chance of rain, most likely around {time}.", { pop, time: clockAt(best, off, lang(cfg)) })
+        ? tr(cfg, "{pop}% chance of rain, most likely around {time}.", { pop, time: clock(cfg, best, off) })
         : tr(cfg, "{pop}% chance of rain.", { pop }),
     );
   } else {
@@ -229,14 +222,20 @@ export function briefingText(f: Forecast, cfg: WatchConfig, now: number): string
   return parts.map((p) => p.replace(/\.\.$/, ".")).join(" ");
 }
 
-/** Once a day, at or up to three hours after the chosen time on the device's clock. */
+/** The day before "2026-10-13". */
+const dayBefore = (day: string) => new Date(Date.parse(`${day}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
+
+/** Once a day, at or up to three hours after the chosen time on the device's clock, past midnight too. */
 export async function checkBriefing(cfg: WatchConfig, io: ExtrasIO): Promise<AppNotification | null> {
   const opts = cfg.settings.briefing;
   if (!cfg.settings.enabled || !opts?.enabled) return null;
-  const { minutes, day } = io.localClock();
+  const clockNow = io.localClock();
   const at = parseBriefingTime(opts.time);
-  if (minutes < at || minutes - at > BRIEFING_WINDOW_MIN || io.kvGet(BRIEFING_KEY) === day) return null;
-  const place = briefingPlace(cfg);
+  // Before today's time it can still be yesterday's turn: 11:58 PM is only noticed after midnight.
+  const day = clockNow.minutes < at ? dayBefore(clockNow.day) : clockNow.day;
+  const late = clockNow.minutes < at ? clockNow.minutes + 1440 - at : clockNow.minutes - at;
+  if (late > BRIEFING_WINDOW_MIN || io.kvGet(BRIEFING_KEY) === day) return null;
+  const place = homePlace(cfg);
   if (!place) return null;
   const f = await io.fetchForecast(place.lat, place.lon);
   io.kvSet(BRIEFING_KEY, day);
@@ -277,13 +276,13 @@ export function rainNotification(
   return { id: hashId(`rain:${place.id}:${Math.round(startAt / 900_000)}`), title, body, kind: "rain" };
 }
 
-/** At your location (as the briefing picks it): when rain is about to start, once per spell. */
+/** At your location (homePlace): when rain is about to start, once per spell. */
 export async function checkRainSoon(cfg: WatchConfig, io: ExtrasIO): Promise<AppNotification | null> {
   const opts = cfg.settings.rain;
   if (!cfg.settings.enabled || !opts?.enabled || !io.fetchNowcast) return null;
   const now = io.now();
   if (now - Number(io.kvGet(RAIN_CHECKED_KEY) ?? 0) < RAIN_EVERY_MS) return null;
-  const place = briefingPlace(cfg);
+  const place = homePlace(cfg);
   if (!place) return null;
   const nc = await io.fetchNowcast(place.lat, place.lon);
   io.kvSet(RAIN_CHECKED_KEY, String(now));
@@ -306,7 +305,7 @@ export const compassWord = (deg: number) => COMPASS[Math.round((((deg % 360) + 3
 
 /** Title by what the radar sees; body with arrival time, hail and motion. */
 export function stormNotification(cfg: WatchConfig, place: SavedPlace, s: IncomingStorm): AppNotification {
-  const time = clockAt(s.arrivesAt, deviceOffsetSec(s.arrivesAt), lang(cfg));
+  const time = clock(cfg, s.arrivesAt, deviceOffsetSec(s.arrivesAt));
   const n = Math.max(1, s.etaMin);
   const vars = { place: place.name };
   const title = s.tvs
@@ -318,14 +317,14 @@ export function stormNotification(cfg: WatchConfig, place: SavedPlace, s: Incomi
         : tr(cfg, "Strong storm heading for {place}", vars);
   const parts = [tr(cfg, "Arriving around {time} (in about {n} min).", { time, n: roundMinutes(n) }).replace(/\.\.$/, ".")];
   if (s.maxHailIn && s.maxHailIn >= 0.5) {
-    const size = imperial(cfg) ? `${Math.round(s.maxHailIn * 100) / 100} in` : `${Math.round(s.maxHailIn * 25.4)} mm`;
+    const size = inches(cfg) ? `${Math.round(s.maxHailIn * 100) / 100} in` : `${Math.round(s.maxHailIn * 25.4)} mm`;
     parts.push(tr(cfg, "Hail up to {size} possible.", { size }));
   }
   if (s.speedKt >= 3) {
     parts.push(tr(cfg, "Moving {dir} at {speed}.", { dir: tr(cfg, compassWord(s.headingDeg)), speed: formatWind(s.speedKt / 1.943844, cfg.units.wind) }));
   }
   if (s.tvs) parts.push(tr(cfg, "Watch for a tornado warning and be ready to take shelter."));
-  return { id: hashId(`storm:${place.id}:${s.id}`), title, body: parts.join(" "), kind: "storm" };
+  return { id: hashId(`storm:${spotOf(place)}:${s.id}`), title, body: parts.join(" "), kind: "storm" };
 }
 
 /** How dangerous the radar makes a storm look: a tornado signature over everything, then the tracker's level. */
@@ -361,7 +360,7 @@ export async function checkStorms(cfg: WatchConfig, io: ExtrasIO): Promise<AppNo
   const now = io.now();
   const seen = readJson<Record<string, StormSeen>>(io, STORMS_KEY, {});
   const sent: AppNotification[] = [];
-  for (const place of watched(cfg)) {
+  for (const place of watchedPlaces(cfg)) {
     const storms: IncomingStorm[] = await fetchStorms(place.lat, place.lon).catch(() => []);
     const s = stormToAnnounce(storms, (x) => {
       const v = seen[`${place.id}:${x.id}`];

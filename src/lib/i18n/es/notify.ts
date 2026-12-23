@@ -64,4 +64,6 @@ export const NOTIFY: Record<string, string> = {
   "{n} new reaction to your reports": "{n} nueva reacción a tus reportes",
   "{n} new reactions to your reports": "{n} nuevas reacciones a tus reportes",
   "Open Storm Central to see who confirmed or commented.": "Abre Storm Central para ver quién confirmó o comentó.",
+  "{n} more warning for your places": "{n} aviso más para tus lugares",
+  "{n} more warnings for your places": "{n} avisos más para tus lugares",
 };

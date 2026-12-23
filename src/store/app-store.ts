@@ -1,7 +1,7 @@
 "use client";
 
 import { create } from "zustand";
-import { createJSONStorage, persist } from "zustand/middleware";
+import { persist } from "zustand/middleware";
 import type { OutlookKind } from "@/lib/api/types";
 import type { LatLon } from "@/lib/geo";
 import { ALERT_CATEGORIES, type AlertCategory } from "@/lib/alerts";
@@ -21,6 +21,7 @@ import type { ThemePref } from "@/lib/theme";
 import { defaultUnitsForLocale, UNIT_PRESETS, type UnitPrefs } from "@/lib/weather/units";
 import { isModeId, type ModeId } from "@/modes/registry";
 import { isModelFieldSetting, type ModelFieldSetting } from "@/lib/model-fields/scales";
+import { followOtherTabs, sharedStorage } from "./shared-storage";
 
 export interface AppLocation extends LatLon {
   name: string;
@@ -319,14 +320,8 @@ export const useAppStore = create<AppState>()(
       setDrone: (d) => set((s) => ({ drone: { ...s.drone, ...d } })),
       setAirLayer: (airLayer) => set({ airLayer }),
       setRadiusKm: (radiusKm) => set({ radiusKm: Math.min(MAX_RADIUS_KM, Math.max(10, radiusKm)) }),
-      setClock: (clock) => {
-        setTimePrefs({ clock });
-        set({ clock });
-      },
-      setTimeZoneMode: (timeZoneMode) => {
-        setTimePrefs({ zone: timeZoneMode });
-        set({ timeZoneMode });
-      },
+      setClock: (clock) => set({ clock }),
+      setTimeZoneMode: (timeZoneMode) => set({ timeZoneMode }),
       setFollowLocation: (followLocation) => set({ followLocation }),
       setWidgetBackground: (widgetBackground) => set({ widgetBackground }),
       setForecastSource: (forecastSource) => set({ forecastSource }),
@@ -343,7 +338,7 @@ export const useAppStore = create<AppState>()(
       version: 1,
       // Rehydrated from a client effect so SSR markup and first client render match.
       skipHydration: true,
-      storage: createJSONStorage(() => localStorage),
+      storage: sharedStorage(),
       partialize: (s) => ({ mode: s.mode, riverGauges: s.riverGauges, location: s.location, units: s.units, theme: s.theme, radar: s.radar, drone: s.drone, airLayer: s.airLayer, radiusKm: s.radiusKm, clock: s.clock, timeZoneMode: s.timeZoneMode, followLocation: s.followLocation, widgetBackground: s.widgetBackground, forecastSource: s.forecastSource, dailyLayout: s.dailyLayout, googleKey: s.googleKey, language: s.language, professional: s.professional }),
       merge: (persisted, current) => {
         const p = (persisted ?? {}) as Partial<AppState>;
@@ -395,3 +390,11 @@ export const useAppStore = create<AppState>()(
     },
   ),
 );
+
+// Ahead of anything on screen, however they change: picked here, in another tab, or synced from another device.
+useAppStore.subscribe((s, prev) => {
+  if (s.clock !== prev.clock || s.timeZoneMode !== prev.timeZoneMode) setTimePrefs({ clock: s.clock, zone: s.timeZoneMode });
+});
+// Units, times and language read alike in every tab, and one tab writes the notifications for all. The place, the mode
+// and what a map shows stay each tab's own.
+followOtherTabs(useAppStore, ["units", "clock", "timeZoneMode", "language"]);

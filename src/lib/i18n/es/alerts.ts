@@ -22,8 +22,6 @@ export const ALERTS: Record<string, string> = {
   "Allow notifications when your device asks, or tap Send a test notification.":
     "Permite las notificaciones cuando tu dispositivo lo pida, o toca Enviar una notificación de prueba.",
   "Checked about every 15 minutes, even when the app is closed.": "Se comprueba cada 15 minutos aproximadamente, incluso con la app cerrada.",
-  "Checked every 2 minutes while Storm Central is open (the Windows app keeps checking from the tray).":
-    "Se comprueba cada 2 minutos mientras Storm Central está abierto (la app de Windows sigue comprobando desde la bandeja del sistema).",
 
   // ─── Android native checker status ─────────────────────────────────────────
   "Background checks:": "Comprobaciones en segundo plano:",
@@ -39,19 +37,14 @@ export const ALERTS: Record<string, string> = {
 
   // ─── More notifications ────────────────────────────────────────────────────
   "More notifications": "Más notificaciones",
-  "Turn on Notify me above to use these": "Activa Notificarme arriba para usarlas",
   "For your watched places": "Para tus lugares vigilados",
   "Rain starting soon": "Lluvia a punto de comenzar",
-  "When rain or snow is about to start where you are, once per spell (15-minute forecast)":
-    "Cuando la lluvia o la nieve está por comenzar donde estás, una vez por episodio (pronóstico cada 15 minutos)",
   "How far ahead": "Con cuánta anticipación",
   "Up to 1 hour ahead": "Hasta 1 hora antes",
   "Up to {n} min ahead": "Hasta {n} min antes",
   "A strong storm on radar (hail, rotation or heavy core) due to reach a watched place within the hour, with its arrival time":
     "Una tormenta fuerte en el radar (granizo, rotación o núcleo intenso) que llegará a un lugar vigilado en menos de una hora, con su hora de llegada",
   "Morning briefing": "Resumen matutino",
-  "Today's high and low, rain chance and anything notable, once a day":
-    "La máxima y la mínima de hoy, la probabilidad de lluvia y cualquier cosa destacable, una vez al día",
   "Briefing time": "Hora del resumen",
   "Lightning nearby": "Rayos cerca",
   "Strikes in the last 15 minutes (NOAA), at most every 45 minutes per place": "Rayos en los últimos 15 minutos (NOAA), como máximo cada 45 minutos por lugar",
@@ -62,7 +55,6 @@ export const ALERTS: Record<string, string> = {
   "Spotter report distance": "Distancia de los reportes de observadores",
   "Activity on your reports": "Actividad en tus reportes",
   "When someone confirms or comments on a report you posted": "Cuando alguien confirma o comenta un reporte que publicaste",
-  "Sign in to the spotter network to use this": "Inicia sesión en la red de observadores para usar esto",
 
   // ─── Saved places ──────────────────────────────────────────────────────────
   "Saved places": "Lugares guardados",
@@ -98,4 +90,32 @@ export const ALERTS: Record<string, string> = {
   "Add alert": "Agregar alerta",
   "Places and alerts are stored on this device only. Notifications can be late or missed; always follow official warnings.":
     "Los lugares y las alertas se guardan solo en este dispositivo. Las notificaciones pueden llegar tarde o perderse; sigue siempre los avisos oficiales.",
+  "No place is being watched: turn on Watch my selected location, or save a place.":
+    "No se vigila ningún lugar: activa Vigilar mi ubicación seleccionada o guarda un lugar.",
+  "Nothing is checked while Notify me is off.": "No se comprueba nada mientras Notificarme está desactivado.",
+  "While Storm Central is open, warnings are checked every 2 minutes, custom alerts every 30 and the rest every 5 (the Windows app keeps checking from the tray).":
+    "Mientras Storm Central está abierto, los avisos se comprueban cada 2 minutos, las alertas personalizadas cada 30 y lo demás cada 5 (la app de Windows sigue comprobando desde la bandeja del sistema).",
+  "No place is being watched now.": "Ahora no se vigila ningún lugar.",
+  "Save {name}": "Guardar {name}",
+  "Notify me about (used once Notify me is on)": "Notificarme sobre (se usa cuando Notificarme está activado)",
+  "Also turned on: {what}": "También se activó: {what}",
+  "Waiting for Notify me": "En espera de Notificarme",
+  "Notifications are blocked": "Las notificaciones están bloqueadas",
+  "Waiting for you to allow notifications": "En espera de que permitas las notificaciones",
+  "Waiting for a place to watch": "En espera de un lugar que vigilar",
+  "When rain or snow is about to start at {place}, once per spell (15-minute forecast)":
+    "Cuando la lluvia o la nieve está por comenzar en {place}, una vez por episodio (pronóstico cada 15 minutos)",
+  "Today's high and low, rain chance and anything notable at {place}, once a day":
+    "La máxima y la mínima de hoy en {place}, la probabilidad de lluvia y cualquier cosa destacable, una vez al día",
+  "For your own reports on the spotter network.": "Para tus propios reportes en la red de observadores.",
+  "{metric}: never above {value}": "{metric}: nunca por encima de {value}",
+  "{metric}: never below {value}": "{metric}: nunca por debajo de {value}",
+  "{metric}: always above {value}": "{metric}: siempre por encima de {value}",
+  "{metric}: always below {value}": "{metric}: siempre por debajo de {value}",
+  "Paused: Notify me is off": "En pausa: Notificarme está desactivado",
+  "Paused: My custom alerts is off": "En pausa: Mis alertas personalizadas está desactivado",
+  "Paused: notifications are blocked": "En pausa: las notificaciones están bloqueadas",
+  "Paused: notifications aren't allowed yet": "En pausa: aún no se permiten las notificaciones",
+  "Places and alerts are synced with your account. Notifications can be late or missed; always follow official warnings.":
+    "Los lugares y las alertas se sincronizan con tu cuenta. Las notificaciones pueden llegar tarde o perderse; sigue siempre los avisos oficiales.",
 };

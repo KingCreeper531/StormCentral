@@ -1,10 +1,11 @@
 "use client";
 
 import { create } from "zustand";
-import { createJSONStorage, persist } from "zustand/middleware";
+import { persist } from "zustand/middleware";
 import { FEATURED_PLUGINS } from "@/lib/addons/featured";
 import { parseAddon, type Addon, type PluginAddon, type ThemeAddon } from "@/lib/addons/manifest";
 import { changeWithNeeds, type Need } from "@/lib/needs";
+import { sharedStorage } from "./shared-storage";
 
 export interface InstalledPlugin extends PluginAddon {
   enabled: boolean;
@@ -127,7 +128,7 @@ export const useAddonsStore = create<AddonsState>()(
       name: ADDONS_STORAGE_KEY,
       version: 1,
       skipHydration: true,
-      storage: createJSONStorage(() => localStorage),
+      storage: sharedStorage(),
       partialize: (s) => ({ themes: s.themes, activeTheme: s.activeTheme, plugins: s.plugins }),
       merge: (persisted, current) => {
         const p = (persisted ?? {}) as Partial<AddonsState>;
