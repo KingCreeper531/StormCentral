@@ -307,6 +307,7 @@ p {
   min-height: 100vh;
   min-height: 100svh;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   place-items: center;
   padding: calc(var(--nav-h) + 32px) var(--gutter) 96px;
   overflow: hidden;
@@ -329,6 +330,7 @@ p {
     linear-gradient(to bottom, rgb(0 0 0 / 0.55), transparent 22%, transparent 70%, #000);
 }
 .hero-inner {
+  width: 100%;
   max-width: 880px;
   text-align: center;
   display: flex;
@@ -392,6 +394,14 @@ p {
   }
   .cta .btn {
     width: 100%;
+    padding: 0 16px;
+    white-space: normal;
+  }
+  /* "Windows, Mac and Android downloads" on one line at 360 px. */
+  #hero-secondary {
+    gap: 8px;
+    font-size: 15px;
+    letter-spacing: -0.012em;
   }
 }
 
@@ -454,6 +464,42 @@ p {
   color: var(--ink-3);
 }
 
+/* A replayed storm says so above the picture as well, so nobody meets its warning first. */
+.window-bar b {
+  color: var(--ink);
+  font-weight: 500;
+}
+.replay-line {
+  display: none;
+  margin: 0 0 14px;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 500;
+  text-align: center;
+}
+.phone-only {
+  font-style: normal;
+}
+@media (min-width: 641px) {
+  .phone-only {
+    display: none;
+  }
+}
+@media (max-width: 640px) {
+  main .showcase {
+    margin-top: 12px;
+  }
+  .shot .replay-line {
+    display: block;
+  }
+}
+/* On a tablet the hero has a window bar that says it; the picture in the Radar step has none. */
+@media (max-width: 959px) {
+  .step-shot .replay-line {
+    display: block;
+  }
+}
+
 /* Phones get the phone app's own screen, in a plain phone around it, instead of a tiny computer window. */
 @media (max-width: 640px) {
   .phone-shot {
@@ -501,6 +547,11 @@ p {
   position: relative;
   padding: 0 var(--gutter);
   margin-top: -64px;
+}
+/* Above the window's shadow. */
+.showcase figcaption {
+  position: relative;
+  z-index: 1;
 }
 .showcase-stage {
   max-width: 1120px;
@@ -672,10 +723,15 @@ section[id] {
   opacity: 1;
   transform: none;
 }
-/* Room for two lines, so nothing moves when the picture changes. */
+/* Room for the longest line, so nothing moves when the picture changes. */
 .tour-sticky .shot-note {
   min-height: 3em;
   margin: 0 auto;
+}
+@media (max-width: 1100px) {
+  .tour-sticky .shot-note {
+    min-height: 4.5em;
+  }
 }
 .tour-dots {
   list-style: none;
@@ -1237,11 +1293,14 @@ section[id] {
 .trailer {
   padding: 40px 0 120px;
 }
-.video {
+.video-shot {
   position: relative;
   width: calc(100% - 2 * var(--gutter));
   max-width: 1040px;
   margin: 0 auto;
+}
+.video {
+  position: relative;
   aspect-ratio: 16 / 9;
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-window);
@@ -1294,23 +1353,14 @@ section[id] {
 .video-sound.btn-secondary .when-off {
   display: none;
 }
-/* On a phone, only the icon stays once the sound has been on, clear of the captions. */
-@media (max-width: 520px) {
+/* On a small screen it goes under the video, where it covers nothing. */
+@media (max-width: 900px) {
   .video-sound {
-    top: 8px;
-    right: 8px;
-    padding: 0 14px;
+    position: static;
+    margin: 14px auto 0;
   }
-  .video-sound.used {
-    width: 44px;
-    padding: 0;
-  }
-  .video-sound.used span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
+  .video-sound:not([hidden]) {
+    display: flex;
   }
 }
 
