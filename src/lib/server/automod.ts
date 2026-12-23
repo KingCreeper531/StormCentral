@@ -1,10 +1,10 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import { and, eq, gt, inArray, or } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, ne, notInArray, or } from "drizzle-orm";
 import { judgeHistory, LOOK_BACK_MS, type PastPost } from "../automod/history";
 import { isModReason, REFUSED, REFUSED_BIO, REFUSED_NAME, type ModReason } from "../automod/reasons";
-import { judge } from "../automod/rules";
-import { fingerprint } from "../automod/text";
+import { judge, type Removed } from "../automod/rules";
+import { letThroughPrint } from "../automod/text";
 import type { Category, FlagTarget } from "../community";
 import { getDb } from "../db/client";
 import { automodHolds, comments, posts, users } from "../db/schema";
@@ -32,10 +32,12 @@ export interface Review {
   refused: string | null;
   /** Set when it is stored out of sight until a moderator lets it through. */
   hold: Hold | null;
+  /** Set when it is up like any other, and a moderator should look at it. */
+  flag: Hold | null;
   reason: ModReason | null;
-  /** What to store: as written, or without someone's number or address. */
+  /** What to store: as written, or without someone's number or address, or a link nobody knows. */
   text: string;
-  removed: "contact" | "address" | null;
+  removed: Removed[];
   danger: boolean;
 }
 
@@ -58,7 +60,7 @@ async function pastOf(userId: string, type: "post" | "comment", print: string, n
     db
       .select({ reason: automodHolds.reason, print: automodHolds.print })
       .from(automodHolds)
-      .where(and(eq(automodHolds.status, "kept"), or(eq(automodHolds.print, print), and(eq(automodHolds.userId, userId), eq(automodHolds.reason, "flood"), gt(automodHolds.resolvedAt, now - DAY))))),
+      .where(and(eq(automodHolds.status, "kept"), or(print ? eq(automodHolds.print, print) : undefined, and(eq(automodHolds.userId, userId), eq(automodHolds.reason, "flood"), gt(automodHolds.resolvedAt, now - DAY))))),
     db
       .select({
         text: table.body,
@@ -67,6 +69,7 @@ async function pastOf(userId: string, type: "post" | "comment", print: string, n
       })
       .from(table)
       .where(and(eq(table.userId, userId), gt(table.createdAt, since)))
+      .orderBy(desc(table.createdAt))
       .limit(60),
   ]);
   return { newAccount: now - (account[0]?.createdAt ?? 0) < NEW_ACCOUNT_MS, recent: recent as PastPost[], kept: new Set(kept.map((k) => k.reason)) };
@@ -78,7 +81,7 @@ export async function review(
   draft: { type: "post"; body: string; category: Category; lat: number; lon: number } | { type: "comment"; body: string },
   now = Date.now(),
 ): Promise<Review> {
-  const print = fingerprint(draft.body);
+  const print = letThroughPrint(draft.body);
   const past = await pastOf(user.id, draft.type, print, now).catch((err) => {
     console.error("automod: the past couldn't be read", err);
     return NOTHING;
@@ -91,11 +94,15 @@ export async function review(
   const byPast = seen && !past.kept.has(seen.reason) && !(v.danger && isReport) ? seen : null;
   const hits = [byWords, byPast].filter((h) => h !== null);
   const refused = hits.find((h) => h.action === "refuse");
-  const held = refused || user.moderator ? undefined : hits.find((h) => h.action === "hold");
+  const rest = refused || user.moderator ? [] : hits;
+  const held = rest.find((h) => h.action === "hold");
+  const flagged = held ? undefined : rest.find((h) => h.action === "flag");
+  const row = (h: typeof held): Hold | null => (h ? { reason: h.reason, found: h.found, print } : null);
   return {
     refused: refused ? REFUSED[refused.reason] : null,
-    hold: held ? { reason: held.reason, found: held.found, print } : null,
-    reason: refused?.reason ?? held?.reason ?? null,
+    hold: row(held),
+    flag: row(flagged),
+    reason: refused?.reason ?? held?.reason ?? flagged?.reason ?? null,
     text: v.text,
     removed: v.removed,
     danger: v.danger,
@@ -105,27 +112,35 @@ export async function review(
 export interface ProfileReview {
   refused: string | null;
   reason: ModReason | null;
-  /** The profile is saved, and the moderators get to see it. */
-  hold: Hold | null;
+  /** The profile is saved, and the moderators get to see it: one for each reason. */
+  holds: Hold[];
 }
 
-/** A display name, username or bio. Nothing here can wait out of sight, so what isn't certain is saved and looked at. */
-export async function reviewProfile(fields: { names?: readonly string[]; bio?: string }): Promise<ProfileReview> {
-  let hold: Hold | null = null;
-  const read = [...(fields.names ?? []).map((text) => ({ text, kind: "name" as const })), ...(fields.bio ? [{ text: fields.bio, kind: "bio" as const }] : [])];
-  const found = read.map((r) => ({ ...r, v: judge(r), print: fingerprint(r.text) })).filter((r) => r.v.action !== "post" && r.v.reason);
-  if (!found.length) return { refused: null, reason: null, hold };
-  const kept = await letThrough(found.map((f) => f.print)).catch(() => new Set<string>());
-  for (const { kind, v, print } of found) {
+/**
+ * A display name, username or bio. Nothing here can wait out of sight, so what isn't certain is saved and looked at.
+ * `username` is one the account already has: it can't be changed, so it is looked at but never in the way.
+ */
+export async function reviewProfile(fields: { username?: string; names?: readonly string[]; bio?: string }): Promise<ProfileReview> {
+  const read = [
+    ...(fields.names ?? []).map((text) => ({ text, kind: "name" as const })),
+    ...(fields.bio ? [{ text: fields.bio, kind: "bio" as const }] : []),
+    ...(fields.username ? [{ text: fields.username, kind: "name" as const, had: true }] : []),
+  ];
+  const found = read.map((r) => ({ had: false, ...r, v: judge(r), print: letThroughPrint(r.text) })).filter((r) => r.v.action !== "post" && r.v.reason);
+  const holds = new Map<ModReason, Hold>();
+  if (!found.length) return { refused: null, reason: null, holds: [] };
+  const kept = await letThrough(found.map((f) => f.print).filter(Boolean)).catch(() => new Set<string>());
+  for (const { kind, had, v, print } of found) {
     const reason = v.reason!;
     if (kept.has(`${print}\n${reason}`)) continue;
-    if (v.action === "refuse") return { refused: (kind === "name" ? REFUSED_NAME : REFUSED_BIO)[reason], reason, hold: null };
-    hold ??= { reason, found: v.found, print };
+    if (v.action === "refuse" && !had) return { refused: (kind === "name" ? REFUSED_NAME : REFUSED_BIO)[reason], reason, holds: [] };
+    if (!holds.has(reason)) holds.set(reason, { reason, found: v.found, print });
   }
-  return { refused: null, reason: hold?.reason ?? null, hold };
+  return { refused: null, reason: [...holds.keys()][0] ?? null, holds: [...holds.values()] };
 }
 
 async function letThrough(prints: string[]): Promise<Set<string>> {
+  if (!prints.length) return new Set();
   const db = await getDb();
   const rows = await db
     .select({ print: automodHolds.print, reason: automodHolds.reason })
@@ -158,7 +173,7 @@ export const holdRow = (hold: Hold, userId: string, type: FlagTarget, targetId: 
   createdAt: now,
 });
 
-/** Puts something in front of the moderators without hiding it: an account's name or bio, or a report that doesn't fit the radar. */
+/** Puts something in front of the moderators without hiding it: a comment, an account's name or bio, or a report that doesn't fit the radar. */
 export async function sendToModerators(hold: Hold, userId: string, type: FlagTarget, targetId: string) {
   const db = await getDb();
   const row = holdRow(hold, userId, type, targetId);
@@ -168,9 +183,24 @@ export async function sendToModerators(hold: Hold, userId: string, type: FlagTar
     .onConflictDoUpdate({
       target: [automodHolds.targetType, automodHolds.targetId, automodHolds.reason],
       set: { found: row.found, print: row.print, status: "open", createdAt: row.createdAt, resolvedAt: null },
-      // What a moderator let through stays let through, unless the text is another one.
-      setWhere: or(eq(automodHolds.status, "open"), and(eq(automodHolds.targetType, "user"), or(eq(automodHolds.status, "removed"), eq(automodHolds.status, "fixed")))),
+      // What a moderator let through stays let through, unless the text is another one: an account can change its name
+      // or bio. The same one again keeps its place in the line.
+      setWhere: or(
+        and(eq(automodHolds.status, "open"), ne(automodHolds.print, row.print)),
+        and(eq(automodHolds.targetType, "user"), or(inArray(automodHolds.status, ["removed", "fixed"]), row.print ? ne(automodHolds.print, row.print) : undefined)),
+      ),
     });
+}
+
+/** What an account's name and bio have for the moderators now, instead of what they had before. */
+export async function replaceProfileHolds(userId: string, holds: readonly Hold[]) {
+  const db = await getDb();
+  const reasons = holds.map((h) => h.reason);
+  await db
+    .update(automodHolds)
+    .set({ status: "fixed", resolvedAt: Date.now() })
+    .where(and(eq(automodHolds.targetType, "user"), eq(automodHolds.targetId, userId), eq(automodHolds.status, "open"), reasons.length ? notInArray(automodHolds.reason, reasons) : undefined));
+  for (const h of holds) await sendToModerators(h, userId, "user", userId);
 }
 
 /** `kept`: a moderator let it through. `removed`: taken down. `fixed`: it isn't so any more (a new bio, a storm that did show up). */
@@ -182,16 +212,28 @@ export async function closeHolds(type: FlagTarget, targetId: string, status: "ke
     .where(and(eq(automodHolds.targetType, type), eq(automodHolds.targetId, targetId), eq(automodHolds.status, "open"), reason ? eq(automodHolds.reason, reason) : undefined));
 }
 
+/** Why something waits, and the words it went by. */
+export interface Waiting {
+  reason: ModReason;
+  found: string | null;
+}
+
+/** Slurs aren't repeated, and the rest isn't about words. */
+const NOT_QUOTED: ReadonlySet<ModReason> = new Set(["slur", "repeat", "flood", "misfit"]);
+
+/** The words something was held for, as its writer may see them. */
+export const quoted = (h: { reason: ModReason; found: string | null } | null | undefined) => (h?.found && !NOT_QUOTED.has(h.reason) ? h.found : undefined);
+
 /** Why each of these waits, for its writer: the oldest open reason. */
-export async function openHolds(type: "post" | "comment", ids: string[]): Promise<Map<string, ModReason>> {
+export async function openHolds(type: "post" | "comment", ids: string[]): Promise<Map<string, Waiting>> {
   if (!ids.length) return new Map();
   const db = await getDb();
   const rows = await db
-    .select({ id: automodHolds.targetId, reason: automodHolds.reason })
+    .select({ id: automodHolds.targetId, reason: automodHolds.reason, found: automodHolds.found })
     .from(automodHolds)
     .where(and(eq(automodHolds.targetType, type), inArray(automodHolds.targetId, ids), eq(automodHolds.status, "open")))
     .orderBy(automodHolds.createdAt);
-  const out = new Map<string, ModReason>();
-  for (const r of rows) if (!out.has(r.id) && isModReason(r.reason)) out.set(r.id, r.reason);
+  const out = new Map<string, Waiting>();
+  for (const { id, reason, found } of rows) if (!out.has(id) && isModReason(reason)) out.set(id, { reason, found });
   return out;
 }

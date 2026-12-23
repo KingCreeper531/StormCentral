@@ -74,4 +74,15 @@ describe("schema drift", () => {
     expect(await db.select().from(blocks)).toHaveLength(1);
     client.close();
   });
+
+  it("finds one person's latest reports and comments without reading everybody's", async () => {
+    const client = createClient({ url: `file:${path.join(dir, "plan.db")}` });
+    await client.executeMultiple(SCHEMA_SQL);
+    // What the auto mod asks before every report and comment.
+    for (const table of ["posts", "comments"]) {
+      const { rows } = await client.execute(`EXPLAIN QUERY PLAN SELECT body FROM ${table} WHERE user_id = 'u1' AND created_at > 1 ORDER BY created_at DESC LIMIT 60`);
+      expect(rows.map((r) => String(r.detail)).join(" "), table).toContain(`USING INDEX ${table}_user_idx`);
+    }
+    client.close();
+  });
 });

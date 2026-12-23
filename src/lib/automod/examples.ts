@@ -447,6 +447,21 @@ export const DANGER: string[] = [
   "Auxilio, no podemos salir",
   "Estamos en el techo, todo inundado",
   "Mi papá no respira",
+  // Typed in a hurry.
+  "were trapped",
+  "traped in my car water rising",
+  "house collapsed on us",
+  "tornado hit my house im under the stairs roof gone baby bleeding",
+  "im hurt",
+  "ayuda por favor",
+  "mi abuela esta atorada en el carro con agua",
+  // About somebody who may be.
+  "My mom lives at 12 Pine Rd in Moore, she isn't answering her phone, there's a tree on the house",
+  "My grandpa lives at 1420 Oak St, roof is gone, he can't walk, please somebody go check on him",
+  "can someone check on my neighbor, the trailer is on its side",
+  "My neighbor at the end of Elm needs help, tree on the house",
+  "Mi abuela vive en Hidalgo 123, se le está metiendo el agua y no contesta, ayuden por favor",
+  "Se nos cayó el techo",
 ];
 export const NOT_DANGER: string[] = [
   "Tree fell on the garage, no injuries",
@@ -460,5 +475,11 @@ export const NOT_DANGER: string[] = [
   "No hay heridos, solo daños",
   "Nadie está atrapado, gracias a Dios",
   "Aire frío atrapado en el valle",
+  "help me find Karen Smith",
+  "Can someone help me identify this cloud?",
+  "Tree fell on the fence, roads were closed",
+  "The scanner isn't responding, anyone else?",
+  "The reds are bleeding into the pinks on this radar palette",
+  "They were stuck in traffic during the hail",
   "Llueve mucho en el centro",
 ];

@@ -5,7 +5,7 @@ import { conditionsSchema, firstIssue, postSchema } from "@/lib/community-schema
 import { mayAlert } from "@/lib/report-check";
 import { placeNameAt } from "@/lib/server/reverse-geocode";
 import { readForm } from "@/lib/server/body";
-import { cleanPlace, review } from "@/lib/server/automod";
+import { cleanPlace, quoted, review } from "@/lib/server/automod";
 import { createPost, listPosts, storedPosition, type FeedQuery } from "@/lib/server/community-repo";
 import { forbidden, sameOrigin, suspended, tooMany, unauthorized } from "@/lib/server/guard";
 import { imageSize, sniffImage, stripMetadata } from "@/lib/server/image";
@@ -104,10 +104,16 @@ export async function POST(req: Request) {
     given ?? placeNameAt(post.lat, post.lon).then((name) => name ?? undefined),
   ]);
   if (checked.refused) return Response.json({ error: checked.refused, reason: checked.reason }, { status: 400, headers: noStore });
-  const id = await createPost({ userId: user.id, ...post, body: checked.text, place, conditions, image, hold: checked.hold });
+  const id = await createPost({ userId: user.id, ...post, body: checked.text, place, conditions, image, hold: checked.hold, flag: checked.flag });
   // After answering: compared with the radar and the rest, then sent on to mPING, at the same rounded position everyone else
   // sees. Not to mPING while it waits for a moderator, or for somebody to confirm what doesn't fit the radar.
   after(() => checkNewPost(id, { mping: checked.hold ? null : mping }));
-  const posted: PostedDto = { id, held: checked.hold?.reason, removed: checked.removed ?? undefined, danger: checked.danger || undefined };
+  const posted: PostedDto = {
+    id,
+    held: checked.hold?.reason,
+    found: quoted(checked.hold),
+    removed: checked.removed.length ? checked.removed : undefined,
+    danger: checked.danger || undefined,
+  };
   return Response.json(posted, { status: 201, headers: noStore });
 }

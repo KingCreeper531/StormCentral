@@ -4,7 +4,7 @@ import { destroySession, getSessionUser } from "@/lib/auth/session";
 import { deleteAccountSchema, firstIssue, profileSchema } from "@/lib/community-schemas";
 import { getDb } from "@/lib/db/client";
 import { automodHolds, blocks, chaserPositions, comments, flags, media, passwordResets, posts, reportChecks, sessions, spotterWarnings, userRoles, users, userSettings, verifications } from "@/lib/db/schema";
-import { closeHolds, reviewProfile, sendToModerators } from "@/lib/server/automod";
+import { replaceProfileHolds, reviewProfile } from "@/lib/server/automod";
 import { readJson } from "@/lib/server/body";
 import { forbidden, sameOrigin, suspended, tooMany, unauthorized } from "@/lib/server/guard";
 import { rateLimit } from "@/lib/server/rate-limit";
@@ -18,21 +18,21 @@ export async function PATCH(req: Request) {
   if (!user) return unauthorized();
   const blocked = suspended(user);
   if (blocked) return blocked;
+  const rl = await rateLimit(`profile:${user.id}`, 20, 10 * 60_000);
+  if (!rl.ok) return tooMany(rl.retryAfterSec);
   const json = await readJson(req);
   if (json instanceof Response) return json;
   const parsed = profileSchema.safeParse(json);
   if (!parsed.success) return Response.json({ error: firstIssue(parsed.error) }, { status: 400, headers: noStore });
   const { displayName, bio } = parsed.data;
-  const checked = await reviewProfile({ names: [displayName], bio });
+  const checked = await reviewProfile({ username: user.username, names: [displayName], bio });
   if (checked.refused) return Response.json({ error: checked.refused, reason: checked.reason }, { status: 400, headers: noStore });
   const db = await getDb();
   await db
     .update(users)
     .set({ displayName, bio: bio ? bio : null })
     .where(eq(users.id, user.id));
-  // What was held before was about the name or bio that's gone now.
-  await closeHolds("user", user.id, "fixed");
-  if (checked.hold && !user.moderator) await sendToModerators(checked.hold, user.id, "user", user.id);
+  await replaceProfileHolds(user.id, user.moderator ? [] : checked.holds);
   return Response.json({ ok: true }, { headers: noStore });
 }
 

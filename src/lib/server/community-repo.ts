@@ -11,7 +11,7 @@ import { automodHolds, comments, flags, media, posts, reportChecks, users, verif
 import { haversineKm, type BBox, type LatLon } from "../geo";
 import { NWS_BONUS, parseNwsRef } from "../nws-match";
 import { parseCheck, UNCONFIRMED_FOR_MS } from "../report-check";
-import { holdRow, openHolds, type Hold } from "./automod";
+import { holdRow, openHolds, quoted, type Hold } from "./automod";
 
 const PAGE = 20;
 
@@ -156,7 +156,8 @@ export async function listPosts(q: FeedQuery, viewerId: string | null, moderator
     viewerVerified: mine.has(r.post.id),
     isOwn: viewerId === r.post.userId,
     hidden: r.post.hidden !== 0,
-    held: held.get(r.post.id),
+    held: held.get(r.post.id)?.reason,
+    heldFor: quoted(held.get(r.post.id)),
     nws: parseNwsRef(r.post.nwsReport),
     check: checkOf(r, now),
   }));
@@ -207,6 +208,8 @@ export async function createPost(input: {
   image: { bytes: Uint8Array; mime: string; width: number | null; height: number | null } | null;
   /** The auto mod isn't sure of it: stored out of everyone else's sight, with a place in the moderators' queue. */
   hold?: Hold | null;
+  /** The same, but it's up while they look. */
+  flag?: Hold | null;
 }) {
   const db = await getDb();
   const now = Date.now();
@@ -241,7 +244,8 @@ export async function createPost(input: {
       createdAt: now,
       hidden: input.hold ? 1 : 0,
     });
-    if (input.hold) await tx.insert(automodHolds).values(holdRow(input.hold, input.userId, "post", id, now));
+    const look = input.hold ?? input.flag;
+    if (look) await tx.insert(automodHolds).values(holdRow(look, input.userId, "post", id, now));
   });
   return id;
 }
@@ -398,16 +402,19 @@ export async function listComments(postId: string, viewerId: string | null): Pro
     },
     isOwn: r.c.userId === viewerId,
     hidden: r.c.hidden !== 0,
-    held: held.get(r.c.id),
+    held: held.get(r.c.id)?.reason,
+    heldFor: quoted(held.get(r.c.id)),
   }));
 }
 
-export async function addComment(postId: string, userId: string, body: string, hold: Hold | null = null) {
+/** `hold`: out of sight until a moderator lets it through. `flag`: up, and they look at it. */
+export async function addComment(postId: string, userId: string, body: string, { hold, flag }: { hold?: Hold | null; flag?: Hold | null } = {}) {
   const db = await getDb();
   const id = randomUUID();
   const now = Date.now();
   const insert = db.insert(comments).values({ id, postId, userId, body, createdAt: now, hidden: hold ? 1 : 0 });
-  await (hold ? db.batch([insert, db.insert(automodHolds).values(holdRow(hold, userId, "comment", id, now))]) : insert);
+  const look = hold ?? flag;
+  await (look ? db.batch([insert, db.insert(automodHolds).values(holdRow(look, userId, "comment", id, now))]) : insert);
   return id;
 }
 

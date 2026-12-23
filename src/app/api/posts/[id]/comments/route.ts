@@ -2,7 +2,7 @@ import { getSessionUser } from "@/lib/auth/session";
 import type { PostedDto } from "@/lib/community";
 import { commentSchema, firstIssue } from "@/lib/community-schemas";
 import { readJson } from "@/lib/server/body";
-import { review } from "@/lib/server/automod";
+import { quoted, review } from "@/lib/server/automod";
 import { addComment, getVisiblePost, listComments } from "@/lib/server/community-repo";
 import { forbidden, sameOrigin, suspended, tooMany, unauthorized } from "@/lib/server/guard";
 import { rateLimit } from "@/lib/server/rate-limit";
@@ -33,6 +33,6 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   if (!parsed.success) return Response.json({ error: firstIssue(parsed.error) }, { status: 400 });
   const checked = await review(user, { type: "comment", body: parsed.data.body });
   if (checked.refused) return Response.json({ error: checked.refused, reason: checked.reason }, { status: 400 });
-  const posted: PostedDto = { id: await addComment(id, user.id, checked.text, checked.hold), held: checked.hold?.reason, danger: checked.danger || undefined };
+  const posted: PostedDto = { id: await addComment(id, user.id, checked.text, checked), held: checked.hold?.reason, found: quoted(checked.hold), danger: checked.danger || undefined };
   return Response.json(posted, { status: 201 });
 }

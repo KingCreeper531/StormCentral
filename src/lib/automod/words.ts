@@ -15,8 +15,10 @@ export const SLUR_STEMS = list("avttre snttbg");
  * Also a name, a car part, a bird or a gap in the clouds: only when said about people (rules.ts has the wording that
  * makes it one).
  */
-export const DOUBLE_MEANING = list("xvxr fcvp puvax pbba genaal qlxr snt wnc ergneq znevpn znlngr geniryb urro furznyr");
-/** Of those, the ones that in the plural are nearly always about people. */
+export const DOUBLE_MEANING = list("xvxr fcvp puvax pbba genaal snt wnc ergneq znevpn znlngr geniryb urro furznyr");
+/** Also what keeps a river out: never about people in a text about water. */
+export const DAM_WORD = rot13("qlxr");
+/** Of the double-meaning ones, those that in the plural are nearly always about people. */
 export const SLUR_PLURALS = list("xvxrf fcvpf ergneqf wncf sntf");
 
 /** What the placeholders in examples.ts stand for. */
@@ -24,6 +26,7 @@ export const EXAMPLE_WORDS: Record<string, string> = {
   n: rot13("avttre"),
   f: rot13("snttbg"),
   F: rot13("SNTTBG"),
+  l: rot13("aytt") + rot13("re"),
   n4: rot13("a") + "1gg" + rot13("re"),
   fzw: rot13("snt") + "\u200b" + rot13("tbg"),
   ncyr: rot13("avtt") + "\u0435" + rot13("e"),

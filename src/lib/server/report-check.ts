@@ -1,6 +1,6 @@
 import "server-only";
 import { and, eq, gt, gte, inArray, isNull, lt, lte, ne, or, sql } from "drizzle-orm";
-import { fingerprint } from "../automod/text";
+import { letThroughPrint } from "../automod/text";
 import { conditionsSchema } from "../community-schemas";
 import { getDb } from "../db/client";
 import { posts, reportChecks, users, verifications } from "../db/schema";
@@ -172,7 +172,7 @@ async function keep(r: Row, found: ReportCheck, mping: string | null) {
     .values({ postId: r.id, ...row })
     .onConflictDoUpdate({ target: reportChecks.postId, set: row, setWhere: ne(reportChecks.level, "fits") });
   if (misfit) {
-    if (before?.level !== "misfit") await sendToModerators({ reason: "misfit", found: null, print: fingerprint(r.body) }, r.userId, "post", r.id);
+    if (before?.level !== "misfit") await sendToModerators({ reason: "misfit", found: null, print: letThroughPrint(r.body) }, r.userId, "post", r.id);
     return;
   }
   if (before?.level === "misfit") await closeHolds("post", r.id, "fixed", "misfit");

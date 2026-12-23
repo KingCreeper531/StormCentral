@@ -197,6 +197,8 @@ export interface PostDto {
   hidden: boolean;
   /** Only for the author: why the auto mod keeps it out of sight until a moderator has looked. */
   held?: ModReason;
+  /** The words it was held for. */
+  heldFor?: string;
   /** The NWS Local Storm Report that confirmed it (lib/nws-match), when one did. */
   nws: NwsReportRef | null;
   /** Whether it fits the radar and the rest (lib/report-check). Missing: nothing to say. */
@@ -213,6 +215,7 @@ export interface CommentDto {
   hidden: boolean;
   /** As on a report. */
   held?: ModReason;
+  heldFor?: string;
 }
 
 /** What POST /api/posts and …/comments answer: it was stored, and what became of it. */
@@ -220,8 +223,10 @@ export interface PostedDto {
   id: string;
   /** Out of sight until a moderator lets it through, and why. */
   held?: ModReason;
+  /** The words it was held for. */
+  found?: string;
   /** Taken out of the text before it went up. */
-  removed?: "contact" | "address";
+  removed?: ("contact" | "address" | "link")[];
   /** The writer, or someone with them, may be in danger. */
   danger?: true;
 }

@@ -22,9 +22,22 @@ describe("reports", () => {
   });
 
   it("lets a chaser say Hail again and again as they drive", () => {
-    const past = [10, 20, 30, 40].map((m) => report("Hail", m, { lat: 35 + m / 100 }));
+    const past = [10, 20, 30, 40, 50, 55].map((m) => report("Hail", m, { lat: 35 + m / 100 }));
     expect(judgeHistory(report("Hail"), past, false)).toBeNull();
-    expect(judgeHistory(report("Hail"), [...past, report("Hail", 50)], false)).toMatchObject({ action: "hold" });
+    const parked = [10, 20, 30, 40, 50].map((m) => report("Hail", m));
+    expect(judgeHistory(report("Hail"), parked.slice(1), false)).toBeNull();
+    expect(judgeHistory(report("Hail"), parked, false)).toMatchObject({ action: "hold" });
+  });
+
+  it("lets a tornado be reported in the same words from every place it reaches", () => {
+    const at = (lat: number, lon: number, minAgo = 0) => report("Tornado on the ground", minAgo, { category: "tornado", lat, lon });
+    const past = [at(35.25, -97.6, 12), at(35.3, -97.52, 6)];
+    expect(judgeHistory(at(35.33, -97.49), past, false)).toBeNull();
+    // Even from one spot it stays up: the moderators look at it afterwards.
+    expect(judgeHistory(at(35.25, -97.6), [at(35.25, -97.6, 12), at(35.255, -97.6, 6)], false)).toMatchObject({ action: "flag", reason: "repeat" });
+    // A text that reports nothing in particular doesn't get around it by moving.
+    const ad = (lat: number, minAgo: number) => report("Come see my storm prints", minAgo, { category: "observation", lat });
+    expect(judgeHistory(ad(35.5, 0), [ad(35.2, 20), ad(35.3, 10)], false)).toMatchObject({ action: "hold", reason: "repeat" });
   });
 
   it("looks harder at an account made today", () => {

@@ -5,7 +5,7 @@ import { createSession, isReservedUsername } from "@/lib/auth/session";
 import { firstIssue, registerSchema } from "@/lib/community-schemas";
 import { getDb } from "@/lib/db/client";
 import { users } from "@/lib/db/schema";
-import { reviewProfile, sendToModerators } from "@/lib/server/automod";
+import { replaceProfileHolds, reviewProfile } from "@/lib/server/automod";
 import { readJson } from "@/lib/server/body";
 import { forbidden, sameOrigin, tooMany } from "@/lib/server/guard";
 import { clientIp, rateLimit } from "@/lib/server/rate-limit";
@@ -52,7 +52,7 @@ export async function POST(req: Request) {
     if (!/unique/i.test(`${err} ${(err as { cause?: unknown })?.cause}`)) throw err;
     return Response.json({ error: "That username or email is already registered" }, { status: 409 });
   }
-  if (checked.hold) await sendToModerators(checked.hold, id, "user", id);
+  if (checked.holds.length) await replaceProfileHolds(id, checked.holds);
   await createSession(id);
   return Response.json({ user: { id, username, displayName: displayName || username } }, { status: 201 });
 }

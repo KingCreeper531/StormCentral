@@ -118,7 +118,7 @@ export const comments = sqliteTable(
     createdAt: integer("created_at").notNull(),
     hidden: integer("hidden").notNull().default(0),
   },
-  (t) => [index("comments_post_idx").on(t.postId, t.createdAt)],
+  (t) => [index("comments_post_idx").on(t.postId, t.createdAt), index("comments_user_idx").on(t.userId, t.createdAt)],
 );
 
 /** One person blocking another: neither sees the other's reports or comments, and they can't interact. */
@@ -165,7 +165,7 @@ export const flags = sqliteTable(
 /**
  * What the auto mod (server/automod) and the info checker (server/report-check) passed on to the moderators: a report
  * or comment waiting out of sight, or an account whose name or bio needs a look. One row per thing and reason. A `kept`
- * row remembers what a moderator let through, by `print` (automod/text fingerprint), so the same text isn't held again.
+ * row remembers what a moderator let through, by `print` (automod/text letThroughPrint), so the same text isn't held again.
  */
 export const automodHolds = sqliteTable(
   "automod_holds",
@@ -387,6 +387,7 @@ CREATE TABLE IF NOT EXISTS comments (
   hidden INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS comments_post_idx ON comments(post_id, created_at);
+CREATE INDEX IF NOT EXISTS comments_user_idx ON comments(user_id, created_at);
 CREATE TABLE IF NOT EXISTS blocks (
   blocker_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   blocked_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,

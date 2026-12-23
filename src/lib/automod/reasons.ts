@@ -2,6 +2,10 @@
  * What the auto mod can say about a text, and the words for it. Small and free of the word lists, so pages may load
  * it; the rules themselves (rules.ts) stay on the server.
  */
+import type { Category } from "../community";
+
+/** Reports people act on: never refused for their words, and hidden only when it must be. */
+export const HAZARDS: ReadonlySet<string> = new Set<Category>(["tornado", "hail", "flooding", "wind", "lightning", "snow", "rain"]);
 
 /** "misfit" comes from the info checker (lib/report-check): a report that doesn't fit the radar. */
 export const MOD_REASONS = ["spam", "link", "slur", "threat", "sexual", "contact", "address", "insult", "repeat", "flood", "misfit"] as const;
