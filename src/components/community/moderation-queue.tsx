@@ -4,25 +4,31 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, EyeOff, Loader2, ShieldX, UserX } from "lucide-react";
 import Link from "next/link";
 import { getJson } from "@/lib/api/http";
-import { FLAG_REASONS, SUSPENSION_DAYS, suspensionText, type ModerationAction, type QueueItemDto } from "@/lib/community";
+import { FLAG_REASONS, SUSPENSION_DAYS, suspensionText, type ModerationAction, type ModerationDto, type QueueItemDto } from "@/lib/community";
 import { useT } from "@/lib/i18n/use-t";
 import { timeAgo } from "@/lib/time";
 import { useNow } from "@/hooks/use-now";
 import { Button } from "../ui/button";
 import { EmptyState, ErrorNote, Skeleton } from "../ui/misc";
 import { Avatar } from "../ui/misc";
+import { Section } from "../ui/section";
 import { errorText, sendJson } from "./moderation";
 
 /** "Weather report", not "Report": that key is the verb (Reportar). */
 const KIND = { post: "Weather report", comment: "Comment", user: "Account" } as const;
 
-function QueueItem({ item, now }: { item: QueueItemDto; now: number }) {
-  const t = useT();
+/** Do something as a moderator, and look at everything it changes again. */
+function useModerate() {
   const qc = useQueryClient();
-  const act = useMutation({
+  return useMutation({
     mutationFn: (a: ModerationAction) => sendJson("/api/moderation", "POST", a),
     onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: ["moderation"] }), qc.invalidateQueries({ queryKey: ["posts"] })]),
   });
+}
+
+function QueueItem({ item, now }: { item: QueueItemDto; now: number }) {
+  const t = useT();
+  const act = useModerate();
   const a = item.author!;
   const reasons = Object.entries(
     item.flags.reduce<Record<string, number>>((acc, f) => ((acc[f.reason] = (acc[f.reason] ?? 0) + 1), acc), {}),
@@ -150,15 +156,59 @@ function QueueItem({ item, now }: { item: QueueItemDto; now: number }) {
   );
 }
 
+const useModeration = () =>
+  useQuery({
+    queryKey: ["moderation"],
+    queryFn: ({ signal }) => getJson<ModerationDto>("/api/moderation", { signal }),
+    refetchInterval: 60_000,
+  });
+
+/** Accounts suspended now, each with a way back. Suspending one closes its reports, so it isn't in the queue any more. */
+export function SuspendedAccounts() {
+  const t = useT();
+  const accounts = useModeration().data?.suspended;
+  const lift = useModerate();
+  if (!accounts?.length) return null;
+  return (
+    <Section title={t("Suspended accounts")} subtitle={t("Their reports and comments are hidden while suspended.")}>
+      <ul className="divide-y divide-line">
+        {accounts.map((a) => (
+          <li key={a.username} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5">
+            <Avatar name={a.displayName} hue={a.avatarHue} src={a.avatarUrl} size={32} />
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm">
+                <Link href={`/u/${a.username}`} className="font-semibold text-ink hover:underline">
+                  {a.displayName}
+                </Link>{" "}
+                <span className="text-ink-2">@{a.username}</span>
+              </p>
+              <p className="note">{suspensionText(a.suspendedUntil, t)}</p>
+            </div>
+            <Button
+              size="sm"
+              aria-label={t("Lift the suspension of {name}", { name: a.displayName })}
+              disabled={lift.isPending}
+              onClick={() => lift.mutate({ action: "unsuspend", username: a.username })}
+            >
+              {t("Lift suspension")}
+            </Button>
+          </li>
+        ))}
+      </ul>
+      {lift.error && (
+        <p role="alert" className="mt-2 text-[0.84375rem] text-nogo">
+          {errorText(t, lift.error.message)}
+        </p>
+      )}
+    </Section>
+  );
+}
+
 /** Everything with open reports, oldest first, with the actions a moderator can take. */
 export function ModerationQueue() {
   const t = useT();
   const now = useNow(60_000);
-  const queue = useQuery({
-    queryKey: ["moderation"],
-    queryFn: ({ signal }) => getJson<{ items: QueueItemDto[] }>("/api/moderation", { signal }).then((r) => r.items),
-    refetchInterval: 60_000,
-  });
+  const queue = useModeration();
   if (queue.isLoading)
     return (
       <div className="page-section space-y-3" aria-busy="true">
@@ -172,7 +222,7 @@ export function ModerationQueue() {
         <ErrorNote error={queue.error} what="the moderation queue" />
       </div>
     );
-  const items = queue.data ?? [];
+  const items = queue.data?.items ?? [];
   if (!items.length)
     return (
       <div className="page-section">

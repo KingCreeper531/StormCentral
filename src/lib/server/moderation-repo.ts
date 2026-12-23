@@ -1,6 +1,6 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import { and, asc, countDistinct, desc, eq, inArray, or } from "drizzle-orm";
+import { and, asc, countDistinct, desc, eq, gt, inArray, or } from "drizzle-orm";
 import {
   AUTO_HIDE_FLAGS,
   avatarUrl,
@@ -9,6 +9,7 @@ import {
   type FlagReason,
   type FlagTarget,
   type QueueItemDto,
+  type SuspendedDto,
 } from "../community";
 import { getDb } from "../db/client";
 import { blocks, comments, flags, posts, users } from "../db/schema";
@@ -245,6 +246,18 @@ export async function suspendUser(userId: string, days: number) {
   await db.update(users).set({ suspendedUntil: until }).where(eq(users.id, userId));
   await closeFlags("user", userId, "actioned");
   return until;
+}
+
+/** Accounts suspended right now: the ones that end soonest first, permanent ones last. */
+export async function suspendedAccounts(now = Date.now()): Promise<SuspendedDto[]> {
+  const db = await getDb();
+  const rows = await db
+    .select({ username: users.username, displayName: users.displayName, avatarHue: users.avatarHue, avatarMediaId: users.avatarMediaId, suspendedUntil: users.suspendedUntil })
+    .from(users)
+    .where(gt(users.suspendedUntil, now))
+    .orderBy(asc(users.suspendedUntil), asc(users.username))
+    .limit(500);
+  return rows.map(({ avatarMediaId, suspendedUntil, ...r }) => ({ ...r, suspendedUntil: suspendedUntil!, avatarUrl: avatarUrl(avatarMediaId) }));
 }
 
 export async function unsuspendUser(userId: string) {

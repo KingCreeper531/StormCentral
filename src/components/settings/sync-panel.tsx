@@ -116,7 +116,7 @@ export function SyncPanel() {
             onClick={async () => {
               try {
                 await forgetRemote();
-                setNote(t("Removed the settings kept on your account. Each device keeps its own."));
+                setNote(t("Removed the settings kept on your account. A device that still syncs will put them back: turn sync off there too."));
               } catch (err) {
                 setNote((err as Error).message);
               }

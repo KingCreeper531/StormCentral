@@ -105,7 +105,11 @@ describe("suspensions", () => {
     await m.suspendUser(DANA, 0);
     expect((await m.moderationQueue()).some((i) => i.type === "user" && i.id === DANA)).toBe(false);
 
+    // Out of the queue, but still where a moderator can lift it.
+    expect((await m.suspendedAccounts()).map((a) => a.username)).toEqual(["carl", "dana"]);
+
     await m.unsuspendUser(CARL);
+    expect((await m.suspendedAccounts()).map((a) => a.username)).toEqual(["dana"]);
     expect(await feedIds(ALICE)).toContain(p);
     expect((await c.getProfile("carl"))?.suspendedUntil).toBeNull();
   });

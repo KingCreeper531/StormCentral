@@ -247,11 +247,7 @@ export const SETTINGS: Record<string, string> = {
   "Stop sharing after": "Dejar de compartir después de",
   "{n} hour": "{n} hora",
   "Sharing until {time}.": "Compartiendo hasta las {time}.",
-  "Location permission is off. Allow it for Storm Central to share your position.":
-    "El permiso de ubicación está desactivado. Permítelo para que Storm Central pueda compartir tu ubicación.",
-  "Couldn't send your position. Retrying with the next fix.": "No se pudo enviar tu ubicación. Se reintentará con la próxima lectura del GPS.",
   "Live: last sent {ago}.": "En vivo: último envío {ago}.",
-  "Waiting for a GPS fix.": "Esperando la señal del GPS.",
   "To see other chasers, turn on Storm chasers in the radar's layers.": "Para ver a otros cazadores, activa Cazadores de tormentas en las capas del radar.",
   "Turn on now": "Activar ahora",
 
@@ -271,10 +267,18 @@ export const SETTINGS: Record<string, string> = {
   "Syncs units, theme and language, radar and map style settings, map presets, color tables, the Professional workspace, saved places and custom alerts, themes and plugins, custom layers from links, and broadcast graphics. Your location, the notifications switch, files you loaded, the broadcast logo and chaser sharing stay on each device.":
     "Sincroniza unidades, tema e idioma, los ajustes del radar y del estilo del mapa, los ajustes predefinidos del mapa, las tablas de colores, el espacio de trabajo Profesional, los lugares guardados y las alertas personalizadas, temas y complementos, las capas propias desde enlaces y los gráficos de transmisión. Tu ubicación, el interruptor de notificaciones, los archivos que cargaste, el logotipo de transmisión y compartir como cazador se quedan en cada dispositivo.",
   "Remove the settings kept on your account": "Quitar los ajustes guardados en tu cuenta",
-  "Removed the settings kept on your account. Each device keeps its own.": "Se quitaron los ajustes guardados en tu cuenta. Cada dispositivo conserva los suyos.",
   "No plugins yet. Add one below.": "Aún no hay plugins. Añade uno abajo.",
   "Made for Storm Central. Add a plugin, then choose what it shows.": "Hechos para Storm Central. Añade un plugin y elige lo que muestra.",
   "Boot into Broadcast mode": "Iniciar en modo transmisión",
   "Opens Broadcast mode whenever the app starts on this device, for a screen that's always on air. Leaving Broadcast mode still opens the radar.": "Abre el modo transmisión cada vez que la app se inicia en este dispositivo, para una pantalla siempre al aire. Al salir del modo transmisión se abre el radar.",
   "Open Broadcast mode": "Abrir el modo transmisión",
+  "Not sharing: location permission is off. Allow it for Storm Central to share your position.":
+    "No se comparte: el permiso de ubicación está desactivado. Permítelo para Storm Central para compartir tu posición.",
+  "Not sharing: your position is too vague. It needs GPS, or a clearer view of the sky.":
+    "No se comparte: tu posición es demasiado imprecisa. Hace falta GPS o una vista más despejada del cielo.",
+  "Not sharing: couldn't send your position. Trying again.": "No se comparte: no se pudo enviar tu posición. Se intenta de nuevo.",
+  "Not sharing yet: waiting for a GPS fix.": "Aún no se comparte: esperando la señal GPS.",
+  "Shown while you share your location.": "Se muestra mientras compartes tu ubicación.",
+  "Removed the settings kept on your account. A device that still syncs will put them back: turn sync off there too.":
+    "Se quitaron los ajustes guardados en tu cuenta. Un dispositivo que siga sincronizando los volverá a guardar: desactiva la sincronización allí también.",
 };

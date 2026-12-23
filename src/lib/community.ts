@@ -136,6 +136,21 @@ export interface BlockedUserDto {
   blockedAt: number;
 }
 
+/** A suspended account, for the moderators to see and lift. */
+export interface SuspendedDto {
+  username: string;
+  displayName: string;
+  avatarHue: number;
+  avatarUrl: string | null;
+  suspendedUntil: number;
+}
+
+/** GET /api/moderation: what's waiting for review, and who is suspended now. */
+export interface ModerationDto {
+  items: QueueItemDto[];
+  suspended: SuspendedDto[];
+}
+
 /** One flagged item in the moderation queue, with every open flag against it. */
 export interface QueueItemDto {
   type: FlagTarget;

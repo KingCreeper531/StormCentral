@@ -292,4 +292,8 @@ export const COMMUNITY: Record<string, string> = {
   "Only the site's own moderators can give or take away that role": "Solo los moderadores propios del sitio pueden dar o quitar ese rol",
   "You can't change your own roles": "No puedes cambiar tus propios roles",
   "WarnGen is for spotters a moderator has given the WarnGen role. Ask a moderator if you'd like it.": "WarnGen es para observadores a los que un moderador ha dado el rol de WarnGen. Pídeselo a un moderador si lo quieres.",
+  "Too many tries from this connection. Try again in {n} min.": "Demasiados intentos desde esta conexión. Inténtalo de nuevo en {n} min.",
+  "Suspended accounts": "Cuentas suspendidas",
+  "Their reports and comments are hidden while suspended.": "Sus reportes y comentarios están ocultos mientras dure la suspensión.",
+  "Lift the suspension of {name}": "Levantar la suspensión de {name}",
 };
