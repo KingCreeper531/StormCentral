@@ -412,4 +412,12 @@ export const PRO: Record<string, string> = {
   "County lines": "Límites de condados",
   "Built on a {w} square around the spot, every {d} across and {dz} up, to {h}. Between tilts, values are blended by height.":
     "Construidas en un cuadrado de {w} alrededor del punto, cada {d} en horizontal y {dz} en vertical, hasta {h}. Entre elevaciones, los valores se mezclan según la altura.",
+  "Skew-T log-P diagram": "Diagrama Skew-T log-P",
+  "This panel stopped working. Try again, or pick another product.": "Este panel dejó de funcionar. Vuelve a intentarlo o elige otro producto.",
+  "At most {n} frames in this layout, on this device": "Como máximo {n} cuadros con esta distribución y en este dispositivo",
+  "Warnings are off in the panels here. Picking a kind turns them back on.": "Los avisos están desactivados en los paneles. Al elegir un tipo se vuelven a activar.",
+  "The same in every panel and on the radar map.": "Igual en todos los paneles y en el mapa del radar.",
+  "Click a storm in a panel, step the loop a few frames and click it again.": "Haz clic en una tormenta en un panel, avanza unos cuadros del bucle y vuelve a hacer clic en ella.",
+  "Click a warning in a panel to use its motion.": "Haz clic en un aviso en un panel para usar su movimiento.",
+  "Until then the automatic one stays.": "Hasta entonces sigue el automático.",
 };

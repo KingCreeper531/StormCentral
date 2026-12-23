@@ -1,5 +1,6 @@
 /** Map view and map layers (src/components/map/**). */
 export const MAP: Record<string, string> = {
+  Map: "Mapa",
   "The map needs WebGL 2, which isn't available on this device. Forecasts and warnings still work.":
     "El mapa necesita WebGL 2, que no está disponible en este dispositivo. Los pronósticos y los avisos siguen funcionando.",
 

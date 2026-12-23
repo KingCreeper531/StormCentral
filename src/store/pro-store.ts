@@ -31,7 +31,7 @@ export interface PaneConfig {
   cells: boolean;
   /** Cloud-free satellite pictures of the ground in place of the plain basemap. */
   satelliteMap: boolean;
-  /** Range rings around the panel's radar site (spacing and spokes follow the radar map's settings). */
+  /** Range rings around the panel's radar site (their spacing and bearing lines are the radar map's, settable here too). */
   rings: boolean;
   /** Decoded radar: each gate's highest value over the loop (lib/pro/nexrad/trail.ts). */
   trail: boolean;

@@ -155,7 +155,10 @@ export function meanCellMotion(cells: readonly { lat: number; lon: number; motio
   return { towardDeg: (toDeg(Math.atan2(u, v)) + 360) % 360, speedKt: Math.hypot(u, v) / count, count };
 }
 
-/** The motion an SRV panel uses, from its setting and what's available; null when there's none. */
+/**
+ * The motion an SRV panel uses, from its setting and what's available; null when there's none. A source that has none
+ * yet (no vector drawn, no warning selected) leaves the panel on the automatic one until it does.
+ */
 export function resolveSrvMotion(
   setting: SrvMotionSetting,
   have: { cells?: { towardDeg: number; speedKt: number } | null; vector?: Pick<Motion, "headingDeg" | "speedKt"> | null; warning?: { towardDeg: number; speedKt: number } | null },
@@ -166,6 +169,6 @@ export function resolveSrvMotion(
     const m = have[source];
     return m ? { ...m, source } : null;
   };
-  if (setting.source !== "auto") return pick(setting.source);
-  return pick("cells") ?? pick("vector") ?? pick("warning");
+  const chosen = setting.source === "auto" ? null : pick(setting.source);
+  return chosen ?? pick("cells") ?? pick("vector") ?? pick("warning");
 }

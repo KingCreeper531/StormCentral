@@ -7,7 +7,8 @@ import { isProProductId, PRO_PRODUCT_IDS, PRO_PRODUCTS, productUsable, satellite
 import { fillTileUrl, pixelAt, tileBbox, tileZoom, valueFromColor, wrapLon } from "./sample";
 import { DEFAULT_PRO_SERVER, PRO_SERVER, proServerFrom } from "./server";
 import { arrivals, minutesUntil, motionFrom, stormMotion, toaFan } from "./storm-tools";
-import { frameAt, syncTime } from "./sync";
+import { loopLength } from "./loop-length";
+import { createProSync, frameAt, setTimeline, syncTime } from "./sync";
 
 describe("sync clock", () => {
   it("shows each pane the newest frame at or before the clock", () => {
@@ -17,6 +18,37 @@ describe("sync clock", () => {
     expect(frameAt(times, 50)).toBe(0);
     expect(frameAt([], 50)).toBe(-1);
     expect(syncTime({ timeline: times, index: 5 })).toBe(300);
+  });
+
+  it("keeps the moment on screen when the loop's times change, and rests when they don't", () => {
+    const sync = createProSync();
+    let changes = 0;
+    sync.subscribe(() => changes++);
+    setTimeline(sync, [100, 200, 300]);
+    expect(sync.getState()).toMatchObject({ timeline: [100, 200, 300], index: 2 });
+    sync.setState({ index: 1 });
+    changes = 0;
+    // The same times in a new list: a satellite panel on its own makes one each time it answers.
+    setTimeline(sync, [100, 200, 300]);
+    expect(changes).toBe(0);
+    setTimeline(sync, [200, 300, 400]);
+    expect(sync.getState()).toMatchObject({ timeline: [200, 300, 400], index: 0 });
+    setTimeline(sync, [500, 600]);
+    expect(sync.getState().index).toBe(1);
+    setTimeline(sync, []);
+    expect(sync.getState()).toMatchObject({ timeline: [], index: 0 });
+  });
+});
+
+describe("loop length", () => {
+  it("offers what the device and the layout can play", () => {
+    expect(loopLength(20, "2x2", 20)).toEqual({ count: 20, choices: [6, 8, 10, 12, 16, 20] });
+    expect(loopLength(20, "3x3", 20)).toEqual({ count: 8, choices: [6, 8] });
+    expect(loopLength(20, "1x2", 6)).toEqual({ count: 6, choices: [6] });
+    expect(loopLength(10, "1x1", 20).count).toBe(10);
+    // A length saved by an older version that isn't offered now.
+    expect(loopLength(14, "1x1", 20).count).toBe(12);
+    expect(loopLength(4, "1x1", 20).count).toBe(6);
   });
 });
 

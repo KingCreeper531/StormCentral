@@ -20,11 +20,14 @@ const NONE: WeatherAlert[] = [];
  * `all` is ordered hazards first, so storm-based warnings paint on top.
  * `warnings` are the storm-based ones still in effect; `warningsFailed` says
  * they couldn't be loaded (or are old), so an empty list proves nothing.
+ * `shown` says whether the caller draws them at all, when that isn't the
+ * radar page's own switch (Professional mode's panels have theirs).
  */
-export function useMapAlerts() {
-  const { showWarnings, alertKinds, intlAlerts, showSpotter } = useAppStore(
+export function useMapAlerts(shown?: boolean) {
+  const { showWarnings: onRadar, alertKinds, intlAlerts, showSpotter } = useAppStore(
     useShallow((s) => ({ showWarnings: s.radar.showWarnings, alertKinds: s.radar.alertKinds, intlAlerts: s.radar.intlAlerts, showSpotter: s.radar.showSpotterWarnings })),
   );
+  const showWarnings = shown ?? onRadar;
   // Looking back at the radar archive: the warnings in effect then, and nothing else.
   const archiveAt = useAppStore((s) => s.archiveAt);
   const archived = useArchivedAlerts(archiveAt);
