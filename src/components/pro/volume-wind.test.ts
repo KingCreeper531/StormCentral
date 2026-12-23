@@ -61,6 +61,8 @@ describe("what the 3D panel says about the wind", () => {
     expect(words).toMatch(/Both see it from .* up/);
     expect(words).toMatch(/Motion Moving ENE at \d/);
     expect(words).toContain("a tornado doesn't");
+    // Shells farther out can be stronger than what's said.
+    expect(words).toMatch(/strongest within .* of the spot/);
     // Weak air has no number.
     expect(words).toContain("Sinking air under 5 m/s");
     expect(words).not.toMatch(/at least|maximum|27/i);
@@ -69,7 +71,7 @@ describe("what the 3D panel says about the wind", () => {
   it("gives no rising or sinking air where a radar is too far for it", () => {
     const words = panel({ ...ready, coarse: true, radars: [ready.radars[0]!, { ...ready.radars[1]!, km: 140 }], wind: { ...wind, up: null, rising: null, sinking: null } });
     expect(words).toContain("Can't be told: KEOX is over");
-    expect(words).not.toContain("roughly");
+    expect(words).not.toMatch(/roughly|strongest/);
     expect(words).not.toContain("Rising and sinking air from");
   });
 });

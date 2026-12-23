@@ -436,6 +436,7 @@ export const PRO: Record<string, string> = {
   "under 5 m/s": "menos de 5 m/s",
   "Worked out, not measured; the strongest part is usually stronger.": "Calculado, no medido; la parte más fuerte suele ser más fuerte.",
   "Can't be told: {site} is over {km} away. The wind across is coarse too.": "No se puede saber: {site} está a más de {km}. El viento horizontal también es aproximado.",
+  "The speeds are the strongest within {km} of the spot.": "Las velocidades son las más fuertes a menos de {km} del punto.",
   "Nothing smaller than about {km} shows, so a tornado doesn't. Stripes mark what was worked out.":
     "No se ve nada de menos de unos {km}, así que un tornado tampoco. Las rayas marcan lo que se calculó.",
   "Arrows at": "Flechas a",

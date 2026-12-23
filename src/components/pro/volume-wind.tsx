@@ -12,7 +12,7 @@ import { formatHeight } from "@/lib/pro/volume3d";
 import type { StormMotion } from "@/lib/pro/wind/motion";
 import { COARSE_KM, FULL_KM, type NoWind } from "@/lib/pro/wind/radars";
 import type { Strongest } from "@/lib/pro/wind/storm-wind";
-import { ARROW_DARK, ARROW_KM, ARROW_LIGHT, ARROW_MS, arrowHeight, arrowMesh, RISING, roughly, SINKING, TURNING } from "@/lib/pro/wind/wind-look";
+import { ARROW_DARK, ARROW_KM, ARROW_LIGHT, ARROW_MS, arrowHeight, arrowMesh, RISING, roughly, SINKING, STORM_KM, TURNING } from "@/lib/pro/wind/wind-look";
 import type { Volume3dSettings } from "@/store/pro-store";
 import { Toggle } from "../ui/misc";
 import { Segmented } from "../ui/segmented";
@@ -151,6 +151,7 @@ export function VolumeWind({ wind, settings, ground, at, onChange }: { wind: Sto
               </>
             )}
           </dl>
+          {!wind.coarse && <p className="label">{t("The speeds are the strongest within {km} of the spot.", { km: fmt.distanceKm(STORM_KM) })}</p>}
           <p className="label">{t("Nothing smaller than about {km} shows, so a tornado doesn't. Stripes mark what was worked out.", { km: fmt.distanceKm(4) })}</p>
           <label className="block">
             <span className="flex items-baseline justify-between">

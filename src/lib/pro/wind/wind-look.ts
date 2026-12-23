@@ -12,6 +12,8 @@ import type { StormWind } from "./storm-wind";
 const ACROSS = 41;
 const RISE_KM = 0.5;
 export const WIND_HALF_KM = 20;
+/** The storm is what's within this many km of the middle: its strongest rising and sinking air are looked for there. */
+export const STORM_KM = 10;
 
 /** Striped, unlike anything a radar measured. Each kind has its own colour and its own way for the stripes to run (stripes per km east, north and up). */
 export const RISING: { color: Rgb; stripes: [number, number, number] } = { color: [1, 0.76, 0.2], stripes: [0.3, 0.3, 0.45] };

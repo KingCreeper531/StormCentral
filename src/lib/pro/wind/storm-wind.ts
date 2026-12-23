@@ -10,6 +10,7 @@ import { holdGrid, meshBuffers, shellOf, type Mesh } from "../isosurface";
 import type { KeepingReply, KeptVolume } from "../keeping-worker";
 import type { Sweep } from "../nexrad/sweep";
 import { ACROSS, HALF_KM, LEVELS, measuredWinds, NODES, RISE_KM, seenBy, seenByBoth, solveWind, STEP_KM, together, type WindFrame } from "./solve";
+import { STORM_KM } from "./wind-look";
 
 export interface WindRequest {
   frame: WindFrame;
@@ -53,8 +54,6 @@ export interface WindShells {
 
 /** Rotation is shown from this on (1/s): what's called a mesocyclone. */
 export const ROTATION = 0.01;
-/** The storm is what's within this many km of the grid's middle. */
-const STORM_KM = 10;
 /** At least so much of it, from 1 to 8 km up, has to be seen by both radars. */
 const ENOUGH_SEEN = 0.1;
 
