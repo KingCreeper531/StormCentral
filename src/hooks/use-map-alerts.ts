@@ -3,10 +3,11 @@
 import { useMemo } from "react";
 import { useShallow } from "zustand/react/shallow";
 import type { WeatherAlert } from "@/lib/api/types";
-import { alertsUnknown, inEffect, visibleHazards } from "@/lib/alerts";
+import { alertsUnknown, hazardsIncomplete, inEffect, visibleHazards } from "@/lib/alerts";
 import { useAppStore } from "@/store/app-store";
 import { spotterAlert } from "@/lib/warngen/alerts";
 import { useArchivedAlerts, useHazards, useNationalAlerts, useSpotterWarnings } from "./queries";
+import { useLasting } from "./use-lasting";
 import { useNow } from "./use-now";
 
 const NONE: WeatherAlert[] = [];
@@ -39,8 +40,9 @@ export function useMapAlerts() {
     () => (hazardsOn ? visibleHazards(inEffect(hazardsQ.data?.alerts ?? NONE, now), warnings, alertKinds, intlAlerts) : NONE),
     [hazardsQ.data, warnings, now, hazardsOn, alertKinds, intlAlerts],
   );
-  // A source that failed but still shows its last polygons (`kept`) isn't missing anything yet.
-  const hazardsFailed = hazardsOn && (alertsUnknown(hazardsQ, liveNow) || (hazardsQ.data?.failed ?? []).some((s) => !hazardsQ.data?.kept?.[s]));
+  // The first load usually takes a few seconds: only a longer one is worth a word.
+  const slowStart = useLasting(hazardsOn && hazardsQ.waiting, 8_000);
+  const hazardsFailed = hazardsOn && (slowStart || hazardsIncomplete(hazardsQ, liveNow));
   const spotterQ = useSpotterWarnings(showSpotter && archiveAt == null);
   const spotter = useMemo(
     () => (showSpotter && archiveAt == null ? (spotterQ.data?.warnings ?? []).filter((w) => w.status === "active").map((w) => spotterAlert(w)) : []),
