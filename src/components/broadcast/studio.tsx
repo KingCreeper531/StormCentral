@@ -100,9 +100,12 @@ export function AirStudio({ asleep = false, children }: { /** Nobody sees the ma
   const out = useRef(0);
   const presenter = usePresenter();
   const airStatus = useLiveDrawingPublisher(presenter);
+  const mirrors = useMirrors();
+  // Fading from scan to scan draws the map many times a second. Viewers see it in their window; the small one beside the controls only changes over, so two maps cost little more than one.
+  const options = mirrors ? { ...data.loopOptions, crossfade: false } : data.loopOptions;
   const value = useMemo<Studio>(() => ({ data, map, setMap, overlay, out, exporting, setExporting, presenter, airStatus }), [data, map, exporting, presenter, airStatus]);
   return (
-    <LoopProvider options={data.loopOptions}>
+    <LoopProvider options={options}>
       <Ctx.Provider value={value}>
         <LoopSession exporting={exporting} asleep={asleep} />
         {children}

@@ -23,6 +23,9 @@ function Loading() {
 
 const ProfessionalWorkspace = dynamic(() => import("../pro/professional-workspace").then((m) => m.ProfessionalWorkspace), { ssr: false, loading: Loading });
 
+/** Narrower than this, the toolbars of the workspace leave its panels no room. In the preview they're drawn smaller instead, as they are in the picture's window. */
+const PANELS_WIDTH = 1400;
+
 const NO_SCANS: PanelLoop = { playing: true, newest: null };
 
 /**
@@ -34,11 +37,14 @@ const NO_SCANS: PanelLoop = { playing: true, newest: null };
  * map's, so they wait for the way back.
  */
 export function AirPanels({
+  preview = false,
   clearance = 0,
   below = 0,
   onNewest,
   elsewhere,
 }: {
+  /** The controls' small picture. */
+  preview?: boolean;
   /** Kept free along the top, for a control bar. */
   clearance?: number;
   /** Covered by buttons at the foot. */
@@ -59,6 +65,7 @@ export function AirPanels({
   const place = useMemo(() => ({ lat: loc.lat, lon: loc.lon, name }), [loc.lat, loc.lon, name]);
   const { lead, warnings, state, layout, format } = useAir({ map: null, loop: null, panels, family: "reflectivity", place, openingZoom: 6, scene: null, timeZone, dark: true, size });
   const insets = overlayInsets((layout?.taken ?? []).map((b) => ({ top: b.y * format.k, height: b.h * format.k })), size.height);
+  const shrink = preview && size.width > 0 ? Math.min(1, size.width / PANELS_WIDTH) : 1;
   // For the controls; there's no map to mark.
   useEffect(() => {
     useAirShared.setState({ lead, warnings, state });
@@ -80,7 +87,9 @@ export function AirPanels({
             <p className="text-[15px] font-semibold text-ink-2">{t("The panels are in the picture's window. Change them there.")}</p>
           </div>
         ) : (
-          <ProfessionalWorkspace onLoop={heard} />
+          <div className="origin-top-left" style={{ width: `${100 / shrink}%`, height: `${100 / shrink}%`, transform: shrink < 1 ? `scale(${shrink})` : undefined }}>
+            <ProfessionalWorkspace onLoop={heard} />
+          </div>
         )}
       </div>
       <AirPicture layout={layout} sizeRef={sizeRef} />

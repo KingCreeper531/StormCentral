@@ -148,7 +148,7 @@ function Desk({ covered, shown, onShow }: { covered: boolean; shown: Shown; onSh
                 {setup && <Caption title={shown === "now" && format === "tall" ? t("Vertical, right now") : t("Wide")} note={shown === "now" ? undefined : t("1920 x 1080, for YouTube, Twitch and TV")} />}
                 <div className="relative grid aspect-video place-items-center overflow-hidden rounded-[var(--radius-control)] bg-surface-3">
                   <div className="relative overflow-hidden bg-canvas" style={tallShare >= 1 ? { width: "100%", height: `${100 / tallShare}%` } : { height: "100%", width: `${100 * tallShare}%` }}>
-                    {studio ? <AirMap preview tours={!there} /> : <AirPanels elsewhere={there || covered ? { newest: news?.newest ?? null } : undefined} />}
+                    {studio ? <AirMap preview tours={!there} /> : <AirPanels preview elsewhere={there || covered ? { newest: news?.newest ?? null } : undefined} />}
                   </div>
                   {covered && shown !== "now" && <SamplePicture kind={shown} dark={dark} onPart={openPart} label={t("How the picture looks")} className="absolute inset-0 z-[26]" />}
                 </div>
