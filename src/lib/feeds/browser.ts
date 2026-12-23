@@ -11,7 +11,9 @@ import type { Feed } from "./types";
  * the CDN counts as Fast Origin Transfer (10 GB a month on Hobby), and these
  * are the expensive ones:
  *
- * - /api/hazards: about 2 MB of polygons, refreshed every couple of minutes.
+ * - /api/hazards: about 2 MB of polygons, refreshed every couple of minutes. Except the US map: the server keeps that
+ *   one ready for everybody (feeds/held-shapes.ts), while putting it together takes a browser half a minute or more.
+ *   So it's asked for there first, and the browser does it only when the server can't.
  * - /api/alerts: one CDN entry per location, so nearly every poll ran the
  *   function and carried the full alert text through it.
  * - /api/forecaster-notes and /api/storm-history: per location as well.
@@ -45,6 +47,12 @@ export async function browserFeed<T>(url: string, server: (url: string) => Promi
   const { pathname, searchParams } = new URL(url, "https://localhost");
   const feed = BROWSER_FEEDS.get(pathname.replace(/\/$/, ""));
   if (!feed) return server(url);
+  if (feed === hazardsFeed && searchParams.get("sources") === "nws") {
+    const held = await usMapFromServer(url, server as unknown as (url: string) => Promise<HazardsResponse>);
+    if (held) return held as T;
+    signal?.throwIfAborted(); // nobody waits for it anymore: don't start loading it here
+    return (await untilAborted(feed.load(searchParams), signal)) as T;
+  }
   let data: T;
   try {
     data = (await untilAborted(feed.load(searchParams), signal)) as T;
@@ -56,6 +64,20 @@ export async function browserFeed<T>(url: string, server: (url: string) => Promi
   }
   if (feed === hazardsFeed) return (await withServerSources(data as HazardsResponse, server as unknown as (url: string) => Promise<HazardsResponse>)) as T;
   return data;
+}
+
+/** How long the server gets to send its copy of the US map before the browser loads it from the NWS. */
+const SERVER_MS = 20_000;
+
+/** The server's copy of the US map, or null when it has none (it can't be reached, or doesn't know what's out). */
+function usMapFromServer(url: string, server: (url: string) => Promise<HazardsResponse>): Promise<HazardsResponse | null> {
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => resolve(null), SERVER_MS);
+    server(url)
+      .then((data) => resolve(!data.failed.length || data.missing ? data : null))
+      .catch(() => resolve(null))
+      .finally(() => clearTimeout(timer));
+  });
 }
 
 /** The hazard map's sources that failed in the browser (other countries' services may not allow it), from the server. */

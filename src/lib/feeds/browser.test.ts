@@ -46,10 +46,44 @@ describe("browserFeed", () => {
       return { features: [] };
     });
     const server = vi.fn(async (): Promise<HazardsResponse> => ({ alerts: [{ id: "x", rank: 5 } as HazardsResponse["alerts"][number]], failed: [], updated: "" }));
-    const res = await browserFeed<HazardsResponse>("/api/hazards?sources=nws,eccc,dwd", server);
+    const res = await browserFeed<HazardsResponse>("/api/hazards?sources=spc,eccc,dwd", server);
     expect(server).toHaveBeenCalledWith("/api/hazards?sources=eccc,dwd");
     expect(res.alerts.map((a) => a.id)).toEqual(["x"]);
     expect(res.failed).toEqual([]);
+  });
+
+  describe("the US map", () => {
+    const US = "/api/hazards?sources=nws";
+    const answer = (extra: Partial<HazardsResponse> = {}): HazardsResponse => ({ alerts: [{ id: "urn:held" } as HazardsResponse["alerts"][number]], failed: [], updated: "", ...extra });
+    const nws = vi.fn(async () => ({ features: [] }));
+
+    it("comes from the server's copy, also while some shapes are still missing there", async () => {
+      setUpstreamTransport(nws);
+      const whole = answer();
+      expect(await browserFeed(US, async () => whole)).toBe(whole);
+      const partly = answer({ failed: ["nws"], missing: ["urn:late"] });
+      expect(await browserFeed(US, async () => partly)).toBe(partly);
+      expect(nws).not.toHaveBeenCalled();
+    });
+
+    it("is loaded from the NWS when the server can't be reached or doesn't know what's out", async () => {
+      setUpstreamTransport(nws);
+      for (const server of [fail, async () => answer({ failed: ["nws"] })]) {
+        nws.mockClear();
+        // Nothing to be had there either (an empty list is a failure), and it says so.
+        expect(await browserFeed(US, server)).toMatchObject({ alerts: [], failed: ["nws"] });
+      }
+    });
+  });
+
+  it("doesn't load the US map from the NWS for a page that's gone", async () => {
+    const nws = vi.fn(async () => ({ features: [] }));
+    setUpstreamTransport(nws);
+    const ac = new AbortController();
+    const p = browserFeed("/api/hazards?sources=nws", () => new Promise((_, reject) => ac.signal.addEventListener("abort", () => reject(ac.signal.reason))), ac.signal);
+    ac.abort(new DOMException("gone", "AbortError"));
+    await expect(p).rejects.toThrow("gone");
+    expect(nws).not.toHaveBeenCalled();
   });
 
   it("stops waiting when the caller aborts", async () => {

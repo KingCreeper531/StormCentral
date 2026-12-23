@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { alertsUnknown, inEffect, normalizeAlerts, type RawAlertFeature, keepFailedSources } from "./alerts";
+import { alertsUnknown, hazardsIncomplete, inEffect, joinHazards, normalizeAlerts, type RawAlertFeature, keepFailedSources } from "./alerts";
 import type { AlertSource, WeatherAlert } from "./api/types";
 import type { HazardsResponse } from "./feeds/hazards";
 
@@ -104,11 +104,51 @@ describe("keepFailedSources", () => {
     expect(keepFailedSources(answer([], ["nws"]), out, now, now + 14 * 60_000).alerts).toEqual([]);
   });
 
+  it("keeps exactly what an answer says it lacks, and not what was cancelled", () => {
+    const had = answer([alert("a", "nws"), alert("cancelled", "nws")]);
+    const all = keepFailedSources({ ...answer([alert("new", "nws")], ["nws"]), missing: ["a"] }, had, now, now);
+    expect(all.alerts.map((a) => a.id).sort()).toEqual(["a", "new"]);
+    expect(all).toMatchObject({ failed: [], missing: [] });
+    const some = keepFailedSources({ ...answer([], ["nws"]), missing: ["a", "b"] }, had, now, now);
+    expect(some.alerts.map((a) => a.id)).toEqual(["a"]);
+    expect(some).toMatchObject({ failed: ["nws"], missing: ["b"] });
+    // Then nothing can be loaded at all: what was there stays for a while, and it still says that something is missing.
+    const after = keepFailedSources(answer([alert("a", "nws")], ["nws"]), some, now, now + 60_000);
+    expect(after.alerts.map((a) => a.id)).toEqual(["a"]);
+    expect(after).toMatchObject({ kept: { nws: now }, missing: ["b"] });
+    expect(keepFailedSources(answer([], ["nws"]), after, now + 14 * 60_000, now + 16 * 60_000).alerts).toEqual([]);
+  });
+
   it("leaves a complete answer, or one with nothing before it, alone", () => {
     const next = answer([], ["nws"]);
     expect(keepFailedSources(next, undefined, 0, now)).toBe(next);
     const full = answer([]);
     expect(keepFailedSources(full, before, now, now)).toBe(full);
+  });
+});
+
+describe("the hazard map's sources together", () => {
+  const now = Date.UTC(2026, 11, 21, 18);
+  const alert = (id: string, rank: number) => ({ id, rank }) as unknown as WeatherAlert;
+  const q = { data: undefined as HazardsResponse | undefined, error: null, errorUpdateCount: 0, fetchStatus: "idle", dataUpdatedAt: 0 };
+  const loaded = (alerts: WeatherAlert[], extra: Partial<HazardsResponse> = {}, at = now) => ({ ...q, data: { alerts, failed: [], updated: "", ...extra }, dataUpdatedAt: at });
+
+  it("draws what is here without waiting for the rest", () => {
+    const loading = { ...q, fetchStatus: "fetching" };
+    expect(joinHazards([loading, loading]).data).toBeUndefined();
+    const r = joinHazards([loaded([alert("tor", 90), alert("wind", 14)]), loaded([alert("md", 30)], {}, now - 5_000), loading]);
+    expect(r.data!.alerts.map((a) => a.id)).toEqual(["tor", "md", "wind"]);
+    expect(r.dataUpdatedAt).toBe(now - 5_000);
+    expect(hazardsIncomplete(r, now)).toBe(false);
+  });
+
+  it("says so while any of them is missing something", () => {
+    const fine = loaded([alert("md", 30)]);
+    expect(hazardsIncomplete(joinHazards([fine, { ...q, error: new Error("offline") }]), now)).toBe(true);
+    expect(hazardsIncomplete(joinHazards([fine, loaded([], { failed: ["dwd"] })]), now)).toBe(true);
+    expect(hazardsIncomplete(joinHazards([fine, loaded([], { failed: ["dwd"], kept: { dwd: now } })]), now)).toBe(false);
+    expect(hazardsIncomplete(joinHazards([fine, loaded([], { failed: ["nws"], missing: ["a"] })]), now)).toBe(true);
+    expect(hazardsIncomplete(joinHazards([fine, loaded([], { failed: ["nws"], kept: { nws: now }, missing: ["a"] })]), now)).toBe(true);
   });
 });
 

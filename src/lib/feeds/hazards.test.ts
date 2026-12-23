@@ -1,7 +1,7 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { alertCategory, hazardColor, visibleHazards } from "../alerts";
 import type { WeatherAlert } from "../api/types";
-import { hazardsFeed, parseDiscussions, parseDwd, parseEccc, parseWatchOutlines, parseWwa, simplifyRing } from "./hazards";
+import { hazardsFeed, parseDiscussions, parseDwd, parseEccc, parseStormPolygons, parseWatchOutlines, parseWwa, simplifyRing, withoutSpecks, type HazardsResponse } from "./hazards";
 import { setUpstreamTransport } from "./upstream";
 
 const NOW = Date.parse("2026-10-19T17:30:00Z");
@@ -67,6 +67,34 @@ describe("NWS hazard map (WWA)", () => {
     expect(a.geometry?.type).toBe("MultiPolygon");
     expect(a.expires).toBe("2026-10-20T00:00:00.000Z");
     expect(a.ends).toBe("2026-10-20T06:00:00.000Z");
+  });
+});
+
+describe("storm-based polygons from api.weather.gov", () => {
+  const p = { id: "urn:oid:2.49.0.1.840.0.fl.001.1", event: "Flood Warning", messageType: "Update", sent: "2026-10-19T11:05:00-05:00", effective: "2026-10-19T11:05:00-05:00", onset: "2026-10-19T11:05:00-05:00", expires: "2026-10-19T19:00:00-05:00", ends: null, parameters: { WMOidentifier: ["WGUS84 KOUN 191605"] } };
+  const ring = [[-97.41, 35.21], [-97.33, 35.2101], [-97.25, 35.21], [-97.25, 35.3], [-97.41, 35.21]];
+  const raw = { geometry: { type: "Polygon" as const, coordinates: [ring] as [number, number][][] }, properties: p };
+
+  it("read exactly as the map service has them, with every point of the polygon", () => {
+    const [a] = parseStormPolygons([raw], NOW);
+    const [b] = parseWwa({ features: [{ geometry: raw.geometry, properties: { cap_id: p.id, prod_type: p.event, wfo: "KOUN", issuance: p.sent, onset: p.onset, expiration: p.expires, ends: " ", url: `https://api.weather.gov/alerts/${p.id}` } }] }, NOW);
+    expect(a).toEqual({ ...b, geometry: a!.geometry });
+    expect(a!.geometry!.coordinates[0]).toHaveLength(5);
+    expect(b!.geometry!.coordinates[0]).toHaveLength(4);
+  });
+
+  it("leave out cancellations, ended ones and those without a polygon", () => {
+    const over = { ...p, expires: "2026-10-19T12:00:00-05:00" };
+    expect(parseStormPolygons([{ ...raw, properties: { ...p, messageType: "Cancel" } }, { ...raw, properties: over }, { ...raw, geometry: null }], NOW)).toEqual([]);
+  });
+});
+
+describe("withoutSpecks", () => {
+  const islet = [[[-70, 44], [-70, 44], [-70.01, 44], [-70, 44]]];
+  it("drops flattened islets, but never the whole zone", () => {
+    expect(withoutSpecks({ type: "MultiPolygon", coordinates: [square(-97, 35), islet] })).toEqual({ type: "MultiPolygon", coordinates: [square(-97, 35)] });
+    const only = { type: "Polygon", coordinates: islet };
+    expect(withoutSpecks(only)).toBe(only);
   });
 });
 
@@ -185,7 +213,7 @@ describe("hazardsFeed", () => {
     vi.useFakeTimers();
     let answer = () => {};
     setUpstreamTransport((url) => (url.includes("weather.gc.ca") ? new Promise((r) => (answer = () => r({ features: [] }))) : Promise.resolve({ features: [] })));
-    const sp = new URLSearchParams("sources=nws,eccc");
+    const sp = new URLSearchParams("sources=spc,eccc");
     const load = async () => {
       const t = Date.now();
       const p = hazardsFeed.load(sp).then((r) => ({ failed: r.failed, waited: Date.now() - t }));
@@ -208,8 +236,71 @@ describe("hazardsFeed", () => {
 
   it("keeps an answer without one of its sources only briefly", () => {
     const maxAge = hazardsFeed.maxAge as (p: URLSearchParams, d: unknown) => number;
-    const sp = new URLSearchParams();
-    expect(maxAge(sp, { alerts: [], failed: [] })).toBe(180);
-    expect(maxAge(sp, { alerts: [], failed: ["dwd"] })).toBe(30);
+    const abroad = new URLSearchParams("sources=eccc,dwd");
+    expect(maxAge(abroad, { alerts: [], failed: [] })).toBe(180);
+    expect(maxAge(abroad, { alerts: [], failed: ["dwd"] })).toBe(30);
+    // A cancelled US warning mustn't linger in the CDN, and a half-loaded map even less.
+    expect(maxAge(new URLSearchParams(), { alerts: [], failed: [] })).toBe(15);
+    expect(maxAge(new URLSearchParams("sources=nws"), { alerts: [], failed: ["nws"] })).toBe(5);
+  });
+});
+
+describe("the US map", () => {
+  afterEach(() => void vi.useRealTimers());
+
+  /** The map service with these rows, one per zone. It numbers them anew all the time, so only ids say which is which. */
+  async function usMap(rows: { id: string; event?: string; shapeless?: boolean }[], { empty = false } = {}) {
+    vi.useFakeTimers({ now: NOW });
+    vi.resetModules();
+    const state = { rows, empty, urls: [] as string[] };
+    const properties = (r: { id: string; event?: string }) => ({ cap_id: r.id, prod_type: r.event ?? "Wind Advisory", wfo: "KOUN", issuance: "2026-10-19T12:00:00Z", onset: "2026-10-19T12:00:00Z", expiration: "2026-10-20T00:00:00Z", ends: " ", url: "" });
+    (await import("./upstream")).setUpstreamTransport(async (url) => {
+      state.urls.push(url);
+      const q = new URL(url).searchParams;
+      if (url.startsWith("https://api.weather.gov/") || state.empty) return { features: [] };
+      if (q.get("returnGeometry") === "false") {
+        const from = Number(q.get("resultOffset"));
+        return { features: state.rows.slice(from, from + 4000).map((r) => ({ attributes: properties(r) })), ...(from + 4000 < state.rows.length && { exceededTransferLimit: true }) };
+      }
+      expect(q.get("where")).toMatch(/^cap_id IN \(/);
+      return { features: state.rows.filter((r) => q.get("where")!.includes(`'${r.id}'`)).map((r) => ({ geometry: r.shapeless ? null : { type: "Polygon", coordinates: square(-97, 35) }, properties: properties(r) })) };
+    });
+    const feed = (await import("./hazards")).hazardsFeed;
+    return { state, load: () => feed.load(new URLSearchParams("sources=nws")) as Promise<HazardsResponse> };
+  }
+
+  it("answers in the form installed apps know", async () => {
+    const { load } = await usMap([{ id: "urn:a" }, { id: "urn:a" }, { id: "urn:b", event: "Blizzard Warning" }]);
+    const r = await load();
+    expect(Object.keys(r).sort()).toEqual(["alerts", "failed", "updated"]);
+    expect(r.failed).toEqual([]);
+    expect(r.alerts.map((a) => a.event)).toEqual(["Blizzard Warning", "Wind Advisory"]);
+    expect(r.alerts[1]).toMatchObject({ id: "urn:a", source: "nws", lean: true, area: true, ends: null, expires: "2026-10-20T00:00:00.000Z", geometry: { type: "MultiPolygon", coordinates: [square(-97, 35), square(-97, 35)] } });
+  });
+
+  it("takes an empty list for a failure, never for a country without alerts", async () => {
+    const { state, load } = await usMap([{ id: "urn:a" }], { empty: true });
+    expect(await load()).toMatchObject({ alerts: [], failed: ["nws"] });
+    state.empty = false;
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(await load()).toMatchObject({ alerts: [{ id: "urn:a" }], failed: [] });
+    state.empty = true;
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(await load()).toMatchObject({ alerts: [{ id: "urn:a" }], failed: [] });
+  });
+
+  it("draws an alert without the zones the service has no shape for, and says when it has none at all", async () => {
+    const { load } = await usMap([{ id: "urn:a" }, { id: "urn:a", shapeless: true }, { id: "urn:b", shapeless: true }]);
+    const r = await load();
+    expect(r.alerts).toMatchObject([{ id: "urn:a", geometry: { type: "Polygon", coordinates: square(-97, 35) } }]);
+    expect(r).toMatchObject({ failed: ["nws"], missing: ["urn:b"] });
+  });
+
+  it("reads every page of a list too long for one answer", async () => {
+    const { state, load } = await usMap(Array.from({ length: 4_200 }, (_, i) => ({ id: `urn:${i % 210}.` })));
+    const r = await load();
+    expect(r.failed).toEqual([]);
+    expect(r.alerts).toHaveLength(210);
+    expect(state.urls.filter((u) => u.includes("resultOffset="))).toHaveLength(2);
   });
 });
