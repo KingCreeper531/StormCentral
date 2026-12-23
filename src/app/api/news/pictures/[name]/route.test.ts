@@ -22,7 +22,7 @@ describe("/api/news/pictures/[name]", () => {
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toBe("image/webp");
     expect(res.headers.get("cache-control")).toMatch(/max-age=\d{7,}.*immutable/);
-    expect(fetched.mock.calls[0]![0 as never]).toBe("https://raw.githubusercontent.com/KingCreeper531/StormCentral/stories-data/pictures/spc-day1-a1b2c3-large.webp");
+    expect(fetched.mock.calls[0]![0 as never]).toBe("https://raw.githubusercontent.com/KingCreeper531/StormCentral/stories-pictures/spc-day1-a1b2c3-large.webp");
   });
 
   it("asks for nothing but our own pictures", async () => {

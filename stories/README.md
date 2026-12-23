@@ -23,10 +23,10 @@ fit it. The National Weather Service's own picture stories go out with them.
 ## Where the stories live
 
 `.github/workflows/weather-stories.yml` runs at about 6:25 AM and 5:25 PM
-Eastern and publishes `stories.json` and the pictures it uses (`pictures/`) to the
-**stories-data** branch, which holds nothing else and is always one single commit,
-so old pictures don't pile up in it. A picture that can't be fetched or drawn is
-left out; the story still goes out. The app's `/api/news` (`src/lib/feeds/news.ts`) reads it from
+Eastern. It publishes `stories.json` to the **stories-data** branch, and the pictures
+it uses to **stories-pictures**, which is always one single commit so that old
+pictures don't pile up in it. A picture that can't be fetched or drawn is left out;
+the story still goes out. The app's `/api/news` (`src/lib/feeds/news.ts`) reads it from
 `raw.githubusercontent.com`, so a run never touches `main` or starts a deploy.
 
 The workflow needs the `ANTHROPIC_API_KEY` repository secret.

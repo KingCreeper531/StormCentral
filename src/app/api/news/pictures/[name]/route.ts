@@ -7,7 +7,7 @@ import { USER_AGENT } from "@/lib/feeds/upstream";
  * other site and Cloudflare keeps a copy. A name is made from what the picture shows and when, so it never means
  * another picture: browsers may keep it.
  */
-const PICTURES = OWN_STORIES_URL.replace(/[^/]+$/, "pictures/");
+const PICTURES = OWN_STORIES_URL.replace(/stories-data\/[^/]+$/, "stories-pictures/");
 const MAX_BYTES = 2_000_000;
 
 const text = (b: Uint8Array, from: number) => String.fromCharCode(...b.subarray(from, from + 4));

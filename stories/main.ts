@@ -6,8 +6,8 @@
  * stories. Also writes a readable Markdown copy of the run for the log.
  *
  *   ANTHROPIC_API_KEY   the Claude API key
- *   STORIES_FILE        the published stories.json to add to (created when missing; default stories/out/stories.json);
- *                       the pictures go into pictures/ beside it
+ *   STORIES_FILE        the published stories.json to add to (created when missing; default stories/out/stories.json)
+ *   STORIES_PICTURES    the folder with its pictures (default pictures/ beside it)
  *   STORIES_OUT_DIR     where to write this run's <date>.json and <date>.md (default stories/out)
  *   STORIES_MODEL       another model (default claude-haiku-5-5)
  */
@@ -81,7 +81,7 @@ async function main() {
     });
   }
   const file = process.env.STORIES_FILE || join(outDir, "stories.json");
-  const folder = join(dirname(file), "pictures");
+  const folder = process.env.STORIES_PICTURES || join(dirname(file), "pictures");
   mkdirSync(folder, { recursive: true });
   const { stories: published, offices } = await withPictures(written, briefing, tools(folder));
   mkdirSync(outDir, { recursive: true });
@@ -94,7 +94,7 @@ async function main() {
   mkdirSync(dirname(file), { recursive: true });
   writeFileSync(file, `${JSON.stringify(merged, null, 1)}\n`);
   const used = picturesUsed(merged);
-  for (const name of readdirSync(folder)) if (!used.has(name)) rmSync(join(folder, name));
+  for (const name of readdirSync(folder)) if (name.endsWith(".webp") && !used.has(name)) rmSync(join(folder, name));
   console.log(`${file}: ${merged.stories.length} stories (${merged.stories.length - previous.stories.length >= 0 ? "+" : ""}${merged.stories.length - previous.stories.length}).`);
 }
 

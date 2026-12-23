@@ -14,7 +14,7 @@ export interface PublishedStory extends Omit<Story, "sources"> {
   id: string;
   published: string;
   sourceLinks: { name: string; url: string }[];
-  /** Maps kept with it (pictures.ts): the first at the top, the next in the text. Their files are in pictures/. */
+  /** Maps kept with it (pictures.ts): the first at the top, the next in the text. Their files are on the stories-pictures branch. */
   pictures?: StoredPicture[];
   /** The storms and fires it is about, as the official data names them: "storm:Ida", "fire:River Fire:Utah" (src/lib/feeds/news.ts). */
   events?: string[];
