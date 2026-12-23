@@ -129,6 +129,8 @@ describe("which map", () => {
   it("is none for what no map shows: a fire's containment, storms and snow that are over", () => {
     expect(mapsFor(story({ topic: "fire", headline: "Aspen Acres Fire is 96% contained" }))).toEqual([]);
     expect(mapsFor(story({ topic: "winter", headline: "Snowfall of up to 14 inches reported in Maine" }))).toEqual([]);
+    expect(mapsFor(story({ topic: "winter", headline: "Snow piles up in Washington and Oregon mountains", dek: "Mount Saint Helens, Washington, reported 29 inches, the largest snow total in the latest reports." }))).toEqual([]);
+    expect(mapsFor(story({ topic: "winter", headline: "Heavy snow hits Montana", dek: "Stevens Pass reported 23 inches." }))).toEqual(["winter"]);
     expect(mapsFor(story({ topic: "severe", headline: "Tornadoes damage homes in Alabama and Georgia" }))).toEqual([]);
     expect(mapsFor(story({ topic: "flood", headline: "Flash flooding kills two in Georgia" }))).toEqual([]);
     expect(mapsFor(story({ topic: "other" }))).toEqual([]);
@@ -231,6 +233,15 @@ describe("finding the pictures", () => {
     expect(map).toMatchObject({ words: "winter", original: { type: "image/svg+xml" }, vars: { time: "2026-12-23T12:00:00.000Z", end: "2026-12-24T12:00:00.000Z", risk: "Moderate impacts" } });
     const no = web({ "wpc_wssi/MapServer/1/": wssi("WINTER WEATHER AREA"), "US.png": png });
     expect((await findPictures(snow, briefing(), studio(), no.get, quiet)).map((f) => f.words)).toEqual(["warnings"]);
+  });
+
+  it("leaves out a winter map that is mostly about another storm", async () => {
+    const area = (at: [number, number], impact: string) => ({ at, properties: { impact, start_time: "12Z 2026/12/23", end_time: "12Z 2026/12/24" } });
+    const storm = (impact: string) => web({ "wpc_wssi/MapServer/1/": shapes(area([-121, 47.5], "MINOR"), area([-94, 45], impact)) });
+    const snow = story({ topic: "winter", headline: "Snow expected in Washington", region: "Washington" });
+    expect(await findPictures(snow, briefing(), studio(), storm("MAJOR").get, quiet)).toEqual([]);
+    expect((await findPictures(snow, briefing(), studio(), storm("MODERATE").get, quiet)).map((f) => f.words)).toEqual(["winter"]);
+    expect((await findPictures({ ...snow, headline: "Snow expected in Minnesota", region: "Minnesota" }, briefing(), studio(), storm("MAJOR").get, quiet)).map((f) => f.words)).toEqual(["winter"]);
   });
 
   it("adds the radar to an important story about now, when there is something on it", async () => {
