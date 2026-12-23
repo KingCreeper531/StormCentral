@@ -21,7 +21,7 @@ describe("Budget", () => {
     expect(b.state).toEqual({ day: "2026-05-21", used: 1 });
   });
 
-  it("lets the owner save the count each time one is taken", () => {
+  it("lets its caller save the count each time one is taken", () => {
     const onTake = vi.fn();
     const b = new Budget(1, onTake);
     b.take();

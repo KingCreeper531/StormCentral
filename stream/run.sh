@@ -5,7 +5,7 @@
 # and systemd starts everything again (stormcentral-stream.service).
 #
 # Settings (vps/setup.sh writes them to /etc/stormcentral/stream.env):
-#   YT_STREAM_KEY        YouTube Studio → Go live → Stream → stream key
+#   YT_STREAM_KEY        the YouTube live stream's key
 #   STREAM_OUTPUT        instead of YouTube: a file or URL (tests), e.g. /tmp/test.flv
 #   STREAM_SECONDS       stop after this long (tests); empty = forever
 #   STREAM_FPS           frames per second (30)
@@ -17,6 +17,15 @@
 #   ANTHROPIC_API_KEY, GEMINI_API_KEY, OPENAI_API_KEY + OPENAI_MODEL, OLLAMA_MODEL
 #                        the AI that words the commentary (best first; see llm.ts); none = the facts as written
 #   STREAM_WIDTH, STREAM_HEIGHT  1280x720; 720x1280 is the vertical stream for the Shorts feed (portrait layout)
+#   YT_CLIENT_ID, YT_CLIENT_SECRET, YT_REFRESH_TOKEN
+#                        YouTube API credentials (the youtube scope) for titles, clips and chat commands; without
+#                        them the stream just plays
+#   STREAM_TITLE_DAILY_MAX, STREAM_CLIPS_DAILY_MAX, STREAM_CLIPS_PRIVACY
+#                        titles and clips a day (20, 1) and the clips' privacy (public). A title costs about 51 of
+#                        YouTube's 10,000 daily API units, an upload 1,600
+#   STREAM_CHAT, STREAM_CHAT_REPLIES_DAILY_MAX  off turns the chat commands off; replies a day (60, 20 units each)
+#   STREAM_COMMENTARY_MINUTES, STREAM_BRIEFING_MINUTES  how often it talks during warnings and on quiet days (4, 20)
+#   The rest (the app it shows, map scale, light mode, cameras, voice) is in director.ts, CONFIG
 #
 # A second copy on the same machine (the vertical stream, stormcentral-stream-vertical) needs its own
 # STREAM_DISPLAY, XDG_RUNTIME_DIR (its PulseAudio and STREAM_TMP live there), STREAM_SEGMENTS,

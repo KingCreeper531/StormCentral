@@ -1,16 +1,15 @@
 /**
- * The daily health check (.github/workflows/health.yml): one run, one email
- * when something needs you, instead of a stream of "run failed" emails or a
- * silent outage. It checks the things that have broken before:
+ * The daily health check (.github/workflows/health.yml): one run that fails
+ * when something is wrong, instead of a stream of failed runs or a silent
+ * outage. It checks the things that have broken before:
  *
  *   - the YouTube refresh token, and that a Short went up in the last day
  *   - the Anthropic API key the Shorts' narration uses
  *   - the website and the app answering
  *   - failed runs of the posting workflows in the last day
  *
- * Problems fail the run (GitHub emails the failure); warnings only show in
- * the run's summary. Every check is skipped, not failed, when its secret
- * isn't set.
+ * Problems fail the run; warnings only show in the run's summary. Every check
+ * is skipped, not failed, when its secret isn't set.
  */
 import { appendFileSync } from "node:fs";
 import { ANTHROPIC_API, ANTHROPIC_VERSION } from "./anthropic";
@@ -57,7 +56,7 @@ async function youtube(env: Record<string, string | undefined>, f: Fetch): Promi
   try {
     token = await accessToken(creds);
   } catch (err) {
-    return [{ name: "YouTube refresh token", level: "problem", detail: `Rejected: ${err instanceof Error ? err.message : err}. Make a new refresh token (shorts/README.md).` }];
+    return [{ name: "YouTube refresh token", level: "problem", detail: `Rejected: ${err instanceof Error ? err.message : err}. The YT_REFRESH_TOKEN secret needs a new refresh token, made with the same YT_CLIENT_ID and YT_CLIENT_SECRET.` }];
   }
   const out: Check[] = [{ name: "YouTube refresh token", level: "ok", detail: "Works." }];
   const api = "https://www.googleapis.com/youtube/v3";
@@ -78,7 +77,7 @@ async function anthropicKey(env: Record<string, string | undefined>, f: Fetch): 
   if (res.ok) return { name, level: "ok", detail: "Works." };
   // A rejected key stops the weather stories altogether: a problem. Anything else (Anthropic busy or down) is passing.
   return res.status === 401 || res.status === 403
-    ? { name, level: "problem", detail: `Rejected (${res.status}): no weather stories until the ANTHROPIC_API_KEY secret has a working key (console.anthropic.com → API keys).` }
+    ? { name, level: "problem", detail: `Rejected (${res.status}): no weather stories until the ANTHROPIC_API_KEY secret has a working key.` }
     : { name, level: "warn", detail: `Anthropic answered ${res.status}; the weather stories and Shorts narration may fail until it recovers.` };
 }
 

@@ -1,11 +1,8 @@
 # Nightly backup of the database (scripts/backup-db.ts): the schema and every
 # row as SQL, gzipped and encrypted with BACKUP_PASSPHRASE, kept as this run's
-# artifact for 30 days. Needs the secrets DATABASE_URL and DATABASE_AUTH_TOKEN
-# (the same Turso values the site uses on Vercel) and BACKUP_PASSPHRASE (any
-# long passphrase; keep a copy somewhere safe: without it a backup can't be
-# opened). Restore: download the artifact, then
-#   BACKUP_PASSPHRASE=... node backup-db.mjs decrypt backup.sql.gz.enc
-#   turso db shell <database> < backup.sql
+# artifact for 30 days. Runs only with the secrets DATABASE_URL (with
+# DATABASE_AUTH_TOKEN for a remote database) and BACKUP_PASSPHRASE; without the
+# passphrase a backup can't be opened. The script's header says how to restore.
 name: Database backup
 
 on:
@@ -26,7 +23,7 @@ jobs:
     steps:
       - name: Without the database secrets there's nothing to do
         if: env.HAS_DB != 'true'
-        run: echo "::notice::Add the DATABASE_URL, DATABASE_AUTH_TOKEN and BACKUP_PASSPHRASE secrets to back up the database (see this workflow's header)."
+        run: echo "::notice::No backup was made, because the DATABASE_URL and BACKUP_PASSPHRASE secrets aren't both set."
       - uses: actions/checkout@v5
         if: env.HAS_DB == 'true'
       - uses: actions/setup-node@v5
