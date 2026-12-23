@@ -5,9 +5,10 @@ import { ImagePlus, Loader2, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Forecast } from "@/lib/api/open-meteo";
-import { CATEGORIES, CATEGORY_IDS, SEVERITY_LABELS, type Category, isGenericPlace } from "@/lib/community";
+import { soundsLikeDanger } from "@/lib/automod/danger";
+import { CATEGORIES, CATEGORY_IDS, SEVERITY_LABELS, type Category, isGenericPlace, type PostedDto } from "@/lib/community";
 import { getFreshPosition } from "@/lib/device-position";
 import { haversineKm } from "@/lib/geo";
 import { useT } from "@/lib/i18n/use-t";
@@ -22,6 +23,7 @@ import { Button, buttonClass, IconButton } from "../ui/button";
 import { Skeleton } from "../ui/misc";
 import { Segmented } from "../ui/segmented";
 import { WeatherIcon } from "../ui/weather-icon";
+import { DangerNote, PostedResult } from "./automod-notes";
 import { errorText } from "./moderation";
 
 const FIELD_LABEL = "mb-2 block text-[13px] font-medium text-ink-2";
@@ -63,6 +65,9 @@ export function Composer() {
   // Signing in from the prompt returns to the page the composer was opened on.
   const next = `?next=${encodeURIComponent(pathname)}`;
   const signedOut = !isLoading && !user;
+  /** Set when a report didn't simply go up (it waits for a moderator, or something was taken out): said here before closing. */
+  const [posted, setPosted] = useState<PostedDto | null>(null);
+  const short = signedOut || !!posted;
 
   const [category, setCategory] = useState<Category>("observation");
   const [severity, setSeverity] = useState(0);
@@ -75,7 +80,9 @@ export function Composer() {
   // Offered only when the server can send to mPING and mPING takes this kind of report.
   const mpingOptions = useMpingEnabled(open && !!user).data ? MPING_OPTIONS[category] : undefined;
   const sendToMping = !!mpingOptions && toMping;
+  const danger = useMemo(() => soundsLikeDanger(body), [body]);
   const fileRef = useRef<HTMLInputElement>(null);
+  const errorRef = useRef<HTMLParagraphElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => () => (photo ? URL.revokeObjectURL(photo.url) : undefined), [photo]);
@@ -137,14 +144,21 @@ export function Composer() {
       const res = await fetch("/api/posts", { method: "POST", body: fd });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error((data as { error?: string }).error ?? "Couldn't post your report");
-      return data;
+      return data as PostedDto;
     },
-    onSuccess: () => {
+    onSuccess: (answer) => {
       void qc.invalidateQueries({ queryKey: ["posts"] });
-      reset();
-      setOpen(false);
+      // One that waits can be changed: what they wrote stays until they're done with it.
+      if (!answer.held) reset();
+      if (answer.held || answer.removed || answer.danger) setPosted(answer);
+      else setOpen(false);
     },
   });
+
+  // The form is longer than most screens: what went wrong comes into view.
+  useEffect(() => {
+    if (submit.error) errorRef.current?.scrollIntoView({ block: "nearest" });
+  }, [submit.error]);
 
   const onFile = async (file: File | undefined) => {
     if (!file) return;
@@ -159,7 +173,11 @@ export function Composer() {
     }
   };
 
-  const close = () => setOpen(false);
+  const close = () => {
+    setOpen(false);
+    if (posted?.held) reset();
+    setPosted(null);
+  };
   const canPost = !submit.isPending && body.trim().length >= 3 && (!sendToMping || !!mpingKey);
   const spinner = submit.isPending && <Loader2 className="size-4 animate-spin" aria-hidden />;
 
@@ -167,7 +185,7 @@ export function Composer() {
     <header className="grid h-14 shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 border-b border-line px-3 md:flex md:h-auto md:justify-between md:py-3 md:pr-3 md:pl-5">
       <div className="md:hidden">
         <Button variant="ghost" onClick={close} className="text-accent hover:text-accent">
-          {t("Cancel")}
+          {posted ? t("Close") : t("Cancel")}
         </Button>
       </div>
       <div className="min-w-0 text-center md:text-left">
@@ -177,7 +195,7 @@ export function Composer() {
         <p className="hidden truncate text-xs text-ink-3 md:block">{t("Shown in the spotter feed and on the radar map.")}</p>
       </div>
       <div className="flex justify-end">
-        {user && (
+        {user && !posted && (
           <Button type="submit" variant="ghost" disabled={!canPost} aria-label={t("Post report")} className="font-semibold text-accent hover:text-accent md:hidden">
             {spinner}
             {t("Post")}
@@ -218,8 +236,8 @@ export function Composer() {
             tabIndex={-1}
             className={cn(
               "flex min-h-0 w-full flex-1 flex-col overflow-hidden bg-surface-1 pt-[env(safe-area-inset-top)] outline-none md:max-h-[min(780px,100%)] md:max-w-[520px] md:flex-none md:rounded-[var(--radius-panel)] md:border md:border-line md:pt-0",
-              // Signed out there is only a sentence and two buttons: a bottom sheet sized to its content, not an empty full screen.
-              signedOut && "max-md:mt-auto max-md:flex-none max-md:rounded-t-[var(--radius-sheet)] max-md:border-t max-md:border-line max-md:pt-0",
+              // Signed out, and once it's posted, there are only a few lines and buttons: a bottom sheet sized to its content, not an empty full screen.
+              short && "max-md:mt-auto max-md:flex-none max-md:rounded-t-[var(--radius-sheet)] max-md:border-t max-md:border-line max-md:pt-0",
             )}
             initial={{ y: 16, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
@@ -247,6 +265,13 @@ export function Composer() {
                       {t("Create account")}
                     </Link>
                   </div>
+                </div>
+              </>
+            ) : posted ? (
+              <>
+                {header}
+                <div className={scrollBody} role="status">
+                  <PostedResult posted={posted} lon={loc.lon} onDone={close} onChange={() => setPosted(null)} />
                 </div>
               </>
             ) : (
@@ -312,9 +337,19 @@ export function Composer() {
                       placeholder={t("e.g. Quarter-size hail for 5 minutes, ground turning white. Wind gusting hard from the west.")}
                       className="block w-full resize-none rounded-[var(--radius-control)] border border-line bg-surface-2 px-3 py-2 text-sm leading-relaxed text-ink outline-none focus:border-accent pointer-coarse:text-base"
                     />
-                    <p id="composer-count" className="label mt-1 text-right tabular">
-                      {body.length}/1000
-                    </p>
+                    <div className="mt-1 flex items-start justify-between gap-3">
+                      <p className="label">{t("Weather only: no ads, insults, or other people's phone numbers or addresses.")}</p>
+                      <p id="composer-count" className="label shrink-0 tabular">
+                        {body.length}/1000
+                      </p>
+                    </div>
+                    {danger && <DangerNote lon={loc.lon} className="mt-2" />}
+                    {/* Next to the words it is mostly about. */}
+                    {submit.error && (
+                      <p ref={errorRef} role="alert" className="mt-2 rounded-[var(--radius-control)] border border-nogo/40 bg-nogo/10 px-3 py-2 text-sm text-ink">
+                        {errorText(t, (submit.error as Error).message)}
+                      </p>
+                    )}
                   </div>
 
                   <div>
@@ -397,11 +432,6 @@ export function Composer() {
                     {rulesAfter}
                   </p>
 
-                  {submit.error && (
-                    <p role="alert" className="rounded-[var(--radius-control)] border border-nogo/30 bg-nogo/10 px-3 py-2 text-xs text-ink-2">
-                      {errorText(t, (submit.error as Error).message)}
-                    </p>
-                  )}
                 </div>
 
                 <footer className="hidden shrink-0 items-center justify-end gap-2 border-t border-line px-5 py-3 md:flex">

@@ -13,6 +13,8 @@ import { useAppStore } from "@/store/app-store";
 import { Chapter, HEAD_LINK } from "../daily/chapter";
 import { ReportMarkIcon } from "../map/layers/mark-icons";
 import { ErrorNote, Skeleton } from "../ui/misc";
+import { heldText } from "./automod-notes";
+import { useCheckLabel } from "./check-label";
 import { nearbyFeed } from "./nearby-feed";
 
 /** One report: the sign it has on the map, who saw it, where, what, and what they wrote. */
@@ -21,6 +23,7 @@ function Report({ post: p, now }: { post: PostDto; now: number }) {
   const fmt = useFormat();
   const cat = CATEGORIES[p.category] ?? CATEGORIES.observation;
   const severity = SEVERITY_LABELS[p.severity];
+  const check = useCheckLabel(p.hidden ? undefined : p.check, "mr-2 inline-flex items-center gap-1 font-semibold");
   const snap = p.conditions;
   const handle = p.author.displayName.toLowerCase() !== p.author.username.toLowerCase() ? `@${p.author.username}` : null;
   const distance = p.distanceKm != null ? fmt.distanceKm(p.distanceKm) : null;
@@ -48,11 +51,11 @@ function Report({ post: p, now }: { post: PostDto; now: number }) {
       {p.hidden && (
         <p className="note mb-1.5 flex items-start gap-2 border-l-2 border-caution pl-2.5">
           <EyeOff className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-          {t("Hidden from others while moderators review reports about it. Only you can see it.")}
+          {heldText(p, t) ?? t("Hidden from others while moderators review reports about it. Only you can see it.")}
         </p>
       )}
       <p className="line-clamp-5 text-[0.9375rem] leading-[1.3125rem] break-words whitespace-pre-wrap text-ink">{p.body}</p>
-      {(p.nws || snap) && (
+      {(p.nws || check.label || snap) && (
         <p className="note mt-1 tabular">
           {p.nws && (
             <span className="mr-2 inline-flex items-center gap-1 font-semibold text-ink">
@@ -60,6 +63,7 @@ function Report({ post: p, now }: { post: PostDto; now: number }) {
               {t("Confirmed by NWS")}
             </span>
           )}
+          {check.label}
           {snap && (
             <>
               {t("Model at report time")}: {fmt.temp(snap.tempC)}, {t(describeCode(snap.code).label)}
@@ -69,6 +73,7 @@ function Report({ post: p, now }: { post: PostDto; now: number }) {
           )}
         </p>
       )}
+      {check.reasons}
     </article>
   );
 }
