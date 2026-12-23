@@ -62,46 +62,8 @@ cd website && python3 -m http.server 4173
 
 Then open <http://localhost:4173>.
 
-## Deploy (Vercel)
-
-1. Vercel → **Add New → Project** → import `KingCreeper531/StormCentral`.
-2. **Root Directory:** `website`. **Framework Preset:** Other. Leave the
-   build and output settings empty. Deploy.
-3. In that project, open **Domains** (in the project's menu, not under
-   Settings) and add `stormcentralwx.com`, keeping "Redirect apex domains to
-   www" ticked, so the site lives at `https://www.stormcentralwx.com`.
-4. Vercel lists the DNS records to create. At GoDaddy: **My Products →
-   the domain → DNS → Manage DNS**:
-   - the `A` record for `@` → the IP Vercel shows (remove GoDaddy's default
-     `A` "Parked" record and any `@` forwarding first);
-   - a `CNAME` record for `www` → the value Vercel shows.
-5. Wait for Vercel to show the domain as valid (minutes, up to a few hours).
-   HTTPS is set up automatically.
-
-Pushes to `main` redeploy it; the `ignoreCommand` in `vercel.json` skips
-builds when nothing in `website/` changed.
-
 ## After changing a file
 
 Run `npm run website:versions`. It puts a version made from each file's contents into the pages
 (`styles.css?v=1a2b3c4d`), so visitors get the new file at once instead of the one their browser kept.
 A test fails when it was forgotten.
-
-## Deploy (Cloudflare Pages, instead of Vercel)
-
-The domain's DNS is already on Cloudflare, and a static site there has no usage limits.
-`_headers`, `_redirects` and `functions/api/news.js` do what `vercel.json` does.
-
-1. Cloudflare dashboard → **Workers & Pages → Create → Pages → Connect to Git** →
-   `KingCreeper531/StormCentral`.
-2. **Production branch:** `main`. **Framework preset:** None. **Build command** and **build
-   output directory:** empty. **Root directory** (under *Advanced*): `website`, which is also
-   where Pages looks for `functions/`. Save and deploy.
-3. **Settings → Builds → Branch control:** preview deployments **None**, so the
-   `stories-data` branch doesn't build.
-4. **Custom domains:** add `www.stormcentralwx.com`, then `stormcentralwx.com`. If Cloudflare
-   says a DNS record already exists, delete the old one (the `www` CNAME or the `@` A record
-   that points at Vercel) under **DNS → Records**, then add the domain again.
-5. Send `stormcentralwx.com` to `www`: **Rules → Redirect Rules → Create rule → Redirect
-   from root to WWW** template.
-6. In Vercel, remove the two domains from the `stormcentral-website` project.

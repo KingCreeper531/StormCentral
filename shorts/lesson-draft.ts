@@ -13,6 +13,11 @@
  * saved unapproved for a person. Only approved lessons are ever made into
  * videos (kinds/lesson.ts), each in its own week.
  *
+ * The lesson goes to shorts/lessons/<id>.json. The review report (every line
+ * with its quotes, and the gates) isn't committed: it goes to
+ * shorts/out/<id>.review.md, which git ignores, and to the run's summary; the
+ * workflow puts it in the pull request of a draft that wasn't approved.
+ *
  * Run by the "Draft a Radar School lesson" workflow:
  *   npx tsx shorts/lesson-draft.ts --topic "radar velocity" --id velocity [--urls a,b] [--auto]
  *   npx tsx shorts/lesson-draft.ts --next --auto     (the next topic in shorts/lessons/topics.txt)
@@ -407,10 +412,14 @@ async function main() {
 
   mkdirSync("shorts/lessons", { recursive: true });
   writeFileSync(join("shorts/lessons", `${id}.json`), `${JSON.stringify(lesson, null, 2)}\n`);
-  writeFileSync(join("shorts/lessons", `${id}.review.md`), `${report}\n`);
-  console.log(`\nSaved shorts/lessons/${id}.json and ${id}.review.md: ${supported} kept, ${noClaim} no-claim, ${dropped.length} dropped. ${lesson.approved ? `Approved for week ${lesson.week}.` : "Not approved."}`);
+  const reportFile = join("shorts/out", `${id}.review.md`);
+  mkdirSync("shorts/out", { recursive: true });
+  writeFileSync(reportFile, `${report}\n`);
+  // The summary takes up to 1 MB; a report is about 20 KB.
+  if (env.GITHUB_STEP_SUMMARY) appendFileSync(env.GITHUB_STEP_SUMMARY, `${report}\n`);
+  console.log(`\nSaved shorts/lessons/${id}.json; the review report is ${reportFile}: ${supported} kept, ${noClaim} no-claim, ${dropped.length} dropped. ${lesson.approved ? `Approved for week ${lesson.week}.` : "Not approved."}`);
   for (const g of results) console.log(`  ${g.ok ? "✓" : "✗"} ${g.name}: ${g.detail}`);
-  if (env.GITHUB_OUTPUT) appendFileSync(env.GITHUB_OUTPUT, `id=${id}\napproved=${lesson.approved ? "true" : "false"}\ntopic=${topic.replace(/\n/g, " ")}\n`);
+  if (env.GITHUB_OUTPUT) appendFileSync(env.GITHUB_OUTPUT, `id=${id}\napproved=${lesson.approved ? "true" : "false"}\ntopic=${topic.replace(/\n/g, " ")}\nreport=${reportFile}\n`);
 }
 
 if (process.argv[1]?.endsWith("lesson-draft.ts")) {
