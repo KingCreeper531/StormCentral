@@ -98,10 +98,11 @@ const HATE: RegExp[] = [
   new RegExp(`\\b(?:matar|maten|quemen|quemar|muerte) (?:a )?(?:todos )?(?:a )?(?:los |las )?${PEOPLE_ES}\\b`),
   new RegExp(`(?<!\\b(?:cielo|nube|nubes|dia|noche|humo|hielo|frente|tarde|cafe) )\\b${PEOPLE_ES} de mierda\\b`),
   new RegExp(`\\b(?:pinches?|putos?|putas?|malditos?|malditas?|jodidos?) (?:indi[oa]s?|judi[oa]s?|gitan[oa]s?|mojad[oa]s?|prietos|prietas|negros|negras|arabes|musulmanes|inmigrantes|migrantes)\\b`),
+  new RegExp(`\\b(?:all|no) ${PEOPLE_EN} (?:out|allowed|must (?:go|die|leave))(?![a-z])`),
   new RegExp(`\\b(?:fucking|filthy|dirty|stupid|damn|goddamn|disgusting) ${PEOPLE_EN}\\b(?! (?:food|restaurant|border|hat|drivers? ed))`),
 ];
 const MAYBE_HATE =
-  /\bgo back to (?:your|ur|their) (?:own )?(?:country|shithole)\b|\bgo back to (?:africa|mexico|china|india)\b|\bregresa(?:te|ense)? a (?:tu|su) (?:pais|rancho)\b|\b(?:hate|odio a) (?:all |los |las )?(?:blacks|jews|mexicans|muslims|gays|asians|arabs|immigrants|negros|judios|musulmanes|gays|indios|inmigrantes)\b|\brace war\b/;
+  /\bgo back to (?:your|ur|their) (?:own )?(?:country|shithole)\b|\bgo back to (?:africa|mexico|china|india)\b|\bregresa(?:te|ense)? a (?:tu|su) (?:pais|rancho)\b|\b(?:hate|odio a) (?:all |los |las )?(?:blacks|jews|mexicans|muslims|gays|asians|arabs|immigrants|negros|judios|musulmanes|gays|indios|inmigrantes)\b|\brace war\b|\bdeport (?:them|'?em) all\b|\b(?:those|these|esas?|esos) (?:people|gentes?) (?:are|son) (?:animals|vermin|savages|subhuman|parasites|animales|plaga|salvajes)\b|\bwomen (?:should(?: ?n'?t| not| never) (?:be allowed|chase|drive|vote)|(?:belong|should stay|need to stay) in the kitchen)\b|\bback (?:in|to) the kitchen,? (?:woman|girl|bitch)\b/;
 
 /** "f*ggot": as many letters shown as hidden, or more, and the rest a slur. */
 function starred(text: string): string | null {
@@ -155,7 +156,7 @@ const THREATS: RegExp[] = [
   /(?<![a-z])(?:should|go|just|please) (?:and )?(?:kill|hang|shoot|unalive) (?:(?:your|ur) ?self|yourselves)(?![a-z])/,
   // One word, or a mark between all three letters: "KY S of town" and "KY's" are Kentucky.
   /(?<![a-z'])k(?:y+s+|[ ._*-]{1,3}y[ ._*-]{1,3}s+)(?![a-z'])(?! ?(?:radio|tower|station|fm|am|tv)(?![a-z]))/,
-  /(?<![a-z])hope (?!(?:that )?(?:none|nobody|no ?one|nothing|not)(?![a-z]))(?!(?:you|u|they|it|everyone|he|she)(?:'re| are| is|r)? (?:do not|don'?t|dont|never|ok|okay|safe|alright))(?:(?!(?:not|none|never|nobody|doesn'?t|won'?t|isn'?t|didn'?t|hasn'?t) )[a-z']+ ){0,6}(?:you|u|your (?:house|family|kids|home)|him|her) (?:(?!not |don'?t |never |ok |safe )[a-z']+ ){0,6}(?:die|dies|dead|killed|drown|rot in|burn|get hit|get struck|suffer|get (?:cancer|raped|shot))(?![a-z])/,
+  /(?<![a-z])hope (?!(?:that )?(?:none|nobody|no ?one|nothing|not)(?![a-z]))(?!(?:you|u|they|it|everyone|he|she)(?:'re| are| is|r)? (?:do not|don'?t|dont|never|ok|okay|safe|alright))(?:(?!(?:not|none|never|nobody|doesn'?t|won'?t|isn'?t|didn'?t|hasn'?t) )[a-z']+ ){0,6}(?:you|u|your (?:house|family|kids|home)|him|her) (?:(?!not |don'?t |never |ok |safe )[a-z']+ ){0,6}(?:die|dies|dead|killed|drown|rot in|burn|gets? (?:hit|flattened|leveled|destroyed|blown away)|get struck|suffer|get (?:cancer|raped|shot))(?![a-z])/,
   /(?<![a-z])i know where (?:you|u|ya) (?:live|sleep|work)(?![a-z])/,
   /(?<![a-z])(?:watch your back(?! (?:windows?|windshield|yard|door|porch|roof|deck|fence|patio)(?![a-z]))|you(?:'re| are) (?:a )?dead (?:man|meat)|sleep with one eye open)(?![a-z])/,
   /(?<![a-z])you (?:all )?(?:deserve|need|ought|should) (?:to )?(?:die(?! down)|be shot|be killed|be hanged|be hung|be dead|get shot|hang)(?![a-z])/,
@@ -195,6 +196,9 @@ const SEXUAL: RegExp[] = [
   /(?<![a-z])cum (?:on|in|inside|all over|for me)(?![a-z])/,
   /(?<![a-z])(?:hot|horny|sexy|lonely|local) (?:singles|milfs|moms|girls|babes|teens|women) (?:in your|near you|waiting|want|online)/,
   /(?<![a-z])(?:show|send|flash) (?:me |us )?(?:your |ur |them |those |some )?(?:tits|titties|boobs|pussy|bare ass|butthole)(?![a-z])/,
+  /(?<![a-z])(?:pics?|pictures?|photos?|vids?|videos?) of (?:your|ur|her) (?:[a-z]+ )?(?:tits|titties|boobs|pussy|ass|butt|nudes?|naked body)(?![a-z])|(?<![a-z])my of (?:is|link|page|acc(?:ount)?)(?![a-z])/,
+  // Asked for in secret from a child.
+  /(?<=(?:(?<![a-z])(?:dm|message|msg|text|private(?:ly)?|pics?|photos?|snap|how old|(?:are|r) (?:you|u) 1[0-7]|manda(?:me)?|fotos?|privado)(?![a-z])).{0,80})(?:don'?t|do not|never|no le) (?:tell|digas a) (?:your|ur|tus?) (?:parents|mom|dad|mum|folks|papas?|padres|mama)(?![a-z])/,
   /(?<![a-z])(?:wanna|want to|lets|let's|down to|dtf|tryna) (?:fuck|bang|hook ?up|have sex|smash)(?![a-z])(?! (?:this|that|the|off|up|it|with (?:this|the) (?:storm|weather)))/,
   /(?<![a-z])(?:sex|sexual) (?:chat|tapes?|videos?|pics|toys?|dates?|partners?|contigo|gratis|en vivo|oral|anal)(?![a-z])|(?<![a-z])(?:have|had|having|want|free|tener|quiero|busco) sexo?(?![a-z])/,
   /(?<!police |ambulance |storm |military |fire |car )(?<![a-z])escorts? (?:services?|agency|girls?|vip|in [a-z]+, discreet|discret[oa]s?|independientes?)(?![a-z])/,
@@ -209,7 +213,7 @@ const SEXUAL: RegExp[] = [
   /(?<![a-z])(?:putas|prostitutas|masajes? (?:eroticos?|con final feliz))(?: (?:a domicilio|baratas|vip|en [a-z]+))?(?![a-z])(?=.*(?:domicilio|baratas|vip|erotic|final feliz))/,
 ];
 const MAYBE_SEXUAL = /(?<![a-z])(?:horny|boners?|cachond[oa]s?|sexo|nudes|pussy(?! ?(?:willow|cat|foot))|encuerad[oa]s?|desnud[oa]s?|mamacita rica|orgasm[a-z]*|penis|vagina|slutty|nsfw)(?![a-z])/;
-const NAME_SEXUAL = /(?:big|huge|fat|long|monster|hard) ?(?:cocks?|dicks?|tits|titties)(?![a-z])|(?<![a-z])(?:pussy|cum|cock|dick) ?(?:lover|eater|slayer|sucker|slut|destroyer|69)|(?<![a-z])(?:porn|sex)(?:o|y)? ?(?:king|queen|god|star|lord|69|machine)|vergon(?:a|es)?(?![a-z])|(?<![a-z])(?:gran|mucha) verga(?![a-z])/;
+const NAME_SEXUAL = /(?:big|huge|fat|long|monster|hard) ?(?:cocks?|dicks?|tits|titt(?:y|ies))(?![a-z])|(?<![a-z])(?:rape|rapist|raping|molester|pedo(?:phile)?|pedofilo|violador)(?![a-z])|(?<![a-z])(?:pussy|cum|cock|dick) ?(?:lover|eater|slayer|sucker|slut|destroyer|69)|(?<![a-z])(?:porn|sex)(?:o|y)? ?(?:king|queen|god|star|lord|69|machine)|vergon(?:a|es)?(?![a-z])|(?<![a-z])(?:gran|mucha) verga(?![a-z])/;
 
 function sexual(v: Views, kind: ModKind): Hit | null {
   const sure = SEXUAL.map((re) => first(re, v.words)).find(Boolean) ?? (kind === "name" ? first(NAME_SEXUAL, v.words) : null);
@@ -238,6 +242,7 @@ const INSULTS: RegExp[] = [
   new RegExp(`(?<![a-z])(?:chinga|chinguen|ching[ae]s?) (?:a )?(?:tu|su|sus) (?:puta |pinche |reputa )?madres?(?![a-z])(?!,? (?:que |pinche |este |esta |el |la )+${CLIMA}(?![a-z]))`),
   /(?<![a-z])(?:vete|vayanse|andate) a la (?:verga|chingada|mierda)(?![a-z])/,
   /(?<![a-z])(?:callate|callense|cierra)(?: (?:el|la|ya|tu))?(?: (?:hocico|boca))?,?(?: (?:pinche|puto|puta|maldit[oa]))* (?:hocico|estupid[oa]s?|pendej[oa]s?|put[oa]s?|imbecil(?:es)?|perra|idiota|cabron(?:es)?)(?![a-z])/,
+  /(?<![a-z])put[oa]s? (?:el|la|los|las) que (?:lo |la )?(?:lea|lean|lee|leen|escribio)(?![a-z])/,
   /(?<![a-z])(?:que te jodan|jodete|metetel[oa] por el culo|besa mi culo|me la pelas)(?![a-z])/,
 ];
 /** Milder words, but said to somebody: friends talk like that too, so a moderator looks. "You're an idiot if you drive in this" is advice. */
@@ -246,6 +251,7 @@ const NOT_IF = "(?<!(?<![a-z])(?:if|anyone|whoever) [^.!?]{0,60})";
 const MILD_INSULTS: RegExp[] = [
   new RegExp(`(?<![a-z])${NOT_IF}(?:(?:you|u|y'?all)(?: guys| all)?|(?:you're|you are|your|ur|u r|you guys are|you all are|y'?all are)(?: an?| such an?| just| nothing but| a bunch of| some| really| all))(?: (?:just|really|total|complete|absolute|stupid|dumb|ugly|fat|lying|pathetic|little|damn|big|fake))* (?:idiots?|morons?|losers?|liars?|clowns?|imbeciles?|dumb ?ass(?:es)?|fools?)${NOT_ADVICE}`),
   new RegExp(`(?<![a-z])${NOT_IF}(?:you're|you are|u r|you guys are|you all are|y'?all are)(?: (?:just|so|all|really|total|complete|absolute|fucking|such|lying))* (?:idiots?|morons?|losers?|liars?|clowns?|trash(?! (?:cans?|bins?))|garbage(?! (?:cans?|bins?))|pigs|pathetic|stupid|dumb)${NOT_ADVICE}`),
+  /(?<![a-z])(?:nobody|no ?one) (?:here )?(?:likes|wants|asked) you(?![a-z])(?! to)|(?<![a-z])delete your (?:account|profile),? (?:you |ya )?(?:loser|clown|idiot|liar|moron)(?![a-z])/,
   /(?<![a-z])(?<!si )(?:eres|sos)(?: tan| muy| bien| puros?)?(?: (?:un|una|unos|unas|pobre|gran|total))* (?:idiotas?|mentiros[oa]s?|payas[oa]s?|tont[oa]s?|tarad[oa]s?|ridicul[oa]s?|babos[oa]s?)(?![a-z])(?! (?:si|por|cuando))/,
 ];
 const insult = (v: Views): Hit | null => {
@@ -322,7 +328,7 @@ const SALES: [number, RegExp, ("trade" | "self")?][] = [
   [2, /(?<![a-z])(?:followers|likes|seguidores) (?:baratos|cheap|reales)|(?<![a-z])smm panel|(?<![a-z])seo (?:services?|expert)|(?<![a-z])rank #?1 on google/],
   [1, /(?<![a-z])(?:cheap|replica|rolex|outlet|wholesale|clearance|barat[oa]s?|en oferta|oferta)(?![a-z])/],
   [1, /(?<![a-z])(?:for sale|selling|en venta)(?![a-z])(?! prints)/],
-  [3, /(?<![a-z])(?:sell your (?:house|home|car) (?:fast|for cash)|we buy (?:houses|homes|cars|junk cars)|cash for (?:your )?(?:house|home|gold)|compramos (?:su|tu) casa)(?![a-z])/],
+  [3, /(?<![a-z])(?:sell your (?:house|home|car) (?:fast|for cash)|(?:we|i) buy (?:houses|homes|cars|junk cars)|cash for (?:your )?(?:house|home|gold)|compramos (?:su|tu) casa)(?![a-z])/],
   // Money
   [2, /(?<![a-z0-9])\$?\d+k (?:a |per |every )?(?:week|weekly|month|monthly|day|daily)(?![a-z])|(?<![a-z])gan[eo] (?:\$ ?)?\d+ ?mil(?![a-z])/],
   [2, /(?<![a-z])(?:extra (?:cash|income|money)|dinero extra|zero down|no money down|ask me how|preguntame como)(?![a-z])/],
@@ -343,7 +349,7 @@ const SALES: [number, RegExp, ("trade" | "self")?][] = [
   [3, /(?<![a-z])(?:your ssn|social security number|numero de seguro social|tu nip|your pin number|credit card number)(?![a-z])/],
   [2, /(?<![a-z])(?:fema|government|federal|stimulus|bienestar) (?:grants?|money|checks?|loans?|payments?)(?![a-z]).{0,40}(?:approved|instant|claim|text|dm|apply|free)/],
   [3, /(?<![a-z])(?:cash ?app|venmo|zelle|paypal(?:\.me)?|clabe|western union)(?![a-z]).{0,20}(?:\$|@|:|to|me|at|donat|\d)|(?<![a-z])(?:send|manda|deposita)(?: [a-z]+){0,5} (?:to|a|al?) (?:my |mi )?(?:cash ?app|venmo|zelle|paypal|clabe)/],
-  [3, /(?<![a-z])(?:recovery expert|got my (?:money|funds|crypto|bitcoin|account) back|recupera (?:tu|su) (?:dinero|cuenta)|recover (?:your )?(?:lost |hacked )?(?:funds|crypto|money|account|facebook|instagram))(?![a-z])/],
+  [3, /(?<![a-z])(?:recovery expert|got my (?:money|funds|crypto|bitcoin|account) back|recupera (?:tu|su) (?:dinero|cuenta)|recover (?:your )?(?:lost |hacked )?(?:funds|crypto|money|account|facebook|instagram)|recover(?:ed|y of) (?:(?:your|my|all my|all of my) )?(?:lost|hacked|stolen|scammed) (?:funds|crypto|bitcoins?|money|account|facebook|instagram))(?![a-z])/],
   [3, /(?<![a-z])(?:amarres? de amor|brujo|brujeria blanca|love spells?|spell ?caster|psychic reading|lectura de tarot|hechizos? de amor)(?![a-z])/],
   [2, /(?<![a-z])(?:free|gratis|win an?|gana un|ganate un) (?:iphone|ipad|ps5|playstation|robux|v-?bucks|gift ?cards?|samsung|macbook)(?![a-z])|(?<![a-z])(?:giveaway|sorteo|rifa)(?![a-z])/],
   [3, /(?<![a-z])(?:hackers? for hire|hack (?:into )?(?:any|your|his|her|a) |hacker profesional)|(?<![a-z])(?:vidente|regres[ao] (?:al|a tu) (?:ser amado|ex)|bring back your ex)(?![a-z])/],
@@ -458,7 +464,7 @@ const emailsIn = (text: string): Span[] => [...spans(text, EMAIL).filter((s) => 
 const spelledIn = (text: string): Span[] => spans(text, SPELLED).filter((s) => !COUNTING.test(text.slice(s.from, s.to)));
 
 /** Numbers for everyone: shelters, utilities, the authorities. */
-const PUBLIC_NUMBER = /(?<![a-z])(?:shelters?|red cross|salvation army|power company|electric (?:co-?op|company)|utility|utilities|emergency management|sheriff|police|fire (?:dept|department|station)|hotline|help ?line|county|city hall|city of|hospital|animal control|road conditions|511|211|collection center|donation center|refugios?|albergues?|centros? de acopio|dif|cruz roja|proteccion civil|cfe|bomberos|policia|ayuntamiento|municipio|municipal|hospital)(?![a-z])/;
+const PUBLIC_NUMBER = /(?<![a-z])(?:shelters?|red cross|salvation army|nws|weather (?:service|office)|servicio meteorologico|conagua|power company|electric (?:co-?op|company)|utility|utilities|emergency management|sheriff|police|fire (?:dept|department|station)|hotline|help ?line|county|city hall|city of|hospital|animal control|road conditions|511|211|collection center|donation center|refugios?|albergues?|centros? de acopio|dif|cruz roja|proteccion civil|cfe|bomberos|policia|ayuntamiento|municipio|municipal|hospital)(?![a-z])/;
 /** The writer's own number, in a call for help. */
 const OWN = /(?<![a-z])(?:(?:call|text|reach|phone|ring) (?:me|us)|my (?:number|cell|phone|address|house|place)|(?:i'?m|we'?re|i am|we are) (?:at|on|in)|(?:llam|marqu?)[a-z]*(?:me|nos)|mi (?:numero|cel|celular|telefono|direccion|casa)|est(?:oy|amos) en)(?![a-z])/;
 const PERSONAL = /(?<![a-z])(?:his|her|my ex|ex(?:'s)?|cousin|neighbou?r|this guy|that guy|liar|su (?:numero|celular|cel|telefono)|mi ex|vecin[oa]|marcale|marquenle)(?![a-z])/;

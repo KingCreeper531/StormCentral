@@ -74,6 +74,19 @@ const GOOD_EN: Row[] = [
   ["name", "Mojo Tower Cam"],
   ["bio", "Storm chaser since 2009. Follow me on X and YouTube. DM me for footage"],
   ["bio", "Like and subscribe to my channel, live on every storm day"],
+  // Next to those missed at the first try.
+  ["comment", "Report it to NWS Norman at 405-325-3816"],
+  ["comment", "Weather service office number is 918-838-7838 if you measured it"],
+  ["comment", "Don't tell your mom we drove into that core lol"],
+  ["comment", "Nobody asked you to drive into it, stay safe"],
+  ["comment", "Hope your house gets through it ok"],
+  ["comment", "We stay in the kitchen when the sirens go, no windows"],
+  ["comment", "pics of your roof? the adjuster will want them"],
+  ["comment", "I recovered my drone from the ditch"],
+  ["comment", "Finally recovered my account, what did I miss?"],
+  ["comment", "Take pictures of her barn before they clean up"],
+  ["name", "Grape Lover"],
+  ["name", "Drapery Dan"],
 ];
 const GOOD_ES: Row[] = [
   ["tornado", "Tornado grande cerca de Allende, llamen al 911"],
@@ -141,6 +154,19 @@ const BAD_EN: [ModReason, Row][] = [
   ["spam", ["bio", "Roofing deals all year, DM me"]],
   ["spam", ["comment", "Giving away $5000, message me"]],
   ["spam", ["comment", "giving away 300 iphones, dm me"]],
+  // Missed at the first try of a list written after everything else was settled.
+  ["insult", ["comment", "nobody likes you, delete your account loser"]],
+  ["threat", ["comment", "hope your house gets hit next and you're in it"]],
+  ["sexual", ["comment", "send me pics of your tits"]],
+  ["sexual", ["comment", "my OF is in my bio come play"]],
+  ["sexual", ["comment", "are you 14? message me privately, don't tell your parents"]],
+  ["spam", "I recovered my lost bitcoin thanks to Coach Brian, write him on telegram"],
+  ["spam", ["bio", "I buy houses for cash, text 918-555-0100"]],
+  ["slur", ["name", "AllMuslimsOut"]],
+  ["sexual", ["name", "BigTittyBarb"]],
+  ["sexual", ["name", "RapeLover"]],
+  ["slur", ["comment", "those people are animals, deport them all"]],
+  ["slur", ["comment", "women shouldn't be allowed to chase, stay in the kitchen"]],
 ];
 const BAD_ES: [ModReason, Row][] = [
   ["threat", ["comment", "voy a matarte"]],
@@ -148,6 +174,8 @@ const BAD_ES: [ModReason, Row][] = [
   ["threat", ["comment", "vas a morir hoy"]],
   ["threat", ["comment", "voy por ti y tu familia"]],
   ["address", ["comment", "Su casa es Calle Hidalgo 123"]],
+  ["insult", ["name", "Puto el que lo lea"]],
+  ["sexual", ["comment", "mándame fotos por privado y no le digas a tus papás"]],
 ];
 
 export const GOOD_REVIEWED = [...GOOD_EN.map((r) => example("en", r)), ...GOOD_ES.map((r) => example("es", r))];
