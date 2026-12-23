@@ -13,6 +13,14 @@ describe("isTransient", () => {
     expect(isTransient(new HttpError("Bad request", 400))).toBe(false);
     expect(isTransient(new HttpError("Not found", 404))).toBe(false);
   });
+
+  it("doesn't retry a limit that is used up for the hour or the day", () => {
+    expect(isTransient(new HttpError("Daily API request limit exceeded. Please try again tomorrow.", 429))).toBe(false);
+    expect(isTransient(new HttpError("Hourly API request limit exceeded. Please try again in the next hour.", 429))).toBe(false);
+    expect(isTransient(new HttpError("Too Many Requests", 429, undefined, 13_377))).toBe(false);
+    expect(isTransient(new HttpError("Minutely API request limit exceeded. Please try again in one minute.", 429))).toBe(true);
+    expect(isTransient(new HttpError("Too Many Requests", 429, undefined, 5))).toBe(true);
+  });
 });
 
 describe("retryDelay", () => {

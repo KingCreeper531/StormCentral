@@ -20,7 +20,8 @@ export type AirShape = (
   | { t: "rect"; x: number; y: number; w: number; h: number; fill: string; alpha?: number; r?: number }
   /** `x` is the left edge and `y` the baseline; `w` the width it was measured at. */
   | { t: "text"; x: number; y: number; w: number; text: string; size: number; weight: number; fill: string; alpha?: number; spacing: number; halo?: { color: string; width: number } }
-  | { t: "logo"; x: number; y: number; size: number }
+  /** `href`: the station's own; null: the app's icon. */
+  | { t: "logo"; x: number; y: number; size: number; href: string | null }
   | { t: "shield"; x: number; y: number; size: number; fill: string }
   /** The ticker that scrolls: the shapes of one run, `run` wide, moving left through the box. */
   | { t: "scroll"; x: number; y: number; w: number; h: number; run: number; seconds: number; shapes: AirShape[] }
@@ -362,7 +363,7 @@ const second = (st: StripStyle): Style => ({ size: st.b, weight: 520 });
 
 /** The station: logo, name, LIVE and the tag line, on its own colour. */
 function stationCell(pen: Pen, m: AirModel, st: StripStyle, o: { pad: number; max: number; wrapW: number; live: AirModel["live"] }): Cell {
-  const { name, tag, plate } = m.station!;
+  const { name, tag, plate, logo } = m.station!;
   const live = o.live;
   const signStyle: Style = { size: st.sign, weight: 850, spacing: 0.3 };
   const signW = live ? pen.width(live.word, signStyle) + 20 : 0;
@@ -379,7 +380,7 @@ function stationCell(pen: Pen, m: AirModel, st: StripStyle, o: { pad: number; ma
     fill: plate.fill,
     draw: (p, x, y, w) => {
       if (plate.mark) p.rect(x, y, w, 10, plate.mark);
-      p.shapes.push({ t: "logo", x: x + o.pad, y: y + st.top + 1, size: st.logo });
+      p.shapes.push({ t: "logo", x: x + o.pad, y: y + st.top + 1, size: st.logo, href: logo });
       const left = x + o.pad + st.logo + 20;
       const top = y + st.top;
       const row = (at: number) => {

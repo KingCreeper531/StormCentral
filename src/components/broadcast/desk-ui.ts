@@ -63,7 +63,7 @@ export function switchPart(part: keyof BroadcastParts, on: boolean) {
   if (part !== "path" || !on) return;
   setPart("lower", true);
   const { radar, setRadar } = useAppStore.getState();
-  if (!radar.showTracks) setRadar({ showTracks: true });
+  if (!radar.showTracks) setRadar({ showTracks: true }, true);
 }
 
 /** On or off. While everything is hidden, picking one brings all of them back, that one included. */

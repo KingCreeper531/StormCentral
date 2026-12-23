@@ -46,15 +46,15 @@ export const SamplePicture = memo(function SamplePicture({ kind, tall = false, d
   const t = useT();
   const times = useTimePrefs();
   const [sizeRef, size] = useSize<HTMLDivElement>();
-  const { name, tagline, accent, live, parts, look } = useBroadcastStore();
+  const { name, tagline, accent, logo, live, parts, look } = useBroadcastStore();
   const { measure, family } = useAirMeasure();
   const [now] = useState(() => Date.now());
   const { layout, marks } = useMemo(() => {
     const format = tall ? airFormat(1080, 1920) : airFormat(1920, 1080);
-    const model = airModel(sampleInput(kind, { t, times, dark, station: { name, tagline, accent }, parts, look, live, now }));
+    const model = airModel(sampleInput(kind, { t, times, dark, station: { name, tagline, accent, logo }, parts, look, live, now }));
     const layout = layoutAir(model, format, measure, look.boxAt === "top" ? "top" : "bottom");
     return { layout, marks: sampleMarks(kind, { t, layout, tall, lead: parts.lower, path: parts.path, measure }) };
-  }, [kind, tall, t, times, dark, name, tagline, accent, parts, look, live, now, measure]);
+  }, [kind, tall, t, times, dark, name, tagline, accent, logo, parts, look, live, now, measure]);
   const { W, H } = layout;
   const pct = (n: number, of: number) => `${(n / of) * 100}%`;
   const map = sampleMap(kind, tall, dark);

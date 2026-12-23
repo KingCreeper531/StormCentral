@@ -67,7 +67,7 @@ export interface AirModel {
   sign: { kind: Exclude<AirSign, "live" | null>; word: string; detail: string } | null;
   /** "LIVE", beside the station's tag line. */
   live: { word: string; /** Off for a moment: the loop is showing a forecast. */ on: boolean } | null;
-  station: { name: string; tag: string; plate: Plate } | null;
+  station: { name: string; tag: string; plate: Plate; /** Null: the app's own icon. */ logo: string | null } | null;
   lead: AirLead | null;
   /** The place, and whether it has warnings, when none leads. */
   place: { title: string; status: Run[]; alarm: boolean } | null;
@@ -174,7 +174,7 @@ export interface AirInput {
   /** A dark map or a satellite one: light letters for what stands on it. */
   dark: boolean;
   sign: AirSign;
-  station: { name: string; tagline: string; accent: string };
+  station: { name: string; tagline: string; accent: string; /** Its picture as a data: URL; without one the app's icon. */ logo?: string | null };
   parts: { bug: boolean; clock: boolean; counts: boolean; lower: boolean; ticker: boolean };
   look: BroadcastLook;
   radar: { family: ProductFamily; /** Where the picture on screen comes from, for its colours. */ tileUrl: string | null; frame: AirFrame | null; frames: readonly AirFrame[]; /** It can't be loaded. */ failed?: boolean } | null;
@@ -365,7 +365,7 @@ export function airModel(i: AirInput): AirModel {
       detail: kind === "replay" ? airDate(frame?.time ?? i.now, i.timeZone, t) : kind === "paused" && frame ? frameLabel(frame, i).replace(/^./, (c) => c.toLowerCase()) : "",
     },
     live: i.sign === "live" ? { word: t("LIVE"), on: !frame || frame.kind === "radar" } : null,
-    station: parts.bug ? { name: i.station.name || "Storm Central", tag: i.station.tagline === DEFAULT_TAGLINE ? t(DEFAULT_TAGLINE) : i.station.tagline, plate: stationPlate(i.station.accent, look.plate) } : null,
+    station: parts.bug ? { name: i.station.name || "Storm Central", tag: i.station.tagline === DEFAULT_TAGLINE ? t(DEFAULT_TAGLINE) : i.station.tagline, plate: stationPlate(i.station.accent, look.plate), logo: i.station.logo ?? null } : null,
     lead,
     place,
     own,

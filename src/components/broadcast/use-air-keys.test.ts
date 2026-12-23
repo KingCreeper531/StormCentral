@@ -50,6 +50,16 @@ describe("the keys of the controls", () => {
     useAppStore.getState().setRadar({ showTracks: true });
   });
 
+  it("don't bring the other warnings' outlines back with the storm's path", () => {
+    const { setRadar } = useAppStore.getState();
+    setRadar({ showWarnings: false, showTracks: false });
+    useBroadcastStore.getState().setPart("path", false);
+    airKeys(does).p!();
+    expect(parts().path).toBe(true);
+    expect(useAppStore.getState().radar).toMatchObject({ showTracks: true, showWarnings: false });
+    setRadar({ showWarnings: true });
+  });
+
   it("leave the radar map's own to the radar map", () => {
     const pro = airKeys({ map: false, fullScreen: does.fullScreen });
     for (const key of ["p", "g", "h", " ", "PageDown", "t", "s", "d", "l", "e", "1"]) expect(pro[key], key).toBeUndefined();

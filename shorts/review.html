@@ -29,6 +29,8 @@ const ctx = document.getElementById("c").getContext("2d");
 const D = window.DATA;
 const logo = new Image();
 logo.src = D.logo;
+const logoSmall = new Image();
+logoSmall.src = D.logoSmall;
 const FONT = "SC Inter";
 const C = {
   bg: "#03060d", panel: "#0b1120", line: "rgba(255,255,255,0.10)", ink: "#f2f4f8", ink2: "#a9b1bf", ink3: "#7d8594",
@@ -363,7 +365,7 @@ function background() {
 }
 
 function topBar(ch) {
-  if (logo.complete) { ctx.save(); rr(60, 34, 64, 64, 14); ctx.clip(); ctx.drawImage(logo, 60, 34, 64, 64); ctx.restore(); }
+  if (logoSmall.complete) ctx.drawImage(logoSmall, 60, 34, 64, 64);
   text("WEEK IN REVIEW", 142, 62, { size: 22, weight: 800, color: C.accent, spacing: 4 });
   text(D.range, 142, 96, { size: 30, weight: 700 });
   text(ch.title, W - 60, 82, { size: 26, weight: 600, color: C.ink2, align: "right" });
