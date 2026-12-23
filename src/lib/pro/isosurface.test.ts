@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { buildSurfaces, gridTop, INBOUND, marchingCubes, MAX_BOX_KM, OUTBOUND, resample, shellColor, surfaceBox, type Grid } from "./isosurface";
+import { buildSurfaces, gridTop, marchingCubes, resample, type Grid } from "./isosurface";
 import { slantRange, type Sweep } from "./nexrad/sweep";
 import { DECODED_SCALES, scaleColor } from "./scales";
+import { INBOUND, MAX_BOX_KM, OUTBOUND, shellColor, surfaceBox } from "./surface-look";
 import { BEAM_DEG, beamPosition } from "./volume3d";
 
 const RADAR = { lat: 35.333, lon: -97.278 };

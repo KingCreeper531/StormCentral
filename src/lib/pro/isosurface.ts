@@ -17,10 +17,8 @@ import type { LatLon } from "../geo";
 import { surfaces } from "../stormy/kernels/surfaces";
 import type { Held } from "../stormy/runtime";
 import { azimuthIndex, type Sweep } from "./nexrad/sweep";
-import { scaleColor, type ValueScale } from "./scales";
+import { MS_TO_KT, surfaceBox, type SurfaceBox } from "./surface-look";
 import { focusFromRadar, type VolumeOptions, type VolumePoints } from "./volume3d";
-
-export const MS_TO_KT = 1.943844;
 
 /** A regular grid of values; node (i, j, k) is at x0 + i·step, y0 + j·step, z0 + k·dz. */
 export interface Grid {
@@ -34,27 +32,6 @@ export interface Grid {
   dz: number;
   /** x fastest, then y, then z. */
   values: Float32Array;
-}
-
-/** The box the surfaces are built in around the spot. */
-export interface SurfaceBox {
-  /** Half its width (km). */
-  half: number;
-  /** Node spacing across and up (km). */
-  step: number;
-  dz: number;
-  /** Top (km above sea level). */
-  top: number;
-}
-
-/** The box isn't wider than this (km): about 120 nodes across at most. */
-export const MAX_BOX_KM = 120;
-export const BOX_TOP_KM = 18;
-
-/** The surfaces' box for the view's radius: as wide as the view up to MAX_BOX_KM, every 0.5 km up to 60 km wide, every 1 km past that. */
-export function surfaceBox(radiusKm: number): SurfaceBox {
-  const width = Math.min(2 * radiusKm, MAX_BOX_KM);
-  return { half: width / 2, step: width <= 60 ? 0.5 : 1, dz: 0.5, top: BOX_TOP_KM };
 }
 
 export interface GridOptions extends SurfaceBox {
@@ -274,20 +251,6 @@ function shellOf(stormy: Job, w: ReturnType<typeof readyFor>, iso: number, sign:
 export function marchingCubes(g: Grid, iso: number, sign: 1 | -1 = 1): Mesh {
   return surfaces.run((stormy) => shellOf(stormy, readyFor(stormy, g, stormy.hold(g.values)), iso, sign));
 }
-
-// ── Colours ─────────────────────────────────────────────────────────────────
-
-export type Rgb = [number, number, number];
-
-/** A reflectivity shell's colour (0–1): the palette's at its threshold. */
-export function shellColor(scale: ValueScale & { clearBelow?: boolean }, dbz: number): Rgb {
-  const c = scaleColor(scale, dbz) ?? [160, 160, 160];
-  return [c[0] / 255, c[1] / 255, c[2] / 255];
-}
-
-/** Velocity shells: towards the radar green, away red, as velocity is drawn. */
-export const INBOUND: Rgb = [0.12, 0.86, 0.32];
-export const OUTBOUND: Rgb = [0.96, 0.18, 0.2];
 
 // ── All of it at once (the worker's job) ────────────────────────────────────
 

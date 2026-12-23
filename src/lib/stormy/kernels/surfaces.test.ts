@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { buildSurfaces, EDGES, gridTop as topNow, marchingCubes as shellNow, MS_TO_KT, resample as gridNow, surfaceBox, TABLE, type Grid, type GridOptions, type Mesh, type SurfaceRequest } from "@/lib/pro/isosurface";
+import { buildSurfaces, EDGES, gridTop as topNow, marchingCubes as shellNow, resample as gridNow, TABLE, type Grid, type GridOptions, type Mesh, type SurfaceRequest } from "@/lib/pro/isosurface";
+import { MS_TO_KT, surfaceBox } from "@/lib/pro/surface-look";
 import { azimuthIndex, slantRange, type Sweep } from "@/lib/pro/nexrad/sweep";
 import { BEAM_DEG, beamPosition, focusFromRadar, MAX_FILL_KM } from "@/lib/pro/volume3d";
 import { useEngine } from "../runtime";

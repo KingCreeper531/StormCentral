@@ -7,7 +7,7 @@ import { useFormat } from "@/hooks/use-format";
 import { useResolvedTheme } from "@/hooks/use-resolved-theme";
 import type { LatLon } from "@/lib/geo";
 import { useT } from "@/lib/i18n/use-t";
-import { INBOUND, MS_TO_KT, OUTBOUND, shellColor, surfaceBox } from "@/lib/pro/isosurface";
+import { INBOUND, MS_TO_KT, OUTBOUND, shellColor, surfaceBox } from "@/lib/pro/surface-look";
 import { buildSurfacesOffThread, volumePointsOffThread } from "@/lib/pro/isosurface-client";
 import { listLevel2 } from "@/lib/pro/nexrad/aws";
 import { decodeVolume } from "@/lib/pro/nexrad/client";
@@ -132,7 +132,7 @@ export function VolumePanel({ point, site, until, onPoint }: { point: LatLon | n
     // The old points stay up while new ones are made.
     placeholderData: keepPreviousData,
   });
-  const points = (!surfacesView && point && allGates.data) || null;
+  const points = (!surfacesView && point && volume.data && allGates.data) || null;
   const pointTops = useMemo(() => (points ? { echo: topOf(points, threshold), core: threshold <= 50 ? topOf(points, 50) : null } : null), [points, threshold]);
 
   // The shells shown, lowest first; built again once the sliders settle (their opacity needs no rebuild).
