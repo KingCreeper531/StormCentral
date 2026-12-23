@@ -214,7 +214,7 @@ describe("the live title", () => {
     for (const t of [liveTitle(ws, null), liveTitle([svr], null), liveTitle([], null)]) expect(t.length).toBeLessThanOrEqual(100);
   });
 
-  it("never puts an emoji in a title (the owner asked for none)", () => {
+  it("never puts an emoji in a title", () => {
     const svr = { ...tor, event: "Severe Thunderstorm Warning" as const, name: "Severe Thunderstorm Warning", level: "severe" as const };
     const up = strengthened([svr], [tor], NOW);
     const titles = [

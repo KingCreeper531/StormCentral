@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
 # Failover for the self-hosted web app (stormcentral-failover.timer runs it every
 # minute, on a server other than the app's own). It checks the app server
-# directly; after 3 failed checks in a row it points the app's address at Vercel
-# (the backup, which deploys the same code from main and uses the same Turso
-# database), and after 5 good checks in a row it points it back. Both through
+# directly; after 3 failed checks in a row it points the app's address at the
+# backup (another copy of the app with the same code and database, on Vercel for
+# example), and after 5 good checks in a row it points it back. Both through
 # Cloudflare's API, with the record proxied, so the switch takes effect at once.
 #
 # Settings: /etc/stormcentral/failover.env (vps/setup.sh writes it)
-#   CF_API_TOKEN   Cloudflare token: Zone → DNS → Edit (plus Cache Rules and Zone Settings for setup)
+#   CF_API_TOKEN   Cloudflare token with DNS Edit on the zone (setup also needs Cache Rules and Zone Settings Edit)
 #   CF_ZONE_ID     the zone's id
-#   APP_DOMAIN     app.stormcentralwx.com
+#   APP_DOMAIN     the app's address, e.g. app.example.com
 #   APP_IP         the app server's public IPv4
-#   BACKUP_HOST    storm-central-pi.vercel.app
-#   NTFY_TOPIC     optional: a push to your phone (ntfy app) on every switch
+#   BACKUP_HOST    the backup's host name
+#   NTFY_TOPIC     optional: a notification through ntfy.sh on every switch
 set -uo pipefail
 
 # shellcheck disable=SC1091
@@ -65,7 +65,7 @@ if healthy; then
   if [ -z "$record" ] || [ -n "$wrong" ] || { [ "$mode" = backup ] && [ "$ok" -ge 5 ]; }; then
     if point main; then
       log "App server healthy: $APP_DOMAIN → $APP_IP."
-      [ "$mode" = backup ] && notify "Back on your server: $APP_DOMAIN is served by $APP_IP again."
+      [ "$mode" = backup ] && notify "Back on the main server: $APP_DOMAIN is served by $APP_IP again."
     else
       log "Couldn't update the DNS record."
     fi
@@ -78,7 +78,7 @@ else
   if [ "$mode" = main ] && [ "$fails" -ge 3 ]; then
     if point backup; then
       log "Failing over: $APP_DOMAIN → $BACKUP_HOST."
-      notify "Your app server isn't answering, so $APP_DOMAIN now runs on Vercel. It switches back by itself once the server is healthy for 5 minutes."
+      notify "The app server isn't answering, so $APP_DOMAIN now runs on the backup ($BACKUP_HOST). It switches back by itself once the server is healthy for 5 minutes."
     else
       log "Couldn't update the DNS record to fail over."
     fi

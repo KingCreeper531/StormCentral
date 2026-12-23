@@ -110,8 +110,8 @@ export function channelFlags(st: ChannelStatus | undefined): string[] {
   if (!st) return ["The API didn't return the channel's status."];
   const out: string[] = [];
   if (st.longUploadsStatus === "disallowed")
-    out.push("**Long uploads are disallowed.** YouTube takes them away from channels with a Community Guidelines warning or strike, or copyright strikes: check YouTube Studio → Dashboard and the Channel → Feature eligibility page.");
-  if (st.madeForKids) out.push("**The channel is set as made for kids.** That turns off comments and most recommendations: YouTube Studio → Settings → Channel → Advanced settings.");
+    out.push("**Long uploads are disallowed.** YouTube takes them away from channels with a Community Guidelines warning or strike, or copyright strikes; YouTube Studio's dashboard shows which.");
+  if (st.madeForKids) out.push("**The channel is set as made for kids.** That turns off comments and most recommendations.");
   if (st.privacyStatus && st.privacyStatus !== "public") out.push(`The channel is ${st.privacyStatus}.`);
   if (st.isLinked === false) out.push("The channel isn't linked to a Google account.");
   return out;
@@ -259,7 +259,7 @@ async function main() {
   } catch (err) {
     analyticsNote =
       err instanceof YouTubeError && err.status === 403
-        ? "Watch time isn't included: the YouTube refresh token doesn't have the yt-analytics.readonly scope (shorts/README.md, YouTube statistics)."
+        ? "Watch time isn't included: the YouTube refresh token (YT_REFRESH_TOKEN) doesn't have the https://www.googleapis.com/auth/yt-analytics.readonly scope."
         : `Watch time isn't included: ${err instanceof Error ? err.message : err}`;
   }
 
