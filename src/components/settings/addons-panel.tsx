@@ -10,7 +10,7 @@ import type { Translator } from "@/lib/i18n/core";
 import { useT } from "@/lib/i18n/use-t";
 import { GITHUB_REPO } from "@/lib/platform";
 import { cn } from "@/lib/utils";
-import { useAddonsStore, type InstalledPlugin } from "@/store/addons-store";
+import { nothingChosen, useAddonsStore, type InstalledPlugin } from "@/store/addons-store";
 import { Button, IconButton, TEXT_LINK } from "../ui/button";
 import { Toggle } from "../ui/misc";
 import { Section, Sections } from "../ui/section";
@@ -254,7 +254,7 @@ function PluginRow({ p }: { p: InstalledPlugin }) {
                   key={l.id}
                   type="button"
                   aria-pressed={on}
-                  disabled={!p.enabled}
+                  disabled={!p.enabled && !nothingChosen(p)}
                   onClick={() => setLayerVisible(p.id, l.id, !on)}
                   className={cn(
                     "inline-flex min-h-8 items-center gap-1.5 rounded-full border px-3 text-[0.78125rem] transition-colors disabled:opacity-40 pointer-coarse:min-h-11",

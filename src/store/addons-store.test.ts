@@ -29,6 +29,12 @@ describe("a plugin's Show on maps", () => {
     expect(mine()).toMatchObject({ enabled: true, hidden: ["states"] });
   });
 
+  it("comes on again with the next thing chosen: the counties off, then the states instead", () => {
+    store().setLayerVisible(boundaries.id, "counties", false);
+    store().setLayerVisible(boundaries.id, "states", true);
+    expect(mine()).toMatchObject({ enabled: true, hidden: ["counties"] });
+  });
+
   it("keeps the person's own choice when there is one", () => {
     store().setLayerVisible(boundaries.id, "states", true);
     store().setLayerVisible(boundaries.id, "counties", false);

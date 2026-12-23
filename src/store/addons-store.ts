@@ -77,17 +77,18 @@ function shownAtFirst(layers: PluginAddon["layers"]): string[] {
 /** Fainter than this, a layer can't be made out on the map. */
 const SEEN_FROM = 0.3;
 
-const NOTHING_CHOSEN = (p: InstalledPlugin) => p.layers.every((l) => p.hidden.includes(l.id));
+/** Every one of its layers is off, so the plugin is too. */
+export const nothingChosen = (p: InstalledPlugin) => p.layers.every((l) => p.hidden.includes(l.id));
 
 /** A plugin on the maps shows something (lib/needs.ts): switched on with nothing chosen, or too faint to see, it gets that too. */
 const pluginNeeds = (p: InstalledPlugin): Need<InstalledPlugin>[] => [
-  { id: "layers", isOn: (x) => x.enabled, isMet: (x) => !NOTHING_CHOSEN(x), turnOn: { hidden: shownAtFirst(p.layers) }, stays: true },
+  { id: "layers", isOn: (x) => x.enabled, isMet: (x) => !nothingChosen(x), turnOn: { hidden: shownAtFirst(p.layers) }, stays: true },
   { id: "opacity", isOn: (x) => x.enabled, isMet: (x) => x.opacity >= SEEN_FROM, turnOn: { opacity: SEEN_FROM }, stays: true },
 ];
 const changePlugin = (p: InstalledPlugin, patch: Partial<InstalledPlugin>): InstalledPlugin => {
   const next = changeWithNeeds(p, patch, pluginNeeds(p)).settings;
   // The last layer taken off takes the plugin off: no switch says on while the maps show nothing of it.
-  return next.enabled && NOTHING_CHOSEN(next) ? { ...next, enabled: false } : next;
+  return next.enabled && nothingChosen(next) ? { ...next, enabled: false } : next;
 };
 
 export const useAddonsStore = create<AddonsState>()(
@@ -120,7 +121,13 @@ export const useAddonsStore = create<AddonsState>()(
       setLayerVisible: (id, layerId, visible) =>
         set((s) => ({
           plugins: s.plugins.map((p) =>
-            p.id !== id ? p : changePlugin(p, { hidden: visible ? p.hidden.filter((h) => h !== layerId) : [...new Set([...p.hidden, layerId])] }),
+            p.id !== id
+              ? p
+              : changePlugin(p, {
+                  hidden: visible ? p.hidden.filter((h) => h !== layerId) : [...new Set([...p.hidden, layerId])],
+                  // It went off with its last layer, so the next one chosen brings it back.
+                  ...(visible && nothingChosen(p) && { enabled: true }),
+                }),
           ),
         })),
     }),
