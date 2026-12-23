@@ -108,7 +108,8 @@ export function BroadcastStage({
   const town = loc.name === "My location" ? null : loc.name.split(",")[0]!.trim();
   const here = useMemo(() => (town ? { name: town, lat: loc.lat, lon: loc.lon } : null), [town, loc.lat, loc.lon]);
   const { W, H, k } = format;
-  const taken = layout ? JSON.stringify(layout.taken) : null;
+  // The marks keep off the map's credit too.
+  const taken = layout ? JSON.stringify([...layout.taken, ...layout.parts.filter((p) => p.part === "credit").map((p) => p.box)]) : null;
   const frame = useMemo(() => (taken ? { W, H, k, taken: JSON.parse(taken), floor: H / W > 1.6 ? H * (1 - COVERED_BELOW) : H } : null), [taken, W, H, k]);
   const estimate = path && radar.showTracks;
   useEffect(() => {

@@ -30,10 +30,15 @@ const names = (list: string) =>
     .map((s) => s.trim())
     .filter((s) => s && s.length <= 40);
 
+/** Some offices list everything on the map: "Audra State Park", "Iraan Municipal Airport". */
+const NO_TOWN = / (?:Park|Airport|Airfield|Airpark|Campground|Campsite|Recreation Area|State Forest|National Forest|Forest Preserve|Wildlife Area|Refuge|Speedway|Raceway|Stadium|Fairgrounds|Marina|Rest Area|Boat Ramp|Boat Launch)$/i;
+
 /** The towns in "* Locations impacted include...". */
 function townsIn(text: string): string[] {
   const m = /\b(?:locations|cities|communities|areas|places)[^.]{0,60}\binclude(?:s|d)?(?:\.\.\.|:)\s*\n?([\s\S]*?)(?:\.\s*(?:\n|$)|\n\s*\n|$)/i.exec(text);
-  return m ? unique(names(m[1]!)) : [];
+  const all = m ? unique(names(m[1]!)) : [];
+  const towns = all.filter((n) => !NO_TOWN.test(n));
+  return towns.length ? towns : all;
 }
 
 /** "Southeastern", "West central", "Far northern": which part of a county, before its name. */

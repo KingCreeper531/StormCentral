@@ -83,7 +83,8 @@ describe("where a warning is", () => {
     expect(rlx.towns.at(-1)).toBe("Fraziers Bottom");
     expect(rlx.counties).toEqual(["Gallia", "Mason", "Jackson"]);
     expect(rlx.states).toEqual(["West Virginia", "Ohio"]);
-    expect(warnedPlaces(a("Upshur, WV; Lewis, WV"), FFWRLX).towns.slice(0, 2)).toEqual(["Buckhannon", "Audra State Park"]);
+    // Parks and airports aren't towns.
+    expect(warnedPlaces(a("Upshur, WV; Lewis, WV"), FFWRLX).towns.slice(0, 2)).toEqual(["Buckhannon", "West Milford"]);
   });
   it("comes from the area list when the text names no towns", () => {
     expect(warnedPlaces(a("Randolph, WV; Pocahontas, WV; Garrett, MD"))).toEqual({ towns: [], counties: ["Randolph", "Pocahontas", "Garrett"], states: ["West Virginia", "Maryland"], parishes: false });

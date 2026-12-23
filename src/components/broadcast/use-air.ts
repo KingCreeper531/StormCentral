@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAlertText } from "@/hooks/queries";
 import type { RadarLoop } from "@/hooks/use-radar-loop";
 import type { WeatherAlert } from "@/lib/api/types";
+import type { AlertTextResponse } from "@/lib/feeds/alerts";
 import { airFormat, layoutAir, type AirFormat, type AirLayout, type Measure } from "@/lib/broadcast/layout";
 import { nearWarnings, pickLead } from "@/lib/broadcast/lead";
 import type { BoxAt } from "@/lib/broadcast/map-layout";
@@ -75,6 +76,13 @@ function useTurn(ids: readonly string[], seconds: number, on: boolean): number {
   return turn;
 }
 
+/** The map's fast list has warnings without their words; once those are here, what only they say is added: the counties, the tags, the motion. */
+function withFull(a: WeatherAlert, full: AlertTextResponse | undefined): WeatherAlert {
+  const b = full?.alert;
+  if (!a.lean || !b) return a;
+  return { ...a, areaDesc: a.areaDesc || b.areaDesc, tags: a.tags.length ? a.tags : b.tags, description: a.description || b.description, motion: a.motion ?? b.motion, sender: b.sender || a.sender };
+}
+
 /** The station's logo, decoded once for the frames of a video. */
 function useLogo() {
   const logo = useBroadcastStore((s) => s.logo);
@@ -139,11 +147,11 @@ export function useAir({ map, loop, family, place, all, openingZoom, scene, time
   const [before, setBefore] = useState<string | null>(null);
   const picked = useMemo(() => pickLead({ pick, warnings, all, place, view: scene ? view : null, before }), [pick, warnings, all, place, scene, view, before]);
   if ((picked?.id ?? null) !== before) setBefore(picked?.id ?? null);
-  const lead = parts.lower ? picked : null;
-  const full = useAlertText(lead).data;
+  const full = useAlertText(parts.lower ? picked : null).data;
+  const lead = useMemo(() => (parts.lower && picked ? withFull(picked, full) : null), [parts.lower, picked, full]);
   const leadText = lead?.description || full?.alert?.description || full?.text || null;
   const named = useMemo(() => (lead ? warnedPlaces(lead, leadText).towns : []), [lead, leadText]);
-  const motion = useMemo(() => (lead ? (lead.motion ?? full?.alert?.motion ?? motionIn(leadText, lead.sent)) : null), [lead, full, leadText]);
+  const motion = useMemo(() => (lead ? (lead.motion ?? motionIn(leadText, lead.sent)) : null), [lead, leadText]);
 
   // ── The ticker ──
   const message = look.tickerMessage.trim() !== "";
@@ -152,7 +160,8 @@ export function useAir({ map, loop, family, place, all, openingZoom, scene, time
   const turn = useTurn(ids, TICK_SECONDS[look.tickerSpeed], one && !held);
   const tick = one ? (warnings[turn - (message ? 1 : 0)] ?? null) : null;
   const tickFull = useAlertText(tick).data;
-  const turnText = tickFull?.alert?.description ?? tickFull?.text ?? null;
+  const told = useMemo(() => (tick && tickFull?.alert ? warnings.map((w) => (w === tick ? withFull(w, tickFull) : w)) : warnings), [tick, tickFull, warnings]);
+  const turnText = tickFull?.text ?? null;
 
   // ── What the picture says ──
   const frames = useMemo(() => loop?.frames.map(airFrame) ?? [], [loop?.frames]);
@@ -175,7 +184,7 @@ export function useAir({ map, loop, family, place, all, openingZoom, scene, time
       parts,
       look,
       radar: source && { family, source, frame, frames, failed: radarFailed },
-      warnings,
+      warnings: told,
       state,
       lead,
       leadText,
@@ -186,7 +195,7 @@ export function useAir({ map, loop, family, place, all, openingZoom, scene, time
       turnText,
       credits,
     }),
-    [t, timeZone, now, dark, sign, name, tagline, accent, parts, look, source, family, frame, frames, radarFailed, warnings, state, lead, leadText, scene, place.name, near, local.other, local.all, covered, turn, turnText, credits],
+    [t, timeZone, now, dark, sign, name, tagline, accent, parts, look, source, family, frame, frames, radarFailed, told, state, lead, leadText, scene, place.name, near, local.other, local.all, covered, turn, turnText, credits],
   );
   // While the picture is held, the words stay what they were too.
   const [kept, setKept] = useState<AirInput | null>(null);

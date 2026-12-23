@@ -245,7 +245,7 @@ export class AirMarksControl {
   private outlines({ shared, others }: AirMarksState, k: number) {
     const { map } = this;
     const list = [...(others ? shared.warnings.filter((a) => a.id !== shared.lead?.id) : []).toReversed(), ...(shared.lead ? [shared.lead] : [])].filter((a): a is WeatherAlert & { geometry: PolygonalGeometry } => !!a.geometry);
-    const drawn = JSON.stringify([k, shared.dark, shared.lead?.id, list.map((a) => a.id)]);
+    const drawn = JSON.stringify([k, shared.dark, shared.lead?.id, list.map((a) => [a.id, airKind(a)])]);
     if (drawn === this.drawn) return;
     this.drawn = drawn;
     this.data(
