@@ -48,7 +48,7 @@ export function RunHead() {
   const map = !!useStudioMaybe();
   const held = useAirStore((s) => s.held);
   const since = useAirStore((s) => s.since);
-  const lost = usePicture((s) => s.state === "closed");
+  const lost = usePicture((s) => s.state === "lost");
   const format = useBroadcastStore((s) => s.format);
   const set = useBroadcastStore((s) => s.set);
   return (
