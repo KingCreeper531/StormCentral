@@ -25,3 +25,6 @@ self.onmessage = (e: MessageEvent<LayerRequest>) => {
   const s = answer.kind === "paint" ? answer.picture : null;
   self.postMessage(answer, s ? [s.sweep.data.buffer, s.sweep.azStart.buffer, s.sweep.azWidth.buffer, s.sweep.table.buffer, s.colors.buffer] as Transferable[] : []);
 };
+
+// It runs.
+self.postMessage({ id: 0, kind: "done" } satisfies LayerResponse);

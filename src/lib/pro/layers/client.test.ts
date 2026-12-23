@@ -1,0 +1,229 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { CutPart, CutParts, PartsResponse } from "../nexrad/protocol";
+import { polarSweep } from "../nexrad/test-sweeps";
+import { LayerEngine } from "./engine";
+import type { LayerRequest, LayerResponse } from "./protocol";
+
+const O = { radials: 36, gates: 40, gateKm: 1 };
+/** What the decoder was asked for, and what it answers. */
+const decoded: { url: string; angle: number; parts: CutPart[] }[] = [];
+const broken = new Set<string>();
+const unfinished = new Set<string>();
+const decodeParts = vi.fn(async (files: { url: string } | { urls: string[] }, angle: number, parts: CutPart[]): Promise<PartsResponse> => {
+  const url = "url" in files ? files.url : files.urls.at(-1)!;
+  decoded.push({ url, angle, parts });
+  if (broken.has(url)) return { id: 1, ok: false, error: "HTTP 500" };
+  if (angle > 5) return { id: 1, ok: true, cut: null, cuts: [0.5, 1.3], complete: true };
+  const cut: CutParts = { REF: { ...polarSweep(() => 40, -32, 94.5, 0.5, O), time: Number(/\d+/.exec(url)![0]) * 60_000 } };
+  if (parts.includes("VEL")) cut.VEL = polarSweep(() => 30, -100, 100, 1, O);
+  return { id: 1, ok: true, cut, cuts: [0.5, 1.3], complete: !unfinished.has(url) };
+});
+vi.mock("../nexrad/client", () => ({ decodeParts }));
+
+/** The layer worker, on this thread. */
+const workers: LayerWorker[] = [];
+let stuck = "";
+class LayerWorker {
+  onmessage: ((e: { data: LayerResponse }) => void) | null = null;
+  onerror: ((e: object) => void) | null = null;
+  got: LayerRequest[] = [];
+  gone = false;
+  private readonly engine = new LayerEngine();
+  constructor() {
+    workers.push(this);
+    queueMicrotask(() => this.onmessage?.({ data: { id: 0, kind: "done" } }));
+  }
+  postMessage(req: LayerRequest) {
+    this.got.push(req);
+    if (stuck && "code" in req && req.code.includes(stuck)) return;
+    const answer = this.engine.handle(req);
+    queueMicrotask(() => !this.gone && this.onmessage?.({ data: answer }));
+  }
+  terminate() {
+    this.gone = true;
+  }
+}
+
+const volumes = (n: number, from = 1) => Array.from({ length: n }, (_, i) => ({ id: `v${from + i}`, time: (from + i) * 60_000, files: { url: `v${from + i}` } }));
+const code = (where: string) => `layer "x"\n  color pink where ${where}\n`;
+const RAIN = code("rain > 30 dBZ");
+
+let client: typeof import("./client");
+beforeEach(async () => {
+  vi.useFakeTimers();
+  vi.resetModules();
+  vi.stubGlobal("Worker", LayerWorker);
+  vi.stubGlobal("window", {});
+  for (const x of [decoded, workers]) x.length = 0;
+  broken.clear();
+  unfinished.clear();
+  stuck = "";
+  client = await import("./client");
+});
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+const settle = () => vi.advanceTimersByTimeAsync(1);
+const painted = () => workers.flatMap((w) => w.got.flatMap((r) => (r.kind === "paint" ? [r.scan] : [])));
+
+describe("a layer on a map", () => {
+  it("paints the loop, the newest scan first, and tells as it goes", async () => {
+    const view = new client.LayerView();
+    const seen: number[] = [];
+    view.subscribe(() => seen.push(view.getState().frames.length));
+    view.show({ code: RAIN, volumes: volumes(5), count: 4, angle: 0.5 });
+    await settle();
+    const s = view.getState();
+    expect(s.frames.map((f) => [f.id, f.old, f.complete])).toEqual([["v2", false, true], ["v3", false, true], ["v4", false, true], ["v5", false, true]]);
+    expect(s).toMatchObject({ mistakes: [], problem: null, waiting: 0, tilts: [0.5, 1.3], info: { name: "x" } });
+    expect(painted()[0]).toBe("v5|0.5");
+    expect(seen).toEqual([...seen].sort());
+    // No scan before is needed, so it isn't loaded.
+    expect(decoded.map((d) => d.url).sort()).toEqual(["v2", "v3", "v4", "v5"]);
+  });
+
+  it("paints again when the code changes, without decoding again", async () => {
+    const view = new client.LayerView();
+    view.show({ code: RAIN, volumes: volumes(3), count: 3, angle: 0.5, first: "v2" });
+    await settle();
+    const before = view.getState().frames;
+    decoded.length = 0;
+    workers[0]!.got.length = 0;
+    view.show({ code: code("rain > 50 dBZ"), volumes: volumes(3), count: 3, angle: 0.5, first: "v1" });
+    // The old pictures and their legend stay until the new ones are here.
+    expect(view.getState().frames).toEqual(before);
+    await settle();
+    expect(view.getState().info!.rules[0]!.text).toBe("rain > 50 dBZ");
+    expect(view.getState().frames.map((f) => [f.old, f.picture.gates[0]])).toEqual([[false, 0], [false, 0], [false, 0]]);
+    expect(decoded).toEqual([]);
+    // The one on screen isn't kept waiting: one was on its way already, it's next.
+    expect(painted().indexOf("v1|0.5")).toBeLessThan(2);
+    // Nothing changed: nothing happens.
+    workers[0]!.got.length = 0;
+    view.show({ code: code("rain > 50 dBZ"), volumes: volumes(3), count: 3, angle: 0.5, first: "v3" });
+    await settle();
+    expect(workers[0]!.got).toEqual([]);
+  });
+
+  it("keeps the last pictures while the code has mistakes", async () => {
+    const view = new client.LayerView();
+    view.show({ code: RAIN, volumes: volumes(2), count: 2, angle: 0.5 });
+    await settle();
+    view.show({ code: code("rain > "), volumes: volumes(2), count: 2, angle: 0.5 });
+    await settle();
+    expect(view.getState()).toMatchObject({ problem: null, info: { rules: [{ text: "rain > 30 dBZ" }] } });
+    expect(view.getState().mistakes).toHaveLength(1);
+    expect(view.getState().frames).toHaveLength(2);
+    view.show({ code: RAIN, volumes: volumes(2), count: 2, angle: 0.5 });
+    await settle();
+    expect(view.getState().mistakes).toEqual([]);
+  });
+
+  it("loads what else the new code reads, and the scan before", async () => {
+    const view = new client.LayerView();
+    view.show({ code: RAIN, volumes: volumes(3), count: 2, angle: 0.5 });
+    await settle();
+    decoded.length = 0;
+    view.show({ code: code("wind > 20 kt and rain - rain_before < 1 dBZ"), volumes: volumes(3), count: 2, angle: 0.5 });
+    await settle();
+    expect(decoded.map((d) => [d.url, d.parts]).sort()).toEqual([["v1", ["REF", "VEL"]], ["v2", ["REF", "VEL"]], ["v3", ["REF", "VEL"]]]);
+    expect(view.getState().frames.map((f) => [f.picture.gates[0], f.picture.notes])).toEqual([[36 * 40, ["same-spot"]], [36 * 40, ["same-spot"]]]);
+    // With the storm's motion, only then are they painted again.
+    view.show({ code: code("wind > 20 kt and rain - rain_before < 1 dBZ"), volumes: volumes(3), count: 2, angle: 0.5, motion: { towardDeg: 90.4, speedKt: 20 } });
+    await settle();
+    expect(view.getState().frames.map((f) => f.picture.notes)).toEqual([[], []]);
+  });
+
+  it("follows a scan that's still coming in", async () => {
+    const live = (n: number) => [...volumes(1), { id: "c2", time: 120_000, files: { urls: Array.from({ length: n }, (_, i) => `c2-${i}`) } }];
+    unfinished.add("c2-1");
+    const view = new client.LayerView();
+    view.show({ code: RAIN, volumes: live(2), count: 2, angle: 0.5 });
+    await settle();
+    expect(view.getState().frames.map((f) => f.complete)).toEqual([true, false]);
+    view.show({ code: RAIN, volumes: live(3), count: 2, angle: 0.5 });
+    await settle();
+    expect(view.getState().frames.map((f) => f.complete)).toEqual([true, true]);
+    // It ran to its end: more of the volume doesn't change this tilt.
+    decoded.length = 0;
+    view.show({ code: RAIN, volumes: live(9), count: 2, angle: 0.5 });
+    await settle();
+    expect(decoded).toEqual([]);
+  });
+
+  it("says why there's nothing", async () => {
+    const view = new client.LayerView();
+    view.show({ code: RAIN, volumes: volumes(2), count: 2, angle: 9 });
+    await settle();
+    expect(view.getState()).toMatchObject({ problem: "no-tilt", tilts: [0.5, 1.3], frames: [] });
+    broken.add("v1").add("v2");
+    view.show({ code: RAIN, volumes: volumes(2), count: 2, angle: 1.3 });
+    await settle();
+    expect(view.getState()).toMatchObject({ problem: "no-scans" });
+    // Tried again by itself.
+    broken.clear();
+    await vi.advanceTimersByTimeAsync(61_000);
+    expect(view.getState()).toMatchObject({ problem: null, waiting: 0 });
+    expect(view.getState().frames).toHaveLength(2);
+  });
+
+  it("goes on after a layer that takes too long", async () => {
+    const view = new client.LayerView();
+    const endless = `${code("f(rain) > 1")}fn f(x: dBZ) -> f64 {\n  var n = 1.0\n  while n > 0.0 { n = n * 0.5 + 1.0 }\n  return n\n}`;
+    view.show({ code: endless, volumes: volumes(3), count: 3, angle: 0.5 });
+    await settle();
+    expect(view.getState()).toMatchObject({ problem: "slow", frames: [], waiting: 0 });
+    // One was enough to know.
+    expect(painted()).toHaveLength(1);
+    view.show({ code: RAIN, volumes: volumes(3), count: 3, angle: 0.5 });
+    await settle();
+    expect(view.getState()).toMatchObject({ problem: null });
+    expect(workers).toHaveLength(1);
+  });
+
+  it("replaces a worker that doesn't answer", async () => {
+    stuck = "STUCK";
+    const view = new client.LayerView();
+    const other = new client.LayerView();
+    view.show({ code: `${RAIN}# STUCK`, volumes: volumes(2), count: 2, angle: 0.5 });
+    await vi.advanceTimersByTimeAsync(13_000);
+    expect(workers[0]!.gone).toBe(true);
+    expect(view.getState()).toMatchObject({ problem: "failed", waiting: 0 });
+    other.show({ code: RAIN, volumes: volumes(2), count: 2, angle: 0.5 });
+    await settle();
+    expect(workers).toHaveLength(2);
+    expect(other.getState().frames).toHaveLength(2);
+  });
+
+  it("lets go of scans and the worker when nothing shows them", async () => {
+    const [a, b] = [new client.LayerView(), new client.LayerView()];
+    a.show({ code: RAIN, volumes: volumes(2), count: 2, angle: 0.5 });
+    b.show({ code: RAIN, volumes: volumes(1), count: 1, angle: 0.5 });
+    await settle();
+    expect(decoded).toHaveLength(2);
+    a.close();
+    await settle();
+    expect(a.getState().frames).toEqual([]);
+    expect(workers[0]!.got.at(-1)).toMatchObject({ kind: "drop", scans: ["v2|0.5"] });
+    await vi.advanceTimersByTimeAsync(70_000);
+    expect(workers[0]!.gone).toBe(false);
+    b.close();
+    await vi.advanceTimersByTimeAsync(70_000);
+    expect(workers[0]!.gone).toBe(true);
+  });
+
+  it("isn't offered without WebAssembly", async () => {
+    vi.stubGlobal("WebAssembly", undefined);
+    expect(client.layersSupported()).toBe(false);
+    const view = new client.LayerView();
+    view.show({ code: RAIN, volumes: volumes(2), count: 2, angle: 0.5 });
+    await settle();
+    expect(view.getState()).toMatchObject({ problem: "unsupported", frames: [] });
+    expect([workers, decoded, await client.readLayer(RAIN)]).toEqual([[], [], null]);
+  });
+  it("isn't offered where the page's rules forbid WebAssembly", () => {
+    vi.stubGlobal("WebAssembly", { Module: class { constructor() { throw new Error("CSP"); } } });
+    expect(client.layersSupported()).toBe(false);
+  });
+});
