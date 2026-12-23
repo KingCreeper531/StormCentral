@@ -3,6 +3,7 @@ import { buildSurfaces, EDGES, gridTop as topNow, marchingCubes as shellNow, MS_
 import { azimuthIndex, slantRange, type Sweep } from "@/lib/pro/nexrad/sweep";
 import { BEAM_DEG, beamPosition, focusFromRadar, MAX_FILL_KM } from "@/lib/pro/volume3d";
 import { useEngine } from "../runtime";
+import { dice, madeUpVolume, same, spot } from "./volume.fixture";
 
 // The surfaces as they were made in plain TypeScript, before Stormy.
 
@@ -217,92 +218,6 @@ function build(ref: readonly Sweep[], vel: readonly Sweep[] | null, req: Surface
   };
 }
 
-// ── Made-up volumes ─────────────────────────────────────────────────────────
-
-/** Numbers that look random and are the same every time. */
-function dice(seed: number) {
-  let s = seed >>> 0;
-  const next = () => {
-    s = (s + 0x6d2b79f5) >>> 0;
-    let t = Math.imul(s ^ (s >>> 15), 1 | s);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-  return { next, between: (a: number, b: number) => a + next() * (b - a), chance: (p: number) => next() < p, pick: <T,>(from: readonly T[]) => from[Math.floor(next() * from.length)]! };
-}
-
-const RADAR = { lat: 40.2, lon: -100.8 };
-
-interface Odd {
-  /** Velocity: values on both sides of 0. */
-  wind?: boolean;
-  /** 16-bit levels. */
-  wide?: boolean;
-  elevations?: number[];
-  /** What the levels are divided by (0 in some damaged files: no value is a number people can use). */
-  scale?: number;
-  gateKm?: number;
-  /** Radials missing: all of them past this one. */
-  radials?: number;
-}
-
-/** Lumps of echo around the radar on every tilt, with noise, holes and folded gates. */
-function volume(seed: number, o: Odd = {}): Sweep[] {
-  const d = dice(seed);
-  const lumps = Array.from({ length: 6 }, () => ({ az: d.between(0, 360), km: d.between(1, 25), size: d.between(1, 7), strong: d.between(20, 75), sign: d.chance(0.5) ? 1 : -1 }));
-  return (o.elevations ?? [0.5, 1.3, 2.4, 4, 6, 9.9, 14.6, 19.5]).map((elevation, tilt) => {
-    const nRadials = d.pick([90, 120, 180]);
-    const width = 360 / nRadials;
-    const kept = Math.min(nRadials, o.radials ?? nRadials);
-    const nGates = d.pick([60, 100]);
-    const gateKm = o.gateKm ?? 0.5;
-    const [scale, offset] = [o.scale ?? 2, o.wind ? 129 : 66];
-    const data = o.wide ? new Uint16Array(kept * nGates) : new Uint8Array(kept * nGates);
-    for (let r = 0; r < kept; r++)
-      for (let g = 0; g < nGates; g++) {
-        let v = d.between(-6, 6);
-        for (const l of lumps) {
-          const away = Math.hypot(g * 0.5 - l.km, (Math.abs((((r + 0.5) * width - l.az + 540) % 360) - 180) * DEG * g) / 2, tilt * 0.8 - 1);
-          v += (o.wind ? l.sign : 1) * l.strong * Math.exp(-((away / l.size) ** 2));
-        }
-        data[r * nGates + g] = d.chance(0.04) ? 1 : d.chance(0.04) ? 0 : Math.max(0, Math.min(255, Math.round(v * 2 + offset)));
-      }
-    const table = new Float32Array(o.wide ? 65536 : 256).fill(NaN);
-    for (let i = 2; i < table.length; i++) table[i] = (i - offset) / scale;
-    const start = d.between(0, 360);
-    return {
-      ...RADAR,
-      heightM: 1100,
-      time: 0,
-      elevation,
-      nRadials: kept,
-      nGates,
-      firstGateKm: 0.25,
-      gateKm,
-      azStart: Float32Array.from({ length: kept }, (_, i) => (start + i * width) % 360),
-      azWidth: new Float32Array(kept).fill(width),
-      data,
-      table,
-      special: [],
-    };
-  });
-}
-
-/** So many km east and north of the radar. */
-const spot = (east: number, north: number) => ({ lat: RADAR.lat + north / 111.2, lon: RADAR.lon + east / (111.2 * Math.cos(RADAR.lat * DEG)) });
-
-/** Every bit of both, -0 included (NaN is NaN). Not `toEqual`, which would print all the numbers. */
-function same(now: unknown, before: unknown, where = "it"): void {
-  if (ArrayBuffer.isView(now) && ArrayBuffer.isView(before)) {
-    const [a, b] = [now, before] as unknown as [Float32Array, Float32Array];
-    expect(`${where}: ${now.constructor.name} of ${a.length}`).toBe(`${where}: ${before.constructor.name} of ${b.length}`);
-    const at = a.findIndex((v, i) => !Object.is(v, b[i]));
-    if (at >= 0) throw new Error(`${where}[${at}] is ${a[at]}, not ${b[at]}`);
-  } else if (now && before && typeof now === "object") {
-    for (const k of Object.keys(before)) same((now as Record<string, unknown>)[k], (before as Record<string, unknown>)[k], `${where}.${k}`);
-  } else if (!Object.is(now, before)) throw new Error(`${where} is ${String(now)}, not ${String(before)}`);
-}
-
 describe.each(["wasm", "js"] as const)("the 3D surfaces as %s", (engine) => {
   afterEach(() => useEngine());
 
@@ -310,7 +225,7 @@ describe.each(["wasm", "js"] as const)("the 3D surfaces as %s", (engine) => {
     useEngine(engine);
     let corners = 0;
     for (const [seed, radiusKm, at] of [[1, 8, spot(9, 4)], [2, 12, spot(-6, 11)], [3, 6, spot(0, 0)], [4, 35, spot(3, -20)]] as const) {
-      const [ref, vel] = [volume(seed), volume(seed + 50, { wind: true })];
+      const [ref, vel] = [madeUpVolume(seed), madeUpVolume(seed + 50, { wind: true })];
       for (const velocityMs of [null, 12]) {
         const req = { focus: at, radiusKm, levels: [50, 20, 35, 60], velocityMs };
         const now = buildSurfaces(ref, vel, req);
@@ -325,19 +240,19 @@ describe.each(["wasm", "js"] as const)("the 3D surfaces as %s", (engine) => {
     useEngine(engine);
     const odd: Record<string, Sweep[]> = {
       "nothing at all": [],
-      "one tilt": volume(5, { elevations: [0.5] }),
-      "16-bit levels": volume(6, { wide: true }),
-      "a scale of 0": volume(7, { scale: 0 }),
-      "a scale that isn't a number": volume(8, { scale: NaN }),
-      "tilts in a jumble": volume(9, { elevations: [4, 0.5, 0.5, 9, 2.4, 19.5] }),
-      "a beam past straight up": volume(10, { elevations: [0.5, 60, 89.9, 90.2, 359.9] }),
-      "an angle that isn't a number": volume(11, { elevations: [0.5, NaN, 2.4] }),
-      "gates of no length": volume(12, { gateKm: 0 }),
-      "most radials gone": volume(13, { radials: 25 }),
-      "no radials": volume(14, { radials: 0 }),
-      "a radar that goes up": volume(15).map((s, i) => ({ ...s, heightM: 1100 + 400 * (i % 3) })),
-      "a radar high up": volume(16).map((s) => ({ ...s, heightM: 25_000 })),
-      "a height that isn't a number": volume(17).map((s, i) => ({ ...s, heightM: i ? NaN : 1100 })),
+      "one tilt": madeUpVolume(5, { elevations: [0.5] }),
+      "16-bit levels": madeUpVolume(6, { wide: true }),
+      "a scale of 0": madeUpVolume(7, { scale: 0 }),
+      "a scale that isn't a number": madeUpVolume(8, { scale: NaN }),
+      "tilts in a jumble": madeUpVolume(9, { elevations: [4, 0.5, 0.5, 9, 2.4, 19.5] }),
+      "a beam past straight up": madeUpVolume(10, { elevations: [0.5, 60, 89.9, 90.2, 359.9] }),
+      "an angle that isn't a number": madeUpVolume(11, { elevations: [0.5, NaN, 2.4] }),
+      "gates of no length": madeUpVolume(12, { gateKm: 0 }),
+      "most radials gone": madeUpVolume(13, { radials: 25 }),
+      "no radials": madeUpVolume(14, { radials: 0 }),
+      "a radar that goes up": madeUpVolume(15).map((s, i) => ({ ...s, heightM: 1100 + 400 * (i % 3) })),
+      "a radar high up": madeUpVolume(16).map((s) => ({ ...s, heightM: 25_000 })),
+      "a height that isn't a number": madeUpVolume(17).map((s, i) => ({ ...s, heightM: i ? NaN : 1100 })),
     };
     for (const [name, v] of Object.entries(odd))
       for (const at of [spot(2, 1), spot(15, 9)])
@@ -351,7 +266,7 @@ describe.each(["wasm", "js"] as const)("the 3D surfaces as %s", (engine) => {
     useEngine(engine);
     const d = dice(99);
     for (let n = 0; n < 40; n++) {
-      const v = volume(100 + (n % 5), { wind: n % 2 > 0, elevations: [0.5, 3, 6, 12].slice(0, 1 + (n % 4)) });
+      const v = madeUpVolume(100 + (n % 5), { wind: n % 2 > 0, elevations: [0.5, 3, 6, 12].slice(0, 1 + (n % 4)) });
       const o: GridOptions = { focus: spot(d.between(-9, 9), d.between(-9, 9)), half: d.pick([0.5, 1, 2.3, 4]), step: d.pick([0.4, 0.5, 1]), dz: d.pick([0.3, 0.5, 2]), top: d.pick([1, 4, 9]), missing: d.pick([0, -5, 12]), clamp: d.chance(0.5), smooth: d.chance(0.5) };
       const grid = resample(v, o);
       same(gridNow(v, o), grid);

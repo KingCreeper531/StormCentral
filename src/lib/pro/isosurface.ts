@@ -18,7 +18,7 @@ import { surfaces } from "../stormy/kernels/surfaces";
 import type { Held } from "../stormy/runtime";
 import { azimuthIndex, type Sweep } from "./nexrad/sweep";
 import { scaleColor, type ValueScale } from "./scales";
-import { focusFromRadar } from "./volume3d";
+import { focusFromRadar, type VolumeOptions, type VolumePoints } from "./volume3d";
 
 export const MS_TO_KT = 1.943844;
 
@@ -360,7 +360,8 @@ export type SurfaceMessage = {
   volumes: { key: string; sweeps: Sweep[] }[];
   ref: string;
   vel: string | null;
-  req: SurfaceRequest;
+  /** What to make of them: the shells, or every gate as a point. */
+  job: { surfaces: SurfaceRequest } | { points: VolumeOptions };
 };
 
-export type SurfaceReply = { id: number; ok: true; set: SurfaceSet } | { id: number; ok: false; error: string; missing?: boolean };
+export type SurfaceReply = { id: number; ok: true; made: SurfaceSet | VolumePoints } | { id: number; ok: false; error: string; missing?: boolean };
