@@ -1,0 +1,74 @@
+# Future radar: how the echoes moved between two scans.
+#
+# Block matching, the slowest part of a nowcast: for one block of the newer
+# scan, every shift of the older scan is tried, and the one that fits best is
+# the block's motion. See nowcast.ts for the rest of the method.
+
+# How different the block is from the older scan shifted v (dx, dy): the
+# differences added up, and how many pixels both scans have.
+#
+# The echoes are 32-bit numbers with few digits to spare, so these sums are
+# exact and the lanes give the very same answer as adding one v one.
+fn difference(next: grid[f32], prev: grid[f32], x0: i32, y0: i32, bw: i32, bh: i32, dx: i32, dy: i32) -> (f64, i32) {
+  # Only where the shifted pixel is inside the older scan too.
+  let ya = max(y0, dy)
+  let yb = min(y0 + bh, next.rows + dy)
+  let xa = max(x0, dx)
+  let xb = min(x0 + bw, next.cols + dx)
+  sum total
+  if ya >= yb or xa >= xb { return total, 0 }
+  for y in ya..yb {
+    let newer = next[y]
+    let older = prev[y - dy]
+    each x in xa..xb { total += abs(newer[x] - older[x - dx]) }
+  }
+  return total, (yb - ya) * (xb - xa)
+}
+
+# A fraction of a pixel from the costs beside the best one: the lowest point
+# of a parabola through all three.
+fn refine(l: f64?, c: f64, r: f64?) -> f64 {
+  let left = l else return 0.0
+  let right = r else return 0.0
+  let den = left - 2.0 * c + right
+  if den > 1e-9 { return max(-0.5, min(0.5, (left - right) / (2.0 * den))) }
+  return 0.0
+}
+
+# The best shift of `prev` for the block of `next` at (x0, y0), in pixels
+# across and down. Missing when the block is flat or fits everywhere.
+export fn match(next: grid[f32], prev: grid[f32], x0: i32, y0: i32, bw: i32, bh: i32, search: i32) -> (f64?, f64?) {
+  let side = 2 * search + 1
+  let cost = new f64?[side * side]
+  var best = infinity
+  var u = 0
+  var v = 0
+  var all = 0.0
+  var count = 0
+  for dy in -search..=search {
+    for dx in -search..=search {
+      let s, n = difference(next, prev, x0, y0, bw, bh, dx, dy)
+      # Shifts that leave most of the block outside the older scan prove nothing.
+      if n < bw * bh * 0.5 { skip }
+      let c = s / n
+      cost[(dy + search) * side + dx + search] = c
+      all += c
+      count += 1
+      # Ties go to the smaller shift.
+      if c < best - 1e-9 or (abs(c - best) <= 1e-9 and dx * dx + dy * dy < u * u + v * v) {
+        best = c
+        u = dx
+        v = dy
+      }
+    }
+  }
+  if count == 0 { return missing, missing }
+  # A minimum that barely stands out is a uniform shield, or could be anywhere.
+  if best > 0.85 * (all / count) { return missing, missing }
+  let i = (v + search) * side + u + search
+  let left = if u > -search { cost[i - 1] } else { missing }
+  let right = if u < search { cost[i + 1] } else { missing }
+  let up = if v > -search { cost[i - side] } else { missing }
+  let down = if v < search { cost[i + side] } else { missing }
+  return u + refine(left, best, right), v + refine(up, best, down)
+}

@@ -5,6 +5,7 @@ import { useId, useState } from "react";
 import { whenText } from "@/lib/alert-when";
 import { tagLabel } from "@/lib/alerts";
 import type { WeatherAlert } from "@/lib/api/types";
+import type { PlaceZone } from "@/lib/clock";
 import { eventName } from "@/lib/i18n/nws-events";
 import { useT } from "@/lib/i18n/use-t";
 import { stormEta } from "@/lib/science/storm-motion";
@@ -64,8 +65,8 @@ export function AlertDetail({
   /** NWS storm reports filed inside the warning (lib/alert-reports). */
   reports?: AlertReports;
   now: number;
-  /** IANA zone of the selected location; times use the device's zone when omitted. */
-  timeZone: string | undefined;
+  /** The selected location's zone; times use the device's when omitted, and name it when null (not known yet). */
+  timeZone: PlaceZone;
   onClose?: () => void;
   hideTitle?: boolean;
   whole?: boolean;

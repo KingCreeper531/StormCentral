@@ -2,12 +2,14 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { destination, haversineKm } from "../../geo";
-import { debris, deriveKey, deriveLevel2, markTilts } from "./derive";
+import { debris, deriveLevel2, markTilts } from "./derive";
 import { gunzipIfNeeded } from "./gzip";
 import { parseLevel2 } from "./level2";
 import { NROT_MIN_KM, nrotField } from "./nrot";
 import { gateValues } from "./polar";
+import { deriveKey } from "./protocol";
 import { KT, polarSweep, random, rankine, xyOf } from "./test-sweeps";
+import { RadarVolume } from "./volume";
 
 const DEG = Math.PI / 180;
 
@@ -93,9 +95,10 @@ describe("debris signatures, end to end", () => {
 
 describe("derived Level II products on a real volume (KTLX 19 Oct 2026, clear air and showers)", () => {
   const file = new Uint8Array(readFileSync(join(__dirname, "__fixtures__", "KTLX_cut1_V06")));
+  const volume = RadarVolume.of(file);
 
-  it("NROT stays small in ordinary echo", () => {
-    const r = deriveLevel2(file, "KTLX_cut1_V06", 0.5, { kind: "nrot" });
+  it("NROT stays small in ordinary echo", async () => {
+    const r = await deriveLevel2(volume, "KTLX_cut1_V06", 0.5, { kind: "nrot" });
     const v = gateValues(r.sweep!);
     let n = 0, big = 0, extreme = 0;
     for (const x of v) {
@@ -110,8 +113,8 @@ describe("derived Level II products on a real volume (KTLX 19 Oct 2026, clear ai
     expect(extreme / n).toBeLessThan(0.015);
   });
 
-  it("PTDS is high only in non-meteorological echo, and no signature is flagged", () => {
-    const r = deriveLevel2(file, "KTLX_cut1_V06", 0.5, { kind: "tds" });
+  it("PTDS is high only in non-meteorological echo, and no signature is flagged", async () => {
+    const r = await deriveLevel2(volume, "KTLX_cut1_V06", 0.5, { kind: "tds" });
     const rho = parseLevel2(file, "RHO", 0.5).sweep!;
     expect(r.sweep!.nRadials).toBe(rho.nRadials);
     expect(r.sweep!.nGates).toBe(rho.nGates);
@@ -131,9 +134,9 @@ describe("derived Level II products on a real volume (KTLX 19 Oct 2026, clear ai
     expect(over95).toBeLessThan(50);
   });
 
-  it("SRV is the dealiased velocity less the motion along each beam, and the products are cached per volume", () => {
+  it("SRV is the dealiased velocity less the motion along each beam, and the products are cached per volume", async () => {
     const motion = { kind: "srv", towardDeg: 60, speedKt: 30 } as const;
-    const a = deriveLevel2(file, "KTLX_cut1_V06", 0.5, motion);
+    const a = await deriveLevel2(volume, "KTLX_cut1_V06", 0.5, motion);
     const vel = parseLevel2(file, "VEL", 0.5).sweep!;
     const v = gateValues(vel);
     const s = gateValues(a.sweep!);
@@ -143,7 +146,7 @@ describe("derived Level II products on a real volume (KTLX 19 Oct 2026, clear ai
       expect(Math.abs(s[i]! - (v[i]! - 30 * Math.cos((az - 60) * DEG)))).toBeLessThan(1);
     }
     // A copy each time (the caller moves it to the main thread).
-    const b = deriveLevel2(file, "KTLX_cut1_V06", 0.5, motion);
+    const b = await deriveLevel2(volume, "KTLX_cut1_V06", 0.5, motion);
     expect(b.sweep).not.toBe(a.sweep);
     expect(b.sweep!.data).toEqual(a.sweep!.data);
     expect(deriveKey(motion)).toBe("srv60/30");
@@ -156,13 +159,13 @@ describe("derived Level II products on a volume from before dual-pol (KTLX 10 Ma
   const read = () => gunzipIfNeeded(new Uint8Array(readFileSync(join(__dirname, "__fixtures__", "KTLX20050510_000351_cut12.gz"))));
 
   it("says there's no dual-pol data for debris", async () => {
-    const r = deriveLevel2(await read(), "KTLX20050510", 0.5, { kind: "tds" }, { site });
+    const r = await deriveLevel2(RadarVolume.of(await read()), "KTLX20050510", 0.5, { kind: "tds" }, { site });
     expect(r.sweep).toBeNull();
     expect(r.error).toBe("This volume has no dual-pol data");
   });
 
   it("works out NROT on 1° radials (5 × 5 patch), blank next to the radar", async () => {
-    const r = deriveLevel2(await read(), "KTLX20050510", 0.5, { kind: "nrot" }, { site });
+    const r = await deriveLevel2(RadarVolume.of(await read()), "KTLX20050510", 0.5, { kind: "nrot" }, { site });
     const s = r.sweep!;
     const v = gateValues(s);
     let n = 0, extreme = 0;

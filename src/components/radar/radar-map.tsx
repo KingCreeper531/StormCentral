@@ -99,7 +99,7 @@ export interface RadarMapProps {
 /** The radar's map with every layer, bottom to top. */
 export const RadarMap = memo(function RadarMap({ data: d, opening, selection, onSelect, onReady, padding, measuring, onStopMeasuring, broadcasting }: RadarMapProps) {
   const fmt = useFormat();
-  const { loc, layers, radar, now, archived, product, timeZone, model } = d;
+  const { loc, layers, radar, now, archived, product, warningZone, model } = d;
   const picked = (kind: SelectionKind) => (selection?.kind === kind ? selection.id : null);
   // The arrows are projected tracks too: "Projected storm tracks" in Layers hides both.
   const marks = broadcasting || !radar.showTracks ? NO_MARKS : opening.marks;
@@ -134,7 +134,7 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
         />
       )}
       {radar.showWarnings && radar.showTracks && (
-        <StormPathLayer alerts={d.alerts.national.data?.alerts ?? []} selectedId={picked("alert")} now={now} timeZone={timeZone} except={marks.length ? opening.lead?.id : undefined} />
+        <StormPathLayer alerts={d.alerts.national.data?.alerts ?? []} selectedId={picked("alert")} now={now} timeZone={warningZone} except={marks.length ? opening.lead?.id : undefined} />
       )}
       {layers.showSites && <SitesLayer selected={product.site?.icao ?? null} onSelect={(icao) => d.setRadar({ source: "site", site: icao })} />}
       {layers.showCells && <StormCellsLayer arrows={arrows} cells={d.cellList} selectedId={picked("cell")} onSelect={(id) => onSelect("cell", id)} />}

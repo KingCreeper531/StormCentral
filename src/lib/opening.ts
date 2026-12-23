@@ -12,6 +12,7 @@ import { endAfter, openEnded, startsAt, whenText } from "./alert-when";
 import { alertCategory, inEffect, tagLabel } from "./alerts";
 import type { StormMotion, WeatherAlert } from "./api/types";
 import { compassWord } from "./alerting/extras";
+import type { PlaceZone } from "./clock";
 import { destination, geometryContains, haversineKm, type LatLon } from "./geo";
 import type { Translator } from "./i18n/core";
 import { eventName } from "./i18n/nws-events";
@@ -32,8 +33,8 @@ export interface Speaking {
   t: Translator;
   units: UnitPrefs;
   now: number;
-  /** IANA zone of the place. */
-  timeZone?: string;
+  /** The place's zone; null when it isn't known yet, and times name the one they're in. */
+  timeZone?: PlaceZone;
 }
 
 const MIN = 60_000;

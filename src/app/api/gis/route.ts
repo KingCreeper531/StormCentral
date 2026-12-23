@@ -29,7 +29,7 @@ export async function GET(req: Request) {
     return new Response(body as BodyInit, {
       headers: {
         "Content-Type": type,
-        "Cache-Control": "public, max-age=15, s-maxage=30, stale-while-revalidate=60",
+        "Cache-Control": "public, max-age=15, s-maxage=30",
         "X-Content-Type-Options": "nosniff",
         "Content-Security-Policy": "default-src 'none'; sandbox",
       },

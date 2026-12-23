@@ -14,7 +14,7 @@ import { WarningSquares } from "./warning-squares";
 export const WarningsTab = memo(function WarningsTab({ data: d, uncovered, selectedId, onFocus }: { data: RadarData; uncovered: boolean; selectedId: string | null; onFocus: (a: WeatherAlert) => void }) {
   const t = useT();
   const fmt = useFormat();
-  const { radar, setRadar, now, timeZone, archived } = d;
+  const { radar, setRadar, now, warningZone, archived } = d;
   const { national, warnings, nationalFailed, warningsFailed, warningsLoading, hazardsFailed, error, ranked, reportsFor } = d.alerts;
   const squares = radar.warningsView === "squares";
   const all = radar.warningsScope === "all";
@@ -73,11 +73,11 @@ export const WarningsTab = memo(function WarningsTab({ data: d, uncovered, selec
               selectedId={selectedId}
               onSelect={onFocus}
               now={now}
-              timeZone={timeZone}
+              timeZone={warningZone}
               emptyTitle={archived ? t("No warnings in effect then") : all ? t("No active warnings in the US") : noneNearby}
             />
           ) : (
-            <AlertList items={ranked} selectedId={selectedId} onSelect={onFocus} now={now} timeZone={timeZone} emptyTitle={archived ? t("No warnings in effect then") : noneNearby} />
+            <AlertList items={ranked} selectedId={selectedId} onSelect={onFocus} now={now} timeZone={warningZone} emptyTitle={archived ? t("No warnings in effect then") : noneNearby} />
           ))}
       </div>
       {(squares ? items.length : ranked.length) > 0 && (

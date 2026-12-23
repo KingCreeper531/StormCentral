@@ -6,6 +6,7 @@
  * the active mode polls its feeds hard while everything else idles.
  */
 import { keepPreviousData, useInfiniteQuery, useQueries, useQuery, type QueryClient, type QueryFunctionContext } from "@tanstack/react-query";
+import { useState } from "react";
 import { getJson, HttpError } from "@/lib/api/http";
 import { COMMUNITY_ENABLED, IS_STATIC_BUNDLE } from "@/lib/platform";
 import { fetchAirGrid, fetchAirQuality, fetchRecentPrecip, type GridVariable } from "@/lib/api/open-meteo";
@@ -40,7 +41,7 @@ import type { WildfiresResponse } from "@/lib/feeds/wildfires";
 import type { HazardsResponse } from "@/lib/feeds/hazards";
 import { joinHazards, keepFailedSources } from "@/lib/alerts";
 import type { AlertTextResponse } from "@/lib/feeds/alerts";
-import type { NewsResponse } from "@/lib/feeds/news";
+import type { NewsItem, NewsResponse, NewsStoryResponse } from "@/lib/feeds/news";
 import type { StormHistory } from "@/lib/feeds/storm-history";
 import type { WeatherAlert } from "@/lib/api/types";
 import type { SpotterWarningsResponse } from "@/lib/warngen/schema";
@@ -71,6 +72,7 @@ export const qk = {
   products: (site: string) => ["products", site] as const,
   kp: ["kp"] as const,
   news: ["news"] as const,
+  newsStory: (id: string) => ["news", "story", id] as const,
   stormHistory: (lat: number, lon: number, date: string) => ["storm-history", lat.toFixed(2), lon.toFixed(2), date] as const,
   rivers: (p: LatLon) => ["rivers", r2(p.lat), r2(p.lon)] as const,
   gnss: (p: LatLon) => ["gnss", q4(p.lat), q4(p.lon)] as const,
@@ -314,6 +316,30 @@ export function useNews() {
     refetchInterval: 10 * 60_000,
     staleTime: 5 * 60_000,
   });
+}
+
+/** The story to show: as the list or its own answer has it now, else as it was when it was opened here. */
+export function storyOnPage(id: string | null | undefined, listed: NewsItem | undefined, asked: NewsItem | null | undefined, open: NewsItem | null): NewsItem | null {
+  return listed ?? asked ?? (open && open.id === id ? open : null);
+}
+
+/**
+ * One news story. The list has places for only so many, so a story that isn't in it is asked for by itself. One that
+ * is being read stays, also when a refresh no longer has it.
+ */
+export function useNewsStory(id: string | null | undefined) {
+  const news = useNews();
+  const listed = news.data?.items.find((i) => i.id === id);
+  const asked = useQuery({
+    queryKey: qk.newsStory(id || "-"),
+    queryFn: ({ signal }) => getJson<NewsStoryResponse>(`/api/news?id=${encodeURIComponent(id!)}`, { signal, timeoutMs: 25_000 }),
+    enabled: !!id && !news.isPending && !listed,
+    staleTime: 5 * 60_000,
+  });
+  const [open, setOpen] = useState<NewsItem | null>(null);
+  const item = storyOnPage(id, listed, asked.data?.item, open);
+  if (item && item !== open) setOpen(item);
+  return { item, isPending: !!id && !item && (news.isPending || asked.isPending), error: item ? null : asked.error };
 }
 
 /** One place's storm history on one storm day (/history). Past days don't change, so it's kept for the session. */

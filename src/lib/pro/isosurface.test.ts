@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { buildSurfaces, gridTop, INBOUND, marchingCubes, MAX_BOX_KM, OUTBOUND, resample, shellColor, surfaceBox, type Grid } from "./isosurface";
+import { BEAM_DEG, beamPosition, gridTop, marchingCubes, resample } from "../stormy/kernels/volume.fixture";
+import { buildSurfaces, type Grid } from "./isosurface";
 import { slantRange, type Sweep } from "./nexrad/sweep";
 import { DECODED_SCALES, scaleColor } from "./scales";
-import { BEAM_DEG, beamPosition } from "./volume3d";
+import { INBOUND, MAX_BOX_KM, OUTBOUND, shellColor, surfaceBox } from "./surface-look";
 
 const RADAR = { lat: 35.333, lon: -97.278 };
 const KM_PER_DEG_LON = 111.32 * Math.cos((RADAR.lat * Math.PI) / 180);
