@@ -284,11 +284,12 @@ function bring(v: LayerVolume, angle: number, parts: readonly CutPart[], site?: 
   return (s.doing = s.doing.then(async () => {
     const have = s.kept;
     const grown = !!have && !have.complete && sizeOf(v) > have.size;
-    if (have && !grown && (!have.there || parts.every((p) => have.parts.has(p)))) return have;
+    const enough = !!have && (!have.there || parts.every((p) => have.parts.has(p)));
+    if (enough && !grown) return have;
     const wanted = [...new Set([...(have?.parts ?? []), ...parts])];
     const r = await decodeParts(v.files, angle, wanted, site);
     // Gone with its worker, or let go, in the meantime.
-    if (!r.ok || scans.get(key) !== s) return grown ? have : null;
+    if (!r.ok || scans.get(key) !== s) return enough ? have : null;
     const { cut } = r;
     if (cut) {
       const sweeps = [cut.REF, cut.VEL, cut.RHO, cut.ZDR].filter((x) => !!x);
@@ -455,10 +456,9 @@ export class LayerView {
       if (stale() || problem) return;
       for (const t of scan?.tilts ?? []) tilts.add(Math.round(t * 10) / 10);
       if (scan) this.failing.delete(key);
-      else {
-        this.failing.add(key);
-        again ??= "later";
-      }
+      else this.failing.add(key);
+      // Nothing of it, or not all there is by now.
+      if (!scan || (!scan.complete && scan.size < sizeOf(v))) again ??= "later";
       const waits = !!scan?.there && !scan.complete && info.parts.some((p) => scan.lacks.has(p));
       const have = this.pictures.get(key);
       if (!scan?.there || waits) {

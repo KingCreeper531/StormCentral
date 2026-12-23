@@ -172,6 +172,28 @@ describe("a layer on a map", () => {
     expect(decoded).toEqual([]);
   });
 
+  it("asks again for the rest of a scan that couldn't be loaded", async () => {
+    const live = (n: number) => [...volumes(1), { id: "c2", time: 120_000, files: { urls: Array.from({ length: n }, (_, i) => `c2-${i}`) } }];
+    unfinished.add("c2-1");
+    broken.add("c2-2");
+    const view = new client.LayerView();
+    const seen = () => view.getState().frames.map((f) => [f.id, f.complete, f.picture.notes]);
+    view.show({ code: RAIN, volumes: live(2), count: 2, angle: 0.5 });
+    await settle();
+    view.show({ code: RAIN, volumes: live(3), count: 2, angle: 0.5 });
+    await settle();
+    // What was there stays. But not for a layer that needs more than was loaded.
+    expect(seen()).toEqual([["v1", true, []], ["c2", false, []]]);
+    const wind = new client.LayerView();
+    wind.show({ code: code("wind > 20 kt"), volumes: live(3), count: 2, angle: 0.5 });
+    await settle();
+    expect(wind.getState()).toMatchObject({ failed: 1, frames: [{ id: "v1" }] });
+    wind.close();
+    broken.clear();
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(seen()).toEqual([["v1", true, []], ["c2", true, []]]);
+  });
+
   it("waits for the wind of a scan that's coming in", async () => {
     const live = (n: number) => [...volumes(1), { id: "c2", time: 120_000, files: { urls: Array.from({ length: n }, (_, i) => `c2-${i}`) } }];
     for (const c of ["c2-1", "c2-2"]) unfinished.add(c);
