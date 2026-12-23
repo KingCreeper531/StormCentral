@@ -62,8 +62,11 @@ const REST_MS = 60_000;
 /** A decode taking this long (download included) is stuck: the pool is replaced so the rest can go on. */
 const JOB_TIMEOUT_MS = 120_000;
 
-/** A loop's other volumes wait for its newest this long at most. */
+/** A loop's other volumes wait for its newest this long at most, on a slow connection and before its speed is known. */
 const NEWEST_FIRST_MS = 4_000;
+/** And on a fast one, where a volume comes within FAST_MS and hardly slower beside others. */
+const HEAD_START_MS = 150;
+const FAST_MS = 650;
 
 const MAX_ENTRIES = 90;
 const entries = new Map<string, Entry>();
@@ -187,8 +190,10 @@ function post<R>(req: DecodeRequest, volume?: string): Promise<R> {
   });
 }
 
+const volumeOf = (job: DecodeJob) => (job.kind === "l3" ? undefined : job.kind === "l2" ? job.url : job.urls[0]);
+
 /** Everything from one volume goes to one worker, which downloads and unpacks it once for all of it. */
-const run = (job: DecodeJob) => post<DecodeResponse>({ ...job, id: nextId++ } as DecodeRequest, job.kind === "l3" ? undefined : job.kind === "l2" ? job.url : job.urls[0]);
+const run = (job: DecodeJob) => post<DecodeResponse>({ ...job, id: nextId++ } as DecodeRequest, volumeOf(job));
 
 /**
  * Past MAX_ENTRIES, drop the least recently used frames no pane shows. Not
@@ -210,15 +215,18 @@ function touch(key: string) {
   entries.set(key, e);
 }
 
-/** Decode (once) and cache; listeners are notified when it lands. */
-export function requestDecode(job: DecodeJob): void {
+/** Decode (once) and cache; listeners are notified when it lands. Gives the end of the decode when it's a new one. */
+export function requestDecode(job: DecodeJob): Promise<void> | undefined {
   const key = jobKey(job);
   const hit = entries.get(key);
   if (hit?.state === "error" && Date.now() - hit.at > RETRY_MS) entries.delete(key);
-  else if (hit) return touch(key);
+  else if (hit) {
+    touch(key);
+    return;
+  }
   entries.set(key, { state: "pending" });
   evict();
-  void run(job).then((r) => {
+  return run(job).then((r) => {
     letGo(key);
     if (!entries.has(key)) return;
     if (r.ok) {
@@ -244,6 +252,7 @@ export function requestDecode(job: DecodeJob): void {
 
 /** Volumes that wait for a loop's newest one: its key, and what to ask for then. */
 const queued = new Map<string, { job: DecodeJob; behind: string }>();
+let headStart = NEWEST_FIRST_MS;
 
 /** The turn of those that waited for `newest`, except the ones no pane shows anymore. */
 function letGo(newest: string) {
@@ -258,23 +267,31 @@ function letGo(newest: string) {
  * Decode a loop's frames, the newest first: it's the one people look at. All
  * at once, the volumes share the connection and arrive together at the end
  * (six of them take 6 s at 10 Mbit/s, one takes 1 s). So the newest volume
- * has the connection to itself, and the others follow when it's there. By
- * then a pane may show something else, and they're never downloaded.
+ * has the connection to itself, and the others follow when it's there, or
+ * after a short head start when the connection is fast. By then a pane may
+ * show something else, and they're never downloaded.
  */
 function requestLoop(jobs: readonly DecodeJob[]) {
   const newest = jobs.at(-1);
   if (!newest) return;
-  requestDecode(newest);
   const key = jobKey(newest);
+  const volume = volumeOf(newest);
+  const isNew = !!volume && !homes.has(volume);
+  const asked = Date.now();
+  const landing = requestDecode(newest);
   // Level III files are small.
-  const wait = newest.kind !== "l3" && entries.get(key)?.state === "pending";
+  const wait = !!volume && entries.get(key)?.state === "pending";
   for (let i = jobs.length - 2; i >= 0; i--) {
     const k = jobKey(jobs[i]!);
     queued.delete(k);
     if (wait && !entries.has(k)) queued.set(k, { job: jobs[i]!, behind: key });
     else requestDecode(jobs[i]!);
   }
-  if (wait) setTimeout(() => letGo(key), NEWEST_FIRST_MS);
+  if (wait) setTimeout(() => letGo(key), headStart);
+  if (isNew)
+    void landing?.then(() => {
+      if (entries.get(key)?.state === "done") headStart = Date.now() - asked < FAST_MS ? HEAD_START_MS : NEWEST_FIRST_MS;
+    });
   // When there are too many, the oldest go first.
   for (const job of jobs) touch(jobKey(job));
 }

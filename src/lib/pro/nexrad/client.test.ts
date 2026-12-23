@@ -218,19 +218,45 @@ describe("decoded frame cache", () => {
       expect(askedNow()).toEqual(["slow-tilt2"]);
     });
 
-    it("doesn't wait for one that fails or takes long", async () => {
+    it("doesn't wait for one that fails", async () => {
       failing.add("bad2");
       const release = holdDecodes(["bad1", "bad2"].map((u) => l2(u)));
       await settle();
       expect(askedNow()).toEqual(["bad2", "bad1"]);
       release();
+    });
+
+    it("waits by how fast the connection is: until it's there, or a short head start", async () => {
       vi.useFakeTimers();
-      const releaseLate = holdDecodes(["late1", "slow-late2"].map((u) => l2(u)));
-      await vi.advanceTimersByTimeAsync(3_900);
-      expect(askedNow()).toEqual(["slow-late2"]);
-      await vi.advanceTimersByTimeAsync(200);
-      expect(askedNow()).toEqual(["late1"]);
-      releaseLate();
+      const tick = (ms: number) => vi.advanceTimersByTimeAsync(ms);
+      /** Shows a loop of two whose newest volume takes `ms`, and tells how long the other waited. */
+      const waited = async (name: string, ms: number, angle = 0.5) => {
+        const newest = `slow-${name}`;
+        slow.delete(newest);
+        const release = holdDecodes([l2(`${name}-older`, angle), l2(newest, angle)]);
+        askedNow();
+        let after = -1;
+        for (let t = 0; t <= 6_000; t += 50) {
+          if (t === ms) slow.get(newest)!();
+          await tick(0);
+          if (after < 0 && askedNow().includes(`${name}-older`)) after = t;
+          await tick(50);
+        }
+        release();
+        return after;
+      };
+      await waited("before", 2_000);
+      // Slow: the newest alone until it's there, however fast its other products come from the volume that's open.
+      expect(await waited("a", 1_200)).toBe(1_200);
+      expect(await waited("a", 100, 0.9)).toBe(100);
+      expect(await waited("b", 5_000)).toBe(4_000);
+      // Fast, which shows once: the next loop's others follow after a moment.
+      expect(await waited("c", 500)).toBe(500);
+      expect(await waited("d", 500)).toBe(150);
+      expect(await waited("d", 500, 0.9)).toBe(150);
+      // Slow after all.
+      expect(await waited("e", 1_500)).toBe(150);
+      expect(await waited("f", 1_500)).toBe(1_500);
       vi.useRealTimers();
     });
 
