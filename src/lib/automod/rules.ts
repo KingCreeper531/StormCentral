@@ -393,7 +393,6 @@ const emailsIn = (text: string): Span[] => [...text.matchAll(EMAIL)].filter((m) 
 /** Numbers for everyone: shelters, utilities, the authorities. */
 const PUBLIC_NUMBER = /(?<![a-z])(?:shelters?|red cross|salvation army|power company|electric (?:co-?op|company)|utility|utilities|emergency management|sheriff|police|fire (?:dept|department|station)|hotline|help ?line|county|city hall|city of|hospital|animal control|road conditions|511|211|collection center|donation center|refugios?|albergues?|centros? de acopio|dif|cruz roja|proteccion civil|cfe|bomberos|policia|ayuntamiento|municipio|municipal|hospital)(?![a-z])/;
 const PERSONAL = /(?<![a-z])(?:his|her|my ex|ex(?:'s)?|cousin|neighbou?r|this guy|that guy|liar|su (?:numero|celular|cel|telefono)|mi ex|vecin[oa]|marcale|marquenle)(?![a-z])/;
-const OWN = /(?<![a-z])(?:call|text|reach|ring|phone) (?:me|us)(?![a-z])|(?<![a-z])my (?:number|cell|phone)(?![a-z])|(?<![a-z])(?:llamame|marcame|marquenme|llamenme|mi (?:numero|celular|cel|telefono))(?![a-z])/;
 
 const STREET = "(?:street|st|avenue|ave|road|rd|lane|ln|drive|dr|court|ct|circle|cir|boulevard|blvd|way|place|pl|terrace|trail|trl|highway|hwy|parkway|pkwy|loop)";
 /** Someone else's home, said to be that ("the shelter is at 500 N Main" isn't). In the text as written, any case. */

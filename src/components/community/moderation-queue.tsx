@@ -1,9 +1,10 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, EyeOff, Loader2, ShieldX, UserX } from "lucide-react";
+import { Bot, Check, EyeOff, Loader2, ShieldX, UserX } from "lucide-react";
 import Link from "next/link";
 import { getJson } from "@/lib/api/http";
+import { MOD_REASON_LABELS } from "@/lib/automod/reasons";
 import { FLAG_REASONS, SUSPENSION_DAYS, suspensionText, type ModerationAction, type QueueItemDto } from "@/lib/community";
 import { useT } from "@/lib/i18n/use-t";
 import { timeAgo } from "@/lib/time";
@@ -28,12 +29,20 @@ function QueueItem({ item, now }: { item: QueueItemDto; now: number }) {
     item.flags.reduce<Record<string, number>>((acc, f) => ((acc[f.reason] = (acc[f.reason] ?? 0) + 1), acc), {}),
   ).sort((x, y) => y[1] - x[1]);
   const busy = act.isPending;
+  const auto = item.auto ?? [];
+  const since = { time: timeAgo(item.firstFlaggedAt, now, t) };
 
   return (
     <article className="space-y-3 py-4 first:pt-0 last:pb-0" aria-label={t("{kind} by {name}", { kind: t(KIND[item.type]), name: a.displayName })}>
       <header className="flex flex-wrap items-center gap-x-2 gap-y-1 note">
         <span className="rounded-[4px] border border-line px-1.5 py-px text-[0.78125rem] font-medium text-ink-2">{t(KIND[item.type])}</span>
-        <span>{t.plural(item.flags.length, "{n} report, first {time}", "{n} reports, first {time}", { time: timeAgo(item.firstFlaggedAt, now, t) })}</span>
+        <span>
+          {item.flags.length
+            ? t.plural(item.flags.length, "{n} report, first {time}", "{n} reports, first {time}", since)
+            : item.hidden
+              ? t("Held by the auto mod {time}", since)
+              : t("Sent by the auto mod {time}", since)}
+        </span>
         {item.hidden && (
           <span className="inline-flex items-center gap-1 text-ink-2">
             <EyeOff className="size-3.5" aria-hidden />
@@ -65,10 +74,20 @@ function QueueItem({ item, now }: { item: QueueItemDto; now: number }) {
         </div>
       </div>
 
-      <div className="rounded-[var(--radius-control)] bg-surface-2 px-3 py-2 text-sm">
-        <p className="text-ink-2">{reasons.map(([r, n]) => `${t(FLAG_REASONS[r as keyof typeof FLAG_REASONS])}${n > 1 ? ` (${n})` : ""}`).join(", ")}</p>
+      <div className="space-y-1.5 rounded-[var(--radius-control)] bg-surface-2 px-3 py-2 text-sm">
+        {auto.map((h) => (
+          <p key={h.reason} className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-ink-2">
+            <span className="inline-flex items-center gap-1 text-ink">
+              <Bot className="size-3.5 shrink-0" aria-hidden />
+              {t("Auto mod")}:
+            </span>
+            {t(MOD_REASON_LABELS[h.reason])}
+            {h.found && <span className="min-w-0 note break-words">“{h.found}”</span>}
+          </p>
+        ))}
+        {reasons.length > 0 && <p className="text-ink-2">{reasons.map(([r, n]) => `${t(FLAG_REASONS[r as keyof typeof FLAG_REASONS])}${n > 1 ? ` (${n})` : ""}`).join(", ")}</p>}
         {item.flags.some((f) => f.details) && (
-          <ul className="mt-1.5 space-y-1">
+          <ul className="space-y-1">
             {item.flags
               .filter((f) => f.details)
               .map((f, i) => (
@@ -83,7 +102,7 @@ function QueueItem({ item, now }: { item: QueueItemDto; now: number }) {
       <div className="flex flex-wrap items-center gap-2">
         <Button size="sm" onClick={() => act.mutate({ action: "keep", type: item.type, id: item.id })} disabled={busy}>
           <Check className="size-4" aria-hidden />
-          {item.type === "user" ? t("Dismiss") : t("Keep")}
+          {item.type === "user" ? t("Dismiss") : item.hidden && !item.flags.length ? t("Let through") : t("Keep")}
         </Button>
         {item.type !== "user" && (
           <Button
@@ -150,7 +169,7 @@ function QueueItem({ item, now }: { item: QueueItemDto; now: number }) {
   );
 }
 
-/** Everything with open reports, oldest first, with the actions a moderator can take. */
+/** Everything people reported or the auto mod held, oldest first, with the actions a moderator can take. */
 export function ModerationQueue() {
   const t = useT();
   const now = useNow(60_000);
@@ -177,7 +196,7 @@ export function ModerationQueue() {
     return (
       <div className="page-section">
         <EmptyState title={t("Nothing to review")}>
-          <p>{t("Reported content and accounts show up here.")}</p>
+          <p>{t("What people report and what the auto mod holds shows up here.")}</p>
         </EmptyState>
       </div>
     );

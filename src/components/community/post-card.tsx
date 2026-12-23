@@ -5,7 +5,9 @@ import { BadgeCheck, EyeOff, Loader2, MessageSquare, ShieldCheck, Trash2 } from 
 import Link from "next/link";
 import { useState } from "react";
 import { getJson } from "@/lib/api/http";
-import { badgeFor, CATEGORIES, DEVELOPER_BADGE, SEVERITY_LABELS, type CommentDto, type PostDto, isGenericPlace } from "@/lib/community";
+import { soundsLikeDanger } from "@/lib/automod/danger";
+import { HELD } from "@/lib/automod/reasons";
+import { badgeFor, CATEGORIES, DEVELOPER_BADGE, SEVERITY_LABELS, type CommentDto, type PostDto, type PostedDto, isGenericPlace } from "@/lib/community";
 import { placeName, reportTitle } from "@/lib/feeds/storm-parse";
 import { NWS_BONUS, type NwsReportRef } from "@/lib/nws-match";
 import { useT } from "@/lib/i18n/use-t";
@@ -18,6 +20,7 @@ import { useNow } from "@/hooks/use-now";
 import { Button } from "../ui/button";
 import { useMagnitude } from "../radar/storm-detail";
 import { Avatar } from "../ui/misc";
+import { DangerNote } from "./automod-notes";
 import { ActionMenu, confirmBlock, errorText, ReportDialog, useBlock, type MenuAction } from "./moderation";
 
 /** Chip recipe from DESIGN.md §5: hairline, 4 px corners, 11 px text. Colour only as a swatch. */
@@ -131,7 +134,11 @@ export function PostCard({ post, now: nowProp, compact = false, flush = false }:
       {post.hidden && (
         <p className="mt-3 flex items-start gap-2 rounded-[var(--radius-control)] border border-caution/40 bg-caution/10 px-3 py-2 note">
           <EyeOff className="mt-px size-3.5 shrink-0" aria-hidden />
-          {t("Hidden from others while moderators review reports about it. Only you can see it.")}
+          <span>
+            {post.held
+              ? `${t("Waiting for a moderator: only you can see this.")} ${t(HELD[post.held])}`
+              : t("Hidden from others while moderators review reports about it. Only you can see it.")}
+          </span>
         </p>
       )}
 
@@ -239,13 +246,13 @@ export function PostCard({ post, now: nowProp, compact = false, flush = false }:
           {errorText(t, ((blockUser.error ?? remove.error) as Error).message)}
         </p>
       )}
-      {showComments && <Comments postId={post.id} now={now} />}
+      {showComments && <Comments postId={post.id} lon={post.lon} now={now} />}
       {reporting && <ReportDialog type="post" id={post.id} onClose={() => setReporting(false)} />}
     </article>
   );
 }
 
-function Comments({ postId, now }: { postId: string; now: number }) {
+function Comments({ postId, lon, now }: { postId: string; lon: number; now: number }) {
   const t = useT();
   const qc = useQueryClient();
   const { data: viewer } = useSession();
@@ -255,7 +262,7 @@ function Comments({ postId, now }: { postId: string; now: number }) {
     queryFn: ({ signal }) => getJson<{ comments: CommentDto[] }>(`/api/posts/${postId}/comments`, { signal }).then((r) => r.comments),
   });
   const add = useMutation({
-    mutationFn: () => send(`/api/posts/${postId}/comments`, "POST", { body }),
+    mutationFn: () => send(`/api/posts/${postId}/comments`, "POST", { body }) as Promise<PostedDto>,
     onSuccess: () => {
       setBody("");
       void qc.invalidateQueries({ queryKey: ["comments", postId] });
@@ -317,7 +324,11 @@ function Comments({ postId, now }: { postId: string; now: number }) {
                   <span className="shrink-0 note tabular">{timeAgo(c.createdAt, now, t)}</span>
                 </p>
                 <p className="text-sm leading-relaxed break-words whitespace-pre-wrap text-ink-2">{c.body}</p>
-                {c.hidden && <p className="mt-0.5 note">{t("Hidden from others while moderators review it.")}</p>}
+                {c.hidden && (
+                  <p className="mt-0.5 note">
+                    {c.held ? `${t("Waiting for a moderator: only you can see this.")} ${t(HELD[c.held])}` : t("Hidden from others while moderators review it.")}
+                  </p>
+                )}
               </div>
               <div className="-mt-1 -mr-2 shrink-0">
                 <ActionMenu label={t("Comment actions")} actions={commentMenu(c)} />
@@ -326,6 +337,7 @@ function Comments({ postId, now }: { postId: string; now: number }) {
           ))}
         </ul>
       )}
+      {viewer && (soundsLikeDanger(body) || (!body && add.data?.danger)) && <DangerNote lon={lon} className="mt-2" />}
       {viewer ? (
         <form
           className="flex gap-2 pt-2"
@@ -356,6 +368,7 @@ function Comments({ postId, now }: { postId: string; now: number }) {
           {signInAfter}
         </p>
       )}
+      {viewer && body && !add.error && <p className="mt-1.5 label">{t("No ads, insults, or other people's phone numbers or addresses.")}</p>}
       {(add.error || blockUser.error || removeComment.error) && (
         <p role="alert" className="mt-2 note">
           {errorText(t, ((add.error ?? blockUser.error ?? removeComment.error) as Error).message)}

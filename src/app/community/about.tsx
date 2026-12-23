@@ -92,6 +92,11 @@ function Guidelines() {
           word="⋯"
         />
       </p>
+      <p className={PROSE}>
+        {t(
+          "An auto mod reads what's posted, by rules on our own server. What clearly breaks these isn't posted, with the reason; what might waits for a moderator, and only you see it until then. It never suspends anyone.",
+        )}
+      </p>
     </div>
   );
 }
