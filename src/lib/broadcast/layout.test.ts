@@ -36,6 +36,7 @@ const input = (p: Partial<AirInput> = {}): AirInput => ({
   turn: 1,
   ...p,
 });
+const FOUR_KINDS = [...warnings, ...Array.from({ length: 12 }, (_, i) => alert({ id: `e${i}`, event: "Extreme Wind Warning" }))];
 const NONE = { bug: false, clock: false, counts: false, lower: false, ticker: false };
 const LONG_STATION = { name: "Southwest Nebraska Storm Watch Network 1", tagline: "Weather for the whole valley, day and night", accent: "#e5162b" };
 const quiet: Partial<AirInput> = { warnings: [], lead: null, sign: "live", nearby: { warnings: 0, other: null, all: true, covered: true } };
@@ -55,6 +56,8 @@ const CASES: Record<string, Partial<AirInput>> = {
   "a quiet day with a long message": { ...quiet, station: LONG_STATION, look: cleanLook({ tickerMessage: "Tune in every evening at six for the full forecast from the storm center, and stay safe out there tonight" }) },
   "own words": { ...quiet, look: cleanLook({ lowerTitle: "Severe weather coverage with the whole Storm Watch team tonight", lowerSubtitle: "Live from the storm center with Dana Reeve and the crew in the field, all evening", lowerSize: "l" }) },
   "own words, narrow and round": { ...quiet, look: cleanLook({ lowerTitle: "Severe weather coverage", lowerCompact: true, lowerSquare: false, lowerOpacity: 0.5 }) },
+  "four kinds of warnings at once": { warnings: FOUR_KINDS },
+  "four kinds in Spanish with a long station name": { t: es, warnings: FOUR_KINDS, station: LONG_STATION },
   "couldn't load": { ...quiet, state: "failed" },
   "only the radar": { ...quiet, parts: NONE },
   "only the warning": { parts: { ...NONE, lower: true } },
@@ -99,6 +102,10 @@ describe("what fits where", () => {
             expect(s.y, `${name}: ${s.text}`).toBeLessThanOrEqual(l.H);
             expect(s.y - s.size * 0.75, `${name}: ${s.text}`).toBeGreaterThanOrEqual(0);
           }
+          // The counts keep to their own part of the strip, with some air before the next.
+          const counts = l.parts.find((x) => x.part === "counts")?.box;
+          const said = airModel(input(p)).counts?.items.flatMap((c) => c.runs.map((r) => r.text)) ?? [];
+          if (counts) for (const s of all.filter((x) => said.includes(x.text) && x.x >= counts.x)) expect(s.x + s.w, `${name}: ${s.text} in its part`).toBeLessThanOrEqual(counts.x + counts.w - 12);
           // No two words lie over each other.
           for (const [i, a] of all.entries())
             for (const b of all.slice(i + 1)) {

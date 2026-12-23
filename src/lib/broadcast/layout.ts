@@ -466,6 +466,13 @@ function countsLine(pen: Pen, m: AirModel, size: number, at?: { x: number; top: 
   return w;
 }
 
+/** The largest letters the counts fit in `room` with. They're never cut: four kinds at once with long station names get small ones. */
+function countsSize(pen: Pen, m: AirModel, from: number, room: number): number {
+  let size = from;
+  while (size > 18 && countsLine(pen, m, size) > room) size--;
+  return size;
+}
+
 /** One warning of the ticker in a row `max` wide: square, name, where and until when, and which one of how many at the end. */
 function tickRow(p: Pen, tick: AirTick, look: AirModel["tickerLook"], x: number, top: number, line: number, max: number, from: number) {
   const draw = (size: number, text: string, cutTo?: number) => {
@@ -538,9 +545,7 @@ function middleCell(pen: Pen, m: AirModel, st: StripStyle): Cell {
       const left = x + st.side;
       if (m.tickerLook.fill) p.rect(x + 2, m.counts ? y + st.top + st.aH - 1 : y, w - 2, st.h - (m.counts ? st.top + st.aH - 1 : 0), m.tickerLook.fill);
       if (!m.counts) return tickerInto(p, m, left, y + (st.h - 56) / 2, 56, room, size + 3);
-      let c = 38;
-      while (c > 28 && countsLine(p, m, c) > room) c--;
-      countsLine(p, m, c, { x: left, top: y + st.top, line: st.aH });
+      countsLine(p, m, countsSize(p, m, 38, room), { x: left, top: y + st.top, line: st.aH });
       p.part("counts", x, y, w, st.top + st.aH);
       tickerInto(p, m, left, y + st.top + st.aH, m.tickerLook.large ? 50 : 40, room, size);
     },
@@ -1028,9 +1033,7 @@ function tall(m: AirModel, W: number, H: number, measure: Measure): AirLayout {
     const body = new Pen(measure);
     y += 15;
     if (m.counts) {
-      let size = 36;
-      while (size > 26 && countsLine(pen, m, size) > inner) size--;
-      countsLine(body, m, size, { x: TALL_PAD, top: y, line: 46 });
+      countsLine(body, m, countsSize(pen, m, 36, inner), { x: TALL_PAD, top: y, line: 46 });
       body.part("counts", 0, y, W, 46);
       y += 46;
     }
