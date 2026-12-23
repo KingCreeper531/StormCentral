@@ -26,8 +26,9 @@ export interface SignInput {
 
 /** What the sign says. REPLAY, PAUSED and "picture held" can't be switched off. */
 export function airSign(i: SignInput): AirSign {
-  if (i.held) return "held";
+  // Before "held": an old storm keeps its date also on a picture that is held.
   if (i.replay) return "replay";
+  if (i.held) return "held";
   if (!i.playing && !i.loading) return "paused";
   return i.live && i.newest != null && i.now - i.newest <= FRESH_MIN * 60_000 ? "live" : null;
 }

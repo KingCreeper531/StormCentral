@@ -353,6 +353,9 @@ const STRIP: StripStyle = { h: 134, top: 15, side: 34, a: 38, aH: 44, b: 29, bH:
 /** Without a leading warning: a little smaller, so more of the map shows. */
 const CALM: StripStyle = { h: 118, top: 13, side: 28, a: 34, aH: 40, b: 26, bH: 34, em: 26, logo: 72, sign: 23, signH: 31, bar: { w: 170, h: 18 } };
 const TALL: StripStyle = { h: 120, top: 14, side: 30, a: 42, aH: 48, b: 32, bH: 42, em: 32, logo: 84, sign: 25, signH: 34, bar: { w: 160, h: 24 } };
+/** The same with smaller letters, before the radar takes a row of its own from the map. */
+const TALL_CLOSE: StripStyle = { ...TALL, side: 24, a: 37, b: 29, em: 27 };
+const isTall = (st: StripStyle) => st.logo === TALL.logo;
 
 const first = (st: StripStyle): Style => ({ size: st.a, weight: 720, spacing: -0.5 });
 const second = (st: StripStyle): Style => ({ size: st.b, weight: 520 });
@@ -594,7 +597,7 @@ function colourBar(p: Pen, colors: readonly string[], x: number, y: number, w: n
 function radarCell(pen: Pen, m: AirModel, st: StripStyle, barW?: number): Cell {
   const { label, age, labels, ages, key } = m.radar!;
   const em: Style = { size: st.em, weight: 560, spacing: -0.2 };
-  const word: Style = { size: st.a === TALL.a ? 31 : st.a === CALM.a ? 26 : 27, weight: 540 };
+  const word: Style = { size: isTall(st) ? 31 : st.a === CALM.a ? 26 : 27, weight: 540 };
   const topW = widest(pen, [label, ...labels], first(st)) + (age ? 14 + widest(pen, [age, ...ages], em) : 0);
   const words = (key.low ? pen.width(key.low, word) + 12 : 0) + (key.high ? pen.width(key.high, word) + 12 : 0);
   const inner = Math.ceil(Math.max(topW, words + (barW ?? st.bar.w)));
@@ -609,7 +612,7 @@ function radarCell(pen: Pen, m: AirModel, st: StripStyle, barW?: number): Cell {
       const top = y + st.top + st.aH;
       let l = left;
       if (key.low) l = p.text(key.low, l, top, st.bH, word, AIR.soft) + 12;
-      const bar = barW ?? (st.a === TALL.a ? w - st.side * 2 - words : st.bar.w);
+      const bar = barW ?? (isTall(st) ? w - st.side * 2 - words : st.bar.w);
       colourBar(p, key.colors, l, top + (st.bH - st.bar.h) / 2, bar, st.bar.h);
       if (key.high) p.text(key.high, l + bar + 12, top, st.bH, word, AIR.soft);
     },
@@ -1008,9 +1011,13 @@ function tall(m: AirModel, W: number, H: number, measure: Measure): AirLayout {
   }
 
   // The station, and the radar's time and colours, side by side; under each other when the names are long.
-  const st = TALL;
-  const plate = m.station ? stationCell(pen, m, st, { pad: TALL_PAD, max: 400, wrapW: 420, live: null }) : null;
-  const radar = m.radar ? radarCell(pen, m, st) : null;
+  const pair = (st: StripStyle) => {
+    const plate = m.station ? stationCell(pen, m, st, { pad: TALL_PAD, max: 400, wrapW: 420, live: null }) : null;
+    const radar = m.radar ? radarCell(pen, m, st) : null;
+    return { st, plate, radar, fits: !plate || !radar || plate.w + radar.w + TALL_PAD - st.side <= W };
+  };
+  const close = [TALL, TALL_CLOSE].map(pair).find((p) => p.fits);
+  const { st, plate, radar } = close ?? pair(TALL);
   if (!m.lead) {
     pen.rect(0, y, W, 2, AIR.line);
     y += 2;
@@ -1019,7 +1026,7 @@ function tall(m: AirModel, W: number, H: number, measure: Measure): AirLayout {
   const lift = y === 0 ? 44 : 0;
   if (lift) pen.rect(0, 0, W, lift, AIR.navy);
   y += lift;
-  if (plate && radar && plate.w + radar.w + TALL_PAD - st.side > W) {
+  if (plate && radar && !close) {
     strip(pen, [{ ...plate, grows: true }], y, st, W, TALL_PAD, TALL_PAD);
     y += st.h;
     pen.rect(0, y, W, 2, AIR.line);

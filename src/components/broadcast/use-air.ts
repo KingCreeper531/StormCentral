@@ -101,6 +101,8 @@ export interface AirOptions {
   map: MlMap | null;
   /** Null in the Pro view, whose panels have radars of their own. */
   loop: RadarLoop | null;
+  /** The Pro view's: whether its loop runs, and its newest scan. */
+  panels?: { playing: boolean; newest: number | null };
   family: ProductFamily;
   place: LatLon & { name: string };
   /** Everything on the map, for a pick of another kind than the storm warnings. */
@@ -134,7 +136,7 @@ export interface Air {
  * picture says (lib/broadcast/model.ts) and where that stands (layout.ts),
  * for the window's size. Also brings the map to the warning that leads.
  */
-export function useAir({ map, loop, family, place, all, openingZoom, scene, timeZone, dark, size }: AirOptions): Air {
+export function useAir({ map, loop, panels, family, place, all, openingZoom, scene, timeZone, dark, size }: AirOptions): Air {
   const t = useT();
   const { name, tagline, accent, live, parts, look: chosen } = useBroadcastStore();
   // A ticker that runs would stand still on its first warnings for someone who asked for less motion: they take turns instead.
@@ -172,8 +174,7 @@ export function useAir({ map, loop, family, place, all, openingZoom, scene, time
   const frames = useMemo(() => loop?.frames.map(airFrame) ?? [], [loop?.frames]);
   const frame = frames[loop?.index ?? 0] ?? null;
   const newest = useMemo(() => frames.reduce<number | null>((m, f) => (f.kind === "radar" && (m == null || f.time > m) ? f.time : m), null), [frames]);
-  // The Pro view's panels follow the newest radar by themselves.
-  const sign = airSign({ replay: archived, held, playing: loop?.playing ?? true, loading: !!loop && (loop.isLoading || !frames.length), newest: loop ? newest : clock, now: clock, live });
+  const sign = airSign({ replay: archived, held, playing: (loop ?? panels)?.playing ?? true, loading: !!loop && (loop.isLoading || !frames.length), newest: loop ? newest : (panels?.newest ?? null), now: clock, live });
   const near = useMemo(() => (lead ? 0 : nearWarnings({ warnings, place, view: scene ? view : null }).length), [lead, warnings, place, scene, view]);
   const covered = useMemo(() => (scene ? nearestSites(scene, 1)[0]!.distanceKm <= ABROAD_KM : local.covered), [scene, local.covered]);
   const radarFailed = !!loop?.unavailable;

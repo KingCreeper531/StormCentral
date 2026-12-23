@@ -178,6 +178,17 @@ describe("what fits where", () => {
     for (const p of Object.values(CASES)) for (const s of words(draw(p, [1080, 1920]))) expect(s.y).toBeLessThan(1920 * (1 - COVERED_BELOW));
   });
 
+  it("keeps the station and the radar's time in one row of an upright picture with smaller letters first", () => {
+    const rows = (time: string, station = {}) => {
+      const frame = { time: Date.parse(time), kind: "radar" as const, approximate: true };
+      const l = draw({ radar: { family: "reflectivity", tileUrl: null, frame, frames: [frame] }, station: { ...input().station, ...station } }, [1080, 1920]);
+      return new Set(l.parts.filter((p) => p.part === "station" || p.part === "radar").map((p) => p.box.y)).size;
+    };
+    // "Radar ~5:35 PM  55 min ago"
+    expect(rows("2019-05-17T21:45:00Z")).toBe(1);
+    expect(rows("2019-05-17T21:45:00Z", LONG_STATION)).toBe(2);
+  });
+
   it("leaves most of the map free on a quiet day", () => {
     const share = (l: AirLayout) => l.taken.reduce((sum, r) => sum + r.w * r.h, 0) / (l.W * l.H);
     expect(share(draw(quiet, [1920, 1080]))).toBeLessThan(0.12);

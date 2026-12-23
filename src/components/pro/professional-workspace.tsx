@@ -12,7 +12,7 @@ import { TOUR, type TourStep } from "@/lib/pro/guide";
 import { isSatellite, shownProduct } from "@/lib/pro/products";
 import { meanCellMotion, motionFromText, resolveSrvMotion, stormMotion } from "@/lib/pro/storm-tools";
 import { connectProLink, openPopout, PANEL_KEY, workspaceId, type PopoutKey, type ProLink, type ToolPoints } from "@/lib/pro/link";
-import { createProSync, syncTime } from "@/lib/pro/sync";
+import { createProSync, syncTime, type SyncState } from "@/lib/pro/sync";
 import type { RadarFrame } from "@/lib/radar/frames";
 import type { BufferStatus } from "@/lib/radar/layer-manager";
 import { frameDelayMs, nextPlayableIndex, stepIndex } from "@/lib/radar/playback";
@@ -51,6 +51,13 @@ const GRID: Record<Layout, { cols: number; rows: number }> = { "1x1": { cols: 1,
  */
 const SHARED_FIELDS = ["panes", "site", "frames", "speed", "tool", "vector", "toaPoints", "warnDraft", "layout", "guideButton", "volume3d", "meteogramModels", "meteogramEnsemble", "srvMotion"] as const;
 
+/** What Broadcast mode has to know about the panels' loop. */
+export interface PanelLoop {
+  playing: boolean;
+  /** Epoch ms of the newest scan; null before there is one. */
+  newest: number | null;
+}
+
 /**
  * Professional mode: an AWIPS II / CAVE-style workspace. Up to nine map
  * panels share one camera, one loop clock and one cursor through a vanilla
@@ -64,11 +71,14 @@ const SHARED_FIELDS = ["panes", "site", "frames", "speed", "tool", "vector", "to
 export function ProfessionalWorkspace({
   popout = null,
   workspace,
+  onLoop,
 }: {
   /** A pop-out window: the panel it shows (a pane id, or the analysis panel). */
   popout?: PopoutKey | null;
   /** A pop-out window: the workspace it belongs to (from its address). */
   workspace?: string;
+  /** Told whether the loop runs and when its newest scan is from (null before there is one): Broadcast mode's signs. */
+  onLoop?: (loop: PanelLoop) => void;
 } = {}) {
   const t = useT();
   const [ws] = useState(() => workspace ?? workspaceId());
@@ -173,6 +183,20 @@ export function ProfessionalWorkspace({
     timer = setTimeout(tick, 400);
     return () => clearTimeout(timer);
   }, [sync, speed, popout, followed]);
+
+  useEffect(() => {
+    if (!onLoop) return;
+    let before = "";
+    const tell = ({ playing, timeline }: SyncState) => {
+      const newest = timeline.at(-1) ?? null;
+      // Every step of the loop comes by here.
+      if (`${playing} ${newest}` === before) return;
+      before = `${playing} ${newest}`;
+      onLoop({ playing, newest });
+    };
+    tell(sync.getState());
+    return sync.subscribe(tell);
+  }, [sync, onLoop]);
 
   const step = useCallback(
     (d: number) => {

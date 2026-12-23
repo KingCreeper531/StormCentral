@@ -20,6 +20,9 @@ describe("the sign on the picture", () => {
       expect(airSign({ ...on, live, held: true })).toBe("held");
     }
   });
+  it("keeps the date of an old storm on a picture that is held", () => {
+    expect(airSign({ ...on, replay: true, held: true })).toBe("replay");
+  });
   it("doesn't call a loop that is still loading paused", () => {
     expect(airSign({ ...on, playing: false, loading: true, newest: null })).toBeNull();
   });
