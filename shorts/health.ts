@@ -81,14 +81,24 @@ async function anthropicKey(env: Record<string, string | undefined>, f: Fetch): 
     : { name, level: "warn", detail: `Anthropic answered ${res.status}; the weather stories and Shorts narration may fail until it recovers.` };
 }
 
+const APP = "https://app.stormcentralwx.com";
+
 async function sites(f: Fetch): Promise<Check[]> {
   return Promise.all(
-    ["https://www.stormcentralwx.com", "https://app.stormcentralwx.com"].map(async (url) => {
+    ["https://www.stormcentralwx.com", APP].map(async (url) => {
       const name = url.replace("https://", "");
+      const ask = (address: string) => f(address, { redirect: "follow", signal: AbortSignal.timeout(20_000) });
       try {
         const t0 = Date.now();
-        const res = await f(url, { redirect: "follow", signal: AbortSignal.timeout(20_000) });
-        return res.ok ? { name, level: "ok" as const, detail: `Up (${Date.now() - t0} ms).` } : { name, level: "problem" as const, detail: `Answered ${res.status}.` };
+        const res = await ask(url);
+        const detail = `Up (${Date.now() - t0} ms).`;
+        if (!res.ok) return { name, level: "problem" as const, detail: `Answered ${res.status}.` };
+        // The app's page can be Cloudflare's copy (next.config.ts), so the server itself is asked as well: this is never kept.
+        if (url === APP) {
+          const health = await ask(`${APP}/api/health`);
+          if (!health.ok || !(await health.text()).includes('"ok":true')) return { name, level: "problem" as const, detail: `The page loads, but its server doesn't say it's up (${health.status}).` };
+        }
+        return { name, level: "ok" as const, detail };
       } catch (err) {
         return { name, level: "problem" as const, detail: `Down: ${err instanceof Error ? err.message : err}` };
       }

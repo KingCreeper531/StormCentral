@@ -116,6 +116,22 @@ jobs:
           systemctl status stormcentral-app --no-pager | head -5
           systemctl list-timers stormcentral-app-deploy.timer --no-pager | head -3
           sudo ufw status | head -8
+      - name: An older version's files stay after an update, and Cloudflare may keep the page but not its data
+        run: |
+          app=/opt/stormcentral/app
+          page() { curl -skf --resolve app.test:443:127.0.0.1 "$@"; }
+          # A small older version, built before the deploy script kept anything.
+          sudo -u stormcentral mkdir -p $app/releases/older/.next/static/chunks
+          echo older | sudo -u stormcentral tee $app/releases/older/.next/static/chunks/older.js > /dev/null
+          sudo touch -d '1 hour ago' $app/releases/older/.built
+          sudo STORMCENTRAL_BRANCH="$BRANCH" /usr/local/bin/stormcentral-app-deploy --force
+          page https://app.test/_next/static/chunks/older.js | grep -x older
+          own=$(page https://app.test/ | grep -o '/_next/static/[^"?]*\.js' | head -1)
+          page -o /dev/null -w "the page's own file: %{http_code}\n" "https://app.test$own"
+          test -z "$(sudo find $app/static $app/releases/*/.next/static ! -user stormcentral)"
+          page -I https://app.test/ | tee /dev/stderr | grep -qi '^cloudflare-cdn-cache-control: public, max-age=60, stale-while-revalidate='
+          page -I -H 'RSC: 1' https://app.test/ | tee /dev/stderr | grep -qi '^cache-control: private'
+          if page -I -H 'RSC: 1' https://app.test/ | grep -i '^cloudflare-cdn'; then echo "::error::Cloudflare could keep the page's data as the page"; exit 1; fi
       - name: Logs if it failed
         if: failure()
         run: |

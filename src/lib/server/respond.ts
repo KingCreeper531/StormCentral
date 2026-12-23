@@ -1,6 +1,7 @@
 import "server-only";
 import { createHash } from "node:crypto";
 import { HttpError } from "../api/http";
+import { edgeHeaders } from "./edge-cache";
 
 /**
  * An answer kept for only a few seconds is one still filling up, asked for again every 10 seconds: allowed to be stale,
@@ -32,10 +33,11 @@ function write(data: unknown) {
  * A feed's JSON with CDN caching and an ETag: when a poll finds the data
  * unchanged, the browser gets an empty 304 instead of the whole payload
  * again (the hazard map alone is hundreds of kilobytes every 2 minutes).
+ * A few feeds also let Cloudflare show an old copy while it fetches the new one (edge-cache.ts).
  */
 export function cachedJsonResponse(req: Request, data: unknown, maxAgeSec: number) {
   const { body, etag } = write(data);
-  const headers = { "Cache-Control": cacheControl(maxAgeSec), ETag: etag };
+  const headers = { "Cache-Control": cacheControl(maxAgeSec), ...edgeHeaders(new URL(req.url).pathname, maxAgeSec), ETag: etag };
   const match = req.headers.get("if-none-match");
   if (match && match.split(",").some((t) => t.trim().replace(/^W\//, "") === etag)) return new Response(null, { status: 304, headers });
   return new Response(body, { headers: { ...headers, "Content-Type": "application/json" } });

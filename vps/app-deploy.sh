@@ -5,6 +5,11 @@
 # /api/health: a version that doesn't come up is rolled back, and a commit that
 # won't build isn't tried again until main moves on (or with --force).
 #
+# A page opened before an update, or one Cloudflare still shows (next.config.ts), asks for files only its own version
+# has. So every version's files under /_next/static stay for three days after it was replaced: each build's own are
+# kept in /opt/stormcentral/app/static/<sha> (hard links, so they take no space twice) and linked into the version
+# that runs.
+#
 # The running version is /opt/stormcentral/app/current (a link into releases/);
 # the newest three releases are kept for rolling back by hand:
 #   sudo ln -sfn /opt/stormcentral/app/releases/<sha> /opt/stormcentral/app/current && sudo systemctl restart stormcentral-app
@@ -16,14 +21,15 @@ cd /
 REPO=${STORMCENTRAL_REPO:-https://github.com/KingCreeper531/StormCentral.git}
 BRANCH=${STORMCENTRAL_BRANCH:-main}
 APP=/opt/stormcentral/app
+KEPT=$APP/static
 SVC_USER=stormcentral
 ENV_FILE=/etc/stormcentral/app.env
 PORT=${APP_PORT:-3000}
 
 exec 9>/run/stormcentral-app-deploy.lock
 flock -n 9 || exit 0
-mkdir -p "$APP/releases"
-chown "$SVC_USER:" "$APP/releases"
+mkdir -p "$APP/releases" "$KEPT"
+chown "$SVC_USER:" "$APP/releases" "$KEPT"
 
 sha=$(git ls-remote "$REPO" "refs/heads/$BRANCH" | cut -f1) || sha=""
 [ -n "$sha" ] || { echo "Couldn't reach GitHub; trying again next time."; exit 0; }
@@ -65,6 +71,36 @@ fi
 prev=""
 [ -L "$APP/current" ] && prev=$(readlink -f "$APP/current")
 [ "$prev" = "$rel" ] && prev=""
+
+# Each version's own files, taken before any other version's are linked in beside them (below). Versions built before
+# this script did that are taken in the first time it runs.
+for r in "$APP"/releases/*/; do
+  r=${r%/} own=$KEPT/$(basename "$r")
+  if [ -f "$r/.built" ] && [ ! -f "$r/.kept" ]; then
+    mkdir -p "$own" && cp -al --update=none "$r/.next/static/." "$own/" && touch "$own" "$r/.kept" || echo "Couldn't keep the files of $(basename "$r")."
+  fi
+done
+# Three days from now for the version that ran until now: the one running, and the one deployed last if somebody went
+# back to an older one by hand. Older than that, they go, unless the version itself is still here to go back to.
+in_use() { if [ -n "$1" ] && [ -d "$KEPT/$1" ]; then touch "$KEPT/$1"; fi; }
+in_use "$(basename "$prev")"
+in_use "$(cat "$APP/deployed" 2>/dev/null || true)"
+in_use "$sha"
+find "$KEPT" -mindepth 1 -maxdepth 1 -mmin +4320 | while read -r own; do
+  if [ ! -d "$APP/releases/$(basename "$own")" ]; then rm -rf "$own"; fi
+done
+# Gives a version its own files and every kept one, before it starts (Next.js lists them then).
+link_static() {
+  local dir=$1/.next/static k
+  [ -f "$1/.kept" ] || return
+  rm -rf "$dir.new"
+  cp -al "$KEPT/$(basename "$1")" "$dir.new" || return
+  for k in "$KEPT"/*/; do cp -al --update=none "$k." "$dir.new/" || return; done
+  rm -rf "$dir" && mv -T "$dir.new" "$dir"
+}
+with_kept_files() { link_static "$1" || echo "Couldn't link the files of other versions into $(basename "$1"); going on without them."; }
+
+with_kept_files "$rel"
 ln -sfn "$rel" "$APP/current.new" && mv -Tf "$APP/current.new" "$APP/current"
 systemctl restart stormcentral-app
 healthy() {
@@ -79,6 +115,7 @@ if ! healthy; then
   journalctl -u stormcentral-app -n 40 --no-pager 2>/dev/null || true
   echo "$sha" >"$APP/failed"
   if [ -n "$prev" ] && [ -f "$prev/.built" ]; then
+    with_kept_files "$prev"
     ln -sfn "$prev" "$APP/current.new" && mv -Tf "$APP/current.new" "$APP/current"
     systemctl restart stormcentral-app
   fi
@@ -97,4 +134,9 @@ for old in "$APP"/releases/*/; do
 done
 find "$APP/releases" -mindepth 2 -maxdepth 2 -name .built -printf '%T@ %h\n' | sort -rn | tail -n +4 | cut -d' ' -f2- | while read -r old; do
   if [ "$old" != "$cur" ]; then rm -rf "$old"; fi
+done
+# The others get the new version's files too, for going back to one of them by hand.
+for r in "$APP"/releases/*/; do
+  r=${r%/}
+  if [ "$r" != "$cur" ]; then with_kept_files "$r"; fi
 done
