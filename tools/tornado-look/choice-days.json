@@ -1,0 +1,173 @@
+{
+ "days": 72,
+ "days_with_ProbSevere": 70,
+ "storms": 15743,
+ "tornadoes": 178,
+ "quick_stop": {
+  "network_right": 12.8,
+  "network_range": [
+   5.3,
+   25.6
+  ],
+  "network_found": 20.5,
+  "probtor_right": 11.1,
+  "probtor_range": [
+   5.1,
+   23.1
+  ],
+  "probtor_found": 21.9,
+  "difference_range": [
+   -8.5,
+   12.7
+  ],
+  "stop": false
+ },
+ "choice": {
+  "strong": 0.78,
+  "strong_weakest_limit": 0.73,
+  "weaker": 0.18,
+  "probtor_30_right": 8.5
+ },
+ "rows": {
+  "network, strong": {
+   "marks_a_day": 1.67,
+   "marks": 120,
+   "right": 20.0,
+   "right_range": [
+    12.5,
+    27.6
+   ],
+   "found": 14.6,
+   "found_range": [
+    9.3,
+    19.5
+   ],
+   "tornadoes": 178,
+   "ef2_found": 66.7,
+   "ef2": "8 of 12",
+   "minutes_ahead": -3.7,
+   "ahead_at_all": 42.3
+  },
+  "network, weaker": {
+   "marks_a_day": 4.78,
+   "marks": 344,
+   "right": 9.9,
+   "right_range": [
+    6.1,
+    13.3
+   ],
+   "found": 20.2,
+   "found_range": [
+    13.1,
+    27.3
+   ],
+   "tornadoes": 178,
+   "ef2_found": 58.3,
+   "ef2": "7 of 12",
+   "minutes_ahead": 1.4,
+   "ahead_at_all": 58.3
+  },
+  "ProbTor at 30%": {
+   "marks_a_day": 8.24,
+   "marks": 577,
+   "right": 8.5,
+   "right_range": [
+    5.4,
+    11.8
+   ],
+   "found": 26.5,
+   "found_range": [
+    18.1,
+    33.6
+   ],
+   "tornadoes": 151,
+   "ef2_found": 72.7,
+   "ef2": "8 of 11",
+   "minutes_ahead": 14.2,
+   "ahead_at_all": 82.5
+  },
+  "TVS": {
+   "marks_a_day": 22.31,
+   "marks": 1606,
+   "right": 2.5,
+   "right_range": [
+    1.6,
+    3.3
+   ],
+   "found": 20.8,
+   "found_range": [
+    15.7,
+    26.9
+   ],
+   "tornadoes": 178,
+   "ef2_found": 33.3,
+   "ef2": "4 of 12",
+   "minutes_ahead": 4.4,
+   "ahead_at_all": 64.9
+  },
+  "tornado warnings": {
+   "marks_a_day": 5.04,
+   "marks": 363,
+   "right": 26.7,
+   "right_range": [
+    21.8,
+    31.6
+   ],
+   "found": 37.1,
+   "found_range": [
+    29.5,
+    43.8
+   ],
+   "tornadoes": 178,
+   "ef2_found": 75.0,
+   "ef2": "9 of 12",
+   "minutes_ahead": 6.5,
+   "ahead_at_all": 77.3
+  }
+ },
+ "strong against ProbTor": {
+  "marks": [
+   112.0,
+   112.0
+  ],
+  "right_marks": [
+   22.0,
+   15.1
+  ],
+  "difference_a_day": 0.098,
+  "range": [
+   -0.072,
+   0.266
+  ]
+ },
+ "strong against TVS": {
+  "marks": [
+   1606.0,
+   1606.0
+  ],
+  "right_marks": [
+   67.0,
+   40.0
+  ],
+  "difference_a_day": 0.375,
+  "range": [
+   0.167,
+   0.611
+  ]
+ },
+ "weaker against ProbTor": {
+  "marks": [
+   315.0,
+   315.0
+  ],
+  "right_marks": [
+   33.0,
+   33.3
+  ],
+  "difference_a_day": -0.005,
+  "range": [
+   -0.128,
+   0.133
+  ]
+ }
+}

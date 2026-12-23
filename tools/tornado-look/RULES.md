@@ -57,3 +57,11 @@ Written 2026-12-23 20:55 UTC, before any storm of the choice days was scored and
 3. **When a mark can begin.** The two velocity files must be there too. On the choice days both were uploaded 1.9 minutes after the scan's start in the middle, 2.9 at the 90% mark, so the storm list (7 minutes) stays the slow end. Where a KDP or velocity file came later than that, its own upload time counts (KDP: at most 12 minutes, then without it).
 4. **A scan without both velocity files** gets no mark. It counts as missed and isn't left out. The same for a scan without a volume file.
 5. **ProbSevere gaps.** NOAA's archive has no files for May 17 to 19, 2021. Days with more than a tenth of the files missing are left out of every comparison with ProbTor, for both sides, and stay in everywhere else. The same on the proof days.
+
+## Frozen
+Written 2026-12-23 23:45 UTC, from the choice days only, before any file of 2023 or newer was opened. The numbers are in `frozen.json`, its hash in `frozen.sha256`, the counts behind them in `choice-days.json`.
+
+- **Strong level:** one scan at 0.78 or above.
+- **Weaker level:** two scans in a row at 0.18 or above.
+- **Quick stop:** not stopped. At 20 of 100 tornadoes found the network has 12.8 of 100 marks right (90% range 5.3 to 25.6), ProbTor 11.1 (5.1 to 23.1).
+- No threshold meets all limits on the choice days: at 0.78, the best one by the rule above, right and found both stand at 73% of what limits 1 and 2 ask for.
