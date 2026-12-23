@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import "../i18n/all";
 import { translator } from "../i18n/core";
 import { ceilingOf, decodeMetar, decodeTaf, flightCategory, formatSm, parseWeather, resolveDayTime, tafPeriodAt, weatherText, type WxGroup } from "./decode";
 

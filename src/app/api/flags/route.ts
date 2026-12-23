@@ -1,5 +1,5 @@
 import { getSessionUser } from "@/lib/auth/session";
-import { firstIssue, flagSchema } from "@/lib/community";
+import { firstIssue, flagSchema } from "@/lib/community-schemas";
 import { readJson } from "@/lib/server/body";
 import { createFlag } from "@/lib/server/moderation-repo";
 import { forbidden, sameOrigin, suspended, tooMany, unauthorized } from "@/lib/server/guard";

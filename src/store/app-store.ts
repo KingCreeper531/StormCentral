@@ -11,7 +11,8 @@ import { isSnowMap, isSnowThreshold, type SnowMap, type SnowThreshold } from "@/
 import { DEFAULT_FORECAST_SOURCE, isForecastSourceId, type ForecastSourceId } from "@/lib/forecast-sources";
 import { defaultDailyLayout, normalizeDailyLayout, type DailyItem } from "@/lib/daily-layout";
 import { isValidClock, isValidZone, setTimePrefs, type ClockPref, type ZonePref } from "@/lib/clock";
-import { isLangPref, type LangPref } from "@/lib/i18n/lang";
+import { deviceLangs, isLangPref, resolveLang, type LangPref } from "@/lib/i18n/lang";
+import { loadWords } from "@/lib/i18n/words";
 import { DEFAULT_RING_STEP, isRingStep, type RingStep } from "@/lib/range-rings";
 import type { ThemePref } from "@/lib/theme";
 import { defaultUnitsForLocale, UNIT_PRESETS, type UnitPrefs } from "@/lib/weather/units";
@@ -258,6 +259,12 @@ export function normalizeRadar(r: RadarSettings): RadarSettings {
   };
 }
 
+/** Where the settings are kept in the browser's storage. */
+export const APP_STORE_KEY = "stormcentral:v1";
+
+/** A page in Spanish waits this long for its words before it goes on in English until they come. */
+const WORDS_WAIT_MS = 3000;
+
 export const useAppStore = create<AppState>()(
   persist(
     (set, get) => ({
@@ -319,7 +326,7 @@ export const useAppStore = create<AppState>()(
       setPaletteOpen: (paletteOpen) => set({ paletteOpen }),
     }),
     {
-      name: "stormcentral:v1",
+      name: APP_STORE_KEY,
       version: 1,
       // Rehydrated from a client effect so SSR markup and first client render match.
       skipHydration: true,
@@ -355,7 +362,7 @@ export const useAppStore = create<AppState>()(
         // Before anything renders with the restored settings.
         setTimePrefs({ clock: state.clock, zone: state.timeZoneMode });
         // First visit: pick units from the browser locale.
-        if (!localStorage.getItem("stormcentral:v1")) {
+        if (!localStorage.getItem(APP_STORE_KEY)) {
           let zone: string | undefined;
           try {
             zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -364,7 +371,12 @@ export const useAppStore = create<AppState>()(
           }
           state.setUnits(defaultUnitsForLocale(navigator.languages?.length ? navigator.languages : [navigator.language], zone));
         }
-        useAppStore.setState({ hydrated: true });
+        // The page waits for the words of its language (they're on their way since the start, app/providers): nothing is
+        // drawn, saved or notified in English for someone who reads Spanish. Not for long: the weather comes first.
+        const ready = () => useAppStore.setState({ hydrated: true });
+        const words = loadWords(resolveLang(state.language, deviceLangs()));
+        if (words) void Promise.race([words, new Promise((r) => setTimeout(r, WORDS_WAIT_MS))]).then(ready);
+        else ready();
       },
     },
   ),

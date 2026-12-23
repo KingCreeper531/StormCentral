@@ -1,5 +1,6 @@
 import { getSessionUser } from "@/lib/auth/session";
-import { firstIssue, GRANTABLE_ROLES, roleChangeSchema, type GrantedListDto } from "@/lib/community";
+import { GRANTABLE_ROLES, type GrantedListDto } from "@/lib/community";
+import { firstIssue, roleChangeSchema } from "@/lib/community-schemas";
 import { readJson } from "@/lib/server/body";
 import { findUserId } from "@/lib/server/moderation-repo";
 import { forbidden, sameOrigin, suspended, tooMany, unauthorized } from "@/lib/server/guard";

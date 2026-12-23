@@ -1,5 +1,5 @@
 import { getSessionUser } from "@/lib/auth/session";
-import { firstIssue, moderationActionSchema } from "@/lib/community";
+import { firstIssue, moderationActionSchema } from "@/lib/community-schemas";
 import { readJson } from "@/lib/server/body";
 import { findUserId, keepContent, moderationQueue, removeContent, suspendUser, unsuspendUser } from "@/lib/server/moderation-repo";
 import { forbidden, sameOrigin, suspended, unauthorized } from "@/lib/server/guard";

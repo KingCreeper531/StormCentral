@@ -50,7 +50,11 @@ State is split three ways, and each kind lives in exactly one place:
 | River gauges | — | — | — | 10 min | — |
 | Air quality | 30 min | — | — | — | 15 min |
 
-All modes read the same normalised forecast (a columnar struct-of-arrays, stored in SI units), so switching modes never refetches cached data. Hovering or focusing a mode tab calls `prefetchMode()` to warm that mode's feeds, so the switch lands on data instead of skeletons. Each mode is a separate `next/dynamic` chunk; the map-heavy modes never download for a user who only reads Daily. Mode changes are a short opacity cross-fade. The UI uses one constant accent (see `docs/DESIGN.md`); colour is reserved for data and status, not per-mode theming. On phones, modes switch from a bottom tab bar, and Severe mode's controls live in a draggable bottom sheet.
+All modes read the same normalised forecast (a columnar struct-of-arrays, stored in SI units), so switching modes never refetches cached data. Hovering or focusing a mode tab calls `prefetchMode()` to warm that mode's feeds, so the switch lands on data instead of skeletons. Each mode is a separate chunk (`shell/mode-parts.ts`): the one about to open is asked for as soon as the first script runs, and the others' code comes in one at a time once the screen in front is done and nothing is loading, but not for someone who saves data or is on a slow connection.
+
+**What the start loads.** The order is the words, the warnings, the temperature and the hours, then the map: Daily asks for the map's code (the largest part of the app) once the warnings have answered. Every page loads what `providers.tsx` and `app-shell.tsx` import, so three things are kept out of it: the validation library (request schemas live in `community-schemas.ts` and `chasers-schema.ts`, for route handlers only), the Spanish words (`lib/i18n/words.ts` loads them for a page in Spanish, which waits for them before it draws or fetches anything; what isn't a page imports `lib/i18n/all.ts`) and the monospaced font.
+
+**Modes.** Mode changes are a short opacity cross-fade. The UI uses one constant accent (see `docs/DESIGN.md`); colour is reserved for data and status, not per-mode theming. On phones, modes switch from a bottom tab bar, and Severe mode's controls live in a draggable bottom sheet.
 
 Units are a presentation concern. Data stays SI and `formatters(units)` converts at render time, so toggling °F/°C is instant and never triggers a network request.
 

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { AirQuality, Forecast, RecentPrecip } from "./api/open-meteo";
 import { fireDays, fireSize, hourFireLevel, smokeOutlook } from "./fire-weather";
+import "./i18n/all";
 import { translator } from "./i18n/core";
 import { dailyBars, lastRain, rainTotals } from "./rainfall";
 
