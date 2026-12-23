@@ -119,6 +119,11 @@ export default function PrivacyPage() {
             store your report, including the reason, any details you add and your username, so moderators can review it. The person you report isn&apos;t
             told who reported them. Moderators can hide or remove content and suspend accounts that break the community guidelines.
           </p>
+          <p className={P}>
+            Rules on our own server read reports, comments, names and bios before they are stored, to stop spam, abuse and other people&apos;s private
+            details. When something waits for a moderator, we store why. Reports are also compared with public radar, warning and weather-station data for
+            their place and time. No outside service gets your text or your name for either.
+          </p>
         </Section>
 
         <Section title="How we use information">
