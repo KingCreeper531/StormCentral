@@ -62,12 +62,15 @@ function useRadarSettings(onAir: boolean): { radar: RadarSettings; setRadar: (pa
       const mine = Object.entries(patch).filter(([k]) => k in signs);
       if (mine.length) setSigns(Object.fromEntries(mine));
       const rest = Object.entries(patch).filter(([k]) => !(k in signs));
-      if (rest.length) setOwn(Object.fromEntries(rest));
+      if (rest.length) setOwn(Object.fromEntries(rest), true);
     },
     [onAir, setOwn, setSigns, signs],
   );
   return { radar, setRadar };
 }
+
+/** Whether the map draws warnings. The radar shows the spotters' without the NWS's; on air "NWS warnings" off leaves only the one that leads. */
+export const warningsDrawn = (radar: RadarSettings, onAir: boolean) => radar.showWarnings || (!onAir && radar.showSpotterWarnings);
 
 /** The storm reports inside a warning; a list of warnings asks for each one more than once. */
 function reportLookup(reports: StormReport[], now: number): (a: WeatherAlert) => AlertReports {
@@ -245,7 +248,7 @@ export function useRadarData({ map, chasersOpen, onAir = false }: { map: MlMap |
     setBbox,
     product,
     loopOptions,
-    alerts: { national, warnings, nationalFailed, warningsFailed, warningsLoading, hazardsFailed, error: national.error ?? local.error, ranked, drawn: radar.showWarnings || radar.showSpotterWarnings, map: radar.showWarnings ? mapAlerts : spotter, all: allAlerts, reportsFor },
+    alerts: { national, warnings, nationalFailed, warningsFailed, warningsLoading, hazardsFailed, error: national.error ?? local.error, ranked, drawn: warningsDrawn(radar, onAir), map: radar.showWarnings ? mapAlerts : spotter, all: allAlerts, reportsFor },
     outlook,
     lsr,
     lsrList,
