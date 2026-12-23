@@ -26,7 +26,7 @@ The language knows three things that radar code gets wrong most often:
 
 ## Using it
 
-Programs live in `src/lib/stormy/kernels/`. Each `name.stormy` has a `name.ts` beside it, made by the compiler and committed. The compiler never runs in the app.
+Programs live in `src/lib/stormy/kernels/`. Each `name.stormy` has a `name.ts` beside it, made by the compiler and committed. In the app the compiler only runs for people's own radar layers (below), in a worker that's loaded when somebody opens one.
 
 ```bash
 npm run stormy                    # compile all of them
@@ -218,6 +218,69 @@ The compiler checks the promise:
 
 What makes an `each` loop fast: reading and writing places side by side (`a[i]`, or `a[4 * i]` for bytes), and plain math. Looking places up (`table[a[i]]`) works, but goes one by one. `sin`, `pow` and the like can't be used in it.
 
+## Radar layers
+
+People can write their own radar layer in Stormy: a name, and rules that each give a color to the places where they're true.
+
+```layer
+# Where a storm turns while it rains hard.
+layer "Danger spots"
+
+color pink "Rotation inside the storm"
+  where rotation > 0.4 and rain > 30 dBZ
+
+color orange "Very heavy core, hail possible"
+  where rain > 55 dBZ
+
+color gray "Other rain"
+  where rain > 15 dBZ
+```
+
+The first rule that's true gives a place its color. `color none where ...` keeps places empty. The text in quotes is for the legend and can be left out.
+
+| A rule can read | Unit | What it is |
+| --- | --- | --- |
+| `rain` | dBZ | how strong the echo is (reflectivity) |
+| `wind` | kt | wind away from the radar (above 0) or toward it (below 0), unfolded |
+| `storm_wind` | kt | the same without the storm's own movement |
+| `rotation` | none | rotation, made even for the distance (NROT) |
+| `correlation` | none | how alike the drops are, 0 to 1 |
+| `zdr` | dB | how flat the drops are |
+| `from_radar`, `from_place` | km | distance over the ground from the radar, and from the person's place |
+
+The first six are also there from one scan ago: `rain_before`, `wind_before` and so on. When the storm's movement is known, they're looked up where the storm was then.
+
+Any of them can be missing. A rule doesn't need `else` for that: `and` is false as soon as one side is false, and `or` true as soon as one is true, whatever is missing on the other side. A place where missing data keeps a rule from being told, and no rule before it was true, gets thin stripes, so that it doesn't look like "nothing here".
+
+Values and functions of its own go in front of the rules:
+
+```layer
+layer "Fast and near"
+
+const near = 60 mi
+
+fn strength(speed: f32 kt?) -> f64 {
+  let s = abs(speed) else return 0
+  return clamp(s / 50 kt, 0, 2)
+}
+
+let close = from_radar < near
+
+color purple "Strong wind near the radar" where close and strength(wind) > 1.2
+color silver "Some wind" where strength(wind) > 0.5
+```
+
+What isn't there: arrays, `each`, `sum`, `state`, `table`, `fail`, `export`, and functions that call themselves. The colors are pink, purple, blue, cyan, teal, lime, gold, orange, brown, white, silver and gray. Those of official warnings aren't among them, and a name or a legend that sounds like an official warning isn't taken.
+
+A layer's code can come from a stranger's link, so it's never trusted:
+
+- It becomes WebAssembly that's given nothing but `Math` and its own memory (4 MB at most). It never becomes JavaScript, so the content policy stays as strict as it is, and a browser without WebAssembly doesn't offer layers.
+- It counts its steps and stops itself at a limit far above what any useful layer needs.
+- It runs in a worker of its own that takes away its own access to the network, storage and other windows before it reads the first line. The page replaces that worker when it doesn't answer.
+- Its size, name, texts and number of rules have limits (`LIMITS` in `lib/pro/layers/model.ts`).
+
+`compiler/layer.ts` turns a layer into one ordinary `paint` function. All that has to do with radar is in `src/lib/pro/layers/`.
+
 ## When something is wrong
 
 The compiler says what and where, and all mistakes at once:
@@ -242,8 +305,9 @@ A program that reaches outside an array stops with a `StormyStop` that names the
 | `compiler/rows.ts` | rows and parts of arrays as places in the whole array |
 | `compiler/lanes.ts` | `each` loops to SIMD, with a mask for the rounds that don't take part |
 | `compiler/wasm.ts`, `js.ts` | the two outputs |
+| `compiler/layer.ts` | radar layers: a name and rules to a function that paints |
 | `compiler/wrap.ts` | the TypeScript file |
-| `runtime.ts` | loads and runs it: the only part in the app |
+| `runtime.ts` | loads and runs it |
 | `testing.ts`, `fuzz.ts` | for tests |
 
 The runtime starts WebAssembly when a program is first used. The site's content policy has to allow it (`'wasm-unsafe-eval'`). Where it's blocked, missing, or has no SIMD (Safari before 16.4), the plain JavaScript runs instead and nobody notices more than the time. WebAssembly's memory never shrinks, so one that grew over 16 MB is dropped after the job, and a smaller one when the program wasn't used for 5 seconds. The compiled program stays, so the next job starts as fast.

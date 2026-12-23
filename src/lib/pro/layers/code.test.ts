@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { codeOf, digits } from "./code";
 import { openLayer } from "./compile";
@@ -110,5 +112,18 @@ describe("the ready-made layers", () => {
     expect(codeOf(i.sliders!)).toBe(l.code);
     // Its legend is written out.
     for (const r of i.rules) expect(r.color === "none" || r.label.length > 3).toBe(true);
+  });
+});
+
+describe("the guide (docs/STORMY.md)", () => {
+  const guide = readFileSync(path.join(process.cwd(), "docs/STORMY.md"), "utf8");
+  it("has layers that compile", () => {
+    const layers = [...guide.matchAll(/```layer\n([^]*?)```/g)].map((m) => m[1]!);
+    expect(layers.length).toBeGreaterThan(1);
+    for (const code of layers) expect(openLayer(code)).toHaveProperty("ready");
+  });
+  it("names everything a layer can read, and every color", () => {
+    for (const name of READ_NAMES) expect(guide).toContain(`\`${name}\``);
+    expect(guide).toContain(`The colors are ${Object.keys(LAYER_COLORS).slice(0, -1).join(", ")} and gray.`);
   });
 });
