@@ -1,7 +1,7 @@
 import { Marker, type GeoJSONSource, type Map as MlMap } from "maplibre-gl";
 import type { Feature } from "geojson";
 import type { LatLon, PolygonalGeometry } from "@/lib/geo";
-import { placeLabels, type Insets, type LabelForm, type LabelSpot, type Pt, type Rect, type Size } from "@/lib/map-labels";
+import { placeLabels, sceneKey, type Insets, type LabelForm, type LabelScene, type LabelSpot, type Pt, type Rect, type Size } from "@/lib/map-labels";
 import { kmPerPx, stormArrow, type StormArrow, type StormMark } from "@/lib/map-marks";
 import type { MapLook, MarkColors } from "@/lib/map-mark-colors";
 import { mapAlive } from "../map-view";
@@ -53,6 +53,9 @@ export class StormMarksControl {
   private readonly overlays: ResizeObserver;
   private frame = 0;
   private painted = "";
+  /** What the arrows and the labels on the map were made from: asked again with the same, there's nothing to do. */
+  private arrowsFrom = "";
+  private labelsFrom = "";
 
   constructor(private readonly map: MlMap, colors: MarkColors) {
     ensureArrowHead(map, colors);
@@ -130,6 +133,9 @@ export class StormMarksControl {
         { type: "Feature", geometry: { type: "Point", coordinates: xy(a.dot) }, properties: { kind: "now", size } },
       ];
     });
+    const from = JSON.stringify(features);
+    if (from === this.arrowsFrom) return;
+    this.arrowsFrom = from;
     (map.getSource(STORM_MARKS_SRC) as GeoJSONSource | undefined)?.setData({ type: "FeatureCollection", features });
   }
 
@@ -142,9 +148,9 @@ export class StormMarksControl {
     };
     const { blocks, names } = this.measureOverlays(container);
     const at = input.place ? project(input.place) : null;
-    const spots =
+    const scene: LabelScene | null =
       input.labels && input.marks.length
-        ? placeLabels({
+        ? {
             width: container.clientWidth,
             height: container.clientHeight,
             padding: input.padding,
@@ -162,8 +168,14 @@ export class StormMarksControl {
               const p = project(from);
               return { ...spot, box: { ...spot.box, x: p.x + box.x, y: p.y + box.y }, leader: spot.leader && { from: p, to: p } };
             }),
-          })
-        : [];
+          }
+        : null;
+    // Cards that opened and closed again, reports from elsewhere, a clock that ticked: often nothing here is different.
+    const words = input.marks.flatMap((m) => [this.textKey(m, "full", small, input), this.textKey(m, "short", small, input)]);
+    const key = scene ? [sceneKey(scene), ...words, input.colors.frame, input.colors.ink, map.getZoom(), ...map.getCenter().toArray()].join("\n") : "";
+    if (key === this.labelsFrom) return;
+    this.labelsFrom = key;
+    const spots = scene ? placeLabels(scene) : [];
 
     const byId = new Map(spots.map((s) => [s.id, s]));
     for (const [id, s] of this.shown) {
@@ -199,10 +211,12 @@ export class StormMarksControl {
     if (s.at.lat !== at.lat || s.at.lon !== at.lon) s.marker.setLngLat([at.lon, at.lat]);
     const box = { x: Math.round(spot.box.x - from.x), y: Math.round(spot.box.y - from.y) };
     const rel = (p: Pt) => ({ x: p.x - from.x, y: p.y - from.y });
+    // The line starts beside the box where it really stands, on whole pixels.
+    const start = (p: Pt) => ({ x: p.x + box.x - spot.box.x, y: p.y + box.y - spot.box.y });
     const el = s.key === key ? (root.lastElementChild as HTMLElement) : labelBox(m, spot.form, { small, look: input.look, colors: input.colors }).el;
     el.style.left = `${box.x}px`;
     el.style.top = `${box.y}px`;
-    root.replaceChildren(...(spot.leader ? [leaderLine(rel(spot.leader.from), rel(spot.leader.to), input.look, input.colors)] : []), el);
+    root.replaceChildren(...(spot.leader ? [leaderLine(start(spot.leader.from), rel(spot.leader.to), input.look, input.colors)] : []), el);
     this.shown.set(m.id, { ...s, key, at, spot, box });
   }
 
