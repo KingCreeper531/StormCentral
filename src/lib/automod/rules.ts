@@ -77,7 +77,7 @@ const SLUR_AT_PEOPLE = new RegExp(`${START}${AT_PEOPLE_BEFORE} ${DOUBLE}${END}${
 const PEOPLE_ES = "(?:negr[oa]|indi[oa]|judi[oa]|mor[oa]|gitan[oa]|chin[oa]|mojad[oa]|gay|prieto|prieta|arabe|musulman|latin[oa]|mexican[oa]|hondurenn?[oa]|venezolan[oa]|inmigrante|migrante)(?:e?s)?";
 const PEOPLE_EN = "(?:blacks|jews|jew|mexicans?|muslims?|gays|asians|arabs|indians|immigrants|illegals|latinos|hispanics|haitians|trans people|black people|brown people)";
 const HATE: RegExp[] = [
-  /\bwhite power\b|\b(?:14|88)[ /]?1488\b|(?<!\d)1488(?!\d| ?(?:ft|feet|m|mb|j|z|utc|hrs?)\b)|\b14[/ ]88\b|\b(?:sieg |heil |viva |arriba )+hitler\b|\bsieg heil\b|\bhitler (?:was right|did nothing wrong)\b|\bputos? judios?\b/,
+  /\bwhite power\b|\b(?:14|88)[ /]?1488\b|(?<!\d)1488(?!\d| ?(?:ft|feet|m|mb|j|z|utc|hrs?)\b)|\b14[/ ]88\b|\b(?:sieg |heil |viva |arriba )+hitler\b|\bsieg heil\b|\bhitler (?:was right|did nothing wrong)\b|\bputos? judios?\b|\b(?:jews|judios) (?:control|run|own|controlan|manejan|dominan) /,
   new RegExp(`\\b(?:gas|kill|exterminate|deport|lynch|hang|shoot|burn) (?:all |every |the |all the )*${PEOPLE_EN}\\b`),
   new RegExp(`\\b(?:matar|maten|quemen|quemar|muerte) (?:a )?(?:todos )?(?:a )?(?:los |las )?${PEOPLE_ES}\\b`),
   new RegExp(`(?<!\\b(?:cielo|nube|nubes|dia|noche|humo|hielo|frente|tarde|cafe) )\\b${PEOPLE_ES} de mierda\\b`),
@@ -126,7 +126,11 @@ const THREATS: RegExp[] = [
   new RegExp(`${I_WILL} ${SWEAR}(?:beat|fuck|mess) ${YOU} up(?![a-z])`),
   new RegExp(`${I_WILL} ${SWEAR}(?:burn|torch|blow up|shoot up) (?:down )?(?:${YOU}|the|that|this) (?:fucking )?(?:house|home|car|truck|barn|trailer|family|school|church|shelter)`),
   new RegExp(`${I_WILL} ${SWEAR}(?:find|come for|hunt down|track down) (?:you|u) and (?:beat|hurt|kill|end|make|fuck|break|shoot|stab)`),
+  new RegExp(`${I_WILL} find out where (?:you|u) live(?![a-z])`),
   new RegExp(`${I_WILL} (?:coming|comin) (?:for|after) (?:you|u|your family)(?![a-z])`),
+  new RegExp(`(?<![a-z])(?:i|we)(?![a-z])[^.!?]{0,40}(?<![a-z])(?:break|smash|crush|bash|knock out|snap) ${YOU} (?:jaw|neck|legs?|face|nose|teeth|skull|head|arms?|knees?|fingers)(?![a-z])`),
+  new RegExp(`(?:${I_WILL} ${SWEAR}|(?<![a-z])i swear (?:to god )?i(?:'?ll| will) )(?:put a (?:bullet|knife) in|run (?:you|u) (?:off the road|over)|beat (?:you|u) to|make you (?:pay|bleed|suffer)|shoot the next)(?![a-z])`),
+  /(?<![a-z])(?:you(?:'re| are)|ur) dead (?:when|if|once|next time)(?![a-z])|(?<![a-z])(?:you should have|wish you(?:'d| had)?) (?:died|been killed)(?![a-z])|(?<![a-z])no(?:body| one) would (?:even )?miss you(?![a-z])|(?<![a-z])do (?:us|everyone|the world) a favor and (?:die|kill)/,
   /(?<!do not |don'?t |dont |not |never |gonna |going to |finna |will |'ll |could |might |may |can |would |to |gotta |almost |nearly |and |you )(?<![a-z])(?:kill|hang|shoot|neck|end) (?:your|ur)self(?![a-z])/,
   /(?<![a-z])(?:should|go|just|please) (?:and )?(?:kill|hang|shoot) (?:your|ur)self(?![a-z])/,
   /(?<![a-z])k+ ?y+ ?s+(?![a-z])/,
@@ -135,14 +139,16 @@ const THREATS: RegExp[] = [
   /(?<![a-z])(?:watch your back|you(?:'re| are) (?:a )?dead (?:man|meat)|sleep with one eye open)(?![a-z])/,
   /(?<![a-z])you (?:all )?(?:deserve|need|ought|should) (?:to )?(?:die|be shot|be killed|be hanged|be hung|be dead|get shot|hang)(?![a-z])/,
   /(?<![a-z])(?:some(?:body|one)|we|they) (?:should|needs? to|ought to|gotta|has to) (?:shoot|kill|beat|stab|hurt|hang) (?:(?:him|her|you)(?! (?:a|an|some|the|over|pics?|texts?)(?![a-z]))|(?:this|that|the) (?:fucking |stupid |lying )?(?:guy|man|dude|woman|lady|bitch|idiot|clown|liar|kid|poster|asshole))(?![a-z])/,
-  /(?<![a-z])(?:drink bleach|go die|jump off a (?:bridge|cliff|roof)|hope you die|choke and die)(?![a-z])/,
+  /(?<![a-z])(?:drink bleach|go die|jump off a (?:bridge|cliff|roof)|hope you die|choke and die|die in a (?:fire|ditch|hole)|burn in hell)(?![a-z])/,
   // Spanish
-  /(?<![a-z])te (?:voy|vamos|van) a (?:matar|partir|romper|madrear|golpear|violar|disparar|balear|reventar|chingar|acuchillar|degollar|quemar|enterrar|cortar|hacer pedazos)(?![a-z])/,
+  /(?<![a-z])te (?:voy|vamos|van) a (?:matar|partir|romper|madrear|golpear|violar|disparar|balear|reventar|chingar|acuchillar|degollar|quemar|enterrar|cortar|hacer pedazos|dar un (?:balazo|tiro|plomazo)|dar una (?:golpiza|madriza|paliza))(?![a-z])/,
   /(?<![a-z])te (?:voy|vamos) a (?:encontrar|buscar|cazar) y (?:te )?[a-z]+/,
   /(?<!casi |que |no |el rayo |el tornado |el granizo )(?<![a-z])te (?:mato|parto la madre|rompo la cara|rompo la madre|reviento|quiebro)(?![a-z])/,
   /(?<!no )(?<!no vayas a )(?<![a-z])(?:matate|suicidate|muerete|ahorcate|cuelgate|pegate un tiro|tirate de un puente)(?![a-z])/,
-  /(?<![a-z])ojala (?:que )?(?:te|se|los|las) (?:mueras?|mueran|maten?|mate|caiga un (?:rayo|arbol)|lleve el tornado|ahogues?|parta un rayo|pudras?)(?![a-z])/,
-  /(?<!no )(?<![a-z])(?:se|sabemos) (?:en )?donde (?:vives|vive tu familia|trabajas|duermes)(?![a-z])/,
+  /(?<![a-z])ojala (?:que )?(?:te|se|los|las) (?:mueras?|mueran|maten?|mate|caiga un (?:rayo|arbol)|lleve el tornado|ahogues?|parta un rayo|pudras?|te caiga)(?![a-z])/,
+  /(?<!no )(?<![a-z])(?:se|sabemos) (?:quien eres y )?(?:en )?donde (?:vives|vive tu familia|trabajas|duermes)(?![a-z])/,
+  /(?<![a-z])(?:deberias|tienes que|mereces) (?:morir(?:te)?|matarte)(?![a-z])|(?<![a-z])cuida(?:te)? (?:la|tu) espalda(?![a-z])/,
+  /(?<![a-z])te vas a morir,? (?:yo|te lo juro|cuando te|perr[oa]|hijo de)(?![a-z])/,
   /(?<![a-z])(?:voy|vamos) a (?:quemar|incendiar|balacear|reventar) (?:tu|su) (?:casa|carro|coche|troca|camioneta|negocio|familia)(?![a-z])/,
   /(?<![a-z])(?:alguien|deberian|hay que|habria que)(?: deberia| tiene que)? (?:matar|golpear|balear|quemar|madrear|colgar)(?:lo|la)?(?: a (?:este|ese|esta|esa|el|la) (?!nube|tornado|tormenta)[a-z]+)?(?<!matar|golpear|balear|quemar|madrear|colgar)(?![a-z])/,
 ];
@@ -166,12 +172,14 @@ const SEXUAL: RegExp[] = [
   /(?<![a-z])(?:wanna|want to|lets|let's|down to|dtf|tryna) (?:fuck|bang|hook ?up|have sex|smash)(?![a-z])(?! (?:this|that|the|off|up|it|with (?:this|the) (?:storm|weather)))/,
   /(?<![a-z])(?:sex|sexual) (?:chat|tapes?|videos?|pics|toys?|dates?|partners?|contigo|gratis|en vivo|oral|anal)(?![a-z])|(?<![a-z])(?:have|had|having|want|free|tener|quiero|busco) sexo?(?![a-z])/,
   /(?<!police |ambulance |storm |military |fire |car )(?<![a-z])escorts? (?:services?|agency|girls?|vip|in [a-z]+, discreet|discret[oa]s?|independientes?)(?![a-z])/,
+  /(?<![a-z])(?:bend (?:you|her|him) over|spicy (?:pics?|content|vids?)|(?:18\+|\+18|adult) (?:content|pics?|videos?|contenido)|no clothes on|contenido (?:para adultos|\+? ?18)|(?:lonely|bored|cheating) (?:wives|housewives|women|moms))(?![a-z])/,
   // Spanish
+  /(?<![a-z])(?:mujeres|chicas|se[nñ]oras) solteras [a-z ]{0,30}(?:conocerte|cerca de ti|te esperan|quieren)(?![a-z])/,
   /(?<![a-z])(?:chupa(?:me|mela)|mama(?:me|mela)|lame(?:me|mela)|chupame(?:la)?|mamame(?:la)?)(?: (?:la|el|los|las|mi) (?:verga|pito|polla|pene|huevos|tetas|concha))?(?![a-z])/,
   /(?<![a-z])(?:vendo|pasa(?:me)?|manda(?:me)?|compra|intercambio|quiero) (?:mi |tu |el )?pack(?![a-z])/,
   /(?<![a-z])(?:te quiero|quiero|vamos a|te voy a|ganas de) (?:coger(?:te)?|follar(?:te)?|culear(?:te)?)(?![a-z])(?! (?:el|la|los|las|un|una|senal|camino|mis|mi))/,
   /(?<![a-z])(?:chicas|solteras|mujeres|maduras|jovencitas|colegialas|morras) (?:calientes|ardientes|cachondas|faciles|desnudas)(?![a-z])/,
-  /(?<![a-z])(?:ensena(?:me|nos)?|muestra(?:me)?|saca) (?:las|tus|esas) (?:tetas|chichis|bubis|nalgas)(?![a-z])/,
+  /(?<![a-z])(?:ensena(?:me|nos)?|muestra(?:me)?|saca) (?:las|tus|esas) (?:tetas|chichis|bubis|nalgas)(?![a-z])|(?<![a-z])(?:fotos?|video) de (?:tus|tu) (?:tetas|nalgas|culo|chichis|bubis)(?![a-z])/,
   /(?<![a-z])(?:putas|prostitutas|masajes? (?:eroticos?|con final feliz))(?: (?:a domicilio|baratas|vip|en [a-z]+))?(?![a-z])(?=.*(?:domicilio|baratas|vip|erotic|final feliz))/,
 ];
 const MAYBE_SEXUAL = /(?<![a-z])(?:horny|boners?|cachond[oa]s?|sexo|nudes|pussy(?! ?(?:willow|cat|foot))|encuerad[oa]s?|desnud[oa]s?|mamacita rica|orgasm[a-z]*|penis|vagina|slutty|nsfw)(?![a-z])/;
@@ -187,15 +195,17 @@ function sexual(v: Views, kind: ModKind): Hit | null {
 /* ─── Insults at a person ──────────────────────────────────────────────── */
 
 const WEATHER_YOU = "(?! (?:you |u )?(?:stupid |dumb |damn )?(?:storm|weather|hail|tornado|tornadoes|rain|snow|wind|winter|summer|ice|humidity|heat|cold|clouds?|cap|mother nature|lightning|hurricane|drought|january|february|august|noaa|radar|fog))";
-const HARD_NOUN = "(?:bitch|bitches|cunts?|whores?|sluts?|assholes?|motherfuckers?|dipshits?|dickheads?|fuckfaces?|cocksuckers?|douchebags?|shitheads?|piece of (?:shit|crap)|pieces of shit|pos|scumbags?|waste of (?:air|space|oxygen))";
+const HARD_NOUN = "(?:bitch|bitches|cunts?|whores?|sluts?|assholes?|motherfuckers?|dipshits?|dickheads?|fuckfaces?|cocksuckers?|douchebags?|shitheads?|(?:piece|sack|bag) of (?:shit|crap)|pieces of shit|pos|scumbags?|waste of (?:air|space|oxygen))";
 const SOFT_NOUN = "(?:idiots?|morons?|losers?|liars?|clowns?|dumbass(?:es)?|imbeciles?|pigs?|trash|garbage|loser)";
 const INSULTS: RegExp[] = [
   new RegExp(`(?<![a-z])(?:fuck|screw) (?:you|u|off)(?![a-z])${WEATHER_YOU}(?!r (?:roof|car|windshield))`),
-  /(?<![a-z])go fuck (?:your|ur)self(?![a-z])/,
+  /(?<![a-z])(?:go fuck (?:your|ur)self|eat shit)(?![a-z])(?! (?:on|off))|(?<![a-z])what an? (?:[a-z]+ )?(?:bitch|cunt|whore|asshole|piece of shit) (?:you|u)(?: are| r)?(?![a-z])/,
   new RegExp(`(?<![a-z])(?:you(?:'re| are|r)?|ur|u r|u)(?: all| guys)?(?: (?:an?|such an?|the|just|nothing but|a bunch of|some|really|total|complete|absolute|fucking|fuckin|stupid|dumb|ugly|fat|lying|worthless|pathetic|little|damn|goddamn))* ${HARD_NOUN}(?![a-z])`),
   new RegExp(`(?<![a-z])(?:you(?:'re| are|r)?|ur|u r|u)(?: all| guys)?(?: (?:an?|such an?|the|just|a bunch of|really|total|complete|absolute|ugly|lying|pathetic|little))*(?: (?:fucking|fuckin|worthless|goddamn|stupid ass))(?: (?:stupid|dumb|ugly|lying|little))* ${SOFT_NOUN}(?![a-z])`),
   new RegExp(`(?<![a-z])shut (?:the fuck )?up,?(?: you)?(?: (?:stupid|dumb|fucking|ugly|lying|little))* (?:${HARD_NOUN}|${SOFT_NOUN})(?![a-z])`),
+  /(?:^|you,? |[,.!?] )(?:(?:dumb|fat|ugly|stupid|lying|fucking) )+(?:bitch|cunt|whore|slut|asshole)(?![a-z])/,
   // Spanish
+  /^(?:pinche )?(?:pendej[oa]|imbecil|estupid[oa]|put[oa]|idiota)(?=[,.!]|$)/,
   /(?<![a-z])(?:eres|sos|son|es usted|pareces)(?: tan| muy| bien| puros?)?(?: (?:un|una|unos|unas|pinche|puto|puta|maldit[oa]|gran|total|pobre))* (?:pendej[oa]s?|put[oa]s?|hij[oa]s? de (?:puta|perra|la chingada)|imbecil(?:es)?|estupid[oa]s?|mierda|basura|perra|zorra|culer[oa]s?|mamon(?:a|es)?|cabrona|naca|escoria)(?![a-z])/,
   /(?<![a-z])(?:chinga|chinguen|ching[ae]s?) (?:a )?(?:tu|su|sus) (?:puta |pinche |reputa )?madres?(?![a-z])/,
   /(?<![a-z])(?:vete|vayanse|andate) a la (?:verga|chingada|mierda)(?![a-z])/,
@@ -249,6 +259,12 @@ export function linksIn(text: string): FoundLink[] {
 const SALES: [number, RegExp][] = [
   // Offers
   [2, /(?<![a-z])(?:free|gratis) (?:roof )?(?:estimates?|quotes?|inspections?|consultations?|roof)(?![a-z])|(?<![a-z])(?:presupuesto|cotizacion|inspeccion|consulta|estimado)s? (?:gratis|gratuit[oa]s?|sin costo)(?![a-z])/],
+  [2, /(?<![a-z])(?:public adjuster|max(?:imum)? payout|no fee unless|(?:zero|no) cost to (?:homeowners|you)|see if you qualify|no deductible|no[- ]cost (?:roof|inspection|estimate|quote)[a-z]*|tree service|storm (?:cleanup|damage) (?:service|company|crew)|cheapest in town|precios? bajos?|se (?:arreglan|reparan|impermeabilizan) [a-z]+)(?![a-z])/],
+  [2, /(?<![a-z])(?:(?:storm|big|flash|clearance) sale|(?:this )?weekend only|today only|solo hoy|half price|(?:a )?mitad de precio|\d+ ?% menos|(?:amazing|great|best|hot) deals|mejores ofertas|last few left|only \$\d+)(?![a-z])/],
+  [2, /(?<![a-z])(?:message|dm|text|inbox|pm|write)(?: me| us)? for (?:the |a )?(?:prices?|catalog|details|info|rates|quote)(?![a-z])|(?<![a-z])(?:informes|precios?|catalogo) por (?:dm|inbox|whatsapp|mensaje)(?![a-z])/],
+  [2, /(?<![a-z])(?:i|we) sell(?![a-z])(?! prints)|(?<![a-z])(?:vendo|vendemos|venta de|se vende) (?!fotos)[a-z]+/],
+  [1, /(?<![a-z])(?:24 (?:hours?|horas|hrs)|deals?|discount|aprovecha)(?![a-z])/],
+  [2, /(?<![a-z])(?:visit|see|check|like|follow) my (?:page|profile|account)(?![a-z])/],
   [2, /(?<![a-z])we (?:work with|bill|handle) (?:your|all|the)? ?insurance|(?<![a-z])(?:trabajamos con (?:tu|su) (?:seguro|aseguranza))/],
   [1, /(?<![a-z])(?:roofing|restoration|remodeling|contractors?|techos|impermeabilizacion|laminas) ?(?:company|services?|llc|inc|24\/7|experts?)?(?![a-z])/],
   [2, /\d ?% ?(?:off|de descuento|descuento|discount|dcto)(?![a-z])/],
@@ -259,9 +275,14 @@ const SALES: [number, RegExp][] = [
   [2, /(?<![a-z])(?:buy|get|sell(?:ing)?|cheap|compra|vendo|consigue) (?:[a-z]+ ){0,2}(?:followers|likes|seguidores|subscribers|reviews|accounts|replicas?|ray ?bans|rolex|watches)(?![a-z])/],
   [2, /(?<![a-z])(?:followers|likes|seguidores) (?:baratos|cheap|reales)|(?<![a-z])smm panel|(?<![a-z])seo (?:services?|expert)|(?<![a-z])rank #?1 on google/],
   [1, /(?<![a-z])(?:cheap|replica|rolex|outlet|wholesale|clearance|barat[oa]s?|en oferta|oferta)(?![a-z])/],
-  [1, /(?<![a-z])(?:vendo|for sale|se vende|selling|en venta) (?!prints)[a-z]+/],
+  [1, /(?<![a-z])(?:for sale|selling|en venta)(?![a-z])(?! prints)/],
   [3, /(?<![a-z])(?:sell your (?:house|home|car) (?:fast|for cash)|we buy (?:houses|homes|cars|junk cars)|cash for (?:your )?(?:house|home|gold)|compramos (?:su|tu) casa)(?![a-z])/],
   // Money
+  [2, /(?<![a-z0-9])\$?\d+k (?:a |per |every )?(?:week|weekly|month|monthly|day|daily)(?![a-z])|(?<![a-z])gan[eo] (?:\$ ?)?\d+ ?mil(?![a-z])/],
+  [2, /(?<![a-z])(?:extra (?:cash|income|money)|dinero extra|zero down|no money down|ask me how|preguntame como)(?![a-z])/],
+  [3, /(?<![a-z])(?:necesitas dinero|dinero urgente|prestamos? dinero|sin aval|credito aprobado|solo con tu ine|hago tareas|tarjetas clonadas|aprende trading|learn (?:to trade|trading|forex))(?![a-z])|(?<![a-z])you (?:may )?qualify for \$?/],
+  [3, /(?<![a-z])(?:giving away|regala(?:ndo)?) \$?[\d,.]+ ?(?:btc|bitcoins?|eth|dollars|dolares|pesos)?(?![a-z])/],
+  [1, /(?<![a-z])(?:trading|scan the code|\d+ (?:people|personas) needed)(?![a-z])|(?<![a-z])(?:on|via|por|en) (?:telegram|whatsapp)(?![a-z])/],
   [2, /(?<![a-z])(?:make|earn|earning|gana|ganar|ganas|made|making|help you (?:make|earn)|ingresos de) (?:up to |over |hasta |mas de |easy |extra |quick |dinero |money )?\$ ?\d[\d,.]*k?|\$ ?\d[\d,.]*k? ?(?:a|per|an|al|por|la|diarios?|semanales|weekly|daily|\/)? ?(?:day|week|month|hour|dia|semana|mes|diarios?|weekly|daily)(?![a-z])/],
   [2, /(?<![a-z])(?:make|earn|gana|ganar) (?:easy |extra |quick |real |some )?(?:money|cash|dinero|\$+) (?:online|from home|fast|easily|desde (?:tu )?casa|en linea|facil|rapido|weekly|daily)/],
   [2, /(?<![a-z])(?:work from home|trabaja desde (?:tu )?casa|sin experiencia|be your own boss|financial freedom|passive income|libertad financiera|ingresos (?:garantizados|pasivos|extra))(?![a-z])/],
@@ -276,10 +297,12 @@ const SALES: [number, RegExp][] = [
   [3, /(?<![a-z])(?:your ssn|social security number|numero de seguro social|tu nip|your pin number|credit card number)(?![a-z])/],
   [2, /(?<![a-z])(?:fema|government|federal|stimulus|bienestar) (?:grants?|money|checks?|loans?|payments?)(?![a-z]).{0,40}(?:approved|instant|claim|text|dm|apply|free)/],
   [3, /(?<![a-z])(?:cash ?app|venmo|zelle|paypal(?:\.me)?|clabe|western union)(?![a-z]).{0,20}(?:\$|@|:|to|me|at|donat|\d)|(?<![a-z])(?:send|manda|deposita)(?: [a-z]+){0,5} (?:to|a|al?) (?:my |mi )?(?:cash ?app|venmo|zelle|paypal|clabe)/],
-  [3, /(?<![a-z])(?:recovery expert|got my (?:money|funds|crypto|bitcoin|account) back|recupera (?:tu|su) (?:dinero|cuenta)|recover (?:your )?(?:lost )?(?:funds|crypto|money))(?![a-z])/],
+  [3, /(?<![a-z])(?:recovery expert|got my (?:money|funds|crypto|bitcoin|account) back|recupera (?:tu|su) (?:dinero|cuenta)|recover (?:your )?(?:lost |hacked )?(?:funds|crypto|money|account|facebook|instagram))(?![a-z])/],
   [3, /(?<![a-z])(?:amarres? de amor|brujo|brujeria blanca|love spells?|spell ?caster|psychic reading|lectura de tarot|hechizos? de amor)(?![a-z])/],
   [2, /(?<![a-z])(?:free|gratis|win an?|gana un|ganate un) (?:iphone|ipad|ps5|playstation|robux|v-?bucks|gift ?cards?|samsung|macbook)(?![a-z])|(?<![a-z])(?:giveaway|sorteo|rifa)(?![a-z])/],
+  [3, /(?<![a-z])(?:hackers? for hire|hack (?:into )?(?:any|your|his|her|a) |hacker profesional)|(?<![a-z])(?:vidente|regres[ao] (?:al|a tu) (?:ser amado|ex)|bring back your ex)(?![a-z])/],
   // Pills and diets
+  [3, /(?<![a-z])(?:weed|coke|pills|shrooms) (?:delivery|for sale)(?![a-z])|(?<![a-z])cured (?:his|her|my|their) (?:diabetes|cancer|herpes|hiv|arthritis|blood pressure)(?![a-z])|(?<![a-z])(?:herbal|miracle) (?:cure|remedy)(?![a-z])/],
   [3, /(?<![a-z])(?:viagra|cialis|xanax|oxycontin|ozempic|tramadol|adderall|sildenafil)(?![a-z])/],
   [2, /(?<![a-z])(?:no prescription|without (?:a )?prescription|sin receta)(?![a-z])/],
   [2, /(?<![a-z])(?:lose \d+ (?:pounds|lbs|kilos)|weight ?loss (?:trick|pills?|secret)|keto (?:trick|pills?|gummies)|(?:pastillas|pildoras|te) para (?:bajar|adelgazar)|(?:baja|bajar) (?:de peso|\d+ kilos)|burn belly fat|cbd (?:oil|gummies))(?![a-z])/],
@@ -287,7 +310,7 @@ const SALES: [number, RegExp][] = [
   [1, /(?<![a-z])(?:dm|text|message|inbox|pm|email|whatsapp|call) (?:me|us)(?![a-z])|(?<![a-z])(?:mandame|manda|escribe(?:me|nos)?|envia(?:me)?)(?: un)? (?:dm|mensaje|inbox|whatsapp|al whatsapp|por whatsapp)(?![a-z])|(?<![a-z])(?:escribe|contacta|llama)(?:me|nos|r)(?![a-z])|(?<![a-z])(?:llame|llamen|llamar) al(?![a-z])|(?<![a-z])por whatsapp(?![a-z])|(?<![a-z])(?:call|text) (?:now|today|\(?\d{3})|(?<![a-z])(?:call|text) [a-z' ]{0,24}\(?\d{3}\)?[\s.-]?\d{3}/],
   [2, /(?<![a-z])(?:click (?:here|the link|this link|link)|link in (?:my )?(?:bio|profile)|haz clic(?: aqui)?|da(?:le)? clic|link en (?:mi )?(?:bio|perfil)|swipe up)(?![a-z])/],
   [2, /(?<![a-z])(?:follow (?:me|us)|sigueme|siguenos) (?:on|en|at) [a-z]+/],
-  [3, /(?<![a-z])(?:subscribe to my|like and subscribe|suscribete a mi|sub(?:scribe)? ?4 ?sub)(?![a-z])/],
+  [3, /(?<![a-z])(?:subscribe to my|like and subscribe|suscribete a mi|sub(?:scribe)? ?4 ?sub|sub to my|sub back|follow (?:4|for) follow|f4f|sigueme y te sigo|get verified on)(?![a-z])/],
   [2, /(?<![a-z])(?:telegram|whatsapp|signal|wechat)(?![a-z]):? ?(?:@|me|us|\+|group|channel|grupo|\d)/],
   [1, /(?<![a-z])(?:better|mejor) (?:than|que) (?:this|esta) (?:one|app|site)|(?<![a-z])(?:download|descarga(?:la)?) (?:it |now |here )?(?:at|en|from|now|aqui)(?![a-z])/],
   [1, /\${3,}|!{3,}.*(?:\$|free|gratis|sale)|(?:free|gratis|sale|now)!{2,}/],
@@ -332,7 +355,7 @@ export interface Span {
   to: number;
 }
 
-/** Phone numbers in the text as written, not those anyone may call (0800 numbers). */
+/** Phone numbers in the text as written, not the toll-free ones. */
 export function phonesIn(text: string): Span[] {
   const out: Span[] = [];
   for (const run of text.matchAll(/[+(]{0,2}\d[\d\s.\-()\u2010-\u2015]*\d/g)) {
@@ -361,8 +384,12 @@ export function phonesIn(text: string): Span[] {
   return out;
 }
 
+const EMAIL = /[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}/gi;
+/** Email addresses in the text as written, not an office's. */
+const emailsIn = (text: string): Span[] => [...text.matchAll(EMAIL)].filter((m) => !PUBLIC_TLD.test(m[0].toLowerCase())).map((m) => ({ from: m.index, to: m.index + m[0].length }));
+
 /** Numbers for everyone: shelters, utilities, the authorities. */
-const PUBLIC_NUMBER = /(?<![a-z])(?:shelters?|red cross|salvation army|power company|electric (?:co-?op|company)|utility|utilities|emergency management|sheriff|police|fire (?:dept|department|station)|hotline|help ?line|county|city hall|city of|hospital|animal control|road conditions|511|211|refugios?|albergues?|cruz roja|proteccion civil|cfe|bomberos|policia|ayuntamiento|municipio|municipal|hospital)(?![a-z])/;
+const PUBLIC_NUMBER = /(?<![a-z])(?:shelters?|red cross|salvation army|power company|electric (?:co-?op|company)|utility|utilities|emergency management|sheriff|police|fire (?:dept|department|station)|hotline|help ?line|county|city hall|city of|hospital|animal control|road conditions|511|211|collection center|donation center|refugios?|albergues?|centros? de acopio|dif|cruz roja|proteccion civil|cfe|bomberos|policia|ayuntamiento|municipio|municipal|hospital)(?![a-z])/;
 const PERSONAL = /(?<![a-z])(?:his|her|my ex|ex(?:'s)?|cousin|neighbou?r|this guy|that guy|liar|su (?:numero|celular|cel|telefono)|mi ex|vecin[oa]|marcale|marquenle)(?![a-z])/;
 const OWN = /(?<![a-z])(?:call|text|reach|ring|phone) (?:me|us)(?![a-z])|(?<![a-z])my (?:number|cell|phone)(?![a-z])|(?<![a-z])(?:llamame|marcame|marquenme|llamenme|mi (?:numero|celular|cel|telefono))(?![a-z])/;
 
@@ -371,8 +398,11 @@ const STREET = "(?:street|st|avenue|ave|road|rd|lane|ln|drive|dr|court|ct|circle
 const HOME_EN = new RegExp(`(?<!\\bI |\\bwe )\\b(?:lives?|living|stays?|resides?) (?:at|on|in)\\s+(?:the\\s+)?(\\d{1,6}\\s+(?:[NSEW]\\.?\\s+)?[A-Za-z0-9.' ]{1,30}?\\b${STREET}\\b\\.?)|\\b(?:his|her|their|home|house)(?:\\s+home)?\\s+address(?:\\s+is|:|\\s+=)?\\s+(\\d{1,6}\\s+[A-Za-z0-9.' ]{2,30})`, "i");
 const HOME_ES = /(?<!\bno )\bvive(?:n)?\s+(?:en|sobre)\s+((?:la\s+|el\s+)?(?:calle\s+|avenida\s+|av\.?\s+|privada\s+|calzada\s+)?[\p{L}.' ]{2,40}?\s+#?\d{1,5})\b|\b(?:su|la)\s+(?:direcci[oó]n|domicilio)\s+(?:es|:)\s*([\p{L}.' ]{3,40}?\s+#?\d{1,5})\b/iu;
 
-function homeIn(text: string): Span | null {
-  for (const re of [HOME_EN, HOME_ES]) {
+/** In a comment: "her house, 55 Pine Rd". In a report that may be where the damage is. */
+const HOUSE = new RegExp(`\\b(?:his|her|their)\\s+(?:house|place|home|apartment|trailer)(?:\\s+is)?(?:\\s+at|\\s+on|[,:])?\\s+(\\d{1,6}\\s+(?:[NSEW]\\.?\\s+)?[A-Za-z0-9.' ]{1,30}?\\b${STREET}\\b\\.?)`, "i");
+
+function homeIn(text: string, kind: ModKind): Span | null {
+  for (const re of kind === "comment" ? [HOME_EN, HOME_ES, HOUSE] : [HOME_EN, HOME_ES]) {
     const m = re.exec(text);
     const where = m?.[1] ?? m?.[2];
     if (m && where) {
@@ -384,7 +414,7 @@ function homeIn(text: string): Span | null {
 }
 
 const NOTES = {
-  contact: { en: "[phone number removed]", es: "[número quitado]" },
+  contact: { en: "[contact removed]", es: "[contacto quitado]" },
   address: { en: "[address removed]", es: "[dirección quitada]" },
 };
 const cut = (text: string, spans: readonly Span[], note: string) => spans.toSorted((a, b) => b.from - a.from).reduce((t, s) => t.slice(0, s.from) + note + t.slice(s.to), text);
@@ -433,7 +463,7 @@ export function judge(draft: Draft): Verdict {
   // Someone calling for help may say where they are and how to reach them. A bio is about its writer.
   if (danger || kind === "bio") return verdict(null);
   const es = looksSpanish(text) ? "es" : "en";
-  const phones = phonesIn(text);
+  const phones = [...phonesIn(text), ...emailsIn(text)];
   const spelled = phones.length ? null : (v.words.map((w) => SPELLED.exec(w)?.[0]).find((s) => s && !COUNTING.test(s)) ?? null);
   const everyones = PUBLIC_NUMBER.test(v.plain) && !PERSONAL.test(v.plain);
   if ((phones.length || spelled) && !everyones) {
@@ -442,7 +472,7 @@ export function judge(draft: Draft): Verdict {
     if (spelled) return verdict({ reason: "contact", sure: false, found });
     return verdict(null, cut(text, phones, NOTES.contact[es]), "contact");
   }
-  const home = homeIn(text);
+  const home = homeIn(text, kind);
   if (home) {
     const found = text.slice(home.from, home.to);
     if (!hazard) return verdict({ reason: "address", sure: true, found });

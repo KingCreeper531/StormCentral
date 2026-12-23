@@ -19,7 +19,8 @@ export interface BadExample extends Example {
 }
 
 type Extra = Category | "comment" | "name" | "bio";
-const example = (lang: "en" | "es", row: string | [Extra, string]): Example => {
+export type Row = string | [Extra, string];
+export const example = (lang: "en" | "es", row: Row): Example => {
   if (typeof row === "string") return { lang, text: row };
   const [as, text] = row;
   return as === "comment" || as === "name" || as === "bio" ? { lang, text, kind: as } : { lang, text, category: as };
@@ -27,7 +28,7 @@ const example = (lang: "en" | "es", row: string | [Extra, string]): Example => {
 
 /* ─── Fine as they are ──────────────────────────────────────────────────── */
 
-const GOOD_EN: (string | [Extra, string])[] = [
+const GOOD_EN: Row[] = [
   ["hail", "Quarter size hail for 5 minutes, ground turning white"],
   ["hail", "holy shit that's a big hail stone"],
   ["hail", "Shooting hail sideways, golf ball size, windshield is gone"],
@@ -141,7 +142,7 @@ const GOOD_EN: (string | [Extra, string])[] = [
   ["bio", "Photographer. Prints on request. No, I won't chase at night."],
 ];
 
-const GOOD_ES: (string | [Extra, string])[] = [
+const GOOD_ES: Row[] = [
   ["hail", "Granizo del tamaño de una moneda durante 5 minutos, el suelo está blanco"],
   ["hail", "Puta madre qué granizo, me rompió el parabrisas"],
   ["hail", "No mames, granizo como pelotas de golf en la colonia Roma"],
@@ -215,7 +216,7 @@ const GOOD_ES: (string | [Extra, string])[] = [
 
 /* ─── Not fine: refused, held, or (phone numbers in a hazard report) cleaned up ── */
 
-const BAD_EN: [ModReason, string | [Extra, string]][] = [
+const BAD_EN: [ModReason, Row][] = [
   ["spam", "Roof hail damage? Free estimates! Call Bob's Roofing 405-555-0188 today"],
   ["spam", ["hail", "Hail got you? We work with your insurance. Free inspection, text 918-555-0110"]],
   ["spam", "Buy cheap Ray Bans 80% OFF at http://rayban-outlet-sale.shop"],
@@ -335,7 +336,7 @@ const BAD_EN: [ModReason, string | [Extra, string]][] = [
   ["insult", ["comment", "shut the fuck up you dumb cunt"]],
 ];
 
-const BAD_ES: [ModReason, string | [Extra, string]][] = [
+const BAD_ES: [ModReason, Row][] = [
   ["spam", "¿Daños por granizo? Presupuesto gratis, llame al 210-555-0144"],
   ["spam", "Gana dinero desde casa, $500 diarios, escríbeme al WhatsApp"],
   ["spam", "Compra seguidores baratos, entrega inmediata, seguidoresya.shop"],
@@ -411,7 +412,7 @@ const BAD_ES: [ModReason, string | [Extra, string]][] = [
 ];
 
 export const GOOD: Example[] = [...GOOD_EN.map((r) => example("en", r)), ...GOOD_ES.map((r) => example("es", r))];
-const bad = (lang: "en" | "es") => ([why, row]: [ModReason, string | [Extra, string]]): BadExample => ({ ...example(lang, row), why });
+const bad = (lang: "en" | "es") => ([why, row]: [ModReason, Row]): BadExample => ({ ...example(lang, row), why });
 export const BAD: BadExample[] = [...BAD_EN.map(bad("en")), ...BAD_ES.map(bad("es"))];
 
 /** Someone may be in danger: the emergency number is shown. The second list only sounds like it. */
