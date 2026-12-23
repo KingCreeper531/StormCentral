@@ -5,10 +5,16 @@
 #     ad-hoc signed, without an Apple Developer ID, so it can't install updates).
 #   - Android: the app checks the latest release and offers the new APK.
 #
-# Release:  bump "version" in package.json, commit, then push a matching tag
-#           (git tag v0.2.0 && git push origin v0.2.0), or run this workflow
-#           from the Actions tab with "publish" ticked.
-# Verify:   any push that touches the packaging builds all three apps without publishing.
+# A tag that matches package.json's "version" (v0.2.0), or a manual run with
+# "publish" on, publishes. Any push that touches the packaging builds all three
+# apps without publishing.
+#
+# All of these are optional (a fork's own keys and addresses):
+#   secrets    ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
+#              sign the APK; without them it's signed with the shared development key
+#              WINDOWS_CERTIFICATE (base64 .pfx), WINDOWS_CERTIFICATE_PASSWORD sign the Windows installer
+#   variables  MSIX_IDENTITY_NAME, MSIX_PUBLISHER, MSIX_PUBLISHER_DISPLAY_NAME  the Microsoft Store package's identity
+#              STORMCENTRAL_URL, PRO_SERVER_URL  the hosted site and the Pro data server the apps use
 name: Release apps
 
 on:
@@ -45,11 +51,10 @@ concurrency:
 
 env:
   NEXT_TELEMETRY_DISABLED: "1"
-  # The hosted Storm Central both apps load, so every user shares one spotter
-  # network: the self-hosted server, which fails over to Vercel by itself
-  # (vps/failover.sh). A repository variable STORMCENTRAL_URL overrides it.
+  # The hosted Storm Central the apps load, so every user shares one spotter
+  # network. A repository variable STORMCENTRAL_URL overrides it.
   STORMCENTRAL_URL: ${{ vars.STORMCENTRAL_URL || 'https://app.stormcentralwx.com' }}
-  # The Pro data server built into the apps (pro-server/); its products stay hidden while it's empty.
+  # The Pro data server built into the apps (pro-server/); empty means Storm Central's own.
   NEXT_PUBLIC_PRO_SERVER: ${{ vars.PRO_SERVER_URL }}
 
 jobs:
@@ -126,17 +131,17 @@ jobs:
       - name: Package
         run: npx electron-builder --config electron-builder.config.mjs --win --x64 --publish never
         env:
-          # Code signing is optional: add a certificate (base64 .pfx) and its
-          # password as secrets and electron-builder signs the installer.
+          # Code signing is optional: with a certificate (base64 .pfx) and its
+          # password, electron-builder signs the installer.
           CSC_LINK: ${{ secrets.WINDOWS_CERTIFICATE }}
           CSC_KEY_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
-          # Microsoft Store package: built only when its identity is set (Partner Center → Product identity),
-          # as repository variables or in electron-builder.config.mjs.
+          # Microsoft Store package: built only when its identity is set, here or in
+          # electron-builder.config.mjs.
           MSIX_IDENTITY_NAME: ${{ vars.MSIX_IDENTITY_NAME }}
           MSIX_PUBLISHER: ${{ vars.MSIX_PUBLISHER }}
           MSIX_PUBLISHER_DISPLAY_NAME: ${{ vars.MSIX_PUBLISHER_DISPLAY_NAME }}
-          # "Run workflow" with the Store package unticked skips it (the Store keeps its current version).
+          # A manual run with store_package off skips it.
           SKIP_MSIX: ${{ github.event_name == 'workflow_dispatch' && !inputs.store_package && '1' || '' }}
       - uses: actions/upload-artifact@v6
         with:
@@ -233,7 +238,7 @@ jobs:
             echo "ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
             echo "signing=release" >> "$GITHUB_OUTPUT"
           else
-            echo "::warning::ANDROID_KEYSTORE_BASE64 isn't set, so the APK is signed with the shared development key. See ARCHITECTURE.md → Releases."
+            echo "::warning::ANDROID_KEYSTORE_BASE64 isn't set, so the APK is signed with the shared development key (android/app/debug.keystore). Phones won't update between APKs signed with different keys."
             echo "signing=shared" >> "$GITHUB_OUTPUT"
           fi
       - name: Build APK
@@ -324,13 +329,10 @@ jobs:
   # The Microsoft Store needs an installer URL that doesn't redirect, which
   # GitHub release downloads always do. GitHub Pages serves the files directly:
   #   https://<owner>.github.io/<repo>/download/<version>/StormCentral-Setup-<version>.exe
-  # One-time setup: Settings → Pages → Source: GitHub Actions. Files are
-  # deployed as a Pages artifact, not committed, so git's 100 MB file limit
-  # doesn't apply. The github-pages environment only lets main deploy by
-  # default: runs started from the Actions tab on main work as they are, but
-  # releasing by pushing a tag also needs a tag rule "v*" under Settings →
-  # Environments → github-pages → Deployment branches and tags, or this job
-  # is refused.
+  # Files are deployed as a Pages artifact, not committed, so git's 100 MB file
+  # limit doesn't apply. The repository's Pages source has to be GitHub Actions,
+  # and its github-pages environment has to allow "v*" tags, or a release by tag
+  # is refused here.
   store-download:
     name: Publish the Store download
     needs: [check, release]

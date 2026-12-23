@@ -1,4 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { valueFromColor } from "../pro/sample";
+import { NOAA_REFLECTIVITY } from "../pro/scales";
+import { echoIntensity } from "./nowcast";
 import { noaaFrames, noaaLayerFor, noaaTileUrl, parseTimeDimension } from "./noaa";
 
 describe("NOAA radar", () => {
@@ -33,5 +36,78 @@ describe("NOAA radar", () => {
     expect(frames).toHaveLength(12);
     expect(frames.at(-1)!.time).toBe(Date.parse(times.at(-1)!));
     expect(frames[0]!.time).toBeGreaterThanOrEqual(Date.parse(times.at(-1)!) - 60 * 60_000);
+  });
+});
+
+describe("NOAA's smaller pictures", () => {
+  /** What the server answers per format; a missing one can't be reached. */
+  const server = (answers: Record<string, { status: number; type: string }>) => {
+    const asked: string[] = [];
+    vi.stubGlobal("fetch", async (url: string) => {
+      const format = new URL(url).searchParams.get("format")!;
+      asked.push(format);
+      const a = answers[format];
+      if (!a) throw new TypeError("Failed to fetch");
+      return new Response("", { status: a.status, headers: { "content-type": a.type } });
+    });
+    return asked;
+  };
+  const PNG8 = { status: 200, type: "image/png; mode=8bit" };
+  const PNG = { status: 200, type: "image/png" };
+  /** GeoServer's answer to a format it doesn't have. */
+  const ERROR_PAGE = { status: 200, type: "text/xml;charset=UTF-8" };
+  const formatOf = (url: string) => new URL(url).searchParams.get("format");
+  /** A fresh module: the check runs once per session. */
+  const session = () => import("./noaa");
+
+  beforeEach(() => void vi.resetModules());
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("uses them for reflectivity only, after one check per session", async () => {
+    const asked = server({ "image/png8": PNG8, "image/png": PNG });
+    const n = await session();
+    expect(await n.noaaTilesUsable()).toBe(true);
+    expect(await n.noaaTilesUsable()).toBe(true);
+    expect(asked).toEqual(["image/png8"]);
+    const format = (l: { workspace: string; layer: string }) => formatOf(n.noaaTileUrl(l, "2026-12-23T01:36:18.000Z"));
+    expect(format(n.noaaLayerFor(null, "N0Q")!)).toBe("image/png8");
+    expect(format(n.noaaLayerFor("KTLX", "N0B")!)).toBe("image/png8");
+    // More colours than a palette holds, or a strong wind's colour lost: full colour.
+    expect(format(n.noaaLayerFor("KTLX", "N0G")!)).toBe("image/png");
+    expect(format({ workspace: "conus", layer: "conus_cref_qcd" })).toBe("image/png");
+    expect(format({ workspace: "conus", layer: "conus_neet_v18" })).toBe("image/png");
+    const frames = n.noaaFrames(n.noaaLayerFor(null, "N0Q")!, ["2026-12-23T01:36:18.000Z"], 12, 3_600_000);
+    expect(formatOf(frames[0]!.tileUrl)).toBe("image/png8");
+  });
+
+  it("goes back to the full pictures when the server refuses the small ones", async () => {
+    for (const refusal of [ERROR_PAGE, { status: 400, type: "text/plain" }]) {
+      vi.resetModules();
+      const asked = server({ "image/png8": refusal, "image/png": PNG });
+      const n = await session();
+      expect(await n.noaaTilesUsable()).toBe(true);
+      await n.noaaTilesUsable();
+      expect(asked).toEqual(["image/png8", "image/png"]);
+      expect(formatOf(n.noaaTileUrl(n.noaaLayerFor(null, "N0Q")!, "2026-12-23T01:36:18.000Z"))).toBe("image/png");
+    }
+  });
+
+  it("leaves NOAA alone when it can't be reached or sends no pictures at all", async () => {
+    const unreachable = server({});
+    expect(await (await session()).noaaTilesUsable()).toBe(false);
+    expect(unreachable).toEqual(["image/png8"]); // not another 8 seconds
+    vi.resetModules();
+    server({ "image/png8": ERROR_PAGE, "image/png": ERROR_PAGE });
+    expect(await (await session()).noaaTilesUsable()).toBe(false);
+  });
+
+  it("reads the same value from the colour the small pictures replace", () => {
+    const before = [12, 159, 17] as const;
+    const after = [12, 152, 16] as const;
+    const dbz = (c: readonly [number, number, number]) => valueFromColor(c, NOAA_REFLECTIVITY.stops)!.value.toFixed(NOAA_REFLECTIVITY.decimals);
+    expect(dbz(before)).toBe("26");
+    expect(dbz(after)).toBe("26");
+    const [a, b] = echoIntensity([...before, 255, ...after, 255], 2, 1);
+    expect(Math.abs(a! - b!)).toBeLessThan(0.01);
   });
 });

@@ -29,17 +29,16 @@ const pkg = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), 
 const remoteUrl = process.env.STORMCENTRAL_URL || null;
 
 /**
- * Microsoft Store package (MSIX/AppX). The identity comes from Partner Center
- * → the app → Product management → Product identity. It isn't secret (every
- * Store package carries it); the MSIX_* environment variables override it,
- * e.g. for a fork with its own Store listing. The Store signs the package
+ * Microsoft Store package (MSIX/AppX). The identity isn't secret (every Store
+ * package carries it); the MSIX_* environment variables override it, e.g. for
+ * a fork with its own Store listing. The Store signs the package
  * itself, so no certificate is needed.
  */
 const MSIX = {
   identityName: process.env.MSIX_IDENTITY_NAME || "StormCentral.8571E95C8232",
   publisher: process.env.MSIX_PUBLISHER || "CN=52BC6B8C-96DD-4277-9BD0-4F00E72C021D",
   publisherDisplayName: process.env.MSIX_PUBLISHER_DISPLAY_NAME || "StormCentral",
-  // Must match the name reserved in Partner Center.
+  // Must match the name reserved in the Store.
   displayName: process.env.MSIX_DISPLAY_NAME || "Storm Central",
 };
 // SKIP_MSIX=1 leaves it out (a release that shouldn't go to the Store).

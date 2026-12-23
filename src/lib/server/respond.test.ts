@@ -12,6 +12,10 @@ describe("cachedJsonResponse", () => {
     expect(await res.json()).toEqual({ a: 1 });
   });
 
+  it("doesn't allow an answer that's still filling up to be stale: each poll would get the one before", () => {
+    expect(cachedJsonResponse(req(), { a: 1 }, 5).headers.get("Cache-Control")).toBe("public, max-age=5, s-maxage=5");
+  });
+
   it("answers an unchanged poll with an empty 304, weak or strong", async () => {
     const etag = cachedJsonResponse(req(), { a: 1 }, 60).headers.get("ETag")!;
     for (const sent of [etag, `W/${etag}`, `"other", ${etag}`]) {

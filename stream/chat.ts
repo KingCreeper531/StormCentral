@@ -10,7 +10,7 @@
  * Nothing a viewer types is ever shown or read out: answers name only places
  * from the town list (or Open-Meteo's geocoder), so a message can't put words
  * on the stream. Slurs and abuse are filtered by YouTube's own chat moderation
- * (blocked words, held messages; vps/README.md), before anyone sees them.
+ * (blocked words, held messages), before anyone sees them.
  */
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";

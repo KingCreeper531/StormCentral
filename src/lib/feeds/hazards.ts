@@ -8,13 +8,15 @@
  * The NWS map layer has no product text, so those alerts are sent "lean" (no
  * description): the full text is fetched from api.weather.gov when one is
  * opened (`/api/alerts?id=`). Each source is fetched and cached separately; a
- * failing source drops out without taking the rest with it.
+ * failing source drops out without taking the rest with it. The NWS shapes are
+ * kept and only new ones loaded (see held-shapes.ts).
  */
-import { alertCategory, baseRank, CATEGORY_COLORS, hazardColor, type AlertCategory } from "../alerts";
+import { alertCategory, baseRank, CATEGORY_COLORS, hazardColor, POLYGON_EVENTS, type AlertCategory, type RawAlertFeature } from "../alerts";
 import type { AlertsResponse, AlertSource, WeatherAlert } from "../api/types";
 import type { PolygonalGeometry } from "../geo";
 import { IS_STATIC_BUNDLE } from "../platform";
 import { cached } from "./cache";
+import { heldShapes, type ListedAlert, type SourceAlerts } from "./held-shapes";
 import type { Feed } from "./types";
 import { featuresOf, upstreamJson } from "./upstream";
 
@@ -34,8 +36,12 @@ interface FeatureCollection<P> {
 }
 
 export interface HazardsResponse extends AlertsResponse {
-  /** Sources that failed this time (their polygons are missing, unless `kept` has them). */
+  /** Sources that failed this time (their polygons are missing, unless `kept` has them), or that are still loading. */
   failed: AlertSource[];
+  /** When "nws" is among them but it's known what's out: the ids of the alerts whose shapes aren't here yet. */
+  missing?: string[];
+  /** When the US list is from, if the server hasn't been able to load it anew for longer than usual. */
+  asOf?: number;
   /** In the app: failed sources whose last polygons are still shown, and when those were loaded (keepFailedSources). */
   kept?: Partial<Record<AlertSource, number>>;
 }
@@ -147,6 +153,10 @@ function alert(base: Pick<WeatherAlert, "id" | "event" | "sent" | "expires" | "g
 
 /* ---------- NWS watch / warning / advisory map ---------- */
 
+const WWA_FIELDS = "cap_id,prod_type,wfo,issuance,onset,expiration,ends,url";
+/** The map service sends at most this many rows at a time. */
+const WWA_PAGE = 4000;
+
 interface WwaProps {
   cap_id?: string;
   prod_type?: string;
@@ -158,13 +168,13 @@ interface WwaProps {
   url?: string | null;
 }
 
-export function parseWwa(fc: FeatureCollection<WwaProps>, now = Date.now()): WeatherAlert[] {
+export function parseWwa(fc: FeatureCollection<WwaProps>, now = Date.now(), tolerance = 0.004): WeatherAlert[] {
   const live = (fc.features ?? []).filter((f) => {
     const p = f.properties;
     const end = Date.parse(p.ends || p.expiration || "");
     return p.cap_id && p.prod_type && (!Number.isFinite(end) || end > now);
   });
-  return group(live, (p) => p.cap_id!, 0.004).flatMap(({ props: p, polys }) => {
+  return group(live, (p) => p.cap_id!, tolerance).flatMap(({ props: p, polys }) => {
     const geometry = merge(polys);
     if (!geometry) return [];
     const sent = iso(p.issuance) ?? new Date(now).toISOString();
@@ -185,6 +195,97 @@ export function parseWwa(fc: FeatureCollection<WwaProps>, now = Date.now()): Wea
       }),
     ];
   });
+}
+
+/** The kinds of alerts asked of api.weather.gov as well: those the national warnings feed has, and the river floods. */
+const STORM_EVENTS = [...POLYGON_EVENTS, "Flood Warning", "Flood Advisory"];
+
+/** Every alert on the NWS map, without its shape (one row per zone). */
+async function listWwa(): Promise<ListedAlert[]> {
+  const out = new Map<string, ListedAlert>();
+  for (let offset = 0, more = true; more; offset += WWA_PAGE) {
+    const page = await upstreamJson<{ features?: { attributes: WwaProps }[]; exceededTransferLimit?: boolean }>(
+      `${WWA}?where=1%3D1&outFields=cap_id,prod_type,issuance,expiration,ends&orderByFields=objectid&resultOffset=${offset}&returnGeometry=false&f=json`,
+      { timeoutMs: 20_000 },
+    );
+    const rows = featuresOf(page);
+    // There's always something out somewhere: an empty list means the service is loading its data anew.
+    if (!rows.length) throw new Error("The NWS hazard map has no alerts at the moment");
+    for (const { attributes: p } of rows) {
+      if (!p.cap_id || !p.prod_type) continue;
+      const known = out.get(p.cap_id);
+      if (known) known.zones++;
+      else
+        out.set(p.cap_id, {
+          id: p.cap_id,
+          zones: 1,
+          rank: baseRank(p.prod_type),
+          end: Date.parse(p.ends?.trim() || p.expiration || "") || Infinity,
+          ...(STORM_EVENTS.includes(p.prod_type) && { issued: Date.parse(p.issuance ?? "") || Infinity }),
+        });
+    }
+    more = !!page.exceededTransferLimit;
+  }
+  return [...out.values()].filter((a) => a.end > Date.now());
+}
+
+/**
+ * A zone without the islets that rounding to two decimals flattened to a line or a point, unless it has nothing else.
+ * The service files a big polygon's holes (whole islands in a marine zone) behind such an islet when one comes in
+ * between: they go back to the polygon before it, which is also how the map draws them.
+ */
+export function withoutSpecks(g: { type: string; coordinates: unknown }): { type: string; coordinates: unknown } {
+  const flat = (ring: Position[]) => new Set(ring.map(String)).size < 3;
+  const coordinates: Polygon[] = [];
+  for (const [outline, ...holes] of (g.type === "Polygon" ? [g.coordinates] : g.coordinates) as Polygon[]) {
+    if (!outline) continue;
+    if (!flat(outline)) coordinates.push([outline]);
+    coordinates.at(-1)?.push(...holes.filter((ring) => !flat(ring)));
+  }
+  return coordinates.length ? { type: "MultiPolygon", coordinates } : g;
+}
+
+/**
+ * These alerts with their shapes, simplified to about a kilometer and rounded to two decimals: zones are drawn for the
+ * overview, and with a third decimal and every islet the map of a busy day weighs twice as much.
+ */
+async function wwaShapes(which: string[] | "all") {
+  const where = encodeURIComponent(which === "all" ? "1=1" : `cap_id IN (${which.map((id) => `'${id.replaceAll("'", "''")}'`).join(",")})`);
+  const rows = featuresOf(
+    await upstreamJson<FeatureCollection<WwaProps>>(
+      `${WWA}?where=${where}&outFields=${WWA_FIELDS}&returnGeometry=true&maxAllowableOffset=0.01&geometryPrecision=2&outSR=4326&f=geojson`,
+      { timeoutMs: which === "all" ? 40_000 : 15_000 },
+    ),
+  );
+  const features = rows.map((f) => ({ ...f, geometry: f.geometry && withoutSpecks(f.geometry) }));
+  // A zone the service has no shape for came as well: it mustn't keep the alert's other zones off the map.
+  const zones = new Map<string | undefined, number>();
+  for (const { properties: p } of rows) zones.set(p.cap_id, (zones.get(p.cap_id) ?? 0) + 1);
+  return parseWwa({ features }).map((alert) => ({ alert, zones: zones.get(alert.id)! }));
+}
+
+/** The storm-based warnings as api.weather.gov has them (minutes ahead of the map service), read like the map's. */
+export function parseStormPolygons(features: RawAlertFeature[], now = Date.now()): WeatherAlert[] {
+  const live = features.filter((f) => f.geometry && f.properties.messageType !== "Cancel");
+  return parseWwa(
+    {
+      features: live.map(({ geometry, properties: p }) => ({
+        geometry: geometry as GeoFeature<WwaProps>["geometry"],
+        properties: {
+          cap_id: p.id,
+          prod_type: p.event,
+          wfo: p.parameters?.WMOidentifier?.[0]?.split(" ")[1],
+          issuance: p.sent,
+          onset: p.onset,
+          expiration: p.expires,
+          ends: p.ends,
+          url: `https://api.weather.gov/alerts/${p.id}`,
+        },
+      })),
+    },
+    now,
+    0,
+  );
 }
 
 /* ---------- SPC / WPC ---------- */
@@ -438,19 +539,27 @@ export function parseDwd(fc: FeatureCollection<DwdProps>, now = Date.now()): Wea
 /** The collection, or an error when it isn't one: read as empty, a failed query would look like no hazards anywhere. */
 const checked = <P,>(fc: FeatureCollection<P>): FeatureCollection<P> => ({ features: featuresOf(fc) });
 
-const SOURCES: { id: AlertSource; ttl: number; load: () => Promise<WeatherAlert[]> }[] = [
+const STORMS = `https://api.weather.gov/alerts/active?status=actual&message_type=alert,update&event=${STORM_EVENTS.map(encodeURIComponent).join(",")}`;
+
+async function storms() {
+  const answer = await upstreamJson<{ features?: RawAlertFeature[]; pagination?: { next?: string } }>(STORMS, { headers: { Accept: "application/geo+json" }, timeoutMs: 8_000 });
+  const features = featuresOf(answer);
+  // One without a polygon can't be drawn until the map service has it too: until then, what it replaces counts as out.
+  const out = features.flatMap(({ geometry, properties: p }) => [p.id, ...(geometry ? [] : (p.references ?? []).map((r) => r.identifier))]);
+  // Only a complete list says that what isn't on it is over.
+  return { alerts: parseStormPolygons(features), out: new Set(answer.pagination?.next ? [] : out.filter((id) => id !== undefined)) };
+}
+
+const loadNws = heldShapes(
   {
-    id: "nws",
-    ttl: 90_000,
-    load: async () =>
-      parseWwa(
-        checked(await upstreamJson<FeatureCollection<WwaProps>>(
-            `${WWA}?where=1%3D1&outFields=cap_id,prod_type,wfo,issuance,onset,expiration,ends,url&returnGeometry=true&maxAllowableOffset=0.01&geometryPrecision=3&outSR=4326&f=geojson`,
-            { timeoutMs: 25_000 },
-          ),
-        ),
-      ),
+    list: listWwa,
+    shapes: wwaShapes,
+    storms,
   },
+  { ahead: typeof window === "undefined" },
+);
+
+const SOURCES: { id: AlertSource; ttl: number; load: () => Promise<WeatherAlert[]> }[] = [
   {
     id: "spc",
     ttl: 120_000,
@@ -474,22 +583,22 @@ const STALE = { staleMs: typeof window === "undefined" ? 6 * 60_000 : 0 };
  * last list stands in, if that isn't old, while it goes on loading for the next answer. The app on a phone has no server
  * to fall back to and maybe a slow connection: it waits longer.
  */
-const PATIENCE_MS = IS_STATIC_BUNDLE ? { nws: 30_000, others: 16_000 } : { nws: 20_000, others: 10_000 };
+const PATIENCE_MS = IS_STATIC_BUNDLE ? 16_000 : 10_000;
 /** A source that failed or was late moments ago gets only this long. */
 const LATE_PATIENCE_MS = 1_500;
 const LATE_FOR_MS = 90_000;
 /** A list may stand in for this long after it was loaded: longer than the phone app's 5 minutes between answers. */
 const STAND_IN_MS = 6 * 60_000;
 const late = new Map<AlertSource, number>();
-const latest = new Map<AlertSource, { alerts: WeatherAlert[]; at: number }>();
+const latest = new Map<AlertSource, { list: SourceAlerts; at: number }>();
 
-function loadSource(s: (typeof SOURCES)[number]): Promise<WeatherAlert[]> {
+function loadSource(s: (typeof SOURCES)[number]): Promise<SourceAlerts> {
   const load = async () => {
     try {
-      const alerts = await s.load();
+      const list: SourceAlerts = { alerts: await s.load(), missing: [] };
       late.delete(s.id);
-      latest.set(s.id, { alerts, at: Date.now() });
-      return alerts;
+      latest.set(s.id, { list, at: Date.now() });
+      return list;
     } catch (err) {
       late.set(s.id, Date.now());
       throw err;
@@ -501,10 +610,10 @@ function loadSource(s: (typeof SOURCES)[number]): Promise<WeatherAlert[]> {
       () => {
         late.set(s.id, Date.now());
         const last = latest.get(s.id);
-        if (last && Date.now() - last.at < STAND_IN_MS) resolve(last.alerts);
+        if (last && Date.now() - last.at < STAND_IN_MS) resolve(last.list);
         else reject(new Error(`${s.id} is taking too long`));
       },
-      hurry ? LATE_PATIENCE_MS : s.id === "nws" ? PATIENCE_MS.nws : PATIENCE_MS.others,
+      hurry ? LATE_PATIENCE_MS : PATIENCE_MS,
     );
     cached(`hazards:${s.id}`, s.ttl, load, STALE)
       .then(resolve, reject)
@@ -512,8 +621,10 @@ function loadSource(s: (typeof SOURCES)[number]): Promise<WeatherAlert[]> {
   });
 }
 
+const wantedSources = (sp: URLSearchParams) => new Set((sp.get("sources") ?? "nws,spc,wpc,eccc,dwd").split(",").map((s) => s.trim()));
+
 /** The last answer for each set of sources, with the lists it was put together from. */
-const answers = new Map<string, { parts: WeatherAlert[][]; data: HazardsResponse }>();
+const answers = new Map<string, { parts: SourceAlerts[]; data: HazardsResponse }>();
 
 /**
  * `/api/hazards?sources=nws,spc,wpc,eccc,dwd` (all by default). Sorted
@@ -522,19 +633,29 @@ const answers = new Map<string, { parts: WeatherAlert[][]; data: HazardsResponse
  */
 export const hazardsFeed: Feed<HazardsResponse> = {
   path: "/api/hazards",
-  // About 2 MB of polygons, refetched by clients every 2 minutes (5 on the phone): the CDN keeps a copy for 3, so the
-  // function runs at most once per region every 3 minutes. Storm-based warnings come quicker through /api/alerts.
-  // An answer without one of its sources is only kept until that has had time to load.
-  maxAge: (_params, data) => ((data as HazardsResponse).failed.length ? 30 : 180),
+  // The CDN keeps the US map only briefly: the server has the next one ready within a minute, and a cancelled warning
+  // mustn't linger. Other countries' lists are slower to load and to change. An answer without one of its sources is
+  // only kept until that has had time to load.
+  maxAge: (sp, data) => {
+    const { failed, asOf } = data as HazardsResponse;
+    if (failed.includes("nws") || asOf) return 5;
+    return failed.length ? 30 : wantedSources(sp).has("nws") ? 15 : 180;
+  },
   async load(sp) {
-    const wanted = new Set((sp.get("sources") ?? "nws,spc,wpc,eccc,dwd").split(",").map((s) => s.trim()));
-    const picked = SOURCES.filter((s) => wanted.has(s.id));
-    const results = await Promise.allSettled(picked.map(loadSource));
+    const wanted = wantedSources(sp);
+    const picked = [...(wanted.has("nws") ? [{ id: "nws" as const, get: loadNws }] : []), ...SOURCES.filter((s) => wanted.has(s.id)).map((s) => ({ id: s.id, get: () => loadSource(s) }))];
+    const results = await Promise.allSettled(picked.map((s) => s.get()));
     const failed: AlertSource[] = [];
-    const parts: WeatherAlert[][] = [];
+    const parts: SourceAlerts[] = [];
+    let missing: string[] = [];
+    let asOf: number | undefined;
     results.forEach((r, i) => {
-      if (r.status === "fulfilled") parts.push(r.value);
-      else failed.push(picked[i]!.id);
+      if (r.status === "fulfilled") {
+        parts.push(r.value);
+        if (r.value.missing) missing = [...missing, ...r.value.missing];
+        asOf ??= r.value.asOf;
+      }
+      if (r.status === "rejected" || r.value.missing?.length !== 0) failed.push(picked[i]!.id);
     });
     const now = Date.now();
     const current = (a: WeatherAlert) => Date.parse(a.ends ?? a.expires) > now;
@@ -544,9 +665,11 @@ export const hazardsFeed: Feed<HazardsResponse> = {
     const last = answers.get(key);
     if (last && last.parts.length === parts.length && last.parts.every((p, i) => p === parts[i]) && last.data.alerts.every(current)) return last.data;
     const data: HazardsResponse = {
-      alerts: parts.flat().filter(current).sort((a, b) => b.rank - a.rank),
+      alerts: parts.flatMap((p) => p.alerts).filter(current).sort((a, b) => b.rank - a.rank),
       updated: new Date(now).toISOString(),
       failed,
+      ...(missing.length ? { missing } : {}),
+      ...(asOf ? { asOf } : {}),
     };
     answers.set(key, { parts, data });
     return data;
