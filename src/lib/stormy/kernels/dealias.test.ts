@@ -33,6 +33,17 @@ describe("dealiasing", () => {
     expect(folded.slice(0, 9)).toEqual(Array(9).fill(true));
   });
 
+  it("copes with radials that point nowhere, as the TypeScript did", { timeout: 120_000 }, () => {
+    const folded = [-400, -365, -0.5, -1e9, 725, 1e9, NaN, Infinity].flatMap((bad, k) =>
+      [MESSES[0]!, MESSES[7]!].map((mess, m) => {
+        const s = messySweep(900 + 10 * k + m, mess);
+        for (let r = 3 * m; r < s.nRadials; r += k % 2 ? 97 : 29) s.azStart[r] = bad;
+        return check(s, `an azimuth of ${bad}, sweep ${m}`);
+      }),
+    );
+    expect(folded).toContain(true);
+  });
+
   it("leaves a sweep alone without Nyquist velocities, winds or a scale", () => {
     const s = messySweep(7, { radials: 30, width: 1, gates: 40 });
     check({ ...s, nyquist: undefined }, "none");

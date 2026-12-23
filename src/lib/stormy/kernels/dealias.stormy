@@ -394,6 +394,8 @@ fn add_winds(v: [f32 kt?], region: [i32?], area: [i32?], fold: [i32], place: [i3
     let b = ring[g] else skip
     let x = v[g] else skip
     let k = at + b * DIRECTIONS + direction
+    # A damaged radial that points nowhere has a direction below zero.
+    if k < 0 { skip }
     total[k] += f32(x + 2 * fold[id] * vn)
     count[k] += 1
   }

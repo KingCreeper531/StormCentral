@@ -29,4 +29,17 @@ describe("rotation", () => {
       expect(patchHalf(s)).toBe(s.azWidth[0]! <= 0.75 ? 4 : 2);
     });
   });
+
+  it("copes with radials that point nowhere, as the TypeScript did", { timeout: 60_000 }, () => {
+    [-400, -0.5, 1e9, NaN].forEach((bad, k) => {
+      const s = messySweep(80 + k, MESSES[k % 2 ? 7 : 0]!);
+      for (let r = k; r < s.nRadials; r += k % 2 ? 97 : 29) s.azStart[r] = bad;
+      const nrot = before.nrotField(s);
+      for (const engine of ENGINES) {
+        run(engine);
+        same(nrotField(s), nrot, `an azimuth of ${bad}, ${engine}`);
+      }
+      run();
+    });
+  });
 });
