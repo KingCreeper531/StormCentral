@@ -3,7 +3,7 @@
 import type { Map as MlMap } from "maplibre-gl";
 import { AnimatePresence, motion } from "motion/react";
 import { Info } from "lucide-react";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useHeight, useSize } from "@/hooks/use-height";
 import { useHotkeys } from "@/hooks/use-hotkeys";
 import { useIsDesktop, useMediaQuery } from "@/hooks/use-media-query";
@@ -14,7 +14,7 @@ import type { LatLon, PolygonalGeometry } from "@/lib/geo";
 import { mainTracks } from "@/lib/opening-tracks";
 import type { ArchiveEvent } from "@/lib/radar/archive";
 import { cn } from "@/lib/utils";
-import type { RadarSettings } from "@/store/app-store";
+import { useAppStore, type RadarSettings } from "@/store/app-store";
 import { DrawCanvas, DrawToolbar } from "../draw/draw-tools";
 import { useLiveDrawingPublisher, usePresenter } from "../draw/live-drawing";
 import { MAP_OVERLAY } from "../map/layers/mark-dom";
@@ -29,7 +29,7 @@ import { HiddenColumn, RadarColumn, useColumnOpen } from "../radar/radar-column"
 import { RadarMap } from "../radar/radar-map";
 import { DetailBox, type PanelActions } from "../radar/radar-panel";
 import { PhoneSheet } from "../radar/radar-phone";
-import { SelectionDetail, useActiveSelection, type Selection, type SelectionKind } from "../radar/radar-selection";
+import { cellGone, SelectionDetail, useActiveSelection, type Selection, type SelectionKind } from "../radar/radar-selection";
 import { DesktopTimeBar, GHOST_BUTTON, PhoneTimeBar, type BarWarning } from "../radar/time-bar";
 import { ArchivePanel, ToolsMenu, ToolStrip, useRadarTools, ZOOM_BUTTON, ZoomPair } from "../radar/tools";
 import { useRadarCamera, type Padding } from "../radar/use-radar-camera";
@@ -98,11 +98,16 @@ export function SevereMode() {
   const float = useMediaQuery(FLOAT_QUERY);
   const tall = useMediaQuery(TALL_QUERY);
   const [map, setMap] = useState<MlMap | null>(null);
-  const { open: panelOpen, show: showPanel, forDetail, afterDetail } = useColumnOpen(() => typeof window === "undefined" || !window.matchMedia(SHORT_QUERY).matches);
+  // A rotation tapped on Daily's map: this page opens with its details.
+  const [asked] = useState(() => useAppStore.getState().cellAsked);
+  useEffect(() => {
+    useAppStore.setState({ cellAsked: null });
+  }, []);
+  const { open: panelOpen, show: showPanel, forDetail, afterDetail } = useColumnOpen(() => !!asked || typeof window === "undefined" || !window.matchMedia(SHORT_QUERY).matches);
   const [picked, setPicked] = useState<PanelTab | null>(null);
-  const [detent, setDetent] = useState<Detent>("peek");
+  const [detent, setDetent] = useState<Detent>(asked ? "half" : "peek");
   const [sheet, setSheet] = useState<Record<Detent, number> | null>(null);
-  const [selection, setSelection] = useState<Selection | null>(null);
+  const [selection, setSelection] = useState<Selection | null>(asked ? { kind: "cell", id: asked, rotation: true } : null);
   /** Phones: the tabs were asked for while something is selected. */
   const [tabsInFront, setTabsInFront] = useState(false);
   const [legendRef, legendH] = useHeight<HTMLDivElement>();
@@ -117,6 +122,7 @@ export function SevereMode() {
   const opening = useOpening();
   const mapped = radar.showTracks;
   const active = useActiveSelection(selection, data);
+  if (cellGone(selection, data)) setSelection(null);
   const { items, tab } = useRadarTabs(data, opening, picked);
 
   // Drawing on the map (a telestrator), optionally on the live stream.
@@ -125,15 +131,16 @@ export function SevereMode() {
 
   // ── Selection ─────────────────────────────────────────────────────────────
   const floating = desktop && float;
+  const { cellList } = data;
   const select = useCallback(
     (kind: SelectionKind, id: string) => {
-      setSelection({ kind, id });
+      setSelection({ kind, id, rotation: kind === "cell" && cellList.some((c) => c.id === id && c.tvs) });
       setTabsInFront(false);
       if (floating) return;
       if (desktop) forDetail();
       else setDetent((d) => (d === "full" ? "full" : "half"));
     },
-    [floating, desktop, forDetail],
+    [cellList, floating, desktop, forDetail],
   );
   const clearSelection = useCallback(() => {
     setSelection(null);

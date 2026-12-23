@@ -140,6 +140,7 @@ export default function RadarStage({
   const t = useT();
   const loc = useAppStore((s) => s.location);
   const setMode = useAppStore((s) => s.setMode);
+  const showRotation = useAppStore((s) => s.showRotation);
   const router = useRouter();
   const alerts = useMapAlerts().all;
   const loop = useRadarLoop({ site: null, product: "N0Q", frameCount: 10, speed: 1, crossfade: true });
@@ -183,7 +184,7 @@ export default function RadarStage({
           <WarningsLayer alerts={alerts} selectedId={null} onSelect={open} />
           {posts.length > 0 && <ReportsLayer posts={posts} now={now} storms={m.marks} rotations={rotations} onSelect={() => router.push("/community")} />}
           <StormMarksLayer marks={m.marks} place={place} now={m.marksAt} area={m.lead?.geometry} avoid={posts} detections={rotations} />
-          {rotations.length > 0 && <TvsLayer detections={rotations} marks={m.marks} place={place} onSelect={open} />}
+          {rotations.length > 0 && <TvsLayer detections={rotations} marks={m.marks} place={place} onSelect={showRotation} />}
           <UserMarker lat={loc.lat} lon={loc.lon} storms={m.marks} />
         </MapView>
         {newest && <SpotterNote post={newest} now={now} />}

@@ -52,7 +52,9 @@ export function PartTiles({ className }: { className?: string }) {
 
 export function PictureControls() {
   const t = useT();
-  const rotation = useBroadcastStore((s) => s.signs.showTvs);
+  // The Pro panels have no Layers button; the set-up page has the switch for both.
+  const map = !!useStudioMaybe();
+  const rotation = useBroadcastStore((s) => s.signs.showTvs) && map;
   return (
     <section aria-label={t("On the picture")}>
       <Head title={t("On the picture")} note={t("Radar time and REPLAY always show.")} />

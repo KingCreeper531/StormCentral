@@ -1,7 +1,7 @@
 import type { Map as MlMap } from "maplibre-gl";
 import { GLYPHS, type GlyphId } from "@/lib/map-glyphs";
 import { wordColors, type MapLook, type MarkColors } from "@/lib/map-mark-colors";
-import { triangle, TVS_PINK, TVS_SHAPE, type TvsKind } from "@/lib/tvs-marks";
+import { triangle, TVS_BADGES, TVS_PINK, TVS_SHAPE, type TvsKind } from "@/lib/tvs-marks";
 import { SELECTED_SITE_ICON } from "./sites-style";
 
 /**
@@ -236,7 +236,8 @@ function siteRing(c: MarkColors): Draw {
 
 /** The triangle's image, with room around it so it's easier to tap and for its number: its middle is the triangle's. */
 export const TVS_BOX = { one: 32, more: 44 } as const;
-export const tvsIcon = (kind: TvsKind, count: string) => `mark-${kind}-${count}`;
+/** `count` "" for one alone; `side`: where its number stands (TVS_BADGES). */
+export const tvsIcon = (kind: TvsKind, count: string, side: number) => `mark-${kind}-${count}${count && `-${side}`}`;
 export const tvsWordIcon = (kind: TvsKind) => `mark-word-${kind}`;
 export const TVS_RING = "mark-ring-tvs";
 const WORD_BOX: Record<TvsKind, { w: number; h: number }> = { TVS: { w: 32, h: 18 }, ETVS: { w: 40, h: 18 } };
@@ -268,12 +269,12 @@ export const ensureSmallSquares = (map: MlMap, squares: Iterable<{ color: string
 export const ensureArrowHead = (map: MlMap, c: MarkColors) => ensure(map, HEAD_ICON, colorKey(c), HEAD_BOX, head(c));
 
 /** The rotation triangles, their words in the map's colours, and the selected one's ring. */
-export const ensureTvs = (map: MlMap, icons: Iterable<{ tvs: TvsKind; count: string }>, look: MapLook, c: MarkColors) => {
-  for (const { tvs, count } of icons)
-    ensure(map, tvsIcon(tvs, count), count ? colorKey(c) + fontKey() : colorKey(c), count ? TVS_BOX.more : TVS_BOX.one, (g) => {
+export const ensureTvs = (map: MlMap, icons: Iterable<{ tvs: TvsKind; count: string; side: number }>, look: MapLook, c: MarkColors) => {
+  for (const { tvs, count, side } of icons)
+    ensure(map, tvsIcon(tvs, count, side), count ? colorKey(c) + fontKey() : colorKey(c), count ? TVS_BOX.more : TVS_BOX.one, (g) => {
       paintTvs(g, tvs, c);
-      // On the left: most of these storms move to the right, and their arrow leaves there.
-      if (count) badge(g, count, -10.5, -9, c);
+      const { x, y } = TVS_BADGES[side]!;
+      if (count) badge(g, count, x, y, c);
     });
   for (const kind of ["TVS", "ETVS"] as const) ensure(map, tvsWordIcon(kind), `${colorKey(c)}${look}${fontKey()}`, WORD_BOX[kind], tvsWord(kind, look, c));
   ensure(map, TVS_RING, colorKey(c), 58, tvsRing(c));

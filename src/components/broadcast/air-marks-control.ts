@@ -7,7 +7,6 @@ import { TOWN, type Point } from "@/lib/broadcast/map-layout";
 import { airMarks, HEAD, TAG_H, TAG_LINES, TAG_PAD, TVS_LINES, TVS_SCALE, UPRIGHT, type EstimateMark, type Marks, type MarksInput, type NameMark, type RotationMark } from "@/lib/broadcast/marks";
 import { paintAir } from "@/lib/broadcast/paint";
 import type { LatLon, PolygonalGeometry } from "@/lib/geo";
-import { groupCount } from "@/lib/map-reports";
 import { samePlaces, type PathPlace } from "@/lib/storm-path";
 import { tvsBox } from "@/lib/tvs-marks";
 import { basemapPlaces, basemapSource } from "../map/basemap-places";
@@ -327,7 +326,7 @@ export class AirMarksControl {
       if (label) at(spot([tag.x + tag.w / 2, tag.y + tag.h / 2]), { icon: label, off: [0, 0] });
     }
     const triangles = rotations.map((r, i): Feature => {
-      const icon = this.image(`air-tvs|${r.tvs}|${groupCount(r.count)}|${size}|${k.toFixed(3)}|${map.getPixelRatio()}`, () => this.rotationImage(r, k * size, state.family));
+      const icon = this.image(`air-tvs|${r.tvs}|${size}|${k.toFixed(3)}|${map.getPixelRatio()}`, () => this.rotationImage(r, k * size));
       return { type: "Feature", geometry: { type: "Point", coordinates: [r.lon, r.lat] }, properties: { icon, off: [r.off[0] * k, r.off[1] * k], z: -i } };
     });
     for (const { label } of rotations) {
@@ -371,33 +370,18 @@ export class AirMarksControl {
     return draw(w + 2 * EDGE, h + 2 * EDGE, k, this.map.getPixelRatio(), (ctx, scale) => paintAir(ctx, { shapes: [text] }, { scale, fontFamily: family, logo: null }));
   }
 
-  /** The triangle, its middle at the image's, with its number when it stands for more than one. */
-  private rotationImage({ tvs, count }: RotationMark, k: number, family: string): Img | null {
-    const n = groupCount(count);
+  /** The triangle, its middle at the image's. */
+  private rotationImage({ tvs }: RotationMark, k: number): Img | null {
     const { w, h } = tvsBox({ at: { x: 0, y: 0 }, off: { x: 0, y: 0 } }, TVS_SCALE);
-    const [W, H] = [w + (n ? 64 : 4), h * 1.4 + (n ? 24 : 4)];
+    const [W, H] = [w + 4, h * 1.4 + 4];
     return draw(W, H, k, this.map.getPixelRatio(), (ctx, scale) => {
       ctx.scale(scale, scale);
       ctx.translate(W / 2, H / 2);
       paintTvs(ctx, tvs, { frame: AIR.dark, ink: "#ffffff" }, TVS_SCALE);
-      if (!n) return;
-      ctx.translate(-30, -24);
-      const wide = n.length > 1 ? 7 : 0;
-      ctx.beginPath();
-      ctx.ellipse(0, 0, 18 + wide, 18, 0, 0, 2 * Math.PI);
-      ctx.fillStyle = "#ffffff";
-      ctx.fill();
-      ctx.lineWidth = 4;
-      ctx.strokeStyle = AIR.dark;
-      ctx.stroke();
-      ctx.fillStyle = AIR.dark;
-      ctx.font = `750 27px ${family}`;
-      ctx.textAlign = "center";
-      ctx.fillText(n, 0, 9.5);
     });
   }
 
-  /** "TVS", and what that is under it, in the towns' letters. */
+  /** "TVS" with its scan's time, and what that is under it, in the towns' letters. */
   private rotationWords({ lines, align }: NonNullable<RotationMark["label"]>, { measure, family }: AirMarksState, k: number, size: number, ink: string, halo: string): Img | null {
     const widths = lines.map((t, i) => measure(t, TVS_LINES[i]!.size, TVS_LINES[i]!.weight) + TVS_LINES[i]!.spacing * t.length);
     const w = Math.max(...widths) + 2 * EDGE;

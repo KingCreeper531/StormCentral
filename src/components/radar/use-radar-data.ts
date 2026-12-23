@@ -2,8 +2,9 @@
 
 import type { Map as MlMap } from "maplibre-gl";
 import { useCallback, useMemo, useState } from "react";
-import { useChasers, useChaserStreams, useLocalAlerts, useOutlook, useRadarProducts, useReportsInView, useStormCells, useStormReports, useTropical, useWebcams } from "@/hooks/queries";
+import { useChasers, useChaserStreams, useLocalAlerts, useOutlook, useRadarProducts, useReportsInView, useStormReports, useTropical, useWebcams } from "@/hooks/queries";
 import { useAviationAdvisories, useAviationMetars } from "@/hooks/use-aviation";
+import { useLiveCells } from "@/hooks/use-live-cells";
 import { useMapAlerts } from "@/hooks/use-map-alerts";
 import { useBuoys, useWaveGrid } from "@/hooks/use-marine";
 import { useModelField } from "@/hooks/use-model-field";
@@ -22,6 +23,7 @@ import { boxAround, holdsBox, nearbyReports } from "@/lib/nearby-reports";
 import { iemSiteId } from "@/lib/radar/frames";
 import { FAMILIES, familiesAvailable, resolveTilts, siteProducts } from "@/lib/radar/products";
 import { getSite, nearestSites } from "@/lib/radar/site-utils";
+import { tvsCells } from "@/lib/tvs-marks";
 import { useAppStore, type RadarSettings } from "@/store/app-store";
 import { useBroadcastStore } from "@/store/broadcast-store";
 import { useMapStyleStore } from "@/store/map-style-store";
@@ -199,8 +201,9 @@ export function useRadarData({ map, chasersOpen, onAir = false }: { map: MlMap |
     () => nearbyReports(layers.showStormReports ? lsrList : [], layers.showReports ? (nearPosts.data ?? []) : [], loc, { radiusKm, now, hours: LSR_HOURS }),
     [layers.showStormReports, layers.showReports, lsrList, nearPosts.data, loc, radiusKm, now],
   );
-  const cells = useStormCells(layers.showCells || layers.showTvs);
-  const cellList = useMemo(() => cells.data?.cells ?? [], [cells.data]);
+  const { query: cells, cells: allCells } = useLiveCells(layers.showCells || layers.showTvs);
+  // What the map shows of them: every cell, or only the detected rotations.
+  const cellList = useMemo(() => (layers.showCells ? allCells : tvsCells(allCells)), [layers.showCells, allCells]);
   const tropical = useTropical(layers.showTropical);
   const storms = useMemo(() => tropical.data?.storms ?? [], [tropical.data]);
   const chasers = useChasers(layers.showChasers);
@@ -257,6 +260,8 @@ export function useRadarData({ map, chasersOpen, onAir = false }: { map: MlMap |
     nearby,
     cells,
     cellList,
+    /** Every cell that's loaded, for one that was picked before the map stopped showing it. */
+    allCells,
     tropical,
     storms,
     chasers,

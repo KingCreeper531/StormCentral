@@ -179,7 +179,8 @@ export function sampleMarks(kind: SampleKind, { t, layout, tall, lead, path, rot
   const leading = outlines.find((o) => o.lead);
   const motion = motionIn(SAMPLE_LEAD.description, SAMPLE_LEAD.sent);
   const town = STORM_TOWNS[0]!;
-  const texts = [t("Storm near {place}", { place: town.name }), t("about {time}, our estimate", { time: timeWords(airTime(Date.parse(at("22:48")), STORM_ZONE, t), t) })] as const;
+  const clock = (utc: string) => airTime(Date.parse(at(utc)), STORM_ZONE, t);
+  const texts = [t("Storm near {place}", { place: town.name }), t("about {time}, our estimate", { time: timeWords(clock("22:48"), t) })] as const;
   const { names, estimate, rotations } = airMarks({
     W,
     H,
@@ -193,7 +194,7 @@ export function sampleMarks(kind: SampleKind, { t, layout, tall, lead, path, rot
     named: leading ? warnedPlaces(SAMPLE_LEAD, SAMPLE_LEAD.description).towns : [],
     small: true,
     estimate: leading && path && motion ? { from: SAMPLE_ROTATION, to: town, texts, cell: SAMPLE_ROTATION.id } : null,
-    rotations: storm && rotation ? [SAMPLE_ROTATION] : [],
+    rotations: storm && rotation ? [{ ...SAMPLE_ROTATION, scan: clock("22:32") }] : [],
     rotationWords: t("Radar-detected rotation"),
     scale: tall ? UPRIGHT : 1,
     project,

@@ -25,7 +25,7 @@ function hub() {
 function windowOf(role: LinkOptions["role"], channel: LinkOptions["channel"], key?: string, clock = { t: 0 }, workspace = "w1") {
   const sync = createProSync();
   const store = createStore<Record<string, unknown>>()(() => ({ panes: ["ref"], tool: "inspect", layoutOnlyHere: 1 }));
-  let tools: ToolPoints = { soundingAt: { lat: 35, lon: -97 }, xsect: null, selectedAlert: null };
+  let tools: ToolPoints = { soundingAt: { lat: 35, lon: -97 }, xsect: null, selectedAlert: null, selectedCell: null };
   const popouts: string[][] = [];
   const recalled = vi.fn();
   const basis: boolean[] = [];

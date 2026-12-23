@@ -51,6 +51,8 @@ export interface ExportLoopOptions {
   title: string;
   /** e.g. the location name. */
   subtitle?: string;
+  /** A line of its own under the caption, asked for as the export starts: what the picture can't say by itself. */
+  note?: () => string | undefined;
   /** IANA zone the caption times read in (the selected location's). */
   timeZone?: string;
   /** Language of the caption: its forecast labels, time and date (`t.locale`). English when omitted. */
@@ -438,6 +440,7 @@ interface Caption {
   date: string;
   title: string;
   subtitle?: string;
+  note?: string;
   /** Loop position 0–1, drawn as a hairline along the top of the bar. */
   position: number;
   fontFamily: string;
@@ -452,11 +455,11 @@ function dateLabel(time: number, timeZone: string | undefined, locale: string | 
   }
 }
 
-/** Bottom caption bar: time and date, product title, place, and the data credit. */
-function drawCaption(ctx: CanvasRenderingContext2D, w: number, h: number, c: Caption) {
+/** Bottom caption bar: time and date, product title, place, the data credit, and the note if there is one. */
+export function drawCaption(ctx: CanvasRenderingContext2D, w: number, h: number, c: Caption) {
   const s = Math.min(2, Math.max(0.75, w / 480));
   const px = (n: number) => Math.round(n * s);
-  const barH = px(46);
+  const barH = px(c.note ? 62 : 46);
   const y0 = h - barH;
   const pad = px(12);
   const gap = px(10);
@@ -513,6 +516,13 @@ function drawCaption(ctx: CanvasRenderingContext2D, w: number, h: number, c: Cap
       ctx.fillStyle = INK_2;
       ctx.fillText(sub, pad, row2);
     }
+  }
+
+  if (c.note) {
+    ctx.font = font(400, 11);
+    ctx.textAlign = "left";
+    ctx.fillStyle = INK_2;
+    ctx.fillText(truncateToWidth(c.note, inner, measure), pad, y0 + px(54));
   }
   ctx.restore();
 }
@@ -652,6 +662,8 @@ export async function exportRadarLoop(opts: ExportLoopOptions): Promise<LoopExpo
     ctx.imageSmoothingQuality = "high";
     const fontFamily = getComputedStyle(document.body).fontFamily || "system-ui, sans-serif";
 
+    const note = opts.note?.();
+
     for (let k = 0; k < todo.length; k++) {
       signal?.throwIfAborted();
       emit({ phase: "capturing", done: k, total: todo.length });
@@ -673,7 +685,7 @@ export async function exportRadarLoop(opts: ExportLoopOptions): Promise<LoopExpo
         const date = dateLabel(frame.time, opts.timeZone, t.locale);
         // Forecast and future frames say so, as on the timeline.
         const time = frameLabel(frame, opts.timeZone, t);
-        drawCaption(ctx, size.width, size.height, { time, date, title: opts.title, subtitle: opts.subtitle, position: (k + 1) / todo.length, fontFamily });
+        drawCaption(ctx, size.width, size.height, { time, date, title: opts.title, subtitle: opts.subtitle, note, position: (k + 1) / todo.length, fontFamily });
       }
       captured.push({ image: ctx.getImageData(0, 0, size.width, size.height), frame });
     }

@@ -3,6 +3,7 @@
 import { X } from "lucide-react";
 import { useFormat } from "@/hooks/use-format";
 import { useT } from "@/lib/i18n/use-t";
+import { compassWord } from "@/lib/alerting/extras";
 import type { StormCell } from "@/lib/feeds/storm-cells";
 import {
   cellEta,
@@ -17,12 +18,15 @@ import {
   type ReportGroup,
 } from "@/lib/feeds/storm-parse";
 import type { StormReport } from "@/lib/feeds/storm-reports";
+import { bearingDeg, haversineKm, type LatLon } from "@/lib/geo";
+import { placeInSentence } from "@/lib/opening";
 import { radarTown } from "@/lib/radar/site-utils";
 import { timeAgo } from "@/lib/time";
 import { TVS_CAUTION, TVS_FAR_KM, TVS_MEANING, TVS_NEAR_KM, TVS_TITLE, tvsCells, tvsNear } from "@/lib/tvs-marks";
 import { cn } from "@/lib/utils";
+import { atSide } from "@/lib/weather/say-time";
 import { KT_TO_MS } from "@/lib/weather/units";
-import { clockIn } from "@/lib/weather/view";
+import { clockIn, untilIn } from "@/lib/weather/view";
 import { CELL_COLORS, CELL_LEVEL_LABEL } from "../map/layers/storm-cells-layer";
 import { TvsIcon } from "../map/layers/mark-icons";
 import { REPORT_COLORS, REPORT_GROUP_COLORS } from "../map/layers/storm-reports-layer";
@@ -120,6 +124,22 @@ export function StormReportDetail({
   );
 }
 
+/**
+ * Where the radar found a storm, from the person's place: "8 mi southwest of Culbertson at 5:32 PM". With the time, as
+ * storm tracking says where our estimate has it now.
+ */
+function useWhere(location: LatLon & { name: string }, timeZone: string | undefined, now: number) {
+  const fmt = useFormat();
+  const t = useT();
+  const place = placeInSentence(location.name);
+  return (p: LatLon & { time: string }) => {
+    const vars = { time: untilIn(timeZone, p.time, now, t), distance: fmt.distanceKm(haversineKm(location, p)), side: atSide(t(compassWord(bearingDeg(location, p))), t) };
+    return place ? t("{distance} {side} of {place} at {time}", { ...vars, place }) : t("{distance} {side} of your place at {time}", vars);
+  };
+}
+
+const minutes = (eta: number) => Math.max(1, Math.round(eta));
+
 /** What a radar-detected rotation is, how sure it is this far from the radar, and the other radars' detections right around it. */
 function Rotation({ cell: c, others, timeZone, onSelect }: { cell: StormCell & { tvs: "TVS" | "ETVS" }; others: readonly StormCell[]; timeZone: string | undefined; onSelect?: (c: StormCell) => void }) {
   const fmt = useFormat();
@@ -160,9 +180,10 @@ function Rotation({ cell: c, others, timeZone, onSelect }: { cell: StormCell & {
   );
 }
 
-/** One NEXRAD storm cell: signatures, hail, motion and arrival at the selected location. */
+/** One NEXRAD storm cell: where it is, signatures, hail, motion and arrival at the selected location. */
 export function StormCellDetail({
   cell: c,
+  ended = false,
   now,
   timeZone,
   location,
@@ -173,6 +194,8 @@ export function StormCellDetail({
   className,
 }: {
   cell: StormCell;
+  /** It was opened as a rotation, and the newest scan no longer shows one. */
+  ended?: boolean;
   now: number;
   timeZone: string | undefined;
   location: { lat: number; lon: number; name: string };
@@ -185,11 +208,12 @@ export function StormCellDetail({
 }) {
   const fmt = useFormat();
   const t = useT();
+  const where = useWhere(location, timeZone, now);
   const level = cellSeverity(c);
   const eta = cellEta(c, location, { now });
-  // The minutes are bold: split the sentence around them.
   const { tvs } = c;
-  const reach = t("Reaches {place} in about {eta} if it holds its course.", { place: location.name }).split("{eta}");
+  // The minutes are bold: split the sentence around them.
+  const reach = t("Our estimate: the storm reaches {place} in about {eta} if it holds its course.", { place: location.name }).split("{eta}");
   return (
     <div className={cn("min-w-0 space-y-4", className)}>
       {!hideTitle && (
@@ -202,11 +226,13 @@ export function StormCellDetail({
           closeLabel={t("Close storm cell")}
         />
       )}
+      <p className="text-sm leading-[1.375rem] font-medium text-ink tabular">{sentence(where(c))}</p>
+      {ended && <p className="text-sm leading-[1.375rem] text-ink">{t("The newest radar scan no longer shows the tight rotation in this storm.")}</p>}
       {tvs && <Rotation cell={{ ...c, tvs }} others={cells} timeZone={timeZone} onSelect={onSelect} />}
       {eta != null && (
         <p className="rounded-[var(--radius-control)] border border-line-strong bg-surface-2 px-3 py-2 text-sm text-ink">
           {reach[0]}
-          <span className="font-semibold tabular">{Math.max(1, Math.round(eta))} min</span>
+          <span className="font-semibold tabular">{minutes(eta)} min</span>
           {reach[1]}
         </p>
       )}
@@ -299,6 +325,7 @@ export function StormReportsList({
 export function StormCellList({
   cells,
   now,
+  timeZone,
   location,
   rotationsOnly = false,
   selectedId,
@@ -306,7 +333,9 @@ export function StormCellList({
 }: {
   cells: readonly StormCell[];
   now: number;
-  location: { lat: number; lon: number };
+  /** The place's zone, which the scans' times read in. */
+  timeZone: string | undefined;
+  location: LatLon & { name: string };
   /** The storm cells are switched off, and only the radar-detected rotations are on the map. */
   rotationsOnly?: boolean;
   selectedId: string | null;
@@ -314,6 +343,7 @@ export function StormCellList({
 }) {
   const fmt = useFormat();
   const t = useT();
+  const where = useWhere(location, timeZone, now);
   const all = cells
     .map((c) => ({ c, level: cellSeverity(c), eta: cellEta(c, location, { now }) }))
     .filter((x) => x.level >= 2 || x.eta != null)
@@ -334,12 +364,18 @@ export function StormCellList({
             {c.tvs ? <TvsIcon kind={c.tvs} size={18} className="-mx-1 shrink-0 text-ink" /> : <span className="size-2.5 shrink-0 rounded-full" style={{ background: CELL_COLORS[level] }} aria-hidden />}
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[13px] font-medium text-ink">{t(c.tvs ? TVS_TITLE[c.tvs] : CELL_LEVEL_LABEL[level])}</span>
-              <span className="block truncate text-xs text-ink-3 tabular">
+              <span className="block text-xs leading-[1.125rem] text-ink-2 tabular">{sentence(where(c))}</span>
+              <span className="block truncate text-xs leading-[1.125rem] text-ink-3 tabular">
                 {c.radar} {c.stormId}
                 {c.maxHailIn ? ` · ${t("hail {size}", { size: fmt.precip(c.maxHailIn * 25.4) })}` : ""}
               </span>
             </span>
-            {eta != null && <span className="shrink-0 text-xs font-medium text-ink tabular">{Math.max(1, Math.round(eta))} min</span>}
+            {eta != null && (
+              <span className="shrink-0 text-xs font-medium text-ink tabular">
+                <span aria-hidden>{minutes(eta)} min</span>
+                <span className="sr-only">{t("arrives in about {n} min", { n: minutes(eta) })}</span>
+              </span>
+            )}
           </button>
         </li>
       ))}

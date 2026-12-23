@@ -27,6 +27,7 @@ export function TvsLayer({
   detections,
   marks = NO_STORMS,
   place = null,
+  debris,
   selectedId = null,
   onSelect,
 }: {
@@ -34,6 +35,8 @@ export function TvsLayer({
   marks?: readonly StormMark[];
   /** The place's marker: a triangle right there steps out from under it. */
   place?: LatLon | null;
+  /** Signs of tornado debris (Pro): the triangle keeps clear of them. */
+  debris?: readonly LatLon[];
   selectedId?: string | null;
   onSelect?: (id: string) => void;
 }) {
@@ -52,8 +55,8 @@ export function TvsLayer({
     };
   }, [map]);
   useEffect(() => {
-    control.current?.update({ detections, marks, place, selectedId, colors, look });
-  }, [map, detections, marks, place, selectedId, colors, look]);
+    control.current?.update({ detections, marks, place, debris, selectedId, colors, look });
+  }, [map, detections, marks, place, debris, selectedId, colors, look]);
 
   useLayerClick(onSelect ? [TVS_LAYER] : [], (e) => {
     const id = nextInGroup(nearestIds(e), selectedId);

@@ -156,10 +156,10 @@ export const GUIDE: Record<string, string> = {
     "Activa el rastro de valores máximos en los ajustes del panel para ver la trayectoria que siguió la rotación durante el bucle.",
   "Lone specks at the edges of echo and right next to the radar are noise: real rotation covers several gates and lasts from scan to scan.":
     "Los puntos sueltos en los bordes del eco y junto al radar son ruido: la rotación real cubre varias celdas y dura de un escaneo al siguiente.",
-  "Probability of tornado debris (PTDS) from the Level II volume: how much each spot looks like debris, from reflectivity, low CC, ZDR near zero, rotation (NROT) and spectrum width together. Debris signatures (TDS) get a triangle. Desktop only; needs dual-pol data (from 2013).":
-    "Probabilidad de escombros de tornado (PTDS) del volumen Level II: cuánto se parece cada punto a escombros, a partir de la reflectividad, un CC bajo, un ZDR cercano a cero, la rotación (NROT) y el ancho espectral en conjunto. Las firmas de escombros (TDS) llevan un triángulo. Solo en computadora; requiere datos de polarización dual (desde 2013).",
-  "In %, clear below 50 %. Over 95 % on a patch of at least 9 gates with NROT of 1 or more within 3 km is marked TDS; point at the triangle for its highest PTDS, its area and the tilts it shows on.":
-    "En %, transparente por debajo de 50 %. Más de 95 % en una zona de al menos 9 celdas con NROT de 1 o más a menos de 3 km se marca como TDS; pasa el puntero por el triángulo para ver su PTDS máxima, su área y los ángulos en que aparece.",
+  "Probability of tornado debris (PTDS) from the Level II volume: how much each spot looks like debris, from reflectivity, low CC, ZDR near zero, rotation (NROT) and spectrum width together. Debris signatures (TDS) get a white diamond marked DEBRIS. Desktop only; needs dual-pol data (from 2013).":
+    "Probabilidad de escombros de tornado (PTDS) del volumen Level II: cuánto se parece cada punto a escombros, a partir de la reflectividad, un CC bajo, un ZDR cercano a cero, la rotación (NROT) y el ancho espectral en conjunto. Las firmas de escombros (TDS) llevan un rombo blanco con la palabra ESCOMBROS. Solo en computadora; requiere datos de polarización dual (desde 2013).",
+  "In %, clear below 50 %. Over 95 % on a patch of at least 9 gates with NROT of 1 or more within 3 km is marked DEBRIS; point at the diamond for its highest PTDS, its area and the tilts it shows on.":
+    "En %, transparente por debajo de 50 %. Más de 95 % en una zona de al menos 9 celdas con NROT de 1 o más a menos de 3 km se marca como ESCOMBROS; pasa el puntero por el rombo para ver su PTDS máxima, su área y los ángulos en que aparece.",
   "A TDS confirms debris lofted into the air, so a tornado has been doing damage there. It doesn't make a tornado certain, and a weak tornado over open country can loft too little to show.":
     "Una TDS confirma escombros elevados en el aire, así que un tornado ha estado causando daños ahí. No hace seguro que haya un tornado, y un tornado débil en campo abierto puede elevar muy poco para notarse.",
   "A TDS on several tilts means debris lofted high: usually a strong tornado.": "Una TDS en varios ángulos indica escombros elevados muy alto: por lo general un tornado fuerte.",
@@ -371,6 +371,8 @@ export const GUIDE: Record<string, string> = {
     "Polarización dual: el radar envía pulsos horizontales y verticales, lo que da el CC, el ZDR, el KDP y la clasificación.",
   "Echo tops": "Topes de eco",
   "The highest point where the radar still sees a set amount of echo (18 dBZ): the storm's height.": "El punto más alto donde el radar aún detecta cierta cantidad de eco (18 dBZ): la altura de la tormenta.",
+  "Elevated tornado vortex signature: the same kind of rotation, higher up in the storm. A pink triangle that is white inside.":
+    "Firma de vórtice tornádico elevada: el mismo tipo de rotación, más arriba en la tormenta. Un triángulo rosa que es blanco por dentro.",
   "Hail growth zone": "Zona de crecimiento de granizo",
   "The layer between 0 °C and −20 °C where hail grows fastest.": "La capa entre 0 °C y −20 °C donde el granizo crece más rápido.",
   Hodograph: "Hodógrafa",
@@ -428,6 +430,8 @@ export const GUIDE: Record<string, string> = {
   "Time of arrival: when a storm on its current track reaches a place.": "Hora de llegada: cuándo una tormenta en su trayectoria actual llega a un lugar.",
   Training: "Tren de tormentas",
   "Storms moving over the same place one after another, which can cause flash floods.": "Tormentas que pasan una tras otra por el mismo lugar, lo que puede causar inundaciones repentinas.",
+  "Tornado vortex signature: a tight, fast rotation the radar detected in the lowest part of a storm it can see. A pink triangle on panels with storm cells on; click it for its details. It doesn't always mean a tornado.":
+    "Firma de vórtice tornádico: una rotación estrecha y rápida que el radar detectó en la parte más baja de una tormenta que alcanza a ver. Un triángulo rosa en los paneles con celdas de tormenta; haz clic en él para ver sus detalles. No siempre significa que haya un tornado.",
   "Vertically integrated liquid, in kg/m²: all the water in the column, from reflectivity at every tilt.": "Líquido integrado verticalmente, en kg/m²: toda el agua de la columna, a partir de la reflectividad en cada ángulo.",
   "The NEXRAD radars, each named by a four-letter code like KTLX.": "Los radares NEXRAD, cada uno con un código de cuatro letras como KTLX.",
   "Z (Zulu)": "Z (Zulu)",

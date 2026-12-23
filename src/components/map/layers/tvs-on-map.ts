@@ -8,6 +8,9 @@ import { isSmallMap } from "./mark-dom";
 /** The place marker's disc, its dark edge included. */
 export const placeRadius = (map: MlMap) => (isSmallMap(map) ? 9.25 : 10.25);
 
+/** The diamond of tornado debris from its middle to a corner, its lines included, and its word under it (pro/tds-layer). */
+export const DEBRIS = { r: 13, word: { w: 56, h: 16 } } as const;
+
 /** The names written over the map, in its own pixels. */
 function namesOn(map: MlMap): Rect[] {
   const container = map.getContainer();
@@ -22,15 +25,19 @@ function namesOn(map: MlMap): Rect[] {
  * Where the rotation triangles stand on the map as it is now. The layer that draws them and the arrows' labels, which
  * keep off them, both ask here, so they always agree.
  */
-export function tvsOnMap(map: MlMap, o: { detections: readonly TvsDetection[]; marks: readonly Pick<StormMark, "cell">[]; place: LatLon | null }): TvsSpot[] {
+export function tvsOnMap(map: MlMap, o: { detections: readonly TvsDetection[]; marks: readonly Pick<StormMark, "cell">[]; place: LatLon | null; debris?: readonly LatLon[] }): TvsSpot[] {
   if (!o.detections.length) return [];
   const arrows = new Set(o.marks.map((m) => m.cell));
   const project = (p: LatLon) => {
     const { x, y } = map.project([p.lon, p.lat]);
     return { x, y };
   };
+  const debris = (o.debris ?? []).map(project);
   return tvsSpots(
     o.detections.map((d) => ({ id: d.id, tvs: d.tvs, rangeKm: d.rangeKm, arrow: arrows.has(d.id), at: project(d) })),
-    { discs: o.place ? [{ at: project(o.place), r: placeRadius(map) }] : [], rects: namesOn(map) },
+    {
+      discs: [...(o.place ? [{ at: project(o.place), r: placeRadius(map) }] : []), ...debris.map((at) => ({ at, r: DEBRIS.r }))],
+      rects: [...namesOn(map), ...debris.map(({ x, y }) => ({ x: x - DEBRIS.word.w / 2, y: y + DEBRIS.r, ...DEBRIS.word }))],
+    },
   );
 }

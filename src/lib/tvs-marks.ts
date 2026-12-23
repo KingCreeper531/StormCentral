@@ -22,10 +22,17 @@ export interface TvsDetection extends LatLon {
 export const TVS_TITLE: Record<TvsKind, string> = { TVS: "Radar-detected rotation (TVS)", ETVS: "Radar-detected rotation (ETVS)" };
 /** What it is, in one sentence. What it doesn't say follows it everywhere: TVS_CAUTION. */
 export const TVS_MEANING: Record<TvsKind, string> = {
-  TVS: "The radar found a tight, fast rotation low in this storm, called a tornado vortex signature (TVS).",
+  // The lowest part it can see: far from the radar that is already high up.
+  TVS: "The radar found a tight, fast rotation in the lowest part of this storm it can see, called a tornado vortex signature (TVS).",
   ETVS: "The radar found a tight, fast rotation higher up in this storm, called an elevated tornado vortex signature (ETVS).",
 };
 export const TVS_CAUTION = "It doesn't always mean a tornado. Warnings come from the National Weather Service.";
+
+/** In a key: what each triangle on the map is. */
+export const TVS_KEY: Record<TvsKind, string> = {
+  TVS: "Triangle: rotation the radar detected (TVS). Not a warning",
+  ETVS: "Open triangle: the rotation is higher up in the storm (ETVS)",
+};
 
 /** The usual colour for it, apart from the red of a tornado warning. The dark and the light line around it do the rest on a pink hail core. */
 export const TVS_PINK = "#ff2dd4";
@@ -33,6 +40,13 @@ export const TVS_PINK = "#ff2dd4";
 export const TVS_SHAPE = { w: 20, h: 17.5, dark: 2.7, light: 4.3, ring: 3.2 } as const;
 /** Triangles closer than this would hide each other: they share one, with their number. */
 export const TVS_GROUP_PX = 18;
+/**
+ * Where that number may stand, from the triangle's middle, the best first. On the left: most of these storms move to
+ * the right, and their arrow leaves there.
+ */
+export const TVS_BADGES: readonly Pt[] = [{ x: -10.5, y: -9 }, { x: -11.5, y: 6.5 }, { x: 10.5, y: -9 }, { x: 11.5, y: 6.5 }];
+/** The number's disc, its line included. */
+export const TVS_BADGE_R = 8.3;
 /** From here on the beam passes high over the ground, and what the radar finds is less sure: 60 miles. */
 export const TVS_FAR_KM = 96.6;
 
@@ -65,6 +79,8 @@ export interface TvsSpot {
   /** Where that detection is, and how far aside its triangle stands. */
   at: Pt;
   off: Pt;
+  /** Which of TVS_BADGES its number has: the first that's clear of the other triangles, so nobody takes it for theirs. */
+  badge: number;
 }
 
 /** What a triangle must not lie under: the place's marker, its name, the picture's words on air. */
@@ -129,7 +145,7 @@ export function tvsSpots(list: readonly TvsAsk[], around: TvsAround = {}, scale 
       home.ids.push(id);
       // One rotation close to the ground among them is what the triangle shows.
       if (tvs === "TVS") home.tvs = tvs;
-    } else spots.push({ id, tvs, ids: [id], at, off: { x: 0, y: 0 } });
+    } else spots.push({ id, tvs, ids: [id], at, off: { x: 0, y: 0 }, badge: 0 });
   }
 
   const corners = triangle(TVS_SHAPE.w * scale, TVS_SHAPE.h * scale);
@@ -151,6 +167,20 @@ export function tvsSpots(list: readonly TvsAsk[], around: TvsAround = {}, scale 
           break search;
         }
     }
+  }
+
+  const stands = (s: TvsSpot): Pt => ({ x: s.at.x + s.off.x, y: s.at.y + s.off.y });
+  for (const s of spots.filter((x) => x.ids.length > 1)) {
+    const [r, { x, y }] = [TVS_BADGE_R * scale, stands(s)];
+    const room = TVS_BADGES.map((b) => {
+      const p = { x: x + b.x * scale, y: y + b.y * scale };
+      return Math.min(
+        ...spots.filter((o) => o !== s).map((o) => gap(p, stands(o), corners) - reach - r),
+        ...(around.discs ?? []).map((d) => Math.hypot(d.at.x - p.x, d.at.y - p.y) - d.r - r),
+      );
+    });
+    const clear = room.findIndex((gap) => gap >= 0);
+    s.badge = clear >= 0 ? clear : room.indexOf(Math.max(...room));
   }
   return spots;
 }

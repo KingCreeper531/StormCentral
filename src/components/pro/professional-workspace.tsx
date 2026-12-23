@@ -2,9 +2,10 @@
 
 import { BookOpen, History, Layers, PanelRightClose, PanelRightOpen, PictureInPicture2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useForecast, useStormCells } from "@/hooks/queries";
+import { useForecast } from "@/hooks/queries";
 import { useHotkeys } from "@/hooks/use-hotkeys";
 import { useSharedLayer } from "@/hooks/use-layer-link";
+import { useLiveCells } from "@/hooks/use-live-cells";
 import { useMapAlerts } from "@/hooks/use-map-alerts";
 import { useNow } from "@/hooks/use-now";
 import { useLayersOffered, useShownLayers } from "@/hooks/use-pane-layer";
@@ -27,6 +28,7 @@ import { holdDraft, lookAt, tidyDraft } from "@/store/layer-draft";
 import { PANE_COUNT, useProStore, type Layout, type ProState } from "@/store/pro-store";
 import { AlertDetail } from "../radar/alert-detail";
 import { ArchivePicker } from "../radar/archive-picker";
+import { StormCellDetail } from "../radar/storm-detail";
 import { AlertKindsPicker } from "../radar/alert-kinds";
 import { Button, IconButton } from "../ui/button";
 import { PanelBoundary } from "../ui/panel-boundary";
@@ -77,6 +79,7 @@ export function ProfessionalWorkspace({
   popout = null,
   workspace,
   onLoop,
+  rotations = true,
 }: {
   /** A pop-out window: the panel it shows (a pane id, or the analysis panel). */
   popout?: PopoutKey | null;
@@ -84,6 +87,8 @@ export function ProfessionalWorkspace({
   workspace?: string;
   /** Told whether the loop runs and when its newest scan is from (null before there is one): Broadcast mode's signs. */
   onLoop?: (loop: PanelLoop) => void;
+  /** Whether panels with storm cells show radar-detected rotation: Broadcast mode has a switch of its own for it. */
+  rotations?: boolean;
 } = {}) {
   const t = useT();
   const [ws] = useState(() => workspace ?? workspaceId());
@@ -154,8 +159,7 @@ export function ProfessionalWorkspace({
   const now = archiveAt ?? liveNow;
   // Storm-relative velocity panels, and layers that need the storm's motion, default to the cells' mean motion.
   const moving = panes.some((p) => (layers.has(p.id) ? /\bstorm_wind\b|_before\b/.test(layers.get(p.id)!.code) : p.product === "vol-srv"));
-  const cellsQ = useStormCells((moving || panes.some((p) => p.cells)) && archiveAt == null);
-  const cells = useMemo(() => cellsQ.data?.cells ?? [], [cellsQ.data]);
+  const { query: cellsQ, cells } = useLiveCells(moving || panes.some((p) => p.cells));
   const timeZone = useForecast().data?.timezone;
 
   // ── Loop clock ────────────────────────────────────────────────────────────
@@ -238,6 +242,11 @@ export function ProfessionalWorkspace({
   const [volumeAt, setVolumeAt] = useState<LatLon | null>(null);
   const volumeRadius = useProStore((s) => s.volume3d.radiusKm);
   const [selectedAlert, setSelectedAlert] = useState<string | null>(null);
+  // In front of the warning, which stays picked: its motion may be the one storm-relative velocity takes out.
+  const [selectedCell, setSelectedCell] = useState<string | null>(null);
+  const activeCell = selectedCell ? cells.find((c) => c.id === selectedCell) : undefined;
+  // Gone from every radar's list: it doesn't open again by itself when it comes back.
+  if (selectedCell && !activeCell && !cellsQ.isFetching) setSelectedCell(null);
   const [archiveOpen, setArchiveOpen] = useState(false);
   // The optional guide: its reference in the side panel, and the tour's stops while it runs.
   const [guideOpen, setGuideOpen] = useState(false);
@@ -248,7 +257,7 @@ export function ProfessionalWorkspace({
 
   // ── Other windows (panels popped out onto other monitors) ─────────────────
   const link = useRef<ProLink | null>(null);
-  const toolPoints = useRef<ToolPoints>({ soundingAt, xsect, selectedAlert });
+  const toolPoints = useRef<ToolPoints>({ soundingAt, xsect, selectedAlert, selectedCell });
   /** The last tool points another window sent: not sent back. */
   const fromLink = useRef<Partial<ToolPoints>>({});
   useEffect(() => {
@@ -271,6 +280,7 @@ export function ProfessionalWorkspace({
           if (patch.soundingAt) setSoundingAt(patch.soundingAt);
           if ("xsect" in patch) setXsect(patch.xsect ?? null);
           if ("selectedAlert" in patch) setSelectedAlert(patch.selectedAlert ?? null);
+          if ("selectedCell" in patch) setSelectedCell(patch.selectedCell ?? null);
         },
       },
       onPopouts: setPopped,
@@ -294,7 +304,7 @@ export function ProfessionalWorkspace({
   // Tell the other windows when a tool point changes here (not when it came from them).
   const linkStarted = useRef(false);
   useEffect(() => {
-    toolPoints.current = { soundingAt, xsect, selectedAlert };
+    toolPoints.current = { soundingAt, xsect, selectedAlert, selectedCell };
     if (!linkStarted.current) {
       linkStarted.current = true;
       return;
@@ -304,8 +314,9 @@ export function ProfessionalWorkspace({
     if (soundingAt !== r.soundingAt) patch.soundingAt = soundingAt;
     if (xsect !== r.xsect) patch.xsect = xsect;
     if (selectedAlert !== r.selectedAlert) patch.selectedAlert = selectedAlert;
+    if (selectedCell !== r.selectedCell) patch.selectedCell = selectedCell;
     if (Object.keys(patch).length) link.current?.sendTools(patch);
-  }, [soundingAt, xsect, selectedAlert]);
+  }, [soundingAt, xsect, selectedAlert, selectedCell]);
   const popOut = useCallback(
     (key: PopoutKey) => {
       openPopout(key, ws);
@@ -334,8 +345,15 @@ export function ProfessionalWorkspace({
     [],
   );
 
-  const tools = useMemo<ToolActions>(
-    () => ({
+  const tools = useMemo<ToolActions>(() => {
+    /** What was picked on the map goes in the side panel. */
+    const inspect = () => {
+      setArchiveOpen(false);
+      setGuideOpen(false);
+      setLayersOpen(false);
+      setPanelOpen(true);
+    };
+    return {
       sounding: (p) => {
         setSoundingAt(p);
         setPanelOpen(true);
@@ -366,14 +384,16 @@ export function ProfessionalWorkspace({
       selectAlert: (id) => {
         if (toolRef.current !== "inspect") return;
         setSelectedAlert(id);
-        setArchiveOpen(false);
-        setGuideOpen(false);
-        setLayersOpen(false);
-        setPanelOpen(true);
+        setSelectedCell(null);
+        inspect();
       },
-    }),
-    [sync, setVector, addToaPoint, t],
-  );
+      selectCell: (id) => {
+        if (toolRef.current !== "inspect") return;
+        setSelectedCell(id);
+        inspect();
+      },
+    };
+  }, [sync, setVector, addToaPoint, t]);
   const openLayers = useCallback((pane: string) => {
     setLayersPane(pane);
     setLayersOpen(true);
@@ -448,7 +468,7 @@ export function ProfessionalWorkspace({
     },
     ArrowLeft: () => step(-1),
     ArrowRight: () => step(1),
-    Escape: () => setSelectedAlert(null),
+    Escape: () => (activeCell ? setSelectedCell(null) : setSelectedAlert(null)),
   });
 
   const toolDef = TOOLS.find((x) => x.id === tool)!;
@@ -533,6 +553,7 @@ export function ProfessionalWorkspace({
           onClearPoints={clearToaPoints}
         />
       );
+    if (activeCell) return <StormCellDetail cell={activeCell} cells={cells} now={now} timeZone={timeZone} location={home} onSelect={(c) => tools.selectCell(c.id)} onClose={() => setSelectedCell(null)} className="p-3" />;
     if (activeAlert)
       // Storm-based NWS warnings carry IBW tags; everything else (watches, advisories, discussions, other countries) gets the plain text.
       return !activeAlert.area && !activeAlert.lean && (activeAlert.source ?? "nws") === "nws" ? (
@@ -542,7 +563,7 @@ export function ProfessionalWorkspace({
       );
     return (
       <div className="space-y-3 p-3">
-        <p className="text-[12px] text-ink-2">{t("Click a warning polygon to inspect its impact-based tags. Pick a tool above for soundings, cross-sections and storm tracking.")}</p>
+        <p className="text-[12px] text-ink-2">{t("Click a warning polygon to inspect its impact-based tags, or a storm cell or rotation triangle for its details. Pick a tool above for soundings, cross-sections and storm tracking.")}</p>
         <div className="space-y-1.5 pointer-coarse:[&_[role=checkbox]]:h-11">
           <p className="text-[11px] font-semibold text-ink-2">{t(warned ? "Storm-based warnings always show. Also draw:" : "Warnings are off in the panels here. Picking a kind turns them back on.")}</p>
           <AlertKindsPicker settings={radar} waiting={!warned} onChange={pickKind} compact />
@@ -562,7 +583,7 @@ export function ProfessionalWorkspace({
     );
   })();
   const vectorSameTime = vector?.b && !motion;
-  const panelTitle = t(layersOpen ? "My radar layers" : guideOpen ? "Guide" : archiveOpen ? "Radar archive" : activeAlert && tool === "inspect" ? "Warning inspector" : toolDef.label);
+  const panelTitle = t(layersOpen ? "My radar layers" : guideOpen ? "Guide" : archiveOpen ? "Radar archive" : activeCell && tool === "inspect" ? "Radar storm cell" : activeAlert && tool === "inspect" ? "Warning inspector" : toolDef.label);
   const panelBody = (
     <div className="min-h-0 flex-1 overflow-y-auto">
       {vectorSameTime && <p className="m-3 mb-0 rounded-[4px] bg-caution/15 p-2 text-[12px] text-ink">{t("Both clicks were on the same frame. Step the loop, then click the storm again.")}</p>}
@@ -571,7 +592,7 @@ export function ProfessionalWorkspace({
       </PanelBoundary>
     </div>
   );
-  const paneProps = { site: site.icao, frameCount, caps, tool, alerts, selectedAlert, cells, shapes, home, srv };
+  const paneProps = { site: site.icao, frameCount, caps, tool, alerts, selectedAlert, cells, selectedCell, rotations, shapes, home, srv };
   const layerOf = (id: string) => layers.get(id) ?? null;
 
   // ── A pop-out window: one panel, kept in step with the workspace ──────────

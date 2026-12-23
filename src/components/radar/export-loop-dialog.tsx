@@ -41,6 +41,8 @@ export interface ExportLoopProps {
   title: string;
   /** Caption second line, e.g. the location name. */
   subtitle?: string;
+  /** Caption last line, asked for as the export starts. */
+  note?: ExportLoopOptions["note"];
   /** Zone the frame times read in (the selected location's). */
   timeZone?: string;
   /** Loop speed multiplier (1 = normal); the export's frame delay follows it. */
@@ -105,7 +107,7 @@ function useCanvasSize(map: MlMap | null) {
 }
 
 /** Mounted only while the dialog is open, so every open starts fresh. */
-function ExportPanel({ map, loop, title, subtitle, timeZone, speed = 1, overlay, onClose }: ExportLoopProps & { onClose: () => void }) {
+function ExportPanel({ map, loop, title, subtitle, note, timeZone, speed = 1, overlay, onClose }: ExportLoopProps & { onClose: () => void }) {
   const t = useT();
   const dialogRef = useRef<HTMLDivElement>(null);
   const abortRef = useRef<AbortController | null>(null);
@@ -183,6 +185,7 @@ function ExportPanel({ map, loop, title, subtitle, timeZone, speed = 1, overlay,
         width,
         title,
         subtitle,
+        note,
         timeZone,
         t,
         speed,

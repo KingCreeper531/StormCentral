@@ -127,7 +127,7 @@ export function PhoneSheet({ data: d, opening, mapped, items, tab, onTab, select
       <div hidden={!!showDetail}>
         {/* With storms on their way they lead the open sheet too: the times mustn't go away for the layers. */}
         {tab !== "radar" && opening.tracks.length > 0 && (
-          <StormTracking model={opening} size="compact" mapped={mapped} className="border-b border-line" />
+          <StormTracking model={opening} size="compact" mapped={mapped && "keyed"} className="border-b border-line" />
         )}
         <CheckLine model={opening} className="border-t-0 border-b px-4" />
         <TabBody tab={tab} data={d} uncovered={opening.opening.notice?.about === "uncovered"} selection={selection} actions={actions} />
@@ -153,7 +153,7 @@ function Peek({ data: d, opening, mapped, detail, actions, onOpen }: Pick<PhoneS
     return (
       // Close under the sheet's handle, which still takes a press that lands beside the words.
       <div className="pointer-events-none -mt-[13px] min-w-0 flex-1 [&_button]:pointer-events-auto">
-        <StormTracking model={opening} size="compact" mapped={mapped} />
+        <StormTracking model={opening} size="compact" mapped={mapped && "keyed"} />
       </div>
     );
   }

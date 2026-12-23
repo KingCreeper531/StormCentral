@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { COVERED_BELOW } from "./layout";
 import type { Point, Rect } from "./map-layout";
 import { TVS_SHAPE } from "../tvs-marks";
 import { airMarks, townsToName, TVS_SCALE, type MarksInput } from "./marks";
@@ -103,7 +104,7 @@ describe("radar-detected rotation on air", () => {
 
   it("is a triangle where the radar found it, also with our arrow for the same storm", () => {
     const m = withRotations([rot("GLD-N1", from.lat, from.lon)], { estimate: { ...input().estimate!, cell: "GLD-N1" } });
-    expect(m.rotations).toMatchObject([{ id: "GLD-N1", tvs: "TVS", count: 1, ...from, off: [0, 0] }]);
+    expect(m.rotations).toMatchObject([{ id: "GLD-N1", tvs: "TVS", ...from, off: [0, 0] }]);
     expect(m.estimate).not.toBeNull();
     // What it is stands beside it, clear of the tag, the arrow's end, the names and the picture's words.
     const label = m.rotations[0]!.label!;
@@ -112,19 +113,49 @@ describe("radar-detected rotation on air", () => {
     for (const n of m.names) expect(touch(nameBox(n), box(m.rotations[0]!)), n.text).toBe(false);
   });
 
-  it("leaves the line to our estimate's box a short way past its words on an upright picture", () => {
-    // Culbertson at 464, 1056 and the storm at 370, 1196, as on May 17, 2019.
-    const at = (p: { lat: number; lon: number }): Point => [464 + (p.lon - place.lon) * 940, 1056 - (p.lat - place.lat) * 1239];
-    const storm = { lat: 40.117, lon: -100.94 };
-    const warning = [[40.33, -100.75], [40.196, -100.51], [39.99, -100.875], [40.068, -101.005]].map(([lat, lon]) => at({ lat: lat!, lon: lon! }));
-    const m = withRotations([rot("GLD-N1", storm.lat, storm.lon)], { W: 1080, H: 1920, floor: 1920, taken: [{ x: 0, y: 0, w: 1080, h: 860 }], project: at, outline: warning, scale: 1.08, estimate: { ...input().estimate!, from: storm, cell: "GLD-N1" } });
-    const label = m.rotations[0]!.label!;
-    expect(label.lines).toEqual(["TVS", WORDS]);
-    const { mid, hook, ...tag } = m.estimate!.tag;
-    // Past the longer line, and through the free map beside the short one: to the box's near end or its middle.
-    const long: Rect = { x: label.x, y: label.y + label.h * 0.6, w: label.w, h: label.h * 0.4 };
-    for (let k = 0; k <= 50; k++) expect(touch(long, { x: mid[0] + ((hook[0] - mid[0]) * k) / 50, y: mid[1] + ((hook[1] - mid[1]) * k) / 50, w: 0, h: 0 }), `${k}`).toBe(false);
-    expect(Math.abs(hook[0] - mid[0])).toBeLessThan(tag.w * 0.75);
+  describe("on an upright picture", () => {
+    // Culbertson, the storm southwest of it and the warnings around them, where the picture of May 17, 2019 has them.
+    const at = (p: { lat: number; lon: number }): Point => [298.7 + (p.lon + 101) * 1026.7, 1365.4 - (p.lat - 40) * 1342];
+    const storm = { lat: 40.1286, lon: -100.9303 };
+    const warning: Point[] = [[432, 1352], [309, 1258], [545, 922], [771, 1097], [432, 1352]];
+    const others: Point[][] = [
+      [[514, 1245], [360, 1365], [258, 1258], [371, 1070], [514, 1245]],
+      [[545, 1218], [422, 1365], [73, 1258], [309, 895], [545, 895], [545, 1218]],
+    ];
+    const around = [...towns, { name: "Stratton", size: 2, lat: 40.1482, lon: -101.2268 }, { name: "Herndon", size: 2, lat: 39.9097, lon: -100.7851 }, { name: "Danbury", size: 2, lat: 40.0404, lon: -100.4054 }, { name: "Indianola", size: 1, lat: 40.2343, lon: -100.4171 }];
+    /** Letters about as wide as the app's own. Other apps cover the picture's lower part. */
+    const letters = (text: string, size: number) => [...text].reduce((w, c) => w + (/[A-Z]/.test(c) ? 0.68 : /\d/.test(c) ? 0.6 : /[ :,.-]/.test(c) ? 0.28 : 0.54), 0) * size;
+    const upright: Partial<MarksInput> = { W: 1080, H: 1920, floor: 1920 * (1 - COVERED_BELOW), taken: [{ x: 0, y: 0, w: 1080, h: 904 }, { x: 56, y: 874, w: 456, h: 25 }], project: at, outline: warning, others, towns: around, scale: 1.08, measure: letters, estimate: { ...input().estimate!, from: storm, cell: "GLD-N1" } };
+    /** How much of the line to the estimate's box runs through a box, in points along it. */
+    const through = (r: Rect, { mid, hook }: { mid: Point; hook: Point }) => Array.from({ length: 51 }, (_, k) => k).filter((k) => touch(r, { x: mid[0] + ((hook[0] - mid[0]) * k) / 50, y: mid[1] + ((hook[1] - mid[1]) * k) / 50, w: 0, h: 0 }));
+    /** The longer line of a triangle's words, and the short one beside which the map is free. */
+    const words2 = (l: NonNullable<ReturnType<typeof airMarks>["rotations"][number]["label"]>): Rect[] => {
+      const short = letters(l.lines[0]!, 36) * 1.08;
+      const x = l.x + (l.align === "left" ? 0 : l.align === "right" ? l.w - short : (l.w - short) / 2);
+      return l.lines.length > 1 ? [{ x: l.x, y: l.y + l.h * 0.6, w: l.w, h: l.h * 0.4 }, { x, y: l.y, w: short, h: l.h * 0.55 }] : [l];
+    };
+
+    it("leaves the line to our estimate's box a short way past its words", () => {
+      const m = withRotations([rot("GLD-N1", storm.lat, storm.lon)], upright);
+      const label = m.rotations[0]!.label!;
+      expect(label.lines).toEqual(["TVS", WORDS]);
+      const { tag } = m.estimate!;
+      // Past the longer line, and through the free map beside the short one: to the box's near end or its middle.
+      expect(through(words2(label)[0]!, tag)).toEqual([]);
+      expect(Math.abs(tag.hook[0] - tag.mid[0])).toBeLessThan(tag.w * 0.75);
+    });
+
+    it.each([undefined, "5:32 PM"])("keeps that line off every triangle and its words, with several around the storm (scan %s)", (scan) => {
+      const all = [rot("GLD-N1", storm.lat, storm.lon, { scan }), rot("LNX-B2", 40.145, -100.965, { tvs: "ETVS", scan }), rot("UEX-C3", 40.1, -100.9, { scan }), rot("GLD-Q9", 40.2, -100.8, { scan }), rot("GLD-R1", 40.02, -101.12, { tvs: "ETVS", scan })];
+      const m = withRotations(all, upright);
+      expect(m.rotations.length).toBeGreaterThan(2);
+      // Room for the words is never made by leaving out the estimate.
+      expect(m.estimate).not.toBeNull();
+      // One of them says the whole thing: the arrow's storm's, or else the nearest with room for it.
+      expect(m.rotations.filter((r) => r.label?.lines.length === 2)).toHaveLength(1);
+      for (const r of m.rotations) for (const [n, box] of (r.label ? words2(r.label) : []).entries()) expect(through(box, m.estimate!.tag), `${r.id} line ${n}`).toEqual([]);
+      for (const r of m.rotations.filter((x) => x.id !== "GLD-N1")) expect(through({ x: at(r)[0] + r.off[0] - 25, y: at(r)[1] + r.off[1] - 20, w: 50, h: 40 }, m.estimate!.tag), r.id).toEqual([]);
+    });
   });
 
   it("is large enough for a small video, and grows with the picture's own scale", () => {
@@ -168,9 +199,19 @@ describe("radar-detected rotation on air", () => {
     for (const [x, y] of [tip, end]) expect(x > b.x && x < b.x + b.w && y > b.y && y < b.y + b.h * 0.6).toBe(false);
   });
 
-  it("shows several of one storm as one triangle with their number, and says TVS or ETVS at each", () => {
+  it("says when the radar scanned it, for a loop or a video that goes back further, or only what it is where that has no room", () => {
+    const at = [rot("GLD-N1", from.lat, from.lon, { scan: "5:32 PM" })];
+    expect(withRotations(at, { estimate: null }).rotations[0]!.label!.lines).toEqual(["TVS 5:32 PM", WORDS]);
+    const [x, y] = project(from);
+    // Room for "TVS" to its left, and for nothing more on any side.
+    const around: Rect[] = [{ x: x + 45, y: 0, w: 900, h: 1080 }, { x: 0, y: 0, w: x - 140, h: 1080 }, { x: 0, y: 0, w: 1920, h: y - 60 }, { x: 0, y: y + 70, w: 1920, h: 900 }];
+    expect(withRotations(at, { estimate: null, taken: around, towns: [], place: null }).rotations[0]!.label!.lines).toEqual(["TVS"]);
+  });
+
+  it("shows several of one storm as one triangle, without a number viewers would take for that many tornadoes, and says TVS or ETVS at each", () => {
     const m = withRotations([rot("GLD-N1", 40, -101.3), rot("LNX-B2", 40.02, -101.28, { tvs: "ETVS" }), rot("GLD-Q8", 40.35, -101.7, { tvs: "ETVS" })], { estimate: null });
-    expect(m.rotations.map((r) => [r.tvs, r.count, r.label?.lines[0]])).toEqual([["TVS", 2, "TVS"], ["ETVS", 1, "ETVS"]]);
+    expect(m.rotations.map((r) => [r.tvs, r.label?.lines[0]])).toEqual([["TVS", "TVS"], ["ETVS", "ETVS"]]);
+    expect(JSON.stringify(m.rotations)).not.toMatch(/count|"\d+\+?"/);
     // Only one says the whole thing.
     expect(m.rotations.filter((r) => r.label!.lines.length === 2)).toHaveLength(1);
   });

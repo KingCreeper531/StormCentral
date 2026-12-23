@@ -170,6 +170,7 @@ export const BROADCAST: Record<string, string> = {
   "Storm path": "Camino de la tormenta",
   "Rotation (TVS)": "Rotación (TVS)",
   "Pink triangle, from the radar": "Triángulo rosa, según el radar",
+  "In panels with storm cells on": "En los paneles con celdas de tormenta",
   "Shows with Warning, which is off": "Se ve con Aviso, que está apagado",
   "Storm tracks are off in Layers": "Las trayectorias están apagadas en Capas",
   "Shows with Station, which is off": "Se ve con Estación, que está apagada",

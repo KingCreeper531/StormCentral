@@ -31,8 +31,8 @@ export interface MarksInput {
   /** The towns nobody asked for too, in small letters. */
   small: boolean;
   estimate: { from: LatLon; to: LatLon; /** The storm cell it starts from. */ cell?: string; texts: readonly [string, string] } | null;
-  /** Where a radar detected a tight rotation, with the way the storm goes, and what that is in a few words. */
-  rotations?: readonly (TvsDetection & { headingDeg?: number | null })[];
+  /** Where a radar detected a tight rotation, with the way the storm goes and the scan's time, and what that is in a few words. */
+  rotations?: readonly (TvsDetection & { headingDeg?: number | null; scan?: string })[];
   rotationWords?: string;
   /** The tag's letters, larger on an upright picture. */
   scale: number;
@@ -56,12 +56,14 @@ export interface EstimateMark {
   /** It starts with a dot. */
   dot: boolean;
 }
-/** One triangle: where the radar found the rotation, how far aside it's drawn, and its words where they have room. */
+/**
+ * One triangle: where the radar found the rotation, how far aside it's drawn, and its words where they have room. It
+ * may stand for the detections of several radars, and doesn't say how many: viewers would read "3" beside a tornado
+ * warning as three tornadoes, and can't tap it to find out.
+ */
 export interface RotationMark extends LatLon {
   id: string;
   tvs: TvsKind;
-  /** How many detections it stands for. */
-  count: number;
   off: Point;
   label: (Rect & { lines: readonly string[]; /** Lines stand against the triangle. */ align: "left" | "center" | "right" }) | null;
 }
@@ -75,7 +77,7 @@ export interface Marks {
 export const UPRIGHT = 1.08;
 /** The triangle in the picture, by its size on the app's own map: still a triangle in a video on a phone. */
 export const TVS_SCALE = 2.7;
-/** "TVS", and under the main one what it is. */
+/** "TVS" with the time of its scan, and under the main one what it is. */
 export const TVS_LINES = [
   { size: 36, weight: 750, baseline: 33, spacing: -0.4 },
   { size: 28, weight: 650, baseline: 66, spacing: -0.3 },
@@ -177,20 +179,27 @@ function rotationLabel(i: MarksInput, s: TvsSpot, lines: readonly string[], head
   const [cx, cy] = [box.x + box.w / 2, box.y + box.h / 2];
   const turn = (headingDeg * Math.PI) / 180;
   const ahead: Point = [Math.sin(turn), -Math.cos(turn)];
+  const [over, under] = [box.y - 6 - h, box.y + box.h + 6];
+  const [left, right] = [box.x, box.x + box.w - w];
+  // Slid along the triangle's upper or lower side where they don't fit in its middle.
   const spots = [
-    { side: [-1, 0], x: box.x - (s.ids.length > 1 ? 2 : 1) * TVS_GAP - w, y: cy - h / 2 },
-    { side: [1, 0], x: box.x + box.w + TVS_GAP, y: cy - h / 2 },
-    { side: [0, 1], x: cx - w / 2, y: box.y + box.h + 6 },
-    { side: [0, -1], x: cx - w / 2, y: box.y - 6 - h },
+    { side: [-1, 0], x: box.x - TVS_GAP - w, y: cy - h / 2, align: "right", slid: 0 },
+    { side: [1, 0], x: box.x + box.w + TVS_GAP, y: cy - h / 2, align: "left", slid: 0 },
+    { side: [0, 1], x: cx - w / 2, y: under, align: "center", slid: 0 },
+    { side: [0, -1], x: cx - w / 2, y: over, align: "center", slid: 0 },
+    { side: [0, 1], x: left, y: under, align: "left", slid: 1 },
+    { side: [0, 1], x: right, y: under, align: "right", slid: 1 },
+    { side: [0, -1], x: left, y: over, align: "left", slid: 1 },
+    { side: [0, -1], x: right, y: over, align: "right", slid: 1 },
   ] as const;
   const free = spots
-    .map((p) => ({ ...p, cost: p.side[0] * ahead[0] + p.side[1] * ahead[1] }))
+    .map((p) => ({ ...p, cost: 3 * p.slid + p.side[0] * ahead[0] + p.side[1] * ahead[1] }))
     .sort((a, b) => a.cost - b.cost)
     .find(({ x, y }) => {
       const roomy = { x: x - 6, y: y - 4, w: w + 12, h: h + 8 };
       return roomy.x >= 12 && roomy.y >= 8 && roomy.x + roomy.w <= i.W - 12 && roomy.y + roomy.h <= i.H - 8 && !taken.some((r) => hits(r, roomy));
     });
-  return free ? { x: free.x, y: free.y, w, h, lines, align: free.side[0] < 0 ? "right" : free.side[0] > 0 ? "left" : "center" } : null;
+  return free ? { x: free.x, y: free.y, w, h, lines, align: free.align } : null;
 }
 
 export function airMarks(i: MarksInput): Marks {
@@ -220,42 +229,66 @@ export function airMarks(i: MarksInput): Marks {
   const first = large(triangles);
   taken.push(...parts(triangles));
 
-  const labels = new Map<string, RotationMark["label"]>();
-  const said = () => [...labels.values()].filter((l) => l !== null);
-  /** Words for the triangles, the main one's in full: our arrow's storm, else one in the leading warning. */
-  const label = (around: readonly Rect[]) => {
-    const of = (s: TvsSpot) => i.rotations!.find((r) => r.id === s.id)!;
-    const main = triangles.find((s) => s.id === i.estimate?.cell) ?? triangles.find((s) => i.area && geometryContains(i.area, of(s))) ?? triangles[0];
-    for (const s of triangles) {
-      const near = [...around, ...said()];
-      const say = (lines: readonly string[]) => rotationLabel(i, s, lines, of(s).headingDeg ?? 45, near);
-      labels.set(s.id, (s === main && i.rotationWords ? say([s.tvs, i.rotationWords]) : null) ?? say([s.tvs]));
+  type Labels = Map<string, NonNullable<RotationMark["label"]>>;
+  const of = (s: TvsSpot) => i.rotations!.find((r) => r.id === s.id)!;
+  // One triangle has the words in full: our arrow's storm, else one in the leading warning.
+  const main = triangles.find((s) => s.id === i.estimate?.cell) ?? triangles.find((s) => i.area && geometryContains(i.area, of(s))) ?? triangles[0];
+  // After the large names and their dots come the triangles' words and the tag, then the small names around them all.
+  const before = [...taken, ...(arrow?.body ?? []), ...first.map((r) => grown(r, 4)), ...dots.map(([x, y]) => grown({ x, y, w: 0, h: 0 }, DOT_ROOM))];
+  const wordsAround = (around: readonly Rect[], inFull: TvsSpot | undefined): Labels => {
+    const labels: Labels = new Map();
+    // The long words choose first.
+    for (const s of inFull ? [inFull, ...triangles.filter((x) => x !== inFull)] : triangles) {
+      const { headingDeg, scan } = of(s);
+      const say = (...lines: string[]) => rotationLabel(i, s, lines, headingDeg ?? 45, [...before, ...around, ...labels.values()]);
+      // The radar's picture beside it can be an hour older, in a loop or a video: the scan's time says which moment this is.
+      const timed = scan ? `${s.tvs} ${scan}` : s.tvs;
+      const label = (s === inFull ? ((i.rotationWords ? say(timed, i.rotationWords) : null) ?? say(timed)) : null) ?? say(s.tvs);
+      if (label) labels.set(s.id, label);
     }
+    return labels;
   };
-
-  // After the large names and their dots the triangles' words, then the tag, then the small names around them all.
-  label([...taken, ...(arrow?.body ?? []), ...first.map((r) => grown(r, 4)), ...dots.map(([x, y]) => grown({ x, y, w: 0, h: 0 }, DOT_ROOM))]);
-
-  let estimate: EstimateMark | null = null;
-  if (arrow) {
-    const { from, to, end, tip, angle, body } = arrow;
-    const texts = i.estimate!.texts;
+  const tagAround = (labels: Labels) => {
+    if (!arrow) return null;
+    const { texts } = i.estimate!;
     const w = Math.max(...TAG_LINES.map((l, n) => measure(texts[n as 0 | 1], l.size, l.weight) + l.spacing * texts[n as 0 | 1].length)) + 2 * TAG_PAD;
-    const tag = placeTag({ from, to, size: { w: w * i.scale, h: TAG_H * i.scale }, width: W, height: Math.min(H, i.floor), taken: [...taken, ...said().flatMap((l) => linesOf(i, l)), ...first], outlines: [i.outline, ...i.others] });
-    if (tag) {
-      // One storm, one mark: a triangle at its start takes the first dot's place.
-      const dot = !triangles.some((s) => Math.hypot(s.at.x + s.off.x - from[0], s.at.y + s.off.y - from[1]) < TRIANGLE_R * i.scale);
-      estimate = { from, end, tip, angle, tag, dot };
-      taken.push(tag, ...body, ...chain(tag.mid, tag.hook, 8));
+    const words = [...labels.values()].flatMap((l) => linesOf(i, l));
+    return placeTag({ from: arrow.from, to: arrow.to, size: { w: w * i.scale, h: TAG_H * i.scale }, width: W, height: Math.min(H, i.floor), taken: [...taken, ...words, ...first], outlines: [i.outline, ...i.others] });
+  };
+  // Words first and the tag around them, else the tag first: whichever leaves its line off all words, with one triangle's in full.
+  type Layout = { labels: Labels; tag: ReturnType<typeof tagAround>; cost: number };
+  let best: Layout | null = null;
+  const bare = arrow && triangles.length ? tagAround(new Map()) : null;
+  const away = (s: TvsSpot) => Math.hypot(s.at.x - main!.at.x, s.at.y - main!.at.y);
+  // The nearest few others can say it in the main one's place.
+  for (const s of main ? [main, ...triangles.filter((x) => x !== main).sort((x, y) => away(x) - away(y)).slice(0, 4)] : [undefined]) {
+    for (const around of [[], bare && [bare, ...chain(bare.mid, bare.hook, 14)]]) {
+      if (!around || best?.cost === 0) continue;
+      const labels = wordsAround(around, s);
+      const tag = around.length ? bare : tagAround(labels);
+      const said = !s || !i.rotationWords || labels.get(s.id)?.lines.length === 2;
+      const cost = (arrow && !tag ? 8 : 0) + (tag && !tag.clear ? 4 : 0) + (said ? 0 : 2) + (s === main ? 0 : 1);
+      if (!best || cost < best.cost) best = { labels, tag, cost };
     }
   }
-  const names = place(all, [...taken, ...said()]).map((t): NameMark => {
+  const { labels, tag } = best!;
+
+  let estimate: EstimateMark | null = null;
+  if (arrow && tag) {
+    const { from, end, tip, angle, body } = arrow;
+    // One storm, one mark: a triangle at its start takes the first dot's place.
+    const dot = !triangles.some((s) => Math.hypot(s.at.x + s.off.x - from[0], s.at.y + s.off.y - from[1]) < TRIANGLE_R * i.scale);
+    const { x, y, w, h, hook, mid } = tag;
+    estimate = { from, end, tip, angle, tag: { x, y, w, h, hook, mid }, dot };
+    taken.push(tag, ...body, ...chain(mid, hook, 8));
+  }
+  const names = place(all, [...taken, ...labels.values()]).map((t): NameMark => {
     const p = all.find((x) => x.name === t.name && x.main === t.main && i.project(x)[0] === t.at[0])!;
     return { lat: p.lat, lon: p.lon, text: t.name, main: t.main, off: [t.box.x + t.box.w / 2 - t.at[0], t.box.y + t.box.h / 2 - t.at[1]] };
   });
   const rotations = triangles.map((s): RotationMark => {
-    const { lat, lon } = i.rotations!.find((r) => r.id === s.id)!;
-    return { id: s.id, tvs: s.tvs, count: s.ids.length, lat, lon, off: [s.off.x, s.off.y], label: labels.get(s.id) ?? null };
+    const { lat, lon } = of(s);
+    return { id: s.id, tvs: s.tvs, lat, lon, off: [s.off.x, s.off.y], label: labels.get(s.id) ?? null };
   });
   return { names, estimate, rotations };
 }

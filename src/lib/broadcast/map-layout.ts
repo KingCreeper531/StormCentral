@@ -204,7 +204,7 @@ export interface TagInput {
  * can and rather ahead of the storm than behind it, where the rain is. Null
  * when there's no room for it.
  */
-export function placeTag({ from, to, size, width, height, taken, outlines }: TagInput): (Rect & { hook: Point; mid: Point }) | null {
+export function placeTag({ from, to, size, width, height, taken, outlines }: TagInput): (Rect & { hook: Point; mid: Point; /** Its line crosses no words. */ clear: boolean }) | null {
   const mid: Point = [from[0] + (to[0] - from[0]) * 0.45, from[1] + (to[1] - from[1]) * 0.45];
   const len = Math.hypot(to[0] - from[0], to[1] - from[1]) || 1;
   const ahead: Point = [(to[0] - from[0]) / len, (to[1] - from[1]) / len];
@@ -252,5 +252,5 @@ export function placeTag({ from, to, size, width, height, taken, outlines }: Tag
   }
   if (!best) return null;
   const { r } = best;
-  return { ...r, hook: hookOf(r).hook, mid };
+  return { ...r, ...hookOf(r), mid };
 }

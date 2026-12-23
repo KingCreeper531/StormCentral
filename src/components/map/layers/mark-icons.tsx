@@ -66,13 +66,13 @@ const corners = (w: number, h: number) =>
     .map((p) => `${p.x},${p.y}`)
     .join(" ");
 
-/** The triangle where a radar detected rotation: filled for a TVS, open for an ETVS. */
+/** The triangle where a radar detected rotation: filled for a TVS, white inside for an ETVS, as on the map in every theme. */
 export function TvsIcon({ kind, size = 22, ...rest }: Props & { kind: TvsKind }) {
   const { w, h, dark } = TVS_SHAPE;
   return (
     <svg width={rem(size)} height={rem(size)} viewBox="-13 -10.5 26 26" strokeLinejoin="round" aria-hidden {...rest}>
       <polygon points={corners(w, h)} fill={kind === "TVS" ? TVS_PINK : "none"} stroke="currentColor" strokeWidth={dark * 2} paintOrder="stroke" />
-      {kind === "ETVS" && <polygon points={corners(w, h)} fill="var(--color-surface-1)" stroke={TVS_PINK} strokeWidth={2.6} />}
+      {kind === "ETVS" && <polygon points={corners(w, h)} fill="#ffffff" stroke={TVS_PINK} strokeWidth={2.6} />}
     </svg>
   );
 }

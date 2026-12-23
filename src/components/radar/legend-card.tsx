@@ -8,6 +8,7 @@ import type { Translator } from "@/lib/i18n/core";
 import { usePanelFocus } from "@/hooks/use-panel-focus";
 import { useT } from "@/lib/i18n/use-t";
 import { FAMILIES, familiesAvailable, legendGradient, type ProductFamily } from "@/lib/radar/products";
+import { TVS_KEY } from "@/lib/tvs-marks";
 import { cn } from "@/lib/utils";
 import { clockIn } from "@/lib/weather/view";
 import { EstimateArrowIcon, ReportMarkIcon, TvsIcon } from "../map/layers/mark-icons";
@@ -263,8 +264,8 @@ export function KeyPanel({ data, map, onClose, phone = false, extra, className, 
           <Sign mark={<EstimateArrowIcon size={26} />}>{t("Dashed: our estimate. Follow official warnings")}</Sign>
           {data.layers.showTvs && (
             <>
-              <Sign mark={<TvsIcon kind="TVS" size={20} />}>{t("Triangle: rotation the radar detected (TVS). Not a warning")}</Sign>
-              <Sign mark={<TvsIcon kind="ETVS" size={20} />}>{t("Open triangle: the rotation is higher up in the storm (ETVS)")}</Sign>
+              <Sign mark={<TvsIcon kind="TVS" size={20} />}>{t(TVS_KEY.TVS)}</Sign>
+              <Sign mark={<TvsIcon kind="ETVS" size={20} />}>{t(TVS_KEY.ETVS)}</Sign>
             </>
           )}
           {data.layers.showStormReports && <Sign mark={<ReportMarkIcon report="hail" size={20} />}>{t("Square: a National Weather Service report")}</Sign>}

@@ -96,9 +96,9 @@ export function RadarColumn({ data: d, opening, mapped, items, tab, onTab, selec
         <div ref={box} inert={!!detail} className={cn("absolute inset-0 overflow-y-auto overscroll-contain", detail && "invisible")}>
           <div>
             <div ref={lead} className="[--bar-beside:9.75rem] [--bar-pl:1.5rem]">
-              <OpeningLead model={opening} size={low ? "bar" : "full"} mapped={mapped} />
+              <OpeningLead model={opening} size={low ? "bar" : "full"} mapped={mapped && "keyed"} />
             </div>
-            <StormTracking model={opening} mapped={mapped} className={cn((opening.opening.kind === "storm" || opening.opening.kind === "unknown") && "border-t border-line")} />
+            <StormTracking model={opening} mapped={mapped && "keyed"} className={cn((opening.opening.kind === "storm" || opening.opening.kind === "unknown") && "border-t border-line")} />
             <CheckLine model={opening} className="border-t-0 px-4 md:px-6" />
           </div>
           <div ref={tabs} className="sticky z-[2] border-y border-line bg-surface-1" style={{ top: lineH }}>
@@ -144,7 +144,7 @@ export function HiddenColumn({ opening, mapped, count, onShow, className }: { op
           </IconButton>
         }
       />
-      <OpeningLead model={opening} size="bar" mapped={mapped} />
+      <OpeningLead model={opening} size="bar" mapped={mapped && "keyed"} />
     </div>
   );
 }

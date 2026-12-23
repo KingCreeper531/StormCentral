@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ES } from "./i18n/es";
-import { TVS_CAUTION, TVS_GROUP_PX, TVS_MEANING, TVS_SHAPE, TVS_TITLE, tvsBox, tvsCells, tvsNear, tvsParts, tvsSpots, type TvsAsk } from "./tvs-marks";
+import { TVS_BADGE_R, TVS_BADGES, TVS_CAUTION, TVS_GROUP_PX, TVS_KEY, TVS_MEANING, TVS_SHAPE, TVS_TITLE, tvsBox, tvsCells, tvsNear, tvsParts, tvsSpots, type TvsAsk, type TvsSpot } from "./tvs-marks";
 
 const at = (id: string, x: number, y: number, more: Partial<TvsAsk> = {}): TvsAsk => ({ id, tvs: "TVS", at: { x, y }, ...more });
 const where = (s: { at: { x: number; y: number }; off: { x: number; y: number } }) => ({ x: s.at.x + s.off.x, y: s.at.y + s.off.y });
@@ -63,6 +63,23 @@ describe("the triangles for radar-detected rotation", () => {
     expect(Math.hypot(where(c!).x - 200, where(c!).y - 160)).toBeGreaterThanOrEqual(TVS_GROUP_PX);
   });
 
+  it("have their number where it can't be taken for another triangle's", () => {
+    // Zoomed far out on May 17, 2019: five in one place, one elevated just above them, and the place's marker beside them.
+    const five = [0, 1, 2, 3, 4].map((n) => at(`TVS-${n}`, 893, 490, { rangeKm: n }));
+    const above = at("GLD-R1", 880, 462, { tvs: "ETVS" });
+    const place = { at: { x: 902, y: 467 }, r: 10.25 };
+    const disc = (s: TvsSpot) => ({ x: where(s).x + TVS_BADGES[s.badge]!.x, y: where(s).y + TVS_BADGES[s.badge]!.y });
+    const [s, other] = tvsSpots([...five, above], { discs: [place] });
+    expect(s!.ids).toHaveLength(5);
+    for (const p of tvsParts(other!)) {
+      const { x, y } = disc(s!);
+      expect(Math.hypot(Math.max(p.x - x, 0, x - p.x - p.w), Math.max(p.y - y, 0, y - p.y - p.h))).toBeGreaterThan(TVS_BADGE_R - 2);
+    }
+    expect(Math.hypot(disc(s!).x - place.at.x, disc(s!).y - place.at.y)).toBeGreaterThan(place.r + TVS_BADGE_R);
+    // On its usual side where nothing is in the way.
+    expect(tvsSpots(five)[0]!.badge).toBe(0);
+  });
+
   it("know the others that may be the same rotation, nearest first", () => {
     const n1 = { id: "GLD-N1", tvs: "TVS" as const, lat: 40.1, lon: -100.96 };
     const all = [n1, { ...n1, id: "LNX-B2", lat: 40.2 }, { ...n1, id: "UEX-C3", lat: 40.14 }, { ...n1, id: "GLD-Q8", lat: 40.4 }];
@@ -71,7 +88,7 @@ describe("the triangles for radar-detected rotation", () => {
 });
 
 describe("the words for it", () => {
-  const said = [...Object.values(TVS_TITLE), ...Object.values(TVS_MEANING), TVS_CAUTION];
+  const said = [...Object.values(TVS_TITLE), ...Object.values(TVS_MEANING), ...Object.values(TVS_KEY), TVS_CAUTION];
   it("say what the radar found, and don't sound like a warning", () => {
     for (const s of [...Object.values(TVS_TITLE), ...Object.values(TVS_MEANING)]) {
       expect(s).toMatch(/rotation/);

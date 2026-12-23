@@ -44,8 +44,9 @@ describe("the samples on the setup page", () => {
       expect(marks.outlines.filter((o) => o.lead)).toHaveLength(1);
       expect(marks.estimate).not.toBeNull();
       // The radar's own detection, at the start of the estimate instead of its dot.
-      expect(marks.rotations).toMatchObject([{ tvs: "TVS", count: 1, off: [0, 0], at: marks.estimate!.from }]);
-      expect(marks.rotations[0]!.label).not.toBeNull();
+      expect(marks.rotations).toMatchObject([{ tvs: "TVS", off: [0, 0], at: marks.estimate!.from }]);
+      // As on air: with the time of its scan.
+      expect(marks.rotations[0]!.label!.lines[0]).toMatch(/^TVS 5:32/);
       expect(marks.estimate!.dot).toBe(false);
       const less = sampleMarks("storm", { t: options.t, layout, tall: f.tall, lead: true, path: false, rotation: true, measure });
       expect(less.estimate).toBeNull();

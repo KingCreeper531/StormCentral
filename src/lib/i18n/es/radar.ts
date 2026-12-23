@@ -197,12 +197,16 @@ export const RADAR: Record<string, string> = {
     "Reporte preliminar de tormenta local del NWS vía Iowa Environmental Mesonet",
   "Cell {id} on {radar}, scan {time}": "Celda {id} en {radar}, escaneo de las {time}",
   "Close storm cell": "Cerrar celda de tormenta",
-  "Reaches {place} in about {eta} if it holds its course.": "Llega a {place} en unos {eta} si mantiene su rumbo.",
+  "Our estimate: the storm reaches {place} in about {eta} if it holds its course.": "Estimación nuestra: la tormenta llega a {place} en unos {eta} si mantiene su rumbo.",
+  "arrives in about {n} min": "llega en unos {n} min",
+  "{distance} {side} of {place} at {time}": "a {distance} {side} de {place} a {time}",
+  "{distance} {side} of your place at {time}": "a {distance} {side} de tu lugar a {time}",
+  "The newest radar scan no longer shows the tight rotation in this storm.": "El escaneo más reciente del radar ya no muestra la rotación estrecha en esta tormenta.",
   // lib/tvs-marks.ts and storm-detail.tsx (radar-detected rotation)
   "Radar-detected rotation (TVS)": "Rotación detectada por el radar (TVS)",
   "Radar-detected rotation (ETVS)": "Rotación detectada por el radar (ETVS)",
-  "The radar found a tight, fast rotation low in this storm, called a tornado vortex signature (TVS).":
-    "El radar encontró una rotación estrecha y rápida en la parte baja de esta tormenta, llamada firma de vórtice tornádico (TVS).",
+  "The radar found a tight, fast rotation in the lowest part of this storm it can see, called a tornado vortex signature (TVS).":
+    "El radar encontró una rotación estrecha y rápida en la parte más baja de esta tormenta que alcanza a ver, llamada firma de vórtice tornádico (TVS).",
   "The radar found a tight, fast rotation higher up in this storm, called an elevated tornado vortex signature (ETVS).":
     "El radar encontró una rotación estrecha y rápida más arriba en esta tormenta, llamada firma de vórtice tornádico elevada (ETVS).",
   "It doesn't always mean a tornado. Warnings come from the National Weather Service.": "No siempre significa que haya un tornado. Los avisos los emite el Servicio Nacional de Meteorología.",
@@ -545,6 +549,9 @@ export const RADAR: Record<string, string> = {
   "HRRR forecast model": "Modelo de pronóstico HRRR",
   Model: "Modelo",
   "Now {time}": "Ahora {time}",
+  "Triangle: rotation the radar detected at {time} (TVS). Not a warning": "Triángulo: rotación que detectó el radar a {time} (TVS). No es un aviso",
+  "Triangles: rotation the radar detected from {from} to {to} (TVS). Not a warning":
+    "Triángulos: rotación que detectó el radar de {from} a {to} (TVS). No es un aviso",
   "Warning until {time}": "Aviso hasta las {time}",
   "{time} warning ends": "{time} termina el aviso",
   "{time} ends": "{time} termina",

@@ -182,6 +182,10 @@ export interface AppState {
   setRiverGauge: (id: string) => void;
   /** The Pro workspace was asked for (a link) while Professional mode is off, so the radar opened. Not saved. */
   proAsked: boolean;
+  /** A radar-detected rotation tapped on another page's map (a storm cell's id), until Radar has opened its details. Not saved. */
+  cellAsked: string | null;
+  /** Opens Radar on that rotation. */
+  showRotation: (cell: string) => void;
 }
 
 /** The modes that can look back at the radar archive. */
@@ -304,6 +308,11 @@ export const useAppStore = create<AppState>()(
       composerOpen: false,
       paletteOpen: false,
       proAsked: false,
+      cellAsked: null,
+      showRotation: (cellAsked) => {
+        set({ cellAsked });
+        get().setMode("severe");
+      },
       riverGauges: [],
       setRiverGauge: (id) => set((s) => ({ riverGauges: pickGauge(s.riverGauges, s.location, id) })),
       archiveAt: null,

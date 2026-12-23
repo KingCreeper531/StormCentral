@@ -15,6 +15,8 @@ export interface TvsInput {
   /** Our own arrows: their storm's detection is the one on top, and its word keeps off the arrow. */
   marks: readonly StormMark[];
   place: LatLon | null;
+  /** Tornado debris right there: its sign is the more serious one, and the triangle leaves it its room. */
+  debris?: readonly LatLon[];
   selectedId: string | null;
   colors: MarkColors;
   look: MapLook;
@@ -78,7 +80,7 @@ export class TvsControl {
     if (!input || !mapAlive(map)) return;
     const byId = new Map(input.detections.map((d) => [d.id, d]));
     const list = tvsOnMap(map, input);
-    ensureTvs(map, list.map((s) => ({ tvs: s.tvs, count: groupCount(s.ids.length) })), input.look, input.colors);
+    ensureTvs(map, list.map((s) => ({ tvs: s.tvs, count: groupCount(s.ids.length), side: s.badge })), input.look, input.colors);
     const features = list.map((s, i): Feature => {
       const at = byId.get(s.id)!;
       const arrow = input.marks.find((m) => m.cell === s.id);
@@ -88,7 +90,7 @@ export class TvsControl {
         properties: {
           kind: input.selectedId && s.ids.includes(input.selectedId) ? "selected" : "",
           ids: JSON.stringify(s.ids),
-          icon: tvsIcon(s.tvs, groupCount(s.ids.length)),
+          icon: tvsIcon(s.tvs, groupCount(s.ids.length), s.badge),
           off: [Math.round(s.off.x * 2) / 2, Math.round(s.off.y * 2) / 2],
           z: list.length - i,
           // Pushed aside, it's right against the place's marker: no room for a word.

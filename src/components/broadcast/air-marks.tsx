@@ -33,16 +33,20 @@ export function AirMarks({ others, rotations }: { /** "Warnings" is on in Layers
   // Someone who took the names off their map gets only the place's and the leading warning's.
   const small = useMapStyleStore((s) => s.style.placeLabels);
   const [towns, setTowns] = useState<PathPlace[]>([]);
+  const times = useTimePrefs();
   const { lead, motion, place, estimate: wanted, archived, now, timeZone } = shared;
 
   const storms = useStormCells(!archived && (rotations || (wanted && !!lead))).data?.cells;
   const cells = archived ? NO_CELLS : (storms ?? NO_CELLS);
   const e = useMemo(() => (wanted && lead ? airEstimate({ lead, motion, cells, place, towns, now }) : null), [wanted, lead, motion, cells, place, towns, now]);
-  useTimePrefs();
   const at = e ? timeWords(airTime(e.at, timeZone, t), t) : "";
   const estimate = useMemo(() => e && { from: e.from, to: e.to, cell: e.cell, texts: [t("Storm near {place}", { place: e.name }), t("about {time}, our estimate", { time: at })] as const }, [e, at, t]);
 
-  const found = useMemo(() => (rotations ? tvsCells(cells).map((c) => ({ ...c, headingDeg: c.motion && cellHeading(c.motion) })) : NO_ROTATIONS), [rotations, cells]);
+  const found = useMemo(
+    () => (rotations ? tvsCells(cells).map((c) => ({ ...c, headingDeg: c.motion && cellHeading(c.motion), scan: airTime(Date.parse(c.time), timeZone, t) })) : NO_ROTATIONS),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `times`: a change of clock writes them anew.
+    [rotations, cells, timeZone, t, times],
+  );
   const rotationWords = t("Radar-detected rotation");
 
   const control = useRef<AirMarksControl | null>(null);
