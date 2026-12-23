@@ -101,11 +101,12 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
       alive = false;
     };
   }, [noaaLayer]);
-  const noaaTimes = useNoaaTimes(noaaLayer, minutes, noaaOk === true);
+  // Asked for while the check is still under way: the first scan needs both.
+  const noaaTimes = useNoaaTimes(noaaLayer, minutes, noaaOk !== false);
   const noaaList = noaaTimes.data?.times;
   const noaaFailed = noaaOk === false || onlyFailed(noaaTimes) || (noaaTimes.isSuccess && !noaaList?.length);
   const useIem = !noaaLayer || noaaFailed;
-  const noaaPending = !useIem && !noaaList?.length;
+  const noaaPending = !useIem && (!noaaOk || !noaaList?.length);
   const spanMs = (historyMinutes > 0 ? historyMinutes : count * (isMosaic ? 5 : 6)) * 60_000;
 
   const scans = useRadarScans(useIem ? iemSite : null, iemProduct, minutes, archiveEnd);
@@ -123,13 +124,14 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
     };
   }, [usingFallback]);
   const live = useMemo(() => {
-    if (!useIem && noaaLayer && noaaList?.length) return noaaFrames(noaaLayer, noaaList, count, spanMs);
+    // The check also settles which pictures to ask for, so there are no frames before it.
+    if (!useIem && noaaOk && noaaLayer && noaaList?.length) return noaaFrames(noaaLayer, noaaList, count, spanMs);
     // The feed may answer with a related code (N0U for N0G) when the preferred one has no scans.
     if (scanList?.length) return framesFromScans(scanList, iemSite, scans.data?.product ?? iemProduct, count, historyMinutes * 60_000);
     // Rolling-offset mosaic needs no index — a fallback for as long as there's a connection.
     if (usingFallback && online) return mosaicOffsetFrames(rolled ? new Date(rolled * 300_000) : new Date(), Math.min(count, 12));
     return [];
-  }, [useIem, noaaLayer, noaaList, spanMs, scanList, iemSite, iemProduct, count, usingFallback, online, rolled, scans.data?.product, historyMinutes]);
+  }, [useIem, noaaOk, noaaLayer, noaaList, spanMs, scanList, iemSite, iemProduct, count, usingFallback, online, rolled, scans.data?.product, historyMinutes]);
   const source: RadarSource = !useIem && live.length ? "noaa" : "iem";
   // Future frames follow the newest scan (which stands in for "now"); each new scan rebuilds them.
   const lastLive = live.at(-1)?.time ?? 0;

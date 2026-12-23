@@ -399,9 +399,9 @@ function MrmsSource({ product, frameCount, onFeed }: SourceProps) {
     };
   }, []);
   const minutes = Math.min(240, frameCount * 5 + 15);
-  const times = useNoaaTimes(layer, minutes, ok === true);
+  const times = useNoaaTimes(layer, minutes, ok !== false);
   const list = times.data?.times;
-  const frames = useMemo(() => (layer && list?.length ? noaaFrames(layer, list, frameCount, frameCount * 5 * 60_000) : []), [layer, list, frameCount]);
+  const frames = useMemo(() => (ok && layer && list?.length ? noaaFrames(layer, list, frameCount, frameCount * 5 * 60_000) : []), [ok, layer, list, frameCount]);
   useReport(onFeed, {
     frames,
     family: null,
@@ -409,7 +409,7 @@ function MrmsSource({ product, frameCount, onFeed }: SourceProps) {
     tilt: null,
     source: "NOAA MRMS",
     loading: ok === null || times.isLoading,
-    empty: ok === false || times.isError || (times.isSuccess && !frames.length),
+    empty: ok === false || times.isError || (!!ok && times.isSuccess && !frames.length),
   });
   return null;
 }
