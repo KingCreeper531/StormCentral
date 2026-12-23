@@ -79,7 +79,7 @@ const ANGLE_IN = new Set(["sin", "cos", "tan"]);
 const ANGLE_OUT = new Set(["asin", "acos", "atan"]);
 const PLAIN_IN = new Set(["exp", "log", "log2", "log10"]);
 const CASTS = new Set(["i32", "u32", "f32", "f64", "u8", "i8", "u16", "i16"]);
-const BUILTINS = new Set([...SAME, ...ANGLE_IN, ...ANGLE_OUT, ...PLAIN_IN, ...CASTS, "min", "max", "sqrt", "clamp", "atan2", "pow", "hypot", "clz", "pixel", "grid", "sweep", "fill", "copy", "f32bits", "f32from"]);
+const BUILTINS = new Set([...SAME, ...ANGLE_IN, ...ANGLE_OUT, ...PLAIN_IN, ...CASTS, "min", "max", "sqrt", "clamp", "atan2", "pow", "hypot", "clz", "pixel", "grid", "sweep", "fill", "copy", "tofront", "f32bits", "f32from"]);
 
 export function check(items: Item[], source: string, errors: StormyError[]): { program: ModuleIR; signatures: Signature[] } {
   const program: ModuleIR = { fns: new Map(), states: [], tables: [], messages: [] };
@@ -694,6 +694,17 @@ export function check(items: Item[], source: string, errors: StormyError[]): { p
           emit({ k: "check", c: bin("eq", a.dims[0]!, b.dims[0]!), why: "size", line: lineOf(e) });
           emit({ k: "copy", elem: a.elem, to: a.ref, from: b.ref, n: a.dims[0]! });
           return { kind: "none" };
+        }
+        case "tofront": {
+          count(2, "tofront(list, i)");
+          const a = arrayOf(args[0]!);
+          writing(a, args[0]!);
+          if (a.shape !== "list" || a.elem !== "u8" || a.maybe) err("`tofront` takes a list of bytes, a `[u8]`.", args[0]!);
+          const i = keep(to(eval1(args[1]!), "i32", args[1]!).e, "i");
+          emit({ k: "check", c: bin("inside", i, a.dims[0]!), why: "place", line: lineOf(e) });
+          const id = local("i32", "front");
+          emit({ k: "tofront", id, ref: a.ref, from: num("i32", 0), i });
+          return mk("i32", get(id, "i32"), PLAIN, { range: [0, 255] });
         }
       }
       const fn = fns.get(name);

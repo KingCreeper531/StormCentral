@@ -414,3 +414,39 @@ describe("docs/STORMY.md", () => {
     expect(agree(programs[0]!, (p) => p.strongest!({ ...v, data: new Float32Array(6).fill(NaN) }))).toBe(NaN);
   });
 });
+
+describe("moving to the front", () => {
+  const f = `export fn f(places: [i32], skipped: i32, out list: [u8], out taken: [i32]) {
+  let part = list[skipped..list.length]
+  for i in 0..places.length { taken[i] = tofront(part, places[i]) }
+}`;
+  it("takes a byte out, moves the others up, and leaves what's around the list alone", () => {
+    let seed = 7;
+    const random = (n: number) => (seed = (Math.imul(seed, 1103515245) + 12345) >>> 0) % n;
+    for (const length of [1, 2, 15, 16, 17, 31, 33, 64, 127, 129, 255, 256, 257, 300, 700])
+      for (const skipped of [0, 1, 7]) {
+        const list = Uint8Array.from({ length: skipped + length }, () => random(256));
+        const places = Int32Array.from([0, length - 1, length >> 1, ...Array.from({ length: 40 }, () => random(length)), ...Array.from({ length: 20 }, () => random(Math.min(length, 20)))]);
+        const want = Array.from(list.subarray(skipped));
+        const taken = Array.from(places, (i) => {
+          const [x] = want.splice(i, 1);
+          want.unshift(x!);
+          return x!;
+        });
+        const got = agree(f, (p) => {
+          const [mine, bytes] = [list.slice(), new Int32Array(places.length)];
+          p.f!(places, skipped, mine, bytes);
+          return [Array.from(mine), Array.from(bytes)];
+        });
+        expect(got).toEqual([[...list.subarray(0, skipped), ...want], taken]);
+      }
+  });
+  it("stops at places outside the list", () => {
+    for (const i of [4, -1]) expect(() => agree(f, (p) => p.f!(Int32Array.of(i), 1, new Uint8Array(5), new Int32Array(1)))).toThrow("line 3: outside the array");
+  });
+  it("works on bytes, one after another", () => {
+    expect(complaint("export fn f(out a: [i32]) -> i32 {\n  let x = tofront(a, 1)\n  return x\n}")).toContain("takes a list of bytes");
+    expect(complaint("export fn f(a: [u8]) -> i32 {\n  let x = tofront(a, 1)\n  return x\n}")).toContain("only for reading");
+    expect(complaint("export fn f(out a: [u8]) {\n  each i in 0..4 {\n    let x = tofront(a, i)\n  }\n}")).toContain("can't run inside an `each`");
+  });
+});

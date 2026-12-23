@@ -141,7 +141,7 @@ export fn shapes(list: [f32], picture: grid[f32], wind: sweep[f32 mps?], out to:
 - `[f32]` is a list with a `length`. `grid[f32]` has `rows` and `cols`. `sweep[f32]` has `radials` and `gates`, and `next` and `prev` say which radial is beside each one, going around through north. They're missing across a gap.
 - An array that's written to is marked `out`.
 - `let work = new f64[n]` makes an array of zeros that's gone when the function ends. With a `?`, as in `new f64?[n]`, all of it is missing at first. Make it before the loops.
-- `fill(a, 0.0)` and `copy(to, from)` do whole lists. `grid(list, rows, cols)` and `sweep(list, radials, gates, next, prev)` give a list rows.
+- `fill(a, 0.0)` and `copy(to, from)` do whole lists. `tofront(list, i)` takes byte `i` out of a `[u8]`, moves the ones before it up, puts it in front and gives it back (unpackers do this millions of times). `grid(list, rows, cols)` and `sweep(list, radials, gates, next, prev)` give a list rows.
 
 ### Tables and states
 

@@ -361,7 +361,7 @@ export function share(body: St[], f: FnIR, checks: boolean): St[] {
     if (!gone.size && !memory) return;
     for (const [k, v] of seen) if ((memory && v.memory) || gone.has(v.id) || [...v.reads].some((r) => gone.has(r))) seen.delete(k);
   };
-  const touchesMemory = (s: St): boolean => s.k === "store" || s.k === "call" || s.k === "fill" || s.k === "copy" || s.k === "mem" || s.k === "new" || s.k === "gset" || bodiesOf(s).some((b) => b.some(touchesMemory));
+  const touchesMemory = (s: St): boolean => s.k === "store" || s.k === "call" || s.k === "fill" || s.k === "copy" || s.k === "tofront" || s.k === "mem" || s.k === "new" || s.k === "gset" || bodiesOf(s).some((b) => b.some(touchesMemory));
   const allWrites = (s: St): number[] => {
     const out: number[] = [];
     walk([s], (x) => out.push(...writes(x)));
