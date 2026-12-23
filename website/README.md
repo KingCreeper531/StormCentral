@@ -35,13 +35,13 @@ the screen instead of cutting through one.
 
 | File | Window | Theme | What it shows |
 |---|---|---|---|
-| `storm-replay` | 1440x810 | light | Radar in the storm, the big picture under the headline |
-| `storm-replay-dark` | 1176x662 | dark | The same storm, in the tour |
-| `daily-clear` | 1240x698 | light | Daily, Anaheim, California |
-| `uav-pilot` | 1136x639 | light | UAV pilot, Knoxville, Tennessee |
-| `air-map` | 1176x662 | dark | Air quality, Sioux Falls, South Dakota |
-| `pro-replay`, `pro-storm-small` | 1264x711, 780x780 | dark | Professional mode: reflectivity, velocity, correlation coefficient, storm-relative velocity |
-| `phone-replay`, `phone-clear`, `phone-radar`, `phone-uav`, `phone-air-map` | 390x844 (`phone-replay` 412x892) | light, `phone-radar` and `phone-air-map` dark | The phone app. Up to 640 px wide the page shows these, in a phone drawn with CSS |
+| `storm-culbertson` | 1440x810 | light | Radar in the storm, the big picture under the headline |
+| `storm-culbertson-dark` | 1176x662 | dark | The same storm, in the tour |
+| `daily-anaheim` | 1240x698 | light | Daily, Anaheim, California |
+| `uav-knoxville` | 1136x639 | light | UAV pilot, Knoxville, Tennessee |
+| `air-sioux-falls` | 1176x662 | dark | Air quality, Sioux Falls, South Dakota |
+| `pro-culbertson`, `pro-culbertson-small` | 1264x711, 780x780 | dark | Professional mode: reflectivity, velocity, correlation coefficient, storm-relative velocity |
+| `phone-storm-culbertson`, `phone-daily-anaheim`, `phone-radar-culbertson`, `phone-uav-knoxville`, `phone-air-sioux-falls` | 390x844 (`phone-storm-culbertson` 412x892) | light, `phone-radar-culbertson` and `phone-air-sioux-falls` dark | The phone app. Up to 640 px wide the page shows these, in a phone drawn with CSS |
 
 - The number in a file name is its width: 900 and 1600, 2400 for the two pictures the page
   shows large, 780 for the phone app, 960 for Professional mode on phones.
