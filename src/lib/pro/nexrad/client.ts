@@ -179,8 +179,8 @@ function homeOf(volume: string): number {
   return at;
 }
 
-/** Send to a worker: the next in turn, or the one that has the `volume` already, so nothing is downloaded or unpacked twice. */
-function post<R>(req: DecodeRequest, volume?: string): Promise<R> {
+/** Send to a worker: the next in turn, or the one that has the `volume` already, so nothing is downloaded or unpacked twice. The arrays in `moved` go there without a copy. */
+function post<R>(req: DecodeRequest, volume?: string, moved: Transferable[] = []): Promise<R> {
   const id = req.id;
   return new Promise((resolve) => {
     const timer = setTimeout(() => waiting.has(id) && resetPool("Decoder timed out"), JOB_TIMEOUT_MS);
@@ -191,7 +191,7 @@ function post<R>(req: DecodeRequest, volume?: string): Promise<R> {
       restSoon();
     });
     const ws = workers();
-    ws[(volume ? homeOf(volume) : rr++) % ws.length]!.postMessage(req);
+    ws[(volume ? homeOf(volume) : rr++) % ws.length]!.postMessage(req, moved);
   });
 }
 
@@ -446,12 +446,37 @@ export function maxTrailSweeps(id: string, sweeps: Sweep[], signed: boolean, sca
     trails.set(id, p);
     return p;
   }
-  p = post<TrailResponse>({ id: nextId++, kind: "trail", sweeps, signed, scale }).then((r) => (r.ok ? { sweeps: r.sweeps, colors: r.colors } : null));
+  p = copiesOf(sweeps)
+    .then((copies) => post<TrailResponse>({ id: nextId++, kind: "trail", sweeps: copies, signed, scale }, undefined, copies.map((s) => s.data.buffer)))
+    .then((r) => (r.ok ? { sweeps: r.sweeps, colors: r.colors } : null))
+    // No memory for the copies, say.
+    .catch(() => null);
   p.then((r) => r || trails.delete(id));
   trails.set(id, p);
   while (trails.size > MAX_TRAILS) trails.delete(trails.keys().next().value!);
   return p;
 }
+
+/** Copies of the sweeps' gates to hand over, one sweep at a time: twenty of them are 26 MB, and copying it in one go held the page up. */
+async function copiesOf(sweeps: readonly Sweep[]): Promise<Sweep[]> {
+  const copies: Sweep[] = [];
+  for (const s of sweeps) {
+    if (copies.length) await nextTask();
+    copies.push({ ...s, data: s.data.slice() });
+  }
+  return copies;
+}
+
+/** Lets the page do what it has to in between. (A timer of 0 ms takes 4 ms when it follows others.) */
+const nextTask = () =>
+  new Promise<void>((resolve) => {
+    const { port1, port2 } = new MessageChannel();
+    port1.onmessage = () => {
+      port1.close();
+      resolve();
+    };
+    port2.postMessage(0);
+  });
 
 // ── Several parts of one cut (radar layers) ─────────────────────────────────
 

@@ -6,6 +6,7 @@ import { useIntlTimes, useNoaaTimes, useRadarProducts } from "@/hooks/queries";
 import { useRadarLayer, type LayerLoop } from "@/hooks/use-radar-layer";
 import { useRadarLoop } from "@/hooks/use-radar-loop";
 import { useVolumeList } from "@/hooks/use-volume-list";
+import { newestOnly } from "@/lib/newest-only";
 import { listLevel3, newest } from "@/lib/pro/nexrad/aws";
 import { decodedFrame, decodedVersion, holdDecodes, jobKey, liveJob, maxTrailSweeps, peekDecoded, subscribeDecoded, type DecodeJob } from "@/lib/pro/nexrad/client";
 import type { TdsMark } from "@/lib/pro/nexrad/derive";
@@ -337,6 +338,8 @@ function peekError(jobs: readonly { job: DecodeJob }[]): string | undefined {
   return undefined;
 }
 
+type Trails = Awaited<ReturnType<typeof maxTrailSweeps>>;
+
 /**
  * The loop as max value trails (lib/pro/nexrad/trail.ts) when `key` (what
  * the trail follows: site, product, tilt) is set: each frame shows the
@@ -348,17 +351,22 @@ export function useTrailFrames(frames: RadarFrame[], key: string | null, signed:
   const [done, setDone] = useState<{ id: string; frames: RadarFrame[] } | null>(null);
   const usable = !!key && !!scale && frames.length > 0 && frames.every((f) => f.sweep);
   const id = usable ? `${key}\n${signed}\n${frames.map((f) => f.id).join("\n")}` : "";
+  // One trail at a time, and then the one for the newest frames: while a loop fills, its scans land faster than trails
+  // are made, and the same workers open them. Another product doesn't wait for this one's.
+  const [lane, setLane] = useState(() => ({ key, take: newestOnly<Trails>() }));
+  if (lane.key !== key) setLane({ key, take: newestOnly<Trails>() });
+  const { take } = lane;
   useEffect(() => {
     if (!id || !scale) return;
     let alive = true;
-    void maxTrailSweeps(id, frames.map((f) => f.sweep!.sweep), signed, scale).then((r) => {
+    void take(async () => (alive ? maxTrailSweeps(id, frames.map((f) => f.sweep!.sweep), signed, scale) : null)).then((r) => {
       if (!alive || !r) return;
       setDone({ id, frames: frames.map((f, i) => ({ ...f, id: `${f.id}#max`, sweep: { sweep: r.sweeps[i]!, colors: r.colors[i]! } })) });
     });
     return () => {
       alive = false;
     };
-  }, [id, frames, signed, scale]);
+  }, [id, frames, signed, scale, take]);
   return id && done?.id === id ? done.frames : frames;
 }
 

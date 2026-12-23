@@ -4,7 +4,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { decodedFrame, decodedValueAt, holdDecodes, jobKey, peekDecoded, requestDecode, type DecodeJob } from "./client";
 import { parseLevel3 } from "./level3";
 import type { DecodeRequest } from "./protocol";
-import { azimuthIndex, levelAt } from "./sweep";
+import { azimuthIndex, levelAt, type Sweep } from "./sweep";
 
 const sweep = parseLevel3(new Uint8Array(readFileSync(join(__dirname, "__fixtures__", "TLX_N0C_2026_10_19_15_52_10"))));
 
@@ -427,5 +427,38 @@ describe("decoded frame cache", () => {
     const sp = sweep.special.find((s) => s.level === lvl);
     expect(r).toEqual(sp ? { value: null, special: sp.label } : { value: Number.isNaN(sweep.table[lvl]!) ? null : sweep.table[lvl], special: null });
     expect(decodedValueAt(sweep, sweep.lat + 10, sweep.lon)).toBeNull();
+  });
+});
+
+describe("max value trails", () => {
+  it("hands copies to the worker without copying them again, and makes a set of frames once", async () => {
+    const got: { sweeps: Sweep[]; moved: Transferable[] }[] = [];
+    class TrailWorker {
+      onmessage: ((e: MessageEvent) => void) | null = null;
+      postMessage(req: Extract<DecodeRequest, { kind: "trail" }>, moved: Transferable[]) {
+        got.push({ sweeps: req.sweeps, moved });
+        queueMicrotask(() => this.onmessage?.({ data: { id: req.id, ok: true, sweeps: req.sweeps, colors: req.sweeps.map(() => new Uint8Array(4)) } } as MessageEvent));
+      }
+      terminate() {}
+    }
+    vi.resetModules();
+    vi.stubGlobal("Worker", TrailWorker);
+    const { maxTrailSweeps } = await import("./client");
+    const sweeps = [sweep, { ...sweep, time: 1 }, { ...sweep, time: 2 }] as Sweep[];
+    const scale = { stops: [], unit: "", decimals: 0 };
+    const [a, b] = await Promise.all([maxTrailSweeps("one", sweeps, false, scale), maxTrailSweeps("one", sweeps, false, scale)]);
+    expect(a).toBe(b);
+    expect(got).toHaveLength(1);
+    expect(got[0]!.sweeps.map((s) => s.time)).toEqual([sweep!.time, 1, 2]);
+    expect(got[0]!.moved).toEqual(got[0]!.sweeps.map((s) => s.data.buffer));
+    for (const s of got[0]!.sweeps) {
+      // The page goes on drawing its own.
+      expect(s.data.buffer).not.toBe(sweep!.data.buffer);
+      expect(s.data.every((l, i) => l === sweep!.data[i])).toBe(true);
+    }
+    // Where there's no room for the copies, the plain loop stays.
+    const none = { ...sweep, data: { slice: () => { throw new RangeError("Array buffer allocation failed"); } } } as unknown as Sweep;
+    expect(await maxTrailSweeps("two", [none], false, scale)).toBeNull();
+    vi.unstubAllGlobals();
   });
 });
