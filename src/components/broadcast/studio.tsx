@@ -170,7 +170,7 @@ function Picture({ size, preview, tours, below }: { size: { width: number; heigh
   // The preview's own clock stands still while it follows the picture's.
   const runs = useMemo(() => (mirrors ? { ...loop, playing: playing && !loop.unavailable } : loop), [mirrors, loop, playing]);
   const zoom = openingZoom(d) + out;
-  const { lead, warnings, state, motion, named, now, archived, still, format, layout, overlay } = useAir({
+  const { lead, warnings, state, motion, named, now, archived, still, moved, format, layout, overlay } = useAir({
     map,
     loop: runs,
     family: d.product.family,
@@ -214,7 +214,7 @@ function Picture({ size, preview, tours, below }: { size: { width: number; heigh
     <>
       <RadarMap data={d} opening={null} selection={selection} onSelect={select} onReady={setMap} padding={NO_PADDING} measuring={false} onStopMeasuring={nothing} broadcasting zoom={zoom} />
       {drawing && <DrawCanvas map={map} />}
-      <AirPicture layout={layout} held={still ? map : null} />
+      <AirPicture layout={layout} held={still ? map : null} moved={moved} />
     </>
   );
 }

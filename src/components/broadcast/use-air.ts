@@ -165,6 +165,8 @@ export interface Air {
   archived: boolean;
   /** Viewers see a picture that's held: its map has to stand still too. */
   still: boolean;
+  /** The loop underneath has left the scan that's held. */
+  moved: boolean;
   format: AirFormat;
   /** Null until the window's size is known. */
   layout: AirLayout | null;
@@ -290,5 +292,6 @@ export function useAir({ map, loop, panels, family, place, all, openingZoom, sce
     [input, measure, letters, side, logo],
   );
 
-  return { lead, warnings, state, motion, named, now, archived, still, format, layout, measure, overlay };
+  const moved = still && frame?.time !== kept.radar?.frame?.time;
+  return { lead, warnings, state, motion, named, now, archived, still, moved, format, layout, measure, overlay };
 }
