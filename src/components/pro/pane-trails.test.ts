@@ -14,7 +14,7 @@ import { ProProvider, type ProContext } from "./pro-context";
 
 const { seen, nothing } = vi.hoisted(() => ({ seen: { frames: [] as RadarFrame[], volumes: [] as { time: number; files: { url: string } }[] }, nothing: () => null }));
 vi.mock("@/hooks/use-volume-list", () => ({ useVolumeList: () => ({ volumes: seen.volumes, isLoading: false, isError: false, isSuccess: true, stopped: false }) }));
-vi.mock("../map/map-view", () => ({ MapView: ({ children }: { children: ReactNode }) => children }));
+vi.mock("../map/map-view", async (real) => ({ ...(await real<object>()), MapView: ({ children }: { children: ReactNode }) => children }));
 vi.mock("../map/layers/gis-layers", () => ({ GisLayers: nothing }));
 vi.mock("../map/layers/user-marker", () => ({ UserMarker: nothing }));
 vi.mock("./pane-header", () => ({ PaneHeader: nothing }));
