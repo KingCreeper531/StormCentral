@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { AirQuality, Forecast, RecentPrecip } from "./api/open-meteo";
-import { fireDays, hourFireLevel, smokeOutlook } from "./fire-weather";
-import { dailyBars, rainTotals } from "./rainfall";
+import { fireDays, fireSize, hourFireLevel, smokeOutlook } from "./fire-weather";
+import "./i18n/all";
+import { translator } from "./i18n/core";
+import { dailyBars, lastRain, rainTotals } from "./rainfall";
 
 const H = 3600;
 // UTC "local" days for simplicity: day 0 starts at T0.
@@ -53,6 +55,37 @@ describe("rainTotals", () => {
     expect(bars).toHaveLength(16);
     expect(bars.filter((b) => b.today)).toHaveLength(1);
     expect(bars.filter((b) => b.future)).toHaveLength(2);
+  });
+});
+
+describe("lastRain", () => {
+  const plain = (text: string) => text.replace(/\u00a0/g, " ");
+
+  it("says how much counts as rain in the visitor's own unit", () => {
+    const en = translator("en");
+    expect(plain(lastRain(3, "in", en))).toBe("Last rain (0.04 in or more) was 3 days ago.");
+    expect(plain(lastRain(1, "in", en))).toBe("Last rain (0.04 in or more) was yesterday.");
+    expect(plain(lastRain(null, "in", en))).toBe("No day with 0.04 in or more in the past month.");
+    expect(plain(lastRain(3, "mm", en))).toBe("Last rain (1 mm or more) was 3 days ago.");
+    expect(lastRain(0, "in", en)).toBe("Rain has fallen today.");
+    const es = translator("es");
+    expect(plain(lastRain(3, "in", es))).toBe("La última lluvia (0.04 in o más) fue hace 3 días.");
+    expect(plain(lastRain(null, "mm", es))).toBe("Ningún día con 1 mm o más en el último mes.");
+  });
+});
+
+describe("fireSize", () => {
+  it("says one acre for one, by the number that is shown", () => {
+    const [en, es] = [translator("en"), translator("es")];
+    expect(fireSize({ acres: 1, contained: null }, en)).toBe("1 acre");
+    expect(fireSize({ acres: 1.4, contained: 50 }, en)).toBe("1 acre, 50% contained");
+    expect(fireSize({ acres: 1.6, contained: null }, en)).toBe("2 acres");
+    expect(fireSize({ acres: 0.1, contained: null }, en)).toBe("0 acres");
+    expect(fireSize({ acres: 12_345, contained: 10 }, en)).toBe("12,345 acres, 10% contained");
+    expect(fireSize({ acres: 1, contained: 50 }, es)).toBe("1 acre, 50% contenido");
+    expect(fireSize({ acres: 1, contained: null }, es)).toBe("1 acre");
+    expect(fireSize({ acres: null, contained: 5 }, en)).toBe("Size unknown, 5% contained");
+    expect(fireSize({ acres: null, contained: null }, en)).toBe("Size unknown");
   });
 });
 

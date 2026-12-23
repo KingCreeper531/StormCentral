@@ -5,6 +5,7 @@ import { useFormat } from "@/hooks/use-format";
 import { whenLine } from "@/lib/alert-when";
 import { tagLabel } from "@/lib/alerts";
 import type { WeatherAlert } from "@/lib/api/types";
+import type { PlaceZone } from "@/lib/clock";
 import { eventName } from "@/lib/i18n/nws-events";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
@@ -53,8 +54,8 @@ export function AlertList({
   selectedId: string | null;
   onSelect: (a: WeatherAlert) => void;
   now: number;
-  /** IANA zone of the selected location; times use the device's zone when omitted. */
-  timeZone: string | undefined;
+  /** The selected location's zone; times use the device's when omitted, and name it when null (not known yet). */
+  timeZone: PlaceZone;
   emptyTitle: string;
 }) {
   const fmt = useFormat();

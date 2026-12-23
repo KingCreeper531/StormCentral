@@ -28,6 +28,14 @@ describe("clockIn", () => {
     expect(s.length).toBeGreaterThan(plain(elsewhere).length);
   });
 
+  it("names the device's zone while the place's isn't known, unless the device's was asked for", () => {
+    const s = clockIn(null, at);
+    expect(s.startsWith(plain(device))).toBe(true);
+    expect(s.length).toBeGreaterThan(plain(device).length);
+    setTimePrefs({ zone: "device" });
+    expect(clockIn(null, at)).toBe(plain(device));
+  });
+
   it("accepts ISO strings and Dates, and survives an unknown zone", () => {
     expect(clockIn(elsewhere, new Date(at).toISOString())).toBe(clockIn(elsewhere, new Date(at)));
     expect(clockIn("Not/AZone", at)).toBe(plain(device));

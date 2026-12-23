@@ -44,4 +44,33 @@ describe("health check", () => {
     expect(await app(() => new Response("error code: 522", { status: 522 }))).toMatchObject({ level: "problem", detail: expect.stringContaining("522") });
     expect(await app(() => new Response("<!doctype html>"))).toMatchObject({ level: "problem" });
   });
+
+  it("fails on a dead database, though the app is up without it", async () => {
+    vi.useFakeTimers();
+    try {
+      const database = async (...answers: unknown[]) => {
+        const f = vi.fn(async (url: string | URL | Request) =>
+          String(url).endsWith("/api/health") ? Response.json({ ok: true, database: answers.length > 1 ? answers.shift() : answers[0] }) : new Response("ok"),
+        );
+        const run = runChecks({}, f as unknown as typeof fetch, NOW);
+        await vi.advanceTimersByTimeAsync(120_000);
+        const checks = await run;
+        expect(checks.find((c) => c.name === "app.stormcentralwx.com")?.level).toBe("ok");
+        return checks.find((c) => c.name.startsWith("Database"));
+      };
+      expect(await database("up")).toMatchObject({ level: "ok" });
+      const down = await database("down");
+      expect(down).toMatchObject({ level: "problem", detail: expect.stringContaining("Sign-in, spotter posts and profiles") });
+      expect(report([down!])).toMatch(/^## 1 problem needs attention/);
+      // The server asks its database after it has answered, so the first answer can come before the result.
+      expect(await database("checking", "checking", "down")).toMatchObject({ level: "problem" });
+      expect(await database("checking", "up")).toMatchObject({ level: "ok" });
+      expect(await database("checking")).toMatchObject({ level: "warn" });
+      // None configured, or a version that doesn't say.
+      expect(await database(null)).toMatchObject({ level: "skip" });
+      expect(await database(undefined)).toMatchObject({ level: "skip" });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

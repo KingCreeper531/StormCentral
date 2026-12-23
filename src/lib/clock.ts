@@ -29,8 +29,14 @@ export function setTimePrefs(next: { clock?: ClockPref; zone?: ZonePref }) {
 /** Changes whenever a preference does (cache keys for formatters). */
 export const timePrefsVersion = () => version;
 
+/** A place's IANA zone; undefined for the device's own; null while nothing has told the place's: the device's, said by name (`clockIn`). */
+export type PlaceZone = string | null | undefined;
+
 /** The zone to format in: the given one, or the device's when the user chose that. */
-export const zoneFor = (tz: string | undefined) => (zone === "device" ? undefined : tz);
+export const zoneFor = (tz: PlaceZone) => (zone === "device" ? undefined : (tz ?? undefined));
+
+/** Whether a time has to say it is in the device's zone, because the place's isn't known. Not for somebody who chose the device's. */
+export const deviceByName = (tz: PlaceZone) => tz === null && zone !== "device";
 
 /** Adds the 12/24-hour choice to formatter options that show hours. */
 export function withClock(opts: Intl.DateTimeFormatOptions): Intl.DateTimeFormatOptions {

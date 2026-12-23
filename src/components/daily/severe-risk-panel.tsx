@@ -3,7 +3,9 @@
 import { useMemo } from "react";
 import { useOutlook } from "@/hooks/queries";
 import { useNow } from "@/hooks/use-now";
+import { usePlaceZone } from "@/hooks/use-place-zone";
 import type { OutlookFeature, OutlookKind, OutlookResponse } from "@/lib/api/types";
+import type { PlaceZone } from "@/lib/clock";
 import { SPC_CATEGORICAL, SPC_PROB_STEPS, type SpcCategory, type SpcHazard } from "@/lib/feeds/parse";
 import { geometryContains, type LatLon } from "@/lib/geo";
 import type { Translator } from "@/lib/i18n/core";
@@ -67,7 +69,7 @@ function impliedLevel(kind: SpcHazard, pct: number): number {
 }
 
 /** "7:00 AM", or "Thu 7:00 AM" when the outlook ends on another day there (Day 1 runs to 12Z tomorrow). */
-function untilLabel(expires: string, now: number, timeZone: string | undefined, t: Translator): string {
+function untilLabel(expires: string, now: number, timeZone: PlaceZone, t: Translator): string {
   const clock = clockIn(timeZone, expires, t.locale);
   try {
     const date = fmtIn(timeZone, { year: "numeric", month: "numeric", day: "numeric" }, t.locale);
@@ -83,8 +85,9 @@ function untilLabel(expires: string, now: number, timeZone: string | undefined, 
  * tornado / hail / wind probabilities, and a shortcut to the overlay on the
  * radar. Renders nothing outside any thunderstorm area or when SPC is unreachable.
  */
-export function SevereRiskPanel({ className, timeZone }: { className?: string; timeZone?: string }) {
+export function SevereRiskPanel({ className }: { className?: string }) {
   const t = useT();
+  const timeZone = usePlaceZone();
   const loc = useAppStore((s) => s.location);
   const setRadar = useAppStore((s) => s.setRadar);
   const setMode = useAppStore((s) => s.setMode);

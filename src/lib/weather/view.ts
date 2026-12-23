@@ -1,6 +1,6 @@
 /** Helpers for slicing a columnar forecast relative to "now". */
 import type { Forecast } from "../api/open-meteo";
-import { timePrefsVersion, withClock, zoneFor } from "../clock";
+import { deviceByName, timePrefsVersion, withClock, zoneFor, type PlaceZone } from "../clock";
 import type { Translator } from "../i18n/core";
 
 /** Index of the hourly slot containing `nowMs` (hourly.time is epoch seconds). */
@@ -60,7 +60,7 @@ export function dailyTempRange(f: Forecast, idx: readonly number[]): { min: numb
  * A formatter in `tz` that follows the 12/24-hour and time zone settings (lib/clock).
  * `locale` is the display language's ("es-US": pass `t.locale`); the device's when omitted.
  */
-export const fmtIn = (tz: string | undefined, opts: Intl.DateTimeFormatOptions, locale?: string) =>
+export const fmtIn = (tz: PlaceZone, opts: Intl.DateTimeFormatOptions, locale?: string) =>
   new Intl.DateTimeFormat(locale, withClock({ ...opts, timeZone: zoneFor(tz) }));
 
 /**
@@ -97,14 +97,15 @@ function clockFmt(tz: string | undefined, withZone: boolean, locale: string | un
  * Clock time ("5:45 PM") in the selected location's zone, so it agrees with
  * the forecast and every other time on screen. When that zone's clock reads
  * differently from the device's at that instant (viewing a place elsewhere),
- * the zone is named ("5:45 PM CDT"), so the time can't be misread.
+ * the zone is named ("5:45 PM CDT"), so the time can't be misread. A null zone
+ * is a place whose zone isn't known yet: the device's, always named.
  * `locale`: the display language's (`t.locale`, "5:45 p. m."); the device's when omitted.
  */
-export function clockIn(zone: string | undefined, at: Date | number | string, locale?: string): string {
+export function clockIn(zone: PlaceZone, at: Date | number | string, locale?: string): string {
   const d = at instanceof Date ? at : new Date(at);
   const tz = zoneFor(zone);
   const there = clockFmt(tz, false, locale).format(d);
-  if (!tz || clockFmt(undefined, false, locale).format(d) === there) return there;
+  if (!deviceByName(zone) && (!tz || clockFmt(undefined, false, locale).format(d) === there)) return there;
   return clockFmt(tz, true, locale).format(d);
 }
 
@@ -123,7 +124,7 @@ function dayFmt(tz: string | undefined, kind: "date" | "weekday" | "short", loca
 }
 
 /** The day `at` falls on in the zone ("Wed", or "Jan 4" from a week away on), or null when it's today there. */
-function dayUnlessToday(zone: string | undefined, at: Date, now: number, locale: string | undefined): string | null {
+function dayUnlessToday(zone: PlaceZone, at: Date, now: number, locale: string | undefined): string | null {
   const tz = zoneFor(zone);
   const date = dayFmt(tz, "date", undefined);
   if (date.format(at) === date.format(now)) return null;
@@ -141,7 +142,7 @@ const withArticle = (clock: string) => `${/^0?1\D/.test(clock) ? "la" : "las"} $
  * "Wed 12:00 PM"; in Spanish with its article, "las 5:45 p. m.",
  * "el mié a las 12:00 p. m.".
  */
-export function untilIn(zone: string | undefined, at: Date | number | string, now: number, t: Lang): string {
+export function untilIn(zone: PlaceZone, at: Date | number | string, now: number, t: Lang): string {
   const d = at instanceof Date ? at : new Date(at);
   const clock = clockIn(zone, d, t.locale);
   const day = dayUnlessToday(zone, d, now, t.locale);
@@ -150,7 +151,7 @@ export function untilIn(zone: string | undefined, at: Date | number | string, no
 }
 
 /** When something was sent, to go after "issued": like `untilIn`, but "a las 5:45 p. m." in Spanish. */
-export function issuedIn(zone: string | undefined, at: Date | number | string, now: number, t: Lang): string {
+export function issuedIn(zone: PlaceZone, at: Date | number | string, now: number, t: Lang): string {
   const text = untilIn(zone, at, now, t);
   return t.lang === "es" && !text.startsWith("el ") ? `a ${text}` : text;
 }

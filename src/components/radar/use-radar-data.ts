@@ -2,12 +2,13 @@
 
 import type { Map as MlMap } from "maplibre-gl";
 import { useCallback, useMemo, useState } from "react";
-import { useChasers, useChaserStreams, useForecast, useLocalAlerts, useOutlook, useRadarProducts, useReportsInView, useStormCells, useStormReports, useTropical, useWebcams } from "@/hooks/queries";
+import { useChasers, useChaserStreams, useLocalAlerts, useOutlook, useRadarProducts, useReportsInView, useStormCells, useStormReports, useTropical, useWebcams } from "@/hooks/queries";
 import { useAviationAdvisories, useAviationMetars } from "@/hooks/use-aviation";
 import { useMapAlerts } from "@/hooks/use-map-alerts";
 import { useBuoys, useWaveGrid } from "@/hooks/use-marine";
 import { useModelField } from "@/hooks/use-model-field";
 import { useNow } from "@/hooks/use-now";
+import { usePlaceZone } from "@/hooks/use-place-zone";
 import type { RadarLoopOptions } from "@/hooks/use-radar-loop";
 import { alertsUnknown, inEffect } from "@/lib/alerts";
 import { reportsInAlert, type AlertReports } from "@/lib/alert-reports";
@@ -117,8 +118,10 @@ export function useRadarData({ map, chasersOpen }: { map: MlMap | null; /** The 
   const now = archiveAt ?? liveNow;
   /** The settings with what the archive doesn't have switched off. */
   const layers = useMemo(() => (archived ? { ...radar, ...NOT_ARCHIVED } : radar), [archived, radar]);
-  // Times (warning expiry, radar frames) read in the selected location's zone, like the rest of the app.
-  const timeZone = useForecast().data?.timezone;
+  // Times read in the selected location's zone, like the rest of the app. While that isn't known they are the
+  // device's, and a warning's say so (null).
+  const warningZone = usePlaceZone();
+  const timeZone = warningZone ?? undefined;
   const [bbox, setBbox] = useState<BBox | null>(null);
 
   const product = useProduct(archived);
@@ -209,6 +212,7 @@ export function useRadarData({ map, chasersOpen }: { map: MlMap | null; /** The 
     archived,
     now,
     timeZone,
+    warningZone,
     bbox,
     setBbox,
     product,

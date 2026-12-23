@@ -16,6 +16,7 @@ import { useAppStore } from "@/store/app-store";
 import { useForecast, useHazards, useIncomingStorms, useLocalAlerts, useNationalAlerts, useStormCells } from "./queries";
 import { useNow } from "./use-now";
 import { useOnline } from "./use-online";
+import { usePlaceZone } from "./use-place-zone";
 
 const NO_ALERTS: readonly WeatherAlert[] = [];
 /** Storm tracks older than this say nothing any more: the storm turned, grew or died since. */
@@ -101,7 +102,7 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
   const now = useNow(60_000);
   const forecast = useForecast();
   const online = useOnline();
-  const timeZone = forecast.data?.timezone;
+  const timeZone = usePlaceZone();
   const local = useLocalAlerts();
   const national = useNationalAlerts();
   // Only what Radar left behind: Canada's and Germany's own warnings, where the NWS has none.
