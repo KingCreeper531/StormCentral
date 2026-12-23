@@ -328,7 +328,7 @@ export const RADAR: Record<string, string> = {
   "On the map": "En el mapa",
   "Show on map": "Ver en el mapa",
   "Streams belong to the chasers. Chasers who share their position in Storm Central (Settings → Account) show on the map with LIVE when they stream. Never drive toward a storm to meet anyone.":
-    "Las transmisiones son de los cazadores. Los que comparten su posición en Storm Central (Ajustes → Cuenta) aparecen en el mapa con EN VIVO cuando transmiten. Nunca manejes hacia una tormenta para encontrarte con alguien.",
+    "Las transmisiones son de los cazadores. Los que comparten su posición en Storm Central (Configuración → Cuenta) aparecen en el mapa con EN VIVO cuando transmiten. Nunca manejes hacia una tormenta para encontrarte con alguien.",
   "Spotters sharing their live position, seen by signed-in members. Share yours in Settings → Account.":
     "Observadores que comparten su ubicación en vivo, visibles para miembros con sesión iniciada. Comparte la tuya en Configuración → Cuenta.",
 
@@ -567,10 +567,10 @@ export const RADAR: Record<string, string> = {
   "{source}, updated {n} min ago": "{source}, actualizado hace {n} min",
   "Velocity shows one radar alone: {site}, {place}.": "Velocidad muestra un solo radar: {site}, {place}.",
   "Correlation (debris) and differential (drop shape) are in Professional mode. Turn it on in Settings, General.":
-    "Correlación (escombros) y diferencial (forma de las gotas) están en el modo profesional. Actívalo en Ajustes, General.",
-  "Professional mode has this product. Turn it on in Settings, General.": "El modo profesional tiene este producto. Actívalo en Ajustes, General.",
+    "Correlación (escombros) y diferencial (forma de las gotas) están en el modo profesional. Actívalo en Configuración, General.",
+  "Professional mode has this product. Turn it on in Settings, General.": "El modo profesional tiene este producto. Actívalo en Configuración, General.",
   "Professional mode has the radars' other products and their higher tilts. Turn it on in Settings, General.":
-    "El modo profesional tiene los demás productos de los radares y sus ángulos más altos. Actívalo en Ajustes, General.",
+    "El modo profesional tiene los demás productos de los radares y sus ángulos más altos. Actívalo en Configuración, General.",
   "In Pro mode": "En modo Pro",
   "Not from {site}": "No de {site}",
   "Not in the archive": "No está en el archivo",

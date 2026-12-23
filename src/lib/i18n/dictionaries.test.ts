@@ -48,4 +48,20 @@ describe("Spanish dictionaries", () => {
     }
     expect(bad).toEqual([]);
   });
+
+  it("name the app's Settings page as its heading does", () => {
+    const sent: string[] = [];
+    const wrong: string[] = [];
+    for (const dict of Object.values(AREAS)) {
+      for (const [en, es] of Object.entries(dict)) {
+        // "Settings, General", "Settings → Account". Glyph Interface is a page of a Nothing phone's own settings.
+        const [, sep] = /Settings(, | → )(?=[A-Z])(?!Glyph)/.exec(en) ?? [];
+        if (!sep) continue;
+        sent.push(en);
+        if (!es.includes(`${COMMON.Settings}${sep}`)) wrong.push(es);
+      }
+    }
+    expect(sent.length).toBeGreaterThan(5);
+    expect(wrong).toEqual([]);
+  });
 });
