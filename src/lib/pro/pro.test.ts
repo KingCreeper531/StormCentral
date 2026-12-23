@@ -51,6 +51,22 @@ describe("sync clock", () => {
     setTimeline(sync, []);
     expect(sync.getState()).toMatchObject({ timeline: [], index: 0 });
   });
+
+  it("stands on the newest scan until the newer one is in, and leaves an older one only once nobody is there", () => {
+    const stopped = (index: number) => {
+      const sync = createProSync();
+      setTimeline(sync, [100, 200, 300]);
+      sync.setState({ playing: false, index });
+      return sync;
+    };
+    const newest = stopped(2);
+    expect(setTimeline(newest, [200, 300, 400])).toBe(true);
+    expect(newest.getState().index).toBe(1);
+    // The same times again while it waits: it goes on waiting.
+    expect(setTimeline(newest, [200, 300, 400], { next: true })).toBe(true);
+    expect(setTimeline(stopped(1), [200, 300, 400])).toBe(false);
+    expect(setTimeline(stopped(1), [200, 300, 400], { left: true })).toBe(true);
+  });
 });
 
 describe("loop length", () => {

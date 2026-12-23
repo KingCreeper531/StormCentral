@@ -18,7 +18,7 @@ import { loopLength } from "@/lib/pro/loop-length";
 import { createProSync, setTimeline, syncTime } from "@/lib/pro/sync";
 import type { RadarFrame } from "@/lib/radar/frames";
 import type { BufferStatus } from "@/lib/radar/layer-manager";
-import { frameDelayMs, nextPlayableIndex, stepIndex } from "@/lib/radar/playback";
+import { frameDelayMs, LEFT_MS, newestIsIn, nextPlayableIndex, stepIndex } from "@/lib/radar/playback";
 import { getSite, nearestSites } from "@/lib/radar/site-utils";
 import { cn } from "@/lib/utils";
 import { useAlertsStore } from "@/store/alerts-store";
@@ -149,8 +149,31 @@ export function ProfessionalWorkspace({
   const timeZone = useForecast().data?.timezone;
 
   // ── Loop clock ────────────────────────────────────────────────────────────
-  const onBasisFeed = useCallback((list: RadarFrame[]) => setTimeline(sync, list.map((f) => f.time)), [sync]);
-  const onBasisStatus = useCallback((st: BufferStatus) => sync.setState({ ready: st.ready }), [sync]);
+  // Standing still: when someone last chose where (in any of the windows), and whether it goes on to the newest scan once that's in.
+  const still = useRef({ since: 0, next: false });
+  useEffect(
+    () =>
+      sync.subscribe((s, prev) => {
+        if (!s.playing && s.timeline === prev.timeline && (s.index !== prev.index || prev.playing)) still.current = { since: Date.now(), next: false };
+      }),
+    [sync],
+  );
+  const onBasisFeed = useCallback(
+    (list: RadarFrame[]) => {
+      const { since, next } = still.current;
+      still.current.next = setTimeline(sync, list.map((f) => f.time), { next, left: Date.now() - since > LEFT_MS });
+    },
+    [sync],
+  );
+  const onBasisStatus = useCallback(
+    (st: BufferStatus) => {
+      const { timeline } = sync.getState();
+      const go = still.current.next && newestIsIn({ keys: timeline, live: timeline.length }, st.ready);
+      // The clock doesn't wait for pictures that failed.
+      sync.setState({ ready: st.ready.map((r, i) => r || st.failed[i]!), ...(go && { index: timeline.length - 1 }) });
+    },
+    [sync],
+  );
 
   useEffect(() => {
     // Pop-outs follow the workspace's clock.
