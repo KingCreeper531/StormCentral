@@ -3,8 +3,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useIntlTimes, useNoaaTimes, useRadarProducts } from "@/hooks/queries";
+import { useRadarLayer, type LayerLoop } from "@/hooks/use-radar-layer";
 import { useRadarLoop } from "@/hooks/use-radar-loop";
-import { listLevel2, listLevel3, liveVolumes, newest } from "@/lib/pro/nexrad/aws";
+import { useVolumeList } from "@/hooks/use-volume-list";
+import { listLevel3, newest } from "@/lib/pro/nexrad/aws";
 import { decodedFrame, decodedVersion, holdDecodes, jobKey, liveJob, maxTrailSweeps, peekDecoded, subscribeDecoded, type DecodeJob } from "@/lib/pro/nexrad/client";
 import type { TdsMark } from "@/lib/pro/nexrad/derive";
 import type { DeriveSpec } from "@/lib/pro/nexrad/protocol";
@@ -21,6 +23,7 @@ import { noaaFrames, noaaTilesUsable } from "@/lib/radar/noaa";
 import { FAMILIES, resolveTilts, TILTS, type ProductFamily, type ResolvedTilt, type TiltPrefix } from "@/lib/radar/products";
 import { pickSatellite } from "@/lib/radar/satellite";
 import { getSite } from "@/lib/radar/site-utils";
+import { PROBLEM_WORDS } from "@/lib/pro/layers/words";
 import { useAppStore } from "@/store/app-store";
 import { usePalette } from "@/store/palette-store";
 import { useProStore } from "@/store/pro-store";
@@ -56,6 +59,8 @@ export interface PaneFeed {
   dealias?: boolean;
   /** Debris signatures by frame time (the Level II debris product). */
   marks?: ReadonlyMap<number, TdsMark[]>;
+  /** The frames are someone's own radar layer: its name, legend, mistakes and what's missing. */
+  layer?: LayerLoop;
 }
 
 export const EMPTY_FEED: PaneFeed = { frames: [], family: null, tilts: [], tilt: null, source: "", loading: true, empty: false };
@@ -78,10 +83,10 @@ interface SourceProps {
 
 /** Report a feed upward whenever what it shows changes. */
 function useReport(onFeed: (f: PaneFeed) => void, feed: PaneFeed) {
-  const { frames, family, tilts, tilt, elevations, source, loading, empty, missing = false, note, scale, decoded, scaleId, dealias, marks } = feed;
+  const { frames, family, tilts, tilt, elevations, source, loading, empty, missing = false, note, scale, decoded, scaleId, dealias, marks, layer } = feed;
   useEffect(() => {
-    onFeed({ frames, family, tilts, tilt, elevations, source, loading, empty, missing, note, scale, decoded, scaleId, dealias, marks });
-  }, [onFeed, frames, family, tilts, tilt, elevations, source, loading, empty, missing, note, scale, decoded, scaleId, dealias, marks]);
+    onFeed({ frames, family, tilts, tilt, elevations, source, loading, empty, missing, note, scale, decoded, scaleId, dealias, marks, layer });
+  }, [onFeed, frames, family, tilts, tilt, elevations, source, loading, empty, missing, note, scale, decoded, scaleId, dealias, marks, layer]);
 }
 
 const noTilts: ResolvedTilt[] = [];
@@ -247,38 +252,16 @@ function VolumeSource({ product, site, elev, frameCount, onFeed, until = null, s
   // Storm-relative velocity without a storm motion has nothing to show.
   const noMotion = kind === "srv" && !derive;
   const count = Math.min(frameCount, 6);
-  const spanMin = count * 7 + 30;
-  const list = useQuery({
-    queryKey: ["pro-l2", site, spanMin, until],
-    queryFn: ({ signal }) => listLevel2(site, (until ?? Date.now()) - spanMin * 60_000, signal, until ?? undefined),
-    refetchInterval: until != null ? false : 90_000,
-    staleTime: until != null ? Infinity : 45_000,
-    retry: 1,
-  });
-  // Live, the volumes the archive bucket doesn't have yet (it publishes each about 11 minutes after
-  // the scan starts) come from the real-time chunks, the newest one as it's being scanned.
-  const chunked = useQuery({
-    queryKey: ["pro-l2-live", site],
-    queryFn: ({ signal }) => liveVolumes(site, 3, signal),
-    enabled: until == null,
-    refetchInterval: 15_000,
-    staleTime: 10_000,
-    retry: 1,
-  });
+  const list = useVolumeList(site, count, until);
+  const { volumes } = list;
   // Volumes from before 2008 don't say where the radar is.
   const where = getSite(site);
   const at = useMemo(() => (where ? { lat: where.lat, lon: where.lon } : undefined), [where]);
   const jobs = useMemo(() => {
     if (noMotion) return [];
-    const files = list.data ?? [];
-    const lastFile = files.at(-1)?.time ?? 0;
-    const extra = derive ? { derive } : {};
-    const archived = files.map((f) => ({ time: f.time, job: { kind: "l2", url: f.url, moment, angle: elev, scale: scaleId, site: at, dealias, ...extra } as DecodeJob }));
-    const live = (until == null ? (chunked.data ?? []) : [])
-      .filter((v) => v.time > lastFile + 30_000)
-      .map((v) => ({ time: v.time, job: liveJob({ kind: "l2chunks", urls: v.urls, moment, angle: elev, scale: scaleId, dealias, ...extra }) }));
-    return [...archived, ...live].slice(-count);
-  }, [list.data, chunked.data, until, count, moment, elev, scaleId, at, dealias, derive, noMotion]);
+    const what = { moment, angle: elev, scale: scaleId, dealias, ...(derive && { derive }) };
+    return volumes.slice(-count).map(({ time, files }): { time: number; job: DecodeJob } => ({ time, job: "urls" in files ? liveJob({ kind: "l2chunks", urls: files.urls, ...what }) : { kind: "l2", url: files.url, site: at, ...what } }));
+  }, [volumes, count, moment, elev, scaleId, at, dealias, derive, noMotion]);
   const realTime = jobs.some((j) => j.job.kind === "l2chunks");
   const { palette, scale } = useDecodedScale(scaleId);
   const { frames, marks, failed, cuts, elevation } = useDecodedFrames(jobs, scaleId, palette);
@@ -307,6 +290,27 @@ function VolumeSource({ product, site, elev, frameCount, onFeed, until = null, s
     scaleId,
     dealias: moment === "VEL" && kind !== "nrot",
     marks,
+  });
+  return null;
+}
+
+/** Someone's own radar layer (lib/pro/layers) as a pane's loop. `code` is its Stormy code. */
+export function LayerSource({ code, place, first, site, elev, frameCount, onFeed, until = null, srv = null }: Pick<SourceProps, "site" | "elev" | "frameCount" | "onFeed" | "until" | "srv"> & { code: string; place?: { lat: number; lon: number } | null; first?: number | null }) {
+  const layer = useRadarLayer({ code, site, angle: elev, frameCount, until, motion: srv, place, first });
+  const { frames, tilts: elevations, elevation, problem } = layer;
+  const tilt = useMemo<ResolvedTilt | null>(() => (elevation != null ? { prefix: "N0", angle: elevation, code: "REF" } : null), [elevation]);
+  const waits = layer.listing === "loading" || layer.waiting > 0;
+  useReport(onFeed, {
+    frames,
+    family: null,
+    tilts: noTilts,
+    tilt,
+    elevations: elevations as number[],
+    source: layer.realTime ? `NOAA Level II ${site}, real time` : `NOAA Level II ${site}`,
+    loading: waits && !frames.length,
+    empty: !waits && !frames.length,
+    note: problem ? PROBLEM_WORDS[problem] : undefined,
+    layer,
   });
   return null;
 }

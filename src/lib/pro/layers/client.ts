@@ -18,7 +18,8 @@
 import { decodeParts, type VolumeFiles } from "../nexrad/client";
 import type { CutPart } from "../nexrad/protocol";
 import type { SrvMotion } from "../nexrad/srv";
-import type { LayerInfo, LayerPicture, Mistake } from "./model";
+import { azimuthIndex, levelAt } from "../nexrad/sweep";
+import { pictureLevel, type LayerInfo, type LayerPicture, type Mistake } from "./model";
 import type { LayerRequest, LayerResponse, NoPicture } from "./protocol";
 
 /** One scan of the loop. */
@@ -97,6 +98,15 @@ export function layersSupported(): boolean {
     able = false;
   }
   return able;
+}
+
+const azimuths = new WeakMap<LayerPicture, Int32Array>();
+
+/** What a picture shows at a place: which rule (its place in `info.rules`), that there's no data to tell, or nothing (null). */
+export function layerAt(picture: LayerPicture, lat: number, lon: number): { rule: number } | "no-data" | null {
+  let lut = azimuths.get(picture);
+  if (!lut) azimuths.set(picture, (lut = azimuthIndex(picture.sweep)));
+  return pictureLevel(levelAt(picture.sweep, lat, lon, lut));
 }
 
 // ── The worker ──────────────────────────────────────────────────────────────

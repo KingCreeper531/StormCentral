@@ -83,6 +83,18 @@ describe("a layer on a map", () => {
     expect(decoded.map((d) => d.url).sort()).toEqual(["v2", "v3", "v4", "v5"]);
   });
 
+  it("tells what's under the cursor", async () => {
+    const view = new client.LayerView();
+    view.show({ code: code("from_radar < 20 km"), volumes: volumes(1), count: 1, angle: 0.5 });
+    await settle();
+    const { picture } = view.getState().frames[0]!;
+    const { lat, lon } = picture.sweep;
+    expect([client.layerAt(picture, lat + 0.1, lon), client.layerAt(picture, lat + 0.3, lon), client.layerAt(picture, lat + 5, lon)]).toEqual([{ rule: 0 }, null, null]);
+    view.show({ code: code("rotation > 1"), volumes: volumes(1), count: 1, angle: 0.5 });
+    await settle();
+    expect(client.layerAt(view.getState().frames[0]!.picture, lat + 0.1, lon)).toBe("no-data");
+  });
+
   it("paints again when the code changes, without decoding again", async () => {
     const view = new client.LayerView();
     view.show({ code: RAIN, volumes: volumes(3), count: 3, angle: 0.5, first: "v2" });
