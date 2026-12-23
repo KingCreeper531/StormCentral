@@ -2,7 +2,7 @@
 
 import { Radio } from "lucide-react";
 import { startsAt, whenText } from "@/lib/alert-when";
-import { tagLabel } from "@/lib/alerts";
+import { firstPlace, tagLabel } from "@/lib/alerts";
 import type { WeatherAlert } from "@/lib/api/types";
 import type { AlertReports } from "@/lib/alert-reports";
 import type { PlaceZone } from "@/lib/clock";
@@ -27,13 +27,10 @@ function timeLeft(a: WeatherAlert, now: number, t: Translator): string {
   return h >= 24 ? t("{n} d left", { n: Math.round(h / 24) }) : t("{h} h {m} min left", { h, m: min % 60 });
 }
 
-/** First named place of the area description ("Cleveland, OK; McClain, OK" → "Cleveland, OK"). */
-const firstArea = (areaDesc: string) => areaDesc.split(";")[0]?.trim() ?? areaDesc;
-
 /**
  * Every warning as a square tile: hazard colour, event, area and time left,
  * plus what NWS storm reports (spotters, chasers, emergency managers) say
- * inside its polygon. The name and the tag always show whole: with larger
+ * inside its polygon. The place always shows, and the name and the tag show whole: with larger
  * text there are fewer tiles in a row, and a tile grows taller than square.
  */
 export function WarningSquares({
@@ -88,8 +85,8 @@ export function WarningSquares({
               <span className="absolute inset-x-0 top-0 h-1" style={{ background: a.color }} aria-hidden />
               <span className="mt-1 text-[0.8125rem] leading-[0.9375rem] font-semibold [overflow-wrap:anywhere] text-ink">{event}</span>
               {tag && <span className="mt-0.5 text-[0.625rem] leading-[0.8125rem] font-medium tracking-wide text-ink-2 uppercase">{t(tagLabel(tag))}</span>}
-              {!reports && <span className="mt-auto line-clamp-2 pt-0.5 text-[0.6875rem] leading-[0.875rem] text-ink-2">{firstArea(a.areaDesc)}</span>}
-              <span className={cn("text-[0.6875rem] leading-[0.875rem] text-ink-3 tabular", reports && "mt-auto pt-0.5")}>{timeLeft(a, now, t)}</span>
+              <span className="mt-auto line-clamp-2 pt-0.5 text-[0.6875rem] leading-[0.875rem] text-ink-2">{firstPlace(a)}</span>
+              <span className="text-[0.6875rem] leading-[0.875rem] text-ink-3 tabular">{timeLeft(a, now, t)}</span>
               {reports && (
                 <span className="mt-0.5 flex min-w-0 items-start gap-1 text-[0.6875rem] leading-[0.875rem] font-medium text-ink tabular">
                   <Radio className="mt-px size-3 shrink-0 text-accent" aria-hidden />

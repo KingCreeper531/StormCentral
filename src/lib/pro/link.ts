@@ -38,6 +38,7 @@ export interface ToolPoints {
   soundingAt: LatLon;
   xsect: { a: LatLon; b: LatLon | null } | null;
   selectedAlert: string | null;
+  selectedCell: string | null;
 }
 
 type SyncPart = Partial<Pick<SyncState, "camera" | "cursor" | "index" | "playing" | "timeline" | "ready">>;

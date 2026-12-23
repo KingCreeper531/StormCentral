@@ -2,50 +2,54 @@
 
 import type { FeatureCollection } from "geojson";
 import type { MapLayerMouseEvent } from "maplibre-gl";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useFormat } from "@/hooks/use-format";
 import { useT } from "@/lib/i18n/use-t";
 import type { TdsMark } from "@/lib/pro/nexrad/derive";
 import { frameAt, syncTime } from "@/lib/pro/sync";
 import type { RadarFrame } from "@/lib/radar/frames";
 import { mapAlive, SLOTS, useMapContext } from "../map/map-view";
+import { DEBRIS } from "../map/layers/tvs-on-map";
 import { useGeoJsonLayers } from "../map/layers/use-geojson-source";
+import { useLayerClick } from "../map/layers/use-layer-click";
 import { usePro } from "./pro-context";
 
 const SRC = "pro-tds";
-const ICON = "pro-tds-triangle";
+const LAYER = "pro-tds-icon";
+const ICON = "pro-tds-diamond";
+const REACH = DEBRIS.r;
 
-/** A 16 px warning triangle (magenta, white edge, dark rim), drawn at 2×. */
-function triangle(): ImageData | null {
-  const ratio = 2;
-  const size = 16 * ratio;
+/**
+ * A white diamond with a dark line, and a thin white one around that for a dark map: nothing like the pink triangle of
+ * a detected rotation (map/layers/tvs-layer), which only says that the radar saw the storm turn. Drawn at 3×.
+ */
+function diamond(): ImageData | null {
+  const ratio = 3;
+  const size = 2 * REACH * ratio;
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = size;
   const g = canvas.getContext("2d");
   if (!g) return null;
-  const path = (inset: number) => {
+  g.scale(ratio, ratio);
+  g.translate(REACH, REACH);
+  for (const [r, color] of [[REACH, "#ffffff"], [REACH - 1.6, "#10141f"], [REACH - 5.2, "#ffffff"]] as const) {
+    g.fillStyle = color;
     g.beginPath();
-    g.moveTo(size / 2, inset * 1.6);
-    g.lineTo(size - inset, size - inset);
-    g.lineTo(inset, size - inset);
+    g.moveTo(0, -r);
+    g.lineTo(r, 0);
+    g.lineTo(0, r);
+    g.lineTo(-r, 0);
     g.closePath();
-  };
-  g.fillStyle = "rgba(0,0,0,0.75)";
-  path(0);
-  g.fill();
-  g.fillStyle = "#ffffff";
-  path(2 * ratio * 0.6);
-  g.fill();
-  g.fillStyle = "#ff00d4";
-  path(3.2 * ratio);
-  g.fill();
+    g.fill();
+  }
   return g.getImageData(0, 0, size, size);
 }
 
 /**
  * Debris signatures (lib/pro/nexrad/tds.ts) of the frame on screen: a
- * triangle marked TDS at each one's centroid, and a card with its highest
- * PTDS, area, rotation and the tilts it shows on when the pointer is on it.
+ * diamond marked DEBRIS at each one's centroid, on top of everything, and a
+ * card with its highest PTDS, area, rotation and the tilts it shows on when
+ * the pointer is on it.
  */
 export function TdsLayer({ frames, marks }: { frames: readonly RadarFrame[]; marks: ReadonlyMap<number, TdsMark[]> }) {
   const t = useT();
@@ -71,23 +75,23 @@ export function TdsLayer({ frames, marks }: { frames: readonly RadarFrame[]; mar
 
   useEffect(() => {
     if (!mapAlive(map) || map.hasImage(ICON)) return;
-    const img = triangle();
-    if (img) map.addImage(ICON, img, { pixelRatio: 2 });
+    const img = diamond();
+    if (img) map.addImage(ICON, img, { pixelRatio: 3 });
   }, [map]);
 
   const data = useMemo<FeatureCollection>(
     () => ({
       type: "FeatureCollection",
-      features: shown.map((m, i) => ({ type: "Feature", geometry: { type: "Point", coordinates: [m.lon, m.lat] }, properties: { i, label: "TDS" } })),
+      features: shown.map((m, i) => ({ type: "Feature", geometry: { type: "Point", coordinates: [m.lon, m.lat] }, properties: { i, label: t("DEBRIS") } })),
     }),
-    [shown],
+    [shown, t],
   );
   useGeoJsonLayers(
     SRC,
     data,
     (font) => [
       {
-        id: "pro-tds-icon",
+        id: LAYER,
         type: "symbol",
         source: SRC,
         layout: {
@@ -97,43 +101,45 @@ export function TdsLayer({ frames, marks }: { frames: readonly RadarFrame[]; mar
           "text-field": ["get", "label"],
           "text-font": font,
           "text-size": 11,
-          "text-offset": [0, 1.3],
+          "text-offset": [0, 1.25],
           "text-anchor": "top",
           "text-allow-overlap": true,
         },
         paint: { "text-color": "#ffffff", "text-halo-color": "#000000", "text-halo-width": 1.5 },
       },
     ],
-    SLOTS.cells,
+    SLOTS.debris,
   );
 
   // The card: on hover, or on a tap.
-  useEffect(() => {
-    if (!map) return;
-    const open = (e: MapLayerMouseEvent) => {
+  const open = useCallback(
+    (e: MapLayerMouseEvent) => {
       const i = e.features?.[0]?.properties?.i;
       const mark = typeof i === "number" ? shown[i] : undefined;
-      if (!mark) return;
+      if (!map || !mark) return;
       const p = map.project([mark.lon, mark.lat]);
       setCard({ mark, x: p.x, y: p.y });
       map.getCanvas().style.cursor = "pointer";
-    };
+    },
+    [map, shown],
+  );
+  useLayerClick([LAYER], open);
+  useEffect(() => {
+    if (!map) return;
     const close = () => {
       setCard(null);
       map.getCanvas().style.cursor = "";
     };
-    map.on("mouseenter", "pro-tds-icon", open);
-    map.on("click", "pro-tds-icon", open);
-    map.on("mouseleave", "pro-tds-icon", close);
+    map.on("mouseenter", LAYER, open);
+    map.on("mouseleave", LAYER, close);
     map.on("move", close);
     return () => {
       if (!mapAlive(map)) return;
-      map.off("mouseenter", "pro-tds-icon", open);
-      map.off("click", "pro-tds-icon", open);
-      map.off("mouseleave", "pro-tds-icon", close);
+      map.off("mouseenter", LAYER, open);
+      map.off("mouseleave", LAYER, close);
       map.off("move", close);
     };
-  }, [map, shown]);
+  }, [map, open]);
 
   if (!card) return null;
   const m = card.mark;

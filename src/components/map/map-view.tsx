@@ -6,7 +6,7 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState, useSyn
 import { haversineKm, type BBox } from "@/lib/geo";
 import { useResolvedTheme } from "@/hooks/use-resolved-theme";
 import { useT } from "@/lib/i18n/use-t";
-import { basemapUrl, isDarkBasemap, MAX_PITCH, plainStyle, resolveBasemap, startPitch, type BaseLayer, type MapStyle } from "@/lib/map/style";
+import { basemapUrl, isDarkBasemap, MAX_PITCH, namesAboveGround, plainStyle, resolveBasemap, startPitch, type BaseLayer, type MapStyle } from "@/lib/map/style";
 import { cn } from "@/lib/utils";
 import { useMapStyleStore } from "@/store/map-style-store";
 import { BasemapStyle } from "./basemap-style";
@@ -32,9 +32,15 @@ export const SLOTS = {
   cells: "slot-cells",
   stormReports: "slot-storm-reports",
   reports: "slot-reports",
+  /** Our own estimate's arrows, over every report. */
+  marks: "slot-marks",
+  /** Where a radar detected rotation: over everything else the map draws, so nothing but debris hides it. */
+  tvs: "slot-tvs",
+  /** Tornado debris (Pro): the more serious sign, over the detected rotation it comes with. */
+  debris: "slot-debris",
 } as const;
 const BELOW_LABELS = [SLOTS.base, SLOTS.satellite, SLOTS.outlook, SLOTS.heat, SLOTS.radar, SLOTS.tropical, SLOTS.warnings] as const;
-const ABOVE_LABELS = [SLOTS.tracks, SLOTS.sites, SLOTS.cells, SLOTS.stormReports, SLOTS.reports] as const;
+const ABOVE_LABELS = [SLOTS.tracks, SLOTS.sites, SLOTS.cells, SLOTS.stormReports, SLOTS.reports, SLOTS.marks, SLOTS.tvs, SLOTS.debris] as const;
 
 const MAPTILER_KEY = process.env.NEXT_PUBLIC_MAPTILER_KEY;
 
@@ -279,11 +285,13 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
       const basemap = new Set(style.layers.map((l) => l.id));
       // Copied before anything restyles them (BasemapStyle works from these originals).
       const baseLayers = structuredClone(style.layers) as BaseLayer[];
-      const firstSymbol = style.layers.find((l) => l.type === "symbol");
+      const names = namesAboveGround(style.layers);
+      for (const id of names.early) map.moveLayer(id, names.next);
+      const firstName = names.early[0] ?? names.next;
       const fontLayer = style.layers.find((l) => l.type === "symbol" && Array.isArray((l.layout as Record<string, unknown> | undefined)?.["text-font"]));
       const font = ((fontLayer?.layout as Record<string, unknown> | undefined)?.["text-font"] as string[] | undefined) ?? ["Open Sans Regular"];
       const marker = (id: string) => ({ id, type: "background" as const, layout: { visibility: "none" as const }, paint: { "background-opacity": 0 } });
-      for (const id of BELOW_LABELS) map.addLayer(marker(id), firstSymbol?.id);
+      for (const id of BELOW_LABELS) map.addLayer(marker(id), firstName);
       for (const id of ABOVE_LABELS) map.addLayer(marker(id));
       setLoaded({ map, font, basemap, baseLayers, dark: isDarkBasemap(basemapId) });
       readyCb.current?.(map);

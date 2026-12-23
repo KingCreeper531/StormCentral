@@ -48,6 +48,8 @@ export interface RadarSettings {
   showStormReports: boolean;
   /** NEXRAD storm-cell attributes: hail size, rotation, motion. */
   showCells: boolean;
+  /** Tornado vortex signatures: a triangle where a radar found a tight rotation, also with the storm cells off. */
+  showTvs: boolean;
   /** GOES satellite imagery under the radar. */
   satellite: SatelliteBand;
   /** Cloud-free satellite pictures of the ground in place of the plain basemap (lib/radar/satellite-map). */
@@ -181,6 +183,10 @@ export interface AppState {
   setRiverGauge: (id: string) => void;
   /** The Pro workspace was asked for (a link) while Professional mode is off, so the radar opened. Not saved. */
   proAsked: boolean;
+  /** A radar-detected rotation tapped on another page's map (a storm cell's id), until Radar has opened its details. Not saved. */
+  cellAsked: string | null;
+  /** Opens Radar on that rotation. */
+  showRotation: (cell: string) => void;
 }
 
 /** The modes that can look back at the radar archive. */
@@ -214,6 +220,7 @@ export const DEFAULT_RADAR: RadarSettings = {
   showReports: true,
   showStormReports: true,
   showCells: true,
+  showTvs: true,
   satellite: "off",
   satelliteMap: false,
   showTropical: true,
@@ -253,6 +260,7 @@ export function normalizeRadar(r: RadarSettings): RadarSettings {
     intlAlerts: r.intlAlerts !== false,
     intlRadar: r.intlRadar !== false,
     showSpotterWarnings: r.showSpotterWarnings !== false,
+    showTvs: r.showTvs !== false,
     showChasers: r.showChasers === true,
     showCams: r.showCams === true,
     showRings: r.showRings === true,
@@ -301,6 +309,11 @@ export const useAppStore = create<AppState>()(
       composerOpen: false,
       paletteOpen: false,
       proAsked: false,
+      cellAsked: null,
+      showRotation: (cellAsked) => {
+        set({ cellAsked });
+        get().setMode("severe");
+      },
       riverGauges: [],
       setRiverGauge: (id) => set((s) => ({ riverGauges: pickGauge(s.riverGauges, s.location, id) })),
       archiveAt: null,

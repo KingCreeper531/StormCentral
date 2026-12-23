@@ -39,6 +39,7 @@ export function ReportsLayer({
   selectedId = null,
   storms = NO_STORMS,
   official = NONE,
+  rotations = NONE,
 }: {
   posts: PostDto[];
   now: number;
@@ -48,6 +49,8 @@ export function ReportsLayer({
   storms?: readonly StormMark[];
   /** The official reports on the map (StormReportsLayer): a post never covers one. */
   official?: readonly LatLon[];
+  /** Where a radar detected rotation (TvsLayer): discs step out from under those triangles. */
+  rotations?: readonly LatLon[];
 }) {
   const { map } = useMapContext();
   const colors = useMarkColors();
@@ -72,13 +75,14 @@ export function ReportsLayer({
     [posts, now],
   );
   const lines = useMemo(() => stormLines(storms, now), [storms, now]);
+  const points = useMemo(() => [...official, ...rotations], [official, rotations]);
   const tiles = useMemo(
     () =>
       groupReports(marks, zoom).map(({ top, ids }) => {
         const spec: TileSpec = { shape: "round", glyph: top.glyph, count: groupCount(ids.length), confirmed: top.confirmed };
-        return { top, ids, spec, at: standAside(top, zoom, { lines, points: official }) };
+        return { top, ids, spec, at: standAside(top, zoom, { lines, points }) };
       }),
-    [marks, zoom, lines, official],
+    [marks, zoom, lines, points],
   );
   // The images the features below ask for, before they ask (effects run in order).
   useEffect(() => {

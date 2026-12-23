@@ -5,6 +5,7 @@ import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
 import { useAirStore } from "@/store/air-store";
 import { useAppStore } from "@/store/app-store";
+import { useBroadcastStore } from "@/store/broadcast-store";
 import { useAirParts } from "./use-air";
 import { Control, Head, KeyCap } from "./control-bits";
 import { PARTS, toggleBare, togglePart, waitsFor } from "./desk-ui";
@@ -51,10 +52,14 @@ export function PartTiles({ className }: { className?: string }) {
 
 export function PictureControls() {
   const t = useT();
+  // The Pro panels have no Layers button; the set-up page has the switch for both.
+  const map = !!useStudioMaybe();
+  const rotation = useBroadcastStore((s) => s.signs.showTvs) && map;
   return (
     <section aria-label={t("On the picture")}>
       <Head title={t("On the picture")} note={t("Radar time and REPLAY always show.")} />
       <PartTiles className="mt-1.5" />
+      {rotation && <p className="note mt-2">{t("Pink triangle: rotation the radar detected (TVS). Its switch is in Layers.")}</p>}
     </section>
   );
 }

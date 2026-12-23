@@ -13,6 +13,8 @@ import { PATH_EVENTS, stormNow, townsInPath, type PathPlace } from "../storm-pat
 export interface AirEstimate {
   /** The storm where the radar last saw it: that's where the rain on screen is. */
   from: LatLon;
+  /** The radar's storm cell it comes from, if it's one. */
+  cell?: string;
   /** The town it comes near. */
   to: LatLon;
   name: string;
@@ -55,7 +57,7 @@ export function airEstimate({ lead, motion, cells, place, towns, now }: Estimate
     // The place on air, else the town reached first.
     const best = found.find((f) => f.p.size === -1) ?? found.sort((a, b) => a.p.size - b.p.size || a.s.arrivesAt - b.s.arrivesAt)[0];
     if (best) {
-      return { from: { lat: best.s.lat, lon: best.s.lon }, to: { lat: best.p.lat, lon: best.p.lon }, name: best.p.name, at: best.s.arrivesAt };
+      return { from: { lat: best.s.lat, lon: best.s.lon }, cell: best.s.id, to: { lat: best.p.lat, lon: best.p.lon }, name: best.p.name, at: best.s.arrivesAt };
     }
   }
   if (!motion) return null;

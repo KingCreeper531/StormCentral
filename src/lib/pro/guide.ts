@@ -164,8 +164,8 @@ export const PRODUCT_GUIDE: Record<ProProductId, GuideTopic> = {
     ],
   },
   "vol-tds": {
-    what: "Probability of tornado debris (PTDS) from the Level II volume: how much each spot looks like debris, from reflectivity, low CC, ZDR near zero, rotation (NROT) and spectrum width together. Debris signatures (TDS) get a triangle. Desktop only; needs dual-pol data (from 2013).",
-    read: "In %, clear below 50 %. Over 95 % on a patch of at least 9 gates with NROT of 1 or more within 3 km is marked TDS; point at the triangle for its highest PTDS, its area and the tilts it shows on.",
+    what: "Probability of tornado debris (PTDS) from the Level II volume: how much each spot looks like debris, from reflectivity, low CC, ZDR near zero, rotation (NROT) and spectrum width together. Debris signatures (TDS) get a white diamond marked DEBRIS. Desktop only; needs dual-pol data (from 2013).",
+    read: "In %, clear below 50 %. Over 95 % on a patch of at least 9 gates with NROT of 1 or more within 3 km is marked DEBRIS; point at the diamond for its highest PTDS, its area and the tilts it shows on.",
     look: [
       "A TDS confirms debris lofted into the air, so a tornado has been doing damage there. It doesn't make a tornado certain, and a weak tornado over open country can loft too little to show.",
       "A TDS on several tilts means debris lofted high: usually a strong tornado.",
@@ -502,6 +502,7 @@ export const GLOSSARY: readonly Term[] = [
   { term: "Dual-pol", meaning: "Dual polarisation: the radar sends horizontal and vertical pulses, which gives CC, ZDR, KDP and the classification." },
   { term: "Ensemble", meaning: "The same model run many times from slightly different starting conditions. How far the runs spread shows how certain the forecast is." },
   { term: "Echo tops", meaning: "The highest point where the radar still sees a set amount of echo (18 dBZ): the storm's height." },
+  { term: "ETVS", meaning: "Elevated tornado vortex signature: the same kind of rotation, higher up in the storm. A pink triangle that is white inside." },
   { term: "Hail growth zone", meaning: "The layer between 0 °C and −20 °C where hail grows fastest." },
   { term: "Hodograph", meaning: "A plot of the wind at each height, joined from the ground up. Its length is the wind shear, its curve the turning." },
   { term: "Hook echo", meaning: "A curl of echo on the back side of a supercell, wrapped around its rotation." },
@@ -535,6 +536,7 @@ export const GLOSSARY: readonly Term[] = [
   { term: "Tilt", meaning: "One of the radar's scan angles. The lowest, 0.5°, is closest to the ground." },
   { term: "TOA", meaning: "Time of arrival: when a storm on its current track reaches a place." },
   { term: "Training", meaning: "Storms moving over the same place one after another, which can cause flash floods." },
+  { term: "TVS", meaning: "Tornado vortex signature: a tight, fast rotation the radar detected in the lowest part of a storm it can see. A pink triangle on panels with storm cells on; click it for its details. Most of these happen without a tornado." },
   { term: "VIL", meaning: "Vertically integrated liquid, in kg/m²: all the water in the column, from reflectivity at every tilt." },
   { term: "WSR-88D / ICAO", meaning: "The NEXRAD radars, each named by a four-letter code like KTLX." },
   { term: "Z (Zulu)", meaning: "UTC time, the standard in weather. 00Z is 8 PM Eastern daylight time the day before." },
