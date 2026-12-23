@@ -9,7 +9,8 @@ export function SignInNote({ children, next }: { children: React.ReactNode; /** 
   return (
     <>
       {children}{" "}
-      <Link href={`/login?next=${encodeURIComponent(next)}`} className="font-medium text-ink underline pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center">
+      {/* Padding on an inline link: a finger-sized target that doesn't push the lines around it apart. */}
+      <Link href={`/login?next=${encodeURIComponent(next)}`} className="font-medium text-ink underline pointer-coarse:py-3.5">
         {t("Sign in")}
       </Link>
     </>
