@@ -41,6 +41,19 @@ function useSettled<T>(value: T, ms = 150): T {
   return settled;
 }
 
+/** For what's made on this device from the volume that's already here. */
+const MADE_HERE = {
+  // No signal needed. Only the worker itself may still have to be downloaded: if that fails, it's tried again when the signal is back.
+  networkMode: "always",
+  refetchOnReconnect: true,
+  staleTime: Infinity,
+  // Megabytes for each setting.
+  gcTime: 30_000,
+  retry: 0,
+  // The old ones stay up while new ones are made.
+  placeholderData: keepPreviousData,
+} as const;
+
 /** Sheet colours (RGBA, 0–1): the freezing level blue, −20 °C violet. */
 const ZERO_C: [number, number, number, number] = [0.22, 0.74, 0.97, 0.16];
 const MINUS_20: [number, number, number, number] = [0.66, 0.55, 0.98, 0.14];
@@ -125,12 +138,7 @@ export function VolumePanel({ point, site, until, onPoint }: { point: LatLon | n
     queryKey: ["vol3d-points", file?.url, point?.lat, point?.lon, settings.radiusKm, threshold, settings.fill, scale],
     queryFn: () => volumePointsOffThread({ key: `${file!.url}|REF`, sweeps: volume.data!.sweeps }, { focus: point!, radiusKm: settings.radiusKm, threshold, scale, fill: settings.fill }),
     enabled: !surfacesView && !!volume.data && !!point,
-    staleTime: Infinity,
-    // Megabytes for each setting.
-    gcTime: 30_000,
-    retry: 0,
-    // The old points stay up while new ones are made.
-    placeholderData: keepPreviousData,
+    ...MADE_HERE,
   });
   const points = (!surfacesView && point && volume.data && allGates.data) || null;
   const pointTops = useMemo(() => (points ? { echo: topOf(points, threshold), core: threshold <= 50 ? topOf(points, 50) : null } : null), [points, threshold]);
@@ -149,11 +157,7 @@ export function VolumePanel({ point, site, until, onPoint }: { point: LatLon | n
         velocityMs: velSweeps ? velocityMs : null,
       }),
     enabled: surfacesView && !!volume.data && !!point && (!velocityOn || !!velVolume.data || velVolume.isError),
-    staleTime: Infinity,
-    gcTime: 30_000,
-    retry: 0,
-    // The old shells stay up while new ones are built.
-    placeholderData: keepPreviousData,
+    ...MADE_HERE,
   });
   const shellSet = surfacesView ? surfaces.data : undefined;
 
@@ -233,9 +237,13 @@ export function VolumePanel({ point, site, until, onPoint }: { point: LatLon | n
                   : noShells
                     ? t("No echo of {dbz} dBZ or more here. Lower the threshold or pick another storm.", { dbz: lowestShell?.dbz ?? settings.shells[0]!.dbz })
                     : null
-            : points && !points.count
-              ? t("No echo of {dbz} dBZ or more here. Lower the threshold or pick another storm.", { dbz: threshold })
-              : null;
+            : allGates.isError
+              ? t("The points couldn't be made.")
+              : !points
+                ? t("Loading every tilt of the volume…")
+                : !points.count
+                  ? t("No echo of {dbz} dBZ or more here. Lower the threshold or pick another storm.", { dbz: threshold })
+                  : null;
 
   const shownLevels = settings.shells.filter((s) => s.on).map((s) => s.dbz);
   const label = !point
