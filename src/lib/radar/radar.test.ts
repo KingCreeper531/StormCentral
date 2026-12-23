@@ -336,4 +336,10 @@ describe("frameChoices", () => {
     expect(frameChoices(12, 12)).toEqual({ value: 12, choices: [6, 12] });
     expect(frameChoices(12, 8)).toEqual({ value: 8, choices: [6, 8] });
   });
+
+  it("offers a length picked on a device that holds fewer, which is what plays here", () => {
+    expect(frameChoices(15, 20)).toEqual({ value: 15, choices: [6, 12, 15, 18, 20] });
+    expect(frameChoices(8, 20)).toEqual({ value: 8, choices: [6, 8, 12, 18, 20] });
+    expect(frameChoices(8, 12)).toEqual({ value: 8, choices: [6, 8, 12] });
+  });
 });
