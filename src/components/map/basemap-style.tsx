@@ -1,6 +1,6 @@
 "use client";
 
-import { NavigationControl, type GeoJSONSourceSpecification, type Map as MlMap, type SkySpecification } from "maplibre-gl";
+import type { GeoJSONSourceSpecification, Map as MlMap, SkySpecification } from "maplibre-gl";
 import { useEffect, useMemo, useRef } from "react";
 import {
   basemapOps,
@@ -124,7 +124,14 @@ export function BasemapStyle({ allow3d }: { allow3d: boolean }) {
     map.setPaintProperty(COUNTIES, "line-width", countyLineWidth(countyWidth) as never);
   }, [map, countyColor, countyWidth]);
 
-  // 3D terrain: the map tilts (right-drag, two fingers, or the compass control) while it's on.
+  // Nobody turns a flat map by accident: Shift with the arrow keys and two fingers would, with no way back in sight.
+  useEffect(() => {
+    if (!mapAlive(map)) return;
+    map.keyboard.disableRotation();
+    map.touchZoomRotate.disableRotation();
+  }, [map]);
+  // 3D terrain: the map tilts and turns (right-drag, two fingers, Shift with the arrow keys) while it's on. The page
+  // has the button that lays it flat again (hooks/use-map-tilt).
   const terrain = allow3d && style.terrain3d;
   useEffect(() => {
     if (!mapAlive(map) || !terrain) return;
@@ -134,17 +141,18 @@ export function BasemapStyle({ allow3d }: { allow3d: boolean }) {
     map.setMaxPitch(MAX_PITCH);
     map.dragRotate.enable();
     map.touchPitch.enable();
-    const compass = new NavigationControl({ showZoom: false, showCompass: true, visualizePitch: true });
-    map.addControl(compass, "bottom-right");
+    map.keyboard.enableRotation();
+    map.touchZoomRotate.enableRotation();
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (map.getPitch() < 5) map.easeTo({ pitch: START_PITCH, duration: reduced ? 0 : 900 });
     return () => {
       if (!mapAlive(map)) return;
-      map.removeControl(compass);
       map.setTerrain(null);
       removeSource(map, DEM_3D);
       map.dragRotate.disable();
       map.touchPitch.disable();
+      map.keyboard.disableRotation();
+      map.touchZoomRotate.disableRotation();
       // Back to flat and north up; tilting stays locked once it's there.
       map.easeTo({ pitch: 0, bearing: 0, duration: reduced ? 0 : 600 });
       map.once("moveend", () => {
