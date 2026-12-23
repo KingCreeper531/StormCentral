@@ -97,7 +97,6 @@ export const SETTINGS: Record<string, string> = {
   "Add-ons": "Complementos",
   App: "App",
   "Settings sections": "Secciones de configuración",
-  "Warning notifications, saved places and custom alerts": "Notificaciones de avisos, lugares guardados y alertas personalizadas",
   "Sign in to post spotter reports and set a profile picture, name and bio.":
     "Inicia sesión para publicar reportes de observador y configurar una foto de perfil, un nombre y una biografía.",
   "Settings are saved on this device.": "La configuración se guarda en este dispositivo.",

@@ -95,8 +95,8 @@ export const Pane = memo(function Pane({ config, n, site, frameCount, basis, too
     if (basis) onBasisFeed(feed.frames);
   }, [basis, feed.frames, onBasisFeed]);
 
-  // Max value trails, for decoded radar: they start over when the site, product or tilt changes.
-  const trailKey = config.trail && feed.decoded && feed.scaleId && feed.scaleId !== "hc" ? `${config.site ?? site}|${config.product}|${def.kind === "l2" ? config.elev : config.tilt}` : null;
+  // Max value trails, for decoded radar: they start over when the site, product or tilt of the frames changes.
+  const trailKey = (config.trail && feed.scaleId !== "hc" && feed.of) || null;
   const shown = useTrailFrames(feed.frames, trailKey, feed.scaleId === "vel" || feed.scaleId === "nrot", feed.scale);
 
   // Register with the cursor readout.

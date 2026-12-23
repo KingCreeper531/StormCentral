@@ -1,6 +1,7 @@
 /**
  * Minimal types for gifenc 1.0 (MIT, https://github.com/mattdesl/gifenc),
- * which ships none. Only the parts the radar loop export uses.
+ * which ships none. Only the parts gif.test.ts uses: the app makes the same
+ * files itself (lib/radar/gif.ts).
  */
 declare module "gifenc" {
   /** Colours as `[r, g, b]` (or `[r, g, b, a]` for the rgba4444 format), bytes 0–255. */
