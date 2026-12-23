@@ -72,27 +72,60 @@ const FFWRLX = `* Some locations that will experience flooding include...
   Jane Lew, Womelsdorf (Coalton), Volga, Century, Ellamore, Overhill
   and Hodgesville.
 `;
-const a = (areaDesc = "", description = "") => ({ areaDesc, description });
+/** NWS Tulsa writes its towns in two columns, each with three dots behind it (December 2026). */
+const TORTSA = `HAZARD...Tornado.
+
+IMPACT...Flying debris will be dangerous to those caught without
+shelter.
+
+Locations in or near the path include...
+Springdale...                      Rogers...
+Bentonville...                     Bella Vista...
+Pea Ridge...                       Centerton...
+Eureka Springs...
+
+This includes Interstate 49 in Arkansas between mile markers 72 and
+93.`;
+const a = (areaDesc = "", description = "", states?: string[]) => ({ areaDesc, description, states });
 
 describe("where a warning is", () => {
   it("is read from its text: the towns, the counties and the state", () => {
-    expect(warnedPlaces(a(), TORGLD)).toEqual({ towns: ["McCook", "Culbertson"], counties: ["Red Willow", "Hitchcock"], states: ["Nebraska"], parishes: false });
-    expect(warnedPlaces(a(), SVSGLD)).toEqual({ towns: [], counties: ["Hitchcock"], states: ["Nebraska"], parishes: false });
+    expect(warnedPlaces(a(), TORGLD)).toEqual({ towns: ["McCook", "Culbertson"], areas: ["Red Willow", "Hitchcock"], states: ["Nebraska"], kind: "counties" });
+    expect(warnedPlaces(a(), SVSGLD)).toEqual({ towns: [], areas: ["Hitchcock"], states: ["Nebraska"], kind: "counties" });
     const rlx = warnedPlaces(a("", SVRRLX));
     expect(rlx.towns).toHaveLength(13);
     expect(rlx.towns.at(-1)).toBe("Fraziers Bottom");
-    expect(rlx.counties).toEqual(["Gallia", "Mason", "Jackson"]);
+    expect(rlx.areas).toEqual(["Gallia", "Mason", "Jackson"]);
     expect(rlx.states).toEqual(["West Virginia", "Ohio"]);
     // Parks and airports aren't towns.
     expect(warnedPlaces(a("Upshur, WV; Lewis, WV"), FFWRLX).towns.slice(0, 2)).toEqual(["Buckhannon", "West Milford"]);
   });
   it("comes from the area list when the text names no towns", () => {
-    expect(warnedPlaces(a("Randolph, WV; Pocahontas, WV; Garrett, MD"))).toEqual({ towns: [], counties: ["Randolph", "Pocahontas", "Garrett"], states: ["West Virginia", "Maryland"], parishes: false });
-    expect(warnedPlaces(a("Coastal waters from Cape Fear to Little River Inlet out 20 nm"))).toEqual({ towns: [], counties: [], states: [], parishes: false });
+    expect(warnedPlaces(a("Randolph, WV; Pocahontas, WV; Garrett, MD"))).toEqual({ towns: [], areas: ["Randolph", "Pocahontas", "Garrett"], states: ["West Virginia", "Maryland"], kind: "counties" });
+  });
+  it("reads towns in columns, each with three dots behind it", () => {
+    expect(warnedPlaces(a("Benton, AR; Carroll, AR", TORTSA)).towns).toEqual(["Springdale", "Rogers", "Bentonville", "Bella Vista", "Pea Ridge", "Centerton", "Eureka Springs"]);
+    expect(warnedPlaces(a("", "Locations in or near the path include...\nSouth Coffeyville...")).towns).toEqual(["South Coffeyville"]);
+    // One column ends where the next begins, also without the dots.
+    expect(warnedPlaces(a("", "Locations impacted include...\nOzark                 Wiederkehr Village\nWatalula\n\nThis includes")).towns).toEqual(["Ozark", "Wiederkehr Village", "Watalula"]);
+  });
+  it("knows a list's last dot from the one in \"St.\", and a list without towns", () => {
+    expect(warnedPlaces(a("", "* Locations impacted include...\n  Fort Pierce, Port St.\n  Lucie and Stuart.\n- http://www.weather.gov/safety/flood\n")).towns).toEqual(["Fort Pierce", "Port St. Lucie", "Stuart"]);
+    const rural = warnedPlaces(a("Franklin, AR", "Locations in or near the path include...\nMainly rural areas of Franklin County."));
+    expect(rural.towns).toEqual([]);
+    expect(placeLines(rural, en, { max: 3 })).toEqual(["Franklin County, Arkansas"]);
+  });
+  it("names the zones of a winter storm, a wind or a marine warning, which its list gives without a state", () => {
+    const blizzard = warnedPlaces(a("Le Sueur; Rice; Blue Earth; Waseca; Steele; Faribault; Freeborn", "* WHERE...Portions of south central Minnesota.", ["MN"]));
+    expect(blizzard).toEqual({ towns: [], areas: ["Le Sueur", "Rice", "Blue Earth", "Waseca", "Steele", "Faribault", "Freeborn"], states: ["Minnesota"], kind: "names" });
+    expect(placeLines(blizzard, en, { max: 3 })[0]).toBe("Le Sueur, Rice, Blue Earth and 4 more, Minnesota");
+    expect(placeLines(blizzard, es, { max: 3 })[0]).toBe("Le Sueur, Rice, Blue Earth y 4 más, Minnesota");
+    const sea = "Coastal waters from Cape Fear to Little River Inlet out 20 nm";
+    expect(placeLines(warnedPlaces(a(sea)), en, { max: 3 })).toEqual([sea]);
   });
   it("keeps the names of counties that start with a direction", () => {
     const text = "* Tornado Warning for...\n  Northern West Baton Rouge Parish in southeastern Louisiana...\n\n* Until 6 PM";
-    expect(warnedPlaces(a("", text))).toMatchObject({ counties: ["West Baton Rouge"], states: ["Louisiana"], parishes: true });
+    expect(warnedPlaces(a("", text))).toMatchObject({ areas: ["West Baton Rouge"], states: ["Louisiana"], kind: "parishes" });
   });
 });
 
@@ -118,6 +151,19 @@ describe("the place line", () => {
     expect(placeLines(four, es, { max: 3 })[0]).toBe("Condados de Randolph, Pocahontas, Upshur y Barbour, West Virginia");
     expect(placeLines(warnedPlaces(a(), SVSGLD), en, { max: 1, short: true })).toEqual(["Hitchcock County, Nebraska", "Hitchcock County, NE"]);
     expect(placeLines(warnedPlaces(a("Caddo, LA")), en, { max: 1 })).toEqual(["Caddo Parish, Louisiana"]);
+  });
+  it("leaves the word out where the name is no county's", () => {
+    const one = (area: string) => placeLines(warnedPlaces(a(area)), en, { max: 3 })[0];
+    expect(one("City of Richmond, VA")).toBe("City of Richmond, Virginia");
+    expect(one("Baltimore City, MD")).toBe("Baltimore City, Maryland");
+    expect(one("St. Louis City, MO")).toBe("St. Louis City, Missouri");
+    expect(one("San Juan, PR")).toBe("San Juan, Puerto Rico");
+    expect(one("Anchorage, AK")).toBe("Anchorage, Alaska");
+    expect(one("District of Columbia, DC")).toBe("District of Columbia");
+    // Virginia has counties called Charles City and James City.
+    expect(one("James City, VA")).toBe("James City County, Virginia");
+    expect(one("Henrico, VA; City of Richmond, VA")).toBe("Henrico and City of Richmond, Virginia");
+    expect(placeLines(warnedPlaces(a("City of Richmond, VA")), es, { max: 1 })[0]).toBe("City of Richmond, Virginia");
   });
   it("is left out when nobody says where it is", () => {
     expect(placeLines(warnedPlaces(a()), en, { max: 3, short: true })).toEqual([]);

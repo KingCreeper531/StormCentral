@@ -90,7 +90,7 @@ function useTurn(ids: readonly string[], seconds: number, on: boolean): number {
 function withFull(a: WeatherAlert, full: AlertTextResponse | undefined): WeatherAlert {
   const b = full?.alert;
   if (!a.lean || !b) return a;
-  return { ...a, areaDesc: a.areaDesc || b.areaDesc, tags: a.tags.length ? a.tags : b.tags, description: a.description || b.description, motion: a.motion ?? b.motion, sender: b.sender || a.sender };
+  return { ...a, areaDesc: a.areaDesc || b.areaDesc, states: a.states ?? b.states, tags: a.tags.length ? a.tags : b.tags, description: a.description || b.description, motion: a.motion ?? b.motion, sender: b.sender || a.sender };
 }
 
 /** The station's logo, decoded once for the frames of a video. */
