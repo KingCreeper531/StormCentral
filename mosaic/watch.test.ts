@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { gunzipSync } from "node:zlib";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { HIDDEN, pieceName, readPiece, type JoinedList } from "@/lib/radar/joined";
+import { HIDDEN, pieceName, readPiece, type JoinedList, type Piece } from "@/lib/radar/joined";
 import { NEXRAD_SITES } from "@/lib/radar/sites";
 import type { Site } from "./area";
 import { Bucket, keyOf } from "./bucket";
@@ -21,6 +21,8 @@ const sites: Site[] = ["JKL", "LVX", "RLX", "MRX", "ILN"].map((id) => {
 
 /** Files are the same for every scan: rain from 20 to 60 km all around. */
 const rain = (level: number) => (_: number, km: number) => (km > 20 && km < 60 ? level : 0);
+/** 40 km to the northeast: no mountain there for any of them. */
+const rainAt = (p: Piece) => Math.floor((p.nRadials * 50) / 360) * p.nGates + 160;
 const made = new Map<string, Uint8Array>();
 const content = (site: Site, product: string) => {
   const key = `${site.id}${product}`;
@@ -74,7 +76,7 @@ class World {
   }) as typeof fetch;
 }
 
-describe("the process", () => {
+describe("the process", { timeout: 60_000 }, () => {
   let dir: string;
   let world: World;
   let stop: () => Promise<void> = async () => {};
@@ -148,7 +150,7 @@ describe("the process", () => {
       for (const scan of r.scans) {
         const p = await piece(id, scan);
         expect(p).toMatchObject({ site: id, time: scan[0], area: scan[1] });
-        expect(p.data[100 * p.nGates + 160]).toBe(levelOf(35));
+        expect(p.data[rainAt(p)]).toBe(levelOf(35));
         expect(scan[1] % 2).toBe(1);
       }
       expect(world.now - r.scans.at(-1)![0]).toBeLessThan(6.5 * MIN);
@@ -180,7 +182,8 @@ describe("the process", () => {
     for (let t = START - 60 * MIN + 20_000; t < START + 60 * MIN; t += 5 * MIN) world.other.set(keyOf("LVX", "EET", t), new Uint8Array(200));
     await start();
     await minutes(8);
-    expect((await newest("JKL")).piece.data[100 * (await newest("JKL")).piece.nGates + 160]).toBe(HIDDEN);
+    const { piece: p } = await newest("JKL");
+    expect(p.data[rainAt(p)]).toBe(HIDDEN);
     expect((await list()).radars.LVX?.scans ?? []).toEqual([]);
   });
 

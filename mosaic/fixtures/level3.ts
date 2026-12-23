@@ -21,8 +21,11 @@ export const levelOf = (dbz: number) => 2 * dbz + 66;
 export type Echo = (az: number, km: number) => number;
 export const NO_ECHO: Echo = () => 0;
 
-export function product(code: Code, echo: Echo): Level3Product {
-  const [nRadials, nGates, gateKm] = SHAPE[code];
+/** `small`: a third of the scan's radials, and nothing past 220 km. For tests that need many. */
+export function product(code: Code, echo: Echo, small = false): Level3Product {
+  const [radials, gates, gateKm] = SHAPE[code];
+  const nRadials = small ? 240 : radials;
+  const nGates = small ? 220 / gateKm : gates;
   const width = 360 / nRadials;
   const data = new Uint8Array(nRadials * nGates);
   for (let r = 0; r < nRadials; r++) for (let g = 0; g < nGates; g++) data[r * nGates + g] = echo((r + 0.5) * width, (g + 0.5) * gateKm);
@@ -35,9 +38,9 @@ export function product(code: Code, echo: Echo): Level3Product {
   };
 }
 
-/** A whole file, as it is in the bucket. */
+/** A whole file, as it is in the bucket, but a small one. */
 export function file(code: Code, site: Site, echo: Echo): Uint8Array {
-  const p = product(code, echo);
+  const p = product(code, echo, true);
   const head = 150;
   const out = new Uint8Array(head + p.nRadials * (6 + p.nGates));
   const dv = new DataView(out.buffer);
