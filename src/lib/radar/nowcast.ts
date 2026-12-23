@@ -43,11 +43,12 @@ function colors(rgba: ArrayLike<number>, n: number): Uint32Array {
  */
 export function echoIntensity(rgba: ArrayLike<number>, w: number, h: number): Float32Array {
   const from = colors(rgba, w * h);
-  return frames.run((stormy) => {
-    const out = new Float32Array(w * h);
-    stormy.echoes(from, out);
-    return out;
+  const out = new Float32Array(w * h);
+  // A piece at a time, small enough to stay in the processor's cache.
+  frames.run((stormy) => {
+    for (let i = 0; i < out.length; i += 16384) stormy.echoes(from.subarray(i, i + 16384), out.subarray(i, i + 16384));
   });
+  return out;
 }
 
 /** Fraction of the grid with any echo. */
