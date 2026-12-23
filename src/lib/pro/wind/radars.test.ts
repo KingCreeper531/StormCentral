@@ -81,18 +81,19 @@ describe("two radars for the wind inside a storm", () => {
   });
 
   it("goes to the next pair when a radar has stopped sending, and says which one if there's none", () => {
-    const at = Date.UTC(2019, 2, 3, 20, 8);
     const pairs = windPairs(BEAUREGARD) as WindPair[];
     expect(pairs.map(names)).toEqual(["KMXX-KEOX", "KMXX-KFFC", "KEOX-KFFC"]);
+    const at = Date.UTC(2019, 2, 3, 20, 5);
+    const from = (ago: number) => at - ago * 60_000;
     const choose = (ago: Record<string, number>) => {
-      const got = choosePair(pairs, (icao) => (icao in ago ? at - ago[icao]! * 60_000 : null), at);
+      const got = choosePair(pairs, at, (icao) => (icao in ago ? from(ago[icao]!) : null));
       return isPair(got) ? names(got) : got;
     };
     expect(choose({ KMXX: 1, KEOX: 4, KFFC: 7 })).toBe("KMXX-KEOX");
     expect(choose({ KMXX: 1, KEOX: 40, KFFC: 7 })).toBe("KMXX-KFFC");
     expect(choose({ KMXX: 41, KEOX: 4, KFFC: 7 })).toBe("KEOX-KFFC");
-    expect(choose({ KMXX: 41, KEOX: 4 })).toMatchObject({ why: "silent", icao: "KMXX", minutes: 41 });
-    expect(choose({ KMXX: 1 })).toMatchObject({ why: "silent", icao: "KEOX", minutes: null });
+    expect(choose({ KMXX: 41, KEOX: 4 })).toMatchObject({ why: "silent", icao: "KMXX", last: from(41) });
+    expect(choose({ KMXX: 1 })).toMatchObject({ why: "silent", icao: "KEOX", last: null });
   });
 
   it("measures the angle between the beams", () => {

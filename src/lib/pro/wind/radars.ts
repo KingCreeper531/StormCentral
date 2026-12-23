@@ -18,8 +18,8 @@ export const MIN_CROSSING_DEG = 30;
 export const FULL_KM = 120;
 /** And this near for the wind across the ground. */
 export const COARSE_KM = 150;
-/** A radar whose newest volume started longer ago than this has stopped sending. */
-export const SILENT_MIN = 15;
+/** A radar without a volume within so many minutes of the echo on screen has stopped sending: a storm changes too much in more. */
+export const SILENT_MIN = 10;
 
 export interface WindRadar extends LatLon {
   icao: string;
@@ -42,8 +42,8 @@ export type NoWind =
   | { why: "far"; radars: [WindRadar, WindRadar] }
   /** Two are near enough, but look along the same line. */
   | { why: "opposite" | "same-side"; radars: [WindRadar, WindRadar] }
-  /** One of them hasn't sent anything for `minutes` (null: nothing at all lately). */
-  | { why: "silent"; radars: [WindRadar, WindRadar]; icao: string; minutes: number | null }
+  /** One of them has nothing from around that time: the nearest it has is from `last`, epoch ms (null: nothing at all lately). */
+  | { why: "silent"; radars: [WindRadar, WindRadar]; icao: string; last: number | null }
   /** Not enough echo there that both radars see. */
   | { why: "little-echo"; radars: [WindRadar, WindRadar] }
   /** The storm's motion isn't known: the two radars look at different minutes, so it's needed to put them together. */
@@ -70,21 +70,18 @@ export function windPairs(p: LatLon, sites: readonly (LatLon & { icao: string })
 }
 
 /**
- * The best pair whose radars both have a volume around `at`; or why there's
- * none. `newest` gives the start of a radar's newest volume up to then (epoch
- * ms), or null when there's none.
+ * The best pair whose radars both have a volume near enough in time; or why
+ * there's none. `at` is when the echo on screen was scanned, and `nearest`
+ * when a radar's volume nearest to that was, or null when it has none lately
+ * (epoch ms).
  */
-export function choosePair(pairs: readonly WindPair[], newest: (icao: string) => number | null, at: number): WindPair | NoWind {
-  const age = (r: WindRadar) => {
-    const time = newest(r.icao);
-    return time == null ? Infinity : Math.max(0, (at - time) / 60_000);
-  };
-  const ready = pairs.find((p) => p.radars.every((r) => age(r) <= SILENT_MIN));
+export function choosePair(pairs: readonly WindPair[], at: number, nearest: (icao: string) => number | null): WindPair | NoWind {
+  const minutes = (r: WindRadar) => Math.abs((nearest(r.icao) ?? Infinity) - at) / 60_000;
+  const ready = pairs.find((p) => p.radars.every((r) => minutes(r) <= SILENT_MIN));
   if (ready) return ready;
-  const best = pairs[0]!;
-  const silent = age(best.radars[0]) > age(best.radars[1]) ? best.radars[0] : best.radars[1];
-  const minutes = age(silent);
-  return { why: "silent", radars: best.radars, icao: silent.icao, minutes: Number.isFinite(minutes) ? Math.round(minutes) : null };
+  const { radars } = pairs[0]!;
+  const silent = minutes(radars[0]) > minutes(radars[1]) ? radars[0] : radars[1];
+  return { why: "silent", radars, icao: silent.icao, last: nearest(silent.icao) };
 }
 
 export const isPair = (x: WindPair | NoWind): x is WindPair => !("why" in x);

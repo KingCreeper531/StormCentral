@@ -13,6 +13,7 @@ import type { LatLon } from "@/lib/geo";
 import { TOUR, type TourStep } from "@/lib/pro/guide";
 import { isSatellite, PRO_PRODUCTS, shownProduct } from "@/lib/pro/products";
 import { meanCellMotion, motionFromText, resolveSrvMotion, stormMotion } from "@/lib/pro/storm-tools";
+import { asStormMotion } from "@/lib/pro/wind/motion";
 import { connectProLink, openPopout, PANEL_KEY, workspaceId, type PopoutKey, type ProLink, type ToolPoints } from "@/lib/pro/link";
 import { loopLength } from "@/lib/pro/loop-length";
 import { createProSync, setTimeline, syncTime, type SyncState } from "@/lib/pro/sync";
@@ -154,7 +155,8 @@ export function ProfessionalWorkspace({
   const now = archiveAt ?? liveNow;
   // Storm-relative velocity panels, and layers that need the storm's motion, default to the cells' mean motion.
   const moving = panes.some((p) => (layers.has(p.id) ? /\bstorm_wind\b|_before\b/.test(layers.get(p.id)!.code) : p.product === "vol-srv"));
-  const cellsQ = useStormCells((moving || panes.some((p) => p.cells)) && archiveAt == null);
+  const windInside = useProStore((s) => s.tool === "volume" && s.volume3d.wind);
+  const cellsQ = useStormCells((moving || windInside || panes.some((p) => p.cells)) && archiveAt == null);
   const cells = useMemo(() => cellsQ.data?.cells ?? [], [cellsQ.data]);
   const timeZone = useForecast().data?.timezone;
 
@@ -438,6 +440,9 @@ export function ProfessionalWorkspace({
   const srvKey = srvFound ? `${Math.round(srvFound.towardDeg) % 360}|${Math.round(srvFound.speedKt)}|${srvFound.source}` : "";
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const srv = useMemo(() => srvFound, [srvKey]);
+  // The same for the wind inside a storm (the 3D view), where one that was drawn counts first.
+  const markedMotion = useMemo(() => asStormMotion(motion && { towardDeg: motion.headingDeg, speedKt: motion.speedKt }), [motion]);
+  const knownMotion = useMemo(() => asStormMotion(srv), [srv]);
   const arrivalPoints = useMemo(() => [{ lat: home.lat, lon: home.lon, name: home.name }, ...places.map((p) => ({ lat: p.lat, lon: p.lon, name: p.name })), ...toaPoints], [home, places, toaPoints]);
   const activeAlert = selectedAlert ? alerts.find((a) => a.id === selectedAlert) : undefined;
 
@@ -519,7 +524,7 @@ export function ProfessionalWorkspace({
           {xsect?.b ? <CrossSectionPanel a={xsect.a} b={xsect.b} /> : <p className="p-3 text-[12px] text-ink-2">{t(xsect ? "Now click the end point (A′)." : "Click the start point (A) on any panel.")}</p>}
         </>
       );
-    if (tool === "volume") return <VolumePanel point={volumeAt} site={site} until={archiveAt} onPoint={setVolumeAt} />;
+    if (tool === "volume") return <VolumePanel point={volumeAt} site={site} until={archiveAt} marked={markedMotion} known={knownMotion} onPoint={setVolumeAt} />;
     if (tool === "warngen") return archiveAt != null ? <p className="p-3 text-[12px] text-ink-2">{t("WarnGen works on live radar only.")}</p> : <WarnGenPanel timeZone={timeZone} />;
     if (tool === "vector" || tool === "toa")
       return (

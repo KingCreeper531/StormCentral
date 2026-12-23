@@ -1,15 +1,19 @@
 /**
  * How a storm moves, from its own echo: the lowest tilt of one radar now and
- * some ten minutes earlier, laid over each other until the storm fits best.
+ * a few minutes earlier, laid over each other until the storm fits best.
  *
  * The two radars look at different minutes, so without the storm's motion
  * their winds can't be put together (solve.ts). Storm cells and warnings give
- * one too, but not in the past, and often for another storm. On four tornadic
- * storms this came within 6 m/s of their rotation's motion; the wind hardly
- * gets worse with one that's 10 m/s off.
+ * one too, but not in the past, and often for another storm.
+ *
+ * Widespread rain can fit in a wrong place too, more often the longer the two
+ * are apart: one radar with ten minutes between them was wrong in one of five
+ * places on eleven days. So the volume just before is taken, and both radars
+ * have to find the same motion on their own (`agreed`).
  */
 import type { LatLon } from "@/lib/geo";
 import { azimuthIndex, slantRange, type Sweep } from "../nexrad/sweep";
+import { MS_TO_KT } from "../surface-look";
 import { focusFromRadar } from "../volume3d";
 
 export interface StormMotion {
@@ -102,4 +106,21 @@ export function motionFromEcho(now: Sweep, before: Sweep, spot: LatLon): StormMo
   const [wasX, wasY] = [(di - most + between(1, di)) * STEP, (dj - most + between(tries, dj)) * STEP];
   const seconds = (a.time - b.time) / 1000;
   return { east: (-wasX * 1000) / seconds, north: (-wasY * 1000) / seconds };
+}
+
+/** Two radars' motions of one storm have to be this near each other (m/s). The wind hardly gets worse with one that's 10 m/s off. */
+const AGREE = 10;
+
+/** The motion that two radars found on their own, or null when they don't find the same. */
+export function agreed(a: StormMotion | null, b: StormMotion | null): StormMotion | null {
+  if (!a || !b || Math.hypot(a.east - b.east, a.north - b.north) > AGREE) return null;
+  return { east: (a.east + b.east) / 2, north: (a.north + b.north) / 2 };
+}
+
+/** A motion as the storm tools give it (degrees toward, knots) in m/s to the east and north. */
+export function asStormMotion(m: { towardDeg: number; speedKt: number } | null): StormMotion | null {
+  if (!m) return null;
+  const a = (m.towardDeg * Math.PI) / 180;
+  const speed = m.speedKt / MS_TO_KT;
+  return { east: speed * Math.sin(a), north: speed * Math.cos(a) };
 }

@@ -4,7 +4,7 @@ import { same } from "@/lib/stormy/kernels/reference/sweeps";
 import { useEngine as run } from "@/lib/stormy/runtime";
 import { polarSweep, xyOf } from "../nexrad/test-sweeps";
 import { scanStorm, windAt, type Scan } from "./made-storm";
-import { motionFromEcho } from "./motion";
+import { agreed, motionFromEcho } from "./motion";
 import { ACROSS, HALF_KM, LEVELS, measuredWinds, NODES, RISE_KM, seenBy, seenByBoth, solveWind, STEP_KM, together, type Wind, type WindFrame } from "./solve";
 import { rotationOf, stormWind, windShells, type WindRequest } from "./storm-wind";
 
@@ -180,5 +180,12 @@ describe("a storm's motion from its echo", () => {
     expect(motionFromEcho(storm(0, 0, later), storm(-60, -50, later - 600_000), spot)).toBeNull();
     expect(motionFromEcho(storm(80, 80, later), storm(0, 0, later - 600_000), spot)).toBeNull();
     expect(motionFromEcho(storm(0, 0, later), storm(0, 0, later - 60_000), spot)).toBeNull();
+  });
+
+  it("only counts when both radars find the same", () => {
+    expect(agreed({ east: 20, north: 10 }, { east: 24, north: 8 })).toEqual({ east: 22, north: 9 });
+    // Widespread rain on December 23, 2026: one radar's echo fitted in a wrong place.
+    expect(agreed({ east: 15.1, north: -8.3 }, { east: 11.9, north: 19.8 })).toBeNull();
+    expect(agreed({ east: 20, north: 10 }, null)).toBeNull();
   });
 });
