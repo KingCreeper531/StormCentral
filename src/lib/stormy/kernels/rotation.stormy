@@ -1,0 +1,268 @@
+# Rotation in the wind: the steps behind NROT. nrot.ts explains the method.
+
+# How many gates of a radial there are up to its last one with data.
+fn reach(row: [f32 mps?]) -> i32 {
+  var n = row.length
+  while n > 0 {
+    if row[n - 1] is not missing { stop }
+    n -= 1
+  }
+  return n
+}
+
+# ── The median of 3 radials by 3 gates ──
+#
+# The nine winds are put in order with the empty gates last, as if theirs were
+# endless. The median is the mean of the middle two of those with data, which
+# are one and the same when their number is odd.
+
+fn or_last(x: f64 mps?) -> f32 mps { return f32(x else infinity as mps) }
+fn low(a: f32 mps, b: f32 mps) -> f32 mps { return if a < b { a } else { b } }
+fn high(a: f32 mps, b: f32 mps) -> f32 mps { return if a < b { b } else { a } }
+fn in_order(a: f32 mps, b: f32 mps, c: f32 mps) -> (f32 mps, f32 mps, f32 mps) {
+  let x = low(a, b)
+  let y = low(high(a, b), c)
+  return low(x, y), high(x, y), high(high(a, b), c)
+}
+# The one with `k` others below it, from the lowest five.
+fn pick(k: i32, a: f32 mps, b: f32 mps, c: f32 mps, d: f32 mps, e: f32 mps) -> f32 mps {
+  return if k == 0 { a } else if k == 1 { b } else if k == 2 { c } else if k == 3 { d } else { e }
+}
+
+# One radial. Each three gates side by side are put in order once, for the
+# three medians they're in. Their place is one further, so that the ends have
+# an empty neighbor too.
+fn smooth(before: [f32 mps?], here: [f32 mps?], after: [f32 mps?], out lows: [f32 mps], out mids: [f32 mps], out highs: [f32 mps], out many: [i32], out to: [f32 mps?]) {
+  let n = here.length
+  let end = reach(here)
+  fill(to[end..n], missing)
+  each g in 0..min(end + 1, n) {
+    let x, y, z = in_order(or_last(before[g]), or_last(here[g]), or_last(after[g]))
+    lows[g + 1] = x
+    mids[g + 1] = y
+    highs[g + 1] = z
+    many[g + 1] = (if before[g] is missing { 0 } else { 1 }) + (if here[g] is missing { 0 } else { 1 }) + (if after[g] is missing { 0 } else { 1 })
+  }
+  each g in 0..end {
+    if here[g] is missing {
+      to[g] = missing
+      skip
+    }
+    let a, l1, l2 = in_order(lows[g], lows[g + 1], lows[g + 2])
+    let m0, m1, m2 = in_order(mids[g], mids[g + 1], mids[g + 2])
+    let h0 = low(low(highs[g], highs[g + 1]), highs[g + 2])
+    # The lowest is `a`, and the next four are among these five.
+    let b = low(l1, m0)
+    let p, q, r = in_order(high(l1, m0), l2, m1)
+    let c = low(p, h0)
+    let s = high(p, h0)
+    let d = low(q, s)
+    let e = low(high(q, s), r)
+    let count = many[g] + many[g + 1] + many[g + 2]
+    to[g] = (pick((count - 1) >> 1, a, b, c, d, e) + pick(count >> 1, a, b, c, d, e)) / 2
+  }
+}
+
+# The median of every radial. `wide` is how many places one takes in `to`.
+fn medians(v: sweep[f32 mps?], wide: i32, out to: [f32 mps?]) {
+  let n = v.gates
+  let nothing = new f32 mps?[n]
+  let lows = new f32 mps[n + 2]
+  let mids = new f32 mps[n + 2]
+  let highs = new f32 mps[n + 2]
+  let many = new i32[n + 2]
+  fill(lows, infinity as mps)
+  fill(mids, infinity as mps)
+  fill(highs, infinity as mps)
+  for r in 0..v.radials {
+    let before = v[v.prev[r]] else nothing
+    let after = v[v.next[r]] else nothing
+    smooth(before, v[r], after, lows, mids, highs, many, to[r * wide..r * wide + n])
+  }
+}
+
+# Each gate's median of itself and its neighbors, those with data. Empty gates
+# stay empty.
+export fn median(v: sweep[f32 mps?], out to: [f32 mps?]) { medians(v, v.gates, to) }
+
+# ── Azimuthal shear ──
+#
+# A plane u = a + b s + c d is fitted to the winds of the patch around each
+# gate, by least squares: s is how far a gate is across the beam, d how far
+# along it. b is the shear. The fit needs only sums over the patch, and with
+# running totals along the radial each of them is one subtraction.
+
+# The radials of the patch, from its first to its last. It ends early at a gap.
+# `off` is how far each is turned from the middle one, in radians: times the
+# range that's the distance across the beam.
+fn patch(u: sweep[f32 mps?], azimuth: [f64 deg], r: i32, half: i32, out near: [i32], out off: [f64]) -> (i32, i32) {
+  var first = half
+  var last = half
+  near[half] = r
+  for k in 0..half {
+    if first == half - k {
+      if let q = u.prev[near[first]] {
+        first -= 1
+        near[first] = q
+      }
+    }
+    if last == half + k {
+      if let q = u.next[near[last]] {
+        last += 1
+        near[last] = q
+      }
+    }
+  }
+  for k in first..=last {
+    let turn = azimuth[near[k]] - azimuth[r]
+    # The short way around, so that it's right across north.
+    off[k] = ((turn + 540 deg) % 360 deg - 180 deg) to rad as number
+  }
+  return first, last
+}
+
+# The shear along one radial. `u` has `half` more gates than there are, all
+# empty, so that no patch reaches past its end. Each list of totals holds at
+# place g + half + 1 what the gates up to g add up to. Those of the first three
+# are over 1, g and g^2, those of the others over what they're named after.
+fn slopes(u: sweep[f32 mps?], r: i32, near: [i32], off: [f64], first: i32, last: i32, range: [f64 km], width: f64, gate: f64 km, half: i32, out n_to: [f64], out g_to: [f64], out gg_to: [f64], out s_to: [f64 km], out gs_to: [f64 km], out ss_to: [f64 km^2], out u_to: [f64 mps], out gu_to: [f64 mps], out su_to: [f64 km*mps], out to: [f32 1/s?]) {
+  let here = u[r]
+  let end = reach(here)
+  let ahead = half + 1
+
+  each g in 0..end + half {
+    var n = 0.0
+    var turn = 0.0
+    var turn2 = 0.0
+    var wind = 0 mps
+    var turn_wind = 0 mps
+    for k in first..=last {
+      let x = u[near[k], g] else skip
+      n += 1
+      turn += off[k]
+      turn2 += off[k] * off[k]
+      wind += x
+      turn_wind += off[k] * x
+    }
+    let far = range[g]
+    n_to[g + ahead] = n
+    g_to[g + ahead] = g * n
+    gg_to[g + ahead] = g * g * n
+    s_to[g + ahead] = far * turn
+    gs_to[g + ahead] = far * g * turn
+    ss_to[g + ahead] = far * far * turn2
+    u_to[g + ahead] = wind
+    gu_to[g + ahead] = g * wind
+    su_to[g + ahead] = far * turn_wind
+  }
+  for i in ahead..end + half + ahead {
+    n_to[i] += n_to[i - 1]
+    g_to[i] += g_to[i - 1]
+    gg_to[i] += gg_to[i - 1]
+    s_to[i] += s_to[i - 1]
+    gs_to[i] += gs_to[i - 1]
+    ss_to[i] += ss_to[i - 1]
+    u_to[i] += u_to[i - 1]
+    gu_to[i] += gu_to[i - 1]
+    su_to[i] += su_to[i - 1]
+  }
+
+  let rows = 2 * half + 1
+  # What s^2 averages in a full patch, for a width and a range of 1.
+  let spread = half * (half + 1) / 3
+  fill(to, missing)
+  each g in 0..end {
+    if here[g] is missing { skip }
+    var slope: f64 mps/km? = missing
+    let b = g + rows
+    let n = n_to[b] - n_to[g]
+    let s = s_to[b] - s_to[g]
+    let ss = ss_to[b] - ss_to[g]
+    # At least half the patch, and wide enough across the beam.
+    let across = range[g] * width
+    if n >= rows * rows / 2 and ss - s * s / n >= 0.25 * n * spread * (across * across) {
+      let gs = g_to[b] - g_to[g]
+      let d = gate * (gs - g * n)
+      let dd = gate * gate * (gg_to[b] - gg_to[g] - 2 * g * gs + g * g * n)
+      let sd = gate * (gs_to[b] - gs_to[g] - g * s)
+      let u = u_to[b] - u_to[g]
+      let su = su_to[b] - su_to[g]
+      let du = gate * (gu_to[b] - gu_to[g] - g * u)
+      # Cramer's rule for b in [n s d; s ss sd; d sd dd] [a b c] = [u su du].
+      let all = n * (ss * dd - sd * sd) - s * (s * dd - sd * d) + d * (s * sd - ss * d)
+      if abs(all) > 1e-9 * n * ss * max(dd, 1e-9 km^2) {
+        let part = n * (su * dd - sd * du) - u * (s * dd - sd * d) + d * (s * du - su * d)
+        slope = part / all
+      }
+    }
+    if slope is missing {
+      # Too many gaps for a plane: the nearest gate with data on each side.
+      var before: f64 mps? = missing
+      var after: f64 mps? = missing
+      var from = 0.0
+      var till = 0.0
+      for k in first..half {
+        let x = u[near[k], g] else skip
+        before = x
+        from = off[k]
+      }
+      for k in 0..last - half {
+        let x = u[near[last - k], g] else skip
+        after = x
+        till = off[last - k]
+      }
+      let a = before else skip
+      let z = after else skip
+      slope = (z - a) / (range[g] * (till - from))
+    }
+    let known = slope else skip
+    to[g] = known to 1/s
+  }
+}
+
+# Each gate's azimuthal shear, times what a shear of 1/s is worth there.
+fn all_slopes(u: sweep[f32 mps?], azimuth: [f64 deg], width: [f32 deg], first_gate: f64 km, gate: f64 km, half: i32, worth: [f64 s?], out to: [f32?]) {
+  let gates = u.gates - half
+  let range = new f64 km[u.gates]
+  each g in 0..u.gates { range[g] = max(gate / 2, first_gate + g * gate) }
+  let near = new i32[2 * half + 1]
+  let off = new f64[2 * half + 1]
+  let size = u.gates + half + 1
+  let n = new f64[size]
+  let g = new f64[size]
+  let gg = new f64[size]
+  let s = new f64 km[size]
+  let gs = new f64 km[size]
+  let ss = new f64 km^2[size]
+  let w = new f64 mps[size]
+  let gw = new f64 mps[size]
+  let sw = new f64 km*mps[size]
+  let row = new f32 1/s?[gates]
+  for r in 0..u.radials {
+    let first, last = patch(u, azimuth, r, half, near, off)
+    slopes(u, r, near, off, first, last, range, width[r] to rad as number, gate, half, n, g, gg, s, gs, ss, w, gw, sw, row)
+    let mine = to[r * gates..(r + 1) * gates]
+    each i in 0..gates {
+      mine[i] = missing
+      let x = row[i] else skip
+      let k = worth[i] else skip
+      mine[i] = x * k
+    }
+  }
+}
+
+# Each gate's azimuthal shear in 1/s, times what a shear of 1/s is `worth` there.
+export fn shear(u: sweep[f32 mps?], azimuth: [f64 deg], width: [f32 deg], first_gate: f64 km, gate: f64 km, half: i32, worth: [f64 s?], out to: [f32?]) {
+  let wide = u.gates + half
+  let room = new f32 mps?[u.radials * wide]
+  for r in 0..u.radials { copy(room[r * wide..r * wide + u.gates], u[r]) }
+  all_slopes(sweep(room, u.radials, wide, u.next, u.prev), azimuth, width, first_gate, gate, half, worth, to)
+}
+
+# The same for a wind that goes through the median first.
+export fn nrot(v: sweep[f32 mps?], azimuth: [f64 deg], width: [f32 deg], first_gate: f64 km, gate: f64 km, half: i32, worth: [f64 s?], out to: [f32?]) {
+  let wide = v.gates + half
+  let calm = new f32 mps?[v.radials * wide]
+  medians(v, wide, calm)
+  all_slopes(sweep(calm, v.radials, wide, v.next, v.prev), azimuth, width, first_gate, gate, half, worth, to)
+}
