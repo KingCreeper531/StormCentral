@@ -167,6 +167,16 @@ describe("what fits where", () => {
     expect(l.free.h).toBeGreaterThan(420);
   });
 
+  it("keeps the map and its credit where they are when a sign comes", () => {
+    for (const wh of [[1920, 1080], [1920, 1200], [1080, 1920]] as const) {
+      const [live, held] = [draw({ sign: "live" }, wh), draw({ sign: "held" }, wh)];
+      expect(held.free, String(wh)).toEqual(live.free);
+      expect(held.parts.find((p) => p.part === "credit")).toEqual(live.parts.find((p) => p.part === "credit"));
+      const sign = held.parts.find((p) => p.part === "sign")!.box;
+      expect(live.taken.some((r) => r.x <= sign.x && r.x + r.w >= sign.x + sign.w && r.y <= sign.y && r.y + r.h >= sign.y + sign.h)).toBe(true);
+    }
+  });
+
   it("moves the box to the top and frees the map under it", () => {
     const l = draw({}, [1920, 1080], "top");
     const box = l.parts.find((p) => p.part === "warning")!.box;

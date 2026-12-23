@@ -665,6 +665,9 @@ function strip(pen: Pen, cells: Cell[], y: number, st: StripStyle, full: number 
 const TAB = 64;
 const CARD_W = 436;
 
+/** As wide as the signs "PICTURE HELD" and "PAUSED radar 5:35 PM" are. */
+const SIGN_ROOM = 620;
+
 /** The white sign: REPLAY and its date, PAUSED and the radar's time. */
 function signTab(pen: Pen, m: AirModel, y: number, edge: boolean): number {
   const s = m.sign!;
@@ -780,21 +783,21 @@ function wide(m: AirModel, W: number, H: number, measure: Measure, side: "bottom
   let boxTop = stripY;
   let boxW = 0;
   let hang = 0;
+  /** Where the map's credit stands over a box as wide as the picture. */
+  let creditFoot = stripY;
   if (m.lead) {
     const b = slab(measure, m.lead, card ? Math.min(BESIDE, W - CARD_W) : null, side === "top" ? 28 : 0);
     const y = side === "top" ? 0 : stripY - b.h;
-    if (m.sign) {
-      const ty = side === "top" ? b.h : y - TAB;
-      const tw = signTab(pen, m, ty, !m.dark);
-      taken.push({ x: 0, y: ty, w: tw, h: TAB });
-      if (side === "top") hang = b.h + TAB;
-      else boxTop = ty;
-    }
+    // The sign's place is kept while there's none, so the map doesn't move when it comes, and nothing lies there.
+    const ty = side === "top" ? b.h : y - TAB;
+    const tw = m.sign ? signTab(pen, m, ty, !m.dark) : SIGN_ROOM;
+    taken.push({ x: 0, y: ty, w: tw, h: TAB });
+    if (side === "top") hang = b.h + TAB;
+    else boxTop = ty;
+    creditFoot = tw > W / 2 ? ty : y;
     pen.group(`warning ${m.lead.id} ${side}`, () => pen.add(b.pen, 0, y));
     taken.push({ x: 0, y, w: b.w, h: b.h });
     boxW = b.w;
-    if (side === "top") hang = Math.max(hang, b.h);
-    else boxTop = Math.min(boxTop, y);
   } else {
     let y = stripY;
     if (lifted) {
@@ -827,7 +830,7 @@ function wide(m: AirModel, W: number, H: number, measure: Measure, side: "bottom
   const small: Style = { size: 21, weight: 540 };
   const room = W - widest(pen, pen.wrap(m.credit, 900, small, 3), small) - 48;
   const foot = cardBox ? cardBox.y : stripW > room ? stripY : H - 4;
-  const top = m.lead && side === "bottom" && boxW > room ? boxTop - 10 : foot - 10;
+  const top = m.lead && side === "bottom" && boxW > room ? creditFoot - 10 : foot - 10;
   credit(pen, m, { right: W - 24 }, top, 900, small);
   return { W, H, shapes: pen.shapes, parts: pen.parts, taken, free: { x: 72, y: hang + 56, w: W - 144, h: Math.max(0, boxTop - hang - 56 - 12) } };
 }
