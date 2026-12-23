@@ -28,6 +28,7 @@ export const RADAR: Record<string, string> = {
   "Blends pixels when zoomed in for a cleaner picture. Velocity and dual-pol stay sharp.":
     "Mezcla los píxeles al acercar el mapa para una imagen más limpia. La velocidad y la polarización dual se mantienen nítidas.",
   "Smooth cross-fade": "Transición suave",
+  "Off while 3D terrain is on.": "No funciona con el relieve en 3D.",
   "Future radar (next hour)": "Radar futuro (próxima hora)",
   "An extrapolation: storms keep moving the way they are, but don't grow, weaken or form.":
     "Una extrapolación: las tormentas siguen moviéndose como lo hacen ahora, pero no crecen, no se debilitan ni se forman nuevas.",
