@@ -1,7 +1,7 @@
 import type { Translator } from "../i18n/core";
 import type { SweepImageData } from "../pro/nexrad/sweep-layer";
 import { clockIn } from "../weather/view";
-import { nowcastLabel } from "./nowcast";
+import { nowcastLabel } from "./nowcast-view";
 
 /**
  * Radar frame descriptors. A frame is one immutable raster tile pyramid for a

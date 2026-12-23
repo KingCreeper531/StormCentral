@@ -32,6 +32,11 @@ describe("feeds shown past their lifetime", () => {
     expect(found).toEqual(ALLOWED);
   });
 
+  it("are the only ones a browser may show past it too", () => {
+    const old = ROUTES.filter((route) => /stale/.test(cachedJsonResponse(ask(route), { a: 1 }, 600).headers.get("Cache-Control")!));
+    expect(old.sort()).toEqual(Object.keys(ALLOWED).sort());
+  });
+
   it("carry Cloudflare's header beside the one everyone else reads, with a 304 too", () => {
     const first = cachedJsonResponse(ask("/api/news?x=1"), { a: 1 }, 600);
     const again = cachedJsonResponse(ask("/api/news", { "If-None-Match": first.headers.get("ETag")! }), { a: 1 }, 600);
@@ -43,11 +48,11 @@ describe("feeds shown past their lifetime", () => {
     }
   });
 
-  it("leave a feed for danger, a new feed and any other address as they were", () => {
+  it("leave a feed for danger, a new feed and any other address out, in a browser as well", () => {
     for (const address of ["/api/alerts", "/api/hazards", "/api/storm-cells", "/api/storm-eta", "/api/lightning", "/api/something-new", "/api/news/", "/api/%6eews"]) {
       const res = cachedJsonResponse(ask(address), { a: 1 }, 120);
       expect(res.headers.get(EDGE_HEADER)).toBeNull();
-      expect(res.headers.get("Cache-Control")).toBe("public, max-age=60, s-maxage=120, stale-while-revalidate=240");
+      expect(res.headers.get("Cache-Control")).toBe("public, max-age=60, s-maxage=120");
     }
   });
 

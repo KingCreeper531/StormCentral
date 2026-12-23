@@ -1,5 +1,5 @@
 /**
- * What Cloudflare may do with an answer once its lifetime is over.
+ * What Cloudflare and browsers may do with an answer once its lifetime is over.
  *
  * Every feed says how long it may be kept (`s-maxage`, respond.ts). When that time is up, Cloudflare makes the next
  * visitor wait while it asks this server again. For the feeds below it hands that visitor the copy it has and
@@ -7,8 +7,8 @@
  * past its lifetime.
  *
  * Before adding one, add up both ages: this server's own copy (feeds/cache.ts) and Cloudflare's. A browser may
- * already reuse a feed until it is a minute and two lifetimes old, so one more lifetime here (space weather) makes
- * nothing older than it could be.
+ * reuse one of these until it is a minute and two lifetimes old (`browserMayShowOld`), so one more lifetime here
+ * (space weather) makes nothing older than it could be.
  *
  * Left out on purpose:
  *  - anything someone in danger could act on: alerts, hazards, storm cells and arrival times, lightning, storm
@@ -28,6 +28,17 @@ const MAY_BE_SHOWN_OLD: Readonly<Record<string, number>> = {
   // A place's normals and records by day of the year. This server keeps them for a week as well.
   "/api/climate": 7 * 86_400,
 };
+
+/** What may be kept this long (seconds) no longer changes: the past, an address, a text already sent out. */
+const SETTLED_SEC = 3_600;
+
+/**
+ * Whether a browser may show its copy past its lifetime while it asks again: the feeds above, and what is settled.
+ * A page that polls gets the answer to its last question that way, not to this one: storm cells and lightning would
+ * reach the map one refresh late, and so would warnings where the browser can't read the NWS itself and asks here
+ * (feeds/browser.ts).
+ */
+export const browserMayShowOld = (path: string, maxAgeSec: number) => path in MAY_BE_SHOWN_OLD || maxAgeSec >= SETTLED_SEC;
 
 /** Only Cloudflare reads this header, instead of Cache-Control, and it doesn't pass it on. */
 export const EDGE_HEADER = "Cloudflare-CDN-Cache-Control";
