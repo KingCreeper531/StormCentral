@@ -23,6 +23,11 @@ export function LayerList({ pane, panes, shown, onPane }: { pane: string; panes:
   const [sharing, setSharing] = useState<string | null>(null);
   const [said, setSaid] = useState<{ text: string; undo?: () => Saved } | null>(null);
   const undoButton = useRef<HTMLButtonElement>(null);
+  const box = useRef<HTMLDivElement>(null);
+  // Back from a layer, whose buttons are gone: the keyboard goes on at the one that the map shows, else at the first button.
+  useEffect(() => {
+    if (document.activeElement === document.body) (box.current?.querySelector<HTMLElement>("[aria-pressed=true]") ?? box.current?.querySelector("button"))?.focus({ preventScroll: true });
+  }, []);
   const undo = said?.undo;
   // The button that deleted it is gone: the way back gets the focus.
   useEffect(() => {
@@ -81,7 +86,7 @@ export function LayerList({ pane, panes, shown, onPane }: { pane: string; panes:
     );
   };
   return (
-    <div className="space-y-4 p-3">
+    <div ref={box} className="space-y-4 p-3">
       <div className="space-y-2.5">
         <p className="text-[12px] leading-snug text-ink-2">{t("A layer of your own colors the places on the radar that you're looking for. Start with a ready-made one, or from nothing.")}</p>
         <Button size="sm" variant="primary" onClick={() => newLayer(pane, t)}>
