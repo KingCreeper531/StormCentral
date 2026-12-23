@@ -61,10 +61,9 @@ function writePersisted(key: string, entry: Entry<unknown>) {
   }
 }
 
-/** Whether `cached` just gave an older copy for this key and the next one is on its way: worth asking again in a moment. Not once a refresh has failed. */
+/** Whether `cached` just gave an older copy for this key and the next one is on its way: worth asking again in a moment. */
 export function refreshing(key: string): boolean {
-  const entry = store.peek(key);
-  return inflight.has(key) && entry !== undefined && entry.retryAt === undefined;
+  return inflight.has(key) && store.has(key);
 }
 
 export async function cached<T>(key: string, ttlMs: number, load: () => Promise<T>, opts: CacheOptions = {}): Promise<T> {

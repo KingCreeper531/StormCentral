@@ -38,15 +38,29 @@ let asked: URL[] = [];
 /** Answers each source after its own wait; anything not listed is down. */
 function upstream(reply: (u: URL) => unknown, waitMs: (u: URL) => number = () => 0) {
   asked = [];
-  setUpstreamTransport(async (url) => {
+  setUpstreamTransport(async (url, { timeoutMs }) => {
     const u = new URL(url);
     asked.push(u);
-    await new Promise((r) => setTimeout(r, waitMs(u)));
+    await new Promise((r) => setTimeout(r, Math.min(waitMs(u), timeoutMs)));
+    if (waitMs(u) > timeoutMs) throw Object.assign(new Error("timed out"), { name: "TimeoutError" });
     const out = reply(u);
     if (out === undefined) throw new HttpError("down", 404);
+    if (out instanceof Error) throw out;
     return out;
   });
 }
+const isNew = (u: URL) => u.host === "api.waterdata.usgs.gov";
+const cdnSeconds = (at: URLSearchParams, d: unknown) => (typeof riversFeed.maxAge === "number" ? riversFeed.maxAge : riversFeed.maxAge(at, d));
+/** Minutes since the newest reading of the first gauge. */
+const readingAge = (r: Awaited<ReturnType<typeof riversFeed.load>>) => (Date.now() - Date.parse(r.sites[0]!.discharge!.latestTime)) / 60_000;
+/** USGS up to date at every moment of the clock, with these gauges. */
+const upToDate = (u: URL, sites = ["06803500"]) => {
+  const now = Date.now();
+  if (isLegacy(u)) return { value: { timeSeries: legacy.value.timeSeries.map((s) => ({ ...s, values: [{ value: [{ dateTime: iso(now - 60_000), value: "321" }] }] })) } };
+  if (collection(u) === "monitoring-locations") return answer(sites.map((s) => ({ type: "Feature", id: `USGS-${s}`, properties: { monitoring_location_name: "SALT CREEK" } })));
+  if (collection(u) === "continuous") return answer(sites.flatMap((s) => Array.from({ length: 192 }, (_, i) => reading(s, "00060", now - i * 15 * 60_000, "200"))));
+  return answer(sites.map((s) => reading(s, "00060", now, "200")));
+};
 
 let place = 0;
 /** A place of its own per test: the cache is shared by the whole process. */
@@ -149,22 +163,107 @@ describe("riversFeed", () => {
 
   it("gives the older copy at once for up to half an hour, and says the next one is coming", async () => {
     const at = somewhere();
-    const age = (d: unknown) => (typeof riversFeed.maxAge === "number" ? riversFeed.maxAge : riversFeed.maxAge(at, d));
     upstream((u) => working(u), () => 1_000);
     const [first] = await timed(riversFeed.load(at));
     expect(first.refreshing).toBeUndefined();
-    expect(age(first)).toBe(600);
+    expect(cdnSeconds(at, first)).toBe(600);
     vi.advanceTimersByTime(15 * 60_000);
     const [old, ms] = await timed(riversFeed.load(at));
     expect(ms).toBe(0);
     expect(old).toEqual({ ...first, refreshing: true });
     // Nobody may keep the older copy: the next one is there in a moment.
-    expect(age(old)).toBe(0);
+    expect(cdnSeconds(at, old)).toBe(0);
     await vi.advanceTimersByTimeAsync(10_000);
     const [next] = await timed(riversFeed.load(at));
     expect(next.refreshing).toBeUndefined();
     // Readings from over half an hour ago aren't shown as the river now.
     vi.advanceTimersByTime(31 * 60_000);
     expect((await timed(riversFeed.load(at)))[1]).toBeGreaterThan(500);
+  });
+
+  it("hands out the new readings as soon as USGS works again after a failed refresh", async () => {
+    const at = somewhere();
+    let up = true;
+    upstream((u) => (up ? upToDate(u) : undefined), () => 500);
+    await timed(riversFeed.load(at));
+    vi.advanceTimersByTime(10 * 60_000);
+    up = false;
+    await timed(riversFeed.load(at));
+    await vi.advanceTimersByTimeAsync(5_000);
+    const [failed] = await timed(riversFeed.load(at));
+    expect([failed.refreshing, cdnSeconds(at, failed)]).toEqual([undefined, 600]);
+    up = true;
+    await vi.advanceTimersByTimeAsync(10 * 60_000);
+    // This copy is over 20 minutes old: nobody may keep it, and the page asks again in a moment.
+    const [old] = await timed(riversFeed.load(at));
+    expect([old.refreshing, cdnSeconds(at, old)]).toEqual([true, 0]);
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(readingAge((await timed(riversFeed.load(at)))[0])).toBeLessThan(1);
+  });
+
+  it("asks for one thing per refresh, as the old service did: which gauges are near is known for an hour", async () => {
+    const at = somewhere();
+    upstream((u) => upToDate(u), () => 500);
+    await timed(riversFeed.load(at));
+    const before = asked.length;
+    vi.advanceTimersByTime(35 * 60_000);
+    const [r, ms] = await timed(riversFeed.load(at));
+    expect(asked.slice(before).map(collection)).toEqual(["continuous"]);
+    expect(ms).toBeLessThan(700);
+    expect(readingAge(r)).toBeLessThan(1);
+    vi.advanceTimersByTime(35 * 60_000);
+    await timed(riversFeed.load(at));
+    expect(asked.slice(before + 1).map(collection)).toEqual(["latest-continuous", "continuous"]);
+  });
+
+  it("never passes off the reading a gauge had when it was found as the river now", async () => {
+    const at = somewhere();
+    upstream((u) => upToDate(u, ["06803500", "06803555"]));
+    expect((await timed(riversFeed.load(at)))[0].sites).toHaveLength(2);
+    vi.advanceTimersByTime(35 * 60_000);
+    upstream((u) => upToDate(u)); // the second gauge has nothing for the last two days
+    expect((await timed(riversFeed.load(at)))[0].sites.map((s) => s.id)).toEqual(["06803500"]);
+  });
+
+  it("asks once when USGS says we asked too often, then leaves it alone for five minutes", async () => {
+    vi.setSystemTime(NOW - 3 * 3_600_000); // over before the other tests start
+    upstream((u) => (isNew(u) ? new HttpError("over the limit", 429) : upToDate(u)));
+    const [r, ms] = await timed(riversFeed.load(somewhere()));
+    expect(r.source).toBe("usgs-iv");
+    expect(ms).toBeLessThan(500);
+    expect(asked.filter(isNew)).toHaveLength(1);
+    await timed(riversFeed.load(somewhere()));
+    expect(asked.filter(isNew)).toHaveLength(1);
+    vi.advanceTimersByTime(5 * 60_000);
+    upstream((u) => upToDate(u));
+    expect((await timed(riversFeed.load(somewhere())))[0].source).toBe("usgs-ogc");
+  });
+
+  it("says the service is busy, in words people read, when nothing else has the readings", async () => {
+    vi.setSystemTime(NOW - 9 * 3_600_000);
+    upstream((u) => (isNew(u) ? new HttpError("Upstream 429 for api.waterdata.usgs.gov", 429) : undefined));
+    // The refused request, then one that isn't even sent.
+    for (let i = 0; i < 2; i++) await expect(timed(riversFeed.load(somewhere()))).rejects.toMatchObject({ status: 429, message: "The river gauge service is busy. Try again in a few minutes." });
+  });
+
+  it("tries a dropped connection to the new service once more, as everywhere", async () => {
+    let drop = true;
+    upstream((u) => (isNew(u) && drop ? ((drop = false), new TypeError("fetch failed")) : upToDate(u)));
+    expect((await timed(riversFeed.load(somewhere())))[0].source).toBe("usgs-ogc");
+  });
+
+  it("waits for the old service through its last weeks, when USGS holds every answer back a minute, if nothing else has the readings", async () => {
+    vi.setSystemTime(NOW - 6 * 3_600_000);
+    upstream((u) => (isNew(u) ? new HttpError("over the limit", 429) : upToDate(u)), (u) => (isLegacy(u) ? 76_000 : 100));
+    const [r, ms] = await timed(riversFeed.load(somewhere()));
+    expect([r.source, r.sites.length]).toEqual(["usgs-iv", 1]);
+    expect(ms).toBeLessThan(77_000);
+  });
+
+  it("gives the current readings after 20 seconds when the old service is still busy", async () => {
+    upstream((u) => (isLegacy(u) ? upToDate(u) : isOldLatest(u) ? answer([reading("06803500", "00060", NOW - 10 * 60_000, "200")]) : undefined), (u) => (isLegacy(u) ? 76_000 : 500));
+    const [r, ms] = await timed(riversFeed.load(somewhere()));
+    expect(r).toMatchObject({ source: "usgs-ogc", sites: [{ name: "USGS 06803500" }] });
+    expect(ms).toBeLessThan(22_000);
   });
 });

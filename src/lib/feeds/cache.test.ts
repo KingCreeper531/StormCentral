@@ -94,14 +94,21 @@ describe("cached", () => {
       await expect(cached(k, MIN, down, short)).rejects.toThrow("down");
     });
 
-    it("keeps a failed refresh to itself, and doesn't promise a newer copy after one", async () => {
+    it("keeps a failed refresh to itself, and promises a newer copy only while the next one is on its way", async () => {
       const k = key();
       await cached(k, MIN, async () => "old", opts);
       vi.advanceTimersByTime(MIN);
       expect(await cached(k, MIN, down, opts)).toBe("old");
-      await vi.advanceTimersByTimeAsync(20_000);
-      expect(await cached(k, MIN, slow("new"), opts)).toBe("old");
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(await cached(k, MIN, down, opts)).toBe("old");
       expect(refreshing(k)).toBe(false);
+      // The source works again: the earlier failure says nothing about this try.
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(await cached(k, MIN, slow("new"), opts)).toBe("old");
+      expect(refreshing(k)).toBe(true);
+      await vi.advanceTimersByTimeAsync(5_000);
+      expect(await cached(k, MIN, down, opts)).toBe("new");
+      expect(down).toHaveBeenCalledTimes(1);
     });
 
     it("is for the server: a browser shows its last answer itself while it asks", async () => {
