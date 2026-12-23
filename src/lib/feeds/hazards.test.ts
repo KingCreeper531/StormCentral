@@ -191,6 +191,9 @@ describe("map filtering", () => {
     const warnings = [a("4", "Tornado Warning")];
     expect(visibleHazards(hazards, warnings, ["advisory", "warning"], true).map((x) => x.id)).toEqual(["1", "5"]);
     expect(visibleHazards(hazards, warnings, ["advisory", "warning"], false).map((x) => x.id)).toEqual(["1"]);
+    // Alone, the other countries' chip shows all of theirs and nothing of the US.
+    expect(visibleHazards(hazards, warnings, [], true).map((x) => x.id)).toEqual(["5"]);
+    expect(visibleHazards(hazards, warnings, [], false)).toEqual([]);
   });
 });
 

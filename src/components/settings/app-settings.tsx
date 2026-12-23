@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, ChevronDown, ChevronRight, Download, Monitor, Moon, Radio, RefreshCw, Sun, UserRound } from "lucide-react";
+import { Bell, ChevronDown, ChevronRight, Download, LocateFixed, Monitor, Moon, Radio, RefreshCw, Sun, UserRound } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { checkForUpdate, installedVersion, type AvailableUpdate } from "@/lib/native/app-update";
@@ -13,11 +13,14 @@ import { useT } from "@/lib/i18n/use-t";
 import type { ThemePref } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 import { selectActiveTheme, useAddonsStore } from "@/store/addons-store";
-import { UNIT_PRESETS, type DistanceUnit, type HeightUnit, type PrecipUnit, type PressureUnit, type TempUnit, type UnitPrefs, type WindUnit } from "@/lib/weather/units";
+import { convertDistanceKm, presetOf, type DistanceUnit, type HeightUnit, type PrecipUnit, type PressureUnit, type TempUnit, type UnitPrefs, type WindUnit } from "@/lib/weather/units";
 import { MAX_GAUGE_RADIUS_KM, RADIUS_KM, RADIUS_MI, useAppStore } from "@/store/app-store";
 import { useBroadcastStore } from "@/store/broadcast-store";
 import { useProStore } from "@/store/pro-store";
 import { useForecast, useSession } from "@/hooks/queries";
+import { useGeolocate } from "@/hooks/use-geolocate";
+import { useSyncOn } from "@/hooks/use-settings-sync";
+import { MIN_MOVE_KM } from "@/lib/device-position";
 import { Button, buttonClass, TEXT_LINK } from "../ui/button";
 import { Skeleton, Toggle } from "../ui/misc";
 import { Section, Sections } from "../ui/section";
@@ -50,11 +53,6 @@ const UNIT_ROWS: { key: keyof UnitPrefs; label: string; options: { value: string
   { key: "precip", label: "Rain and hail", options: [{ value: "in" satisfies PrecipUnit, label: "Inches" }, { value: "mm", label: "Millimeters" }] },
   { key: "height", label: "Height and altitude", options: [{ value: "ft" satisfies HeightUnit, label: "Feet" }, { value: "m", label: "Meters" }] },
 ];
-
-function presetOf(u: UnitPrefs): Preset {
-  const same = (p: UnitPrefs) => (Object.keys(p) as (keyof UnitPrefs)[]).every((k) => p[k] === u[k]);
-  return same(UNIT_PRESETS.imperial) ? "imperial" : same(UNIT_PRESETS.metric) ? "metric" : "custom";
-}
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -93,6 +91,7 @@ function AppearancePanel({ onBrowse }: { onBrowse: () => void }) {
           options={[
             {
               value: "system",
+              disabled: !!custom,
               label: (
                 <span className="inline-flex items-center gap-1.5">
                   <Monitor className="size-3.5" aria-hidden /> {t("System")}
@@ -101,6 +100,7 @@ function AppearancePanel({ onBrowse }: { onBrowse: () => void }) {
             },
             {
               value: "light",
+              disabled: !!custom,
               label: (
                 <span className="inline-flex items-center gap-1.5">
                   <Sun className="size-3.5" aria-hidden /> {t("Light")}
@@ -109,6 +109,7 @@ function AppearancePanel({ onBrowse }: { onBrowse: () => void }) {
             },
             {
               value: "dark",
+              disabled: !!custom,
               label: (
                 <span className="inline-flex items-center gap-1.5">
                   <Moon className="size-3.5" aria-hidden /> {t("Dark")}
@@ -139,8 +140,10 @@ function UnitsPanel() {
   const units = useAppStore((s) => s.units);
   const setUnits = useAppStore((s) => s.setUnits);
   const preset = presetOf(units);
-  const [open, setOpen] = useState(false);
-  const expanded = open || preset === "custom";
+  // The rows stay once they're showing, also when the mix comes to a whole set; Custom opens them with today's units.
+  const [open, setOpen] = useState(preset === "custom");
+  const [mixing, setMixing] = useState(false);
+  if (preset === "custom" && !open) setOpen(true);
   const t = useT();
   return (
     <Section title={t("Units")} subtitle={preset === "custom" ? t("Custom mix") : undefined}>
@@ -148,21 +151,25 @@ function UnitsPanel() {
         <Segmented<Preset>
           ariaLabel={t("Unit system")}
           stretch
-          value={preset}
-          onChange={(p) => p !== "custom" && setUnits(p)}
+          value={mixing ? "custom" : preset}
+          onChange={(p) => {
+            setMixing(p === "custom");
+            if (p === "custom") setOpen(true);
+            else setUnits(p);
+          }}
           options={[
             { value: "imperial", label: t("US") },
             { value: "metric", label: t("Metric") },
-            { value: "custom", label: t("Custom"), disabled: preset !== "custom" },
+            { value: "custom", label: t("Custom") },
           ]}
         />
       </Row>
-      {!expanded && (
+      {!open && (
         <button type="button" onClick={() => setOpen(true)} className={TEXT_LINK}>
           {t("Set each unit separately")} <ChevronDown className="size-3.5" aria-hidden />
         </button>
       )}
-      <div className={cn("divide-y divide-line border-t border-line", !expanded && "hidden")}>
+      <div className={cn("divide-y divide-line border-t border-line", !open && "hidden")}>
         {UNIT_ROWS.map((r) => (
           <Row key={r.key} label={t(r.label)}>
             <Segmented
@@ -435,15 +442,35 @@ function LocationPanel() {
   const follow = useAppStore((s) => s.followLocation);
   const setFollow = useAppStore((s) => s.setFollowLocation);
   const gps = useAppStore((s) => s.location.source === "gps");
+  const place = useAppStore((s) => s.location.name);
+  const unit = useAppStore((s) => s.units.distance);
+  const { locate, state, error } = useGeolocate();
   const t = useT();
+  const locating = state === "locating";
   return (
     <Section title={t("Location")}>
-      <Toggle label={t("Follow me as I move")} checked={follow} onChange={setFollow} />
-      <p className="note mt-1">
-        {gps
-          ? t("With My location on, the forecast, warnings and town name update as you travel, about every 2 km.")
-          : t("Works when My location is selected: tap the search bar and choose Use my current location.")}
-      </p>
+      <Toggle
+        label={t("Follow me as I move")}
+        checked={follow}
+        waiting={!gps && (locating ? t("Finding where you are") : t("Waiting for My location: {place} is selected now.", { place }))}
+        onChange={(on) => {
+          setFollow(on);
+          // Following a place that's typed in means nothing: My location comes with it.
+          if (on && !gps) void locate();
+        }}
+      />
+      <p className="note mt-1">{t("With My location on, the forecast, warnings and town name update as you travel, about every {distance}.", { distance: `${Math.round(convertDistanceKm(MIN_MOVE_KM, unit))} ${unit}` })}</p>
+      {!gps && follow && (
+        <Button size="sm" className="mt-3" onClick={() => void locate()} disabled={locating}>
+          <LocateFixed className="size-4" aria-hidden />
+          {t("Use my current location")}
+        </Button>
+      )}
+      {error && (
+        <p role="alert" className="mt-2 text-[0.84375rem] text-nogo">
+          {t(error)}
+        </p>
+      )}
     </Section>
   );
 }
@@ -457,7 +484,7 @@ function BroadcastPanel() {
   return (
     <Section title={t("Broadcast mode")}>
       <Toggle label={t("Boot into Broadcast mode")} checked={boot} onChange={(on) => set({ boot: on })} />
-      <p className="note mt-1">{t("Opens Broadcast mode whenever the app starts on this device, for a screen that's always on air. Leaving Broadcast mode still opens the radar.")}</p>
+      <p className="note mt-1">{t("Opens Broadcast mode whenever the app starts on this device, for a screen that's always on air. Leaving Broadcast mode still opens the radar.")} {t("A link or bookmark to one of the app's pages opens that page.")}</p>
       <Link href="/broadcast" className={buttonClass("secondary", "sm", "mt-3")}>
         <Radio className="size-4" aria-hidden />
         {t("Open Broadcast mode")}
@@ -469,7 +496,6 @@ function BroadcastPanel() {
 function ProfessionalPanel() {
   const on = useAppStore((s) => s.professional);
   const setOn = useAppStore((s) => s.setProfessional);
-  const setMode = useAppStore((s) => s.setMode);
   const guideButton = useProStore((s) => s.guideButton);
   const setGuideButton = useProStore((s) => s.setGuideButton);
   const t = useT();
@@ -489,9 +515,9 @@ function ProfessionalPanel() {
               {t("Shows a Guide button in Pro's toolbar: an optional tour of the workspace and what every product, tool and term means. Nothing opens unless you press it.")}
             </p>
           </div>
-          <Button size="sm" className="mt-3" onClick={() => setMode("professional")}>
+          <Link href="/?mode=professional" className={buttonClass("secondary", "sm", "mt-3")}>
             {t("Open Pro")}
-          </Button>
+          </Link>
         </>
       )}
     </Section>
@@ -571,6 +597,7 @@ export function AppSettings() {
   const section = useSyncExternalStore(subscribeHash, hashSection, () => "general" as Tab);
   const host = useSyncExternalStore(noSubscribe, hostSnapshot, () => "web" as Host);
   const signedIn = !!useSession().data;
+  const synced = useSyncOn();
   const t = useT();
   if (!hydrated) return <Skeleton className="h-96 w-full" />;
   const tabs = [
@@ -625,7 +652,7 @@ export function AppSettings() {
           </>
         )}
         <p className="page-section note flex flex-wrap items-center gap-x-4 pt-3 [&>span]:py-1.5">
-          <span>{t("Settings are saved on this device.")}</span>
+          <span>{synced ? t("Settings are saved on this device and synced with your account.") : t("Settings are saved on this device.")}</span>
           <a href={`https://github.com/${GITHUB_REPO}/releases/latest`} target="_blank" rel="noreferrer" className={TEXT_LINK}>
             {t("Latest version and release notes")}
           </a>

@@ -80,7 +80,8 @@ const SWITCH: readonly { family: ProductFamily; name: string; what: string }[] =
 
 /**
  * The four products people use most. Choosing one does what choosing it in Layers does: the national mosaic only has
- * reflectivity, so the other three switch to the nearest radar alone, and say which under their name.
+ * reflectivity, so the other three switch to one radar alone (the one picked before, else the nearest), and say which
+ * under their name. One that can't be chosen says why there instead.
  */
 export const ProductSwitch = memo(function ProductSwitch({ product, archived, onChange, className }: { product: RadarData["product"]; archived: boolean; onChange: RadarData["setRadar"]; className?: string }) {
   const t = useT();
@@ -96,6 +97,8 @@ export const ProductSwitch = memo(function ProductSwitch({ product, archived, on
         const moves = !isSite && x.family !== "reflectivity";
         const can = x.family === "reflectivity" || (!archived && has.includes(x.family));
         const site = t("{site} radar alone", { site: productSite.icao });
+        // This page's radar pictures come ready-made, in reflectivity and velocity; Professional mode opens the radars' own files.
+        const why = can ? null : archived ? t("Not in the archive") : x.family === "velocity" ? t("Not from {site}", { site: productSite.icao }) : t("In Pro mode");
         return (
           <button
             key={x.family}
@@ -104,7 +107,7 @@ export const ProductSwitch = memo(function ProductSwitch({ product, archived, on
             aria-checked={on}
             tabIndex={on ? 0 : -1}
             disabled={!can}
-            title={moves && can ? site : undefined}
+            title={moves && can ? site : why && !archived && x.family !== "velocity" ? t("Professional mode has this product. Turn it on in Settings, General.") : undefined}
             onClick={() => onChange(isSite || x.family === "reflectivity" ? { family: x.family } : { source: "site", family: x.family })}
             className={cn(
               "min-h-[50px] min-w-0 grow basis-auto px-1.5 py-1.5 @max-[359px]:px-0.5 @max-[359px]:text-[min(0.78125rem,15px)] text-center text-[min(0.875rem,17px)] leading-[1.286] font-semibold whitespace-nowrap text-ink transition-colors first:rounded-tl-[8px] last:rounded-tr-[8px] hover:bg-surface-3/60 disabled:opacity-45 disabled:hover:bg-transparent",
@@ -113,7 +116,7 @@ export const ProductSwitch = memo(function ProductSwitch({ product, archived, on
           >
             <span className="block truncate">{t(x.name)}</span>
             <small className={cn("block truncate text-[min(0.78125rem,15px)] leading-4 font-normal", on ? "text-ink" : "text-ink-2")}>
-              {srv ? t("Storm-relative") : t(x.what)}
+              {srv ? t("Storm-relative") : (why ?? t(x.what))}
               {moves && can && <span className="hidden @min-[400px]:inline">, {productSite.icao}</span>}
               {moves && can && <span className="sr-only @min-[400px]:hidden">, {site}</span>}
             </small>
@@ -252,7 +255,8 @@ export function KeyPanel({ data, map, onClose, phone = false, extra, className, 
           <p className="mt-0.5 tabular">
             {data.archived || age == null ? from : age < 1 ? t("{source}, updated now", { source: from }) : t("{source}, updated {n} min ago", { source: from, n: age })}
           </p>
-          {!product.isSite && !data.archived && <p className="mt-0.5">{t("Velocity, correlation and differential show the nearest radar alone: {site}, {place}.", { site: product.productSite.icao, place: product.productSite.place })}</p>}
+          {!data.archived && !familiesAvailable(product.available).includes("cc") && <p className="mt-0.5">{t("Correlation (debris) and differential (drop shape) are in Professional mode. Turn it on in Settings, General.")}</p>}
+          {!product.isSite && !data.archived && <p className="mt-0.5">{t("Velocity shows one radar alone: {site}, {place}.", { site: product.productSite.icao, place: product.productSite.place })}</p>}
         </div>
         <ul className="space-y-2 border-t border-line pt-3">
           <Sign mark={<span className="h-3 w-6 rounded-[2px] border-2 border-ink" />}>{t("Solid outline: an official warning")}</Sign>

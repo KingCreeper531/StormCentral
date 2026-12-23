@@ -1,9 +1,10 @@
 "use client";
 
 import { create } from "zustand";
-import { createJSONStorage, persist } from "zustand/middleware";
+import { persist } from "zustand/middleware";
 import { BUILTIN_PALETTES, cleanPalettes, LIMITS, PALETTE_SCALES, type Palette } from "@/lib/pro/palettes";
 import type { DecodedScaleId } from "@/lib/pro/scales";
+import { followOtherTabs, sharedSettings } from "./shared-storage";
 
 /**
  * Colour tables for decoded radar (lib/pro/palettes.ts): the one picked for
@@ -46,10 +47,9 @@ export const usePaletteStore = create<PaletteState>()(
           return { imported: s.imported.filter((p) => p.id !== id), chosen };
         }),
     }),
-    {
+    sharedSettings({
       name: "stormcentral:palettes:v1",
       version: 1,
-      storage: createJSONStorage(() => localStorage),
       partialize: ({ chosen, imported }) => ({ chosen, imported }),
       merge: (persisted, current) => {
         const p = (persisted ?? {}) as Partial<PaletteState>;
@@ -62,17 +62,12 @@ export const usePaletteStore = create<PaletteState>()(
         }
         return { ...current, imported, chosen };
       },
-    },
+    }),
   ),
 );
 
-// Another window (a popped-out Pro panel, say) picked or imported a colour table: use it here too, so this
-// window's next save doesn't put the old ones back. Rehydrating doesn't save.
-if (typeof window !== "undefined") {
-  window.addEventListener("storage", (e) => {
-    if (e.key === usePaletteStore.persist.getOptions().name) void usePaletteStore.persist.rehydrate();
-  });
-}
+// Another window (a popped-out Pro panel, say) picked or imported a colour table: use it here too.
+followOtherTabs(usePaletteStore, ["chosen", "imported"]);
 
 /** Every palette for a scale: built-in ones, then imported. */
 export function palettesFor(scale: DecodedScaleId, imported: readonly Palette[]): Palette[] {

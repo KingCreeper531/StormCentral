@@ -1,19 +1,23 @@
 "use client";
 
+import { useMemo } from "react";
+import { useSession } from "@/hooks/queries";
+import { deviceFrameBudget, frameChoices } from "@/lib/radar/frames";
 import { familiesAvailable, FAMILIES, resolveTilts, type TiltPrefix } from "@/lib/radar/products";
 import { nearestSites, type RadarSite } from "@/lib/radar/site-utils";
 import { useFormat } from "@/hooks/use-format";
 import { useT } from "@/lib/i18n/use-t";
 import { COMMUNITY_ENABLED } from "@/lib/platform";
-import { RING_STEPS } from "@/lib/range-rings";
 import { FIELDS, MODEL_FIELDS, type ModelFieldSetting } from "@/lib/model-fields/scales";
 import { cn } from "@/lib/utils";
 import type { RadarSettings } from "@/store/app-store";
 import { Toggle } from "../ui/misc";
+import { SignInNote } from "../ui/sign-in-note";
 import { AlertKindsPicker } from "./alert-kinds";
 import { Segmented } from "../ui/segmented";
 import { GisManager } from "../map/gis-manager";
 import { sentenceCase } from "./radar-legend";
+import { RingOptions } from "./ring-options";
 import { SnowField } from "./snow-field";
 
 const INPUT =
@@ -49,12 +53,15 @@ export function RadarControls({
   site,
   available,
   location,
+  archived,
 }: {
   settings: RadarSettings;
   onChange: (r: Partial<RadarSettings>) => void;
   site: RadarSite | null;
   available: ReadonlySet<string> | null;
   location: { lat: number; lon: number };
+  /** Looking back at a past moment, which only has the mosaic, the warnings and the storm reports. */
+  archived: boolean;
 }) {
   const fmt = useFormat();
   const t = useT();
@@ -64,6 +71,11 @@ export function RadarControls({
   const activeFamily = isSite && families.includes(settings.family) ? settings.family : "reflectivity";
   const tilts = isSite ? resolveTilts(activeFamily, available) : [];
   const nearby = nearestSites(location, 6);
+  const frames = useMemo(() => frameChoices(settings.frames, deviceFrameBudget()), [settings.frames]);
+  const signedOut = useSession().data === null;
+  // Under a switch that's on but has nothing to show for a past moment. It counts again back at live.
+  const past = archived && t("Not in the archive.");
+  const pastLine = (on: boolean) => past && on && <p className="label mt-1.5">{past}</p>;
 
   return (
     <div className="space-y-5 text-sm">
@@ -130,6 +142,7 @@ export function RadarControls({
             })}
           </div>
           {!isSite && families.length > 1 && <p className="label mt-1.5">{t("The other products switch to single-site data.")}</p>}
+          {tilts.length < 2 && !families.includes("cc") && <p className="label mt-1.5">{t("Professional mode has the radars' other products and their higher tilts. Turn it on in Settings, General.")}</p>}
         </Field>
 
         {isSite && tilts.length > 1 && (
@@ -149,8 +162,8 @@ export function RadarControls({
       <Group title={t("Display")}>
         <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-3">
           <Field label={t("Frames")} htmlFor="radar-frames">
-            <select id="radar-frames" value={settings.frames} onChange={(e) => onChange({ frames: Number(e.target.value) })} className={INPUT}>
-              {[6, 12, 18, 24].map((n) => (
+            <select id="radar-frames" value={frames.value} onChange={(e) => onChange({ frames: Number(e.target.value) })} className={INPUT}>
+              {frames.choices.map((n) => (
                 <option key={n} value={n}>
                   {t("{n} frames", { n })}
                 </option>
@@ -191,21 +204,16 @@ export function RadarControls({
         </div>
         <Toggle label={t("Smooth cross-fade")} checked={settings.crossfade} onChange={(crossfade) => onChange({ crossfade })} />
         <div>
-          <Toggle label={t("Other countries' radar")} checked={settings.intlRadar} onChange={(intlRadar) => onChange({ intlRadar })} />
+          <Toggle label={t("Other countries' radar")} waiting={past} checked={settings.intlRadar} onChange={(intlRadar) => onChange({ intlRadar })} />
           <p className="label">{t("National weather services' composites (Canada, Germany, Finland, Netherlands, Japan), matched to the loop's times.")}</p>
         </div>
         <div>
-          <Toggle label={t("Future radar (next hour)")} checked={settings.nowcast} onChange={(nowcast) => onChange({ nowcast })} />
-          {settings.nowcast && (
-            <p className="label">
-              {t("An extrapolation: storms keep moving the way they are, but don't grow, weaken or form.")}
-              {activeFamily !== "reflectivity" && ` ${t("Shown with reflectivity only.")}`}
-            </p>
-          )}
+          <Toggle label={t("Future radar (next hour)")} waiting={past || (activeFamily !== "reflectivity" && t("Shown with reflectivity only."))} checked={settings.nowcast} onChange={(nowcast) => onChange({ nowcast })} />
+          {settings.nowcast && <p className="label">{t("An extrapolation: storms keep moving the way they are, but don't grow, weaken or form.")}</p>}
         </div>
         <div>
-          <Toggle label={t("Future radar (next 6 hours)")} checked={settings.future} onChange={(future) => onChange({ future })} />
-          <p className="label">{isSite ? t("Shown with the national mosaic only.") : t("HRRR model forecast after the live scans, in its own part of the time bar.")}</p>
+          <Toggle label={t("Future radar (next 6 hours)")} waiting={past || (isSite && t("Shown with the national mosaic only."))} checked={settings.future} onChange={(future) => onChange({ future })} />
+          <p className="label">{t("HRRR model forecast after the live scans, in its own part of the time bar.")}</p>
         </div>
         <Field label={t("GOES satellite")}>
           <Segmented
@@ -220,13 +228,17 @@ export function RadarControls({
               { value: "visible", label: t("Visible") },
             ]}
           />
+          {pastLine(settings.satellite !== "off")}
           {settings.satellite === "visible" && <p className="label mt-1.5">{t("Visible imagery is dark at night; infrared works around the clock.")}</p>}
         </Field>
         <div>
           <Toggle label={t("Satellite map (no clouds)")} checked={settings.satelliteMap} onChange={(satelliteMap) => onChange({ satelliteMap })} />
           <p className="label">{t("Cloud-free pictures of the ground in place of the plain map, under the radar. Borders, roads and place names stay on top.")}</p>
         </div>
-        <SnowField settings={settings} onChange={onChange} />
+        <div>
+          <SnowField settings={settings} onChange={onChange} />
+          {pastLine(settings.snow !== "off")}
+        </div>
       </Group>
 
       <Group title={t("Your layers")}>
@@ -238,23 +250,24 @@ export function RadarControls({
           <Toggle label={t("NWS warnings")} checked={settings.showWarnings} onChange={(showWarnings) => onChange({ showWarnings })} />
           {settings.showWarnings && (
             <div className="space-y-2 py-2.5">
-              <p className="label">{t("Storm-based warnings always show. Also draw:")}</p>
+              <p className="label">{archived ? t("The archive has storm-based warnings. The rest shows again back at live.") : t("Storm-based warnings always show. Also draw:")}</p>
               <AlertKindsPicker settings={settings} onChange={onChange} />
             </div>
           )}
           {COMMUNITY_ENABLED && (
             <Toggle
               label={t("Spotter network warnings (unofficial)")}
+              waiting={past || (signedOut && <SignInNote next="/?mode=severe">{t("Seen by signed-in members.")}</SignInNote>)}
               checked={settings.showSpotterWarnings}
               onChange={(showSpotterWarnings) => onChange({ showSpotterWarnings })}
             />
           )}
-          <Toggle label={t("Projected storm tracks")} checked={settings.showTracks} onChange={(showTracks) => onChange({ showTracks })} />
-          <Toggle label={t("Lightning (last 15 min)")} checked={settings.showLightning} onChange={(showLightning) => onChange({ showLightning })} />
-          <Toggle label={t("Radar storm cells")} checked={settings.showCells} onChange={(showCells) => onChange({ showCells })} />
+          <Toggle label={t("Projected storm tracks")} waiting={!settings.showWarnings && t("Waiting for NWS warnings: the paths are drawn with them.")} checked={settings.showTracks} onChange={(showTracks) => onChange({ showTracks })} />
+          <Toggle label={t("Lightning (last 15 min)")} waiting={past} checked={settings.showLightning} onChange={(showLightning) => onChange({ showLightning })} />
+          <Toggle label={t("Radar storm cells")} waiting={past} checked={settings.showCells} onChange={(showCells) => onChange({ showCells })} />
           <Toggle label={t("NWS storm reports")} checked={settings.showStormReports} onChange={(showStormReports) => onChange({ showStormReports })} />
-          <Toggle label={t("Hurricanes and tropical storms")} checked={settings.showTropical} onChange={(showTropical) => onChange({ showTropical })} />
-          <Toggle label={t("SPC Day 1 outlook")} checked={settings.showOutlook} onChange={(showOutlook) => onChange({ showOutlook })} />
+          <Toggle label={t("Hurricanes and tropical storms")} waiting={past} checked={settings.showTropical} onChange={(showTropical) => onChange({ showTropical })} />
+          <Toggle label={t("SPC Day 1 outlook")} waiting={past} checked={settings.showOutlook} onChange={(showOutlook) => onChange({ showOutlook })} />
           {settings.showOutlook && (
             <div className="py-2.5">
               <Segmented
@@ -273,49 +286,47 @@ export function RadarControls({
             </div>
           )}
           {COMMUNITY_ENABLED && (
-            <Toggle label={t("Spotter reports (6 h)")} checked={settings.showReports} onChange={(showReports) => onChange({ showReports })} />
+            <Toggle label={t("Spotter reports (6 h)")} waiting={past} checked={settings.showReports} onChange={(showReports) => onChange({ showReports })} />
           )}
-          {COMMUNITY_ENABLED && <Toggle label={t("Storm chasers (live)")} checked={settings.showChasers} onChange={(showChasers) => onChange({ showChasers })} />}
+          {COMMUNITY_ENABLED && (
+            <Toggle
+              label={t("Storm chasers (live)")}
+              waiting={past || (signedOut && <SignInNote next="/?mode=severe">{t("Sign in to see storm chasers.")}</SignInNote>)}
+              checked={settings.showChasers}
+              onChange={(showChasers) => onChange({ showChasers })}
+            />
+          )}
           {COMMUNITY_ENABLED && settings.showChasers && (
             <p className="label py-2.5">{t("Spotters sharing their live position, seen by signed-in members. Share yours in Settings → Account.")}</p>
           )}
-          <Toggle label={t("Live cameras")} checked={settings.showCams} onChange={(showCams) => onChange({ showCams })} />
+          <Toggle label={t("Live cameras")} waiting={past} checked={settings.showCams} onChange={(showCams) => onChange({ showCams })} />
           {settings.showCams && (
             <p className="label py-2.5">
               {t("Traffic cameras in California and Iowa, wildfire cameras across the West, river cameras nationwide and volcano cameras, from Caltrans, Iowa DOT, ALERTCalifornia and USGS. Tap one for its latest picture.")}
             </p>
           )}
-          <Toggle label={t("Buoys")} checked={settings.showBuoys} onChange={(showBuoys) => onChange({ showBuoys })} />
+          <Toggle label={t("Buoys")} waiting={past} checked={settings.showBuoys} onChange={(showBuoys) => onChange({ showBuoys })} />
           {settings.showBuoys && (
             <p className="label py-2.5">
               {t("NOAA buoys and coastal stations, colored by their latest wave height (gray: no wave sensor). Tap one for its waves, wind and water temperature.")}
             </p>
           )}
-          <Toggle label={t("Wave forecast (48 h)")} checked={settings.showWaves} onChange={(showWaves) => onChange({ showWaves })} />
+          <Toggle label={t("Wave forecast (48 h)")} waiting={past} checked={settings.showWaves} onChange={(showWaves) => onChange({ showWaves })} />
           {settings.showWaves && (
             <p className="label py-2.5">{t("Wave height and direction over the sea from Open-Meteo's marine forecast. Pick the hour with the slider by the legend.")}</p>
           )}
-          <Toggle label={t("Aviation weather")} checked={settings.showAviation} onChange={(showAviation) => onChange({ showAviation })} />
+          <Toggle label={t("Aviation weather")} waiting={past} checked={settings.showAviation} onChange={(showAviation) => onChange({ showAviation })} />
           {settings.showAviation && (
             <p className="label py-2.5">
               {t("Airports colored by flight category from their latest METAR (VFR green, MVFR blue, IFR red, LIFR magenta), with SIGMETs and AIRMETs, from the NOAA Aviation Weather Center. Airports show once the map spans a few states or less. Tap one for its METAR and TAF.")}
             </p>
           )}
-          <Toggle label={t("Radar sites")} checked={settings.showSites} onChange={(showSites) => onChange({ showSites })} />
+          <Toggle label={t("Radar sites")} waiting={past} checked={settings.showSites} onChange={(showSites) => onChange({ showSites })} />
           <Toggle label={t("Range rings")} checked={settings.showRings} onChange={(showRings) => onChange({ showRings })} />
           {settings.showRings && (
-            <div className="space-y-1 py-2.5">
-              <Segmented
-                ariaLabel={t("Range ring spacing")}
-                size="sm"
-                stretch
-                value={settings.ringStep}
-                onChange={(ringStep) => onChange({ ringStep })}
-                options={RING_STEPS.map((n) => ({ value: n, label: <span className="tabular">{`${n}\u00a0${fmt.units.distance}`}</span> }))}
-              />
-              <Toggle label={t("Bearing lines every 30°")} checked={settings.ringSpokes} onChange={(ringSpokes) => onChange({ ringSpokes })} />
-              <p className="label">{isSite ? t("Around the radar site.") : t("Around the selected location, or the radar site with single-site data.")}</p>
-            </div>
+            <RingOptions settings={settings} onChange={onChange}>
+              {isSite ? t("Around the radar site.") : t("Around the selected location, or the radar site with single-site data.")}
+            </RingOptions>
           )}
         </div>
       </Group>
@@ -336,6 +347,7 @@ export function RadarControls({
             ))}
           </select>
         </Field>
+        {pastLine(settings.modelField !== "off")}
         {settings.modelField !== "off" && (
           <Toggle label={t("Wind particles")} checked={settings.modelParticles} onChange={(modelParticles) => onChange({ modelParticles })} />
         )}

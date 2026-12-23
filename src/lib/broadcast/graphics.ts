@@ -10,6 +10,7 @@ import { openEnded, startsAt, whenText } from "../alert-when";
 import type { WeatherAlert } from "../api/types";
 import { translator, type Translator } from "../i18n";
 import { eventName } from "../i18n/nws-events";
+import { clockIn } from "../weather/view";
 
 /** The warnings broadcast graphics follow, most serious first. */
 export const BROADCAST_EVENTS = ["Tornado Warning", "Extreme Wind Warning", "Severe Thunderstorm Warning", "Flash Flood Warning"] as const;
@@ -71,16 +72,6 @@ export function warningCounts(ws: readonly WeatherAlert[], t: Translator = EN): 
   return BROADCAST_EVENTS.map((e) => ({ ...EVENT_STYLE[e], label: t(EVENT_STYLE[e].label), n: ws.filter((w) => w.event === e).length })).filter((c) => c.n > 0);
 }
 
-/** "5:45 PM" in the given zone. */
-export function clockLabel(iso: string, timeZone: string | undefined, locale?: string): string {
-  const opts = { hour: "numeric", minute: "2-digit" } as const;
-  try {
-    return new Intl.DateTimeFormat(locale, { ...opts, timeZone }).format(Date.parse(iso));
-  } catch {
-    return new Intl.DateTimeFormat(locale, opts).format(Date.parse(iso));
-  }
-}
-
 export interface TickerItem {
   code: string;
   color: string;
@@ -91,7 +82,7 @@ export interface TickerItem {
 export function tickerItems(ws: readonly WeatherAlert[], timeZone: string | undefined, t: Translator = EN, max = 30): TickerItem[] {
   const items = ws.slice(0, max).map((w) => ({
     ...styleOf(w),
-    text: t("{name}: {areas} until {time}", { name: warningName(w, t), areas: shortAreas(w.areaDesc, t), time: clockLabel(w.ends ?? w.expires, timeZone, t.locale) }),
+    text: t("{name}: {areas} until {time}", { name: warningName(w, t), areas: shortAreas(w.areaDesc, t), time: clockIn(timeZone, w.ends ?? w.expires, t.locale) }),
   }));
   return ws.length > max ? [...items, { code: "+", color: "#9aa4b8", text: t("and {n} more", { n: ws.length - max }) }] : items;
 }

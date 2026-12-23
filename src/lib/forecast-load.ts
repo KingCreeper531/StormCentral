@@ -1,4 +1,4 @@
-import { withTimeout } from "./api/http";
+import { HttpError, withTimeout } from "./api/http";
 import { fetchForecast, type Forecast } from "./api/open-meteo";
 import { forecastSource, hasForecastData, type ForecastSourceId } from "./forecast-sources";
 import { fetchGoogleForecast, GoogleKeyError } from "./google-weather";
@@ -19,15 +19,18 @@ export async function loadForecast(
   t: Translator = translator("en"),
 ): Promise<Forecast> {
   const src = forecastSource(id);
+  const nothingHere = () => fallback(t("{source} has no forecast for this location, so this is Open-Meteo's best match.", { source: t(src.label) }));
   const fallback = async (notice: string) => ({ ...(await fetchForecast(lat, lon, signal)), notice });
 
   if (src.model) {
     try {
       const f = await fetchForecast(lat, lon, signal, src.model);
       if (hasForecastData(f.hourly, Date.now())) return { ...f, source: id };
-      return fallback(t("{source} has no forecast for this location, so this is Open-Meteo's best match.", { source: t(src.label) }));
+      return nothingHere();
     } catch (err) {
       if (signal?.aborted) throw err;
+      // How Open-Meteo refuses a place outside the model's area.
+      if (err instanceof HttpError && err.status === 400) return nothingHere();
       return fallback(t("Couldn't load {source} right now, so this is Open-Meteo's best match.", { source: t(src.label) }));
     }
   }
@@ -43,7 +46,9 @@ export async function loadForecast(
       ...base,
       notice:
         err instanceof GoogleKeyError
-          ? t("Google: {message}", { message: t(err.message) })
+          ? err.quoted
+            ? t("Google: {message}", { message: err.message })
+            : t(err.message)
           : t("Couldn't reach Google right now, so this is Open-Meteo's best match."),
     };
   }

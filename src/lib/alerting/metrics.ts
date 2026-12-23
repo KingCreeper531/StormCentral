@@ -25,19 +25,22 @@ export interface MetricDef {
   defaultOp: RuleOp;
   /** Default threshold, canonical units. */
   defaultValue: number;
+  /** The lowest and highest it can be, canonical units. */
+  min: number;
+  max: number;
   /** Needs the air-quality feed rather than the forecast. */
   air?: boolean;
 }
 
 export const METRICS: readonly MetricDef[] = [
-  { id: "temp", group: "Daily", label: "Temperature", kind: "temp", defaultOp: "below", defaultValue: 0 },
-  { id: "gust", group: "Daily", label: "Wind gusts", kind: "wind", defaultOp: "above", defaultValue: 17.9 },
-  { id: "precipProb", group: "Daily", label: "Chance of rain", kind: "percent", defaultOp: "above", defaultValue: 70 },
-  { id: "uv", group: "Daily", label: "UV index", kind: "uv", defaultOp: "above", defaultValue: 8 },
-  { id: "uavWind", group: "UAV pilot", label: "Wind at flight altitude", kind: "wind", defaultOp: "below", defaultValue: 6.7 },
-  { id: "flyability", group: "UAV pilot", label: "Flyability score", kind: "score", defaultOp: "above", defaultValue: 80 },
-  { id: "bite", group: "Angler", label: "Bite index", kind: "score", defaultOp: "above", defaultValue: 70 },
-  { id: "aqi", group: "Air quality", label: "US AQI", kind: "aqi", defaultOp: "above", defaultValue: 100, air: true },
+  { id: "temp", group: "Daily", label: "Temperature", kind: "temp", defaultOp: "below", defaultValue: 0, min: -90, max: 60 },
+  { id: "gust", group: "Daily", label: "Wind gusts", kind: "wind", defaultOp: "above", defaultValue: 17.9, min: 0, max: 115 },
+  { id: "precipProb", group: "Daily", label: "Chance of rain", kind: "percent", defaultOp: "above", defaultValue: 70, min: 0, max: 100 },
+  { id: "uv", group: "Daily", label: "UV index", kind: "uv", defaultOp: "above", defaultValue: 8, min: 0, max: 25 },
+  { id: "uavWind", group: "UAV pilot", label: "Wind at flight altitude", kind: "wind", defaultOp: "below", defaultValue: 6.7, min: 0, max: 115 },
+  { id: "flyability", group: "UAV pilot", label: "Flyability score", kind: "score", defaultOp: "above", defaultValue: 80, min: 0, max: 100 },
+  { id: "bite", group: "Angler", label: "Bite index", kind: "score", defaultOp: "above", defaultValue: 70, min: 0, max: 100 },
+  { id: "aqi", group: "Air quality", label: "US AQI", kind: "aqi", defaultOp: "above", defaultValue: 100, min: 0, max: 1000, air: true },
 ];
 
 export const metricDef = (id: RuleMetric): MetricDef => METRICS.find((m) => m.id === id) ?? METRICS[0]!;
@@ -73,10 +76,37 @@ export function formatMetric(kind: ValueKind, v: number, units: UnitsLike): stri
   return unit === "%" ? `${n}%` : unit ? `${n} ${unit}` : String(n);
 }
 
+/**
+ * A threshold as the person typed it, to a decimal ("17.6 mph"): it's
+ * compared exactly, so rounding it to "18 mph" would misstate the alert.
+ */
+export function formatThreshold(kind: ValueKind, v: number, units: UnitsLike): string {
+  const n = thresholdText(kind, v, units);
+  const unit = unitLabel(kind, units);
+  return kind === "temp" || kind === "percent" ? `${n}${unit}` : unit ? `${n} ${unit}` : n;
+}
+
+/** The number alone, for the form's field. */
+export const thresholdText = (kind: ValueKind, v: number, units: UnitsLike): string => String(Math.round(toDisplay(kind, v, units) * 10) / 10);
+
+/** What was typed in one set of units, in another ("5" °C → "41" °F). Anything that isn't a number stays as it is. */
+export function retype(kind: ValueKind, text: string, from: UnitsLike, to: UnitsLike): string {
+  const n = Number(text);
+  if (text.trim() === "" || !Number.isFinite(n) || unitLabel(kind, from) === unitLabel(kind, to)) return text;
+  return thresholdText(kind, fromDisplay(kind, n, from), to);
+}
+
+/** Whether a rule can ever change: "never" and "always" are thresholds past what the metric can be ("chance of rain above 150%"). */
+export function ruleReach(metric: RuleMetric, op: RuleOp, value: number): "never" | "always" | null {
+  const { min, max } = metricDef(metric);
+  if (op === "above") return value >= max ? "never" : value < min ? "always" : null;
+  return value <= min ? "never" : value > max ? "always" : null;
+}
+
 /** "Bite index above 70" (Spanish with `t`: "Índice de picada por encima de 70"). */
 export function describeRule(metric: RuleMetric, op: RuleOp, value: number, units: UnitsLike, t: Translator = translator("en")): string {
   const def = metricDef(metric);
-  const vars = { metric: t(def.label), value: formatMetric(def.kind, value, units) };
+  const vars = { metric: t(def.label), value: formatThreshold(def.kind, value, units) };
   return op === "above" ? t("{metric} above {value}", vars) : t("{metric} below {value}", vars);
 }
 

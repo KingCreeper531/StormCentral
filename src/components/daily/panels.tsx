@@ -19,7 +19,7 @@ import { ForecasterNotesPanel } from "./forecaster-notes-panel";
 import { NowBlock } from "./now";
 import { RainSection } from "./rain-section";
 import { RainfallPanel } from "./rainfall-panel";
-import { SevereRiskPanel } from "./severe-risk-panel";
+import { SevereRiskPanel, useSevereRisk } from "./severe-risk-panel";
 import { HeroLoading, HoursSection, leads, RadarStage, type StageWidth } from "./stage";
 import { SunMoonPanel } from "./sun-moon-panel";
 import { TenDays } from "./ten-days";
@@ -198,7 +198,11 @@ export function Chapters({ shown, width, quiet, outlook, source, c }: { shown: R
   );
 }
 
-/** The panels in the order and columns a person gave them, in the same open style. */
+/**
+ * The panels in the order and columns a person gave them, in the same open
+ * style. A full-width panel with nothing to say today isn't there: left in,
+ * it would end both columns above it at the longer one's foot.
+ */
 export function Arranged({ items, wide, c, wrap }: { items: DailyItem[]; /** Room for a left and a right column. */ wide: boolean; c: PanelContext; /** Puts something around a panel (the frame with its buttons). */ wrap?: (item: DailyItem, body: React.ReactNode) => React.ReactNode }) {
   const panel = (item: DailyItem) => {
     const body = <DailyPanel id={item.id} c={{ ...c, strip: item.col === "full" }} />;
@@ -211,10 +215,15 @@ export function Arranged({ items, wide, c, wrap }: { items: DailyItem[]; /** Roo
     );
   };
   const gap = wrap ? "gap-4" : undefined;
+  const has = (id: DailyPanelId) => items.some((x) => x.id === id);
+  const severe = useSevereRisk(has("severe")).state === "shown";
+  const m = useOpening({ estimate: has("storms") });
+  const storms = m.opening.kind === "storm" || m.tracks.length > 0;
+  const said = wrap ? items : items.filter((x) => (x.id === "severe" ? severe : x.id === "storms" ? storms : true));
   return (
     <div className={cn("flex flex-col px-4 md:px-6 vivid:pt-4", gap)}>
       {wide
-        ? dailySections(items).map((s, i) =>
+        ? dailySections(said).map((s, i) =>
             s.kind === "full" ? (
               panel(s.item)
             ) : (

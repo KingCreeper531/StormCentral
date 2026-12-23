@@ -140,3 +140,16 @@ export function frameBudget(deviceMemoryGb: number | undefined): number {
   if (deviceMemoryGb <= 4) return 12;
   return 20;
 }
+
+/** The most frames this device's loop holds. */
+export const deviceFrameBudget = (): number => frameBudget(typeof navigator !== "undefined" ? (navigator as Navigator & { deviceMemory?: number }).deviceMemory : undefined);
+
+/**
+ * The loop lengths to choose from on a device that holds `budget` frames, and the one a saved length comes to there.
+ * That one is always among them: it may have been picked on a device that offers others.
+ */
+export function frameChoices(saved: number, budget: number): { value: number; choices: number[] } {
+  const value = Math.min(saved, budget);
+  const usual = [6, 12, 18, 24].filter((n) => n < budget);
+  return { value, choices: [...new Set([...usual, value, budget])].sort((a, b) => a - b) };
+}

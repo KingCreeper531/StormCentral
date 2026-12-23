@@ -7,7 +7,7 @@ import { compassPoint } from "@/lib/geo";
 import { translator, type Translator } from "@/lib/i18n/core";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
-import type { Formatters } from "@/lib/weather/units";
+import { KT_TO_MS, type Formatters } from "@/lib/weather/units";
 import { clockIn } from "@/lib/weather/view";
 import { EmptyState } from "../ui/misc";
 
@@ -50,7 +50,6 @@ export function intensityName(label: string | null | undefined, short = false, t
   return stage ? t(stage) : null;
 }
 
-const KT_TO_MS = 0.514444;
 const MPH_TO_MS = 0.44704;
 export const ktToMs = (kt: number | null | undefined) => (kt == null ? null : kt * KT_TO_MS);
 

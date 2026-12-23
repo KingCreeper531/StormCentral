@@ -58,6 +58,21 @@ export function convertWind(ms: number, unit: WindUnit) {
   }
 }
 
+/** What US warnings and storm reports are written in, in metres a second. */
+export const MPH_TO_MS = 0.44704;
+export const KT_TO_MS = 0.514444;
+
+/** The whole set these units are, or "custom" for a mix. */
+export function presetOf(u: UnitPrefs): keyof typeof UNIT_PRESETS | "custom" {
+  const same = (p: UnitPrefs) => (Object.keys(p) as (keyof UnitPrefs)[]).every((k) => p[k] === u[k]);
+  return same(UNIT_PRESETS.imperial) ? "imperial" : same(UNIT_PRESETS.metric) ? "metric" : "custom";
+}
+
+/** The °F / °C switch: US and Metric are swapped whole, a mix of the person's own keeps everything but the temperature. */
+export function switchTemperature(u: UnitPrefs, temp: TempUnit): UnitPrefs {
+  return presetOf(u) === "custom" ? { ...u, temp } : { ...UNIT_PRESETS[temp === "F" ? "imperial" : "metric"] };
+}
+
 export function convertPressure(hPa: number, unit: PressureUnit) {
   return unit === "inHg" ? hPa * 0.0295299830714 : hPa;
 }

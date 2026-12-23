@@ -23,13 +23,15 @@ export async function sendJson<T = unknown>(url: string, method: "POST" | "DELET
 
 /**
  * An error message from our API (or the fallbacks above) in the viewer's
- * language. The two messages with a value in them are matched by pattern.
+ * language. The messages with a value in them are matched by pattern.
  */
 export function errorText(t: Translator, message: string) {
   const failed = /^Request failed \((\d+)\)$/.exec(message);
   if (failed) return t("Request failed ({status})", { status: failed[1]! });
   const until = /^This account is suspended until (.+)\.$/.exec(message);
   if (until) return t("This account is suspended until {date}.", { date: until[1]! });
+  const wait = /^Too many tries from this connection\. Try again in (\d+) min\.$/.exec(message);
+  if (wait) return t("Too many tries from this connection. Try again in {n} min.", { n: wait[1]! });
   return t(message);
 }
 

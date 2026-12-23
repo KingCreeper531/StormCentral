@@ -10,11 +10,13 @@ import { getJson } from "@/lib/api/http";
 import { searchPlaces } from "@/lib/api/open-meteo";
 import { looksLikeAddress, titleCase, type AddressResponse } from "@/lib/feeds/address";
 import { FIRST_DATE, NEAR_KM, REPORT_RADIUS_MI, hailSizeName, radarImageUrl, timelineSlots, type StormHistory } from "@/lib/feeds/storm-history-parse";
+import { withClock } from "@/lib/clock";
 import { eventName } from "@/lib/i18n/nws-events";
 import { localeFor, type Lang } from "@/lib/i18n/lang";
 import { useLang, useT } from "@/lib/i18n/use-t";
 import { getSite } from "@/lib/radar/site-utils";
 import { cn } from "@/lib/utils";
+import { formatters, MPH_TO_MS } from "@/lib/weather/units";
 import { useAppStore } from "@/store/app-store";
 import { Button } from "../ui/button";
 import { EmptyState, ErrorNote, Skeleton } from "../ui/misc";
@@ -267,13 +269,17 @@ function Report({ query, h }: { query: Query; h: StormHistory }) {
   const [copied, setCopied] = useState(false);
 
   const time = (iso: string, withDay = false) =>
-    new Intl.DateTimeFormat(locale, {
-      timeZone: zone,
-      hour: "numeric",
-      minute: "2-digit",
-      timeZoneName: "short",
-      ...(withDay && { month: "short", day: "numeric" }),
-    }).format(Date.parse(iso));
+    new Intl.DateTimeFormat(
+      locale,
+      withClock({
+        // A record of the place, so always in its own zone, which is named.
+        timeZone: zone,
+        hour: "numeric",
+        minute: "2-digit",
+        timeZoneName: "short",
+        ...(withDay && { month: "short", day: "numeric" }),
+      }),
+    ).format(Date.parse(iso));
   const longDate = new Intl.DateTimeFormat(locale, {
     timeZone: "UTC",
     weekday: "long",
@@ -283,6 +289,7 @@ function Report({ query, h }: { query: Query; h: StormHistory }) {
   }).format(Date.parse(`${h.date}T12:00:00Z`));
   const metric = units.precip === "mm";
   const hailText = (inches: number) => (metric ? `${Math.round(inches * 25.4)} mm` : `${inches.toFixed(2)} in`);
+  const windText = (mph: number) => formatters(units).wind(mph * MPH_TO_MS);
   const miles = units.distance === "mi";
   const dist = (km: number) => (miles ? `${(km / 1.609344).toFixed(1)} mi` : `${km.toFixed(1)} km`);
   const near = miles ? `${Math.round(NEAR_KM / 1.609344)} mi` : `${NEAR_KM} km`;
@@ -438,7 +445,7 @@ function Report({ query, h }: { query: Query; h: StormHistory }) {
               {h.reports.map((r) => (
                 <li key={r.id} className="px-1 py-2 break-inside-avoid">
                   <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                    <span className="text-sm font-medium text-ink">{reportLabel(r, hailText, t)}</span>
+                    <span className="text-sm font-medium text-ink">{reportLabel(r, hailText, windText, t)}</span>
                     <span className="note tabular">{time(r.time)}</span>
                     <span className="ml-auto note tabular">
                       {t("{distance} away", {
@@ -474,7 +481,7 @@ function Report({ query, h }: { query: Query; h: StormHistory }) {
                     {[
                       t("NWS {office}", { office: w.office }),
                       w.hailInches != null && t("hail up to {size}", { size: hailText(w.hailInches) }),
-                      w.windMph != null && t("wind gusts to {mph} mph", { mph: w.windMph }),
+                      w.windMph != null && t("wind gusts to {speed}", { speed: windText(w.windMph) }),
                       w.tornado && t("tornado: {tag}", { tag: t(w.tornado.toLowerCase()) }),
                     ]
                       .filter(Boolean)
@@ -494,8 +501,8 @@ function Report({ query, h }: { query: Query; h: StormHistory }) {
         <footer className="page-section note space-y-2 pt-4">
           <p>
             {t(
-              "Radar hail sizes are estimates from the NEXRAD hail detection algorithm for storm cells whose center passed within {near}. They can be off by an inch or more, and hail falls in narrow swaths, so a spot a mile away can see something different. Storm reports are what spotters, officials and the public told the National Weather Service; most hail is never reported.",
-              { near },
+              "Radar hail sizes are estimates from the NEXRAD hail detection algorithm for storm cells whose center passed within {near}. They can be off by {size} or more, and hail falls in narrow swaths, so a spot {distance} away can see something different. Storm reports are what spotters, officials and the public told the National Weather Service; most hail is never reported.",
+              { near, size: metric ? "25 mm" : t("an inch"), distance: miles ? t("a mile") : t("a kilometer") },
             )}
           </p>
           <p>
@@ -545,9 +552,9 @@ const REPORT_KIND: Record<StormHistory["reports"][number]["kind"], string> = {
   other: "",
 };
 
-function reportLabel(r: StormHistory["reports"][number], hailText: (i: number) => string, t: ReturnType<typeof useT>): string {
+function reportLabel(r: StormHistory["reports"][number], hailText: (i: number) => string, windText: (mph: number) => string, t: ReturnType<typeof useT>): string {
   if (r.kind === "hail" && r.magnitude != null) return t("Hail {size}", { size: hailText(r.magnitude) });
-  if ((r.kind === "wind" || r.kind === "wind-damage") && r.magnitude != null && r.unit === "MPH") return t("Wind gust {mph} mph", { mph: Math.round(r.magnitude) });
+  if ((r.kind === "wind" || r.kind === "wind-damage") && r.magnitude != null && r.unit === "MPH") return t("Wind gust {speed}", { speed: windText(r.magnitude) });
   const known = REPORT_KIND[r.kind];
   return known ? t(known) : r.typeText.charAt(0) + r.typeText.slice(1).toLowerCase();
 }

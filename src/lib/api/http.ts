@@ -3,6 +3,8 @@ export class HttpError extends Error {
     message: string,
     readonly status: number,
     readonly url?: string,
+    /** What the server asked to wait before the next try (Retry-After), in seconds. */
+    readonly retryAfterSec?: number,
   ) {
     super(message);
     this.name = "HttpError";

@@ -5,6 +5,7 @@
  * reaches the store, the DOM or the map.
  */
 
+import { fill, type Vars } from "@/lib/i18n/core";
 import type { Theme } from "@/lib/theme";
 
 /** Theme colour slots, each mapped to the `--color-<slot>` token. */
@@ -94,7 +95,15 @@ export interface PluginAddon extends AddonMeta {
 
 export type Addon = ThemeAddon | PluginAddon;
 
-export class AddonError extends Error {}
+/** Why an add-on can't be used, in words people read: `text` is what gets translated, `vars` fill it in. */
+export class AddonError extends Error {
+  constructor(
+    readonly text: string,
+    readonly vars?: Vars,
+  ) {
+    super(fill(text, vars));
+  }
+}
 
 const HEX = /^#(?:[0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
 export const isHexColor = (v: unknown): v is string => typeof v === "string" && HEX.test(v);
@@ -133,7 +142,7 @@ const num = (v: unknown, lo: number, hi: number, dflt: number) => (typeof v === 
 const slug = (v: unknown, i: number) => (typeof v === "string" && /^[a-z0-9-]{1,40}$/i.test(v) ? v : `layer-${i}`);
 
 function parseLayer(raw: unknown, i: number): PluginLayer {
-  if (!raw || typeof raw !== "object") throw new AddonError(`Layer ${i + 1} isn't an object.`);
+  if (!raw || typeof raw !== "object") throw new AddonError("Layer {n} isn't an object.", { n: i + 1 });
   const l = raw as Record<string, unknown>;
   const name = text(l.name, 60) ?? `Layer ${i + 1}`;
   const attribution = text(l.attribution, 200);
@@ -142,7 +151,7 @@ function parseLayer(raw: unknown, i: number): PluginLayer {
   if (l.type === "raster") {
     const list = Array.isArray(l.tiles) ? l.tiles : [l.tiles];
     const tiles = list.map(httpsUrl).filter((t): t is string => !!t && hasTileTokens(t)).slice(0, 4);
-    if (!tiles.length) throw new AddonError(`"${name}" needs an https tile URL with {z}/{x}/{y}, {quadkey} or {bbox-epsg-3857}.`);
+    if (!tiles.length) throw new AddonError('"{name}" needs an https tile URL with {tiles}.', { name, tiles: "{z}/{x}/{y}, {quadkey}, {bbox-epsg-3857}" });
     const minzoom = num(l.minzoom, 0, 22, 0);
     return {
       kind: "raster",
@@ -160,10 +169,10 @@ function parseLayer(raw: unknown, i: number): PluginLayer {
   }
   if (l.type === "geojson") {
     const url = httpsUrl(l.url);
-    if (!url) throw new AddonError(`"${name}" needs an https GeoJSON URL.`);
+    if (!url) throw new AddonError('"{name}" needs an https GeoJSON URL.', { name });
     return { kind: "geojson", id: slug(l.id, i), name, url, color: isHexColor(l.color) ? l.color : "#5b9cf6", opacity, attribution, visible };
   }
-  throw new AddonError(`"${name}" has an unknown type; use "raster" or "geojson".`);
+  throw new AddonError('"{name}" has an unknown type; use "raster" or "geojson".', { name });
 }
 
 /** Validate a parsed `stormcentral.json`. Throws `AddonError` with a readable reason. */

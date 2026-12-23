@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import { useT } from "@/lib/i18n/use-t";
 import { dewpointFromMixingRatio, moistAdiabat, MS_TO_KT, windFrom, type ParcelResult, type Sounding } from "@/lib/pro/thermo";
 
 const W = 360;
@@ -84,13 +85,14 @@ function Barb({ x, y, dir, kt }: { x: number; y: number; dir: number; kt: number
 }
 
 export function SkewT({ sounding, parcel }: { sounding: Sounding; parcel: ParcelResult | null }) {
+  const t = useT();
   const L = sounding.levels;
   const tLine = path(L.map((l) => [xOf(l.t, l.p), yOf(l.p)]));
   const tdLine = path(L.map((l) => [xOf(l.td, l.p), yOf(l.p)]));
   const trace = parcel ? path(parcel.trace.filter((s) => s.p >= P_TOP).map((s) => [xOf(s.t, s.p), yOf(s.p)])) : "";
   const barbs = L.filter((l, i) => i === 0 || l.p <= L[0]!.p - 20).filter((l) => l.p >= P_TOP);
   return (
-    <svg viewBox={`-30 -6 ${W + 64} ${H + 22}`} className="h-auto w-full text-ink" role="img" aria-label="Skew-T log-P diagram">
+    <svg viewBox={`-30 -6 ${W + 64} ${H + 22}`} className="h-auto w-full text-ink" role="img" aria-label={t("Skew-T log-P diagram")}>
       <defs>
         <clipPath id="skewt-clip">
           <rect x={0} y={0} width={W} height={H} />

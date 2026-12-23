@@ -28,9 +28,9 @@ export const forbidden = (message = "Forbidden") =>
 export const unauthorized = () =>
   Response.json({ error: "Sign in required" }, { status: 401, headers: { "Cache-Control": "no-store" } });
 
-export const tooMany = (retryAfterSec: number) =>
+export const tooMany = (retryAfterSec: number, error = "Too many requests — slow down.") =>
   Response.json(
-    { error: "Too many requests — slow down." },
+    { error },
     { status: 429, headers: { "Retry-After": String(retryAfterSec), "Cache-Control": "no-store" } },
   );
 

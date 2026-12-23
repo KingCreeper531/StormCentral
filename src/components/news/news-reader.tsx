@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useNews, useNewsStory } from "@/hooks/queries";
 import { useNow } from "@/hooks/use-now";
+import { withClock } from "@/lib/clock";
 import type { NewsItem } from "@/lib/feeds/news";
 import type { ArticleBlock } from "@/lib/feeds/news-parse";
 import { useT } from "@/lib/i18n/use-t";
@@ -70,7 +71,7 @@ export function NewsReader() {
 
 function StoryHead({ item }: { item: NewsItem }) {
   const t = useT();
-  const when = new Date(item.published).toLocaleString(t.locale, { month: "long", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
+  const when = new Date(item.published).toLocaleString(t.locale, withClock({ month: "long", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" }));
   const topics = item.topics.filter((x) => TOPIC_LABEL[x]).slice(0, 3);
   const now = useNow(60_000);
   return (

@@ -297,7 +297,7 @@ export const liveDrawing = sqliteTable("live_drawing", {
 export const userSettings = sqliteTable("user_settings", {
   userId: text("user_id").primaryKey(),
   data: text("data").notNull(),
-  /** When the device that sent them last changed them (epoch ms): the newest change wins. */
+  /** When the device that sent them last changed them (epoch ms), always later than the one before: it names that change. */
   changedAt: integer("changed_at").notNull(),
   updatedAt: integer("updated_at").notNull(),
 });

@@ -29,6 +29,9 @@ export const SEND_MIN_GAP_MS = 20_000;
 /** Fixes vaguer than this (metres) aren't worth putting on a map. */
 export const MAX_ACCURACY_M = 2_000;
 
+/** How long the beacon waits before trying again when a position wasn't taken: what the server asks for, or as long as it takes one update for. */
+export const retryMs = (retryAfterSec: number | null | undefined) => (retryAfterSec && retryAfterSec > 0 ? Math.min(retryAfterSec, 60) * 1000 : MIN_UPDATE_MS);
+
 /** A chaser's YouTube live stream: where to watch it, and a player address when it can play in Storm Central. */
 export interface LiveStream {
   url: string;

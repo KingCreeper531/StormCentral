@@ -32,7 +32,7 @@ import { DetailBox, type PanelActions } from "../radar/radar-panel";
 import { PhoneSheet } from "../radar/radar-phone";
 import { SelectionDetail, useActiveSelection, type Selection, type SelectionKind } from "../radar/radar-selection";
 import { DesktopTimeBar, GHOST_BUTTON, PhoneTimeBar, type BarWarning } from "../radar/time-bar";
-import { ArchivePanel, ToolsMenu, ToolStrip, useRadarTools, ZOOM_BUTTON, ZoomPair } from "../radar/tools";
+import { ArchivePanel, TiltButton, ToolsMenu, ToolStrip, useRadarTools, ZOOM_BUTTON, ZoomPair } from "../radar/tools";
 import { useRadarCamera, type Padding } from "../radar/use-radar-camera";
 import { useRadarData } from "../radar/use-radar-data";
 import { useRadarTabs, type PanelTab } from "../radar/use-radar-tabs";
@@ -69,8 +69,9 @@ function LoopKeys() {
       e.preventDefault();
       loop.toggle();
     },
-    ArrowLeft: () => loop.step(-1),
-    ArrowRight: () => loop.step(1),
+    // With Shift they turn the map in 3D.
+    ArrowLeft: (e) => !e.shiftKey && loop.step(-1),
+    ArrowRight: (e) => !e.shiftKey && loop.step(1),
   });
   return null;
 }
@@ -429,9 +430,12 @@ export function SevereMode({ studio }: { studio?: { onExit: () => void } } = {})
             activeAlert={active?.kind === "alert" ? active.alert : undefined}
             onExit={studio.onExit}
             extra={
-              <IconButton size="sm" label={t("Draw on the map")} aria-pressed={tools.drawing} onClick={tools.toggleDrawing}>
-                <PencilLine className="size-4" aria-hidden />
-              </IconButton>
+              <>
+                <TiltButton map={map} className="size-8 rounded-[var(--radius-control)] pointer-coarse:size-11" />
+                <IconButton size="sm" label={t("Draw on the map")} aria-pressed={tools.drawing} onClick={tools.toggleDrawing}>
+                  <PencilLine className="size-4" aria-hidden />
+                </IconButton>
+              </>
             }
             layers={<LayerControls data={data} />}
           />

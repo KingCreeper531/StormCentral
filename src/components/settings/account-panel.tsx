@@ -58,6 +58,16 @@ function ProfilePanel({ profile, hue }: { profile: Profile; hue: number }) {
   const [busy, setBusy] = useState<"picture" | "save" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  const { displayName, bio } = profile;
+  const [name, setName] = useState(displayName);
+  const [about, setAbout] = useState(bio ?? "");
+  // What's on the account changed (saved here, or on another device): the fields follow.
+  const [stored, setStored] = useState({ displayName, bio });
+  if (stored.displayName !== displayName || stored.bio !== bio) {
+    setStored({ displayName, bio });
+    setName(displayName);
+    setAbout(bio ?? "");
+  }
   const t = useT();
 
   const refresh = async () => {
@@ -76,6 +86,11 @@ function ProfilePanel({ profile, hue }: { profile: Profile; hue: number }) {
     } finally {
       setBusy(null);
     }
+  };
+
+  const edit = (set: (v: string) => void, v: string) => {
+    set(v);
+    setSaved(false);
   };
 
   const upload = (file: File) =>
@@ -118,24 +133,24 @@ function ProfilePanel({ profile, hue }: { profile: Profile; hue: number }) {
         noValidate
         onSubmit={(e) => {
           e.preventDefault();
-          const f = new FormData(e.currentTarget);
           void run("save", () =>
             send("/api/account", {
               method: "PATCH",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ displayName: String(f.get("displayName") ?? ""), bio: String(f.get("bio") ?? "") }),
+              body: JSON.stringify({ displayName: name, bio: about }),
             }),
           );
         }}
       >
         <Field id={`${uid}-name`} label={t("Display name")}>
-          <input id={`${uid}-name`} name="displayName" defaultValue={profile.displayName} maxLength={40} required autoComplete="nickname" className={INPUT} />
+          <input id={`${uid}-name`} name="displayName" value={name} onChange={(e) => edit(setName, e.target.value)} maxLength={40} required autoComplete="nickname" className={INPUT} />
         </Field>
         <Field id={`${uid}-bio`} label={t("Bio")} optional hint={t("Shown on your profile, up to 300 characters.")}>
           <textarea
             id={`${uid}-bio`}
             name="bio"
-            defaultValue={profile.bio ?? ""}
+            value={about}
+            onChange={(e) => edit(setAbout, e.target.value)}
             maxLength={300}
             rows={3}
             className={`${INPUT} h-auto min-h-20 py-2 pointer-coarse:h-auto`}
@@ -298,7 +313,7 @@ export function AccountSection() {
         </p>
       )}
       {session.data.moderator && <ModerationLink />}
-      <ProfilePanel key={`${profile.data.displayName}|${profile.data.bio ?? ""}`} profile={profile.data} hue={session.data.avatarHue} />
+      <ProfilePanel profile={profile.data} hue={session.data.avatarHue} />
       <SyncPanel />
       <ChangePasswordPanel />
       <BlockedAccountsPanel />

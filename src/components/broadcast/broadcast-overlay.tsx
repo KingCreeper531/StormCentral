@@ -9,7 +9,7 @@ import { overlayInsets, type Insets } from "@/lib/broadcast/pro-view";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
 import { fmtIn } from "@/lib/weather/view";
-import { useBroadcastStore } from "@/store/broadcast-store";
+import { taglineText, useBroadcastStore } from "@/store/broadcast-store";
 import type { WarningsState } from "./use-broadcast-graphics";
 
 /** The station's logo, or the app's icon. */
@@ -121,7 +121,7 @@ export function BroadcastOverlay({
                   {t("LIVE")}
                 </span>
               )}
-              {s.tagline && <small className="max-w-[16rem] truncate text-[11.5px] font-semibold tracking-[0.4px] text-[#9aa4b8]">{s.tagline}</small>}
+              {s.tagline && <small className="max-w-[16rem] truncate text-[11.5px] font-semibold tracking-[0.4px] text-[#9aa4b8]">{taglineText(s.tagline, t)}</small>}
             </div>
           </div>
         </div>

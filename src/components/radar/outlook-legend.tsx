@@ -1,5 +1,6 @@
+import { useFormat } from "@/hooks/use-format";
 import type { OutlookFeature, OutlookKind } from "@/lib/api/types";
-import { SPC_CATEGORICAL, type SpcCategory } from "@/lib/feeds/parse";
+import { OUTLOOK_RADIUS_KM, SPC_CATEGORICAL, type SpcCategory } from "@/lib/feeds/parse";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
 
@@ -61,6 +62,7 @@ export function OutlookLegend({
   className?: string;
 }) {
   const t = useT();
+  const fmt = useFormat();
   const probabilistic = kind !== "categorical";
   const categoryLabel = (code: SpcCategory) => (code === "TSTM" ? t(CATEGORY_LABEL[code]) : sentence(t(CATEGORY_LABEL[code].toLowerCase())));
 
@@ -126,7 +128,7 @@ export function OutlookLegend({
         <p className="mt-1 text-[11px] text-ink-3">{t("No risk areas today")}</p>
       )}
 
-      {probabilistic && <p className="mt-1.5 text-[11px] text-ink-3">{t("Chance within 25 miles of a point")}</p>}
+      {probabilistic && <p className="mt-1.5 text-[11px] text-ink-3">{t("Chance within {distance} of a point", { distance: fmt.distanceKm(OUTLOOK_RADIUS_KM) })}</p>}
     </div>
   );
 }

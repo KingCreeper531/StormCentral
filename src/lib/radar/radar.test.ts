@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import "../i18n/all";
 import { translator } from "../i18n/core";
-import { compactUtc, frameLabel, framesFromScans, frameBudget, iemSiteId, mosaicOffsetFrames, MOSAIC_SITE, mayNameScans } from "./frames";
+import { compactUtc, frameLabel, framesFromScans, frameBudget, frameChoices, iemSiteId, mosaicOffsetFrames, MOSAIC_SITE, mayNameScans } from "./frames";
 import { RadarLayerManager, type RadarMap } from "./layer-manager";
 import { crossfadeFor, frameDelayMs, nextPlayableIndex, stepIndex } from "./playback";
 import { familiesAvailable, resolveTilts, siteProducts } from "./products";
@@ -325,5 +325,21 @@ describe("siteProducts", () => {
   it("assumes IEM's usual pair until its list arrives, and adds nothing NOAA lacks", () => {
     expect([...siteProducts("TJUA", undefined)].sort()).toEqual(["N0B", "N0S"]);
     expect(familiesAvailable(siteProducts("TJUA", []))).toEqual(["reflectivity", "srv"]);
+  });
+});
+
+describe("frameChoices", () => {
+  it("offers only the loop lengths the device holds, and names the one a saved length comes to", () => {
+    expect(frameChoices(12, 20)).toEqual({ value: 12, choices: [6, 12, 18, 20] });
+    expect(frameChoices(24, 20)).toEqual({ value: 20, choices: [6, 12, 18, 20] });
+    expect(frameChoices(24, 15)).toEqual({ value: 15, choices: [6, 12, 15] });
+    expect(frameChoices(12, 12)).toEqual({ value: 12, choices: [6, 12] });
+    expect(frameChoices(12, 8)).toEqual({ value: 8, choices: [6, 8] });
+  });
+
+  it("offers a length picked on a device that holds fewer, which is what plays here", () => {
+    expect(frameChoices(15, 20)).toEqual({ value: 15, choices: [6, 12, 15, 18, 20] });
+    expect(frameChoices(8, 20)).toEqual({ value: 8, choices: [6, 8, 12, 18, 20] });
+    expect(frameChoices(8, 12)).toEqual({ value: 8, choices: [6, 8, 12] });
   });
 });

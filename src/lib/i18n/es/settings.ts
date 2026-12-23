@@ -81,10 +81,12 @@ export const SETTINGS: Record<string, string> = {
     "Siguiendo {place}: {zone}. Activa Mi ubicación para usar la zona en la que estás.",
   Location: "Ubicación",
   "Follow me as I move": "Seguirme mientras me muevo",
-  "With My location on, the forecast, warnings and town name update as you travel, about every 2 km.":
-    "Con Mi ubicación activada, el pronóstico, los avisos y el nombre de la localidad se actualizan mientras viajas, cada 2 km aproximadamente.",
-  "Works when My location is selected: tap the search bar and choose Use my current location.":
-    "Funciona cuando Mi ubicación está seleccionada: toca la barra de búsqueda y elige Usar mi ubicación actual.",
+  "With My location on, the forecast, warnings and town name update as you travel, about every {distance}.":
+    "Con Mi ubicación activada, el pronóstico, los avisos y el nombre de la localidad se actualizan mientras viajas, cada {distance} aproximadamente.",
+  "Finding where you are": "Buscando dónde estás",
+  "Waiting for My location: {place} is selected now.": "En espera de Mi ubicación: ahora está seleccionado {place}.",
+  "A link or bookmark to one of the app's pages opens that page.": "Un enlace o marcador a una de las páginas de la app abre esa página.",
+  "Settings are saved on this device and synced with your account.": "Los ajustes se guardan en este dispositivo y se sincronizan con tu cuenta.",
   "Search radius": "Radio de búsqueda",
   "How far to look for warnings, spotter reports and river gauges": "Hasta qué distancia buscar avisos, reportes de observadores y medidores de ríos",
   "River gauges stop at {distance}.": "Los medidores de ríos llegan hasta {distance}.",
@@ -181,7 +183,7 @@ export const SETTINGS: Record<string, string> = {
   "Pick one here or under General → Appearance": "Elige uno aquí o en General → Apariencia",
   "No themes yet.": "Aún no tienes temas.",
   "Light by day, dark at night": "Claro de día, oscuro de noche",
-  // Errors from lib/addons (messages with a number or name in them stay in English)
+  // Errors from lib/addons (more in addons.ts)
   "That file isn't a Storm Central add-on.": "Ese archivo no es un complemento de Storm Central.",
   'The add-on needs a "name".': 'El complemento necesita un "name".',
   'The theme has no valid "colors" (hex values like "#2e3440").': 'El tema no tiene "colors" válidos (valores hexadecimales como "#2e3440").',
@@ -245,11 +247,7 @@ export const SETTINGS: Record<string, string> = {
   "Stop sharing after": "Dejar de compartir después de",
   "{n} hour": "{n} hora",
   "Sharing until {time}.": "Compartiendo hasta las {time}.",
-  "Location permission is off. Allow it for Storm Central to share your position.":
-    "El permiso de ubicación está desactivado. Permítelo para que Storm Central pueda compartir tu ubicación.",
-  "Couldn't send your position. Retrying with the next fix.": "No se pudo enviar tu ubicación. Se reintentará con la próxima lectura del GPS.",
   "Live: last sent {ago}.": "En vivo: último envío {ago}.",
-  "Waiting for a GPS fix.": "Esperando la señal del GPS.",
   "To see other chasers, turn on Storm chasers in the radar's layers.": "Para ver a otros cazadores, activa Cazadores de tormentas en las capas del radar.",
   "Turn on now": "Activar ahora",
 
@@ -269,10 +267,19 @@ export const SETTINGS: Record<string, string> = {
   "Syncs units, theme and language, radar and map style settings, map presets, color tables, the Professional workspace, saved places and custom alerts, themes and plugins, custom layers from links, and broadcast graphics. Your location, the notifications switch, files you loaded, the broadcast logo and chaser sharing stay on each device.":
     "Sincroniza unidades, tema e idioma, los ajustes del radar y del estilo del mapa, los ajustes predefinidos del mapa, las tablas de colores, el espacio de trabajo Profesional, los lugares guardados y las alertas personalizadas, temas y complementos, las capas propias desde enlaces y los gráficos de transmisión. Tu ubicación, el interruptor de notificaciones, los archivos que cargaste, el logotipo de transmisión y compartir como cazador se quedan en cada dispositivo.",
   "Remove the settings kept on your account": "Quitar los ajustes guardados en tu cuenta",
-  "Removed the settings kept on your account. Each device keeps its own.": "Se quitaron los ajustes guardados en tu cuenta. Cada dispositivo conserva los suyos.",
   "No plugins yet. Add one below.": "Aún no hay plugins. Añade uno abajo.",
   "Made for Storm Central. Add a plugin, then choose what it shows.": "Hechos para Storm Central. Añade un plugin y elige lo que muestra.",
   "Boot into Broadcast mode": "Iniciar en modo transmisión",
   "Opens Broadcast mode whenever the app starts on this device, for a screen that's always on air. Leaving Broadcast mode still opens the radar.": "Abre el modo transmisión cada vez que la app se inicia en este dispositivo, para una pantalla siempre al aire. Al salir del modo transmisión se abre el radar.",
   "Open Broadcast mode": "Abrir el modo transmisión",
+  "Not sharing: location permission is off. Allow it for Storm Central to share your position.":
+    "No se comparte: el permiso de ubicación está desactivado. Permítelo para Storm Central para compartir tu posición.",
+  "Not sharing: your position is too vague. It needs GPS, or a clearer view of the sky.":
+    "No se comparte: tu posición es demasiado imprecisa. Hace falta GPS o una vista más despejada del cielo.",
+  "Not sharing: couldn't send your position. Trying again.": "No se comparte: no se pudo enviar tu posición. Se intenta de nuevo.",
+  "Not sharing yet: waiting for a GPS fix.": "Aún no se comparte: esperando la señal GPS.",
+  "Your position goes out again in a few seconds.": "Tu posición se vuelve a enviar en unos segundos.",
+  "Shown while you share your location.": "Se muestra mientras compartes tu ubicación.",
+  "Removed the settings kept on your account. A device that still syncs will put them back: turn sync off there too.":
+    "Se quitaron los ajustes guardados en tu cuenta. Un dispositivo que siga sincronizando los volverá a guardar: desactiva la sincronización allí también.",
 };

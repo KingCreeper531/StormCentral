@@ -3,6 +3,7 @@
 import { ArrowDown, ArrowUp } from "lucide-react";
 import type { RiverSite } from "@/lib/api/types";
 import { useT } from "@/lib/i18n/use-t";
+import { flowText, riverFlow, stageText } from "@/lib/river-gauges";
 import { cn } from "@/lib/utils";
 import { useFormat } from "@/hooks/use-format";
 import { MAX_GAUGE_RADIUS_KM, useAppStore } from "@/store/app-store";
@@ -11,10 +12,7 @@ import { TimeSeriesChart } from "../charts/time-series";
 import { EmptyState, ErrorNote, Skeleton } from "../ui/misc";
 import { Figure, FIGURES, Section } from "../ui/section";
 
-const signed = (v: number, digits: number) => `${v >= 0 ? "+" : "−"}${Math.abs(v).toFixed(digits)}`;
-
-/** USGS reports discharge as "ft3/s"; typeset it properly. */
-const unitLabel = (u?: string) => (u === "ft3/s" ? "ft³/s" : (u ?? ""));
+const signed = (v: number) => `${v >= 0 ? "+" : "−"}${Math.abs(v).toFixed(0)}`;
 
 /**
  * Nearby USGS gauges. Wide screens: list on the left, detail on the right.
@@ -73,7 +71,7 @@ export function Rivers({
                     </span>
                     <span className="text-right">
                       <span className="block text-sm font-semibold whitespace-nowrap text-ink tabular">
-                        {s.discharge ? `${Math.round(s.discharge.latest).toLocaleString(t.locale)} ${unitLabel(s.discharge.unit)}` : "—"}
+                        {s.discharge ? flowText(s.discharge.latest, fmt.units.height, t.locale) : "—"}
                       </span>
                       {s.discharge?.change24h != null && <ChangeText v={s.discharge.change24h} />}
                     </span>
@@ -118,6 +116,8 @@ function RiverDetail({ site, timeZone, showName = false }: { site: RiverSite; ti
   const fmt = useFormat();
   const q = site.discharge;
   const h = site.gageHeight;
+  const unit = fmt.units.height;
+  const flowUnit = riverFlow(0, unit).unit;
   return (
     <div className="min-w-0">
       {showName && <h3 className="text-[0.9375rem] leading-5 font-semibold text-ink">{site.name}</h3>}
@@ -125,19 +125,19 @@ function RiverDetail({ site, timeZone, showName = false }: { site: RiverSite; ti
       <div className={cn(FIGURES, "mt-3")}>
         <Figure
           label={t("Discharge")}
-          value={q ? `${Math.round(q.latest).toLocaleString(t.locale)} ${unitLabel(q.unit)}` : "—"}
-          sub={q?.change24h != null ? t("{pct}% in 24 h", { pct: signed(q.change24h * 100, 0) }) : undefined}
+          value={q ? flowText(q.latest, unit, t.locale) : "—"}
+          sub={q?.change24h != null ? t("{pct}% in 24 h", { pct: signed(q.change24h * 100) }) : undefined}
         />
         <Figure
           label={t("Gage height")}
-          value={h ? `${h.latest.toFixed(2)} ${h.unit}` : "—"}
-          sub={h?.delta24h != null ? t("{delta} in 24 h", { delta: signed(h.delta24h, 2) }) : undefined}
+          value={h ? stageText(h.latest, unit, t.locale) : "—"}
+          sub={h?.delta24h != null ? t("{delta} in 24 h", { delta: stageText(h.delta24h, unit, t.locale, true) }) : undefined}
         />
         <Figure label={t("Water temp")} value={site.waterTemp ? fmt.temp(site.waterTemp.latest, true) : "—"} />
       </div>
       {q && q.series.length > 2 && (
         <div className="mt-4 border-t border-line pt-3">
-          <p className="note mb-1">{t("Discharge, last 48 hours ({unit})", { unit: unitLabel(q.unit) })}</p>
+          <p className="note mb-1">{t("Discharge, last 48 hours ({unit})", { unit: flowUnit })}</p>
           <TimeSeriesChart
             ariaLabel={t("Discharge at {site}, last 48 hours", { site: site.name })}
             times={q.series.map((p) => p.t)}
@@ -146,11 +146,11 @@ function RiverDetail({ site, timeZone, showName = false }: { site: RiverSite; ti
             series={[
               {
                 key: "q",
-                label: t("Discharge ({unit})", { unit: unitLabel(q.unit) }),
+                label: t("Discharge ({unit})", { unit: flowUnit }),
                 color: "var(--color-series-1)",
-                values: q.series.map((p) => p.v),
+                values: q.series.map((p) => riverFlow(p.v, unit).value),
                 kind: "area",
-                format: (v) => (v >= 1000 ? `${(v / 1000).toFixed(1)}k` : `${Math.round(v)}`),
+                format: (v) => (v >= 1000 ? `${(v / 1000).toFixed(1)}k` : v < 10 && unit === "m" ? v.toFixed(1) : `${Math.round(v)}`),
               },
             ]}
           />

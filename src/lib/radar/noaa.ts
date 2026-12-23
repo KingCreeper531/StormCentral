@@ -15,6 +15,8 @@ export const NOAA_GEOSERVER = "https://opengeo.ncep.noaa.gov/geoserver";
 export const NOAA_ATTRIBUTION = "Radar: NOAA/NWS (MRMS, NEXRAD)";
 /** NOAA renders each WMS tile on request; bigger tiles mean far fewer of those round trips. */
 export const NOAA_TILE = 512;
+/** How far back its list of scans goes, in minutes (measured: just under two hours). */
+export const NOAA_KEEPS_MIN = 120;
 
 export interface NoaaLayer {
   workspace: string;

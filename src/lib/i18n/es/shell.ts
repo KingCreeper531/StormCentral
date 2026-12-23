@@ -38,6 +38,8 @@ export const SHELL: Record<string, string> = {
   "Save {place}": "Guardar {place}",
   "Save place": "Guardar lugar",
   "Searching…": "Buscando…",
+  "This link is for Professional mode, which is off. Here is the radar.": "Este enlace es para el modo profesional, que está desactivado. Aquí está el radar.",
+  "Turn it on": "Activarlo",
   "Finding your location…": "Buscando tu ubicación…",
   "The search didn't work just now. Check your connection and try again.":
     "La búsqueda no funcionó. Revisa tu conexión e inténtalo de nuevo.",

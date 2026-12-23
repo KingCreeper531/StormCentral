@@ -23,6 +23,7 @@ import { iemSiteId } from "@/lib/radar/frames";
 import { FAMILIES, familiesAvailable, resolveTilts, siteProducts } from "@/lib/radar/products";
 import { getSite, nearestSites } from "@/lib/radar/site-utils";
 import { useAppStore } from "@/store/app-store";
+import { mapAlive } from "../map/map-view";
 import type { RankedAlert } from "./alert-list";
 
 /** Hours of storm reports on the map and in the lists. */
@@ -80,9 +81,9 @@ function useProduct(archived: boolean) {
   // The archive has no single-site tiles (Professional mode has the radars' own volumes).
   const isSite = radar.source === "site" && !archived;
   const nearest = useMemo(() => nearestSites(loc, 1)[0]!, [loc]);
-  const site = isSite ? (getSite(radar.site) ?? nearest) : null;
-  // What the site (or, on the mosaic, the nearest one a product button switches to) actually has.
-  const productSite = site ?? nearest;
+  // What the site (or, on the mosaic, the one a product button switches to: the person's own choice, else the nearest) actually has.
+  const productSite = useMemo(() => getSite(radar.site) ?? nearest, [radar.site, nearest]);
+  const site = isSite ? productSite : null;
   const products = useRadarProducts(iemSiteId(productSite.icao));
   const available = useMemo(() => siteProducts(productSite.icao, products.data?.products), [productSite.icao, products.data]);
   // A saved product the site no longer has (dual-pol that IEM stopped publishing) falls back to reflectivity.
@@ -201,7 +202,11 @@ export function useRadarData({ map, chasersOpen }: { map: MlMap | null; /** The 
   /** What NWS storm reports say inside a warning, worked out once per answer. */
   const reportsFor = useMemo(() => reportLookup(lsrList, now), [lsrList, now]);
 
+  const zoom = useCallback(() => (map && mapAlive(map) ? map.getZoom() : null), [map]);
+
   return {
+    /** The map's zoom right now, null without a map. */
+    zoom,
     loc,
     placeName,
     radiusKm,
@@ -217,7 +222,7 @@ export function useRadarData({ map, chasersOpen }: { map: MlMap | null; /** The 
     setBbox,
     product,
     loopOptions,
-    alerts: { national, warnings, nationalFailed, warningsFailed, warningsLoading, hazardsFailed, error: national.error ?? local.error, ranked, map: mapAlerts, all: allAlerts, reportsFor },
+    alerts: { national, warnings, nationalFailed, warningsFailed, warningsLoading, hazardsFailed, error: national.error ?? local.error, ranked, drawn: radar.showWarnings || radar.showSpotterWarnings, map: radar.showWarnings ? mapAlerts : spotter, all: allAlerts, reportsFor },
     outlook,
     lsr,
     lsrList,

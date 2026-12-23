@@ -434,9 +434,13 @@ function IntlSource({ product, frameCount, onFeed }: SourceProps) {
   return null;
 }
 
+const NO_TIMES: number[] = [];
+
 function SatelliteSource({ product, frameCount, basis, onFeed }: SourceProps) {
   const { sync } = usePro();
-  const timeline = useProSync(sync, (s) => s.timeline);
+  // Beside a radar panel the pictures follow the radar's times. The panel that sets the loop's times itself doesn't
+  // listen to them: it would answer its own answer for ever.
+  const timeline = useProSync(sync, (s) => (basis ? NO_TIMES : s.timeline));
   // GOES-East or -West by where the view is, with hysteresis (lib/radar/satellite).
   const [sat, setSat] = useState(() => pickSatellite(sync.getState().camera.lng));
   useEffect(() => sync.subscribe((s) => setSat((prev) => pickSatellite(s.camera.lng, prev))), [sync]);
@@ -446,7 +450,7 @@ function SatelliteSource({ product, frameCount, basis, onFeed }: SourceProps) {
     const id = setInterval(() => setTick(Date.now()), 5 * 60_000);
     return () => clearInterval(id);
   }, []);
-  const frames = useMemo(() => satelliteFrames(product, sat, basis ? [] : timeline, frameCount, tick), [product, sat, basis, timeline, frameCount, tick]);
+  const frames = useMemo(() => satelliteFrames(product, sat, timeline, frameCount, tick), [product, sat, timeline, frameCount, tick]);
   const def = PRO_PRODUCTS[product];
   useReport(onFeed, {
     frames,
