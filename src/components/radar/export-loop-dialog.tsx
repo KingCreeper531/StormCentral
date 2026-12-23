@@ -3,7 +3,7 @@
 import type { Map as MlMap } from "maplibre-gl";
 import { Clapperboard, Download, Loader2, Share2, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import type { RadarLoop } from "@/hooks/use-radar-loop";
 import { useDialogFocus } from "@/hooks/use-dialog-focus";
@@ -86,6 +86,24 @@ export function ExportLoopDialog({ open, onClose, ...props }: ExportLoopProps & 
   );
 }
 
+/** The map's size in its own pixels, or null while it has none. Broadcast mode draws it finer once the dialog opens. */
+function useCanvasSize(map: MlMap | null) {
+  const read = () => {
+    const c = map?.getCanvas();
+    return c && c.width > 0 && c.height > 0 ? `${c.width} ${c.height}` : "";
+  };
+  const watch = useCallback(
+    (changed: () => void) => {
+      map?.on("resize", changed);
+      return () => void map?.off("resize", changed);
+    },
+    [map],
+  );
+  const size = useSyncExternalStore(watch, read, () => "");
+  const [w, h] = size.split(" ").map(Number);
+  return w && h ? { w, h } : null;
+}
+
 /** Mounted only while the dialog is open, so every open starts fresh. */
 function ExportPanel({ map, loop, title, subtitle, timeZone, speed = 1, overlay, onClose }: ExportLoopProps & { onClose: () => void }) {
   const t = useT();
@@ -98,10 +116,7 @@ function ExportPanel({ map, loop, title, subtitle, timeZone, speed = 1, overlay,
   });
 
   const [videoType] = useState(() => videoMimeType());
-  const [source] = useState(() => {
-    const c = map?.getCanvas();
-    return c && c.width > 0 && c.height > 0 ? { w: c.width, h: c.height } : null;
-  });
+  const source = useCanvasSize(map);
   // Broadcast clips default to HD video; everything else to a small GIF.
   const [format, setFormat] = useState<ExportFormat>(overlay && videoType ? "video" : "gif");
   const [width, setWidth] = useState<ExportWidth>(overlay && videoType ? 1280 : EXPORT_WIDTHS[0]);
