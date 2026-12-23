@@ -42,6 +42,8 @@ export function useRadarCamera(map: MlMap | null, padding: Padding, framed: bool
   /** A request to frame bounds, not from further away than now if `near`; `n` makes repeat requests for the same bounds distinct. */
   const [request, setRequest] = useState<{ bounds: Bounds; near: boolean; n: number } | null>(null);
   const done = useRef(0);
+  /** The map whose padding has been set before. */
+  const padded = useRef<MlMap | null>(null);
   const reframeRef = useRef(reframe);
   useEffect(() => {
     reframeRef.current = reframe;
@@ -68,9 +70,15 @@ export function useRadarCamera(map: MlMap | null, padding: Padding, framed: bool
         }
       }
       const follow = () => {
+        // On opening there's nothing to glide from, and while the map moves, only one scan of the loop loads.
+        const opening = padded.current !== map;
+        padded.current = map;
         if (framed) {
           if (!samePadding(map.getPadding(), padding)) reframeRef.current();
-        } else if (!samePadding(map.getPadding(), pad)) map.easeTo({ padding: pad, duration: 250 });
+        } else if (!samePadding(map.getPadding(), pad)) {
+          if (opening) map.jumpTo({ padding: pad });
+          else map.easeTo({ padding: pad, duration: 250 });
+        }
       };
       // A glide on its way (to the warning, to another place) carries its own padding: it isn't cut short.
       if (map.isMoving()) map.once("moveend", (waiting = () => requestAnimationFrame(follow)));
