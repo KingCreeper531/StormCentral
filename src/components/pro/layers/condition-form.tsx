@@ -10,7 +10,7 @@ import { HOW_WORDS, OP_WORDS, READ_WORDS, unitSign } from "@/lib/pro/layers/word
 import { cn } from "@/lib/utils";
 import { useAppStore } from "@/store/app-store";
 import { IconButton } from "../../ui/button";
-import { INPUT, NOTE } from "./fields";
+import { INPUT, LINKISH, NOTE } from "./fields";
 
 /** One thing that has to be true: what's measured, over or under how much. */
 export function ConditionForm({ value: c, onChange, onRemove }: { value: Condition; onChange: (c: Condition) => void; onRemove: () => void }) {
@@ -25,6 +25,8 @@ export function ConditionForm({ value: c, onChange, onRemove }: { value: Conditi
   const sign = unitSign(c.unit);
   const hows = howsOf(c.read);
   const colors = sliderColors(c, range);
+  // Nearly always it's about now. For the rest there's a list, or one press to get to it.
+  const plain = c.how === "now" && !readOf(c.read).signed;
   const over = c.op === ">" || c.op === ">=";
   const at = Math.min(100, Math.max(0, ((c.value - range.min) / (range.max - range.min)) * 100));
   return (
@@ -47,7 +49,7 @@ export function ConditionForm({ value: c, onChange, onRemove }: { value: Conditi
       <p id={`${id}-help`} hidden={!help} className={NOTE}>
         {t(words.about)}
       </p>
-      {hows.length > 1 && (
+      {!plain && hows.length > 1 && (
         <select aria-label={t("Which value of it")} value={c.how} onChange={(e) => onChange(withHow(c, e.target.value as How))} className={cn(INPUT, "w-full")}>
           {hows.map((h) => (
             <option key={h} value={h}>
@@ -101,6 +103,11 @@ export function ConditionForm({ value: c, onChange, onRemove }: { value: Conditi
           </div>
         )}
       </div>
+      {plain && hows.length > 1 && (
+        <button type="button" onClick={() => onChange(withHow(c, "change"))} className={LINKISH}>
+          {t("Compare with one scan ago")}
+        </button>
+      )}
       {c.read === "from_place" && <p className={NOTE}>{t("Measured from {place}.", { place })}</p>}
     </div>
   );

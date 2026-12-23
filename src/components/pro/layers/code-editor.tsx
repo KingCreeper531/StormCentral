@@ -93,10 +93,10 @@ export function CodeEditor({ code, read, good, onChange, ref }: { code: string; 
   return (
     <div className="space-y-2.5">
       <div>
-        <label htmlFor={id} className="label">
+        <label htmlFor={id} className="sr-only">
           {t("Stormy code")}
         </label>
-        <div className={cn("relative mt-1 overflow-hidden rounded-[var(--radius-control)] border bg-canvas focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-accent", told ? "border-nogo/60" : "border-line")}>
+        <div className={cn("relative overflow-hidden rounded-[var(--radius-control)] border bg-canvas focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-accent", told ? "border-nogo/60" : "border-line")}>
           <div aria-hidden>
             <CodeLines code={code} marked={marked} className="min-h-52" />
           </div>

@@ -53,6 +53,8 @@ interface Props {
   caps: ProCaps;
   /** The radar layer shown in place of its product. */
   layer: ShownLayer | null;
+  /** The side panel is open on that layer. */
+  editing?: boolean;
   /** The storm motion Level II storm-relative velocity takes out. */
   srv: ResolvedSrvMotion | null;
   onBasisFeed: (frames: RadarFrame[]) => void;
@@ -65,7 +67,7 @@ interface Props {
  * One panel of the workspace: its own MapLibre map, kept in lock-step with
  * the others through the sync bus (camera, loop clock, cursor).
  */
-export const Pane = memo(function Pane({ config, n, site, frameCount, basis, tool, alerts, selectedAlert, cells, shapes, home, compact, caps, layer, srv, onBasisFeed, onBasisStatus, onPopOut }: Props) {
+export const Pane = memo(function Pane({ config, n, site, frameCount, basis, tool, alerts, selectedAlert, cells, shapes, home, compact, caps, layer, editing = false, srv, onBasisFeed, onBasisStatus, onPopOut }: Props) {
   const t = useT();
   const { probes, tools, sync, openLayers } = usePro();
   const [feed, setFeed] = useState<PaneFeed>(EMPTY_FEED);
@@ -172,7 +174,7 @@ export const Pane = memo(function Pane({ config, n, site, frameCount, basis, too
         <div className="absolute -left-3 top-[-0.5px] h-px w-6 bg-white mix-blend-difference" />
       </div>
       <PaneHeader config={config} n={n} feed={feed} basis={basis} compact={compact} volume={caps.volume} layer={layer} srv={srv} onPopOut={onPopOut} />
-      {layer && <LayerLegend layer={layer} feed={feed} onNormal={normal} onEdit={openLayers && edit} />}
+      {layer && <LayerLegend layer={layer} feed={feed} onNormal={normal} onEdit={openLayers && !editing ? edit : undefined} />}
       {!layer && scale && scale.stops.length > 1 && (
         <div data-tour="pane-legend" className="pointer-events-none absolute bottom-1.5 left-1.5 z-[5] w-36 rounded-[4px] bg-canvas/80 px-1.5 py-1 font-mono text-[9px] text-ink-2 backdrop-blur-sm">
           <div className="h-1.5 rounded-[2px]" style={{ background: legendGradient(scale.stops) }} />

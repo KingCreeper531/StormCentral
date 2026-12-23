@@ -600,6 +600,7 @@ export function ProfessionalWorkspace({
                     n={i + 1}
                     {...paneProps}
                     layer={layerOf(p.id)}
+                    editing={layersOpen && !!layers.get(p.id)?.draft}
                     basis={p.id === basisId}
                     compact={layout === "3x3"}
                     onBasisFeed={onBasisFeed}

@@ -3,12 +3,15 @@
 import { useLayerNotes } from "@/hooks/use-pane-layer";
 import { useT } from "@/lib/i18n/use-t";
 import { NO_DATA_WORDS, NOTE_WORDS, PROBLEM_WORDS, ruleText } from "@/lib/pro/layers/words";
+import { cn } from "@/lib/utils";
 import type { ShownLayer } from "@/store/layer-draft";
 import type { PaneFeed } from "../frame-sources";
 import { usePro } from "../pro-context";
 import { NoDataSwatch, Swatch } from "./swatch";
 
-const ACTION = "min-h-6 rounded-[3px] font-medium text-accent hover:underline pointer-coarse:min-h-11";
+const ACTION = "min-h-6 rounded-[3px] font-medium text-accent hover:underline pointer-coarse:min-h-11 [@container_(height<480px)]:min-h-0 [@container_(height<480px)]:py-px";
+/** In a low panel the parts of the box dissolve into one line of words that wraps. */
+const LOW = "[@container_(height<480px)]:contents";
 
 /**
  * What a panel with a radar layer always says: the layer's own name, that it's
@@ -25,18 +28,22 @@ export function LayerLegend({ layer, feed, onNormal, onEdit }: { layer: ShownLay
   const problem = loop?.problem ? t(PROBLEM_WORDS[loop.problem]) : loop?.mistakes.length && !info ? t("There's a mistake in this layer's code.") : feed.empty ? t(PROBLEM_WORDS["no-scans"]) : !info ? t("Loading") : null;
   const name = info?.name || layer.name;
   return (
+    // A box in the corner. In a low panel, where that would cover the storm, it runs along the bottom instead.
     <section
       data-tour="pane-legend"
       aria-label={t("Legend of {name}", { name })}
-      className="absolute bottom-1.5 left-1.5 z-[5] flex max-h-[min(52cqh,20rem)] w-max max-w-[min(16rem,72cqw)] flex-col rounded-[var(--radius-control)] border border-line bg-canvas/85 text-[11px] leading-snug text-ink-2 backdrop-blur-sm"
+      className={cn(
+        "absolute bottom-1.5 left-1.5 z-[5] flex max-h-[min(52cqh,20rem)] w-max max-w-[min(16rem,72cqw)] flex-col rounded-[var(--radius-control)] border border-line bg-canvas/85 text-[11px] leading-snug text-ink-2 backdrop-blur-sm",
+        "[@container_(height<480px)]:max-w-[calc(100cqw-4.25rem)] [@container_(height<480px)]:flex-row [@container_(height<480px)]:flex-wrap [@container_(height<480px)]:gap-x-3 [@container_(height<480px)]:overflow-y-auto [@container_(height<480px)]:px-2 [@container_(height<480px)]:py-1",
+      )}
     >
-      <div className="px-2 pt-1.5">
+      <div className={cn("px-2 pt-1.5", LOW)}>
         <p className="line-clamp-2 font-semibold break-words text-ink">{name}</p>
         <p>{t("custom layer")}</p>
       </div>
-      <div className="min-h-0 overflow-y-auto px-2 py-1">
+      <div className={cn("min-h-0 overflow-y-auto px-2 py-1", LOW)}>
         {rules.length + Number(untold) > 0 && (
-          <ul className="space-y-0.5">
+          <ul className={cn("space-y-0.5 [@container_(height<480px)]:space-y-0", LOW)}>
             {rules.map((r, i) => (
               <li key={i} className="flex items-start gap-1.5">
                 <Swatch color={r.color} className="mt-[1.5px]" />
@@ -52,17 +59,17 @@ export function LayerLegend({ layer, feed, onNormal, onEdit }: { layer: ShownLay
           </ul>
         )}
         {notes.map((n) => (
-          <p key={n} className="mt-1">
+          <p key={n} className="mt-1 [@container_(height<480px)]:mt-0">
             {t(NOTE_WORDS[n])}
           </p>
         ))}
         {problem && (
-          <p role="status" className="mt-1">
+          <p role="status" className="mt-1 [@container_(height<480px)]:mt-0">
             {problem}
           </p>
         )}
       </div>
-      <div className="flex flex-wrap gap-x-3 border-t border-line px-2 py-0.5">
+      <div className={cn("flex flex-wrap gap-x-3 border-t border-line px-2 py-0.5", LOW)}>
         <button type="button" onClick={onNormal} className={ACTION}>
           {t("Normal radar")}
         </button>

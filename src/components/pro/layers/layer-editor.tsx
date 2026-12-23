@@ -3,7 +3,7 @@
 import { ArrowLeft, Link2, Redo2, Undo2 } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useLayerCode } from "@/hooks/use-layer-code";
-import { useLayerCounts } from "@/hooks/use-pane-layer";
+import { useLayerCounts, useLayerNotes } from "@/hooks/use-pane-layer";
 import { useT } from "@/lib/i18n/use-t";
 import { codeOf } from "@/lib/pro/layers/code";
 import { LIMITS, type LayerRules } from "@/lib/pro/layers/model";
@@ -65,6 +65,8 @@ export function LayerEditor({ draft, panes }: { draft: LayerDraft; panes: PaneCh
   const kept = useLayerStore((s) => s.layers.some((l) => l.id === draft.id));
   const loop = useLayerSeen((s) => (draft.on && s.id === draft.id ? s.loop : null));
   const counts = useLayerCounts(loop, sync);
+  const { notes } = useLayerNotes(loop, sync);
+  const still = notes.includes("no-motion") || notes.includes("same-spot");
   const [sharing, setSharing] = useState(false);
   const [state, setState] = useState<{ text: string; bad: boolean; code: string } | null>(null);
   const editor = useRef<CodeEditorHandle>(null);
@@ -202,13 +204,13 @@ export function LayerEditor({ draft, panes }: { draft: LayerDraft; panes: PaneCh
         )}
       </div>
       <div className="sticky bottom-0 z-10 space-y-1.5 border-t border-line bg-surface-1 px-3 py-2">
-        <Toggle label={t("Show it on the map")} checked={draft.on} onChange={(on) => change({ on })} />
-        <PanelPicker panes={panes} value={draft.pane} onChange={(pane) => change({ pane, on: true })} />
         <div aria-live="polite" className={cn(NOTE, "empty:hidden")}>
           {problem ? t(PROBLEM_WORDS[problem]) : none && !broken ? t("None of its colors fit anything in this scan.") : ""}
+          {still && !problem && <p>{t("The storm's motion comes from the storm cells, a storm vector you draw, or the panel's settings.")}</p>}
         </div>
+        <PanelPicker panes={panes} value={draft.pane} onChange={(pane) => change({ pane, on: true })} />
         {sharing && !broken && <ShareLayer code={code} onClose={() => setSharing(false)} />}
-        <div className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-x-1.5">
           <Button size="sm" variant="primary" disabled={!dirty} onClick={save}>
             {t("Save")}
           </Button>
@@ -216,10 +218,13 @@ export function LayerEditor({ draft, panes }: { draft: LayerDraft; panes: PaneCh
             <Link2 className="size-4" aria-hidden />
             {t("Share")}
           </Button>
-          <p role="status" className={cn("min-w-0 flex-1 text-right text-[11.5px] leading-snug", said?.bad ? "text-nogo" : "text-ink-2")}>
-            {said ? said.text : dirty ? t("Not saved yet") : ""}
-          </p>
+          <div className="ml-auto">
+            <Toggle label={t("On the map")} checked={draft.on} onChange={(on) => change({ on })} />
+          </div>
         </div>
+        <p role="status" className={cn("text-[11.5px] leading-snug", said?.bad ? "text-nogo" : "text-ink-2")}>
+          {said ? said.text : dirty ? t("Not saved yet") : ""}
+        </p>
       </div>
     </div>
   );

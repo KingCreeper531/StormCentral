@@ -156,7 +156,7 @@ function ColorPicker({ value, onChange }: { value: LayerColor | "none"; onChange
   return (
     <div>
       <p className="label">{t("Color")}</p>
-      <div role="radiogroup" aria-label={t("Color")} onKeyDown={(e) => onRovingKey(e, "radio")} className="mt-1 flex flex-wrap gap-1">
+      <div role="radiogroup" aria-label={t("Color")} onKeyDown={(e) => onRovingKey(e, "radio")} className="mt-1 grid w-max grid-cols-7 gap-1">
         {COLORS.map((c) => (
           <button
             key={c}
