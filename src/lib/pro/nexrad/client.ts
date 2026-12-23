@@ -6,9 +6,9 @@
  * arrive.
  */
 import type { DecodedScaleId, ValueScale } from "../scales";
-import { deriveKey, type DeriveSpec, type TdsMark } from "./derive";
+import type { TdsMark } from "./derive";
 import type { Moment } from "./level2";
-import type { DecodeRequest, DecodeResponse, TrailResponse, VolumeResponse } from "./protocol";
+import { deriveKey, type DecodeRequest, type DecodeResponse, type DeriveSpec, type TrailResponse, type VolumeResponse } from "./protocol";
 import { azimuthIndex, levelAt, type Sweep } from "./sweep";
 
 export interface DecodedFrame {

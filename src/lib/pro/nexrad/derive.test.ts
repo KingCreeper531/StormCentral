@@ -2,11 +2,12 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { destination, haversineKm } from "../../geo";
-import { debris, deriveKey, deriveLevel2, markTilts } from "./derive";
+import { debris, deriveLevel2, markTilts } from "./derive";
 import { gunzipIfNeeded } from "./gzip";
 import { parseLevel2 } from "./level2";
 import { NROT_MIN_KM, nrotField } from "./nrot";
 import { gateValues } from "./polar";
+import { deriveKey } from "./protocol";
 import { KT, polarSweep, random, rankine, xyOf } from "./test-sweeps";
 import { RadarVolume } from "./volume";
 

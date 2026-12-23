@@ -16,15 +16,11 @@ import { dealiasSweep } from "./dealias";
 import type { Moment } from "./level2";
 import { nrotField, nrotSweep } from "./nrot";
 import { cloneSweep, encodeSweep, gateValues, resample, valuesOn } from "./polar";
-import { stormRelative, type SrvMotion } from "./srv";
+import { deriveKey, type DeriveSpec } from "./protocol";
+import { stormRelative } from "./srv";
 import type { Sweep } from "./sweep";
 import { findTds, ptdsField, type TdsArea } from "./tds";
 import type { RadarVolume, Site } from "./volume";
-
-export type DeriveSpec = ({ kind: "srv" } & SrvMotion) | { kind: "nrot" } | { kind: "tds" };
-
-/** Part of a frame's cache key: motions are rounded to what changes the picture (1°, 1 kt). */
-export const deriveKey = (d: DeriveSpec) => (d.kind === "srv" ? `srv${Math.round(d.towardDeg) % 360}/${Math.round(d.speedKt)}` : d.kind);
 
 /** A debris signature on the shown tilt, and every tilt checked that has one within MATCH_KM of it. */
 export interface TdsMark extends Omit<TdsArea, "x" | "y"> {
