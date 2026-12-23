@@ -1055,7 +1055,7 @@ export function check(items: Item[], source: string, errors: StormyError[]): { p
     attempt(() => {
       if (it.k !== "fn") return;
       if (BUILTINS.has(it.name)) err(`\`${it.name}\` is one of Stormy's own functions.`, it.nameSpan, "Pick another name.");
-      if (it.exported && (it.name === "hold" || it.name === "read")) err(`\`${it.name}\` is what a job calls to hold arrays.`, it.nameSpan, "Pick another name.");
+      if (it.exported && ["hold", "read", "room"].includes(it.name)) err(`\`${it.name}\` is what a job calls to hold arrays.`, it.nameSpan, "Pick another name.");
       if (fns.has(it.name)) err(`There are two functions called \`${it.name}\`.`, it.nameSpan);
       fns.set(it.name, it);
     });

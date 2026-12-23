@@ -50,7 +50,7 @@ const [u, v] = nowcast.run((stormy) => {
 ```
 
 - `run` gives the job its functions. **The job may run twice**: when WebAssembly fails halfway (no memory, say), it starts over in plain JavaScript. So it shouldn't change anything outside itself before the end.
-- Arrays are copied in for each call, and `out` arrays are copied back after it. `hold` keeps one in for the whole job. A held `out` array comes back only with `stormy.read(held)`.
+- Arrays are copied in for each call, and `out` arrays are copied back after it. `hold` keeps one in for the whole job. A held `out` array comes back only with `stormy.read(held)`. For a big output, `stormy.room(Uint8Array, n)` sets aside room in the program's memory: nothing is copied but what you take with `room.array.slice(0, used)`.
 - An array can't be both an input and an `out` of one call.
 - A missing number is `NaN` on the TypeScript side (`-1` in whole number arrays).
 - `fail "words"` in a program throws an `Error` with those words.
