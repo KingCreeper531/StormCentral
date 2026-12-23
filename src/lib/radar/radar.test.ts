@@ -285,10 +285,13 @@ describe("RadarLayerManager", () => {
     expect(map.layers.some((l) => l.id.endsWith("00"))).toBe(false);
     expect(map.layers).toHaveLength(3);
 
-    map.loaded.add(`radar-src-${frame(15).id}`);
-    map.emit("sourcedata");
+    // The one on screen comes in first, then the new one.
+    for (const m of [5, 15]) {
+      map.loaded.add(`radar-src-${frame(m).id}`);
+      map.emit("sourcedata");
+    }
     expect(mgr.isReady(2)).toBe(true);
-    expect(statuses.at(-1)).toBe(1);
+    expect(statuses.at(-1)).toBe(2);
 
     mgr.setCrisp(true);
     expect(map.layers.every((l) => l.paint["raster-resampling"] === "nearest")).toBe(true);
@@ -394,6 +397,36 @@ describe("RadarLayerManager", () => {
     vi.advanceTimersByTime(7_000);
     expect(loading()).toHaveLength(6);
     mgr.destroy();
+    vi.useRealTimers();
+  });
+
+  it("gives the frame on screen a short head start", () => {
+    vi.useFakeTimers({ now: 10_000 });
+    const start = () => {
+      const map = mockMap();
+      // Drawn on the next frame, as in a browser: the frame to show is known by then.
+      const mgr = new RadarLayerManager(map, { schedule: (fn) => setTimeout(fn, 16) });
+      mgr.sync([0, 5, 10, 15, 20, 25].map(frame));
+      mgr.show(5);
+      vi.advanceTimersByTime(20);
+      return { map, mgr, loading: () => map.layers.filter((l) => l.paint["layout:visibility"] === "visible").length };
+    };
+    // Its pictures come quickly: the next ones follow at once.
+    const quick = start();
+    expect(quick.loading()).toBe(1);
+    quick.map.loaded.add(`radar-src-${frame(25).id}`);
+    quick.map.emit("sourcedata");
+    vi.advanceTimersByTime(20);
+    expect(quick.loading()).toBe(4);
+    quick.mgr.destroy();
+
+    // They take long: the others don't wait for the last of them.
+    const slow = start();
+    vi.advanceTimersByTime(200);
+    expect(slow.loading()).toBe(1);
+    vi.advanceTimersByTime(150);
+    expect(slow.loading()).toBe(3);
+    slow.mgr.destroy();
     vi.useRealTimers();
   });
 

@@ -22,10 +22,11 @@
  *     reported not ready, so the loop holds still and all the bandwidth goes
  *     to the visible frame. Buffering resumes shortly after the map settles, or
  *     right away after a jump or a new size, which are over at once.
- *  7. Otherwise a few frames load at a time: the one on screen, then the
- *     observed scans newest first, then the forecast. All at once, every
- *     frame would wait for the others and there'd be nothing to play until the
- *     whole loop was in; this way it starts within a second or two.
+ *  7. Otherwise a few frames load at a time: the one on screen, which has a
+ *     short head start, then the observed scans newest first, then the
+ *     forecast. All at once, every frame would wait for the others and there'd
+ *     be nothing to play until the whole loop was in; this way it starts
+ *     within a second or two.
  *  8. Decoded radar (`RadarFrame.sweep`) skips all of that: one GPU layer
  *     (lib/pro/nexrad/sweep-layer) holds every sweep of the loop as textures
  *     and draws the one on screen, so those frames are always ready.
@@ -102,6 +103,8 @@ let sweepLayers = 0;
 const RESUME_MS = 500;
 /** How many frames load their tiles at once. */
 const BUFFER_AT_ONCE = 3;
+/** The frame on screen loads alone at first, until it's in or for this long: started together, they would all come later. */
+const HEAD_START_MS = 300;
 /** A frame still loading after this long doesn't hold up the next ones. */
 const SLOW_FRAME_MS = 6_000;
 
@@ -163,7 +166,7 @@ export class RadarLayerManager {
     this.frames = [...next];
     if (this.visibleId && !nextIds.has(this.visibleId)) this.visibleId = null;
     for (const f of this.inOrder()) if (!f.sweep && !this.map.getSource(SOURCE_PREFIX + f.id)) this.addFrame(f);
-    this.buffer();
+    // Starts them too (buffer), once it's known which one is on screen.
     this.scheduleStatus();
   }
 
@@ -295,11 +298,13 @@ export class RadarLayerManager {
     const now = Date.now();
     let busy = 0;
     for (const [id, since] of this.buffering) if (now - since < SLOW_FRAME_MS && !this.sourceLoaded(id)) busy++;
+    const since = this.visibleId ? this.buffering.get(this.visibleId) : undefined;
+    const headStart = since === undefined || this.sourceLoaded(this.visibleId!) ? 0 : since + HEAD_START_MS - now;
     const waiting = this.inOrder().filter((f) => !f.sweep && !this.buffering.has(f.id));
-    const next = waiting.slice(0, Math.max(0, BUFFER_AT_ONCE - busy));
+    const next = headStart > 0 ? [] : waiting.slice(0, Math.max(0, BUFFER_AT_ONCE - busy));
     for (const f of next) this.allow(f.id);
     if (this.slowTimer) clearTimeout(this.slowTimer);
-    this.slowTimer = waiting.length > next.length ? setTimeout(() => this.buffer(), SLOW_FRAME_MS) : null;
+    this.slowTimer = waiting.length > next.length ? setTimeout(() => this.buffer(), headStart > 0 ? headStart : SLOW_FRAME_MS) : null;
   }
 
   private sweepLayer(): SweepLayer {
@@ -374,6 +379,8 @@ export class RadarLayerManager {
     this.resized = false;
     queueMicrotask(() => (this.atOnce = false));
     this.held = [...this.buffering.keys()];
+    // It loads anew where the map goes.
+    if (this.visibleId && this.buffering.has(this.visibleId)) this.buffering.set(this.visibleId, Date.now());
     for (const f of this.frames) if (f.id !== this.visibleId) this.hold(f.id);
     this.scheduleStatus();
   };
@@ -393,7 +400,6 @@ export class RadarLayerManager {
         this.moving = false;
         // A new size keeps the place, so everything goes on as it was: the map hasn't drawn in between and dropped nothing.
         if (this.resized) for (const f of this.frames) if (this.held.includes(f.id)) this.allow(f.id);
-        this.buffer();
         this.scheduleStatus();
         return;
       }
