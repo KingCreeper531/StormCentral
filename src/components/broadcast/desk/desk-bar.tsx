@@ -5,6 +5,7 @@ import { useNow } from "@/hooks/use-now";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
 import { useAirStore } from "@/store/air-store";
+import { useAppStore } from "@/store/app-store";
 import { Tabs } from "../../ui/tabs";
 import { KeyCap } from "../control-bits";
 import { keysToPage, toggleHeld, useDeskUi } from "../desk-ui";
@@ -135,6 +136,7 @@ export function DeskWarnings() {
   const { since, held, heldSince } = useAirStore();
   const state = usePicture((s) => s.state);
   const now = useNow(15_000);
+  const archived = useAppStore((s) => s.archiveAt != null);
   if (since == null) return null;
   const show = () => void (showPictureWindow() || ask("blocked"));
   return (
@@ -152,6 +154,11 @@ export function DeskWarnings() {
       {held && (isThere(state) || state === "opening") && (
         <Strip action={t("Let it go on")} onAction={toggleHeld}>
           {minutes(heldSince ?? now, now) < 1 ? t("Picture held. Viewers don't see new radar or warnings.") : t("Picture held for {time}. Viewers don't see new radar or warnings.", { time: howLong(heldSince ?? now, now, t) })}
+        </Strip>
+      )}
+      {archived && (
+        <Strip action={t("Back to live")} onAction={() => useAppStore.getState().setArchiveAt(null)}>
+          {t("An old storm is on air. New warnings don't show.")}
         </Strip>
       )}
     </>

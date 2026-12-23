@@ -5,7 +5,6 @@ import { useEffect, useRef, useState } from "react";
 import { useT } from "@/lib/i18n/use-t";
 import type { ArchiveEvent } from "@/lib/radar/archive";
 import { cn } from "@/lib/utils";
-import { useAppStore } from "@/store/app-store";
 import { useBroadcastStore } from "@/store/broadcast-store";
 import { ArchivePicker } from "../radar/archive-picker";
 import { LayerControls } from "../radar/layers-tab";
@@ -45,16 +44,9 @@ function LayersPage() {
 function ReplayPage() {
   const t = useT();
   const studio = useStudio();
-  const archived = useAppStore((s) => s.archiveAt != null);
-  const setArchiveAt = useAppStore((s) => s.setArchiveAt);
   return (
     <div className="space-y-3.5">
       <p className="note">{t("Radar and warnings as they were. The picture says REPLAY with the date the whole time.")}</p>
-      {archived && (
-        <Button variant="primary" onClick={() => setArchiveAt(null)}>
-          {t("Back to now")}
-        </Button>
-      )}
       <ArchivePicker timeZone={studio.data.timeZone} onEvent={(e: ArchiveEvent) => moveMap(studio, { lat: e.lat, lon: e.lon, zoom: 7.4 })} />
     </div>
   );

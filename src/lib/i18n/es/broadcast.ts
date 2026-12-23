@@ -287,7 +287,7 @@ export const BROADCAST: Record<string, string> = {
   "The tour stays on each scene for": "El recorrido se queda en cada escena",
   "Save the view on the map now": "Guardar la vista actual del mapa",
   "Scenes belong to the radar map. Switch back to it to save or show them.": "Las escenas son del mapa de radar. Vuelve a él para guardarlas o mostrarlas.",
-  "Back to now": "Volver a ahora",
+  "An old storm is on air. New warnings don't show.": "Al aire hay una tormenta antigua. No se ven los avisos nuevos.",
   "Radar and warnings as they were. The picture says REPLAY with the date the whole time.": "Radar y avisos como fueron. La imagen dice REPETICIÓN con la fecha todo el tiempo.",
   "End the broadcast?": "¿Terminar la transmisión?",
   "Stay on air": "Seguir al aire",

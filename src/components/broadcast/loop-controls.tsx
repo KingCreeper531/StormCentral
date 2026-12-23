@@ -27,7 +27,7 @@ export function LoopBar() {
   const last = frames.length - 1;
   const frame = frames[index];
   const newest = frames.reduce((m, f, i) => (f.forecast || f.nowcast ? m : i), -1);
-  const word = !frame ? "" : index === newest ? t("newest scan") : frame.forecast || frame.nowcast ? t("forecast") : data.archived ? t("scan {n} of {total}", { n: index + 1, total: frames.length }) : ageText(frame.time, now, t);
+  const word = !frame ? "" : data.archived ? t("scan {n} of {total}", { n: index + 1, total: frames.length }) : index === newest ? t("newest scan") : frame.forecast || frame.nowcast ? t("forecast") : ageText(frame.time, now, t);
   const time = frame ? airTime(frame.time, data.timeZone, t) : "";
   const go = (i: number) => {
     const f = frames[Math.max(0, Math.min(last, i))];
