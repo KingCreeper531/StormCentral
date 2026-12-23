@@ -2,7 +2,7 @@
 
 import { ArrowDown, ArrowUp, GripVertical, ImageUp, Plus, Trash2 } from "lucide-react";
 import { useRef, useState } from "react";
-import { looksLikeWarning } from "@/lib/broadcast/kinds";
+import { looksLikeWarning, stationPlate } from "@/lib/broadcast/kinds";
 import { DEFAULT_LOOK, DEFAULT_TAGLINE, isDefault, LOWER_KEYS, TICKER_KEYS, type BoxPlace, type BroadcastLook, type LowerSize, type PlateStyle, type TickerMode, type TickerSpeed } from "@/lib/broadcast/look";
 import { useT } from "@/lib/i18n/use-t";
 import { DEFAULT_ACCENT, logoFromFile, MAX_SCENES, TOUR_SECONDS, useBroadcastStore, type BroadcastScene } from "@/store/broadcast-store";
@@ -299,7 +299,8 @@ export function StationControls() {
         <Toggle label={t("Show it")} checked={s.parts.bug} onChange={(on) => s.setPart("bug", on)} />
       </Head>
       <div className="mt-1 flex flex-wrap items-center gap-3">
-        <span className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-[var(--radius-control)] border border-line-strong bg-surface-1">
+        {/* On its plate, as on the picture: a white logo wouldn't show on this page's own white. */}
+        <span className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-[var(--radius-control)] border border-line-strong" style={{ background: stationPlate(s.accent, s.look.plate).fill }}>
           <StationLogo className="size-12 object-contain" />
         </span>
         <Control icon={<ImageUp className="size-[18px] shrink-0" aria-hidden />} onClick={() => file.current?.click()}>

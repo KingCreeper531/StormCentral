@@ -349,7 +349,7 @@ function ExportPanel({ map, loop, title, subtitle, timeZone, speed = 1, overlay,
               title: format === "gif" && w > MAX_GIF_WIDTH ? t("Video only: a GIF this wide would be very large.") : undefined,
             }))}
           />
-          {overlay && <p className="label mt-2">{t("With your broadcast graphics: station, radar time, lower third and ticker.")}</p>}
+          {overlay && <p className="label mt-2">{t("With your broadcast graphics: station, radar time, warning and ticker.")}</p>}
         </div>
 
         <div className="divide-y divide-line border-y border-line">

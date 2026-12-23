@@ -23,7 +23,7 @@ export const BROADCAST: Record<string, string> = {
   "{list} and {last}": "{list} y {last}",
   "{list} and {n} more": "{list} y {n} más",
   "Video only: a GIF this wide would be very large.": "Solo video: un GIF tan ancho sería muy pesado.",
-  "With your broadcast graphics: station, radar time, lower third and ticker.": "Con tus gráficos de transmisión: estación, hora del radar, tercio inferior y cintillo.",
+  "With your broadcast graphics: station, radar time, warning and ticker.": "Con tus gráficos de transmisión: estación, hora del radar, aviso y cintillo.",
   // On air. The advice lines are the NWS's own Spanish for the same warnings (lib/broadcast/advice.ts names each source).
   "Radar and warnings": "Radar y avisos",
   REPLAY: "REPETICIÓN",
@@ -195,6 +195,8 @@ export const BROADCAST: Record<string, string> = {
   "What viewers will see": "Lo que verá tu público",
   "These controls are never in it.": "Estos controles nunca aparecen.",
   "The next picture": "La próxima imagen",
+  "Lightning, storm cells, reports and radar sites are off on the picture, so it stays clear in a small video. Switch them on here if you want them.":
+    "Los rayos, las celdas de tormenta, los reportes y las estaciones de radar no salen en la imagen, para que se vea clara en un video pequeño. Actívalos aquí si los quieres.",
   "Viewers still see the held one.": "Tu público aún ve la imagen fija.",
   "Radar map": "Mapa de radar",
   Satellite: "Satélite",

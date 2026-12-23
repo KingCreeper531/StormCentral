@@ -23,6 +23,8 @@ function LayersPage() {
   const t = useT();
   const studio = useStudioMaybe();
   const [tab, setTab] = useState<"layers" | "plugins">("layers");
+  // Someone who has lightning on the radar page would think it's broken here.
+  const bare = useBroadcastStore((s) => !Object.values(s.signs).some(Boolean));
   return (
     <div className="space-y-4">
       <Segmented
@@ -35,6 +37,7 @@ function LayersPage() {
           { value: "plugins", label: t("Plugins") },
         ]}
       />
+      {tab === "layers" && bare && <p className="note">{t("Lightning, storm cells, reports and radar sites are off on the picture, so it stays clear in a small video. Switch them on here if you want them.")}</p>}
       {tab === "plugins" ? <PluginsManager /> : studio && <LayerControls data={studio.data} />}
     </div>
   );

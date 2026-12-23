@@ -386,9 +386,10 @@ function popoutKey(url) {
 
 /**
  * Where a pop-out opens, and whether its page rather than its frame gets that
- * size: where it was last time; the first time, filling a
- * monitor other than the workspace's (the point of popping it out), or beside
- * it when there's only one. The picture has a place for each of its shapes.
+ * size (`inner`): where it was last time; the first time, filling a monitor
+ * other than the workspace's (the point of popping it out), or beside it when
+ * there's only one. Broadcast mode's picture has a place for each of its two
+ * shapes, and fills nothing.
  * @param {string} key @param {boolean} tall
  */
 function popoutPlacement(key, tall) {
