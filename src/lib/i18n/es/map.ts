@@ -26,8 +26,8 @@ export const MAP: Record<string, string> = {
   "Terrain shading": "Sombreado del relieve",
   "3D terrain": "Relieve en 3D",
   "3D terrain needs some shading to be seen.": "El relieve en 3D necesita algo de sombreado para verse.",
-  "On the radar map, with terrain shading. Tilt and turn it with the right mouse button, two fingers, or Shift and the arrow keys. The compass on the map lays it flat again.":
-    "En el mapa de radar, con sombreado del relieve. Inclínalo y gíralo con el botón derecho del ratón, con dos dedos o con Mayús y las flechas. La brújula del mapa lo vuelve a poner plano.",
+  "On the radar map, with terrain shading. Tilt and turn it with the right mouse button, two fingers, or Shift and the arrow keys. The north arrow by the zoom buttons lays it flat again.":
+    "En el mapa de radar, con sombreado del relieve. Inclínalo y gíralo con el botón derecho del ratón, con dos dedos o con Mayús y las flechas. La flecha del norte, junto a los botones de zoom, lo vuelve a poner plano.",
   Height: "Altura",
   Borders: "Fronteras",
   Countries: "Países",

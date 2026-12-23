@@ -137,7 +137,6 @@ export function BasemapStyle({ allow3d }: { allow3d: boolean }) {
     if (!mapAlive(map) || !terrain) return;
     map.addSource(DEM_3D, elevationSource());
     map.setTerrain({ source: DEM_3D, exaggeration: useMapStyleStore.getState().style.exaggeration });
-    map.setSky(skyFor(dark) as SkySpecification);
     map.setMaxPitch(MAX_PITCH);
     map.dragRotate.enable();
     map.touchPitch.enable();
@@ -156,9 +155,15 @@ export function BasemapStyle({ allow3d }: { allow3d: boolean }) {
       // Back to flat and north up; tilting stays locked once it's there.
       map.easeTo({ pitch: 0, bearing: 0, duration: reduced ? 0 : 600 });
       map.once("moveend", () => {
-        if (mapAlive(map) && !map.getTerrain()) map.setMaxPitch(0);
+        if (!mapAlive(map) || map.getTerrain()) return;
+        // Another move can cut this one short: then the rest at once, as nothing else would turn a flat map back.
+        if (map.getBearing()) map.setBearing(0);
+        map.setMaxPitch(0);
       });
     };
+  }, [map, terrain]);
+  useEffect(() => {
+    if (mapAlive(map) && terrain) map.setSky(skyFor(dark) as SkySpecification);
   }, [map, terrain, dark]);
   const exaggeration = style.exaggeration;
   useEffect(() => {

@@ -133,7 +133,7 @@ export function MapStyleControls() {
       {style.terrain3d && style.hillshade <= LEAST_SHADE_IN_3D && <p className="label -mt-3">{t("3D terrain needs some shading to be seen.")}</p>}
       <div>
         <Toggle label={t("3D terrain")} checked={style.terrain3d} onChange={(terrain3d) => set({ terrain3d })} />
-        <p className="label">{t("On the radar map, with terrain shading. Tilt and turn it with the right mouse button, two fingers, or Shift and the arrow keys. The compass on the map lays it flat again.")}</p>
+        <p className="label">{t("On the radar map, with terrain shading. Tilt and turn it with the right mouse button, two fingers, or Shift and the arrow keys. The north arrow by the zoom buttons lays it flat again.")}</p>
         {style.terrain3d && (
           <div className="mt-2">
             <Slider
