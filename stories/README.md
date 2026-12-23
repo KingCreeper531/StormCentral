@@ -20,8 +20,7 @@ Eastern and commits `stories.json` to the **stories-data** branch, which holds
 nothing else. The app's `/api/news` (`src/lib/feeds/news.ts`) reads it from
 `raw.githubusercontent.com`, so a run never touches `main` or starts a deploy.
 
-It needs the `ANTHROPIC_API_KEY` repository secret (the same one the Shorts
-use). Run it by hand from **Actions → Weather stories → Run workflow**.
+The workflow needs the `ANTHROPIC_API_KEY` repository secret.
 
 ## Try it locally
 
