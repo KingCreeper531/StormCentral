@@ -29,7 +29,7 @@ function WhatAndWhere({ report: r }: { report: NonNullable<QueueItemDto["report"
     <p className="mt-1 flex flex-wrap items-center gap-x-2 text-sm text-ink-2">
       <span>
         <span className="font-semibold text-ink">{t((CATEGORIES[r.category] ?? CATEGORIES.observation).label)}</span>
-        {severity && `, ${t(severity).toLowerCase()}`}. {place}
+        {r.severity > 0 && severity && `, ${t(severity).toLowerCase()}`}. {place}
       </span>
       <Link href={`/?${new URLSearchParams({ mode: "severe", lat: r.lat.toFixed(4), lon: r.lon.toFixed(4), name: place })}`} className="inline-flex items-center gap-1 text-accent hover:underline pointer-coarse:py-3">
         <MapPin className="size-3.5" aria-hidden />
