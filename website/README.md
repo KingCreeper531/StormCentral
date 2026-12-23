@@ -54,7 +54,7 @@ the screen instead of cutting through one.
   day, so call them that, not a forecast. Every picture has a caption with the place, the date
   and the map credit, and a storm picture also says "Replay" above it, because its red warning
   comes into view first. A new picture needs the same.
-- `trailer-new-design-small.mp4` is the same film at 1280x720 for screens up to 640 px wide.
+- `trailer-new-logo-small.mp4` is the same film at 1280x720 for screens up to 640 px wide.
 - `og-3.png` (1200x630) is the link preview card. People see it without any context, so it
   shows a quiet day: nothing on it may look like a live warning. `index.html` names it twice
   and `news.html` once.
