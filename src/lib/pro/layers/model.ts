@@ -2,7 +2,7 @@
  * What a radar layer is: a name and rules that each give the gates where
  * they're true a color (docs/STORMY.md, "Radar layers"). The kept form is the
  * Stormy code; `LayerRules` is the same thing as sliders and pickers show it,
- * for the layers simple enough for that (rules.ts turns one into the other).
+ * for the layers simple enough for that (code.ts and tree.ts turn one into the other).
  *
  * The page loads this file, so the compiler stays out of it.
  */
