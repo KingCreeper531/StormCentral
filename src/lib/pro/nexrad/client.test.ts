@@ -333,8 +333,8 @@ describe("decoded frame cache", () => {
 
       it("notices when it gets slow, and when there's room again", async () => {
         await waited(500, 500);
-        expect(await waited(1_000, 1_000)).toBe(150);
-        expect(await waited(1_050, 1_050)).toBe(150);
+        expect(await waited(1_200, 1_200)).toBe(150);
+        expect(await waited(1_300, 1_300)).toBe(150);
         expect(await waited(1_000, 4_000)).toBe(1_000);
         expect(await waited(500, 600)).toBe(500);
         expect(await waited(500, 600)).toBe(150);

@@ -69,6 +69,8 @@ const HEAD_START_MS = 150;
 /** There's room when each volume more adds less than this part of the time one takes alone; fewer than ENOUGH side by side don't tell. */
 const ROOMY = 1 / 4;
 const ENOUGH = 3;
+/** With room, even the last of six comes in little more than twice the time one takes alone. The first one taking longer than this many times means there's none anymore. */
+const SLOWER = 2.5;
 const ROOM_KEY = "stormcentral:radar-room";
 
 const MAX_ENTRIES = 90;
@@ -345,8 +347,8 @@ async function learn(first: string, others: string[], asked: number) {
   const one = Date.now() - asked;
   const before = room();
   if (before) {
-    // It had a head start only, so this is no measurement. But when it takes so much longer, things have changed.
-    if (one > 2 * before) setRoom(null);
+    // It had only a head start, so this doesn't tell how long one takes alone. But so much longer is a change.
+    if (one > SLOWER * before) setRoom(null);
     return;
   }
   const together = others.filter(landing);
