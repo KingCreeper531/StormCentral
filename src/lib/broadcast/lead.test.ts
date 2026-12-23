@@ -3,6 +3,7 @@ import type { WeatherAlert } from "../api/types";
 import { following, nearWarnings, pickLead, timeLeftPct } from "./lead";
 
 const HERE = { lat: 40, lon: -100 };
+const NOW = Date.parse("2026-06-01T20:10:00Z");
 function warning(id: string, event: string, at: [number, number], o: Partial<WeatherAlert> = {}): WeatherAlert {
   const [lon, lat] = at;
   return {
@@ -19,11 +20,11 @@ const far = warning("far", "Tornado Warning", [-90, 40]);
 
 describe("the warning that leads", () => {
   it("is the most serious one near the place", () => {
-    expect(pickLead({ pick: "auto", warnings: [severe, far], place: HERE })?.id).toBe("s");
-    expect(pickLead({ pick: "auto", warnings: [severe, tornado, far], place: HERE })?.id).toBe("t");
-    expect(pickLead({ pick: "auto", warnings: [severe, tornado, flood], place: HERE })?.id).toBe("f");
-    expect(pickLead({ pick: "auto", warnings: [far], place: HERE })).toBeNull();
-    expect(pickLead({ pick: "auto", warnings: [], place: HERE })).toBeNull();
+    expect(pickLead({ now: NOW, pick: "auto", warnings: [severe, far], place: HERE })?.id).toBe("s");
+    expect(pickLead({ now: NOW, pick: "auto", warnings: [severe, tornado, far], place: HERE })?.id).toBe("t");
+    expect(pickLead({ now: NOW, pick: "auto", warnings: [severe, tornado, flood], place: HERE })?.id).toBe("f");
+    expect(pickLead({ now: NOW, pick: "auto", warnings: [far], place: HERE })).toBeNull();
+    expect(pickLead({ now: NOW, pick: "auto", warnings: [], place: HERE })).toBeNull();
   });
   it("counts the ones near the place, or in the scene", () => {
     expect(nearWarnings({ warnings: [severe, tornado, far], place: HERE })).toHaveLength(2);
@@ -31,28 +32,33 @@ describe("the warning that leads", () => {
   });
   it("is one the scene shows, while a scene is on", () => {
     const view = { west: -92, east: -88, south: 38, north: 42 };
-    expect(pickLead({ pick: "auto", warnings: [severe, tornado, far], place: HERE, view })?.id).toBe("far");
-    expect(pickLead({ pick: "auto", warnings: [severe], place: HERE, view })).toBeNull();
+    expect(pickLead({ now: NOW, pick: "auto", warnings: [severe, tornado, far], place: HERE, view })?.id).toBe("far");
+    expect(pickLead({ now: NOW, pick: "auto", warnings: [severe], place: HERE, view })).toBeNull();
   });
   it("is the one picked, wherever it is and whatever kind, until it ends", () => {
-    expect(pickLead({ pick: { id: "far" }, warnings: [severe, tornado, far], place: HERE })?.id).toBe("far");
+    expect(pickLead({ now: NOW, pick: { id: "far" }, warnings: [severe, tornado, far], place: HERE })?.id).toBe("far");
     const watch = warning("w", "Tornado Watch", [-100, 40]);
-    expect(pickLead({ pick: { id: "w" }, warnings: [severe], all: [watch], place: HERE })?.id).toBe("w");
-    expect(pickLead({ pick: { id: "gone" }, warnings: [severe], place: HERE })?.id).toBe("s");
-    expect(pickLead({ pick: "none", warnings: [severe, tornado], place: HERE })).toBeNull();
+    expect(pickLead({ now: NOW, pick: { id: "w" }, warnings: [severe], all: [watch], place: HERE })?.id).toBe("w");
+    expect(pickLead({ now: NOW, pick: { id: "gone" }, warnings: [severe], place: HERE })?.id).toBe("s");
+    expect(pickLead({ now: NOW, pick: "none", warnings: [severe, tornado], place: HERE })).toBeNull();
+  });
+  it("gives the lead back once the picked one ends, also when the map's list is old and still has it", () => {
+    const over = warning("o", "Severe Thunderstorm Warning", [-103, 40], { ends: "2026-06-01T20:05:00Z" });
+    expect(pickLead({ now: NOW, pick: { id: "o" }, warnings: [severe], all: [severe, over], place: HERE })?.id).toBe("s");
+    expect(pickLead({ now: NOW - 6 * 60_000, pick: { id: "o" }, warnings: [severe], all: [severe, over], place: HERE })?.id).toBe("o");
   });
   it("follows a warning through its updates", () => {
     const next = warning("t2", "Tornado Warning", [-101, 40], { references: ["t"] });
     expect(following("t", [severe, next])?.id).toBe("t2");
-    expect(pickLead({ pick: { id: "t" }, warnings: [severe, next], place: HERE })?.id).toBe("t2");
+    expect(pickLead({ now: NOW, pick: { id: "t" }, warnings: [severe, next], place: HERE })?.id).toBe("t2");
   });
   it("doesn't jump between two that are alike, but gives way to a worse one", () => {
     const other = warning("s2", "Severe Thunderstorm Warning", [-100.5, 40]);
     const outside = warning("s3", "Severe Thunderstorm Warning", [-101, 40]);
-    expect(pickLead({ pick: "auto", warnings: [outside, other], place: HERE })?.id).toBe("s2");
-    expect(pickLead({ pick: "auto", warnings: [outside, other], place: HERE, before: "s3" })?.id).toBe("s3");
-    expect(pickLead({ pick: "auto", warnings: [outside, severe], place: HERE, before: "s3" })?.id).toBe("s");
-    expect(pickLead({ pick: "auto", warnings: [outside, tornado], place: HERE, before: "s3" })?.id).toBe("t");
+    expect(pickLead({ now: NOW, pick: "auto", warnings: [outside, other], place: HERE })?.id).toBe("s2");
+    expect(pickLead({ now: NOW, pick: "auto", warnings: [outside, other], place: HERE, before: "s3" })?.id).toBe("s3");
+    expect(pickLead({ now: NOW, pick: "auto", warnings: [outside, severe], place: HERE, before: "s3" })?.id).toBe("s");
+    expect(pickLead({ now: NOW, pick: "auto", warnings: [outside, tornado], place: HERE, before: "s3" })?.id).toBe("t");
   });
 });
 

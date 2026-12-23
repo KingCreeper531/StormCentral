@@ -166,7 +166,7 @@ export function useAir({ map, loop, panels, family, place, all, openingZoom, sce
 
   // ── Which warning leads ──
   const [before, setBefore] = useState<string | null>(null);
-  const picked = useMemo(() => pickLead({ pick, warnings, all, place, view: scene ? view : null, before }), [pick, warnings, all, place, scene, view, before]);
+  const picked = useMemo(() => pickLead({ now, pick, warnings, all, place, view: scene ? view : null, before }), [now, pick, warnings, all, place, scene, view, before]);
   if ((picked?.id ?? null) !== before) setBefore(picked?.id ?? null);
   const full = useAlertText(parts.lower ? picked : null).data;
   const lead = useMemo(() => (parts.lower && picked ? withFull(picked, full) : null), [parts.lower, picked, full]);

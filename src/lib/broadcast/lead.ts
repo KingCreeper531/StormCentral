@@ -4,6 +4,7 @@
  * or none. And what the bar under it shows.
  */
 import { startsAt } from "../alert-when";
+import { inEffect } from "../alerts";
 import type { WeatherAlert } from "../api/types";
 import { distanceToGeometryKm, geometryContains, type BBox, type LatLon } from "../geo";
 import { isEmergency } from "./kinds";
@@ -28,10 +29,12 @@ function corners(a: WeatherAlert): number[][] {
 const inView = (a: WeatherAlert, v: BBox) => corners(a).some(([lon, lat]) => lon! >= v.west && lon! <= v.east && lat! >= v.south && lat! <= v.north);
 
 export interface LeadInput {
+  /** The moment on air. */
+  now: number;
   pick: LeadPick;
   /** The warnings in effect (broadcastWarnings). */
   warnings: readonly WeatherAlert[];
-  /** Everything on the map, for a pick of another kind (a watch, a winter storm warning). */
+  /** Everything on the map, for a pick of another kind (a watch, a winter storm warning). While it can't be loaded it may hold some that are over. */
   all?: readonly WeatherAlert[];
   place: LatLon;
   /** What a scene shows: only warnings in it lead then. Null without a scene. */
@@ -44,10 +47,10 @@ export interface LeadInput {
 export const nearWarnings = ({ warnings, place, view = null }: Pick<LeadInput, "warnings" | "place" | "view">): WeatherAlert[] =>
   warnings.filter((a) => a.geometry && (view ? inView(a, view) : geometryContains(a.geometry, place) || distanceToGeometryKm(a.geometry, place) <= LEAD_KM));
 
-export function pickLead({ pick, warnings, all = [], place, view = null, before = null }: LeadInput): WeatherAlert | null {
+export function pickLead({ now, pick, warnings, all = [], place, view = null, before = null }: LeadInput): WeatherAlert | null {
   if (pick === "none") return null;
   if (pick !== "auto") {
-    const picked = following(pick.id, warnings) ?? following(pick.id, all);
+    const picked = following(pick.id, warnings) ?? following(pick.id, inEffect([...all], now));
     // One that ended gives the lead back.
     if (picked) return picked;
   }
@@ -56,8 +59,8 @@ export function pickLead({ pick, warnings, all = [], place, view = null, before 
     .sort((x, y) => y.weight - x.weight || x.km - y.km || Date.parse(y.a.ends ?? y.a.expires) - Date.parse(x.a.ends ?? x.a.expires));
   const best = near[0];
   if (!best) return null;
-  const now = before ? following(before, near.map((n) => n.a)) : undefined;
-  const kept = now && near.find((n) => n.a === now)!;
+  const leading = before ? following(before, near.map((n) => n.a)) : undefined;
+  const kept = leading && near.find((n) => n.a === leading)!;
   // The place's own warning takes over from one beside it that is no worse.
   return kept && kept.weight >= best.weight && !(best.km === 0 && kept.km > 0) ? kept.a : best.a;
 }

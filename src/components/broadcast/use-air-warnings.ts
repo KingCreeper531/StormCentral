@@ -5,7 +5,7 @@ import { useArchivedAlerts, useLocalAlerts, useNationalAlerts } from "@/hooks/qu
 import { useNow } from "@/hooks/use-now";
 import { alertsUnknown, inEffect } from "@/lib/alerts";
 import type { WeatherAlert } from "@/lib/api/types";
-import { BROADCAST_EVENTS, broadcastWarnings } from "@/lib/broadcast/warnings";
+import { BROADCAST_EVENTS, broadcastWarnings, withOwnList } from "@/lib/broadcast/warnings";
 import type { WarningsState } from "@/lib/broadcast/model";
 import { useAppStore } from "@/store/app-store";
 
@@ -41,7 +41,7 @@ export function useAirWarnings(): AirWarnings {
   const archived = archiveAt != null;
   const national = archived ? old.data : live.data;
   const own = archived ? undefined : local.data;
-  const warnings = useMemo(() => broadcastWarnings([...(national?.alerts ?? []), ...(own?.alerts ?? [])], now), [national, own, now]);
+  const warnings = useMemo(() => broadcastWarnings(withOwnList(national, own), now), [national, own, now]);
   const failed = archived ? old.isError && !old.data : alertsUnknown(live, clock);
   const state: WarningsState = failed ? "failed" : national ? "ready" : "loading";
   const known = !archived && !!own && !alertsUnknown(local, clock);
