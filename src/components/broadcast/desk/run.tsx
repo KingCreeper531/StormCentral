@@ -15,6 +15,7 @@ import { DrawBar } from "../draw-bar";
 import { LeadControls } from "../lead-controls";
 import { LoopBar } from "../loop-controls";
 import { PictureControls } from "../picture-controls";
+import { usePicture } from "../picture-window";
 import { SceneControls } from "../scene-controls";
 import { useStudioMaybe } from "../studio";
 
@@ -47,11 +48,12 @@ export function RunHead() {
   const map = !!useStudioMaybe();
   const held = useAirStore((s) => s.held);
   const since = useAirStore((s) => s.since);
+  const lost = usePicture((s) => s.state === "closed");
   const format = useBroadcastStore((s) => s.format);
   const set = useBroadcastStore((s) => s.set);
   return (
     <div className="flex min-h-[38px] flex-wrap items-center gap-x-2.5 gap-y-1.5">
-      <h2 className="text-base leading-6 font-[650]">{held && map ? t("The next picture") : since == null ? t("What viewers will see") : t("What viewers see")}</h2>
+      <h2 className="text-base leading-6 font-[650]">{held && map ? t("The next picture") : since == null || lost ? t("What viewers will see") : t("What viewers see")}</h2>
       <p className="mr-auto text-[13.5px] leading-[19px] text-ink-2">{held && map ? t("Viewers still see the held one.") : t("These controls are never in it.")}</p>
       {map && (
         <Control icon={<Hand className={ICON} aria-hidden />} cap="H" on={held} onClick={toggleHeld} className="min-h-[38px]">

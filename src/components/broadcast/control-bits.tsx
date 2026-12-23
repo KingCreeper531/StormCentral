@@ -38,7 +38,7 @@ export const Control = forwardRef<HTMLButtonElement, ControlProps>(function Cont
       {...rest}
     >
       {icon}
-      <span className="min-w-0 flex-1 truncate">{children}</span>
+      <span className="line-clamp-2 min-w-0 flex-1">{children}</span>
       {cap && <KeyCap>{cap}</KeyCap>}
     </button>
   );

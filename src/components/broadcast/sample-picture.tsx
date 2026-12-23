@@ -75,7 +75,7 @@ export const SamplePicture = memo(function SamplePicture({ kind, tall = false, d
       </svg>
       {size.width > 0 && <AirGraphics layout={layout} className="absolute inset-0 size-full" />}
       {tall && (
-        <p className="absolute inset-x-[6%] bottom-0 grid place-items-center text-center text-[clamp(10px,3.4cqw,15px)] leading-tight font-semibold text-white" style={{ height: pct(COVERED_BELOW, 1) }}>
+        <p className="absolute inset-x-[6%] bottom-0 grid place-items-center text-center text-balance text-[clamp(10px,3.4cqw,15px)] leading-tight font-semibold text-white" style={{ height: pct(COVERED_BELOW, 1) }}>
           {t("Shorts and TikTok cover this part")}
         </p>
       )}

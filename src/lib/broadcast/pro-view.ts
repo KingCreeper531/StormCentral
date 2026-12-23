@@ -1,5 +1,5 @@
 /**
- * Broadcast mode's Pro view (components/broadcast/broadcast-pro-stage.tsx):
+ * Broadcast mode's Pro view (components/broadcast/air-panels.tsx):
  * Professional mode's panels on air in place of the radar map, under the
  * same graphics.
  */

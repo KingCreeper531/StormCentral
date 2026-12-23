@@ -51,7 +51,7 @@ export function DrawBar({ touch = false, className }: { /** For a finger: the wo
           {t("Redo")}
         </Control>
         <Control icon={<Eraser className={icon} aria-hidden />} disabled={!s.shapes.length} onClick={s.clear} className={small}>
-          {t("Clear")}
+          {t("Erase all")}
         </Control>
         {presenter && (
           <Control on={s.onAir} onClick={() => s.setOnAir(!s.onAir)} className={touch ? "order-last col-span-4" : undefined}>
