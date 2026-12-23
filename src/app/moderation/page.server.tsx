@@ -16,7 +16,7 @@ export default async function ModerationPage() {
   return (
     <SubpageShell width="max-w-3xl">
       <PageHead title={<T>Moderation</T>}>
-        <T>Reported reports, comments and accounts, oldest first. Keep closes the reports and shows the content again; Remove deletes it for everyone.</T>
+        <T>What people reported, the auto mod held or the info checker doubts. Held weather reports come first, then the oldest. Keep or Let through leaves it up for everyone; Remove deletes it for everyone.</T>
       </PageHead>
       <Sections>
         <ModerationQueue />

@@ -26,6 +26,9 @@ export interface ChaserState {
   lastSentAt: number | null;
   /** My YouTube live stream link, sent with my position so spotters can watch (lib/chasers parseStream). */
   stream: string;
+  /** The server left my stream link off the map: its channel name can't be shown. */
+  streamRefused: boolean;
+  setStreamRefused: (refused: boolean) => void;
   /** On for the account with this id; null turns it off. */
   setSharing: (by: string | null, now?: number) => void;
   setStream: (stream: string) => void;
@@ -56,7 +59,9 @@ export const useChaserStore = create<ChaserState>()(
       status: "off",
       lastSentAt: null,
       stream: "",
-      setStream: (stream) => set({ stream: stream.slice(0, 200) }),
+      streamRefused: false,
+      setStreamRefused: (streamRefused) => set({ streamRefused }),
+      setStream: (stream) => set({ stream: stream.slice(0, 200), streamRefused: false }),
       setSharing: (by, now = Date.now()) =>
         set(by ? { sharing: true, by, until: now + get().hours * 3_600_000 } : { sharing: false, by: null, until: null, status: "off", lastSentAt: null }),
       // Picking another window while sharing restarts it from now.

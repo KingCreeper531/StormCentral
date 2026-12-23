@@ -70,14 +70,14 @@ describe("flags", () => {
     const own = (await c.listPosts({ sort: "latest" }, DANA)).posts.find((x) => x.id === p);
     expect(own?.hidden).toBe(true);
 
-    const queue = await m.moderationQueue();
+    const queue = (await m.moderationQueue()).items;
     const item = queue.find((i) => i.type === "post" && i.id === p);
     expect(item).toMatchObject({ hidden: true, body: "Totally real tornado", author: { username: "dana" } });
     expect(item?.flags).toHaveLength(3);
 
     await m.keepContent("post", p);
     expect(await feedIds(null)).toContain(p);
-    expect((await m.moderationQueue()).some((i) => i.id === p)).toBe(false);
+    expect((await m.moderationQueue()).items.some((i) => i.id === p)).toBe(false);
   });
 
   it("removes a report with its flags, and flags an account by id", async () => {
@@ -85,10 +85,10 @@ describe("flags", () => {
     await m.createFlag(ALICE, { type: "post", id: p, reason: "spam" });
     expect(await m.removeContent("post", p)).toBe(true);
     expect(await feedIds(null)).not.toContain(p);
-    expect((await m.moderationQueue()).some((i) => i.id === p)).toBe(false);
+    expect((await m.moderationQueue()).items.some((i) => i.id === p)).toBe(false);
 
     expect(await m.createFlag(ALICE, { type: "user", id: "dana", reason: "harassment" })).toEqual({ ok: true, hidden: false });
-    expect((await m.moderationQueue()).find((i) => i.type === "user")).toMatchObject({ id: DANA, author: { username: "dana" } });
+    expect((await m.moderationQueue()).items.find((i) => i.type === "user")).toMatchObject({ id: DANA, author: { username: "dana" } });
     expect(await m.createFlag(ALICE, { type: "post", id: "missing", reason: "spam" })).toMatchObject({ ok: false, status: 404 });
   });
 });
@@ -103,7 +103,7 @@ describe("suspensions", () => {
     expect((await c.getProfile("carl"))?.suspendedUntil).toBe(until);
 
     await m.suspendUser(DANA, 0);
-    expect((await m.moderationQueue()).some((i) => i.type === "user" && i.id === DANA)).toBe(false);
+    expect((await m.moderationQueue()).items.some((i) => i.type === "user" && i.id === DANA)).toBe(false);
 
     // Out of the queue, but still where a moderator can lift it.
     expect((await m.suspendedAccounts()).map((a) => a.username)).toEqual(["carl", "dana"]);
@@ -112,5 +112,57 @@ describe("suspensions", () => {
     expect((await m.suspendedAccounts()).map((a) => a.username)).toEqual(["dana"]);
     expect(await feedIds(ALICE)).toContain(p);
     expect((await c.getProfile("carl"))?.suspendedUntil).toBeNull();
+  });
+});
+
+describe("the queue", () => {
+  const OLD = "u-old";
+  const many = ["u-n1", "u-n2", "u-n3", "u-n4", "u-n5", ...Array.from({ length: 20 }, (_, i) => `u-m${i}`)];
+  /** Posted and held as the auto mod does it, `ago` minutes back. */
+  const held = async (userId: string, category: "tornado" | "hail" | "observation", ago: number, over: { body?: string; severity?: number; place?: string } = {}) => {
+    const { getDb } = await import("../db/client");
+    const { automodHolds, posts } = await import("../db/schema");
+    const { eq } = await import("drizzle-orm");
+    const { sendToModerators } = await import("./automod");
+    const id = await c.createPost({ userId, body: over.body ?? "mister, you are a liar", category, severity: over.severity ?? 1, lat: 35.34, lon: -97.49, place: over.place, conditions: null, image: null });
+    const db = await getDb();
+    await db.update(posts).set({ hidden: 1 }).where(eq(posts.id, id));
+    await sendToModerators({ reason: "insult", found: "you are a liar", print: id }, userId, "post", id);
+    await db.update(automodHolds).set({ createdAt: Date.now() - ago * 60_000 }).where(eq(automodHolds.targetId, id));
+    return id;
+  };
+
+  beforeAll(async () => {
+    const { getDb } = await import("../db/client");
+    const { flags, users } = await import("../db/schema");
+    const db = await getDb();
+    await db.delete(flags);
+    await db.insert(users).values([OLD, ...many].map((id) => ({ id, username: id.slice(2), email: `${id}@x.io`, passwordHash: "h", displayName: id.slice(2), avatarHue: 1, createdAt: 1 })));
+  });
+
+  it("keeps an honest held report in sight whatever a handful of new accounts post", async () => {
+    for (const [n, id] of many.entries()) for (let i = 0; i < (n < 5 ? 10 : 3); i++) await held(id, "observation", 900 - n * 20 - i);
+    const honest = await held(OLD, "hail", 1, { body: "Baseball hail in Moore, windows broken, video https://bit.ly/abc", severity: 3, place: "Moore, OK" });
+    const urgent = await held(DANA, "tornado", 0, { body: "Tornado on the ground" });
+    const { items, waiting } = await m.moderationQueue();
+    // A tornado nobody else can see first, whenever it was posted; then the other hazards.
+    expect(items.slice(0, 2).map((i) => i.id)).toEqual([urgent, honest]);
+    // With what a moderator needs to judge it.
+    expect(items[1]!.report).toEqual({ category: "hail", severity: 3, place: "Moore, OK", lat: 35.34, lon: -97.49 });
+    expect(items).toHaveLength(50);
+    const per = (id: string) => items.filter((i) => i.author!.username === id.slice(2));
+    expect(per("u-n1")).toHaveLength(3);
+    expect(per("u-n1").map((i) => i.more)).toEqual([undefined, undefined, 7]);
+    // Three each of the first five and of the twenty after them, and the two above, less the 50 shown.
+    expect(waiting).toBe(25 * 3 + 2 - 50);
+  });
+
+  it("moves on to an account's next ones once some are dealt with", async () => {
+    const mine = (await m.moderationQueue()).items.filter((i) => i.author!.username === "n1");
+    await m.removeContent("post", mine[0]!.id);
+    const now = (await m.moderationQueue()).items.filter((i) => i.author!.username === "n1");
+    expect(now).toHaveLength(3);
+    expect(now.map((i) => i.id)).not.toContain(mine[0]!.id);
+    expect(now.at(-1)!.more).toBe(6);
   });
 });

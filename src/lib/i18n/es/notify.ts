@@ -9,6 +9,7 @@ export const NOTIFY: Record<string, string> = {
   "Tornado or funnel cloud": "Tornado o nube embudo",
   Hail: "Granizo",
   "Wind damage": "Daños por viento",
+  "Not confirmed yet.": "Aún sin confirmar.",
   Flooding: "Inundación",
   "Dangerous weather": "Tiempo peligroso",
   "Significant weather": "Tiempo significativo",

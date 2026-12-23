@@ -556,7 +556,10 @@ public final class AlertsWorker extends Worker {
                 String text = str(post, "body").replaceAll("\\s+", " ").trim();
                 if (text.length() > 140) text = text.substring(0, 137) + "…";
                 String name = str(author, "displayName").isEmpty() ? Lang.pick(es, "A spotter", "Un observador") : str(author, "displayName");
-                if (Notifier.show(ctx, id("report:" + postId), Notifier.SPOTTER, title, name + ": " + text)) sent++;
+                String said = name + ": " + text;
+                // Nothing backs it up yet: told at once, and told that. The server decides (needsCaution in lib/report-check).
+                if (post.optBoolean("unconfirmed")) said = Lang.pick(es, "Not confirmed yet.", "Aún sin confirmar.") + " " + said;
+                if (Notifier.show(ctx, id("report:" + postId), Notifier.SPOTTER, title, said)) sent++;
             }
         }
         Iterator<String> it = seen.keys();

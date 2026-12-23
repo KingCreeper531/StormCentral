@@ -9,6 +9,7 @@
 import type { Forecast } from "../api/open-meteo";
 import type { ActivityItem, PostDto } from "../community";
 import { NWS_BONUS } from "../nws-match";
+import { mayAlert } from "../report-check";
 import { translate, translatePlural, type Vars } from "../i18n/core";
 import type { IncomingStorm } from "../storm-eta";
 import { precipKind, rainOutlook, roundMinutes, type PrecipKind, type RainIntensity } from "../weather/rain-outlook";
@@ -129,18 +130,22 @@ export function reportNotification(p: PostDto, place: SavedPlace, mi: boolean, c
   const km = p.distanceKm ?? 0;
   const d = mi ? km / 1.609 : km;
   const text = p.body.replace(/\s+/g, " ").trim();
+  const said = `${p.author.displayName}: ${text.length > 140 ? `${text.slice(0, 137)}…` : text}`;
   return {
     id: hashId(`report:${p.id}`),
     title:
       d < 1
         ? tr(c, "{what} reported nearby", { what })
         : tr(c, "{what} reported {n} {unit} from {place}", { what, n: Math.round(d), unit: mi ? "mi" : "km", place: place.name }),
-    body: `${p.author.displayName}: ${text.length > 140 ? `${text.slice(0, 137)}…` : text}`,
+    body: p.unconfirmed ? `${tr(c, "Not confirmed yet.")} ${said}` : said,
     kind: "spotter",
   };
 }
 
-/** New severe reports (last hour) near each watched place, from others, each announced once. */
+/**
+ * New severe reports (last hour) near each watched place, from others, each announced once. One that doesn't fit the
+ * radar isn't, until a person confirms it.
+ */
 export async function checkSpotterReports(cfg: WatchConfig, io: ExtrasIO): Promise<AppNotification[]> {
   const opts = cfg.settings.spotter;
   if (!cfg.settings.enabled || !opts?.enabled || !cfg.community) return [];
@@ -153,7 +158,7 @@ export async function checkSpotterReports(cfg: WatchConfig, io: ExtrasIO): Promi
   for (const place of watchedPlaces(cfg)) {
     const posts = await io.fetchNearbyReports(place.lat, place.lon, radius).catch(() => [] as PostDto[]);
     for (const p of posts) {
-      if (seen[p.id] || now - p.createdAt > REPORT_MAX_AGE_MS || p.isOwn || !isNotableReport(p)) continue;
+      if (seen[p.id] || now - p.createdAt > REPORT_MAX_AGE_MS || p.isOwn || !isNotableReport(p) || !mayAlert(p, now)) continue;
       const author = p.author.username.toLowerCase();
       if (author === self || muted.has(author)) continue;
       seen[p.id] = p.createdAt;

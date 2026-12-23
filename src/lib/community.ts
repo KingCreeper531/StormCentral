@@ -2,7 +2,9 @@
  * Community "Spotter Network" — shared (client + server) definitions. What the server checks requests with is in
  * community-schemas.ts: every page loads this file, and only the server needs the validation library.
  */
+import type { ModReason } from "./automod/reasons";
 import type { ConditionsSnapshot } from "./community-schemas";
+import type { ReportCheck } from "./report-check";
 import type { NwsReportRef } from "./nws-match";
 import { translator, type Translator } from "./i18n/core";
 
@@ -145,13 +147,7 @@ export interface SuspendedDto {
   suspendedUntil: number;
 }
 
-/** GET /api/moderation: what's waiting for review, and who is suspended now. */
-export interface ModerationDto {
-  items: QueueItemDto[];
-  suspended: SuspendedDto[];
-}
-
-/** One flagged item in the moderation queue, with every open flag against it. */
+/** One item in the moderation queue: what people flagged or the auto mod sent there, with every open reason. */
 export interface QueueItemDto {
   type: FlagTarget;
   id: string;
@@ -159,6 +155,8 @@ export interface QueueItemDto {
   hidden: boolean;
   firstFlaggedAt: number;
   flags: { reason: FlagReason; details: string | null; reporter: string; createdAt: number }[];
+  /** What the auto mod or the info checker made of it, and the words it went by. */
+  auto: { reason: ModReason; found: string | null; createdAt: number }[];
   author: { username: string; displayName: string; avatarHue: number; avatarUrl: string | null; suspendedUntil: number | null } | null;
   /** The flagged text: a report's or comment's body, or an account's bio. */
   body: string | null;
@@ -166,6 +164,23 @@ export interface QueueItemDto {
   createdAt: number | null;
   /** For a comment: the report it belongs to. */
   postId: string | null;
+  /** For a report: what kind it was posted as, how bad, and where. */
+  report?: { category: Category; severity: number; place: string | null; lat: number; lon: number };
+  /** For a report: what the info checker went by. */
+  check?: ReportCheck;
+  /** On the last item shown of an account: how many more of its things are waiting. */
+  more?: number;
+}
+
+export interface QueueDto {
+  items: QueueItemDto[];
+  /** Waiting besides those shown (and besides `more`). */
+  waiting: number;
+}
+
+/** GET /api/moderation: what's waiting for review, and who is suspended now. */
+export interface ModerationDto extends QueueDto {
+  suspended: SuspendedDto[];
 }
 
 /** Placeholder names that say nothing about where a report is ("My location"). */
@@ -204,8 +219,16 @@ export interface PostDto {
   isOwn: boolean;
   /** Only ever true for the author: hidden from everyone else while flags await a moderator. */
   hidden: boolean;
+  /** Only for the author: why the auto mod keeps it out of sight until a moderator has looked. */
+  held?: ModReason;
+  /** The words it was held for. */
+  heldFor?: string;
   /** The NWS Local Storm Report that confirmed it (lib/nws-match), when one did. */
   nws: NwsReportRef | null;
+  /** An alert about it says that it isn't confirmed yet (needsCaution in lib/report-check). */
+  unconfirmed?: true;
+  /** Whether it fits the radar and the rest (lib/report-check). Missing: nothing to say. */
+  check?: ReportCheck;
   distanceKm?: number;
 }
 
@@ -216,6 +239,22 @@ export interface CommentDto {
   author: Omit<PostAuthor, "reputation">;
   isOwn: boolean;
   hidden: boolean;
+  /** As on a report. */
+  held?: ModReason;
+  heldFor?: string;
+}
+
+/** What POST /api/posts and …/comments answer: it was stored, and what became of it. */
+export interface PostedDto {
+  id: string;
+  /** Out of sight until a moderator lets it through, and why. */
+  held?: ModReason;
+  /** The words it was held for. */
+  found?: string;
+  /** Taken out of the text before it went up. */
+  removed?: ("contact" | "address" | "link")[];
+  /** The writer, or someone with them, may be in danger. */
+  danger?: true;
 }
 
 /** Someone confirmed or commented on one of your reports (GET /api/activity). */

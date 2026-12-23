@@ -19,6 +19,7 @@ async function chasers(method: "PUT" | "DELETE", body?: PositionInput) {
     keepalive: method === "DELETE",
   });
   if (!res.ok) throw new HttpError(`Request failed (${res.status})`, res.status, "/api/chasers", Number(res.headers.get("Retry-After")) || undefined);
+  return (method === "PUT" ? await res.json().catch(() => ({})) : {}) as { streamProblem?: string };
 }
 
 /**
@@ -107,8 +108,9 @@ export function ChaserBeacon() {
       try {
         // Only a link that checks out goes along; a half-typed one would make the server refuse the position.
         const stream = parseStream(store().stream) ? store().stream.trim() : null;
-        await chasers("PUT", { ...fix, ...motion, accuracyM: Math.min(MAX_ACCURACY_M, Math.round(pos.coords.accuracy)), until: end, stream });
+        const answer = await chasers("PUT", { ...fix, ...motion, accuracyM: Math.min(MAX_ACCURACY_M, Math.round(pos.coords.accuracy)), until: end, stream });
         sent = { ...fix, at: now };
+        if (live) store().setStreamRefused(!!answer.streamProblem);
         if (live) store().setStatus("live", Date.now());
       } catch (err) {
         if (!live) return;

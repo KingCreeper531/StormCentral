@@ -4,7 +4,7 @@ import { useT } from "@/lib/i18n/use-t";
 import { GITHUB_REPO } from "@/lib/platform";
 import { PAGE_TITLE, SECTION_TITLE } from "../ui/section";
 
-const EFFECTIVE = Date.UTC(2026, 11, 21);
+const EFFECTIVE = Date.UTC(2026, 11, 23);
 /** Where privacy questions and requests go (GitHub issues are public, so not for personal requests). */
 const CONTACT_EMAIL = "stormcentralwxofficial@gmail.com";
 
@@ -39,7 +39,7 @@ export function PrivacyPolicy() {
         <p className="note">{t("Effective {date}", { date: new Intl.DateTimeFormat(t.locale, { dateStyle: "long", timeZone: "UTC" }).format(EFFECTIVE) })}</p>
         <p className={P}>
           {t(
-            "Storm Central is a free, open-source weather app for the web, Windows and Android. This policy explains what information Storm Central handles, why, and the control you have over it. The short version: Storm Central has no ads, no analytics and no tracking, and it doesn't sell or share your information.",
+            "Storm Central is a free, open-source weather app for the web, Windows, Mac and Android. This policy explains what information Storm Central handles, why, and the control you have over it. The short version: Storm Central has no ads, no analytics and no tracking, and it doesn't sell or share your information.",
           )}
         </p>
       </header>
@@ -52,11 +52,18 @@ export function PrivacyPolicy() {
           <li>{t("Your Google Weather API key, if you add one. It is stored only on your device and sent only to Google.")}</li>
           <li>
             {t(
-              "Your location. When you allow it, Storm Central uses your device's location to show local weather, warnings and widgets. It isn't stored on our servers unless you include it in a report you choose to post.",
+              "Your location. When you allow it, Storm Central uses your device's location to show local weather, warnings and widgets. It isn't stored on our servers unless you include it in a report you choose to post or share it as a storm chaser.",
             )}
           </li>
         </ul>
-        <p className={P}>{t("On the Windows app, everything (including any account and reports you create there) is stored on your own PC.")}</p>
+        <p className={P}>
+          {t(
+            "If you turn on settings sync, a copy of your settings, saved places and custom alerts is also kept on your account, so your other devices can use it. It stays until you remove it in Settings → Account or delete your account. Your Google key is never part of it.",
+          )}
+        </p>
+        <p className={P}>
+          {t("The Windows, Mac and Android apps use the same accounts as the web app, so accounts and reports made in them are kept on our servers, as described below.")}
+        </p>
       </Section>
 
       <Section title={t("Information sent to weather data services")}>
@@ -111,6 +118,11 @@ export function PrivacyPolicy() {
           <li>{t("The weather conditions at the time.")}</li>
           <li>{t("Your comments and confirmations of other reports.")}</li>
           <li>{t("Your username, display name, bio and profile photo.")}</li>
+          <li>
+            {t(
+              "While you share your location as a storm chaser: your position, direction and speed, and your stream link if you add one. It is deleted when you stop, and disappears within 15 minutes of the last update.",
+            )}
+          </li>
         </ul>
         <p className={P}>
           {t(
@@ -128,6 +140,11 @@ export function PrivacyPolicy() {
         <p className={P}>
           {t(
             "If you block someone, we store that you blocked them so neither of you sees the other's posts. If you report a post, comment or account, we store your report, including the reason, any details you add and your username, so moderators can review it. The person you report isn't told who reported them. Moderators can hide or remove content and suspend accounts that break the community guidelines.",
+          )}
+        </p>
+        <p className={P}>
+          {t(
+            "Rules on our own server read reports, comments, names and bios before they are stored, to stop spam, abuse and other people's private details. When something waits for a moderator, we store why. Reports are also compared with public radar, warning and weather-station data for their place and time. No outside service gets your text or your name for either.",
           )}
         </p>
       </Section>
@@ -151,7 +168,7 @@ export function PrivacyPolicy() {
       <Section title={t("App updates")}>
         <p className={P}>
           {t(
-            "The Windows and Android apps check GitHub Releases for new versions, and GitHub sees those requests under its own privacy policy. Copies installed from the Microsoft Store may be updated by the Store instead.",
+            "The Windows, Mac and Android apps check GitHub Releases for new versions, and GitHub sees those requests under its own privacy policy. Copies installed from the Microsoft Store may be updated by the Store instead.",
           )}
         </p>
       </Section>

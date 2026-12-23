@@ -28,6 +28,7 @@ export function ChaserPanel() {
   const setHours = useChaserStore((s) => s.setHours);
   const stream = useChaserStore((s) => s.stream);
   const setStream = useChaserStore((s) => s.setStream);
+  const streamRefused = useChaserStore((s) => s.streamRefused);
   const streamOk = !stream.trim() || !!parseStream(stream);
   const showChasers = useAppStore((s) => s.radar.showChasers);
   const setRadar = useAppStore((s) => s.setRadar);
@@ -83,9 +84,11 @@ export function ChaserPanel() {
           className="h-9 w-full min-w-0 rounded-[var(--radius-control)] border border-line bg-surface-2 px-3 text-sm text-ink outline-none focus:border-accent aria-[invalid=true]:border-nogo pointer-coarse:h-11 pointer-coarse:text-base"
         />
         <p id="chaser-stream-hint" className="note mt-1">
-          {streamOk
-            ? t("Your channel or a live video link. Spotters who tap your marker get a Watch live button.")
-            : t("That isn't a YouTube channel or live video link.")}{" "}
+          {streamOk && streamRefused
+            ? t("Your link isn't on the map: that channel's name can't be shown here.")
+            : streamOk
+              ? t("Your channel or a live video link. Spotters who tap your marker get a Watch live button.")
+              : t("That isn't a YouTube channel or live video link.")}{" "}
           {!sharing && t("Shown while you share your location.")}
         </p>
       </div>
