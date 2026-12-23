@@ -5,6 +5,7 @@
 #   • the 24/7 live stream to YouTube (radar, warnings read aloud, briefings), and optionally a vertical copy for the Shorts feed
 #   • the local AI (Ollama, gemma3:4b) that rewords the stream's briefings
 #   • the web app itself, behind Cloudflare, updating itself from main (app-deploy.sh)
+#   • with it, our own radar map of the whole country (mosaic/)
 #   • the failover watcher: on another server, points the app's address at a backup copy if the app server stops
 #     answering (failover.sh)
 #
@@ -46,7 +47,7 @@ warn() { printf '\033[1;33m!!  %s\033[0m\n' "$*"; }
 # ── The answers ─────────────────────────────────────────────────────────────
 mkdir -p "$CONF"
 chmod 755 "$CONF"
-DOMAIN="" YT_STREAM_KEY="" YT_VERTICAL_STREAM_KEY="" YT_CLIENT_ID="" YT_CLIENT_SECRET="" YT_REFRESH_TOKEN="" ANTHROPIC_API_KEY="" GEMINI_API_KEY="" STREAM_EXTRA_OUTPUTS="" AI="no" APP_DOMAIN="" WATCHER_IP="" WATCH_DOMAIN="" WATCH_IP="" CF_API_TOKEN="" NTFY_TOPIC="" BACKUP_HOST="storm-central-pi.vercel.app"
+DOMAIN="" YT_STREAM_KEY="" YT_VERTICAL_STREAM_KEY="" YT_CLIENT_ID="" YT_CLIENT_SECRET="" YT_REFRESH_TOKEN="" ANTHROPIC_API_KEY="" GEMINI_API_KEY="" STREAM_EXTRA_OUTPUTS="" AI="no" APP_DOMAIN="" OWN_RADAR="no" WATCHER_IP="" WATCH_DOMAIN="" WATCH_IP="" CF_API_TOKEN="" NTFY_TOPIC="" BACKUP_HOST="storm-central-pi.vercel.app"
 # shellcheck disable=SC1090
 [ -f "$SETTINGS" ] && . "$SETTINGS"
 
@@ -97,7 +98,9 @@ if [ -n "$APP_DOMAIN" ]; then
   # Leave it out only without a watcher: a watcher that's turned away sees the app as down and moves the address to
   # the backup for good. Without one, the app's Cloudflare DNS record has to be pointed at this server by hand.
   [ -n "$WATCHER_IP" ] || warn "No watcher: nothing moves the app's address to a backup if this server goes down."
+  ask OWN_RADAR "Our own radar map on this server (about 5% of a processor core, 200 MB of memory and disk each, 10 GB of downloads a day)? yes/no"
 fi
+case "${OWN_RADAR,,}" in y | yes) OWN_RADAR=yes ;; *) OWN_RADAR=no ;; esac
 ask WATCH_DOMAIN "Failover watcher on this server? The web app's domain it watches (on another server)"
 if [ -n "$WATCH_DOMAIN" ]; then
   ask WATCH_IP "That app server's public IP"
@@ -110,7 +113,7 @@ if [ -n "$APP_DOMAIN" ] && [ -n "$WATCH_DOMAIN" ]; then
   exit 1
 fi
 umask 077
-for v in DOMAIN YT_STREAM_KEY YT_VERTICAL_STREAM_KEY YT_CLIENT_ID YT_CLIENT_SECRET YT_REFRESH_TOKEN ANTHROPIC_API_KEY GEMINI_API_KEY STREAM_EXTRA_OUTPUTS AI APP_DOMAIN WATCHER_IP WATCH_DOMAIN WATCH_IP CF_API_TOKEN BACKUP_HOST NTFY_TOPIC; do printf '%s=%q\n' "$v" "${!v}"; done >"$SETTINGS"
+for v in DOMAIN YT_STREAM_KEY YT_VERTICAL_STREAM_KEY YT_CLIENT_ID YT_CLIENT_SECRET YT_REFRESH_TOKEN ANTHROPIC_API_KEY GEMINI_API_KEY STREAM_EXTRA_OUTPUTS AI APP_DOMAIN OWN_RADAR WATCHER_IP WATCH_DOMAIN WATCH_IP CF_API_TOKEN BACKUP_HOST NTFY_TOPIC; do printf '%s=%q\n' "$v" "${!v}"; done >"$SETTINGS"
 umask 022
 
 # The web app's settings (.env.example lists them): the same values as the backup copy's.
@@ -537,6 +540,10 @@ Description=Update the Storm Central web app from main
 [Service]
 Type=oneshot
 ExecStart=/usr/local/bin/stormcentral-app-deploy
+# Building comes last: after the app itself (100, and 0 for memory) and our own radar map.
+CPUWeight=20
+IOWeight=20
+OOMScoreAdjust=600
 EOF
   cat >/etc/systemd/system/stormcentral-app-deploy.timer <<'EOF'
 [Unit]
@@ -549,8 +556,51 @@ OnUnitActiveSec=5min
 [Install]
 WantedBy=timers.target
 EOF
+  # Our own radar map (mosaic/): a process of its own that writes files for the app to hand out, so nothing it does can
+  # hold up a warning or a page. It comes after the app and before an update's build for the processor, the disk and
+  # memory, and never gets more than half a core. app-deploy.sh builds it with each version of the app and restarts it.
+  RADAR_UNIT=/etc/systemd/system/stormcentral-mosaic.service
+  if [ "$OWN_RADAR" = yes ]; then
+    cat >"$RADAR_UNIT" <<EOF
+[Unit]
+Description=Storm Central's own radar map
+After=network-online.target
+Wants=network-online.target
+# A version from before it was there doesn't have it.
+ConditionPathExists=$BASE/app/current/.mosaic.mjs
+
+[Service]
+User=$SVC_USER
+# /var/lib/stormcentral/mosaic, where the app looks for it (src/lib/server/joined.ts).
+StateDirectory=stormcentral/mosaic
+ExecStart=$(command -v node) --max-old-space-size=160 $BASE/app/current/.mosaic.mjs /var/lib/stormcentral/mosaic
+Restart=always
+RestartSec=10
+Nice=5
+CPUWeight=50
+CPUQuota=50%
+IOWeight=50
+MemoryHigh=300M
+MemoryMax=400M
+OOMScoreAdjust=300
+TasksMax=64
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target
+EOF
+  elif [ -f "$RADAR_UNIT" ]; then
+    say "Turning our own radar map off"
+    systemctl disable --now stormcentral-mosaic >/dev/null 2>&1 || true
+    # Without its files the app is as if it had never been there.
+    rm -rf "$RADAR_UNIT" /var/lib/stormcentral/mosaic
+  fi
   systemctl daemon-reload
   systemctl enable stormcentral-app >/dev/null
+  [ "$OWN_RADAR" = yes ] && systemctl enable stormcentral-mosaic >/dev/null
   say "Building the web app (a few minutes the first time)"
   /usr/local/bin/stormcentral-app-deploy --force || warn "The first build failed (journalctl -u stormcentral-app-deploy); it tries again every 5 minutes."
   systemctl enable --now stormcentral-app-deploy.timer >/dev/null
@@ -669,6 +719,12 @@ Web app:  running $(cat "$BASE/app/deployed" 2>/dev/null | cut -c1-7) behind Cad
   Logs:     journalctl -u stormcentral-app -f        Updates: journalctl -u stormcentral-app-deploy -f
   For failover, run this setup on another server as the watcher, with this server's IP.
 EOF
+  if [ "$OWN_RADAR" = yes ]; then
+    cat <<EOF
+Our own radar map:  every scan of 144 radars, in /var/lib/stormcentral/mosaic; "joined" at https://$APP_DOMAIN/api/health says how new it is.
+  Logs:     journalctl -u stormcentral-mosaic -f     Stop: sudo systemctl stop stormcentral-mosaic (the app then shows NOAA's map)
+EOF
+  fi
 fi
 if [ -n "$WATCH_DOMAIN" ]; then
   cat <<EOF

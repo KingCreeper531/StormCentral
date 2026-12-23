@@ -13,9 +13,9 @@ const [app, repo, bin] = ["app", "repo", "bin"].map((d) => path.join(dir, d)) as
 const env = { ...process.env, PATH: `${bin}:${process.env.PATH}`, STORMCENTRAL_REPO: repo, APP: app };
 
 const git = (...args: string[]) => execFileSync("git", ["-C", repo, "-c", "user.name=t", "-c", "user.email=t@example.test", "-c", "commit.gpgsign=false", ...args], { encoding: "utf8" }).trim();
-/** A new commit on main. `extra` names a file: "broken" doesn't build, "sick" doesn't come up. */
-function commit(version: string, extra?: "broken" | "sick") {
-  for (const f of ["broken", "sick"]) rmSync(path.join(repo, f), { force: true });
+/** A new commit on main. `extra` names a file: "broken" doesn't build, "sick" doesn't come up, "mapless" has no radar map that builds. */
+function commit(version: string, extra?: "broken" | "sick" | "mapless") {
+  for (const f of ["broken", "sick", "mapless"]) rmSync(path.join(repo, f), { force: true });
   writeFileSync(path.join(repo, "version"), version);
   if (extra) writeFileSync(path.join(repo, extra), "");
   git("add", "-A");
@@ -56,8 +56,9 @@ describe.skipIf(process.platform !== "linux")("vps/app-deploy.sh keeps every ver
     const stubs = {
       runuser: 'shift 3; exec "$@"',
       npm: "exit 0",
-      npx: 'if [ -f broken ]; then exit 1; fi; mkdir -p .next/static/chunks; echo same > .next/static/chunks/shared.js; cat version > ".next/static/chunks/$(cat version).js"',
-      systemctl: "exit 0",
+      npx: 'if [ "$1" = esbuild ]; then if [ -f mapless ]; then exit 1; fi; cat version > .mosaic.mjs; exit 0; fi; if [ -f broken ]; then exit 1; fi; mkdir -p .next/static/chunks; echo same > .next/static/chunks/shared.js; cat version > ".next/static/chunks/$(cat version).js"',
+      // Our own radar map is there when a test says so.
+      systemctl: 'if [ "$1" = is-enabled ]; then [ -f "$APP/../map-installed" ]; exit; fi; echo "$2 $(cat "$APP/current/version")" >> "$APP/../restarted"',
       journalctl: "exit 0",
       sleep: "exit 0",
       curl: 'if [ ! -f "$APP/current/sick" ]; then echo \'{"ok":true}\'; fi',
@@ -118,5 +119,44 @@ describe.skipIf(process.platform !== "linux")("vps/app-deploy.sh keeps every ver
     expect(served()).not.toContain("v1");
     expect(served()).toEqual(expect.arrayContaining(["v5", "v6"]));
     expect(existsSync(path.join(app, "static", sha.v1!))).toBe(false);
+  });
+
+  const map = (s = running()) => path.join(app, "releases", s, ".mosaic.mjs");
+  /** What systemd was told to restart since the last look, with the version that was in place. */
+  const restarted = () => {
+    const file = path.join(dir, "restarted");
+    const lines = existsSync(file) ? readFileSync(file, "utf8").trim().split("\n") : [];
+    rmSync(file, { force: true });
+    return lines;
+  };
+
+  it("builds our own radar map with every version, and leaves it alone where it isn't installed", () => {
+    restarted();
+    commit("v7");
+    expect(deploy().status).toBe(0);
+    expect(readFileSync(map(), "utf8")).toBe("v7");
+    expect(restarted()).toEqual(["stormcentral-app v7"]);
+  });
+
+  it("restarts the radar map after the app, and only once the app is up", () => {
+    writeFileSync(path.join(dir, "map-installed"), "");
+    commit("v8");
+    expect(deploy().status).toBe(0);
+    expect(restarted()).toEqual(["stormcentral-app v8", "stormcentral-mosaic v8"]);
+    commit("v9", "sick");
+    expect(deploy().status).toBe(1);
+    // It went on running through the version that didn't come up, and still has the one before.
+    expect(restarted()).toEqual(["stormcentral-app v9", "stormcentral-app v8"]);
+  });
+
+  it("goes over to a version whose radar map doesn't build, and gives one that was built without it its own", () => {
+    commit("v10", "mapless");
+    const { status, stdout } = deploy();
+    expect(status).toBe(0);
+    expect(stdout).toContain("the app goes on without it");
+    expect(existsSync(map())).toBe(false);
+    rmSync(path.join(app, "releases", running(), "mapless"));
+    expect(deploy("--force").status).toBe(0);
+    expect(readFileSync(map(), "utf8")).toBe("v10");
   });
 });

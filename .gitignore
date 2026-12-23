@@ -38,3 +38,6 @@ shorts/out/
 stories/out/
 shorts/.posted/
 shorts/.state/
+
+# our own radar map's process in one file (vps/app-deploy.sh)
+/.mosaic.mjs

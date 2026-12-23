@@ -2,14 +2,14 @@
 # (1) the live stream runs 4 minutes into a file instead of YouTube, with a demo tornado emergency
 #     (takeover, read-out, a clip rendered but not posted), and the vertical stream (Shorts feed)
 #     alongside it as a server runs both; frames, the sound and the clip are kept as the run's artifact;
-# (2) vps/setup.sh installs the web app and it answers through Caddy;
+# (2) vps/setup.sh installs the web app with our own radar map, and it answers through Caddy;
 # (3) vps/setup.sh installs the stream and the local AI;
 # (4) the Pro data server starts and publishes its index.
 name: Server test
 on:
   workflow_dispatch:
   pull_request:
-    paths: ["stream/**", "vps/**", "pro-server/**", ".github/workflows/server-test.yml"]
+    paths: ["stream/**", "vps/**", "pro-server/**", "mosaic/**", ".github/workflows/server-test.yml"]
 concurrency:
   group: server-test-${{ github.ref }}
   cancel-in-progress: true
@@ -103,7 +103,7 @@ jobs:
       - name: Answers for setup.sh (there's no terminal in CI)
         run: |
           sudo mkdir -p /etc/stormcentral
-          printf 'DOMAIN=\nYT_STREAM_KEY=\nAI=no\nAPP_DOMAIN=app.test\nWATCHER_IP=203.0.113.9\nWATCH_DOMAIN=\nWATCH_IP=\nCF_API_TOKEN=\nBACKUP_HOST=storm-central-pi.vercel.app\nNTFY_TOPIC=\n' | sudo tee /etc/stormcentral/setup.env > /dev/null
+          printf 'DOMAIN=\nYT_STREAM_KEY=\nAI=no\nAPP_DOMAIN=app.test\nOWN_RADAR=yes\nWATCHER_IP=203.0.113.9\nWATCH_DOMAIN=\nWATCH_IP=\nCF_API_TOKEN=\nBACKUP_HOST=storm-central-pi.vercel.app\nNTFY_TOPIC=\n' | sudo tee /etc/stormcentral/setup.env > /dev/null
           echo 'DATABASE_URL=file:/opt/stormcentral/test.db' | sudo tee /etc/stormcentral/app.env > /dev/null
       - name: Install the web app with vps/setup.sh
         run: sudo STORMCENTRAL_BRANCH="$BRANCH" bash vps/setup.sh < /dev/null
@@ -116,6 +116,24 @@ jobs:
           systemctl status stormcentral-app --no-pager | head -5
           systemctl list-timers stormcentral-app-deploy.timer --no-pager | head -3
           sudo ufw status | head -8
+      - name: Our own radar map fills up, and the app hands it out
+        run: |
+          page() { curl -skf --resolve app.test:443:127.0.0.1 "$@"; }
+          systemctl is-enabled stormcentral-mosaic
+          # Every radar scans at least every 10 minutes; at the start it takes their newest one.
+          for i in $(seq 1 24); do
+            [ "$(page https://app.test/api/health | jq '.joined.radars // 0')" -ge 100 ] && break
+            sleep 5
+          done
+          page https://app.test/api/health | jq -e '.joined.radars >= 100'
+          page https://app.test/api/radar/joined > /tmp/list.json
+          piece=$(jq -r '.radars | to_entries[] | select(.value.scans | length > 0) | "\(.key)/\(.value.scans[-1] | join("-")).bin"' /tmp/list.json | head -1)
+          page -D /dev/stderr -o /tmp/piece "https://app.test/api/radar/joined/$piece"
+          test "$(zcat < /tmp/piece | head -c 1 | od -An -tu1 | tr -d ' ')" = 1
+          test "$(page -o /dev/null -w '%{http_code}' https://app.test/api/radar/joined/JKL/no.bin || true)" = 404
+          systemctl show stormcentral-mosaic -p MemoryPeak -p CPUUsageNSec -p NRestarts
+          test "$(systemctl show stormcentral-mosaic -p NRestarts --value)" = 0
+          sudo journalctl -u stormcentral-mosaic -n 20 --no-pager
       - name: An older version's files stay after an update, and Cloudflare may keep the page but not its data
         run: |
           app=/opt/stormcentral/app
@@ -139,6 +157,7 @@ jobs:
         run: |
           sudo journalctl -u stormcentral-app -n 80 --no-pager || true
           sudo journalctl -u caddy -n 30 --no-pager || true
+          sudo journalctl -u stormcentral-mosaic -n 40 --no-pager || true
           ls -la /opt/stormcentral/app /opt/stormcentral/app/current/ 2>&1 | head -30
           which -a node; node -v
   stream-install:

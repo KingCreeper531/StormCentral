@@ -66,6 +66,12 @@ if [ ! -f "$rel/.built" ]; then
   echo "DEPLOYMENT_VERSION=$sha" >"$rel/.deploy.env"
   touch "$rel/.built"
 fi
+# Our own radar map's process (mosaic/), in one file; also for a version built before this script knew of it. The app
+# works without it, so it never holds a version back.
+if [ ! -f "$rel/.mosaic.mjs" ] && ! (cd "$rel" && nice -n 10 runuser -u "$SVC_USER" -- npx esbuild mosaic/main.ts --bundle --platform=node --format=esm --target=node22 --outfile=.mosaic.mjs --log-level=warning); then
+  rm -f "$rel/.mosaic.mjs"
+  echo "Couldn't build our own radar map of $sha; the app goes on without it."
+fi
 
 # The version to go back to if this one doesn't come up (none on the very first install).
 prev=""
@@ -124,6 +130,11 @@ fi
 echo "$sha" >"$APP/deployed"
 rm -f "$APP/failed"
 echo "Now running $sha."
+# Only now, with the app up: our own radar map goes over to the new version too, where setup.sh installed it. It picks
+# up where it was.
+if systemctl is-enabled -q stormcentral-mosaic 2>/dev/null; then
+  systemctl restart stormcentral-mosaic || echo "Our own radar map didn't restart (journalctl -u stormcentral-mosaic)."
+fi
 
 # Keep the newest three releases that finished building (the running one is always among them), so failed builds
 # never push out one to roll back to; whatever is left of a build that didn't finish goes.
