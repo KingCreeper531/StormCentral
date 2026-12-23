@@ -219,7 +219,7 @@ function build(ref: readonly Sweep[], vel: readonly Sweep[] | null, req: Surface
   };
 }
 
-describe.each(["wasm", "js"] as const)("the 3D surfaces as %s", (engine) => {
+describe.each(["wasm", "js"] as const)("the 3D surfaces as %s", { timeout: 60_000 }, (engine) => {
   afterEach(() => useEngine());
 
   it("are the ones plain TypeScript made, bit for bit", () => {

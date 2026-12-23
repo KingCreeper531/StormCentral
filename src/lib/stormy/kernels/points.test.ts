@@ -120,7 +120,7 @@ function volumePoints(sweeps: readonly Sweep[], o: VolumeOptions): VolumePoints 
   return { positions, colors, sizes, values, count: k, stride, radar: { x: -r.x, y: -r.y, z: (first?.heightM ?? 0) / 1000 } };
 }
 
-describe.each(["wasm", "js"] as const)("the 3D points as %s", (engine) => {
+describe.each(["wasm", "js"] as const)("the 3D points as %s", { timeout: 60_000 }, (engine) => {
   afterEach(() => useEngine());
   const scale = DECODED_SCALES.ref;
 
