@@ -19,6 +19,11 @@ export type SaveProblem = "many" | "long" | "all" | "storage";
 const ID = /^rl-[a-z0-9]{4,16}$/;
 export const newLayerId = () => `rl-${Math.random().toString(36).slice(2, 10).padEnd(8, "0")}`;
 
+/** A ready-made layer's name where a saved one has its id. */
+export const readyId = (id: string) => `ready-${id}`;
+/** What a panel can hold: a saved layer's id, or a ready-made one's. Whether it's still there is another question. */
+export const isLayerId = (v: unknown): v is string => typeof v === "string" && (ID.test(v) || /^ready-[a-z]{3,12}$/.test(v));
+
 const nameOf = (code: string, before: unknown) => nameIn(code) || (typeof before === "string" && !textProblem(before) ? before : "");
 
 export const sizeOfAll = (layers: readonly SavedLayer[]) => layers.reduce((n, l) => n + l.code.length + l.name.length, 0);

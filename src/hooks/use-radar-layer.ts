@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { LayerView, type LayerFrame, type LayerState } from "@/lib/pro/layers/client";
 import type { LayerPicture } from "@/lib/pro/layers/model";
 import type { SrvMotion } from "@/lib/pro/nexrad/srv";
+import { frameAt } from "@/lib/pro/sync";
 import type { RadarFrame } from "@/lib/radar/frames";
 import { getSite } from "@/lib/radar/site-utils";
 import { useVolumeList } from "./use-volume-list";
@@ -46,8 +47,8 @@ export function useRadarLayer({ code, site, angle, frameCount, until = null, mot
   /** The storm's motion as the storm-relative products have it (storm-tools.ts). */
   motion?: SrvMotion | null;
   place?: { lat: number; lon: number } | null;
-  /** The time of the frame on screen: a change of the code reaches it first. */
-  first?: number | null;
+  /** The time on screen, asked for when the code changes: that picture comes first. */
+  first?: (() => number) | null;
 }): LayerLoop {
   const [view] = useState(() => new LayerView());
   const state = useSyncExternalStore(view.subscribe, view.getState, view.getState);
@@ -58,8 +59,9 @@ export function useRadarLayer({ code, site, angle, frameCount, until = null, mot
   useEffect(() => {
     if (!volumes.length) return;
     const where = getSite(site);
+    const at = first ? frameAt(volumes.map((v) => v.time), first()) : -1;
     // Volumes from before 2008 don't say where the radar is.
-    view.show({ code, volumes, count: Math.min(count, volumes.length), angle, motion, place, site: where && { lat: where.lat, lon: where.lon }, first: volumes.find((v) => v.time === first)?.id });
+    view.show({ code, volumes, count: Math.min(count, volumes.length), angle, motion, place, site: where && { lat: where.lat, lon: where.lon }, first: volumes[at]?.id });
   }, [view, code, volumes, count, angle, motion, place, site, first]);
   useEffect(() => () => view.close(), [view]);
 

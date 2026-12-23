@@ -272,6 +272,14 @@ function tidy() {
   if (worker) void ask({ kind: "drop", scans: gone });
 }
 
+/** Another layer that takes this one's place on the map, or this one again, starts from the same scans. */
+const TIDY_MS = 2000;
+let tidying: ReturnType<typeof setTimeout> | undefined;
+function tidySoon() {
+  clearTimeout(tidying);
+  tidying = setTimeout(tidy, TIDY_MS);
+}
+
 // ── A layer on a map ────────────────────────────────────────────────────────
 
 /** Scans that couldn't be loaded are tried again after this long, a few times. */
@@ -317,7 +325,7 @@ export class LayerView {
     this.hold([]);
     views.delete(this);
     this.tell(EMPTY);
-    tidy();
+    tidySoon();
     restSoon();
   }
 

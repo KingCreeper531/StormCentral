@@ -25,6 +25,7 @@ import { pickSatellite } from "@/lib/radar/satellite";
 import { getSite } from "@/lib/radar/site-utils";
 import { PROBLEM_WORDS } from "@/lib/pro/layers/words";
 import { useAppStore } from "@/store/app-store";
+import type { ShownLayer } from "@/store/layer-draft";
 import { usePalette } from "@/store/palette-store";
 import { useProStore } from "@/store/pro-store";
 import { usePro } from "./pro-context";
@@ -294,8 +295,17 @@ function VolumeSource({ product, site, elev, frameCount, onFeed, until = null, s
   return null;
 }
 
-/** Someone's own radar layer (lib/pro/layers) as a pane's loop. `code` is its Stormy code. */
-export function LayerSource({ code, place, first, site, elev, frameCount, onFeed, until = null, srv = null }: Pick<SourceProps, "site" | "elev" | "frameCount" | "onFeed" | "until" | "srv"> & { code: string; place?: { lat: number; lon: number } | null; first?: number | null }) {
+type LayerSourceProps = Pick<SourceProps, "site" | "elev" | "frameCount" | "onFeed" | "until" | "srv"> & {
+  /** Its Stormy code. */
+  code: string;
+  /** Where "from_place" measures from. */
+  place?: { lat: number; lon: number } | null;
+  /** The time on screen. */
+  first?: (() => number) | null;
+};
+
+/** Someone's own radar layer (lib/pro/layers) as a pane's loop. */
+export function LayerSource({ code, place, first, site, elev, frameCount, onFeed, until = null, srv = null }: LayerSourceProps) {
   const layer = useRadarLayer({ code, site, angle: elev, frameCount, until, motion: srv, place, first });
   const { frames, tilts: elevations, elevation, problem } = layer;
   const tilt = useMemo<ResolvedTilt | null>(() => (elevation != null ? { prefix: "N0", angle: elevation, code: "REF" } : null), [elevation]);
@@ -487,8 +497,8 @@ function Unarchived({ note, onFeed }: SourceProps & { note: string }) {
 }
 const noFrames: RadarFrame[] = [];
 
-/** Picks the loader for a product; renders nothing. */
-export function FrameSource(sourceProps: SourceProps) {
+/** Picks the loader for a product, or for the radar layer that's shown in its place; renders nothing. */
+export function FrameSource({ layer, place, first, ...sourceProps }: SourceProps & { layer: ShownLayer | null } & Pick<LayerSourceProps, "place" | "first">) {
   const until = useAppStore((s) => s.archiveAt);
   const props = { ...sourceProps, until };
   const def = PRO_PRODUCTS[props.product];
@@ -496,6 +506,7 @@ export function FrameSource(sourceProps: SourceProps) {
   // Keyed so switching products (or between live and the archive) starts from a clean loader.
   // Products this device can't show never reach here (see `shownProduct`).
   const when = until ?? "live";
+  if (layer) return <LayerSource key={`layer-${layer.id}-${props.site}-${when}`} {...props} code={layer.code} place={place} first={first} />;
   if (note && def.kind === "site" && props.caps.volume && (def.family === "reflectivity" || def.family === "velocity")) {
     const volume = def.family === "velocity" ? "vol-vel" : "vol-ref";
     return <VolumeTiltSource key={`l2t-${props.product}-${props.site}-${when}`} {...props} volume={volume} />;

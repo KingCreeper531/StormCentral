@@ -6,9 +6,10 @@
 import type { Translator } from "../../i18n/core";
 import type { LayerProblem } from "./client";
 import { digits } from "./code";
-import type { Condition, How, LayerInfo, Note, Op, ReadName, RuleInfo, WhyNot } from "./model";
+import type { Condition, How, LayerColor, LayerInfo, Note, Op, ReadName, RuleInfo, WhyNot } from "./model";
 import type { SaveProblem } from "./saved";
 import type { LinkProblem } from "./share";
+import type { TextProblem } from "./text";
 
 /** What a layer can read: its name, and what it means. */
 export const READ_WORDS: Record<ReadName, { name: string; about: string }> = {
@@ -37,11 +38,35 @@ export function conditionText(t: Translator, { read, how, op, value, unit }: Con
 }
 
 /** What the legend says next to a rule's color: its own text, else its conditions in words, else its code. */
-export function ruleText(t: Translator, rule: RuleInfo): string {
+export function ruleText(t: Translator, rule: Omit<RuleInfo, "color">): string {
   if (rule.label) return rule.label;
   if (rule.all) return rule.all.map((c) => conditionText(t, c)).join(", ") || t("Everywhere else");
   return rule.text || t("A color of its own");
 }
+
+/** The colors by name. "none" keeps places clear, whatever the rules after it say. */
+export const COLOR_WORDS: Record<LayerColor | "none", string> = {
+  pink: "Pink",
+  purple: "Purple",
+  blue: "Blue",
+  cyan: "Cyan",
+  teal: "Teal",
+  lime: "Lime",
+  gold: "Gold",
+  orange: "Orange",
+  brown: "Brown",
+  white: "White",
+  silver: "Silver",
+  gray: "Dark gray",
+  none: "No color",
+};
+
+/** Why a name or a legend's text isn't taken. */
+export const TEXT_WORDS: Record<TextProblem, string> = {
+  long: "This is too long.",
+  letters: "Use letters, digits and plain signs only.",
+  official: "This sounds like an official warning. Pick other words, so nobody mistakes it for one.",
+};
 
 /** The legend's line for the places where it can't be told. */
 export const NO_DATA_WORDS = "No radar data to tell";
