@@ -2,6 +2,7 @@
  * Community "Spotter Network" — shared (client + server) definitions. What the server checks requests with is in
  * community-schemas.ts: every page loads this file, and only the server needs the validation library.
  */
+import type { ModReason } from "./automod/reasons";
 import type { ConditionsSnapshot } from "./community-schemas";
 import type { NwsReportRef } from "./nws-match";
 import { translator, type Translator } from "./i18n/core";
@@ -136,7 +137,7 @@ export interface BlockedUserDto {
   blockedAt: number;
 }
 
-/** One flagged item in the moderation queue, with every open flag against it. */
+/** One item in the moderation queue: what people flagged or the auto mod sent there, with every open reason. */
 export interface QueueItemDto {
   type: FlagTarget;
   id: string;
@@ -144,6 +145,8 @@ export interface QueueItemDto {
   hidden: boolean;
   firstFlaggedAt: number;
   flags: { reason: FlagReason; details: string | null; reporter: string; createdAt: number }[];
+  /** What the auto mod or the info checker made of it, and the words it went by. */
+  auto: { reason: ModReason; found: string | null; createdAt: number }[];
   author: { username: string; displayName: string; avatarHue: number; avatarUrl: string | null; suspendedUntil: number | null } | null;
   /** The flagged text: a report's or comment's body, or an account's bio. */
   body: string | null;
@@ -189,6 +192,8 @@ export interface PostDto {
   isOwn: boolean;
   /** Only ever true for the author: hidden from everyone else while flags await a moderator. */
   hidden: boolean;
+  /** Only for the author: why the auto mod keeps it out of sight until a moderator has looked. */
+  held?: ModReason;
   /** The NWS Local Storm Report that confirmed it (lib/nws-match), when one did. */
   nws: NwsReportRef | null;
   distanceKm?: number;
@@ -201,6 +206,19 @@ export interface CommentDto {
   author: Omit<PostAuthor, "reputation">;
   isOwn: boolean;
   hidden: boolean;
+  /** As on a report. */
+  held?: ModReason;
+}
+
+/** What POST /api/posts and …/comments answer: it was stored, and what became of it. */
+export interface PostedDto {
+  id: string;
+  /** Out of sight until a moderator lets it through, and why. */
+  held?: ModReason;
+  /** Taken out of the text before it went up. */
+  removed?: "contact" | "address";
+  /** The writer, or someone with them, may be in danger. */
+  danger?: true;
 }
 
 /** Someone confirmed or commented on one of your reports (GET /api/activity). */

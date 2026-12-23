@@ -60,6 +60,10 @@ describe("the examples", () => {
     expect(BAD.filter((e) => got(e) !== e.why)).toEqual([]);
   });
 
+  it("shows place names as they are", () => {
+    for (const text of ["Dickinson, ND", "Cumming, GA", "Intercourse, PA", "Coon Rapids, MN", "Río Negro, Argentina", "Cockburn Town, TC", "Hooker, OK", "Killeen, TX", "Slaughter, LA", "Moron, Mongolia", "Near 1204 Cherry Street"]) expect(judge({ text, kind: "name" }).action, text).toBe("post");
+  });
+
   it("never refuses a report of a hazard for its words", () => {
     for (const e of FOUL)
       for (const category of ["tornado", "hail", "flooding"] as const) expect(judge({ text: words(e.text), kind: "report", category }).action, e.text).not.toBe("refuse");

@@ -11,7 +11,9 @@ import {
   type QueueItemDto,
 } from "../community";
 import { getDb } from "../db/client";
-import { blocks, comments, flags, posts, users } from "../db/schema";
+import { isModReason } from "../automod/reasons";
+import { automodHolds, blocks, comments, flags, posts, users } from "../db/schema";
+import { closeHolds } from "./automod";
 import { deleteComment, deletePost, getComment, getPostOwner } from "./community-repo";
 
 const DAY = 86_400_000;
@@ -126,23 +128,32 @@ async function closeFlags(type: FlagTarget, targetId: string, status: "kept" | "
 
 const QUEUE_LIMIT = 50;
 
-/** Open flags grouped by what they flag, oldest first, with the flagged content. */
+/** Everything people flagged or the auto mod held, one item each, oldest first, with the content itself. */
 export async function moderationQueue(): Promise<QueueItemDto[]> {
   const db = await getDb();
-  const open = await db
-    .select({
-      targetType: flags.targetType,
-      targetId: flags.targetId,
-      reason: flags.reason,
-      details: flags.details,
-      createdAt: flags.createdAt,
-      reporter: users.username,
-    })
-    .from(flags)
-    .innerJoin(users, eq(flags.reporterId, users.id))
-    .where(eq(flags.status, "open"))
-    .orderBy(asc(flags.createdAt))
-    .limit(1000);
+  const [flagged, held] = await db.batch([
+    db
+      .select({
+        targetType: flags.targetType,
+        targetId: flags.targetId,
+        reason: flags.reason,
+        details: flags.details,
+        createdAt: flags.createdAt,
+        reporter: users.username,
+      })
+      .from(flags)
+      .innerJoin(users, eq(flags.reporterId, users.id))
+      .where(eq(flags.status, "open"))
+      .orderBy(asc(flags.createdAt))
+      .limit(1000),
+    db
+      .select({ targetType: automodHolds.targetType, targetId: automodHolds.targetId, reason: automodHolds.reason, found: automodHolds.found, createdAt: automodHolds.createdAt })
+      .from(automodHolds)
+      .where(eq(automodHolds.status, "open"))
+      .orderBy(asc(automodHolds.createdAt))
+      .limit(1000),
+  ]);
+  const open = [...flagged, ...held].sort((a, b) => a.createdAt - b.createdAt);
 
   const groups = new Map<string, QueueItemDto>();
   for (const f of open) {
@@ -156,6 +167,7 @@ export async function moderationQueue(): Promise<QueueItemDto[]> {
         hidden: false,
         firstFlaggedAt: f.createdAt,
         flags: [],
+        auto: [],
         author: null,
         body: null,
         image: null,
@@ -164,7 +176,8 @@ export async function moderationQueue(): Promise<QueueItemDto[]> {
       };
       groups.set(key, item);
     }
-    item.flags.push({ reason: f.reason as FlagReason, details: f.details, reporter: f.reporter, createdAt: f.createdAt });
+    if ("reporter" in f) item.flags.push({ reason: f.reason as FlagReason, details: f.details, reporter: f.reporter, createdAt: f.createdAt });
+    else if (isModReason(f.reason)) item.auto.push({ reason: f.reason, found: f.found, createdAt: f.createdAt });
   }
   const items = [...groups.values()];
   const idsOf = (t: FlagTarget) => items.filter((i) => i.type === t).map((i) => i.id);
@@ -211,9 +224,9 @@ export async function moderationQueue(): Promise<QueueItemDto[]> {
       Object.assign(item, { author: author(u), body: u.bio, image: avatarUrl(u.avatarMediaId), createdAt: u.createdAt });
     }
   }
-  // Content deleted since it was flagged has nothing left to review.
+  // Content deleted since then has nothing left to review.
   const gone = items.filter((i) => !i.author);
-  await Promise.all(gone.map((i) => closeFlags(i.type, i.id, "removed")));
+  await Promise.all(gone.flatMap((i) => [closeFlags(i.type, i.id, "removed"), closeHolds(i.type, i.id, "removed")]));
   return items.filter((i) => i.author);
 }
 
@@ -223,7 +236,7 @@ export async function keepContent(type: FlagTarget, id: string) {
   const db = await getDb();
   if (type === "post") await db.update(posts).set({ hidden: 0 }).where(eq(posts.id, id));
   if (type === "comment") await db.update(comments).set({ hidden: 0 }).where(eq(comments.id, id));
-  await closeFlags(type, id, "kept");
+  await Promise.all([closeFlags(type, id, "kept"), closeHolds(type, id, "kept")]);
 }
 
 export async function removeContent(type: "post" | "comment", id: string): Promise<boolean> {
@@ -243,7 +256,7 @@ export async function suspendUser(userId: string, days: number) {
   const db = await getDb();
   const until = days === 0 ? PERMANENT_SUSPENSION : Date.now() + days * DAY;
   await db.update(users).set({ suspendedUntil: until }).where(eq(users.id, userId));
-  await closeFlags("user", userId, "actioned");
+  await Promise.all([closeFlags("user", userId, "actioned"), closeHolds("user", userId, "removed")]);
   return until;
 }
 

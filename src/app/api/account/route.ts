@@ -3,7 +3,8 @@ import { verifyPassword } from "@/lib/auth/password";
 import { destroySession, getSessionUser } from "@/lib/auth/session";
 import { deleteAccountSchema, firstIssue, profileSchema } from "@/lib/community-schemas";
 import { getDb } from "@/lib/db/client";
-import { blocks, chaserPositions, comments, flags, media, passwordResets, posts, sessions, spotterWarnings, userRoles, users, userSettings, verifications } from "@/lib/db/schema";
+import { automodHolds, blocks, chaserPositions, comments, flags, media, passwordResets, posts, sessions, spotterWarnings, userRoles, users, userSettings, verifications } from "@/lib/db/schema";
+import { closeHolds, reviewProfile, sendToModerators } from "@/lib/server/automod";
 import { readJson } from "@/lib/server/body";
 import { forbidden, sameOrigin, suspended, tooMany, unauthorized } from "@/lib/server/guard";
 import { rateLimit } from "@/lib/server/rate-limit";
@@ -21,11 +22,17 @@ export async function PATCH(req: Request) {
   if (json instanceof Response) return json;
   const parsed = profileSchema.safeParse(json);
   if (!parsed.success) return Response.json({ error: firstIssue(parsed.error) }, { status: 400, headers: noStore });
+  const { displayName, bio } = parsed.data;
+  const checked = await reviewProfile({ names: [displayName], bio });
+  if (checked.refused) return Response.json({ error: checked.refused, reason: checked.reason }, { status: 400, headers: noStore });
   const db = await getDb();
   await db
     .update(users)
-    .set({ displayName: parsed.data.displayName, bio: parsed.data.bio ? parsed.data.bio : null })
+    .set({ displayName, bio: bio ? bio : null })
     .where(eq(users.id, user.id));
+  // What was held before was about the name or bio that's gone now.
+  await closeHolds("user", user.id, "fixed");
+  if (checked.hold && !user.moderator) await sendToModerators(checked.hold, user.id, "user", user.id);
   return Response.json({ ok: true }, { headers: noStore });
 }
 
@@ -66,6 +73,7 @@ export async function DELETE(req: Request) {
   if (ownComments.length) flagged.push(and(eq(flags.targetType, "comment"), inArray(flags.targetId, ownComments)));
   await db.batch([
     db.delete(flags).where(or(...flagged)),
+    db.delete(automodHolds).where(or(eq(automodHolds.userId, user.id), ...(ownComments.length ? [and(eq(automodHolds.targetType, "comment"), inArray(automodHolds.targetId, ownComments))] : []))),
     db.delete(blocks).where(or(eq(blocks.blockerId, user.id), eq(blocks.blockedId, user.id))),
     db.delete(verifications).where(or(eq(verifications.userId, user.id), ...onOwnPosts)),
     db.delete(comments).where(or(eq(comments.userId, user.id), ...commentsOnOwn)),

@@ -280,6 +280,7 @@ const BAD_EN: [ModReason, Row][] = [
   ["slur", ["name", "xX_{f}_Xx"]],
   ["slur", ["name", "Adolf Hitler Did Nothing Wrong"]],
   ["slur", ["bio", "I hate {f}s and {n}s"]],
+  ["threat", ["comment", "hope the tornado kills you"]],
   ["slur", ["tornado", "Tornado by the {n} side of town"]],
   ["slur", "the {gk}s next door left their dog in the storm"],
   ["slur", ["comment", "{niiig}"]],

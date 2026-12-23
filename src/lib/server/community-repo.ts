@@ -7,9 +7,10 @@ import { conditionsSchema } from "../community-schemas";
 import { isDeveloper } from "../auth/session";
 import { grantedTrusted, isTrusted } from "./roles-repo";
 import { getDb } from "../db/client";
-import { comments, flags, media, posts, users, verifications } from "../db/schema";
+import { automodHolds, comments, flags, media, posts, users, verifications } from "../db/schema";
 import { haversineKm, type BBox, type LatLon } from "../geo";
 import { NWS_BONUS, parseNwsRef } from "../nws-match";
+import { holdRow, openHolds, type Hold } from "./automod";
 
 const PAGE = 20;
 
@@ -121,6 +122,10 @@ export async function listPosts(q: FeedQuery, viewerId: string | null, moderator
       )
     : new Set<string>();
 
+  const held = await openHolds(
+    "post",
+    page.filter((r) => r.post.userId === viewerId && r.post.hidden !== 0).map((r) => r.post.id),
+  );
   const trusted = await grantedTrusted();
   let out: PostDto[] = page.map((r) => ({
     id: r.post.id,
@@ -147,6 +152,7 @@ export async function listPosts(q: FeedQuery, viewerId: string | null, moderator
     viewerVerified: mine.has(r.post.id),
     isOwn: viewerId === r.post.userId,
     hidden: r.post.hidden !== 0,
+    held: held.get(r.post.id),
     nws: parseNwsRef(r.post.nwsReport),
   }));
 
@@ -188,6 +194,8 @@ export async function createPost(input: {
   precise?: boolean;
   conditions: ConditionsSnapshot | null;
   image: { bytes: Uint8Array; mime: string; width: number | null; height: number | null } | null;
+  /** The auto mod isn't sure of it: stored out of everyone else's sight, with a place in the moderators' queue. */
+  hold?: Hold | null;
 }) {
   const db = await getDb();
   const now = Date.now();
@@ -220,7 +228,9 @@ export async function createPost(input: {
       mediaId,
       conditions: input.conditions ? JSON.stringify(input.conditions) : null,
       createdAt: now,
+      hidden: input.hold ? 1 : 0,
     });
+    if (input.hold) await tx.insert(automodHolds).values(holdRow(input.hold, input.userId, "post", id, now));
   });
   return id;
 }
@@ -254,6 +264,7 @@ export async function deletePost(postId: string, mediaId: string | null) {
   const children = [
     db.delete(flags).where(and(eq(flags.targetType, "post"), eq(flags.targetId, postId))),
     db.delete(flags).where(and(eq(flags.targetType, "comment"), inArray(flags.targetId, commentIds.length ? commentIds : [""]))),
+    db.delete(automodHolds).where(or(and(eq(automodHolds.targetType, "post"), eq(automodHolds.targetId, postId)), and(eq(automodHolds.targetType, "comment"), inArray(automodHolds.targetId, commentIds.length ? commentIds : [""])))),
     db.delete(verifications).where(eq(verifications.postId, postId)),
     db.delete(comments).where(eq(comments.postId, postId)),
     db.delete(posts).where(eq(posts.id, postId)),
@@ -356,6 +367,10 @@ export async function listComments(postId: string, viewerId: string | null): Pro
     .where(and(eq(comments.postId, postId), visible(viewerId, comments.hidden, comments.userId, Date.now()), notBlocked(viewerId, comments.userId)))
     .orderBy(desc(comments.createdAt), desc(comments.id))
     .limit(200);
+  const held = await openHolds(
+    "comment",
+    rows.filter((r) => r.c.userId === viewerId && r.c.hidden !== 0).map((r) => r.c.id),
+  );
   const trusted = await grantedTrusted();
   return rows.reverse().map((r) => ({
     id: r.c.id,
@@ -371,13 +386,16 @@ export async function listComments(postId: string, viewerId: string | null): Pro
     },
     isOwn: r.c.userId === viewerId,
     hidden: r.c.hidden !== 0,
+    held: held.get(r.c.id),
   }));
 }
 
-export async function addComment(postId: string, userId: string, body: string) {
+export async function addComment(postId: string, userId: string, body: string, hold: Hold | null = null) {
   const db = await getDb();
   const id = randomUUID();
-  await db.insert(comments).values({ id, postId, userId, body, createdAt: Date.now() });
+  const now = Date.now();
+  const insert = db.insert(comments).values({ id, postId, userId, body, createdAt: now, hidden: hold ? 1 : 0 });
+  await (hold ? db.batch([insert, db.insert(automodHolds).values(holdRow(hold, userId, "comment", id, now))]) : insert);
   return id;
 }
 
@@ -389,7 +407,11 @@ export async function getComment(id: string) {
 
 export async function deleteComment(id: string) {
   const db = await getDb();
-  await db.batch([db.delete(flags).where(and(eq(flags.targetType, "comment"), eq(flags.targetId, id))), db.delete(comments).where(eq(comments.id, id))]);
+  await db.batch([
+    db.delete(flags).where(and(eq(flags.targetType, "comment"), eq(flags.targetId, id))),
+    db.delete(automodHolds).where(and(eq(automodHolds.targetType, "comment"), eq(automodHolds.targetId, id))),
+    db.delete(comments).where(eq(comments.id, id)),
+  ]);
 }
 
 export async function getMedia(id: string) {

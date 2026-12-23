@@ -23,16 +23,31 @@ export const REFUSED: Record<ModReason, string> = {
   misfit: "Not posted: it doesn't fit the radar.",
 };
 
-/** The same for a display name or bio, which isn't posted but saved. */
-export const REFUSED_PROFILE: Partial<Record<ModReason, string>> = {
-  spam: "Not saved: this reads like advertising.",
-  link: "Not saved: links to sites we don't know aren't allowed.",
-  slur: "Not saved: it has a slur or hateful words in it.",
-  threat: "Not saved: it reads like a threat.",
-  sexual: "Not saved: it has sexual content in it.",
-  contact: "Not saved: it has a phone number or email address in it.",
-  address: "Not saved: it says where someone lives.",
-  insult: "Not saved: it insults someone.",
+const each = (words: (reason: ModReason) => string) => Object.fromEntries(MOD_REASONS.map((r) => [r, words(r)])) as Record<ModReason, string>;
+
+/** The same for a display name or username. */
+export const REFUSED_NAME: Record<ModReason, string> = {
+  ...each(() => "Pick another name: this one can't be used here."),
+  spam: "Pick another name: this one reads like advertising.",
+  slur: "Pick another name: this one has hateful words in it.",
+  threat: "Pick another name: this one reads like a threat.",
+  sexual: "Pick another name: this one has sexual content in it.",
+  insult: "Pick another name: this one insults people.",
+  link: "Pick another name: this one has a link in it.",
+  contact: "Pick another name: this one has a phone number or email address in it.",
+};
+
+/** The same for a bio. */
+export const REFUSED_BIO: Record<ModReason, string> = {
+  ...each(() => "Bio not saved: it can't be used here."),
+  spam: "Bio not saved: it reads like advertising.",
+  slur: "Bio not saved: it has a slur or hateful words in it.",
+  threat: "Bio not saved: it reads like a threat.",
+  sexual: "Bio not saved: it has sexual content in it.",
+  insult: "Bio not saved: it insults someone.",
+  link: "Bio not saved: links to sites we don't know aren't allowed.",
+  contact: "Bio not saved: it has someone's phone number or email address in it.",
+  address: "Bio not saved: it says where someone lives.",
 };
 
 /** Why something waits for a moderator, for the person who wrote it. Follows "Waiting for a moderator." */

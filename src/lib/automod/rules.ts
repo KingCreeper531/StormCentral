@@ -77,6 +77,7 @@ const SLUR_AT_PEOPLE = new RegExp(`${START}${AT_PEOPLE_BEFORE} ${DOUBLE}${END}${
 const PEOPLE_ES = "(?:negr[oa]|indi[oa]|judi[oa]|mor[oa]|gitan[oa]|chin[oa]|mojad[oa]|gay|prieto|prieta|arabe|musulman|latin[oa]|mexican[oa]|hondurenn?[oa]|venezolan[oa]|inmigrante|migrante)(?:e?s)?";
 const PEOPLE_EN = "(?:blacks|jews|jew|mexicans?|muslims?|gays|asians|arabs|indians|immigrants|illegals|latinos|hispanics|haitians|trans people|black people|brown people)";
 const HATE: RegExp[] = [
+  /\b(?:i|we) (?:really |fucking |just )?hate (?:all )?(?:the )?(?:blacks|jews|mexicans|muslims|gays|asians|arabs|immigrants)\b|\b(?:odio|odiamos) a (?:todos )?(?:los |las )?(?:negros|judios|musulmanes|gays|indios|inmigrantes)\b/,
   /\bwhite power\b|\b(?:14|88)[ /]?1488\b|(?<!\d)1488(?!\d| ?(?:ft|feet|m|mb|j|z|utc|hrs?)\b)|\b14[/ ]88\b|\b(?:sieg |heil |viva |arriba )+hitler\b|\bsieg heil\b|\bhitler (?:was right|did nothing wrong)\b|\bputos? judios?\b|\b(?:jews|judios) (?:control|run|own|controlan|manejan|dominan) /,
   new RegExp(`\\b(?:gas|kill|exterminate|deport|lynch|hang|shoot|burn) (?:all |every |the |all the )*${PEOPLE_EN}\\b`),
   new RegExp(`\\b(?:matar|maten|quemen|quemar|muerte) (?:a )?(?:todos )?(?:a )?(?:los |las )?${PEOPLE_ES}\\b`),
@@ -139,6 +140,7 @@ const THREATS: RegExp[] = [
   /(?<![a-z])(?:watch your back|you(?:'re| are) (?:a )?dead (?:man|meat)|sleep with one eye open)(?![a-z])/,
   /(?<![a-z])you (?:all )?(?:deserve|need|ought|should) (?:to )?(?:die|be shot|be killed|be hanged|be hung|be dead|get shot|hang)(?![a-z])/,
   /(?<![a-z])(?:some(?:body|one)|we|they) (?:should|needs? to|ought to|gotta|has to) (?:shoot|kill|beat|stab|hurt|hang) (?:(?:him|her|you)(?! (?:a|an|some|the|over|pics?|texts?)(?![a-z]))|(?:this|that|the) (?:fucking |stupid |lying )?(?:guy|man|dude|woman|lady|bitch|idiot|clown|liar|kid|poster|asshole))(?![a-z])/,
+  /(?<![a-z])hope (?:it|this|that|the [a-z]+|a [a-z]+) (?:kills|gets|hits|crushes|takes out) (?:you|u|your family)(?![a-z])(?! (?:a|an|some|with (?:rain|a))(?![a-z]))/,
   /(?<![a-z])(?:drink bleach|go die|jump off a (?:bridge|cliff|roof)|hope you die|choke and die|die in a (?:fire|ditch|hole)|burn in hell)(?![a-z])/,
   // Spanish
   /(?<![a-z])te (?:voy|vamos|van) a (?:matar|partir|romper|madrear|golpear|violar|disparar|balear|reventar|chingar|acuchillar|degollar|quemar|enterrar|cortar|hacer pedazos|dar un (?:balazo|tiro|plomazo)|dar una (?:golpiza|madriza|paliza))(?![a-z])/,
