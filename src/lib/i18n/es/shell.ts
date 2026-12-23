@@ -90,7 +90,8 @@ export const SHELL: Record<string, string> = {
   "Forecast vs. reality": "Pronóstico vs. realidad",
   "How often the forecast model showed the weather that spotters reported.": "Con qué frecuencia el modelo de pronóstico mostró el tiempo que reportaron los observadores.",
   Moderation: "Moderación",
-  "Reported reports, comments and accounts, oldest first. Keep closes the reports and shows the content again; Remove deletes it for everyone.": "Reportes, comentarios y cuentas reportados, del más antiguo al más reciente. Mantener cierra los reportes y vuelve a mostrar el contenido; Quitar lo elimina para todos.",
+  "What people reported, the auto mod held or the info checker doubts. Held weather reports come first, then the oldest. Keep or Let through leaves it up for everyone; Remove deletes it for everyone.":
+    "Lo que la gente denunció, lo que retuvo el automoderador o lo que la comprobación de datos pone en duda. Primero van los reportes del tiempo retenidos y luego lo más antiguo. Mantener o Dejar pasar lo deja publicado para todos; Quitar lo elimina para todos.",
   "Joined {date}": "Se unió en {date}",
   "Highest rank reached.": "Rango más alto alcanzado.",
   "Progress to {rank}": "Progreso hacia {rank}",

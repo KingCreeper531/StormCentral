@@ -5,7 +5,7 @@ const session = vi.hoisted(() => ({ user: null as SessionUser | null }));
 const repo = vi.hoisted(() => ({
   findUserId: vi.fn(async (username: string) => `id-${username}`),
   keepContent: vi.fn(async () => {}),
-  moderationQueue: vi.fn(async () => []),
+  moderationQueue: vi.fn(async () => ({ items: [], waiting: 0 })),
   removeContent: vi.fn(async () => true),
   suspendUser: vi.fn(async () => Date.now() + 86_400_000),
   unsuspendUser: vi.fn(async () => {}),

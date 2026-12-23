@@ -5,7 +5,7 @@ import { createClient } from "@libsql/client";
 import { and, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/libsql";
 import { afterAll, describe, expect, it } from "vitest";
-import { blocks, chaserPositions, comments, flags, liveDrawing, media, passwordResets, posts, SCHEMA_SQL, schema, sessions, spotterWarnings, users, userSettings, verifications } from "./schema";
+import { automodHolds, blocks, chaserPositions, comments, flags, liveDrawing, media, passwordResets, posts, reportChecks, SCHEMA_SQL, schema, sessions, spotterWarnings, users, userSettings, verifications } from "./schema";
 
 const dir = mkdtempSync(path.join(tmpdir(), "sc-db-"));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
@@ -39,6 +39,11 @@ describe("schema drift", () => {
     await db.insert(blocks).values({ blockerId: "u1", blockedId: "u3", createdAt: now });
     await db.insert(flags).values({ id: "f1", reporterId: "u3", targetType: "post", targetId: "p1", reason: "spam", createdAt: now });
     await expect(db.insert(flags).values({ id: "f2", reporterId: "u3", targetType: "post", targetId: "p1", reason: "hate", createdAt: now })).rejects.toThrow(); // one flag per person per target
+    await db.insert(automodHolds).values({ id: "h1", userId: "u1", targetType: "post", targetId: "p1", reason: "spam", found: "dm me", print: "dm me", createdAt: now });
+    await expect(db.insert(automodHolds).values({ id: "h2", userId: "u1", targetType: "post", targetId: "p1", reason: "spam", print: "x", createdAt: now })).rejects.toThrow(); // one per thing and reason
+    expect((await db.select().from(automodHolds))[0]).toMatchObject({ status: "open", resolvedAt: null });
+    await db.insert(reportChecks).values({ postId: "p1", level: "fits", reasons: "[]", checkedAt: now });
+    await expect(db.insert(reportChecks).values({ postId: "p1", level: "misfit", reasons: "[]", checkedAt: now })).rejects.toThrow(); // one result per report
 
     const ring = JSON.stringify([[-97.5, 35.1], [-97.2, 35.1], [-97.2, 35.4], [-97.5, 35.1]]);
     const warning = { userId: "u1", year: 2026, kind: "TOR", polygon: ring, west: -97.5, south: 35.1, east: -97.2, north: 35.4, issuedAt: now, updatedAt: now, expiresAt: now + 1_800_000, basis: "radar" };
@@ -67,6 +72,17 @@ describe("schema drift", () => {
     const [f] = await db.select().from(flags).where(eq(flags.id, "f1"));
     expect(f?.status).toBe("open");
     expect(await db.select().from(blocks)).toHaveLength(1);
+    client.close();
+  });
+
+  it("finds one person's latest reports and comments without reading everybody's", async () => {
+    const client = createClient({ url: `file:${path.join(dir, "plan.db")}` });
+    await client.executeMultiple(SCHEMA_SQL);
+    // What the auto mod asks before every report and comment.
+    for (const table of ["posts", "comments"]) {
+      const { rows } = await client.execute(`EXPLAIN QUERY PLAN SELECT body FROM ${table} WHERE user_id = 'u1' AND created_at > 1 ORDER BY created_at DESC LIMIT 60`);
+      expect(rows.map((r) => String(r.detail)).join(" "), table).toContain(`USING INDEX ${table}_user_idx`);
+    }
     client.close();
   });
 });
