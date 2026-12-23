@@ -19,7 +19,7 @@ import requests
 L2 = "https://unidata-nexrad-level2.s3.amazonaws.com"
 L3 = "https://unidata-nexrad-level3.s3.amazonaws.com"
 UTC = dt.timezone.utc
-FIRST, MORE = 2_600_000, 1_300_000
+FIRST, MORE = 5_600_000, 1_500_000
 
 _local = threading.local()
 
@@ -76,8 +76,8 @@ def level3_files(site3, code, day):
     return out
 
 
-def unpack(buf, pos=24):
-    """The whole records in the bytes so far, unpacked (the same bytes the app's bzip2 gives), and where they end."""
+def unpack(buf, pos=24, last=99):
+    """The whole records in the bytes so far, unpacked (the same bytes the app's bzip2 gives), and where they end. Stops after the first with a cut past `last`."""
     out = []
     while pos + 4 <= len(buf):
         n = abs(struct.unpack(">i", buf[pos : pos + 4])[0])
@@ -88,6 +88,9 @@ def unpack(buf, pos=24):
         except (OSError, ValueError):
             pass
         pos += 4 + n
+        # The first message's type and, for a radial, its cut's number.
+        if out and len(out[-1]) > 51 and out[-1][15] == 31 and out[-1][50] > last:
+            break
     return out, pos
 
 
@@ -119,20 +122,23 @@ def fetch(key, *level3):
 
 def decode(decoder, key, buf, kdp, cells, vel=(), unfold="guide"):
     """Info and input for one volume, asking for more of the file until both tilts are whole."""
-    records, pos = unpack(buf)
+    # Two tilts are four cuts in the usual scan patterns.
+    records, pos = unpack(buf, last=4)
     while True:
         info, data = decoder(buf[:24], records, kdp, cells, vel, unfold)
         if info["ok"] or info.get("why") != "more":
             return info, data
+        more, at = unpack(buf, pos)
+        if more:
+            records, pos = records + more, at
+            continue
         r = get(f"{L2}/{key}", {"Range": f"bytes={len(buf)}-{len(buf) + MORE - 1}"})
         if r is None or not r.content:
             return info, None
         buf += r.content
-        more, pos = unpack(buf, pos)
-        records += more
 
 
-def run(jobs, decoder_js, model, out, keep=None, ahead=8, unfold="guide"):
+def run(jobs, decoder_js, model, out, keep=None, ahead=12, unfold="guide"):
     """jobs: [{ key, start, kdp: [key|None, key|None], vel: [key|None, key|None], cells: [[id, az, rangeM]…] }]. One JSON line per job in `out`."""
     from network import Network
 

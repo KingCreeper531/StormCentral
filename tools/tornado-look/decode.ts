@@ -134,8 +134,7 @@ function answer(ask: Ask, body: Uint8Array): { info: Record<string, unknown>; da
   const { cuts, vcp, site, time } = list.result();
   const info: Record<string, unknown> = { ok: false, vcp, site, time };
   const none = new Float32Array(0);
-  const sweeps: (Sweep | null)[] = [];
-  const folded: Sweep[] = [];
+  const sweeps: Sweep[] = [];
   for (const want of TILTS) {
     const angle = askFor(cuts, want);
     if (angle == null) return { info: { ...info, why: `no ${want} tilt`, cuts: cuts.map((c) => c.angle) }, data: none };
@@ -147,10 +146,12 @@ function answer(ask: Ask, body: Uint8Array): { info: Record<string, unknown>; da
         (info.nyquist ??= []) as number[];
         (info.nyquist as number[]).push(c.sweep.nyquist ? c.sweep.nyquist[0]! / MS_TO_KT : 0);
       }
-      if (m === "VEL") folded.push(c.sweep);
-      sweeps.push(m === "VEL" && ask.unfold !== "raw" ? dealiasSweep(c.sweep) : c.sweep);
+      sweeps.push(c.sweep);
     }
   }
+  // Everything is there: now the slow part.
+  const folded = [sweeps[1]!, sweeps[6]!];
+  if (ask.unfold !== "raw") for (const i of [1, 6]) sweeps[i] = dealiasSweep(sweeps[i]!);
   const level3 = (b: Uint8Array | null) => {
     if (!b) return null;
     try {

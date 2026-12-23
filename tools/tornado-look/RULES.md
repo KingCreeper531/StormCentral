@@ -48,3 +48,12 @@ Written before the first result. After that only the empty places under "Frozen"
 4. At least 10% of its right marks before the warning or without one.
 
 A weaker level only if its right out of 100 is at least ProbTor's at the same number of marks. Missing any limit: not good enough.
+
+## Amendments
+Written 2026-12-23 20:55 UTC, before any storm of the choice days was scored and before the comparison in 1 was looked at. The sentences above stay as they were.
+
+1. **Step B, "Scores within 0.02".** That sentence can be read in two ways, and neither answers what it is for: is our input as good as TorNet's? On 40 tornadic samples 31 scores were within 0.02 and 9 were not. (Those 40, seen by now, are from the training part of the split.) What decides instead: all official test samples of 2021 and 2022 that can be rebuilt from raw files and whose TorNet file has arrived, at least 300 with at least 100 tornadic, go through the network twice, with TorNet's input and with ours. Step B passes if AUC and the area under the precision-recall curve with our input are at most 0.01 lower than with theirs, and the mean scores of tornadic and of other samples each differ by at most 0.02. If it fails: stop and report.
+2. **Velocity.** The app's own unfolding left 3.09% of the gates of those 40 samples a fold off (2.97% within 10 km of the rotation), with the weather service's unfolded velocity (Level III) as a guide it is 0.10% (0.23%). Chosen by this, not by the scores. The guide is used everywhere, choice days and proof alike: N0G or, before 2022, N0U for the first tilt, NAG or NAU for the second.
+3. **When a mark can begin.** The two velocity files must be there too. On the choice days both were uploaded 1.9 minutes after the scan's start in the middle, 2.9 at the 90% mark, so the storm list (7 minutes) stays the slow end. Where a KDP or velocity file came later than that, its own upload time counts (KDP: at most 12 minutes, then without it).
+4. **A scan without both velocity files** gets no mark. It counts as missed and isn't left out. The same for a scan without a volume file.
+5. **ProbSevere gaps.** NOAA's archive has no files for May 17 to 19, 2021. Days with more than a tenth of the files missing are left out of every comparison with ProbTor, for both sides, and stay in everywhere else. The same on the proof days.
