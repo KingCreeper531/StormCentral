@@ -25,7 +25,8 @@ describe("cleanElevation", () => {
     const px = tile(hills);
     const before = px.slice();
     expect(cleanElevation(px, SIZE, OKLAHOMA)).toBe(false);
-    expect(px).toEqual(before);
+    // Byte by byte: toEqual takes seconds over a whole tile.
+    expect(px.every((v, i) => v === before[i])).toBe(true);
   });
 
   it("holds the sea at its surface and keeps the land beside it", () => {
