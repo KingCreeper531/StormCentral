@@ -7,13 +7,13 @@ import { useFormat } from "@/hooks/use-format";
 import { useResolvedTheme } from "@/hooks/use-resolved-theme";
 import type { LatLon } from "@/lib/geo";
 import { useT } from "@/lib/i18n/use-t";
-import { INBOUND, MS_TO_KT, OUTBOUND, shellColor, surfaceBox } from "@/lib/pro/isosurface";
-import { buildSurfacesOffThread } from "@/lib/pro/isosurface-client";
+import { INBOUND, MS_TO_KT, OUTBOUND, shellColor, surfaceBox } from "@/lib/pro/surface-look";
+import { buildSurfacesOffThread, volumePointsOffThread } from "@/lib/pro/isosurface-client";
 import { listLevel2 } from "@/lib/pro/nexrad/aws";
 import { decodeVolume } from "@/lib/pro/nexrad/client";
 import { modelPoint } from "@/lib/pro/model";
 import { paletteScale } from "@/lib/pro/palettes";
-import { focusFromRadar, formatHeight, freezingLevels, groundLines, heightTicks, MAX_FILL_KM, topOf, volumePoints } from "@/lib/pro/volume3d";
+import { focusFromRadar, formatHeight, freezingLevels, groundLines, heightTicks, MAX_FILL_KM, topOf } from "@/lib/pro/volume3d";
 import { saveExport } from "@/lib/radar/export-loop";
 import type { RadarSite } from "@/lib/radar/site-utils";
 import { NEXRAD_SITES } from "@/lib/radar/sites";
@@ -40,6 +40,19 @@ function useSettled<T>(value: T, ms = 150): T {
   }, [value, ms]);
   return settled;
 }
+
+/** For what's made on this device from the volume that's already here. */
+const MADE_HERE = {
+  // No signal needed. Only the worker itself may still have to be downloaded: if that fails, it's tried again when the signal is back.
+  networkMode: "always",
+  refetchOnReconnect: true,
+  staleTime: Infinity,
+  // Megabytes for each setting.
+  gcTime: 30_000,
+  retry: 0,
+  // The old ones stay up while new ones are made.
+  placeholderData: keepPreviousData,
+} as const;
 
 /** Sheet colours (RGBA, 0–1): the freezing level blue, −20 °C violet. */
 const ZERO_C: [number, number, number, number] = [0.22, 0.74, 0.97, 0.16];
@@ -121,10 +134,14 @@ export function VolumePanel({ point, site, until, onPoint }: { point: LatLon | n
   const counties = useQuery({ queryKey: ["vol3d-counties"], queryFn: countyLines, enabled: settings.counties, staleTime: Infinity, gcTime: 5 * 60_000, retry: 0 });
 
   const threshold = useSettled(settings.threshold);
-  const points = useMemo(
-    () => (!surfacesView && volume.data && point ? volumePoints(volume.data.sweeps, { focus: point, radiusKm: settings.radiusKm, threshold, scale, fill: settings.fill }) : null),
-    [surfacesView, volume.data, point, settings.radiusKm, threshold, settings.fill, scale],
-  );
+  const allGates = useQuery({
+    queryKey: ["vol3d-points", file?.url, point?.lat, point?.lon, settings.radiusKm, threshold, settings.fill, scale],
+    queryFn: () => volumePointsOffThread({ key: `${file!.url}|REF`, sweeps: volume.data!.sweeps }, { focus: point!, radiusKm: settings.radiusKm, threshold, scale, fill: settings.fill }),
+    enabled: !surfacesView && !!volume.data && !!point,
+    ...MADE_HERE,
+  });
+  const points = (!surfacesView && point && volume.data && allGates.data) || null;
+  const pointTops = useMemo(() => (points ? { echo: topOf(points, threshold), core: threshold <= 50 ? topOf(points, 50) : null } : null), [points, threshold]);
 
   // The shells shown, lowest first; built again once the sliders settle (their opacity needs no rebuild).
   const levelsKey = useSettled([...new Set(settings.shells.filter((s) => s.on).map((s) => s.dbz))].sort((a, b) => a - b).join(","));
@@ -140,11 +157,7 @@ export function VolumePanel({ point, site, until, onPoint }: { point: LatLon | n
         velocityMs: velSweeps ? velocityMs : null,
       }),
     enabled: surfacesView && !!volume.data && !!point && (!velocityOn || !!velVolume.data || velVolume.isError),
-    staleTime: Infinity,
-    gcTime: 30_000,
-    retry: 0,
-    // The old shells stay up while new ones are built.
-    placeholderData: keepPreviousData,
+    ...MADE_HERE,
   });
   const shellSet = surfacesView ? surfaces.data : undefined;
 
@@ -164,8 +177,8 @@ export function VolumePanel({ point, site, until, onPoint }: { point: LatLon | n
 
   const levels = useMemo(() => (settings.levels && until == null ? freezingLevels(model.data?.sounding ?? null) : { zero: null, minus20: null }), [model.data, settings.levels, until]);
   const lowestShell = shellSet && settings.shells.filter((s) => s.on && shellSet.levels.includes(s.dbz)).sort((a, b) => a.dbz - b.dbz)[0];
-  const echoTop = surfacesView ? (lowestShell ? (shellSet.ref[shellSet.levels.indexOf(lowestShell.dbz)]?.top ?? null) : null) : points ? topOf(points, threshold) : null;
-  const coreTop = surfacesView ? (shellSet?.top50 ?? null) : points && threshold <= 50 ? topOf(points, 50) : null;
+  const echoTop = surfacesView ? (lowestShell ? (shellSet.ref[shellSet.levels.indexOf(lowestShell.dbz)]?.top ?? null) : null) : (pointTops?.echo ?? null);
+  const coreTop = surfacesView ? (shellSet?.top50 ?? null) : (pointTops?.core ?? null);
   const ground = (volume.data?.sweeps[0]?.heightM ?? heightM ?? 0) / 1000;
   const top = Math.max(ground + 6, Math.ceil(Math.max(echoTop ?? 0, levels.minus20 ?? 0, 12) + 1));
   const radar = volume.data?.sweeps[0] ?? site;
@@ -224,9 +237,13 @@ export function VolumePanel({ point, site, until, onPoint }: { point: LatLon | n
                   : noShells
                     ? t("No echo of {dbz} dBZ or more here. Lower the threshold or pick another storm.", { dbz: lowestShell?.dbz ?? settings.shells[0]!.dbz })
                     : null
-            : points && !points.count
-              ? t("No echo of {dbz} dBZ or more here. Lower the threshold or pick another storm.", { dbz: threshold })
-              : null;
+            : allGates.isError
+              ? t("The points couldn't be made.")
+              : !points
+                ? t("Loading every tilt of the volume…")
+                : !points.count
+                  ? t("No echo of {dbz} dBZ or more here. Lower the threshold or pick another storm.", { dbz: threshold })
+                  : null;
 
   const shownLevels = settings.shells.filter((s) => s.on).map((s) => s.dbz);
   const label = !point

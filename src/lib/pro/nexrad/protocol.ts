@@ -1,8 +1,18 @@
-/** Messages between the main thread and the NEXRAD decode worker. */
+/**
+ * Messages between the main thread and the NEXRAD decode worker. The page
+ * loads this file, so nothing here may bring in the Stormy programs, which
+ * only run in the worker.
+ */
 import type { DecodedScaleId, ValueScale } from "../scales";
-import type { DeriveSpec, TdsMark } from "./derive";
+import type { TdsMark } from "./derive";
 import type { Moment } from "./level2";
+import type { SrvMotion } from "./srv";
 import type { Sweep } from "./sweep";
+
+export type DeriveSpec = ({ kind: "srv" } & SrvMotion) | { kind: "nrot" } | { kind: "tds" };
+
+/** Part of a frame's cache key: motions are rounded to what changes the picture (1°, 1 kt). */
+export const deriveKey = (d: DeriveSpec) => (d.kind === "srv" ? `srv${Math.round(d.towardDeg) % 360}/${Math.round(d.speedKt)}` : d.kind);
 
 export type DecodeRequest =
   | { id: number; kind: "l3"; url: string; scale: DecodedScaleId }
@@ -13,7 +23,7 @@ export type DecodeRequest =
   /** Every cut of one moment in a volume (the 3D view). */
   | { id: number; kind: "l2volume"; url: string; moment: Moment; site?: { lat: number; lon: number; heightM?: number } }
   /** Max value trails over a loop's sweeps, oldest first (trail.ts), coloured on `scale`. */
-  | { id: number; kind: "trail"; key: string; sweeps: Sweep[]; signed: boolean; scale: ValueScale & { clearBelow?: boolean } };
+  | { id: number; kind: "trail"; sweeps: Sweep[]; signed: boolean; scale: ValueScale & { clearBelow?: boolean } };
 
 export type DecodeResponse =
   | {

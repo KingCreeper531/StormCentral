@@ -59,7 +59,8 @@ const PLUGIN_HOSTS = "https:";
 const csp = [
   "default-src 'self'",
   // Next.js injects inline bootstrap scripts; dev mode additionally needs eval for HMR.
-  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
+  // 'wasm-unsafe-eval' lets WebAssembly start (the radar math, lib/stormy), and nothing else.
+  `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${isDev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
   `img-src 'self' data: blob: ${PLUGIN_HOSTS}`,
   // Radar loop exports preview as blob: video.

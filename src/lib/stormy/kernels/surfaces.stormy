@@ -1,0 +1,493 @@
+# The 3D view's shaded surfaces: a volume's tilts put on a regular grid around
+# a storm, then a closed shell at each chosen value. See lib/pro/isosurface.ts
+# for what each step is for.
+#
+# A value here is an echo strength (dBZ) or a wind (kt), so it has no unit.
+# The grid has nx columns across, ny up the map and nz levels: x goes fastest,
+# then y, then z. `none` is the value where there's nothing.
+
+# Four thirds of the earth's radius: a beam bends down as it goes, and drawn
+# on an earth this big it's straight.
+const EARTH: f64 km = 4.0 / 3.0 * 6371.0088 km
+const DEG = pi / 180.0
+# The beam is about this wide.
+const BEAM = 0.95
+# Gaps between tilts taller than this stay open.
+const MAX_FILL = 4.0 km
+
+# The length of (x, y), worked out as Chrome's Math.hypot does.
+fn far(x: f64 km, y: f64 km) -> f64 km {
+  let most = max(abs(x), abs(y))
+  if most == 0 { return 0 km }
+  let a = abs(x) / most
+  let b = abs(y) / most
+  return sqrt(a * a + b * b) * most
+}
+
+# How far along the beam it is to a place that far around the earth (its angle
+# at the middle of it, and that angle's sine). Infinity where the beam never
+# comes down.
+fn slantAt(elevation: f64 rad, around: f64 rad, bend: f64) -> f64 km {
+  let c = cos(elevation + around)
+  if c <= 0.0 { return infinity as km }
+  return EARTH * bend / c
+}
+
+fn columnRow(half: f64 km, step: f64 km, east: f64 km, y: f64 km, out around: [f64 rad], out bend: [f64], out flat: [f64], out bin: [i32]) {
+  each i in 0..around.length { around[i] = (far(-half + i * step + east, y) / EARTH) as rad }
+  for i in 0..around.length {
+    bend[i] = sin(around[i])
+    flat[i] = cos(around[i])
+    let turn = (atan2(-half + i * step + east, y) as number) / DEG + 360.0
+    bin[i] = i32(floor((if turn >= 360.0 { turn - 360.0 } else { turn }) * 10.0)) % 3600
+  }
+}
+
+# Where each column of the grid stands, seen from the radar, when the box's
+# middle is (east, north) of it: how far around the earth that is, with its
+# sine and cosine, and the tenth of a degree it's in.
+export fn columns(nx: i32, half: f64 km, step: f64 km, east: f64 km, north: f64 km, out around: [f64 rad], out bend: [f64], out flat: [f64], out bin: [i32]) {
+  for j in 0..nx {
+    let from = j * nx
+    let till = from + nx
+    columnRow(half, step, east, -half + j * step + north, around[from..till], bend[from..till], flat[from..till], bin[from..till])
+  }
+}
+
+# The gate under each column. The beam's cosine comes from the two angles' own,
+# which is quick and right to about the 15th digit. That's enough to tell the
+# gate, unless the place is right between two of them: those are -2, for later.
+fn gateRow(sine: f64, cosine: f64, first: f64 km, gate: f64 km, gates: i32, bend: [f64], flat: [f64], out at: [i32]) -> i32 {
+  var unsure = 0
+  each c in 0..at.length {
+    let down = cosine * flat[c] - sine * bend[c]
+    let place = (EARTH * bend[c] / down - first) / gate
+    let low = floor(place)
+    let past = place - low
+    let sure = down > 0.001 and abs(past - 0.5) > 0.000001
+    let g = if past < 0.5 { low } else { low + 1.0 }
+    at[c] = if not sure { -2 } else if g >= 0.0 and g < gates { i32(g) } else { -1 }
+    unsure += if sure { 0 } else { 1 }
+  }
+  return unsure
+}
+
+fn tiltRow(data: [u8], wide: bool, gates: i32, azimuth: [i32], levels: [f32?], none: f64, clamped: bool, t: i32, bin: [i32], at: [i32], out value: [f32?], out lowest: [i32], out highest: [i32]) {
+  for c in 0..bin.length {
+    let g = at[c]
+    if g == -2 {
+      value[c] = missing
+      skip
+    }
+    value[c] = f32(none)
+    let radial = azimuth[bin[c]]
+    if g < 0 or radial < 0 { skip }
+    let place = radial * gates + g
+    let x = levels[if wide { data[2 * place] | (data[2 * place + 1] << 8) } else { data[place] }] else skip
+    if (clamped and x < none) or x == none { skip }
+    value[c] = f32(x)
+    if lowest[c] < 0 { lowest[c] = t }
+    highest[c] = t
+  }
+}
+
+# One tilt's value under every column; missing where the beam never comes down
+# to it. `lowest` and `highest` keep each column's first and last tilt with
+# something there (-1: none). Gives back whether the beam reached every column.
+export fn tilt(data: [u8], wide: bool, gates: i32, azimuth: [i32], levels: [f32?], first: f64 km, gate: f64 km, elevation: f64 deg, none: f64, clamped: bool, nx: i32, t: i32, around: [f64 rad], bend: [f64], flat: [f64], bin: [i32], out value: [f32?], out lowest: [i32], out highest: [i32]) -> bool {
+  let at = new i32[nx]
+  let level = nx * nx
+  let e = elevation to rad
+  var everywhere = true
+  for j in 0..nx {
+    let from = j * nx
+    let till = from + nx
+    if gateRow(sin(e), cos(e), first, gate, gates, bend[from..till], flat[from..till], at) > 0 {
+      for c in 0..nx {
+        if at[c] != -2 { skip }
+        let r = slantAt(e, around[from + c], bend[from + c])
+        if r < infinity as km {
+          let g = round((r - first) / gate)
+          at[c] = if g >= 0.0 and g < gates { i32(g) } else { -1 }
+        } else { everywhere = false }
+      }
+    }
+    tiltRow(data, wide, gates, azimuth, levels, none, clamped, t, bin[from..till], at, value[t * level + from..t * level + till], lowest[from..till], highest[from..till])
+  }
+  return everywhere
+}
+
+# Half the beam's depth that far out, at least a bit more than half a level.
+fn reach(slant: f64 km, dz: f64 km) -> f64 km {
+  return max((slant * BEAM * DEG) / 2.0, dz * 0.6)
+}
+
+# One column's values from the bottom up. Its tilts are in `height`, `along` and `v`.
+fn column(m: i32, sorted: bool, height: [f64 km], along: [f64 km], v: [f64], bottom: f64 km, dz: f64 km, nz: i32, at: i32, level: i32, out box: [f32]) -> (i32, i32) {
+  let last = m - 1
+  # Only the levels between the lowest tilt here and the highest are touched.
+  let low = height[0] - reach(along[0], dz)
+  let high = height[last] + reach(along[last], dz)
+  let from = if sorted { i32(max(0.0, floor((low - bottom) / dz))) } else { 0 }
+  let till = if sorted { i32(min(nz, floor((high - bottom) / dz) + 2.0)) } else { nz }
+  var k = 0
+  for kz in from..till {
+    let z = bottom + kz * dz
+    while k < last and height[k + 1] <= z { k += 1 }
+    let place = at + kz * level
+    if z < height[0] {
+      if z >= low { box[place] = f32(v[0]) }
+    } else if k == last {
+      if z <= high { box[place] = f32(v[k]) }
+    } else {
+      let gap = height[k + 1] - height[k]
+      if gap <= MAX_FILL { box[place] = f32(v[k] + (v[k + 1] - v[k]) * ((z - height[k]) as number) / (gap as number)) }
+      else if z <= height[k] + reach(along[k], dz) { box[place] = f32(v[k]) }
+      else if z >= height[k + 1] - reach(along[k + 1], dz) { box[place] = f32(v[k + 1]) }
+    }
+  }
+  return from, till
+}
+
+fn stackRow(nx: i32, nz: i32, level: i32, from: i32, tilts: i32, sorted: bool, elevation: [f64 rad], rise: [f64], antenna: [f64 km], around: [f64 rad], bend: [f64], value: [f32?], lowest: [i32], highest: [i32], bottom: f64 km, dz: f64 km, out h: [f64 km], out along: [f64 km], out v: [f64], out box: [f32]) -> (i32, i32) {
+  var low = nz
+  var high = 0
+  for c in from..from + nx {
+    if lowest[c] < 0 { skip }
+    # The tilts with something here, and one more on each side: values are blended toward nothing there.
+    let a = if sorted { max(0, lowest[c] - 1) } else { 0 }
+    let b = if sorted { min(tilts - 1, highest[c] + 1) } else { tilts - 1 }
+    var m = 0
+    for t in a..=b {
+      let x = value[t * level + c] else skip
+      let r = slantAt(elevation[t], around[c], bend[c])
+      v[m] = x
+      along[m] = r
+      h[m] = sqrt(r * r + EARTH * EARTH + 2.0 * r * EARTH * rise[t]) - EARTH + antenna[t]
+      m += 1
+    }
+    let p, q = column(m, sorted, h, along, v, bottom, dz, nz, c, level, box)
+    low = min(low, p)
+    high = max(high, q)
+  }
+  return low, high
+}
+
+fn smoothRow(from: [f32], out to: [f32]) {
+  let n = from.length
+  to[0] = f32(from[0])
+  to[n - 1] = f32(from[n - 1])
+  each i in 1..n - 1 { to[i] = f32((from[i - 1] + 2.0 * from[i] + from[i + 1]) / 4.0) }
+}
+fn smoothUp(below: [f32], here: [f32], above: [f32], out to: [f32]) {
+  each i in 0..here.length { to[i] = f32((below[i] + 2.0 * here[i] + above[i]) / 4.0) }
+}
+
+# Each node blended 1-2-1 with its neighbors across, then up the map. Rows
+# with nothing in them or beside them stay as they are.
+fn smoothLevel(out part: [f32], nx: i32, ny: i32, kz: i32, low: [i32], high: [i32], out ring: [f32]) {
+  var ready = -1
+  for j in 1..ny - 1 {
+    if (kz < low[j - 1] or kz >= high[j - 1]) and (kz < low[j] or kz >= high[j]) and (kz < low[j + 1] or kz >= high[j + 1]) { skip }
+    for q in max(ready + 1, j - 1)..=j + 1 { smoothRow(part[q * nx..(q + 1) * nx], ring[q % 3 * nx..(q % 3 + 1) * nx]) }
+    ready = j + 1
+    let b = (j + 2) % 3
+    let h = j % 3
+    let a = (j + 1) % 3
+    smoothUp(ring[b * nx..(b + 1) * nx], ring[h * nx..(h + 1) * nx], ring[a * nx..(a + 1) * nx], part[j * nx..(j + 1) * nx])
+  }
+}
+
+# Fills the grid from the columns' tilts: between two tilts blended by height,
+# and half a beam's depth past the lowest and the highest. Then smooths it (if
+# asked) and empties the outermost nodes, so that every shell closes. The grid
+# comes in with `none` everywhere.
+export fn stack(nx: i32, ny: i32, nz: i32, elevation: [f64 deg], antenna: [f64 km], everywhere: bool, around: [f64 rad], bend: [f64], value: [f32?], lowest: [i32], highest: [i32], bottom: f64 km, dz: f64 km, none: f64, smooth: bool, out box: [f32]) {
+  let tilts = elevation.length
+  let level = nx * ny
+  let rise = new f64[tilts]
+  let h = new f64 km[tilts]
+  let along = new f64 km[tilts]
+  let v = new f64[tilts]
+  let tilted = new f64 rad[tilts]
+  let low = new i32[ny]
+  let high = new i32[ny]
+  # Higher tilts are higher everywhere, unless the volume is damaged.
+  var sorted = everywhere
+  for t in 0..tilts {
+    tilted[t] = elevation[t] to rad
+    rise[t] = sin(tilted[t])
+    if t > 0 {
+      if not (elevation[t] >= elevation[t - 1] + 0.01 deg and antenna[t] == antenna[t - 1]) { sorted = false }
+    }
+  }
+  for j in 0..ny {
+    let p, q = stackRow(nx, nz, level, j * nx, tilts, sorted, tilted, rise, antenna, around, bend, value, lowest, highest, bottom, dz, h, along, v, box)
+    low[j] = p
+    high[j] = q
+  }
+  if smooth {
+    let ring = new f32[3 * nx]
+    for kz in 1..nz - 1 { smoothLevel(box[kz * level..(kz + 1) * level], nx, ny, kz, low, high, ring) }
+  }
+  for kz in 1..nz - 1 {
+    let part = box[kz * level..(kz + 1) * level]
+    fill(part[0..nx], f32(none))
+    fill(part[level - nx..level], f32(none))
+    for j in 0..ny {
+      part[j * nx] = f32(none)
+      part[(j + 1) * nx - 1] = f32(none)
+    }
+  }
+  fill(box[0..level], f32(none))
+  fill(box[(nz - 1) * level..nz * level], f32(none))
+}
+
+# Shells (marching cubes).
+
+# A cell's corner c is at (c & 1, c >> 1 & 1, c >> 2). Each of its twelve edges
+# starts at a corner and goes along x, y or z (0, 1, 2).
+table CORNER: u8 = [0, 0, 0, 1, 1, 2, 2, 3, 4, 4, 5, 6]
+table AXIS: u8 = [0, 1, 2, 1, 2, 0, 2, 2, 0, 1, 1, 0]
+
+fn insideRow(row: [f32], least: f32, sign: f32, out inside: [u8]) -> i32 {
+  var n = 0
+  each i in 0..row.length {
+    let yes = if f32(row[i]) * sign >= least { 1 } else { 0 }
+    inside[i] = u8(yes)
+    n += yes
+  }
+  return n
+}
+
+# The grid's edges that leave this row's nodes and cross the shell.
+fn crossedRow(a: [u8], up: [u8], over: [u8]) -> i32 {
+  var n = 0
+  let last = a.length - 1
+  each i in 0..last { n += (a[i] ^ a[i + 1]) + (a[i] ^ up[i]) + (a[i] ^ over[i]) }
+  return n + (a[last] ^ up[last]) + (a[last] ^ over[last])
+}
+
+# The row's cells that the shell goes through: which one, and which of its corners are in.
+fn cellRow(a: [u8], b: [u8], c: [u8], d: [u8], out mask: [u8], out cells: [i32]) -> i32 {
+  let n = a.length - 1
+  each i in 0..n {
+    mask[i] = u8(a[i] | (a[i + 1] << 1) | (b[i] << 2) | (b[i + 1] << 3) | (c[i] << 4) | (c[i + 1] << 5) | (d[i] << 6) | (d[i + 1] << 7))
+  }
+  var found = 0
+  for i in 0..n {
+    let m = mask[i]
+    cells[found] = i
+    found += if (m + 1) & 255 > 1 { 1 } else { 0 }
+  }
+  return found
+}
+
+# Marks the nodes at or above `iso` (with sign -1: at or below -iso) and
+# counts the shell's vertices and triangles. `rows` is how many nodes of each
+# row are in. `again` says that `inside` and `rows` still are a lower shell's
+# of the same grid: a row that had nothing in then has nothing in now.
+export fn mark(nx: i32, ny: i32, nz: i32, box: [f32], iso: f64, sign: i32, again: bool, start: [u16], out inside: [u8], out rows: [i32]) -> (i32, i32) {
+  # The smallest 32-bit number that isn't below `iso`.
+  var least = f32(iso)
+  if least < iso { least = if least >= 0.0 { f32from(f32bits(abs(least)) + 1) } else { f32from(f32bits(least) - 1) } }
+  let mask = new u8[nx]
+  let cells = new i32[nx]
+  for r in 0..ny * nz {
+    if not again or rows[r] > 0 { rows[r] = insideRow(box[r * nx..(r + 1) * nx], least, f32(sign), inside[r * nx..(r + 1) * nx]) }
+  }
+  var vertices = 0
+  var triangles = 0
+  for k in 0..nz {
+    for j in 0..ny {
+      let r = k * ny + j
+      let a = inside[r * nx..(r + 1) * nx]
+      let b = if j < ny - 1 { r + 1 } else { r }
+      let c = if k < nz - 1 { r + ny } else { r }
+      let three = rows[r] + rows[b] + rows[c]
+      if three > 0 and three < 3 * nx { vertices += crossedRow(a, inside[b * nx..(b + 1) * nx], inside[c * nx..(c + 1) * nx]) }
+      if j == ny - 1 or k == nz - 1 { skip }
+      let all = three + rows[c + 1]
+      if all == 0 or all == 4 * nx { skip }
+      let found = cellRow(a, inside[b * nx..(b + 1) * nx], inside[c * nx..(c + 1) * nx], inside[(c + 1) * nx..(c + 2) * nx], mask, cells)
+      for q in 0..found {
+        let m = mask[cells[q]]
+        triangles += start[m + 1] - start[m]
+      }
+    }
+  }
+  return vertices, triangles // 3
+}
+
+# The three numbers' length, worked out as Chrome's Math.hypot does: the
+# squares are added up with what each sum loses carried along. 1 for nothing.
+fn size(x: f64, y: f64, z: f64) -> f64 {
+  let most = max(max(abs(x), abs(y)), abs(z))
+  let a = abs(x) / most
+  let b = abs(y) / most
+  let c = abs(z) / most
+  let first = a * a
+  let square = b * b
+  let two = first + square
+  let lost = (two - first) - square
+  let long = sqrt(two + (c * c - lost)) * most
+  let endless = abs(x) == infinity or abs(y) == infinity or abs(z) == infinity
+  return if endless { infinity } else if not (most > 0.0) { 1.0 } else { long }
+}
+
+# How fast the values change along one axis at a node: from the nodes on both
+# sides, or on the only side there is.
+fn slope(box: [f32], node: i32, at: i32, n: i32, apart: i32, distance: f64 km, sign: f64) -> f64 {
+  let low = if at > 0 { node - apart } else { node }
+  let high = if at < n - 1 { node + apart } else { node }
+  let part = if at > 0 and at < n - 1 { 0.5 } else { 1.0 }
+  return (sign * box[high] - sign * box[low]) * part / (distance as number)
+}
+
+# The vertices where the shell crosses the grid's edges, `edge` saying which
+# edges: the node each starts at (10 bits each for i, j and k) and its axis.
+fn vertices(nx: i32, ny: i32, nz: i32, box: [f32], iso: f64, sign: f64, left: f64 km, front: f64 km, bottom: f64 km, step: f64 km, dz: f64 km, edge: [i32], out positions: [f32 km], out normals: [f32]) -> f64 km {
+  let level = nx * ny
+  var top = -infinity as km
+  each q in 0..edge.length {
+    let e = edge[q]
+    let axis = e & 3
+    let i = (e >> 2) & 1023
+    let j = (e >> 12) & 1023
+    let k = (e >> 22) & 1023
+    let i2 = if axis == 0 { i + 1 } else { i }
+    let j2 = if axis == 1 { j + 1 } else { j }
+    let k2 = if axis == 2 { k + 1 } else { k }
+    let node = k * level + j * nx + i
+    let other = k2 * level + j2 * nx + i2
+    let a = sign * box[node]
+    let b = sign * box[other]
+    let t = if a == b { 0.5 } else { min(1.0, max(0.0, (iso - a) / (b - a))) }
+    let x = left + i * step
+    let y = front + j * step
+    let z = bottom + k * dz
+    let high = if axis == 2 { z + t * dz } else { z }
+    positions[3 * q] = f32(if axis == 0 { x + t * step } else { x })
+    positions[3 * q + 1] = f32(if axis == 1 { y + t * step } else { y })
+    positions[3 * q + 2] = f32(high)
+    # A damaged volume can have values that aren't numbers.
+    top = max(top, if high > -infinity as km { high } else { -infinity as km })
+    # Out of the shell is down the slope.
+    let gx = 0.0 + (1.0 - t) * slope(box, node, i, nx, 1, step, sign) + t * slope(box, other, i2, nx, 1, step, sign)
+    let gy = 0.0 + (1.0 - t) * slope(box, node, j, ny, nx, step, sign) + t * slope(box, other, j2, ny, nx, step, sign)
+    let gz = 0.0 + (1.0 - t) * slope(box, node, k, nz, level, dz, sign) + t * slope(box, other, k2, nz, level, dz, sign)
+    let l = size(gx, gy, gz)
+    normals[3 * q] = f32(-gx / l)
+    normals[3 * q + 1] = f32(-gy / l)
+    normals[3 * q + 2] = f32(-gz / l)
+  }
+  return top
+}
+
+state count = 0
+
+# The triangles of one row's cells. An edge met for the first time gets the next vertex.
+fn cellsOf(first: i32, place: i32, start: [u16], edges: [u8], mask: [u8], cells: [i32], offset: [i32], out known: [i32], out edge: [i32], out indices: [u32], from: i32) -> i32 {
+  var n = from
+  for q in 0..cells.length {
+    let i = cells[q]
+    let m = mask[i]
+    for t in start[m]..start[m + 1] {
+      let e = edges[t]
+      let key = first + 3 * i + offset[e]
+      var v = known[key]
+      if v < 0 {
+        v = count
+        count = v + 1
+        known[key] = v
+        let c = CORNER[e]
+        edge[v] = place + (i << 2) + ((c & 1) << 2) + (((c >> 1) & 1) << 12) + ((c >> 2) << 22) + AXIS[e]
+      }
+      indices[n] = u32(v)
+      n += 1
+    }
+  }
+  return n
+}
+
+# The shell itself, after `mark`. Cells beside each other share the vertices
+# on their edges. Gives back the highest point.
+export fn shell(nx: i32, ny: i32, nz: i32, box: [f32], iso: f64, sign: i32, left: f64 km, front: f64 km, bottom: f64 km, step: f64 km, dz: f64 km, start: [u16], edges: [u8], inside: [u8], rows: [i32], out positions: [f32 km], out normals: [f32], out indices: [u32]) -> f64 km {
+  if nx > 1024 or ny > 1024 or nz > 1024 { fail "this grid is too big for a shell" }
+  let mask = new u8[nx]
+  let cells = new i32[nx]
+  let level = nx * ny
+  let edge = new i32[positions.length // 3]
+  # The vertex on each edge that starts in this level of nodes, and in the one above.
+  let known = new i32[level * 6]
+  # Where a cell's edges are in there, counted from the cell's own first one.
+  let offset = new i32[12]
+  count = 0
+  var n = 0
+  fill(known, -1)
+  for k in 0..nz - 1 {
+    let odd = k & 1
+    fill(known[(1 - odd) * level * 3..(2 - odd) * level * 3], -1)
+    for e in 0..12 {
+      let c = CORNER[e]
+      offset[e] = (((k + (c >> 2)) & 1) * level + ((c >> 1) & 1) * nx + (c & 1)) * 3 + AXIS[e]
+    }
+    for j in 0..ny - 1 {
+      let r = k * ny + j
+      let all = rows[r] + rows[r + 1] + rows[r + ny] + rows[r + ny + 1]
+      if all == 0 or all == 4 * nx { skip }
+      let found = cellRow(inside[r * nx..(r + 1) * nx], inside[(r + 1) * nx..(r + 2) * nx], inside[(r + ny) * nx..(r + ny + 1) * nx], inside[(r + ny + 1) * nx..(r + ny + 2) * nx], mask, cells)
+      n = cellsOf(j * nx * 3, (k << 22) | (j << 12), start, edges, mask, cells[0..found], offset, known, edge, indices, n)
+    }
+  }
+  var top = -infinity as km
+  for from in 0..count by 256 {
+    let till = min(from + 256, count)
+    top = max(top, vertices(nx, ny, nz, box, iso, sign, left, front, bottom, step, dz, edge[from..till], positions[3 * from..3 * till], normals[3 * from..3 * till]))
+  }
+  return top
+}
+
+# How far past a node the grid still reaches `least`, in parts of a level, when it does there.
+fn past(a: f64, b: f64, least: f64) -> f64 {
+  return if b < least { (a - least) / (a - b) } else { 1.0 }
+}
+
+# `peak` column by column, for a damaged volume: values that aren't numbers hide what's under them.
+fn peakOdd(level: i32, nz: i32, box: [f32], least: f64) -> f64 {
+  var most = -1.0
+  for c in 0..level {
+    for up in 0..nz - 1 {
+      let k = nz - 2 - up
+      let a = box[k * level + c]
+      if a < least { skip }
+      let high = k + past(a, box[(k + 1) * level + c], least)
+      if high > most { most = high }
+      stop
+    }
+  }
+  return most
+}
+
+# The highest place where the grid still reaches `least`, between two nodes. Missing when it never does.
+export fn peak(nx: i32, ny: i32, nz: i32, box: [f32], least: f64, bottom: f64 km, dz: f64 km) -> f64 km? {
+  let level = nx * ny
+  for up in 0..nz - 1 {
+    let k = nz - 2 - up
+    var most = -1.0
+    var odd = 0
+    each c in 0..level {
+      let a = box[k * level + c]
+      if a < least { skip }
+      let t = past(a, box[(k + 1) * level + c], least)
+      if t >= 0.0 { most = max(most, t) } else { odd += 1 }
+    }
+    if odd > 0 {
+      let high = peakOdd(level, nz, box, least)
+      return if high >= 0.0 { bottom + high * dz } else { missing }
+    }
+    # Whatever is under this level can't be higher.
+    if most >= 0.0 { return bottom + (k + most) * dz }
+  }
+  return missing
+}

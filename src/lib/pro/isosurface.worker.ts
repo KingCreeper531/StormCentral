@@ -1,12 +1,13 @@
 /// <reference lib="webworker" />
 /**
- * Builds the 3D view's shaded surfaces (lib/pro/isosurface) off the main
- * thread. Volumes are sent once and kept here by key, so moving a threshold
+ * Builds the 3D view's shaded surfaces (lib/pro/isosurface) and its points
+ * (lib/pro/volume-points) off the main thread. Volumes are sent once and kept here by key, so moving a threshold
  * only sends the request. Velocity is dealiased once, as it arrives.
  */
 import { buildSurfaces, surfaceBuffers, type SurfaceMessage, type SurfaceReply } from "./isosurface";
 import { dealiasSweep } from "./nexrad/dealias";
 import type { Sweep } from "./nexrad/sweep";
+import { volumePoints } from "./volume-points";
 
 declare const self: DedicatedWorkerGlobalScope;
 
@@ -28,8 +29,13 @@ self.onmessage = (e: MessageEvent<SurfaceMessage>) => {
     return;
   }
   try {
-    const set = buildSurfaces(ref, vel ?? null, m.req);
-    self.postMessage({ id: m.id, ok: true, set } satisfies SurfaceReply, surfaceBuffers(set));
+    if ("points" in m.job) {
+      const made = volumePoints(ref, m.job.points);
+      self.postMessage({ id: m.id, ok: true, made } satisfies SurfaceReply, [made.positions, made.colors, made.sizes, made.values].map((a) => a.buffer as ArrayBuffer));
+    } else {
+      const made = buildSurfaces(ref, vel ?? null, m.job.surfaces);
+      self.postMessage({ id: m.id, ok: true, made } satisfies SurfaceReply, surfaceBuffers(made));
+    }
   } catch (err) {
     self.postMessage({ id: m.id, ok: false, error: String((err as Error)?.message ?? err) } satisfies SurfaceReply);
   }

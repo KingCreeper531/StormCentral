@@ -4,28 +4,19 @@ import { viewMoved } from "@/hooks/use-nowcast";
 import { translator } from "@/lib/i18n/core";
 import { DEFAULT_RADAR, normalizeRadar, type RadarSettings } from "@/store/app-store";
 import {
-  advect,
   advectFrames,
   cleanMotion,
   echoIntensity,
   estimateMotion,
   fieldIsReliable,
-  gridCorners,
   leadFade,
   meanMotion,
   motionField,
-  motionPair,
-  NOWCAST_LEADS,
-  nowcastLabel,
-  sampleMotion,
-  tilesFor,
-  tileUrl,
-  tileZoom,
   uniformMotion,
-  viewGrid,
-  wmsUrl,
   type Motion,
 } from "./nowcast";
+import { gridCorners, motionPair, NOWCAST_LEADS, nowcastLabel, tilesFor, tileUrl, tileZoom, viewGrid, wmsUrl } from "./nowcast-view";
+import { sampleMotion } from "../stormy/kernels/reference/frames";
 
 const W = 160;
 const H = 120;
@@ -130,12 +121,12 @@ describe("cleanMotion", () => {
   });
 });
 
-describe("advect", () => {
+describe("advectFrames", () => {
   it("moves echoes along the motion, keeping their colour and fading them", () => {
     const img = square(10, 10, 6, [230, 20, 20]);
     const m = uniformMotion({ cols: 4, rows: 4, block: 16, ox: 0, oy: 0 }, 4, 2);
     // Three 10-minute steps of a motion measured over 10 minutes: 12 px right, 6 down.
-    const out = advect(img, 64, 64, m, 3, 1, leadFade(30));
+    const out = [...advectFrames(img, 64, 64, m, 3, 1, (s) => leadFade(s * 10))].at(-1)!;
     expect(alphaAt(out, 10, 10)).toBe(0);
     expect(alphaAt(out, 22, 16)).toBe(Math.round(255 * leadFade(30)));
     expect(alphaAt(out, 27, 21)).toBeGreaterThan(0);
@@ -146,17 +137,20 @@ describe("advect", () => {
   it("scales the step to the gap between the scans", () => {
     const img = square(10, 10, 6, [20, 200, 40]);
     // Motion of 6 px over a 15-minute gap: a 10-minute step moves 4 px.
-    const out = advect(img, 64, 64, uniformMotion({ cols: 1, rows: 1, block: 64, ox: 0, oy: 0 }, 6, 0), 1, 10 / 15);
+    const [out] = [...advectFrames(img, 64, 64, uniformMotion({ cols: 1, rows: 1, block: 64, ox: 0, oy: 0 }, 6, 0), 1, 10 / 15)] as [Uint8ClampedArray];
     expect(alphaAt(out, 14, 12)).toBe(255);
     expect(alphaAt(out, 13, 12)).toBe(0);
   });
 
-  it("makes every frame at once the same as one at a time", () => {
+  it("goes on from one frame to the next, each with its own opacity", () => {
     const img = square(20, 30, 8, [240, 230, 30]);
-    const m = uniformMotion({ cols: 4, rows: 4, block: 16, ox: 0, oy: 0 }, 3, -2);
+    const m = uniformMotion({ cols: 4, rows: 4, block: 16, ox: 0, oy: 0 }, 6, -4);
     const frames = [...advectFrames(img, 64, 64, m, 4, 0.5, (s) => leadFade(s * 10))];
     expect(frames).toHaveLength(4);
-    frames.forEach((f, i) => expect([...f]).toEqual([...advect(img, 64, 64, m, i + 1, 0.5, leadFade((i + 1) * 10))]));
+    frames.forEach((f, i) => {
+      expect(alphaAt(f, 20 + 3 * (i + 1), 30 - 2 * (i + 1))).toBe(Math.round(255 * leadFade((i + 1) * 10)));
+      expect(alphaAt(f, 19 + 3 * (i + 1), 30 - 2 * (i + 1))).toBe(0);
+    });
   });
 
   it("fades a little more each step out to an hour", () => {
