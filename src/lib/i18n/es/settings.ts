@@ -273,6 +273,5 @@ export const SETTINGS: Record<string, string> = {
   "No plugins yet. Add one below.": "Aún no hay plugins. Añade uno abajo.",
   "Made for Storm Central. Add a plugin, then choose what it shows.": "Hechos para Storm Central. Añade un plugin y elige lo que muestra.",
   "Boot into Broadcast mode": "Iniciar en modo transmisión",
-  "Opens Broadcast mode whenever the app starts on this device, for a screen that's always on air. Leaving Broadcast mode still opens the radar.": "Abre el modo transmisión cada vez que la app se inicia en este dispositivo, para una pantalla siempre al aire. Al salir del modo transmisión se abre el radar.",
   "Open Broadcast mode": "Abrir el modo transmisión",
 };

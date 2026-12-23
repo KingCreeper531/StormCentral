@@ -146,7 +146,9 @@ export function connectAirLink(o: AirLinkOptions): AirLink {
       applying = false;
     }
   };
+  let leaving = false;
   const post = (m: Body) => {
+    if (leaving) return;
     try {
       ch.postMessage({ ...m, role: o.role, desk: o.desk });
     } catch {
@@ -243,9 +245,14 @@ export function connectAirLink(o: AirLinkOptions): AirLink {
   }, HEARTBEAT_MS);
   // Going hidden or coming back is said at once.
   const seen = () => beat();
-  const gone = () => post({ t: "bye" });
+  const gone = () => {
+    post({ t: "bye" });
+    // The goodbye is the last word: a window that closes turns hidden after it, and must not count as covered.
+    leaving = true;
+  };
   // Kept by the browser and shown again: it's still the same window.
   const again = (e: PageTransitionEvent) => {
+    leaving = false;
     if (!e.persisted) return;
     post({ t: "hello" });
     beat();

@@ -33,6 +33,7 @@
  */
 import { ALERTS } from "./alerts";
 import { AVIATION } from "./aviation";
+import { BROADCAST } from "./broadcast";
 import { COMMON } from "./common";
 import { COMMUNITY } from "./community";
 import { DAILY } from "./daily";
@@ -67,6 +68,7 @@ export const ES: Readonly<Record<string, string>> = {
   ...PRO,
   ...GUIDE,
   ...AVIATION,
+  ...BROADCAST,
   ...NEWS,
   ...HISTORY,
   ...OPENING,

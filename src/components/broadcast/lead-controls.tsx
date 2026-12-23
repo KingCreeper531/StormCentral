@@ -20,7 +20,7 @@ import { useDeskUi } from "./desk-ui";
 
 type T = ReturnType<typeof useT>;
 
-const placesOf = (a: WeatherAlert, t: T, max: number) => placeLines(warnedPlaces(a), t, { max })[0] ?? a.sender;
+const placesOf = (a: WeatherAlert, t: T, max: number, first?: string) => placeLines(warnedPlaces(a), t, { max, first })[0] ?? a.sender;
 const untilOf = (a: WeatherAlert, zone: string | undefined, t: T) => {
   const end = Date.parse(a.ends ?? a.expires);
   return openEnded(a) || !Number.isFinite(end) ? null : airTime(end, zone, t);
@@ -55,9 +55,11 @@ export function LeadCard({ className, compact = false, count }: { className?: st
   const { lead, state, timeZone } = useAirShared();
   const pick = useAirStore((s) => s.pick);
   const onAir = useAirStore((s) => s.since != null);
+  const held = useAirStore((s) => s.held);
   const shown = useBroadcastStore((s) => s.parts.lower);
   const place = useAppStore((s) => s.location.name);
   const box = cn("flex min-w-0 items-center justify-between gap-3 rounded-[var(--radius-control)] px-3.5 py-2", compact ? "h-[54px] py-0" : "min-h-[62px]", className);
+  const town = t(place).split(",")[0]!;
   if (lead) {
     const { slab, ink } = airColors(lead);
     const until = untilOf(lead, timeZone, t);
@@ -65,12 +67,12 @@ export function LeadCard({ className, compact = false, count }: { className?: st
       <div className={box} style={{ background: slab, color: ink }}>
         <div className="min-w-0">
           <p className={cn("truncate font-[650]", compact ? "text-[15px] leading-5" : "text-[17.5px] leading-6")}>{airName(lead, t)}</p>
-          <p className={cn("truncate", compact ? "text-[13.5px] leading-[18px]" : "text-[14px] leading-5")}>{placesOf(lead, t, 2)}</p>
+          <p className={cn("truncate", compact ? "text-[13.5px] leading-[18px]" : "text-[14px] leading-5")}>{placesOf(lead, t, 2, town)}</p>
         </div>
         <p className="shrink-0 text-right text-[13.5px] leading-[19px] font-semibold">
           {count ?? (
             <>
-              {onAir && <span className="block">{t("On air")}</span>}
+              {onAir && <span className="block">{held ? t("Comes next") : t("On air")}</span>}
               {until && t("until {time}", { time: until })}
             </>
           )}
@@ -78,7 +80,6 @@ export function LeadCard({ className, compact = false, count }: { className?: st
       </div>
     );
   }
-  const town = t(place).split(",")[0]!;
   const [title, line] = !shown
     ? [t("The warning box is switched off"), t("Switch on Warning to show one.")]
     : state === "loading"

@@ -1,13 +1,15 @@
 "use client";
 
 import { forwardRef } from "react";
+import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
 
 /** The key that does the same as a button. Not on touch screens, which have none. */
-export function KeyCap({ children, className }: { children: React.ReactNode; className?: string }) {
+export function KeyCap({ children, className }: { children: string; className?: string }) {
+  const t = useT();
   return (
     <kbd aria-hidden className={cn("min-w-[22px] shrink-0 rounded-[4px] border border-b-2 border-line-strong px-1.5 text-center font-sans text-[11.5px] leading-[17px] font-semibold text-ink-2 pointer-coarse:hidden", className)}>
-      {children}
+      {children === "Space" ? t("Space") : children}
     </kbd>
   );
 }
@@ -27,7 +29,7 @@ export const Control = forwardRef<HTMLButtonElement, ControlProps>(function Cont
       ref={ref}
       type="button"
       aria-pressed={on}
-      aria-keyshortcuts={cap === "Space" ? " " : cap === "PgDn" ? "PageDown" : cap === "PgUp" ? "PageUp" : cap}
+      aria-keyshortcuts={cap === "PgDn" ? "PageDown" : cap === "PgUp" ? "PageUp" : cap}
       className={cn(
         "flex min-h-[42px] min-w-0 items-center gap-2.5 rounded-[var(--radius-control)] border border-line-strong bg-surface-1 px-3 text-left text-[14.5px] leading-[18px] font-semibold text-ink transition-colors hover:bg-surface-2 disabled:pointer-events-none disabled:opacity-45 pointer-coarse:min-h-12",
         on && "border-accent text-accent shadow-[inset_0_0_0_1px_var(--color-accent)]",

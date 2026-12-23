@@ -61,6 +61,26 @@ describe("the controls and the picture's window", () => {
     expect(picture.archive.get().at).toBe(1000);
   });
 
+  it("say the picture is lost when its window closes, also when the browser hides it after its goodbye", () => {
+    const doc = new EventTarget(), win = new EventTarget();
+    vi.stubGlobal("document", doc);
+    vi.stubGlobal("window", win);
+    const channel = air();
+    const states: PictureState[] = [];
+    let news = NEWS;
+    window(channel, { role: "picture", news: () => news });
+    vi.unstubAllGlobals();
+    window(channel, { role: "desk", onPicture: (s) => states.push(s) });
+    expect(states.at(-1)).toBe("open");
+    win.dispatchEvent(new Event("pagehide"));
+    news = { ...NEWS, hidden: true };
+    doc.dispatchEvent(new Event("visibilitychange"));
+    // It may be a reload: a moment first.
+    expect(states.at(-1)).toBe("opening");
+    vi.advanceTimersByTime(GONE_MS + 3000);
+    expect(states.at(-1)).toBe("lost");
+  });
+
   it("keep apart from another broadcast in the same browser", () => {
     const channel = air();
     const desk = window(channel, { role: "desk" });

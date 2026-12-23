@@ -93,7 +93,7 @@ export function DeskBar({ onLeave }: { onLeave: () => void }) {
           </>
         ) : (
           <>
-            <p className="mr-1 inline-flex h-8 items-center rounded-[5px] bg-frame-ink px-[11px] text-[14.5px] font-[750] whitespace-nowrap text-frame tabular">{t("On air, {time}", { time: howLong(since, now, t) })}</p>
+            <p className="mr-1 inline-flex h-8 items-center rounded-[5px] bg-frame-ink px-[11px] text-[14.5px] font-[750] whitespace-nowrap text-frame tabular">{minutes(since, now) < 1 ? t("On air") : t("On air, {time}", { time: howLong(since, now, t) })}</p>
             {own && (
               <>
                 <BarButton icon={<AppWindow className={icon} aria-hidden />} onClick={() => showPictureWindow() || ask("blocked")}>
@@ -151,7 +151,7 @@ export function DeskWarnings() {
       )}
       {held && (isThere(state) || state === "opening") && (
         <Strip action={t("Let it go on")} onAction={toggleHeld}>
-          {t("Picture held for {time}. Viewers don't see new radar or warnings.", { time: howLong(heldSince ?? now, now, t) })}
+          {minutes(heldSince ?? now, now) < 1 ? t("Picture held. Viewers don't see new radar or warnings.") : t("Picture held for {time}. Viewers don't see new radar or warnings.", { time: howLong(heldSince ?? now, now, t) })}
         </Strip>
       )}
     </>

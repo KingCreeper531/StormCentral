@@ -179,9 +179,10 @@ export class AirMarksControl {
    * a zoom closer than a warning is shown at: the finer tiles are loaded for
    * the leading warning's surroundings. They draw nothing, only names are read.
    */
-  private villages(lead: WeatherAlert | null) {
+  private villages(lead: WeatherAlert | null, k = 1) {
     const { map } = this;
-    const zoom = map.getZoom();
+    // The zoom it has in a picture of full size, so a small window and the preview beside the controls name the same towns.
+    const zoom = map.getZoom() - Math.log2(k);
     const area = zoom >= VILLAGE_TILES - 1 && zoom < VILLAGE_TILES ? lead?.geometry : null;
     const around = area ? lead!.id : null;
     if (around === this.around) return;
@@ -196,7 +197,7 @@ export class AirMarksControl {
     const [dx, dy] = [(east - west) * 0.4, (north - south) * 0.4];
     map.addSource(VILLAGES, { ...base, bounds: [west - dx, south - dy, east + dx, north + dy], attribution: "" });
     // Half the size on screen is one zoom finer. Without it the names stay those the map has anyway.
-    (map.getSource(VILLAGES) as VectorTileSource).tileSize = 256;
+    (map.getSource(VILLAGES) as VectorTileSource).tileSize = Math.max(64, 256 * k);
     const layer = map.getStyle().layers.find((l) => "source-layer" in l && /^places?$/.test(l["source-layer"] ?? ""));
     map.addLayer({ id: VILLAGES, type: "circle", source: VILLAGES, "source-layer": (layer as { "source-layer"?: string } | undefined)?.["source-layer"] ?? "places", filter: ["==", ["get", "name"], false] }, SLOTS.heat);
   }
@@ -212,7 +213,7 @@ export class AirMarksControl {
     const k = shared.frame?.k ?? 1;
     this.outlines(state, k);
     if (map.isMoving()) return; // They're placed when it stops.
-    this.villages(state.small || shared.named.length ? shared.lead : null);
+    this.villages(state.small || shared.named.length ? shared.lead : null, k);
     if (!shared.frame) return;
     const { W, H, taken, floor } = shared.frame;
     const project = (p: LatLon): Point => {

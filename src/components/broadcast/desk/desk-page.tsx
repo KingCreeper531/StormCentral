@@ -22,9 +22,10 @@ import { canOpenPicture, endPicture, fullScreenPicture, isThere, usePicture } fr
 import { Ask, AskEnd } from "../questions";
 import { SamplePicture } from "../sample-picture";
 import { useSaveScene } from "../scene-controls";
-import { AirMap, AirStudio, useDarkMap, useStudioMaybe } from "../studio";
+import { AirMap, AirStudio, useDarkMap, useStudio, useStudioMaybe } from "../studio";
 import { LinkedMap, useDeskLink } from "../use-air-link";
 import { useAirKeys } from "../use-air-keys";
+import { useMissingPictures } from "../use-scenes";
 import { useOnPage } from "../use-on-page";
 import { useStepScan } from "../use-step-scan";
 import { DeskBar, DeskWarnings } from "./desk-bar";
@@ -120,68 +121,78 @@ function Desk({ covered, shown, onShow }: { covered: boolean; shown: Shown; onSh
     <>
       <DeskBar onLeave={leave} />
       <DeskWarnings />
-      <div
-        // A click leaves the focus on its button, and the next Space would press that again instead of the loop: keys go to the page.
-        onClick={(e) => {
-          const button = e.detail > 0 && e.target instanceof Element ? e.target.closest("button") : null;
-          if (button && !button.closest("[role=alertdialog]")) requestAnimationFrame(() => document.activeElement === button && button.blur());
-        }}
-        className={cn(
-          "min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 pt-3.5 max-lg:px-3.5 lg:grid lg:grid-cols-[var(--pw)_minmax(0,1fr)] lg:gap-6 lg:overflow-hidden",
-          // As wide as leaves the rest of the left column in sight.
-          "[--pw:min(max(540px,(100dvh-306px)*16/9),100vw-72px-412px)]",
-        )}
-      >
-        <div className="min-w-0 space-y-2.5 pb-4 lg:-mx-1 lg:overflow-y-auto lg:px-1">
-          {setup ? <SetupHead shown={shown} onShow={onShow} /> : <RunHead />}
-          <div className="flex items-start gap-3.5">
-            <div className={cn("min-w-0", setup && wide ? "w-[calc((100%-14px)/1.3164)]" : "w-full")}>
-              {setup && <Caption title={shown === "now" && format === "tall" ? t("Vertical, right now") : t("Wide")} note={shown === "now" ? undefined : t("1920 x 1080, for YouTube, Twitch and TV")} />}
-              <div className="relative grid aspect-video place-items-center overflow-hidden rounded-[var(--radius-control)] bg-surface-3">
-                <div className="relative overflow-hidden bg-canvas" style={tallShare >= 1 ? { width: "100%", height: `${100 / tallShare}%` } : { height: "100%", width: `${100 * tallShare}%` }}>
-                  {studio ? <AirMap preview tours={!there} /> : <AirPanels elsewhere={there || covered ? { newest: news?.newest ?? null } : undefined} />}
+      <div className="relative min-h-0 flex-1 lg:[container-type:size]">
+        <div
+          // A click leaves the focus on its button, and the next Space would press that again instead of the loop: keys go to the page.
+          onClick={(e) => {
+            const button = e.detail > 0 && e.target instanceof Element ? e.target.closest("button") : null;
+            if (button && !button.closest("[role=alertdialog]")) requestAnimationFrame(() => document.activeElement === button && button.blur());
+          }}
+          className={cn(
+            "h-full overflow-y-auto overscroll-contain px-6 pt-3.5 max-lg:px-3.5 lg:grid lg:grid-cols-[var(--pw)_minmax(0,1fr)] lg:gap-6 lg:overflow-hidden",
+            // As wide as leaves the rest of the left column in sight, also under a warning strip.
+            "[--pw:min(max(540px,(100cqh-246px)*16/9),100vw-72px-412px)]",
+          )}
+        >
+          <div className="min-w-0 space-y-2.5 pb-4 lg:-mx-1 lg:overflow-y-auto lg:px-1">
+            {setup ? <SetupHead shown={shown} onShow={onShow} /> : <RunHead />}
+            <div className="flex items-start gap-3.5">
+              <div className={cn("min-w-0", setup && wide ? "w-[calc((100%-14px)/1.3164)]" : "w-full")}>
+                {setup && <Caption title={shown === "now" && format === "tall" ? t("Vertical, right now") : t("Wide")} note={shown === "now" ? undefined : t("1920 x 1080, for YouTube, Twitch and TV")} />}
+                <div className="relative grid aspect-video place-items-center overflow-hidden rounded-[var(--radius-control)] bg-surface-3">
+                  <div className="relative overflow-hidden bg-canvas" style={tallShare >= 1 ? { width: "100%", height: `${100 / tallShare}%` } : { height: "100%", width: `${100 * tallShare}%` }}>
+                    {studio ? <AirMap preview tours={!there} /> : <AirPanels elsewhere={there || covered ? { newest: news?.newest ?? null } : undefined} />}
+                  </div>
+                  {covered && shown !== "now" && <SamplePicture kind={shown} dark={dark} onPart={openPart} label={t("How the picture looks")} className="absolute inset-0 z-[26]" />}
                 </div>
-                {covered && shown !== "now" && <SamplePicture kind={shown} dark={dark} onPart={openPart} label={t("How the picture looks")} className="absolute inset-0 z-[26]" />}
               </div>
+              {setup && wide && (
+                <div className="min-w-0 flex-1">
+                  <Caption title={t("Vertical")} note={t("1080 x 1920")} />
+                  <SamplePicture kind="storm" tall dark={dark} onPart={openPart} label={t("How the vertical picture looks")} />
+                </div>
+              )}
             </div>
-            {setup && wide && (
-              <div className="min-w-0 flex-1">
+            {setup && satellite && <p className="note">{t("Satellite pictures only show under Right now. The samples have a dark map.")}</p>}
+            {setup ? <SetupFoot dark={dark} wide={wide} /> : <RunFoot />}
+            {setup && !wide && (
+              <div className="mx-auto max-w-[280px]">
                 <Caption title={t("Vertical")} note={t("1080 x 1920")} />
                 <SamplePicture kind="storm" tall dark={dark} onPart={openPart} label={t("How the vertical picture looks")} />
               </div>
             )}
           </div>
-          {setup && satellite && <p className="note">{t("Satellite pictures only show under Right now. The samples have a dark map.")}</p>}
-          {setup ? <SetupFoot dark={dark} wide={wide} /> : <RunFoot />}
-          {setup && !wide && (
-            <div className="mx-auto max-w-[280px]">
-              <Caption title={t("Vertical")} note={t("1080 x 1920")} />
-              <SamplePicture kind="storm" tall dark={dark} onPart={openPart} label={t("How the vertical picture looks")} />
-            </div>
-          )}
-        </div>
-        <div className={cn("flex min-h-0 min-w-0 flex-col max-lg:pb-24 lg:pb-4", panel && !wide && "fixed inset-0 z-50 bg-canvas p-3.5")}>
-          {panel && panel !== "more" ? (
-            <PanelPage panel={panel} className="min-h-0 flex-1" />
-          ) : (
-            <div className="min-h-0 flex-1 lg:-mr-3 lg:overflow-y-auto lg:overscroll-contain lg:pr-3">{setup ? <SetupSide /> : <RunSide onExport={() => setExporting(true)} />}</div>
-          )}
-          {setup && !(panel && !wide) && (
-            <div className="shrink-0 pt-2.5 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-40 max-lg:border-t max-lg:border-line-strong max-lg:bg-canvas max-lg:px-3.5 max-lg:pb-[max(12px,env(safe-area-inset-bottom))]">
-              <GoOnAirButton />
-            </div>
-          )}
+          <div className={cn("flex min-h-0 min-w-0 flex-col max-lg:pb-24 lg:pb-4", panel && !wide && "fixed inset-0 z-50 bg-canvas p-3.5")}>
+            {panel && panel !== "more" ? (
+              <PanelPage panel={panel} className="min-h-0 flex-1" />
+            ) : (
+              <div className="min-h-0 flex-1 lg:-mr-3 lg:overflow-y-auto lg:overscroll-contain lg:pr-3">{setup ? <SetupSide /> : <RunSide onExport={() => setExporting(true)} />}</div>
+            )}
+            {setup && !(panel && !wide) && (
+              <div className="shrink-0 pt-2.5 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-40 max-lg:border-t max-lg:border-line-strong max-lg:bg-canvas max-lg:px-3.5 max-lg:pb-[max(12px,env(safe-area-inset-bottom))]">
+                <GoOnAirButton />
+              </div>
+            )}
+          </div>
         </div>
       </div>
       <p role="status" className={cn("pointer-events-none fixed bottom-4 left-1/2 z-[60] -translate-x-1/2 rounded-[var(--radius-control)] bg-ink px-4 py-2 text-[14.5px] font-semibold text-canvas transition-opacity", note ? "opacity-100" : "opacity-0")}>
         {note}
       </p>
+      {studio && <ScenePictures on={covered && since == null && !there} />}
       {studio ? <MapKeys on={!setup} exporting={exporting} onExport={() => setExporting(true)} /> : <PanelKeys on={!setup} />}
       {studio && <AirExport open={exporting} onClose={() => setExporting(false)} />}
       <CommandPalette />
       <Questions />
     </>
   );
+}
+
+/** While a sample lies over the map, it can go and take the pictures the scenes still lack. */
+function ScenePictures({ on }: { on: boolean }) {
+  const { map, out } = useStudio();
+  useMissingPictures({ map, out, on });
+  return null;
 }
 
 /** The letter keys belong to running: while setting up, someone is mostly typing. */

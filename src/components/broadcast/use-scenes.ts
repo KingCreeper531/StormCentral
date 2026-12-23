@@ -1,7 +1,7 @@
 "use client";
 
 import type { Map as MlMap } from "maplibre-gl";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { nextScene } from "@/lib/broadcast/scenes";
 import { useAirStore } from "@/store/air-store";
 import { useBroadcastStore, type BroadcastScene } from "@/store/broadcast-store";
@@ -122,4 +122,52 @@ export function useSceneFlight({ map, out, tours, pictures }: { map: MlMap | nul
   }, [map, id, turn, pictures]);
 
   return scene;
+}
+
+/** How long a scene's map and radar may take to load for its small picture. */
+const LOAD_MS = 7000;
+
+/**
+ * Small pictures of the scenes that have none yet: saved on another device or
+ * before there were any. `on`: nobody sees this map and it isn't on air, so
+ * it can go there and back.
+ */
+export function useMissingPictures({ map, out, on }: { map: MlMap | null; out: RefObject<number>; on: boolean }) {
+  const scenes = useBroadcastStore((s) => s.scenes);
+  const pictures = useScenePictures((s) => s.pictures);
+  const [tried, setTried] = useState<ReadonlySet<string>>(new Set());
+  const next = on ? scenes.find((s) => !pictures[s.id] && !tried.has(s.id)) : undefined;
+  /** Where the map was before the first one. */
+  const home = useRef<{ center: [number, number]; zoom: number } | null>(null);
+  useEffect(() => {
+    if (!map || !next) return;
+    const c = map.getCenter();
+    home.current ??= { center: [c.lng, c.lat], zoom: map.getZoom() };
+    let off = false;
+    const done = () => setTried((s) => new Set(s).add(next.id));
+    const shoot = () => {
+      if (off) return;
+      off = true;
+      pictureOf(map, (url) => {
+        useScenePictures.getState().setPicture(next.id, url, useBroadcastStore.getState().scenes);
+        done();
+      });
+    };
+    map.jumpTo({ center: [next.lon, next.lat], zoom: next.zoom + out.current });
+    // Not at once: the tiles of the new view have to be asked for first.
+    const wait = setTimeout(() => (map.areTilesLoaded() ? shoot() : map.once("idle", shoot)), 900);
+    const late = setTimeout(shoot, LOAD_MS);
+    return () => {
+      off = true;
+      clearTimeout(wait);
+      clearTimeout(late);
+      map.off("idle", shoot);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- renaming a scene mustn't start over
+  }, [map, next?.id, out]);
+  useEffect(() => {
+    if (next || !map || !home.current) return;
+    map.jumpTo(home.current);
+    home.current = null;
+  }, [next, map]);
 }

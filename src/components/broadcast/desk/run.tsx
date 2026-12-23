@@ -131,7 +131,7 @@ function Tools({ onExport }: { onExport: () => void }) {
 export function RunSide({ onExport }: { onExport: () => void }) {
   const roomy = useMediaQuery("(min-height: 860px)");
   return (
-    <div className="space-y-3.5 divide-y divide-line-strong [&>*+*]:pt-2.5">
+    <div className="[&>*+*]:mt-2.5 [&>*+*]:border-t [&>*+*]:border-line-strong [&>*+*]:pt-2">
       <LeadControls rows={roomy ? 3 : 2} />
       <PictureControls />
       <Tools onExport={onExport} />

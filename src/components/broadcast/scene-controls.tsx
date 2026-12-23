@@ -1,7 +1,7 @@
 "use client";
 
 import type { Map as MlMap } from "maplibre-gl";
-import { Pause, Play, Plus, SkipBack, SkipForward } from "lucide-react";
+import { Map as MapIcon, Pause, Play, Plus, SkipBack, SkipForward } from "lucide-react";
 import { useT } from "@/lib/i18n/use-t";
 import { nextScene, sceneTown, shortName } from "@/lib/broadcast/scenes";
 import { cn } from "@/lib/utils";
@@ -18,9 +18,9 @@ import { pictureOf, stepScene, toggleTour } from "./use-scenes";
 export function ScenePicture({ scene, className }: { scene: BroadcastScene; className?: string }) {
   const url = useScenePictures((s) => s.pictures[scene.id]?.url);
   return (
-    <span className={cn("block aspect-video overflow-hidden rounded-[4px] bg-surface-3", className)}>
+    <span className={cn("grid aspect-video place-items-center overflow-hidden rounded-[4px] bg-surface-3 text-ink-3", className)}>
       {/* eslint-disable-next-line @next/next/no-img-element -- a small data: URL */}
-      {url && <img src={url} alt="" className="size-full object-cover" draggable={false} />}
+      {url ? <img src={url} alt="" className="size-full object-cover" draggable={false} /> : <MapIcon className="size-5" aria-hidden />}
     </span>
   );
 }
@@ -68,15 +68,15 @@ export function SceneControls() {
   const next = scenes.find((s) => s.id === nextScene(scenes.map((x) => x.id), scene, 1));
   return (
     <section aria-label={t("Scenes")} className="flex items-start gap-3.5">
-      <div className="w-[236px] shrink-0 space-y-[7px]">
+      <div className="w-[252px] shrink-0 space-y-[7px]">
         <Control icon={<SkipForward className="size-[18px] shrink-0" aria-hidden />} cap="PgDn" disabled={!next} onClick={() => stepScene(1)} className="w-full">
           {next ? t("Next: {name}", { name: shortName(next.name) }) : t("Next scene")}
         </Control>
         <div className="flex gap-[7px]">
-          <Control icon={<SkipBack className="size-[18px] shrink-0" aria-hidden />} cap="PgUp" disabled={!next} onClick={() => stepScene(-1)} className="flex-1 gap-2 px-2.5">
+          <Control icon={<SkipBack className="size-[18px] shrink-0" aria-hidden />} cap="PgUp" disabled={!next} onClick={() => stepScene(-1)} className="shrink-0 gap-1.5 px-2">
             {t("Back")}
           </Control>
-          <Control icon={tour ? <Pause className="size-[18px] shrink-0" aria-hidden /> : <Play className="size-[18px] shrink-0" aria-hidden />} cap="T" on={tour} disabled={!next} onClick={toggleTour} className="flex-1 gap-2 px-2.5">
+          <Control icon={tour ? <Pause className="size-[18px] shrink-0" aria-hidden /> : <Play className="size-[18px] shrink-0" aria-hidden />} cap="T" on={tour} disabled={!next} onClick={toggleTour} className="flex-1 gap-1.5 px-2">
             {t("Tour")}
           </Control>
         </div>
