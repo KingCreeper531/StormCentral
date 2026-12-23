@@ -32,12 +32,14 @@ layer "Hail finder"
     id: "rotation",
     name: "Rotation finder",
     about: "Where a storm turns, and how strongly.",
-    code: `# 1 is rotation that matters, 2.5 is extreme. Without rain around it, it's mostly noise.
+    code: `# 0.4 is some rotation, 1 is strong, 2.5 is extreme. Without rain around it, it's mostly noise.
 layer "Rotation finder"
   color pink "Extreme rotation"
     where rotation >= 2.5 and rain > 20 dBZ
   color purple "Strong rotation"
     where rotation >= 1 and rain > 20 dBZ
+  color teal "Some rotation"
+    where rotation > 0.4 and rain > 30 dBZ
   color blue "Turning the other way"
     where rotation <= -1 and rain > 20 dBZ
   color gray "Other rain"

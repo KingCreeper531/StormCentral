@@ -7,6 +7,7 @@ import { gateAt, polarSweep } from "../nexrad/test-sweeps";
 import { openLayer } from "./compile";
 import { LAYER_COLORS, pictureLevel, type LayerPicture } from "./model";
 import { paintLayer, type Around } from "./paint";
+import { READY_MADE } from "./ready-made";
 import { goodland } from "./testing";
 
 const layer = (code: string, simd = true) => {
@@ -46,6 +47,14 @@ describe("the approved example", () => {
     // What can't be told is where the echo is strong enough for the first rule but the wind is missing; the others are told by rain alone.
     expect(p.untold).toBe(got.filter((x) => x === "?").length);
     expect(p.notes).toEqual([]);
+  });
+
+  it("shows its rotation in the ready-made rotation layer too", () => {
+    // The storm had a tornado warning, and its rotation stays under 1 in this scan.
+    const { code } = READY_MADE.find((l) => l.id === "rotation")!;
+    const [extreme, strong, some] = paintLayer(layer(code), cut).gates;
+    expect([extreme, strong]).toEqual([0, 0]);
+    expect(some).toBe(44);
   });
 
   it("paints the approved picture", () => {
