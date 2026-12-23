@@ -117,8 +117,12 @@ let sweepLayers = 0;
 const RESUME_MS = 500;
 /** How many frames load their tiles at once. */
 const BUFFER_AT_ONCE = 3;
-/** The frame on screen loads alone at first, until it's in or for this long: started together, they would all come later. */
-const HEAD_START_MS = 300;
+/**
+ * The frame on screen loads alone at first, until it's in or for this long:
+ * about what NOAA needs to draw a new scan. With less, the older scans, which
+ * NOAA often has already drawn for somebody else, take a slow line away from it.
+ */
+const HEAD_START_MS = 700;
 /** A frame still loading after this long doesn't hold up the next ones. */
 const SLOW_FRAME_MS = 6_000;
 

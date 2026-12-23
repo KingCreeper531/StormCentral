@@ -505,7 +505,7 @@ describe("RadarLayerManager", () => {
     map.loaded.clear();
     map.emit("movestart");
     map.emit("moveend");
-    vi.advanceTimersByTime(600);
+    vi.advanceTimersByTime(750);
     expect(loading()).toEqual(["05", "10", "15"]);
     mgr.show(5);
     expect(loading()).toEqual(["05", "10", "15", "25"]);
@@ -515,7 +515,7 @@ describe("RadarLayerManager", () => {
     vi.useRealTimers();
   });
 
-  it("gives the frame on screen a short head start", () => {
+  it("gives the frame on screen a head start", () => {
     vi.useFakeTimers({ now: 10_000 });
     const start = () => {
       const map = mockMap();
@@ -535,10 +535,11 @@ describe("RadarLayerManager", () => {
     expect(quick.loading()).toBe(4);
     quick.mgr.destroy();
 
-    // They take long: the others don't wait for the last of them.
+    // They take as long as NOAA needs to draw a new scan (0.3 to 0.7 s): scans it has already drawn don't take the line away meanwhile.
     const slow = start();
-    vi.advanceTimersByTime(200);
+    vi.advanceTimersByTime(600);
     expect(slow.loading()).toBe(1);
+    // Longer: the others don't wait for the last of them.
     vi.advanceTimersByTime(150);
     expect(slow.loading()).toBe(3);
     slow.mgr.destroy();
