@@ -1,7 +1,7 @@
 "use client";
 
 import type { Map as MlMap } from "maplibre-gl";
-import { createContext, useContext, useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { useSize } from "@/hooks/use-height";
 import { useResolvedTheme } from "@/hooks/use-resolved-theme";
 import { airFormat, COVERED_BELOW } from "@/lib/broadcast/layout";
@@ -203,12 +203,12 @@ function Picture({ size, preview, tours, below }: { size: { width: number; heigh
   }, [lead, motion, named, warnings, state, here, dark, estimate, archived, timeZone, now, frame]);
   useEffect(() => () => useAirShared.setState(NOTHING_SHARED, true), []);
 
-  const select = useRef((kind: SelectionKind, id: string) => {
+  const select = useCallback((kind: SelectionKind, id: string) => {
     if (!useDeskUi.getState().buttons) return;
     setSelection({ kind, id });
     // The warning someone clicks leads the picture.
     if (kind === "alert") useAirStore.getState().setPick({ id });
-  }).current;
+  }, []);
   return (
     <>
       <RadarMap data={d} opening={null} selection={selection} onSelect={select} onReady={setMap} padding={NO_PADDING} measuring={false} onStopMeasuring={nothing} broadcasting zoom={zoom} />

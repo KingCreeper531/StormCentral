@@ -15,7 +15,6 @@ import type { RadarData } from "./use-radar-data";
 
 // Parts of the page most visits never open: their code loads the first time they're wanted.
 const exportDialog = () => import("./export-loop-dialog").then((m) => m.ExportLoopDialog);
-const broadcastStage = () => import("../broadcast/broadcast-stage").then((m) => m.BroadcastStage);
 
 function LoadFailed({ onRetry, onClose, className }: { onRetry: () => void; onClose: () => void; className?: string }) {
   const t = useT();
@@ -72,13 +71,4 @@ export function LoopExport({
   };
   if (failed) return <LoadFailed onRetry={retry} onClose={close} className={noteClass} />;
   return Part ? <Part open={open} onClose={onClose} map={map} loop={loop} speed={d.radar.speed} title={title} subtitle={d.placeName} timeZone={d.timeZone} overlay={overlay} /> : null;
-}
-
-/** The on-air graphics and controls. */
-export function OnAir({ data: d, map, openingZoom, onExit, extra, layers }: { data: RadarData; map: MlMap | null; openingZoom: number; onExit: () => void; extra: React.ReactNode; layers: React.ReactNode }) {
-  const { loop } = useLoop();
-  const title = useLoopTitle(d);
-  const { Part, failed, retry } = usePart(broadcastStage, true);
-  if (failed) return <LoadFailed onRetry={retry} onClose={onExit} className="bottom-6" />;
-  return Part ? <Part data={d} map={map} loop={loop} title={title} openingZoom={openingZoom} onExit={onExit} extra={extra} layers={layers} /> : null;
 }

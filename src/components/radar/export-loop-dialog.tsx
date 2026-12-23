@@ -58,20 +58,6 @@ type Status =
 const FIELD_LABEL = "mb-2 block text-[13px] font-medium text-ink-2";
 const noSubscribe = () => () => {};
 
-/** Opens the export dialog. Disabled until the map exists. */
-export function ExportLoopButton({ className, size = "md", ...props }: ExportLoopProps & { className?: string; size?: "sm" | "md" }) {
-  const t = useT();
-  const [open, setOpen] = useState(false);
-  return (
-    <>
-      <IconButton label={t("Export loop")} size={size} onClick={() => setOpen(true)} disabled={!props.map} className={className}>
-        <Clapperboard className={size === "sm" ? "size-4" : "size-5"} aria-hidden />
-      </IconButton>
-      <ExportLoopDialog open={open} onClose={() => setOpen(false)} {...props} />
-    </>
-  );
-}
-
 /**
  * Export the radar loop as an animated GIF or a video, then save or share it.
  * Phones: a full-height sheet; md+: a centred 520 px panel. Rendered into
