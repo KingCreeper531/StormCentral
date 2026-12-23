@@ -1,5 +1,5 @@
 import { getSessionUser } from "@/lib/auth/session";
-import { commentSchema, firstIssue } from "@/lib/community";
+import { commentSchema, firstIssue } from "@/lib/community-schemas";
 import { readJson } from "@/lib/server/body";
 import { addComment, getVisiblePost, listComments } from "@/lib/server/community-repo";
 import { forbidden, sameOrigin, suspended, tooMany, unauthorized } from "@/lib/server/guard";

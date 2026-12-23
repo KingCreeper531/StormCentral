@@ -1,5 +1,5 @@
 import { getSessionUser } from "@/lib/auth/session";
-import { firstIssue } from "@/lib/community";
+import { firstIssue } from "@/lib/community-schemas";
 import { readJson } from "@/lib/server/body";
 import { forbidden, sameOrigin, suspended, tooMany, unauthorized } from "@/lib/server/guard";
 import { rateLimit } from "@/lib/server/rate-limit";

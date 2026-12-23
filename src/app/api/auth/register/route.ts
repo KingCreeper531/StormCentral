@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { eq, or } from "drizzle-orm";
 import { hashPassword } from "@/lib/auth/password";
 import { createSession, isReservedUsername } from "@/lib/auth/session";
-import { firstIssue, registerSchema } from "@/lib/community";
+import { firstIssue, registerSchema } from "@/lib/community-schemas";
 import { getDb } from "@/lib/db/client";
 import { users } from "@/lib/db/schema";
 import { readJson } from "@/lib/server/body";

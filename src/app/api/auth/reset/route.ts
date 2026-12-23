@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { hashPassword } from "@/lib/auth/password";
 import { consumeResetToken, endAllSessions } from "@/lib/auth/reset";
 import { createSession } from "@/lib/auth/session";
-import { firstIssue, resetSchema } from "@/lib/community";
+import { firstIssue, resetSchema } from "@/lib/community-schemas";
 import { getDb } from "@/lib/db/client";
 import { users } from "@/lib/db/schema";
 import { readJson } from "@/lib/server/body";

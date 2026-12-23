@@ -1,5 +1,5 @@
 import { getSessionUser } from "@/lib/auth/session";
-import { blockSchema, firstIssue } from "@/lib/community";
+import { blockSchema, firstIssue } from "@/lib/community-schemas";
 import { readJson } from "@/lib/server/body";
 import { block, findUserId, listBlocked, unblock } from "@/lib/server/moderation-repo";
 import { forbidden, sameOrigin, tooMany, unauthorized } from "@/lib/server/guard";

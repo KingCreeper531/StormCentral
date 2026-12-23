@@ -1,6 +1,7 @@
 import { after } from "next/server";
 import { getSessionUser } from "@/lib/auth/session";
-import { conditionsSchema, firstIssue, isGenericPlace, MAX_IMAGE_BYTES, postSchema } from "@/lib/community";
+import { isGenericPlace, MAX_IMAGE_BYTES } from "@/lib/community";
+import { conditionsSchema, firstIssue, postSchema } from "@/lib/community-schemas";
 import { placeNameAt } from "@/lib/server/reverse-geocode";
 import { readForm } from "@/lib/server/body";
 import { createPost, listPosts, storedPosition, type FeedQuery } from "@/lib/server/community-repo";
