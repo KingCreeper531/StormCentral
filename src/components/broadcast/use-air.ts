@@ -250,7 +250,11 @@ export function useAir({ map, loop, panels, family, place, all, openingZoom, sce
     [t, timeZone, now, dark, sign, name, tagline, accent, parts, look, hasRadar, tileUrl, family, frame, frames, radarFailed, told, state, lead, leadText, scene, place.name, near, local.other, local.all, covered, turn, turnText, credits],
   );
   const whole = useWhole(map, state !== "loading" && (radarFailed || !!loop?.ready[loop.index]));
-  const keep = keepPicture(kept, { held, ready: whole, said });
+  // Opened while the picture is held already, it holds the newest scan: nobody chose the moment here.
+  const [ran, setRan] = useState(false);
+  if (whole && !held && !ran) setRan(true);
+  const ready = whole && (ran || !loop?.playing || newest == null || frame?.time === newest);
+  const keep = keepPicture(kept, { held, ready, said });
   if (keep !== kept) setKept(keep);
   const input = keep ?? said;
   // The controls say since when viewers see the same picture, and that it's an old storm's.
