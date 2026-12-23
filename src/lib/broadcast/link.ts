@@ -123,7 +123,7 @@ export function cleanSession(raw: unknown): Partial<AirSession> {
   const { pick } = s;
   if (pick === "auto" || pick === "none") out.pick = pick;
   else if (pick && typeof pick === "object" && typeof (pick as { id?: unknown }).id === "string") out.pick = { id: (pick as { id: string }).id };
-  for (const k of ["follow", "held", "tour", "playing", "bare"] as const) if (typeof s[k] === "boolean") out[k] = s[k] as boolean;
+  for (const k of ["follow", "held", "heldReplay", "tour", "playing", "bare"] as const) if (typeof s[k] === "boolean") out[k] = s[k] as boolean;
   for (const k of ["heldSince", "since", "at"] as const) if (k in s && time(s[k])) out[k] = s[k] as number | null;
   if (s.scene === null || typeof s.scene === "string") out.scene = s.scene as string | null;
   if (typeof s.sceneTurn === "number" && Number.isFinite(s.sceneTurn)) out.sceneTurn = s.sceneTurn;

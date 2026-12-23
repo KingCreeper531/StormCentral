@@ -3,7 +3,7 @@ import { airSign, FRESH_MIN, radarAge, type SignInput } from "./sign";
 
 const NOW = Date.parse("2026-06-01T20:00:00Z");
 const MIN = 60_000;
-const on: SignInput = { replay: false, held: false, playing: true, loading: false, newest: NOW - 5 * MIN, now: NOW, live: true };
+const on: SignInput = { replay: false, playing: true, loading: false, newest: NOW - 5 * MIN, now: NOW, live: true };
 
 describe("the sign on the picture", () => {
   it("says LIVE only over new radar while the loop runs", () => {
@@ -12,16 +12,12 @@ describe("the sign on the picture", () => {
     expect(airSign({ ...on, newest: NOW - (FRESH_MIN + 1) * MIN })).toBeNull();
     expect(airSign({ ...on, newest: null })).toBeNull();
   });
-  it("says REPLAY, PAUSED or that the picture is held, also with the LIVE sign off", () => {
+  it("says REPLAY or PAUSED, also with the LIVE sign off", () => {
     for (const live of [true, false]) {
       expect(airSign({ ...on, live, replay: true })).toBe("replay");
       expect(airSign({ ...on, live, replay: true, playing: false })).toBe("replay");
       expect(airSign({ ...on, live, playing: false })).toBe("paused");
-      expect(airSign({ ...on, live, held: true })).toBe("held");
     }
-  });
-  it("keeps the date of an old storm on a picture that is held", () => {
-    expect(airSign({ ...on, replay: true, held: true })).toBe("replay");
   });
   it("doesn't call a loop that is still loading paused", () => {
     expect(airSign({ ...on, playing: false, loading: true, newest: null })).toBeNull();

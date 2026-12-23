@@ -2,6 +2,7 @@
 
 import { AppWindow, ArrowLeft, EyeOff, Maximize, Square } from "lucide-react";
 import { useNow } from "@/hooks/use-now";
+import { heldOldStorm } from "@/lib/broadcast/held";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
 import { useAirStore } from "@/store/air-store";
@@ -133,11 +134,13 @@ function Strip({ children, action, onAction, bad = false }: { children: React.Re
 export function DeskWarnings() {
   const t = useT();
   const ask = useDeskUi((s) => s.ask);
-  const { since, held, heldSince } = useAirStore();
+  const { since, held, heldSince, heldReplay } = useAirStore();
   const state = usePicture((s) => s.state);
   const now = useNow(15_000);
   const archived = useAppStore((s) => s.archiveAt != null);
   if (since == null) return null;
+  const old = heldOldStorm({ held, heldReplay, archived });
+  const watched = isThere(state) || state === "opening";
   const show = () => void (showPictureWindow() || ask("blocked"));
   return (
     <>
@@ -151,14 +154,15 @@ export function DeskWarnings() {
           {t("The picture's window is minimized or covered. Viewers may see it standing still.")}
         </Strip>
       )}
-      {held && (isThere(state) || state === "opening") && (
+      {held && watched && (
         <Strip action={t("Let it go on")} onAction={toggleHeld}>
           {minutes(heldSince ?? now, now) < 1 ? t("Picture held. Viewers don't see new radar or warnings.") : t("Picture held for {time}. Viewers don't see new radar or warnings.", { time: howLong(heldSince ?? now, now, t) })}
         </Strip>
       )}
-      {archived && (
+      {old === "held" && watched && <Strip>{t("Viewers still see the old storm. Let the picture go on to show the radar of now.")}</Strip>}
+      {(old === "on" || old === "next") && (
         <Strip action={t("Back to live")} onAction={() => useAppStore.getState().setArchiveAt(null)}>
-          {t("An old storm is on air. New warnings don't show.")}
+          {old === "on" ? t("An old storm is on air. New warnings don't show.") : t("Viewers see the held picture. An old storm comes on air when you let it go on.")}
         </Strip>
       )}
     </>

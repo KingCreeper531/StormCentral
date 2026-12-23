@@ -12,8 +12,6 @@ export type AirSign = "live" | "replay" | "paused" | "held" | null;
 export interface SignInput {
   /** The archive's moment is on air, or a clip is being made of the loop. */
   replay: boolean;
-  /** "Hold the picture": viewers keep seeing the last one. */
-  held: boolean;
   playing: boolean;
   /** The loop is still getting its scans. */
   loading: boolean;
@@ -24,11 +22,9 @@ export interface SignInput {
   live: boolean;
 }
 
-/** What the sign says. REPLAY, PAUSED and "picture held" can't be switched off. */
+/** What the sign says while the picture goes on (held.ts has the one that's held). REPLAY and PAUSED can't be switched off. */
 export function airSign(i: SignInput): AirSign {
-  // Before "held": an old storm keeps its date also on a picture that is held.
   if (i.replay) return "replay";
-  if (i.held) return "held";
   if (!i.playing && !i.loading) return "paused";
   return i.live && i.newest != null && i.now - i.newest <= FRESH_MIN * 60_000 ? "live" : null;
 }

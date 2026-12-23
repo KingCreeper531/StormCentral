@@ -188,6 +188,12 @@ describe("the controls and the picture's window", () => {
     expect(state).toBe("none");
   });
 
+  it("takes every part of a session from the other window", () => {
+    const all: AirSession = { pick: { id: "x" }, follow: false, held: true, heldSince: 1, heldReplay: true, scene: "s", sceneTurn: 2, tour: true, playing: false, at: 3, bare: true, since: 4 };
+    expect(Object.keys(all).sort()).toEqual(Object.keys(NEW_SESSION).sort());
+    expect(cleanSession(all)).toEqual(all);
+  });
+
   it("takes nothing it doesn't know from the other window", () => {
     expect(cleanSession({ pick: { id: 5 }, held: "yes", scene: "s", since: Number.NaN, evil: 1, tour: true, playing: 1, at: 5 })).toEqual({ scene: "s", tour: true, at: 5 });
     expect(cleanSession(null)).toEqual({});

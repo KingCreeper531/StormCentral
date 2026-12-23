@@ -2,6 +2,7 @@
 
 import { create } from "zustand";
 import { useAirStore } from "@/store/air-store";
+import { useAppStore } from "@/store/app-store";
 import { useBroadcastStore, type BroadcastParts } from "@/store/broadcast-store";
 import { useDrawStore } from "@/store/draw-store";
 
@@ -61,7 +62,10 @@ export function togglePart(part: keyof BroadcastParts) {
   } else setPart(part, !parts[part]);
 }
 
-export const toggleHeld = () => useAirStore.setState((s) => ({ held: !s.held, heldSince: s.held ? null : Date.now() }));
+export function toggleHeld() {
+  const { held, setHeld } = useAirStore.getState();
+  setHeld(!held, useAppStore.getState().archiveAt != null);
+}
 export const togglePlaying = () => useAirStore.getState().setPlaying(!useAirStore.getState().playing);
 export const toggleBare = () => useAirStore.getState().setBare(!useAirStore.getState().bare);
 

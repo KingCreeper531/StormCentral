@@ -18,6 +18,8 @@ export interface AirSession {
   held: boolean;
   /** Since when, so nobody forgets it. */
   heldSince: number | null;
+  /** What's held is an old storm's picture, whatever goes on underneath by now. */
+  heldReplay: boolean;
   /** The scene on air, by its id. */
   scene: string | null;
   /** Counts the times a scene was picked, so the same one can be shown again. */
@@ -38,7 +40,8 @@ interface AirState extends AirSession {
   /** Picking one also brings the map to it, and leaves the scene. */
   setPick: (pick: LeadPick) => void;
   setFollow: (follow: boolean) => void;
-  setHeld: (held: boolean) => void;
+  /** `replay`: it's an old storm that's held. */
+  setHeld: (held: boolean, replay?: boolean) => void;
   /** A picked warning belongs to the view it was picked in: a scene chooses its own again. */
   goScene: (id: string) => void;
   leaveScene: () => void;
@@ -51,13 +54,13 @@ interface AirState extends AirSession {
   goOffAir: () => void;
 }
 
-export const NEW_SESSION: AirSession = { pick: "auto", follow: true, held: false, heldSince: null, scene: null, sceneTurn: 0, tour: false, playing: true, at: null, bare: false, since: null };
+export const NEW_SESSION: AirSession = { pick: "auto", follow: true, held: false, heldSince: null, heldReplay: false, scene: null, sceneTurn: 0, tour: false, playing: true, at: null, bare: false, since: null };
 
 export const useAirStore = create<AirState>()((set) => ({
   ...NEW_SESSION,
   setPick: (pick) => set(typeof pick === "object" ? { pick, follow: true, scene: null, tour: false } : { pick, follow: true }),
   setFollow: (follow) => set({ follow }),
-  setHeld: (held) => set({ held, heldSince: held ? Date.now() : null }),
+  setHeld: (held, replay = false) => set({ held, heldSince: held ? Date.now() : null, heldReplay: held && replay }),
   goScene: (scene) => set((s) => ({ scene, sceneTurn: s.sceneTurn + 1, pick: typeof s.pick === "object" ? "auto" : s.pick })),
   leaveScene: () => set({ scene: null, tour: false }),
   setTour: (tour) => set({ tour }),
@@ -65,5 +68,5 @@ export const useAirStore = create<AirState>()((set) => ({
   showScan: (at) => set({ playing: false, at }),
   setBare: (bare) => set({ bare }),
   goOnAir: () => set((s) => ({ since: s.since ?? Date.now() })),
-  goOffAir: () => set({ since: null, held: false, heldSince: null, tour: false }),
+  goOffAir: () => set({ since: null, held: false, heldSince: null, heldReplay: false, tour: false }),
 }));

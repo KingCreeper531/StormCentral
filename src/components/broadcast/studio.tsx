@@ -9,7 +9,6 @@ import { nearestFrame, zoomBy } from "@/lib/broadcast/scenes";
 import { isDarkBasemap, resolveBasemap } from "@/lib/map/style";
 import type { ExportLoopOptions } from "@/lib/radar/export-loop";
 import { useAirStore } from "@/store/air-store";
-import { useAppStore } from "@/store/app-store";
 import { useBroadcastStore } from "@/store/broadcast-store";
 import { useDrawStore } from "@/store/draw-store";
 import { useMapStyleStore } from "@/store/map-style-store";
@@ -146,7 +145,6 @@ function Picture({ size, preview, tours, below }: { size: { width: number; heigh
   const { data: d, map, setMap, overlay: overlayRef, out: outRef } = useStudio();
   const { loop } = useLoop();
   const playing = useAirStore((s) => s.playing);
-  const held = useAirStore((s) => s.held);
   const mirrors = useMirrors();
   const path = useAirParts().path;
   const drawing = useDrawStore((s) => s.open);
@@ -172,7 +170,7 @@ function Picture({ size, preview, tours, below }: { size: { width: number; heigh
   // The preview's own clock stands still while it follows the picture's.
   const runs = useMemo(() => (mirrors ? { ...loop, playing: playing && !loop.unavailable } : loop), [mirrors, loop, playing]);
   const zoom = openingZoom(d) + out;
-  const { lead, warnings, state, motion, named, now, archived, format, layout, overlay } = useAir({
+  const { lead, warnings, state, motion, named, now, archived, still, format, layout, overlay } = useAir({
     map,
     loop: runs,
     family: d.product.family,
@@ -216,10 +214,7 @@ function Picture({ size, preview, tours, below }: { size: { width: number; heigh
     <>
       <RadarMap data={d} opening={null} selection={selection} onSelect={select} onReady={setMap} padding={NO_PADDING} measuring={false} onStopMeasuring={nothing} broadcasting zoom={zoom} />
       {drawing && <DrawCanvas map={map} />}
-      <AirPicture layout={layout} held={held && !preview ? map : null} />
+      <AirPicture layout={layout} held={still ? map : null} />
     </>
   );
 }
-
-/** The replay's moment, when the archive is on air. */
-export const useArchived = () => useAppStore((s) => s.archiveAt) != null;

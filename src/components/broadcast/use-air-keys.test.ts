@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NEW_SESSION, useAirStore } from "@/store/air-store";
+import { useAppStore } from "@/store/app-store";
 import { useBroadcastStore } from "@/store/broadcast-store";
 import { useDrawStore } from "@/store/draw-store";
 import { NEW_DESK_UI, PARTS, toggleDrawing, togglePart, useDeskUi } from "./desk-ui";
@@ -52,8 +53,19 @@ describe("the keys of the controls", () => {
     h!();
     expect(useAirStore.getState().held).toBe(true);
     expect(useAirStore.getState().heldSince).not.toBeNull();
+    expect(useAirStore.getState().heldReplay).toBe(false);
     h!();
     expect(useAirStore.getState()).toMatchObject({ held: false, heldSince: null });
+  });
+
+  it("remember that the picture they hold is an old storm's, also after going back to live", () => {
+    const { h } = airKeys(does);
+    useAppStore.setState({ archiveAt: Date.parse("2019-05-17T22:40:00Z") });
+    h!();
+    useAppStore.setState({ archiveAt: null });
+    expect(useAirStore.getState()).toMatchObject({ held: true, heldReplay: true });
+    h!();
+    expect(useAirStore.getState()).toMatchObject({ held: false, heldReplay: false });
   });
 });
 

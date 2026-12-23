@@ -1,12 +1,13 @@
 "use client";
 
 import type { Map as MlMap } from "maplibre-gl";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { AirLayout } from "@/lib/broadcast/layout";
 import { AirGraphics } from "./air-graphics";
 
-/** "Hold the picture": the map as it was at that moment, over the one that moves on underneath. */
-function HeldMap({ map }: { map: MlMap }) {
+/** "Hold the picture": the map as it was at that moment, over the one that moves on underneath, or that is a new one by now with another basemap. */
+function HeldMap({ map: now }: { map: MlMap }) {
+  const [map] = useState(now);
   const canvas = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const copy = () => {

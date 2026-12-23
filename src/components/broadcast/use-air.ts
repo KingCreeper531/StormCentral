@@ -7,6 +7,7 @@ import { useMediaQuery } from "@/hooks/use-media-query";
 import type { RadarLoop } from "@/hooks/use-radar-loop";
 import type { WeatherAlert } from "@/lib/api/types";
 import { airFormat, layoutAir, type AirFormat, type AirLayout, type Measure } from "@/lib/broadcast/layout";
+import { keepPicture } from "@/lib/broadcast/held";
 import { nearWarnings, pickLead } from "@/lib/broadcast/lead";
 import type { BoxAt } from "@/lib/broadcast/map-layout";
 import { airModel, MAX_TICKS, TICK_SECONDS, type AirFrame, type AirInput, type WarningsState } from "@/lib/broadcast/model";
@@ -93,6 +94,32 @@ function withFull(a: WeatherAlert, full: AlertTextResponse | undefined): Weather
   return { ...a, areaDesc: a.areaDesc || b.areaDesc, states: a.states ?? b.states, tags: a.tags.length ? a.tags : b.tags, description: a.description || b.description, motion: a.motion ?? b.motion, sender: b.sender || a.sender };
 }
 
+/** Longest wait for a map that doesn't come to rest or lacks a piece. */
+const WHOLE_MS = 15_000;
+
+/** True from the first time the picture is all there: what it says, and the map at rest with its tiles. */
+function useWhole(map: MlMap | null, there: boolean): boolean {
+  const [whole, setWhole] = useState(false);
+  const latest = useRef(there);
+  useEffect(() => {
+    latest.current = there;
+  });
+  useEffect(() => {
+    if (!map || whole) return;
+    let since: number | null = null;
+    let rest = 0;
+    const timer = setInterval(() => {
+      if (!latest.current) return;
+      since ??= performance.now();
+      rest = map.isMoving() || !map.areTilesLoaded() ? 0 : rest + 1;
+      // Twice in a row: the way to the warning may only be starting.
+      if (rest > 1 || performance.now() - since > WHOLE_MS) setWhole(true);
+    }, 400);
+    return () => clearInterval(timer);
+  }, [map, whole]);
+  return whole;
+}
+
 /** The station's logo, decoded once for the frames of a video. */
 function useLogo() {
   const logo = useBroadcastStore((s) => s.logo);
@@ -136,6 +163,8 @@ export interface Air {
   named: string[];
   now: number;
   archived: boolean;
+  /** Viewers see a picture that's held: its map has to stand still too. */
+  still: boolean;
   format: AirFormat;
   /** Null until the window's size is known. */
   layout: AirLayout | null;
@@ -154,11 +183,13 @@ export function useAir({ map, loop, panels, family, place, all, openingZoom, sce
   const { name, tagline, accent, live, look: chosen } = useBroadcastStore();
   const parts = useAirParts();
   // A ticker that runs would stand still on its first warnings for someone who asked for less motion: they take turns instead.
-  const still = useMediaQuery("(prefers-reduced-motion: reduce)");
-  const look = useMemo<BroadcastLook>(() => (still && chosen.tickerMode === "scroll" ? { ...chosen, tickerMode: "one" } : chosen), [chosen, still]);
+  const calm = useMediaQuery("(prefers-reduced-motion: reduce)");
+  const look = useMemo<BroadcastLook>(() => (calm && chosen.tickerMode === "scroll" ? { ...chosen, tickerMode: "one" } : chosen), [chosen, calm]);
   const { pick, held: holding, follow } = useAirStore();
   // The Pro view's panels go on by themselves, so there's no picture to hold.
   const held = holding && holds && !!loop;
+  const [kept, setKept] = useState<AirInput | null>(null);
+  const still = held && !!kept;
   const { now, clock, archived, warnings, state, local } = useAirWarnings();
   const { measure, family: letters } = useAirMeasure();
   const credits = useCredits(map);
@@ -178,7 +209,7 @@ export function useAir({ map, loop, panels, family, place, all, openingZoom, sce
   const message = look.tickerMessage.trim() !== "";
   const ids = useMemo(() => (state === "ready" ? [...(message ? ["message"] : []), ...warnings.slice(0, MAX_TICKS).map((w) => w.id)] : []), [message, warnings, state]);
   const one = parts.ticker && look.tickerMode === "one";
-  const turn = useTurn(ids, TICK_SECONDS[look.tickerSpeed], one && !held);
+  const turn = useTurn(ids, TICK_SECONDS[look.tickerSpeed], one && !still);
   const tick = one ? (warnings[turn - (message ? 1 : 0)] ?? null) : null;
   const tickFull = useAlertText(tick).data;
   const told = useMemo(() => (tick && tickFull?.alert ? warnings.map((w) => (w === tick ? withFull(w, tickFull) : w)) : warnings), [tick, tickFull, warnings]);
@@ -188,7 +219,7 @@ export function useAir({ map, loop, panels, family, place, all, openingZoom, sce
   const frames = useMemo(() => loop?.frames.map(airFrame) ?? [], [loop?.frames]);
   const frame = frames[loop?.index ?? 0] ?? null;
   const newest = useMemo(() => frames.reduce<number | null>((m, f) => (f.kind === "radar" && (m == null || f.time > m) ? f.time : m), null), [frames]);
-  const sign = airSign({ replay: archived, held, playing: (loop ?? panels)?.playing ?? true, loading: !!loop && (loop.isLoading || !frames.length), newest: loop ? newest : (panels?.newest ?? null), now: clock, live });
+  const sign = airSign({ replay: archived, playing: (loop ?? panels)?.playing ?? true, loading: !!loop && (loop.isLoading || !frames.length), newest: loop ? newest : (panels?.newest ?? null), now: clock, live });
   const near = useMemo(() => (lead ? 0 : nearWarnings({ warnings, place, view: scene ? view : null }).length), [lead, warnings, place, scene, view]);
   const covered = useMemo(() => (scene ? nearestSites(scene, 1)[0]!.distanceKm <= ABROAD_KM : local.covered), [scene, local.covered]);
   const radarFailed = !!loop?.unavailable;
@@ -218,11 +249,14 @@ export function useAir({ map, loop, panels, family, place, all, openingZoom, sce
     }),
     [t, timeZone, now, dark, sign, name, tagline, accent, parts, look, hasRadar, tileUrl, family, frame, frames, radarFailed, told, state, lead, leadText, scene, place.name, near, local.other, local.all, covered, turn, turnText, credits],
   );
-  // While the picture is held, the words stay what they were too.
-  const [kept, setKept] = useState<AirInput | null>(null);
-  if (held && !kept) setKept(said);
-  if (!held && kept) setKept(null);
-  const input = useMemo<AirInput>(() => (held && kept ? { ...kept, sign } : said), [held, kept, sign, said]);
+  const whole = useWhole(map, state !== "loading" && (radarFailed || !!loop?.ready[loop.index]));
+  const keep = keepPicture(kept, { held, ready: whole, said });
+  if (keep !== kept) setKept(keep);
+  const input = keep ?? said;
+  // The controls say since when viewers see the same picture, and that it's an old storm's.
+  useEffect(() => {
+    if (kept) useAirStore.setState({ heldSince: Date.now(), heldReplay: kept.sign === "replay" });
+  }, [kept]);
   const model = useMemo(() => airModel(input), [input]);
 
   // ── Where it stands ──
@@ -238,7 +272,7 @@ export function useAir({ map, loop, panels, family, place, all, openingZoom, sce
   const side = useBoxSide({ map, area: lead?.geometry ?? null, format, boxAt: look.boxAt, arrange });
   const sized = size.width > 0 && size.height > 0;
   const layout = useMemo(() => (sized ? arrange(side) : null), [sized, arrange, side]);
-  useAirCamera({ map, lead, place, openingZoom, size, format, side: look.boxAt === "top" ? "top" : "bottom", arrange, active: sized && follow && !held && !scene });
+  useAirCamera({ map, lead, place, openingZoom, size, format, side: look.boxAt === "top" ? "top" : "bottom", arrange, active: sized && follow && !still && !scene });
 
   // ── The exported video ──
   const logo = useLogo();
@@ -253,5 +287,5 @@ export function useAir({ map, loop, panels, family, place, all, openingZoom, sce
     [input, measure, letters, side, logo],
   );
 
-  return { lead, warnings, state, motion, named, now, archived, format, layout, measure, overlay };
+  return { lead, warnings, state, motion, named, now, archived, still, format, layout, measure, overlay };
 }
