@@ -37,12 +37,15 @@
  *  1. Mean wind. A uniform wind for every km of height, from all beams of all
  *     tilts. It's found from the raw values: a fold is one full turn of the
  *     phase the radar measures, so a wind can be compared with folded gates
- *     without knowing their folds. Every gate gets the fold nearest to it.
+ *     without knowing their folds. Every gate gets the fold nearest to it,
+ *     except the ground's: a small echo of its own that mostly stands still (a
+ *     hill, towers, a wind farm) keeps its raw values.
  *  2. Regions as above, but broken where that fold changes too. All regions of
  *     all tilts get their folds at once: those with the shortest walls between
  *     regions, the least difference from the tilt below at the same place, and
  *     (weakly) from the mean wind. That's a minimum cut, so the best answer
- *     doesn't depend on where it starts.
+ *     doesn't depend on where it starts. With so many regions that it would
+ *     take many seconds, every tilt is unfolded alone after all.
  *  3. Once more, with regions that also break where the tilts above and below
  *     have another fold.
  *  4. Streaks, as above.
@@ -203,8 +206,9 @@ export interface MeanWind {
 
 /**
  * All tilts of one volume (lowest first) with their velocities unfolded
- * together (see the top of this file), and the mean wind that came with it.
- * Tilts that can't be unfolded, or have nothing folded, come back as they are.
+ * together (see the top of this file), and the mean wind that came with it
+ * (null when each had to be unfolded alone). Tilts that can't be unfolded, or
+ * have nothing folded, come back as they are.
  */
 export function unfoldVolumeWithWind(sweeps: readonly Sweep[]): { sweeps: Sweep[]; wind: MeanWind | null } {
   const tilts = sweeps.flatMap((s, at) => {
@@ -225,11 +229,11 @@ export function unfoldVolumeWithWind(sweeps: readonly Sweep[]): { sweeps: Sweep[
   const gates = Int32Array.from(tilts, (t) => t.s.nGates);
   const of = <A extends Float64Array | Int32Array>(kind: { new (n: number): A }, lists: readonly ArrayLike<number>[]) => joined(kind, lists).all;
 
-  return dealias.run((stormy) => {
+  const together = dealias.run((stormy) => {
     const levels = joined(Uint16Array, tilts.map((t) => t.s.data));
     const folds = stormy.room(Int8Array, levels.all.length);
     const wind: MeanWind = { east: new Float64Array(LAYERS), north: new Float64Array(LAYERS) };
-    stormy.volume_folds(
+    const could = stormy.volume_folds(
       levels.all, worth.all, worth.from, nyquist.from, gates, layer.from, levels.from, nyquist.all,
       of(Int32Array, tilts.map((t) => t.next)), of(Int32Array, tilts.map((t) => t.prev)), of(Float64Array, tilts.map((t) => t.centre)),
       layer.all, of(Float64Array, tilts.map((t) => t.places.flat)),
@@ -237,11 +241,13 @@ export function unfoldVolumeWithWind(sweeps: readonly Sweep[]): { sweeps: Sweep[
       of(Int32Array, above.map((b) => b.radial)), of(Int32Array, above.map((b) => b.gate)), of(Float64Array, above.map((b) => b.apart)),
       folds, wind.east, wind.north,
     );
+    if (!could) return null;
     const found = folds.array.slice();
     const out = [...sweeps];
     tilts.forEach((t, i) => (out[t.at] = withFolds(stormy, t.s, t.per, levels.all.subarray(levels.from[i]!, levels.from[i + 1]!), found.subarray(levels.from[i]!, levels.from[i + 1]!))));
     return { sweeps: out, wind };
   });
+  return together ?? { sweeps: sweeps.map(dealiasSweep), wind: null };
 }
 
 /** All tilts of one volume with their velocities unfolded together. */
