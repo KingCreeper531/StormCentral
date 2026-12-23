@@ -450,3 +450,39 @@ describe("moving to the front", () => {
     expect(complaint("export fn f(out a: [u8]) {\n  each i in 0..4 {\n    let x = tofront(a, i)\n  }\n}")).toContain("can't run inside an `each`");
   });
 });
+
+describe("checks in front of loops", () => {
+  const f = `export fn f(a: [i32], from: i32, to: i32, more: i32) -> i32 {
+  var n = 0
+  for i in from..to by 3 { n = n * 7 + a[i + more] }
+  return n
+}`;
+  it("looks at the places a loop with a step really reaches", () => {
+    const a = Int32Array.from({ length: 20 }, (_, i) => i * i + 1);
+    const plain = (from: number, to: number, more: number) => {
+      let n = 0;
+      for (let i = from; i < to; i += 3) {
+        if (a[i + more] === undefined) throw new Error("outside");
+        n = (Math.imul(n, 7) + a[i + more]!) | 0;
+      }
+      return n;
+    };
+    for (let from = -3; from < 5; from++)
+      for (let to = 14; to < 24; to++)
+        for (const more of [-1, 0, 2]) {
+          let want: number | null = null;
+          try {
+            want = plain(from, to, more);
+          } catch {}
+          const go = () => agree(f, (p) => p.f!(a, from, to, more));
+          if (want === null) expect(go).toThrow("outside the array");
+          else expect(go()).toBe(want);
+        }
+  });
+  it("leaves out what the loop itself proves, also when it can end early", () => {
+    const made = compile("export fn f(a: [i32]) -> i32 {\n  for i in 0..a.length {\n    if a[i] > 5 { return i }\n  }\n  return -1\n}").js;
+    expect(made).not.toContain("$stop(\"place\"");
+    const other = compile("export fn f(a: [i32], n: i32) -> i32 {\n  for i in 0..n {\n    if a[i] > 5 { return i }\n  }\n  return -1\n}").js;
+    expect(other).toContain("$stop(\"place\"");
+  });
+});

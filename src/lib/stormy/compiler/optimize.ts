@@ -5,7 +5,7 @@
  */
 import { breaksTo, canFallOff } from "./check";
 import { StormyError } from "./errors";
-import { and, bin, bodiesOf, cvt, exprsOf, get, keyOf, mapEx, not, num, or, sizeOf, un, walk, walkEx, withBodies, withExprs, writes, type Ex, type FnIR, type ModuleIR, type St } from "./ir";
+import { and, bin, bodiesOf, cvt, exprsOf, get, keyOf, mapEx, not, num, or, rangeOf, sizeOf, un, walk, walkEx, withBodies, withExprs, writes, type Ex, type FnIR, type ModuleIR, type St } from "./ir";
 
 /** Functions up to this size (parts of expressions and statements) are written out where they're called. */
 const SMALL = 40;
@@ -270,6 +270,10 @@ export function hoist(body: St[], f: FnIR, checks: boolean): St[] {
     let rest = values(s.body);
     // Then checks that hold for the whole loop at once.
     if (checks && s.k !== "loop") {
+      // The loop itself keeps its counter from `lo` to under `hi`: a place in a list that ends at `hi` needs no check at all.
+      const proven = (c: Ex) => c.op === "inside" && c.a[0]!.op === "get" && c.a[0]!.v === s.id && still(c.a[1]!) && keyOf(c.a[1]!) === keyOf(s.hi) && rangeOf(s.lo)[0] >= 0;
+      const without = (list: St[]): St[] => list.flatMap((x) => (x.k === "check" && proven(x.c) ? [] : [withBodies(x, without)]));
+      rest = without(rest);
       const none = bin("ge", s.lo, s.hi);
       // A loop that can stop early never gets to its last places.
       const full = !leaves(rest, s.next);
@@ -295,14 +299,17 @@ export function hoist(body: St[], f: FnIR, checks: boolean): St[] {
       const [a, b] = [wholeRange(s, c.a[0]!, still, full), wholeRange(s, c.a[1]!, still, full)];
       return a && b && bin(c.op, a, b);
     }
-    if (!full || c.op !== "inside" || (s.k === "for" && s.step !== 1)) return null;
+    if (!full || c.op !== "inside") return null;
     const [i, n] = c.a as [Ex, Ex];
     if (!still(n) || !movable(n)) return null;
     const l = linear(i, s.id, still, defs);
     if (!l || l.k <= 0 || !movable(l.base)) return null;
-    // In f64, where nothing overflows: base + k·lo ≥ 0 and base + k·(hi − 1) < n.
-    const at = (x: Ex) => bin("add", cvt(l.base, "f64"), bin("mul", cvt(x, "f64"), num("f64", l.k)));
-    return and(bin("ge", at(s.lo), num("f64", 0)), bin("lt", bin("sub", at(s.hi), num("f64", l.k)), cvt(n, "f64")));
+    // In f64, where nothing overflows: base + k·lo ≥ 0 and base + k·(the last round's counter) < n.
+    const at = (x: Ex) => bin("add", cvt(l.base, "f64"), bin("mul", x, num("f64", l.k)));
+    const [lo, hi] = [cvt(s.lo, "f64"), cvt(s.hi, "f64")];
+    const step = s.k === "for" ? s.step : 1;
+    const below = step === 1 ? bin("sub", at(hi), num("f64", l.k)) : at(bin("add", lo, bin("mul", un("floor", bin("div", bin("sub", bin("sub", hi, num("f64", 1)), lo), num("f64", step))), num("f64", step))));
+    return and(bin("ge", at(lo), num("f64", 0)), bin("lt", below, cvt(n, "f64")));
   };
   return visit(body);
 }

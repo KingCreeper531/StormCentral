@@ -206,7 +206,11 @@ function printFn(f: FnIR, program: ModuleIR): string {
         const size = ARRAYS[s.elem];
         return line(`if (!(${ex(s.count)} >= 0 && ${ex(s.count)} * ${size}.BYTES_PER_ELEMENT <= ${MAX_BYTES})) throw $stop("size", ${s.line});`) + line(`${names[s.id]} = new ${size}(${ex(s.count)});`);
       }
-      case "fill": return line(`${ex(s.ref)}.fill(${ex(s.e)}, 0, ${ex(s.n)});`);
+      case "fill": {
+        // A part of an array is filled in place: making a `subarray` first would take longer than a short fill.
+        const [list, from] = s.ref.op === "part" ? [s.ref.a[0]!, s.ref.a[1]!] : [s.ref, num("i32", 0)];
+        return line(`${ex(list)}.fill(${ex(s.e)}, ${ex(from)}, ${ex(bin("add", from, s.n))});`);
+      }
       case "copy": return line(`${ex(s.to)}.set(${ex(s.from)}.subarray(0, ${ex(s.n)}));`);
       case "tofront": {
         const [list, from] = [ex(s.ref), ex(s.from)];
