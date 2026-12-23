@@ -10,7 +10,9 @@ import type { Feed } from "./types";
  * Android app runs every feed on the phone. Every byte a Vercel Function sends
  * the CDN counts as Fast Origin Transfer, and these are the expensive ones:
  *
- * - /api/hazards: about 2 MB of polygons, refreshed every couple of minutes.
+ * - /api/hazards: about 2 MB of polygons, refreshed every couple of minutes. Except the US map: the server keeps that
+ *   one ready for everybody (feeds/held-shapes.ts), while putting it together takes a browser half a minute or more.
+ *   So it's asked for there first, and the browser does it only when the server can't.
  * - /api/alerts: one CDN entry per location, so nearly every poll ran the
  *   function and carried the full alert text through it.
  * - /api/forecaster-notes and /api/storm-history: per location as well.
@@ -36,14 +38,20 @@ function untilAborted<T>(p: Promise<T>, signal?: AbortSignal): Promise<T> {
   });
 }
 
+/** Fetches from the server route; `begun` is called once its answer begins to arrive. */
+type Server<T> = (url: string, begun?: () => void) => Promise<T>;
+
 /**
  * Runs a browser feed. `server` fetches the same URL from the server route: the fallback when the browser can't
  * read a source (and, for the hazard map, for just the sources that failed here).
  */
-export async function browserFeed<T>(url: string, server: (url: string) => Promise<T>, signal?: AbortSignal): Promise<T> {
+export async function browserFeed<T>(url: string, server: Server<T>, signal?: AbortSignal): Promise<T> {
   const { pathname, searchParams } = new URL(url, "https://localhost");
   const feed = BROWSER_FEEDS.get(pathname.replace(/\/$/, ""));
   if (!feed) return server(url);
+  if (feed === hazardsFeed && searchParams.get("sources") === "nws") {
+    return (await usMap(url, server as unknown as Server<HazardsResponse>, () => untilAborted(hazardsFeed.load(searchParams), signal), signal)) as T;
+  }
   let data: T;
   try {
     data = (await untilAborted(feed.load(searchParams), signal)) as T;
@@ -53,12 +61,80 @@ export async function browserFeed<T>(url: string, server: (url: string) => Promi
     if (err instanceof HttpError && err.status === 400) throw err;
     return server(url);
   }
-  if (feed === hazardsFeed) return (await withServerSources(data as HazardsResponse, server as unknown as (url: string) => Promise<HazardsResponse>)) as T;
+  if (feed === hazardsFeed) return (await withServerSources(data as HazardsResponse, server as unknown as Server<HazardsResponse>)) as T;
   return data;
 }
 
+/**
+ * How long the server gets to begin its answer (3 seconds at most when it works) before the browser starts loading the US
+ * map from the NWS as well. Once the answer is on its way it's waited for: on a slow phone, that can take a while.
+ */
+const BEGIN_MS = 5_000;
+/** After a silence that long, this is how long the browser goes without waiting for the server first. */
+const SILENT_MS = 2 * 60_000;
+/** A request without any answer for this long is given up on: the next poll sends a new one. */
+const GIVE_UP_MS = 20_000;
+
+let silentUntil = 0;
+/** The server's last answer didn't know what's out. */
+let unsure = false;
+/** The latest request to the server. A slow one outlives the poll that sent it, and the next poll waits for it too. */
+let asked: { at: number; began: boolean; begun: Promise<void>; answer: Promise<HazardsResponse | null>; done: boolean; signal?: AbortSignal } | undefined;
+
+const knowsWhatsOut = (data: HazardsResponse) => !data.failed.length || !!data.missing;
+
+/** The server's copy of the US map, or null when it has none to give. */
+function askServer(url: string, server: Server<HazardsResponse>, signal?: AbortSignal) {
+  if (asked && !asked.done && !asked.signal?.aborted && (asked.began || Date.now() - asked.at < GIVE_UP_MS)) return asked;
+  let begin = () => {};
+  const begun = new Promise<void>((r) => (begin = r));
+  const ask: NonNullable<typeof asked> = { at: Date.now(), began: false, begun, answer: Promise.resolve(null), done: false, signal };
+  ask.answer = server(url, () => {
+    ask.began = true;
+    silentUntil = 0;
+    begin();
+  })
+    .then((data) => {
+      // Just started, it doesn't know what's out for a moment. Loading everything here as well would only slow it down.
+      const use = knowsWhatsOut(data) || !unsure;
+      unsure = !knowsWhatsOut(data);
+      return use ? data : null;
+    })
+    .catch(() => null)
+    .finally(() => (ask.done = true));
+  return (asked = ask);
+}
+
+/** Whether the server begins to answer, or is done, within `ms`. */
+async function begins(ask: NonNullable<typeof asked>, ms: number): Promise<boolean> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<boolean>((r) => (timer = setTimeout(() => r(false), ms)));
+  const began = await Promise.race([ask.begun.then(() => true), ask.answer.then(() => true), late]);
+  clearTimeout(timer);
+  return began;
+}
+
+/**
+ * The US map: the server's copy, or loaded from the NWS here when the server can't be reached, doesn't know what's out,
+ * or says nothing for a while. In that last case, whichever comes first.
+ */
+async function usMap(url: string, server: Server<HazardsResponse>, load: () => Promise<HazardsResponse>, signal?: AbortSignal): Promise<HazardsResponse> {
+  const ask = askServer(url, server, signal);
+  const patience = Date.now() < silentUntil ? 0 : BEGIN_MS;
+  const began = await begins(ask, patience);
+  if (!began && patience) silentUntil = Date.now() + SILENT_MS;
+  const held = began ? await ask.answer : null;
+  if (held) return held;
+  signal?.throwIfAborted(); // nobody waits for it anymore: don't start loading it here
+  const here = load();
+  if (began) return here;
+  const first = await Promise.race([here, ask.answer.then((late) => late ?? here)]);
+  // It isn't known here what's out either: then the server gets its 5 seconds after all.
+  return knowsWhatsOut(first) || !(await begins(ask, BEGIN_MS - patience)) ? first : ((await ask.answer) ?? first);
+}
+
 /** The hazard map's sources that failed in the browser (other countries' services may not allow it), from the server. */
-async function withServerSources(data: HazardsResponse, server: (url: string) => Promise<HazardsResponse>): Promise<HazardsResponse> {
+async function withServerSources(data: HazardsResponse, server: Server<HazardsResponse>): Promise<HazardsResponse> {
   if (!data.failed.length) return data;
   try {
     const rest = await server(`/api/hazards?sources=${data.failed.join(",")}`);
