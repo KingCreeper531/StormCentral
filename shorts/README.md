@@ -43,8 +43,15 @@ where the repository variable `SHORTS_ENABLED` is `true`.
 
 ## Render a video locally
 
-It needs Node.js 22, ffmpeg and Chromium (`npx playwright-core install chromium`), and no
-account. From the repository's root:
+It needs Node.js 22 and ffmpeg, and no account. From the repository's root, install the
+packages and Chromium once:
+
+```sh
+npm install
+npx playwright-core install chromium
+```
+
+Then build the script and make a video:
 
 ```sh
 npx esbuild shorts/main.ts --bundle --platform=node --format=esm --external:playwright-core --outfile=shorts/out/shorts.mjs

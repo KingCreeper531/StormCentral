@@ -24,6 +24,9 @@ The workflow needs the `ANTHROPIC_API_KEY` repository secret.
 
 ## Try it locally
 
+From the repository's root:
+
 ```sh
+npm install
 ANTHROPIC_API_KEY=... npx tsx stories/main.ts   # writes stories/out/
 ```
