@@ -10,6 +10,7 @@
  *   STORIES_PICTURES    the folder with its pictures (default pictures/ beside it)
  *   STORIES_OUT_DIR     where to write this run's <date>.json and <date>.md (default stories/out)
  *   STORIES_MODEL       another model (default claude-haiku-5-5)
+ *   STORIES_SCHEDULE    the schedule GitHub started this run by, if one did: nothing happens when those stories are out already
  */
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -17,6 +18,7 @@ import { briefingNumbers, ungrounded } from "./check";
 import { collectBriefing, type Briefing } from "./collect";
 import { withPictures, type Tools } from "./illustrate";
 import { looker } from "./look";
+import { alreadyOut } from "./on-time";
 import { eventsOf, mergeStories, picturesUsed, type PublishedStory, type StoriesFile } from "./publish";
 import { openStudio } from "./studio";
 import { STORY_MODEL, writeStories, type Story } from "./write";
@@ -56,6 +58,12 @@ const tools = (folder: string): Tools => ({
 
 async function main() {
   const outDir = process.env.STORIES_OUT_DIR || "stories/out";
+  const file = process.env.STORIES_FILE || join(outDir, "stories.json");
+  const previous: StoriesFile = existsSync(file) ? (JSON.parse(readFileSync(file, "utf8")) as StoriesFile) : { updated: "", stories: [] };
+  if (process.env.STORIES_SCHEDULE && alreadyOut(previous.updated, process.env.STORIES_SCHEDULE, Date.now())) {
+    console.log(`These stories came out at ${previous.updated}. Nothing to do.`);
+    return;
+  }
   const briefing = await collectBriefing();
   console.log(`Briefing for ${briefing.day}: ${briefing.sources.map((s) => s.id).join(", ")}${briefing.missing.length ? `; missing ${briefing.missing.join("; ")}` : ""}.`);
   const stories = await writeStories(briefing);
@@ -80,7 +88,6 @@ async function main() {
       ...(events.length > 0 && { events }),
     });
   }
-  const file = process.env.STORIES_FILE || join(outDir, "stories.json");
   const folder = process.env.STORIES_PICTURES || join(dirname(file), "pictures");
   mkdirSync(folder, { recursive: true });
   const { stories: published, offices } = await withPictures(written, briefing, tools(folder));
@@ -89,7 +96,6 @@ async function main() {
   writeFileSync(join(outDir, `${date}.md`), toMarkdown(briefing, published, rejected));
   console.log(`${published.length} stories written, ${published.filter((s) => s.pictures).length} with pictures, ${rejected.length} rejected; ${offices.length} from Weather Service offices.`);
 
-  const previous: StoriesFile = existsSync(file) ? (JSON.parse(readFileSync(file, "utf8")) as StoriesFile) : { updated: "", stories: [] };
   const merged = mergeStories(previous, published, offices);
   mkdirSync(dirname(file), { recursive: true });
   writeFileSync(file, `${JSON.stringify(merged, null, 1)}\n`);
