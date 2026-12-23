@@ -170,7 +170,7 @@ export function SelectionDetail({
   const common = { now, timeZone, hideTitle, onClose, className };
   switch (a.kind) {
     case "alert":
-      return <AlertDetail alert={a.alert} {...common} reports={d.alerts.reportsFor(a.alert)} tracked={hasTrackedTime(a.alert, opening.tracks, opening.lead, loc, now)} />;
+      return <AlertDetail alert={a.alert} {...common} timeZone={d.warningZone} reports={d.alerts.reportsFor(a.alert)} tracked={hasTrackedTime(a.alert, opening.tracks, opening.lead, loc, now)} />;
     case "post":
       return (
         <>

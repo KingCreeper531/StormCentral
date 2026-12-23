@@ -1,0 +1,57 @@
+/**
+ * A place's time zone before its forecast, which names it, has loaded: from
+ * the times of the NWS alerts for it ("2026-12-22T19:21:00-06:00").
+ */
+import type { WeatherAlert } from "./api/types";
+import type { LatLon } from "./geo";
+
+/** Where the NWS warns, except the two below. */
+const ZONES = ["America/New_York", "America/Chicago", "America/Denver", "America/Los_Angeles", "America/Anchorage", "Pacific/Honolulu", "Pacific/Guam", "Pacific/Pago_Pago"];
+
+/** In summer Arizona's clock reads like California's, and Puerto Rico's like New York's: the zone to try first there. */
+const first = ({ lat, lon }: LatLon) => (lat < 20 && lon > -70 ? "America/Puerto_Rico" : lat < 37 && lon > -114.8 && lon < -109 ? "America/Phoenix" : null);
+
+const clocks = new Map<string, Intl.DateTimeFormat>();
+/** What a clock in the zone reads: "19:21". */
+function reads(zone: string, at: number): string {
+  let f = clocks.get(zone);
+  if (!f) clocks.set(zone, (f = new Intl.DateTimeFormat("en-GB", { timeZone: zone, hour: "2-digit", minute: "2-digit" })));
+  return f.format(at);
+}
+
+const LOCAL = /T(\d{2}:\d{2}):\d{2}(?:\.\d+)?[+-]\d{2}:\d{2}$/;
+
+type Sent = Pick<WeatherAlert, "sent" | "source">;
+
+/** When an alert was sent, and what its office's clock read; null for other agencies' times and the hazard map's, in UTC. */
+function written(a: Sent) {
+  const clock = LOCAL.exec(a.sent)?.[1];
+  const at = Date.parse(a.sent);
+  return !clock || Number.isNaN(at) || (a.source && a.source !== "nws") ? null : { at, clock };
+}
+
+/**
+ * The zone the alerts for a place were written in, or undefined when none says. It is the issuing office's: a few
+ * offices also warn for counties an hour away, so this only stands in until the forecast is there.
+ *
+ * In the hour before a zone puts its clocks back, the one to the east has done so already and reads the same. An
+ * alert sent then doesn't say which of the two it is, and later times would come out an hour off.
+ */
+export function zoneOfAlerts(alerts: readonly Sent[], place: LatLon): string | undefined {
+  for (const a of alerts) {
+    const w = written(a);
+    if (!w) continue;
+    const here = first(place);
+    if (here && reads(here, w.at) === w.clock) return here;
+    const [zone, another] = ZONES.filter((z) => reads(z, w.at) === w.clock);
+    if (zone && !another) return zone;
+  }
+  return undefined;
+}
+
+/** Whether any of these alerts was written by a clock that reads differently from the zone's. */
+export const writtenElsewhere = (alerts: readonly Sent[], zone: string) =>
+  alerts.some((a) => {
+    const w = written(a);
+    return !!w && reads(zone, w.at) !== w.clock;
+  });

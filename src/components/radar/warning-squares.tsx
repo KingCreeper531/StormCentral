@@ -5,6 +5,7 @@ import { startsAt, whenText } from "@/lib/alert-when";
 import { tagLabel } from "@/lib/alerts";
 import type { WeatherAlert } from "@/lib/api/types";
 import type { AlertReports } from "@/lib/alert-reports";
+import type { PlaceZone } from "@/lib/clock";
 import type { Translator } from "@/lib/i18n/core";
 import { eventName } from "@/lib/i18n/nws-events";
 import { useT } from "@/lib/i18n/use-t";
@@ -49,7 +50,7 @@ export function WarningSquares({
   selectedId: string | null;
   onSelect: (a: WeatherAlert) => void;
   now: number;
-  timeZone: string | undefined;
+  timeZone: PlaceZone;
   emptyTitle: string;
 }) {
   const fmt = useFormat();
