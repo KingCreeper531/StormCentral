@@ -20,6 +20,8 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createLog } from "./log.mjs";
+import { isOutside, openOutsidePage } from "./outside.mjs";
+import { parseOutsideRequest } from "./outside-url.mjs";
 import { startLocalServer } from "./server.mjs";
 import { openSettings, parseSettingsPatch, publicSettings } from "./settings.mjs";
 import { appIcon, createTray, parseTrayStatus } from "./tray.mjs";
@@ -49,6 +51,7 @@ const IPC = {
   setSettings: "stormcentral:set-settings",
   checkUpdates: "stormcentral:check-updates",
   installUpdate: "stormcentral:install-update",
+  openOutsidePage: "stormcentral:open-outside-page",
 };
 
 const log = createLog(path.join(app.getPath("logs"), "main.log"));
@@ -67,7 +70,7 @@ let appUrl = "";
 let started = false;
 /** macOS: a stormcentral:// link launched the app, so it starts with a window even at login. */
 let openedFromLink = false;
-/** Professional-mode panels popped out of the workspace onto other monitors. */
+/** Professional-mode panels popped out of the workspace onto other monitors, and the window with an outside page (outside.mjs). */
 const popouts = new Set();
 
 /** @param {unknown} value */
@@ -321,6 +324,17 @@ function registerIpc() {
     if (!fromApp(event)) throw new Error("Not allowed");
     return installUpdateFromPage();
   });
+  ipcMain.handle(IPC.openOutsidePage, (event, payload) => {
+    if (!fromApp(event)) throw new Error("Not allowed");
+    const request = parseOutsideRequest(payload);
+    if (!request) return false;
+    const win = openOutsidePage(request, { home: mainWindow, log });
+    if (!popouts.has(win)) {
+      popouts.add(win);
+      win.on("closed", () => popouts.delete(win));
+    }
+    return true;
+  });
 }
 
 function hardenSessions() {
@@ -364,6 +378,8 @@ function popoutPlacement(key) {
 }
 
 app.on("web-contents-created", (_e, contents) => {
+  // Another site's page, and the bar above it: outside.mjs says where those may go.
+  if (isOutside(contents)) return;
   // Links to other sites open in the default browser; the window only ever shows the app.
   contents.setWindowOpenHandler(({ url }) => {
     const key = popoutKey(url);
@@ -573,7 +589,8 @@ if (process.platform === "win32" && !process.windowsStore) app.setAppUserModelId
 if (app.isPackaged) app.setAsDefaultProtocolClient("stormcentral");
 // Let Chromium fall back to software WebGL when the GPU is missing or blocklisted
 // (VMs, remote desktop), so the radar map still renders. Chrome gates this for the
-// open web; it's fine here because the window only ever shows the app's own UI.
+// open web; it's fine here because the app's windows only show its own UI, and the
+// one for outside pages has no WebGL (outside.mjs).
 app.commandLine.appendSwitch("enable-unsafe-swiftshader");
 
 if (!app.requestSingleInstanceLock()) {

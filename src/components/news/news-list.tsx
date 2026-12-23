@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpen, ExternalLink, Newspaper } from "lucide-react";
+import { ExternalLink, Newspaper } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useNews } from "@/hooks/queries";
@@ -11,6 +11,7 @@ import { timeAgo } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { EmptyState, ErrorNote, Skeleton } from "@/components/ui/misc";
 import { Sections } from "../ui/section";
+import { NewsThumb } from "./news-picture";
 
 const TOPICS: { id: NewsTopic | "all"; label: string }[] = [
   { id: "all", label: "All" },
@@ -25,7 +26,10 @@ const TOPICS: { id: NewsTopic | "all"; label: string }[] = [
 ];
 export const TOPIC_LABEL = Object.fromEntries(TOPICS.map((x) => [x.id, x.label])) as Record<NewsTopic, string>;
 
-/** The newest weather stories, filterable by topic. Each opens on its publisher's site. */
+/** A story's page on Storm Central. */
+export const newsHref = (item: { id: string }) => `/news/read?id=${encodeURIComponent(item.id)}`;
+
+/** The newest weather stories, filterable by topic. Each opens on its own page here (news-reader.tsx). */
 export function NewsList() {
   const t = useT();
   const news = useNews();
@@ -85,7 +89,7 @@ export function NewsList() {
 
         {news.data && (
           <p className="note mt-2 border-t border-line pt-4">
-            {t("Storm Central's own stories, written from official weather data, and news from NOAA, NASA Earth Observatory, Yale Climate Connections and outlets found by Google News.")}
+            {t("Storm Central's own stories, written from official weather data, news and forecasts from the National Weather Service, NOAA and NASA, and headlines from Yale Climate Connections and outlets found by Google News.")}
             {news.data.unavailable.length > 0 && ` ${t("Not available right now: {sources}.", { sources: news.data.unavailable.join(", ") })}`}
           </p>
         )}
@@ -97,49 +101,39 @@ export function NewsList() {
 function NewsCard({ item, now }: { item: NewsItem; now: number }) {
   const t = useT();
   const when = Date.parse(item.published);
-  // Public-domain stories (NOAA, NASA) are read here; the rest open on their publisher's site.
-  const readHere = !!item.body?.length;
-  const className = "group block rounded-[var(--radius-control)] py-4";
-  const content = (
-    <>
-      <p className="note flex items-center gap-2.5">
-        <span className="truncate font-semibold">{item.publisher}</span>
-        <time dateTime={item.published} className="shrink-0 tabular">
-          {timeAgo(when, now, t)}
-        </time>
-        {readHere ? (
-          <span className="ml-auto inline-flex shrink-0 items-center gap-1 text-accent">
-            <BookOpen className="size-3.5" aria-hidden /> {t("Read here")}
-          </span>
-        ) : (
-          <ExternalLink className="ml-auto size-3.5 shrink-0 opacity-60 group-hover:opacity-100" aria-hidden />
-        )}
-      </p>
-      <h2 className="mt-1 text-base leading-[1.375rem] font-[650] tracking-[-0.01em] text-ink group-hover:underline sm:text-[1.0625rem]">{item.title}</h2>
-      {item.summary && <p className="mt-1.5 line-clamp-2 text-[0.90625rem] leading-[1.3125rem] text-ink-2">{item.summary}</p>}
-      {item.topics.some((x) => TOPIC_LABEL[x]) && (
-        <p className="mt-2 flex flex-wrap gap-1">
-          {item.topics.filter((x) => TOPIC_LABEL[x]).slice(0, 3).map((x) => (
-            <span key={x} className="rounded-full bg-surface-3 px-2 py-0.5 text-[0.78125rem] font-medium text-ink">
-              {t(TOPIC_LABEL[x])}
-            </span>
-          ))}
-        </p>
-      )}
-    </>
-  );
+  // Every story has its page here. An outlet's text belongs to it, so its page leads on to the outlet.
+  const elsewhere = !item.body?.length;
+  const picture = item.picture;
+  const topics = item.topics.filter((x) => TOPIC_LABEL[x]).slice(0, 3);
   return (
     <li>
-      {readHere ? (
-        <Link href={`/news/read?id=${encodeURIComponent(item.id)}`} className={className}>
-          {content}
-        </Link>
-      ) : (
-        <a href={item.url} target="_blank" rel="noopener noreferrer" className={className}>
-          {content}
-          <span className="sr-only">{t("(opens in a new tab)")}</span>
-        </a>
-      )}
+      <Link href={newsHref(item)} className="group flex items-start gap-4 rounded-[var(--radius-control)] py-4">
+        <div className="min-w-0 flex-1">
+          <p className="note flex items-center gap-2.5">
+            <span className="truncate font-semibold">{item.publisher}</span>
+            <time dateTime={item.published} className="shrink-0 tabular">
+              {timeAgo(when, now, t)}
+            </time>
+            {elsewhere && (
+              <span className="ml-auto inline-flex shrink-0 items-center gap-1">
+                <ExternalLink className="size-3.5" aria-hidden /> {t("On their site")}
+              </span>
+            )}
+          </p>
+          <h2 className="mt-1 text-base leading-[1.375rem] font-[650] tracking-[-0.01em] text-ink group-hover:underline sm:text-[1.0625rem]">{item.title}</h2>
+          {item.summary && <p className="mt-1.5 line-clamp-2 text-[0.90625rem] leading-[1.3125rem] text-ink-2">{item.summary}</p>}
+          {topics.length > 0 && (
+            <p className="mt-2 flex flex-wrap gap-1">
+              {topics.map((x) => (
+                <span key={x} className="rounded-full bg-surface-3 px-2 py-0.5 text-[0.78125rem] font-medium text-ink">
+                  {t(TOPIC_LABEL[x])}
+                </span>
+              ))}
+            </p>
+          )}
+        </div>
+        {picture?.small && <NewsThumb picture={{ ...picture, small: picture.small }} className="mt-1 aspect-[3/2] w-24 sm:w-36" />}
+      </Link>
     </li>
   );
 }
