@@ -10,14 +10,16 @@
  * above and below. The grid's outer nodes are kept empty so every shell
  * closes, at the box's walls too.
  *
- * Pure; runs in isosurface.worker.ts.
+ * The math is in Stormy (../stormy/kernels/surfaces.stormy). Pure; runs in
+ * isosurface.worker.ts.
  */
 import type { LatLon } from "../geo";
-import { azimuthIndex, slantRange, type Sweep } from "./nexrad/sweep";
+import { surfaces } from "../stormy/kernels/surfaces";
+import type { Held } from "../stormy/runtime";
+import { azimuthIndex, type Sweep } from "./nexrad/sweep";
 import { scaleColor, type ValueScale } from "./scales";
-import { BEAM_DEG, beamPosition, focusFromRadar, MAX_FILL_KM } from "./volume3d";
+import { focusFromRadar } from "./volume3d";
 
-const DEG = Math.PI / 180;
 export const MS_TO_KT = 1.943844;
 
 /** A regular grid of values; node (i, j, k) is at x0 + i·step, y0 + j·step, z0 + k·dz. */
@@ -65,109 +67,86 @@ export interface GridOptions extends SurfaceBox {
   smooth?: boolean;
 }
 
-/** The volume (sweeps lowest tilt first, as decoded) on a grid around the spot. */
-export function resample(sweeps: readonly Sweep[], o: GridOptions): Grid {
-  const nx = Math.round((2 * o.half) / o.step) + 1;
-  const ny = nx;
+type Job = Parameters<Parameters<typeof surfaces.run>[0]>[0];
+
+/** The grid's size and place, before anything is in it. */
+function emptyGrid(sweeps: readonly Sweep[], o: GridOptions): Omit<Grid, "values"> {
+  const n = Math.round((2 * o.half) / o.step) + 1;
   const z0 = (sweeps[0]?.heightM ?? 0) / 1000;
-  const nz = Math.max(3, Math.floor((o.top - z0) / o.dz) + 1);
-  const values = new Float32Array(nx * ny * nz).fill(o.missing);
-  const grid: Grid = { nx, ny, nz, x0: -o.half, y0: -o.half, z0, step: o.step, dz: o.dz, values };
-  if (!sweeps.length) return grid;
-  const luts = sweeps.map(azimuthIndex);
-  const from = sweeps.map((s) => focusFromRadar(s, o.focus));
-  // Per column: each tilt's height there, its value and half its beam's depth.
-  const n = sweeps.length;
-  const h = new Float64Array(n);
-  const v = new Float64Array(n);
-  const hw = new Float64Array(n);
-  for (let j = 0; j < ny; j++) {
-    const y = -o.half + j * o.step;
-    for (let i = 0; i < nx; i++) {
-      const x = -o.half + i * o.step;
-      let m = 0;
-      for (let k = 0; k < n; k++) {
-        const s = sweeps[k]!;
-        const rx = x + from[k]!.x;
-        const ry = y + from[k]!.y;
-        const slant = slantRange(Math.hypot(rx, ry), s.elevation);
-        if (!Number.isFinite(slant)) continue;
-        let val = o.missing;
-        const gate = Math.round((slant - s.firstGateKm) / s.gateKm);
-        if (gate >= 0 && gate < s.nGates) {
-          const az = ((Math.atan2(rx, ry) / DEG) + 360) % 360;
-          const r = luts[k]![Math.floor(az * 10) % 3600]!;
-          if (r >= 0) {
-            const raw = s.table[s.data[r * s.nGates + gate]!]!;
-            if (!Number.isNaN(raw)) val = o.clamp && raw < o.missing ? o.missing : raw;
-          }
-        }
-        h[m] = beamPosition(slant, s.elevation).height + s.heightM / 1000;
-        v[m] = val;
-        hw[m] = Math.max((slant * BEAM_DEG * DEG) / 2, o.dz * 0.6);
-        m++;
-      }
-      if (!m) continue;
-      let k = 0;
-      for (let kz = 0; kz < nz; kz++) {
-        const z = z0 + kz * o.dz;
-        while (k < m - 1 && h[k + 1]! <= z) k++;
-        let val = o.missing;
-        if (z < h[0]!) {
-          if (z >= h[0]! - hw[0]!) val = v[0]!;
-        } else if (k === m - 1) {
-          if (z <= h[k]! + hw[k]!) val = v[k]!;
-        } else {
-          const gap = h[k + 1]! - h[k]!;
-          if (gap <= MAX_FILL_KM) val = v[k]! + ((v[k + 1]! - v[k]!) * (z - h[k]!)) / gap;
-          else if (z <= h[k]! + hw[k]!) val = v[k]!;
-          else if (z >= h[k + 1]! - hw[k + 1]!) val = v[k + 1]!;
-        }
-        values[(kz * ny + j) * nx + i] = val;
-      }
-    }
-  }
-  if (o.smooth) smoothAcross(grid);
-  // Empty outer nodes: the shells close at the box's walls, floor and top.
-  for (let kz = 0; kz < nz; kz++)
-    for (let j = 0; j < ny; j++)
-      for (let i = 0; i < nx; i++) if (kz === 0 || kz === nz - 1 || j === 0 || j === ny - 1 || i === 0 || i === nx - 1) values[(kz * ny + j) * nx + i] = o.missing;
-  return grid;
+  return { nx: n, ny: n, nz: Math.max(3, Math.floor((o.top - z0) / o.dz) + 1), x0: -o.half, y0: -o.half, z0, step: o.step, dz: o.dz };
 }
 
-/** 1-2-1 along x, then along y, on every level. */
-function smoothAcross(g: Grid) {
-  const { nx, ny, nz, values } = g;
-  const row = new Float32Array(Math.max(nx, ny));
-  for (let kz = 0; kz < nz; kz++) {
-    const lv = kz * nx * ny;
-    for (let j = 0; j < ny; j++) {
-      const at = lv + j * nx;
-      for (let i = 0; i < nx; i++) row[i] = values[at + i]!;
-      for (let i = 1; i < nx - 1; i++) values[at + i] = (row[i - 1]! + 2 * row[i]! + row[i + 1]!) / 4;
-    }
-    for (let i = 0; i < nx; i++) {
-      for (let j = 0; j < ny; j++) row[j] = values[lv + j * nx + i]!;
-      for (let j = 1; j < ny - 1; j++) values[lv + j * nx + i] = (row[j - 1]! + 2 * row[j]! + row[j + 1]!) / 4;
-    }
+/** The arrays the tilts of a volume go through on their way to the grid; velocity's use the same ones after reflectivity's. */
+interface Columns {
+  /** Where the box's middle is from the radar (km): what the next ones were made for. */
+  east: number;
+  north: number;
+  around: Held<Float64Array>;
+  bend: Held<Float64Array>;
+  flat: Held<Float64Array>;
+  bin: Held<Int32Array>;
+  /** The tenths of a degree with a column in them. */
+  bins: number[];
+  value: Held<Float32Array>;
+}
+
+function columnsOf(stormy: Job, { nx, ny }: Omit<Grid, "values">, tilts: number): Columns {
+  const f64 = () => stormy.hold(new Float64Array(nx * ny));
+  return { east: NaN, north: NaN, around: f64(), bend: f64(), flat: f64(), bin: stormy.hold(new Int32Array(nx * ny)), bins: [], value: stormy.hold(new Float32Array(nx * ny * tilts)) };
+}
+
+/** The volume's tilts on the grid, inside a Stormy job (kernels/surfaces.stormy). `values` is held, with nothing in it. */
+function fillGrid(stormy: Job, sweeps: readonly Sweep[], o: GridOptions, g: Omit<Grid, "values">, values: Held<Float32Array>, c: Columns) {
+  if (!sweeps.length) return;
+  const lowest = stormy.hold(new Int32Array(g.nx * g.ny).fill(-1));
+  const highest = stormy.hold(new Int32Array(g.nx * g.ny).fill(-1));
+  let everywhere = true;
+  // One radar for all of a volume's tilts.
+  const { x: east, y: north } = focusFromRadar(sweeps[0]!, o.focus);
+  if (c.east !== east || c.north !== north) {
+    stormy.columns(g.nx, o.half, o.step, east, north, c.around, c.bend, c.flat, c.bin);
+    stormy.read(c.bin);
+    const seen = new Uint8Array(3600);
+    for (const b of c.bin.array) seen[b] = 1;
+    [c.east, c.north, c.bins] = [east, north, [...seen.keys()].filter((b) => seen[b])];
   }
+  sweeps.forEach((s, t) => {
+    // Only the radials that point at the box are copied over.
+    const azimuths = azimuthIndex(s);
+    let from = s.nRadials;
+    let till = 0;
+    for (const b of c.bins) {
+      const r = azimuths[b]!;
+      if (r < 0) continue;
+      if (r < from) from = r;
+      if (r >= till) till = r + 1;
+    }
+    if (from > till) from = till;
+    for (const b of c.bins) if (azimuths[b]! >= 0) azimuths[b] = azimuths[b]! - from;
+    const size = s.data.BYTES_PER_ELEMENT;
+    const bytes = new Uint8Array(s.data.buffer, s.data.byteOffset + from * s.nGates * size, (till - from) * s.nGates * size);
+    if (!stormy.tilt(bytes, size > 1, s.nGates, azimuths, s.table, s.firstGateKm, s.gateKm, s.elevation, o.missing, !!o.clamp, g.nx, t, c.around, c.bend, c.flat, c.bin, c.value, lowest, highest)) everywhere = false;
+  });
+  const elevations = Float64Array.from(sweeps, (s) => s.elevation);
+  const antennas = Float64Array.from(sweeps, (s) => s.heightM / 1000);
+  stormy.stack(g.nx, g.ny, g.nz, elevations, antennas, everywhere, c.around, c.bend, c.value, lowest, highest, g.z0, g.dz, o.missing, !!o.smooth, values);
+}
+
+/** The volume (sweeps lowest tilt first, as decoded) on a grid around the spot. */
+export function resample(sweeps: readonly Sweep[], o: GridOptions): Grid {
+  const g = emptyGrid(sweeps, o);
+  return surfaces.run((stormy) => {
+    const values = stormy.hold(new Float32Array(g.nx * g.ny * g.nz).fill(o.missing));
+    fillGrid(stormy, sweeps, o, g, values, columnsOf(stormy, g, sweeps.length));
+    stormy.read(values);
+    return { ...g, values: values.array };
+  });
 }
 
 /** The highest point (km above sea level) where the grid reaches `min`, between nodes, or null. */
 export function gridTop(g: Grid, min: number): number | null {
-  const { nx, ny, nz, values } = g;
-  let top = -Infinity;
-  for (let j = 0; j < ny; j++)
-    for (let i = 0; i < nx; i++)
-      for (let k = nz - 2; k >= 0; k--) {
-        const a = values[(k * ny + j) * nx + i]!;
-        if (a < min) continue;
-        const b = values[((k + 1) * ny + j) * nx + i]!;
-        const z = g.z0 + (k + (b < min ? (a - min) / (a - b) : 1)) * g.dz;
-        if (z > top) top = z;
-        break;
-      }
-  return Number.isFinite(top) ? top : null;
+  const top = surfaces.run((stormy) => stormy.peak(g.nx, g.ny, g.nz, g.values, min, g.z0, g.dz));
+  return Number.isNaN(top) ? null : top;
 }
 
 // ── Marching cubes ──────────────────────────────────────────────────────────
@@ -176,7 +155,7 @@ export function gridTop(g: Grid, min: number): number | null {
  * A cell's corner c sits at (c & 1, c >> 1 & 1, c >> 2 & 1). Edge e joins
  * corner EDGES[e][0] and the next one along axis EDGES[e][1].
  */
-const EDGES: [number, number][] = [];
+export const EDGES: [number, number][] = [];
 for (let c = 0; c < 8; c++) for (let axis = 0; axis < 3; axis++) if (!(c & (1 << axis))) EDGES.push([c, axis]);
 const edgeBetween = (a: number, b: number) => EDGES.findIndex(([c, axis]) => c === Math.min(a, b) && 1 << axis === (a ^ b));
 
@@ -189,7 +168,7 @@ const edgeBetween = (a: number, b: number) => EDGES.findIndex(([c, axis]) => c =
  * pairs chain into loops round the cell, and each loop is fanned into
  * triangles wound to face out, towards lower values.
  */
-const TABLE = (() => {
+export const TABLE = (() => {
   const corner = (c: number) => [c & 1, (c >> 1) & 1, (c >> 2) & 1];
   const faces: number[][] = [];
   for (let axis = 0; axis < 3; axis++)
@@ -267,26 +246,25 @@ export interface Mesh {
   top: number | null;
 }
 
-/** Grows typed arrays by doubling. */
-class Buf<T extends Float32Array | Uint32Array> {
-  n = 0;
-  a: T;
-  private make: (n: number) => T;
-  constructor(a: T, make: (n: number) => T) {
-    this.a = a;
-    this.make = make;
-  }
-  push3(x: number, y: number, z: number) {
-    if (this.n + 3 > this.a.length) {
-      const b = this.make(this.a.length * 2);
-      b.set(this.a);
-      this.a = b;
-    }
-    this.a[this.n++] = x;
-    this.a[this.n++] = y;
-    this.a[this.n++] = z;
-  }
-  done = () => this.a.slice(0, this.n) as T;
+/** What every shell on a grid needs besides its value. */
+const readyFor = (stormy: Job, g: Omit<Grid, "values">, values: Held<Float32Array>) => ({
+  g,
+  values,
+  start: stormy.hold(TABLE.start),
+  edges: stormy.hold(TABLE.edges),
+  inside: stormy.hold(new Uint8Array(g.nx * g.ny * g.nz)),
+  rows: stormy.hold(new Int32Array(g.ny * g.nz)),
+});
+
+/** A shell inside a Stormy job: counted first, so its arrays are made once and just big enough. `again`: after a lower one on the same grid. */
+function shellOf(stormy: Job, w: ReturnType<typeof readyFor>, iso: number, sign: 1 | -1, again = false): Mesh {
+  const { nx, ny, nz, x0, y0, z0, step, dz } = w.g;
+  const [vertices, triangles] = stormy.mark(nx, ny, nz, w.values, iso, sign, again, w.start, w.inside, w.rows);
+  const positions = new Float32Array(3 * vertices);
+  const normals = new Float32Array(3 * vertices);
+  const indices = new Uint32Array(3 * triangles);
+  const top = vertices ? stormy.shell(nx, ny, nz, w.values, iso, sign, x0, y0, z0, step, dz, w.start, w.edges, w.inside, w.rows, positions, normals, indices) : null;
+  return { positions, normals, indices, top };
 }
 
 /**
@@ -294,67 +272,7 @@ class Buf<T extends Float32Array | Uint32Array> {
  * (with `sign` −1, at or below −iso: inbound velocity, say).
  */
 export function marchingCubes(g: Grid, iso: number, sign: 1 | -1 = 1): Mesh {
-  const { nx, ny, nz, step, dz } = g;
-  const values = sign === 1 ? g.values : g.values.map((v) => -v);
-  const sy = nx;
-  const sz = nx * ny;
-  const offset = [0, 1, 2, 3, 4, 5, 6, 7].map((c) => (c & 1) + ((c >> 1) & 1) * sy + ((c >> 2) & 1) * sz);
-  const along = [1, sy, sz];
-  const spacing = [step, step, dz];
-  // The vertex on each crossed grid edge, so neighbouring cells share it: node × 3 + axis.
-  const vertexAt = new Int32Array(nx * ny * nz * 3).fill(-1);
-  const pos = new Buf(new Float32Array(3 * 4096), (n) => new Float32Array(n));
-  const nor = new Buf(new Float32Array(3 * 4096), (n) => new Float32Array(n));
-  const idx = new Buf(new Uint32Array(3 * 8192), (n) => new Uint32Array(n));
-  let count = 0;
-  let top = -Infinity;
-  const gradient = (node: number, out: number[], w: number) => {
-    const i = node % nx;
-    const j = Math.floor(node / nx) % ny;
-    const k = Math.floor(node / sz);
-    const d = (at: number, n: number, s: number, h: number) => {
-      const lo = at > 0 ? node - s : node;
-      const hi = at < n - 1 ? node + s : node;
-      return ((values[hi]! - values[lo]!) / ((at > 0 ? 1 : 0) + (at < n - 1 ? 1 : 0) || 1)) / h;
-    };
-    out[0]! += w * d(i, nx, 1, step);
-    out[1]! += w * d(j, ny, sy, step);
-    out[2]! += w * d(k, nz, sz, dz);
-  };
-  const vertex = (base: number, e: number): number => {
-    const [c, axis] = EDGES[e]!;
-    const node = base + offset[c]!;
-    const key = node * 3 + axis;
-    const have = vertexAt[key]!;
-    if (have >= 0) return have;
-    const other = node + along[axis]!;
-    const a = values[node]!;
-    const b = values[other]!;
-    const t = b === a ? 0.5 : Math.min(1, Math.max(0, (iso - a) / (b - a)));
-    const p = [g.x0 + (node % nx) * step, g.y0 + (Math.floor(node / nx) % ny) * step, g.z0 + Math.floor(node / sz) * dz];
-    p[axis]! += t * spacing[axis]!;
-    pos.push3(p[0]!, p[1]!, p[2]!);
-    if (p[2]! > top) top = p[2]!;
-    // Out of the shell is down the gradient.
-    const n = [0, 0, 0];
-    gradient(node, n, 1 - t);
-    gradient(other, n, t);
-    const l = Math.hypot(n[0]!, n[1]!, n[2]!) || 1;
-    nor.push3(-n[0]! / l, -n[1]! / l, -n[2]! / l);
-    vertexAt[key] = count;
-    return count++;
-  };
-  for (let k = 0; k < nz - 1; k++)
-    for (let j = 0; j < ny - 1; j++) {
-      let base = (k * ny + j) * nx;
-      for (let i = 0; i < nx - 1; i++, base++) {
-        let mask = 0;
-        for (let c = 0; c < 8; c++) if (values[base + offset[c]!]! >= iso) mask |= 1 << c;
-        if (mask === 0 || mask === 255) continue;
-        for (let t = TABLE.start[mask]!; t < TABLE.start[mask + 1]!; t += 3) idx.push3(vertex(base, TABLE.edges[t]!), vertex(base, TABLE.edges[t + 1]!), vertex(base, TABLE.edges[t + 2]!));
-      }
-    }
-  return { positions: pos.done(), normals: nor.done(), indices: idx.done(), top: count ? top : null };
+  return surfaces.run((stormy) => shellOf(stormy, readyFor(stormy, g, stormy.hold(g.values)), iso, sign));
 }
 
 // ── Colours ─────────────────────────────────────────────────────────────────
@@ -398,16 +316,34 @@ export interface SurfaceSet {
 export function buildSurfaces(ref: readonly Sweep[], vel: readonly Sweep[] | null, req: SurfaceRequest): SurfaceSet {
   const t0 = performance.now();
   const box = surfaceBox(req.radiusKm);
-  const grid = resample(ref, { ...box, focus: req.focus, missing: 0, clamp: true, smooth: true });
-  const meshes = req.levels.map((dbz) => marchingCubes(grid, dbz));
-  let v: SurfaceSet["vel"] = null;
-  if (vel && req.velocityMs != null) {
-    // The decoded table is in knots.
-    const kt = req.velocityMs * MS_TO_KT;
-    const g = resample(vel, { ...box, focus: req.focus, missing: 0, smooth: true });
-    v = { inbound: marchingCubes(g, kt, -1), outbound: marchingCubes(g, kt) };
-  }
-  return { box, levels: [...req.levels], ref: meshes, vel: v, top50: gridTop(grid, 50), ms: performance.now() - t0 };
+  const forRef: GridOptions = { ...box, focus: req.focus, missing: 0, clamp: true, smooth: true };
+  const forVel: GridOptions = { ...box, focus: req.focus, missing: 0, smooth: true };
+  const made = surfaces.run((stormy) => {
+    const grid = (sweeps: readonly Sweep[], o: GridOptions, c: Columns) => {
+      const g = emptyGrid(sweeps, o);
+      const values = stormy.hold(new Float32Array(g.nx * g.ny * g.nz));
+      fillGrid(stormy, sweeps, o, g, values, c);
+      return readyFor(stormy, g, values);
+    };
+    const winds = vel && req.velocityMs != null ? vel : null;
+    const columns = columnsOf(stormy, emptyGrid(ref, forRef), Math.max(ref.length, winds?.length ?? 0));
+    const echo = grid(ref, forRef, columns);
+    const { nx, ny, nz, z0, dz } = echo.g;
+    const top = stormy.peak(nx, ny, nz, echo.values, 50, z0, dz);
+    const meshes: Mesh[] = [];
+    // From the lowest up, so that each one only looks where the one before had echo.
+    const order = req.levels.map((_, i) => i).sort((a, b) => req.levels[a]! - req.levels[b]!);
+    order.forEach((i, n) => (meshes[i] = shellOf(stormy, echo, req.levels[i]!, 1, n > 0)));
+    let v: SurfaceSet["vel"] = null;
+    if (winds) {
+      // The decoded table is in knots.
+      const kt = req.velocityMs! * MS_TO_KT;
+      const wind = grid(winds, forVel, columns);
+      v = { inbound: shellOf(stormy, wind, kt, -1), outbound: shellOf(stormy, wind, kt, 1) };
+    }
+    return { ref: meshes, vel: v, top50: Number.isNaN(top) ? null : top };
+  });
+  return { box, levels: [...req.levels], ...made, ms: performance.now() - t0 };
 }
 
 /** The meshes' buffers, to hand over from the worker without copying. */
