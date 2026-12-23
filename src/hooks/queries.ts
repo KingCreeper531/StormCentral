@@ -5,7 +5,7 @@
  * doesn't bust the cache; refetch intervals come from the mode registry so
  * the active mode polls its feeds hard while everything else idles.
  */
-import { keepPreviousData, useInfiniteQuery, useQueries, useQuery, type QueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery, useQueries, useQuery, type QueryClient, type QueryFunctionContext } from "@tanstack/react-query";
 import { getJson, HttpError } from "@/lib/api/http";
 import { COMMUNITY_ENABLED, IS_STATIC_BUNDLE } from "@/lib/platform";
 import { fetchAirGrid, fetchAirQuality, fetchRecentPrecip, type GridVariable } from "@/lib/api/open-meteo";
@@ -38,7 +38,7 @@ import { worstCategory, type FloodGaugesResponse } from "@/lib/feeds/flood-gauge
 import type { ForecasterNotesResponse } from "@/lib/feeds/forecaster-notes";
 import type { WildfiresResponse } from "@/lib/feeds/wildfires";
 import type { HazardsResponse } from "@/lib/feeds/hazards";
-import { keepFailedSources } from "@/lib/alerts";
+import { joinHazards, keepFailedSources } from "@/lib/alerts";
 import type { AlertTextResponse } from "@/lib/feeds/alerts";
 import type { NewsResponse } from "@/lib/feeds/news";
 import type { StormHistory } from "@/lib/feeds/storm-history";
@@ -207,27 +207,38 @@ export function useNationalAlerts(force = false) {
   });
 }
 
+const US_HAZARDS = ["nws", "spc", "wpc"] as const;
+const ALL_HAZARDS = [...US_HAZARDS, "eccc", "dwd"] as const;
+/** The app on a phone loads the map itself, on battery and maybe a slow connection: it asks less often. */
+const HAZARDS_MS = IS_STATIC_BUNDLE ? 5 * 60_000 : 2 * 60_000;
+/** The server keeps the US map ready (feeds/held-shapes.ts) and only sends it again when something changed. */
+const US_MAP_MS = IS_STATIC_BUNDLE ? HAZARDS_MS : 60_000;
+
 /**
  * Every hazard polygon (watches, advisories, statements, marine, SPC/WPC
- * discussions, other countries' warnings) for the radar maps. Polls gently:
+ * discussions, other countries' warnings) for the radar maps. Each source is
+ * asked for on its own and drawn as it arrives (joinHazards). Polls gently:
  * these products change far less often than storm-based warnings.
  */
 export function useHazards(enabled: boolean) {
   const hydrated = useAppStore((s) => s.hydrated);
   const intl = useAppStore((s) => s.radar.intlAlerts);
-  const sources = intl ? "nws,spc,wpc,eccc,dwd" : "nws,spc,wpc";
-  return useQuery({
-    queryKey: ["hazards", sources] as const,
-    queryFn: async ({ signal, client, queryKey }) => {
-      const next = await getJson<HazardsResponse>(`/api/hazards?sources=${sources}`, { signal, timeoutMs: 40_000 });
-      const last = client.getQueryState<HazardsResponse>(queryKey);
-      return keepFailedSources(next, last?.data, last?.dataUpdatedAt ?? 0);
-    },
-    enabled: hydrated && enabled,
-    // On the phone app the feed runs on the device (a couple of MB per refresh): poll less.
-    refetchInterval: IS_STATIC_BUNDLE ? 5 * 60_000 : 2 * 60_000,
-    staleTime: 90_000,
-    placeholderData: keepPreviousData,
+  return useQueries({
+    queries: (intl ? ALL_HAZARDS : US_HAZARDS).map((source) => ({
+      queryKey: ["hazards", source] as const,
+      queryFn: async ({ signal, client, queryKey }: QueryFunctionContext) => {
+        // A slow phone may need most of a minute for the US map.
+        const next = await getJson<HazardsResponse>(`/api/hazards?sources=${source}`, { signal, timeoutMs: source === "nws" ? 60_000 : 40_000 });
+        const last = client.getQueryState<HazardsResponse>(queryKey);
+        return keepFailedSources(next, last?.data, last?.dataUpdatedAt ?? 0);
+      },
+      enabled: hydrated && enabled,
+      // The US map isn't whole yet, or old: soon again.
+      refetchInterval: ({ state: { data } }: { state: { data?: HazardsResponse } }) =>
+        data?.failed.includes("nws") || data?.asOf ? 10_000 : source === "nws" ? US_MAP_MS : HAZARDS_MS,
+      staleTime: source === "nws" ? 45_000 : 90_000,
+    })),
+    combine: joinHazards,
   });
 }
 

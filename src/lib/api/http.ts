@@ -64,7 +64,7 @@ export async function getJson<T>(url: string, { timeoutMs = 15_000, signal, ...i
   // On the web, a few heavy or per-location feeds run in the browser (see feeds/browser.ts), with the server as fallback.
   if (process.env.NEXT_PUBLIC_BUILD_TARGET !== "mobile" && typeof window !== "undefined" && BROWSER_FEED.test(url)) {
     const { browserFeed } = await import("../feeds/browser");
-    return browserFeed<T>(url, (u) => fetchJson<T>(u, init, withTimeout(signal, timeoutMs)), withTimeout(signal, timeoutMs));
+    return browserFeed<T>(url, (u, begun) => fetchJson<T>(u, init, withTimeout(signal, timeoutMs), begun), withTimeout(signal, timeoutMs));
   }
   return fetchJson<T>(url, init, withTimeout(signal, timeoutMs));
 }
@@ -72,8 +72,10 @@ export async function getJson<T>(url: string, { timeoutMs = 15_000, signal, ...i
 /** The /api feeds the web app runs in the browser (feeds/browser.ts lists the same ones). */
 export const BROWSER_FEED = /^\/api\/(alerts|hazards|forecaster-notes|storm-history)\/?(\?|$)/;
 
-async function fetchJson<T>(url: string, init: RequestInit, signal: AbortSignal): Promise<T> {
+/** `begun` is called once the answer begins to arrive. */
+async function fetchJson<T>(url: string, init: RequestInit, signal: AbortSignal, begun?: () => void): Promise<T> {
   const res = await fetch(url, { ...init, signal });
+  begun?.();
   if (!res.ok) {
     let detail = "";
     try {

@@ -7,8 +7,7 @@
  * pixel is matched to the nearest point on the colour scale that drew it
  * (lib/pro/scales.ts), interpolating between stops. Tiles are resampled when
  * rendered, so values are shown as approximate (≈). Exact gate values need
- * the Level-II/III files themselves (see the README's Professional-mode
- * notes).
+ * the Level-II/III files themselves (ARCHITECTURE.md, section 9).
  */
 import type { LegendStop } from "../radar/products";
 

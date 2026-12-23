@@ -26,15 +26,15 @@ npm run dev                  # http://localhost:3000
 | `npm run desktop:dist:mac` | Mac app (.dmg; on a Mac). Universal with `STORMCENTRAL_URL` set, as releases are; without it, for this Mac's chip with the local server |
 | `npm run android:build` | Android app (static export + Capacitor) |
 
-Without a database setting, accounts and spotter reports use a local SQLite file in `data/`. On Vercel, connect a Turso database.
+Without a database setting, accounts and spotter reports use a local SQLite file in `data/`. A host without a writable disk needs `DATABASE_URL` to point at a libSQL (Turso) database.
 
+- Documents and comments here are for people who use or change the code. Notes about running the project's own site, channel, servers or store listings don't belong in this repository.
 - How it fits together: [ARCHITECTURE.md](ARCHITECTURE.md). Design system: [docs/DESIGN.md](docs/DESIGN.md).
 - YouTube Shorts and Radar School: [shorts/README.md](shorts/README.md).
 - Weather stories (Claude Haiku writes the day's news from official data): [stories/README.md](stories/README.md).
 - The landing page at stormcentralwx.com: [website/README.md](website/README.md).
 - Pro data server: [pro-server/README.md](pro-server/README.md).
-- Daily health check, nightly database backups and the weather stories run: [docs/OPERATIONS.md](docs/OPERATIONS.md).
-- Your own server (Pro data server, 24/7 YouTube live stream, local AI) in one command: [vps/README.md](vps/README.md).
+- A server that runs the web app, the Pro data server, the live stream and local AI: [vps/setup.sh](vps/setup.sh) (what it does is at the top of the script).
 
 ## Repository layout
 
@@ -49,11 +49,11 @@ Without a database setting, accounts and spotter reports use a local SQLite file
 | `stories/` | The twice-daily weather stories |
 | `stream/` | The 24/7 YouTube live stream |
 | `pro-server/` | The optional Pro data server (GOES and MRMS grids) |
-| `vps/` | One-command setup for your own server |
+| `vps/` | One-command setup for a self-hosted server |
 | `scripts/` | Build, vendoring and maintenance scripts |
 | `examples/addons/` | Example themes and plugins (see Themes and plugins below) |
-| `docs/` | The design system and operations |
-| `branding/`, `store-assets/` | Channel art and app store listings |
+| `docs/` | The design system |
+| `branding/`, `store-assets/` | Channel art and app store pictures |
 
 ## Themes and plugins
 

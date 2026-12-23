@@ -40,6 +40,24 @@ export function noaaLayerFor(site: string | null, product: string): NoaaLayer | 
   return null;
 }
 
+/**
+ * The server also sends 8-bit pictures: 60% smaller, just as quick to make,
+ * with the same see-through parts. They hold 256 colours, and in a picture
+ * with see-through parts GeoServer leaves one colour out and uses the nearest
+ * it kept. What that does to each layer (measured pixel by pixel):
+ *  - reflectivity is drawn in half dBZ steps, so it always fits. The colour
+ *    left out is 26 dBZ's green, which moves by half a dBZ; a picture without
+ *    that green loses a weak echo's colour instead, off by a dBZ at most;
+ *  - velocity can lose a strong wind's colour (69 kt read as 65 in one
+ *    picture), and composite reflectivity and echo tops have 300 to 500
+ *    colours. Those stay in full colour, so the value under the pointer stays right.
+ */
+const SMALL = "image/png8";
+const FULL = "image/png";
+const FITS_SMALL = /^conus_bref_qcd$|_sr_bref$/;
+/** Set once noaaTilesUsable has seen the server send one. */
+let smallWorks = false;
+
 /** WMS GetMap template for MapLibre; `{bbox-epsg-3857}` is filled per tile. */
 export function noaaTileUrl(l: Pick<NoaaLayer, "workspace" | "layer">, time: string): string {
   const q = [
@@ -48,7 +66,7 @@ export function noaaTileUrl(l: Pick<NoaaLayer, "workspace" | "layer">, time: str
     "request=GetMap",
     `layers=${l.layer}`,
     "styles=",
-    "format=image/png",
+    `format=${smallWorks && FITS_SMALL.test(l.layer) ? SMALL : FULL}`,
     "transparent=true",
     "crs=EPSG:3857",
     `width=${NOAA_TILE}`,
@@ -118,25 +136,35 @@ export function noaaFrames(l: NoaaLayer, times: readonly string[], count: number
   }));
 }
 
+/** One tiny picture in a format. The server answers a format it doesn't have with an error page, not an error status. */
+async function tryFormat(format: string): Promise<"picture" | "refused" | "unreachable"> {
+  try {
+    const url = noaaTileUrl({ workspace: "conus", layer: "conus_bref_qcd" }, "current")
+      .replace("time=current", "")
+      .replace(/format=[^&]*/, `format=${format}`)
+      .replace(`width=${NOAA_TILE}`, "width=8")
+      .replace(`height=${NOAA_TILE}`, "height=8")
+      .replace("{bbox-epsg-3857}", "-10900000,4100000,-10800000,4200000");
+    const res = await fetch(url, { mode: "cors", credentials: "omit", signal: AbortSignal.timeout(8000) });
+    return res.ok && (res.headers.get("content-type") ?? "").startsWith("image/") ? "picture" : "refused";
+  } catch {
+    return "unreachable";
+  }
+}
+
 /**
  * Browser only: whether this device can load NOAA's tiles (MapLibre fetches
- * tiles, so the server must allow cross-origin requests). Checked once per
- * session with one tiny GetMap; IEM tiles are used when it fails.
+ * tiles, so the server must allow cross-origin requests), and whether it can
+ * have them in the smaller format. Checked once per session with one tiny
+ * GetMap (two if the server refuses the small format); IEM tiles are used when
+ * it fails. No NOAA tile is asked for before this has answered.
  */
 let usable: Promise<boolean> | null = null;
 export function noaaTilesUsable(): Promise<boolean> {
   usable ??= (async () => {
-    try {
-      const url = noaaTileUrl({ workspace: "conus", layer: "conus_bref_qcd" }, "current")
-        .replace("time=current", "")
-        .replace(`width=${NOAA_TILE}`, "width=8")
-        .replace(`height=${NOAA_TILE}`, "height=8")
-        .replace("{bbox-epsg-3857}", "-10900000,4100000,-10800000,4200000");
-      const res = await fetch(url, { mode: "cors", credentials: "omit", signal: AbortSignal.timeout(8000) });
-      return res.ok && (res.headers.get("content-type") ?? "").startsWith("image/");
-    } catch {
-      return false;
-    }
+    const small = await tryFormat(SMALL);
+    smallWorks = small === "picture";
+    return smallWorks || (small === "refused" && (await tryFormat(FULL)) === "picture");
   })();
   return usable;
 }
