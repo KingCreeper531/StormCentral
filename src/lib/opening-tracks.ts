@@ -96,6 +96,7 @@ export function stormMarks(lines: readonly TrackLine[], place: LatLon, now: numb
     return {
       id: l.id,
       cell: l.storm.id,
+      tvs: l.storm.tvs,
       kind: l.kind,
       scan: { lat: l.storm.lat, lon: l.storm.lon },
       now: { lat, lon },
@@ -123,7 +124,7 @@ export function sameMarks(a: readonly StormMark[], b: readonly StormMark[]): boo
     a.every((m, i) => {
       const n = b[i]!;
       return (
-        m.id === n.id && m.kind === n.kind && m.time === n.time && m.short === n.short && m.headingDeg === n.headingDeg && m.speedKt === n.speedKt &&
+        m.id === n.id && m.kind === n.kind && m.tvs === n.tvs && m.time === n.time && m.short === n.short && m.headingDeg === n.headingDeg && m.speedKt === n.speedKt &&
         m.scan?.lat === n.scan?.lat && m.scan?.lon === n.scan?.lon &&
         m.lines.length === n.lines.length && m.lines.every((x, k) => x === n.lines[k]) &&
         haversineKm(m.now, n.now) < MOVED_KM

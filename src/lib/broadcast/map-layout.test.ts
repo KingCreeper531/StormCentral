@@ -94,6 +94,16 @@ describe("the estimate's tag", () => {
     expect(tag.x + tag.w).toBeLessThanOrEqual(W);
     expect(tag.mid[0]).toBeCloseTo(995);
   });
+  it("has a line that crosses no words on an upright picture, where there's little room beside them", () => {
+    const beside: Rect = { x: 196, y: 1250, w: 347, h: 76 };
+    const graphics: Rect = { x: 0, y: 0, w: 1080, h: 860 };
+    const { hook, mid, ...tag } = placeTag({ from: [370, 1196], to: [464, 1056], size: { w: 488, h: 115 }, width: 1080, height: 1920, taken: [graphics, beside], outlines: [[[545, 920], [773, 1097], [431, 1351], [309, 1257]]] })!;
+    expect(hits(tag, beside)).toBe(false);
+    for (let k = 0; k <= 50; k++) {
+      const p = { x: mid[0] + ((hook[0] - mid[0]) * k) / 50, y: mid[1] + ((hook[1] - mid[1]) * k) / 50, w: 0, h: 0 };
+      expect(hits(p, beside), `${k}`).toBe(false);
+    }
+  });
   it("is left out when nothing is free", () => {
     expect(placeTag({ from: [950, 380], to: [1050, 230], size: { w: 452, h: 104 }, width: W, height: H, taken: [{ x: 0, y: 0, w: W, h: H }], outlines: [lead] })).toBeNull();
   });

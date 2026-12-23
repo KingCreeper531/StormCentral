@@ -15,6 +15,7 @@ import type { Translator } from "@/lib/i18n/core";
 import { eventName } from "@/lib/i18n/nws-events";
 import { useT } from "@/lib/i18n/use-t";
 import { hasTrackedTime } from "@/lib/opening-tracks";
+import { TVS_TITLE } from "@/lib/tvs-marks";
 import { ChaserDetail } from "../community/chaser-detail";
 import { PostCard } from "../community/post-card";
 import { IconButton } from "../ui/button";
@@ -31,6 +32,8 @@ export type SelectionKind = "alert" | "post" | "lsr" | "cell" | "storm" | "chase
 export interface Selection {
   kind: SelectionKind;
   id: string;
+  /** A storm cell that was picked as a radar-detected rotation. */
+  rotation?: boolean;
 }
 
 /** The selection with the thing itself. */
@@ -38,13 +41,20 @@ export type ActiveSelection =
   | { kind: "alert"; id: string; alert: WeatherAlert }
   | { kind: "post"; id: string; post: PostDto }
   | { kind: "lsr"; id: string; report: StormReport }
-  | { kind: "cell"; id: string; cell: StormCell }
+  | { kind: "cell"; id: string; cell: StormCell; /** It was picked as a rotation, and the newest scan no longer shows one. */ ended: boolean }
   | { kind: "storm"; id: string; storm: TropicalStorm }
   | { kind: "chaser"; id: string; chaser: ChaserDto }
   | { kind: "cam"; id: string; cam: RadarData["camList"][number] }
   | { kind: "buoy"; id: string; buoy: RadarData["buoyList"][number] }
   | { kind: "airport"; id: string }
   | { kind: "advisory"; id: string; advisory: RadarData["advisoryList"][number] };
+
+/**
+ * A storm cell that no radar lists any more, or that the map stopped showing: the page forgets it, so its details
+ * don't open by themselves when a later scan has it again. While the list is on its way nothing is known yet.
+ */
+export const cellGone = (sel: Selection | null, d: Pick<RadarData, "cells" | "allCells">) =>
+  sel?.kind === "cell" && !d.cells.isFetching && !d.allCells.some((c) => c.id === sel.id);
 
 /** Null when it's gone (a warning that ended, an overlay that was switched off). */
 export function useActiveSelection(sel: Selection | null, d: RadarData): ActiveSelection | null {
@@ -66,8 +76,9 @@ export function useActiveSelection(sel: Selection | null, d: RadarData): ActiveS
         return report ? { kind, id, report } : null;
       }
       case "cell": {
-        const cell = d.cellList.find((c) => c.id === id);
-        return cell ? { kind, id, cell } : null;
+        // A rotation's details stay open when the next scan has the storm without one, on a map of rotations alone too.
+        const cell = d.allCells.find((c) => c.id === id);
+        return cell && (layers.showCells || cell.tvs || sel.rotation) ? { kind, id, cell, ended: !!sel.rotation && !cell.tvs } : null;
       }
       case "storm": {
         const storm = d.storms.find((s) => s.id === id);
@@ -106,7 +117,7 @@ export function selectionTitle(a: ActiveSelection, t: Translator): string {
     case "lsr":
       return t(reportTitle(a.report.typeText));
     case "cell":
-      return t("Radar storm cell");
+      return t(a.cell.tvs ? TVS_TITLE[a.cell.tvs] : "Radar storm cell");
     case "storm":
       return stormTitle(a.storm.classification, a.storm.name, t);
     case "chaser":
@@ -155,12 +166,15 @@ export function SelectionDetail({
   active: a,
   data: d,
   opening,
+  onFocus,
   onClose,
   className = "p-4",
 }: {
   active: ActiveSelection;
   data: RadarData;
   opening: OpeningModel;
+  /** Shows another one in its place, on the map too. */
+  onFocus?: (kind: SelectionKind, id: string, lon: number, lat: number) => void;
   onClose?: () => void;
   className?: string;
 }) {
@@ -190,7 +204,7 @@ export function SelectionDetail({
     case "lsr":
       return <StormReportDetail report={a.report} {...common} />;
     case "cell":
-      return <StormCellDetail cell={a.cell} location={loc} {...common} />;
+      return <StormCellDetail cell={a.cell} ended={a.ended} cells={d.cellList} onSelect={onFocus && ((c) => onFocus("cell", c.id, c.lon, c.lat))} location={loc} {...common} />;
     case "storm":
       return <TropicalDetail storm={a.storm} timeZone={timeZone} onClose={onClose} className={className} />;
     case "chaser":

@@ -29,7 +29,7 @@ function Section({ title, pending, error, what, children }: { title: string; pen
   );
 }
 
-/** Cameras, tropical cyclones, the radar's storm cells and every NWS storm report: whichever layers are on. */
+/** Cameras, tropical cyclones, the radar's storm cells (or only the detected rotations) and every NWS storm report: whichever layers are on. */
 export const StormsTab = memo(function StormsTab({ data: d, selection, onFocus }: { data: RadarData; selection: Selection | null; onFocus: (kind: SelectionKind, id: string, lon: number, lat: number) => void }) {
   const { layers, radar, now, timeZone, loc } = d;
   const picked = (kind: SelectionKind) => (selection?.kind === kind ? selection.id : null);
@@ -53,9 +53,9 @@ export const StormsTab = memo(function StormsTab({ data: d, selection, onFocus }
           />
         </Section>
       )}
-      {layers.showCells && (
-        <Section title="Radar storm cells" pending={d.cells.isLoading} error={d.cells.error} what="the NEXRAD storm cells">
-          <StormCellList cells={d.cellList} now={now} location={loc} selectedId={picked("cell")} onSelect={(c) => onFocus("cell", c.id, c.lon, c.lat)} />
+      {(layers.showCells || layers.showTvs) && (
+        <Section title={layers.showCells ? "Radar storm cells" : "Radar-detected rotation"} pending={d.cells.isLoading} error={d.cells.error} what="the NEXRAD storm cells">
+          <StormCellList cells={d.cellList} rotationsOnly={!layers.showCells} now={now} timeZone={d.timeZone} location={loc} selectedId={picked("cell")} onSelect={(c) => onFocus("cell", c.id, c.lon, c.lat)} />
         </Section>
       )}
       {radar.showStormReports && (

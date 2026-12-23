@@ -1,8 +1,9 @@
 "use client";
 
-import { memo, useCallback, useEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { WeatherAlert } from "@/lib/api/types";
 import type { StormCell } from "@/lib/feeds/storm-cells";
+import type { LatLon } from "@/lib/geo";
 import { useT } from "@/lib/i18n/use-t";
 import { layerAt } from "@/lib/pro/layers/client";
 import { NO_DATA_WORDS, ruleText } from "@/lib/pro/layers/words";
@@ -18,12 +19,14 @@ import { getSite } from "@/lib/radar/site-utils";
 import { useAppStore } from "@/store/app-store";
 import { editLayer, showLayer, useLayerSeen, type ShownLayer } from "@/store/layer-draft";
 import { useProStore, type PaneConfig, type ProTool } from "@/store/pro-store";
+import { tvsCells } from "@/lib/tvs-marks";
 import { cn } from "@/lib/utils";
 import { MapView } from "../map/map-view";
 import { SatelliteMapLayer } from "../map/layers/satellite-map-layer";
 import { GisLayers } from "../map/layers/gis-layers";
 import { RangeRingsLayer } from "../map/layers/range-rings-layer";
 import { StormCellsLayer } from "../map/layers/storm-cells-layer";
+import { TvsLayer } from "../map/layers/tvs-layer";
 import { UserMarker } from "../map/layers/user-marker";
 import { WarningsLayer } from "../map/layers/warnings-layer";
 import { Button } from "../ui/button";
@@ -35,6 +38,8 @@ import { usePro } from "./pro-context";
 import { TdsLayer } from "./tds-layer";
 import { WarnGenOverlay } from "./warngen-overlay";
 import type { ProCaps } from "./use-pro-caps";
+
+const NO_DEBRIS: readonly LatLon[] = [];
 
 interface Props {
   config: PaneConfig;
@@ -48,6 +53,9 @@ interface Props {
   alerts: WeatherAlert[];
   selectedAlert: string | null;
   cells: StormCell[];
+  selectedCell: string | null;
+  /** Whether radar-detected rotations get their triangle, with the storm cells: not where Broadcast mode leaves them out. */
+  rotations: boolean;
   shapes: ToolShapes;
   home: { lat: number; lon: number };
   compact: boolean;
@@ -68,7 +76,7 @@ interface Props {
  * One panel of the workspace: its own MapLibre map, kept in lock-step with
  * the others through the sync bus (camera, loop clock, cursor).
  */
-export const Pane = memo(function Pane({ config, n, site, frameCount, basis, tool, alerts, selectedAlert, cells, shapes, home, compact, caps, layer, editing = false, srv, onBasisFeed, onBasisStatus, onPopOut }: Props) {
+export const Pane = memo(function Pane({ config, n, site, frameCount, basis, tool, alerts, selectedAlert, cells, selectedCell, rotations, shapes, home, compact, caps, layer, editing = false, srv, onBasisFeed, onBasisStatus, onPopOut }: Props) {
   const t = useT();
   const { probes, tools, sync, openLayers } = usePro();
   const [feed, setFeed] = useState<PaneFeed>(EMPTY_FEED);
@@ -149,7 +157,12 @@ export const Pane = memo(function Pane({ config, n, site, frameCount, basis, too
     if (!layer.draft) editLayer(config.id, layer.id, t);
     openLayers?.(config.id);
   };
+  const detections = useMemo(() => tvsCells(cells), [cells]);
+  // The debris of the newest scan, when the storm cells are from too: the triangles don't move while the loop runs.
+  const { marks } = feed;
+  const debris = useMemo(() => marks?.get(shown.at(-1)?.time ?? 0) ?? NO_DEBRIS, [marks, shown]);
   const selectAlert = useCallback((id: string) => tools.selectAlert(id), [tools]);
+  const selectCell = useCallback((id: string) => tools.selectCell(id), [tools]);
 
   return (
     // A size container: the header and its settings fit themselves to the panel.
@@ -162,14 +175,15 @@ export const Pane = memo(function Pane({ config, n, site, frameCount, basis, too
         <CursorSync paneId={config.id} crosshair={crosshair} />
         <ProFrames frames={shown} opacity={config.opacity} crisp={crisp} onStatus={basis ? onBasisStatus : undefined} />
         {config.warnings && <WarningsLayer alerts={alerts} selectedId={selectedAlert} onSelect={selectAlert} />}
-        {config.cells && <StormCellsLayer cells={cells} selectedId={null} onSelect={() => {}} />}
+        {config.cells && <StormCellsLayer cells={cells} triangles={rotations} selectedId={selectedCell} onSelect={selectCell} />}
+        {config.cells && rotations && <TvsLayer detections={detections} place={home} debris={debris} selectedId={selectedCell} onSelect={selectCell} />}
         <GisLayers />
         {ringSite && <RangeRingsLayer center={ringSite} step={ringStep} unit={unit} spokes={ringSpokes} />}
         <ToolOverlay shapes={shapes} />
         {tool === "warngen" && <WarnGenOverlay />}
         <ToolClicks tool={tool} />
         <UserMarker lat={home.lat} lon={home.lon} />
-        {feed.marks && <TdsLayer frames={shown} marks={feed.marks} />}
+        {marks && <TdsLayer frames={shown} marks={marks} />}
       </MapView>
       {/* Where the pointer is in another pane. */}
       <div ref={crosshair} aria-hidden className="pointer-events-none absolute top-0 left-0 z-[5] hidden">

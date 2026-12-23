@@ -24,7 +24,7 @@ function LayersPage() {
   const studio = useStudioMaybe();
   const [tab, setTab] = useState<"layers" | "plugins">("layers");
   // Someone who has lightning on the radar page would think it's broken here.
-  const bare = useBroadcastStore((s) => !Object.values(s.signs).some(Boolean));
+  const bare = useBroadcastStore((s) => !Object.entries(s.signs).some(([sign, on]) => on && sign !== "showTvs"));
   return (
     <div className="space-y-4">
       <Segmented

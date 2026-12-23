@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 import { EstimateArrowIcon, StormMarkIcon } from "../map/layers/mark-icons";
 import { Skeleton } from "../ui/misc";
 import { PAD, PlainHeading } from "./parts";
+import { RotationKey, type Mapped } from "./rotation-key";
 
 /** "7:48 PM CDT" → the clock, and the zone beside it in small letters (only there when the place's clock isn't yours). */
 function splitZone(time: string): [string, string | null] {
@@ -93,10 +94,10 @@ export function StormTracking({
   mapped = true,
   className,
 }: {
-  model: Pick<OpeningModel, "opening" | "tracks" | "trackNote" | "trackStatus">;
+  model: Pick<OpeningModel, "opening" | "tracks" | "marks" | "trackNote" | "trackStatus">;
   size?: "column" | "compact";
   /** Whether a map on this page draws the dashed arrows; without one the list doesn't point to it. */
-  mapped?: boolean;
+  mapped?: Mapped;
   className?: string;
 }) {
   const t = useT();
@@ -158,6 +159,7 @@ export function StormTracking({
           {arrow && <EstimateArrowIcon size={30} className="shrink-0 text-ink" />}
           <span>{m.tracks.length ? t("Our estimate. Follow official warnings.") : t("Follow official warnings.")}</span>
         </p>
+        <RotationKey marks={m.marks} mapped={mapped} className="mt-1.5 gap-2 text-[0.84375rem] leading-[1.0625rem] text-ink-2" />
       </section>
     );
   return (
@@ -172,6 +174,7 @@ export function StormTracking({
         {arrow && <EstimateArrowIcon className="shrink-0 text-ink" />}
         <span>{arrow ? t("Dashed on the map. Follow official warnings.") : t("Follow official warnings.")}</span>
       </p>
+      <RotationKey marks={m.marks} mapped={mapped} className="gap-[9px] pt-1.5 text-[0.8125rem] leading-[1.0625rem] text-ink-2" />
     </section>
   );
 }
