@@ -142,6 +142,11 @@ describe("what fits where", () => {
     const three = { ...severe, description: "* Locations impacted include...\nCharleston, Summersville and Fayetteville.\n", areaDesc: "Kanawha, WV" };
     const text = words(draw({ lead: three }, [1920, 1080])).map((s) => s.text);
     expect(text.join(" ")).toContain("Charleston, Summersville and Fayetteville, West Virginia");
+    // A short name moves its end time for them too, but keeps it beside the name when they fit anyway.
+    const flood = (areaDesc: string) => words(draw({ lead: alert({ event: "Flash Flood Warning", areaDesc }) }, [1920, 1080])).map((s) => s.text);
+    expect(flood("Randolph, WV; Pocahontas, WV; Upshur, WV; Barbour, WV").join(" ")).toContain("Randolph, Pocahontas, Upshur and Barbour Counties, West Virginia");
+    expect(flood("Randolph, WV; Pocahontas, WV; Upshur, WV; Barbour, WV")).toContain("Until 6:00 PM");
+    expect(flood("Randolph, WV")).toContain("Until");
   });
 
   it("names every part a click can be about, and what the words cover", () => {

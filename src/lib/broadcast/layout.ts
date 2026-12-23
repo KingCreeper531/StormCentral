@@ -249,8 +249,9 @@ function slab(measure: Measure, lead: AirLead, width: number | null, pad: number
   let y = 20 + pad;
   let w: number;
 
-  if (pen.width(lead.name, nameAt(92)) <= most - columnW - 140) {
-    // The name with the end beside it.
+  // The name with the end beside it, when the whole list of places fits under the name in one line.
+  const whole = lead.places[0] ?? "";
+  if (pen.width(lead.name, nameAt(92)) <= most - columnW - 140 && pen.width(whole, { size: 42, weight: 620, spacing: -0.014 * 42 }) <= most - columnW - 140) {
     const room = most - columnW - MARGIN - 44;
     const name = pen.fit(lead.name, room, 118, 70, { weight: 820, em: -0.026 }).style;
     const { lines, style } = placesFit(pen, lead, room, 52, 42, false);
@@ -283,7 +284,7 @@ function slab(measure: Measure, lead: AirLead, width: number | null, pad: number
       body.text(left, x + 43, at, 44.5, label, c.ink);
     }
   } else {
-    // A long name gets the whole width; the end moves beside the places.
+    // A long name, or many places: the name gets the whole width, and the end moves beside the places, which have two lines there.
     w = most;
     y = 18 + pad;
     source(body, lead, MARGIN, y, 34, 38, 31, w - 140);
