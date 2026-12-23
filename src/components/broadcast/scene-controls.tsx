@@ -69,7 +69,7 @@ export function SceneControls() {
   const next = scenes.find((s) => s.id === nextScene(scenes.map((x) => x.id), scene, 1));
   return (
     <section aria-label={t("Scenes")} className="flex items-start gap-3.5">
-      <div className="w-[270px] shrink-0 space-y-[7px]">
+      <div className="w-[286px] shrink-0 space-y-[7px]">
         <Control icon={<SkipForward className="size-[18px] shrink-0" aria-hidden />} cap="PgDn" disabled={!next} onClick={() => stepScene(1)} className="w-full">
           <span className="block truncate">{next ? t("Next: {name}", { name: shortName(next.name) }) : t("Next scene")}</span>
         </Control>
