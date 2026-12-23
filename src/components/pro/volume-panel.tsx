@@ -4,6 +4,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Camera, Crosshair, Maximize2, Minimize2, RotateCcw, ZoomIn, ZoomOut } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useFormat } from "@/hooks/use-format";
+import { useStormCells } from "@/hooks/queries";
 import { useResolvedTheme } from "@/hooks/use-resolved-theme";
 import { useStormWind } from "@/hooks/use-storm-wind";
 import type { LatLon } from "@/lib/geo";
@@ -14,7 +15,8 @@ import { finishedVolumes, volumeName } from "@/lib/pro/nexrad/aws";
 import { decodeVolume } from "@/lib/pro/nexrad/client";
 import { modelPoint } from "@/lib/pro/model";
 import { paletteScale } from "@/lib/pro/palettes";
-import type { StormMotion } from "@/lib/pro/wind/motion";
+import { meanCellMotion } from "@/lib/pro/storm-tools";
+import { asStormMotion, type StormMotion } from "@/lib/pro/wind/motion";
 import { focusFromRadar, formatHeight, freezingLevels, groundLines, heightTicks, MAX_FILL_KM, topOf } from "@/lib/pro/volume3d";
 import { saveExport } from "@/lib/radar/export-loop";
 import type { RadarSite } from "@/lib/radar/site-utils";
@@ -142,7 +144,10 @@ export function VolumePanel({ point, site, until, marked = null, known = null, o
   const echo = useMemo(() => (file && volume.data ? { files: file.files, sweeps: volume.data.sweeps } : null), [file, volume.data]);
   const windMs = useSettled(settings.windMs);
   const windOn = surfacesView && settings.wind;
-  const wind = useStormWind({ on: windOn, point, echo, until, ms: windMs, marked, known });
+  // The storm cells' motion, for when the panels don't know one. Cells are live only.
+  const cells = useStormCells(windOn && until == null).data?.cells;
+  const cellMotion = useMemo(() => (until == null && cells ? asStormMotion(meanCellMotion(cells, { lat: site.lat, lon: site.lon })) : null), [until, cells, site.lat, site.lon]);
+  const wind = useStormWind({ on: windOn, point, echo, until, ms: windMs, marked, known: known ?? cellMotion });
 
   const threshold = useSettled(settings.threshold);
   const allGates = useQuery({

@@ -155,8 +155,7 @@ export function ProfessionalWorkspace({
   const now = archiveAt ?? liveNow;
   // Storm-relative velocity panels, and layers that need the storm's motion, default to the cells' mean motion.
   const moving = panes.some((p) => (layers.has(p.id) ? /\bstorm_wind\b|_before\b/.test(layers.get(p.id)!.code) : p.product === "vol-srv"));
-  const windInside = useProStore((s) => s.tool === "volume" && s.volume3d.wind);
-  const cellsQ = useStormCells((moving || windInside || panes.some((p) => p.cells)) && archiveAt == null);
+  const cellsQ = useStormCells((moving || panes.some((p) => p.cells)) && archiveAt == null);
   const cells = useMemo(() => cellsQ.data?.cells ?? [], [cellsQ.data]);
   const timeZone = useForecast().data?.timezone;
 
