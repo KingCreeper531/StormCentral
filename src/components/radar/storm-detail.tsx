@@ -10,9 +10,11 @@ import {
   cellHeading,
   cellSeverity,
   placeName,
+  reportCounty,
   REPORT_GROUPS,
   reportGroup,
   reportMagnitude,
+  reportRegion,
   reportTitle,
   sourceLabel,
   type ReportGroup,
@@ -20,7 +22,7 @@ import {
 import type { StormReport } from "@/lib/feeds/storm-reports";
 import { bearingDeg, haversineKm, type LatLon } from "@/lib/geo";
 import { placeInSentence } from "@/lib/opening";
-import { radarTown } from "@/lib/radar/site-utils";
+import { radarSite, radarTown } from "@/lib/radar/site-utils";
 import { timeAgo } from "@/lib/time";
 import { TVS_CAUTION, TVS_FAR_KM, TVS_MEANING, TVS_NEAR_KM, TVS_TITLE, tvsCells, tvsNear } from "@/lib/tvs-marks";
 import { cn } from "@/lib/utils";
@@ -97,7 +99,8 @@ export function StormReportDetail({
 }) {
   const t = useT();
   const magnitude = useMagnitude()(r);
-  const where = [placeName(r.place), r.county ? t("{county} County", { county: placeName(r.county) }) : null, r.state].filter(Boolean).join(", ");
+  const county = reportCounty(r.county);
+  const where = [placeName(r.place), county && t("{county} County", { county }), t(reportRegion(r.state) ?? "")].filter(Boolean).join(", ");
   return (
     <div className={cn("min-w-0 space-y-4", className)}>
       {!hideTitle && (
@@ -124,16 +127,22 @@ export function StormReportDetail({
   );
 }
 
+/** Farther than this from the person's place, a storm's distance from there says nothing about where it is. */
+const FAR_FROM_PLACE_KM = 500;
+
 /**
  * Where the radar found a storm, from the person's place: "8 mi southwest of Culbertson at 5:32 PM". With the time, as
- * storm tracking says where our estimate has it now.
+ * storm tracking says where our estimate has it now. One far away is told from the radar's town: "40 mi south of Kohala, HI".
  */
 function useWhere(location: LatLon & { name: string }, timeZone: string | undefined, now: number) {
   const fmt = useFormat();
   const t = useT();
-  const place = placeInSentence(location.name);
-  return (p: LatLon & { time: string }) => {
-    const vars = { time: untilIn(timeZone, p.time, now, t), distance: fmt.distanceKm(haversineKm(location, p)), side: atSide(t(compassWord(bearingDeg(location, p))), t) };
+  const own = placeInSentence(location.name);
+  return (p: LatLon & { time: string; radar: string }) => {
+    const site = haversineKm(location, p) > FAR_FROM_PLACE_KM ? radarSite(p.radar) : undefined;
+    const from = site ?? location;
+    const place = site ? `${site.place}, ${site.state}` : own;
+    const vars = { time: untilIn(timeZone, p.time, now, t), distance: fmt.distanceKm(haversineKm(from, p)), side: atSide(t(compassWord(bearingDeg(from, p))), t) };
     return place ? t("{distance} {side} of {place} at {time}", { ...vars, place }) : t("{distance} {side} of your place at {time}", vars);
   };
 }
@@ -303,7 +312,7 @@ export function StormReportsList({
                     {m && <span className="text-ink-2"> · {m}</span>}
                   </span>
                   <span className="block truncate text-xs text-ink-3">
-                    {[placeName(r.place), r.state].filter(Boolean).join(", ")}
+                    {[placeName(r.place), t(reportRegion(r.state) ?? "")].filter(Boolean).join(", ")}
                   </span>
                 </span>
                 <span className="shrink-0 text-xs text-ink-3 tabular" title={clockIn(timeZone, r.time, t.locale)}>

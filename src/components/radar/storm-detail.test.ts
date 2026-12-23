@@ -27,6 +27,16 @@ describe("the list of storms", () => {
     expect(text).toContain("40 mi east of Culbertson at 5:32 PM");
     expect(words(list({ ...CULBERTSON, name: "My location" }))).toContain("8 mi southwest of your place at 5:32 PM");
   });
+  // "3,671 mi west of Norman" was a storm over Hawaii.
+  it("says where one far away is from the radar's town, with the state", () => {
+    const kohala = { lat: 20.1253, lon: -155.7778 };
+    const hawaii = { ...far, id: "HKM-P2", radar: "HKM", stormId: "P2", ...destination(kohala, 159, 64) } as StormCell;
+    const html = renderToString(createElement(StormCellList, { cells: [hawaii], now: NOW, location: CULBERTSON, selectedId: null, onSelect: () => {}, timeZone: "America/Chicago" }));
+    expect(words(html)).toContain("40 mi south of Kohala, HI at 5:32 PM");
+    expect(words(html)).not.toContain("Culbertson");
+    // A radar we don't know: the distance is all there is.
+    expect(detail({ ...hawaii, radar: "XYZ" })).toMatch(/[\d,]+ mi west of Culbertson/);
+  });
   it("reads the minutes as when the storm gets there", () => {
     const html = list(CULBERTSON);
     const [, shown] = /<span aria-hidden="true">(\d+) min<\/span>/.exec(html)!;

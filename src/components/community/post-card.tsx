@@ -7,7 +7,7 @@ import { useState } from "react";
 import { getJson } from "@/lib/api/http";
 import { soundsLikeDanger } from "@/lib/automod/danger";
 import { badgeFor, CATEGORIES, DEVELOPER_BADGE, SEVERITY_LABELS, type CommentDto, type PostDto, type PostedDto, isGenericPlace } from "@/lib/community";
-import { placeName, reportTitle } from "@/lib/feeds/storm-parse";
+import { placeName, reportRegion, reportTitle } from "@/lib/feeds/storm-parse";
 import { NWS_BONUS, type NwsReportRef } from "@/lib/nws-match";
 import { useT } from "@/lib/i18n/use-t";
 import { timeAgo } from "@/lib/time";
@@ -387,7 +387,7 @@ function NwsMatch({ report: r }: { report: NwsReportRef }) {
   const magnitude = useMagnitude();
   const timeZone = useForecast().data?.timezone;
   const size = magnitude(r);
-  const where = [placeName(r.place), r.state].filter(Boolean).join(", ");
+  const where = [placeName(r.place), t(reportRegion(r.state) ?? "")].filter(Boolean).join(", ");
   const when = clockIn(timeZone, r.time, t.locale);
   return (
     <p className="mt-3 note">
