@@ -15,7 +15,7 @@ import { drawingScale } from "./drawing-layer";
 type Pt = { x: number; y: number };
 const newId = () => Math.random().toString(36).slice(2, 10);
 
-const TOOLS: { id: DrawKind | null; label: string; Icon: typeof PenLine; key: string }[] = [
+export const DRAW_TOOLS: { id: DrawKind | null; label: string; Icon: typeof PenLine; key: string }[] = [
   { id: null, label: "Move the map", Icon: Hand, key: "m" },
   { id: "pen", label: "Pen", Icon: PenLine, key: "p" },
   { id: "line", label: "Line", Icon: Minus, key: "l" },
@@ -195,13 +195,8 @@ export function DrawCanvas({ map }: { map: MlMap | null }) {
   );
 }
 
-/**
- * The drawing toolbar: tools, colours, line width, undo/redo, clear, and
- * (for presenters) putting the drawing on the live stream. Shortcuts:
- * M P L A C T for the tools, Ctrl+Z / Ctrl+Shift+Z, Esc to stop drawing.
- */
-export function DrawToolbar({ presenter, airStatus, side = "right", wide = false }: { presenter: boolean; airStatus: "idle" | "sending" | "error"; side?: "left" | "right"; /** Two rows instead of one long column, where the map isn't tall enough for that. */ wide?: boolean }) {
-  const t = useT();
+/** M P L A C T for the tools, Ctrl+Z / Ctrl+Shift+Z, Esc to stop drawing. */
+export function useDrawKeys(on = true) {
   const s = useDrawStore();
   const keys: Record<string, (e: KeyboardEvent) => void> = {
     Escape: () => s.setOpen(false),
@@ -209,8 +204,19 @@ export function DrawToolbar({ presenter, airStatus, side = "right", wide = false
     "mod+z": (e: KeyboardEvent) => !isTyping(e.target) && (e.shiftKey ? s.redo() : s.undo()),
     "mod+y": (e: KeyboardEvent) => !isTyping(e.target) && s.redo(),
   };
-  for (const tool of TOOLS) keys[tool.key] = () => s.setTool(tool.id);
-  useHotkeys(keys);
+  for (const tool of DRAW_TOOLS) keys[tool.key] = () => s.setTool(tool.id);
+  useHotkeys(keys, on);
+}
+
+/**
+ * The drawing toolbar: tools, colours, line width, undo/redo, clear, and
+ * (for presenters) putting the drawing on the live stream. Broadcast mode
+ * has one of its own, with words (components/broadcast/draw-bar.tsx).
+ */
+export function DrawToolbar({ presenter, airStatus, wide = false }: { presenter: boolean; airStatus: "idle" | "sending" | "error"; /** Two rows instead of one long column, where the map isn't tall enough for that. */ wide?: boolean }) {
+  const t = useT();
+  const s = useDrawStore();
+  useDrawKeys();
   const row = wide ? "flex items-center justify-between gap-0.5" : "contents";
   const line = !wide && <span className="my-1 h-px w-6 bg-line" aria-hidden />;
   const close = (
@@ -227,14 +233,13 @@ export function DrawToolbar({ presenter, airStatus, side = "right", wide = false
         "absolute z-40 max-h-[calc(100%-12px)] gap-0.5 overflow-y-auto py-1.5",
         // Small maps: at the top, clear of the zoom buttons.
         wide ? "top-1.5" : "top-1/2 -translate-y-1/2",
-        side === "left" ? "overlay left-3" : "on-frame map-card right-[var(--map-tools-right,12px)]",
-        "flex flex-col",
+        "on-frame map-card right-[var(--map-tools-right,12px)] flex flex-col",
         wide ? "max-w-[calc(100%-20px)] px-1.5" : "w-11 items-center",
       )}
     >
       <div className={row}>
-        {TOOLS.map(({ id, label, Icon, key }) => (
-          <IconButton key={label} size="sm" label={`${t(label)} (${key.toUpperCase()})`} aria-pressed={s.tool === id} onClick={() => s.setTool(id)} className={cn(s.tool === id && (side === "left" ? "bg-surface-3 text-ink" : "bg-(--map-card-on) text-ink"))}>
+        {DRAW_TOOLS.map(({ id, label, Icon, key }) => (
+          <IconButton key={label} size="sm" label={`${t(label)} (${key.toUpperCase()})`} aria-pressed={s.tool === id} onClick={() => s.setTool(id)} className={cn(s.tool === id && "bg-(--map-card-on) text-ink")}>
             <Icon className="size-4" aria-hidden />
           </IconButton>
         ))}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { nearestFrame, nextScene, zoomBy } from "./scenes";
+import { nearestFrame, nextScene, sceneTown, zoomBy } from "./scenes";
 
 describe("scenes", () => {
   it("go round, from the first when none is on air", () => {
@@ -25,5 +25,13 @@ describe("scenes", () => {
     expect(zoomBy(0.5, 1)).toBe(-1);
     expect(zoomBy(1, 1)).toBe(0);
     expect(zoomBy(0, 1)).toBe(0);
+  });
+
+  it("a view is named after the town in its middle, a larger one a little farther off first", () => {
+    const at = (name: string, size: number, lat: number, lon: number) => ({ name, size, lat, lon });
+    const center = { lat: 41, lon: -100.8 };
+    expect(sceneTown([at("Hershey", 2, 41.05, -101), at("North Platte", 0, 41.13, -100.77), at("Omaha", 0, 41.26, -96)], center, 1.2)).toBe("North Platte");
+    expect(sceneTown([at("Hershey", 2, 41.05, -101)], center, 1.2)).toBe("Hershey");
+    expect(sceneTown([at("Omaha", 0, 41.26, -96)], center, 1.2)).toBeNull();
   });
 });

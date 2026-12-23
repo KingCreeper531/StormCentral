@@ -173,3 +173,11 @@ export function LinkedScan() {
   }, [at]);
   return null;
 }
+
+/** Moves the map from the controls (not by hand), in both windows. */
+export function moveMap(studio: Parameters<typeof viewOf>[0], v: AirView) {
+  if (!studio.map) return;
+  useAirStore.setState({ follow: false, scene: null, tour: false });
+  studio.map.flyTo({ center: [v.lon, v.lat], zoom: v.zoom + studio.out.current, duration: 1400, essential: true });
+  airLink()?.sendView(v);
+}

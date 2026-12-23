@@ -20,7 +20,7 @@ const VILLAGES = "air-villages";
 const NONE: FeatureCollection = { type: "FeatureCollection", features: [] };
 
 /** Widths in the picture's pixels: the leading outline in white and dark, the others with one edge. */
-const WIDTH = { lead: 13, leadDark: 16, leadWhite: 23, other: 5.5, otherEdge: 12.5, shaft: 10, shaftEdge: 19, hook: 4, hookEdge: 9 } as const;
+export const MARK_WIDTH = { lead: 13, leadDark: 16, leadWhite: 23, other: 5.5, otherEdge: 12.5, shaft: 10, shaftEdge: 19, hook: 4, hookEdge: 9 } as const;
 /** Zoomed further than this from where they were placed, the names would stand in each other's way: gone until the map rests. */
 const ZOOM_SPAN = 0.7;
 /** The zoom of the basemap's tiles that have its villages. */
@@ -75,7 +75,7 @@ const LAYERS: readonly [AddLayerObject, string][] = [
 const RESTING = ["air-hook-edge", "air-hook", "air-shaft-edge", "air-shaft", "air-dots", "air-names"] as const;
 
 /** The tint of the leading warning's inside, from far enough off its outline's colour to stay a tint. */
-const TINT = { tor: "#d6102e", svr: "#ff961e", ffw: "#2fd27c", emg: "#d619a6" } as const;
+export const TINT = { tor: "#d6102e", svr: "#ff961e", ffw: "#2fd27c", emg: "#d619a6" } as const;
 
 interface Img {
   data: ImageData;
@@ -257,15 +257,15 @@ export class AirMarksControl {
       }),
     );
     const width = (id: string, w: number) => map.setPaintProperty(id, "line-width", w * k);
-    width("air-other-edge", WIDTH.otherEdge);
-    width("air-other", WIDTH.other);
-    width("air-lead-white", WIDTH.leadWhite);
-    width("air-lead-dark", WIDTH.leadDark);
-    width("air-lead", WIDTH.lead);
-    width("air-hook-edge", WIDTH.hookEdge);
-    width("air-hook", WIDTH.hook);
-    width("air-shaft-edge", WIDTH.shaftEdge);
-    width("air-shaft", WIDTH.shaft);
+    width("air-other-edge", MARK_WIDTH.otherEdge);
+    width("air-other", MARK_WIDTH.other);
+    width("air-lead-white", MARK_WIDTH.leadWhite);
+    width("air-lead-dark", MARK_WIDTH.leadDark);
+    width("air-lead", MARK_WIDTH.lead);
+    width("air-hook-edge", MARK_WIDTH.hookEdge);
+    width("air-hook", MARK_WIDTH.hook);
+    width("air-shaft-edge", MARK_WIDTH.shaftEdge);
+    width("air-shaft", MARK_WIDTH.shaft);
     map.setPaintProperty("air-tint", "fill-opacity", shared.dark ? 0.34 : 0.15);
   }
 

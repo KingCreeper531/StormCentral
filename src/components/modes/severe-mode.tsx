@@ -311,7 +311,7 @@ export function SevereMode({ studio }: { studio?: { onExit: () => void } } = {})
               broadcasting={broadcasting}
             />
             {tools.drawing && <DrawCanvas map={map} />}
-            {tools.drawing && <DrawToolbar presenter={presenter} airStatus={airStatus} side={broadcasting ? "left" : "right"} wide={!broadcasting && (!desktop || short)} />}
+            {tools.drawing && <DrawToolbar presenter={presenter} airStatus={airStatus} wide={!broadcasting && (!desktop || short)} />}
 
             {/* Over the map on a desktop: the legend (and the hidden column's card) along the top, the tools down the right. */}
             {!broadcasting && desktop && (

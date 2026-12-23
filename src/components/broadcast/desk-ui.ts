@@ -1,0 +1,73 @@
+"use client";
+
+import { create } from "zustand";
+import { useAirStore } from "@/store/air-store";
+import { useBroadcastStore, type BroadcastParts } from "@/store/broadcast-store";
+import { useDrawStore } from "@/store/draw-store";
+
+/** A page that takes the place of the controls beside the picture (or, on a phone, of the buttons under it) until it's closed. */
+export type DeskPanel = "warnings" | "layers" | "replay" | "warning" | "ticker" | "scenes" | "graphics" | "more";
+/** What's asked before something viewers would notice. */
+export type Question = "end" | "leave" | "blocked" | "unready";
+
+interface DeskUi {
+  tab: "setup" | "run";
+  panel: DeskPanel | null;
+  question: Question | null;
+  /** What was just done, for a few seconds. */
+  note: string | null;
+  setTab: (tab: "setup" | "run") => void;
+  openPanel: (panel: DeskPanel | null) => void;
+  ask: (question: Question | null) => void;
+  say: (note: string | null) => void;
+}
+
+export const NEW_DESK_UI = { tab: "setup", panel: null, question: null, note: null } as const;
+
+/** What's open in the controls. For this visit, and not part of the picture (store/air-store.ts is). */
+export const useDeskUi = create<DeskUi>()((set) => ({
+  ...NEW_DESK_UI,
+  setTab: (tab) => set({ tab, panel: null }),
+  openPanel: (panel) => {
+    if (panel) useDrawStore.getState().setOpen(false);
+    set({ panel });
+  },
+  ask: (question) => set({ question }),
+  say: (note) => set({ note }),
+}));
+
+/** What can be switched on and off, in the order and with the keys of the controls. */
+export const PARTS: readonly { part: keyof BroadcastParts; name: string; key: string }[] = [
+  { part: "lower", name: "Warning", key: "w" },
+  { part: "bug", name: "Station", key: "n" },
+  { part: "counts", name: "Counts", key: "c" },
+  { part: "ticker", name: "Ticker", key: "k" },
+  { part: "clock", name: "Clock", key: "o" },
+  { part: "path", name: "Storm path", key: "p" },
+  { part: "drawing", name: "Drawing", key: "g" },
+];
+
+/** On or off. While everything is hidden, picking one brings all of them back, that one included. */
+export function togglePart(part: keyof BroadcastParts) {
+  const { parts, setPart } = useBroadcastStore.getState();
+  const { bare, setBare } = useAirStore.getState();
+  if (bare) {
+    setBare(false);
+    setPart(part, true);
+  } else setPart(part, !parts[part]);
+}
+
+export const toggleHeld = () => useAirStore.setState((s) => ({ held: !s.held, heldSince: s.held ? null : Date.now() }));
+export const togglePlaying = () => useAirStore.getState().setPlaying(!useAirStore.getState().playing);
+export const toggleBare = () => useAirStore.getState().setBare(!useAirStore.getState().bare);
+
+/** Drawing starts with the drawings showing: nobody draws what viewers can't see. */
+export function toggleDrawing() {
+  const { open, setOpen } = useDrawStore.getState();
+  if (!open) {
+    useAirStore.getState().setBare(false);
+    useBroadcastStore.getState().setPart("drawing", true);
+    useDeskUi.setState({ panel: null });
+  }
+  setOpen(!open);
+}
