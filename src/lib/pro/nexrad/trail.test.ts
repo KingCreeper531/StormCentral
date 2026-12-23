@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { dice, madeUpVolume, same } from "@/lib/stormy/kernels/volume.fixture";
 import { useEngine as run } from "@/lib/stormy/runtime";
 import { dealiasSweep } from "./dealias";
@@ -150,6 +150,21 @@ describe("max value trails", () => {
       expect(became.every((l, i) => l === i + 2)).toBe(false);
       check(scans, true, `${step} from ${zero}, signed`);
     }
+  });
+
+  it("doesn't make an array for every gate where rounding takes neighbors different ways", () => {
+    // Evenly spaced by 0.7 with 0 halfway between levels 60 and 61, as in the test before this one.
+    const table = Float32Array.from({ length: 256 }, (_, l) => (l < 2 ? NaN : (l - 60.5) * 0.7));
+    const scan = { ...polarSweep(() => 0, 0, 1, 0.5, { radials: 8, gates: 256 }), data: Uint8Array.from({ length: 2048 }, (_, i) => i % 256), table, special: [] };
+    let made = 0;
+    vi.stubGlobal("Uint8Array", new Proxy(Uint8Array, { construct: (kind, args) => (made++, Reflect.construct(kind, args)) }));
+    run("wasm");
+    try {
+      maxTrails([scan], false);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    expect(made).toBeLessThan(50);
   });
 
   it("gives the same whatever the levels stand for", () => {

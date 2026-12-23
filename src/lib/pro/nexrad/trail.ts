@@ -129,8 +129,9 @@ export function maxTrails(sweeps: readonly Sweep[], signed: boolean): Sweep[] {
         // Halfway between two levels, rounding can take neighbors different ways.
         if (data instanceof Uint8Array && levels.subarray(lo, hi + 1).every((l, i) => l === lo + i - down)) stormy.move(held, down, data);
         else {
-          stormy.read(held);
-          for (let i = 0; i < data.length; i++) data[i] = levels[held.array[i]!]!;
+          // `array` is a new view each time it's read, so it's read once and not for every gate.
+          const best = held.array;
+          for (let i = 0; i < data.length; i++) data[i] = levels[best[i]!]!;
         }
         return { ...sweep, data };
       });
