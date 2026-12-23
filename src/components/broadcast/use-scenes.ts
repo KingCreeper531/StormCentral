@@ -124,8 +124,11 @@ export function useSceneFlight({ map, out, tours, pictures }: { map: MlMap | nul
   return scene;
 }
 
-/** How long a scene's map and radar may take to load for its small picture. */
-const LOAD_MS = 7000;
+/** How long a scene's map and radar may take to load for its small picture, and how often it's tried. */
+const LOAD_MS = 9000;
+const TRIES = 3;
+/** The radar comes in a moment after its tiles are there. */
+const FADE_MS = 700;
 
 /**
  * Small pictures of the scenes that have none yet: saved on another device or
@@ -135,39 +138,44 @@ const LOAD_MS = 7000;
 export function useMissingPictures({ map, out, on }: { map: MlMap | null; out: RefObject<number>; on: boolean }) {
   const scenes = useBroadcastStore((s) => s.scenes);
   const pictures = useScenePictures((s) => s.pictures);
-  const [tried, setTried] = useState<ReadonlySet<string>>(new Set());
-  const next = on ? scenes.find((s) => !pictures[s.id] && !tried.has(s.id)) : undefined;
+  const [tries, setTries] = useState<Readonly<Record<string, number>>>({});
+  const next = on ? scenes.find((s) => !pictures[s.id] && (tries[s.id] ?? 0) < TRIES) : undefined;
+  const turn = next && `${next.id} ${tries[next.id] ?? 0}`;
   /** Where the map was before the first one. */
   const home = useRef<{ center: [number, number]; zoom: number } | null>(null);
   useEffect(() => {
     if (!map || !next) return;
     const c = map.getCenter();
     home.current ??= { center: [c.lng, c.lat], zoom: map.getZoom() };
-    let off = false;
-    const done = () => setTried((s) => new Set(s).add(next.id));
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let done = false;
     const shoot = () => {
-      if (off) return;
-      off = true;
+      if (done) return;
+      done = true;
       pictureOf(map, (url) => {
         // Taken away meanwhile (someone went on to Run): that's not this scene.
         const c = map.getCenter();
         const there = Math.abs(map.getZoom() - next.zoom - out.current) < 0.05 && Math.abs(c.lat - next.lat) + Math.abs(c.lng - next.lon) < 0.02;
         if (there) useScenePictures.getState().setPicture(next.id, url, useBroadcastStore.getState().scenes);
-        done();
+        setTries((t) => ({ ...t, [next.id]: (t[next.id] ?? 0) + 1 }));
       });
+    };
+    const soon = () => {
+      clearTimeout(timer);
+      timer = setTimeout(shoot, FADE_MS);
     };
     map.jumpTo({ center: [next.lon, next.lat], zoom: next.zoom + out.current });
     // Not at once: the tiles of the new view have to be asked for first.
-    const wait = setTimeout(() => (map.areTilesLoaded() ? shoot() : map.once("idle", shoot)), 900);
+    timer = setTimeout(() => (map.areTilesLoaded() ? soon() : map.once("idle", soon)), 900);
     const late = setTimeout(shoot, LOAD_MS);
     return () => {
-      off = true;
-      clearTimeout(wait);
+      done = true;
+      clearTimeout(timer);
       clearTimeout(late);
-      map.off("idle", shoot);
+      map.off("idle", soon);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- renaming a scene mustn't start over
-  }, [map, next?.id, out]);
+  }, [map, turn, out]);
   useEffect(() => {
     if (next || !map || !home.current) return;
     map.jumpTo(home.current);
