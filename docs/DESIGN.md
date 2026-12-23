@@ -77,6 +77,18 @@ Rules:
 
 **The live sky.** Only themes with `sky: "vivid"` (Sky) draw the animated weather (`<WeatherBackground>`, which is a no-op in every other theme and never part of the server's HTML). There, `page-section` becomes a card on it and `page-head` a veil; in every other theme both are plain. Use `useVividSky()` in code or the `vivid:` variant in classes for anything else that has to differ. On paper there is no sky.
 
+**The icon.** A storm seen from above, cut along a bolt: two arms run out of its tips, and the opening goes down in steps like a radar's range rings. The drawings are in `branding/`, each for its own sizes. Don't scale one down where the next one is meant:
+
+| File | Where |
+|---|---|
+| `icon.svg` | From 96 px |
+| `icon-small.svg` | Under 96 px |
+| `icon-16.svg` | 16 px |
+| `icon-mono.svg` | One colour, from about 32 px (Android's themed icon) |
+| `icon-mono-small.svg` | One colour, smaller (status bar, Mac menu bar) |
+
+`public/icon.svg` has the two small ones on the rounded tile and picks by size. The app, the website, the live stream and the Shorts' header bars show it. `src/app/icon.svg` and `website/assets/icon.svg` are the same file. It picks by the size in the page, not by the screen's pixels: an `<img>` of 20 px or less needs `srcset` with the small drawing for sharp screens, as in the website's example alerts (`website/assets/icon-small.svg`).
+
 ### 3.2 Layout variables
 
 | Variable | Meaning |
