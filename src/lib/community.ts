@@ -155,6 +155,8 @@ export interface QueueItemDto {
   createdAt: number | null;
   /** For a comment: the report it belongs to. */
   postId: string | null;
+  /** For a report: what the info checker went by. */
+  check?: ReportCheck;
 }
 
 /** Placeholder names that say nothing about where a report is ("My location"). */

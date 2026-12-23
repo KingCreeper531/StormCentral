@@ -12,7 +12,8 @@ import {
 } from "../community";
 import { getDb } from "../db/client";
 import { isModReason } from "../automod/reasons";
-import { automodHolds, blocks, comments, flags, posts, users } from "../db/schema";
+import { automodHolds, blocks, comments, flags, posts, reportChecks, users } from "../db/schema";
+import { parseCheck } from "../report-check";
 import { closeHolds } from "./automod";
 import { deleteComment, deletePost, getComment, getPostOwner } from "./community-repo";
 import { clearMisfit } from "./report-check";
@@ -194,9 +195,10 @@ export async function moderationQueue(): Promise<QueueItemDto[]> {
   const postIds = idsOf("post");
   const postRows = postIds.length
     ? await db
-        .select({ id: posts.id, body: posts.body, mediaId: posts.mediaId, hidden: posts.hidden, createdAt: posts.createdAt, ...userCols })
+        .select({ id: posts.id, body: posts.body, mediaId: posts.mediaId, hidden: posts.hidden, createdAt: posts.createdAt, level: reportChecks.level, reasons: reportChecks.reasons, ...userCols })
         .from(posts)
         .innerJoin(users, eq(posts.userId, users.id))
+        .leftJoin(reportChecks, eq(reportChecks.postId, posts.id))
         .where(inArray(posts.id, postIds))
     : [];
   const commentIds = idsOf("comment");
@@ -214,7 +216,7 @@ export async function moderationQueue(): Promise<QueueItemDto[]> {
     if (item.type === "post") {
       const p = postRows.find((r) => r.id === item.id);
       if (!p) continue;
-      Object.assign(item, { author: author(p), body: p.body, image: p.mediaId ? `/api/media/${p.mediaId}` : null, createdAt: p.createdAt, hidden: p.hidden !== 0 });
+      Object.assign(item, { author: author(p), body: p.body, image: p.mediaId ? `/api/media/${p.mediaId}` : null, createdAt: p.createdAt, hidden: p.hidden !== 0, check: parseCheck(p.level, p.reasons) ?? undefined });
     } else if (item.type === "comment") {
       const c = commentRows.find((r) => r.id === item.id);
       if (!c) continue;

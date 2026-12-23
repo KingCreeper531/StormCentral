@@ -7,7 +7,9 @@ import { getJson } from "@/lib/api/http";
 import { MOD_REASON_LABELS } from "@/lib/automod/reasons";
 import { FLAG_REASONS, SUSPENSION_DAYS, suspensionText, type ModerationAction, type QueueItemDto } from "@/lib/community";
 import { useT } from "@/lib/i18n/use-t";
+import { checkReasons } from "@/lib/report-check-text";
 import { timeAgo } from "@/lib/time";
+import { useFormat } from "@/hooks/use-format";
 import { useNow } from "@/hooks/use-now";
 import { Button } from "../ui/button";
 import { EmptyState, ErrorNote, Skeleton } from "../ui/misc";
@@ -19,6 +21,7 @@ const KIND = { post: "Weather report", comment: "Comment", user: "Account" } as 
 
 function QueueItem({ item, now }: { item: QueueItemDto; now: number }) {
   const t = useT();
+  const { units } = useFormat();
   const qc = useQueryClient();
   const act = useMutation({
     mutationFn: (a: ModerationAction) => sendJson("/api/moderation", "POST", a),
@@ -79,9 +82,9 @@ function QueueItem({ item, now }: { item: QueueItemDto; now: number }) {
           <p key={h.reason} className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-ink-2">
             <span className="inline-flex items-center gap-1 text-ink">
               <Bot className="size-3.5 shrink-0" aria-hidden />
-              {t("Auto mod")}:
+              {h.reason === "misfit" ? t("Info checker") : t("Auto mod")}:
             </span>
-            {t(MOD_REASON_LABELS[h.reason])}
+            {h.reason === "misfit" && item.check ? checkReasons({ ...item.check, level: "unconfirmed" }, t, units).join(", ") : t(MOD_REASON_LABELS[h.reason])}
             {h.found && <span className="min-w-0 note break-words">“{h.found}”</span>}
           </p>
         ))}

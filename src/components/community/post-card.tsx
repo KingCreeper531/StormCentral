@@ -21,6 +21,7 @@ import { Button } from "../ui/button";
 import { useMagnitude } from "../radar/storm-detail";
 import { Avatar } from "../ui/misc";
 import { DangerNote } from "./automod-notes";
+import { useCheckLabel } from "./check-label";
 import { ActionMenu, confirmBlock, errorText, ReportDialog, useBlock, type MenuAction } from "./moderation";
 
 /** Chip recipe from DESIGN.md §5: hairline, 4 px corners, 11 px text. Colour only as a swatch. */
@@ -97,6 +98,7 @@ export function PostCard({ post, now: nowProp, compact = false, flush = false }:
       });
   }
 
+  const check = useCheckLabel(post.hidden ? undefined : post.check, CHIP);
   const snap = post.conditions;
   const profile = `/u/${post.author.username}`;
 
@@ -157,7 +159,9 @@ export function PostCard({ post, now: nowProp, compact = false, flush = false }:
             {t("Confirmed by NWS")}
           </span>
         )}
+        {check.label}
       </div>
+      {check.reasons}
 
       <p className={cn("mt-2 text-sm leading-relaxed break-words whitespace-pre-wrap text-ink", compact && "line-clamp-3")}>{post.body}</p>
 
