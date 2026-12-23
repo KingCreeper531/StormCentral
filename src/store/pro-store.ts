@@ -8,6 +8,7 @@ import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { isLayerId } from "@/lib/pro/layers/saved";
 import { isProProductId, type ProProductId } from "@/lib/pro/products";
+import { WEAKEST_AIR } from "@/lib/pro/wind/wind-look";
 import { DEFAULT_SRV_MOTION, SRV_SOURCES, type SrvMotionSetting } from "@/lib/pro/storm-tools";
 import { TILTS, type TiltPrefix } from "@/lib/radar/products";
 import { COMPARE_MODELS, DEFAULT_COMPARE, ENSEMBLES } from "@/lib/weather/meteogram";
@@ -115,7 +116,7 @@ function normalizeVolume3d(raw: unknown): Volume3dSettings {
     wind: v.wind === true,
     windKm: clampNum(v.windKm, 0.5, 15, 0.5, d.windKm),
     windRelative: v.windRelative !== false,
-    windMs: clampNum(v.windMs, 3, 30, 1, d.windMs),
+    windMs: clampNum(v.windMs, WEAKEST_AIR, 30, 1, d.windMs),
     counties: v.counties !== false,
   };
 }

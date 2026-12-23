@@ -82,12 +82,15 @@ export function arrowMesh(wind: StormWind, km: number, without: StormMotion | nu
   return { positions: Float32Array.from(positions), normals: Float32Array.from(normals), indices: Uint32Array.from(indices), top: positions.length ? z : null };
 }
 
+/** Rising or sinking air under this (m/s) is as good as nothing: in plain rain, two volumes in a row differ by 2 to 3. */
+export const WEAKEST_AIR = 5;
+
 /**
  * A worked-out speed (m/s) as the range it's said with: five m/s wide, or ten for a strong one. Never a single number
- * that looks measured. Null under 5 m/s, which is as good as nothing.
+ * that looks measured. Null under WEAKEST_AIR.
  */
 export function roughly(ms: number): [number, number] | null {
-  if (!(ms >= 5)) return null;
+  if (!(ms >= WEAKEST_AIR)) return null;
   const from = Math.floor(ms / 5) * 5;
   return [from, from + (from >= 30 ? 10 : 5)];
 }

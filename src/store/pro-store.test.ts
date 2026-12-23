@@ -13,4 +13,9 @@ it("never saves that the wind from two radars is on: it loads tens of megabytes"
   kept.set("stormcentral:pro", JSON.stringify({ state: { volume3d: { wind: true, windKm: 6, windMs: 12 } }, version: 1 }));
   await useProStore.persist.rehydrate();
   expect(useProStore.getState().volume3d).toMatchObject({ wind: false, windKm: 6, windMs: 12, windRelative: true });
+
+  // Slower than anything that can be told from noise.
+  kept.set("stormcentral:pro", JSON.stringify({ state: { volume3d: { windMs: 3 } }, version: 1 }));
+  await useProStore.persist.rehydrate();
+  expect(useProStore.getState().volume3d.windMs).toBe(8);
 });
