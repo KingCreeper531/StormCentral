@@ -6,7 +6,6 @@ import Link from "next/link";
 import { useState } from "react";
 import { getJson } from "@/lib/api/http";
 import { soundsLikeDanger } from "@/lib/automod/danger";
-import { HELD } from "@/lib/automod/reasons";
 import { badgeFor, CATEGORIES, DEVELOPER_BADGE, SEVERITY_LABELS, type CommentDto, type PostDto, type PostedDto, isGenericPlace } from "@/lib/community";
 import { placeName, reportTitle } from "@/lib/feeds/storm-parse";
 import { NWS_BONUS, type NwsReportRef } from "@/lib/nws-match";
@@ -20,7 +19,7 @@ import { useNow } from "@/hooks/use-now";
 import { Button } from "../ui/button";
 import { useMagnitude } from "../radar/storm-detail";
 import { Avatar } from "../ui/misc";
-import { DangerNote } from "./automod-notes";
+import { DangerNote, heldText } from "./automod-notes";
 import { useCheckLabel } from "./check-label";
 import { ActionMenu, confirmBlock, errorText, ReportDialog, useBlock, type MenuAction } from "./moderation";
 
@@ -137,9 +136,7 @@ export function PostCard({ post, now: nowProp, compact = false, flush = false }:
         <p className="mt-3 flex items-start gap-2 rounded-[var(--radius-control)] border border-caution/40 bg-caution/10 px-3 py-2 note">
           <EyeOff className="mt-px size-3.5 shrink-0" aria-hidden />
           <span>
-            {post.held
-              ? `${t("Waiting for a moderator: only you can see this.")} ${t(HELD[post.held])}`
-              : t("Hidden from others while moderators review reports about it. Only you can see it.")}
+            {heldText(post, t) ?? t("Hidden from others while moderators review reports about it. Only you can see it.")}
           </span>
         </p>
       )}
@@ -330,7 +327,7 @@ function Comments({ postId, lon, now }: { postId: string; lon: number; now: numb
                 <p className="text-sm leading-relaxed break-words whitespace-pre-wrap text-ink-2">{c.body}</p>
                 {c.hidden && (
                   <p className="mt-0.5 note">
-                    {c.held ? `${t("Waiting for a moderator: only you can see this.")} ${t(HELD[c.held])}` : t("Hidden from others while moderators review it.")}
+                    {heldText(c, t) ?? t("Hidden from others while moderators review it.")}
                   </p>
                 )}
               </div>

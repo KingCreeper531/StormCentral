@@ -4,7 +4,6 @@ import { BadgeCheck, EyeOff } from "lucide-react";
 import Link from "next/link";
 import { useFeed } from "@/hooks/queries";
 import { useFormat } from "@/hooks/use-format";
-import { HELD } from "@/lib/automod/reasons";
 import { badgeFor, CATEGORIES, isGenericPlace, SEVERITY_LABELS, type PostDto } from "@/lib/community";
 import { useT } from "@/lib/i18n/use-t";
 import { agoInText } from "@/lib/time";
@@ -14,6 +13,7 @@ import { useAppStore } from "@/store/app-store";
 import { Chapter, HEAD_LINK } from "../daily/chapter";
 import { ReportMarkIcon } from "../map/layers/mark-icons";
 import { ErrorNote, Skeleton } from "../ui/misc";
+import { heldText } from "./automod-notes";
 import { useCheckLabel } from "./check-label";
 import { nearbyFeed } from "./nearby-feed";
 
@@ -51,7 +51,7 @@ function Report({ post: p, now }: { post: PostDto; now: number }) {
       {p.hidden && (
         <p className="note mb-1.5 flex items-start gap-2 border-l-2 border-caution pl-2.5">
           <EyeOff className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-          {p.held ? `${t("Waiting for a moderator: only you can see this.")} ${t(HELD[p.held])}` : t("Hidden from others while moderators review reports about it. Only you can see it.")}
+          {heldText(p, t) ?? t("Hidden from others while moderators review reports about it. Only you can see it.")}
         </p>
       )}
       <p className="line-clamp-5 text-[0.9375rem] leading-[1.3125rem] break-words whitespace-pre-wrap text-ink">{p.body}</p>

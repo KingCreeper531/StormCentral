@@ -148,7 +148,8 @@ export function Composer() {
     },
     onSuccess: (answer) => {
       void qc.invalidateQueries({ queryKey: ["posts"] });
-      reset();
+      // One that waits can be changed: what they wrote stays until they're done with it.
+      if (!answer.held) reset();
       if (answer.held || answer.removed || answer.danger) setPosted(answer);
       else setOpen(false);
     },
@@ -174,6 +175,7 @@ export function Composer() {
 
   const close = () => {
     setOpen(false);
+    if (posted?.held) reset();
     setPosted(null);
   };
   const canPost = !submit.isPending && body.trim().length >= 3 && (!sendToMping || !!mpingKey);
@@ -269,7 +271,7 @@ export function Composer() {
               <>
                 {header}
                 <div className={scrollBody} role="status">
-                  <PostedResult posted={posted} lon={loc.lon} onDone={close} />
+                  <PostedResult posted={posted} lon={loc.lon} onDone={close} onChange={() => setPosted(null)} />
                 </div>
               </>
             ) : (

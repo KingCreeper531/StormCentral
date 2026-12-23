@@ -1,12 +1,15 @@
 "use client";
 
-import { Siren } from "lucide-react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Loader2, Siren } from "lucide-react";
 import { emergencyNumber } from "@/lib/automod/danger";
 import { HELD, type ModReason } from "@/lib/automod/reasons";
 import type { PostedDto } from "@/lib/community";
+import type { Translator } from "@/lib/i18n/core";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
 import { Button } from "../ui/button";
+import { errorText, sendJson } from "./moderation";
 
 /** Shown to someone whose words sound as if they, or someone with them, are in danger. */
 export function DangerNote({ lon, className }: { lon: number; className?: string }) {
@@ -27,37 +30,73 @@ export function DangerNote({ lon, className }: { lon: number; className?: string
   );
 }
 
-/** Reasons that are about the words, so writing it again without them gets it up at once. */
+const quote = (words: string, t: Translator) => t("It went by: “{words}”.", { words });
+
+/** Why the writer's own report or comment is out of sight, in one line. */
+export const heldText = (item: { held?: ModReason; heldFor?: string }, t: Translator) =>
+  item.held ? [t("Waiting for a moderator: only you can see this."), t(HELD[item.held]), item.heldFor && quote(item.heldFor, t)].filter(Boolean).join(" ") : null;
+
+/** Reasons that are about the words, so writing it another way gets it up at once. */
 const ABOUT_WORDS: ReadonlySet<ModReason> = new Set<ModReason>(["spam", "link", "slur", "threat", "sexual", "contact", "address", "insult"]);
 
-/** What became of a report that didn't simply go up: it waits, or something was taken out of it. */
-export function PostedResult({ posted, lon, onDone }: { posted: PostedDto; lon: number; onDone: () => void }) {
+const TAKEN_OUT = {
+  contact: "The phone number or email address in it was taken out.",
+  address: "The home address in it was taken out.",
+  link: "The link in it was taken out: it goes to a site we don't know.",
+} as const;
+
+/**
+ * What became of a report that didn't simply go up: it waits, or something was taken out of it. `onChange`: the one
+ * that waits is deleted, and its writer is back at what they wrote.
+ */
+export function PostedResult({ posted, lon, onDone, onChange }: { posted: PostedDto; lon: number; onDone: () => void; onChange: () => void }) {
   const t = useT();
+  const qc = useQueryClient();
+  const takeBack = useMutation({
+    mutationFn: () => sendJson(`/api/posts/${posted.id}`, "DELETE"),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["posts"] });
+      onChange();
+    },
+  });
+  const change = posted.held && ABOUT_WORDS.has(posted.held);
   return (
     <div className="space-y-3">
       {posted.danger && <DangerNote lon={lon} />}
       {posted.held ? (
         <>
           <p className="text-[15px] font-semibold text-ink">{t("Your report is waiting for a moderator")}</p>
-          <p className="text-sm leading-relaxed text-ink-2">
-            {t(HELD[posted.held])} {t("Only you can see it until a moderator has looked at it.")}
+          <p className="text-sm leading-relaxed break-words text-ink-2">
+            {t(HELD[posted.held])} {posted.found && `${quote(posted.found, t)} `}
+            {t("Only you can see it until a moderator has looked at it.")}
           </p>
-          {ABOUT_WORDS.has(posted.held) && <p className="text-sm leading-relaxed text-ink-2">{t("To post it right away, delete it and write it again without that.")}</p>}
+          {change && <p className="text-sm leading-relaxed text-ink-2">{t("To get it up now, change those words and post it again. What you wrote is still there.")}</p>}
         </>
       ) : (
         <>
           <p className="text-[15px] font-semibold text-ink">{t("Your report is posted")}</p>
-          {posted.removed && (
-            <p className="text-sm leading-relaxed text-ink-2">
-              {posted.removed === "contact" ? t("The phone number or email address in it was taken out.") : t("The home address in it was taken out.")}
+          {posted.removed?.map((what) => (
+            <p key={what} className="text-sm leading-relaxed text-ink-2">
+              {t(TAKEN_OUT[what])}
             </p>
-          )}
+          ))}
         </>
       )}
-      <div className="flex justify-end pt-1">
-        <Button variant="primary" onClick={onDone}>
-          {t("Done")}
+      {takeBack.error && (
+        <p role="alert" className="text-sm text-ink">
+          {errorText(t, (takeBack.error as Error).message)}
+        </p>
+      )}
+      <div className="flex flex-wrap justify-end gap-2 pt-1">
+        <Button variant={change ? "secondary" : "primary"} onClick={onDone}>
+          {change ? t("Leave it waiting") : t("Done")}
         </Button>
+        {change && (
+          <Button variant="primary" onClick={() => takeBack.mutate()} disabled={takeBack.isPending}>
+            {takeBack.isPending && <Loader2 className="size-4 animate-spin" aria-hidden />}
+            {t("Change it")}
+          </Button>
+        )}
       </div>
     </div>
   );
