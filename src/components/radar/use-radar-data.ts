@@ -160,6 +160,8 @@ export function useRadarData({ map, chasersOpen, onAir = false }: { map: MlMap |
     // Extrapolating velocity or dual-pol means nothing: reflectivity only.
     nowcast: { map, enabled: radar.nowcast && product.family === "reflectivity" },
     archiveEnd: archiveAt,
+    // Paused on air: viewers keep the scan the presenter talks about.
+    stays: onAir,
   };
 
   // ── Warnings ──────────────────────────────────────────────────────────────

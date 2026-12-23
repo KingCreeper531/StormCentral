@@ -29,7 +29,7 @@ export interface RadarLoopOptions {
   historyMinutes?: number;
   /** Look back at the archive: the loop ends at this past time (epoch ms). IEM's tiles only, no forecast. */
   archiveEnd?: number | null;
-  /** The scan it stands on was chosen for others to see (on air): it doesn't go on to a newer one by itself. */
+  /** Others are watching (on air): a loop that's paused doesn't go on to a newer scan by itself. */
   stays?: boolean;
 }
 
