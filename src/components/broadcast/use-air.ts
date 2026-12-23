@@ -172,7 +172,8 @@ export function useAir({ map, loop, family, place, all, openingZoom, scene, time
   const near = useMemo(() => (lead ? 0 : nearWarnings({ warnings, place, view: scene ? view : null }).length), [lead, warnings, place, scene, view]);
   const covered = useMemo(() => (scene ? nearestSites(scene, 1)[0]!.distanceKm <= ABROAD_KM : local.covered), [scene, local.covered]);
   const radarFailed = !!loop?.unavailable;
-  const source = loop?.source ?? null;
+  const tileUrl = loop?.frames[loop.index]?.tileUrl ?? null;
+  const hasRadar = !!loop;
   const said = useMemo<AirInput>(
     () => ({
       t,
@@ -183,7 +184,7 @@ export function useAir({ map, loop, family, place, all, openingZoom, scene, time
       station: { name, tagline, accent },
       parts,
       look,
-      radar: source && { family, source, frame, frames, failed: radarFailed },
+      radar: hasRadar ? { family, tileUrl, frame, frames, failed: radarFailed } : null,
       warnings: told,
       state,
       lead,
@@ -195,7 +196,7 @@ export function useAir({ map, loop, family, place, all, openingZoom, scene, time
       turnText,
       credits,
     }),
-    [t, timeZone, now, dark, sign, name, tagline, accent, parts, look, source, family, frame, frames, radarFailed, told, state, lead, leadText, scene, place.name, near, local.other, local.all, covered, turn, turnText, credits],
+    [t, timeZone, now, dark, sign, name, tagline, accent, parts, look, hasRadar, tileUrl, family, frame, frames, radarFailed, told, state, lead, leadText, scene, place.name, near, local.other, local.all, covered, turn, turnText, credits],
   );
   // While the picture is held, the words stay what they were too.
   const [kept, setKept] = useState<AirInput | null>(null);

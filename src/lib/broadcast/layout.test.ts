@@ -27,7 +27,7 @@ const input = (p: Partial<AirInput> = {}): AirInput => ({
   station: { name: "Storm Central", tagline: "Radar and warnings", accent: "#1d3055" },
   parts: { bug: true, clock: true, counts: true, lower: true, ticker: true },
   look: DEFAULT_LOOK,
-  radar: { family: "reflectivity", source: "iem", frame: { time: Date.parse("2019-05-17T22:35:00Z"), kind: "radar" }, frames: [] },
+  radar: { family: "reflectivity", tileUrl: null, frame: { time: Date.parse("2019-05-17T22:35:00Z"), kind: "radar" }, frames: [] },
   warnings,
   state: "ready",
   lead: alert(),
@@ -174,7 +174,7 @@ describe("what fits where", () => {
 
   it("stands still while the loop runs", () => {
     const frames = [9, 10, 11, 12].map((h) => ({ time: Date.parse(`2019-05-17T${h + 5}:35:00Z`), kind: "radar" as const }));
-    const boxes = frames.map((frame) => draw({ ...quiet, radar: { family: "reflectivity", source: "iem", frame, frames } }, [1920, 1080]).parts.map((p) => [p.part, Math.round(p.box.x), Math.round(p.box.w)]));
+    const boxes = frames.map((frame) => draw({ ...quiet, radar: { family: "reflectivity", tileUrl: null, frame, frames } }, [1920, 1080]).parts.map((p) => [p.part, Math.round(p.box.x), Math.round(p.box.w)]));
     for (const b of boxes) expect(b).toEqual(boxes[0]);
   });
 });

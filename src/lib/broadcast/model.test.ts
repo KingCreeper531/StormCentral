@@ -38,7 +38,7 @@ const input = (p: Partial<AirInput> = {}): AirInput => ({
   station: { name: "Storm Central", tagline: "Radar and warnings", accent: "#1d3055" },
   parts: { bug: true, clock: true, counts: true, lower: true, ticker: true },
   look: DEFAULT_LOOK,
-  radar: { family: "reflectivity", source: "iem", frame: { time: Date.parse("2019-05-17T22:35:00Z"), kind: "radar" }, frames: [] },
+  radar: { family: "reflectivity", tileUrl: null, frame: { time: Date.parse("2019-05-17T22:35:00Z"), kind: "radar" }, frames: [] },
   warnings: [tor, svr, ffw],
   state: "ready",
   lead: tor,

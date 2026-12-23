@@ -175,7 +175,7 @@ export interface AirInput {
   station: { name: string; tagline: string; accent: string };
   parts: { bug: boolean; clock: boolean; counts: boolean; lower: boolean; ticker: boolean };
   look: BroadcastLook;
-  radar: { family: ProductFamily; source: "iem" | "noaa"; frame: AirFrame | null; frames: readonly AirFrame[]; /** It can't be loaded. */ failed?: boolean } | null;
+  radar: { family: ProductFamily; /** Where the picture on screen comes from, for its colours. */ tileUrl: string | null; frame: AirFrame | null; frames: readonly AirFrame[]; /** It can't be loaded. */ failed?: boolean } | null;
   /** The warnings in effect (broadcastWarnings). */
   warnings: readonly WeatherAlert[];
   state: WarningsState;
@@ -371,7 +371,7 @@ export function airModel(i: AirInput): AirModel {
       age: frame ? ageText(frame.time, i.now, t) : "",
       labels: i.radar.frames.map((f) => frameLabel(f, i)),
       ages: i.radar.frames.map((f) => ageText(f.time, i.now, t)),
-      key: radarKey(i.radar.family, i.radar.source, t),
+      key: radarKey(i.radar.family, i.radar.tileUrl, t),
     },
     clock: parts.clock ? airClock(i.now, i.timeZone, t, i.sign === "replay") : null,
     credit: creditLine(i.credits ?? [], t),

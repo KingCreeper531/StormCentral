@@ -1,9 +1,13 @@
 /**
  * The radar's own colours for the small key on air, with a word for the least
- * and the most. The two sources paint reflectivity in different colours: IEM
- * the usual ones, NOAA's own maps softer ones.
+ * and the most. They follow the picture that's on screen, by where its tiles
+ * come from: NOAA's maps, IEM's super-res pictures (N0Q, N0B) and the HRRR's
+ * future radar are painted in the National Weather Service's newer, softer
+ * colours, and only IEM's older ones (N0R, the national picture before about
+ * 2010) in the bright classic ones that the radar page's legend shows.
  */
 import type { Translator } from "../i18n/core";
+import { NOAA_VELOCITY } from "../pro/scales";
 import { FAMILIES, type ProductFamily } from "../radar/products";
 
 export interface RadarKey {
@@ -14,13 +18,34 @@ export interface RadarKey {
   high: string;
 }
 
-/** NOAA's reflectivity colours (nowCOAST and the MRMS mosaic), 5 to 70 dBZ in the same steps as ours. */
-const NOAA_REFLECTIVITY = ["#6a7fb4", "#5883b4", "#5c96c0", "#62c1bd", "#44d674", "#1db722", "#1f711a", "#8aa015", "#fccc12", "#fc8912", "#f23412", "#b5120c", "#e21fd0", "#9854c6"] as const;
+/** 5 to 70 dBZ in steps of 5, each at its middle, read from IEM's own N0Q legend (mesonet.agron.iastate.edu/GIS/legends/N0Q.gif). NOAA's is the same within a step's width. */
+const SOFT_REFLECTIVITY = ["#536aa3", "#4d7db2", "#67c9e0", "#11d518", "#0da212", "#0a770d", "#6f9207", "#ffce00", "#ff9900", "#dc0000", "#8d0000", "#ffbeff", "#ed36ef", "#8300e8"] as const;
 
-export function radarKey(family: ProductFamily, source: "iem" | "noaa", t: Translator): RadarKey {
-  // Up to 70 dBZ: the white of 75 is next to never on a radar picture, and reads as a gap at the end of so short a key.
-  const own = FAMILIES[family].legend.map((s) => s.color);
-  const colors = family !== "reflectivity" ? own : source === "noaa" ? NOAA_REFLECTIVITY : own.slice(0, NOAA_REFLECTIVITY.length);
+/** Towards the radar to away from it, as IEM's 16-level velocity pictures (N0S, N0V) have them. */
+const CLASSIC_VELOCITY = ["#02fc02", "#01e401", "#01c501", "#07ac04", "#068f03", "#7c977b", "#987777", "#a20000", "#b90000", "#d80000", "#ef0000", "#fe0000"] as const;
+
+/** From 65 kt towards the radar to 65 kt away. */
+const SUPER_RES_VELOCITY = Array.from({ length: 14 }, (_, i) => -65 + i * 10).map((kt) => NOAA_VELOCITY.stops.reduce((a, b) => (Math.abs(b.value - kt) < Math.abs(a.value - kt) ? b : a)).color);
+
+function colorsOf(family: ProductFamily, tileUrl: string | null): readonly string[] {
+  // "ridge::USCOMP-N0R-200505122200": the last letter is the kind of picture.
+  const letter = /ridge::[A-Z0-9]+-[A-Z0-9]{2}([A-Z])-/.exec(tileUrl ?? "")?.[1];
+  switch (family) {
+    case "reflectivity":
+      // Up to 70 dBZ: the white of 75 is next to never on a radar picture, and reads as a gap at the end of so short a key.
+      return letter === "R" ? FAMILIES.reflectivity.legend.slice(0, SOFT_REFLECTIVITY.length).map((s) => s.color) : SOFT_REFLECTIVITY;
+    case "velocity":
+      return letter === "V" ? CLASSIC_VELOCITY : SUPER_RES_VELOCITY;
+    case "srv":
+      return CLASSIC_VELOCITY;
+    default:
+      return FAMILIES[family].legend.map((s) => s.color);
+  }
+}
+
+/** The key for a radar view and the tiles on screen (null while there are none). */
+export function radarKey(family: ProductFamily, tileUrl: string | null, t: Translator): RadarKey {
+  const colors = colorsOf(family, tileUrl);
   switch (family) {
     case "reflectivity":
       // "Light" and "Hail" alone are other things to the translations.
