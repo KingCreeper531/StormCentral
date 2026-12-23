@@ -113,11 +113,11 @@ function PointerBar({ open, full, onFull, onOwnWindow, onExport }: Own) {
   const stays = panel != null || drawing;
   const small = "min-h-10 px-2.5 text-[14px]";
   return (
-    <>
+    <div className="pointer-events-none absolute inset-0 z-40 flex flex-col">
       <div
         className={cn(
-          "absolute inset-x-0 top-0 z-40 border-b border-line-strong bg-canvas px-3 py-2 text-ink transition-opacity duration-300 focus-within:opacity-100",
-          shown || stays ? "opacity-100" : "pointer-events-none opacity-0",
+          "shrink-0 border-b border-line-strong bg-canvas px-3 py-2 text-ink transition-opacity duration-300 focus-within:opacity-100",
+          shown || stays ? "pointer-events-auto opacity-100" : "opacity-0",
         )}
       >
         {drawing ? (
@@ -156,9 +156,6 @@ function PointerBar({ open, full, onFull, onOwnWindow, onExport }: Own) {
               {t("More")}
             </Control>
             <span className="ml-auto flex flex-wrap gap-1.5">
-              <Control className={small} icon={<AppWindow className={ICON} aria-hidden />} onClick={onOwnWindow}>
-                {t("Controls on their own page")}
-              </Control>
               <Control className={small} icon={full ? <Minimize className={ICON} aria-hidden /> : <Maximize className={ICON} aria-hidden />} cap="F" on={full} onClick={onFull}>
                 {t("Full screen")}
               </Control>
@@ -170,11 +167,11 @@ function PointerBar({ open, full, onFull, onOwnWindow, onExport }: Own) {
         )}
       </div>
       {panel && (
-        <div className="absolute top-[64px] right-3 bottom-3 z-40 flex w-[min(400px,calc(100%-24px))] flex-col rounded-[var(--radius-panel)] border border-line-strong bg-canvas px-4 pt-2.5 text-ink shadow-[0_8px_30px_rgb(0_0_0/0.4)] max-xl:top-[112px]">
-          {panel === "more" ? <MorePage onExport={onExport} full={full} onFull={onFull} /> : <PanelPage panel={panel} className="min-h-0 flex-1" />}
+        <div className="pointer-events-auto m-3 flex min-h-0 w-[min(400px,calc(100%-24px))] flex-1 flex-col self-end rounded-[var(--radius-panel)] border border-line-strong bg-canvas px-4 pt-2.5 text-ink shadow-[0_8px_30px_rgb(0_0_0/0.4)]">
+          {panel === "more" ? <MorePage onExport={onExport} full={full} onFull={onFull} onOwnWindow={canOpenPicture() ? onOwnWindow : undefined} /> : <PanelPage panel={panel} oneWindow className="min-h-0 flex-1" />}
         </div>
       )}
-    </>
+    </div>
   );
 }
 
@@ -185,7 +182,7 @@ function Big({ icon, on, children, ...rest }: React.ButtonHTMLAttributes<HTMLBut
       type="button"
       aria-pressed={on}
       className={cn(
-        "flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-[var(--radius-control)] border border-line-strong bg-surface-1 px-1 text-[13px] leading-4 font-semibold text-ink disabled:opacity-45",
+        "flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-[var(--radius-control)] border border-line-strong bg-surface-1 px-0.5 text-[13px] leading-4 font-semibold text-ink disabled:opacity-45",
         on && "border-accent text-accent shadow-[inset_0_0_0_1px_var(--color-accent)]",
       )}
       {...rest}
@@ -249,7 +246,7 @@ function TouchPanel({ open, full, onFull, onBelow, onExport }: Own) {
       {drawing ? (
         <DrawBar touch />
       ) : panel ? (
-        <div className="flex max-h-[min(66dvh,640px)] flex-col">{panel === "more" ? <MorePage onExport={onExport} full={full} onFull={onFull} /> : <PanelPage panel={panel} className="min-h-0 flex-1" />}</div>
+        <div className="flex max-h-[min(66dvh,640px)] flex-col">{panel === "more" ? <MorePage onExport={onExport} full={full} onFull={onFull} /> : <PanelPage panel={panel} oneWindow className="min-h-0 flex-1" />}</div>
       ) : (
         <>
           {held && (
@@ -320,7 +317,7 @@ function MoreRow({ icon, cap, children, note, on, end, onClick }: { icon: React.
 }
 
 /** Everything that doesn't fit beside the main buttons, and the end of the broadcast. */
-function MorePage({ onExport, full, onFull }: { onExport: () => void; full: boolean; onFull: () => void }) {
+function MorePage({ onExport, full, onFull, onOwnWindow }: { onExport: () => void; full: boolean; onFull: () => void; /** Where a second window can open. */ onOwnWindow?: () => void }) {
   const t = useT();
   const studio = !!useStudioMaybe();
   const { openPanel, ask } = useDeskUi();
@@ -380,6 +377,11 @@ function MorePage({ onExport, full, onFull }: { onExport: () => void; full: bool
               {t("Full screen")}
             </MoreRow>
           )}
+          {onOwnWindow && (
+            <MoreRow icon={<AppWindow className={ICON} aria-hidden />} onClick={onOwnWindow}>
+              {t("Controls on their own page")}
+            </MoreRow>
+          )}
         </ul>
         <h3 className="text-[14px] font-[650]">{t("Set up")}</h3>
         <ul className="divide-y divide-line overflow-hidden rounded-[var(--radius-control)] border border-line-strong bg-surface-1">
@@ -409,11 +411,12 @@ function MorePage({ onExport, full, onFull }: { onExport: () => void; full: bool
         </ul>
         <ViewSwitch />
         {!canOpenPicture() && <p className="note">{t("On a computer, the controls have a page of their own that viewers don't see.")}</p>}
-        <button type="button" onClick={() => ask("end")} className="flex min-h-[50px] w-full items-center justify-center gap-2.5 rounded-[var(--radius-control)] border border-nogo bg-surface-1 px-4 text-base font-semibold text-nogo">
-          <Square className="size-4" strokeWidth={2.6} aria-hidden />
-          {t("End broadcast")}
-        </button>
       </div>
+      {/* Always in sight, also while the list scrolls. */}
+      <button type="button" onClick={() => ask("end")} className="mt-2 mb-3 flex min-h-[50px] w-full shrink-0 items-center justify-center gap-2.5 rounded-[var(--radius-control)] border border-nogo bg-surface-1 px-4 text-base font-semibold text-nogo">
+        <Square className="size-4" strokeWidth={2.6} aria-hidden />
+        {t("End broadcast")}
+      </button>
     </section>
   );
 }

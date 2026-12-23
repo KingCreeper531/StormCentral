@@ -129,8 +129,8 @@ const LOAD_MS = 7000;
 
 /**
  * Small pictures of the scenes that have none yet: saved on another device or
- * before there were any. `on`: nobody sees this map and it isn't on air, so
- * it can go there and back.
+ * before there were any. `on`: nobody sees this map, it isn't on air and its
+ * radar is there, so it can go there and back.
  */
 export function useMissingPictures({ map, out, on }: { map: MlMap | null; out: RefObject<number>; on: boolean }) {
   const scenes = useBroadcastStore((s) => s.scenes);
@@ -149,7 +149,10 @@ export function useMissingPictures({ map, out, on }: { map: MlMap | null; out: R
       if (off) return;
       off = true;
       pictureOf(map, (url) => {
-        useScenePictures.getState().setPicture(next.id, url, useBroadcastStore.getState().scenes);
+        // Taken away meanwhile (someone went on to Run): that's not this scene.
+        const c = map.getCenter();
+        const there = Math.abs(map.getZoom() - next.zoom - out.current) < 0.05 && Math.abs(c.lat - next.lat) + Math.abs(c.lng - next.lon) < 0.02;
+        if (there) useScenePictures.getState().setPicture(next.id, url, useBroadcastStore.getState().scenes);
         done();
       });
     };

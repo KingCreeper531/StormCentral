@@ -80,7 +80,7 @@ const TITLE: Record<Exclude<DeskPanel, "more">, string> = {
 };
 
 /** The pages that take the place of the controls beside the picture, each with the way back. */
-export function PanelPage({ panel, className }: { panel: Exclude<DeskPanel, "more">; className?: string }) {
+export function PanelPage({ panel, className, oneWindow = false }: { panel: Exclude<DeskPanel, "more">; className?: string; oneWindow?: boolean }) {
   const t = useT();
   const openPanel = useDeskUi((s) => s.openPanel);
   const count = useBroadcastStore((s) => s.scenes.length);
@@ -113,13 +113,13 @@ export function PanelPage({ panel, className }: { panel: Exclude<DeskPanel, "mor
           {t("Back")}
         </Button>
         <h2 id="air-panel" className="min-w-0 flex-1 truncate text-[17px] leading-6 font-[650] text-ink">
-          {t(TITLE[panel])}
+          {oneWindow && panel === "warnings" ? t("Lead with") : t(TITLE[panel])}
         </h2>
         {(panel === "warning" || panel === "ticker") && <LookReset page={panel} />}
         {panel === "scenes" && <span className="text-[13.5px] font-semibold text-ink-2 tabular">{t("{n} of {total}", { n: count, total: MAX_SCENES })}</span>}
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-0.5 pt-3.5 pb-6">
-        {panel === "warnings" && <WarningsPage />}
+        {panel === "warnings" && <WarningsPage whole={oneWindow} />}
         {panel === "layers" && <LayersPage />}
         {panel === "replay" && <ReplayPage />}
         {panel === "warning" && <WarningLookPage />}

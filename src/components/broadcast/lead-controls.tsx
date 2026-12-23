@@ -49,6 +49,9 @@ export function useStepLead(): { list: WeatherAlert[]; at: number; step: (by: 1 
   return { list, at, step };
 }
 
+/** The towns or counties alone: the state doesn't fit beside the arrows of a phone. */
+const namesOf = (a: WeatherAlert, t: T, first?: string) => placeLines({ ...warnedPlaces(a), states: [] }, t, { max: 2, first })[0] ?? placesOf(a, t, 2, first);
+
 /** What leads now, in its own color; or in words why nothing does. */
 export function LeadCard({ className, compact = false, count }: { className?: string; compact?: boolean; count?: string }) {
   const t = useT();
@@ -67,7 +70,7 @@ export function LeadCard({ className, compact = false, count }: { className?: st
       <div className={box} style={{ background: slab, color: ink }}>
         <div className="min-w-0">
           <p className={cn("truncate font-[650]", compact ? "text-[15px] leading-5" : "text-[17.5px] leading-6")}>{airName(lead, t)}</p>
-          <p className={cn("truncate", compact ? "text-[13.5px] leading-[18px]" : "text-[14px] leading-5")}>{placesOf(lead, t, 2, town)}</p>
+          <p className={cn("truncate", compact ? "text-[13.5px] leading-[18px]" : "text-[14px] leading-5")}>{compact ? namesOf(lead, t, town) : placesOf(lead, t, 2, town)}</p>
         </div>
         <p className="shrink-0 text-right text-[13.5px] leading-[19px] font-semibold">
           {count ?? (
@@ -125,31 +128,53 @@ function WarningRow({ warning: w, leads, onPick }: { warning: WeatherAlert; lead
 
 const pickWarning = (id: string) => useAirStore.getState().setPick({ id });
 
+/** The most serious warning leads by itself, or the one someone picked. */
+function LeadByItself() {
+  const t = useT();
+  const lead = useAirShared((s) => s.lead);
+  const { pick, setPick } = useAirStore();
+  return <Toggle label={t("Pick the most serious by itself")} checked={pick === "auto"} onChange={(on) => setPick(on ? "auto" : lead ? { id: lead.id } : "none")} />;
+}
+
+/** After the map was moved by hand: the way back to what leads. */
+function BackToLead({ className }: { className?: string }) {
+  const t = useT();
+  const lead = useAirShared((s) => s.lead);
+  const { pick, follow, scene, setFollow } = useAirStore();
+  if (follow || scene || !(lead?.geometry || pick === "none")) return null;
+  return (
+    <button type="button" onClick={() => setFollow(true)} className={cn("flex min-h-9 w-full items-center gap-2 rounded-[var(--radius-control)] border border-line-strong bg-surface-1 px-3 text-left text-[13.5px] text-ink-2 hover:bg-surface-2 pointer-coarse:min-h-11", className)}>
+      <LocateFixed className="size-4 shrink-0" aria-hidden />
+      <span className="min-w-0 flex-1">{t("You moved the map.")}</span>
+      <span className="font-semibold text-accent">{lead ? t("Back to the warning") : t("Back to the place")}</span>
+    </button>
+  );
+}
+
+function JustThePlace({ className }: { className?: string }) {
+  const t = useT();
+  const none = useAirStore((s) => s.pick === "none");
+  return (
+    <Control icon={none ? <Undo2 className="size-[18px] shrink-0" aria-hidden /> : <MapPin className="size-[18px] shrink-0" aria-hidden />} cap="0" on={none} onClick={toggleNoWarning} className={cn("w-full", className)}>
+      {t("No warning, just the place")}
+    </Control>
+  );
+}
+
 /** "Lead with": what leads, the next few to pick, and the way to all of them. */
 export function LeadControls({ rows = 3 }: { rows?: number }) {
   const t = useT();
   const { lead } = useAirShared();
   const list = useLeadList();
-  const pick = useAirStore((s) => s.pick);
-  const setPick = useAirStore((s) => s.setPick);
-  const follow = useAirStore((s) => s.follow);
-  const scene = useAirStore((s) => s.scene);
-  const setFollow = useAirStore((s) => s.setFollow);
   const openPanel = useDeskUi((s) => s.openPanel);
   const others = list.filter((w) => w.id !== lead?.id).slice(0, rows);
   return (
     <section aria-labelledby="air-lead">
       <Head id="air-lead" title={t("Lead with")}>
-        <Toggle label={t("Pick the most serious by itself")} checked={pick === "auto"} onChange={(on) => setPick(on ? "auto" : lead ? { id: lead.id } : "none")} />
+        <LeadByItself />
       </Head>
       <LeadCard className="mt-1" />
-      {!follow && !scene && (lead?.geometry || pick === "none") && (
-        <button type="button" onClick={() => setFollow(true)} className="mt-2 flex min-h-9 w-full items-center gap-2 rounded-[var(--radius-control)] border border-line-strong bg-surface-1 px-3 text-left text-[13.5px] text-ink-2 hover:bg-surface-2 pointer-coarse:min-h-11">
-          <LocateFixed className="size-4 shrink-0" aria-hidden />
-          <span className="min-w-0 flex-1">{t("You moved the map.")}</span>
-          <span className="font-semibold text-accent">{lead ? t("Back to the warning") : t("Back to the place")}</span>
-        </button>
-      )}
+      <BackToLead className="mt-2" />
       <ul className="mt-2 divide-y divide-line overflow-hidden rounded-[var(--radius-control)] border border-line-strong bg-surface-1">
         {others.map((w) => (
           <WarningRow key={w.id} warning={w} leads={false} onPick={() => pickWarning(w.id)} />
@@ -162,17 +187,15 @@ export function LeadControls({ rows = 3 }: { rows?: number }) {
           </button>
         </li>
       </ul>
-      <Control icon={pick === "none" ? <Undo2 className="size-[18px] shrink-0" aria-hidden /> : <MapPin className="size-[18px] shrink-0" aria-hidden />} cap="0" on={pick === "none"} onClick={toggleNoWarning} className="mt-2 w-full">
-        {t("No warning, just the place")}
-      </Control>
+      <JustThePlace className="mt-2" />
     </section>
   );
 }
 
 export const toggleNoWarning = () => useAirStore.getState().setPick(useAirStore.getState().pick === "none" ? "auto" : "none");
 
-/** Every warning in the U.S., to search and pick from. */
-export function WarningsPage() {
+/** Every warning in the U.S., to search and pick from. `whole`: in one window with the picture, where nothing else has the switch and the way back. */
+export function WarningsPage({ whole = false }: { whole?: boolean }) {
   const t = useT();
   const { lead, state } = useAirShared();
   const list = useLeadList();
@@ -187,6 +210,13 @@ export function WarningsPage() {
   const now = lead ? following(lead.id, list)?.id : null;
   return (
     <div className="space-y-3">
+      {whole && (
+        <div className="space-y-2">
+          <LeadByItself />
+          <BackToLead />
+          <JustThePlace />
+        </div>
+      )}
       <input className={FIELD} type="search" value={term} onChange={(e) => setTerm(e.target.value)} placeholder={t("A kind, county, town or state")} aria-label={t("Search the warnings")} />
       {found.length ? (
         <ul className="divide-y divide-line overflow-hidden rounded-[var(--radius-control)] border border-line-strong bg-surface-1">
@@ -208,13 +238,17 @@ export function WarningsPage() {
 export function LeadStepper() {
   const t = useT();
   const { list, at, step } = useStepLead();
+  const openPanel = useDeskUi((s) => s.openPanel);
   const arrow = "grid h-[54px] w-12 shrink-0 place-items-center rounded-[var(--radius-control)] border border-line-strong bg-surface-1 text-ink disabled:opacity-45";
   return (
     <div className="flex items-center gap-[7px]">
       <button type="button" className={arrow} disabled={!list.length} aria-label={t("Previous warning")} onClick={() => step(-1)}>
         <ChevronLeft className="size-6" aria-hidden />
       </button>
-      <LeadCard compact className="flex-1" count={list.length ? (at >= 0 ? t("{n} of {total}", { n: at + 1, total: list.length }) : t("{n} in all", { n: list.length })) : undefined} />
+      {/* The card is the way to all of them. */}
+      <button type="button" aria-haspopup="true" onClick={() => openPanel("warnings")} className="block min-w-0 flex-1 text-left">
+        <LeadCard compact count={list.length ? (at >= 0 ? t("{n} of {total}", { n: at + 1, total: list.length }) : t("{n} in all", { n: list.length })) : undefined} />
+      </button>
       <button type="button" className={arrow} disabled={!list.length} aria-label={t("Next warning")} onClick={() => step(1)}>
         <ChevronRight className="size-6" aria-hidden />
       </button>

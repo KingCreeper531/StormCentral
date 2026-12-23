@@ -13,6 +13,7 @@ import { useAirStore } from "@/store/air-store";
 import { useAppStore } from "@/store/app-store";
 import { useBroadcastStore } from "@/store/broadcast-store";
 import { useDrawStore } from "@/store/draw-store";
+import { useLoop } from "../../radar/loop-context";
 import { CommandPalette } from "../../shell/command-palette";
 import { AirExport } from "../air-export";
 import { AirPanels } from "../air-panels";
@@ -117,6 +118,15 @@ function Desk({ covered, shown, onShow }: { covered: boolean; shown: Shown; onSh
     return () => clearTimeout(timer);
   }, [note, say]);
 
+  /** Held upright, a phone's own picture is the vertical one: it comes first. */
+  const upright = useMediaQuery("(orientation: portrait)") && !canOpenPicture();
+  const vertical = (
+    <div className="mx-auto max-w-[280px]">
+      <Caption title={t("Vertical")} note={t("1080 x 1920")} />
+      <SamplePicture kind="storm" tall dark={dark} onPart={openPart} label={t("How the vertical picture looks")} />
+    </div>
+  );
+
   return (
     <>
       <DeskBar onLeave={leave} />
@@ -136,6 +146,7 @@ function Desk({ covered, shown, onShow }: { covered: boolean; shown: Shown; onSh
         >
           <div className="min-w-0 space-y-2.5 pb-4 lg:-mx-1 lg:overflow-y-auto lg:px-1">
             {setup ? <SetupHead shown={shown} onShow={onShow} /> : <RunHead />}
+            {setup && upright && shown !== "now" && vertical}
             <div className="flex items-start gap-3.5">
               <div className={cn("min-w-0", setup && wide ? "w-[calc((100%-14px)/1.3164)]" : "w-full")}>
                 {setup && <Caption title={shown === "now" && format === "tall" ? t("Vertical, right now") : t("Wide")} note={shown === "now" ? undefined : t("1920 x 1080, for YouTube, Twitch and TV")} />}
@@ -155,12 +166,7 @@ function Desk({ covered, shown, onShow }: { covered: boolean; shown: Shown; onSh
             </div>
             {setup && satellite && <p className="note">{t("Satellite pictures only show under Right now. The samples have a dark map.")}</p>}
             {setup ? <SetupFoot dark={dark} wide={wide} /> : <RunFoot />}
-            {setup && !wide && (
-              <div className="mx-auto max-w-[280px]">
-                <Caption title={t("Vertical")} note={t("1080 x 1920")} />
-                <SamplePicture kind="storm" tall dark={dark} onPart={openPart} label={t("How the vertical picture looks")} />
-              </div>
-            )}
+            {setup && !wide && !upright && vertical}
           </div>
           <div className={cn("flex min-h-0 min-w-0 flex-col max-lg:pb-24 lg:pb-4", panel && !wide && "fixed inset-0 z-50 bg-canvas p-3.5")}>
             {panel && panel !== "more" ? (
@@ -191,7 +197,8 @@ function Desk({ covered, shown, onShow }: { covered: boolean; shown: Shown; onSh
 /** While a sample lies over the map, it can go and take the pictures the scenes still lack. */
 function ScenePictures({ on }: { on: boolean }) {
   const { map, out } = useStudio();
-  useMissingPictures({ map, out, on });
+  const { loop } = useLoop();
+  useMissingPictures({ map, out, on: on && loop.frames.length > 0 });
   return null;
 }
 
