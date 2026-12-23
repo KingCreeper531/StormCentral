@@ -1,0 +1,353 @@
+/**
+ * Everything the on-air picture says, in words and in the viewer's language:
+ * the one input of the layout (layout.ts), so the screen, the exported video
+ * and a preview say the same. Pure.
+ */
+import { openEnded, startsAt } from "../alert-when";
+import type { WeatherAlert } from "../api/types";
+import type { Translator } from "../i18n/core";
+import { eventName } from "../i18n/nws-events";
+import type { ProductFamily } from "../radar/products";
+import { fullPlaceName } from "../us-states";
+import { fmtIn } from "../weather/view";
+import { airAdvice, type AirAdvice } from "./advice";
+import { BROADCAST_EVENTS, type BroadcastEvent } from "./graphics";
+import { AIR, airColors, airKind, inkOn, KINDS, readable, stationPlate, type KindColors, type Plate } from "./kinds";
+import { timeLeftPct } from "./lead";
+import type { BoxPlace, BroadcastLook } from "./look";
+import { DEFAULT_LOOK, DEFAULT_TAGLINE, isDefault, OWN_BOX_KEYS } from "./look";
+import { placeLines, warnedPlaces } from "./places";
+import { radarKey, type RadarKey } from "./radar-key";
+import { radarAge, type AirSign } from "./sign";
+
+/** Whether an empty list of warnings means there are none ("ready"), or only that they haven't loaded or couldn't be. */
+export type WarningsState = "ready" | "loading" | "failed";
+
+/** A word or two in bold inside a line: "**3** Tornado". */
+export interface Run {
+  text: string;
+  bold: boolean;
+}
+export const runs = (text: string): Run[] =>
+  text
+    .split("**")
+    .map((part, i) => ({ text: part.trim(), bold: i % 2 === 1 }))
+    .filter((r) => r.text);
+
+export interface AirLead {
+  id: string;
+  colors: KindColors;
+  /** "National Weather Service", with the words that go with it for the worst ones. */
+  source: string;
+  official: boolean;
+  name: string;
+  /** Best first; the first that fits is shown. */
+  places: string[];
+  /** "Until" and "6:00 PM"; the time is null without one ("Until further notice"). */
+  until: { label: string; time: string | null } | null;
+  left: string;
+  pct: number | null;
+  advice: AirAdvice | null;
+}
+
+export interface AirTick {
+  /** Changes with every turn. */
+  key: string;
+  color: string | null;
+  name: string;
+  /** Best first, like `places`. */
+  texts: string[];
+  /** "2 of 21". */
+  count: string;
+}
+
+export interface AirModel {
+  dark: boolean;
+  sign: { kind: Exclude<AirSign, "live" | null>; word: string; detail: string } | null;
+  /** "LIVE", beside the station's tag line. */
+  live: string | null;
+  station: { name: string; tag: string; plate: Plate } | null;
+  lead: AirLead | null;
+  /** The place, and whether it has warnings, when none leads. */
+  place: { title: string; status: Run[]; alarm: boolean } | null;
+  /** A box of the person's own: their words or the place in the colours they chose. */
+  own: { title: string; line: string; bar: string; fill: string; opacity: number; ink: string; halo: string | null; size: number; square: boolean; compact: boolean } | null;
+  counts: { label: string; items: { color: string; runs: Run[] }[]; note: Run[] | null } | null;
+  ticker: { mode: "one"; tick: AirTick } | { mode: "scroll"; ticks: AirTick[]; seconds: number } | null;
+  tickerLook: { label: string; labelInk: string; fill: string | null; ink: string; soft: string; large: boolean };
+  /** The person's own message. */
+  message: string[] | null;
+  radar: { label: string; age: string; /** Every label the loop will show, so nothing moves while it plays. */ labels: string[]; ages: string[]; key: RadarKey };
+  clock: { time: string; zone: string; date: string } | null;
+  credit: string;
+  boxAt: BoxPlace;
+}
+
+// ── Times ───────────────────────────────────────────────────────────────────
+
+/** "6:00 PM" in the zone, in the clock people chose. */
+export const airTime = (at: number, zone: string | undefined, t: Translator) => fmtIn(zone, { hour: "numeric", minute: "2-digit" }, t.locale).format(at).replace(/\s/g, " ");
+/** "May 17, 2019". */
+export const airDate = (at: number, zone: string | undefined, t: Translator) => fmtIn(zone, { month: "long", day: "numeric", year: "numeric" }, t.locale).format(at);
+const dayKey = (at: number, zone: string | undefined) => fmtIn(zone, { year: "numeric", month: "numeric", day: "numeric" }, "en-US").format(at);
+const weekday = (at: number, zone: string | undefined, t: Translator) => fmtIn(zone, { weekday: "short" }, t.locale).format(at);
+
+/** `year`: for an old storm, whose date says which year it was. */
+export function airClock(now: number, zone: string | undefined, t: Translator, year = false) {
+  const zoned = fmtIn(zone, { hour: "numeric", minute: "2-digit", timeZoneName: "short" }, t.locale).formatToParts(now);
+  return {
+    time: airTime(now, zone, t),
+    zone: zoned.find((p) => p.type === "timeZoneName")?.value ?? "",
+    date: fmtIn(zone, { weekday: "short", month: "short", day: "numeric", ...(year && { year: "numeric" }) }, t.locale).format(now),
+  };
+}
+
+/** "20 min left", "2 h 35 min left". */
+export function leftText(end: number, now: number, t: Translator): string {
+  const min = Math.floor((end - now) / 60_000);
+  if (min < 1) return t("Ending now");
+  if (min < 60) return t("{n} min left", { n: min });
+  const h = Math.floor(min / 60);
+  if (h >= 48) return t("{n} days left", { n: Math.floor(h / 24) });
+  return h >= 24 || min % 60 === 0 ? t("{h} h left", { h }) : t("{h} h {m} min left", { h, m: min % 60 });
+}
+
+export function ageText(time: number, now: number, t: Translator): string {
+  const { unit, n } = radarAge(time, now);
+  if (unit === "now") return t("Now");
+  if (unit === "min") return t("{n} min ago", { n });
+  if (unit === "ahead") return t("In {n} min", { n });
+  return unit === "hours" ? t("{n} h ago", { n }) : t("{n} days ago", { n });
+}
+
+// ── Names ───────────────────────────────────────────────────────────────────
+
+/** The name to show: emergencies and particularly dangerous situations by their own names. */
+export function airName(a: Pick<WeatherAlert, "event" | "tags">, t: Translator): string {
+  if (a.tags.includes("TORNADO EMERGENCY")) return eventName(t.lang, "Tornado Emergency");
+  if (a.tags.includes("FLASH FLOOD EMERGENCY")) return eventName(t.lang, "Flash Flood Emergency");
+  if (a.tags.includes("PDS")) return t("PDS {event}", { event: eventName(t.lang, a.event) });
+  return eventName(t.lang, a.event);
+}
+
+/** Who says so. An unofficial warning never stands under the Weather Service's name. */
+function sourceOf(a: Pick<WeatherAlert, "source" | "sender" | "tags">, t: Translator): { source: string; official: boolean } {
+  if (a.source === "spotter") return { source: t("From a spotter, not official"), official: false };
+  const source = (a.source ?? "nws") === "nws" ? t("National Weather Service") : a.sender;
+  // "PDS" in the name says little to most viewers: the words themselves beside it.
+  return { source: a.tags.includes("PDS") ? `${source}: ${t("particularly dangerous situation")}` : source, official: true };
+}
+
+const COUNT_WORDS: Record<BroadcastEvent, string> = {
+  "Tornado Warning": "**{n}** Tornado",
+  "Extreme Wind Warning": "**{n}** Extreme wind",
+  "Severe Thunderstorm Warning": "**{n}** Severe",
+  "Flash Flood Warning": "**{n}** Flash flood",
+};
+/** For the short codes in the ticker. */
+const CODES: Record<BroadcastEvent, string> = { "Tornado Warning": "TOR", "Extreme Wind Warning": "EWW", "Severe Thunderstorm Warning": "SVR", "Flash Flood Warning": "FFW" };
+
+export interface AirInput {
+  t: Translator;
+  timeZone?: string;
+  /** The moment on air: now, or the archive's. */
+  now: number;
+  /** A dark map or a satellite one: light letters for what stands on it. */
+  dark: boolean;
+  sign: AirSign;
+  station: { name: string; tagline: string; accent: string };
+  parts: { bug: boolean; clock: boolean; counts: boolean; lower: boolean; ticker: boolean };
+  look: BroadcastLook;
+  radar: { family: ProductFamily; source: "iem" | "noaa"; frame: AirFrame | null; frames: readonly AirFrame[] };
+  /** The warnings in effect (broadcastWarnings). */
+  warnings: readonly WeatherAlert[];
+  state: WarningsState;
+  lead: WeatherAlert | null;
+  /** The leading warning's text, when it arrived without. */
+  leadText?: string | null;
+  /** The place on air, "Culbertson, NE", or the scene's name. */
+  place: string;
+  /** A scene is on: its name takes the place of the person's own title. */
+  scene?: boolean;
+  /** What's known about the place itself when no warning leads. */
+  nearby: { warnings: number; /** Another kind in effect there: "Winter Storm Warning". */ other: string | null; /** Every kind was looked at, not only storm warnings. */ all: boolean; covered: boolean };
+  /** Whose turn it is in the ticker, and its text when it arrived without. */
+  turn: number;
+  turnText?: string | null;
+}
+
+export interface AirFrame {
+  time: number;
+  kind: "radar" | "forecast" | "extrapolated";
+}
+
+const frameLabel = (f: AirFrame, i: Pick<AirInput, "t" | "timeZone">) => {
+  const time = airTime(f.time, i.timeZone, i.t);
+  return f.kind === "forecast" ? i.t("Forecast {time}", { time }) : f.kind === "extrapolated" ? i.t("Extrapolated {time}", { time }) : i.t("Radar {time}", { time });
+};
+
+function leadModel(a: WeatherAlert, i: AirInput): AirLead {
+  const { t, now, timeZone } = i;
+  const begins = startsAt(a, now);
+  const end = Date.parse(a.ends ?? a.expires);
+  const at = begins ?? end;
+  const until = openEnded(a) && begins == null
+    ? { label: t("Until further notice"), time: null }
+    : Number.isFinite(at)
+      ? { label: [begins == null ? t("Until") : t("From"), dayKey(at, timeZone) === dayKey(now, timeZone) ? "" : weekday(at, timeZone, t)].filter(Boolean).join(" "), time: airTime(at, timeZone, t) }
+      : null;
+  const known = a.event in CODES;
+  return {
+    id: a.id,
+    colors: airColors(a),
+    ...sourceOf(a, t),
+    name: airName(a, t),
+    places: placeLines(warnedPlaces(a, i.leadText), t, { first: i.place.split(",")[0]!.trim(), max: 3 }),
+    until,
+    left: until?.time && begins == null ? leftText(end, now, t) : "",
+    pct: until?.time && begins == null ? timeLeftPct(a, now) : null,
+    // Only the kinds with a fixed line in the NWS's words get one.
+    advice: known && (a.source ?? "nws") === "nws" ? airAdvice(a, t) : null,
+  };
+}
+
+function tickModel(a: WeatherAlert, n: number, i: AirInput, text?: string | null): AirTick {
+  const { t, timeZone } = i;
+  const end = Date.parse(a.ends ?? a.expires);
+  const time = airTime(end, timeZone, t);
+  const day = dayKey(end, timeZone) === dayKey(i.now, timeZone) ? "" : weekday(end, timeZone, t);
+  // Spanish times take an article: "hasta la 1:00", "hasta el mié a las 5:45".
+  const clock = t.lang === "es" ? `${/^1\D/.test(time) ? "la" : "las"} ${time}` : time;
+  const when = !day ? clock : t.lang === "es" ? `el ${day} a ${clock}` : `${day} ${clock}`;
+  const places = placeLines(warnedPlaces(a, text), t, { max: 1, short: true });
+  const code = i.look.tickerCodes && a.event in CODES ? (a.tags.some((x) => /EMERGENCY/.test(x)) ? "EMERG" : a.tags.includes("PDS") ? `PDS ${CODES[a.event as BroadcastEvent]}` : CODES[a.event as BroadcastEvent]) : null;
+  return {
+    key: a.id,
+    color: KINDS[airKind(a) ?? "tor"].line,
+    name: code ?? airName(a, t),
+    // Where comes before until when, once there's only room for one of them.
+    texts: [...places.map((area) => t("{area}, until {when}", { area, when })), ...places.slice(-1), t("until {when}", { when })],
+    count: t("{n} of {total}", { n: n + 1, total: i.warnings.length }),
+  };
+}
+
+/** The ticker shows this many warnings at most before it starts over. */
+export const MAX_TICKS = 30;
+/** Seconds each one stays, by the ticker's speed. */
+export const TICK_SECONDS = { slow: 12, normal: 8, fast: 5 } as const;
+
+/** How many turns the ticker has: the person's message first, then each warning. */
+export const tickerTurns = (warnings: number, message: string) => Math.min(warnings, MAX_TICKS) + (message.trim() ? 1 : 0);
+
+/** A message on two lines: where the person put a "|" or a dot between, else as it comes. */
+export const messageLines = (message: string): string[] =>
+  message
+    .split(/\s*[|·•]\s*/)
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .slice(0, 2);
+
+function statusRuns(i: AirInput): Run[] {
+  const { t, nearby, state } = i;
+  const name = i.place.split(",")[0]!.trim();
+  if (state === "failed") return runs(t("**Warnings unavailable,** check weather.gov"));
+  if (state === "loading") return runs(t("Loading warnings"));
+  if (nearby.warnings) return runs(t.plural(nearby.warnings, "**{n} storm warning** nearby", "**{n} storm warnings** nearby"));
+  if (!nearby.covered) return runs(t("Warnings are for the U.S. only"));
+  if (nearby.other) return runs(`**${eventName(t.lang, nearby.other)}**`);
+  return runs(nearby.all ? t("No warnings for {place}", { place: name }) : t("No storm warnings for {place}", { place: name }));
+}
+
+export function airModel(i: AirInput): AirModel {
+  const { t, parts, look, state } = i;
+  const lead = parts.lower && i.lead ? leadModel(i.lead, i) : null;
+  const status = statusRuns(i);
+
+  // The person's own box: their words, or the place in colours, a size or a shape they chose.
+  const title = i.scene ? "" : look.lowerTitle.trim();
+  const line = look.lowerSubtitle.trim();
+  const boxed = parts.lower && !lead && !isDefault(look, OWN_BOX_KEYS);
+  const ink = readable(look.lowerText, look.lowerBg);
+  const own = boxed
+    ? {
+        title: title || fullPlaceName(i.place),
+        line: line || (title ? "" : status.map((r) => r.text).join(" ")),
+        bar: look.lowerColor ?? i.station.accent,
+        fill: look.lowerBg,
+        opacity: look.lowerOpacity,
+        ink,
+        // Letters on a box one can see the map through need an edge to stay readable.
+        halo: look.lowerOpacity < 0.75 ? inkOn(ink) : null,
+        size: { s: 0.82, m: 1, l: 1.22 }[look.lowerSize],
+        square: look.lowerSquare,
+        compact: look.lowerCompact,
+      }
+    : null;
+  // The strip keeps saying where this is and whether there are warnings, unless the box says both.
+  const place = parts.lower && !lead && !(own && !title && !line) ? { title: own && !title ? "" : fullPlaceName(i.place), status, alarm: state === "failed" } : null;
+
+  const known = state === "ready";
+  const items = BROADCAST_EVENTS.map((e) => ({ color: KINDS[airKind({ event: e, tags: [] })!].line, n: i.warnings.filter((w) => w.event === e).length, words: COUNT_WORDS[e] }))
+    .filter((c) => c.n > 0)
+    .map((c) => ({ color: c.color, runs: runs(t(c.words, { n: c.n })) }));
+  const note = state === "failed" ? runs(t("**Warnings unavailable,** check weather.gov")) : state === "loading" ? runs(t("Loading warnings")) : null;
+  // With nothing to count, the ticker's own switch is reason enough to say why; but only once, and the place says it already.
+  const wanted = items.length ? parts.counts : (parts.counts || parts.ticker) && !place && !(own && !title && !line);
+  const counts = wanted ? { label: note ? "" : t("U.S. warnings"), items: note ? [] : items, note: note ?? (items.length ? null : runs(t("None in effect"))) } : null;
+
+  const message = parts.ticker && look.tickerMessage.trim() ? messageLines(look.tickerMessage) : null;
+  const shown = known ? i.warnings.slice(0, MAX_TICKS) : [];
+  let ticker: AirModel["ticker"] = null;
+  if (parts.ticker && (shown.length || message) && !(message && !shown.length)) {
+    const own: AirTick[] = message ? [{ key: "message", color: null, name: message.join("  "), texts: [""], count: "" }] : [];
+    if (look.tickerMode === "scroll") {
+      const ticks = [...own, ...shown.map((a, n) => tickModel(a, n, i))];
+      const chars = ticks.reduce((n, x) => n + x.name.length + x.texts[0]!.length + 8, 0);
+      ticker = { mode: "scroll", ticks, seconds: Math.round(Math.max(30, chars / 9) * { slow: 1.6, normal: 1, fast: 0.6 }[look.tickerSpeed]) };
+    } else {
+      const turn = i.turn % (own.length + shown.length);
+      ticker = { mode: "one", tick: own.length && turn === 0 ? own[0]! : tickModel(shown[turn - own.length]!, turn - own.length, i, i.turnText) };
+    }
+  }
+
+  const fill = look.tickerBg === DEFAULT_LOOK.tickerBg ? null : look.tickerBg;
+  const base = fill ?? AIR.navy;
+  const frame = i.radar.frame;
+  const words = { replay: t("REPLAY"), paused: t("PAUSED"), held: t("PICTURE HELD") };
+  const kind = i.sign === "live" ? null : i.sign;
+  return {
+    dark: i.dark,
+    sign: kind && {
+      kind,
+      word: words[kind],
+      detail: kind === "replay" ? airDate(frame?.time ?? i.now, i.timeZone, t) : kind === "paused" && frame ? frameLabel(frame, i).replace(/^./, (c) => c.toLowerCase()) : "",
+    },
+    live: i.sign === "live" ? t("LIVE") : null,
+    station: parts.bug ? { name: i.station.name || "Storm Central", tag: i.station.tagline === DEFAULT_TAGLINE ? t(DEFAULT_TAGLINE) : i.station.tagline, plate: stationPlate(i.station.accent, look.plate) } : null,
+    lead,
+    place,
+    own,
+    counts,
+    ticker,
+    tickerLook: {
+      label: look.tickerLabel.trim(),
+      labelInk: readable(look.tickerLabelColor ?? AIR.soft, base),
+      fill,
+      ink: readable(look.tickerText, base),
+      soft: look.tickerText === DEFAULT_LOOK.tickerText && !fill ? AIR.soft : readable(look.tickerText, base),
+      large: look.tickerLarge,
+    },
+    // On its own only when there are no warnings to take turns with.
+    message: message && !ticker && look.tickerQuiet ? message : null,
+    radar: {
+      label: frame ? frameLabel(frame, i) : t("Loading radar"),
+      age: frame ? ageText(frame.time, i.now, t) : "",
+      labels: i.radar.frames.map((f) => frameLabel(f, i)),
+      ages: i.radar.frames.map((f) => ageText(f.time, i.now, t)),
+      key: radarKey(i.radar.family, i.radar.source, t),
+    },
+    clock: parts.clock ? airClock(i.now, i.timeZone, t, i.sign === "replay") : null,
+    credit: t("Map © OpenStreetMap, radar NOAA"),
+    boxAt: look.boxAt,
+  };
+}

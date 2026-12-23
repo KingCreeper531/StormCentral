@@ -1,0 +1,71 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { DEFAULT_LOOK } from "@/lib/broadcast/look";
+
+const KEY = "stormcentral:broadcast:v1";
+const saved = new Map<string, string>();
+vi.stubGlobal("localStorage", {
+  getItem: (k: string) => saved.get(k) ?? null,
+  setItem: (k: string, v: string) => void saved.set(k, v),
+  removeItem: (k: string) => void saved.delete(k),
+});
+
+/** The store of a page that opens with `state` saved. */
+async function opened(state?: object) {
+  vi.resetModules();
+  saved.clear();
+  if (state) saved.set(KEY, JSON.stringify({ state, version: 1 }));
+  return (await import("./broadcast-store")).useBroadcastStore;
+}
+
+/** What Broadcast mode saved until December 2026, untouched. */
+const OLD = {
+  name: "Storm Central",
+  tagline: "Radar · Warnings",
+  logo: null,
+  accent: "#e5162b",
+  live: true,
+  parts: { bug: true, clock: true, counts: true, lower: true, ticker: true },
+  scenes: [],
+  tourSeconds: 15,
+  look: { lowerBg: "#0e1424", lowerOpacity: 0.86, lowerText: "#f4f6fb", lowerSquare: false, tickerBg: "#050810", tickerText: "#e8ecf4", tickerSpeed: "normal", tickerCodes: true },
+  boot: false,
+  proView: false,
+};
+
+describe("broadcast settings", () => {
+  beforeEach(() => vi.resetModules());
+
+  it("open untouched ones in the new look, without the old red", async () => {
+    const s = (await opened(OLD)).getState();
+    expect(s).toMatchObject({ accent: "#1d3055", tagline: "Radar and warnings", look: DEFAULT_LOOK, format: "auto" });
+    expect(s.parts).toEqual({ bug: true, clock: true, counts: true, lower: true, ticker: true, path: true, drawing: true });
+    // The same as a first visit.
+    const first = (await opened()).getState();
+    expect(first).toMatchObject({ accent: s.accent, tagline: s.tagline, look: s.look, parts: s.parts });
+  });
+
+  it("keep everything someone chose", async () => {
+    const scenes = [{ id: "a", name: "Home", lat: 35, lon: -97, zoom: 8 }];
+    const logo = "data:image/png;base64,AAAA";
+    const mine = { ...OLD, name: "Dry Creek Weather", tagline: "Ohio Valley", accent: "#78B400", logo, live: false, scenes, tourSeconds: 30, boot: true, proView: true, parts: { ...OLD.parts, clock: false }, look: { ...OLD.look, lowerTitle: "Coverage", lowerSize: "l" } };
+    const s = (await opened(mine)).getState();
+    expect(s).toMatchObject({ name: "Dry Creek Weather", tagline: "Ohio Valley", accent: "#78b400", logo, live: false, scenes, tourSeconds: 30, boot: true, proView: true });
+    expect(s.parts).toMatchObject({ clock: false, ticker: true });
+    expect(s.look).toMatchObject({ lowerTitle: "Coverage", lowerSize: "l" });
+  });
+
+  it("keep that red once someone picks it again", async () => {
+    const store = await opened(OLD);
+    store.getState().set({ accent: "#e5162b" });
+    await store.persist.rehydrate();
+    expect(store.getState().accent).toBe("#e5162b");
+  });
+
+  it("take a change to one part and leave the rest", async () => {
+    const store = await opened();
+    store.getState().set({ format: "tall" });
+    store.getState().setPart("path", false);
+    await store.persist.rehydrate();
+    expect(store.getState()).toMatchObject({ format: "tall", parts: { path: false, lower: true } });
+  });
+});

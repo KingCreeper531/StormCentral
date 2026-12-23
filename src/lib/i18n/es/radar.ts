@@ -500,6 +500,8 @@ export const RADAR: Record<string, string> = {
   "Storm near {place}": "Tormenta cerca de {place}",
   "about {time}, our estimate": "hacia {time}, según nuestro cálculo",
   "{name} County": "Condado de {name}",
+  "{list} and {n} more counties": "{list} y {n} condados más",
+  "{list} and {n} more parishes": "{list} y {n} parroquias más",
   "{names} Counties": "Condados de {names}",
   "{name} Parish": "Parroquia de {name}",
   "{names} Parishes": "Parroquias de {names}",

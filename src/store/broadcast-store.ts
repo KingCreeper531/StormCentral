@@ -2,7 +2,7 @@
 
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
-import { cleanLook, DEFAULT_LOOK, type BroadcastLook } from "@/lib/broadcast/look";
+import { cleanLook, DEFAULT_LOOK, DEFAULT_TAGLINE, isOldLook, savedLook, type BroadcastLook } from "@/lib/broadcast/look";
 
 /**
  * Broadcast mode's settings (components/broadcast): the station's name, tag
@@ -21,16 +21,24 @@ export interface BroadcastParts {
   bug: boolean;
   clock: boolean;
   counts: boolean;
+  /** The leading warning, or the place. */
   lower: boolean;
   ticker: boolean;
+  /** Our estimate of where the storm goes, on the map. */
+  path: boolean;
+  /** The drawings on the map. */
+  drawing: boolean;
 }
+
+/** The picture's shape: from the window's own, or always a wide or an upright one. */
+export type BroadcastFormat = "auto" | "wide" | "tall";
 
 export interface BroadcastSettings {
   name: string;
   tagline: string;
   /** A small PNG as a data: URL (shrunk on upload), or null for the app's icon. */
   logo: string | null;
-  /** The LIVE badge and the ticker label. */
+  /** The station's own colour: its plate at the bottom left. */
   accent: string;
   /** Show the LIVE badge (off for recorded clips). */
   live: boolean;
@@ -42,6 +50,8 @@ export interface BroadcastSettings {
   look: BroadcastLook;
   /** Open in Broadcast mode when the app starts (this device only: not synced). */
   boot: boolean;
+  /** The picture's shape (this device only: not synced). */
+  format: BroadcastFormat;
   /** Professional mode's panels on air instead of the radar map, while Professional mode is on (this device only: not synced). */
   proView: boolean;
 }
@@ -60,19 +70,25 @@ export const MAX_SCENES = 12;
 export const TOUR_SECONDS = [8, 15, 30, 60] as const;
 /** The largest logo kept (a data: URL's length). */
 export const MAX_LOGO_CHARS = 200_000;
-export const DEFAULT_ACCENT = "#e5162b";
+/** Storm Central's own colour on air: navy, because red means a tornado warning there. */
+export const DEFAULT_ACCENT = "#1d3055";
+const FORMATS: readonly BroadcastFormat[] = ["auto", "wide", "tall"];
+/** Saved with every station until December 2026, whether or not anyone chose them. */
+const OLD_ACCENT = "#e5162b";
+const OLD_TAGLINE = "Radar · Warnings";
 
 const DEFAULTS: BroadcastSettings = {
   name: "Storm Central",
-  tagline: "Radar · Warnings",
+  tagline: DEFAULT_TAGLINE,
   logo: null,
   accent: DEFAULT_ACCENT,
   live: true,
-  parts: { bug: true, clock: true, counts: true, lower: true, ticker: true },
+  parts: { bug: true, clock: true, counts: true, lower: true, ticker: true, path: true, drawing: true },
   scenes: [],
   tourSeconds: 15,
   look: DEFAULT_LOOK,
   boot: false,
+  format: "auto",
   proView: false,
 };
 
@@ -116,23 +132,28 @@ export const useBroadcastStore = create<BroadcastState>()(
       name: "stormcentral:broadcast:v1",
       version: 1,
       storage: createJSONStorage(() => localStorage),
-      partialize: ({ name, tagline, logo, accent, live, parts, scenes, tourSeconds, look, boot, proView }) => ({ name, tagline, logo, accent, live, parts, scenes, tourSeconds, look, boot, proView }),
+      partialize: ({ name, tagline, logo, accent, live, parts, scenes, tourSeconds, look, boot, format, proView }) => ({ name, tagline, logo, accent, live, parts, scenes, tourSeconds, look, boot, format, proView }),
       merge: (persisted, current) => {
         const p = (persisted ?? {}) as Partial<BroadcastSettings>;
+        // Settings from before the picture was redrawn, saved here or synced from a device that still has them: the old defaults weren't anyone's choice.
+        const old = isOldLook(p.look);
+        const accent = typeof p.accent === "string" && HEX.test(p.accent) ? p.accent.toLowerCase() : DEFAULTS.accent;
+        const tagline = clean(p.tagline, 60, DEFAULTS.tagline);
         const parts = { ...DEFAULTS.parts };
         for (const k of Object.keys(parts) as (keyof BroadcastParts)[]) if (typeof p.parts?.[k] === "boolean") parts[k] = p.parts[k];
         return {
           ...current,
           name: clean(p.name, 40, DEFAULTS.name),
-          tagline: clean(p.tagline, 60, DEFAULTS.tagline),
+          tagline: old && tagline === OLD_TAGLINE ? DEFAULTS.tagline : tagline,
           logo: typeof p.logo === "string" && p.logo.startsWith("data:image/png") && p.logo.length <= MAX_LOGO_CHARS ? p.logo : null,
-          accent: typeof p.accent === "string" && HEX.test(p.accent) ? p.accent : DEFAULTS.accent,
+          accent: old && accent === OLD_ACCENT ? DEFAULTS.accent : accent,
           live: p.live !== false,
           parts,
           scenes: (Array.isArray(p.scenes) ? p.scenes.filter(validScene) : []).slice(0, MAX_SCENES),
           tourSeconds: (TOUR_SECONDS as readonly number[]).includes(p.tourSeconds as number) ? (p.tourSeconds as number) : DEFAULTS.tourSeconds,
-          look: cleanLook(p.look),
+          look: savedLook(p.look),
           boot: p.boot === true,
+          format: FORMATS.includes(p.format as BroadcastFormat) ? (p.format as BroadcastFormat) : DEFAULTS.format,
           proView: p.proView === true,
         };
       },

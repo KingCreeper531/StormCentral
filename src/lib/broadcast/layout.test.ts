@@ -1,0 +1,177 @@
+import { describe, expect, it } from "vitest";
+import type { WeatherAlert } from "../api/types";
+import { translator } from "../i18n";
+import "../i18n/all";
+import { airFormat, COVERED_BELOW, layoutAir, type AirLayout, type AirShape } from "./layout";
+import { cleanLook, DEFAULT_LOOK } from "./look";
+import { airModel, type AirInput } from "./model";
+
+/** Letters about as wide as Geist's: narrow i and l, wide M and W, heavier is wider. */
+const measure = (text: string, size: number, weight: number) => [...text].reduce((w, c) => w + (/[ilI.,'|:]/.test(c) ? 0.27 : /[MWmw%]/.test(c) ? 0.86 : /[A-Z]/.test(c) ? 0.68 : c === " " ? 0.25 : 0.57), 0) * size * (0.92 + weight / 6000);
+
+const en = translator("en");
+const es = translator("es");
+const NOW = Date.parse("2019-05-17T22:40:00Z");
+const alert = (p: Partial<WeatherAlert> = {}): WeatherAlert =>
+  ({ id: "t", event: "Tornado Warning", tags: [], hazards: {}, color: "#ff0000", rank: 9, areaDesc: "Red Willow, NE; Hitchcock, NE", description: "", sent: "2019-05-17T22:24:00Z", expires: "2019-05-17T23:00:00Z", ends: null, ...p }) as WeatherAlert;
+const MANY = "* Locations impacted include...\nNitro, Winfield, Eleanor, Rand, Elkview, Clendenin, Buffalo, Poca, Bancroft, Marmet, Belle, Dunbar and Institute.\n";
+const severe = alert({ id: "s", event: "Severe Thunderstorm Warning", hazards: { maxWind: "70 MPH", maxHail: "2.75" } as WeatherAlert["hazards"], description: MANY, areaDesc: "Putnam, WV; Kanawha, WV; Gallia, OH" });
+const warnings = [alert(), severe, ...Array.from({ length: 118 }, (_, i) => ({ ...severe, id: `s${i}` })), ...Array.from({ length: 24 }, (_, i) => alert({ id: `f${i}`, event: "Flash Flood Warning", tags: i ? [] : ["FLASH FLOOD EMERGENCY"], description: MANY }))];
+
+const input = (p: Partial<AirInput> = {}): AirInput => ({
+  t: en,
+  timeZone: "America/Chicago",
+  now: NOW,
+  dark: false,
+  sign: "replay",
+  station: { name: "Storm Central", tagline: "Radar and warnings", accent: "#1d3055" },
+  parts: { bug: true, clock: true, counts: true, lower: true, ticker: true },
+  look: DEFAULT_LOOK,
+  radar: { family: "reflectivity", source: "iem", frame: { time: Date.parse("2019-05-17T22:35:00Z"), kind: "radar" }, frames: [] },
+  warnings,
+  state: "ready",
+  lead: alert(),
+  place: "Culbertson, NE",
+  nearby: { warnings: 1, other: null, all: true, covered: true },
+  turn: 1,
+  ...p,
+});
+const NONE = { bug: false, clock: false, counts: false, lower: false, ticker: false };
+const LONG_STATION = { name: "Southwest Nebraska Storm Watch Network 1", tagline: "Weather for the whole valley, day and night", accent: "#e5162b" };
+const quiet: Partial<AirInput> = { warnings: [], lead: null, sign: "live", nearby: { warnings: 0, other: null, all: true, covered: true } };
+
+const CASES: Record<string, Partial<AirInput>> = {
+  "a tornado warning": {},
+  "a severe storm with 13 towns and a long station name": { lead: severe, station: LONG_STATION },
+  "the same in Spanish": { t: es, lead: severe, station: LONG_STATION },
+  "a flash flood emergency in Spanish": { t: es, lead: warnings.at(-24)! },
+  "a dangerous severe storm in Spanish": { t: es, lead: { ...severe, tags: ["PDS"] } },
+  "a warning for another day": { lead: alert({ event: "Excessive Heat Warning", ends: "2019-05-20T01:00:00Z", color: "#c71585" }) },
+  "paused, large ticker": { sign: "paused", look: cleanLook({ tickerLarge: true, tickerLabel: "WEATHER ALERTS NOW", tickerCodes: true }) },
+  "a ticker that runs": { look: cleanLook({ tickerMode: "scroll", tickerMessage: "drycreek.example | Stay safe" }) },
+  "no warning picked": { lead: null },
+  "no warning picked, long names, Spanish": { t: es, lead: null, station: LONG_STATION, place: "Rancho Santa Margarita y Las Flores, CA" },
+  "a quiet day": quiet,
+  "a quiet day with a long message": { ...quiet, station: LONG_STATION, look: cleanLook({ tickerMessage: "Tune in every evening at six for the full forecast from the storm center, and stay safe out there tonight" }) },
+  "own words": { ...quiet, look: cleanLook({ lowerTitle: "Severe weather coverage with the whole Storm Watch team tonight", lowerSubtitle: "Live from the storm center with Dana Reeve and the crew in the field, all evening", lowerSize: "l" }) },
+  "own words, narrow and round": { ...quiet, look: cleanLook({ lowerTitle: "Severe weather coverage", lowerCompact: true, lowerSquare: false, lowerOpacity: 0.5 }) },
+  "couldn't load": { ...quiet, state: "failed" },
+  "only the radar": { ...quiet, parts: NONE },
+  "only the warning": { parts: { ...NONE, lower: true } },
+};
+const SIZES = { "1920x1080": [1920, 1080], "1280x720": [1280, 720], "1366x768": [1366, 768], "ultrawide": [2560, 1080], "nearly square": [1000, 900], upright: [1080, 1920], phone: [390, 844], "phone on its side": [844, 390], tablet: [768, 1024] } as const;
+
+const flat = (shapes: readonly AirShape[]): AirShape[] => shapes.flatMap((s) => (s.t === "scroll" ? [] : [s]));
+const words = (l: AirLayout) => flat(l.shapes).flatMap((s) => (s.t === "text" ? [s] : []));
+const draw = (p: Partial<AirInput>, [w, h]: readonly [number, number] | readonly number[], side: "bottom" | "top" = "bottom") => {
+  const f = airFormat(w!, h!);
+  return layoutAir(airModel(input(p)), f, measure, side);
+};
+
+describe("the picture's shape", () => {
+  it("is wide or upright by the window, or as asked", () => {
+    expect(airFormat(1920, 1080)).toMatchObject({ W: 1920, H: 1080, tall: false, k: 1 });
+    expect(airFormat(1280, 720)).toMatchObject({ W: 1920, H: 1080, tall: false });
+    expect(airFormat(1080, 1920)).toMatchObject({ W: 1080, H: 1920, tall: true, k: 1 });
+    expect(airFormat(390, 844)).toMatchObject({ W: 1080, tall: true });
+    // A window that's neither gets a longer side, never smaller letters than its narrow side allows.
+    const square = airFormat(1000, 900);
+    expect(square.tall).toBe(false);
+    expect(square.W).toBeCloseTo(1920);
+    expect(square.H).toBeGreaterThan(1080);
+    expect(airFormat(1920, 1080, "tall").tall).toBe(true);
+  });
+});
+
+describe("what fits where", () => {
+  for (const [size, wh] of Object.entries(SIZES)) {
+    it(`keeps every word inside the picture and off the others, ${size}`, () => {
+      for (const [name, p] of Object.entries(CASES)) {
+        for (const side of ["bottom", "top"] as const) {
+          const l = draw(p, wh, side);
+          const all = words(l);
+          for (const s of all) {
+            expect(s.x, `${name}: ${s.text}`).toBeGreaterThanOrEqual(0);
+            expect(s.x + s.w, `${name}: ${s.text}`).toBeLessThanOrEqual(l.W + 0.5);
+            expect(s.y, `${name}: ${s.text}`).toBeLessThanOrEqual(l.H);
+            expect(s.y - s.size * 0.75, `${name}: ${s.text}`).toBeGreaterThanOrEqual(0);
+          }
+          // No two words lie over each other.
+          for (const [i, a] of all.entries())
+            for (const b of all.slice(i + 1)) {
+              const across = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
+              const down = Math.min(a.y, b.y) - Math.max(a.y - a.size * 0.7, b.y - b.size * 0.7);
+              expect(across > 1 && down > 1, `${name}, ${side}: "${a.text}" over "${b.text}"`).toBe(false);
+            }
+        }
+      }
+    });
+  }
+
+  it("never lets the end, the counts, the radar's time or the date of a replay give way", () => {
+    for (const wh of Object.values(SIZES))
+      for (const [name, p] of Object.entries(CASES)) {
+        const m = airModel(input(p));
+        const l = draw(p, wh);
+        const text = words(l)
+          .map((s) => s.text)
+          .join(" ");
+        expect(text, name).toContain(m.radar.label);
+        if (m.lead?.until?.time) for (const part of m.lead.until.time.split(" ")) expect(text, name).toContain(part);
+        if (m.lead?.left) expect(text, name).toContain(m.lead.left);
+        for (const c of m.counts?.items ?? []) for (const r of c.runs) expect(text, name).toContain(r.text);
+        if (m.sign) expect(text, name).toContain(`${m.sign.word} ${m.sign.detail}`.trim());
+        expect(text, name).toContain(m.credit);
+      }
+  });
+
+  it("lets the station's tag line go first, then makes its name smaller, then takes a second line", () => {
+    const plate = (name: string, tagline: string) => {
+      const all = words(draw({ station: { name, tagline, accent: "#1d3055" } }, [1920, 1080]));
+      return { sizes: all.filter((s) => name.includes(s.text) && s.text.length > 3).map((s) => s.size), tag: all.some((s) => s.text === tagline) };
+    };
+    expect(plate("Storm Central", "Radar and warnings")).toEqual({ sizes: [38], tag: true });
+    expect(plate("Storm Central", "Weather for the whole valley, day and night").tag).toBe(false);
+    expect(plate("Southwest Nebraska Storm Watch Network 1", "Weather")).toEqual({ sizes: [32, 32], tag: false });
+  });
+
+  it("puts the whole list of towns on two lines before it leaves any out, where a long name needs the height anyway", () => {
+    const three = { ...severe, description: "* Locations impacted include...\nCharleston, Summersville and Fayetteville.\n", areaDesc: "Kanawha, WV" };
+    const text = words(draw({ lead: three }, [1920, 1080])).map((s) => s.text);
+    expect(text.join(" ")).toContain("Charleston, Summersville and Fayetteville, West Virginia");
+  });
+
+  it("names every part a click can be about, and what the words cover", () => {
+    const l = draw({}, [1920, 1080]);
+    expect(l.parts.map((p) => p.part).sort()).toEqual(["clock", "counts", "credit", "radar", "sign", "station", "ticker", "warning"]);
+    // The words' boxes and the free part of the map don't touch.
+    for (const r of l.taken) expect(r.y >= l.free.y + l.free.h || r.y + r.h <= l.free.y || r.x >= l.free.x + l.free.w || r.x + r.w <= l.free.x, JSON.stringify(r)).toBe(true);
+    expect(l.free.h).toBeGreaterThan(420);
+  });
+
+  it("moves the box to the top and frees the map under it", () => {
+    const l = draw({}, [1920, 1080], "top");
+    const box = l.parts.find((p) => p.part === "warning")!.box;
+    expect(box.y).toBe(0);
+    expect(l.free.y).toBeGreaterThan(box.h);
+    expect(l.parts.find((p) => p.part === "sign")!.box.y).toBe(box.h);
+    // The strip stays where it is.
+    expect(l.parts.find((p) => p.part === "station")!.box.y).toBeGreaterThan(900);
+  });
+
+  it("keeps the words off the foot of an upright picture, where short-video apps put theirs", () => {
+    for (const p of Object.values(CASES)) for (const s of words(draw(p, [1080, 1920]))) expect(s.y).toBeLessThan(1920 * (1 - COVERED_BELOW));
+  });
+
+  it("leaves most of the map free on a quiet day", () => {
+    const share = (l: AirLayout) => l.taken.reduce((sum, r) => sum + r.w * r.h, 0) / (l.W * l.H);
+    expect(share(draw(quiet, [1920, 1080]))).toBeLessThan(0.12);
+    expect(share(draw({}, [1920, 1080]))).toBeLessThan(0.45);
+  });
+
+  it("stands still while the loop runs", () => {
+    const frames = [9, 10, 11, 12].map((h) => ({ time: Date.parse(`2019-05-17T${h + 5}:35:00Z`), kind: "radar" as const }));
+    const boxes = frames.map((frame) => draw({ ...quiet, radar: { family: "reflectivity", source: "iem", frame, frames } }, [1920, 1080]).parts.map((p) => [p.part, Math.round(p.box.x), Math.round(p.box.w)]));
+    for (const b of boxes) expect(b).toEqual(boxes[0]);
+  });
+});

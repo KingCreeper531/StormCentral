@@ -96,10 +96,14 @@ function stateWords(states: readonly string[], t: Translator, short: boolean): s
   return listed(short ? states.map(code) : states, t);
 }
 
+const MORE = { towns: "{list} and {n} more", counties: "{list} and {n} more counties", parishes: "{list} and {n} more parishes" } as const;
+
 /** Up to `max` names with how many more there are: "Nitro, Winfield, Eleanor and 10 more". */
-function some(all: readonly string[], max: number, t: Translator): string {
+function some(all: readonly string[], max: number, t: Translator, what: keyof typeof MORE = "towns"): string {
   if (all.length <= max + (max > 1 ? 1 : 0)) return listed(all, t);
-  return t("{list} and {n} more", { list: all.slice(0, max).join(", "), n: all.length - max });
+  // One more of them reads oddly with the word in the plural.
+  const n = all.length - max;
+  return t(MORE[n > 1 ? what : "towns"], { list: all.slice(0, max).join(", "), n });
 }
 
 /**
@@ -113,7 +117,7 @@ export function placeLines(p: WarnedPlaces, t: Translator, o: { first?: string; 
   const name = (max: number): string => {
     if (towns.length) return some(towns, max, t);
     if (!p.counties.length) return "";
-    const which = some(p.counties, max, t);
+    const which = some(p.counties, max, t, p.parishes ? "parishes" : "counties");
     if (p.counties.length > max + (max > 1 ? 1 : 0)) return which;
     if (p.counties.length === 1) return p.parishes ? t("{name} Parish", { name: which }) : t("{name} County", { name: which });
     return p.parishes ? t("{names} Parishes", { names: which }) : t("{names} Counties", { names: which });
