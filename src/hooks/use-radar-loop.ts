@@ -89,7 +89,8 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
     [],
   );
   const count = Math.min(frameCount, budget);
-  const minutes = historyMinutes > 0 ? Math.min(240, historyMinutes + 10) : Math.min(240, count * (isMosaic ? 5 : 6) + 15);
+  // A loop reaches back 6 minutes a frame (loopTimes); some to spare for scans that are further apart.
+  const minutes = Math.min(240, historyMinutes > 0 ? historyMinutes + 10 : count * 6 + 15);
 
   // Preferred source: NOAA itself (MRMS mosaic, super-res NEXRAD; lib/radar/noaa).
   // IEM's tiles cover everything else, and stand in whenever NOAA can't be reached;

@@ -92,13 +92,19 @@ export function loopTimes(times: readonly number[], count: number, spanMs: numbe
   if (inSpan.length <= count) return inSpan;
   // NOAA lists 2 hours; a longer loop makes do with those.
   const span = Math.min(spanMs, newest - times[0]!);
-  const step = Math.max(1, Math.round(span / Math.max(1, count - 1) / LOOP_STEP_MS)) * LOOP_STEP_MS;
+  // Half a step more than there are steps between the frames: that's how far back they can reach.
+  const step = Math.max(1, Math.round(span / (count - 0.5) / LOOP_STEP_MS)) * LOOP_STEP_MS;
   const picked = [newest];
+  let close: number | undefined;
   for (let mark = Math.floor(newest / step) * step; picked.length < count && mark >= times[0]!; mark -= step) {
     const t = times.reduce((best, x) => (Math.abs(x - mark) < Math.abs(best - mark) ? x : best));
+    if (t >= picked.at(-1)!) continue;
     // Hardly older than the newest: leave it out, or the loop's last step would be much shorter than the others.
-    if (newest - t >= step / 2 && t < picked.at(-1)!) picked.push(t);
+    if (newest - t < step / 2) close = t;
+    else picked.push(t);
   }
+  // The list was too short for that: better a short step than a frame too few.
+  if (close !== undefined && picked.length < count) picked.splice(1, 0, close);
   return picked.reverse();
 }
 

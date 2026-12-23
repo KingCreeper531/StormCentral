@@ -399,7 +399,8 @@ function MrmsSource({ product, frameCount, onFeed }: SourceProps) {
       alive = false;
     };
   }, []);
-  const minutes = Math.min(240, frameCount * 5 + 15);
+  // As the radar's loops (use-radar-loop).
+  const minutes = Math.min(240, frameCount * 6 + 15);
   const times = useNoaaTimes(layer, minutes, ok !== false);
   const list = times.data?.times;
   const frames = useMemo(() => (ok && layer && list?.length ? noaaFrames(layer, list, frameCount, frameCount * 5 * 60_000) : []), [ok, layer, list, frameCount]);

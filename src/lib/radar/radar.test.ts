@@ -105,9 +105,9 @@ describe("which scans a loop shows", () => {
     return Array.from({ length: n }, (_, i) => (i ? (t += gaps[i % gaps.length]! * 1000) : t));
   };
   const national = scans(GAPS, 200);
-  /** What the server lists when scan `k` is the newest: a little more than the loop needs. */
+  /** What the server lists when scan `k` is the newest: a little more than the loop needs, and never more than NOAA's 60 scans. */
   const loopAt = (k: number, count: number, minutes: number, times = national) =>
-    loopTimes(times.slice(0, k + 1).filter((t) => t >= times[k]! - (minutes + 15) * 60_000), count, minutes * 60_000);
+    loopTimes(times.slice(Math.max(0, k - 59), k + 1).filter((t) => t >= times[k]! - (Math.max(minutes, count * 6) + 15) * 60_000), count, minutes * 60_000);
   const missing = (a: readonly number[], b: readonly number[]) => a.filter((t) => !b.includes(t));
 
   it("always ends on the newest, oldest first, in as many frames as asked for", () => {
@@ -118,6 +118,17 @@ describe("which scans a loop shows", () => {
       expect(loop).toEqual([...loop].sort((a, b) => a - b));
       expect(new Set(loop).size).toBe(12);
     }
+  });
+
+  it("has as many frames as asked for, whatever the settings", () => {
+    // The choices in the radar's settings and the most a device may hold (frameBudget): the latest scans, 2 hours, 4 hours.
+    for (const count of [6, 8, 12, 15, 18, 20])
+      for (const minutes of [count * 5, 120, 240])
+        for (let k = 60; k < national.length; k++) {
+          const loop = loopAt(k, count, minutes);
+          expect(`${count} over ${minutes}: ${loop.length}`).toBe(`${count} over ${minutes}: ${count}`);
+          if (minutes >= 120) expect(loop.at(-1)! - loop[0]!).toBeGreaterThan(94 * 60_000);
+        }
   });
 
   it("keeps its scans when a new one arrives", () => {
@@ -133,7 +144,7 @@ describe("which scans a loop shows", () => {
     for (let k = 60; k < national.length; k++) {
       const radar = loopAt(k, 12, 60);
       // Daily's map, a small phone, and a Pro loop.
-      for (const [count, minutes] of [[10, 50], [8, 40], [15, 75], [20, 100]] as const) {
+      for (const [count, minutes] of [[10, 50], [8, 40], [15, 75], [18, 90]] as const) {
         const other = loopAt(k, count, minutes);
         expect(other.slice(-Math.min(12, other.length))).toEqual(radar.slice(-Math.min(12, other.length)));
       }
