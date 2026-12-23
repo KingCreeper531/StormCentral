@@ -6,6 +6,7 @@
  */
 import type { WeatherAlert } from "./api/types";
 import { compassWord } from "./alerting/extras";
+import { dangerLevel, newsFor, remember, type Told } from "./alerting/told";
 import { geometryContains, haversineKm, type LatLon } from "./geo";
 import type { StormMark, StormMarkKind } from "./map-marks";
 import { describeWarning, HAIL_IN, placeInSentence, type Opening, type Place, type Speaking, type TrackingRow } from "./opening";
@@ -134,27 +135,26 @@ export function sameMarks(a: readonly StormMark[], b: readonly StormMark[]): boo
 
 /* ---------- Saying a new warning out loud ---------- */
 
-/** What was said already: the id of each message, and the name it was said by. */
-export type Said = Map<string, string>;
+/** What was said already. */
+export type Said = Told;
 
-const saidAs = (a: WeatherAlert) => `${slabLevel(a)} ${a.event} ${a.tags.filter((x) => / EMERGENCY$|^PDS$|^OBSERVED$/.test(x)).join()}`;
+/** How serious a warning reads: red above orange, whatever it's called, then its danger. */
+const seriousness = (a: WeatherAlert) => (slabLevel(a) === "red" ? 4 : 0) + dangerLevel(a);
 
 /**
  * The sentences for the warnings to act on now that haven't been said yet,
- * most urgent first, or null. Every update of a warning has a new id: it's
- * only said again when it became something worse (a tornado emergency, a
- * tornado seen). Notes them in `said`.
+ * most urgent first, or null. By the rules of the notifications
+ * (alerting/told.ts), wherever the place is: an update is only said again
+ * when it became something worse (a tornado emergency, a tornado seen).
+ * Notes them in `said`.
  */
 export function announceNew(alerts: readonly WeatherAlert[], said: Said, place: Place, say: Speaking): string | null {
-  const out: string[] = [];
-  for (const a of alerts) {
-    if (!slabLevel(a)) continue;
-    const as = saidAs(a);
-    const known = [a.id, ...(a.references ?? [])].some((id) => said.get(id) === as);
-    said.set(a.id, as);
-    if (known) continue;
-    const w = describeWarning(a, place, say, { applies: true });
-    out.push([`${[w.name, w.until].filter(Boolean).join(" ")}.`, `${w.action}.`, w.inside].filter(Boolean).join(" "));
-  }
-  return out.length ? oneStop(out.join(" ")) : null;
+  const news = newsFor(said, alerts.filter(slabLevel), "", say.now, seriousness);
+  if (!news.length) return null;
+  const out = news.map((n) => {
+    remember(said, n);
+    const w = describeWarning(n.a, place, say, { applies: true });
+    return [`${[w.name, w.until].filter(Boolean).join(" ")}.`, `${w.action}.`, w.inside].filter(Boolean).join(" ");
+  });
+  return oneStop(out.join(" "));
 }

@@ -8,7 +8,7 @@ import { useWarningSheet } from "./sheet-store";
 import { WarningSheets } from "./warning-sheets";
 
 /** For the whole visit, so changing pages or places doesn't say the same warning again. */
-const said: Said = new Map();
+const said: Said = { ends: {}, levels: {} };
 /** Long enough to be read out; then it's gone, so nobody comes across the words a second time. */
 const CLEAR_MS = 20_000;
 

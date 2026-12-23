@@ -11,6 +11,7 @@ import androidx.work.Worker;
 import androidx.work.WorkerParameters;
 
 import org.json.JSONArray;
+import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
@@ -38,7 +39,7 @@ import java.util.TimeZone;
  * place:
  *
  * <ul>
- *   <li>NWS warnings (api.weather.gov), each announced once;</li>
+ *   <li>NWS warnings (api.weather.gov), each announced once ({@link WarningRules});</li>
  *   <li>lightning nearby (NOAA nowCOAST strike density, last 15 minutes);</li>
  *   <li>severe spotter reports nearby (the Storm Central server, when there is one);</li>
  *   <li>the morning briefing, once a day at the chosen time;</li>
@@ -61,10 +62,12 @@ public final class AlertsWorker extends Worker {
     private static final long HOUR = 3_600_000L;
 
     private static final String SEEN_ALERTS = "native-seen-alerts";
-    /** How dangerous each seen warning was (dangerLevel), to tell an update that escalates it. */
+    /** How dangerous each of those was ({@link WarningRules#dangerLevel}), to tell an update that escalates it. */
     private static final String SEEN_ALERT_LEVELS = "native-seen-alert-levels";
     /** One check at a time: the app asks for one when it opens while the periodic one may be running. */
     private static final Object RUN_LOCK = new Object();
+    /** One at a time tells about warnings. Held while showing and noting them, never during a download. */
+    private static final Object SEEN_LOCK = new Object();
     private static final String SEEN_REPORTS = "native-seen-reports";
     private static final String LIGHTNING_AT = "native-lightning-at";
     private static final String BRIEFING_DAY = "native-briefing-day";
@@ -328,125 +331,72 @@ public final class AlertsWorker extends Worker {
 
     // ---- Warnings -----------------------------------------------------------
 
-    /** NWS event → the muteable category the settings use (mirrors alertCategory in lib/alerting/engine.ts). */
-    static String category(String event) {
-        String e = event.toLowerCase(Locale.US);
-        if (e.contains("tornado")) return "tornado";
-        if (e.matches(".*(hurricane|tropical|typhoon|storm surge).*")) return "tropical";
-        if (e.contains("severe thunderstorm")) return "severe";
-        if (e.contains("flood")) return "flood";
-        if (e.matches(".*(fire|red flag).*")) return "fire";
-        if (e.matches(".*(winter|blizzard|ice storm|snow|sleet|freez|frost|wind chill|cold).*")) return "winter";
-        if (e.contains("heat")) return "heat";
-        if (e.matches(".*(wind|gale|dust storm).*")) return "wind";
-        return "other";
-    }
-
-    /** The first value of a CAP parameter, or "". */
-    private static String param(JSONObject params, String key) {
-        JSONArray a = params == null ? null : params.optJSONArray(key);
-        return a == null || a.length() == 0 || a.isNull(0) ? "" : a.optString(0, "");
-    }
-
-    /**
-     * 0 none, 1 tornado observed, 2 PDS or destructive or considerable, 3 tornado or flash flood emergency
-     * (dangerLevel in lib/alerting/engine.ts).
-     */
-    private static int dangerLevel(JSONObject props, String text) {
-        JSONObject params = props.optJSONObject("parameters");
-        String tornado = param(params, "tornadoDamageThreat");
-        String tstm = param(params, "thunderstormDamageThreat");
-        String flood = param(params, "flashFloodDamageThreat");
-        if (text.contains("TORNADO EMERGENCY") || text.contains("FLASH FLOOD EMERGENCY") || "CATASTROPHIC".equals(tornado) || "CATASTROPHIC".equals(flood)) return 3;
-        if (text.contains("PARTICULARLY DANGEROUS SITUATION") || "CONSIDERABLE".equals(tornado) || "DESTRUCTIVE".equals(tstm)
-                || "CONSIDERABLE".equals(tstm) || "CONSIDERABLE".equals(flood)) return 2;
-        return "OBSERVED".equals(param(params, "tornadoDetection")) ? 1 : 0;
-    }
-
-    /**
-     * Returns {active matching warnings, notifications sent}. NWS sends each update of a warning with a new id
-     * that references the earlier ones: an update of one already told about stays quiet, unless it got more
-     * dangerous.
-     */
+    /** Returns {active matching warnings, notifications sent}. */
     private static int[] checkWarnings(Context ctx, JSONObject cfg, JSONObject settings, Place p, long now) throws Exception {
         // Not cancellations: they carry the warning's event but end it.
         String url = "https://api.weather.gov/alerts/active?status=actual&message_type=alert,update&point=" + fmt(p.lat) + "," + fmt(p.lon);
-        JSONObject res = new JSONObject(get(url, "application/geo+json"));
-        JSONArray features = res.optJSONArray("features");
-        if (features == null) return new int[] {0, 0};
-        boolean all = "all".equals(settings.optString("level", "warnings"));
-        JSONObject cats = settings.optJSONObject("categories");
-
-        JSONObject seen = readJson(ctx, SEEN_ALERTS);
-        JSONObject levels = readJson(ctx, SEEN_ALERT_LEVELS);
-        int active = 0;
-        int sent = 0;
-        for (int i = 0; i < features.length(); i++) {
+        JSONArray features = new JSONObject(get(url, "application/geo+json")).optJSONArray("features");
+        List<JSONObject> alerts = new ArrayList<>();
+        for (int i = 0; features != null && i < features.length(); i++) {
             JSONObject props = features.optJSONObject(i) == null ? null : features.optJSONObject(i).optJSONObject("properties");
-            if (props == null) continue;
-            String event = str(props, "event");
-            if (event.isEmpty() || event.toLowerCase(Locale.US).contains("test message") || "Cancel".equalsIgnoreCase(str(props, "messageType"))) continue;
-            String text = (str(props, "description") + " " + str(props, "headline")).toUpperCase(Locale.US);
-            boolean emergency = text.contains("TORNADO EMERGENCY") || text.contains("FLASH FLOOD EMERGENCY");
-            boolean isWarning = event.matches("(?i).*(warning|emergency|evacuation).*") || emergency;
-            if (!all && !isWarning) continue;
-            if (cats != null && cats.has(category(event)) && !cats.optBoolean(category(event), true)) continue;
-            String endsIso = str(props, "ends").isEmpty() ? str(props, "expires") : str(props, "ends");
-            long ends = endsIso.isEmpty() ? WeatherWidgetData.NO_TIME : WeatherWidgetData.parseIso(endsIso);
-            if (ends != WeatherWidgetData.NO_TIME && ends < now) continue;
-            active++;
-            String alertId = str(props, "id");
-            String key = (alertId.isEmpty() ? event + str(props, "sent") : alertId) + "@" + p.id;
-            if (seen.has(key)) continue;
-            seen.put(key, ends == WeatherWidgetData.NO_TIME ? now + 6 * HOUR : ends);
-            int level = dangerLevel(props, text);
-            int was = -1;
-            JSONArray refs = props.optJSONArray("references");
-            for (int r = 0; refs != null && r < refs.length(); r++) {
-                String ref = str(refs.optJSONObject(r), "identifier");
-                if (!ref.isEmpty() && seen.has(ref + "@" + p.id)) was = Math.max(was, levels.optInt(ref + "@" + p.id, 0));
-            }
-            levels.put(key, Math.max(level, was));
-            if (was >= 0 && level <= was) continue;
+            if (props != null && WarningRules.inEffect(props, now) && WarningRules.wanted(props, settings)) alerts.add(props);
+        }
+        return new int[] {alerts.size(), announce(ctx, cfg, p, alerts, now)};
+    }
 
-            boolean es = Lang.spanish(cfg);
-            boolean h24 = WeatherWidgetData.use24Hour(ctx);
-            StringBuilder body = new StringBuilder();
-            if (emergency) body.append(text.contains("TORNADO EMERGENCY") ? Lang.pick(es, "Tornado emergency. ", "Emergencia de tornado. ") : Lang.pick(es, "Flash flood emergency. ", "Emergencia de inundación repentina. "));
-            if (text.contains("PARTICULARLY DANGEROUS SITUATION")) body.append(Lang.pick(es, "Particularly dangerous situation. ", "Situación particularmente peligrosa. "));
-            if (ends != WeatherWidgetData.NO_TIME) {
-                // Sent ahead of time (lib/alert-when.ts): "From Wed 6:00 AM until 6:00 PM."
-                long start = str(props, "onset").isEmpty() ? WeatherWidgetData.NO_TIME : WeatherWidgetData.parseIso(str(props, "onset"));
-                boolean ahead = start != WeatherWidgetData.NO_TIME && start > now;
-                if (ahead) body.append(Lang.pick(es, "From ", "Desde ")).append(until(start, now, es, h24));
-                // A flood without an end: its message can expire before the water rises.
-                if (!ahead) body.append(Lang.pick(es, "Until ", "Hasta ")).append(until(ends, now, es, h24));
-                else if (ends > start && !text.contains("UNTIL FURTHER NOTICE")) body.append(Lang.pick(es, " until ", " hasta ")).append(until(ends, start, es, h24));
-                // Spanish clock times already end in a period.
-                body.append(body.charAt(body.length() - 1) == '.' ? " " : ". ");
+    /**
+     * Tells about those of a place's warnings that are news ({@link WarningRules}); returns how many it showed.
+     * Each is shown first and noted then, so one Android refused, or a phone switched off in between, is told about by
+     * the next check. In that second case the same notification comes again, in place of the first.
+     */
+    static int announce(Context ctx, JSONObject cfg, Place p, List<JSONObject> alerts, long now) throws JSONException {
+        synchronized (SEEN_LOCK) {
+            JSONObject told = readJson(ctx, SEEN_ALERTS);
+            JSONObject levels = readJson(ctx, SEEN_ALERT_LEVELS);
+            int sent = 0;
+            for (WarningRules.News n : WarningRules.newsFor(told, levels, alerts, p.id, now)) {
+                // One per warning, place and danger: a warning that got worse is a new notification.
+                int id = id("warn:" + n.event + "@" + spot(p) + ":" + n.level);
+                String title = Lang.event(Lang.spanish(cfg), str(n.props, "event")) + ": " + p.name;
+                if (!Notifier.show(ctx, id, Notifier.WARNINGS, title, warningText(ctx, cfg, n.props, now))) continue;
+                sent++;
+                WarningRules.remember(told, levels, n);
+                writeTold(ctx, told, levels);
             }
-            String detail = (str(props, "headline").isEmpty() ? str(props, "areaDesc") : str(props, "headline")).replaceAll("\\s+", " ").trim();
-            if (detail.length() > 160) detail = detail.substring(0, 157) + "…";
-            body.append(detail);
-            if (Notifier.show(ctx, id("warn:" + key.substring(0, key.lastIndexOf('@') + 1) + spot(p)), Notifier.WARNINGS, Lang.event(es, event) + ": " + p.name, body.toString().trim())) sent++;
+            WarningRules.forget(told, levels, now);
+            writeTold(ctx, told, levels);
+            return sent;
         }
-        // Forget warnings an hour after they end.
-        Iterator<String> it = seen.keys();
-        List<String> stale = new ArrayList<>();
-        while (it.hasNext()) {
-            String k = it.next();
-            if (seen.optLong(k, 0) + HOUR < now) stale.add(k);
+    }
+
+    /** Waits until it's on the phone's storage: what follows may be the end of the app. */
+    private static void writeTold(Context ctx, JSONObject told, JSONObject levels) {
+        prefs(ctx).edit().putString(SEEN_ALERTS, told.toString()).putString(SEEN_ALERT_LEVELS, levels.toString()).commit();
+    }
+
+    private static String warningText(Context ctx, JSONObject cfg, JSONObject props, long now) {
+        boolean es = Lang.spanish(cfg);
+        boolean h24 = WeatherWidgetData.use24Hour(ctx);
+        String text = WarningRules.text(props);
+        long ends = WarningRules.endOf(props);
+        StringBuilder body = new StringBuilder();
+        if (WarningRules.tornadoEmergency(props)) body.append(Lang.pick(es, "Tornado emergency. ", "Emergencia de tornado. "));
+        else if (WarningRules.floodEmergency(props)) body.append(Lang.pick(es, "Flash flood emergency. ", "Emergencia de inundación repentina. "));
+        if (text.contains("PARTICULARLY DANGEROUS SITUATION")) body.append(Lang.pick(es, "Particularly dangerous situation. ", "Situación particularmente peligrosa. "));
+        if (ends != WeatherWidgetData.NO_TIME) {
+            // Sent ahead of time (lib/alert-when.ts): "From Wed 6:00 AM until 6:00 PM."
+            long start = WeatherWidgetData.parseIso(str(props, "onset"));
+            boolean ahead = start != WeatherWidgetData.NO_TIME && start > now;
+            if (ahead) body.append(Lang.pick(es, "From ", "Desde ")).append(until(start, now, es, h24));
+            // A flood without an end: its message can expire before the water rises.
+            if (!ahead) body.append(Lang.pick(es, "Until ", "Hasta ")).append(until(ends, now, es, h24));
+            else if (ends > start && !text.contains("UNTIL FURTHER NOTICE")) body.append(Lang.pick(es, " until ", " hasta ")).append(until(ends, start, es, h24));
+            // Spanish clock times already end in a period.
+            body.append(body.charAt(body.length() - 1) == '.' ? " " : ". ");
         }
-        for (String k : stale) seen.remove(k);
-        List<String> gone = new ArrayList<>();
-        for (Iterator<String> lv = levels.keys(); lv.hasNext(); ) {
-            String k = lv.next();
-            if (!seen.has(k)) gone.add(k);
-        }
-        for (String k : gone) levels.remove(k);
-        writeJson(ctx, SEEN_ALERTS, seen);
-        writeJson(ctx, SEEN_ALERT_LEVELS, levels);
-        return new int[] {active, sent};
+        String detail = (str(props, "headline").isEmpty() ? str(props, "areaDesc") : str(props, "headline")).replaceAll("\\s+", " ").trim();
+        if (detail.length() > 160) detail = detail.substring(0, 157) + "…";
+        return body.append(detail).toString().trim();
     }
 
     // ---- Lightning ----------------------------------------------------------
@@ -1026,7 +976,7 @@ public final class AlertsWorker extends Worker {
     }
 
     private static void writeJson(Context ctx, String key, JSONObject value) {
-        prefs(ctx).edit().putString(key, value.toString()).apply();
+        prefs(ctx).edit().putString(key, value.toString()).commit();
     }
 
     static String get(String url, String accept) throws IOException {

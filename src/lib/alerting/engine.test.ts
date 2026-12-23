@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
 import "../i18n/all";
+import { normalizeAlerts, type RawAlertFeature } from "../alerts";
 import type { WeatherAlert } from "../api/types";
 import type { Forecast } from "../api/open-meteo";
-import { alertCategory, alertMatchesLevel, checkRules, checkWarnings, keepLastGood, widgetSnapshot, type EngineIO } from "./engine";
+import { alertCategory, alertMatchesLevel, checkRules, checkWarnings, keepLastGood, TOLD_KEYS, widgetSnapshot, type EngineIO } from "./engine";
 import { clockAt, clockFromIso, dayKeyAt, hashId, untilFromIso } from "./format";
 import { describeRule, firstHit, fromDisplay, METRICS, retype, ruleReach, toDisplay } from "./metrics";
+import type { Told } from "./told";
 import type { AppNotification, WatchConfig } from "./types";
+import stories from "./warning-checks.json";
 import { translator } from "../i18n/core";
 
 const NOW = Date.parse("2026-05-20T21:00:00Z");
@@ -166,6 +169,101 @@ describe("checkWarnings", () => {
     const one = cfg().places.slice(0, 1);
     expect((await checkWarnings({ ...cfg(), places: one, clock: "24" }, fakeIO({ "35.22": [tor] }).io)).sent[0]!.body).toMatch(/^Until 16:45\. /);
     expect((await checkWarnings({ ...cfg(), places: one, clock: "24", lang: "es" }, fakeIO({ "35.22": [tor] }).io)).sent[0]!.body).toMatch(/^Hasta las 16:45\. /);
+  });
+});
+
+interface Story {
+  name: string;
+  level?: WatchConfig["settings"]["level"];
+  noted?: Told;
+  messages: Record<string, RawAlertFeature["properties"]>;
+  checks: { at: string; places: Record<string, string[]>; tells: Record<string, string[]> }[];
+}
+
+describe("which warnings are news (Android runs the same list: WarningRulesTest.java)", () => {
+  const places = [
+    { id: "home", name: "Home", lat: 40.1, lon: -96.1 },
+    { id: "cabin", name: "Cabin", lat: 45.2, lon: -94.5 },
+  ];
+  it.each([...stories.real, ...stories.made] as unknown as Story[])("$name", async ({ messages, checks, level = "warnings", noted }) => {
+    const { io, sent, kv } = fakeIO({});
+    if (noted) TOLD_KEYS.forEach((key, i) => kv.set(key, JSON.stringify([noted.ends, noted.levels][i])));
+    const told: object[] = [];
+    const expected: object[] = [];
+    for (const { at, places: listed, tells } of checks) {
+      for (const now of [Date.parse(at), Date.parse(at) + 60_000]) {
+        io.now = () => now;
+        io.fetchAlerts = async (lat) => {
+          const { id } = places.find((p) => p.lat === lat)!;
+          return normalizeAlerts((listed[id] ?? []).map((m) => ({ geometry: null, properties: messages[m]! })), now);
+        };
+        const before = sent.length;
+        await checkWarnings({ ...cfg({ level }), places }, io);
+        told.push(...sent.slice(before).map(({ title, body }) => ({ now, title, body })));
+      }
+      for (const p of places) {
+        for (const m of (tells[p.id] ?? []).map((name) => messages[name]!)) {
+          const headline = m.parameters?.NWSheadline?.[0] ?? m.headline!;
+          expected.push({ now: Date.parse(at), title: `${m.event}: ${p.name}`, body: expect.stringContaining(headline.slice(0, 100)) });
+        }
+      }
+    }
+    expect(told).toEqual(expected);
+  });
+});
+
+describe("noting what was told", () => {
+  const HOME = "35.22";
+  const tornado = alert("a1", "Tornado Warning", { vtec: "/O.NEW.KOUN.TO.W.0045.260520T2050Z-260520T2145Z/" });
+
+  it("waits until it's shown: one the device refused is told about by the next check, also when it only got worse", async () => {
+    const { io, sent } = fakeIO({ [HOME]: [tornado] });
+    const show = io.notify;
+    for (const refuse of [() => false, async () => false, () => Promise.reject(new Error("no permission"))]) {
+      io.notify = refuse;
+      expect((await checkWarnings(cfg(), io)).sent).toEqual([]);
+    }
+    io.notify = show;
+    expect((await checkWarnings(cfg(), io)).sent).toHaveLength(1);
+    const worse = alert("a2", "Tornado Warning", { tags: ["TORNADO EMERGENCY"], vtec: "/O.CON.KOUN.TO.W.0045.000000T0000Z-260520T2145Z/" });
+    io.fetchAlerts = async (lat) => (lat.toFixed(2) === HOME ? [worse] : []);
+    io.notify = () => false;
+    await checkWarnings(cfg(), io);
+    io.notify = show;
+    await checkWarnings(cfg(), io);
+    await checkWarnings(cfg(), io);
+    expect(sent).toHaveLength(2);
+    // A new notification rather than a quiet change to the first.
+    expect(sent[1]!.id).not.toBe(sent[0]!.id);
+  });
+
+  it("happens after each one, and an app closed just before it shows the same notification again", async () => {
+    const { io, sent, kv } = fakeIO({ [HOME]: [tornado, alert("b1", "Flash Flood Warning", { vtec: "/O.NEW.KOUN.FF.W.0007.260520T2050Z-260520T2145Z/" })] });
+    const saves: (string | null)[] = [];
+    const show = io.notify;
+    io.notify = (n) => {
+      saves.push(kv.get(TOLD_KEYS[0]) ?? null);
+      return show(n);
+    };
+    await checkWarnings(cfg(), io);
+    expect(saves[0]).toBeNull();
+    expect(saves[1]).toContain("2026.KOUN.TO.W.0045@");
+    kv.clear();
+    await checkWarnings(cfg(), io);
+    expect(sent.slice(2).map((n) => n.id)).toEqual(sent.slice(0, 2).map((n) => n.id));
+  });
+
+  it("is forgotten two days after the end", async () => {
+    const { io, kv } = fakeIO({ [HOME]: [tornado] });
+    await checkWarnings(cfg(), io);
+    io.fetchAlerts = async () => [];
+    const end = Date.parse(tornado.expires);
+    for (const [hours, left] of [[47, true], [49, false]] as const) {
+      io.now = () => end + hours * 3_600_000;
+      await checkWarnings(cfg(), io);
+      expect(kv.get(TOLD_KEYS[0])!.includes("KOUN.TO.W.0045")).toBe(left);
+    }
+    expect(TOLD_KEYS.map((k) => kv.get(k))).toEqual(["{}", "{}"]);
   });
 });
 

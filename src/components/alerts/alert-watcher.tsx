@@ -6,7 +6,7 @@ import { qk, useSession } from "@/hooks/queries";
 import { getJson } from "@/lib/api/http";
 import { fetchAirQuality, fetchForecast, fetchNowcast, type Forecast } from "@/lib/api/open-meteo";
 import type { AlertsResponse } from "@/lib/api/types";
-import { checkRules, checkWarnings, widgetSnapshot, type EngineIO } from "@/lib/alerting/engine";
+import { checkRules, checkWarnings, TOLD_KEYS, widgetSnapshot, type EngineIO } from "@/lib/alerting/engine";
 import { checkActivity, checkBriefing, checkLightning, checkRainSoon, checkSpotterReports, checkStorms, type ExtrasIO } from "@/lib/alerting/extras";
 import type { ActivityItem, BlockedUserDto, FeedResponse } from "@/lib/community";
 import { translator, type Lang } from "@/lib/i18n/core";
@@ -35,7 +35,7 @@ const EXTRAS_EVERY_MS = 5 * 60_000;
 const SETTLE_MS = 1500;
 const KV_PREFIX = "stormcentral:alerts:kv:";
 /** Engine state shared with the Android background runner, so a warning isn't announced twice. */
-const SHARED_KV_KEYS = ["seen-alerts", "fired-rules", "lightning-at", "seen-reports", "briefing-day", "rain-notified", "rain-checked", "storms-seen", "activity-since"];
+const SHARED_KV_KEYS = [...TOLD_KEYS, "fired-rules", "lightning-at", "seen-reports", "briefing-day", "rain-notified", "rain-checked", "storms-seen", "activity-since"];
 /** Checks the Android app may run natively (StormAlerts status().features); the page runs any it lacks while open. */
 type NativeFeature = "warnings" | "lightning" | "spotter" | "briefing" | "rain" | "storms" | "activity";
 const LEGACY_NATIVE: NativeFeature[] = ["warnings", "lightning", "spotter", "briefing"];

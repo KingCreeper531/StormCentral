@@ -46,9 +46,9 @@ export function subscribePermission(cb: () => void) {
   };
 }
 
-/** Shows a notification; clicking it brings the app (or the hidden desktop window) forward. */
-export function showWebNotification(n: AppNotification) {
-  if (webPermission() !== "granted") return;
+/** Shows a notification; clicking it brings the app (or the hidden desktop window) forward. False when it isn't allowed or nothing can show it. */
+export async function showWebNotification(n: AppNotification): Promise<boolean> {
+  if (webPermission() !== "granted") return false;
   const options: NotificationOptions = {
     body: n.body,
     tag: `stormcentral-${n.id}`,
@@ -64,8 +64,10 @@ export function showWebNotification(n: AppNotification) {
       (window as { stormcentralDesktop?: { showWindow?: () => void } }).stormcentralDesktop?.showWindow?.();
       note.close();
     };
+    return true;
   } catch {
     // Mobile browsers (Chrome on Android) only allow notifications through the service worker.
-    void navigator.serviceWorker?.ready.then((reg) => reg.showNotification(n.title, options)).catch(() => {});
+    const reg = await navigator.serviceWorker?.getRegistration().catch(() => undefined);
+    return !!reg && reg.showNotification(n.title, options).then(() => true, () => false);
   }
 }

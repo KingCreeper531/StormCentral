@@ -15,8 +15,8 @@ const FORECAST_URL = "https://api.open-meteo.com/v1/forecast";
 const AIR_URL = "https://air-quality-api.open-meteo.com/v1/air-quality";
 const GEOCODE_URL = "https://geocoding-api.open-meteo.com/v1/search";
 
-/** What picking a new place talks to first: the place search, then its forecast. */
-export const PLACE_HOSTS = [GEOCODE_URL, FORECAST_URL].map((u) => new URL(u).origin);
+/** What picking a new place talks to first: the place search, then its forecast. Not with URL, which Android's background runner lacks. */
+export const PLACE_HOSTS = [GEOCODE_URL, FORECAST_URL].map((u) => u.split("/", 3).join("/"));
 
 type Series = (number | null)[];
 

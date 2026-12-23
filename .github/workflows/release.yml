@@ -74,6 +74,12 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm test
+      # The rules the phone and the page share, in the phone's Java.
+      - uses: actions/cache@v5
+        with:
+          path: ~/.cache/storm-central-android-test
+          key: android-test-${{ hashFiles('scripts/test-android-java.sh') }}
+      - run: bash scripts/test-android-java.sh
       - name: Resolve version
         id: version
         env:
