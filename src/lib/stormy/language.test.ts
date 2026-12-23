@@ -78,6 +78,10 @@ describe("units", () => {
     expect(agree("unit gate = 250 m\nexport fn f(g: f64 gate) -> f64 km { return g to km }", (p) => p.f!(8))).toBe(2);
     expect(agree("export fn f(a: f64 m, b: f64 m) -> f64 m { return sqrt(a * a + b * b) }", (p) => p.f!(3, 4))).toBe(5);
   });
+  it("converts without a rounding of its own where it can", () => {
+    const f = agree("export fn f(x: f64 m, w: f64 mps/km) -> (f64, f64, f64) { return x to km as number, w to 1/s as number, x to km to m as number }", (p) => [0.3, 7, 123.456].map((x) => p.f!(x, x)));
+    expect(f).toEqual([0.3, 7, 123.456].map((x) => [x / 1000, x / 1000, (x / 1000) * 1000]));
+  });
   it("doesn't mix them", () => {
     expect(inside("let x = v + 5 kt")).toContain("adds kt to mps");
     expect(inside("let x = v + q")).toContain("A plain number has no unit");
@@ -370,6 +374,79 @@ export fn f(a: [f32], out o: [f32]) { each i in 0..a.length { o[i] = grade(a[i])
     // Nobody asks for the place far outside, so nothing stops.
     for (const k of [100_000_000, -100_000_000]) expect(run([0, 0, -1, -2, 0, 0, 0, 0, 0], k)).toEqual(new Array(9).fill(0));
     expect(() => run([0, 0, -1, -2, 0, 0, 0, 0, 3], 100_000_000)).toThrow("outside the array");
+  });
+  it("keeps decimals of 32 bits small, so more fit side by side", () => {
+    const source = `
+export fn larger(a: [f32], b: [f32], out to: [f32]) {
+  each i in 0..to.length {
+    let x = a[i]
+    let y = b[i]
+    var best = x
+    if x < y { best = y }
+    to[i] = if best > 2 { best } else { 2 }
+  }
+}`;
+    const numbers = [NaN, -0, 0, Infinity, -Infinity, 1.5, 3.25, -7, 1e-40];
+    const a = Float32Array.from(numbers.flatMap((x) => numbers.map(() => x)));
+    const b = Float32Array.from(numbers.flatMap(() => numbers));
+    const got = agree(source, (p) => {
+      const to = new Float32Array(a.length);
+      p.larger!(a, b, to);
+      return to;
+    });
+    expect(got).toEqual(a.map((x, i) => Math.max(2, x < b[i]! ? b[i]! : x === x ? x : 2)));
+    // Compares four at a time (f32x4.lt), never two (f64x2.lt).
+    const code = Array.from(compile(source).wasm, (x) => String.fromCharCode(x)).join("");
+    expect([code.includes("\xfd\x43"), code.includes("\xfd\x49")]).toEqual([true, false]);
+  });
+  it("checks places that only some rounds read, also when the whole range fits", () => {
+    const source = `
+export fn f(a: [f32?], b: [f32], out to: [f32]) {
+  each i in 0..a.length {
+    let x = a[i] else skip
+    to[i] = x + b[i]
+  }
+}`;
+    const run = (missing: number, length: number) =>
+      agree(source, (p) => {
+        const to = new Float32Array(20);
+        p.f!(Float32Array.from({ length: 20 }, (_, i) => (i >= missing ? NaN : i)), new Float32Array(length).fill(1), to);
+        return Array.from(to);
+      });
+    expect(run(20, 20)).toEqual(Array.from({ length: 20 }, (_, i) => i + 1));
+    expect(run(13, 13)).toEqual(Array.from({ length: 20 }, (_, i) => (i < 13 ? i + 1 : 0)));
+    expect(() => run(14, 13)).toThrow("line 5");
+  });
+  it("jumps over a division when no round of a group needs it", () => {
+    const source = (math: string) => `
+export fn f(a: [f32?], out to: [f32]) {
+  each i in 0..a.length {
+    let x = a[i] else skip
+    to[i] = ${math}
+  }
+}`;
+    // An `if` without a result, in the WebAssembly. Multiplying is done sooner than asking.
+    const jumps = (math: string) => Array.from(compile(source(math)).wasm, (x) => String.fromCharCode(x)).join("").split("\x04\x40").length - 1;
+    expect(jumps("(x - 1.5) / 0.7 / (x + 3.1)")).toBeGreaterThan(jumps("(x - 1.5) * 0.7 * (x + 3.1)"));
+    const a = Float32Array.from({ length: 50 }, (_, i) => (i > 9 && i < 31 ? NaN : i));
+    const got = agree(source("(x - 1.5) / 0.7 / (x + 3.1)"), (p) => {
+      const to = new Float32Array(50).fill(-1);
+      p.f!(a, to);
+      return to;
+    });
+    expect(got).toEqual(a.map((x) => (x === x ? (x - 1.5) / 0.7 / (x + 3.1) : -1)));
+  });
+  it("doesn't look whether a list's own places are in it", () => {
+    const source = (list: string) => `
+export fn f(a: [f32?], out to: [f32]) {
+  each i in 0..${list}.length {
+    let x = a[i] else skip
+    to[i] = x
+  }
+}`;
+    // Only the other list may be too short, and that's one look before the loop.
+    for (const list of ["a", "to"]) expect(compile(source(list)).js.match(/\$stop\("place"/g)).toHaveLength(1);
+    expect(() => agree(source("a"), (p) => p.f!(new Float32Array(9), new Float32Array(8)))).toThrow("line 5");
   });
   it("stops the program from inside only when a round that counts says so", () => {
     const f = 'export fn f(a: [f32]) -> i32 {\n var n = 0\n each i in 0..a.length {\n if a[i] > 100.0 { fail "too strong" }\n n += 1\n }\n return n\n}';

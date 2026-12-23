@@ -32,7 +32,8 @@
  * tornado over open country lofts too little to show.
  */
 import { destination } from "../../geo";
-import { centres, groundXY, type Grid } from "./polar";
+import { debris } from "@/lib/stormy/kernels/debris";
+import { BLOCK, centres, groundXY, type Grid } from "./polar";
 
 /** 0 at or below a, 1 at or above b, linear between. */
 export const ramp = (x: number, a: number, b: number) => (x <= a ? 0 : x >= b ? 1 : (x - a) / (b - a));
@@ -62,10 +63,16 @@ export function ptdsAt(dbz: number, cc: number, zdr: number, nrot = NaN, swMs = 
   return 100 * p;
 }
 
-/** PTDS per gate from the moments on one grid (dBZ, ρhv, dB, NROT, m/s; NaN = none). */
+/** PTDS per gate from the moments on one grid (dBZ, ρhv, dB, NROT, m/s; NaN = none): `ptdsAt` for all of them, in Stormy (`stormy/kernels/debris.stormy`). */
 export function ptdsField(ref: Float32Array, cc: Float32Array, zdr: Float32Array, nrot: Float32Array | null, swMs: Float32Array | null): Float32Array {
   const out = new Float32Array(cc.length);
-  for (let i = 0; i < out.length; i++) out[i] = ptdsAt(ref[i]!, cc[i]!, zdr[i]!, nrot ? nrot[i]! : NaN, swMs ? swMs[i]! : NaN);
+  const none = new Float32Array(BLOCK).fill(NaN);
+  debris.run((stormy) => {
+    for (let i = 0; i < out.length; i += BLOCK) {
+      const part = (a: Float32Array | null) => (a ? a.subarray(i, i + BLOCK) : none.subarray(0, out.length - i));
+      stormy.probability(part(ref), part(cc), part(zdr), part(nrot), part(swMs), part(out));
+    }
+  });
   return out;
 }
 
@@ -120,6 +127,11 @@ export function findTds(grid: Grid, ptds: Float32Array, nrot: Float32Array | nul
   // ── Runs along each radial ──
   const runs: Run[] = [];
   for (let r = 0; r < R && runs.length < 5000; r++) {
+    // Most radials have nothing.
+    let i = r * G;
+    const end = i + G;
+    while (i < end && !(ptds[i]! > rule.ptds)) i++;
+    if (i === end) continue;
     let start = -1;
     for (let g = 0; g <= G; g++) {
       const hit = g < G && ptds[r * G + g]! > rule.ptds;

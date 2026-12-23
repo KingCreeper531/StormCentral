@@ -5,7 +5,7 @@
  */
 import { breaksTo, canFallOff } from "./check";
 import { StormyError } from "./errors";
-import { and, bin, bodiesOf, cvt, exprsOf, get, keyOf, mapEx, not, num, or, rangeOf, sizeOf, un, walk, walkEx, withBodies, withExprs, writes, type Ex, type FnIR, type ModuleIR, type St } from "./ir";
+import { and, asF32, bin, bodiesOf, cvt, exprsOf, get, keyOf, mapEx, not, num, or, rangeOf, sel, sizeOf, un, walk, walkEx, withBodies, withExprs, writes, type Ex, type FnIR, type ModuleIR, type St } from "./ir";
 
 /** Functions up to this size (parts of expressions and statements) are written out where they're called. */
 const SMALL = 40;
@@ -147,6 +147,32 @@ function names(body: St[], f: FnIR): St[] {
   return mapBody(body, real);
 }
 
+/**
+ * An f64 that only ever gets f32 values is kept as an f32: the same numbers,
+ * and twice as many of them side by side.
+ */
+export function narrow(f: FnIR): boolean {
+  const wide = new Set(f.locals.flatMap((l, id) => (l.t === "f64" && !l.sum && !f.params.includes(id) ? [id] : [])));
+  /** The same value as an f32, when it surely is one. */
+  const small = (e: Ex): Ex | null => {
+    if (e.op === "get" && wide.has(e.v)) return get(e.v, "f32");
+    if (e.op !== "sel") return asF32(e);
+    const [a, b] = [small(e.a[1]!), small(e.a[2]!)];
+    return a && b && sel(e.a[0]!, a, b);
+  };
+  for (let size = -1; size !== wide.size; ) {
+    size = wide.size;
+    walk(f.body, (s) => {
+      for (const id of writes(s)) if (s.k !== "set" || s.id !== id || !small(s.e)) wide.delete(id);
+    });
+  }
+  if (!wide.size) return false;
+  for (const id of wide) f.locals[id] = { ...f.locals[id]!, t: "f32" };
+  const visit = (body: St[]): St[] => body.map((s) => withBodies(s.k === "set" && wide.has(s.id) ? { ...s, e: small(s.e)! } : s, visit));
+  f.body = mapBody(visit(f.body), (e) => (e.op === "get" && e.t === "f64" && wide.has(e.v) ? cvt(get(e.v, "f32"), "f64") : e));
+  return true;
+}
+
 const keeps = (e: Ex): boolean => e.op === "tee" || e.a.some(keeps);
 
 /** Without locals nobody reads. */
@@ -286,6 +312,24 @@ export function hoist(body: St[], f: FnIR, checks: boolean): St[] {
         if (leaves([x])) certain = false;
       }
       rest = after;
+    }
+    // Checks that only some rounds get to stay where they are, but nobody has to look when they hold for the whole range.
+    if (checks && s.k === "each") {
+      const safe = new Map<string, Ex>();
+      const quick = (list: St[]): St[] =>
+        list.map((x) => {
+          const c = x.k === "check" ? wholeRange(s, x.c, still, true) : null;
+          if (!c) return withBodies(x, quick);
+          const k = keyOf(c);
+          if (!safe.has(k)) {
+            const id = f.locals.push({ t: "bool", name: "safe" }) - 1;
+            counts[id] = 1;
+            pre.push({ k: "set", id, e: c });
+            safe.set(k, get(id, "bool"));
+          }
+          return { k: "if", c: not(safe.get(k)!), a: [x], b: [] };
+        });
+      rest = quick(rest);
     }
     return [...pre, { ...s, body: rest }];
   };
@@ -429,6 +473,8 @@ export function share(body: St[], f: FnIR, checks: boolean): St[] {
 /** All of it, in an order where each step feeds the next. */
 export function optimize(f: FnIR, checked: boolean) {
   f.body = tidy(f.body, f);
+  // What became an f32 can make others f32s too.
+  while (narrow(f)) f.body = tidy(f.body, f);
   f.body = tidy(hoist(f.body, f, !checked), f);
   f.body = untee(prune(share(f.body, f, !checked)));
 }

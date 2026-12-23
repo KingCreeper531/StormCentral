@@ -95,7 +95,7 @@ export fn shear(a: f64 mps, b: f64 mps, apart: f64 km) -> f64 1/s {
 
 Known units: `m` `km` `mi` `nmi` `ft`, `s` `ms` `min` `h`, `mps` `kt` `mph` `kmh`, `rad` `deg`, `dBZ` `dB` `percent` `px`. They multiply and divide (`km/h`, `m^2`, `1/s`), and a program can add its own.
 
-- `x to kt` turns a value into another unit of the same kind.
+- `x to kt` turns a value into another unit of the same kind. Where the bigger unit is a whole number of the smaller one it divides (`m to km` is `/ 1000`), and degrees to radians is `* (pi / 180)`, as in TypeScript.
 - `x as kt` labels a plain number.
 - `x as number` takes the unit off.
 - A knot is 1.943844 to a meter per second, as everywhere in the app.
