@@ -33,3 +33,24 @@ export function copySettled(
   map.triggerRepaint();
   return stop;
 }
+
+/**
+ * The map of one held picture, told about every step the loop goes on
+ * underneath: `moved` is true at another scan and false whenever it comes
+ * round to the held one. What was copied before the loop first moved on stays:
+ * by the next round the map may show the next picture already.
+ */
+export function holdMap(map: Parameters<typeof copySettled>[0], copy: () => void): (moved: boolean) => (() => void) | undefined {
+  let copied = false;
+  return (moved) => {
+    if (copied) return;
+    return copySettled(
+      map,
+      () => {
+        copied = true;
+        copy();
+      },
+      { moved },
+    );
+  };
+}

@@ -188,6 +188,8 @@ export const TERRAIN_SOURCE = {
 export const MAX_PITCH = 60;
 /** The tilt 3D terrain starts at, so turning it on shows something. */
 export const START_PITCH = 50;
+/** The tilt a map made in 3D starts with: that of the map it takes the place of, also a flat one, if that one was in 3D too. */
+export const startPitch = (before: { pitch: number; tiltable: boolean } | null): number => (before?.tiltable ? before.pitch : START_PITCH);
 
 /** Sky and haze at the horizon when the map is tilted. */
 export function skyFor(dark: boolean): Record<string, unknown> {

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
+  <!-- Storm Central at 16 px, drawn by hand on the pixels: the bolt's flats and tips end on whole pixels, its long edges run at 45 degrees -->
+  <path fill="#1f50b8" d="M0 0H16V16H0Z"/>
+  <path fill="#346fe4" d="M0 0H16V4L13 3L3 13L0 12Z"/>
+  <path fill="#07122e" d="M13 2.5A6.6 6.6 0 1 0 3.5 12.5L3 13.5A6.6 6.6 0 1 0 12.5 3.5Z"/>
+  <path fill="#ffdd3d" d="M10.5 2H13V3L9 7H13Q11 12 5.5 14H3V13L7 9H3Q5 4 10.5 2Z"/>
+</svg>

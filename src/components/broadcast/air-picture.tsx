@@ -2,7 +2,7 @@
 
 import type { Map as MlMap } from "maplibre-gl";
 import { useEffect, useRef, useState } from "react";
-import { copySettled } from "@/lib/broadcast/held-map";
+import { holdMap } from "@/lib/broadcast/held-map";
 import type { AirLayout } from "@/lib/broadcast/layout";
 import { AirGraphics } from "./air-graphics";
 
@@ -10,19 +10,17 @@ import { AirGraphics } from "./air-graphics";
 function HeldMap({ map: now, moved }: { map: MlMap; moved: boolean }) {
   const [map] = useState(now);
   const canvas = useRef<HTMLCanvasElement>(null);
-  const copied = useRef(false);
+  const holding = useRef<ReturnType<typeof holdMap> | null>(null);
   useEffect(() => {
-    if (moved && copied.current) return;
-    const copy = () => {
+    holding.current ??= holdMap(map, () => {
       const from = map.getCanvas();
       const to = canvas.current;
       if (!to) return;
       to.width = from.width;
       to.height = from.height;
       to.getContext("2d")?.drawImage(from, 0, 0);
-      copied.current = true;
-    };
-    return copySettled(map, copy, { moved });
+    });
+    return holding.current(moved);
   }, [map, moved]);
   return <canvas ref={canvas} className="absolute inset-0 h-full w-full" />;
 }

@@ -10,7 +10,7 @@ import { useT } from "@/lib/i18n/use-t";
 import { takeEarly } from "@/lib/early";
 import { dressStyle, SLOTS, type DressedStyle, type NamedPlace } from "@/lib/map/dress";
 import { clampPadding, type Padding } from "@/lib/map/padding";
-import { basemapUrl, groundOf, isDarkBasemap, mapWorkerUrl, MAX_PITCH, plainStyle, resolveBasemap, START_PITCH, type BaseLayer, type MapStyle } from "@/lib/map/style";
+import { basemapUrl, groundOf, isDarkBasemap, mapWorkerUrl, MAX_PITCH, plainStyle, resolveBasemap, startPitch, type BaseLayer, type MapStyle } from "@/lib/map/style";
 import { cn } from "@/lib/utils";
 import { useMapStyleStore } from "@/store/map-style-store";
 import { BasemapStyle } from "./basemap-style";
@@ -143,7 +143,7 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
     look.current = { restyle, town, clear: !!opening };
   });
   /** The previous map's camera: a rebuilt map picks up where it was, not at the starting view. */
-  const lastView = useRef<{ center: [number, number]; zoom: number; bearing: number; pitch: number; padding: PaddingOptions } | null>(null);
+  const lastView = useRef<{ center: [number, number]; zoom: number; bearing: number; pitch: number; /** It was in 3D. */ tiltable: boolean; padding: PaddingOptions } | null>(null);
   /** The centre last flown to. Only a new one moves the map (not a zoom change, nor a rebuilt map). */
   const followed = useRef(center);
 
@@ -177,7 +177,7 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
         touchPitch: false,
         // Flat unless 3D terrain is on (BasemapStyle unlocks tilting); starting tilted means
         // the first fly to the location keeps the tilt instead of cutting it short.
-        ...(tilted ? { pitch: view?.pitch ?? START_PITCH, maxPitch: MAX_PITCH } : { maxPitch: 0 }),
+        ...(tilted ? { pitch: startPitch(view), maxPitch: MAX_PITCH } : { maxPitch: 0 }),
         // Bounded per-source cache of tiles off screen: with one source per radar
         // frame (up to 20+ in a loop) this is what keeps GPU memory flat during
         // long loops and after panning around. 48 here meant about a thousand
@@ -312,7 +312,7 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
       running?.abort();
       window.removeEventListener("online", probeBasemap);
       const c = map.getCenter();
-      lastView.current = { center: [c.lng, c.lat], zoom: map.getZoom(), bearing: map.getBearing(), pitch: map.getPitch(), padding: map.getPadding() };
+      lastView.current = { center: [c.lng, c.lat], zoom: map.getZoom(), bearing: map.getBearing(), pitch: map.getPitch(), tiltable: map.getMaxPitch() > 0, padding: map.getPadding() };
       setLoaded(UNLOADED);
       setEarly(null);
       setSatellite(false);

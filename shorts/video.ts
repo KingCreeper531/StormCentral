@@ -15,7 +15,7 @@ export interface Video extends Localized {
   key: string;
   /** The page in shorts/ that draws it, e.g. "outlook.html". */
   template: string;
-  /** window.DATA for the page (render.ts adds the logo). */
+  /** window.DATA for the page (render.ts adds the logos). */
   data: Record<string, unknown>;
   tags: string[];
   /** The Spanish title and description (YouTube localizations). */

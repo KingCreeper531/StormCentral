@@ -122,8 +122,7 @@ function useWhole(map: MlMap | null, there: boolean): boolean {
 }
 
 /** The station's logo, decoded once for the frames of a video. */
-function useLogo() {
-  const logo = useBroadcastStore((s) => s.logo);
+function useLogo(logo: string | null) {
   const ref = useRef<HTMLImageElement | null>(null);
   useEffect(() => {
     const img = new Image();
@@ -184,7 +183,7 @@ export interface Air {
 export function useAir({ map, loop, panels, family, place, all, openingZoom, scene, timeZone, dark, size, below = 0, holds = true }: AirOptions): Air {
   const t = useT();
   const times = useTimePrefs();
-  const { name, tagline, accent, live, look: chosen } = useBroadcastStore();
+  const { name, tagline, accent, logo, live, look: chosen } = useBroadcastStore();
   const parts = useAirParts();
   // A ticker that runs would stand still on its first warnings for someone who asked for less motion: they take turns instead.
   const calm = useMediaQuery("(prefers-reduced-motion: reduce)");
@@ -237,7 +236,7 @@ export function useAir({ map, loop, panels, family, place, all, openingZoom, sce
       now,
       dark,
       sign,
-      station: { name, tagline, accent },
+      station: { name, tagline, accent, logo },
       parts,
       look,
       radar: hasRadar ? { family, tileUrl, frame, frames, failed: radarFailed } : null,
@@ -252,7 +251,7 @@ export function useAir({ map, loop, panels, family, place, all, openingZoom, sce
       turnText,
       credits,
     }),
-    [t, times, timeZone, now, dark, sign, name, tagline, accent, parts, look, hasRadar, tileUrl, family, frame, frames, radarFailed, told, state, lead, leadText, scene, place.name, near, local.other, local.all, covered, turn, turnText, credits],
+    [t, times, timeZone, now, dark, sign, name, tagline, accent, logo, parts, look, hasRadar, tileUrl, family, frame, frames, radarFailed, told, state, lead, leadText, scene, place.name, near, local.other, local.all, covered, turn, turnText, credits],
   );
   const whole = useWhole(map, state !== "loading" && (radarFailed || !!loop?.ready[loop.index]));
   const [ran, setRan] = useState(false);
@@ -277,22 +276,22 @@ export function useAir({ map, loop, panels, family, place, all, openingZoom, sce
     },
     [model, format, measure, below],
   );
-  const side = useBoxSide({ map, area: lead?.geometry ?? null, format, boxAt: look.boxAt, arrange });
+  const side = useBoxSide({ map, area: input.lead?.geometry ?? null, format, boxAt: input.look.boxAt, held: still, arrange });
   const sized = size.width > 0 && size.height > 0;
   const layout = useMemo(() => (sized ? arrange(side) : null), [sized, arrange, side]);
   useAirCamera({ map, lead, place, openingZoom, size, format, side: look.boxAt === "top" ? "top" : "bottom", arrange, active: sized && follow && !still && !scene });
 
   // ── The exported video ──
-  const logo = useLogo();
+  const image = useLogo(input.station.logo ?? null);
   const overlay = useCallback<NonNullable<ExportLoopOptions["overlay"]>>(
     (ctx, w, h, f) => {
       const f2 = airFormat(w, h);
       // A clip is seen later: it's always a replay with its date, never live.
       const clip = airModel({ ...input, sign: "replay", radar: input.radar && { ...input.radar, frame: airFrame({ ...f, time: f.at }) } });
-      const img = logo.current;
+      const img = image.current;
       paintAir(ctx, layoutAir(clip, f2, measure, side), { scale: f2.k, fontFamily: letters, logo: img?.complete && img.naturalWidth ? img : null });
     },
-    [input, measure, letters, side, logo],
+    [input, measure, letters, side, image],
   );
 
   const moved = still && frame?.time !== kept.radar?.frame?.time;

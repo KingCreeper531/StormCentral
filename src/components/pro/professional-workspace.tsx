@@ -80,7 +80,7 @@ export function ProfessionalWorkspace({
 }: {
   /** A pop-out window: the panel it shows (a pane id, or the analysis panel). */
   popout?: PopoutKey | null;
-  /** A pop-out window: the workspace it belongs to (from its address). */
+  /** The workspace this is: a pop-out's from its address, Broadcast mode's picture has its own. Else the tab's. */
   workspace?: string;
   /** Told whether the loop runs and when its newest scan is from (null before there is one): Broadcast mode's signs. */
   onLoop?: (loop: PanelLoop) => void;
