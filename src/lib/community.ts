@@ -155,8 +155,18 @@ export interface QueueItemDto {
   createdAt: number | null;
   /** For a comment: the report it belongs to. */
   postId: string | null;
+  /** For a report: what kind it was posted as, how bad, and where. */
+  report?: { category: Category; severity: number; place: string | null; lat: number; lon: number };
   /** For a report: what the info checker went by. */
   check?: ReportCheck;
+  /** On the last item shown of an account: how many more of its things are waiting. */
+  more?: number;
+}
+
+export interface QueueDto {
+  items: QueueItemDto[];
+  /** Waiting besides those shown (and besides `more`). */
+  waiting: number;
 }
 
 /** Placeholder names that say nothing about where a report is ("My location"). */

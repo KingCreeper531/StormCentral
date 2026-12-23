@@ -11,7 +11,7 @@ process.env.DATABASE_URL = `file:${path.join(dir, "t.db")}`;
 const session = vi.hoisted(() => ({ user: null as SessionUser | null, after: [] as (() => unknown)[] }));
 vi.mock("next/server", async (orig) => ({ ...(await orig<typeof import("next/server")>()), after: (fn: () => unknown) => void session.after.push(fn) }));
 vi.mock("@/lib/auth/session", async (orig) => ({ ...(await orig<typeof import("@/lib/auth/session")>()), getSessionUser: async () => session.user, createSession: async () => {} }));
-const limits = vi.hoisted(() => ({ rateLimit: vi.fn(async (_key: string, _limit: number, _windowMs: number) => ({ ok: true })) }));
+const limits = vi.hoisted(() => ({ rateLimit: vi.fn<(key: string, limit: number, windowMs: number) => Promise<{ ok: boolean }>>(async () => ({ ok: true })) }));
 vi.mock("@/lib/server/rate-limit", () => ({ ...limits, clientIp: () => "test" }));
 vi.mock("@/lib/server/reverse-geocode", () => ({ placeNameAt: async () => "Norman, OK" }));
 const mping = vi.hoisted(() => ({ sendPostToMping: vi.fn(async () => {}) }));
@@ -212,6 +212,8 @@ describe("comments in a hurry", () => {
     const { id } = await report(ANA, "Wall cloud south of Tecumseh");
     const r = await reply(CAM, id!, "we're trapped you fucking idiots, send someone");
     expect(r).toEqual({ status: 201, id: expect.any(String), danger: true });
+    // An account's first few only, at a time: the ones before it are dealt with.
+    for (const i of await queue()) if (i.author?.username === CAM.username && i.id !== r.id) await act({ action: "keep", type: i.type, id: i.id });
     expect((await queue()).find((i) => i.id === r.id)).toMatchObject({ type: "comment", hidden: false, auto: [{ reason: "insult" }] });
   });
 

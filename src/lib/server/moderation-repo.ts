@@ -1,19 +1,21 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import { and, asc, countDistinct, desc, eq, inArray, or } from "drizzle-orm";
+import { and, asc, countDistinct, desc, eq, inArray, or, sql } from "drizzle-orm";
 import {
   AUTO_HIDE_FLAGS,
   avatarUrl,
   PERMANENT_SUSPENSION,
   type BlockedUserDto,
+  type Category,
   type FlagReason,
   type FlagTarget,
+  type QueueDto,
   type QueueItemDto,
 } from "../community";
 import { getDb } from "../db/client";
 import { isModReason } from "../automod/reasons";
 import { automodHolds, blocks, comments, flags, posts, reportChecks, users } from "../db/schema";
-import { parseCheck } from "../report-check";
+import { CHECKABLE, parseCheck } from "../report-check";
 import { closeHolds } from "./automod";
 import { deleteComment, deletePost, getComment, getPostOwner } from "./community-repo";
 import { clearForModerator } from "./report-check";
@@ -129,40 +131,59 @@ async function closeFlags(type: FlagTarget, targetId: string, status: "kept" | "
 /* ---------- Moderation queue ---------- */
 
 const QUEUE_LIMIT = 50;
+/** Entries of one account shown at a time: five accounts posting nonsense can't push anybody else's report out of sight. */
+const PER_ACCOUNT = 3;
+const HAZARDS = [...CHECKABLE].filter((c) => c !== "tornado");
 
-/** Everything people flagged or the auto mod held, one item each, oldest first, with the content itself. */
-export async function moderationQueue(): Promise<QueueItemDto[]> {
+/** What a flag or hold is about: whose it is, and how urgent. A report nobody else can see comes first, a tornado before the rest. */
+const about = (t: typeof flags | typeof automodHolds) => ({
+  owner: sql<string | null>`CASE ${t.targetType} WHEN 'post' THEN ${posts.userId} WHEN 'comment' THEN ${comments.userId} ELSE ${t.targetId} END`,
+  rank: sql<number>`CASE WHEN ${posts.hidden} = 1 AND ${posts.category} = 'tornado' THEN 0 WHEN ${posts.hidden} = 1 AND ${inArray(posts.category, HAZARDS)} THEN 1 ELSE 2 END`,
+});
+
+/** Everything people flagged or the auto mod held, one item each, with the content itself: held hazard reports first, then the oldest. */
+export async function moderationQueue(): Promise<QueueDto> {
   const db = await getDb();
+  const [f, h] = [about(flags), about(automodHolds)];
   const [flagged, held] = await db.batch([
     db
-      .select({
-        targetType: flags.targetType,
-        targetId: flags.targetId,
-        reason: flags.reason,
-        details: flags.details,
-        createdAt: flags.createdAt,
-        reporter: users.username,
-      })
+      .select({ targetType: flags.targetType, targetId: flags.targetId, reason: flags.reason, details: flags.details, createdAt: flags.createdAt, reporter: users.username, ...f })
       .from(flags)
       .innerJoin(users, eq(flags.reporterId, users.id))
+      .leftJoin(posts, and(eq(flags.targetType, "post"), eq(posts.id, flags.targetId)))
+      .leftJoin(comments, and(eq(flags.targetType, "comment"), eq(comments.id, flags.targetId)))
       .where(eq(flags.status, "open"))
-      .orderBy(asc(flags.createdAt))
+      .orderBy(f.rank, asc(flags.createdAt))
       .limit(1000),
     db
-      .select({ targetType: automodHolds.targetType, targetId: automodHolds.targetId, reason: automodHolds.reason, found: automodHolds.found, createdAt: automodHolds.createdAt })
+      .select({ targetType: automodHolds.targetType, targetId: automodHolds.targetId, reason: automodHolds.reason, found: automodHolds.found, createdAt: automodHolds.createdAt, ...h })
       .from(automodHolds)
+      .leftJoin(posts, and(eq(automodHolds.targetType, "post"), eq(posts.id, automodHolds.targetId)))
+      .leftJoin(comments, and(eq(automodHolds.targetType, "comment"), eq(comments.id, automodHolds.targetId)))
       .where(eq(automodHolds.status, "open"))
-      .orderBy(asc(automodHolds.createdAt))
+      .orderBy(h.rank, asc(automodHolds.createdAt))
       .limit(1000),
   ]);
-  const open = [...flagged, ...held].sort((a, b) => a.createdAt - b.createdAt);
+  const open = [...flagged, ...held].sort((a, b) => a.rank - b.rank || a.createdAt - b.createdAt);
 
   const groups = new Map<string, QueueItemDto>();
+  const byAccount = new Map<string, { shown: QueueItemDto[]; more: Set<string> }>();
+  const waiting = new Set<string>();
   for (const f of open) {
     const key = `${f.targetType}:${f.targetId}`;
     let item = groups.get(key);
     if (!item) {
-      if (groups.size >= QUEUE_LIMIT) continue;
+      const account = byAccount.get(f.owner ?? key) ?? { shown: [], more: new Set<string>() };
+      byAccount.set(f.owner ?? key, account);
+      if (account.shown.length >= PER_ACCOUNT) {
+        account.more.add(key);
+        account.shown.at(-1)!.more = account.more.size;
+        continue;
+      }
+      if (groups.size >= QUEUE_LIMIT) {
+        waiting.add(key);
+        continue;
+      }
       item = {
         type: f.targetType as FlagTarget,
         id: f.targetId,
@@ -177,6 +198,7 @@ export async function moderationQueue(): Promise<QueueItemDto[]> {
         postId: null,
       };
       groups.set(key, item);
+      account.shown.push(item);
     }
     if ("reporter" in f) item.flags.push({ reason: f.reason as FlagReason, details: f.details, reporter: f.reporter, createdAt: f.createdAt });
     else if (isModReason(f.reason)) item.auto.push({ reason: f.reason, found: f.found, createdAt: f.createdAt });
@@ -195,7 +217,21 @@ export async function moderationQueue(): Promise<QueueItemDto[]> {
   const postIds = idsOf("post");
   const postRows = postIds.length
     ? await db
-        .select({ id: posts.id, body: posts.body, mediaId: posts.mediaId, hidden: posts.hidden, createdAt: posts.createdAt, level: reportChecks.level, reasons: reportChecks.reasons, ...userCols })
+        .select({
+          id: posts.id,
+          body: posts.body,
+          mediaId: posts.mediaId,
+          hidden: posts.hidden,
+          createdAt: posts.createdAt,
+          category: posts.category,
+          severity: posts.severity,
+          place: posts.place,
+          lat: posts.lat,
+          lon: posts.lon,
+          level: reportChecks.level,
+          reasons: reportChecks.reasons,
+          ...userCols,
+        })
         .from(posts)
         .innerJoin(users, eq(posts.userId, users.id))
         .leftJoin(reportChecks, eq(reportChecks.postId, posts.id))
@@ -216,7 +252,8 @@ export async function moderationQueue(): Promise<QueueItemDto[]> {
     if (item.type === "post") {
       const p = postRows.find((r) => r.id === item.id);
       if (!p) continue;
-      Object.assign(item, { author: author(p), body: p.body, image: p.mediaId ? `/api/media/${p.mediaId}` : null, createdAt: p.createdAt, hidden: p.hidden !== 0, check: parseCheck(p.level, p.reasons) ?? undefined });
+      const report = { category: p.category as Category, severity: p.severity, place: p.place, lat: p.lat, lon: p.lon };
+      Object.assign(item, { author: author(p), body: p.body, image: p.mediaId ? `/api/media/${p.mediaId}` : null, createdAt: p.createdAt, hidden: p.hidden !== 0, report, check: parseCheck(p.level, p.reasons) ?? undefined });
     } else if (item.type === "comment") {
       const c = commentRows.find((r) => r.id === item.id);
       if (!c) continue;
@@ -230,7 +267,7 @@ export async function moderationQueue(): Promise<QueueItemDto[]> {
   // Content deleted since then has nothing left to review.
   const gone = items.filter((i) => !i.author);
   await Promise.all(gone.flatMap((i) => [closeFlags(i.type, i.id, "removed"), closeHolds(i.type, i.id, "removed")]));
-  return items.filter((i) => i.author);
+  return { items: items.filter((i) => i.author), waiting: waiting.size };
 }
 
 /* ---------- Moderator actions ---------- */

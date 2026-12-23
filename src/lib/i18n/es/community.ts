@@ -77,6 +77,10 @@ export const COMMUNITY: Record<string, string> = {
   "Sent by the info checker {time}": "Enviado por la comprobación de datos {time}",
   "Auto mod": "Automoderador",
   "Let through": "Dejar pasar",
+  "{n} more from this account is waiting. It shows up as you go.": "Hay {n} más de esta cuenta en espera. Irá apareciendo.",
+  "{n} more from this account are waiting. They show up as you go.": "Hay {n} más de esta cuenta en espera. Irán apareciendo.",
+  "{n} more is waiting besides these.": "Hay {n} más en espera.",
+  "{n} more are waiting besides these.": "Hay {n} más en espera.",
   "What people report and what the auto mod holds shows up here.": "Aquí aparece lo que la gente reporta y lo que retiene el automoderador.",
   "Your link isn't on the map: that channel's name can't be shown here.": "Tu enlace no está en el mapa: el nombre de ese canal no se puede mostrar aquí.",
   "An auto mod reads what's posted, by rules on our own server. What clearly breaks these isn't posted, with the reason; what might waits for a moderator, and only you see it until then. It never suspends anyone.":

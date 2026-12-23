@@ -84,7 +84,7 @@ describe("the temperature at the place itself", () => {
   });
 
   it("is asked for at the rounded position everybody sees", async () => {
-    const fetched = vi.fn(async (..._: unknown[]) => Response.json({ elevation: 357, hourly: { time: [hour(12)], temperature_2m: [4] } }));
+    const fetched = vi.fn<typeof fetch>(async () => Response.json({ elevation: 357, hourly: { time: [hour(12)], temperature_2m: [4] } }));
     vi.stubGlobal("fetch", fetched);
     expect(await live.spot({ lat: 35.2234, lon: -97.4412 }, at)).toEqual({ tempC: 4, elevM: 357 });
     const url = new URL(String(fetched.mock.calls[0]![0]));
