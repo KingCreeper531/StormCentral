@@ -115,6 +115,35 @@ describe("spotter reports", () => {
     expect(await checkSpotterReports(c, t.io)).toHaveLength(0);
   });
 
+  it("says when nothing backs up a tornado yet, and keeps quiet about what doesn't fit the radar", async () => {
+    const fits = { level: "fits" as const, reasons: [{ kind: "rotation" as const, km: 5, deg: 270, at: NOW }] };
+    const misfit = { level: "misfit" as const, reasons: [{ kind: "no-storm" as const, km: 100 }] };
+    const unsure = { level: "unconfirmed" as const, reasons: [{ kind: "not-seen" as const }] };
+    const tornado = (id: string, over: Partial<PostDto> = {}) => post({ id, category: "tornado", body: "Funnel to the west", ...over });
+    const reports = [
+      tornado("new", { createdAt: NOW - 3_000 }),
+      tornado("unsure", { check: unsure }),
+      tornado("seen", { check: unsure, verifications: 1 }),
+      tornado("fits", { check: fits }),
+      post({ id: "misfit", check: misfit }),
+      post({ id: "just posted", createdAt: NOW - 3_000 }),
+      post({ id: "hail", check: unsure }),
+    ];
+    const t = io({ fetchNearbyReports: async () => reports });
+    const c = cfg({ spotter: { enabled: true, radiusKm: 40 } }, { places: [{ id: "current", name: "Norman, OK", lat: 35.22, lon: -97.44 }] });
+    expect((await checkSpotterReports(c, t.io)).map((n) => n.body)).toEqual([
+      "Not confirmed yet. Spotter One: Funnel to the west",
+      "Not confirmed yet. Spotter One: Funnel to the west",
+      "Spotter One: Funnel to the west",
+      "Spotter One: Funnel to the west",
+      "Spotter One: Quarter size hail falling now",
+    ]);
+    // Somebody confirmed it, and the other one has been looked at: now they count.
+    reports[4] = post({ id: "misfit", check: { level: "unconfirmed", reasons: [...misfit.reasons, { kind: "cleared" }] } });
+    reports[5] = post({ id: "just posted", createdAt: NOW - 3_000, check: fits });
+    expect(await checkSpotterReports(c, t.io)).toHaveLength(2);
+  });
+
   it("needs a spotter network", async () => {
     const t = io({ fetchNearbyReports: async () => [post({})] });
     expect(await checkSpotterReports(cfg({ spotter: { enabled: true, radiusKm: 40 } }, { community: null }), t.io)).toHaveLength(0);

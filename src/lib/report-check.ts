@@ -332,7 +332,7 @@ export function parseCheck(level: string | null | undefined, reasons: string | n
 }
 
 /** A report this young may not have been looked at yet. */
-export const CHECKING_MS = 30_000;
+export const CHECKING_MS = 20_000;
 
 /**
  * Whether people nearby may be told about a report by a notification: not about one that doesn't fit, and not in the
@@ -342,3 +342,7 @@ export function mayAlert(p: { category: string; createdAt: number; check?: Repor
   if (p.check) return p.check.level !== "misfit";
   return p.category === "tornado" || !CHECKABLE.has(p.category) || now - p.createdAt > CHECKING_MS;
 }
+
+/** A tornado nobody and nothing backs up yet: people are told at once, and told that. */
+export const unconfirmedTornado = (p: { category: string; verifications: number; nws: unknown; check?: ReportCheck | null }) =>
+  p.category === "tornado" && p.check?.level !== "fits" && !p.nws && !p.verifications;
