@@ -120,6 +120,8 @@ jobs:
         run: |
           app=/opt/stormcentral/app
           page() { curl -skf --resolve app.test:443:127.0.0.1 "$@"; }
+          # The timer's first run is building main by now, and only one update runs at a time: --force would do nothing.
+          sudo systemctl stop stormcentral-app-deploy.timer stormcentral-app-deploy.service
           # A small older version, built before the deploy script kept anything.
           sudo -u stormcentral mkdir -p $app/releases/older/.next/static/chunks
           echo older | sudo -u stormcentral tee $app/releases/older/.next/static/chunks/older.js > /dev/null
