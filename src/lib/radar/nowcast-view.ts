@@ -1,0 +1,188 @@
+/**
+ * What the page and the worker both need for future radar (nowcast.ts has the
+ * method): the lead times, which scans to measure, and the grid on the map.
+ * Everybody's first page loads this file, so nothing here may bring in the
+ * Stormy programs.
+ */
+
+/** Minutes between future frames, and how far ahead they go. */
+export const NOWCAST_STEP_MIN = 10;
+export const NOWCAST_MAX_MIN = 60;
+/** Lead times of the future frames: 10, 20 … 60 minutes. */
+export const NOWCAST_LEADS = Array.from({ length: NOWCAST_MAX_MIN / NOWCAST_STEP_MIN }, (_, i) => (i + 1) * NOWCAST_STEP_MIN);
+
+/** The timeline's label for a future radar frame: "+30 min · Future". */
+export const nowcastLabel = (leadMin: number, t: (s: string, vars: Record<string, string | number>) => string) => t("+{n} min · Future", { n: leadMin });
+
+// ── Which scans ─────────────────────────────────────────────────────────────
+
+/**
+ * The two scans to measure motion between: the newest, and the one closest to
+ * `targetMs` before it (4–40 min back; a longer gap measures motion more
+ * precisely), else the one just before it.
+ */
+export function motionPair<T extends { time: number }>(frames: readonly T[], targetMs = 15 * 60_000): [T, T] | null {
+  const newest = frames.at(-1);
+  if (!newest || frames.length < 2) return null;
+  let best: T | null = null;
+  let err = Infinity;
+  for (const f of frames.slice(0, -1)) {
+    const gap = newest.time - f.time;
+    if (gap < 4 * 60_000 || gap > 40 * 60_000) continue;
+    const e = Math.abs(gap - targetMs);
+    if (e < err) {
+      best = f;
+      err = e;
+    }
+  }
+  if (!best) {
+    const prev = frames.at(-2)!;
+    const gap = newest.time - prev.time;
+    if (gap >= 2 * 60_000 && gap <= 60 * 60_000) best = prev;
+  }
+  return best ? [best, newest] : null;
+}
+
+// ── The grid on the map ─────────────────────────────────────────────────────
+
+const R = 6378137;
+/** Web Mercator's world width in metres. */
+export const WORLD_M = 2 * Math.PI * R;
+const MAX_LAT = 85.05;
+const clampLat = (lat: number) => Math.max(-MAX_LAT, Math.min(MAX_LAT, lat));
+export const lonToX = (lon: number) => (R * lon * Math.PI) / 180;
+export const latToY = (lat: number) => R * Math.log(Math.tan(Math.PI / 4 + (clampLat(lat) * Math.PI) / 360));
+export const xToLon = (x: number) => (x / R) * (180 / Math.PI);
+export const yToLat = (y: number) => (Math.atan(Math.exp(y / R)) * 2 - Math.PI / 2) * (180 / Math.PI);
+
+/** A Web Mercator pixel grid over part of the map: bounds in metres, size in px. */
+export interface Grid {
+  west: number;
+  south: number;
+  east: number;
+  north: number;
+  width: number;
+  height: number;
+}
+
+/**
+ * The grid for a map view (`[west, south, east, north]` in degrees): the view
+ * plus `margin` on each side, so echoes about to move in are tracked too, at
+ * most `maxPx` on its longer side.
+ */
+export function viewGrid([w, s, e, n]: readonly [number, number, number, number], maxPx = 768, margin = 0.15): Grid {
+  let west = lonToX(Math.max(-180, w));
+  let east = lonToX(Math.min(180, e));
+  let south = latToY(s);
+  let north = latToY(n);
+  const mx = (east - west) * margin;
+  const my = (north - south) * margin;
+  west = Math.max(-WORLD_M / 2, west - mx);
+  east = Math.min(WORLD_M / 2, east + mx);
+  south = Math.max(latToY(-MAX_LAT), south - my);
+  north = Math.min(latToY(MAX_LAT), north + my);
+  const aspect = (east - west) / Math.max(1, north - south);
+  const width = Math.max(16, Math.round(aspect >= 1 ? maxPx : maxPx * aspect));
+  const height = Math.max(16, Math.round(aspect >= 1 ? maxPx / aspect : maxPx));
+  return { west, south, east, north, width, height };
+}
+
+/** Corners for a MapLibre image source: top-left, top-right, bottom-right, bottom-left. */
+export function gridCorners(g: Grid): [[number, number], [number, number], [number, number], [number, number]] {
+  const w = xToLon(g.west);
+  const e = xToLon(g.east);
+  const n = yToLat(g.north);
+  const s = yToLat(g.south);
+  return [
+    [w, n],
+    [e, n],
+    [e, s],
+    [w, s],
+  ];
+}
+
+/** Ground distance across one grid pixel at the grid's middle latitude, km. */
+export function kmPerPixel(g: Grid): number {
+  const lat = yToLat((g.north + g.south) / 2);
+  return (((g.east - g.west) / g.width) * Math.cos((lat * Math.PI) / 180)) / 1000;
+}
+
+/**
+ * How much to coarsen the grid for motion: pixels of at least `minKm` (so a
+ * fast storm's shift between scans fits the search window) and at most
+ * `maxSide` px on the longer side (so matching stays quick).
+ */
+export function motionFactor(g: Grid, minKm = 2, maxSide = 384): number {
+  return Math.max(1, Math.ceil(minKm / Math.max(1e-6, kmPerPixel(g))), Math.ceil(Math.max(g.width, g.height) / maxSide));
+}
+
+/**
+ * The tile zoom whose pixels are at least as fine as the grid's, within the
+ * source's zoom range, backed off while that would take more than `maxTiles`.
+ */
+export function tileZoom(g: Grid, minzoom: number, maxzoom: number, tileSize = 256, maxTiles = 24): number {
+  const wanted = Math.ceil(Math.log2((WORLD_M * g.width) / (tileSize * (g.east - g.west))));
+  let z = Math.max(minzoom, Math.min(maxzoom, wanted));
+  while (z > minzoom && tilesFor(g, z, tileSize).tiles.length > maxTiles) z--;
+  return z;
+}
+
+/**
+ * The tiles covering the grid at zoom `z`, each with its offset in a canvas of
+ * `width`×`height` px at that zoom whose top-left is the grid's.
+ */
+export function tilesFor(g: Grid, z: number, tileSize = 256): { tiles: { z: number; x: number; y: number; px: number; py: number }[]; width: number; height: number } {
+  const world = tileSize * 2 ** z;
+  const X = (m: number) => ((m + WORLD_M / 2) / WORLD_M) * world;
+  const Y = (m: number) => ((WORLD_M / 2 - m) / WORLD_M) * world;
+  const left = X(g.west);
+  const top = Y(g.north);
+  const right = X(g.east);
+  const bottom = Y(g.south);
+  const n = 2 ** z;
+  const tiles: { z: number; x: number; y: number; px: number; py: number }[] = [];
+  for (let ty = Math.max(0, Math.floor(top / tileSize)); ty <= Math.min(n - 1, Math.floor((bottom - 1e-6) / tileSize)); ty++)
+    for (let tx = Math.floor(left / tileSize); tx <= Math.floor((right - 1e-6) / tileSize); tx++)
+      tiles.push({ z, x: ((tx % n) + n) % n, y: ty, px: tx * tileSize - left, py: ty * tileSize - top });
+  return { tiles, width: right - left, height: bottom - top };
+}
+
+/** An XYZ tile template filled in. */
+export const tileUrl = (template: string, t: { z: number; x: number; y: number }) =>
+  template.replace("{z}", String(t.z)).replace("{x}", String(t.x)).replace("{y}", String(t.y));
+
+/** A WMS GetMap template (`{bbox-epsg-3857}`) as one image of the whole grid. */
+export const wmsUrl = (template: string, g: Grid) =>
+  template
+    .replace("{bbox-epsg-3857}", [g.west, g.south, g.east, g.north].map((v) => v.toFixed(1)).join(","))
+    .replace(/([?&])width=\d+/i, `$1width=${g.width}`)
+    .replace(/([?&])height=\d+/i, `$1height=${g.height}`);
+
+// ── Worker messages ─────────────────────────────────────────────────────────
+
+/** One scan as the worker fetches it. */
+export interface NowcastSource {
+  /** XYZ (`{z}/{x}/{y}`) or WMS (`{bbox-epsg-3857}`) template. */
+  template: string;
+  tileSize: number;
+  minzoom: number;
+  maxzoom: number;
+}
+
+export interface NowcastJob {
+  type: "run";
+  id: number;
+  older: NowcastSource;
+  newer: NowcastSource;
+  /** Minutes between the two scans. */
+  gapMin: number;
+  grid: Grid;
+  leads: number[];
+}
+
+export type NowcastRequest = NowcastJob | { type: "cancel"; id: number };
+
+export type NowcastResponse =
+  | { id: number; ok: true; frames: { lead: number; image: Blob }[] }
+  /** `skipped`: nothing to extrapolate (too little echo, no clear motion, scans that didn't load). */
+  | { id: number; ok: false; skipped: boolean; error?: string };

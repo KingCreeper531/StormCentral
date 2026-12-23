@@ -94,7 +94,7 @@ IEM scan index ──► immutable frames ──► MapLibre frame pool ──�
   - Worst case: 20 frames × (≈24 visible + 48 cached tiles) × 256 KB is bounded by design, and typical usage is far lower.
 - **Graceful degradation.** If the IEM index is unreachable, the national mosaic falls back to IEM's rolling `-m05m…-m55m` composite layers, which need no index.
 - **Discovery-driven product UI.** Available products and tilts per site come from IEM (`operation=products`), so the UI never offers a tilt or dual-pol product the radar isn't producing.
-- **Future radar, extrapolated** (`lib/radar/nowcast.ts`, run in `nowcast.worker.ts`, driven by `hooks/use-nowcast.ts`). On the device, with no server involved, so it also works in the Android app:
+- **Future radar, extrapolated** (`lib/radar/nowcast.ts`, run in `nowcast.worker.ts`, driven by `hooks/use-nowcast.ts`; what the page needs of it is in `nowcast-view.ts`, so only the worker loads the Stormy programs). On the device, with no server involved, so it also works in the Android app:
   1. The worker draws the newest reflectivity scan and the one ~15 minutes before it onto a Web Mercator grid over the view, plus a 15 % margin, up to 768 px across. It uses the loop's own tiles, or one WMS image for NOAA. Drawing is nearest-pixel, so palette colours stay exact.
   2. It turns the colours into an echo-intensity proxy and block-matches it (in Stormy, below) on a grid coarsened to ≥ 2 km pixels: 24 px blocks, ±14 px search, a sub-pixel parabola through the best match, and blocks without texture rejected.
   3. It cleans the vectors: a 3×3 median, inverse-distance fill for blocks without echoes, and the mean motion when the field disagrees with itself.

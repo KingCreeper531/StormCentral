@@ -8,21 +8,13 @@ import {
   echoIntensity,
   estimateMotion,
   fieldIsReliable,
-  gridCorners,
   leadFade,
   meanMotion,
   motionField,
-  motionPair,
-  NOWCAST_LEADS,
-  nowcastLabel,
-  tilesFor,
-  tileUrl,
-  tileZoom,
   uniformMotion,
-  viewGrid,
-  wmsUrl,
   type Motion,
 } from "./nowcast";
+import { gridCorners, motionPair, NOWCAST_LEADS, nowcastLabel, tilesFor, tileUrl, tileZoom, viewGrid, wmsUrl } from "./nowcast-view";
 import { sampleMotion } from "../stormy/kernels/reference/frames";
 
 const W = 160;
