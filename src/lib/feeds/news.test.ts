@@ -116,6 +116,23 @@ describe("mergeNews", () => {
     expect(new Set(out.map((i) => i.id)).size).toBe(out.length);
   });
 
+  it("keeps NASA's stories about the weather and climate, not the rest of its science", () => {
+    const out = mergeNews(
+      [
+        {
+          source: src("nasa"),
+          items: [
+            item({ title: "NASA Learned How to Fly Spacecraft for Decades on Single Tank of Fuel", url: "https://n.example/1", summary: "LRO has virtually eliminated the need to fire its thrusters." }),
+            item({ title: "Scientists study ice clouds and wind on Mars", url: "https://n.example/2" }),
+            item({ title: "Satellite sees the smoke of Utah's wildfires", url: "https://n.example/3" }),
+          ],
+        },
+      ],
+      NOW,
+    );
+    expect(out.map((i) => [i.publisher, i.title])).toEqual([["NASA", "Satellite sees the smoke of Utah's wildfires"]]);
+  });
+
   it("keeps one item per story, and nothing undated, a week old or far in the future", () => {
     const out = mergeNews(
       [
@@ -137,7 +154,7 @@ describe("mergeNews", () => {
 
   it("serves at most MAX_ITEMS", () => {
     // Headlines with no words in common, so none counts as the same story.
-    const many = Array.from({ length: MAX_ITEMS + 20 }, (_, i) => item({ title: `alpha${i} bravo${i} charlie${i} delta${i}`, url: `https://a.example/${i}` }));
+    const many = Array.from({ length: MAX_ITEMS + 20 }, (_, i) => item({ title: `alpha${i} bravo${i} charlie${i} delta${i}`, url: `https://a.example/${i}`, summary: "A winter storm." }));
     expect(mergeNews([{ source: src("nasa"), items: many }], NOW).length).toBe(MAX_ITEMS);
   });
 });
@@ -330,7 +347,7 @@ describe("places in the list", () => {
   const at = (i: number) => new Date(NOW - (i + 1) * 60_000).toISOString();
   const unlike = (k: string, i: number) => `${k}alpha${i} ${k}bravo${i} ${k}charlie${i} ${k}delta${i}`;
   const own = (n: number): NewsItem[] => Array.from({ length: n }, (_, i) => ({ id: `o${i}`, title: unlike("o", i), url: `https://o.example/${i}`, published: at(i), publisher: "Storm Central", source: "stormcentral", summary: null, topics: [], body: [{ type: "p", text: "x" }], picture: null }));
-  const raw = (k: string, n: number, title = (i: number) => unlike(k, i)): RawNewsItem[] => Array.from({ length: n }, (_, i) => ({ title: title(i), url: `https://${k}.example/${i}`, published: at(i + 500), publisher: null, summary: null, body: null, picture: null }));
+  const raw = (k: string, n: number, title = (i: number) => unlike(k, i)): RawNewsItem[] => Array.from({ length: n }, (_, i) => ({ title: title(i), url: `https://${k}.example/${i}`, published: at(i + 500), publisher: null, summary: "A winter storm.", body: null, picture: null }));
   const src = (id: string) => NEWS_SOURCES.find((s) => s.id === id)!;
   const count = (items: NewsItem[], id: string) => items.filter((i) => i.source === id).length;
 
@@ -380,7 +397,7 @@ describe("one story by its address", () => {
     vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
     vi.resetModules();
     // A busy week: 55 of our own, the last one 6.75 days old, and plenty from everyone else.
-    const nasa = Array.from({ length: 40 }, (_, i) => `<item><title>Golf${word(i)} hotel${word(i)} india${word(i)} juliet${word(i)} storm</title><link>https://science.nasa.gov/${i}</link><pubDate>${new Date(NOW - i * 60_000).toUTCString()}</pubDate></item>`).join("");
+    const nasa = Array.from({ length: 40 }, (_, i) => `<item><title>Golf${word(i)} hotel${word(i)} india${word(i)} juliet${word(i)} storm</title><link>https://science.nasa.gov/${i}</link><description>A winter storm seen from space by a satellite.</description><pubDate>${new Date(NOW - i * 60_000).toUTCString()}</pubDate></item>`).join("");
     const stories = [...Array.from({ length: 55 }, (_, i) => story(i)), story(99, NOW - 8 * 86_400_000)];
     vi.stubGlobal("fetch", async (url: string | URL) => (String(url).includes("stories.json") ? Response.json({ stories }) : new Response(String(url).includes("nasa.gov") ? `<rss version="2.0"><channel><title>x</title>${nasa}</channel></rss>` : "", { status: String(url).includes("nasa.gov") ? 200 : 503 })));
     const { newsFeed } = await import("./news");
