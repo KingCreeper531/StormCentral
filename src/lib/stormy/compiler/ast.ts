@@ -56,6 +56,8 @@ export type Stmt = Span &
     | { k: "each"; name: string; range: Range; lanes: number; body: Stmt[] }
     | { k: "while"; cond: Expr | null; body: Stmt[] }
     | { k: "do"; value: Expr }
+    /** A layer's rules for one gate; `out` gets the first one that's true. Only layer.ts makes this. */
+    | { k: "rules"; parts: LayerTree["parts"]; quiet: Expr; out: Expr }
     | Exit
   );
 
@@ -82,3 +84,23 @@ export type Item =
   | (Span & { k: "state"; name: string; type: TypeNode | null; value: Expr })
   | (Span & { k: "table"; name: string; type: TypeNode; values: Expr[] | null; index: string; count: Expr | null; value: Expr | null })
   | ({ k: "fn" } & Fn);
+
+/** One rule of a radar layer: the color of the gates where it's true. */
+export interface Rule extends Span {
+  k: "rule";
+  /** The color's name; "none" paints nothing and hides what comes after. */
+  color: string;
+  colorSpan: Span;
+  /** What the legend says, or "". */
+  label: string;
+  labelSpan: Span;
+  where: Expr;
+  /** The comment lines right above it. */
+  doc: string;
+}
+
+/** A radar layer (layer.ts): its name, and what it works out for each gate, in order. */
+export interface LayerTree {
+  name: (Span & { text: string }) | null;
+  parts: (Rule | (Stmt & { k: "let" }))[];
+}

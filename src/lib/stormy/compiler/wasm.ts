@@ -208,7 +208,8 @@ function lanesOf(s: string): number[] {
 
 // ── The module ──────────────────────────────────────────────────────────────
 
-export function printWasm(program: ModuleIR): Uint8Array<ArrayBuffer> {
+/** `most`: the pages of 64 kB its memory may grow to. */
+export function printWasm(program: ModuleIR, most = MOST): Uint8Array<ArrayBuffer> {
   // Tables first, each on a 16-byte step.
   const tables = new Map<string, number>();
   let top = PAD;
@@ -266,7 +267,7 @@ export function printWasm(program: ModuleIR): Uint8Array<ArrayBuffer> {
     ...section(1, list(types)),
     ...section(2, list(math.map((m) => [...text("math"), ...text(m.name), 0, ...leb(m.type)]))),
     ...section(3, list(kinds)),
-    ...section(5, list([[1, ...leb(Math.ceil((top + PAD) / PAGE)), ...leb(MOST)]])),
+    ...section(5, list([[1, ...leb(Math.ceil((top + PAD) / PAGE)), ...leb(most)]])),
     ...section(6, list([[0x7f, 1, 0x41, ...sleb(top), 0x0b], [0x7f, 1, 0x41, 0, 0x0b], ...program.states.map((s) => [TYPE[s.t], 1, ...constant(s.t, s.init), 0x0b])])),
     ...section(7, list([[...text("$memory"), 2, 0], [...text("$top"), 3, 0], [...text("$oops"), 3, 1], [...text(RESET), 0, ...leb(index.get(RESET)!)], ...all.filter((f) => f.exported).map((f) => [...text(f.name), 0, ...leb(index.get(f.name)!)])])),
     ...(init === undefined ? [] : section(8, leb(init))),
