@@ -35,7 +35,7 @@ const airFrame = (f: Pick<RadarFrame, "time" | "forecast" | "nowcast" | "approxi
   approximate: f.approximate,
 });
 
-/** A scene farther than this from every U.S. radar is abroad, where we know of no warnings. */
+/** A scene farther than this from every U.S. radar shows nothing of the U.S., the only country whose warnings are here. */
 const ABROAD_KM = 460;
 
 const NO_PARTS: BroadcastParts = { bug: false, clock: false, counts: false, lower: false, ticker: false, path: false, drawing: false };

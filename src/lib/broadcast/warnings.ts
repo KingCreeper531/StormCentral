@@ -1,4 +1,5 @@
 /** The warnings the on-air graphics follow: the counts, the ticker and the one that leads (lead.ts). */
+import { inEffect } from "../alerts";
 import type { AlertsResponse, WeatherAlert } from "../api/types";
 
 /** Most serious first. */
@@ -32,4 +33,22 @@ export function broadcastWarnings(alerts: readonly WeatherAlert[], now: number):
   return alerts
     .filter((a) => isEvent(a.event) && (a.source ?? "nws") === "nws" && Date.parse(a.ends ?? a.expires) > now && !seen.has(a.id) && !!seen.add(a.id))
     .sort((x, y) => y.rank - x.rank || Date.parse(x.ends ?? x.expires) - Date.parse(y.ends ?? y.expires));
+}
+
+/** Orders for the people there, whose names don't say "warning". */
+const ORDERS = ["Evacuation Immediate", "Civil Emergency Message"];
+const worthSaying = (a: WeatherAlert) => /\b(?:Warning|Watch|Advisory|Emergency)$/.test(a.event) || ORDERS.includes(a.event);
+/** Nobody has to act on these. */
+const ONLY_WORDS = /(?:Statement|Outlook|Forecast)$/;
+
+/**
+ * What the place's own list has besides the storm warnings, for a word about
+ * the place on a day without them. `none`: nothing but statements, so "no
+ * warnings" is true.
+ */
+export function placeAlerts(own: readonly WeatherAlert[], now: number): { other: string | null; none: boolean } {
+  const on = inEffect([...own], now);
+  const weight = (a: WeatherAlert) => a.rank + (ORDERS.includes(a.event) ? 1000 : 0);
+  const rest = on.filter((a) => !isEvent(a.event) && worthSaying(a)).sort((a, b) => weight(b) - weight(a));
+  return { other: rest[0]?.event ?? null, none: on.every((a) => ONLY_WORDS.test(a.event)) };
 }

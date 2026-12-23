@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { WeatherAlert } from "../api/types";
-import { broadcastWarnings, withOwnList } from "./warnings";
+import { broadcastWarnings, placeAlerts, withOwnList } from "./warnings";
 
 const NOW = Date.parse("2026-10-20T22:00:00Z");
 const alert = (p: Partial<WeatherAlert>): WeatherAlert => ({ id: "x", event: "Tornado Warning", tags: [], rank: 1, expires: "2026-10-20T22:45:00Z", ends: null, ...p }) as WeatherAlert;
@@ -37,5 +37,24 @@ describe("the national list with the place's own", () => {
   });
   it("keeps what the national list never has: one without a polygon", () => {
     expect(ids(withOwnList(list("22:00:30"), list("22:00:00", alert({ id: "z", geometry: null }))))).toEqual(["z"]);
+  });
+});
+
+describe("what else is out for the place", () => {
+  const out = (...events: string[]) => placeAlerts(events.map((event, i) => alert({ id: event, event, rank: 50 - i })), NOW);
+  it("is its most serious warning, watch or advisory", () => {
+    expect(out("Winter Storm Warning", "Wind Advisory")).toEqual({ other: "Winter Storm Warning", none: false });
+    expect(placeAlerts([alert({ event: "Wind Advisory", expires: "2026-10-20T21:00:00Z" })], NOW)).toEqual({ other: null, none: true });
+  });
+  it("includes orders, whatever they are called, before anything else", () => {
+    expect(out("Evacuation Immediate").other).toBe("Evacuation Immediate");
+    expect(out("Tornado Watch", "Civil Emergency Message").other).toBe("Civil Emergency Message");
+  });
+  it("is nothing only when nothing but statements is left out", () => {
+    expect(out()).toEqual({ other: null, none: true });
+    expect(out("Special Weather Statement", "Hazardous Weather Outlook", "Short Term Forecast")).toEqual({ other: null, none: true });
+    expect(out("Air Quality Alert")).toEqual({ other: null, none: false });
+    // The storm warnings are counted on their own.
+    expect(out("Tornado Warning")).toEqual({ other: null, none: false });
   });
 });

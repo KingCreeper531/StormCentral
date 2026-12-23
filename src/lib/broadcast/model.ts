@@ -187,7 +187,7 @@ export interface AirInput {
   /** A scene is on: its name takes the place of the person's own title. */
   scene?: boolean;
   /** What's known about the place itself when no warning leads. */
-  nearby: { warnings: number; /** Another kind in effect there: "Winter Storm Warning". */ other: string | null; /** Every kind was looked at, not only storm warnings. */ all: boolean; covered: boolean };
+  nearby: { warnings: number; /** Another kind in effect there: "Winter Storm Warning". */ other: string | null; /** Every kind was looked at, not only storm warnings, and there is none. */ all: boolean; /** Any of it is in the U.S. */ covered: boolean };
   /** Whose turn it is in the ticker, and its text when it arrived without. */
   turn: number;
   turnText?: string | null;
@@ -202,8 +202,11 @@ export interface AirFrame {
   approximate?: boolean;
 }
 
-const frameLabel = (f: AirFrame, i: Pick<AirInput, "t" | "timeZone">) => {
-  const time = `${f.approximate ? "~" : ""}${airTime(f.time, i.timeZone, i.t)}`;
+/** The clock says which time zone the picture's times are in. While it's off, one other time does: the radar's, or without one the warnings' (`before`: nobody said it yet). */
+const zoneBeside = (i: AirInput, before: boolean) => (i.parts.clock || !before ? "" : ` ${airClock(i.now, i.timeZone, i.t).zone}`.trimEnd());
+
+const frameLabel = (f: AirFrame, i: AirInput) => {
+  const time = `${f.approximate ? "~" : ""}${airTime(f.time, i.timeZone, i.t)}${zoneBeside(i, true)}`;
   return f.kind === "forecast" ? i.t("Forecast {time}", { time }) : f.kind === "extrapolated" ? i.t("Extrapolated {time}", { time }) : i.t("Radar {time}", { time });
 };
 
@@ -230,7 +233,7 @@ function leadModel(a: WeatherAlert, i: AirInput): AirLead {
   const until = openEnded(a) && begins == null
     ? { label: t("Until further notice"), time: null }
     : Number.isFinite(at)
-      ? { label: beforeTime(begins == null ? t("Until") : t("From"), dayKey(at, timeZone) === dayKey(now, timeZone) ? "" : weekday(at, timeZone, t), airTime(at, timeZone, t), t), time: airTime(at, timeZone, t) }
+      ? { label: beforeTime(begins == null ? t("Until") : t("From"), dayKey(at, timeZone) === dayKey(now, timeZone) ? "" : weekday(at, timeZone, t), airTime(at, timeZone, t), t), time: airTime(at, timeZone, t) + zoneBeside(i, !i.radar) }
       : null;
   const known = a.event in CODES;
   return {
@@ -250,7 +253,7 @@ function leadModel(a: WeatherAlert, i: AirInput): AirLead {
 function tickModel(a: WeatherAlert, n: number, i: AirInput, text?: string | null): AirTick {
   const { t, timeZone } = i;
   const end = Date.parse(a.ends ?? a.expires);
-  const time = airTime(end, timeZone, t);
+  const time = airTime(end, timeZone, t) + zoneBeside(i, !i.radar && !(i.lead && i.parts.lower));
   const day = dayKey(end, timeZone) === dayKey(i.now, timeZone) ? "" : weekday(end, timeZone, t);
   // "hasta la 1:00", "hasta el mié a las 5:45".
   const clock = timeWords(time, t);
@@ -272,9 +275,6 @@ export const MAX_TICKS = 30;
 /** Seconds each one stays, by the ticker's speed. */
 export const TICK_SECONDS = { slow: 12, normal: 8, fast: 5 } as const;
 
-/** How many turns the ticker has: the person's message first, then each warning. */
-export const tickerTurns = (warnings: number, message: string) => Math.min(warnings, MAX_TICKS) + (message.trim() ? 1 : 0);
-
 /** A message on two lines: where the person put a "|" or a dot between, else as it comes. */
 export const messageLines = (message: string): string[] =>
   message
@@ -289,7 +289,8 @@ function statusRuns(i: AirInput): Run[] {
   if (state === "failed") return runs(t("**Warnings unavailable,** check weather.gov"));
   if (state === "loading") return runs(t("Loading warnings"));
   if (nearby.warnings) return runs(t.plural(nearby.warnings, "**{n} storm warning** nearby", "**{n} storm warnings** nearby"));
-  if (i.scene && nearby.covered) return runs(t("No storm warnings in view"));
+  // A view may reach over the border, where we know of no warnings.
+  if (i.scene && nearby.covered) return runs(t("No U.S. storm warnings in view"));
   if (!nearby.covered) return runs(t("Warnings are for the U.S. only"));
   if (nearby.other) return runs(`**${eventName(t.lang, nearby.other)}**`);
   return runs(nearby.all ? t("No warnings for {place}", { place: name }) : t("No storm warnings for {place}", { place: name }));
@@ -328,8 +329,10 @@ export function airModel(i: AirInput): AirModel {
     .filter((c) => c.n > 0)
     .map((c) => ({ color: c.color, runs: runs(t(c.words, { n: c.n })) }));
   const note = state === "failed" ? runs(t("**Warnings unavailable,** check weather.gov")) : state === "loading" ? runs(t("Loading warnings")) : null;
-  // With nothing to count, the ticker's own switch is reason enough to say why; but only once, and the place says it already.
-  const wanted = items.length ? parts.counts : (parts.counts || parts.ticker) && !place && !(own && !title && !line);
+  // With nothing to count, the ticker's own switch is reason enough to say why, and so is a warning that still leads
+  // when the list is old; but only once, and the place says it already.
+  const told = !!place || !!(own && !title && !line);
+  const wanted = items.length && state !== "failed" ? parts.counts : (parts.counts || parts.ticker || (state === "failed" && !!lead)) && !told;
   const counts = wanted ? { label: note ? "" : t("U.S. warnings"), items: note ? [] : items, note: note ?? (items.length ? null : runs(t("None in effect"))) } : null;
 
   const message = parts.ticker && look.tickerMessage.trim() ? messageLines(look.tickerMessage) : null;

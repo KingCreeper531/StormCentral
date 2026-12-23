@@ -39,7 +39,7 @@ export const BROADCAST: Record<string, string> = {
   "**Warnings unavailable,** check weather.gov": "**Avisos no disponibles,** consulta weather.gov",
   "Warnings are for the U.S. only": "Los avisos son solo para EE. UU.",
   "No storm warnings for {place}": "Sin avisos de tormenta para {place}",
-  "No storm warnings in view": "Sin avisos de tormenta en esta vista",
+  "No U.S. storm warnings in view": "Sin avisos de tormenta de EE. UU. en esta vista",
   "particularly dangerous situation": "situación particularmente peligrosa",
   "From a spotter, not official": "De un observador, no oficial",
   Until: "Hasta",

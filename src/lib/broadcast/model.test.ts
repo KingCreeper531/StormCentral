@@ -4,7 +4,7 @@ import { translator } from "../i18n";
 import "../i18n/all";
 import { KINDS } from "./kinds";
 import { cleanLook, DEFAULT_LOOK } from "./look";
-import { ageText, airModel, leftText, runs, tickerTurns, type AirInput } from "./model";
+import { ageText, airModel, leftText, runs, type AirInput } from "./model";
 
 const en = translator("en");
 const es = translator("es");
@@ -97,6 +97,18 @@ describe("what the picture says", () => {
     expect(airModel(input({ sign: "paused" })).sign).toMatchObject({ word: "PAUSED", detail: "radar 5:35 PM" });
   });
 
+  it("says once which time zone it means, also when the clock is off", () => {
+    const parts = { bug: true, clock: false, counts: true, lower: true, ticker: true };
+    const frames = [{ time: Date.parse("2019-05-17T22:30:00Z"), kind: "radar" as const }];
+    const m = airModel(input({ parts, radar: { ...input().radar!, frames } }));
+    expect(m.radar).toMatchObject({ label: "Radar 5:35 PM CDT", labels: ["Radar 5:30 PM CDT"] });
+    expect(m.lead!.until!.time).toBe("6:00 PM");
+    expect(said(airModel(input())).match(/CDT/g)).toHaveLength(1);
+    // The Pro view's panels have their own times: there it stands by the warning's end, or in the ticker.
+    expect(airModel(input({ parts, radar: null })).lead!.until!.time).toBe("6:00 PM CDT");
+    expect(said(airModel(input({ parts, radar: null, lead: null, turn: 0 })))).toContain("until 6:00 PM CDT");
+  });
+
   it("tells no warnings, still loading and couldn't load apart", () => {
     const status = (p: Partial<AirInput>) => words(airModel(quiet(p)).place!.status);
     expect(status({})).toBe("No warnings for Culbertson");
@@ -116,11 +128,17 @@ describe("what the picture says", () => {
         const text = said(airModel(quiet({ state, parts: only(...on) })));
         expect(text.match(state === "failed" ? /Warnings unavailable/g : /Loading warnings/g), `${on} ${state}`).toHaveLength(1);
       }
+    // A warning that leads goes on when the list can't be loaded any more: the picture says that it's old, also without the counts.
+    for (const on of [["lower"], ["lower", "ticker"], ["lower", "counts"]]) {
+      const old = airModel(input({ state: "failed", parts: only(...on) }));
+      expect([old.lead!.name, words(old.counts!.note)], on.join()).toEqual(["Tornado Warning", "Warnings unavailable, check weather.gov"]);
+    }
+    expect(airModel(input({ parts: only("lower") })).counts).toBeNull();
     expect(words(airModel(quiet({ parts: only("counts") })).counts!.note)).toBe("None in effect");
     // Everything off: the radar's time stays.
     const bare = airModel(quiet({ parts: only() }));
     expect([bare.station, bare.place, bare.counts, bare.ticker, bare.clock, bare.lead]).toEqual([null, null, null, null, null, null]);
-    expect(bare.radar!.label).toBe("Radar 5:35 PM");
+    expect(bare.radar!.label).toBe("Radar 5:35 PM CDT");
   });
 
   it("knows a forecast, a scene, a radar that's down and the Pro view, which has no radar of its own", () => {
@@ -130,7 +148,7 @@ describe("what the picture says", () => {
     expect(airModel(input({ radar: { ...radar, frame: null } })).radar!.label).toBe("Loading radar");
     expect(airModel(input({ radar: { ...radar, frame: null, failed: true } })).radar!.label).toBe("Radar unavailable");
     expect(airModel(input({ radar: null })).radar).toBeNull();
-    expect(words(airModel(quiet({ scene: true, place: "Wide view", nearby: { warnings: 0, other: null, all: false, covered: true } })).place!.status)).toBe("No storm warnings in view");
+    expect(words(airModel(quiet({ scene: true, place: "Wide view", nearby: { warnings: 0, other: null, all: false, covered: true } })).place!.status)).toBe("No U.S. storm warnings in view");
   });
 
   it("credits the map, the radar and every layer on it, each once", () => {
@@ -183,7 +201,8 @@ describe("what the picture says", () => {
     expect(airModel(input({ look, turn: 1 })).ticker).toMatchObject({ tick: { name: "Tornado Warning", count: "1 of 3" } });
     expect(airModel(quiet({ look }))).toMatchObject({ ticker: null, message: ["drycreek.example", "Stay safe"] });
     expect(airModel(quiet({ look: { ...look, tickerQuiet: false } })).message).toBeNull();
-    expect([tickerTurns(3, "x"), tickerTurns(3, " "), tickerTurns(90, "")]).toEqual([4, 3, 30]);
+    // It starts over after the last warning.
+    expect(airModel(input({ look, turn: 4 })).ticker).toMatchObject({ tick: { key: "message" } });
   });
 
   it("runs every warning past for whoever chose that", () => {

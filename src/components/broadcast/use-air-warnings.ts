@@ -3,14 +3,11 @@
 import { useMemo } from "react";
 import { useArchivedAlerts, useLocalAlerts, useNationalAlerts } from "@/hooks/queries";
 import { useNow } from "@/hooks/use-now";
-import { alertsUnknown, inEffect } from "@/lib/alerts";
+import { alertsUnknown } from "@/lib/alerts";
 import type { WeatherAlert } from "@/lib/api/types";
-import { BROADCAST_EVENTS, broadcastWarnings, withOwnList } from "@/lib/broadcast/warnings";
+import { broadcastWarnings, placeAlerts, withOwnList } from "@/lib/broadcast/warnings";
 import type { WarningsState } from "@/lib/broadcast/model";
 import { useAppStore } from "@/store/app-store";
-
-/** Kinds worth a word about the place on a day without storm warnings. */
-const WORTH_SAYING = /\b(Warning|Watch|Advisory|Emergency)$/;
 
 export interface AirWarnings {
   /** The moment on air: now, or the archive's. */
@@ -22,7 +19,7 @@ export interface AirWarnings {
   warnings: WeatherAlert[];
   state: WarningsState;
   /** What the place's own list says besides. */
-  local: { other: string | null; /** It was read, so "no warnings" covers every kind. */ all: boolean; covered: boolean };
+  local: { other: string | null; /** It was read and holds nothing but statements, so "no warnings" covers every kind. */ all: boolean; covered: boolean };
 }
 
 /**
@@ -45,9 +42,6 @@ export function useAirWarnings(): AirWarnings {
   const failed = archived ? old.isError && !old.data : alertsUnknown(live, clock);
   const state: WarningsState = failed ? "failed" : national ? "ready" : "loading";
   const known = !archived && !!own && !alertsUnknown(local, clock);
-  const other = useMemo(() => {
-    const rest = inEffect(own?.alerts ?? [], now).filter((a) => !(BROADCAST_EVENTS as readonly string[]).includes(a.event) && WORTH_SAYING.test(a.event));
-    return rest.reduce<WeatherAlert | null>((best, a) => (!best || a.rank > best.rank ? a : best), null)?.event ?? null;
-  }, [own, now]);
-  return { now, clock, archived, warnings, state, local: { other: known ? other : null, all: known, covered: own?.covered !== false } };
+  const { other, none } = useMemo(() => placeAlerts(own?.alerts ?? [], now), [own, now]);
+  return { now, clock, archived, warnings, state, local: { other: known ? other : null, all: known && none, covered: own?.covered !== false } };
 }
