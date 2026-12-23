@@ -79,7 +79,8 @@ describe("the radar archive", () => {
         eventid: 53,
         year: 2013,
         polygon_begin: "2013-05-20T20:00:00Z",
-        polygon_end: "2013-05-20T20:45:00Z",
+        // An update replaced this polygon before the warning's end.
+        polygon_end: "2013-05-20T20:30:00Z",
         product_id: "201305202000-KEAX-WUUS53-SVREAX",
         issue: "2013-05-20T20:00:00Z",
         expire_utc: "2013-05-20T20:45:00Z",
