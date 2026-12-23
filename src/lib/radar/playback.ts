@@ -2,6 +2,9 @@
  * Pure playback rules for the radar loop (the React hook just drives a clock).
  */
 
+import type { RadarFrame } from "./frames";
+import { pictureCovers } from "./nowcast-view";
+
 export const SPEEDS = [0.5, 1, 2, 4] as const;
 export type Speed = (typeof SPEEDS)[number];
 
@@ -74,6 +77,14 @@ export function placeAfterUpdate(before: LoopFrames, place: LoopPlace, after: Lo
   if (playing || stays || same >= newest) return { index: same, next: false };
   const newer = after.keys[newest] !== before.keys[before.live - 1];
   return { index: same, next: place.next || place.index === before.live - 1 || (left && newer) };
+}
+
+/** Where a playing loop goes on when the map has moved past the edge of the picture it shows (future radar): the newest scan. Otherwise where it is. */
+export function placeOffPicture(frames: readonly Pick<RadarFrame, "image" | "forecast">[], index: number, view: () => readonly [number, number, number, number]): number {
+  const image = frames[index]?.image;
+  if (!image || !frames[index]!.forecast || pictureCovers(image.coordinates, view())) return index;
+  const newest = frames.findLastIndex((f) => !f.forecast);
+  return newest < 0 ? index : newest;
 }
 
 /** Whether the newest scan's pictures are in, so that a place waiting for them (`next`) can go on to it. */
