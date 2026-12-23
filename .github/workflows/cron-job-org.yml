@@ -1,6 +1,6 @@
-# Sets up cron-job.org to start the Shorts on time (shorts/cron-job-org.ts): one
-# job per Short, plus breaking news every 10 minutes, created or updated through
-# cron-job.org's API. The times are in that file; a run brings the jobs up to date.
+# Sets up cron-job.org to start the Shorts and the weather stories on time
+# (shorts/cron-job-org.ts): one job for each, plus breaking news every 10
+# minutes, created or updated through cron-job.org's API. The times are in that file; a run brings the jobs up to date.
 name: Set up cron-job.org
 
 on:

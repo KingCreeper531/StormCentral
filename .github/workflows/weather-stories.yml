@@ -8,10 +8,15 @@
 name: Weather stories
 on:
   schedule:
-    # About 6:25 AM and 5:25 PM Eastern (UTC: GitHub's cron has no time zones).
+    # About 6:25 AM and 5:25 PM Eastern (UTC: GitHub's cron has no time zones). GitHub often starts these hours late:
+    # an outside timer does it on time (shorts/cron-job-org.ts), and these write only what isn't out yet.
     - cron: "25 11 * * *"
     - cron: "25 22 * * *"
   workflow_dispatch:
+    inputs:
+      scheduled:
+        description: Started by the outside timer
+        default: "false"
 permissions:
   contents: write
 concurrency:
@@ -50,10 +55,11 @@ jobs:
           STORIES_FILE: ${{ runner.temp }}/stories-data/stories.json
           STORIES_PICTURES: ${{ runner.temp }}/stories-pictures
           STORIES_OUT_DIR: ${{ runner.temp }}/run
+          STORIES_SCHEDULE: ${{ github.event.schedule }}
         run: |
           if [ -z "$ANTHROPIC_API_KEY" ]; then echo "::error::The ANTHROPIC_API_KEY repository secret isn't set."; exit 1; fi
           node stories/out/stories.mjs
-          cat "$RUNNER_TEMP"/run/*.md >> "$GITHUB_STEP_SUMMARY"
+          if [ -d "$RUNNER_TEMP/run" ]; then cat "$RUNNER_TEMP"/run/*.md >> "$GITHUB_STEP_SUMMARY"; fi
       - name: Publish
         working-directory: ${{ runner.temp }}
         run: |
