@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { hrrrFrames } from "@/lib/radar/hrrr";
 import { frameBudget, framesFromScans, iemSiteId, mayNameScans, MOSAIC_SITE, mosaicOffsetFrames, type RadarFrame } from "@/lib/radar/frames";
 import type { BufferStatus } from "@/lib/radar/layer-manager";
-import { crossfadeFor, frameDelayMs, nextPlayableIndex, stepIndex, type Speed } from "@/lib/radar/playback";
+import { crossfadeFor, frameDelayMs, indexAfterUpdate, nextPlayableIndex, stepIndex, type LoopFrames, type Speed } from "@/lib/radar/playback";
 import { useNowcast, type NowcastMap } from "./use-nowcast";
 import { useNoaaTimes, useRadarScans } from "./queries";
 import { useOnline } from "./use-online";
@@ -66,6 +66,9 @@ export interface RadarLoop {
  * and the radar standing in for this source shouldn't blink out each time.
  */
 const onlyFailed = (q: { isError: boolean; data?: unknown; errorUpdateCount: number }) => q.isError || (!q.data && q.errorUpdateCount > 0);
+
+/** Scans first, then what's forecast. */
+const keysOf = (frames: readonly RadarFrame[]): LoopFrames => ({ keys: frames.map((f) => f.id), live: frames.filter((f) => !f.forecast).length });
 
 const NO_FRAMES: RadarFrame[] = [];
 const NOT_READY: boolean[] = [];
@@ -155,17 +158,13 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
   const readyRef = useRef(ready);
   const framesRef = useRef(frames);
 
-  // Keep showing the same scan when the list shifts; jump to "now" otherwise.
+  // Keep showing the same scan when the list shifts, or the newest if that's the one shown.
   useEffect(() => {
-    const prevId = framesRef.current[indexRef.current]?.id;
+    const next = indexAfterUpdate(keysOf(framesRef.current), indexRef.current, keysOf(frames), playing);
     framesRef.current = frames;
-    const keep = prevId ? frames.findIndex((f) => f.id === prevId) : -1;
-    // Otherwise the newest observed scan, not the end of the forecast.
-    const firstForecast = frames.findIndex((f) => f.forecast);
-    const next = keep >= 0 ? keep : Math.max(0, (firstForecast < 0 ? frames.length : firstForecast) - 1);
     indexRef.current = next;
     setIndexState(next);
-  }, [frames]);
+  }, [frames, playing]);
 
   const setIndex = useCallback((i: number) => {
     indexRef.current = i;

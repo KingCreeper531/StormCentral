@@ -40,6 +40,25 @@ export function stepIndex(current: number, delta: number, total: number): number
   return (((current + delta) % total) + total) % total;
 }
 
+/** A loop's frames for `indexAfterUpdate`: a key for each, and how many of them are scans (the forecast comes after). */
+export interface LoopFrames {
+  keys: readonly (string | number)[];
+  live: number;
+}
+
+/**
+ * Where a loop stands once its list of frames has changed: still on the same
+ * scan, or on the newest one if that scan is gone. Standing still on the newest
+ * scan means the newest: it moves on when a newer one comes in.
+ */
+export function indexAfterUpdate(before: LoopFrames, index: number, after: LoopFrames, playing: boolean): number {
+  const newest = Math.max(0, after.live - 1);
+  if (!playing && index === before.live - 1) return newest;
+  const key = before.keys[index];
+  const same = key === undefined ? -1 : after.keys.indexOf(key);
+  return same >= 0 ? same : newest;
+}
+
 /** Crossfade must finish well inside one frame or frames visibly double-expose. */
 export function crossfadeFor(speed: number, enabled: boolean): number {
   if (!enabled) return 0;

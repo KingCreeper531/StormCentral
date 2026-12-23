@@ -15,7 +15,7 @@ import { connectProLink, openPopout, PANEL_KEY, workspaceId, type PopoutKey, typ
 import { createProSync, syncTime } from "@/lib/pro/sync";
 import type { RadarFrame } from "@/lib/radar/frames";
 import type { BufferStatus } from "@/lib/radar/layer-manager";
-import { frameDelayMs, nextPlayableIndex, stepIndex } from "@/lib/radar/playback";
+import { frameDelayMs, indexAfterUpdate, nextPlayableIndex, stepIndex } from "@/lib/radar/playback";
 import { getSite, nearestSites } from "@/lib/radar/site-utils";
 import { cn } from "@/lib/utils";
 import { useAlertsStore } from "@/store/alerts-store";
@@ -141,10 +141,9 @@ export function ProfessionalWorkspace({
     (list: RadarFrame[]) => {
       const times = list.map((f) => f.time);
       const s = sync.getState();
-      const prevT = s.timeline.length ? syncTime(s) : null;
-      const keep = prevT == null ? -1 : times.indexOf(prevT);
+      const index = indexAfterUpdate({ keys: s.timeline, live: s.timeline.length }, s.index, { keys: times, live: times.length }, s.playing);
       // `ready` is left alone: the basis panel's buffer status for these frames arrives separately (and may already have).
-      sync.setState({ timeline: times, index: keep >= 0 ? keep : Math.max(0, times.length - 1) });
+      sync.setState({ timeline: times, index });
     },
     [sync],
   );

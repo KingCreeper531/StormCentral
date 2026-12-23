@@ -3,7 +3,7 @@ import "../i18n/all";
 import { translator } from "../i18n/core";
 import { compactUtc, frameLabel, framesFromScans, frameBudget, iemSiteId, loopTimes, mosaicOffsetFrames, MOSAIC_SITE, mayNameScans } from "./frames";
 import { RadarLayerManager, type RadarMap } from "./layer-manager";
-import { crossfadeFor, frameDelayMs, nextPlayableIndex, stepIndex } from "./playback";
+import { crossfadeFor, frameDelayMs, indexAfterUpdate, nextPlayableIndex, stepIndex } from "./playback";
 import { familiesAvailable, resolveTilts, siteProducts } from "./products";
 import { getSite, nearestSites } from "./site-utils";
 import type { Sweep } from "../pro/nexrad/sweep";
@@ -189,6 +189,36 @@ describe("playback", () => {
     expect(nextPlayableIndex(3, [false, false, true, true, false, false])).toBe(2);
     expect(nextPlayableIndex(3, [false, false, false, true, false, false])).toBe(3);
     expect(nextPlayableIndex(0, [])).toBe(0);
+  });
+
+  it("keeps its place when new scans arrive, and stays on the newest when it stands there", () => {
+    const list = (observed: number[], forecast: number[] = []) => ({ keys: [...observed, ...forecast], live: observed.length });
+    const before = list([10, 16, 22, 28], [38, 48]);
+    // Playing, or looking at an earlier scan: the same scan, wherever it is now.
+    expect(indexAfterUpdate(before, 3, list([16, 22, 28, 34], [44, 54]), true)).toBe(2);
+    expect(indexAfterUpdate(before, 1, list([16, 22, 28, 34], [44, 54]), false)).toBe(0);
+    // Standing still on the newest: the one that is the newest now, even with the old one still in the loop.
+    expect(indexAfterUpdate(before, 3, list([16, 22, 28, 34], [44, 54]), false)).toBe(3);
+    // The scan left the loop, or it was a forecast that has been made anew: the newest observed one.
+    expect(indexAfterUpdate(before, 0, list([16, 22, 28, 34], [44, 54]), true)).toBe(3);
+    expect(indexAfterUpdate(before, 4, list([16, 22, 28, 34], [44, 54]), false)).toBe(3);
+    // The first scans, only a forecast added, and none at all.
+    expect(indexAfterUpdate(list([]), 0, list([10, 16]), true)).toBe(1);
+    expect(indexAfterUpdate(list([10, 16]), 1, list([10, 16], [26]), false)).toBe(1);
+    expect(indexAfterUpdate(before, 3, list([]), false)).toBe(0);
+  });
+
+  it("never leaves someone who stands on the newest scan on an older one", () => {
+    const times = Array.from({ length: 120 }, (_, i) => Date.parse("2026-12-23T00:00:12Z") + i * 121_000);
+    const at = (k: number) => {
+      const keys = loopTimes(times.slice(Math.max(0, k - 37), k + 1), 12, 60 * 60_000);
+      return { keys, live: keys.length };
+    };
+    for (let k = 40; k < 100; k++)
+      for (const more of [1, 2, 3, 5, 10]) {
+        const next = at(k + more);
+        expect(next.keys[indexAfterUpdate(at(k), at(k).live - 1, next, false)]).toBe(times[k + more]);
+      }
   });
 
   it("dwells on the newest frame and caps crossfades", () => {
