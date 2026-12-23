@@ -256,6 +256,9 @@ const WSDOT_LAYER =
   "https://data.wsdot.wa.gov/arcgis/rest/services/TravelInformation/TravelInfoCamerasWeather/FeatureServer/0/query?where=1%3D1&outFields=CameraTitle,ImageURL&outSR=4326&f=json";
 
 // ── Feed ─────────────────────────────────────────────────────────────────────
+/** The map gets the lists it had at once while newer ones load: they say where cameras are, and the pictures are always live. */
+const LIST = { behindMs: 6 * HOUR };
+
 const LOADERS: Record<WebcamSource, () => Promise<WebcamRow[]>> = {
   // Caltrans rewrites its lists every few days; the pictures themselves update every 2 minutes.
   caltrans: () =>
@@ -269,23 +272,26 @@ const LOADERS: Record<WebcamSource, () => Promise<WebcamRow[]>> = {
       const ok = lists.filter((r): r is PromiseFulfilledResult<WebcamRow[]> => r.status === "fulfilled");
       if (!ok.length) throw (lists[0] as PromiseRejectedResult).reason;
       return ok.flatMap((r) => r.value);
-    }),
+    }, LIST),
   alertca: () =>
     cached("webcams:alertca", 10 * 60_000, async () =>
       parseAlertCa(await upstreamJson("https://cameras.alertcalifornia.org/public-camera-data/all_cameras-v3.json", { timeoutMs: 20_000 })),
+      LIST,
     ),
   "usgs-river": () =>
     cached("webcams:usgs-river", 30 * 60_000, async () =>
       parseUsgsRiver(await upstreamJson("https://api.waterdata.usgs.gov/nims/v0/cameras", { timeoutMs: 20_000 })),
+      LIST,
     ),
   "usgs-volcano": () =>
     cached("webcams:usgs-volcano", 30 * 60_000, async () =>
       parseUsgsVolcano(await upstreamJson("https://volcview.wr.usgs.gov/ashcam-api/webcamApi/webcams", { timeoutMs: 20_000 })),
+      LIST,
     ),
   // The camera lists, at most every 30 minutes (as promised when asking each agency).
   // Iowa DOT changes its camera list rarely and suggested reading it about twice a day.
-  iowa: () => cached("webcams:iowa", 6 * HOUR, async () => parseIowa(await arcgisFeatures(IOWA_LAYER, (j) => (j as { features?: unknown[] })?.features ?? []))),
-  wsdot: () => cached("webcams:wsdot", 30 * 60_000, async () => parseWsdot(await arcgisFeatures(WSDOT_LAYER, (j) => (j as { features?: unknown[] })?.features ?? []))),
+  iowa: () => cached("webcams:iowa", 6 * HOUR, async () => parseIowa(await arcgisFeatures(IOWA_LAYER, (j) => (j as { features?: unknown[] })?.features ?? [])), LIST),
+  wsdot: () => cached("webcams:wsdot", 30 * 60_000, async () => parseWsdot(await arcgisFeatures(WSDOT_LAYER, (j) => (j as { features?: unknown[] })?.features ?? [])), LIST),
 };
 
 export const webcamsFeed: Feed<WebcamsResponse> = {

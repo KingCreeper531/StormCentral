@@ -43,13 +43,14 @@ export function featuresOf<F>(answer: { features?: F[] }): F[] {
   return answer.features;
 }
 
-export function upstreamJson<T>(url: string, { headers, timeoutMs = 12_000 }: { headers?: Record<string, string>; timeoutMs?: number } = {}) {
+/** `mayPass`: which failures are worth a second try (retryOnce's own rule by default). */
+export function upstreamJson<T>(url: string, { headers, timeoutMs = 12_000, mayPass }: { headers?: Record<string, string>; timeoutMs?: number; mayPass?: (err: unknown) => boolean } = {}) {
   const req = {
     // Browsers won't let scripts set User-Agent (and it would force a CORS preflight).
     headers: { ...(typeof window === "undefined" && { "User-Agent": USER_AGENT }), Accept: "application/json", ...headers },
     timeoutMs,
   };
-  return retryOnce(() => transport(url, req)) as Promise<T>;
+  return retryOnce(() => transport(url, req), undefined, mayPass) as Promise<T>;
 }
 
 /** Resolves with the body as text; rejects with `HttpError` on a non-2xx status. */

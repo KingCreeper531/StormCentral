@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseIemProducts, parseIemScans, parseKp, parseSpcOutlook, parseSpcProbOutlook, parseUsgsIv, trimOmm } from "./parse";
+import { parseIemProducts, parseIemScans, parseKp, parseSpcOutlook, parseSpcProbOutlook, parseUsgsIv, parseUsgsOgcLatest, trimOmm } from "./parse";
 
 describe("parseKp", () => {
   it("reads the legacy table layout", () => {
@@ -62,6 +62,30 @@ describe("parseUsgsIv", () => {
 
   it("ignores junk", () => {
     expect(parseUsgsIv(null, { lat: 0, lon: 0 })).toEqual([]);
+  });
+});
+
+describe("parseUsgsOgcLatest", () => {
+  const now = Date.UTC(2026, 11, 23);
+  const f = (site: string, code: string, time: string, value: string | null, series = "a") => ({
+    geometry: { coordinates: [-111.07, 45.72] },
+    properties: { monitoring_location_id: `USGS-${site}`, parameter_code: code, time, value, unit_of_measure: "ft^3/s", time_series_id: series },
+  });
+  const parse = (features: object[]) => parseUsgsOgcLatest({ features }, { lat: 45.7, lon: -111 }, now);
+
+  it("leaves out gauges that stopped reporting, however long ago", () => {
+    expect(parse([f("06048700", "00060", "2014-10-01T06:00:00+00:00", "74")])).toEqual([]);
+    expect(parse([f("06048650", "00060", "2026-12-22T23:30:00+00:00", "50.8")])).toMatchObject([{ id: "06048650", discharge: { latest: 50.8, unit: "ft3/s" } }]);
+  });
+
+  it("has no flow for a river under ice, not a flow of 0", () => {
+    const [s] = parse([f("06050000", "00060", "2026-12-22T23:30:00+00:00", null), f("06050000", "00065", "2026-12-22T23:30:00+00:00", "2.52")]);
+    expect(s).toMatchObject({ discharge: null, gageHeight: { latest: 2.52 } });
+  });
+
+  it("takes the newest of several sensors", () => {
+    const [s] = parse([f("1", "00060", "2026-12-22T23:30:00+00:00", "10", "new"), f("1", "00060", "2026-12-21T05:00:00+00:00", "99", "old")]);
+    expect(s!.discharge!.latest).toBe(10);
   });
 });
 

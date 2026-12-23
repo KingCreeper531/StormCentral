@@ -24,14 +24,15 @@ export const isTimeout = (err: unknown) => err instanceof Error && (err.name ===
 
 /**
  * Runs `run`, and once more after `delayMs` if it failed fast for a reason
- * that may pass (a dropped connection, a 5xx or 429). A timeout isn't tried
- * again: the caller already waited its whole budget, and clients retry later.
+ * that may pass (a dropped connection, a 5xx or 429; `mayPass` can be
+ * stricter). A timeout isn't tried again: the caller already waited its whole
+ * budget, and clients retry later.
  */
-export async function retryOnce<T>(run: () => Promise<T>, delayMs = 750): Promise<T> {
+export async function retryOnce<T>(run: () => Promise<T>, delayMs = 750, mayPass: (err: unknown) => boolean = isTransient): Promise<T> {
   try {
     return await run();
   } catch (err) {
-    if (isTimeout(err) || !isTransient(err)) throw err;
+    if (isTimeout(err) || !mayPass(err)) throw err;
     await new Promise((r) => setTimeout(r, delayMs));
     return run();
   }

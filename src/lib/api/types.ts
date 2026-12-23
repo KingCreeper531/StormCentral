@@ -118,7 +118,10 @@ export interface RiverSite {
 
 export interface RiversResponse {
   sites: RiverSite[];
+  /** WaterServices ("iv"), which USGS turns off on February 22, 2027, or its successor, the Water Data API ("ogc"). */
   source: "usgs-iv" | "usgs-ogc";
+  /** An older copy, given at once; the next one is on its way. */
+  refreshing?: true;
 }
 
 export type ConstellationName = "GPS" | "GLONASS" | "Galileo" | "BeiDou";

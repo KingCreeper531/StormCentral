@@ -478,6 +478,7 @@ export const LIB: Record<string, string> = {
   "Geolocation isn't available in this browser": "La ubicación no está disponible en este navegador",
   "No long-record weather station near this location (US only)":
     "No hay una estación meteorológica con registro largo cerca de este lugar (solo EE. UU.)",
+  "The river gauge service is busy. Try again in a few minutes.": "El servicio de medidores de ríos está ocupado. Intenta de nuevo en unos minutos.",
   "Forecaster notes are only available in the US": "Las notas del pronosticador solo están disponibles en EE. UU.",
   "No NWS office for this location": "No hay una oficina del NWS para este lugar",
 
