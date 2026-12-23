@@ -1,6 +1,85 @@
 {
- "updated": "2026-12-22T18:05:07.095Z",
+ "updated": "2026-12-23T02:36:34.875Z",
  "stories": [
+  {
+   "headline": "Severe storms and tornado watches threaten the southern Plains tonight",
+   "dek": "Six tornado watches were in effect as the Storm Prediction Center's Slight Risk area covers Texas, Oklahoma and surrounding states.",
+   "topic": "severe",
+   "region": "the Southern Plains",
+   "importance": 4,
+   "paragraphs": [
+    "Six tornado watches were in effect Tuesday as thunderstorms were expected to develop tonight from the southern and central Plains into the lower Mississippi Valley and central Gulf Coast, according to the NOAA Storm Prediction Center. The agency has placed much of the region under a Slight Risk for severe weather, with storms capable of large hail, damaging winds and a few tornadoes.",
+    "The Storm Prediction Center's day-one outlook gives a 5 percent chance of a tornado, a 30 percent chance of damaging wind and a 15 percent chance of hail within 25 miles of any point.",
+    "Preliminary local storm reports for the 24 hours to Tuesday night listed 2 tornadoes, 55 wind reports and 24 hail reports, most in Texas, Oklahoma, Kansas and Missouri. The strongest gust reported was 90 mph at Turkey, Texas, and the largest hail was 2 inches in diameter at Harrisonville, Missouri. These reports are preliminary and may change.",
+    "People in the watch areas should follow their local National Weather Service office and local officials."
+   ],
+   "id": "2026-12-23-severe-storms-and-tornado-watches-threaten-the-southern-plains-tonight",
+   "published": "2026-12-23T02:36:19.840Z",
+   "sourceLinks": [
+    {
+     "name": "NOAA Storm Prediction Center",
+     "url": "https://www.spc.noaa.gov/products/outlook/"
+    },
+    {
+     "name": "National Weather Service active alerts",
+     "url": "https://www.weather.gov/alerts"
+    },
+    {
+     "name": "National Weather Service local storm reports (via the Iowa Environmental Mesonet)",
+     "url": "https://mesonet.agron.iastate.edu/lsr/"
+    }
+   ]
+  },
+  {
+   "headline": "Heavy snow forecast from Iowa to Wisconsin and Minnesota through Thursday",
+   "dek": "Forecasters expect 6 to 12 inches or more west of a developing low's track, while Winter Storm Warnings are in effect in five places.",
+   "topic": "winter",
+   "region": "Iowa, Minnesota and Wisconsin, with snow also in the Texas Panhandle and Kansas",
+   "importance": 4,
+   "paragraphs": [
+    "A surface low is forecast to track across the Texas Panhandle this evening and strengthen as it moves northeast into Missouri by Wednesday morning, then continue toward Lake Superior through Wednesday night, the National Weather Service's Weather Prediction Center said.",
+    "Heavy snow is expected west of the low's track from Iowa into eastern Minnesota and western Wisconsin, where 6 to 12 inches or more is forecast through Thursday evening. Farther south, accumulations of 3 to 6 inches, locally higher, are expected from the northern Texas Panhandle into northeastern Kansas.",
+    "Five Winter Storm Warnings were in effect Tuesday in Texas, Oklahoma, Kansas, Alaska, Iowa and Michigan. Two Blizzard Warnings in Iowa are set to begin later.",
+    "In the 24 hours to Tuesday night, 311 places reported at least an inch of snow, 30 reported six inches or more, and 13 reported a foot or more, according to the Weather Prediction Center's storm data."
+   ],
+   "id": "2026-12-23-heavy-snow-forecast-from-iowa-to-wisconsin-and-minnesota-through-thurs",
+   "published": "2026-12-23T02:36:19.840Z",
+   "sourceLinks": [
+    {
+     "name": "NOAA Weather Prediction Center",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
+    },
+    {
+     "name": "National Weather Service active alerts",
+     "url": "https://www.weather.gov/alerts"
+    }
+   ]
+  },
+  {
+   "headline": "Flash flooding possible across the Southeast as heavy rain spreads northeast",
+   "dek": "The Weather Prediction Center has placed parts of the Florida Panhandle, Alabama and Georgia at Moderate Risk, with 2 to 4 inches of rain likely.",
+   "topic": "flood",
+   "region": "the Florida Panhandle, southern Alabama and Georgia",
+   "importance": 4,
+   "paragraphs": [
+    "The Weather Prediction Center has placed portions of the Florida Panhandle, southern Alabama and Georgia under a Moderate Risk, level 3 of 4, for flash flooding on Wednesday. Widespread totals of 2 to 4 inches are likely, with some embedded higher amounts, and much of the rain is expected to fall over a relatively short time.",
+    "A second Moderate Risk covers a small part of the southern Appalachians along the western South Carolina and North Carolina border.",
+    "Heavy rain is forecast to spread into the Mid-Atlantic on Wednesday and Wednesday night. The Weather Prediction Center said a broad risk of flash flooding will extend from the Southeast to the Northeast through Christmas Eve. One Flood Watch was in effect Tuesday, with eight more set to begin later.",
+    "Residents in flood-prone areas should follow their local National Weather Service office and local officials."
+   ],
+   "id": "2026-12-23-flash-flooding-possible-across-the-southeast-as-heavy-rain-spreads-nor",
+   "published": "2026-12-23T02:36:19.840Z",
+   "sourceLinks": [
+    {
+     "name": "NOAA Weather Prediction Center",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
+    },
+    {
+     "name": "National Weather Service active alerts",
+     "url": "https://www.weather.gov/alerts"
+    }
+   ]
+  },
   {
    "headline": "Moderate flash flood risk for Southeast and Tennessee Valley on Wednesday",
    "dek": "The Weather Prediction Center says numerous flash flooding events are possible.",
