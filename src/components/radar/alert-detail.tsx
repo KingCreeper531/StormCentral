@@ -18,6 +18,7 @@ import { clockIn, issuedIn } from "@/lib/weather/view";
 import { useAppStore } from "@/store/app-store";
 import { useStormPathStore } from "@/store/storm-path-store";
 import { IconButton } from "../ui/button";
+import { MappedHere } from "./mapped-here";
 import { AlertTag, HazardSwatch } from "./alert-list";
 import { productLink, useFullAlert } from "./use-full-alert";
 import { isSpotterSource, type AlertReports } from "@/lib/alert-reports";
@@ -137,6 +138,8 @@ export function AlertDetail({
           <p className="mt-0.5 text-xs text-ink-2">{t("Our estimate from the storm's motion in the warning.")}</p>
         </div>
       )}
+
+      <MappedHere geometry={a.geometry ?? given.geometry} />
 
       {path && path.length > 0 && (
         <div className="mt-3 border-t border-line pt-3">

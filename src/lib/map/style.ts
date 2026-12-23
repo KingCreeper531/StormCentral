@@ -13,6 +13,7 @@
  */
 import type { Theme } from "../theme";
 import type { Need } from "../needs";
+import { detail } from "../detail/flags";
 import { SATELLITE_MAP_LABELS, satelliteMapPlan } from "../radar/satellite-map";
 
 export type BasemapId = "auto" | "dark" | "light" | "streets";
@@ -452,6 +453,13 @@ export function basemapOps(layers: readonly BaseLayer[], s: MapStyle, ctx: OpsCo
       paint["line-color"] = s.roadColor ?? p["line-color"];
     } else if ((group === "roadsMajor" || group === "roadsMinor") && layer.type === "line") {
       paint["line-color"] = (s.roadColor && outlineColor(layer, byId.get(fillIdOf(layer.id)), s.roadColor)) || p["line-color"];
+    }
+    // Over the sharp pictures close in: thin and see-through, so they don't hide the houses.
+    if (ctx.satellite && detail("ground") && layer.type === "line" && (group === "roadsMajor" || group === "roadsMinor")) {
+      const fill = byId.get(fillIdOf(layer.id));
+      if (roleOf(layer.id) === "casing" && fill && (fill.minzoom ?? 0) <= (layer.minzoom ?? 0)) layout.visibility = "none";
+      paint["line-color"] = "#ffffff";
+      paint["line-opacity"] = ["interpolate", ["linear"], ["zoom"], 11, 0.5, 14, group === "roadsMajor" ? 0.3 : 0.16, 17, group === "roadsMajor" ? 0.22 : 0.12];
     }
     if (layer.type === "symbol") {
       layout["text-size"] = scaleSize(layer.layout?.["text-size"], s.labelSize, TEXT_DEFAULT_SIZE);

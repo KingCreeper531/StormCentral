@@ -19,6 +19,7 @@ import { useDrawStore } from "@/store/draw-store";
 import { DrawingLayer } from "../draw/drawing-layer";
 import { LiveDrawingLayer } from "../draw/live-drawing";
 import { AviationLayer } from "../map/layers/aviation-layer";
+import { DetailLayers } from "../map/layers/detail-layers";
 import { BuoysLayer } from "../map/layers/buoys-layer";
 import { ChasersLayer } from "../map/layers/chasers-layer";
 import { GisLayers } from "../map/layers/gis-layers";
@@ -134,6 +135,7 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
   return (
     <MapView center={loc} zoom={zoom ?? openingZoom(d)} allow3d controls={false} restyle={broadcasting ? airMapStyle : undefined} onViewChange={d.setBbox} onReady={onReady}>
       {radar.satelliteMap && <SatelliteMapLayer />}
+      <DetailLayers />
       <LoopSatellite data={d} />
       {/* Live forecasts and analyses only: nothing to show for an archived moment. */}
       {!archived && radar.snow !== "off" && <SnowLayer map={radar.snow} threshold={radar.snowThreshold} />}
