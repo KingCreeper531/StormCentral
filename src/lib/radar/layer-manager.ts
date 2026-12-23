@@ -39,12 +39,6 @@ import type { CustomLayerInterface } from "maplibre-gl";
 import { SweepLayer, type SweepImageData } from "../pro/nexrad/sweep-layer";
 import type { RadarFrame } from "./frames";
 
-interface TileAt {
-  x: number;
-  y: number;
-  z: number;
-}
-
 /** The subset of maplibregl.Map we depend on (keeps this unit-testable). */
 export interface RadarMap {
   addSource(
@@ -79,8 +73,6 @@ export interface RadarMap {
   getLayer(id: string): unknown;
   setPaintProperty(layerId: string, name: string, value: unknown): unknown;
   setLayoutProperty?(layerId: string, name: string, value: unknown): unknown;
-  /** Loads these tiles again and leaves the source's others as they are. */
-  refreshTiles?(sourceId: string, tiles: TileAt[]): unknown;
   isSourceLoaded(id: string): boolean;
   on(type: string, listener: (e: unknown) => void): unknown;
   off(type: string, listener: (e: unknown) => void): unknown;
@@ -143,9 +135,9 @@ export class RadarLayerManager {
   /** The frames that may load tiles, and since when. The others are hidden: hidden layers request none. */
   private readonly buffering = new Map<string, number>();
   private slowTimer: ReturnType<typeof setTimeout> | null = null;
-  /** The frames with at least one tile in, and those with some that failed, and which (MapLibre calls both loaded). */
+  /** The frames with at least one tile in, and those with one that failed (MapLibre calls both loaded). */
   private readonly pictured = new Set<string>();
-  private readonly failed = new Map<string, TileAt[]>();
+  private readonly failed = new Set<string>();
   /** Decoded frames (`RadarFrame.sweep`) all draw through one GPU layer; it shows one at a time. */
   private sweeps: SweepLayer | null = null;
 
@@ -288,16 +280,12 @@ export class RadarLayerManager {
     );
   }
 
-  /** Ask again for the pictures that failed. The frame on screen keeps those it has; the others are added anew and wait their turn. */
+  /** Take out the frames with pictures that failed: they're added anew and wait their turn. The one on screen only if it's empty, or it would go away. */
   private retryFailed() {
-    for (const [id, tiles] of [...this.failed]) {
-      if (id === this.visibleId && tiles.length) {
-        this.failed.delete(id);
-        this.map.refreshTiles?.(SOURCE_PREFIX + id, tiles);
-      } else {
-        this.removeFrame(id);
-        if (id === this.visibleId) this.visibleId = null;
-      }
+    for (const id of [...this.failed]) {
+      if (id === this.visibleId && !this.onlyFailed(id)) continue;
+      this.removeFrame(id);
+      if (id === this.visibleId) this.visibleId = null;
     }
   }
 
@@ -448,11 +436,9 @@ export class RadarLayerManager {
 
   /** Tiles that can't be fetched are expected (offline, a busy server); don't spam the console. (404s, outside coverage, don't come here.) */
   private readonly onError = (e: unknown) => {
-    const { sourceId, tile } = (e ?? {}) as { sourceId?: string; tile?: { tileID?: { canonical: TileAt } } };
+    const sourceId = (e as { sourceId?: string } | undefined)?.sourceId;
     if (sourceId?.startsWith(SOURCE_PREFIX)) {
-      const id = sourceId.slice(SOURCE_PREFIX.length);
-      const at = tile?.tileID?.canonical;
-      this.failed.set(id, [...(this.failed.get(id) ?? []), ...(at ? [{ x: at.x, y: at.y, z: at.z }] : [])]);
+      this.failed.add(sourceId.slice(SOURCE_PREFIX.length));
       this.scheduleStatus();
     } else console.error((e as { error?: unknown })?.error ?? e);
   };

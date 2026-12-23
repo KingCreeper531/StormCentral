@@ -404,41 +404,46 @@ describe("RadarLayerManager", () => {
 
   it("asks again for pictures that failed, once the list changes", () => {
     const map = mockMap();
-    const asked: { id: string; tiles: unknown }[] = [];
-    map.refreshTiles = (id, tiles) => asked.push({ id, tiles });
     let status: BufferStatus | undefined;
     const mgr = new RadarLayerManager(map, { schedule: (fn) => fn(), onStatus: (s) => (status = s) });
     const src = (m: number) => `radar-src-${frame(m).id}`;
-    const failing = (m: number, x: number) => map.emit("error", { sourceId: src(m), tile: { tileID: { canonical: { x, y: 2, z: 5 } } } });
+    const opacity = (m: number) => map.layers.find((l) => l.id.endsWith(frame(m).id))!.paint["raster-opacity"];
     const loop = [0, 5, 10, 15].map(frame);
     mgr.sync(loop);
     mgr.show(3);
-    // The connection goes: nothing of one scan, a hole in the one on screen.
+    // The connection goes: nothing of one scan, a hole in two others, one of them on screen.
     for (const f of loop) map.loaded.add(`radar-src-${f.id}`);
     for (const m of [0, 5, 15]) map.emit("sourcedata", { sourceId: src(m), tile: {} });
-    failing(10, 1);
-    failing(15, 7);
+    for (const m of [5, 10, 15]) map.emit("error", { sourceId: src(m), tile: {} });
     expect(status!.failed).toEqual([false, false, true, false]);
     expect(status!.ready).toEqual([true, true, false, true]);
+    const were = new Map([0, 5, 10, 15].map((m) => [m, map.sources.get(src(m))]));
+    const anew = (m: number) => map.sources.get(src(m)) !== were.get(m);
     // Steps of the loop ask for nothing.
-    const added = map.sources.get(src(10));
     mgr.sync(loop);
     mgr.show(3);
-    expect(map.sources.get(src(10))).toBe(added);
-    expect(asked).toEqual([]);
-    // The next scan: the empty one is loaded from scratch, the one on screen gets what it lacks and stays on.
-    const whole = map.sources.get(src(5));
-    mgr.sync([5, 10, 15, 20].map(frame));
-    mgr.show(2);
-    expect(map.sources.get(src(10))).not.toBe(added);
-    expect(map.sources.get(src(5))).toBe(whole);
-    expect(asked).toEqual([{ id: src(15), tiles: [{ x: 7, y: 2, z: 5 }] }]);
-    expect(map.layers.find((l) => l.id.endsWith("15"))!.paint["raster-opacity"]).toBe(0.85);
-    map.emit("sourcedata", { sourceId: src(10), tile: {} });
-    expect(status!.failed).toEqual([false, false, false, false]);
-    // Whole again, so nothing more to ask for.
-    mgr.sync([10, 15, 20, 25].map(frame));
-    expect(asked).toHaveLength(1);
+    expect([5, 10, 15].some(anew)).toBe(false);
+    // The next scan does. The one on screen keeps the pictures it has for as long as it's there.
+    mgr.sync([0, 5, 10, 15, 20].map(frame));
+    mgr.show(3);
+    expect([0, 5, 10, 15].filter(anew)).toEqual([5, 10]);
+    expect(opacity(15)).toBe(0.85);
+    mgr.show(4);
+    mgr.sync([5, 10, 15, 20, 25].map(frame));
+    expect(anew(15)).toBe(true);
+    // One that came in whole stays.
+    for (const m of [5, 10, 15, 20]) map.emit("sourcedata", { sourceId: src(m), tile: {} });
+    const whole = map.sources.get(src(10));
+    // Empty on screen, there's nothing to lose: it comes back in the same place.
+    map.loaded.add(src(25));
+    map.emit("error", { sourceId: src(25), tile: {} });
+    mgr.show(4);
+    const empty = map.sources.get(src(25));
+    mgr.sync([10, 15, 20, 25, 30].map(frame));
+    mgr.show(3);
+    expect(map.sources.get(src(25))).not.toBe(empty);
+    expect(opacity(25)).toBe(0.85);
+    expect(map.sources.get(src(10))).toBe(whole);
     mgr.destroy();
   });
 
