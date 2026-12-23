@@ -45,6 +45,6 @@ describe("/api/moderation", () => {
 
   it("lists who is suspended beside the queue", async () => {
     session.user = mod();
-    expect(await (await GET()).json()).toEqual({ items: [], suspended: [{ username: "dana" }] });
+    expect(await (await GET()).json()).toEqual({ items: [], waiting: 0, suspended: [{ username: "dana" }] });
   });
 });
