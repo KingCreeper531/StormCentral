@@ -217,4 +217,8 @@ export const DAILY: Record<string, string> = {
   "SPC risk level": "Nivel de riesgo del SPC",
   Unavailable: "No disponible",
   "Chance of each hazard within {distance} of this location.": "Probabilidad de cada peligro a menos de {distance} de este lugar.",
+  "Checking your key": "Comprobando tu clave",
+  "Always full width at the top": "Siempre a todo el ancho arriba",
+  "The temperature, rain, hours and radar open the page as one piece: moving one of them lays the page out in two columns, and Reset puts it back.":
+    "La temperatura, la lluvia, las horas y el radar abren la página como una sola pieza: si mueves uno, la página pasa a dos columnas, y Restablecer la deja como estaba.",
 };

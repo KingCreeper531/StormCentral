@@ -6,7 +6,7 @@ import { useAirQuality, useForecast } from "@/hooks/queries";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { useNow } from "@/hooks/use-now";
 import { useOpening, type OpeningModel } from "@/hooks/use-opening";
-import { canMoveDailyItem, dailyPage, defaultDailyLayout, moveDailyItem, panelInfo, type DailyColumn, type DailyItem } from "@/lib/daily-layout";
+import { canMoveDailyItem, columnMatters, dailyPage, defaultDailyLayout, moveDailyItem, panelInfo, type DailyColumn, type DailyItem } from "@/lib/daily-layout";
 import { useT } from "@/lib/i18n/use-t";
 import { COMMUNITY_ENABLED } from "@/lib/platform";
 import { useAppStore } from "@/store/app-store";
@@ -35,7 +35,7 @@ const COLUMN_OPTIONS: { value: DailyColumn; label: string }[] = [
 const COLORS = "[--curve:color-mix(in_srgb,var(--color-series-1)_26%,var(--color-ink))] in-data-[theme=dark]:[--curve:color-mix(in_srgb,var(--color-series-1)_14%,var(--color-ink))] [--range:color-mix(in_srgb,var(--color-series-1)_38%,var(--color-ink-2))] [--rain:var(--color-series-1)] [--rain-text:var(--rain)] in-data-[theme=dark]:[--rain-text:color-mix(in_srgb,var(--rain)_72%,var(--color-ink))] [--warm:var(--color-series-2)]";
 
 /** Edit-mode chrome around one panel: its name, move, placement and hide. */
-function EditFrame({ item, columns, children }: { item: DailyItem; columns: boolean; children: React.ReactNode }) {
+function EditFrame({ item, columns, placed, children }: { item: DailyItem; columns: boolean; /** Left, right or full makes a difference where it stands. */ placed: boolean; children: React.ReactNode }) {
   const t = useT();
   const layout = useAppStore((s) => s.dailyLayout);
   const setLayout = useAppStore((s) => s.setDailyLayout);
@@ -56,14 +56,18 @@ function EditFrame({ item, columns, children }: { item: DailyItem; columns: bool
           <ArrowDown className="size-4" aria-hidden />
         </Button>
         {/* Placement only matters on wide screens. */}
-        <Segmented
-          className="hidden lg:inline-flex"
-          size="sm"
-          ariaLabel={t("Where {panel} sits", { panel })}
-          value={item.col}
-          onChange={(col) => patch({ col })}
-          options={COLUMN_OPTIONS.map((o) => ({ ...o, label: t(o.label) }))}
-        />
+        {placed ? (
+          <Segmented
+            className="hidden lg:inline-flex"
+            size="sm"
+            ariaLabel={t("Where {panel} sits", { panel })}
+            value={item.col}
+            onChange={(col) => patch({ col })}
+            options={COLUMN_OPTIONS.map((o) => ({ ...o, label: t(o.label) }))}
+          />
+        ) : (
+          <span className="hidden note lg:inline">{t("Always full width at the top")}</span>
+        )}
         <Button size="sm" variant="ghost" className="pointer-coarse:min-w-11" aria-label={t("Hide {panel}", { panel })} onClick={() => patch({ hidden: true })}>
           <EyeOff className="size-4" aria-hidden />
           <span className="max-sm:sr-only">{t("Hide")}</span>
@@ -83,6 +87,7 @@ function Editor({ model, items, hidden, c, onDone }: { model: OpeningModel; item
   const layout = useAppStore((s) => s.dailyLayout);
   const setLayout = useAppStore((s) => s.setDailyLayout);
   const wide = useMediaQuery("(min-width: 1024px)");
+  const page = dailyPage(items);
   return (
     <>
       <div className="on-frame">
@@ -96,6 +101,7 @@ function Editor({ model, items, hidden, c, onDone }: { model: OpeningModel; item
             <span className="font-semibold">{t("Customize Daily.")}</span>{" "}
             <span className="text-ink-2">
               {wide ? t("Move panels with the arrows, choose left, right or full width, or hide the ones you don't need.") : t("Move panels with the arrows or hide the ones you don't need.")}
+              {wide && page.top.has("hero") && page.top.has("hourly") && ` ${t("The temperature, rain, hours and radar open the page as one piece: moving one of them lays the page out in two columns, and Reset puts it back.")}`}
             </span>
           </p>
           <div className="ml-auto flex items-center gap-2">
@@ -126,7 +132,7 @@ function Editor({ model, items, hidden, c, onDone }: { model: OpeningModel; item
           wide={wide}
           c={c}
           wrap={(item, body) => (
-            <EditFrame key={item.id} item={item} columns={wide}>
+            <EditFrame key={item.id} item={item} columns={wide} placed={columnMatters(items, item.id)}>
               {body}
             </EditFrame>
           )}

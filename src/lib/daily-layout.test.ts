@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canMoveDailyItem, dailyPage, dailySections, defaultDailyLayout, moveDailyItem, normalizeDailyLayout, type DailyItem } from "./daily-layout";
+import { canMoveDailyItem, columnMatters, dailyPage, dailySections, defaultDailyLayout, moveDailyItem, normalizeDailyLayout, type DailyItem } from "./daily-layout";
 
 describe("daily layout", () => {
   it("defaults to every panel, visible, in the standard order", () => {
@@ -167,6 +167,26 @@ describe("dailyPage", () => {
     expect(p.top).toEqual(["radar", "storms", "hero"]);
     expect(p.saved).toContain("hourly:full");
     expect(drawn(layout)).toEqual(visibleIds(layout));
+  });
+
+  it("the temperature and the storms open the page alike in either order and any column", () => {
+    const up = moveDailyItem(defaultDailyLayout(), "hero", -1, true);
+    expect(up.map((x) => x.id).slice(0, 2)).toEqual(["hero", "storms"]);
+    expect(new Set(page(up).top)).toEqual(new Set(page(defaultDailyLayout()).top));
+    expect(page(up).designed).toEqual(page(defaultDailyLayout()).designed);
+    for (const col of ["main", "side", "full"] as const) {
+      const layout = defaultDailyLayout().map((x) => (x.id === "hero" ? { ...x, col } : x));
+      expect(page(layout)).toEqual(page(defaultDailyLayout()));
+    }
+  });
+
+  it("offers a column only where it changes the page", () => {
+    const all = shown(defaultDailyLayout());
+    expect(all.filter((x) => !columnMatters(all, x.id)).map((x) => x.id)).toEqual(["storms", "hero"]);
+    // Moved down the page they're panels like the others.
+    const down = shown(moveDailyItem(defaultDailyLayout(), "hero", 1, true));
+    expect(columnMatters(down, "hero")).toBe(true);
+    expect(columnMatters(down, "storms")).toBe(false);
   });
 
   it("a layout from the first version, with panels missing and one unknown", () => {

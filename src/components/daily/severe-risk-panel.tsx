@@ -79,23 +79,13 @@ function untilLabel(expires: string, now: number, timeZone: string | undefined, 
   }
 }
 
-/**
- * Today's SPC Day 1 severe outlook at the selected location: categorical level,
- * tornado / hail / wind probabilities, and a shortcut to the overlay on the
- * radar. Renders nothing outside any thunderstorm area or when SPC is unreachable.
- */
-export function SevereRiskPanel({ className, timeZone }: { className?: string; timeZone?: string }) {
-  const t = useT();
-  const fmt = useFormat();
+/** Today's SPC Day 1 outlook where the selected location is. "none": outside every risk area, or SPC can't be reached. */
+export function useSevereRisk(enabled = true) {
   const loc = useAppStore((s) => s.location);
-  const setRadar = useAppStore((s) => s.setRadar);
-  const setMode = useAppStore((s) => s.setMode);
-  const now = useNow(60_000);
-  const categorical = useOutlook(true, "categorical");
-  const tornado = useOutlook(true, "tornado");
-  const hail = useOutlook(true, "hail");
-  const wind = useOutlook(true, "wind");
-  const byHazard = { tornado, hail, wind };
+  const categorical = useOutlook(enabled, "categorical");
+  const tornado = useOutlook(enabled, "tornado");
+  const hail = useOutlook(enabled, "hail");
+  const wind = useOutlook(enabled, "wind");
 
   const cat = categorical.data;
   const torn = tornado.data;
@@ -116,10 +106,28 @@ export function SevereRiskPanel({ className, timeZone }: { className?: string; t
     return { level, hazards, expires: expires ?? null };
   }, [cat, torn, hl, wnd, loc.lat, loc.lon]);
 
-  // Quiet failure: without the categorical outlook there is nothing to anchor the panel.
-  if (categorical.isError && !cat) return null;
   const loading = [categorical, tornado, hail, wind].some((q) => q.data === undefined && !q.isError);
-  if (loading)
+  const some = !!risk.level || HAZARDS.some(({ kind }) => (risk.hazards[kind]?.pct ?? 0) > 0 || risk.hazards[kind]?.significant);
+  // Quiet failure: without the categorical outlook there is nothing to anchor the panel.
+  const state = categorical.isError && !cat ? "none" : loading ? "loading" : some ? "shown" : "none";
+  return { ...risk, byHazard: { tornado, hail, wind }, state } as const;
+}
+
+/**
+ * The severe outlook at the selected location: categorical level, tornado /
+ * hail / wind probabilities, and a shortcut to the overlay on the radar.
+ * Renders nothing outside any thunderstorm area or when SPC is unreachable.
+ */
+export function SevereRiskPanel({ className, timeZone }: { className?: string; timeZone?: string }) {
+  const t = useT();
+  const fmt = useFormat();
+  const setRadar = useAppStore((s) => s.setRadar);
+  const setMode = useAppStore((s) => s.setMode);
+  const now = useNow(60_000);
+  const { level, hazards, expires, byHazard, state } = useSevereRisk();
+
+  if (state === "none") return null;
+  if (state === "loading")
     return (
       <Chapter name={t("Severe weather outlook")} aria-busy="true" className={className}>
         <Skeleton className="h-7 w-52 max-w-full" />
@@ -131,10 +139,6 @@ export function SevereRiskPanel({ className, timeZone }: { className?: string; t
         </div>
       </Chapter>
     );
-
-  const { level, hazards, expires } = risk;
-  const anyProb = HAZARDS.some(({ kind }) => (hazards[kind]?.pct ?? 0) > 0 || hazards[kind]?.significant);
-  if (!level && !anyProb) return null;
 
   const code = level && level.properties.label in SPC_CATEGORICAL ? (level.properties.label as SpcCategory) : null;
   const levelNum = code ? SPC_CATEGORICAL[code].rank - 1 : 0; // TSTM is 0: below the numbered levels
