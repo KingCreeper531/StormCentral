@@ -81,6 +81,12 @@ Then open <http://localhost:4173>.
 Pushes to `main` redeploy it; the `ignoreCommand` in `vercel.json` skips
 builds when nothing in `website/` changed.
 
+## After changing a file
+
+Run `npm run website:versions`. It puts a version made from each file's contents into the pages
+(`styles.css?v=1a2b3c4d`), so visitors get the new file at once instead of the one their browser kept.
+A test fails when it was forgotten.
+
 ## Deploy (Cloudflare Pages, instead of Vercel)
 
 The domain's DNS is already on Cloudflare, and a static site there has no usage limits.

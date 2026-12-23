@@ -20,6 +20,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
+    "website:versions": "node scripts/website-versions.ts",
     "check": "npm run typecheck && npm run lint && npm run test",
     "icons:sync": "node scripts/sync-weather-icons.mjs",
     "desktop:build": "node scripts/build-native.mjs desktop",
