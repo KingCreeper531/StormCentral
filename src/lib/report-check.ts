@@ -20,7 +20,7 @@ const MIN = 60_000;
 /** `fits`: something backs it up. `unconfirmed`: nothing does, or nothing could. `misfit`: the radar rules it out as far as a radar can. */
 export type CheckLevel = "fits" | "unconfirmed" | "misfit";
 /** What backs a report up, strongest first: the label goes by the first one there is. */
-export const BASES = ["official", "radar", "warning", "lightning", "station", "people"] as const;
+export const BASES = ["official", "lightning", "radar", "warning", "station", "people"] as const;
 export type CheckBasis = (typeof BASES)[number];
 
 /** One thing found, as numbers: the card says it in the reader's language and units. `deg` is the way from the report. */

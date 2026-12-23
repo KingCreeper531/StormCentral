@@ -44,7 +44,9 @@ function QueueItem({ item, now }: { item: QueueItemDto; now: number }) {
             ? t.plural(item.flags.length, "{n} report, first {time}", "{n} reports, first {time}", since)
             : item.hidden
               ? t("Held by the auto mod {time}", since)
-              : t("Sent by the auto mod {time}", since)}
+              : item.check?.level === "misfit"
+                ? t("Sent by the info checker {time}", since)
+                : t("Sent by the auto mod {time}", since)}
         </span>
         {item.hidden && (
           <span className="inline-flex items-center gap-1 text-ink-2">

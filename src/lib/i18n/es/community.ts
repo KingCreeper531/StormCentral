@@ -70,6 +70,7 @@ export const COMMUNITY: Record<string, string> = {
   "Waiting for a moderator: only you can see this.": "Espera a un moderador: solo tú lo ves.",
   "Held by the auto mod {time}": "Retenido por el automoderador {time}",
   "Sent by the auto mod {time}": "Enviado por el automoderador {time}",
+  "Sent by the info checker {time}": "Enviado por la comprobación de datos {time}",
   "Auto mod": "Automoderador",
   "Let through": "Dejar pasar",
   "What people report and what the auto mod holds shows up here.": "Aquí aparece lo que la gente reporta y lo que retiene el automoderador.",

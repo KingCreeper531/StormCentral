@@ -98,6 +98,8 @@ describe("what backs a report up", () => {
 
   it("goes by the lightning data for lightning", () => {
     expect(basisOf(checkReport(report("lightning"), with_({ lightningKm: 8 }))!)).toBe("lightning");
+    // The strikes themselves say more than the storm around them.
+    expect(basisOf(checkReport(report("lightning"), with_({ lightningKm: 8, cells: [cell(5, 0)] }))!)).toBe("lightning");
     expect(level("lightning", { lightningKm: null })).toBe("unconfirmed");
     expect(level("lightning", { lightningKm: undefined })).toBe("unconfirmed");
   });
