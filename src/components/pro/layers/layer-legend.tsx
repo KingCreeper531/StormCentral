@@ -78,7 +78,7 @@ export function LayerLegend({ layer, feed, onNormal, onEdit }: { layer: ShownLay
         </button>
         {onEdit && (
           <button type="button" onClick={onEdit} className={ACTION}>
-            {t(layer.draft ? "Open the editor" : "Change it")}
+            {t(layer.draft ? "Open the editor" : "Change this layer")}
           </button>
         )}
       </div>

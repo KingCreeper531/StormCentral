@@ -114,7 +114,7 @@ export const LAYERS: Record<string, string> = {
   "Legend of {name}": "Leyenda de {name}",
   "custom layer": "capa personalizada",
   "Normal radar": "Radar normal",
-  "Change it": "Cambiarla",
+  "Change this layer": "Cambiar esta capa",
   "Open the editor": "Abrir el editor",
   "nothing matched": "nada coincide",
   "There's a mistake in this layer's code.": "Hay un error en el código de esta capa.",

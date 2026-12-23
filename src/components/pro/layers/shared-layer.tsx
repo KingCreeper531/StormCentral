@@ -49,7 +49,7 @@ export function SharedLayer({ draft, panes }: { draft: LayerDraft; panes: PaneCh
           {t("Keep it")}
         </Button>
         <Button size="sm" onClick={takeOver}>
-          {t("Change it")}
+          {t("Change this layer")}
         </Button>
         <Button size="sm" variant="ghost" onClick={closeDraft}>
           {t("Don't keep it")}
