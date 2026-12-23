@@ -1,7 +1,8 @@
 /** A warning's shape in terms of the squares: which it touches, and which of a square's cells lie in it. */
 import type { Geometry, Position } from "geojson";
 import { pointInPolygon } from "../geo";
-import { LINES } from "./format";
+import { LINES, type Square } from "./format";
+import { EVERY, turns } from "./turns";
 
 type Ring = [number, number][];
 
@@ -58,7 +59,7 @@ function partOf(polygon: readonly (readonly Position[])[]): Part | "flat" | null
   if (!outline) return "flat";
   const range = (ring: Ring, axis: 0 | 1) => ring.reduce(([least, most], p) => [Math.min(least, p[axis]), Math.max(most, p[axis])], [Infinity, -Infinity]) as [number, number];
   const shift = (ring: Ring, by: number) => by && ring.forEach((p) => (p[0] += by));
-  shift(outline, wrapped(range(outline, 0)[0]) - range(outline, 0)[0]);
+  shift(outline, -360 * Math.floor((range(outline, 0)[0] + 180) / 360));
   const [west, east] = range(outline, 0);
   const [south, north] = range(outline, 1);
   if (east - west >= 360) return null;
@@ -135,22 +136,27 @@ function crossings(ring: Ring, west: number, south: number): Crossings {
 }
 
 /** Adds up what `count` has for the cells inside the shape, once each. `col` and `row`: where they are, in steps. */
-export function sumInside({ parts }: Touched, col: Uint16Array, row: Uint16Array, count: Uint32Array, south: number): number {
-  let sum = 0;
-  const done = parts.length > 1 ? new Uint8Array(count.length) : null;
+export async function sumInside({ parts }: Touched, { lat, col, row, people }: Pick<Square, "lat" | "col" | "row" | "people">): Promise<number> {
+  const turn = turns();
+  const inside = new Uint8Array(people.length);
   for (const { part, west } of parts) {
-    const [outline, ...holes] = part.rings.map((ring) => crossings(ring, west, south));
-    const inside = (lines: Crossings, i: number) => {
-      const line = lines[row[i]!];
-      let odd = false;
-      if (line) for (const x of line) if (x > col[i]! + 0.5) odd = !odd;
-      return odd;
-    };
-    for (let i = 0; i < count.length; i++) {
-      if (done?.[i] || !inside(outline!, i) || holes.some((hole) => inside(hole, i))) continue;
-      sum += count[i]!;
-      if (done) done[i] = 1;
+    const here: Uint8Array[] = [];
+    for (const ring of part.rings) {
+      const lines = crossings(ring, west, lat);
+      const odd = new Uint8Array(people.length);
+      for (let i = 0; i < odd.length; i++) {
+        if (i % EVERY === 0) await turn();
+        const line = lines[row[i]!];
+        if (!line) continue;
+        const x = col[i]! + 0.5;
+        for (let k = 0; k < line.length; k++) if (line[k]! > x) odd[i]! ^= 1;
+      }
+      here.push(odd);
     }
+    const [outline, ...holes] = here;
+    for (let i = 0; i < inside.length; i++) if (outline![i] && !holes.some((hole) => hole[i])) inside[i] = 1;
   }
+  let sum = 0;
+  for (let i = 0; i < inside.length; i++) if (inside[i]) sum += people[i]!;
   return sum;
 }

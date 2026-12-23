@@ -11,7 +11,7 @@ vi.mock("./squares", () => list);
 /** What the server has, and what was asked of it. */
 const files = new Map<string, Uint8Array<ArrayBuffer>>();
 const asked: string[] = [];
-type Answer = (url: string, init: RequestInit) => Response | Promise<Response> | undefined;
+type Answer = (url: string, init: RequestInit) => Response | undefined | Promise<Response | undefined>;
 let instead: Answer = () => undefined;
 
 function put(...squares: SquareInput[]) {
@@ -62,9 +62,9 @@ describe("aboutPeople", () => {
 });
 
 describe("the kinds", () => {
-  it("leave hospitals out and give every list its year", () => {
+  it("leave hospitals out and give every other list its years", () => {
     expect(SHOWN_KINDS).not.toContain("hospital");
-    for (const kind of [...SHOWN_KINDS, "hospital"] as const) expect(LIST_YEARS[kind]).toMatch(/^20\d\d/);
+    for (const kind of SHOWN_KINDS) expect(LIST_YEARS[kind]).toMatch(/^20\d\d(–20\d\d)?$/);
   });
 });
 

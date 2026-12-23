@@ -28,14 +28,8 @@ export interface AreaAnswer {
 /** Kinds that may be shown. Hospitals are in the files only if they come from a current list, and stay out of here until they are checked. */
 export const SHOWN_KINDS: readonly PlaceKind[] = ["school", "care", "mobileHomes", "airport"];
 
-/** The year or years each list is from, for the small print. */
-export const LIST_YEARS: Record<PlaceKind, string> = {
-  school: "2023–24",
-  care: "2022",
-  mobileHomes: "2022",
-  airport: "2025",
-  hospital: "2023",
-};
+/** The year or years each list is from, for the small print ("" for one that isn't in the files). */
+export { LIST_YEARS } from "./years";
 
 /** The Census the people are from. */
 export const PEOPLE_YEAR = 2020;

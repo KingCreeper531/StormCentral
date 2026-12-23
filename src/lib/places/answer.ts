@@ -30,15 +30,14 @@ export async function insideArea(shape: Geometry, signal?: AbortSignal): Promise
       if (need.set(name, square).size > MOST_FILES) return null;
     }
     const files = await Promise.all([...need.values()].map(async (touched) => ({ touched, square: await loadSquare(touched.lat, touched.lon, signal) })));
-    if (signal?.aborted) return null;
     const answer: AreaAnswer = { people: 0, places: [] };
     for (const { touched, square } of files) {
       if (!square) return null;
-      answer.people += sumInside(touched, square.col, square.row, square.people, square.lat);
+      answer.people += await sumInside(touched, square);
       for (const place of square.places)
         if (shown(place) && touched.parts.some(({ part, west }) => pointInPolygon(west + (place.lon - square.lon), place.lat, part.rings))) answer.places.push(place);
     }
-    return answer;
+    return signal?.aborted ? null : answer;
   } catch {
     // A shape no polygon should have.
     return null;

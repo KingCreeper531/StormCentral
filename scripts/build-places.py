@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
 """
-Makes the files that say who lives and what is mapped where: public/places/, one for each square degree, and their
-list, src/lib/places/squares.ts. src/lib/places/format.ts says how a file looks.
+Makes the files that say who lives and what is mapped where: public/places/, one for each square degree, their list,
+src/lib/places/squares.ts, and the years of the places, years.ts beside it. src/lib/places/format.ts says how a file
+looks.
 
   python3 scripts/build-places.py --blocks DIR --lists FILE...
   python3 scripts/build-places.py --sample     writes the file src/lib/places/format.test.ts compares with
 
 --blocks  a folder with one .npz for each state: lon, lat and pop of every block of the 2020 Census
---lists   places as JSON lines: {"kind": "school", "name": "Mayfield High School", "lat": 36.7312, "lon": -88.6509};
-          the name may be null, anything else in a line is left alone. Merged and cleaned already: nothing is dropped here.
+--lists   places as JSON lines: {"kind": "school", "name": "Mayfield High School", "lat": 36.7312, "lon": -88.6509,
+          "year": 2025}; the name may be null, and anything else in a line is left alone. They are merged and cleaned
+          already: nothing is dropped here.
 
 Needs numpy. A file's name has the checksum of its contents, so what didn't change keeps its name, and with it the
 copies phones and Cloudflare have. Afterwards: npx vitest run src/lib/places
@@ -28,8 +30,8 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "public/places"
-INDEX = ROOT / "src/lib/places/squares.ts"
-SAMPLE = ROOT / "src/lib/places/__fixtures__/sample.json"
+CODE = ROOT / "src/lib/places"
+SAMPLE = CODE / "__fixtures__/sample.json"
 
 # As in src/lib/places/format.ts.
 VERSION = 1
@@ -139,18 +141,30 @@ def counted(lat, lon):
     return any(w <= lon < e and s <= lat < n for w, s, e, n in COUNTED)
 
 
+def write_code(file, name, body):
+    """Puts a new value in one of the app's own files, and leaves the rest of it alone."""
+    text, n = re.subn(rf"(export const {name}: [^=]* = )(\[.*?\]|\{{.*?\}});\n", lambda m: f"{m[1]}{body};\n", file.read_text(encoding="utf-8"), flags=re.S)
+    if n != 1:
+        sys.exit(f"{file} has no {name}")
+    file.write_text(text, encoding="utf-8", newline="\n")
+
+
 def write_index(sums):
     rows = collections.defaultdict(list)
     for (lat, lon), total in sums.items():
         rows[lat].append(f'"{lat}_{lon}": "{total}",')
     boxes = "\n".join(f"  [{w}, {s}, {e}, {n}]," for w, s, e, n in COUNTED)
     listed = "\n".join("  " + " ".join(row) for row in rows.values())
-    text = INDEX.read_text(encoding="utf-8")
-    for name, body in (("COUNTED", f"[\n{boxes}\n]"), ("SQUARES", f"{{\n{listed}\n}}")):
-        text, n = re.subn(rf"(export const {name}: .*? = )(?:\[.*?\]|\{{.*?\}});\n", lambda m: f"{m[1]}{body};\n", text, flags=re.S)
-        if n != 1:
-            sys.exit(f"{INDEX} has no {name}")
-    INDEX.write_text(text, encoding="utf-8", newline="\n")
+    write_code(CODE / "squares.ts", "COUNTED", f"[\n{boxes}\n]")
+    write_code(CODE / "squares.ts", "SQUARES", f"{{\n{listed}\n}}")
+
+
+def write_years(places):
+    years = {kind: sorted({int(p["year"]) for p in places if p["kind"] == kind}) for kind in KINDS}
+    said = {kind: f"{y[0]}–{y[-1]}" if len(y) > 1 else str(*y) for kind, y in years.items()}
+    body = "\n".join(f'  {kind}: "{text}",' for kind, text in said.items())
+    write_code(CODE / "years.ts", "LIST_YEARS", f"{{\n{body}\n}}")
+    return said
 
 
 def main():
@@ -190,8 +204,11 @@ def main():
     for file in {*OUT.glob("*.bin")} - kept:
         file.unlink()
     write_index(sums)
+    years = write_years(places)
 
-    print(f"{total:,} people, {len(places):,} places:", dict(collections.Counter(p["kind"] for p in places)))
+    print(f"{total:,} people, {len(places):,} places:")
+    for kind, n in collections.Counter(p["kind"] for p in places).items():
+        print(f"  {n:,} {kind}, {years[kind]}")
     size = sorted(s for s, _, _ in sizes)
     print(f"{len(size):,} files, {sum(size) / 1e6:.1f} MB; half under {size[len(size) // 2] / 1e3:.0f} kB, the biggest {max(sizes)}")
 

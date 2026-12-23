@@ -1,7 +1,6 @@
 /** The files of the squares: each is fetched once, and the last few stay in memory. */
 import { LruCache } from "../lru";
-import { gunzipIfNeeded } from "../pro/nexrad/gzip";
-import { decodeSquare, MOST, type Square, squareName } from "./format";
+import { decodeSquare, type Square, squareName, unzip } from "./format";
 import { SQUARES } from "./squares";
 
 /** About what two warnings and a look around the map need: at most 8 MB. */
@@ -30,7 +29,8 @@ async function fetchSquare(lat: number, lon: number, sum: string, signal: AbortS
     const res = await fetch(`/places/${squareName(lat, lon)}.${sum}.bin`, { signal: stop.signal, cache, priority: "low" });
     if (res.status === 404 || res.status === 410) return "gone";
     if (!res.ok) return null;
-    return decodeSquare(await gunzipIfNeeded(new Uint8Array(await res.arrayBuffer()), MOST.bytes), lat, lon, sum);
+    const bytes = await unzip(new Uint8Array(await res.arrayBuffer()), sum);
+    return bytes && decodeSquare(bytes, lat, lon);
   } catch {
     return null;
   } finally {
