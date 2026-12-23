@@ -7,12 +7,12 @@ dir=${OFFLINE_VOICE_DIR:-${RUNNER_TEMP:-/tmp}/offline-voice}
 files=https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0
 
 if [ ! -f "$dir/ready" ]; then
-  echo "Getting the backup voice"
+  echo "Getting the backup voice" >&2
   mkdir -p "$dir"
   python3 -m venv "$dir/venv"
   "$dir/venv/bin/pip" install -q --disable-pip-version-check kokoro-onnx==0.6.1
   for f in kokoro-v1.0.onnx voices-v1.0.bin; do curl -fsSL --retry 3 -m 400 -o "$dir/$f" "$files/$f"; done
-  sha256sum "$dir"/kokoro-v1.0.onnx "$dir"/voices-v1.0.bin
+  sha256sum "$dir"/kokoro-v1.0.onnx "$dir"/voices-v1.0.bin >&2
   touch "$dir/ready"
 fi
 

@@ -36,7 +36,10 @@ export const seconds = async (file: string) =>
 
 /** Reads `text` into the file `out`. */
 async function speak(text: string, voice: string, out: string) {
-  if (voice === OFFLINE_VOICE) await run("bash", ["scripts/offline-voice.sh", text, out], { timeout: 600_000 });
+  if (voice === OFFLINE_VOICE) {
+    const { stderr } = await run("bash", ["scripts/offline-voice.sh", text, out], { timeout: 900_000 });
+    if (stderr.trim()) console.log(stderr.trim().replace(/^/gm, "  "));
+  }
   // edge-tts tries three times itself when the service hangs up without audio.
   else await run("edge-tts", ["--voice", voice, "--text", text, "--write-media", out], { timeout: 60_000 });
 }
