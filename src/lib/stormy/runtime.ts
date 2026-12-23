@@ -86,8 +86,6 @@ export interface Program<F> {
    * WebAssembly gives out), so it starts from its inputs and keeps nothing.
    */
   run<T>(job: (program: Job<F>) => T, engine?: Engine): T;
-  /** Gets WebAssembly ready without holding up the page; `run` works without it too. */
-  warm(): Promise<void>;
   /** What the next `run` will use. */
   engine(): Engine;
 }
@@ -103,6 +101,8 @@ const NAMES: Record<Kind, string[]> = { u8: ["Uint8Array", "Uint8ClampedArray"],
 const PAD = 1024;
 /** WebAssembly's memory never shrinks, so one that grew past this is let go after its job. */
 const KEEP = 16 * 1024 * 1024;
+/** And a smaller one when nothing ran in it for this long: several programs in one worker would hold tens of megabytes for nothing. The compiled program stays, so starting again takes no time to speak of. */
+const REST_MS = 5000;
 
 const view = new DataView(new ArrayBuffer(8));
 const helpers = (name: string): Helpers => ({
@@ -201,6 +201,7 @@ export function program<F>(source: Source): Program<F> {
   const { name, shapes } = source;
   let compiled: WebAssembly.Module | null | undefined;
   let kept: Exports | null = null;
+  let rest: ReturnType<typeof setTimeout> | undefined;
   let plain: { job: Job<F>; reset: () => void } | null = null;
 
   const bytes = () => Uint8Array.from(atob(source.wasm), (c) => c.charCodeAt(0));
@@ -305,14 +306,10 @@ export function program<F>(source: Source): Program<F> {
       } finally {
         x.$top.value = top;
         if (kept && kept.$memory.buffer.byteLength > KEEP) kept = null;
-      }
-    },
-    async warm() {
-      if (compiled !== undefined) return;
-      try {
-        compiled = await WebAssembly.compile(bytes());
-      } catch {
-        compiled = null;
+        clearTimeout(rest);
+        rest = setTimeout(() => (kept = null), REST_MS);
+        // In Node (tests, a server) this must not keep the process going.
+        if (typeof rest === "object") rest.unref();
       }
     },
     engine: () => forced ?? (start() ? "wasm" : "js"),

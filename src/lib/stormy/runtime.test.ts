@@ -13,6 +13,8 @@ const doubled = (p: Program<Loose>, engine?: "js" | "wasm") =>
 describe("the loader", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+    vi.useRealTimers();
     useEngine();
   });
 
@@ -22,7 +24,7 @@ describe("the loader", () => {
     expect(doubled(p)).toEqual([2, 4, 6, 8, 10]);
   });
 
-  it("uses plain JavaScript where WebAssembly is missing, blocked or has no SIMD", async () => {
+  it("uses plain JavaScript where WebAssembly is missing, blocked or has no SIMD", () => {
     vi.stubGlobal("WebAssembly", undefined);
     const missing = make(DOUBLE);
     expect(doubled(missing)).toEqual([2, 4, 6, 8, 10]);
@@ -33,10 +35,8 @@ describe("the loader", () => {
           throw new Error("Refused to compile WebAssembly: unsafe-eval is not allowed");
         }
       },
-      compile: () => Promise.reject(new Error("Refused")),
     });
     const blocked = make(DOUBLE);
-    await blocked.warm();
     expect(doubled(blocked)).toEqual([2, 4, 6, 8, 10]);
     expect(blocked.engine()).toBe("js");
     expect(() => doubled(blocked, "wasm")).toThrow("no WebAssembly here");
@@ -118,6 +118,21 @@ describe("the loader", () => {
     run(10);
     expect(made).toHaveBeenCalledTimes(2);
     made.mockRestore();
+  });
+
+  it("lets go of a memory nobody uses for a while, but not of the compiled program", () => {
+    vi.useFakeTimers();
+    const [made, compiled] = [vi.spyOn(WebAssembly, "Instance"), vi.spyOn(WebAssembly, "Module")];
+    const p = make(DOUBLE);
+    for (let i = 0; i < 4; i++) {
+      doubled(p, "wasm");
+      vi.advanceTimersByTime(4000);
+    }
+    expect(made).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(2000);
+    expect(doubled(p, "wasm")).toEqual([2, 4, 6, 8, 10]);
+    expect(made).toHaveBeenCalledTimes(2);
+    expect(compiled).toHaveBeenCalledTimes(1);
   });
 
   it("starts each job from the first state, whatever the last one left", () => {

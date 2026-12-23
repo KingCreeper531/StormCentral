@@ -54,7 +54,6 @@ const [u, v] = nowcast.run((stormy) => {
 - An array can't be both an input and an `out` of one call.
 - A missing number is `NaN` on the TypeScript side (`-1` in whole number arrays).
 - `fail "words"` in a program throws an `Error` with those words.
-- `await nowcast.warm()` compiles the WebAssembly ahead of time, off the main thread. It's optional.
 - `nowcast.engine()` says which of the two is used: `"wasm"` or `"js"`. `useEngine("js")` from `runtime.ts` forces one, for tests and for measuring.
 
 ## The language
@@ -245,6 +244,6 @@ A program that reaches outside an array stops with a `StormyStop` that names the
 | `runtime.ts` | loads and runs it: the only part in the app |
 | `testing.ts`, `fuzz.ts` | for tests |
 
-The runtime starts WebAssembly when a program is first used. The site's content policy has to allow it (`'wasm-unsafe-eval'`). Where it's blocked, missing, or has no SIMD (Safari before 16.4), the plain JavaScript runs instead and nobody notices more than the time. WebAssembly's memory never shrinks, so one that grew over 16 MB is dropped after the job.
+The runtime starts WebAssembly when a program is first used. The site's content policy has to allow it (`'wasm-unsafe-eval'`). Where it's blocked, missing, or has no SIMD (Safari before 16.4), the plain JavaScript runs instead and nobody notices more than the time. WebAssembly's memory never shrinks, so one that grew over 16 MB is dropped after the job, and a smaller one when the program wasn't used for 5 seconds. The compiled program stays, so the next job starts as fast.
 
 Tests hold both outputs to the same bits, -0 and NaN included: `agree` in `testing.ts` runs a program four ways (both outputs, with the checks moved and with every check in place), and `fuzz.test.ts` compares random programs with JavaScript written separately.
