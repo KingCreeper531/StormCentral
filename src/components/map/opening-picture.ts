@@ -77,7 +77,7 @@ export class OpeningPicture {
   private crisp = false;
   /** Null: not known yet. */
   private areas: Area[] | null = null;
-  private readonly so: { styled: number | null; land: number | null; scan: number | null } = { styled: null, land: null, scan: null };
+  private readonly so: Record<"styled" | LayerOf, number | null> = { styled: null, land: null, scan: null, warnings: null };
 
   /** `onGone` once the scan is the map's own: the loop may run. `onEnd` once everything is. */
   constructor(
@@ -135,6 +135,7 @@ export class OpeningPicture {
     if (this.gone.has("warnings")) return;
     if (data === "none") return this.leave("warnings");
     this.areas = data && areasOf(data);
+    this.so.warnings = null;
     if (this.areas) this.show("warnings");
     this.drawWarnings();
     this.drawScan(); // it may have waited for them
@@ -322,11 +323,13 @@ export class OpeningPicture {
       so.land = !this.style || drawn(this.style.source) ? (so.land ?? now) : null;
       // Decoded radar and pictures of the future are no tiles: the map has them at once.
       so.scan = f && (f.image || f.sweep || drawn(`radar-src-${f.id}`)) ? (so.scan ?? now) : null;
+      // Those in view go to the map first; the rest of the country keeps its source busy for a while (use-geojson-source).
+      if (this.areas && drawn(WARNINGS_SRC)) so.warnings ??= now;
     }
     if (partGoes("land", now, so.styled, so.land)) this.leave("land");
     if (partGoes("scan", now, so.styled, so.scan)) this.leave("scan");
     // Under the picture's scan the map's own warnings can't be seen: these stay until that is gone.
-    if (this.gone.has("scan") && partGoes("warnings", now, so.styled, painted && this.areas && drawn(WARNINGS_SRC) ? now : null)) this.leave("warnings");
+    if (this.gone.has("scan") && partGoes("warnings", now, so.styled, so.warnings)) this.leave("warnings");
     if (this.gone.has("land")) this.fill();
     // The land lies under the map's own: it's seen until that has filled in (MapLibre's own 300 ms).
     if (this.gone.size === 3 && so.styled != null && !this.background && !this.timers.has(this.end)) this.later(400, this.end);

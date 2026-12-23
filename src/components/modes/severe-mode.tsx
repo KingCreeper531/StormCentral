@@ -265,7 +265,8 @@ export function SevereMode() {
         )}
       >
         {!desktop && (
-          <div ref={slabRef} data-off-air className="absolute inset-x-0 top-0 z-10">
+          // Not quite opaque: Chromium leaves out what lies under something opaque, and cut the map off at its other end.
+          <div ref={slabRef} data-off-air className="absolute inset-x-0 top-0 z-10 opacity-[0.999]">
             <OpeningLead model={opening} size="bar" mapped={mapped} />
           </div>
         )}
