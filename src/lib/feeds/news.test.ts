@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { mergeNews, MAX_ITEMS, namedEvents, namesEvent, NEWS_SOURCES, officeStoryItems, ownStoryItems, sameStory, topicsOf, type NewsItem } from "./news";
 import { articleBlocks, decodeEntities, isFeed, parseNewsFeed, safeUrl, type RawNewsItem } from "./news-parse";
 import { spcOutlook } from "./news-spc";
@@ -38,6 +38,21 @@ describe("parseNewsFeed", () => {
   it("drops the repeated headline, photo captions and the dateline from a summary", () => {
     const [first] = parseNewsFeed(NOAA, "https://www.noaa.gov/");
     expect(first!.summary).toBe("As millions of Americans hit the roads, rails and skies, the weather will likely bring major holiday headaches to both sides of the country.");
+  });
+
+  it("never takes a NOAA page's tags for its text", () => {
+    const field = (name: string, text: string) => `<div class="c-field c-field--name-${name} c-field--label-hidden"><div class="c-field__content"><div class="c-field__item">${text}</div></div></div>`;
+    const page = (...fields: string[]) => {
+      const html = [field("title", "A new outlook from our coasts"), field("field-publication-date", "<time>December 21, 2026</time>"), ...fields, field("field-node-focus-area", "<a>Research</a> <a>Weather</a>"), field("field-tags", "<a>tides and currents</a> <a>flooding</a> <a>forecasts</a>"), field("field-sidebar-next-to-intro", "0"), field("field-suppress-hero-image", "Off")].join("\n");
+      return parseNewsFeed(`<rss><channel><item><title>A new outlook from our coasts</title><link>https://www.noaa.gov/news/a</link><description><![CDATA[${html}]]></description><pubDate>Mon, 21 Dec 2026 17:00:00 +0000</pubDate></item></channel></rss>`)[0]!;
+    };
+    expect(page().summary).toBeNull();
+    // They still say that it's about the weather, and what about it.
+    const [kept] = mergeNews([{ source: NEWS_SOURCES.find((s) => s.id === "noaa")!, items: [page()] }], Date.parse("2026-12-22T12:00:00Z"));
+    expect(kept).toMatchObject({ summary: null, topics: ["flood", "science"] });
+    expect(JSON.stringify(kept)).not.toContain("tides and currents");
+    expect(page(field("field-subtitle", "An outlook for the coast, six months ahead, from NOAA's tide gauges")).summary).toBe("An outlook for the coast, six months ahead, from NOAA's tide gauges");
+    expect(page(field("field-subtitle", "A subtitle."), field("field-body", "<p>December 21, 2026 The outlook shows where high tides could flood streets this winter.</p>")).summary).toBe("The outlook shows where high tides could flood streets this winter.");
   });
 
   it("reads Atom, taking the page link rather than the self link", () => {
@@ -286,7 +301,15 @@ describe("pictures and events of our own stories", () => {
     expect(namesEvent("Hurricane Idalia nears Florida", "storm:Ida")).toBe(false);
     expect(namesEvent("Homes burn as River Fire grows in Utah", "fire:River Fire:Utah")).toBe(true);
     expect(namesEvent("River Fire forces evacuations in Oregon", "fire:River Fire:Utah")).toBe(false);
-    expect(namesEvent("Crews gain on Aspen Acres Fire", "fire:Aspen Acres Fire:Colorado")).toBe(true);
+    // Long names are taken more than once too: without the state nobody can say which fire it is.
+    expect(namesEvent("Crews gain on Aspen Acres Fire", "fire:Aspen Acres Fire:Colorado")).toBe(false);
+    expect(namesEvent("Crews gain on Colorado's Aspen Acres Fire", "fire:Aspen Acres Fire:Colorado")).toBe(true);
+    expect(namesEvent("Cedar Creek Fire in Oregon grows to 20,000 acres", "fire:Cedar Creek Fire:Texas")).toBe(false);
+    expect(namesEvent("Cedar Creek Fire in Oregon draws crews from Texas", "fire:Cedar Creek Fire:Texas")).toBe(false);
+    expect(namesEvent("River Fire grows in West Virginia", "fire:River Fire:Virginia")).toBe(false);
+    expect(namesEvent("River Fire grows in West Virginia", "fire:River Fire:West Virginia")).toBe(true);
+    for (const body of ["Department", "Dept.", "District", "Protection District", "Station 4", "and Rescue", "Chief"])
+      expect(namesEvent(`Aspen Acres Fire ${body} rescues family from flood in Colorado`, "fire:Aspen Acres Fire:Colorado"), body).toBe(false);
     expect(namedEvents(null).size).toBe(0);
   });
 });
@@ -343,6 +366,36 @@ describe("places in the list", () => {
   });
 });
 
+describe("one story by its address", () => {
+  const NOW = Date.parse("2026-11-30T12:00:00Z");
+  const word = (i: number) => `${String.fromCharCode(97 + (i % 26))}${String.fromCharCode(97 + Math.floor(i / 26))}`;
+  const story = (i: number, published = NOW - i * 3 * 3_600_000) => ({ id: `story-${i}`, headline: `Alpha${word(i)} bravo${word(i)} charlie${word(i)} delta${word(i)}`, dek: "Rain.", paragraphs: ["Rain fell."], topic: "flood", published: new Date(published).toISOString(), sourceLinks: [] });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    vi.resetModules();
+  });
+
+  it("is found as long as it exists, also when the list has no place for it", async () => {
+    vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
+    vi.resetModules();
+    // A busy week: 55 of our own, the last one 6.75 days old, and plenty from everyone else.
+    const nasa = Array.from({ length: 40 }, (_, i) => `<item><title>Golf${word(i)} hotel${word(i)} india${word(i)} juliet${word(i)} storm</title><link>https://science.nasa.gov/${i}</link><pubDate>${new Date(NOW - i * 60_000).toUTCString()}</pubDate></item>`).join("");
+    const stories = [...Array.from({ length: 55 }, (_, i) => story(i)), story(99, NOW - 8 * 86_400_000)];
+    vi.stubGlobal("fetch", async (url: string | URL) => (String(url).includes("stories.json") ? Response.json({ stories }) : new Response(String(url).includes("nasa.gov") ? `<rss version="2.0"><channel><title>x</title>${nasa}</channel></rss>` : "", { status: String(url).includes("nasa.gov") ? 200 : 503 })));
+    const { newsFeed } = await import("./news");
+    const list = (await newsFeed.load(new URLSearchParams())) as { items: NewsItem[] };
+    const one = async (id: string) => ((await newsFeed.load(new URLSearchParams({ id }))) as { item: NewsItem | null }).item;
+    expect(list.items).toHaveLength(MAX_ITEMS);
+    expect(list.items.some((i) => i.id === "story-54")).toBe(false);
+    expect(await one("story-54")).toMatchObject({ id: "story-54", body: [{ type: "p", text: "Rain fell." }] });
+    expect(await one("story-0")).toEqual(list.items.find((i) => i.id === "story-0"));
+    // Over a week old, and never there.
+    expect(await one("story-99")).toBeNull();
+    expect(await one("nothing")).toBeNull();
+  });
+});
+
 describe("the Storm Prediction Center's outlook", () => {
   const feed = (risk: string) => `<rss version="2.0"><channel><item><title>SPC Tornado Watch 736</title><description><![CDATA[<pre>x</pre>]]></description></item>
 <item><link>https://www.spc.noaa.gov/products/outlook/day1otlk_2000.html</link><title>SPC Nov 30, 2026 2000 UTC Day 1 Convective Outlook</title><description>SPC 2000Z Day 1 Outlook
@@ -370,7 +423,7 @@ the main threat. Storms should weaken after midnight as the boundary layer cools
   it("is shown whole, in the forecasters' words, with the map kept for that hour", () => {
     const item = spcOutlook(feed("AN ENHANCED"))!;
     expect(item).toMatchObject({
-      id: "spc-day1-20261130-2000",
+      id: "spc-day1-20261130",
       title: "Severe storm outlook for Monday: enhanced risk, level 3 of 5",
       url: "https://www.spc.noaa.gov/products/outlook/archive/2026/day1otlk_20261130_2000.html",
       published: "2026-11-30T19:59:00.000Z",
@@ -380,6 +433,13 @@ the main threat. Storms should weaken after midnight as the boundary layer cools
     });
     expect(item.body!.map((b) => b.type)).toEqual(["p", "h", "p", "h", "p"]);
     expect(JSON.stringify(item.body)).not.toMatch(/Smith/);
+  });
+
+  it("keeps its address when the day's next one comes out, the night's too", () => {
+    const night = feed("A SLIGHT").replace("Valid 302000Z", "Valid 010100Z").replace("Mon, 30 Nov 2026 19:59:00", "Tue, 01 Dec 2026 00:58:00");
+    expect(spcOutlook(night)!.id).toBe("spc-day1-20261130");
+    const next = feed("A SLIGHT").replace("Valid 302000Z - 011200Z", "Valid 011200Z - 021200Z").replace("Mon, 30 Nov 2026 19:59:00", "Tue, 01 Dec 2026 05:58:00");
+    expect(spcOutlook(next)!.id).toBe("spc-day1-20261201");
   });
 
   it("stays out on quiet days and when the feed changes", () => {

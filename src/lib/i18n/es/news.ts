@@ -27,7 +27,9 @@ export const NEWS: Record<string, string> = {
   "Our story about this": "Nuestra noticia sobre esto",
   "Other stories you can read here: {topic}": "Otras noticias que puedes leer aquí: {topic}",
   "This story isn't available anymore": "Esta noticia ya no está disponible",
-  "Stories stay in the news for a week.": "Las noticias se quedan una semana.",
+  "Our own stories stay for a week. Forecasts stay until they're over, and other outlets' stories while they're in the news.":
+    "Nuestras propias noticias se quedan una semana. Los pronósticos, hasta que terminan, y las noticias de otros medios, mientras son actuales.",
+  "This forecast is out of date.": "Este pronóstico ya no está al día.",
   "This was published by {publisher}, part of the U.S. government. It is in the public domain.":
     "Esto lo publicó {publisher}, parte del gobierno de EE. UU. Es de dominio público.",
   "Storm Central wrote this story automatically from official weather data. Always follow the National Weather Service and local officials.":

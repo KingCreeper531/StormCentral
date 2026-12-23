@@ -29,11 +29,14 @@
   const OWN = "stormcentral";
 
   let request = null;
-  const load = () =>
-    (request ??= fetch(API, { headers: { Accept: "application/json" } }).then((res) => {
+  const get = (url) =>
+    fetch(url, { headers: { Accept: "application/json" } }).then((res) => {
       if (!res.ok) throw new Error(`News: ${res.status}`);
       return res.json();
-    }));
+    });
+  const load = () => (request ??= get(API));
+  /** One story: from the list, or asked for by itself, since the list has places for only so many. Null when there is none anymore. */
+  const story = async (id, items) => (id ? (items.find((i) => i.id === id) ?? (await get(`${API}?id=${encodeURIComponent(id)}`)).item ?? null) : null);
 
   const rtf = "Intl" in window && Intl.RelativeTimeFormat ? new Intl.RelativeTimeFormat("en", { numeric: "auto", style: "short" }) : null;
   function ago(iso) {
@@ -243,16 +246,15 @@
   }
 
   /** A story that can only be read at the outlet: its text and pictures belong to it. */
-  function elsewhere(item, items) {
+  function elsewhere(item, items, ours) {
     const out = [];
     if (item.summary) out.push(el("p", null, item.summary));
     out.push(el("p", "article-whose", `${item.publisher} wrote this story, so its text and pictures are on their site.`));
     const href = safe(item.url);
     if (href) out.push(link(href, "btn btn-primary article-go", `Read the story at ${item.publisher}`));
-    const ours = items.find((i) => i.id === item.ours && isFull(i));
     if (ours) out.push(storyLinks("Our story about this", [ours]));
     const topic = (item.topics || []).find((t) => TOPICS[t]);
-    const more = topic ? items.filter((i) => isFull(i) && i !== ours && (i.topics || []).includes(topic)).slice(0, 4) : [];
+    const more = topic ? items.filter((i) => isFull(i) && i.id !== item.ours && (i.topics || []).includes(topic)).slice(0, 4) : [];
     if (more.length) out.push(storyLinks(`Other stories you can read here: ${TOPICS[topic]}`, more));
     return out;
   }
@@ -261,12 +263,12 @@
   function article(root) {
     const id = new URLSearchParams(location.search).get("id");
     const body = root.querySelector(".article-body");
-    const show = (item, items) => {
+    const show = (item, items, ours) => {
       root.querySelector(".article-meta").textContent = `${item.publisher} · ${new Date(item.published).toLocaleString("en-US", { month: "long", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" })}`;
       root.querySelector(".article-title").textContent = item.title;
       document.title = `${item.title} | Storm Central`;
       const picture = figure(item.picture, item, true);
-      body.replaceChildren(...(picture ? [picture] : []), ...(isFull(item) ? item.body.map((b) => block(b, item)).filter(Boolean) : elsewhere(item, items)));
+      body.replaceChildren(...(picture ? [picture] : []), ...(isFull(item) ? item.body.map((b) => block(b, item)).filter(Boolean) : elsewhere(item, items, ours)));
       body.removeAttribute("aria-busy");
       if (!isFull(item)) return;
       const top = root.querySelector(".article-source");
@@ -286,15 +288,14 @@
       body.replaceChildren(el("p", "news-empty", words));
       body.removeAttribute("aria-busy");
     };
-    load().then(
-      (data) => {
-        const items = data.items || [];
-        const item = items.find((i) => i.id === id);
-        if (item) show(item, items);
-        else say("This story isn't available anymore. Stories stay in the news for a week.");
-      },
-      () => say("The story couldn't be loaded right now."),
-    );
+    const open = async () => {
+      const items = (await load()).items || [];
+      const item = await story(id, items);
+      if (!item) return say("This story isn't available anymore. Our own stories stay for a week. Forecasts stay until they're over, and other outlets' stories while they're in the news.");
+      // Ours about the same storm or fire, before anything is drawn, so that nothing moves.
+      show(item, items, isFull(item) ? null : await story(item.ours, items).catch(() => null));
+    };
+    open().catch(() => say("The story couldn't be loaded right now."));
   }
   document.querySelectorAll("[data-article]").forEach(article);
 

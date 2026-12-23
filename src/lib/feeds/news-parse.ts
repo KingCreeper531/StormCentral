@@ -21,6 +21,8 @@ export interface RawNewsItem {
   publisher: string | null;
   /** Plain text, at most SUMMARY_MAX characters, or null. */
   summary: string | null;
+  /** What NOAA files the story under ("Weather flooding"): to sort it by, never shown. */
+  tags?: string;
   /** The article's full text, when the feed carries at least FULL_TEXT_WORDS of it (else null). */
   body: ArticleBlock[] | null;
   /** The picture at the top, when it's the government's own (else null). */
@@ -64,10 +66,40 @@ export function figurePicture(figure: string): NewsPicture | null {
 
 const FIGURE = /<figure\b[\s\S]*?<\/figure>/gi;
 
+/** An item's HTML out of its CDATA, or out of the entities some feeds write it in. */
+function htmlOf(raw: string): string {
+  const html = raw.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1");
+  return /&lt;\/?[a-z]/i.test(html) ? decodeEntities(html) : html;
+}
+
+/**
+ * NOAA's descriptions carry the whole page in fields (Drupal): the title, the photo above the story, its text, then
+ * tags and switches of the site. This is one of them, or null when the page hasn't got it.
+ */
+function pageField(html: string, name: string): string | null {
+  const start = html.search(new RegExp(`c-field--name-field-${name}\\b`));
+  if (start < 0) return null;
+  const rest = html.slice(html.indexOf(">", start) + 1);
+  const end = rest.search(/c-field--name-field-(updates|node-focus-area|tags|sidebar|body\b(?!-)|image|publication-date)/);
+  return end > 0 ? rest.slice(0, rest.lastIndexOf("<", end)) : rest;
+}
+
+/** What an item says about its story, for the summary: of a NOAA page only its text, or the line under its headline. */
+function summaryHtml(raw: string): string {
+  const html = htmlOf(raw);
+  if (!/\bc-field--name-/.test(html)) return raw;
+  return pageField(html, "body") ?? pageField(html, "subtitle") ?? "";
+}
+
+/** What a NOAA page is filed under, as words. */
+function pageTags(raw: string): string {
+  const html = htmlOf(raw);
+  return plainText(["node-focus-area", "tags"].map((name) => pageField(html, name) ?? "").join(" "));
+}
+
 /** The picture at the top of a feed item: its first figure, when none of the text comes before it. */
 function leadPicture(rawHtml: string): NewsPicture | null {
-  let html = rawHtml.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1");
-  if (/&lt;\/?[a-z]/i.test(html)) html = decodeEntities(html);
+  const html = htmlOf(rawHtml);
   const first = html.search(/<figure\b/i);
   const text = html.slice(0, Math.max(0, first));
   if (first < 0 || /<p\b|c-field--name-field-body\b/i.test(text)) return null;
@@ -75,19 +107,13 @@ function leadPicture(rawHtml: string): NewsPicture | null {
 }
 
 /**
- * The article's text as blocks, from a feed item's HTML (NOAA's descriptions carry the whole page body,
- * in Drupal fields: only the body field is kept, not the photo above it, tags or the sidebar). Figures in the text
- * stay in their place when they're the government's own; the others go, with their captions.
+ * The article's text as blocks, from a feed item's HTML (of a NOAA page only the body field, not the photo above it,
+ * tags or the sidebar). Figures in the text stay in their place when they're the government's own; the others go,
+ * with their captions.
  */
 export function articleBlocks(rawHtml: string): ArticleBlock[] | null {
-  let html = rawHtml.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1");
-  if (/&lt;\/?[a-z]/i.test(html)) html = decodeEntities(html);
-  const start = html.search(/c-field--name-field-body\b/);
-  if (start >= 0) {
-    const rest = html.slice(start);
-    const end = rest.search(/c-field--name-field-(updates|node-focus-area|tags|sidebar)/);
-    html = end > 0 ? rest.slice(0, end) : rest;
-  }
+  let html = htmlOf(rawHtml);
+  html = pageField(html, "body") ?? html;
   const pictures: NewsPicture[] = [];
   html = html.replace(FIGURE, (figure) => {
     const picture = figurePicture(figure);
@@ -229,14 +255,15 @@ export function parseNewsFeed(xml: string, base?: string): RawNewsItem[] {
     const published = isoTime(atom ? (tag(b, "published") ?? tag(b, "updated")) : (tag(b, "pubDate") ?? tag(b, "dc:date")));
     const publisher = tag(b, "source") ? plainText(tag(b, "source")!) || null : null;
     const rawSummary = atom ? (tag(b, "summary") ?? tag(b, "content")) : (tag(b, "description") ?? tag(b, "content:encoded"));
-    let summary = rawSummary ? storyText(rawSummary) : "";
+    let summary = rawSummary ? storyText(summaryHtml(rawSummary)) : "";
     // Feeds often repeat the headline as the description (NOAA; Google News without its " - Publisher"): no summary then.
     const bare = publisher && title.endsWith(` - ${publisher}`) ? title.slice(0, -publisher.length - 3) : title;
     for (const t of [title, bare]) if (summary.startsWith(t)) summary = summary.slice(t.length).trim();
     if (publisher && summary.endsWith(publisher)) summary = summary.slice(0, -publisher.length).trim();
     summary = dateline(summary);
     const fullHtml = atom ? (tag(b, "content") ?? tag(b, "summary")) : (tag(b, "content:encoded") ?? tag(b, "description"));
-    items.push({ title, url, published, publisher, summary: summary.length >= 40 ? clip(summary) : null, body: fullHtml ? articleBlocks(fullHtml) : null, picture: fullHtml ? leadPicture(fullHtml) : null });
+    const tags = fullHtml ? pageTags(fullHtml) : "";
+    items.push({ title, url, published, publisher, summary: summary.length >= 40 ? clip(summary) : null, ...(tags && { tags }), body: fullHtml ? articleBlocks(fullHtml) : null, picture: fullHtml ? leadPicture(fullHtml) : null });
   }
   return items;
 }

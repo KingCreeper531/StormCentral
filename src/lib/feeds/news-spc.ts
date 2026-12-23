@@ -61,10 +61,12 @@ export function spcOutlook(xml: string): NewsItem | null {
   // A day of outlooks runs from morning to morning, so what is out at night still belongs to the day before.
   const date = new Date(from - 12 * 3_600_000 + 1);
   const weekday = date.toLocaleDateString("en-US", { timeZone: "UTC", weekday: "long" });
+  const day = date.toISOString().slice(0, 10);
   const summary = body.findIndex((b) => b.type === "h" && /^summary$/i.test(b.text));
   const lead = body[summary + 1];
   return {
-    id: `spc-day1-${stamp.slice(0, 8)}-${stamp.slice(9, 13)}`,
+    // One for the day, not for the hour: the next outlook a few hours later is the same story, brought up to date.
+    id: `spc-day1-${day.replaceAll("-", "")}`,
     title: `Severe storm outlook for ${weekday}: ${NAMES[level]} risk, level ${level + 1} of 5`,
     url: `${page}.html`,
     published: new Date(issued).toISOString(),
@@ -82,7 +84,7 @@ export function spcOutlook(xml: string): NewsItem | null {
       ...PICTURE_WORDS.severe,
       credit: "NOAA/NWS Storm Prediction Center",
       creditUrl: `${page}.html`,
-      vars: { date: date.toISOString().slice(0, 10), risk: RISK_WORDS[level]! },
+      vars: { date: day, risk: RISK_WORDS[level]! },
     },
     ends: new Date(utcTime(valid[2]!, issued)).toISOString(),
   };

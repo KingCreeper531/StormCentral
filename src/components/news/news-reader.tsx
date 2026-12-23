@@ -3,7 +3,8 @@
 import { ExternalLink } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useNews } from "@/hooks/queries";
+import { useNews, useNewsStory } from "@/hooks/queries";
+import { useNow } from "@/hooks/use-now";
 import type { NewsItem } from "@/lib/feeds/news";
 import type { ArticleBlock } from "@/lib/feeds/news-parse";
 import { useT } from "@/lib/i18n/use-t";
@@ -28,13 +29,11 @@ const MORE = 4;
 export function NewsReader() {
   const t = useT();
   const id = useSearchParams().get("id");
-  const news = useNews();
-  const items = news.data?.items ?? [];
-  const item = items.find((i) => i.id === id);
+  const { item, isPending, error } = useNewsStory(id);
 
   const back = <BackLink href="/news">{t("Weather news")}</BackLink>;
 
-  if (news.isPending)
+  if (isPending)
     return (
       <div className="page-section pt-0" aria-busy>
         {back}
@@ -45,18 +44,18 @@ export function NewsReader() {
         ))}
       </div>
     );
-  if (news.isError && !news.data)
+  if (error)
     return (
       <div className="page-section pt-0">
         {back}
-        <ErrorNote error={news.error} what="the news" />
+        <ErrorNote error={error} what="the news" />
       </div>
     );
   if (!item)
     return (
       <div className="page-section pt-0">
         {back}
-        <EmptyState title={t("This story isn't available anymore")}>{t("Stories stay in the news for a week.")}</EmptyState>
+        <EmptyState title={t("This story isn't available anymore")}>{t("Our own stories stay for a week. Forecasts stay until they're over, and other outlets' stories while they're in the news.")}</EmptyState>
       </div>
     );
 
@@ -64,7 +63,7 @@ export function NewsReader() {
     <article className="page-section pt-0">
       {back}
       <StoryHead item={item} />
-      {item.body?.length ? <FullStory item={item} body={item.body} /> : <ElsewhereStory item={item} items={items} />}
+      {item.body?.length ? <FullStory item={item} body={item.body} /> : <ElsewhereStory item={item} />}
     </article>
   );
 }
@@ -73,6 +72,7 @@ function StoryHead({ item }: { item: NewsItem }) {
   const t = useT();
   const when = new Date(item.published).toLocaleString(t.locale, { month: "long", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
   const topics = item.topics.filter((x) => TOPIC_LABEL[x]).slice(0, 3);
+  const now = useNow(60_000);
   return (
     <header className="mb-5">
       <p className="note flex flex-wrap gap-x-2.5">
@@ -89,6 +89,7 @@ function StoryHead({ item }: { item: NewsItem }) {
           ))}
         </p>
       )}
+      {item.ends && Date.parse(item.ends) <= now && <p className="mt-3 text-sm font-semibold text-ink">{t("This forecast is out of date.")}</p>}
       {!!item.body?.length && <Sources item={item} className="mt-3" />}
     </header>
   );
@@ -154,11 +155,12 @@ function FullStory({ item, body }: { item: NewsItem; body: ArticleBlock[] }) {
 }
 
 /** A story that can only be read at the outlet: what we may say about it, ours on the same storm or fire, and the way there. */
-function ElsewhereStory({ item, items }: { item: NewsItem; items: NewsItem[] }) {
+function ElsewhereStory({ item }: { item: NewsItem }) {
   const t = useT();
-  const ours = items.find((i) => i.id === item.ours && i.body?.length);
+  const items = useNews().data?.items ?? [];
+  const { item: ours, isPending } = useNewsStory(item.ours);
   const topic = item.topics.find((x) => TOPIC_LABEL[x]);
-  const more = topic ? items.filter((i) => i.body?.length && i !== ours && i.topics.includes(topic)).slice(0, MORE) : [];
+  const more = topic ? items.filter((i) => i.body?.length && i.id !== item.ours && i.topics.includes(topic)).slice(0, MORE) : [];
   return (
     <>
       {item.picture && <NewsFigure picture={item.picture} sourceUrl={item.url} lead />}
@@ -168,7 +170,8 @@ function ElsewhereStory({ item, items }: { item: NewsItem; items: NewsItem[] }) 
         {t("Read the story at {publisher}", { publisher: item.publisher })} <ExternalLink className="size-4 shrink-0" aria-hidden />
       </OutsideLink>
       {ours && <StoryLinks title={t("Our story about this")} items={[ours]} />}
-      {topic && more.length > 0 && <StoryLinks title={t("Other stories you can read here: {topic}", { topic: t(TOPIC_LABEL[topic]) })} items={more} />}
+      {/* Once it's known whether ours goes above them, so that they don't move. */}
+      {!isPending && topic && more.length > 0 && <StoryLinks title={t("Other stories you can read here: {topic}", { topic: t(TOPIC_LABEL[topic]) })} items={more} />}
     </>
   );
 }

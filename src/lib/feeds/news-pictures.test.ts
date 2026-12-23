@@ -12,6 +12,11 @@ describe("whose picture it is", () => {
     for (const c of [null, "", " / ", "NOAAonline", "NOAA photo by Jane Doe", "NOAA Sea Grant", "University of Iowa", "NOAA/Planet Labs", "European Space Agency"]) expect(governmentCredit(c), String(c)).toBe(false);
   });
 
+  it("takes one word after the agency only when it's one of its offices", () => {
+    for (const c of ["NOAA CIRA", "NOAA-CIRA", "NOAA CIMSS", "NASA ESA", "NASA-ESA", "NOAA Shutterstock", "NOAA iStock", "NOAA AP", "NASA/JPL-Caltech", "NOAA Smith"]) expect(governmentCredit(c), c).toBe(false);
+    for (const c of ["NOAA Fisheries", "NOAA Satellites", "NOAA NESDIS", "NASA Goddard", "USGS HVO", "NOAA's Fisheries"]) expect(governmentCredit(c), c).toBe(true);
+  });
+
   it("only takes https addresses on the government's sites", () => {
     expect(officialPictureUrl("https://www.spc.noaa.gov/a.png")).toBe("https://www.spc.noaa.gov/a.png");
     for (const u of [null, "", "http://www.noaa.gov/a.png", "https://noaa.gov.evil.example/a.png", "https://evilnoaa.gov/a.png", "https://noaa.gov:8443/a.png", "https://a:b@www.noaa.gov/a.png", "javascript:alert(1)", "/a.png"]) expect(officialPictureUrl(u), String(u)).toBeNull();

@@ -47,6 +47,11 @@ export interface NewsResponse {
   updated: string;
 }
 
+/** GET /api/news?id=: one story, or null when there is none anymore. */
+export interface NewsStoryResponse {
+  item: NewsItem | null;
+}
+
 interface NewsSource {
   id: string;
   /** Shown as the publisher when the item doesn't name its own. */
@@ -231,16 +236,29 @@ export function namedEvents(raw: unknown): Map<string, string> {
 
 const escaped = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
+/** The states, longest name first, so that "West Virginia" isn't read as Virginia. */
+const STATES =
+  "Alabama|Alaska|Arizona|Arkansas|California|Colorado|Connecticut|Delaware|Florida|Georgia|Hawaii|Idaho|Illinois|Indiana|Iowa|Kansas|Kentucky|Louisiana|Maine|Maryland|Massachusetts|Michigan|Minnesota|Mississippi|Missouri|Montana|Nebraska|Nevada|New Hampshire|New Jersey|New Mexico|New York|North Carolina|North Dakota|Ohio|Oklahoma|Oregon|Pennsylvania|Rhode Island|South Carolina|South Dakota|Tennessee|Texas|Utah|Vermont|Virginia|Washington|West Virginia|Wisconsin|Wyoming"
+    .split("|")
+    .sort((a, b) => b.length - a.length);
+const STATE = new RegExp(`\\b(${STATES.join("|")})\\b`, "gi");
+/** After "Aspen Acres Fire": the people who put fires out, not a fire. */
+const FIRE_SERVICE = "(?!\\W+(and rescue|rescue|department|dept|district|protection|authority|station|company|chief|marshal|academy|hall|house|crews?|fighters?|safety|weather)\\b)";
+
 /**
  * Whether a headline is certainly about a storm or fire our data names. A storm's name has to stand after what it is
- * ("Hurricane Ida"); a fire's name of one word is common ("River Fire"), so its state has to be there too.
+ * ("Hurricane Ida"). Fires are named after a place nearby, and many places share a name, so the fire's state has to be
+ * there, and no other one.
  */
 export function namesEvent(title: string, event: string): boolean {
   const [kind, name = "", state = ""] = event.split(":");
   if (name.length < 3) return false;
   if (kind === "storm") return new RegExp(`\\b(hurricane|typhoon|cyclone|(sub)?tropical (storm|depression))\\s+${escaped(name)}\\b`, "i").test(title);
-  if (kind !== "fire" || !new RegExp(`\\b${escaped(name)}\\b`, "i").test(title)) return false;
-  return name.split(" ").length > 2 || (state !== "" && new RegExp(`\\b${escaped(state)}\\b`, "i").test(title));
+  if (kind !== "fire" || !state) return false;
+  const fire = new RegExp(`\\b${escaped(name)}\\b${FIRE_SERVICE}`, "gi");
+  // The name itself may hold a state's ("Texas Creek Fire").
+  const states = [...title.replace(fire, " ").matchAll(STATE)].map((m) => m[1]!.toLowerCase());
+  return title.search(fire) >= 0 && states.length > 0 && states.every((s) => s === state.toLowerCase());
 }
 
 /** How many items to serve, and how old an item can be. */
@@ -259,23 +277,32 @@ const HAPPENED =
   /\b(kill(s|ed)?|dead(ly)?|dies?|died|deaths?|fatal(ity|ities)?|injur(y|ies|ed)|hurt|missing|trapped|rescue[ds]?|evacuat\w+|damag\w+|destroy\w*|devastat\w+|collaps\w+|destruction|wreckage|outages?|without power|state of emergency|confirm(s|ed)|landfall|aftermath|survivors?)\b/i;
 export const happened = (title: string) => HAPPENED.test(title);
 
+const newest = (a: NewsItem, b: NewsItem) => b.published.localeCompare(a.published);
+
+interface FreshNews {
+  /** Storm Central's own. */
+  ours: NewsItem[];
+  /** The Weather Service's, NOAA's and NASA's. */
+  government: NewsItem[];
+  /** Read at the outlet. */
+  outlets: NewsItem[];
+}
+
 /**
- * Merges the sources' items: weather only where asked, newest first, one per story, within MAX_AGE_MS of `now`.
- * What can be read here comes first when two cover the same news: Storm Central's own stories (`own`), then the
- * official ones (`official` and the public-domain sources). `events` are the storms and fires ours name (namedEvents).
+ * Every story there is now, newest first: about the weather, not older than MAX_AGE_MS, and no forecast that is over.
+ * `events` are the storms and fires our own stories (`own`) name (namedEvents).
  */
-export function mergeNews(
+export function freshNews(
   bySource: { source: NewsSource; items: RawNewsItem[] }[],
   now = Date.now(),
   own: NewsItem[] = [],
   { official = [], events = new Map() }: { official?: NewsItem[]; events?: ReadonlyMap<string, string> } = {},
-): NewsItem[] {
+): FreshNews {
   const fresh = (i: { published: string; ends?: string }) => {
     const age = now - Date.parse(i.published);
     // A few minutes ahead is clock skew; much further is a bad date.
     return age <= MAX_AGE_MS && age >= -3_600_000 && !(i.ends && Date.parse(i.ends) <= now);
   };
-  const newest = (a: NewsItem, b: NewsItem) => b.published.localeCompare(a.published);
   const government: NewsItem[] = official.filter(fresh);
   const outlets: NewsItem[] = [];
   for (const { source, items } of bySource) {
@@ -284,7 +311,7 @@ export function mergeNews(
       const title = withoutPublisher(it.title, it.publisher);
       // NOAA's site has put its own trial pages in the feed.
       if (/^test\b/i.test(title)) continue;
-      const text = `${title} ${it.summary ?? ""}`;
+      const text = `${title} ${it.summary ?? ""} ${it.tags ?? ""}`;
       if (source.weatherOnly && !isWeather(text)) continue;
       const topics = topicsOf(text);
       if (source.topic && !topics.includes(source.topic)) topics.unshift(source.topic);
@@ -304,14 +331,20 @@ export function mergeNews(
       });
     }
   }
+  return { ours: own.filter(fresh).sort(newest), government: government.sort(newest), outlets: outlets.sort(newest) };
+}
 
-  const ours = own.filter(fresh).sort(newest);
+/**
+ * The list: one item per story, and places for each kind. What can be read here comes first when two cover the same
+ * news: Storm Central's own stories, then the official ones. A story without a place keeps its page (newsFeed's `id`).
+ */
+export function newsList({ ours, government, outlets }: FreshNews): NewsItem[] {
   const different = (kept: readonly NewsItem[], i: NewsItem) => !kept.some((k) => k.url === i.url || sameStory(k.title, i.title));
   const add = (kept: NewsItem[], item: NewsItem) => (different(kept, item) && different(ours, item) ? [...kept, item] : kept);
-  const governmentKept = government.sort(newest).reduce(add, [] as NewsItem[]);
+  const governmentKept = government.reduce(add, [] as NewsItem[]);
   const readable = ours.length + governmentKept.length;
   // News of what happened gets an outlet's places first, then the newest of the rest.
-  const elsewhere = outlets
+  const elsewhere = [...outlets]
     .sort((a, b) => Number(happened(b.title)) - Number(happened(a.title)) || newest(a, b))
     .reduce((kept, item) => (different(governmentKept, item) ? add(kept, item) : kept), [] as NewsItem[])
     .slice(0, Math.max(OUTLET_PLACES, ENOUGH_TO_READ - readable));
@@ -321,35 +354,50 @@ export function mergeNews(
   return [...list, ...ours.slice(0, MAX_ITEMS - list.length)].sort(newest);
 }
 
-/** GET /api/news: the newest weather stories. */
-export const newsFeed: Feed<NewsResponse> = {
-  path: "/api/news",
-  maxAge: 600,
-  load: () =>
-    cached("news", 10 * 60_000, async () => {
-      // Most news feeds send no CORS headers (noCors: the phone's native HTTP in the Android app).
-      const feed = async (url: string) => {
-        const xml = await upstreamText(url, { timeoutMs: 10_000, noCors: true });
-        if (!isFeed(xml)) throw new Error("Not a feed");
-        return xml;
-      };
-      const [results, spc, stories] = await Promise.all([
-        Promise.allSettled(NEWS_SOURCES.map((s) => feed(s.url))),
-        feed(SPC_FEED.url).catch(() => null),
-        upstreamJson<unknown>(OWN_STORIES_URL, { timeoutMs: 10_000 }).catch(() => null),
-      ]);
-      const read = results.flatMap((r, i) => (r.status === "fulfilled" ? [{ source: NEWS_SOURCES[i]!, items: parseNewsFeed(r.value, NEWS_SOURCES[i]!.url) }] : []));
-      const own = ownStoryItems(stories);
-      if (!read.length && !own.length) throw new Error("No news feed could be read");
-      const outlook = spc ? spcOutlook(spc) : null;
-      return {
-        items: mergeNews(read, Date.now(), own, { official: [...officeStoryItems(stories), ...(outlook ? [outlook] : [])], events: namedEvents(stories) }),
+/** The list from what the feeds sent (freshNews, newsList). */
+export const mergeNews = (...from: Parameters<typeof freshNews>): NewsItem[] => newsList(freshNews(...from));
+
+/** Everything the feeds have, and the list made of it. */
+const readNews = () =>
+  cached("news", 10 * 60_000, async (): Promise<{ list: NewsResponse; all: FreshNews }> => {
+    // Most news feeds send no CORS headers (noCors: the phone's native HTTP in the Android app).
+    const feed = async (url: string) => {
+      const xml = await upstreamText(url, { timeoutMs: 10_000, noCors: true });
+      if (!isFeed(xml)) throw new Error("Not a feed");
+      return xml;
+    };
+    const [results, spc, stories] = await Promise.all([
+      Promise.allSettled(NEWS_SOURCES.map((s) => feed(s.url))),
+      feed(SPC_FEED.url).catch(() => null),
+      upstreamJson<unknown>(OWN_STORIES_URL, { timeoutMs: 10_000 }).catch(() => null),
+    ]);
+    const read = results.flatMap((r, i) => (r.status === "fulfilled" ? [{ source: NEWS_SOURCES[i]!, items: parseNewsFeed(r.value, NEWS_SOURCES[i]!.url) }] : []));
+    const own = ownStoryItems(stories);
+    if (!read.length && !own.length) throw new Error("No news feed could be read");
+    const outlook = spc ? spcOutlook(spc) : null;
+    const all = freshNews(read, Date.now(), own, { official: [...officeStoryItems(stories), ...(outlook ? [outlook] : [])], events: namedEvents(stories) });
+    return {
+      all,
+      list: {
+        items: newsList(all),
         unavailable: [
           ...NEWS_SOURCES.filter((_, i) => results[i]!.status === "rejected").map((s) => s.name),
           ...(spc ? [] : [SPC_FEED.name]),
           ...(stories ? [] : ["Storm Central stories"]),
         ],
         updated: new Date().toISOString(),
-      };
-    }),
+      },
+    };
+  });
+
+/** GET /api/news: the newest weather stories, or with ?id= one story, which needn't be in the list. */
+export const newsFeed: Feed<NewsResponse | NewsStoryResponse> = {
+  path: "/api/news",
+  maxAge: 600,
+  load: async (params) => {
+    const { list, all } = await readNews();
+    const id = params.get("id");
+    if (id == null) return list;
+    return { item: [...all.ours, ...all.government, ...all.outlets].find((i) => i.id === id) ?? null };
+  },
 };

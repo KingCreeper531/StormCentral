@@ -48,6 +48,9 @@ const AGENCY =
   /^(the )?(NOAA|NWS|NASA|USGS|FEMA|USDA|NIFC|National Oceanic and Atmospheric Administration|National Weather Service|National Hurricane Center|Storm Prediction Center|Weather Prediction Center|Climate Prediction Center|National Ocean Service|(U\.?S\.? )(Geological Survey|Forest Service|Coast Guard|Army|Navy|Air Force|Department of [A-Z]\w+)|National Park Service|Bureau of Land Management|National Interagency Fire Center)(?=$|[\s'’-])/i;
 /** Universities and people work with the agencies and are credited under their names ("NOAA Cooperative Institute", "NOAA Sea Grant"). */
 const NOT_ITS_OWN = /\b(universit\w*|college|cooperative|institute|sea grant|grantees?|partners?|volunteers?|contractors?|funded|getty|photo|image|copyright)\b|©/i;
+/** The agencies' offices and missions that are known by one word. Any other word after an agency is somebody else's name ("NOAA CIRA" is a university's). */
+const ONE_WORD =
+  /^(Fisheries|Satellites|Research|NESDIS|NWS|OAR|OMAO|NOS|NMFS|NCEI|NHC|SPC|WPC|CPC|OPC|AOML|PMEL|GFDL|NSSL|GLERL|Goddard|Ames|Langley|Landsat|MODIS|Aqua|Terra|HVO|AVO|CVO)$/;
 /** What an office's longer name ends with ("Monterey Bay National Marine Sanctuary"), which a person's doesn't. */
 const OFFICE = /\b(services?|centers?|sanctuary|office|fisheries|laborator(y|ies)|lab|survey|program|division|administration|satellites?|research|exploration|nesdis|nws|corps|landsat|earth observatory|forest)$/i;
 
@@ -66,7 +69,7 @@ export function governmentCredit(credit: string | null | undefined): boolean {
     parts.every((p) => {
       if (!AGENCY.test(p)) return false;
       const rest = p.replace(AGENCY, "").replace(/^['’]s\b/, "").trim();
-      return !NOT_ITS_OWN.test(rest) && (!/\s/.test(rest) || OFFICE.test(rest));
+      return !rest || (/\s/.test(rest) ? !NOT_ITS_OWN.test(rest) && OFFICE.test(rest) : ONE_WORD.test(rest));
     })
   );
 }
