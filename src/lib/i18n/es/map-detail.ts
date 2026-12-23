@@ -66,4 +66,11 @@ export const MAP_DETAIL: Record<string, string> = {
   "Flood zones didn't load. Trying again.": "Las zonas inundables no se cargaron. Se reintentará.",
   "Some flood zones didn't load. Trying again.": "Algunas zonas inundables no se cargaron. Se reintentará.",
   "Flood zones": "Zonas inundables",
+
+  // lib/flood-zones/clip-note.ts
+  "Stripes: high flood risk on FEMA's map, not today's flood": "Rayas: riesgo alto de inundación en el mapa de FEMA, no la inundación de hoy",
+  "Dashes: reduced risk behind a levee": "Guiones: riesgo reducido detrás de un dique",
+  "Dots: FEMA has not worked out the risk": "Puntos: FEMA no ha calculado el riesgo",
+  "Crosses: FEMA has no digital map": "Cruces: FEMA no tiene mapa digital",
+  "Some flood zones didn't load.": "Algunas zonas inundables no se cargaron.",
 };
