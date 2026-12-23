@@ -178,8 +178,8 @@ function Picture() {
       <div
         className={cn("absolute inset-0", framed && "grid place-items-center bg-black")}
         onPointerDownCapture={() => alone && setUsed(true)}
-        // A tap on the picture brings the buttons back.
-        onClick={(e) => e.target instanceof Element && !e.target.closest("button, [role=region], [role=toolbar], [role=dialog], [role=alertdialog]") && useDeskUi.setState({ buttons: true })}
+        // A tap on the picture brings the buttons back. The map's canvas calls itself a region too.
+        onClick={(e) => e.target instanceof Element && !e.target.closest("button, [role=region]:not(canvas), [role=toolbar], [role=dialog], [role=alertdialog]") && useDeskUi.setState({ buttons: true })}
         onDoubleClick={linked ? toggleFull : undefined}
       >
         <Idle on={linked} />
