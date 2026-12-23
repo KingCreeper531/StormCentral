@@ -288,7 +288,7 @@ function OptionRow({ label, hint, on, onChange, waiting, blocked, also, children
           ))}
         </div>
       </div>
-      <div className="flex shrink-0 items-center gap-2">
+      <div className="ml-auto flex shrink-0 items-center gap-2">
         {children}
         <Toggle hideLabel label={label} checked={on} onChange={onChange} waiting={waiting} blocked={blocked} noteId={id} />
       </div>
