@@ -1,11 +1,13 @@
 /**
  * The National Weather Service's own picture stories: every local office writes a few a day, a map with a short text,
  * free to use. Each run takes them from the offices with the most serious warnings out, one per office, and keeps
- * them until their forecast is over. They are shown whole and unchanged, as the office's words.
+ * them until their forecast is over. They are shown whole and unchanged, as the office's words. A picture is shown
+ * only when a look at it (look.ts) finds nothing in it that isn't the government's own.
  */
 import type { StoredPicture } from "../src/lib/feeds/news-pictures";
 import { plainText } from "../src/lib/feeds/news-parse";
 import { STATE_NAMES } from "../shorts/narration";
+import type { Look } from "./look";
 import { fetchPicture, fileName, saveDrawn, type Get, type Save } from "./pictures";
 import type { Studio } from "./studio";
 
@@ -21,7 +23,8 @@ export interface OfficeStory {
   published: string;
   ends: string;
   url: string;
-  picture: StoredPicture;
+  /** Null when it can't be shown, or not for certain. */
+  picture: StoredPicture | null;
 }
 
 /** What the API has for each. */
@@ -68,11 +71,13 @@ export function busiestOffices(alerts: readonly Alert[]): string[] {
 /** Titles that say nothing away from the office's own page. */
 const BARE = /^((mon|tues|wednes|thurs|fri|satur|sun)day|today|tonight|tomorrow|this (week|weekend)|weather story|headlines?|graphic|overview|[\w-]+ forecast|[\w-]+ outlook|(daily )?(decision support )?briefing|(daily |forecast |weather )*summary)\W*$/i;
 /** Advice, the sea, records and calls for volunteers: useful there, but no news of the day. */
-const NOT_NEWS = /\b(marine|boat\w*|small craft|rip currents?|beach\w*|tides?|surf|safety|tips|prepare\w*|guide|travel(er|ing)\b.*\?|climate|cocorahs|volunteers?|spotter|outreach|how to|did you know)\b/i;
-/** Pictures with photos in them, which don't say whose they are, and posters of advice. */
+const NOT_NEWS = /\b(marine|boat\w*|small craft|rip currents?|beach\w*|tides?|surf|safety|tips|prepare\w*|guide|travel(er|ing)\b.*\?|climate|cocorahs|volunteers?|spotter|outreach|how to|did you know|know the difference)\b/i;
+/** Pictures that say themselves that they hold a photo, and posters of advice. Most don't say it: look.ts finds those. */
 const PHOTO = /\b(photo\w*|famil(y|ies)|person|man|woman|child(ren)?|dogs?|cats?|pets?|pipes|stock)\b/i;
 const NEWS = /\b(tornado\w*|severe|storms?|blizzard|snow\w*|ice|icy|freez\w+|sleet|flood\w*|rain\w*|wind\w*|hurricane|tropical|heat|hot|cold|chills?|fire|smoke|fog|warnings?|watch|advisory)\b/i;
 const MIN_WORDS = 18;
+/** Enough to be read without the picture. */
+const MIN_ALONE = 40;
 
 const HOUR = 3_600_000;
 /** Older than this, or over sooner than this: not worth a place. */
@@ -104,8 +109,8 @@ export function officeParagraphs(description: string): string[] {
 
 const words = (s: string) => s.split(/\s+/).filter(Boolean).length;
 
-/** The office's best story for the news, or null: fresh, about weather on land, and with something to say. */
-export function pickStory(stories: readonly RawStory[], now: number): RawStory | null {
+/** The office's stories that are news, the best first: fresh, about weather on land, and with something to say. */
+export function rankStories(stories: readonly RawStory[], now: number): RawStory[] {
   const good = stories.filter((s) => {
     const [updated, ends] = [Date.parse(s.updateTime ?? ""), Date.parse(s.endTime ?? "")];
     if (!s.title?.trim() || !s.description || !s.download?.startsWith(`${NWS}/offices/`)) return false;
@@ -115,58 +120,96 @@ export function pickStory(stories: readonly RawStory[], now: number): RawStory |
     return words(officeParagraphs(s.description).join(" ")) >= MIN_WORDS;
   });
   const rank = (s: RawStory) => (s.priority ? 0 : 10) + (NEWS.test(s.title!) ? 0 : 5) + (s.order ?? 9);
-  return good.sort((a, b) => rank(a) - rank(b))[0] ?? null;
+  return good.sort((a, b) => rank(a) - rank(b));
 }
 
-/** How many offices to ask, how many new stories to take, and how many to keep in all. */
+/** How many offices to ask, how many of an office's stories to look at, how many new ones to take, and how many to keep in all. */
 const ASK = 16;
+const TRIES = 2;
 const TAKE = 8;
 export const KEEP = 14;
 
 /** San Juan writes in English and Spanish at once, which reads as neither. */
 const LEFT_OUT = ["SJU"];
 
-/** This run's stories from the busiest offices, with their pictures made and saved. An office that fails is left out. */
-export async function officeStories(get: Get, studio: Studio, save: Save, now = Date.now(), log: (line: string) => void = console.warn): Promise<OfficeStory[]> {
+export interface OfficeTools {
+  get: Get;
+  studio: Studio;
+  look: Look;
+  save: Save;
+  /** Says when the time is up. */
+  stop?: AbortSignal;
+}
+
+/**
+ * This run's stories from the busiest offices, added to `out` one by one, with their pictures made and saved. An
+ * office that fails is left out. A picture that can't be shown makes room for the office's next story; without one
+ * the text goes out alone, if it says enough.
+ */
+export async function officeStories({ get, studio, look, save, stop }: OfficeTools, now = Date.now(), log: (line: string) => void = console.warn, out: OfficeStory[] = []): Promise<OfficeStory[]> {
   const json = async <T>(url: string) => {
     const res = await get(url);
     if (!res.ok) throw new Error(`${new URL(url).host} ${res.status}`);
     return (await res.json()) as T;
   };
+  const pictureOf = async (story: RawStory, file: string, office: string): Promise<{ width: number; height: number } | null> => {
+    let problem: string | null;
+    try {
+      const original = await fetchPicture(get, story.download!);
+      if (!original) return null;
+      const drawn = await studio.draw(original);
+      problem = await look(drawn.files.large);
+      if (!problem) return saveDrawn(file, drawn, save);
+    } catch (err) {
+      problem = err instanceof Error ? err.message : String(err);
+    }
+    log(`No picture for ${office}'s "${story.title}": ${problem}`);
+    return null;
+  };
+
   const alerts = await json<{ features?: Alert[] }>(`${NWS}/alerts/active?status=actual&message_type=alert`);
   const offices = busiestOffices(alerts.features ?? []).filter((o) => !LEFT_OUT.includes(o)).slice(0, ASK);
-  const out: OfficeStory[] = [];
   for (const office of offices) {
-    if (out.length >= TAKE) break;
+    if (out.length >= TAKE || stop?.aborted) break;
     try {
-      const story = pickStory((await json<{ stories?: RawStory[] }>(`${NWS}/offices/${office}/weatherstories`)).stories ?? [], now);
-      if (!story) continue;
+      const ranked = rankStories((await json<{ stories?: RawStory[] }>(`${NWS}/offices/${office}/weatherstories`)).stories ?? [], now).slice(0, TRIES);
+      if (!ranked.length) continue;
       const place = (await json<{ name?: string }>(`${NWS}/offices/${office}`)).name?.replace(/^NWS\s+/, "").trim() || office;
-      const original = await fetchPicture(get, story.download!);
-      if (!original) continue;
-      const file = fileName(`nws-${office.toLowerCase()}`, `${story.download} ${story.updateTime}`);
-      const title = story.title!.replace(/\s+/g, " ").trim();
       const url = `https://www.weather.gov/${office.toLowerCase()}`;
-      const alt = plainText(story.altText ?? "").trim();
-      out.push({
-        id: file,
-        office,
-        publisher: `NWS ${place}`,
-        // Many are just "Flood Watch": with the place it is a headline, and two offices' aren't taken for one story.
-        title: `${place}: ${title}`,
-        paragraphs: officeParagraphs(story.description!),
-        published: new Date(story.updateTime!).toISOString(),
-        ends: new Date(Math.min(Date.parse(story.endTime!), Date.parse(story.updateTime!) + MAX_LIFE)).toISOString(),
-        url,
-        picture: {
-          file,
-          ...saveDrawn(file, await studio.draw(original), save),
-          alt: (alt || `Picture from the National Weather Service in ${place}: ${title}`).slice(0, 1900),
-          caption: null,
-          credit: `National Weather Service, ${place}`,
-          creditUrl: url,
-        },
-      });
+      let alone: OfficeStory | null = null;
+      let complete: OfficeStory | null = null;
+      for (const story of ranked) {
+        const file = fileName(`nws-${office.toLowerCase()}`, `${story.download} ${story.updateTime}`);
+        const title = story.title!.replace(/\s+/g, " ").trim();
+        const alt = plainText(story.altText ?? "").trim();
+        const size = await pictureOf(story, file, office);
+        const made: OfficeStory = {
+          id: file,
+          office,
+          publisher: `NWS ${place}`,
+          // Many are just "Flood Watch": with the place it is a headline, and two offices' aren't taken for one story.
+          title: `${place}: ${title}`,
+          paragraphs: officeParagraphs(story.description!),
+          published: new Date(story.updateTime!).toISOString(),
+          ends: new Date(Math.min(Date.parse(story.endTime!), Date.parse(story.updateTime!) + MAX_LIFE)).toISOString(),
+          url,
+          picture: size && {
+            file,
+            ...size,
+            alt: (alt || `Picture from the National Weather Service in ${place}: ${title}`).slice(0, 1900),
+            caption: null,
+            credit: `National Weather Service, ${place}`,
+            creditUrl: url,
+          },
+        };
+        if (size) {
+          complete = made;
+          break;
+        }
+        if (words(made.paragraphs.join(" ")) >= MIN_ALONE) alone ??= made;
+      }
+      const best = complete ?? alone;
+      if (best) out.push(best);
     } catch (err) {
       log(`No story from the Weather Service's ${office}: ${err instanceof Error ? err.message : err}`);
     }

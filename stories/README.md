@@ -11,10 +11,12 @@ fit it. The National Weather Service's own picture stories go out with them.
 | `collect.ts` | Gathers the briefing: SPC outlooks (days 1-3), the last 24 hours of storm and snow reports, active NWS land alerts by type and state, NHC storms, the largest wildfires, and WPC's national forecast discussion and storm summary. A source that fails is listed and the rest still go in. |
 | `write.ts` | Claude Haiku (`claude-haiku-5-5`) writes 1 to 4 stories from the briefing as structured JSON: only the briefing's facts, attributed to the agencies, most important first. |
 | `check.ts` | The fact check: a story with any number that isn't in the briefing is thrown away. |
-| `pictures.ts` | Finds each story's maps: the outlook for the day it is about (severe storms, flash floods, winter storms, the tropics) or the national warnings map, and a radar map for the bigger storms. None when a map would show nothing about the story. |
+| `illustrate.ts` | Gives the stories their maps and adds the offices' stories, in 6 minutes at most. When the time is up every request ends, and what isn't done is left out. |
+| `pictures.ts` | Finds each story's maps: the outlook for the day it is about (severe storms, flash floods, winter storms, the tropics) or the national warnings map, and a radar map for the bigger storms. The day comes from the weekdays the story names and the risk level it gives. None when a map would show nothing in the story's states, and no forecast map for a story about what already happened. |
 | `places.ts`, `winter-map.ts` | The states a story names, and our own map of the winter storm severity index (its maps can only be had as shapes). |
 | `studio.ts` | Draws the pictures in headless Chrome and saves each as WebP, 1200, 800 and 240 pixels wide. |
 | `offices.ts` | Takes the picture stories of the Weather Service offices with the most serious warnings out, and keeps them until their forecast is over. |
+| `look.ts` | Has Claude Haiku look at each office's picture before it goes out. One with a photograph or anyone else's name in it, or one it can't be sure about, is never kept or shown: some offices put in photos that aren't theirs. The office's text goes out without it when it says enough, or its next story takes the place. |
 | `publish.ts` | Adds the new stories to the published file: a week's worth, newest first, skipping a story like one from the last 18 hours. |
 | `main.ts` | Runs it all; also writes a readable Markdown copy of the run (the workflow's summary). |
 

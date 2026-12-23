@@ -38,7 +38,11 @@ export function eventsOf(story: Pick<Story, "headline" | "dek">, b: Pick<Briefin
   // "Hurricane Ida" and "Tropical Storm Ida" are both Ida.
   const storms = (b.tropical ?? []).map((t) => `storm:${t.name.replace(/^.*\b(hurricane|typhoon|cyclone|storm|depression)\s+/i, "")}`);
   const fires = (b.wildfires ?? []).filter((f) => f.state in STATE_NAMES).map((f) => `fire:${f.name}:${STATE_NAMES[f.state]}`);
-  return [...storms.filter((e) => namesEvent(text, e)), ...fires.filter((e) => text.toLowerCase().includes(e.split(":")[1]!.toLowerCase()))];
+  const says = (words: string | undefined) => !!words && text.toLowerCase().includes(words.toLowerCase());
+  const nameOf = (e: string) => e.split(":")[1]!;
+  // Two fires may share a name: then it's the one whose state the story says.
+  const only = (e: string) => fires.filter((f) => nameOf(f) === nameOf(e)).length === 1 || says(e.split(":")[2]);
+  return [...storms.filter((e) => namesEvent(text, e)), ...fires.filter((e) => says(nameOf(e)) && only(e))];
 }
 
 export function mergeStories(before: Partial<StoriesFile>, fresh: PublishedStory[], offices: OfficeStory[] = [], now = Date.now()): StoriesFile {
@@ -52,4 +56,4 @@ export function mergeStories(before: Partial<StoriesFile>, fresh: PublishedStory
 
 /** The picture files the published stories use. Every other one can go. */
 export const picturesUsed = (file: StoriesFile): Set<string> =>
-  new Set([...file.stories.flatMap((s) => s.pictures ?? []), ...(file.offices ?? []).map((o) => o.picture)].flatMap((p) => ["large", "medium", "small"].map((size) => `${p.file}-${size}.webp`)));
+  new Set([...file.stories.flatMap((s) => s.pictures ?? []), ...(file.offices ?? []).flatMap((o) => o.picture ?? [])].flatMap((p) => ["large", "medium", "small"].map((size) => `${p.file}-${size}.webp`)));

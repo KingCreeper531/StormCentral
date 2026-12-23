@@ -57,6 +57,10 @@ describe("publishing", async () => {
     expect(eventsOf({ headline: "Hurricane Ida nears Louisiana", dek: "" }, b)).toEqual(["storm:Ida"]);
     expect(eventsOf({ headline: "Aspen Acres Fire is 96% contained", dek: "" }, b)).toEqual(["fire:Aspen Acres Fire:Colorado"]);
     expect(eventsOf({ headline: "Snow in Maine", dek: "" }, b)).toEqual([]);
+    // Two fires with one name are told apart by the state, or not at all.
+    const twins = { tropical: [], wildfires: ["TX", "OR"].map((state) => ({ name: "Cedar Creek Fire", state, acres: 1, percentContained: 1 })) };
+    expect(eventsOf({ headline: "Cedar Creek Fire grows in Oregon", dek: "" }, twins)).toEqual(["fire:Cedar Creek Fire:Oregon"]);
+    expect(eventsOf({ headline: "Cedar Creek Fire grows", dek: "" }, twins)).toEqual([]);
   });
 
   it("knows which picture files are still in use", async () => {
