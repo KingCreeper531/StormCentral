@@ -42,9 +42,11 @@ export function ChaserPanel() {
         ? t("Not sharing: location permission is off. Allow it for Storm Central to share your position.")
         : status === "vague"
           ? t("Not sharing: your position is too vague. It needs GPS, or a clearer view of the sky.")
-          : status === "error"
-            ? t("Not sharing: couldn't send your position. Trying again.")
-            : t("Not sharing yet: waiting for a GPS fix.");
+          : status === "soon"
+            ? t("Your position goes out again in a few seconds.")
+            : status === "error"
+              ? t("Not sharing: couldn't send your position. Trying again.")
+              : t("Not sharing yet: waiting for a GPS fix.");
 
   return (
     <Section title={t("Storm chasing")}>

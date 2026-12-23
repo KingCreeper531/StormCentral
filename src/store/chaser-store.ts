@@ -6,7 +6,7 @@ import { DEFAULT_SHARE_HOURS, SHARE_HOURS, type ShareHours } from "@/lib/chasers
 import { followOtherTabs, sharedStorage } from "./shared-storage";
 
 /** What the sharing beacon (components/community/chaser-beacon) is doing, for Settings to show. */
-export type BeaconStatus = "off" | "locating" | "live" | "denied" | "vague" | "error";
+export type BeaconStatus = "off" | "locating" | "live" | "denied" | "vague" | "soon" | "error";
 
 /**
  * Sharing my live position as a storm chaser. Off by default and local to

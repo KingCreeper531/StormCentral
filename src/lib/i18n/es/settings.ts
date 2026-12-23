@@ -278,6 +278,7 @@ export const SETTINGS: Record<string, string> = {
     "No se comparte: tu posición es demasiado imprecisa. Hace falta GPS o una vista más despejada del cielo.",
   "Not sharing: couldn't send your position. Trying again.": "No se comparte: no se pudo enviar tu posición. Se intenta de nuevo.",
   "Not sharing yet: waiting for a GPS fix.": "Aún no se comparte: esperando la señal GPS.",
+  "Your position goes out again in a few seconds.": "Tu posición se vuelve a enviar en unos segundos.",
   "Shown while you share your location.": "Se muestra mientras compartes tu ubicación.",
   "Removed the settings kept on your account. A device that still syncs will put them back: turn sync off there too.":
     "Se quitaron los ajustes guardados en tu cuenta. Un dispositivo que siga sincronizando los volverá a guardar: desactiva la sincronización allí también.",

@@ -295,5 +295,5 @@ export const COMMUNITY: Record<string, string> = {
   "Too many tries from this connection. Try again in {n} min.": "Demasiados intentos desde esta conexión. Inténtalo de nuevo en {n} min.",
   "Suspended accounts": "Cuentas suspendidas",
   "Their reports and comments are hidden while suspended.": "Sus reportes y comentarios están ocultos mientras dure la suspensión.",
-  "Lift the suspension of {name}": "Levantar la suspensión de {name}",
+  "Lift suspension: {name}": "Levantar suspensión: {name}",
 };

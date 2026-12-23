@@ -115,8 +115,9 @@ export function ChaserBeacon() {
         const http = err instanceof HttpError ? err : null;
         // Signed out somewhere else: stop.
         if (http?.status === 401) return store().setSharing(null);
-        // Too soon after the last one isn't a fault; it only has to wait.
+        // Too soon after the last one (switched off and on again, or reloaded) isn't a fault; it only has to wait.
         if (http?.status !== 429) store().setStatus("error");
+        else if (!sent) store().setStatus("soon");
         // Standing still there may be no next fix, so the last one is tried again.
         clearTimeout(again);
         again = setTimeout(retry, retryMs(http?.retryAfterSec));

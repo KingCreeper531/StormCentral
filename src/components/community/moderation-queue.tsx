@@ -186,7 +186,7 @@ export function SuspendedAccounts() {
             </div>
             <Button
               size="sm"
-              aria-label={t("Lift the suspension of {name}", { name: a.displayName })}
+              aria-label={t("Lift suspension: {name}", { name: a.displayName })}
               disabled={lift.isPending}
               onClick={() => lift.mutate({ action: "unsuspend", username: a.username })}
             >
