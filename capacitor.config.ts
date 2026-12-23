@@ -65,7 +65,8 @@ const config: CapacitorConfig = {
     },
     LocalNotifications: {
       smallIcon: "ic_stat_stormcentral",
-      iconColor: "#5b9cf6",
+      // The icon's blue, behind the white bolt.
+      iconColor: "#2a62d8",
     },
   },
 };

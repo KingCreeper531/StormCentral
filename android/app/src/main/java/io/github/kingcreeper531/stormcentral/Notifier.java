@@ -31,7 +31,7 @@ final class Notifier {
     static final String STORMS = "sc_storms";
     static final String ACTIVITY = "sc_activity";
 
-    private static final int ACCENT = 0xFF5B9CF6;
+    private static final int ICON_BLUE = 0xFF2A62D8;
     /** Warnings that flash the Glyph lights faster and longer. */
     private static final java.util.regex.Pattern LIFE_THREATENING = java.util.regex.Pattern.compile(
             "tornado|extreme wind|emergency|particularly dangerous|hurricane warning", java.util.regex.Pattern.CASE_INSENSITIVE);
@@ -92,7 +92,7 @@ final class Notifier {
         if (WARNINGS.equals(channel)) GlyphLights.warningPosted(context, title != null && LIFE_THREATENING.matcher(title).find());
         NotificationCompat.Builder b = new NotificationCompat.Builder(context, channel)
                 .setSmallIcon(R.drawable.ic_stat_stormcentral)
-                .setColor(ACCENT)
+                .setColor(ICON_BLUE)
                 .setContentTitle(title)
                 .setContentText(body)
                 .setStyle(new NotificationCompat.BigTextStyle().bigText(body))

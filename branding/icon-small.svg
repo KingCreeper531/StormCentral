@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-512 -512 1024 1024">
+  <!-- Storm Central, small sizes: the same two sheets, opening, one step and bolt, without shadows. The bolt's outline blunts its tips. -->
+  <defs>
+    <linearGradient id="upper" gradientUnits="userSpaceOnUse" x1="-385" y1="-585" x2="385" y2="585"><stop stop-color="#3b78ec"/><stop offset="1" stop-color="#1f53c6"/></linearGradient>
+    <linearGradient id="lower" gradientUnits="userSpaceOnUse" x1="-385" y1="-585" x2="385" y2="585"><stop stop-color="#285ece"/><stop offset="1" stop-color="#1e50b5"/></linearGradient>
+  </defs>
+  <rect x="-512" y="-512" width="1024" height="1024" fill="url(#lower)"/>
+  <path fill="url(#upper)" d="M-865 -213C-817 -33 -727 105 -627 200C-527 294 -418 347 -318 368A348 348 0 0 0 -196.1 294.9A420 420 0 1 1 318 -368C418 -347 527 -294 627 -200C727 -105 817 33 865 213V-900H-900Z"/>
+  <path fill="#133072" d="M318 -368A420 420 0 1 0 -196.1 294.9A348 348 0 0 1 -318 368A420 420 0 1 0 196.1 -294.9A348 348 0 0 1 318 -368Z"/>
+  <path fill="#07122e" d="M189.3 -364.1A346.2 346.2 0 0 0 -142.8 241.6L-189.3 364.1A346.2 346.2 0 0 0 142.8 -241.6Z"/>
+  <path fill="#ffdd3d" stroke="#ffdd3d" stroke-width="28" stroke-linejoin="bevel" d="M318 -368A534 534 0 0 0 -252 50H-48A446 446 0 0 1 -318 368A534 534 0 0 0 252 -50H48A446 446 0 0 1 318 -368Z"/>
+</svg>

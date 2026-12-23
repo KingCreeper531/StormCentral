@@ -13,7 +13,7 @@ export const LayerControls = memo(function LayerControls({ data: d, onAir = fals
   const t = useT();
   return (
     <>
-      <RadarControls settings={d.radar} onChange={d.setRadar} site={d.product.site} available={d.product.available} location={d.loc} archived={d.archived} />
+      <RadarControls settings={d.radar} onChange={d.setRadar} site={d.product.site} available={d.product.available} location={d.loc} archived={d.archived} onAir={onAir} />
       <section className="mt-5 space-y-4 border-t border-line pt-4">
         <h3 className="text-[13px] font-semibold text-ink">{t("Map style")}</h3>
         <MapStyleControls zoom={d.zoom} onAir={onAir} />

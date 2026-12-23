@@ -1,7 +1,7 @@
 import type { Map as MlMap } from "maplibre-gl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { crossfadeFor, frameDelayMs } from "../radar/playback";
-import { copySettled } from "./held-map";
+import { copySettled, holdMap } from "./held-map";
 
 /** A map whose radar fades from scan to scan, and that only draws when something changes. */
 function radarMap() {
@@ -72,6 +72,62 @@ describe("the map of a picture that's held", () => {
     m.next();
     let copies = 0;
     copySettled(m.map, () => (copies += 1), { moved: true });
+    vi.advanceTimersByTime(1000);
+    expect(copies).toBe(1);
+    m.end();
+  });
+  it("isn't copied again when the loop comes round to the held scan", () => {
+    const m = radarMap();
+    vi.advanceTimersByTime(2000);
+    let copies = 0;
+    const loopAt = holdMap(m.map, () => (copies += 1));
+    let stop = loopAt(false);
+    const loop = (moved: boolean, ms: number) => {
+      stop?.();
+      stop = loopAt(moved);
+      m.next();
+      vi.advanceTimersByTime(ms);
+    };
+    vi.advanceTimersByTime(600);
+    const held = copies;
+    expect(held).toBeGreaterThan(0);
+    // Two rounds, the next scene being made ready on the map underneath.
+    for (const moved of [true, false, true, false]) loop(moved, 2000);
+    expect(copies).toBe(held);
+    stop?.();
+    m.end();
+  });
+  it("keeps what there was when the loop moved on in the middle of the fade", () => {
+    const m = radarMap();
+    vi.advanceTimersByTime(2000);
+    m.next();
+    let copied = "";
+    const loopAt = holdMap(m.map, () => (copied = m.shows()));
+    const stop = loopAt(false);
+    vi.advanceTimersByTime(100);
+    stop?.();
+    expect(copied).not.toBe("");
+    const kept = copied;
+    for (const moved of [true, false]) {
+      const stop = loopAt(moved);
+      m.next();
+      vi.advanceTimersByTime(2000);
+      stop?.();
+    }
+    expect(copied).toBe(kept);
+    m.end();
+  });
+  it("is still copied when the loop moved on before the map drew at all", () => {
+    const m = radarMap();
+    vi.advanceTimersByTime(2000);
+    let copies = 0;
+    const loopAt = holdMap(m.map, () => (copies += 1));
+    // React starts an effect twice while developing: nothing was copied by the first.
+    loopAt(false)?.();
+    loopAt(true);
+    vi.advanceTimersByTime(1000);
+    expect(copies).toBe(1);
+    loopAt(false);
     vi.advanceTimersByTime(1000);
     expect(copies).toBe(1);
     m.end();

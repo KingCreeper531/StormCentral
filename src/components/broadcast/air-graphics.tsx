@@ -16,9 +16,9 @@ export function StationLogo({ className }: { className?: string }) {
   return <img src={logo ?? APP_LOGO} alt="" className={className} />;
 }
 
-function Shape({ s, logo }: { s: AirShape; logo: string }) {
+function Shape({ s }: { s: AirShape }) {
   if (s.t === "rect") return <rect x={s.x} y={s.y} width={s.w} height={s.h} rx={s.r} fill={s.fill} opacity={s.alpha} />;
-  if (s.t === "logo") return <image href={logo} x={s.x} y={s.y} width={s.size} height={s.size} />;
+  if (s.t === "logo") return <image href={s.href ?? APP_LOGO} x={s.x} y={s.y} width={s.size} height={s.size} />;
   if (s.t === "shield")
     return <path d={SHIELD} transform={`translate(${s.x} ${s.y}) scale(${s.size / 24})`} fill="none" stroke={s.fill} strokeWidth={SHIELD_LINE} strokeLinejoin="round" strokeLinecap="round" />;
   if (s.t === "text")
@@ -40,7 +40,7 @@ function Shape({ s, logo }: { s: AirShape; logo: string }) {
 }
 
 /** The ticker that scrolls, over the rest: a layer of its own that moves without drawing anything again. Two runs after each other, so it never ends in a gap. */
-function Running({ s, layout, logo }: { s: Extract<AirShape, { t: "scroll" }>; layout: AirLayout; logo: string }) {
+function Running({ s, layout }: { s: Extract<AirShape, { t: "scroll" }>; layout: AirLayout }) {
   const runs = Math.max(2, Math.ceil(s.w / Math.max(1, s.run)) + 1);
   const pct = (n: number, of: number) => `${(n / of) * 100}%`;
   return (
@@ -49,7 +49,7 @@ function Running({ s, layout, logo }: { s: Extract<AirShape, { t: "scroll" }>; l
         <svg viewBox={`0 0 ${s.run * runs} ${s.h}`} className="block h-full w-full">
           {Array.from({ length: runs }, (_, i) => (
             <g key={i} transform={`translate(${i * s.run} 0)`}>
-              <Shapes shapes={s.shapes} logo={logo} />
+              <Shapes shapes={s.shapes} />
             </g>
           ))}
         </svg>
@@ -58,13 +58,13 @@ function Running({ s, layout, logo }: { s: Extract<AirShape, { t: "scroll" }>; l
   );
 }
 
-const Shapes = memo(function Shapes({ shapes, logo }: { shapes: readonly AirShape[]; logo: string }) {
+const Shapes = memo(function Shapes({ shapes }: { shapes: readonly AirShape[] }) {
   const out: React.ReactNode[] = [];
   for (let i = 0; i < shapes.length; ) {
     const g = shapes[i]!.g;
     let j = i;
     while (j < shapes.length && shapes[j]!.g === g) j++;
-    const part = shapes.slice(i, j).map((s, n) => <Shape key={n} s={s} logo={logo} />);
+    const part = shapes.slice(i, j).map((s, n) => <Shape key={n} s={s} />);
     // A new warning, or the ticker's next one, comes up softly.
     if (g) out.push(<g key={g} className="air-in">{part}</g>);
     else out.push(<g key={i}>{part}</g>);
@@ -78,15 +78,13 @@ const Shapes = memo(function Shapes({ shapes, logo }: { shapes: readonly AirShap
  * small as a preview wants it. What it says is in model.ts, where it stands
  * in layout.ts.
  */
-export function AirGraphics({ layout, logo, className }: { layout: AirLayout; /** Left out: the station's. */ logo?: string; className?: string }) {
-  const own = useBroadcastStore((s) => s.logo);
-  const src = logo ?? own ?? APP_LOGO;
+export function AirGraphics({ layout, className }: { layout: AirLayout; className?: string }) {
   return (
     <div className={cn("relative", className)} aria-hidden>
       <svg viewBox={`0 0 ${layout.W} ${layout.H}`} preserveAspectRatio="xMinYMin meet" className="absolute inset-0 h-full w-full">
-        <Shapes shapes={layout.shapes} logo={src} />
+        <Shapes shapes={layout.shapes} />
       </svg>
-      {layout.shapes.map((s, i) => s.t === "scroll" && <Running key={i} s={s} layout={layout} logo={src} />)}
+      {layout.shapes.map((s, i) => s.t === "scroll" && <Running key={i} s={s} layout={layout} />)}
     </div>
   );
 }
