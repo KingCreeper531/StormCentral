@@ -1,0 +1,518 @@
+# Unpacks bzip2: the pieces of a Level II radar file and the pictures of Level III.
+# The same bytes and the same errors as the plain way of doing it (kept in bzip2.test.ts), in another order:
+#   codes   a group of 50 symbols at a time, each looked up by its next 10 bits, into a small list
+#   moves   those symbols to the bytes of the sorted column (move to front, runs)
+#   links   one pass that puts each byte and the place that follows it in one number
+#   walk    follows six chains at once from marked places, so the waiting for memory overlaps
+#   expand  puts the walked parts in order and writes out the repeated bytes
+#   crc     eight bytes a step
+# Codes and moves only note that something is odd. `careful` then goes over the block symbol by symbol to say
+# what's wrong with it, in the order in which the plain way would have noticed.
+
+const GROUP = 50
+# Codes this long or shorter are looked up in one step (97 of 100 in radar files).
+const FAST = 10
+# A place where a part of the walk begins.
+const MARK: u32 = 0x80000000
+const CHAINS = 6
+const PARTS = 64
+
+# CRC[256 * k + byte]: what a byte does to the sum when `k` more bytes follow it.
+table CRC[i in 2048]: u32 = entry(i)
+fn entry(i: i32) -> u32 {
+  var c = u32(i & 255) << 24
+  for k in 0..8 * ((i >> 8) + 1) { c = if c & 0x80000000 != 0 { (c << 1) ^ 0x04c11db7 } else { c << 1 } }
+  return c
+}
+
+# The next bit to read, and how many there are.
+state at = 0
+state limit = 0
+# The block so far: bytes in the sorted column, the run that's being counted, the worth of its next symbol.
+state n = 0
+state run = 0
+state bit = 1
+# How many symbols `codes` found, and whether something was wrong.
+state got = 0
+state odd = false
+
+# The 32 bits from bit `p` on. Past the end of the file they are 0.
+fn peek(w: [u32], p: i32) -> u32 {
+  let i = p >> 5
+  let s = p & 31
+  return (w[i] << s) | ((w[i + 1] >> 1) >> (31 - s))
+}
+fn bits(w: [u32], k: i32) -> i32 {
+  if at + k > limit { fail "bzip2: unexpected end of data" }
+  let v = i32(peek(w, at) >> (32 - k))
+  at += k
+  return v
+}
+
+# The tables of one Huffman group. `fast`: symbol * 32 + length for every next 10 bits, or 0 for a longer code, the
+# end of the block, or no code at all. `lim`, `base` and `perm` are the plain way: by length, shortest first.
+fn build(lengths: [u8], eob: i32, out fast: [u16], out lim: [i32], out base: [i32], out perm: [u16]) {
+  let of = new i32[22]
+  var low = 32
+  var top = 0
+  for s in 0..lengths.length {
+    let l = lengths[s]
+    of[l] += 1
+    low = min(low, l)
+    top = max(top, l)
+  }
+  fill(lim, -1)
+  fill(fast, 0)
+  var p = 0
+  var code = 0
+  for len in low..=top {
+    let c = of[len]
+    base[len] = p - code
+    of[len] = p
+    p += c
+    code += c
+    lim[len] = code - 1
+    code = code << 1
+  }
+  lim[0] = low
+  lim[21] = top
+  for s in 0..lengths.length {
+    let len = lengths[s]
+    let place = of[len]
+    perm[place] = u16(s)
+    of[len] = place + 1
+    if len <= FAST and s != eob {
+      let c = place - base[len]
+      let from = c << (FAST - len)
+      for k in from..min(from + (1 << (FAST - len)), 1024) { fast[k] = u16(s * 32 + len) }
+    }
+  }
+}
+
+# A code that isn't in `fast`; 0 when there's no such code.
+fn slow(x: u32, lim: [i32], base: [i32], perm: [u16]) -> i32 {
+  for len in lim[0]..=lim[21] {
+    let c = i32(x >> (32 - len))
+    if c <= lim[len] { return perm[c + base[len]] * 32 + len }
+  }
+  return 0
+}
+
+# Up to 50 symbols into `syms`: one, two or three for each look at the file.
+fn codes(w: [u32], eob: i32, fast: [u16], lim: [i32], base: [i32], perm: [u16], out syms: [u16]) {
+  var p = at
+  var k = 0
+  while k < GROUP {
+    var x = peek(w, p)
+    var e: i32 = fast[i32(x >> 22)]
+    if e == 0 {
+      e = slow(x, lim, base, perm)
+      if e == 0 {
+        odd = true
+        stop
+      }
+      p += e & 31
+      syms[k] = u16(e >> 5)
+      k += 1
+      if e >> 5 == eob { stop }
+      skip
+    }
+    p += e & 31
+    syms[k] = u16(e >> 5)
+    k += 1
+    if k > GROUP - 2 { skip }
+    x = x << (e & 31)
+    e = fast[i32(x >> 22)]
+    if e == 0 { skip }
+    p += e & 31
+    syms[k] = u16(e >> 5)
+    x = x << (e & 31)
+    e = fast[i32(x >> 22)]
+    k += 1
+    if e == 0 { skip }
+    p += e & 31
+    syms[k] = u16(e >> 5)
+    k += 1
+  }
+  got = k
+  at = p
+}
+
+# Fails with what is wrong with this block's symbols.
+fn careful(w: [u32], count: i32, selectors: [u8], eob: i32, size: i32, lims: [i32], bases: [i32], perms: [u16]) {
+  var many = 0
+  var r = 0
+  var b = 1
+  for s in 0..count {
+    let g = selectors[s]
+    let lim = lims[g * 22..(g + 1) * 22]
+    let base = bases[g * 22..(g + 1) * 22]
+    let perm = perms[g * 258..(g + 1) * 258]
+    for k in 0..GROUP {
+      var len = lim[0]
+      var code = bits(w, len)
+      while code > lim[len] {
+        code = (code << 1) | bits(w, 1)
+        len += 1
+        if len > lim[21] { fail "bzip2: bad Huffman code" }
+      }
+      let sym = perm[code + base[len]]
+      if sym <= 1 {
+        r += (sym + 1) * b
+        if r > size { fail "bzip2: run too long" }
+        b = b << 1
+        skip
+      }
+      if many + r > size { fail "bzip2: block overflow" }
+      many += r
+      r = 0
+      b = 1
+      if sym == eob { return }
+      if many >= size { fail "bzip2: block overflow" }
+      many += 1
+    }
+  }
+  fail "bzip2: ran out of selectors"
+}
+
+# Symbols to bytes. True at the end of the block.
+fn moves(syms: [u16], eob: i32, size: i32, out front: [u8], out count: [i32], out last: [u8]) -> bool {
+  var m = n
+  var r = run
+  var b = bit
+  var done = false
+  for k in 0..got {
+    let s = syms[k]
+    if s <= 1 {
+      let more = (s + 1) * b
+      r += more
+      if r > size or m + more > size {
+        odd = true
+        stop
+      }
+      let v: i32 = front[0]
+      b = b << 1
+      count[v] += more
+      for j in 0..more { last[m + j] = u8(v) }
+      m += more
+      skip
+    }
+    r = 0
+    b = 1
+    if s == eob {
+      done = true
+      stop
+    }
+    if m >= size {
+      odd = true
+      stop
+    }
+    let v = tofront(front, s - 1)
+    count[v] += 1
+    last[m] = u8(v)
+    m += 1
+  }
+  n = m
+  run = r
+  bit = b
+  return done
+}
+
+# tt[j] = the place that follows in the high bits, the byte in the low eight.
+fn links(last: [u8], out count: [i32], out tt: [u32]) {
+  var sum = 0
+  for i in 0..256 {
+    let c = count[i]
+    count[i] = sum
+    sum += c
+  }
+  for i in 0..last.length {
+    let b = last[i]
+    let j = count[b]
+    count[b] = j + 1
+    tt[j] = (u32(i) << 8) | u32(b)
+  }
+}
+
+# The next part to give out, and the chains still walking.
+state turn = 0
+state busy = 0
+
+# Chain `k` came to a marked place: its part ends there, and it goes on with a part nobody has walked yet.
+# Gives back where that one starts, or `size` (a place that leads to itself) when none is left.
+fn change(k: i32, p: i32, here: i32, size: i32, origin: i32, step: i32, many: i32, out who: [i32], out from: [i32], out len: [i32], out next: [i32]) -> i32 {
+  let s = who[k]
+  if s >= 0 {
+    len[s] = here - from[s]
+    next[s] = if p == origin { many } else { p // step }
+  }
+  while turn <= many {
+    let j = turn
+    turn += 1
+    let at_ = if j == 0 { origin } else { (j - 1) * step }
+    if j > 0 and at_ == origin { skip }
+    let id = if j == 0 { many } else { j - 1 }
+    who[k] = id
+    from[id] = here
+    return at_
+  }
+  who[k] = -1
+  busy -= 1
+  return size
+}
+
+# Walks all parts, each chain into its own stretch of `buf`. Part `s` is from[s], len[s], and next[s] comes after it.
+# Part `many` starts at the origin.
+fn walk(out tt: [u32], origin: i32, step: i32, many: i32, out buf: [u8], out from: [i32], out len: [i32], out next: [i32]) {
+  let size = tt.length - 1
+  for j in 0..many { tt[j * step] = tt[j * step] | MARK }
+  tt[origin] = tt[origin] | MARK
+  tt[size] = u32(size) << 8
+  turn = 0
+  busy = CHAINS
+  let who = new i32[CHAINS]
+  fill(who, -1)
+  let b1 = size + 1
+  let b2 = 2 * b1
+  let b3 = 3 * b1
+  let b4 = 4 * b1
+  let b5 = 5 * b1
+  var p0 = origin
+  var p1 = origin
+  var p2 = origin
+  var p3 = origin
+  var p4 = origin
+  var p5 = origin
+  var i = 0
+  loop {
+    var e0 = tt[p0]
+    var e1 = tt[p1]
+    var e2 = tt[p2]
+    var e3 = tt[p3]
+    var e4 = tt[p4]
+    var e5 = tt[p5]
+    if (e0 | e1 | e2 | e3 | e4 | e5) >= MARK {
+      if e0 >= MARK {
+        p0 = change(0, p0, i, size, origin, step, many, who, from, len, next)
+        e0 = tt[p0]
+      }
+      if e1 >= MARK {
+        p1 = change(1, p1, b1 + i, size, origin, step, many, who, from, len, next)
+        e1 = tt[p1]
+      }
+      if e2 >= MARK {
+        p2 = change(2, p2, b2 + i, size, origin, step, many, who, from, len, next)
+        e2 = tt[p2]
+      }
+      if e3 >= MARK {
+        p3 = change(3, p3, b3 + i, size, origin, step, many, who, from, len, next)
+        e3 = tt[p3]
+      }
+      if e4 >= MARK {
+        p4 = change(4, p4, b4 + i, size, origin, step, many, who, from, len, next)
+        e4 = tt[p4]
+      }
+      if e5 >= MARK {
+        p5 = change(5, p5, b5 + i, size, origin, step, many, who, from, len, next)
+        e5 = tt[p5]
+      }
+      if busy == 0 { return }
+    }
+    buf[i] = u8(e0)
+    buf[b1 + i] = u8(e1)
+    buf[b2 + i] = u8(e2)
+    buf[b3 + i] = u8(e3)
+    buf[b4 + i] = u8(e4)
+    buf[b5 + i] = u8(e5)
+    p0 = i32(e0 >> 8) & 0x7fffff
+    p1 = i32(e1 >> 8) & 0x7fffff
+    p2 = i32(e2 >> 8) & 0x7fffff
+    p3 = i32(e3 >> 8) & 0x7fffff
+    p4 = i32(e4 >> 8) & 0x7fffff
+    p5 = i32(e5 >> 8) & 0x7fffff
+    i += 1
+  }
+}
+
+# The byte before, and how often it came in a row: four, and the next one says how many more follow.
+state lastb = -1
+state same = 0
+# Gives back the end of what it wrote, or -1 when `to` is full.
+fn expand(part: [u8], out to: [u8], start: i32) -> i32 {
+  var w = start
+  var last = lastb
+  var s = same
+  for i in 0..part.length {
+    let b = part[i]
+    if s == 4 {
+      if w + b > to.length { return -1 }
+      let v = u8(last)
+      fill(to[w..w + b], v)
+      w += b
+      s = 0
+      last = -1
+      skip
+    }
+    if w >= to.length { return -1 }
+    to[w] = u8(b)
+    w += 1
+    s = if b == last { s + 1 } else { 1 }
+    last = b
+  }
+  lastb = last
+  same = s
+  return w
+}
+
+fn crc(a: [u8]) -> u32 {
+  var c: u32 = 0xffffffff
+  let whole = a.length & ~7
+  for i in 0..whole by 8 {
+    c = CRC[1792 + (i32(c >> 24) ^ a[i])] ^ CRC[1536 + (i32((c >> 16) & 255) ^ a[i + 1])] ^ CRC[1280 + (i32((c >> 8) & 255) ^ a[i + 2])] ^ CRC[1024 + (i32(c & 255) ^ a[i + 3])] ^ CRC[768 + a[i + 4]] ^ CRC[512 + a[i + 5]] ^ CRC[256 + a[i + 6]] ^ CRC[a[i + 7]]
+  }
+  for i in whole..a.length { c = (c << 8) ^ CRC[i32(c >> 24) ^ a[i]] }
+  return ~c
+}
+
+# Undoes the sorting and the runs: from the last column to the block's bytes.
+fn undo(last: [u8], out count: [i32], origin: i32, out to: [u8], start: i32) -> i32 {
+  let size = last.length
+  let tt = new u32[size + 1]
+  links(last, count, tt)
+  let many = min(PARTS, size // 128)
+  let step = if many > 0 { size // many } else { 1 }
+  let buf = new u8[CHAINS * (size + 1)]
+  let from = new i32[PARTS + 1]
+  let len = new i32[PARTS + 1]
+  let next = new i32[PARTS + 1]
+  walk(tt, origin, step, many, buf, from, len, next)
+  lastb = -1
+  same = 0
+  var left = size
+  var s = many
+  var w = start
+  while left > 0 {
+    let k = min(left, len[s])
+    w = expand(buf[from[s]..from[s] + k], to, w)
+    if w < 0 { return -1 }
+    left -= k
+    s = next[s]
+  }
+  return w
+}
+
+# One block, from after its signature. Gives back the end of the output, or -1 when it doesn't fit.
+fn block(w: [u32], size: i32, out last: [u8], out to: [u8], start: i32) -> i32 {
+  let expected = (u32(bits(w, 16)) << 16) | u32(bits(w, 16))
+  if bits(w, 1) != 0 { fail "bzip2: randomised blocks are not supported" }
+  let origin = bits(w, 24)
+  let used = bits(w, 16)
+  let front = new u8[256]
+  var total = 0
+  for i in 0..16 {
+    if used & (0x8000 >> i) == 0 { skip }
+    let some = bits(w, 16)
+    for j in 0..16 {
+      if some & (0x8000 >> j) != 0 {
+        front[total] = u8(i * 16 + j)
+        total += 1
+      }
+    }
+  }
+  if total == 0 { fail "bzip2: empty symbol map" }
+  let eob = total + 1
+  let groups = bits(w, 3)
+  if groups < 2 or groups > 6 { fail "bzip2: bad group count" }
+  let many = bits(w, 15)
+  if many == 0 { fail "bzip2: no selectors" }
+  let selectors = new u8[many]
+  let order = new u8[6]
+  for i in 0..6 { order[i] = u8(i) }
+  for i in 0..many {
+    var j = 0
+    while bits(w, 1) != 0 {
+      j += 1
+      if j >= groups { fail "bzip2: bad selector" }
+    }
+    let v = order[j]
+    for k in 0..j { order[j - k] = order[j - k - 1] }
+    order[0] = v
+    selectors[i] = v
+  }
+  let lengths = new u8[258]
+  let fast = new u16[6 * 1024]
+  let lim = new i32[6 * 22]
+  let base = new i32[6 * 22]
+  let perm = new u16[6 * 258]
+  for g in 0..groups {
+    var len = bits(w, 5)
+    for s in 0..=eob {
+      loop {
+        if len < 1 or len > 20 { fail "bzip2: bad code length" }
+        if bits(w, 1) == 0 { stop }
+        len += if bits(w, 1) != 0 { -1 } else { 1 }
+      }
+      lengths[s] = u8(len)
+    }
+    build(lengths[0..eob + 1], eob, fast[g * 1024..(g + 1) * 1024], lim[g * 22..(g + 1) * 22], base[g * 22..(g + 1) * 22], perm[g * 258..(g + 1) * 258])
+  }
+  let count = new i32[256]
+  let syms = new u16[52]
+  let here = at
+  n = 0
+  run = 0
+  bit = 1
+  odd = false
+  var done = false
+  for i in 0..many {
+    let g = selectors[i]
+    codes(w, eob, fast[g * 1024..(g + 1) * 1024], lim[g * 22..(g + 1) * 22], base[g * 22..(g + 1) * 22], perm[g * 258..(g + 1) * 258], syms)
+    if odd or at > limit { stop }
+    done = moves(syms, eob, size, front, count, last)
+    if done or odd { stop }
+  }
+  if not done {
+    at = here
+    careful(w, many, selectors, eob, size, lim, base, perm)
+  }
+  if origin >= n { fail "bzip2: bad origin pointer" }
+  let end = undo(last[0..n], count, origin, to, start)
+  if end < 0 { return -1 }
+  if crc(to[start..end]) != expected { fail "bzip2: block CRC mismatch (corrupted data)" }
+  return end
+}
+
+# Unpacks one or more bzip2 streams. Gives back how many bytes came out, or -1 when `to` is too small.
+export fn unpack(src: [u8], out to: [u8]) -> i32 {
+  let size = src.length
+  let w = new u32[size // 4 + 48]
+  each i in 0..size // 4 { w[i] = (u32(src[4 * i]) << 24) | (u32(src[4 * i + 1]) << 16) | (u32(src[4 * i + 2]) << 8) | u32(src[4 * i + 3]) }
+  for i in (size // 4) * 4..size { w[i >> 2] = w[i >> 2] | (u32(src[i]) << (24 - 8 * (i & 3))) }
+  limit = 8 * size
+  let last = new u8[900000]
+  var streams = 0
+  var end = 0
+  while at < limit {
+    if bits(w, 8) != 0x42 {
+      if streams > 0 { stop }
+      fail "bzip2: missing stream header"
+    }
+    if bits(w, 8) != 0x5a or bits(w, 8) != 0x68 { fail "bzip2: missing stream header" }
+    let level = bits(w, 8) - 0x30
+    if level < 1 or level > 9 { fail "bzip2: bad block size" }
+    loop {
+      let hi = bits(w, 24)
+      let lo = bits(w, 24)
+      if hi == 0x314159 and lo == 0x265359 {
+        end = block(w, level * 100000, last, to, end)
+        if end < 0 { return -1 }
+      } else if hi == 0x177245 and lo == 0x385090 {
+        let sum = bits(w, 16) + bits(w, 16)
+        at = (at + 7) & ~7
+        stop
+      } else { fail "bzip2: bad block signature" }
+    }
+    streams += 1
+  }
+  return end
+}

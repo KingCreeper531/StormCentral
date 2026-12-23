@@ -6,9 +6,9 @@
  * arrive.
  */
 import type { DecodedScaleId, ValueScale } from "../scales";
-import { deriveKey, type DeriveSpec, type TdsMark } from "./derive";
+import type { TdsMark } from "./derive";
 import type { Moment } from "./level2";
-import type { DecodeRequest, DecodeResponse, TrailResponse, VolumeResponse } from "./protocol";
+import { deriveKey, type DecodeRequest, type DecodeResponse, type DeriveSpec, type TrailResponse, type VolumeResponse } from "./protocol";
 import { azimuthIndex, levelAt, type Sweep } from "./sweep";
 
 export interface DecodedFrame {
@@ -132,6 +132,7 @@ function resetPool(error: string) {
   waiting.clear();
   for (const x of pool ?? []) x.terminate();
   pool = null;
+  homes.clear();
 }
 
 function workers(): Worker[] {
@@ -155,8 +156,20 @@ function workers(): Worker[] {
   return pool;
 }
 
-/** Send to a worker: the next in turn, or (`route`) always the same one for the same route, so it can reuse what it decoded. */
-function post<R>(req: DecodeRequest, route?: string): Promise<R> {
+/** Which worker has a volume: the next in turn takes a new one, and gets everything that's asked about it later. */
+const homes = new Map<string, number>();
+const MAX_HOMES = 300;
+
+function homeOf(volume: string): number {
+  const at = homes.get(volume) ?? rr++;
+  homes.delete(volume);
+  homes.set(volume, at);
+  while (homes.size > MAX_HOMES) homes.delete(homes.keys().next().value!);
+  return at;
+}
+
+/** Send to a worker: the next in turn, or the one that has the `volume` already, so nothing is downloaded or unpacked twice. */
+function post<R>(req: DecodeRequest, volume?: string): Promise<R> {
   const id = req.id;
   return new Promise((resolve) => {
     const timer = setTimeout(() => waiting.has(id) && resetPool("Decoder timed out"), JOB_TIMEOUT_MS);
@@ -167,18 +180,12 @@ function post<R>(req: DecodeRequest, route?: string): Promise<R> {
       restSoon();
     });
     const ws = workers();
-    let at = rr++;
-    if (route) {
-      at = 0;
-      for (let i = 0; i < route.length; i++) at = (at * 31 + route.charCodeAt(i)) | 0;
-    }
-    ws[Math.abs(at) % ws.length]!.postMessage(req);
+    ws[(volume ? homeOf(volume) : rr++) % ws.length]!.postMessage(req);
   });
 }
 
-/** Products derived from one volume (NROT, debris, SRV) go to one worker, which decompresses the volume once for all of them. */
-const run = (job: DecodeJob) =>
-  post<DecodeResponse>({ ...job, id: nextId++ } as DecodeRequest, job.kind === "l3" || !job.derive ? undefined : job.kind === "l2" ? job.url : job.urls[0]);
+/** Everything from one volume goes to one worker, which downloads and unpacks it once for all of it. */
+const run = (job: DecodeJob) => post<DecodeResponse>({ ...job, id: nextId++ } as DecodeRequest, job.kind === "l3" ? undefined : job.kind === "l2" ? job.url : job.urls[0]);
 
 /**
  * Past MAX_ENTRIES, drop the least recently used frames no pane shows. Not
@@ -302,17 +309,17 @@ const MAX_TRAILS = 6;
 
 /**
  * Max value trails (trail.ts) of a loop's sweeps, oldest first, coloured on
- * `scale`: worked out once per set of frames (`id`), in a worker. `key`
- * names what the trail follows (site, product, tilt). Null if it failed.
+ * `scale`: worked out once per set of frames (`id`), in a worker. Null if it
+ * failed.
  */
-export function maxTrailSweeps(id: string, key: string, sweeps: Sweep[], signed: boolean, scale: ValueScale & { clearBelow?: boolean }): Promise<{ sweeps: Sweep[]; colors: Uint8Array[] } | null> {
+export function maxTrailSweeps(id: string, sweeps: Sweep[], signed: boolean, scale: ValueScale & { clearBelow?: boolean }): Promise<{ sweeps: Sweep[]; colors: Uint8Array[] } | null> {
   let p = trails.get(id);
   if (p) {
     trails.delete(id);
     trails.set(id, p);
     return p;
   }
-  p = post<TrailResponse>({ id: nextId++, kind: "trail", key, sweeps, signed, scale }).then((r) => (r.ok ? { sweeps: r.sweeps, colors: r.colors } : null));
+  p = post<TrailResponse>({ id: nextId++, kind: "trail", sweeps, signed, scale }).then((r) => (r.ok ? { sweeps: r.sweeps, colors: r.colors } : null));
   p.then((r) => r || trails.delete(id));
   trails.set(id, p);
   while (trails.size > MAX_TRAILS) trails.delete(trails.keys().next().value!);
@@ -341,7 +348,7 @@ export function decodeVolume(url: string, moment: Moment, site?: { lat: number; 
     volumes.set(key, p);
     return p;
   }
-  p = post<VolumeResponse>({ id: nextId++, kind: "l2volume", url, moment, site }).then((r) => {
+  p = post<VolumeResponse>({ id: nextId++, kind: "l2volume", url, moment, site }, url).then((r) => {
     if (!r.ok) throw new Error(r.error);
     return { url, sweeps: r.sweeps, complete: r.complete };
   });
