@@ -15,8 +15,10 @@ import {
   parseMagnitude,
   parseNexradAttr,
   placeName,
+  reportCounty,
   reportGroup,
   reportMagnitude,
+  reportRegion,
   reportTitle,
   sourceLabel,
 } from "./storm-parse";
@@ -354,6 +356,15 @@ describe("report presentation", () => {
     expect(reportTitle("NON-TSTM WND DMG")).toBe("Non-thunderstorm wind damage");
     expect(reportTitle("HIGH SUST WINDS")).toBe("High sustained winds");
     expect(reportTitle("FUNNEL CLOUD")).toBe("Funnel cloud");
+  });
+
+  it("names the waters of a marine report, which has a code where others have the state", () => {
+    expect(reportRegion("GM")).toBe("Gulf waters");
+    expect(reportRegion("LM")).toBe("Lake Michigan");
+    expect(reportRegion("LA")).toBe("LA");
+    expect(reportRegion(null)).toBeNull();
+    expect(reportCounty("GMZ634")).toBeNull();
+    expect(reportCounty("SANTA ROSA")).toBe("Santa Rosa");
   });
 
   it("title-cases place names but keeps compass points and route prefixes", () => {
