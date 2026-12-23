@@ -22,8 +22,8 @@ const GeistMono = localFont({
 const TITLE = "Storm Central — Open-data weather, radar & spotter network";
 const DESCRIPTION =
   "Immersive forecasts, live NEXRAD radar, severe-weather warnings, drone & angler modes, air quality, and a community spotter network — built entirely on open data.";
-/** The landing site's 1200×630 share card. */
-const SHARE_IMAGE = { url: "https://www.stormcentralwx.com/assets/og.png", width: 1200, height: 630, alt: "Storm Central" };
+/** The landing site's share card. */
+const SHARE_IMAGE = { url: "https://www.stormcentralwx.com/assets/og-4.jpg", width: 1280, height: 640, alt: "Storm Central" };
 
 export const metadata: Metadata = {
   // Canonical and Open Graph URLs resolve against the hosted app, whichever copy (desktop, a preview) serves the page.

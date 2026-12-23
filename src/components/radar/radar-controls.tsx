@@ -55,6 +55,7 @@ export function RadarControls({
   available,
   location,
   archived,
+  onAir = false,
 }: {
   settings: RadarSettings;
   onChange: (r: Partial<RadarSettings>) => void;
@@ -63,6 +64,8 @@ export function RadarControls({
   location: { lat: number; lon: number };
   /** Looking back at a past moment, which only has the mosaic, the warnings and the storm reports. */
   archived: boolean;
+  /** Broadcast mode's map. */
+  onAir?: boolean;
 }) {
   const fmt = useFormat();
   const t = useT();
@@ -259,12 +262,12 @@ export function RadarControls({
           {COMMUNITY_ENABLED && (
             <Toggle
               label={t("Spotter network warnings (unofficial)")}
-              waiting={past || (signedOut && <SignInNote next="/?mode=severe">{t("Seen by signed-in members.")}</SignInNote>)}
+              waiting={past || (signedOut && <SignInNote next="/?mode=severe">{t("Seen by signed-in members.")}</SignInNote>) || (onAir && !settings.showWarnings && t("Waiting for NWS warnings: on air, spotter warnings are drawn with them."))}
               checked={settings.showSpotterWarnings}
               onChange={(showSpotterWarnings) => onChange({ showSpotterWarnings })}
             />
           )}
-          <Toggle label={t("Projected storm tracks")} waiting={!settings.showWarnings && t("Waiting for NWS warnings: the paths are drawn with them.")} checked={settings.showTracks} onChange={(showTracks) => onChange({ showTracks })} />
+          <Toggle label={t("Projected storm tracks")} waiting={!onAir && !settings.showWarnings && t("Waiting for NWS warnings: the paths are drawn with them.")} checked={settings.showTracks} onChange={(showTracks) => onChange({ showTracks })} />
           <Toggle label={t("Lightning (last 15 min)")} waiting={past} checked={settings.showLightning} onChange={(showLightning) => onChange({ showLightning })} />
           <div className="pb-2.5">
             <Toggle label={t("Radar-detected rotation (TVS)")} waiting={past} checked={settings.showTvs} onChange={(showTvs) => onChange({ showTvs })} />

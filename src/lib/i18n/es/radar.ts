@@ -514,6 +514,7 @@ export const RADAR: Record<string, string> = {
   "Seen by signed-in members.": "Lo ven los miembros con sesión iniciada.",
   "Sign in to see storm chasers.": "Inicia sesión para ver a los cazadores de tormentas.",
   "Waiting for NWS warnings: the paths are drawn with them.": "En espera de los avisos del NWS: las trayectorias se dibujan con ellos.",
+  "Waiting for NWS warnings: on air, spotter warnings are drawn with them.": "En espera de los avisos del NWS: al aire, los avisos de observadores se dibujan con ellos.",
   "Solid outline: an official warning": "Contorno sólido: un aviso oficial",
   "Dashed: our estimate. Follow official warnings": "Discontinua: estimación nuestra. Sigue los avisos oficiales",
   "Triangle: rotation the radar detected (TVS). Not a warning": "Triángulo: rotación que detectó el radar (TVS). No es un aviso",

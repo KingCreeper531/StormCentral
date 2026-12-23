@@ -8,6 +8,7 @@ import { useSettingsSync } from "@/hooks/use-settings-sync";
 import { deskId, deskIn, pictureSize, pictureUrl } from "@/lib/broadcast/link";
 import { proView } from "@/lib/broadcast/pro-view";
 import { useT } from "@/lib/i18n/use-t";
+import { airWorkspace } from "@/lib/pro/link";
 import { cn } from "@/lib/utils";
 import { useAirStore } from "@/store/air-store";
 import { useAppStore } from "@/store/app-store";
@@ -70,6 +71,7 @@ function Picture() {
   const pro = proView(professional, saved).on;
   useOnPage(pro ? "pro" : "on");
   const [desk, setDesk] = useState(() => deskIn(window.location.search));
+  const [panels] = useState(() => airWorkspace(desk));
   // Settings come from the controls while they're there: two windows of one browser needn't both ask the account.
   useSettingsSync(!desk);
 
@@ -178,8 +180,8 @@ function Picture() {
       <div
         className={cn("absolute inset-0", framed && "grid place-items-center bg-black")}
         onPointerDownCapture={() => alone && setUsed(true)}
-        // A tap on the picture brings the buttons back.
-        onClick={(e) => e.target instanceof Element && !e.target.closest("button, [role=region], [role=toolbar], [role=dialog], [role=alertdialog]") && useDeskUi.setState({ buttons: true })}
+        // A tap on the picture brings the buttons back. The map's canvas calls itself a region too.
+        onClick={(e) => e.target instanceof Element && !e.target.closest("button, [role=region]:not(canvas), [role=toolbar], [role=dialog], [role=alertdialog]") && useDeskUi.setState({ buttons: true })}
         onDoubleClick={linked ? toggleFull : undefined}
       >
         <Idle on={linked} />
@@ -187,7 +189,7 @@ function Picture() {
         {pro ? (
           <>
             <div className="relative isolate h-full w-full overflow-hidden bg-canvas" style={FRAME[format]}>
-              <AirPanels clearance={buttons.room ? BAR_CLEARANCE : 0} below={below(window.innerHeight)} onNewest={setNewest} />
+              <AirPanels workspace={panels} clearance={buttons.room ? BAR_CLEARANCE : 0} below={below(window.innerHeight)} onNewest={setNewest} />
             </div>
             {controls}
           </>

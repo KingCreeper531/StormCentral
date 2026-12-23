@@ -20,8 +20,8 @@ const boxOf = (l: AirLayout): Rect | null => {
   return { x, y, w: Math.max(...boxes.map((b) => b.x + b.w)) - x, h: Math.max(...boxes.map((b) => b.y + b.h)) - y };
 };
 
-/** Bottom or top: where the warning's box hides less of its storm, looked at whenever the map comes to rest. */
-export function useBoxSide({ map, area, format, boxAt, arrange }: { map: MlMap | null; area: PolygonalGeometry | null; format: AirFormat; boxAt: BoxPlace; arrange: (side: BoxAt) => AirLayout }): BoxAt {
+/** Bottom or top: where the warning's box hides less of its storm, looked at whenever the map comes to rest. On a picture that's `held` it stays: the map that moves by then is the next picture's. */
+export function useBoxSide({ map, area, format, boxAt, held, arrange }: { map: MlMap | null; area: PolygonalGeometry | null; format: AirFormat; boxAt: BoxPlace; held: boolean; arrange: (side: BoxAt) => AirLayout }): BoxAt {
   const [side, setSide] = useState<BoxAt>("bottom");
   const auto = boxAt === "auto" && !format.tall;
   const look = useEffectEvent(() => {
@@ -31,7 +31,7 @@ export function useBoxSide({ map, area, format, boxAt, arrange }: { map: MlMap |
     if (bottom && top) setSide(boxSide({ outline: outlineOn(map, area, format.k), bottom, top, before: side }));
   });
   useEffect(() => {
-    if (!map || !area || !auto) return;
+    if (!map || !area || !auto || held) return;
     const first = requestAnimationFrame(() => {
       if (!map.isMoving()) look();
     });
@@ -41,7 +41,7 @@ export function useBoxSide({ map, area, format, boxAt, arrange }: { map: MlMap |
       cancelAnimationFrame(first);
       map.off("moveend", rest);
     };
-  }, [map, area, auto, format]);
+  }, [map, area, auto, format, held]);
   return boxAt === "auto" ? (auto && area ? side : "bottom") : boxAt;
 }
 

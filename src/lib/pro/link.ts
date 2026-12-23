@@ -290,6 +290,13 @@ export function workspaceId(): string {
   }
 }
 
+/**
+ * The workspace of Broadcast mode's picture, by the id of its controls. Never
+ * the tab's own: a window opened by a page starts with a copy of its session
+ * storage, and Professional mode in that tab would go on air.
+ */
+export const airWorkspace = (desk: string | null): string => `air-${desk ?? workspaceId()}`;
+
 /** The pop-out's address: a chromeless page showing one panel of workspace `ws`. */
 export const popoutUrl = (key: PopoutKey, ws: string) => `/pro-window?view=${encodeURIComponent(key)}&ws=${encodeURIComponent(ws)}`;
 

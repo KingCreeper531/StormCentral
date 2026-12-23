@@ -38,12 +38,15 @@ const NO_SCANS: PanelLoop = { playing: true, newest: null };
  * map's, so they wait for the way back.
  */
 export function AirPanels({
+  workspace,
   preview = false,
   clearance = 0,
   below = 0,
   onNewest,
   elsewhere,
 }: {
+  /** The picture's own workspace (airWorkspace); without one the panels are this tab's. */
+  workspace?: string;
   /** The controls' small picture. */
   preview?: boolean;
   /** Kept free along the top, for a control bar. */
@@ -90,7 +93,7 @@ export function AirPanels({
           </div>
         ) : (
           <div className="origin-top-left" style={{ width: `${100 / shrink}%`, height: `${100 / shrink}%`, transform: shrink < 1 ? `scale(${shrink})` : undefined }}>
-            <ProfessionalWorkspace onLoop={heard} rotations={rotations} />
+            <ProfessionalWorkspace workspace={workspace} onLoop={heard} rotations={rotations} />
           </div>
         )}
       </div>

@@ -128,11 +128,11 @@ describe("the controls and the picture's window", () => {
     const desk = window(channel, { role: "desk", onScan, settings: () => [{ key: "app", state: { units: "metric" } }] });
     const picture = window(channel, { role: "picture", onSaved });
     // A picture that opens gets them all.
-    expect(onSaved).toHaveBeenCalledWith("app", { units: "metric" });
+    expect(onSaved).toHaveBeenCalledWith({ key: "app", state: { units: "metric" } });
     picture.link.sendScan(2);
     expect(onScan).toHaveBeenLastCalledWith(2);
-    desk.link.saved("draw", { shapes: [] });
-    expect(onSaved).toHaveBeenLastCalledWith("draw", { shapes: [] });
+    desk.link.saved({ key: "draw", state: { shapes: [] }, was: { shapes: [1] } });
+    expect(onSaved).toHaveBeenLastCalledWith({ key: "draw", state: { shapes: [] }, was: { shapes: [1] } });
   });
 
   it("the controls know whether viewers can see the picture", () => {
