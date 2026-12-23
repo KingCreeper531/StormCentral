@@ -202,6 +202,14 @@ describe("playback", () => {
     expect(nextPlayableIndex(0, [])).toBe(0);
   });
 
+  it("doesn't stand still for the last hour of a forecast", () => {
+    // 20 scans, 6 frames of future radar and 2 of the model, whose last one is still loading.
+    const ready = Array.from({ length: 28 }, (_, i) => i < 27);
+    expect(nextPlayableIndex(26, ready, [], 20)).toBe(0);
+    // A new scan is still waited for, with nothing after it.
+    expect(nextPlayableIndex(26, ready, [], 28)).toBe(26);
+  });
+
   it("passes over frames whose pictures failed", () => {
     // In the middle, and on the newest scan: there's nothing to wait for.
     expect(nextPlayableIndex(0, [true, false, true], [false, true, false])).toBe(2);

@@ -220,7 +220,7 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
         return;
       }
       const cur = placeRef.current.index;
-      const next = nextPlayableIndex(cur, statusRef.current.ready, statusRef.current.failed);
+      const next = nextPlayableIndex(cur, statusRef.current.ready, statusRef.current.failed, keysOf(placeRef.current.frames).live);
       if (next !== cur) setIndex(next);
       timer = setTimeout(tick, frameDelayMs(next, placeRef.current.frames.length, speed));
     };

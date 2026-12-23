@@ -20,9 +20,10 @@ export function frameDelayMs(index: number, total: number, speed: number): numbe
  * past the frame we're waiting on at the loop tail, which would make the
  * loop appear to "skip" in time. Frames whose pictures `failed` are passed
  * over: there's nothing to wait for, and empty they'd look like clear sky.
+ * The first `live` frames are scans; what's forecast after them isn't waited for.
  * Returns `current` if nothing ahead is ready (i.e. buffering).
  */
-export function nextPlayableIndex(current: number, ready: readonly boolean[], failed: readonly boolean[] = []): number {
+export function nextPlayableIndex(current: number, ready: readonly boolean[], failed: readonly boolean[] = [], live = ready.length): number {
   const n = ready.length;
   const newestReady = ready.lastIndexOf(true);
   const pending = ready.filter((_, i) => i > newestReady && !failed[i]).length;
@@ -31,7 +32,7 @@ export function nextPlayableIndex(current: number, ready: readonly boolean[], fa
     if (ready[i]) return i;
     // The newest scan has just arrived: wait for it rather than wrap past it. With more than that still to come
     // (a loop that's only starting to load, or its forecast), play what's there.
-    if (i > newestReady && !failed[i] && pending === 1) return current;
+    if (i < live && i > newestReady && !failed[i] && pending === 1) return current;
   }
   return current;
 }
