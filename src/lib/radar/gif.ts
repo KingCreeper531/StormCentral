@@ -15,7 +15,7 @@
  * The method of the colors is PnnQuant (Mark Tyler, Dmitry Groshev, Miller Cy
  * Chan) as in gifenc (Matt DesLauriers), both under the MIT license.
  *
- * Written in Stormy the whole file comes out 1.0 to 1.2 times as fast as this,
+ * Written in Stormy the whole file comes out 1.0 to 1.3 times as fast as this,
  * so it stays TypeScript.
  */
 
