@@ -59,7 +59,9 @@ interface NewsSource {
   url: string;
   /** Keep only items that look like weather (for feeds that also carry other news). */
   weatherOnly?: boolean;
-  /** Default topic for every item (NASA's natural hazards are all hazards). */
+  /** Keep only items on a weather topic, not just any science (for feeds about all of it). */
+  topicOnly?: boolean;
+  /** Default topic for every item. */
   topic?: NewsTopic;
   /** A U.S. government source: its articles are in the public domain, so they can be shown here in full. */
   publicDomain?: boolean;
@@ -75,7 +77,8 @@ export const NEWS_SOURCES: readonly NewsSource[] = [
   // Top stories from across US outlets (Google News search; each item names its publisher).
   { id: "google", name: "Google News", url: `https://news.google.com/rss/search?q=${encodeURIComponent(GOOGLE_QUERY)}&hl=en-US&gl=US&ceid=US:en` },
   { id: "noaa", name: "NOAA", url: "https://www.noaa.gov/rss.xml", weatherOnly: true, publicDomain: true },
-  { id: "nasa", name: "NASA Earth Observatory", url: "https://earthobservatory.nasa.gov/feeds/natural-hazards.rss", publicDomain: true },
+  // Once the Earth Observatory's natural hazards. The address now leads to NASA's news on every kind of science.
+  { id: "nasa", name: "NASA", url: "https://earthobservatory.nasa.gov/feeds/natural-hazards.rss", topicOnly: true, publicDomain: true },
   { id: "yale", name: "Yale Climate Connections", url: "https://yaleclimateconnections.org/feed/", weatherOnly: true },
 ];
 
@@ -314,6 +317,7 @@ export function freshNews(
       const text = `${title} ${it.summary ?? ""} ${it.tags ?? ""}`;
       if (source.weatherOnly && !isWeather(text)) continue;
       const topics = topicsOf(text);
+      if (source.topicOnly && !topics.some((t) => t !== "science")) continue;
       if (source.topic && !topics.includes(source.topic)) topics.unshift(source.topic);
       const ours = source.publicDomain ? undefined : [...events].find(([event]) => namesEvent(title, event))?.[1];
       (source.publicDomain ? government : outlets).push({
