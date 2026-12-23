@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { hrrrFrames } from "@/lib/radar/hrrr";
-import { deviceFrameBudget, framesFromScans, iemSiteId, mayNameScans, MOSAIC_SITE, mosaicOffsetFrames, withScanOnScreen, type RadarFrame } from "@/lib/radar/frames";
+import { deviceFrameBudget, framesFromScans, iemSiteId, listMinutes, mayNameScans, MOSAIC_SITE, mosaicOffsetFrames, withScanOnScreen, type RadarFrame } from "@/lib/radar/frames";
 import type { BufferStatus } from "@/lib/radar/layer-manager";
 import { crossfadeFor, frameDelayMs, LEFT_MS, newestIsIn, nextPlayableIndex, placeAfterUpdate, placeOffPicture, stepIndex, type LoopFrames, type LoopPlace, type Speed } from "@/lib/radar/playback";
 import { useNowcast, viewOf, type NowcastMap } from "./use-nowcast";
@@ -62,6 +62,8 @@ export interface RadarLoop {
   pause: () => void;
   step: (delta: number) => void;
   onStatus: (s: BufferStatus) => void;
+  /** Keeps a playing loop on its scan until it's let go: a picture of that scan stands over the map. */
+  hold: (on: boolean) => void;
 }
 
 /**
@@ -95,8 +97,7 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
   const iemProduct = isMosaic ? "N0Q" : product;
   const budget = useMemo(() => deviceFrameBudget(), []);
   const count = Math.min(frameCount, budget);
-  // A loop reaches back 6 minutes a frame (loopTimes); some to spare for scans that are further apart.
-  const minutes = Math.min(240, historyMinutes > 0 ? historyMinutes + 10 : count * 6 + 15);
+  const minutes = listMinutes(count, historyMinutes);
 
   // Preferred source: NOAA itself (MRMS mosaic, super-res NEXRAD; lib/radar/noaa).
   // IEM's tiles cover everything else, and stand in whenever NOAA can't be reached;
@@ -209,11 +210,20 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
     [setIndex],
   );
 
+  const held = useRef(false);
+  const hold = useCallback((on: boolean) => {
+    held.current = on;
+  }, []);
+
   // Playback clock (setTimeout chain: exact per-frame delays incl. last-frame dwell).
   useEffect(() => {
     if (!playing || frames.length < 2) return;
     let timer: ReturnType<typeof setTimeout>;
     const tick = () => {
+      if (held.current) {
+        timer = setTimeout(tick, 50);
+        return;
+      }
       // Hidden (a background tab, the desktop app in the tray): hold the frame, nobody's watching.
       if (typeof document !== "undefined" && document.hidden) {
         timer = setTimeout(tick, 1000);
@@ -282,5 +292,6 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
     pause: () => touch(false),
     step,
     onStatus,
+    hold,
   };
 }
