@@ -52,7 +52,9 @@ export function showWebNotification(n: AppNotification) {
   const options: NotificationOptions = {
     body: n.body,
     tag: `stormcentral-${n.id}`,
-    icon: "/icon.svg",
+    // Browsers don't show an SVG here. The badge is the white mark in Android's status bar.
+    icon: "/icon-192.png",
+    badge: "/notification-96.png",
     requireInteraction: n.kind === "warning",
   };
   try {

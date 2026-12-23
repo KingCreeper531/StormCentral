@@ -77,7 +77,8 @@ const config = {
   electronLanguages: ["en-US"],
   win: {
     target: [{ target: "nsis", arch: ["x64"] }, ...(buildMsix ? [{ target: "appx", arch: ["x64"] }] : [])],
-    icon: "icon.png",
+    // Drawn for every size from 16 to 256 px, not scaled down from one picture.
+    icon: "icon.ico",
     extraResources: serverResources,
     // Optional signing: set CSC_LINK / CSC_KEY_PASSWORD secrets and electron-builder signs automatically.
   },
@@ -94,7 +95,10 @@ const config = {
     deleteAppDataOnUninstall: false,
   },
   // The Store package: same app; updates come from the Store (desktop/updater.mjs checks process.windowsStore).
-  // Tile and logo images are in desktop/resources/appx/.
+  // Tile and logo images are in desktop/resources/appx/. The taskbar and the start menu take the
+  // Square44x44Logo.targetsize-* files. Every size is there three times, all the same: without the
+  // _altform-unplated one (dark taskbar) or the _altform-lightunplated one (light taskbar),
+  // Windows puts a square in backgroundColor behind the icon.
   appx: {
     applicationId: "StormCentral",
     displayName: MSIX.displayName,
@@ -117,8 +121,8 @@ const config = {
     // only, because the server's native module is.
     target: [{ target: "dmg", arch: remoteUrl ? ["universal"] : [process.arch === "arm64" ? "arm64" : "x64"] }],
     category: "public.app-category.weather",
-    // electron-builder turns the 1024 px PNG into the .icns.
-    icon: "icon.png",
+    // With the margin a Mac icon has, and the small drawing at 16 and 32 pt.
+    icon: "icon.icns",
     // "-" signs ad hoc: no certificate, but Apple silicon runs it (an unsigned arm64 app shows
     // as "damaged"). Never left unset: unset, electron-builder looks for a certificate in the
     // keychain and skips signing entirely when there's none. CI has no certificate (no CSC_LINK,

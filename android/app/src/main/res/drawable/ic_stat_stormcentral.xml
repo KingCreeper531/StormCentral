@@ -2,16 +2,20 @@
 <!--
     Notification status-bar icon (LocalNotifications.smallIcon in
     capacitor.config.ts). Android draws only the alpha channel, so it is a
-    plain white silhouette: the app icon's lightning bolt
-    (M35 14 L26 34 h7 l-4 16 L41 28 h-7 z in a 64-unit box), rescaled to
-    20 units tall and centred in a 24-unit viewport.
+    plain white silhouette: the app icon's bolt alone, from
+    branding/icon-mono-small.svg. At 24, 48 and 96 px its step lies on whole
+    pixels.
 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24">
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M12.833,2L7.833,13.111L11.722,13.111L9.5,22L16.167,9.778L12.278,9.778Z" />
+    android:viewportWidth="916"
+    android:viewportHeight="916">
+    <group
+        android:translateX="458"
+        android:translateY="458">
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M290 -428A820 820 0 0 0 -300 76H-56A800 800 0 0 1 -290 428A820 820 0 0 0 300 -76H56A800 800 0 0 1 290 -428Z" />
+    </group>
 </vector>

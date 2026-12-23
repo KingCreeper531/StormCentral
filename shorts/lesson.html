@@ -26,6 +26,8 @@ const D = window.DATA;
 const RS = window.RadarSim;
 const logo = new Image();
 logo.src = D.logo;
+const logoSmall = new Image();
+logoSmall.src = D.logoSmall;
 const FONT = "SC Inter";
 const C = {
   bg: "#03060d", panel: "#0b1120", panel2: "#0e1628", line: "rgba(255,255,255,0.10)", ink: "#f2f4f8", ink2: "#a9b1bf", ink3: "#7d8594",
@@ -115,7 +117,7 @@ function background() {
 }
 
 function topBar(t, chapter) {
-  if (logo.complete) { ctx.save(); rr(60, 34, 64, 64, 14); ctx.clip(); ctx.drawImage(logo, 60, 34, 64, 64); ctx.restore(); }
+  if (logoSmall.complete) ctx.drawImage(logoSmall, 60, 34, 64, 64);
   text("RADAR SCHOOL", 142, 62, { size: 22, weight: 800, color: C.accent, spacing: 4 });
   text(`Lesson ${D.lesson.n} · ${D.lesson.title}`, 142, 96, { size: fitSize(`Lesson ${D.lesson.n} · ${D.lesson.title}`, 1050, 30), weight: 700 });
   if (chapter) text(chapter.title, W - 60, 82, { size: 26, weight: 600, color: C.ink2, align: "right" });
