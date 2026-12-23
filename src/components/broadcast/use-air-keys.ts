@@ -8,18 +8,19 @@ import { PARTS, toggleBare, toggleDrawing, toggleHeld, togglePart, togglePlaying
 import { toggleNoWarning } from "./lead-controls";
 import { stepScene, toggleTour } from "./use-scenes";
 
-/**
- * The keys of the controls, each written on the button that does the same.
- * They rest while someone draws, types, or has a page or a question open that
- * needs the keyboard. None of them ends the broadcast or leaves the page: a
- * key pressed by mistake can never do that.
- */
-export function useAirKeys({ on = true, map, fullScreen, saveScene, exportVideo, stepScan }: { on?: boolean; /** False in the Pro view: scenes, scans, layers and drawings are the radar map's. */ map: boolean; fullScreen: () => void; saveScene?: () => void; exportVideo?: () => void; stepScan?: (by: 1 | -1) => void }) {
-  const drawing = useDrawStore((s) => s.open);
-  const question = useDeskUi((s) => s.question);
-  const openPanel = useDeskUi((s) => s.openPanel);
-  const keys: Record<string, (e: KeyboardEvent) => void> = {
-    // A held key repeats: it does its thing once.
+export interface AirKeysDo {
+  /** False in the Pro view: scenes, scans, layers and drawings are the radar map's. */
+  map: boolean;
+  fullScreen: () => void;
+  saveScene?: () => void;
+  exportVideo?: () => void;
+  stepScan?: (by: 1 | -1) => void;
+}
+
+/** What each key does. */
+export function airKeys({ map, fullScreen, saveScene, exportVideo, stepScan }: AirKeysDo): Record<string, () => void> {
+  const { openPanel } = useDeskUi.getState();
+  return {
     ...Object.fromEntries(PARTS.map(({ part, key }) => [key, () => togglePart(part)])),
     x: toggleBare,
     0: toggleNoWarning,
@@ -48,15 +49,28 @@ export function useAirKeys({ on = true, map, fullScreen, saveScene, exportVideo,
       ),
     }),
   };
-  const repeats = new Set(["ArrowLeft", "ArrowRight"]);
+}
+
+/** A held key repeats: only stepping through the scans goes on. */
+const REPEATS = new Set(["ArrowLeft", "ArrowRight"]);
+
+/**
+ * The keys of the controls, each written on the button that does the same.
+ * They rest while someone draws, types, or has a page or a question open that
+ * needs the keyboard. None of them ends the broadcast or leaves the page: a
+ * key pressed by mistake can never do that.
+ */
+export function useAirKeys({ on = true, ...does }: AirKeysDo & { on?: boolean }) {
+  const drawing = useDrawStore((s) => s.open);
+  const question = useDeskUi((s) => s.question);
   useHotkeys(
     Object.fromEntries(
-      Object.entries(keys).map(([key, does]) => [
+      Object.entries(airKeys(does)).map(([key, run]) => [
         key,
         (e: KeyboardEvent) => {
-          if (e.altKey || (e.repeat && !repeats.has(key))) return;
+          if (e.altKey || (e.repeat && !REPEATS.has(key))) return;
           e.preventDefault();
-          does(e);
+          run();
         },
       ]),
     ),
