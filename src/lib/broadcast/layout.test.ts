@@ -2,8 +2,11 @@ import { describe, expect, it } from "vitest";
 import type { WeatherAlert } from "../api/types";
 import { translator } from "../i18n";
 import "../i18n/all";
+import { mercatorY } from "../geo";
 import { airFormat, COVERED_BELOW, layoutAir, type AirLayout, type AirShape } from "./layout";
 import { cleanLook, DEFAULT_LOOK } from "./look";
+import { leadView, type Point } from "./map-layout";
+import { airMarks } from "./marks";
 import { airModel, type AirInput } from "./model";
 
 /** Letters about as wide as Geist's: narrow i and l, wide M and W, heavier is wider. */
@@ -176,6 +179,32 @@ describe("what fits where", () => {
 
   it("keeps the words off the foot of an upright picture, where short-video apps put theirs", () => {
     for (const p of Object.values(CASES)) for (const s of words(draw(p, [1080, 1920]))) expect(s.y).toBeLessThan(1920 * (1 - COVERED_BELOW));
+  });
+
+  it("leaves room for our estimate's tag beside the warning of an upright picture, in both languages", () => {
+    const [W, H] = [1080, 1920];
+    const ring: [number, number][] = [[-100.87, 40.01], [-100.99, 40.08], [-100.76, 40.33], [-100.54, 40.2], [-100.87, 40.01]];
+    const area = { type: "Polygon" as const, coordinates: [ring] };
+    for (const t of [en, es]) {
+      const { free, taken } = draw({ t }, [W, H]);
+      const v = leadView({ area, free, width: W, height: H })!;
+      const px = 512 * 2 ** v.zoom;
+      const y = (lat: number) => (-mercatorY(lat) / (2 * Math.PI)) * px;
+      const project = (p: { lat: number; lon: number }): Point => [((p.lon - v.center.lon) / 360) * px + W / 2, y(p.lat) - y(v.center.lat) + H / 2];
+      const outline = ring.map(([lon, lat]) => project({ lon, lat }));
+      const place = { name: "Culbertson", lat: 40.23, lon: -100.84 };
+      const texts = [t("Storm near {place}", { place: place.name }), t("about {time}, our estimate", { time: t === es ? "las 5:48 p.m." : "5:48 PM" })] as const;
+      const { estimate } = airMarks({ W, H, taken, floor: H * (1 - COVERED_BELOW), area, outline, others: [], place, towns: [], named: [], small: false, estimate: { from: { lat: 40.12, lon: -100.93 }, to: place, texts }, scale: 1.08, project, measure });
+      const { tag } = estimate!;
+      expect(tag.y + tag.h).toBeLessThan(H * (1 - COVERED_BELOW));
+      for (let i = 0; i < 4; i++) {
+        const [a, b] = [outline[i]!, outline[i + 1]!];
+        for (let k = 0; k <= 50; k++) {
+          const at: Point = [a[0] + ((b[0] - a[0]) * k) / 50, a[1] + ((b[1] - a[1]) * k) / 50];
+          expect(at[0] > tag.x && at[0] < tag.x + tag.w && at[1] > tag.y && at[1] < tag.y + tag.h, texts[1]).toBe(false);
+        }
+      }
+    }
   });
 
   it("keeps the station and the radar's time in one row of an upright picture with smaller letters first", () => {

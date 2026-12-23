@@ -848,6 +848,8 @@ function credit(pen: Pen, m: AirModel, at: { right: number } | { left: number },
 const TALL_PAD = 56;
 /** What the buttons and the caption of a short-video app may cover at the bottom of a 9:16 picture. An own estimate, on the generous side. */
 export const COVERED_BELOW = 0.2;
+/** What our estimate's tag needs under a warning: its height (marks.ts), and space around it. */
+const TAG_ROOM = 184;
 
 function tallBand(pen: Pen, m: AirModel, W: number): number {
   const h = 126;
@@ -1066,7 +1068,10 @@ function tall(m: AirModel, W: number, H: number, measure: Measure): AirLayout {
   const lines = pen.wrap(m.credit, W - 2 * TALL_PAD, small, 3).length;
   y += credit(pen, m, { left: TALL_PAD }, y + 14 + lines * 25, W - 2 * TALL_PAD, small);
   const below = H / W > 1.6 ? H * (1 - COVERED_BELOW) : H - 40;
-  return { W, H, shapes: pen.shapes, parts: pen.parts, taken: [{ x: 0, y: 0, w: W, h: y + 19 }], free: { x: 44, y: y + 37, w: W - 88, h: Math.max(0, below - y - 37) } };
+  const room = Math.max(0, below - y - 37);
+  // Beside an upright picture's warning there's no width for our estimate's tag: it goes below.
+  const tag = lead ? Math.min(TAG_ROOM, Math.max(0, room - 400)) : 0;
+  return { W, H, shapes: pen.shapes, parts: pen.parts, taken: [{ x: 0, y: 0, w: W, h: y + 19 }], free: { x: 44, y: y + 37, w: W - 88, h: room - tag } };
 }
 
 /** The whole picture. `side`: where the warning's box is (map-layout's boxSide); an upright picture always has its words on top. */
