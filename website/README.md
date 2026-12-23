@@ -10,7 +10,7 @@ no build step. It's separate from the web app, which stays a Next.js project.
 | `styles.css` | The page's own colors, layout and motion (black, one blue accent; the app's navy and yellow show in its pictures) |
 | `main.js` | Smooth scrolling, the hero radar, scroll effects, the trailer, and download links from the latest GitHub release |
 | `vendor/` | [Lenis](https://github.com/darkroomengineering/lenis) 1.3.26 (smooth scrolling) and [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) 2.0.4, both MIT |
-| `assets/` | Icon, pictures of the app (`shots/`, see below), the trailer (narrated; it autoplays muted while on screen, and a button turns the sound on) with its captions, the link preview card (`og-3.png`). They're cached for a week, so a new version of a file needs a new name |
+| `assets/` | Icon, pictures of the app (`shots/`, see below), the trailer (narrated; it autoplays muted while on screen, and a button turns the sound on) with its captions, the link preview card (`og-4.jpg`). They're cached for a week, so a new version of a file needs a new name |
 | `vercel.json` | Headers, caching and short links: `/app`, `/windows`, `/github`, `/privacy` |
 | `_headers`, `_redirects`, `functions/api/news.js` | The same on Cloudflare Pages, including `/api/news` from the web app |
 
@@ -55,12 +55,12 @@ the screen instead of cutting through one.
   and the map credit, and a storm picture also says "Replay" above it, because its red warning
   comes into view first. A new picture needs the same.
 - `trailer-new-logo-small.mp4` is the same film at 1280x720 for screens up to 640 px wide.
-- `og-3.png` (1200x630) is the link preview card. People see it without any context, so it
-  shows a quiet day: nothing on it may look like a live warning. `index.html` names it twice
-  and `news.html` once.
+- `og-4.jpg` (1280x640) is the link preview card: the icon's storm, the name and one line.
+  People see it without any context, so nothing on it may look like a live warning.
+  `index.html` names it twice, and `news.html` and the web app (`src/app/layout.tsx`) once.
 - **New files need new names.** Browsers keep `assets/` for a week and other sites keep the
-  card for longer. Change every reference, delete the replaced file, but keep `og.png`: links
-  that were shared before still point to it, and so does the web app (`src/app/layout.tsx`).
+  card for longer. Change every reference and delete the replaced file, but keep `og.png`, the
+  same card: links to the web app that were shared before still point to it.
 
 ## Try it locally
 

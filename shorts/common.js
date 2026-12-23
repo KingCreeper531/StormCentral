@@ -14,6 +14,8 @@
   const D = window.DATA;
   const logo = new Image();
   logo.src = D.logo;
+  const logoSmall = new Image();
+  logoSmall.src = D.logoSmall;
 
   // ── helpers ────────────────────────────────────────────────────────────
   const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -141,7 +143,7 @@
       ctx.save();
       ctx.globalAlpha = m;
       const ls = 92, lx = 56, ly = 120 + (1 - m) * 12;
-      if (logo.complete) { ctx.save(); rr(lx, ly, ls, ls, ls * 0.22); ctx.clip(); ctx.drawImage(logo, lx, ly, ls, ls); ctx.restore(); }
+      if (logoSmall.complete) ctx.drawImage(logoSmall, lx, ly, ls, ls);
       text(title, 172, 160 + (1 - m) * 12, { size: fitSize(title, W - 172 - 40, 50), weight: 700 });
       text(date, 172, 208 + (1 - m) * 12, { size: 32, weight: 500, color: C.ink2 });
       ctx.restore();

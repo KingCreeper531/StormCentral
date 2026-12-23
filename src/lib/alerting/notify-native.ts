@@ -47,7 +47,7 @@ export async function showNativeNotification(n: AppNotification) {
         body: n.body,
         largeBody: n.body,
         smallIcon: "ic_stat_stormcentral",
-        iconColor: "#5b9cf6",
+        iconColor: "#2a62d8",
         autoCancel: true,
         channelId: n.kind === "warning" ? WARNINGS_CHANNEL : ALERTS_CHANNEL,
         group: n.kind === "warning" ? "warnings" : "alerts",
