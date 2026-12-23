@@ -22,6 +22,9 @@ const BY_ID = new Map(RADAR_SITES.map((s) => [s.icao, s]));
 
 export const getSite = (icao: string | null | undefined) => (icao ? BY_ID.get(icao.toUpperCase()) : undefined);
 
+/** The town a radar is called after, for the storm feed's short ids too ("GLD" is KGLD at Goodland); the id where we don't know it. */
+export const radarTown = (id: string) => [id, `K${id}`, `P${id}`, `T${id}`].map(getSite).find(Boolean)?.place ?? id;
+
 export function nearestSites(p: LatLon, n = 1): (RadarSite & { distanceKm: number })[] {
   return RADAR_SITES.map((s) => ({ ...s, distanceKm: haversineKm(p, s) }))
     .sort((a, b) => a.distanceKm - b.distanceKm)

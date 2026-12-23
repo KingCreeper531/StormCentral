@@ -133,6 +133,17 @@ describe("placeLabels", () => {
     expect(rectsOverlap(b!.box, { x: report.x - 9, y: report.y - 9, w: 18, h: 18 })).toBe(false);
   });
 
+  it("has no line to a storm's middle that would end under the triangle there", () => {
+    const s = scene({ width: 984, height: 792, zoom: 7, anchor: [0.5, 0.5] });
+    const marks = s.marks.map((m) => ({ ...m, tailGap: 19 }));
+    const spots = placeLabels({ ...s, marks, blocks: marks.map((m) => ({ x: m.tail.x - 14, y: m.tail.y - 10, w: 28, h: 26 })) });
+    expect(spots.length).toBeGreaterThan(0);
+    for (const l of spots) {
+      const { tail } = marks.find((m) => m.id === l.id)!;
+      if (l.leader) expect(Math.hypot(l.leader.to.x - tail.x, l.leader.to.y - tail.y)).toBeGreaterThanOrEqual(18.9);
+    }
+  });
+
   it("works without a warning or a place", () => {
     const s = scene(DAILY_DESKTOP);
     const spots = placeLabels({ ...s, area: [], place: null });

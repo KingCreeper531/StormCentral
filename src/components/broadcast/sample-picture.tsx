@@ -1,15 +1,16 @@
 "use client";
 
-import { memo, useEffect, useMemo, useState } from "react";
+import { Fragment, memo, useEffect, useMemo, useState } from "react";
 import { useSize } from "@/hooks/use-height";
 import { useTimePrefs } from "@/hooks/use-time-prefs";
 import { airColors, AIR, airKind } from "@/lib/broadcast/kinds";
 import { airFormat, COVERED_BELOW, layoutAir, type AirPartName } from "@/lib/broadcast/layout";
-import { HEAD, TAG_H, TAG_LINES, TAG_PAD } from "@/lib/broadcast/marks";
+import { HEAD, TAG_H, TAG_LINES, TAG_PAD, TVS_LINES, TVS_SCALE, UPRIGHT } from "@/lib/broadcast/marks";
 import { TOWN } from "@/lib/broadcast/map-layout";
 import { airModel } from "@/lib/broadcast/model";
 import { sampleInput, sampleMap, sampleMarks, type SampleKind } from "@/lib/broadcast/sample";
 import { useT } from "@/lib/i18n/use-t";
+import { triangle, TVS_PINK, TVS_SHAPE } from "@/lib/tvs-marks";
 import { cn } from "@/lib/utils";
 import { useBroadcastStore } from "@/store/broadcast-store";
 import { AirGraphics } from "./air-graphics";
@@ -47,14 +48,15 @@ export const SamplePicture = memo(function SamplePicture({ kind, tall = false, d
   const times = useTimePrefs();
   const [sizeRef, size] = useSize<HTMLDivElement>();
   const { name, tagline, accent, logo, live, parts, look } = useBroadcastStore();
+  const rotation = useBroadcastStore((s) => s.signs.showTvs);
   const { measure, family } = useAirMeasure();
   const [now] = useState(() => Date.now());
   const { layout, marks } = useMemo(() => {
     const format = tall ? airFormat(1080, 1920) : airFormat(1920, 1080);
     const model = airModel(sampleInput(kind, { t, times, dark, station: { name, tagline, accent, logo }, parts, look, live, now }));
     const layout = layoutAir(model, format, measure, look.boxAt === "top" ? "top" : "bottom");
-    return { layout, marks: sampleMarks(kind, { t, layout, tall, lead: parts.lower, path: parts.path, measure }) };
-  }, [kind, tall, t, times, dark, name, tagline, accent, logo, parts, look, live, now, measure]);
+    return { layout, marks: sampleMarks(kind, { t, layout, tall, lead: parts.lower, path: parts.path, rotation, measure }) };
+  }, [kind, tall, t, times, dark, name, tagline, accent, logo, parts, look, live, now, rotation, measure]);
   const { W, H } = layout;
   const pct = (n: number, of: number) => `${(n / of) * 100}%`;
   const map = sampleMap(kind, tall, dark);
@@ -67,7 +69,7 @@ export const SamplePicture = memo(function SamplePicture({ kind, tall = false, d
       {/* eslint-disable-next-line @next/next/no-img-element -- a still of the map from public/, already small */}
       <img src={map} alt="" className="absolute inset-0 size-full object-cover" draggable={false} />
       <svg viewBox={`0 0 ${W} ${H}`} className="absolute inset-0 size-full" aria-hidden style={{ fontFamily: family }}>
-        <Marks marks={marks} dark={dark} />
+        <Marks marks={marks} dark={dark} size={tall ? UPRIGHT : 1} />
         {tall && (
           <>
             <rect x={0} y={H * (1 - COVERED_BELOW)} width={W} height={H * COVERED_BELOW} fill="#04070d" opacity={0.72} />
@@ -101,8 +103,10 @@ export const SamplePicture = memo(function SamplePicture({ kind, tall = false, d
 
 type SampleMarks = ReturnType<typeof sampleMarks>;
 
-/** The outlines, the towns and the estimate, as air-marks-control.ts draws them into a real map. */
-const Marks = memo(function Marks({ marks: { outlines, names, estimate: e }, dark }: { marks: SampleMarks; dark: boolean }) {
+const TRIANGLE = triangle().map((p) => `${p.x},${p.y}`).join(" ");
+
+/** The outlines, the towns, the estimate and the rotation triangle, as air-marks-control.ts draws them into a real map. */
+const Marks = memo(function Marks({ marks: { outlines, names, estimate: e, rotations }, dark, size }: { marks: SampleMarks; dark: boolean; /** An upright picture has the triangle a little larger. */ size: number }) {
   const ink = dark ? "#ffffff" : AIR.dark;
   const halo = dark ? "#04070d" : "#ffffff";
   const rim = dark ? AIR.dark : "#ffffff";
@@ -137,7 +141,7 @@ const Marks = memo(function Marks({ marks: { outlines, names, estimate: e }, dar
           <path d={`M${e.tag.mid.join(" ")}L${e.tag.hook.join(" ")}`} stroke={AIR.estimate} strokeWidth={MARK_WIDTH.hook} />
           <path d={`M${e.from.join(" ")}L${e.end.join(" ")}`} stroke={AIR.dark} strokeWidth={MARK_WIDTH.shaftEdge} />
           <path d={`M${e.from.join(" ")}L${e.end.join(" ")}`} stroke={AIR.estimate} strokeWidth={MARK_WIDTH.shaft} strokeDasharray="19 11" />
-          <circle cx={e.from[0]} cy={e.from[1]} r={16} fill={AIR.estimate} stroke={AIR.dark} strokeWidth={5} />
+          {e.dot && <circle cx={e.from[0]} cy={e.from[1]} r={16} fill={AIR.estimate} stroke={AIR.dark} strokeWidth={5} />}
           <path d={`M0 0L${HEAD.half} ${HEAD.long}L${-HEAD.half} ${HEAD.long}Z`} transform={`translate(${e.tip.join(" ")}) rotate(${e.angle})`} fill={AIR.estimate} stroke={AIR.dark} strokeWidth={5} strokeLinejoin="round" paintOrder="stroke" />
         </>
       )}
@@ -163,6 +167,23 @@ const Marks = memo(function Marks({ marks: { outlines, names, estimate: e }, dar
           ))}
         </g>
       )}
+      {rotations.map((r) => (
+        <Fragment key={r.id}>
+          <g transform={`translate(${r.at[0] + r.off[0]} ${r.at[1] + r.off[1]}) scale(${TVS_SCALE * size})`} strokeLinejoin="round">
+            <polygon points={TRIANGLE} stroke="#ffffff" strokeWidth={2 * TVS_SHAPE.light} />
+            <polygon points={TRIANGLE} fill={TVS_PINK} stroke={AIR.dark} strokeWidth={2 * TVS_SHAPE.dark} paintOrder="stroke" />
+          </g>
+          {r.label?.lines.map((line, i) => {
+            const l = TVS_LINES[i]!;
+            const { x, y, w, align } = r.label!;
+            return (
+              <text key={line} x={align === "left" ? x : align === "right" ? x + w : x + w / 2} y={y + l.baseline * size} fontSize={l.size * size} fontWeight={l.weight} letterSpacing={l.spacing} textAnchor={align === "left" ? "start" : align === "right" ? "end" : "middle"} fill={ink} stroke={halo} strokeWidth={9} strokeLinejoin="round" paintOrder="stroke">
+                {line}
+              </text>
+            );
+          })}
+        </Fragment>
+      ))}
     </>
   );
 });

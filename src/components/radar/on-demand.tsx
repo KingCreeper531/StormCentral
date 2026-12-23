@@ -5,7 +5,9 @@ import { X } from "lucide-react";
 import { useState } from "react";
 import { usePart } from "@/hooks/use-part";
 import { useT } from "@/lib/i18n/use-t";
+import { tvsClipNote } from "@/lib/radar/clip-note";
 import { FAMILIES } from "@/lib/radar/products";
+import { tvsCells } from "@/lib/tvs-marks";
 import { cn } from "@/lib/utils";
 import { MAP_OVERLAY } from "../map/layers/mark-dom";
 import { Button, IconButton } from "../ui/button";
@@ -62,6 +64,7 @@ export function LoopExport({
   /** Broadcast mode's graphics, over every frame. */
   overlay?: ExportLoopProps["overlay"];
 }) {
+  const t = useT();
   const { loop } = useLoop();
   const title = useLoopTitle(d);
   const { Part, failed, retry } = usePart(exportDialog, open);
@@ -69,6 +72,12 @@ export function LoopExport({
     retry();
     onClose();
   };
+  // Broadcast mode writes it beside the triangle.
+  const note = () => {
+    const view = map?.getBounds();
+    const seen = d.layers.showTvs && !overlay && view ? tvsCells(d.cellList).filter((c) => view.contains([c.lon, c.lat])) : [];
+    return tvsClipNote(seen.map((c) => c.time), d.timeZone, t);
+  };
   if (failed) return <LoadFailed onRetry={retry} onClose={close} className={noteClass} />;
-  return Part ? <Part open={open} onClose={onClose} map={map} loop={loop} speed={d.radar.speed} title={title} subtitle={d.placeName} timeZone={d.timeZone} overlay={overlay} /> : null;
+  return Part ? <Part open={open} onClose={onClose} map={map} loop={loop} speed={d.radar.speed} title={title} subtitle={d.placeName} note={note} timeZone={d.timeZone} overlay={overlay} /> : null;
 }

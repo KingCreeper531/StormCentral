@@ -4,6 +4,7 @@
  * app; nothing here is a warning. Pure.
  */
 import { destination, haversineKm, type LatLon } from "./geo";
+import type { TvsKind } from "./tvs-marks";
 
 /** Which round sign the storm's label carries. */
 export type StormMarkKind = "rotation" | "hail" | "rain" | "wind";
@@ -13,6 +14,8 @@ export interface StormMark {
   id: string;
   /** The radar's storm cell it comes from: a map that shows both marks the storm once. */
   cell?: string;
+  /** What the radar found in it at the scan, for a map without the storm cells. */
+  tvs?: TvsKind | null;
   kind: StormMarkKind;
   /** Where the radar last saw it: the arrow starts there. */
   scan?: LatLon | null;

@@ -8,9 +8,10 @@ import type { Translator } from "@/lib/i18n/core";
 import { usePanelFocus } from "@/hooks/use-panel-focus";
 import { useT } from "@/lib/i18n/use-t";
 import { FAMILIES, familiesAvailable, legendGradient, type ProductFamily } from "@/lib/radar/products";
+import { TVS_KEY } from "@/lib/tvs-marks";
 import { cn } from "@/lib/utils";
 import { clockIn } from "@/lib/weather/view";
-import { EstimateArrowIcon, ReportMarkIcon } from "../map/layers/mark-icons";
+import { EstimateArrowIcon, ReportMarkIcon, TvsIcon } from "../map/layers/mark-icons";
 import { MAP_OVERLAY } from "../map/layers/mark-dom";
 import { mapAlive } from "../map/map-view";
 import { IconButton } from "../ui/button";
@@ -261,6 +262,12 @@ export function KeyPanel({ data, map, onClose, phone = false, extra, className, 
         <ul className="space-y-2 border-t border-line pt-3">
           <Sign mark={<span className="h-3 w-6 rounded-[2px] border-2 border-ink" />}>{t("Solid outline: an official warning")}</Sign>
           <Sign mark={<EstimateArrowIcon size={26} />}>{t("Dashed: our estimate. Follow official warnings")}</Sign>
+          {data.layers.showTvs && (
+            <>
+              <Sign mark={<TvsIcon kind="TVS" size={20} />}>{t(TVS_KEY.TVS)}</Sign>
+              <Sign mark={<TvsIcon kind="ETVS" size={20} />}>{t(TVS_KEY.ETVS)}</Sign>
+            </>
+          )}
           {data.layers.showStormReports && <Sign mark={<ReportMarkIcon report="hail" size={20} />}>{t("Square: a National Weather Service report")}</Sign>}
           {data.layers.showReports && <Sign mark={<ReportMarkIcon post="hail" size={20} />}>{t("Disc: a spotter's post")}</Sign>}
         </ul>

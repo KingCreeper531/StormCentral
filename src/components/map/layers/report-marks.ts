@@ -1,4 +1,4 @@
-import type { MapGeoJSONFeature, Map as MlMap } from "maplibre-gl";
+import type { MapGeoJSONFeature, MapLayerMouseEvent, Map as MlMap } from "maplibre-gl";
 import { useCallback, useEffect, useSyncExternalStore } from "react";
 import type { LatLon } from "@/lib/geo";
 import { stormArrow, type StormMark } from "@/lib/map-marks";
@@ -43,6 +43,23 @@ const idsOf = (f: MapGeoJSONFeature): string[] => {
   }
 };
 
+/** What the mark under a tap stands for. They take taps a little outside themselves, so where two are close the nearer one gets it. */
+export function nearestIds(e: MapLayerMouseEvent): string[] {
+  let best: string[] = [];
+  let near = Infinity;
+  for (const f of e.features ?? []) {
+    if (f.geometry.type !== "Point") continue;
+    const p = e.target.project(f.geometry.coordinates as [number, number]);
+    const d = Math.hypot(p.x - e.point.x, p.y - e.point.y);
+    const ids = idsOf(f);
+    if (ids.length && d < near - 0.5) {
+      near = d;
+      best = ids;
+    }
+  }
+  return best;
+}
+
 /** Words in the basemap's colours, the ring on the selected report, and what a tap opens. */
 export function useReportMarks(prefix: string, clickable: string[], selectedId: string | null, onSelect: (id: string) => void) {
   const { map, dark, satellite } = useMapContext();
@@ -64,20 +81,7 @@ export function useReportMarks(prefix: string, clickable: string[], selectedId: 
   }, [map, prefix, selectedId]);
 
   useLayerClick(clickable, (e) => {
-    // Tiles take taps a little outside themselves, so where two are close the nearer one gets it.
-    let best: string[] = [];
-    let near = Infinity;
-    for (const f of e.features ?? []) {
-      if (f.geometry.type !== "Point") continue;
-      const p = e.target.project(f.geometry.coordinates as [number, number]);
-      const d = Math.hypot(p.x - e.point.x, p.y - e.point.y);
-      const ids = idsOf(f);
-      if (ids.length && d < near - 0.5) {
-        near = d;
-        best = ids;
-      }
-    }
-    const id = best.length ? nextInGroup(best, selectedId) : null;
+    const id = nextInGroup(nearestIds(e), selectedId);
     if (id) onSelect(id);
   });
 }
