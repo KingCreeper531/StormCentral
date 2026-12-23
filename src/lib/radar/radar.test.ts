@@ -397,7 +397,7 @@ describe("RadarLayerManager", () => {
     vi.useRealTimers();
   });
 
-  it("loads only the visible frame while the map moves, then resumes", () => {
+  it("loads only the visible frame while the map moves, then resumes", async () => {
     vi.useFakeTimers();
     const map = mockMap();
     const statuses: boolean[][] = [];
@@ -409,6 +409,7 @@ describe("RadarLayerManager", () => {
     expect(statuses.at(-1)).toEqual([true, true, true]);
 
     map.emit("movestart");
+    await Promise.resolve();
     const vis = (suffix: string) => map.layers.find((l) => l.id.endsWith(suffix))!.paint["layout:visibility"];
     expect([vis("00"), vis("05"), vis("10")]).toEqual(["none", "none", "visible"]);
     expect(statuses.at(-1)).toEqual([false, false, true]);
@@ -421,6 +422,64 @@ describe("RadarLayerManager", () => {
     vi.advanceTimersByTime(600);
     expect([vis("00"), vis("05"), vis("10")]).toEqual(["visible", "visible", "visible"]);
     expect(statuses.at(-1)).toEqual([true, true, true]);
+    mgr.destroy();
+    vi.useRealTimers();
+  });
+
+  /** A loop of six with the newest shown; `loaded`: how many are in. */
+  const loading = (loaded: number) => {
+    const map = mockMap();
+    const mgr = new RadarLayerManager(map, { schedule: (fn) => fn() });
+    const loop = [0, 5, 10, 15, 20, 25].map(frame);
+    mgr.sync(loop);
+    mgr.show(5);
+    for (const f of loop.slice(6 - loaded)) {
+      map.loaded.add(`radar-src-${f.id}`);
+      map.emit("sourcedata");
+    }
+    const visible = () => map.layers.filter((l) => l.paint["layout:visibility"] === "visible").length;
+    /** A resize or a jump: the map says it started and ended in one go. */
+    const at = (type?: "resize") => {
+      map.emit("movestart");
+      if (type) map.emit(type);
+      map.emit("moveend");
+    };
+    return { map, mgr, visible, at };
+  };
+
+  it("doesn't wait after a move that is over at once", () => {
+    vi.useFakeTimers({ now: 10_000 });
+    const { mgr, visible, at } = loading(1);
+    expect(visible()).toBe(4);
+    // Another place: the newest scan and the next three, right away.
+    at();
+    expect(visible()).toBe(4);
+    mgr.destroy();
+    vi.useRealTimers();
+  });
+
+  it("drops nothing when the map only changes its size", () => {
+    vi.useFakeTimers({ now: 10_000 });
+    const { mgr, visible, at } = loading(3);
+    expect(visible()).toBe(6);
+    at("resize");
+    expect(visible()).toBe(6);
+    mgr.destroy();
+    vi.useRealTimers();
+  });
+
+  it("waits for the end of a row of jumps (a map that follows another one)", async () => {
+    vi.useFakeTimers({ now: 10_000 });
+    const { mgr, visible, at } = loading(6);
+    expect(visible()).toBe(6);
+    for (let i = 0; i < 5; i++) {
+      at();
+      await Promise.resolve();
+      vi.advanceTimersByTime(100);
+      if (i) expect(visible()).toBe(1);
+    }
+    vi.advanceTimersByTime(600);
+    expect(visible()).toBe(6);
     mgr.destroy();
     vi.useRealTimers();
   });

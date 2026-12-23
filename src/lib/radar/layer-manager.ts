@@ -20,7 +20,8 @@
  *  6. While the map moves (pan, pinch, zoom out), only the frame on screen
  *     loads: the others are hidden (hidden layers request no tiles) and
  *     reported not ready, so the loop holds still and all the bandwidth goes
- *     to the visible frame. Buffering resumes shortly after the map settles.
+ *     to the visible frame. Buffering resumes shortly after the map settles, or
+ *     right away after a jump or a new size, which are over at once.
  *  7. Otherwise a few frames load at a time: the one on screen, then the
  *     observed scans newest first, then the forecast. All at once, every
  *     frame would wait for the others and there'd be nothing to play until the
@@ -115,6 +116,12 @@ export class RadarLayerManager {
   private destroyed = false;
   private moving = false;
   private resumeTimer: ReturnType<typeof setTimeout> | null = null;
+  /** The move began in this very task: one that ends in it as well was a jump or a new size, not a gesture. */
+  private atOnce = false;
+  private resized = false;
+  private jumpedAt = -Infinity;
+  /** The frames that were loading, or had loaded, when the move began. */
+  private held: string[] = [];
   /** The frames that may load tiles, and since when. The others are hidden: hidden layers request none. */
   private readonly buffering = new Map<string, number>();
   private slowTimer: ReturnType<typeof setTimeout> | null = null;
@@ -136,6 +143,7 @@ export class RadarLayerManager {
     map.on("error", this.onError);
     map.on("movestart", this.onMoveStart);
     map.on("moveend", this.onMoveEnd);
+    map.on("resize", this.onResize);
   }
 
   get frameList(): readonly RadarFrame[] {
@@ -218,6 +226,7 @@ export class RadarLayerManager {
     this.map.off("error", this.onError);
     this.map.off("movestart", this.onMoveStart);
     this.map.off("moveend", this.onMoveEnd);
+    this.map.off("resize", this.onResize);
     if (this.resumeTimer) clearTimeout(this.resumeTimer);
     if (this.slowTimer) clearTimeout(this.slowTimer);
     this.destroyed = true;
@@ -361,12 +370,34 @@ export class RadarLayerManager {
     }
     if (this.moving || this.destroyed) return;
     this.moving = true;
+    this.atOnce = true;
+    this.resized = false;
+    queueMicrotask(() => (this.atOnce = false));
+    this.held = [...this.buffering.keys()];
     for (const f of this.frames) if (f.id !== this.visibleId) this.hold(f.id);
     this.scheduleStatus();
   };
 
+  private readonly onResize = () => {
+    this.resized = true;
+  };
+
   private readonly onMoveEnd = () => {
+    if (this.destroyed) return;
     if (this.resumeTimer) clearTimeout(this.resumeTimer);
+    if (this.atOnce) {
+      // Several in a row follow a gesture on another map (Pro's linked panels): wait for its end.
+      const alone = Date.now() - this.jumpedAt > RESUME_MS;
+      this.jumpedAt = Date.now();
+      if (alone) {
+        this.moving = false;
+        // A new size keeps the place, so everything goes on as it was: the map hasn't drawn in between and dropped nothing.
+        if (this.resized) for (const f of this.frames) if (this.held.includes(f.id)) this.allow(f.id);
+        this.buffer();
+        this.scheduleStatus();
+        return;
+      }
+    }
     this.resumeTimer = setTimeout(() => {
       this.resumeTimer = null;
       if (this.destroyed) return;
