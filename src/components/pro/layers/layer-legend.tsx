@@ -1,9 +1,11 @@
 "use client";
 
-import { useLayerNotes } from "@/hooks/use-pane-layer";
+import { useForecast } from "@/hooks/queries";
+import { useLayerInfo, useLayerNotes } from "@/hooks/use-pane-layer";
 import { useT } from "@/lib/i18n/use-t";
-import { NO_DATA_WORDS, NOTE_WORDS, PROBLEM_WORDS, ruleText } from "@/lib/pro/layers/words";
+import { loopWords, NO_DATA_WORDS, NOTE_WORDS, PROBLEM_WORDS, ruleText } from "@/lib/pro/layers/words";
 import { cn } from "@/lib/utils";
+import { clockIn } from "@/lib/weather/view";
 import type { ShownLayer } from "@/store/layer-draft";
 import type { PaneFeed } from "../frame-sources";
 import { usePro } from "../pro-context";
@@ -23,7 +25,8 @@ export function LayerLegend({ layer, feed, onNormal, onEdit }: { layer: ShownLay
   const { sync } = usePro();
   const loop = feed.layer;
   const { untold, notes } = useLayerNotes(loop, sync);
-  const info = loop?.frames.length ? loop.info : null;
+  const info = useLayerInfo(loop, sync);
+  const timeZone = useForecast().data?.timezone;
   const rules = info?.rules.filter((r) => r.color !== "none") ?? [];
   const problem = loop?.problem ? t(PROBLEM_WORDS[loop.problem]) : loop?.mistakes.length && !info ? t("There's a mistake in this layer's code.") : feed.empty ? t(PROBLEM_WORDS["no-scans"]) : !info ? t("Loading") : null;
   const name = info?.name || layer.name;
@@ -63,11 +66,11 @@ export function LayerLegend({ layer, feed, onNormal, onEdit }: { layer: ShownLay
             {t(NOTE_WORDS[n])}
           </p>
         ))}
-        {problem && (
-          <p role="status" className="mt-1 [@container_(height<480px)]:mt-0">
-            {problem}
-          </p>
-        )}
+        {/* Always there, so that a screen reader says what comes into it. */}
+        <div role="status" className="[&>*]:mt-1 [@container_(height<480px)]:contents [@container_(height<480px)]:[&>*]:mt-0">
+          {problem && <p>{problem}</p>}
+          {loop && loopWords(t, loop, (time) => clockIn(timeZone, time, t.locale)).map((x) => <p key={x}>{x}</p>)}
+        </div>
       </div>
       <div className={cn("flex flex-wrap gap-x-3 border-t border-line px-2 py-0.5", LOW)}>
         <button type="button" onClick={onNormal} className={ACTION}>

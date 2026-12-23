@@ -16,10 +16,15 @@ const layer = (code: string, simd = true) => {
   return l.ready;
 };
 const rule = (where: string) => `layer "x"\n  color pink where ${where}\n`;
-/** The rule at each gate, "?" where it can't be told, or null. */
+/** The rule at each gate, "?" where it can't be told, or null. `sure` has whether no rule before it might have been the one. */
 const shown = (p: LayerPicture) => Array.from(p.sweep.data, (l) => {
   const x = pictureLevel(l);
   return x === null ? null : x === "no-data" ? "?" : x.rule;
+});
+
+const sure = (p: LayerPicture) => Array.from(p.sweep.data, (l) => {
+  const x = pictureLevel(l);
+  return x === null || (x !== "no-data" && x.sure);
 });
 
 const DANGER = `layer "Danger spots"
@@ -43,9 +48,12 @@ describe("the approved example", () => {
     const p = paintLayer(layer(DANGER, simd), cut);
     expect(p.gates).toEqual([44, 343, 8745]);
     const got = shown(p);
-    expect(got.map((x) => (x === "?" ? null : x))).toEqual(picked);
-    // What can't be told is where the echo is strong enough for the first rule but the wind is missing; the others are told by rain alone.
-    expect(p.untold).toBe(got.filter((x) => x === "?").length);
+    expect(got).toEqual(picked);
+    // Where the echo is strong enough for the first rule but the wind is missing, there may be rotation: the color has stripes.
+    const unsure = Array.from(rain, (d, i) => d > 30 && Number.isNaN(turning[i]));
+    expect(sure(p)).toEqual(unsure.map((x) => !x));
+    expect(p.untold).toBe(unsure.filter((x) => x).length);
+    expect(p.untold).toBeGreaterThan(0);
     expect(p.notes).toEqual([]);
   });
 
@@ -183,6 +191,24 @@ describe("places without data", () => {
     expect([p.colors[4 * 1 + 3], p.colors[4 * 2 + 3], p.colors[3]]).toEqual([105, 0, 0]);
     // The rain alone settles it.
     expect(paintLayer(layer(rule("wind > 50 kt and rain > 50 dBZ")), { REF: ref, VEL: vel }).untold).toBe(0);
+  });
+  it("have stripes over the color of a later rule", () => {
+    // Rain all over, wind only up to 40 km: past that the first rule might have been the one.
+    const cut = { REF: rainOf(() => 45), VEL: polarSweep((_, km) => (km < 40 ? 10 : null), -100, 100, 0.5, SMALL) };
+    const p = paintLayer(layer(`layer "x"\n  color pink where wind > 50 kt\n  color teal where rain > 20 dBZ\n  color gray where rain > 50 dBZ\n`), cut);
+    const levels = (km: number) => [...new Set(Array.from({ length: 12 }, (_, i) => p.sweep.data[gateAt(p.sweep, 100, km + i * SMALL.gateKm)]!))].sort((a, b) => a - b);
+    const color = (level: number) => [...p.colors.subarray(level * 4, level * 4 + 4)];
+    const TEAL = [0x2f, 0xd6, 0xa3, 255];
+    expect(levels(20).map((l) => [pictureLevel(l), color(l)])).toEqual([[{ rule: 1, sure: true }, TEAL]]);
+    const [stripe, between] = levels(60);
+    expect(levels(60).map(pictureLevel)).toEqual([{ rule: 1, sure: false }, { rule: 1, sure: false }]);
+    expect(color(between!)).toEqual(TEAL);
+    expect(color(stripe!)).not.toEqual(TEAL);
+    expect(color(stripe!)[3]).toBe(255);
+    // Each gate counts for its color, and for what isn't known.
+    expect(p.gates[1]).toBeGreaterThan(p.sweep.data.length * 0.95);
+    expect(p.untold).toBeGreaterThan(p.sweep.data.length * 0.7);
+    expect(p.sweep.table[stripe!]).toBe(1);
   });
   it("say when a whole part of the scan is missing", () => {
     const REF = rainOf(() => 40);

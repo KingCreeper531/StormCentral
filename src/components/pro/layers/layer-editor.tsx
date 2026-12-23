@@ -1,9 +1,9 @@
 "use client";
 
 import { ArrowLeft, Link2, Redo2, Undo2 } from "lucide-react";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useLayerCode } from "@/hooks/use-layer-code";
-import { useLayerCounts, useLayerNotes } from "@/hooks/use-pane-layer";
+import { useLayerCounts, useLayerInfo, useLayerNotes } from "@/hooks/use-pane-layer";
 import { useT } from "@/lib/i18n/use-t";
 import { codeOf } from "@/lib/pro/layers/code";
 import { LIMITS, type LayerRules } from "@/lib/pro/layers/model";
@@ -65,6 +65,7 @@ export function LayerEditor({ draft, panes }: { draft: LayerDraft; panes: PaneCh
   const kept = useLayerStore((s) => s.layers.some((l) => l.id === draft.id));
   const loop = useLayerSeen((s) => (draft.on && s.id === draft.id ? s.loop : null));
   const counts = useLayerCounts(loop, sync);
+  const pictured = useLayerInfo(loop, sync);
   const { notes } = useLayerNotes(loop, sync);
   const still = notes.includes("no-motion") || notes.includes("same-spot");
   const [sharing, setSharing] = useState(false);
@@ -113,7 +114,7 @@ export function LayerEditor({ draft, panes }: { draft: LayerDraft; panes: PaneCh
 
   const name = nameIn(code);
   const nameText = useCheckedText(name, LIMITS.name, (next) => write(renamed(code, next)), true);
-  const counted = useMemo(() => (loop?.info && rules && loop.info.rules.length === rules.rules.length ? counts : null), [loop, rules, counts]);
+  const counted = pictured && rules && pictured.rules.length === rules.rules.length ? counts : null;
   const dirty = !kept || unsaved(draft);
   const save = () => {
     const r = saveDraft();

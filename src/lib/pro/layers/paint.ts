@@ -11,8 +11,9 @@ import type { CutParts } from "../nexrad/protocol";
 import { alignTo, BLOCK, centres, sameGates, worth, type Grid } from "../nexrad/polar";
 import { motionAlongBeam, type SrvMotion } from "../nexrad/srv";
 import { azimuthIndex, groundRange, polarOf, R_EARTH_KM, slantRange, type Sweep } from "../nexrad/sweep";
+import { UNSURE } from "../../stormy/compiler/layer";
 import type { ReadyLayer } from "./compile";
-import { FIRST_RULE, isRead, LAYER_COLORS, NO_DATA, NO_DATA_RGBA, readOf, type LayerPicture, type Note, type ReadName } from "./model";
+import { FIRST_RULE, isRead, LAYER_COLORS, NO_DATA, NO_DATA_RGBA, PER_RULE, readOf, stripeOver, type LayerPicture, type Note, type ReadName } from "./model";
 
 export interface Around {
   /** The scan before this one, if there is one. */
@@ -206,12 +207,13 @@ function rowsOf(reads: readonly string[], cut: CutParts, { before, place, motion
 
 /** Level → color of a layer's pictures. */
 export function pictureColors(layer: ReadyLayer["info"]): Uint8Array {
-  const colors = new Uint8Array((FIRST_RULE + layer.rules.length) * 4);
+  const colors = new Uint8Array((FIRST_RULE + PER_RULE * layer.rules.length) * 4);
   colors.set(NO_DATA_RGBA, NO_DATA * 4);
   layer.rules.forEach((r, i) => {
     if (r.color === "none") return;
     const n = parseInt(LAYER_COLORS[r.color].slice(1), 16);
-    colors.set([n >> 16, (n >> 8) & 255, n & 255, 255], (FIRST_RULE + i) * 4);
+    const rgb = [n >> 16, (n >> 8) & 255, n & 255];
+    colors.set([...rgb, 255, ...stripeOver(rgb), 255, ...rgb, 255], (FIRST_RULE + PER_RULE * i) * 4);
   });
   return colors;
 }
@@ -224,7 +226,16 @@ export function paintLayer({ info, program }: ReadyLayer, cut: CutParts, around:
   const notes = new Set<Note>();
   const { rows, next } = rowsOf(info.reads, cut, around, notes);
   const levels = new Uint8Array(R * G);
-  const counts = new Array<number>(FIRST_RULE + info.rules.length).fill(0);
+  const counts = new Array<number>(FIRST_RULE + PER_RULE * info.rules.length).fill(0);
+  // What the program writes → the first of its levels; `striped` ones have another right behind it.
+  const [first, striped] = [new Uint8Array(256), new Uint8Array(256)];
+  first[1] = NO_DATA;
+  striped[1] = 1;
+  info.rules.forEach((_, i) => {
+    first[2 + i] = FIRST_RULE + PER_RULE * i;
+    first[(2 + i) | UNSURE] = FIRST_RULE + PER_RULE * i + 1;
+    striped[(2 + i) | UNSURE] = 1;
+  });
 
   const few = Math.max(1, Math.min(R, Math.floor(BLOCK / G)));
   const inputs = rows.map(() => new Float32Array(few * G));
@@ -246,7 +257,7 @@ export function paintLayer({ info, program }: ReadyLayer, cut: CutParts, around:
       for (let k = 0, i = 0; k < n; k++)
         for (let g = 0; g < G; g++, i++) {
           const code = out[i]!;
-          const level = code > 1 ? code + 1 : code && NO_DATA + (((g + 4 * (r0 + k)) >> STRIPE) & 1);
+          const level = first[code]! + (((g + 4 * (r0 + k)) >> STRIPE) & striped[code]!);
           levels[r0 * G + i] = level;
           counts[level]!++;
         }
@@ -260,12 +271,12 @@ export function paintLayer({ info, program }: ReadyLayer, cut: CutParts, around:
       azWidth: ref.azWidth.slice(),
       data: levels,
       // A level says which rule, not how much of anything.
-      table: Float32Array.from(counts, (_, l) => (l < FIRST_RULE ? NaN : l - FIRST_RULE)),
+      table: Float32Array.from(counts, (_, l) => (l < FIRST_RULE ? NaN : Math.floor((l - FIRST_RULE) / PER_RULE))),
       special: [],
     },
     colors: pictureColors(info),
-    gates: counts.slice(FIRST_RULE),
-    untold: counts[NO_DATA]! + counts[NO_DATA + 1]!,
+    gates: info.rules.map((_, i) => counts.slice(FIRST_RULE + PER_RULE * i, FIRST_RULE + PER_RULE * (i + 1)).reduce((a, n) => a + n, 0)),
+    untold: counts.reduce((a, n, l) => a + (l && (l < FIRST_RULE || (l - FIRST_RULE) % PER_RULE) ? n : 0), 0),
     notes: [...notes],
     ms: performance.now() - start,
   };

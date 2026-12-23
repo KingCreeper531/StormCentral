@@ -5,7 +5,7 @@ import { useSharedLayer } from "@/hooks/use-layer-link";
 import { useLayersOffered } from "@/hooks/use-pane-layer";
 import { useT } from "@/lib/i18n/use-t";
 import { nameIn } from "@/lib/pro/layers/text";
-import { LINK_WORDS } from "@/lib/pro/layers/words";
+import { LINK_WORDS, notOffered } from "@/lib/pro/layers/words";
 import { useAppStore } from "@/store/app-store";
 import { useProCaps } from "../pro/use-pro-caps";
 import { Button, IconButton } from "../ui/button";
@@ -20,7 +20,8 @@ export default function LayerLinkNotice() {
   const t = useT();
   const layer = useSharedLayer((s) => s.layer);
   const close = useSharedLayer((s) => s.close);
-  const offered = useLayersOffered(useProCaps().volume);
+  const { volume } = useProCaps();
+  const offered = useLayersOffered(volume);
   const on = useAppStore((s) => s.professional);
   const mode = useAppStore((s) => s.mode);
   if (!layer || ("code" in layer && offered && on && mode === "professional")) return null;
@@ -28,7 +29,7 @@ export default function LayerLinkNotice() {
   const text =
     "problem" in layer
       ? t(LINK_WORDS[layer.problem])
-      : `${name ? t("This link has the radar layer {name}.", { name }) : t("This link has a radar layer.")} ${t(!offered ? "Layers need a computer and a newer browser." : on ? "It opens in Professional mode." : "Layers are part of Professional mode, which is off.")}`;
+      : `${name ? t("This link has the radar layer {name}.", { name }) : t("This link has a radar layer.")} ${t(!offered ? notOffered(volume) : on ? "It opens in Professional mode." : "Layers are part of Professional mode, which is off.")}`;
   const open = () => {
     const app = useAppStore.getState();
     app.setProfessional(true);

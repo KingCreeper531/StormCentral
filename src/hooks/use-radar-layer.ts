@@ -19,7 +19,7 @@ export interface LayerLoop extends Omit<LayerState, "frames"> {
   pictures: ReadonlyMap<string, LayerFrame>;
   /** The tilt that's shown, degrees. */
   elevation: number | null;
-  /** The list of scans: on its way, here, or not to be had. */
+  /** The list of scans: on its way, here, or not to be had right now (what was there before still shows). */
   listing: "loading" | "ready" | "failed";
   /** The newest one comes from the radar while it scans. */
   realTime: boolean;
@@ -75,7 +75,7 @@ export function useRadarLayer({ code, site, angle, frameCount, until = null, mot
     return { frames, pictures };
   }, [state.frames]);
   const elevation = state.frames.at(-1)?.picture.sweep.elevation ?? null;
-  const listing = list.isLoading ? "loading" : list.isError || !volumes.length ? "failed" : "ready";
+  const listing = list.isLoading ? "loading" : list.isError || list.isPaused || !volumes.length ? "failed" : "ready";
   const realTime = volumes.slice(-count).some((v) => "urls" in v.files);
   return useMemo(() => ({ ...state, frames, pictures, elevation, listing, realTime }), [state, frames, pictures, elevation, listing, realTime]);
 }

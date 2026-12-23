@@ -53,7 +53,9 @@ export interface LayerFrame {
   id: string;
   time: number;
   picture: LayerPicture;
-  /** The scan ran to its end. */
+  /** The layer it was painted from, and so what its colors mean. */
+  info: LayerInfo;
+  /** All that the layer reads of the scan has come, or won't come anymore. */
   complete: boolean;
   /** Still from the code before: its new picture is on the way. */
   old: boolean;
@@ -73,7 +75,7 @@ export type LayerProblem =
   | "failed";
 
 export interface LayerState {
-  /** The layer that the pictures (and so the legend) are from. */
+  /** What the newest code that was fine says. A picture has the one that it's from. */
   info: LayerInfo | null;
   /** Oldest first. */
   frames: readonly LayerFrame[];
@@ -82,11 +84,13 @@ export interface LayerState {
   problem: LayerProblem | null;
   /** Pictures still to come. */
   waiting: number;
+  /** Scans of the loop that couldn't be loaded, so they aren't in it. They're asked for again. */
+  failed: number;
   /** The tilts these scans have, degrees. */
   tilts: readonly number[];
 }
 
-const EMPTY: LayerState = { info: null, frames: [], mistakes: [], problem: null, waiting: 0, tilts: [] };
+const EMPTY: LayerState = { info: null, frames: [], mistakes: [], problem: null, waiting: 0, failed: 0, tilts: [] };
 
 /** Whether this browser can run layers: WebAssembly is there, and the page's rules allow it. */
 let able: boolean | undefined;
@@ -103,7 +107,7 @@ export function layersSupported(): boolean {
 const azimuths = new WeakMap<LayerPicture, Int32Array>();
 
 /** What a picture shows at a place: which rule (its place in `info.rules`), that there's no data to tell, or nothing (null). */
-export function layerAt(picture: LayerPicture, lat: number, lon: number): { rule: number } | "no-data" | null {
+export function layerAt(picture: LayerPicture, lat: number, lon: number): ReturnType<typeof pictureLevel> {
   let lut = azimuths.get(picture);
   if (!lut) azimuths.set(picture, (lut = azimuthIndex(picture.sweep)));
   return pictureLevel(levelAt(picture.sweep, lat, lon, lut));
@@ -135,6 +139,15 @@ function letGo(why: NoPicture) {
   scans.clear();
 }
 
+/** The code that the worker is busy with. */
+let trying: string | null = null;
+
+/** Stops a worker that got stuck or broke down, and remembers the code it had. */
+function giveUp(why: "slow" | "failed") {
+  if (trying !== null) remember(trying, { info: null, mistakes: [], stopped: why });
+  letGo(why);
+}
+
 /** The worker, once it runs; null when it can't. */
 async function running(): Promise<Worker | null> {
   if (!worker) {
@@ -154,7 +167,7 @@ async function running(): Promise<Worker | null> {
     };
     w.onerror = (e) => {
       e.preventDefault();
-      if (worker === w) letGo("failed");
+      if (worker === w) giveUp("failed");
     };
   }
   return (await started) ? worker : null;
@@ -166,12 +179,15 @@ async function ask(req: Bare<LayerRequest>, transfer: Transferable[] = []): Prom
   const w = await running();
   const id = nextId++;
   if (!w) return { id, kind: "no", why: "failed" };
+  const code = "code" in req ? req.code : null;
   return new Promise((resolve) => {
-    const timer = setTimeout(() => worker === w && letGo("slow"), JOB_MS);
+    const timer = setTimeout(() => worker === w && giveUp("slow"), JOB_MS);
     waiting.set(id, (r) => {
       clearTimeout(timer);
+      if (code !== null) trying = null;
       resolve(r);
     });
+    if (code !== null) trying = code;
     w.postMessage({ ...req, id }, transfer);
   });
 }
@@ -193,18 +209,43 @@ async function inTurn<T>(rank: number, job: () => Promise<T>): Promise<T> {
   }
 }
 
-/** What some code says, or its mistakes; null when there's no worker to ask. */
-const known = new Map<string, { info: LayerInfo | null; mistakes: Mistake[] }>();
-export async function readLayer(code: string): Promise<{ info: LayerInfo | null; mistakes: Mistake[] } | null> {
-  const found = known.get(code);
-  if (found) return found;
-  if (!layersSupported()) return null;
-  const r = await inTurn(-1, () => ask({ kind: "read", code }));
-  restSoon();
-  if (r.kind !== "read") return null;
-  const answer = { info: r.info, mistakes: r.mistakes };
-  known.set(code, answer);
+/** What some code says, or its mistakes, or why it was stopped before it said anything. */
+export interface ReadCode {
+  info: LayerInfo | null;
+  mistakes: Mistake[];
+  stopped?: "slow" | "memory" | "failed";
+}
+/**
+ * Also code that was stopped: several panels ask for the same, and new scans keep coming, so it would keep this
+ * computer busy without end. It has another chance after a while, since the computer may have been asleep.
+ */
+const known = new Map<string, ReadCode & { until?: number }>();
+const FORGET_MS = 5 * 60_000;
+
+function remember(code: string, answer: ReadCode): ReadCode {
+  known.set(code, answer.stopped ? { ...answer, until: Date.now() + FORGET_MS } : answer);
   while (known.size > 30) known.delete(known.keys().next().value!);
+  return answer;
+}
+
+/** Reads some code; null when there's no worker to ask. */
+export async function readLayer(code: string): Promise<ReadCode | null> {
+  const found = () => {
+    const k = known.get(code);
+    return k && !(k.until! < Date.now()) ? k : null;
+  };
+  if (found()) return found();
+  if (!layersSupported()) return null;
+  // Someone else may have asked the same while this waited.
+  const answer = await inTurn(-1, async () => {
+    const had = found();
+    if (had) return had;
+    const r = await ask({ kind: "read", code });
+    if (r.kind === "read") return remember(code, { info: r.info, mistakes: r.mistakes });
+    if (r.kind === "no" && (r.why === "slow" || r.why === "memory")) return remember(code, { info: null, mistakes: [], stopped: r.why });
+    return found();
+  });
+  restSoon();
   return answer;
 }
 
@@ -216,8 +257,10 @@ interface Kept {
   size: number;
   complete: boolean;
   tilts: number[];
-  /** Null: the volume doesn't have this tilt. */
+  /** The volume has this tilt. */
   there: boolean;
+  /** Of `parts`, something that hasn't come yet, or never does. */
+  lacks: ReadonlySet<CutPart>;
 }
 interface Scan {
   kept: Kept | null;
@@ -252,7 +295,9 @@ function bring(v: LayerVolume, angle: number, parts: readonly CutPart[], site?: 
       const buffers = [...sweeps.flatMap((x) => [x.data.buffer, x.azStart.buffer, x.azWidth.buffer, x.table.buffer, ...(x.nyquist ? [x.nyquist.buffer] : [])]), ...(cut.ROT ? [cut.ROT.buffer] : [])];
       if ((await ask({ kind: "keep", scan: key, cut }, buffers as Transferable[])).kind !== "done") return null;
     }
-    return (s.kept = { parts: new Set(wanted), size: sizeOf(v), complete: r.complete, tilts: r.cuts, there: !!cut });
+    // Rotation is worked out from the wind.
+    const lacks = new Set(wanted.filter((p) => !cut?.[p === "ROT" ? "VEL" : p]));
+    return (s.kept = { parts: new Set(wanted), size: sizeOf(v), complete: r.complete, tilts: r.cuts, there: !!cut, lacks });
   }).catch(() => null));
 }
 
@@ -282,9 +327,8 @@ function tidySoon() {
 
 // ── A layer on a map ────────────────────────────────────────────────────────
 
-/** Scans that couldn't be loaded are tried again after this long, a few times. */
-const AGAIN_MS = 60_000;
-const MOST_TRIES = 4;
+/** Scans that couldn't be loaded are asked for again after so many seconds: soon at first, then for as long as they're looked at. */
+const AGAIN_S = [15, 30, 60, 120, 300];
 
 export class LayerView {
   private state = EMPTY;
@@ -295,6 +339,8 @@ export class LayerView {
   private holds: string[] = [];
   /** The newest picture of each scan, and what it was painted from. */
   private pictures = new Map<string, { frame: LayerFrame; from: string }>();
+  /** Scans that couldn't be loaded the last time. */
+  private failing = new Set<string>();
   private again: ReturnType<typeof setTimeout> | undefined;
   private tries = 0;
 
@@ -312,6 +358,7 @@ export class LayerView {
     const same = !!this.input && JSON.stringify({ ...next, first: 0 }) === JSON.stringify({ ...this.input, first: 0 });
     this.input = next;
     if (same) return;
+    if (!views.has(this)) globalThis.addEventListener?.("online", this.retry);
     views.add(this);
     this.tries = 0;
     void this.work();
@@ -322,12 +369,19 @@ export class LayerView {
     clearTimeout(this.again);
     this.input = null;
     this.pictures.clear();
+    this.failing.clear();
     this.hold([]);
+    globalThis.removeEventListener?.("online", this.retry);
     views.delete(this);
     this.tell(EMPTY);
     tidySoon();
     restSoon();
   }
+
+  /** Asks for what's missing again. */
+  private retry = () => {
+    if (this.again) void this.work();
+  };
 
   private tell(change: Partial<LayerState>) {
     this.state = { ...this.state, ...change };
@@ -348,40 +402,44 @@ export class LayerView {
     const turn = ++this.turn;
     const stale = () => turn !== this.turn;
     clearTimeout(this.again);
+    this.again = undefined;
     const input = this.input!;
     if (!layersSupported()) return this.tell({ problem: "unsupported", waiting: 0 });
 
     const read = await readLayer(input.code);
     if (stale()) return;
-    if (!read) return this.tell({ problem: "failed", waiting: 0 });
+    if (!read || read.stopped) return this.tell({ problem: read?.stopped ?? "failed", mistakes: [], waiting: 0 });
     const { info, mistakes } = read;
     if (!info) return this.tell({ mistakes, problem: null, waiting: 0 });
 
     const { volumes, angle } = input;
     const from = Math.max(0, volumes.length - input.count);
     const shown = volumes.slice(from).map((v, i) => ({ v, before: info.before ? (volumes[from + i - 1] ?? null) : null }));
-    this.hold([...new Set(shown.flatMap(({ v, before }) => [v, ...(before ? [before] : [])]).map((v) => keyOf(v, angle)))]);
-    tidy();
     const ids = new Set(shown.map(({ v }) => keyOf(v, angle)));
+    this.hold([...new Set([...shown.flatMap(({ before }) => (before ? [keyOf(before, angle)] : [])), ...ids])]);
+    tidy();
     for (const k of this.pictures.keys()) if (!ids.has(k)) this.pictures.delete(k);
+    for (const k of this.failing) if (!ids.has(k)) this.failing.delete(k);
 
     let left = shown.length;
     let problem: LayerProblem | null = null;
-    let failed = 0;
     let missing = 0;
+    /** Scans whose wind, say, the radar hasn't got to yet. */
+    let coming = 0;
+    /** Something couldn't be loaded, so it has to be asked for again; or it went with a worker that was replaced. */
+    let again: "later" | "now" | null = null;
     const tilts = new Set<number>();
     const place = info.place ? (input.place ?? null) : null;
     const motion = info.motion || info.before ? (input.motion ?? null) : null;
     const report = () => {
       const pictures = shown.flatMap(({ v }) => this.pictures.get(keyOf(v, angle)) ?? []);
-      const fresh = pictures.some((p) => !p.frame.old);
       this.tell({
-        // The legend changes with the first new picture, not before it.
-        info: fresh || !pictures.length ? info : this.state.info,
+        info,
         frames: pictures.map((p) => p.frame),
         mistakes,
-        waiting: left,
-        problem: problem ?? (left || pictures.length ? null : failed ? "no-scans" : missing ? "no-tilt" : null),
+        waiting: left || (pictures.length ? 0 : coming),
+        failed: this.failing.size,
+        problem: problem ?? (left || pictures.length || coming ? null : this.failing.size ? "no-scans" : missing ? "no-tilt" : null),
         tilts: tilts.size ? [...tilts].sort((a, b) => a - b) : this.state.tilts,
       });
     };
@@ -396,10 +454,23 @@ export class LayerView {
       const [scan, then] = await Promise.all([bring(v, angle, info.parts, input.site), before && bring(before, angle, info.parts, input.site)]);
       if (stale() || problem) return;
       for (const t of scan?.tilts ?? []) tilts.add(Math.round(t * 10) / 10);
-      if (!scan) return void failed++;
-      if (!scan.there) return void missing++;
-      const made = `${input.code}\n${JSON.stringify([scan.size, before && then?.there ? [keyOf(before, angle), then.size] : null, place, motion])}`;
+      if (scan) this.failing.delete(key);
+      else {
+        this.failing.add(key);
+        again ??= "later";
+      }
+      const waits = !!scan?.there && !scan.complete && info.parts.some((p) => scan.lacks.has(p));
       const have = this.pictures.get(key);
+      if (!scan?.there || waits) {
+        if (waits) coming++;
+        else if (scan) missing++;
+        // Its new picture may never come, and the old one is from another layer: rather none.
+        if (have?.frame.old) this.pictures.delete(key);
+        return;
+      }
+      const lost = !!before && !then;
+      if (lost) again ??= "later";
+      const made = `${input.code}\n${JSON.stringify([scan.size, before && then?.there ? [keyOf(before, angle), then.size] : null, lost, place, motion])}`;
       if (have?.from === made) return;
       const rank = v.id === this.input?.first ? 0 : shown.length - i;
       const r = await inTurn(rank, async () => {
@@ -410,9 +481,12 @@ export class LayerView {
         return answer;
       });
       if (!r || stale()) return;
-      if (r.kind === "paint") this.pictures.set(key, { frame: { id: v.id, time: v.time, picture: r.picture, complete: scan.complete, old: false }, from: made });
-      // The scan went with a worker that was replaced: it's loaded again.
-      else if (r.kind === "no" && r.why === "gone") failed++;
+      if (r.kind === "paint") {
+        const { picture } = r;
+        const notes = picture.notes.map((n) => (n === "no-before" && lost ? "lost-before" : n));
+        if (!scan.complete && picture.untold) notes.push("coming");
+        this.pictures.set(key, { frame: { id: v.id, time: v.time, picture: { ...picture, notes }, info, complete: scan.complete, old: false }, from: made });
+      } else if (r.kind === "no" && r.why === "gone") again = "now";
     };
     // The newest first: its download starts first too.
     await Promise.all(shown.map((x, i) => [x, i] as const).reverse().map(async ([x, i]) => {
@@ -423,6 +497,10 @@ export class LayerView {
     }));
     if (stale()) return;
     restSoon();
-    if (failed && !problem && ++this.tries < MOST_TRIES) this.again = setTimeout(() => void this.work(), AGAIN_MS * this.tries);
+    if (again && !problem) {
+      const s = again === "now" && !this.tries ? 1 : AGAIN_S[Math.min(this.tries, AGAIN_S.length - 1)]!;
+      this.tries++;
+      this.again = setTimeout(() => void this.work(), s * 1000);
+    }
   }
 }

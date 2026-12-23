@@ -11,7 +11,7 @@ export interface LayerRead {
   code: string;
   info: LayerInfo | null;
   mistakes: Mistake[];
-  /** It couldn't be read at all (the compiler didn't load, say). */
+  /** It couldn't be read at all (the compiler didn't load, or the code was too much for it). */
   failed: boolean;
 }
 
@@ -32,7 +32,7 @@ export function useLayerCode(code: string): LayerRead | null {
       for (let now: string | null = null; w.on && now !== w.wanted; ) {
         now = w.wanted;
         const r = await readLayer(now).catch(() => null);
-        if (w.on) setRead({ code: now, info: r?.info ?? null, mistakes: r?.mistakes ?? [], failed: !r });
+        if (w.on) setRead({ code: now, info: r?.info ?? null, mistakes: r?.mistakes ?? [], failed: !r || !!r.stopped });
       }
       w.busy = false;
     })();

@@ -39,5 +39,5 @@ export function useVolumeList(site: string, count: number, until: number | null)
     const live = (until == null ? (chunked.data ?? []) : []).filter((v) => v.time > lastFile + 30_000);
     return [...files.map((f): ListedVolume => ({ time: f.time, files: { url: f.url } })), ...live.map((v): ListedVolume => ({ time: v.time, files: { urls: v.urls } }))];
   }, [list.data, chunked.data, until]);
-  return { volumes, isLoading: list.isLoading, isError: list.isError, isSuccess: list.isSuccess };
+  return { volumes, isLoading: list.isLoading, isError: list.isError, isPaused: list.isPaused, isSuccess: list.isSuccess };
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { HAZARD_COLORS } from "../../alerts";
 import { UNITS } from "../../stormy/compiler/units";
-import { CODE_READS, LAYER_COLORS, NO_DATA_RGBA, READS, readOf, READ_NAMES } from "./model";
+import { CODE_READS, LAYER_COLORS, NO_DATA_RGBA, READS, readOf, READ_NAMES, stripeOver } from "./model";
 import { hiddenAt, nameIn, soundsOfficial, textProblem, tidyCode } from "./text";
 
 /** How far apart two colors look (CIEDE2000): 1 is barely seen, 10 is seen at a glance. */
@@ -70,6 +70,13 @@ describe("the colors of a layer", () => {
   });
   it("leave the places without data see-through", () => {
     expect(NO_DATA_RGBA[3]).toBeLessThan(160);
+  });
+  it("have stripes that are seen, and can't be taken for a warning either", () => {
+    for (const [name, hex] of colors) {
+      const stripe = `#${stripeOver([1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))).map((v) => v.toString(16).padStart(2, "0")).join("")}`;
+      expect([name, apart(hex, stripe) > 15]).toEqual([name, true]);
+      for (const event of AROUND_STORMS) expect([name, event, apart(stripe, HAZARD_COLORS[event]!) > 9]).toEqual([name, event, true]);
+    }
   });
 });
 

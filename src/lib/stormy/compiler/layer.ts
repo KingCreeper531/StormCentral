@@ -18,6 +18,7 @@
  */
 import type { Expr, Item, LayerTree, Rule, Stmt, TypeNode } from "./ast";
 import { check, type Signature } from "./check";
+export { UNSURE } from "./check";
 import { checkEach } from "./each";
 import { StormyError, StormyErrors, type Span } from "./errors";
 import { exprsOf, sizeOf, walk, walkEx, type Ex, type FnIR } from "./ir";

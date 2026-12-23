@@ -84,6 +84,9 @@ const whole = (t: Num) => t === "i32" || t === "u32";
 /** The largest i32. */
 const MOST = 2147483647;
 
+/** On top of a rule's number in a layer: a rule before it can't be told, so this might not be the right one. */
+export const UNSURE = 128;
+
 /** One input → the same kind and unit out. */
 const SAME = new Set(["abs", "floor", "ceil", "trunc", "round", "nearest"]);
 const ANGLE_IN = new Set(["sin", "cos", "tan"]);
@@ -1152,7 +1155,8 @@ export function check(items: Item[], source: string, errors: StormyError[], laye
 
     /**
      * A layer's rules for one gate (layer.ts): 0 paints nothing, 1 says that
-     * it can't be told, and the first rule that's true gives its number + 2.
+     * it can't be told, and the first rule that's true gives its number + 2,
+     * with `UNSURE` on top when one before it can't be told.
      */
     const pick = (s: Stmt & { k: "rules" }) => {
       rules = true;
@@ -1174,17 +1178,18 @@ export function check(items: Item[], source: string, errors: StormyError[], laye
       const of = (v: number) => num("i32", v);
       let got = of(0);
       for (const { yes, no, code } of found.reverse()) {
-        // Not to be told: a later rule still paints. Behind a rule that hides, it may have been hidden.
+        // Not to be told: a later rule still paints, but it might have been this one. What may have been hidden isn't painted.
         const rest = keep(got, "rest");
-        const empty = bin("eq", rest, of(0));
-        const open = code ? sel(empty, of(1), rest) : sel(empty, of(0), of(1));
+        const open = code ? sel(bin("lt", rest, of(2)), of(1), ir.or(rest, of(UNSURE))) : sel(bin("eq", rest, of(0)), of(0), of(1));
         got = sel(yes, of(code), sel(no, rest, open));
       }
       const last = keep(got, "got");
       const quiet = eval1(s.quiet);
       const a = expr(s.out);
       if (a.kind !== "num" || a.e.op !== "load") return;
-      emit({ k: "store", elem: "u8", ref: a.e.a[0]!, i: a.e.a[1]!, e: sel(and(bin("eq", last, of(1)), bin("ne", quiet.e, of(0))), of(0), last), at: span(s) });
+      // Where there's no echo, nothing is missing either.
+      const told = sel(bin("eq", last, of(1)), of(0), and(last, of(UNSURE - 1)));
+      emit({ k: "store", elem: "u8", ref: a.e.a[0]!, i: a.e.a[1]!, e: sel(bin("ne", quiet.e, of(0)), told, last), at: span(s) });
     };
 
     const makeArray = (s: Stmt & { k: "let" }, e: Expr & { k: "new" }) => {

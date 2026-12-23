@@ -243,14 +243,14 @@ The first rule that's true gives a place its color. `color none where ...` keeps
 | `rain` | dBZ | how strong the echo is (reflectivity) |
 | `wind` | kt | wind away from the radar (above 0) or toward it (below 0), unfolded |
 | `storm_wind` | kt | the same without the storm's own movement |
-| `rotation` | none | rotation, made even for the distance (NROT) |
+| `rotation` | none | rotation, adjusted for how far away it is (NROT) |
 | `correlation` | none | how alike the drops are, 0 to 1 |
 | `zdr` | dB | how flat the drops are |
 | `from_radar`, `from_place` | km | distance over the ground from the radar, and from the person's place |
 
 The first six are also there from one scan ago: `rain_before`, `wind_before` and so on. When the storm's movement is known, they're looked up where the storm was then.
 
-Any of them can be missing. A rule doesn't need `else` for that: `and` is false as soon as one side is false, and `or` true as soon as one is true, whatever is missing on the other side. A place where missing data keeps a rule from being told, and no rule before it was true, gets thin stripes, so that it doesn't look like "nothing here".
+Any of them can be missing. A rule doesn't need `else` for that: `and` is false as soon as one side is false, and `or` true as soon as one is true, whatever is missing on the other side. A place where missing data keeps a rule from being told, and no rule before it was true, gets thin stripes, so that it doesn't look like "nothing here". When a later rule is true there, its color shows with the stripes over it: it's known to rain there, say, but not whether it also turns.
 
 Values and functions of its own go in front of the rules:
 

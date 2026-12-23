@@ -16,10 +16,10 @@ export const READ_WORDS: Record<ReadName, { name: string; about: string }> = {
   rain: { name: "Rain and hail", about: "How strong the echo is (reflectivity). 30 dBZ is moderate rain, 50 heavy, over 55 often has hail in it." },
   wind: { name: "Wind to or from the radar", about: "Above 0 it blows away from the radar, below 0 toward it. The radar can't see wind that blows across." },
   storm_wind: { name: "Wind inside the storm", about: "The same with the storm's own movement taken out, so what turns inside it stands out." },
-  rotation: { name: "Rotation", about: "How fast the wind turns, made even for the distance. 1 matters, 2.5 is extreme, below 0 it turns the other way." },
+  rotation: { name: "Rotation", about: "How fast the wind turns, adjusted for how far away it is. 1 matters, 2.5 is extreme, below 0 it turns the other way." },
   correlation: { name: "How alike the drops are", about: "Correlation: near 1 in rain. Under 0.8 it's often not rain at all: hail, birds, or debris in a tornado." },
   zdr: { name: "How flat the drops are", about: "Differential reflectivity: big rain drops are flat (2 dB and more), tumbling hail looks round (near 0)." },
-  from_radar: { name: "Distance from the radar", about: "Far away the radar looks high over the ground." },
+  from_radar: { name: "Distance from the radar", about: "Far from the radar, its beam passes high above the ground." },
   from_place: { name: "Distance from your place", about: "Needs a place. It stays on this device: a link to the layer doesn't have it." },
 };
 
@@ -71,15 +71,31 @@ export const TEXT_WORDS: Record<TextProblem, string> = {
 /** The legend's line for the places where it can't be told. */
 export const NO_DATA_WORDS = "Not enough radar data";
 
+/** What a loop says when some of it, or anything new, can't be loaded. `clock` writes a time. */
+export function loopWords(t: Translator, { failed, listing, frames }: { failed: number; listing: string; frames: readonly { time: number }[] }, clock: (time: number) => string): string[] {
+  const last = frames.at(-1);
+  // Without any pictures there's a problem to tell instead.
+  if (!last) return [];
+  return [
+    ...(failed ? [failed === 1 ? t("One scan of this loop couldn't be loaded.") : t("{n} scans of this loop couldn't be loaded.", { n: failed })] : []),
+    ...(listing === "failed" ? [t("No new scans right now. The last one: {time}", { time: clock(last.time) })] : []),
+  ];
+}
+
+/** Why layers aren't offered here: `volume` is whether this device gets full-detail radar at all (use-pro-caps.ts). */
+export const notOffered = (volume: boolean) => (volume ? "Layers need a newer browser." : "Layers need a computer and a wide window.");
+
 /** About a whole picture. */
 export const NOTE_WORDS: Record<Note, string> = {
   "no-place": "This layer needs a place to measure from.",
   "no-motion": "Nobody knows yet how the storm moves, so its own movement can't be taken out.",
   "no-before": "There's no scan before this one to compare with.",
+  "lost-before": "The scan before this one couldn't be loaded.",
   "old-before": "The scan before this one is too old to compare with.",
   "same-spot": "Nobody knows yet how the storm moves, so this compares the same spots on the map. A storm that moved looks like it grew.",
-  "no-wind": "This scan has no wind at this tilt.",
+  "no-wind": "The radar's wind measurements are missing in this scan.",
   "no-dual-pol": "This scan can't tell the shape of the drops (no dual-pol data).",
+  coming: "This scan is still coming in.",
 };
 
 export const PROBLEM_WORDS: Record<LayerProblem, string> = {

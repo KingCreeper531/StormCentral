@@ -63,9 +63,9 @@ describe("a layer", () => {
   it("paints the first rule that's true", () => {
     expect(paint(DANGER, { rain: [60, 60, 31, 30, 16, 15, 0], rotation: [0.5, 0.39, 0.41, 5, 0, 0, 5] })).toEqual([2, 3, 2, 4, 4, 0, 0]);
   });
-  it("still paints what a later rule can tell, and says where nothing can be told", () => {
+  it("still paints what a later rule can tell, with a mark, and says where nothing can be told", () => {
     // rotation is missing at the first four, rain at the last two.
-    expect(paint(DANGER, { rain: [60, 40, 20, 10, null, null], rotation: [null, null, null, null, 0.5, 0.1] })).toEqual([3, 4, 4, 0, 1, 1]);
+    expect(paint(DANGER, { rain: [60, 40, 20, 10, null, null], rotation: [null, null, null, null, 0.5, 0.1] })).toEqual([3 + 128, 4 + 128, 4, 0, 1, 1]);
   });
   it("paints nothing where the radar saw nothing", () => {
     expect(paint(DANGER, { rain: [null, null], rotation: [null, 1] }, [1, 0])).toEqual([0, 1]);
@@ -152,9 +152,25 @@ color gray where steps(rain) == 3 and slow > -1 kt`;
         and(g.rain === null ? null : g.rain > 30 && g.rain <= 40, gt(g.wind === null ? null : Math.min(g.wind, 0), -1)),
       ];
       const first = rules.indexOf(true);
-      return first >= 0 ? first + 2 : rules.includes(null) ? 1 : 0;
+      // 128 on top: a rule before it might have been the one.
+      return first >= 0 ? first + 2 + (rules.slice(0, first).includes(null) ? 128 : 0) : rules.includes(null) ? 1 : 0;
     };
     expect(paint(source, all)).toEqual(gates.map(want));
+  });
+  it("say so when a rule before the one that paints can't be told", () => {
+    const rules = `layer "x"\ncolor pink where rotation > 1\ncolor none where wind < -50 kt\ncolor orange where rotation > 0.4 and rain > 50 dBZ\ncolor gray where rain > 15 dBZ`;
+    const from = (told: (boolean | null)[], i = 0): number => {
+      if (i === told.length) return 0;
+      const rest = told[i] ? 0 : from(told, i + 1);
+      // What may have been hidden isn't painted at all.
+      if (i === 1) return told[i] === null && rest ? 1 : told[i] ? 0 : rest;
+      return told[i] ? i + 2 : told[i] === false ? rest : rest < 2 ? 1 : rest | 128;
+    };
+    const codes = paint(rules, all);
+    expect(codes).toEqual(gates.map((g) => from([gt(g.rotation, 1), lt(g.wind, -50), and(gt(g.rotation, 0.4), gt(g.rain, 50)), gt(g.rain, 15)])));
+    expect(new Set(codes)).toEqual(new Set([0, 1, 4, 5, 5 + 128]));
+    // Nothing is missing where there's nothing at all.
+    expect(paint(`layer "x"\ncolor pink where rotation > 1\ncolor gray where far < 9 km`, { rotation: [null, null, null], far: [5, 5, 20] }, [0, 1, 1])).toEqual([3 + 128, 3, 0]);
   });
   it("takes `sin` and its like, one gate at a time", () => {
     expect(paint(rule("pow(rotation, 2.0) > 0.5 and sin(1 rad) > 0"), { rotation: [1, 0.5, null] })).toEqual([2, 0, 1]);

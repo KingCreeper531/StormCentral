@@ -49,7 +49,7 @@ layer "Rotation finder"
   {
     id: "debris",
     name: "Debris finder",
-    about: "Where what is in the air isn't rain, and the storm turns there.",
+    about: "Finds rotation where the radar sees something other than rain, like debris.",
     code: `# Things that a tornado throws up are all different, so they have a low correlation.
 layer "Debris finder"
   color pink "Maybe debris: rotation and no rain shapes"

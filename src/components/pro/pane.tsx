@@ -106,11 +106,13 @@ export const Pane = memo(function Pane({ config, n, site, frameCount, basis, too
       // A radar layer: which of its rules the gate got.
       exact: loop
         ? (frame, lat, lon) => {
-            const picture = loop.pictures.get(frame.id)?.picture;
-            const at = picture ? layerAt(picture, lat, lon) : null;
+            const shown = loop.pictures.get(frame.id);
+            const at = shown ? layerAt(shown.picture, lat, lon) : null;
             if (at === "no-data") return t(NO_DATA_WORDS);
-            const rule = at ? loop.info?.rules[at.rule] : null;
-            return rule ? ruleText(t, rule) : t("nothing matched");
+            const rule = at ? shown?.info.rules[at.rule] : null;
+            if (!at || !rule) return t("nothing matched");
+            // A rule before it can't be told there, so it might not be the right color.
+            return at.sure ? ruleText(t, rule) : t("{what} (not enough radar data)", { what: ruleText(t, rule) });
           }
         : decoded && feedScale
           ? (frame, lat, lon) => {

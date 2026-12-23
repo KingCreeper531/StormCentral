@@ -177,23 +177,27 @@ export type Note =
   | "no-motion"
   /** This is the first scan there is. */
   | "no-before"
+  /** There is one, but it couldn't be loaded. */
+  | "lost-before"
   /** The scan before is too long ago to compare with. */
   | "old-before"
   /** The scan before was compared gate by gate, since the storm's motion isn't known. */
   | "same-spot"
   /** This tilt has no wind, or the volume no dual-pol data. */
   | "no-wind"
-  | "no-dual-pol";
+  | "no-dual-pol"
+  /** The radar is still at it, and some of what's missing may come. */
+  | "coming";
 
 /** One picture of a layer, drawn like any other decoded radar (sweep-layer.ts). */
 export interface LayerPicture {
-  /** Its levels: 0 nothing, NO_DATA and NO_DATA + 1 where it can't be told, then FIRST_RULE + the rule's place. */
+  /** Its levels: 0 nothing, NO_DATA and NO_DATA + 1 where it can't be told, then PER_RULE for each rule (`pictureLevel`). */
   sweep: Sweep;
   /** RGBA for each level. */
   colors: Uint8Array;
-  /** How many gates each rule painted. */
+  /** How many gates have each rule's color. */
   gates: number[];
-  /** And how many can't be told because data is missing. */
+  /** And how many have stripes because data is missing, with a color under them or without. */
   untold: number;
   notes: Note[];
   /** How long it took in the worker. */
@@ -203,8 +207,21 @@ export interface LayerPicture {
 /** Where a layer can't be told: every other stripe has the first level, the ones between the second (clear). */
 export const NO_DATA = 1;
 export const FIRST_RULE = 3;
+/**
+ * A rule's levels: its color, and its color in stripes where a rule before it can't be told, so another color might
+ * belong there (first the stripe, then its color in between).
+ */
+export const PER_RULE = 3;
 /** Its color: thin gray stripes that let the map through. */
 export const NO_DATA_RGBA = [160, 172, 188, 105] as const;
 
-/** What a layer's picture shows at one of its levels. */
-export const pictureLevel = (level: number): { rule: number } | "no-data" | null => (level >= FIRST_RULE ? { rule: level - FIRST_RULE } : level >= NO_DATA ? "no-data" : null);
+/** The stripe over a rule's color: darker, or lighter when the color is dark already. */
+export const stripeOver = (rgb: readonly number[]): number[] => {
+  const light = 0.2126 * rgb[0]! + 0.7152 * rgb[1]! + 0.0722 * rgb[2]!;
+  const toward = light > 100 ? [20, 27, 36] : [200, 212, 226];
+  return rgb.map((v, i) => Math.round((v + toward[i]!) / 2));
+};
+
+/** What a layer's picture shows at one of its levels: a rule's color (`sure`: no rule before it might have been the one), stripes alone, or nothing. */
+export const pictureLevel = (level: number): { rule: number; sure: boolean } | "no-data" | null =>
+  level >= FIRST_RULE ? { rule: Math.floor((level - FIRST_RULE) / PER_RULE), sure: (level - FIRST_RULE) % PER_RULE === 0 } : level >= NO_DATA ? "no-data" : null;

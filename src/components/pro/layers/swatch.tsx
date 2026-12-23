@@ -13,7 +13,7 @@ export function Swatch({ color, className }: { color: LayerColor | "none"; class
 const [r, g, b, alpha] = NO_DATA_RGBA;
 const STRIPE = `rgb(${r} ${g} ${b} / ${Math.min(1, (alpha / 255) * 2)})`;
 
-/** The stripes that the map draws where it can't be told (lib/pro/layers/paint.ts). */
+/** The stripes that the map draws where it can't be told, alone or over a color (lib/pro/layers/paint.ts). */
 export function NoDataSwatch({ className }: { className?: string }) {
   return <span aria-hidden className={cn("block size-3 shrink-0 rounded-[3px] border border-line", className)} style={{ background: `repeating-linear-gradient(135deg, ${STRIPE} 0 2px, transparent 2px 4px)` }} />;
 }
