@@ -9,7 +9,7 @@
  */
 import type { Elem } from "./ast";
 import { canFallOff } from "./check";
-import { bin, exprsOf, get, INIT, isComparison, isFloat, mapEx, not, num, SIZE, walk, walkEx, withBodies, withExprs, type Ex, type FnIR, type ModuleIR, type St, type Ty, type Why } from "./ir";
+import { bin, exprsOf, get, INIT, isComparison, isFloat, mapEx, not, num, SIZE, sizeOf, walk, walkEx, withBodies, withExprs, type Ex, type FnIR, type ModuleIR, type St, type Ty, type Why } from "./ir";
 import { MAX_BYTES } from "./js";
 import { vconst, vectorize } from "./lanes";
 import { finish } from "./optimize";
@@ -208,8 +208,23 @@ function lanesOf(s: string): number[] {
 
 // ── The module ──────────────────────────────────────────────────────────────
 
-/** `most`: the pages of 64 kB its memory may grow to. */
-export function printWasm(program: ModuleIR, most = MOST): Uint8Array<ArrayBuffer> {
+/** For programs that come from anyone: what they may use before they're stopped. */
+export interface Bounds {
+  /** The pages of 64 kB the memory may grow to. */
+  pages: number;
+  /** About how many operations a job may take, in STEPs. After that it stops with this one of the program's `fail` texts. */
+  steps: number;
+  message: number;
+}
+/** Operations that count as one: work is counted at the start of every function and of every round of a loop. */
+export const STEP = 8;
+/** A function that comes from JavaScript takes about as long as this many operations. */
+const FAR = 40;
+/** The global that holds what's left of a job's steps. */
+const LEFT = "$left";
+
+export function printWasm(program: ModuleIR, bounds?: Bounds): Uint8Array<ArrayBuffer> {
+  if (bounds) program.states.push({ name: LEFT, t: "i32", init: bounds.steps });
   // Tables first, each on a 16-byte step.
   const tables = new Map<string, number>();
   let top = PAD;
@@ -250,7 +265,7 @@ export function printWasm(program: ModuleIR, most = MOST): Uint8Array<ArrayBuffe
   // Globals: top, oops, then the states.
   const globals = new Map(program.states.map((s, i) => [s.name, i + 2]));
 
-  const bodies = all.map((f) => printFn(f, index, globals));
+  const bodies = all.map((f) => printFn(f, index, globals, bounds));
   const kinds = all.map((f) => leb(typeOf(f.params.map((p) => f.locals[p]!.t), f.rets)));
   if (allocates) {
     bodies.push(allocator());
@@ -267,7 +282,7 @@ export function printWasm(program: ModuleIR, most = MOST): Uint8Array<ArrayBuffe
     ...section(1, list(types)),
     ...section(2, list(math.map((m) => [...text("math"), ...text(m.name), 0, ...leb(m.type)]))),
     ...section(3, list(kinds)),
-    ...section(5, list([[1, ...leb(Math.ceil((top + PAD) / PAGE)), ...leb(most)]])),
+    ...section(5, list([[1, ...leb(Math.ceil((top + PAD) / PAGE)), ...leb(bounds?.pages ?? MOST)]])),
     ...section(6, list([[0x7f, 1, 0x41, ...sleb(top), 0x0b], [0x7f, 1, 0x41, 0, 0x0b], ...program.states.map((s) => [TYPE[s.t], 1, ...constant(s.t, s.init), 0x0b])])),
     ...section(7, list([[...text("$memory"), 2, 0], [...text("$top"), 3, 0], [...text("$oops"), 3, 1], [...text(RESET), 0, ...leb(index.get(RESET)!)], ...all.filter((f) => f.exported).map((f) => [...text(f.name), 0, ...leb(index.get(f.name)!)])])),
     ...(init === undefined ? [] : section(8, leb(init))),
@@ -289,7 +304,7 @@ function allocator(): number[] {
   ];
 }
 
-function printFn(f: FnIR, index: ReadonlyMap<string, number>, globals: ReadonlyMap<string, number>): number[] {
+function printFn(f: FnIR, index: ReadonlyMap<string, number>, globals: ReadonlyMap<string, number>, bounds?: Bounds): number[] {
   const code: number[] = [];
   const put = (...b: number[]) => void code.push(...b);
   // Inputs first, then the locals in use, by type.
@@ -506,6 +521,16 @@ function printFn(f: FnIR, index: ReadonlyMap<string, number>, globals: ReadonlyM
     put(0x24, 0);
   };
   const stop = (code: number) => put(0x41, ...sleb(code), 0x24, 1, 0x00);
+  /** Takes what these steps cost from what's left, and stops when there's nothing left. */
+  const pay = (body: readonly St[]) => {
+    if (!bounds) return;
+    let cost = sizeOf(body);
+    walk(body, (s) => exprsOf(s).forEach((e) => walkEx(e, (x) => void (x.op === "math" && (cost += FAR)))));
+    const left = leb(globals.get(LEFT)!);
+    put(0x23, ...left, 0x41, ...sleb(1 + Math.ceil(cost / STEP)), 0x6b, 0x24, ...left, 0x23, ...left, 0x41, 0, 0x48, 0x04, VOID);
+    stop(bounds.message + 1);
+    put(0x0b);
+  };
   const block = (body: readonly St[]) => body.forEach(st);
   const within = (label: number, body: () => void) => {
     if (!jumped.has(label)) return body();
@@ -549,6 +574,7 @@ function printFn(f: FnIR, index: ReadonlyMap<string, number>, globals: ReadonlyM
       case "loop":
         return within(s.label, () => {
           put(0x03, VOID);
+          pay(s.body);
           nest(-1, () => {
             const last = s.body.at(-1);
             if (last?.k === "if" && !last.b.length && last.a.length === 1 && last.a[0]!.k === "break" && last.a[0]!.label === s.label) {
@@ -572,6 +598,7 @@ function printFn(f: FnIR, index: ReadonlyMap<string, number>, globals: ReadonlyM
           put(0x04, VOID);
           nest(-1, () => {
             put(0x03, VOID);
+            pay(s.body);
             nest(-1, () => {
               within(s.next, () => block(s.body));
               if (s.step === 1) {
@@ -630,6 +657,7 @@ function printFn(f: FnIR, index: ReadonlyMap<string, number>, globals: ReadonlyM
     put(0x23, 0);
     local(0x21, saved);
   }
+  pay(f.body);
   block(f.body);
   if (canFallOff(f.body)) {
     leave();

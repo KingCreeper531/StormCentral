@@ -13,8 +13,8 @@
  *
  * The source may come from anyone (a link holds one), so what isn't needed
  * here isn't taken: no arrays, no `state`, no `each`, nothing exported. What's
- * left can't reach outside its own memory; it can only take long, and that's
- * for whoever runs it to stop.
+ * left can't reach outside its own memory, which has a limit, and its steps are
+ * counted as it runs, so it can't go on forever either.
  */
 import type { Expr, Item, LayerTree, Rule, Stmt, TypeNode } from "./ast";
 import { check, type Signature } from "./check";
@@ -39,6 +39,8 @@ export interface LayerOptions {
   size: number;
   /** The pages of 64 kB its memory may grow to. */
   pages: number;
+  /** About how much work one job may be, in steps of `STEP` operations: an endless loop is stopped, at the same place on every device. */
+  steps: number;
   /** Whether several gates may be worked out at once (SIMD); without it, one after the other. */
   simd: boolean;
 }
@@ -47,6 +49,8 @@ export interface CompiledLayer extends ReadLayer {
   /** What its rules read, in the order `paint` takes it. */
   reads: string[];
   wasm: Uint8Array<ArrayBuffer>;
+  /** What it says when it's stopped. */
+  messages: string[];
   /** Only `paint`: (each of `reads`: [f32?], quiet: [u8], out: [u8]). See `rules` in check.ts for what it writes. */
   signatures: Signature[];
 }
@@ -58,21 +62,35 @@ export interface ReadLayer {
   rules: Rule[];
 }
 
+/** The message of a layer that was stopped because it took too long. */
+export const TOO_LONG = "This layer takes too long.";
+
 const NOWHERE: Span = { pos: 0, end: 0 };
 /** The language's own words can't name an input here, and nobody can write these. */
 const QUIET = "$quiet";
 const OUT = "$out";
 const GATE = "$gate";
 
-/** Every expression in a tree of any kind. */
-function names(x: unknown, found: Set<string>): Set<string> {
-  if (Array.isArray(x)) for (const y of x) names(y, found);
+/** The names a tree uses, of values (`name`) or functions (`call`). */
+function names(x: unknown, k: "name" | "call", found = new Set<string>()): Set<string> {
+  if (Array.isArray(x)) for (const y of x) names(y, k, found);
   else if (x && typeof x === "object") {
     const e = x as { k?: string; name?: unknown };
-    if (e.k === "name" && typeof e.name === "string") found.add(e.name);
-    for (const y of Object.values(x)) if (y && typeof y === "object") names(y, found);
+    if (e.k === k && typeof e.name === "string") found.add(e.name);
+    for (const y of Object.values(x)) if (y && typeof y === "object") names(y, k, found);
   }
   return found;
+}
+
+/** Functions that call themselves, also through others: they could go on without end. */
+function circles(items: readonly Item[]): (Item & { k: "fn" })[] {
+  const calls = new Map(items.filter((it) => it.k === "fn").map((f) => [f.name, names(f.body, "call")]));
+  return items.filter((it) => {
+    if (it.k !== "fn") return false;
+    const reached = new Set(calls.get(it.name));
+    for (const n of reached) calls.get(n)?.forEach((m) => reached.add(m));
+    return reached.has(it.name);
+  }) as (Item & { k: "fn" })[];
 }
 
 const has = (f: FnIR, test: (e: Ex) => boolean): boolean => {
@@ -153,10 +171,11 @@ export function compileLayer(source: string, o: LayerOptions): CompiledLayer {
         for (const p of it.params) if (p.type.shape !== "value" || p.out) errors.push(new StormyError("A layer's functions take single numbers.", p, "There are no arrays in a layer."));
         if (it.name === "paint") errors.push(new StormyError("`paint` is what the layer itself becomes.", it.nameSpan, "Pick another name."));
       }
+    for (const f of circles(items)) errors.push(new StormyError(`\`${f.name}\` calls itself.`, f.nameSpan, "A layer's functions can't. Use a loop."));
     stop(errors, source);
 
     // What the rules read, each from a list of its own.
-    const used = names(layer.tree.parts, new Set());
+    const used = names(layer.tree.parts, "name");
     const reads = Object.keys(o.reads).filter((n) => used.has(n));
     const name = (n: string): Expr => ({ ...NOWHERE, k: "name", name: n });
     const at = (n: string): Expr => ({ ...NOWHERE, k: "index", of: name(n), at: [name(GATE)] });
@@ -194,7 +213,8 @@ export function compileLayer(source: string, o: LayerOptions): CompiledLayer {
       for (const n of [...program.fns.keys()]) if (!used.has(n)) program.fns.delete(n);
       if (simd) checkEach(f);
       for (const g of program.fns.values()) optimize(g, false);
-      return { ...layer, reads, wasm: printWasm(program, o.pages), signatures };
+      const message = program.messages.push(TOO_LONG) - 1;
+      return { ...layer, reads, wasm: printWasm(program, { pages: o.pages, steps: o.steps, message }), messages: program.messages, signatures };
     };
     try {
       return make(o.simd);

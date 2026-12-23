@@ -10,17 +10,18 @@ const OPTIONS: LayerOptions = {
   rules: 12,
   size: 20_000,
   pages: 64,
+  steps: 100_000_000,
   simd: true,
 };
 
 /** What a layer paints: one entry for each gate (0 nothing, 1 can't be told, rule + 2). */
-function paint(source: string, gates: Partial<Record<string, (number | null)[]>>, quiet?: number[]) {
+function paint(source: string, gates: Partial<Record<string, (number | null)[]>>, quiet?: number[], o: Partial<LayerOptions> = {}) {
   const n = Object.values(gates)[0]!.length;
   const answers = [true, false].map((simd) => {
-    const c = compileLayer(source, { ...OPTIONS, simd });
+    const c = compileLayer(source, { ...OPTIONS, ...o, simd });
     expect(WebAssembly.validate(c.wasm)).toBe(true);
     const shapes = Object.fromEntries(c.signatures.map((s) => [s.name, { params: s.params.map(({ name, shape, num, out }) => ({ name, shape, num, out })), returns: [] }]));
-    const p = program<{ paint: (...a: Numbers[]) => void }>({ name: "layer", wasm: btoa(String.fromCharCode(...c.wasm)), js: () => { throw new Error("no"); }, shapes, messages: [] });
+    const p = program<{ paint: (...a: Numbers[]) => void }>({ name: "layer", wasm: btoa(String.fromCharCode(...c.wasm)), js: () => { throw new Error("no"); }, shapes, messages: c.messages });
     const out = new Uint8Array(n);
     p.run((s) => s.paint(...c.reads.map((r) => Float32Array.from(gates[r]!, (v) => v ?? NaN)), Uint8Array.from(quiet ?? Array(n).fill(0)), out), "wasm");
     return Array.from(out);
@@ -220,8 +221,24 @@ describe("a layer's limits", () => {
   it("tell about something nested too deeply instead of breaking down", () => {
     expect(wrong(rule(`${"(".repeat(20_000)}rain${")".repeat(20_000)} > 5 dBZ`))).toContain("nested too deeply");
   });
-  it("don't let a function call itself among many gates at once", () => {
-    expect(wrong(`${rule("f(rotation) > 1")}\nfn f(x: f64) -> f64 { return f(x) }`)).toContain("calls itself");
+  it("don't let functions call themselves, also not through each other", () => {
+    expect(wrong(`${rule("f(rotation) > 1")}\nfn f(x: f64) -> f64 { return f(x) }`)).toContain("`f` calls itself");
+    expect(mistakes(`${rule("a(rotation) > 1")}\nfn a(x: f64) -> f64 { return b(x) }\nfn b(x: f64) -> f64 { return a(x) }`)).toHaveLength(2);
+    expect(wrong(`${rule("a(rotation) > 1")}\nfn a(x: f64) -> f64 { return b(x) + b(x) }\nfn b(x: f64) -> f64 { return x }`)).toBe("");
+  });
+  it.each([
+    ["an endless loop", "fn f(x: f64) -> f64 {\n  loop { }\n}"],
+    ["a loop that ends too late", "fn f(x: f64) -> f64 {\n  var n = x\n  while n < 1000000000000.0 { n += 1.0 }\n  return n\n}"],
+    ["loops in loops", "fn f(x: f64) -> f64 {\n  var n = x\n  for i in 0..100000 {\n    for k in 0..100000 { n += sqrt(n) }\n  }\n  return n\n}"],
+    ["`sin` over and over", "fn f(x: f64) -> f64 {\n  var n = x\n  while n > 0.0 { n = 2.0 + sin(n as rad) }\n  return n\n}"],
+  ])("stop %s", (_, fn) => {
+    const t = performance.now();
+    expect(() => paint(`${rule("f(rotation) > 5")}\n${fn}`, { rotation: Array(1000).fill(1) })).toThrow("This layer takes too long.");
+    expect(performance.now() - t).toBeLessThan(4000);
+  });
+  it("leave time for a loop that ends", () => {
+    const fn = "fn f(x: f64) -> f64 {\n  var n = x\n  for i in 0..200 { n = n / 2.0 + 1.0 }\n  return n\n}";
+    expect(new Set(paint(`${rule("f(rotation) > 1.9")}\n${fn}`, { rotation: Array(32768).fill(1) }))).toEqual(new Set([2]));
   });
   it("keep its memory small", () => {
     const c = compileLayer(DANGER, OPTIONS);
