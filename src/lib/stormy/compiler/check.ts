@@ -423,7 +423,9 @@ export function check(items: Item[], source: string, errors: StormyError[]): { p
           if (k === 1) return { ...v, unit: e.to };
           if (whole(v.t) && v.maybe) err("Settle what happens when this is missing first.", e.a);
           const t: Num = v.t === "f32" ? "f32" : "f64";
-          return mk(t, bin("mul", cvt(v.e, t), num(t, k)), e.to, { maybe: v.maybe, lit: v.lit });
+          // Meters to kilometers is a division by 1000: 0.001 isn't exact.
+          const back = factor(e.to, v.unit);
+          return mk(t, Number.isInteger(back) ? bin("div", cvt(v.e, t), num(t, back)) : bin("mul", cvt(v.e, t), num(t, k)), e.to, { maybe: v.maybe, lit: v.lit });
         }
         case "label": {
           const v = numeric(expr(e.a), e.a);

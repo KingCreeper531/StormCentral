@@ -78,6 +78,10 @@ describe("units", () => {
     expect(agree("unit gate = 250 m\nexport fn f(g: f64 gate) -> f64 km { return g to km }", (p) => p.f!(8))).toBe(2);
     expect(agree("export fn f(a: f64 m, b: f64 m) -> f64 m { return sqrt(a * a + b * b) }", (p) => p.f!(3, 4))).toBe(5);
   });
+  it("converts without a rounding of its own where it can", () => {
+    const f = agree("export fn f(x: f64 m, w: f64 mps/km) -> (f64, f64, f64) { return x to km as number, w to 1/s as number, x to km to m as number }", (p) => [0.3, 7, 123.456].map((x) => p.f!(x, x)));
+    expect(f).toEqual([0.3, 7, 123.456].map((x) => [x / 1000, x / 1000, (x / 1000) * 1000]));
+  });
   it("doesn't mix them", () => {
     expect(inside("let x = v + 5 kt")).toContain("adds kt to mps");
     expect(inside("let x = v + q")).toContain("A plain number has no unit");
