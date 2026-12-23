@@ -3,8 +3,8 @@
 import type { Map as MlMap } from "maplibre-gl";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { PolygonalGeometry } from "@/lib/geo";
+import { clampPadding, type Padding } from "@/lib/map/padding";
 
-export type Padding = { top: number; right: number; bottom: number; left: number };
 type Bounds = [[number, number], [number, number]];
 
 /** The largest difference between two paddings, px. */
@@ -22,19 +22,6 @@ export const worthMoving = (now: Partial<Padding>, wanted: Padding) => apart(now
  * themselves: they lie over the map's edge and don't push the place down.
  */
 export const besideBar = (now: Partial<Padding>, wanted: Padding, bar: number): Padding => ({ ...wanted, top: Math.min(wanted.top, Math.max(now.top ?? 0, wanted.top - bar)) });
-
-/** Shrink padding pairs that would leave less than ~35% of the map (min 160 px) to frame things in. */
-export function clampPadding(p: Padding, w: number, h: number): Padding {
-  const fit = (a: number, b: number, size: number): [number, number] => {
-    const max = size - Math.min(size, Math.max(160, size * 0.35));
-    if (a + b <= max) return [a, b];
-    const k = Math.max(0, max / (a + b));
-    return [Math.round(a * k), Math.round(b * k)];
-  };
-  const [left, right] = fit(p.left, p.right, w);
-  const [top, bottom] = fit(p.top, p.bottom, h);
-  return { top, right, bottom, left };
-}
 
 /** The box around a warning's area. */
 function boundsOf(g: PolygonalGeometry): Bounds {

@@ -144,6 +144,7 @@ export default function RadarStage({
   const [map, setMap] = useState<MlMap | null>(null);
   const credits = useCredits(chips ? null : map);
   const place = useMemo(() => ({ lat: loc.lat, lon: loc.lon }), [loc.lat, loc.lon]);
+  const town = useMemo(() => ({ ...place, name: loc.name }), [place, loc.name]);
   // Storms on their way without a warning: just as close, or their dashed arrows would be specks beside the place.
   const near = useMemo(() => (m.lead || !m.marks.length ? null : { id: `storms ${place.lat},${place.lon}`, geometry: around(place) }), [m.lead, m.marks.length, place]);
   const frame = useWarningFrame({ map, alert: m.lead ?? near, place, marks: m.marks, now: m.marksAt, openingZoom: ZOOM, movable: false });
@@ -172,7 +173,7 @@ export default function RadarStage({
           !chips && "md:[&_.maplibregl-ctrl-attrib:not(.maplibregl-compact-show)]:hidden md:[&_.maplibregl-ctrl-attrib-button]:hidden",
         )}
       >
-        <MapView center={loc} zoom={ZOOM} interactive={false} onReady={setMap}>
+        <MapView center={loc} zoom={ZOOM} interactive={false} town={town} onReady={setMap}>
           <RadarLayer {...loop.drawn} opacity={0.8} crisp={false} crossfadeMs={loop.crossfadeMs} onStatus={loop.onStatus} />
           <WarningsLayer alerts={alerts} selectedId={null} onSelect={open} />
           {posts.length > 0 && <ReportsLayer posts={posts} now={now} storms={m.marks} onSelect={() => router.push("/community")} />}

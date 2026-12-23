@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { besideBar, clampPadding, worthMoving } from "./use-radar-camera";
+import { clampPadding } from "@/lib/map/padding";
+import { besideBar, worthMoving } from "./use-radar-camera";
 
 describe("the radar camera's padding", () => {
   const on = (top: number, right = 102) => ({ top, right, bottom: 12, left: 16 });

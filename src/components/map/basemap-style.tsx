@@ -81,7 +81,8 @@ export function BasemapStyle({ allow3d, restyle }: { allow3d: boolean; restyle?:
     if (!mapAlive(map)) return;
     const own = placeNamesOfOurOwn(baseLayers, { ...DEFAULT_MAP_STYLE, poiLabels, labelSize }, { dark, satellite }, font);
     if (!own) return;
-    for (const layer of own.layers) map.addLayer(layer as unknown as AddLayerObject, own.before && map.getLayer(own.before) ? own.before : undefined);
+    // When the map opens they're in its style already (lib/map/dress).
+    for (const layer of own.layers) if (!map.getLayer(layer.id as string)) map.addLayer(layer as unknown as AddLayerObject, own.before && map.getLayer(own.before) ? own.before : undefined);
     return () => {
       if (mapAlive(map)) for (const layer of own.layers) removeLayer(map, layer.id as string);
     };

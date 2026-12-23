@@ -1,0 +1,93 @@
+/**
+ * The basemap's style as it should look in the end, put together before the map gets it: the person's look
+ * (./style: basemapOps), our own names and the slots our layers go into, without the basemap's name for the town the
+ * marker names. Done on the finished map, each of those is another round through the whole style, and a changed filter
+ * makes MapLibre take every tile of the land apart a second time while the page opens.
+ * Pure; components/map does the same to a map that's there when the settings change, and finds it done.
+ */
+import type { StyleSpecification } from "maplibre-gl";
+import type { LatLon } from "../geo";
+import { withoutTown } from "../map-place-label";
+import { basemapOps, DEFAULT_MAP_STYLE, layerGroup, placeNamesOfOurOwn, type BaseLayer, type MapStyle } from "./style";
+
+/**
+ * Z-order slots. Our layers insert *before* a slot marker, so stacking is
+ * deterministic no matter which layer component mounts first. Data layers sit
+ * beneath the basemap's labels (place names stay readable over radar);
+ * interactive markers sit on top of everything.
+ */
+export const SLOTS = {
+  /** Plugin imagery that stands in for the basemap, under the GOES clouds. */
+  base: "slot-base",
+  satellite: "slot-satellite",
+  outlook: "slot-outlook",
+  heat: "slot-heat",
+  radar: "slot-radar",
+  tropical: "slot-tropical",
+  warnings: "slot-warnings",
+  tracks: "slot-tracks",
+  sites: "slot-sites",
+  cells: "slot-cells",
+  stormReports: "slot-storm-reports",
+  reports: "slot-reports",
+} as const;
+const BELOW_LABELS = [SLOTS.base, SLOTS.satellite, SLOTS.outlook, SLOTS.heat, SLOTS.radar, SLOTS.tropical, SLOTS.warnings];
+const ABOVE_LABELS = [SLOTS.tracks, SLOTS.sites, SLOTS.cells, SLOTS.stormReports, SLOTS.reports];
+const marker = (id: string): BaseLayer => ({ id, type: "background", layout: { visibility: "none" }, paint: { "background-opacity": 0 } });
+
+/** The place whose name the marker carries. */
+export interface NamedPlace extends LatLon {
+  name: string;
+}
+
+/** The filters that leave the basemap's own name for that place out. A place that drifts a little (GPS) keeps the same ones: changing them lays the names out again. */
+export function townFilters(layers: readonly BaseLayer[], { name, lat, lon }: NamedPlace): { id: string; filter: readonly unknown[] }[] {
+  const town = name.split(",")[0]!.trim();
+  const at = { lat: Math.round(lat * 20) / 20, lon: Math.round(lon * 20) / 20 };
+  return layers.flatMap((l) => {
+    const filter = layerGroup(l) === "placeLabels" ? withoutTown(l.filter, town, at) : null;
+    return filter ? [{ id: l.id, filter }] : [];
+  });
+}
+
+export interface DressedStyle {
+  style: StyleSpecification;
+  /** The basemap's own layers as they came, which every later change is worked out from. */
+  baseLayers: BaseLayer[];
+  /** A text-font stack that exists on the basemap's glyph server. */
+  font: string[];
+  /** With `clear`: the ground, which the map leaves out, and how it is in the end. */
+  background: { id: string; opacity: number } | null;
+}
+
+const set = (to: Record<string, unknown> | undefined, values: Record<string, unknown>) => {
+  const out = { ...to, ...values };
+  for (const k in out) if (out[k] === undefined) delete out[k];
+  return out;
+};
+
+export function dressStyle(raw: StyleSpecification, look: { style: MapStyle; dark: boolean; town?: NamedPlace | null; /** Something lies under the map until it has land of its own (./opening-picture). */ clear?: boolean }): DressedStyle {
+  const baseLayers = raw.layers as unknown as BaseLayer[];
+  const ops = new Map(basemapOps(baseLayers, look.style, { dark: look.dark, satellite: false }).map((op) => [op.id, op]));
+  const towns = new Map(look.town ? townFilters(baseLayers, look.town).map((t) => [t.id, t.filter]) : []);
+  const layers = baseLayers.map((l): BaseLayer => {
+    const op = ops.get(l.id);
+    const filter = towns.get(l.id) ?? op?.filter ?? l.filter;
+    return { ...l, ...(filter !== undefined && { filter }), ...(op && { layout: set(l.layout, op.layout), paint: set(l.paint, op.paint) }) };
+  });
+  const ground = look.clear ? layers.find((l) => l.type === "background") : undefined;
+  const opacity = ground?.paint?.["background-opacity"];
+  if (ground) ground.paint = { ...ground.paint, "background-opacity": 0 };
+  const lettered = baseLayers.find((l) => l.type === "symbol" && Array.isArray(l.layout?.["text-font"]));
+  const font = (lettered?.layout?.["text-font"] as string[] | undefined) ?? ["Open Sans Regular"];
+  const { poiLabels, labelSize } = look.style;
+  const own = placeNamesOfOurOwn(baseLayers, { ...DEFAULT_MAP_STYLE, poiLabels, labelSize }, { dark: look.dark, satellite: false }, font);
+  const firstName = baseLayers.findIndex((l) => l.type === "symbol");
+  const under = firstName < 0 ? layers.length : firstName;
+  return {
+    style: { ...raw, layers: [...layers.slice(0, under), ...BELOW_LABELS.map(marker), ...((own?.layers ?? []) as unknown as BaseLayer[]), ...layers.slice(under), ...ABOVE_LABELS.map(marker)] as unknown as StyleSpecification["layers"] },
+    baseLayers,
+    font,
+    background: ground ? { id: ground.id, opacity: typeof opacity === "number" ? opacity : 1 } : null,
+  };
+}
