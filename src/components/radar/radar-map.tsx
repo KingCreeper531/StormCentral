@@ -93,7 +93,8 @@ const NO_MARKS: readonly StormMark[] = [];
 
 export interface RadarMapProps {
   data: RadarData;
-  opening: OpeningModel;
+  /** What leads on the radar page; null on air. */
+  opening: OpeningModel | null;
   selection: Selection | null;
   onSelect: (kind: SelectionKind, id: string) => void;
   onReady: (map: MlMap) => void;
@@ -101,17 +102,22 @@ export interface RadarMapProps {
   measuring: boolean;
   onStopMeasuring: () => void;
   /** On air: broadcast mode's marks in place of the map's own warnings, tracks, names and buttons. */
-  broadcasting: boolean;
+  broadcasting?: boolean;
+  /** The zoom the place is shown at; left out, the radar page's own. */
+  zoom?: number;
 }
 
+/** The zoom a place opens at: closer on one radar than on the whole country's. */
+export const openingZoom = (d: RadarData) => (d.product.isSite ? 7.5 : 6);
+
 /** The radar's map with every layer, bottom to top. */
-export const RadarMap = memo(function RadarMap({ data: d, opening, selection, onSelect, onReady, padding, measuring, onStopMeasuring, broadcasting }: RadarMapProps) {
+export const RadarMap = memo(function RadarMap({ data: d, opening, selection, onSelect, onReady, padding, measuring, onStopMeasuring, broadcasting = false, zoom }: RadarMapProps) {
   const fmt = useFormat();
   const { loc, layers, radar, now, archived, product, warningZone, model } = d;
   const picked = (kind: SelectionKind) => (selection?.kind === kind ? selection.id : null);
   // The arrows are projected tracks too: "Projected storm tracks" in Layers hides both.
   const drawings = useBroadcastStore((s) => !broadcasting || s.parts.drawing);
-  const marks = broadcasting || !radar.showTracks ? NO_MARKS : opening.marks;
+  const marks = broadcasting || !radar.showTracks ? NO_MARKS : (opening?.marks ?? NO_MARKS);
   const arrows = useMemo(() => new Set(marks.flatMap((m) => m.cell ?? [])), [marks]);
   // The storms' words keep off the reports' signs, the spotters' as well as the official ones, and the other storms' dots.
   const posts = COMMUNITY_ENABLED && layers.showReports ? d.posts : null;
@@ -121,7 +127,7 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
     [radar.showStormReports, d.lsrList, posts, cells, arrows],
   );
   return (
-    <MapView center={loc} zoom={product.isSite ? 7.5 : 6} allow3d controls={false} restyle={broadcasting ? airMapStyle : undefined} onViewChange={d.setBbox} onReady={onReady}>
+    <MapView center={loc} zoom={zoom ?? openingZoom(d)} allow3d controls={false} restyle={broadcasting ? airMapStyle : undefined} onViewChange={d.setBbox} onReady={onReady}>
       {radar.satelliteMap && <SatelliteMapLayer />}
       <LoopSatellite data={d} />
       {/* Live forecasts and analyses only: nothing to show for an archived moment. */}
@@ -145,7 +151,7 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
       )}
       {broadcasting && <AirMarks others={radar.showWarnings} />}
       {!broadcasting && radar.showWarnings && radar.showTracks && (
-        <StormPathLayer alerts={d.alerts.national.data?.alerts ?? []} selectedId={picked("alert")} now={now} timeZone={warningZone} except={marks.length ? opening.lead?.id : undefined} />
+        <StormPathLayer alerts={d.alerts.national.data?.alerts ?? []} selectedId={picked("alert")} now={now} timeZone={warningZone} except={marks.length ? opening?.lead?.id : undefined} />
       )}
       {layers.showSites && <SitesLayer selected={product.site?.icao ?? null} onSelect={(icao) => d.setRadar({ source: "site", site: icao })} />}
       {layers.showCells && <StormCellsLayer arrows={arrows} cells={d.cellList} selectedId={picked("cell")} onSelect={(id) => onSelect("cell", id)} />}
@@ -170,7 +176,7 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
       )}
       {radar.showRings && <RangeRingsLayer center={product.site ?? loc} step={radar.ringStep} unit={fmt.units.distance} spokes={radar.ringSpokes} />}
       {measuring && <MeasureTool cells={d.cellList} onClose={onStopMeasuring} />}
-      {marks.length > 0 && <StormMarksLayer marks={marks} place={loc} now={opening.marksAt} area={opening.lead?.geometry} padding={padding} avoid={signs} />}
+      {opening && marks.length > 0 && <StormMarksLayer marks={marks} place={loc} now={opening.marksAt} area={opening.lead?.geometry} padding={padding} avoid={signs} />}
       {!broadcasting && <UserMarker lat={loc.lat} lon={loc.lon} storms={marks} />}
       {drawings && <OwnDrawing />}
       {drawings && <LiveDrawingLayer />}

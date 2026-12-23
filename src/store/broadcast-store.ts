@@ -67,9 +67,12 @@ interface BroadcastState extends BroadcastSettings {
   resetLook: (keys: readonly (keyof BroadcastLook)[]) => void;
   setPart: (part: keyof BroadcastParts, on: boolean) => void;
   setSigns: (patch: Partial<BroadcastSigns>) => void;
-  addScene: (scene: Omit<BroadcastScene, "id">) => void;
+  /** Its new id, or null when the list is full. */
+  addScene: (scene: Omit<BroadcastScene, "id">) => string | null;
   removeScene: (id: string) => void;
-  moveScene: (id: string, by: -1 | 1) => void;
+  renameScene: (id: string, name: string) => void;
+  /** Puts it at this place in the list. */
+  moveScene: (id: string, to: number) => void;
 }
 
 export const MAX_SCENES = 12;
@@ -114,7 +117,7 @@ const validScene = (s: unknown): s is BroadcastScene => {
 
 export const useBroadcastStore = create<BroadcastState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       ...DEFAULTS,
       set: (patch) =>
         set((s) => ({
@@ -129,16 +132,20 @@ export const useBroadcastStore = create<BroadcastState>()(
       resetLook: (keys) => set((s) => ({ look: { ...s.look, ...Object.fromEntries(keys.map((k) => [k, DEFAULT_LOOK[k]])) } })),
       setPart: (part, on) => set((s) => ({ parts: { ...s.parts, [part]: on } })),
       setSigns: (patch) => set((s) => ({ signs: { ...s.signs, ...patch } })),
-      addScene: (scene) =>
-        set((s) => ({ scenes: [...s.scenes, { ...scene, name: scene.name.slice(0, 40), id: Math.random().toString(36).slice(2, 10) }].slice(-MAX_SCENES) })),
+      addScene: (scene) => {
+        if (get().scenes.length >= MAX_SCENES) return null;
+        const id = Math.random().toString(36).slice(2, 10);
+        set((s) => ({ scenes: [...s.scenes, { ...scene, name: scene.name.slice(0, 40), id }] }));
+        return id;
+      },
       removeScene: (id) => set((s) => ({ scenes: s.scenes.filter((x) => x.id !== id) })),
-      moveScene: (id, by) =>
+      renameScene: (id, name) => set((s) => ({ scenes: s.scenes.map((x) => (x.id === id ? { ...x, name: name.slice(0, 40) } : x)) })),
+      moveScene: (id, to) =>
         set((s) => {
-          const i = s.scenes.findIndex((x) => x.id === id);
-          const j = i + by;
-          if (i < 0 || j < 0 || j >= s.scenes.length) return {};
+          const from = s.scenes.findIndex((x) => x.id === id);
+          if (from < 0 || to < 0 || to >= s.scenes.length || to === from) return {};
           const scenes = [...s.scenes];
-          [scenes[i], scenes[j]] = [scenes[j]!, scenes[i]!];
+          scenes.splice(to, 0, ...scenes.splice(from, 1));
           return { scenes };
         }),
     }),

@@ -213,10 +213,10 @@ function Panel({ onClose, currentView }: BroadcastDialogProps) {
                 <li key={sc.id} className="flex items-center gap-1 py-1 pr-1 pl-3">
                   <span className="w-5 shrink-0 text-[11px] text-ink-3 tabular-nums">{i + 1}</span>
                   <span className="min-w-0 flex-1 truncate text-[13px] text-ink">{sc.name}</span>
-                  <IconButton size="sm" label={t("Move {name} up", { name: sc.name })} disabled={i === 0} onClick={() => s.moveScene(sc.id, -1)}>
+                  <IconButton size="sm" label={t("Move {name} up", { name: sc.name })} disabled={i === 0} onClick={() => s.moveScene(sc.id, i - 1)}>
                     <ArrowUp className="size-3.5" aria-hidden />
                   </IconButton>
-                  <IconButton size="sm" label={t("Move {name} down", { name: sc.name })} disabled={i === s.scenes.length - 1} onClick={() => s.moveScene(sc.id, 1)}>
+                  <IconButton size="sm" label={t("Move {name} down", { name: sc.name })} disabled={i === s.scenes.length - 1} onClick={() => s.moveScene(sc.id, i + 1)}>
                     <ArrowDown className="size-3.5" aria-hidden />
                   </IconButton>
                   <IconButton size="sm" label={t("Delete {name}", { name: sc.name })} onClick={() => s.removeScene(sc.id)}>

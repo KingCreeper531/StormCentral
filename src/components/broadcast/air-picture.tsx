@@ -28,7 +28,7 @@ function HeldMap({ map }: { map: MlMap }) {
 }
 
 /** The on-air graphics over the map (or the Pro view's panels), as large as what they lie over. */
-export function AirPicture({ layout, held, sizeRef }: { layout: AirLayout | null; /** The map to hold still. */ held?: MlMap | null; sizeRef: (el: HTMLDivElement | null) => void }) {
+export function AirPicture({ layout, held, sizeRef }: { layout: AirLayout | null; /** The map to hold still. */ held?: MlMap | null; sizeRef?: (el: HTMLDivElement | null) => void }) {
   return (
     <div ref={sizeRef} className="air" aria-hidden>
       {held && <HeldMap map={held} />}

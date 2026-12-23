@@ -1,0 +1,220 @@
+"use client";
+
+import type { Map as MlMap } from "maplibre-gl";
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { useSize } from "@/hooks/use-height";
+import { useResolvedTheme } from "@/hooks/use-resolved-theme";
+import { airFormat, COVERED_BELOW } from "@/lib/broadcast/layout";
+import { nearestFrame, zoomBy } from "@/lib/broadcast/scenes";
+import { isDarkBasemap, resolveBasemap } from "@/lib/map/style";
+import type { ExportLoopOptions } from "@/lib/radar/export-loop";
+import { useAirStore } from "@/store/air-store";
+import { useAppStore } from "@/store/app-store";
+import { useBroadcastStore } from "@/store/broadcast-store";
+import { useDrawStore } from "@/store/draw-store";
+import { useMapStyleStore } from "@/store/map-style-store";
+import { DrawCanvas } from "../draw/draw-tools";
+import { useLiveDrawingPublisher, usePresenter } from "../draw/live-drawing";
+import { LoopProvider, useLoop } from "../radar/loop-context";
+import { openingZoom, RadarMap } from "../radar/radar-map";
+import type { Selection, SelectionKind } from "../radar/radar-selection";
+import { useRadarData, type RadarData } from "../radar/use-radar-data";
+import { AirPicture } from "./air-picture";
+import { NOTHING_SHARED, useAirShared } from "./air-shared";
+import { airScale, isThere, usePicture } from "./picture-window";
+import { useAir, useAirParts } from "./use-air";
+import { useSceneFlight } from "./use-scenes";
+
+type Overlay = NonNullable<ExportLoopOptions["overlay"]>;
+
+/** What the picture and its controls share: the radar, the map, and how the view on it is said to the other window. */
+export interface Studio {
+  data: RadarData;
+  map: MlMap | null;
+  setMap: (map: MlMap) => void;
+  /** Draws the on-air graphics into an exported video, as they are at that moment. */
+  overlay: RefObject<Overlay | null>;
+  /** How much further out this map is than the one viewers see, being smaller. */
+  out: RefObject<number>;
+  /** The loop is being made into a video: nobody else moves it. */
+  exporting: boolean;
+  setExporting: (on: boolean) => void;
+  presenter: boolean;
+  airStatus: "idle" | "sending" | "error";
+}
+
+/** Null in the Pro view, which has panels in place of the radar map. */
+const Ctx = createContext<Studio | null>(null);
+export const useStudioMaybe = () => useContext(Ctx);
+export function useStudio(): Studio {
+  const v = useContext(Ctx);
+  if (!v) throw new Error("useStudio needs an AirStudio");
+  return v;
+}
+
+/** The map's view, with the zoom it has in the picture's own window: what a scene keeps, and what goes to the other window. */
+export function viewOf({ map, out }: Pick<Studio, "map" | "out">) {
+  if (!map) return null;
+  const c = map.getCenter();
+  return { lat: c.lat, lon: c.lng, zoom: map.getZoom() - out.current };
+}
+
+/** The picture's window runs the loop; the preview beside the controls follows it. */
+const useMirrors = () => usePicture((s) => isThere(s.state));
+
+/** Makes the loop do what was decided at the controls, which may be in another window (store/air-store.ts). */
+function LoopSession({ exporting }: { exporting: boolean }) {
+  const { loop } = useLoop();
+  const playing = useAirStore((s) => s.playing);
+  const at = useAirStore((s) => s.at);
+  const scan = usePicture((s) => s.scan);
+  const mirrors = useMirrors();
+  const runs = playing && !mirrors;
+  const { play, pause, setIndex, frames, ready, index } = loop;
+  // The clock itself, not what the picture says of it: with no radar there's nothing playing.
+  const clock = loop.playing || (loop.unavailable != null && runs);
+  useEffect(() => {
+    if (exporting || clock === runs) return;
+    if (runs) play();
+    else pause();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the loop's functions are new with every frame
+  }, [exporting, clock, runs]);
+  const shown = playing ? (mirrors ? scan : null) : at;
+  const to = shown == null ? -1 : nearestFrame(frames, shown);
+  // A preview that hasn't loaded that scan yet stays on the one it has.
+  const go = !exporting && to >= 0 && to !== index && (!playing ? true : !!ready[to]);
+  useEffect(() => {
+    if (go) setIndex(to);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [go, to]);
+  return null;
+}
+
+/** The radar behind the broadcast: its data, its loop and its map, for the picture and the controls below it. */
+export function AirStudio({ children }: { children: React.ReactNode }) {
+  const [map, setMap] = useState<MlMap | null>(null);
+  const [exporting, setExporting] = useState(false);
+  const data = useRadarData({ map, chasersOpen: false, onAir: true });
+  const overlay = useRef<Overlay | null>(null);
+  const out = useRef(0);
+  const presenter = usePresenter();
+  const airStatus = useLiveDrawingPublisher(presenter);
+  const value = useMemo<Studio>(() => ({ data, map, setMap, overlay, out, exporting, setExporting, presenter, airStatus }), [data, map, exporting, presenter, airStatus]);
+  return (
+    <LoopProvider options={data.loopOptions}>
+      <Ctx.Provider value={value}>
+        <LoopSession exporting={exporting} />
+        {children}
+      </Ctx.Provider>
+    </LoopProvider>
+  );
+}
+
+/** The map on air is a dark one, or satellite pictures. */
+export function useDarkMap(satellite: boolean): boolean {
+  const theme = useResolvedTheme();
+  const basemap = useMapStyleStore((s) => s.style.basemap);
+  return satellite || isDarkBasemap(resolveBasemap(basemap, theme));
+}
+
+const NO_PADDING = {};
+const nothing = () => {};
+
+/**
+ * The picture itself: the radar map with the on-air graphics over it, as
+ * large as the box it's put in. What belongs on the map, the outlines and the
+ * towns, is drawn by AirMarks inside it, from what's shared here.
+ *
+ * `preview`: beside the controls, smaller than what viewers see but showing
+ * as much. It goes on while the picture is held, so the next one can be made
+ * ready in it.
+ */
+export function AirMap({ preview = false, tours = true, below = 0 }: { preview?: boolean; /** The tour's clock runs here. */ tours?: boolean; /** Covered by buttons at the foot, in window pixels. */ below?: number }) {
+  const [sizeRef, size] = useSize<HTMLDivElement>();
+  return (
+    <div ref={sizeRef} className="absolute inset-0 isolate overflow-hidden">
+      {size.width > 0 && size.height > 0 && <Picture size={size} preview={preview} tours={tours} below={below} />}
+    </div>
+  );
+}
+
+function Picture({ size, preview, tours, below }: { size: { width: number; height: number }; preview: boolean; tours: boolean; below: number }) {
+  const { data: d, map, setMap, overlay: overlayRef, out: outRef } = useStudio();
+  const { loop } = useLoop();
+  const playing = useAirStore((s) => s.playing);
+  const held = useAirStore((s) => s.held);
+  const mirrors = useMirrors();
+  const path = useAirParts().path;
+  const drawing = useDrawStore((s) => s.open);
+  const news = usePicture((s) => s.news);
+  const tall = useBroadcastStore((s) => s.format === "tall");
+  const [selection, setSelection] = useState<Selection | null>(null);
+
+  // A smaller map shows as much as the picture by being further out.
+  const { k } = airFormat(size.width, size.height);
+  const out = preview ? zoomBy(k, airScale(news, tall)) : 0;
+  const was = useRef(out);
+  useEffect(() => {
+    const by = out - was.current;
+    was.current = out;
+    outRef.current = out;
+    if (map && Math.abs(by) > 0.002) map.jumpTo({ zoom: map.getZoom() + by });
+  }, [map, out, outRef]);
+
+  const scene = useSceneFlight({ map, out, tours, pictures: preview || tours });
+  const { loc, placeName, timeZone, radar } = d;
+  const place = useMemo(() => ({ lat: loc.lat, lon: loc.lon, name: placeName }), [loc.lat, loc.lon, placeName]);
+  const dark = useDarkMap(radar.satelliteMap);
+  // The preview's own clock stands still while it follows the picture's.
+  const runs = useMemo(() => (mirrors ? { ...loop, playing: playing && !loop.unavailable } : loop), [mirrors, loop, playing]);
+  const zoom = openingZoom(d) + out;
+  const { lead, warnings, state, motion, named, now, archived, format, layout, overlay } = useAir({
+    map,
+    loop: runs,
+    family: d.product.family,
+    place,
+    all: d.alerts.all,
+    openingZoom: zoom,
+    scene,
+    timeZone,
+    dark,
+    size,
+    below,
+    holds: !preview,
+  });
+  useEffect(() => {
+    overlayRef.current = overlay;
+  }, [overlay, overlayRef]);
+
+  // The marks on the map.
+  const town = loc.name === "My location" ? null : loc.name.split(",")[0]!.trim();
+  const here = useMemo(() => (town ? { name: town, lat: loc.lat, lon: loc.lon } : null), [town, loc.lat, loc.lon]);
+  const { W, H } = format;
+  // The marks keep off the map's credit too.
+  const taken = layout ? JSON.stringify([...layout.taken, ...layout.parts.filter((p) => p.part === "credit").map((p) => p.box)]) : null;
+  const frame = useMemo(
+    () => (taken ? { W, H, k: format.k, taken: JSON.parse(taken), floor: Math.min(H / W > 1.6 ? H * (1 - COVERED_BELOW) : H, H - below / format.k) } : null),
+    [taken, W, H, format.k, below],
+  );
+  const estimate = path && radar.showTracks;
+  useEffect(() => {
+    useAirShared.setState({ lead, motion: motion ?? null, named, warnings, state, place: here, dark, estimate, archived, timeZone, now, frame });
+  }, [lead, motion, named, warnings, state, here, dark, estimate, archived, timeZone, now, frame]);
+  useEffect(() => () => useAirShared.setState(NOTHING_SHARED, true), []);
+
+  const select = useRef((kind: SelectionKind, id: string) => {
+    setSelection({ kind, id });
+    // The warning someone clicks leads the picture.
+    if (kind === "alert") useAirStore.getState().setPick({ id });
+  }).current;
+  return (
+    <>
+      <RadarMap data={d} opening={null} selection={selection} onSelect={select} onReady={setMap} padding={NO_PADDING} measuring={false} onStopMeasuring={nothing} broadcasting zoom={zoom} />
+      {drawing && <DrawCanvas map={map} />}
+      <AirPicture layout={layout} held={held && !preview ? map : null} />
+    </>
+  );
+}
+
+/** The replay's moment, when the archive is on air. */
+export const useArchived = () => useAppStore((s) => s.archiveAt) != null;

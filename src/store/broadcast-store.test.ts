@@ -76,4 +76,24 @@ describe("broadcast settings", () => {
     const kept = saved.get(KEY)!;
     expect((await opened(JSON.parse(kept).state)).getState().signs).toMatchObject({ showLightning: true, showCells: false });
   });
+
+  it("keep scenes in the order and with the names they're given", async () => {
+    const store = await opened();
+    const scene = (name: string) => ({ name, lat: 35, lon: -97, zoom: 7 });
+    const [a, b, c] = ["A", "B", "C"].map((n) => store.getState().addScene(scene(n))!);
+    const names = () => store.getState().scenes.map((s) => s.name).join("");
+    store.getState().moveScene(c!, 0);
+    expect(names()).toBe("CAB");
+    store.getState().moveScene(a!, 2);
+    expect(names()).toBe("CBA");
+    store.getState().moveScene(a!, 3);
+    expect(names()).toBe("CBA");
+    store.getState().renameScene(b!, "North Platte");
+    await store.persist.rehydrate();
+    expect(store.getState().scenes[1]).toMatchObject({ id: b, name: "North Platte" });
+    for (let i = 0; i < 9; i++) expect(store.getState().addScene(scene("x"))).not.toBeNull();
+    // A full list never drops one that was there.
+    expect(store.getState().addScene(scene("y"))).toBeNull();
+    expect(store.getState().scenes[0]!.name).toBe("C");
+  });
 });

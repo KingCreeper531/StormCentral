@@ -9,7 +9,7 @@ import type { WeatherAlert } from "@/lib/api/types";
 import { airFormat, layoutAir, type AirFormat, type AirLayout, type Measure } from "@/lib/broadcast/layout";
 import { nearWarnings, pickLead } from "@/lib/broadcast/lead";
 import type { BoxAt } from "@/lib/broadcast/map-layout";
-import { airModel, MAX_TICKS, TICK_SECONDS, type AirFrame, type AirInput } from "@/lib/broadcast/model";
+import { airModel, MAX_TICKS, TICK_SECONDS, type AirFrame, type AirInput, type WarningsState } from "@/lib/broadcast/model";
 import type { BroadcastLook } from "@/lib/broadcast/look";
 import { paintAir } from "@/lib/broadcast/paint";
 import { motionIn, warnedPlaces } from "@/lib/broadcast/places";
@@ -22,7 +22,7 @@ import type { RadarFrame } from "@/lib/radar/frames";
 import type { ProductFamily } from "@/lib/radar/products";
 import { nearestSites } from "@/lib/radar/site-utils";
 import { useAirStore } from "@/store/air-store";
-import { useBroadcastStore, type BroadcastScene } from "@/store/broadcast-store";
+import { useBroadcastStore, type BroadcastParts, type BroadcastScene } from "@/store/broadcast-store";
 import { APP_LOGO } from "./air-graphics";
 import { useAirCamera, useBoxSide } from "./use-air-camera";
 import { useAirMeasure } from "./use-air-measure";
@@ -37,6 +37,14 @@ const airFrame = (f: Pick<RadarFrame, "time" | "forecast" | "nowcast" | "approxi
 
 /** A scene farther than this from every U.S. radar is abroad, where we know of no warnings. */
 const ABROAD_KM = 460;
+
+const NO_PARTS: BroadcastParts = { bug: false, clock: false, counts: false, lower: false, ticker: false, path: false, drawing: false };
+
+/** The parts that are on the picture: the switches, unless all of them are hidden for the moment. */
+export function useAirParts(): BroadcastParts {
+  const parts = useBroadcastStore((s) => s.parts);
+  return useAirStore((s) => s.bare) ? NO_PARTS : parts;
+}
 
 /** The part of the world on screen, read when the map comes to rest. */
 function useBounds(map: MlMap | null, on: boolean): BBox | null {
@@ -113,11 +121,16 @@ export interface AirOptions {
   timeZone?: string;
   dark: boolean;
   size: { width: number; height: number };
+  /** This many window pixels at the foot are covered by buttons: the storm goes above them. */
+  below?: number;
+  /** False: the next picture, while viewers still see the one that's held. */
+  holds?: boolean;
 }
 
 export interface Air {
   lead: WeatherAlert | null;
   warnings: WeatherAlert[];
+  state: WarningsState;
   /** The leading warning's motion line and the towns its text names. */
   motion: WeatherAlert["motion"];
   named: string[];
@@ -136,15 +149,16 @@ export interface Air {
  * picture says (lib/broadcast/model.ts) and where that stands (layout.ts),
  * for the window's size. Also brings the map to the warning that leads.
  */
-export function useAir({ map, loop, panels, family, place, all, openingZoom, scene, timeZone, dark, size }: AirOptions): Air {
+export function useAir({ map, loop, panels, family, place, all, openingZoom, scene, timeZone, dark, size, below = 0, holds = true }: AirOptions): Air {
   const t = useT();
-  const { name, tagline, accent, live, parts, look: chosen } = useBroadcastStore();
+  const { name, tagline, accent, live, look: chosen } = useBroadcastStore();
+  const parts = useAirParts();
   // A ticker that runs would stand still on its first warnings for someone who asked for less motion: they take turns instead.
   const still = useMediaQuery("(prefers-reduced-motion: reduce)");
   const look = useMemo<BroadcastLook>(() => (still && chosen.tickerMode === "scroll" ? { ...chosen, tickerMode: "one" } : chosen), [chosen, still]);
   const { pick, held: holding, follow } = useAirStore();
   // The Pro view's panels go on by themselves, so there's no picture to hold.
-  const held = holding && !!loop;
+  const held = holding && holds && !!loop;
   const { now, clock, archived, warnings, state, local } = useAirWarnings();
   const { measure, family: letters } = useAirMeasure();
   const credits = useCredits(map);
@@ -213,7 +227,14 @@ export function useAir({ map, loop, panels, family, place, all, openingZoom, sce
 
   // ── Where it stands ──
   const format = useMemo(() => airFormat(size.width, size.height), [size.width, size.height]);
-  const arrange = useCallback((side: BoxAt) => layoutAir(model, format, measure, side), [model, format, measure]);
+  const arrange = useCallback(
+    (side: BoxAt) => {
+      const l = layoutAir(model, format, measure, side);
+      const h = Math.min(l.free.h, format.H - below / format.k - l.free.y);
+      return below ? { ...l, free: { ...l.free, h: Math.max(h, 0.4 * l.free.h) } } : l;
+    },
+    [model, format, measure, below],
+  );
   const side = useBoxSide({ map, area: lead?.geometry ?? null, format, boxAt: look.boxAt, arrange });
   const sized = size.width > 0 && size.height > 0;
   const layout = useMemo(() => (sized ? arrange(side) : null), [sized, arrange, side]);
@@ -232,5 +253,5 @@ export function useAir({ map, loop, panels, family, place, all, openingZoom, sce
     [input, measure, letters, side, logo],
   );
 
-  return { lead, warnings, motion, named, now, archived, format, layout, measure, overlay };
+  return { lead, warnings, state, motion, named, now, archived, format, layout, measure, overlay };
 }

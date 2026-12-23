@@ -3,10 +3,11 @@
 import { create } from "zustand";
 import type { StormMotion, WeatherAlert } from "@/lib/api/types";
 import type { Rect } from "@/lib/broadcast/map-layout";
+import type { WarningsState } from "@/lib/broadcast/model";
 
 /**
- * What the graphics over the map (BroadcastStage) and the marks on it
- * (AirMarks, inside the map) tell each other: the first knows which warning
+ * What the graphics over the map (AirMap) and the marks on it (AirMarks,
+ * inside the map) tell each other, and the controls: the first knows which warning
  * leads and what the words cover, the second draws the outlines, the towns
  * and the estimate around them.
  */
@@ -16,6 +17,8 @@ export interface AirShared {
   motion: StormMotion | null;
   named: readonly string[];
   warnings: readonly WeatherAlert[];
+  /** Whether an empty list means there are none, for the controls. */
+  state: WarningsState;
   /** The place on air by its short name; null for a place without one ("My location"). */
   place: { name: string; lat: number; lon: number } | null;
   /** Light letters: the map under them is a dark one, or satellite pictures. */
@@ -31,5 +34,5 @@ export interface AirShared {
   frame: { W: number; H: number; k: number; taken: readonly Rect[]; floor: number } | null;
 }
 
-export const NOTHING_SHARED: AirShared = { lead: null, motion: null, named: [], warnings: [], place: null, dark: true, estimate: false, archived: false, now: 0, frame: null };
+export const NOTHING_SHARED: AirShared = { lead: null, motion: null, named: [], warnings: [], state: "loading", place: null, dark: true, estimate: false, archived: false, now: 0, frame: null };
 export const useAirShared = create<AirShared>()(() => NOTHING_SHARED);

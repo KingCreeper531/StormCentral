@@ -344,13 +344,14 @@ function hardenSessions() {
   session.defaultSession.setPermissionCheckHandler((_wc, permission, origin) => ALLOWED_PERMISSIONS.has(permission) && isAppUrl(origin));
 }
 
-// ─── Pop-out panels (Professional mode on several monitors) ─────────────────
+// ─── Pop-out panels (Professional mode on several monitors) and Broadcast mode's picture ─────────────────
 
-/** `/pro-window?view=p2` → "p2" (a pane, or "panel"), or null for any other address. @param {string} url */
+/** `/pro-window?view=p2` → "p2" (a pane, or "panel"), `/broadcast?desk=…` → "picture", or null for any other address. @param {string} url */
 function popoutKey(url) {
   if (!isAppUrl(url)) return null;
   try {
     const u = new URL(url);
+    if (u.pathname === "/broadcast" && u.searchParams.has("desk")) return "picture";
     const view = u.searchParams.get("view") ?? "";
     return u.pathname === "/pro-window" && /^(p[1-9]|panel)$/.test(view) ? view : null;
   } catch {

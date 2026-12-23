@@ -1,0 +1,68 @@
+"use client";
+
+import dynamic from "next/dynamic";
+import { useEffect, useMemo, useState } from "react";
+import { useSize } from "@/hooks/use-height";
+import { usePlaceZone } from "@/hooks/use-place-zone";
+import { overlayInsets } from "@/lib/broadcast/pro-view";
+import { useT } from "@/lib/i18n/use-t";
+import { useAppStore } from "@/store/app-store";
+import type { PanelLoop } from "../pro/professional-workspace";
+import { AirPicture } from "./air-picture";
+import { NOTHING_SHARED, useAirShared } from "./air-shared";
+import { useAir } from "./use-air";
+
+function Loading() {
+  const t = useT();
+  return (
+    <div className="grid h-full place-items-center">
+      <p className="label">{t("Loading map")}</p>
+    </div>
+  );
+}
+
+const ProfessionalWorkspace = dynamic(() => import("../pro/professional-workspace").then((m) => m.ProfessionalWorkspace), { ssr: false, loading: Loading });
+
+const NO_SCANS: PanelLoop = { playing: true, newest: null };
+
+/**
+ * The Pro view: Professional mode's panels in place of the radar map, under
+ * the same on-air graphics. The workspace sits between the graphics along the
+ * top and the warning's box and the strip along the bottom, so its toolbars
+ * and readout stay in reach. Its panels say their radar's time and colors
+ * themselves. Scenes, exports, the layers and "Hold the picture" are the
+ * map's, so they wait for the way back.
+ */
+export function AirPanels({ clearance = 0, below = 0, onNewest }: { /** Kept free along the top, for a control bar. */ clearance?: number; /** Covered by buttons at the foot. */ below?: number; onNewest?: (at: number | null) => void }) {
+  const t = useT();
+  const loc = useAppStore((s) => s.location);
+  const timeZone = usePlaceZone() ?? undefined;
+  const [panels, setPanels] = useState<PanelLoop>(NO_SCANS);
+  const [sizeRef, size] = useSize<HTMLDivElement>();
+
+  const name = loc.name === "My location" ? t(loc.name) : loc.name;
+  const place = useMemo(() => ({ lat: loc.lat, lon: loc.lon, name }), [loc.lat, loc.lon, name]);
+  const { lead, warnings, state, layout, format } = useAir({ map: null, loop: null, panels, family: "reflectivity", place, openingZoom: 6, scene: null, timeZone, dark: true, size });
+  const insets = overlayInsets((layout?.taken ?? []).map((b) => ({ top: b.y * format.k, height: b.h * format.k })), size.height);
+  // For the controls; there's no map to mark.
+  useEffect(() => {
+    useAirShared.setState({ lead, warnings, state });
+  }, [lead, warnings, state]);
+  useEffect(() => () => useAirShared.setState(NOTHING_SHARED, true), []);
+  const heard = useMemo(
+    () => (l: PanelLoop) => {
+      setPanels(l);
+      onNewest?.(l.newest);
+    },
+    [onNewest],
+  );
+
+  return (
+    <div className="absolute inset-0 isolate overflow-hidden">
+      <div className="absolute inset-x-0" style={{ top: Math.max(insets.top, clearance), bottom: Math.max(insets.bottom, below) }}>
+        <ProfessionalWorkspace onLoop={heard} />
+      </div>
+      <AirPicture layout={layout} sizeRef={sizeRef} />
+    </div>
+  );
+}
