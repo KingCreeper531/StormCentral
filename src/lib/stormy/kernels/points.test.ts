@@ -2,10 +2,10 @@ import { afterEach, describe, expect, it } from "vitest";
 import { azimuthIndex, slantRange, type Sweep } from "@/lib/pro/nexrad/sweep";
 import { BUILTIN_PALETTES, paletteScale } from "@/lib/pro/palettes";
 import { DECODED_SCALES, scaleColor } from "@/lib/pro/scales";
-import { BEAM_DEG, beamPosition, focusFromRadar, MAX_FILL_KM, MAX_POINTS, type VolumeOptions, type VolumePoints } from "@/lib/pro/volume3d";
+import { focusFromRadar, MAX_FILL_KM, MAX_POINTS, type VolumeOptions, type VolumePoints } from "@/lib/pro/volume3d";
 import { volumePoints as pointsNow } from "@/lib/pro/volume-points";
 import { useEngine } from "../runtime";
-import { dice, madeUpVolume, same, spot } from "./volume.fixture";
+import { BEAM_DEG, beamPosition, dice, madeUpVolume, same, spot } from "./volume.fixture";
 
 // The points as they were made in plain TypeScript, before Stormy.
 

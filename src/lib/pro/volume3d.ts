@@ -15,17 +15,7 @@ import type { ValueScale } from "./scales";
 import type { Sounding } from "./thermo";
 
 const R_EARTH_KM = 6371.0088;
-/** 4/3 effective earth radius for standard beam refraction. */
-const KA = (4 / 3) * R_EARTH_KM;
 const DEG = Math.PI / 180;
-
-/** Ground distance and height above the antenna (km) of a gate at slant range `r` on a beam at `elevDeg`. */
-export function beamPosition(r: number, elevDeg: number): { ground: number; height: number } {
-  const e = elevDeg * DEG;
-  const height = Math.sqrt(r * r + KA * KA + 2 * r * KA * Math.sin(e)) - KA;
-  const ground = KA * Math.asin((r * Math.cos(e)) / (KA + height));
-  return { ground, height };
-}
 
 export interface VolumePoints {
   /** x, y, z (km) per point. */
@@ -59,10 +49,8 @@ export interface VolumeOptions {
   fill?: boolean;
 }
 
-/** Gaps between tilts taller than this (km) are left open: too far apart to guess what's between. */
+/** Gaps between tilts taller than this (km) are left open: too far apart to guess what's between. The programs in ../stormy/kernels have it too. */
 export const MAX_FILL_KM = 4;
-/** The beam is about this wide (degrees), so filled points are spaced by its depth at that range. */
-export const BEAM_DEG = 0.95;
 
 export const MAX_POINTS = 600_000;
 

@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { beamPosition } from "../stormy/kernels/volume.fixture";
 import { slantRange, type Sweep } from "./nexrad/sweep";
 import { DECODED_SCALES } from "./scales";
 import type { Sounding } from "./thermo";
-import { beamPosition, formatHeight, freezingLevels, groundLines, heightTicks, MAX_FILL_KM, topOf } from "./volume3d";
+import { formatHeight, freezingLevels, groundLines, heightTicks, MAX_FILL_KM, topOf } from "./volume3d";
 import { volumePoints } from "./volume-points";
 
 const RADAR = { lat: 35.333, lon: -97.278 };

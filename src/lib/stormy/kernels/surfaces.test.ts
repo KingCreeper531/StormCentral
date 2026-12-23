@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { buildSurfaces, EDGES, gridTop as topNow, marchingCubes as shellNow, resample as gridNow, TABLE, type Grid, type GridOptions, type Mesh, type SurfaceRequest } from "@/lib/pro/isosurface";
+import { buildSurfaces, EDGES, TABLE, type Grid, type GridOptions, type Mesh, type SurfaceRequest } from "@/lib/pro/isosurface";
 import { MS_TO_KT, surfaceBox } from "@/lib/pro/surface-look";
 import { azimuthIndex, slantRange, type Sweep } from "@/lib/pro/nexrad/sweep";
-import { BEAM_DEG, beamPosition, focusFromRadar, MAX_FILL_KM } from "@/lib/pro/volume3d";
+import { focusFromRadar, MAX_FILL_KM } from "@/lib/pro/volume3d";
 import { useEngine } from "../runtime";
-import { dice, madeUpVolume, same, spot } from "./volume.fixture";
+import { BEAM_DEG, beamPosition, dice, gridTop as topNow, madeUpVolume, marchingCubes as shellNow, resample as gridNow, same, spot } from "./volume.fixture";
 
 // The surfaces as they were made in plain TypeScript, before Stormy.
 

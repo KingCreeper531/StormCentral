@@ -44,10 +44,12 @@ export interface GridOptions extends SurfaceBox {
   smooth?: boolean;
 }
 
+/** The program's functions, inside a job (`surfaces.run`). */
 type Job = Parameters<Parameters<typeof surfaces.run>[0]>[0];
+type Size = Omit<Grid, "values">;
 
 /** The grid's size and place, before anything is in it. */
-function emptyGrid(sweeps: readonly Sweep[], o: GridOptions): Omit<Grid, "values"> {
+function sizeOf(sweeps: readonly Sweep[], o: GridOptions): Size {
   const n = Math.round((2 * o.half) / o.step) + 1;
   const z0 = (sweeps[0]?.heightM ?? 0) / 1000;
   return { nx: n, ny: n, nz: Math.max(3, Math.floor((o.top - z0) / o.dz) + 1), x0: -o.half, y0: -o.half, z0, step: o.step, dz: o.dz };
@@ -67,14 +69,32 @@ interface Columns {
   value: Held<Float32Array>;
 }
 
-function columnsOf(stormy: Job, { nx, ny }: Omit<Grid, "values">, tilts: number): Columns {
+function columnsOf(stormy: Job, { nx, ny }: Size, tilts: number): Columns {
   const f64 = () => stormy.hold(new Float64Array(nx * ny));
   return { east: NaN, north: NaN, around: f64(), bend: f64(), flat: f64(), bin: stormy.hold(new Int32Array(nx * ny)), bins: [], value: stormy.hold(new Float32Array(nx * ny * tilts)) };
 }
 
-/** The volume's tilts on the grid, inside a Stormy job (kernels/surfaces.stormy). `values` is held, with nothing in it. */
-function fillGrid(stormy: Job, sweeps: readonly Sweep[], o: GridOptions, g: Omit<Grid, "values">, values: Held<Float32Array>, c: Columns) {
-  if (!sweeps.length) return;
+/** A grid inside a job, with what every shell on it needs besides its value. */
+export const holdGrid = (stormy: Job, g: Size, values: Held<Float32Array>) => ({
+  g,
+  values,
+  start: stormy.hold(TABLE.start),
+  edges: stormy.hold(TABLE.edges),
+  inside: stormy.hold(new Uint8Array(g.nx * g.ny * g.nz)),
+  rows: stormy.hold(new Int32Array(g.ny * g.nz)),
+});
+type HeldGrid = ReturnType<typeof holdGrid>;
+
+/** The volume (sweeps lowest tilt first, as decoded) on a grid around the spot, inside a job. */
+export function gridOf(stormy: Job, sweeps: readonly Sweep[], o: GridOptions, c = columnsOf(stormy, sizeOf(sweeps, o), sweeps.length)): HeldGrid {
+  const g = sizeOf(sweeps, o);
+  const values = stormy.hold(new Float32Array(g.nx * g.ny * g.nz).fill(o.missing));
+  if (sweeps.length) fillGrid(stormy, sweeps, o, g, values, c);
+  return holdGrid(stormy, g, values);
+}
+
+/** The volume's tilts on the grid (kernels/surfaces.stormy). */
+function fillGrid(stormy: Job, sweeps: readonly Sweep[], o: GridOptions, g: Size, values: Held<Float32Array>, c: Columns) {
   const lowest = stormy.hold(new Int32Array(g.nx * g.ny).fill(-1));
   const highest = stormy.hold(new Int32Array(g.nx * g.ny).fill(-1));
   let everywhere = true;
@@ -109,20 +129,9 @@ function fillGrid(stormy: Job, sweeps: readonly Sweep[], o: GridOptions, g: Omit
   stormy.stack(g.nx, g.ny, g.nz, elevations, antennas, everywhere, c.around, c.bend, c.value, lowest, highest, g.z0, g.dz, o.missing, !!o.smooth, values);
 }
 
-/** The volume (sweeps lowest tilt first, as decoded) on a grid around the spot. */
-export function resample(sweeps: readonly Sweep[], o: GridOptions): Grid {
-  const g = emptyGrid(sweeps, o);
-  return surfaces.run((stormy) => {
-    const values = stormy.hold(new Float32Array(g.nx * g.ny * g.nz).fill(o.missing));
-    fillGrid(stormy, sweeps, o, g, values, columnsOf(stormy, g, sweeps.length));
-    stormy.read(values);
-    return { ...g, values: values.array };
-  });
-}
-
 /** The highest point (km above sea level) where the grid reaches `min`, between nodes, or null. */
-export function gridTop(g: Grid, min: number): number | null {
-  const top = surfaces.run((stormy) => stormy.peak(g.nx, g.ny, g.nz, g.values, min, g.z0, g.dz));
+export function topOn(stormy: Job, { g, values }: HeldGrid, min: number): number | null {
+  const top = stormy.peak(g.nx, g.ny, g.nz, values, min, g.z0, g.dz);
   return Number.isNaN(top) ? null : top;
 }
 
@@ -223,18 +232,13 @@ export interface Mesh {
   top: number | null;
 }
 
-/** What every shell on a grid needs besides its value. */
-const readyFor = (stormy: Job, g: Omit<Grid, "values">, values: Held<Float32Array>) => ({
-  g,
-  values,
-  start: stormy.hold(TABLE.start),
-  edges: stormy.hold(TABLE.edges),
-  inside: stormy.hold(new Uint8Array(g.nx * g.ny * g.nz)),
-  rows: stormy.hold(new Int32Array(g.ny * g.nz)),
-});
-
-/** A shell inside a Stormy job: counted first, so its arrays are made once and just big enough. `again`: after a lower one on the same grid. */
-function shellOf(stormy: Job, w: ReturnType<typeof readyFor>, iso: number, sign: 1 | -1, again = false): Mesh {
+/**
+ * The shell where the grid crosses `iso`, enclosing values at or above it
+ * (with `sign` −1, at or below −iso: inbound velocity, say). `again`: after a
+ * lower one on the same grid. Counted first, so its arrays are made once and
+ * just big enough.
+ */
+export function shellOf(stormy: Job, w: HeldGrid, iso: number, sign: 1 | -1, again = false): Mesh {
   const { nx, ny, nz, x0, y0, z0, step, dz } = w.g;
   const [vertices, triangles] = stormy.mark(nx, ny, nz, w.values, iso, sign, again, w.start, w.inside, w.rows);
   const positions = new Float32Array(3 * vertices);
@@ -242,14 +246,6 @@ function shellOf(stormy: Job, w: ReturnType<typeof readyFor>, iso: number, sign:
   const indices = new Uint32Array(3 * triangles);
   const top = vertices ? stormy.shell(nx, ny, nz, w.values, iso, sign, x0, y0, z0, step, dz, w.start, w.edges, w.inside, w.rows, positions, normals, indices) : null;
   return { positions, normals, indices, top };
-}
-
-/**
- * The shell where the grid crosses `iso`, enclosing values at or above it
- * (with `sign` −1, at or below −iso: inbound velocity, say).
- */
-export function marchingCubes(g: Grid, iso: number, sign: 1 | -1 = 1): Mesh {
-  return surfaces.run((stormy) => shellOf(stormy, readyFor(stormy, g, stormy.hold(g.values)), iso, sign));
 }
 
 // ── All of it at once (the worker's job) ────────────────────────────────────
@@ -282,17 +278,10 @@ export function buildSurfaces(ref: readonly Sweep[], vel: readonly Sweep[] | nul
   const forRef: GridOptions = { ...box, focus: req.focus, missing: 0, clamp: true, smooth: true };
   const forVel: GridOptions = { ...box, focus: req.focus, missing: 0, smooth: true };
   const made = surfaces.run((stormy) => {
-    const grid = (sweeps: readonly Sweep[], o: GridOptions, c: Columns) => {
-      const g = emptyGrid(sweeps, o);
-      const values = stormy.hold(new Float32Array(g.nx * g.ny * g.nz));
-      fillGrid(stormy, sweeps, o, g, values, c);
-      return readyFor(stormy, g, values);
-    };
     const winds = vel && req.velocityMs != null ? vel : null;
-    const columns = columnsOf(stormy, emptyGrid(ref, forRef), Math.max(ref.length, winds?.length ?? 0));
-    const echo = grid(ref, forRef, columns);
-    const { nx, ny, nz, z0, dz } = echo.g;
-    const top = stormy.peak(nx, ny, nz, echo.values, 50, z0, dz);
+    const columns = columnsOf(stormy, sizeOf(ref, forRef), Math.max(ref.length, winds?.length ?? 0));
+    const echo = gridOf(stormy, ref, forRef, columns);
+    const top50 = topOn(stormy, echo, 50);
     const meshes: Mesh[] = [];
     // From the lowest up, so that each one only looks where the one before had echo.
     const order = req.levels.map((_, i) => i).sort((a, b) => req.levels[a]! - req.levels[b]!);
@@ -301,10 +290,10 @@ export function buildSurfaces(ref: readonly Sweep[], vel: readonly Sweep[] | nul
     if (winds) {
       // The decoded table is in knots.
       const kt = req.velocityMs! * MS_TO_KT;
-      const wind = grid(winds, forVel, columns);
+      const wind = gridOf(stormy, winds, forVel, columns);
       v = { inbound: shellOf(stormy, wind, kt, -1), outbound: shellOf(stormy, wind, kt, 1) };
     }
-    return { ref: meshes, vel: v, top50: Number.isNaN(top) ? null : top };
+    return { ref: meshes, vel: v, top50 };
   });
   return { box, levels: [...req.levels], ...made, ms: performance.now() - t0 };
 }

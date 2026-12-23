@@ -1,8 +1,37 @@
-/** For the tests of the 3D view's programs: made-up volumes, and a comparison of every bit. */
+/** For the tests of the 3D view's programs: the beam's path, a surface build one step at a time, made-up volumes, and a comparison of every bit. */
 import { expect } from "vitest";
+import { gridOf, holdGrid, shellOf, topOn, type Grid, type GridOptions, type Mesh } from "@/lib/pro/isosurface";
 import type { Sweep } from "@/lib/pro/nexrad/sweep";
+import { surfaces } from "./surfaces";
 
 const DEG = Math.PI / 180;
+/** 4/3 effective earth radius for standard beam refraction. */
+const KA = (4 / 3) * 6371.0088;
+
+/** The beam is about this wide (degrees). */
+export const BEAM_DEG = 0.95;
+
+/** Ground distance and height above the antenna (km) of a gate at slant range `r` on a beam at `elevDeg`. */
+export function beamPosition(r: number, elevDeg: number): { ground: number; height: number } {
+  const e = elevDeg * DEG;
+  const height = Math.sqrt(r * r + KA * KA + 2 * r * KA * Math.sin(e)) - KA;
+  const ground = KA * Math.asin((r * Math.cos(e)) / (KA + height));
+  return { ground, height };
+}
+
+/** The volume on a grid around the spot, as `buildSurfaces` puts it there. */
+export const resample = (sweeps: readonly Sweep[], o: GridOptions): Grid =>
+  surfaces.run((stormy) => {
+    const { g, values } = gridOf(stormy, sweeps, o);
+    stormy.read(values);
+    return { ...g, values: values.array };
+  });
+
+/** The highest point (km above sea level) where the grid reaches `min`, or null. */
+export const gridTop = (g: Grid, min: number): number | null => surfaces.run((stormy) => topOn(stormy, holdGrid(stormy, g, stormy.hold(g.values)), min));
+
+/** The shell where the grid crosses `iso`. */
+export const marchingCubes = (g: Grid, iso: number, sign: 1 | -1 = 1): Mesh => surfaces.run((stormy) => shellOf(stormy, holdGrid(stormy, g, stormy.hold(g.values)), iso, sign));
 
 /** Numbers that look random and are the same every time. */
 export function dice(seed: number) {
