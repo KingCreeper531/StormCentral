@@ -3,9 +3,10 @@
 import type { CanvasSource, Map as MlMap } from "maplibre-gl";
 import { useEffect, useRef } from "react";
 import { latFromMercatorY, mercatorY } from "@/lib/geo";
-import { bilinear, WindSampler, type ModelGrid } from "@/lib/model-fields/grid";
+import { WindSampler, type ModelGrid } from "@/lib/model-fields/grid";
+import { paintField } from "@/lib/model-fields/paint";
 import { particleBudget, Particles, TRAIL, type ParticleView } from "@/lib/model-fields/particles";
-import { FIELDS, writeColor, type ModelFieldId } from "@/lib/model-fields/scales";
+import { FIELDS, type ModelFieldId } from "@/lib/model-fields/scales";
 import { mapAlive, SLOTS, useMapContext } from "../map-view";
 
 const SRC = "model-field";
@@ -77,16 +78,7 @@ export function ModelFieldLayer({ field, grid, hour, particles, opacity = 0.65 }
     const def = FIELDS[field];
     const values = grid.values[def.variable][hour];
     const img = ctx.createImageData(canvas.width, canvas.height);
-    if (values) {
-      const sx = grid.cols / canvas.width;
-      const sy = grid.rows / canvas.height;
-      for (let py = 0; py < canvas.height; py++) {
-        const fy = (py + 0.5) * sy - 0.5;
-        for (let px = 0; px < canvas.width; px++) {
-          writeColor(def.stops, bilinear(values, grid.cols, grid.rows, (px + 0.5) * sx - 0.5, fy), img.data, (py * canvas.width + px) * 4);
-        }
-      }
-    }
+    if (values) paintField(values, grid, def.stops, img.data, canvas.width);
     ctx.putImageData(img, 0, 0);
     // A static canvas source uploads only when told: play() then pause() re-reads it once.
     const src = map.getSource(SRC) as CanvasSource | undefined;
