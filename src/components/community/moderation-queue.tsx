@@ -1,12 +1,15 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, EyeOff, Loader2, ShieldX, UserX } from "lucide-react";
+import { Bot, Check, EyeOff, Loader2, MapPin, ShieldX, UserX } from "lucide-react";
 import Link from "next/link";
 import { getJson } from "@/lib/api/http";
-import { FLAG_REASONS, SUSPENSION_DAYS, suspensionText, type ModerationAction, type QueueItemDto } from "@/lib/community";
+import { MOD_REASON_LABELS } from "@/lib/automod/reasons";
+import { CATEGORIES, FLAG_REASONS, isGenericPlace, SEVERITY_LABELS, SUSPENSION_DAYS, suspensionText, type ModerationAction, type QueueDto, type QueueItemDto } from "@/lib/community";
 import { useT } from "@/lib/i18n/use-t";
+import { checkReasons } from "@/lib/report-check-text";
 import { timeAgo } from "@/lib/time";
+import { useFormat } from "@/hooks/use-format";
 import { useNow } from "@/hooks/use-now";
 import { Button } from "../ui/button";
 import { EmptyState, ErrorNote, Skeleton } from "../ui/misc";
@@ -16,8 +19,29 @@ import { errorText, sendJson } from "./moderation";
 /** "Weather report", not "Report": that key is the verb (Reportar). */
 const KIND = { post: "Weather report", comment: "Comment", user: "Account" } as const;
 
+/** What a report was posted as, how bad, and where, with the radar there one press away. */
+function WhatAndWhere({ report: r }: { report: NonNullable<QueueItemDto["report"]> }) {
+  const t = useT();
+  const severity = SEVERITY_LABELS[r.severity];
+  const spot = `${r.lat.toFixed(2)}, ${r.lon.toFixed(2)}`;
+  const place = isGenericPlace(r.place) ? spot : r.place!;
+  return (
+    <p className="mt-1 flex flex-wrap items-center gap-x-2 text-sm text-ink-2">
+      <span>
+        <span className="font-semibold text-ink">{t((CATEGORIES[r.category] ?? CATEGORIES.observation).label)}</span>
+        {r.severity > 0 && severity && `, ${t(severity).toLowerCase()}`}. {place}
+      </span>
+      <Link href={`/?${new URLSearchParams({ mode: "severe", lat: r.lat.toFixed(4), lon: r.lon.toFixed(4), name: place })}`} className="inline-flex items-center gap-1 text-accent hover:underline pointer-coarse:py-3">
+        <MapPin className="size-3.5" aria-hidden />
+        {t("Open radar")}
+      </Link>
+    </p>
+  );
+}
+
 function QueueItem({ item, now }: { item: QueueItemDto; now: number }) {
   const t = useT();
+  const { units } = useFormat();
   const qc = useQueryClient();
   const act = useMutation({
     mutationFn: (a: ModerationAction) => sendJson("/api/moderation", "POST", a),
@@ -28,12 +52,22 @@ function QueueItem({ item, now }: { item: QueueItemDto; now: number }) {
     item.flags.reduce<Record<string, number>>((acc, f) => ((acc[f.reason] = (acc[f.reason] ?? 0) + 1), acc), {}),
   ).sort((x, y) => y[1] - x[1]);
   const busy = act.isPending;
+  const auto = item.auto ?? [];
+  const since = { time: timeAgo(item.firstFlaggedAt, now, t) };
 
   return (
     <article className="space-y-3 py-4 first:pt-0 last:pb-0" aria-label={t("{kind} by {name}", { kind: t(KIND[item.type]), name: a.displayName })}>
       <header className="flex flex-wrap items-center gap-x-2 gap-y-1 note">
         <span className="rounded-[4px] border border-line px-1.5 py-px text-[0.78125rem] font-medium text-ink-2">{t(KIND[item.type])}</span>
-        <span>{t.plural(item.flags.length, "{n} report, first {time}", "{n} reports, first {time}", { time: timeAgo(item.firstFlaggedAt, now, t) })}</span>
+        <span>
+          {item.flags.length
+            ? t.plural(item.flags.length, "{n} report, first {time}", "{n} reports, first {time}", since)
+            : item.hidden
+              ? t("Held by the auto mod {time}", since)
+              : auto[0]?.reason === "misfit"
+                ? t("Sent by the info checker {time}", since)
+                : t("Sent by the auto mod {time}", since)}
+        </span>
         {item.hidden && (
           <span className="inline-flex items-center gap-1 text-ink-2">
             <EyeOff className="size-3.5" aria-hidden />
@@ -53,6 +87,7 @@ function QueueItem({ item, now }: { item: QueueItemDto; now: number }) {
             {item.createdAt != null && item.type !== "user" && <span className="note">, {t("posted {time}", { time: timeAgo(item.createdAt, now, t) })}</span>}
           </p>
           {a.suspendedUntil != null && <p className="text-[0.84375rem] text-nogo">{suspensionText(a.suspendedUntil, t)}</p>}
+          {item.report && <WhatAndWhere report={item.report} />}
           {item.body ? (
             <p className="mt-1 text-sm leading-relaxed break-words whitespace-pre-wrap text-ink">{item.body}</p>
           ) : (
@@ -65,10 +100,20 @@ function QueueItem({ item, now }: { item: QueueItemDto; now: number }) {
         </div>
       </div>
 
-      <div className="rounded-[var(--radius-control)] bg-surface-2 px-3 py-2 text-sm">
-        <p className="text-ink-2">{reasons.map(([r, n]) => `${t(FLAG_REASONS[r as keyof typeof FLAG_REASONS])}${n > 1 ? ` (${n})` : ""}`).join(", ")}</p>
+      <div className="space-y-1.5 rounded-[var(--radius-control)] bg-surface-2 px-3 py-2 text-sm">
+        {auto.map((h) => (
+          <p key={h.reason} className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-ink-2">
+            <span className="inline-flex items-center gap-1 text-ink">
+              <Bot className="size-3.5 shrink-0" aria-hidden />
+              {h.reason === "misfit" ? t("Info checker") : t("Auto mod")}:
+            </span>
+            {h.reason === "misfit" && item.check ? checkReasons({ ...item.check, level: "unconfirmed" }, t, units).join(", ") : t(MOD_REASON_LABELS[h.reason])}
+            {h.found && <span className="min-w-0 note break-words">“{h.found}”</span>}
+          </p>
+        ))}
+        {reasons.length > 0 && <p className="text-ink-2">{reasons.map(([r, n]) => `${t(FLAG_REASONS[r as keyof typeof FLAG_REASONS])}${n > 1 ? ` (${n})` : ""}`).join(", ")}</p>}
         {item.flags.some((f) => f.details) && (
-          <ul className="mt-1.5 space-y-1">
+          <ul className="space-y-1">
             {item.flags
               .filter((f) => f.details)
               .map((f, i) => (
@@ -83,7 +128,7 @@ function QueueItem({ item, now }: { item: QueueItemDto; now: number }) {
       <div className="flex flex-wrap items-center gap-2">
         <Button size="sm" onClick={() => act.mutate({ action: "keep", type: item.type, id: item.id })} disabled={busy}>
           <Check className="size-4" aria-hidden />
-          {item.type === "user" ? t("Dismiss") : t("Keep")}
+          {item.type === "user" ? t("Dismiss") : item.hidden && !item.flags.length ? t("Let through") : t("Keep")}
         </Button>
         {item.type !== "user" && (
           <Button
@@ -146,17 +191,18 @@ function QueueItem({ item, now }: { item: QueueItemDto; now: number }) {
           {errorText(t, (act.error as Error).message)}
         </p>
       )}
+      {!!item.more && <p className="note">{t.plural(item.more, "{n} more from this account is waiting. It shows up as you go.", "{n} more from this account are waiting. They show up as you go.")}</p>}
     </article>
   );
 }
 
-/** Everything with open reports, oldest first, with the actions a moderator can take. */
+/** Everything people reported or the auto mod held, with the actions a moderator can take. */
 export function ModerationQueue() {
   const t = useT();
   const now = useNow(60_000);
   const queue = useQuery({
     queryKey: ["moderation"],
-    queryFn: ({ signal }) => getJson<{ items: QueueItemDto[] }>("/api/moderation", { signal }).then((r) => r.items),
+    queryFn: ({ signal }) => getJson<QueueDto>("/api/moderation", { signal }),
     refetchInterval: 60_000,
   });
   if (queue.isLoading)
@@ -172,12 +218,12 @@ export function ModerationQueue() {
         <ErrorNote error={queue.error} what="the moderation queue" />
       </div>
     );
-  const items = queue.data ?? [];
+  const { items = [], waiting = 0 } = queue.data ?? {};
   if (!items.length)
     return (
       <div className="page-section">
         <EmptyState title={t("Nothing to review")}>
-          <p>{t("Reported content and accounts show up here.")}</p>
+          <p>{t("What people report and what the auto mod holds shows up here.")}</p>
         </EmptyState>
       </div>
     );
@@ -186,6 +232,7 @@ export function ModerationQueue() {
       {items.map((item) => (
         <QueueItem key={`${item.type}:${item.id}`} item={item} now={now} />
       ))}
+      {waiting > 0 && <p className="note pt-4">{t.plural(waiting, "{n} more is waiting besides these.", "{n} more are waiting besides these.")}</p>}
     </section>
   );
 }

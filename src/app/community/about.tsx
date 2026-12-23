@@ -23,12 +23,15 @@ function Emphasis({ template, word }: { template: string; word: string }) {
 function HowItWorks() {
   const t = useT();
   return (
-    <p className={PROSE}>
-      <Emphasis
-        template={t("If you are nearby and seeing the same conditions, press {x} on a report. Confirmations raise the reporter’s rank and move reliable reports up the Top 24 h list.")}
-        word={t("Confirm")}
-      />
-    </p>
+    <div className="space-y-2">
+      <p className={PROSE}>
+        <Emphasis
+          template={t("If you are nearby and seeing the same conditions, press {x} on a report. Confirmations raise the reporter’s rank and move reliable reports up the Top 24 h list.")}
+          word={t("Confirm")}
+        />
+      </p>
+      <p className={PROSE}>{t("Each report is also compared with radar, warnings and weather stations. Its label says how it fits; press the label to see why.")}</p>
+    </div>
   );
 }
 
@@ -91,6 +94,11 @@ function Guidelines() {
           )}
           word="⋯"
         />
+      </p>
+      <p className={PROSE}>
+        {t(
+          "An auto mod reads what's posted, by rules on our own server. What clearly breaks these isn't posted, with the reason; what might waits for a moderator, and only you see it until then. It never suspends anyone.",
+        )}
       </p>
     </div>
   );

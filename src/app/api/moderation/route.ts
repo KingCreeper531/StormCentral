@@ -15,7 +15,7 @@ export async function GET() {
   const blocked = suspended(user);
   if (blocked) return blocked;
   if (!user.moderator) return forbidden("Moderators only");
-  return Response.json({ items: await moderationQueue() }, { headers: noStore });
+  return Response.json(await moderationQueue(), { headers: noStore });
 }
 
 /** Act on the queue: keep, remove, suspend or unsuspend (a suspended moderator can't lift their own). */

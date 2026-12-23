@@ -11,6 +11,7 @@ const repo = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/auth/session", async (orig) => ({ ...(await orig<typeof import("@/lib/auth/session")>()), getSessionUser: async () => session.user }));
 vi.mock("@/lib/server/community-repo", () => repo);
+vi.mock("next/server", async (orig) => ({ ...(await orig<typeof import("next/server")>()), after: () => {} }));
 
 const comments = await import("./route");
 const verify = await import("../verify/route");

@@ -12,6 +12,8 @@ import { useRadarLoop, type RadarLoop } from "@/hooks/use-radar-loop";
 import { badgeFor, isGenericPlace, type PostDto } from "@/lib/community";
 import type { LatLon, PolygonalGeometry } from "@/lib/geo";
 import { useT } from "@/lib/i18n/use-t";
+import { mayAlert } from "@/lib/report-check";
+import { checkLabel } from "@/lib/report-check-text";
 import { cn } from "@/lib/utils";
 import { useAppStore } from "@/store/app-store";
 import { nearbyFeed } from "../community/nearby-feed";
@@ -78,13 +80,15 @@ function useCredits(map: MlMap | null) {
   return map ? { open, toggle: () => setOpen((o) => !o) } : null;
 }
 
-/** The newest report from someone nearby, over the map of a storm. */
+/** The newest report from someone nearby, over the map of a storm, with what backs it up so far. */
 function SpotterNote({ post: p, now }: { post: PostDto; now: number }) {
   const t = useT();
   const fmt = useFormat();
   const min = Math.max(0, Math.round((now - p.createdAt) / 60_000));
   const who = t(badgeFor(p.author).name);
   const distance = fmt.distanceKm(p.distanceKm);
+  const standing = p.nws ? "Confirmed by NWS" : p.check ? checkLabel(p.check) : null;
+  const small = [isGenericPlace(p.place) ? null : p.place, standing && t(standing)].filter(Boolean).map((s) => `${s}. `).join("");
   return (
     <Link
       href="/community"
@@ -98,7 +102,8 @@ function SpotterNote({ post: p, now }: { post: PostDto; now: number }) {
         <b className="block font-[650] text-pretty">{min < 1 ? t("{who}, {distance} away, just now", { who, distance }) : t("{who}, {distance} away, {n} min ago", { who, distance, n: min })}</b>
         <span className="line-clamp-3 break-words">{p.body}</span>
         <small className="mt-[3px] block text-[0.78125rem] leading-[1.0625rem] text-frame-ink-2">
-          {isGenericPlace(p.place) ? t("Not an official warning.") : `${p.place}. ${t("Not an official warning.")}`}
+          {small}
+          {t("Not an official warning.")}
         </small>
       </span>
     </Link>
@@ -144,7 +149,7 @@ export default function RadarStage({
   const frame = useWarningFrame({ map, alert: m.lead ?? near, place, marks: m.marks, now: m.marksAt, openingZoom: ZOOM, movable: false });
   const radiusKm = useAppStore((s) => s.radiusKm);
   const feed = useFeed(nearbyFeed(loc, radiusKm), spotters && storm);
-  const newest = spotters && storm ? feed.data?.pages[0]?.posts.filter((p) => !p.hidden && now - p.createdAt < SPOTTER_MS && (p.distanceKm ?? Infinity) <= SPOTTER_KM).sort((a, b) => b.createdAt - a.createdAt)[0] : undefined;
+  const newest = spotters && storm ? feed.data?.pages[0]?.posts.filter((p) => !p.hidden && mayAlert(p, now) && now - p.createdAt < SPOTTER_MS && (p.distanceKm ?? Infinity) <= SPOTTER_KM).sort((a, b) => b.createdAt - a.createdAt)[0] : undefined;
   const posts = useMemo(() => (newest ? [newest] : NONE), [newest]);
   const open = () => setMode("severe");
   const buttons = useRef<HTMLDivElement>(null);
