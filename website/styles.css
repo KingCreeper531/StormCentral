@@ -1243,6 +1243,8 @@ section[id] {
 /* ── Article reader (article.html) ───────────────────────────────────── */
 
 .article {
+  /* The footer starts below the screen, so it doesn't move when the story comes in. */
+  min-height: 100vh;
   max-width: 720px;
   margin: 0 auto;
   padding: calc(var(--nav-h) + 48px) var(--gutter) 96px;
@@ -1273,6 +1275,10 @@ section[id] {
   margin-top: 32px;
   font-size: 17px;
   line-height: 1.7;
+}
+/* While the story is on its way, its headline has room. */
+.article:has(.article-body[aria-busy="true"]) :is(.article-meta, .article-title) {
+  min-height: 1lh;
 }
 .article-body > * + * {
   margin-top: 18px;
@@ -1309,6 +1315,9 @@ section[id] {
 }
 .article-body > .article-picture {
   margin-top: 28px;
+}
+.article-body > .article-picture:first-child {
+  margin-top: 0;
 }
 .picture-box {
   display: grid;

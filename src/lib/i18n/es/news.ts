@@ -50,8 +50,8 @@ export const NEWS: Record<string, string> = {
   "Map of the United States with every weather watch, warning and advisory out on {time}, each kind in its own color.":
     "Mapa de Estados Unidos con todas las vigilancias, avisos y advertencias del tiempo vigentes el {time}, cada tipo en su color.",
   "Rain and snow on the radar on {time}, with the storm warnings outlined.": "Lluvia y nieve en el radar el {time}, con los avisos de tormenta delineados.",
-  "Radar map of {area} on {time}, from light rain or snow in blue and green to the heaviest in red.":
-    "Mapa de radar de {area} el {time}, desde lluvia o nieve ligera en azul y verde hasta la más fuerte en rojo.",
+  "Radar map of the states in this story on {time}, from light rain or snow in blue and green to the heaviest in red.":
+    "Mapa de radar de los estados de esta noticia el {time}, desde lluvia o nieve ligera en azul y verde hasta la más fuerte en rojo.",
   "Where the center of {storm} was forecast to go, as of {time}. Dangerous weather reaches beyond the cone.":
     "Hacia dónde se pronosticaba que iría el centro de {storm}, según datos del {time}. El tiempo peligroso llega más allá del cono.",
   "Map with the National Hurricane Center's forecast cone for {storm}, as of {time}.": "Mapa con el cono de pronóstico del Centro Nacional de Huracanes para {storm}, del {time}.",

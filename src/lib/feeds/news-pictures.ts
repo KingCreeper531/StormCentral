@@ -132,7 +132,7 @@ export const PICTURE_WORDS = {
   },
   radar: {
     caption: "Rain and snow on the radar on {time}, with the storm warnings outlined.",
-    alt: "Radar map of {area} on {time}, from light rain or snow in blue and green to the heaviest in red.",
+    alt: "Radar map of the states in this story on {time}, from light rain or snow in blue and green to the heaviest in red.",
   },
   cone: {
     caption: "Where the center of {storm} was forecast to go, as of {time}. Dangerous weather reaches beyond the cone.",

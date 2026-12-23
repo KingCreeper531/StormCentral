@@ -266,8 +266,7 @@
       root.querySelector(".article-title").textContent = item.title;
       document.title = `${item.title} | Storm Central`;
       const picture = figure(item.picture, item, true);
-      if (picture) body.before(picture);
-      body.replaceChildren(...(isFull(item) ? item.body.map((b) => block(b, item)).filter(Boolean) : elsewhere(item, items)));
+      body.replaceChildren(...(picture ? [picture] : []), ...(isFull(item) ? item.body.map((b) => block(b, item)).filter(Boolean) : elsewhere(item, items)));
       body.removeAttribute("aria-busy");
       if (!isFull(item)) return;
       const top = root.querySelector(".article-source");

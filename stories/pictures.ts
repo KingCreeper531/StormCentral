@@ -223,7 +223,7 @@ async function radarMap(story: Told, now: number, get: Get, studio: Studio): Pro
   const url = (layers: string) => `${IEM}/GIS/radmap.php?width=1200&height=675&bbox=${[lon - width / 2, lat - height / 2, lon + width / 2, lat + height / 2].map((n) => n.toFixed(2)).join(",")}&ts=${ymdhm(at)}${layers}`;
   const [radar, empty] = [await fetchPicture(get, url("&layers[]=nexrad&layers[]=sbw")), await fetchPicture(get, url("&layers[]=sbw"))];
   if (!radar || !empty || (await studio.difference(radar, empty)) < LEAST_RADAR) return null;
-  return { key: url(""), original: radar, words: "radar", vars: { area: story.region, time: iso(at) }, credit: "Iowa Environmental Mesonet, data NWS", creditUrl: url("&layers[]=nexrad&layers[]=sbw") };
+  return { key: url(""), original: radar, words: "radar", vars: { time: iso(at) }, credit: "Iowa Environmental Mesonet, data NWS", creditUrl: url("&layers[]=nexrad&layers[]=sbw") };
 }
 
 // ─── Choosing ───────────────────────────────────────────────────────────────
