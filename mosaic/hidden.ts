@@ -33,8 +33,20 @@ export function seesUntil(ground: ArrayLike<number>, stepKm: number, antenna: nu
 const sites = table.sites.split(" ");
 const all = Buffer.from(table.km, "base64");
 
+/** Directions (half a degree each) to each side. */
+const SLIT = 4;
+
+/**
+ * Gaps between two peaks that are narrower than 4.5° are closed. The beam is 1° wide and sees little through them, and on
+ * the map they'd be thin stripes of our map across NOAA's.
+ */
+export function withoutSlits(km: Uint8Array): Uint8Array {
+  const over = (v: Uint8Array, pick: (...n: number[]) => number) => v.map((_, d) => pick(...Array.from({ length: 2 * SLIT + 1 }, (_, k) => v[(d + k - SLIT + v.length) % v.length]!)));
+  return over(over(km, Math.min), Math.max);
+}
+
 /** For each of the 720 directions, how far a radar sees (km, 255: as far as it matters), or null for one that isn't in the table. */
 export function sees(site: string): Uint8Array | null {
   const i = sites.indexOf(site);
-  return i < 0 ? null : all.subarray(i * DIRECTIONS, (i + 1) * DIRECTIONS);
+  return i < 0 ? null : withoutSlits(new Uint8Array(all.subarray(i * DIRECTIONS, (i + 1) * DIRECTIONS)));
 }

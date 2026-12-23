@@ -5,7 +5,7 @@ import { HIDDEN, levelDbz, NOTHING, OVERLAP_KM, readPiece, SEES_KM, writePiece, 
 import { NEXRAD_SITES } from "@/lib/radar/sites";
 import { areaNumber, canMeet, DIRECTIONS, ownArea, type Site } from "./area";
 import { levelOf, product, SCAN, type Echo } from "./fixtures/level3";
-import { sees, seesUntil } from "./hidden";
+import { sees, seesUntil, withoutSlits } from "./hidden";
 import { agreed, motion } from "./motion";
 import { cut, gatesWithin, pack } from "./pack";
 
@@ -29,6 +29,16 @@ describe("a radar's own area", () => {
     expect(border(area, 3 * EAST)).toBe(SEES_KM);
     // Its neighbour comes from the other side.
     expect(Math.abs(border(area, EAST) + border(ownArea(east, [west, east]), 3 * EAST) - 200)).toBeLessThan(5);
+  });
+
+  it("has a smooth border", () => {
+    const area = ownArea(west, [west, east]);
+    // Straight up between the two, so its distance goes with 1 / sin.
+    for (let d = EAST - 60; d < EAST + 60; d++) {
+      const az = ((d + 0.5) / DIRECTIONS) * 2 * Math.PI;
+      expect(border(area, d) * Math.sin(az)).toBeGreaterThan(99.5);
+      expect(border(area, d) * Math.sin(az)).toBeLessThan(100.5);
+    }
   });
 
   it("goes further when the neighbour is off or stands higher", () => {
@@ -66,6 +76,22 @@ describe("mountains", () => {
     expect(seesUntil(flat({ 50: 1000 }), 1, 325)).toBe(50);
     expect(seesUntil(flat({ 50: 1000 }), 1, 900)).toBe(Infinity);
   });
+  it("have no slits between them, and stay as wide as they are", () => {
+    const km = new Uint8Array(DIRECTIONS).fill(255);
+    km.fill(60, 100, 140);
+    km[120] = 255;
+    km.fill(70, 143, 150);
+    km[300] = 80;
+    const out = withoutSlits(km);
+    expect([...out.subarray(98, 152)]).toEqual([255, 255, ...Array(40).fill(60), ...Array(3).fill(70), ...Array(7).fill(70), 255, 255]);
+    expect(out[300]).toBe(80);
+    expect(out[301]).toBe(255);
+    // Also where the circle closes.
+    const north = new Uint8Array(DIRECTIONS).fill(50);
+    north[0] = 255;
+    expect(withoutSlits(north).every((v) => v === 50)).toBe(true);
+  });
+
   it("are known for every radar of the map", () => {
     for (const { id } of mainland) expect(sees(id), id).toHaveLength(DIRECTIONS);
     expect(sees("XXX")).toBeNull();

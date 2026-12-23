@@ -61,6 +61,13 @@ export function ownArea(site: Site, others: readonly Site[]): Float32Array {
       for (let i = 0; i <= steps; i++) lower[i] = Math.cos(Math.min(REACH_KM, away(climb(i * STEP_KM) + (site.heightM - o.heightM) / 1000)) / R_EARTH_KM);
       return { at, lower };
     });
+  /** How much another radar's beam is the lower one at a place `i` steps out (as a cosine); below 0 ours is. */
+  const lost = (to: V3, i: number) => {
+    const a = Math.cos((i * STEP_KM) / R_EARTH_KM);
+    const b = Math.sin((i * STEP_KM) / R_EARTH_KM);
+    const p: V3 = [a * here[0] + b * to[0], a * here[1] + b * to[1], a * here[2] + b * to[2]];
+    return near.reduce((most, n) => Math.max(most, dot(p, n.at) - n.lower[i]!), -Infinity);
+  };
   const out = new Float32Array(DIRECTIONS);
   for (let d = 0; d < DIRECTIONS; d++) {
     const az = ((d + 0.5) * 360 * DEG) / DIRECTIONS;
@@ -68,7 +75,7 @@ export function ownArea(site: Site, others: readonly Site[]): Float32Array {
     const s = Math.sin(az);
     const to: V3 = [c * north[0] + s * east[0], c * north[1] + s * east[1], c * north[2] + s * east[2]];
     let mine = 0;
-    for (let i = 1, lost = 0; i <= steps && lost <= MOST_LOST; i++) {
+    for (let i = 1, behind = 0; i <= steps && behind <= MOST_LOST; i++) {
       const a = Math.cos((i * STEP_KM) / R_EARTH_KM);
       const b = Math.sin((i * STEP_KM) / R_EARTH_KM);
       const x = a * here[0] + b * to[0];
@@ -82,11 +89,18 @@ export function ownArea(site: Site, others: readonly Site[]): Float32Array {
         }
       }
       if (lowest) {
-        lost = 0;
+        behind = 0;
         mine = i;
-      } else lost++;
+      } else behind++;
     }
-    out[d] = mine * STEP_KM + OVERLAP_KM;
+    // Where in the next step the two are level, or a border would have teeth.
+    let more = 0;
+    if (mine < steps && near.length) {
+      const before = lost(to, mine);
+      const after = lost(to, mine + 1);
+      if (before <= 0 && after > 0) more = before / (before - after);
+    }
+    out[d] = (mine + more) * STEP_KM + OVERLAP_KM;
   }
   return out;
 }
