@@ -5,7 +5,7 @@
  *
  *   - the YouTube refresh token, and that a Short went up in the last day
  *   - the Anthropic API key the Shorts' narration uses
- *   - the website and the app answering
+ *   - the website and the app answering, and the app's database
  *   - failed runs of the posting workflows in the last day
  *
  * Problems fail the run; warnings only show in the run's summary. Every check
@@ -106,6 +106,32 @@ async function sites(f: Fetch): Promise<Check[]> {
   );
 }
 
+interface Health {
+  /** Null when none is configured; versions before December 2026 don't say. */
+  database?: "up" | "down" | "checking" | null;
+}
+
+/** The app counts as up without its database (radar and warnings don't need one), so that is a check of its own. */
+async function database(f: Fetch): Promise<Check> {
+  const name = "Database (sign-in, spotter posts, profiles)";
+  const ask = async () => {
+    const res = await f(`${APP}/api/health`, { signal: AbortSignal.timeout(20_000) });
+    if (!res.ok) throw new Error(`the app's server answered ${res.status}`);
+    return ((await res.json()) as Health).database;
+  };
+  let state = await ask();
+  // The server looks at its database after answering, and gives up on it after 10 seconds.
+  for (let i = 0; i < 4 && state === "checking"; i++) {
+    await new Promise((r) => setTimeout(r, 5000));
+    state = await ask();
+  }
+  if (state === "down") {
+    return { name, level: "problem", detail: "The app's server can't use its database. Sign-in, spotter posts and profiles don't work; radar and warnings do. DATABASE_URL or DATABASE_AUTH_TOKEN may be wrong, or the database itself is down." };
+  }
+  if (state === "checking") return { name, level: "warn", detail: "The app's server didn't say whether its database works." };
+  return state === "up" ? { name, level: "ok", detail: "Works." } : { name, level: "skip", detail: "The app's server has no database to report on." };
+}
+
 async function workflows(env: Record<string, string | undefined>, f: Fetch, now: number): Promise<Check> {
   if (!env.GITHUB_TOKEN || !env.GITHUB_REPOSITORY) return { name: "Posting workflows (last 24 h)", level: "skip", detail: "Not running in GitHub Actions." };
   const since = new Date(now - DAY).toISOString();
@@ -148,6 +174,7 @@ export async function runChecks(env: Record<string, string | undefined> = proces
       safe("YouTube", youtube(env, f)),
       safe("Anthropic API key", anthropicKey(env, f)),
       safe("Sites", sites(f)),
+      safe("Database", database(f)),
       safe("Posting workflows", workflows(env, f, now)),
     ])
   ).flat();
