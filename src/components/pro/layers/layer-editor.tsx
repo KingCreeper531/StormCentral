@@ -19,7 +19,7 @@ import { Toggle } from "../../ui/misc";
 import { Tabs } from "../../ui/tabs";
 import { usePro } from "../pro-context";
 import { CodeEditor, type CodeEditorHandle } from "./code-editor";
-import { BOX, INPUT, LINKISH, NOTE } from "./fields";
+import { BOX, INPUT, LINKISH, NOTE, OFF } from "./fields";
 import { PanelPicker, type PaneChoice } from "./panel-picker";
 import { RulesForm } from "./rules-form";
 import { ShareLayer } from "./share-layer";
@@ -130,10 +130,10 @@ export function LayerEditor({ draft, panes }: { draft: LayerDraft; panes: PaneCh
             <ArrowLeft className="size-3.5" aria-hidden />
             {t("All layers")}
           </button>
-          <IconButton size="sm" label={t("Undo")} disabled={!undo} onClick={undo}>
+          <IconButton size="sm" label={t("Undo")} aria-disabled={!undo} className={OFF} onClick={undo}>
             <Undo2 className="size-4" aria-hidden />
           </IconButton>
-          <IconButton size="sm" label={t("Redo")} disabled={!redo} onClick={redo}>
+          <IconButton size="sm" label={t("Redo")} aria-disabled={!redo} className={OFF} onClick={redo}>
             <Redo2 className="size-4" aria-hidden />
           </IconButton>
         </div>
@@ -215,7 +215,7 @@ export function LayerEditor({ draft, panes }: { draft: LayerDraft; panes: PaneCh
         <PanelPicker panes={panes} value={draft.pane} onChange={(pane) => change({ pane, on: true })} />
         {sharing && !broken && <ShareLayer code={code} onClose={() => setSharing(false)} />}
         <div className="flex flex-wrap items-center gap-x-1.5">
-          <Button size="sm" variant="primary" disabled={!dirty} onClick={save}>
+          <Button size="sm" variant="primary" aria-disabled={!dirty} className="aria-disabled:cursor-default aria-disabled:opacity-40" onClick={dirty ? save : undefined}>
             {t("Save")}
           </Button>
           <Button size="sm" disabled={broken} aria-expanded={sharing && !broken} onClick={() => setSharing(!sharing)}>

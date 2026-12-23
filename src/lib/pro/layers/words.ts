@@ -69,7 +69,7 @@ export const TEXT_WORDS: Record<TextProblem, string> = {
 };
 
 /** The legend's line for the places where it can't be told. */
-export const NO_DATA_WORDS = "No radar data to tell";
+export const NO_DATA_WORDS = "Not enough radar data";
 
 /** About a whole picture. */
 export const NOTE_WORDS: Record<Note, string> = {

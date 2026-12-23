@@ -30,7 +30,7 @@ export const LAYERS: Record<string, string> = {
   "{what}, one scan ago": "{what}, un barrido antes",
   "Everywhere else": "Todo lo demás",
   "A color of its own": "Un color propio",
-  "No radar data to tell": "Sin datos de radar para saberlo",
+  "Not enough radar data": "Faltan datos del radar",
   "Needs a place": "Necesita un lugar",
   "Needs the storm's movement": "Necesita el movimiento de la tormenta",
   // Why something isn't there

@@ -150,9 +150,20 @@ export function PaneHeader({
   const needsMotion = layer ? !!feed.layer?.info && (feed.layer.info.motion || feed.layer.info.before) : def.kind === "l2" && def.derive === "srv";
   const set = (patch: Partial<Omit<PaneConfig, "id">>) => setPane(config.id, patch);
 
-  const pick = (v: string) => {
+  // Arrow keys and letters go through a closed menu one choice at a time on Windows and Linux. What opens
+  // the side panel isn't done in passing: the menu opens instead, for Enter to choose from.
+  const key = useRef(-Infinity);
+  const pick = (v: string, menu: HTMLSelectElement, at: number) => {
     if (v.startsWith("layer:")) return showLayer(config.id, v.slice(6));
     if (v === NEW || v === ALL) {
+      // In passing, the menu changes with the key itself; in an open one there's Enter or a click after it.
+      if (at - key.current < 100 && !!menu.showPicker) {
+        try {
+          return menu.showPicker();
+        } catch {
+          // Not allowed right now: do it after all.
+        }
+      }
       if (v === NEW) newLayer(config.id, t);
       return openLayers?.(config.id);
     }
@@ -174,12 +185,14 @@ export function PaneHeader({
             aria-label={t("Product for panel {n}", { n })}
             title={layer ? layer.name : t(def.label)}
             value={layer ? `layer:${layer.id}` : config.product}
-            onChange={(e) => pick(e.target.value)}
+            onKeyDown={(e) => (key.current = e.key === "Enter" ? -Infinity : e.timeStamp)}
+            onChange={(e) => pick(e.target.value, e.currentTarget, e.timeStamp)}
             className="absolute inset-0 w-full cursor-pointer opacity-0"
           >
             {layers && (
               <optgroup label={t("My layers")}>
                 {openLayers && <option value={NEW}>{t("New layer…")}</option>}
+                {openLayers && <option value={ALL}>{t("Change, copy or share…")}</option>}
                 {/* One that isn't kept yet. */}
                 {layer?.draft && !mine.some((l) => l.id === layer.id) && <option value={`layer:${layer.id}`}>{t("{name} (not saved)", { name: layer.name })}</option>}
                 {mine.map((l) => (
@@ -187,7 +200,6 @@ export function PaneHeader({
                     {l.name}
                   </option>
                 ))}
-                {openLayers && <option value={ALL}>{t("Change, copy or share…")}</option>}
               </optgroup>
             )}
             {layers && (

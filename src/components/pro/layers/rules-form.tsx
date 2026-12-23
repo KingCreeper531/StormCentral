@@ -101,6 +101,7 @@ function RuleCard({
   const id = useId();
   const miles = useAppStore((s) => s.units.distance === "mi");
   const { all } = rule;
+  const more = useRef<HTMLButtonElement>(null);
   const name = rule.color === "none" && !rule.label ? `${t(COLOR_WORDS.none)}: ${ruleText(t, { ...rule, text: "" })}` : ruleText(t, { ...rule, text: "" });
   const spots = count == null ? null : count ? t.plural(count, "1 spot in this scan", "{count} spots in this scan", { count: count.toLocaleString(t.locale) }) : t("Nothing in this scan");
   const add = () => {
@@ -127,10 +128,17 @@ function RuleCard({
           {all.map((c, i) => (
             <div key={i} className="space-y-2">
               {i > 0 && <p className="text-[11px] font-semibold text-ink-2">{t("and")}</p>}
-              <ConditionForm value={c} onChange={(next) => onChange({ all: all.with(i, next) })} onRemove={() => onChange({ all: all.toSpliced(i, 1) })} />
+              <ConditionForm
+                value={c}
+                onChange={(next) => onChange({ all: all.with(i, next) })}
+                onRemove={() => {
+                  onChange({ all: all.toSpliced(i, 1) });
+                  more.current?.focus();
+                }}
+              />
             </div>
           ))}
-          <button type="button" onClick={add} className={LINKISH}>
+          <button ref={more} type="button" onClick={add} className={LINKISH}>
             <Plus className="size-3.5" aria-hidden />
             {t(all.length ? "And something else has to be true" : "Add a condition")}
           </button>
