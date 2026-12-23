@@ -960,6 +960,169 @@ section[id] {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
 }
 
+/* ── Stormy ──────────────────────────────────────────────────────────── */
+
+.stormy {
+  padding: 120px 0;
+}
+.stormy-grid {
+  max-width: var(--max);
+  margin: 0 auto;
+  padding: 0 var(--gutter);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 48px;
+}
+@media (min-width: 1000px) {
+  .stormy-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 56px;
+  }
+}
+.stormy-grid p {
+  margin: 20px 0 0;
+  color: var(--ink-2);
+  font-size: 15px;
+  line-height: 1.55;
+}
+.stormy-grid .stormy-how {
+  margin-top: 12px;
+  color: var(--ink-3);
+  font-size: 13px;
+}
+.stormy-code pre {
+  margin: 0;
+  padding: 18px 20px;
+  overflow-x: auto;
+  color: var(--ink);
+  font: 13px/1.6 var(--mono);
+}
+@media (max-width: 640px) {
+  .stormy {
+    padding: 88px 0;
+  }
+  .stormy-code pre {
+    padding: 14px;
+    font-size: 11px;
+  }
+  .stormy-times caption b {
+    flex-basis: 100%;
+  }
+}
+.stormy-code pre b {
+  color: var(--accent);
+  font-weight: 500;
+}
+.stormy-code pre .c {
+  color: var(--ink-3);
+}
+.stormy-times table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.stormy-times caption {
+  padding-bottom: 14px;
+  text-align: left;
+  font-weight: 600;
+}
+.stormy-times caption div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 16px;
+}
+.stormy-times caption span {
+  color: var(--ink-2);
+  font-size: 14px;
+  font-weight: 400;
+  white-space: nowrap;
+}
+.stormy-times caption b {
+  font-weight: inherit;
+}
+.stormy-times caption span::before {
+  content: "";
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 7px;
+  border-radius: 2px;
+  background: var(--was);
+}
+.stormy-times caption .now::before {
+  background: var(--accent);
+}
+.stormy-times {
+  --was: #6b7079;
+}
+.stormy-times tbody th,
+.stormy-times td {
+  padding: 9px 0;
+  border-top: 1px solid var(--line);
+  text-align: left;
+  vertical-align: middle;
+}
+.stormy-times tbody th {
+  width: 38%;
+  padding-right: 16px;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.35;
+}
+.stormy-times td > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink-2);
+  font-size: 13px;
+  line-height: 19px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+/* The longest bar leaves room for its time. */
+.stormy-times td {
+  padding-right: 64px;
+}
+.stormy-times td i {
+  flex: none;
+  height: 11px;
+  border-radius: 0 3px 3px 0;
+  background: var(--was);
+}
+.stormy-times td .now {
+  color: var(--ink);
+}
+.stormy-times td .now i {
+  background: var(--accent);
+}
+.stormy-times td:last-child {
+  width: 3.6em;
+  padding-right: 0;
+  text-align: right;
+  font-size: 17px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.text-link {
+  display: inline-block;
+  margin-top: 16px;
+  color: var(--accent);
+  font-size: 15px;
+  text-underline-offset: 3px;
+}
+.text-link:hover {
+  text-decoration: underline;
+}
+/* For screen readers only. */
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* ── Features ────────────────────────────────────────────────────────── */
 
 .features {
