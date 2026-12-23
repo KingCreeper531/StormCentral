@@ -150,25 +150,30 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
   const frames = useMemo(() => (ahead.length || future.length ? [...live, ...ahead, ...future] : live), [live, ahead, future]);
   const liveCount = live.length;
 
-  const [index, setIndexState] = useState(0);
   const [playing, setPlaying] = useState(autoplay);
   const [ready, setReady] = useState<boolean[]>([]);
   const [pictures, setPictures] = useState<boolean | null>(null);
+
+  // Which frame shows, and in which list. A new list is settled while rendering (as React recommends for
+  // adjusting state): after it, the map would get the new list with the old place in it for a moment,
+  // show another scan and ask for its pictures, on opening those of the oldest one.
+  const [place, setPlace] = useState<{ frames: readonly RadarFrame[]; index: number }>({ frames: NO_FRAMES, index: 0 });
+  let index = place.index;
+  if (place.frames !== frames) {
+    index = indexAfterUpdate(keysOf(place.frames), place.index, keysOf(frames), playing);
+    setPlace({ frames, index });
+  }
   const indexRef = useRef(index);
   const readyRef = useRef(ready);
   const framesRef = useRef(frames);
-
-  // Keep showing the same scan when the list shifts, or the newest if that's the one shown.
   useEffect(() => {
-    const next = indexAfterUpdate(keysOf(framesRef.current), indexRef.current, keysOf(frames), playing);
     framesRef.current = frames;
-    indexRef.current = next;
-    setIndexState(next);
-  }, [frames, playing]);
+    indexRef.current = index;
+  }, [frames, index]);
 
   const setIndex = useCallback((i: number) => {
     indexRef.current = i;
-    setIndexState(i);
+    setPlace((p) => ({ ...p, index: i }));
   }, []);
 
   const onStatus = useCallback((s: BufferStatus) => {
