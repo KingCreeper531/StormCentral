@@ -136,33 +136,53 @@ export interface LabelInput {
   max?: number;
 }
 
+const SIDES = ["right", "left", "above", "below"] as const;
+/** Leaving a large name out costs more than any spot for it, and the first ones most of all. */
+const LEFT_OUT = [8000, 4000, 2000, 1000] as const;
+
 /** The towns whose names fit without touching each other or the picture's words: the leading warning's own first, then the larger ones. */
 export function placeTowns({ towns, width, height, taken, outline = [], measure, max = 16 }: LabelInput): TownOut[] {
   const line = along(outline);
-  const out: TownOut[] = [];
-  const dots: Rect[] = [];
-  const order = [...towns].sort((a, b) => Number(b.main) - Number(a.main) || a.size - b.size || a.name.localeCompare(b.name));
-  for (const t of order) {
-    if (out.length >= max) break;
-    const { font, dot } = t.main ? TOWN.main : TOWN.other;
-    const [x, y] = t.at;
-    const mark: Rect = { x: x - dot - 3, y: y - dot - 3, w: 2 * dot + 6, h: 2 * dot + 6 };
-    if (x < 24 || y < 24 || x > width - 24 || y > height - 24 || taken.some((r) => overlap(r, mark) > 0) || out.some((o) => overlap(o.box, mark) > 0) || dots.some((d) => overlap(d, mark) > 0)) continue;
-    const w = measure(t.name, font, t.main);
-    let best: { side: TownOut["side"]; box: Rect; cost: number } | null = null;
-    for (const [i, side] of (["right", "left", "above", "below"] as const).entries()) {
+  const markOf = ({ at: [x, y], main }: TownIn): Rect => {
+    const r = (main ? TOWN.main : TOWN.other).dot + 3;
+    return { x: x - r, y: y - r, w: 2 * r, h: 2 * r };
+  };
+  const onMap = ({ at: [x, y] }: TownIn) => x >= 24 && y >= 24 && x <= width - 24 && y <= height - 24;
+  /** Where a town's name could go beside what's there already, the best spot first; none where even its dot has no room. */
+  const spots = (t: TownIn, out: readonly TownOut[]): (TownOut & { cost: number })[] => {
+    const mark = markOf(t);
+    if (!onMap(t) || taken.some((r) => overlap(r, mark) > 0) || out.some((o) => overlap(o.box, mark) > 0 || overlap(markOf(o), mark) > 0)) return [];
+    const w = measure(t.name, (t.main ? TOWN.main : TOWN.other).font, t.main);
+    return SIDES.flatMap((side, i) => {
       const box = townBox(t.at, t.main, w, side);
-      if (box.x < 16 || box.y < 10 || box.x + box.w > width - 16 || box.y + box.h > height - 10) continue;
+      if (box.x < 16 || box.y < 10 || box.x + box.w > width - 16 || box.y + box.h > height - 10) return [];
       const roomy = grown(box, 6);
-      if (taken.some((r) => overlap(r, roomy) > 0) || out.some((o) => overlap(o.box, roomy) > 0) || dots.some((d) => overlap(d, roomy) > 0)) continue;
-      const cost = line.filter((p) => within(roomy, p)).length * 2 + i * 0.5;
-      if (!best || cost < best.cost) best = { side, box, cost };
+      if (taken.some((r) => overlap(r, roomy) > 0) || out.some((o) => overlap(o.box, roomy) > 0 || overlap(markOf(o), roomy) > 0)) return [];
+      return [{ ...t, side, box, cost: line.filter((p) => within(roomy, p)).length * 2 + i * 0.5 }];
+    }).sort((a, b) => a.cost - b.cost);
+  };
+
+  const order = [...towns].sort((a, b) => Number(b.main) - Number(a.main) || a.size - b.size || a.name.localeCompare(b.name));
+  // The few large names are tried together, so the first one doesn't push the next onto the warning's outline.
+  const large = order.filter((t) => t.main).slice(0, LEFT_OUT.length);
+  const together = (i: number, out: readonly TownOut[], cost: number): { out: readonly TownOut[]; cost: number } => {
+    const t = large[i];
+    if (!t) return { out, cost };
+    let best = together(i + 1, out, cost + LEFT_OUT[i]!);
+    for (const s of spots(t, out)) {
+      if (cost + s.cost >= best.cost) break;
+      const next = together(i + 1, [...out, s], cost + s.cost);
+      if (next.cost < best.cost) best = next;
     }
-    if (!best) continue;
-    out.push({ ...t, side: best.side, box: best.box });
-    dots.push(mark);
+    return best;
+  };
+  const out: TownOut[] = [...together(0, [], 0).out];
+  for (const t of order.filter((x) => !large.includes(x))) {
+    if (out.length >= max) break;
+    const spot = spots(t, out)[0];
+    if (spot) out.push(spot);
   }
-  return out;
+  return out.map(({ name, at, main, size, side, box }) => ({ name, at, main, size, side, box }));
 }
 
 // ── The estimate's tag ──────────────────────────────────────────────────────

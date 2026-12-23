@@ -25,8 +25,8 @@ describe("our estimate for the leading storm", () => {
     expect(e.name).toBe("Culbertson");
     expect(e.at - NOW).toBeGreaterThan(5 * 60_000);
     expect(e.at - NOW).toBeLessThan(15 * 60_000);
-    // Moved on from where the radar last saw it.
-    expect(e.from.lat).toBeGreaterThan(cell.lat);
+    // From where the radar last saw it, as that's where the rain on screen is.
+    expect(e.from).toEqual({ lat: cell.lat, lon: cell.lon });
   });
   it("names a town in the warning when the storm isn't heading for the place", () => {
     const place = { name: "Denver", lat: 39.74, lon: -104.99 };

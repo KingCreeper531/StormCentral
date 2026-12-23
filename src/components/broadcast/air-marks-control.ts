@@ -1,4 +1,4 @@
-import type { AddLayerObject, ExpressionSpecification, GeoJSONSource, Map as MlMap, MapSourceDataEvent } from "maplibre-gl";
+import type { AddLayerObject, ExpressionSpecification, GeoJSONSource, Map as MlMap, MapSourceDataEvent, VectorTileSource } from "maplibre-gl";
 import type { Feature, FeatureCollection, Geometry } from "geojson";
 import type { WeatherAlert } from "@/lib/api/types";
 import type { AirShape } from "@/lib/broadcast/layout";
@@ -8,7 +8,7 @@ import { airMarks, HEAD, TAG_H, TAG_LINES, TAG_PAD, type EstimateMark, type Mark
 import { paintAir } from "@/lib/broadcast/paint";
 import type { LatLon, PolygonalGeometry } from "@/lib/geo";
 import { samePlaces, type PathPlace } from "@/lib/storm-path";
-import { basemapPlaces } from "../map/basemap-places";
+import { basemapPlaces, basemapSource } from "../map/basemap-places";
 import { mapAlive, SLOTS } from "../map/map-view";
 import type { AirShared } from "./air-shared";
 import { outlineOn } from "./outline-on";
@@ -16,12 +16,15 @@ import { outlineOn } from "./outline-on";
 const AREAS = "air-areas";
 const LINES = "air-lines";
 const POINTS = "air-points";
+const VILLAGES = "air-villages";
 const NONE: FeatureCollection = { type: "FeatureCollection", features: [] };
 
 /** Widths in the picture's pixels: the leading outline in white and dark, the others with one edge. */
 const WIDTH = { lead: 13, leadDark: 16, leadWhite: 23, other: 5.5, otherEdge: 12.5, shaft: 10, shaftEdge: 19, hook: 4, hookEdge: 9 } as const;
 /** Zoomed further than this from where they were placed, the names would stand in each other's way: gone until the map rests. */
 const ZOOM_SPAN = 0.7;
+/** The zoom of the basemap's tiles that have its villages. */
+const VILLAGE_TILES = 10;
 /** New tiles come in bunches: the names are placed again once it's quiet for this long. */
 const SETTLE_MS = 400;
 /** Drawn names kept for the next view. Hours of scenes mustn't add up. */
@@ -111,6 +114,8 @@ export class AirMarksControl {
   private frame = 0;
   private settle: ReturnType<typeof setTimeout> | undefined;
   private images = new Set<string>();
+  /** The leading warning whose villages are on the map. */
+  private around: string | null = null;
   private placed = "";
   private drawn = "";
 
@@ -145,6 +150,7 @@ export class AirMarksControl {
     map.off("sourcedata", this.arrived);
     for (const [{ id }] of LAYERS) if (map.getLayer(id)) map.removeLayer(id);
     for (const id of [AREAS, LINES, POINTS]) if (map.getSource(id)) map.removeSource(id);
+    this.villages(null);
     for (const id of this.images) if (map.hasImage(id)) map.removeImage(id);
   }
 
@@ -161,9 +167,38 @@ export class AirMarksControl {
   };
   private readTowns() {
     const next = basemapPlaces(this.map);
+    // The same town is a village's distance away at most in the finer tiles.
+    for (const p of basemapPlaces(this.map, VILLAGES)) if (!next.some((q) => q.name === p.name && Math.abs(q.lat - p.lat) < 0.05 && Math.abs(q.lon - p.lon) < 0.05)) next.push(p);
     if (samePlaces(this.towns, next)) return;
     this.towns = next;
     this.onTowns(next);
+  }
+
+  /**
+   * Many warnings only name villages, and the basemap's tiles have none until
+   * a zoom closer than a warning is shown at: the finer tiles are loaded for
+   * the leading warning's surroundings. They draw nothing, only names are read.
+   */
+  private villages(lead: WeatherAlert | null) {
+    const { map } = this;
+    const zoom = map.getZoom();
+    const area = zoom >= VILLAGE_TILES - 1 && zoom < VILLAGE_TILES ? lead?.geometry : null;
+    const around = area ? lead!.id : null;
+    if (around === this.around) return;
+    this.around = around;
+    if (map.getLayer(VILLAGES)) map.removeLayer(VILLAGES);
+    if (map.getSource(VILLAGES)) map.removeSource(VILLAGES);
+    const base = basemapSource(map)?.[1];
+    if (!area || !base) return;
+    const all = (area.type === "Polygon" ? [area.coordinates] : area.coordinates).flatMap((p) => p[0] ?? []);
+    const [xs, ys] = [all.map((c) => c[0]!), all.map((c) => c[1]!)];
+    const [west, south, east, north] = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+    const [dx, dy] = [(east - west) * 0.4, (north - south) * 0.4];
+    map.addSource(VILLAGES, { ...base, bounds: [west - dx, south - dy, east + dx, north + dy], attribution: "" });
+    // Half the size on screen is one zoom finer. Without it the names stay those the map has anyway.
+    (map.getSource(VILLAGES) as VectorTileSource).tileSize = 256;
+    const layer = map.getStyle().layers.find((l) => "source-layer" in l && /^places?$/.test(l["source-layer"] ?? ""));
+    map.addLayer({ id: VILLAGES, type: "circle", source: VILLAGES, "source-layer": (layer as { "source-layer"?: string } | undefined)?.["source-layer"] ?? "places", filter: ["==", ["get", "name"], false] }, SLOTS.heat);
   }
 
   private data(id: string, features: Feature[]) {
@@ -177,6 +212,7 @@ export class AirMarksControl {
     const k = shared.frame?.k ?? 1;
     this.outlines(state, k);
     if (map.isMoving()) return; // They're placed when it stops.
+    this.villages(state.small || shared.named.length ? shared.lead : null);
     if (!shared.frame) return;
     const { W, H, taken, floor } = shared.frame;
     const project = (p: LatLon): Point => {

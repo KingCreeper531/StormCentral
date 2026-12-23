@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
+import { PollAs } from "@/hooks/poll-as";
 import { useSettingsSync } from "@/hooks/use-settings-sync";
 import { proView } from "@/lib/broadcast/pro-view";
 import { useT } from "@/lib/i18n/use-t";
@@ -57,10 +58,8 @@ export function BroadcastPage() {
           <div className="grid h-full place-items-center">
             <p className="label">{t("Loading map")}</p>
           </div>
-        ) : pro ? (
-          <BroadcastProStage onExit={onExit} />
         ) : (
-          <SevereMode studio={{ onExit }} />
+          <PollAs.Provider value={pro ? "professional" : "severe"}>{pro ? <BroadcastProStage onExit={onExit} /> : <SevereMode studio={{ onExit }} />}</PollAs.Provider>
         )}
       </div>
     </main>

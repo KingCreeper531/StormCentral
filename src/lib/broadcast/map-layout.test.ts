@@ -77,6 +77,11 @@ describe("the towns' names", () => {
     const out = place([town("McCook", 600, 300, { main: true })], { outline: box(640, 100, 500, 400) });
     expect(out[0]!.side).toBe("left");
   });
+  it("make room for each other, the large ones off the outline", () => {
+    // Culbertson to the right would push McCook onto the line on its right.
+    const out = placeTowns({ towns: [town("Culbertson", 880, 245, { main: true, size: -1 }), town("McCook", 1114, 287, { main: true })], width: W, height: H, taken: [], outline: [[966, 100], [1210, 287], [845, 565], [712, 460]], measure });
+    expect(out.map((t) => [t.name, t.side])).toEqual([["Culbertson", "left"], ["McCook", "left"]]);
+  });
 });
 
 describe("the estimate's tag", () => {

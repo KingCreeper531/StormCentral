@@ -3,6 +3,7 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { cleanLook, DEFAULT_LOOK, DEFAULT_TAGLINE, isOldLook, savedLook, type BroadcastLook } from "@/lib/broadcast/look";
+import type { RadarSettings } from "./app-store";
 
 /**
  * Broadcast mode's settings (components/broadcast): the station's name, tag
@@ -30,6 +31,9 @@ export interface BroadcastParts {
   drawing: boolean;
 }
 
+/** Switches of the map's layers that are Broadcast mode's own: the radar page keeps its own ones. */
+export type BroadcastSigns = Pick<RadarSettings, "showLightning" | "showCells" | "showStormReports" | "showReports" | "showSites">;
+
 /** The picture's shape: from the window's own, or always a wide or an upright one. */
 export type BroadcastFormat = "auto" | "wide" | "tall";
 
@@ -48,6 +52,7 @@ export interface BroadcastSettings {
   tourSeconds: number;
   /** How the lower third and the ticker look. */
   look: BroadcastLook;
+  signs: BroadcastSigns;
   /** Open in Broadcast mode when the app starts (this device only: not synced). */
   boot: boolean;
   /** The picture's shape (this device only: not synced). */
@@ -57,10 +62,11 @@ export interface BroadcastSettings {
 }
 
 interface BroadcastState extends BroadcastSettings {
-  set: (patch: Partial<Omit<BroadcastSettings, "parts" | "scenes" | "look">>) => void;
+  set: (patch: Partial<Omit<BroadcastSettings, "parts" | "scenes" | "look" | "signs">>) => void;
   setLook: (patch: Partial<BroadcastLook>) => void;
   resetLook: (keys: readonly (keyof BroadcastLook)[]) => void;
   setPart: (part: keyof BroadcastParts, on: boolean) => void;
+  setSigns: (patch: Partial<BroadcastSigns>) => void;
   addScene: (scene: Omit<BroadcastScene, "id">) => void;
   removeScene: (id: string) => void;
   moveScene: (id: string, by: -1 | 1) => void;
@@ -77,6 +83,9 @@ const FORMATS: readonly BroadcastFormat[] = ["auto", "wide", "tall"];
 const OLD_ACCENT = "#e5162b";
 const OLD_TAGLINE = "Radar · Warnings";
 
+/** The map's small signs, specks in a small video: off on air until someone switches them on there. */
+const NO_SIGNS: BroadcastSigns = { showLightning: false, showCells: false, showStormReports: false, showReports: false, showSites: false };
+
 const DEFAULTS: BroadcastSettings = {
   name: "Storm Central",
   tagline: DEFAULT_TAGLINE,
@@ -87,11 +96,15 @@ const DEFAULTS: BroadcastSettings = {
   scenes: [],
   tourSeconds: 15,
   look: DEFAULT_LOOK,
+  signs: NO_SIGNS,
   boot: false,
   format: "auto",
   proView: false,
 };
 
+/** Saved switches, with the defaults for those that aren't there. */
+const switches = <T extends object>(defaults: T, saved: Partial<T> | undefined): T =>
+  Object.fromEntries(Object.entries(defaults).map(([k, on]) => [k, typeof saved?.[k as keyof T] === "boolean" ? saved[k as keyof T] : on])) as T;
 const HEX = /^#[0-9a-f]{6}$/i;
 const clean = (s: unknown, max: number, fallback: string) => (typeof s === "string" ? s.replace(/\s+/g, " ").trim().slice(0, max) : fallback);
 const validScene = (s: unknown): s is BroadcastScene => {
@@ -115,6 +128,7 @@ export const useBroadcastStore = create<BroadcastState>()(
       setLook: (patch) => set((s) => ({ look: cleanLook(patch, s.look) })),
       resetLook: (keys) => set((s) => ({ look: { ...s.look, ...Object.fromEntries(keys.map((k) => [k, DEFAULT_LOOK[k]])) } })),
       setPart: (part, on) => set((s) => ({ parts: { ...s.parts, [part]: on } })),
+      setSigns: (patch) => set((s) => ({ signs: { ...s.signs, ...patch } })),
       addScene: (scene) =>
         set((s) => ({ scenes: [...s.scenes, { ...scene, name: scene.name.slice(0, 40), id: Math.random().toString(36).slice(2, 10) }].slice(-MAX_SCENES) })),
       removeScene: (id) => set((s) => ({ scenes: s.scenes.filter((x) => x.id !== id) })),
@@ -132,15 +146,14 @@ export const useBroadcastStore = create<BroadcastState>()(
       name: "stormcentral:broadcast:v1",
       version: 1,
       storage: createJSONStorage(() => localStorage),
-      partialize: ({ name, tagline, logo, accent, live, parts, scenes, tourSeconds, look, boot, format, proView }) => ({ name, tagline, logo, accent, live, parts, scenes, tourSeconds, look, boot, format, proView }),
+      partialize: ({ name, tagline, logo, accent, live, parts, scenes, tourSeconds, look, signs, boot, format, proView }) => ({ name, tagline, logo, accent, live, parts, scenes, tourSeconds, look, signs, boot, format, proView }),
       merge: (persisted, current) => {
         const p = (persisted ?? {}) as Partial<BroadcastSettings>;
         // Settings from before the picture was redrawn, saved here or synced from a device that still has them: the old defaults weren't anyone's choice.
         const old = isOldLook(p.look);
         const accent = typeof p.accent === "string" && HEX.test(p.accent) ? p.accent.toLowerCase() : DEFAULTS.accent;
         const tagline = clean(p.tagline, 60, DEFAULTS.tagline);
-        const parts = { ...DEFAULTS.parts };
-        for (const k of Object.keys(parts) as (keyof BroadcastParts)[]) if (typeof p.parts?.[k] === "boolean") parts[k] = p.parts[k];
+        const parts = switches(DEFAULTS.parts, p.parts);
         return {
           ...current,
           name: clean(p.name, 40, DEFAULTS.name),
@@ -152,6 +165,7 @@ export const useBroadcastStore = create<BroadcastState>()(
           scenes: (Array.isArray(p.scenes) ? p.scenes.filter(validScene) : []).slice(0, MAX_SCENES),
           tourSeconds: (TOUR_SECONDS as readonly number[]).includes(p.tourSeconds as number) ? (p.tourSeconds as number) : DEFAULTS.tourSeconds,
           look: savedLook(p.look),
+          signs: switches(DEFAULTS.signs, p.signs),
           boot: p.boot === true,
           format: FORMATS.includes(p.format as BroadcastFormat) ? (p.format as BroadcastFormat) : DEFAULTS.format,
           proView: p.proView === true,

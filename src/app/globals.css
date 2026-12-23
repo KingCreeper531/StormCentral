@@ -805,12 +805,14 @@ select option {
 :root:has(#scl-live) .tick {
   opacity: 0.99;
 }
+/* Not quite opaque: solid boxes over the map make Chromium leave out a strip as high at the top of it. */
 .air {
   position: absolute;
   inset: 0;
   overflow: hidden;
   pointer-events: none;
   z-index: 25;
+  opacity: 0.999;
 }
 /* A new warning, or the ticker's next one. */
 .air-in {

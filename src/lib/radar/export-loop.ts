@@ -13,7 +13,6 @@ import type { Map as MlMap } from "maplibre-gl";
 import type { RadarLoop } from "@/hooks/use-radar-loop";
 import { translator, type Translator } from "@/lib/i18n/core";
 import { isNativeApp } from "@/lib/platform";
-import { clockIn } from "@/lib/weather/view";
 import { frameLabel, type RadarFrame } from "./frames";
 import { zoneFor } from "@/lib/clock";
 

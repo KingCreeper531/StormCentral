@@ -130,7 +130,10 @@ export function ageText(time: number, now: number, t: Translator): string {
   const { unit, n } = radarAge(time, now);
   if (unit === "now") return t("Now");
   if (unit === "min") return t("{n} min ago", { n });
-  if (unit === "ahead") return t("In {n} min", { n });
+  if (unit === "ahead") {
+    const [h, m] = [Math.floor(n / 60), n % 60];
+    return n < 90 ? t("In {n} min", { n }) : m ? t("In {h} h {m} min", { h, m }) : t("In {h} h", { h });
+  }
   return unit === "hours" ? t("{n} h ago", { n }) : t("{n} days ago", { n });
 }
 

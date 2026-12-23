@@ -116,7 +116,7 @@ export function SevereMode({ studio }: { studio?: { onExit: () => void } } = {})
   const [slabRef, slabH] = useHeight<HTMLDivElement>();
   const tools = useRadarTools();
 
-  const data = useRadarData({ map, chasersOpen: picked === "chasers" });
+  const data = useRadarData({ map, chasersOpen: picked === "chasers", onAir: !!studio });
   const { loc, radar, setRadar, archived, now, timeZone, product } = data;
   const opening = useOpening({ estimate: !broadcasting });
   const mapped = radar.showTracks;

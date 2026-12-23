@@ -380,12 +380,10 @@ function stationCell(pen: Pen, m: AirModel, st: StripStyle, o: { pad: number; ma
       const top = y + st.top;
       const row = (at: number) => {
         let l = left;
-        if (live) {
-          // Its room stays while the loop shows a forecast, so nothing moves.
-          if (live.on) {
-            p.rect(l, at + (st.bH - st.signH) / 2, signW, st.signH, plate.ink, { r: 5 });
-            p.text(live.word, l + 10, at + (st.bH - st.signH) / 2, st.signH, signStyle, plate.fill);
-          }
+        // While the loop shows a forecast the cell keeps the width LIVE needs, so its neighbours don't move.
+        if (live?.on) {
+          p.rect(l, at + (st.bH - st.signH) / 2, signW, st.signH, plate.ink, { r: 5 });
+          p.text(live.word, l + 10, at + (st.bH - st.signH) / 2, st.signH, signStyle, plate.fill);
           l += signW + 14;
         }
         if (withTag) p.text(tag, l, at, st.bH, second(st), plate.ink, { alpha: 0.86 });

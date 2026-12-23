@@ -68,4 +68,12 @@ describe("broadcast settings", () => {
     await store.persist.rehydrate();
     expect(store.getState()).toMatchObject({ format: "tall", parts: { path: false, lower: true } });
   });
+
+  it("have switches of their own for the map's small signs, off until someone switches them on", async () => {
+    const store = await opened(OLD);
+    expect(Object.values(store.getState().signs)).toEqual([false, false, false, false, false]);
+    store.getState().setSigns({ showLightning: true });
+    const kept = saved.get(KEY)!;
+    expect((await opened(JSON.parse(kept).state)).getState().signs).toMatchObject({ showLightning: true, showCells: false });
+  });
 });

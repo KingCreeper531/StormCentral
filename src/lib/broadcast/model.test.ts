@@ -155,6 +155,8 @@ describe("what the picture says", () => {
     expect(leftText(NOW + 35 * 60_000 + 2 * 3_600_000, NOW, en)).toBe("2 h 35 min left");
     expect(leftText(NOW + 30_000, NOW, en)).toBe("Ending now");
     expect(ageText(NOW - 3 * 3_600_000, NOW, en)).toBe("3 h ago");
+    expect(ageText(NOW + 320 * 60_000, NOW, en)).toBe("In 5 h 20 min");
+    expect(ageText(NOW + 2 * 3_600_000, NOW, en)).toBe("In 2 h");
   });
 
   it("keeps the person's words, and still says whether there are warnings", () => {

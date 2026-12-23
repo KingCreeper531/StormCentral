@@ -7,11 +7,11 @@
 import type { StormMotion, WeatherAlert } from "../api/types";
 import type { StormCell } from "../feeds/storm-cells";
 import { distanceToGeometryKm, geometryContains, type LatLon } from "../geo";
-import { incomingStorms, stormPosition } from "../storm-eta";
+import { incomingStorms } from "../storm-eta";
 import { PATH_EVENTS, stormNow, townsInPath, type PathPlace } from "../storm-path";
 
 export interface AirEstimate {
-  /** The storm now. */
+  /** The storm where the radar last saw it: that's where the rain on screen is. */
   from: LatLon;
   /** The town it comes near. */
   to: LatLon;
@@ -55,8 +55,7 @@ export function airEstimate({ lead, motion, cells, place, towns, now }: Estimate
     // The place on air, else the town reached first.
     const best = found.find((f) => f.p.size === -1) ?? found.sort((a, b) => a.p.size - b.p.size || a.s.arrivesAt - b.s.arrivesAt)[0];
     if (best) {
-      const { lat, lon } = stormPosition(best.s, best.p, now);
-      return { from: { lat, lon }, to: { lat: best.p.lat, lon: best.p.lon }, name: best.p.name, at: best.s.arrivesAt };
+      return { from: { lat: best.s.lat, lon: best.s.lon }, to: { lat: best.p.lat, lon: best.p.lon }, name: best.p.name, at: best.s.arrivesAt };
     }
   }
   if (!motion) return null;

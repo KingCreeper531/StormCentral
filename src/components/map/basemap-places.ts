@@ -1,16 +1,20 @@
-import type { Map as MlMap } from "maplibre-gl";
+import type { Map as MlMap, VectorSourceSpecification } from "maplibre-gl";
 import type { PathPlace } from "@/lib/storm-path";
 
 const SIZE: Record<string, number> = { city: 0, town: 1, village: 2 };
+
+/** The basemap's own vector tiles, by their name in the map's style. */
+export function basemapSource(map: MlMap): [id: string, source: VectorSourceSpecification] | undefined {
+  return Object.entries(map.getStyle()?.sources ?? {}).find((s): s is [string, VectorSourceSpecification] => s[1].type === "vector");
+}
 
 /**
  * The basemap's towns in the tiles on screen: the towns a path can name, with no data of our own. Both tile
  * schemas: Protomaps (CARTO's now: "places", kind locality, kind_detail city/town/village) and OpenMapTiles
  * (MapTiler: "place", class city/town/village).
  */
-export function basemapPlaces(map: MlMap): PathPlace[] {
-  const source = Object.entries(map.getStyle()?.sources ?? {}).find(([, s]) => s.type === "vector")?.[0];
-  if (!source) return [];
+export function basemapPlaces(map: MlMap, source = basemapSource(map)?.[0]): PathPlace[] {
+  if (!source || !map.getSource(source)) return [];
   const seen = new Set<string>();
   const out: PathPlace[] = [];
   const features = [
