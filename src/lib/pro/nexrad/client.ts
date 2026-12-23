@@ -66,7 +66,8 @@ const JOB_TIMEOUT_MS = 120_000;
 const FIRST_ALONE_MS = 4_000;
 /** And only this long on a connection with room for all of them at once. */
 const HEAD_START_MS = 150;
-/** Fewer than this many side by side don't tell whether there's room. */
+/** There's room when each volume more adds less than this part of the time one takes alone; fewer than ENOUGH side by side don't tell. */
+const ROOMY = 1 / 4;
 const ENOUGH = 3;
 const ROOM_KEY = "stormcentral:radar-room";
 
@@ -253,7 +254,7 @@ export function requestDecode(job: DecodeJob): void {
 /** Volumes that wait for a loop's first one: its key, and what to ask for then. */
 const queued = new Map<string, { job: DecodeJob; behind: string }>();
 
-/** The turn of those that waited for `first`, except the ones no pane shows anymore. If it has `nothing` to show, the newest of them goes first in its place. */
+/** The turn of those that waited for `first`, except the ones no pane shows anymore. When it turned out to have `nothing` to show, the newest of them goes first in its place. */
 function letGo(first: string, nothing = false) {
   const next: DecodeJob[] = [];
   for (const [key, { job, behind }] of queued) {
@@ -297,7 +298,7 @@ function requestLoop(jobs: readonly DecodeJob[], first = jobs.length - 1, ahead 
   for (const j of jobs) touch(jobKey(j));
 }
 
-/** How long a loop's first volume took by itself, on a connection that then had room for the others all at once. Null: it hadn't, or nobody knows yet. */
+/** How long a loop's first volume took by itself, on a connection that had room for all the others at once. Null: it hadn't, or nobody knows yet. */
 let known: number | null | undefined;
 
 /** From this visit, or the last one. */
@@ -325,13 +326,13 @@ function setRoom(ms: number | null) {
 /**
  * Finds out from a new loop whether the connection has room for all its
  * volumes at once. How soon the first one comes doesn't tell: far from NOAA's
- * servers it takes long on a fast connection too. What tells is how long the
- * others then take together. On a full connection five take almost five times
- * as long as one, and waiting for the first is worth it. With room to spare
- * they take hardly longer than one, and waiting only delays them. The first
- * one gains the difference between the two times by it, and the loop loses
- * the first one's time: up to twice that time, waiting costs more than it
- * brings.
+ * servers it takes long on a fast connection too. What tells is how much
+ * longer the others then take together than it did alone. On a full connection
+ * five take three to four times as long, and the wait was worth it. With room
+ * to spare they take hardly longer, and all it did was delay them. Around one
+ * and a half to two times (measured at 10 to 300 Mbit/s, 40 to 150 ms away) the
+ * loop loses about what its first picture gains, so that counts as room too:
+ * for five, ROOMY makes it twice as long.
  */
 async function learn(first: string, others: string[], asked: number) {
   const landing = (k: string) => {
@@ -351,7 +352,7 @@ async function learn(first: string, others: string[], asked: number) {
   const together = others.filter(landing);
   if (one >= FIRST_ALONE_MS || together.length < ENOUGH) return;
   await Promise.all(together.map(landing));
-  if (together.every(done) && Date.now() - asked < 3 * one) setRoom(one);
+  if (together.every(done) && Date.now() - asked - one < one * (1 + (together.length - 1) * ROOMY)) setRoom(one);
 }
 
 /** Try a failed decode again while a pane still shows it (a past loop's list never changes, so nothing else would ask). */

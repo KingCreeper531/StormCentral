@@ -317,6 +317,13 @@ describe("decoded frame cache", () => {
         expect(await waited(900, 1_000, { size: 4 })).toBe(150);
       });
 
+      it("expects a shorter loop to be quicker", async () => {
+        // Three beside each other in 1.6 times the time of one: that's full. Five in that time: there's room.
+        await waited(500, 800, { size: 4 });
+        expect(await waited(500, 800)).toBe(500);
+        expect(await waited(500, 800)).toBe(150);
+      });
+
       it("lets the newest have a full one to itself, however soon it comes", async () => {
         expect(await waited(500, 2_000)).toBe(500);
         expect(await waited(500, 2_000)).toBe(500);
