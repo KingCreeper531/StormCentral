@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { destination } from "../geo";
 import { HIDDEN, NOTHING, writePiece, type JoinedList, type Piece } from "./joined";
-import { fetchJoinedList, JoinedPieces } from "./joined-client";
+import { fetchJoinedList, JoinedPieces, savesData, watchConnection } from "./joined-client";
 import { fanOf, JOINED_LAYER, JoinedLayer } from "./joined-layer";
 import { agesOf, borderOf, drawnSites, momentOf, movedKm, readAt, scansAt, scansToShow, sitesInView, SOFT_KM, type JoinedScan, type LoadedScan } from "./joined-view";
 
@@ -323,6 +323,31 @@ describe("loading the scans", () => {
       pieces.stop();
     }
     vi.unstubAllGlobals();
+  });
+});
+
+describe("saving data", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const on = (connection: object | undefined) => {
+    vi.stubGlobal("navigator", { connection });
+    return savesData();
+  };
+  it("is for mobile and slow connections, and for whoever asks for it", () => {
+    for (const c of [{ type: "cellular", effectiveType: "4g" }, { saveData: true }, { effectiveType: "3g" }, { effectiveType: "slow-2g" }]) expect(on(c)).toBe(true);
+    for (const c of [{ type: "wifi", effectiveType: "4g", saveData: false }, {}, undefined]) expect(on(c)).toBe(false);
+  });
+  it("follows a phone that leaves the Wi-Fi", () => {
+    const connection = Object.assign(new EventTarget(), { type: "wifi" });
+    expect(on(connection)).toBe(false);
+    const changed = vi.fn();
+    const stop = watchConnection(changed);
+    connection.type = "cellular";
+    connection.dispatchEvent(new Event("change"));
+    expect(changed).toHaveBeenCalledTimes(1);
+    expect(savesData()).toBe(true);
+    stop();
+    connection.dispatchEvent(new Event("change"));
+    expect(changed).toHaveBeenCalledTimes(1);
   });
 });
 

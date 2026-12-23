@@ -2,13 +2,13 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { Marker, type Map as MlMap, type MapMouseEvent } from "maplibre-gl";
-import { useEffect, useMemo, useReducer, useRef, useState } from "react";
+import { useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore } from "react";
 import { useNow } from "@/hooks/use-now";
 import { usePageHidden } from "@/hooks/use-page-hidden";
 import type { BBox, LatLon } from "@/lib/geo";
 import { IS_STATIC_BUNDLE } from "@/lib/platform";
 import type { RadarFrame } from "@/lib/radar/frames";
-import { fetchJoinedList, JoinedPieces, savesData } from "@/lib/radar/joined-client";
+import { fetchJoinedList, JoinedPieces, savesData, watchConnection } from "@/lib/radar/joined-client";
 import { JoinedLayer } from "@/lib/radar/joined-layer";
 import { drawnSites, JOINED_SOON_ZOOM, JOINED_WEST, JOINED_ZOOM, LIST_MAX_AGE_MS, momentOf, readAt, scansAt, scansToShow, sitesInView, type JoinedScan, type LoadedScan } from "@/lib/radar/joined-view";
 import { clearOwnMap, setOwnMap, type OwnMapState } from "@/store/own-map-store";
@@ -94,7 +94,7 @@ export function JoinedRadarLayer({ frames, index, opacity, smooth, onReady }: Pr
   const view = useView(map);
   const hidden = usePageHidden(RELEASE_HIDDEN_MS);
   const now = useNow(15_000);
-  const [saves] = useState(savesData);
+  const saves = useSyncExternalStore(watchConnection, savesData, () => false);
   /** Counts the scans that came in. */
   const [tick, came] = useReducer((n: number) => n + 1, 0);
   const [pieces] = useState(() => new JoinedPieces(came));

@@ -146,11 +146,21 @@ export class JoinedPieces {
   }
 }
 
+type Connection = EventTarget & { saveData?: boolean; type?: string; effectiveType?: string };
+const connection = () => (typeof navigator === "undefined" ? undefined : (navigator as Navigator & { connection?: Connection }).connection);
+
 /**
- * On a phone's mobile connection, or with "save data" on, only the newest scans load; the older frames of the loop
- * stay NOAA's. Browsers that don't tell (Safari, Firefox) count as having enough.
+ * On a phone's mobile connection, a slow one, or with "save data" on, only the newest scans load; the older frames of the
+ * loop stay NOAA's. Browsers that don't tell (Safari, Firefox) count as having enough.
  */
 export function savesData(): boolean {
-  const c = typeof navigator === "undefined" ? undefined : (navigator as Navigator & { connection?: { saveData?: boolean; type?: string; effectiveType?: string } }).connection;
-  return !!c && (c.saveData === true || c.type === "cellular" || c.effectiveType === "2g" || c.effectiveType === "slow-2g");
+  const c = connection();
+  return !!c && (c.saveData === true || c.type === "cellular" || /^(slow-)?2g$|^3g$/.test(c.effectiveType ?? ""));
+}
+
+/** Tells when that may have changed: a phone leaves the Wi-Fi with the map open. */
+export function watchConnection(changed: () => void): () => void {
+  const c = connection();
+  c?.addEventListener?.("change", changed);
+  return () => c?.removeEventListener?.("change", changed);
 }
