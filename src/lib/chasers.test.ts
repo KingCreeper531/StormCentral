@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_RADAR, normalizeRadar } from "@/store/app-store";
 import { normalizeChaser } from "@/store/chaser-store";
-import { motionOf, positionSchema, roundCoord, SEND_INTERVAL_MS, SEND_MIN_GAP_MS, shouldSend } from "./chasers";
+import { motionOf, roundCoord, SEND_INTERVAL_MS, SEND_MIN_GAP_MS, shouldSend } from "./chasers";
+import { positionSchema } from "./chasers-schema";
 
 const T0 = Date.UTC(2026, 4, 20, 21);
 const HERE = { lat: 35.2226, lon: -97.4395 };

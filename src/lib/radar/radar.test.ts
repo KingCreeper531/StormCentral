@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import "../i18n/all";
 import { translator } from "../i18n/core";
 import { compactUtc, frameLabel, framesFromScans, frameBudget, iemSiteId, mosaicOffsetFrames, MOSAIC_SITE, mayNameScans } from "./frames";
 import { RadarLayerManager, type RadarMap } from "./layer-manager";

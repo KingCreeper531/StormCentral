@@ -25,6 +25,7 @@ import { AppUpdateNotice } from "./app-update-notice";
 import { OpenInApp } from "./open-in-app";
 import { GUTTER, PAGE_PAD } from "./chrome";
 import { CommandPalette } from "./command-palette";
+import { loadOpeningCode, MODE_CODE, useModesAhead } from "./mode-parts";
 import { PlaceHeader } from "./place-header";
 import { Rail } from "./rail";
 import { TabBar } from "./tab-bar";
@@ -55,21 +56,22 @@ function MapLoading() {
   );
 }
 
-/** Each mode is its own chunk: the map-heavy modes never load for a user who only reads the daily view. */
-const MODE_PARTS: Record<ModeId, { load: () => Promise<React.ComponentType>; Loading: React.ComponentType }> = {
-  daily: { load: () => import("../modes/daily-mode").then((m) => m.DailyMode), Loading: MODES.daily.fullWidth ? FullLoading : ModeLoading },
-  severe: { load: () => import("../modes/severe-mode").then((m) => m.SevereMode), Loading: MapLoading },
-  drone: { load: () => import("../modes/drone-mode").then((m) => m.DroneMode), Loading: ModeLoading },
-  angler: { load: () => import("../modes/angler-mode").then((m) => m.AnglerMode), Loading: ModeLoading },
-  air: { load: () => import("../modes/air-mode").then((m) => m.AirMode), Loading: ModeLoading },
-  professional: { load: () => import("../pro/professional-workspace").then((m) => m.ProfessionalWorkspace), Loading: MapLoading },
+const LOADING: Record<ModeId, React.ComponentType> = {
+  daily: MODES.daily.fullWidth ? FullLoading : ModeLoading,
+  severe: MapLoading,
+  drone: ModeLoading,
+  angler: ModeLoading,
+  air: ModeLoading,
+  professional: MapLoading,
 };
+
+if (typeof window !== "undefined") loadOpeningCode();
 
 /** A mode, once its code is here. When it can't be fetched the menu stays, and the place and its warnings take the mode's place. */
 function Mode({ id }: { id: ModeId }) {
   const t = useT();
-  const { load, Loading } = MODE_PARTS[id];
-  const { Part, failed, retry } = usePart(load);
+  const { Part, failed, retry } = usePart(MODE_CODE[id]);
+  const Loading = LOADING[id];
   const tried = useRef(false);
   if (Part) return <Part />;
   if (!failed) return <Loading />;
@@ -103,6 +105,7 @@ export function AppShell() {
   const professional = useAppStore((s) => s.professional);
   // A link (?mode=professional) or old state can't open the Pro workspace while Professional mode is off.
   const mode = storeMode === "professional" && !professional ? "severe" : storeMode;
+  useModesAhead(mode, hydrated);
   const location = useAppStore((s) => s.location);
   const forecast = useForecast();
   const now = useNow(60_000);

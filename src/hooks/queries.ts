@@ -29,9 +29,10 @@ import type { StormReportsResponse } from "@/lib/feeds/storm-reports";
 import type { TropicalResponse } from "@/lib/feeds/tropical";
 import { bearingDeg, haversineKm, measuredFrom, type BBox, type LatLon } from "@/lib/geo";
 import { MAX_GAUGE_RADIUS_KM, useAppStore } from "@/store/app-store";
-import { pollFor, type Feed, type ModeId } from "@/modes/registry";
+import { pollAgain, pollFor, type Feed, type ModeId } from "@/modes/registry";
 import type { IntlTimesResponse, NoaaTimesResponse } from "@/lib/feeds/radar";
 import type { IntlRadarId } from "@/lib/radar/intl";
+import { hasNormals } from "@/lib/climate";
 import type { ClimateResponse } from "@/lib/feeds/climate";
 import { worstCategory, type FloodGaugesResponse } from "@/lib/feeds/flood-gauges";
 import type { ForecasterNotesResponse } from "@/lib/feeds/forecaster-notes";
@@ -353,7 +354,8 @@ export function useRivers() {
     ...riversQuery(loc, radius),
     select: (d) => ({ ...d, sites: measuredFrom(d.sites, loc) }),
     enabled,
-    refetchInterval,
+    // An older copy comes first, so nobody waits for USGS.
+    refetchInterval: (q) => pollAgain(refetchInterval, q.state),
     staleTime: 5 * 60_000,
   });
 }
@@ -475,7 +477,8 @@ export function useClimate() {
     queryKey: qk.climate(loc),
     queryFn: ({ signal }) => getJson<ClimateResponse>(`/api/climate?lat=${lat}&lon=${lon}`, { signal, timeoutMs: 60_000 }),
     enabled,
-    staleTime: 24 * 3_600_000,
+    // Without normals (they couldn't be had just then) it's worth asking again soon.
+    staleTime: (q) => (q.state.data && !hasNormals(q.state.data) ? 5 * 60_000 : 24 * 3_600_000),
     gcTime: 24 * 3_600_000,
     retry: 1,
   });

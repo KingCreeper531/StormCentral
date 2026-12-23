@@ -18,6 +18,7 @@ describe("health check", () => {
 
   it("skips what isn't set up, and one broken check doesn't stop the others", async () => {
     const f = vi.fn(async (url: string | URL | Request) => {
+      if (String(url).endsWith("/api/health")) return Response.json({ ok: true });
       if (String(url).includes("stormcentralwx.com")) return new Response("ok");
       throw new Error("network down");
     });
@@ -34,4 +35,13 @@ describe("health check", () => {
     expect(checks.find((c) => c.name.startsWith("Anthropic"))?.level).toBe("problem");
   });
 
+  it("isn't fooled by a copy of the app's page while its server is down", async () => {
+    const app = async (health: () => Response) => {
+      const f = vi.fn(async (url: string | URL | Request) => (String(url).endsWith("/api/health") ? health() : new Response("<!doctype html>")));
+      return (await runChecks({}, f as unknown as typeof fetch, NOW)).find((c) => c.name === "app.stormcentralwx.com");
+    };
+    expect(await app(() => Response.json({ ok: true, host: "server" }))).toMatchObject({ level: "ok" });
+    expect(await app(() => new Response("error code: 522", { status: 522 }))).toMatchObject({ level: "problem", detail: expect.stringContaining("522") });
+    expect(await app(() => new Response("<!doctype html>"))).toMatchObject({ level: "problem" });
+  });
 });

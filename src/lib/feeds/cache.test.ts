@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cached } from "./cache";
+import { cached, refreshing } from "./cache";
 
 const MIN = 60_000;
 let n = 0;
@@ -56,5 +56,68 @@ describe("cached", () => {
     await cached(k, MIN, async () => "old", { staleMs: 0 });
     vi.advanceTimersByTime(MIN);
     await expect(cached(k, MIN, down, { staleMs: 0 })).rejects.toThrow("down");
+  });
+
+  describe("behindMs", () => {
+    const opts = { behindMs: 2 * MIN };
+    const slow = (v: string) => vi.fn(() => new Promise<string>((r) => setTimeout(() => r(v), 5_000)));
+
+    it("answers at once with the older copy while one refresh runs behind it", async () => {
+      const k = key();
+      await cached(k, MIN, async () => "old", opts);
+      expect(refreshing(k)).toBe(false);
+      vi.advanceTimersByTime(MIN);
+      const load = slow("new");
+      expect(await cached(k, MIN, load, opts)).toBe("old");
+      expect(refreshing(k)).toBe(true);
+      expect(await cached(k, MIN, load, opts)).toBe("old");
+      await vi.advanceTimersByTimeAsync(5_000);
+      expect(load).toHaveBeenCalledTimes(1);
+      expect(refreshing(k)).toBe(false);
+      expect(await cached(k, MIN, down, opts)).toBe("new");
+    });
+
+    it("waits for the source once the copy is older than that", async () => {
+      const k = key();
+      await cached(k, MIN, async () => "old", opts);
+      vi.advanceTimersByTime(3 * MIN);
+      const p = cached(k, MIN, slow("new"), opts);
+      await vi.advanceTimersByTimeAsync(5_000);
+      expect(await p).toBe("new");
+    });
+
+    it("is never longer than an old copy may stand in for a failed refresh", async () => {
+      const k = key();
+      const short = { behindMs: 60 * MIN, staleMs: MIN };
+      await cached(k, MIN, async () => "old", short);
+      vi.advanceTimersByTime(2 * MIN);
+      await expect(cached(k, MIN, down, short)).rejects.toThrow("down");
+    });
+
+    it("keeps a failed refresh to itself, and promises a newer copy only while the next one is on its way", async () => {
+      const k = key();
+      await cached(k, MIN, async () => "old", opts);
+      vi.advanceTimersByTime(MIN);
+      expect(await cached(k, MIN, down, opts)).toBe("old");
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(await cached(k, MIN, down, opts)).toBe("old");
+      expect(refreshing(k)).toBe(false);
+      // The source works again: the earlier failure says nothing about this try.
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(await cached(k, MIN, slow("new"), opts)).toBe("old");
+      expect(refreshing(k)).toBe(true);
+      await vi.advanceTimersByTimeAsync(5_000);
+      expect(await cached(k, MIN, down, opts)).toBe("new");
+      expect(down).toHaveBeenCalledTimes(1);
+    });
+
+    it("is for the server: a browser shows its last answer itself while it asks", async () => {
+      vi.stubGlobal("window", {});
+      const k = key();
+      await cached(k, MIN, async () => "old", opts);
+      vi.advanceTimersByTime(MIN);
+      expect(await cached(k, MIN, async () => "new", opts)).toBe("new");
+      vi.unstubAllGlobals();
+    });
   });
 });

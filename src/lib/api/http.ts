@@ -24,14 +24,15 @@ export const isTimeout = (err: unknown) => err instanceof Error && (err.name ===
 
 /**
  * Runs `run`, and once more after `delayMs` if it failed fast for a reason
- * that may pass (a dropped connection, a 5xx or 429). A timeout isn't tried
- * again: the caller already waited its whole budget, and clients retry later.
+ * that may pass (a dropped connection, a 5xx or 429; `mayPass` can be
+ * stricter). A timeout isn't tried again: the caller already waited its whole
+ * budget, and clients retry later.
  */
-export async function retryOnce<T>(run: () => Promise<T>, delayMs = 750): Promise<T> {
+export async function retryOnce<T>(run: () => Promise<T>, delayMs = 750, mayPass: (err: unknown) => boolean = isTransient): Promise<T> {
   try {
     return await run();
   } catch (err) {
-    if (isTimeout(err) || !isTransient(err)) throw err;
+    if (isTimeout(err) || !mayPass(err)) throw err;
     await new Promise((r) => setTimeout(r, delayMs));
     return run();
   }
@@ -66,6 +67,11 @@ export async function getJson<T>(url: string, { timeoutMs = 15_000, signal, ...i
     return browserFeed<T>(url, (u, begun) => fetchJson<T>(u, init, withTimeout(signal, timeoutMs), begun), withTimeout(signal, timeoutMs));
   }
   return fetchJson<T>(url, init, withTimeout(signal, timeoutMs));
+}
+
+/** Gets the code of those feeds before the first of them is asked for. */
+export function warmBrowserFeeds() {
+  if (process.env.NEXT_PUBLIC_BUILD_TARGET !== "mobile") void import("../feeds/browser").catch(() => {}); // getJson() asks again
 }
 
 /** The /api feeds the web app runs in the browser (feeds/browser.ts lists the same ones). */

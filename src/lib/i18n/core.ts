@@ -5,15 +5,23 @@
  * English is the source language and the lookup key: code says
  * `t("Rain starting in about {n} min", { n })`, and each language maps the
  * English text to its own. Anything missing falls back to English, so a new
- * string never shows blank.
+ * string never shows blank. The other languages' words come from outside
+ * (`addWords`): a page only loads the ones it shows (./words), and what isn't
+ * a page has them all (./all).
  */
-import { ES } from "./es";
 import { localeFor, type Lang } from "./lang";
 
 export { isLangPref, LANGS, localeFor, resolveLang, type Lang, type LangPref } from "./lang";
 export type Vars = Record<string, string | number>;
 
-const DICTS: Record<Lang, Readonly<Record<string, string>> | null> = { en: null, es: ES };
+const DICTS: Partial<Record<Lang, Readonly<Record<string, string>>>> = {};
+
+export function addWords(lang: Lang, words: Readonly<Record<string, string>>) {
+  DICTS[lang] = words;
+}
+
+/** Whether `lang` can be shown: until its words are here, everything would be in English. */
+export const hasWords = (lang: Lang) => lang === "en" || lang in DICTS;
 
 /** Fills `{name}` placeholders. Unknown placeholders are left as they are. */
 export function fill(template: string, vars?: Vars): string {

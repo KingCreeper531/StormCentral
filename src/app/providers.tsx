@@ -16,8 +16,10 @@ import { applyCustomVars, applyTheme, resolveTheme, restoreBootTheme, sunTheme }
 import { selectActiveTheme, useAddonsStore } from "@/store/addons-store";
 import { useAlertsStore } from "@/store/alerts-store";
 import { useChaserStore } from "@/store/chaser-store";
+import { savedLang } from "@/lib/i18n/lang";
 import { useLang } from "@/lib/i18n/use-t";
-import { useAppStore } from "@/store/app-store";
+import { loadWords } from "@/lib/i18n/words";
+import { APP_STORE_KEY, useAppStore } from "@/store/app-store";
 
 /** Only small, location-scoped feeds are persisted for instant cold starts. */
 const PERSISTED = new Set(["forecast", "air", "kp", "climate"]);
@@ -30,6 +32,12 @@ export function browserStorage(): Storage | undefined {
     return undefined;
   }
 }
+
+/** The saved settings as they lie in storage: null when there are none, or when site data is blocked. */
+const savedSettings = () => browserStorage()?.getItem(APP_STORE_KEY) ?? null;
+
+// A page in another language than English needs its words: they come in while React goes over the server's markup.
+if (typeof window !== "undefined") void loadWords(savedLang(savedSettings()));
 
 interface RestorableStore {
   persist?: { rehydrate: () => unknown };
