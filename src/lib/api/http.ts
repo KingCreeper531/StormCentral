@@ -68,6 +68,11 @@ export async function getJson<T>(url: string, { timeoutMs = 15_000, signal, ...i
   return fetchJson<T>(url, init, withTimeout(signal, timeoutMs));
 }
 
+/** Gets the code of those feeds before the first of them is asked for. */
+export function warmBrowserFeeds() {
+  if (process.env.NEXT_PUBLIC_BUILD_TARGET !== "mobile") void import("../feeds/browser").catch(() => {}); // getJson() asks again
+}
+
 /** The /api feeds the web app runs in the browser (feeds/browser.ts lists the same ones). */
 export const BROWSER_FEED = /^\/api\/(alerts|hazards|forecaster-notes|storm-history)\/?(\?|$)/;
 
