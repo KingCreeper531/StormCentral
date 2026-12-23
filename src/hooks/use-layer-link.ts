@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { create } from "zustand";
-import { readLayerHash, type LinkProblem } from "@/lib/pro/layers/share";
+import type { LinkProblem } from "@/lib/pro/layers/share";
 
 /**
  * The layer that a link brought (lib/pro/layers/share.ts), until it's saved or
@@ -14,16 +14,26 @@ export const useSharedLayer = create<{ layer: { code: string } | { problem: Link
   close: () => set({ layer: null }),
 }));
 
-/** Takes a layer out of the address, when the app opens with one and when a link is opened in a window that's open already. */
+/** Takes a layer out of the address. The page starts without the code that reads it, which nearly nobody needs. */
+export async function takeLayerLink() {
+  const { hash, pathname, search } = window.location;
+  if (!hash.startsWith("#layer=")) return;
+  const address = (tail: string) => window.history.replaceState(window.history.state, "", `${pathname}${window.location.search || search}${tail}`);
+  address("");
+  try {
+    const { readLayerHash } = await import("@/lib/pro/layers/share");
+    useSharedLayer.setState({ layer: readLayerHash(hash) });
+  } catch {
+    // Offline, say. Loading the page again tries again.
+    if (!window.location.hash) address(hash);
+  }
+}
+
+/** Looks for one when the app opens, and when a link is opened in a window that's open already. */
 export function useLayerLink() {
   useEffect(() => {
-    const take = () => {
-      const layer = readLayerHash(window.location.hash);
-      if (!layer) return;
-      useSharedLayer.setState({ layer });
-      window.history.replaceState(window.history.state, "", `${window.location.pathname}${window.location.search}`);
-    };
-    take();
+    void takeLayerLink();
+    const take = () => void takeLayerLink();
     window.addEventListener("hashchange", take);
     return () => window.removeEventListener("hashchange", take);
   }, []);

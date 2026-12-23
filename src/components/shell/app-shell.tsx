@@ -5,6 +5,7 @@ import { useRef } from "react";
 import { useForecast } from "@/hooks/queries";
 import { useBootBroadcast } from "@/hooks/use-boot-broadcast";
 import { useNow } from "@/hooks/use-now";
+import { useLayerLink } from "@/hooks/use-layer-link";
 import { useMapStyleLink } from "@/hooks/use-map-style-link";
 import { usePart } from "@/hooks/use-part";
 import { useSettingsSync } from "@/hooks/use-settings-sync";
@@ -96,6 +97,8 @@ function Mode({ id }: { id: ModeId }) {
 }
 
 export function AppShell() {
+  // First: a layer's link is behind the #, which the next one doesn't keep.
+  useLayerLink();
   useUrlSync();
   useMapStyleLink();
   useSettingsSync();
