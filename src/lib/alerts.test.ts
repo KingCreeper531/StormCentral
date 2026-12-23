@@ -119,6 +119,19 @@ describe("keepFailedSources", () => {
     expect(keepFailedSources(answer([], ["nws"]), after, now + 14 * 60_000, now + 16 * 60_000).alerts).toEqual([]);
   });
 
+  it("counts the server's own old list from when that was loaded, not from when it arrived", () => {
+    const asOf = now - 5 * 60_000;
+    const old = keepFailedSources({ ...answer([alert("watch", "nws")]), asOf }, before, now, now);
+    expect(old).toMatchObject({ failed: [], kept: { nws: asOf } });
+    expect(keepFailedSources({ ...answer([alert("watch", "nws")]), asOf }, undefined, 0, now).kept).toEqual({ nws: asOf });
+    const next = keepFailedSources(answer([], ["nws"]), old, now, now + 9 * 60_000);
+    expect(next.alerts.map((a) => a.id)).toEqual(["watch"]);
+    expect(next.kept).toEqual({ nws: asOf });
+    expect(keepFailedSources(answer([], ["nws"]), next, now + 9 * 60_000, now + 10 * 60_000).alerts).toEqual([]);
+    // Which shapes are missing is no less true of an old list.
+    expect(keepFailedSources({ ...answer([], ["nws"]), missing: ["b"], asOf }, before, now, now)).toMatchObject({ failed: ["nws"], missing: ["b"], kept: { nws: asOf } });
+  });
+
   it("leaves a complete answer, or one with nothing before it, alone", () => {
     const next = answer([], ["nws"]);
     expect(keepFailedSources(next, undefined, 0, now)).toBe(next);
@@ -140,6 +153,8 @@ describe("the hazard map's sources together", () => {
     expect(r.data!.alerts.map((a) => a.id)).toEqual(["tor", "md", "wind"]);
     expect(r.dataUpdatedAt).toBe(now - 5_000);
     expect(hazardsIncomplete(r, now)).toBe(false);
+    expect(r.waiting).toBe(true); // too long, and the map says that something may be missing (useMapAlerts)
+    expect(joinHazards([loaded([])]).waiting).toBe(false);
   });
 
   it("says so while any of them is missing something", () => {
@@ -147,6 +162,9 @@ describe("the hazard map's sources together", () => {
     expect(hazardsIncomplete(joinHazards([fine, { ...q, error: new Error("offline") }]), now)).toBe(true);
     expect(hazardsIncomplete(joinHazards([fine, loaded([], { failed: ["dwd"] })]), now)).toBe(true);
     expect(hazardsIncomplete(joinHazards([fine, loaded([], { failed: ["dwd"], kept: { dwd: now } })]), now)).toBe(false);
+    // Kept or not, after ten minutes there's too much that may have changed.
+    expect(hazardsIncomplete(joinHazards([fine, loaded([], { failed: ["dwd"], kept: { dwd: now - 11 * 60_000 } })]), now)).toBe(true);
+    expect(hazardsIncomplete(joinHazards([fine, loaded([], { kept: { nws: now - 11 * 60_000 } })]), now)).toBe(true);
     expect(hazardsIncomplete(joinHazards([fine, loaded([], { failed: ["nws"], missing: ["a"] })]), now)).toBe(true);
     expect(hazardsIncomplete(joinHazards([fine, loaded([], { failed: ["nws"], kept: { nws: now }, missing: ["a"] })]), now)).toBe(true);
   });

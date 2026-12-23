@@ -403,15 +403,17 @@ const KEEP_MS = 15 * 60_000;
  * advisories off the map: keep the ones from the last answer (`before`, loaded
  * at `loadedAt`) that haven't ended, for a while. When the answer says which
  * US alerts it lacks (`missing`), exactly those are kept, for as long as they're out.
+ * When the server's US list is old itself (`asOf`), it counts as kept since then.
  */
 export function keepFailedSources(next: HazardsResponse, before: HazardsResponse | undefined, loadedAt: number, now = Date.now()): HazardsResponse {
+  if (next.asOf) next = { ...next, kept: { nws: next.asOf } };
   if (!next.failed.length || !before) return next;
   const on = (a: WeatherAlert) => Date.parse(a.ends ?? a.expires) > now;
   const lacking = next.missing && new Set(next.missing);
   const held = lacking ? before.alerts.filter((a) => on(a) && lacking.delete(a.id)) : [];
   // It isn't known what's out, and the last answer lacked some shapes itself: what it lacked is still missing.
   const missing = lacking ? [...lacking] : next.failed.includes("nws") ? before.missing : undefined;
-  const kept: NonNullable<HazardsResponse["kept"]> = {};
+  const kept: NonNullable<HazardsResponse["kept"]> = { ...next.kept };
   for (const source of next.failed) {
     if (source === "nws" && lacking) continue;
     const at = before.kept?.[source] ?? (before.failed.includes(source) && !(source === "nws" && missing) ? undefined : loadedAt);
@@ -441,21 +443,24 @@ export function joinHazards(sources: readonly (LoadState & { data?: HazardsRespo
         updated: answers.map((d) => d.updated).sort()[0]!,
         failed: answers.flatMap((d) => d.failed),
         missing: answers.flatMap((d) => d.missing ?? []),
-        kept: Object.assign({}, ...answers.map((d) => d.kept)),
+        kept: Object.assign({}, ...answers.map((d) => d.kept)) as NonNullable<HazardsResponse["kept"]>,
       }
     : undefined;
   return {
     data,
     /** When the oldest of them was loaded. */
     dataUpdatedAt: here.length ? Math.min(...here.map((q) => q.dataUpdatedAt)) : 0,
+    /** Whether one of them has no answer at all yet, good or bad. */
+    waiting: here.length < sources.length,
     sources: sources.map((q): LoadState => ({ data: !!q.data, error: q.error, errorUpdateCount: q.errorUpdateCount, failureCount: q.failureCount, fetchStatus: q.fetchStatus, dataUpdatedAt: q.dataUpdatedAt })),
   };
 }
 
 /** Whether the hazard map may be missing something: a source that can't be loaded, or shapes that aren't here yet. */
 export function hazardsIncomplete({ data, sources }: ReturnType<typeof joinHazards>, now: number): boolean {
-  // A source that failed but still shows its last polygons (`kept`) isn't missing anything yet.
-  return sources.some((q) => alertsUnknown(q, now)) || !!data?.missing?.length || (data?.failed ?? []).some((s) => !data?.kept?.[s]);
+  const kept = data?.kept ?? {};
+  // A source that failed but still shows its last polygons (`kept`) isn't missing anything yet, while those aren't old.
+  return sources.some((q) => alertsUnknown(q, now)) || !!data?.missing?.length || (data?.failed ?? []).some((s) => !kept[s]) || Object.values(kept).some((at) => now - at > STALE_MS);
 }
 
 /** The alerts that haven't ended yet; the same list when none has (a failing feed keeps its last answer, ended warnings and all). */

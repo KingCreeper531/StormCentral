@@ -226,14 +226,15 @@ export function useHazards(enabled: boolean) {
     queries: (intl ? ALL_HAZARDS : US_HAZARDS).map((source) => ({
       queryKey: ["hazards", source] as const,
       queryFn: async ({ signal, client, queryKey }: QueryFunctionContext) => {
-        const next = await getJson<HazardsResponse>(`/api/hazards?sources=${source}`, { signal, timeoutMs: 40_000 });
+        // A slow phone may need most of a minute for the US map.
+        const next = await getJson<HazardsResponse>(`/api/hazards?sources=${source}`, { signal, timeoutMs: source === "nws" ? 60_000 : 40_000 });
         const last = client.getQueryState<HazardsResponse>(queryKey);
         return keepFailedSources(next, last?.data, last?.dataUpdatedAt ?? 0);
       },
       enabled: hydrated && enabled,
-      // The US map isn't whole yet: soon again, for the rest.
+      // The US map isn't whole yet, or old: soon again.
       refetchInterval: ({ state: { data } }: { state: { data?: HazardsResponse } }) =>
-        data?.failed.includes("nws") ? 10_000 : source === "nws" ? US_MAP_MS : HAZARDS_MS,
+        data?.failed.includes("nws") || data?.asOf ? 10_000 : source === "nws" ? US_MAP_MS : HAZARDS_MS,
       staleTime: source === "nws" ? 45_000 : 90_000,
     })),
     combine: joinHazards,

@@ -56,6 +56,38 @@ describe("browserFeed", () => {
     const US = "/api/hazards?sources=nws";
     const answer = (extra: Partial<HazardsResponse> = {}): HazardsResponse => ({ alerts: [{ id: "urn:held" } as HazardsResponse["alerts"][number]], failed: [], updated: "", ...extra });
     const nws = vi.fn(async () => ({ features: [] }));
+    /** A page just opened: nothing is known of the server yet. */
+    async function page(transport: (url: string) => Promise<unknown> = nws) {
+      nws.mockClear();
+      vi.useFakeTimers();
+      vi.resetModules();
+      (await import("./upstream")).setUpstreamTransport(transport);
+      const { browserFeed: load } = await import("./browser");
+      return async (server: Parameters<typeof browserFeed<HazardsResponse>>[1]) => {
+        const t = Date.now();
+        let took = -1;
+        const p = load<HazardsResponse>(US, server).finally(() => (took = Date.now() - t));
+        while (took < 0) await vi.advanceTimersByTimeAsync(100);
+        return { ...(await p), took };
+      };
+    }
+    /** A server that begins to answer after `begin` ms and is done after `done`. */
+    const slow = (begin: number, done: number) =>
+      vi.fn(async (_url: string, begun?: () => void) => {
+        await new Promise((r) => setTimeout(r, begin));
+        begun?.();
+        await new Promise((r) => setTimeout(r, done - begin));
+        return answer();
+      });
+    const held = { alerts: [{ id: "urn:held" }], failed: [] };
+    /** The NWS with one advisory out. */
+    const works = async (url?: string) => {
+      const p = { cap_id: "urn:here", prod_type: "Wind Advisory", issuance: new Date().toISOString(), expiration: new Date(Date.now() + 3_600_000).toISOString() };
+      if (url!.startsWith("https://api.weather.gov/")) return { features: [] };
+      return { features: [url!.includes("returnGeometry=false") ? { attributes: p } : { properties: p, geometry: { type: "Polygon", coordinates: [[[0, 0], [1, 0], [1, 1], [0, 0]]] } }] };
+    };
+    const here = { alerts: [{ id: "urn:here" }], failed: [] };
+    afterEach(() => void vi.useRealTimers());
 
     it("comes from the server's copy, also while some shapes are still missing there", async () => {
       setUpstreamTransport(nws);
@@ -66,13 +98,75 @@ describe("browserFeed", () => {
       expect(nws).not.toHaveBeenCalled();
     });
 
-    it("is loaded from the NWS when the server can't be reached or doesn't know what's out", async () => {
-      setUpstreamTransport(nws);
-      for (const server of [fail, async () => answer({ failed: ["nws"] })]) {
-        nws.mockClear();
-        // Nothing to be had there either (an empty list is a failure), and it says so.
-        expect(await browserFeed(US, server)).toMatchObject({ alerts: [], failed: ["nws"] });
-      }
+    it("is loaded from the NWS at once when the server can't be reached, and says so when that fails too", async () => {
+      const load = await page();
+      const r = await load(fail);
+      expect(r).toMatchObject({ alerts: [], failed: ["nws"] }); // an empty list is a failure
+      expect(nws).toHaveBeenCalled();
+    });
+
+    it("is loaded from the NWS when the server doesn't know what's out, unless it has only just started", async () => {
+      const load = await page();
+      const unsure = async () => answer({ failed: ["nws"] });
+      expect(await load(unsure)).toMatchObject({ alerts: [{ id: "urn:held" }], failed: ["nws"] });
+      expect(nws).not.toHaveBeenCalled();
+      expect(await load(unsure)).toMatchObject({ alerts: [], failed: ["nws"] });
+      expect(nws).toHaveBeenCalled();
+      nws.mockClear();
+      await load(async () => answer());
+      await load(unsure);
+      expect(nws).not.toHaveBeenCalled();
+    });
+
+    it("is waited for on a slow connection once the server has begun to send it", async () => {
+      const load = await page();
+      expect(await load(slow(4_000, 40_000))).toMatchObject(held);
+      expect(nws).not.toHaveBeenCalled();
+    });
+
+    it("is loaded from the NWS as well after 5 seconds without a sign from the server, and right away the next times", async () => {
+      const load = await page(works);
+      const silent = vi.fn(() => new Promise<HazardsResponse>(() => {}));
+      const first = await load(silent);
+      expect(first).toMatchObject(here);
+      expect(first.took).toBeGreaterThanOrEqual(5_000);
+      expect(first.took).toBeLessThan(5_500);
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect((await load(silent)).took).toBeLessThan(500);
+      expect(silent).toHaveBeenCalledTimes(1); // still the same request
+      await vi.advanceTimersByTimeAsync(10_000);
+      await load(silent);
+      expect(silent).toHaveBeenCalledTimes(2); // that one is given up on
+
+      // It's back: from the time after that, its answer is waited for again.
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(await load(slow(500, 1_000))).toMatchObject(here);
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(await load(slow(4_000, 6_000))).toMatchObject(held);
+    });
+
+    it("waits for a silent server after all when it can't be loaded here either", async () => {
+      const load = await page(fail);
+      const silent = () => new Promise<HazardsResponse>(() => {});
+      expect(await load(silent)).toMatchObject({ failed: ["nws"] });
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(await load(slow(4_000, 6_000))).toMatchObject(held);
+    });
+
+    it("is the server's after all when that comes while it's still being loaded here, or by the next time", async () => {
+      const never = () => new Promise(() => {});
+      let load = await page(never);
+      const late = await load(slow(6_000, 7_000));
+      expect(late).toMatchObject(held);
+      expect(late.took).toBeLessThan(7_200);
+
+      load = await page(never);
+      const later = slow(9_000, 20_000);
+      expect(await load(later)).toMatchObject({ alerts: [], failed: ["nws"] });
+      await vi.advanceTimersByTimeAsync(5_000);
+      const next = await load(later);
+      expect(next).toMatchObject(held);
+      expect(later).toHaveBeenCalledTimes(1);
     });
   });
 

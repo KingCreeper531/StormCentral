@@ -2,7 +2,11 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { HttpError } from "../api/http";
 
-const cacheControl = (maxAgeSec: number) => `public, max-age=${Math.min(maxAgeSec, 60)}, s-maxage=${maxAgeSec}, stale-while-revalidate=${maxAgeSec * 2}`;
+/**
+ * An answer kept for only a few seconds is one still filling up, asked for again every 10 seconds: allowed to be stale,
+ * each poll would get the one before it.
+ */
+const cacheControl = (maxAgeSec: number) => `public, max-age=${Math.min(maxAgeSec, 60)}, s-maxage=${maxAgeSec}${maxAgeSec < 10 ? "" : `, stale-while-revalidate=${maxAgeSec * 2}`}`;
 
 /** Uniform JSON response with CDN-friendly caching. */
 export function jsonResponse(data: unknown, maxAgeSec: number, init: ResponseInit = {}) {

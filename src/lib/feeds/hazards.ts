@@ -40,6 +40,8 @@ export interface HazardsResponse extends AlertsResponse {
   failed: AlertSource[];
   /** When "nws" is among them but it's known what's out: the ids of the alerts whose shapes aren't here yet. */
   missing?: string[];
+  /** When the US list is from, if the server hasn't been able to load it anew for longer than usual. */
+  asOf?: number;
   /** In the app: failed sources whose last polygons are still shown, and when those were loaded (keepFailedSources). */
   kept?: Partial<Record<AlertSource, number>>;
 }
@@ -195,12 +197,15 @@ export function parseWwa(fc: FeatureCollection<WwaProps>, now = Date.now(), tole
   });
 }
 
+/** The kinds of alerts asked of api.weather.gov as well: those the national warnings feed has, and the river floods. */
+const STORM_EVENTS = [...POLYGON_EVENTS, "Flood Warning", "Flood Advisory"];
+
 /** Every alert on the NWS map, without its shape (one row per zone). */
 async function listWwa(): Promise<ListedAlert[]> {
   const out = new Map<string, ListedAlert>();
   for (let offset = 0, more = true; more; offset += WWA_PAGE) {
     const page = await upstreamJson<{ features?: { attributes: WwaProps }[]; exceededTransferLimit?: boolean }>(
-      `${WWA}?where=1%3D1&outFields=cap_id,prod_type,expiration,ends&orderByFields=objectid&resultOffset=${offset}&returnGeometry=false&f=json`,
+      `${WWA}?where=1%3D1&outFields=cap_id,prod_type,issuance,expiration,ends&orderByFields=objectid&resultOffset=${offset}&returnGeometry=false&f=json`,
       { timeoutMs: 20_000 },
     );
     const rows = featuresOf(page);
@@ -210,18 +215,33 @@ async function listWwa(): Promise<ListedAlert[]> {
       if (!p.cap_id || !p.prod_type) continue;
       const known = out.get(p.cap_id);
       if (known) known.zones++;
-      else out.set(p.cap_id, { id: p.cap_id, zones: 1, rank: baseRank(p.prod_type), end: Date.parse(p.ends?.trim() || p.expiration || "") || Infinity });
+      else
+        out.set(p.cap_id, {
+          id: p.cap_id,
+          zones: 1,
+          rank: baseRank(p.prod_type),
+          end: Date.parse(p.ends?.trim() || p.expiration || "") || Infinity,
+          ...(STORM_EVENTS.includes(p.prod_type) && { issued: Date.parse(p.issuance ?? "") || Infinity }),
+        });
     }
     more = !!page.exceededTransferLimit;
   }
   return [...out.values()].filter((a) => a.end > Date.now());
 }
 
-/** A zone without the islets that rounding to two decimals flattened to a line or a point, unless it has nothing else. */
+/**
+ * A zone without the islets that rounding to two decimals flattened to a line or a point, unless it has nothing else.
+ * The service files a big polygon's holes (whole islands in a marine zone) behind such an islet when one comes in
+ * between: they go back to the polygon before it, which is also how the map draws them.
+ */
 export function withoutSpecks(g: { type: string; coordinates: unknown }): { type: string; coordinates: unknown } {
   const flat = (ring: Position[]) => new Set(ring.map(String)).size < 3;
-  const polys = (g.type === "Polygon" ? [g.coordinates] : g.coordinates) as Polygon[];
-  const coordinates = polys.filter((p) => !flat(p[0]!)).map((p) => p.filter((ring) => !flat(ring)));
+  const coordinates: Polygon[] = [];
+  for (const [outline, ...holes] of (g.type === "Polygon" ? [g.coordinates] : g.coordinates) as Polygon[]) {
+    if (!outline) continue;
+    if (!flat(outline)) coordinates.push([outline]);
+    coordinates.at(-1)?.push(...holes.filter((ring) => !flat(ring)));
+  }
   return coordinates.length ? { type: "MultiPolygon", coordinates } : g;
 }
 
@@ -519,14 +539,22 @@ export function parseDwd(fc: FeatureCollection<DwdProps>, now = Date.now()): Wea
 /** The collection, or an error when it isn't one: read as empty, a failed query would look like no hazards anywhere. */
 const checked = <P,>(fc: FeatureCollection<P>): FeatureCollection<P> => ({ features: featuresOf(fc) });
 
-/** Storm-based products with a polygon on api.weather.gov: those the national warnings feed has, and the river floods. */
-const STORMS = `https://api.weather.gov/alerts/active?status=actual&message_type=alert,update&event=${[...POLYGON_EVENTS, "Flood Warning", "Flood Advisory"].map(encodeURIComponent).join(",")}`;
+const STORMS = `https://api.weather.gov/alerts/active?status=actual&message_type=alert,update&event=${STORM_EVENTS.map(encodeURIComponent).join(",")}`;
+
+async function storms() {
+  const answer = await upstreamJson<{ features?: RawAlertFeature[]; pagination?: { next?: string } }>(STORMS, { headers: { Accept: "application/geo+json" }, timeoutMs: 8_000 });
+  const features = featuresOf(answer);
+  // One without a polygon can't be drawn until the map service has it too: until then, what it replaces counts as out.
+  const out = features.flatMap(({ geometry, properties: p }) => [p.id, ...(geometry ? [] : (p.references ?? []).map((r) => r.identifier))]);
+  // Only a complete list says that what isn't on it is over.
+  return { alerts: parseStormPolygons(features), out: new Set(answer.pagination?.next ? [] : out.filter((id) => id !== undefined)) };
+}
 
 const loadNws = heldShapes(
   {
     list: listWwa,
     shapes: wwaShapes,
-    storms: async () => parseStormPolygons(featuresOf(await upstreamJson<{ features?: RawAlertFeature[] }>(STORMS, { headers: { Accept: "application/geo+json" }, timeoutMs: 8_000 }))),
+    storms,
   },
   { ahead: typeof window === "undefined" },
 );
@@ -609,8 +637,8 @@ export const hazardsFeed: Feed<HazardsResponse> = {
   // mustn't linger. Other countries' lists are slower to load and to change. An answer without one of its sources is
   // only kept until that has had time to load.
   maxAge: (sp, data) => {
-    const { failed } = data as HazardsResponse;
-    if (failed.includes("nws")) return 5;
+    const { failed, asOf } = data as HazardsResponse;
+    if (failed.includes("nws") || asOf) return 5;
     return failed.length ? 30 : wantedSources(sp).has("nws") ? 15 : 180;
   },
   async load(sp) {
@@ -620,10 +648,12 @@ export const hazardsFeed: Feed<HazardsResponse> = {
     const failed: AlertSource[] = [];
     const parts: SourceAlerts[] = [];
     let missing: string[] = [];
+    let asOf: number | undefined;
     results.forEach((r, i) => {
       if (r.status === "fulfilled") {
         parts.push(r.value);
         if (r.value.missing) missing = [...missing, ...r.value.missing];
+        asOf ??= r.value.asOf;
       }
       if (r.status === "rejected" || r.value.missing?.length !== 0) failed.push(picked[i]!.id);
     });
@@ -639,6 +669,7 @@ export const hazardsFeed: Feed<HazardsResponse> = {
       updated: new Date(now).toISOString(),
       failed,
       ...(missing.length ? { missing } : {}),
+      ...(asOf ? { asOf } : {}),
     };
     answers.set(key, { parts, data });
     return data;

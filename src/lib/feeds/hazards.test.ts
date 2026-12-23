@@ -96,6 +96,20 @@ describe("withoutSpecks", () => {
     const only = { type: "Polygon", coordinates: islet };
     expect(withoutSpecks(only)).toBe(only);
   });
+
+  it("keeps the holes that come behind a flattened islet, in the zone they belong to", () => {
+    const [sea] = square(-132, 55, 3);
+    const [lake, island, islands] = [square(-131.5, 55.5)[0], square(-130.5, 56)[0], square(-130, 57)[0]];
+    const [other] = square(-120, 50);
+    expect(withoutSpecks({ type: "MultiPolygon", coordinates: [[sea, lake], [islet[0], island, islet[0], islands], [other]] })).toEqual({ type: "MultiPolygon", coordinates: [[sea, lake, island, islands], [other]] });
+    // And they're still there on the map.
+    const f = { geometry: { type: "MultiPolygon", coordinates: [[sea, lake], [islet[0], island]] }, properties: { cap_id: "urn:gale", prod_type: "Gale Warning", issuance: "2026-10-19T12:00:00Z", expiration: "2026-10-20T00:00:00Z" } };
+    expect(parseWwa({ features: [{ ...f, geometry: withoutSpecks(f.geometry) }] }, NOW)[0]!.geometry).toEqual({ type: "Polygon", coordinates: [sea, lake, island] });
+  });
+
+  it("puts up with a zone that has no rings", () => {
+    for (const coordinates of [[], [[]]]) expect(withoutSpecks({ type: "MultiPolygon", coordinates })).toEqual({ type: "MultiPolygon", coordinates });
+  });
 });
 
 describe("SPC and WPC", () => {
@@ -242,6 +256,7 @@ describe("hazardsFeed", () => {
     // A cancelled US warning mustn't linger in the CDN, and a half-loaded map even less.
     expect(maxAge(new URLSearchParams(), { alerts: [], failed: [] })).toBe(15);
     expect(maxAge(new URLSearchParams("sources=nws"), { alerts: [], failed: ["nws"] })).toBe(5);
+    expect(maxAge(new URLSearchParams("sources=nws"), { alerts: [], failed: [], asOf: NOW })).toBe(5);
   });
 });
 
@@ -249,7 +264,7 @@ describe("the US map", () => {
   afterEach(() => void vi.useRealTimers());
 
   /** The map service with these rows, one per zone. It numbers them anew all the time, so only ids say which is which. */
-  async function usMap(rows: { id: string; event?: string; shapeless?: boolean }[], { empty = false } = {}) {
+  async function usMap(rows: { id: string; event?: string; shapeless?: boolean }[], { empty = false, storms = [] as object[], more = false } = {}) {
     vi.useFakeTimers({ now: NOW });
     vi.resetModules();
     const state = { rows, empty, urls: [] as string[] };
@@ -257,7 +272,8 @@ describe("the US map", () => {
     (await import("./upstream")).setUpstreamTransport(async (url) => {
       state.urls.push(url);
       const q = new URL(url).searchParams;
-      if (url.startsWith("https://api.weather.gov/") || state.empty) return { features: [] };
+      if (url.startsWith("https://api.weather.gov/")) return { features: storms, ...(more && { pagination: { next: "https://api.weather.gov/more" } }) };
+      if (state.empty) return { features: [] };
       if (q.get("returnGeometry") === "false") {
         const from = Number(q.get("resultOffset"));
         return { features: state.rows.slice(from, from + 4000).map((r) => ({ attributes: properties(r) })), ...(from + 4000 < state.rows.length && { exceededTransferLimit: true }) };
@@ -287,6 +303,34 @@ describe("the US map", () => {
     state.empty = true;
     await vi.advanceTimersByTimeAsync(60_000);
     expect(await load()).toMatchObject({ alerts: [{ id: "urn:a" }], failed: [] });
+  });
+
+  it("says from when the list is while the service has been down for longer than usual", async () => {
+    const { state, load } = await usMap([{ id: "urn:a" }]);
+    expect(await load()).not.toHaveProperty("asOf");
+    state.empty = true;
+    await vi.advanceTimersByTimeAsync(4 * 60_000);
+    expect(await load()).toMatchObject({ alerts: [{ id: "urn:a" }], failed: [], asOf: NOW });
+  });
+
+  it("leaves out a storm warning that api.weather.gov no longer has, and only if its list is complete", async () => {
+    const storm = (id: string, polygon = true) => ({ geometry: polygon ? { type: "Polygon", coordinates: square(-90, 35) } : null, properties: { id, event: "Special Weather Statement", messageType: "Alert", sent: "2026-10-19T17:00:00Z", expires: "2026-10-19T19:00:00Z" } });
+    const rows = [{ id: "urn:replaced", event: "Severe Thunderstorm Warning" }, { id: "urn:plain", event: "Special Weather Statement" }, { id: "urn:wind" }];
+    const storms = [storm("urn:storm"), storm("urn:plain", false)];
+    const shown = async (more: boolean) => (await (await usMap(rows, { storms, more })).load()).alerts.map((a) => a.id).sort();
+    expect(await shown(false)).toEqual(["urn:plain", "urn:storm", "urn:wind"]);
+    expect(await shown(true)).toEqual(["urn:plain", "urn:replaced", "urn:storm", "urn:wind"]);
+  });
+
+  it("keeps a statement whose replacement can't be drawn yet: it has no polygon, and isn't on the map service", async () => {
+    const plain = { geometry: null, properties: { id: "urn:next", event: "Special Weather Statement", messageType: "Update", sent: "2026-10-19T17:55:00Z", expires: "2026-10-19T19:00:00Z", references: [{ identifier: "urn:first" }] } };
+    const other = { ...plain, properties: { ...plain.properties, id: "urn:other", references: [] } };
+    const rows = [{ id: "urn:first", event: "Special Weather Statement" }, { id: "urn:cancelled", event: "Special Weather Statement" }];
+    const { state, load } = await usMap(rows, { storms: [plain, other] });
+    expect((await load()).alerts.map((a) => a.id)).toEqual(["urn:first"]);
+    state.rows = [{ id: "urn:next", event: "Special Weather Statement" }];
+    await vi.advanceTimersByTimeAsync(61_000);
+    expect((await load()).alerts.map((a) => a.id)).toEqual(["urn:next"]);
   });
 
   it("draws an alert without the zones the service has no shape for, and says when it has none at all", async () => {
