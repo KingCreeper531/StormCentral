@@ -16,7 +16,7 @@ import { AirExport } from "./air-export";
 import { Control, KeyCap } from "./control-bits";
 import { howLong } from "./desk/desk-bar";
 import { ViewSwitch } from "./desk/run";
-import { toggleDrawing, toggleHeld, togglePlaying, useDeskUi, type DeskPanel } from "./desk-ui";
+import { keysToPage, toggleDrawing, toggleHeld, togglePlaying, useDeskUi, type DeskPanel } from "./desk-ui";
 import { DrawBar } from "./draw-bar";
 import { LeadStepper } from "./lead-controls";
 import { PanelPage } from "./panel-pages";
@@ -96,7 +96,9 @@ function PointerBar({ open, full, onFull, onOwnWindow, onExport }: Own) {
   const [shown, setShown] = useState(open);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => {
-    const poke = () => {
+    const poke = (e?: Event) => {
+      // The other keys work without the bar: viewers needn't see it for a new scene.
+      if (e instanceof KeyboardEvent && e.key !== "Tab") return;
       setShown(true);
       clearTimeout(timer.current);
       timer.current = setTimeout(() => setShown(false), BAR_MS);
@@ -113,10 +115,10 @@ function PointerBar({ open, full, onFull, onOwnWindow, onExport }: Own) {
   const stays = panel != null || drawing;
   const small = "min-h-10 px-2.5 text-[14px]";
   return (
-    <div className="pointer-events-none absolute inset-0 z-40 flex flex-col">
+    <div className="pointer-events-none absolute inset-0 z-40 flex flex-col" onClick={keysToPage}>
       <div
         className={cn(
-          "shrink-0 border-b border-line-strong bg-canvas px-3 py-2 text-ink transition-opacity duration-300 focus-within:opacity-100",
+          "shrink-0 border-b border-line-strong bg-canvas px-3 py-2 text-ink transition-opacity duration-300 has-[:focus-visible]:opacity-100",
           shown || stays ? "pointer-events-auto opacity-100" : "opacity-0",
         )}
       >
@@ -155,14 +157,9 @@ function PointerBar({ open, full, onFull, onOwnWindow, onExport }: Own) {
             <Control className={small} icon={<Ellipsis className={ICON} aria-hidden />} on={panel === "more"} aria-expanded={panel === "more"} onClick={() => openPanel(panel === "more" ? null : "more")}>
               {t("More")}
             </Control>
-            <span className="ml-auto flex flex-wrap gap-1.5">
-              <Control className={small} icon={full ? <Minimize className={ICON} aria-hidden /> : <Maximize className={ICON} aria-hidden />} cap="F" on={full} onClick={onFull}>
-                {t("Full screen")}
-              </Control>
-              <Control className={cn(small, "border-nogo text-nogo")} icon={<Square className="size-4 shrink-0" strokeWidth={2.6} aria-hidden />} onClick={() => ask("end")}>
-                {t("End broadcast")}
-              </Control>
-            </span>
+            <Control className={cn(small, "ml-auto border-nogo text-nogo")} icon={<Square className="size-4 shrink-0" strokeWidth={2.6} aria-hidden />} onClick={() => ask("end")}>
+              {t("End broadcast")}
+            </Control>
           </div>
         )}
       </div>

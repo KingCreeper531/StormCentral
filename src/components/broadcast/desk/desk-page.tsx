@@ -17,7 +17,7 @@ import { useLoop } from "../../radar/loop-context";
 import { CommandPalette } from "../../shell/command-palette";
 import { AirExport } from "../air-export";
 import { AirPanels } from "../air-panels";
-import { NEW_DESK_UI, useDeskUi } from "../desk-ui";
+import { keysToPage, NEW_DESK_UI, useDeskUi } from "../desk-ui";
 import { PanelPage } from "../panel-pages";
 import { canOpenPicture, endPicture, fullScreenPicture, isThere, usePicture } from "../picture-window";
 import { Ask, AskEnd } from "../questions";
@@ -133,11 +133,7 @@ function Desk({ covered, shown, onShow }: { covered: boolean; shown: Shown; onSh
       <DeskWarnings />
       <div className="relative min-h-0 flex-1 lg:[container-type:size]">
         <div
-          // A click leaves the focus on its button, and the next Space would press that again instead of the loop: keys go to the page.
-          onClick={(e) => {
-            const button = e.detail > 0 && e.target instanceof Element ? e.target.closest("button") : null;
-            if (button && !button.closest("[role=alertdialog]")) requestAnimationFrame(() => document.activeElement === button && button.blur());
-          }}
+          onClick={keysToPage}
           className={cn(
             "h-full overflow-y-auto overscroll-contain px-6 pt-3.5 max-lg:px-3.5 lg:grid lg:grid-cols-[var(--pw)_minmax(0,1fr)] lg:gap-6 lg:overflow-hidden",
             // As wide as leaves the rest of the left column in sight, also under a warning strip.

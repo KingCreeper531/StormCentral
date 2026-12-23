@@ -75,3 +75,9 @@ export function toggleDrawing() {
   }
   setOpen(!open);
 }
+
+/** A click leaves the focus on its button, and the next Space would press that again instead of the loop: after one, keys go to the page. */
+export function keysToPage(e: React.MouseEvent) {
+  const button = e.detail > 0 && e.target instanceof Element ? e.target.closest("button") : null;
+  if (button && !button.closest("[role=alertdialog]")) requestAnimationFrame(() => document.activeElement === button && button.blur());
+}
