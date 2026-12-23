@@ -60,9 +60,10 @@ export interface DesktopBridge {
   installUpdate?(): Promise<boolean>;
   /**
    * Opens another site's page in a window of the app that shows its address and has no way into the app
-   * (lib/native/outside.ts). False when the address isn't https. Missing in apps older than 0.8.
+   * (lib/native/outside.ts). `look` is for the bar above it: its color (#rrggbb) and the language of its buttons.
+   * False when the address isn't https. Missing in apps older than 0.8.
    */
-  openOutsidePage?(url: string): Promise<boolean>;
+  openOutsidePage?(url: string, look?: { bar?: string; lang?: "en" | "es" }): Promise<boolean>;
 }
 
 function isBridge(value: unknown): value is DesktopBridge {

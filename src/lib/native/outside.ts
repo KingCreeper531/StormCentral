@@ -7,10 +7,12 @@
  * or the person's browser.
  */
 import { Capacitor, registerPlugin } from "@capacitor/core";
+import { currentLang } from "@/lib/i18n/use-t";
 import { desktopBridge } from "./desktop";
 
 interface OutsidePagePlugin {
-  open(o: { url: string; dark: boolean }): Promise<void>;
+  /** Rejects when the phone has no browser that can. */
+  open(o: { url: string; dark: boolean; bar?: string }): Promise<void>;
 }
 const outsidePage = registerPlugin<OutsidePagePlugin>("OutsidePage");
 
@@ -34,9 +36,11 @@ export async function openOutsidePage(raw: string): Promise<boolean> {
   const url = outsideUrl(raw);
   if (!url || !opensOutsidePages()) return false;
   try {
+    // The bar above the page takes the color of the app's own, whatever theme is on (lib/theme.ts keeps it here).
+    const bar = document.querySelector('meta[name="theme-color"]')?.getAttribute("content") ?? undefined;
     const desktop = desktopBridge();
-    if (desktop?.openOutsidePage) return await desktop.openOutsidePage(url);
-    await outsidePage.open({ url, dark: document.documentElement.dataset.theme !== "light" });
+    if (desktop?.openOutsidePage) return await desktop.openOutsidePage(url, { bar, lang: currentLang() });
+    await outsidePage.open({ url, bar, dark: document.documentElement.dataset.theme !== "light" });
     return true;
   } catch {
     return false;
