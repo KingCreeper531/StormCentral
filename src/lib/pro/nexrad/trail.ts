@@ -9,62 +9,83 @@
  * different azimuths from one scan to the next), and the result is encoded
  * on the product's own value step.
  */
-import { alignTo, encodeSweep } from "./polar";
+import { alignTo, encodeSweep, sameGates, stretch } from "./polar";
 import type { Sweep } from "./sweep";
 
-/** What each level of a sweep is worth: nothing past its table, or where it means something else (range folded). */
+const bytesOf = (s: Sweep) => s.data.BYTES_PER_ELEMENT;
+
+/** What each level a sweep's table has is worth: nothing where it means something else (range folded). */
 function worth(s: Sweep): Float32Array {
-  const v = new Float32Array(s.data.BYTES_PER_ELEMENT > 1 ? 65536 : 256).fill(NaN);
-  v.set(s.table.subarray(0, v.length));
-  for (const sp of s.special) v[sp.level] = NaN;
+  const v = s.table.slice(0, 256 ** bytesOf(s));
+  for (const sp of s.special) if (sp.level < v.length) v[sp.level] = NaN;
   return v;
 }
 
-/** Whether two sweeps have their gates in the same places. */
-const sameGates = (a: Sweep, b: Sweep) => a === b || (a.nRadials === b.nRadials && a.nGates === b.nGates && a.firstGateKm === b.firstGateKm && a.gateKm === b.gateKm && a.azStart.every((x, i) => x === b.azStart[i]));
 const upTo = (n: number) => Int32Array.from({ length: n }, (_, i) => i);
 
 /**
- * Each volume's trail so far, oldest first (see the top of this file).
- *
- * The values themselves are never compared: every value a level can stand for
- * gets a number, from the weakest to the strongest, and the trail is made of
- * those. That turns each step into looking up a small table.
+ * The scans' levels as numbers that can be compared: two for each strength,
+ * from the weakest up, the odd one of them for a value below 0 (a signed
+ * value and its opposite are as strong). 0 is no value. `values` has what
+ * each number stands for.
  */
+function rank(sweeps: readonly Sweep[], signed: boolean) {
+  const strength = (v: number) => (signed ? Math.abs(v) : v);
+  const worths = sweeps.map(worth);
+  // The scans of one product nearly always share a table.
+  const again = worths.map((w, k) => k > 0 && bytesOf(sweeps[k]!) === bytesOf(sweeps[k - 1]!) && w.length === worths[k - 1]!.length && w.every((v, l) => Object.is(v, worths[k - 1]![l])));
+  const all = new Set<number>();
+  worths.forEach((w, k) => again[k] || w.forEach((v) => v === v && all.add(strength(v))));
+  const strengths = Float32Array.from(all).sort();
+  const place = new Map(Array.from(strengths, (v, i) => [v, i + 1]));
+  const values = new Float32Array(2 * strengths.length + 2).fill(NaN);
+  const Numbers = values.length > 65536 ? Uint32Array : Uint16Array;
+  const numbers: (Uint16Array | Uint32Array)[] = [];
+  worths.forEach((w, k) => {
+    if (again[k]) return numbers.push(numbers[k - 1]!);
+    // Room for every level there could be: some files have levels their table doesn't.
+    const of = new Numbers(256 ** bytesOf(sweeps[k]!));
+    w.forEach((v, l) => {
+      if (v !== v) return;
+      of[l] = 2 * place.get(strength(v))! + (v < 0 ? 1 : 0);
+      values[of[l]!] = v;
+    });
+    numbers.push(of);
+  });
+  return { numbers, values, Numbers };
+}
+
+/** Each volume's trail so far, oldest first (see the top of this file). */
 export function maxTrails(sweeps: readonly Sweep[], signed: boolean): Sweep[] {
   const grid = sweeps[0];
   if (!grid) return [];
   const step = grid.table[3]! - grid.table[2]! || 1;
-  const worths = sweeps.map(worth);
-  // The scans of one product nearly always share a table.
-  const tables = worths.filter((w, i) => worths.findIndex((x) => x.length === w.length && x.every((v, l) => Object.is(v, w[l]))) === i);
-  const strength = (v: number) => (signed ? Math.abs(v) : v);
-  const strengths = Float32Array.from(new Set(tables.flatMap((t) => [...t].filter((v) => v === v).map(strength)))).sort();
-  // Number 0 is no value; a signed value and its opposite are as strong, and get two numbers in a row.
-  const rank = new Map(Array.from(strengths, (v, i) => [v, i + 1]));
-  const number = (v: number) => (v === v ? 2 * rank.get(strength(v))! + (v < 0 ? 1 : 0) : 0);
-  const values = new Float32Array(2 * strengths.length + 2).fill(NaN);
-  const numbers = worths.map((w) => Uint32Array.from(w, number));
-  numbers.forEach((n, i) => n.forEach((k, l) => (values[k] = worths[i]![l]!)));
-  values[0] = NaN;
-
   const { nRadials, nGates } = grid;
-  const best = values.length > 65536 ? new Uint32Array(nRadials * nGates) : new Uint16Array(nRadials * nGates);
+  const { numbers, values, Numbers } = rank(sweeps, signed);
+  const best = new Numbers(nRadials * nGates);
   return sweeps.map((s, k) => {
     const { radial, gate } = sameGates(s, grid) ? { radial: upTo(nRadials), gate: upTo(nGates) } : alignTo(s, grid);
+    const row = stretch(gate);
     const of = numbers[k]!;
     const { data } = s;
-    const used = new Uint8Array(values.length);
     for (let r = 0; r < nRadials; r++) {
+      if (radial[r]! < 0) continue;
+      const o = r * nGates;
       const from = radial[r]! * s.nGates;
-      for (let g = 0, i = r * nGates; g < nGates; g++, i++) {
-        const n = from < 0 || gate[g]! < 0 ? 0 : of[data[from + gate[g]!]!]!;
-        const b = best[i]!;
-        const m = n >> 1 > b >> 1 ? n : b;
-        best[i] = m;
-        used[m] = 1;
+      if (row) {
+        for (let i = o + row.from, j = from + row.from + row.shift, end = o + row.to; i < end; i++, j++) {
+          const n = of[data[j]!]!;
+          if (n >> 1 > best[i]! >> 1) best[i] = n;
+        }
+        continue;
+      }
+      for (let g = 0; g < nGates; g++) {
+        const n = gate[g]! < 0 ? 0 : of[data[from + gate[g]!]!]!;
+        if (n >> 1 > best[o + g]! >> 1) best[o + g] = n;
       }
     }
+    const used = new Uint8Array(values.length);
+    for (let i = 0; i < best.length; i++) used[best[i]!] = 1;
     let lo = Infinity;
     let hi = -Infinity;
     for (let n = 1; n < used.length; n++) {

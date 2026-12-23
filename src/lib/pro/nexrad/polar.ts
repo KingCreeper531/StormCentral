@@ -63,7 +63,7 @@ export function alignTo(src: Grid, dst: Grid): { radial: Int32Array; gate: Int32
 export const sameGates = (a: Grid, b: Grid) => a.nRadials === b.nRadials && a.nGates === b.nGates && a.firstGateKm === b.firstGateKm && a.gateKm === b.gateKm && a.azStart.every((x, i) => x === b.azStart[i]);
 
 /** The gates that have one under them, when those follow each other without a jump (both sweeps have the same spacing). */
-function stretch(gate: Int32Array): { from: number; to: number; shift: number } | null {
+export function stretch(gate: Int32Array): { from: number; to: number; shift: number } | null {
   const from = gate.findIndex((j) => j >= 0);
   if (from < 0) return null;
   const to = gate.findLastIndex((j) => j >= 0) + 1;
