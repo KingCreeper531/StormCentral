@@ -430,8 +430,8 @@ export const GUIDE: Record<string, string> = {
   "Time of arrival: when a storm on its current track reaches a place.": "Hora de llegada: cuándo una tormenta en su trayectoria actual llega a un lugar.",
   Training: "Tren de tormentas",
   "Storms moving over the same place one after another, which can cause flash floods.": "Tormentas que pasan una tras otra por el mismo lugar, lo que puede causar inundaciones repentinas.",
-  "Tornado vortex signature: a tight, fast rotation the radar detected in the lowest part of a storm it can see. A pink triangle on panels with storm cells on; click it for its details. It doesn't always mean a tornado.":
-    "Firma de vórtice tornádico: una rotación estrecha y rápida que el radar detectó en la parte más baja de una tormenta que alcanza a ver. Un triángulo rosa en los paneles con celdas de tormenta; haz clic en él para ver sus detalles. No siempre significa que haya un tornado.",
+  "Tornado vortex signature: a tight, fast rotation the radar detected in the lowest part of a storm it can see. A pink triangle on panels with storm cells on; click it for its details. Most of these happen without a tornado.":
+    "Firma de vórtice tornádico: una rotación estrecha y rápida que el radar detectó en la parte más baja de una tormenta que alcanza a ver. Un triángulo rosa en los paneles con celdas de tormenta; haz clic en él para ver sus detalles. La mayoría de estas detecciones ocurren sin tornado.",
   "Vertically integrated liquid, in kg/m²: all the water in the column, from reflectivity at every tilt.": "Líquido integrado verticalmente, en kg/m²: toda el agua de la columna, a partir de la reflectividad en cada ángulo.",
   "The NEXRAD radars, each named by a four-letter code like KTLX.": "Los radares NEXRAD, cada uno con un código de cuatro letras como KTLX.",
   "Z (Zulu)": "Z (Zulu)",

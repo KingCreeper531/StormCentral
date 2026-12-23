@@ -94,7 +94,7 @@ describe("the words for it", () => {
       expect(s).toMatch(/rotation/);
       expect(s).not.toMatch(/warning|danger|take cover|shelter|!/i);
     }
-    expect(TVS_CAUTION).toMatch(/doesn't always mean a tornado/);
+    expect(TVS_CAUTION).toMatch(/most of these happen without a tornado/i);
     expect(TVS_CAUTION).toMatch(/National Weather Service/);
   });
   it("are there in Spanish", () => {

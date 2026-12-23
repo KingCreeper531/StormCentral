@@ -17,8 +17,8 @@ import { useMarkColors } from "./use-mark-colors";
  * Where a radar detected a tight, fast rotation in a storm (tornado vortex signature): the usual upside-down triangle,
  * filled for a TVS and open for an ETVS, higher up in the storm. It's there at every zoom and on top of everything,
  * also of our own arrow, which starts at the same spot: the triangle is where the radar found the rotation at its
- * scan, the arrow says where the storm has gone since. A detection isn't a warning and doesn't always mean a tornado;
- * what opens with a tap says so.
+ * scan, the arrow says where the storm has gone since. A detection isn't a warning, and most happen without a tornado
+ * (2 to 3 of 100 had one within 10 km and 30 minutes on 72 storm days of 2021 and 2022); what opens with a tap says so.
  *
  * Those that would hide each other share a triangle with their number, and further taps go through them. Screen
  * readers and the keyboard get the same detections in the Storms list.

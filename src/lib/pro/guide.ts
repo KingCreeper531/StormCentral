@@ -535,7 +535,7 @@ export const GLOSSARY: readonly Term[] = [
   { term: "Tilt", meaning: "One of the radar's scan angles. The lowest, 0.5°, is closest to the ground." },
   { term: "TOA", meaning: "Time of arrival: when a storm on its current track reaches a place." },
   { term: "Training", meaning: "Storms moving over the same place one after another, which can cause flash floods." },
-  { term: "TVS", meaning: "Tornado vortex signature: a tight, fast rotation the radar detected in the lowest part of a storm it can see. A pink triangle on panels with storm cells on; click it for its details. It doesn't always mean a tornado." },
+  { term: "TVS", meaning: "Tornado vortex signature: a tight, fast rotation the radar detected in the lowest part of a storm it can see. A pink triangle on panels with storm cells on; click it for its details. Most of these happen without a tornado." },
   { term: "VIL", meaning: "Vertically integrated liquid, in kg/m²: all the water in the column, from reflectivity at every tilt." },
   { term: "WSR-88D / ICAO", meaning: "The NEXRAD radars, each named by a four-letter code like KTLX." },
   { term: "Z (Zulu)", meaning: "UTC time, the standard in weather. 00Z is 8 PM Eastern daylight time the day before." },

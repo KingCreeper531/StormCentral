@@ -26,7 +26,7 @@ export const TVS_MEANING: Record<TvsKind, string> = {
   TVS: "The radar found a tight, fast rotation in the lowest part of this storm it can see, called a tornado vortex signature (TVS).",
   ETVS: "The radar found a tight, fast rotation higher up in this storm, called an elevated tornado vortex signature (ETVS).",
 };
-export const TVS_CAUTION = "It doesn't always mean a tornado. Warnings come from the National Weather Service.";
+export const TVS_CAUTION = "Most of these happen without a tornado. Warnings come from the National Weather Service.";
 
 /** In a key: what each triangle on the map is. */
 export const TVS_KEY: Record<TvsKind, string> = {

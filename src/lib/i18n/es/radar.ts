@@ -85,8 +85,8 @@ export const RADAR: Record<string, string> = {
   "Projected storm tracks": "Trayectorias proyectadas de tormentas",
   "Lightning (last 15 min)": "Rayos (últimos 15 min)",
   "Radar storm cells": "Celdas de tormenta del radar",
-  "A pink triangle where the radar finds a tight, fast rotation in a storm. It doesn't always mean a tornado.":
-    "Un triángulo rosa donde el radar encuentra una rotación estrecha y rápida en una tormenta. No siempre significa que haya un tornado.",
+  "A pink triangle where the radar finds a tight, fast rotation in a storm. Most of these happen without a tornado.":
+    "Un triángulo rosa donde el radar encuentra una rotación estrecha y rápida en una tormenta. La mayoría de estas detecciones ocurren sin tornado.",
   "NWS storm reports": "Reportes de tormentas del NWS",
   "Hurricanes and tropical storms": "Huracanes y tormentas tropicales",
   "SPC Day 1 outlook": "Perspectiva del SPC, día 1",
@@ -209,7 +209,7 @@ export const RADAR: Record<string, string> = {
     "El radar encontró una rotación estrecha y rápida en la parte más baja de esta tormenta que alcanza a ver, llamada firma de vórtice tornádico (TVS).",
   "The radar found a tight, fast rotation higher up in this storm, called an elevated tornado vortex signature (ETVS).":
     "El radar encontró una rotación estrecha y rápida más arriba en esta tormenta, llamada firma de vórtice tornádico elevada (ETVS).",
-  "It doesn't always mean a tornado. Warnings come from the National Weather Service.": "No siempre significa que haya un tornado. Los avisos los emite el Servicio Nacional de Meteorología.",
+  "Most of these happen without a tornado. Warnings come from the National Weather Service.": "La mayoría de estas detecciones ocurren sin tornado. Los avisos los emite el Servicio Nacional de Meteorología.",
   "It's {distance} from the {radar} radar.": "Está a {distance} del radar de {radar}.",
   "That far away the beam passes high over the ground, so the detection is less sure.": "A esa distancia el haz pasa muy por encima del suelo, así que la detección es menos segura.",
   "Other detections within {distance}": "Otras detecciones a menos de {distance}",

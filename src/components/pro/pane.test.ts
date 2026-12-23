@@ -61,7 +61,7 @@ describe("radar-detected rotation on a Pro panel", () => {
   });
   it("is explained in the guide, as a detection and not a tornado", () => {
     const say = (term: string) => GLOSSARY.find((g) => g.term === term)?.meaning ?? "";
-    expect(say("TVS")).toContain("It doesn't always mean a tornado.");
+    expect(say("TVS")).toContain("Most of these happen without a tornado.");
     expect(say("ETVS")).toContain("higher up in the storm");
   });
 });
