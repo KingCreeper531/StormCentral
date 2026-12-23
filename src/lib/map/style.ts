@@ -62,7 +62,7 @@ export interface MapStyle {
   labelSize: number;
   /** Close in, thin lines of the streets and houses over the radar (./street-lines). */
   streetLines: boolean;
-  /** The satellite map's pictures in color or in black and white (../radar/satellite-map). */
+  /** The satellite map's pictures in color or in black and white, where no radar color gets lost on grass, red soil or white roofs (../radar/satellite-map). */
   photos: PhotoLook;
 }
 
@@ -90,7 +90,7 @@ export const DEFAULT_MAP_STYLE: MapStyle = {
   poiLabels: true,
   labelSize: 1,
   streetLines: true,
-  photos: "color",
+  photos: "gray",
 };
 
 export const LIMITS = {
@@ -382,6 +382,59 @@ function outlineColor(layer: BaseLayer, fill: BaseLayer | undefined, color: stri
   return { stops: [[from - 0.01, color], [from, last[1]], ...stops.filter(([z]) => z > from)] };
 }
 
+/** From this zoom the satellite map's pictures get sharp enough for houses (../radar/satellite-map); the roads over them have given way by the second one. */
+const OVER_PHOTOS = [12, 13.5] as const;
+/** How much of a road still shows over the pictures close in; a color somebody picked has to be told apart. */
+const SEE_THROUGH = { roadsMajor: 0.3, roadsMinor: 0.18 } as const;
+const PICKED = 1.7;
+
+const isZoom = (x: unknown) => Array.isArray(x) && x[0] === "zoom";
+
+/**
+ * A paint value as the basemap has it up to OVER_PHOTOS, then on to `stops`. `fallback` is the property's default.
+ * Undefined when the value depends on the zoom in a way that can't be cut in two.
+ */
+export function thenCloseIn(value: unknown, fallback: number | string, stops: readonly (readonly [number, unknown])[]): unknown {
+  const [from] = OVER_PHOTOS;
+  const own = value ?? fallback;
+  if (Array.isArray(own)) {
+    if (own[0] !== "interpolate" || !isZoom(own[2])) return JSON.stringify(own).includes('["zoom"]') ? undefined : ["interpolate", ["linear"], ["zoom"], from, own, ...stops.flat()];
+    const far: unknown[] = [];
+    for (let i = 3; i + 1 < own.length; i += 2) if ((own[i] as number) < from) far.push(own[i], own[i + 1]);
+    if (!far.length) far.push(from - 1, own[4]);
+    return [...own.slice(0, 3), ...far, from, far.at(-1), ...stops.flat()];
+  }
+  if (typeof own === "object") {
+    const fn = own as { stops?: [number, unknown][]; property?: string };
+    if (!Array.isArray(fn.stops) || fn.property) return undefined;
+    const far = fn.stops.filter(([z]) => z < from);
+    return { ...fn, stops: [...far, [from, (far.at(-1) ?? fn.stops[0]!)[1]], ...stops] };
+  }
+  return { stops: [[from, own], ...stops] };
+}
+
+/** A road's width with everything past OVER_PHOTOS' first zoom made thinner. */
+export function thinCloseIn(value: unknown, k: number): unknown {
+  const [from] = OVER_PHOTOS;
+  if (Array.isArray(value)) return value[0] === "interpolate" && isZoom(value[2]) ? value.map((x, i) => (i > 3 && i % 2 === 0 && (value[i - 1] as number) > from ? scaleSize(x, k, LINE_DEFAULT_WIDTH) : x)) : value;
+  const fn = value as { stops?: [number, unknown][] } | null | undefined;
+  return Array.isArray(fn?.stops) ? { ...fn, stops: fn.stops.map(([z, w]) => [z, z > from && typeof w === "number" ? w * k : w]) } : value;
+}
+
+/** Over the satellite map's pictures close in, a road is a thin line one can see through. Its outline goes where its fill is drawn. */
+function roadOverPhotos(layer: BaseLayer, group: "roadsMajor" | "roadsMinor", color: unknown, picked: string | null, byId: ReadonlyMap<string, BaseLayer>): Record<string, unknown> {
+  const [, to] = OVER_PHOTOS;
+  const see = SEE_THROUGH[group] * (picked ? PICKED : 1);
+  const own = layer.paint?.["line-opacity"];
+  const fillFrom = roleOf(layer.id) === "fill" ? Infinity : (byId.get(fillIdOf(layer.id))?.minzoom ?? 0);
+  const stops: [number, number][] = fillFrom === Infinity ? [[to, see]] : fillFrom <= to ? [[to, 0]] : [[to, see], [fillFrom - 0.01, see], [fillFrom, 0]];
+  return {
+    "line-color": thenCloseIn(color, "#000000", [[to, picked ?? "#ffffff"]]) ?? color,
+    "line-opacity": thenCloseIn(own, 1, stops) ?? thenCloseIn(1, 1, stops),
+    "line-width": thinCloseIn(layer.paint?.["line-width"], 0.5),
+  };
+}
+
 /** Layer ids that tell a road's fill from its outline: road_mot_case_noramp goes with road_mot_fill_noramp. */
 const fillIdOf = (id: string) => id.replace(/_(case|casing)(?=_|$)/, "_fill");
 
@@ -453,6 +506,8 @@ export function basemapOps(layers: readonly BaseLayer[], s: MapStyle, ctx: OpsCo
     if (group === "water") paint["fill-color"] = s.water ?? (ctx.dark ? DARK_WATER : p["fill-color"]);
     if (group === "waterways" && s.water) paint["line-color"] = s.water;
     else if (group === "waterways") paint["line-color"] = p["line-color"];
+    // The picture shows a river better than a line beside it.
+    if (group === "waterways") paint["line-opacity"] = (ctx.satellite && !s.water && thenCloseIn(p["line-opacity"], 1, [[OVER_PHOTOS[1], 0]])) || p["line-opacity"];
     // A border's soft outline (8 px wide, behind the line) keeps its own look: in the picked colour it'd be a thick blurry band.
     if ((group === "countries" || group === "states" || group === "counties") && roleOf(layer.id) === "fill") {
       const l = s[group];
@@ -463,6 +518,10 @@ export function basemapOps(layers: readonly BaseLayer[], s: MapStyle, ctx: OpsCo
       paint["line-color"] = s.roadColor ?? p["line-color"];
     } else if ((group === "roadsMajor" || group === "roadsMinor") && layer.type === "line") {
       paint["line-color"] = (s.roadColor && outlineColor(layer, byId.get(fillIdOf(layer.id)), s.roadColor)) || p["line-color"];
+    }
+    if ((group === "roadsMajor" || group === "roadsMinor") && layer.type === "line") {
+      if (ctx.satellite) Object.assign(paint, roadOverPhotos(layer, group, paint["line-color"], s.roadColor, byId));
+      else for (const prop of ["line-opacity", "line-width"]) paint[prop] = p[prop];
     }
     if (layer.type === "symbol") {
       layout["text-size"] = scaleSize(layer.layout?.["text-size"], s.labelSize, TEXT_DEFAULT_SIZE);
