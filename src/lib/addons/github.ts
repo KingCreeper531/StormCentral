@@ -78,15 +78,15 @@ export async function fetchAddon(input: string, signal?: AbortSignal): Promise<A
   } catch {
     throw new AddonError("Couldn't reach GitHub. Check your connection.");
   }
-  if (res.status === 404) throw new AddonError(`No ${MANIFEST_FILE} found there. Check the link and that the repository is public.`);
-  if (!res.ok) throw new AddonError(`GitHub answered ${res.status}.`);
+  if (res.status === 404) throw new AddonError("No stormcentral.json found there. Check the link and that the repository is public.");
+  if (!res.ok) throw new AddonError("GitHub answered {status}.", { status: res.status });
   const body = await res.text();
   if (body.length > MAX_BYTES) throw new AddonError("That file is too big for an add-on (64 KB max).");
   let json: unknown;
   try {
     json = JSON.parse(body);
   } catch {
-    throw new AddonError(`${MANIFEST_FILE} isn't valid JSON.`);
+    throw new AddonError("stormcentral.json isn't valid JSON.");
   }
   return parseAddon(json, { id: src.raw, homepage: src.homepage });
 }
@@ -114,7 +114,7 @@ export async function searchAddons(type: keyof typeof ADDON_TOPICS, signal?: Abo
     credentials: "omit",
   });
   if (res.status === 403 || res.status === 429) throw new AddonError("GitHub's search limit was hit. Try again in a minute.");
-  if (!res.ok) throw new AddonError(`GitHub answered ${res.status}.`);
+  if (!res.ok) throw new AddonError("GitHub answered {status}.", { status: res.status });
   const data = (await res.json()) as { items?: { full_name: string; description: string | null; stargazers_count: number; html_url: string }[] };
   return (data.items ?? []).map((r) => ({ fullName: r.full_name, description: r.description, stars: r.stargazers_count, url: r.html_url }));
 }

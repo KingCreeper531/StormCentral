@@ -1,8 +1,10 @@
 "use client";
 
 import { create } from "zustand";
-import { createJSONStorage, persist } from "zustand/middleware";
+import { persist } from "zustand/middleware";
+import type { Translator } from "@/lib/i18n/core";
 import { cleanLook, DEFAULT_LOOK, type BroadcastLook } from "@/lib/broadcast/look";
+import { sharedSettings } from "./shared-storage";
 
 /**
  * Broadcast mode's settings (components/broadcast): the station's name, tag
@@ -62,9 +64,12 @@ export const TOUR_SECONDS = [8, 15, 30, 60] as const;
 export const MAX_LOGO_CHARS = 200_000;
 export const DEFAULT_ACCENT = "#e5162b";
 
+/** The tag line until someone writes their own; shown in the app's language. */
+export const DEFAULT_TAGLINE = "Radar · Warnings";
+
 const DEFAULTS: BroadcastSettings = {
   name: "Storm Central",
-  tagline: "Radar · Warnings",
+  tagline: DEFAULT_TAGLINE,
   logo: null,
   accent: DEFAULT_ACCENT,
   live: true,
@@ -90,6 +95,8 @@ export const useBroadcastStore = create<BroadcastState>()(
       set: (patch) =>
         set((s) => ({
           ...patch,
+          // The name, tag line, logo and LIVE badge are one part on air: changing one brings it back.
+          parts: patch.name != null || patch.tagline != null || patch.logo !== undefined || patch.live != null ? { ...s.parts, bug: true } : s.parts,
           name: patch.name != null ? patch.name.slice(0, 40) : s.name,
           tagline: patch.tagline != null ? patch.tagline.slice(0, 60) : s.tagline,
           accent: patch.accent != null && HEX.test(patch.accent) ? patch.accent : s.accent,
@@ -112,10 +119,9 @@ export const useBroadcastStore = create<BroadcastState>()(
           return { scenes };
         }),
     }),
-    {
+    sharedSettings({
       name: "stormcentral:broadcast:v1",
       version: 1,
-      storage: createJSONStorage(() => localStorage),
       partialize: ({ name, tagline, logo, accent, live, parts, scenes, tourSeconds, look, boot, proView }) => ({ name, tagline, logo, accent, live, parts, scenes, tourSeconds, look, boot, proView }),
       merge: (persisted, current) => {
         const p = (persisted ?? {}) as Partial<BroadcastSettings>;
@@ -136,9 +142,12 @@ export const useBroadcastStore = create<BroadcastState>()(
           proView: p.proView === true,
         };
       },
-    },
+    }),
   ),
 );
+
+/** The tag line as people see it. */
+export const taglineText = (tagline: string, t: Translator): string => (tagline === DEFAULT_TAGLINE ? t(DEFAULT_TAGLINE) : tagline);
 
 /** Shrink an image file to a PNG at most `size` px on its longer side, as a data: URL. */
 export async function logoFromFile(file: File, size = 256): Promise<string> {

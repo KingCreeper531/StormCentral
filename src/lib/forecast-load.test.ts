@@ -46,11 +46,27 @@ describe("loadForecast", () => {
     expect(f.notice).toMatch(/NWS National Blend has no forecast for this location/);
   });
 
+  it("says the same when the service refuses the place outright, as it does for the US blend abroad", async () => {
+    mockFetch((url) => (url.includes("models=") ? { status: 400, json: { error: true, reason: "No data is available for this location" } } : { json: body(true) }));
+    const f = await loadForecast(48.86, 2.35, "nbm", "", undefined);
+    expect(f.notice).toBe("NWS National Blend has no forecast for this location, so this is Open-Meteo's best match.");
+  });
+
+  it("a model that's down is said to be down", async () => {
+    mockFetch((url) => (url.includes("models=") ? { status: 500, json: {} } : { json: body(true) }));
+    expect((await loadForecast(35.2, -97.4, "nbm", "", undefined)).notice).toMatch(/Couldn't load NWS National Blend right now/);
+  });
+
+  it("quotes Google where it says something of its own", async () => {
+    mockFetch((url) => (url.includes("googleapis") ? { status: 403, json: { error: { message: "Try again next week." } } } : { json: body(true) }));
+    expect((await loadForecast(35.2, -97.4, "google", "key", undefined)).notice).toBe("Google: Try again next week.");
+  });
+
   it("asks for a key before using Google, and reports a rejected key", async () => {
     mockFetch((url) => (url.includes("googleapis") ? { status: 400, json: { error: { message: "API key not valid. Please pass a valid API key." } } } : { json: body(true) }));
     expect((await loadForecast(35.2, -97.4, "google", "", undefined)).notice).toMatch(/Add your Google Weather API key/);
     const f = await loadForecast(35.2, -97.4, "google", "bad-key", undefined);
-    expect(f.notice).toBe("Google: Google says this API key isn't valid.");
+    expect(f.notice).toBe("Google says this API key isn't valid.");
     expect(f.current.temp).toBe(20);
   });
 

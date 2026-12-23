@@ -24,6 +24,7 @@ import { PartFailed } from "../ui/part-failed";
 import { AlertBanner } from "./alert-banner";
 import { AppUpdateNotice } from "./app-update-notice";
 import { OpenInApp } from "./open-in-app";
+import { ProOffNotice } from "./pro-off-notice";
 import { GUTTER, PAGE_PAD } from "./chrome";
 import { CommandPalette } from "./command-palette";
 import { loadOpeningCode, MODE_CODE, useModesAhead } from "./mode-parts";
@@ -147,6 +148,7 @@ export function AppShell() {
       <AppUpdateNotice />
       <OpenInApp />
       <LayerLink />
+      <ProOffNotice />
       {/* The warning sheets any page opens, and the words for screen readers. It loads the place's warnings on every page. */}
       <OpeningHost />
 

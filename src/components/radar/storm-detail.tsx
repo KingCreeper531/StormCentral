@@ -19,6 +19,7 @@ import {
 import type { StormReport } from "@/lib/feeds/storm-reports";
 import { timeAgo } from "@/lib/time";
 import { cn } from "@/lib/utils";
+import { KT_TO_MS } from "@/lib/weather/units";
 import { clockIn } from "@/lib/weather/view";
 import { CELL_COLORS, CELL_LEVEL_LABEL } from "../map/layers/storm-cells-layer";
 import { REPORT_COLORS, REPORT_GROUP_COLORS } from "../map/layers/storm-reports-layer";
@@ -28,7 +29,7 @@ import { HazardSwatch } from "./alert-list";
 
 const COMPASS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
 const compass = (deg: number) => COMPASS[Math.round(((deg % 360) + 360) / 45) % 8]!;
-const KT_TO_MS = 0.514444;
+
 const sentence = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const GROUP_LABEL: Record<ReportGroup, string> = { tornado: "Tornado", hail: "Hail", wind: "Wind", flood: "Flood", other: "Other" };
 

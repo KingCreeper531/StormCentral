@@ -2,12 +2,10 @@
 
 import { useEffect } from "react";
 import { reverseGeocode } from "@/lib/api/open-meteo";
-import { isUsableFix } from "@/lib/device-position";
+import { isUsableFix, MIN_MOVE_KM } from "@/lib/device-position";
 import { haversineKm } from "@/lib/geo";
 import { useAppStore } from "@/store/app-store";
 
-/** Move at least this far before the location (and its forecast) updates. */
-const MIN_MOVE_KM = 2;
 /** And at most this often, so a drive doesn't refetch every few seconds. */
 const MIN_INTERVAL_MS = 60_000;
 /** Farther than this from the shown place, the shown place was wrong: fix it now. */

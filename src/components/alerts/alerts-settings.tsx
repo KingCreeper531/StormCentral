@@ -2,25 +2,31 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { BatteryCharging, Bell, MapPin, Plus, Search, Settings2, Trash2 } from "lucide-react";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useId, useState, useSyncExternalStore } from "react";
 import { searchPlaces } from "@/lib/api/open-meteo";
-import { fromDisplay, METRICS, metricDef, toDisplay, unitLabel, describeRule, type MetricGroup } from "@/lib/alerting/metrics";
+import { describeRule, formatThreshold, fromDisplay, METRICS, metricDef, retype, ruleReach, toDisplay, unitLabel, type MetricDef, type MetricGroup } from "@/lib/alerting/metrics";
 import { nativePermission, showNativeNotification } from "@/lib/alerting/notify-native";
-import { announcePermission, requestWebPermission, showWebNotification, webPermission } from "@/lib/alerting/notify-web";
-import { ALERT_CATEGORIES, CURRENT_PLACE_ID, DEFAULT_BRIEFING, DEFAULT_LIGHTNING, DEFAULT_RAIN, DEFAULT_SPOTTER, RAIN_LEAD_CHOICES, type RuleMetric, type RuleOp } from "@/lib/alerting/types";
+import { announcePermission, requestWebPermission, showWebNotification, subscribePermission, webPermission } from "@/lib/alerting/notify-web";
+import { ALERT_CATEGORIES, CURRENT_PLACE_ID, DEFAULT_BRIEFING, DEFAULT_LIGHTNING, DEFAULT_RAIN, DEFAULT_SPOTTER, RAIN_LEAD_CHOICES, type AlertSettings, type RuleMetric, type RuleOp } from "@/lib/alerting/types";
+import { homePlace, watchedPlaces } from "@/lib/alerting/watch";
+import type { Translator } from "@/lib/i18n/core";
 import { useT } from "@/lib/i18n/use-t";
 import { nativeAlerts, nativeAlertsAvailable, type NativeAlertsStatus } from "@/lib/native/storm-alerts";
 import { runnerPermission } from "@/lib/native/runner-bridge";
 import { COMMUNITY_ENABLED, isNativeApp } from "@/lib/platform";
 import { timeAgo } from "@/lib/time";
+import { formatters, MPH_TO_MS, type UnitPrefs } from "@/lib/weather/units";
 import { useNow } from "@/hooks/use-now";
 import { useSession } from "@/hooks/queries";
+import { useSyncOn } from "@/hooks/use-settings-sync";
 import { MAX_PLACES, MAX_RULES, useAlertsStore } from "@/store/alerts-store";
 import { useAppStore } from "@/store/app-store";
 import { Button, IconButton } from "../ui/button";
 import { EmptyState, Skeleton, Toggle } from "../ui/misc";
 import { Section, Sections } from "../ui/section";
 import { Segmented } from "../ui/segmented";
+import { SignInNote } from "../ui/sign-in-note";
+import { usePlaceName } from "../shell/place-header";
 
 const INPUT =
   "h-9 w-full min-w-0 rounded-[var(--radius-control)] border border-line bg-surface-2 px-3 text-sm text-ink outline-none focus:border-accent pointer-coarse:h-11";
@@ -29,6 +35,18 @@ const GROUPS: MetricGroup[] = ["Daily", "UAV pilot", "Angler", "Air quality"];
 const noSubscribe = () => () => {};
 
 type Permission = NotificationPermission | "unsupported" | "unknown";
+
+/** The places the settings on screen are about: the selected location as the checks know it, and the saved ones. */
+function useWatching() {
+  const settings = useAlertsStore((s) => s.settings);
+  const saved = useAlertsStore((s) => s.places);
+  const { lat, lon } = useAppStore((s) => s.location);
+  const name = usePlaceName();
+  const all = { settings, places: [{ id: CURRENT_PLACE_ID, name, lat, lon }, ...saved] };
+  return { here: { name, lat, lon }, watched: watchedPlaces(all), home: homePlace(all) };
+}
+
+type Notifications = ReturnType<typeof usePermission>;
 
 /** Notification permission for this platform (Android: the background runner's). */
 function usePermission() {
@@ -41,8 +59,11 @@ function usePermission() {
       if (live) setPerm(p === "granted" ? "granted" : p === "denied" ? "denied" : p === "unsupported" ? "unsupported" : "default");
     };
     void read();
+    // Allowed or blocked later on, in the browser's own settings.
+    const stop = subscribePermission(() => void read());
     return () => {
       live = false;
+      stop();
     };
   }, [native]);
   const request = async (): Promise<Permission> => {
@@ -112,15 +133,18 @@ function NativeStatus({ status }: { status: NativeAlertsStatus }) {
   );
 }
 
-function NotificationsPanel() {
+function NotificationsPanel({ notifications: { native, perm, request } }: { notifications: Notifications }) {
   const settings = useAlertsStore((s) => s.settings);
   const setSettings = useAlertsStore((s) => s.setSettings);
-  const { native, perm, request } = usePermission();
+  const addPlace = useAlertsStore((s) => s.addPlace);
+  const { here, watched } = useWatching();
+  // A custom alert brings its own place.
+  const hasRules = useAlertsStore((s) => s.settings.custom !== false && s.rules.some((r) => r.enabled));
   const nativeChecks = useNativeStatus();
   const [tested, setTested] = useState<"no" | "sent" | "failed">("no");
   const t = useT();
 
-  // The switch always follows the tap; if permission is refused, the status line says so.
+  // The switch always follows the tap; if permission is refused, the line under it says so.
   const setEnabled = (on: boolean) => {
     setSettings({ enabled: on });
     if (on && perm !== "granted") void request();
@@ -141,22 +165,43 @@ function NotificationsPanel() {
     }
   };
 
-  const status =
+  // Why nothing would be shown, whatever is switched on.
+  const refused =
     perm === "denied"
       ? t("Notifications are blocked. Allow them for Storm Central in your browser or system settings.")
       : perm === "unsupported"
         ? t("This browser can't show notifications.")
-        : settings.enabled && perm !== "granted"
+        : perm === "default"
           ? t("Allow notifications when your device asks, or tap Send a test notification.")
-        : native
-          ? t("Checked about every 15 minutes, even when the app is closed.")
-          : t("Checked every 2 minutes while Storm Central is open (the Windows app keeps checking from the tray).");
+          : null;
+  const unwatched = watched.length === 0;
+  const nothing = unwatched && !hasRules ? t("No place is being watched: turn on Watch my selected location, or save a place.") : null;
+  const status = !settings.enabled
+    ? t("Nothing is checked while Notify me is off.")
+    : refused || nothing
+      ? null
+      : native
+        ? t("Checked about every 15 minutes, even when the app is closed.")
+        : t(
+            "While Storm Central is open, warnings are checked every 2 minutes, custom alerts every 30 and the rest every 5 (the Windows app keeps checking from the tray).",
+          );
 
   return (
     <Section title={t("Notifications")} subtitle={t("NWS warnings for your places, and your custom alerts")}>
       <div className="divide-y divide-line">
-        <Toggle label={t("Notify me")} checked={settings.enabled} onChange={setEnabled} />
-        <Toggle label={t("Watch my selected location")} checked={settings.watchCurrent} onChange={(watchCurrent) => setSettings({ watchCurrent })} />
+        <Toggle label={t("Notify me")} checked={settings.enabled} onChange={setEnabled} waiting={refused ?? nothing} />
+        <div>
+          <Toggle label={t("Watch my selected location")} checked={settings.watchCurrent} onChange={(watchCurrent) => setSettings({ watchCurrent })} />
+          {unwatched && (
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5">
+              <p className="note">{t("No place is being watched now.")}</p>
+              <Button size="sm" onClick={() => addPlace(useAppStore.getState().location)}>
+                <Plus className="size-4" aria-hidden />
+                {t("Save {name}", { name: here.name })}
+              </Button>
+            </div>
+          )}
+        </div>
       </div>
       <div className="mt-3">
         <p className="note mb-1.5">{t("Which alerts: warnings only, or warnings plus watches and advisories")}</p>
@@ -172,7 +217,7 @@ function NotificationsPanel() {
         />
       </div>
       <div className="mt-4">
-        <p className="note mb-1">{t("Notify me about")}</p>
+        <p className="note mb-1">{settings.enabled ? t("Notify me about") : t("Notify me about (used once Notify me is on)")}</p>
         <div className="divide-y divide-line">
           {ALERT_CATEGORIES.map((c) => (
             <Toggle
@@ -185,7 +230,7 @@ function NotificationsPanel() {
           <Toggle label={t("My custom alerts")} checked={settings.custom !== false} onChange={(custom) => setSettings({ custom })} />
         </div>
       </div>
-      <p className="mt-3 note">{status}</p>
+      {status && <p className="mt-3 note">{status}</p>}
       <Button size="sm" className="mt-3" onClick={() => void test()} disabled={perm === "unsupported" || perm === "denied"}>
         <Bell className="size-4" aria-hidden />
         {tested === "sent" ? t("Sent") : t("Send a test notification")}
@@ -204,41 +249,95 @@ function distanceOptions(imperial: boolean, km: readonly number[]) {
 const SELECT =
   "h-9 rounded-[var(--radius-control)] border border-line bg-surface-2 px-2 text-sm text-ink outline-none focus:border-accent disabled:opacity-40 pointer-coarse:h-11";
 
-function OptionRow({ label, hint, children }: { label: string; hint: string; children: React.ReactNode }) {
+/** The switches another one can turn on with it (store/alerts-store `alertNeeds`). */
+const NEEDED = [
+  { isOn: (s: AlertSettings) => s.enabled, label: "Notify me" },
+  { isOn: (s: AlertSettings) => s.watchCurrent, label: "Watch my selected location" },
+  { isOn: (s: AlertSettings) => s.custom !== false, label: "My custom alerts" },
+];
+type Needed = (typeof NEEDED)[number];
+const switchedOnBy = (was: AlertSettings, now: AlertSettings) => NEEDED.filter((x) => x.isOn(now) && !x.isOn(was));
+/** "Also turned on: Notify me", as long as it's still on. */
+function alsoOn(by: Needed[], now: AlertSettings, t: Translator): string | null {
+  const names = by.filter((x) => x.isOn(now)).map((x) => t(x.label));
+  return names.length ? t("Also turned on: {what}", { what: names.join(", ") }) : null;
+}
+
+/** Why a notification that's switched on isn't being sent now, or null. */
+function useHold({ perm }: Notifications): string | null {
+  const settings = useAlertsStore((s) => s.settings);
+  const t = useT();
+  if (!settings.enabled) return t("Waiting for Notify me");
+  if (perm === "denied" || perm === "unsupported") return t("Notifications are blocked");
+  if (perm === "default") return t("Waiting for you to allow notifications");
+  return null;
+}
+
+/** One more notification: its choices and its switch, with what it waits for (and what it switched on with it, `also`) under its text. */
+function OptionRow({ label, hint, on, onChange, waiting, blocked, also, children }: { label: string; hint: React.ReactNode; on: boolean; onChange: (on: boolean) => void; waiting?: string | null; /** Can't be used here; the hint says why. */ blocked?: boolean; also?: string | null; children?: React.ReactNode }) {
+  const id = useId();
+  const notes = on ? [also, waiting].filter(Boolean) : [];
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2.5">
       <div className="min-w-0 flex-1 basis-48">
         <p className="text-sm text-ink">{label}</p>
         <p className="note">{hint}</p>
+        <div id={id} role="status" className="note text-ink">
+          {notes.map((n) => (
+            <p key={n}>{n}</p>
+          ))}
+        </div>
       </div>
-      <div className="flex shrink-0 items-center gap-2">{children}</div>
+      <div className="ml-auto flex shrink-0 items-center gap-2">
+        {children}
+        <Toggle hideLabel label={label} checked={on} onChange={onChange} waiting={waiting} blocked={blocked} noteId={id} />
+      </div>
     </div>
   );
 }
 
-/** Morning briefing, lightning nearby and nearby spotter reports. */
-function MoreAlertsPanel() {
+/** Rain, storms, the morning briefing, lightning, and what happens on the spotter network. */
+function MoreAlertsPanel({ notifications }: { notifications: Notifications }) {
   const settings = useAlertsStore((s) => s.settings);
-  const setSettings = useAlertsStore((s) => s.setSettings);
+  const change = useAlertsStore((s) => s.setSettings);
+  const { here, watched, home } = useWatching();
+  const hold = useHold(notifications);
   const imperial = useAppStore((s) => s.units.distance) === "mi";
+  const [also, setAlso] = useState<{ id: string; on: Needed[] } | null>(null);
   const briefing = settings.briefing ?? DEFAULT_BRIEFING;
   const lightning = settings.lightning ?? DEFAULT_LIGHTNING;
   const spotter = settings.spotter ?? DEFAULT_SPOTTER;
   const rain = settings.rain ?? DEFAULT_RAIN;
   const storms = settings.storms ?? { enabled: false };
   const activity = settings.activity ?? { enabled: false };
-  const { data: session } = useSession();
-  const off = !settings.enabled;
+  const signedOut = useSession().data === null;
   const t = useT();
+
+  /** For a row: its switch, and what that waits for. `patch` is the setting with the switch on or off. */
+  const row = (id: string, on: boolean, patch: (on: boolean) => Partial<AlertSettings>, needsPlace = true) => ({
+    on,
+    onChange: (next: boolean) => {
+      change(patch(next));
+      setAlso(next ? { id, on: switchedOnBy(settings, useAlertsStore.getState().settings) } : null);
+      if (next && notifications.perm !== "granted") void notifications.request();
+    },
+    waiting: hold ?? (needsPlace && !watched.length ? t("Waiting for a place to watch") : null),
+    also: also?.id === id ? alsoOn(also.on, settings, t) : null,
+  });
+  const place = home?.name ?? here.name;
   return (
-    <Section title={t("More notifications")} subtitle={off ? t("Turn on Notify me above to use these") : t("For your watched places")}>
+    <Section title={t("More notifications")} subtitle={t("For your watched places")}>
       <div className="divide-y divide-line">
-        <OptionRow label={t("Rain starting soon")} hint={t("When rain or snow is about to start where you are, once per spell (15-minute forecast)")}>
+        <OptionRow
+          label={t("Rain starting soon")}
+          hint={t("When rain or snow is about to start at {place}, once per spell (15-minute forecast)", { place })}
+          {...row("rain", rain.enabled, (enabled) => ({ rain: { ...rain, enabled } }))}
+        >
           <select
             aria-label={t("How far ahead")}
             value={String(rain.leadMin)}
-            disabled={off || !rain.enabled}
-            onChange={(e) => setSettings({ rain: { ...rain, leadMin: Number(e.target.value) } })}
+            disabled={!rain.enabled}
+            onChange={(e) => change({ rain: { ...rain, leadMin: Number(e.target.value) } })}
             className={SELECT}
           >
             {RAIN_LEAD_CHOICES.map((m) => (
@@ -247,31 +346,36 @@ function MoreAlertsPanel() {
               </option>
             ))}
           </select>
-          <Toggle hideLabel label={t("Rain starting soon")} checked={rain.enabled} onChange={(enabled) => setSettings({ rain: { ...rain, enabled } })} />
         </OptionRow>
         <OptionRow
           label={t("Storms heading your way")}
           hint={t("A strong storm on radar (hail, rotation or heavy core) due to reach a watched place within the hour, with its arrival time")}
+          {...row("storms", storms.enabled, (enabled) => ({ storms: { enabled } }))}
+        />
+        <OptionRow
+          label={t("Morning briefing")}
+          hint={t("Today's high and low, rain chance and anything notable at {place}, once a day", { place })}
+          {...row("briefing", briefing.enabled, (enabled) => ({ briefing: { ...briefing, enabled } }))}
         >
-          <Toggle hideLabel label={t("Storms heading your way")} checked={storms.enabled} onChange={(enabled) => setSettings({ storms: { enabled } })} />
-        </OptionRow>
-        <OptionRow label={t("Morning briefing")} hint={t("Today's high and low, rain chance and anything notable, once a day")}>
           <input
             type="time"
             aria-label={t("Briefing time")}
             value={briefing.time}
-            disabled={off || !briefing.enabled}
-            onChange={(e) => e.target.value && setSettings({ briefing: { ...briefing, time: e.target.value } })}
+            disabled={!briefing.enabled}
+            onChange={(e) => e.target.value && change({ briefing: { ...briefing, time: e.target.value } })}
             className={SELECT}
           />
-          <Toggle hideLabel label={t("Morning briefing")} checked={briefing.enabled} onChange={(enabled) => setSettings({ briefing: { ...briefing, enabled } })} />
         </OptionRow>
-        <OptionRow label={t("Lightning nearby")} hint={t("Strikes in the last 15 minutes (NOAA), at most every 45 minutes per place")}>
+        <OptionRow
+          label={t("Lightning nearby")}
+          hint={t("Strikes in the last 15 minutes (NOAA), at most every 45 minutes per place")}
+          {...row("lightning", lightning.enabled, (enabled) => ({ lightning: { ...lightning, enabled } }))}
+        >
           <select
             aria-label={t("Lightning distance")}
             value={String(lightning.radiusKm)}
-            disabled={off || !lightning.enabled}
-            onChange={(e) => setSettings({ lightning: { ...lightning, radiusKm: Number(e.target.value) } })}
+            disabled={!lightning.enabled}
+            onChange={(e) => change({ lightning: { ...lightning, radiusKm: Number(e.target.value) } })}
             className={SELECT}
           >
             {distanceOptions(imperial, [8, 16, 32, 48]).map((o) => (
@@ -280,15 +384,18 @@ function MoreAlertsPanel() {
               </option>
             ))}
           </select>
-          <Toggle hideLabel label={t("Lightning nearby")} checked={lightning.enabled} onChange={(enabled) => setSettings({ lightning: { ...lightning, enabled } })} />
         </OptionRow>
         {COMMUNITY_ENABLED && (
-          <OptionRow label={t("Nearby spotter reports")} hint={t("Tornado, hail, wind damage, flooding or other serious reports from the last hour")}>
+          <OptionRow
+            label={t("Nearby spotter reports")}
+            hint={t("Tornado, hail, wind damage, flooding or other serious reports from the last hour")}
+            {...row("spotter", spotter.enabled, (enabled) => ({ spotter: { ...spotter, enabled } }))}
+          >
             <select
               aria-label={t("Spotter report distance")}
               value={String(spotter.radiusKm)}
-              disabled={off || !spotter.enabled}
-              onChange={(e) => setSettings({ spotter: { ...spotter, radiusKm: Number(e.target.value) } })}
+              disabled={!spotter.enabled}
+              onChange={(e) => change({ spotter: { ...spotter, radiusKm: Number(e.target.value) } })}
               className={SELECT}
             >
               {distanceOptions(imperial, [16, 40, 80, 160]).map((o) => (
@@ -297,16 +404,15 @@ function MoreAlertsPanel() {
                 </option>
               ))}
             </select>
-            <Toggle hideLabel label={t("Nearby spotter reports")} checked={spotter.enabled} onChange={(enabled) => setSettings({ spotter: { ...spotter, enabled } })} />
           </OptionRow>
         )}
         {COMMUNITY_ENABLED && (
           <OptionRow
             label={t("Activity on your reports")}
-            hint={session ? t("When someone confirms or comments on a report you posted") : t("Sign in to the spotter network to use this")}
-          >
-            <Toggle hideLabel label={t("Activity on your reports")} checked={activity.enabled} onChange={(enabled) => setSettings({ activity: { enabled } })} />
-          </OptionRow>
+            hint={signedOut ? <SignInNote next="/alerts">{t("For your own reports on the spotter network.")}</SignInNote> : t("When someone confirms or comments on a report you posted")}
+            {...row("activity", activity.enabled, (enabled) => ({ activity: { enabled } }), false)}
+            blocked={signedOut}
+          />
         )}
       </div>
     </Section>
@@ -407,7 +513,18 @@ function PlacesPanel() {
   );
 }
 
-function RulesPanel() {
+/** Why an alert could never, or would always, go off ("Chance of rain: never above 150%"), or null. */
+function reachText(metric: RuleMetric, op: RuleOp, value: number, units: UnitPrefs, t: Translator): string | null {
+  const reach = ruleReach(metric, op, value);
+  if (!reach) return null;
+  const def = metricDef(metric);
+  const vars = { metric: t(def.label), value: formatThreshold(def.kind, value, units) };
+  if (reach === "never") return op === "above" ? t("{metric}: never above {value}", vars) : t("{metric}: never below {value}", vars);
+  return op === "above" ? t("{metric}: always above {value}", vars) : t("{metric}: always below {value}", vars);
+}
+
+function RulesPanel({ notifications }: { notifications: Notifications }) {
+  const settings = useAlertsStore((s) => s.settings);
   const rules = useAlertsStore((s) => s.rules);
   const places = useAlertsStore((s) => s.places);
   const addRule = useAlertsStore((s) => s.addRule);
@@ -420,7 +537,11 @@ function RulesPanel() {
   const [metric, setMetric] = useState<RuleMetric>("bite");
   const def = metricDef(metric);
   const [op, setOp] = useState<RuleOp>(def.defaultOp);
-  const [value, setValue] = useState(() => String(Math.round(toDisplay(def.kind, def.defaultValue, units))));
+  const suggested = (d: MetricDef) => ({ text: String(Math.round(toDisplay(d.kind, d.defaultValue, units))), units });
+  // The number keeps the units it was typed in: switching units with the form open converts it.
+  const [typed, setTyped] = useState(() => suggested(def));
+  const value = retype(def.kind, typed.text, typed.units, units);
+  const [also, setAlso] = useState<Needed[]>([]);
   const [placeId, setPlaceId] = useState<string>(CURRENT_PLACE_ID);
   const [hours, setHours] = useState<number>(24);
 
@@ -428,18 +549,38 @@ function RulesPanel() {
     const d = metricDef(m);
     setMetric(m);
     setOp(d.defaultOp);
-    setValue(String(Math.round(toDisplay(d.kind, d.defaultValue, units))));
+    setTyped(suggested(d));
   };
   const placeName = (id: string) =>
     id === CURRENT_PLACE_ID ? t("Selected location ({name})", { name: location.name }) : (places.find((p) => p.id === id)?.name ?? t("Removed place"));
   const n = Number(value);
-  const valid = value.trim() !== "" && Number.isFinite(n);
+  const isNumber = value.trim() !== "" && Number.isFinite(n);
+  // To a decimal, as the list shows it.
+  const threshold = fromDisplay(def.kind, Math.round(n * 10) / 10, units);
+  const problem = isNumber ? reachText(metric, op, threshold, units, t) : null;
+  const valid = isNumber && !problem;
   const unit = unitLabel(def.kind, units);
+  const paused = !settings.enabled
+    ? t("Paused: Notify me is off")
+    : settings.custom === false
+      ? t("Paused: My custom alerts is off")
+      : notifications.perm === "denied" || notifications.perm === "unsupported"
+        ? t("Paused: notifications are blocked")
+        : notifications.perm === "default"
+          ? t("Paused: notifications aren't allowed yet")
+          : null;
+  const alsoText = alsoOn(also, settings, t);
+  /** After adding or ticking one on: what that switched on with it, and the permission it needs. */
+  const switchedOn = (change: () => void) => {
+    change();
+    setAlso(switchedOnBy(settings, useAlertsStore.getState().settings));
+    if (notifications.perm !== "granted") void notifications.request();
+  };
 
   return (
     <Section title={t("Custom alerts")} subtitle={t("Get notified when a forecast crosses your threshold, once a day per alert")}>
       {rules.length === 0 ? (
-        <p className="text-sm text-ink-2">{t("For example: wind at flight altitude below 15 mph, or bite index above 70.")}</p>
+        <p className="text-sm text-ink-2">{t("For example: wind at flight altitude below {speed}, or bite index above 70.", { speed: formatters(units).wind(15 * MPH_TO_MS) })}</p>
       ) : (
         <ul className="-mx-1 divide-y divide-line">
           {rules.map((r) => (
@@ -449,9 +590,10 @@ function RulesPanel() {
                 <p className="truncate note">
                   {t("{place}, next {n} h", { place: placeName(r.placeId), n: r.hours })}
                 </p>
+                {r.enabled && (paused || ruleReach(r.metric, r.op, r.value)) && <p className="note text-ink">{paused ?? reachText(r.metric, r.op, r.value, units, t)}</p>}
               </div>
               <label className="flex shrink-0 items-center gap-1.5 note">
-                <input type="checkbox" checked={r.enabled} onChange={(e) => updateRule(r.id, { enabled: e.target.checked })} className="size-4 accent-[var(--color-accent)]" />
+                <input type="checkbox" checked={r.enabled} onChange={(e) => (e.target.checked ? switchedOn(() => updateRule(r.id, { enabled: true })) : updateRule(r.id, { enabled: false }))} className="size-4 accent-[var(--color-accent)]" />
                 {t("On")}
               </label>
               <IconButton label={t("Delete alert")} size="sm" onClick={() => removeRule(r.id)}>
@@ -462,13 +604,19 @@ function RulesPanel() {
         </ul>
       )}
 
+      {alsoText && (
+        <p role="status" className="note mt-2 text-ink">
+          {alsoText}
+        </p>
+      )}
+
       {rules.length < MAX_RULES && (
         <form
           className="mt-4 grid grid-cols-2 gap-3 border-t border-line pt-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]"
           onSubmit={(e) => {
             e.preventDefault();
             if (!valid) return;
-            addRule({ metric, op, value: fromDisplay(def.kind, n, units), placeId, hours, enabled: true });
+            switchedOn(() => addRule({ metric, op, value: threshold, placeId, hours, enabled: true }));
           }}
         >
           <label className="col-span-2 sm:col-span-1">
@@ -494,7 +642,7 @@ function RulesPanel() {
           </label>
           <label>
             <span className="note mb-1.5 block">{unit ? t("Value ({unit})", { unit }) : t("Value")}</span>
-            <input type="number" inputMode="decimal" step="any" value={value} onChange={(e) => setValue(e.target.value)} className={INPUT} aria-invalid={!valid} />
+            <input type="number" inputMode="decimal" step="any" value={value} onChange={(e) => setTyped({ text: e.target.value, units })} className={INPUT} aria-invalid={!valid} aria-describedby={problem ? "rule-problem" : undefined} />
           </label>
           <label className="col-span-2 sm:col-span-1">
             <span className="note mb-1.5 block">{t("At")}</span>
@@ -523,24 +671,33 @@ function RulesPanel() {
               {t("Add alert")}
             </Button>
           </div>
+          {problem && (
+            <p id="rule-problem" role="status" className="note col-span-full text-ink">
+              {problem}
+            </p>
+          )}
         </form>
       )}
     </Section>
   );
 }
 
-/** /alerts: notification settings, saved places and custom alerts. All stored on this device. */
+/** /alerts: notification settings, saved places and custom alerts. Stored on this device, and on the account when it syncs. */
 export function AlertsSettings() {
   const hydrated = useAlertsStore((s) => s.hydrated);
+  const notifications = usePermission();
+  const synced = useSyncOn();
   const t = useT();
   if (!hydrated) return <Skeleton className="h-64 w-full" />;
   return (
     <Sections>
-      <NotificationsPanel />
-      <MoreAlertsPanel />
+      <NotificationsPanel notifications={notifications} />
+      <MoreAlertsPanel notifications={notifications} />
       <PlacesPanel />
-      <RulesPanel />
-      <p className="page-section note pt-4">{t("Places and alerts are stored on this device only. Notifications can be late or missed; always follow official warnings.")}</p>
+      <RulesPanel notifications={notifications} />
+      <p className="page-section note pt-4">{synced
+          ? t("Places and alerts are synced with your account. Notifications can be late or missed; always follow official warnings.")
+          : t("Places and alerts are stored on this device only. Notifications can be late or missed; always follow official warnings.")}</p>
     </Sections>
   );
 }

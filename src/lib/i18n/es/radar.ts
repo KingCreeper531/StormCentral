@@ -140,7 +140,7 @@ export const RADAR: Record<string, string> = {
   "level {n} of 5": "nivel {n} de 5",
   "below level 1": "por debajo del nivel 1",
   "No risk areas today": "Sin áreas de riesgo hoy",
-  "Chance within 25 miles of a point": "Probabilidad a menos de 25 millas de un punto",
+  "Chance within {distance} of a point": "Probabilidad a menos de {distance} de un punto",
 
   // ─── alert-list.tsx, warning-squares.tsx ───────────────────────────────────
   "No active warnings within {distance}": "No hay avisos activos a menos de {distance}",
@@ -169,6 +169,7 @@ export const RADAR: Record<string, string> = {
   "Max hail": "Granizo máximo",
   "Max wind": "Viento máximo",
   "Storm motion": "Movimiento de la tormenta",
+  "{deg}° at {speed}": "{deg}° a {speed}",
   "{deg}° at {speed} kt": "{deg}° a {speed} kt",
   "Safety instructions": "Instrucciones de seguridad",
   "Full text and safety instructions": "Texto completo e instrucciones de seguridad",
@@ -327,7 +328,7 @@ export const RADAR: Record<string, string> = {
   "On the map": "En el mapa",
   "Show on map": "Ver en el mapa",
   "Streams belong to the chasers. Chasers who share their position in Storm Central (Settings → Account) show on the map with LIVE when they stream. Never drive toward a storm to meet anyone.":
-    "Las transmisiones son de los cazadores. Los que comparten su posición en Storm Central (Ajustes → Cuenta) aparecen en el mapa con EN VIVO cuando transmiten. Nunca manejes hacia una tormenta para encontrarte con alguien.",
+    "Las transmisiones son de los cazadores. Los que comparten su posición en Storm Central (Configuración → Cuenta) aparecen en el mapa con EN VIVO cuando transmiten. Nunca manejes hacia una tormenta para encontrarte con alguien.",
   "Spotters sharing their live position, seen by signed-in members. Share yours in Settings → Account.":
     "Observadores que comparten su ubicación en vivo, visibles para miembros con sesión iniciada. Comparte la tuya en Configuración → Cuenta.",
 
@@ -564,8 +565,20 @@ export const RADAR: Record<string, string> = {
   "Key and credits": "Clave y créditos",
   "{source}, updated now": "{source}, actualizado ahora",
   "{source}, updated {n} min ago": "{source}, actualizado hace {n} min",
-  "Velocity, correlation and differential show the nearest radar alone: {site}, {place}.":
-    "Velocidad, correlación y diferencial muestran solo el radar más cercano: {site}, {place}.",
+  "Velocity shows one radar alone: {site}, {place}.": "Velocidad muestra un solo radar: {site}, {place}.",
+  "Correlation (debris) and differential (drop shape) are in Professional mode. Turn it on in Settings, General.":
+    "Correlación (escombros) y diferencial (forma de las gotas) están en el modo profesional. Actívalo en Configuración, General.",
+  "Professional mode has this product. Turn it on in Settings, General.": "El modo profesional tiene este producto. Actívalo en Configuración, General.",
+  "Professional mode has the radars' other products and their higher tilts. Turn it on in Settings, General.":
+    "El modo profesional tiene los demás productos de los radares y sus ángulos más altos. Actívalo en Configuración, General.",
+  "In Pro mode": "En modo Pro",
+  "Not from {site}": "No de {site}",
+  "Not in the archive": "No está en el archivo",
+  "Not in the archive.": "No está en el archivo.",
+  "The archive has storm-based warnings. The rest shows again back at live.": "El archivo tiene los avisos por tormenta. Lo demás se vuelve a mostrar en vivo.",
+  "Seen by signed-in members.": "Lo ven los miembros con sesión iniciada.",
+  "Sign in to see storm chasers.": "Inicia sesión para ver a los cazadores de tormentas.",
+  "Waiting for NWS warnings: the paths are drawn with them.": "En espera de los avisos del NWS: las trayectorias se dibujan con ellos.",
   "Solid outline: an official warning": "Contorno sólido: un aviso oficial",
   "Dashed: our estimate. Follow official warnings": "Discontinua: estimación nuestra. Sigue los avisos oficiales",
   "Square: a National Weather Service report": "Cuadrado: un reporte del Servicio Nacional de Meteorología",
@@ -606,7 +619,16 @@ export const RADAR: Record<string, string> = {
   Measure: "Medir",
   Draw: "Dibujar",
   "Map tools": "Herramientas del mapa",
+  "Tilt map": "Inclinar",
+  "Flat map": "Aplanar",
+  "Tilt the map": "Inclinar el mapa",
+  "Flat again, north up": "Plano otra vez, con el norte arriba",
   Zoom: "Zoom",
   "No US warnings within {distance}": "No hay avisos de EE. UU. a menos de {distance}",
   "This couldn't be loaded. Check your connection.": "No se pudo cargar. Revisa tu conexión.",
+  "Shows with {part}, which is off below.": "Se muestra con {part}, que está desactivado abajo.",
+  "Shows on wider screens.": "Se muestra en pantallas más anchas.",
+  "The lower third is off, so scenes change the map without a name.":
+    "El tercio inferior está desactivado, así que las escenas cambian el mapa sin mostrar un nombre.",
+  "A scene's name takes its place while the scene is on.": "El nombre de una escena ocupa su lugar mientras la escena está al aire.",
 };

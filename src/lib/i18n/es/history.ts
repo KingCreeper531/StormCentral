@@ -52,11 +52,11 @@ export const HISTORY: Record<string, string> = {
   "The warnings couldn't be read right now.": "Los avisos no se pudieron leer por ahora.",
   "No warning covered this place that day.": "Ningún aviso cubrió este lugar ese día.",
   "NWS {office}": "NWS {office}",
-  "wind gusts to {mph} mph": "ráfagas de hasta {mph} mph",
+  "wind gusts to {speed}": "ráfagas de hasta {speed}",
   "tornado: {tag}": "tornado: {tag}",
   "The warning's text and map": "El texto y el mapa del aviso",
-  "Radar hail sizes are estimates from the NEXRAD hail detection algorithm for storm cells whose center passed within {near}. They can be off by an inch or more, and hail falls in narrow swaths, so a spot a mile away can see something different. Storm reports are what spotters, officials and the public told the National Weather Service; most hail is never reported.":
-    "Los tamaños de granizo del radar son estimaciones del algoritmo de detección de granizo de NEXRAD para celdas de tormenta cuyo centro pasó a menos de {near}. Pueden fallar por una pulgada o más, y el granizo cae en franjas estrechas, así que un lugar a una milla puede ver algo distinto. Los reportes de tormenta son lo que observadores, autoridades y el público le dijeron al Servicio Nacional de Meteorología; la mayoría del granizo nunca se reporta.",
+  "Radar hail sizes are estimates from the NEXRAD hail detection algorithm for storm cells whose center passed within {near}. They can be off by {size} or more, and hail falls in narrow swaths, so a spot {distance} away can see something different. Storm reports are what spotters, officials and the public told the National Weather Service; most hail is never reported.":
+    "Los tamaños de granizo del radar son estimaciones del algoritmo de detección de granizo de NEXRAD para celdas de tormenta cuyo centro pasó a menos de {near}. Pueden fallar por {size} o más, y el granizo cae en franjas estrechas, así que un lugar a {distance} puede ver algo distinto. Los reportes de tormenta son lo que observadores, autoridades y el público le dijeron al Servicio Nacional de Meteorología; la mayoría del granizo nunca se reporta.",
   "This report is not an official record. The official one is NOAA's Storm Events Database, published a few months after each storm. For an insurance claim, ask what your insurer accepts.":
     "Este informe no es un registro oficial. El oficial es la base de datos Storm Events de NOAA, publicada unos meses después de cada tormenta. Para un reclamo al seguro, pregunta qué acepta tu aseguradora.",
   "Sources: NWS storm reports, warnings and NEXRAD storm attributes via the Iowa Environmental Mesonet. Radars read: {radars}.":
@@ -64,7 +64,10 @@ export const HISTORY: Record<string, string> = {
   "none in range": "ninguno en rango",
   "Made with Storm Central on {date}.": "Hecho con Storm Central el {date}.",
   "Hail {size}": "Granizo de {size}",
-  "Wind gust {mph} mph": "Ráfaga de {mph} mph",
+  "Wind gust {speed}": "Ráfaga de {speed}",
+  "an inch": "una pulgada",
+  "a mile": "una milla",
+  "a kilometer": "un kilómetro",
   "Wind gust": "Ráfaga de viento",
   "severe (1 in)": "severo (1 in)",
   "Top of scale: {size}": "Tope de la escala: {size}",

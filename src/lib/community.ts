@@ -138,6 +138,15 @@ export interface BlockedUserDto {
   blockedAt: number;
 }
 
+/** A suspended account, for the moderators to see and lift. */
+export interface SuspendedDto {
+  username: string;
+  displayName: string;
+  avatarHue: number;
+  avatarUrl: string | null;
+  suspendedUntil: number;
+}
+
 /** One item in the moderation queue: what people flagged or the auto mod sent there, with every open reason. */
 export interface QueueItemDto {
   type: FlagTarget;
@@ -167,6 +176,11 @@ export interface QueueDto {
   items: QueueItemDto[];
   /** Waiting besides those shown (and besides `more`). */
   waiting: number;
+}
+
+/** GET /api/moderation: what's waiting for review, and who is suspended now. */
+export interface ModerationDto extends QueueDto {
+  suspended: SuspendedDto[];
 }
 
 /** Placeholder names that say nothing about where a report is ("My location"). */

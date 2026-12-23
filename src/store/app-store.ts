@@ -1,7 +1,7 @@
 "use client";
 
 import { create } from "zustand";
-import { createJSONStorage, persist } from "zustand/middleware";
+import { persist } from "zustand/middleware";
 import type { OutlookKind } from "@/lib/api/types";
 import type { LatLon } from "@/lib/geo";
 import { ALERT_CATEGORIES, type AlertCategory } from "@/lib/alerts";
@@ -13,11 +13,15 @@ import { defaultDailyLayout, normalizeDailyLayout, type DailyItem } from "@/lib/
 import { isValidClock, isValidZone, setTimePrefs, type ClockPref, type ZonePref } from "@/lib/clock";
 import { deviceLangs, isLangPref, resolveLang, type LangPref } from "@/lib/i18n/lang";
 import { loadWords } from "@/lib/i18n/words";
+import { changeWithNeeds } from "@/lib/needs";
+import { RADAR_NEEDS } from "@/lib/radar/needs";
 import { DEFAULT_RING_STEP, isRingStep, type RingStep } from "@/lib/range-rings";
+import { cleanGaugePicks, pickGauge, type GaugePick } from "@/lib/river-gauges";
 import type { ThemePref } from "@/lib/theme";
 import { defaultUnitsForLocale, UNIT_PRESETS, type UnitPrefs } from "@/lib/weather/units";
 import { isModeId, type ModeId } from "@/modes/registry";
 import { isModelFieldSetting, type ModelFieldSetting } from "@/lib/model-fields/scales";
+import { followOtherTabs, sharedSettings } from "./shared-storage";
 
 export interface AppLocation extends LatLon {
   name: string;
@@ -170,6 +174,12 @@ export interface AppState {
   archiveAt: number | null;
   setArchiveAt: (t: number | null) => void;
   setPaletteOpen: (open: boolean) => void;
+  /** River gauges picked on the Angler page, each for its place (lib/river-gauges). */
+  riverGauges: GaugePick[];
+  /** Picks a gauge for the place that's selected now. */
+  setRiverGauge: (id: string) => void;
+  /** The Pro workspace was asked for (a link) while Professional mode is off, so the radar opened. Not saved. */
+  proAsked: boolean;
 }
 
 /** The modes that can look back at the radar archive. */
@@ -289,6 +299,9 @@ export const useAppStore = create<AppState>()(
       professional: false,
       composerOpen: false,
       paletteOpen: false,
+      proAsked: false,
+      riverGauges: [],
+      setRiverGauge: (id) => set((s) => ({ riverGauges: pickGauge(s.riverGauges, s.location, id) })),
       archiveAt: null,
       setArchiveAt: (archiveAt) => set({ archiveAt }),
       setMode: (to) => {
@@ -297,23 +310,18 @@ export const useAppStore = create<AppState>()(
         const mode = to === "professional" && !get().professional ? "severe" : to;
         // The radar archive belongs to the radar screens: elsewhere its old warnings would show over live radar.
         if (cur !== mode) set({ mode, previousMode: cur, ...(MODES_WITH_ARCHIVE.has(mode) ? {} : { archiveAt: null }) });
+        if (get().proAsked !== (to !== mode)) set({ proAsked: to !== mode });
       },
       setLocation: (location) => set({ location }),
       setUnits: (u) =>
         set((s) => ({ units: typeof u === "string" ? { ...UNIT_PRESETS[u] } : { ...s.units, ...u } })),
       setTheme: (theme) => set({ theme }),
-      setRadar: (r) => set((s) => ({ radar: { ...s.radar, ...r } })),
+      setRadar: (r) => set((s) => ({ radar: changeWithNeeds(s.radar, r, RADAR_NEEDS).settings })),
       setDrone: (d) => set((s) => ({ drone: { ...s.drone, ...d } })),
       setAirLayer: (airLayer) => set({ airLayer }),
       setRadiusKm: (radiusKm) => set({ radiusKm: Math.min(MAX_RADIUS_KM, Math.max(10, radiusKm)) }),
-      setClock: (clock) => {
-        setTimePrefs({ clock });
-        set({ clock });
-      },
-      setTimeZoneMode: (timeZoneMode) => {
-        setTimePrefs({ zone: timeZoneMode });
-        set({ timeZoneMode });
-      },
+      setClock: (clock) => set({ clock }),
+      setTimeZoneMode: (timeZoneMode) => set({ timeZoneMode }),
       setFollowLocation: (followLocation) => set({ followLocation }),
       setWidgetBackground: (widgetBackground) => set({ widgetBackground }),
       setForecastSource: (forecastSource) => set({ forecastSource }),
@@ -325,13 +333,12 @@ export const useAppStore = create<AppState>()(
       setComposerOpen: (composerOpen) => set({ composerOpen }),
       setPaletteOpen: (paletteOpen) => set({ paletteOpen }),
     }),
-    {
+    sharedSettings({
       name: APP_STORE_KEY,
       version: 1,
       // Rehydrated from a client effect so SSR markup and first client render match.
       skipHydration: true,
-      storage: createJSONStorage(() => localStorage),
-      partialize: (s) => ({ mode: s.mode, location: s.location, units: s.units, theme: s.theme, radar: s.radar, drone: s.drone, airLayer: s.airLayer, radiusKm: s.radiusKm, clock: s.clock, timeZoneMode: s.timeZoneMode, followLocation: s.followLocation, widgetBackground: s.widgetBackground, forecastSource: s.forecastSource, dailyLayout: s.dailyLayout, googleKey: s.googleKey, language: s.language, professional: s.professional }),
+      partialize: (s) => ({ mode: s.mode, riverGauges: s.riverGauges, location: s.location, units: s.units, theme: s.theme, radar: s.radar, drone: s.drone, airLayer: s.airLayer, radiusKm: s.radiusKm, clock: s.clock, timeZoneMode: s.timeZoneMode, followLocation: s.followLocation, widgetBackground: s.widgetBackground, forecastSource: s.forecastSource, dailyLayout: s.dailyLayout, googleKey: s.googleKey, language: s.language, professional: s.professional }),
       merge: (persisted, current) => {
         const p = (persisted ?? {}) as Partial<AppState>;
         return {
@@ -352,6 +359,7 @@ export const useAppStore = create<AppState>()(
           googleKey: typeof p.googleKey === "string" ? p.googleKey.slice(0, 200) : "",
           language: isLangPref(p.language) ? p.language : current.language,
           professional: p.professional === true,
+          riverGauges: cleanGaugePicks(p.riverGauges),
           // The Pro workspace only exists while Professional mode is on.
           ...(isModeId(p.mode) && p.mode === "professional" && p.professional !== true ? { mode: "severe" as const } : {}),
         };
@@ -378,6 +386,14 @@ export const useAppStore = create<AppState>()(
         if (words) void Promise.race([words, new Promise((r) => setTimeout(r, WORDS_WAIT_MS))]).then(ready);
         else ready();
       },
-    },
+    }),
   ),
 );
+
+// Ahead of anything on screen, however they change: picked here, in another tab, or synced from another device.
+useAppStore.subscribe((s, prev) => {
+  if (s.clock !== prev.clock || s.timeZoneMode !== prev.timeZoneMode) setTimePrefs({ clock: s.clock, zone: s.timeZoneMode });
+});
+// Units, times and language read alike in every tab, and one tab writes the notifications for all. The place, the mode
+// and what a map shows stay each tab's own.
+followOtherTabs(useAppStore, ["units", "clock", "timeZoneMode", "language"]);

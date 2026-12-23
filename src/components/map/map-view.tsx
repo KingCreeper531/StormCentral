@@ -162,6 +162,14 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
         bearing: view?.bearing ?? 0,
         interactive,
         attributionControl: false,
+        // The map's own words, in the app's language.
+        locale: {
+          "Map.Title": t("Map"),
+          "NavigationControl.ZoomIn": t("Zoom in"),
+          "NavigationControl.ZoomOut": t("Zoom out"),
+          "AttributionControl.ToggleAttribution": t("Map credits"),
+          "Popup.Close": t("Close"),
+        },
         dragRotate: false,
         touchPitch: false,
         // Flat unless 3D terrain is on (BasemapStyle unlocks tilting); starting tilted means

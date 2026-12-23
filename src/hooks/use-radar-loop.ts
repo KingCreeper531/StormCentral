@@ -2,13 +2,13 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { hrrrFrames } from "@/lib/radar/hrrr";
-import { frameBudget, framesFromScans, iemSiteId, mayNameScans, MOSAIC_SITE, mosaicOffsetFrames, type RadarFrame } from "@/lib/radar/frames";
+import { deviceFrameBudget, framesFromScans, iemSiteId, mayNameScans, MOSAIC_SITE, mosaicOffsetFrames, type RadarFrame } from "@/lib/radar/frames";
 import type { BufferStatus } from "@/lib/radar/layer-manager";
 import { crossfadeFor, frameDelayMs, nextPlayableIndex, stepIndex, type Speed } from "@/lib/radar/playback";
 import { useNowcast, type NowcastMap } from "./use-nowcast";
 import { useNoaaTimes, useRadarScans } from "./queries";
 import { useOnline } from "./use-online";
-import { noaaFrames, noaaLayerFor, noaaTilesUsable } from "@/lib/radar/noaa";
+import { NOAA_KEEPS_MIN, noaaFrames, noaaLayerFor, noaaTilesUsable } from "@/lib/radar/noaa";
 
 export type RadarSource = "noaa" | "iem";
 
@@ -81,10 +81,7 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
   const isMosaic = site === null;
   const iemSite = isMosaic ? MOSAIC_SITE : iemSiteId(site);
   const iemProduct = isMosaic ? "N0Q" : product;
-  const budget = useMemo(
-    () => frameBudget(typeof navigator !== "undefined" ? (navigator as Navigator & { deviceMemory?: number }).deviceMemory : undefined),
-    [],
-  );
+  const budget = useMemo(() => deviceFrameBudget(), []);
   const count = Math.min(frameCount, budget);
   const minutes = historyMinutes > 0 ? Math.min(240, historyMinutes + 10) : Math.min(240, count * (isMosaic ? 5 : 6) + 15);
 
@@ -104,11 +101,13 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
   const noaaTimes = useNoaaTimes(noaaLayer, minutes, noaaOk === true);
   const noaaList = noaaTimes.data?.times;
   const noaaFailed = noaaOk === false || onlyFailed(noaaTimes) || (noaaTimes.isSuccess && !noaaList?.length);
-  const useIem = !noaaLayer || noaaFailed;
+  // NOAA lists about two hours of scans: a longer loop comes from IEM, as long as that answers.
+  const longLoop = !!noaaLayer && historyMinutes > NOAA_KEEPS_MIN;
+  const scans = useRadarScans(!noaaLayer || noaaFailed || longLoop ? iemSite : null, iemProduct, minutes, archiveEnd);
+  const useIem = !noaaLayer || noaaFailed || (longLoop && !(onlyFailed(scans) || (scans.isSuccess && !scans.data?.scans.length)));
   const noaaPending = !useIem && !noaaList?.length;
   const spanMs = (historyMinutes > 0 ? historyMinutes : count * (isMosaic ? 5 : 6)) * 60_000;
 
-  const scans = useRadarScans(useIem ? iemSite : null, iemProduct, minutes, archiveEnd);
   const scanList = useIem ? scans.data?.scans : undefined;
   // The rolling offset layers only ever show the last hour.
   const usingFallback = !archived && isMosaic && useIem && (onlyFailed(scans) || (scans.isSuccess && !scanList?.length));

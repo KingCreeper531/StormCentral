@@ -62,6 +62,19 @@ export function frameAt(times: readonly number[], t: number): number {
   return best;
 }
 
+/**
+ * The lead pane's frames are the loop's timeline. The moment on screen is kept where the new list has it, else the
+ * loop goes to the newest. The same times again change nothing, so a pane whose frames follow the loop can't keep it
+ * busy by answering itself. `ready` is left alone: the lead pane's buffer status for these frames arrives separately
+ * (and may already have).
+ */
+export function setTimeline(sync: ProSync, times: number[]) {
+  const s = sync.getState();
+  if (times.length === s.timeline.length && times.every((t, i) => t === s.timeline[i])) return;
+  const keep = s.timeline.length ? times.indexOf(syncTime(s)) : -1;
+  sync.setState({ timeline: times, index: keep >= 0 ? keep : Math.max(0, times.length - 1) });
+}
+
 /** Same-moment check for two camera states (avoids echo loops and redundant jumps). */
 export function sameCamera(a: Pick<Camera, "lng" | "lat" | "zoom">, b: Pick<Camera, "lng" | "lat" | "zoom">): boolean {
   return Math.abs(a.lng - b.lng) < 1e-7 && Math.abs(a.lat - b.lat) < 1e-7 && Math.abs(a.zoom - b.zoom) < 1e-5;

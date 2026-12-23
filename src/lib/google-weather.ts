@@ -33,7 +33,15 @@ export function googleTypeToWmo(type: unknown): number {
 const GOOGLE = "https://weather.googleapis.com/v1";
 
 /** The key was rejected (invalid, API not enabled, billing, quota): fixable in Settings or Google Cloud. */
-export class GoogleKeyError extends Error {}
+export class GoogleKeyError extends Error {
+  constructor(
+    message: string,
+    /** Google's own words, not ours. */
+    readonly quoted = false,
+  ) {
+    super(message);
+  }
+}
 
 async function googleCall(path: string, params: Record<string, string>, key: string, signal?: AbortSignal): Promise<any> {
   // No URLSearchParams: this also runs in the Android background runner, which lacks it.
@@ -45,7 +53,7 @@ async function googleCall(path: string, params: Record<string, string>, key: str
   const body = await res.json().catch(() => null);
   const message: string = body?.error?.message ?? `Google Weather answered ${res.status}`;
   if (res.status === 400 || res.status === 401 || res.status === 403 || res.status === 429) {
-    throw new GoogleKeyError(
+    const ours =
       res.status === 429
         ? "Your Google key has used up its allowance for now."
         : /not valid|invalid/i.test(message)
@@ -56,8 +64,8 @@ async function googleCall(path: string, params: Record<string, string>, key: str
               ? "Google needs a billing account on this key's project (the free tier still applies)."
               : /referer|restricted|not authorized/i.test(message)
                 ? "This key's restrictions block Storm Central. Allow this website (or no website restriction) for the key."
-                : message,
-    );
+                : null;
+    throw ours ? new GoogleKeyError(ours) : new GoogleKeyError(message, true);
   }
   throw new Error(message);
 }

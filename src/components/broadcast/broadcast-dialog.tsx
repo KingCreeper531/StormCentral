@@ -5,9 +5,10 @@ import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { useDialogFocus } from "@/hooks/use-dialog-focus";
+import { useMediaQuery } from "@/hooks/use-media-query";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
-import { DEFAULT_ACCENT, logoFromFile, MAX_SCENES, TOUR_SECONDS, useBroadcastStore, type BroadcastParts } from "@/store/broadcast-store";
+import { DEFAULT_ACCENT, DEFAULT_TAGLINE, logoFromFile, MAX_SCENES, taglineText, TOUR_SECONDS, useBroadcastStore, type BroadcastParts } from "@/store/broadcast-store";
 import { Button, IconButton } from "../ui/button";
 import { Toggle } from "../ui/misc";
 import { Segmented } from "../ui/segmented";
@@ -19,10 +20,11 @@ const FIELD =
   "h-9 w-full min-w-0 rounded-[var(--radius-control)] border border-line bg-surface-2 px-2.5 text-[13px] text-ink outline-none focus:border-line-strong";
 const LABEL = "mb-1.5 block text-[12px] font-medium text-ink-2";
 
-const PARTS: { key: keyof BroadcastParts; label: string }[] = [
+/** `wide`: a phone's screen has no room for it. */
+const PARTS: { key: keyof BroadcastParts; label: string; wide?: true }[] = [
   { key: "bug", label: "Station name and logo" },
-  { key: "clock", label: "Clock" },
-  { key: "counts", label: "Active warnings count" },
+  { key: "clock", label: "Clock", wide: true },
+  { key: "counts", label: "Active warnings count", wide: true },
   { key: "lower", label: "Lower third (the warning you pick, or the scene)" },
   { key: "ticker", label: "Warnings ticker" },
 ];
@@ -64,6 +66,8 @@ export function BroadcastDialog(props: BroadcastDialogProps) {
 function Panel({ onClose, currentView }: BroadcastDialogProps) {
   const t = useT();
   const s = useBroadcastStore();
+  // As wide as the overlay's clock and counts need (sm).
+  const wide = useMediaQuery("(min-width: 640px)");
   const ref = useRef<HTMLDivElement>(null);
   const file = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
@@ -165,7 +169,7 @@ function Panel({ onClose, currentView }: BroadcastDialogProps) {
           </label>
           <label className="block">
             <span className={LABEL}>{t("Tag line")}</span>
-            <input className={FIELD} value={s.tagline} maxLength={60} onChange={(e) => s.set({ tagline: e.target.value })} placeholder={t("Radar · Warnings")} />
+            <input className={FIELD} value={taglineText(s.tagline, t)} maxLength={60} onChange={(e) => s.set({ tagline: e.target.value })} placeholder={t(DEFAULT_TAGLINE)} />
           </label>
           <div className="flex items-center gap-3">
             <label className="flex items-center gap-2 text-[13px] text-ink-2">
@@ -178,13 +182,13 @@ function Panel({ onClose, currentView }: BroadcastDialogProps) {
               </Button>
             )}
           </div>
-          <Toggle label={t("LIVE badge (turn off for recorded clips)")} checked={s.live} onChange={(live) => s.set({ live })} />
+          <Toggle label={t("LIVE badge (turn off for recorded clips)")} checked={s.live} onChange={(live) => s.set({ live })} blocked={s.parts.bug ? undefined : t("Shows with {part}, which is off below.", { part: t("Station name and logo") })} />
         </section>
 
         <section className="space-y-1">
           <h3 className="mb-2 text-[13px] font-semibold text-ink">{t("Graphics")}</h3>
           {PARTS.map((p) => (
-            <Toggle key={p.key} label={t(p.label)} checked={s.parts[p.key]} onChange={(on) => s.setPart(p.key, on)} />
+            <Toggle key={p.key} label={t(p.label)} checked={s.parts[p.key]} onChange={(on) => s.setPart(p.key, on)} blocked={p.wide && !wide ? t("Shows on wider screens.") : undefined} />
           ))}
         </section>
 
@@ -195,6 +199,7 @@ function Panel({ onClose, currentView }: BroadcastDialogProps) {
           <div>
             <h3 className="text-[13px] font-semibold text-ink">{t("Scenes")}</h3>
             <p className="text-[12px] text-ink-3">{t("Save views to step through on air, or play them as a tour. The lower third shows each scene's name.")}</p>
+            {!s.parts.lower && <p className="mt-1 text-[12px] text-ink-3">{t("The lower third is off, so scenes change the map without a name.")}</p>}
             {!currentView && <p className="mt-1 text-[12px] text-ink-3">{t("Scenes move the radar map: switch back to it from Professional mode's panels to save or play them.")}</p>}
           </div>
           <div className="flex gap-2">

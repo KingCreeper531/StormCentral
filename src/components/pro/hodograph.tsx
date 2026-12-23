@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n/use-t";
 import { atHeightAgl, MS_TO_KT, type Sounding } from "@/lib/pro/thermo";
 
 const R = 120;
@@ -18,6 +19,7 @@ const BANDS: { from: number; to: number; color: string }[] = [
 type Vec = { u: number; v: number };
 
 export function Hodograph({ sounding, rm, lm, mean, observed }: { sounding: Sounding; rm?: Vec | null; lm?: Vec | null; mean?: Vec | null; observed?: Vec | null }) {
+  const t = useT();
   const top = Math.max(...RINGS);
   const sc = R / top;
   // m/s → kt → px; north up.
@@ -48,7 +50,7 @@ export function Hodograph({ sounding, rm, lm, mean, observed }: { sounding: Soun
     );
   };
   return (
-    <svg viewBox={`${-R - 8} ${-R - 8} ${2 * R + 16} ${2 * R + 16}`} className="h-auto w-full" role="img" aria-label="Hodograph">
+    <svg viewBox={`${-R - 8} ${-R - 8} ${2 * R + 16} ${2 * R + 16}`} className="h-auto w-full" role="img" aria-label={t("Hodograph")}>
       <rect x={-R - 8} y={-R - 8} width={2 * R + 16} height={2 * R + 16} fill="var(--color-surface-1)" />
       {RINGS.map((k) => (
         <g key={k}>

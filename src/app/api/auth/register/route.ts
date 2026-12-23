@@ -10,10 +10,19 @@ import { readJson } from "@/lib/server/body";
 import { forbidden, sameOrigin, tooMany } from "@/lib/server/guard";
 import { clientIp, rateLimit } from "@/lib/server/rate-limit";
 
+const HOUR = 60 * 60_000;
+/** From one address. */
+const ACCOUNTS_PER_HOUR = 5;
+const TRIES_PER_HOUR = 40;
+
+const tryLater = (sec: number) => tooMany(sec, `Too many tries from this connection. Try again in ${Math.max(1, Math.ceil(sec / 60))} min.`);
+
 export async function POST(req: Request) {
   if (!sameOrigin(req)) return forbidden();
-  const rl = await rateLimit(`register:${clientIp(req)}`, 5, 60 * 60_000);
-  if (!rl.ok) return tooMany(rl.retryAfterSec);
+  const ip = clientIp(req);
+  // Room for typing mistakes, but not for trying out which names and emails are taken.
+  const tries = await rateLimit(`register-try:${ip}`, TRIES_PER_HOUR, HOUR);
+  if (!tries.ok) return tryLater(tries.retryAfterSec);
 
   const body = await readJson(req);
   if (body instanceof Response) return body;
@@ -35,6 +44,10 @@ export async function POST(req: Request) {
     const field = clash[0]!.username.toLowerCase() === username.toLowerCase() ? "username" : "email";
     return Response.json({ error: `That ${field} is already registered` }, { status: 409 });
   }
+
+  // Only what would make an account counts as one.
+  const made = await rateLimit(`register:${ip}`, ACCOUNTS_PER_HOUR, HOUR);
+  if (!made.ok) return tryLater(made.retryAfterSec);
 
   const id = randomUUID();
   try {

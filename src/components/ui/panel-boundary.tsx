@@ -4,10 +4,10 @@ import { Component, type ReactNode } from "react";
 
 /**
  * Contains a crash to one panel: the rest of the page keeps working and the
- * broken panel renders nothing (the error is still logged). Resets when
- * `resetKey` changes, e.g. a new location.
+ * broken panel renders nothing, or `fallback` with a way to try again (the
+ * error is still logged). Resets when `resetKey` changes, e.g. a new location.
  */
-export class PanelBoundary extends Component<{ children: ReactNode; name: string; resetKey?: string }, { failed: boolean; key?: string }> {
+export class PanelBoundary extends Component<{ children: ReactNode; name: string; resetKey?: string; fallback?: (retry: () => void) => ReactNode }, { failed: boolean; key?: string }> {
   state: { failed: boolean; key?: string } = { failed: false, key: this.props.resetKey };
 
   static getDerivedStateFromError() {
@@ -22,7 +22,9 @@ export class PanelBoundary extends Component<{ children: ReactNode; name: string
     console.error(`[panel] ${this.props.name} failed:`, error);
   }
 
+  retry = () => this.setState({ failed: false });
+
   render() {
-    return this.state.failed ? null : this.props.children;
+    return this.state.failed ? (this.props.fallback?.(this.retry) ?? null) : this.props.children;
   }
 }

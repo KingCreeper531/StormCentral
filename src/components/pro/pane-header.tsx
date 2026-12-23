@@ -9,11 +9,13 @@ import { isSatellite, PRO_PRODUCT_IDS, PRO_PRODUCTS, productUsable, SAT_LATENCY_
 import { frameAt, syncTime } from "@/lib/pro/sync";
 import { PALETTE_SCALES } from "@/lib/pro/palettes";
 import { SRV_SOURCES, type ResolvedSrvMotion, type SrvSource } from "@/lib/pro/storm-tools";
+import { useAppStore } from "@/store/app-store";
 import { newLayer, showLayer, type ShownLayer } from "@/store/layer-draft";
 import { useProStore, type PaneConfig } from "@/store/pro-store";
 import { cn } from "@/lib/utils";
 import type { TiltPrefix } from "@/lib/radar/products";
 import { Toggle } from "../ui/misc";
+import { RingOptions } from "../radar/ring-options";
 import { ColourTablePicker } from "./colour-table";
 import type { PaneFeed } from "./frame-sources";
 import { usePro } from "./pro-context";
@@ -50,6 +52,22 @@ function SrvMotionControl({ srv }: { srv: ResolvedSrvMotion | null }) {
   const t = useT();
   const setting = useProStore((s) => s.srvMotion);
   const setMotion = useProStore((s) => s.setSrvMotion);
+  const drawn = useProStore((s) => !!s.vector?.b);
+  const setTool = useProStore((s) => s.setTool);
+  // A vector has to be drawn and a warning clicked first: picking one brings up the tool for it.
+  const pickSource = (source: SrvSource) => {
+    setMotion({ source });
+    if (source === "vector" && !drawn) setTool("vector");
+    if (source === "warning") setTool("inspect");
+  };
+  const waitsFor =
+    srv?.source === setting.source
+      ? null
+      : setting.source === "vector"
+        ? t("Click a storm in a panel, step the loop a few frames and click it again.")
+        : setting.source === "warning"
+          ? t("Click a warning in a panel to use its motion.")
+          : null;
   const num = (v: string, key: "fromDeg" | "speedKt") => {
     if (v.trim() !== "" && Number.isFinite(Number(v))) setMotion({ [key]: Number(v) });
   };
@@ -57,7 +75,7 @@ function SrvMotionControl({ srv }: { srv: ResolvedSrvMotion | null }) {
     <div>
       <label className="block">
         <span className="label">{t("Storm motion")}</span>
-        <select value={setting.source} onChange={(e) => setMotion({ source: e.target.value as SrvSource })} className={INPUT}>
+        <select value={setting.source} onChange={(e) => pickSource(e.target.value as SrvSource)} className={INPUT}>
           {SRV_SOURCES.map((x) => (
             <option key={x} value={x}>
               {t(SOURCE_LABEL[x])}
@@ -76,6 +94,11 @@ function SrvMotionControl({ srv }: { srv: ResolvedSrvMotion | null }) {
             <input type="number" min={0} max={150} step={1} value={setting.speedKt} onChange={(e) => num(e.target.value, "speedKt")} className={cn(INPUT, "font-mono")} />
           </label>
         </div>
+      )}
+      {waitsFor && (
+        <p className="mt-1 text-[11px] text-ink">
+          {waitsFor} {srv && t("Until then the automatic one stays.")}
+        </p>
       )}
       <p className="mt-1 text-[11px] text-ink-2">
         {srv
@@ -142,6 +165,8 @@ export function PaneHeader({
   const setPane = useProStore((s) => s.setPane);
   const dealias = useProStore((s) => s.dealias);
   const setDealias = useProStore((s) => s.setDealias);
+  const radar = useAppStore((s) => s.radar);
+  const setRadar = useAppStore((s) => s.setRadar);
   const def = PRO_PRODUCTS[config.product];
   const { openLayers } = usePro();
   const layers = useLayersOffered(volume);
@@ -316,6 +341,11 @@ export function PaneHeader({
           <Toggle label={t("Storm cells")} checked={config.cells} onChange={(v) => set({ cells: v })} />
           <Toggle label={t("Satellite map (no clouds)")} checked={config.satelliteMap} onChange={(v) => set({ satelliteMap: v })} />
           <Toggle label={t("Range rings")} checked={config.rings} onChange={(v) => set({ rings: v })} />
+          {config.rings && (
+            <RingOptions settings={radar} onChange={setRadar}>
+              {t("The same in every panel and on the radar map.")}
+            </RingOptions>
+          )}
           <p className={cn("text-[11px] text-ink-2", compact && "pt-1")}>{feed.source || t("Loading")}</p>
         </div>
       </details>

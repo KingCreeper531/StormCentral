@@ -26,6 +26,7 @@ import { RangeRingsLayer } from "../map/layers/range-rings-layer";
 import { StormCellsLayer } from "../map/layers/storm-cells-layer";
 import { UserMarker } from "../map/layers/user-marker";
 import { WarningsLayer } from "../map/layers/warnings-layer";
+import { Button } from "../ui/button";
 import { EMPTY_FEED, FrameSource, useTrailFrames, type PaneFeed } from "./frame-sources";
 import { LayerLegend } from "./layers/layer-legend";
 import { CameraSync, CursorSync, ProFrames, ToolClicks, ToolOverlay, type ToolShapes } from "./pane-layers";
@@ -201,3 +202,19 @@ export const Pane = memo(function Pane({ config, n, site, frameCount, basis, too
     </div>
   );
 });
+
+/** In place of a panel that crashed: its menus still work, so another product can be picked, and it can be tried again. */
+export function PaneFailed({ config, n, layer, compact, caps, onRetry }: Pick<Props, "config" | "n" | "layer" | "compact" | "caps"> & { onRetry: () => void }) {
+  const t = useT();
+  return (
+    <div className="relative grid min-h-0 min-w-0 place-items-center overflow-hidden bg-canvas p-4 text-center [container-type:size]">
+      <div className="space-y-2">
+        <p className="text-[12px] text-ink-2">{t("This panel stopped working. Try again, or pick another product.")}</p>
+        <Button size="sm" onClick={onRetry}>
+          {t("Try again")}
+        </Button>
+      </div>
+      <PaneHeader config={config} n={n} feed={EMPTY_FEED} basis={false} compact={compact} volume={caps.volume} layer={layer} srv={null} />
+    </div>
+  );
+}

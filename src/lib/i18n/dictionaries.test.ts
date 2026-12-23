@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { ADDONS } from "./es/addons";
 import { ALERTS } from "./es/alerts";
 import { AVIATION } from "./es/aviation";
 import { COMMON } from "./es/common";
@@ -14,13 +15,14 @@ import { MODES } from "./es/modes";
 import { NEWS } from "./es/news";
 import { NOTIFY } from "./es/notify";
 import { OPENING } from "./es/opening";
+import { PRIVACY } from "./es/privacy";
 import { PRO } from "./es/pro";
 import { RADAR } from "./es/radar";
 import { SENTENCES } from "./es/sentences";
 import { SETTINGS } from "./es/settings";
 import { SHELL } from "./es/shell";
 
-const AREAS = { ALERTS, AVIATION, COMMON, COMMUNITY, DAILY, GUIDE, HISTORY, LAYERS, LIB, MAP, MARINE, MODES, NEWS, NOTIFY, OPENING, PRO, RADAR, SENTENCES, SETTINGS, SHELL };
+const AREAS = { ADDONS, ALERTS, AVIATION, COMMON, COMMUNITY, DAILY, GUIDE, HISTORY, LAYERS, LIB, MAP, MARINE, MODES, NEWS, NOTIFY, OPENING, PRIVACY, PRO, RADAR, SENTENCES, SETTINGS, SHELL };
 const placeholders = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
 
 describe("Spanish dictionaries", () => {
@@ -46,5 +48,21 @@ describe("Spanish dictionaries", () => {
       }
     }
     expect(bad).toEqual([]);
+  });
+
+  it("name the app's Settings page as its heading does", () => {
+    const sent: string[] = [];
+    const wrong: string[] = [];
+    for (const dict of Object.values(AREAS)) {
+      for (const [en, es] of Object.entries(dict)) {
+        // "Settings, General", "Settings → Account". Glyph Interface is a page of a Nothing phone's own settings.
+        const [, sep] = /Settings(, | → )(?=[A-Z])(?!Glyph)/.exec(en) ?? [];
+        if (!sep) continue;
+        sent.push(en);
+        if (!es.includes(`${COMMON.Settings}${sep}`)) wrong.push(es);
+      }
+    }
+    expect(sent.length).toBeGreaterThan(5);
+    expect(wrong).toEqual([]);
   });
 });

@@ -9,7 +9,7 @@ import { drawBroadcast } from "@/lib/broadcast/canvas";
 import { tickerItems } from "@/lib/broadcast/graphics";
 import { useT } from "@/lib/i18n/use-t";
 import type { ExportLoopOptions } from "@/lib/radar/export-loop";
-import { useBroadcastStore } from "@/store/broadcast-store";
+import { taglineText, useBroadcastStore } from "@/store/broadcast-store";
 import { ExportLoopButton } from "../radar/export-loop-dialog";
 import { IconButton } from "../ui/button";
 import { BroadcastControls, useSceneTour } from "./broadcast-controls";
@@ -95,7 +95,7 @@ export function BroadcastStage({
         h,
         {
           name: s.name || "Storm Central",
-          tagline: s.tagline,
+          tagline: taglineText(s.tagline, t),
           live: s.live,
           accent: s.accent,
           logo: logo.current?.complete && logo.current.naturalWidth ? logo.current : null,

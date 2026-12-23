@@ -14,14 +14,15 @@ import { TOUR, type TourStep } from "@/lib/pro/guide";
 import { isSatellite, PRO_PRODUCTS, shownProduct } from "@/lib/pro/products";
 import { meanCellMotion, motionFromText, resolveSrvMotion, stormMotion } from "@/lib/pro/storm-tools";
 import { connectProLink, openPopout, PANEL_KEY, workspaceId, type PopoutKey, type ProLink, type ToolPoints } from "@/lib/pro/link";
-import { createProSync, syncTime } from "@/lib/pro/sync";
+import { loopLength } from "@/lib/pro/loop-length";
+import { createProSync, setTimeline, syncTime } from "@/lib/pro/sync";
 import type { RadarFrame } from "@/lib/radar/frames";
 import type { BufferStatus } from "@/lib/radar/layer-manager";
 import { frameDelayMs, nextPlayableIndex, stepIndex } from "@/lib/radar/playback";
 import { getSite, nearestSites } from "@/lib/radar/site-utils";
 import { cn } from "@/lib/utils";
 import { useAlertsStore } from "@/store/alerts-store";
-import { useAppStore } from "@/store/app-store";
+import { useAppStore, type RadarSettings } from "@/store/app-store";
 import { holdDraft, lookAt, tidyDraft } from "@/store/layer-draft";
 import { PANE_COUNT, useProStore, type Layout, type ProState } from "@/store/pro-store";
 import { AlertDetail } from "../radar/alert-detail";
@@ -34,7 +35,7 @@ import { GuidePanel } from "./guide-panel";
 import { GisManager } from "../map/gis-manager";
 import { IbwInspector } from "./ibw-inspector";
 import { LayersPart } from "./layers/layers-part";
-import { Pane } from "./pane";
+import { Pane, PaneFailed } from "./pane";
 import type { ToolShapes } from "./pane-layers";
 import { ProProvider, type PaneProbe, type ProContext, type ToolActions } from "./pro-context";
 import { ProTour, visibleSteps } from "./pro-tour";
@@ -53,7 +54,7 @@ const GRID: Record<Layout, { cols: number; rows: number }> = { "1x1": { cols: 1,
  * The Pro store's fields every window shares: the tool state, and every saved setting (each window
  * saves the whole store, so one it didn't share would put back its stale copy over the other's).
  */
-const SHARED_FIELDS = ["panes", "site", "frames", "speed", "tool", "vector", "toaPoints", "warnDraft", "layerDraft", "layout", "guideButton", "volume3d", "meteogramModels", "meteogramEnsemble", "srvMotion"] as const;
+const SHARED_FIELDS = ["panes", "site", "frames", "speed", "tool", "vector", "toaPoints", "warnDraft", "layerDraft", "layout", "guideButton", "volume3d", "meteogramModels", "meteogramEnsemble", "srvMotion", "dealias"] as const;
 
 /**
  * Professional mode: an AWIPS II / CAVE-style workspace. Up to nine map
@@ -116,7 +117,8 @@ export function ProfessionalWorkspace({
   const layersOffered = useLayersOffered(volume);
   useEffect(() => (popout ? undefined : holdDraft()), [popout]);
   // Big grids and phones loop fewer frames (each frame is a full set of textures per panel).
-  const frameCount = Math.min(caps.maxFrames, layout === "3x3" ? Math.min(frames, 8) : frames);
+  const loop = loopLength(frames, layout, caps.maxFrames);
+  const frameCount = loop.count;
   // Panels shown in windows of their own (the workspace leaves their places empty).
   const [popped, setPopped] = useState<ReadonlySet<PopoutKey>>(() => new Set());
   // The time basis: the first radar panel shown here (satellite panels follow it); with every panel
@@ -132,8 +134,9 @@ export function ProfessionalWorkspace({
   const site = getSite(pinned) ?? nearestSites(home, 1)[0]!;
 
   // ── Shared overlays ───────────────────────────────────────────────────────
-  // Storm-based warnings plus the hazard-map products picked in the radar settings.
-  const { all: mapAlerts } = useMapAlerts();
+  // Storm-based warnings plus the picked hazard-map products (the same kinds as on the radar map), while a panel shows them.
+  const warned = panes.some((p) => p.warnings);
+  const { all: mapAlerts } = useMapAlerts(warned);
   const alerts = useMemo(() => mapAlerts.filter((a) => a.geometry), [mapAlerts]);
   // Looking back at the archive: that moment stands in for now (and storm cells are live only).
   const archiveAt = useAppStore((s) => s.archiveAt);
@@ -146,17 +149,7 @@ export function ProfessionalWorkspace({
   const timeZone = useForecast().data?.timezone;
 
   // ── Loop clock ────────────────────────────────────────────────────────────
-  const onBasisFeed = useCallback(
-    (list: RadarFrame[]) => {
-      const times = list.map((f) => f.time);
-      const s = sync.getState();
-      const prevT = s.timeline.length ? syncTime(s) : null;
-      const keep = prevT == null ? -1 : times.indexOf(prevT);
-      // `ready` is left alone: the basis panel's buffer status for these frames arrives separately (and may already have).
-      sync.setState({ timeline: times, index: keep >= 0 ? keep : Math.max(0, times.length - 1) });
-    },
-    [sync],
-  );
+  const onBasisFeed = useCallback((list: RadarFrame[]) => setTimeline(sync, list.map((f) => f.time)), [sync]);
   const onBasisStatus = useCallback((st: BufferStatus) => sync.setState({ ready: st.ready }), [sync]);
 
   useEffect(() => {
@@ -364,6 +357,12 @@ export function ProfessionalWorkspace({
     if (!layersOpen && !popout) tidyDraft();
   }, [layersOpen, popout]);
 
+  // Picking a kind of warning to draw also draws them, when no panel here does (lib/needs: what a setting can't be seen without).
+  const pickKind = (patch: Partial<RadarSettings>) => {
+    setRadar(patch);
+    if (!warned) for (const p of panes) useProStore.getState().setPane(p.id, { warnings: true });
+  };
+
   const motion = useMemo(() => (vector?.b ? stormMotion(vector.a, vector.b) : null), [vector]);
   const shapes = useMemo<ToolShapes>(
     () => ({
@@ -497,8 +496,8 @@ export function ProfessionalWorkspace({
       <div className="space-y-3 p-3">
         <p className="text-[12px] text-ink-2">{t("Click a warning polygon to inspect its impact-based tags. Pick a tool above for soundings, cross-sections and storm tracking.")}</p>
         <div className="space-y-1.5 pointer-coarse:[&_[role=checkbox]]:h-11">
-          <p className="text-[11px] font-semibold text-ink-2">{t("Storm-based warnings always show. Also draw:")}</p>
-          <AlertKindsPicker settings={radar} onChange={setRadar} compact />
+          <p className="text-[11px] font-semibold text-ink-2">{t(warned ? "Storm-based warnings always show. Also draw:" : "Warnings are off in the panels here. Picking a kind turns them back on.")}</p>
+          <AlertKindsPicker settings={radar} waiting={!warned} onChange={pickKind} compact />
         </div>
         <details className="group border-t border-line pt-2.5">
           <summary className="cursor-pointer list-none text-[12px] font-semibold text-ink-2 pointer-coarse:py-3.5 [&::-webkit-details-marker]:hidden">
@@ -547,7 +546,7 @@ export function ProfessionalWorkspace({
           ) : shown ? (
             <>
               <div className="relative grid min-h-0 flex-1">
-                <PanelBoundary name={`pro-pane-${shown.id}`}>
+                <PanelBoundary name={`pro-pane-${shown.id}`} resetKey={`${shown.product} ${shown.layer ?? ""}`} fallback={(retry) => <PaneFailed config={shown} n={index + 1} layer={shownLayer} compact={false} caps={caps} onRetry={retry} />}>
                   <Pane config={shown} n={index + 1} {...paneProps} layer={shownLayer} basis={isBasis} compact={false} onBasisFeed={onBasisFeed} onBasisStatus={onBasisStatus} />
                 </PanelBoundary>
               </div>
@@ -565,7 +564,7 @@ export function ProfessionalWorkspace({
   return (
     <ProProvider value={ctx}>
       <div className="absolute inset-0 flex flex-col bg-canvas">
-        <ProToolbar site={site} onStep={step} onToggle={toggle} narrow={small} timeZone={timeZone} onArchive={openArchive} onGuide={openGuide}>
+        <ProToolbar site={site} loop={loop} onStep={step} onToggle={toggle} narrow={small} timeZone={timeZone} onArchive={openArchive} onGuide={openGuide}>
           {panelAway && !layersOpen ? (
             <IconButton size="sm" label={t("Bring the panel back from its window")} onClick={() => bringBack(PANEL_KEY)}>
               <PanelRightOpen className="size-4" aria-hidden />
@@ -594,7 +593,12 @@ export function ProfessionalWorkspace({
                   </div>
                 </div>
               ) : (
-                <PanelBoundary key={p.id} name={`pro-pane-${p.id}`}>
+                <PanelBoundary
+                  key={p.id}
+                  name={`pro-pane-${p.id}`}
+                  resetKey={`${p.product} ${p.layer ?? ""}`}
+                  fallback={(retry) => <PaneFailed config={p} n={i + 1} layer={layerOf(p.id)} compact={layout === "3x3"} caps={caps} onRetry={retry} />}
+                >
                   <Pane
                     config={p}
                     n={i + 1}

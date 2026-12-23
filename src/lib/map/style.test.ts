@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   basemapOps,
   basemapUrl,
+  changeCounties,
   countyLineColor,
   DARK_LAND,
   DARK_WATER,
@@ -12,9 +13,11 @@ import {
   isPlain,
   layerGroup,
   normalizeMapStyle,
+  placeNamesOfOurOwn,
   plainStyle,
   resolveBasemap,
   scaleSize,
+  statesWhenZoomedOut,
   type BaseLayer,
   type MapStyle,
 } from "./style";
@@ -265,7 +268,7 @@ describe("basemapOps", () => {
   it("colours road fills but not their casings", () => {
     const ops = basemapOps(CARTO, style({ roadColor: "#facc15" }), { dark: false, satellite: false });
     expect(op(ops, "road_mot_fill_noramp")!.paint["line-color"]).toBe("#facc15");
-    expect(op(ops, "road_mot_case_noramp")!.paint["line-color"]).toBeUndefined();
+    expect(op(ops, "road_mot_case_noramp")!.paint["line-color"]).toBe("#000");
   });
 
   it("scales every label", () => {
@@ -306,5 +309,68 @@ describe("insertionPoints and county lines", () => {
     expect(countyLineColor(CARTO, style(), true)).toBe("#222");
     expect(countyLineColor(CARTO, style({ counties: { show: "always", color: "#facc15", width: 1 } }), true)).toBe("#facc15");
     expect(countyLineColor([], style(), false)).toBe("#a3acb9");
+  });
+});
+
+/** The lines of CARTO's dark-matter style as served in December 2026 that the settings must reach. */
+const STATE_FILTER = ["any", ["all", ["==", ["get", "kind_detail"], 4], [">=", ["zoom"], 6]], ["all", ["==", ["get", "kind"], "macroregion"], ["<", ["zoom"], 6]]];
+const LINES: BaseLayer[] = [
+  { id: "boundary_state", type: "line", "source-layer": "boundaries", minzoom: 4, filter: STATE_FILTER, paint: { "line-color": "#333", "line-width": 1 } },
+  { id: "road_mot_case_noramp", type: "line", "source-layer": "roads", minzoom: 5, paint: { "line-color": { stops: [[5, "#1a1a1a"], [12, "#232323"]] } } },
+  { id: "tunnel_mot_case", type: "line", "source-layer": "roads", minzoom: 5, paint: { "line-color": "#232323" } },
+  { id: "road_mot_fill_noramp", type: "line", "source-layer": "roads", minzoom: 10, paint: { "line-color": "#494949" } },
+  { id: "tunnel_mot_fill", type: "line", "source-layer": "roads", minzoom: 10, paint: { "line-color": "#414758" } },
+  { id: "road_mot_case_ramp", type: "line", "source-layer": "roads", minzoom: 12, paint: { "line-color": "#1a1a1a" } },
+  { id: "road_mot_fill_ramp", type: "line", "source-layer": "roads", minzoom: 12, paint: { "line-color": "#414758" } },
+  { id: "boundary_country_outline", type: "line", "source-layer": "boundaries", minzoom: 6, filter: ["==", ["get", "kind_detail"], 2], paint: { "line-color": "#2C353C", "line-width": 8 } },
+  { id: "boundary_country_inner", type: "line", "source-layer": "boundaries", filter: ["==", ["get", "kind_detail"], 2], paint: { "line-color": "#666", "line-width": 1.5 } },
+  { id: "poi_park", type: "symbol", source: "protomaps", "source-layer": "pois", minzoom: 15, filter: ["==", ["get", "kind"], "park"] },
+];
+const CTX = { dark: true, satellite: false };
+
+describe("what the settings reach at the radar's own zoom", () => {
+  it("draws state lines below zoom 6 too", () => {
+    const states = op(basemapOps(LINES, style(), CTX), "boundary_state")!;
+    expect(states.filter).toEqual(["any", ["==", ["get", "kind_detail"], 4], ["all", ["==", ["get", "kind"], "macroregion"], ["<", ["zoom"], 6]]]);
+    // Filters without that limit stay as they are, and nothing else gets one.
+    expect(statesWhenZoomedOut(["==", ["get", "kind_detail"], 4])).toEqual(["==", ["get", "kind_detail"], 4]);
+    expect(basemapOps(CARTO, style(), CTX).some((o) => "filter" in o)).toBe(false);
+  });
+
+  it("colors a road's outline while it's all there is of the road", () => {
+    const ops = basemapOps(LINES, style({ roadColor: "#f97316" }), CTX);
+    expect(op(ops, "road_mot_case_noramp")!.paint["line-color"]).toEqual({ stops: [[9.99, "#f97316"], [10, "#1a1a1a"], [12, "#232323"]] });
+    expect(op(ops, "tunnel_mot_case")!.paint["line-color"]).toEqual({ stops: [[9.99, "#f97316"], [10, "#232323"]] });
+    expect(op(ops, "road_mot_fill_noramp")!.paint["line-color"]).toBe("#f97316");
+    // An outline that always has its fill stays an outline, and the map's own colour puts everything back.
+    expect(op(ops, "road_mot_case_ramp")!.paint["line-color"]).toBe("#1a1a1a");
+    const back = basemapOps(LINES, style(), CTX);
+    expect(op(back, "road_mot_case_noramp")!.paint["line-color"]).toEqual({ stops: [[5, "#1a1a1a"], [12, "#232323"]] });
+  });
+
+  it("keeps a picked country color to the line itself", () => {
+    const ops = basemapOps(LINES, style({ countries: { show: true, color: "#f472b6", width: 3 } }), CTX);
+    expect(op(ops, "boundary_country_inner")!.paint).toEqual({ "line-color": "#f472b6", "line-width": 4.5 });
+    expect(op(ops, "boundary_country_outline")!.paint).toEqual({});
+    const off = basemapOps(LINES, style({ countries: { show: false, color: null, width: 1 } }), CTX);
+    expect(op(off, "boundary_country_outline")!.layout.visibility).toBe("none");
+  });
+
+  it("names airports and peaks where the basemap doesn't", () => {
+    const own = placeNamesOfOurOwn(LINES, style(), CTX, ["Font"])!;
+    expect(own.before).toBe("poi_park");
+    expect(own.layers.map((l) => [l.id, l.source, l.minzoom])).toEqual([["own-airports", "protomaps", 10], ["own-peaks", "protomaps", 11]]);
+    expect(placeNamesOfOurOwn(LINES, style({ poiLabels: false }), CTX, ["Font"])).toBeNull();
+    expect(placeNamesOfOurOwn(CARTO, style(), CTX, ["Font"])).toBeNull();
+    const named: BaseLayer[] = [...LINES, { id: "poi_airport", type: "symbol", source: "protomaps", "source-layer": "pois", filter: ["==", ["get", "kind"], "aerodrome"] }];
+    expect(placeNamesOfOurOwn(named, style(), CTX, ["Font"])).toBeNull();
+  });
+
+  it("shows county lines at every zoom when their look is changed from too far out to see them", () => {
+    const near = DEFAULT_MAP_STYLE.counties;
+    expect(changeCounties(near, { color: "#ffffff" }, 6)).toEqual({ show: "always", color: "#ffffff", width: 1 });
+    expect(changeCounties(near, { color: "#ffffff" }, 10).show).toBe("near");
+    expect(changeCounties(near, { width: 2 }, null).show).toBe("near");
+    expect(changeCounties({ ...near, show: "always" }, { width: 2 }, 6)).toEqual({ show: "always", color: null, width: 2 });
   });
 });

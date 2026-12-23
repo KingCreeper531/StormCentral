@@ -268,6 +268,9 @@ export interface SpcParsed {
 }
 
 /** Categorical levels, lowest first. Fills and strokes are SPC's own, used when a file omits them. */
+/** The outlook's probabilities are for within 25 miles of a point. */
+export const OUTLOOK_RADIUS_KM = 25 * 1.609344;
+
 export const SPC_CATEGORICAL = {
   TSTM: { rank: 1, name: "General thunderstorms", fill: "#c1e9c1", stroke: "#55bb55" },
   MRGL: { rank: 2, name: "Marginal risk", fill: "#66a366", stroke: "#005500" },

@@ -1,8 +1,9 @@
 "use client";
 
 import { create } from "zustand";
-import { createJSONStorage, persist } from "zustand/middleware";
+import { persist } from "zustand/middleware";
 import type { GisFormat } from "@/lib/gis";
+import { sharedSettings } from "./shared-storage";
 
 /**
  * Custom map layers (placefiles, KML, GeoJSON) people add by link or from a
@@ -69,10 +70,9 @@ export const useGisStore = create<GisState>()(
       },
       setLayer: (id, patch) => set((s) => ({ layers: s.layers.map((l) => (l.id === id ? { ...l, ...patch } : l)) })),
     }),
-    {
+    sharedSettings({
       name: GIS_STORAGE_KEY,
       version: 1,
-      storage: createJSONStorage(() => localStorage),
       partialize: (s) => ({ layers: s.layers }),
       merge: (persisted, current) => {
         const raw = (persisted as Partial<GisState> | undefined)?.layers;
@@ -89,6 +89,6 @@ export const useGisStore = create<GisState>()(
           .filter((l) => l.url || l.fileName);
         return { ...current, layers };
       },
-    },
+    }),
   ),
 );

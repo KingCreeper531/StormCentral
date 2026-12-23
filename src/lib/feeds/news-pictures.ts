@@ -1,3 +1,4 @@
+import { withClock } from "../clock";
 import { translator, type Translator, type Vars } from "../i18n/core";
 import { PUBLIC_APP_URL } from "../platform";
 
@@ -165,7 +166,7 @@ export function pictureText(words: string, vars: Record<string, string> | undefi
     const day = /^(\d{4})-(\d\d)-(\d\d)$/.exec(value);
     const time = /^\d{4}-\d\d-\d\dT/.test(value) ? Date.parse(value) : NaN;
     if (day) filled[name] = new Date(Date.UTC(+day[1]!, +day[2]! - 1, +day[3]!, 12)).toLocaleDateString(t.locale, { timeZone: "UTC", weekday: "long", month: "long", day: "numeric" });
-    else if (Number.isFinite(time)) filled[name] = new Date(time).toLocaleString(t.locale, { month: "long", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" });
+    else if (Number.isFinite(time)) filled[name] = new Date(time).toLocaleString(t.locale, withClock({ month: "long", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" }));
     else filled[name] = t(value);
   }
   return t(words, filled);

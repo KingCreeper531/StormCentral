@@ -210,7 +210,7 @@ export function useNationalAlerts(force = false) {
 }
 
 const US_HAZARDS = ["nws", "spc", "wpc"] as const;
-const ALL_HAZARDS = [...US_HAZARDS, "eccc", "dwd"] as const;
+const FOREIGN_HAZARDS = ["eccc", "dwd"] as const;
 /** The app on a phone loads the map itself, on battery and maybe a slow connection: it asks less often. */
 const HAZARDS_MS = IS_STATIC_BUNDLE ? 5 * 60_000 : 2 * 60_000;
 /** The server keeps the US map ready (feeds/held-shapes.ts) and only sends it again when something changed. */
@@ -220,13 +220,14 @@ const US_MAP_MS = IS_STATIC_BUNDLE ? HAZARDS_MS : 60_000;
  * Every hazard polygon (watches, advisories, statements, marine, SPC/WPC
  * discussions, other countries' warnings) for the radar maps. Each source is
  * asked for on its own and drawn as it arrives (joinHazards). Polls gently:
- * these products change far less often than storm-based warnings.
+ * these products change far less often than storm-based warnings. `us`: with
+ * no US kind picked, only the other countries' warnings are asked for.
  */
-export function useHazards(enabled: boolean) {
+export function useHazards(enabled: boolean, us = true) {
   const hydrated = useAppStore((s) => s.hydrated);
   const intl = useAppStore((s) => s.radar.intlAlerts);
   return useQueries({
-    queries: (intl ? ALL_HAZARDS : US_HAZARDS).map((source) => ({
+    queries: [...(us ? US_HAZARDS : []), ...(intl ? FOREIGN_HAZARDS : [])].map((source) => ({
       queryKey: ["hazards", source] as const,
       queryFn: async ({ signal, client, queryKey }: QueryFunctionContext) => {
         // A slow phone may need most of a minute for the US map.

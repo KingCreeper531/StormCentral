@@ -2,6 +2,7 @@
 
 import { ChevronDown, Eye, EyeOff, KeyRound } from "lucide-react";
 import { useState } from "react";
+import { useForecast } from "@/hooks/queries";
 import type { Forecast } from "@/lib/api/open-meteo";
 import { FORECAST_SOURCES, forecastSource, isForecastSourceId, type ForecastSourceId } from "@/lib/forecast-sources";
 import { useT } from "@/lib/i18n/use-t";
@@ -96,6 +97,9 @@ export function ForecastSource({ f, now, className }: { f: Forecast; now: number
   const setSource = useAppStore((s) => s.setForecastSource);
   const hasKey = useAppStore((s) => !!s.googleKey.trim());
   const [keyOpen, setKeyOpen] = useState(false);
+  // While another source or key loads, the page keeps the last forecast. What that one had to say isn't about this one.
+  const loading = useForecast().isPlaceholderData;
+  const checking = loading && source === "google" && hasKey && f.source !== "google";
   const showKey = source === "google" && (!hasKey || keyOpen);
   const minutes = Math.max(0, Math.round((now - f.fetchedAt) / 60_000));
   const from = f.source && isForecastSourceId(f.source) ? t(forecastSource(f.source).short) : "Open-Meteo";
@@ -139,7 +143,12 @@ export function ForecastSource({ f, now, className }: { f: Forecast; now: number
         )}
       </div>
       {showKey && <GoogleKeyForm onDone={() => setKeyOpen(false)} />}
-      {f.notice && !showKey && (
+      {checking && !showKey && (
+        <p role="status" className="mb-2 note text-ink">
+          {t("Checking your key")}
+        </p>
+      )}
+      {f.notice && !loading && !showKey && (
         <p role="status" className="mb-2 flex gap-2 border-l-2 border-caution pl-2.5 note text-ink">
           {f.notice}
         </p>

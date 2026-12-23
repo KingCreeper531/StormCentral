@@ -1,8 +1,9 @@
 "use client";
 
 import { create } from "zustand";
-import { createJSONStorage, persist } from "zustand/middleware";
+import { persist } from "zustand/middleware";
 import { cleanLayers, layerOf, nextName, renamed, saveProblem, type SavedLayer, type SaveProblem } from "@/lib/pro/layers/saved";
+import { sharedSettings } from "./shared-storage";
 
 /**
  * People's own radar layers (lib/pro/layers), kept on this device and, for
@@ -67,15 +68,14 @@ export const useLayerStore = create<LayerStore>()(
         },
       };
     },
-    {
+    sharedSettings({
       name: "stormcentral:radar-layers:v1",
       version: 1,
-      storage: createJSONStorage(() => localStorage),
       partialize: ({ layers }) => ({ layers }),
       // Saves of any version are looked through the same way.
       migrate: (saved) => saved as LayerStore,
       merge: (saved, current) => ({ ...current, layers: cleanLayers((saved as Partial<LayerStore> | null)?.layers) }),
-    },
+    }),
   ),
 );
 

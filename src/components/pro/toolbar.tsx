@@ -54,6 +54,7 @@ function LoopClock({ dated }: { dated: boolean }) {
 
 export function ProToolbar({
   site,
+  loop,
   onStep,
   onToggle,
   narrow,
@@ -63,6 +64,8 @@ export function ProToolbar({
   children,
 }: {
   site: RadarSite;
+  /** How many frames the loop has, and the lengths to pick from (lib/pro/loop-length). */
+  loop: { count: number; choices: number[] };
   onStep: (d: number) => void;
   onToggle: () => void;
   narrow: boolean;
@@ -83,7 +86,6 @@ export function ProToolbar({
   const setLayout = useProStore((s) => s.setLayout);
   const tool = useProStore((s) => s.tool);
   const setTool = useProStore((s) => s.setTool);
-  const frames = useProStore((s) => s.frames);
   const setFrames = useProStore((s) => s.setFrames);
   const speed = useProStore((s) => s.speed);
   const setSpeed = useProStore((s) => s.setSpeed);
@@ -184,8 +186,8 @@ export function ProToolbar({
             <SkipForward className="size-4" aria-hidden />
           </IconButton>
           <LoopClock dated={archived} />
-          <select aria-label={t("Frames")} value={frames} onChange={(e) => setFrames(Number(e.target.value))} className="rounded-[4px] border border-line bg-surface-2 px-1 py-1 font-mono text-ink pointer-coarse:h-11">
-            {[6, 8, 10, 12, 16, 20].map((n) => (
+          <select aria-label={t("Frames")} value={loop.count} title={loop.choices.at(-1)! < 20 ? t("At most {n} frames in this layout, on this device", { n: loop.choices.at(-1)! }) : undefined} onChange={(e) => setFrames(Number(e.target.value))} className="rounded-[4px] border border-line bg-surface-2 px-1 py-1 font-mono text-ink pointer-coarse:h-11">
+            {loop.choices.map((n) => (
               <option key={n} value={n}>
                 {n}f
               </option>
