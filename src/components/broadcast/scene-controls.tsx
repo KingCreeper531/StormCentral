@@ -11,7 +11,7 @@ import { useScenePictures } from "@/store/scene-pictures-store";
 import { basemapPlaces } from "../map/basemap-places";
 import { Control, KeyCap } from "./control-bits";
 import { useDeskUi } from "./desk-ui";
-import { useStudio, viewOf, type Studio } from "./studio";
+import { useStudioMaybe, viewOf, type Studio } from "./studio";
 import { pictureOf, stepScene, toggleTour } from "./use-scenes";
 
 /** A scene as it last looked. */
@@ -36,11 +36,11 @@ function nameFor(map: MlMap, t: ReturnType<typeof useT>, n: number): string {
 /** Saves the map as it is now as a scene, which is then the one on air. */
 export function useSaveScene(): { save: () => void; full: boolean } {
   const t = useT();
-  const studio = useStudio();
+  const studio = useStudioMaybe();
   const count = useBroadcastStore((s) => s.scenes.length);
   const say = useDeskUi((s) => s.say);
   const full = count >= MAX_SCENES;
-  return { full, save: () => say(saveScene(studio, t)) };
+  return { full, save: () => studio && say(saveScene(studio, t)) };
 }
 
 function saveScene(studio: Pick<Studio, "map" | "out">, t: ReturnType<typeof useT>): string | null {

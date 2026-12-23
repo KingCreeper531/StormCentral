@@ -9,6 +9,7 @@ import { FAMILIES } from "@/lib/radar/products";
 import { cn } from "@/lib/utils";
 import { MAP_OVERLAY } from "../map/layers/mark-dom";
 import { Button, IconButton } from "../ui/button";
+import type { ExportLoopProps } from "./export-loop-dialog";
 import { useLoop } from "./loop-context";
 import type { RadarData } from "./use-radar-data";
 
@@ -45,7 +46,23 @@ function useLoopTitle({ product }: RadarData) {
 }
 
 /** The dialog that turns the loop into a video or GIF. */
-export function LoopExport({ data: d, map, open, onClose, noteClass }: { data: RadarData; map: MlMap | null; open: boolean; onClose: () => void; /** Where the note goes when it can't be loaded. */ noteClass?: string }) {
+export function LoopExport({
+  data: d,
+  map,
+  open,
+  onClose,
+  noteClass,
+  overlay,
+}: {
+  data: RadarData;
+  map: MlMap | null;
+  open: boolean;
+  onClose: () => void;
+  /** Where the note goes when it can't be loaded. */
+  noteClass?: string;
+  /** Broadcast mode's graphics, over every frame. */
+  overlay?: ExportLoopProps["overlay"];
+}) {
   const { loop } = useLoop();
   const title = useLoopTitle(d);
   const { Part, failed, retry } = usePart(exportDialog, open);
@@ -54,7 +71,7 @@ export function LoopExport({ data: d, map, open, onClose, noteClass }: { data: R
     onClose();
   };
   if (failed) return <LoadFailed onRetry={retry} onClose={close} className={noteClass} />;
-  return Part ? <Part open={open} onClose={onClose} map={map} loop={loop} speed={d.radar.speed} title={title} subtitle={d.placeName} timeZone={d.timeZone} /> : null;
+  return Part ? <Part open={open} onClose={onClose} map={map} loop={loop} speed={d.radar.speed} title={title} subtitle={d.placeName} timeZone={d.timeZone} overlay={overlay} /> : null;
 }
 
 /** The on-air graphics and controls. */

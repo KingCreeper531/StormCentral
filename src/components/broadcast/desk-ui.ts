@@ -16,13 +16,16 @@ interface DeskUi {
   question: Question | null;
   /** What was just done, for a few seconds. */
   note: string | null;
+  /** The buttons over the picture on a phone. While they're hidden, a tap brings them back and picks nothing. */
+  buttons: boolean;
   setTab: (tab: "setup" | "run") => void;
   openPanel: (panel: DeskPanel | null) => void;
   ask: (question: Question | null) => void;
   say: (note: string | null) => void;
+  showButtons: (buttons: boolean) => void;
 }
 
-export const NEW_DESK_UI = { tab: "setup", panel: null, question: null, note: null } as const;
+export const NEW_DESK_UI = { tab: "setup", panel: null, question: null, note: null, buttons: true } as const;
 
 /** What's open in the controls. For this visit, and not part of the picture (store/air-store.ts is). */
 export const useDeskUi = create<DeskUi>()((set) => ({
@@ -34,6 +37,7 @@ export const useDeskUi = create<DeskUi>()((set) => ({
   },
   ask: (question) => set({ question }),
   say: (note) => set({ note }),
+  showButtons: (buttons) => set({ buttons, panel: null }),
 }));
 
 /** What can be switched on and off, in the order and with the keys of the controls. */

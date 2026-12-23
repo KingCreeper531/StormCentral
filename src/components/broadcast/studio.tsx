@@ -22,6 +22,7 @@ import { useRadarData, type RadarData } from "../radar/use-radar-data";
 import { AirPicture } from "./air-picture";
 import { NOTHING_SHARED, useAirShared } from "./air-shared";
 import { airScale, isThere, usePicture } from "./picture-window";
+import { useDeskUi } from "./desk-ui";
 import { useAir, useAirParts } from "./use-air";
 import { useSceneFlight } from "./use-scenes";
 
@@ -63,13 +64,13 @@ export function viewOf({ map, out }: Pick<Studio, "map" | "out">) {
 const useMirrors = () => usePicture((s) => isThere(s.state));
 
 /** Makes the loop do what was decided at the controls, which may be in another window (store/air-store.ts). */
-function LoopSession({ exporting }: { exporting: boolean }) {
+function LoopSession({ exporting, asleep }: { exporting: boolean; asleep: boolean }) {
   const { loop } = useLoop();
   const playing = useAirStore((s) => s.playing);
   const at = useAirStore((s) => s.at);
   const scan = usePicture((s) => s.scan);
   const mirrors = useMirrors();
-  const runs = playing && !mirrors;
+  const runs = playing && !mirrors && !asleep;
   const { play, pause, setIndex, frames, ready, index } = loop;
   // The clock itself, not what the picture says of it: with no radar there's nothing playing.
   const clock = loop.playing || (loop.unavailable != null && runs);
@@ -91,7 +92,7 @@ function LoopSession({ exporting }: { exporting: boolean }) {
 }
 
 /** The radar behind the broadcast: its data, its loop and its map, for the picture and the controls below it. */
-export function AirStudio({ children }: { children: React.ReactNode }) {
+export function AirStudio({ asleep = false, children }: { /** Nobody sees the map: its loop stands still. */ asleep?: boolean; children: React.ReactNode }) {
   const [map, setMap] = useState<MlMap | null>(null);
   const [exporting, setExporting] = useState(false);
   const data = useRadarData({ map, chasersOpen: false, onAir: true });
@@ -103,7 +104,7 @@ export function AirStudio({ children }: { children: React.ReactNode }) {
   return (
     <LoopProvider options={data.loopOptions}>
       <Ctx.Provider value={value}>
-        <LoopSession exporting={exporting} />
+        <LoopSession exporting={exporting} asleep={asleep} />
         {children}
       </Ctx.Provider>
     </LoopProvider>
@@ -203,6 +204,7 @@ function Picture({ size, preview, tours, below }: { size: { width: number; heigh
   useEffect(() => () => useAirShared.setState(NOTHING_SHARED, true), []);
 
   const select = useRef((kind: SelectionKind, id: string) => {
+    if (!useDeskUi.getState().buttons) return;
     setSelection({ kind, id });
     // The warning someone clicks leads the picture.
     if (kind === "alert") useAirStore.getState().setPick({ id });

@@ -786,6 +786,11 @@ select option {
 :root[data-broadcast] [data-chrome] {
   display: none;
 }
+/* The picture's own window: the pointer isn't part of it (broadcast-page.tsx). */
+:root[data-idle],
+:root[data-idle] * {
+  cursor: none !important;
+}
 /* No buttons on the map on air. */
 :root[data-broadcast] .maplibregl-ctrl-group {
   display: none;

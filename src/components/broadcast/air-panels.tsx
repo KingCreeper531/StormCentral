@@ -33,11 +33,26 @@ const NO_SCANS: PanelLoop = { playing: true, newest: null };
  * themselves. Scenes, exports, the layers and "Hold the picture" are the
  * map's, so they wait for the way back.
  */
-export function AirPanels({ clearance = 0, below = 0, onNewest }: { /** Kept free along the top, for a control bar. */ clearance?: number; /** Covered by buttons at the foot. */ below?: number; onNewest?: (at: number | null) => void }) {
+export function AirPanels({
+  clearance = 0,
+  below = 0,
+  onNewest,
+  elsewhere,
+}: {
+  /** Kept free along the top, for a control bar. */
+  clearance?: number;
+  /** Covered by buttons at the foot. */
+  below?: number;
+  onNewest?: (at: number | null) => void;
+  /** The panels are in the picture's window, with this newest scan: here only the words over them, one set of radars is enough. */
+  elsewhere?: { newest: number | null };
+}) {
   const t = useT();
   const loc = useAppStore((s) => s.location);
   const timeZone = usePlaceZone() ?? undefined;
-  const [panels, setPanels] = useState<PanelLoop>(NO_SCANS);
+  const [own, setPanels] = useState<PanelLoop>(NO_SCANS);
+  const newest = elsewhere?.newest ?? null;
+  const panels = useMemo<PanelLoop>(() => (elsewhere ? { playing: true, newest } : own), [elsewhere, newest, own]);
   const [sizeRef, size] = useSize<HTMLDivElement>();
 
   const name = loc.name === "My location" ? t(loc.name) : loc.name;
@@ -60,7 +75,13 @@ export function AirPanels({ clearance = 0, below = 0, onNewest }: { /** Kept fre
   return (
     <div className="absolute inset-0 isolate overflow-hidden">
       <div className="absolute inset-x-0" style={{ top: Math.max(insets.top, clearance), bottom: Math.max(insets.bottom, below) }}>
-        <ProfessionalWorkspace onLoop={heard} />
+        {elsewhere ? (
+          <div className="grid h-full place-items-center bg-canvas p-6 text-center">
+            <p className="text-[15px] font-semibold text-ink-2">{t("The panels are in the picture's window. Change them there.")}</p>
+          </div>
+        ) : (
+          <ProfessionalWorkspace onLoop={heard} />
+        )}
       </div>
       <AirPicture layout={layout} sizeRef={sizeRef} />
     </div>
