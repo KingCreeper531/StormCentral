@@ -12,7 +12,7 @@ import { tagLabel } from "@/lib/alerts";
 import { floodRank, type FloodCategory, type FloodGauge } from "@/lib/feeds/flood-gauges";
 import { eventName } from "@/lib/i18n/nws-events";
 import { useT } from "@/lib/i18n/use-t";
-import { dailyBars, rainTotals } from "@/lib/rainfall";
+import { dailyBars, lastRain, rainTotals } from "@/lib/rainfall";
 import { cn } from "@/lib/utils";
 import { rainToCome } from "@/lib/weather/rain-to-come";
 import { dayFmtIn } from "@/lib/weather/view";
@@ -125,15 +125,7 @@ export function RainfallPanel({ f, now, className, fold }: PanelProps & { f: For
   const flooding = g && g.flooding > 0 ? t.plural(g.total, "{flooding} of {n} gauge flooding", "{flooding} of {n} gauges flooding", { flooding: g.flooding }) : null;
   const name = t("Rainfall and flooding");
   const title = floodAlerts.length || totals?.today == null ? name : none ? t("No rain so far today") : t("{amount} of rain so far today", { amount: fmt.precip(totals.today) });
-  const lastRain =
-    totals &&
-    (totals.dryDays == null
-      ? t("No day with 1 mm or more in the past month.")
-      : totals.dryDays === 0
-        ? t("Rain has fallen today.")
-        : totals.dryDays === 1
-          ? t("Last rain (1 mm or more) was yesterday.")
-          : t("Last rain (1 mm or more) was {n} days ago.", { n: totals.dryDays }));
+  const dry = totals && lastRain(totals.dryDays, fmt.units.precip, t);
   const still = toCome != null ? t("{amount} still to come", { amount: fmt.precip(toCome) }) : null;
 
   return (
@@ -202,9 +194,9 @@ export function RainfallPanel({ f, now, className, fold }: PanelProps & { f: For
           )}
         </>
       )}
-      {(lastRain || g) && (
+      {(dry || g) && (
         <p className="note mt-3">
-          {lastRain} {g && g.total > 0 && !flooding && t("No flooding on the rivers nearby.")}
+          {dry} {g && g.total > 0 && !flooding && t("No flooding on the rivers nearby.")}
         </p>
       )}
 
