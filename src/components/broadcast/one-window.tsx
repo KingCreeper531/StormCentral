@@ -193,7 +193,7 @@ function Big({ icon, on, children, ...rest }: React.ButtonHTMLAttributes<HTMLBut
   );
 }
 
-/** Under a finger: a panel over the foot of the picture (beside it on a phone lying on its side), gone until the picture is tapped. */
+/** Under a finger: a panel over the foot of the picture (beside it on a phone lying on its side, over the map on a tablet, never over the warning's box), gone until the picture is tapped. */
 function TouchPanel({ open, full, onFull, onBelow, onExport }: Own) {
   const t = useT();
   const studio = !!useStudioMaybe();
@@ -203,12 +203,13 @@ function TouchPanel({ open, full, onFull, onBelow, onExport }: Own) {
   const scenes = useBroadcastStore((s) => s.scenes);
   const now = useNow(15_000);
   const flat = useMediaQuery("(orientation: landscape) and (max-height: 600px)");
+  const lying = useMediaQuery("(orientation: landscape)");
   const [ref, height] = useHeight<HTMLDivElement>();
   const main = !panel && !drawing;
   /** The pages are taller than the buttons: the picture doesn't move for them. */
   const [base, setBase] = useState(0);
   if (shown && main && height && height !== base) setBase(height);
-  const below = shown && !flat ? base : 0;
+  const below = shown && !lying ? base : 0;
   useEffect(() => onBelow(below), [below, onBelow]);
 
   const touched = useRef(open);
@@ -240,7 +241,9 @@ function TouchPanel({ open, full, onFull, onBelow, onExport }: Own) {
         "absolute z-40 flex flex-col border-line-strong bg-surface-2 px-3 pt-2.5 text-ink",
         flat
           ? "inset-y-0 right-0 w-[min(380px,60%)] overflow-y-auto border-l pr-[max(12px,env(safe-area-inset-right))] pb-3"
-          : "inset-x-0 bottom-0 mx-auto max-w-[600px] border-t pb-[max(14px,env(safe-area-inset-bottom))] sm:rounded-t-[var(--radius-panel)] sm:border-x",
+          : lying
+            ? "top-[max(12px,env(safe-area-inset-top))] right-3 w-[420px] rounded-[var(--radius-panel)] border pb-3"
+            : "inset-x-0 bottom-0 mx-auto max-w-[600px] border-t pb-[max(14px,env(safe-area-inset-bottom))] sm:rounded-t-[var(--radius-panel)] sm:border-x",
       )}
     >
       {drawing ? (

@@ -115,6 +115,7 @@ export const BROADCAST: Record<string, string> = {
   "Hold the picture": "Fijar la imagen",
   "Your picture": "Tu imagen",
   "Click a part of it to change it.": "Haz clic en una parte para cambiarla.",
+  "Tap a part of it to change it.": "Toca una parte para cambiarla.",
   "Quiet day": "Día tranquilo",
   "Right now": "Ahora mismo",
   Wide: "Horizontal",

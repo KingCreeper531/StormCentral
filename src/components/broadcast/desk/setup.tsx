@@ -59,7 +59,16 @@ export function SetupHead({ shown, onShow }: { shown: Shown; onShow: (s: Shown) 
   return (
     <div className="flex min-h-[38px] flex-wrap items-center gap-x-2.5 gap-y-1.5">
       <h2 className="text-base leading-6 font-[650]">{t("Your picture")}</h2>
-      <p className="mr-auto text-[13.5px] leading-[19px] text-ink-2">{shown === "now" ? t("Real radar and warnings.") : t("Click a part of it to change it.")}</p>
+      <p className="mr-auto text-[13.5px] leading-[19px] text-ink-2">
+        {shown === "now" ? (
+          t("Real radar and warnings.")
+        ) : (
+          <>
+            <span className="pointer-coarse:hidden">{t("Click a part of it to change it.")}</span>
+            <span className="hidden pointer-coarse:inline">{t("Tap a part of it to change it.")}</span>
+          </>
+        )}
+      </p>
       <Segmented<Shown>
         ariaLabel={t("Show it")}
         value={shown}
@@ -133,8 +142,8 @@ function Checklist() {
           const words = (
             <>
               {MARK[r.state]}
-              <span className="min-w-0 flex-1 truncate font-semibold text-ink">{r.label}</span>
-              <span className="min-w-0 truncate text-[13.5px] text-ink-2">{r.value}</span>
+              <span className="min-w-0 flex-1 py-1 leading-[18px] font-semibold text-ink">{r.label}</span>
+              <span className="max-w-[50%] shrink-0 truncate text-[13.5px] text-ink-2">{r.value}</span>
             </>
           );
           return (
@@ -147,8 +156,8 @@ function Checklist() {
               ) : r.id === "size" ? (
                 <label className={cn(row, "relative")}>
                   {MARK.ok}
-                  <span className="min-w-0 flex-1 truncate font-semibold text-ink">{r.label}</span>
-                  <select value={format} onChange={(e) => set({ format: e.target.value as BroadcastFormat })} className="h-8 max-w-[60%] rounded-[var(--radius-control)] border border-line-strong bg-surface-1 px-1.5 text-[13.5px] text-ink pointer-coarse:h-11 pointer-coarse:text-base">
+                  <span className="shrink-0 font-semibold text-ink">{r.label}</span>
+                  <select value={format} onChange={(e) => set({ format: e.target.value as BroadcastFormat })} className="ml-auto h-8 min-w-0 shrink rounded-[var(--radius-control)] border border-line-strong bg-surface-1 px-1.5 text-[13.5px] text-ink pointer-coarse:h-11 pointer-coarse:text-base">
                     <option value="auto">{t("Fits its window")}</option>
                     <option value="wide">{t("Wide")}</option>
                     <option value="tall">{t("Vertical")}</option>

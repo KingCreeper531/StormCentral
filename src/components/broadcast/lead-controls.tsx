@@ -117,7 +117,7 @@ function WarningRow({ warning: w, leads, onPick }: { warning: WeatherAlert; lead
       >
         <span aria-hidden className="size-3.5 border border-black/25" style={{ background: airColors(w).line }} />
         <span className="min-w-0">
-          <span className="block truncate text-[14.5px] leading-5 font-[650] text-ink">{airName(w, t)}</span>
+          <span className="block text-[14.5px] leading-5 font-[650] text-pretty text-ink">{airName(w, t)}</span>
           <span className="block truncate text-[13px] leading-[18px] text-ink-2">{placesOf(w, t, 2)}</span>
         </span>
         <span className="text-right text-[13px] leading-[18px] font-semibold text-ink-2">{leads ? t("Leads") : until && t("until {time}", { time: until })}</span>
