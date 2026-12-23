@@ -36,7 +36,7 @@ export function CodeLines({ code, marked, className }: { code: string; marked?: 
     <div className={cn(TYPE, "text-ink", className)} style={TINTS}>
       {lines(code).map((line, i) => (
         <div key={i} className={cn("relative", marked?.has(i + 1) && "bg-nogo/10")}>
-          <span aria-hidden className={cn("absolute top-0 -left-8 w-6 text-right text-[10px] leading-[1.92] select-none", marked?.has(i + 1) ? "font-semibold text-nogo" : "text-ink-3")}>
+          <span aria-hidden className={cn("absolute top-0 -left-8 w-6 text-right text-[10px] leading-[1.92] select-none", marked?.has(i + 1) ? "font-semibold text-ink" : "text-ink-3")}>
             {i + 1}
           </span>
           {line.length
@@ -61,7 +61,7 @@ export interface CodeEditorHandle {
  * the keyboard, spell checkers, screen readers and undo work as in any other.
  * Tab leaves it, as everywhere on the page.
  */
-export function CodeEditor({ code, read, good, onChange, ref }: { code: string; read: LayerRead | null; good: string; onChange: (code: string) => void; ref?: React.Ref<CodeEditorHandle> }) {
+export function CodeEditor({ code, read, good, shown, onChange, ref }: { code: string; read: LayerRead | null; /** The last code that worked, when it isn't this one. */ good: string | null; /** The map shows that one meanwhile. */ shown: boolean; onChange: (code: string) => void; ref?: React.Ref<CodeEditorHandle> }) {
   const t = useT();
   const id = useId();
   const box = useRef<HTMLTextAreaElement>(null);
@@ -160,11 +160,11 @@ export function CodeEditor({ code, read, good, onChange, ref }: { code: string; 
           )
         )}
       </div>
-      {told && good !== code && (
+      {told && good != null && (
         <p className={NOTE}>
-          {t("The map still shows the last code that worked.")}{" "}
+          {shown && `${t("The map still shows the last code that worked.")} `}
           <button type="button" onClick={() => onChange(good)} className={LINKISH}>
-            {t("Go back to it")}
+            {t(shown ? "Go back to it" : "Go back to the last code that worked")}
           </button>
         </p>
       )}

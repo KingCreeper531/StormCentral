@@ -77,6 +77,10 @@ export function LayerEditor({ draft, panes }: { draft: LayerDraft; panes: PaneCh
   useEffect(() => {
     if (works != null && works !== draft.good) change({ good: works });
   }, [works, draft.good]);
+  // A layer can be saved with a mistake: then there's no code that worked to go back to.
+  const [worked, setWorked] = useState(false);
+  if (works != null && !worked) setWorked(true);
+  const good = draft.good !== code && (worked || loop?.info) ? draft.good : null;
 
   // Someone who makes a new one names it first.
   const fresh = !kept && !unsaved(draft);
@@ -186,8 +190,8 @@ export function LayerEditor({ draft, panes }: { draft: LayerDraft; panes: PaneCh
                 >
                   {t("Open the code")}
                 </Button>
-                {!why && draft.good !== code && (
-                  <Button size="sm" variant="ghost" onClick={() => write(draft.good)}>
+                {!why && good != null && (
+                  <Button size="sm" variant="ghost" onClick={() => write(good)}>
                     {t("Go back to the last code that worked")}
                   </Button>
                 )}
@@ -199,7 +203,7 @@ export function LayerEditor({ draft, panes }: { draft: LayerDraft; panes: PaneCh
         ) : (
           <>
             {why && <p className={NOTE}>{t(WHY_WORDS[why])}</p>}
-            <CodeEditor ref={editor} code={code} read={read} good={draft.good} onChange={write} />
+            <CodeEditor ref={editor} code={code} read={read} good={good} shown={draft.on} onChange={write} />
           </>
         )}
       </div>
