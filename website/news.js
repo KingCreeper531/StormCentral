@@ -3,12 +3,14 @@
  * and news.html (all of them, with topic filters). The stories come from the
  * web app's /api/news, which vercel.json proxies here as /api/news, so there's
  * no cross-site request. Everything is drawn with textContent: nothing from a
- * feed is ever parsed as HTML.
+ * feed is ever parsed as HTML. Pictures are ours (from the web app) or the
+ * government's own (from its servers), never an outlet's.
  *
  * Markup: an element with data-news="<how many, or all>" holding .news-list,
- * and optionally .news-filters and .news-note. Public-domain stories (NOAA,
- * NASA: the feed carries their full text) open on article.html; an element
- * with data-article there gets the story whose id is in ?id=.
+ * and optionally .news-filters and .news-note. Every story opens on
+ * article.html, where an element with data-article gets the one whose id is
+ * in ?id=: our own stories and the government's in full, an outlet's with its
+ * headline and a button that leads to the outlet.
  */
 (() => {
   const API = "/api/news";
@@ -22,7 +24,9 @@
     climate: "Climate",
     science: "Science",
   };
-  const FALLBACK = "https://app.stormcentralwx.com/news";
+  const APP = "https://app.stormcentralwx.com";
+  const FALLBACK = `${APP}/news`;
+  const OWN = "stormcentral";
 
   let request = null;
   const load = () =>
@@ -59,38 +63,122 @@
     return e;
   }
 
+  /** An outside link, opened in a new tab. */
+  function link(url, className, ...content) {
+    const a = el("a", className);
+    a.href = url;
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+    a.append(...content, el("span", "sr-only", " (opens in a new tab)"));
+    return a;
+  }
+
+  /** A picture's address: ours come from the web app, the others from noaa.gov and weather.gov only. */
+  function pictureUrl(src) {
+    if (typeof src !== "string") return null;
+    if (/^\/api\/news\/pictures\/[a-z0-9-]+\.webp$/.test(src)) return APP + src;
+    try {
+      const u = new URL(src);
+      return u.protocol === "https:" && /(^|\.)(noaa|weather)\.gov$/.test(u.hostname) ? u.href : null;
+    } catch {
+      return null;
+    }
+  }
+
+  /** The words under a map, with its {date} and {time} filled in as people write them. */
+  function pictureText(words, vars) {
+    return String(words || "").replace(/\{(\w+)\}/g, (gap, name) => {
+      const value = vars && vars[name];
+      if (typeof value !== "string") return gap;
+      if (/^\d{4}-\d\d-\d\d$/.test(value)) return new Date(`${value}T12:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", weekday: "long", month: "long", day: "numeric" });
+      if (/^\d{4}-\d\d-\d\dT/.test(value)) return new Date(value).toLocaleString("en-US", { month: "long", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" });
+      return value;
+    });
+  }
+
+  function image(picture, alt) {
+    const img = el("img");
+    // Before src, so the browser knows all of it when it starts to load.
+    img.loading = "lazy";
+    img.decoding = "async";
+    img.referrerPolicy = "no-referrer";
+    img.width = picture.width;
+    img.height = picture.height;
+    img.alt = alt;
+    return img;
+  }
+
+  /** The small picture in a card. The headline says it all, so it has no description; when it fails, its place stays empty. */
+  function thumb(picture) {
+    const src = picture && pictureUrl(picture.small);
+    if (!src) return null;
+    const box = el("span", "news-thumb");
+    const img = image(picture, "");
+    img.addEventListener("error", () => box.classList.add("gone"));
+    img.src = src;
+    box.append(img);
+    return box;
+  }
+
+  /** A picture in a story, whole and in its own shape from the start, with what it shows and whose it is. */
+  function figure(picture, item, lead) {
+    const src = picture && picture.width > 0 && picture.height > 0 && pictureUrl(picture.src);
+    if (!src) return null;
+    const source = safe(picture.creditUrl) || safe(item.url);
+    const box = el("div", "picture-box");
+    box.style.aspectRatio = `${picture.width} / ${picture.height}`;
+    const img = image(picture, pictureText(picture.alt, picture.vars));
+    if (lead) img.loading = "eager";
+    img.addEventListener("error", () => {
+      const p = el("p", "picture-gone", "This picture didn't load. ");
+      if (source) p.append(link(source, null, "See it at the source"), ".");
+      box.replaceChildren(p);
+    });
+    const medium = pictureUrl(picture.medium);
+    if (medium) {
+      img.sizes = "(min-width: 640px) 680px, 60vw";
+      img.srcset = `${medium} 800w, ${src} ${picture.width}w`;
+    }
+    img.src = src;
+    box.append(img);
+    const caption = el("figcaption");
+    if (picture.caption) caption.append(el("span", null, `${pictureText(picture.caption, picture.vars)} `));
+    const credit = safe(picture.creditUrl);
+    caption.append("Picture: ", credit ? link(credit, null, picture.credit) : picture.credit);
+    const f = el("figure", "article-picture");
+    f.append(box, caption);
+    return f;
+  }
+
+  const isFull = (item) => Array.isArray(item.body) && item.body.length > 0;
+  const pageOf = (item) => `/article?id=${encodeURIComponent(item.id)}`;
+
   function card(item) {
-    const href = safe(item.url);
-    if (!href) return null;
-    const readHere = Array.isArray(item.body) && item.body.length > 0;
     const li = el("li");
     const a = el("a", "news-card");
-    if (readHere) a.href = `/article?id=${encodeURIComponent(item.id)}`;
-    else {
-      a.href = href;
-      a.target = "_blank";
-      a.rel = "noopener noreferrer";
-    }
+    a.href = pageOf(item);
+    const words = el("div", "news-words");
     const meta = el("p", "news-meta");
     meta.append(el("span", "news-publisher", item.publisher), el("span", "news-dot", "·"));
     const time = el("time", null, ago(item.published));
     time.dateTime = item.published;
     meta.append(time);
-    if (readHere) meta.append(el("span", "news-read", "Read here"));
-    a.append(meta, el("h3", "news-title", item.title));
-    if (item.summary) a.append(el("p", "news-summary", item.summary));
+    if (!isFull(item)) meta.append(el("span", "news-elsewhere", "On their site"));
+    words.append(meta, el("h3", "news-title", item.title));
+    if (item.summary) words.append(el("p", "news-summary", item.summary));
     if (item.topics && item.topics.length) {
       const tags = el("p", "news-tags");
       for (const t of item.topics.slice(0, 3)) if (TOPICS[t]) tags.append(el("span", "news-tag", TOPICS[t]));
-      a.append(tags);
+      words.append(tags);
     }
-    if (!readHere) a.append(el("span", "sr-only", "(opens in a new tab)"));
+    const picture = thumb(item.picture);
+    a.append(words, ...(picture ? [picture] : []));
     li.append(a);
     return li;
   }
 
   function render(list, items) {
-    list.replaceChildren(...items.map(card).filter(Boolean));
+    list.replaceChildren(...items.map(card));
     list.removeAttribute("aria-busy");
   }
 
@@ -126,57 +214,87 @@
     if (note) note.hidden = true;
   }
 
-  /** article.html: the story in ?id=, its text as plain blocks. */
+  /** "Sources: …", with a link to each: under the headline and at the end. */
+  function sources(item) {
+    const links = (item.source === OWN ? item.sourceLinks || [] : [{ name: item.publisher, url: item.url }]).filter((l) => l && safe(l.url));
+    if (!links.length) return [];
+    return [item.source === OWN ? "Sources: " : "Original: ", ...links.flatMap((l, i) => [...(i ? [", "] : []), link(safe(l.url), null, l.name)])];
+  }
+
+  function block(b, item) {
+    if (b.type === "picture") return figure(b.picture, item);
+    if (b.type === "h") return el("h2", null, b.text);
+    if (b.type === "quote") return el("blockquote", null, b.text);
+    return el("p", b.type === "li" ? "article-li" : null, b.text);
+  }
+
+  function storyLinks(title, items) {
+    const list = el("ul", "article-more-list");
+    for (const i of items) {
+      const li = el("li");
+      const a = el("a", null, i.title);
+      a.href = pageOf(i);
+      li.append(a, el("span", null, `${i.publisher} · ${ago(i.published)}`));
+      list.append(li);
+    }
+    const section = el("section", "article-more");
+    section.append(el("h2", null, title), list);
+    return section;
+  }
+
+  /** A story that can only be read at the outlet: its text and pictures belong to it. */
+  function elsewhere(item, items) {
+    const out = [];
+    if (item.summary) out.push(el("p", null, item.summary));
+    out.push(el("p", "article-whose", `${item.publisher} wrote this story, so its text and pictures are on their site.`));
+    const href = safe(item.url);
+    if (href) out.push(link(href, "btn btn-primary article-go", `Read the story at ${item.publisher}`));
+    const ours = items.find((i) => i.id === item.ours && isFull(i));
+    if (ours) out.push(storyLinks("Our story about this", [ours]));
+    const topic = (item.topics || []).find((t) => TOPICS[t]);
+    const more = topic ? items.filter((i) => isFull(i) && i !== ours && (i.topics || []).includes(topic)).slice(0, 4) : [];
+    if (more.length) out.push(storyLinks(`Other stories you can read here: ${TOPICS[topic]}`, more));
+    return out;
+  }
+
+  /** article.html: the story in ?id=. */
   function article(root) {
     const id = new URLSearchParams(location.search).get("id");
     const body = root.querySelector(".article-body");
-    const show = (item) => {
-      const href = safe(item.url);
-      root.querySelector(".article-meta").textContent = `${item.publisher} · ${new Date(item.published).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}`;
+    const show = (item, items) => {
+      root.querySelector(".article-meta").textContent = `${item.publisher} · ${new Date(item.published).toLocaleString("en-US", { month: "long", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" })}`;
       root.querySelector(".article-title").textContent = item.title;
       document.title = `${item.title} | Storm Central`;
-      body.replaceChildren(
-        ...item.body.map((b) => {
-          if (b.type === "h") return el("h2", null, b.text);
-          if (b.type === "quote") return el("blockquote", null, b.text);
-          return el("p", b.type === "li" ? "article-li" : null, b.text);
-        }),
-      );
+      const picture = figure(item.picture, item, true);
+      if (picture) body.before(picture);
+      body.replaceChildren(...(isFull(item) ? item.body.map((b) => block(b, item)).filter(Boolean) : elsewhere(item, items)));
+      body.removeAttribute("aria-busy");
+      if (!isFull(item)) return;
+      const top = root.querySelector(".article-source");
+      top.replaceChildren(...sources(item));
+      top.hidden = !top.childNodes.length;
       const credit = root.querySelector(".article-credit");
-      if (item.source === "stormcentral") {
-        credit.textContent = "Storm Central wrote this story automatically from official weather data. Always follow the National Weather Service and local officials. Sources: ";
-        (item.sourceLinks || []).forEach((l, i) => {
-          const url = safe(l.url);
-          if (!url) return;
-          const a = el("a", null, l.name);
-          a.href = url;
-          a.target = "_blank";
-          a.rel = "noopener noreferrer";
-          credit.append(...(i ? [", ", a] : [a]));
-        });
-        credit.append(".");
-      } else credit.textContent = `This story was published by ${item.publisher}, a U.S. government agency. Its text is in the public domain. `;
-      if (href && item.source !== "stormcentral") {
-        const a = el("a", null, `Read the original, with photos, at ${item.publisher}`);
-        a.href = href;
-        a.target = "_blank";
-        a.rel = "noopener noreferrer";
-        credit.append(a, ".");
-      }
+      const whose =
+        item.source === OWN
+          ? "Storm Central wrote this story automatically from official weather data. Always follow the National Weather Service and local officials."
+          : `This was published by ${item.publisher}, part of the U.S. government. It is in the public domain.`;
+      const where = el("p");
+      where.append(...sources(item));
+      credit.replaceChildren(el("p", null, whose), where);
       credit.hidden = false;
+    };
+    const say = (words) => {
+      body.replaceChildren(el("p", "news-empty", words));
       body.removeAttribute("aria-busy");
     };
     load().then(
       (data) => {
-        const item = (data.items || []).find((i) => i.id === id);
-        if (item && Array.isArray(item.body) && item.body.length) return show(item);
-        body.replaceChildren(el("p", "news-empty", "This story isn't available anymore. Stories stay in the news for a week."));
-        body.removeAttribute("aria-busy");
+        const items = data.items || [];
+        const item = items.find((i) => i.id === id);
+        if (item) show(item, items);
+        else say("This story isn't available anymore. Stories stay in the news for a week.");
       },
-      () => {
-        body.replaceChildren(el("p", "news-empty", "The story couldn't be loaded right now."));
-        body.removeAttribute("aria-busy");
-      },
+      () => say("The story couldn't be loaded right now."),
     );
   }
   document.querySelectorAll("[data-article]").forEach(article);
