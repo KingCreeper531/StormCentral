@@ -2,7 +2,7 @@
 
 import { RotateCcw } from "lucide-react";
 import { useT } from "@/lib/i18n/use-t";
-import { isDefaultStyle, LIMITS, type BasemapId, type CountyMode, type LineStyle, type MapStyle, type RoadMode } from "@/lib/map/style";
+import { isDefaultStyle, LEAST_SHADE_IN_3D, LIMITS, type BasemapId, type CountyMode, type LineStyle, type MapStyle, type RoadMode } from "@/lib/map/style";
 import { cn } from "@/lib/utils";
 import { useMapStyleStore } from "@/store/map-style-store";
 import { Button } from "../ui/button";
@@ -89,7 +89,8 @@ function Heading({ children }: { children: React.ReactNode }) {
 
 /**
  * The map's look (lib/map/style.ts), for every map in the app: basemap,
- * terrain shading and 3D, borders, roads, labels and colours.
+ * terrain shading and 3D, borders, roads, labels and colours. Turning on 3D
+ * brings its shading along (lib/needs.ts): the slider above it moves.
  */
 export function MapStyleControls() {
   const t = useT();
@@ -123,15 +124,16 @@ export function MapStyleControls() {
         id="map-hillshade"
         label={t("Terrain shading")}
         aside={style.hillshade > 0 ? pct(style.hillshade) : t("Off")}
-        min={0}
+        min={style.terrain3d ? LEAST_SHADE_IN_3D : 0}
         max={1}
         step={0.1}
         value={style.hillshade}
         onChange={(hillshade) => set({ hillshade })}
       />
+      {style.terrain3d && style.hillshade <= LEAST_SHADE_IN_3D && <p className="label -mt-3">{t("3D terrain needs some shading to be seen.")}</p>}
       <div>
         <Toggle label={t("3D terrain")} checked={style.terrain3d} onChange={(terrain3d) => set({ terrain3d })} />
-        <p className="label">{t("On the radar map. Tilt it with a right-click drag or two fingers; the compass button turns it back flat.")}</p>
+        <p className="label">{t("On the radar map, with terrain shading. Tilt and turn it with the right mouse button, two fingers, or Shift and the arrow keys. The compass on the map lays it flat again.")}</p>
         {style.terrain3d && (
           <div className="mt-2">
             <Slider

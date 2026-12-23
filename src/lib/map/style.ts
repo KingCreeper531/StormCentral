@@ -12,6 +12,7 @@
  * Pure; the map side is components/map/basemap-style.tsx.
  */
 import type { Theme } from "../theme";
+import type { Need } from "../needs";
 import { SATELLITE_MAP_LABELS, satelliteMapPlan } from "../radar/satellite-map";
 
 export type BasemapId = "auto" | "dark" | "light" | "streets";
@@ -90,6 +91,13 @@ export const LIMITS = {
   exaggeration: [1, 3],
 } as const;
 
+/** The shading 3D terrain comes with: mountains in the map's one flat colour can't be seen, however high they stand. */
+export const SHADE_WITH_3D = 0.5;
+/** The least shading in 3D: the slider stops here while it's on. */
+export const LEAST_SHADE_IN_3D = 0.1;
+/** What some of these settings can't be seen without. */
+export const NEEDS: readonly Need<MapStyle>[] = [{ id: "terrain3d", isOn: (s) => s.terrain3d, isMet: (s) => s.hillshade >= LEAST_SHADE_IN_3D, turnOn: { hillshade: SHADE_WITH_3D } }];
+
 const clamp = (n: unknown, [lo, hi]: readonly [number, number], fallback: number) => (typeof n === "number" && Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : fallback);
 const isColor = (c: unknown): c is string => typeof c === "string" && /^#[0-9a-f]{6}$/i.test(c);
 const color = (c: unknown) => (isColor(c) ? c.toLowerCase() : null);
@@ -106,10 +114,13 @@ export function normalizeMapStyle(raw: unknown): MapStyle {
   const s = (raw && typeof raw === "object" ? raw : {}) as Partial<Record<keyof MapStyle, unknown>>;
   const d = DEFAULT_MAP_STYLE;
   const c = (s.counties ?? {}) as Partial<CountyStyle>;
+  const terrain3d = bool(s.terrain3d, d.terrain3d);
+  const hillshade = clamp(s.hillshade, [0, 1], d.hillshade);
   return {
     basemap: oneOf(s.basemap, BASEMAPS, d.basemap),
-    hillshade: clamp(s.hillshade, [0, 1], d.hillshade),
-    terrain3d: bool(s.terrain3d, d.terrain3d),
+    // Styles saved or shared before 3D terrain turned the shading on by itself can have one without the other.
+    hillshade: terrain3d && hillshade < LEAST_SHADE_IN_3D ? SHADE_WITH_3D : hillshade,
+    terrain3d,
     exaggeration: clamp(s.exaggeration, LIMITS.exaggeration, d.exaggeration),
     countries: line(s.countries, d.countries),
     states: line(s.states, d.states),

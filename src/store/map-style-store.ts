@@ -3,7 +3,8 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { cleanName, cleanPresets, decodeStyle, LIMITS, type MapPreset } from "@/lib/map/presets";
-import { DEFAULT_MAP_STYLE, normalizeMapStyle, type MapStyle } from "@/lib/map/style";
+import { DEFAULT_MAP_STYLE, LEAST_SHADE_IN_3D, NEEDS, normalizeMapStyle, type MapStyle } from "@/lib/map/style";
+import { changeWithNeeds, type Lent } from "@/lib/needs";
 
 /**
  * The map's look (lib/map/style.ts): basemap, terrain, borders, roads,
@@ -13,6 +14,8 @@ import { DEFAULT_MAP_STYLE, normalizeMapStyle, type MapStyle } from "@/lib/map/s
 interface MapStyleState {
   style: MapStyle;
   presets: MapPreset[];
+  /** What was there before a setting turned on what it needs (the shading under 3D terrain). Stays on this device. */
+  lent: Lent<MapStyle>;
   setStyle: (patch: Partial<MapStyle>) => void;
   reset: () => void;
   /** Use a style as it is (a preset, a shared code). */
@@ -30,14 +33,26 @@ interface MapStyleState {
 const newId = () => `mp-${Math.random().toString(36).slice(2, 10)}`;
 const same = (a: MapStyle, b: MapStyle) => JSON.stringify(a) === JSON.stringify(b);
 
+/** What 3D terrain borrowed: also for a style saved while it didn't turn the shading on, so that turning 3D off gives the map as it was. */
+function lentOf({ style, lent }: Partial<MapStyleState>): Lent<MapStyle> {
+  if (!style?.terrain3d) return {};
+  const shade = lent?.terrain3d?.hillshade ?? (Number(style.hillshade) || 0);
+  return shade < LEAST_SHADE_IN_3D ? { terrain3d: { hillshade: 0 } } : {};
+}
+
 export const useMapStyleStore = create<MapStyleState>()(
   persist(
     (set, get) => ({
       style: DEFAULT_MAP_STYLE,
       presets: [],
-      setStyle: (patch) => set((s) => ({ style: normalizeMapStyle({ ...s.style, ...patch }) })),
-      reset: () => set({ style: DEFAULT_MAP_STYLE }),
-      apply: (style) => set({ style: normalizeMapStyle(style) }),
+      lent: {},
+      setStyle: (patch) =>
+        set((s) => {
+          const { settings, lent } = changeWithNeeds(s.style, patch, NEEDS, s.lent);
+          return { style: normalizeMapStyle(settings), lent };
+        }),
+      reset: () => set({ style: DEFAULT_MAP_STYLE, lent: {} }),
+      apply: (style) => set({ style: normalizeMapStyle(style), lent: {} }),
       savePreset: (raw) => {
         const name = cleanName(raw);
         const { presets, style } = get();
@@ -59,7 +74,7 @@ export const useMapStyleStore = create<MapStyleState>()(
         const known = presets.find((x) => same(x.style, got.style));
         const preset = known ?? { id: newId(), name: got.name, style: got.style };
         const saved = !!known || presets.length < LIMITS.saved;
-        set(known || !saved ? { style: got.style } : { style: got.style, presets: [...presets, preset] });
+        set({ style: got.style, lent: {}, ...(known || !saved ? {} : { presets: [...presets, preset] }) });
         return { preset, saved };
       },
     }),
@@ -67,10 +82,10 @@ export const useMapStyleStore = create<MapStyleState>()(
       name: "stormcentral:map-style:v1",
       version: 1,
       storage: createJSONStorage(() => localStorage),
-      partialize: ({ style, presets }) => ({ style, presets }),
+      partialize: ({ style, presets, lent }) => ({ style, presets, lent }),
       merge: (persisted, current) => {
         const p = (persisted ?? {}) as Partial<MapStyleState>;
-        return { ...current, style: normalizeMapStyle(p.style), presets: cleanPresets(p.presets) };
+        return { ...current, style: normalizeMapStyle(p.style), presets: cleanPresets(p.presets), lent: lentOf(p) };
       },
     },
   ),
