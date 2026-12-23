@@ -8,7 +8,9 @@ import { DRAW_COLORS, DRAW_WIDTHS, simplify, type DrawKind, type LonLat } from "
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
 import { useDrawStore } from "@/store/draw-store";
+import { useAirShared } from "../broadcast/air-shared";
 import { IconButton } from "../ui/button";
+import { drawingScale } from "./drawing-layer";
 
 type Pt = { x: number; y: number };
 const newId = () => Math.random().toString(36).slice(2, 10);
@@ -23,7 +25,7 @@ const TOOLS: { id: DrawKind | null; label: string; Icon: typeof PenLine; key: st
 ];
 
 /** The stroke being drawn, in screen pixels, before it becomes a shape. */
-function paintPreview(g: CanvasRenderingContext2D, tool: DrawKind, pts: readonly Pt[], color: string, width: number) {
+function paintPreview(g: CanvasRenderingContext2D, tool: DrawKind, pts: readonly Pt[], color: string, width: number, scale: number) {
   g.clearRect(0, 0, g.canvas.width, g.canvas.height);
   if (pts.length < 2) return;
   const ratio = g.canvas.width / g.canvas.clientWidth || 1;
@@ -44,17 +46,17 @@ function paintPreview(g: CanvasRenderingContext2D, tool: DrawKind, pts: readonly
   };
   path();
   g.strokeStyle = "rgba(0,0,0,0.55)";
-  g.lineWidth = width + 3;
+  g.lineWidth = (width + 3) * scale;
   g.stroke();
   path();
   g.strokeStyle = color;
-  g.lineWidth = width;
+  g.lineWidth = width * scale;
   g.stroke();
   if (tool === "arrow") {
     const a = pts[0]!;
     const b = pts.at(-1)!;
     const ang = Math.atan2(b.y - a.y, b.x - a.x);
-    const s = width >= 6 ? 16 : 11;
+    const s = (width >= 6 ? 16 : 11) * scale;
     g.beginPath();
     g.moveTo(b.x + Math.cos(ang) * s * 0.4, b.y + Math.sin(ang) * s * 0.4);
     g.lineTo(b.x + Math.cos(ang + 2.6) * s, b.y + Math.sin(ang + 2.6) * s);
@@ -74,6 +76,7 @@ function paintPreview(g: CanvasRenderingContext2D, tool: DrawKind, pts: readonly
 export function DrawCanvas({ map }: { map: MlMap | null }) {
   const t = useT();
   const { tool, color, width, add } = useDrawStore();
+  const scale = useAirShared(drawingScale);
   const canvas = useRef<HTMLCanvasElement>(null);
   const pts = useRef<Pt[]>([]);
   const drawing = useRef(false);
@@ -111,7 +114,7 @@ export function DrawCanvas({ map }: { map: MlMap | null }) {
   };
   const preview = () => {
     const g = canvas.current?.getContext("2d");
-    if (g) paintPreview(g, tool, pts.current, color, width);
+    if (g) paintPreview(g, tool, pts.current, color, width, scale);
   };
 
   const down = (e: React.PointerEvent<HTMLDivElement>) => {
