@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { decodedFrame, decodedValueAt, holdDecodes, jobKey, peekDecoded, requestDecode, type DecodeJob } from "./client";
 import { parseLevel3 } from "./level3";
 import type { DecodeRequest } from "./protocol";
@@ -13,6 +13,8 @@ const slow = new Map<string, () => void>();
 
 /** URLs that fail to decode, and how many times each was asked for. */
 const failing = new Set<string>();
+/** Volumes that don't have the tilt (yet). */
+const without = new Set<string>();
 const asked = new Map<string, number>();
 
 /** Which worker got what. */
@@ -26,7 +28,7 @@ class FakeWorker {
     const url = req.kind === "l2chunks" ? req.urls.at(-1)! : "url" in req ? req.url : "";
     asked.set(url, (asked.get(url) ?? 0) + 1);
     jobsOf.set(this, [...(jobsOf.get(this) ?? []), req.kind === "l2chunks" ? req.urls[0]! : url]);
-    const result = failing.has(url) ? { ok: false, error: "Download failed" } : { ok: true, sweep, colors: new Uint8Array(4), cuts: [], complete: req.kind !== "l2chunks" };
+    const result = without.has(url) ? { ok: false, error: "No such cut in this volume", empty: true, cuts: [0.5] } : failing.has(url) ? { ok: false, error: "Download failed" } : { ok: true, sweep, colors: new Uint8Array(4), cuts: [], complete: req.kind !== "l2chunks" };
     const answer = () => this.onmessage?.({ data: { id: req.id, ...result } } as MessageEvent);
     if (url.startsWith("slow")) slow.set(url, answer);
     else queueMicrotask(answer);
@@ -226,38 +228,140 @@ describe("decoded frame cache", () => {
       release();
     });
 
-    it("waits by how fast the connection is: until it's there, or a short head start", async () => {
-      vi.useFakeTimers();
-      const tick = (ms: number) => vi.advanceTimersByTimeAsync(ms);
-      /** Shows a loop of two whose newest volume takes `ms`, and tells how long the other waited. */
-      const waited = async (name: string, ms: number, angle = 0.5) => {
-        const newest = `slow-${name}`;
-        slow.delete(newest);
-        const release = holdDecodes([l2(`${name}-older`, angle), l2(newest, angle)]);
-        askedNow();
+    it("lets the next newest go first when the scan under way hasn't reached this tilt yet", async () => {
+      without.add("slow-under-way");
+      const live: DecodeJob = { kind: "l2chunks", urls: ["slow-under-way"], moment: "REF", angle: 4, scale: "ref" };
+      const release = holdDecodes([...["w1", "w2", "slow-w3"].map((u) => l2(u, 4)), live]);
+      expect(askedNow()).toEqual(["slow-under-way"]);
+      slow.get("slow-under-way")!();
+      await settle();
+      expect(askedNow()).toEqual(["slow-w3"]);
+      slow.get("slow-w3")!();
+      await settle();
+      expect(askedNow()).toEqual(["w2", "w1"]);
+      release();
+    });
+
+    it("asks for another one first when told to (the scan a stopped loop stands on)", async () => {
+      const release = holdDecodes(["s1", "slow-s2", "s3", "s4"].map((u) => l2(u)), 1);
+      await settle();
+      expect(askedNow()).toEqual(["slow-s2"]);
+      slow.get("slow-s2")!();
+      await settle();
+      expect(askedNow()).toEqual(["s4", "s3", "s1"]);
+      release();
+    });
+
+    it("drops a loop's oldest picture first when there are too many", async () => {
+      const loop = ["d1", "d2", "d3", "slow-d4"].map((u) => l2(u));
+      const release = holdDecodes(loop);
+      slow.get("slow-d4")!();
+      await settle();
+      release();
+      const left = () => loop.filter((j) => peekDecoded(jobKey(j))).length;
+      const gone: number[] = [];
+      for (let i = 0; i < 200 && left(); i++) {
+        requestDecode(job(`push${i}`));
+        await settle();
+        loop.forEach((j, k) => !peekDecoded(jobKey(j)) && !gone.includes(k) && gone.push(k));
+      }
+      expect(gone).toEqual([0, 1, 2, 3]);
+    });
+
+    describe("on a connection", () => {
+      let client: typeof import("./client");
+      let n = 0;
+      /** A new visit: nothing known but what the browser kept. */
+      const visit = async () => {
+        vi.resetModules();
+        client = await import("./client");
+      };
+      /**
+       * Shows a loop whose first volume takes `one` ms, and the others `rest` ms from when they're asked for. Gives how
+       * long those waited.
+       */
+      const waited = async (one: number, rest: number, { size = 6, loop = `line${n++}`, angle = 0.5 } = {}) => {
+        const urls = Array.from({ length: size }, (_, i) => `slow-${loop}-${i}`);
+        for (const u of urls) slow.delete(u);
+        const release = client.holdDecodes(urls.map((u) => l2(u, angle)));
+        const due = new Map<string, number>();
         let after = -1;
-        for (let t = 0; t <= 6_000; t += 50) {
-          if (t === ms) slow.get(newest)!();
-          await tick(0);
-          if (after < 0 && askedNow().includes(`${name}-older`)) after = t;
-          await tick(50);
+        for (let t = 0; due.size < size || Math.max(...due.values()) >= t; t += 50) {
+          for (const u of urls) if (due.get(u) === t) slow.get(u)!();
+          await vi.advanceTimersByTimeAsync(0);
+          for (const u of urls) {
+            if (due.has(u) || !slow.has(u)) continue;
+            due.set(u, t + (u === urls.at(-1) ? one : rest));
+            if (u !== urls.at(-1) && after < 0) after = t;
+          }
+          await vi.advanceTimersByTimeAsync(50);
         }
         release();
         return after;
       };
-      await waited("before", 2_000);
-      // Slow: the newest alone until it's there, however fast its other products come from the volume that's open.
-      expect(await waited("a", 1_200)).toBe(1_200);
-      expect(await waited("a", 100, 0.9)).toBe(100);
-      expect(await waited("b", 5_000)).toBe(4_000);
-      // Fast, which shows once: the next loop's others follow after a moment.
-      expect(await waited("c", 500)).toBe(500);
-      expect(await waited("d", 500)).toBe(150);
-      expect(await waited("d", 500, 0.9)).toBe(150);
-      // Slow after all.
-      expect(await waited("e", 1_500)).toBe(150);
-      expect(await waited("f", 1_500)).toBe(1_500);
-      vi.useRealTimers();
+      let kept: Map<string, string>;
+      beforeEach(async () => {
+        vi.useFakeTimers();
+        kept = new Map();
+        vi.stubGlobal("localStorage", { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => kept.set(k, v), removeItem: (k: string) => kept.delete(k) });
+        await visit();
+      });
+      afterEach(() => {
+        vi.useRealTimers();
+        vi.stubGlobal("localStorage", undefined);
+      });
+
+      it("gives the newest only a short head start where the others come together hardly slower than it, however far away they are", async () => {
+        expect(await waited(800, 1_000)).toBe(800);
+        expect(await waited(900, 1_000)).toBe(150);
+        expect(await waited(900, 1_000, { size: 4 })).toBe(150);
+      });
+
+      it("lets the newest have a full one to itself, however soon it comes", async () => {
+        expect(await waited(500, 2_000)).toBe(500);
+        expect(await waited(500, 2_000)).toBe(500);
+        expect(await waited(6_000, 6_000)).toBe(4_000);
+        expect(await waited(500, 2_000)).toBe(500);
+      });
+
+      it("notices when it gets slow, and when there's room again", async () => {
+        await waited(500, 500);
+        expect(await waited(1_000, 1_000)).toBe(150);
+        expect(await waited(1_050, 1_050)).toBe(150);
+        expect(await waited(1_000, 4_000)).toBe(1_000);
+        expect(await waited(500, 600)).toBe(500);
+        expect(await waited(500, 600)).toBe(150);
+      });
+
+      it("learns nothing from volumes that are open already, from a loop of three, or beside another download", async () => {
+        await waited(500, 2_000, { loop: "open" });
+        expect(await waited(100, 100, { loop: "open", angle: 0.9 })).toBe(100);
+        expect(await waited(500, 500, { size: 3 })).toBe(500);
+        void client.requestDecode(l2("slow-elsewhere"));
+        expect(await waited(500, 500)).toBe(500);
+        slow.get("slow-elsewhere")!();
+        expect(await waited(500, 500)).toBe(500);
+        expect(await waited(500, 500)).toBe(150);
+      });
+
+      it("remembers it for the next visit, as long as it's true", async () => {
+        await waited(500, 500);
+        await visit();
+        expect(await waited(500, 500)).toBe(150);
+        await waited(3_000, 3_000);
+        await visit();
+        expect(await waited(500, 2_000)).toBe(500);
+        expect(kept.size).toBe(0);
+      });
+
+      it("does without where the browser keeps nothing", async () => {
+        const no = () => {
+          throw new Error("denied");
+        };
+        vi.stubGlobal("localStorage", { getItem: no, setItem: no, removeItem: no });
+        expect(await waited(500, 500)).toBe(500);
+        expect(await waited(500, 500)).toBe(150);
+      });
     });
 
     it("holds back nothing that another panel shows as its newest, or that's there already", async () => {

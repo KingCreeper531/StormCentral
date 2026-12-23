@@ -50,7 +50,7 @@ export const liveJob = (job: ChunkJob): DecodeJob => settled.get(chunkGroup(job)
 export const jobKey = (j: DecodeJob) =>
   j.kind === "l3" ? `l3|${j.url}|${j.scale}` : j.kind === "l2" ? `l2|${j.url}|${j.moment}|${j.angle}|${j.scale}${flags(j)}` : `${chunkGroup(j)}|${j.urls.length}`;
 
-type Entry = { state: "pending" } | { state: "done"; frame: DecodedFrame } | { state: "error"; error: string; cuts?: number[]; at: number };
+type Entry = { state: "pending"; landed: Promise<void> } | { state: "done"; frame: DecodedFrame } | { state: "error"; error: string; cuts?: number[]; at: number };
 
 /** Failed decodes (a dropped download, say) are retried after this long, while a pane shows them. */
 const RETRY_MS = 60_000;
@@ -62,11 +62,13 @@ const REST_MS = 60_000;
 /** A decode taking this long (download included) is stuck: the pool is replaced so the rest can go on. */
 const JOB_TIMEOUT_MS = 120_000;
 
-/** A loop's other volumes wait for its newest this long at most, on a slow connection and before its speed is known. */
-const NEWEST_FIRST_MS = 4_000;
-/** And on a fast one, where a volume comes within FAST_MS and hardly slower beside others. */
+/** A loop's other volumes wait for its first one this long at most. */
+const FIRST_ALONE_MS = 4_000;
+/** And only this long on a connection with room for all of them at once. */
 const HEAD_START_MS = 150;
-const FAST_MS = 650;
+/** Fewer than this many side by side don't tell whether there's room. */
+const ENOUGH = 3;
+const ROOM_KEY = "stormcentral:radar-room";
 
 const MAX_ENTRIES = 90;
 const entries = new Map<string, Entry>();
@@ -215,19 +217,15 @@ function touch(key: string) {
   entries.set(key, e);
 }
 
-/** Decode (once) and cache; listeners are notified when it lands. Gives the end of the decode when it's a new one. */
-export function requestDecode(job: DecodeJob): Promise<void> | undefined {
+/** Decode (once) and cache; listeners are notified when it lands. */
+export function requestDecode(job: DecodeJob): void {
   const key = jobKey(job);
   const hit = entries.get(key);
   if (hit?.state === "error" && Date.now() - hit.at > RETRY_MS) entries.delete(key);
-  else if (hit) {
-    touch(key);
-    return;
-  }
-  entries.set(key, { state: "pending" });
-  evict();
-  return run(job).then((r) => {
-    letGo(key);
+  else if (hit) return touch(key);
+  const landed = run(job).then((r) => {
+    // A scan under way that hasn't got to this tilt yet has no picture: the one before it is the newest then.
+    letGo(key, job.kind === "l2chunks" && !r.ok && !!r.cuts?.length);
     if (!entries.has(key)) return;
     if (r.ok) {
       entries.set(key, { state: "done", frame: { key, sweep: r.sweep, colors: r.colors, cuts: r.cuts, complete: r.complete, ...(r.marks && { marks: r.marks }) } });
@@ -248,52 +246,112 @@ export function requestDecode(job: DecodeJob): Promise<void> | undefined {
     }
     notify();
   });
+  entries.set(key, { state: "pending", landed });
+  evict();
 }
 
-/** Volumes that wait for a loop's newest one: its key, and what to ask for then. */
+/** Volumes that wait for a loop's first one: its key, and what to ask for then. */
 const queued = new Map<string, { job: DecodeJob; behind: string }>();
-let headStart = NEWEST_FIRST_MS;
 
-/** The turn of those that waited for `newest`, except the ones no pane shows anymore. */
-function letGo(newest: string) {
+/** The turn of those that waited for `first`, except the ones no pane shows anymore. If it has `nothing` to show, the newest of them goes first in its place. */
+function letGo(first: string, nothing = false) {
+  const next: DecodeJob[] = [];
   for (const [key, { job, behind }] of queued) {
-    if (behind !== newest) continue;
+    if (behind !== first) continue;
     queued.delete(key);
-    if (held.has(key)) requestDecode(job);
+    if (held.has(key)) next.unshift(job);
+  }
+  if (!next.length) return;
+  requestLoop(next, next.length - 1, nothing);
+  touch(first);
+}
+
+/**
+ * Decode a loop's frames, the one people look at (`first`) before the others.
+ * All at once, the volumes share the connection and arrive together at the
+ * end: six of them take 6 s at 10 Mbit/s, one takes 1 s. So the first has the
+ * connection to itself, and the others follow when it's there, or after a
+ * short head start on a connection that has room for all of them (`room`). By
+ * then a pane may show something else, and they're never downloaded.
+ */
+function requestLoop(jobs: readonly DecodeJob[], first = jobs.length - 1, ahead = true) {
+  const job = jobs[first];
+  if (!job) return;
+  const key = jobKey(job);
+  const asked = Date.now();
+  // Whether every volume is downloaded from its beginning now, and nothing else is.
+  const tells = !waiting.size && jobs.every((j) => j.kind !== "l3" && !homes.has(volumeOf(j)!));
+  requestDecode(job);
+  // Level III files are small.
+  const wait = ahead && job.kind !== "l3" && entries.get(key)?.state === "pending";
+  const others = jobs.filter((_, i) => i !== first);
+  for (const other of [...others].reverse()) {
+    const k = jobKey(other);
+    queued.delete(k);
+    if (wait && !entries.has(k)) queued.set(k, { job: other, behind: key });
+    else requestDecode(other);
+  }
+  if (wait) setTimeout(() => letGo(key), room() ? HEAD_START_MS : FIRST_ALONE_MS);
+  if (wait && tells) void learn(key, others.map(jobKey), asked);
+  // When there are too many, the oldest go first.
+  for (const j of jobs) touch(jobKey(j));
+}
+
+/** How long a loop's first volume took by itself, on a connection that then had room for the others all at once. Null: it hadn't, or nobody knows yet. */
+let known: number | null | undefined;
+
+/** From this visit, or the last one. */
+function room(): number | null {
+  if (known === undefined) {
+    try {
+      known = Number(localStorage.getItem(ROOM_KEY)) || null;
+    } catch {
+      known = null;
+    }
+  }
+  return known;
+}
+
+function setRoom(ms: number | null) {
+  known = ms;
+  try {
+    if (ms) localStorage.setItem(ROOM_KEY, String(ms));
+    else localStorage.removeItem(ROOM_KEY);
+  } catch {
+    // Private mode, or full: it's found out again next time.
   }
 }
 
 /**
- * Decode a loop's frames, the newest first: it's the one people look at. All
- * at once, the volumes share the connection and arrive together at the end
- * (six of them take 6 s at 10 Mbit/s, one takes 1 s). So the newest volume
- * has the connection to itself, and the others follow when it's there, or
- * after a short head start when the connection is fast. By then a pane may
- * show something else, and they're never downloaded.
+ * Finds out from a new loop whether the connection has room for all its
+ * volumes at once. How soon the first one comes doesn't tell: far from NOAA's
+ * servers it takes long on a fast connection too. What tells is how long the
+ * others then take together. On a full connection five take almost five times
+ * as long as one, and waiting for the first is worth it. With room to spare
+ * they take hardly longer than one, and waiting only delays them. The first
+ * one gains the difference between the two times by it, and the loop loses
+ * the first one's time: up to twice that time, waiting costs more than it
+ * brings.
  */
-function requestLoop(jobs: readonly DecodeJob[]) {
-  const newest = jobs.at(-1);
-  if (!newest) return;
-  const key = jobKey(newest);
-  const volume = volumeOf(newest);
-  const isNew = !!volume && !homes.has(volume);
-  const asked = Date.now();
-  const landing = requestDecode(newest);
-  // Level III files are small.
-  const wait = !!volume && entries.get(key)?.state === "pending";
-  for (let i = jobs.length - 2; i >= 0; i--) {
-    const k = jobKey(jobs[i]!);
-    queued.delete(k);
-    if (wait && !entries.has(k)) queued.set(k, { job: jobs[i]!, behind: key });
-    else requestDecode(jobs[i]!);
+async function learn(first: string, others: string[], asked: number) {
+  const landing = (k: string) => {
+    const e = entries.get(k);
+    return e?.state === "pending" ? e.landed : undefined;
+  };
+  const done = (k: string) => entries.get(k)?.state === "done";
+  await landing(first);
+  if (!done(first)) return;
+  const one = Date.now() - asked;
+  const before = room();
+  if (before) {
+    // It had a head start only, so this is no measurement. But when it takes so much longer, things have changed.
+    if (one > 2 * before) setRoom(null);
+    return;
   }
-  if (wait) setTimeout(() => letGo(key), headStart);
-  if (isNew)
-    void landing?.then(() => {
-      if (entries.get(key)?.state === "done") headStart = Date.now() - asked < FAST_MS ? HEAD_START_MS : NEWEST_FIRST_MS;
-    });
-  // When there are too many, the oldest go first.
-  for (const job of jobs) touch(jobKey(job));
+  const together = others.filter(landing);
+  if (one >= FIRST_ALONE_MS || together.length < ENOUGH) return;
+  await Promise.all(together.map(landing));
+  if (together.every(done) && Date.now() - asked < 3 * one) setRoom(one);
 }
 
 /** Try a failed decode again while a pane still shows it (a past loop's list never changes, so nothing else would ask). */
@@ -313,13 +371,14 @@ function retryLater(job: DecodeJob, key: string) {
 /**
  * Decode these jobs and keep them while a pane shows them; returns the
  * release. The cache stays bounded: the panes' frames, plus up to
- * MAX_ENTRIES in all.
+ * MAX_ENTRIES in all. `first`: the job whose picture is wanted before the
+ * others', the last (newest) one unless told otherwise.
  */
-export function holdDecodes(jobs: readonly DecodeJob[]): () => void {
+export function holdDecodes(jobs: readonly DecodeJob[], first?: number): () => void {
   const keys = jobs.map(jobKey);
   for (const k of keys) held.set(k, (held.get(k) ?? 0) + 1);
   if (keys.length) clearTimeout(rest);
-  requestLoop(jobs);
+  requestLoop(jobs, first);
   // Released frames go at the next decode, not now: a pane lets go of its old list just before holding the new one,
   // which mostly has the same frames.
   return () => {
