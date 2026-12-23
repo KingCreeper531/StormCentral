@@ -126,6 +126,8 @@ const LIGHTNING_KM = 40;
 /** "Nothing for a long way around". */
 export const WIDE_KM = 100;
 const WIDE_RAIN_KM = 60;
+/** An echo from here up might be a storm, however weak: "no storm" means nothing stronger than light rain anywhere around. */
+const STORM_DBZ = 25;
 /** No snow falls or lies where even the coolest station within WIDE_KM is this warm (68 °F). */
 const TOO_WARM_C = 20;
 
@@ -291,7 +293,7 @@ function against(r: CheckedReport, e: Evidence, category: Category, passes: { km
   if (category !== "tornado" && category !== "hail" && category !== "rain") return unsure({ kind: "not-seen" });
 
   // Both radars near: with one of them down for repairs, the other still sees any real storm.
-  const covered = first <= 120 && second <= 200;
+  const covered = first <= 140 && second <= 250;
   const fields = echo && Math.abs(echo.at - r.at) <= 15 * MIN && e.earlier?.length ? [echo, ...e.earlier] : null;
   const near = (p: { km: number } | null) => !!p && p.km <= WIDE_KM;
   const warned = !e.alerts || e.alerts.some((a) => /tornado|thunderstorm|flood/i.test(a.event) && (!a.geometry || distanceToGeometryKm(a.geometry, r) <= WIDE_KM));
@@ -302,7 +304,7 @@ function against(r: CheckedReport, e: Evidence, category: Category, passes: { km
     const any = fields.map((f) => nearestEcho(f, 5)).some((p) => p && p.km <= WIDE_RAIN_KM);
     return any ? unsure({ kind: "not-seen" }) : { level: "misfit", reasons: [{ kind: "no-rain", km: WIDE_RAIN_KM }] };
   }
-  if (fields.some((f) => near(nearestEcho(f, 15)))) return unsure({ kind: "not-seen" });
+  if (fields.some((f) => near(nearestEcho(f, STORM_DBZ)))) return unsure({ kind: "not-seen" });
   return { level: "misfit", reasons: [{ kind: "no-storm", km: WIDE_KM }] };
 }
 

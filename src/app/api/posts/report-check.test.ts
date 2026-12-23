@@ -19,7 +19,7 @@ vi.mock("@/lib/auth/session", async (orig) => ({ ...(await orig<typeof import("@
 vi.mock("@/lib/server/rate-limit", () => ({ rateLimit: async () => ({ ok: true }), clientIp: () => "test" }));
 vi.mock("@/lib/server/reverse-geocode", () => ({ placeNameAt: async () => "Norman, OK" }));
 vi.mock("@/lib/server/nws-sync", () => ({ maybeSyncNwsConfirmations: async () => 0 }));
-const mping = vi.hoisted(() => ({ sendPostToMping: vi.fn(async (..._: unknown[]) => {}) }));
+const mping = vi.hoisted(() => ({ sendPostToMping: vi.fn(async (...args: unknown[]) => void args) }));
 vi.mock("@/lib/server/mping", () => ({ mpingEnabled: () => true, ...mping }));
 
 const sky = vi.hoisted(() => ({ now: {} as Record<string, unknown> }));
