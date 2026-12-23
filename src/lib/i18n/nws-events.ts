@@ -60,6 +60,8 @@ const ES: Record<string, string> = {
   "Dust Storm Warning": "Aviso de tormenta de polvo",
   "Dust Advisory": "Advertencia de polvo",
   "Air Quality Alert": "Alerta de calidad del aire",
+  "Evacuation Immediate": "Evacuación inmediata",
+  "Civil Emergency Message": "Mensaje de emergencia civil",
   "Special Weather Statement": "Declaración especial del tiempo",
   "Severe Weather Statement": "Declaración de tiempo severo",
   "Small Craft Advisory": "Advertencia para embarcaciones pequeñas",

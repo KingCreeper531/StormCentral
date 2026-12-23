@@ -1,0 +1,248 @@
+import { describe, expect, it } from "vitest";
+import type { WeatherAlert } from "../api/types";
+import { setTimePrefs } from "../clock";
+import { translator } from "../i18n";
+import "../i18n/all";
+import { KINDS } from "./kinds";
+import { cleanLook, DEFAULT_LOOK } from "./look";
+import { ageText, airModel, leftText, runs, type AirInput } from "./model";
+
+const en = translator("en");
+const es = translator("es");
+/** 5:40 PM CDT, May 17, 2019. */
+const NOW = Date.parse("2019-05-17T22:40:00Z");
+const alert = (p: Partial<WeatherAlert> = {}): WeatherAlert =>
+  ({
+    id: "t",
+    event: "Tornado Warning",
+    tags: [],
+    hazards: {},
+    color: "#ff0000",
+    rank: 9,
+    areaDesc: "Red Willow, NE; Hitchcock, NE",
+    description: "* Locations impacted include...\nCulbertson, McCook and Perry.\n",
+    sent: "2019-05-17T22:24:00Z",
+    expires: "2019-05-17T23:00:00Z",
+    ends: null,
+    ...p,
+  }) as WeatherAlert;
+const tor = alert();
+const svr = alert({ id: "s", event: "Severe Thunderstorm Warning", rank: 5, areaDesc: "Pecos, TX", description: "" });
+const ffw = alert({ id: "f", event: "Flash Flood Warning", rank: 4, areaDesc: "Caddo, LA", description: "" });
+
+const input = (p: Partial<AirInput> = {}): AirInput => ({
+  t: en,
+  timeZone: "America/Chicago",
+  now: NOW,
+  dark: false,
+  sign: "live",
+  station: { name: "Storm Central", tagline: "Radar and warnings", accent: "#1d3055" },
+  parts: { bug: true, clock: true, counts: true, lower: true, ticker: true },
+  look: DEFAULT_LOOK,
+  radar: { family: "reflectivity", tileUrl: null, frame: { time: Date.parse("2019-05-17T22:35:00Z"), kind: "radar" }, frames: [] },
+  warnings: [tor, svr, ffw],
+  state: "ready",
+  lead: tor,
+  place: "Culbertson, NE",
+  nearby: { warnings: 1, other: null, all: true, covered: true },
+  turn: 1,
+  ...p,
+});
+const quiet = (p: Partial<AirInput> = {}) => input({ warnings: [], lead: null, nearby: { warnings: 0, other: null, all: true, covered: true }, turn: 0, ...p });
+/** Every text of the picture, without the names of the fields. */
+const texts = (v: unknown): string[] => (typeof v === "string" ? [v] : v && typeof v === "object" ? Object.values(v).flatMap(texts) : []);
+const said = (m: ReturnType<typeof airModel>) => texts(m).join("\n");
+const words = (r?: { text: string }[] | null) => (r ?? []).map((x) => x.text).join(" ");
+
+describe("what the picture says", () => {
+  it("has its times in the person's own clock and time zone, and names the zone once", () => {
+    const zone = process.env.TZ;
+    try {
+      setTimePrefs({ clock: "24" });
+      const m = airModel(input({ look: cleanLook({ tickerMode: "scroll" }) }));
+      expect(m.lead!.until!.time).toBe("18:00");
+      expect(m.radar!.label).toBe("Radar 17:35");
+      expect(m.clock).toMatchObject({ time: "17:40", zone: "CDT" });
+      expect(said(m)).toContain("until 18:00");
+      expect(said(m)).not.toMatch(/[AP]M/);
+      expect(said(airModel(input({ sign: "paused" })))).toContain("radar 17:35");
+      // The device's own zone, wherever the place is.
+      process.env.TZ = "America/Denver";
+      setTimePrefs({ zone: "device" });
+      const mine = airModel(input());
+      expect(mine.lead!.until!.time).toBe("17:00");
+      expect(mine.clock).toMatchObject({ time: "16:40", zone: "MDT" });
+      expect(said(mine).match(/MDT/g)).toHaveLength(1);
+      expect(said(mine)).not.toContain("CDT");
+      setTimePrefs({ clock: "12", zone: "auto" });
+      expect(airModel(input({ t: es })).lead!.until!.time).toMatch(/^6:00/);
+    } finally {
+      process.env.TZ = zone;
+      setTimePrefs({ clock: "auto", zone: "auto" });
+    }
+  });
+
+  it("in a storm", () => {
+    const m = airModel(input());
+    expect(m.lead).toMatchObject({
+      source: "National Weather Service",
+      official: true,
+      name: "Tornado Warning",
+      until: { label: "Until", time: "6:00 PM" },
+      left: "20 min left",
+      pct: 56,
+      advice: { lead: "Take cover now!", rest: "Move to a basement or an interior room on the lowest floor." },
+      colors: KINDS.tor,
+    });
+    expect(m.lead!.places[0]).toBe("Culbertson, McCook and Perry, Nebraska");
+    expect(m.place).toBeNull();
+    expect(m.counts!.label).toBe("U.S. warnings");
+    expect(m.counts!.items.map((c) => words(c.runs))).toEqual(["1 Tornado", "1 Severe", "1 Flash flood"]);
+    expect(m.ticker).toMatchObject({ mode: "one", tick: { name: "Severe Thunderstorm Warning", count: "2 of 3" } });
+    expect(m.radar).toMatchObject({ label: "Radar 5:35 PM", age: "5 min ago" });
+    expect(m.clock).toEqual({ time: "5:40 PM", zone: "CDT", date: "Fri, May 17" });
+    expect(airModel(input({ sign: "replay" })).clock!.date).toBe("Fri, May 17, 2019");
+    expect([m.live, m.sign]).toEqual([{ word: "LIVE", on: true }, null]);
+  });
+
+  it("in Spanish, with nothing left in English", () => {
+    const m = airModel(input({ t: es, sign: "replay" }));
+    expect(m.sign).toMatchObject({ word: "REPETICIÓN", detail: "17 de mayo de 2019" });
+    expect(m.lead).toMatchObject({ name: "Aviso de tornado", source: "Servicio Nacional de Meteorología", left: "Quedan 20 min" });
+    expect(m.lead!.until).toEqual({ label: "Hasta las", time: "6:00 p.m." });
+    // "La una", not "las una", and a day takes an article too.
+    const ends = (iso: string) => airModel(input({ t: es, lead: alert({ ends: iso, expires: iso }) })).lead!.until!.label;
+    expect(ends("2019-05-18T06:30:00Z")).toBe("Hasta el sáb");
+    expect(m.counts!.label).toBe("Avisos en EE. UU.");
+    expect(said(m)).not.toMatch(/Warning|Until|left|warnings|ago|Severe|Heavy|Hail/);
+  });
+
+  it("says REPLAY with its date also when the clock is off, and never LIVE then", () => {
+    const m = airModel(input({ sign: "replay", parts: { bug: true, clock: false, counts: true, lower: true, ticker: true } }));
+    expect(m.sign).toMatchObject({ word: "REPLAY", detail: "May 17, 2019" });
+    expect(m.clock).toBeNull();
+    expect(said(m)).not.toContain("LIVE");
+    expect(airModel(input({ sign: "paused" })).sign).toMatchObject({ word: "PAUSED", detail: "radar 5:35 PM" });
+  });
+
+  it("says once which time zone it means, also when the clock is off", () => {
+    const parts = { bug: true, clock: false, counts: true, lower: true, ticker: true };
+    const frames = [{ time: Date.parse("2019-05-17T22:30:00Z"), kind: "radar" as const }];
+    const m = airModel(input({ parts, radar: { ...input().radar!, frames } }));
+    expect(m.radar).toMatchObject({ label: "Radar 5:35 PM CDT", labels: ["Radar 5:30 PM CDT"] });
+    expect(m.lead!.until!.time).toBe("6:00 PM");
+    expect(said(airModel(input())).match(/CDT/g)).toHaveLength(1);
+    // The Pro view's panels have their own times: there it stands by the warning's end, or in the ticker.
+    expect(airModel(input({ parts, radar: null })).lead!.until!.time).toBe("6:00 PM CDT");
+    expect(said(airModel(input({ parts, radar: null, lead: null, turn: 0 })))).toContain("until 6:00 PM CDT");
+  });
+
+  it("tells no warnings, still loading and couldn't load apart", () => {
+    const status = (p: Partial<AirInput>) => words(airModel(quiet(p)).place!.status);
+    expect(status({})).toBe("No warnings for Culbertson");
+    expect(status({ state: "loading" })).toBe("Loading warnings");
+    expect(status({ state: "failed" })).toBe("Warnings unavailable, check weather.gov");
+    expect(status({ nearby: { warnings: 0, other: "Winter Storm Warning", all: true, covered: true } })).toBe("Winter Storm Warning");
+    // Only the storm warnings were looked at: it doesn't claim more.
+    expect(status({ nearby: { warnings: 0, other: null, all: false, covered: true } })).toBe("No storm warnings for Culbertson");
+    expect(status({ nearby: { warnings: 2, other: null, all: true, covered: true } })).toBe("2 storm warnings nearby");
+    expect(status({ nearby: { warnings: 0, other: null, all: true, covered: false } })).toBe("Warnings are for the U.S. only");
+  });
+
+  it("says so somewhere whichever parts are on", () => {
+    const only = (...on: string[]) => Object.fromEntries(["bug", "clock", "counts", "lower", "ticker"].map((k) => [k, on.includes(k)])) as unknown as AirInput["parts"];
+    for (const on of [["lower"], ["counts"], ["ticker"], ["lower", "counts", "ticker"], ["counts", "ticker"]])
+      for (const state of ["failed", "loading"] as const) {
+        const text = said(airModel(quiet({ state, parts: only(...on) })));
+        expect(text.match(state === "failed" ? /Warnings unavailable/g : /Loading warnings/g), `${on} ${state}`).toHaveLength(1);
+      }
+    // A warning that leads goes on when the list can't be loaded any more: the picture says that it's old, also without the counts.
+    for (const on of [["lower"], ["lower", "ticker"], ["lower", "counts"]]) {
+      const old = airModel(input({ state: "failed", parts: only(...on) }));
+      expect([old.lead!.name, words(old.counts!.note)], on.join()).toEqual(["Tornado Warning", "Warnings unavailable, check weather.gov"]);
+    }
+    expect(airModel(input({ parts: only("lower") })).counts).toBeNull();
+    expect(words(airModel(quiet({ parts: only("counts") })).counts!.note)).toBe("None in effect");
+    // Everything off: the radar's time stays.
+    const bare = airModel(quiet({ parts: only() }));
+    expect([bare.station, bare.place, bare.counts, bare.ticker, bare.clock, bare.lead]).toEqual([null, null, null, null, null, null]);
+    expect(bare.radar!.label).toBe("Radar 5:35 PM CDT");
+  });
+
+  it("knows a forecast, a scene, a radar that's down and the Pro view, which has no radar of its own", () => {
+    const radar = input().radar!;
+    const ahead = airModel(input({ radar: { ...radar, frame: { time: Date.parse("2019-05-17T23:30:00Z"), kind: "forecast" } } }));
+    expect([ahead.live, ahead.radar!.label, ahead.radar!.age]).toEqual([{ word: "LIVE", on: false }, "Forecast 6:30 PM", "In 50 min"]);
+    expect(airModel(input({ radar: { ...radar, frame: null } })).radar!.label).toBe("Loading radar");
+    expect(airModel(input({ radar: { ...radar, frame: null, failed: true } })).radar!.label).toBe("Radar unavailable");
+    expect(airModel(input({ radar: null })).radar).toBeNull();
+    expect(words(airModel(quiet({ scene: true, place: "Wide view", nearby: { warnings: 0, other: null, all: false, covered: true } })).place!.status)).toBe("No U.S. storm warnings in view");
+  });
+
+  it("credits the map, the radar and every layer on it, each once", () => {
+    const credit = (credits: string[]) => airModel(input({ credits })).credit;
+    expect(airModel(input()).credit).toBe("Map © OpenStreetMap, CARTO, radar NOAA");
+    expect(credit(["© CARTO, © OpenStreetMap contributors", "NEXRAD via Iowa Environmental Mesonet", "Radar: NOAA/NWS (MRMS, NEXRAD)"])).toBe("Map © OpenStreetMap, CARTO, radar NOAA");
+    expect(credit(["© MapTiler", "© OpenStreetMap contributors", "GOES imagery: NASA GIBS / NOAA"])).toBe("Map © OpenStreetMap, MapTiler, radar NOAA, GOES imagery: NASA GIBS / NOAA");
+  });
+
+  it("marks a particularly dangerous situation and the emergencies in words", () => {
+    const pds = airModel(input({ lead: alert({ tags: ["PDS"] }) })).lead!;
+    expect(pds).toMatchObject({ name: "PDS Tornado Warning", source: "National Weather Service: particularly dangerous situation", colors: KINDS.emg });
+    const flood = airModel(input({ lead: alert({ event: "Flash Flood Warning", tags: ["FLASH FLOOD EMERGENCY"] }) })).lead!;
+    expect(flood).toMatchObject({ name: "Flash Flood Emergency", advice: { lead: "Move to higher ground now." }, colors: KINDS.emg });
+  });
+
+  it("never puts a spotter's word under the Weather Service's name, nor advice under another kind of alert", () => {
+    expect(airModel(input({ lead: alert({ source: "spotter" }) })).lead).toMatchObject({ source: "From a spotter, not official", official: false, advice: null });
+    expect(airModel(input({ lead: alert({ event: "Winter Storm Warning", color: "#ff69b4" }) })).lead!.advice).toBeNull();
+  });
+
+  it("gives another day's end its day, and an open end its words", () => {
+    const later = airModel(input({ lead: alert({ event: "Flood Warning", ends: "2019-05-19T15:00:00Z" }) })).lead!;
+    expect(later.until).toEqual({ label: "Until Sun", time: "10:00 AM" });
+    expect(leftText(NOW + 35 * 60_000 + 2 * 3_600_000, NOW, en)).toBe("2 h 35 min left");
+    expect(leftText(NOW + 30_000, NOW, en)).toBe("Ending now");
+    expect(ageText(NOW - 3 * 3_600_000, NOW, en)).toBe("3 h ago");
+    expect(ageText(NOW + 320 * 60_000, NOW, en)).toBe("In 5 h 20 min");
+    expect(ageText(NOW + 2 * 3_600_000, NOW, en)).toBe("In 2 h");
+  });
+
+  it("keeps the person's words, and still says whether there are warnings", () => {
+    const m = airModel(quiet({ look: cleanLook({ lowerTitle: "Severe coverage", lowerSubtitle: "With Dana", lowerBg: "#ffd400" }) }));
+    expect(m.own).toMatchObject({ title: "Severe coverage", line: "With Dana", fill: "#ffd400", ink: "#0b1220" });
+    expect(m.place).toMatchObject({ title: "Culbertson, Nebraska" });
+    expect(words(m.place!.status)).toBe("No warnings for Culbertson");
+    // Only another colour: the place in it, said once.
+    const color = airModel(quiet({ look: cleanLook({ lowerBg: "#003300" }) }));
+    expect(color.own).toMatchObject({ title: "Culbertson, Nebraska", line: "No warnings for Culbertson" });
+    expect(color.place).toBeNull();
+    // A leading warning keeps its own colours and words.
+    expect(airModel(input({ look: cleanLook({ lowerTitle: "Severe coverage", lowerBg: "#ffd400" }) }))).toMatchObject({ own: null, lead: { colors: KINDS.tor } });
+    // A scene's name is the title while it's on.
+    expect(airModel(quiet({ scene: true, place: "Wichita", look: cleanLook({ lowerTitle: "Severe coverage" }) })).own!.title).toBe("Wichita");
+  });
+
+  it("gives the person's message its turn, and a place of its own on a quiet day", () => {
+    const look = cleanLook({ tickerMessage: "drycreek.example | Stay safe" });
+    expect(airModel(input({ look, turn: 0 })).ticker).toMatchObject({ tick: { key: "message", name: "drycreek.example  Stay safe" } });
+    expect(airModel(input({ look, turn: 1 })).ticker).toMatchObject({ tick: { name: "Tornado Warning", count: "1 of 3" } });
+    expect(airModel(quiet({ look }))).toMatchObject({ ticker: null, message: ["drycreek.example", "Stay safe"] });
+    expect(airModel(quiet({ look: { ...look, tickerQuiet: false } })).message).toBeNull();
+    // It starts over after the last warning.
+    expect(airModel(input({ look, turn: 4 })).ticker).toMatchObject({ tick: { key: "message" } });
+  });
+
+  it("runs every warning past for whoever chose that", () => {
+    const m = airModel(input({ look: cleanLook({ tickerMode: "scroll", tickerCodes: true, tickerMessage: "Hello" }) }));
+    expect(m.ticker!.mode).toBe("scroll");
+    expect(m.ticker).toMatchObject({ ticks: [{ name: "Hello" }, { name: "TOR" }, { name: "SVR" }, { name: "FFW" }] });
+  });
+
+  it("splits bold words out", () => {
+    expect(runs("**3** Tornado")).toEqual([
+      { text: "3", bold: true },
+      { text: "Tornado", bold: false },
+    ]);
+  });
+});

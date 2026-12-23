@@ -13,6 +13,7 @@ import {
   placeNamesOfOurOwn,
   skyFor,
   START_PITCH,
+  type MapStyle,
 } from "@/lib/map/style";
 import { groundOf, hillshadePaint } from "@/lib/map/shading";
 import { useMapStyleStore } from "@/store/map-style-store";
@@ -49,11 +50,18 @@ function removeSource(map: MlMap, id: string) {
  * Applies the map style (lib/map/style.ts) to the map it's mounted in: the
  * basemap's borders, roads, labels and colours, terrain shading
  * (lib/map/shading.ts), county lines when zoomed out and, where `allow3d`,
- * 3D terrain with tilting.
+ * 3D terrain with tilting. `restyle` has the last word on how the basemap
+ * looks (broadcast mode).
  */
-export function BasemapStyle({ allow3d }: { allow3d: boolean }) {
+export function BasemapStyle({ allow3d, restyle }: { allow3d: boolean; restyle?: (style: MapStyle, dark: boolean) => MapStyle }) {
   const { map, baseLayers, dark, satellite, font } = useMapContext();
-  const style = useMapStyleStore((s) => s.style);
+  const chosen = useMapStyleStore((s) => s.style);
+  const style = useMemo(() => restyle?.(chosen, dark || satellite) ?? chosen, [restyle, chosen, dark, satellite]);
+  // For what is drawn a moment later, in the colours of then.
+  const latest = useRef(style);
+  useEffect(() => {
+    latest.current = style;
+  });
   const points = useMemo(() => insertionPoints(baseLayers), [baseLayers]);
 
   // The basemap's own layers.
@@ -119,7 +127,7 @@ export function BasemapStyle({ allow3d }: { allow3d: boolean }) {
           minzoom: 3.5,
           maxzoom: points.countyMinzoom,
           layout: { "line-join": "round" },
-          paint: { "line-color": countyLineColor(baseLayers, useMapStyleStore.getState().style, dark), "line-width": countyLineWidth(useMapStyleStore.getState().style.counties.width) as never },
+          paint: { "line-color": countyLineColor(baseLayers, latest.current, dark), "line-width": countyLineWidth(latest.current.counties.width) as never },
         },
         map.getLayer(before) ? before : undefined,
       );
@@ -151,7 +159,7 @@ export function BasemapStyle({ allow3d }: { allow3d: boolean }) {
   useEffect(() => {
     if (!mapAlive(map) || !terrain) return;
     map.addSource(DEM_3D, elevationSource());
-    map.setTerrain({ source: DEM_3D, exaggeration: useMapStyleStore.getState().style.exaggeration });
+    map.setTerrain({ source: DEM_3D, exaggeration: latest.current.exaggeration });
     map.setMaxPitch(MAX_PITCH);
     map.dragRotate.enable();
     map.touchPitch.enable();

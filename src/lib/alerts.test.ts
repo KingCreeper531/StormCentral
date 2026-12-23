@@ -29,6 +29,14 @@ describe("alerts", () => {
     expect(normalizeAlerts([feature("Winter Storm Warning", {}, { onset: null })])[0]).not.toHaveProperty("onset");
   });
 
+  it("keeps the states of forecast zones, whose names come without", () => {
+    const zones = { areaDesc: "Le Sueur; Rice; Blue Earth", geocode: { UGC: ["MNZ083", "MNZ084", "IAZ004"] } };
+    expect(normalizeAlerts([feature("Blizzard Warning", {}, zones)])[0]!.states).toEqual(["MN", "IA"]);
+    // Counties have it in the list already, and waters are in none.
+    expect(normalizeAlerts([feature("Tornado Warning", {}, { areaDesc: "Kanawha, WV", geocode: { UGC: ["WVC039"] } })])[0]).not.toHaveProperty("states");
+    expect(normalizeAlerts([feature("Gale Warning", {}, { areaDesc: "Coastal waters from Cape Fear to Little River Inlet out 20 nm", geocode: { UGC: ["AMZ252"] } })])[0]).not.toHaveProperty("states");
+  });
+
   it("tags, ranks and drops expired alerts", () => {
     const out = normalizeAlerts([
       feature("Severe Thunderstorm Warning", { thunderstormDamageThreat: ["DESTRUCTIVE"], maxHailSize: ["2.75"] }),

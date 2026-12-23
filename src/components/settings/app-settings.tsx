@@ -484,8 +484,10 @@ function BroadcastPanel() {
   return (
     <Section title={t("Broadcast mode")}>
       <Toggle label={t("Boot into Broadcast mode")} checked={boot} onChange={(on) => set({ boot: on })} />
-      <p className="note mt-1">{t("Opens Broadcast mode whenever the app starts on this device, for a screen that's always on air. Leaving Broadcast mode still opens the radar.")} {t("A link or bookmark to one of the app's pages opens that page.")}</p>
-      <Link href="/broadcast" className={buttonClass("secondary", "sm", "mt-3")}>
+      <p className="note mt-1">
+        {t("Opens the picture itself whenever the app starts on this device, for a screen that's always on air. Leaving it still opens the radar.")} {t("A link or bookmark to one of the app's pages opens that page.")}
+      </p>
+      <Link href="/broadcast/desk" className={buttonClass("secondary", "sm", "mt-3")}>
         <Radio className="size-4" aria-hidden />
         {t("Open Broadcast mode")}
       </Link>

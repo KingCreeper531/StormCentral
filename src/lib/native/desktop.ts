@@ -64,6 +64,8 @@ export interface DesktopBridge {
    * False when the address isn't https. Missing in apps older than 0.8.
    */
   openOutsidePage?(url: string, look?: { bar?: string; lang?: "en" | "es" }): Promise<boolean>;
+  /** Broadcast mode's picture may open in a window of its own. Missing in older apps, which would load it over the controls. */
+  pictureWindow?: boolean;
 }
 
 function isBridge(value: unknown): value is DesktopBridge {

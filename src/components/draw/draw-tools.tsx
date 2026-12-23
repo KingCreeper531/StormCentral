@@ -8,12 +8,14 @@ import { DRAW_COLORS, DRAW_WIDTHS, simplify, type DrawKind, type LonLat } from "
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
 import { useDrawStore } from "@/store/draw-store";
+import { useAirShared } from "../broadcast/air-shared";
 import { IconButton } from "../ui/button";
+import { drawingScale } from "./drawing-layer";
 
 type Pt = { x: number; y: number };
 const newId = () => Math.random().toString(36).slice(2, 10);
 
-const TOOLS: { id: DrawKind | null; label: string; Icon: typeof PenLine; key: string }[] = [
+export const DRAW_TOOLS: { id: DrawKind | null; label: string; Icon: typeof PenLine; key: string }[] = [
   { id: null, label: "Move the map", Icon: Hand, key: "m" },
   { id: "pen", label: "Pen", Icon: PenLine, key: "p" },
   { id: "line", label: "Line", Icon: Minus, key: "l" },
@@ -23,7 +25,7 @@ const TOOLS: { id: DrawKind | null; label: string; Icon: typeof PenLine; key: st
 ];
 
 /** The stroke being drawn, in screen pixels, before it becomes a shape. */
-function paintPreview(g: CanvasRenderingContext2D, tool: DrawKind, pts: readonly Pt[], color: string, width: number) {
+function paintPreview(g: CanvasRenderingContext2D, tool: DrawKind, pts: readonly Pt[], color: string, width: number, scale: number) {
   g.clearRect(0, 0, g.canvas.width, g.canvas.height);
   if (pts.length < 2) return;
   const ratio = g.canvas.width / g.canvas.clientWidth || 1;
@@ -44,17 +46,17 @@ function paintPreview(g: CanvasRenderingContext2D, tool: DrawKind, pts: readonly
   };
   path();
   g.strokeStyle = "rgba(0,0,0,0.55)";
-  g.lineWidth = width + 3;
+  g.lineWidth = (width + 3) * scale;
   g.stroke();
   path();
   g.strokeStyle = color;
-  g.lineWidth = width;
+  g.lineWidth = width * scale;
   g.stroke();
   if (tool === "arrow") {
     const a = pts[0]!;
     const b = pts.at(-1)!;
     const ang = Math.atan2(b.y - a.y, b.x - a.x);
-    const s = width >= 6 ? 16 : 11;
+    const s = (width >= 6 ? 16 : 11) * scale;
     g.beginPath();
     g.moveTo(b.x + Math.cos(ang) * s * 0.4, b.y + Math.sin(ang) * s * 0.4);
     g.lineTo(b.x + Math.cos(ang + 2.6) * s, b.y + Math.sin(ang + 2.6) * s);
@@ -74,6 +76,7 @@ function paintPreview(g: CanvasRenderingContext2D, tool: DrawKind, pts: readonly
 export function DrawCanvas({ map }: { map: MlMap | null }) {
   const t = useT();
   const { tool, color, width, add } = useDrawStore();
+  const scale = useAirShared(drawingScale);
   const canvas = useRef<HTMLCanvasElement>(null);
   const pts = useRef<Pt[]>([]);
   const drawing = useRef(false);
@@ -111,7 +114,7 @@ export function DrawCanvas({ map }: { map: MlMap | null }) {
   };
   const preview = () => {
     const g = canvas.current?.getContext("2d");
-    if (g) paintPreview(g, tool, pts.current, color, width);
+    if (g) paintPreview(g, tool, pts.current, color, width, scale);
   };
 
   const down = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -192,13 +195,8 @@ export function DrawCanvas({ map }: { map: MlMap | null }) {
   );
 }
 
-/**
- * The drawing toolbar: tools, colours, line width, undo/redo, clear, and
- * (for presenters) putting the drawing on the live stream. Shortcuts:
- * M P L A C T for the tools, Ctrl+Z / Ctrl+Shift+Z, Esc to stop drawing.
- */
-export function DrawToolbar({ presenter, airStatus, side = "right", wide = false }: { presenter: boolean; airStatus: "idle" | "sending" | "error"; side?: "left" | "right"; /** Two rows instead of one long column, where the map isn't tall enough for that. */ wide?: boolean }) {
-  const t = useT();
+/** M P L A C T for the tools, Ctrl+Z / Ctrl+Shift+Z, Esc to stop drawing. */
+export function useDrawKeys(on = true) {
   const s = useDrawStore();
   const keys: Record<string, (e: KeyboardEvent) => void> = {
     Escape: () => s.setOpen(false),
@@ -206,8 +204,19 @@ export function DrawToolbar({ presenter, airStatus, side = "right", wide = false
     "mod+z": (e: KeyboardEvent) => !isTyping(e.target) && (e.shiftKey ? s.redo() : s.undo()),
     "mod+y": (e: KeyboardEvent) => !isTyping(e.target) && s.redo(),
   };
-  for (const tool of TOOLS) keys[tool.key] = () => s.setTool(tool.id);
-  useHotkeys(keys);
+  for (const tool of DRAW_TOOLS) keys[tool.key] = () => s.setTool(tool.id);
+  useHotkeys(keys, on);
+}
+
+/**
+ * The drawing toolbar: tools, colours, line width, undo/redo, clear, and
+ * (for presenters) putting the drawing on the live stream. Broadcast mode
+ * has one of its own, with words (components/broadcast/draw-bar.tsx).
+ */
+export function DrawToolbar({ presenter, airStatus, wide = false }: { presenter: boolean; airStatus: "idle" | "sending" | "error"; /** Two rows instead of one long column, where the map isn't tall enough for that. */ wide?: boolean }) {
+  const t = useT();
+  const s = useDrawStore();
+  useDrawKeys();
   const row = wide ? "flex items-center justify-between gap-0.5" : "contents";
   const line = !wide && <span className="my-1 h-px w-6 bg-line" aria-hidden />;
   const close = (
@@ -224,14 +233,13 @@ export function DrawToolbar({ presenter, airStatus, side = "right", wide = false
         "absolute z-40 max-h-[calc(100%-12px)] gap-0.5 overflow-y-auto py-1.5",
         // Small maps: at the top, clear of the zoom buttons.
         wide ? "top-1.5" : "top-1/2 -translate-y-1/2",
-        side === "left" ? "overlay left-3" : "on-frame map-card right-[var(--map-tools-right,12px)]",
-        "flex flex-col",
+        "on-frame map-card right-[var(--map-tools-right,12px)] flex flex-col",
         wide ? "max-w-[calc(100%-20px)] px-1.5" : "w-11 items-center",
       )}
     >
       <div className={row}>
-        {TOOLS.map(({ id, label, Icon, key }) => (
-          <IconButton key={label} size="sm" label={`${t(label)} (${key.toUpperCase()})`} aria-pressed={s.tool === id} onClick={() => s.setTool(id)} className={cn(s.tool === id && (side === "left" ? "bg-surface-3 text-ink" : "bg-(--map-card-on) text-ink"))}>
+        {DRAW_TOOLS.map(({ id, label, Icon, key }) => (
+          <IconButton key={label} size="sm" label={`${t(label)} (${key.toUpperCase()})`} aria-pressed={s.tool === id} onClick={() => s.setTool(id)} className={cn(s.tool === id && "bg-(--map-card-on) text-ink")}>
             <Icon className="size-4" aria-hidden />
           </IconButton>
         ))}
