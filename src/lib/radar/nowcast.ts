@@ -16,6 +16,7 @@
  * Plain functions on plain arrays, so it's tested in Node. The worker
  * (nowcast.worker.ts) fetches and draws the scans, use-nowcast.ts shows them.
  */
+import { frames } from "../stormy/kernels/frames";
 import { nowcast, type Nowcast } from "../stormy/kernels/nowcast";
 import type { Grid as Pixels } from "../stormy/runtime";
 
@@ -27,6 +28,13 @@ export const NOWCAST_LEADS = Array.from({ length: NOWCAST_MAX_MIN / NOWCAST_STEP
 
 // ── Echo intensity ──────────────────────────────────────────────────────────
 
+/** A picture's first `n` pixels as one number each, red in the lowest byte: for Stormy, without a copy when it can. */
+function colors(rgba: ArrayLike<number>, n: number): Uint32Array {
+  const bytes = rgba instanceof Uint8ClampedArray && rgba.byteOffset % 4 === 0 && rgba.length >= n * 4 ? rgba : new Uint8ClampedArray(n * 4);
+  if (bytes !== rgba) for (let i = Math.min(n * 4, rgba.length) - 1; i >= 0; i--) bytes[i] = rgba[i]!;
+  return new Uint32Array(bytes.buffer, bytes.byteOffset, n);
+}
+
 /**
  * Echo strength from radar colours, roughly along the reflectivity scale:
  * blue 1 → green 2 → yellow 3 → red 4 → magenta or white 5, scaled by
@@ -34,26 +42,12 @@ export const NOWCAST_LEADS = Array.from({ length: NOWCAST_MAX_MIN / NOWCAST_STEP
  * NOAA) runs from cool to warm colours, which is all block matching needs.
  */
 export function echoIntensity(rgba: ArrayLike<number>, w: number, h: number): Float32Array {
-  const out = new Float32Array(w * h);
-  for (let i = 0, p = 0; i < out.length; i++, p += 4) {
-    const a = rgba[p + 3]!;
-    if (a < 32) continue;
-    const r = rgba[p]! / 255;
-    const g = rgba[p + 1]! / 255;
-    const b = rgba[p + 2]! / 255;
-    const max = Math.max(r, g, b);
-    const d = max - Math.min(r, g, b);
-    let rank: number;
-    if (d < 0.15) rank = max > 0.8 ? 5 : 1;
-    else {
-      let hue = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
-      hue *= 60;
-      if (hue < 0) hue += 360;
-      rank = hue >= 300 ? 5 : hue >= 150 ? 1 + (240 - Math.min(240, hue)) / 90 : hue >= 60 ? 2 + (150 - hue) / 90 : 3 + (60 - hue) / 60;
-    }
-    out[i] = (a / 255) * rank;
-  }
-  return out;
+  const from = colors(rgba, w * h);
+  return frames.run((stormy) => {
+    const out = new Float32Array(w * h);
+    stormy.echoes(from, out);
+    return out;
+  });
 }
 
 /** Fraction of the grid with any echo. */
@@ -335,7 +329,8 @@ export function advect(rgba: ArrayLike<number>, w: number, h: number, m: Motion,
 /**
  * Every frame from one step ahead to `steps` ahead, as `advect` would make
  * them, but tracing each pixel one step further per frame instead of from
- * the start each time. Frame `s` has its opacity scaled by `fade(s)`.
+ * the start each time. Frame `s` has its opacity scaled by `fade(s)`. The
+ * drawing is in Stormy (`stormy/kernels/frames.stormy`).
  */
 export function* advectFrames(
   rgba: ArrayLike<number>,
@@ -347,32 +342,20 @@ export function* advectFrames(
   fade: (step: number) => number = () => 1,
 ): Generator<Uint8ClampedArray<ArrayBuffer>> {
   const n = w * h;
+  const from = { data: colors(rgba, n), rows: h, cols: w };
+  const u = { data: m.u, rows: m.rows, cols: m.cols };
+  const v = { data: m.v, rows: m.rows, cols: m.cols };
+  // Where each pixel has come from so far.
   const xs = new Float32Array(n);
   const ys = new Float32Array(n);
   for (let i = 0; i < n; i++) {
     xs[i] = (i % w) + 0.5;
     ys[i] = Math.floor(i / w) + 0.5;
   }
-  const uv = new Float64Array(2);
   for (let s = 1; s <= steps; s++) {
     const out = new Uint8ClampedArray(n * 4);
-    const f = fade(s);
-    for (let i = 0; i < n; i++) {
-      sampleInto(m, xs[i]!, ys[i]!, uv);
-      xs[i] = xs[i]! - uv[0]! * perStep;
-      ys[i] = ys[i]! - uv[1]! * perStep;
-      const sx = Math.floor(xs[i]!);
-      const sy = Math.floor(ys[i]!);
-      if (sx < 0 || sy < 0 || sx >= w || sy >= h) continue;
-      const src = (sy * w + sx) * 4;
-      const a = rgba[src + 3]!;
-      if (!a) continue;
-      const dst = i * 4;
-      out[dst] = rgba[src]!;
-      out[dst + 1] = rgba[src + 1]!;
-      out[dst + 2] = rgba[src + 2]!;
-      out[dst + 3] = a * f;
-    }
+    // `xs` and `ys` only change when it works, so a second try starts from the same places.
+    frames.run((stormy) => stormy.frame(from, xs, ys, u, v, m.block, m.ox, m.oy, perStep, fade(s), new Uint32Array(out.buffer)));
     yield out;
   }
 }
