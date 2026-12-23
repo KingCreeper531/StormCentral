@@ -207,7 +207,7 @@ export function check(items: Item[], source: string, errors: StormyError[], read
       if (n.maybe) {
         const zero = isPlain(n.unit) ? (isFloat(n.t) ? "0.0" : "0") : `0 ${n.unit.name}`;
         const name = at.end - at.pos < 24 ? text(at) : "...";
-        err("This can be missing (no data there).", at, `Say what happens then: \`${name} else ${zero}\`${rules ? "" : `, or \`let x = ${name} else skip\``}.`);
+        err("This can be missing (no data there).", at, `Say what happens then: \`${name} else ${zero}\`${rules ? "" : `, or \`let x = ${name} else ${loops.length ? "skip" : "return ..."}\``}.`);
       }
       return n;
     };
@@ -267,7 +267,7 @@ export function check(items: Item[], source: string, errors: StormyError[], read
       }
       if (v.maybe && !(isFloat(t) && isFloat(v.t))) err(`A number that can be missing can't become ${NOUN[t]} as it is.`, at, "Say what happens when it's missing first.");
       if (isFloat(t) && v.t !== "bool" && (t === "f64" || v.t === "f64")) return { ...v, t, e };
-      if (t === "bool") return err(`This needs true or false, but it's ${NOUN[v.t]}.`, at, `Compare it: \`${text(at)} != 0\`.`);
+      if (t === "bool") return err(`This needs true or false, but it's ${NOUN[v.t]}.`, at, `Compare it: \`${text(at)} ${isPlain(v.unit) ? "!= 0" : `> 0 ${v.unit.name}`}\`.`);
       return err(`This is ${NOUN[v.t]}, but ${NOUN[t]} belongs here.`, at, v.t === "bool" ? "Use `if ... { 1 } else { 0 }`." : `Turn it into one with \`${t}(...)\`${isFloat(v.t) ? ", after `floor`, `round` or as it is (cut off)" : ""}.`);
     };
     /** Two numbers brought to one kind: the more precise one. */

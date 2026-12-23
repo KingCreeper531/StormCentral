@@ -260,11 +260,11 @@ layer "Fast and near"
 const near = 60 mi
 
 fn strength(speed: f32 kt?) -> f64 {
-  let s = abs(speed) else return 0
-  return clamp(s / 50 kt, 0, 2)
+  let known = speed else return 0
+  return clamp(abs(known) / 50 kt, 0, 2)
 }
 
-let close = from_radar < near
+let close = from_radar to mi < near
 
 color purple "Strong wind near the radar" where close and strength(wind) > 1.2
 color silver "Some wind" where strength(wind) > 0.5
