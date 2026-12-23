@@ -63,13 +63,14 @@ export interface LoopPlace {
  * scan means the newest, so it goes on when a newer one comes in. So does a
  * loop paused on an older scan that has been `left` alone: that scan can stay
  * in the list for an hour or two, and it mustn't stay on the map as long.
+ * One that `stays` was chosen for others to see: it goes on when they say so.
  */
-export function placeAfterUpdate(before: LoopFrames, place: LoopPlace, after: LoopFrames, { playing, left }: { playing: boolean; left: boolean }): LoopPlace {
+export function placeAfterUpdate(before: LoopFrames, place: LoopPlace, after: LoopFrames, { playing, left, stays = false }: { playing: boolean; left: boolean; stays?: boolean }): LoopPlace {
   const newest = Math.max(0, after.live - 1);
   const key = before.keys[place.index];
   const same = key === undefined ? -1 : after.keys.indexOf(key);
   if (same < 0) return { index: newest, next: false };
-  if (playing || same >= newest) return { index: same, next: false };
+  if (playing || stays || same >= newest) return { index: same, next: false };
   const newer = after.keys[newest] !== before.keys[before.live - 1];
   return { index: same, next: place.next || place.index === before.live - 1 || (left && newer) };
 }

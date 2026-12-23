@@ -246,6 +246,15 @@ describe("playback", () => {
     expect(placeAfterUpdate(before, { index: 1, next: false }, after, { playing: true, left: true })).toEqual({ index: 0, next: false });
   });
 
+  it("stays on a scan that was chosen for viewers, the newest one too, however long that takes", () => {
+    const list = (...keys: number[]) => ({ keys, live: keys.length });
+    const before = list(10, 16, 22, 28), after = list(16, 22, 28, 34), chosen = { playing: false, left: true, stays: true };
+    expect(placeAfterUpdate(before, { index: 1, next: false }, after, chosen)).toEqual({ index: 0, next: false });
+    expect(placeAfterUpdate(before, { index: 3, next: false }, after, chosen)).toEqual({ index: 2, next: false });
+    // A list without it (another radar): there's nothing to stay on.
+    expect(placeAfterUpdate(before, { index: 1, next: false }, list(40, 46), chosen)).toEqual({ index: 1, next: false });
+  });
+
   /** A loop of 12 national scans, two minutes apart, with scan `k` the newest. */
   const times = Array.from({ length: 160 }, (_, i) => Date.parse("2026-12-23T00:00:12Z") + i * 121_000);
   const loopOf = (k: number): RadarFrame[] => loopTimes(times.slice(Math.max(0, k - 43), k + 1), 12, 60 * 60_000).map((time) => ({ id: `s${time}`, time, tileUrl: "", maxzoom: 8 }));

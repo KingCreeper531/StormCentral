@@ -29,6 +29,8 @@ export interface RadarLoopOptions {
   historyMinutes?: number;
   /** Look back at the archive: the loop ends at this past time (epoch ms). IEM's tiles only, no forecast. */
   archiveEnd?: number | null;
+  /** The scan it stands on was chosen for others to see (on air): it doesn't go on to a newer one by itself. */
+  stays?: boolean;
 }
 
 export interface RadarLoop {
@@ -85,7 +87,7 @@ interface Place extends LoopPlace {
  * The clock only advances onto frames whose tiles are buffered, so the
  * viewer never sees a half-loaded frame.
  */
-export function useRadarLoop({ site, product, frameCount, speed, crossfade, autoplay = true, futureHours = 0, historyMinutes = 0, nowcast, archiveEnd = null }: RadarLoopOptions): RadarLoop {
+export function useRadarLoop({ site, product, frameCount, speed, crossfade, autoplay = true, futureHours = 0, historyMinutes = 0, nowcast, archiveEnd = null, stays = false }: RadarLoopOptions): RadarLoop {
   const archived = archiveEnd != null;
   const online = useOnline();
   const isMosaic = site === null;
@@ -172,7 +174,7 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
     // Without a map that says what's in (Pro has a clock of its own for these frames) there's nothing to wait for.
     const waits = ready.length > 0;
     const next = waits ? withScanOnScreen(list, place.frames, place.index) : list;
-    at = { list, frames: next, ...placeAfterUpdate(keysOf(place.frames), place, keysOf(next), { playing, left: next !== list || now - touchedAt > LEFT_MS }) };
+    at = { list, frames: next, ...placeAfterUpdate(keysOf(place.frames), place, keysOf(next), { playing, left: next !== list || now - touchedAt > LEFT_MS, stays }) };
     if (at.next && !waits) at = { ...at, index: keysOf(list).live - 1, next: false };
     setPlace(at);
   }
