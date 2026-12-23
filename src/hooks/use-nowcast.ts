@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import type { RadarFrame } from "@/lib/radar/frames";
-import { gridCorners, motionPair, NOWCAST_LEADS, viewGrid, type NowcastSource } from "@/lib/radar/nowcast";
+import { gridCorners, motionPair, NOWCAST_LEADS, viewGrid, type NowcastSource } from "@/lib/radar/nowcast-view";
 import { nowcastSupported, runNowcast } from "@/lib/radar/nowcast-client";
 
 /** The subset of maplibregl.Map future radar needs. */

@@ -1,5 +1,7 @@
 import type { AirQuality, Forecast } from "./api/open-meteo";
 import type { WeatherAlert } from "./api/types";
+import type { Wildfire } from "./feeds/wildfires";
+import type { Translator } from "./i18n/core";
 
 /**
  * Fire weather and smoke from the forecast. The levels follow the shape of
@@ -141,4 +143,13 @@ export function smokeOutlook(a: AirQuality, nowMs: number): SmokeOutlook {
               ? ["Hazy sky", "Smoke or dust high overhead: hazy skies and vivid sunsets, but the air at ground level is fine."]
               : ["Clear air", "No smoke or haze to speak of."];
   return { now, peak, peakTime, aod: aodNow, label, detail };
+}
+
+/** How big a wildfire is and how much of it is contained, as far as anyone has said. */
+export function fireSize({ acres, contained }: Pick<Wildfire, "acres" | "contained">, t: Translator): string {
+  const pct = contained == null ? null : Math.round(contained);
+  if (acres == null) return pct == null ? t("Size unknown") : t("Size unknown, {pct}% contained", { pct });
+  const n = Math.round(acres);
+  const shown = { acres: n.toLocaleString(t.locale) };
+  return pct == null ? t.plural(n, "{acres} acre", "{acres} acres", shown) : t.plural(n, "{acres} acre, {pct}% contained", "{acres} acres, {pct}% contained", { ...shown, pct });
 }

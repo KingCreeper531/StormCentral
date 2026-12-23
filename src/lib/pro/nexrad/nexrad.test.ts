@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { NEXRAD_SITES } from "../../radar/sites";
 import { l2Time, l3Time, newest, parseKeys } from "./aws";
-import { bunzip2, bzipCrc } from "./bzip2";
+import { bunzip2 } from "./bzip2";
 import { gunzipIfNeeded } from "./gzip";
 import { parseLevel2, parseLevel2Volume } from "./level2";
 import { float16, parseLevel3 } from "./level3";
@@ -125,11 +125,6 @@ describe("Level II", () => {
       }
       return out;
     };
-
-    it("checks bzip2's block CRC", () => {
-      // The CRC-32/BZIP2 check value.
-      expect(bzipCrc(new TextEncoder().encode("123456789"))).toBe(0xfc891918);
-    });
 
     it("stops at a run longer than a block instead of looping on it", () => {
       // Zeros decode as a long string of run symbols: the run's bit used to overflow and the copy never end.

@@ -4,6 +4,7 @@ import type { Feature, FeatureCollection } from "geojson";
 import type { MapStyleImageMissingEvent } from "maplibre-gl";
 import { useEffect, useMemo, useState } from "react";
 import type { WeatherAlert } from "@/lib/api/types";
+import type { PlaceZone } from "@/lib/clock";
 import { useT } from "@/lib/i18n/use-t";
 import { mapLook, wordColors } from "@/lib/map-mark-colors";
 import { PATH_EVENTS, samePlaces, stormPaths, townsInPath, type PathPlace, type PathTown } from "@/lib/storm-path";
@@ -36,7 +37,7 @@ export function StormPathLayer({
   alerts: WeatherAlert[];
   selectedId: string | null;
   now: number;
-  timeZone?: string;
+  timeZone: PlaceZone;
   /** A warning whose storm is already on the map as an arrow (StormMarksLayer): no second path for it. Its towns still go to the details. */
   except?: string | null;
 }) {

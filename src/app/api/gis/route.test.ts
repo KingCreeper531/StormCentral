@@ -20,6 +20,11 @@ afterEach(() => {
 });
 
 describe("/api/gis", () => {
+  it("doesn't let a browser reuse a layer past its lifetime: one re-read every minute would always be the one before", async () => {
+    freshMinute();
+    expect((await get("192.0.2.30")).headers.get("cache-control")).toBe("public, max-age=15, s-maxage=30");
+  });
+
   it("is rate-limited per IP", async () => {
     freshMinute();
     for (let i = 0; i < 60; i++) expect((await get("192.0.2.1", `l${i % 20}`)).status).toBe(200);

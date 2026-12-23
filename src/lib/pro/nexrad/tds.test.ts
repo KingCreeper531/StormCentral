@@ -1,45 +1,38 @@
 import { describe, expect, it } from "vitest";
 import { haversineKm } from "../../geo";
 import { centres } from "./polar";
-import { findTds, MEMBERSHIP, ptdsAt, PTDS_WEIGHTS, ramp, trapezoid, type TdsArea } from "./tds";
+import { findTds, ptdsField, type TdsArea } from "./tds";
 import { polarSweep, xyOf } from "./test-sweeps";
 
-describe("PTDS fuzzy functions", () => {
-  it("ramp and trapezoid hit 0 and 1 at their corners", () => {
-    expect(ramp(25, 25, 35)).toBe(0);
-    expect(ramp(30, 25, 35)).toBe(0.5);
-    expect(ramp(35, 25, 35)).toBe(1);
-    expect(ramp(-5, 25, 35)).toBe(0);
-    expect(trapezoid(0, 0, 0.2, 0.85, 0.92)).toBe(0);
-    expect(trapezoid(0.1, 0, 0.2, 0.85, 0.92)).toBeCloseTo(0.5);
-    expect(trapezoid(0.2, 0, 0.2, 0.85, 0.92)).toBe(1);
-    expect(trapezoid(0.85, 0, 0.2, 0.85, 0.92)).toBe(1);
-    expect(trapezoid(0.885, 0, 0.2, 0.85, 0.92)).toBeCloseTo(0.5);
-    expect(trapezoid(0.92, 0, 0.2, 0.85, 0.92)).toBe(0);
-    expect(trapezoid(0.99, 0, 0.2, 0.85, 0.92)).toBe(0);
+describe("PTDS", () => {
+  /** PTDS (%) at one gate. */
+  const at = (dbz: number, cc: number, zdr: number, nrot = NaN, swMs = NaN) => {
+    const [r, c, z, n, w] = [dbz, cc, zdr, nrot, swMs].map((x) => Float32Array.of(x)) as [Float32Array, Float32Array, Float32Array, Float32Array, Float32Array];
+    return ptdsField(r, c, z, n, w)[0]!;
+  };
+  /** Far from debris: these two add nothing. */
+  const RAIN_CC = 0.98;
+  const RAIN_ZDR = 4;
+  const all = (got: number[], want: number[]) => got.forEach((x, i) => expect(x).toBeCloseTo(want[i]!, 3));
+
+  it("gives each moment its share between its corners", () => {
+    all([24, 25, 30, 35, 60].map((x) => at(x, RAIN_CC, RAIN_ZDR)), [0, 0, 15, 30, 30]);
+    all([0, 0.1, 0.2, 0.5, 0.85, 0.885, 0.92, 0.97].map((x) => at(0, x, RAIN_ZDR)), [0, 20, 40, 40, 40, 20, 0, 0]);
+    all([-3.5, -2.75, -2, 0, 1.5, 2, 2.5, 4].map((x) => at(0, RAIN_CC, x)), [0, 10, 20, 20, 20, 10, 0, 0]);
+    all([0.5, 1, 1.5, -1.5].map((x) => at(0, RAIN_CC, RAIN_ZDR, x)), [0, 3, 6, 6]);
+    all([4, 6, 8].map((x) => at(0, RAIN_CC, RAIN_ZDR, NaN, x)), [0, 2, 4]);
   });
 
-  it("uses the TDS corners for each moment", () => {
-    expect([24, 25, 30, 35, 60].map(MEMBERSHIP.ref)).toEqual([0, 0, 0.5, 1, 1]);
-    expect([0, 0.2, 0.5, 0.85, 0.92, 0.97].map(MEMBERSHIP.cc)).toEqual([0, 1, 1, 1, 0, 0]);
-    expect([-3.5, -2, 0, 1.5, 2.5, 4].map(MEMBERSHIP.zdr)).toEqual([0, 1, 1, 1, 0, 0]);
-    expect(MEMBERSHIP.zdr(-2.75)).toBeCloseTo(0.5);
-    expect(MEMBERSHIP.zdr(2)).toBeCloseTo(0.5);
-    expect([0.5, 1, 1.5, -1.5].map(MEMBERSHIP.nrot)).toEqual([0, 0.5, 1, 1]);
-    expect([4, 6, 8].map(MEMBERSHIP.sw)).toEqual([0, 0.5, 1]);
-  });
-
-  it("weighs them to 100 %, and debris-like echo without rotation stays under the signature threshold", () => {
-    const w = PTDS_WEIGHTS;
-    expect(w.ref + w.cc + w.zdr + w.nrot + w.sw).toBeCloseTo(1, 10);
-    expect(ptdsAt(50, 0.5, 0, 2, 9)).toBeCloseTo(100);
+  it("adds up to 100 %, and debris-like echo without rotation stays under the signature threshold", () => {
+    expect(at(50, 0.5, 0, 2, 9)).toBeCloseTo(100);
     // Birds or clutter: Z, CC and ZDR all debris-like, no rotation.
-    expect(ptdsAt(40, 0.5, 0.5)).toBeCloseTo(90);
-    expect(ptdsAt(40, 0.5, 0.5, 0.2, 2)).toBeCloseTo(90);
+    expect(at(40, 0.5, 0.5)).toBeCloseTo(90);
+    expect(at(40, 0.5, 0.5, 0.2, 2)).toBeCloseTo(90);
     // Rain: high CC.
-    expect(ptdsAt(45, 0.98, 1.5, 2, 9)).toBeCloseTo(30 + 20 + 10);
-    expect(ptdsAt(NaN, 0.5, 0)).toBeNaN();
-    expect(ptdsAt(40, NaN, 0)).toBeNaN();
+    expect(at(45, 0.98, 1.5, 2, 9)).toBeCloseTo(30 + 20 + 10);
+    expect(at(NaN, 0.5, 0)).toBeNaN();
+    expect(at(40, NaN, 0)).toBeNaN();
+    expect(at(40, 0.5, NaN)).toBeNaN();
   });
 });
 

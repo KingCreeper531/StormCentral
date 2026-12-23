@@ -18,6 +18,14 @@ The download buttons fill themselves in from the latest GitHub release (version,
 file sizes, direct links, and a QR code for the APK), so a new release needs no
 change here. Without JavaScript they link to the Releases page.
 
+## The Stormy times
+
+The table in the Stormy section compares the app's own radar steps before and after they were
+written in [Stormy](../docs/STORMY.md): the last version in TypeScript only (a299d43) and the one
+with Stormy (6ab042b), each in a worker in Chromium, on nine Level II scans from Goodland, Kansas
+(May 17, 2019, 21:37 to 22:32 UTC). Downloads aren't counted. Both versions gave the same answers.
+The bars share one scale.
+
 ## The pictures
 
 All of them are the real app, photographed in Chromium at three times the window size and

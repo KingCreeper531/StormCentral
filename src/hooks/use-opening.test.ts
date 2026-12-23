@@ -1,0 +1,92 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { createElement } from "react";
+import { renderToString } from "react-dom/server";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { WeatherAlert } from "@/lib/api/types";
+import { setTimePrefs } from "@/lib/clock";
+import { DEFAULT_LOCATION, useAppStore } from "@/store/app-store";
+import { qk } from "./queries";
+import { useOpening } from "./use-opening";
+
+/** Wednesday 19 April 2023, 7:35 PM in Norman, the place the app starts with. */
+const NOW = Date.parse("2023-04-20T00:35:00Z");
+const warning = (o: Partial<WeatherAlert> = {}): WeatherAlert => ({
+  id: "w", event: "Tornado Warning", headline: null, severity: "Extreme", urgency: "Immediate", certainty: "Observed", sent: "2023-04-19T19:21:00-05:00", effective: "2023-04-19T19:21:00-05:00",
+  expires: "2023-04-19T20:00:00-05:00", ends: "2023-04-19T20:00:00-05:00", areaDesc: "Cleveland, OK", sender: "NWS Norman OK", description: "", instruction: null, hazards: {}, tags: [], color: "#f00", rank: 120, motion: null, geometry: null, ...o,
+});
+
+/** When the warning on the page ends and was sent, on a device in this zone; without the forecast unless one is given. */
+function open(device: string, { alert = warning(), forecast, now = NOW, mine = false }: { alert?: WeatherAlert; forecast?: string; now?: number; /** With My location on. */ mine?: boolean } = {}) {
+  // What a page rendered on the server starts with.
+  useAppStore.getInitialState().location = { ...DEFAULT_LOCATION, source: mine ? "gps" : "default" };
+  vi.stubEnv("TZ", device);
+  // Formatters are kept until a time setting changes: the last test's were made in its zone.
+  setTimePrefs({ clock: "24" });
+  setTimePrefs({ clock: "auto" });
+  vi.useFakeTimers({ now, toFake: ["Date"] });
+  const client = new QueryClient();
+  client.setQueryData(qk.localAlerts(DEFAULT_LOCATION), { alerts: [alert], updated: new Date(now).toISOString() });
+  if (forecast) client.setQueryData(qk.forecast(DEFAULT_LOCATION), { timezone: forecast });
+  let said = "";
+  const Page = () => {
+    const w = useOpening().opening.warning;
+    said = `${w?.until} / ${w?.timing}`.replace(/[\u202f\u00a0]/g, " ");
+    return null;
+  };
+  renderToString(createElement(QueryClientProvider, { client }, createElement(Page)));
+  return said;
+}
+
+describe("a warning's times before the forecast has loaded", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllEnvs();
+    setTimePrefs({ zone: "auto" });
+  });
+
+  it("are the place's from the start, and don't change when the forecast is there", () => {
+    const there = "until 8:00 PM CDT / Issued 7:21 PM CDT, 25 min left.";
+    expect(open("America/New_York")).toBe(there);
+    expect(open("America/New_York", { forecast: "America/Chicago" })).toBe(there);
+  });
+
+  it("need no zone's name for somebody whose clock reads the same", () => {
+    const here = "until 8:00 PM / Issued 7:21 PM, 25 min left.";
+    expect(open("America/Chicago")).toBe(here);
+    expect(open("America/Chicago", { forecast: "America/Chicago" })).toBe(here);
+  });
+
+  it("name the device's zone when nothing tells the place's", () => {
+    const z = (s: string) => new Date(s).toISOString();
+    const alert = warning({ sent: z("2023-04-19T19:21:00-05:00"), ends: z("2023-04-19T20:00:00-05:00"), expires: z("2023-04-19T20:00:00-05:00") });
+    expect(open("America/New_York", { alert })).toBe("until 9:00 PM EDT / Issued 8:21 PM EDT, 25 min left.");
+    expect(open("America/New_York", { alert, forecast: "America/Chicago" })).toBe("until 8:00 PM CDT / Issued 7:21 PM CDT, 25 min left.");
+  });
+
+  it("name the device's zone with My location on too, when the warning was written by another clock", () => {
+    // A place saved on a trip, a laptop that keeps its home zone, or a county an hour away from its NWS office.
+    expect(open("America/New_York", { mine: true })).toBe("until 9:00 PM EDT / Issued 8:21 PM EDT, 25 min left.");
+    expect(open("America/New_York", { mine: true, forecast: "America/Chicago" })).toBe("until 8:00 PM CDT / Issued 7:21 PM CDT, 25 min left.");
+  });
+
+  it("need no name with My location on where the device's clock is the warning's, or none is told", () => {
+    const here = "until 8:00 PM / Issued 7:21 PM, 25 min left.";
+    expect(open("America/Chicago", { mine: true })).toBe(here);
+    const z = (s: string) => new Date(s).toISOString();
+    const utc = warning({ sent: z("2023-04-19T19:21:00-05:00"), ends: z("2023-04-19T20:00:00-05:00"), expires: z("2023-04-19T20:00:00-05:00") });
+    expect(open("America/Chicago", { mine: true, alert: utc })).toBe(here);
+  });
+
+  it("aren't an hour late for a warning sent in the hour before the clocks go back", () => {
+    // 1:30 AM in Norman, where it's still summer time. New York has just gone back, and its clock reads 1:30 as well.
+    const night = { now: Date.parse("2026-11-01T06:35:00Z"), alert: warning({ sent: "2026-11-01T01:30:00-05:00", effective: "2026-11-01T01:30:00-05:00", ends: "2026-11-01T02:15:00-06:00", expires: "2026-11-01T02:15:00-06:00" }) };
+    expect(open("America/Chicago", night)).toMatch(/^until 2:15 AM CST /);
+    expect(open("America/New_York", night)).toMatch(/^until 3:15 AM EST /);
+    expect(open("America/New_York", { ...night, forecast: "America/Chicago" })).toMatch(/^until 2:15 AM CST /);
+  });
+
+  it("stay in the device's zone, without a name, for somebody who chose that", () => {
+    setTimePrefs({ zone: "device" });
+    expect(open("America/New_York")).toBe("until 9:00 PM / Issued 8:21 PM, 25 min left.");
+  });
+});

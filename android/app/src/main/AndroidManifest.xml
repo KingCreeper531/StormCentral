@@ -166,6 +166,18 @@
         </service>
     </application>
 
+    <!-- Which browsers can show another site's page on top of the app (OutsidePagePlugin.java). -->
+    <queries>
+        <intent>
+            <action android:name="android.support.customtabs.action.CustomTabsService" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="https" />
+        </intent>
+    </queries>
+
     <!-- Permissions -->
     <!-- The background-runner plugin requests background location; alert checks use saved coordinates only. -->
     <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" tools:node="remove" />

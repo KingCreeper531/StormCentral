@@ -5,12 +5,9 @@
  * or one WMS image), measures how the echoes moved, and renders the frames
  * 10 … 60 minutes ahead as PNGs (lib/radar/nowcast.ts has the method).
  */
+import { advectFrames, echoIntensity, leadFade, motionField } from "./nowcast";
 import {
-  advectFrames,
-  echoIntensity,
-  leadFade,
   motionFactor,
-  motionField,
   NOWCAST_STEP_MIN,
   tileUrl,
   tileZoom,
@@ -21,7 +18,7 @@ import {
   type NowcastRequest,
   type NowcastResponse,
   type NowcastSource,
-} from "./nowcast";
+} from "./nowcast-view";
 
 declare const self: DedicatedWorkerGlobalScope;
 
