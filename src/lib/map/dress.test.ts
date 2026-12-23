@@ -48,8 +48,18 @@ describe("dressStyle", () => {
     expect(at(SLOTS.warnings)).toBeLessThan(at("own-airports"));
     expect(at("own-airports")).toBeLessThan(at("poi_park"));
     expect(at("place_town")).toBeLessThan(at(SLOTS.tracks));
-    expect(order.at(-1)).toBe(SLOTS.reports);
+    expect(order.at(-1)).toBe(SLOTS.debris);
     expect(dressed.font).toEqual(["Test Sans"]);
+  });
+
+  it("puts the data over the roads too where a river's name comes before them, as in CARTO's light style", () => {
+    const light = { ...RAW, layers: [...RAW.layers.slice(0, 3), { ...RAW.layers[3], id: "river_name" }, { id: "roads_major", type: "line", source: "protomaps", "source-layer": "roads" }, ...RAW.layers.slice(3)] } as StyleSpecification;
+    const order = dressStyle(light, { style: DEFAULT_MAP_STYLE, dark: false }).style.layers.map((l) => l.id);
+    const at = (id: string) => order.indexOf(id);
+    expect(at("roads_major")).toBeLessThan(at(SLOTS.base));
+    expect(at(SLOTS.warnings)).toBeLessThan(at("river_name"));
+    expect(at("river_name")).toBeLessThan(at("poi_park"));
+    expect(new Set(order).size).toBe(order.length);
   });
 
   it("keeps the basemap's own layers as they came, and works without any", () => {

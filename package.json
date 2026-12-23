@@ -1,6 +1,6 @@
 {
   "name": "stormcentral",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "private": true,
   "description": "Next-generation open-data weather platform: immersive forecasts, NEXRAD radar, drone, angler and air-quality modes, plus a community spotter network.",
   "license": "MIT",
@@ -48,7 +48,6 @@
     "clsx": "^2.1.1",
     "drizzle-orm": "^0.45.3",
     "geist": "^1.7.2",
-    "gifenc": "^1.0.3",
     "jsfive": "^0.4.2",
     "lucide-react": "^1.52.0",
     "maplibre-gl": "^6.13.0",
@@ -79,6 +78,7 @@
     "esbuild": "^0.28.2",
     "eslint": "^9.39.5",
     "eslint-config-next": "^16.4.6",
+    "gifenc": "^1.0.3",
     "playwright-core": "1.56.1",
     "tailwindcss": "^4.3.3",
     "topojson-client": "^3.1.0",

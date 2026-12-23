@@ -31,6 +31,8 @@ export interface ToolActions {
   /** The 3D volume view's spot. */
   volume: (p: LatLon) => void;
   selectAlert: (id: string) => void;
+  /** A storm cell or a radar-detected rotation. */
+  selectCell: (id: string) => void;
 }
 
 export interface ProContext {

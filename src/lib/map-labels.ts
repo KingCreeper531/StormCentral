@@ -39,6 +39,8 @@ export interface LabelAsk {
   tail: Pt;
   dot: Pt;
   head: Pt;
+  /** Something larger stands where the arrow starts (a rotation triangle): lines stop this far from it, and a tag stands off by as much. */
+  tailGap?: number;
   /** The label's size in each form it has. */
   sizes: Partial<Record<LabelForm, Size>>;
 }
@@ -241,13 +243,13 @@ interface Lead {
   leader: { from: Pt; to: Pt };
   cost: number;
 }
-function leadTo(to: Pt, form: LabelForm, box: Rect, size: Size): Lead | null {
+function leadTo(to: Pt, form: LabelForm, box: Rect, size: Size, gap = 0): Lead | null {
   if (inRect(to, box)) return null;
   const { side, from } = leaderFrom(box, size, to);
   const len = dist(from, to);
-  if (len < MIN_LEADER) return null;
+  if (len - gap < MIN_LEADER) return null;
   // Short of the arrow's rounded end, so the line meets it without lying on it.
-  const cut = Math.min(6, len / 3) / len;
+  const cut = (gap || Math.min(6, len / 3)) / len;
   const end = { x: to.x + (from.x - to.x) * cut, y: to.y + (from.y - to.y) * cut };
   // Its length, a little more for a steep one; straight up or down reads worst.
   let cost = FORM_COST[form] + (dist(from, end) + Math.abs(from.y - end.y) * 0.7);
@@ -284,6 +286,9 @@ function* cheapestFirst(cost: Float64Array): Generator<number, void> {
 }
 const dearer = (a: { cost: number; nr: number }, b: { cost: number; nr: number }) => a.cost > b.cost || (a.cost === b.cost && a.nr > b.nr);
 
+/** How far from one end of its arrow a line has to stop. */
+const gapAt = (m: LabelAsk, to: Pt) => (dist(to, m.tail) < 1 ? (m.tailGap ?? 0) : 0);
+
 /** Spots for one label in one form that lead to the arrow with a line, best first, no two nearly the same. */
 function ledSpots(m: LabelAsk, form: "full" | "short", size: Size, f: Field): Spot[] {
   const { free } = f;
@@ -295,7 +300,7 @@ function ledSpots(m: LabelAsk, form: "full" | "short", size: Size, f: Field): Sp
   const spot = (nr: number): Rect => ({ x: free.x + Math.floor(nr / (rows + 1)) * step, y: free.y + (nr % (rows + 1)) * step, w: size.w, h: size.h });
   /** What each spot costs with nothing in the way. */
   const least = new Float64Array((cols + 1) * (rows + 1)).fill(Infinity);
-  for (let nr = 0; nr < least.length; nr++) for (const to of targets) least[nr] = Math.min(least[nr]!, leadTo(to, form, spot(nr), size)?.cost ?? Infinity);
+  for (let nr = 0; nr < least.length; nr++) for (const to of targets) least[nr] = Math.min(least[nr]!, leadTo(to, form, spot(nr), size, gapAt(m, to))?.cost ?? Infinity);
 
   // Looking at what is in the way costs the most by far, so only the nearest spots are looked at, until there are
   // enough different ones. `found` holds those looked at and not yet taken, best first.
@@ -313,7 +318,7 @@ function ledSpots(m: LabelAsk, form: "full" | "short", size: Size, f: Field): Sp
       if (taken(box) || !clear(box, f, false)) continue;
       let best: (Spot & { nr: number }) | null = null;
       for (const to of targets) {
-        const lead = leadTo(to, form, box, size);
+        const lead = leadTo(to, form, box, size, gapAt(m, to));
         if (!lead) continue;
         const cost = spotCost(m.id, lead.cost, box, lead.leader, f);
         if (!best || cost < best.cost) best = { nr, id: m.id, form, side: lead.side, box, leader: lead.leader, cost };
@@ -331,14 +336,16 @@ function ledSpots(m: LabelAsk, form: "full" | "short", size: Size, f: Field): Sp
 
 /** Spots for a tag: against the arrow's tip or start, or over or under its middle. */
 function tagSpots(m: LabelAsk, size: Size, f: Field): Spot[] {
-  const gap = ARROW_GAP + 1;
   const mid = { x: (m.tail.x + m.head.x) / 2, y: (m.tail.y + m.head.y) / 2 };
-  const at = (p: Pt, side: LabelSide): Rect => ({
-    x: side === "left" ? p.x - gap - size.w : side === "right" ? p.x + gap : p.x - size.w / 2,
-    y: side === "above" ? p.y - gap - size.h : side === "below" ? p.y + gap : p.y - size.h / 2,
-    w: size.w,
-    h: size.h,
-  });
+  const at = (p: Pt, side: LabelSide): Rect => {
+    const gap = Math.max(ARROW_GAP + 1, gapAt(m, p) + BLOCK_GAP);
+    return {
+      x: side === "left" ? p.x - gap - size.w : side === "right" ? p.x + gap : p.x - size.w / 2,
+      y: side === "above" ? p.y - gap - size.h : side === "below" ? p.y + gap : p.y - size.h / 2,
+      w: size.w,
+      h: size.h,
+    };
+  };
   const back = m.head.x >= m.tail.x ? "left" : "right";
   const ahead = back === "left" ? "right" : "left";
   // By how well each reads: at the start, then under or over the dot, then ahead of the tip.
@@ -359,7 +366,7 @@ function staySpot(prev: LabelSpot, was: Pt | null, m: LabelAsk, f: Field): Spot 
   const box = { ...prev.box, w: size.w, h: size.h };
   if (prev.form === "tag") return null;
   if (!inRect(to, f.free) || !clear(box, f, false)) return null;
-  const lead = leadTo(to, prev.form, box, size);
+  const lead = leadTo(to, prev.form, box, size, gapAt(m, to));
   if (!lead) return null;
   const { side, leader } = lead;
   return { id: m.id, form: prev.form, side, box, leader, cost: spotCost(m.id, lead.cost, box, leader, f) - STAY_BONUS };

@@ -6,7 +6,7 @@ import { RadarLayerManager, type BufferStatus, type RadarMap } from "./layer-man
 import type { PictureCorners } from "./nowcast-view";
 import { crossfadeFor, frameDelayMs, newestIsIn, nextPlayableIndex, placeAfterUpdate, placeOffPicture, stepIndex, type LoopPlace } from "./playback";
 import { familiesAvailable, resolveTilts, siteProducts } from "./products";
-import { getSite, nearestSites } from "./site-utils";
+import { getSite, nearestSites, radarTown } from "./site-utils";
 import type { Sweep } from "../pro/nexrad/sweep";
 
 describe("frames", () => {
@@ -95,6 +95,8 @@ describe("sites", () => {
   it("finds the nearest WSR-88D", () => {
     expect(nearestSites({ lat: 35.22, lon: -97.44 })[0]!.icao).toBe("KTLX");
     expect(getSite("klot")?.place).toMatch(/Chicago/);
+    // The storm cells come with the short ids.
+    expect([radarTown("GLD"), radarTown("KGLD"), radarTown("JUA"), radarTown("XYZ")]).toEqual(["Goodland", "Goodland", expect.stringMatching(/San Juan/), "XYZ"]);
   });
 });
 

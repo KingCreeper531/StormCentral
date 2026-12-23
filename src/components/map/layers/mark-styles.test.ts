@@ -7,6 +7,7 @@ import { postDots, reportSquares, reportTileLayers } from "./report-style";
 import { sitePaint, siteLayers, SITES_SRC } from "./sites-style";
 import { STORM_MARKS_SRC, stormMarkLayers, stormMarkPaint } from "./storm-marks-style";
 import { PATH_SRC, stormPathLayers, stormPathPaint } from "./storm-path-style";
+import { TVS_LAYER, TVS_SRC, tvsMarkLayers, tvsWordLayer } from "./tvs-style";
 import { WARNINGS_SRC, warningLayers } from "./warnings-style";
 
 const FONT = ["Noto Sans Regular"];
@@ -26,6 +27,7 @@ describe("map mark layers", () => {
     ["spotter posts", "posts", [...postDots("posts", 360), ...reportTileLayers("report", "posts", "round", FONT)]],
     ["radar sites", SITES_SRC, siteLayers(FONT)],
     ["storm paths", PATH_SRC, stormPathLayers(FONT)],
+    ["rotation triangles", TVS_SRC, [tvsWordLayer(), ...tvsMarkLayers()]],
   ])("%s are valid MapLibre style", (_, source, layers) => {
     expect(problems(source, layers)).toEqual([]);
   });
@@ -42,6 +44,16 @@ describe("map mark layers", () => {
     expect(dashed(warningLayers(FONT))).toEqual(["warn-spotter"]);
     expect(dashed(stormMarkLayers(BUILT_IN_MARKS))).toEqual(["storm-mark-dashes"]);
     expect(dashed(stormPathLayers(FONT))).toEqual(["path-cone-edge", "path-line"]);
+  });
+
+  it("rotation triangles are never left out: at every zoom, whatever else is there", () => {
+    const mark = tvsMarkLayers().find((l) => l.id === TVS_LAYER)!;
+    expect(mark).not.toHaveProperty("minzoom");
+    expect(mark).not.toHaveProperty("maxzoom");
+    expect(mark).not.toHaveProperty("filter");
+    expect(mark.layout).toMatchObject({ "icon-allow-overlap": true });
+    // Its word is what gives way.
+    expect(tvsWordLayer().layout).not.toHaveProperty("text-allow-overlap");
   });
 
   it("finds the selected report in a tile of several", () => {

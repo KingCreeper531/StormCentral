@@ -1,0 +1,69 @@
+import { createElement } from "react";
+import { renderToString } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import type { StormCell } from "@/lib/feeds/storm-cells";
+import { destination } from "@/lib/geo";
+import { translator } from "@/lib/i18n/core";
+import "@/lib/i18n/all";
+import { TVS_MEANING } from "@/lib/tvs-marks";
+import { StormCellDetail, StormCellList } from "./storm-detail";
+
+const CULBERTSON = { name: "Culbertson, NE", lat: 40.229, lon: -100.838 };
+const NOW = Date.parse("2019-05-17T22:40:00Z");
+/** A storm southwest of the place, on its way there. */
+const near = { id: "GLD-N1", radar: "GLD", stormId: "N1", time: "2019-05-17T22:32:00Z", ...destination(CULBERTSON, 225, 13), tvs: "TVS", meso: 9, severeHailProb: 80, hailProb: 100, maxHailIn: 2.25, vil: 60, maxDbz: 66, topKft: 45, motion: { fromDeg: 225, speedKt: 30 }, rangeKm: 106 } as StormCell;
+const far = { ...near, id: "UEX-C3", radar: "UEX", stormId: "C3", ...destination(CULBERTSON, 90, 64), motion: null } as StormCell;
+const plain = (html: string) => html.replace(/<!-- -->/g, "").replace(/[\u202f\u00a0]/g, " ").replace(/&#x27;/g, "'");
+const words = (html: string) => plain(html).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+const common = { now: NOW, timeZone: "America/Chicago", location: CULBERTSON };
+const detail = (cell: StormCell, more: Partial<Parameters<typeof StormCellDetail>[0]> = {}) => words(renderToString(createElement(StormCellDetail, { cell, ...common, ...more })));
+const list = (location: typeof CULBERTSON) => plain(renderToString(createElement(StormCellList, { cells: [near, far], now: NOW, location, selectedId: null, onSelect: () => {}, timeZone: "America/Chicago" })));
+
+describe("the list of storms", () => {
+  // With the time of the scan: storm tracking says where our estimate has the same storm now, which is another distance.
+  it("says where each one is from the person's place, for who can't see the map", () => {
+    const text = words(list(CULBERTSON));
+    expect(text).toContain("8 mi southwest of Culbertson at 5:32 PM");
+    expect(text).toContain("40 mi east of Culbertson at 5:32 PM");
+    expect(words(list({ ...CULBERTSON, name: "My location" }))).toContain("8 mi southwest of your place at 5:32 PM");
+  });
+  // "3,671 mi west of Norman" was a storm over Hawaii.
+  it("says where one far away is from the radar's town, with the state", () => {
+    const kohala = { lat: 20.1253, lon: -155.7778 };
+    const hawaii = { ...far, id: "HKM-P2", radar: "HKM", stormId: "P2", ...destination(kohala, 159, 64) } as StormCell;
+    const html = renderToString(createElement(StormCellList, { cells: [hawaii], now: NOW, location: CULBERTSON, selectedId: null, onSelect: () => {}, timeZone: "America/Chicago" }));
+    expect(words(html)).toContain("40 mi south of Kohala, HI at 5:32 PM");
+    expect(words(html)).not.toContain("Culbertson");
+    // A radar we don't know: the distance is all there is.
+    expect(detail({ ...hawaii, radar: "XYZ" })).toMatch(/[\d,]+ mi west of Culbertson/);
+  });
+  it("reads the minutes as when the storm gets there", () => {
+    const html = list(CULBERTSON);
+    const [, shown] = /<span aria-hidden="true">(\d+) min<\/span>/.exec(html)!;
+    expect(html).toContain(`<span class="sr-only">arrives in about ${shown} min</span>`);
+    expect(html.match(/ min</g)).toHaveLength(2);
+  });
+});
+
+describe("a storm's details", () => {
+  it("start with where it is, and say its arrival is our estimate of the storm", () => {
+    const text = detail(near);
+    expect(text.indexOf("8 mi southwest of Culbertson")).toBeGreaterThan(0);
+    expect(text.indexOf("8 mi southwest of Culbertson")).toBeLessThan(text.indexOf("The radar found"));
+    expect(text).toMatch(/Our estimate: the storm reaches Culbertson, NE in about \d+ min if it holds its course\./);
+  });
+  it("don't call a detection low that the radar made high over the ground", () => {
+    expect(detail(near)).toContain("in the lowest part of this storm it can see");
+    expect(detail(near)).toContain("the beam passes high over the ground");
+    expect(TVS_MEANING.TVS).not.toMatch(/rotation low/);
+    expect(translator("es")(TVS_MEANING.TVS)).toContain("en la parte más baja de esta tormenta que alcanza a ver");
+  });
+  it("say it when the newest scan no longer shows the rotation they were opened for", () => {
+    expect(detail({ ...near, tvs: null }, { ended: true })).toContain("The newest radar scan no longer shows the tight rotation in this storm.");
+    expect(detail(near)).not.toContain("no longer shows");
+  });
+  it("show the open triangle white inside, as on the map", () => {
+    const html = renderToString(createElement(StormCellDetail, { cell: { ...near, tvs: "ETVS" }, ...common }));
+    expect(/<svg.*?<\/svg>/s.exec(html)![0]).toContain('fill="#ffffff"');
+  });
+});

@@ -8,7 +8,7 @@
 import type { StyleSpecification } from "maplibre-gl";
 import type { LatLon } from "../geo";
 import { withoutTown } from "../map-place-label";
-import { basemapOps, DEFAULT_MAP_STYLE, layerGroup, placeNamesOfOurOwn, type BaseLayer, type MapStyle } from "./style";
+import { basemapOps, DEFAULT_MAP_STYLE, layerGroup, namesAboveGround, placeNamesOfOurOwn, type BaseLayer, type MapStyle } from "./style";
 
 /**
  * Z-order slots. Our layers insert *before* a slot marker, so stacking is
@@ -30,9 +30,15 @@ export const SLOTS = {
   cells: "slot-cells",
   stormReports: "slot-storm-reports",
   reports: "slot-reports",
+  /** Our own estimate's arrows, over every report. */
+  marks: "slot-marks",
+  /** Where a radar detected rotation: over everything else the map draws, so nothing but debris hides it. */
+  tvs: "slot-tvs",
+  /** Tornado debris (Pro): the more serious sign, over the detected rotation it comes with. */
+  debris: "slot-debris",
 } as const;
 const BELOW_LABELS = [SLOTS.base, SLOTS.satellite, SLOTS.outlook, SLOTS.heat, SLOTS.radar, SLOTS.tropical, SLOTS.warnings];
-const ABOVE_LABELS = [SLOTS.tracks, SLOTS.sites, SLOTS.cells, SLOTS.stormReports, SLOTS.reports];
+const ABOVE_LABELS = [SLOTS.tracks, SLOTS.sites, SLOTS.cells, SLOTS.stormReports, SLOTS.reports, SLOTS.marks, SLOTS.tvs, SLOTS.debris];
 const marker = (id: string): BaseLayer => ({ id, type: "background", layout: { visibility: "none" }, paint: { "background-opacity": 0 } });
 
 /** The place whose name the marker carries. */
@@ -82,10 +88,11 @@ export function dressStyle(raw: StyleSpecification, look: { style: MapStyle; dar
   const font = (lettered?.layout?.["text-font"] as string[] | undefined) ?? ["Open Sans Regular"];
   const { poiLabels, labelSize } = look.style;
   const own = placeNamesOfOurOwn(baseLayers, { ...DEFAULT_MAP_STYLE, poiLabels, labelSize }, { dark: look.dark, satellite: false }, font);
-  const firstName = baseLayers.findIndex((l) => l.type === "symbol");
-  const under = firstName < 0 ? layers.length : firstName;
+  const { early, next } = namesAboveGround(layers);
+  const under = next ? layers.findIndex((l) => l.id === next) : layers.length;
+  const [below, above] = [layers.slice(0, under).filter((l) => !early.includes(l.id)), [...layers.filter((l) => early.includes(l.id)), ...layers.slice(under)]];
   return {
-    style: { ...raw, layers: [...layers.slice(0, under), ...BELOW_LABELS.map(marker), ...((own?.layers ?? []) as unknown as BaseLayer[]), ...layers.slice(under), ...ABOVE_LABELS.map(marker)] as unknown as StyleSpecification["layers"] },
+    style: { ...raw, layers: [...below, ...BELOW_LABELS.map(marker), ...((own?.layers ?? []) as unknown as BaseLayer[]), ...above, ...ABOVE_LABELS.map(marker)] as unknown as StyleSpecification["layers"] },
     baseLayers,
     font,
     background: ground ? { id: ground.id, opacity: typeof opacity === "number" ? opacity : 1 } : null,
