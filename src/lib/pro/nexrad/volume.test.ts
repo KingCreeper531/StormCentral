@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
-import { parseLevel2, parseLevel2Volume, type Moment } from "./level2";
+import { parseLevel2, parseLevel2Volume, type Level2Result, type Moment } from "./level2";
 import { bzip2 } from "./testing";
 import { RadarVolume, VolumeShelf, type Get } from "./volume";
 
@@ -164,6 +164,8 @@ function serve(s: Server) {
   };
   return { get, log };
 }
+/** A question inside a job, inside a job... as the derived products ask: told of a failure a little later than the others. */
+const deep = (volume: RadarVolume, n: number, m: Moment, a: number): Promise<Level2Result> => (n ? volume.use(() => deep(volume, n - 1, m, a)) : volume.tilt(m, a));
 const WANTED: [Moment, number][] = [["REF", 0.5], ["VEL", 0.5], ["RHO", 0.9], ["VEL", 0.9], ["REF", 1.8], ["REF", 3.1], ["SW", 0.5], ["REF", 9]];
 
 describe("a volume opened while it downloads", () => {
@@ -273,6 +275,34 @@ describe("a volume opened while it downloads", () => {
     expect((await shelf.file("a").tilt("REF", 0.5)).complete).toBe(true);
   });
 
+  it("gives everyone their answer when some ask again the moment it fails", async () => {
+    for (const breaks of [["no"], ["no", "no", "no"], [0], [10, "no", 5], [40, 300], ["page"], ["page", "no", "page"]] as const)
+      for (const piece of [97, 5000]) {
+        const real = serve({ file: FILE, piece });
+        const left: (string | number)[] = [...breaks];
+        const get: Get = async (url, init) => {
+          const now = left.shift();
+          await new Promise((r) => setTimeout(r));
+          if (now === "no") return new Response("no", { status: 503 });
+          if (now === "page") return new Response("<html>Please log in to this wireless network</html>");
+          return now === undefined ? real.get(url, init) : serve({ file: FILE, piece, breakAt: Number(now) }).get(url, init);
+        };
+        const volume = new VolumeShelf({ get }).file("a");
+        // Nobody is told of more failures than there were.
+        const ask = async (m: Moment, a: number, i: number) => {
+          for (let n = 1; ; n++)
+            try {
+              return await deep(volume, i % 4, m, a);
+            } catch (e) {
+              if (n > breaks.length || !/HTTP 503|network error|Not an Archive II file/.test((e as Error).message)) throw e;
+            }
+        };
+        const got = await Promise.all(WANTED.map(([m, a], i) => ask(m, a, i)));
+        got.forEach((r, i) => expect(r, `${breaks} ${piece} ${WANTED[i]}`).toEqual(parseLevel2(FILE, ...WANTED[i]!)));
+        expect(real.log.open).toBe(0);
+      }
+  });
+
   it("treats cut-off and damaged files as before", async () => {
     const hurt = FILE.slice();
     // A record's contents, and the length word of a later one.
@@ -370,17 +400,64 @@ describe("a volume that's still being scanned", () => {
     bad.clear();
     expect(await shelf.live(urls(25)).tilt("VEL", 0.5)).toEqual(parseLevel2(FILE, "VEL", 0.5));
   });
+
+  it("gives everyone their answer when some ask again the moment it fails", async () => {
+    for (const fails of [[0], [0, 0, 0], [0, 1, 2, 3], [3, 3, 9]]) {
+      const left = [...fails];
+      const get: Get = async (url) => {
+        const i = Number(url.slice(2));
+        await new Promise((r) => setTimeout(r));
+        if (!left.includes(i)) return new Response(chunk(i) as BodyInit);
+        left.splice(left.indexOf(i), 1);
+        return new Response("no", { status: 503 });
+      };
+      const shelf = new VolumeShelf({ get });
+      const ask = async (m: Moment, a: number, i: number) => {
+        for (let n = 0; ; n++)
+          try {
+            return await deep(shelf.live(urls(25)), i % 4, m, a);
+          } catch (e) {
+            if (n >= fails.length || (e as Error).message !== "HTTP 503") throw e;
+          }
+      };
+      const got = await Promise.all(WANTED.map(([m, a], i) => ask(m, a, i)));
+      got.forEach((r, i) => expect(r, `${fails} ${WANTED[i]}`).toEqual(parseLevel2(FILE, ...WANTED[i]!)));
+    }
+  });
 });
 
 describe("the shelf", () => {
   it("keeps to its limits, and still answers", async () => {
-    const shelf = new VolumeShelf({ get: serve({ file: FILE }).get, packedBytes: 3 * FILE.length, unpackedBytes: 20_000 });
+    const shelf = new VolumeShelf({ get: serve({ file: FILE }).get, newest: 1, packedBytes: 3 * FILE.length, unpackedBytes: 20_000 });
     for (let i = 0; i < 12; i++) {
       expect(await shelf.file(`f${i}`).tilt("REF", 3.1)).toEqual(parseLevel2(FILE, "REF", 3.1));
       expect(shelf.bytes.packed).toBeLessThanOrEqual(3 * FILE.length);
       expect(shelf.bytes.unpacked).toBeLessThanOrEqual(20_000);
       expect(shelf.bytes.unpacked).toBeGreaterThan(0);
     }
+  });
+
+  it("keeps the last few volumes whatever their size", async () => {
+    // Unzipped, one of these is over the limit alone, like the 45 MB files of 2013.
+    const { get, log } = serve({ file: new Uint8Array(gzipSync(FILE)), piece: 5000 });
+    const shelf = new VolumeShelf({ get, packedBytes: FILE.length / 2 });
+    const loop = ["a", "b", "c", "d"];
+    for (const [m, a] of WANTED) for (const f of loop) expect(await shelf.file(f).tilt(m, a)).toEqual(parseLevel2(FILE, m, a));
+    expect(await shelf.file("a").all("REF")).toEqual(parseLevel2Volume(FILE, "REF"));
+    expect(log.asked).toHaveLength(4);
+    expect(shelf.bytes.packed).toBe(4 * FILE.length);
+    // Another scan takes the place of the one nobody asked for the longest.
+    await shelf.file("e").tilt("REF", 0.5);
+    expect(shelf.bytes.packed).toBe(4 * FILE.length);
+    for (const f of ["a", "c", "d", "e"]) await shelf.file(f).tilt("REF", 0.5);
+    expect(log.asked).toHaveLength(5);
+    await shelf.file("b").tilt("REF", 0.5);
+    expect(log.asked).toHaveLength(6);
+    // A download that failed takes nobody's place.
+    const bad = new VolumeShelf({ get: async (url, init) => (url === "x" ? new Response("no", { status: 404 }) : get(url, init)), packedBytes: 1 });
+    for (const f of loop) await bad.file(f).tilt("REF", 0.5);
+    await expect(bad.file("x").tilt("REF", 0.5)).rejects.toThrow("HTTP 404");
+    expect(bad.bytes.packed).toBe(4 * FILE.length);
   });
 
   it("refuses files a server shouldn't open", async () => {

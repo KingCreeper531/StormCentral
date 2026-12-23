@@ -24,7 +24,9 @@ export type Site = Level2Options["site"];
 export interface ShelfOptions {
   /** `fetch`, or one that does more (a server's limits, a test's files). */
   get?: Get;
-  /** Downloaded bytes kept for the next question, over all volumes. */
+  /** Volumes kept for the next question whatever their size: the ones asked for last. */
+  newest?: number;
+  /** And older ones, as long as all of them together are under this many bytes (as downloaded; a gzipped file unzipped). */
   packedBytes?: number;
   /** Unpacked records kept for the next question, over all volumes. */
   unpackedBytes?: number;
@@ -43,7 +45,7 @@ interface Feed {
   pause(): void;
   /** About this many records will be needed. */
   expect(records: number): void;
-  /** Back to the first byte. */
+  /** Back to the first byte. A `next` that's still waiting then gives null and moves nothing. */
   restart(): void;
 }
 
@@ -56,6 +58,8 @@ class Download implements Feed {
   private size: number | undefined;
   private modified: string | null = null;
   private body: { reader: ReadableStreamDefaultReader<Uint8Array>; stop: AbortController } | null = null;
+  /** Counts the restarts. */
+  private life = 0;
 
   constructor(
     private readonly url: string,
@@ -66,7 +70,9 @@ class Download implements Feed {
   private async open() {
     const stop = new AbortController();
     const from = this.at;
+    const life = this.life;
     const res = await this.get(this.url, { signal: stop.signal, ...(from > 0 && { headers: { Range: `bytes=${from}-` } }) });
+    if (this.life !== life) return stop.abort();
     const length = Number(res.headers.get("content-length") ?? NaN);
     const modified = res.headers.get("last-modified");
     if (!from) {
@@ -89,15 +95,19 @@ class Download implements Feed {
 
   async next() {
     if (this.size !== undefined && this.at >= this.size) return null;
-    if (!this.body) await this.open();
+    const life = this.life;
     let got: ReadableStreamReadResult<Uint8Array>;
     try {
+      if (!this.body) await this.open();
+      if (this.life !== life) return null;
       got = await this.body!.reader.read();
     } catch (e) {
+      if (this.life !== life) return null;
       // Interrupted: an error now; whoever asks again goes on from here.
       this.body = null;
       throw e;
     }
+    if (this.life !== life) return null;
     if (got.done) {
       this.body = null;
       if (this.size !== undefined && this.at < this.size) throw new Error("The download was cut off");
@@ -125,6 +135,7 @@ class Download implements Feed {
 
   restart() {
     this.pause();
+    this.life++;
     this.at = 0;
     this.size = undefined;
   }
@@ -138,6 +149,8 @@ const AT_FIRST = 4;
 /** A volume that's still being scanned: small files, one after another, more of them as time goes on. */
 class Chunks implements Feed {
   private at = 0;
+  /** Counts the restarts. */
+  private life = 0;
   private target = AT_FIRST;
   private readonly coming = new Map<number, Promise<Uint8Array>>();
 
@@ -163,9 +176,16 @@ class Chunks implements Feed {
 
   async next() {
     if (this.at >= this.urls.length) return null;
-    const i = this.at;
+    const [i, life] = [this.at, this.life];
     for (let k = i + 1; k < Math.min(this.urls.length, this.target, i + AT_ONCE); k++) void this.load(k);
-    const bytes = await this.load(i);
+    let bytes: Uint8Array;
+    try {
+      bytes = await this.load(i);
+    } catch (e) {
+      if (this.life !== life) return null;
+      throw e;
+    }
+    if (this.life !== life) return null;
     this.coming.delete(i);
     this.at = i + 1;
     return bytes;
@@ -182,6 +202,7 @@ class Chunks implements Feed {
   }
 
   restart() {
+    this.life++;
     this.at = 0;
   }
 }
@@ -336,10 +357,6 @@ export class RadarVolume {
       const got = await job();
       this.changes = 0;
       return got;
-    } catch (e) {
-      // Nothing useful has come yet (an error page, say): from the start next time.
-      if (!this.records.length) this.restart();
-      throw e;
     } finally {
       if (!--this.users) {
         this.feed.pause();
@@ -373,9 +390,10 @@ export class RadarVolume {
   }
 
   private read<R>(make: (head: Uint8Array) => Reader<R>, plain: (file: Uint8Array) => R): Promise<R> {
-    return this.use(async () => {
+    let life = this.life;
+    const answer = async (): Promise<R> => {
       for (;;) {
-        const life = this.life;
+        life = this.life;
         while (!this.head && this.life === life) await this.more();
         if (this.life !== life) continue;
         if (this.whole) return plain(this.whole);
@@ -398,7 +416,14 @@ export class RadarVolume {
         }
         if (this.life === life) return reader.result();
       }
-    });
+    };
+    return this.use(() =>
+      answer().catch((e: unknown) => {
+        // Nothing useful has come yet (an error page, say): from the start next time. Only the first who's told says so: someone may be asking again already.
+        if (this.life === life && !this.records.length) this.restart();
+        throw e;
+      }),
+    );
   }
 
   /** Waits for the next record (or the head, or the whole file). Everyone waiting shares it. */
@@ -458,6 +483,8 @@ export class RadarVolume {
   }
 }
 
+/** A loop's scans for one worker. The older archive's files are 45 MB unzipped, so a limit in bytes alone would keep none of them. */
+const NEWEST = 4;
 const PACKED_BYTES = 36_000_000;
 const UNPACKED_BYTES = 20_000_000;
 
@@ -511,8 +538,11 @@ export class VolumeShelf {
   /** Lets the volumes go that nobody asked for the longest, and those that never arrived. */
   private tidy() {
     let { packed } = this.bytes;
+    let older = [...this.volumes.values()].filter((v) => v.volume.busy || v.volume.packedBytes).length - (this.options.newest ?? NEWEST);
     for (const [key, { volume }] of this.volumes) {
-      if (volume.busy || (packed <= (this.options.packedBytes ?? PACKED_BYTES) && volume.packedBytes)) continue;
+      const arrived = volume.busy || volume.packedBytes > 0;
+      if (arrived) older--;
+      if (volume.busy || (arrived && (older < 0 || packed <= (this.options.packedBytes ?? PACKED_BYTES)))) continue;
       packed -= volume.packedBytes;
       volume.forget();
       this.volumes.delete(key);

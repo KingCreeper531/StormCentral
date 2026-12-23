@@ -45,12 +45,6 @@ export interface Level2Result {
 export interface Level2Options {
   /** Where the radar is, for volumes that don't say (Message 1, before 2008). */
   site?: { lat: number; lon: number; heightM?: number };
-  /**
-   * Decompressed LDM records by file offset, shared between parses of the
-   * same file (filled as they're read), so reading several moments of one
-   * volume decompresses each record once.
-   */
-  records?: Map<number, Uint8Array>;
 }
 
 /** Message 1 moments: which gate set they're on, and raw level → value (value = (level − offset) / scale). */
@@ -171,11 +165,7 @@ function decodeLevel2(file: Uint8Array, moment: Moment, angle: number | null | "
     pos += 4;
     // A record cut short is the end of what's arrived (a download dropped, a volume still coming in).
     if (!size || pos + size > file.length) break;
-    let rec = opts.records?.get(pos) ?? null;
-    if (!rec) {
-      rec = unpackRecord(file.subarray(pos, pos + size));
-      if (rec) opts.records?.set(pos, rec);
-    }
+    const rec = unpackRecord(file.subarray(pos, pos + size));
     if (rec) reader.read(rec);
     else reader.skipDamaged();
     pos += size;
