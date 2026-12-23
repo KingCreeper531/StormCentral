@@ -2,9 +2,10 @@
  * The layers that are there from the start. They're written like anyone's, so
  * opening one shows how a layer is made, and a copy of it can be changed.
  */
+import type { Translator } from "../../i18n/core";
+
 export interface ReadyMade {
   id: "hail" | "rotation" | "debris" | "growing" | "near";
-  /** In English, for the translator; the code has the same name in it. */
   name: string;
   about: string;
   code: string;
@@ -19,7 +20,7 @@ export const READY_MADE: readonly ReadyMade[] = [
 layer "Hail finder"
   color pink "Big hail possible"
     where rain > 60 dBZ and zdr < 1 dB
-  color orange "Hail likely"
+  color orange "Hail is likely"
     where rain > 55 dBZ and zdr < 1.5 dB
   color gold "Very heavy rain, maybe some hail"
     where rain > 50 dBZ
@@ -85,3 +86,7 @@ layer "Debris finder"
 `,
   },
 ];
+
+/** The same in the language of the page: what's in quotes and the comments, not Stormy's own words. */
+export const readyMade = (t: Translator): ReadyMade[] =>
+  READY_MADE.map((l) => ({ ...l, name: t(l.name), about: t(l.about), code: l.code.replace(/^# (.+)$/gm, (_, x: string) => `# ${t(x)}`).replace(/"([^"\n]+)"/g, (_, x: string) => `"${t(x)}"`) }));

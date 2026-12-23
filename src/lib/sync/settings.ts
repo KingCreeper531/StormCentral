@@ -18,7 +18,7 @@ export const SYNC_VERSION = 1;
 /** The account keeps at most this much (JSON characters). */
 export const MAX_SETTINGS_CHARS = 128 * 1024;
 
-export type SectionId = "app" | "mapStyle" | "palettes" | "pro" | "alerts" | "addons" | "layers" | "broadcast";
+export type SectionId = "app" | "mapStyle" | "palettes" | "pro" | "alerts" | "addons" | "layers" | "radarLayers" | "broadcast";
 
 type State = Record<string, unknown>;
 
@@ -93,6 +93,8 @@ export const SECTIONS: readonly SectionDef[] = [
       return { ...local, layers: [...files, ...synced.layers] };
     },
   },
+  // People's own radar layers (lib/pro/layers); `layers` above are files and links on the map.
+  { id: "radarLayers", key: "stormcentral:radar-layers:v1", version: 1, ...plain("layers") },
   { id: "broadcast", key: "stormcentral:broadcast:v1", version: 1, ...plain("name", "tagline", "accent", "parts", "scenes", "tourSeconds", "look") },
 ];
 

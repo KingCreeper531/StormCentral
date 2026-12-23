@@ -17,8 +17,6 @@ interface Read {
   unit: string;
   /** The parts of the scan it's worked out from. */
   needs: readonly Part[];
-  /** For the pickers (English; it goes through the translator). */
-  label: string;
   /** Goes both ways (wind to and from the radar), so "how strong, either way" makes sense. */
   signed?: true;
   /** The storm's own motion has to be known. */
@@ -37,14 +35,14 @@ const SPEED = ["kt", "mph", "kmh", "mps"] as const;
 const FAR = ["km", "mi", "nmi"] as const;
 
 export const READS = {
-  rain: { unit: "dBZ", needs: ["REF"], label: "Rain and hail (reflectivity)", range: [-10, 80, 1] },
-  wind: { unit: "kt", needs: ["VEL"], label: "Wind toward or away from the radar", signed: true, units: SPEED, range: [-150, 150, 1] },
-  storm_wind: { unit: "kt", needs: ["VEL"], label: "Wind inside the storm (its own motion taken out)", signed: true, motion: true, units: SPEED, range: [-150, 150, 1] },
-  rotation: { unit: "number", needs: ["ROT"], label: "Rotation (1 is significant, 2.5 extreme)", signed: true, range: [-5, 5, 0.1] },
-  correlation: { unit: "number", needs: ["RHO"], label: "How alike the drops are (correlation)", range: [0.2, 1.05, 0.01] },
-  zdr: { unit: "dB", needs: ["ZDR"], label: "How flat the drops are (differential reflectivity)", range: [-4, 8, 0.1] },
-  from_radar: { unit: "km", needs: [], label: "Distance from the radar", fixed: true, units: FAR, range: [0, 460, 1] },
-  from_place: { unit: "km", needs: [], label: "Distance from your place", fixed: true, place: true, units: FAR, range: [0, 300, 1] },
+  rain: { unit: "dBZ", needs: ["REF"], range: [-10, 80, 1] },
+  wind: { unit: "kt", needs: ["VEL"], signed: true, units: SPEED, range: [-150, 150, 1] },
+  storm_wind: { unit: "kt", needs: ["VEL"], signed: true, motion: true, units: SPEED, range: [-150, 150, 1] },
+  rotation: { unit: "number", needs: ["ROT"], signed: true, range: [-5, 5, 0.1] },
+  correlation: { unit: "number", needs: ["RHO"], range: [0.2, 1.05, 0.01] },
+  zdr: { unit: "dB", needs: ["ZDR"], range: [-4, 8, 0.1] },
+  from_radar: { unit: "km", needs: [], fixed: true, units: FAR, range: [0, 460, 1] },
+  from_place: { unit: "km", needs: [], fixed: true, place: true, units: FAR, range: [0, 300, 1] },
 } as const satisfies Record<string, Read>;
 
 export type ReadName = keyof typeof READS;

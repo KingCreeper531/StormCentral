@@ -13,6 +13,7 @@ import { useAlertsStore } from "@/store/alerts-store";
 import { useAppStore } from "@/store/app-store";
 import { useBroadcastStore } from "@/store/broadcast-store";
 import { useGisStore } from "@/store/gis-store";
+import { useLayerStore } from "@/store/layer-store";
 import { useMapStyleStore } from "@/store/map-style-store";
 import { usePaletteStore } from "@/store/palette-store";
 import { useProStore } from "@/store/pro-store";
@@ -31,6 +32,7 @@ const STORES: Record<SectionId, PersistedStore> = {
   alerts: useAlertsStore,
   addons: useAddonsStore,
   layers: useGisStore,
+  radarLayers: useLayerStore,
   broadcast: useBroadcastStore,
 };
 

@@ -38,6 +38,7 @@ import { COMMUNITY } from "./community";
 import { DAILY } from "./daily";
 import { GUIDE } from "./guide";
 import { HISTORY } from "./history";
+import { LAYERS } from "./layers";
 import { LIB } from "./lib";
 import { MAP } from "./map";
 import { MARINE } from "./marine";
@@ -71,4 +72,5 @@ export const ES: Readonly<Record<string, string>> = {
   ...HISTORY,
   ...OPENING,
   ...SENTENCES,
+  ...LAYERS,
 };
