@@ -1,0 +1,110 @@
+import { describe, expect, it } from "vitest";
+import type { Level3Product } from "@/lib/pro/nexrad/level3";
+import { clean, movedTops } from "./clean";
+import { CLASSES, levelOf, NO_ECHO, product, realScan, SCAN, TOPS, type Echo } from "./fixtures/level3";
+
+const RAIN = 60;
+const BIRDS = 10;
+const CLUTTER = 20;
+const BIG_DROPS = 80;
+/** A top's level in the file: thousands of feet and two. */
+const top = (kft: number) => kft + 2;
+
+/** Of the echo of 20 dBZ and more, the share that stays. */
+function kept(scan: Level3Product, keep: Uint8Array, from = levelOf(20)): number {
+  let all = 0;
+  let stays = 0;
+  for (let i = 0; i < keep.length; i++) {
+    if (scan.data[i]! < from) continue;
+    all++;
+    stays += keep[i]!;
+  }
+  expect(all).toBeGreaterThan(100);
+  return stays / all;
+}
+
+describe("real scans", () => {
+  const share = (name: Parameters<typeof realScan>[0], from?: number) => {
+    const { scan, classes, tops } = realScan(name);
+    return kept(scan, clean(scan, classes, tops), from);
+  };
+  it.each(["birds", "clutter", "windfarm"] as const)("%s go", (name) => expect(share(name)).toBe(0));
+  it.each(["snow", "hail"] as const)("%s stays", (name) => expect(share(name)).toBeGreaterThan(0.99));
+  it("a tornado's debris stays, with the storm around it", () => {
+    expect(share("debris")).toBeGreaterThan(0.99);
+    expect(share("debris", levelOf(50))).toBe(1);
+  });
+
+  it("clutter goes also under a tall storm, and birds don't stay for want of classes", () => {
+    const { scan, classes } = realScan("clutter");
+    const storm = product(TOPS, () => top(45));
+    expect(kept(scan, clean(scan, classes, storm))).toBeLessThan(0.1);
+    const birds = realScan("birds");
+    expect(kept(birds.scan, clean(birds.scan, null, birds.tops))).toBe(0);
+    expect(kept(birds.scan, clean(birds.scan, null, null))).toBe(0);
+  });
+});
+
+describe("made-up scans", () => {
+  /** A round echo of 25 dBZ, `size` km across, 60 km east of the radar. */
+  const patch =
+    (size: number, level = levelOf(25)): Echo =>
+    (az, km) =>
+      Math.hypot(km * Math.sin((az * Math.PI) / 180) - 60, km * Math.cos((az * Math.PI) / 180)) < size / 2 ? level : 0;
+  const all = (scan: Level3Product, keep: Uint8Array) => scan.data.every((v, i) => !v || keep[i] === 1);
+  const none = (keep: Uint8Array) => keep.every((v) => !v);
+
+  it("big drops are rain among rain, and birds among birds", () => {
+    const scan = product(SCAN, patch(20));
+    const among = (other: number): Echo => (az, km) => (patch(10)(az, km) ? BIG_DROPS : patch(20)(az, km) ? other : 0);
+    const middle = product(SCAN, patch(8));
+    const left = (other: number, kft: number) => {
+      const keep = clean(scan, product(CLASSES, among(other)), product(TOPS, () => top(kft)));
+      return middle.data.every((v, i) => !v || keep[i] === 1);
+    };
+    expect(left(RAIN, 8)).toBe(true);
+    expect(left(BIRDS, 8)).toBe(false);
+    // Not one bird in a hundred gets to 14,000 ft.
+    expect(left(BIRDS, 15)).toBe(true);
+  });
+
+  it("a small patch stays only under a fairly tall top, a large one under any", () => {
+    const small = product(SCAN, patch(3));
+    const large = product(SCAN, patch(12));
+    const classes = product(CLASSES, () => RAIN);
+    expect(none(clean(small, classes, product(TOPS, () => top(6))))).toBe(true);
+    expect(all(small, clean(small, classes, product(TOPS, () => top(11))))).toBe(true);
+    expect(all(large, clean(large, classes, product(TOPS, () => top(6))))).toBe(true);
+  });
+
+  it("looks no further out than asked", () => {
+    const scan = product(SCAN, (_, km) => (km < 150 ? levelOf(30) : 0));
+    const keep = clean(scan, product(CLASSES, () => RAIN), null, 400);
+    for (let r = 0; r < scan.nRadials; r += 90) {
+      expect(keep[r * scan.nGates + 399]).toBe(1);
+      expect(keep[r * scan.nGates + 400]).toBe(0);
+    }
+  });
+
+  it("an empty scan stays empty", () => {
+    expect(none(clean(product(SCAN, NO_ECHO), product(CLASSES, NO_ECHO), product(TOPS, NO_ECHO)))).toBe(true);
+  });
+
+  it("tops go along with their storm", () => {
+    /** A storm 10 km across, 25 m/s to the east: 5 minutes ago it was 60 km east of the radar. */
+    const tops = product(TOPS, patch(10, top(40)));
+    const at = (p: Level3Product, km: number) => p.table[p.data[90 * p.nGates + km]!]!;
+    const now = movedTops(tops, { east: 25, north: 0 }, 300);
+    expect(at(now, 67)).toBe(40);
+    expect(at(now, 60)).toBeNaN();
+    // The echo is where the storm is now, and the radar takes a part of it for birds.
+    const scan = product(SCAN, (az, km) => (Math.hypot(km * Math.sin((az * Math.PI) / 180) - 67.5, km * Math.cos((az * Math.PI) / 180)) < 4.5 ? levelOf(45) : 0));
+    const birds = product(CLASSES, () => BIRDS);
+    expect(kept(scan, clean(scan, birds, tops))).toBeLessThan(0.4);
+    expect(kept(scan, clean(scan, birds, now))).toBeGreaterThan(0.95);
+    // Too little to matter: the same tops.
+    expect(movedTops(tops, { east: 25, north: 0 }, 10)).toBe(tops);
+    // And clutter stays out under them.
+    expect(none(clean(scan, product(CLASSES, () => CLUTTER), now))).toBe(true);
+  });
+});

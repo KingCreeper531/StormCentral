@@ -1,0 +1,267 @@
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { gunzipSync } from "node:zlib";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { HIDDEN, pieceName, readPiece, type JoinedList } from "@/lib/radar/joined";
+import { NEXRAD_SITES } from "@/lib/radar/sites";
+import type { Site } from "./area";
+import { Bucket, keyOf } from "./bucket";
+import { CLASSES, file, levelOf, SCAN, TOPS } from "./fixtures/level3";
+import { Store } from "./store";
+import { Watch } from "./watch";
+
+const MIN = 60_000;
+const START = Date.UTC(2026, 11, 23, 20, 0, 0);
+/** Kentucky and around it. One of five may go off without it looking like the bucket's fault. */
+const sites: Site[] = ["JKL", "LVX", "RLX", "MRX", "ILN"].map((id) => {
+  const [, , , lat, lon, heightM] = NEXRAD_SITES.find((s) => s[0] === `K${id}`)!;
+  return { id, lat, lon, heightM };
+});
+
+/** Files are the same for every scan: rain from 20 to 60 km all around. */
+const rain = (level: number) => (_: number, km: number) => (km > 20 && km < 60 ? level : 0);
+const made = new Map<string, Uint8Array>();
+const content = (site: Site, product: string) => {
+  const key = `${site.id}${product}`;
+  if (!made.has(key)) made.set(key, product === "N0B" ? file(SCAN, site, rain(levelOf(35))) : product === "N0H" ? file(CLASSES, site, rain(60)) : file(TOPS, site, () => 32));
+  return made.get(key)!;
+};
+
+/** A bucket that fills up by the clock of the test: a scan every 5 minutes, its classes 30 seconds after it. */
+class World {
+  now = START;
+  log: string[] = [];
+  gone = false;
+  silent = new Set<string>();
+  /** What a file holds instead. */
+  other = new Map<string, Uint8Array>();
+  /** How much later classes come. */
+  later = 0;
+  gets: string[] = [];
+
+  private files(site: Site, product: string) {
+    const out: { key: string; put: number }[] = [];
+    const nth = sites.indexOf(site) * 20_000;
+    for (let t = START - 60 * MIN + nth; t < this.now; t += 5 * MIN) {
+      const put = t + 40_000 + (product === "N0H" ? 30_000 + this.later : product === "EET" ? 4 * MIN : 0);
+      if (put <= this.now && !(this.silent.has(site.id) && t > this.silentFrom)) out.push({ key: keyOf(site.id, product, t), put });
+    }
+    return out;
+  }
+  silentFrom = 0;
+  silence(...ids: string[]) {
+    this.silentFrom = this.now;
+    this.silent = new Set(ids);
+  }
+
+  fetch = (async (url: string) => {
+    if (this.gone) throw new Error("fetch failed", { cause: new Error("nobody there") });
+    const headers = { date: new Date(this.now).toUTCString() };
+    const { searchParams, pathname } = new URL(url);
+    const [id, product] = (searchParams.get("prefix") ?? pathname.slice(1)).split("_") as [string, string];
+    const site = sites.find((s) => s.id === id)!;
+    const files = this.files(site, product);
+    if (searchParams.has("prefix")) {
+      const after = searchParams.get("start-after")!;
+      const rows = files.filter((f) => f.key > after).map((f) => `<Contents><Key>${f.key}</Key><LastModified>${new Date(f.put).toISOString()}</LastModified></Contents>`);
+      return new Response(`<ListBucketResult>${rows.join("")}</ListBucketResult>`, { headers });
+    }
+    const found = files.find((f) => f.key === pathname.slice(1));
+    if (!found) return new Response(null, { status: 404, headers });
+    this.gets.push(found.key);
+    return new Response((this.other.get(found.key) ?? content(site, product)) as Uint8Array<ArrayBuffer>, { headers: { ...headers, "last-modified": new Date(found.put).toUTCString() } });
+  }) as typeof fetch;
+}
+
+describe("the process", () => {
+  let dir: string;
+  let world: World;
+  let stop: () => Promise<void> = async () => {};
+  let until = 0;
+  let reached = () => {};
+
+  /** The clock stands still while there's work, and otherwise goes as fast as it can, up to `until`. */
+  const start = async () => {
+    const store = new Store(dir, sites, () => world.now - START);
+    await store.start();
+    const watch: Watch = new Watch({
+      sites,
+      store,
+      bucket: new Bucket("https://bucket.test", () => world.now - START, world.fetch),
+      ticks: () => world.now - START,
+      log: (line) => world.log.push(line),
+      sleep: async (ms) => {
+        await new Promise((r) => setImmediate(r));
+        while (world.now >= until && !watch["stopped"]) {
+          reached();
+          await new Promise((r) => setTimeout(r, 1));
+        }
+        if (!watch["running"]) world.now += ms;
+      },
+    });
+    const run = watch.run();
+    stop = async () => {
+      watch.stop();
+      await run;
+      stop = async () => {};
+    };
+  };
+  const minutes = async (n: number) => {
+    const at = new Promise<void>((r) => (reached = r));
+    until = world.now + n * MIN;
+    await at;
+  };
+  const list = async () => JSON.parse(await readFile(path.join(dir, "latest.json"), "utf8")) as JoinedList;
+  const piece = async (id: string, [time, area]: [number, number]) => readPiece(gunzipSync(await readFile(path.join(dir, id, pieceName(time, area)))));
+  const newest = async (id: string) => {
+    const scan = (await list()).radars[id]!.scans.at(-1)!;
+    return { time: scan[0], area: scan[1], piece: await piece(id, scan) };
+  };
+  /** How far the area goes, on average. */
+  const reach = async (id: string) => {
+    const { ends, gateKm } = (await newest(id)).piece;
+    return (ends.reduce((a, b) => a + b, 0) / ends.length) * gateKm;
+  };
+
+  beforeEach(async () => {
+    dir = await mkdtemp(path.join(tmpdir(), "mosaic-"));
+    world = new World();
+    until = 0;
+  });
+  afterEach(async () => {
+    until = Infinity;
+    await stop();
+    vi.restoreAllMocks();
+    await rm(dir, { recursive: true, force: true });
+  });
+
+  it("turns every scan into a piece as soon as its classes are there", async () => {
+    await start();
+    await minutes(16);
+    const { time, radars } = await list();
+    expect(world.now - time).toBeLessThan(35_000);
+    expect(Object.keys(radars).sort()).toEqual(sites.map((s) => s.id).sort());
+    for (const [id, r] of Object.entries(radars)) {
+      expect(r.state).toBe("ok");
+      expect(r.scans.length).toBeGreaterThanOrEqual(3);
+      for (const scan of r.scans) {
+        const p = await piece(id, scan);
+        expect(p).toMatchObject({ site: id, time: scan[0], area: scan[1] });
+        expect(p.data[100 * p.nGates + 160]).toBe(levelOf(35));
+        expect(scan[1] % 2).toBe(1);
+      }
+      expect(world.now - r.scans.at(-1)![0]).toBeLessThan(6.5 * MIN);
+    }
+    // Each file once.
+    expect(new Set(world.gets).size).toBe(world.gets.length);
+    expect(world.log).toEqual(["5 of 5 radars work.", expect.stringMatching(/^\d+ scans in 10 min \(0 without/)]);
+  });
+
+  it("doesn't wait long for classes, and says what it can't tell without them", async () => {
+    world.later = 2 * MIN;
+    await start();
+    await minutes(12.2);
+    const first = (await list()).radars.JKL!;
+    expect(first.scans.at(-1)![1] % 2).toBe(0);
+    expect(first.state).toBe("no classes");
+    await minutes(1.5);
+    const then = (await list()).radars.JKL!;
+    const scan = then.scans.find((s) => s[0] === first.scans.at(-1)![0])!;
+    expect(scan[1]).toBe(first.scans.at(-1)![1] + 1);
+    // Whoever has the first list still gets its file.
+    await piece("JKL", first.scans.at(-1)!);
+  });
+
+  it("without classes and tops a scan stays out, and echo that may be rain is marked", async () => {
+    world.later = 60 * MIN;
+    // Tops of 5,000 ft: rain can't be told from birds.
+    for (let t = START - 60 * MIN; t < START + 60 * MIN; t += 5 * MIN) world.other.set(keyOf("JKL", "EET", t), file(TOPS, sites[0]!, () => 7));
+    for (let t = START - 60 * MIN + 20_000; t < START + 60 * MIN; t += 5 * MIN) world.other.set(keyOf("LVX", "EET", t), new Uint8Array(200));
+    await start();
+    await minutes(8);
+    expect((await newest("JKL")).piece.data[100 * (await newest("JKL")).piece.nGates + 160]).toBe(HIDDEN);
+    expect((await list()).radars.LVX?.scans ?? []).toEqual([]);
+  });
+
+  it("neighbours take over from a radar that's off, and give back when it works again", async () => {
+    await start();
+    await minutes(11);
+    const before = { jkl: await reach("JKL"), lvx: await reach("LVX") };
+    world.silence("JKL");
+    await minutes(22);
+    expect((await list()).radars.JKL!.state).toBe("off");
+    expect(world.log).toContain("Radars that went off or came back: JKL off.");
+    expect(await reach("LVX")).toBeGreaterThan(before.lvx + 5);
+    world.silence();
+    await minutes(8);
+    expect((await list()).radars.JKL!.state).toBe("ok");
+    expect(await reach("LVX")).toBeCloseTo(before.lvx, 5);
+    expect(await reach("JKL")).toBeCloseTo(before.jkl, 5);
+  });
+
+  it("nobody takes over when many go silent at once: that's the bucket", async () => {
+    await start();
+    await minutes(11);
+    const before = await reach("ILN");
+    world.silence("JKL", "LVX", "RLX");
+    await minutes(25);
+    // The first one can still be a radar on its own.
+    expect(world.log.filter((l) => l.includes("went off"))).toEqual(["Radars that went off or came back: JKL off."]);
+    expect(world.log.filter((l) => l.includes("the bucket, not the radars"))).toHaveLength(1);
+    world.silence();
+    await minutes(8);
+    expect(world.log).toContain("The radars are back.");
+    expect(await reach("ILN")).toBeCloseTo(before, 5);
+  });
+
+  it("the list stops when the bucket is gone, says so once, and goes on after it", async () => {
+    await start();
+    await minutes(11);
+    world.gone = true;
+    const since = world.now;
+    await minutes(20);
+    const { time } = await list();
+    expect(time).toBeLessThanOrEqual(since + 1_000);
+    expect(world.log.filter((l) => l.startsWith("The bucket doesn't answer"))).toHaveLength(1);
+    expect(world.log.some((l) => l.includes("went off"))).toBe(false);
+    world.gone = false;
+    await minutes(3);
+    const after = await list();
+    // With five radars there's less to ask than with all.
+    expect(world.now - after.time).toBeLessThan(2 * MIN);
+    expect(world.now - after.radars.JKL!.scans.at(-1)![0]).toBeLessThan(7 * MIN);
+  });
+
+  it("a broken file, or one from another radar, is left out; the next is used", async () => {
+    const at = (n: number) => START + n * 5 * MIN;
+    world.other.set(keyOf("JKL", "N0B", at(0)), content(sites[0]!, "N0B").slice(0, 5_000));
+    world.other.set(keyOf("JKL", "N0B", at(1)), content(sites[1]!, "N0B"));
+    await start();
+    await minutes(13);
+    const times = (await list()).radars.JKL!.scans.map((s) => s[0]);
+    expect(times).not.toContain(at(0));
+    expect(times).not.toContain(at(1));
+    expect(times).toContain(at(2));
+    expect(world.log.filter((l) => l.includes("can't be used"))).toHaveLength(2);
+  });
+
+  it("goes by the bucket's clock, and picks up where it was after a restart", async () => {
+    vi.spyOn(Date, "now").mockReturnValue(START + 3 * 86_400_000);
+    await start();
+    await minutes(11);
+    const before = await list();
+    until = Infinity;
+    await stop();
+    const had = world.gets.length;
+    until = world.now;
+    await start();
+    await minutes(1);
+    const after = await list();
+    expect(world.now - after.time).toBeLessThan(35_000);
+    for (const [id, r] of Object.entries(before.radars)) expect(after.radars[id]!.scans.slice(0, r.scans.length)).toEqual(r.scans);
+    // None of the scans that were in the map already.
+    const done = Object.entries(before.radars).flatMap(([id, r]) => r.scans.map((s) => keyOf(id, "N0B", s[0])));
+    expect(world.gets.slice(had).filter((k) => done.includes(k))).toEqual([]);
+  });
+});

@@ -1,0 +1,40 @@
+import table from "./hidden.json" with { type: "json" };
+import { R_EARTH_KM } from "@/lib/pro/nexrad/sweep";
+import { DIRECTIONS } from "./area";
+
+/**
+ * Mountains that hide a radar's lowest beam. Worked out once from the ground's height (make-hidden.ts
+ * writes hidden.json) and then only looked up.
+ */
+
+/** Half of the beam's width: it's about 1° across. */
+const HALF_BEAM = ((0.95 / 2) * Math.PI) / 180;
+const BEAM = (0.5 * Math.PI) / 180;
+const KA = (4 / 3) * R_EARTH_KM;
+/** With this much of the beam cut off, what's behind looks 3 dB weaker than it is, or isn't seen at all. */
+const TOO_MUCH = 0.5;
+
+/** How much of a round beam lies under a height `y` above its middle, both in beam radiuses. */
+const under = (y: number) => (y <= -1 ? 0 : y >= 1 ? 1 : (y * Math.sqrt(1 - y * y) + Math.asin(y) + Math.PI / 2) / Math.PI);
+
+/**
+ * How far out a radar sees in one direction before mountains have cut off half of its beam, km (Infinity: they never do).
+ * `ground`: the ground's height every `stepKm` from the radar, `antenna` the dish's, both in metres above the sea.
+ */
+export function seesUntil(ground: ArrayLike<number>, stepKm: number, antenna: number): number {
+  for (let i = 1; i < ground.length; i++) {
+    const km = i * stepKm;
+    const middle = antenna + 1000 * ((KA * Math.cos(BEAM)) / Math.cos(BEAM + km / KA) - KA);
+    if (under((ground[i]! - middle) / (1000 * km * Math.tan(HALF_BEAM))) > TOO_MUCH) return km;
+  }
+  return Infinity;
+}
+
+const sites = table.sites.split(" ");
+const all = Buffer.from(table.km, "base64");
+
+/** For each of the 720 directions, how far a radar sees (km, 255: as far as it matters), or null for one that isn't in the table. */
+export function sees(site: string): Uint8Array | null {
+  const i = sites.indexOf(site);
+  return i < 0 ? null : all.subarray(i * DIRECTIONS, (i + 1) * DIRECTIONS);
+}

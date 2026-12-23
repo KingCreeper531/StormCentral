@@ -1,0 +1,175 @@
+import { mkdir, open, readdir, readFile, rename, rm, stat } from "node:fs/promises";
+import path from "node:path";
+import { gunzipSync } from "node:zlib";
+import { JOINED_FILE, JOINED_SITE, pieceName, readPiece, type JoinedList, type JoinedRadar, type Piece } from "@/lib/radar/joined";
+import type { Site } from "./area";
+import type { Ticks } from "./bucket";
+
+/** Scans stay in the list for this long (the longest loop), and their files a little longer: someone may have just got the list. */
+export const KEEP_MS = 2 * 3_600_000;
+const GRACE_MS = 10 * 60_000;
+/** Never more than this on the disk; the oldest scans go first. Two hours of a stormy night are about 170 MB. */
+const MOST_BYTES = 400_000_000;
+
+interface Scan {
+  time: number;
+  area: number;
+  bytes: number;
+}
+
+interface Radar {
+  site: Site;
+  /** Oldest first, one for each time. */
+  scans: Scan[];
+  state: JoinedRadar["state"];
+}
+
+/** Writes beside it and renames: whoever reads gets the old file or the new one, whole, also if we are killed or the power goes. */
+async function write(file: string, bytes: Uint8Array | string) {
+  const f = await open(`${file}.new`, "w");
+  try {
+    await f.writeFile(bytes);
+    await f.sync();
+  } finally {
+    await f.close();
+  }
+  await rename(`${file}.new`, file);
+}
+
+/** The folder the app reads: every radar's pieces, and the list of them. */
+export class Store {
+  private readonly radars = new Map<string, Radar>();
+  /** Files that aren't in the list any more, and when (by `ticks`) they may go. */
+  private readonly leaving = new Map<string, number>();
+  private changed = true;
+
+  constructor(
+    readonly dir: string,
+    sites: readonly Site[],
+    private readonly ticks: Ticks,
+  ) {
+    for (const site of sites) this.radars.set(site.id, { site, scans: [], state: "off" });
+  }
+
+  /** Picks up what an earlier run left. The files are what counts: it may have been killed before it wrote the list. */
+  async start() {
+    await mkdir(this.dir, { recursive: true });
+    const old = await readFile(path.join(this.dir, "latest.json"), "utf8")
+      .then((t) => JSON.parse(t) as JoinedList)
+      .catch(() => null);
+    for (const name of await readdir(this.dir)) {
+      if (!JOINED_SITE.test(name)) continue;
+      const radar = this.radars.get(name);
+      const listed = new Set(old?.radars?.[name]?.scans?.map(([time, area]) => pieceName(time, area)));
+      const best = new Map<number, Scan & { rank: number; name: string }>();
+      for (const file of await readdir(path.join(this.dir, name))) {
+        const full = path.join(this.dir, name, file);
+        const m = file.match(JOINED_FILE);
+        if (!m || !radar) {
+          // Half a file, or a radar that isn't one of ours any more. Anything else in there isn't from us.
+          if (m || JOINED_FILE.test(file.replace(/\.new$/, ""))) await rm(full, { force: true });
+          continue;
+        }
+        const { size, mtimeMs } = await stat(full);
+        const scan = { time: +m[1]!, area: +m[2]!, bytes: size, rank: listed.has(file) ? Infinity : mtimeMs, name: file };
+        const other = best.get(scan.time);
+        const loser = other && (other.rank > scan.rank ? scan : other);
+        if (loser) this.leaving.set(path.join(name, loser.name), this.ticks() + GRACE_MS);
+        if (loser !== scan) best.set(scan.time, scan);
+      }
+      if (!radar) continue;
+      radar.scans = [...best.values()].sort((a, b) => a.time - b.time).map(({ time, area, bytes }) => ({ time, area, bytes }));
+      radar.state = old?.radars?.[name]?.state ?? "ok";
+    }
+  }
+
+  newest(site: string): { time: number; area: number } | undefined {
+    return this.radars.get(site)!.scans.at(-1);
+  }
+
+  /** A radar's scan in the list, by its time. */
+  at(site: string, time: number) {
+    return this.radars.get(site)!.scans.find((s) => s.time === time);
+  }
+
+  /** The newest of a radar's pieces from a stretch of time, or null when there's none (or it can't be read). */
+  async between(site: string, from: number, to: number): Promise<Piece | null> {
+    const scan = this.radars.get(site)!.scans.findLast((s) => s.time >= from && s.time <= to);
+    if (!scan) return null;
+    return readFile(path.join(this.dir, site, pieceName(scan.time, scan.area)))
+      .then((b) => readPiece(gunzipSync(b)))
+      .catch(() => null);
+  }
+
+  /** Writes a piece. It takes the place of the same scan's earlier one, whose file stays a little longer. */
+  async put(site: string, time: number, area: number, bytes: Uint8Array) {
+    const radar = this.radars.get(site)!;
+    const before = this.at(site, time);
+    // A name never gets other content: browsers and Cloudflare may still have the first.
+    if (before?.area === area) return;
+    const name = pieceName(time, area);
+    await mkdir(path.join(this.dir, site), { recursive: true });
+    if (!this.leaving.delete(path.join(site, name))) await write(path.join(this.dir, site, name), bytes);
+    if (before) this.leaving.set(path.join(site, pieceName(time, before.area)), this.ticks() + GRACE_MS);
+    radar.scans = [...radar.scans.filter((s) => s.time !== time), { time, area, bytes: bytes.length }].sort((a, b) => a.time - b.time);
+    this.changed = true;
+  }
+
+  state(site: string, state: JoinedRadar["state"]) {
+    const radar = this.radars.get(site)!;
+    if (radar.state !== state) this.changed = true;
+    radar.state = state;
+  }
+
+  /** Whether the list on the disk isn't what there is. */
+  get stale() {
+    return this.changed;
+  }
+
+  /** Writes the list. `time`: when the bucket was last heard from. */
+  async save(time: number) {
+    this.changed = false;
+    const list: JoinedList = { time, radars: {} };
+    for (const [id, { site, scans, state }] of this.radars) {
+      if (scans.length || state !== "off") list.radars[id] = { scans: scans.map((s) => [s.time, s.area]), state, lat: site.lat, lon: site.lon };
+    }
+    try {
+      await write(path.join(this.dir, "latest.json"), JSON.stringify(list));
+    } catch (e) {
+      this.changed = true;
+      throw e;
+    }
+  }
+
+  /** Lets go of scans that are older than two hours `now` (or the oldest, when there's too much), then of files nobody can still want. */
+  async tidy(now: number) {
+    let bytes = this.bytes;
+    let oldest = now - KEEP_MS;
+    if (bytes > MOST_BYTES) {
+      for (const s of [...this.radars.values()].flatMap((r) => r.scans).sort((a, b) => a.time - b.time)) {
+        if (bytes <= MOST_BYTES) break;
+        bytes -= s.bytes;
+        oldest = Math.max(oldest, s.time + 1);
+      }
+    }
+    for (const [id, radar] of this.radars) {
+      const gone = radar.scans.filter((s) => s.time < oldest);
+      if (!gone.length) continue;
+      radar.scans = radar.scans.filter((s) => s.time >= oldest);
+      for (const s of gone) this.leaving.set(path.join(id, pieceName(s.time, s.area)), this.ticks() + GRACE_MS);
+      this.changed = true;
+    }
+    // The list without them goes out first (`save`), the files after their time.
+    for (const [file, at] of this.leaving) {
+      if (at > this.ticks()) continue;
+      await rm(path.join(this.dir, file), { force: true });
+      this.leaving.delete(file);
+    }
+  }
+
+  get bytes() {
+    let n = 0;
+    for (const r of this.radars.values()) for (const s of r.scans) n += s.bytes;
+    return n;
+  }
+}

@@ -1,0 +1,433 @@
+import { parseLevel3, type Level3Product } from "@/lib/pro/nexrad/level3";
+import { PIECE_MAX_AGE_MS } from "@/lib/radar/joined";
+import { areaNumber, canMeet, ownArea, type Site } from "./area";
+import { keyOf, type Bucket, type File, type Ticks } from "./bucket";
+import { clean, movedTops } from "./clean";
+import { sees } from "./hidden";
+import { agreed, motion, type Motion } from "./motion";
+import { cut, gatesWithin, pack } from "./pack";
+import type { Store } from "./store";
+
+/** Nothing new for this long: the radar is off, and its neighbours take over its area. */
+const OFF_MS = 15 * 60_000;
+/** With more than this share of all radars off at once it's the bucket that gets nothing: nobody takes over from anybody. */
+const MOST_OFF = 0.25;
+/** The classes come 15 to 45 seconds after the scan. Without them a scan goes out after this long, and again when they come. */
+const CLASSES_MS = 60_000;
+const CLASSES_LATEST_MS = 5 * 60_000;
+/** Tops are as old as the volume before, 10 minutes at most. */
+const TOPS_MAX_AGE_MS = 20 * 60_000;
+/** How storms move is told from a scan and one this much older: any closer, and a step of the grid is too much speed. */
+const MOTION_FROM_MS = 12 * 60_000;
+const MOTION_TO_MS = 4 * 60_000;
+/** And it's checked against this many neighbours, if theirs isn't too old. */
+const NEIGHBOURS = 4;
+const MOTION_MAX_AGE_MS = 30 * 60_000;
+/** Questions at the same time, and with a bucket that doesn't answer. */
+const ROOM = 6;
+/** This many failures in a row: it doesn't answer. */
+const DOWN_AFTER = 12;
+const RETRY_MS = 10_000;
+/** The list is written this often at most, and at least this often while the bucket answers. */
+const SAVE_MS = 3_000;
+const SAVE_LATEST_MS = 30_000;
+const TIDY_MS = 60_000;
+const REPORT_MS = 10 * 60_000;
+
+interface Waiting {
+  time: number;
+  /** When the scan's file was put in the bucket. */
+  put: number;
+  file: Uint8Array;
+  since: number;
+  askAt: number;
+  /** It went out without classes already. */
+  sent: boolean;
+}
+
+interface Radar {
+  site: Site;
+  /** Its own area among the radars that work, and the area's number. */
+  area: Float32Array | null;
+  number: number;
+  /** Start of the newest scan seen. */
+  last: number;
+  /** null until the bucket has answered for it once. */
+  off: boolean | null;
+  /** The last few times between scans, and between a scan's start and its file. */
+  steps: number[];
+  lags: number[];
+  /** How long its classes came after the scan, the last few times. */
+  behind: number[];
+  askAt: number;
+  misses: number;
+  fresh: { file: File; tries: number }[];
+  waiting: Waiting[];
+  /** `put`: when they were finished. */
+  tops: { time: number; put: number; file: Uint8Array } | null;
+  /** How its storms moved by its newest scan that could tell. */
+  motion: (Motion & { time: number }) | null;
+  /** The nearest first. */
+  neighbours: Radar[];
+  /** How far mountains let it see. */
+  sees: Uint8Array | null;
+  /** Its newest scan has to be cut again. */
+  redo: boolean;
+  busy: boolean;
+  holdUntil: number;
+}
+
+export interface WatchOptions {
+  sites: readonly Site[];
+  bucket: Bucket;
+  store: Store;
+  ticks?: Ticks;
+  sleep?: (ms: number) => Promise<void>;
+  log?: (line: string) => void;
+}
+
+const middle = (v: number[]) => [...v].sort((a, b) => a - b)[v.length >> 1] ?? 0;
+const message = (e: unknown) => (e instanceof Error ? ((e.cause as Error | undefined)?.message ?? e.message) : String(e));
+
+/**
+ * Watches the bucket for every radar's next lowest scan, and turns each into a piece of the map as soon as it's there.
+ * Everything is timed by a clock that only goes forward and by the bucket's time of day, never by this computer's.
+ */
+export class Watch {
+  private readonly radars: Radar[];
+  private readonly ticks: Ticks;
+  private readonly sleep: (ms: number) => Promise<void>;
+  private readonly log: (line: string) => void;
+  private readonly bucket: Bucket;
+  private readonly store: Store;
+  private running = 0;
+  private failures = 0;
+  private down = false;
+  /** The radars the areas are for. null: not worked out yet, and no piece goes out. */
+  private working: Set<string> | null = null;
+  private sourceDown = false;
+  private savedAt = -Infinity;
+  private savedTime = 0;
+  private tidiedAt = -Infinity;
+  private wake = () => {};
+  private stopped = false;
+  /** Since the last report. */
+  private done = { scans: 0, without: 0, again: 0, broken: 0, late: [] as number[] };
+
+  constructor({ sites, bucket, store, ticks = () => performance.now(), sleep = (ms) => new Promise((r) => setTimeout(r, ms)), log = console.log }: WatchOptions) {
+    this.ticks = ticks;
+    this.sleep = sleep;
+    this.log = log;
+    this.bucket = bucket;
+    this.store = store;
+    this.radars = sites.map((site) => ({
+      site,
+      area: null,
+      number: 0,
+      last: store.newest(site.id)?.time ?? 0,
+      off: null,
+      steps: [],
+      lags: [],
+      behind: [],
+      askAt: 0,
+      misses: 0,
+      fresh: [],
+      waiting: [],
+      tops: null,
+      motion: null,
+      neighbours: [],
+      sees: sees(site.id),
+      redo: false,
+      busy: false,
+      holdUntil: 0,
+    }));
+    const km = (a: Site, b: Site) => Math.hypot(a.lat - b.lat, (a.lon - b.lon) * Math.cos((a.lat * Math.PI) / 180));
+    for (const r of this.radars) r.neighbours = this.radars.filter((o) => canMeet(o.site, r.site)).sort((a, b) => km(a.site, r.site) - km(b.site, r.site));
+  }
+
+  stop() {
+    this.stopped = true;
+    this.wake();
+  }
+
+  async run() {
+    // The bucket's time of day comes first: what to ask for depends on it.
+    for (let tries = 0; !this.bucket.heard && !this.stopped; tries++) {
+      try {
+        await this.bucket.list(this.radars[0]!.site.id, "N0B", this.bucket.now());
+      } catch (e) {
+        if (!tries) this.log(`The bucket doesn't answer (${message(e)}). Trying until it does.`);
+        await this.sleep(RETRY_MS);
+      }
+    }
+    const began = this.ticks();
+    let reportAt = began + REPORT_MS;
+    let used = { at: began, asked: 0, bytes: 0, cpu: process.cpuUsage() };
+    while (!this.stopped) {
+      const t = this.ticks();
+      const room = this.down ? 1 : ROOM;
+      if (this.running < room) {
+        const due = this.radars.filter((r) => !r.busy && this.dueAt(r) <= t).sort((a, b) => this.dueAt(a) - this.dueAt(b));
+        for (const r of due.slice(0, room - this.running)) void this.turn(r);
+      }
+      await this.upkeep(t - began);
+      if (t >= reportAt) {
+        reportAt = t + REPORT_MS;
+        used = this.report(used);
+      }
+      await Promise.race([this.sleep(this.down ? 1_000 : 250), new Promise<void>((r) => (this.wake = r))]);
+    }
+    while (this.running) await this.sleep(50);
+  }
+
+  /** When there's something to do for a radar. */
+  private dueAt(r: Radar): number {
+    let at = r.askAt;
+    if (this.working) {
+      if (r.fresh.length || r.redo) at = 0;
+      for (const w of r.waiting) at = Math.min(at, w.askAt);
+    }
+    return Math.max(at, r.holdUntil);
+  }
+
+  private async turn(r: Radar) {
+    r.busy = true;
+    this.running++;
+    try {
+      if (r.askAt <= this.ticks()) await this.look(r);
+      if (this.working) {
+        await this.fetch(r);
+        for (const w of [...r.waiting]) if (w.askAt <= this.ticks()) await this.finish(r, w);
+        if (r.redo) await this.again(r);
+      }
+      this.failures = 0;
+      if (this.down) this.log("The bucket answers again.");
+      this.down = false;
+    } catch (e) {
+      r.holdUntil = this.ticks() + RETRY_MS;
+      if (++this.failures === DOWN_AFTER) {
+        this.down = true;
+        this.log(`The bucket doesn't answer (${message(e)}). Nothing new until it does; the app shows NOAA's map meanwhile.`);
+      } else if (!this.down) this.log(`${r.site.id}: ${message(e)}. Trying again.`);
+    } finally {
+      r.busy = false;
+      this.running--;
+      this.wake();
+    }
+  }
+
+  /** Asks for the names of a radar's scans since the last one, and works out when to ask again. */
+  private async look(r: Radar) {
+    const first = r.off == null;
+    const now = this.bucket.now();
+    const files = await this.bucket.list(r.site.id, "N0B", first ? now - 45 * 60_000 : Math.max(r.last, now - TOPS_MAX_AGE_MS));
+    // The clock is the bucket's from its first answer on.
+    const then = this.bucket.now();
+    for (const [i, f] of files.entries()) {
+      const before = files[i - 1]?.time ?? (first ? 0 : r.last);
+      if (before && f.time - before < 12 * 60_000) r.steps.push(f.time - before);
+      r.lags.push(Math.max(0, f.put - f.time));
+    }
+    r.steps.splice(0, r.steps.length - 6);
+    r.lags.splice(0, r.lags.length - 6);
+    const fresh = files.filter((f) => f.time > r.last && then - f.time < PIECE_MAX_AGE_MS).slice(first && !r.last ? -1 : -2);
+    for (const file of fresh) r.fresh.push({ file, tries: 0 });
+    if (!first) for (const f of fresh) this.done.late.push(then - f.put);
+    r.last = Math.max(r.last, files.at(-1)?.time ?? 0);
+    r.off = then - r.last > OFF_MS;
+
+    r.misses = files.length ? 0 : r.misses + 1;
+    // The shortest wait of late, but not the one time a file came sooner than all others.
+    const lag = [...r.lags].sort((a, b) => a - b)[Math.min(1, r.lags.length - 1)] ?? 0;
+    const until = r.last + Math.min(...r.steps) + lag - then;
+    const wait = r.off ? 60_000 : Number.isFinite(until) && until > 0 ? until + 2_000 : r.misses < 6 ? 12_000 : 20_000;
+    r.askAt = this.ticks() + wait;
+  }
+
+  private async fetch(r: Radar) {
+    while (r.fresh.length) {
+      const next = r.fresh[0]!;
+      // Three tries, then the next scan.
+      if (++next.tries > 3) {
+        r.fresh.shift();
+        continue;
+      }
+      const file = await this.bucket.get(next.file.key);
+      r.fresh.shift();
+      if (!file) continue;
+      const t = this.ticks();
+      // How long its classes have been there, or how long they'll still take if it's like the last times.
+      const soon = next.file.put + Math.min(CLASSES_MS, ...r.behind) - this.bucket.now();
+      r.waiting.push({ time: next.file.time, put: next.file.put, file: file.bytes, since: t, askAt: t + (r.behind.length ? Math.max(0, soon) : 0), sent: false });
+    }
+  }
+
+  /** Sends a scan on as soon as its classes are there, or without them when that takes too long. */
+  private async finish(r: Radar, w: Waiting) {
+    const done = () => (r.waiting = r.waiting.filter((x) => x !== w));
+    let classes: Uint8Array | null = null;
+    let failed: unknown;
+    try {
+      const file = await this.bucket.get(keyOf(r.site.id, "N0H", w.time));
+      if (file) {
+        classes = file.bytes;
+        if (!Number.isNaN(file.put)) r.behind.push(Math.max(0, file.put - w.put));
+        r.behind.splice(0, r.behind.length - 4);
+      }
+    } catch (e) {
+      failed = e;
+    }
+    const waited = this.ticks() - w.since;
+    if (classes || (!w.sent && waited >= CLASSES_MS)) {
+      try {
+        const whole = await this.publish(r, w.time, w.file, classes);
+        if (whole) return void done();
+      } catch (e) {
+        // A broken file stays broken: the next scan is a few minutes away.
+        this.done.broken++;
+        this.log(`${r.site.id}: the scan of ${new Date(w.time).toISOString()} can't be used (${message(e)}).`);
+        return void done();
+      }
+      w.sent = true;
+    }
+    if (waited > CLASSES_LATEST_MS) done();
+    else w.askAt = this.ticks() + (w.sent ? 30_000 : 10_000);
+    if (failed) throw failed;
+  }
+
+  /** The newest storm tops from before a scan, or null. */
+  private async tops(r: Radar, time: number): Promise<Radar["tops"]> {
+    const oldest = time - TOPS_MAX_AGE_MS;
+    try {
+      const file = (await this.bucket.list(r.site.id, "EET", Math.max(r.tops?.time ?? 0, oldest))).filter((f) => f.time <= time).at(-1);
+      const bytes = file && (await this.bucket.get(file.key));
+      if (bytes) r.tops = { time: file.time, put: file.put, file: bytes.bytes };
+    } catch {
+      // The ones before still help.
+    }
+    return r.tops && r.tops.time >= oldest ? r.tops : null;
+  }
+
+  /** How storms move around a radar at a time, as far as it and its neighbours know. */
+  private moving(r: Radar, time: number, own = r.motion): Motion | null {
+    const known = (m: Radar["motion"]) => m != null && Math.abs(time - m.time) < MOTION_MAX_AGE_MS;
+    const near = r.neighbours.map((o) => o.motion).filter((m) => known(m));
+    return agreed(known(own) ? own : null, near.slice(0, NEIGHBOURS) as Motion[]);
+  }
+
+  /** Cleans, cuts, packs and writes one scan. False when it went out without its classes, or couldn't without them. */
+  private async publish(r: Radar, time: number, file: Uint8Array, classesFile: Uint8Array | null): Promise<boolean> {
+    const above = await this.tops(r, time);
+    const read = (bytes: Uint8Array, code: number): Level3Product => {
+      const p = parseLevel3(bytes);
+      if (p.code !== code) throw new Error(`product ${p.code} instead of ${code}`);
+      if (Math.abs(p.lat - r.site.lat) > 0.2 || Math.abs(p.lon - r.site.lon) > 0.2) throw new Error("it's from another place");
+      return p;
+    };
+    const maybe = (bytes: Uint8Array | null, code: number) => {
+      try {
+        return bytes && read(bytes, code);
+      } catch {
+        return null;
+      }
+    };
+    const scan = read(file, 153);
+    const classes = maybe(classesFile, 165);
+    const tops = maybe(above?.file ?? null, 135);
+    // With neither there's no telling birds from rain. Nothing goes out, and NOAA's map shows there.
+    if (!classes && !tops) return false;
+    const before = await this.store.between(r.site.id, time - MOTION_FROM_MS, time - MOTION_TO_MS);
+    // After a start nobody knows yet, but the last piece says it.
+    const then = this.moving(r, time) ?? before?.motion;
+    const end = gatesWithin(scan, r.area!);
+    const keep = clean(scan, classes, tops && then ? movedTops(tops, then, (time - above!.put) / 1000) : tops, end.reduce((a, b) => Math.max(a, b), 0));
+    const number = r.number + (classes ? 1 : 0);
+    const piece = cut({ site: r.site.id, time, area: number }, scan, keep, end, r.sees, classes != null);
+    const moved = before && motion(before, piece);
+    if (moved && time >= (r.motion?.time ?? 0)) r.motion = { ...moved, time };
+    piece.motion = this.moving(r, time, moved && { ...moved, time }) ?? before?.motion ?? null;
+    await this.store.put(r.site.id, time, number, pack(piece));
+    if (this.store.newest(r.site.id)?.time === time) this.store.state(r.site.id, classes ? "ok" : "no classes");
+    this.done.scans++;
+    if (!classes) this.done.without++;
+    return classes != null;
+  }
+
+  /** Cuts a radar's newest scan again after its area changed. */
+  private async again(r: Radar) {
+    const newest = this.store.newest(r.site.id);
+    if (newest && (newest.area & ~1) >>> 0 !== r.number && this.bucket.now() - newest.time < PIECE_MAX_AGE_MS) {
+      const [file, classes] = await Promise.all([this.bucket.get(keyOf(r.site.id, "N0B", newest.time)), this.bucket.get(keyOf(r.site.id, "N0H", newest.time))]);
+      if (file) {
+        try {
+          await this.publish(r, newest.time, file.bytes, classes?.bytes ?? null);
+          this.done.again++;
+        } catch (e) {
+          this.log(`${r.site.id}: couldn't cut the last scan again (${message(e)}).`);
+        }
+      }
+    }
+    r.redo = false;
+  }
+
+  /** Works the areas out again when a radar went off or came back. */
+  private async areas() {
+    const off = this.radars.filter((r) => r.off);
+    const sourceDown = off.length > this.radars.length * MOST_OFF;
+    if (sourceDown !== this.sourceDown) this.log(sourceDown ? `${off.length} radars have nothing new: that's the bucket, not the radars. The areas stay.` : "The radars are back.");
+    this.sourceDown = sourceDown;
+    for (const r of off) this.store.state(r.site.id, "off");
+    if (sourceDown && this.working) return;
+    const working = new Set(this.radars.filter((r) => sourceDown || !r.off).map((r) => r.site.id));
+    const before = this.working;
+    const changed = this.radars.filter((r) => !before || before.has(r.site.id) !== working.has(r.site.id));
+    if (!changed.length) return;
+    this.log(before ? `Radars that went off or came back: ${changed.map((r) => `${r.site.id} ${working.has(r.site.id) ? "on" : "off"}`).join(", ")}.` : `${working.size} of ${this.radars.length} radars work.`);
+    const sites = this.radars.filter((r) => working.has(r.site.id)).map((r) => r.site);
+    for (const r of this.radars) {
+      if (before && !changed.some((c) => canMeet(c.site, r.site))) continue;
+      r.area = ownArea(r.site, sites);
+      r.number = areaNumber(r.area, r.sees);
+      const newest = this.store.newest(r.site.id);
+      r.redo = working.has(r.site.id) && newest != null && (newest.area & ~1) >>> 0 !== r.number;
+      await new Promise((next) => setImmediate(next));
+    }
+    this.working = working;
+  }
+
+  private async upkeep(running: number) {
+    const heard = this.bucket.heard;
+    if (!heard) return;
+    const t = this.ticks();
+    // At the start: once every radar has been asked for.
+    if (this.working || running > 60_000 || this.radars.every((r) => r.off != null)) await this.areas();
+    try {
+      if ((this.store.stale && t - this.savedAt >= SAVE_MS) || heard - this.savedTime >= SAVE_LATEST_MS) {
+        this.savedAt = t;
+        this.savedTime = heard;
+        await this.store.save(heard);
+      }
+      if (t - this.tidiedAt >= TIDY_MS) {
+        this.tidiedAt = t;
+        await this.store.tidy(this.bucket.now());
+      }
+    } catch (e) {
+      this.savedTime = 0;
+      this.log(`Couldn't write: ${message(e)}.`);
+    }
+  }
+
+  private report(before: { at: number; asked: number; bytes: number; cpu: NodeJS.CpuUsage }) {
+    const { scans, without, again, broken, late } = this.done;
+    const cpu = process.cpuUsage(before.cpu);
+    const min = (this.ticks() - before.at) / 60_000;
+    const mb = (n: number) => Math.round(n / 1e6);
+    this.log(
+      `${scans} scans in ${min.toFixed(0)} min (${without} without classes, ${again} cut again, ${broken} broken), seen ${(middle(late) / 1000).toFixed(0)} s after they were there; ` +
+        `${this.radars.filter((r) => r.off === false).length} radars on; ${((this.bucket.asked - before.asked) / min).toFixed(0)} questions a minute, ${mb(this.bucket.bytes - before.bytes)} MB in, ` +
+        `${mb(this.store.bytes)} MB kept; ${((cpu.user + cpu.system) / 600 / min / 1000).toFixed(1)}% of a core, ${mb(process.memoryUsage.rss())} MB of memory.`,
+    );
+    this.done = { scans: 0, without: 0, again: 0, broken: 0, late: [] };
+    return { at: this.ticks(), asked: this.bucket.asked, bytes: this.bucket.bytes, cpu: process.cpuUsage() };
+  }
+}
