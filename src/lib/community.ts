@@ -4,6 +4,7 @@
  */
 import type { ModReason } from "./automod/reasons";
 import type { ConditionsSnapshot } from "./community-schemas";
+import type { ReportCheck } from "./report-check";
 import type { NwsReportRef } from "./nws-match";
 import { translator, type Translator } from "./i18n/core";
 
@@ -196,6 +197,8 @@ export interface PostDto {
   held?: ModReason;
   /** The NWS Local Storm Report that confirmed it (lib/nws-match), when one did. */
   nws: NwsReportRef | null;
+  /** Whether it fits the radar and the rest (lib/report-check). Missing: nothing to say. */
+  check?: ReportCheck;
   distanceKm?: number;
 }
 

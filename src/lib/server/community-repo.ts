@@ -7,9 +7,10 @@ import { conditionsSchema } from "../community-schemas";
 import { isDeveloper } from "../auth/session";
 import { grantedTrusted, isTrusted } from "./roles-repo";
 import { getDb } from "../db/client";
-import { automodHolds, comments, flags, media, posts, users, verifications } from "../db/schema";
+import { automodHolds, comments, flags, media, posts, reportChecks, users, verifications } from "../db/schema";
 import { haversineKm, type BBox, type LatLon } from "../geo";
 import { NWS_BONUS, parseNwsRef } from "../nws-match";
+import { parseCheck, UNCONFIRMED_FOR_MS } from "../report-check";
 import { holdRow, openHolds, type Hold } from "./automod";
 
 const PAGE = 20;
@@ -101,10 +102,13 @@ export async function listPosts(q: FeedQuery, viewerId: string | null, moderator
       comments: commentCount,
       mediaWidth: media.width,
       mediaHeight: media.height,
+      checkLevel: reportChecks.level,
+      checkReasons: reportChecks.reasons,
     })
     .from(posts)
     .innerJoin(users, eq(posts.userId, users.id))
     .leftJoin(media, eq(posts.mediaId, media.id))
+    .leftJoin(reportChecks, eq(reportChecks.postId, posts.id))
     .where(and(...where))
     .orderBy(...(q.sort === "top" ? [desc(verifyCount), desc(posts.createdAt)] : [desc(posts.createdAt), desc(posts.id)]))
     .limit(limit + 1);
@@ -154,6 +158,7 @@ export async function listPosts(q: FeedQuery, viewerId: string | null, moderator
     hidden: r.post.hidden !== 0,
     held: held.get(r.post.id),
     nws: parseNwsRef(r.post.nwsReport),
+    check: checkOf(r, now),
   }));
 
   if (q.sort === "nearby") {
@@ -164,6 +169,12 @@ export async function listPosts(q: FeedQuery, viewerId: string | null, moderator
   const last = page.at(-1);
   const hasMore = rows.length > limit && q.sort !== "top" && q.sort !== "bbox";
   return { posts: out, nextCursor: hasMore && last ? `${last.post.createdAt}_${last.post.id}` : null };
+}
+
+/** What the info checker found, for the card: nothing beside the NWS's own word, and "not confirmed yet" is over after a day. */
+function checkOf(r: { post: { createdAt: number; nwsReport: string | null }; checkLevel: string | null; checkReasons: string | null }, now: number): PostDto["check"] {
+  const check = r.post.nwsReport ? null : parseCheck(r.checkLevel, r.checkReasons);
+  return check && (check.level !== "unconfirmed" || now - r.post.createdAt < UNCONFIRMED_FOR_MS) ? check : undefined;
 }
 
 function parseConditions(json: string | null): ConditionsSnapshot | null {
@@ -266,6 +277,7 @@ export async function deletePost(postId: string, mediaId: string | null) {
     db.delete(flags).where(and(eq(flags.targetType, "comment"), inArray(flags.targetId, commentIds.length ? commentIds : [""]))),
     db.delete(automodHolds).where(or(and(eq(automodHolds.targetType, "post"), eq(automodHolds.targetId, postId)), and(eq(automodHolds.targetType, "comment"), inArray(automodHolds.targetId, commentIds.length ? commentIds : [""])))),
     db.delete(verifications).where(eq(verifications.postId, postId)),
+    db.delete(reportChecks).where(eq(reportChecks.postId, postId)),
     db.delete(comments).where(eq(comments.postId, postId)),
     db.delete(posts).where(eq(posts.id, postId)),
   ] as const;

@@ -193,6 +193,24 @@ export const automodHolds = sqliteTable(
 );
 
 /**
+ * What the info checker found for a report (lib/report-check): whether it fits the radar, warnings and other data of
+ * its place and time, and what it went by. No row: nothing to check, or posted before there was a checker. `mping` is
+ * what the spotter picked for mPING while a report that doesn't fit waits for a person to confirm it.
+ */
+export const reportChecks = sqliteTable(
+  "report_checks",
+  {
+    postId: text("post_id")
+      .primaryKey()
+      .references(() => posts.id, { onDelete: "cascade" }),
+    level: text("level").notNull(),
+    reasons: text("reasons").notNull(),
+    checkedAt: integer("checked_at").notNull(),
+    mping: text("mping"),
+  },
+);
+
+/**
  * Spotter WarnGen: unofficial warnings a spotter drew and issued from
  * Professional mode, shown only to signed-in spotter-network members. One
  * row per warning; an update replaces the polygon, time and tags and bumps
@@ -406,6 +424,13 @@ CREATE UNIQUE INDEX IF NOT EXISTS automod_holds_once_idx ON automod_holds(target
 CREATE INDEX IF NOT EXISTS automod_holds_status_idx ON automod_holds(status, created_at);
 CREATE INDEX IF NOT EXISTS automod_holds_print_idx ON automod_holds(print, status);
 CREATE INDEX IF NOT EXISTS automod_holds_user_idx ON automod_holds(user_id);
+CREATE TABLE IF NOT EXISTS report_checks (
+  post_id TEXT PRIMARY KEY REFERENCES posts(id) ON DELETE CASCADE,
+  level TEXT NOT NULL,
+  reasons TEXT NOT NULL,
+  checked_at INTEGER NOT NULL,
+  mping TEXT
+);
 CREATE TABLE IF NOT EXISTS spotter_warnings (
   id TEXT PRIMARY KEY,
   user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -469,7 +494,7 @@ CREATE TABLE IF NOT EXISTS user_settings (
 );
 `;
 
-export const schema = { users, sessions, passwordResets, media, posts, verifications, comments, blocks, flags, automodHolds, spotterWarnings, chaserPositions, liveDrawing, userSettings, userRoles };
+export const schema = { users, sessions, passwordResets, media, posts, verifications, comments, blocks, flags, automodHolds, reportChecks, spotterWarnings, chaserPositions, liveDrawing, userSettings, userRoles };
 
 /**
  * Columns added after a table first shipped. CREATE TABLE IF NOT EXISTS

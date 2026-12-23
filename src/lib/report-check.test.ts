@@ -212,12 +212,17 @@ describe("looking again", () => {
     expect(clear(fits)).toBe(fits);
   });
 
-  it("sets off no alert while it doesn't fit", () => {
-    expect(mayAlert({ check: misfit })).toBe(false);
-    expect(mayAlert({ check: unsure })).toBe(true);
-    expect(mayAlert({ check: fits })).toBe(true);
-    expect(mayAlert({ check: null })).toBe(true);
-    expect(mayAlert({})).toBe(true);
+  it("sets off no alert while it doesn't fit, or before anyone looked", () => {
+    const p = (check: typeof misfit | null, category = "hail", age = 60_000) => ({ category, createdAt: AT - age, check });
+    expect(mayAlert(p(misfit), AT)).toBe(false);
+    expect(mayAlert(p(misfit, "tornado"), AT)).toBe(false);
+    expect(mayAlert(p(unsure), AT)).toBe(true);
+    expect(mayAlert(p(fits, "hail", 2_000), AT)).toBe(true);
+    // Nothing found out after half a minute: the checker is down, and the report counts as before.
+    expect(mayAlert(p(null), AT)).toBe(true);
+    expect(mayAlert(p(null, "hail", 5_000), AT)).toBe(false);
+    expect(mayAlert(p(null, "tornado", 5_000), AT)).toBe(true);
+    expect(mayAlert(p(null, "fog", 5_000), AT)).toBe(true);
   });
 
   it("survives being stored", () => {

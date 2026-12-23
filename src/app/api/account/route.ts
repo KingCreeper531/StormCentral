@@ -3,7 +3,7 @@ import { verifyPassword } from "@/lib/auth/password";
 import { destroySession, getSessionUser } from "@/lib/auth/session";
 import { deleteAccountSchema, firstIssue, profileSchema } from "@/lib/community-schemas";
 import { getDb } from "@/lib/db/client";
-import { automodHolds, blocks, chaserPositions, comments, flags, media, passwordResets, posts, sessions, spotterWarnings, userRoles, users, userSettings, verifications } from "@/lib/db/schema";
+import { automodHolds, blocks, chaserPositions, comments, flags, media, passwordResets, posts, reportChecks, sessions, spotterWarnings, userRoles, users, userSettings, verifications } from "@/lib/db/schema";
 import { closeHolds, reviewProfile, sendToModerators } from "@/lib/server/automod";
 import { readJson } from "@/lib/server/body";
 import { forbidden, sameOrigin, suspended, tooMany, unauthorized } from "@/lib/server/guard";
@@ -77,6 +77,7 @@ export async function DELETE(req: Request) {
     db.delete(blocks).where(or(eq(blocks.blockerId, user.id), eq(blocks.blockedId, user.id))),
     db.delete(verifications).where(or(eq(verifications.userId, user.id), ...onOwnPosts)),
     db.delete(comments).where(or(eq(comments.userId, user.id), ...commentsOnOwn)),
+    db.delete(reportChecks).where(inArray(reportChecks.postId, own.length ? own : [""])),
     db.delete(posts).where(eq(posts.userId, user.id)),
     db.delete(media).where(eq(media.userId, user.id)),
     db.delete(passwordResets).where(eq(passwordResets.userId, user.id)),

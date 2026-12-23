@@ -2,15 +2,16 @@ import { after } from "next/server";
 import { getSessionUser } from "@/lib/auth/session";
 import { isGenericPlace, MAX_IMAGE_BYTES, type PostedDto } from "@/lib/community";
 import { conditionsSchema, firstIssue, postSchema } from "@/lib/community-schemas";
+import { mayAlert } from "@/lib/report-check";
 import { placeNameAt } from "@/lib/server/reverse-geocode";
 import { readForm } from "@/lib/server/body";
 import { cleanPlace, review } from "@/lib/server/automod";
 import { createPost, listPosts, storedPosition, type FeedQuery } from "@/lib/server/community-repo";
 import { forbidden, sameOrigin, suspended, tooMany, unauthorized } from "@/lib/server/guard";
 import { imageSize, sniffImage, stripMetadata } from "@/lib/server/image";
-import { mpingEnabled, sendPostToMping } from "@/lib/server/mping";
 import { maybeSyncNwsConfirmations } from "@/lib/server/nws-sync";
 import { rateLimit } from "@/lib/server/rate-limit";
+import { checkNewPost, maybeRecheckReports } from "@/lib/server/report-check";
 import { badRequest } from "@/lib/server/respond";
 
 const noStore = { "Cache-Control": "private, no-store" };
@@ -41,9 +42,13 @@ export async function GET(req: Request) {
   } else {
     q = { sort: "latest", cursor: sp.get("cursor") };
   }
-  // Match recent reports to the NWS's storm reports now and then, after answering.
+  // Now and then, after answering: match recent reports to the NWS's storm reports, and look again at what nothing backed up yet.
   after(maybeSyncNwsConfirmations);
-  return Response.json(await listPosts(q, viewer?.id ?? null, !!viewer?.moderator), { headers: noStore });
+  after(maybeRecheckReports);
+  const feed = await listPosts(q, viewer?.id ?? null, !!viewer?.moderator);
+  // The Android app's background check notifies about every severe report it is given: it gets the ones people may be told about.
+  if (sort === "nearby" && req.headers.get("user-agent")?.startsWith("StormCentral/")) feed.posts = feed.posts.filter((p) => mayAlert(p, Date.now()));
+  return Response.json(feed, { headers: noStore });
 }
 
 /** POST /api/posts (multipart/form-data) */
@@ -100,11 +105,9 @@ export async function POST(req: Request) {
   ]);
   if (checked.refused) return Response.json({ error: checked.refused, reason: checked.reason }, { status: 400, headers: noStore });
   const id = await createPost({ userId: user.id, ...post, body: checked.text, place, conditions, image, hold: checked.hold });
-  // Sent on to mPING after answering, at the same rounded position everyone else sees; not while it waits for a moderator.
-  if (mping && mpingEnabled() && !checked.hold) {
-    const observed = Date.now();
-    after(() => sendPostToMping(id, { category: post.category, option: mping, lat: at.lat, lon: at.lon, at: observed }));
-  }
+  // After answering: compared with the radar and the rest, then sent on to mPING, at the same rounded position everyone else
+  // sees. Not to mPING while it waits for a moderator, or for somebody to confirm what doesn't fit the radar.
+  after(() => checkNewPost(id, { mping: checked.hold ? null : mping }));
   const posted: PostedDto = { id, held: checked.hold?.reason, removed: checked.removed ?? undefined, danger: checked.danger || undefined };
   return Response.json(posted, { status: 201, headers: noStore });
 }
