@@ -2,8 +2,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { destination, haversineKm } from "../../geo";
-import { dealiasSweep } from "./dealias";
-import { cutParts, debris, deriveLevel2, markTilts } from "./derive";
+import { unfoldSweep } from "./dealias";
+import { bringGuide, cutParts, debris, deriveLevel2, guideComes, markTilts, unfoldedVelocity } from "./derive";
 import { gunzipIfNeeded } from "./gzip";
 import { parseLevel2, recordSize, unpackRecord, VOLUME_HEADER } from "./level2";
 import { NROT_MIN_KM, nrotField } from "./nrot";
@@ -211,6 +211,85 @@ describe("derived Level II products on a volume from before dual-pol (KTLX 10 Ma
   });
 });
 
+describe("the weather service's folds, once they're there", () => {
+  const file = new Uint8Array(readFileSync(join(__dirname, "__fixtures__", "KTLX_cut1_V06")));
+  const url = "https://unidata-nexrad-level2.s3.amazonaws.com/2026/10/19/KTLX/KTLX20261019_181535_V06";
+  /** The scan as the weather service's file would have it, with a patch of it a fold higher. */
+  function guide(patch: boolean): Sweep {
+    const vel = parseLevel2(file, "VEL", 0.5).sweep!;
+    const own = unfoldSweep(vel);
+    const vn = vel.nyquist![0]!;
+    const table = Float32Array.from({ length: 1024 }, (_, l) => (l < 2 ? NaN : ((l - 512) / 2) * KT));
+    const data = Uint16Array.from(own.data, (l, i) => (l < 2 ? 0 : Math.round((own.table[l]! + (patch && i % vel.nGates > 60 && i % vel.nGates < 90 ? 2 * vn : 0)) / KT * 2) + 512));
+    return { ...vel, data, table, nyquist: undefined };
+  }
+
+  it("changes the velocity and what's made from it, and only then", async () => {
+    const volume = RadarVolume.of(file);
+    const before = (await unfoldedVelocity(volume, 0.5)).sweep!;
+    const srv = { kind: "srv", towardDeg: 60, speedKt: 30 } as const;
+    const [nrot, moved] = [(await deriveLevel2(volume, "a", 0.5, { kind: "nrot" })).sweep!, (await deriveLevel2(volume, "a", 0.5, srv, { dealias: true })).sweep!];
+    expect(guideComes(volume, url, 0.5, before)).toBe(true);
+    let asked = 0;
+    const load = async () => {
+      asked++;
+      return guide(true);
+    };
+    expect(await Promise.all([bringGuide(volume, url, 0.5, { load }), bringGuide(volume, url, 0.5, { load })])).toEqual([true, true]);
+    expect(asked).toBe(1);
+    expect(guideComes(volume, url, 0.5, before)).toBe(false);
+    const after = (await unfoldedVelocity(volume, 0.5)).sweep!;
+    const [a, b] = [gateValues(before), gateValues(after)];
+    let up = 0, other = 0;
+    for (let i = 0; i < a.length; i++) {
+      if (Number.isNaN(a[i]!)) continue;
+      const patch = i % before.nGates > 60 && i % before.nGates < 90;
+      if (Math.abs(b[i]! - a[i]!) <= 1) continue;
+      if (patch) up++;
+      else other++;
+    }
+    expect(up).toBeGreaterThan(100);
+    expect(other).toBe(0);
+    expect((await deriveLevel2(volume, "a", 0.5, { kind: "nrot" })).sweep!.data).not.toEqual(nrot.data);
+    expect((await deriveLevel2(volume, "a", 0.5, srv, { dealias: true })).sweep!.data).not.toEqual(moved.data);
+    expect((await cutParts(volume, 0.5, ["VEL"])).cut!.VEL!.data).toEqual(after.data);
+    // Folded velocity stays as the radar gave it.
+    const raw = (await deriveLevel2(volume, "a", 0.5, srv)).sweep!;
+    expect((await deriveLevel2(RadarVolume.of(file), "b", 0.5, srv)).sweep!.data).toEqual(raw.data);
+  });
+
+  it.each([
+    ["agree", async () => guide(false)],
+    ["aren't there", async () => null],
+    ["are another scan's", async () => ({ ...guide(true), elevation: 0.9 })],
+  ])("leaves everything alone when they %s", async (_, load) => {
+    const volume = RadarVolume.of(file);
+    const before = (await unfoldedVelocity(volume, 0.5)).sweep!;
+    expect(await bringGuide(volume, url, 0.5, { load })).toBe(false);
+    expect((await unfoldedVelocity(volume, 0.5)).sweep!.data).toEqual(before.data);
+    expect(guideComes(volume, url, 0.5, before)).toBe(false);
+  });
+
+  it("waits for the end of a scan that's still being made", async () => {
+    const volume = RadarVolume.of(file);
+    let asked = 0;
+    const load = async () => (asked++, guide(true));
+    await expect(bringGuide(volume, url, 0.5, { live: true, load })).rejects.toThrow("isn't over");
+    expect(asked).toBe(0);
+    // More of it later: then it's asked for.
+    expect(await bringGuide(volume, url, 0.5, { load })).toBe(true);
+  });
+
+  it("comes for scans the weather service has one of", () => {
+    const volume = RadarVolume.of(file);
+    const time = Date.UTC(2026, 9, 19, 18, 15, 35);
+    expect(guideComes(volume, url, 0.5, { time, elevation: 0.5 })).toBe(true);
+    expect(guideComes(volume, url, 0.5, null)).toBe(false);
+    expect(guideComes(volume, url, 6.4, { time, elevation: 6.4 })).toBe(false);
+    expect(guideComes(volume, url, 0.5, { time: Date.UTC(2013, 4, 20), elevation: 0.5 })).toBe(false);
+  });
+});
+
 describe("several parts of one cut, for radar layers", () => {
   const file = (name: string) => new Uint8Array(readFileSync(join(__dirname, "__fixtures__", name)));
 
@@ -218,7 +297,7 @@ describe("several parts of one cut, for radar layers", () => {
     const volume = RadarVolume.of(file("KTLX_cut1_V06"));
     const { cut, cuts } = await cutParts(volume, 0.5, ["REF", "ROT", "RHO", "ZDR"]);
     const direct = (m: "REF" | "VEL" | "RHO" | "ZDR") => parseLevel2(file("KTLX_cut1_V06"), m, 0.5).sweep!;
-    const vel = dealiasSweep(direct("VEL"));
+    const vel = unfoldSweep(direct("VEL"));
     // Compared as bytes: going through millions of numbers one by one takes seconds.
     const bytes = (a: ArrayBufferView) => Buffer.from(a.buffer, a.byteOffset, a.byteLength);
     const same = (a: Sweep, b: Sweep) => a.nGates === b.nGates && bytes(a.azStart).equals(bytes(b.azStart)) && bytes(a.table).equals(bytes(b.table)) && bytes(a.data).equals(bytes(b.data));

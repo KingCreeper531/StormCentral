@@ -14,6 +14,8 @@ import { azimuthIndex, levelAt, type Sweep } from "./sweep";
 
 export interface DecodedFrame {
   key: string;
+  /** Its key, or another one once it has changed: the map draws a picture again only under a new name. */
+  id: string;
   sweep: Sweep;
   /** RGBA per raw level. */
   colors: Uint8Array;
@@ -119,6 +121,8 @@ let pool: Worker[] | null = null;
 let rr = 0;
 let nextId = 1;
 const waiting = new Map<number, (r: DecodeResponse | VolumeResponse | TrailResponse | PartsResponse) => void>();
+/** Pictures that are there, and may change once more when the weather service's folds come. */
+const changing = new Map<number, (r: DecodeResponse) => void>();
 
 let rest: ReturnType<typeof setTimeout> | undefined;
 
@@ -142,6 +146,7 @@ function restSoon() {
 function resetPool(error: string) {
   for (const [id, resolve] of waiting) resolve({ id, ok: false, error });
   waiting.clear();
+  changing.clear();
   for (const x of pool ?? []) x.terminate();
   pool = null;
   homes.clear();
@@ -155,8 +160,11 @@ function workers(): Worker[] {
     // A classic worker: Turbopack's worker bootstrap loads its chunks with importScripts.
     const w = new Worker(new URL("./decode.worker.ts", import.meta.url));
     w.onmessage = (e: MessageEvent<DecodeResponse | VolumeResponse | TrailResponse | PartsResponse>) => {
-      waiting.get(e.data.id)?.(e.data);
-      waiting.delete(e.data.id);
+      const { id } = e.data;
+      if ("later" in e.data && e.data.later) changing.get(id)?.(e.data);
+      else waiting.get(id)?.(e.data);
+      waiting.delete(id);
+      if (!("more" in e.data && e.data.more)) changing.delete(id);
     };
     // A worker that can't start (or crashes, out of memory say) fails what's in flight; those are retried later.
     w.onerror = (e) => {
@@ -199,7 +207,11 @@ function post<R>(req: DecodeRequest, volume?: string, moved: Transferable[] = []
 const volumeOf = (job: DecodeJob) => (job.kind === "l3" ? undefined : job.kind === "l2" ? job.url : job.urls[0]);
 
 /** Everything from one volume goes to one worker, which downloads and unpacks it once for all of it. */
-const run = (job: DecodeJob) => post<DecodeResponse>({ ...job, id: nextId++ } as DecodeRequest, volumeOf(job));
+function run(job: DecodeJob, patient: boolean, changed: (r: DecodeResponse) => void) {
+  const id = nextId++;
+  changing.set(id, changed);
+  return post<DecodeResponse>({ ...job, id, ...(patient && { patient }) } as DecodeRequest, volumeOf(job));
+}
 
 /**
  * Past MAX_ENTRIES, drop the least recently used frames no pane shows. Not
@@ -221,18 +233,27 @@ function touch(key: string) {
   entries.set(key, e);
 }
 
-/** Decode (once) and cache; listeners are notified when it lands. */
-export function requestDecode(job: DecodeJob): void {
+/**
+ * Decode (once) and cache; listeners are notified when it lands, and once more when the weather service's folds change
+ * a velocity picture after that. `patient`: nobody looks at it yet, so it may wait for those.
+ */
+export function requestDecode(job: DecodeJob, patient = false): void {
   const key = jobKey(job);
   const hit = entries.get(key);
   if (hit?.state === "error" && Date.now() - hit.at > RETRY_MS) entries.delete(key);
   else if (hit) return touch(key);
-  const landed = run(job).then((r) => {
+  const frameOf = (r: Extract<DecodeResponse, { ok: true }>, id: string): DecodedFrame => ({ key, id, sweep: r.sweep, colors: r.colors, cuts: r.cuts, complete: r.complete, ...(r.marks && { marks: r.marks }) });
+  const changed = (r: DecodeResponse) => {
+    if (!r.ok || entries.get(key)?.state !== "done") return;
+    entries.set(key, { state: "done", frame: frameOf(r, `${key}|guided`) });
+    notify();
+  };
+  const landed = run(job, patient, changed).then((r) => {
     // A scan under way that hasn't got to this tilt yet has no picture: the one before it is the newest then.
     letGo(key, job.kind === "l2chunks" && !r.ok && !!r.cuts?.length);
     if (!entries.has(key)) return;
     if (r.ok) {
-      entries.set(key, { state: "done", frame: { key, sweep: r.sweep, colors: r.colors, cuts: r.cuts, complete: r.complete, ...(r.marks && { marks: r.marks }) } });
+      entries.set(key, { state: "done", frame: frameOf(r, key) });
       tries.delete(key);
     } else {
       entries.set(key, { state: "error", error: r.error, cuts: r.cuts, at: Date.now() });
@@ -289,7 +310,7 @@ function requestLoop(jobs: readonly DecodeJob[], first = jobs.length - 1, ahead 
   const asked = Date.now();
   // Whether every volume is downloaded from its beginning now, and nothing else is.
   const tells = !waiting.size && jobs.every((j) => j.kind !== "l3" && !homes.has(volumeOf(j)!));
-  requestDecode(job);
+  requestDecode(job, !ahead);
   // Level III files are small.
   const wait = ahead && job.kind !== "l3" && entries.get(key)?.state === "pending";
   const others = jobs.filter((_, i) => i !== first);
@@ -297,7 +318,7 @@ function requestLoop(jobs: readonly DecodeJob[], first = jobs.length - 1, ahead 
     const k = jobKey(other);
     queued.delete(k);
     if (wait && !entries.has(k)) queued.set(k, { job: other, behind: key, rest: others });
-    else requestDecode(other);
+    else requestDecode(other, true);
   }
   if (wait) setTimeout(() => letGo(key), room() ? HEAD_START_MS : FIRST_ALONE_MS);
   if (wait && tells) void learn(key, others.map(jobKey), asked);

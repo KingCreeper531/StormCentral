@@ -252,3 +252,46 @@ export function unfoldVolumeWithWind(sweeps: readonly Sweep[]): { sweeps: Sweep[
 
 /** All tilts of one volume with their velocities unfolded together. */
 export const unfoldVolume = (sweeps: readonly Sweep[]): Sweep[] => unfoldVolumeWithWind(sweeps).sweeps;
+
+// ── One tilt ────────────────────────────────────────────────────────────────
+
+/** One tilt unfolded with the volume's method: regions, the mean wind and the shortest walls, without the tilts beside it. */
+export const unfoldSweep = (s: Sweep): Sweep => unfoldVolume([s])[0]!;
+
+/** The guide is the same scan when so much of what both have is the same wind but for whole folds. */
+const SAME_SCAN = 0.75;
+/** Its angle is given to a tenth of a degree. */
+const SAME_ANGLE = 0.15;
+
+/**
+ * The sweep with the folds that the weather service found for the same scan
+ * (`guide`: its Level III velocity). Where that has nothing, those of `own`
+ * stay, which is the sweep as it was unfolded here. `own` itself when both
+ * agree everywhere; null when the guide isn't this scan.
+ */
+export function guidedSweep(raw: Sweep, own: Sweep, guide: Sweep): Sweep | null {
+  const nyquist = nyquistOf(raw);
+  const per = foldSteps(raw);
+  if (!nyquist || !per || Math.abs(guide.elevation - raw.elevation) > SAME_ANGLE || Math.abs(guide.gateKm - raw.gateKm) > 1e-3) return null;
+  const azimuths = azimuthIndex(guide);
+  const { centre } = clockwise(raw);
+  const width = Math.max(1, Math.round((guide.azWidth[0] ?? 1) * 10));
+  const beside = new Int32Array(3 * raw.nRadials).fill(-1);
+  for (let r = 0; r < raw.nRadials; r++) {
+    const at = Math.floor(centre[r]! * 10);
+    if (!Number.isFinite(at)) continue;
+    [0, -width, width].forEach((d, k) => (beside[3 * r + k] = azimuths[(((at + d) % 3600) + 3600) % 3600]!));
+  }
+  const first = Math.round((raw.firstGateKm - guide.firstGateKm) / guide.gateKm);
+  const { nRadials: rows, nGates: cols } = raw;
+  return dealias.run((stormy) => {
+    const levels = stormy.hold(new Uint16Array(raw.data));
+    const folds = stormy.hold(new Int8Array(rows * cols));
+    const [both, same, changed] = stormy.guide_folds(
+      { data: levels, rows, cols }, worthOf(raw), { data: new Uint16Array(own.data), rows, cols }, worthOf(own), nyquist,
+      { data: new Uint16Array(guide.data), rows: guide.nRadials, cols: guide.nGates }, worthOf(guide), beside, first, folds,
+    );
+    if (!both || same < SAME_SCAN * both) return null;
+    return changed ? withFolds(stormy, raw, per, levels, folds) : own;
+  });
+}

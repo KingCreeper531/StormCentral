@@ -3,7 +3,9 @@
  * decode worker: storm-relative velocity (srv.ts), NROT (nrot.ts) and the
  * debris probability with its signatures (tds.ts). Velocity is always
  * dealiased first for NROT and debris (a fold is a huge false shear); SRV
- * follows the Dealias velocity setting like base velocity.
+ * follows the Dealias velocity setting like base velocity. Once the weather
+ * service's own velocity of a tilt is there (`bringGuide`), its folds are used
+ * for all of them.
  *
  * A volume (volume.ts) downloads only as far as its moments need and unpacks
  * its records once for all of them. The moments stay read while it's among
@@ -12,7 +14,8 @@
  * from two scans with their own radials: each is looked up on the debris
  * field's grid (the dual-pol scan) by azimuth and range.
  */
-import { dealiasSweep } from "./dealias";
+import { guidedSweep, unfoldSweep } from "./dealias";
+import { guideUrls, loadGuide } from "./guide";
 import type { Moment } from "./level2";
 import { nrotField, nrotSweep } from "./nrot";
 import { cloneSweep, encodeSweep, gateValues, resample, valuesOn } from "./polar";
@@ -92,24 +95,80 @@ function once<T>(map: Later<T>, key: string, make: () => Promise<T>): Promise<T>
   return p;
 }
 
-const moment = (volume: RadarVolume, c: VolumeCache, m: Moment, angle: number, site: Site, dealias = false): Promise<Parsed> =>
-  once(c.moments, `${m}|${angle}${dealias ? "|da" : ""}`, async () => {
-    if (dealias) {
-      const raw = await moment(volume, c, m, angle, site);
-      return { ...raw, sweep: raw.sweep && dealiasSweep(raw.sweep) };
-    }
+const moment = (volume: RadarVolume, c: VolumeCache, m: Moment, angle: number, site: Site): Promise<Parsed> =>
+  once(c.moments, `${m}|${angle}`, async () => {
     const r = await volume.tilt(m, angle, site);
     return { sweep: r.sweep, cuts: r.cuts.map((x) => x.angle), complete: r.complete, over: r.over };
   });
 
+/** The velocity as it's unfolded here. */
+const ownVelocity = (volume: RadarVolume, c: VolumeCache, angle: number, site: Site) =>
+  once(c.moments, `VEL|${angle}|own`, async () => {
+    const raw = await moment(volume, c, "VEL", angle, site);
+    return { ...raw, sweep: raw.sweep && unfoldSweep(raw.sweep) };
+  });
+
+/** The unfolded velocity, with the weather service's folds once they're there. */
+const velocity = (volume: RadarVolume, c: VolumeCache, angle: number, site: Site) =>
+  once(c.moments, `VEL|${angle}|unfolded${guided(volume, angle)}`, async () => {
+    const own = await ownVelocity(volume, c, angle, site);
+    const guide = guides.get(volume)?.get(angle);
+    const raw = guide && (await moment(volume, c, "VEL", angle, site)).sweep;
+    return { ...own, sweep: (raw && own.sweep && guidedSweep(raw, own.sweep, guide)) || own.sweep };
+  });
+
+// ── The weather service's velocity as a guide (guide.ts) ────────────────────
+
+/** Per volume and tilt: its velocity, or null when there's none or it doesn't change anything. */
+const guides = new WeakMap<RadarVolume, Map<number, Sweep | null>>();
+const coming = new WeakMap<RadarVolume, Later<boolean>>();
+/** Part of the keys of what's made with one. */
+const guided = (volume: RadarVolume, angle: number) => (guides.get(volume)?.get(angle) ? "|guided" : "");
+
+/** Whether a picture of this tilt may still change when its guide comes. `sweep`: the picture, or null when its scan isn't over. */
+export const guideComes = (volume: RadarVolume, url: string, angle: number, sweep: Pick<Sweep, "time" | "elevation"> | null) =>
+  !!sweep && !guides.get(volume)?.has(angle) && guideUrls(url, sweep).length > 0;
+
+/**
+ * Gets the guide for a tilt, once. True when that changes its velocity. `url`: the volume's address, or its first
+ * chunk's. `live`: it's still being scanned, and fails until the tilt is complete.
+ */
+export function bringGuide(volume: RadarVolume, url: string, angle: number, { site, live = false, load = loadGuide }: { site?: Site; live?: boolean; load?: typeof loadGuide } = {}): Promise<boolean> {
+  let mine = coming.get(volume);
+  if (!mine) coming.set(volume, (mine = new Map()));
+  return once(mine, `${angle}`, async () => {
+    const raw = await volume.use(() => moment(volume, cacheOf(volume), "VEL", angle, site));
+    if (!raw.sweep || (live && !raw.complete)) throw new Error("The scan isn't over");
+    const guide = await load(url, raw.sweep);
+    const changes =
+      !!guide &&
+      (await volume.use(async () => {
+        const own = (await ownVelocity(volume, cacheOf(volume), angle, site)).sweep!;
+        const better = guidedSweep(raw.sweep!, own, guide);
+        return !!better && better !== own;
+      }));
+    let known = guides.get(volume);
+    if (!known) guides.set(volume, (known = new Map()));
+    known.set(angle, changes ? guide : null);
+    return changes;
+  });
+}
+
+/** The unfolded velocity of a tilt, the caller's to move to another thread. */
+export const unfoldedVelocity = (volume: RadarVolume, angle: number, site?: Site) =>
+  volume.use(async () => {
+    const p = await velocity(volume, cacheOf(volume), angle, site);
+    return { ...p, sweep: p.sweep && cloneSweep(p.sweep) };
+  });
+
 const nrotAt = (volume: RadarVolume, c: VolumeCache, angle: number, site: Site) =>
-  once(c.nrot, `${angle}`, async () => {
-    const vel = (await moment(volume, c, "VEL", angle, site, true)).sweep;
+  once(c.nrot, `${angle}${guided(volume, angle)}`, async () => {
+    const vel = (await velocity(volume, c, angle, site)).sweep;
     return vel ? { grid: vel, values: nrotField(vel) } : null;
   });
 
 const tdsAt = (volume: RadarVolume, c: VolumeCache, angle: number, site: Site) =>
-  once(c.tds, `${angle}`, async () => {
+  once(c.tds, `${angle}${guided(volume, angle)}`, async () => {
     const rho = (await moment(volume, c, "RHO", angle, site)).sweep;
     const zdr = (await moment(volume, c, "ZDR", angle, site)).sweep;
     const ref = (await moment(volume, c, "REF", angle, site)).sweep;
@@ -145,11 +204,11 @@ async function compute(volume: RadarVolume, angle: number, spec: DeriveSpec, opt
   const c = cacheOf(volume);
   const site = opts.site;
   if (spec.kind === "srv") {
-    const p = await moment(volume, c, "VEL", angle, site, !!opts.dealias);
+    const p = await (opts.dealias ? velocity(volume, c, angle, site) : moment(volume, c, "VEL", angle, site));
     return { ...p, sweep: p.sweep && stormRelative(p.sweep, spec), error: p.sweep ? undefined : "No such cut in this volume" };
   }
   if (spec.kind === "nrot") {
-    const p = await moment(volume, c, "VEL", angle, site, true);
+    const p = await velocity(volume, c, angle, site);
     const rot = await nrotAt(volume, c, angle, site);
     return { cuts: p.cuts, complete: p.complete, sweep: rot && nrotSweep(rot.grid, rot.values), error: rot ? undefined : "No such cut in this volume" };
   }
@@ -185,7 +244,7 @@ export function markTilts(elevation: number, areas: readonly TdsArea[], above: r
  * far). The sweep is the caller's to move to another thread.
  */
 export async function deriveLevel2(volume: RadarVolume, name: string, angle: number, spec: DeriveSpec, opts: { site?: Site; dealias?: boolean } = {}): Promise<DeriveResult> {
-  const key = `${angle}|${deriveKey(spec)}${opts.dealias ? "|da" : ""}`;
+  const key = `${angle}|${deriveKey(spec)}${opts.dealias ? "|da" : ""}${guided(volume, angle)}`;
   let r = products.get(name)?.get(key);
   if (!r) {
     r = await volume.use(() => compute(volume, angle, spec, opts));
@@ -217,7 +276,7 @@ export function cutParts(volume: RadarVolume, angle: number, parts: readonly Cut
     const cut: CutParts = { REF: cloneSweep(ref.sweep) };
     let complete = ref.over;
     const take = async (m: "VEL" | "RHO" | "ZDR") => {
-      const p = await moment(volume, c, m, angle, site, m === "VEL");
+      const p = await (m === "VEL" ? velocity(volume, c, angle, site) : moment(volume, c, m, angle, site));
       complete &&= p.over;
       if (p.sweep) cut[m] = cloneSweep(p.sweep);
     };

@@ -4,11 +4,11 @@
  * sweep (Level II velocity dealiased when asked), plus a colour per raw level. The map draws it on the GPU
  * (sweep-layer.ts) and the cursor readout reads exact gate values from it. Products worked out from a
  * volume (storm-relative velocity, NROT, debris: derive.ts) and max value trails (trail.ts) are made
- * here too, so the page never waits on them.
+ * here too, so the page never waits on them. A velocity picture is sent as soon as it's there; when the
+ * weather service's folds (guide.ts) then change it, it's sent once more.
  */
 import { DECODED_SCALES } from "../scales";
-import { dealiasSweep } from "./dealias";
-import { cutParts, deriveLevel2, type TdsMark } from "./derive";
+import { bringGuide, cutParts, deriveLevel2, guideComes, unfoldedVelocity, type TdsMark } from "./derive";
 import { parseLevel3 } from "./level3";
 import type { DecodeRequest, DecodeResponse, PartsResponse, TrailResponse, VolumeResponse } from "./protocol";
 import { sweepColors, type Sweep } from "./sweep";
@@ -61,6 +61,32 @@ self.onmessage = async (e: MessageEvent<DecodeRequest>) => {
     }
     return;
   }
+  // Whose folds the weather service may know better, once its file is there.
+  const wind = req.kind !== "l3" && (req.moment === "VEL" || req.derive) && (req.dealias || (req.derive && req.derive.kind !== "srv")) ? { volume: volumeOf(req), url: req.kind === "l2" ? req.url : req.urls[0]!, at: { site: siteOf(req), live: req.kind === "l2chunks" } } : null;
+  if (wind && req.kind !== "l3" && req.patient) await patience(bringGuide(wind.volume, wind.url, req.angle, wind.at), unfoldedVelocity(wind.volume, req.angle, wind.at.site));
+  const first = await answer(req);
+  const more = !!wind && req.kind !== "l3" && first.ok && guideComes(wind.volume, wind.url, req.angle, first.complete || !wind.at.live ? first.sweep : null);
+  send(more ? { ...first, more } : first);
+  if (!more) return;
+  const changes = await bringGuide(wind.volume, wind.url, req.angle, wind.at).catch(() => false);
+  const second = changes ? await answer(req) : null;
+  send(second?.ok ? { ...second, later: true } : { id: req.id, ok: false, error: "No other folds", later: true });
+};
+
+type PictureRequest = Extract<DecodeRequest, { kind: "l3" | "l2" | "l2chunks" }>;
+type VolumeRequest = Exclude<PictureRequest, { kind: "l3" }>;
+
+const volumeOf = (req: VolumeRequest) => (req.kind === "l2chunks" ? shelf.live(req.urls) : shelf.file(req.url));
+const siteOf = (req: VolumeRequest) => (req.kind === "l2" ? req.site : undefined);
+
+/** A picture that nobody looks at yet waits this long (ms) for its guide once the scan is there, so that it doesn't change later. */
+const PATIENCE = 1500;
+const patience = (guide: Promise<unknown>, scan: Promise<unknown>) =>
+  Promise.race([guide.catch(() => null), scan.catch(() => null).then(() => new Promise((done) => setTimeout(done, PATIENCE)))]);
+
+const send = (r: DecodeResponse) => self.postMessage(r, r.ok ? ([...buffersOf(r.sweep), r.colors.buffer] as Transferable[]) : []);
+
+async function answer(req: PictureRequest): Promise<DecodeResponse> {
   try {
     let sweep: Sweep | null;
     let cuts: number[] = [];
@@ -69,28 +95,24 @@ self.onmessage = async (e: MessageEvent<DecodeRequest>) => {
     if (req.kind === "l3") {
       sweep = parseLevel3(await fetchBytes(req.url));
     } else {
-      const volume = req.kind === "l2chunks" ? shelf.live(req.urls) : shelf.file(req.url);
-      const site = req.kind === "l2" ? req.site : undefined;
+      const volume = volumeOf(req);
+      const site = siteOf(req);
       let error = "No such cut in this volume";
       if (req.derive) {
         const r = await deriveLevel2(volume, req.kind === "l2" ? req.url : `${req.urls[0]}|${req.urls.length}`, req.angle, req.derive, { site, dealias: req.dealias });
         ({ sweep, complete, cuts, marks } = r);
         error = r.error ?? error;
+      } else if (req.dealias && req.moment === "VEL") {
+        ({ sweep, complete, cuts } = await unfoldedVelocity(volume, req.angle, site));
       } else {
         const r = await volume.tilt(req.moment, req.angle, site);
-        sweep = r.sweep && req.dealias && req.moment === "VEL" ? dealiasSweep(r.sweep) : r.sweep;
-        complete = r.complete;
+        ({ sweep, complete } = r);
         cuts = r.cuts.map((c) => c.angle);
       }
-      if (!sweep) {
-        self.postMessage({ id: req.id, ok: false, error, empty: true, cuts } satisfies DecodeResponse);
-        return;
-      }
+      if (!sweep) return { id: req.id, ok: false, error, empty: true, cuts };
     }
-    const colors = sweepColors(sweep, DECODED_SCALES[req.scale]);
-    const msg: DecodeResponse = { id: req.id, ok: true, sweep, colors, cuts, complete, ...(marks && { marks }) };
-    self.postMessage(msg, [...buffersOf(sweep), colors.buffer] as Transferable[]);
+    return { id: req.id, ok: true, sweep, colors: sweepColors(sweep, DECODED_SCALES[req.scale]), cuts, complete, ...(marks && { marks }) };
   } catch (err) {
-    self.postMessage({ id: req.id, ok: false, error: String((err as Error)?.message ?? err) } satisfies DecodeResponse);
+    return { id: req.id, ok: false, error: String((err as Error)?.message ?? err) };
   }
-};
+}

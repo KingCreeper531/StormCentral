@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { decodedValueAt } from "./client";
-import { dealiasSweep, velocityFolds } from "./dealias";
+import { dealiasSweep, guidedSweep, unfoldSweep, velocityFolds } from "./dealias";
 import { gunzipIfNeeded } from "./gzip";
 import { parseLevel2 } from "./level2";
 import type { Sweep } from "./sweep";
@@ -150,13 +150,13 @@ function echo(seed: number) {
   return (az: number, km: number) => km < 230 && rnd() > 0.08 && !(km > 150 && km < 170 && az > 100 && az < 130);
 }
 
-describe("velocity dealiasing", () => {
+describe.each([["one sweep's regions and a fit", dealiasSweep], ["the volume's method on one tilt", unfoldSweep]])("velocity dealiasing with %s", (_, unfold) => {
   it("recovers a uniform 40 m/s wind and a rotation couplet folded at Vn 26 m/s", () => {
     const wind = uniform(40, 45);
     const couplet = vortex(45, 60, 2, 30);
     const has = echo(2);
     const { sweep, truth } = synth({ field: (a, km) => (has(a, km) ? wind(a) + couplet(a, km) : null), vn: 26 });
-    const out = dealiasSweep(sweep);
+    const out = unfold(sweep);
     const s = score(out, truth);
     expect(s.nFolded).toBeGreaterThan(s.n * 0.3);
     expect(s.all).toBeGreaterThanOrEqual(0.98);
@@ -177,8 +177,7 @@ describe("velocity dealiasing", () => {
     const couplet = vortex(300, 40, 2, 8);
     const has = echo(3);
     const { sweep } = synth({ field: (a, km) => (has(a, km) ? wind(a) + couplet(a, km) : null), vn: 26 });
-    expect(dealiasSweep(sweep)).toBe(sweep);
-    expect(velocityFolds(sweep)!.every((f) => f === 0)).toBe(true);
+    expect(unfold(sweep)).toBe(sweep);
   });
 
   it("unfolds through 0°/360° whatever azimuth the scan starts at", () => {
@@ -188,7 +187,7 @@ describe("velocity dealiasing", () => {
     const has = echo(4);
     for (const start of [177, 0.25, 359.5]) {
       const { sweep, truth } = synth({ field: (a, km) => (has(a, km) ? wind(a) : null), vn: 26, start });
-      const s = score(dealiasSweep(sweep), truth);
+      const s = score(unfold(sweep), truth);
       expect(s.folded).toBeGreaterThanOrEqual(0.98);
       expect(s.all).toBeGreaterThanOrEqual(0.98);
     }
@@ -205,7 +204,7 @@ describe("velocity dealiasing", () => {
       // Second-trip echo over a band of range in two sectors.
       rf: (a, km) => km > 90 && km < 110 && ((a > 100 && a < 140) || (a > 300 && a < 330)),
     });
-    const out = dealiasSweep(sweep);
+    const out = unfold(sweep);
     const s = score(out, truth);
     expect(s.all).toBeGreaterThanOrEqual(0.98);
     expect(s.folded).toBeGreaterThanOrEqual(0.98);
@@ -217,7 +216,7 @@ describe("velocity dealiasing", () => {
     const wind = uniform(42, 300);
     const has = echo(6);
     const { sweep, truth } = synth({ field: (a, km) => (has(a, km) ? wind(a) : null), vn: (a) => (a < 180 ? 26 : 22) });
-    const s = score(dealiasSweep(sweep), truth);
+    const s = score(unfold(sweep), truth);
     expect(s.all).toBeGreaterThanOrEqual(0.98);
     expect(s.folded).toBeGreaterThanOrEqual(0.98);
   });
@@ -227,7 +226,7 @@ describe("velocity dealiasing", () => {
     const wind = uniform(60, 10);
     const has = echo(7);
     const { sweep, truth } = synth({ field: (a, km) => (has(a, km) ? wind(a) : null), vn: 26 });
-    const s = score(dealiasSweep(sweep), truth);
+    const s = score(unfold(sweep), truth);
     expect(s.folded).toBeGreaterThanOrEqual(0.98);
     expect(s.all).toBeGreaterThanOrEqual(0.98);
   });
@@ -235,13 +234,13 @@ describe("velocity dealiasing", () => {
   it("leaves sweeps without Nyquist velocities alone", () => {
     const { sweep } = synth({ field: (a) => uniform(40, 0)(a), vn: 26, radials: 360, gates: 100 });
     const bare = { ...sweep, nyquist: undefined };
-    expect(dealiasSweep(bare)).toBe(bare);
+    expect(unfold(bare)).toBe(bare);
   });
 
   it("gives the cursor readout the unfolded value", () => {
     const wind = uniform(40, 90);
     const { sweep, truth } = synth({ field: (a, km) => (km < 120 ? wind(a) : null), vn: 26, radials: 360, gates: 400, noise: 0 });
-    const out = dealiasSweep(sweep);
+    const out = unfold(sweep);
     // Due east, 50 km out: 40 m/s outbound, shown folded as −12.
     const lat = 35.333;
     const lon = -97.278 + 50 / (111.195 * Math.cos(lat * DEG));
@@ -257,11 +256,11 @@ describe("velocity dealiasing", () => {
     const rnd = random(8);
     // Full coverage, noisier, and speckle: a worst case for the number of regions.
     const { sweep } = synth({ field: (a, km) => (rnd() > 0.05 ? wind(a) + couplet(a, km) + (rnd() < 0.02 ? (rnd() - 0.5) * 40 : 0) : null), vn: 26, noise: 2 });
-    dealiasSweep(sweep);
+    unfold(sweep);
     const times: number[] = [];
     for (let k = 0; k < 15; k++) {
       const t0 = performance.now();
-      dealiasSweep(sweep);
+      unfold(sweep);
       times.push(performance.now() - t0);
     }
     times.sort((a, b) => a - b);
@@ -332,5 +331,119 @@ describe("velocity dealiasing on a real volume", () => {
     expect(foldedOk / folded).toBeGreaterThan(0.7);
     // Gates that weren't folded are hardly ever unfolded by mistake.
     expect(broken / n).toBeLessThan(0.002);
+  });
+});
+
+describe("the volume's method on one tilt of a real volume", () => {
+  it("reads Message 1's Nyquist velocity (KTLX 10 May 2005) and leaves its unfolded winds alone", async () => {
+    const file = await gunzipIfNeeded(new Uint8Array(readFileSync(join(__dirname, "__fixtures__", "KTLX20050510_000351_cut12.gz"))));
+    const sweep = parseLevel2(file, "VEL", 0.5, { site: { lat: 35.333, lon: -97.278 } }).sweep!;
+    const vn = sweep.nyquist!;
+    expect(vn.length).toBe(sweep.nRadials);
+    // 28.19 m/s throughout the cut (PRF about 1050 Hz at 10.7 cm).
+    expect(vn.every((v) => Math.abs(v / KT - 28.19) < 0.01)).toBe(true);
+    expect(parseLevel2(file, "REF", 0.5, { site: { lat: 35.333, lon: -97.278 } }).sweep!.nyquist).toBeUndefined();
+
+    // That evening's winds stayed inside its 28 m/s: nothing is folded. A handful of lone noisy gates move all the same.
+    const out = unfoldSweep(sweep);
+    let moved = 0;
+    for (let i = 0; i < sweep.data.length; i++) if (sweep.data[i]! >= 2 && Math.abs(out.table[out.data[i]!]! - sweep.table[sweep.data[i]!]!) > 1) moved++;
+    expect(moved).toBeLessThan(10);
+  });
+
+  it("reads Message 31's Nyquist velocity (KTLX 19 Oct 2026) and only unfolds its odd gates out", () => {
+    const sweep = parseLevel2(new Uint8Array(readFileSync(join(__dirname, "__fixtures__", "KTLX_cut1_V06"))), "VEL", 0.5).sweep!;
+    const vn = 33.04 * KT;
+    expect(sweep.nyquist!.every((v) => Math.abs(v - vn) < 0.02)).toBe(true);
+    const out = unfoldSweep(sweep);
+    let valid = 0;
+    const moved: number[] = [];
+    for (let i = 0; i < sweep.data.length; i++) {
+      if (sweep.data[i]! < 2) continue;
+      valid++;
+      const d = out.table[out.data[i]!]! - sweep.table[sweep.data[i]!]!;
+      if (Math.abs(d) > 1) moved.push(d / (2 * vn));
+    }
+    // A few lone −33 m/s gates among +15 to +25 near the radar become +33; hardly anything else moves.
+    expect(moved.length).toBeLessThan(valid * 0.002);
+    for (const folds of moved) expect(Math.abs(folds - Math.round(folds))).toBeLessThan(0.02);
+  });
+
+  it("puts back the same sweep folded again at a lower Nyquist velocity", async () => {
+    const file = await gunzipIfNeeded(new Uint8Array(readFileSync(join(__dirname, "__fixtures__", "KTLX20050510_000351_cut12.gz"))));
+    const sweep = parseLevel2(file, "VEL", 0.5, { site: { lat: 35.333, lon: -97.278 } }).sweep!;
+    // Real noise, gaps and shear, folded at 12 m/s: about 3% of its gates fold.
+    const vn = 12 * KT;
+    const data = sweep.data.slice();
+    for (let i = 0; i < data.length; i++) {
+      if (data[i]! < 2) continue;
+      const v = sweep.table[data[i]!]!;
+      data[i] = Math.round(129 + ((v - 2 * vn * Math.round(v / (2 * vn))) / KT) * 2);
+    }
+    const out = unfoldSweep({ ...sweep, data, nyquist: new Float32Array(sweep.nRadials).fill(vn) });
+    let n = 0, ok = 0, folded = 0, foldedOk = 0, broken = 0;
+    for (let i = 0; i < data.length; i++) {
+      if (sweep.data[i]! < 2) continue;
+      const want = sweep.table[sweep.data[i]!]!;
+      const good = Math.abs(out.table[out.data[i]!]! - want) < 1.5;
+      n++;
+      if (good) ok++;
+      if (Math.abs(want) > vn) {
+        folded++;
+        if (good) foldedOk++;
+      } else if (!good) broken++;
+    }
+    expect(folded / n).toBeGreaterThan(0.02);
+    expect(ok / n).toBeGreaterThanOrEqual(0.995);
+    // Nearly all folded gates come back; what doesn't is mostly lone noisy gates.
+    expect(foldedOk / folded).toBeGreaterThan(0.9);
+    // Gates that weren't folded are rarely unfolded by mistake.
+    expect(broken / n).toBeLessThan(0.003);
+  });
+});
+
+describe("the weather service's folds as a guide", () => {
+  /** A wind with a couplet, as it is, and as the radar gave it: folded at 26 m/s. */
+  const wind = uniform(40, 45);
+  const couplet = vortex(45, 60, 2, 30);
+  const has = echo(2);
+  const { sweep: raw, truth } = synth({ field: (a, km) => (has(a, km) ? wind(a) + couplet(a, km) : null), vn: 26 });
+  /** What the weather service's file has of it: 8 bits in half meters a second, its gates from the radar on. `wide`: one degree instead of half. */
+  function level3(o: { wide?: boolean; elevation?: number; turned?: number; without?: (i: number) => boolean } = {}): Sweep {
+    const each = o.wide ? 2 : 1;
+    const nRadials = raw.nRadials / each;
+    const data = new Uint8Array(nRadials * 1200);
+    for (let r = 0; r < nRadials; r++)
+      for (let g = 8; g < 1200; g++) {
+        const i = ((r * each + (o.turned ?? 0)) % raw.nRadials) * raw.nGates + g - 8;
+        if (!Number.isNaN(truth[i]!) && !o.without?.(i)) data[r * 1200 + g] = Math.max(2, Math.min(255, Math.round((truth[i]! / KT) * 2) + 129));
+      }
+    return { ...raw, elevation: o.elevation ?? 0.5, nRadials, nGates: 1200, firstGateKm: 0.125, azStart: Float32Array.from({ length: nRadials }, (_, r) => (r * each) / 2), azWidth: new Float32Array(nRadials).fill(each / 2), data, nyquist: undefined };
+  }
+  const own = unfoldSweep(raw);
+
+  it("puts a mistake right, and hands back the very same picture when there's none", () => {
+    const right = score(guidedSweep(raw, raw, level3())!, truth);
+    // Winds past 63.5 m/s don't fit into the file: those few keep their own fold.
+    expect(right.folded).toBeGreaterThan(0.995);
+    const better = guidedSweep(raw, own, level3())!;
+    expect(score(better, truth).all).toBeGreaterThanOrEqual(score(own, truth).all);
+    expect(guidedSweep(raw, better, level3())).toBe(better);
+    // Older files are one degree wide.
+    expect(score(guidedSweep(raw, raw, level3({ wide: true }))!, truth).folded).toBeGreaterThan(0.97);
+  });
+
+  it("keeps the picture's own folds where the file has nothing", () => {
+    const { nGates } = raw;
+    const out = guidedSweep(raw, own, level3({ without: (i) => i % nGates > 400 }))!;
+    for (let i = 0; i < raw.data.length; i += 7) if (raw.data[i]! >= 2 && i % nGates > 402) expect(out.table[out.data[i]!]).toBeCloseTo(own.table[own.data[i]!]!, 3);
+  });
+
+  it("refuses a file that isn't this scan", () => {
+    expect(guidedSweep(raw, own, level3({ elevation: 0.9 }))).toBeNull();
+    expect(guidedSweep(raw, own, level3({ turned: 40 }))).toBeNull();
+    expect(guidedSweep(raw, own, { ...level3(), gateKm: 1 })).toBeNull();
+    expect(guidedSweep(raw, own, level3({ without: () => true }))).toBeNull();
+    expect(guidedSweep({ ...raw, nyquist: undefined }, own, level3())).toBeNull();
   });
 });
