@@ -4,8 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { hrrrFrames } from "@/lib/radar/hrrr";
 import { deviceFrameBudget, framesFromScans, iemSiteId, mayNameScans, MOSAIC_SITE, mosaicOffsetFrames, withScanOnScreen, type RadarFrame } from "@/lib/radar/frames";
 import type { BufferStatus } from "@/lib/radar/layer-manager";
-import { crossfadeFor, frameDelayMs, LEFT_MS, newestIsIn, nextPlayableIndex, placeAfterUpdate, stepIndex, type LoopFrames, type LoopPlace, type Speed } from "@/lib/radar/playback";
-import { useNowcast, type NowcastMap } from "./use-nowcast";
+import { crossfadeFor, frameDelayMs, LEFT_MS, newestIsIn, nextPlayableIndex, placeAfterUpdate, placeOffPicture, stepIndex, type LoopFrames, type LoopPlace, type Speed } from "@/lib/radar/playback";
+import { useNowcast, viewOf, type NowcastMap } from "./use-nowcast";
 import { useNoaaTimes, useRadarScans } from "./queries";
 import { useNow } from "./use-now";
 import { useOnline } from "./use-online";
@@ -227,6 +227,20 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
     timer = setTimeout(tick, frameDelayMs(placeRef.current.index, frames.length, speed));
     return () => clearTimeout(timer);
   }, [playing, speed, frames.length, setIndex]);
+
+  // Future radar is one picture of the view it was made for. Where the map moves past its edge while the loop plays,
+  // the loop goes on from the newest scan, whose tiles come in as the map moves. Standing still, it stays where it was put.
+  const over = nowcast?.map ?? null;
+  useEffect(() => {
+    if (!playing || !over) return;
+    const check = () => {
+      const { frames, index } = placeRef.current;
+      const to = placeOffPicture(frames, index, () => viewOf(over).bounds);
+      if (to !== index) setIndex(to);
+    };
+    over.on("move", check);
+    return () => void over.off("move", check);
+  }, [playing, over, setIndex]);
 
   const step = useCallback(
     (delta: number) => {

@@ -17,6 +17,8 @@ interface Props {
 
 /** Hidden this long, the loop lets go of every frame but the one on screen. */
 export const RELEASE_HIDDEN_MS = 20_000;
+/** New tiles of the scan on screen come in this softly. */
+const TILE_FADE_MS = 220;
 
 /**
  * Declarative wrapper around RadarLayerManager (see lib/radar/layer-manager.ts).
@@ -41,6 +43,7 @@ export function RadarLayer({ frames, index, opacity, crisp, crossfadeMs, onStatu
     const m = new RadarLayerManager(map as unknown as RadarMap, {
       beforeId: () => SLOTS.radar,
       attribution: 'NEXRAD via <a href="https://mesonet.agron.iastate.edu/">Iowa Environmental Mesonet</a>',
+      tileFadeMs: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : TILE_FADE_MS,
       onStatus: (s) => statusCb.current(s),
     });
     mgr.current = m;

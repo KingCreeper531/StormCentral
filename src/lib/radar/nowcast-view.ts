@@ -81,14 +81,54 @@ export function viewGrid([w, s, e, n]: readonly [number, number, number, number]
   east = Math.min(WORLD_M / 2, east + mx);
   south = Math.max(latToY(-MAX_LAT), south - my);
   north = Math.min(latToY(MAX_LAT), north + my);
+  return sized(west, south, east, north, maxPx);
+}
+
+/** A grid over this box, `maxPx` on its longer side. */
+function sized(west: number, south: number, east: number, north: number, maxPx: number): Grid {
   const aspect = (east - west) / Math.max(1, north - south);
   const width = Math.max(16, Math.round(aspect >= 1 ? maxPx : maxPx * aspect));
   const height = Math.max(16, Math.round(aspect >= 1 ? maxPx / aspect : maxPx));
   return { west, south, east, north, width, height };
 }
 
-/** Corners for a MapLibre image source: top-left, top-right, bottom-right, bottom-left. */
-export function gridCorners(g: Grid): [[number, number], [number, number], [number, number], [number, number]] {
+/** The zoom of the 512 px tiles a flat map shows at `zoom` (MapLibre rounds, and scales what lies between). */
+export const mapTileZoom = (zoom: number) => Math.round(zoom);
+
+/**
+ * `viewGrid`, ending where the map's own tiles for that view do, so that the scans on it come from those tiles alone:
+ * they're in the browser's cache already. On a side where they end less than `least` of the view beyond it, the margin
+ * stays whole and takes the next tiles in.
+ */
+export function gridOnTiles(view: readonly [number, number, number, number], zoom: number, maxPx = 768, least = 0.04): Grid {
+  const g = viewGrid(view, maxPx);
+  const [w, s, e, n] = [lonToX(Math.max(-180, view[0])), latToY(view[1]), lonToX(Math.min(180, view[2])), latToY(view[3])];
+  const tile = WORLD_M / 2 ** mapTileZoom(zoom);
+  const down = (m: number) => Math.floor((m + WORLD_M / 2) / tile) * tile - WORLD_M / 2;
+  const up = (m: number) => Math.ceil((m + WORLD_M / 2) / tile) * tile - WORLD_M / 2;
+  const x = (e - w) * least;
+  const y = (n - s) * least;
+  return sized(
+    w - down(w) >= x ? Math.max(g.west, down(w)) : g.west,
+    s - down(s) >= y ? Math.max(g.south, down(s)) : g.south,
+    up(e) - e >= x ? Math.min(g.east, up(e)) : g.east,
+    up(n) - n >= y ? Math.min(g.north, up(n)) : g.north,
+    maxPx,
+  );
+}
+
+/** A picture's place on the map, as MapLibre wants it: top-left, top-right, bottom-right, bottom-left. */
+export type PictureCorners = [[number, number], [number, number], [number, number], [number, number]];
+
+/** Whether a picture reaches all sides of a view (`[west, south, east, north]`), give or take a sliver. */
+export function pictureCovers([nw, , se]: PictureCorners, [w, s, e, n]: readonly [number, number, number, number]): boolean {
+  const x = (e - w) * 0.02;
+  const y = (n - s) * 0.02;
+  // Where the picture ends because the world does, there's nothing missing.
+  return nw[0] <= Math.max(-180, w) + x && se[0] >= Math.min(180, e) - x && nw[1] >= Math.min(MAX_LAT, n) - y && se[1] <= Math.max(-MAX_LAT, s) + y;
+}
+
+export function gridCorners(g: Grid): PictureCorners {
   const w = xToLon(g.west);
   const e = xToLon(g.east);
   const n = yToLat(g.north);
@@ -141,8 +181,9 @@ export function tilesFor(g: Grid, z: number, tileSize = 256): { tiles: { z: numb
   const bottom = Y(g.south);
   const n = 2 ** z;
   const tiles: { z: number; x: number; y: number; px: number; py: number }[] = [];
-  for (let ty = Math.max(0, Math.floor(top / tileSize)); ty <= Math.min(n - 1, Math.floor((bottom - 1e-6) / tileSize)); ty++)
-    for (let tx = Math.floor(left / tileSize); tx <= Math.floor((right - 1e-6) / tileSize); tx++)
+  // A grid that ends where a tile does isn't on the next one, whatever the rounding says.
+  for (let ty = Math.max(0, Math.floor((top + 1e-3) / tileSize)); ty <= Math.min(n - 1, Math.floor((bottom - 1e-3) / tileSize)); ty++)
+    for (let tx = Math.floor((left + 1e-3) / tileSize); tx <= Math.floor((right - 1e-3) / tileSize); tx++)
       tiles.push({ z, x: ((tx % n) + n) % n, y: ty, px: tx * tileSize - left, py: ty * tileSize - top });
   return { tiles, width: right - left, height: bottom - top };
 }
@@ -150,6 +191,17 @@ export function tilesFor(g: Grid, z: number, tileSize = 256): { tiles: { z: numb
 /** An XYZ tile template filled in. */
 export const tileUrl = (template: string, t: { z: number; x: number; y: number }) =>
   template.replace("{z}", String(t.z)).replace("{x}", String(t.x)).replace("{y}", String(t.y));
+
+/**
+ * A WMS GetMap template (`{bbox-epsg-3857}`) for one tile. The box is worked out and written the way MapLibre does, to
+ * the last digit: that makes it the address the map asked for, so the picture comes from the browser's cache.
+ */
+export function wmsTileUrl(template: string, { z, x, y }: { z: number; x: number; y: number }): string {
+  const half = Math.PI * R;
+  const metres = (px: number) => px * ((2 * half) / 256 / Math.pow(2, z)) - half;
+  const row = Math.pow(2, z) - y - 1;
+  return template.replace("{bbox-epsg-3857}", [metres(x * 256), metres(row * 256), metres((x + 1) * 256), metres((row + 1) * 256)].join(","));
+}
 
 /** A WMS GetMap template (`{bbox-epsg-3857}`) as one image of the whole grid. */
 export const wmsUrl = (template: string, g: Grid) =>
@@ -177,6 +229,8 @@ export interface NowcastJob {
   /** Minutes between the two scans. */
   gapMin: number;
   grid: Grid;
+  /** The zoom of the tiles the map has of these scans (`gridOnTiles`); null when it shows others, and a WMS draws a picture of the grid. */
+  tilesAt: number | null;
   leads: number[];
 }
 

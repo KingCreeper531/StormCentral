@@ -2,7 +2,7 @@
 /**
  * Future radar off the main thread: draws two recent scans of the radar the
  * map shows onto a Web Mercator grid over the view (the same CORS-open tiles,
- * or one WMS image), measures how the echoes moved, and renders the frames
+ * or one WMS image for a tilted map), measures how the echoes moved, and renders the frames
  * 10 … 60 minutes ahead as PNGs (lib/radar/nowcast.ts has the method).
  */
 import { advectFrames, echoIntensity, leadFade, motionField } from "./nowcast";
@@ -12,6 +12,7 @@ import {
   tileUrl,
   tileZoom,
   tilesFor,
+  wmsTileUrl,
   wmsUrl,
   type Grid,
   type NowcastJob,
@@ -38,24 +39,25 @@ async function bitmap(url: string, signal: AbortSignal): Promise<ImageBitmap | n
 }
 
 /** A scan drawn onto the grid (nearest-pixel, so its palette colours stay exact), or null when it didn't load. */
-async function draw(src: NowcastSource, g: Grid, signal: AbortSignal): Promise<ImageData | null> {
+async function draw(src: NowcastSource, g: Grid, tilesAt: number | null, signal: AbortSignal): Promise<ImageData | null> {
   const canvas = new OffscreenCanvas(g.width, g.height);
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
   if (!ctx) return null;
   ctx.imageSmoothingEnabled = false;
-  if (src.template.includes("{bbox-epsg-3857}")) {
+  const wms = src.template.includes("{bbox-epsg-3857}");
+  if (wms && tilesAt === null) {
     const bmp = await bitmap(wmsUrl(src.template, g), signal);
     if (!bmp) return null;
     ctx.drawImage(bmp, 0, 0, g.width, g.height);
     bmp.close();
   } else {
-    const z = tileZoom(g, src.minzoom, src.maxzoom, src.tileSize);
+    const z = wms ? Math.max(src.minzoom, Math.min(src.maxzoom, tilesAt!)) : tileZoom(g, src.minzoom, src.maxzoom, src.tileSize);
     const cover = tilesFor(g, z, src.tileSize);
     const mosaic = new OffscreenCanvas(Math.max(1, Math.ceil(cover.width)), Math.max(1, Math.ceil(cover.height)));
     const mctx = mosaic.getContext("2d");
     if (!mctx) return null;
     mctx.imageSmoothingEnabled = false;
-    const bmps = await Promise.all(cover.tiles.map((t) => bitmap(tileUrl(src.template, t), signal)));
+    const bmps = await Promise.all(cover.tiles.map((t) => bitmap((wms ? wmsTileUrl : tileUrl)(src.template, t), signal)));
     let drawn = 0;
     bmps.forEach((bmp, i) => {
       if (!bmp) return;
@@ -73,7 +75,7 @@ async function draw(src: NowcastSource, g: Grid, signal: AbortSignal): Promise<I
 
 async function run(job: NowcastJob, signal: AbortSignal): Promise<NowcastResponse> {
   const g = job.grid;
-  const [older, newer] = await Promise.all([draw(job.older, g, signal), draw(job.newer, g, signal)]);
+  const [older, newer] = await Promise.all([draw(job.older, g, job.tilesAt, signal), draw(job.newer, g, job.tilesAt, signal)]);
   if (!older || !newer) return { id: job.id, ok: false, skipped: true };
   const motion = motionField(echoIntensity(older.data, g.width, g.height), echoIntensity(newer.data, g.width, g.height), g.width, g.height, motionFactor(g));
   if (!motion) return { id: job.id, ok: false, skipped: true };

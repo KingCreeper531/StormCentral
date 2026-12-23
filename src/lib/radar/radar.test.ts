@@ -3,7 +3,8 @@ import "../i18n/all";
 import { translator } from "../i18n/core";
 import { compactUtc, frameLabel, framesFromScans, frameBudget, frameChoices, iemSiteId, loopTimes, mosaicOffsetFrames, MOSAIC_SITE, mayNameScans, withScanOnScreen, type RadarFrame } from "./frames";
 import { RadarLayerManager, type BufferStatus, type RadarMap } from "./layer-manager";
-import { crossfadeFor, frameDelayMs, newestIsIn, nextPlayableIndex, placeAfterUpdate, stepIndex, type LoopPlace } from "./playback";
+import type { PictureCorners } from "./nowcast-view";
+import { crossfadeFor, frameDelayMs, newestIsIn, nextPlayableIndex, placeAfterUpdate, placeOffPicture, stepIndex, type LoopPlace } from "./playback";
 import { familiesAvailable, resolveTilts, siteProducts } from "./products";
 import { getSite, nearestSites } from "./site-utils";
 import type { Sweep } from "../pro/nexrad/sweep";
@@ -208,6 +209,18 @@ describe("playback", () => {
     expect(nextPlayableIndex(26, ready, [], 20)).toBe(0);
     // A new scan is still waited for, with nothing after it.
     expect(nextPlayableIndex(26, ready, [], 28)).toBe(26);
+  });
+
+  it("goes on from the newest scan where the map leaves a picture of the future", () => {
+    const corners: PictureCorners = [[-1, 11], [11, 11], [11, -1], [-1, -1]];
+    const future = { forecast: true, image: { url: "", coordinates: corners } };
+    const frames = [{}, {}, {}, future, future, { forecast: true }];
+    expect(placeOffPicture(frames, 4, () => [0, 0, 10, 10])).toBe(4);
+    expect(placeOffPicture(frames, 4, () => [3, 0, 13, 10])).toBe(2);
+    // Zoomed out: the picture is a square in the middle.
+    expect(placeOffPicture(frames, 3, () => [-5, -5, 15, 15])).toBe(2);
+    // Scans and the model are tiles, which follow the map; nobody asks for its view then.
+    for (const i of [0, 2, 5]) expect(placeOffPicture(frames, i, () => { throw new Error("asked"); })).toBe(i);
   });
 
   it("passes over frames whose pictures failed", () => {
@@ -594,6 +607,136 @@ describe("RadarLayerManager", () => {
     expect([vis("00"), vis("05"), vis("10")]).toEqual(["visible", "visible", "visible"]);
     expect(statuses.at(-1)).toEqual([true, true, true]);
     mgr.destroy();
+    vi.useRealTimers();
+  });
+
+  /** Future radar over [west, south, east, north]. */
+  const picture = (lead: number, [w, s, e, n]: number[], url = `blob:${lead}`) => ({
+    ...frame(30), id: `nowcast-10-${lead}`, tileUrl: "", forecast: true, nowcast: true, leadMinutes: lead,
+    image: { url, coordinates: [[w!, n!], [e!, n!], [e!, s!], [w!, s!]] as PictureCorners },
+  });
+  /** What the map shows. */
+  const over = (map: ReturnType<typeof mockMap>, [w, s, e, n]: number[], zoom = 6) => {
+    map.getBounds = () => ({ getWest: () => w!, getSouth: () => s!, getEast: () => e!, getNorth: () => n! });
+    map.getZoom = () => zoom;
+  };
+  const visibility = (map: ReturnType<typeof mockMap>, id: string) => map.layers.find((l) => l.id === `radar-lyr-${id}`)!.paint["layout:visibility"];
+
+  it("keeps the newest scan loading beside a picture of the future, and doesn't count pictures the map has moved past", async () => {
+    vi.useFakeTimers();
+    const map = mockMap();
+    over(map, [0, 0, 10, 10]);
+    let status: BufferStatus | undefined;
+    // Drawn with the next frame, as in a browser.
+    const mgr = new RadarLayerManager(map, { schedule: (fn) => setTimeout(fn, 16), onStatus: (s) => (status = s) });
+    const frames = [frame(0), frame(5), frame(10), picture(10, [-1, -1, 11, 11]), picture(20, [-1, -1, 11, 11])];
+    for (const f of frames) map.loaded.add(`radar-src-${f.id}`);
+    const pass = (ms: number) => {
+      for (let t = 0; t < ms; t += 50) {
+        vi.advanceTimersByTime(50);
+        map.emit("sourcedata");
+      }
+      vi.advanceTimersByTime(20);
+    };
+    mgr.sync(frames);
+    mgr.show(3);
+    pass(100);
+    expect(status!.ready).toEqual([true, true, true, true, true]);
+    map.emit("movestart");
+    await Promise.resolve();
+    // Known at once: the loop's clock mustn't step on to one that has just been let go.
+    expect(status!.ready).toEqual([false, false, true, true, false]);
+    expect(visibility(map, frame(10).id)).toBe("visible");
+    expect(visibility(map, "nowcast-10-20")).toBe("none");
+    over(map, [6, 0, 16, 10]);
+    map.emit("moveend");
+    pass(300);
+    expect(status!.ready).toEqual([true, true, true, false, false]);
+    // Made anew for where the map is now: the same frame, and its picture stays until the other one is in.
+    const source = { ...(map.sources.get("radar-src-nowcast-10-10") as object), updateImage: vi.fn() };
+    map.sources.set("radar-src-nowcast-10-10", source);
+    const anew = [5, -1, 17, 11];
+    mgr.sync([...frames.slice(0, 3), picture(10, anew, "blob:new"), picture(20, anew)]);
+    expect(source.updateImage).toHaveBeenCalledWith({ url: "blob:new", coordinates: picture(10, anew).image.coordinates });
+    expect(map.sources.get("radar-src-nowcast-10-10")).toBe(source);
+    pass(50);
+    expect(status!.ready).toEqual([true, true, true, true, true]);
+    mgr.destroy();
+    vi.useRealTimers();
+  });
+
+  it("lets a scan go only when the next one has faded in over it", async () => {
+    vi.useFakeTimers();
+    const map = mockMap();
+    const mgr = new RadarLayerManager(map, { schedule: (fn) => fn(), crossfadeMs: 200 });
+    mgr.sync([frame(0), frame(5)]);
+    mgr.show(1);
+    map.emit("movestart");
+    await Promise.resolve();
+    mgr.show(0);
+    expect(visibility(map, frame(5).id)).toBe("visible");
+    vi.advanceTimersByTime(210);
+    expect(visibility(map, frame(5).id)).toBe("none");
+    mgr.destroy();
+    vi.useRealTimers();
+  });
+
+  it("goes on with every frame when the map only gets smaller", () => {
+    vi.useFakeTimers({ now: 10_000 });
+    const map = mockMap();
+    over(map, [0, 0, 10, 10]);
+    const mgr = new RadarLayerManager(map, { schedule: (fn) => fn() });
+    const loop = [0, 5, 10, 15].map(frame);
+    mgr.sync(loop);
+    mgr.show(3);
+    for (const f of loop) map.loaded.add(`radar-src-${f.id}`);
+    map.emit("sourcedata");
+    const hidden: string[] = [];
+    const set = map.setLayoutProperty!;
+    map.setLayoutProperty = (id, k, v) => (v === "none" && hidden.push(id), set(id, k, v));
+    const resize = (box: number[], zoom?: number) => {
+      over(map, box, zoom);
+      for (const e of ["movestart", "resize", "moveend"]) map.emit(e);
+      vi.advanceTimersByTime(1_000);
+      return hidden.splice(0).length;
+    };
+    // A bar comes in over it: nothing new to show, so nothing is let go. Larger again, and closer, there is.
+    expect(resize([0, 1, 10, 9])).toBe(0);
+    expect(resize([0, 0, 10, 10])).toBe(3);
+    expect(resize([2, 2, 8, 8], 7)).toBe(3);
+    mgr.destroy();
+    vi.useRealTimers();
+  });
+
+  it("fades the tiles in of the frame on screen while the map moves, never the loop's own steps", async () => {
+    vi.useFakeTimers();
+    const map = mockMap();
+    const mgr = new RadarLayerManager(map, { schedule: (fn) => fn(), tileFadeMs: 220 });
+    const fades = () => map.layers.filter((l) => l.paint["raster-fade-duration"]).map((l) => l.id.slice(-2));
+    const loop = [0, 5, 10].map(frame);
+    mgr.sync(loop);
+    mgr.show(2);
+    expect(fades()).toEqual(["10"]);
+    for (const f of loop) map.loaded.add(`radar-src-${f.id}`);
+    map.emit("sourcedata");
+    mgr.show(0);
+    mgr.show(1);
+    expect(fades()).toEqual([]);
+    map.emit("movestart");
+    await Promise.resolve();
+    expect(fades()).toEqual(["05"]);
+    map.emit("moveend");
+    vi.advanceTimersByTime(250);
+    mgr.show(2);
+    expect(fades()).toEqual([]);
+    mgr.destroy();
+    // Not asked for: as it was (reduced motion).
+    const calm = mockMap();
+    const still = new RadarLayerManager(calm, { schedule: (fn) => fn() });
+    still.sync(loop);
+    still.show(2);
+    expect(calm.layers.every((l) => l.paint["raster-fade-duration"] === 0)).toBe(true);
+    still.destroy();
     vi.useRealTimers();
   });
 
