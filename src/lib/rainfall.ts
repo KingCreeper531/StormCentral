@@ -1,4 +1,9 @@
 import type { RecentPrecip } from "./api/open-meteo";
+import type { Translator } from "./i18n/core";
+import { convertPrecip, type PrecipUnit } from "./weather/units";
+
+/** The least rain (mm) that makes a day a wet one. */
+const WET_DAY_MM = 1;
 
 export interface RainTotals {
   lastHour: number | null;
@@ -12,7 +17,7 @@ export interface RainTotals {
   monthToDate: number | null;
   next24h: number | null;
   next72h: number | null;
-  /** Days since the last day with at least 1 mm: 0 today, 1 yesterday (null: none in the record). */
+  /** Days since the last day with at least WET_DAY_MM: 0 today, 1 yesterday (null: none in the record). */
   dryDays: number | null;
 }
 
@@ -71,10 +76,10 @@ export function rainTotals(r: RecentPrecip, nowMs: number): RainTotals {
 
   let dryDays: number | null = null;
   if (di >= 0) {
-    if ((today ?? 0) >= 1) dryDays = 0;
+    if ((today ?? 0) >= WET_DAY_MM) dryDays = 0;
     else
       for (let i = di - 1; i >= 0; i--) {
-        if ((r.daily.precip[i] ?? 0) >= 1) {
+        if ((r.daily.precip[i] ?? 0) >= WET_DAY_MM) {
           dryDays = di - i;
           break;
         }
@@ -93,6 +98,15 @@ export function rainTotals(r: RecentPrecip, nowMs: number): RainTotals {
     next72h: sumHours(r, nowMs, nowMs + 72 * HOUR),
     dryDays,
   };
+}
+
+/** When it last rained (`dryDays`), and how much counts as rain, in the reader's unit. */
+export function lastRain(dryDays: number | null, unit: PrecipUnit, t: Translator): string {
+  if (dryDays === 0) return t("Rain has fallen today.");
+  const least = convertPrecip(WET_DAY_MM, unit);
+  const amount = `${unit === "in" ? least.toFixed(2) : least}\u00a0${unit}`;
+  if (dryDays == null) return t("No day with {amount} or more in the past month.", { amount });
+  return dryDays === 1 ? t("Last rain ({amount} or more) was yesterday.", { amount }) : t("Last rain ({amount} or more) was {n} days ago.", { amount, n: dryDays });
 }
 
 /** Daily totals for the last `past` days through the next `ahead` days (today included in `ahead`). */

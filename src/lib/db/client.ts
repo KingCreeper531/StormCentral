@@ -46,12 +46,15 @@ export async function openDb(url: string, authToken?: string): Promise<DbHandle>
   return { client, db: drizzle({ client, schema }) };
 }
 
+/** The configured database's address, if there is one. */
+export const databaseUrl = () => process.env.DATABASE_URL || process.env.TURSO_DATABASE_URL || undefined;
+
 /**
  * DATABASE_URL / DATABASE_AUTH_TOKEN, or the TURSO_* names that Vercel's Turso
  * integration sets, so either pair works.
  */
 function dbConfig(): { url: string; authToken?: string } {
-  const url = process.env.DATABASE_URL || process.env.TURSO_DATABASE_URL;
+  const url = databaseUrl();
   const authToken = process.env.DATABASE_AUTH_TOKEN || process.env.TURSO_AUTH_TOKEN || undefined;
   if (url) return { url, authToken };
   // Serverless hosts have no writable disk for the local SQLite fallback.
