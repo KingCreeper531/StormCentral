@@ -21,7 +21,7 @@ export interface AirKeysDo {
 export function airKeys({ map, fullScreen, saveScene, exportVideo, stepScan }: AirKeysDo): Record<string, () => void> {
   const { openPanel } = useDeskUi.getState();
   return {
-    ...Object.fromEntries(PARTS.map(({ part, key }) => [key, () => togglePart(part)])),
+    ...Object.fromEntries(PARTS.filter((p) => map || !p.map).map(({ part, key }) => [key, () => togglePart(part)])),
     x: toggleBare,
     0: toggleNoWarning,
     f: fullScreen,

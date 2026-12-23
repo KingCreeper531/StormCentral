@@ -41,14 +41,14 @@ export const useDeskUi = create<DeskUi>()((set) => ({
 }));
 
 /** What can be switched on and off, in the order and with the keys of the controls. */
-export const PARTS: readonly { part: keyof BroadcastParts; name: string; key: string }[] = [
+export const PARTS: readonly { part: keyof BroadcastParts; name: string; key: string; /** Drawn on the radar map: the Pro view has none. */ map?: true }[] = [
   { part: "lower", name: "Warning", key: "w" },
   { part: "bug", name: "Station", key: "n" },
   { part: "counts", name: "Counts", key: "c" },
   { part: "ticker", name: "Ticker", key: "k" },
   { part: "clock", name: "Clock", key: "o" },
-  { part: "path", name: "Storm path", key: "p" },
-  { part: "drawing", name: "Drawing", key: "g" },
+  { part: "path", name: "Storm path", key: "p", map: true },
+  { part: "drawing", name: "Drawing", key: "g", map: true },
 ];
 
 /** On or off. While everything is hidden, picking one brings all of them back, that one included. */

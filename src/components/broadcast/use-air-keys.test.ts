@@ -33,7 +33,7 @@ describe("the keys of the controls", () => {
 
   it("leave the radar map's own to the radar map", () => {
     const pro = airKeys({ map: false, fullScreen: does.fullScreen });
-    for (const key of ["h", " ", "PageDown", "t", "s", "d", "l", "e", "1"]) expect(pro[key], key).toBeUndefined();
+    for (const key of ["p", "g", "h", " ", "PageDown", "t", "s", "d", "l", "e", "1"]) expect(pro[key], key).toBeUndefined();
     expect(pro.w).toBeDefined();
   });
 

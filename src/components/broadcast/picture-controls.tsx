@@ -7,15 +7,17 @@ import { useAirStore } from "@/store/air-store";
 import { useAirParts } from "./use-air";
 import { Control, Head, KeyCap } from "./control-bits";
 import { PARTS, toggleBare, togglePart } from "./desk-ui";
+import { useStudioMaybe } from "./studio";
 
 /** What's on the picture: a switch for each part, and one that takes all of them off for a moment. */
 export function PartTiles({ className }: { className?: string }) {
   const t = useT();
   const parts = useAirParts();
   const bare = useAirStore((s) => s.bare);
+  const map = !!useStudioMaybe();
   return (
     <div role="group" aria-label={t("On the picture")} className={cn("grid grid-cols-2 gap-x-2 gap-y-[7px]", className)}>
-      {PARTS.map(({ part, name, key }) => {
+      {PARTS.filter((p) => map || !p.map).map(({ part, name, key }) => {
         const on = parts[part];
         return (
           <button
@@ -33,7 +35,7 @@ export function PartTiles({ className }: { className?: string }) {
             <span aria-hidden className={cn("grid size-5 shrink-0 place-items-center rounded-[4px] border-[1.5px]", on ? "border-accent bg-accent text-surface-1" : "border-ink-3")}>
               {on && <Check className="size-3.5" strokeWidth={3.2} />}
             </span>
-            <span className="min-w-0 flex-1 truncate">{t(name)}</span>
+            <span className="line-clamp-2 min-w-0 flex-1">{t(name)}</span>
             <KeyCap>{key.toUpperCase()}</KeyCap>
           </button>
         );
