@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { translator } from "../i18n/core";
-import { compactUtc, frameLabel, framesFromScans, frameBudget, iemSiteId, mosaicOffsetFrames, MOSAIC_SITE, mayNameScans } from "./frames";
+import { compactUtc, frameLabel, framesFromScans, frameBudget, iemSiteId, loopTimes, mosaicOffsetFrames, MOSAIC_SITE, mayNameScans } from "./frames";
 import { RadarLayerManager, type RadarMap } from "./layer-manager";
 import { crossfadeFor, frameDelayMs, nextPlayableIndex, stepIndex } from "./playback";
 import { familiesAvailable, resolveTilts, siteProducts } from "./products";
@@ -39,6 +39,15 @@ describe("frames", () => {
     );
     expect(f[0]!.maxzoom).toBe(10);
     expect(framesFromScans(["2026-10-07T14:10Z"], MOSAIC_SITE, "N0Q", 5)[0]!.maxzoom).toBe(8);
+  });
+
+  it("spreads a longer history over the same scans as the one before", () => {
+    const at = (i: number) => new Date(Date.parse("2026-10-07T10:00Z") + i * 300_000).toISOString();
+    const loop = (n: number) => framesFromScans(Array.from({ length: n }, (_, i) => at(i)), MOSAIC_SITE, "N0Q", 12, 120 * 60_000);
+    const [before, after] = [loop(49), loop(50)];
+    expect(after).toHaveLength(12);
+    expect(after.at(-1)!.time).toBe(Date.parse(at(49)));
+    expect(after.filter((f) => !before.some((b) => b.id === f.id)).length).toBeLessThanOrEqual(2);
   });
 
   it("builds offset mosaic frames oldest → newest", () => {
@@ -84,6 +93,78 @@ describe("sites", () => {
   it("finds the nearest WSR-88D", () => {
     expect(nearestSites({ lat: 35.22, lon: -97.44 })[0]!.icao).toBe("KTLX");
     expect(getSite("klot")?.place).toMatch(/Chicago/);
+  });
+});
+
+describe("which scans a loop shows", () => {
+  /** NOAA's national scans: about every 2 minutes, never exactly (seconds between them, Dec 23, 2026). */
+  const GAPS = [120, 126, 118, 121, 107, 135, 119, 116, 116, 125, 125, 109, 131, 105, 126, 114, 129, 108, 123, 132, 108, 130, 122, 113, 106, 125, 135, 115];
+  const scans = (gaps: readonly number[], n: number) => {
+    let t = Date.parse("2026-12-23T00:00:12Z");
+    return Array.from({ length: n }, (_, i) => (i ? (t += gaps[i % gaps.length]! * 1000) : t));
+  };
+  const national = scans(GAPS, 200);
+  /** What the server lists when scan `k` is the newest: a little more than the loop needs. */
+  const loopAt = (k: number, count: number, minutes: number, times = national) =>
+    loopTimes(times.slice(0, k + 1).filter((t) => t >= times[k]! - (minutes + 15) * 60_000), count, minutes * 60_000);
+  const missing = (a: readonly number[], b: readonly number[]) => a.filter((t) => !b.includes(t));
+
+  it("always ends on the newest, oldest first, in as many frames as asked for", () => {
+    for (let k = 60; k < national.length; k++) {
+      const loop = loopAt(k, 12, 60);
+      expect(loop).toHaveLength(12);
+      expect(loop.at(-1)).toBe(national[k]);
+      expect(loop).toEqual([...loop].sort((a, b) => a - b));
+      expect(new Set(loop).size).toBe(12);
+    }
+  });
+
+  it("keeps its scans when a new one arrives", () => {
+    for (let k = 61; k < national.length; k++) {
+      // The new scan, and at most one it had left out for being so close to the newest.
+      expect(missing(loopAt(k, 12, 60), loopAt(k - 1, 12, 60)).length).toBeLessThanOrEqual(2);
+      // Whoever opened it 10 minutes ago has most of it.
+      expect(missing(loopAt(k, 12, 60), loopAt(k - 5, 12, 60)).length).toBeLessThanOrEqual(4);
+    }
+  });
+
+  it("shows everybody the same scans, however long their loop is", () => {
+    for (let k = 60; k < national.length; k++) {
+      const radar = loopAt(k, 12, 60);
+      // Daily's map, a small phone, and a Pro loop.
+      for (const [count, minutes] of [[10, 50], [8, 40], [15, 75], [20, 100]] as const) {
+        const other = loopAt(k, count, minutes);
+        expect(other.slice(-Math.min(12, other.length))).toEqual(radar.slice(-Math.min(12, other.length)));
+      }
+    }
+  });
+
+  it("keeps the steps between scans alike", () => {
+    for (let k = 60; k < national.length; k++) {
+      const loop = loopAt(k, 12, 60);
+      const steps = loop.slice(1).map((t, i) => (t - loop[i]!) / 60_000);
+      expect(Math.min(...steps)).toBeGreaterThan(2.9);
+      expect(Math.max(...steps)).toBeLessThan(9.1);
+    }
+  });
+
+  it("shows every scan when they fit", () => {
+    const slow = scans([420], 40);
+    expect(loopAt(30, 12, 72, slow)).toEqual(slow.filter((t) => t <= slow[30]! && t >= slow[30]! - 72 * 60_000));
+    expect(loopTimes([], 12, 3_600_000)).toEqual([]);
+    expect(loopTimes(national.slice(0, 1), 12, 3_600_000)).toEqual(national.slice(0, 1));
+    expect(loopTimes(national.slice(0, 40), 1, 3_600_000)).toEqual([national[39]]);
+  });
+
+  it("copes with a radar that was off, and with less history than asked for", () => {
+    const gap = national.filter((t) => t < national[80]! || t > national[95]!);
+    const loop = loopTimes(gap.slice(0, 100), 12, 60 * 60_000);
+    expect(new Set(loop).size).toBe(loop.length);
+    expect(loop.at(-1)).toBe(gap[99]);
+    // NOAA lists 2 hours; a 4-hour loop spreads its frames over those.
+    const two = loopTimes(national.slice(100, 160), 12, 240 * 60_000);
+    expect(two.length).toBeGreaterThanOrEqual(11);
+    expect(two[0]! - national[100]!).toBeLessThan(12 * 60_000);
   });
 });
 

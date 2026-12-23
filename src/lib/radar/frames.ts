@@ -69,6 +69,39 @@ export function ridgeTileUrl(site: string, product: string, time: Date): string 
   return `${IEM_TILE_ROOT}/ridge::${site}-${product}-${compactUtc(time)}/{z}/{x}/{y}.png`;
 }
 
+/** Frames stand a whole number of these apart: NOAA has a new national scan about every 2 minutes. */
+const LOOP_STEP_MS = 2 * 60_000;
+
+/**
+ * Which scans a loop of `count` frames over `spanMs` shows, oldest first, from
+ * `times` (oldest first): all of them when they fit, always ending on the newest.
+ *
+ * Otherwise the newest and, going back, the scan nearest each mark of a clock
+ * that is the same for everybody (every 6 minutes for the usual loops). A new
+ * scan then adds a picture or two and the others stay. Counted back from the
+ * newest instead, every frame would move on to the scan next to it each time,
+ * one this device hasn't loaded yet and NOAA hasn't drawn for anybody.
+ *
+ * The scan nearest a mark never changes: marks stand between two scans, and
+ * later ones are further away.
+ */
+export function loopTimes(times: readonly number[], count: number, spanMs: number): number[] {
+  const newest = times.at(-1);
+  if (newest === undefined) return [];
+  const inSpan = times.filter((t) => t >= newest - spanMs);
+  if (inSpan.length <= count) return inSpan;
+  // NOAA lists 2 hours; a longer loop makes do with those.
+  const span = Math.min(spanMs, newest - times[0]!);
+  const step = Math.max(1, Math.round(span / Math.max(1, count - 1) / LOOP_STEP_MS)) * LOOP_STEP_MS;
+  const picked = [newest];
+  for (let mark = Math.floor(newest / step) * step; picked.length < count && mark >= times[0]!; mark -= step) {
+    const t = times.reduce((best, x) => (Math.abs(x - mark) < Math.abs(best - mark) ? x : best));
+    // Hardly older than the newest: leave it out, or the loop's last step would be much shorter than the others.
+    if (newest - t >= step / 2 && t < picked.at(-1)!) picked.push(t);
+  }
+  return picked.reverse();
+}
+
 export function framesFromScans(
   scans: readonly string[],
   site: string,
@@ -91,13 +124,9 @@ export function framesFromScans(
   }
   frames.sort((a, b) => a.time - b.time);
   if (!spanMs || frames.length <= count) return frames.slice(-count);
-  // A longer history in the same number of frames: evenly spaced scans over
-  // the span, always ending on the newest.
-  const newest = frames[frames.length - 1]!.time;
-  const inSpan = frames.filter((f) => f.time >= newest - spanMs);
-  if (inSpan.length <= count) return inSpan;
-  const step = (inSpan.length - 1) / (count - 1);
-  return Array.from({ length: count }, (_, i) => inSpan[Math.round(i * step)]!);
+  // A longer history in the same number of frames.
+  const shown = new Set(loopTimes(frames.map((f) => f.time), count, spanMs));
+  return frames.filter((f) => shown.has(f.time));
 }
 
 /**
