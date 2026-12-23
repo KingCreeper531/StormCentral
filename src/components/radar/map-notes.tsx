@@ -90,7 +90,7 @@ export const MapNotes = memo(function MapNotes({ data: d, legends, onPickDate, c
       className={cn("on-frame map-cards pointer-events-none flex min-w-0 flex-col items-start gap-2 empty:hidden [&>*]:pointer-events-auto [&>*]:max-w-full [&>.overlay]:rounded-[9px]", className)}
     >
       {legends && <LayerLegends data={d} />}
-      {legends && <FloodKey data={d} />}
+      <FloodKey data={d} variant={legends ? "card" : "line"} />
       <GroundNote data={d} />
       <ScanNote data={d} />
       <LoopNotes data={d} />

@@ -22,10 +22,48 @@ export const MAP_DETAIL: Record<string, string> = {
   "Mobile home parks": "Parques de casas móviles",
 
   // streets: scan-note.tsx
+  "Scan {n} min ago.": "Escaneo de hace {n} min.",
+  "Scan about {n} min ago.": "Escaneo de hace unos {n} min.",
+  "Scan {h} h {m} min ago.": "Escaneo de hace {h} h {m} min.",
+  "Scan less than a minute ago.": "Escaneo de hace menos de un minuto.",
+  "Scan from {time}.": "Escaneo de {time}.",
+  "Our forecast for {time}, not a scan.": "Nuestro pronóstico para {time}, no un escaneo.",
+  "Model forecast for {time}, not a scan.": "Pronóstico del modelo para {time}, no un escaneo.",
+  "Radar isn't exact to a street: a spot is about {distance} wide.": "El radar no distingue calles: un punto mide cerca de {distance}.",
+  "It isn't exact to a street: a spot is about {distance} wide.": "No distingue calles: un punto mide cerca de {distance}.",
+  "Radar isn't exact to a street: a spot can be {distance} wide or more.": "El radar no distingue calles: un punto puede medir {distance} o más.",
 
   // ground: ground-note.tsx
+  "Ground pictures from {from} to {to}, not of today": "Fotos del terreno de {from} a {to}, no de hoy",
 
   // warnings and signs: in-this-warning.tsx, place-detail.tsx
+  "In this warning": "En este aviso",
+  "About {n} people live here ({year} Census)": "Aquí viven unas {n} personas (censo de {year})",
+  "Fewer than 100 people live here ({year} Census)": "Aquí viven menos de 100 personas (censo de {year})",
+  "{n} mapped": "{n} en el mapa",
+  "none mapped": "nada en el mapa",
+  "Places from public lists of {year}: some may have closed or be missing.": "Lugares de listas públicas de {year}: algunos pueden haber cerrado o faltar.",
+  "Places from public lists of {from} to {to}: some may have closed or be missing.": "Lugares de listas públicas de {from} a {to}: algunos pueden haber cerrado o faltar.",
+  "Many mobile homes are not in a park.": "Muchas casas móviles no están en un parque.",
+  "{distance} {side} of your place": "a {distance} {side} de tu lugar",
+  "Close place": "Cerrar lugar",
+  "From a public list of {year}. It may have closed or moved since.": "De una lista pública de {year}. Puede haber cerrado o cambiado de lugar desde entonces.",
 
   // flood: flood-key.tsx
+  "High flood risk on FEMA's map, not today's flood": "Riesgo alto de inundación en el mapa de FEMA, no la inundación de hoy",
+  "High risk on FEMA's map, not today's flood": "Alto riesgo en el mapa de FEMA, no la inundación de hoy",
+  "Flash floods happen outside these zones too": "Las inundaciones repentinas también ocurren fuera de estas zonas",
+  "Reduced risk behind a levee": "Riesgo reducido detrás de un dique",
+  "Behind a levee": "Detrás de un dique",
+  "FEMA has not worked out the risk here": "FEMA no ha determinado el riesgo aquí",
+  "Risk not worked out": "Riesgo sin determinar",
+  "FEMA has no digital map here": "FEMA no tiene mapa digital aquí",
+  "No digital map": "Sin mapa digital",
+  "No high-risk zone on FEMA's map in this view": "Ninguna zona de alto riesgo del mapa de FEMA en esta vista",
+  "Zoom in to see FEMA's flood zones": "Acerca el mapa para ver las zonas inundables de FEMA",
+  "Flood zones aren't shown in the distance": "Las zonas inundables no se muestran a lo lejos",
+  "Loading flood zones": "Cargando zonas inundables",
+  "Flood zones didn't load. Trying again.": "Las zonas inundables no se cargaron. Se reintentará.",
+  "Some flood zones didn't load. Trying again.": "Algunas zonas inundables no se cargaron. Se reintentará.",
+  "Flood zones": "Zonas inundables",
 };
