@@ -159,6 +159,13 @@ export function basemapUrl(id: Exclude<BasemapId, "auto">, maptilerKey?: string)
 export const DARK_LAND = "#030406";
 export const DARK_WATER = "#070b12";
 
+/** MapLibre looks for its worker beside its own file, which the bundler moves: this is the copy we serve (scripts/). */
+export const mapWorkerUrl = (version: string) => `/vendor/maplibre-gl-worker.mjs?v=${version}`;
+
+/** What a basemap paints under everything else: a map that's still coming has that colour already. */
+export const GROUNDS: Record<Exclude<BasemapId, "auto">, string> = { light: "#fafaf8", dark: DARK_LAND, streets: "#fbf8f3" };
+export const groundOf = (id: Exclude<BasemapId, "auto">, style: MapStyle) => style.land ?? GROUNDS[id];
+
 // ── Terrain ─────────────────────────────────────────────────────────────────
 
 /**

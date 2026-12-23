@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { GeistSans } from "geist/font/sans";
 import localFont from "next/font/local";
+import { OPENING_BOOT_SCRIPT } from "@/lib/opening-boot";
 import { IS_STATIC_BUNDLE, PUBLIC_APP_URL } from "@/lib/platform";
 import { FRAME_COLOR, THEME_BOOT_SCRIPT } from "@/lib/theme";
 import { Providers } from "./providers";
@@ -57,6 +58,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         {/* Applies the saved light/dark choice before first paint (no flash). */}
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
+        {/* The first paint shows the mode and the place that open, and the radar's data is asked for at once. */}
+        <script dangerouslySetInnerHTML={{ __html: OPENING_BOOT_SCRIPT }} />
       </head>
       <body className="font-sans">
         <Providers>{children}</Providers>

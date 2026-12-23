@@ -1,0 +1,118 @@
+import { getVersion } from "maplibre-gl";
+import { describe, expect, it, vi } from "vitest";
+import { alertsFeed } from "./feeds/alerts";
+import { setUpstreamTransport } from "./feeds/upstream";
+import { basemapUrl, DEFAULT_MAP_STYLE, GROUNDS, groundOf, mapWorkerUrl, resolveBasemap } from "./map/style";
+import { openingBootScript } from "./opening-boot";
+import { frameBudget, listMinutes } from "./radar/frames";
+import { noaaLayerFor, noaaTilesUsable, noaaTimesPath } from "./radar/noaa";
+import { openingMode } from "@/modes/ahead";
+import { BROWSER_FEED } from "./api/http";
+
+const TULSA = { lat: 36.154, lon: -95.9928, name: "Tulsa, OK", source: "search" };
+
+/** Runs the script as the page's head would; `state` is what the app saved. */
+function boot(o: { search?: string; path?: string; state?: Record<string, unknown> | null; map?: Record<string, unknown>; theme?: string; deviceMemory?: number; ask?: boolean } = {}) {
+  const saved: Record<string, string> = {};
+  if (o.state) saved["stormcentral:v1"] = JSON.stringify({ state: o.state, version: 1 });
+  if (o.map) saved["stormcentral:map-style:v1"] = JSON.stringify({ state: { style: o.map } });
+  const vars: Record<string, string> = {};
+  const root = { dataset: { theme: o.theme ?? "dark" } as Record<string, string>, style: { setProperty: (k: string, v: string) => (vars[k] = v) } };
+  const links: { href?: string }[] = [];
+  const document = { documentElement: root, head: { appendChild: (l: object) => links.push(l) }, createElement: () => ({}) };
+  const window: { __early?: Record<string, unknown> } = {};
+  const asked: { url: string; init?: RequestInit }[] = [];
+  const fetch = (url: string, init?: RequestInit) => (asked.push({ url, init }), Promise.resolve(new Response("{}")));
+  new Function("localStorage", "window", "document", "location", "navigator", "fetch", openingBootScript({ ask: o.ask ?? true }))(
+    { getItem: (k: string) => saved[k] ?? null },
+    window,
+    document,
+    { pathname: o.path ?? "/", search: o.search ?? "" },
+    { deviceMemory: o.deviceMemory },
+    fetch,
+  );
+  return { opening: root.dataset.opening, ground: vars["--map-ground"], place: vars["--opening-place"] && JSON.parse(vars["--opening-place"]), asked: asked.map((a) => a.url), init: (url: string) => asked.find((a) => a.url === url)?.init, early: Object.keys(window.__early ?? {}) };
+}
+
+describe("the head's opening script", () => {
+  it("knows the mode the app is about to open, as modes/ahead does", () => {
+    const states = [null, { mode: "severe" }, { mode: "professional" }, { mode: "professional", professional: true }, { mode: "nonsense" }, { mode: "drone" }];
+    for (const state of states)
+      for (const search of ["", "?mode=severe", "?mode=air", "?mode=professional", "?mode=toString"])
+        expect(boot({ state, search }).opening).toBe(openingMode(search, state && JSON.stringify({ state })));
+    // Other pages have nothing to open.
+    expect(boot({ path: "/settings", state: { mode: "severe" } })).toMatchObject({ opening: undefined, asked: [] });
+  });
+
+  it("names the place that's in the address, else the saved one", () => {
+    expect(boot().place).toBe("Norman, OK");
+    expect(boot({ state: { location: TULSA } }).place).toBe("Tulsa, OK");
+    expect(boot({ state: { location: TULSA }, search: "?lat=30.4383&lon=-84.2807&name=Tallahassee%2C+FL" }).place).toBe("Tallahassee, FL");
+    expect(boot({ state: { location: TULSA }, search: "?lat=30.4383&lon=-84.2807" }).place).toBe("30.44, -84.28");
+    // The same place under another name, as hooks/use-url-sync has it: the saved one stays.
+    expect(boot({ state: { location: TULSA }, search: "?lat=36.1540&lon=-95.9928&name=x" }).place).toBe("Tulsa, OK");
+    expect(boot({ state: { location: TULSA }, search: "?lat=99&lon=0&name=x" }).place).toBe("Tulsa, OK");
+    // Its words come with the language.
+    expect(boot({ state: { location: { ...TULSA, name: "My location" } } }).place).toBe(" ");
+  });
+
+  it("gives the map's area the colour the map will have", () => {
+    const radar = { search: "?mode=severe" };
+    expect(boot({ ...radar, theme: "light" }).ground).toBe(GROUNDS.light);
+    expect(boot({ ...radar, map: { basemap: "auto" } }).ground).toBe(GROUNDS.dark);
+    expect(boot({ ...radar, map: { basemap: "streets" } }).ground).toBe(GROUNDS.streets);
+    expect(boot({ ...radar, map: { basemap: "light", land: "#112233" } }).ground).toBe(groundOf("light", { ...DEFAULT_MAP_STYLE, land: "#112233" }));
+    expect(boot({ search: "?mode=air" }).ground).toBeUndefined();
+  });
+
+  it("asks for what the radar needs at the very addresses the app asks for", async () => {
+    const early = boot({ search: "?mode=severe", state: { location: TULSA } });
+    // The map's worker is only loaded ahead: the browser keeps it.
+    const worker = mapWorkerUrl(getVersion());
+    expect([...early.early, worker].sort()).toEqual([...early.asked].sort());
+
+    // The warnings of the country and of the place: what the feeds ask the NWS for.
+    const upstream: { url: string; accept?: string }[] = [];
+    setUpstreamTransport(async (url, req) => (upstream.push({ url, accept: req.headers.Accept }), { features: [] }));
+    await alertsFeed.load(new URLSearchParams("scope=national"));
+    // As hooks/queries rounds a place.
+    await alertsFeed.load(new URLSearchParams({ lat: "36.15", lon: "-95.99" }));
+    // The check for NOAA's pictures.
+    const checks: string[] = [];
+    vi.stubGlobal("fetch", async (url: string) => (checks.push(url), new Response("", { headers: { "content-type": "image/png" } })));
+    await noaaTilesUsable();
+    vi.unstubAllGlobals();
+
+    expect(new Set(early.asked)).toEqual(
+      new Set([worker, ...upstream.map((u) => u.url), ...checks, "/api/hazards?sources=nws", noaaTimesPath(noaaLayerFor(null, "N0Q")!, listMinutes(12, 0)), basemapUrl(resolveBasemap("auto", "dark"))]),
+    );
+    expect(BROWSER_FEED.test("/api/hazards?sources=nws")).toBe(true);
+    for (const u of upstream) expect((early.init(u.url)?.headers as Record<string, string>).Accept).toBe(u.accept);
+  });
+
+  it("goes by the settings: the loop's length, the basemap, what's switched off", () => {
+    const list = (o: Parameters<typeof boot>[0]) => boot({ search: "?mode=severe", ...o }).asked.find((u) => u.startsWith("/api/radar/noaa"));
+    const mosaic = noaaLayerFor(null, "N0Q")!;
+    for (const deviceMemory of [undefined, 2, 4, 8])
+      for (const frames of [6, 12, 24]) expect(list({ deviceMemory, state: { radar: { frames } } })).toBe(noaaTimesPath(mosaic, listMinutes(Math.min(frames, frameBudget(deviceMemory)), 0)));
+    expect(list({ state: { radar: { frames: 12, history: "2h" } } })).toBe(noaaTimesPath(mosaic, listMinutes(12, 120)));
+    expect(list({ state: { radar: { frames: 12, history: "4h" } } })).toBe(noaaTimesPath(mosaic, listMinutes(12, 240)));
+    // One radar's own scans have another list.
+    expect(list({ state: { radar: { source: "site" } } })).toBeUndefined();
+
+    const style = (o: Parameters<typeof boot>[0]) => boot({ search: "?mode=severe", ...o }).asked.find((u) => u.endsWith("style.json"));
+    expect(style({ theme: "light" })).toBe(basemapUrl("light"));
+    expect(style({ theme: "light", map: { basemap: "dark" } })).toBe(basemapUrl("dark"));
+    expect(style({ map: { basemap: "streets" } })).toBe(basemapUrl("streets"));
+
+    expect(boot({ search: "?mode=severe", state: { radar: { showWarnings: false } } }).asked.join()).not.toMatch(/hazards|&event=/);
+    expect(boot({ search: "?mode=severe", state: { radar: { alertKinds: [] } } }).asked.join()).not.toMatch(/hazards/);
+  });
+
+  it("asks for nothing where it isn't live radar, or the app has no server", () => {
+    expect(boot().asked).toEqual([]);
+    expect(boot({ search: "?mode=air" }).asked).toEqual([]);
+    expect(boot({ search: "?mode=severe&at=2011-04-27T22:10Z" }).asked).toEqual([]);
+    expect(boot({ search: "?mode=severe", ask: false })).toMatchObject({ opening: "severe", asked: [] });
+  });
+});

@@ -35,6 +35,7 @@ import { MAX_GAUGE_RADIUS_KM, useAppStore } from "@/store/app-store";
 import { pollAgain, pollFor, type Feed, type ModeId } from "@/modes/registry";
 import type { IntlTimesResponse, NoaaTimesResponse } from "@/lib/feeds/radar";
 import type { IntlRadarId } from "@/lib/radar/intl";
+import { noaaTimesPath } from "@/lib/radar/noaa";
 import { hasNormals } from "@/lib/climate";
 import type { ClimateResponse } from "@/lib/feeds/climate";
 import { worstCategory, type FloodGaugesResponse } from "@/lib/feeds/flood-gauges";
@@ -270,7 +271,7 @@ export function useNoaaTimes(layer: { workspace: string; layer: string } | null,
   const hydrated = useAppStore((s) => s.hydrated);
   return useQuery({
     queryKey: ["noaa-times", layer?.workspace ?? "-", layer?.layer ?? "-", minutes] as const,
-    queryFn: ({ signal }) => getJson<NoaaTimesResponse>(`/api/radar/noaa?workspace=${layer!.workspace}&layer=${layer!.layer}&minutes=${minutes}`, { signal }),
+    queryFn: ({ signal }) => getJson<NoaaTimesResponse>(noaaTimesPath(layer!, minutes), { signal }),
     enabled: hydrated && enabled && !!layer,
     // MRMS updates every 2 minutes.
     refetchInterval: refetchInterval ?? 60_000,

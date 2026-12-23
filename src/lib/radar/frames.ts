@@ -190,6 +190,9 @@ export function frameBudget(deviceMemoryGb: number | undefined): number {
   return 20;
 }
 
+/** How many minutes of scans to ask for: a loop reaches back 6 minutes a frame (loopTimes), some to spare for scans that are further apart. */
+export const listMinutes = (count: number, historyMinutes: number) => Math.min(240, historyMinutes > 0 ? historyMinutes + 10 : count * 6 + 15);
+
 /** The most frames this device's loop holds. */
 export const deviceFrameBudget = (): number => frameBudget(typeof navigator !== "undefined" ? (navigator as Navigator & { deviceMemory?: number }).deviceMemory : undefined);
 

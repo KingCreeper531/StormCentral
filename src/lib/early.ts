@@ -1,0 +1,33 @@
+/**
+ * Answers asked for while the page was still loading (lib/opening-boot), handed over once each: whoever asks for the
+ * same address first gets the one that's already on its way.
+ */
+
+declare global {
+  interface Window {
+    /** By address: the answer, and when it was asked for (performance.now()). */
+    __early?: Record<string, { answer: Promise<Response>; at: number }>;
+  }
+}
+
+/** Older than this it's asked for anew: a radar or a warnings list is only worth it fresh. */
+const FRESH_MS = 20_000;
+
+/** The early answer for an address, or null. One that failed is null too: then it's simply asked for. */
+export async function takeEarly(url: string, signal?: AbortSignal | null): Promise<Response | null> {
+  const early = typeof window === "undefined" ? undefined : window.__early?.[url];
+  if (!early) return null;
+  delete window.__early![url];
+  if (performance.now() - early.at > FRESH_MS) return null;
+  const answer = early.answer.then(
+    (r) => (r.ok ? r : null),
+    () => null,
+  );
+  if (!signal) return answer;
+  signal.throwIfAborted();
+  return new Promise((ok, no) => {
+    const stop = () => no(signal.reason);
+    signal.addEventListener("abort", stop, { once: true });
+    void answer.then(ok).finally(() => signal.removeEventListener("abort", stop));
+  });
+}

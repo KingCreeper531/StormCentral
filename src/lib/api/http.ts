@@ -1,3 +1,5 @@
+import { takeEarly } from "../early";
+
 export class HttpError extends Error {
   constructor(
     message: string,
@@ -81,7 +83,7 @@ export const BROWSER_FEED = /^\/api\/(alerts|hazards|forecaster-notes|storm-hist
 
 /** `begun` is called once the answer begins to arrive. */
 async function fetchJson<T>(url: string, init: RequestInit, signal: AbortSignal, begun?: () => void): Promise<T> {
-  const res = await fetch(url, { ...init, signal });
+  const res = (await takeEarly(url, signal)) ?? (await fetch(url, { ...init, signal }));
   begun?.();
   if (!res.ok) {
     let detail = "";

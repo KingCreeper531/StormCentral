@@ -1,4 +1,5 @@
 import { HttpError, retryOnce, withTimeout } from "../api/http";
+import { takeEarly } from "../early";
 
 /**
  * Upstream access for the weather feeds. The default transport is `fetch`
@@ -17,11 +18,14 @@ export interface UpstreamRequest {
 export type UpstreamTransport = (url: string, req: UpstreamRequest) => Promise<unknown>;
 
 const fetchTransport: UpstreamTransport = async (url, { headers, timeoutMs }) => {
-  const res = await fetch(url, {
-    cache: "no-store", // feeds manage caching themselves (see cache.ts)
-    headers,
-    signal: withTimeout(undefined, timeoutMs),
-  });
+  const signal = withTimeout(undefined, timeoutMs);
+  const res =
+    (await takeEarly(url, signal)) ??
+    (await fetch(url, {
+      cache: "no-store", // feeds manage caching themselves (see cache.ts)
+      headers,
+      signal,
+    }));
   if (!res.ok) throw new HttpError(`Upstream ${res.status} for ${new URL(url).host}`, res.status, url);
   return res.json();
 };
