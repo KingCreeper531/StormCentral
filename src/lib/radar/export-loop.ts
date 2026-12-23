@@ -1,19 +1,21 @@
 /**
  * Radar loop export: step the live map through every frame of the loop, grab
- * each painted frame with a caption bar, and encode an animated GIF (gifenc)
- * or a video (MediaRecorder). Framework-agnostic: the caller passes a getter
- * for the loop's current state, an AbortSignal and a progress callback.
+ * each painted frame with a caption bar, and encode an animated GIF (gif.ts,
+ * in a worker) or a video (MediaRecorder). Framework-agnostic: the caller
+ * passes a getter for the loop's current state, an AbortSignal and a progress
+ * callback.
  *
  * The map is created without `preserveDrawingBuffer`, so its WebGL canvas can
  * only be read inside MapLibre's `render` event, in the same task that painted
- * it. Everything else here (size math, delays, palette, file names) is pure
- * and unit-tested.
+ * it. Everything else here (size math, delays, file names) is pure and
+ * unit-tested.
  */
 import type { Map as MlMap } from "maplibre-gl";
 import type { RadarLoop } from "@/hooks/use-radar-loop";
 import { translator, type Translator } from "@/lib/i18n/core";
 import { isNativeApp } from "@/lib/platform";
 import { frameLabel, type RadarFrame } from "./frames";
+import { makeGif } from "./gif-client";
 import { zoneFor } from "@/lib/clock";
 
 // ── Public types ────────────────────────────────────────────────────────────
@@ -223,72 +225,11 @@ export function truncateToWidth(text: string, maxWidth: number, measure: (s: str
   return lo > 0 ? `${text.slice(0, lo).trimEnd()}…` : "";
 }
 
-/** Up to `count` evenly spaced indices into `length` items, always including the first and last. */
-export function sampleIndices(length: number, count: number): number[] {
-  if (length <= 0 || count <= 0) return [];
-  if (count === 1) return [length - 1];
-  const out = new Set<number>();
-  for (let k = 0; k < count; k++) out.add(Math.round((k * (length - 1)) / (count - 1)));
-  return [...out];
-}
-
 /** "820 KB", "3.4 MB". */
 export function formatBytes(n: number): string {
   if (n < 1000) return `${Math.max(0, Math.round(n))} B`;
   if (n < 1_000_000) return `${Math.round(n / 1000)} KB`;
   return `${(n / 1_000_000).toFixed(n < 10_000_000 ? 1 : 0)} MB`;
-}
-
-export type Rgb = number[];
-export type Quantizer = (rgba: Uint8ClampedArray, maxColors: number) => Rgb[];
-
-/** Pixels whose channels spread at least this far apart (max − min) count as "data" colour: radar, warnings. */
-export const CHROMA_SPLIT = 48;
-/** Palette entries reserved for data colours; the dark basemap and caption share the rest. */
-export const DATA_COLORS = 168;
-
-/**
- * One global 256-colour GIF palette from a few sample frames. A single
- * quantisation would spend most entries on the dark basemap, which covers far
- * more pixels than the echoes, and band the radar scale. So saturated pixels
- * are quantised separately into their own share of the palette, the neutral
- * remainder fills what's left, and pure black and white are always present
- * for the caption text.
- */
-export function buildPalette(samples: readonly Uint8ClampedArray[], quantize: Quantizer, maxPixels = 400_000): Rgb[] {
-  let total = 0;
-  for (const s of samples) total += Math.floor(s.length / 4);
-  const stride = Math.max(1, Math.ceil(total / maxPixels));
-  const cap = (Math.ceil(total / stride) + samples.length) * 4;
-  const vivid = new Uint8ClampedArray(cap);
-  const neutral = new Uint8ClampedArray(cap);
-  let nv = 0;
-  let nn = 0;
-  for (const s of samples) {
-    for (let p = 0; p + 3 < s.length; p += 4 * stride) {
-      const r = s[p]!;
-      const g = s[p + 1]!;
-      const b = s[p + 2]!;
-      const isVivid = Math.max(r, g, b) - Math.min(r, g, b) >= CHROMA_SPLIT;
-      const dst = isVivid ? vivid : neutral;
-      const o = isVivid ? nv : nn;
-      dst[o] = r;
-      dst[o + 1] = g;
-      dst[o + 2] = b;
-      dst[o + 3] = 255;
-      if (isVivid) nv += 4;
-      else nn += 4;
-    }
-  }
-  const fixed: Rgb[] = [
-    [0, 0, 0],
-    [255, 255, 255],
-  ];
-  const budget = 256 - fixed.length;
-  const vividColors = nv ? quantize(vivid.subarray(0, nv), nn ? DATA_COLORS : budget).slice(0, budget) : [];
-  const room = budget - vividColors.length;
-  const neutralColors = nn && room > 0 ? quantize(neutral.subarray(0, nn), room).slice(0, room) : [];
-  return [...fixed, ...neutralColors, ...vividColors];
 }
 
 // ── Environment checks ──────────────────────────────────────────────────────
@@ -425,8 +366,6 @@ function restoreLoop(getLoop: () => ExportLoopState, frameId: string | undefined
   if (playing) loop.play();
 }
 
-const nextTask = () => new Promise<void>((r) => setTimeout(r, 0));
-
 // ── Caption ─────────────────────────────────────────────────────────────────
 
 const INK = "#ececed";
@@ -519,23 +458,12 @@ function drawCaption(ctx: CanvasRenderingContext2D, w: number, h: number, c: Cap
 
 // ── Encoders ────────────────────────────────────────────────────────────────
 
-async function encodeGif(images: readonly ImageData[], delays: readonly number[], signal: AbortSignal | undefined, emit: (p: ExportProgress) => void): Promise<Blob> {
-  const { GIFEncoder, quantize, applyPalette } = await import("gifenc");
-  const samples = sampleIndices(images.length, 4).map((i) => images[i]!.data);
-  const palette = buildPalette(samples, (rgba, n) => quantize(rgba, n, { format: "rgb565" }));
-  const gif = GIFEncoder();
-  for (let k = 0; k < images.length; k++) {
-    signal?.throwIfAborted();
-    emit({ phase: "encoding", done: k, total: images.length });
-    const img = images[k]!;
-    const index = applyPalette(img.data, palette, "rgb565");
-    // The palette goes in once, as the global table; later frames reuse it.
-    gif.writeFrame(index, img.width, img.height, { palette: k === 0 ? palette : undefined, delay: delays[k] ?? EXPORT_FRAME_MS, repeat: 0 });
-    await nextTask();
-  }
-  gif.finish();
-  emit({ phase: "encoding", done: images.length, total: images.length });
-  return new Blob([gif.bytes()], { type: "image/gif" });
+async function encodeGif(images: readonly ImageData[], delays: number[], signal: AbortSignal | undefined, emit: (p: ExportProgress) => void): Promise<Blob> {
+  const { width, height } = images[0]!;
+  const tell = (done: number) => emit({ phase: "encoding", done, total: images.length });
+  tell(0);
+  const file = await makeGif({ pictures: images.map((i) => i.data), width, height, delays }, tell, signal);
+  return new Blob([file], { type: "image/gif" });
 }
 
 /**
