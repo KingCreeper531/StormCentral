@@ -4,7 +4,6 @@ import type { Map as MlMap } from "maplibre-gl";
 import { X } from "lucide-react";
 import { useState } from "react";
 import { usePart } from "@/hooks/use-part";
-import type { WeatherAlert } from "@/lib/api/types";
 import { useT } from "@/lib/i18n/use-t";
 import { FAMILIES } from "@/lib/radar/products";
 import { cn } from "@/lib/utils";
@@ -59,10 +58,10 @@ export function LoopExport({ data: d, map, open, onClose, noteClass }: { data: R
 }
 
 /** The on-air graphics and controls. */
-export function OnAir({ data: d, map, activeAlert, onExit, extra, layers }: { data: RadarData; map: MlMap | null; activeAlert: WeatherAlert | undefined; onExit: () => void; extra: React.ReactNode; layers: React.ReactNode }) {
+export function OnAir({ data: d, map, openingZoom, onExit, extra, layers }: { data: RadarData; map: MlMap | null; openingZoom: number; onExit: () => void; extra: React.ReactNode; layers: React.ReactNode }) {
   const { loop } = useLoop();
   const title = useLoopTitle(d);
   const { Part, failed, retry } = usePart(broadcastStage, true);
   if (failed) return <LoadFailed onRetry={retry} onClose={onExit} className="bottom-6" />;
-  return Part ? <Part map={map} loop={loop} speed={d.radar.speed} activeAlert={activeAlert} title={title} placeName={d.placeName} timeZone={d.timeZone} onExit={onExit} extra={extra} layers={layers} /> : null;
+  return Part ? <Part data={d} map={map} loop={loop} title={title} openingZoom={openingZoom} onExit={onExit} extra={extra} layers={layers} /> : null;
 }

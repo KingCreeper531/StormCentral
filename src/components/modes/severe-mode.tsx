@@ -14,6 +14,7 @@ import type { LatLon, PolygonalGeometry } from "@/lib/geo";
 import { mainTracks } from "@/lib/opening-tracks";
 import type { ArchiveEvent } from "@/lib/radar/archive";
 import { cn } from "@/lib/utils";
+import { useAirStore } from "@/store/air-store";
 import type { RadarSettings } from "@/store/app-store";
 import { DrawCanvas, DrawToolbar } from "../draw/draw-tools";
 import { useLiveDrawingPublisher, usePresenter } from "../draw/live-drawing";
@@ -132,6 +133,8 @@ export function SevereMode({ studio }: { studio?: { onExit: () => void } } = {})
     (kind: SelectionKind, id: string) => {
       setSelection({ kind, id });
       setTabsInFront(false);
+      // On air the picked warning leads the picture.
+      if (broadcasting && kind === "alert") useAirStore.getState().setPick({ id });
       if (floating || broadcasting) return;
       if (desktop) forDetail();
       else setDetent((d) => (d === "full" ? "full" : "half"));
@@ -141,8 +144,9 @@ export function SevereMode({ studio }: { studio?: { onExit: () => void } } = {})
   const clearSelection = useCallback(() => {
     setSelection(null);
     setTabsInFront(false);
+    if (broadcasting) useAirStore.getState().setPick("auto");
     afterDetail();
-  }, [afterDetail]);
+  }, [broadcasting, afterDetail]);
 
   // ── The map's covered edges ───────────────────────────────────────────────
   const hidden = desktop && !panelOpen;
@@ -426,7 +430,7 @@ export function SevereMode({ studio }: { studio?: { onExit: () => void } } = {})
           <OnAir
             data={data}
             map={map}
-            activeAlert={active?.kind === "alert" ? active.alert : undefined}
+            openingZoom={product.isSite ? 7.5 : 6}
             onExit={studio.onExit}
             extra={
               <IconButton size="sm" label={t("Draw on the map")} aria-pressed={tools.drawing} onClick={tools.toggleDrawing}>

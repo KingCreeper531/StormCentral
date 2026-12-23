@@ -124,7 +124,7 @@ export function BroadcastControls({ tour, onSettings, onExit, extra }: { tour?: 
       role="toolbar"
       aria-label={t("Broadcast controls")}
       className={cn(
-        "overlay absolute top-3 left-1/2 z-40 flex w-max max-w-[calc(100vw-1.5rem)] -translate-x-1/2 flex-wrap items-center justify-center gap-1 px-1.5 py-1 transition-opacity duration-300 focus-within:opacity-100",
+        "overlay absolute top-3 left-1/2 z-40 flex w-max max-w-[calc(100%-1.5rem)] -translate-x-1/2 flex-wrap items-center justify-center gap-1 px-1.5 py-1 transition-opacity duration-300 focus-within:opacity-100",
         shown ? "opacity-100" : "pointer-events-none opacity-0",
       )}
     >

@@ -74,7 +74,7 @@ describe("what the picture says", () => {
     expect(m.radar).toMatchObject({ label: "Radar 5:35 PM", age: "5 min ago" });
     expect(m.clock).toEqual({ time: "5:40 PM", zone: "CDT", date: "Fri, May 17" });
     expect(airModel(input({ sign: "replay" })).clock!.date).toBe("Fri, May 17, 2019");
-    expect([m.live, m.sign]).toEqual(["LIVE", null]);
+    expect([m.live, m.sign]).toEqual([{ word: "LIVE", on: true }, null]);
   });
 
   it("in Spanish, with nothing left in English", () => {
@@ -117,7 +117,24 @@ describe("what the picture says", () => {
     // Everything off: the radar's time stays.
     const bare = airModel(quiet({ parts: only() }));
     expect([bare.station, bare.place, bare.counts, bare.ticker, bare.clock, bare.lead]).toEqual([null, null, null, null, null, null]);
-    expect(bare.radar.label).toBe("Radar 5:35 PM");
+    expect(bare.radar!.label).toBe("Radar 5:35 PM");
+  });
+
+  it("knows a forecast, a scene, a radar that's down and the Pro view, which has no radar of its own", () => {
+    const radar = input().radar!;
+    const ahead = airModel(input({ radar: { ...radar, frame: { time: Date.parse("2019-05-17T23:30:00Z"), kind: "forecast" } } }));
+    expect([ahead.live, ahead.radar!.label, ahead.radar!.age]).toEqual([{ word: "LIVE", on: false }, "Forecast 6:30 PM", "In 50 min"]);
+    expect(airModel(input({ radar: { ...radar, frame: null } })).radar!.label).toBe("Loading radar");
+    expect(airModel(input({ radar: { ...radar, frame: null, failed: true } })).radar!.label).toBe("Radar unavailable");
+    expect(airModel(input({ radar: null })).radar).toBeNull();
+    expect(words(airModel(quiet({ scene: true, place: "Wide view", nearby: { warnings: 0, other: null, all: false, covered: true } })).place!.status)).toBe("No storm warnings in view");
+  });
+
+  it("credits the map, the radar and every layer on it, each once", () => {
+    const credit = (credits: string[]) => airModel(input({ credits })).credit;
+    expect(airModel(input()).credit).toBe("Map © OpenStreetMap, CARTO, radar NOAA");
+    expect(credit(["© CARTO, © OpenStreetMap contributors", "NEXRAD via Iowa Environmental Mesonet", "Radar: NOAA/NWS (MRMS, NEXRAD)"])).toBe("Map © OpenStreetMap, CARTO, radar NOAA");
+    expect(credit(["© MapTiler", "© OpenStreetMap contributors", "GOES imagery: NASA GIBS / NOAA"])).toBe("Map © OpenStreetMap, MapTiler, radar NOAA, GOES imagery: NASA GIBS / NOAA");
   });
 
   it("marks a particularly dangerous situation and the emergencies in words", () => {

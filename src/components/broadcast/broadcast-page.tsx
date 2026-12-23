@@ -6,11 +6,18 @@ import { useEffect } from "react";
 import { useSettingsSync } from "@/hooks/use-settings-sync";
 import { proView } from "@/lib/broadcast/pro-view";
 import { useT } from "@/lib/i18n/use-t";
+import { cn } from "@/lib/utils";
 import { useAppStore } from "@/store/app-store";
-import { useBroadcastStore } from "@/store/broadcast-store";
+import { useBroadcastStore, type BroadcastFormat } from "@/store/broadcast-store";
 
 const SevereMode = dynamic(() => import("../modes/severe-mode").then((m) => m.SevereMode), { ssr: false });
 const BroadcastProStage = dynamic(() => import("./broadcast-pro-stage").then((m) => m.BroadcastProStage), { ssr: false });
+
+const FRAME: Record<BroadcastFormat, React.CSSProperties | undefined> = {
+  auto: undefined,
+  wide: { width: "min(100vw, 100dvh * 16 / 9)", height: "min(100dvh, 100vw * 9 / 16)" },
+  tall: { width: "min(100vw, 100dvh * 9 / 16)", height: "min(100dvh, 100vw * 16 / 9)" },
+};
 
 /**
  * Broadcast mode on a page of its own (/broadcast): the radar map full screen
@@ -26,6 +33,7 @@ export function BroadcastPage() {
   const hydrated = useAppStore((s) => s.hydrated);
   const professional = useAppStore((s) => s.professional);
   const saved = useBroadcastStore((s) => s.proView);
+  const format = useBroadcastStore((s) => s.format);
   const pro = proView(professional, saved).on;
   const onExit = () => router.push("/?mode=severe");
 
@@ -42,16 +50,19 @@ export function BroadcastPage() {
   );
 
   return (
-    <main className="fixed inset-0 bg-canvas">
-      {!hydrated ? (
-        <div className="grid h-full place-items-center">
-          <p className="label">{t("Loading map")}</p>
-        </div>
-      ) : pro ? (
-        <BroadcastProStage onExit={onExit} />
-      ) : (
-        <SevereMode studio={{ onExit }} />
-      )}
+    <main className={cn("fixed inset-0 bg-canvas", format !== "auto" && "grid place-items-center bg-black")}>
+      {/* A picture of a shape of its own stands in the middle of the window, as large as fits. */}
+      <div className="relative isolate h-full w-full overflow-hidden bg-canvas" style={FRAME[format]}>
+        {!hydrated ? (
+          <div className="grid h-full place-items-center">
+            <p className="label">{t("Loading map")}</p>
+          </div>
+        ) : pro ? (
+          <BroadcastProStage onExit={onExit} />
+        ) : (
+          <SevereMode studio={{ onExit }} />
+        )}
+      </div>
     </main>
   );
 }

@@ -40,6 +40,10 @@ export interface LeadInput {
   before?: string | null;
 }
 
+/** The warnings that count as the place's, or as the scene's: the ones it shows. */
+export const nearWarnings = ({ warnings, place, view = null }: Pick<LeadInput, "warnings" | "place" | "view">): WeatherAlert[] =>
+  warnings.filter((a) => a.geometry && (view ? inView(a, view) : geometryContains(a.geometry, place) || distanceToGeometryKm(a.geometry, place) <= LEAD_KM));
+
 export function pickLead({ pick, warnings, all = [], place, view = null, before = null }: LeadInput): WeatherAlert | null {
   if (pick === "none") return null;
   if (pick !== "auto") {
@@ -47,8 +51,7 @@ export function pickLead({ pick, warnings, all = [], place, view = null, before 
     // One that ended gives the lead back.
     if (picked) return picked;
   }
-  const near = warnings
-    .filter((a) => a.geometry && (view ? inView(a, view) : geometryContains(a.geometry, place) || distanceToGeometryKm(a.geometry, place) <= LEAD_KM))
+  const near = nearWarnings({ warnings, place, view })
     .map((a) => ({ a, weight: seriousness(a), km: geometryContains(a.geometry, place) ? 0 : distanceToGeometryKm(a.geometry!, place) }))
     .sort((x, y) => y.weight - x.weight || x.km - y.km || Date.parse(y.a.ends ?? y.a.expires) - Date.parse(x.a.ends ?? x.a.expires));
   const best = near[0];

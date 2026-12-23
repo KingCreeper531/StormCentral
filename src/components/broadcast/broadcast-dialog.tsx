@@ -5,14 +5,15 @@ import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { useDialogFocus } from "@/hooks/use-dialog-focus";
+import { DEFAULT_TAGLINE } from "@/lib/broadcast/look";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
 import { DEFAULT_ACCENT, logoFromFile, MAX_SCENES, TOUR_SECONDS, useBroadcastStore, type BroadcastParts } from "@/store/broadcast-store";
 import { Button, IconButton } from "../ui/button";
 import { Toggle } from "../ui/misc";
 import { Segmented } from "../ui/segmented";
+import { StationLogo } from "./air-graphics";
 import { LowerThirdControls, TickerControls } from "./broadcast-look-controls";
-import { StationLogo } from "./broadcast-overlay";
 
 const noSubscribe = () => () => {};
 const FIELD =
@@ -23,8 +24,10 @@ const PARTS: { key: keyof BroadcastParts; label: string }[] = [
   { key: "bug", label: "Station name and logo" },
   { key: "clock", label: "Clock" },
   { key: "counts", label: "Active warnings count" },
-  { key: "lower", label: "Lower third (the warning you pick, or the scene)" },
+  { key: "lower", label: "Lower third (the leading warning, or the place)" },
   { key: "ticker", label: "Warnings ticker" },
+  { key: "path", label: "Our estimate of the storm's way" },
+  { key: "drawing", label: "Drawings on the map" },
 ];
 
 export interface BroadcastDialogProps {
@@ -165,7 +168,7 @@ function Panel({ onClose, currentView }: BroadcastDialogProps) {
           </label>
           <label className="block">
             <span className={LABEL}>{t("Tag line")}</span>
-            <input className={FIELD} value={s.tagline} maxLength={60} onChange={(e) => s.set({ tagline: e.target.value })} placeholder={t("Radar · Warnings")} />
+            <input className={FIELD} value={s.tagline} maxLength={60} onChange={(e) => s.set({ tagline: e.target.value })} placeholder={t(DEFAULT_TAGLINE)} />
           </label>
           <div className="flex items-center gap-3">
             <label className="flex items-center gap-2 text-[13px] text-ink-2">

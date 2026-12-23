@@ -144,18 +144,3 @@ export const isDefault = (look: BroadcastLook, keys: readonly (keyof BroadcastLo
 export const OWN_BOX_KEYS = ["lowerTitle", "lowerSubtitle", "lowerColor", "lowerBg", "lowerOpacity", "lowerText", "lowerSize", "lowerSquare", "lowerCompact"] as const satisfies readonly (keyof BroadcastLook)[];
 export const LOWER_KEYS = ["lowerTitle", "lowerSubtitle", "lowerColor", "lowerBg", "lowerOpacity", "lowerText", "lowerSize", "lowerSquare", "lowerCompact", "boxAt"] as const satisfies readonly (keyof BroadcastLook)[];
 export const TICKER_KEYS = ["tickerMode", "tickerLabel", "tickerLabelColor", "tickerBg", "tickerText", "tickerSpeed", "tickerLarge", "tickerCodes", "tickerMessage", "tickerQuiet"] as const satisfies readonly (keyof BroadcastLook)[];
-
-/** The lower third's scale for its size. */
-export const lowerScale = (size: LowerSize) => ({ s: 0.82, m: 1, l: 1.22 })[size];
-
-/** Seconds for one run of the ticker, from how much it says and the speed picked. */
-export function tickerSeconds(chars: number, speed: TickerSpeed): number {
-  const base = Math.max(30, Math.round(chars / 9));
-  return Math.round(base * { slow: 1.6, normal: 1, fast: 0.6 }[speed]);
-}
-
-/** "#0e1424" at `alpha` as rgba(). */
-export function withAlpha(hex: string, alpha: number): string {
-  const n = parseInt(hex.slice(1), 16);
-  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
-}

@@ -1,15 +1,19 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { memo, useMemo } from "react";
 import type { Map as MlMap } from "maplibre-gl";
 import { useFormat } from "@/hooks/use-format";
 import type { OpeningModel } from "@/hooks/use-opening";
+import { BROADCAST_EVENTS } from "@/lib/broadcast/warnings";
+import { airMapStyle } from "@/lib/broadcast/map-style";
 import { cellSeverity } from "@/lib/feeds/storm-parse";
 import type { Insets } from "@/lib/map-labels";
 import type { StormMark } from "@/lib/map-marks";
 import { COMMUNITY_ENABLED } from "@/lib/platform";
 import { FAMILIES } from "@/lib/radar/products";
 import { satelliteTimes } from "@/lib/radar/satellite";
+import { useBroadcastStore } from "@/store/broadcast-store";
 import { useDrawStore } from "@/store/draw-store";
 import { DrawingLayer } from "../draw/drawing-layer";
 import { LiveDrawingLayer } from "../draw/live-drawing";
@@ -75,6 +79,10 @@ function LoopRadar({ data }: { data: RadarData }) {
   );
 }
 
+const AirMarks = dynamic(() => import("../broadcast/air-marks").then((m) => m.AirMarks), { ssr: false });
+/** What the on-air marks draw themselves. */
+const ON_AIR: ReadonlySet<string> = new Set(BROADCAST_EVENTS);
+
 /** Your own drawing, which changes with every stroke. */
 function OwnDrawing() {
   const shapes = useDrawStore((s) => s.shapes);
@@ -92,7 +100,7 @@ export interface RadarMapProps {
   padding: Partial<Insets>;
   measuring: boolean;
   onStopMeasuring: () => void;
-  /** On air: the map's own zoom buttons and credits, and none of our estimates. */
+  /** On air: broadcast mode's marks in place of the map's own warnings, tracks, names and buttons. */
   broadcasting: boolean;
 }
 
@@ -102,6 +110,7 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
   const { loc, layers, radar, now, archived, product, timeZone, model } = d;
   const picked = (kind: SelectionKind) => (selection?.kind === kind ? selection.id : null);
   // The arrows are projected tracks too: "Projected storm tracks" in Layers hides both.
+  const drawings = useBroadcastStore((s) => !broadcasting || s.parts.drawing);
   const marks = broadcasting || !radar.showTracks ? NO_MARKS : opening.marks;
   const arrows = useMemo(() => new Set(marks.flatMap((m) => m.cell ?? [])), [marks]);
   // The storms' words keep off the reports' signs, the spotters' as well as the official ones, and the other storms' dots.
@@ -112,7 +121,7 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
     [radar.showStormReports, d.lsrList, posts, cells, arrows],
   );
   return (
-    <MapView center={loc} zoom={product.isSite ? 7.5 : 6} allow3d controls={broadcasting} onViewChange={d.setBbox} onReady={onReady}>
+    <MapView center={loc} zoom={product.isSite ? 7.5 : 6} allow3d controls={false} restyle={broadcasting ? airMapStyle : undefined} onViewChange={d.setBbox} onReady={onReady}>
       {radar.satelliteMap && <SatelliteMapLayer />}
       <LoopSatellite data={d} />
       {/* Live forecasts and analyses only: nothing to show for an archived moment. */}
@@ -127,13 +136,15 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
       {radar.showWarnings && (
         <WarningsLayer
           alerts={d.alerts.map}
-          selectedId={picked("alert")}
+          elsewhere={broadcasting ? ON_AIR : undefined}
+          selectedId={broadcasting ? null : picked("alert")}
           onSelect={(id) => {
             if (d.alerts.all.some((a) => a.id === id)) onSelect("alert", id);
           }}
         />
       )}
-      {radar.showWarnings && radar.showTracks && (
+      {broadcasting && <AirMarks others={radar.showWarnings} />}
+      {!broadcasting && radar.showWarnings && radar.showTracks && (
         <StormPathLayer alerts={d.alerts.national.data?.alerts ?? []} selectedId={picked("alert")} now={now} timeZone={timeZone} except={marks.length ? opening.lead?.id : undefined} />
       )}
       {layers.showSites && <SitesLayer selected={product.site?.icao ?? null} onSelect={(icao) => d.setRadar({ source: "site", site: icao })} />}
@@ -160,9 +171,9 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
       {radar.showRings && <RangeRingsLayer center={product.site ?? loc} step={radar.ringStep} unit={fmt.units.distance} spokes={radar.ringSpokes} />}
       {measuring && <MeasureTool cells={d.cellList} onClose={onStopMeasuring} />}
       {marks.length > 0 && <StormMarksLayer marks={marks} place={loc} now={opening.marksAt} area={opening.lead?.geometry} padding={padding} avoid={signs} />}
-      <UserMarker lat={loc.lat} lon={loc.lon} storms={marks} />
-      <OwnDrawing />
-      <LiveDrawingLayer />
+      {!broadcasting && <UserMarker lat={loc.lat} lon={loc.lon} storms={marks} />}
+      {drawings && <OwnDrawing />}
+      {drawings && <LiveDrawingLayer />}
     </MapView>
   );
 });

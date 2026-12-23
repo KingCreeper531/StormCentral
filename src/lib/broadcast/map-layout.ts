@@ -192,6 +192,21 @@ export function placeTag({ from, to, size, width, height, taken, outlines }: Tag
   const leadLine = along(lead, 24);
   const otherLines = others.map((o) => along(o, 24));
   const arrow: Rect = { x: Math.min(from[0], to[0]) - 24, y: Math.min(from[1], to[1]) - 24, w: Math.abs(to[0] - from[0]) + 48, h: Math.abs(to[1] - from[1]) + 48 };
+  // The line joins the nearest of three points on the side that faces the arrow, and crosses no words on the way.
+  const hookOf = (r: Rect): Point => {
+    const nearest = (at: number, from: number, long: number) => [0.15, 0.5, 0.85].map((f) => from + f * long).reduce((a, b) => (Math.abs(b - at) < Math.abs(a - at) ? b : a));
+    const dx = mid[0] - (r.x + r.w / 2);
+    const dy = mid[1] - (r.y + r.h / 2);
+    return Math.abs(dy) > r.h / 2 && Math.abs(dy) * r.w > Math.abs(dx) * r.h * 0.5 ? [nearest(mid[0], r.x, r.w), dy < 0 ? r.y : r.y + r.h] : [dx < 0 ? r.x : r.x + r.w, r.y + r.h / 2];
+  };
+  const crosses = (hook: Point) => {
+    const n = Math.max(1, Math.ceil(Math.hypot(hook[0] - mid[0], hook[1] - mid[1]) / 12));
+    for (let k = 0; k <= n; k++) {
+      const p: Point = [mid[0] + ((hook[0] - mid[0]) * k) / n, mid[1] + ((hook[1] - mid[1]) * k) / n];
+      if (Math.hypot(p[0] - to[0], p[1] - to[1]) < 34 || taken.some((q) => within(grown(q, 10), p))) return true;
+    }
+    return false;
+  };
   let best: { r: Rect; cost: number } | null = null;
   for (let y = 40; y + size.h <= height - 40; y += 20) {
     for (let x = 48; x + size.w <= width - 48; x += 24) {
@@ -206,14 +221,12 @@ export function placeTag({ from, to, size, width, height, taken, outlines }: Tag
       const centre: Point = [cx, cy];
       if (leadLine.some((p) => within(roomy, p)) || insideRing(lead, centre)) cost += 900;
       for (const [i, line] of otherLines.entries()) if (line.some((p) => within(roomy, p)) || insideRing(others[i]!, centre)) cost += 260;
+      if (best && cost >= best.cost) continue;
+      if (crosses(hookOf(r))) cost += 700;
       if (!best || cost < best.cost) best = { r, cost };
     }
   }
   if (!best) return null;
   const { r } = best;
-  // The line joins the middle of the side that faces the arrow.
-  const dx = mid[0] - (r.x + r.w / 2);
-  const dy = mid[1] - (r.y + r.h / 2);
-  const hook: Point = Math.abs(dx) * r.h > Math.abs(dy) * r.w ? [dx < 0 ? r.x : r.x + r.w, r.y + r.h / 2] : [r.x + r.w / 2, dy < 0 ? r.y : r.y + r.h];
-  return { ...r, hook, mid };
+  return { ...r, hook: hookOf(r), mid };
 }

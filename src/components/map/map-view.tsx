@@ -6,7 +6,7 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState, useSyn
 import { haversineKm, type BBox } from "@/lib/geo";
 import { useResolvedTheme } from "@/hooks/use-resolved-theme";
 import { useT } from "@/lib/i18n/use-t";
-import { basemapUrl, isDarkBasemap, MAX_PITCH, plainStyle, resolveBasemap, START_PITCH, type BaseLayer } from "@/lib/map/style";
+import { basemapUrl, isDarkBasemap, MAX_PITCH, plainStyle, resolveBasemap, START_PITCH, type BaseLayer, type MapStyle } from "@/lib/map/style";
 import { cn } from "@/lib/utils";
 import { useMapStyleStore } from "@/store/map-style-store";
 import { BasemapStyle } from "./basemap-style";
@@ -110,11 +110,13 @@ interface Props {
   children?: React.ReactNode;
   onViewChange?: (bbox: BBox, zoom: number) => void;
   onReady?: (map: MlMap) => void;
-  /** False: no zoom buttons and no credits on the map. The page has its own (Radar), and must show the credits. */
+  /** False: no zoom buttons and no credits on the map. The page has its own (Radar, broadcast mode), and must show the credits. */
   controls?: boolean;
+  /** Changes how the basemap looks here only, from the style the person chose. A stable function. */
+  restyle?: (style: MapStyle, dark: boolean) => MapStyle;
 }
 
-export function MapView({ center, zoom = 6.5, interactive = true, follow = true, allow3d = false, className, children, onViewChange, onReady, controls = true }: Props) {
+export function MapView({ center, zoom = 6.5, interactive = true, follow = true, allow3d = false, className, children, onViewChange, onReady, controls = true, restyle }: Props) {
   const t = useT();
   const container = useRef<HTMLDivElement>(null);
   const [loaded, setLoaded] = useState<LoadedMap>(UNLOADED);
@@ -323,7 +325,7 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
           </p>
         )}
       </div>
-      {ctx.map && <BasemapStyle allow3d={allow3d && interactive} />}
+      {ctx.map && <BasemapStyle allow3d={allow3d && interactive} restyle={restyle} />}
       {ctx.map && children}
       {ctx.map && interactive && <PluginLayers />}
     </Ctx.Provider>

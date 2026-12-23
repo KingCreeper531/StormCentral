@@ -58,6 +58,9 @@ const CASES: Record<string, Partial<AirInput>> = {
   "couldn't load": { ...quiet, state: "failed" },
   "only the radar": { ...quiet, parts: NONE },
   "only the warning": { parts: { ...NONE, lower: true } },
+  "layers with credits of their own": { credits: ["© CARTO, © OpenStreetMap contributors", "GOES imagery: NASA GIBS / NOAA", "Imagery: Sentinel-2 cloudless 2016 by EOX (contains modified Copernicus Sentinel data 2016), CC BY 4.0"] },
+  "Pro panels, which say the radar's time themselves": { radar: null, sign: "live" },
+  "Pro panels on a quiet day": { ...quiet, radar: null },
 };
 const SIZES = { "1920x1080": [1920, 1080], "1280x720": [1280, 720], "1366x768": [1366, 768], "ultrawide": [2560, 1080], "nearly square": [1000, 900], upright: [1080, 1920], phone: [390, 844], "phone on its side": [844, 390], tablet: [768, 1024] } as const;
 
@@ -116,7 +119,7 @@ describe("what fits where", () => {
         const text = words(l)
           .map((s) => s.text)
           .join(" ");
-        expect(text, name).toContain(m.radar.label);
+        if (m.radar) expect(text, name).toContain(m.radar.label);
         if (m.lead?.until?.time) for (const part of m.lead.until.time.split(" ")) expect(text, name).toContain(part);
         if (m.lead?.left) expect(text, name).toContain(m.lead.left);
         for (const c of m.counts?.items ?? []) for (const r of c.runs) expect(text, name).toContain(r.text);

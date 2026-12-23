@@ -16,14 +16,18 @@ import type { AirLead, AirModel, AirTick, Run } from "./model";
 /** The width of `text` in Geist at this size and weight, without letter spacing. */
 export type Measure = (text: string, size: number, weight: number) => number;
 
-export type AirShape =
+export type AirShape = (
   | { t: "rect"; x: number; y: number; w: number; h: number; fill: string; alpha?: number; r?: number }
   /** `x` is the left edge and `y` the baseline; `w` the width it was measured at. */
   | { t: "text"; x: number; y: number; w: number; text: string; size: number; weight: number; fill: string; alpha?: number; spacing: number; halo?: { color: string; width: number } }
   | { t: "logo"; x: number; y: number; size: number }
   | { t: "shield"; x: number; y: number; size: number; fill: string }
   /** The ticker that scrolls: the shapes of one run, `run` wide, moving left through the box. */
-  | { t: "scroll"; x: number; y: number; w: number; h: number; run: number; seconds: number; shapes: AirShape[] };
+  | { t: "scroll"; x: number; y: number; w: number; h: number; run: number; seconds: number; shapes: AirShape[] }
+) & {
+  /** Shapes that come and go together: the screen fades them in when this changes. */
+  g?: string;
+};
 
 /** What a click on the picture is about. */
 export type AirPartName = "sign" | "warning" | "own" | "station" | "place" | "counts" | "ticker" | "radar" | "clock" | "credit";
@@ -125,6 +129,12 @@ class Pen {
     let out = text;
     while (out.length > 1 && this.width(`${out.trimEnd()}…`, s) > max) out = out.slice(0, -1);
     return `${out.trimEnd()}…`;
+  }
+  /** Whatever `draw` adds belongs together under `key`. */
+  group(key: string, draw: () => void) {
+    const from = this.shapes.length;
+    draw();
+    for (const s of this.shapes.slice(from)) s.g = key;
   }
   part(part: AirPartName, x: number, y: number, w: number, h: number) {
     this.parts.push({ part, box: { x, y, w, h } });
@@ -347,11 +357,11 @@ const first = (st: StripStyle): Style => ({ size: st.a, weight: 720, spacing: -0
 const second = (st: StripStyle): Style => ({ size: st.b, weight: 520 });
 
 /** The station: logo, name, LIVE and the tag line, on its own colour. */
-function stationCell(pen: Pen, m: AirModel, st: StripStyle, o: { pad: number; max: number; wrapW: number; live: string | null }): Cell {
+function stationCell(pen: Pen, m: AirModel, st: StripStyle, o: { pad: number; max: number; wrapW: number; live: AirModel["live"] }): Cell {
   const { name, tag, plate } = m.station!;
   const live = o.live;
   const signStyle: Style = { size: st.sign, weight: 850, spacing: 0.3 };
-  const signW = live ? pen.width(live, signStyle) + 20 : 0;
+  const signW = live ? pen.width(live.word, signStyle) + 20 : 0;
   const { style, fits } = pen.fit(name, o.max, st.a, Math.min(34, st.a), { weight: 720, spacing: -0.5 });
   const lines = fits ? [name] : pen.wrap(name, o.wrapW, { size: st.a > 40 ? 34 : 32, weight: 720, spacing: -0.5 });
   const nameStyle = fits ? style : { size: st.a > 40 ? 34 : 32, weight: 720, spacing: -0.5 };
@@ -371,8 +381,11 @@ function stationCell(pen: Pen, m: AirModel, st: StripStyle, o: { pad: number; ma
       const row = (at: number) => {
         let l = left;
         if (live) {
-          p.rect(l, at + (st.bH - st.signH) / 2, signW, st.signH, plate.ink, { r: 5 });
-          p.text(live, l + 10, at + (st.bH - st.signH) / 2, st.signH, signStyle, plate.fill);
+          // Its room stays while the loop shows a forecast, so nothing moves.
+          if (live.on) {
+            p.rect(l, at + (st.bH - st.signH) / 2, signW, st.signH, plate.ink, { r: 5 });
+            p.text(live.word, l + 10, at + (st.bH - st.signH) / 2, st.signH, signStyle, plate.fill);
+          }
           l += signW + 14;
         }
         if (withTag) p.text(tag, l, at, st.bH, second(st), plate.ink, { alpha: 0.86 });
@@ -501,7 +514,10 @@ function scrollShape(measure: Measure, m: AirModel, x: number, y: number, w: num
 
 function tickerInto(p: Pen, m: AirModel, x: number, top: number, line: number, max: number, size: number) {
   if (!m.ticker) return;
-  if (m.ticker.mode === "one") return tickRow(p, m.ticker.tick, m.tickerLook, x, top, line, max, size);
+  if (m.ticker.mode === "one") {
+    const { tick } = m.ticker;
+    return p.group(`tick ${tick.key}`, () => tickRow(p, tick, m.tickerLook, x, top, line, max, size));
+  }
   let l = x;
   if (m.tickerLook.label) l = p.text(m.tickerLook.label, l, top, line, { size, weight: 700 }, m.tickerLook.labelInk) + 20;
   const s = scrollShape(p.measure, m, l, top, x + max - l, line, size);
@@ -572,7 +588,7 @@ function colourBar(p: Pen, colors: readonly string[], x: number, y: number, w: n
 
 /** The radar's time, how old it is, and what its colours mean. Its width allows for every time the loop will show. */
 function radarCell(pen: Pen, m: AirModel, st: StripStyle, barW?: number): Cell {
-  const { label, age, labels, ages, key } = m.radar;
+  const { label, age, labels, ages, key } = m.radar!;
   const em: Style = { size: st.em, weight: 560, spacing: -0.2 };
   const word: Style = { size: st === TALL ? 31 : st === CALM ? 26 : 27, weight: 540 };
   const topW = widest(pen, [label, ...labels], first(st)) + (age ? 14 + widest(pen, [age, ...ages], em) : 0);
@@ -657,7 +673,7 @@ function signTab(pen: Pen, m: AirModel, y: number, edge: boolean): number {
 }
 
 function radarCard(pen: Pen, m: AirModel, right: number, bottom: number): Rect {
-  const { label, age, labels, key } = m.radar;
+  const { label, age, labels, key } = m.radar!;
   const x = right - CARD_W;
   const inner = CARD_W - 34 - MARGIN;
   const title = pen.fit([label, ...labels].reduce((a, b) => (pen.width(b, { size: 40, weight: 720 }) > pen.width(a, { size: 40, weight: 720 }) ? b : a)), inner + 24, 40, 26, { weight: 720, spacing: -0.6 }).style;
@@ -723,25 +739,25 @@ function wide(m: AirModel, W: number, H: number, measure: Measure, side: "bottom
     ...(m.place && place ? [placeCell(pen, m, st)] : []),
     ...(m.ticker ? [middleCell(pen, m, st)] : m.counts ? [countsCell(pen, m, st)] : []),
     ...(m.message ? [messageCell(pen, m, st)] : []),
-    ...(card ? [] : [radarCell(pen, m, st)]),
+    ...(card || !m.radar ? [] : [radarCell(pen, m, st)]),
     ...(m.clock ? [clockCell(pen, m, st)] : []),
   ];
-  let card = !!m.ticker;
-  const calm = !m.lead && !card;
+  let card = !!m.ticker && !!m.radar;
+  const calm = !m.lead && !m.ticker;
   let st = calm ? CALM : STRIP;
   if (m.ticker && m.tickerLook.large) st = { ...st, h: st.h + 10 };
   let cells = compose(st, card);
-  if (!card && stripWidth(cells, st, MARGIN, MARGIN) > W) {
+  if (!card && m.radar && stripWidth(cells, st, MARGIN, MARGIN) > W) {
     card = true;
     cells = compose(st, card);
   }
   // Still too much: the place gets a box of its own over the strip.
-  const lifted = !!m.place && card && stripWidth(cells, st, MARGIN, MARGIN) > W;
+  const lifted = !!m.place && stripWidth(cells, st, MARGIN, MARGIN) > W;
   if (lifted) cells = compose(st, card, false);
   const over = stripWidth(cells, st, MARGIN, MARGIN) - W;
   if (over > 0) for (const c of cells) if (c.grows) c.w = Math.max(300, c.w - over);
   const free = calm ? 40 : 44;
-  const full = card || stripWidth(cells, st, MARGIN, free) > W * 0.9;
+  const full = card || !!m.ticker || stripWidth(cells, st, MARGIN, free) > W * 0.9;
   const stripY = H - st.h;
   const stripW = strip(pen, cells, stripY, st, full ? W : null, MARGIN, full ? MARGIN : free);
   taken.push({ x: 0, y: stripY, w: stripW, h: st.h });
@@ -763,7 +779,7 @@ function wide(m: AirModel, W: number, H: number, measure: Measure, side: "bottom
       if (side === "top") hang = b.h + TAB;
       else boxTop = ty;
     }
-    pen.add(b.pen, 0, y);
+    pen.group(`warning ${m.lead.id} ${side}`, () => pen.add(b.pen, 0, y));
     taken.push({ x: 0, y, w: b.w, h: b.h });
     boxW = b.w;
     if (side === "top") hang = Math.max(hang, b.h);
@@ -798,17 +814,22 @@ function wide(m: AirModel, W: number, H: number, measure: Measure, side: "bottom
 
   // The map's credit, in the first corner on the right that nothing covers.
   const small: Style = { size: 21, weight: 540 };
-  const cw = pen.width(m.credit, small);
-  const foot = cardBox ? cardBox.y : stripW > W - 420 ? stripY : H - 4;
-  const top = m.lead && side === "bottom" && boxW > W - 420 ? boxTop - 10 : foot - 10;
-  credit(pen, m, W - 24 - cw, top - 25, cw, small);
+  const room = W - widest(pen, pen.wrap(m.credit, 900, small, 3), small) - 48;
+  const foot = cardBox ? cardBox.y : stripW > room ? stripY : H - 4;
+  const top = m.lead && side === "bottom" && boxW > room ? boxTop - 10 : foot - 10;
+  credit(pen, m, { right: W - 24 }, top, 900, small);
   return { W, H, shapes: pen.shapes, parts: pen.parts, taken, free: { x: 72, y: hang + 56, w: W - 144, h: Math.max(0, boxTop - hang - 56 - 12) } };
 }
 
 /** On a light map dark letters with a light edge, on a dark one the other way round. */
-function credit(pen: Pen, m: AirModel, x: number, top: number, w: number, s: Style) {
-  pen.text(m.credit, x, top, 25, s, m.dark ? "#c5cddb" : "#2c3646", { halo: { color: m.dark ? "#0b0f18" : "#ffffff", width: 5 } });
-  pen.part("credit", x, top, w, 25);
+function credit(pen: Pen, m: AirModel, at: { right: number } | { left: number }, bottom: number, max: number, s: Style): number {
+  const lines = pen.wrap(m.credit, max, s, 3);
+  const w = widest(pen, lines, s);
+  const h = lines.length * 25;
+  const left = "left" in at ? at.left : at.right - w;
+  for (const [i, line] of lines.entries()) pen.text(line, "left" in at ? left : at.right - pen.width(line, s), bottom - h + i * 25, 25, s, m.dark ? "#c5cddb" : "#2c3646", { halo: { color: m.dark ? "#0b0f18" : "#ffffff", width: 5 } });
+  pen.part("credit", left, bottom - h, w, h);
+  return h;
 }
 
 // ── An upright picture ──────────────────────────────────────────────────────
@@ -837,9 +858,11 @@ function tallBand(pen: Pen, m: AirModel, W: number): number {
   } else {
     if (m.live) {
       const ls: Style = { size: 34, weight: 850, spacing: 0.3 };
-      const w = pen.width(m.live, ls) + 26;
-      pen.rect(x, top + (line - 46) / 2, w, 46, "#ffffff", { r: 5 });
-      pen.text(m.live, x + 13, top + (line - 46) / 2, 46, ls, AIR.navy);
+      const w = pen.width(m.live.word, ls) + 26;
+      if (m.live.on) {
+        pen.rect(x, top + (line - 46) / 2, w, 46, "#ffffff", { r: 5 });
+        pen.text(m.live.word, x + 13, top + (line - 46) / 2, 46, ls, AIR.navy);
+      }
       x += w + 16;
     }
     if (m.clock) pen.text(pen.cut(m.clock.date, right - 24 - x, plain), x, top, line, plain, ink);
@@ -941,7 +964,8 @@ function tall(m: AirModel, W: number, H: number, measure: Measure): AirLayout {
   // Without a sign, LIVE or a clock there is nothing to say up there.
   let y = m.sign || m.live || m.clock ? tallBand(pen, m, W) : 0;
   const bare = y === 0;
-  if (m.lead) y = tallSlab(pen, m.lead, y, W);
+  const { lead } = m;
+  if (lead) pen.group(`warning ${lead.id}`, () => (y = tallSlab(pen, lead, y, W)));
   else if (m.own) {
     const b = ownBox(measure, { ...m.own, square: true, compact: false }, W);
     const max = Math.max(1, b.w / W);
@@ -978,7 +1002,7 @@ function tall(m: AirModel, W: number, H: number, measure: Measure): AirLayout {
   // The station, and the radar's time and colours, side by side; under each other when the names are long.
   const st = TALL;
   const plate = m.station ? stationCell(pen, m, st, { pad: TALL_PAD, max: 400, wrapW: 420, live: null }) : null;
-  const radar = radarCell(pen, m, st);
+  const radar = m.radar ? radarCell(pen, m, st) : null;
   if (!m.lead) {
     pen.rect(0, y, W, 2, AIR.line);
     y += 2;
@@ -987,14 +1011,14 @@ function tall(m: AirModel, W: number, H: number, measure: Measure): AirLayout {
   const lift = y === 0 ? 44 : 0;
   if (lift) pen.rect(0, 0, W, lift, AIR.navy);
   y += lift;
-  if (plate && plate.w + radar.w + TALL_PAD - st.side > W) {
+  if (plate && radar && plate.w + radar.w + TALL_PAD - st.side > W) {
     strip(pen, [{ ...plate, grows: true }], y, st, W, TALL_PAD, TALL_PAD);
     y += st.h;
     pen.rect(0, y, W, 2, AIR.line);
     y += 2;
     strip(pen, [{ ...radar, grows: true }], y, st, W, TALL_PAD, TALL_PAD);
-  } else strip(pen, [...(plate ? [plate] : []), { ...radar, grows: true }], y, st, W, TALL_PAD, TALL_PAD);
-  y += st.h;
+  } else strip(pen, [...(plate ? [plate] : []), ...(radar ? [{ ...radar, grows: true }] : [])], y, st, W, TALL_PAD, TALL_PAD);
+  if (plate || radar) y += st.h;
 
   if (m.counts || m.ticker || m.message) {
     const top = y;
@@ -1026,9 +1050,10 @@ function tall(m: AirModel, W: number, H: number, measure: Measure): AirLayout {
   }
 
   const small: Style = { size: 22, weight: 540 };
-  credit(pen, m, TALL_PAD, y + 14, pen.width(m.credit, small), small);
+  const lines = pen.wrap(m.credit, W - 2 * TALL_PAD, small, 3).length;
+  y += credit(pen, m, { left: TALL_PAD }, y + 14 + lines * 25, W - 2 * TALL_PAD, small);
   const below = H / W > 1.6 ? H * (1 - COVERED_BELOW) : H - 40;
-  return { W, H, shapes: pen.shapes, parts: pen.parts, taken: [{ x: 0, y: 0, w: W, h: y + 44 }], free: { x: 44, y: y + 62, w: W - 88, h: Math.max(0, below - y - 62) } };
+  return { W, H, shapes: pen.shapes, parts: pen.parts, taken: [{ x: 0, y: 0, w: W, h: y + 19 }], free: { x: 44, y: y + 37, w: W - 88, h: Math.max(0, below - y - 37) } };
 }
 
 /** The whole picture. `side`: where the warning's box is (map-layout's boxSide); an upright picture always has its words on top. */

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { WeatherAlert } from "../api/types";
-import { following, pickLead, timeLeftPct } from "./lead";
+import { following, nearWarnings, pickLead, timeLeftPct } from "./lead";
 
 const HERE = { lat: 40, lon: -100 };
 function warning(id: string, event: string, at: [number, number], o: Partial<WeatherAlert> = {}): WeatherAlert {
@@ -24,6 +24,10 @@ describe("the warning that leads", () => {
     expect(pickLead({ pick: "auto", warnings: [severe, tornado, flood], place: HERE })?.id).toBe("f");
     expect(pickLead({ pick: "auto", warnings: [far], place: HERE })).toBeNull();
     expect(pickLead({ pick: "auto", warnings: [], place: HERE })).toBeNull();
+  });
+  it("counts the ones near the place, or in the scene", () => {
+    expect(nearWarnings({ warnings: [severe, tornado, far], place: HERE })).toHaveLength(2);
+    expect(nearWarnings({ warnings: [severe, tornado, far], place: HERE, view: { west: -92, east: -88, south: 38, north: 42 } })).toEqual([far]);
   });
   it("is one the scene shows, while a scene is on", () => {
     const view = { west: -92, east: -88, south: 38, north: 42 };

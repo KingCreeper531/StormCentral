@@ -9,9 +9,10 @@ import type { Translator } from "../i18n/core";
 import { eventName } from "../i18n/nws-events";
 import type { ProductFamily } from "../radar/products";
 import { fullPlaceName } from "../us-states";
+import { timePrefsVersion } from "../clock";
 import { fmtIn } from "../weather/view";
 import { airAdvice, type AirAdvice } from "./advice";
-import { BROADCAST_EVENTS, type BroadcastEvent } from "./graphics";
+import { BROADCAST_EVENTS, type BroadcastEvent } from "./warnings";
 import { AIR, airColors, airKind, inkOn, KINDS, readable, stationPlate, type KindColors, type Plate } from "./kinds";
 import { timeLeftPct } from "./lead";
 import type { BoxPlace, BroadcastLook } from "./look";
@@ -65,7 +66,7 @@ export interface AirModel {
   dark: boolean;
   sign: { kind: Exclude<AirSign, "live" | null>; word: string; detail: string } | null;
   /** "LIVE", beside the station's tag line. */
-  live: string | null;
+  live: { word: string; /** Off for a moment: the loop is showing a forecast. */ on: boolean } | null;
   station: { name: string; tag: string; plate: Plate } | null;
   lead: AirLead | null;
   /** The place, and whether it has warnings, when none leads. */
@@ -77,7 +78,8 @@ export interface AirModel {
   tickerLook: { label: string; labelInk: string; fill: string | null; ink: string; soft: string; large: boolean };
   /** The person's own message. */
   message: string[] | null;
-  radar: { label: string; age: string; /** Every label the loop will show, so nothing moves while it plays. */ labels: string[]; ages: string[]; key: RadarKey };
+  /** Null in the Pro view, whose panels say it themselves. */
+  radar: { label: string; age: string; /** Every label the loop will show, so nothing moves while it plays. */ labels: string[]; ages: string[]; key: RadarKey } | null;
   clock: { time: string; zone: string; date: string } | null;
   credit: string;
   boxAt: BoxPlace;
@@ -85,20 +87,32 @@ export interface AirModel {
 
 // ── Times ───────────────────────────────────────────────────────────────────
 
+/** The picture is worked out again with every frame of the loop, and a new formatter costs more than all the rest of it. */
+const formats = new Map<string, Intl.DateTimeFormat>();
+function format(zone: string | undefined, opts: Intl.DateTimeFormatOptions, locale: string | undefined): Intl.DateTimeFormat {
+  const key = `${timePrefsVersion()}|${zone ?? ""}|${locale ?? ""}|${Object.entries(opts).join()}`;
+  let f = formats.get(key);
+  if (!f) {
+    if (formats.size > 60) formats.clear();
+    formats.set(key, (f = fmtIn(zone, opts, locale)));
+  }
+  return f;
+}
+
 /** "6:00 PM" in the zone, in the clock people chose. */
-export const airTime = (at: number, zone: string | undefined, t: Translator) => fmtIn(zone, { hour: "numeric", minute: "2-digit" }, t.locale).format(at).replace(/\s/g, " ");
+export const airTime = (at: number, zone: string | undefined, t: Translator) => format(zone, { hour: "numeric", minute: "2-digit" }, t.locale).format(at).replace(/\s/g, " ");
 /** "May 17, 2019". */
-export const airDate = (at: number, zone: string | undefined, t: Translator) => fmtIn(zone, { month: "long", day: "numeric", year: "numeric" }, t.locale).format(at);
-const dayKey = (at: number, zone: string | undefined) => fmtIn(zone, { year: "numeric", month: "numeric", day: "numeric" }, "en-US").format(at);
-const weekday = (at: number, zone: string | undefined, t: Translator) => fmtIn(zone, { weekday: "short" }, t.locale).format(at);
+export const airDate = (at: number, zone: string | undefined, t: Translator) => format(zone, { month: "long", day: "numeric", year: "numeric" }, t.locale).format(at);
+const dayKey = (at: number, zone: string | undefined) => format(zone, { year: "numeric", month: "numeric", day: "numeric" }, "en-US").format(at);
+const weekday = (at: number, zone: string | undefined, t: Translator) => format(zone, { weekday: "short" }, t.locale).format(at);
 
 /** `year`: for an old storm, whose date says which year it was. */
 export function airClock(now: number, zone: string | undefined, t: Translator, year = false) {
-  const zoned = fmtIn(zone, { hour: "numeric", minute: "2-digit", timeZoneName: "short" }, t.locale).formatToParts(now);
+  const zoned = format(zone, { hour: "numeric", minute: "2-digit", timeZoneName: "short" }, t.locale).formatToParts(now);
   return {
     time: airTime(now, zone, t),
     zone: zoned.find((p) => p.type === "timeZoneName")?.value ?? "",
-    date: fmtIn(zone, { weekday: "short", month: "short", day: "numeric", ...(year && { year: "numeric" }) }, t.locale).format(now),
+    date: format(zone, { weekday: "short", month: "short", day: "numeric", ...(year && { year: "numeric" }) }, t.locale).format(now),
   };
 }
 
@@ -158,7 +172,7 @@ export interface AirInput {
   station: { name: string; tagline: string; accent: string };
   parts: { bug: boolean; clock: boolean; counts: boolean; lower: boolean; ticker: boolean };
   look: BroadcastLook;
-  radar: { family: ProductFamily; source: "iem" | "noaa"; frame: AirFrame | null; frames: readonly AirFrame[] };
+  radar: { family: ProductFamily; source: "iem" | "noaa"; frame: AirFrame | null; frames: readonly AirFrame[]; /** It can't be loaded. */ failed?: boolean } | null;
   /** The warnings in effect (broadcastWarnings). */
   warnings: readonly WeatherAlert[];
   state: WarningsState;
@@ -174,17 +188,26 @@ export interface AirInput {
   /** Whose turn it is in the ticker, and its text when it arrived without. */
   turn: number;
   turnText?: string | null;
+  /** The credits of what's on the map, in plain words, as the map gives them. */
+  credits?: readonly string[];
 }
 
 export interface AirFrame {
   time: number;
   kind: "radar" | "forecast" | "extrapolated";
+  /** Its time is only about right. */
+  approximate?: boolean;
 }
 
 const frameLabel = (f: AirFrame, i: Pick<AirInput, "t" | "timeZone">) => {
-  const time = airTime(f.time, i.timeZone, i.t);
+  const time = `${f.approximate ? "~" : ""}${airTime(f.time, i.timeZone, i.t)}`;
   return f.kind === "forecast" ? i.t("Forecast {time}", { time }) : f.kind === "extrapolated" ? i.t("Extrapolated {time}", { time }) : i.t("Radar {time}", { time });
 };
+
+/** Said shorter in the line's own words: the basemap and the radar. */
+const OWN_CREDIT = /OpenStreetMap|CARTO|MapTiler|^NEXRAD via|^Radar: NOAA/;
+const creditLine = (credits: readonly string[], t: Translator) =>
+  [t("Map © {map}, radar NOAA", { map: credits.some((c) => c.includes("MapTiler")) ? "OpenStreetMap, MapTiler" : "OpenStreetMap, CARTO" }), ...credits.filter((c) => !OWN_CREDIT.test(c))].join(", ");
 
 function leadModel(a: WeatherAlert, i: AirInput): AirLead {
   const { t, now, timeZone } = i;
@@ -253,6 +276,7 @@ function statusRuns(i: AirInput): Run[] {
   if (state === "failed") return runs(t("**Warnings unavailable,** check weather.gov"));
   if (state === "loading") return runs(t("Loading warnings"));
   if (nearby.warnings) return runs(t.plural(nearby.warnings, "**{n} storm warning** nearby", "**{n} storm warnings** nearby"));
+  if (i.scene && nearby.covered) return runs(t("No storm warnings in view"));
   if (!nearby.covered) return runs(t("Warnings are for the U.S. only"));
   if (nearby.other) return runs(`**${eventName(t.lang, nearby.other)}**`);
   return runs(nearby.all ? t("No warnings for {place}", { place: name }) : t("No storm warnings for {place}", { place: name }));
@@ -312,7 +336,7 @@ export function airModel(i: AirInput): AirModel {
 
   const fill = look.tickerBg === DEFAULT_LOOK.tickerBg ? null : look.tickerBg;
   const base = fill ?? AIR.navy;
-  const frame = i.radar.frame;
+  const frame = i.radar?.frame ?? null;
   const words = { replay: t("REPLAY"), paused: t("PAUSED"), held: t("PICTURE HELD") };
   const kind = i.sign === "live" ? null : i.sign;
   return {
@@ -322,7 +346,7 @@ export function airModel(i: AirInput): AirModel {
       word: words[kind],
       detail: kind === "replay" ? airDate(frame?.time ?? i.now, i.timeZone, t) : kind === "paused" && frame ? frameLabel(frame, i).replace(/^./, (c) => c.toLowerCase()) : "",
     },
-    live: i.sign === "live" ? t("LIVE") : null,
+    live: i.sign === "live" ? { word: t("LIVE"), on: !frame || frame.kind === "radar" } : null,
     station: parts.bug ? { name: i.station.name || "Storm Central", tag: i.station.tagline === DEFAULT_TAGLINE ? t(DEFAULT_TAGLINE) : i.station.tagline, plate: stationPlate(i.station.accent, look.plate) } : null,
     lead,
     place,
@@ -339,15 +363,15 @@ export function airModel(i: AirInput): AirModel {
     },
     // On its own only when there are no warnings to take turns with.
     message: message && !ticker && look.tickerQuiet ? message : null,
-    radar: {
-      label: frame ? frameLabel(frame, i) : t("Loading radar"),
+    radar: i.radar && {
+      label: frame ? frameLabel(frame, i) : i.radar.failed ? t("Radar unavailable") : t("Loading radar"),
       age: frame ? ageText(frame.time, i.now, t) : "",
       labels: i.radar.frames.map((f) => frameLabel(f, i)),
       ages: i.radar.frames.map((f) => ageText(f.time, i.now, t)),
       key: radarKey(i.radar.family, i.radar.source, t),
     },
     clock: parts.clock ? airClock(i.now, i.timeZone, t, i.sign === "replay") : null,
-    credit: t("Map © OpenStreetMap, radar NOAA"),
+    credit: creditLine(i.credits ?? [], t),
     boxAt: look.boxAt,
   };
 }

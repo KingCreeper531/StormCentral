@@ -2,21 +2,25 @@
 
 import { Layers } from "lucide-react";
 import type { Map as MlMap, MapMouseEvent } from "maplibre-gl";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useSize } from "@/hooks/use-height";
 import type { RadarLoop } from "@/hooks/use-radar-loop";
-import type { WeatherAlert } from "@/lib/api/types";
-import { drawBroadcast } from "@/lib/broadcast/canvas";
-import { tickerItems } from "@/lib/broadcast/graphics";
+import { useResolvedTheme } from "@/hooks/use-resolved-theme";
+import { COVERED_BELOW } from "@/lib/broadcast/layout";
 import { useT } from "@/lib/i18n/use-t";
-import type { ExportLoopOptions } from "@/lib/radar/export-loop";
+import { isDarkBasemap, resolveBasemap } from "@/lib/map/style";
+import { useAirStore } from "@/store/air-store";
 import { useBroadcastStore } from "@/store/broadcast-store";
+import { useMapStyleStore } from "@/store/map-style-store";
 import { ExportLoopButton } from "../radar/export-loop-dialog";
+import type { RadarData } from "../radar/use-radar-data";
 import { IconButton } from "../ui/button";
+import { AirPicture } from "./air-picture";
+import { NOTHING_SHARED, useAirShared } from "./air-shared";
 import { BroadcastControls, useSceneTour } from "./broadcast-controls";
 import { BroadcastDialog } from "./broadcast-dialog";
 import { BroadcastLayers } from "./broadcast-layers";
-import { BroadcastOverlay } from "./broadcast-overlay";
-import { useBroadcastGraphics } from "./use-broadcast-graphics";
+import { useAir } from "./use-air";
 
 /** The map's view as a scene to save. */
 const viewOf = (map: MlMap | null, name: string) => {
@@ -25,33 +29,37 @@ const viewOf = (map: MlMap | null, name: string) => {
   return { lat: c.lat, lon: c.lng, zoom: map.getZoom(), name };
 };
 
+/** The map on air is a dark one, or satellite pictures. */
+function useDarkMap(satellite: boolean): boolean {
+  const theme = useResolvedTheme();
+  const basemap = useMapStyleStore((s) => s.style.basemap);
+  return satellite || isDarkBasemap(resolveBasemap(basemap, theme));
+}
+
 /**
  * Broadcast mode on the radar map (the /broadcast page, which hides the
- * app's chrome): on-air graphics over the map, a control bar that hides itself,
- * scenes and tours, loop exports with the same graphics, and a layers and
- * plugins menu. Picking a warning on the map puts it in the lower third with
- * a countdown.
+ * app's chrome): the on-air picture over the map (use-air.ts), a control bar
+ * that hides itself, scenes and tours, loop exports with the same graphics,
+ * and a layers and plugins menu. What belongs on the map itself, the outlines
+ * and the towns, is drawn by AirMarks inside it, from what's shared here.
  */
 export function BroadcastStage({
+  data: d,
   map,
   loop,
-  speed,
-  activeAlert,
   title,
-  placeName,
-  timeZone,
+  openingZoom,
   onExit,
   extra,
   layers,
 }: {
+  data: RadarData;
   map: MlMap | null;
   loop: RadarLoop;
-  speed: number;
-  activeAlert: WeatherAlert | undefined;
-  /** The radar product, e.g. "NEXRAD mosaic, reflectivity". */
+  /** The radar product, e.g. "NEXRAD mosaic, reflectivity", for exports. */
   title: string;
-  placeName: string;
-  timeZone?: string;
+  /** The zoom the place is shown at when no warning leads. */
+  openingZoom: number;
   onExit: () => void;
   /** More buttons for the control bar (drawing). */
   extra?: React.ReactNode;
@@ -59,7 +67,9 @@ export function BroadcastStage({
   layers: React.ReactNode;
 }) {
   const t = useT();
-  const s = useBroadcastStore();
+  const scenes = useBroadcastStore((s) => s.scenes.length);
+  const path = useBroadcastStore((s) => s.parts.path);
+  const held = useAirStore((s) => s.held);
   const tour = useSceneTour(map);
   const [settings, setSettings] = useState(false);
   const [layersOpen, setLayersOpen] = useState(false);
@@ -77,47 +87,38 @@ export function BroadcastStage({
     };
   }, [map, leave]);
 
-  const { warnings, state, at, lower, lowerKey } = useBroadcastGraphics({ activeAlert, scene: tour.current, title, placeName, timeZone });
+  const { loc, placeName, timeZone, radar } = d;
+  const place = useMemo(() => ({ lat: loc.lat, lon: loc.lon, name: placeName }), [loc.lat, loc.lon, placeName]);
+  const dark = useDarkMap(radar.satelliteMap);
+  const [sizeRef, size] = useSize<HTMLDivElement>();
+  const { lead, warnings, motion, named, now, archived, format, layout, overlay } = useAir({
+    map,
+    loop,
+    family: d.product.family,
+    place,
+    all: d.alerts.all,
+    openingZoom,
+    scene: tour.current,
+    timeZone,
+    dark,
+    size,
+  });
 
-  // The logo, decoded once for exported frames.
-  const logo = useRef<HTMLImageElement | null>(null);
+  // The marks on the map.
+  const town = loc.name === "My location" ? null : loc.name.split(",")[0]!.trim();
+  const here = useMemo(() => (town ? { name: town, lat: loc.lat, lon: loc.lon } : null), [town, loc.lat, loc.lon]);
+  const { W, H, k } = format;
+  const taken = layout ? JSON.stringify(layout.taken) : null;
+  const frame = useMemo(() => (taken ? { W, H, k, taken: JSON.parse(taken), floor: H / W > 1.6 ? H * (1 - COVERED_BELOW) : H } : null), [taken, W, H, k]);
+  const estimate = path && radar.showTracks;
   useEffect(() => {
-    const img = new Image();
-    img.src = s.logo ?? "/icon.svg";
-    logo.current = img;
-  }, [s.logo]);
-
-  const overlay = useCallback<NonNullable<ExportLoopOptions["overlay"]>>(
-    (ctx, w, h, frame) =>
-      drawBroadcast(
-        ctx,
-        w,
-        h,
-        {
-          name: s.name || "Storm Central",
-          tagline: s.tagline,
-          live: s.live,
-          accent: s.accent,
-          logo: logo.current?.complete && logo.current.naturalWidth ? logo.current : null,
-          parts: { bug: s.parts.bug, clock: s.parts.clock, lower: s.parts.lower, ticker: s.parts.ticker },
-          look: s.look,
-          lower,
-          ticker: tickerItems(warnings, timeZone, t),
-          // Frames that aren't observed say what they are, like the radar legend.
-          timeLabel: frame.nowcast ? t("Extrapolated").toLocaleUpperCase(t.locale) : frame.forecast ? t("HRRR forecast").toLocaleUpperCase(t.locale) : t("RADAR"),
-          tickerLabel: s.look.tickerLabel.trim() || t("WARNINGS"),
-          liveLabel: t("LIVE"),
-        },
-        frame.time,
-        frame.date,
-        frame.fontFamily,
-      ),
-    [s, lower, warnings, timeZone, t],
-  );
+    useAirShared.setState({ lead, motion: motion ?? null, named, warnings, place: here, dark, estimate, archived, timeZone, now, frame });
+  }, [lead, motion, named, warnings, here, dark, estimate, archived, timeZone, now, frame]);
+  useEffect(() => () => useAirShared.setState(NOTHING_SHARED, true), []);
 
   return (
     <>
-      <BroadcastOverlay warnings={warnings} state={state} at={at} lower={lower} lowerKey={lowerKey} timeZone={timeZone} />
+      <AirPicture layout={layout} held={held ? map : null} sizeRef={sizeRef} />
       <BroadcastControls
         tour={tour}
         onSettings={() => setSettings(true)}
@@ -128,12 +129,12 @@ export function BroadcastStage({
               <Layers className="size-4" aria-hidden />
             </IconButton>
             {extra}
-            <ExportLoopButton size="sm" map={map} loop={loop} speed={speed} title={title} subtitle={placeName} timeZone={timeZone} overlay={overlay} />
+            <ExportLoopButton size="sm" map={map} loop={loop} speed={radar.speed} title={title} subtitle={placeName} timeZone={timeZone} overlay={overlay} />
           </>
         }
       />
       <BroadcastLayers open={layersOpen} onClose={() => setLayersOpen(false)} layers={layers} />
-      <BroadcastDialog open={settings} onClose={() => setSettings(false)} currentView={() => viewOf(map, t("Scene {n}", { n: s.scenes.length + 1 }))} />
+      <BroadcastDialog open={settings} onClose={() => setSettings(false)} currentView={() => viewOf(map, t("Scene {n}", { n: scenes + 1 }))} />
     </>
   );
 }
