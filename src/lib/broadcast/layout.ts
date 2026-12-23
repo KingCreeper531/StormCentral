@@ -548,7 +548,7 @@ function middleCell(pen: Pen, m: AirModel, st: StripStyle): Cell {
 
 /** The counts alone, with "U.S. warnings" over them. */
 function countsCell(pen: Pen, m: AirModel, st: StripStyle): Cell {
-  const size = st === CALM ? 33 : 36;
+  const size = st.a === CALM.a ? 33 : 36;
   const labelled = !!m.counts!.label;
   return {
     part: "counts",
@@ -588,7 +588,7 @@ function colourBar(p: Pen, colors: readonly string[], x: number, y: number, w: n
 function radarCell(pen: Pen, m: AirModel, st: StripStyle, barW?: number): Cell {
   const { label, age, labels, ages, key } = m.radar!;
   const em: Style = { size: st.em, weight: 560, spacing: -0.2 };
-  const word: Style = { size: st === TALL ? 31 : st === CALM ? 26 : 27, weight: 540 };
+  const word: Style = { size: st.a === TALL.a ? 31 : st.a === CALM.a ? 26 : 27, weight: 540 };
   const topW = widest(pen, [label, ...labels], first(st)) + (age ? 14 + widest(pen, [age, ...ages], em) : 0);
   const words = (key.low ? pen.width(key.low, word) + 12 : 0) + (key.high ? pen.width(key.high, word) + 12 : 0);
   const inner = Math.ceil(Math.max(topW, words + (barW ?? st.bar.w)));
@@ -603,7 +603,7 @@ function radarCell(pen: Pen, m: AirModel, st: StripStyle, barW?: number): Cell {
       const top = y + st.top + st.aH;
       let l = left;
       if (key.low) l = p.text(key.low, l, top, st.bH, word, AIR.soft) + 12;
-      const bar = barW ?? (st === TALL ? w - st.side * 2 - words : st.bar.w);
+      const bar = barW ?? (st.a === TALL.a ? w - st.side * 2 - words : st.bar.w);
       colourBar(p, key.colors, l, top + (st.bH - st.bar.h) / 2, bar, st.bar.h);
       if (key.high) p.text(key.high, l + bar + 12, top, st.bH, word, AIR.soft);
     },
@@ -746,8 +746,12 @@ function wide(m: AirModel, W: number, H: number, measure: Measure, side: "bottom
   if (m.ticker && m.tickerLook.large) st = { ...st, h: st.h + 10 };
   let cells = compose(st, card);
   if (!card && m.radar && stripWidth(cells, st, MARGIN, MARGIN) > W) {
-    card = true;
-    cells = compose(st, card);
+    // A little closer together first.
+    const tight = { ...st, side: 24 };
+    const closer = compose(tight, false);
+    card = stripWidth(closer, tight, MARGIN, MARGIN) > W;
+    if (card) cells = compose(st, card);
+    else [st, cells] = [tight, closer];
   }
   // Still too much: the place gets a box of its own over the strip.
   const lifted = !!m.place && stripWidth(cells, st, MARGIN, MARGIN) > W;
