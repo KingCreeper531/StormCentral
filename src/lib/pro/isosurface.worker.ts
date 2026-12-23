@@ -2,10 +2,10 @@
 /**
  * Builds the 3D view's shaded surfaces (lib/pro/isosurface) and its points
  * (lib/pro/volume-points) off the main thread. Volumes are sent once and kept here by key, so moving a threshold
- * only sends the request. Velocity is dealiased once, as it arrives.
+ * only sends the request. Velocity is unfolded once, as it arrives, all tilts together.
  */
 import { buildSurfaces, surfaceBuffers, type SurfaceMessage, type SurfaceReply } from "./isosurface";
-import { dealiasSweep } from "./nexrad/dealias";
+import { unfoldVolume } from "./nexrad/dealias";
 import type { Sweep } from "./nexrad/sweep";
 import { volumePoints } from "./volume-points";
 
@@ -19,7 +19,7 @@ self.onmessage = (e: MessageEvent<SurfaceMessage>) => {
   const m = e.data;
   for (const v of m.volumes) {
     volumes.delete(v.key);
-    volumes.set(v.key, v.key === m.vel ? v.sweeps.map(dealiasSweep) : v.sweeps);
+    volumes.set(v.key, v.key === m.vel ? unfoldVolume(v.sweeps) : v.sweeps);
     while (volumes.size > MAX_VOLUMES) volumes.delete(volumes.keys().next().value!);
   }
   const ref = volumes.get(m.ref);

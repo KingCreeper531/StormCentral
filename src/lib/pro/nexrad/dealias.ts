@@ -28,11 +28,32 @@
  * The result is re-encoded on the sweep's own value scale, on 16-bit levels
  * when the unfolded values reach past the 8-bit ones.
  *
- * The four steps are written in Stormy: `stormy/kernels/dealias.stormy`.
+ * One sweep alone can't always tell. In a tornado's rotation the wind can
+ * change by almost two Vn from one gate to the next, which looks like no change
+ * at all, and through that hole a folded area counts as part of its
+ * surroundings. So a whole volume (`unfoldVolume`, for the 3D view) unfolds its
+ * tilts together:
+ *
+ *  1. Mean wind. A uniform wind for every km of height, from all beams of all
+ *     tilts. It's found from the raw values: a fold is one full turn of the
+ *     phase the radar measures, so a wind can be compared with folded gates
+ *     without knowing their folds. Every gate gets the fold nearest to it.
+ *  2. Regions as above, but broken where that fold changes too. All regions of
+ *     all tilts get their folds at once: those with the shortest walls between
+ *     regions, the least difference from the tilt below at the same place, and
+ *     (weakly) from the mean wind. That's a minimum cut, so the best answer
+ *     doesn't depend on where it starts.
+ *  3. Once more, with regions that also break where the tilts above and below
+ *     have another fold.
+ *  4. Streaks, as above.
+ *
+ * All steps are written in Stormy: `stormy/kernels/dealias.stormy`.
  */
 import { dealias, type Dealias } from "@/lib/stormy/kernels/dealias";
 import type { Input } from "@/lib/stormy/runtime";
-import type { Sweep } from "./sweep";
+import { azimuthIndex, slantRange, type Sweep } from "./sweep";
+
+const DEG = Math.PI / 180;
 
 /**
  * Each radial's neighbour clockwise (-1 across a gap), from the radials'
@@ -58,13 +79,17 @@ export function clockwise(s: Pick<Sweep, "nRadials" | "azStart" | "azWidth">): {
   return { next, prev, centre };
 }
 
+/** What each level stands for (NaN: no data, range folded). */
+function worthOf(s: Sweep): Float32Array {
+  const values = Float32Array.from(s.table);
+  for (const sp of s.special) if (sp.level < values.length) values[sp.level] = NaN;
+  return values;
+}
+
 /** Works the folds out within a Stormy job, from the sweep's levels on 16 bits into `out`. */
 function findFolds(stormy: Dealias, s: Sweep, nyquist: Float32Array, levels: Input<Uint16Array>, out: Input<Int8Array>) {
   const { next, prev, centre } = clockwise(s);
-  // What each level stands for (NaN: no data, range folded).
-  const values = Float32Array.from(s.table);
-  for (const sp of s.special) if (sp.level < values.length) values[sp.level] = NaN;
-  stormy.folds({ data: levels, radials: s.nRadials, gates: s.nGates, next, prev }, values, nyquist, centre, s.firstGateKm, s.gateKm, out);
+  stormy.folds({ data: levels, radials: s.nRadials, gates: s.nGates, next, prev }, worthOf(s), nyquist, centre, s.firstGateKm, s.gateKm, out);
 }
 
 /** The sweep's Nyquist velocities; null when it doesn't carry them (Level III, other moments). */
@@ -79,34 +104,145 @@ export function velocityFolds(s: Sweep): Int8Array | null {
   return folds;
 }
 
+/** How many levels a whole fold is on each radial; null for a sweep that can't be unfolded. */
+function foldSteps(s: Sweep): Float64Array | null {
+  const nyquist = nyquistOf(s);
+  // The value scale is linear from level 2 (Level II's: 0 below threshold, 1 range folded).
+  const step = s.table[3]! - s.table[2]!;
+  // 2nVn in level steps (rounded: under half a step off, finer than the data).
+  return nyquist && step > 0 ? Float64Array.from(nyquist, (vn) => (2 * vn) / step) : null;
+}
+
+/** The sweep with these folds taken out, within a Stormy job; itself when there are none. */
+function withFolds(stormy: Dealias, s: Sweep, per: Float64Array, levels: Input<Uint16Array>, folds: Input<Int8Array>): Sweep {
+  const { table, nRadials: rows, nGates: cols } = s;
+  const [any, lo, hi] = stormy.reach({ data: levels, rows, cols }, { data: folds, rows, cols }, per);
+  const fits = lo >= 2 && hi < table.length;
+  // Past the original levels: 16-bit levels, moved up so the lowest is 2, on the same scale extended.
+  const up = fits ? 0 : 2 - Math.min(2, lo);
+  if (!any || hi + up > 65535) return s;
+  const data = new Uint16Array(rows * cols);
+  stormy.write({ data: levels, rows, cols }, { data: folds, rows, cols }, per, up, data);
+  if (fits) return { ...s, data: s.data instanceof Uint8Array ? new Uint8Array(data) : data };
+  const step = table[3]! - table[2]!;
+  const longer = new Float32Array(Math.max(table.length, hi + up + 1)).fill(NaN);
+  for (let l = 2; l < longer.length; l++) longer[l] = table[2]! + (l - up - 2) * step;
+  return { ...s, data, table: longer };
+}
+
 /**
  * The sweep with its velocities unfolded (see the top of this file). Sweeps
  * without Nyquist velocities, or with nothing folded, come back as they are.
  */
 export function dealiasSweep(s: Sweep): Sweep {
-  const { table, nRadials: rows, nGates: cols } = s;
   const nyquist = nyquistOf(s);
-  // The value scale is linear from level 2 (Level II's: 0 below threshold, 1 range folded).
-  const step = table[3]! - table[2]!;
-  if (!nyquist || !(step > 0)) return s;
-  // Levels after unfolding: 2nVn in level steps (rounded: under half a step off, finer than the data).
-  const per = Float64Array.from(nyquist, (vn) => (2 * vn) / step);
-  const done = dealias.run((stormy) => {
+  const per = foldSteps(s);
+  if (!nyquist || !per) return s;
+  return dealias.run((stormy) => {
     const levels = stormy.hold(new Uint16Array(s.data));
-    const folds = stormy.hold(new Int8Array(rows * cols));
+    const folds = stormy.hold(new Int8Array(s.nRadials * s.nGates));
     findFolds(stormy, s, nyquist, levels, folds);
-    const [any, lo, hi] = stormy.reach({ data: levels, rows, cols }, { data: folds, rows, cols }, per);
-    const fits = lo >= 2 && hi < table.length;
-    // Past the original levels: 16-bit levels, moved up so the lowest is 2, on the same scale extended.
-    const up = fits ? 0 : 2 - Math.min(2, lo);
-    if (!any || hi + up > 65535) return null;
-    const data = new Uint16Array(rows * cols);
-    stormy.write({ data: levels, rows, cols }, { data: folds, rows, cols }, per, up, data);
-    return { data, fits, up, hi };
+    return withFolds(stormy, s, per, levels, folds);
   });
-  if (!done) return s;
-  if (done.fits) return { ...s, data: s.data instanceof Uint8Array ? new Uint8Array(done.data) : done.data };
-  const longer = new Float32Array(Math.max(table.length, done.hi + done.up + 1)).fill(NaN);
-  for (let l = 2; l < longer.length; l++) longer[l] = table[2]! + (l - done.up - 2) * step;
-  return { ...s, data: done.data, table: longer };
 }
+
+// ── A whole volume ──────────────────────────────────────────────────────────
+
+/** 4/3 effective earth radius, as in sweep.ts. */
+const KA = (4 / 3) * 6371.0088;
+/** The mean wind's layers, one for each km from 0 to 20. */
+const LAYERS = 21;
+
+/** Per gate of a tilt: how far along the ground it is, how high above the sea (km), and the cosine of the beam's slope there. */
+export function gatePlaces(s: Pick<Sweep, "nGates" | "firstGateKm" | "gateKm" | "elevation" | "heightM">) {
+  const ground = new Float64Array(s.nGates);
+  const height = new Float64Array(s.nGates);
+  const flat = new Float64Array(s.nGates);
+  const up = s.elevation * DEG;
+  for (let g = 0; g < s.nGates; g++) {
+    const slant = s.firstGateKm + g * s.gateKm;
+    const h = Math.sqrt(slant * slant + KA * KA + 2 * slant * KA * Math.sin(up)) - KA;
+    ground[g] = KA * Math.asin((slant * Math.cos(up)) / (KA + h));
+    height[g] = h + s.heightM / 1000;
+    flat[g] = Math.cos(up + ground[g]! / KA);
+  }
+  return { ground, height, flat };
+}
+
+type Places = ReturnType<typeof gatePlaces>;
+
+/** The radials and gates of the tilt `other` over the same places as a tilt's own (-1: none), and how far up or down that is (km). */
+function besideOf(centre: Float64Array, places: Places, other: Sweep, otherPlaces: Places) {
+  const azimuths = azimuthIndex(other);
+  const radial = Int32Array.from(centre, (az) => azimuths[Math.floor(az * 10) % 3600] ?? -1);
+  const gate = new Int32Array(places.ground.length).fill(-1);
+  const apart = new Float64Array(gate.length);
+  for (let g = 0; g < gate.length; g++) {
+    const h = Math.round((slantRange(places.ground[g]!, other.elevation) - other.firstGateKm) / other.gateKm);
+    if (!(h >= 0 && h < other.nGates)) continue;
+    gate[g] = h;
+    apart[g] = Math.abs(otherPlaces.height[h]! - places.height[g]!);
+  }
+  return { radial, gate, apart };
+}
+
+/** Lists one after another, and where each starts (one more at the end). */
+function joined<A extends Float64Array | Int32Array | Float32Array | Uint16Array>(kind: { new (n: number): A }, lists: readonly ArrayLike<number>[]): { all: A; from: Int32Array } {
+  const from = new Int32Array(lists.length + 1);
+  lists.forEach((l, i) => (from[i + 1] = from[i]! + l.length));
+  const all = new kind(from[lists.length]!);
+  lists.forEach((l, i) => all.set(l, from[i]!));
+  return { all, from };
+}
+
+/** The mean wind of a volume, knots toward the east and north, for every km of height above the sea from 0. */
+export interface MeanWind {
+  east: Float64Array;
+  north: Float64Array;
+}
+
+/**
+ * All tilts of one volume (lowest first) with their velocities unfolded
+ * together (see the top of this file), and the mean wind that came with it.
+ * Tilts that can't be unfolded, or have nothing folded, come back as they are.
+ */
+export function unfoldVolumeWithWind(sweeps: readonly Sweep[]): { sweeps: Sweep[]; wind: MeanWind | null } {
+  const tilts = sweeps.flatMap((s, at) => {
+    const nyquist = nyquistOf(s);
+    const per = foldSteps(s);
+    return nyquist && per ? [{ s, at, nyquist, per, ...clockwise(s), places: gatePlaces(s) }] : [];
+  });
+  if (!tilts.length) return { sweeps: [...sweeps], wind: null };
+  const beside = (step: number) =>
+    tilts.map((t, i) => {
+      const o = tilts[i + step];
+      return o ? besideOf(t.centre, t.places, o.s, o.places) : { radial: new Int32Array(t.s.nRadials).fill(-1), gate: new Int32Array(t.s.nGates).fill(-1), apart: new Float64Array(t.s.nGates) };
+    });
+  const [below, above] = [beside(-1), beside(1)];
+  const worth = joined(Float32Array, tilts.map((t) => worthOf(t.s)));
+  const nyquist = joined(Float32Array, tilts.map((t) => t.nyquist));
+  const layer = joined(Float64Array, tilts.map((t) => t.places.height.map((h) => Math.min(LAYERS - 1.001, Math.max(0, h)))));
+  const gates = Int32Array.from(tilts, (t) => t.s.nGates);
+  const of = <A extends Float64Array | Int32Array>(kind: { new (n: number): A }, lists: readonly ArrayLike<number>[]) => joined(kind, lists).all;
+
+  return dealias.run((stormy) => {
+    const levels = joined(Uint16Array, tilts.map((t) => t.s.data));
+    const folds = stormy.room(Int8Array, levels.all.length);
+    const wind: MeanWind = { east: new Float64Array(LAYERS), north: new Float64Array(LAYERS) };
+    stormy.volume_folds(
+      levels.all, worth.all, worth.from, nyquist.from, gates, layer.from, levels.from, nyquist.all,
+      of(Int32Array, tilts.map((t) => t.next)), of(Int32Array, tilts.map((t) => t.prev)), of(Float64Array, tilts.map((t) => t.centre)),
+      layer.all, of(Float64Array, tilts.map((t) => t.places.flat)),
+      of(Int32Array, below.map((b) => b.radial)), of(Int32Array, below.map((b) => b.gate)), of(Float64Array, below.map((b) => b.apart)),
+      of(Int32Array, above.map((b) => b.radial)), of(Int32Array, above.map((b) => b.gate)), of(Float64Array, above.map((b) => b.apart)),
+      folds, wind.east, wind.north,
+    );
+    const found = folds.array.slice();
+    const out = [...sweeps];
+    tilts.forEach((t, i) => (out[t.at] = withFolds(stormy, t.s, t.per, levels.all.subarray(levels.from[i]!, levels.from[i + 1]!), found.subarray(levels.from[i]!, levels.from[i + 1]!))));
+    return { sweeps: out, wind };
+  });
+}
+
+/** All tilts of one volume with their velocities unfolded together. */
+export const unfoldVolume = (sweeps: readonly Sweep[]): Sweep[] => unfoldVolumeWithWind(sweeps).sweeps;
