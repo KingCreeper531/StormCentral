@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useStormCells } from "@/hooks/queries";
 import { airEstimate } from "@/lib/broadcast/estimate";
-import { airTime } from "@/lib/broadcast/model";
+import { airTime, timeWords } from "@/lib/broadcast/model";
 import { useT } from "@/lib/i18n/use-t";
 import type { PathPlace } from "@/lib/storm-path";
 import { useMapStyleStore } from "@/store/map-style-store";
@@ -34,7 +34,7 @@ export function AirMarks({ others }: { /** "Warnings" is on in Layers. */ others
   const cells = archived ? NO_CELLS : (storms ?? NO_CELLS);
   const estimate = useMemo(() => {
     const e = wanted && lead ? airEstimate({ lead, motion, cells, place, towns, now }) : null;
-    return e && { from: e.from, to: e.to, texts: [t("Storm near {place}", { place: e.name }), t("about {time}, our estimate", { time: airTime(e.at, timeZone, t) })] as const };
+    return e && { from: e.from, to: e.to, texts: [t("Storm near {place}", { place: e.name }), t("about {time}, our estimate", { time: timeWords(airTime(e.at, timeZone, t), t) })] as const };
   }, [wanted, lead, motion, cells, place, towns, now, timeZone, t]);
 
   const control = useRef<AirMarksControl | null>(null);

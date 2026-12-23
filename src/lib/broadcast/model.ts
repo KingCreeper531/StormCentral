@@ -212,6 +212,16 @@ const OWN_CREDIT = /OpenStreetMap|CARTO|MapTiler|^NEXRAD via|^Radar: NOAA/;
 const creditLine = (credits: readonly string[], t: Translator) =>
   [t("Map © {map}, radar NOAA", { map: credits.some((c) => c.includes("MapTiler")) ? "OpenStreetMap, MapTiler" : "OpenStreetMap, CARTO" }), ...credits.filter((c) => !OWN_CREDIT.test(c))].join(", ");
 
+/** The article Spanish puts before a time: "hasta la 1:00", "hasta las 5:45". Nothing in English. */
+const article = (time: string, t: Translator) => (t.lang !== "es" ? "" : /^1\D/.test(time) ? "la" : "las");
+/** A time inside a sentence. */
+export const timeWords = (time: string, t: Translator) => [article(time, t), time].filter(Boolean).join(" ");
+
+/** What stands above a large time: "Until", "Until Wed". */
+function beforeTime(word: string, day: string, time: string, t: Translator): string {
+  return [word, day && t.lang === "es" ? `el ${day}` : day || article(time, t)].filter(Boolean).join(" ");
+}
+
 function leadModel(a: WeatherAlert, i: AirInput): AirLead {
   const { t, now, timeZone } = i;
   const begins = startsAt(a, now);
@@ -220,7 +230,7 @@ function leadModel(a: WeatherAlert, i: AirInput): AirLead {
   const until = openEnded(a) && begins == null
     ? { label: t("Until further notice"), time: null }
     : Number.isFinite(at)
-      ? { label: [begins == null ? t("Until") : t("From"), dayKey(at, timeZone) === dayKey(now, timeZone) ? "" : weekday(at, timeZone, t)].filter(Boolean).join(" "), time: airTime(at, timeZone, t) }
+      ? { label: beforeTime(begins == null ? t("Until") : t("From"), dayKey(at, timeZone) === dayKey(now, timeZone) ? "" : weekday(at, timeZone, t), airTime(at, timeZone, t), t), time: airTime(at, timeZone, t) }
       : null;
   const known = a.event in CODES;
   return {
@@ -242,8 +252,8 @@ function tickModel(a: WeatherAlert, n: number, i: AirInput, text?: string | null
   const end = Date.parse(a.ends ?? a.expires);
   const time = airTime(end, timeZone, t);
   const day = dayKey(end, timeZone) === dayKey(i.now, timeZone) ? "" : weekday(end, timeZone, t);
-  // Spanish times take an article: "hasta la 1:00", "hasta el mié a las 5:45".
-  const clock = t.lang === "es" ? `${/^1\D/.test(time) ? "la" : "las"} ${time}` : time;
+  // "hasta la 1:00", "hasta el mié a las 5:45".
+  const clock = timeWords(time, t);
   const when = !day ? clock : t.lang === "es" ? `el ${day} a ${clock}` : `${day} ${clock}`;
   const places = placeLines(warnedPlaces(a, text), t, { max: 1, short: true });
   const code = i.look.tickerCodes && a.event in CODES ? (a.tags.some((x) => /EMERGENCY/.test(x)) ? "EMERG" : a.tags.includes("PDS") ? `PDS ${CODES[a.event as BroadcastEvent]}` : CODES[a.event as BroadcastEvent]) : null;

@@ -81,7 +81,10 @@ describe("what the picture says", () => {
     const m = airModel(input({ t: es, sign: "replay" }));
     expect(m.sign).toMatchObject({ word: "REPETICIÓN", detail: "17 de mayo de 2019" });
     expect(m.lead).toMatchObject({ name: "Aviso de tornado", source: "Servicio Nacional de Meteorología", left: "Quedan 20 min" });
-    expect(m.lead!.until!.label).toBe("Hasta");
+    expect(m.lead!.until).toEqual({ label: "Hasta las", time: "6:00 p.m." });
+    // "La una", not "las una", and a day takes an article too.
+    const ends = (iso: string) => airModel(input({ t: es, lead: alert({ ends: iso, expires: iso }) })).lead!.until!.label;
+    expect(ends("2019-05-18T06:30:00Z")).toBe("Hasta el sáb");
     expect(m.counts!.label).toBe("Avisos en EE. UU.");
     expect(said(m)).not.toMatch(/Warning|Until|left|warnings|ago|Severe|Heavy|Hail/);
   });
