@@ -216,5 +216,5 @@ export const DAILY: Record<string, string> = {
   "SPC Day 1.": "SPC día 1.",
   "SPC risk level": "Nivel de riesgo del SPC",
   Unavailable: "No disponible",
-  "Chance of each hazard within 25 miles of this location.": "Probabilidad de cada peligro a menos de 25 millas de este lugar.",
+  "Chance of each hazard within {distance} of this location.": "Probabilidad de cada peligro a menos de {distance} de este lugar.",
 };

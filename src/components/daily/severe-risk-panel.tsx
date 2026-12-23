@@ -2,9 +2,10 @@
 
 import { useMemo } from "react";
 import { useOutlook } from "@/hooks/queries";
+import { useFormat } from "@/hooks/use-format";
 import { useNow } from "@/hooks/use-now";
 import type { OutlookFeature, OutlookKind, OutlookResponse } from "@/lib/api/types";
-import { SPC_CATEGORICAL, SPC_PROB_STEPS, type SpcCategory, type SpcHazard } from "@/lib/feeds/parse";
+import { OUTLOOK_RADIUS_KM, SPC_CATEGORICAL, SPC_PROB_STEPS, type SpcCategory, type SpcHazard } from "@/lib/feeds/parse";
 import { geometryContains, type LatLon } from "@/lib/geo";
 import type { Translator } from "@/lib/i18n/core";
 import { useT } from "@/lib/i18n/use-t";
@@ -85,6 +86,7 @@ function untilLabel(expires: string, now: number, timeZone: string | undefined, 
  */
 export function SevereRiskPanel({ className, timeZone }: { className?: string; timeZone?: string }) {
   const t = useT();
+  const fmt = useFormat();
   const loc = useAppStore((s) => s.location);
   const setRadar = useAppStore((s) => s.setRadar);
   const setMode = useAppStore((s) => s.setMode);
@@ -220,7 +222,7 @@ export function SevereRiskPanel({ className, timeZone }: { className?: string; t
         })}
       </div>
       <p className="note">
-        {t("Chance of each hazard within 25 miles of this location.")} {until ? oneStop(t("SPC Day 1, valid until {time}.", { time: until })) : t("SPC Day 1.")}
+        {t("Chance of each hazard within {distance} of this location.", { distance: fmt.distanceKm(OUTLOOK_RADIUS_KM) })} {until ? oneStop(t("SPC Day 1, valid until {time}.", { time: until })) : t("SPC Day 1.")}
       </p>
     </Chapter>
   );

@@ -173,7 +173,7 @@ const MS_PER: readonly [RegExp, number][] = [
 ];
 
 /** The warning's wind tag ("60 MPH", "34 knots") in m/s. */
-function windMs(tag: string | undefined): number | null {
+export function windMs(tag: string | undefined): number | null {
   const n = Number(/\d+(\.\d+)?/.exec(tag ?? "")?.[0]);
   if (!tag || !(n > 0)) return null;
   return n * (MS_PER.find(([re]) => re.test(tag))?.[1] ?? 1 / 2.236936);

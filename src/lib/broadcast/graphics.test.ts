@@ -1,3 +1,4 @@
+import { setTimePrefs } from "@/lib/clock";
 import { describe, expect, it } from "vitest";
 import type { WeatherAlert } from "../api/types";
 import { translator } from "../i18n";
@@ -49,9 +50,18 @@ describe("broadcast graphics", () => {
     expect(shortAreas("A; B; C; D; E")).toBe("A, B and 3 more");
   });
 
+  it("tell the time the person's way: 24-hour, and in the device's zone if chosen", () => {
+    const until = () => tickerItems([tor], "America/Chicago")[0]!.text.replace(/^.* until /, "");
+    setTimePrefs({ clock: "24" });
+    expect(until()).toBe("17:45 CDT");
+    setTimePrefs({ clock: "auto", zone: "device" });
+    expect(until()).toBe(new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit" }).format(Date.parse(tor.expires)));
+    setTimePrefs({ zone: "auto" });
+  });
+
   it("write the ticker and the lower third", () => {
     const items = tickerItems([tor, svr], "America/Chicago");
-    expect(items[0]).toEqual({ code: "TOR", color: "#ff3b3b", text: "Tornado Warning: Oklahoma, OK and Cleveland, OK until 5:45 PM" });
+    expect(items[0]).toEqual({ code: "TOR", color: "#ff3b3b", text: "Tornado Warning: Oklahoma, OK and Cleveland, OK until 5:45 PM CDT" });
     expect(tickerItems([tor, svr, tor], "America/Chicago", undefined, 2).at(-1)!.text).toBe("and 1 more");
     expect(warningLowerThird(tor, "America/Chicago", NOW)).toEqual({
       title: "TORNADO WARNING",

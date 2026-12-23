@@ -13,6 +13,7 @@ import { nativeAlerts, nativeAlertsAvailable, type NativeAlertsStatus } from "@/
 import { runnerPermission } from "@/lib/native/runner-bridge";
 import { COMMUNITY_ENABLED, isNativeApp } from "@/lib/platform";
 import { timeAgo } from "@/lib/time";
+import { formatters, MPH_TO_MS } from "@/lib/weather/units";
 import { useNow } from "@/hooks/use-now";
 import { useSession } from "@/hooks/queries";
 import { MAX_PLACES, MAX_RULES, useAlertsStore } from "@/store/alerts-store";
@@ -439,7 +440,7 @@ function RulesPanel() {
   return (
     <Section title={t("Custom alerts")} subtitle={t("Get notified when a forecast crosses your threshold, once a day per alert")}>
       {rules.length === 0 ? (
-        <p className="text-sm text-ink-2">{t("For example: wind at flight altitude below 15 mph, or bite index above 70.")}</p>
+        <p className="text-sm text-ink-2">{t("For example: wind at flight altitude below {speed}, or bite index above 70.", { speed: formatters(units).wind(15 * MPH_TO_MS) })}</p>
       ) : (
         <ul className="-mx-1 divide-y divide-line">
           {rules.map((r) => (

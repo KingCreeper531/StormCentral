@@ -12,7 +12,8 @@ import { useT } from "@/lib/i18n/use-t";
 import { timeAgo } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { describeCode } from "@/lib/weather/wmo";
-import { useSession } from "@/hooks/queries";
+import { clockIn } from "@/lib/weather/view";
+import { useForecast, useSession } from "@/hooks/queries";
 import { useFormat } from "@/hooks/use-format";
 import { useNow } from "@/hooks/use-now";
 import { Button } from "../ui/button";
@@ -370,9 +371,10 @@ function Comments({ postId, now }: { postId: string; now: number }) {
 function NwsMatch({ report: r }: { report: NwsReportRef }) {
   const t = useT();
   const magnitude = useMagnitude();
+  const timeZone = useForecast().data?.timezone;
   const size = magnitude(r);
   const where = [placeName(r.place), r.state].filter(Boolean).join(", ");
-  const when = new Date(r.time).toLocaleTimeString(t.locale, { hour: "numeric", minute: "2-digit" });
+  const when = clockIn(timeZone, r.time, t.locale);
   return (
     <p className="mt-3 note">
       <span className="text-ink-2">

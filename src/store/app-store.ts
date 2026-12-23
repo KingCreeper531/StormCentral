@@ -16,6 +16,7 @@ import { loadWords } from "@/lib/i18n/words";
 import { changeWithNeeds } from "@/lib/needs";
 import { RADAR_NEEDS } from "@/lib/radar/needs";
 import { DEFAULT_RING_STEP, isRingStep, type RingStep } from "@/lib/range-rings";
+import { cleanGaugePicks, pickGauge, type GaugePick } from "@/lib/river-gauges";
 import type { ThemePref } from "@/lib/theme";
 import { defaultUnitsForLocale, UNIT_PRESETS, type UnitPrefs } from "@/lib/weather/units";
 import { isModeId, type ModeId } from "@/modes/registry";
@@ -172,6 +173,10 @@ export interface AppState {
   archiveAt: number | null;
   setArchiveAt: (t: number | null) => void;
   setPaletteOpen: (open: boolean) => void;
+  /** River gauges picked on the Angler page, each for its place (lib/river-gauges). */
+  riverGauges: GaugePick[];
+  /** Picks a gauge for the place that's selected now. */
+  setRiverGauge: (id: string) => void;
   /** The Pro workspace was asked for (a link) while Professional mode is off, so the radar opened. Not saved. */
   proAsked: boolean;
 }
@@ -294,6 +299,8 @@ export const useAppStore = create<AppState>()(
       composerOpen: false,
       paletteOpen: false,
       proAsked: false,
+      riverGauges: [],
+      setRiverGauge: (id) => set((s) => ({ riverGauges: pickGauge(s.riverGauges, s.location, id) })),
       archiveAt: null,
       setArchiveAt: (archiveAt) => set({ archiveAt }),
       setMode: (to) => {
@@ -337,7 +344,7 @@ export const useAppStore = create<AppState>()(
       // Rehydrated from a client effect so SSR markup and first client render match.
       skipHydration: true,
       storage: createJSONStorage(() => localStorage),
-      partialize: (s) => ({ mode: s.mode, location: s.location, units: s.units, theme: s.theme, radar: s.radar, drone: s.drone, airLayer: s.airLayer, radiusKm: s.radiusKm, clock: s.clock, timeZoneMode: s.timeZoneMode, followLocation: s.followLocation, widgetBackground: s.widgetBackground, forecastSource: s.forecastSource, dailyLayout: s.dailyLayout, googleKey: s.googleKey, language: s.language, professional: s.professional }),
+      partialize: (s) => ({ mode: s.mode, riverGauges: s.riverGauges, location: s.location, units: s.units, theme: s.theme, radar: s.radar, drone: s.drone, airLayer: s.airLayer, radiusKm: s.radiusKm, clock: s.clock, timeZoneMode: s.timeZoneMode, followLocation: s.followLocation, widgetBackground: s.widgetBackground, forecastSource: s.forecastSource, dailyLayout: s.dailyLayout, googleKey: s.googleKey, language: s.language, professional: s.professional }),
       merge: (persisted, current) => {
         const p = (persisted ?? {}) as Partial<AppState>;
         return {
@@ -358,6 +365,7 @@ export const useAppStore = create<AppState>()(
           googleKey: typeof p.googleKey === "string" ? p.googleKey.slice(0, 200) : "",
           language: isLangPref(p.language) ? p.language : current.language,
           professional: p.professional === true,
+          riverGauges: cleanGaugePicks(p.riverGauges),
           // The Pro workspace only exists while Professional mode is on.
           ...(isModeId(p.mode) && p.mode === "professional" && p.professional !== true ? { mode: "severe" as const } : {}),
         };

@@ -9,9 +9,10 @@ import { eventName } from "@/lib/i18n/nws-events";
 import { useT } from "@/lib/i18n/use-t";
 import { stormEta } from "@/lib/science/storm-motion";
 import { haversineKm } from "@/lib/geo";
-import type { Place } from "@/lib/opening";
+import { windMs, type Place } from "@/lib/opening";
 import { PATH_EVENTS, PATH_MINUTES, type PathTown } from "@/lib/storm-path";
 import { cn } from "@/lib/utils";
+import { KT_TO_MS } from "@/lib/weather/units";
 import { clockIn, issuedIn } from "@/lib/weather/view";
 import { useAppStore } from "@/store/app-store";
 import { useStormPathStore } from "@/store/storm-path-store";
@@ -75,6 +76,7 @@ export function AlertDetail({
   // Hazard-map alerts arrive without their text: fetch it now.
   const { alert: a, loading, failed } = useFullAlert(given);
   const link = productLink(a);
+  const fmt = useFormat();
   const [open, setExpanded] = useState(false);
   const expanded = whole || open;
   const textId = useId();
@@ -85,6 +87,7 @@ export function AlertDetail({
   const towns = useStormPathStore((s) => s.towns[a.id]);
   const path = tracked ? towns?.filter((town) => !isPlace(town, loc)) : towns;
   const event = eventName(t.lang, a.event);
+  const gust = windMs(a.hazards.maxWind);
   const hasFacts = !!(a.hazards.maxHail || a.hazards.maxWind || a.hazards.tornado || a.motion);
   // "Observed" repeats the Tornado fact below.
   const tags = a.hazards.tornado ? a.tags.filter((tag) => tag !== "OBSERVED") : a.tags;
@@ -152,13 +155,13 @@ export function AlertDetail({
 
       {hasFacts && (
         <dl className="mt-3 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-x-4 gap-y-3 border-t border-line pt-3">
-          {a.hazards.maxHail && <Fact label={t("Max hail")}>{a.hazards.maxHail}&quot;</Fact>}
-          {a.hazards.maxWind && <Fact label={t("Max wind")}>{a.hazards.maxWind}</Fact>}
+          {a.hazards.maxHail && <Fact label={t("Max hail")}>{fmt.precip(Number(a.hazards.maxHail) * 25.4)}</Fact>}
+          {a.hazards.maxWind && <Fact label={t("Max wind")}>{gust ? fmt.wind(gust) : a.hazards.maxWind}</Fact>}
           {a.hazards.tornado && (
             <Fact label={t("Tornado")}>{sentence(t(a.hazards.tornado.toLowerCase()))}</Fact>
           )}
           {a.motion && (
-            <Fact label={t("Storm motion")}>{t("{deg}° at {speed} kt", { deg: Math.round(a.motion.headingDeg), speed: a.motion.speedKt })}</Fact>
+            <Fact label={t("Storm motion")}>{t("{deg}° at {speed}", { deg: Math.round(a.motion.headingDeg), speed: fmt.wind(a.motion.speedKt * KT_TO_MS) })}</Fact>
           )}
         </dl>
       )}

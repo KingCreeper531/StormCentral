@@ -140,7 +140,7 @@ export const RADAR: Record<string, string> = {
   "level {n} of 5": "nivel {n} de 5",
   "below level 1": "por debajo del nivel 1",
   "No risk areas today": "Sin áreas de riesgo hoy",
-  "Chance within 25 miles of a point": "Probabilidad a menos de 25 millas de un punto",
+  "Chance within {distance} of a point": "Probabilidad a menos de {distance} de un punto",
 
   // ─── alert-list.tsx, warning-squares.tsx ───────────────────────────────────
   "No active warnings within {distance}": "No hay avisos activos a menos de {distance}",
@@ -169,6 +169,7 @@ export const RADAR: Record<string, string> = {
   "Max hail": "Granizo máximo",
   "Max wind": "Viento máximo",
   "Storm motion": "Movimiento de la tormenta",
+  "{deg}° at {speed}": "{deg}° a {speed}",
   "{deg}° at {speed} kt": "{deg}° a {speed} kt",
   "Safety instructions": "Instrucciones de seguridad",
   "Full text and safety instructions": "Texto completo e instrucciones de seguridad",
