@@ -20,6 +20,9 @@ function kindOf(v: unknown, fallback: KpPoint["kind"]): KpPoint["kind"] {
   return v === "observed" || v === "estimated" || v === "predicted" ? v : fallback;
 }
 
+/** A number, or NaN: an empty value isn't 0. */
+const figure = (v: unknown) => (v == null || (typeof v === "string" && !v.trim()) ? NaN : Number(v));
+
 /**
  * Accepts both SWPC layouts: legacy array-of-arrays with a header row, and
  * the newer array-of-objects.
@@ -35,14 +38,14 @@ export function parseKp(raw: unknown, fallbackKind: KpPoint["kind"]): KpPoint[] 
     if (iT < 0 || iK < 0) return [];
     for (const row of raw.slice(1) as unknown[][]) {
       const time = swpcTime(row[iT]);
-      const kp = Number(row[iK]);
+      const kp = figure(row[iK]);
       if (time && Number.isFinite(kp)) out.push({ time, kp, kind: kindOf(iObs >= 0 ? row[iObs] : null, fallbackKind) });
     }
     return out;
   }
   for (const r of raw as Record<string, unknown>[]) {
     const time = swpcTime(r.time_tag);
-    const kp = Number(r.Kp ?? r.kp ?? r.kp_index ?? r.estimated_kp);
+    const kp = figure(r.Kp ?? r.kp ?? r.kp_index ?? r.estimated_kp);
     if (time && Number.isFinite(kp)) out.push({ time, kp, kind: kindOf(r.observed, fallbackKind) });
   }
   return out;
@@ -96,7 +99,7 @@ export function parseUsgsIv(raw: unknown, origin: LatLon, limit = 8): RiverSite[
     const noData = s.variable?.noDataValue ?? -999999;
     const block = s.values?.find((b) => (b.value?.length ?? 0) > 0);
     const points = (block?.value ?? [])
-      .map((p) => ({ t: Date.parse(p.dateTime ?? ""), v: Number(p.value) }))
+      .map((p) => ({ t: Date.parse(p.dateTime ?? ""), v: figure(p.value) }))
       .filter((p) => Number.isFinite(p.t) && Number.isFinite(p.v) && p.v !== noData);
     if (!sites.has(id)) {
       sites.set(id, {

@@ -38,9 +38,9 @@ export interface FlyabilityInputs {
   profile: DroneProfile;
   lat: number;
   lon: number;
-  /** Planetary Kp for the hour, when known. */
+  /** Planetary Kp for the hour; null when nobody could say, left out when it isn't asked about. */
   kp?: number | null;
-  /** Satellites above the 10° mask, when known. */
+  /** Satellites above the 10° mask, the same way. */
   satellitesVisible?: number | null;
   /** Language of the factor text; English when omitted. */
   t?: Translator;
@@ -55,26 +55,26 @@ export function flyabilityAt(f: Forecast, i: number, o: FlyabilityInputs) {
   const gust = f.hourly.gust10[i] ?? null;
   // Gusts scale up with height roughly like the mean wind does.
   const gustAtAlt = gust != null && atAlt && prof[0] ? gust * Math.max(1, atAlt.speedMs / Math.max(0.5, prof[0].speedMs)) : gust;
-  const ceiling = estimateCeiling({
-    tempC: f.hourly.temp[i] ?? 15,
-    dewPointC: f.hourly.dewPoint[i] ?? 5,
-    lowPct: f.hourly.cloudLow[i] ?? 0,
-    midPct: f.hourly.cloudMid[i] ?? 0,
-    highPct: f.hourly.cloudHigh[i] ?? 0,
-  });
+  const [low, mid, high, all] = [f.hourly.cloudLow[i], f.hourly.cloudMid[i], f.hourly.cloudHigh[i], f.hourly.cloud[i]];
+  // Without the layers (the National Weather Service) all there's to know is that few clouds make no
+  // ceiling: null then, for unknown.
+  const ceiling =
+    (low == null || mid == null || high == null) && ![low, mid, high].some((x) => x != null && x >= 50) && !(all != null && all < 50)
+      ? null
+      : estimateCeiling({ tempC: f.hourly.temp[i] ?? 15, dewPointC: f.hourly.dewPoint[i] ?? 5, lowPct: low ?? 0, midPct: mid ?? 0, highPct: high ?? 0 });
   const result: ScoreResult = droneFlyability(
     {
-      windAtAltitudeMs: atAlt?.speedMs ?? f.hourly.wind10[i] ?? 0,
+      windAtAltitudeMs: atAlt?.speedMs ?? null,
       gustMs: gustAtAlt,
       precipProbPct: f.hourly.precipProb[i] ?? null,
       precipMm: f.hourly.precip[i] ?? 0,
       visibilityM: f.hourly.visibility[i] ?? null,
-      ceilingM: ceiling.baseM,
+      ceilingM: ceiling ? ceiling.baseM : "unknown",
       flightAltitudeM: o.altitudeM,
-      tempC: f.hourly.temp[i] ?? 15,
-      kp: o.kp ?? null,
+      tempC: f.hourly.temp[i] ?? null,
+      kp: o.kp,
       skyPhase: skyPhase(sunPosition(new Date(t + 1_800_000), o.lat, o.lon).altitude),
-      satellitesVisible: o.satellitesVisible ?? null,
+      satellitesVisible: o.satellitesVisible,
     },
     o.profile,
     o.t,
@@ -114,10 +114,10 @@ export function anglerModel(
       inMinorPeriod: inPeriod(t + 1_800_000, "minor"),
       solunarDayRating: solunar.dayRating,
       hoursFromSunEvent: hoursFromSunEvent(t + 1_800_000, sunEvents),
-      cloudPct: f.hourly.cloud[i] ?? 0,
-      windMs: f.hourly.wind10[i] ?? 0,
+      cloudPct: f.hourly.cloud[i] ?? null,
+      windMs: f.hourly.wind10[i] ?? null,
       waterTempC: waterTemp,
-      weatherCode: f.hourly.code[i] ?? 0,
+      weatherCode: f.hourly.code[i] ?? null,
       flowChange24h: opts.flowChange24h ?? null,
     }, opts.t);
     return { i, t, bite };

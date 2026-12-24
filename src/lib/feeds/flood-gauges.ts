@@ -17,7 +17,8 @@ export type FloodCategory = (typeof FLOOD_CATEGORIES)[number];
 export interface GaugeReading {
   value: number;
   unit: string;
-  category: FloodCategory;
+  /** Null: the gauge has no flood stages, so its level says nothing about flooding. */
+  category: FloodCategory | null;
   time: string;
 }
 
@@ -47,6 +48,8 @@ export interface FloodGaugesResponse {
   gauges: FloodGauge[];
   /** Gauges in range that are reporting (before the list is trimmed). */
   total: number;
+  /** How many of those have flood stages: the others can't say whether they flood. */
+  judged?: number;
   /** How many of those are at or above flood stage right now. */
   flooding: number;
 }
@@ -69,10 +72,10 @@ interface RawGauge {
   flood?: { stageUnits?: string; categories?: Partial<Record<"action" | "minor" | "moderate" | "major", { stage?: number }>> };
 }
 
-const CATEGORY_MAP: Record<string, FloodCategory> = {
+const CATEGORY_MAP: Record<string, FloodCategory | null> = {
   no_flooding: "none",
   // Gauges without defined flood stages still report a valid level.
-  not_defined: "none",
+  not_defined: null,
   low_threshold: "none",
   action: "action",
   minor: "minor",
@@ -92,7 +95,7 @@ const valid = (v: unknown): v is number => typeof v === "number" && Number.isFin
 export function parseReading(r: RawReading | undefined): GaugeReading | null {
   if (!r) return null;
   const category = CATEGORY_MAP[r.floodCategory ?? ""];
-  if (!category || !r.validTime || r.validTime.startsWith("0001")) return null;
+  if (category === undefined || !r.validTime || r.validTime.startsWith("0001")) return null;
   const pick =
     r.primaryUnit === "ft" && valid(r.primary)
       ? { value: r.primary, unit: "ft" }
@@ -177,7 +180,7 @@ export const floodGaugesFeed: Feed<FloodGaugesResponse> = {
           }
         }),
       );
-      return { gauges, total: all.length, flooding: all.filter((g) => floodRank(g.observed?.category) >= floodRank("minor")).length };
+      return { gauges, total: all.length, judged: all.filter((g) => g.observed?.category != null).length, flooding: all.filter((g) => floodRank(g.observed?.category) >= floodRank("minor")).length };
     });
   },
 };

@@ -167,7 +167,8 @@ final class StoredForecast {
         double loC = Double.NaN;
         double gustKmh = Double.NaN;
         double uv = Double.NaN;
-        int pop = 0;
+        /** %, or -1 when unknown. */
+        int pop = -1;
         /** The place's clock hour rain is likeliest, of those still ahead today; -1 when unknown. */
         int rainHour = -1;
     }
@@ -182,7 +183,7 @@ final class StoredForecast {
         t.gustKmh = number(d, "gust") * 3.6;
         t.uv = number(d, "uv");
         double pop = number(d, "pop");
-        t.pop = Double.isNaN(pop) ? 0 : (int) Math.round(pop);
+        t.pop = Double.isNaN(pop) ? -1 : (int) Math.round(pop);
         String date = dateAt(f, now);
         double best = -1;
         double rest = Double.NaN;

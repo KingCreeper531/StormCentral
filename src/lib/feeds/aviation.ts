@@ -83,7 +83,7 @@ export function parseMetarRows(raw: unknown, nowMs = trueNow()): AirportRow[] {
     const prev = newest.get(id);
     if (prev && prev.time >= time) continue;
     const decoded = typeof m.rawOb === "string" ? decodeMetar(m.rawOb, time) : null;
-    const category = decoded?.category ?? categoryOf(m.fltCat);
+    const category = decoded ? decoded.category : categoryOf(m.fltCat);
     newest.set(id, { row: [id, round3(lat), round3(lon), category], time });
   }
   return [...newest.values()].map((v) => v.row);
