@@ -14,6 +14,7 @@ else
 fi
 git diff --quiet "$base" HEAD -- . \
   ':(exclude)shorts' \
+  ':(exclude)outlook' \
   ':(exclude)website' \
   ':(exclude)docs' \
   ':(exclude)pro-server' \
@@ -21,7 +22,6 @@ git diff --quiet "$base" HEAD -- . \
   ':(exclude)desktop' \
   ':(exclude)store-assets' \
   ':(exclude)branding' \
-  ':(exclude)stream' \
   ':(exclude)mosaic' \
   ':(exclude)vps' \
   ':(exclude).github' \

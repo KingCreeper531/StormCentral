@@ -8,6 +8,7 @@ import { FORECAST_SOURCES, forecastSource, isForecastSourceId, type ForecastSour
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
 import { useAppStore } from "@/store/app-store";
+import { RecordLine } from "../record/record-line";
 import { Button } from "../ui/button";
 import { rich } from "./rich";
 
@@ -142,6 +143,8 @@ export function ForecastSource({ f, now, className }: { f: Forecast; now: number
           </Button>
         )}
       </div>
+      {/* Only the mix is counted, not the other sources in the list. */}
+      {f.mixed && <RecordLine />}
       {showKey && <GoogleKeyForm onDone={() => setKeyOpen(false)} />}
       {checking && !showKey && (
         <p role="status" className="mb-2 note text-ink">

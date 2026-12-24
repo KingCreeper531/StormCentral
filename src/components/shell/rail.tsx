@@ -1,13 +1,13 @@
 "use client";
 
 import { Megaphone, Newspaper, Settings, Users } from "lucide-react";
-import Link from "@/components/ui/link";
 import { usePathname } from "next/navigation";
 import { useT } from "@/lib/i18n/use-t";
 import { COMMUNITY_ENABLED } from "@/lib/platform";
 import { cn } from "@/lib/utils";
 import { visibleModes } from "@/modes/registry";
 import { useAppStore } from "@/store/app-store";
+import Link from "../ui/link";
 import { fitLabel } from "./fit";
 import { ModeSwitcher } from "./mode-switcher";
 import { RailLabel, railItem } from "./rail-item";

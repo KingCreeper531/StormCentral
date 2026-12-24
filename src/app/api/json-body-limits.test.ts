@@ -36,7 +36,6 @@ vi.mock("@/lib/server/warngen-repo", () => ({
 }));
 vi.mock("@/lib/server/community-repo", () => ({ getVisiblePost: async () => ({ id: "p1" }), addComment: write, listComments: async () => [] }));
 vi.mock("@/lib/server/chaser-repo", () => ({ upsertPosition: write, stopSharing: write, listChasers: async () => [], pruneChasers: write }));
-vi.mock("@/lib/server/live-drawing-repo", () => ({ getLiveDrawing: async () => ({ shapes: [] }), setLiveDrawing: write }));
 vi.mock("@/lib/server/moderation-repo", async (orig) => {
   const real = await orig<Record<string, unknown>>();
   return Object.fromEntries(Object.keys(real).map((k) => [k, typeof real[k] === "function" ? write : real[k]]));
@@ -95,16 +94,5 @@ describe("JSON bodies are size-capped", () => {
     const res = await handler(request(path, method, big(MAX_JSON_BYTES), false), ctx);
     expect(res.status).toBe(413);
     expect(writes.count).toBe(0);
-  });
-
-  it("gives live drawing room for the biggest drawing it keeps, and still caps it", async () => {
-    const { PUT } = await import("./live-drawing/route");
-    // 200 pen strokes of 800 points at full precision: the most cleanShapes keeps, as the draw store sends it.
-    const pt = [-97.123456789012, 35.123456789012];
-    const shapes = Array.from({ length: 200 }, (_, i) => ({ id: `s${i}`, kind: "pen", color: "#ff3b30", width: 3, points: Array.from({ length: 800 }, () => pt) }));
-    const body = JSON.stringify({ shapes });
-    expect(body.length).toBeGreaterThan(MAX_JSON_BYTES);
-    expect((await PUT(request("live-drawing", "PUT", body))).status).toBe(200);
-    expect((await PUT(request("live-drawing", "PUT", JSON.stringify({ shapes: [], pad: "x".repeat(8 * 1024 * 1024) })))).status).toBe(413);
   });
 });

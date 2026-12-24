@@ -4,7 +4,7 @@ import type { PlaceZone } from "@/lib/clock";
 import { ExternalLink, X } from "lucide-react";
 import { useAirport } from "@/hooks/use-aviation";
 import { useFormat } from "@/hooks/use-format";
-import { CATEGORY_COLORS, HAZARD_COLORS, HAZARD_LABELS, KIND_LABELS, UNKNOWN_CATEGORY_COLOR, type AviationAdvisory } from "@/lib/aviation";
+import { CATEGORY_COLORS, HAZARD_COLORS, HAZARD_LABELS, UNKNOWN_CATEGORY_COLOR, type AviationAdvisory } from "@/lib/aviation";
 import {
   COVER_NAMES,
   decodeMetar,
@@ -26,6 +26,7 @@ import { clockIn, fmtIn } from "@/lib/weather/view";
 import { buttonClass, IconButton } from "../ui/button";
 import { ErrorNote } from "../ui/misc";
 import { HazardSwatch } from "./alert-list";
+import { advisoryTitle } from "./aviation-words";
 
 const AWC_SITE = "https://aviationweather.gov/";
 
@@ -275,9 +276,6 @@ function altitudes(a: Pick<AviationAdvisory, "baseFt" | "topFt">, t: Translator)
   if (a.baseFt != null) return t("Above {base}", { base: altitude(a.baseFt, t) });
   return null;
 }
-
-/** Title of an advisory: "Convective SIGMET · Thunderstorms". */
-export const advisoryTitle = (a: Pick<AviationAdvisory, "kind" | "hazard">, t: Translator) => `${t(KIND_LABELS[a.kind])} · ${t(HAZARD_LABELS[a.hazard])}`;
 
 /** A SIGMET or AIRMET tapped on the map: its hazard, times, altitudes and text. */
 export function AdvisoryDetail({
