@@ -18,6 +18,7 @@ import { getSite } from "@/lib/radar/site-utils";
 import { cn } from "@/lib/utils";
 import { formatters, MPH_TO_MS } from "@/lib/weather/units";
 import { useAppStore } from "@/store/app-store";
+import { PlaceCredit } from "../ui/place-credit";
 import { Button } from "../ui/button";
 import { EmptyState, ErrorNote, Skeleton } from "../ui/misc";
 import { Figure, Section, Sections } from "../ui/section";
@@ -238,6 +239,7 @@ function QueryForm({ query }: { query: Query | null }) {
                 ))}
               </ul>
             )}
+            {editing && !!places.data?.length && <PlaceCredit className="mt-1.5" />}
           </div>
           <div>
             <label htmlFor="history-date" className="note mb-1.5 block">

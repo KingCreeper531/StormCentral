@@ -6,7 +6,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { brotliCompressSync, constants } from "node:zlib";
-import { SQUARE, SQUARE_STEPS, squareOf, type Outline } from "../../src/lib/place-search/squares";
+import { MARGIN_STEPS, SQUARE, SQUARE_STEPS, squareOf, type Outline } from "../../src/lib/place-search/squares";
 import { censusName, waterName } from "./census-names";
 import { getSources, getWater, shapes, zipLines } from "./sources";
 
@@ -15,6 +15,7 @@ if (!dir) throw new Error("usage: node scripts/place-search/run.mjs build-names 
 const from = getSources(path.resolve(dir));
 const OUT = path.join(import.meta.dirname, "../../src/lib/place-search/data/names.bin");
 
+const MARGIN = (MARGIN_STEPS / SQUARE_STEPS) * SQUARE;
 type Ring = Float64Array;
 interface Square { towns: Outline[]; counties: Outline[]; waters: Outline[] }
 const squares = new Map<number, Square>();
@@ -109,11 +110,11 @@ function lay(layer: keyof Square, name: string, state: string, rings: Ring[], me
       s = Math.min(s, ring[i + 1]!);
       n = Math.max(n, ring[i + 1]!);
     }
-    for (let y = Math.floor(s / SQUARE); y * SQUARE < n; y++) {
-      const band = half(half([...ring], 1, y * SQUARE, true), 1, (y + 1) * SQUARE, false);
+    for (let y = Math.floor((s - MARGIN) / SQUARE); y * SQUARE - MARGIN < n; y++) {
+      const band = half(half([...ring], 1, y * SQUARE - MARGIN, true), 1, (y + 1) * SQUARE + MARGIN, false);
       if (band.length < 6) continue;
-      for (let x = Math.floor(w / SQUARE); x * SQUARE < e; x++) {
-        const piece = half(half(band, 0, x * SQUARE, true), 0, (x + 1) * SQUARE, false);
+      for (let x = Math.floor((w - MARGIN) / SQUARE); x * SQUARE - MARGIN < e; x++) {
+        const piece = half(half(band, 0, x * SQUARE - MARGIN, true), 0, (x + 1) * SQUARE + MARGIN, false);
         if (piece.length < 6) continue;
         const flat: number[] = [];
         let px = 0;

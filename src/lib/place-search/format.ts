@@ -91,14 +91,18 @@ export function pack(head: Omit<Head, "columns">, columns: Record<string, Uint8A
   return out;
 }
 
+/** Lets whatever else is waiting go first. */
+const others = () => new Promise<void>((go) => setTimeout(go));
+
 /** The columns by name. Offsets are kept as lengths in the file (`…Len`) and added up here. */
-export function unpack(file: Uint8Array): { head: Head; columns: Record<string, Uint8Array | Uint16Array | Uint32Array> } {
+export async function unpack(file: Uint8Array): Promise<{ head: Head; columns: Record<string, Uint8Array | Uint16Array | Uint32Array> }> {
   const view = new DataView(file.buffer, file.byteOffset, file.byteLength);
   const size = view.getUint32(0, true);
   const head = JSON.parse(new TextDecoder().decode(file.subarray(4, 4 + size))) as Head;
   let at = 4 + size;
   const columns: Record<string, Uint8Array | Uint16Array | Uint32Array> = {};
   for (const { name, type, length } of head.columns) {
+    await others();
     if (type === "u8") columns[name] = file.slice(at, at + length);
     else {
       const out = type === "u16" ? new Uint16Array(length) : new Uint32Array(length);
@@ -119,8 +123,9 @@ function sums(lengths: ArrayLike<number>): Uint32Array {
   return out;
 }
 
-export function readList(file: Uint8Array): PlaceList {
-  const { head, columns: c } = unpack(file);
+/** Reads the list a few milliseconds at a time: the server answers everybody else meanwhile. */
+export async function readList(file: Uint8Array): Promise<PlaceList> {
+  const { head, columns: c } = await unpack(file);
   // Each word is written as how much it shares with the one before, and the rest.
   const share = c.wordShare as Uint8Array;
   const rest = c.wordRest as Uint8Array;
@@ -130,6 +135,7 @@ export function readList(file: Uint8Array): PlaceList {
   for (let i = 0; i < words; i++) wordAt[i + 1] = wordAt[i]! + share[i]! + rest[i]!;
   const text = new Uint8Array(wordAt[words]!);
   for (let i = 0, from = 0; i < words; i++) {
+    if (i % 100_000 === 0) await others();
     const at = wordAt[i]!;
     if (share[i]) text.copyWithin(at, wordAt[i - 1]!, wordAt[i - 1]! + share[i]!);
     text.set(tails.subarray(from, from + rest[i]!), at + share[i]!);

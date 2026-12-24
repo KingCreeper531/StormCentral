@@ -21,6 +21,7 @@ import { useSession } from "@/hooks/queries";
 import { useSyncOn } from "@/hooks/use-settings-sync";
 import { MAX_PLACES, MAX_RULES, useAlertsStore } from "@/store/alerts-store";
 import { useAppStore } from "@/store/app-store";
+import { PlaceCredit } from "../ui/place-credit";
 import { Button, IconButton } from "../ui/button";
 import { EmptyState, Skeleton, Toggle } from "../ui/misc";
 import { Section, Sections } from "../ui/section";
@@ -506,6 +507,7 @@ function PlacesPanel() {
               })}
             </ul>
           )}
+          {!!results.data?.length && <PlaceCredit className="mt-1.5" />}
         </div>
       )}
     </Section>

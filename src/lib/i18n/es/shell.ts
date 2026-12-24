@@ -47,6 +47,8 @@ export const SHELL: Record<string, string> = {
     "No se pudo cerrar sesión. Revisa tu conexión e inténtalo de nuevo.",
   "No places match “{q}”.": "Ningún lugar coincide con “{q}”.",
   "Search places": "Buscar lugares",
+  "Places: {geonames}, {licence}, and the U.S. Census Bureau and USGS; combined by Storm Central.":
+    "Lugares: {geonames}, {licence}, y la Oficina del Censo y el USGS de EE. UU.; combinados por Storm Central.",
   "Search a city, ZIP or landmark": "Busca una ciudad, código postal o lugar de interés",
   Results: "Resultados",
   Places: "Lugares",

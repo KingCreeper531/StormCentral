@@ -25,6 +25,15 @@ describe("our own place search", () => {
     ["ft worth", "Fort Worth, Texas"],
     ["oklahma city", "Oklahoma City, Oklahoma"],
     ["Philidelphia", "Philadelphia, Pennsylvania"],
+    ["Franklin OH", "Franklin, Ohio"],
+    ["Franklin TX", "Franklin, Texas"],
+    ["Lake Michigan", "Lake Michigan, Michigan"],
+    ["West Virginia", "West Virginia, United States"],
+    ["NYC", "New York, New York"],
+    ["Nueva York", "New York, New York"],
+    ["Tuscon", "Tucson, Arizona"],
+    ["Chatanooga", "Chattanooga, Tennessee"],
+    ["springfi il", "Springfield, Illinois"],
     ["Cañon City", "Cañon City, Colorado"],
     ["canon city", "Cañon City, Colorado"],
     ["Cleveland County OK", "Cleveland County, Oklahoma"],
@@ -96,5 +105,5 @@ it("the files stay small enough to be in the repository", () => {
   const dir = path.join(process.cwd(), "src/lib/place-search/data");
   expect(readFileSync(path.join(dir, "search.br")).length).toBeLessThan(12_000_000);
   expect(readFileSync(path.join(dir, "names.bin")).length).toBeLessThan(8_000_000);
-  expect(brotliDecompressSync(readFileSync(path.join(dir, "search.br"))).length).toBeLessThan(40_000_000);
+  expect(brotliDecompressSync(readFileSync(path.join(dir, "search.br"))).length).toBeLessThan(32 * 1024 * 1024);
 });

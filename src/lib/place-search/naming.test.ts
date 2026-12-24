@@ -62,3 +62,10 @@ describe("the squares", () => {
     expect(cornerOf(squareOf(90, 0)).lat).toBe(89.5);
   });
 });
+
+it("knows the town across a square's edge", () => {
+  // The town begins right behind the eastern edge, and goes on.
+  const beside: NameSquare = { ...square, waters: [], towns: [box("Tecumseh", "OK", SQUARE_STEPS + 3, 100, 47, 600)] };
+  expect(nameOf(at(SQUARE_STEPS - 2, 300), beside)).toBe("Tecumseh, OK");
+  expect(nameOf(at(SQUARE_STEPS - 60, 300), beside)).toMatch(/ of /);
+});

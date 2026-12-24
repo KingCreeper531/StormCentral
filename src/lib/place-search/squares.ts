@@ -3,6 +3,12 @@ export const SQUARE = 0.5;
 /** An outline's points are steps in their square, about 27 m each. */
 export const SQUARE_STEPS = 2048;
 
+/**
+ * How far an outline goes on past its square: about a kilometre, so that right at a square's edge the town or lake across it
+ * is known too. Longer than any distance naming.ts looks for.
+ */
+export const MARGIN_STEPS = 50;
+
 /** Name, state ("OK") and rings, each [x, y, dx, dy, dx, dy, …] from the square's southwest corner. */
 export type Outline = [name: string, state: string, rings: number[][]];
 /** A town near the square: name, state or country, latitude, longitude, weight (format.ts), and 1 in the US. */

@@ -1,5 +1,5 @@
 import { bearingDeg, haversineKm, type LatLon } from "../geo";
-import { cornerOf, SQUARE, SQUARE_STEPS, squareOf, type NameSquare, type Outline, type Town } from "./squares";
+import { cornerOf, MARGIN_STEPS, SQUARE, SQUARE_STEPS, squareOf, type NameSquare, type Outline, type Town } from "./squares";
 
 /**
  * What a person living there calls a position: "Norman, OK", between towns "3 mi N of Norman, OK", on a lake "Lake
@@ -13,6 +13,9 @@ export interface NamingWords {
   spanish?: boolean;
 }
 
+/** Where outlines are cut off. */
+const FIRST = -MARGIN_STEPS;
+const LAST = SQUARE_STEPS + MARGIN_STEPS;
 const KM_PER_STEP = (SQUARE * 111.2) / SQUARE_STEPS;
 /** The outlines are off by up to 100 m, and so is a phone: so near a town's edge you're in town. */
 const AT_THE_EDGE_KM = 0.25;
@@ -22,7 +25,7 @@ const OFF_SHORE_KM = 0.12;
 const HIGH_SEA_KM = 400;
 const MI = 1.609344;
 
-/** Whether the point lies in the outline, and how far it is from the nearest line that isn't the square's own edge. */
+/** Whether the point lies in the outline, and how far it is from the nearest line that isn't where the outline is cut off. */
 function inside(rings: number[][], px: number, py: number, squash: number): { in: boolean; km: number } {
   let odd = false;
   let nearest = Infinity;
@@ -39,7 +42,7 @@ function inside(rings: number[][], px: number, py: number, squash: number): { in
     for (let i = 0, j = n - 1; i < n; j = i++) {
       const [ax, ay, bx, by] = [xs[j]!, ys[j]!, xs[i]!, ys[i]!];
       if (by > py !== ay > py && px < ((ax - bx) * (py - by)) / (ay - by) + bx) odd = !odd;
-      if ((ax === bx && (ax === 0 || ax === SQUARE_STEPS)) || (ay === by && (ay === 0 || ay === SQUARE_STEPS))) continue;
+      if ((ax === bx && (ax === FIRST || ax === LAST)) || (ay === by && (ay === FIRST || ay === LAST))) continue;
       const dx = (bx - ax) * squash;
       const dy = by - ay;
       const qx = (px - ax) * squash;
@@ -93,10 +96,10 @@ function ocean({ lat, lon }: LatLon): string {
   return lon > 20 && lat < 30 ? "Indian Ocean" : "Atlantic Ocean";
 }
 
-/** The name, or null where there is none. `square` has to be the one `p` is in. */
-export function nameOf(p: LatLon, square: NameSquare, words: NamingWords = {}): string | null {
-  const corner = cornerOf(squareOf(p.lat, p.lon));
-  const x = ((((p.lon - corner.lon) % 360) + 360) % 360) * (SQUARE_STEPS / SQUARE);
+/** The name, or null where there is none. `square` is number `id`, by default the one `p` is in. */
+export function nameOf(p: LatLon, square: NameSquare, words: NamingWords = {}, id = squareOf(p.lat, p.lon)): string | null {
+  const corner = cornerOf(id);
+  const x = ((((p.lon - corner.lon + 180) % 360) + 360) % 360 - 180) * (SQUARE_STEPS / SQUARE);
   const y = (p.lat - corner.lat) * (SQUARE_STEPS / SQUARE);
   const squash = Math.cos((p.lat * Math.PI) / 180);
   const at = (o: Outline) => inside(o[2], x, y, squash);

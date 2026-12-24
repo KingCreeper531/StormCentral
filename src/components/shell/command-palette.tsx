@@ -11,6 +11,7 @@ import { useGeolocate } from "@/hooks/use-geolocate";
 import { useHotkeys } from "@/hooks/use-hotkeys";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
+import { PlaceCredit } from "../ui/place-credit";
 import type { SavedPlace } from "@/lib/alerting/types";
 import { useAlertsStore } from "@/store/alerts-store";
 import { useAppStore } from "@/store/app-store";
@@ -308,6 +309,7 @@ export function CommandPalette() {
                 );
               })}
             </ul>
+            {items.some((i) => i.kind === "place") && <PlaceCredit className="shrink-0 border-t border-line px-4 pt-2 pb-[calc(env(safe-area-inset-bottom)_+_8px)] md:pb-2" />}
           </div>
         </motion.div>
       )}

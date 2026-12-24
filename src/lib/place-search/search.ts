@@ -1,5 +1,5 @@
 import type { LatLon } from "../geo";
-import { cellOf, KIND, type Kind, type PlaceList, WORD } from "./format";
+import { cellOf, CELLS, KIND, type Kind, type PlaceList, WORD } from "./format";
 import { fold, spellOut } from "./text";
 
 /** A place as the search shows it (Place in lib/api/open-meteo). */
@@ -25,15 +25,17 @@ const NAME_END = -25;
 /** "Norman OK": what the state is worth, typed out and half typed. */
 const IN_REGION = 70;
 const IN_REGION_BEGUN = 40;
+/** With the state typed out, the name before it is finished: "Franklin TX" is Franklin, not El Paso, which was called so once, and "Jackson NC" not Jacksonville. */
+const NAMED_SO = 50;
 /** "Capitol Hill Seattle". */
 const BY_CITY = 60;
 const BY_CITY_KM = 40;
 /** "Denver airport": the word says what is meant. */
 const OF_KIND = 40;
 /** Next door, in the same part of the country, in the same country. */
-const nearness = (km: number) => 75 * Math.exp(-km / 60) + 20 * Math.exp(-km / 800);
+const nearness = (km: number) => 95 * Math.exp(-km / 45) + 20 * Math.exp(-km / 800);
 const SAME_COUNTRY = 12;
-const MOST_NEAR = 95 + SAME_COUNTRY;
+const MOST_NEAR = 115 + SAME_COUNTRY;
 /** What each slip in the typing costs, more in a short word, where one slip makes another name. */
 const slipCost = (length: number) => (length <= 5 ? 70 : length <= 6 ? 58 : 45);
 const slipsAllowed = (length: number) => (length < 4 ? 0 : length < 8 ? 1 : 2);
@@ -60,6 +62,8 @@ interface Wish {
 }
 
 const KM = 111.2;
+/** From the middle of a square degree to its corner. */
+const HALF_CELL_KM = 80;
 /** Good enough for "nearer": flat, and across the date line. */
 function roughKm(a: LatLon, lat: number, lon: number): number {
   const dx = Math.abs(a.lon - lon);
@@ -83,18 +87,11 @@ export function placeSearch(list: PlaceList) {
 
   /* ---------- The list ---------- */
 
-  function cellAt(place: number): number {
-    let lo = 0;
-    let hi = cells.length - 1;
-    while (lo < hi) {
-      const mid = (lo + hi + 1) >> 1;
-      if (cells[mid]! <= place) lo = mid;
-      else hi = mid - 1;
-    }
-    return lo;
-  }
+  /** The square degree of each place. */
+  const cellAt = new Uint16Array(list.count);
+  for (let c = 0; c + 1 < cells.length; c++) cellAt.fill(c, cells[c]!, cells[c + 1]!);
   const inCell = (cell: number, y: number, x: number): LatLon => ({ lat: Math.floor(cell / 360) - 90 + y / 65_536, lon: (cell % 360) - 180 + x / 65_536 });
-  const at = (place: number) => inCell(cellAt(place), list.lat[place]!, list.lon[place]!);
+  const at = (place: number) => inCell(cellAt[place]!, list.lat[place]!, list.lon[place]!);
   const nameOf = (i: number) => text.decode(list.names.subarray(list.nameAt[i]!, list.nameAt[i + 1]!));
 
   /** The first word that isn't before `key`; with `after`, the first behind all that begin with it. */
@@ -217,6 +214,13 @@ export function placeSearch(list: PlaceList) {
     const comma = query.includes(",") ? fold(query.slice(0, query.indexOf(","))).length : 0;
 
     const home = near ? countryAt(near) : "";
+    /** No place in a square degree is nearer than this counts: worked out once for each, it rules most places out. */
+    const atMost = new Float32Array(near ? CELLS : 0);
+    const nearnessIn = (cell: number) => {
+      let v = atMost[cell]!;
+      if (!v) atMost[cell] = v = nearness(Math.max(0, roughKm(near!, Math.floor(cell / 360) - 89.5, (cell % 360) - 179.5) - HALF_CELL_KM)) + 0.01;
+      return v;
+    };
     const best = new Map<number, number>();
     let least = -Infinity;
     /** Whether something fits so well that it needs no second look for mistakes in the typing. */
@@ -251,7 +255,7 @@ export function placeSearch(list: PlaceList) {
     };
     const consider = (place: number, wish: Wish, match: number): boolean => {
       const plain = weight[place]! + wish.bonus + match;
-      if (plain + MOST_NEAR <= least || !fits(place, wish)) return false;
+      if (plain + MOST_NEAR <= least || (near && plain + SAME_COUNTRY + nearnessIn(cellAt[place]!) <= least) || !fits(place, wish)) return false;
       let score = plain;
       if (near) {
         const p = at(place);
@@ -263,6 +267,8 @@ export function placeSearch(list: PlaceList) {
     };
 
     const wishes = readings(typed, comma);
+    /** All that was typed is one known place's name: "Lake Michigan" isn't Lake in Michigan, nor "West Virginia" a West something in Virginia. The first reading, so known before the others. */
+    let whole = false;
     for (const wish of wishes) {
       if (!wish.text) {
         // Any of the kind around a city ("Atlanta airport").
@@ -283,8 +289,11 @@ export function placeSearch(list: PlaceList) {
         const place = wordPlace[i]!;
         // "Grand Canyon" isn't half of "Grand Canyon State".
         if (how === WORD.other && !full && (kind[place] === KIND.state || kind[place] === KIND.country)) continue;
-        const match = (full ? WHOLE : words ? WHOLE_WORDS : 0) + (how === WORD.other ? (full ? OTHER_NAME : OTHER_NAME_BEGUN) : how === WORD.end ? NAME_END : 0);
-        if (consider(place, wish, match) && full && how !== WORD.end && (weight[place]! >= SURE || wish.regions)) sure = true;
+        const named = full && how === WORD.name && wish.bonus === IN_REGION && !!wish.regions?.size && !whole;
+        if (full && how === WORD.name && !wish.bonus && weight[place]! >= SURE) whole = true;
+        const match = (full ? WHOLE : words ? WHOLE_WORDS : 0) + (named ? NAMED_SO : whole && wish.regions ? -NAMED_SO : 0) + (how === WORD.other ? (full ? OTHER_NAME : OTHER_NAME_BEGUN) : how === WORD.end ? NAME_END : 0);
+        // "springfi" is on its way to a known place, too, and has no mistake in it.
+        if (consider(place, wish, match) && how !== WORD.end && (weight[place]! >= SURE || (full && wish.regions))) sure = true;
       }
     }
     if (!sure) {
@@ -354,7 +363,10 @@ export function placeSearch(list: PlaceList) {
     const cost = slipCost(m);
     let known = 0; // how many letters the table holds
     let dead = 0; // that many letters are already too far off
-    for (let i = 0; i < list.words; i++) {
+    // Two slips with the first letter among them are too rare to go through all the words for.
+    const begins = slack > 1 ? key.subarray(0, 1) : null;
+    const end = begins ? bound(begins, true) : list.words;
+    for (let i = begins ? bound(begins, false) : 0; i < end; i++) {
       const share = wordShare[i]!;
       if (dead && share >= dead) continue;
       const from = wordAt[i]!;
@@ -362,12 +374,17 @@ export function placeSearch(list: PlaceList) {
       const same = Math.min(share, known);
       known = same;
       dead = 0;
-      const end = Math.min(length, deep);
-      for (let d = same + 1; d <= end; d++) {
+      const deepest = Math.min(length, deep);
+      for (let d = same + 1; d <= deepest; d++) {
         const c = bytes[from + d - 1]!;
         const row = d * wide;
-        let min = (table[row] = Math.min(255, d));
-        for (let j = 1; j <= m; j++) {
+        // Only what is at most `slack` letters off the diagonal can still be right; around that, "too far off".
+        const low = Math.max(1, d - slack);
+        const high = Math.min(m, d + slack);
+        table[row + low - 1] = low === 1 ? Math.min(255, d) : 255;
+        if (high < m) table[row + high + 1] = 255;
+        let min = table[row + low - 1]!;
+        for (let j = low; j <= high; j++) {
           const hit = key[j - 1] === c;
           let v = Math.min(table[row - wide + j - 1]! + (hit ? 0 : 1), table[row - wide + j]! + 1, table[row + j - 1]! + 1);
           if (!hit && d > 1 && j > 1 && key[j - 2] === c && key[j - 1] === bytes[from + d - 2]) v = Math.min(v, table[row - 2 * wide + j - 2]! + 1);
@@ -383,7 +400,7 @@ export function placeSearch(list: PlaceList) {
       const reached = known;
       if (wordHow[i] === WORD.other && length < 5) continue;
       const first = bytes[from] === key[0] ? 0 : FIRST_LETTER;
-      const whole = !dead && length <= deep ? table[length * wide + m]! : 255;
+      const whole = !dead && Math.abs(length - m) <= slack ? table[length * wide + m]! : 255;
       if (whole <= slack) {
         consider(wordPlace[i]!, wish, WHOLE - whole * cost - first + (wordHow[i] === WORD.other ? OTHER_NAME : wordHow[i] === WORD.end ? NAME_END : 0));
         continue;

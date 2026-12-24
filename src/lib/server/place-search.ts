@@ -14,16 +14,22 @@ import { cornerOf, type NameSquare, SQUARE, squareOf, type Town } from "../place
  * "Finding places"). Nothing about who asks, or for what, is kept.
  */
 const DATA = path.join(process.cwd(), "src/lib/place-search/data");
+/** The list unpacks into one piece of this size at most, instead of many that are then copied together. */
+const UNPACKED = 32 * 1024 * 1024;
 const unpackFile = promisify(brotliDecompress);
 
-/** Reads it once; when that fails, the next to ask tries again. */
-function once<T>(make: () => Promise<T>): () => Promise<T> {
-  let made: Promise<T> | null = null;
+/**
+ * Reads it once; when that fails, the next to ask tries again. Kept with the process, not in this module: Next.js makes
+ * a copy of the module for each route and one for the start (instrumentation.ts), and each would read the list again.
+ */
+function once<T>(name: string, make: () => Promise<T>): () => Promise<T> {
+  const kept = globalThis as { [key: string]: unknown };
+  const key = `stormcentral:${name}`;
   return () =>
-    (made ??= make().catch((err) => {
-      made = null;
+    (kept[key] ??= make().catch((err) => {
+      kept[key] = undefined;
       throw err;
-    }));
+    })) as Promise<T>;
 }
 
 async function readWhole(name: string): Promise<Buffer> {
@@ -35,8 +41,8 @@ async function readWhole(name: string): Promise<Buffer> {
   }
 }
 
-const list = once(async () => {
-  const places = readList(await unpackFile(await readWhole("search.br")));
+const list = once("places", async () => {
+  const places = await readList(await unpackFile(await readWhole("search.br"), { chunkSize: UNPACKED }));
   return { places, search: placeSearch(places) };
 });
 
@@ -48,7 +54,7 @@ export async function findPlaces(query: string, near: LatLon | null): Promise<Fo
 }
 
 /** Where each square's outlines lie in names.bin, which stays on the disk. */
-const squares = once(async () => {
+const squares = once("squares", async () => {
   const file = await open(path.join(DATA, "names.bin"));
   const size = Buffer.alloc(4);
   await file.read(size, 0, 4, 0);
