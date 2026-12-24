@@ -59,7 +59,9 @@ def main(folder, listed, out, idea, score=None):
     for f in range(5):
         a, may, models = time.time(), np.isin(who, [d for d in ds if T.apart(d, f)]), {}
         for i, (k, (_, m)) in enumerate(TARGETS.items()):
-            models[k] = lgb.train(PARAMS, lgb.Dataset(x[may], (lead[may, i] <= m).astype(np.float32), weight=z[may], feature_name=cols), TREES)
+            g = f"{o}/model-{f}-{k}.txt"  # kept: the same models score the check days
+            models[k] = lgb.Booster(model_file=g) if os.path.exists(g) else lgb.train(PARAMS, lgb.Dataset(x[may], (lead[may, i] <= m).astype(np.float32), weight=z[may], feature_name=cols), TREES)
+            models[k].save_model(g)
         for d in todo:
             if T.fold(d) == f:
                 t = pq.read_table(f"{folder}/{d}.parquet", columns=cols)

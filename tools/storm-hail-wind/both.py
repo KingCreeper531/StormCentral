@@ -1,13 +1,15 @@
 """
-Ideas 3, 5, 6 and 7: NOAA's version 3 and other chances together, by folds of days.
+Ideas 3 and 5 to 8: NOAA's version 3 and other chances together, by folds of days.
 
   python both.py <tables> <scores folder> <list of days>                       → <scores>/both and <scores>/shape
   python both.py <tables> <scores folder> <list of days> three                 → <scores>/three
   python both.py <tables> <scores folder> <list of days> wind <velocity.py's>  → <scores>/wind
+  python both.py <tables> <scores folder> <list of days> last <velocity.py's>  → <scores>/last
 
 both: one logistic curve on the two log odds, fitted on the days of the other folds. shape: small trees that start from that chance and
 see the storm's shape, motion, the past of its rotation, and its neighbours. three: idea 1's chance is a third number of the curve.
 wind: shape's trees also see the wind the radar measures; only the chance for wind is new, the others are shape's.
+last: wind's trees on top of three's chance; hail is three's.
 """
 import os
 import sys
@@ -31,30 +33,30 @@ odds = lambda p: np.log(np.clip(p, 0.02, 99.5) / (100 - np.clip(p, 0.02, 99.5)))
 
 
 def main(tables, scores, listed, what="", speed=""):
-    need = [f"{scores}/past"] + [f"{scores}/all"] * (what == "three") + [speed] * (what == "wind")
+    need = [f"{scores}/past"] + [f"{scores}/all"] * (what in ("three", "last")) + [speed] * (what in ("wind", "last"))
     days = [d for d in N.there(tables, listed, 3) if all(os.path.exists(f"{f}/{d}.parquet") for f in need)]
     parts, size = [], {}
     for d in days:
         q = pq.read_table(f"{tables}/{d}.parquet", columns=["_3hail", "_3wind", *(c for c, _ in L.TARGETS.values()), *SHAPE]).to_pandas()
         q = pd.concat([q, pd.read_parquet(f"{scores}/past/{d}.parquet").add_prefix("m_")], axis=1)
-        if what == "three":
+        if what in ("three", "last"):
             q = pd.concat([q, pd.read_parquet(f"{scores}/all/{d}.parquet").add_prefix("a_")], axis=1)
-        if what == "wind":
+        if what in ("wind", "last"):
             q = pd.concat([q, pd.read_parquet(f"{speed}/{d}.parquet")], axis=1)
         size[d] = len(q)
         parts.append(q[q._3hail.notna()].assign(day=d))
     q = pd.concat(parts)
     row, day = q.index.to_numpy(), q.day.to_numpy()
     fold = np.array([T.fold(d) for d in days])[pd.Categorical(day, days).codes]
-    out = {"three": {}} if what == "three" else {"wind": {}} if what == "wind" else {"both": {}, "shape": {}}
+    out = {"three": {}} if what == "three" else {what: {}} if what in ("wind", "last") else {"both": {}, "shape": {}}
     see = SHAPE + [c for c in q if c.startswith(("v_", "v0_"))]
     for k, (c, m) in L.TARGETS.items():
-        if what == "wind" and k != "wind":
+        if what in ("wind", "last") and k != "wind":
             continue
         y = (q[c] <= m).to_numpy()
         noaa = q["_3wind" if k == "wind" else "_3hail"].to_numpy()
         mine = q["m_" + k].to_numpy()  # a handful of rows weren't matched: NOAA's own number there
-        z = np.stack([odds(noaa), odds(np.where(np.isnan(mine), noaa, mine))] + ([odds(q["a_" + k].to_numpy())] if what == "three" else []), 1)
+        z = np.stack([odds(noaa), odds(np.where(np.isnan(mine), noaa, mine))] + ([odds(q["a_" + k].to_numpy())] if what in ("three", "last") else []), 1)
         a, b = np.zeros(len(q)), np.zeros(len(q))
         for f in range(5):
             may, now = np.isin(day, [d for d in days if T.apart(d, f)]), fold == f
@@ -69,7 +71,7 @@ def main(tables, scores, listed, what="", speed=""):
                     i = g.feature_importance("gain")
                     print("\n", " ".join(f"{see[j]}:{100 * i[j] / i.sum():.0f}" for j in np.argsort(-i)[:14]))
             print(k, "fold", f, "weights NOAA, mine:", lr.coef_[0].round(2), end=" | " if f < 4 else "\n")
-        for name, v in {"both": a, "shape": b, "three": a, "wind": b}.items():
+        for name, v in {"both": a, "shape": b, "three": a, "wind": b, "last": b}.items():
             if name in out:
                 out[name][k] = 100 / (1 + np.exp(-v))
     for name, v in out.items():
@@ -79,8 +81,8 @@ def main(tables, scores, listed, what="", speed=""):
             i = day == d
             o = pd.DataFrame(np.full((size[d], 3), np.nan, np.float32), columns=list(L.TARGETS))
             o.iloc[row[i], [list(L.TARGETS).index(k) for k in v]] = r.to_numpy()[i]
-            if name == "wind":
-                o[["hail1", "hail2"]] = pd.read_parquet(f"{scores}/shape/{d}.parquet")[["hail1", "hail2"]]
+            if name in ("wind", "last"):
+                o[["hail1", "hail2"]] = pd.read_parquet(f"{scores}/{'shape' if name == 'wind' else 'three'}/{d}.parquet")[["hail1", "hail2"]]
             o.to_parquet(f"{scores}/{name}/{d}.parquet")
 
 
