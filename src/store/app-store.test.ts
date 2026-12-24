@@ -6,7 +6,7 @@ vi.stubGlobal("localStorage", {
   setItem: (k: string, v: string) => void saved.set(k, v),
   removeItem: (k: string) => void saved.delete(k),
 });
-const { DEFAULT_RADAR, useAppStore } = await import("./app-store");
+const { DEFAULT_RADAR, normalizeRadar, useAppStore } = await import("./app-store");
 const radar = () => useAppStore.getState().radar;
 const set = (r: Parameters<ReturnType<typeof useAppStore.getState>["setRadar"]>[0]) => useAppStore.getState().setRadar(r);
 
@@ -49,5 +49,19 @@ describe("radar settings that need another one", () => {
   it("lets a person pick a radar or velocity while those are on", () => {
     set({ source: "site", family: "velocity" });
     expect(radar()).toMatchObject({ source: "site", family: "velocity", nowcast: true, future: true });
+  });
+});
+
+describe("the switch for radar-detected rotation", () => {
+  it("is on, also for settings saved before it was there", () => {
+    expect(DEFAULT_RADAR.showTvs).toBe(true);
+    const { showTvs, ...old } = { ...DEFAULT_RADAR, showCells: false };
+    expect(showTvs).toBe(true);
+    expect(normalizeRadar(old as typeof DEFAULT_RADAR)).toMatchObject({ showCells: false, showTvs: true });
+  });
+
+  it("stays off once someone switches it off, apart from the storm dots", () => {
+    set({ showTvs: false });
+    expect(normalizeRadar(radar())).toMatchObject({ showTvs: false, showCells: DEFAULT_RADAR.showCells });
   });
 });

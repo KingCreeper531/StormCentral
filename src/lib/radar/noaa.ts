@@ -9,7 +9,7 @@
  * Served as WMS with a time dimension; anything NOAA doesn't carry (higher
  * tilts, dual-pol, storm-relative velocity) stays on the IEM tiles.
  */
-import type { RadarFrame } from "./frames";
+import { loopTimes, type RadarFrame } from "./frames";
 
 export const NOAA_GEOSERVER = "https://opengeo.ncep.noaa.gov/geoserver";
 export const NOAA_ATTRIBUTION = "Radar: NOAA/NWS (MRMS, NEXRAD)";
@@ -116,22 +116,13 @@ export function parseTimeDimension(xml: string, maxTimes = 400): string[] {
     .map((t) => new Date(t).toISOString());
 }
 
-/**
- * Loop frames from NOAA times: `count` frames spread evenly over `spanMs`
- * ending on the newest (MRMS updates every 2 minutes, more often than a loop
- * needs).
- */
+/** Loop frames from NOAA's times: up to `count` over about `spanMs`, ending on the newest (`loopTimes`). */
 export function noaaFrames(l: NoaaLayer, times: readonly string[], count: number, spanMs: number): RadarFrame[] {
-  const parsed = times.map((t) => ({ iso: t, ms: Date.parse(t) })).filter((t) => Number.isFinite(t.ms));
-  if (!parsed.length) return [];
-  const newest = parsed[parsed.length - 1]!.ms;
-  const inSpan = parsed.filter((t) => t.ms >= newest - spanMs);
-  const picked =
-    inSpan.length <= count ? inSpan : Array.from({ length: count }, (_, i) => inSpan[Math.round((i * (inSpan.length - 1)) / (count - 1))]!);
-  return picked.map((t) => ({
-    id: `noaa-${l.layer}-${t.iso}`,
-    time: t.ms,
-    tileUrl: noaaTileUrl(l, t.iso),
+  const iso = new Map(times.map((t) => [Date.parse(t), t] as const).filter(([ms]) => Number.isFinite(ms)));
+  return loopTimes([...iso.keys()], count, spanMs).map((ms) => ({
+    id: `noaa-${l.layer}-${iso.get(ms)!}`,
+    time: ms,
+    tileUrl: noaaTileUrl(l, iso.get(ms)!),
     maxzoom: l.maxzoom,
     attribution: NOAA_ATTRIBUTION,
     tileSize: NOAA_TILE,

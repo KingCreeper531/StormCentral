@@ -2,8 +2,9 @@
 
 import type { Map as MlMap } from "maplibre-gl";
 import { useCallback, useMemo, useState } from "react";
-import { useChasers, useChaserStreams, useLocalAlerts, useOutlook, useRadarProducts, useReportsInView, useStormCells, useStormReports, useTropical, useWebcams } from "@/hooks/queries";
+import { useChasers, useChaserStreams, useLocalAlerts, useOutlook, useRadarProducts, useReportsInView, useStormReports, useTropical, useWebcams } from "@/hooks/queries";
 import { useAviationAdvisories, useAviationMetars } from "@/hooks/use-aviation";
+import { useLiveCells } from "@/hooks/use-live-cells";
 import { useMapAlerts } from "@/hooks/use-map-alerts";
 import { useBuoys, useWaveGrid } from "@/hooks/use-marine";
 import { useModelField } from "@/hooks/use-model-field";
@@ -22,7 +23,10 @@ import { boxAround, holdsBox, nearbyReports } from "@/lib/nearby-reports";
 import { iemSiteId } from "@/lib/radar/frames";
 import { FAMILIES, familiesAvailable, resolveTilts, siteProducts } from "@/lib/radar/products";
 import { getSite, nearestSites } from "@/lib/radar/site-utils";
-import { useAppStore } from "@/store/app-store";
+import { tvsCells } from "@/lib/tvs-marks";
+import { useAppStore, type RadarSettings } from "@/store/app-store";
+import { useBroadcastStore } from "@/store/broadcast-store";
+import { useMapStyleStore } from "@/store/map-style-store";
 import { mapAlive } from "../map/map-view";
 import type { RankedAlert } from "./alert-list";
 
@@ -35,6 +39,7 @@ const NOT_ARCHIVED = {
   showOutlook: false,
   showReports: false,
   showCells: false,
+  showTvs: false,
   showTropical: false,
   showChasers: false,
   showCams: false,
@@ -46,6 +51,29 @@ const NOT_ARCHIVED = {
   intlRadar: false,
   modelField: "off",
 } as const;
+
+/** The radar's settings and their setter. On air, the switches Broadcast mode has of its own stand in for the radar page's. */
+function useRadarSettings(onAir: boolean): { radar: RadarSettings; setRadar: (patch: Partial<RadarSettings>) => void } {
+  const own = useAppStore((s) => s.radar);
+  const setOwn = useAppStore((s) => s.setRadar);
+  const signs = useBroadcastStore((s) => s.signs);
+  const setSigns = useBroadcastStore((s) => s.setSigns);
+  const radar = useMemo(() => (onAir ? { ...own, ...signs } : own), [onAir, own, signs]);
+  const setRadar = useCallback(
+    (patch: Partial<RadarSettings>) => {
+      if (!onAir) return setOwn(patch);
+      const mine = Object.entries(patch).filter(([k]) => k in signs);
+      if (mine.length) setSigns(Object.fromEntries(mine));
+      const rest = Object.entries(patch).filter(([k]) => !(k in signs));
+      if (rest.length) setOwn(Object.fromEntries(rest), true);
+    },
+    [onAir, setOwn, setSigns, signs],
+  );
+  return { radar, setRadar };
+}
+
+/** Whether the map draws warnings. The radar shows the spotters' without the NWS's; on air "NWS warnings" off leaves only the one that leads. */
+export const warningsDrawn = (radar: RadarSettings, onAir: boolean) => radar.showWarnings || (!onAir && radar.showSpotterWarnings);
 
 /** The storm reports inside a warning; a list of warnings asks for each one more than once. */
 function reportLookup(reports: StormReport[], now: number): (a: WeatherAlert) => AlertReports {
@@ -105,11 +133,10 @@ function useProduct(archived: boolean) {
  * Everything the radar page shows except the loop itself: the settings as they apply right now, the product, the
  * warnings, and each overlay's data. Nothing here changes from one radar frame to the next.
  */
-export function useRadarData({ map, chasersOpen }: { map: MlMap | null; /** The Chasers tab is showing. */ chasersOpen: boolean }) {
+export function useRadarData({ map, chasersOpen, onAir = false }: { map: MlMap | null; /** The Chasers tab is showing. */ chasersOpen: boolean; /** Broadcast mode, which has its own switches for the map's small signs. */ onAir?: boolean }) {
   const t = useT();
   const loc = useAppStore((s) => s.location);
-  const radar = useAppStore((s) => s.radar);
-  const setRadar = useAppStore((s) => s.setRadar);
+  const { radar, setRadar } = useRadarSettings(onAir);
   const radiusKm = useAppStore((s) => s.radiusKm);
   const placeName = loc.name === "My location" ? t(loc.name) : loc.name;
   // Looking back at the archive: that moment stands in for now everywhere on this page.
@@ -126,17 +153,21 @@ export function useRadarData({ map, chasersOpen }: { map: MlMap | null; /** The 
   const [bbox, setBbox] = useState<BBox | null>(null);
 
   const product = useProduct(archived);
+  const in3d = useMapStyleStore((s) => s.style.terrain3d);
   const loopOptions: RadarLoopOptions = {
     site: product.site?.icao ?? null,
     product: product.productCode,
     frameCount: radar.frames,
     speed: radar.speed,
-    crossfade: radar.crossfade,
+    // In 3D every step of a fade paints the whole ground anew: there one scan takes the other's place at once.
+    crossfade: radar.crossfade && !in3d,
     futureHours: radar.future && !product.isSite ? 6 : 0,
     historyMinutes: radar.history === "4h" ? 240 : radar.history === "2h" ? 120 : 0,
     // Extrapolating velocity or dual-pol means nothing: reflectivity only.
     nowcast: { map, enabled: radar.nowcast && product.family === "reflectivity" },
     archiveEnd: archiveAt,
+    // Paused on air: viewers keep the scan the presenter talks about.
+    stays: onAir,
   };
 
   // ── Warnings ──────────────────────────────────────────────────────────────
@@ -173,8 +204,9 @@ export function useRadarData({ map, chasersOpen }: { map: MlMap | null; /** The 
     () => nearbyReports(layers.showStormReports ? lsrList : [], layers.showReports ? (nearPosts.data ?? []) : [], loc, { radiusKm, now, hours: LSR_HOURS }),
     [layers.showStormReports, layers.showReports, lsrList, nearPosts.data, loc, radiusKm, now],
   );
-  const cells = useStormCells(layers.showCells);
-  const cellList = useMemo(() => cells.data?.cells ?? [], [cells.data]);
+  const { query: cells, cells: allCells } = useLiveCells(layers.showCells || layers.showTvs);
+  // What the map shows of them: every cell, or only the detected rotations.
+  const cellList = useMemo(() => (layers.showCells ? allCells : tvsCells(allCells)), [layers.showCells, allCells]);
   const tropical = useTropical(layers.showTropical);
   const storms = useMemo(() => tropical.data?.storms ?? [], [tropical.data]);
   const chasers = useChasers(layers.showChasers);
@@ -222,7 +254,7 @@ export function useRadarData({ map, chasersOpen }: { map: MlMap | null; /** The 
     setBbox,
     product,
     loopOptions,
-    alerts: { national, warnings, nationalFailed, warningsFailed, warningsLoading, hazardsFailed, error: national.error ?? local.error, ranked, drawn: radar.showWarnings || radar.showSpotterWarnings, map: radar.showWarnings ? mapAlerts : spotter, all: allAlerts, reportsFor },
+    alerts: { national, warnings, nationalFailed, warningsFailed, warningsLoading, hazardsFailed, error: national.error ?? local.error, ranked, drawn: warningsDrawn(radar, onAir), map: radar.showWarnings ? mapAlerts : spotter, all: allAlerts, reportsFor },
     outlook,
     lsr,
     lsrList,
@@ -231,6 +263,8 @@ export function useRadarData({ map, chasersOpen }: { map: MlMap | null; /** The 
     nearby,
     cells,
     cellList,
+    /** Every cell that's loaded, for one that was picked before the map stopped showing it. */
+    allCells,
     tropical,
     storms,
     chasers,

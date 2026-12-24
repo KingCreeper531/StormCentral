@@ -7,6 +7,7 @@ import type { WeatherAlert } from "./api/types";
 import type { HazardsResponse } from "./feeds/hazards";
 import type { PolygonalGeometry } from "./geo";
 import { parseEventMotion } from "./science/storm-motion";
+import { US_STATES } from "./us-states";
 
 /**
  * NWS hazard map colours (weather.gov's watch/warning/advisory legend) for
@@ -260,6 +261,8 @@ interface RawAlertFeature {
     expires: string;
     ends?: string | null;
     areaDesc?: string;
+    /** The codes of its counties ("WVC039") or forecast zones ("MNZ083"). */
+    geocode?: { UGC?: string[] } | null;
     senderName?: string;
     description?: string | null;
     instruction?: string | null;
@@ -310,6 +313,18 @@ export function impactTags(w: ImpactTags): { tags: string[]; bonus: number } {
   return { tags, bonus };
 }
 
+/** The states of an alert whose area list names forecast zones, which come without: "Le Sueur; Rice; Blue Earth". */
+function zoneStates(areaDesc: string | undefined, codes: readonly string[] | undefined): string[] {
+  if (!codes?.length || /, [A-Z]{2}(?:;|$)/.test(areaDesc ?? "")) return [];
+  return [...new Set(codes.map((c) => c.slice(0, 2)))].filter((s) => s in US_STATES);
+}
+
+/** Where an alert is, for a small card: its first county or forecast zone, with the state, which zones come without. */
+export function firstPlace(a: Pick<WeatherAlert, "areaDesc" | "states">): string {
+  const area = a.areaDesc.split(";")[0]!.trim();
+  return area && a.states?.length ? `${area}, ${a.states.join("/")}` : area;
+}
+
 export function normalizeAlert(f: RawAlertFeature): WeatherAlert {
   const p = f.properties;
   const params = p.parameters;
@@ -335,6 +350,7 @@ export function normalizeAlert(f: RawAlertFeature): WeatherAlert {
     .filter((at): at is string => typeof at === "string" && Date.parse(at) < Date.parse(p.sent))
     .sort((a, b) => Date.parse(a) - Date.parse(b))[0];
 
+  const states = zoneStates(p.areaDesc, p.geocode?.UGC);
   const geometry =
     f.geometry && (f.geometry.type === "Polygon" || f.geometry.type === "MultiPolygon")
       ? (f.geometry as PolygonalGeometry)
@@ -353,6 +369,7 @@ export function normalizeAlert(f: RawAlertFeature): WeatherAlert {
     expires: p.expires,
     ends: p.ends ?? null,
     areaDesc: p.areaDesc ?? "",
+    ...(states.length ? { states } : {}),
     sender: p.senderName ?? "National Weather Service",
     description,
     instruction: p.instruction ?? null,

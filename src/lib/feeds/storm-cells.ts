@@ -24,7 +24,7 @@ export interface StormCell {
   maxHailIn: number | null;
   /** Mesocyclone strength rank (higher is stronger), null when none. */
   meso: number | null;
-  /** Tornado vortex signature: "TVS", "ETVS" (elevated) or null. */
+  /** Tornado vortex signature: a tight, fast rotation the radar's own algorithm found. "ETVS" when it's higher up in the storm. */
   tvs: "TVS" | "ETVS" | null;
   /** Vertically integrated liquid, kg/m². */
   vil: number | null;
@@ -35,9 +35,9 @@ export interface StormCell {
   motion: { fromDeg: number; speedKt: number } | null;
   /** Height of `maxDbz`, thousands of feet. */
   maxDbzHeightKft?: number | null;
-  /** Position relative to the radar: azimuth (degrees) and range (nautical miles, as NEXRAD reports it). */
+  /** Position relative to the radar: azimuth (degrees) and range. NEXRAD reports nautical miles; the feed has made them kilometres. */
   azimuthDeg?: number | null;
-  rangeNm?: number | null;
+  rangeKm?: number | null;
 }
 
 export interface StormCellsResponse {

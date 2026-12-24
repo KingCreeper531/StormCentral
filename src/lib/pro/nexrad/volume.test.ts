@@ -379,6 +379,17 @@ describe("a volume that's still being scanned", () => {
     expect(new Set(asked).size).toBe(asked.length);
   });
 
+  it("knows when no more of a tilt will come", async () => {
+    const shelf = new VolumeShelf({ get: chunks().get });
+    const over = async (n: number, m: Moment, a: number) => (await shelf.live(urls(n)).tilt(m, a)).over;
+    // Rain is in the first scan of the tilt (pieces 2 to 4), wind in the second (5 to 7), and spectrum width in none.
+    expect([await over(3, "REF", 0.5), await over(4, "REF", 0.5)]).toEqual([false, true]);
+    expect([await over(4, "VEL", 0.5), await over(5, "VEL", 0.5), await over(7, "VEL", 0.5)]).toEqual([false, false, true]);
+    expect([await over(1, "SW", 0.5), await over(7, "SW", 0.5), await over(8, "SW", 0.5)]).toEqual([false, false, true]);
+    // Nothing is scanned higher than the last tilt: there it's the volume's end.
+    expect([await over(24, "SW", 3.1), await over(25, "SW", 3.1)]).toEqual([false, true]);
+  });
+
   it("loads only the chunks the tilt needs", async () => {
     const { get, asked } = chunks();
     const shelf = new VolumeShelf({ get });

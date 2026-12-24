@@ -59,7 +59,7 @@ export const OPENING: Record<string, string> = {
   "Heaviest rain and hail": "Lluvia más fuerte y granizo",
   "Heaviest rain": "Lluvia más fuerte",
   "{distance} {side} now.": "Ahora a {distance} {side}.",
-  "Possible tornado.": "Posible tornado.",
+  "Radar-detected rotation.": "Rotación detectada por el radar.",
   "Hail up to {size}.": "Granizo de hasta {size}.",
   "Rotation passes {side}": "La rotación pasa {side} de aquí",
   "{distance} {side} now, {closest} {closestSide} at its closest.": "Ahora a {distance} {side}, a {closest} {closestSide} en su punto más cercano.",

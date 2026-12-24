@@ -34,11 +34,13 @@
 import { ADDONS } from "./addons";
 import { ALERTS } from "./alerts";
 import { AVIATION } from "./aviation";
+import { BROADCAST } from "./broadcast";
 import { COMMON } from "./common";
 import { COMMUNITY } from "./community";
 import { DAILY } from "./daily";
 import { GUIDE } from "./guide";
 import { HISTORY } from "./history";
+import { LAYERS } from "./layers";
 import { LIB } from "./lib";
 import { MAP } from "./map";
 import { MARINE } from "./marine";
@@ -69,10 +71,12 @@ export const ES: Readonly<Record<string, string>> = {
   ...PRO,
   ...GUIDE,
   ...AVIATION,
+  ...BROADCAST,
   ...NEWS,
   ...HISTORY,
   ...OPENING,
   ...ADDONS,
   ...PRIVACY,
   ...SENTENCES,
+  ...LAYERS,
 };

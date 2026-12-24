@@ -1,6 +1,7 @@
 "use client";
 
 import { PanelsTopLeft, X } from "lucide-react";
+import { useSharedLayer } from "@/hooks/use-layer-link";
 import { useT } from "@/lib/i18n/use-t";
 import { useAppStore } from "@/store/app-store";
 import { Button, IconButton } from "../ui/button";
@@ -9,7 +10,9 @@ import { Button, IconButton } from "../ui/button";
 export function ProOffNotice() {
   const t = useT();
   const asked = useAppStore((s) => s.proAsked);
-  if (!asked) return null;
+  // A link to a radar layer has a notice of its own, in the same place (layer-link-notice.tsx).
+  const layer = useSharedLayer((s) => !!s.layer);
+  if (!asked || layer) return null;
   const turnOn = () => {
     const { setProfessional, setMode } = useAppStore.getState();
     setProfessional(true);

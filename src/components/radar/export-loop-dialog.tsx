@@ -3,7 +3,7 @@
 import type { Map as MlMap } from "maplibre-gl";
 import { Clapperboard, Download, Loader2, Share2, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import type { RadarLoop } from "@/hooks/use-radar-loop";
 import { useDialogFocus } from "@/hooks/use-dialog-focus";
@@ -41,6 +41,8 @@ export interface ExportLoopProps {
   title: string;
   /** Caption second line, e.g. the location name. */
   subtitle?: string;
+  /** Caption last line, asked for as the export starts. */
+  note?: ExportLoopOptions["note"];
   /** Zone the frame times read in (the selected location's). */
   timeZone?: string;
   /** Loop speed multiplier (1 = normal); the export's frame delay follows it. */
@@ -57,20 +59,6 @@ type Status =
 
 const FIELD_LABEL = "mb-2 block text-[13px] font-medium text-ink-2";
 const noSubscribe = () => () => {};
-
-/** Opens the export dialog. Disabled until the map exists. */
-export function ExportLoopButton({ className, size = "md", ...props }: ExportLoopProps & { className?: string; size?: "sm" | "md" }) {
-  const t = useT();
-  const [open, setOpen] = useState(false);
-  return (
-    <>
-      <IconButton label={t("Export loop")} size={size} onClick={() => setOpen(true)} disabled={!props.map} className={className}>
-        <Clapperboard className={size === "sm" ? "size-4" : "size-5"} aria-hidden />
-      </IconButton>
-      <ExportLoopDialog open={open} onClose={() => setOpen(false)} {...props} />
-    </>
-  );
-}
 
 /**
  * Export the radar loop as an animated GIF or a video, then save or share it.
@@ -100,8 +88,26 @@ export function ExportLoopDialog({ open, onClose, ...props }: ExportLoopProps & 
   );
 }
 
+/** The map's size in its own pixels, or null while it has none. Broadcast mode draws it finer once the dialog opens. */
+function useCanvasSize(map: MlMap | null) {
+  const read = () => {
+    const c = map?.getCanvas();
+    return c && c.width > 0 && c.height > 0 ? `${c.width} ${c.height}` : "";
+  };
+  const watch = useCallback(
+    (changed: () => void) => {
+      map?.on("resize", changed);
+      return () => void map?.off("resize", changed);
+    },
+    [map],
+  );
+  const size = useSyncExternalStore(watch, read, () => "");
+  const [w, h] = size.split(" ").map(Number);
+  return w && h ? { w, h } : null;
+}
+
 /** Mounted only while the dialog is open, so every open starts fresh. */
-function ExportPanel({ map, loop, title, subtitle, timeZone, speed = 1, overlay, onClose }: ExportLoopProps & { onClose: () => void }) {
+function ExportPanel({ map, loop, title, subtitle, note, timeZone, speed = 1, overlay, onClose }: ExportLoopProps & { onClose: () => void }) {
   const t = useT();
   const dialogRef = useRef<HTMLDivElement>(null);
   const abortRef = useRef<AbortController | null>(null);
@@ -112,10 +118,7 @@ function ExportPanel({ map, loop, title, subtitle, timeZone, speed = 1, overlay,
   });
 
   const [videoType] = useState(() => videoMimeType());
-  const [source] = useState(() => {
-    const c = map?.getCanvas();
-    return c && c.width > 0 && c.height > 0 ? { w: c.width, h: c.height } : null;
-  });
+  const source = useCanvasSize(map);
   // Broadcast clips default to HD video; everything else to a small GIF.
   const [format, setFormat] = useState<ExportFormat>(overlay && videoType ? "video" : "gif");
   const [width, setWidth] = useState<ExportWidth>(overlay && videoType ? 1280 : EXPORT_WIDTHS[0]);
@@ -182,6 +185,7 @@ function ExportPanel({ map, loop, title, subtitle, timeZone, speed = 1, overlay,
         width,
         title,
         subtitle,
+        note,
         timeZone,
         t,
         speed,
@@ -348,7 +352,7 @@ function ExportPanel({ map, loop, title, subtitle, timeZone, speed = 1, overlay,
               title: format === "gif" && w > MAX_GIF_WIDTH ? t("Video only: a GIF this wide would be very large.") : undefined,
             }))}
           />
-          {overlay && <p className="label mt-2">{t("With your broadcast graphics: station, radar time, lower third and ticker.")}</p>}
+          {overlay && <p className="label mt-2">{t("With your broadcast graphics: station, radar time, warning and ticker.")}</p>}
         </div>
 
         <div className="divide-y divide-line border-y border-line">

@@ -90,13 +90,16 @@ function combine(a: Unit, b: Unit, sign: 1 | -1): Unit {
 }
 
 const wrap = (name: string) => (/[*/]/.test(name) ? `(${name})` : name);
+/** Nobody reads a unit longer than this. (Multiplied with each other again and again, names would grow without end.) */
+const LONGEST = 60;
 
 /** The everyday name when there is one, else the one it was built from. */
 function named(u: Omit<Unit, "name">, fallback: () => string): Unit {
   const probe = { ...u, name: "" };
   if (isPlain(probe)) return PLAIN;
   for (const known of UNITS.values()) if (sameUnit(known, probe)) return { ...u, name: known.name };
-  return { ...u, name: fallback() };
+  const name = fallback();
+  return { ...u, name: name.length > LONGEST ? `${name.slice(0, LONGEST - 3)}...` : name };
 }
 
 export const times = (a: Unit, b: Unit) => combine(a, b, 1);

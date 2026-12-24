@@ -10,6 +10,7 @@
  */
 import { createStore } from "zustand/vanilla";
 import { useStore } from "zustand";
+import { placeAfterUpdate } from "../radar/playback";
 
 export interface Camera {
   lng: number;
@@ -64,15 +65,32 @@ export function frameAt(times: readonly number[], t: number): number {
 
 /**
  * The lead pane's frames are the loop's timeline. The moment on screen is kept where the new list has it, else the
- * loop goes to the newest. The same times again change nothing, so a pane whose frames follow the loop can't keep it
- * busy by answering itself. `ready` is left alone: the lead pane's buffer status for these frames arrives separately
- * (and may already have).
+ * loop goes to the newest; the answer says whether it should go there once that scan's pictures are in
+ * (`placeAfterUpdate`). The same times again change nothing, so a pane whose frames follow the loop can't keep it busy
+ * by answering itself. `ready` is left alone: the lead pane's buffer status for these frames arrives separately (and
+ * may already have).
  */
-export function setTimeline(sync: ProSync, times: number[]) {
+export function setTimeline(sync: ProSync, times: number[], { next = false, left = false } = {}): boolean {
   const s = sync.getState();
-  if (times.length === s.timeline.length && times.every((t, i) => t === s.timeline[i])) return;
-  const keep = s.timeline.length ? times.indexOf(syncTime(s)) : -1;
-  sync.setState({ timeline: times, index: keep >= 0 ? keep : Math.max(0, times.length - 1) });
+  if (times.length === s.timeline.length && times.every((t, i) => t === s.timeline[i])) return next;
+  const place = placeAfterUpdate(
+    { keys: s.timeline, live: s.timeline.length },
+    { index: Math.min(s.index, s.timeline.length - 1), next },
+    { keys: times, live: times.length },
+    { playing: s.playing, left },
+  );
+  sync.setState({ timeline: times, index: place.index });
+  return place.next;
+}
+
+/**
+ * The frame a pane should load first: the newest, or beside a stopped loop
+ * the one for the moment it stands on. Any other would show another moment
+ * next to it until that one is there. (The lead pane sets the loop's times
+ * itself: a new product there starts at the newest.)
+ */
+export function firstFrame(times: readonly number[], s: Pick<SyncState, "timeline" | "index" | "playing">, lead: boolean): number {
+  return lead || s.playing ? times.length - 1 : frameAt(times, syncTime(s));
 }
 
 /** Same-moment check for two camera states (avoids echo loops and redundant jumps). */

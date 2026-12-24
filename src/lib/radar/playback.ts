@@ -18,19 +18,20 @@ export function frameDelayMs(index: number, total: number, speed: number): numbe
  * Next index to display when playing forward. Unbuffered frames are skipped
  * *only* if they're older than the newest buffered frame — we never jump
  * past the frame we're waiting on at the loop tail, which would make the
- * loop appear to "skip" in time.
+ * loop appear to "skip" in time. Frames whose pictures `failed` are passed
+ * over: there's nothing to wait for, and empty they'd look like clear sky.
  * Returns `current` if nothing ahead is ready (i.e. buffering).
  */
-export function nextPlayableIndex(current: number, ready: readonly boolean[]): number {
+export function nextPlayableIndex(current: number, ready: readonly boolean[], failed: readonly boolean[] = []): number {
   const n = ready.length;
   const newestReady = ready.lastIndexOf(true);
-  const pending = n - 1 - newestReady;
+  const pending = ready.filter((_, i) => i > newestReady && !failed[i]).length;
   for (let step = 1; step <= n; step++) {
     const i = (current + step) % n;
     if (ready[i]) return i;
     // The newest scan has just arrived: wait for it rather than wrap past it. With more than that still to come
     // (a loop that's only starting to load, or its forecast), play what's there.
-    if (i > newestReady && pending === 1) return current;
+    if (i > newestReady && !failed[i] && pending === 1) return current;
   }
   return current;
 }
@@ -39,6 +40,43 @@ export function stepIndex(current: number, delta: number, total: number): number
   if (total === 0) return 0;
   return (((current + delta) % total) + total) % total;
 }
+
+/** Nobody has touched a paused loop for this long: they've left it, and what they come back to should be today's radar. */
+export const LEFT_MS = 5 * 60_000;
+
+/** A loop's frames for `placeAfterUpdate`: a key for each, and how many of them are scans (the forecast comes after). */
+export interface LoopFrames {
+  keys: readonly (string | number)[];
+  live: number;
+}
+
+/** Where a loop stands. */
+export interface LoopPlace {
+  index: number;
+  /** It goes on to the newest scan as soon as that one's pictures are in. Until then this one stays, with its own time. */
+  next: boolean;
+}
+
+/**
+ * Where a loop stands once its list of frames has changed: still on the same
+ * scan, or on the newest one if that scan is gone. Standing still on the newest
+ * scan means the newest, so it goes on when a newer one comes in. So does a
+ * loop paused on an older scan that has been `left` alone: that scan can stay
+ * in the list for an hour or two, and it mustn't stay on the map as long.
+ * One that `stays` has others watching: it goes on when the presenter says so.
+ */
+export function placeAfterUpdate(before: LoopFrames, place: LoopPlace, after: LoopFrames, { playing, left, stays = false }: { playing: boolean; left: boolean; stays?: boolean }): LoopPlace {
+  const newest = Math.max(0, after.live - 1);
+  const key = before.keys[place.index];
+  const same = key === undefined ? -1 : after.keys.indexOf(key);
+  if (same < 0) return { index: newest, next: false };
+  if (playing || stays || same >= newest) return { index: same, next: false };
+  const newer = after.keys[newest] !== before.keys[before.live - 1];
+  return { index: same, next: place.next || place.index === before.live - 1 || (left && newer) };
+}
+
+/** Whether the newest scan's pictures are in, so that a place waiting for them (`next`) can go on to it. */
+export const newestIsIn = ({ keys, live }: LoopFrames, ready: readonly boolean[]): boolean => ready.length === keys.length && !!ready[live - 1];
 
 /** Crossfade must finish well inside one frame or frames visibly double-expose. */
 export function crossfadeFor(speed: number, enabled: boolean): number {

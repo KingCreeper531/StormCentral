@@ -1,29 +1,34 @@
 "use client";
 
-import { BookOpen, History, PanelRightClose, PanelRightOpen, PictureInPicture2 } from "lucide-react";
+import { BookOpen, History, Layers, PanelRightClose, PanelRightOpen, PictureInPicture2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useForecast, useStormCells } from "@/hooks/queries";
+import { useForecast } from "@/hooks/queries";
 import { useHotkeys } from "@/hooks/use-hotkeys";
+import { useSharedLayer } from "@/hooks/use-layer-link";
+import { useLiveCells } from "@/hooks/use-live-cells";
 import { useMapAlerts } from "@/hooks/use-map-alerts";
 import { useNow } from "@/hooks/use-now";
+import { useLayersOffered, useShownLayers } from "@/hooks/use-pane-layer";
 import { useT } from "@/lib/i18n/use-t";
 import type { LatLon } from "@/lib/geo";
 import { TOUR, type TourStep } from "@/lib/pro/guide";
-import { isSatellite, shownProduct } from "@/lib/pro/products";
+import { isSatellite, PRO_PRODUCTS, shownProduct } from "@/lib/pro/products";
 import { meanCellMotion, motionFromText, resolveSrvMotion, stormMotion } from "@/lib/pro/storm-tools";
 import { connectProLink, openPopout, PANEL_KEY, workspaceId, type PopoutKey, type ProLink, type ToolPoints } from "@/lib/pro/link";
 import { loopLength } from "@/lib/pro/loop-length";
-import { createProSync, setTimeline, syncTime } from "@/lib/pro/sync";
+import { createProSync, setTimeline, syncTime, type SyncState } from "@/lib/pro/sync";
 import type { RadarFrame } from "@/lib/radar/frames";
 import type { BufferStatus } from "@/lib/radar/layer-manager";
-import { frameDelayMs, nextPlayableIndex, stepIndex } from "@/lib/radar/playback";
+import { frameDelayMs, LEFT_MS, newestIsIn, nextPlayableIndex, stepIndex } from "@/lib/radar/playback";
 import { getSite, nearestSites } from "@/lib/radar/site-utils";
 import { cn } from "@/lib/utils";
 import { useAlertsStore } from "@/store/alerts-store";
 import { useAppStore, type RadarSettings } from "@/store/app-store";
+import { holdDraft, lookAt, tidyDraft } from "@/store/layer-draft";
 import { PANE_COUNT, useProStore, type Layout, type ProState } from "@/store/pro-store";
 import { AlertDetail } from "../radar/alert-detail";
 import { ArchivePicker } from "../radar/archive-picker";
+import { StormCellDetail } from "../radar/storm-detail";
 import { AlertKindsPicker } from "../radar/alert-kinds";
 import { Button, IconButton } from "../ui/button";
 import { PanelBoundary } from "../ui/panel-boundary";
@@ -31,6 +36,7 @@ import { CrossSectionPanel } from "./cross-section-panel";
 import { GuidePanel } from "./guide-panel";
 import { GisManager } from "../map/gis-manager";
 import { IbwInspector } from "./ibw-inspector";
+import { LayersPart } from "./layers/layers-part";
 import { Pane, PaneFailed } from "./pane";
 import type { ToolShapes } from "./pane-layers";
 import { ProProvider, type PaneProbe, type ProContext, type ToolActions } from "./pro-context";
@@ -50,7 +56,14 @@ const GRID: Record<Layout, { cols: number; rows: number }> = { "1x1": { cols: 1,
  * The Pro store's fields every window shares: the tool state, and every saved setting (each window
  * saves the whole store, so one it didn't share would put back its stale copy over the other's).
  */
-const SHARED_FIELDS = ["panes", "site", "frames", "speed", "tool", "vector", "toaPoints", "warnDraft", "layout", "guideButton", "volume3d", "meteogramModels", "meteogramEnsemble", "srvMotion", "dealias"] as const;
+const SHARED_FIELDS = ["panes", "site", "frames", "speed", "tool", "vector", "toaPoints", "warnDraft", "layerDraft", "layout", "guideButton", "volume3d", "meteogramModels", "meteogramEnsemble", "srvMotion", "dealias"] as const;
+
+/** What Broadcast mode has to know about the panels' loop. */
+export interface PanelLoop {
+  playing: boolean;
+  /** Epoch ms of the newest scan; null before there is one. */
+  newest: number | null;
+}
 
 /**
  * Professional mode: an AWIPS II / CAVE-style workspace. Up to nine map
@@ -65,11 +78,17 @@ const SHARED_FIELDS = ["panes", "site", "frames", "speed", "tool", "vector", "to
 export function ProfessionalWorkspace({
   popout = null,
   workspace,
+  onLoop,
+  rotations = true,
 }: {
   /** A pop-out window: the panel it shows (a pane id, or the analysis panel). */
   popout?: PopoutKey | null;
-  /** A pop-out window: the workspace it belongs to (from its address). */
+  /** The workspace this is: a pop-out's from its address, Broadcast mode's picture has its own. Else the tab's. */
   workspace?: string;
+  /** Told whether the loop runs and when its newest scan is from (null before there is one): Broadcast mode's signs. */
+  onLoop?: (loop: PanelLoop) => void;
+  /** Whether panels with storm cells show radar-detected rotation: Broadcast mode has a switch of its own for it. */
+  rotations?: boolean;
 } = {}) {
   const t = useT();
   const [ws] = useState(() => workspace ?? workspaceId());
@@ -108,6 +127,10 @@ export function ProfessionalWorkspace({
       }),
     [allPanes, layout, volume],
   );
+  // Panels that show a radar layer of someone's own instead (lib/pro/layers).
+  const layers = useShownLayers(panes, volume);
+  const layersOffered = useLayersOffered(volume);
+  useEffect(() => (popout ? undefined : holdDraft()), [popout]);
   // Big grids and phones loop fewer frames (each frame is a full set of textures per panel).
   const loop = loopLength(frames, layout, caps.maxFrames);
   const frameCount = loop.count;
@@ -119,7 +142,7 @@ export function ProfessionalWorkspace({
   const basisAway = !local.length;
   const followed = popped.size > 0;
   const lead = basisAway ? panes : local;
-  const basisId = (lead.find((p) => !isSatellite(p.product)) ?? lead[0])!.id;
+  const basisId = (lead.find((p) => layers.has(p.id) || !isSatellite(p.product)) ?? lead[0])!.id;
   // Pop-out: its panel sets the timeline (the workspace said so).
   const [isBasis, setIsBasis] = useState(false);
 
@@ -134,14 +157,37 @@ export function ProfessionalWorkspace({
   const archiveAt = useAppStore((s) => s.archiveAt);
   const liveNow = useNow();
   const now = archiveAt ?? liveNow;
-  // Storm-relative velocity panels default to the cells' mean motion.
-  const cellsQ = useStormCells(panes.some((p) => p.cells || p.product === "vol-srv") && archiveAt == null);
-  const cells = useMemo(() => cellsQ.data?.cells ?? [], [cellsQ.data]);
+  // Storm-relative velocity panels, and layers that need the storm's motion, default to the cells' mean motion.
+  const moving = panes.some((p) => (layers.has(p.id) ? /\bstorm_wind\b|_before\b/.test(layers.get(p.id)!.code) : p.product === "vol-srv"));
+  const { query: cellsQ, cells } = useLiveCells(moving || panes.some((p) => p.cells));
   const timeZone = useForecast().data?.timezone;
 
   // ── Loop clock ────────────────────────────────────────────────────────────
-  const onBasisFeed = useCallback((list: RadarFrame[]) => setTimeline(sync, list.map((f) => f.time)), [sync]);
-  const onBasisStatus = useCallback((st: BufferStatus) => sync.setState({ ready: st.ready }), [sync]);
+  // Standing still: when someone last chose where (in any of the windows), and whether it goes on to the newest scan once that's in.
+  const still = useRef({ since: 0, next: false });
+  useEffect(
+    () =>
+      sync.subscribe((s, prev) => {
+        if (!s.playing && s.timeline === prev.timeline && (s.index !== prev.index || prev.playing)) still.current = { since: Date.now(), next: false };
+      }),
+    [sync],
+  );
+  const onBasisFeed = useCallback(
+    (list: RadarFrame[]) => {
+      const { since, next } = still.current;
+      still.current.next = setTimeline(sync, list.map((f) => f.time), { next, left: Date.now() - since > LEFT_MS });
+    },
+    [sync],
+  );
+  const onBasisStatus = useCallback(
+    (st: BufferStatus) => {
+      const { timeline } = sync.getState();
+      const go = still.current.next && newestIsIn({ keys: timeline, live: timeline.length }, st.ready);
+      // The clock doesn't wait for pictures that failed.
+      sync.setState({ ready: st.ready.map((r, i) => r || st.failed[i]!), ...(go && { index: timeline.length - 1 }) });
+    },
+    [sync],
+  );
 
   useEffect(() => {
     // Pop-outs follow the workspace's clock.
@@ -167,6 +213,20 @@ export function ProfessionalWorkspace({
     return () => clearTimeout(timer);
   }, [sync, speed, popout, followed]);
 
+  useEffect(() => {
+    if (!onLoop) return;
+    let before = "";
+    const tell = ({ playing, timeline }: SyncState) => {
+      const newest = timeline.at(-1) ?? null;
+      // Every step of the loop comes by here.
+      if (`${playing} ${newest}` === before) return;
+      before = `${playing} ${newest}`;
+      onLoop({ playing, newest });
+    };
+    tell(sync.getState());
+    return sync.subscribe(tell);
+  }, [sync, onLoop]);
+
   const step = useCallback(
     (d: number) => {
       const s = sync.getState();
@@ -182,14 +242,22 @@ export function ProfessionalWorkspace({
   const [volumeAt, setVolumeAt] = useState<LatLon | null>(null);
   const volumeRadius = useProStore((s) => s.volume3d.radiusKm);
   const [selectedAlert, setSelectedAlert] = useState<string | null>(null);
+  // In front of the warning, which stays picked: its motion may be the one storm-relative velocity takes out.
+  const [selectedCell, setSelectedCell] = useState<string | null>(null);
+  const activeCell = selectedCell ? cells.find((c) => c.id === selectedCell) : undefined;
+  // Gone from every radar's list: it doesn't open again by itself when it comes back.
+  if (selectedCell && !activeCell && !cellsQ.isFetching) setSelectedCell(null);
   const [archiveOpen, setArchiveOpen] = useState(false);
   // The optional guide: its reference in the side panel, and the tour's stops while it runs.
   const [guideOpen, setGuideOpen] = useState(false);
+  // Radar layers in the side panel, and the panel of the map that they're for.
+  const [layersOpen, setLayersOpen] = useState(false);
+  const [layersPane, setLayersPane] = useState("");
   const [tourSteps, setTourSteps] = useState<TourStep[] | null>(null);
 
   // ── Other windows (panels popped out onto other monitors) ─────────────────
   const link = useRef<ProLink | null>(null);
-  const toolPoints = useRef<ToolPoints>({ soundingAt, xsect, selectedAlert });
+  const toolPoints = useRef<ToolPoints>({ soundingAt, xsect, selectedAlert, selectedCell });
   /** The last tool points another window sent: not sent back. */
   const fromLink = useRef<Partial<ToolPoints>>({});
   useEffect(() => {
@@ -212,6 +280,7 @@ export function ProfessionalWorkspace({
           if (patch.soundingAt) setSoundingAt(patch.soundingAt);
           if ("xsect" in patch) setXsect(patch.xsect ?? null);
           if ("selectedAlert" in patch) setSelectedAlert(patch.selectedAlert ?? null);
+          if ("selectedCell" in patch) setSelectedCell(patch.selectedCell ?? null);
         },
       },
       onPopouts: setPopped,
@@ -235,7 +304,7 @@ export function ProfessionalWorkspace({
   // Tell the other windows when a tool point changes here (not when it came from them).
   const linkStarted = useRef(false);
   useEffect(() => {
-    toolPoints.current = { soundingAt, xsect, selectedAlert };
+    toolPoints.current = { soundingAt, xsect, selectedAlert, selectedCell };
     if (!linkStarted.current) {
       linkStarted.current = true;
       return;
@@ -245,8 +314,9 @@ export function ProfessionalWorkspace({
     if (soundingAt !== r.soundingAt) patch.soundingAt = soundingAt;
     if (xsect !== r.xsect) patch.xsect = xsect;
     if (selectedAlert !== r.selectedAlert) patch.selectedAlert = selectedAlert;
+    if (selectedCell !== r.selectedCell) patch.selectedCell = selectedCell;
     if (Object.keys(patch).length) link.current?.sendTools(patch);
-  }, [soundingAt, xsect, selectedAlert]);
+  }, [soundingAt, xsect, selectedAlert, selectedCell]);
   const popOut = useCallback(
     (key: PopoutKey) => {
       openPopout(key, ws);
@@ -269,13 +339,21 @@ export function ProfessionalWorkspace({
         if (s.tool === prev.tool) return;
         setArchiveOpen(false);
         setGuideOpen(false);
+        setLayersOpen(false);
         if (s.tool !== "inspect") setPanelOpen(true);
       }),
     [],
   );
 
-  const tools = useMemo<ToolActions>(
-    () => ({
+  const tools = useMemo<ToolActions>(() => {
+    /** What was picked on the map goes in the side panel. */
+    const inspect = () => {
+      setArchiveOpen(false);
+      setGuideOpen(false);
+      setLayersOpen(false);
+      setPanelOpen(true);
+    };
+    return {
       sounding: (p) => {
         setSoundingAt(p);
         setPanelOpen(true);
@@ -306,14 +384,46 @@ export function ProfessionalWorkspace({
       selectAlert: (id) => {
         if (toolRef.current !== "inspect") return;
         setSelectedAlert(id);
-        setArchiveOpen(false);
-        setGuideOpen(false);
-        setPanelOpen(true);
+        setSelectedCell(null);
+        inspect();
       },
-    }),
-    [sync, setVector, addToaPoint, t],
-  );
-  const ctx = useMemo<ProContext>(() => ({ sync, probes, tools, followed: followed || !!popout }), [sync, probes, tools, followed, popout]);
+      selectCell: (id) => {
+        if (toolRef.current !== "inspect") return;
+        setSelectedCell(id);
+        inspect();
+      },
+    };
+  }, [sync, setVector, addToaPoint, t]);
+  const openLayers = useCallback((pane: string) => {
+    setLayersPane(pane);
+    setLayersOpen(true);
+    setArchiveOpen(false);
+    setGuideOpen(false);
+    setPanelOpen(true);
+  }, []);
+  const ctx = useMemo<ProContext>(() => ({ sync, probes, tools, followed: followed || !!popout, openLayers: popout ? undefined : openLayers }), [sync, probes, tools, followed, popout, openLayers]);
+  // A layer from a link opens next to its picture; it's kept only when somebody says so.
+  useEffect(() => {
+    // On air nobody's link opens over the picture: it waits for the way back.
+    if (popout || !layersOffered || onLoop) return;
+    const take = () => {
+      const { layer, close } = useSharedLayer.getState();
+      if (!layer || !("code" in layer)) return;
+      close();
+      lookAt(basisId, layer.code);
+      openLayers(basisId);
+    };
+    const start = setTimeout(take);
+    const stop = useSharedLayer.subscribe(take);
+    return () => {
+      clearTimeout(start);
+      stop();
+    };
+  }, [popout, layersOffered, onLoop, basisId, openLayers]);
+  // A layer that was only opened, not changed, doesn't stay open behind the panel.
+  useEffect(() => {
+    if (!layersOpen && !popout) tidyDraft();
+  }, [layersOpen, popout]);
 
   // Picking a kind of warning to draw also draws them, when no panel here does (lib/needs: what a setting can't be seen without).
   const pickKind = (patch: Partial<RadarSettings>) => {
@@ -358,21 +468,32 @@ export function ProfessionalWorkspace({
     },
     ArrowLeft: () => step(-1),
     ArrowRight: () => step(1),
-    Escape: () => setSelectedAlert(null),
+    Escape: () => (activeCell ? setSelectedCell(null) : setSelectedAlert(null)),
   });
 
   const toolDef = TOOLS.find((x) => x.id === tool)!;
   const openArchive = useCallback(() => {
     setArchiveOpen(true);
     setGuideOpen(false);
+    setLayersOpen(false);
     setPanelOpen(true);
   }, []);
   const openGuide = useCallback(() => {
     setGuideOpen(true);
     setArchiveOpen(false);
+    setLayersOpen(false);
     setPanelOpen(true);
   }, []);
   const panel = (() => {
+    if (layersOpen && layersOffered)
+      return (
+        <LayersPart
+          pane={layersPane}
+          panes={panes.map((p, i) => ({ id: p.id, n: i + 1, label: layers.get(p.id)?.name ?? t(PRO_PRODUCTS[p.product].label) }))}
+          shown={layers}
+          onPane={setLayersPane}
+        />
+      );
     if (guideOpen)
       return (
         <GuidePanel
@@ -432,6 +553,7 @@ export function ProfessionalWorkspace({
           onClearPoints={clearToaPoints}
         />
       );
+    if (activeCell) return <StormCellDetail cell={activeCell} cells={cells} now={now} timeZone={timeZone} location={home} onSelect={(c) => tools.selectCell(c.id)} onClose={() => setSelectedCell(null)} className="p-3" />;
     if (activeAlert)
       // Storm-based NWS warnings carry IBW tags; everything else (watches, advisories, discussions, other countries) gets the plain text.
       return !activeAlert.area && !activeAlert.lean && (activeAlert.source ?? "nws") === "nws" ? (
@@ -441,7 +563,7 @@ export function ProfessionalWorkspace({
       );
     return (
       <div className="space-y-3 p-3">
-        <p className="text-[12px] text-ink-2">{t("Click a warning polygon to inspect its impact-based tags. Pick a tool above for soundings, cross-sections and storm tracking.")}</p>
+        <p className="text-[12px] text-ink-2">{t("Click a warning polygon to inspect its impact-based tags, or a storm cell or rotation triangle for its details. Pick a tool above for soundings, cross-sections and storm tracking.")}</p>
         <div className="space-y-1.5 pointer-coarse:[&_[role=checkbox]]:h-11">
           <p className="text-[11px] font-semibold text-ink-2">{t(warned ? "Storm-based warnings always show. Also draw:" : "Warnings are off in the panels here. Picking a kind turns them back on.")}</p>
           <AlertKindsPicker settings={radar} waiting={!warned} onChange={pickKind} compact />
@@ -461,22 +583,24 @@ export function ProfessionalWorkspace({
     );
   })();
   const vectorSameTime = vector?.b && !motion;
-  const panelTitle = t(guideOpen ? "Guide" : archiveOpen ? "Radar archive" : activeAlert && tool === "inspect" ? "Warning inspector" : toolDef.label);
+  const panelTitle = t(layersOpen ? "My radar layers" : guideOpen ? "Guide" : archiveOpen ? "Radar archive" : activeCell && tool === "inspect" ? "Radar storm cell" : activeAlert && tool === "inspect" ? "Warning inspector" : toolDef.label);
   const panelBody = (
     <div className="min-h-0 flex-1 overflow-y-auto">
       {vectorSameTime && <p className="m-3 mb-0 rounded-[4px] bg-caution/15 p-2 text-[12px] text-ink">{t("Both clicks were on the same frame. Step the loop, then click the storm again.")}</p>}
-      <PanelBoundary name="pro-tool-panel" resetKey={guideOpen ? "guide" : archiveOpen ? "archive" : tool}>
+      <PanelBoundary name="pro-tool-panel" resetKey={layersOpen ? "layers" : guideOpen ? "guide" : archiveOpen ? "archive" : tool}>
         {panel}
       </PanelBoundary>
     </div>
   );
-  const paneProps = { site: site.icao, frameCount, caps, tool, alerts, selectedAlert, cells, shapes, home, srv };
+  const paneProps = { site: site.icao, frameCount, caps, tool, alerts, selectedAlert, cells, selectedCell, rotations, shapes, home, srv };
+  const layerOf = (id: string) => layers.get(id) ?? null;
 
   // ── A pop-out window: one panel, kept in step with the workspace ──────────
   if (popout) {
     const index = allPanes.findIndex((p) => p.id === popout);
     const config = index >= 0 ? allPanes[index]! : null;
     const shown = config ? { ...config, product: shownProduct(config.product, { volume }) } : null;
+    const shownLayer = shown && layerOf(shown.id);
     return (
       <ProProvider value={ctx}>
         <div className="absolute inset-0 flex flex-col bg-canvas">
@@ -491,8 +615,8 @@ export function ProfessionalWorkspace({
           ) : shown ? (
             <>
               <div className="relative grid min-h-0 flex-1">
-                <PanelBoundary name={`pro-pane-${shown.id}`} resetKey={shown.product} fallback={(retry) => <PaneFailed config={shown} n={index + 1} compact={false} caps={caps} onRetry={retry} />}>
-                  <Pane config={shown} n={index + 1} {...paneProps} basis={isBasis} compact={false} onBasisFeed={onBasisFeed} onBasisStatus={onBasisStatus} />
+                <PanelBoundary name={`pro-pane-${shown.id}`} resetKey={`${shown.product} ${shown.layer ?? ""}`} fallback={(retry) => <PaneFailed config={shown} n={index + 1} layer={shownLayer} compact={false} caps={caps} onRetry={retry} />}>
+                  <Pane config={shown} n={index + 1} {...paneProps} layer={shownLayer} basis={isBasis} compact={false} onBasisFeed={onBasisFeed} onBasisStatus={onBasisStatus} />
                 </PanelBoundary>
               </div>
               <ReadoutHud site={site} />
@@ -510,7 +634,7 @@ export function ProfessionalWorkspace({
     <ProProvider value={ctx}>
       <div className="absolute inset-0 flex flex-col bg-canvas">
         <ProToolbar site={site} loop={loop} onStep={step} onToggle={toggle} narrow={small} timeZone={timeZone} onArchive={openArchive} onGuide={openGuide}>
-          {panelAway ? (
+          {panelAway && !layersOpen ? (
             <IconButton size="sm" label={t("Bring the panel back from its window")} onClick={() => bringBack(PANEL_KEY)}>
               <PanelRightOpen className="size-4" aria-hidden />
             </IconButton>
@@ -541,13 +665,15 @@ export function ProfessionalWorkspace({
                 <PanelBoundary
                   key={p.id}
                   name={`pro-pane-${p.id}`}
-                  resetKey={p.product}
-                  fallback={(retry) => <PaneFailed config={p} n={i + 1} compact={layout === "3x3"} caps={caps} onRetry={retry} />}
+                  resetKey={`${p.product} ${p.layer ?? ""}`}
+                  fallback={(retry) => <PaneFailed config={p} n={i + 1} layer={layerOf(p.id)} compact={layout === "3x3"} caps={caps} onRetry={retry} />}
                 >
                   <Pane
                     config={p}
                     n={i + 1}
                     {...paneProps}
+                    layer={layerOf(p.id)}
+                    editing={layersOpen && !!layers.get(p.id)?.draft}
                     basis={p.id === basisId}
                     compact={layout === "3x3"}
                     onBasisFeed={onBasisFeed}
@@ -558,7 +684,7 @@ export function ProfessionalWorkspace({
               ),
             )}
           </div>
-          {panelOpen && !panelAway && (
+          {panelOpen && (!panelAway || layersOpen) && (
             <aside
               data-tour="panel"
               className={cn(
@@ -568,7 +694,9 @@ export function ProfessionalWorkspace({
               )}
             >
               <div className="flex items-center gap-2 border-b border-line px-3 py-1.5">
-                {guideOpen ? (
+                {layersOpen ? (
+                  <Layers className="size-4 text-ink-2" aria-hidden />
+                ) : guideOpen ? (
                   <BookOpen className="size-4 text-ink-2" aria-hidden />
                 ) : archiveOpen ? (
                   <History className="size-4 text-ink-2" aria-hidden />
@@ -576,7 +704,7 @@ export function ProfessionalWorkspace({
                   <toolDef.Icon className="size-4 text-ink-2" aria-hidden />
                 )}
                 <h2 className="flex-1 text-[13px] font-semibold text-ink">{panelTitle}</h2>
-                {!narrow && !archiveOpen && !guideOpen && (
+                {!narrow && !archiveOpen && !guideOpen && !layersOpen && (
                   <IconButton size="sm" label={t("Open the panel in a new window")} onClick={() => popOut(PANEL_KEY)}>
                     <PictureInPicture2 className="size-4" aria-hidden />
                   </IconButton>
@@ -588,6 +716,7 @@ export function ProfessionalWorkspace({
                     setPanelOpen(false);
                     setArchiveOpen(false);
                     setGuideOpen(false);
+                    setLayersOpen(false);
                   }}
                 >
                   <PanelRightClose className="size-4" aria-hidden />

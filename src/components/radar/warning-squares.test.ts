@@ -1,0 +1,28 @@
+import { createElement } from "react";
+import { renderToString } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import type { AlertReports } from "@/lib/alert-reports";
+import type { WeatherAlert } from "@/lib/api/types";
+import { WarningSquares } from "./warning-squares";
+
+const NOW = Date.parse("2026-12-23T22:40:00Z");
+const alert = (id: string, more: Partial<WeatherAlert>): WeatherAlert => ({
+  id, event: "Flash Flood Warning", headline: null, severity: "Severe", urgency: "Immediate", certainty: "Likely", sent: "2026-12-23T22:20:00Z", effective: "2026-12-23T22:20:00Z",
+  expires: "2026-12-23T23:30:00Z", ends: "2026-12-23T23:30:00Z", areaDesc: "Okaloosa, FL; Santa Rosa, FL", sender: "NWS Mobile AL", description: "", instruction: null, hazards: {}, tags: [],
+  color: "#8b0000", rank: 80, motion: null, geometry: null, category: "warning", ...more,
+});
+const none = { tornadoes: 0, maxHailIn: null, maxWindMph: null, reports: [] } as unknown as AlertReports;
+const two = { ...none, reports: [{}, {}] } as unknown as AlertReports;
+const words = (items: WeatherAlert[], reports: AlertReports) =>
+  renderToString(createElement(WarningSquares, { items, reportsFor: () => reports, selectedId: null, onSelect: () => {}, now: NOW, timeZone: "America/Chicago", emptyTitle: "" }))
+    .replace(/<!-- -->/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+
+describe("the warning squares", () => {
+  it("say where the warning is, with storm reports as without", () => {
+    expect(words([alert("a", {})], none)).toBe("Flash Flood Warning Okaloosa, FL 50 min left");
+    expect(words([alert("a", {})], two)).toBe("Flash Flood Warning Okaloosa, FL 50 min left 2 reports");
+  });
+  it("add the state to forecast zones, which come without", () => {
+    expect(words([alert("b", { event: "Special Weather Statement", areaDesc: "Johnston; Bryan", states: ["OK"] })], none)).toContain("Johnston, OK");
+  });
+});

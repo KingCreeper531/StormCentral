@@ -30,12 +30,16 @@ describe("NOAA radar", () => {
     expect(parseTimeDimension("<nothing/>")).toEqual([]);
   });
 
-  it("spreads frames over the span, ending on the newest", () => {
+  it("spreads frames over about the span, ending on the newest", () => {
     const times = Array.from({ length: 60 }, (_, i) => new Date(Date.parse("2026-10-12T13:00:00Z") + i * 120_000).toISOString());
     const frames = noaaFrames(noaaLayerFor(null, "N0Q")!, times, 12, 60 * 60_000);
     expect(frames).toHaveLength(12);
     expect(frames.at(-1)!.time).toBe(Date.parse(times.at(-1)!));
-    expect(frames[0]!.time).toBeGreaterThanOrEqual(Date.parse(times.at(-1)!) - 60 * 60_000);
+    const back = (frames.at(-1)!.time - frames[0]!.time) / 60_000;
+    expect(back).toBeGreaterThan(50);
+    expect(back).toBeLessThan(75);
+    // The address asks for the scan the frame is named after.
+    for (const f of frames) expect(new URL(f.tileUrl).searchParams.get("time")).toBe(new Date(f.time).toISOString());
   });
 });
 

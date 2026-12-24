@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, ChevronDown, ChevronRight, Download, LocateFixed, Monitor, Moon, Radio, RefreshCw, Sun, UserRound } from "lucide-react";
+import { ChevronDown, Download, LocateFixed, Monitor, Moon, Radio, RefreshCw, Sun, UserRound } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { checkForUpdate, installedVersion, type AvailableUpdate } from "@/lib/native/app-update";
@@ -27,6 +27,7 @@ import { Section, Sections } from "../ui/section";
 import { Segmented } from "../ui/segmented";
 import { Tabs } from "../ui/tabs";
 import { MapStyleControls } from "../map/map-style-controls";
+import { AlertsSettings } from "../alerts/alerts-settings";
 import { AccountSection } from "./account-panel";
 import { ChaserPanel } from "./chaser-panel";
 import { AddonsSection, ThemePicker } from "./addons-panel";
@@ -484,8 +485,10 @@ function BroadcastPanel() {
   return (
     <Section title={t("Broadcast mode")}>
       <Toggle label={t("Boot into Broadcast mode")} checked={boot} onChange={(on) => set({ boot: on })} />
-      <p className="note mt-1">{t("Opens Broadcast mode whenever the app starts on this device, for a screen that's always on air. Leaving Broadcast mode still opens the radar.")} {t("A link or bookmark to one of the app's pages opens that page.")}</p>
-      <Link href="/broadcast" className={buttonClass("secondary", "sm", "mt-3")}>
+      <p className="note mt-1">
+        {t("Opens the picture itself whenever the app starts on this device, for a screen that's always on air. Leaving it still opens the radar.")} {t("A link or bookmark to one of the app's pages opens that page.")}
+      </p>
+      <Link href="/broadcast/desk" className={buttonClass("secondary", "sm", "mt-3")}>
         <Radio className="size-4" aria-hidden />
         {t("Open Broadcast mode")}
       </Link>
@@ -541,19 +544,6 @@ function RadiusPanel() {
       <Segmented<number> ariaLabel={t("Search radius")} stretch size="sm" value={current} onChange={setRadiusKm} options={options} />
       <p className="note mt-2">{t("River gauges stop at {distance}.", { distance: gaugeCap })}</p>
     </Section>
-  );
-}
-
-function LinkRow({ href, icon, title, sub }: { href: string; icon: React.ReactNode; title: string; sub: string }) {
-  return (
-    <Link href={href} className="page-section group flex min-h-[62px] items-center gap-3 py-3">
-      <span className="grid size-9 shrink-0 place-items-center rounded-[var(--radius-control)] bg-surface-2 text-ink-2">{icon}</span>
-      <span className="min-w-0 flex-1">
-        <span className="block text-[0.9375rem] leading-5 font-semibold text-ink group-hover:underline">{title}</span>
-        <span className="note block">{sub}</span>
-      </span>
-      <ChevronRight className="size-4 shrink-0 text-ink-2" aria-hidden />
-    </Link>
   );
 }
 
@@ -631,7 +621,7 @@ export function AppSettings() {
         )}
         {current === "alerts" && (
           <>
-            <LinkRow href="/alerts" icon={<Bell className="size-4" aria-hidden />} title={t("Alerts and places")} sub={t("Warning notifications, saved places and custom alerts")} />
+            <AlertsSettings inside />
             <WidgetPanel />
           </>
         )}

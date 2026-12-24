@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { ApproachingRow, OtherAlerts } from "./alert-rows";
 import { CheckLine, StormLead, UnknownNote } from "./notes";
 import { PAD } from "./parts";
+import type { Mapped } from "./rotation-key";
 import { StormTracking } from "./storm-tracking";
 import { WarningSlab } from "./warning-slab";
 
@@ -35,7 +36,7 @@ export function OpeningLead({
   /** `auto`: the bar on a phone on its side, else full. */
   size?: Size;
   /** Whether a map on this page draws the dashed arrows. */
-  mapped?: boolean;
+  mapped?: Mapped;
   /** `bar` only: what pressing the lead does (the other pages open Radar). */
   onPress?: () => void;
   pressLabel?: string;
@@ -77,7 +78,7 @@ export function Opening({
 }: {
   model: OpeningModel;
   size?: Size;
-  mapped?: boolean;
+  mapped?: Mapped;
   /** The forecast is on this page too: say it's still up to date when warnings can't be checked and it is. */
   forecastBelow?: boolean;
   className?: string;

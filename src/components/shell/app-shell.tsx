@@ -5,6 +5,7 @@ import { useRef } from "react";
 import { useForecast } from "@/hooks/queries";
 import { useBootBroadcast } from "@/hooks/use-boot-broadcast";
 import { useNow } from "@/hooks/use-now";
+import { useLayerLink, useSharedLayer } from "@/hooks/use-layer-link";
 import { useMapStyleLink } from "@/hooks/use-map-style-link";
 import { usePart } from "@/hooks/use-part";
 import { useSettingsSync } from "@/hooks/use-settings-sync";
@@ -96,7 +97,18 @@ function Mode({ id }: { id: ModeId }) {
   );
 }
 
+const loadLayerLink = () => import("./layer-link-notice").then((m) => m.default);
+
+/** Says what a link to a radar layer needs when it can't just open. Nothing of it loads before there is one. */
+function LayerLink() {
+  const wanted = useSharedLayer((s) => !!s.layer);
+  const { Part } = usePart(loadLayerLink, wanted);
+  return wanted && Part ? <Part /> : null;
+}
+
 export function AppShell() {
+  // First: a layer's link is behind the #, which the next one doesn't keep.
+  useLayerLink();
   useUrlSync();
   useMapStyleLink();
   useSettingsSync();
@@ -135,6 +147,7 @@ export function AppShell() {
       {COMMUNITY_ENABLED && <Composer />}
       <AppUpdateNotice />
       <OpenInApp />
+      <LayerLink />
       <ProOffNotice />
       {/* The warning sheets any page opens, and the words for screen readers. It loads the place's warnings on every page. */}
       <OpeningHost />

@@ -1,4 +1,4 @@
-import type { Elem, Exit, Expr, Item, Param, Range, Stmt, TypeNode } from "./ast";
+import type { Elem, Exit, Expr, Item, LayerTree, Param, Range, Stmt, TypeNode } from "./ast";
 import { StormyError, type Span } from "./errors";
 import { tokenize, type Token } from "./lexer";
 import { over, PLAIN, power, times, UNITS, type Unit } from "./units";
@@ -15,8 +15,11 @@ const LEVELS: string[][] = [["or"], ["and"], ["==", "!=", "<", "<=", ">", ">="],
 const COMPARE = LEVELS[2]!;
 const ASSIGN = new Set(["=", "+=", "-=", "*=", "/=", "|=", "&=", "^=", "<<=", ">>="]);
 
-/** Source text to a tree. Mistakes in one statement don't hide those in the next. */
-export function parse(source: string, errors: StormyError[]): Item[] {
+/**
+ * Source text to a tree. Mistakes in one statement don't hide those in the next.
+ * With `layer`, the text is a radar layer: its name, rules and values go in there.
+ */
+export function parse(source: string, errors: StormyError[], layer?: LayerTree): Item[] {
   let tokens: Token[];
   try {
     tokens = tokenize(source);
@@ -402,8 +405,49 @@ export function parse(source: string, errors: StormyError[]): Item[] {
     while (above.length && /^\s*#/.test(above.at(-1)!)) out.unshift(above.pop()!.replace(/^\s*#+ ?/, ""));
     return out.join("\n");
   };
+  /** Text in quotes, without them. */
+  const quoted = (): Span & { text: string } => {
+    const t = tokens[p++]!;
+    return { text: t.text.slice(1, -1), pos: t.pos, end: t.end };
+  };
+  /** What only a radar layer has. True when there was some. */
+  const layerItem = (into: LayerTree): boolean => {
+    const t = peek();
+    if (take("layer")) {
+      if (into.name) fail("This layer has a name already.", "One file is one layer.", t);
+      if (peek().kind !== "text") fail(`This needs the layer's name in quotes, but ${found()}.`, 'Like `layer "Heavy rain"`.');
+      into.name = quoted();
+      return true;
+    }
+    if (take("color")) {
+      const color = peek();
+      if (color.kind !== "name" || is("where")) fail(`This needs a color, but ${found()}.`, "Like `color pink where rain > 50 dBZ`.");
+      p++;
+      const none = { text: "", pos: color.end, end: color.end };
+      const label = peek().kind === "text" ? quoted() : none;
+      // The condition may start on the next line.
+      const back = p;
+      lines();
+      if (!is("where")) p = back;
+      need("where", "and when");
+      const where = expr();
+      into.parts.push({ k: "rule", color: color.text, colorSpan: { pos: color.pos, end: color.end }, label: label.text, labelSpan: { pos: label.pos, end: label.end }, where, doc: docAbove(t.pos), ...span(t) });
+      return true;
+    }
+    if (is("let")) {
+      const s = statement() as Stmt & { k: "let" };
+      if (s.otherwise) fail("A layer has nothing to skip here: it works out one gate at a time.", "Give another value after `else`, or leave it out.", s.otherwise);
+      into.parts.push(s);
+      return true;
+    }
+    if (is("var")) fail("At the top of a layer nothing changes.", "Use `let`.");
+    const other = ["export", "state", "table", "if", "for", "each", "while", "loop"].find((w) => is(w));
+    if (other) fail(`\`${other}\` has no place at the top of a layer.`, "A layer has `layer`, `color`, `let`, `const`, `unit` and `fn`.");
+    return false;
+  };
   const item = (): Item | null => {
     const t = peek();
+    if (layer && layerItem(layer)) return null;
     if (take("unit")) {
       const n = name("a unit");
       need("=", "and what it is, like `unit gate = 250 m`");
@@ -469,7 +513,7 @@ export function parse(source: string, errors: StormyError[]): Item[] {
       const body = block();
       return { k: "fn", name: n.text, nameSpan: { pos: n.pos, end: n.end }, exported, params, returns, body, doc: docAbove(t.pos), ...span(t) };
     }
-    return fail(exported ? "`export` goes before `fn`." : `Stormy didn't expect \`${t.text}\` here.`, exported ? "" : "At the top of a file go `const`, `table`, `state`, `unit` and `fn`.");
+    return fail(exported ? "`export` goes before `fn`." : `Stormy didn't expect \`${t.text}\` here.`, exported ? "" : layer ? "A layer has `layer`, `color`, `let`, `const`, `unit` and `fn`." : "At the top of a file go `const`, `table`, `state`, `unit` and `fn`.");
   };
 
   const items: Item[] = [];

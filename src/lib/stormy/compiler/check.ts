@@ -19,6 +19,11 @@ export interface NumVal {
   e: Ex;
   /** What a whole number can be, when that's known. */
   range: [number, number];
+  /**
+   * In a layer's rules, a true or false that can't be told where data is
+   * missing: `e` is where it's surely true, this where it's surely false.
+   */
+  no?: Ex;
 }
 export interface ArrayVal {
   kind: "array";
@@ -72,10 +77,15 @@ const BROKEN: Val = { kind: "broken" };
 class Reported extends Error {}
 
 const NOUN: Record<Num, string> = { i32: "a whole number (i32)", u32: "a whole number (u32)", f32: "a small decimal number (f32)", f64: "a decimal number (f64)", bool: "true or false" };
+/** The comparison that's true where this one isn't. */
+const OPPOSITE: Record<string, string> = { "==": "ne", "!=": "eq", "<": "ge", "<=": "gt", ">": "le", ">=": "lt" };
 const LIMITS: Partial<Record<Elem, [number, number]>> = { u8: [0, 255], i8: [-128, 127], u16: [0, 65535], i16: [-32768, 32767] };
 const whole = (t: Num) => t === "i32" || t === "u32";
 /** The largest i32. */
 const MOST = 2147483647;
+
+/** On top of a rule's number in a layer: a rule before it can't be told, so this might not be the right one. */
+export const UNSURE = 128;
 
 /** One input → the same kind and unit out. */
 const SAME = new Set(["abs", "floor", "ceil", "trunc", "round", "nearest"]);
@@ -85,7 +95,9 @@ const PLAIN_IN = new Set(["exp", "log", "log2", "log10"]);
 const CASTS = new Set(["i32", "u32", "f32", "f64", "u8", "i8", "u16", "i16"]);
 const BUILTINS = new Set([...SAME, ...ANGLE_IN, ...ANGLE_OUT, ...PLAIN_IN, ...CASTS, "min", "max", "sqrt", "clamp", "atan2", "pow", "hypot", "clz", "pixel", "grid", "sweep", "fill", "copy", "tofront", "f32bits", "f32from"]);
 
-export function check(items: Item[], source: string, errors: StormyError[]): { program: ModuleIR; signatures: Signature[] } {
+/** `layer`: this is a radar layer (layer.ts), which can read these. Anyone may have written it. */
+export function check(items: Item[], source: string, errors: StormyError[], layer: { reads: readonly string[] } | null = null): { program: ModuleIR; signatures: Signature[] } {
+  const reads = layer?.reads ?? [];
   const program: ModuleIR = { fns: new Map(), states: [], tables: [], messages: [] };
   const signatures: Signature[] = [];
   const globals = new Map<string, Sym>();
@@ -123,6 +135,8 @@ export function check(items: Item[], source: string, errors: StormyError[]): { p
     const loops: Loop[] = [];
     /** Inside an `each` loop: what it folds into plain values, and what it reads from outside. */
     let lanes: { folded: Map<Sym, Span>; read: Map<Sym, Span> } | null = null;
+    /** In a layer's rules, missing values go through sums and comparisons instead of being a mistake. */
+    let rules = false;
 
     const local = (t: Ty, name: string, sum?: number) => f.locals.push({ t, name, ...(sum && { sum }) }) - 1;
     const label = () => f.labels++;
@@ -134,6 +148,12 @@ export function check(items: Item[], source: string, errors: StormyError[]): { p
       emit({ k: "set", id, e });
       return get(id, e.t);
     };
+    /**
+     * An expression that's needed more than once. A layer's are kept in a local
+     * then: written out twice at every step, a line of code would become
+     * gigabytes. (The app's own programs have none like that.)
+     */
+    const once = (e: Ex): Ex => (!layer || e.op === "get" || (e.op === "cvt" && e.a[0]!.op === "get") ? e : keep(e, "once"));
     const inside = (body: () => void): St[] => {
       const before = out;
       const mine: St[] = [];
@@ -193,14 +213,30 @@ export function check(items: Item[], source: string, errors: StormyError[]): { p
     /** A number that's surely there. */
     const sure = (v: Val, at: Span): NumVal => {
       const n = numeric(v, at);
+      if (n.no) err("Where data is missing, this can't be told.", at, `Say what counts there: \`(${at.end - at.pos < 24 ? text(at) : "..."}) else false\`.`);
       if (n.maybe) {
         const zero = isPlain(n.unit) ? (isFloat(n.t) ? "0.0" : "0") : `0 ${n.unit.name}`;
         const name = at.end - at.pos < 24 ? text(at) : "...";
-        err("This can be missing (no data there).", at, `Say what happens then: \`${name} else ${zero}\`, or \`let x = ${name} else skip\`.`);
+        err("This can be missing (no data there).", at, `Say what happens then: \`${name} else ${zero}\`${rules ? "" : `, or \`let x = ${name} else ${loops.length ? "skip" : "return ..."}\``}.`);
       }
       return n;
     };
     const eval1 = (e: Expr): NumVal => sure(expr(e), e);
+    /** The same, but in a layer's rules a decimal number may be missing: what's made from it is missing too. */
+    const soft = (e: Expr): NumVal => {
+      const v = expr(e);
+      return rules && v.kind === "num" && v.maybe && isFloat(v.t) ? v : sure(v, e);
+    };
+    const carry = (v: NumVal, ...from: NumVal[]): NumVal => (from.some((x) => x.maybe) ? { ...v, maybe: true } : v);
+    /** True, false or (in a layer's rules) not to be told. */
+    const verdict = (e: Expr): { yes: Ex; no: Ex; sure: boolean } => {
+      const v = numeric(expr(e), e);
+      if (v.no) return { yes: v.e, no: v.no, sure: false };
+      const one = to(v.t === "bool" ? sure(v, e) : { ...v, maybe: false }, "bool", e).e;
+      const yes = rules ? once(one) : one;
+      return { yes, no: ir.not(yes), sure: true };
+    };
+    const told = (yes: Ex, no: Ex, known: boolean): NumVal => mk("bool", yes, PLAIN, known ? {} : { no });
     /** What was read before the steps from `mark` on keeps the value it had then, when they change something. */
     const early = (mark: number, e: Ex, name: string): Ex => {
       if (!readsMemory(e) || !changesMemory(out.slice(mark))) return e;
@@ -242,7 +278,7 @@ export function check(items: Item[], source: string, errors: StormyError[]): { p
       }
       if (v.maybe && !(isFloat(t) && isFloat(v.t))) err(`A number that can be missing can't become ${NOUN[t]} as it is.`, at, "Say what happens when it's missing first.");
       if (isFloat(t) && v.t !== "bool" && (t === "f64" || v.t === "f64")) return { ...v, t, e };
-      if (t === "bool") return err(`This needs true or false, but it's ${NOUN[v.t]}.`, at, `Compare it: \`${text(at)} != 0\`.`);
+      if (t === "bool") return err(`This needs true or false, but it's ${NOUN[v.t]}.`, at, `Compare it: \`${text(at)} ${isPlain(v.unit) ? "!= 0" : `> 0 ${v.unit.name}`}\`.`);
       return err(`This is ${NOUN[v.t]}, but ${NOUN[t]} belongs here.`, at, v.t === "bool" ? "Use `if ... { 1 } else { 0 }`." : `Turn it into one with \`${t}(...)\`${isFloat(v.t) ? ", after `floor`, `round` or as it is (cut off)" : ""}.`);
     };
     /** Two numbers brought to one kind: the more precise one. */
@@ -266,9 +302,17 @@ export function check(items: Item[], source: string, errors: StormyError[]): { p
       if (isZero(b)) return a.unit;
       if (sameKind(a.unit, b.unit)) return err(`This ${doing.replace("%a", a.unit.name).replace("%b", b.unit.name)}.`, at, `Turn one into the other first: \`... to ${a.unit.name}\`.`);
       const [ka, kb] = [kindOf(a.unit), kindOf(b.unit)];
-      return err(`This ${doing.replace("%a", say(a.unit)).replace("%b", say(b.unit))}.`, at, ka && kb ? `One is ${ka}, the other ${kb}.` : isPlain(a.unit) || isPlain(b.unit) ? `A plain number has no unit. Write it with one, like \`5 ${isPlain(a.unit) ? b.unit.name : a.unit.name}\`, or label it with \`as\`.` : "They measure different things.");
+      return err(`This ${doing.replace("%a", say(a.unit)).replace("%b", say(b.unit))}.`, at, ka && kb ? `One is ${ka}, the other ${kb}.` : isPlain(a.unit) || isPlain(b.unit) ? noUnit(...(isPlain(a.unit) ? [a, b] : [b, a]) as [NumVal, NumVal]) : "They measure different things.");
     };
-    const isMissing = (v: NumVal): Ex => (isFloat(v.t) ? bin("ne", v.e, v.e) : bin("lt", v.e, num("i32", 0)));
+    const noUnit = (plain: NumVal, other: NumVal) => {
+      const unit = other.unit.name;
+      return `A plain number has no unit. ${plain.lit && plain.e.op === "const" ? `Write \`${plain.e.v} ${unit}\`` : `Write it with one, like \`5 ${unit}\`, or label it with \`as\``}.`;
+    };
+    const isMissing = (v: NumVal): Ex => {
+      if (!isFloat(v.t)) return bin("lt", v.e, num("i32", 0));
+      const e = once(v.e);
+      return bin("ne", e, e);
+    };
     const missingOf = (t: Num) => (isFloat(t) ? num(t, NaN) : num("i32", -1));
     /** `v` brought to a wanted kind, unit and certainty (for `=`, inputs and results). */
     const fit = (v: Val, want: { t: Num; unit: Unit; maybe: boolean }, at: Span, what: string): Ex => {
@@ -411,24 +455,28 @@ export function check(items: Item[], source: string, errors: StormyError[]): { p
           return { ...a, ref: ex("part", "ref", [a.ref, lo], 0, a.elem), dims: [bin("sub", hi, lo)] };
         }
         case "unary": {
-          if (e.op === "not") return mk("bool", ir.not(truth(e.a)));
-          const v = eval1(e.a);
+          if (e.op === "not") {
+            const v = verdict(e.a);
+            return told(v.sure ? ir.not(v.yes) : v.no, v.yes, v.sure);
+          }
+          const v = e.op === "~" ? eval1(e.a) : soft(e.a);
           if (v.t === "bool") err("This is true or false, not a number.", e.a, "Use `not`.");
           if (e.op === "~") {
             if (!whole(v.t)) err("Only whole numbers have bits to flip.", e.a);
             return mk(v.t, bin("xor", v.e, num(v.t, -1)), v.unit);
           }
           if (v.t === "u32") err("A u32 is never below zero.", e.a, "Use `i32(...)` first.");
-          return mk(v.t, un("neg", v.e), v.unit, { lit: v.lit });
+          return mk(v.t, un("neg", v.e), v.unit, { lit: v.lit, maybe: v.maybe });
         }
         case "binary": return binary(e);
         case "isMissing": {
           const v = expr(e.a);
           if (v.kind === "array" && v.present) return mk("bool", e.not ? v.present : ir.not(v.present));
           const n = numeric(v, e.a);
+          if (n.no) return mk("bool", e.not ? ir.or(n.e, n.no) : ir.not(ir.or(n.e, n.no)));
           if (!n.maybe) err("This is never missing.", e.a, "Only a value whose type has a `?` can be.");
-          const m = isMissing(n);
-          return mk("bool", e.not ? (isFloat(n.t) ? bin("eq", n.e, n.e) : ir.not(m)) : m);
+          const seen = isFloat(n.t) ? { ...n, e: once(n.e) } : n;
+          return mk("bool", !e.not ? isMissing(seen) : isFloat(n.t) ? bin("eq", seen.e, seen.e) : ir.not(isMissing(seen)));
         }
         case "convert": {
           const v = numeric(expr(e.a), e.a);
@@ -456,6 +504,12 @@ export function check(items: Item[], source: string, errors: StormyError[]): { p
             return { ...a, ref: keep(sel(p, a.ref, b.ref), "row"), dims: [keep(sel(p, a.dims[0]!, b.dims[0]!), "row_length")], maybe: a.maybe || b.maybe, roots: [...a.roots, ...b.roots], writable: a.writable && b.writable, present: null };
           }
           const v = numeric(a, e.a);
+          if (v.no) {
+            const [yes, no] = [once(v.e), once(v.no)];
+            const b = verdict(e.b);
+            const open = once(ir.not(ir.or(yes, no)));
+            return told(ir.or(yes, and(open, b.yes)), ir.or(no, and(open, b.no)), b.sure);
+          }
           if (!v.maybe) err("This is never missing, so the `else` never happens.", e.a);
           const kept = keep(v.e, "value");
           let maybe = false;
@@ -472,21 +526,46 @@ export function check(items: Item[], source: string, errors: StormyError[]): { p
           return mk(v.t, r, v.unit, { maybe });
         }
         case "if": {
-          const c = truth(e.cond);
-          // Both sides are looked at once to agree on a kind, then again for real.
-          const [a, b] = quietly(() => [expr(e.a), expr(e.b)]);
-          const [na, nb] = [a!.kind === "missing" ? null : numeric(a!, e.a), b!.kind === "missing" ? null : numeric(b!, e.b)];
-          if (!na && !nb) err("Both sides are missing.", e);
-          const [x, y, t] = na && nb ? pair(na, nb, e) : [na ?? nb!, nb ?? na!, (na ?? nb)!.t];
-          const unit = oneUnit(x, y, e, "gives %a on one side and %b on the other");
-          const maybe = !na || !nb || na.maybe || nb.maybe;
+          const { yes: c, no, sure: known } = verdict(e.cond);
+          const { t, unit, maybe, range } = agree(e);
           const side = (s: Expr) => () => ({ v: fit(expr(s), { t, unit, maybe }, s, "This side") });
-          return mk(t, choose(c, side(e.a), side(e.b), t), unit, { maybe, range: [Math.min(x.range[0], y.range[0]), Math.max(x.range[1], y.range[1])] });
+          if (!known && t === "bool") {
+            const [a, b, first, second] = [once(side(e.a)().v), once(side(e.b)().v), once(c), once(no)];
+            return told(ir.or(and(first, a), and(second, b)), ir.or(and(first, ir.not(a)), and(second, ir.not(b))), false);
+          }
+          if (!known) {
+            // Which side it is can't always be told, and then there's no number.
+            const float: Num = isFloat(t) ? t : "f64";
+            const as = (s: Expr) => () => ({ v: cvt(side(s)().v, float) });
+            return mk(float, choose(c, as(e.a), () => ({ v: choose(no, as(e.b), () => ({ v: num(float, NaN) }), float) }), float), unit, { maybe: true });
+          }
+          return mk(t, choose(c, side(e.a), side(e.b), t), unit, { maybe, range });
         }
         case "call": return call(e);
         case "new": return err("`new` makes an array to keep: `let name = new f32[n]`.", e);
       }
     }
+
+    /** What the two sides of an `if` have in common. */
+    const agreed = new WeakMap<Expr, Pick<NumVal, "t" | "unit" | "maybe" | "range">>();
+    /**
+     * Both sides are looked at once to agree on a kind, and later again for
+     * real. What they agreed on is remembered, or an `if` in an `if` in an
+     * `if` would be looked at twice as often with each one.
+     */
+    const agree = (e: Expr & { k: "if" }) => {
+      const known = agreed.get(e);
+      if (known) return known;
+      const [a, b] = quietly(() => [expr(e.a), expr(e.b)]);
+      const [na, nb] = [a!.kind === "missing" ? null : numeric(a!, e.a), b!.kind === "missing" ? null : numeric(b!, e.b)];
+      if (!na && !nb) err("Both sides are missing.", e);
+      const [x, y, t] = na && nb ? pair(na, nb, e) : [na ?? nb!, nb ?? na!, (na ?? nb)!.t];
+      const unit = oneUnit(x, y, e, "gives %a on one side and %b on the other");
+      const range: NumVal["range"] = [Math.min(x.range[0], y.range[0]), Math.max(x.range[1], y.range[1])];
+      const both = { t, unit, maybe: !na || !nb || na.maybe || nb.maybe, range };
+      agreed.set(e, both);
+      return both;
+    };
 
     /** Runs `f` without keeping the steps it takes. */
     function quietly<T>(f: () => T): T {
@@ -507,13 +586,27 @@ export function check(items: Item[], source: string, errors: StormyError[]): { p
     };
 
     function binary(e: Expr & { k: "binary" }): Val {
+      if (rules && (e.op === "and" || e.op === "or")) {
+        const [a, b] = [verdict(e.a), verdict(e.b)];
+        const both = a.sure && b.sure;
+        return e.op === "and" ? told(and(a.yes, b.yes), ir.or(a.no, b.no), both) : told(ir.or(a.yes, b.yes), and(a.no, b.no), both);
+      }
       if (e.op === "and" || e.op === "or") {
         const a = truth(e.a);
         const wantsB = e.op === "and";
         return mk("bool", choose(a, () => ({ v: wantsB ? truth(e.b) : bool(true) }), () => ({ v: wantsB ? bool(false) : truth(e.b) }), "bool"));
       }
-      const [a, b] = evalNums([e.a, e.b]) as [NumVal, NumVal];
-      return operate(e.op, a, b, e);
+      let [a, b] = evalNums([e.a, e.b], soft) as [NumVal, NumVal];
+      const other = OPPOSITE[e.op];
+      const known = !a.maybe && !b.maybe;
+      if (other && !known) [a, b] = [{ ...a, e: once(a.e) }, { ...b, e: once(b.e) }];
+      const r = operate(e.op, a, b, e);
+      if (known) return r;
+      if (!other) return { ...r, maybe: true };
+      // A missing side makes every comparison false, so neither this one nor its opposite is true there.
+      const [x, y] = pair(a, b, e);
+      const apart = ir.or(bin("lt", x.e, y.e), bin("gt", x.e, y.e));
+      return e.op === "==" ? told(r.e, apart, false) : e.op === "!=" ? told(apart, bin("eq", x.e, y.e), false) : told(r.e, bin(other, x.e, y.e), false);
     }
 
     function operate(op: string, a: NumVal, b: NumVal, e: Expr & { k: "binary" } | (Span & { a: Span; b: Span })): NumVal {
@@ -581,17 +674,17 @@ export function check(items: Item[], source: string, errors: StormyError[]): { p
       const float = (v: NumVal): NumVal => (whole(v.t) ? to(v, "f64", e) : v.t === "bool" ? err("This is true or false, not a number.", e) : v);
       if (SAME.has(name)) {
         count(1, `${name}(x)`);
-        const v = eval1(args[0]!);
+        const v = soft(args[0]!);
         if (v.t === "bool") err("This is true or false, not a number.", args[0]!);
         if (whole(v.t)) return name === "abs" && v.t === "i32" ? mk("i32", un("abs", v.e), v.unit) : v;
-        return mk(v.t, un(name, v.e), v.unit, { lit: v.lit });
+        return mk(v.t, un(name, v.e), v.unit, { lit: v.lit, maybe: v.maybe });
       }
       if (CASTS.has(name)) {
         count(1, `${name}(x)`);
-        const v = eval1(args[0]!);
+        const v = name === "f32" || name === "f64" ? soft(args[0]!) : eval1(args[0]!);
         if (name === "f32" || name === "f64") {
           if (v.t === "bool") err("This is true or false, not a number.", args[0]!);
-          return mk(name, cvt(v.e, name), v.unit);
+          return mk(name, cvt(v.e, name), v.unit, { maybe: v.maybe });
         }
         const t: Num = name === "u32" ? "u32" : "i32";
         const i = cvt(v.e, t);
@@ -601,55 +694,55 @@ export function check(items: Item[], source: string, errors: StormyError[]): { p
       }
       if (ANGLE_IN.has(name)) {
         count(1, `${name}(a to rad)`);
-        const v = eval1(args[0]!);
+        const v = soft(args[0]!);
         if (!sameUnit(v.unit, RAD)) err(`\`${name}\` takes an angle in rad, but this is ${say(v.unit)}.`, args[0]!, v.unit.name === "deg" ? `Write \`${name}(${text(args[0]!)} to rad)\`.` : "Label a plain number with `as rad`.");
-        return mk("f64", math(name, [v.e], e));
+        return mk("f64", math(name, [v.e], e), PLAIN, { maybe: v.maybe });
       }
       if (ANGLE_OUT.has(name) || PLAIN_IN.has(name)) {
         count(1, `${name}(x)`);
-        const v = eval1(args[0]!);
+        const v = soft(args[0]!);
         if (!isPlain(v.unit)) err(`\`${name}\` takes a plain number, but this is in ${v.unit.name}.`, args[0]!, "Divide by a unit first, or write `as number`.");
-        return mk("f64", math(name, [v.e], e), ANGLE_OUT.has(name) ? RAD : PLAIN);
+        return mk("f64", math(name, [v.e], e), ANGLE_OUT.has(name) ? RAD : PLAIN, { maybe: v.maybe });
       }
       switch (name) {
         case "min": case "max": {
           if (args.length < 2) err(`\`${name}\` compares two values or more.`, e);
-          const vs = evalNums(args);
-          return vs.reduce((a, b) => {
+          const vs = evalNums(args, soft);
+          return carry(vs.reduce((a, b) => {
             const [x, y, t] = pair(a, b, e);
             if (t === "bool") err("This is true or false, not a number.", e);
             const r = bin(name, x.e, y.e);
             const f = name === "min" ? Math.min : Math.max;
             return mk(t, r, oneUnit(a, b, e, "compares %a with %b"), { lit: a.lit && b.lit, range: [f(x.range[0], y.range[0]), f(x.range[1], y.range[1])] });
-          });
+          }), ...vs);
         }
         case "clamp": {
           count(3, "clamp(x, lowest, highest)");
           // As the app writes it: Math.max(lowest, Math.min(highest, x)).
-          const [x, lo, hi] = evalNums(args) as [NumVal, NumVal, NumVal];
+          const [x, lo, hi] = evalNums(args, soft) as [NumVal, NumVal, NumVal];
           const [h, y, t1] = pair(hi, x, e);
           const u1 = oneUnit(hi, x, e, "compares %a with %b");
           const [l, z, t] = pair(lo, mk(t1, bin("min", h.e, y.e), u1), e);
           if (t === "bool") err("This is true or false, not a number.", e);
-          return mk(t, bin("max", l.e, z.e), oneUnit(lo, z, e, "compares %a with %b"), { range: [Math.max(l.range[0], Math.min(h.range[0], y.range[0])), Math.max(l.range[1], Math.min(h.range[1], y.range[1]))] });
+          return mk(t, bin("max", l.e, z.e), oneUnit(lo, z, e, "compares %a with %b"), { maybe: x.maybe || lo.maybe || hi.maybe, range: [Math.max(l.range[0], Math.min(h.range[0], y.range[0])), Math.max(l.range[1], Math.min(h.range[1], y.range[1]))] });
         }
         case "sqrt": {
           count(1, "sqrt(x)");
-          const v = float(eval1(args[0]!));
+          const v = float(soft(args[0]!));
           const unit = root(v.unit) ?? err(`The root of ${v.unit.name} has no unit.`, args[0]!);
-          return mk(v.t, un("sqrt", v.e), unit, { lit: v.lit });
+          return mk(v.t, un("sqrt", v.e), unit, { lit: v.lit, maybe: v.maybe });
         }
         case "hypot": case "atan2": {
           count(2, name === "hypot" ? "hypot(x, y)" : "atan2(y, x)");
-          const [a, b] = evalNums(args) as [NumVal, NumVal];
+          const [a, b] = evalNums(args, soft) as [NumVal, NumVal];
           const unit = oneUnit(a, b, e, "puts %a and %b together");
-          return mk("f64", math(name, [a.e, b.e], e), name === "hypot" ? unit : RAD);
+          return carry(mk("f64", math(name, [a.e, b.e], e), name === "hypot" ? unit : RAD), a, b);
         }
         case "pow": {
           count(2, "pow(x, 2)");
-          const [a, b] = evalNums(args) as [NumVal, NumVal];
+          const [a, b] = evalNums(args, soft) as [NumVal, NumVal];
           if (!isPlain(a.unit) || !isPlain(b.unit)) err("`pow` takes plain numbers.", e, "Multiply to keep the unit: `x * x`.");
-          return mk("f64", math(name, [a.e, b.e], e));
+          return carry(mk("f64", math(name, [a.e, b.e], e)), a, b);
         }
         case "clz": {
           count(1, "clz(x)");
@@ -726,10 +819,19 @@ export function check(items: Item[], source: string, errors: StormyError[]): { p
       const fn = fns.get(name);
       if (!fn) return err(`Stormy doesn't know the function \`${name}\`.`, e, nearestName(name));
       if (args.length !== fn.params.length) err(`\`${name}\` takes ${fn.params.length === 1 ? "one value" : `${fn.params.length} values`}, but this gives it ${args.length}.`, e, fn.params.length ? `They are ${fn.params.map((p) => `\`${p.name}\``).join(", ")}.` : "");
+      const gaps: Ex[] = [];
       const given = evalAll(
         args.map((a, i) => () => {
           const p = fn.params[i]!;
-          if (p.type.shape === "value") return { exs: [fit(expr(a), { t: valueType(p.type), unit: p.type.unit, maybe: p.type.maybe }, a, `\`${p.name}\``)], array: null as ArrayVal | null };
+          if (p.type.shape === "value") {
+            const v = expr(a);
+            // In a layer's rules, a function that needs all its inputs gives nothing back when one is missing.
+            const open = rules && !p.type.maybe && isFloat(valueType(p.type)) && v.kind === "num" && v.maybe && isFloat(v.t);
+            const given = fit(v, { t: valueType(p.type), unit: p.type.unit, maybe: p.type.maybe || open }, a, `\`${p.name}\``);
+            const x = open ? once(given) : given;
+            if (open) gaps.push(isMissing({ ...(v as NumVal), t: x.t as Num, e: x }));
+            return { exs: [x], array: null as ArrayVal | null };
+          }
           const v = arrayOf(a);
           if (v.shape !== p.type.shape) err(`\`${p.name}\` is a ${p.type.shape}, but this is a ${v.shape}.`, a, p.type.shape === "list" ? "" : `Give it rows with \`${p.type.shape}(...)\`.`);
           if (v.elem !== p.type.num) err(`\`${p.name}\` holds ${p.type.num} numbers, but this holds ${v.elem}.`, a);
@@ -752,7 +854,15 @@ export function check(items: Item[], source: string, errors: StormyError[]): { p
       });
       const rets = fn.returns.map((r) => local(valueType(r), name));
       emit({ k: "call", fn: name, args: given.flatMap((g) => g.exs), rets, at: { pos: e.pos, end: e.end } });
-      const vals = rets.map((id, i) => mk(f.locals[id]!.t as Num, get(id, f.locals[id]!.t), fn.returns[i]!.unit, { maybe: fn.returns[i]!.maybe }));
+      const gap = gaps.length ? keep(gaps.reduce(ir.or), "gap") : null;
+      const vals = rets.map((id, i): NumVal => {
+        const [t, unit, maybe] = [f.locals[id]!.t as Num, fn.returns[i]!.unit, fn.returns[i]!.maybe];
+        const v = get(id, t);
+        if (!gap) return mk(t, v, unit, { maybe });
+        if (t === "bool") return told(and(ir.not(gap), v), and(ir.not(gap), ir.not(v)), false);
+        const float: Num = isFloat(t) ? t : "f64";
+        return mk(float, sel(gap, num(float, NaN), maybe && !isFloat(t) ? err("In a layer, a whole number can't be missing.", e, "Let the function give back an f64.") : cvt(v, float)), unit, { maybe: true });
+      });
       return vals.length === 0 ? { kind: "none" } : vals.length === 1 ? vals[0]! : { kind: "many", vals };
     }
 
@@ -800,6 +910,10 @@ export function check(items: Item[], source: string, errors: StormyError[]): { p
       if (v.kind === "array") {
         if (changes) err("An array can't be swapped for another one.", at, "Use `let`; its elements can still change.");
         declare(name, { ...v, ref: keep(v.ref, name), dims: v.dims.map((d) => keep(d, `${name}_size`)), links: v.links }, at);
+        return;
+      }
+      if (v.kind === "num" && v.no && (!type || type.num === "bool")) {
+        declare(name, told(keep(v.e, name), keep(v.no, `${name}_not`), false), at);
         return;
       }
       let t: Num;
@@ -1034,9 +1148,49 @@ export function check(items: Item[], source: string, errors: StormyError[]): { p
           if (new Set([...sums, ...(s.lanes && sums.length ? [s.lanes] : [])]).size > 1) err("The sums in this loop have different numbers of lanes.", s);
           return emit({ k: "each", id, lo, hi, lanes: sums[0] ?? s.lanes, next: l.next, body, at: { pos: s.pos, end: s.end } });
         }
+        case "rules": return pick(s);
         default: return goes(s);
       }
     }
+
+    /**
+     * A layer's rules for one gate (layer.ts): 0 paints nothing, 1 says that
+     * it can't be told, and the first rule that's true gives its number + 2,
+     * with `UNSURE` on top when one before it can't be told.
+     */
+    const pick = (s: Stmt & { k: "rules" }) => {
+      rules = true;
+      const found: { yes: Ex; no: Ex; code: number }[] = [];
+      let n = 0;
+      for (const p of s.parts) {
+        if (p.k === "let") {
+          step(p);
+          continue;
+        }
+        const code = p.color === "none" ? 0 : 2 + n;
+        n++;
+        attempt(() => {
+          const v = verdict(p.where);
+          found.push({ yes: keep(v.yes, "yes"), no: keep(v.no, "no"), code });
+        });
+      }
+      rules = false;
+      const of = (v: number) => num("i32", v);
+      let got = of(0);
+      for (const { yes, no, code } of found.reverse()) {
+        // Not to be told: a later rule still paints, but it might have been this one. What may have been hidden isn't painted.
+        const rest = keep(got, "rest");
+        const open = code ? sel(bin("lt", rest, of(2)), of(1), ir.or(rest, of(UNSURE))) : sel(bin("eq", rest, of(0)), of(0), of(1));
+        got = sel(yes, of(code), sel(no, rest, open));
+      }
+      const last = keep(got, "got");
+      const quiet = eval1(s.quiet);
+      const a = expr(s.out);
+      if (a.kind !== "num" || a.e.op !== "load") return;
+      // Where there's no echo, nothing is missing either.
+      const told = sel(bin("eq", last, of(1)), of(0), and(last, of(UNSURE - 1)));
+      emit({ k: "store", elem: "u8", ref: a.e.a[0]!, i: a.e.a[1]!, e: sel(bin("ne", quiet.e, of(0)), told, last), at: span(s) });
+    };
 
     const makeArray = (s: Stmt & { k: "let" }, e: Expr & { k: "new" }) => {
       if (loops.length) err("A new array inside a loop would pile up until the function ends.", e, "Make it before the loop.");
@@ -1051,7 +1205,8 @@ export function check(items: Item[], source: string, errors: StormyError[]): { p
     };
 
     const nearestName = (name: string): string => {
-      const all = [...scopes.flatMap((s) => [...s.keys()]), ...globals.keys(), ...fns.keys(), ...BUILTINS];
+      if (reads.includes(name)) return `A function only sees its own inputs: add one for \`${name}\`, and give it between the \`( )\`.`;
+      const all = [...reads, ...scopes.flatMap((s) => [...s.keys()]), ...globals.keys(), ...fns.keys(), ...BUILTINS].filter((n) => !n.includes("$"));
       const close = all.find((n) => n.toLowerCase() === name.toLowerCase()) ?? all.find((n) => Math.abs(n.length - name.length) < 2 && n.length > 2 && distance(n, name) < 2);
       return close ? `Did you mean \`${close}\`?` : "";
     };
