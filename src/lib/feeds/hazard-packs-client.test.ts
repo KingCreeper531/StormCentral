@@ -68,6 +68,45 @@ describe("hazardsFromPacks", () => {
     await expect(load("nws", async () => ({ ...list([[me, MAINE]]), count: 2 }))).rejects.toThrow("add up");
   });
 
+  it("waits for packs that come in slowly, and not for one that says nothing while no other does", async () => {
+    vi.useFakeTimers();
+    try {
+      /** A line that brings a few bytes every 4 seconds: a pack takes over a minute. */
+      const slowly = (pack: WeatherAlert[]) => {
+        const bytes = encodePack(pack);
+        let at = 0;
+        return new Response(
+          new ReadableStream({
+            async pull(c) {
+              if (at >= bytes.length) return c.close();
+              await new Promise((r) => setTimeout(r, 4_000));
+              c.enqueue(bytes.slice(at, (at += 12)));
+            },
+          }),
+        );
+      };
+      vi.stubGlobal("crypto", {}); // sums are made outside this test's time
+      const from = Date.now();
+      fetched.mockImplementation(async (url: string) => slowly(there.get(url.split("pack=")[1]!)!));
+      let all: HazardsResponse | undefined;
+      void load("nws", async () => list([[ok, OKLAHOMA], [me, MAINE]])).then((d) => (all = d));
+      while (!all && Date.now() - from < 600_000) await vi.advanceTimersByTimeAsync(1_000);
+      expect(all?.alerts).toHaveLength(3);
+      expect(Date.now() - from).toBeGreaterThan(30_000);
+
+      const late = [alert("d")];
+      fetched.mockImplementation((_: string, { signal }: RequestInit) => new Promise((_, no) => signal!.addEventListener("abort", () => no(signal!.reason))));
+      let failed: unknown;
+      const asked = Date.now();
+      void load("nws", async () => list([[ok, OKLAHOMA], [late, MAINE]])).catch((err) => (failed = err));
+      while (!failed && Date.now() - asked < 60_000) await vi.advanceTimersByTimeAsync(500);
+      expect(failed).toMatchObject({ name: "TimeoutError" });
+      expect(Date.now() - asked).toBeLessThanOrEqual(10_500);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("takes the alerts as they are from a server that has no packs", async () => {
     const whole = { alerts: [alert("w")], updated: "", failed: [] };
     expect(await load("nws", async () => whole)).toBe(whole);

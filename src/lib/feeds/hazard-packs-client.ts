@@ -1,6 +1,6 @@
 /** Puts the hazard map together in the browser from the server's packs (lib/hazard-packs.ts), and keeps them. */
 import type { WeatherAlert } from "../api/types";
-import { HttpError, retryOnce, withTimeout } from "../api/http";
+import { HttpError, retryOnce } from "../api/http";
 import type { LatLon } from "../geo";
 import { decodePack, PACK_ID_LENGTH, packsUrl, packUrl, touching, type Box, type HazardPacks, type PackRef } from "../hazard-packs";
 import type { HazardsResponse } from "./hazards";
@@ -8,8 +8,54 @@ import type { HazardsResponse } from "./hazards";
 /** The packs of each source that its last list named. Their alerts stay the same objects, so the map sees what's new. */
 const kept = new Map<string, Map<string, Promise<WeatherAlert[]>>>();
 
-/** Longer than this for one pack of some 20 kB, and the whole map is asked for instead: a warning doesn't wait behind it. */
-const PACK_MS = 10_000;
+/**
+ * When nothing of any pack has come in for this long, one that's missing isn't waited for: the whole map is asked for
+ * instead, so no alert waits behind it. Not how long a pack may take: on a slow line they share it and each takes long,
+ * and the whole map, three times as much, would take longer still.
+ */
+const SILENT_MS = 10_000;
+let heardAt = 0;
+
+/** Reads a pack's address; fails once all packs have gone silent. */
+async function read(id: string, near: boolean, signal?: AbortSignal): Promise<Uint8Array<ArrayBuffer>> {
+  const stop = new AbortController();
+  const give = () => stop.abort(signal!.reason);
+  if (signal?.aborted) give();
+  signal?.addEventListener("abort", give, { once: true });
+  const from = Date.now();
+  let timer: ReturnType<typeof setTimeout>;
+  const listen = () => {
+    const quiet = Date.now() - Math.max(from, heardAt);
+    if (quiet >= SILENT_MS) stop.abort(new DOMException("No pack is coming in", "TimeoutError"));
+    // (Never longer than the time allowed: the clock may have been set back.)
+    else timer = setTimeout(listen, Math.min(SILENT_MS, SILENT_MS - quiet));
+  };
+  listen();
+  try {
+    const res = await fetch(packUrl(id), { signal: stop.signal, priority: near ? "high" : "low" });
+    heardAt = Date.now();
+    if (!res.ok) throw new HttpError(`${res.status} ${res.statusText}`, res.status, packUrl(id));
+    const parts: Uint8Array[] = [];
+    let size = 0;
+    for (const reader = res.body!.getReader(); ; ) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      heardAt = Date.now();
+      parts.push(value);
+      size += value.length;
+    }
+    const bytes = new Uint8Array(size);
+    let at = 0;
+    for (const part of parts) {
+      bytes.set(part, at);
+      at += part.length;
+    }
+    return bytes;
+  } finally {
+    clearTimeout(timer!);
+    signal?.removeEventListener("abort", give);
+  }
+}
 
 /** Whether these bytes are the ones the address stands for. Browsers only say so on a secure page, as ours is. */
 async function isPack(id: string, bytes: Uint8Array<ArrayBuffer>): Promise<boolean> {
@@ -19,11 +65,7 @@ async function isPack(id: string, bytes: Uint8Array<ArrayBuffer>): Promise<boole
 }
 
 async function getPack(id: string, near: boolean, signal?: AbortSignal): Promise<WeatherAlert[]> {
-  const bytes = await retryOnce(async () => {
-    const res = await fetch(packUrl(id), { signal: withTimeout(signal, PACK_MS), priority: near ? "high" : "low" });
-    if (!res.ok) throw new HttpError(`${res.status} ${res.statusText}`, res.status, packUrl(id));
-    return new Uint8Array(await res.arrayBuffer());
-  });
+  const bytes = await retryOnce(() => read(id, near, signal));
   if (!(await isPack(id, bytes))) throw new Error("That isn't the pack that was asked for");
   // Taking one apart is a few milliseconds of work: a tap between two doesn't wait for them all.
   await new Promise((r) => setTimeout(r, 0));
