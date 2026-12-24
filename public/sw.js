@@ -166,16 +166,23 @@ async function appIcon(event) {
   return hit;
 }
 
+/**
+ * What a file is kept under. Next adds the version of the app to the address of each of its files (?dpl=), but their
+ * names already change with what's in them: kept without it, only what really changed is fetched after an update.
+ */
+const nameOf = (url) => (url.pathname.startsWith("/_next/static/") ? url.origin + url.pathname : url.href);
+
 async function shellAsset(request, event) {
   const cache = await caches.open(SHELL);
-  const hit = await cache.match(request);
+  const name = nameOf(new URL(request.url));
+  const hit = await cache.match(name);
   // A kept answer has the address it was first asked under, with what's after its #. Next starts all web workers from
   // one script and says there which code to run, so each of them would run the first one's (or an older release's).
   // An answer without an address gets the one that's asked for now.
   if (hit) return request.destination === "worker" ? new Response(hit.body, hit) : hit;
   const response = await fetch(request);
   if (response.ok && response.type === "basic") {
-    event.waitUntil(cache.put(request, response.clone()).then(() => (Math.random() < 0.05 ? trimShell() : undefined)));
+    event.waitUntil(cache.put(name, response.clone()).then(() => (Math.random() < 0.05 ? trimShell() : undefined)));
   }
   return response;
 }

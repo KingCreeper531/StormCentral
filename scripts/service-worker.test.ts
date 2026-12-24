@@ -117,6 +117,21 @@ describe("the app's files in the service worker", () => {
     // Other files stay as they are.
     expect((await ask(script, "script"))!.url).toBe(`${script}#params=decoder`);
   });
+
+  it("still has them after an update that didn't change them", async () => {
+    stores = new Map();
+    const ask = async (path: string) => (await send("fetch", { request: { method: "GET", mode: "no-cors", destination: "script", url: ORIGIN + path } }))!.body;
+    server = browser = "the map";
+    await ask("/_next/static/chunks/map.js?dpl=monday");
+    server = null;
+    expect(await ask("/_next/static/chunks/map.js?dpl=tuesday")).toBe("the map");
+    // A file that did change has another name; one without such a name counts with all of its address.
+    await expect(ask("/_next/static/chunks/map2.js?dpl=tuesday")).rejects.toThrow();
+    server = browser = "own maps";
+    await ask("/vendor/lines.json?v=1");
+    server = null;
+    await expect(ask("/vendor/lines.json?v=2")).rejects.toThrow();
+  });
 });
 
 it("is the same icon in the app, its browser tab and the website", () => {
