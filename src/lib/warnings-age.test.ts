@@ -40,6 +40,9 @@ describe("how old the warnings are", () => {
     expect(kept(3)).toBe(HERE - 3 * 60_000);
     // The last try went well, or there's no connection.
     for (const o of [{ error: null }, { fetchStatus: "paused" }]) expect(kept(3, o)).toBeNull();
+    // They refused half a minute after the list came, and nobody has been asked since: that says nothing of now.
+    expect(kept(3, { errorUpdatedAt: HERE - 2.5 * 60_000 })).toBeNull();
+    expect(kept(3, { errorUpdatedAt: HERE - 0.5 * 60_000 })).toBe(HERE - 3 * 60_000);
   });
 
   it("is said in both languages", () => {

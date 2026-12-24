@@ -8,6 +8,7 @@ import { DEFAULT_LOCATION } from "@/store/app-store";
 import { preloadPart } from "@/hooks/use-part";
 import { useOpening } from "@/hooks/use-opening";
 import { OpeningLead } from "../opening";
+import { AlertBanner } from "./alert-banner";
 import { RedBar } from "./red-bar";
 import { loadRedBar, RedWarning } from "./red-warning";
 import { UnderWarnings } from "./under-warnings";
@@ -50,22 +51,23 @@ describe("the red warning's bar", () => {
     page.path = "/news";
   });
 
-  it("says how old \"nothing\" has become once the services refuse, as Daily and Radar do, and in the end that it can't be checked", () => {
+  it("says how old \"nothing\" has become once the services refuse, as Daily, Radar and Air do, and in the end that it can't be checked", () => {
     page.path = "/alerts";
-    const shows = (min: number, error: Error | null, daily = false) => {
+    const shows = (min: number, error: Error | null, screen: React.ComponentType = RedBar, failed = 0) => {
       const client = new QueryClient();
       const queryKey = qk.localAlerts(DEFAULT_LOCATION);
       const got = Date.now() - min * 60_000;
-      client.getQueryCache().build(client, { queryKey }).setState({ status: error ? "error" : "success", data: { alerts: [], updated: at(-min) }, dataUpdatedAt: got, error, errorUpdateCount: error ? 3 : 0, fetchStatus: "idle" });
-      const html = renderToStaticMarkup(createElement(QueryClientProvider, { client }, createElement(daily ? Daily : RedBar)));
+      client.getQueryCache().build(client, { queryKey }).setState({ status: error ? "error" : "success", data: { alerts: [], updated: at(-min) }, dataUpdatedAt: got, error, errorUpdatedAt: error ? Date.now() - failed * 60_000 : 0, errorUpdateCount: error ? 3 : 0, fetchStatus: "idle" });
+      const html = renderToStaticMarkup(createElement(QueryClientProvider, { client }, createElement(screen)));
       return /Warnings as of [^,]+, the weather service isn(?:'|&#x27;)t answering|We can(?:'|&#x27;)t check warnings right now/.exec(html)?.[0].replace("&#x27;", "'") ?? null;
     };
     const refused = new Error("403");
-    for (const daily of [false, true]) {
-      expect(shows(1, refused, daily)).toBeNull();
-      expect(shows(3, null, daily)).toBeNull();
-      expect(shows(3, refused, daily)).toMatch(/^Warnings as of \d/);
-      expect(shows(11, refused, daily)).toBe("We can't check warnings right now");
+    for (const screen of [RedBar, Daily, AlertBanner]) {
+      expect(shows(1, refused, screen)).toBeNull();
+      expect(shows(3, null, screen)).toBeNull();
+      expect(shows(3, refused, screen)).toMatch(/^Warnings as of \d/);
+      expect(shows(3, refused, screen, 2.5)).toBeNull();
+      expect(shows(11, refused, screen)).toBe("We can't check warnings right now");
     }
     page.path = "/settings";
     expect(shows(3, refused)).toBeNull();

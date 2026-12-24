@@ -20,7 +20,7 @@ export function useWarningsAge(m: OpeningModel): string | null {
   const national = useNationalAlerts();
   const lookingBack = useAppStore((s) => s.archiveAt != null);
   // Most pages don't ask for the country's list: that it failed on the radar an hour ago says nothing here.
-  const country = { data: national.data, dataUpdatedAt: national.dataUpdatedAt, fetchStatus: national.fetchStatus, error: national.isEnabled ? national.error : null };
+  const country = { data: national.data, dataUpdatedAt: national.dataUpdatedAt, fetchStatus: national.fetchStatus, errorUpdatedAt: national.errorUpdatedAt, error: national.isEnabled ? national.error : null };
   const since = oldestSince([local, country], m.say.now);
   const archive = fromArchive([local, national], m.say.now);
   if ((since === null && !archive) || lookingBack || m.opening.kind === "unknown") return null;
