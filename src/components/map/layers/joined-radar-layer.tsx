@@ -13,7 +13,7 @@ import type { RadarFrame } from "@/lib/radar/frames";
 import { fetchJoinedList, JoinedPieces, savesData, watchConnection } from "@/lib/radar/joined-client";
 import { SEES_KM } from "@/lib/radar/joined";
 import { JoinedLayer } from "@/lib/radar/joined-layer";
-import { drawnSites, JOINED_SOON_ZOOM, JOINED_WEST, JOINED_ZOOM, LIST_MAX_AGE_MS, momentOf, readAt, scansAt, scansToShow, shareOf, sitesInView, type JoinedScan, type LoadedScan } from "@/lib/radar/joined-view";
+import { drawnSites, isSummer, JOINED_SOON_ZOOM, JOINED_WEST, JOINED_ZOOM, LIST_MAX_AGE_MS, momentOf, readAt, scansAt, scansToShow, shareOf, sitesInView, type JoinedScan, type LoadedScan } from "@/lib/radar/joined-view";
 import { calledBy, clearOwnMap, isUp, setOwnMap, useOwnMap, type OwnMapState } from "@/store/own-map-store";
 import { mapAlive, SLOTS, useMapContext } from "../map-view";
 import { RELEASE_HIDDEN_MS } from "./radar-layer";
@@ -106,10 +106,12 @@ export function JoinedRadarLayer({ frames, index, opacity, smooth, move, onReady
   const [pieces] = useState(() => new JoinedPieces(came));
   const [layer] = useState(() => new JoinedLayer());
 
+  const summer = isSummer(now);
+
   const query = useQuery({
     queryKey: ["joined-radar"],
     queryFn: ({ signal }) => fetchJoinedList(signal),
-    enabled: !IS_STATIC_BUNDLE,
+    enabled: !IS_STATIC_BUNDLE && !summer,
     refetchInterval: (q) => (q.state.data === null ? LIST_NONE_MS : saves ? LIST_SLOW_MS : LIST_MS),
     staleTime: LIST_MS / 2,
     retry: 1,
@@ -129,7 +131,7 @@ export function JoinedRadarLayer({ frames, index, opacity, smooth, move, onReady
   /** The present, by the server's clock. */
   const present = now + clock;
   const old = !!list && present - list.time > LIST_MAX_AGE_MS;
-  const sites = useMemo(() => (list && !old ? drawnSites(list) : []), [list, old]);
+  const sites = useMemo(() => (list && !old && !summer ? drawnSites(list) : []), [list, old, summer]);
   const bbox = view?.bbox;
   const inView = useMemo(() => (bbox && sites.length ? sitesInView(sites, bbox) : []), [sites, bbox]);
   const zoom = view?.zoom ?? 0;
@@ -216,6 +218,7 @@ export function JoinedRadarLayer({ frames, index, opacity, smooth, move, onReady
   if (query.data === null || IS_STATIC_BUNDLE) state = "missing";
   else if (!layer.works) state = "unable";
   else if (forecast || !view) state = "off";
+  else if (summer) state = "summer";
   else if (old || (!list && query.isError)) state = "old";
   else if (list && !inView.length) state = west ? "west" : "outside";
   else if (!near) state = "far";

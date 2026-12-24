@@ -41,7 +41,7 @@ describe("whose map it says it is", () => {
     expect(says("shown", [3])).toBe("Our map (Experiment), 3 min old");
     expect(says("shown", [2, 7], 0, true)).toBe("Our map (Experiment), moved to now. Scans 2 to 7 min old");
     expect(says("shown", [])).toBeNull();
-    for (const state of ["old", "far", "loading", "missing", "west", "partly", "little", "slow"] as const) expect(says(state, [0])).toBeNull();
+    for (const state of ["old", "far", "loading", "missing", "west", "summer", "partly", "little", "slow"] as const) expect(says(state, [0])).toBeNull();
   });
   it("calls echo that was moved an estimate, and says from when and how far", () => {
     const say = (dbz: number | null, moved: number, min: number) => Object.values(ownMapReading({ dbz, moved, radar: "KJKL", time: NOW - min * MIN }, NOW, (km) => `${km} km`, t)).join(". ");

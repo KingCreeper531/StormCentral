@@ -11,6 +11,16 @@ import { NEXRAD_SITES } from "./sites";
 
 /** From this zoom in there's more in it than in NOAA's map, whose squares are a kilometre wide. */
 export const JOINED_ZOOM = 8;
+/**
+ * From May to September NOAA's map shows instead of ours. In a test on 30 summer moments of 2024 ours saw more of the rain
+ * where both paint as many dry places, but NOAA's wider echo scored a little higher in the usual count, and ours wasn't
+ * surely better than both of NOAA's maps. By the calendar at Greenwich, the same for everybody.
+ */
+export const isSummer = (time: number) => {
+  const month = new Date(time).getUTCMonth();
+  return month >= 4 && month <= 8;
+};
+
 /** Zooming in, the newest scans load from here, so they're in when it takes over. */
 export const JOINED_SOON_ZOOM = 7.4;
 /**

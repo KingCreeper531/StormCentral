@@ -13,8 +13,8 @@ export const RADAR: Record<string, string> = {
   "Our own radar map (Experiment)": "Nuestro propio mapa de radar (experimento)",
   "Every radar's own scan, joined on your device: sharper once you zoom in. Where it can't see well, NOAA's map shows.":
     "Los escaneos de cada radar, unidos en tu dispositivo: más nítido al acercar el mapa. Donde no ve bien, se muestra el mapa de la NOAA.",
-  "It can look stronger than NOAA's map: it shows the lowest beam of one radar, where NOAA's mixes several radars and heights. In our test it was closer to what falls at the ground from October to April. From May to September, NOAA's was.":
-    "Puede verse más intenso que el de la NOAA: muestra el haz más bajo de un solo radar, mientras que el de la NOAA mezcla varios radares y alturas. En nuestra prueba, de octubre a abril se acercó más a lo que cae al suelo. De mayo a septiembre, el de la NOAA.",
+  "It can look stronger than NOAA's map: it shows the lowest beam of one radar, where NOAA's mixes several radars and heights. In our tests it was closer to what falls at the ground from October to April. From May to September NOAA's map shows: ours saw more of the rain where both paint as much, but NOAA's wider echo scored a little higher in the usual count.":
+    "Puede verse más intenso que el de la NOAA: muestra el haz más bajo de un solo radar, mientras que el de la NOAA mezcla varios radares y alturas. En nuestras pruebas, de octubre a abril se acercó más a lo que cae al suelo. De mayo a septiembre se muestra el de la NOAA: el nuestro vio más lluvia cuando ambos pintan lo mismo, pero el eco más amplio de la NOAA obtuvo un resultado algo mejor en el recuento habitual.",
   "This server doesn't have it.": "Este servidor no lo tiene.",
   "Loading our own radar map": "Cargando nuestro propio mapa de radar",
   "NOAA's map. Zoom in for our own, with more detail.": "Mapa de la NOAA. Acércate para ver el nuestro, con más detalle.",
@@ -22,6 +22,7 @@ export const RADAR: Record<string, string> = {
   "NOAA's map. Our own stops at the Rocky Mountains for now.": "Mapa de la NOAA. Por ahora, el nuestro llega hasta las Montañas Rocosas.",
   "NOAA's map. Our own has no new scans right now.": "Mapa de la NOAA. El nuestro no tiene escaneos nuevos en este momento.",
   "NOAA's map. Our own doesn't go back this far.": "Mapa de la NOAA. El nuestro no llega tan atrás en el tiempo.",
+  "NOAA's map. Our own is back in October.": "Mapa de la NOAA. El nuestro vuelve en octubre.",
   "NOAA's map. To save data, only the newest picture is our own.": "Mapa de la NOAA. Para ahorrar datos, solo la imagen más reciente es nuestra.",
   "NOAA's map. On a slow connection, only the newest picture is our own.": "Mapa de la NOAA. Con una conexión lenta, solo la imagen más reciente es nuestra.",
   "NOAA's map, partly our own (Experiment).": "Mapa de la NOAA, en parte el nuestro (experimento).",

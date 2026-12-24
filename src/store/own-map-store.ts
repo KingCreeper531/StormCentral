@@ -22,6 +22,8 @@ export type OwnMapState =
   | "outside"
   /** that is in the West, where it's off, */
   | "west"
+  /** it's summer, when NOAA's map shows everywhere, */
+  | "summer"
   /** its newest scans are too old, or can't be loaded, */
   | "old"
   /** its scans don't go back as far as this frame, */

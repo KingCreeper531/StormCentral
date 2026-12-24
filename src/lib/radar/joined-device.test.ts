@@ -4,7 +4,7 @@ import { agesOf, JOINED_LAYER } from "./joined-basics";
 import { HIDDEN, NOTHING, writePiece, type JoinedList, type Piece } from "./joined";
 import { fetchJoinedList, JoinedPieces, savesData, watchConnection } from "./joined-client";
 import { fanOf, JoinedLayer, levelPalette } from "./joined-layer";
-import { borderOf, drawnSites, loadedScan, momentOf, movedKm, readAt, scansAt, scansToShow, shareOf, sitesInView, SOFT_KM, tellsOf, type JoinedScan, type LoadedScan } from "./joined-view";
+import { borderOf, drawnSites, isSummer, loadedScan, momentOf, movedKm, readAt, scansAt, scansToShow, shareOf, sitesInView, SOFT_KM, tellsOf, type JoinedScan, type LoadedScan } from "./joined-view";
 import { recolor } from "./recolor";
 import { safeColor } from "./safe-colors";
 
@@ -46,6 +46,14 @@ function loaded(p: Piece, at = JKL, id = p.site): LoadedScan {
   return loadedScan({ site: site(id, at), time: p.time, area: p.area, key: `${id}/${p.time}-${p.area}.bin` }, p);
 }
 const from = (at: { lat: number; lon: number }, az: number, km: number) => destination(at, az, km);
+
+describe("the season", () => {
+  it("is NOAA's map's from May to September", () => {
+    const on = (day: string) => isSummer(Date.parse(day));
+    expect(["2027-05-01T00:00:00Z", "2027-07-15T12:00:00Z", "2027-09-30T23:59:59Z"].map(on)).toEqual([true, true, true]);
+    expect(["2027-04-30T23:59:59Z", "2027-10-01T00:00:00Z", "2026-12-24T00:00:00Z"].map(on)).toEqual([false, false, false]);
+  });
+});
 
 describe("which scans a moment shows", () => {
   const l = list({ JKL: { ago: [22, 12, 7, 2] }, LVX: { at: LVX, ago: [30, 20] } });

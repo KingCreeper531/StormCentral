@@ -13,6 +13,7 @@ const NOAA_INSTEAD: Partial<Record<OwnMapState, string>> = {
   far: "NOAA's map. Zoom in for our own, with more detail.",
   outside: "NOAA's map. Our own doesn't reach here.",
   west: "NOAA's map. Our own stops at the Rocky Mountains for now.",
+  summer: "NOAA's map. Our own is back in October.",
   old: "NOAA's map. Our own has no new scans right now.",
   past: "NOAA's map. Our own doesn't go back this far.",
   saving: "NOAA's map. To save data, only the newest picture is our own.",
