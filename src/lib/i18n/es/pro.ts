@@ -120,8 +120,8 @@ export const PRO: Record<string, string> = {
   "Shear 0–6 km": "Cizalladura 0–6 km",
   "Bunkers RM": "Bunkers RM",
   "Critical angle": "Ángulo crítico",
-  "Model profile from Open-Meteo (HRRR/NAM/GFS blend) for the current hour, not an observed sounding. SRH uses the Bunkers right mover.":
-    "Perfil del modelo de Open-Meteo (combinación HRRR/NAM/GFS) para la hora actual, no un sondeo observado. El SRH usa el movimiento derecho de Bunkers.",
+  "Model profile from {name}, {licence} (HRRR/NAM/GFS blend) for the current hour, not an observed sounding. SRH uses the Bunkers right mover.":
+    "Perfil del modelo de {name}, {licence} (combinación HRRR/NAM/GFS) para la hora actual, no un sondeo observado. El SRH usa el movimiento derecho de Bunkers.",
 
   // ─── cross-section ─────────────────────────────────────────────────────────
   "Loading the cross-section…": "Cargando el corte vertical…",
