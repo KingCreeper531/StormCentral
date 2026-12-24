@@ -28,7 +28,7 @@ UTC = dt.timezone.utc
 EAST19 = dt.datetime(2025, 4, 7, 15, tzinfo=UTC).timestamp()  # GOES-19 is GOES-East from then on
 HERE = os.path.dirname(os.path.abspath(__file__))
 L = threading.local()
-SLOW = {"glm": 15, "abi": 15}  # seconds from the creation time to the upload where that is lost; see ROUNDS.md
+SLOW = {"glm": 30, "abi": 25}  # seconds from the creation time to the upload (90% mark), only where that is lost
 ROWS, COLS = 1500, 2500
 
 
@@ -65,8 +65,9 @@ def listing(kind, hour):
     for k, u in re.findall(r"<Key>([^<]*)</Key><LastModified>([^<]*)<", x):
         t, c = stamp(k, "s"), stamp(k, "c")
         up = dt.datetime.fromisoformat(u.replace("Z", "+00:00")).timestamp()
-        real = c - 1 <= up < c + 3600
-        out[t] = (t, up if real else c + SLOW[kind], real, b + k)
+        real = c - 1 <= up < c + 86400  # late files count from when they came; only much later ones are copies
+        q = (t, up if real else c + SLOW[kind], real, b + k)
+        out[t] = min(out.get(t, q), q)  # a few are there twice
     return list(out.values())
 
 

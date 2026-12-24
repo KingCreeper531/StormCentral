@@ -35,3 +35,13 @@ Measure: the odds ratio for one standard deviation more, with the chance account
 
 ## Height of the cloud tops (checked before the gate)
 Against the radar's echo tops on three days, without tornadoes: the picture fits them best when looked up at 8 km, and the coldest spot lies 8 to 10 km north of the tallest cores before the correction, which is a height of 9 to 10 km. The real tops are higher; the anvil's spread to the north-east takes some of the shift back. 9 km is used everywhere. On a picture of 2024-05-06 cold tops, echo tops and lightning then lie on each other.
+
+## Changes before any result (2026-12-24, 18:57 UTC)
+After the proof keeper's `GAIN.md` and notes. Seen until then: only a dry run on made-up tornadoes.
+
+- **Five days left out:** 2024-07-01, 2025-06-06, 2025-06-09, 2025-06-25 and 2025-06-27. In version 1 of path 2's table, radar files that came 30 minutes to two hours late count as on time there. 115 days stay. The gate's 60 are the first 60 of the new list.
+- **The gate's truth** is a tornado that begins in the next 30 minutes. Places whose tornado had already begun are left out of the gate. The marks later are judged by the common rule.
+- **A gain** is what `GAIN.md` says, in place of the 90% above. The one number: right marks at 4 marks a day, on all places of the 115 days, trees with the sky against the same trees without. The 99% range (10,000 draws) has to lie above zero, and the middle value without the three biggest days as well. Everything else is shown and decides nothing. Above zero only at 90% is a lead.
+- **Upload times** are real in every year looked at (2020 to 2025). A file up to a day late counts from when it came.
+- **Only the normal pictures** of the whole country, every 5 minutes, are used. The one-minute sectors that forecasters point at storms are never opened.
+- GOES-16 and GOES-19 (from 2025-04-07) are also shown apart. No column says which satellite, year or day it is, nor how late a file was: the two age columns are for checks only.

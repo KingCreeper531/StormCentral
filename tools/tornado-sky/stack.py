@@ -22,11 +22,12 @@ import gate  # noqa: E402
 TREES = {"objective": "binary", "learning_rate": 0.03, "num_leaves": 7, "min_child_samples": 400, "feature_fraction": 0.5, "bagging_fraction": 0.7, "bagging_freq": 1, "lambda_l2": 20.0, "max_bin": 127, "verbose": -1, "num_threads": 1}
 TURNS, RUNS, GOALS = 200, 4, (2, 4, 7, 13)
 BASE = ["z", "z_trees", "network_odds", "radar_km"]
+AGES = ("g_age", "c_age")  # for checks only: they could tell the satellite or the year
 IDEAS = {
     "none": lambda c: False,
-    "all": lambda c: c.startswith(("g_", "c_", "r_")),
-    "lightning": lambda c: c.startswith("g_"),
-    "clouds": lambda c: c.startswith("c_"),
+    "all": lambda c: c.startswith(("g_", "c_")) and c not in AGES,
+    "lightning": lambda c: c.startswith("g_") and c not in AGES,
+    "clouds": lambda c: c.startswith("c_") and c not in AGES,
     "eight": lambda c: c[:1].isdigit(),
 }
 

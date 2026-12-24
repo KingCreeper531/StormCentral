@@ -76,6 +76,9 @@ if __name__ == "__main__":
     days = open(listed).read().split()[: int(sys.argv[4]) if len(sys.argv) > 4 else 60]
     q = load(folder, places, days, *(sys.argv[5:6]))
     print(len(days), "days,", q.day.nunique(), "with places;", len(q), "rows,", int(q.right.sum()), "right")
+    # "Begins in the next 30 minutes": places whose tornado is already on the ground say nothing here.
+    q = q[~q.right | q.minutes_to_it.between(0, 30)].reset_index(drop=True)
+    print("without tornadoes already begun:", len(q), "rows,", int(q.right.sum()), "right")
     V = eight(q)
     half = q.day.isin(days[: len(days) // 2]).to_numpy()
     res = {}
