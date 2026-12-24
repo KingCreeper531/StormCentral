@@ -3,7 +3,7 @@
  * this browser, both go by one list of what was told, one at a time.
  */
 import { TOLD_KEYS } from "../alerting/engine";
-import type { Told } from "../alerting/told";
+import type { Spots, Told } from "../alerting/told";
 import { inTurn, pushStore, type Store } from "./store";
 
 interface Kv {
@@ -11,9 +11,9 @@ interface Kv {
   kvSet(key: string, value: string): void;
 }
 
-const read = (kv: Kv, key: string): Record<string, number> => {
+const read = <T = number>(kv: Kv, key: string): Record<string, T> => {
   try {
-    return (JSON.parse(kv.kvGet(key) ?? "{}") as Record<string, number> | null) ?? {};
+    return (JSON.parse(kv.kvGet(key) ?? "{}") as Record<string, T> | null) ?? {};
   } catch {
     return {};
   }
@@ -31,6 +31,10 @@ export async function shareTold(kv: Kv, store: Store = pushStore): Promise<void>
   kv.kvSet(TOLD_KEYS[0], JSON.stringify(told.ends));
   kv.kvSet(TOLD_KEYS[1], JSON.stringify(told.levels));
   await store.set("told", told);
+  // Whoever told first named the notification.
+  const spots: Spots = { ...read<string>(kv, TOLD_KEYS[2]), ...(await store.get("spots")) };
+  kv.kvSet(TOLD_KEYS[2], JSON.stringify(spots));
+  await store.set("spots", spots);
 }
 
 /** For EngineIO's `turn`. */
@@ -44,6 +48,7 @@ export async function toldHere<T>(kv: Kv, tell: () => Promise<T>, store: Store =
     } finally {
       const told = { ends: read(kv, TOLD_KEYS[0]), levels: read(kv, TOLD_KEYS[1]) };
       await store.set("told", told).catch(() => {});
+      await store.set("spots", read<string>(kv, TOLD_KEYS[2])).catch(() => {});
     }
   });
 }

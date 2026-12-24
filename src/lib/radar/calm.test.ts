@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { WeatherAlert } from "../api/types";
 import type { StormReport } from "../feeds/storm-reports";
-import { calmMap, calmPosts, calmReports, calmRotations } from "./calm";
+import { calmMap, calmPosts, calmReports, calmRotations, calmSigns } from "./calm";
 
 const box = { type: "Polygon" as const, coordinates: [[[-98, 35], [-97, 35], [-97, 36], [-98, 36], [-98, 35]]] };
 const alert = (event: string, tags: string[] = [], geometry: WeatherAlert["geometry"] = box) => ({ event, tags, geometry, source: "nws", severity: "Extreme" }) as unknown as WeatherAlert;
@@ -27,4 +27,9 @@ describe("the calm map", () => {
     const calm = calmMap([alert("Tornado Warning", [], null)])!;
     expect(calmReports([{ kind: "tornado", ...OUT } as StormReport], calm)).toHaveLength(1);
   });
+});
+
+it("hospitals stay on the map, for who has them on, and no other place", () => {
+  expect(calmSigns(["hospital", "airport", "school"])).toEqual(["hospital"]);
+  expect(calmSigns(["airport", "school"])).toEqual([]);
 });

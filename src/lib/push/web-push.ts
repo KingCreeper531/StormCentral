@@ -9,7 +9,6 @@ import { isPast, trueNow } from "../feeds/true-time";
 import { announcePermission, webPermission } from "../alerting/notify-web";
 import { watchedPlaces } from "../alerting/watch";
 import { askServer, register, registrationOf, RENEW_MS } from "./registration";
-import { setPushFlag } from "./flag";
 import { closeOld } from "./show";
 import { pushStore, type PushConfig, type PushState } from "./store";
 import { zonesFor } from "./zones";
@@ -19,7 +18,13 @@ export const useWebPush = create<{ state: PushState | null | undefined }>(() => 
 
 async function keep(state: PushState | undefined) {
   await pushStore.set("state", state);
-  setPushFlag(!!state);
+  try {
+    // For the next visit: what keeps this going is loaded at once then (components/alerts/push-keeper.tsx).
+    if (state) localStorage.setItem("stormcentral:push", "1");
+    else localStorage.removeItem("stormcentral:push");
+  } catch {
+    /* No storage: it's loaded a little later. */
+  }
   useWebPush.setState({ state: state ?? null });
 }
 
@@ -95,7 +100,7 @@ export async function switchOff(): Promise<void> {
   await keep(off);
   const reg = await navigator.serviceWorker.getRegistration();
   await (await reg?.pushManager.getSubscription())?.unsubscribe().catch(() => false);
-  for (const key of ["config", "heard", "zones", "zonesAt", "told"] as const) await pushStore.set(key, undefined).catch(() => {});
+  for (const key of ["config", "heard", "zones", "zonesAt", "told", "spots"] as const) await pushStore.set(key, undefined).catch(() => {});
   await keep(await leave(off));
 }
 

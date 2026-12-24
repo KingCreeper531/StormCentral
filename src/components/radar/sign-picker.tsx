@@ -2,7 +2,7 @@
 
 import { useId } from "react";
 import { useT } from "@/lib/i18n/use-t";
-import { PLACE_KINDS } from "@/lib/place-words";
+import { PLACE_KINDS, signOf } from "@/lib/place-words";
 import { SHOWN_KINDS, type PlaceKind } from "@/lib/places/places";
 import { Toggle } from "../ui/misc";
 
@@ -11,7 +11,7 @@ export function SignPicker({ value, blocked, onChange }: { value: readonly Place
   const t = useT();
   const id = useId();
   // None while there are no lists: a switch that changes nothing is worse than no switch.
-  const kinds = SHOWN_KINDS.filter((k): k is keyof typeof PLACE_KINDS => k in PLACE_KINDS);
+  const kinds = SHOWN_KINDS.filter((k) => signOf(k) === k);
   if (!kinds.length) return null;
   return (
     <div role="group" aria-labelledby={id} className="py-2.5">

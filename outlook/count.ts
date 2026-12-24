@@ -4,15 +4,12 @@
  */
 import { placeChance, type Formula } from "../src/lib/auto-outlook/fields";
 import { BLOCK, CELL_KM, COLS, ROWS, squareOf, toPoint } from "../src/lib/auto-outlook/grid";
+import { ENOUGH, REPORT_KINDS, SIZES, STOP, type Gaps, type OutlookRecord, type ReportKind, type Share, type Shares, type Tally } from "../src/lib/auto-outlook/record-file";
 import { unpackChances, unpackSquares, type Kept } from "./record";
 
 export const HOUR = 3_600_000;
 export const DAY = 24 * HOUR;
-/** The first counted day, from 12 UTC. The rules were on main before it. */
-export const FIRST_DAY = "2026-12-24";
 
-export const REPORT_KINDS = ["tornado", "hail", "wind"] as const;
-export type ReportKind = (typeof REPORT_KINDS)[number];
 export interface Report {
   /** Unix ms. */
   time: number;
@@ -24,16 +21,37 @@ export interface Report {
 const HEADER = "VALID,VALID2,LAT,LON,MAG,WFO,TYPECODE,TYPETEXT,CITY,COUNTY,STATE,SOURCE,REMARK,UGC,UGCNAME,QUALIFIER";
 const ELSEWHERE = new Set(["AK", "HI", "PR", "GU", "VI", "AS"]);
 
-/** The severe reports in IEM's list, in order of time, repeats dropped. */
+/** A list with more unreadable lines than this isn't torn here and there: it has another form. */
+const TORN = 0.05;
+
+/** A line's fields; one in quotes may have commas. */
+const fieldsOf = (line: string) => [...line.matchAll(/(?:^|,)("(?:[^"]|"")*"(?=,|$)|[^,]*)/g)].map((m) => m[1]!);
+
+/**
+ * The severe reports in IEM's list, in order of time, repeats dropped. A remark can have a line break in it (twice from
+ * 2011 to 2026): what doesn't start with a time belongs to the line before. A line that still can't be read is left out,
+ * but not the last one: a list that was cut off ends like that.
+ */
 export function readReports(csv: string): Report[] {
-  const [header, ...lines] = csv.trimEnd().split(/\r?\n/);
+  const [header, ...rows] = csv.trimEnd().split(/\r?\n/);
   if (header !== HEADER) throw new Error("The list of storm reports has another form");
   // A day without a single report of anything, snow and rain included, doesn't happen: that's an answer without data.
-  if (!lines.length) throw new Error("The list of storm reports is empty");
-  const all = lines.flatMap((line): Report[] => {
-    const f = line.split(",");
+  if (!rows.length) throw new Error("The list of storm reports is empty");
+  const lines: string[] = [];
+  for (const row of rows) {
+    if (/^\d{12},/.test(row) || !lines.length) lines.push(row);
+    else lines.push(`${lines.pop()!} ${row}`);
+  }
+  let torn = 0;
+  const all = lines.flatMap((line, i): Report[] => {
+    const f = fieldsOf(line);
     const t = /^(\d{4})(\d\d)(\d\d)(\d\d)(\d\d)$/.exec(f[0]!);
-    if (!t || f.length < 16) throw new Error(`A storm report can't be read: ${line.slice(0, 80)}`);
+    if (!t || f.length < 16) {
+      if (i === lines.length - 1) throw new Error(`The list of storm reports was cut off: ${line.slice(0, 80)}`);
+      torn++;
+      console.log(`::warning::A storm report can't be read and is left out: ${line.slice(0, 80)}`);
+      return [];
+    }
     const size = Number(f[4]) || 0;
     const code = f[6];
     const kind = code === "T" ? "tornado" : code === "D" || (code === "G" && size >= 58) ? "wind" : code === "H" && size >= 1 ? "hail" : null;
@@ -41,6 +59,7 @@ export function readReports(csv: string): Report[] {
     if (!kind || ELSEWHERE.has(f[10]!) || !f[2] || !f[3] || squareOf(lat, lon) < 0) return [];
     return [{ time: Date.UTC(+t[1]!, +t[2]! - 1, +t[3]!, +t[4]!, +t[5]!), kind, lat, lon }];
   });
+  if (torn > Math.max(3, TORN * lines.length)) throw new Error(`${torn} of ${lines.length} storm reports can't be read`);
   const kept: Report[] = [];
   for (const r of all.sort((a, b) => a.time - b.time)) {
     let again = false;
@@ -68,24 +87,6 @@ function hitBy(reports: readonly Report[], land: Uint8Array): Set<number> {
     }
   }
   return out;
-}
-
-/** Up to these sizes in km², and above the last. */
-export const SIZES = [20_000, 40_000, 80_000, 120_000];
-
-/** What is counted, summed over outlooks. Pairs are [all, those that had it]. */
-export interface Tally {
-  outlooks: number;
-  areas: [number, number];
-  /** By size, SIZES. */
-  sizes: [number, number][];
-  /** Reports in the outlooks' hours, and those inside an area; by REPORT_KINDS below. */
-  reports: [number, number];
-  kinds: [number, number][];
-  /** Squares drawn, and those with a report within 40 km. */
-  ground: [number, number];
-  /** Squares drawn by the text's chance for a place, in tenths from 0 to 10: how many, the sum of the chances, how many had a report. */
-  places: [number, number, number][];
 }
 
 export const noTally = (): Tally => ({
@@ -163,13 +164,6 @@ export interface FormulaCount {
   simple: { tested: Tally; between: Tally };
 }
 
-/** Hours without an outlook that counts: nothing to work with at NOAA, ours, or one that went out too late. */
-export interface Gaps {
-  data: number;
-  ours: number;
-  late: number;
-}
-
 /** One day from 12 to 12 UTC, as it's saved. */
 export interface DayCount {
   v: 1;
@@ -180,6 +174,8 @@ export interface DayCount {
   counts: FormulaCount[];
   /** What was reported: minute after 12 UTC, kind's place in REPORT_KINDS, latitude, longitude. */
   reports: [number, number, number, number][];
+  /** Its reports couldn't be had for two weeks: it isn't counted, and why. */
+  failed?: string;
 }
 
 export const startOf = (day: string) => Date.parse(`${day}T12:00:00Z`);
@@ -214,43 +210,6 @@ export function countDay(day: string, outlooks: readonly Kept[], missingData: nu
     reports: reports.filter((r) => r.time >= start + 2 * HOUR && r.time < endOf(day)).map((r) => [(r.time - start) / 60_000, REPORT_KINDS.indexOf(r.kind), r.lat, r.lon]),
   };
 }
-
-/** A share of 100 with its 90 % range, or null when there's nothing to take it of. */
-export type Share = { is: number; from: number; to: number } | null;
-export interface Shares {
-  right: Share;
-  found: Share;
-  /** Of the lower 48 states, on average over the outlooks. */
-  drawn: Share;
-  /** Of the drawn ground, what had a report within 40 km. */
-  hit: Share;
-}
-
-/** What the page reads. */
-export interface OutlookRecord {
-  v: 1;
-  made: string;
-  /** One for each version of the formula, the newest first. */
-  versions: {
-    formula: string;
-    since: string;
-    until: string;
-    days: { full: number; withAreas: number };
-    gaps: Gaps;
-    ours: { all: Tally; tested: Tally; between: Tally };
-    simple: { all: Tally; tested: Tally; between: Tally };
-    /** Null until there are enough days, areas and days with areas; each part of it also until it has enough days with areas of its own. */
-    shares: { ours: Record<"all" | "tested" | "between", Shares | null>; simple: Record<"all" | "tested" | "between", Shares | null> } | null;
-    /** The experiment has failed in real use. */
-    stop: boolean;
-    /** Every day: outlooks, areas, right ones, reports asked, found. */
-    list: [day: string, outlooks: number, areas: number, right: number, reports: number, found: number][];
-  }[];
-}
-
-/** One stormy day alone can have 30 areas, and says as much as one day does. */
-export const ENOUGH = { days: 14, outlooks: 12, areas: 30, withAreas: 10 };
-export const STOP = { days: 30, under: 0.5 };
 
 /** The same numbers every time for the same days. */
 function dice(seed: number) {
@@ -288,8 +247,30 @@ export function sharesOf(days: readonly Tally[], landSquares: number): Shares {
   return { right, found, drawn, hit };
 }
 
-export function recordOf(days: readonly DayCount[], landSquares: number, made: string): OutlookRecord {
-  const sorted = [...days].sort((a, b) => a.day.localeCompare(b.day));
+/** A day whose reports couldn't be had. */
+export const noCount = (day: string, failed: string): DayCount => ({ v: 1, day, fixed: true, gaps: { data: 0, ours: 0, late: 0 }, counts: [], reports: [], failed });
+
+const daysWithAreas = (days: readonly Tally[]) => days.filter((t) => t.areas[0] > 0).length;
+const fullDays = (days: readonly Tally[]) => days.filter((t) => t.outlooks >= ENOUGH.outlooks).length;
+const enoughDays = (days: readonly Tally[]) => fullDays(days) >= ENOUGH.days && daysWithAreas(days) >= ENOUGH.withAreas && days.reduce((n, t) => n + t.areas[0], 0) >= ENOUGH.areas;
+
+/** The first day on which the stop line was reached with the days up to it; better days after it don't take it back. */
+function stopDay(own: readonly { day: string; tally: Tally }[], landSquares: number): string | null {
+  for (let n = STOP.days; n <= own.length; n++) {
+    const days = own.slice(0, n).map((o) => o.tally);
+    if (daysWithAreas(days) < STOP.days || !enoughDays(days)) continue;
+    const { areas, reports } = days.reduce(add);
+    // The range lies around the share itself: without this there's nothing to draw again for.
+    if (areas[1] >= STOP.under * areas[0] && reports[1] >= STOP.under * reports[0]) continue;
+    const { right, found } = sharesOf(days, landSquares);
+    if ([right, found].some((x) => !!x && x.to < STOP.under)) return own[n - 1]!.day;
+  }
+  return null;
+}
+
+/** `before`: the last record. A stop it has stays, whatever was reported since. */
+export function recordOf(days: readonly DayCount[], landSquares: number, made: string, before?: OutlookRecord | null): OutlookRecord {
+  const sorted = days.filter((d) => !d.failed).sort((a, b) => a.day.localeCompare(b.day));
   const byFormula = new Map<string, { day: DayCount; count: FormulaCount }[]>();
   for (const day of sorted) for (const count of day.counts) byFormula.set(count.formula, [...(byFormula.get(count.formula) ?? []), { day, count }]);
   const versions = [...byFormula].map(([formula, own]): OutlookRecord["versions"][number] => {
@@ -304,27 +285,25 @@ export function recordOf(days: readonly DayCount[], landSquares: number, made: s
     };
     const [ours, simple] = [each("ours"), each("simple")];
     const sums = (e: typeof ours) => ({ all: e.all.reduce(add), tested: e.tested.reduce(add), between: e.between.reduce(add) });
-    const daysWithAreas = (days: readonly Tally[]) => days.filter((t) => t.areas[0] > 0).length;
     const part = (days: readonly Tally[]) => (daysWithAreas(days) >= ENOUGH.withAreas ? sharesOf(days, landSquares) : null);
     const shares = (e: typeof ours) => ({ all: part(e.all), tested: part(e.tested), between: part(e.between) });
-    const full = ours.all.filter((t) => t.outlooks >= ENOUGH.outlooks).length;
-    const withAreas = daysWithAreas(ours.all);
-    const enough = full >= ENOUGH.days && withAreas >= ENOUGH.withAreas && ours.all.reduce((n, t) => n + t.areas[0], 0) >= ENOUGH.areas;
-    const s = enough ? { ours: shares(ours), simple: shares(simple) } : null;
+    const daysWith = (of: (t: Tally) => readonly (readonly number[])[]) => of(noTally()).map((_, i) => ours.all.filter((t) => of(t)[i]![0]! > 0).length);
+    const stops = [before?.versions?.find((v) => v.formula === formula)?.stop, stopDay(own.map((o, i) => ({ day: o.day.day, tally: ours.all[i]! })), landSquares)].filter((d) => typeof d === "string");
+    const s = enoughDays(ours.all) ? { ours: shares(ours), simple: shares(simple) } : null;
     // Every day from its first to its last is asked for gaps, those nothing was kept of too: a day has a file all the same.
     const gaps = sorted.filter((d) => d.day >= since && d.day <= until).reduce((g, d) => ({ data: g.data + d.gaps.data, ours: g.ours + d.gaps.ours, late: g.late + d.gaps.late }), { data: 0, ours: 0, late: 0 });
     return {
       formula,
       since,
       until,
-      days: { full, withAreas },
+      days: { all: own.length, full: fullDays(ours.all), withAreas: daysWithAreas(ours.all), sizes: daysWith((t) => t.sizes), kinds: daysWith((t) => t.kinds), places: daysWith((t) => t.places) },
       gaps,
       ours: sums(ours),
       simple: sums(simple),
       shares: s,
-      stop: !!s && withAreas >= STOP.days && [s.ours.all?.right, s.ours.all?.found].some((x) => !!x && x.to < STOP.under),
+      stop: stops.sort()[0] ?? null,
       list: own.map(({ day }, i) => [day.day, ours.all[i]!.outlooks, ...ours.all[i]!.areas, ...ours.all[i]!.reports]),
     };
   });
-  return { v: 1, made, versions: versions.sort((a, b) => b.until.localeCompare(a.until) || b.since.localeCompare(a.since)) };
+  return { v: 1, made, uncounted: days.filter((d) => d.failed).map((d) => d.day).sort(), versions: versions.sort((a, b) => b.until.localeCompare(a.until) || b.since.localeCompare(a.since)) };
 }

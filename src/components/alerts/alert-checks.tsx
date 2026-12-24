@@ -3,6 +3,7 @@
 import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { knownAlerts, onNewAlert, qk, useSession } from "@/hooks/queries";
+import { newest } from "@/lib/warnings-age";
 import { getJson } from "@/lib/api/http";
 import { fetchAirQuality, fetchNowcast, type Forecast } from "@/lib/api/open-meteo";
 import type { AlertsResponse } from "@/lib/api/types";
@@ -108,18 +109,21 @@ function loadedForecast(qc: QueryClient, loc: AppLocation) {
   return f ? storedForecast(loc, f, trueNow()) : null;
 }
 
-/** When each place's list of warnings last changed, by this device's clock. */
-const listAt = new Map<string, number>();
+/** Each place's list of warnings, and when it got here. */
+const lists = new Map<string, { data: AlertsResponse; dataUpdatedAt: number }>();
 const pointOf = (lat: number, lon: number) => `lat=${lat.toFixed(3)}&lon=${lon.toFixed(3)}`;
 
 export const pageIO: EngineIO = {
   now: trueNow,
   // Through our own /api route: cached server-side, and in the Android bundle served in-process.
   fetchAlerts: async (lat, lon) => {
-    const { alerts, listChanged, partial } = await getJson<AlertsResponse>(`/api/alerts?${pointOf(lat, lon)}`);
-    // The national list standing in lacks what has no outline: by it, no notification is taken down.
-    listAt.set(pointOf(lat, lon), partial ? NaN : ownTime(Date.parse(listChanged ?? "")));
-    return alerts;
+    const point = pointOf(lat, lon);
+    const answer = await getJson<AlertsResponse>(`/api/alerts?${point}`);
+    // As on the page, never an older list than the one before: it would turn an emergency back into a warning.
+    const now = Date.now();
+    const data = newest(answer, lists.get(point), now);
+    lists.set(point, { data, dataUpdatedAt: now });
+    return data.alerts;
   },
   // As the page loads it, so a briefing says the same high as the page.
   fetchForecast: (lat, lon) => loadForecast(lat, lon, "auto", ""),
@@ -140,7 +144,11 @@ export const pageIO: EngineIO = {
   },
   notify: (n) => showWebNotification(n),
   turn: (tell) => toldHere(pageIO, tell),
-  replace: (id, n, place) => replaceWebNotification(id, n, listAt.get(pointOf(place.lat, place.lon)) ?? NaN),
+  replace: (id, n, place) => {
+    const list = lists.get(pointOf(place.lat, place.lon))?.data;
+    // The national list standing in lacks what has no outline: by it, no notification is taken down.
+    return replaceWebNotification(id, n, list && !list.partial ? ownTime(Date.parse(list.listChanged ?? "")) : NaN);
+  },
 };
 
 const pad = (n: number) => String(n).padStart(2, "0");

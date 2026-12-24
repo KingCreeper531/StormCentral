@@ -15,9 +15,9 @@
  */
 import { alertCategory, idOf, isWanted, warningNotification } from "../alerting/engine";
 import { clockFromIso, hashId } from "../alerting/format";
-import { eventOf, forget, isOver, LEVELS, newsFor, remember, type Told } from "../alerting/told";
+import { eventOf, forget, isAnothers, isOver, LEVELS, newsFor, remember, spotTold, type Spots, type Told } from "../alerting/told";
 import type { SavedPlace, WatchConfig } from "../alerting/types";
-import { watchedPlaces } from "../alerting/watch";
+import { spotOf, watchedPlaces } from "../alerting/watch";
 import { calledEvent } from "../alerts";
 import type { WeatherAlert } from "../api/types";
 import { translator, type Translator } from "../i18n/core";
@@ -58,7 +58,7 @@ export interface TellIO {
 
 /** As the page names them (alerting/notify-web.ts). */
 export const tagOf = (id: number) => `stormcentral-${id}`;
-const tagFor = (event: string, level: number, place: SavedPlace) => tagOf(hashId(idOf({ event, level }, place)));
+const tagFor = (event: string, level: number, spot: string) => tagOf(hashId(idOf({ event, level }, spot)));
 const nearTag = (event: string) => tagOf(hashId(`near:${event}`));
 /** In what was heard, beside the places: that it's close to one. */
 const nearKey = (event: string) => `${event}@ near`;
@@ -101,7 +101,7 @@ function closeBy(m: Warn, places: SavedPlace[], cfg: PushConfig, t: Translator, 
   };
 }
 
-async function decide(m: Warn, cfg: PushConfig, io: TellIO, now: number, told: Told, heard: Heard): Promise<Note[]> {
+async function decide(m: Warn, cfg: PushConfig, io: TellIO, now: number, told: Told, spots: Spots, heard: Heard): Promise<Note[]> {
   const t = translator(cfg.lang ?? "en");
   const late = now - m.at > LATE_MS;
   const places = watchedPlaces(cfg);
@@ -114,10 +114,13 @@ async function decide(m: Warn, cfg: PushConfig, io: TellIO, now: number, told: T
   const note = (event: string, a: WeatherAlert, place: SavedPlace, level: number, silent: boolean): Note => {
     // All that is known to be on there, for the advice when it's two dangers at once.
     const listed = Object.entries(heard).filter(([k, h]) => k.endsWith(`@${place.id}`) && !isOver(h.alert, now)).map(([, h]) => h.alert);
-    const { title, body } = warningNotification({ a, event, level }, listed.includes(a) ? listed : [...listed, a], place, now, config);
+    // By where the place was when it was told: "My location" moves on. Not when that is another place's by now.
+    const here = spotOf(place);
+    const spot = isAnothers(spots, event, place.id, here) ? here : spotTold(spots, event, place.id, here);
+    const { title, body } = warningNotification({ a, event, level }, listed.includes(a) ? listed : [...listed, a], place, spot, now, config);
     const names = [...new Set([event, a.id, ...(a.references ?? [])])];
-    const before = names.flatMap((name) => LEVELS.filter((l) => l <= level).map((l) => tagFor(name, l, place)));
-    return { title, body, silent, stay: true, data: { tag: tagFor(event, level, place), at: m.at, ends: Date.parse(a.ends ?? a.expires), place }, instead: [...before, nearTag(event)] };
+    const before = names.flatMap((name) => LEVELS.filter((l) => l <= level).map((l) => tagFor(name, l, spot)));
+    return { title, body, silent, stay: true, data: { tag: tagFor(event, level, spot), at: m.at, ends: Date.parse(a.ends ?? a.expires), place }, instead: [...before, nearTag(event)] };
   };
 
   const zones = m.rings ? {} : await zonesFor(places, io.store, now).catch((): Record<string, string[]> => ({}));
@@ -169,6 +172,7 @@ async function decide(m: Warn, cfg: PushConfig, io: TellIO, now: number, told: T
       // By our server's name for it: a warning without a number goes on under the id of its first message.
       for (const name of [m.event, news.event]) remember(told, { ...news, event: name });
       loud.push(note(m.event, a, place, news.level, false));
+      spots[key(place)] ??= spotOf(place);
     } else quiet.push(note(m.event, a, place, levelAt(m.event, place), true));
     // The other one of a tornado and a flash flood warning says so too, if it's still there.
     for (const [k, h] of Object.entries(heard)) {
@@ -230,16 +234,18 @@ export async function notesFor(json: string | undefined, io: TellIO): Promise<{ 
     }
     if (m.kind === "look" || !cfg) return { notes: [unknown(t, now, m.kind === "look" ? undefined : m.alert)], later: nothing };
     const told: Told = (await io.store.get("told")) ?? { ends: {}, levels: {} };
+    const spots: Spots = (await io.store.get("spots")) ?? {};
     const heard: Heard = (await io.store.get("heard")) ?? {};
     const right = await rightTime(m.at, io);
-    const notes = await decide(m, cfg, io, right, told, heard);
+    const notes = await decide(m, cfg, io, right, told, spots, heard);
     return {
       sure: right - m.at > LATE_MS ? right : m.at,
       notes: notes.length ? notes : [unknown(t, now, m.alert)],
       later: async () => {
-        forget(told, right);
+        forget(told, right, spots);
         for (const [event, h] of Object.entries(heard)) if (h.ends < right) delete heard[event];
         await io.store.set("told", told);
+        await io.store.set("spots", spots);
         await io.store.set("heard", heard);
       },
     };

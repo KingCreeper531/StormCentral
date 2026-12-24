@@ -2,7 +2,7 @@
  * What the page and the service worker both need, in the one storage both can reach (IndexedDB). It never leaves the
  * device, but for what `registration.ts` sends.
  */
-import type { Told } from "../alerting/told";
+import type { Spots, Told } from "../alerting/told";
 import type { WatchConfig } from "../alerting/types";
 import type { WeatherAlert } from "../api/types";
 
@@ -34,6 +34,8 @@ export interface Kept {
   config: PushConfig;
   state: PushState;
   told: Told;
+  /** Where each place was when it was told (told.ts): the notification goes by that. */
+  spots: Spots;
   heard: Heard;
   /** The counties and zones of each place, by where it is (`zoneKey`). */
   zones: Record<string, string[]>;

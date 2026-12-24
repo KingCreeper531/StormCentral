@@ -117,6 +117,23 @@ describe("what a browser shows", () => {
     expect(kv.get("seen-alerts")).toContain("2026.KOUN.FF.W.0007@home");
   });
 
+  it("in place of the one the page has shown, also when the place has moved on since", async () => {
+    const at = { ...HOME, id: "current", name: "My location" };
+    const d = device({ ...CONFIG, settings: { ...CONFIG.settings, watchCurrent: true }, places: [at] });
+    const [text] = d.from([warning("NEW", 0, 45, AROUND)]);
+    await d.push(text);
+    const [{ data }] = d.screen() as [Note];
+    expect(d.kept.spots).toEqual({ "2026.KOUN.TO.W.0051@current": "35.22,-97.44" });
+    // The page takes that over, and what it told first counts here.
+    const kv = new Map<string, string>();
+    await shareTold({ kvGet: (k) => kv.get(k) ?? null, kvSet: (k, v) => void kv.set(k, v) }, d.store);
+    expect(JSON.parse(kv.get("seen-alert-spots")!)).toEqual(d.kept.spots);
+    d.kept.config = { ...d.kept.config!, places: [{ ...at, lat: 35.25, lon: -97.5 }] };
+    d.at(20);
+    await d.push(d.from([warning("EXT", 20, 75, AROUND)])[0]);
+    expect(d.screen().map((n) => [n.data.tag, n.body.slice(0, 13)])).toEqual([[data.tag, "Until 5:15 PM"]]);
+  });
+
   it("one sound for two places", async () => {
     const d = device({ ...CONFIG, places: [HOME, WORK] });
     expect((await d.push(d.from([warning("NEW", 0, 45, AROUND)])[0])).map((s) => s.split(" |")[0])).toEqual(["Tornado Warning: Work", "!Tornado Warning: Home"]);

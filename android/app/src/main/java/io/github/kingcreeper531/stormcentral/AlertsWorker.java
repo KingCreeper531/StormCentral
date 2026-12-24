@@ -67,6 +67,8 @@ public final class AlertsWorker extends Worker {
     private static final String SEEN_ALERTS = "native-seen-alerts";
     /** How dangerous each of those was ({@link WarningRules#dangerLevel}), to tell an update that escalates it. */
     private static final String SEEN_ALERT_LEVELS = "native-seen-alert-levels";
+    /** The spots their notifications go by ({@link WarningRules#spotTold}). */
+    private static final String SEEN_ALERT_SPOTS = "native-seen-alert-spots";
     /** One check at a time: the app asks for one when it opens while the periodic one may be running. */
     private static final Object RUN_LOCK = new Object();
     /** One at a time tells about warnings. Held while showing and noting them, never during a download. */
@@ -404,17 +406,20 @@ public final class AlertsWorker extends Worker {
         synchronized (SEEN_LOCK) {
             JSONObject told = readJson(ctx, SEEN_ALERTS);
             JSONObject levels = readJson(ctx, SEEN_ALERT_LEVELS);
+            JSONObject spots = readJson(ctx, SEEN_ALERT_SPOTS);
             int sent = 0;
             Collection<WarningRules.News> news = WarningRules.newsFor(told, levels, alerts, p.id, now);
             // The alarm first: of two sounds within a second Android plays only one.
             NightAlarm.tell(ctx, cfg, p.id, news, alerts, all, told, now);
             for (WarningRules.News n : news) {
-                if (!Notifier.show(ctx, warningId(n.event, p, n.level), Notifier.WARNINGS, warningTitle(cfg, n.props, p), warningBody(ctx, cfg, n.props, all == null ? alerts : all, now))) continue;
+                String spot = WarningRules.spotTold(spots, n.event, p.id, spot(p));
+                if (!Notifier.show(ctx, warningId(n.event, spot, n.level), Notifier.WARNINGS, warningTitle(cfg, n.props, p), warningBody(ctx, cfg, n.props, all == null ? alerts : all, now))) continue;
                 sent++;
                 WarningRules.remember(told, levels, n);
-                writeTold(ctx, told, levels);
+                spots.put(n.event + "@" + p.id, spot);
+                writeTold(ctx, told, levels, spots);
             }
-            writeTold(ctx, told, levels);
+            writeTold(ctx, told, levels, spots);
             return sent;
         }
     }
@@ -425,24 +430,27 @@ public final class AlertsWorker extends Worker {
      * what ended two days ago.
      *
      * {@code all}: everything the NWS lists for the place. {@code changed}: when that list last did, by the phone's clock.
-     * One of the NWS's servers can be behind the others: only a list that's newer than a notification takes it down.
+     * One of the NWS's servers can be behind the others: only a list that's newer than a notification takes it down or changes what it says.
      */
     private static void update(Context ctx, JSONObject cfg, Place p, List<JSONObject> all, long now, long changed) {
         synchronized (SEEN_LOCK) {
             JSONObject told = readJson(ctx, SEEN_ALERTS);
             JSONObject levels = readJson(ctx, SEEN_ALERT_LEVELS);
+            JSONObject spots = readJson(ctx, SEEN_ALERT_SPOTS);
             Map<Integer, Notifier.Showing> showing = Notifier.showing(ctx, Notifier.WARNINGS);
             // The alarm goes by the time since the phone started, which a corrected clock doesn't change. The server's has whole seconds.
             NightAlarm.checked(ctx, cfg, p.id, all, told, now, changed == IsoTime.NONE ? changed : changed - 1_000 - System.currentTimeMillis() + SystemClock.elapsedRealtime());
             List<WarningRules.News> since = showing.isEmpty() ? new ArrayList<>() : WarningRules.sinceTold(told, levels, all, p.id, now);
             for (WarningRules.News n : since) {
+                if (WarningRules.isAnothers(spots, n.event, p.id, spot(p))) continue;
+                String spot = WarningRules.spotTold(spots, n.event, p.id, spot(p));
                 for (double level : WarningRules.LEVELS) {
-                    int id = warningId(n.event, p, level);
+                    int id = warningId(n.event, spot, level);
                     Notifier.Showing shown = showing.get(id);
                     if (level > n.level || shown == null) continue;
                     if (level < n.level || (n.props == null && shown.since < changed)) {
                         Notifier.takeDown(ctx, id);
-                    } else if (n.props != null) {
+                    } else if (n.props != null && (changed == IsoTime.NONE || shown.since < changed)) {
                         String body = warningBody(ctx, cfg, n.props, all, now);
                         String title = warningTitle(cfg, n.props, p);
                         if (!title.equals(shown.title) || !body.equals(shown.body)) Notifier.showSilently(ctx, id, Notifier.WARNINGS, title, body);
@@ -450,13 +458,14 @@ public final class AlertsWorker extends Worker {
                 }
             }
             WarningRules.forget(told, levels, now);
-            writeTold(ctx, told, levels);
+            WarningRules.forgetSpots(spots, told);
+            writeTold(ctx, told, levels, spots);
         }
     }
 
     /** One per warning, place and danger: a warning that got worse is a new notification. */
-    private static int warningId(String event, Place p, double level) {
-        return id("warn:" + event + "@" + spot(p) + ":" + level);
+    private static int warningId(String event, String spot, double level) {
+        return id("warn:" + event + "@" + spot + ":" + level);
     }
 
     private static String warningTitle(JSONObject cfg, JSONObject props, Place p) {
@@ -468,8 +477,8 @@ public final class AlertsWorker extends Worker {
     }
 
     /** Waits until it's on the phone's storage: what follows may be the end of the app. */
-    private static void writeTold(Context ctx, JSONObject told, JSONObject levels) {
-        prefs(ctx).edit().putString(SEEN_ALERTS, told.toString()).putString(SEEN_ALERT_LEVELS, levels.toString()).commit();
+    private static void writeTold(Context ctx, JSONObject told, JSONObject levels, JSONObject spots) {
+        prefs(ctx).edit().putString(SEEN_ALERTS, told.toString()).putString(SEEN_ALERT_LEVELS, levels.toString()).putString(SEEN_ALERT_SPOTS, spots.toString()).commit();
     }
 
     // ---- Lightning ----------------------------------------------------------

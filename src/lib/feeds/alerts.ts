@@ -18,6 +18,8 @@ const HEADERS = { Accept: "application/geo+json" };
  * failure, and the screen keeps the last list marked as such.
  */
 const STALE = { staleMs: typeof window === "undefined" ? 3 * 60_000 : 0 };
+/** The national list is asked for anew by the server itself every 25 seconds: whoever comes gets it at once, and never one of 45. */
+const NATIONAL = { ...STALE, aheadMs: 20_000 };
 
 /** On a good day the server's list is a minute old at most, and the next one here a few seconds later. */
 const OLD_MS = 2 * 60_000;
@@ -49,7 +51,7 @@ const national = async (): Promise<AlertsResponse> =>
     hearList(raw.updated);
     const alerts = normalizeAlerts(featuresOf(raw), listNow(raw.updated)).filter((a) => a.geometry);
     return fresh({ alerts, updated: new Date(trueNow()).toISOString(), ...(raw.updated && { listChanged: raw.updated }) });
-  }, STALE));
+  }, NATIONAL));
 
 /** With this many in line, one more question wouldn't get its turn in time. */
 const LONG_LINE = 200;
@@ -110,7 +112,7 @@ async function placeList(p: LatLon): Promise<AlertsResponse> {
  */
 export const alertsFeed: Feed<AlertsResponse | AlertTextResponse> = {
   path: "/api/alerts",
-  maxAge: (sp, data) => (sp.has("at") ? archiveMaxAge(sp.get("at"), 60) : sp.get("scope") === "national" ? 45 : sp.has("product") ? 3600 : (data as AlertsResponse | undefined)?.partial ? 15 : 60),
+  maxAge: (sp, data) => (sp.has("at") ? archiveMaxAge(sp.get("at"), 60) : sp.get("scope") === "national" ? 20 : sp.has("product") ? 3600 : (data as AlertsResponse | undefined)?.partial ? 15 : 60),
   async load(sp) {
     if (sp.has("at")) {
       const at = archiveTime(sp.get("at"));

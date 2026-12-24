@@ -16,6 +16,10 @@ export async function register() {
       sendPacked();
       const { askTheTime } = await import("./lib/feeds/upstream");
       askTheTime().catch(() => {}); // the first warnings bring it too
+      if (!process.env.ON_DEMAND) {
+        const { keepReady } = await import("./lib/server/ready");
+        keepReady();
+      }
     } catch (err) {
       console.error("[start] going on without the quick answers:", err instanceof Error ? err.message : err);
     }

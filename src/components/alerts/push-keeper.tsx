@@ -1,17 +1,23 @@
 "use client";
 
-import { useEffect, useSyncExternalStore } from "react";
 import { usePart } from "@/hooks/use-part";
-import { onPushFlag, pushFlag } from "@/lib/push/flag";
-import { noteVisit } from "@/lib/push/visits";
+import { useQuiet } from "@/hooks/use-soon";
 import { untilThere } from "@/lib/until-there";
 
 const loadKeeping = untilThere(() => import("./push-keeping").then((m) => m.PushKeeping));
 
-/** On every page: where warnings while the app is closed were switched on, what keeps that going (./push-keeping). */
+/** Switched on here before (lib/push/web-push.ts notes it): somebody who tapped a warning is waiting for its place. */
+function switchedOn(): boolean {
+  try {
+    return localStorage.getItem("stormcentral:push") === "1";
+  } catch {
+    return false;
+  }
+}
+
+/** On every page: what keeps warnings going while the app is closed (./push-keeping). Everybody else gets it once the page is quiet. */
 export function PushKeeper() {
-  useEffect(noteVisit, []);
-  const on = useSyncExternalStore(onPushFlag, pushFlag, () => false);
-  const { Part: Keeping } = usePart(loadKeeping, on);
-  return on && Keeping ? <Keeping /> : null;
+  const quiet = useQuiet();
+  const { Part: Keeping } = usePart(loadKeeping, quiet || switchedOn());
+  return Keeping ? <Keeping /> : null;
 }

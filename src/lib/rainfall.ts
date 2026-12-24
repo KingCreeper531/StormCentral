@@ -1,7 +1,9 @@
-import type { RecentPrecip } from "./api/open-meteo";
+import type { Forecast, RecentPrecip } from "./api/open-meteo";
 import { dateFormat } from "./intl";
 import type { Translator } from "./i18n/core";
+import { rainToCome } from "./weather/rain-to-come";
 import { convertPrecip, type PrecipUnit } from "./weather/units";
+import { todayIndex } from "./weather/view";
 
 /** The least rain (mm) that makes a day a wet one. */
 const WET_DAY_MM = 1;
@@ -16,8 +18,6 @@ export interface RainTotals {
   last30d: number | null;
   /** From the 1st of this month to now. */
   monthToDate: number | null;
-  next24h: number | null;
-  next72h: number | null;
   /** Days since the last day with at least WET_DAY_MM: 0 today, 1 yesterday (null: none in the record). */
   dryDays: number | null;
 }
@@ -57,7 +57,7 @@ function monthKey(ms: number, timeZone: string): string {
   }
 }
 
-/** Rainfall (liquid equivalent, mm) over the usual windows, observed so far and forecast ahead. */
+/** Rainfall (liquid equivalent, mm) over the usual windows up to now. What's ahead is the forecast's to say (lib/weather/rain-to-come). */
 export function rainTotals(r: RecentPrecip, nowMs: number): RainTotals {
   const di = dayIndex(r, nowMs);
   const midnight = di >= 0 ? r.daily.time[di]! * 1000 : null;
@@ -95,8 +95,6 @@ export function rainTotals(r: RecentPrecip, nowMs: number): RainTotals {
     last7d: sumHours(r, nowMs - 7 * 24 * HOUR, nowMs),
     last30d: sumHours(r, nowMs - 30 * 24 * HOUR, nowMs),
     monthToDate,
-    next24h: sumHours(r, nowMs, nowMs + 24 * HOUR),
-    next72h: sumHours(r, nowMs, nowMs + 72 * HOUR),
     dryDays,
   };
 }
@@ -110,13 +108,20 @@ export function lastRain(dryDays: number | null, unit: PrecipUnit, t: Translator
   return dryDays === 1 ? t("Last rain ({amount} or more) was yesterday.", { amount }) : t("Last rain ({amount} or more) was {n} days ago.", { amount, n: dryDays });
 }
 
-/** Daily totals for the last `past` days through the next `ahead` days (today included in `ahead`). */
-export function dailyBars(r: RecentPrecip, nowMs: number, past = 14, ahead = 3): { time: number; mm: number; snowCm: number; future: boolean; today: boolean }[] {
+/**
+ * Daily totals for the last `past` days through the next `ahead` days (today included in `ahead`). The days to come are
+ * the forecast's own, as is the rest of today: `r` comes from one model alone, and would deny what the page says above it.
+ */
+export function dailyBars(r: RecentPrecip, f: Forecast, nowMs: number, past = 14, ahead = 3): { time: number; mm: number; future: boolean; today: boolean }[] {
   const di = dayIndex(r, nowMs);
   if (di < 0) return [];
-  const out = [];
-  for (let i = Math.max(0, di - past); i < Math.min(r.daily.time.length, di + ahead); i++) {
-    out.push({ time: r.daily.time[i]! * 1000, mm: r.daily.precip[i] ?? 0, snowCm: r.daily.snow[i] ?? 0, future: i > di, today: i === di });
+  const out = r.daily.time.slice(Math.max(0, di - past), di).map((t, i) => ({ time: t * 1000, mm: r.daily.precip[Math.max(0, di - past) + i] ?? 0, future: false, today: false }));
+  const today = r.daily.time[di]!;
+  out.push({ time: today * 1000, mm: (sumHours(r, today * 1000, nowMs) ?? 0) + (rainToCome(f, nowMs) ?? 0), future: false, today: true });
+  const next = todayIndex(f, nowMs) + 1;
+  for (let i = next; i < Math.min(f.daily.time.length, next + ahead - 1); i++) {
+    const mm = f.daily.precipSum[i];
+    if (mm != null) out.push({ time: f.daily.time[i]! * 1000, mm, future: true, today: false });
   }
   return out;
 }

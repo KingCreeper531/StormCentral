@@ -19,8 +19,7 @@ import { MODES, type ModeId } from "@/modes/registry";
 import { APP_STORE_KEY, DEFAULT_LOCATION, useAppStore } from "@/store/app-store";
 import { WeatherBackground } from "../background/weather-background";
 import { Composer } from "../community/composer";
-import { isApple } from "@/lib/push/device";
-import { useThisDevice } from "@/hooks/use-this-device";
+import { useQuiet } from "@/hooks/use-soon";
 import { OpeningHost } from "../opening/opening-host";
 import { Skeleton } from "../ui/misc";
 import { PartFailed } from "../ui/part-failed";
@@ -177,8 +176,8 @@ export function AppShell() {
   // The weather comes first: the question's code would be in its way. Not when there's none to wait for.
   const { Part: PlaceQuestion } = usePart(loadPlaceQuestion, asks && (!!f || forecast.failureCount > 0 || forecast.fetchStatus === "paused"));
   // Only an iPhone has something to be told there, and only once its page is there.
-  const device = useThisDevice();
-  const { Part: PushHint } = usePart(loadPushHint, !!f && !asks && (device === "add" || (device === "can" && isApple())));
+  const quiet = useQuiet();
+  const { Part: PushHint } = usePart(loadPushHint, quiet && !!f && !asks && /iPhone|iPad|Macintosh/.test(navigator.userAgent));
   const i = f ? currentHourIndex(f, now) : 0;
 
   return (

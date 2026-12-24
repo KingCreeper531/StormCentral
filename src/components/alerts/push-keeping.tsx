@@ -4,6 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { PERMISSION_EVENT } from "@/lib/alerting/notify-web";
 import { thisDevice } from "@/lib/push/device";
+import { noteVisit } from "@/lib/push/visits";
 import { readState, stayRegistered, tappedPlace, useWebPush } from "@/lib/push/web-push";
 import { useAppStore } from "@/store/app-store";
 import { useWatchConfig } from "./alert-checks";
@@ -13,7 +14,7 @@ const SETTLE_MS = 1500;
 
 /**
  * For the whole app: keeps this browser registered for warnings while it's closed (lib/push), and goes to the place of
- * one that was tapped. Mounted by ./push-keeper, only where that was ever switched on.
+ * one that was tapped. Loaded by ./push-keeper. Does nothing more than count the visit where that was never switched on.
  */
 export function PushKeeping() {
   const cfg = useWatchConfig();
@@ -23,6 +24,7 @@ export function PushKeeping() {
   const active = useWebPush(({ state }) => !!state && (state.on || !!state.leaving));
 
   useEffect(() => {
+    noteVisit();
     if (thisDevice() === "can") void readState();
   }, []);
 
