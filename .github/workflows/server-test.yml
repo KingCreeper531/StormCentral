@@ -134,6 +134,10 @@ jobs:
           page -I https://app.test/ | tee /dev/stderr | grep -qi '^cloudflare-cdn-cache-control: public, max-age=60, stale-while-revalidate='
           page -I -H 'RSC: 1' https://app.test/ | tee /dev/stderr | grep -qi '^cache-control: private'
           if page -I -H 'RSC: 1' https://app.test/ | grep -i '^cloudflare-cdn'; then echo "::error::Cloudflare could keep the page's data as the page"; exit 1; fi
+          # Next.js sends a piece of the data for these two alone.
+          piece() { page -o /dev/null -D - -H 'next-router-prefetch: 1' -H 'next-router-segment-prefetch: /_tree' https://app.test/; }
+          piece | tee /dev/stderr | grep -qi '^cache-control: private'
+          if piece | grep -i '^cloudflare-cdn'; then echo "::error::Cloudflare could keep a piece of the page as the page"; exit 1; fi
       - name: Logs if it failed
         if: failure()
         run: |
