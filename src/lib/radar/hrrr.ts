@@ -15,6 +15,9 @@ const MAX_FORECAST_MIN = 18 * 60;
 /** How long after its start a run is reliably on IEM. */
 export const HRRR_LATENCY_MS = 2 * HOUR;
 
+/** By then a run is all there, also when IEM was late with it: until then a picture that came out empty is asked for again. */
+const COMPLETE_MS = HRRR_LATENCY_MS + 15 * 60_000;
+
 /** Start of the newest HRRR run IEM has finished processing. */
 export function hrrrInit(now: number): number {
   return Math.floor((now - HRRR_LATENCY_MS) / HOUR) * HOUR;
@@ -37,7 +40,7 @@ export function hrrrFrames(after: number, now: number, hours: number, everyMin =
   for (let t = Math.ceil((Math.max(after, now) + 1) / step) * step; t <= end; t += step) {
     const minutes = Math.round((t - init) / 60_000);
     if (minutes < 0 || minutes % STEP_MIN) continue;
-    frames.push({ id: `hrrr-${compactUtc(new Date(init))}-${minutes}`, time: t, tileUrl: hrrrTileUrl(init, minutes), maxzoom: 8, forecast: true });
+    frames.push({ id: `hrrr-${compactUtc(new Date(init))}-${minutes}`, time: t, tileUrl: hrrrTileUrl(init, minutes), maxzoom: 8, forecast: true, fixedFrom: init + COMPLETE_MS });
   }
   return frames;
 }
