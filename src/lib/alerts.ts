@@ -538,7 +538,7 @@ const sameSpot = (a: LatLon, b: LatLon) => haversineKm(a, b) <= SAME_SPOT_KM;
 const alsoFor = (a: WeatherAlert, asked: LatLon, place: LatLon) => (a.geometry ? geometryContains(a.geometry, place) : sameSpot(asked, place));
 
 /** What the NWS answered for a spot, and when. */
-export interface SpotAnswer extends Pick<AlertsResponse, "alerts" | "updated" | "partial"> {
+export interface SpotAnswer extends Pick<AlertsResponse, "alerts" | "updated" | "partial" | "listChanged"> {
   asked: LatLon;
   at: number;
 }
@@ -554,16 +554,20 @@ export interface KnownAlerts {
   latest: SpotAnswer | undefined;
 }
 
+/** Whether an answer that got here later was made before another one all the same: our server hands out lists it has kept. */
+const madeBefore = (a: SpotAnswer, b: SpotAnswer) => Date.parse(a.listChanged ?? "") < Date.parse(b.listChanged ?? "");
+
 /** An answer this much older than the newest one says nothing of now any more. */
 const OUTDATED_MS = 30 * 60_000;
 
 /**
  * What the last answers say of a place: its own (`own`) alone when it's the newest. Otherwise all of them, because
  * after a look at another town the newest one says nothing of home, and after a few steps and back it knows more than
- * the place's own. An alert is over once a newer answer names it as replaced, or lacks it for a spot it was for.
+ * the place's own; and when that is only the national list standing in (`partial`), what else is out here was told
+ * before. An alert is over once a newer answer names it as replaced, or lacks it for a spot it was for.
  */
 export function lastKnown(answers: readonly SpotAnswer[], place: LatLon, own?: SpotAnswer): KnownAlerts {
-  if (own && !answers.some((x) => x.at > own.at)) return { here: own.alerts, around: [], answered: true, latest: own };
+  if (own && !own.partial && !answers.some((x) => x.at > own.at || madeBefore(own, x))) return { here: own.alerts, around: [], answered: true, latest: own };
   const all = own ? [...answers, own] : answers;
   const newest = Math.max(...all.map((x) => x.at));
   const recent = all.filter((x) => newest - x.at <= OUTDATED_MS).sort((x, y) => y.at - x.at);
@@ -575,7 +579,7 @@ export function lastKnown(answers: readonly SpotAnswer[], place: LatLon, own?: S
     // and the county line can run between the place and one a step away.
     const wasFor = (a: WeatherAlert, spot: LatLon) => alsoFor(a, x.asked, spot) && (x !== own || (!!a.geometry && sameSpot(spot, place)));
     for (const a of x.alerts) {
-      if (newer.some((n) => n.alerts.some((b) => b.references?.includes(a.id)) || ((!n.partial || inNationalList(a)) && wasFor(a, n.asked) && !n.alerts.some((b) => b.id === a.id)))) continue;
+      if (newer.some((n) => n.alerts.some((b) => b.references?.includes(a.id)) || ((!n.partial || inNationalList(a)) && !madeBefore(n, x) && wasFor(a, n.asked) && !n.alerts.some((b) => b.id === a.id)))) continue;
       (x === own || alsoFor(a, x.asked, place) ? here : around).set(a.id, a);
     }
   });

@@ -9,7 +9,7 @@ import { withOthers } from "@/lib/alerts";
 import { destination, geometryContains, type LatLon, type PolygonalGeometry } from "@/lib/geo";
 import { MODE_IDS, type ModeId } from "@/modes/registry";
 import { DEFAULT_LOCATION, useAppStore } from "@/store/app-store";
-import { onNewAlert, qk, useAlertsHere, useAlertText, useLocalAlerts, useNationalAlerts } from "./queries";
+import { knownAlerts, onNewAlert, qk, useAlertsHere, useAlertText, useLocalAlerts, useNationalAlerts } from "./queries";
 import { useOpening, type OpeningModel } from "./use-opening";
 
 vi.mock("@/lib/api/http", async (real) => ({ ...(await real<typeof import("@/lib/api/http")>()), getJson: vi.fn(async () => ({ alerts: [], updated: "" })) }));
@@ -85,6 +85,25 @@ describe("a place whose own list couldn't be had", () => {
   it("doesn't take back a watch another spot was just told of, but does take back a warning that's over", () => {
     const step = { lat: EDGE.lat - 0.001, lon: EDGE.lon };
     expect(ids(at(EDGE, { asked: EDGE, alerts: [alert({}), WATCH], min: 1 }, { asked: step, alerts: [], partial: true }))).toEqual(["watch"]);
+  });
+
+  it("knows the watch it was told of a few steps back, also where only its own list is asked for (the Windows tray)", () => {
+    const step = { lat: EDGE.lat - 0.001, lon: EDGE.lon };
+    const told = { ...WATCH, id: "told" };
+    const client = new QueryClient();
+    const put = (asked: LatLon, min: number, data: Partial<AlertsResponse>) => client.setQueryData<AlertsResponse>(qk.localAlerts(asked), { alerts: [], updated: "", ...data }, { updatedAt: NOW - min * 60_000 });
+    const here = () => knownAlerts(client, step).here.map((a) => a.id);
+    const at = (min: number) => new Date(NOW - min * 60_000).toISOString();
+    put(EDGE, 1, { alerts: [alert({}), told], listChanged: at(2) });
+    // The stand-in is newer: the flash flood warning is over, of the watch it says nothing.
+    put(step, 0, { partial: true, listChanged: at(1) });
+    expect(here()).toEqual(["told"]);
+    // It got here later and is older all the same: it takes nothing back.
+    put(step, 0, { partial: true, listChanged: at(4) });
+    expect(here().sort()).toEqual(["flood", "told"]);
+    // The spot's own whole list says what there is.
+    put(step, 0, { listChanged: at(1) });
+    expect(here()).toEqual([]);
   });
 
   it("keeps the watches of its last own list for ten minutes, however often it asks", () => {
