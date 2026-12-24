@@ -3,7 +3,7 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { useAlertsHere } from "@/hooks/queries";
 import { preloadPart, usePart } from "@/hooks/use-part";
-import { useSoon } from "@/hooks/use-soon";
+import { useQuiet } from "@/hooks/use-soon";
 import { isNativeApp } from "@/lib/platform";
 import { untilThere } from "@/lib/until-there";
 import { ALERTS_STORE_KEY, useAlertsStore } from "@/store/alerts-store";
@@ -38,7 +38,7 @@ export function AlertWatcher() {
   const wanted = on || native;
   // Everyone else gets the code once the page is quiet: switched on days later, the checks don't depend on whether the
   // server still has this version's files.
-  const soon = useSoon();
+  const soon = useQuiet();
   useEffect(() => {
     if (soon) void preloadPart(loadChecks);
   }, [soon]);
