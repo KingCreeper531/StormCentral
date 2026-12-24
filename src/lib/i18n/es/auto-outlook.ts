@@ -5,13 +5,10 @@ export const AUTO_OUTLOOK: Record<string, string> = {
   "Automatic, unofficial": "Automático, no oficial",
   "Unofficial. Every hour a computer draws where severe storms are possible in the next hours and writes why. Without an area on the map it has nothing to say, and storms can still happen.":
     "No oficial. Cada hora una computadora dibuja dónde son posibles tormentas severas en las próximas horas y escribe por qué. Sin un área en el mapa no tiene nada que decir, y aun así puede haber tormentas.",
-  "Automatic and unofficial: a computer wrote this from weather data. It's an experiment, not a warning, and not from the National Weather Service.":
-    "Automático y no oficial: una computadora escribió esto con datos meteorológicos. Es un experimento, no un aviso, y no es del Servicio Nacional de Meteorología.",
   "Close outlook": "Cerrar perspectiva",
   "Official for this area": "Oficial para esta área",
   "and {n} more on the map": "y {n} más en el mapa",
   "Discussions of the Storm Prediction Center": "Discusiones del Centro de Predicción de Tormentas",
-  "How sure": "Qué tan seguro es",
   "What speaks against it": "Qué habla en contra",
   "northern {state}": "el norte de {state}",
   "northeastern {state}": "el noreste de {state}",
@@ -47,42 +44,64 @@ export const AUTO_OUTLOOK: Record<string, string> = {
   "about {n}": "cerca de {n}",
   "{low} to {high}": "de {low} a {high}",
   "Storms with {what} are possible in {where} between {from} and {to}.": "Son posibles tormentas con {what} en {where} entre {from} y {to}.",
-  "The chance of at least one report somewhere in the area: damaging wind {wind}, large hail {hail}, a tornado {tornado}. For any single place it is much lower.":
-    "La probabilidad de al menos un reporte en algún punto del área: viento dañino {wind}, granizo grande {hail}, un tornado {tornado}. Para un lugar concreto es mucho menor.",
-  "Much energy for storms: {range} J/kg (CAPE).": "Mucha energía para tormentas: {range} J/kg (CAPE).",
-  "Some energy for storms: {range} J/kg (CAPE).": "Algo de energía para tormentas: {range} J/kg (CAPE).",
-  "Energy for storms: {range} J/kg (CAPE).": "Energía para tormentas: {range} J/kg (CAPE).",
-  "The wind changes by {range} between the ground and 6 km up (shear), enough to keep storms organized.": "El viento cambia {range} entre el suelo y los 6 km de altura (cizalladura), lo suficiente para mantener organizadas las tormentas.",
-  "The wind changes by {range} between the ground and 6 km up (shear).": "El viento cambia {range} entre el suelo y los 6 km de altura (cizalladura).",
-  "The wind turns with height near the ground: {range} m²/s² of helicity in the lowest kilometer. The clouds' base is at {base}.": "El viento gira con la altura cerca del suelo: {range} m²/s² de helicidad en el primer kilómetro. Base de las nubes: {base}.",
-  "The model has storms in or near {n}% of the area in these hours, with winds up to {wind} near the ground.": "El modelo tiene tormentas en el {n} % del área o cerca en estas horas, con vientos de hasta {wind} cerca del suelo.",
+  "The model has storms in or near {n}% of the area in these hours, with winds up to {wind} near the ground.":
+    "El modelo tiene tormentas en el {n} % del área o cerca en estas horas, con vientos de hasta {wind} cerca del suelo.",
   "They would move {heading} at about {speed}.": "Se moverían hacia {heading} a unos {speed}.",
-  "A layer of warm air above (CIN of {n} J/kg) can hold storms back.": "Una capa de aire cálido en altura (CIN de {n} J/kg) puede frenar las tormentas.",
   "There is little energy for storms.": "Hay poca energía para tormentas.",
   "The wind changes little with height, so storms may not last long.": "El viento cambia poco con la altura, así que las tormentas pueden durar poco.",
   "High cloud bases make tornadoes less likely.": "Las bases altas de las nubes hacen menos probables los tornados.",
   "The model has storms in or near only {n}% of the area.": "El modelo tiene tormentas solo en el {n} % del área o cerca.",
-  "The radar shows no strong storm in the area yet.": "El radar todavía no muestra ninguna tormenta fuerte en el área.",
-  "Nothing in these numbers stands out against it. The model itself can still be wrong about where and when.": "Nada en estos números habla claramente en contra. Aun así, el modelo puede equivocarse de lugar y de hora.",
   "Strong storms are on radar in the area already ({time}).": "Ya hay tormentas fuertes en el radar dentro del área ({time}).",
-  "The radar's estimate of the largest hail in the last hour: {size}.": "Granizo más grande de la última hora, según la estimación del radar: {size}.",
-  "No storm of 50 dBZ or more is on radar in the area ({time}).": "No hay tormentas de 50 dBZ o más en el radar dentro del área ({time}).",
-  "{count} weather stations in the area ({time}), compared with the model: {temp}, {dew}.": "{count} estaciones meteorológicas del área ({time}), comparadas con el modelo: {temp}, {dew}.",
+  "{count} weather stations in the area ({time}), compared with the model: {temp}, {dew}.":
+    "{count} estaciones meteorológicas del área ({time}), comparadas con el modelo: {temp}, {dew}.",
   "{n} warmer": "{n} más cálido",
   "{n} cooler": "{n} más fresco",
   "about as warm": "igual de cálido",
   "dew points {n} higher (more moist)": "puntos de rocío {n} más altos (más húmedo)",
   "dew points {n} lower (drier)": "puntos de rocío {n} más bajos (más seco)",
   "about as moist": "igual de húmedo",
-  "From the {time} run of the HRRR weather model, the national radar mosaic, weather balloons and airport stations.": "De la corrida del modelo HRRR de {time}, el mosaico nacional de radar, globos meteorológicos y estaciones de aeropuertos.",
   "The {time} balloon at {place}, inside the area,": "El globo de {time} en {place}, dentro del área,",
   "The {time} balloon at {place}, {distance} outside the area,": "El globo de {time} en {place}, a {distance} del área,",
-  "more moisture near the ground (dew point {measured}, the model had {model})": "más humedad cerca del suelo (punto de rocío de {measured}, el modelo tenía {model})",
-  "drier air near the ground (dew point {measured}, the model had {model})": "aire más seco cerca del suelo (punto de rocío de {measured}, el modelo tenía {model})",
-  "more energy ({measured} J/kg, the model had {model})": "más energía ({measured} J/kg, el modelo tenía {model})",
-  "less energy ({measured} J/kg, the model had {model})": "menos energía ({measured} J/kg, el modelo tenía {model})",
-  "more wind change with height ({measured}, the model had {model})": "más cambio del viento con la altura ({measured}, el modelo tenía {model})",
-  "less wind change with height ({measured}, the model had {model})": "menos cambio del viento con la altura ({measured}, el modelo tenía {model})",
-  "{who} found {what}.": "{who} encontró {what}.",
   "{who} found about what the model had for that hour.": "{who} encontró casi lo mismo que tenía el modelo para esa hora.",
+  "Written by Storm Central's computer, not by the Storm Prediction Center. An unofficial experiment, not a warning.":
+    "Escrito por la computadora de Storm Central, no por el Centro de Predicción de Tormentas. Un experimento no oficial, no un aviso.",
+  "There's good reason to doubt this one: no strong storm is on radar in the area yet, and the {time} balloon at {place} found less energy for storms than the model.":
+    "Hay buenas razones para dudar de esta: todavía no hay ninguna tormenta fuerte en el radar dentro del área, y el globo de {time} en {place} encontró menos energía para tormentas que el modelo.",
+  "In the test, {n} areas like this one had at least one severe report.": "En la prueba, {n} áreas como esta tuvieron al menos un reporte de tiempo severo.",
+  "For one place in the area, the chance of a severe report within {distance} is {n}.":
+    "Para un lugar del área, la probabilidad de un reporte severo a menos de {distance} es {n}.",
+  "For one place in the area, the chance of a severe report within {distance} is {n}, and {most} where it's highest.":
+    "Para un lugar del área, la probabilidad de un reporte severo a menos de {distance} es {n}, y {most} donde es más alta.",
+  "No strong storm is on radar in the area yet ({time}).": "Todavía no hay ninguna tormenta fuerte en el radar dentro del área ({time}).",
+  "A layer of warm air above can hold storms back.": "Una capa de aire cálido en altura puede frenar las tormentas.",
+  "Nothing in the numbers stands out against it. The model can still be wrong about where and when.":
+    "Nada en los números habla claramente en contra. Aun así, el modelo puede equivocarse de lugar y de hora.",
+  "Chance of at least one report somewhere in the area: damaging wind {wind}, large hail {hail}, a tornado {tornado}.":
+    "Probabilidad de al menos un reporte en algún punto del área: viento dañino {wind}, granizo grande {hail}, un tornado {tornado}.",
+  "Energy for storms (CAPE): {range} J/kg. The lid on it (CIN): {cin} J/kg in the middle.":
+    "Energía para tormentas (CAPE): {range} J/kg. La tapa que la frena (CIN): {cin} J/kg en el valor medio.",
+  "Wind change between the ground and 6 km up (shear): {range}, enough to keep storms organized.":
+    "Cambio del viento entre el suelo y los 6 km de altura (cizalladura): {range}, lo suficiente para mantener organizadas las tormentas.",
+  "Wind change between the ground and 6 km up (shear): {range}.": "Cambio del viento entre el suelo y los 6 km de altura (cizalladura): {range}.",
+  "Turning of the wind in the lowest kilometer (helicity): {range} m²/s². Cloud base: {base}.":
+    "Giro del viento en el primer kilómetro (helicidad): {range} m²/s². Base de las nubes: {base}.",
+  "The radar's estimate of the largest hail in the last hour ({time}): {size}.": "Granizo más grande de la última hora, según la estimación del radar ({time}): {size}.",
+  "Balloon at {place} ({time}), measured and in the model: dew point {dew} and {dewModel}, CAPE {cape} and {capeModel} J/kg, wind change {shear} and {shearModel}.":
+    "Globo en {place} ({time}), medido y en el modelo: punto de rocío {dew} y {dewModel}, CAPE {cape} y {capeModel} J/kg, cambio del viento {shear} y {shearModel}.",
+  "more moisture near the ground": "más humedad cerca del suelo",
+  "drier air near the ground": "aire más seco cerca del suelo",
+  "less energy for storms": "menos energía para tormentas",
+  "more energy for storms": "más energía para tormentas",
+  "more wind change with height": "más cambio del viento con la altura",
+  "less wind change with height": "menos cambio del viento con la altura",
+  "{who} found {what} than the model had for that hour.": "{who} encontró {what} que el modelo para esa hora.",
+  "The numbers are from the HRRR weather model's run of {time}, the national radar mosaic, weather balloons and airport stations.":
+    "Los números vienen de la corrida del modelo HRRR de {time}, el mosaico nacional de radar, globos meteorológicos y estaciones de aeropuertos.",
+  "Details for weather fans": "Detalles para aficionados al tiempo",
+  "Storm Prediction Center's outlook for today": "Perspectiva de hoy del Centro de Predicción de Tormentas",
+  "{risk} (level {n} of 5) in this area": "{risk} (nivel {n} de 5) en esta área",
+  "{risk} (level {n} of 5) in part of this area": "{risk} (nivel {n} de 5) en parte de esta área",
+  "no severe risk in this area": "sin riesgo de tormentas severas en esta área",
+  "Ours disagrees: the Storm Prediction Center has no severe risk for most of this area today. The official outlook counts.":
+    "La nuestra no coincide: el Centro de Predicción de Tormentas no tiene riesgo de tormentas severas para la mayor parte de esta área hoy. Vale la perspectiva oficial.",
 };

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { deflateSync, inflateSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
-import type { WeatherAlert } from "../api/types";
+import type { OutlookFeature, WeatherAlert } from "../api/types";
 import { parseAutoOutlook } from "../feeds/auto-outlook";
 import { pointInRing } from "../geo";
 import "../i18n/all";
@@ -13,7 +13,7 @@ import { groups, MIN_SQUARES, outline } from "./areas";
 import { gauss, top } from "./fields";
 import { readGrib2 } from "./grib2";
 import { COLS, fromPoint, middleOf, NX, ROWS, squareOf, toPoint } from "./grid";
-import { officialFor } from "./official";
+import { officialFor, spcRisk } from "./official";
 import type { AutoArea, AutoOutlook } from "./types";
 import { currentAreas, mainKinds, outlookWords, tenths } from "./words";
 
@@ -31,6 +31,7 @@ const area = (over: Partial<AutoArea> = {}): AutoArea => ({
     { code: "KS", part: "s" },
   ],
   chance: { any: 0.86, tornado: 0.21, hail: 0.55, wind: 0.74 },
+  place: { middle: 0.24, most: 0.56 },
   air: { cape: [1500, 2400, 3150], cin: [-90, -60, -20], shear: [14, 18, 21], spin: [60, 120, 180], base: [500, 800, 1100], dew: [18, 20, 21] },
   model: { storms: 0.72, from: iso(3), to: iso(6), wind: 27, motion: { speed: 13, to: 48 } },
   radar: { strong: 0, hail: 0 },
@@ -41,7 +42,7 @@ const area = (over: Partial<AutoArea> = {}): AutoArea => ({
 const outlook = (areas = [area()]): AutoOutlook => ({ v: 1, run: iso(0), made: iso(1.2), radar: iso(1.15), from: iso(2), to: iso(7), areas });
 const read = (lang: "en" | "es", a = area(), units: keyof typeof UNIT_PRESETS = "imperial") =>
   outlookWords(a, outlook([a]), { t: translator(lang), fmt: { ...formatters(UNIT_PRESETS[units]), units: UNIT_PRESETS[units] }, zone: "America/Chicago", now: RUN + 1.3 * HOUR });
-const all = (w: ReturnType<typeof read>) => [w.lead, w.sure, ...w.record, ...w.why, ...w.against, ...w.now, w.source];
+const all = (w: ReturnType<typeof read>) => [w.doubt ?? "", w.lead, w.place, ...w.now, ...w.against, ...w.details, w.source];
 
 /** A field as GRIB2 with one number a point (`template` 0) or a PNG (41). */
 function message(nx: number, ny: number, packed: number[], template: 0 | 41, bitmap?: number[]): Uint8Array {
@@ -183,14 +184,26 @@ describe("areas", () => {
 describe("the words", () => {
   it("say what, where and when, with the numbers of the data", () => {
     const w = read("en");
-    expect(w.lead.replace(/\s/g, " ")).toBe("Storms with damaging wind and large hail are possible in northeastern Oklahoma and southern Kansas between 6:00 PM CDT and 11:00 PM CDT.".replace(/ CDT/g, w.lead.includes("CDT") ? " CDT" : ""));
-    expect(w.sure).toContain("damaging wind about 7 in 10, large hail about 6 in 10, a tornado about 2 in 10");
-    expect(w.why.join(" ")).toContain("1,500 to 3,150 J/kg");
-    expect(w.against.join(" ")).toContain("CIN of -60 J/kg");
-    expect(w.against.join(" ")).toContain("no strong storm in the area yet");
-    expect(w.now.join(" ")).toMatch(/drier air near the ground \(dew point 63°, the model had 68°\) and less energy \(1,400 J\/kg, the model had 3,000\)/);
-    expect(w.now.join(" ")).toContain("24 weather stations in the area");
-    expect(w.now.join(" ")).toContain("3° warmer, dew points 3° lower (drier)");
+    const text = (x: string) => x.replace(/\u202f|\u00a0/g, " ").replace(/ CDT/g, "");
+    expect(text(w.lead)).toBe(
+      "Storms with damaging wind and large hail are possible in northeastern Oklahoma and southern Kansas between 6:00 PM and 11:00 PM. In the test, about 9 in 10 areas like this one had at least one severe report.",
+    );
+    expect(text(w.place)).toBe("For one place in the area, the chance of a severe report within 25 mi is about 2 in 10, and about 6 in 10 where it's highest.");
+    expect(text(w.now[1]!)).toBe("The 7:00 PM balloon at Norman, OK, 20 mi outside the area, found drier air near the ground and less energy for storms than the model had for that hour.");
+    expect(w.against[0]).toContain("warm air above");
+    // The units of the trade are in the details only.
+    expect([w.lead, w.place, ...w.now, ...w.against].join(" ")).not.toMatch(/J\/kg|m²/);
+    expect(w.details.join(" ")).toContain("1,500 to 3,150 J/kg");
+    expect(w.details.join(" ")).toContain("CAPE 1,400 and 3,000 J/kg");
+    expect(w.details.join(" ")).toContain("3° warmer, dew points 3° lower (drier)");
+  });
+
+  it("lead with the doubt when no storm is on radar and the balloon had much less energy than the model", () => {
+    expect(read("en").doubt).toMatch(/^There's good reason to doubt this one: .*balloon at Norman, OK found less energy/);
+    expect(read("en", area({ radar: { strong: 2, hail: 0 } })).doubt).toBeNull();
+    expect(read("en", area({ balloon: null })).doubt).toBeNull();
+    // Our way of working out CAPE gives an eighth less than the model's: no reason to doubt.
+    expect(read("en", area({ balloon: { ...area().balloon!, measured: { cape: 2650, dew: 20, shear: 19 } } })).doubt).toBeNull();
   });
 
   it("are all there in Spanish, in metric units too", () => {
@@ -200,7 +213,7 @@ describe("the words", () => {
       expect(s).not.toMatch(/\{|\.\.|undefined|NaN/);
       expect(s).not.toMatch(/\b(the|storms|between|with|and|of|instead|had)\b/i);
     }
-    for (const label of ["Automatic storm outlook", "Automatic, unofficial", "Automatic storm outlook (Experiment)", "How sure", "What speaks against it", "Official for this area"]) expect(ES[label]).toBeTruthy();
+    for (const label of ["Automatic storm outlook", "Automatic, unofficial", "Automatic storm outlook (Experiment)", "What speaks against it", "Official for this area", "Details for weather fans", "no severe risk in this area"]) expect(ES[label]).toBeTruthy();
   });
 
   it("never sound like a warning and never call a place safe", () => {
@@ -243,5 +256,14 @@ describe("showing it", () => {
     const a = (id: string, event: string, rank: number, geometry = box(0.2), source = "nws") => ({ id, event, rank, geometry, source }) as unknown as WeatherAlert;
     const list = [a("md", "Mesoscale Discussion", 28), a("w", "Tornado Warning", 90), a("far", "Tornado Warning", 90, box(0.2, lon + 15)), a("flood", "Flood Watch", 24), a("big", "Tornado Watch", 40, box(9)), a("w", "Tornado Warning", 90), a("own", "Tornado Warning", 90, box(0.2), "spotter")];
     expect(officialFor(area(), list).map((x) => x.id)).toEqual(["w", "big", "md"]);
+  });
+
+  it("says what the Storm Prediction Center's outlook has there, and for how much of it", () => {
+    const [lat, lon] = middleOf(84 * COLS + 124);
+    const feature = (rank: number, name: string, west: number) => ({ type: "Feature", geometry: { type: "Polygon", coordinates: [[[west, lat - 9], [lon + 9, lat - 9], [lon + 9, lat + 9], [west, lat + 9], [west, lat - 9]]] }, properties: { rank, name } }) as unknown as OutlookFeature;
+    const all = spcRisk(area(), [feature(1, "General thunderstorms", lon - 9), feature(2, "Marginal risk", lon - 9), feature(3, "Slight risk", lon)]);
+    expect(all).toMatchObject({ name: "Slight risk", level: 2, share: 1 });
+    expect(spcRisk(area(), [feature(3, "Slight risk", lon)]).share).toBeCloseTo(0.5, 1);
+    expect(spcRisk(area(), [feature(1, "General thunderstorms", lon - 9)])).toEqual({ name: null, level: 0, share: 0 });
   });
 });

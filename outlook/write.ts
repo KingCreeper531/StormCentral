@@ -1,7 +1,7 @@
 /** From loaded numbers to the outlook's areas (src/lib/auto-outlook/types.ts). */
 import { haversineKm } from "../src/lib/geo";
 import { groups, outline } from "../src/lib/auto-outlook/areas";
-import { areaChance, chances, climateAt, fieldsOf, KINDS, STORM_HOURS, type Formula, type Kind, type Layer, type Layers } from "../src/lib/auto-outlook/fields";
+import { areaChance, chances, placeChance, climateAt, fieldsOf, KINDS, STORM_HOURS, type Formula, type Kind, type Layer, type Layers } from "../src/lib/auto-outlook/fields";
 import { CELL_KM, middleOf, squareOf } from "../src/lib/auto-outlook/grid";
 import type { AutoArea, BalloonCheck, Spread, StatePart } from "../src/lib/auto-outlook/types";
 import type { Balloon, Station } from "./load";
@@ -82,6 +82,10 @@ export function writeAreas(run: Date, layers: Layers, fixed: Fixed): Written {
       km2: Math.round(own.length * CELL_KM ** 2),
       states: states.slice(0, 5).map((x) => ({ code: fixed.codes[x.code]!, part: partOf(x.mine, x.all) })),
       chance: { ...stated, any: Math.max(...KINDS.map((k) => stated[k])) },
+      place: {
+        middle: Math.round(placeChance(middle(own.map((s) => chance.any[s]!)), fixed.formula) * 100) / 100,
+        most: Math.round(placeChance(Math.max(...own.map((s) => chance.any[s]!)), fixed.formula) * 100) / 100,
+      },
       air: {
         cape: spread(values("mlcape"), 50),
         cin: spread(values("mlcin"), 5),

@@ -16,7 +16,7 @@ export function parseAutoOutlook(raw: unknown): AutoOutlook {
     o?.v === 1 &&
     [o.run, o.made, o.radar, o.from, o.to].every(isTime) &&
     Array.isArray(o.areas) &&
-    o.areas.every((a) => typeof a?.id === "string" && Array.isArray(a.ring) && a.ring.length >= 4 && Array.isArray(a.states) && a.states.length > 0 && a.chance && a.air && a.model && a.radar);
+    o.areas.every((a) => typeof a?.id === "string" && Array.isArray(a.ring) && a.ring.length >= 4 && Array.isArray(a.states) && a.states.length > 0 && a.chance && a.place && a.air && a.model && a.radar);
   if (!whole) throw new HttpError("The automatic outlook can't be read", 502);
   return o;
 }

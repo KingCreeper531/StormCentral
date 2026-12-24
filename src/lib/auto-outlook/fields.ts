@@ -188,6 +188,8 @@ export interface Formula {
   weights: Record<Kind, number[]>;
   /** For an area's own chance: weights of the log of the sum and of the peak of its squares' chances, and the constant. */
   area: Record<Kind, number[]>;
+  /** For a single place's chance: a square's own is too sure when it's high (places.py). */
+  place: { a: number; b: number };
 }
 
 const chanceOf = (x: number) => 1 / (1 + Math.exp(-x));
@@ -203,6 +205,9 @@ export function chances(fields: ReadonlyMap<string, Layer>, formula: Formula, ki
   });
   return make((i) => chanceOf(sum[i]!));
 }
+
+/** What a square's chance is worth for a place in it. */
+export const placeChance = (chance: number, { place: { a, b } }: Formula) => chanceOf(a * Math.log(chance / (1 - chance)) + b);
 
 /** The chance of at least one report inside an area, from its squares'. */
 export function areaChance(squares: readonly number[], chance: Layer, formula: Formula, kind: Kind): number {
