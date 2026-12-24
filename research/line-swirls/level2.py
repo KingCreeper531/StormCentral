@@ -71,6 +71,15 @@ def volume(buf, az0, half, want=("REF", "VEL", "ZDR", "RHO", "PHI"), top=99):
     rec = records(buf)
     off = lambda a: abs((a - az0 + 180) % 360 - 180)
     out, i = {}, 0
+    if not rec:  # unpacked messages one after the other (inside the gzip shell of older files)
+        for b in radials(buf[24:]):
+            g = head(b)
+            if g["el"] <= top and off(g["az"]) <= half:
+                try:
+                    m, nyq = moments(b, want)
+                except (ValueError, struct.error):  # the last one of a part of a file
+                    continue
+                out.setdefault(g["cut"], []).append((g, m, nyq))
     # The first record holds no radials. After it a cut is 6 records of 120 radials (half a degree) or 3 (one degree).
     while i < len(rec):
         r = _unpack(buf, rec[i])
@@ -139,13 +148,19 @@ def _cut(rows, want):
                 v[raw <= 1] = np.nan
                 a[i, : len(v)] = v
         c[m] = a
+        if m == "VEL":  # 1: the echo is so far that the wind can't be told ("range folded")
+            f = np.zeros((len(rows), n), bool)
+            for i, h in enumerate(have):
+                if h:
+                    f[i, : len(h[0])] = h[0] == 1
+            c["FOLD"] = f
         c[m + "_r"] = first[1] + first[2] * np.arange(n)
     return c
 
 
 def fetch(key):
     r = radar.get(f"{radar.L2}/{key}")
-    return None if r is None else r.content
+    return None if r is None else plain(r.content)
 
 
 def noisy(v, nyq):
@@ -201,3 +216,15 @@ def dealias(v, nyq):
             k = np.round((out - np.nanmedian(a, 0)) / (2 * nyq))
         out = out - np.nan_to_num(k) * 2 * nyq
     return out.astype(np.float32)
+
+
+def plain(buf):
+    """The file without its gzip shell, if it has one (2016 and before); works on the beginning of a file too."""
+    if buf[:2] != b"\x1f\x8b":
+        return buf
+    import zlib
+
+    try:
+        return zlib.decompressobj(31).decompress(buf)
+    except zlib.error:
+        return b""

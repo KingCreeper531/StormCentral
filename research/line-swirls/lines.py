@@ -97,7 +97,7 @@ def volumes(site, t0, t1):
 
 def lowest(key, size=2_600_000):
     r = radar.get(f"{radar.L2}/{key}", {"Range": f"bytes=0-{size - 1}"})
-    cuts = [c for c in L.volume(r.content, 0, 180.1, want=("REF",), top=0.75) if "REF" in c] if r else []
+    cuts = [c for c in L.volume(L.plain(r.content), 0, 180.1, want=("REF",), top=0.75) if "REF" in c] if r else []
     return cuts[0] if cuts and len(cuts[0]["az"]) > 300 else None
 
 
