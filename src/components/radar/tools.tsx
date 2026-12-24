@@ -8,7 +8,7 @@ import { useDialogPart } from "@/hooks/use-dialog-part";
 import { useMapTilt, type MapTilt } from "@/hooks/use-map-tilt";
 import { usePanelFocus } from "@/hooks/use-panel-focus";
 import { useT } from "@/lib/i18n/use-t";
-import type { ArchiveEvent } from "@/lib/radar/archive";
+import type { ArchiveEvent } from "@/lib/radar/archive-events";
 import { cn } from "@/lib/utils";
 import { useDrawStore } from "@/store/draw-store";
 import { MAP_OVERLAY } from "../map/layers/mark-dom";

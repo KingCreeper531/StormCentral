@@ -3,7 +3,7 @@
 import { ChevronLeft } from "lucide-react";
 import { useEffect, useId, useRef } from "react";
 import type { WeatherAlert } from "@/lib/api/types";
-import type { ArchiveEvent } from "@/lib/radar/archive";
+import type { ArchiveEvent } from "@/lib/radar/archive-events";
 import { useT } from "@/lib/i18n/use-t";
 import { useDialogPart } from "@/hooks/use-dialog-part";
 import { usePanelFocus } from "@/hooks/use-panel-focus";
