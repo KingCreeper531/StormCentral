@@ -22,7 +22,7 @@ Each calculation writes one, **also when there is no storm, and also when a sour
 - when the calculation began and ended by the server's clock, and how far that clock is off
 - every source file used: name, size, checksum, the provider's upload time, and when we had it. For the radars' live pieces, which aren't kept, their SHA-256 as well
 - **every storm with a first chance of 0.004 or more:** id, place, motion, first chance, ProbTor, the network's values, second chance. So other levels can be counted later without calculating anything again
-- the marks that begin, for both levels
+- the marks aren't stored: they follow from these storms by the judge's rule and the level. The registration names the judge's version for that
 - what was missing, and errors in words
 
 ## 3. Where, and whose clock
@@ -61,11 +61,9 @@ Once a week the keeper takes three hours at random, calculates them again from t
 - It proves how good the marks are at the time they are stored. It says nothing about how people use them.
 
 ## 9. The loop that exists (`tools/tornado-live` on tornado-together, read 2026-12-24 22:09 UTC)
-It has the sealed book, the lock on closed days, a line for every file and nobody looking. What it still needs to count as this proof:
-1. **Every calculation is uploaded at once** as its own file (parts 2 and 3). A book on the server's own disk with an hourly seal leaves the times inside the hour to the server's word, and half an hour is all a mark lasts.
-2. `registration.json` with the first and the last day, public before the first day.
-3. The hourly seal also goes to a time-stamping service (part 4).
-4. In each line: the source files with their upload times, and storms from a first chance of 0.004 on.
+Since bfcd4b04 it writes one chained and numbered file for every calculation, with the version, the sources (size, SHA-256, upload time, when read) and every storm from a first chance of 0.004 on, and it runs only the version in `registration.json`, from its first day. What is still missing needs an account and the owner's yes:
+1. the upload into the locked bucket, at once after each calculation (part 3)
+2. the hourly time stamp (part 4)
 
 **When it may start.** The first counted day is the first 12 UTC that comes at least a day after the registration is public. The keeper gives that date once a version is frozen, and nothing starts without the owner's yes.
 
