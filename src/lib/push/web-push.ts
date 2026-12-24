@@ -10,7 +10,7 @@ import { announcePermission, webPermission } from "../alerting/notify-web";
 import { watchedPlaces } from "../alerting/watch";
 import { askServer, register, registrationOf, RENEW_MS } from "./registration";
 import { closeOld } from "./show";
-import { pushStore, type PushConfig, type PushState } from "./store";
+import { ON_KEY, pushStore, type PushConfig, type PushState } from "./store";
 import { zonesFor } from "./zones";
 
 /** What the page knows of it, for the settings. `state`: undefined until it has been read, null when it was never switched on. */
@@ -20,8 +20,8 @@ async function keep(state: PushState | undefined) {
   await pushStore.set("state", state);
   try {
     // For the next visit: what keeps this going is loaded at once then (components/alerts/push-keeper.tsx).
-    if (state) localStorage.setItem("stormcentral:push", "1");
-    else localStorage.removeItem("stormcentral:push");
+    if (state) localStorage.setItem(ON_KEY, "1");
+    else localStorage.removeItem(ON_KEY);
   } catch {
     /* No storage: it's loaded a little later. */
   }
