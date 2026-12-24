@@ -1,13 +1,16 @@
 "use client";
 
 import { useEffect, useMemo } from "react";
-import { UNDER_WARNING, useNextHour, type NextHourState } from "@/hooks/use-next-hour";
+import { UNDER_WARNING, useNextHour, type Keep, type NextHourState } from "@/hooks/use-next-hour";
 import type { WeatherAlert } from "@/lib/api/types";
+import { cellSeverity } from "@/lib/feeds/storm-parse";
 import type { LatLon } from "@/lib/geo";
 import { slabLevel } from "@/lib/warning-advice";
 import { NextHourLayer } from "../map/layers/next-hour-layer";
 import type { RadarData } from "./use-radar-data";
 
+/** Small marks would cover the edges of the chance for the next hour; the switch's text says which (radar-controls). Floods, rotation, tornadoes, hail, wind and every warning stay. */
+const KEEP: Keep = { cell: (c) => cellSeverity(c) > 1 || !!c.tvs, report: (r) => r.kind !== "rain" && r.kind !== "snow" };
 const OFF: NextHourState = { status: "off", map: null };
 
 /**
@@ -19,7 +22,7 @@ export function NextHourMap({ data: { nextHour, setNextHour, radar, bbox, now, l
   // It goes with the national picture it was made from.
   const found = useNextHour(radar.source === "mosaic", now);
   const warned = useMemo(() => !!alerts?.some((a) => slabLevel(a)), [alerts]);
-  const state = useMemo<NextHourState>(() => (warned && found.status !== "off" ? UNDER_WARNING : found.status === "ready" ? { ...found, past: !shown } : found), [warned, found, shown]);
+  const state = useMemo<NextHourState>(() => (warned && found.status !== "off" ? UNDER_WARNING : found.status === "ready" ? { ...found, past: !shown, keep: KEEP } : found), [warned, found, shown]);
   useEffect(() => setNextHour(state), [setNextHour, state]);
   useEffect(() => () => setNextHour(OFF), [setNextHour]);
   const marks = useMemo(() => [loc, ...avoid], [loc, avoid]);

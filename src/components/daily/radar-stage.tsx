@@ -194,7 +194,7 @@ export default function RadarStage({
           <WarningsLayer alerts={alerts} selectedId={null} onSelect={open} />
           {posts.length > 0 && <ReportsLayer posts={posts} now={now} storms={m.marks} rotations={rotations} onSelect={() => router.push("/community")} />}
           <StormMarksLayer marks={m.marks} place={place} now={m.marksAt} area={m.lead?.geometry} avoid={posts} detections={rotations} />
-          {rotations.length > 0 && <TvsLayer detections={rotations} marks={m.marks} place={place} onSelect={showRotation} />}
+          {rotations.length > 0 && <TvsLayer detections={rotations} marks={m.marks} place={place} onSelect={(id) => showRotation(id)} />}
           <UserMarker lat={loc.lat} lon={loc.lon} storms={m.marks} />
         </MapView>
         {newest && <SpotterNote post={newest} now={now} />}

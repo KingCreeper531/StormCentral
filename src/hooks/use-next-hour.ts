@@ -3,13 +3,19 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { isFresh, type NextHourMap } from "@/lib/next-hour/fresh";
+import type { StormCell } from "@/lib/feeds/storm-cells";
+import type { StormReport } from "@/lib/feeds/storm-reports";
 import { useAppStore } from "@/store/app-store";
 
 /** What it loads with comes with the switch, not with Radar. */
 const loader = () => import("@/lib/next-hour/load");
 
 /** `missing`: this server doesn't make one. `old`: the newest is too old to show. Neither says anything about the weather. */
-export type NextHourState = { status: "off" | "loading" | "missing" | "old" | "failed" | "warned"; map: null } | { status: "ready"; map: NextHourMap; /** The map is at an older scan, where its lines don't show. */ past?: boolean };
+export type NextHourState = { status: "off" | "loading" | "missing" | "old" | "failed" | "warned"; map: null; keep?: undefined } | { status: "ready"; map: NextHourMap; /** The map is at an older scan, where its lines don't show. */ past?: boolean; /** Which small marks stay on the map beside it. */ keep?: Keep };
+export interface Keep {
+  cell: (c: StormCell) => boolean;
+  report: (r: StormReport) => boolean;
+}
 const NOTHING = { off: { status: "off", map: null }, loading: { status: "loading", map: null }, missing: { status: "missing", map: null }, old: { status: "old", map: null }, failed: { status: "failed", map: null } } as const satisfies Record<string, NextHourState>;
 
 /** Beside a warning for the place, red or orange, a chance would only compete with it. */
