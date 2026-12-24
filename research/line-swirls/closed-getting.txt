@@ -1,0 +1,33 @@
+middle strength of tornado swirls at the start 16.8 m/s; swirls without a tornado 1189, reaching it 8-13 min after zero 23, at any time up to 13 min 88
+
+8 to 13 min after zero (the fake)
+  narrow                                         0.43 (0.18 to 1.02)  sets 15  p 0.0559  p against 1.15 1
+  deep                                           1.77 (0.91 to 3.46)  sets 13  p 0.0924  p against 1.15 0.203
+  shear across the front                         1.00 (0.29 to 3.40)  sets 9  p 0.994  p against 1.15 1
+  heavy rain core                                2.37 (0.62 to 9.10)  sets 14  p 0.209  p against 1.15 0.293
+
+at any time in the 13 min after zero
+  narrow                                         0.72 (0.48 to 1.08)  sets 48  p 0.113  p against 1.15 1
+  deep                                           1.23 (0.80 to 1.88)  sets 44  p 0.34  p against 1.15 0.758
+  shear across the front                         0.80 (0.43 to 1.49)  sets 37  p 0.482  p against 1.15 1
+  heavy rain core                                1.25 (0.81 to 1.93)  sets 45  p 0.32  p against 1.15 0.713
+
+vrot: tornado's swirl 14.6, others 12.2 m/s; missing 0.00 and 0.00
+
+later: tornado's swirl 16.8, others 11.4 m/s; missing 0.00 and 0.00
+
+most: tornado's swirl 17.8, others 13.0 m/s; missing 0.00 and 0.00
+
+all sets, strength at zero, strength just before the start and distance accounted for
+  narrow                                         1.40 (1.18 to 1.67)  sets 470  p 4.95e-05  p against 1.15 0.0171
+  narrow, and the largest too                    1.42 (1.20 to 1.68)  sets 470  p 3.4e-05  p against 1.15 0.0125
+  narrow, others just as strong then (3 m/s)     1.31 (1.04 to 1.66)  sets 206  p 0.0215  p against 1.15 0.262
+  deep                                           1.99 (1.65 to 2.42)  sets 441  p 3.36e-13  p against 1.15 6.6e-09
+  deep, and the largest too                      1.92 (1.58 to 2.33)  sets 441  p 6.93e-11  p against 1.15 3.07e-07
+  deep, others just as strong then (3 m/s)       1.93 (1.51 to 2.46)  sets 193  p 1.3e-07  p against 1.15 3.22e-05
+  shear across the front                         1.46 (1.13 to 2.09)  sets 363  p 0.0128  p against 1.15 0.118
+  shear across the front, and the largest too    1.48 (1.09 to 2.00)  sets 363  p 0.0108  p against 1.15 0.101
+  shear across the front, others just as strong then (3 m/s) 1.42 (1.04 to 1.95)  sets 158  p 0.029  p against 1.15 0.188
+  heavy rain core                                1.74 (1.47 to 2.21)  sets 453  p 1.88e-07  p against 1.15 9.81e-05
+  heavy rain core, and the largest too           1.65 (1.34 to 2.03)  sets 453  p 2.13e-06  p against 1.15 0.00062
+  heavy rain core, others just as strong then (3 m/s) 1.76 (1.34 to 2.33)  sets 192  p 6.24e-05  p against 1.15 0.00256

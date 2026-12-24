@@ -1,0 +1,34 @@
+sets 339 days 192 spells 141
+no height or no rain value: 16 of 339 tornado swirls, 53 of 719 others
+of them 2013 to 2015, no rain value: 7 of 87 tornado swirls, 16 of 166 others
+
+HEIGHT AND RAIN CORE TAKEN TOGETHER: YES
+  main 2.02 (1.62 to 2.64), 314 sets
+  holds  1. the range above 1.15, at least 90 sets: 2.02 (1.62 to 2.64), 314 sets
+  holds  2. nothing accounted for, above 1: 2.43 (1.98 to 3.05), 314 sets
+  holds  2. strength measured as shear, above 1: 2.21 (1.78 to 2.83), 314 sets
+  holds  2. without the biggest spell, above 1: 1.94 (1.58 to 2.49), 303 sets
+  holds  2. no warning out, above 1: 1.99 (1.58 to 2.62), 242 sets
+  holds  3. others within 3 m/s of its strength, at least 1.15: 2.10 (1.63 to 2.85), 202 sets
+  holds  4. among many people, two thirds of the log odds: 2.24 (1.53 to 3.93), 109 sets
+  holds  5. the warning accounted for, range above 1.15: 1.96 (1.59 to 2.59), 314 sets
+  holds  6. strength just before the tornado accounted for, at least 1.15, range above 1: 1.96 (1.44 to 2.79), 314 sets
+  holds  7. more than the wrong swirl, range of the difference above zero: fake 1.01, difference in log odds +0.69, from +0.35
+  holds  8. at most 1 in 5 false swirls, both groups, both readers: reader 1 tornado swirls 3%, reader 1 others 7%, reader 2 tornado swirls 2%, reader 2 others 5%
+  holds  9. a swirl of its own accounted for, at least 1.15, range above 1: 1.84 (1.49 to 2.44), 314 sets
+
+SHOWN, decides nothing
+  readings alike: 87% | swirl of its own, mean of the readers: tornado swirls 36%, others 13%
+  both swirls of their own (one reader is enough): 2.13 (1.14 to 6.78), 52 sets
+  tornado EF1 and more: 2.39 (1.80 to 3.42), 192 sets
+  only days no other test here has used: 1.50 (0.76 to 3.41), 50 sets
+  2013 to 2015: 1.83 (1.22 to 3.51), 78 sets
+  2016 to 2020: 1.94 (1.40 to 2.78), 135 sets
+  2021 to 2025: 2.37 (1.64 to 4.11), 101 sets
+  10% of the others taken for unfound tornadoes: 2.14
+  20% of the others taken for unfound tornadoes: 2.37
+  30% of the others taken for unfound tornadoes: 2.57
+  own by itself, strength and distance accounted for: 1.50 (1.29 to 1.78), 339 sets
+  the tornado's swirl comes first in 100 sets: strength 68, with the sign 72, by chance 38 | in the other 32 the strongest swirl was NOT the one
+  deep by itself: 1.91 (1.55 to 2.44), 321 sets; with own accounted for 1.73 (1.40 to 2.23), 321 sets; with the other sign too 1.72 (1.38 to 2.26), 314 sets
+  heavy rain core by itself: 1.62 (1.33 to 2.09), 332 sets; with own accounted for 1.54 (1.26 to 2.00), 332 sets; with the other sign too 1.37 (1.10 to 1.82), 314 sets

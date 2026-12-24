@@ -1,0 +1,10 @@
+funnel {'no other swirl': 474, 'no swirl at zero': 975, 'a set': 567, 'swirl had a tornado before': 831, 'too few scans': 13, 'no line there yet': 5} 2865
+exact same names in >1 set: 8
+pairs perhaps the same swirl: 47 {0: 33, 2: 7, 1: 7} (tornado swirls in the pair)
+each swirl once: 2.01 (1.59 to 2.69), 303 sets with own 1.84 (1.47 to 2.48), 303 sets
+one line per spell: 1.85 (1.36 to 2.80), 128 sets
+sets 314 tornado swirl above the mean of the others in 71 of 100
+deep medians tornado / others 5.3 3.09
+kdp medians tornado / others 2.91 2.48
+tornado swirls below the others' middle on both signs: 37 of 339
+shearline share 0.5471976401179941 0.7190542420027817
