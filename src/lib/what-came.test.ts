@@ -159,7 +159,12 @@ describe("the sentences", () => {
       // Rolling Fork, March 24, 2023: 16 by the report outside, 1 by one inside.
       const rollingFork = came([outside(5, 4, "*** 16 FATAL *** EF4"), report(12, "TORNADO", { remark: "*** 1 FATAL ***" })]);
       expect(say(rollingFork)).toContain("killed at least 16 people by its report.");
-      expect(say(rollingFork)).not.toContain("1 person");
+      expect(say(rollingFork)).toContain(`by its report. ${HERE} Reports from inside this area name at least 1 person who died. By the reports,`);
+      // Memphis 124 of April 27, 2011: 18 near by, and 14 who died inside for certain. They may be two tornadoes.
+      const memphis = came([outside(5, 4, "*** 18 FATAL *** EF5"), report(12, "TORNADO", { remark: "*** 14 FATAL ***" })]);
+      expect(say(memphis)).toMatch(/killed at least 18 people by its report\. .* here too\. Reports from inside this area name at least 14 people who died\./);
+      expect(say(memphis, es)).toContain("nombran al menos a 14 personas que murieron.");
+      expect(say(came([outside(5, 4, "*** 18 FATAL ***"), report(12, "TSTM WND DMG", { remark: "TWO FATALITIES REPORTED." })]))).toContain("here too. Reports from inside it speak of people who died.");
       expect(say(rollingFork, es)).toContain("mató al menos a 16 personas según su reporte.");
       // The other way round both are said, the larger first.
       expect(say(came([outside(5, 4, "*** 1 FATAL ***"), report(12, "TORNADO", { remark: "*** 3 FATAL ***" })]))).toMatch(/at least 3 people died\. A tornado reported near this area.* killed at least 1 person by its report/);
@@ -170,6 +175,12 @@ describe("the sentences", () => {
       const joplin = say(came([report(-7, "TORNADO", { remark: "*** 122 FATAL *** EF5" }), report(-2, "TORNADO"), report(14, "TORNADO", { remark: "EF2" })], "TO", (r) => r.time < ISSUED));
       expect(joplin).toBe(`Inside it: a tornado. By the reports, the first tornado inside it came 14 minutes after the warning. A tornado was reported 7 minutes before it, when another tornado warning was in effect there. By its report, that one killed at least 122 people. ${HERE}`);
       expect(say(came([report(-5, "TORNADO", { remark: "AT LEAST EF4" })]))).toContain(`A tornado was reported 5 minutes before it. That one was strong. ${HERE}`);
+    });
+
+    it("tells the dead inside after one at the edge that killed more", () => {
+      const edge = say(came([report(-7, "TORNADO", { remark: "*** 65 FATAL *** EF4" }), report(14, "TORNADO", { remark: "*** 7 FATAL ***" })], "TO", (r) => r.time < ISSUED));
+      expect(edge).toContain(`By its report, that one killed at least 65 people. ${HERE} Reports from inside this area name at least 7 people who died.`);
+      expect(edge.match(/7 people/g)).toHaveLength(1);
     });
 
     it("says it without a number when there's none, and only of strong ones close by", () => {
