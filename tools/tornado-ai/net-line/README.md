@@ -4,7 +4,7 @@ Marks at storms with strong rotation that may bring a tornado within half an hou
 
 **How it decides**
 1. Storms of the radars' storm lists with rotation rank 3 or more, or a TVS, followed by their motion.
-2. `first.txt`: trees on what the list and NOAA's ProbSevere say about the storm and its last half hour. Learned on 733 days of 2020 to 2022.
+2. `first-….txt`: trees on what the list and NOAA's ProbSevere say about the storm and its last half hour. Learned on 2020 to 2022.
 3. Where that chance is 0.01 or more, the TorNet network (MIT license, finished, not learned further here) looks at the two lowest tilts of the nearest radar within 150 km.
 4. `second-….json`: seven numbers put together by a logistic regression: the first chance, ProbTor within 10 km, and five values of the network. No warning, report or outcome is read.
 5. The mark stands where a listed storm's tornado usually is (the common judge's `at_tornado`).
@@ -14,13 +14,14 @@ Marks at storms with strong rotation that may bring a tornado within half an hou
 | file | what it is |
 |---|---|
 | `marks.py` | days in, rows out; see its head |
-| `first.txt` | first step (LightGBM), the same in both models: none of its days is within 3 days of an exam day of 2023 to 2025 |
-| `second-exam.json` | second step for the exam: 366 of the 420 newer days, none within 3 days of an exam day |
+| `first-exam.txt` | first step (LightGBM) for the exam: 731 days of 2020 to 2022; December 30 and 31, 2022, are left out because an exam day is within 3 days |
+| `first-final.txt` | first step for a proof block: all 733 days; the counted one |
+| `second-exam.json` | second step for the exam, on the scores of `first-exam.txt`: 366 of the 420 newer days, none within 3 days of an exam day |
 | `second-final.json` | second step for a proof block: all 420 |
 | `levels.json` | the strong level: 2.7 marks a day on the 420 days, each scored by a fold that hasn't learned from it |
 | `files.json` | SHA-256 of the two files that aren't in the repository: `decode.cjs` and `more.onnx` |
 | `learn.py` | makes the models and the level |
-| `three-days/` | output of the exam model for three free days (a quiet one without a row, a middle one, the biggest) |
+| `three-days/` | three free days (a quiet one without a row, a middle one, the biggest) for the output of the exam model; being made again since its first step changed |
 | `packages.txt` | Python packages; besides them Node 20 or newer |
 
 `more.onnx`: `network.py weights.h5 tornet.onnx`, then `v2/scan.py build tornet.onnx more.onnx`. `decode.cjs` is `../../tornado-look/decode.ts` bundled with the app's decoder, as version 1 did it.

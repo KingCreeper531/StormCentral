@@ -97,7 +97,7 @@ def main():
     here = T.days(w("tables"), ds)  # days without a single rotating storm have no table
     import lightgbm as lgb
 
-    model, t = lgb.Booster(model_file=os.path.join(HERE, "first.txt")), time.time()
+    model, t = lgb.Booster(model_file=os.path.join(HERE, f"first-{a.model}.txt")), time.time()
     names = model.feature_name()
     for d in here:
         np.save(w("first", f"all-{d}.npy"), model.predict(T.Table(w("tables"), d, names).x(names), num_threads=a.processes).astype(np.float32))

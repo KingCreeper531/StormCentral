@@ -1,11 +1,11 @@
 """
 Writes the candidate's models from the tables that tools/tornado-look/v2 makes; no days are chosen here.
 
-  python learn.py first  <r4.pkl>                                                     → first.txt
+  python learn.py first  <exam|final> <pickled first step>                             → first-<…>.txt
   python learn.py second <exam|final> <tables> <first scores> <network's tables> <list of days>   → second-<…>.json
   python learn.py level  <tables> <second step's scores in folds> <way> <list of days> <marks a day>     → levels.json
 
-The exam model leaves out every day within three days of an exam day (train.beside_exam); the final one only the exam days themselves.
+The exam model leaves out every day within three days of an exam day (train.beside_exam), in both steps; the final one only the exam days themselves.
 """
 import json
 import os
@@ -30,10 +30,10 @@ def write(name, what):
 
 what, *a = sys.argv[1:]
 if what == "first":
-    with open(a[0], "rb") as f:
+    with open(a[1], "rb") as f:
         names, model = pickle.load(f)
     assert model.feature_name() == names
-    model.save_model(os.path.join(HERE, "first.txt"))
+    model.save_model(os.path.join(HERE, f"first-{a[0]}.txt"))
 elif what == "second":
     which, folder, first, nets, listed = a
     ds = [d for d in T.days(folder, listed) if which == "final" or not T.beside_exam(d)]
