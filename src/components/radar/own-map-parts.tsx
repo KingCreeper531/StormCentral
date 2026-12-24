@@ -2,7 +2,7 @@
 
 import { usePart } from "@/hooks/use-part";
 
-/** What the page shows of our own radar map. None of its code is in the page's first load: it comes when a part is first on screen. */
+/** What the page shows of our own radar map. Its drawing and loading aren't in the page's first load, only its few words are: the rest comes when a part is first on screen. */
 function later<P extends object>(load: () => Promise<React.ComponentType<P>>) {
   return function Later(props: P) {
     const { Part } = usePart(load);

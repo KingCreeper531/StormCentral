@@ -2,8 +2,8 @@
  * The hazard map in packs: how it travels from the server to a browser.
  *
  * As one JSON answer the map weighed 400 to 500 kB, nearly all of it outlines written out in digits, and a page that
- * stayed open got all of it again each time one alert in the country changed. An alert never changes, though: a new one
- * comes in its place. So the server lays alerts in packs that never change either, and the answer only says which packs
+ * stayed open got all of it again each time one alert in the country changed. An alert hardly ever changes, though: a new one
+ * comes in its place, and one whose end changes goes into a new pack. So the server lays alerts in packs that never change either, and the answer only says which packs
  * there are and which alerts in them are over. A browser gets each pack once (server/hazard-packs.ts makes them,
  * feeds/hazard-packs-client.ts puts them together).
  *
