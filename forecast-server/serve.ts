@@ -11,7 +11,7 @@
  */
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
-import { mkdir, readdir, rm } from "node:fs/promises";
+import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { createServer, type ServerResponse } from "node:http";
 import { constants, setPriority } from "node:os";
 import path from "node:path";
@@ -45,6 +45,8 @@ const UPDATE_NOT_LATER = 120 * 60_000;
 const OLDEST = 14 * HOUR;
 /** Whole runs that are kept: the one in use and the one before it. */
 const WHOLE = 2;
+/** How the files are laid out. Others are thrown away and loaded again. */
+const FORMAT = "2";
 /** The first hours of older ones, for yesterday. */
 const PAST = 54 * HOUR;
 const CHECK_EVERY = 5 * 60_000;
@@ -226,6 +228,11 @@ function send(res: ServerResponse, status: number, body: unknown, headers: Recor
 
 async function start() {
   await mkdir(DIR, { recursive: true });
+  const format = path.join(DIR, "format");
+  if ((await readFile(format, "utf8").catch(() => null)) !== FORMAT) {
+    for (const f of await readdir(DIR)) if (/^\d{10}|^(terrain|sky)$/.test(f)) await rm(path.join(DIR, f), { recursive: true, force: true });
+    await writeFile(format, FORMAT);
+  }
   // Left over from a load that was stopped.
   for (const f of await readdir(DIR)) if (f.endsWith(".part")) await rm(path.join(DIR, f), { recursive: true, force: true });
   await openAll();

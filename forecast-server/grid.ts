@@ -3,8 +3,8 @@ import { in48States } from "../src/lib/us-outline";
 
 export const NX = 2345;
 export const NY = 1597;
-/** Points along one side of a square: what one place needs is read and unpacked together. */
-export const SIDE = 16;
+/** Points along one side of a square: what one place needs is read and unpacked together. Change `FORMAT` (serve.ts) with it. */
+export const SIDE = 8;
 export const COLS = Math.ceil(NX / SIDE);
 export const ROWS = Math.ceil(NY / SIDE);
 /** Points of one square. */
@@ -67,7 +67,7 @@ let kept: Int32Array | null = null;
 
 /**
  * The squares with land of the 48 states in them or within three points of it, so every place there has all four of its
- * neighbours: about 5,900 of 14,700.
+ * neighbours: about 21,400 of 58,800.
  */
 export function keptSquares(): Int32Array {
   if (kept) return kept;

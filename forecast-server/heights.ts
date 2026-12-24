@@ -56,7 +56,7 @@ export async function loadHeights(dir: string): Promise<void> {
   const have = new Set(await readdir(dir));
   const need = new Set<string>();
   for (const id of keptSquares()) {
-    // A square is 40 km wide and a tile about 60: its corners touch every tile it's on.
+    // A square is 20 km wide and a tile about 60: its corners touch every tile it's on.
     for (const [i, j] of [[0, 0], [SQUARE, 0], [0, SQUARE], [SQUARE, SQUARE]] as const) need.add(tileOf(...pixel(...fromPoint((id % COLS) * SQUARE + i, Math.floor(id / COLS) * SQUARE + j))));
   }
   await inTurns([...need].filter((n) => !have.has(n)), 4, async (name) => {

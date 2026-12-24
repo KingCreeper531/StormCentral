@@ -26,7 +26,7 @@ const WORKERS = Math.max(1, Number(process.env.FORECAST_WORKERS) || 1);
 /** Requests at a time for each worker: enough to keep it busy while others are on their way. */
 const AHEAD = 3;
 /** Squares packed at a time by each worker. */
-const SLICE = 100;
+const SLICE = 400;
 
 export interface FieldInfo {
   id: string;
