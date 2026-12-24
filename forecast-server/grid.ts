@@ -3,7 +3,7 @@ import { in48States } from "../src/lib/us-outline";
 
 export const NX = 2345;
 export const NY = 1597;
-/** Points along one side of a square: what one place needs is read and unpacked together. Change `FORMAT` (loader.ts) with it. */
+/** Points along one side of a square: what one place needs is read and unpacked together. */
 export const SIDE = 8;
 export const COLS = Math.ceil(NX / SIDE);
 export const ROWS = Math.ceil(NY / SIDE);

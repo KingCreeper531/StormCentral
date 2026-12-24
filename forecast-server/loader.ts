@@ -4,6 +4,7 @@
  * cut off starts again later, and the last good run stays.
  */
 import { spawn } from "node:child_process";
+import { createHash } from "node:crypto";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { mkdir, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -34,7 +35,7 @@ const UPDATE_NOT_LATER = 120 * 60_000;
 const WHOLE = 2;
 /** The first hours of older ones, for yesterday. */
 const PAST = 54 * HOUR;
-/** How the files are laid out, and for which squares (grid.ts). Others are thrown away and loaded again. */
+/** How the files are laid out. Others are thrown away and loaded again. */
 const FORMAT = "2";
 const CHECK_EVERY = 5 * 60_000;
 /** After a failed load, how long until the next try. */
@@ -54,10 +55,30 @@ export async function knowSquares(dir: string): Promise<boolean> {
   setSquares(new Int32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)));
   return true;
 }
-export async function writeSquares(dir: string): Promise<void> {
+async function writeSquares(dir: string): Promise<void> {
   if (await knowSquares(dir)) return;
   await writeFile(`${squaresIn(dir)}.part`, new Uint8Array(keptSquares().buffer));
   await rename(`${squaresIn(dir)}.part`, squaresIn(dir));
+}
+
+/**
+ * Throws away what this version of the program can't use: files laid out another way, or for other squares, as after a
+ * correction of the outline of the US (src/lib/us-outline.ts). Which squares are kept is worked out again for each new
+ * version.
+ */
+export async function makeReady(dir: string, script: string): Promise<void> {
+  await mkdir(dir, { recursive: true });
+  const file = path.join(dir, "format");
+  const mine = `${FORMAT} ${createHash("sha256").update(await readFile(script)).digest("hex").slice(0, 16)}`;
+  const had = await readFile(file, "utf8").catch(() => "");
+  if (had !== mine) {
+    const before = await readFile(squaresIn(dir)).catch(() => null);
+    const same = had.split(" ")[0] === FORMAT && before?.equals(new Uint8Array(keptSquares().buffer));
+    if (!same) for (const f of await readdir(dir)) if (/^\d{10}|^(terrain|sky|squares)$/.test(f)) await rm(path.join(dir, f), { recursive: true, force: true });
+    await writeSquares(dir);
+    await writeFile(file, mine);
+  }
+  await writeSquares(dir);
 }
 
 /** What the loader is doing, for /status. */
@@ -115,12 +136,7 @@ export function isLocked(file: string, locks = "/proc/locks"): boolean {
 
 /** Runs until it's stopped. `yieldTo`: the lock of the app's builds. */
 export async function keepLoaded(dir: string, script: string, yieldTo: string | null): Promise<never> {
-  await mkdir(dir, { recursive: true });
-  const format = path.join(dir, "format");
-  if ((await readFile(format, "utf8").catch(() => null)) !== FORMAT) {
-    for (const f of await readdir(dir)) if (/^\d{10}|^(terrain|sky|squares)$/.test(f)) await rm(path.join(dir, f), { recursive: true, force: true });
-    await writeFile(format, FORMAT);
-  }
+  await makeReady(dir, script);
   const state: State = { loading: null, trouble: null };
   const tell = async (change: Partial<State>) => {
     Object.assign(state, change);
@@ -218,7 +234,6 @@ export async function keepLoaded(dir: string, script: string, yieldTo: string | 
 
   await tell({});
   await clear();
-  await writeSquares(dir);
   for (;;) {
     let wait = CHECK_EVERY;
     try {
