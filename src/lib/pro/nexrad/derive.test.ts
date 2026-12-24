@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { destination, haversineKm } from "../../geo";
 import { unfoldSweep } from "./dealias";
-import { bringGuide, cutParts, debris, deriveLevel2, guideComes, markTilts, unfoldedVelocity } from "./derive";
+import { bringGuide, cutParts, debris, deriveLevel2, guideComes, guideDecides, markTilts, unfoldedVelocity } from "./derive";
 import { gunzipIfNeeded } from "./gzip";
 import { parseLevel2, recordSize, unpackRecord, VOLUME_HEADER } from "./level2";
 import { NROT_MIN_KM, nrotField } from "./nrot";
@@ -287,6 +287,23 @@ describe("the weather service's folds, once they're there", () => {
     expect(guideComes(volume, url, 0.5, null)).toBe(false);
     expect(guideComes(volume, url, 6.4, { time, elevation: 6.4 })).toBe(false);
     expect(guideComes(volume, url, 0.5, { time: Date.UTC(2013, 4, 20), elevation: 0.5 })).toBe(false);
+  });
+});
+
+describe("which first picture waits for the weather service's folds", () => {
+  const scan = (nyquist: number, time: number) => {
+    const sweep = { ...polarSweep(() => 10, -63.5, 63, 0.5), nyquist: new Float32Array(720).fill(nyquist), time };
+    return { use: (f: () => unknown) => f(), tilt: async () => ({ sweep, cuts: [], complete: true }) } as unknown as RadarVolume;
+  };
+  const url = "https://unidata-nexrad-level2.s3.amazonaws.com/2026/01/24/KARX/KARX20260124_003954_V06";
+  const then = Date.UTC(2026, 0, 24, 0, 39, 54);
+
+  it("is a slow scan's, when they're up already", async () => {
+    expect(await guideDecides(scan(23.3, then), url, 0.5)).toBe(true);
+    expect(await guideDecides(scan(50, then), url, 0.5)).toBe(false);
+    // Only just made: they'd take too long. And from before there were any.
+    expect(await guideDecides(scan(23.3, Date.now()), url, 0.5)).toBe(false);
+    expect(await guideDecides(scan(23.3, Date.UTC(2019, 1, 27)), url, 0.5)).toBe(false);
   });
 });
 

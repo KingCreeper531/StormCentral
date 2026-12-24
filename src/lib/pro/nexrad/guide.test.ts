@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { guideUrls, loadGuide, type Web } from "./guide";
+import { guideIsUp, guideUrls, loadGuide, type Web } from "./guide";
 
 const archive = "https://unidata-nexrad-level2.s3.amazonaws.com/2026/12/23/KVAX/KVAX20261223_220547_V06";
 const time = Date.UTC(2026, 11, 23, 22, 5, 47);
@@ -26,6 +26,15 @@ describe("where the weather service's velocity of a scan is", () => {
     expect(names(archive, 4)).toEqual([]);
     expect(names("volume.ar2v", 0.5)).toEqual([]);
     expect(names(archive, 0.5, NaN)).toEqual([]);
+  });
+});
+
+describe("whether it should be up", () => {
+  it("knows how long each tilt takes", () => {
+    const up = (elevation: number, seconds: number, at = time) => guideIsUp(archive, { time: at, elevation }, at + seconds * 1000);
+    expect([up(0.5, 30), up(0.5, 60), up(1.3, 60), up(1.3, 130)]).toEqual([false, true, false, true]);
+    expect(up(0.5, 9e6, Date.UTC(2019, 1, 27))).toBe(false);
+    expect(up(6.4, 9e6)).toBe(false);
   });
 });
 

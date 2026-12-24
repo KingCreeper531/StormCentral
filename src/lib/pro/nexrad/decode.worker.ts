@@ -8,7 +8,7 @@
  * weather service's folds (guide.ts) then change it, it's sent once more.
  */
 import { DECODED_SCALES } from "../scales";
-import { bringGuide, cutParts, deriveLevel2, guideComes, unfoldedVelocity, type TdsMark } from "./derive";
+import { bringGuide, cutParts, deriveLevel2, guideComes, guideDecides, unfoldedVelocity, type TdsMark } from "./derive";
 import { parseLevel3 } from "./level3";
 import type { DecodeRequest, DecodeResponse, PartsResponse, TrailResponse, VolumeResponse } from "./protocol";
 import { sweepColors, type Sweep } from "./sweep";
@@ -77,7 +77,7 @@ async function work(req: DecodeRequest): Promise<boolean> {
   }
   // Whose folds the weather service may know better, once its file is there.
   const wind = req.kind !== "l3" && (req.moment === "VEL" || req.derive) && (req.dealias || (req.derive && req.derive.kind !== "srv")) ? { volume: volumeOf(req), url: req.kind === "l2" ? req.url : req.urls[0]!, at: { site: siteOf(req), live: req.kind === "l2chunks" } } : null;
-  if (wind && req.kind !== "l3" && req.patient) await patience(bringGuide(wind.volume, wind.url, req.angle, wind.at), unfoldedVelocity(wind.volume, req.angle, wind.at.site));
+  if (wind && req.kind !== "l3" && (req.patient || (await guideDecides(wind.volume, wind.url, req.angle, wind.at.site).catch(() => false)))) await patience(bringGuide(wind.volume, wind.url, req.angle, wind.at), unfoldedVelocity(wind.volume, req.angle, wind.at.site));
   if (wind) idle.drop();
   const first = await answer(req);
   const more = !!wind && req.kind !== "l3" && first.ok && guideComes(wind.volume, wind.url, req.angle, first.complete || !wind.at.live ? first.sweep : null);
@@ -95,7 +95,7 @@ type VolumeRequest = Exclude<PictureRequest, { kind: "l3" }>;
 const volumeOf = (req: VolumeRequest) => (req.kind === "l2chunks" ? shelf.live(req.urls) : shelf.file(req.url));
 const siteOf = (req: VolumeRequest) => (req.kind === "l2" ? req.site : undefined);
 
-/** A picture that nobody looks at yet waits this long (ms) for its guide once the scan is there, so that it doesn't change later. */
+/** A picture that nobody looks at yet, or one that needs its guide, waits this long (ms) for it once the scan is there, so that it doesn't change later. */
 const PATIENCE = 1500;
 const patience = (guide: Promise<unknown>, scan: Promise<unknown>) =>
   Promise.race([guide.catch(() => null), scan.catch(() => null).then(() => new Promise((done) => setTimeout(done, PATIENCE)))]);

@@ -39,6 +39,10 @@ const AGAIN = [10, 15, 25, 40, 60];
 /** Older than this (ms), it's there or it never will be. */
 const RECENT = 10 * 60_000;
 
+/** Whether a tilt's guide should be up by now. */
+export const guideIsUp = (volume: string, tilt: Pick<Sweep, "time" | "elevation">, now = Date.now()) =>
+  guideUrls(volume, tilt).length > 0 && now >= tilt.time + TILTS.find((t) => tilt.elevation <= t.upTo)!.there * 1000;
+
 export interface Web {
   get: (url: string) => Promise<Response>;
   now: () => number;

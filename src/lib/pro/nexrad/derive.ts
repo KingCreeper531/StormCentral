@@ -15,7 +15,7 @@
  * field's grid (the dual-pol scan) by azimuth and range.
  */
 import { guidedSweep, unfoldSweep } from "./dealias";
-import { guideUrls, loadGuide } from "./guide";
+import { guideIsUp, guideUrls, loadGuide } from "./guide";
 import type { Moment } from "./level2";
 import { nrotField, nrotSweep } from "./nrot";
 import { cloneSweep, encodeSweep, gateValues, resample, valuesOn } from "./polar";
@@ -128,6 +128,16 @@ const guided = (volume: RadarVolume, angle: number) => (guides.get(volume)?.get(
 /** Whether a picture of this tilt may still change when its guide comes. `sweep`: the picture, or null when its scan isn't over. */
 export const guideComes = (volume: RadarVolume, url: string, angle: number, sweep: Pick<Sweep, "time" | "elevation"> | null) =>
   !!sweep && !guides.get(volume)?.has(angle) && guideUrls(url, sweep).length > 0;
+
+/** Below this (kt), a fold is so small that one tilt alone often can't tell: the slow scans of quiet weather, 23 kt mostly. */
+const SLOW_SCAN = 31;
+
+/** Whether a tilt's folds are better waited for: a slow scan whose guide should be up already. */
+export async function guideDecides(volume: RadarVolume, url: string, angle: number, site?: Site): Promise<boolean> {
+  const { sweep, complete } = await volume.use(() => moment(volume, cacheOf(volume), "VEL", angle, site));
+  const nyquist = sweep?.nyquist?.find((vn) => vn > 0);
+  return !!sweep && complete && !!nyquist && nyquist < SLOW_SCAN && guideIsUp(url, sweep);
+}
 
 /**
  * Gets the guide for a tilt, once. True when that changes its velocity. `url`: the volume's address, or its first
