@@ -4,6 +4,7 @@ import { Flame } from "lucide-react";
 import { useMemo } from "react";
 import { useAlertsHere, useLocalAlerts, useRecentPrecip, useWildfires } from "@/hooks/queries";
 import { useFormat } from "@/hooks/use-format";
+import { useAirNow } from "@/hooks/use-measured-air";
 import { FEATURED_PLUGINS } from "@/lib/addons/featured-plugins";
 import { begunFirst, whenLine, whenText } from "@/lib/alert-when";
 import type { AirQuality, Forecast } from "@/lib/api/open-meteo";
@@ -51,11 +52,12 @@ export function FireSmokePanel({ f, air, now, className, fold }: PanelProps & { 
   // An official warning is the heading: "Fire danger is low" would contradict one that starts tomorrow.
   const redFlag = inEffect(official, now).filter(isRedFlag).sort(begunFirst(now))[0];
   const fireAlerts = inEffect(official, now).filter((a) => a !== redFlag);
-  const smoke = air ? smokeOutlook(air, now) : null;
+  const { fine } = useAirNow(air, now);
+  const smoke = air ? smokeOutlook(air, now, fine?.aqi) : null;
   const dry = recent.data ? rainTotals(recent.data, now).dryDays : null;
   const dayFmt = dayFmtIn(f.timezone, { weekday: "short" }, t.locale);
   const nearby = fires.data?.fires ?? [];
-  const aqiNow = smoke?.now != null ? usAqiCategory(pm25ToAqi(smoke.now)) : null;
+  const aqiNow = usAqiCategory(fine ? fine.aqi : smoke?.now != null ? pm25ToAqi(smoke.now) : null);
 
   const level = (l: number) => t(FIRE_LEVELS[l]!.toLowerCase());
   const longDay = dayFmtIn(f.timezone, { weekday: "long" }, t.locale);
@@ -90,7 +92,7 @@ export function FireSmokePanel({ f, air, now, className, fold }: PanelProps & { 
       className={cn("@min-[62rem]:grid @min-[62rem]:grid-cols-[18.5rem_minmax(0,1fr)] @min-[62rem]:grid-rows-[auto_1fr] @min-[62rem]:gap-x-7", !beside && "@min-[62rem]:[&>header]:col-span-full", className)}
       fold={fold}
       icon={Flame}
-      line={fireAlerts[0] ? eventName(t.lang, fireAlerts[0].event) : redFlag ? (first?.level != null && worst.level! > first.level ? ahead : worst?.level != null && t("Fire danger is {level}", { level: level(worst.level) })) : [ahead, smoke && (smoke.now == null ? t("No data on smoke") : t(smoke.label))].filter(Boolean).join(". ")}
+      line={fireAlerts[0] ? eventName(t.lang, fireAlerts[0].event) : redFlag ? (first?.level != null && worst.level! > first.level ? ahead : worst?.level != null && t("Fire danger is {level}", { level: level(worst.level) })) : [ahead, smoke && (smoke.now == null && !fine ? t("No data on smoke") : t(smoke.label))].filter(Boolean).join(". ")}
     >
       {fireAlerts.length > 0 && (
         <ul className="col-span-full mb-4 border-t border-line">
@@ -130,12 +132,12 @@ export function FireSmokePanel({ f, air, now, className, fold }: PanelProps & { 
         <div>
           {smoke && (
             <Fact
-              label={`${t("Smoke and haze")}${smoke.now != null ? `, PM2.5 ${Math.round(smoke.now)} µg/m³${aqiNow ? ` (${t(aqiNow.label)})` : ""}` : ""}`}
+              label={fine && aqiNow ? t("Smoke and haze, PM2.5 index {n} ({level}), measured {distance} away", { n: fine.aqi, level: t(aqiNow.label), distance: fmt.distanceKm(fine.station.km) }) : `${t("Smoke and haze")}${smoke.now != null ? `, PM2.5 ${Math.round(smoke.now)} µg/m³${aqiNow ? ` (${t(aqiNow.label)})` : ""}` : ""}`}
               value={t(smoke.label)}
               sub={
                 <>
                   <span className="block">{t(smoke.detail)}</span>
-                  {smoke.peak != null && smoke.now != null && smoke.peak > Math.max(15, smoke.now * 1.5) && smoke.peakTime && (
+                  {smoke.peak != null && smoke.now != null && smoke.peak > Math.max(15, smoke.now * 1.5) && !(fine && pm25ToAqi(smoke.peak) <= fine.aqi) && smoke.peakTime && (
                     <span className="block font-semibold text-ink">
                       {t("Worsening: up to {n} µg/m³ around {day} {time}", {
                         n: Math.round(smoke.peak),

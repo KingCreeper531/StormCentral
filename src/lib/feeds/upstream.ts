@@ -194,6 +194,21 @@ export function upstreamText(url: string, { timeoutMs = 12_000, noCors = false, 
   );
 }
 
+/** A text file, or null when it's still the one with this ETag: a file that is written anew now and then is only read when it was. */
+export function upstreamIfNew(url: string, etag: string | null | undefined, { timeoutMs = 12_000 } = {}): Promise<{ text: string; etag: string | null } | null> {
+  return retryOnce(() =>
+    inTurn(url, async () => {
+      const headers = { ...(typeof window === "undefined" && { "User-Agent": USER_AGENT }), ...(etag && { "If-None-Match": etag }) };
+      const res = await fetch(url, { cache: "no-store", headers, signal: withTimeout(undefined, timeoutMs) });
+      if (res.status === 304 && etag) return null;
+      if (!res.ok) throw new HttpError(`Upstream ${res.status} for ${new URL(url).host}`, res.status, url);
+      return { text: await res.text(), etag: res.headers.get("etag") };
+    }),
+    undefined,
+    worthAnother(),
+  );
+}
+
 export function parseLatLon(sp: URLSearchParams): { lat: number; lon: number } | null {
   const rawLat = sp.get("lat")?.trim();
   const rawLon = sp.get("lon")?.trim();

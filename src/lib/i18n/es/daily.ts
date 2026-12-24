@@ -88,6 +88,11 @@ export const DAILY: Record<string, string> = {
   "Max {n} today": "Máx. {n} hoy",
   "Cloud cover {pct}": "Nubosidad {pct}",
   "No data": "Sin datos",
+  "US AQI {n}, measured {distance} away": "AQI de EE. UU.: {n}, medido a {distance}",
+  "US AQI {n}, from a model": "AQI de EE. UU.: {n}, según un modelo",
+  "US AQI, measured {distance} away": "AQI de EE. UU., medido a {distance}",
+  "US AQI, from a model": "AQI de EE. UU., según un modelo",
+  "Smoke and haze, PM2.5 index {n} ({level}), measured {distance} away": "Humo y bruma, índice de PM2.5: {n} ({level}), medido a {distance}",
   "No data on fire danger": "Sin datos sobre la amenaza de incendio",
   "No data on smoke": "Sin datos sobre el humo",
   "The forecast is missing humidity or wind for some of these days. Be careful with fire until it's known.":

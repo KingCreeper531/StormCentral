@@ -12,8 +12,10 @@ import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
 import { fmtIn } from "@/lib/weather/view";
 import { useAirGrid, useAirQuality } from "@/hooks/queries";
+import { useAirNow } from "@/hooks/use-measured-air";
 import { useNow } from "@/hooks/use-now";
 import { useAppStore } from "@/store/app-store";
+import { AirCredit } from "../air/air-credit";
 import { TimeSeriesChart, type SeriesDef } from "../charts/time-series";
 import { rich } from "../daily/rich";
 import { HeatLayer } from "../map/layers/heat-layer";
@@ -186,9 +188,10 @@ export function AirMode() {
     };
   }, [a, now]);
 
+  const nowAir = useAirNow(a, now);
   if (failed) return <LoadFailed query={air} what="the air quality" />;
 
-  const aqi = view && a ? a.hourly.usAqi[view.i] : null;
+  const { aqi } = nowAir;
   const cat = usAqiCategory(aqi);
   const timeFmt = fmtIn(a?.timezone, { weekday: "short", hour: "numeric" }, t.locale);
   const hourFmt = fmtIn(a?.timezone, { hour: "numeric" }, t.locale);
@@ -212,7 +215,7 @@ export function AirMode() {
     <>
       <h1 className="sr-only">{t("Air quality")}</h1>
       <Sections cols="lg" rule={false} className="lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:gap-x-8 xl:gap-x-12">
-        <Section title={t("Current air quality")} subtitle={t("US AQI, this hour")} className="lg:order-2">
+        <Section title={t("Current air quality")} subtitle={nowAir.measured ? t("US AQI, measured nearby") : t("US AQI, this hour")} className="lg:order-2">
           {!a || !view ? (
             <Skeleton className="h-72" />
           ) : (
@@ -230,10 +233,12 @@ export function AirMode() {
                 )}
               </div>
               {aqi != null && cat && <Meter value={Math.min(aqi, 300)} max={300} color={cat.color} ticks={AQI_TICKS} label={t("US AQI")} className="mt-3" />}
-              {cat && <p className="mt-3 text-[0.90625rem] leading-[1.3125rem] text-ink-2">{t(cat.advice)}</p>}
+              <AirCredit air={nowAir} zone={a.timezone} />
+              {cat && <p className="mt-3 text-[0.90625rem] leading-[1.3125rem] text-ink">{t(cat.advice)}</p>}
 
               {(view.best || view.peak) && (
                 <div className="mt-3 divide-y divide-line border-t border-line">
+                  {nowAir.measured && <p className="note py-2">{t("From the computer model:")}</p>}
                   {view.best && (
                     <Row
                       label={t("Cleanest 2 h window")}
@@ -332,7 +337,7 @@ export function AirMode() {
       </Sections>
 
       <Sections cols="lg" className={cn("lg:gap-x-8 xl:gap-x-12", showPollen && "lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]")}>
-        <Section title={t("AQI forecast")} subtitle={t("Next 48 hours")}>
+        <Section title={t("AQI forecast")} subtitle={t("Next 48 hours, from a computer model")}>
           {view && a && aqiBars ? (
             <>
               <TimeSeriesChart

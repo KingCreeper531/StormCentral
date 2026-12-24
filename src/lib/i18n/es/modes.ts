@@ -1,5 +1,21 @@
 /** Mode screens (components/modes), the UAV pilot (components/drone), Angler (components/angler) and Air quality pages. */
 export const MODES: Record<string, string> = {
+  "US AQI, measured nearby": "AQI de EE. UU., medido cerca",
+  "Next 48 hours, from a computer model": "Próximas 48 horas, según un modelo informático",
+  "From the computer model:": "Según el modelo informático:",
+  "From a computer model.": "Según un modelo informático.",
+  "From a computer model. AirNow has no station for fine particles within {distance}.":
+    "Según un modelo informático. AirNow no tiene ninguna estación de partículas finas a menos de {distance}.",
+  "Measured {distance} away at {station}, {when}. Highest of what is measured nearby: {pollutant}.":
+    "Medido a {distance}, en {station}, {when}. Lo más alto de lo que se mide cerca: {pollutant}.",
+  "The computer model says {n} for now, so its forecast below may be off as well.": "El modelo informático da {n} para ahora, así que su pronóstico de abajo también puede fallar.",
+  "One more station nearby": "Una estación más cerca",
+  "{n} more stations nearby": "{n} estaciones más cerca",
+  "Preliminary data from {agencies} and {airnow}.": "Datos preliminares de {agencies} y {airnow}.",
+  "fine particles (PM2.5)": "partículas finas (PM2.5)",
+  ozone: "ozono",
+  "coarse particles (PM10)": "partículas gruesas (PM10)",
+  "nitrogen dioxide (NO₂)": "dióxido de nitrógeno (NO₂)",
   // ─── Shared ────────────────────────────────────────────────────────────────
   "Current hour": "Hora actual",
   "Cloud cover": "Nubosidad",

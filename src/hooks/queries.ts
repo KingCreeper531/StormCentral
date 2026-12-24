@@ -15,6 +15,7 @@ import { useIn48 } from "./use-in48";
 import { COMMUNITY_ENABLED, IS_STATIC_BUNDLE } from "@/lib/platform";
 import { fetchAirGrid, fetchAirQuality, fetchRecentPrecip, type GridVariable } from "@/lib/api/open-meteo";
 import { keyTag, loadForecast } from "@/lib/forecast-load";
+import type { AirStationsResponse } from "@/lib/science/measured-air";
 import { translator } from "@/lib/i18n/core";
 import { currentLang } from "@/lib/i18n/use-t";
 import type { AlertSource,
@@ -77,6 +78,7 @@ export const qk = {
     return ["forecast", r2(p.lat), r2(p.lon), forecastSource, forecastSource === "google" ? keyTag(googleKey.trim()) : ""] as const;
   },
   air: (p: LatLon) => ["air", r2(p.lat), r2(p.lon)] as const,
+  airStations: (p: LatLon) => ["airStations", r2(p.lat), r2(p.lon)] as const,
   airGrid: (b: BBox, v: GridVariable) => ["airGrid", v, b.west.toFixed(1), b.south.toFixed(1), b.east.toFixed(1), b.north.toFixed(1)] as const,
   localAlerts: (p: LatLon) => ["alerts", "local", r3(p.lat), r3(p.lon)] as const,
   nationalAlerts: ["alerts", "national"] as const,
@@ -158,6 +160,20 @@ export function useAirQuality(force = false) {
     // As the forecast: after a failed load, again every minute.
     refetchInterval: (q) => (q.state.status === "error" ? 60_000 : (refetchInterval ?? false)),
     staleTime: 15 * 60_000,
+    placeholderData: keepSameArea(loc),
+  });
+}
+
+/** What the air quality stations near the place measure (EPA AirNow). New once an hour, some 40 minutes after it. */
+export function useAirStations() {
+  const loc = useAppStore((s) => s.location);
+  const { enabled, refetchInterval } = usePoll("air");
+  return useQuery({
+    queryKey: qk.airStations(loc),
+    queryFn: ({ signal }) => getJson<AirStationsResponse>(`/api/air-stations?lat=${r2(loc.lat)}&lon=${r2(loc.lon)}`, { signal, timeoutMs: 30_000 }),
+    enabled,
+    refetchInterval: refetchInterval && 10 * 60_000,
+    staleTime: 5 * 60_000,
     placeholderData: keepSameArea(loc),
   });
 }

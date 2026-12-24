@@ -3,6 +3,7 @@
 import { Leaf, Snowflake, Sun, Umbrella, Wind, WifiOff } from "lucide-react";
 import { useForecast } from "@/hooks/queries";
 import { useFormat } from "@/hooks/use-format";
+import { useAirNow } from "@/hooks/use-measured-air";
 import { useOnline } from "@/hooks/use-online";
 import type { AirQuality, Forecast } from "@/lib/api/open-meteo";
 import { compassPoint } from "@/lib/geo";
@@ -208,6 +209,7 @@ export function QuietFacts({ f, air, airFailed, now, className }: Props & { air:
   const t = useT();
   const fmt = useFormat();
   const say = useSay(now);
+  const { measured } = useAirNow(air, now);
   const c = f.current;
   const d = todayIndex(f, now);
   const sun = nextSun(f, now);
@@ -237,7 +239,7 @@ export function QuietFacts({ f, air, airFailed, now, className }: Props & { air:
           ? { title: soon.title, detail: oneStop([soon.starts, soon.over].filter(Boolean).join(". ")) }
           : { title: t("Precipitation today"), detail: `${fmt.precip(f.daily.precipSum[d])}, ${t("{pct} chance", { pct: fmt.percent(f.daily.precipProbMax[d]) })}` },
     ],
-    [Leaf, airLine(air, say) ?? { title: t("Air quality"), detail: air || airFailed ? t("No data") : t("Loading…") }],
+    [Leaf, airLine(air, say, measured) ?? { title: t("Air quality"), detail: air || airFailed ? t("No data") : t("Loading…") }],
   ];
   return (
     <section aria-label={t("The rest of today")} className={cn("@container min-w-0", className)}>

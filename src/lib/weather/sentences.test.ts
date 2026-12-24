@@ -7,6 +7,7 @@ import { translator } from "../i18n/core";
 import { airLine, hoursHeading, nextRain, quietHeading, rainAndTonight, rainHeading, sunLine, tonightLow, windLine, type Say } from "./sentences";
 import { atHour, hourSpan } from "./say-time";
 import { convertTemp, UNIT_PRESETS } from "./units";
+import type { Measured } from "../science/measured-air";
 
 // As if the phone were in Norman, so times there carry no zone name.
 vi.stubEnv("TZ", "America/Chicago");
@@ -412,11 +413,16 @@ describe("airLine", () => {
   const air = (aqi: (number | null)[], fetchedAt = MIDNIGHT) => ({ timezone: "America/Chicago", fetchedAt, hourly: { time: aqi.map((_, h) => MIDNIGHT / 1000 + h * 3600), usAqi: aqi } }) as unknown as AirQuality;
   const line = (aqi: number | null) => airLine(air([aqi]), say(0.5));
   it("names the EPA's categories", () => {
-    expect(line(38)).toEqual({ title: "Air quality is good", detail: "US AQI 38" });
+    expect(line(38)).toEqual({ title: "Air quality is good", detail: "US AQI 38, from a model" });
     expect([50, 51, 101, 151, 201, 301, 700].map((n) => line(n)!.title.replace("Air quality is ", ""))).toEqual(["good", "moderate", "unhealthy for sensitive groups", "unhealthy", "very unhealthy", "hazardous", "hazardous"]);
     // 50.4 shows as 50, and reads as 50.
-    expect(line(50.4)).toEqual({ title: "Air quality is good", detail: "US AQI 50" });
-    expect(airLine(air([38]), { t: es, now: MIDNIGHT })).toEqual({ title: "La calidad del aire es buena", detail: "AQI de EE. UU.: 38" });
+    expect(line(50.4)).toEqual({ title: "Air quality is good", detail: "US AQI 50, from a model" });
+    expect(airLine(air([38]), { t: es, now: MIDNIGHT })).toEqual({ title: "La calidad del aire es buena", detail: "AQI de EE. UU.: 38, según un modelo" });
+  });
+  it("goes by a station nearby, also when the model has nothing", () => {
+    const measured = { aqi: 162, station: { km: 6.4 } } as unknown as Measured;
+    expect(airLine(air([38]), say(0.5), measured)).toEqual({ title: "Air quality is unhealthy", detail: expect.stringMatching(/^US AQI 162, measured 4\.0\smi away$/) });
+    expect(airLine(null, say(0.5), measured)!.title).toBe("Air quality is unhealthy");
   });
   it("is null without this hour's figure", () => {
     expect(line(null)).toBeNull();

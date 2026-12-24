@@ -2,6 +2,7 @@
 
 import type { AirQuality, Forecast } from "@/lib/api/open-meteo";
 import { useFormat } from "@/hooks/use-format";
+import { useAirNow } from "@/hooks/use-measured-air";
 import { compassPoint } from "@/lib/geo";
 import type { Translator } from "@/lib/i18n/core";
 import { useT } from "@/lib/i18n/use-t";
@@ -63,8 +64,7 @@ export function ConditionsPanel({ f, air, now, feels, strip, className }: {
   const tendency = tendencyAt(f.hourly.pressureMsl, i);
   const uv = f.hourly.uv[i] ?? null;
   const uvMax = f.daily.uvMax[d];
-  const ai = air ? air.hourly.time.findIndex((s) => s * 1000 > now - 3_600_000) : -1;
-  const aqi = ai >= 0 ? air!.hourly.usAqi[ai] : null;
+  const { aqi, measured } = useAirNow(air, now);
   const cat = usAqiCategory(aqi);
   const longCat = !!cat && cat.label.length > 10;
   const from = c.windDir != null ? t(compassPoint(c.windDir)) : null;
@@ -134,7 +134,8 @@ export function ConditionsPanel({ f, air, now, feels, strip, className }: {
               cat ? (
                 <>
                   <Swatch color={cat.color} />
-                  {longCat ? `${t(cat.label)}, ${t("US AQI")}` : t("US AQI")}
+                  {longCat && `${t(cat.label)}, `}
+                  {measured ? t("US AQI, measured {distance} away", { distance: fmt.distanceKm(measured.station.km) }) : t("US AQI, from a model")}
                 </>
               ) : (
                 t("No data")

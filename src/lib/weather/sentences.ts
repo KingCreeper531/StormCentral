@@ -12,6 +12,7 @@ import type { AirQuality, Forecast } from "../api/open-meteo";
 import { chanceIn, SOME_CHANCE, worksOutDays } from "../day-chance";
 import type { Translator } from "../i18n/core";
 import { usAqiCategory } from "../science/air";
+import type { Measured } from "../science/measured-air";
 import { intensityOf, precipKind, SLOT_MS, WET_MM, type RainIntensity } from "./rain-outlook";
 import { atHour, hourSpan, oneStop } from "./say-time";
 import { convertTemp, formatters, type UnitPrefs } from "./units";
@@ -785,12 +786,13 @@ export function sunLine(f: Forecast, say: Say): FactLine | null {
   return { title, detail: uvText(top, t) };
 }
 
-/** "Air quality is good / US AQI 38", for this hour; null when it isn't known. */
-export function airLine(air: AirQuality | null | undefined, { t, now }: Pick<Say, "t" | "now">): FactLine | null {
+/** "Air quality is good / US AQI 38, measured 4 mi away", or from the model for this hour; null when it isn't known. */
+export function airLine(air: AirQuality | null | undefined, { t, now, units }: Pick<Say, "t" | "now"> & Partial<Pick<Say, "units">>, measured?: Pick<Measured, "aqi" | "station"> | null): FactLine | null {
   const time = air?.hourly.time ?? [];
   const i = time.findIndex((x, k) => x * 1000 <= now && now < Math.min(time[k + 1] ?? Infinity, x + 3600) * 1000);
-  const aqi = i < 0 ? null : air!.hourly.usAqi[i];
-  if (!finite(aqi) || aqi < 0 || !(now - air!.fetchedAt <= MAX_AGE_MS)) return null;
+  const model = i < 0 || !(now - air!.fetchedAt <= MAX_AGE_MS) ? null : air!.hourly.usAqi[i];
+  const aqi = measured?.aqi ?? model;
+  if (!finite(aqi) || aqi < 0) return null;
   const n = Math.round(aqi);
   const titles = [
     t("Air quality is good"),
@@ -800,5 +802,5 @@ export function airLine(air: AirQuality | null | undefined, { t, now }: Pick<Say
     t("Air quality is very unhealthy"),
     t("Air quality is hazardous"),
   ];
-  return { title: titles[usAqiCategory(n)!.level]!, detail: t("US AQI {n}", { n }) };
+  return { title: titles[usAqiCategory(n)!.level]!, detail: measured && units ? t("US AQI {n}, measured {distance} away", { n, distance: formatters(units).distanceKm(measured.station.km) }) : t("US AQI {n}, from a model", { n }) };
 }

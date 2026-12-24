@@ -122,8 +122,8 @@ export interface SmokeOutlook {
   detail: string;
 }
 
-/** Plain-language smoke and haze from PM2.5 (ground level) and AOD (the whole sky). */
-export function smokeOutlook(a: AirQuality, nowMs: number): SmokeOutlook {
+/** Plain-language smoke and haze from PM2.5 (ground level) and AOD (the whole sky). `measured`: the index for PM2.5 of a station nearby, which goes before the model's amount. */
+export function smokeOutlook(a: AirQuality, nowMs: number, measured: number | null = null): SmokeOutlook {
   // Air data saved by an older version of the app has no AOD (and may lack PM2.5).
   const { time } = a.hourly;
   const pm25 = a.hourly.pm25 ?? [];
@@ -141,9 +141,10 @@ export function smokeOutlook(a: AirQuality, nowMs: number): SmokeOutlook {
       peakTime = time[i]! * 1000;
     }
   }
-  const pm = now ?? 0;
+  /** The amounts where the index reaches 200, 150, 100 and 50. */
+  const pm = measured == null ? (now ?? 0) : measured > 200 ? 126 : measured > 150 ? 56 : measured > 100 ? 36 : measured > 50 ? 10 : 0;
   const [label, detail] =
-    now == null
+    now == null && measured == null
       ? ["No data", "Nothing says how much smoke is in the air right now. If you see or smell any, take care outside."]
       : pm > 125.4
       ? ["Heavy smoke", "Very unhealthy air. Stay indoors with windows closed and filter the air if you can."]
