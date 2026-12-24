@@ -25,6 +25,22 @@ The learned files aren't in here. `config.json` names them with their SHA-256; t
 5. **Gaps stay in the book.** Every file leaves a line, also without a storm. Time without lines counts as time without marks.
 6. **The keeper alone counts,** once, on a date fixed beforehand. No builder looks at the marks before.
 
+## What it takes
+Measured on replays with stand-in models (the network's real shape with random numbers, so the time and the memory count, the marks don't), one process with one thread of arithmetic, on this machine:
+
+| | 2025-04-02, 20:30 to 23 UTC, the biggest of the 420 days | 2023-12-23, 19:30 to 3 UTC, a quiet day |
+|---|---|---|
+| Scans looked at, storms in them | 328, 852 | 191, 339 |
+| Broken scans | 0 | 0 |
+| Seconds for each ProbSevere file (one every 2 minutes), fetching included | 8.5, at most 17.3 | 1.5, at most 7.7 |
+| Peak memory, loop and decoder | 654 + 494 MB | 562 + 341 MB |
+| Over the line | 1.95 GB in 2.5 hours | 1.17 GB in 7.5 hours |
+
+So one core is enough, and about 1.2 GB of memory at the very most. The lists of files that a live run asks for aren't in there. The first 5.6 MB of every scan are read; stopping when both tilts are there would save part of that.
+
+**The window against the whole-day tables** (`same.py`): the same rows on all three days. 2023-12-23: no difference. 2023-01-22: 4 of 1,557 rows differ in one column. 2025-04-02: up to 60 of about 4,000 in a few columns; that check pairs some storms twice, so part of it may not be real.
+
 ## Not known yet
+- Whether a replay gives path 1's own chances: that needs its learned files (`compare.py`).
 - How late Iowa State's storm lists come in real life. Tests assume 7.5 minutes; live, a list counts from when it was read.
 - The live stores haven't been tried on real weather, because every day they hold is closed.

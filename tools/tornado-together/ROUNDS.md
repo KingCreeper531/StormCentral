@@ -162,3 +162,23 @@ Only to decide where to work next; nothing was chosen or learned, no compare day
 
 **Cost of path 2 live** (`cost.py`, 90 minutes of 2025-04-02, a very big day, one process): 1.85 GB to download a day, 1.0 second of one core for each step of 4 minutes, 1.5 GB of memory at the peak. The files are there 48 to 68 seconds after their time in the middle. Its trees and its small network weren't measured, nor was path 1's network; that session puts it at about 2 seconds of a core a scan, and 113 scans in the worst hour.
 
+## Path 2's version 2 is here (2026-12-24, 21:55 UTC)
+**The join isn't counted yet.** 58 open days are shared now (727 tornadoes, 101 of EF2 and stronger), two fewer than the 60 fixed beforehand. More important: path 2 reads 342 more of path 1's days tonight, and the rule above says that days which come within a day are all counted at once. So there will be one count on nearly 400 days, not a first one on 58 and a second on more. No result of the join on the 58 days was looked at.
+
+**Look 1 repeated with version 2,** as settled with the keeper: same 79 days, same three lists, places as listed. I also ran it at 1.8 marks a day, which wasn't among the first numbers; nothing is chosen by any of it.
+
+| At about 2.7 marks a day each | Both | Only path 1 | Only path 2 | Neither | Wrong marks of path 1 that path 2 shares | and the other way round |
+|---|---|---|---|---|---|---|
+| version 1 | 27 | 23 | 34 | 145 | 63 of 171 | 50 of 168 |
+| **version 2** | **28** | **22** | **30** | **149** | **72 of 171** | **59 of 171** |
+| of them EF2 and stronger, version 2 | 14 | 3 | 4 | 10 | | |
+
+| Plain union against path 2 alone, right of 100, version 2 | Union | Path 2 | Difference, 90% | 99% |
+|---|---|---|---|---|
+| 1.7 marks a day | 30.9 | 26.5 | +4.3 [-4.1 to 8.7] | [-7.1 to 12.4] |
+| 3.1 | 24.2 | 21.4 | +2.8 [-1.4 to 7.5] | [-3.7 to 10.1] |
+| 4.6 | 21.4 | 17.3 | +4.0 [-0.6 to 6.2] | [-2.4 to 8.1] |
+| 8.7 | 13.7 | 13.2 | +0.5 [-0.6 to 3.9] | [-1.6 to 5.4] |
+
+So the answer to the first question stands: of 80 tornadoes that either finds, 28 are found by both. The late files of version 1 hadn't made the difference. The union still isn't clearly better anywhere.
+
