@@ -81,11 +81,11 @@ describe("the page", () => {
     expect(valueOf(page, EDGE_HEADER)).toMatch(/^public, max-age=60, stale-while-revalidate=\d+, stale-if-error=\d+$/);
   });
 
-  it("stops standing in for a server that is down after a few minutes", async () => {
-    // Until then nobody sees that the server isn't answering, and the Android app doesn't go to the backup.
+  it("stands in for a server that is gone for an hour, at once and not only after an error, and no longer", async () => {
+    // Without our server the app still has the place's warnings. Its files are kept for three days (vps/app-deploy.sh).
     const page = (await rules()).find((r) => r.missing)!;
     const seconds = (name: string) => Number(new RegExp(`(?:^|[ ,])${name}=(\\d+)`).exec(valueOf(page, EDGE_HEADER)!)![1]);
-    expect(seconds("max-age") + seconds("stale-while-revalidate")).toBeLessThanOrEqual(6 * 60);
+    expect([seconds("max-age"), seconds("stale-while-revalidate")]).toEqual([60, 3600]);
     expect(seconds("stale-if-error")).toBe(0);
   });
 
