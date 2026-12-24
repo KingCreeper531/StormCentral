@@ -16,7 +16,7 @@ import { describe, expect, it } from "vitest";
 import "../i18n/all";
 import { translator } from "../i18n/core";
 import { PRACTICE } from "../i18n/es/practice";
-import { ADVICE } from "../warning-advice";
+import { ADVICE, BOTH_ADVICE } from "../warning-advice";
 import { shortFor, stepsFor } from "./homes";
 import { sayAt, spoken } from "./timeline";
 
@@ -73,8 +73,11 @@ describe("2. nothing of the practice gets out", () => {
     expect(host).toContain("beside={<RealBeside");
     expect(code("components/practice/practice.tsx").match(/\{beside\}/g)).toHaveLength(3);
     expect(code(NOTICE)).toContain('t("This is real, and in effect now")');
-    // The real warnings are read with the places alone.
-    expect(host).toMatch(/useRealWarnings\(running \? GO_ON_MS : START_MS\)/);
+    // And whether going to a basement or out of the house has to be left out of the exercise.
+    expect(host).toContain("const { flood, outside } = cautions(more.beside);");
+    // The real warnings are read with the places alone: the person's own, and that of a real warning on the screen, which
+    // is asked for until it's over, also when the phone has moved on. Nothing of the practice goes in.
+    expect(host).toMatch(/useRealWarnings\(running \? GO_ON_MS : START_MS, real\?\.place\)/);
     expect(host).not.toMatch(/setQueryData|setState|\.notify|useAlertsStore/);
   });
 
@@ -177,7 +180,17 @@ describe("5 and 6. it says what it is, and lets people out", () => {
     expect(shortFor("house")).toBe(ADVICE.tornado.short);
     expect(shortFor("mobile")).not.toMatch(/inside room|basement/);
     expect(practice).toContain("t(ADVICE.tornado.action)");
-    expect(practice).toContain("stepsFor(run.home).map(");
+    expect(practice).toContain("stepsFor(run.home, flood).map(");
+  });
+  it("sends nobody to a basement while a real flood warning is in effect, in any home", () => {
+    for (const home of ["house", "upstairs", "mobile"] as const) {
+      expect(shortFor(home, true)).not.toMatch(/^Go to a basement|safe room/);
+      expect(stepsFor(home, true)).toHaveLength(BOTH_ADVICE.steps.length);
+      for (const s of stepsFor(home, true)) expect(s.text).not.toMatch(/Go to a basement/);
+    }
+    expect(shortFor("house", true)).toBe(BOTH_ADVICE.tornadoLeads);
+    expect(stepsFor("mobile", true)[0]!.id).toBe("outside");
+    expect(practice.match(/<Careful /g)).toHaveLength(2);
   });
   it("tells no numbers of dead or hurt", () => {
     for (const text of Object.entries(PRACTICE).flat()) expect(text).not.toMatch(/\d+ (people|persons|dead|deaths|killed|injur|personas|muert|herid)/i);

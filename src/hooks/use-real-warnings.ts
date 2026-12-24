@@ -26,23 +26,27 @@ export interface MoreKnown {
 }
 const idsOf = (w: RealWarning) => (w.others ?? []).map((o) => o.id).join();
 const saysOf = ({ beside, whole, unchecked }: MoreKnown) => JSON.stringify([beside.map((w) => [keyOf(w.place), w.alert.id]), whole, unchecked]);
-const same = (a: RealCheck, b: RealCheck) => a.kind === b.kind && (a.kind !== "real" || b.kind !== "real" || (a.alert.id === b.alert.id && keyOf(a.place) === keyOf(b.place) && idsOf(a) === idsOf(b)));
+const same = (a: RealCheck, b: RealCheck) => a.kind === b.kind && (a.kind !== "real" || b.kind !== "real" || (a.alert.id === b.alert.id && keyOf(a.place) === keyOf(b.place) && a.place.selected === b.place.selected && idsOf(a) === idsOf(b)));
 
 /**
  * Whether there is a real warning for the selected place or a saved one, asked for every minute while this is on screen
  * and at once when the page's own list has something new. Also with notifications off: what matters is that somebody cares
  * about the place. What it learns goes into the page's own lists, so a new warning is on the page without waiting for its turn.
  *
+ * `shown`: the place of a warning that's on the screen. It goes on being asked for when the phone has moved on to another
+ * town: else nobody would hear that it's over.
+ *
  * `ask` asks now and says what came out. `more` has what isn't about whether there is one.
  */
-export function useRealWarnings(maxAge: number): { check: RealCheck; more: MoreKnown; ask: () => Promise<RealCheck> } {
+export function useRealWarnings(maxAge: number, shown?: CheckedPlace): { check: RealCheck; more: MoreKnown; ask: () => Promise<RealCheck> } {
   const client = useQueryClient();
   const loc = useAppStore((s) => s.location);
   const saved = useAlertsStore((s) => s.places);
   const places = useMemo<CheckedPlace[]>(() => {
     const here = { name: loc.name, lat: loc.lat, lon: loc.lon, selected: true };
-    return [here, ...saved.filter((p) => keyOf(p) !== keyOf(here)).map((p) => ({ name: p.name, lat: p.lat, lon: p.lon, selected: false }))];
-  }, [loc.name, loc.lat, loc.lon, saved]);
+    const list = [here, ...saved.filter((p) => keyOf(p) !== keyOf(here)).map((p) => ({ name: p.name, lat: p.lat, lon: p.lon, selected: false }))];
+    return !shown || list.some((p) => keyOf(p) === keyOf(shown)) ? list : [...list, { ...shown, selected: false }];
+  }, [loc.name, loc.lat, loc.lon, saved, shown]);
 
   const answers = useRef(new Map<string, Answer>());
   const asking = useRef<ReturnType<typeof moment> | null>(null);

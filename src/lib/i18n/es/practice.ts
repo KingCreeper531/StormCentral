@@ -135,4 +135,9 @@ export const PRACTICE: Readonly<Record<string, string>> = {
     "Un aviso real puede dejarte unos minutos, o nada de tiempo: algunos tornados llegan sin aviso. Cuando llegue, ve de inmediato.",
   "In Andover on April 29, 2022, the tornado was at this spot about 9 minutes after the warning. The first forecast had it arriving 5 minutes later than it did.":
     "En Andover, el 29 de abril de 2022, el tornado llegó a este punto unos 9 minutos después del aviso. El primer pronóstico lo esperaba 5 minutos más tarde.",
+  "This part is real:": "Esta parte es real:",
+  "A flood warning is in effect here. Don't go into a basement that can flood, also not for practice.":
+    "Hay un aviso de inundación vigente aquí. No entres en un sótano que se pueda inundar, tampoco para el simulacro.",
+  "The weather outside isn't safe. Don't go out for the practice: think of the way instead, then tap the button.":
+    "El tiempo afuera no es seguro. No salgas para el simulacro: piensa en el camino y luego toca el botón.",
 };

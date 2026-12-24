@@ -79,13 +79,21 @@ export interface RealWarning {
 export const standing = (asked: readonly { place: CheckedPlace; answer: Answer | undefined }[]): RealWarning[] =>
   asked.flatMap(({ place, answer }) => (answer?.data.alerts ?? []).filter(standsBeside).map((alert) => ({ alert, place }))).sort((a, b) => Number(b.place.selected) - Number(a.place.selected));
 
+/** What nobody may be asked to do at the selected place for an exercise, though its warnings leave time: go down where water may come in, or go out into that weather. */
+export function cautions(beside: readonly RealWarning[]): { flood: boolean; outside: boolean } {
+  const here = beside.filter((w) => w.place.selected).map((w) => w.alert.event);
+  const flood = here.some((e) => /Flood/.test(e));
+  return { flood, outside: flood || here.some((e) => /Winter Storm|Blizzard|Ice Storm|Lake Effect Snow|Cold|Wind Chill|Heat/.test(e)) };
+}
+
 /** The longer of the two: a phone that slept has one clock that stood still, and one that was set back has the other. */
 const since = (from: Moment, now: Moment) => Math.max(now.own - from.own, now.even - from.even);
 
 /** Its whole list is here, and recent. */
 const isKnown = (answer: Answer | undefined, now: Moment, maxAge: number) => !!answer?.at && since(answer.at, now) + (answer.data.old ?? 0) * 1000 <= maxAge;
 
-export const placeKey = (p: LatLon) => `${p.lat},${p.lon}`;
+/** As exactly as places are asked for, about 100 yards: a phone that lies still doesn't change places with every fix. */
+export const placeKey = (p: LatLon) => `${p.lat.toFixed(3)},${p.lon.toFixed(3)}`;
 
 /** Places whose newest list is recent and whole: a warning that isn't in it is over. A part of a list may just not have it, and not knowing doesn't end one. */
 export const wholePlaces = (asked: readonly { place: CheckedPlace; answer: Answer | undefined }[], { now, maxAge }: { now: Moment; maxAge: number }): string[] =>
@@ -98,8 +106,8 @@ export const uncheckedPlaces = (asked: readonly { place: CheckedPlace; answer: A
 /** Above 0 when the first is the more serious one, 0 when they are alike: by what the app calls urgent, then by its rank. */
 export const moreSerious = (a: WeatherAlert, b: WeatherAlert) => levelRank(a) - levelRank(b) || a.rank - b.rank;
 
-/** The same warning, or a newer message of it. */
-export const isSameWarning = (before: RealWarning, now: RealWarning) => placeKey(before.place) === placeKey(now.place) && (before.alert.id === now.alert.id || !!now.alert.references?.includes(before.alert.id));
+/** The same warning, or a newer message of it; for a place a few miles on, too. */
+export const isSameWarning = (before: RealWarning, now: RealWarning) => before.alert.id === now.alert.id || !!now.alert.references?.includes(before.alert.id);
 
 export function checkReal(
   asked: readonly { place: CheckedPlace; answer: Answer | undefined }[],

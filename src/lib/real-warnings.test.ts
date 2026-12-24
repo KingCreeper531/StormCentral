@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { alertCategory, HAZARD_COLORS } from "./alerts";
 import type { WeatherAlert } from "./api/types";
-import { checkReal, countsAsReal, heard, isSameWarning, moreSerious, placeKey, standing, standsBeside, uncheckedPlaces, wholePlaces, GO_ON_MS, START_MS, WAIT_MS, type Answer, type CheckedPlace } from "./real-warnings";
+import { cautions, checkReal, countsAsReal, heard, isSameWarning, moreSerious, placeKey, standing, standsBeside, uncheckedPlaces, wholePlaces, GO_ON_MS, START_MS, WAIT_MS, type Answer, type CheckedPlace } from "./real-warnings";
 import { slabLevel } from "./warning-advice";
 
 const alert = (event: string, over: Partial<WeatherAlert> = {}): WeatherAlert => ({
@@ -90,7 +90,17 @@ describe("whether something may run beside the real warnings", () => {
     const first = { alert: alert("Tornado Warning", { id: "1" }), place: home };
     expect(isSameWarning(first, { alert: alert("Tornado Warning", { id: "2", references: ["1"] }), place: home })).toBe(true);
     expect(isSameWarning(first, { alert: alert("Tornado Warning", { id: "3" }), place: home })).toBe(false);
-    expect(isSameWarning(first, { ...first, place: mom })).toBe(false);
+    // A few miles on, in the same warning: the screen stays as it is.
+    expect(isSameWarning(first, { ...first, place: mom })).toBe(true);
+  });
+
+  it("knows in which long warnings nobody goes to a basement or out for an exercise, at the place itself", () => {
+    const at = (event: string, place = home) => cautions([{ alert: alert(event), place }]);
+    expect(at("Flood Warning")).toEqual({ flood: true, outside: true });
+    expect(at("Coastal Flood Warning")).toEqual({ flood: true, outside: true });
+    for (const event of ["Blizzard Warning", "Winter Storm Warning", "Ice Storm Warning", "Extreme Cold Warning", "Extreme Heat Warning"]) expect(at(event), event).toEqual({ flood: false, outside: true });
+    expect(at("Red Flag Warning")).toEqual({ flood: false, outside: false });
+    expect(at("Flood Warning", mom)).toEqual({ flood: false, outside: false });
   });
 
   it("names the saved places nobody checks", () => {

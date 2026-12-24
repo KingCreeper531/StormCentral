@@ -9,7 +9,7 @@
  * is forecast"), and https://www.weather.gov/safety/tornado-prepare ("identify a nearby safe building you can get to
  * quickly"). No official page for people who use a wheelchair was found; nothing here pretends to be from one.
  */
-import { ADVICE } from "../warning-advice";
+import { ADVICE, BOTH_ADVICE } from "../warning-advice";
 
 export type Home = "house" | "upstairs" | "mobile";
 
@@ -31,10 +31,12 @@ export const HOMES: readonly { id: Home; label: string; title?: string; /** What
   },
 ];
 
-const steps = ADVICE.tornado.steps;
-const outside = steps.find((s) => s.id === "outside")!;
+const outsideFirst = <T extends { id: string }>(steps: readonly T[]) => [...steps.filter((s) => s.id === "outside"), ...steps.filter((s) => s.id !== "outside")];
 
+/** The steps, with the one for this home first. With a real flood warning in effect, the app's joint ones: nobody is sent to a basement that can flood, not for an exercise either. */
+export function stepsFor(home: Home, flood = false) {
+  const steps = flood ? BOTH_ADVICE.steps : ADVICE.tornado.steps;
+  return home === "mobile" ? outsideFirst(steps) : steps;
+}
 /** What stands under "Take cover now": nobody in a mobile home is told to go to an inside room of it. */
-export const shortFor = (home: Home) => (home === "mobile" ? outside.text : ADVICE.tornado.short);
-/** The steps, with the one for this home first. */
-export const stepsFor = (home: Home) => (home === "mobile" ? [outside, ...steps.filter((s) => s !== outside)] : steps);
+export const shortFor = (home: Home, flood = false) => (home === "mobile" ? stepsFor(home, flood)[0]!.text : flood ? BOTH_ADVICE.tornadoLeads : ADVICE.tornado.short);

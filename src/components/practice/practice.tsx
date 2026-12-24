@@ -92,6 +92,8 @@ export function Practice({
   town,
   clear,
   beside,
+  flood,
+  outside,
   ask,
   safeColors,
   onRunning,
@@ -103,6 +105,9 @@ export function Practice({
   clear: Clear;
   /** Real warnings that run for days, drawn by whoever knows them: above the start button, and on the result page, where one that came meanwhile is first seen. */
   beside: React.ReactNode;
+  /** Real warnings are in effect here in which nobody may go to a basement, or out of the house, for an exercise. */
+  flood: boolean;
+  outside: boolean;
   /** Asks once more, right before the start; false when it must not start. */
   ask: () => Promise<boolean>;
   safeColors: boolean;
@@ -203,7 +208,7 @@ export function Practice({
       </div>
     );
   } else if (run && pictures.state === "ready") {
-    body = <Warning run={run} storm={storm} took={took} picture={pictures.by.get(frameAt(storm).id)!} onSafe={safeNow} onFinish={() => setEnded("done")} />;
+    body = <Warning run={run} flood={flood} outside={outside} storm={storm} took={took} picture={pictures.by.get(frameAt(storm).id)!} onSafe={safeNow} onFinish={() => setEnded("done")} />;
   } else {
     const why =
       clear === "asking"
@@ -265,6 +270,7 @@ export function Practice({
           ]}
         />
         {beside}
+        <Careful flood={flood} outside={outside} />
         <div role="status" className="mt-5 min-h-6 text-sm text-ink-2">
           {pictures.state === "failed" ? t("The radar couldn't be loaded.") : why}
         </div>
@@ -294,7 +300,7 @@ export function Practice({
 }
 
 /** The practice warning on the screen. */
-function Warning({ run, storm, took, picture, onSafe, onFinish }: { run: Run; storm: number; took: number | null; picture: HTMLImageElement; onSafe: () => void; onFinish: () => void }) {
+function Warning({ run, flood, outside, storm, took, picture, onSafe, onFinish }: { run: Run; flood: boolean; outside: boolean; storm: number; took: number | null; picture: HTMLImageElement; onSafe: () => void; onFinish: () => void }) {
   const t = useT();
   const stage = stageAt(storm);
   const left = minutesLeft(storm);
@@ -309,7 +315,7 @@ function Warning({ run, storm, took, picture, onSafe, onFinish }: { run: Run; st
               <p className="mt-1 font-bold tracking-[-0.02em] break-words" style={{ fontSize: "min(2rem, 10vw)", lineHeight: 1.1 }}>
                 {t(ADVICE.tornado.action)}
               </p>
-              <p className="mt-1.5 text-[0.9375rem] leading-snug">{t(shortFor(run.home))}</p>
+              <p className="mt-1.5 text-[0.9375rem] leading-snug">{t(shortFor(run.home, flood))}</p>
             </>
           ) : (
             <>
@@ -317,6 +323,7 @@ function Warning({ run, storm, took, picture, onSafe, onFinish }: { run: Run; st
               <p className="mt-1 text-[0.9375rem] leading-snug">{t("It took you {time}. Stay there until it has passed.", { time: duration(took, t) })}</p>
             </>
           )}
+          {took == null && <Careful flood={flood} outside={outside} />}
           {/* No countdown in the quiet version. */}
           <p className="mt-2 text-lg leading-snug font-[650] tabular-nums">
             {stage === "passed" ? t("The tornado has passed.") : stage === "here" ? t("The tornado would be here now.") : run.quiet ? t("The tornado is on its way.") : t.plural(left, "The tornado is about {n} minute away", "The tornado is about {n} minutes away")}
@@ -340,7 +347,7 @@ function Warning({ run, storm, took, picture, onSafe, onFinish }: { run: Run; st
           <h2 className="text-base font-[650]">{took == null ? t("What to do in a tornado warning") : t("Look around you while you wait")}</h2>
           <ul className="mt-1">
             {took == null
-              ? stepsFor(run.home).map((s) => (
+              ? stepsFor(run.home, flood).map((s) => (
                   <li key={s.id} className="border-t border-line py-2.5 text-[0.9375rem] leading-snug text-pretty">
                     <b className="block font-[650]">{t(s.title)}</b>
                     {t(s.text)}
@@ -357,6 +364,19 @@ function Warning({ run, storm, took, picture, onSafe, onFinish }: { run: Run; st
       <div className="hidden min-h-0 p-3 pl-0 md:block">
         <MapWithNote run={run} picture={picture} />
       </div>
+    </div>
+  );
+}
+
+/** Real weather in which an exercise has its limits, before the start and while it runs. */
+function Careful({ flood, outside }: { flood: boolean; outside: boolean }) {
+  const t = useT();
+  if (!flood && !outside) return null;
+  return (
+    <div data-careful="" className="mt-3 space-y-1 border-l-4 border-ink pl-3 text-[0.9375rem] leading-snug">
+      <p className="font-[650]">{t("This part is real:")}</p>
+      {flood && <p>{t("A flood warning is in effect here. Don't go into a basement that can flood, also not for practice.")}</p>}
+      {outside && <p>{t("The weather outside isn't safe. Don't go out for the practice: think of the way instead, then tap the button.")}</p>}
     </div>
   );
 }
