@@ -1,0 +1,55 @@
+# How good is the automatic storm outlook? Once a day holds the kept outlooks against the severe weather that was
+# reported, by the rules in outlook/RECORD.md, and saves the counts beside them on the outlook-record-data branch. It
+# never touches main or starts a deploy. A source that is down is a warning on the run's page, and the next day catches
+# up. The run fails only when a day stays uncounted for days, or when by its rules the outlook should be switched off.
+name: Storm outlook record
+on:
+  schedule:
+    # Any hour will do: a day's reports are read three days later.
+    - cron: "35 19 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: outlook-record
+  cancel-in-progress: false
+jobs:
+  count:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Build
+        run: npx --yes esbuild@0.28.2 outlook/judge.ts --bundle --platform=node --format=esm --target=node22 --outfile="$RUNNER_TEMP/judge.mjs" --log-level=warning
+      - name: Get what was kept
+        run: |
+          git fetch --depth=1 origin outlook-record-data
+          git worktree add --detach "$RUNNER_TEMP/data" FETCH_HEAD
+      - name: Count
+        env:
+          RECORD_DIR: ${{ runner.temp }}/data
+          RECORD_OUT: ${{ runner.temp }}/new
+          RECORD_LATE: ${{ runner.temp }}/look
+        run: node "$RUNNER_TEMP/judge.mjs"
+      # The hourly job writes to the same branch: always onto its newest state, and again when it was faster.
+      - name: Publish
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          tree="$RUNNER_TEMP/data"
+          for wait in 0 10 30 60; do
+            sleep "$wait"
+            git -C "$tree" fetch --depth=1 origin outlook-record-data && git -C "$tree" checkout -q --force --detach FETCH_HEAD || continue
+            cp -R "$RUNNER_TEMP/new/." "$tree/"
+            git -C "$tree" add -A
+            if git -C "$tree" diff --cached --quiet HEAD; then echo "Nothing new."; exit 0; fi
+            git -C "$tree" commit -q -m "Storm outlook record, $(date -u +%Y-%m-%dT%H:%MZ)"
+            if git -C "$tree" push origin HEAD:refs/heads/outlook-record-data; then exit 0; fi
+          done
+          echo "::error::The counts couldn't be published. The next run makes them again."; exit 1
+      - name: Someone should look
+        run: |
+          if [ -e "$RUNNER_TEMP/look" ]; then echo "::error::$(cat "$RUNNER_TEMP/look")"; exit 1; fi

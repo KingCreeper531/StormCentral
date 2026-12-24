@@ -19,6 +19,7 @@ import { leads, Stage, useStageWidth } from "../daily/stage";
 import { TenDays } from "../daily/ten-days";
 import { useFrameTone } from "../shell/frame-tone";
 import { FORECAST_PATIENCE_MS, useNeverLoaded } from "../ui/load-failed";
+import { DialogWaits } from "../ui/dialog-waits";
 import { Skeleton } from "../ui/misc";
 import { PartFailed } from "../ui/part-failed";
 
@@ -46,7 +47,7 @@ export function DailyMode() {
   const width = useStageWidth();
   const columns = useMediaQuery("(min-width: 1024px)");
   const [customizing, setEditing] = useState(false);
-  const { Part: Editor } = useDialogPart(loadEditor, customizing);
+  const { Part: Editor, failed: editorFailed, gone: editorGone, retry: retryEditor } = useDialogPart(loadEditor, customizing);
   const editing = customizing && !!Editor;
   // Today's chance of rain is for the hours still to come: as each one ends, not only when the forecast loads again.
   const hour = now - (now % 3_600_000);
@@ -123,6 +124,7 @@ export function DailyMode() {
       ) : (
         <Skeleton className="mx-4 my-4 h-96 md:mx-6" />
       )}
+      {customizing && <DialogWaits name={t("Customize this page")} text={t("This couldn't be loaded. Check your connection.")} failed={editorFailed} gone={editorGone} onRetry={retryEditor} onClose={() => setEditing(false)} />}
     </div>
   );
 }

@@ -187,7 +187,7 @@ function Peek({ data: d, opening, mapped, detail, actions, onOpen }: Pick<PhoneS
   } else if (top) line = { color: top.alert.color, title: eventName(t.lang, top.alert.event), sub: where(top), press: () => actions.focusAlert(top.alert) };
   else if (d.archived && national.data && !warningsFailed) line = { title: t("No warnings in effect then"), sub: t("Within {distance} of {place}", { distance: fmt.distanceKm(d.radiusKm), place: d.placeName }), press: () => onOpen("alerts") };
   // Nobody we ask warns for this place: then there's no "no warnings" either.
-  else if (notice?.about === "uncovered") line = { title: notice.title, sub: notice.detail, press: () => onOpen("alerts") };
+  else if ((notice?.about === "uncovered" || notice?.about === "partial") && !(warningsFailed && notice.about === "partial")) line = { title: notice.title, sub: notice.detail, press: () => onOpen("alerts") };
   else if (warningsFailed || notice?.about === "unknown") line = { title: t("Warnings unavailable"), sub: t("NWS alerts could not be loaded"), press: () => onOpen("alerts") };
   else if (!national.data || notice) line = { title: t("Loading warnings"), sub: t("NWS active alerts"), press: () => onOpen("alerts") };
   else line = { title: d.alerts.allAsked ? t("No storm warnings nearby") : t("No US storm warnings nearby"), sub: reading ?? t("Within {distance} of {place}", { distance: fmt.distanceKm(d.radiusKm), place: d.placeName }), press: () => onOpen() };

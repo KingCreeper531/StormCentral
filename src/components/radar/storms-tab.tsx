@@ -33,6 +33,7 @@ function Section({ title, pending, error, what, children }: { title: string; pen
 /** Cameras, tropical cyclones, the radar's storm cells (or only the detected rotations) and every NWS storm report: whichever layers are on. */
 export const StormsTab = memo(function StormsTab({ data: d, selection, onFocus }: { data: RadarData; selection: Selection | null; onFocus: (kind: SelectionKind, id: string, lon: number, lat: number) => void }) {
   const { layers, radar, now, timeZone, loc } = d;
+  const west = inTyphoonWaters(loc);
   const picked = (kind: SelectionKind) => (selection?.kind === kind ? selection.id : null);
   return (
     <div className="md:px-2">
@@ -42,10 +43,12 @@ export const StormsTab = memo(function StormsTab({ data: d, selection, onFocus }
         </Section>
       )}
       {layers.showTropical && (
-        <Section title="Tropical cyclones" pending={d.tropical.isLoading} error={d.tropical.error} what="the NHC storms">
+        <Section title="Tropical cyclones" pending={west ? d.typhoons.isLoading : d.tropical.isLoading} error={west ? null : d.tropical.error} what="the NHC storms">
           <TropicalList
             storms={d.storms}
-            typhoons={inTyphoonWaters(loc)}
+            west={west}
+            guamFailed={d.typhoons.isError && !d.typhoons.data}
+            now={now}
             warned={!d.abroad}
             timeZone={timeZone}
             selectedId={picked("storm")}

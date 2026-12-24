@@ -145,7 +145,7 @@ function dayFmt(tz: string | undefined, kind: "date" | "weekday" | "short", loca
 }
 
 /** The day `at` falls on in the zone ("Wed", or "Jan 4" from a week away on), or null when it's today there. */
-function dayUnlessToday(zone: PlaceZone, at: Date, now: number, locale: string | undefined): string | null {
+export function dayUnlessToday(zone: PlaceZone, at: Date, now: number, locale: string | undefined): string | null {
   const tz = zoneFor(zone);
   const date = dayFmt(tz, "date", undefined);
   if (date.format(at) === date.format(now)) return null;

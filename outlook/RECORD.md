@@ -19,10 +19,10 @@ written before the first counted day. A change to them, or to the formula, start
 
 - The Weather Service's local storm reports, collected by the Iowa Environmental Mesonet: a tornado, hail of 1 inch or
   more, a thunderstorm gust of 58 mph (50 kt) or more, thunderstorm wind damage, in the lower 48 states. The same kind
-  within 5 km and 10 minutes counts once.
+  within 5 km and 10 minutes counts once; a gust and wind damage are one kind.
 - They are read three days later and again until the tenth day, because damage is often reported late. Then they are fixed.
 - **The hours** of an outlook: 2 to 7 hours after its model run's time, as in the test.
-- **A day** runs from 12 to 12 UTC and has the outlooks whose run falls in it.
+- **A day** runs from 12 to 12 UTC and has the outlooks whose run falls in it. The first is 2026-12-24.
 
 ## What is counted
 
@@ -61,4 +61,5 @@ failed in real use, and switching it off is proposed. 50 of 100 is the bar the t
 ## Files
 
 On the branch `outlook-record-data`, never on main: `outlooks/2026-12-24/2026-12-24T15.json` (the day, then the run),
-and `2026-12-24T15.missing.json` for an hour without one. The app doesn't read them.
+`2026-12-24T15.missing.json` for an hour without one, `counts/2026-12-24.json` for what was counted of a day, with its
+reports, and `record.json` with the sums and shares.

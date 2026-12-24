@@ -1,6 +1,6 @@
 "use client";
 
-import { Clock, Globe, RefreshCw, ShieldCheck, Siren, TriangleAlert } from "lucide-react";
+import { Clock, Globe, Info, RefreshCw, ShieldCheck, Siren, TriangleAlert } from "lucide-react";
 import type { OpeningModel } from "@/hooks/use-opening";
 import { WARNING_LINE } from "@/lib/first-visit";
 import { useT } from "@/lib/i18n/use-t";
@@ -202,7 +202,7 @@ export function CheckLine({ model: m, className }: { model: Pick<Model, "opening
   const { noWarnings, notice } = m.opening;
   const line = noWarnings ?? (notice?.about === "unknown" ? null : notice);
   if (!line) return null;
-  const Icon = noWarnings ? ShieldCheck : notice?.about === "uncovered" ? Globe : Clock;
+  const Icon = noWarnings ? ShieldCheck : notice?.about === "uncovered" ? Globe : notice?.about === "partial" ? Info : Clock;
   return (
     <div {...WARNING_LINE} className={cn("flex items-start gap-2.5 border-t border-line py-2.5 text-[0.90625rem] leading-[1.1875rem] md:pt-[13px] md:pb-3.5", className)}>
       <Icon className="mt-2 size-[1.3125rem] shrink-0" aria-hidden />

@@ -111,12 +111,13 @@ function loadedForecast(qc: QueryClient, loc: AppLocation) {
 const listAt = new Map<string, number>();
 const pointOf = (lat: number, lon: number) => `lat=${lat.toFixed(3)}&lon=${lon.toFixed(3)}`;
 
-const pageIO: EngineIO = {
+export const pageIO: EngineIO = {
   now: trueNow,
   // Through our own /api route: cached server-side, and in the Android bundle served in-process.
   fetchAlerts: async (lat, lon) => {
-    const { alerts, listChanged } = await getJson<AlertsResponse>(`/api/alerts?${pointOf(lat, lon)}`);
-    listAt.set(pointOf(lat, lon), ownTime(Date.parse(listChanged ?? "")));
+    const { alerts, listChanged, partial } = await getJson<AlertsResponse>(`/api/alerts?${pointOf(lat, lon)}`);
+    // The national list standing in lacks what has no outline: by it, no notification is taken down.
+    listAt.set(pointOf(lat, lon), partial ? NaN : ownTime(Date.parse(listChanged ?? "")));
     return alerts;
   },
   // As the page loads it, so a briefing says the same high as the page.
