@@ -61,7 +61,7 @@ public class StoredForecastTest {
     @Test
     public void theWidgetShowsTheAppsDaysAndItsOwnTemperatureNow() throws Exception {
         JSONObject fresh = ownNow();
-        StoredForecast.fill(fresh, new JSONObject(raw), NOW + 2 * HOUR);
+        StoredForecast.fill(fresh, new JSONObject(raw), null, NOW + 2 * HOUR);
         JSONObject now = fresh.getJSONObject("now");
         assertEquals(-3.1, now.getDouble("tempC"), 0);
         assertEquals(5.5, now.getDouble("hiC"), 0);
@@ -73,25 +73,51 @@ public class StoredForecastTest {
         assertEquals(StoredForecast.HOURS, fresh.getJSONArray("hours").length());
     }
 
-    @Test
-    public void whatItIsNowIsWithinTodaysHighAndLow() throws Exception {
-        for (double[] c : new double[][] {{8.2, 8.2, -6.2}, {-9.4, 5.5, -9.4}}) {
-            JSONObject fresh = new JSONObject().put("now", new JSONObject().put("tempC", c[0]));
-            StoredForecast.fill(fresh, new JSONObject(raw), NOW);
-            JSONObject now = fresh.getJSONObject("now");
-            JSONObject day = fresh.getJSONArray("days").getJSONObject(0);
-            for (JSONObject shown : new JSONObject[] {now, day}) {
-                assertEquals(c[1], shown.getDouble("hiC"), 0);
-                assertEquals(c[2], shown.getDouble("loC"), 0);
-            }
-            assertEquals(7.0, fresh.getJSONArray("days").getJSONObject(1).getDouble("hiC"), 0);
+    private static JSONObject reading(double tempC, String time) throws Exception {
+        return new JSONObject().put("tempC", tempC).put("time", time);
+    }
+
+    /** A refresh with this reading, after those kept in {@code seen}; checks what every widget shows for today. */
+    private String refresh(String seen, double tempC, String time, double high, double low) throws Exception {
+        JSONObject f = new JSONObject(raw);
+        JSONObject fresh = new JSONObject().put("now", reading(tempC, time));
+        long now = IsoTime.parse(time);
+        JSONObject kept = StoredForecast.seen(seen, f, now, null, fresh.getJSONObject("now"));
+        StoredForecast.fill(fresh, f, kept, now);
+        for (JSONObject shown : new JSONObject[] {fresh.getJSONObject("now"), fresh.getJSONArray("days").getJSONObject(0)}) {
+            assertEquals(high, shown.getDouble("hiC"), 0);
+            assertEquals(low, shown.getDouble("loC"), 0);
         }
+        return kept.toString();
+    }
+
+    @Test
+    public void todaysReadingsStayInTodaysHighAndLow() throws Exception {
+        String seen = refresh(null, -9.4, "2026-12-24T12:15:00Z", 5.5, -9.4);
+        seen = refresh(seen, 8.2, "2026-12-24T17:00:00Z", 8.2, -9.4);
+        seen = refresh(seen, 3, "2026-12-24T18:00:00Z", 8.2, -9.4);
+        // Des Moines' next day starts over.
+        refresh(seen, 1, "2026-12-25T06:10:00Z", 7, -3);
+        refresh("broken", 1, "2026-12-24T18:00:00Z", 5.5, -6.2);
+    }
+
+    @Test
+    public void readingsOfAnotherPlaceOrDayDontCount() throws Exception {
+        JSONObject f = new JSONObject(raw);
+        String elsewhere = "{\"lat\":30,\"lon\":-93.7,\"date\":\"2026-12-24\",\"hiC\":25,\"loC\":20}";
+        JSONObject kept = StoredForecast.seen(elsewhere, f, NOW,
+                reading(12, "2026-12-24T05:30:00Z"), reading(-3.1, "2026-12-24T12:15:00Z"));
+        assertEquals(-3.1, kept.getDouble("hiC"), 0);
+        // The last snapshot's reading, which the app wrote.
+        kept = StoredForecast.seen(null, f, NOW, reading(2, "2026-12-24T11:00:00Z"), reading(-3.1, "2026-12-24T12:15:00Z"));
+        assertEquals(2, kept.getDouble("hiC"), 0);
+        assertEquals(-3.1, kept.getDouble("loC"), 0);
     }
 
     @Test
     public void afterThePlacesMidnightTheNextDayIsToday() throws Exception {
         JSONObject fresh = ownNow();
-        StoredForecast.fill(fresh, new JSONObject(raw), IsoTime.parse("2026-12-25T06:10:00Z"));
+        StoredForecast.fill(fresh, new JSONObject(raw), null, IsoTime.parse("2026-12-25T06:10:00Z"));
         assertEquals("2026-12-25", fresh.getJSONArray("days").getJSONObject(0).getString("date"));
         assertEquals(7.0, fresh.getJSONObject("now").getDouble("hiC"), 0);
     }
