@@ -59,8 +59,8 @@ final class WeatherWidgetData {
      * forecast when the next refresh comes late (the phone dozing with the app
      * closed) instead of running out and showing "No data yet".
      */
-    static final int STORED_DAYS = 7;
-    static final int STORED_HOURS = 24;
+    static final int STORED_DAYS = StoredForecast.DAYS;
+    static final int STORED_HOURS = StoredForecast.HOURS;
 
     /** A snapshot whose conditions are newer than this is not refetched. */
     private static final long FRESH_MS = 10 * 60 * 1000L;

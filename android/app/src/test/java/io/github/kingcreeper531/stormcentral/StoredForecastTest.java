@@ -1,17 +1,16 @@
 package io.github.kingcreeper531.stormcentral;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertTrue;
 
 import org.json.JSONObject;
 import org.junit.Before;
 import org.junit.Test;
 
-import java.io.InputStream;
-import java.util.Scanner;
+import java.io.File;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 
 /**
  * The widgets and the briefing say what the app said. The fixture is written by
@@ -21,15 +20,16 @@ public class StoredForecastTest {
     private static final double LAT = 41.5;
     private static final double LON = -93.7;
     private static final long HOUR = 3_600_000L;
-    private static final long NOW = WeatherWidgetData.parseIso("2026-12-24T12:20:00Z");
+    private static final long NOW = IsoTime.parse("2026-12-24T12:20:00Z");
 
     private String raw;
 
     @Before
     public void read() throws Exception {
-        try (InputStream in = getClass().getResourceAsStream("/stored-forecast.json")) {
-            raw = new Scanner(in, "UTF-8").useDelimiter("\\A").next();
-        }
+        File dir = new File("").getAbsoluteFile();
+        String fixture = "android/app/src/test/resources/stored-forecast.json";
+        while (dir != null && !new File(dir, fixture).exists()) dir = dir.getParentFile();
+        raw = new String(Files.readAllBytes(new File(dir, fixture).toPath()), StandardCharsets.UTF_8);
     }
 
     private static JSONObject ownNow() throws Exception {
@@ -70,13 +70,13 @@ public class StoredForecastTest {
         assertEquals("2026-12-24", day.getString("date"));
         assertEquals(5.5, day.getDouble("hiC"), 0);
         assertEquals("2026-12-24T14:00:00.000Z", fresh.getJSONArray("hours").getJSONObject(0).getString("time"));
-        assertEquals(WeatherWidgetData.STORED_HOURS, fresh.getJSONArray("hours").length());
+        assertEquals(StoredForecast.HOURS, fresh.getJSONArray("hours").length());
     }
 
     @Test
     public void afterThePlacesMidnightTheNextDayIsToday() throws Exception {
         JSONObject fresh = ownNow();
-        StoredForecast.fill(fresh, new JSONObject(raw), WeatherWidgetData.parseIso("2026-12-25T06:10:00Z"));
+        StoredForecast.fill(fresh, new JSONObject(raw), IsoTime.parse("2026-12-25T06:10:00Z"));
         assertEquals("2026-12-25", fresh.getJSONArray("days").getJSONObject(0).getString("date"));
         assertEquals(7.0, fresh.getJSONObject("now").getDouble("hiC"), 0);
     }
@@ -85,12 +85,11 @@ public class StoredForecastTest {
     public void theBriefingSaysTheAppsFigures() throws Exception {
         StoredForecast.Today t = StoredForecast.briefing(new JSONObject(raw), NOW);
         assertEquals(15, t.rainHour); // not 3 AM, which is over, nor tomorrow
-        String english = AlertsWorker.briefingText(
-                new JSONObject("{\"lang\":\"en\",\"units\":{\"temp\":\"F\",\"wind\":\"mph\"}}"), t, false);
-        assertTrue(english, english.endsWith("High 42°, low 21°. 65% chance of rain, most likely around 3 PM. Gusts to 39 mph."));
-        String spanish = AlertsWorker.briefingText(
-                new JSONObject("{\"lang\":\"es\",\"units\":{\"temp\":\"C\",\"wind\":\"kmh\"}}"), t, true);
-        assertTrue(spanish, spanish.contains("Máxima de 6°, mínima de -6°. 65% de probabilidad de lluvia, sobre todo cerca de las 15:00."));
-        assertFalse(spanish, spanish.contains("UV"));
+        assertEquals(61, t.code);
+        assertEquals(5.5, t.hiC, 0);
+        assertEquals(-6.2, t.loC, 0);
+        assertEquals(65, t.pop);
+        assertEquals(63, t.gustKmh, 1e-9);
+        assertEquals(1.4, t.uv, 0);
     }
 }

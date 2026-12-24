@@ -16,7 +16,7 @@ import java.util.TimeZone;
  * and gusts as the app. The app works its forecast out from more than one source;
  * a forecast asked for here would be another one, often degrees apart.
  *
- * <p>No Android classes in here, so a plain unit test covers it.
+ * <p>Nothing of Android in here, so it's tested without a phone.
  */
 final class StoredForecast {
 
@@ -27,6 +27,10 @@ final class StoredForecast {
 
     /** Older than this, a forecast of our own is asked for instead. */
     static final long MAX_AGE_MS = 6 * 3_600_000L;
+
+    /** How much of it a widget keeps. */
+    static final int DAYS = 7;
+    static final int HOURS = 24;
 
     private static final long HOUR = 3_600_000L;
 
@@ -44,10 +48,10 @@ final class StoredForecast {
             }
             // Written so NaN fails too.
             if (!(Math.abs(f.optDouble("lat", Double.NaN) - lat) <= 1e-4 && Math.abs(f.optDouble("lon", Double.NaN) - lon) <= 1e-4)) continue;
-            long made = WeatherWidgetData.parseIso(WeatherWidgetData.string(f, "made"));
-            if (made == WeatherWidgetData.NO_TIME || Math.abs(now - made) > MAX_AGE_MS) continue;
+            long made = IsoTime.parse(f.optString("made"));
+            if (made == IsoTime.NONE || Math.abs(now - made) > MAX_AGE_MS) continue;
             JSONObject today = today(f, now);
-            if (Double.isNaN(WeatherWidgetData.number(today, "hiC")) || Double.isNaN(WeatherWidgetData.number(today, "loC"))) continue;
+            if (Double.isNaN(number(today, "hiC")) || Double.isNaN(number(today, "loC"))) continue;
             return f;
         }
         return null;
@@ -80,16 +84,16 @@ final class StoredForecast {
         String date = dateAt(f, now);
         JSONArray days = new JSONArray();
         JSONArray allDays = f.optJSONArray("days");
-        for (int i = 0; allDays != null && i < allDays.length() && days.length() < WeatherWidgetData.STORED_DAYS; i++) {
+        for (int i = 0; allDays != null && i < allDays.length() && days.length() < DAYS; i++) {
             JSONObject d = allDays.optJSONObject(i);
             if (d == null || d.optString("date").compareTo(date) < 0) continue;
             days.put(copy(d, "date", "code", "hiC", "loC"));
         }
         JSONArray hours = new JSONArray();
         JSONArray allHours = f.optJSONArray("hours");
-        for (int i = 0; allHours != null && i < allHours.length() && hours.length() < WeatherWidgetData.STORED_HOURS; i++) {
+        for (int i = 0; allHours != null && i < allHours.length() && hours.length() < HOURS; i++) {
             JSONObject h = allHours.optJSONObject(i);
-            if (h == null || h.isNull("tempC") || WeatherWidgetData.parseIso(h.optString("time")) + HOUR <= now) continue;
+            if (h == null || h.isNull("tempC") || IsoTime.parse(h.optString("time")) + HOUR <= now) continue;
             hours.put(copy(h, "time", "code", "tempC"));
         }
         fresh.put("days", days);
@@ -126,25 +130,31 @@ final class StoredForecast {
         Today t = new Today();
         if (d == null) return t;
         t.code = d.isNull("code") ? -1 : d.optInt("code", -1);
-        t.hiC = WeatherWidgetData.number(d, "hiC");
-        t.loC = WeatherWidgetData.number(d, "loC");
-        t.gustKmh = WeatherWidgetData.number(d, "gust") * 3.6;
-        t.uv = WeatherWidgetData.number(d, "uv");
-        double pop = WeatherWidgetData.number(d, "pop");
+        t.hiC = number(d, "hiC");
+        t.loC = number(d, "loC");
+        t.gustKmh = number(d, "gust") * 3.6;
+        t.uv = number(d, "uv");
+        double pop = number(d, "pop");
         t.pop = Double.isNaN(pop) ? 0 : (int) Math.round(pop);
         String date = dateAt(f, now);
         double best = -1;
         JSONArray hours = f.optJSONArray("hours");
         for (int i = 0; hours != null && i < hours.length(); i++) {
             JSONObject h = hours.optJSONObject(i);
-            long at = h == null ? WeatherWidgetData.NO_TIME : WeatherWidgetData.parseIso(h.optString("time"));
-            if (at == WeatherWidgetData.NO_TIME || at + HOUR <= now || !date.equals(dateAt(f, at))) continue;
-            double p = WeatherWidgetData.number(h, "pop");
+            long at = h == null ? IsoTime.NONE : IsoTime.parse(h.optString("time"));
+            if (at == IsoTime.NONE || at + HOUR <= now || !date.equals(dateAt(f, at))) continue;
+            double p = number(h, "pop");
             if (!(p > best)) continue;
             best = p;
             t.rainHour = clockHour(at, f.optLong("utcOffsetSeconds", 0));
         }
         return t;
+    }
+
+    /** A finite number, or NaN. */
+    private static double number(JSONObject object, String key) {
+        double value = object == null ? Double.NaN : object.optDouble(key, Double.NaN);
+        return Double.isInfinite(value) ? Double.NaN : value;
     }
 
     static int clockHour(long at, long offsetSeconds) {
