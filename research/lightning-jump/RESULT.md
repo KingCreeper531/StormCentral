@@ -1,6 +1,6 @@
 # Sudden rises of lightning and tornadoes: the result
 
-Closed days, opened once on December 24, 2026 (`OPENED.md`), by rules fixed before (`PLAN.md`). 247 days between October 15, 2020 and August 31, 2026, with 3,377 tornadoes. Ranges are 95%, from redrawing five-day blocks. All numbers: `result-closed.json`, the verdict word for word from `verdict.py`.
+Closed days, opened once on December 24, 2026 (`OPENED.md`), by rules fixed before (`PLAN.md`). 247 days between October 15, 2020 and August 31, 2026, with 3,377 tornadoes. Ranges are 95%, from redrawing five-day blocks. All numbers: `result-closed.json`, the verdict word for word from `verdict.py`. The rules, the programs and every file named here are on the branch [`question-lightning-jump`](https://github.com/KingCreeper531/StormCentral/tree/question-lightning-jump/research/lightning-jump).
 
 ## The answer
 **Of the 993 tornadoes that could be compared (29 of 100 of all), 49 of 100 came after a sudden jump of the storm's lightning in the half hour before, and 51 of 100 without one.** Other rotating storms had such a jump at the same minutes in 40 of 100 cases.
