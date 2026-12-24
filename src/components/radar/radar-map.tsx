@@ -35,7 +35,7 @@ import { AviationLayer } from "../map/layers/aviation-layer";
 import { BuoysLayer } from "../map/layers/buoys-layer";
 import { ChasersLayer } from "../map/layers/chasers-layer";
 import { FloodLayer } from "../map/layers/flood-layer";
-import { GisLayers } from "../map/layers/gis-layers";
+import { AddedLayers } from "../map/layers/added-layers";
 import { IntlRadarLayers } from "../map/layers/intl-radar-layer";
 import { LightningLayer } from "../map/layers/lightning-layer";
 import { ModelFieldLayer } from "../map/layers/model-field-layer";
@@ -315,7 +315,7 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
       {layers.showTropical && <TropicalLayer storms={d.storms} timeZone={d.timeZone} now={d.now} selectedId={picked("storm")} onSelect={(id) => onSelect("storm", id)} />}
       {layers.showWaves && <WavesLayer grid={d.waves.data ?? null} hour={d.waveHour} />}
       {layers.showLightning && <LightningLayer />}
-      {!calm && <GisLayers />}
+      {!calm && <AddedLayers />}
       <LoopRadar data={d} broadcasting={broadcasting} />
       {d.alerts.drawn && (
         <WarningsLayer

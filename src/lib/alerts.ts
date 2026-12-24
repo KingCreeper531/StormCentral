@@ -7,7 +7,7 @@ import { isPast, trueNow, trueTime } from "./feeds/true-time";
 import { eventLine } from "./alerting/told";
 import type { AlertsResponse, WeatherAlert } from "./api/types";
 import type { HazardsResponse } from "./feeds/hazards";
-import { geometryContains, haversineKm, type LatLon, type PolygonalGeometry } from "./geo";
+import { geometryContains, haversineKm, outlinesTouch, type LatLon, type PolygonalGeometry } from "./geo";
 import { parseEventMotion } from "./science/storm-motion";
 import { US_STATES } from "./us-states";
 import { knownAt } from "./warnings-age";
@@ -231,6 +231,13 @@ export const inNationalList = (a: Pick<WeatherAlert, "event" | "geometry">): boo
  */
 export const eventNumber = (a: Pick<WeatherAlert, "vtec">): string | null => /^\/O\.[A-Z]{3}\.([A-Z]{4}\.[A-Z]{2}\.[A-Z]\.(?!0000)\d{4})\./.exec(a.vtec ?? "")?.[1] ?? null;
 
+/** Whether two are one warning. Just after New Year an office can have two with the same number, last year's and this year's: those are apart. */
+export const sameWarning = (a: WeatherAlert, b: WeatherAlert): boolean => {
+  if (a.id === b.id) return true;
+  const number = eventNumber(a);
+  return !!number && number === eventNumber(b) && (!a.geometry || !b.geometry || outlinesTouch(a.geometry, b.geometry));
+};
+
 const fromArchive = (a: Pick<WeatherAlert, "id">) => a.id.startsWith("iem-");
 /**
  * Lists put together, without the second copy of a warning that one has from the weather service and the other from the
@@ -239,20 +246,13 @@ const fromArchive = (a: Pick<WeatherAlert, "id">) => a.id.startsWith("iem-");
  */
 export function withoutCopies(alerts: readonly WeatherAlert[]): readonly WeatherAlert[] {
   if (!alerts.some(fromArchive)) return alerts;
-  const latest = (list: readonly WeatherAlert[]) => {
-    const at = new Map<string, number>();
-    for (const a of list) {
-      const n = eventNumber(a);
-      if (n) at.set(n, Math.max(at.get(n) ?? -Infinity, Date.parse(a.sent)));
-    }
-    return at;
-  };
-  const [own, archived] = [latest(alerts.filter((a) => !fromArchive(a))), latest(alerts.filter(fromArchive))];
-  return alerts.filter((a) => {
-    const n = eventNumber(a) ?? "";
-    const [mine, theirs] = [own.get(n), archived.get(n)];
-    return mine === undefined || theirs === undefined || (theirs - mine < 60_000 ? !fromArchive(a) : fromArchive(a));
-  });
+  const own = alerts.filter((a) => !fromArchive(a)).map((a) => [eventNumber(a), a] as const);
+  const gone = new Set<WeatherAlert>();
+  for (const a of alerts.filter(fromArchive)) {
+    const number = eventNumber(a);
+    for (const [n, mine] of own) if (number && n === number && sameWarning(mine, a)) gone.add(Date.parse(a.sent) - Date.parse(mine.sent) < 60_000 ? a : mine);
+  }
+  return alerts.filter((a) => !gone.has(a));
 }
 
 const BASE_RANK: Record<string, number> = {

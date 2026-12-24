@@ -14,6 +14,7 @@ import { paintTvsMark } from "./layers/mark-images";
 import { tvsOnMap } from "./layers/tvs-on-map";
 import { TVS_LAYER } from "./layers/tvs-style";
 import { WARNINGS_SRC, warningLayers } from "./layers/warnings-style";
+import { loadOwnMap } from "./own-map-code";
 
 /** The land's and the scan's tiles show once they're all in, or after this long those that are there. */
 const TOGETHER_MS = 900;
@@ -238,7 +239,12 @@ export class OpeningPicture {
       }
   }
 
-  private readonly fetch = (stop: AbortSignal, url: string) => fetch(url, { signal: stop }).then((r) => (r.ok ? r : null));
+  /** Our own map's tiles have an address only the map knows how to read. */
+  private readonly fetch = async (stop: AbortSignal, url: string) => {
+    if (url.startsWith("own-map:")) return new Response(await (await loadOwnMap()).ownTile(url, stop));
+    const r = await fetch(url, { signal: stop });
+    return r.ok ? r : null;
+  };
 
   private async get<T>(into: Loaded<T>, key: string, ask: (stop: AbortSignal) => Promise<T | null>, draw: () => void) {
     if (into.data.has(key)) return;

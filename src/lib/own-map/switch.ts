@@ -15,18 +15,23 @@ export function ownMapWanted(search: string, saved: string | null, forAll: boole
   return { on: said === "on" || (said !== "off" && forAll), save };
 }
 
+function savedChoice(): string | null {
+  try {
+    return localStorage.getItem(KEY);
+  } catch {
+    return null; // Storage is blocked.
+  }
+}
+
+/** For the page's first moment: whether its map will be our own. Changes nothing, neither the address nor what is saved. */
+export const ownMapAhead = (): boolean => !!OWN_MAP_URL && !process.env.NEXT_PUBLIC_MAPTILER_KEY && ownMapWanted(window.location.search, savedChoice(), FOR_ALL).on;
+
 let on: boolean | undefined;
 /** The same answer for as long as the page is open. */
 export function ownMapOn(): boolean {
   if (on !== undefined) return on;
   if (!OWN_MAP_URL || typeof window === "undefined") return false;
-  let saved: string | null = null;
-  try {
-    saved = localStorage.getItem(KEY);
-  } catch {
-    // Storage is blocked.
-  }
-  const wanted = ownMapWanted(window.location.search, saved, FOR_ALL);
+  const wanted = ownMapWanted(window.location.search, savedChoice(), FOR_ALL);
   if (wanted.save) {
     try {
       localStorage.setItem(KEY, wanted.save);

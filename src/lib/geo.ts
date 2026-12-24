@@ -121,6 +121,12 @@ export function distanceToEdgeKm(geometry: PolygonalGeometry, p: LatLon): number
   return best;
 }
 
+/** Whether one of two outlines has a corner in the other, or within a km of it: so do any two versions of one warning, which only ever gets smaller. */
+export const outlinesTouch = (a: PolygonalGeometry, b: PolygonalGeometry): boolean =>
+  [[a, b] as const, [b, a] as const].some(([from, to]) =>
+    (from.coordinates.flat(from.type === "Polygon" ? 1 : 2) as [number, number][]).some(([lon, lat]) => distanceToGeometryKm(to, { lat, lon }) < 1),
+  );
+
 /** Web-Mercator Y (unitless, radians) for a latitude, and its inverse. */
 export const mercatorY = (lat: number) => Math.log(Math.tan(Math.PI / 4 + toRad(lat) / 2));
 export const latFromMercatorY = (y: number) => toDeg(2 * Math.atan(Math.exp(y)) - Math.PI / 2);

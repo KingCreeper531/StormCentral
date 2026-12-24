@@ -74,28 +74,41 @@ is_ipv4() {
   [[ $1 =~ ^([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})$ ]] || return 1
   for n in "${BASH_REMATCH[@]:1}"; do [ "$((10#$n))" -le 255 ] || return 1; done
 }
-# One address or several, IPv4 or IPv6.
+# One address or several, IPv4 or IPv6, or ranges of them ("2001:db8::/64"): the firewall and Caddy take those too.
 is_ips() {
   local ip
-  for ip in $1; do is_ipv4 "$ip" || [[ $ip =~ ^[0-9A-Fa-f:]*:[0-9A-Fa-f:]*:[0-9A-Fa-f:.]*$ ]] || return 1; done
+  for ip in $1; do
+    [[ $ip != */* || $ip =~ /[0-9]{1,3}$ ]] || return 1
+    ip=${ip%/*}
+    is_ipv4 "$ip" || [[ $ip =~ ^[0-9A-Fa-f:]*:[0-9A-Fa-f:]*:[0-9A-Fa-f:.]*$ ]] || return 1
+  done
 }
 is_host() { [[ $1 =~ ^([A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?\.)+[A-Za-z0-9-]*[A-Za-z][A-Za-z0-9-]*$ ]]; }
-# Asks until the answer is one, or empty. (Caddy doesn't start with a mistyped address, and then nobody gets to the app.)
-ask_for() { # ask_for ipv4|ips|host VAR "Question"
-  local kind=$1 var=$2 what
+# Asks until the answer is one, or empty; "needed": until there is one. (Caddy doesn't start with a mistyped address, and then nobody gets to the app.)
+ask_for() { # ask_for ipv4|ips|host VAR "Question" [needed]
+  local kind=$1 var=$2 needed=${4:-} saved=${!2} what
   case $kind in host) what="a domain like app.example.com" ;; *) what="an IP address like 203.0.113.9" ;; esac
   while :; do
     ask "$var" "$3"
     # Without the spaces around it, and a domain without https:// and what comes after it.
     read -r "${var?}" <<<"${!var}" || true
+    # Enter keeps what was saved: this takes it away.
+    if [ "${!var,,}" = none ]; then printf -v "$var" ''; fi
     if [ "$kind" = host ]; then printf -v "$var" '%s' "$(sed -E 's#^https?://##; s#/.*$##' <<<"${!var}")"; fi
-    if [ -z "${!var}" ] || "is_$kind" "${!var}"; then return 0; fi
-    echo "\"${!var}\" isn't $what. (The question was: $3)" >&2
+    if [ -n "${!var}" ]; then
+      if "is_$kind" "${!var}"; then return 0; fi
+      echo "\"${!var}\" isn't $what.$([ -n "$needed" ] || echo " For no answer, type none.") (The question was: $3)" >&2
+    else
+      [ -n "$needed" ] || return 0
+      echo "This needs an answer: $what. (The question was: $3)" >&2
+      # The saved one is offered again.
+      printf -v "$var" '%s' "$saved"
+    fi
     { : </dev/tty; } 2>/dev/null || { echo "Put it right in $SETTINGS, or run this from a terminal." >&2; exit 1; }
   done
 }
 
-echo "Storm Central server setup. Leave an answer empty to skip that part."
+echo "Storm Central server setup. Leave an answer empty to skip that part; \"none\" takes a saved one away."
 ask_for host DOMAIN "Pro data server on this server? Its domain (e.g. pro.example.com; DNS A record pointing here, not proxied)"
 ask_for host APP_DOMAIN "Web app on this server? Its domain (e.g. app.example.com, on Cloudflare)"
 if [ -n "$APP_DOMAIN" ]; then
@@ -108,9 +121,10 @@ fi
 case "${OWN_RADAR,,}" in y | yes) OWN_RADAR=yes ;; *) OWN_RADAR=no ;; esac
 ask_for host WATCH_DOMAIN "Failover watcher on this server? The web app's domain it watches (on another server)"
 if [ -n "$WATCH_DOMAIN" ]; then
-  ask_for ipv4 WATCH_IP "That app server's public IP"
+  # Without these two it would find the app down for good, or have nothing to switch to.
+  ask_for ipv4 WATCH_IP "That app server's public IP" needed
   ask CF_API_TOKEN "Cloudflare API token (Zone: DNS Edit, Cache Rules Edit, Zone Settings Edit)" secret
-  ask_for host BACKUP_HOST "Host name of the backup copy of the app"
+  ask_for host BACKUP_HOST "Host name of the backup copy of the app" needed
   ask NTFY_TOPIC "ntfy topic for a notification on every switch and on trouble with the app server (optional; pick something hard to guess)"
 fi
 if [ -n "$APP_DOMAIN" ] && [ -n "$WATCH_DOMAIN" ]; then
@@ -488,10 +502,10 @@ EOF
     printf '\n%s {\n\treverse_proxy 127.0.0.1:%s\n}\n' "$DOMAIN" "$PRO_LOCAL_PORT" >>"$CADDYFILE.new"
   fi
   # Only once Caddy takes it (a mistyped address is enough): with one it doesn't take it wouldn't start any more. As its
-  # own user, or files of root's could be left in its folder.
-  if ! refused=$(runuser -u caddy -- env HOME=/var/lib/caddy caddy validate --adapter caddyfile --config "$CADDYFILE.new" 2>&1); then
+  # own user, or files of root's could be left in its folder, and without root's settings, which point to folders of root's.
+  if ! refused=$(runuser -u caddy -- env -i HOME=/var/lib/caddy PATH="$PATH" caddy validate --adapter caddyfile --config "$CADDYFILE.new" 2>&1); then
     rm -f "$CADDYFILE.new"
-    printf '%s\n' "$refused" | grep '^Error' >&2 || true
+    { printf '%s\n' "$refused" | grep '^Error' || printf '%s\n' "$refused" | tail -n 1; } >&2
     echo "Caddy, which lets visitors in, doesn't take the new settings, so the old ones stay. One of these answers must be wrong: the app's domain ($APP_DOMAIN), the watcher's IP (${WATCHER_IP:-none})${DOMAIN:+, the domain of the Pro data server ($DOMAIN)}." >&2
     exit 1
   fi
@@ -865,7 +879,8 @@ fi
 if [ -n "$APP_DOMAIN" ]; then
   # As a visitor gets to it: by its public address, through Cloudflare, over IPv4. And here, past all that.
   says() { jq -r 'select(.ok == true) | .host // "server"' 2>/dev/null || true; }
-  public=$(curl -4 -s -m 15 --retry 4 --retry-delay 3 --retry-all-errors "https://$APP_DOMAIN/api/health" | says) || public=""
+  # (-f: or an error page of the first try would stand in front of the good answer.)
+  public=$(curl -4 -sf -m 15 --retry 4 --retry-delay 3 --retry-all-errors "https://$APP_DOMAIN/api/health" | says) || public=""
   here=$(curl -sk -m 15 --resolve "$APP_DOMAIN:443:127.0.0.1" "https://$APP_DOMAIN/api/health" | says) || here=""
   if [ -z "$here" ]; then
     say "NOT DONE: the app doesn't answer on this server"
