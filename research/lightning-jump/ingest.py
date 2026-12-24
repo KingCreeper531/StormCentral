@@ -80,12 +80,17 @@ def objects(job):
 
 
 def flashes(raw):
+    """The reason, as text, if the file can't be read or carries no time: it then counts as missing."""
+    try:
+        return read(raw)
+    except (OSError, ValueError, RuntimeError) as e:
+        return str(e)
+
+
+def read(raw):
     import netCDF4
 
-    try:
-        d = netCDF4.Dataset("x", memory=raw)
-    except OSError:
-        return None
+    d = netCDF4.Dataset("x", memory=raw)
     v = d.variables
     la, lo = np.asarray(v["flash_lat"][:], float), np.asarray(v["flash_lon"][:], float)
     o = v["flash_time_offset_of_first_event"]
@@ -135,10 +140,12 @@ def day(name, net, cpu):
         nfiles += len(gk)
         missing += max(0, 180 - len(gk))
         got = net.map(lambda k: get(f"https://noaa-goes{sat}.s3.amazonaws.com/{k}"), gk)
-        for x in [cpu.submit(flashes, g) for g in got if g]:
+        for k, x in [(k, cpu.submit(flashes, g)) for k, g in zip(gk, got) if g]:
             r = x.result()
-            if r is None:
+            if isinstance(r, str):
                 missing += 1
+                with open(f"{HERE}/data/unreadable.txt", "a") as u:
+                    u.write(f"{k}\t{r}\n")
             else:
                 parts.append(r)
     c = [np.concatenate(x) for x in zip(*parts)] if parts else [np.zeros(0)] * 6
