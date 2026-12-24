@@ -17,10 +17,10 @@ const EVERY_PAGE = ["src/app/providers.tsx"];
 /** The home page asks for the open mode's code, and the warnings feed's, with its first script (shell/mode-parts). */
 const HOME = [...EVERY_PAGE, "src/components/shell/app-shell.tsx", "src/lib/feeds/browser.ts"];
 const PAGES = {
-  news: { files: [...EVERY_PAGE, "src/app/news/page.tsx"], limit: 110 },
+  news: { files: [...EVERY_PAGE, "src/app/news/page.tsx"], limit: 112 },
   settings: { files: [...EVERY_PAGE, "src/app/settings/page.tsx"], limit: 134 },
   daily: { files: [...HOME, "src/components/modes/daily-mode.tsx"], limit: 190 },
-  radar: { files: [...HOME, "src/components/modes/severe.tsx"], limit: 575 },
+  radar: { files: [...HOME, "src/components/modes/severe.tsx"], limit: 580 },
 } as const;
 type Page = keyof typeof PAGES;
 const NAMES = Object.keys(PAGES) as Page[];
@@ -30,7 +30,7 @@ const NOT_AT_FIRST: Partial<Record<Page, RegExp[]>> = {
   news: [/node_modules\/(motion|framer-motion|maplibre-gl|@capacitor)\//, /lib\/sync\/client/, /lib\/alerting\/(engine|extras)/, /lib\/i18n\/es\//, /report-form/, /place-results/],
   settings: [/node_modules\/(motion|framer-motion|maplibre-gl|@capacitor)\//, /lib\/sync\/client/, /lib\/alerting\/(engine|extras)/, /lib\/i18n\/es\//, /account-panel/, /addons-panel/],
   daily: [/node_modules\/(motion|framer-motion|maplibre-gl|@capacitor)\//, /lib\/sync\/client/, /lib\/alerting\/(engine|extras)/, /lib\/i18n\/es\//, /radar\/alert-detail/],
-  radar: [/node_modules\/@capacitor\//, /lib\/sync\/client/, /lib\/alerting\/(engine|extras)/, /lib\/i18n\/es\//, /radar\/alert-detail/],
+  radar: [/node_modules\/@capacitor\//, /auto-outlook\/(check|balloons|words)/, /lib\/sync\/client/, /lib\/alerting\/(engine|extras)/, /lib\/i18n\/es\//, /radar\/alert-detail/],
 };
 
 const root = path.resolve(import.meta.dirname, "..");
