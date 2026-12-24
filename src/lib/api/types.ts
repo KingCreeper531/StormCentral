@@ -68,6 +68,13 @@ export interface AlertsResponse {
   updated: string;
   /** How many seconds old this list already was when our server gave it out, while the NWS doesn't answer. Else left out. */
   old?: number;
+  /**
+   * For a place whose own list couldn't be had: only the warnings of the national list that hold it (`inNationalList`).
+   * Watches and what is out for a whole county or zone may be missing, so an empty one never says there are no warnings.
+   */
+  partial?: true;
+  /** With `partial`, on a page: the alerts of other kinds in it are from the place's last own list, of this time (epoch ms). */
+  othersAt?: number;
   /** False when the NWS doesn't cover the place (it answers 400 there): the empty list then says nothing about warnings. */
   covered?: false;
   /** When the NWS's own list last changed, by its clock (`clockOff`). */

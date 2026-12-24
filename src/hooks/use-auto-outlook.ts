@@ -3,7 +3,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { getJson } from "@/lib/api/http";
-import { readAutoOutlook } from "@/lib/auto-outlook/check";
 import type { AutoArea, AutoOutlook } from "@/lib/auto-outlook/types";
 import type { AutoOutlookResponse } from "@/lib/feeds/auto-outlook";
 import { useAppStore } from "@/store/app-store";
@@ -30,7 +29,8 @@ export function useAutoOutlook(enabled: boolean): AutoOutlookState {
   const { data, isError, failureCount } = useQuery({
     queryKey: ["auto-outlook"] as const,
     queryFn: async ({ signal }): Promise<Kept> => {
-      const answer = await getJson<AutoOutlookResponse>("/api/auto-outlook", { signal });
+      // The check and its list of balloon stations load with the switch, not with Radar.
+      const [{ readAutoOutlook }, answer] = await Promise.all([import("@/lib/auto-outlook/check"), getJson<AutoOutlookResponse>("/api/auto-outlook", { signal })]);
       // Checked here too: a page can be older or newer than the server that answers it.
       if (!Number.isFinite(answer?.leftMs)) throw new Error("The automatic outlook can't be read");
       return { ...readAutoOutlook(answer), leftMs: answer.leftMs, counter: performance.now(), clock: Date.now() };

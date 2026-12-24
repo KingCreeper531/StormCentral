@@ -88,6 +88,7 @@ export const AUTO_OUTLOOK: Record<string, string> = {
   "{risk} (level {n} of 5) in part of this area": "{risk} (nivel {n} de 5) en parte de esta área",
   "At {time} strong storms were on radar in the area already.": "A {time} ya había tormentas fuertes en el radar dentro del área.",
   "At {time} no strong storm was on radar in the area yet.": "A {time} todavía no había ninguna tormenta fuerte en el radar dentro del área.",
+  "This doesn't rule out {what}.": "Eso no descarta {what}.",
   "Storms may already be there before {from}.": "Puede haber tormentas ya antes de {from}.",
   "In the test, {n} areas of this size had at least one severe report.": "En la prueba, {n} áreas de este tamaño tuvieron al menos un reporte de tiempo severo.",
   "The edge isn't exact: storms can be severe outside it too.": "El borde no es exacto: también fuera de él puede haber tormentas severas.",

@@ -1,3 +1,5 @@
+import { numberFormat } from "../intl";
+
 /**
  * All weather data is stored in SI (°C, m/s, hPa, mm, m). Conversion happens
  * only at the presentation edge, so switching units never refetches data.
@@ -107,17 +109,11 @@ export function convertHeight(m: number, unit: HeightUnit) {
 
 export const WIND_LABEL: Record<WindUnit, string> = { mph: "mph", kmh: "km/h", ms: "m/s", kn: "kn" };
 
-const nf = (digits: number) =>
-  new Intl.NumberFormat(undefined, { maximumFractionDigits: digits, minimumFractionDigits: digits });
-const NF0 = nf(0);
-const NF1 = nf(1);
-const NF2 = nf(2);
-
 function fmt(v: number, digits: 0 | 1 | 2) {
   if (!Number.isFinite(v)) return "—";
   // Avoid "-0" for tiny negatives after rounding.
   const r = Math.round(v * 10 ** digits) / 10 ** digits;
-  return (digits === 0 ? NF0 : digits === 1 ? NF1 : NF2).format(Object.is(r, -0) ? 0 : r);
+  return numberFormat(digits).format(Object.is(r, -0) ? 0 : r);
 }
 
 // Number and unit are joined with a no-break space so "43 mph" never wraps apart.

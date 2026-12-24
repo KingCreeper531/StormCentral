@@ -1,12 +1,12 @@
 "use client";
 
 import { Megaphone, Search, Settings } from "lucide-react";
-import Link from "@/components/ui/link";
 import { usePathname } from "next/navigation";
 import { useT } from "@/lib/i18n/use-t";
 import { COMMUNITY_ENABLED } from "@/lib/platform";
 import { cn } from "@/lib/utils";
 import { useAppStore } from "@/store/app-store";
+import Link from "../ui/link";
 import { fitName } from "./fit";
 import { useFrameEdges, usePhoneBarTone } from "./frame-tone";
 import { PlaceHeader, usePlaceName } from "./place-header";

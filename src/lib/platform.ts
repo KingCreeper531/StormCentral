@@ -41,3 +41,10 @@ export function isNativeApp(): boolean {
   const cap = (window as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor;
   return cap?.isNativePlatform?.() === true;
 }
+
+/** Whether this build of the Android app carries one of its own plugins, by the list Android puts on the page (what Capacitor's isPluginAvailable reads, without its library). */
+export function hasNativePlugin(name: string): boolean {
+  if (!isNativeApp()) return false;
+  const headers = (window as { Capacitor?: { PluginHeaders?: { name: string }[] } }).Capacitor?.PluginHeaders;
+  return !!headers?.some((h) => h.name === name);
+}

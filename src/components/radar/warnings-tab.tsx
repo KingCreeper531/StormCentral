@@ -15,14 +15,15 @@ export const WarningsTab = memo(function WarningsTab({ data: d, selectedId, onFo
   const t = useT();
   const fmt = useFormat();
   const { radar, setRadar, now, warningZone, archived } = d;
-  const { national, warnings, nationalFailed, warningsFailed, warningsLoading, hazardsFailed, error, ranked, reportsFor, allAsked } = d.alerts;
+  const { national, warnings, nationalFailed, warningsFailed, warningsLoading, hazardsFailed, partial, error, ranked, reportsFor, allAsked } = d.alerts;
   const squares = radar.warningsView === "squares";
   const all = radar.warningsScope === "all";
   const items = all ? [...warnings].sort((x, y) => y.rank - x.rank || Date.parse(x.ends ?? x.expires) - Date.parse(y.ends ?? y.expires)) : ranked.map((r) => r.alert);
   // Nothing to list yet, or nothing known. Every US warning needs only the national list; the nearby ones also this place's own.
   const pending = squares && all ? !items.length && (nationalFailed || !national.data) : !ranked.length && (warningsFailed || warningsLoading);
   const within = { distance: fmt.distanceKm(d.radiusKm), place: d.placeName, n: LSR_HOURS };
-  const noneNearby = allAsked ? t("No storm warnings within {distance}", within) : t("No US storm warnings within {distance}", within);
+  // Not "none": a watch or a county-wide alert may be missing.
+  const noneNearby = partial ? t("Watches and county-wide alerts couldn't be loaded.") : allAsked ? t("No storm warnings within {distance}", within) : t("No US storm warnings within {distance}", within);
   return (
     <>
       <div className="flex flex-wrap items-center gap-2 px-3 pt-3 md:px-5">

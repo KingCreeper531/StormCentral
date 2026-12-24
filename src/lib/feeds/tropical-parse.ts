@@ -115,6 +115,7 @@ const TITLE_TEMPLATE: Record<string, string> = {
   STY: "Super Typhoon {name}",
   TS: "Tropical Storm {name}",
   TD: "Tropical Depression {name}",
+  DB: "Tropical Disturbance {name}",
   STS: "Subtropical Storm {name}",
   SS: "Subtropical Storm {name}",
   STD: "Subtropical Depression {name}",
