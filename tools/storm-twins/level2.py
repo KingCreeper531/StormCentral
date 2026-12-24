@@ -7,6 +7,7 @@ import struct
 import warnings
 
 import numpy as np
+from numba import njit
 from skimage.restoration import unwrap_phase
 
 import radar
@@ -167,6 +168,28 @@ def jumps(v, nyq, near):
     return bool(np.nansum(a > big) + np.nansum(b > big) >= 2 or (len(w) and np.ptp(w) > 4 * nyq))
 
 
+@njit(cache=True)
+def middle(a):
+    """np.nanmedian(a, 0) of a stack of float32 fields, compiled: the same numbers, much sooner."""
+    k, n, m = a.shape
+    out, w = np.full((n, m), np.nan, np.float32), np.empty(k, np.float32)
+    for i in range(n):
+        for j in range(m):
+            c = 0
+            for q in range(k):
+                x = a[q, i, j]
+                if x == x:
+                    p = c
+                    while p and w[p - 1] > x:
+                        w[p] = w[p - 1]
+                        p -= 1
+                    w[p] = x
+                    c += 1
+            if c:
+                out[i, j] = w[c // 2] if c % 2 else np.float32((w[c // 2 - 1] + w[c // 2]) * np.float32(0.5))
+    return out
+
+
 def dealias(v, nyq):
     """
     Unfolds velocities by reliability-ordered phase unwrapping, without noisy gates; each separate patch is put nearest to the
@@ -198,6 +221,6 @@ def dealias(v, nyq):
         a = np.stack([np.roll(np.roll(out, i, 0), j, 1) for i in (-2, -1, 0, 1, 2) for j in (-2, -1, 0, 1, 2)])
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")
-            k = np.round((out - np.nanmedian(a, 0)) / (2 * nyq))
+            k = np.round((out - middle(a)) / (2 * nyq))
         out = out - np.nan_to_num(k) * 2 * nyq
     return out.astype(np.float32)

@@ -121,7 +121,7 @@ def _three(v):
     a = np.stack([np.roll(v, 1, 1), v, np.roll(v, -1, 1)])
     a[0, :, 0] = np.nan
     a[2, :, -1] = np.nan
-    return np.where(np.isfinite(a).sum(0) >= 2, np.nanmedian(a, 0), np.nan)
+    return np.where(np.isfinite(a).sum(0) >= 2, L.middle(a), np.nan)
 
 
 @njit(cache=True)
