@@ -40,6 +40,8 @@ describe("cold", () => {
     expect(say(forecast(NOW, MORNING, 15), NOW, [], en, imperial)).toBe("Bare skin can freeze in as little as 10 minutes, until about 11 AM.");
     expect(say(forecast(NOW, [20, 10, 5, -5, -5, 10, 10, 10], 15), NOW, [], en, imperial)).toBe("Bare skin can freeze in 30 minutes, from 10 AM to noon.");
     expect(say(forecast(NOW, Array(34).fill(-25).concat(10, 10, 10), 15), NOW, [], en, imperial)).toBe("Bare skin can freeze in 10 minutes, until about 5 PM on Friday.");
+    expect(say(forecast(NOW, [20, 10, 5, 5].concat(Array(14).fill(-5), 10, 10), 15), NOW, [], en, imperial)).toBe("Bare skin can freeze in 30 minutes, from 11 AM until about 1 AM.");
+    expect(say(forecast(NOW, [20, 10, -5, 5, 10, 10], 15), NOW, [], en, imperial)).toBeUndefined();
     expect(say(forecast(NOW, [20, 15, 12, 12], 15), NOW, [], en, imperial)).toBeUndefined();
   });
   it("in Spanish", () => {

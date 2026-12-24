@@ -102,6 +102,8 @@ export function spellOf(f: Pick<Forecast, "fetchedAt" | "hourly">, now: number, 
     if (v !== worst) even = false;
     worst = Math.max(worst, v);
   }
+  // One hour to come only touches it: on 13 of 16 such mornings it didn't come true.
+  if (last === i && from > now) return null;
   return { from, to: at(last) + HOUR, worst, even };
 }
 

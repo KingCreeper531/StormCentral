@@ -30,7 +30,8 @@ export function outsideText(f: Forecast, now: number, alerts: readonly WeatherAl
     const day = to - now > DAY ? dayFmtIn(f.timezone, { weekday: "long" }, t.locale).format(to) : null;
     const until = day ? t("until about {time} on {day}", { time: atHour(f.timezone, to, t), day }) : t("until about {time}", { time: atHour(f.timezone, to, t) });
     if (from <= now) return until;
-    return day ? t("from {time} {until}", { time: atHour(f.timezone, from, t), until }) : hourSpan(f.timezone, from, to, t, { from: true });
+    // "from 11 to 1 AM" would be two hours, not fourteen.
+    return to - from >= DAY / 2 ? t("from {time} {until}", { time: atHour(f.timezone, from, t), until }) : hourSpan(f.timezone, from, to, t, { from: true });
   };
   const cold = frostbiteSpell(f, now);
   if (cold && !officially(alerts, COLD_ALERT, cold)) {
