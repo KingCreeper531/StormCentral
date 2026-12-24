@@ -166,26 +166,37 @@
 
         <article class="find" id="snow-on-radar" aria-labelledby="snow-on-radar-t">
           <div class="find-text">
-            <p class="find-meta"><span class="mark held"><svg aria-hidden="true"><use href="#m-held" /></svg>Held up on new days</span> <span>December 2026, checked on 24 random moments of 2025 and 2026</span></p>
-            <h3 id="snow-on-radar-t">At more than half of the snow reports, the radar map showed next to nothing</h3>
+            <p class="find-meta"><span class="mark held"><svg aria-hidden="true"><use href="#m-held" /></svg>Held up on new days</span> <span>December 2026, counted twice, at different moments</span></p>
+            <h3 id="snow-on-radar-t">When airports reported light snow, NOAA's radar map was empty there about a third of the time</h3>
             <p>
-              When airport stations reported snow, NOAA's national radar maps showed more than a trace there only 43 to 45 times out of 100. One
-              known reason: snow clouds are low, and far from a radar the beam passes above them.
+              At 36 of 100 reports of light snow, NOAA's national radar map had nothing at all over that airport. At 54 of 100 it had nothing, or
+              only the faintest colors.
             </p>
             <p>
-              A test map of ours, made from the same NOAA radars and helped by NOAA's forecast, showed more than a trace at 59 of 100.
+              It happened more often far from a radar: at 22 of 100 reports under 60 miles, and at 47 of 100 from 60 to 120 miles. One known reason:
+              snow clouds are low, and far away the beam passes above them.
             </p>
+            <p>
+              A test map of ours, made from the same NOAA radars and helped by NOAA's forecast, did better. At 24 random moments of 2025 and 2026 it
+              showed more than a trace at 59 of 100 reports of snow, NOAA's maps at 43 to 45.
+            </p>
+            <p class="find-note">An empty radar map doesn't mean that no snow is falling. Look out of the window, or at what the nearest airport reports.</p>
             <p class="find-known">
               Already known: light snow and drizzle from shallow clouds
               <a href="https://www.weather.gov/iwx/wsr_88d">&ldquo;are not necessarily detected&rdquo;</a>, says the weather service.
             </p>
           </div>
           <figure class="fig">
-            <figcaption>When an airport reported snow, the radar map showed more than a trace</figcaption>
+            <figcaption>How many airport reports had nothing, or next to nothing, on the radar map over the airport</figcaption>
+            <p class="bars-of">Nothing at all</p>
             <ul class="bars whole">
-              <li class="hit"><span>NOAA's base map</span> <b>43 of 100</b><i style="--w: 43.3%"></i></li>
-              <li class="hit"><span>NOAA's lowest-beam map</span> <b>45 of 100</b><i style="--w: 45.3%"></i></li>
-              <li><span>Our test map</span> <b>59 of 100</b><i style="--w: 58.8%"></i></li>
+              <li class="hit"><span>Light snow</span> <b>36 of 100</b><i style="--w: 36%"></i></li>
+              <li><span>Light rain</span> <b>26 of 100</b><i style="--w: 26%"></i></li>
+            </ul>
+            <p class="bars-of">Nothing, or only a trace</p>
+            <ul class="bars whole">
+              <li class="hit"><span>Light snow</span> <b>54 of 100</b><i style="--w: 54%"></i></li>
+              <li><span>Light rain</span> <b>29 of 100</b><i style="--w: 29%"></i></li>
             </ul>
             <div class="pic">
               <svg viewBox="0 0 320 122" aria-hidden="true">
@@ -206,22 +217,46 @@
             <dl>
               <dt>The test</dt>
               <dd>
-                We compared the maps with what airport stations reported at the same minute, at 24 moments nobody had used while building. They were drawn
-                at random from January 2025 to December 2026. That gave 2,981 reports of rain or snow, 741 of them snow, and 44,976 dry ones.
+                We took NOAA's archived radar map at 44 random moments from 2021 to 2026, 20 from the whole year and 24 from November to March. We
+                compared it with reports made within 10 minutes, from airports in the lower 48 whose sensor can tell rain from snow. A report counts
+                when only one kind of weather was falling. &ldquo;Nothing at all&rdquo; means no echo of any strength. A trace is an echo under 5 dBZ,
+                which the map still colors.
               </dd>
               <dt>More numbers</dt>
               <dd>
-                Light rain, 1,175 reports: NOAA's two maps showed more than a trace at 74 and 72 of 100, ours at 77. Moderate and heavy rain, 277 reports: 92 and 91, ours
-                92. Far from every radar, the lowest-beam map showed more than a trace at 46 of 100 stations with rain or snow (150 to 200 km, 93 to 125
-                miles) and at 27 of 100 beyond that. Those two are from the earlier cases we built with. By our calculation, 35% of the land in
-                the US has no radar beam lower than 3 km (10,000 feet) above the sea. In the West it's 68%.
+                Light snow, 1,592 reports at 35 moments. Nothing at all: 36 of 100 over the airport (95% range 30 to 42), 24 within 5 miles and 19
+                within 10. Nothing, or only a trace: 54 (49 to 59), 30 and 24. Farther than 120 miles from a radar, 82 of 100 had nothing at all, but
+                that's from only 67 reports. Light rain, 2,092 reports at 44 moments: nothing at all at 26 (24 to 29), nothing or a trace at 29 (26
+                to 32). Moderate or heavy snow, only 130 reports: nothing at all at 19 (11 to 33).
+              </dd>
+              <dt>How sure we are</dt>
+              <dd>
+                We counted twice, separately and with no moment in common. The numbers here are from the second count. The first found more misses:
+                nothing at all at 40 and 43 of 100 on its two sets of days, and nothing or a trace at 59 and 61. We don't know why. So &ldquo;about a
+                third&rdquo; is the low side.
               </dd>
               <dt>What it doesn't tell you</dt>
               <dd>
-                More than a trace means 5 dBZ or more. NOAA's maps also draw fainter echo, and we didn't count that. In a later count on other days
-                (1,746 reports of snow), NOAA's base map had some echo, however faint, at 66 of 100, and 5 dBZ or more at 49. A snow report can also
-                mean very light snow. We didn't measure how much of it is
-                because of low clouds. These are 24 moments, not whole winters. For rain you can clearly see, NOAA's maps were better than ours, and
+                How much snow it was: a report of light snow can mean a few flakes. The airports' sensors count as the truth here, and they can be
+                wrong, for instance when the wind blows snow around. We didn't measure how much of it is because of low clouds. Light snow also gives
+                a weak echo. We looked at NOAA's national map only, and a single radar's own picture may show more. Alaska wasn't counted.
+              </dd>
+              <dt>Our test map: the test</dt>
+              <dd>
+                We compared the maps with what airport stations reported at the same minute, at 24 moments nobody had used while building. They were drawn
+                at random from January 2025 to December 2026. That gave 2,981 reports of rain or snow, 741 of them snow, and 44,976 dry ones.
+              </dd>
+              <dt>Our test map: more numbers</dt>
+              <dd>
+                Snow, 741 reports: NOAA's base map showed more than a trace at 43 of 100, its lowest-beam map at 45, ours at 59. Light
+                rain, 1,175 reports: 74, 72 and 77. Moderate and heavy rain, 277 reports: 92, 91 and 92. Far from every radar, the lowest-beam map
+                showed more than a trace at 46 of 100 stations with rain or snow (150 to 200 km, 93 to 125 miles) and at 27 of 100 beyond that. Those two are from the earlier cases we built with. By our calculation, 35% of the land in
+                the US has no radar beam lower than 3 km (10,000 feet) above the sea. In the West it's 68%.
+              </dd>
+              <dt>Our test map: what it doesn't tell you</dt>
+              <dd>
+                More than a trace means 5 dBZ or more. Fainter echo wasn't counted here; the count of light snow above has it for NOAA's map.
+                These are 24 moments, not whole winters. For rain you can clearly see, NOAA's maps were better than ours, and
                 ours paints rain a little too wide near its edge. In Canada, 42% of the stronger echo is missing in ours. Much of our map's lead
                 could be had on NOAA's maps too: with the same learning from
                 airport reports and the same forecast, they got about two thirds of it. That was counted for rain and snow together, on the 51 moments we
