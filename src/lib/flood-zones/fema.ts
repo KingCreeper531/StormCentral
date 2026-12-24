@@ -51,9 +51,9 @@ export interface Tile {
 }
 export const zonesUrl = (tile: Tile) => picture(tile, MASK_SIZE, 96, DRAWN.map((d) => ({ layer: ZONES_LAYER, where: d.where, color: d.color })));
 export const coverageUrl = (tile: Tile) => picture(tile, COVERAGE_SIZE, COVERAGE_DPI, [{ layer: COVERAGE_LAYER, color: [255, 255, 255] }]);
-/** How many zones touch the square. */
-export const countUrl = ({ z, x, y }: Tile) =>
-  `${SERVER}/${ZONES_LAYER}/query?${new URLSearchParams({ geometry: [lonOf(x, z), latOf(y + 1, z), lonOf(x + 1, z), latOf(y, z)].join(), geometryType: "esriGeometryEnvelope", inSR: "4326", spatialRel: "esriSpatialRelIntersects", returnCountOnly: "true", f: "json" })}`;
+/** How many of FEMA's zones, or of its mapped areas, touch the square. */
+export const countUrl = ({ z, x, y }: Tile, layer: 0 | 28 = ZONES_LAYER) =>
+  `${SERVER}/${layer}/query?${new URLSearchParams({ geometry: [lonOf(x, z), latOf(y + 1, z), lonOf(x + 1, z), latOf(y, z)].join(), geometryType: "esriGeometryEnvelope", inSR: "4326", spatialRel: "esriSpatialRelIntersects", returnCountOnly: "true", f: "json" })}`;
 
 export interface Pixels {
   width: number;
@@ -125,6 +125,13 @@ export async function askFema(tile: Tile, { pixels, json, wait = (ms) => new Pro
       for (const z of zones) if (z === ZONE.none) holes++;
       if (holes <= FEW) return { zones };
       coverage ??= await pixels(coverageUrl(tile));
+      if (!coverage.rgba.some((v, i) => i % 4 === 3 && v)) {
+        // An empty list is worth no more than an empty picture: "no digital map here" needs FEMA's own count too.
+        coverage = undefined;
+        const { count } = (await json(countUrl(tile, COVERAGE_LAYER))) as { count?: unknown };
+        if (count === 0) return { zones };
+        throw new Error("FEMA's list of mapped areas came back empty");
+      }
       const missing = gaps(zones, coverage);
       if (missing <= FEW) return { zones };
       if (holes < zones.length) {

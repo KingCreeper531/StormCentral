@@ -79,8 +79,8 @@ export const RADAR: Record<string, string> = {
   "Warning time, motion and location": "Hora, movimiento y ubicación de los avisos",
   "Where each tornado and severe thunderstorm warning's storm is and where it's heading (Iowa Environmental Mesonet).":
     "Dónde está la tormenta de cada aviso de tornado y de tormenta eléctrica severa y hacia dónde va (Iowa Environmental Mesonet).",
-  "Cloud-free pictures of the ground in place of the plain map, under the radar. Borders, roads and place names stay on top. Color or black and white is under Map style.":
-    "Imágenes del terreno sin nubes en lugar del mapa simple, debajo del radar. Las fronteras, las carreteras y los nombres de lugares quedan encima. El color o el blanco y negro se elige en Estilo del mapa.",
+  "Cloud-free pictures of the ground in place of the plain map, under the radar. Borders, roads and place names stay on top.":
+    "Imágenes del terreno sin nubes en lugar del mapa simple, debajo del radar. Las fronteras, las carreteras y los nombres de lugares quedan encima.",
   Overlays: "Capas",
   "Projected storm tracks": "Trayectorias proyectadas de tormentas",
   "Lightning (last 15 min)": "Rayos (últimos 15 min)",

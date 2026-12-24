@@ -435,6 +435,12 @@ function roadOverPhotos(layer: BaseLayer, group: "roadsMajor" | "roadsMinor", co
   };
 }
 
+/** A street's name while its line runs under it over the radar: the halo has to cover the line, and the basemap's own dim gray is lost on radar colors. */
+const NAME_ON_LINE = {
+  dark: { "text-color": "#d3dae5", "text-halo-color": "#05070b", "text-halo-width": 2 },
+  light: { "text-color": "#333d4b", "text-halo-color": "#ffffff", "text-halo-width": 2 },
+} as const;
+
 /** Layer ids that tell a road's fill from its outline: road_mot_case_noramp goes with road_mot_fill_noramp. */
 const fillIdOf = (id: string) => id.replace(/_(case|casing)(?=_|$)/, "_fill");
 
@@ -526,6 +532,7 @@ export function basemapOps(layers: readonly BaseLayer[], s: MapStyle, ctx: OpsCo
     if (layer.type === "symbol") {
       layout["text-size"] = scaleSize(layer.layout?.["text-size"], s.labelSize, TEXT_DEFAULT_SIZE);
       for (const [prop, value] of Object.entries(SATELLITE_MAP_LABELS)) paint[prop] = ctx.satellite ? value : p[prop];
+      if (group === "roadLabels" && s.streetLines && !ctx.satellite) Object.assign(paint, NAME_ON_LINE[ctx.dark ? "dark" : "light"]);
     }
     const filter = group === "states" ? statesWhenZoomedOut(layer.filter) : layer.filter;
     ops.push({ id: layer.id, ...(filter !== layer.filter && { filter }), layout, paint });

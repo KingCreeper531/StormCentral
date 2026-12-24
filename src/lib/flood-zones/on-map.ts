@@ -16,7 +16,7 @@ const PATIENCE_MS = 100_000;
 const CHECK_MS = 5_000;
 
 async function fetchSquare(x: number, y: number, signal: AbortSignal): Promise<Uint8Array> {
-  if (IS_STATIC_BUNDLE) return (await import("../native/flood-native")).nativeFloodZones(x, y);
+  if (IS_STATIC_BUNDLE) return (await import("../native/flood-native")).nativeFloodZones(x, y, signal);
   const res = await fetch(squareAddress(x, y), { signal: withTimeout(signal, PATIENCE_MS) });
   if (!res.ok) throw new Error(`Flood zones: ${res.status}`);
   return new Uint8Array(await res.arrayBuffer());
@@ -65,7 +65,7 @@ export function showFloodZones(map: MlMap, { look, before, alive }: { look: Look
   const update = () => {
     queued ||= requestAnimationFrame(() => {
       queued = 0;
-      if (alive()) setFloodView(floodView(bounds(), map.getZoom(), map.getPitch() > 0, (key) => squares.get(key), look));
+      if (alive()) setFloodView({ ...floodView(bounds(), map.getZoom(), map.getPitch() > 0, (key) => squares.get(key), look), moving: map.isMoving() });
     });
   };
   const retry = (now?: number) => {
@@ -82,6 +82,7 @@ export function showFloodZones(map: MlMap, { look, before, alive }: { look: Look
   const timer = setInterval(() => {
     if (!document.hidden && navigator.onLine !== false) retry(Date.now());
   }, CHECK_MS);
+  map.on("movestart", update);
   map.on("moveend", update);
   // The tiles of a new view are asked for a moment after the move.
   map.on("idle", update);
@@ -97,6 +98,7 @@ export function showFloodZones(map: MlMap, { look, before, alive }: { look: Look
       squares.stop();
     }
     if (!alive()) return;
+    map.off("movestart", update);
     map.off("moveend", update);
     map.off("idle", update);
     if (map.getLayer(ID)) map.removeLayer(ID);

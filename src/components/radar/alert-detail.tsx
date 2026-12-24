@@ -170,8 +170,6 @@ export function AlertDetail({
 
       {reports && <SpotterReports r={reports} now={now} />}
 
-      <InThisWarning alert={a} />
-
       <div className="mt-3 border-t border-line pt-3">
         {a.source === "spotter" && (
           <p className="mb-2 rounded-[4px] bg-caution/15 px-2 py-1.5 text-[12px] font-semibold text-ink">
@@ -217,6 +215,8 @@ export function AlertDetail({
           </a>
         )}
       </div>
+
+      <InThisWarning alert={a} />
     </div>
   );
 }

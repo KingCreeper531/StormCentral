@@ -14,12 +14,14 @@ export interface FloodView {
   /** Tilted, the map sees farther than flood zones are loaded for. */
   far: boolean;
   look: Look;
+  /** The map is on its way somewhere else: the zones named are those of where it was. */
+  moving?: boolean;
 }
 
 export const hasZone = (view: FloodView, zone: keyof typeof ZONE) => (view.zones & (1 << ZONE[zone])) !== 0;
 
 /** FEMA has worked out everything in view, and none of it is high risk. With any part left open, that isn't said. */
-export const noHighRisk = (view: FloodView) => view.close && !view.loading && view.failed === "none" && !(view.zones & ((1 << ZONE.high) | (1 << ZONE.unknown) | (1 << ZONE.none)));
+export const noHighRisk = (view: FloodView) => view.close && !view.moving && !view.loading && view.failed === "none" && !(view.zones & ((1 << ZONE.high) | (1 << ZONE.unknown) | (1 << ZONE.none)));
 
 /** The squares under a view, with the part of each that's in it. */
 export function squaresIn(b: BBox): { key: string; west: number; north: number; east: number; south: number }[] {
@@ -60,7 +62,7 @@ export function floodView(bounds: BBox, zoom: number, tilted: boolean, get: (key
   return { close: true, zones, loading: loading > 0 || !any, failed: !failed ? "none" : ready + loading ? "some" : "all", far: tilted && any && !loading && unasked > 0, look };
 }
 
-const same = (a: FloodView | null, b: FloodView | null) => a === b || (!!a && !!b && a.close === b.close && a.zones === b.zones && a.loading === b.loading && a.failed === b.failed && a.far === b.far && a.look === b.look);
+const same = (a: FloodView | null, b: FloodView | null) => a === b || (!!a && !!b && a.close === b.close && a.zones === b.zones && a.loading === b.loading && a.failed === b.failed && a.far === b.far && a.look === b.look && !a.moving === !b.moving);
 
 let current: FloodView | null = null;
 const listeners = new Set<() => void>();

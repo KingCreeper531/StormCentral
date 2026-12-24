@@ -15,6 +15,8 @@ const HIGH = "High flood risk on FEMA's map, not today's flood";
 /** The same for the phone's one line. */
 const HIGH_SHORT = "High risk on FEMA's map, not today's flood";
 const OUTSIDE = "Flash floods happen outside these zones too";
+/** Where no high risk is in view. */
+const ANYWHERE = "Flash floods can happen anywhere. This is FEMA's map, not today's flood";
 const NAMES: readonly { zone: Exclude<Drawn, "high">; name: string; /** For the phone's one line. */ short: string }[] = [
   { zone: "levee", name: "Reduced risk behind a levee", short: "Behind a levee" },
   { zone: "unknown", name: "FEMA has not worked out the risk here", short: "Risk not worked out" },
@@ -104,7 +106,7 @@ export function FloodKey({ data, variant = "card" }: { data: RadarData; variant?
 
   if (variant === "line") {
     return (
-      <div className="overlay px-2 py-1 text-[11px] leading-[1.35] text-ink-2">
+      <div>
         {live}
         {!view.close ? (
           zoomIn
@@ -117,8 +119,12 @@ export function FloodKey({ data, variant = "card" }: { data: RadarData; variant?
                 {t(HIGH_SHORT)}
               </span>
             )}
+            {/* Whatever the map shows here, these two are never missing: that it isn't today's flood, and that floods go beyond it. */}
+            {view.failed !== "all" && <span className="block text-ink">{t(high ? OUTSIDE : ANYWHERE)}</span>}
+            {!high && view.loading && t("Loading flood zones")}
+            {noHighRisk(view) && <span className="block">{t(NO_HIGH)}</span>}
             {others.length > 0 && (
-              <span className={cn("flex flex-wrap items-center gap-x-2.5 gap-y-0.5", high && "mt-0.5")}>
+              <span className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
                 {others.map((n) => (
                   <span key={n.zone} className="flex items-center gap-1.5">
                     <Swatch zone={n.zone} look={view.look} small />
@@ -127,9 +133,6 @@ export function FloodKey({ data, variant = "card" }: { data: RadarData; variant?
                 ))}
               </span>
             )}
-            {!high && view.loading && !others.length && view.failed !== "all" && t("Loading flood zones")}
-            {!view.loading && noHighRisk(view) && !others.length && <span className="block">{t(NO_HIGH)}</span>}
-            {(high || (!view.loading && view.failed !== "all")) && <span className="mt-0.5 block">{t(OUTSIDE)}</span>}
             {view.far && <span className="block">{t(FAR)}</span>}
           </>
         )}

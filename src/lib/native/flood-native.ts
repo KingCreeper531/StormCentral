@@ -27,8 +27,27 @@ async function pixels(url: string) {
   return { width, height, rgba: canvas.getImageData(0, 0, width, height).data };
 }
 
-export async function nativeFloodZones(x: number, y: number): Promise<Uint8Array> {
+/** Squares asked for at one time. */
+const AT_ONCE = 3;
+let running = 0;
+const waiting: (() => void)[] = [];
+
+export async function nativeFloodZones(x: number, y: number, signal: AbortSignal): Promise<Uint8Array> {
   if (!Capacitor.isNativePlatform()) throw new Error("Flood zones need the app or the website");
-  const mask = await askFema({ z: MASK_ZOOM, x, y }, { pixels, json: (url) => get(url, "json"), until: Date.now() + TRY_UNTIL_MS });
-  return packZones(mask.zones);
+  if (running >= AT_ONCE) await new Promise<void>((go) => waiting.push(go));
+  else running++;
+  try {
+    signal.throwIfAborted();
+    // Nobody waits for a square that was panned away: no further try for it.
+    const wait = async (ms: number) => {
+      await new Promise((done) => setTimeout(done, ms));
+      signal.throwIfAborted();
+    };
+    const mask = await askFema({ z: MASK_ZOOM, x, y }, { pixels, json: (url) => get(url, "json"), wait, until: Date.now() + TRY_UNTIL_MS });
+    return packZones(mask.zones);
+  } finally {
+    const next = waiting.shift();
+    if (next) next();
+    else running--;
+  }
 }

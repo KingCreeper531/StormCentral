@@ -90,9 +90,20 @@ export const MapNotes = memo(function MapNotes({ data: d, legends, onPickDate, c
       className={cn("on-frame map-cards pointer-events-none flex min-w-0 flex-col items-start gap-2 empty:hidden [&>*]:pointer-events-auto [&>*]:max-w-full [&>.overlay]:rounded-[9px]", className)}
     >
       {legends && <LayerLegends data={d} />}
-      <FloodKey data={d} variant={legends ? "card" : "line"} />
-      <GroundNote data={d} />
-      <ScanNote data={d} />
+      {legends ? (
+        <>
+          <FloodKey data={d} />
+          <GroundNote data={d} />
+          <ScanNote data={d} />
+        </>
+      ) : (
+        // A phone's map is small: one box, a line each, and with large text the flood zones' words stay on top.
+        <div className="overlay max-h-[24svh] overflow-y-auto px-2 py-1 text-[11px] leading-[1.35] text-ink-2 tabular empty:hidden">
+          <FloodKey data={d} variant="line" />
+          <ScanNote data={d} brief />
+          <GroundNote data={d} brief />
+        </div>
+      )}
       <LoopNotes data={d} />
       {layers.showWaves && <WaveLegend grid={waves.data} hour={d.waveHour} onHour={d.setWaveHour} pending={waves.isLoading} error={waves.error} timeZone={timeZone} />}
       {layers.modelField !== "off" && <ModelFieldBar field={layers.modelField} model={model} timeZone={timeZone} />}

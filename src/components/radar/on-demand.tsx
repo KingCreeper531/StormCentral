@@ -7,6 +7,8 @@ import { usePart } from "@/hooks/use-part";
 import { useT } from "@/lib/i18n/use-t";
 import { floodClipNote } from "@/lib/flood-zones/clip-note";
 import { getFloodView } from "@/lib/flood-zones/view";
+import { useFormat } from "@/hooks/use-format";
+import { SCAN_NOTE_ZOOM, spotWords } from "@/lib/radar/scan-words";
 import { GROUND_YEARS } from "@/lib/radar/sharp-ground";
 import { tvsClipNote } from "@/lib/radar/clip-note";
 import { FAMILIES } from "@/lib/radar/products";
@@ -69,6 +71,7 @@ export function LoopExport({
   overlay?: ExportLoopProps["overlay"];
 }) {
   const t = useT();
+  const fmt = useFormat();
   const { loop } = useLoop();
   const title = useLoopTitle(d);
   const { Part, failed, retry } = usePart(exportDialog, open);
@@ -81,7 +84,8 @@ export function LoopExport({
     const view = map?.getBounds();
     const seen = d.layers.showTvs && !overlay && view ? tvsCells(d.cellList).filter((c) => view.contains([c.lon, c.lat])) : [];
     const rotation = tvsClipNote(seen.map((c) => c.time), d.timeZone, t);
-    const notes = [...(rotation ? [rotation] : []), ...(overlay ? [] : [...floodClipNote(d.layers.showFlood ? getFloodView() : null, t), ...(groundInView(d) ? [`${t("Ground pictures from {from} to {to}, not of today", GROUND_YEARS)} (USGS)`] : [])])];
+    const streets = !overlay && (map?.getZoom() ?? 0) >= SCAN_NOTE_ZOOM;
+    const notes = [...(rotation ? [rotation] : []), ...(streets ? [spotWords({ time: d.now }, d.product.isSite, fmt.distanceKm, t)] : []), ...(overlay ? [] : [...floodClipNote(d.layers.showFlood ? getFloodView() : null, t), ...(groundInView(d) ? [`${t("Ground pictures from {from} to {to}, not of today", GROUND_YEARS)} (USGS)`] : [])])];
     return notes.join("\n") || undefined;
   };
   if (failed) return <LoadFailed onRetry={retry} onClose={close} className={noteClass} />;

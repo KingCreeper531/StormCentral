@@ -17,6 +17,7 @@ import { SignInNote } from "../ui/sign-in-note";
 import { AlertKindsPicker } from "./alert-kinds";
 import { Segmented } from "../ui/segmented";
 import { GisManager } from "../map/gis-manager";
+import { PhotoChoice } from "../map/photo-choice";
 import { sentenceCase } from "./radar-legend";
 import { RingOptions } from "./ring-options";
 import { SignPicker } from "./sign-picker";
@@ -240,7 +241,12 @@ export function RadarControls({
         </Field>
         <div>
           <Toggle label={t("Satellite map (no clouds)")} checked={settings.satelliteMap} onChange={(satelliteMap) => onChange({ satelliteMap })} />
-          <p className="label">{t("Cloud-free pictures of the ground in place of the plain map, under the radar. Borders, roads and place names stay on top. Color or black and white is under Map style.")}</p>
+          <p className="label">{t("Cloud-free pictures of the ground in place of the plain map, under the radar. Borders, roads and place names stay on top.")}</p>
+          {settings.satelliteMap && (
+            <div className="mt-2">
+              <PhotoChoice />
+            </div>
+          )}
         </div>
         <div>
           <SnowField settings={settings} onChange={onChange} />

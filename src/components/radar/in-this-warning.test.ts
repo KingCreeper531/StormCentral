@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
@@ -25,12 +27,11 @@ describe("what's in this warning", () => {
     for (const people of [0, 42, 99]) expect(show({ people, places })).toContain("Fewer than 100 people live here (2020 Census)");
     expect(show({ people: 104, places })).toContain("About 100 people");
   });
-  it("keeps the room, with nothing to read in it, while the answer is on its way", () => {
-    const html = renderToString(createElement(InThisWarning, { alert: alert("Tornado Warning") }));
-    expect(html).toMatch(/^<section aria-hidden="true"/);
-    expect(html).toContain("skeleton");
+  it("says nothing before there's an answer, and nothing about other alerts", () => {
+    for (const event of ["Tornado Warning", "Tornado Watch"]) expect(renderToString(createElement(InThisWarning, { alert: alert(event) }))).toBe("");
   });
-  it("keeps no room for other alerts", () => {
-    expect(renderToString(createElement(InThisWarning, { alert: alert("Tornado Watch") }))).toBe("");
+  it("comes after the warning's own text and the way to its instructions", () => {
+    const code = readFileSync(join(import.meta.dirname, "alert-detail.tsx"), "utf8");
+    for (const own of ["{a.description}", "{a.instruction}", "Full text and safety instructions", "<SpotterReports r="]) expect(code.indexOf(own)).toBeLessThan(code.indexOf("<InThisWarning"));
   });
 });

@@ -20,6 +20,8 @@ const TRY_UNTIL_MS = 45_000;
 const MAX_PICTURE = 6_000_000;
 /** Pictures asked for at one time. */
 const AT_ONCE = 6;
+/** As many again wait their turn a few times over. More than that would only be answered after everybody has gone. */
+const IN_LINE = 40;
 
 export interface FloodZones {
   /** The square's zones, packed (flood-zones/mask.ts) and gzipped. */
@@ -38,11 +40,13 @@ const keyOf = (t: Tile) => `${t.x}/${t.y}`;
 
 let running = 0;
 const waiting: (() => void)[] = [];
-/** At most AT_ONCE of these run; the rest wait their turn. */
-async function inTurn<T>(run: () => Promise<T>): Promise<T> {
+/** At most AT_ONCE of these run; the rest wait their turn, and give up when it comes after `until`. */
+async function inTurn<T>(until: number, run: () => Promise<T>): Promise<T> {
+  if (waiting.length >= IN_LINE) throw new Error("Too many flood zones are being asked for");
   if (running >= AT_ONCE) await new Promise<void>((go) => waiting.push(go));
   else running++;
   try {
+    if (Date.now() > until) throw new Error("FEMA took too long");
     return await run();
   } finally {
     const next = waiting.shift();
@@ -57,8 +61,8 @@ async function get(url: string): Promise<Response> {
   return res;
 }
 
-async function pixels(url: string) {
-  const bytes = await inTurn(async () => new Uint8Array(await (await get(url)).arrayBuffer()));
+async function pixels(url: string, until: number) {
+  const bytes = await inTurn(until, async () => new Uint8Array(await (await get(url)).arrayBuffer()));
   if (bytes.length > MAX_PICTURE) throw new Error("FEMA's picture is too big");
   return decodePng(bytes);
 }
@@ -72,7 +76,8 @@ export function savedFloodZones(x: number, y: number, now = Date.now()): FloodZo
 async function load(tile: Tile): Promise<FloodZones> {
   const key = keyOf(tile);
   try {
-    const mask = await askFema(tile, { pixels, json: (url) => inTurn(async () => (await get(url)).json()), until: Date.now() + TRY_UNTIL_MS });
+    const until = Date.now() + TRY_UNTIL_MS;
+    const mask = await askFema(tile, { pixels: (url) => pixels(url, until), json: (url) => inTurn(until, async () => (await get(url)).json()), until });
     const body = new Uint8Array(gzipSync(packZones(mask.zones), { level: 9 }));
     const keepMs = mask.unsure ? KEEP_UNSURE_MS : KEEP_MS;
     saved.set(key, { body, until: Date.now() + keepMs });

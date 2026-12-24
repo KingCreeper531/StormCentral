@@ -73,12 +73,18 @@ describe("askFema", () => {
   });
 
   it("says there's no digital map where FEMA's own list has none, or its data is empty", async () => {
-    const none = await askFema(TILE, fema([zones(() => CLEAR)], uncovered));
+    const none = await askFema(TILE, fema([zones(() => CLEAR)], uncovered, 0));
     expect(share(none.zones, ZONE.none)).toBe(1);
     expect(none.unsure).toBeUndefined();
     const bay = await askFema(TILE, fema([zones(() => CLEAR)], covered, 0));
     expect(share(bay.zones, ZONE.none)).toBe(1);
     expect(bay.unsure).toBe(true);
+  });
+
+  it("doesn't believe two empty pictures while FEMA's own count says there is a map", async () => {
+    await expect(askFema(TILE, fema([zones(() => CLEAR)], uncovered, 1))).rejects.toThrow("mapped areas");
+    await expect(askFema(TILE, fema([zones((x) => (x < 200 ? CLEAR : OTHER))], uncovered, 1))).rejects.toThrow("mapped areas");
+    expect(countUrl(TILE, 0)).toContain("/MapServer/0/query");
   });
 
   it("looks twice at a hole: a zone FEMA's server left out comes back, a real one stays", async () => {

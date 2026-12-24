@@ -3,13 +3,14 @@
 import { RotateCcw } from "lucide-react";
 import { useId } from "react";
 import { useT } from "@/lib/i18n/use-t";
-import { changeCounties, isDefaultStyle, LEAST_SHADE_IN_3D, LIMITS, type BasemapId, type CountyMode, type LineStyle, type MapStyle, type PhotoLook, type RoadMode } from "@/lib/map/style";
+import { changeCounties, isDefaultStyle, LEAST_SHADE_IN_3D, LIMITS, type BasemapId, type CountyMode, type LineStyle, type MapStyle, type RoadMode } from "@/lib/map/style";
 import { cn } from "@/lib/utils";
 import { useAppStore } from "@/store/app-store";
 import { useMapStyleStore } from "@/store/map-style-store";
 import { useProStore } from "@/store/pro-store";
 import { Button } from "../ui/button";
 import { MapPresets } from "./map-presets";
+import { PhotoChoice } from "./photo-choice";
 import { Toggle } from "../ui/misc";
 import { Segmented } from "../ui/segmented";
 
@@ -213,17 +214,7 @@ export function MapStyleControls({ zoom, onAir = false }: { /** The zoom of the 
       {covered && (
         <>
           <Heading>{t("Satellite map")}</Heading>
-          <Segmented<PhotoLook>
-            ariaLabel={t("Satellite map")}
-            size="sm"
-            stretch
-            value={style.photos}
-            onChange={(photos) => set({ photos })}
-            options={[
-              { value: "color", label: t("Color") },
-              { value: "gray", label: t("Black and white") },
-            ]}
-          />
+          <PhotoChoice />
         </>
       )}
 

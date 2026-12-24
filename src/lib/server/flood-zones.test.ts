@@ -70,4 +70,19 @@ describe("floodZones", () => {
     upstream(() => new Response(HIGH));
     expect((await floodZones(2048, 3381)).keepMs).toBe(30 * DAY);
   });
+
+  it("refuses more than it could answer in time while FEMA hangs, and is there at once when FEMA is back", async () => {
+    const hanging: (() => void)[] = [];
+    vi.stubGlobal("fetch", vi.fn(() => new Promise((_, fail) => hanging.push(() => fail(new Error("cut off"))))));
+    const asked = Array.from({ length: 100 }, (_, i) => floodZones(1500 + i, 3300).then(() => "ok", (e: Error) => e.message));
+    await vi.waitFor(() => expect(hanging).toHaveLength(6));
+    expect(await Promise.race(asked.slice(60))).toMatch(/Too many/);
+    // Those in line are too late when their turn comes: none of them goes to FEMA any more.
+    vi.setSystemTime(clock + 60_000);
+    const fetched = upstream(() => new Response(HIGH));
+    for (const cut of hanging) cut();
+    expect((await Promise.all(asked)).every((r) => r !== "ok")).toBe(true);
+    expect(fetched).not.toHaveBeenCalled();
+    expect((await floodZones(1700, 3300)).keepMs).toBe(30 * DAY);
+  });
 });
