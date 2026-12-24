@@ -317,8 +317,9 @@ export function TimeScale({ size, now, timeZone, arrivals, warning, className }:
   const n = frames.length;
   const g = GEOMETRY[size];
   const newest = loop.liveCount > 0 ? frames[loop.liveCount - 1]?.time : undefined;
-  // The next hour is drawn even without frames to play when something happens in it.
-  const hour = newest != null && (arrivals.some((a) => a.at > newest && a.at <= newest + 3_600_000) || (!!warning && warning.until > newest && warning.from <= now));
+  // The next hour is drawn even without frames to play when something happens in it, or when they're on their way:
+  // the scans and the model's frames would move aside for them otherwise.
+  const hour = newest != null && (loop.estimateComing || arrivals.some((a) => a.at > newest && a.at <= newest + 3_600_000) || (!!warning && warning.until > newest && warning.from <= now));
   const bar = useMemo(() => layoutBar(frames, { hour }), [frames, hour]);
   const frame = frames[index];
   const timeLabel = frameTimeLabel(loop, timeZone, t) ?? (loop.isLoading ? t("Loading scans") : t("No scans"));

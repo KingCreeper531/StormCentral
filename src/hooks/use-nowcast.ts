@@ -43,9 +43,9 @@ const sourceOf = (f: RadarFrame): NowcastSource => ({ template: f.tileUrl, tileS
  * and when the view moves substantially, once it has stopped; the previous
  * frames stay up until the new ones are ready, and for the same scan they're
  * the same frames with other pictures. Empty while off, unsupported, or when there's
- * nothing to extrapolate.
+ * nothing to extrapolate. `coming`: the first ones are being worked out.
  */
-export function useNowcast(live: readonly RadarFrame[], map: NowcastMap | null, enabled: boolean): RadarFrame[] {
+export function useNowcast(live: readonly RadarFrame[], map: NowcastMap | null, enabled: boolean): { frames: RadarFrame[]; coming: boolean } {
   const on = enabled && !!map && nowcastSupported();
   const [view, setView] = useState<NowcastView | null>(null);
   const [result, setResult] = useState<{ key: string; frames: RadarFrame[] } | null>(null);
@@ -120,5 +120,6 @@ export function useNowcast(live: readonly RadarFrame[], map: NowcastMap | null, 
     };
   }, [result]);
 
-  return useMemo(() => (on && result ? result.frames : []), [on, result]);
+  const frames = useMemo(() => (on && result ? result.frames : []), [on, result]);
+  return { frames, coming: on && !!pair && !result };
 }

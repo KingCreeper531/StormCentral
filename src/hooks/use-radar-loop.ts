@@ -10,6 +10,7 @@ import { useNoaaTimes, useRadarScans } from "./queries";
 import { useNow } from "./use-now";
 import { useOnline } from "./use-online";
 import { NOAA_KEEPS_MIN, noaaFrames, noaaLayerFor, noaaTilesUsable } from "@/lib/radar/noaa";
+import { NOWCAST_LEADS } from "@/lib/radar/nowcast-view";
 
 export type RadarSource = "noaa" | "iem";
 
@@ -56,6 +57,8 @@ export interface RadarLoop {
   product: string;
   /** Frames before this index are observed scans; the rest are future radar, then model forecast. */
   liveCount: number;
+  /** Future radar's first frames are being worked out: the time bar keeps their place. */
+  estimateComing: boolean;
   setIndex: (i: number) => void;
   toggle: () => void;
   play: () => void;
@@ -148,11 +151,11 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
   const source: RadarSource = !useIem && live.length ? "noaa" : "iem";
   // Future frames follow the newest scan (which stands in for "now"); each new scan rebuilds them.
   const lastLive = live.at(-1)?.time ?? 0;
-  const extrapolated = useNowcast(live, nowcast?.map ?? null, !!nowcast?.enabled && !archived);
+  const { frames: extrapolated, coming: estimateComing } = useNowcast(live, nowcast?.map ?? null, !!nowcast?.enabled && !archived);
   // The previous set stays up while a new scan's is computed: only what's still ahead of the newest scan.
   const ahead = useMemo(() => extrapolated.filter((f) => f.time > lastLive), [extrapolated, lastLive]);
-  // The model forecast picks up where future radar ends.
-  const lastAhead = ahead.at(-1)?.time ?? lastLive;
+  // The model forecast picks up where future radar ends, or will end.
+  const lastAhead = ahead.at(-1)?.time ?? (estimateComing ? lastLive + NOWCAST_LEADS.at(-1)! * 60_000 : lastLive);
   const future = useMemo(
     () => (isMosaic && !archived && futureHours > 0 && lastLive ? hrrrFrames(lastAhead, lastLive, futureHours) : []),
     [isMosaic, archived, futureHours, lastLive, lastAhead],
@@ -283,6 +286,7 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
     sourceLabel: source === "noaa" && noaaLayer ? noaaLayer.label : null,
     product: scans.data?.product ?? iemProduct,
     liveCount: named ? liveCount : 0,
+    estimateComing,
     setIndex: (i) => {
       touch(false);
       setIndex(i);
