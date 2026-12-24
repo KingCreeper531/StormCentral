@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { WeatherAlert } from "../api/types";
 import type { StormReport } from "../feeds/storm-reports";
+import { layersOf } from "@/hooks/use-calm-map";
+import { useAppStore } from "@/store/app-store";
 import { calmMap, calmPosts, calmReports, calmRotations, calmSigns } from "./calm";
 
 const box = { type: "Polygon" as const, coordinates: [[[-98, 35], [-97, 35], [-97, 36], [-98, 36], [-98, 35]]] };
@@ -32,4 +34,10 @@ describe("the calm map", () => {
 it("hospitals stay on the map, for who has them on, and no other place", () => {
   expect(calmSigns(["hospital", "airport", "school"])).toEqual(["hospital"]);
   expect(calmSigns(["airport", "school"])).toEqual([]);
+});
+
+it("switching on hospitals, schools or airports counts as turning on a layer, which brings the whole map back", () => {
+  const { radar } = useAppStore.getInitialState();
+  expect(layersOf({ ...radar, placeSigns: ["school"] })).not.toBe(layersOf({ ...radar, placeSigns: [] }));
+  expect(layersOf({ ...radar, opacity: 0.123 })).toBe(layersOf(radar));
 });

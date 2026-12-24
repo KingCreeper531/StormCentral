@@ -60,7 +60,7 @@ import type { WeatherAlert } from "@/lib/api/types";
 import type { SpotterWarningsResponse } from "@/lib/warngen/schema";
 import type { ChasersResponse } from "@/lib/chasers";
 import type { ChaserStreamsResponse } from "@/lib/chaser-streams";
-import { hearList } from "@/lib/device-clock";
+import { hearAnswer } from "@/lib/device-clock";
 import { trueNow } from "@/lib/feeds/true-time";
 import { toWebcam, type WebcamsResponse } from "@/lib/webcams";
 
@@ -208,7 +208,7 @@ export function useLocalAlerts() {
         if (err instanceof HttpError && err.status === 400) return { alerts: [], updated: new Date(trueNow()).toISOString(), covered: false };
         throw err;
       });
-      hearList(answer.listChanged);
+      hearAnswer(answer);
       const now = Date.now();
       const before = client.getQueryState<AlertsResponse>(qk.localAlerts(loc));
       const data = withOthers(newest(answer, before, now), before);
@@ -280,7 +280,7 @@ export function useNationalAlerts(force = false) {
     queryKey: qk.nationalAlerts,
     queryFn: async ({ signal }) => {
       const answer = await getJson<AlertsResponse>("/api/alerts?scope=national", { signal, timeoutMs: 25_000 });
-      hearList(answer.listChanged);
+      hearAnswer(answer);
       return newest(answer, client.getQueryState<AlertsResponse>(qk.nationalAlerts), Date.now());
     },
     enabled: hydrated && (enabled || force),

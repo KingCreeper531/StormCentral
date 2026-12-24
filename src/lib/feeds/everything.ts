@@ -38,7 +38,7 @@ const everything = (): Promise<Everything> =>
 /** The map's outlines are simplified, by some 400 m: this close to the edge one doesn't tell. */
 const EDGE_KM = 1;
 type Shape = { id: string; geometry: PolygonalGeometry; west: number; south: number; east: number; north: number };
-/** The outlines on our map, county by county, with the box around each. Put together once for a crowd: an alert's outline never changes, and what is out the other list says. */
+/** The outlines on our map, county by county, with the box around each. Put together once for a crowd: an alert's outline hardly ever changes, they're read again every 15 seconds, and what is out the other list says. */
 const shapes = (): Promise<Shape[]> =>
   cached("alerts:shapes", 15_000, async () => {
     const { loadNws } = await import("./hazards");

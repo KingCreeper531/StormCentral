@@ -5,7 +5,7 @@
  *
  * It never says that there are no warnings: it lacks special weather statements, and the words of the warnings.
  */
-import { inNationalList } from "../alerts";
+import { eventNumber as numberOf, inNationalList } from "../alerts";
 import type { AlertsResponse, WeatherAlert } from "../api/types";
 import { parseIemWarnings, type IemSbwFeature } from "./iem-warnings";
 import { cached } from "./cache";
@@ -54,12 +54,6 @@ async function archived(): Promise<Archived> {
     restUntil = Math.max(restUntil, performance.now() + REST_MS);
     throw err;
   });
-}
-
-/** "KOUN.TO.W.0045", with the year it began in. */
-function numberOf(a: WeatherAlert): string | null {
-  const number = /^\/O\.[A-Z]{3}\.([A-Z]{4}\.[A-Z]{2}\.[A-Z]\.\d{4})\./.exec(a.vtec ?? "")?.[1];
-  return number ? `${new Date(a.issued ?? a.sent).getUTCFullYear()}.${number}` : null;
 }
 
 /**

@@ -9,7 +9,7 @@
  * always called ours, next to "Follow official warnings".
  */
 import { endAfter, openEnded, startsAt, whenText } from "./alert-when";
-import { alertCategory, calledEvent, inEffect, inNationalList, tagLabel } from "./alerts";
+import { alertCategory, calledEvent, inEffect, inNationalList, tagLabel, withoutCopies } from "./alerts";
 import type { StormMotion, WeatherAlert } from "./api/types";
 import type { PlaceZone } from "./clock";
 import { compassWord, destination, geometryContains, haversineKm, type LatLon } from "./geo";
@@ -90,7 +90,7 @@ export function alertsFor(place: LatLon, local: readonly WeatherAlert[], nationa
   const replaced = new Set([...local, ...national].flatMap((a) => a.references ?? []));
   const seen = new Set<string>();
   const here = [...local, ...national.filter((a) => geometryContains(a.geometry, place))];
-  return inEffect(here, now)
+  return inEffect([...withoutCopies(here)], now)
     .filter((a) => {
       if (seen.has(a.id) || replaced.has(a.id) || NOT_FOR_PLACES.has(a.source) || isTest(a) || isOver(a)) return false;
       seen.add(a.id);

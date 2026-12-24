@@ -810,15 +810,6 @@ Own forecast ($FC_FOR):  the first run takes some 15 minutes to load, and longer
   Off:        take NEXT_PUBLIC_OWN_FORECAST_FOR out of $APP_ENV and run this again.
 EOF
 fi
-if [ -n "$FC_FOR" ]; then
-  cat <<EOF
-Own forecast ($FC_FOR):  the first run takes some 15 minutes to load, and longer while the app is being built.
-  How it is:  curl -s http://127.0.0.1:8090/status
-  Logs:       journalctl -u stormcentral-forecast-loader -f
-  In the app: from its next version on; one built before the line was there doesn't ask for it.
-  Off:        take NEXT_PUBLIC_OWN_FORECAST_FOR out of $APP_ENV and run this again.
-EOF
-fi
 if [ -n "$WATCH_DOMAIN" ]; then
   cat <<EOF
 Failover watcher:  checks $WATCH_DOMAIN on $WATCH_IP every minute; after 3 failures it points the address at $BACKUP_HOST.
