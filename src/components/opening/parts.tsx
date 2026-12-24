@@ -1,6 +1,7 @@
 "use client";
 
 import { CloudFog, CloudRain, Flame, Siren, Snowflake, Thermometer, TriangleAlert, Waves, Wind, type LucideIcon } from "lucide-react";
+import { withoutCodes } from "@/lib/alert-text";
 import type { WeatherAlert } from "@/lib/api/types";
 import type { SlabLevel } from "@/lib/warning-advice";
 import { cn } from "@/lib/utils";
@@ -83,7 +84,7 @@ export function PrintedText({ alert: a, className }: { alert: WeatherAlert; clas
   const { headline, areaDesc, description, instruction } = a;
   return (
     <div className={cn("mt-3 hidden space-y-2 text-xs whitespace-pre-line print:block", className)}>
-      {[headline, areaDesc, description, instruction].filter(Boolean).map((x, i) => (
+      {[headline, areaDesc, description && withoutCodes(description), instruction].filter(Boolean).map((x, i) => (
         <p key={i}>{x}</p>
       ))}
     </div>

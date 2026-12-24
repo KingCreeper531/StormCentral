@@ -355,7 +355,7 @@ describe("notifications that are still showing", () => {
   const moved = (name: string, lat: number, lon: number, saved?: { name: string; lat: number; lon: number }) => ({ ...cfg(), places: [{ id: "current", name, lat, lon }, ...(saved ? [{ id: "s", ...saved }] : [])] });
   const norman = { name: "Norman, OK", lat: 35.22, lon: -97.44 };
 
-  it("are found again after \"My location\" moved on: say the new end there, go once the warning isn't for the place, and make way for a worse one", async () => {
+  it("are found again after \"My location\" moved on: say the new end there, make way for a worse one, stay outside the warning and go at its end", async () => {
     const { io, screen, sent } = phone([]);
     const go = async (list: WeatherAlert[], name: string, lat: number, lon: number) => {
       io.fetchAlerts = async () => list;
@@ -366,7 +366,11 @@ describe("notifications that are still showing", () => {
     expect(await go([at("2", { ends: "2026-05-20T17:15:00-05:00" })], "Moore, OK", 35.34, -97.49)).toEqual(["Tornado Warning: Moore, OK | Until 5:15 PM."]);
     expect(await go([at("3", { tags: ["OBSERVED"] })], "Edmond, OK", 35.65, -97.48)).toEqual(["Tornado Warning: Edmond, OK | Tornado observed. Until 4:45 PM."]);
     expect(sent).toHaveLength(2);
-    await go([], "Dallas, TX", 32.78, -96.8);
+    // Out of it and back in: it would never be told about again, so it's still there.
+    expect(await go([], "Dallas, TX", 32.78, -96.8)).toHaveLength(1);
+    expect(await go([at("3", { tags: ["OBSERVED"] })], "Moore, OK", 35.34, -97.49)).toEqual(["Tornado Warning: Moore, OK | Tornado observed. Until 4:45 PM."]);
+    expect(sent).toHaveLength(2);
+    io.now = () => Date.parse("2026-05-20T17:16:00-05:00");
     expect(await go([], "Dallas, TX", 32.78, -96.8)).toEqual([]);
   });
 
@@ -483,6 +487,21 @@ describe("checkRules", () => {
     const { io } = fakeIO({});
     const c = { ...cfg(), rules: [{ id: "r", placeId: "gone", metric: "temp" as const, op: "above" as const, value: 0, hours: 24, enabled: true }] };
     expect((await checkRules(c, io)).sent).toHaveLength(0);
+  });
+
+  it("doesn't take the Weather Service's chance for a block of hours for an hour's", async () => {
+    const time = Array.from({ length: 24 }, (_, i) => Math.floor(NOW / 3_600_000) * 3600 + i * 3600);
+    const f = { utcOffsetSeconds: -18_000, hourly: { time, temp: time.map(() => 30), precipProb: time.map(() => 70) }, daily: { time: [time[0]!] } } as unknown as Forecast;
+    const place = { id: "home", name: "Norman, OK", lat: 35.22, lon: -97.44 };
+    const rule = (metric: "precipProb" | "temp", value: number) => ({ id: metric, placeId: "home", metric, op: "above" as const, value, hours: 12, enabled: true });
+    const c = { ...cfg(), places: [place], rules: [rule("precipProb", 60), rule("temp", 20)] };
+    const fired = async (source?: string) => {
+      const { io } = fakeIO({});
+      io.fetchForecast = async () => ({ ...f, source }) as Forecast;
+      return (await checkRules(c, io)).sent.length;
+    };
+    expect(await fired()).toBe(2);
+    expect(await fired("nws")).toBe(1);
   });
 });
 

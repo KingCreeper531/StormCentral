@@ -1,14 +1,14 @@
 import type { WeatherAlert } from "./api/types";
 import type { PolygonalGeometry } from "./geo";
 import { PLACE_KINDS } from "./place-words";
-import { SHOWN_KINDS, type AreaAnswer, type PlaceKind } from "./places/places";
+import { SHOWN_KINDS, type AreaAnswer, type Gap } from "./places/places";
 
 /** The kinds of warnings drawn around one storm. Emergencies are these too, with a tag. */
 const STORM_WARNINGS: ReadonlySet<string> = new Set(["Tornado Warning", "Severe Thunderstorm Warning", "Flash Flood Warning"]);
 
 export type CountedKind = keyof typeof PLACE_KINDS;
-/** What is counted, in the order of the list: what holds the most people first. */
-const ORDER: readonly CountedKind[] = ["school", "care", "mobileHomes", "airport"];
+/** What is counted, in the order of the list: hospitals, then what holds the most people. */
+const ORDER: readonly CountedKind[] = ["hospital", "emergencyHospital", "school", "care", "mobileHomes", "airport"];
 export const COUNTED_KINDS: readonly CountedKind[] = ORDER.filter((k) => SHOWN_KINDS.includes(k));
 
 /**
@@ -23,15 +23,22 @@ export function areaToCount(a: Pick<WeatherAlert, "event" | "source" | "area" | 
 /** The same for the same shape: every look at the feed makes new objects. */
 export const shapeKey = (g: PolygonalGeometry) => JSON.stringify(g.coordinates);
 
-/** How many of each kind, hospitals never. */
+/** How many of each kind. */
 export function countPlaces(places: AreaAnswer["places"]): Record<CountedKind, number> {
-  const n: Record<CountedKind, number> = { airport: 0, school: 0, care: 0, mobileHomes: 0 };
-  for (const p of places) if (p.kind !== "hospital" && p.kind in n) n[p.kind]++;
+  const n: Record<CountedKind, number> = { hospital: 0, emergencyHospital: 0, airport: 0, school: 0, care: 0, mobileHomes: 0 };
+  for (const p of places) if (p.kind in n) n[p.kind]++;
   return n;
 }
 
-/** The first and last year of the lists that were counted. */
-export function listYears(years: Record<PlaceKind, string>, kinds: readonly CountedKind[] = COUNTED_KINDS): { from: string; to: string } {
-  const all = kinds.flatMap((k) => years[k].match(/\d{4}/g) ?? []).sort();
-  return { from: all[0] ?? "", to: all.at(-1) ?? "" };
+/** What a list lacks in some states, by the kind it's about. */
+const GAPS: Partial<Record<CountedKind, Gap>> = { care: "assistedLiving", mobileHomes: "mobileHomes" };
+
+/** A kind's line: what it's called there, and what is said of the number. Where the list has a gap never "none mapped". */
+export function countLine(kind: CountedKind, n: number, missing: readonly Gap[]): { label: string; value: string } {
+  const gap = GAPS[kind];
+  const lacks = !!gap && missing.includes(gap);
+  return {
+    label: kind === "school" && missing.includes("privateSchools") ? "Public schools" : PLACE_KINDS[kind].many,
+    value: n ? (lacks ? "{n} mapped, not all" : "{n} mapped") : !lacks ? "none mapped" : gap === "assistedLiving" ? "not all on our lists" : "not on our lists",
+  };
 }

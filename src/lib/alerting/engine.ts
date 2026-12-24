@@ -221,6 +221,8 @@ export async function checkWarnings(cfg: WatchConfig, io: EngineIO): Promise<War
       else if (!goneForGood(missing, event, place.id, io.listAt?.(place) ?? NaN)) continue;
       const spot = spotTold(spots, event, place.id, spotOf(place));
       if (isAnothers(spots, event, place.id, spotOf(place))) continue;
+      // The place has moved out of it: back in, nothing would be said again, so it stays until its end.
+      if (gone && spot !== spotOf(place)) continue;
       const latest = a && warningNotification({ a, event, level }, listed, place, spot, now, cfg);
       for (const l of LEVELS.filter((l) => l <= level)) {
         try {
@@ -282,6 +284,8 @@ export async function checkRules(cfg: WatchConfig, io: EngineIO, cache: Forecast
         f = await io.fetchForecast(place.lat, place.lon);
         cache.forecasts.set(place.id, f);
       }
+      // Its chances of rain are one figure for a block of hours, much higher than an hour's own: it would fire on those.
+      if (rule.metric === "precipProb" && f.source === "nws") continue;
       let air: AirQuality | null = null;
       if (metricDef(rule.metric).air) {
         air = cache.air.get(place.id) ?? (await io.fetchAir(place.lat, place.lon));

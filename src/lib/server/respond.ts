@@ -30,7 +30,7 @@ interface Written {
 
 /** Smaller answers aren't worth compressing. */
 const PACK_FROM = 1_024;
-const PACK: Record<Packing, (body: string) => Promise<Uint8Array>> = {
+const PACK: Record<Packing, (body: string | Uint8Array) => Promise<Uint8Array>> = {
   // Level 5: about gzip's time for a sixth less to send. (The default, 11, takes seconds for the hazard map.)
   br: (body) => promisify(brotliCompress)(body, { params: { [constants.BROTLI_PARAM_QUALITY]: 5, [constants.BROTLI_PARAM_SIZE_HINT]: body.length } }),
   gzip: (body) => promisify(gzip)(body),
@@ -86,6 +86,18 @@ export async function packedJsonResponse(req: Request, data: unknown, maxAgeSec:
   const packed = await (out.packed[packing] ??= PACK[packing](out.body).then((b) => new Uint8Array(b)));
   res.headers.set(PACKED_HEADER, packing);
   return new Response(packed, { headers: res.headers });
+}
+
+/** Bytes that never change under their address: a browser and Cloudflare may keep them for a day. Compressed once, like the feeds. */
+const packedBytes = new WeakMap<Uint8Array, Written["packed"]>();
+export async function bytesForGood(req: Request, bytes: Uint8Array<ArrayBuffer>): Promise<Response> {
+  const headers = { "Content-Type": "application/octet-stream", "Cache-Control": "public, max-age=86400, immutable", Vary: "Accept-Encoding" };
+  const packing = mayPack() ? packingFor(req) : null;
+  if (!packing) return new Response(bytes, { headers });
+  let packed = packedBytes.get(bytes);
+  if (!packed) packedBytes.set(bytes, (packed = {}));
+  const body = await (packed[packing] ??= PACK[packing](bytes).then((b) => new Uint8Array(b)));
+  return new Response(body, { headers: { ...headers, [PACKED_HEADER]: packing } });
 }
 
 export function errorResponse(err: unknown, fallbackStatus = 502) {

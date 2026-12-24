@@ -1,7 +1,8 @@
 "use client";
 
 import { X } from "lucide-react";
-import { useId, useState } from "react";
+import { useId, useMemo, useState } from "react";
+import { firstWords, withoutCodes } from "@/lib/alert-text";
 import { whenText } from "@/lib/alert-when";
 import { tagLabel } from "@/lib/alerts";
 import type { WeatherAlert } from "@/lib/api/types";
@@ -81,6 +82,8 @@ export function AlertDetail({
   const fmt = useFormat();
   const [open, setExpanded] = useState(false);
   const expanded = whole || open;
+  // The archive's bulletins come with their lines for machines; the link under the text leads to the original.
+  const words = useMemo(() => (a.source === "spotter" ? a.description : (expanded ? withoutCodes : firstWords)(a.description)), [a.source, a.description, expanded]);
   const textId = useId();
   // As the banner does: no guessing further ahead than the warning is about.
   const reach = a.motion && !tracked && !replaced && PATH_EVENTS.has(a.event) ? stormEta(a.motion, loc, 15, now) : null;
@@ -191,7 +194,7 @@ export function AlertDetail({
               !expanded && "line-clamp-6",
             )}
           >
-            {a.description}
+            {words}
           </p>
           {a.instruction && expanded && (
             <div className="mt-3">

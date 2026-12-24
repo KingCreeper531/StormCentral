@@ -122,6 +122,11 @@ Every colour slot and layer option, plus ready-made examples to copy (Nord, Drac
 | Satellite map (cloud-free imagery of the ground) | [Sentinel-2 cloudless 2016](https://s2maps.eu) by EOX IT Services (contains modified Copernicus Sentinel data 2016, CC BY 4.0) |
 | Satellite map close in, over the US | [USGS The National Map: Orthoimagery](https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer) (USDA, USGS; pictures from 2012 to 2021). Map services and data available from U.S. Geological Survey, National Geospatial Program |
 | Flood zones | [FEMA National Flood Hazard Layer](https://www.fema.gov/flood-maps/national-flood-hazard-layer). FEMA does not endorse Storm Central |
+| People inside a warning | [2020 Census](https://www2.census.gov/programs-surveys/decennial/2020/data/01-Redistricting_File--PL_94-171/) redistricting data, U.S. Census Bureau |
+| Schools inside a warning | [National Center for Education Statistics](https://nces.ed.gov/programs/edge/Geographic/SchoolLocations) (EDGE, Common Core of Data, Private School Universe Survey) |
+| Nursing homes, hospitals, and rural emergency hospitals | [Centers for Medicare & Medicaid Services](https://data.cms.gov/provider-data/), some positions from [Overture Maps](https://docs.overturemaps.org/attribution/) (CDLA Permissive 2.0, Apache 2.0, CC0) |
+| Assisted living homes and mobile home parks | [HIFLD Archive](https://source.coop/seerai/hifld) by SeerAI, Inc. (2025), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); cleaned, merged with the lists above and shortened to a name and a position |
+| Public airports | [Federal Aviation Administration](https://nfdc.faa.gov/webContent/28DaySub/extra/), 28 Day NASR Subscription |
 | Suggested custom layers: spotter positions, storm attributes, warning motion (placefiles) | [Spotter Network](https://www.spotternetwork.org), [Iowa Environmental Mesonet](https://mesonet.agron.iastate.edu/request/grx/) |
 | Planetary Kp | [NOAA SWPC](https://www.swpc.noaa.gov) |
 | River discharge, stage, water temperature | [USGS Water Data API](https://api.waterdata.usgs.gov) (the older [Water Services](https://waterservices.usgs.gov) helps out until USGS closes it in February 2027) |

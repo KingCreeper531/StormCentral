@@ -272,12 +272,14 @@ final class WeatherWidgetData {
         JSONObject stored = storedForecast(context, lat, lon, now);
         JSONObject fresh = fetchChosen(context, lat, lon, stored != null);
         if (stored != null) {
+            JSONObject conditions = fresh.optJSONObject("now");
+            if (conditions != null) StoredForecast.blend(conditions, stored, now);
             // The snapshot's own reading too: the app may have written it since the last refresh.
             JSONObject last = read(context);
             double[] place = coordinates(last);
             boolean same = place != null && Math.abs(place[0] - lat) <= 1e-4 && Math.abs(place[1] - lon) <= 1e-4;
             JSONObject seen = StoredForecast.seen(pref(context, SEEN), stored, now,
-                    same ? last.optJSONObject("now") : null, fresh.optJSONObject("now"));
+                    same ? last.optJSONObject("now") : null, conditions);
             prefs(context).edit().putString(SEEN, seen.toString()).apply();
             StoredForecast.fill(fresh, stored, seen, now);
         }

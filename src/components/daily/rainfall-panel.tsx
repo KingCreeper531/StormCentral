@@ -5,6 +5,7 @@ import { useMemo } from "react";
 import { useAlertsHere, useFloodGauges, useRecentPrecip } from "@/hooks/queries";
 import { useFormat } from "@/hooks/use-format";
 import { useNow } from "@/hooks/use-now";
+import { withoutCodes } from "@/lib/alert-text";
 import { whenLine } from "@/lib/alert-when";
 import type { Forecast } from "@/lib/api/open-meteo";
 import type { WeatherAlert } from "@/lib/api/types";
@@ -14,7 +15,7 @@ import { eventName } from "@/lib/i18n/nws-events";
 import { useT } from "@/lib/i18n/use-t";
 import { dailyBars, lastRain, rainTotals } from "@/lib/rainfall";
 import { cn } from "@/lib/utils";
-import { rainToCome } from "@/lib/weather/rain-to-come";
+import { rainAhead, rainToCome } from "@/lib/weather/rain-to-come";
 import { dayFmtIn, middayOf } from "@/lib/weather/view";
 import { Skeleton } from "../ui/misc";
 import { Chapter, Fact, FACTS, Folds, HEAD_LINK, type PanelProps } from "./chapter";
@@ -39,7 +40,7 @@ function AlertRow({ a, timeZone }: { a: WeatherAlert; timeZone: string }) {
         </span>
         <ChevronDown className="size-[1.125rem] shrink-0 text-ink-2 transition-transform group-open:rotate-180" aria-hidden />
       </summary>
-      <p className="pb-2.5 text-[0.84375rem] leading-[1.25rem] whitespace-pre-line text-ink-2">{a.description}</p>
+      <p className="pb-2.5 text-[0.84375rem] leading-[1.25rem] whitespace-pre-line text-ink-2">{withoutCodes(a.description)}</p>
       {a.instruction && <p className="pb-2.5 text-[0.84375rem] leading-[1.25rem] font-semibold whitespace-pre-line text-ink">{a.instruction}</p>}
     </details>
   );
@@ -112,7 +113,7 @@ export function RainfallPanel({ f, now, className, fold }: PanelProps & { f: For
   const floodAlerts = useMemo(() => inEffect(alerts, now).filter((a) => FLOOD_EVENT.test(a.event)).sort((a, b) => b.rank - a.rank), [alerts, now]);
   const r = recent.data;
   const totals = r ? rainTotals(r, now) : null;
-  const bars = r ? dailyBars(r, now, 13, 3) : [];
+  const bars = r ? dailyBars(r, f, now, 13, 3) : [];
   const maxBar = Math.max(2, ...bars.map((b) => b.mm));
   const dayFmt = dayFmtIn(f.timezone, { weekday: "narrow" }, t.locale);
   const dateFmt = dayFmtIn(f.timezone, { weekday: "short", month: "short", day: "numeric" }, t.locale);
@@ -172,8 +173,8 @@ export function RainfallPanel({ f, now, className, fold }: PanelProps & { f: For
             <div className={cn(FACTS, "@min-[24rem]:*:basis-[calc(25%-0.8rem)]")}>
               <Fact label={t("Today so far")} value={fmt.precip(totals.today, false)} sub={`${t("Past hour")} ${fmt.precip(totals.lastHour, false)}`} />
               <Fact label={t("Past 7 days")} value={fmt.precip(totals.last7d, false)} sub={`${t("Past 24 h")} ${fmt.precip(totals.last24h, false)}`} />
-              <Fact label={t("Still to come")} value={fmt.precip(toCome, false)} sub={`${t("Next 24 h")} ${fmt.precip(totals.next24h, false)}`} />
-              <Fact label={t("Next 3 days")} value={fmt.precip(totals.next72h, false)} sub={fmt.units.precip === "in" ? t("all in inches") : t("all in mm")} />
+              <Fact label={t("Still to come")} value={fmt.precip(toCome, false)} sub={`${t("Next 24 h")} ${fmt.precip(rainAhead(f, now, 24), false)}`} />
+              <Fact label={t("Next 3 days")} value={fmt.precip(rainAhead(f, now, 72), false)} sub={fmt.units.precip === "in" ? t("all in inches") : t("all in mm")} />
             </div>
           </div>
 

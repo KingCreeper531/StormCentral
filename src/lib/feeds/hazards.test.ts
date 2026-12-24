@@ -255,12 +255,11 @@ describe("hazardsFeed", () => {
     vi.useRealTimers();
   });
 
-  it("keeps an answer without one of its sources only briefly", () => {
+  it("may only be kept for seconds: a cancelled warning mustn't linger in the CDN, and a half-loaded US map even less", () => {
     const maxAge = hazardsFeed.maxAge as (p: URLSearchParams, d: unknown) => number;
     const abroad = new URLSearchParams("sources=eccc,dwd");
-    expect(maxAge(abroad, { alerts: [], failed: [] })).toBe(180);
-    expect(maxAge(abroad, { alerts: [], failed: ["dwd"] })).toBe(30);
-    // A cancelled US warning mustn't linger in the CDN, and a half-loaded map even less.
+    expect(maxAge(abroad, { alerts: [], failed: [] })).toBe(15);
+    expect(maxAge(abroad, { alerts: [], failed: ["dwd"] })).toBe(15);
     expect(maxAge(new URLSearchParams(), { alerts: [], failed: [] })).toBe(15);
     expect(maxAge(new URLSearchParams("sources=nws"), { alerts: [], failed: ["nws"] })).toBe(5);
     expect(maxAge(new URLSearchParams("sources=nws"), { alerts: [], failed: [], asOf: NOW })).toBe(5);
@@ -295,7 +294,8 @@ describe("the US map", () => {
   it("answers in the form installed apps know", async () => {
     const { load } = await usMap([{ id: "urn:a" }, { id: "urn:a" }, { id: "urn:b", event: "Blizzard Warning" }]);
     const r = await load();
-    expect(Object.keys(r).sort()).toEqual(["alerts", "failed", "updated"]);
+    // `made` is only read by pages that know it (newestHazards): an app from before leaves it alone.
+    expect(Object.keys(r).sort()).toEqual(["alerts", "failed", "made", "updated"]);
     expect(r.failed).toEqual([]);
     expect(r.alerts.map((a) => a.event)).toEqual(["Blizzard Warning", "Wind Advisory"]);
     expect(r.alerts[1]).toMatchObject({ id: "urn:a", source: "nws", lean: true, area: true, ends: null, expires: "2026-10-20T00:00:00.000Z", geometry: { type: "MultiPolygon", coordinates: [square(-97, 35), square(-97, 35)] } });
