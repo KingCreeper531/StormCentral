@@ -132,13 +132,15 @@ export interface StageProps {
 /** The opening and the band under it, as pictured: the map leads beside a warning, the hours on a quiet day. */
 export function Stage({ model: m, f, air, airFailed, now, width, top, failed: query, spotters, details, resetKey }: StageProps) {
   const storm = leads(m);
-  const { settled: arranged, before } = useSettled(m.opening.kind === "checking", m.place);
+  const { settled: arranged, before: arrangedBefore } = useSettled(m.opening.kind === "checking", m.place);
   // On a return visit the warnings are answered before anything is drawn. The lead still comes first then, on its own:
   // the warning or the temperature doesn't wait for the hours, the rain and the map to be drawn with it.
   const says = storm || !!f;
   // The forecast saved on the device comes a moment after the page starts, and the warnings may be here before it.
   const reading = useIsRestoring();
-  const settled = useDrawn(says || (arranged && !reading), says) && arranged;
+  const drawn = useDrawn(says || (arranged && !reading), says);
+  const settled = drawn && arranged;
+  const before = drawn && arrangedBefore;
   const phone = width === "phone";
   const failed = query != null;
   const rain = f && top.has("nowcast") ? rainAhead(f, now) : { known: false, wet: false };
