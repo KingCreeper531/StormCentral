@@ -15,6 +15,13 @@ All days run from 12 to 12 UTC and are named after the day they begin on.
 
 **What isn't untouched.** Version 1 drew 800 tornadoes on 332 days for its proof, and some of those days are in the blocks. Leaving them out would have left one tornado in six and not a single big day. On them version 1 only looked at the storms those tornadoes passed, and no builder has seen more than the totals.
 
+## Hail and wind (2026-12-24)
+A session for hail and damaging wind has its own days, so that neither takes from the other.
+- **Learning and choosing:** the free days, without the compare days and without the builders' 120 closed days.
+- **Its test, once, with a frozen version:** 56 secret days (`hail and wind 1` in `blocks.json`). They are all the closed days since ProbSevere's version 3 (August 5, 2025) that are in no block, plus version 1's random proof days since then, which were only ever used for tornadoes. 42 of them are in 2026, 30 between March and September. No free day is among them.
+- **The keeper runs it** and gives back totals only. The list would show which closed days are in a block, so it is published after the three blocks are used.
+- Nothing learned from this test goes to a tornado path before the blocks are used.
+
 ## Truth
 NOAA Storm Events tornadoes in the 48 states, joined over county lines; reports for the months it doesn't have yet. The newest files at the time of the proof, named in the result. As in `../tornado-look/RULES.md`.
 

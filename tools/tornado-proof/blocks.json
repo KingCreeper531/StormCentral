@@ -13,5 +13,10 @@
   "days": 170,
   "sha256": "8a630b7a1b90ce808c7b040a1335127ea15c3e512288a06c21e6b78bb3d93749",
   "used_by": null
+ },
+ "hail and wind 1": {
+  "days": 56,
+  "sha256": "b4fbc9e9049a78191436610f7cb4b351e44fce50097a3ce35666b6d824452fea",
+  "used_by": null
  }
 }
