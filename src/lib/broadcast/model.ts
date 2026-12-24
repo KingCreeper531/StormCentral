@@ -21,6 +21,7 @@ import { DEFAULT_LOOK, DEFAULT_TAGLINE, isDefault, OWN_BOX_KEYS } from "./look";
 import { placeLines, warnedPlaces } from "./places";
 import { radarKey, type RadarKey } from "./radar-key";
 import { radarAge, type AirSign } from "./sign";
+import { midnightWords } from "../midnight";
 
 /** Whether an empty list of warnings means there are none ("ready"), or only that they haven't loaded or couldn't be. */
 export type WarningsState = "ready" | "loading" | "failed";
@@ -276,11 +277,14 @@ function leadModel(a: WeatherAlert, i: AirInput): AirLead {
 function tickModel(a: WeatherAlert, n: number, i: AirInput, text?: string | null): AirTick {
   const { t, timeZone } = i;
   const end = Date.parse(a.ends ?? a.expires);
-  const time = airTime(end, timeZone, t) + zoneBeside(i, !i.radar && !(i.lead && i.parts.lower));
+  const beside = zoneBeside(i, !i.radar && !(i.lead && i.parts.lower));
+  const time = airTime(end, timeZone, t) + beside;
   const day = dayKey(end, timeZone) === dayKey(i.now, timeZone) ? "" : weekday(end, timeZone, t);
   // "hasta la 1:00", "hasta el mié a las 5:45".
   const clock = timeWords(time, t);
-  const when = !day ? clock : t.lang === "es" ? `el ${day} a ${clock}` : `${day} ${clock}`;
+  const midnight = format(timeZone, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }, "en-US").format(end) === "00:00";
+  const eve = dayKey(end - 1, timeZone) === dayKey(i.now, timeZone) ? "today" : format(timeZone, { weekday: "long" }, t.locale).format(end - 1);
+  const when = midnight ? midnightWords(eve, t.lang) + beside : !day ? clock : t.lang === "es" ? `el ${day} a ${clock}` : `${day} ${clock}`;
   const places = placeLines(warnedPlaces(a, text), t, { max: 1, short: true });
   const code = i.look.tickerCodes && a.event in CODES ? (a.tags.some((x) => /EMERGENCY/.test(x)) ? "EMERG" : a.tags.includes("PDS") ? `PDS ${CODES[a.event as BroadcastEvent]}` : CODES[a.event as BroadcastEvent]) : null;
   return {

@@ -21,7 +21,7 @@ import { MIN_PATH_KT, PATH_EVENTS, PATH_MINUTES } from "./storm-path";
 import { actionFor, agencyOf, BOTH_ADVICE, bothDangers, creditLine, isFlashFlooding, isTornadoNow, officialText, outsideLine, shortInstruction, slabLevel, stepsFor, warningKind, type Instruction, type SlabLevel, type WhatToDoStep } from "./warning-advice";
 import { atSide, hourIn, oneStop, withArticle } from "./weather/say-time";
 import { formatters, type UnitPrefs } from "./weather/units";
-import { clockIn, issuedIn, untilIn } from "./weather/view";
+import { dayUnlessToday, endIn, issuedIn, untilIn } from "./weather/view";
 
 export interface Place extends LatLon {
   name: string;
@@ -151,10 +151,9 @@ export function endsLine(a: WeatherAlert, { t, now, timeZone }: Pick<Speaking, "
   if (openEnded(a)) return start ? t("In effect from {start} until further notice.", { start }) : t("In effect until further notice.");
   const end = endAfter(a, begins ?? -Infinity);
   if (end == null) return null;
-  if (begins != null && start) return t("In effect from {start} until {when} unless it is extended.", { start, when: untilIn(timeZone, end, begins, t) });
-  const when = untilIn(timeZone, end, now, t);
-  // Today: just the clock.
-  const today = when === withArticle(clockIn(timeZone, end, t.locale), t);
+  if (begins != null && start) return t("In effect from {start} until {when} unless it is extended.", { start, when: endIn(timeZone, end, now, t, begins) });
+  const when = endIn(timeZone, end, now, t);
+  const today = dayUnlessToday(timeZone, new Date(end - 1), now, t.locale) === null;
   return today && isWarning(a) ? t("The warning ends at {time} unless it is extended.", { time: when }) : t("In effect until {when} unless it is extended.", { when });
 }
 

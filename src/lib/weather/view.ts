@@ -3,6 +3,7 @@ import type { Forecast } from "../api/open-meteo";
 import { deviceZone, deviceByName, timePrefsVersion, withClock, zoneFor, type PlaceZone } from "../clock";
 import { dateFormat } from "../intl";
 import type { Translator } from "../i18n/core";
+import { midnightWords } from "../midnight";
 
 /** Index of the hourly slot containing `nowMs` (hourly.time is epoch seconds). */
 export function currentHourIndex(f: Forecast, nowMs: number): number {
@@ -132,12 +133,12 @@ const shortZone = (clock: string, zone: string | null | undefined) => clock.repl
 
 /** Day formatters by zone, locale and kind. */
 const days = new Map<string, Intl.DateTimeFormat>();
-function dayFmt(tz: string | undefined, kind: "date" | "weekday" | "short", locale: string | undefined) {
+function dayFmt(tz: string | undefined, kind: "date" | "weekday" | "long" | "short" | "clock", locale: string | undefined) {
   const key = `${tz ?? ""}|${kind}|${locale ?? ""}`;
   let f = days.get(key);
   if (!f) {
     const opts: Intl.DateTimeFormatOptions =
-      kind === "weekday" ? { weekday: "short" } : kind === "short" ? { month: "short", day: "numeric" } : { year: "numeric", month: "numeric", day: "numeric" };
+      kind === "clock" ? { hour: "2-digit", minute: "2-digit", hourCycle: "h23" } : kind === "weekday" ? { weekday: "short" } : kind === "long" ? { weekday: "long" } : kind === "short" ? { month: "short", day: "numeric" } : { year: "numeric", month: "numeric", day: "numeric" };
     f = dayFmtIn(tz, opts, locale);
     days.set(key, f);
   }
@@ -145,11 +146,11 @@ function dayFmt(tz: string | undefined, kind: "date" | "weekday" | "short", loca
 }
 
 /** The day `at` falls on in the zone ("Wed", or "Jan 4" from a week away on), or null when it's today there. */
-export function dayUnlessToday(zone: PlaceZone, at: Date, now: number, locale: string | undefined): string | null {
+export function dayUnlessToday(zone: PlaceZone, at: Date, now: number, locale: string | undefined, weekday: "weekday" | "long" = "weekday"): string | null {
   const tz = zoneFor(zone);
   const date = dayFmt(tz, "date", undefined);
   if (date.format(at) === date.format(now)) return null;
-  return dayFmt(tz, Math.abs(at.getTime() - now) < 6 * 86_400_000 ? "weekday" : "short", locale).format(at);
+  return dayFmt(tz, Math.abs(at.getTime() - now) < 6 * 86_400_000 ? weekday : "short", locale).format(at);
 }
 
 type Lang = Pick<Translator, "lang" | "locale">;
@@ -169,6 +170,20 @@ export function untilIn(zone: PlaceZone, at: Date | number | string, now: number
   const day = dayUnlessToday(zone, d, now, t.locale);
   if (t.lang === "es") return day ? `el ${day} a ${withArticle(clock)}` : withArticle(clock);
   return day ? `${day} ${clock}` : clock;
+}
+
+/**
+ * `untilIn` for the end of a warning, which is often midnight: "midnight tonight", "midnight Friday" (lib/midnight).
+ * `from`: when it begins, if that's still ahead: the end's day is only said when it isn't the same one.
+ */
+export function endIn(zone: PlaceZone, at: number | string, now: number, t: Lang, from = now): string {
+  const end = new Date(at);
+  if (dayFmt(zoneFor(zone), "clock", "en-US").format(end) !== "00:00") return untilIn(zone, end, from, t);
+  const eve = new Date(end.getTime() - 1);
+  const today = dayUnlessToday(zone, eve, now, t.locale) === null;
+  // The zone, where the clock would name it: "midnight tonight CST".
+  const named = clockIn(zone, end, t.locale).replace(/^[\d:]+(\s?([ap]\.\s?m\.|[ap]m))?\s*/i, "");
+  return [midnightWords(today ? "today" : dayUnlessToday(zone, eve, from, t.locale, "long"), t.lang), named].filter(Boolean).join(" ");
 }
 
 /** When something was sent, to go after "issued": like `untilIn`, but "a las 5:45 p. m." in Spanish. */

@@ -167,6 +167,14 @@ public class WarningRulesTest {
             // One sent ahead of time.
             tornado.put("onset", "2026-12-23T06:00:00-06:00").put("ends", "2026-12-23T18:00:00-06:00");
             assertEquals("From Wed 6:00 AM until 6:00 PM. " + rest, WarningText.body(tornado, none, now, false, false));
+            // Midnight goes by the day that ends with it.
+            tornado.put("onset", "2026-12-23T06:00:00-06:00").put("ends", "2026-12-24T00:00:00-06:00");
+            assertEquals("From Wed 6:00 AM until midnight. " + rest, WarningText.body(tornado, none, now, false, false));
+            tornado.remove("onset");
+            assertEquals("Until midnight Wednesday. " + rest, WarningText.body(tornado, none, now, false, false));
+            assertEquals("Hasta la medianoche del miércoles. " + rest, WarningText.body(tornado, none, now, true, true));
+            tornado.put("ends", "2026-12-23T00:00:00-06:00");
+            assertEquals("Until midnight tonight. " + rest, WarningText.body(tornado, none, now, false, false));
             // Without an offset: by the phone's clock.
             tornado.remove("onset");
             tornado.put("ends", "2026-12-23T00:45:00Z");

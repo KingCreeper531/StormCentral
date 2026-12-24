@@ -6,7 +6,7 @@ import { begunFirst, startsAt } from "@/lib/alert-when";
 import type { WeatherAlert } from "@/lib/api/types";
 import { alertCategory, alertMatchesLevel } from "@/lib/alerting/engine";
 import { isExample } from "@/lib/first-visit";
-import { untilFromIso } from "@/lib/alerting/format";
+import { endFromIso, untilFromIso } from "@/lib/alerting/format";
 import { useFormat } from "@/hooks/use-format";
 import { useNow } from "@/hooks/use-now";
 import { eventName } from "@/lib/i18n/nws-events";
@@ -133,7 +133,7 @@ export function DesktopTray() {
   const status = useMemo(() => {
     if (!hasData) return null;
     const lead = warning
-      ? `${startsAt(warning.alert, now) != null ? t("{event} from {start}", { event: eventName(t.lang, warning.alert.event), start: untilFromIso(warning.alert.onset!, now, t.lang, h24) }) : t("{event} until {time}", { event: eventName(t.lang, warning.alert.event), time: untilFromIso(warning.alert.ends ?? warning.alert.expires, now, t.lang, h24) })}\n`
+      ? `${startsAt(warning.alert, now) != null ? t("{event} from {start}", { event: eventName(t.lang, warning.alert.event), start: untilFromIso(warning.alert.onset!, now, t.lang, h24) }) : t("{event} until {time}", { event: eventName(t.lang, warning.alert.event), time: endFromIso(warning.alert.ends ?? warning.alert.expires, now, t.lang, h24) })}\n`
       : "";
     const placeName = place === "My location" ? t(place) : place;
     const room = MAX_PLACE - Math.max(0, lead.length - 40);

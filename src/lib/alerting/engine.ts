@@ -17,7 +17,7 @@ import { eventName } from "../i18n/nws-events";
 import { BOTH_ADVICE, bothDangers, byDanger, isTornadoNow, warningKind } from "../warning-advice";
 import { describeCode } from "../weather/wmo";
 import { currentHourIndex, todayIndex } from "../weather/view";
-import { clockAt, dayKeyAt, formatTemp, hashId, untilFromIso } from "./format";
+import { clockAt, dayKeyAt, endFromIso, formatTemp, hashId, untilFromIso } from "./format";
 import { describeRule, firstHit, formatMetric, metricDef, metricSeries } from "./metrics";
 import type { AlertCategory, AlertRule, AppNotification, SavedPlace, Shown, WatchConfig } from "./types";
 import { CURRENT_PLACE_ID } from "./types";
@@ -117,15 +117,15 @@ function alsoOn(a: WeatherAlert, listed: readonly WeatherAlert[], now: number, l
 export function warningNotification(news: Pick<News, "a" | "event" | "level">, listed: readonly WeatherAlert[], place: SavedPlace, spot: string, now: number, cfg: WatchConfig): AppNotification {
   const { a } = news;
   const lang = cfg.lang ?? "en";
-  const until = (iso: string, from: number) => untilFromIso(iso, from, lang, cfg.clock === "24");
+  const h24 = cfg.clock === "24";
   const start = startsAt(a, now);
   const end = a.ends ?? a.expires;
-  const from = start != null && until(a.onset!, now);
+  const from = start != null && untilFromIso(a.onset!, now, lang, h24);
   const when = !from
-    ? translate(lang, "Until {time}.", { time: until(end, now) })
+    ? translate(lang, "Until {time}.", { time: endFromIso(end, now, lang, h24) })
     : openEnded(a) || endAfter(a, start!) == null
       ? translate(lang, "From {start}.", { start: from })
-      : translate(lang, "From {start} until {time}.", { start: from, time: until(end, start!) });
+      : translate(lang, "From {start} until {time}.", { start: from, time: endFromIso(end, now, lang, h24, start!) });
   const called = calledEvent(a);
   // What the title says already isn't said again.
   const tags = a.tags.filter((t) => t !== "PDS" && t !== called.toUpperCase()).map(tagLabel);
