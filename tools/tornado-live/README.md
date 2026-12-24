@@ -27,7 +27,7 @@ The learned files aren't in here. `config.json` names them with their SHA-256; t
 | The marks that begin, for both levels | not written: they follow from the storms, and the levels aren't frozen |
 | Refuses every version but the registered one, and every day before the first | done |
 | Files go at once to a locked bucket whose provider sets the time | **missing**, needs an account |
-| Hourly stamp of the last hash by a time-stamping service; once a day the hash into the public branch `tornado-live-seals` | **missing**, comes with the server |
+| Two stamps an hour of the last hash by outside time-stamping services; once a day the hash into the public branch `tornado-live-seals` | **missing**, comes with the server |
 
 The smallest version is path 1 alone, the two lowest tilts, one process. ProbTor is written beside each storm, but counts from NOAA's archive.
 
@@ -64,6 +64,13 @@ So one core is enough, and about 1.2 GB of memory at the very most. The lists of
 | Cost | [Free up to](https://developers.cloudflare.com/r2/pricing/) 10 GB, 1 million writes and 10 million reads a month, for the whole account. This run needs about 22,000 writes and well under 1 GB a month |
 
 So the lock alone isn't the proof. If someone lifted it, the chain, the outside time stamps and the daily public hash would show a file that was changed or is gone.
+
+**The keeper's answer (22:19 UTC): R2 is enough,** with these conditions (LIVE.md, part 3): each file goes up in one piece, never in parts; the lock covers the whole bucket until at least a year after the last day and is set before the first file that counts; two outside stamps an hour; a key for the keeper that may only read, and once a day the hash of the list of all files goes public.
+
+**To try once with made-up files, before the registration and only with the owner's yes:**
+1. Does the upload time follow R2's clock for a plain upload, for a copy, and for an upload in parts that ends ten minutes after it began?
+2. Does the lock stop overwriting and deleting?
+3. Is the server's key refused when it tries to change the lock?
 
 ## Not known yet
 - Whether a replay gives path 1's own chances: that needs its learned files (`compare.py`).
