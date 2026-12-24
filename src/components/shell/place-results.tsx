@@ -8,6 +8,7 @@ import { PLACE_HOSTS, searchPlaces, type Place } from "@/lib/api/open-meteo";
 import { useGeolocate } from "@/hooks/use-geolocate";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
+import { PlaceCredit } from "../ui/place-credit";
 import type { SavedPlace } from "@/lib/alerting/types";
 import { useAlertsStore } from "@/store/alerts-store";
 import { useAppStore } from "@/store/app-store";
@@ -20,8 +21,13 @@ type Item =
 const placeName = (p: Place) => [p.name, p.countryCode === "US" ? p.region : p.country].filter(Boolean).join(", ");
 const near = (a: { lat: number; lon: number }, b: { lat: number; lon: number }) => Math.abs(a.lat - b.lat) < 0.01 && Math.abs(a.lon - b.lon) < 0.01;
 
-const geocode = (term: string) =>
-  queryOptions({ queryKey: ["geocode", term.toLowerCase()], queryFn: ({ signal }) => searchPlaces(term, signal), staleTime: 24 * 3_600_000 });
+/** `near`: the place shown, so that of two towns of a name the one next door comes first. */
+const geocode = (term: string, near: { lat: number; lon: number }) =>
+  queryOptions({
+    queryKey: ["geocode", term.toLowerCase(), Math.round(near.lat), Math.round(near.lon)],
+    queryFn: ({ signal }) => searchPlaces(term, signal, near),
+    staleTime: 24 * 3_600_000,
+  });
 
 /** Save or unsave a place without choosing it (the row itself picks it). */
 function BookmarkButton({ saved, label, onToggle }: { saved: boolean; label: string; onToggle: () => void }) {
@@ -78,8 +84,9 @@ export function PlaceResults({ term, entered, isTyped, visit, keys, onActive, on
   const qc = useQueryClient();
   const { locate, state: gps, error: gpsError, clearError } = useGeolocate();
   const [cursor, setCursor] = useState(0);
-  const q = useDebounced(term.trim(), 220);
-  const places = useQuery({ ...geocode(q), enabled: q.length >= 2 });
+  const q = useDebounced(term.trim(), 120);
+  const here = useAppStore((s) => s.location);
+  const places = useQuery({ ...geocode(q, here), enabled: q.length >= 2 });
 
   /** Counts up when a GPS fix still on its way isn't wanted any more: a place was typed. */
   const asked = useRef(0);
@@ -135,7 +142,7 @@ export function PlaceResults({ term, entered, isTyped, visit, keys, onActive, on
     const typed = term.trim();
     const item = items[cursor];
     if (cursor > 0 || item?.kind === "saved" || typed.length < 2 || (typed === q && !places.isFetching && (item || !places.isError))) return choose(item);
-    const found = await qc.fetchQuery(geocode(typed)).catch(() => null);
+    const found = await qc.fetchQuery(geocode(typed, here)).catch(() => null);
     if (found?.[0] && isTyped(typed)) choose({ kind: "place", place: found[0] });
   };
 
@@ -150,7 +157,7 @@ export function PlaceResults({ term, entered, isTyped, visit, keys, onActive, on
   useEffect(() => onActive(active), [active, onActive]);
   useEffect(() => {
     if (entered) void enter();
-    // Connect now to what the search and the new place's weather come from, so neither waits for that later.
+    // Connect now to what the new place's weather comes from, so it doesn't wait for that later.
     for (const host of PLACE_HOSTS) preconnect(host, { crossOrigin: "anonymous" });
     // Once, as it opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -227,9 +234,10 @@ export function PlaceResults({ term, entered, isTyped, visit, keys, onActive, on
                     <span className="grid h-5 min-w-7 shrink-0 place-items-center rounded-[4px] border border-line px-1 font-mono text-[0.6875rem] text-ink-2">
                       {item.place.countryCode}
                     </span>
-                    <span className="min-w-0 flex-1 truncate">
-                      <span className="font-medium text-ink">{item.place.name}</span>
-                      <span className="ml-2 text-ink-2">{[item.place.region, item.place.country].filter(Boolean).join(", ")}</span>
+                    {/* Wraps: with large text on a small phone the state would be cut off, and it is what tells two Springfields apart. */}
+                    <span className="min-w-0 flex-1 py-1.5 break-words">
+                      <span className="mr-1 font-medium text-ink">{item.place.name}</span>{" "}
+                      <span className="text-ink-2">{[item.place.beside && t("near {place}", { place: item.place.beside }), item.place.region, item.place.country].filter(Boolean).join(", ")}</span>
                     </span>
                     <BookmarkButton saved={!!isSaved(item.place)} label={placeName(item.place)} onToggle={() => toggleSave(item.place)} />
                   </>
@@ -239,6 +247,7 @@ export function PlaceResults({ term, entered, isTyped, visit, keys, onActive, on
           );
         })}
       </ul>
+      {items.some((i) => i.kind === "place") && <PlaceCredit className="shrink-0 text-[min(0.75rem,15px)] leading-[1.35] border-t border-line px-4 pt-2 pb-[calc(env(safe-area-inset-bottom)_+_8px)] md:pb-2" />}
     </>
   );
 }

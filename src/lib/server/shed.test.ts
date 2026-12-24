@@ -5,8 +5,8 @@ import { answerFirst, forMember, isExtra, noRoom } from "./shed";
 
 describe("what gives way when the server is full", () => {
   it("is what nobody's safety depends on", () => {
-    for (const url of ["/api/posts?sort=nearby", "/api/auth/me", "/api/news", "/api/gis?url=x", "/api/flood-zones/13/1/2"]) expect(isExtra(url), url).toBe(true);
-    for (const url of ["/", "/?mode=severe", "/api/alerts?scope=national", "/api/hazards?sources=nws", "/api/storm-cells", "/api/storm-eta?lat=1", "/api/lightning?lat=1", "/api/radar/noaa", "/api/tropical", "/api/health", "/_next/static/x.js", "/api/something-new", "/u/somebody", "/news", "/settings?x=1", "/community", "/moderation", "/api/spotter-warnings", "/api/auth/login"])
+    for (const url of ["/api/posts?sort=nearby", "/api/auth/me", "/api/news", "/api/gis?url=x", "/api/flood-zones/13/1/2", "/api/places?q=norman"]) expect(isExtra(url), url).toBe(true);
+    for (const url of ["/", "/?mode=severe", "/api/alerts?scope=national", "/api/hazards?sources=nws", "/api/storm-cells", "/api/storm-eta?lat=1", "/api/lightning?lat=1", "/api/radar/noaa", "/api/tropical", "/api/health", "/_next/static/x.js", "/api/something-new", "/api/places/names?square=1", "/u/somebody", "/news", "/settings?x=1", "/community", "/moderation", "/api/spotter-warnings", "/api/auth/login"])
       expect(isExtra(url), url).toBe(false);
     expect(isExtra("/", true)).toBe(true);
   });
@@ -78,6 +78,10 @@ describe("what gives way when the server is full", () => {
       const cookie = "sc_session=x";
       expect(await rush([{ path: "/api/posts", many: 80 }, { path: "/api/auth/me", cookie, many: 3 }, { path: "/api/moderation", cookie, many: 1 }])).toEqual([[200, 503], [200], [200]]);
       expect(await rush([{ path: "/api/auth/me", cookie, many: 80 }, { path: "/api/alerts", many: 4 }])).toEqual([[200, 503], [200]]);
+    });
+
+    it("turns place searches away before any warning, or the outlines that keep a position on the phone", async () => {
+      expect(await rush([{ path: "/api/places?q=norman", many: 80 }, { path: "/api/alerts", many: 4 }, { path: "/api/places/names?square=1", many: 2 }])).toEqual([[200, 503], [200], [200]]);
     });
 
     it("answers every warning in a rush of extras", async () => {

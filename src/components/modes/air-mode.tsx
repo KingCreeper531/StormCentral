@@ -107,7 +107,7 @@ const MIN_HEAT_ZOOM = 3.5;
 function PickedAir({ lat, lon, now, onClose }: { lat: number; lon: number; now: number; onClose: () => void }) {
   const t = useT();
   const q = useQuery({ queryKey: ["air-point", lat.toFixed(2), lon.toFixed(2)], queryFn: ({ signal }) => fetchAirQuality(lat, lon, signal), staleTime: 20 * 60_000 });
-  const place = useQuery({ queryKey: ["place-name", lat.toFixed(2), lon.toFixed(2)], queryFn: ({ signal }) => reverseGeocode(lat, lon, signal), staleTime: Infinity, retry: false });
+  const place = useQuery({ queryKey: ["place-name", lat.toFixed(2), lon.toFixed(2)], queryFn: ({ signal }) => reverseGeocode(lat, lon, signal, true), staleTime: Infinity, retry: false });
   const a = q.data;
   const i = a ? nowIndex(a, now) : 0;
   const aqi = a?.hourly.usAqi[i] ?? null;
