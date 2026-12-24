@@ -28,22 +28,29 @@ def curve(p):
     c = lambda a: np.maximum(x - a, 0) ** 3
     d = lambda i: (c(k[i]) - c(k[-1])) / (k[-1] - k[i])
     b = np.stack([x, *(d(i) - d(3) for i in range(3))], 1)
-    return np.c_[np.ones(len(x)), (b - b.mean(0)) / b.std(0)]
+    # Made independent of each other, or Newton's steps don't settle.
+    q = np.linalg.qr(np.c_[np.ones(len(x)), (b - b.mean(0)) / b.std(0)])[0]
+    return np.c_[np.ones(len(x)), q[:, 1:] * np.sqrt(len(x))]
 
 
-def fit(X, y, w, b=None, rounds=25):
-    """Logistic regression by Newton's steps."""
-    b = np.zeros(X.shape[1]) if b is None else b.copy()
-    if not b.any():
+def fit(X, y, w, b=None, rounds=50):
+    """Logistic regression by Newton's steps, each halved until the likelihood grows. Stops with an error if it doesn't settle."""
+    if b is None:
+        b = np.zeros(X.shape[1])
         b[0] = np.log((w @ y + 0.5) / (w @ (1 - y) + 0.5))
+    like = lambda b: (lambda e: w @ (y * e - np.logaddexp(0, e)))(X @ b)
+    now = like(b)
     for _ in range(rounds):
-        p = 1 / (1 + np.exp(-np.clip(X @ b, -30, 30)))
-        v = w * p * (1 - p)
-        s = np.linalg.solve((X * v[:, None]).T @ X + 1e-6 * np.eye(len(b)), X.T @ (w * (y - p)))
-        b += np.clip(s, -2, 2)
-        if np.abs(s).max() < 1e-6:
-            break
-    return b
+        p = 1 / (1 + np.exp(-(X @ b)))
+        g = X.T @ (w * (y - p))
+        s = np.linalg.solve((X * (w * p * (1 - p))[:, None]).T @ X + 1e-6 * np.eye(len(b)), g)
+        if g @ s < 1e-6:
+            return b
+        f = 1.0
+        while (new := like(b + f * s)) < now and f > 1e-6:
+            f /= 2
+        b, now = b + f * s, new
+    raise RuntimeError("the fit doesn't settle")
 
 
 def draws(block, n=DRAWS, seed=1):
@@ -60,7 +67,7 @@ def number(a):
         z = (z - z.mean()) / z.std()
     X, y, one = np.c_[curve(d.second.clip(1e-4, 0.99).to_numpy(float)), z], d.y.to_numpy(float), np.ones(len(d))
     b = fit(X, y, one)
-    s = np.array([fit(X, y, w, b, 8)[-1] for w in draws(d.block.to_numpy())])
+    s = np.array([fit(X, y, w, b)[-1] for w in draws(d.block.to_numpy())])
     se = float(s.std())
     out = dict(number=c, rows=len(d), storms=int(d.groupby(["day", "storm"], observed=True).ngroups), tornado_rows=int(y.sum()), odds=float(np.exp(b[-1])), low=float(np.exp(np.quantile(s, 0.025))), high=float(np.exp(np.quantile(s, 0.975))), p=float(2 * norm.sf(abs(b[-1]) / se)), se=se)
     if c in YES:
@@ -109,6 +116,7 @@ def made_up(d, seed=1):
 def main():
     folder, events = sys.argv[1:3]
     d = pd.concat([pd.read_parquet(f).astype({"day": str}) for f in sorted(glob.glob(f"{folder}/*.parquet"))], ignore_index=True)
+    d[list(NUMBERS)] = d[list(NUMBERS)].astype(float)  # days without a row have no types
     d["block"] = [pd.Timestamp(x).toordinal() // 5 for x in d.day]
     print(d.day.nunique(), "days with rows,", len(d), "rows")
     blind = "--made-up" in sys.argv
