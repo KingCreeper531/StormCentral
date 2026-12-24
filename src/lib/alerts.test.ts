@@ -315,6 +315,22 @@ describe("a warning that one list has from the weather service and the other fro
     expect(withoutCopies([mine!, theirs!])).toEqual([mine]);
     expect(alertsFor(place, [mine!], [theirs!], Date.parse(after) + 60_000)).toEqual([mine]);
   });
+  it("isn't one with last year's of the same number elsewhere, whichever list has which", () => {
+    const far = { type: "Polygon" as const, coordinates: [[[-95, 35], [-94.5, 35], [-94.5, 35.5], [-95, 35.5], [-95, 35]]] };
+    for (const [here, there] of [["urn:1", "iem-2"], ["iem-1", "urn:2"]] as const)
+      for (const [sentHere, sentThere] of [[0, 15], [15, 0]] as const) {
+        const [over, away] = [tornado(here, sentHere), { ...tornado(there, sentThere), geometry: far }];
+        expect(withoutCopies([over, away])).toEqual([over, away]);
+        expect(alertsFor(place, [], [away, over], NOW)).toEqual([over]);
+        expect(nearAlerts([away, over], [], place, 100).map((n) => n.alert)).toEqual([over]);
+        expect(broadcastWarnings([over, away], NOW)).toHaveLength(2);
+      }
+  });
+  it("is one also when the later outline is a small part of the first, or one copy has none", () => {
+    const small = { ...tornado("iem-1", 15), geometry: { type: "Polygon" as const, coordinates: [[[-97.6, 35.4], [-97.4, 35.4], [-97.4, 35.6], [-97.6, 35.6], [-97.6, 35.4]]] } };
+    expect(withoutCopies([own, small])).toEqual([small]);
+    expect(withoutCopies([{ ...own, geometry: null }, archived])).toHaveLength(1);
+  });
   it("is the archive's when that is of a later message, and another warning stays another", () => {
     const [later, other] = [tornado("iem-1", 15), tornado("iem-2", 10, 46)];
     expect(alertsFor(place, [own], [later], NOW)).toEqual([later]);

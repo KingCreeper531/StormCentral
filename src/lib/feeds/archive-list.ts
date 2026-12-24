@@ -5,7 +5,7 @@
  *
  * It never says that there are no warnings: it lacks special weather statements, and the words of the warnings.
  */
-import { eventNumber as numberOf, inNationalList } from "../alerts";
+import { eventNumber as numberOf, inNationalList, sameWarning } from "../alerts";
 import type { AlertsResponse, WeatherAlert } from "../api/types";
 import { parseIemWarnings, type IemSbwFeature } from "./iem-warnings";
 import { cached } from "./cache";
@@ -73,28 +73,39 @@ let given: { archive: Archived; last: AlertsResponse | undefined; list: AlertsRe
 let missing = new Map<string, number>();
 const GAP_MS = 60_000;
 
+/** Those with a number, by it: more than one are copies, or last year's and this year's (sameWarning). */
+function byNumber(alerts: readonly WeatherAlert[]): Map<string, WeatherAlert[]> {
+  const out = new Map<string, WeatherAlert[]>();
+  for (const a of alerts) {
+    const n = numberOf(a);
+    if (n) out.set(n, [...(out.get(n) ?? []), a]);
+  }
+  return out;
+}
+
 function joined({ alerts, made }: Archived, last: AlertsResponse | undefined): AlertsResponse {
   const now = trueNow();
   const lastAt = Date.parse(last?.updated ?? "");
   const before = (last?.alerts ?? []).filter((a) => !isPast(Date.parse(a.ends ?? a.expires), now));
-  const known = new Map(before.flatMap((a) => (numberOf(a) ? [[numberOf(a)!, a] as const] : [])));
+  const known = byNumber(before);
+  const wasOf = (a: WeatherAlert) => known.get(numberOf(a) ?? "")?.find((b) => sameWarning(a, b));
   const told = alerts
     .filter((a) => !isPast(Date.parse(a.expires), now))
     // What the weather service had already dropped when the archive made its list is over.
-    .filter((a) => !(made <= lastAt && numberOf(a) && !known.has(numberOf(a)!) && Date.parse(a.sent) < lastAt - GAP_MS))
+    .filter((a) => !(made <= lastAt && numberOf(a) && !wasOf(a) && Date.parse(a.sent) < lastAt - GAP_MS))
     .map((a) => {
-      const was = known.get(numberOf(a) ?? "");
+      const was = wasOf(a);
       if (!was) return a;
       // Its times are in whole minutes.
       return Date.parse(a.sent) - Date.parse(was.sent) < 60_000 ? was : { ...a, references: [was.id, ...(was.references ?? [])], issued: was.issued ?? was.sent };
     });
-  const listed = new Set(alerts.map(numberOf));
+  const listed = byNumber(alerts);
   // One with a number that isn't in the archive any more is over, unless it had only just come.
   const since = new Map<string, number>();
   const others = before.filter((a) => {
     const number = numberOf(a);
     if (!number) return inNationalList(a);
-    if (listed.has(number)) return false;
+    if (listed.get(number)?.some((b) => sameWarning(a, b))) return false;
     if (made <= lastAt || made - Date.parse(a.sent) < NEW_MS) return true;
     since.set(number, missing.get(number) ?? made);
     return made - since.get(number)! < GAP_MS;
