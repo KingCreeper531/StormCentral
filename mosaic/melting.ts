@@ -18,8 +18,9 @@ const share = (x: number, from: number, to: number) => Math.min(1, Math.max(0, (
 export function melts(over: number, alike: number, top: number): number {
   if (Number.isNaN(over)) return 0;
   const height = share(over, -1.6, -0.9) * (1 - share(over, 0.1, 0.6));
-  // Rain and snow can melt with drops that look alike; not to the full amount then.
-  const mixed = Math.max(0.35, 1 - share(alike, 0.965, 0.985));
+  // Snow can melt with drops that look alike. Under a top of 20,000 ft echo that strong is still 7 dB too much, but the
+  // higher it goes, the more of it is a storm.
+  const mixed = Math.max(0.85 - 0.5 * share(top, 18, 24), 1 - share(alike, 0.965, 0.985));
   return height * mixed * (1 - share(top, 26, 32));
 }
 

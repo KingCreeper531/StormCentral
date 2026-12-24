@@ -41,11 +41,12 @@ const onGrid = (lat: number, lon: number) => {
 };
 const FIRST = onGrid(21.138123 * RAD, (237.280472 - 360) * RAD);
 
-/** The cell of a place given in radians, or -1 outside. */
-export function forecastCell(lat: number, lon: number): number {
+/** The cell of a place given in radians, or -1 outside. `nearest`: the one at the edge for a place outside. */
+export function forecastCell(lat: number, lon: number, nearest = false): number {
   const p = onGrid(lat, lon);
   const i = Math.round((p.x - FIRST.x) / STEP);
   const j = Math.round((p.y - FIRST.y) / STEP);
+  if (nearest) return Math.min(HEIGHT - 1, Math.max(0, j)) * WIDTH + Math.min(WIDTH - 1, Math.max(0, i));
   return i < 0 || j < 0 || i >= WIDTH || j >= HEIGHT ? -1 : j * WIDTH + i;
 }
 
@@ -130,11 +131,15 @@ export function askForecast(planes: Planes, lat: number, lon: number, ask: Uint8
       if (!ask[i]) continue;
       const d = (k + 0.5) / R_EARTH_KM;
       const la = Math.asin(sin1 * Math.cos(d) + cos1 * Math.sin(d) * cos);
-      const cell = forecastCell(la, lon * RAD + Math.atan2(sin * Math.sin(d) * cos1, Math.cos(d) - sin1 * Math.sin(la)));
-      if (cell < 0) continue;
-      for (const n of names) into[n]![i] = planes[n]![cell]!;
-      // In km, for melting.ts. The trees don't ask for it.
-      if (into.zero) into.zero[i] = into.zero[i] === 255 ? NaN : into.zero[i]! * ZERO_STEP_KM;
+      const there = lon * RAD + Math.atan2(sin * Math.sin(d) * cos1, Math.cos(d) - sin1 * Math.sin(la));
+      const cell = forecastCell(la, there);
+      if (cell >= 0) for (const n of names) into[n]![i] = planes[n]![cell]!;
+      // In km, for melting.ts; the trees don't ask for it. It changes little from place to place, so past the forecast's
+      // edge, over the sea off Florida and beyond, it's the last one inside.
+      if (planes.zero) {
+        const step = planes.zero[cell >= 0 ? cell : forecastCell(la, there, true)]!;
+        into.zero![i] = step === 255 ? NaN : step * ZERO_STEP_KM;
+      }
     }
   }
 }

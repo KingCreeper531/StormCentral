@@ -178,7 +178,8 @@ describe("the melting layer", () => {
     expect(melts(NaN, 0.94, 19)).toBe(0);
     // A tall storm is one at any height.
     expect(melts(-0.5, 0.94, 36)).toBe(0);
-    expect(melts(-0.5, 0.99, 19)).toBeCloseTo(0.35);
+    expect(melts(-0.5, 0.99, 24)).toBeCloseTo(0.35);
+    expect(melts(-0.5, 0.99, 15)).toBeCloseTo(0.85);
   });
   it("shines less, and nothing else changes", () => {
     // The lowest beam is about 1 km up at 90 km: 0 degrees at 1.5 km, and 5 km up in the other forecast.
@@ -196,6 +197,10 @@ describe("the melting layer", () => {
     expect(shine(zero(5), 19, 45)).toBe(45);
     expect(shine(zero(0), 19, 45)).toBe(45);
     expect(shine(null, 19, 45)).toBe(45);
+    // Past the forecast's edge, southwest of Cuba, the level is the one at the edge.
+    const far = { ...look(() => levelOf(45), null, top(19)) };
+    const j = judged({ ...far, scan: { ...far.scan, lat: 19, lon: -85 } }, table(), model(always, always), zero(1.5));
+    expect(at(withoutShine(Float32Array.from(j.dbz), j), 90, 90)).toBeCloseTo(39, 0);
     // Nobody knows: 255.
     expect(shine({ ...NOTHING_EXPECTED, zero: new Uint8Array(1799 * 1059).fill(255) }, 19, 45)).toBe(45);
   });
