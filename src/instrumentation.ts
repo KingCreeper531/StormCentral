@@ -6,6 +6,8 @@ export async function register() {
     const { onlyKeepPieces } = await import("./lib/server/pages");
     onlyKeepPieces();
     if (process.env.VERCEL) return; // the rest is for a server of our own
+    const { startPush } = await import("./lib/server/push/watch");
+    startPush();
     // Only makes the server faster: if any of it can't start, Next.js answers everything, as it would without.
     try {
       const { answerFirst } = await import("./lib/server/shed");

@@ -1,7 +1,8 @@
 /**
  * Which warnings are news: each is told about once per place, and again only when it gets more dangerous. For
- * notifications (engine.ts) and for what a screen reader says (opening-tracks.ts). Android has the same rules in
- * WarningRules.java, and warning-checks.json holds both to the same answers: change them together.
+ * notifications (engine.ts), for what a screen reader says (opening-tracks.ts), and for the server that wakes phones
+ * (server/push/news.ts). Android has the same rules in WarningRules.java, and warning-checks.json holds them all to the
+ * same answers: change them together.
  *
  * The NWS sends every update of a warning as a new message, which often doesn't name the earlier ones. What stays the
  * same is the event's number, so a warning is remembered by that, and by the message's id.
@@ -10,7 +11,7 @@ import { isPast } from "../feeds/true-time";
 import type { WeatherAlert } from "../api/types";
 
 /** Kept this long past the last end known: the message that extends a warning can be missed or late. */
-const KEEP_MS = 48 * 3_600_000;
+export const KEEP_MS = 48 * 3_600_000;
 
 /** Cancelled, run out or replaced by another warning, or not a real one ("/T.…"). */
 const OVER = /^\/(?:[TE]|[A-Z]\.(?:CAN|EXP|UPG))\./;
@@ -154,7 +155,10 @@ export const isAnothers = (spots: Spots, event: string, place: string, here: str
   return spot !== here && Object.keys(spots).some((k) => k !== `${event}@${place}` && k.startsWith(`${event}@`) && spots[k] === spot);
 };
 
-/** When a list first lacked a warning told about, by event and place, as `Told`: the list's own time, epoch ms. */
+/**
+ * When a list first lacked a warning told about, by event and place, as `Told`: the list's own time, epoch ms. Below zero:
+ * none has yet, and those from before that time don't count, since this device was told of the warning in another way then.
+ */
 export type Missing = Record<string, number>;
 const GAP_MS = 60_000;
 
@@ -164,7 +168,9 @@ const GAP_MS = 60_000;
  */
 export function goneForGood(missing: Missing, event: string, place: string, listAt: number): boolean {
   const key = `${event}@${place}`;
-  if (missing[key] != null) return listAt - missing[key] >= GAP_MS;
+  const since = missing[key];
+  if (since != null && since >= 0) return listAt - since >= GAP_MS;
+  if (since != null && !(listAt > -since)) return false;
   if (Number.isFinite(listAt)) missing[key] = listAt;
   return false;
 }

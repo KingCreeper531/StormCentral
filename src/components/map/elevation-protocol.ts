@@ -1,9 +1,13 @@
 import { addProtocol } from "maplibre-gl";
+import { slowConnection } from "@/lib/connection";
 import { cleanElevation } from "@/lib/map/elevation";
+import { ElevationTiles, type Pixels } from "@/lib/map/elevation-tiles";
 import { TERRAIN_SOURCE } from "@/lib/map/style";
 
 const SCHEME = "elevation";
 const SIZE = TERRAIN_SOURCE.tileSize;
+/** Heights are colours here: nothing may touch them on the way. */
+const EXACT = { colorSpaceConversion: "none", premultiplyAlpha: "none" } as const;
 
 let canvas: OffscreenCanvasRenderingContext2D | null = null;
 /** Undefined until tried. Some browsers can't draw off screen, or (to stop tracking) change what is read back from a canvas: a height read wrong is worse than the sea floor. */
@@ -27,22 +31,33 @@ function readsExactly(): boolean {
   return exact;
 }
 
+async function load(key: string, signal: AbortSignal): Promise<Pixels> {
+  const [z, x, y] = key.split("/").map(Number) as [number, number, number];
+  const res = await fetch(TERRAIN_SOURCE.tiles[0].replace("{z}/{x}/{y}", key), { signal });
+  if (!res.ok) throw new Error(`Elevation tile ${key}: ${res.status}`);
+  const image = await createImageBitmap(await res.blob(), EXACT);
+  canvas!.drawImage(image, 0, 0);
+  image.close();
+  const px = canvas!.getImageData(0, 0, SIZE, SIZE).data as Pixels;
+  cleanElevation(px, SIZE, { z, x, y });
+  return px;
+}
+
+/** 256 KB each: 24 MB at most, half of that on a small phone. */
+const keep = () => (((navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 8) <= 4 ? 48 : 96);
+let tiles: ElevationTiles | null = null;
+
 /** The free elevation tiles for MapLibre, without the sea floor and the wild values (lib/map/elevation). */
 export function elevationSource() {
-  if (!readsExactly()) return { ...TERRAIN_SOURCE, tiles: [...TERRAIN_SOURCE.tiles] };
+  // On a slow line, or for someone saving data, a zoom coarser: a third of the data, a little softer.
+  const source = { ...TERRAIN_SOURCE, tileSize: slowConnection() ? SIZE * 2 : SIZE };
+  if (!readsExactly()) return { ...source, tiles: [...TERRAIN_SOURCE.tiles] };
+  tiles ??= new ElevationTiles(load, keep());
   // Asking again changes nothing: MapLibre keeps one loader per scheme.
-  addProtocol(SCHEME, async ({ url }, abort) => {
-    const [z, x, y] = url.slice(`${SCHEME}://`.length).split("/").map(Number) as [number, number, number];
-    const res = await fetch(TERRAIN_SOURCE.tiles[0].replace("{z}", `${z}`).replace("{x}", `${x}`).replace("{y}", `${y}`), { signal: abort.signal });
-    if (!res.ok) throw new Error(`Elevation tile ${z}/${x}/${y}: ${res.status}`);
-    const image = await createImageBitmap(await res.blob(), { colorSpaceConversion: "none", premultiplyAlpha: "none" });
-    const keep = { cacheControl: res.headers.get("cache-control"), expires: res.headers.get("expires") };
-    canvas!.drawImage(image, 0, 0);
-    const pixels = canvas!.getImageData(0, 0, SIZE, SIZE);
-    if (!cleanElevation(pixels.data, SIZE, { z, x, y })) return { data: image, ...keep };
-    image.close();
-    canvas!.putImageData(pixels, 0, 0);
-    return { data: canvas!.canvas.transferToImageBitmap(), ...keep };
+  addProtocol(SCHEME, async ({ url }, { signal }) => {
+    const px = await tiles!.get(url.slice(`${SCHEME}://`.length), signal);
+    // A new picture each time: MapLibre hands it on to its worker.
+    return { data: await createImageBitmap(new ImageData(px, SIZE, SIZE), EXACT) };
   });
-  return { ...TERRAIN_SOURCE, tiles: [`${SCHEME}://{z}/{x}/{y}`] };
+  return { ...source, tiles: [`${SCHEME}://{z}/{x}/{y}`] };
 }
