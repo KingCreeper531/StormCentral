@@ -12,8 +12,6 @@ export const DRAW_KINDS: readonly DrawKind[] = ["pen", "line", "arrow", "circle"
 
 /** Bright enough on radar and the dark map: red, yellow, white, teal, violet. */
 export const DRAW_COLORS = ["#ff3b3b", "#ffd60a", "#ffffff", "#2dd4bf", "#c084fc"] as const;
-/** What each is called, in the same order: for screen readers. */
-export const DRAW_COLOR_NAMES = ["red", "yellow", "white", "teal", "purple"] as const;
 export const DRAW_WIDTHS = [3, 6] as const;
 
 export type LonLat = [number, number];
