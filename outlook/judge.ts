@@ -9,15 +9,17 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { dirname, join } from "node:path";
 import { gunzipSync } from "node:zlib";
 import { FIRST_DAY, type OutlookRecord } from "../src/lib/auto-outlook/record-file";
-import { countDay, DAY, endOf, HOUR, readKept, readReports, recordOf, startOf, type DayCount, type Report } from "./count";
+import { countDay, DAY, endOf, HOUR, noCount, readKept, readReports, recordOf, startOf, type DayCount, type Report } from "./count";
 import { get } from "./load";
 import { fileFor, type Kept } from "./record";
 
 /** Reports are read from this long after a day's last hours, and for the last time after the second. */
 const FIRST = 3 * DAY;
 const LAST = 10 * DAY;
-/** A day this long overdue isn't a source that's down for a moment. */
+/** A day this long overdue isn't a source that's down for a moment: the run fails, which mails. */
 const LATE = 3 * DAY;
+/** Then nobody is mailed any more: a day still without reports is named as not counted, one that was counted stays as it is. */
+const GIVE_UP = 14 * DAY;
 
 const read = (file: string): unknown => JSON.parse(readFileSync(file, "utf8"));
 
@@ -88,18 +90,25 @@ export async function judge(folder: string, land: Uint8Array, now: number, load:
       console.log(`${day}: ${outlooks.length} outlooks, ${count.reports.length} reports${count.fixed ? ", fixed" : ""}`);
     } catch (err) {
       // It stays as it was; the next run tries again. The days after it may well work.
-      console.log(`::warning::${day} isn't counted this time: ${err instanceof Error ? err.message : err}`);
-      if (!saved.has(day) && now > endOf(day) + FIRST + LATE) look = `${day} still isn't counted`;
+      const why = err instanceof Error ? err.message : String(err);
+      console.log(`::warning::${day} isn't counted this time: ${why}`);
+      const old = saved.get(day);
+      if (now >= endOf(day) + GIVE_UP) {
+        const last = old ? { ...old, fixed: true } : noCount(day, why.slice(0, 200));
+        saved.set(day, last);
+        files.set(`counts/${day}.json`, `${JSON.stringify(last)}\n`);
+      } else if (!old && now > endOf(day) + FIRST + LATE) look ??= `${day} still isn't counted`;
     }
   }
   const landSquares = land.reduce((n, s) => n + (s ? 1 : 0), 0);
-  const record = recordOf([...saved.values()], landSquares, new Date(now).toISOString());
   let before: OutlookRecord | null = null;
   try {
     before = read(join(folder, "record.json")) as OutlookRecord;
   } catch {
     // The first time there's none.
   }
+  const record = recordOf([...saved.values()], landSquares, new Date(now).toISOString(), before);
+  // Said once: from then on the last record has it.
   const failed = record.versions[0];
   if (failed?.stop && !before?.versions?.some((v) => v.formula === failed.formula && v.stop)) look = "By its rules the storm outlook has failed in real use: switch it off (outlook/RECORD.md)";
   files.set("record.json", `${JSON.stringify(record)}\n`);

@@ -46,19 +46,22 @@ export interface Gaps {
 export interface OutlookRecord {
   v: 1;
   made: string;
+  /** Days whose reports couldn't be had. */
+  uncounted: string[];
   /** One for each version of the formula, the newest first. */
   versions: {
     formula: string;
     since: string;
     until: string;
-    days: { full: number; withAreas: number };
+    /** Days with an outlook, with enough of them (ENOUGH), with an area, and with something in each row of `sizes`, `kinds` and `places`. */
+    days: { all: number; full: number; withAreas: number; sizes: number[]; kinds: number[]; places: number[] };
     gaps: Gaps;
     ours: { all: Tally; tested: Tally; between: Tally };
     simple: { all: Tally; tested: Tally; between: Tally };
     /** Null until there are enough days, areas and days with areas; each part of it also until it has enough days with areas of its own. */
     shares: { ours: Record<"all" | "tested" | "between", Shares | null>; simple: Record<"all" | "tested" | "between", Shares | null> } | null;
-    /** The experiment has failed in real use. */
-    stop: boolean;
+    /** The day the stop line was reached: the experiment has failed in real use. It stays, also after better days. */
+    stop: string | null;
     /** Every day: outlooks, areas, right ones, reports asked, found. */
     list: [day: string, outlooks: number, areas: number, right: number, reports: number, found: number][];
   }[];
@@ -66,4 +69,6 @@ export interface OutlookRecord {
 
 /** One stormy day alone can have 30 areas, and says as much as one day does. */
 export const ENOUGH = { days: 14, outlooks: 12, areas: 30, withAreas: 10 };
+/** What a single row needs for a share. */
+export const ENOUGH_ROW = { days: 5, areas: 10, reports: 30, squares: 300 };
 export const STOP = { days: 30, under: 0.5 };
