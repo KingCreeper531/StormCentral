@@ -38,15 +38,22 @@ export const DEAF_KM = 2;
 /** What clean() says about a gate. */
 export const NOT_WEATHER = 0;
 export const IS_WEATHER = 1;
-/** The radar itself took the rain out here, so nobody can tell from this scan: another map has to say it. */
-export const FILTERED = 2;
+/** This scan can't tell: the radar itself took the rain out, or the echo is more likely birds or the ground. Another map
+ * has to say it. */
+export const CANT_TELL = 2;
+/**
+ * Taking echo out is a good guess, not knowledge: light rain close to a radar passes for birds, whole sectors of it.
+ * With this many gates of it around a gate (of 45) NOAA's map, which is cleaned in other ways, has the last word. Where
+ * it was birds that map has nothing either (94 of 100 places on a night full of them).
+ */
+const TAKEN_OUT = 12;
 /**
  * Where the wind blows across the beam, rain stands still for the radar and its own filter takes it out as if it were
  * the ground: two slits opposite each other, out to where that filter is on, with next to nothing in them and rain on
- * both sides. How far out (km), how wide at most (degrees, or km close in), and what rain is
- * (dBZ, and how many gates of the 45 around).
+ * both sides. In light wind close to the radar they are whole sectors. How far out (km), how wide at most (degrees, or
+ * km close in), and what rain is (dBZ, and how many gates of the 45 around).
  */
-const SLIT = { km: 40, degrees: 30, across: 4, dbz: 15, close: 30 };
+const SLIT = { km: 40, degrees: 30, across: 14, dbz: 10, close: 30 };
 
 /** For every gate the sum over what's around it. Radials go around the circle, gates end at both ends. */
 function around(v: Int8Array | Uint8Array, radials: number, gates: number, { side, along }: typeof CLOSE): Int16Array {
@@ -135,18 +142,30 @@ function withoutSmall(keep: Uint8Array, high: Uint8Array, scan: Level3Product, G
   }
 }
 
-/** Finds the slits (SLIT) in what's kept, and marks them as FILTERED. */
+/** Weather that's strong enough to be shown. */
+const SHOWN_DBZ = levelDbz(LOWEST_LEVEL);
+
+/** Marks where echo was taken out as CANT_TELL, with the gaps in it. Single specks stay out. */
+function findDoubts(keep: Uint8Array, { nRadials, nGates, data, table }: Level3Product, G: number) {
+  const strong = Uint8Array.from(table, (dbz) => (dbz >= SHOWN_DBZ ? 1 : 0));
+  const out = new Uint8Array(nRadials * G);
+  for (let r = 0; r < nRadials; r++) for (let g = 0; g < G; g++) out[r * G + g] = !keep[r * G + g] && strong[data[r * nGates + g]!]! ? 1 : 0;
+  const near = around(out, nRadials, G, CLOSE);
+  for (let r = 0; r < nRadials; r++) {
+    for (let g = 0; g < G; g++) if (near[r * G + g]! >= TAKEN_OUT && !(keep[r * G + g] && strong[data[r * nGates + g]!])) keep[r * G + g] = CANT_TELL;
+  }
+}
+
+/** Finds the slits (SLIT) in what's kept, and marks them as CANT_TELL. */
 function findSlits(keep: Uint8Array, scan: Level3Product, G: number) {
   const { nRadials, nGates, data, table } = scan;
   const gates = Math.min(G, Math.ceil((SLIT.km - scan.firstGateKm) / scan.gateKm));
   const wet = new Uint8Array(nRadials * gates);
   for (let r = 0; r < nRadials; r++) for (let g = 0; g < gates; g++) wet[r * gates + g] = keep[r * G + g]! && table[data[r * nGates + g]!]! >= SLIT.dbz ? 1 : 0;
   const rain = around(wet, nRadials, gates, CLOSE);
-  // Weather that's strong enough to be shown.
-  const least = levelDbz(LOWEST_LEVEL)!;
-  const shown = (i: number, g: number) => keep[i * G + g] === IS_WEATHER && table[data[i * nGates + g]!]! >= least;
+  const shown = (i: number, g: number) => keep[i * G + g] === IS_WEATHER && table[data[i * nGates + g]!]! >= SHOWN_DBZ;
   // Single holes with rain all around: it's the filter again.
-  for (let r = 0; r < nRadials; r++) for (let g = 0; g < gates; g++) if (rain[r * gates + g]! >= SLIT.close && !shown(r, g)) keep[r * G + g] = FILTERED;
+  for (let r = 0; r < nRadials; r++) for (let g = 0; g < gates; g++) if (rain[r * gates + g]! >= SLIT.close && !shown(r, g)) keep[r * G + g] = CANT_TELL;
   // The first gates have the empty ones over the antenna around them: what's beside them is asked a little further out.
   const near = Math.min(gates - 1, Math.round((DEAF_KM - scan.firstGateKm) / scan.gateKm) + CLOSE.along);
   for (let g = 0; g < gates; g++) {
@@ -168,7 +187,7 @@ function findSlits(keep: Uint8Array, scan: Level3Product, G: number) {
           else empty++;
         }
         // A gap that's simply dry has no echo in it. Beside the antenna that says nothing: it hardly listens there yet.
-        if (echo > empty || g < near) for (let k = from + 1; k < r; k++) if (!shown(k % nRadials, g)) keep[(k % nRadials) * G + g] = FILTERED;
+        if (echo > empty || g < near) for (let k = from + 1; k < r; k++) if (!shown(k % nRadials, g)) keep[(k % nRadials) * G + g] = CANT_TELL;
       }
       from = r;
     }
@@ -177,7 +196,7 @@ function findSlits(keep: Uint8Array, scan: Level3Product, G: number) {
 
 /**
  * Which gates of a radar's lowest scan are weather, and which aren't: birds, insects, ground clutter, wind farms,
- * specks. And which the radar filtered itself (FILTERED).
+ * specks. And which this scan can't tell (CANT_TELL).
  *
  * `classes` is what the radar takes each echo for (N0H, of the SAME scan: one two minutes old cuts the front off a
  * storm), `tops` how high storms reach (EET, moved to the scan's time). A gate stays
@@ -249,6 +268,7 @@ export function clean(scan: Level3Product, classes: Level3Product | null, tops: 
   for (let i = 0; i < keep.length; i++) if (left[i]! < FEWEST) keep[i] = 0;
   withoutSmall(keep, high, scan, G);
   findSlits(keep, scan, G);
+  findDoubts(keep, scan, G);
   const out = new Uint8Array(nRadials * nGates);
   for (let r = 0; r < nRadials; r++) out.set(keep.subarray(r * G, r * G + Math.min(G, gates)), r * nGates);
   return out;

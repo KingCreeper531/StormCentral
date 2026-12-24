@@ -28,7 +28,7 @@ export const RADAR: Record<string, string> = {
   "Our map (Experiment), {n} min old": "Nuestro mapa (experimento), hace {n} min",
   "Our map (Experiment), {from} to {to} min old": "Nuestro mapa (experimento), hace {from} a {to} min",
   "{radar} scanned {n} min ago": "{radar} escaneó hace {n} min",
-  "NOAA's map here. Our own can't see this place.": "Aquí, el mapa de la NOAA. El nuestro no ve este lugar.",
+  "NOAA's map here. Our own can't tell at this place.": "Aquí, el mapa de la NOAA. El nuestro no puede asegurar nada en este lugar.",
   "Nothing here": "Nada aquí",
   "Our own radar map is an experiment. Where it can't see well, NOAA's map shows.": "Nuestro propio mapa de radar es un experimento. Donde no ve bien, se muestra el mapa de la NOAA.",
   "Radar site": "Estación de radar",

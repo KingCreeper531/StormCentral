@@ -43,7 +43,7 @@ export function OwnMapLine({ now, caption }: { now: number; caption: boolean }) 
     return (
       <p className="overlay px-2.5 py-1 text-xs text-ink-2 tabular">
         {reading === "noaa" ? (
-          t("NOAA's map here. Our own can't see this place.")
+          t("NOAA's map here. Our own can't tell at this place.")
         ) : (
           <>
             <b className="font-semibold text-ink">{reading.dbz === null ? t("Nothing here") : `${Math.round(reading.dbz)} dBZ`}</b>. {scanned}

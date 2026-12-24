@@ -3,7 +3,7 @@ import type { Level3Product } from "@/lib/pro/nexrad/level3";
 import { slantRange } from "@/lib/pro/nexrad/sweep";
 import { HIDDEN, LOWEST_LEVEL, writePiece, type Piece } from "@/lib/radar/joined";
 import { DIRECTIONS } from "./area";
-import { DEAF_KM, FILTERED } from "./clean";
+import { CANT_TELL, DEAF_KM } from "./clean";
 
 /** How many gates of each radial lie within so many km on the ground, given for 720 directions. */
 export function gatesWithin(scan: Level3Product, km: ArrayLike<number>): Uint16Array {
@@ -43,7 +43,7 @@ export function cut(at: { site: string; time: number; area: number }, scan: Leve
     data.fill(HIDDEN, to, to + Math.min(deaf, end[r]!));
     for (let g = deaf; g < until; g++) {
       const v = scan.data[from + g]!;
-      if (v === FOLDED || keep[from + g] === FILTERED) data[to + g] = HIDDEN;
+      if (v === FOLDED || keep[from + g] === CANT_TELL) data[to + g] = HIDDEN;
       else if (keep[from + g]) data[to + g] = level[v]!;
       else if (!sure && level[v]) data[to + g] = HIDDEN;
     }

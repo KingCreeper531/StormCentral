@@ -4,7 +4,7 @@ import { slantRange } from "@/lib/pro/nexrad/sweep";
 import { HIDDEN, levelDbz, NOTHING, OVERLAP_KM, readPiece, SEES_KM, writePiece, type Piece } from "@/lib/radar/joined";
 import { NEXRAD_SITES } from "@/lib/radar/sites";
 import { areaNumber, canMeet, DIRECTIONS, ownArea, type Site } from "./area";
-import { FILTERED } from "./clean";
+import { CANT_TELL } from "./clean";
 import { levelOf, product, SCAN, type Echo } from "./fixtures/level3";
 import { sees, seesUntil, withoutSlits } from "./hidden";
 import { agreed, motion } from "./motion";
@@ -126,7 +126,7 @@ describe("a piece", () => {
 
   it("tells what it can't see from what isn't there", () => {
     const keep = all.map((_, i) => (i % scan.nGates < 200 ? 1 : 0));
-    // With the radar's classes, what goes is known not to be weather. Without them it may well be rain.
+    // With the radar's classes, clean() says itself where it can't tell. Without them all that goes may well be rain.
     expect(value(cut(at, scan, keep, end, null, true), 10, 55)).toBe(NOTHING);
     expect(value(cut(at, scan, keep, end, null, false), 10, 55)).toBe(HIDDEN);
     expect(value(cut(at, scan, keep, end, null, false), 10, 90)).toBe(NOTHING);
@@ -142,7 +142,7 @@ describe("a piece", () => {
     const folded = product(SCAN, (_, km) => (km < 20 ? 1 : 0));
     expect(value(cut(at, folded, all, end, null, true), 10, 10)).toBe(HIDDEN);
     // Rain that the radar's own filter took out.
-    expect(value(cut(at, scan, all.map(() => FILTERED), end, null, true), 10, 40)).toBe(HIDDEN);
+    expect(value(cut(at, scan, all.map(() => CANT_TELL), end, null, true), 10, 40)).toBe(HIDDEN);
     // Over the antenna itself, where scans never have anything: or there'd be a hole in the map at every radar.
     const near = cut(at, product(SCAN, (_, km) => (km > 2 && km < 60 ? levelOf(30) : 0)), all, end, null, true);
     expect([...near.data.subarray(0, 9)]).toEqual([...Array(8).fill(HIDDEN), levelOf(30)]);

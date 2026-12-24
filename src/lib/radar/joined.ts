@@ -53,9 +53,10 @@ export const OVERLAP_KM = 15;
 /** A scan older than this isn't drawn (a radar takes 12 minutes at most for the next one). */
 export const PIECE_MAX_AGE_MS = 12 * 60_000;
 
-/** The radar looked, and there's nothing, or nothing that is weather. */
+/** The radar looked, and there's nothing, or a speck that isn't weather. */
 export const NOTHING = 0;
-/** It can't see here: a mountain is in the way, it's right beside the antenna, its own filter took rain out, or it can't tell what it sees. */
+/** It can't see here: a mountain is in the way, it's right beside the antenna, its own filter took rain out, or what it
+ * sees may be birds. */
 export const HIDDEN = 1;
 /** All other levels are half a dBZ a step, as in NOAA's own files. Under 5 dBZ isn't kept. */
 export const levelDbz = (level: number) => level / 2 - 33;

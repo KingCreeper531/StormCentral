@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Level3Product } from "@/lib/pro/nexrad/level3";
-import { clean, FILTERED, IS_WEATHER, movedTops, NOT_WEATHER } from "./clean";
+import { CANT_TELL, clean, IS_WEATHER, movedTops, NOT_WEATHER } from "./clean";
 import { CLASSES, levelOf, NO_ECHO, product, realScan, SCAN, TOPS, type Echo } from "./fixtures/level3";
 
 const RAIN = 60;
@@ -52,7 +52,7 @@ describe("made-up scans", () => {
     (az, km) =>
       Math.hypot(km * Math.sin((az * Math.PI) / 180) - 60, km * Math.cos((az * Math.PI) / 180)) < size / 2 ? level : 0;
   const all = (scan: Level3Product, keep: Uint8Array) => scan.data.every((v, i) => !v || keep[i] === 1);
-  const none = (keep: Uint8Array) => keep.every((v) => !v);
+  const none = (keep: Uint8Array) => keep.every((v) => v !== IS_WEATHER);
 
   it("big drops are rain among rain, and birds among birds", () => {
     const scan = product(SCAN, patch(20));
@@ -87,24 +87,40 @@ describe("made-up scans", () => {
   });
 
   it("rain that the radar's own filter took out isn't known, where there's rain on both sides", () => {
-    // Rain of 30 dBZ all around, and 6 dBZ of birds and clutter left from 2 to 12 km out, so many degrees to each side of north.
+    // Rain of 30 dBZ all around, and a little that passes for birds and clutter left from 2 to 12 km out, so many degrees to each side of north.
     const inside = (az: number, km: number, half: number) => km > 2 && km < 12 && Math.min(az, 360 - az) < half;
     const at = (half: number, left: number, rain = 30) => {
       const scan = product(SCAN, (az, km) => (km > 60 || km < 2 ? 0 : inside(az, km, half) ? left : levelOf(rain)));
       const keep = clean(scan, product(CLASSES, (az, km) => (inside(az, km, half) ? (km > 8 ? CLUTTER : BIRDS) : RAIN)), product(TOPS, () => top(6)));
       return (az: number, km: number) => keep[Math.floor((az / 360) * scan.nRadials) * scan.nGates + Math.round((km - scan.firstGateKm) / scan.gateKm)];
     };
-    const slit = at(9, levelOf(6));
-    for (const az of [0.2, 4, 356, 359.8]) for (const km of [2.3, 6.5, 8, 10.5]) expect(slit(az, km)).toBe(FILTERED);
+    const slit = at(9, levelOf(3));
+    for (const az of [0.2, 4, 356, 359.8]) for (const km of [2.3, 6.5, 8, 10.5]) expect(slit(az, km)).toBe(CANT_TELL);
     expect(slit(20, 8)).toBe(IS_WEATHER);
     expect(slit(0.2, 20)).toBe(IS_WEATHER);
-    // Beside the antenna it may be wider.
-    expect(at(25, levelOf(6))(0.2, 3)).toBe(FILTERED);
-    expect(at(25, levelOf(6))(0.2, 9)).toBe(NOT_WEATHER);
+    // Close to the antenna it may be a whole sector.
+    expect(at(40, levelOf(3))(0.2, 3)).toBe(CANT_TELL);
+    expect(at(40, levelOf(3))(0.2, 8)).toBe(CANT_TELL);
     // A dry gap, a wide one, and one in echo too weak to be sure of.
     expect(at(9, 0)(0.2, 8)).toBe(NOT_WEATHER);
-    expect(at(40, levelOf(6))(0.2, 8)).toBe(NOT_WEATHER);
-    expect(at(9, levelOf(2), 10)(0.2, 8)).toBe(NOT_WEATHER);
+    expect(at(60, levelOf(3))(0.2, 11)).toBe(NOT_WEATHER);
+    expect(at(9, levelOf(2), 7)(0.2, 8)).toBe(NOT_WEATHER);
+  });
+
+  it("echo that was taken out leaves it to NOAA's map, a speck leaves nothing", () => {
+    // Light rain that passes for birds is as strong as they are: which of the two it is, this scan can't say.
+    const birds = product(CLASSES, () => BIRDS);
+    const at = (keep: Uint8Array, scan: Level3Product, km: number, az = 90.2) => keep[Math.floor((az / 360) * scan.nRadials) * scan.nGates + Math.round((km - scan.firstGateKm) / scan.gateKm)];
+    const flock = product(SCAN, patch(20));
+    const keep = clean(flock, birds, product(TOPS, () => top(6)));
+    expect(at(keep, flock, 60)).toBe(CANT_TELL);
+    expect(at(keep, flock, 90)).toBe(NOT_WEATHER);
+    const speck = product(SCAN, patch(0.8));
+    expect(at(clean(speck, birds, product(TOPS, () => top(6))), speck, 60)).toBe(NOT_WEATHER);
+    // What stays is weather, right up to it.
+    const rain = clean(flock, product(CLASSES, () => RAIN), product(TOPS, () => top(6)));
+    expect(all(flock, rain)).toBe(true);
+    expect(rain.includes(CANT_TELL)).toBe(false);
   });
 
   it("an empty scan stays empty", () => {
