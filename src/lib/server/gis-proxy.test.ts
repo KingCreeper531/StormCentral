@@ -64,7 +64,7 @@ describe("gis proxy address checks", () => {
     await expect(fetchGis("https://rebind.test/feed.txt")).rejects.toMatchObject({ status: 400 });
   });
 
-  it("loads a dozen layers at a time and the same one once, so nobody can fill the memory with them", async () => {
+  it("loads a dozen layers at a time, and the same one once", async () => {
     const all = Array.from({ length: 12 }, (_, i) => fetchGis(`https://l${i}.hangs.test/x`));
     const same = fetchGis("https://l0.hangs.test/x");
     expect(dns.waiting).toHaveLength(12);
