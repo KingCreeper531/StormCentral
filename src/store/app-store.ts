@@ -480,13 +480,12 @@ export const useAppStore = create<AppState>()(
         setTimePrefs({ clock: state.clock, zone: state.timeZoneMode });
         // First visit: pick units from the browser locale.
         if (!localStorage.getItem(APP_STORE_KEY)) {
-          let zone: string | undefined;
           try {
-            zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+            const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+            state.setUnits(defaultUnitsForLocale(navigator.languages?.length ? navigator.languages : [navigator.language], zone));
           } catch {
-            /* no Intl time zone support */
+            /* No room to save them, or saving isn't allowed: they hold for this visit, and the app opens all the same. */
           }
-          state.setUnits(defaultUnitsForLocale(navigator.languages?.length ? navigator.languages : [navigator.language], zone));
         }
         // The page waits for the words of its language (they're on their way since the start, app/providers): nothing is
         // drawn, saved or notified in English for someone who reads Spanish. Not for long: the weather comes first.
