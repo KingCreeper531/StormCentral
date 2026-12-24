@@ -59,3 +59,10 @@ Path 1's stored looks weren't there yet, so the 128 days are read again with its
 
 ## For the later count (the keeper, 2026-12-24, 22:12 UTC)
 The one count on the 280 days uses the **99.5% range**, for one named version, A or B. It is counted with `gain.py` of `tornado-look-test`, which tells right marks apart: tornado still to come, on the ground, just over ("net-line": 139, 116 and 31). The gate's bar doesn't change.
+
+## Path 1's looks came first (written before the count, 22:40 UTC)
+Its files (`tornado-looks`) came while the reading here was at 9,841 of 15,966 scans, so by the rule above the gate is counted on them.
+- **Checked without any truth:** where both have the same place (1,112 looks), 99 of 100 give the same number and inner values; the times of the last ray are the same.
+- **Only scans that are also in the list made here count** (14,363 of its 16,460 on these days). Its looks were picked from an older table, and some may lie in gaps that nobody could have known then; the list here is made only with what was known. The 1,603 scans that only the list here has are missing.
+- **Shown beside it, deciding nothing:** the same count on the scans read here, when they are through.
+- "To come" of the common count (`gain.py`) is what "before touchdown" is here. It is shown, as said at the beginning.

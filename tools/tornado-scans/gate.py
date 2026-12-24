@@ -1,9 +1,10 @@
 """
 The gate of GATE.md.
 
-  python gate.py <work> <newer-days.parquet> <folder of looks> [<out.json>]
+  python gate.py <work> <newer-days.parquet> <folder of looks> [<out.json> [<jobs.json>]]
 
 <work>: as for the common judge (Storm Events are fetched). <folder of looks>: scan.py's *.jsonl or *.jsonl.gz and ends*.json.
+<jobs.json>: only scans that are in this list count (scan.py jobs, which decides with what was known by then).
 """
 import base64
 import datetime as dt
@@ -36,7 +37,7 @@ def bearing(lat, lon, la, lo):
     return az, J.truth.km(lat, lon, la, lo)
 
 
-def looks(folder, days):
+def looks(folder, days, only=None):
     """day → (ready, start, radar, azimuth, km, 257 values), sorted by ready. Nothing of other days is kept."""
     ends, out, days = {}, {}, set(days)
     for f in glob.glob(f"{folder}/**/ends*.json*", recursive=True):
@@ -44,7 +45,7 @@ def looks(folder, days):
     for f in sorted(set(glob.glob(f"{folder}/**/*.jsonl*", recursive=True))):
         for l in gzip.open(f, "rt") if f.endswith("gz") else open(f):
             r = json.loads(l)
-            if r["day"] not in days or not r.get("looks"):
+            if r["day"] not in days or not r.get("looks") or (only is not None and (r["key"], r["day"]) not in only):
                 continue
             end = r.get("end") or ends.get(r["key"])
             if not end:
@@ -117,7 +118,7 @@ def day_rows(a):
     return out
 
 
-def main(work, table, folder, out=None):
+def main(work, table, folder, out=None, jobs=None):
     days = open(f"{HERE}/gate-days.txt").read().split()
     os.makedirs(work, exist_ok=True)
     J.prepare.sources(work, days)
@@ -127,7 +128,7 @@ def main(work, table, folder, out=None):
     for c in ("lat", "lon", "east", "north"):
         q[c] = q[c].astype(float)
     strong = level(J.at_tornado(q), days)
-    ls = looks(folder, days)
+    ls = looks(folder, days, jobs and {(j["key"], j["day"]) for j in json.load(open(jobs))})
     print(len(days), "days, level", round(strong, 4), "; days with looks", len(ls), "; looks", sum(map(len, ls.values())), flush=True)
     with Pool(4) as pool:
         rows = [r for x in pool.imap(day_rows, [(d, g, ls.get(d, []), tor, strong) for d, g in q.groupby("day")], 1) for r in x]
