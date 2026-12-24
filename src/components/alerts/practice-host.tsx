@@ -21,8 +21,10 @@ export default function PracticeHost({ onClose }: { onClose: () => void }) {
   const [running, setRunning] = useState(false);
   const { check, beside, ask } = useRealWarnings(running ? GO_ON_MS : START_MS);
   const [real, setReal] = useState<Real | null>(null);
-  // It stays, also when the next list doesn't have it any more: the practice never comes back by itself.
-  if (check.kind === "real" && !real) setReal({ ...check, stopped: running });
+  // It stays, also when the next list doesn't have it any more: the practice never comes back by itself. But a worse one
+  // that comes after it takes its place: this covers the whole screen, so nothing else could tell of it. A lesser one only
+  // when the first is surely over: a list that is only a part may just not have it.
+  if (check.kind === "real" && real?.alert.id !== check.alert.id && (!real || check.whole || check.alert.rank >= real.alert.rank)) setReal({ ...check, stopped: real?.stopped ?? running });
 
   // A page the browser keeps for the way back would still have it.
   useEffect(() => {
@@ -35,7 +37,7 @@ export default function PracticeHost({ onClose }: { onClose: () => void }) {
   const safeColors = useSafeColors();
   const mayStart = useCallback(async () => (await ask()).kind === "clear", [ask]);
 
-  if (real) return <RealNotice alert={real.alert} place={real.place} stopped={real.stopped} onClose={onClose} />;
+  if (real) return <RealNotice key={real.alert.id} over={check.kind === "clear"} alert={real.alert} place={real.place} stopped={real.stopped} onClose={onClose} />;
   if (check.kind === "real") return null;
   return <Practice place={{ lat, lon, name }} town={placeInSentence(name)} clear={check.kind} beside={<RealBeside warnings={beside} onShown={onClose} />} ask={mayStart} safeColors={safeColors} onRunning={setRunning} onClose={onClose} />;
 }

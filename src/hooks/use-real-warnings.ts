@@ -17,7 +17,7 @@ const GIVE_UP_MS = 15_000;
 
 const keyOf = (p: { lat: number; lon: number }) => qk.localAlerts(p).join();
 const idsOf = (list: readonly RealWarning[]) => list.map((w) => `${keyOf(w.place)} ${w.alert.id}`).join();
-const same = (a: RealCheck, b: RealCheck) => a.kind === b.kind && (a.kind !== "real" || b.kind !== "real" || a.alert.id === b.alert.id);
+const same = (a: RealCheck, b: RealCheck) => a.kind === b.kind && (a.kind !== "real" || b.kind !== "real" || (a.alert.id === b.alert.id && a.whole === b.whole));
 
 /**
  * Whether there is a real warning for the selected place or a saved one, asked for every minute while this is on screen

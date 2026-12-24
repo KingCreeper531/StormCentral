@@ -17,6 +17,18 @@ const answer = (alerts: WeatherAlert[], when = at(T), more: object = {}): Answer
 const check = (list: [CheckedPlace, Answer | undefined][], now = at(T), maxAge = START_MS, askingSince: ReturnType<typeof at> | null = null) =>
   checkReal(list.map(([place, a]) => ({ place, answer: a })), { now, maxAge, askingSince });
 
+describe("which real warning is shown", () => {
+  const wind = alert("High Wind Warning", { rank: 60 });
+  const tornado = alert("Tornado Warning", { rank: 100 });
+  it("is the most serious one, also when it's for a saved place", () => {
+    expect(check([[home, answer([wind])], [mom, answer([tornado])]])).toMatchObject({ kind: "real", alert: { event: "Tornado Warning" }, place: { name: mom.name } });
+  });
+  it("says whether the lists were whole: only then is a warning that isn't in them over", () => {
+    expect(check([[home, answer([wind])]])).toMatchObject({ kind: "real", whole: true });
+    expect(check([[home, answer([wind], at(T), { partial: true })]])).toMatchObject({ kind: "real", whole: false });
+  });
+});
+
 describe("what counts as a real warning", () => {
   it.each(["Tornado Warning", "Severe Thunderstorm Warning", "Flash Flood Warning", "Extreme Wind Warning", "Tsunami Warning", "Hurricane Warning", "Storm Surge Warning", "Snow Squall Warning", "Dust Storm Warning", "Special Marine Warning", "Civil Danger Warning", "Evacuation Immediate", "Local Area Emergency", "Tornado Watch", "Severe Thunderstorm Watch"])("%s", (event) =>
     expect(countsAsReal(alert(event))).toBe(true),

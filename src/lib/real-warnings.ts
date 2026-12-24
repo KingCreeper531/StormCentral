@@ -42,7 +42,8 @@ export type RealCheck =
   | { kind: "unknown" }
   /** The selected place is outside what the NWS covers. */
   | { kind: "abroad" }
-  | { kind: "real"; alert: WeatherAlert; place: CheckedPlace };
+  /** `whole`: from whole lists, so a warning that isn't in them is over. */
+  | { kind: "real"; alert: WeatherAlert; place: CheckedPlace; whole: boolean };
 
 /** How old an answer may be for something to start, and for it to go on. */
 export const START_MS = 2 * 60_000;
@@ -84,10 +85,11 @@ export function checkReal(
   asked: readonly { place: CheckedPlace; answer: Answer | undefined }[],
   { now, maxAge, askingSince }: { now: Moment; maxAge: number; askingSince: Moment | null },
 ): RealCheck {
-  // The selected place first, then the most serious.
+  const whole = asked.every(({ answer }) => answer && !answer.data.partial);
+  // The most serious first, wherever it is: a wind warning here mustn't hide a tornado at a saved place.
   const real = asked
-    .flatMap(({ place, answer }) => (answer?.data.alerts ?? []).filter(countsAsReal).map((alert) => ({ kind: "real" as const, alert, place })))
-    .sort((a, b) => Number(b.place.selected) - Number(a.place.selected) || b.alert.rank - a.alert.rank)[0];
+    .flatMap(({ place, answer }) => (answer?.data.alerts ?? []).filter(countsAsReal).map((alert) => ({ kind: "real" as const, alert, place, whole })))
+    .sort((a, b) => b.alert.rank - a.alert.rank || Number(b.place.selected) - Number(a.place.selected))[0];
   if (real) return real;
   if (asked.some(({ place, answer }) => place.selected && answer?.data.covered === false)) return { kind: "abroad" };
   const known = asked.length > 0 && asked.every(({ answer }) => answer?.at && since(answer.at, now) + (answer.data.old ?? 0) * 1000 <= maxAge);
