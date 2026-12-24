@@ -6,7 +6,7 @@ It is off: nothing asks it, and `vps/setup.sh` doesn't install it, until one lin
 
 ## Run it
 
-Beside the app, on its server: put `NEXT_PUBLIC_OWN_FORECAST_FOR=stand-in` into `/etc/stormcentral/app.env` and run `vps/setup.sh` again. That builds the app with it and starts two services. Take the line out and run it again, and the services, their user, their program and their data are gone. A new version of this folder reaches the server when setup.sh runs again, not with the app's own updates.
+Beside the app, on its server: put `NEXT_PUBLIC_OWN_FORECAST_FOR=stand-in` into `/etc/stormcentral/app.env` and run `vps/setup.sh` again. That starts two services. The app's pages have the line built in, so they ask from the app's next version on, and after it's taken out they stop with the next one; until then they get a quick no and go on to the National Weather Service. Take the line out and run it again, and the services, their user, their program and their data are gone. A new version of this folder reaches the server when setup.sh runs again, not with the app's own updates.
 
 | Service | What it does | What it may use |
 |---|---|---|
@@ -46,6 +46,18 @@ FORECAST_DIR=/var/lib/own-forecast node serve.mjs
 That is about 18 GB a day, 550 GB a month, and 40 minutes of one core. (An update every hour in between would make it 22 GB a day; what that brings is in proof/README.md.) Loading takes up to 220 MB of memory and the server about as much. On disk it's 0.7 to 0.85 GB for each whole run and 4 GB at most. The first start also fetches 150 MB of terrain and the first hours of older runs, another ten minutes, while it already answers.
 
 An answer takes about 20 ms and is 8.6 KB; one core gives some 50 a second, four at a time, and up to 400 more wait their turn.
+
+**Beside the app**, on two cores and 3.7 GB without a swap file, 12 requests a second to the start page, the severe weather page, `/api/health` and `/api/own-forecast`, asked from cores of their own:
+
+| | pages: middle, slowest 5 % | our forecast through the app | longest |
+|---|---|---|---|
+| nothing else | 5, 9 ms | 20 to 23, 34 ms | 0.1 s |
+| a load | 5, 9 ms | 20, 34 ms | 0.05 s |
+| a build of the app | 5, 12 ms | 24, 41 ms | 0.8 s |
+| a build, and the load it stops | 5, 11 ms | 26, 41 ms | 0.5 s |
+| a build and a load that isn't stopped | 5, 11 ms | 25, 44 ms | 0.6 s |
+
+The longest are while the app restarts into its new version, with or without a load; one request to each address failed then. Nothing ran out of memory.
 
 ## Where each value comes from
 
