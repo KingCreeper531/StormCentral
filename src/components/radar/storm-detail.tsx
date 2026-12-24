@@ -148,9 +148,11 @@ const minutes = (eta: number) => Math.max(1, Math.round(eta));
  * on 44 tornado days of 2022 to 2025 (some 600 tornadoes, NOAA's tracks): 5 miles away in the middle, more than 2 in 9
  * of 10, to the right of the storm's way in 3 of 4 or more. Not "behind", though it was behind in 8 of 10 at the
  * moment of the scan: the storm moves on under a triangle that stands still, and after 9 minutes it was in 1 of 4.
+ * Only tornadoes that had a TVS near them are in it; many never have one. In 1 of 5 it was not on the right, so the
+ * sentence ends with the warned area: nobody is safe for being beside the mark or on its other side.
  * For a TVS only; the archive has too few of the other kind.
  */
-const TVS_WHERE = "If there is a tornado, it usually isn't at this mark but about {distance} from it, most often to the right of the way the storm moves.";
+const TVS_WHERE = "If there is a tornado, it usually isn't at this mark but about {distance} from it, most often to the right of the way the storm moves. In a warning, the whole warned area counts.";
 const TVS_WHERE_KM = 8;
 
 /** What a radar-detected rotation is, how sure it is this far from the radar, and the other radars' detections right around it. */
