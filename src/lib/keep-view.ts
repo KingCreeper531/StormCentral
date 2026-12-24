@@ -16,7 +16,15 @@ export function keepView(f: () => object | null): () => void {
   };
 }
 
-export const viewNow = (): object | null => (look ? look() : {});
+const held = new Set<object>();
+/** While something would be lost that nobody sees at the moment (a report that was begun and put away), the page stays. */
+export function holdPage(): () => void {
+  const it = {};
+  held.add(it);
+  return () => void held.delete(it);
+}
+
+export const viewNow = (): object | null => (held.size ? null : look ? look() : {});
 
 let taken = false;
 /** What was put away before the page loaded, once; null when there's nothing. */

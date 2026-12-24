@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { qk } from "@/hooks/queries";
 import { DEFAULT_LOCATION, useAppStore } from "@/store/app-store";
 import type { WeatherAlert } from "./api/types";
-import { keepView } from "./keep-view";
+import { holdPage, keepView } from "./keep-view";
 import { watchForNewer } from "./newer-version";
 import { withoutVersion } from "./version-param";
 
@@ -86,6 +86,22 @@ describe("a page that was left open", () => {
     expect([await away(6), await away(6)]).toEqual([1, 0]);
   });
 
+  it("does it again when an old copy of the page came back later, and still not over and over", async () => {
+    expect(await away(6)).toBe(1);
+    const opened = (version: string) => {
+      stop();
+      stop = watchForNewer(client, version, () => void loads.push(place.search));
+    };
+    // The new one, then by hand the old one from Cloudflare's copy of this address.
+    opened(NEW);
+    expect(await away(6)).toBe(0);
+    opened(OLD);
+    expect(await away(6)).toBe(1);
+    // The old one again, though it was asked for past that copy.
+    opened(OLD);
+    expect([await away(6), await away(6)]).toEqual([0, 0]);
+  });
+
   it("asks nothing after a short while away, and only for the version when that is the same", async () => {
     expect([await away(4), asked]).toEqual([0, []]);
     server = run(OLD);
@@ -127,6 +143,10 @@ describe("a page that was left open", () => {
     const done = keepView(() => null);
     expect(await away(6)).toBe(0);
     done();
+    // A report that was begun and closed again.
+    const letGo = holdPage();
+    expect(await away(6)).toBe(0);
+    letGo();
     expect(await away(6)).toBe(1);
   });
 

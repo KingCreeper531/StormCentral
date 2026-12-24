@@ -78,6 +78,12 @@ export function watchForNewer(client: QueryClient, own: string | undefined = pro
   let touched = false;
   let ready: string | null = null;
   const touch = () => (touched = true);
+  try {
+    // It has worked. An address may bring the old page back later, from Cloudflare's copy: then it's to be done again.
+    if (sessionStorage.getItem(TRIED) === own) sessionStorage.removeItem(TRIED);
+  } catch {
+    /* nothing can be noted down here, so nothing is done either (below) */
+  }
 
   async function back(away: number) {
     if (away < AWAY_MS || NEVER.test(location.pathname)) return;
