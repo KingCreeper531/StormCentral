@@ -14,8 +14,8 @@ export interface AirNow {
   fine: Measured["fine"];
   /** The model's for this hour. */
   model: number | null;
-  /** Stations were asked for, and none within reach measures fine particles: worth saying why it's the model's. */
-  none: boolean;
+  /** Why it's the model's, once stations were asked for: AirNow has none within reach, or none for fine particles. */
+  none: "stations" | "fine" | null;
 }
 
 /** The model's index for this hour. */
@@ -31,6 +31,6 @@ export function useAirNow(air: AirQuality | null | undefined, now: number): AirN
   return useMemo(() => {
     const all = isPlaceholderData ? null : measuredAir(data?.stations, now);
     const measured = leading(all, model);
-    return { aqi: measured?.aqi ?? model, measured, fine: all?.fine ?? null, model, none: !isPlaceholderData && !!data?.stations && !all?.fine };
+    return { aqi: measured?.aqi ?? model, measured, fine: all?.fine ?? null, model, none: isPlaceholderData || !data?.stations || all?.fine ? null : all ? "fine" : "stations" };
   }, [data, isPlaceholderData, model, now]);
 }

@@ -23,7 +23,9 @@ export function AirCredit({ air, zone }: { air: AirNow; zone: PlaceZone }) {
   if (!m)
     return (
       <p className="mt-2 text-sm leading-5 text-ink-2">
-        {air.none ? t("From a computer model. AirNow has no station for fine particles within {distance}.", { distance: fmt.distanceKm(NEAR_KM) }) : t("From a computer model.")}
+        {air.none
+          ? t(air.none === "fine" ? "From a computer model. AirNow has no station for fine particles within {distance}." : "From a computer model. AirNow has no station within {distance}.", { distance: fmt.distanceKm(NEAR_KM) })
+          : t("From a computer model.")}
       </p>
     );
   const when = (from: number) => hourSpan(zone, from * 1000, (from + 3600) * 1000, t);
@@ -42,7 +44,7 @@ export function AirCredit({ air, zone }: { air: AirNow; zone: PlaceZone }) {
   return (
     <div className="mt-2 text-sm leading-5 text-ink-2">
       <p>
-        {t("Measured {distance} away at {station}, {when}. Highest of what is measured nearby: {pollutant}.", {
+        {t("Measured {distance} away at {station}, {when}, the newest there is. Highest of what is measured nearby: {pollutant}.", {
           distance: fmt.distanceKm(m.station.km),
           station: m.station.name,
           when: when(m.from),

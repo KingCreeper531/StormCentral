@@ -6,10 +6,11 @@ export const MODES: Record<string, string> = {
   "From a computer model. For the next 24 hours we move it toward what is measured nearby: our own estimate, not AirNow's.":
     "Según un modelo informático. En las próximas 24 horas lo acercamos a lo que se mide cerca: es una estimación nuestra, no de AirNow.",
   "From a computer model.": "Según un modelo informático.",
+  "From a computer model. AirNow has no station within {distance}.": "Según un modelo informático. AirNow no tiene ninguna estación a menos de {distance}.",
   "From a computer model. AirNow has no station for fine particles within {distance}.":
     "Según un modelo informático. AirNow no tiene ninguna estación de partículas finas a menos de {distance}.",
-  "Measured {distance} away at {station}, {when}. Highest of what is measured nearby: {pollutant}.":
-    "Medido a {distance}, en {station}, {when}. Lo más alto de lo que se mide cerca: {pollutant}.",
+  "Measured {distance} away at {station}, {when}, the newest there is. Highest of what is measured nearby: {pollutant}.":
+    "Medido a {distance}, en {station}, {when}, lo más reciente que hay. Lo más alto de lo que se mide cerca: {pollutant}.",
   "The computer model says {n} for now.": "El modelo informático da {n} para ahora.",
   "One more station nearby": "Una estación más cerca",
   "{n} more stations nearby": "{n} estaciones más cerca",
