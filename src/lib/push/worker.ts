@@ -3,7 +3,6 @@
  * The part of the service worker that our server can wake: public/sw.js loads it as /sw-push.js
  * (scripts/build-push-worker.mjs).
  */
-import { normalizeAlerts } from "../alerts";
 import type { SavedPlace } from "../alerting/types";
 import { addWords } from "../i18n/core";
 import { LIB } from "../i18n/es/lib";
@@ -12,7 +11,7 @@ import { PUSH } from "../i18n/es/push";
 import { register, registrationOf } from "./registration";
 import { closeOld, showingIn, showNote } from "./show";
 import { inTurn, pushStore, type PushState } from "./store";
-import { notesFor, type Note, type NoteData, type TellIO } from "./tell";
+import { listedIn, notesFor, type Note, type NoteData, type TellIO } from "./tell";
 
 declare const self: ServiceWorkerGlobalScope;
 
@@ -31,9 +30,9 @@ const io: TellIO = {
     return Date.parse(res.headers.get("date") ?? "") || null;
   },
   showing: () => showingIn(self.registration),
-  async alertsAt(p: SavedPlace) {
+  async alertsAt(p: SavedPlace, now: number) {
     const res = await fetch(`https://api.weather.gov/alerts/active?status=actual&point=${p.lat.toFixed(4)},${p.lon.toFixed(4)}`, { cache: "no-store", signal: AbortSignal.timeout(5000) });
-    return res.ok ? normalizeAlerts(await res.json()) : null;
+    return res.ok ? listedIn(await res.json(), now) : null;
   },
 };
 

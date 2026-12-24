@@ -18,7 +18,7 @@ import { clockFromIso, hashId } from "../alerting/format";
 import { eventOf, forget, isAnothers, isOver, LEVELS, newsFor, remember, spotTold, type Spots, type Told } from "../alerting/told";
 import type { SavedPlace, WatchConfig } from "../alerting/types";
 import { spotOf, watchedPlaces } from "../alerting/watch";
-import { calledEvent } from "../alerts";
+import { calledEvent, normalizeAlerts, type RawAlertFeature } from "../alerts";
 import type { WeatherAlert } from "../api/types";
 import { translator, type Translator } from "../i18n/core";
 import { eventName } from "../i18n/nws-events";
@@ -50,11 +50,14 @@ export interface TellIO {
   /** The time by our server's clock; null without an answer. This device's may be wrong. */
   serverTime(): Promise<number | null>;
   store: Store;
-  /** What's listed for a point right now, asked of the National Weather Service itself; null without an answer. */
-  alertsAt(p: SavedPlace): Promise<WeatherAlert[] | null>;
+  /** What's listed for a point right now, asked of the National Weather Service itself, at `now` (this device's own clock may be wrong); null without an answer. */
+  alertsAt(p: SavedPlace, now: number): Promise<WeatherAlert[] | null>;
   /** The tags of the notifications that are still there, with what they say. */
   showing(): Promise<{ tag: string; title: string; body: string }[]>;
 }
+
+/** The alerts in the weather service's answer that are on at `now`. */
+export const listedIn = (answer: { features: RawAlertFeature[] }, now: number): WeatherAlert[] => normalizeAlerts(answer.features, now);
 
 /** As the page names them (alerting/notify-web.ts). */
 export const tagOf = (id: number) => `stormcentral-${id}`;
@@ -150,7 +153,7 @@ async function decide(m: Warn, cfg: PushConfig, io: TellIO, now: number, told: T
   const past = (body: string): Note[] => [{ title: t("Came late: {event} for {places}", { event, places: names }), body, silent: true, data: { tag: nearTag(m.event), at: m.at, ends: now + 12 * 3_600_000, place: here[0]!.place } }];
   // It waited for a device that was off, and may have been cancelled or extended since. The list knows.
   if (late) {
-    const listed = await io.alertsAt(here[0]!.place).catch(() => null);
+    const listed = await io.alertsAt(here[0]!.place, now).catch(() => null);
     const same = listed?.find((a) => a.id === m.alert.id || eventOf(a, (name) => told.ends[`${name}@${here[0]!.place.id}`]) === m.event || a.references?.includes(m.alert.id));
     if (same) for (const x of here) if (x.a === m.alert) x.a = same;
     if (listed && !same && !isOver(m.alert, now)) return past(t("It isn't on the National Weather Service's list right now. Open Storm Central to see what is on."));
