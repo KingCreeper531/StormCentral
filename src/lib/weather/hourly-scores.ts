@@ -1,8 +1,9 @@
 /**
  * Per-hour mode scores shared by the UI and the alert engine, so a custom
- * alert ("flyability above 70") goes by the same rules as the page. The bite
- * index can still differ: the page also knows a picked gauge and the river's
- * flow (ARCHITECTURE.md, Angler's water temperature). Pure: no Intl, no DOM; it also runs in the Android background runner.
+ * alert ("bite index above 70") goes by the number the Angler mode shows (what
+ * the gauges say comes from lib/water-here). Only Android's check while the
+ * app is closed has no gauges, and says that it estimated the water. Pure: no
+ * Intl, no DOM; it also runs in the Android background runner.
  */
 import type { Forecast } from "../api/open-meteo";
 import { solunarForecast, type SolunarForecast, type SolunarPeriod } from "../astro/solunar";
