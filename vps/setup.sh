@@ -510,13 +510,45 @@ https://$APP_DOMAIN {
 	@direct not remote_ip $(echo $CF_RANGES) ${WATCHER_IP:+$WATCHER_IP} 127.0.0.1/8 ::1
 	abort @direct
 	encode zstd gzip
-	# The page and the warnings have connections of their own, so nothing else can be in their way.
-	@first path / /api/alerts /api/hazards /api/storm-cells /api/storm-eta /api/health
-	reverse_proxy @first 127.0.0.1:3000 {
-		import app 128
+	# Connections in lanes, so that what waits for somebody else's server never holds up what doesn't. When the weather
+	# service hangs, each place's question to it keeps its connection for seconds, and a lane is soon full of them.
+	# (Tested with real Caddy: scripts/caddy-lanes.test.ts. All together there are about as many as the app can have waiting.)
+	# 1. The pages, their files and the health check: the app has the answer. Not the two kinds that ask the database.
+	@pages {
+		not path /api/* /u/* /moderation /moderation/*
 	}
+	@health path /api/health
+	# 2. The national warnings, alone.
+	@national {
+		path /api/alerts
+		query scope=national
+	}
+	# 3. The hazard map, and 4. the storm cells and their arrival times: one question to each source for everybody.
+	@map path /api/hazards
+	@storms path /api/storm-cells /api/storm-eta
+	# 5. What asks our database.
+	@own path /api/auth/* /api/account /api/account/* /api/posts /api/posts/* /api/comments/* /api/settings /api/activity /api/flags /api/blocks /api/moderation /api/moderation/* /api/community/* /api/chasers /api/spotter-warnings /api/spotter-warnings/* /api/media/* /api/live-drawing /u/* /moderation /moderation/*
+	reverse_proxy @pages 127.0.0.1:3000 {
+		import app 96
+	}
+	reverse_proxy @health 127.0.0.1:3000 {
+		import app 4
+	}
+	reverse_proxy @national 127.0.0.1:3000 {
+		import app 48
+	}
+	reverse_proxy @map 127.0.0.1:3000 {
+		import app 64
+	}
+	reverse_proxy @storms 127.0.0.1:3000 {
+		import app 48
+	}
+	reverse_proxy @own 127.0.0.1:3000 {
+		import app 96
+	}
+	# 6. All the rest waits for other services: a place's own warnings, forecasters' notes, rivers...
 	reverse_proxy 127.0.0.1:3000 {
-		import app 384
+		import app 256
 	}
 }
 EOF

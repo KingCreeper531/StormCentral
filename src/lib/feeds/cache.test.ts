@@ -137,6 +137,28 @@ describe("cached", () => {
       expect(load).toHaveBeenCalledTimes(1);
     });
 
+    it("keeps them only a moment each time after that, until it answers again", async () => {
+      const k = key();
+      const opts = { staleMs: 5 * MIN };
+      const fails = () => new Promise<string>((_, no) => setTimeout(() => no(new Error("timeout")), 20_000));
+      await cached(k, MIN, async () => "old", opts);
+      vi.advanceTimersByTime(MIN);
+      const first = cached(k, MIN, fails, opts);
+      await vi.advanceTimersByTimeAsync(20_000);
+      expect(await first).toBe("old");
+      vi.advanceTimersByTime(15_000);
+      const second = cached(k, MIN, fails, opts);
+      await vi.advanceTimersByTimeAsync(500);
+      expect(await second).toBe("old");
+      await vi.advanceTimersByTimeAsync(35_000);
+      expect(await cached(k, MIN, async () => "new", opts)).toBe("new");
+      // Forgotten: a slow answer is waited for again.
+      vi.advanceTimersByTime(MIN);
+      const slow = cached(k, MIN, () => new Promise<string>((r) => setTimeout(() => r("newer"), 5_000)), opts);
+      await vi.advanceTimersByTimeAsync(5_000);
+      expect(await slow).toBe("newer");
+    });
+
     it("waits for one that is only slow: what's new counts more than being quick", async () => {
       const k = key();
       await cached(k, MIN, async () => "old");

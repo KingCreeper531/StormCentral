@@ -9,7 +9,7 @@ name: Server test
 on:
   workflow_dispatch:
   pull_request:
-    paths: ["stream/**", "vps/**", "pro-server/**", ".github/workflows/server-test.yml"]
+    paths: ["stream/**", "vps/**", "pro-server/**", "scripts/caddy-lanes.test.ts", ".github/workflows/server-test.yml"]
 concurrency:
   group: server-test-${{ github.ref }}
   cancel-in-progress: true
@@ -116,6 +116,11 @@ jobs:
           systemctl status stormcentral-app --no-pager | head -5
           systemctl list-timers stormcentral-app-deploy.timer --no-pager | head -3
           sudo ufw status | head -8
+      - name: Whatever hangs, the pages and the national warnings don't (scripts/caddy-lanes.test.ts, with the Caddy just installed)
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund --loglevel=error
+          CADDY=$(command -v caddy) npx vitest run scripts/caddy-lanes.test.ts | tee /tmp/lanes.txt
+          ! grep -q skipped /tmp/lanes.txt
       - name: An older version's files stay after an update, and Cloudflare may keep the page but not its data
         run: |
           app=/opt/stormcentral/app

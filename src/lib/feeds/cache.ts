@@ -14,6 +14,8 @@ interface Entry<T> {
   expires: number;
   /** After a failed refresh: serve the old value until then instead of trying the upstream again. */
   retryAt?: number;
+  /** Its source kept people waiting for all of `patienceMs`: until it answers again, they aren't kept as long. */
+  hangs?: true;
 }
 
 export interface CacheOptions {
@@ -48,6 +50,7 @@ const RETRY_MS = 15_000;
  * takes 5 seconds has new warnings, and giving out the last ones instead made each reach people a minute later.
  */
 const PATIENCE_MS = 12_000;
+const HANGS_MS = 500;
 
 const onServer = () => typeof window === "undefined";
 
@@ -108,12 +111,13 @@ export async function cached<T>(key: string, ttlMs: number, load: () => Promise<
   const orOlder = async ({ answer, since }: { answer: Promise<T>; since: number }): Promise<T> => {
     const patience = opts.patienceMs ?? (opts.behindMs ? Infinity : PATIENCE_MS);
     if (!hit || !onServer() || staleUntil <= now || patience === Infinity) return answer;
-    const wait = since + patience - now;
+    const wait = since + (hit.hangs ? Math.min(HANGS_MS, patience) : patience) - now;
     if (wait <= 0) return hit.value;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const waited = new Promise<"waited">((r) => (timer = setTimeout(() => r("waited"), wait)));
     const first = await Promise.race([answer.then((value) => ({ value })), waited]).finally(() => clearTimeout(timer));
     if (first !== "waited") return first.value;
+    hit.hangs = true;
     return staleUntil > Date.now() ? hit.value : answer;
   };
 

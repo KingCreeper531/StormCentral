@@ -1,0 +1,93 @@
+import { spawn, spawnSync, type ChildProcess } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { Agent, createServer, get, type ServerResponse } from "node:http";
+import type { AddressInfo } from "node:net";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
+/**
+ * The Caddyfile vps/setup.sh writes, in a real Caddy (CADDY, or the one in the PATH; without one this is skipped, and the
+ * Server test has one). Behind it stands an app that answers at once, except for whatever is hanging.
+ */
+const CADDY = process.env.CADDY || "caddy";
+const has = spawnSync(CADDY, ["version"]).status === 0;
+const dir = mkdtempSync(path.join(tmpdir(), "caddy-lanes-"));
+let hanging: (url: string) => boolean = () => false;
+const held = new Set<ServerResponse>();
+const app = createServer((req, res) => {
+  if (!hanging(req.url!)) return void res.end(req.headers["x-forwarded-for"]);
+  held.add(res);
+  res.on("close", () => held.delete(res));
+});
+const agent = new Agent({ keepAlive: true, maxSockets: 5_000 });
+let caddy: ChildProcess;
+let port = 0;
+
+const free = () =>
+  new Promise<number>((done) => {
+    const s = createServer().listen(0, "127.0.0.1", () => {
+      const { port } = s.address() as AddressInfo;
+      s.close(() => done(port));
+    });
+  });
+/** How long an answer took, or null when there was none within `ms`. */
+const ask = (url: string, ms: number) =>
+  new Promise<number | null>((done) => {
+    const at = performance.now();
+    const req = get({ host: "127.0.0.1", port, path: url, agent }, (res) => {
+      res.resume();
+      res.on("end", () => done(res.statusCode === 200 ? performance.now() - at : null));
+    });
+    req.setTimeout(ms, () => req.destroy());
+    req.on("error", () => done(null));
+  });
+
+/** What has to be there whatever hangs. */
+const ALWAYS = ["/", "/?mode=severe", "/settings", "/news?_rsc=x", "/_next/static/chunks/a.js", "/icon.svg", "/sw.js", "/api/health"];
+const NATIONAL = "/api/alerts?scope=national";
+const [MAP, STORMS] = ["/api/hazards?sources=nws", "/api/storm-cells"];
+
+describe.skipIf(!has)("Caddy's lanes", () => {
+  beforeAll(async () => {
+    await new Promise<void>((r) => void app.listen(0, "127.0.0.1", r));
+    port = await free();
+    const setup = readFileSync(path.resolve(import.meta.dirname, "../vps/setup.sh"), "utf8");
+    const file = /\n\(app\) \{\n[\s\S]*?\n\}\nEOF\n/.exec(setup)![0].replace(/EOF\n$/, "");
+    const config = [
+      ["https://$APP_DOMAIN {", `http://127.0.0.1:${port} {`],
+      ["\ttls internal\n", ""],
+      ["$(echo $CF_RANGES) ${WATCHER_IP:+$WATCHER_IP}", ""],
+    ].reduce((text, [from, to]) => (expect(text).toContain(from), text.replace(from!, to!)), file);
+    const { port: appPort } = app.address() as AddressInfo;
+    writeFileSync(path.join(dir, "Caddyfile"), `{\n\tadmin off\n\tauto_https off\n}\n${config.replaceAll("127.0.0.1:3000", `127.0.0.1:${appPort}`)}`);
+    caddy = spawn(CADDY, ["run", "--adapter", "caddyfile", "--config", path.join(dir, "Caddyfile")], { stdio: "ignore", env: { ...process.env, HOME: dir } });
+    for (let i = 0; i < 40 && (await ask("/api/health", 500)) === null; i++) await new Promise((r) => setTimeout(r, 250));
+  });
+  afterAll(() => {
+    caddy?.kill("SIGKILL");
+    agent.destroy();
+    app.closeAllConnections();
+    app.close();
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  it.each([
+    ["a place's own warnings", (i: number) => `/api/alerts?lat=${i / 100}&lon=-97`, [NATIONAL, MAP, STORMS]],
+    ["forecasters' notes and the like", (i: number) => `/api/forecaster-notes?lat=${i / 100}&lon=-97`, [NATIONAL, MAP, STORMS]],
+    ["the storm cells", (i: number) => `/api/storm-eta?lat=${i / 100}&lon=-97`, [NATIONAL, MAP]],
+    ["the database", (i: number) => (i % 2 ? `/api/posts?cursor=${i}` : `/u/somebody${i}`), [NATIONAL, MAP, STORMS]],
+    ["the hazard map", (i: number) => `${MAP}&x=${i}`, [NATIONAL, STORMS]],
+    ["the national warnings", (i: number) => `${NATIONAL}&x=${i}`, [MAP, STORMS]],
+  ])("hold up neither the pages nor the national warnings when %s hang", async (_what, url, also) => {
+    const slow = new Set(Array.from({ length: 1_500 }, (_, i) => url(i)));
+    hanging = (u) => slow.has(u);
+    const crowd = [...slow].map((u) => ask(u, 6_000));
+    await expect.poll(() => held.size, { timeout: 5_000 }).toBeGreaterThanOrEqual(48);
+    await new Promise((r) => setTimeout(r, 500));
+    for (const wanted of [...ALWAYS, ...also]) expect((await ask(wanted, 1_000)) ?? Infinity, wanted).toBeLessThan(1_000);
+    hanging = () => false;
+    for (const res of held) res.end();
+    await Promise.all(crowd);
+  });
+});
