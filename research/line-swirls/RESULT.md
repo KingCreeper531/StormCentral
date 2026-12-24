@@ -47,7 +47,7 @@ It says "goes together with", never "causes". It doesn't go into the app as a hi
 
 ## How it went
 - 8,152 tornadoes looked at; 114 couldn't be used at all (radar off 77, no radar within 230 km 11, damaged files 26). 567 sets, 470 after two blind readers of the line (line or not alike in 97.5%), 339 after the check for real swirls (375 had been expected). 25 of them had no height or no rain value for the tornado's swirl or for all others.
-- All 1,058 swirls read by two blind readers: swirl of its own or not alike in 92 of 100, kappa 0.74. The readers are AIs, each picture once. About 13 pictures had no rain panel.
+- All 1,058 swirls read by two blind readers: swirl of its own or not alike in 92 of 100, kappa 0.74. The readers are AIs, each picture once. 16 swirls had no rain panel in their picture and were judged from the wind alone.
 - The step that fetches old warnings from Iowa State broke off several times because the connection dropped, and was started again unchanged.
 - The model's wind is missing for 271 of 1,659 swirls (2013 to July 2014, and 13 of 2017 and 2018). The verdict doesn't use it.
 
