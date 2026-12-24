@@ -25,7 +25,7 @@ export function toldWords(told: Told, how: { kind: NextHourKind; cold: boolean; 
   const small = kind === "rain" && told.state === "chance" && told.tenths < 5;
   const p = { place, time: until, what: t((small ? MORE : WHAT[kind])[cold ? 1 : 0]) };
   if (told.state === "outside") return t("It doesn't reach {place}.", { place });
-  if (told.state === "unknown") return t("{place}: no estimate now, too little radar data nearby.", { place });
+  if (told.state === "unknown") return t("{place}: no estimate now, too little radar data in the area.", { place });
   if (told.state !== "chance") return t("{place}: {what} there already at {scan}.", { ...p, scan });
   const n = told.tenths;
   const step = stepOf(n)?.word;

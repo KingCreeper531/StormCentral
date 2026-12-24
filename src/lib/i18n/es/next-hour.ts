@@ -13,7 +13,7 @@ export const NEXT_HOUR: Record<string, string> = {
   "rain or snow": "lluvia o nieve",
   "a heavy shower or storm": "aguacero o tormenta",
   "heavy rain or snow": "lluvia fuerte o nevada",
-  "{place}: no estimate now, too little radar data nearby.": "{place}: sin estimación por ahora, faltan datos de radar cerca.",
+  "{place}: no estimate now, too little radar data in the area.": "{place}: sin estimación por ahora, faltan datos de radar en la zona.",
   "{place}: {what} there already at {scan}.": "{place}: {what} ya a {scan}.",
   "{place}: {what} by {time}, less than 1 in 10.": "{place}: {what} antes de {time}, menos de 1 de cada 10.",
   "{place}: {what} by {time}, about {n} in 10.": "{place}: {what} antes de {time}, unas {n} de cada 10.",
