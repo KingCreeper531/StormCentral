@@ -52,12 +52,14 @@ export function RedBar({ told = false }: { told?: boolean }) {
     <>
       {!told && <Announcer model={model} redOnly unchecked={!silent} />}
       {unchecked && !red && (
-        <div ref={box} data-red-bar className={cn(BAR, SIDES, "on-frame flex min-h-11 flex-wrap items-center gap-x-2.5 border-b border-line py-1.5 text-[0.875rem] leading-5")}>
+        <div ref={box} data-red-bar className={cn(BAR, SIDES, "on-frame flex min-h-11 items-center gap-2.5 border-b border-line py-1.5 text-[0.875rem] leading-5")}>
           <TriangleAlert className="size-[1.1875rem] shrink-0 text-est max-[17rem]:hidden" aria-hidden />
-          <span className="min-w-0 font-medium">{unchecked.title}.</span>
-          <button type="button" aria-disabled={model.retrying} onClick={() => !model.retrying && model.retry()} className="relative font-[650] whitespace-nowrap underline underline-offset-2 before:absolute before:-inset-x-2 before:-inset-y-3 before:content-[''] aria-disabled:opacity-60">
-            {t("Try again")}
-          </button>
+          <span className="min-w-0 font-medium">
+            {unchecked.title}.{" "}
+            <button type="button" aria-disabled={model.retrying} onClick={() => !model.retrying && model.retry()} className="relative font-[650] whitespace-nowrap underline underline-offset-2 before:absolute before:-inset-x-2 before:-inset-y-3 before:content-[''] aria-disabled:opacity-60">
+              {t("Try again")}
+            </button>
+          </span>
         </div>
       )}
       {red && (
