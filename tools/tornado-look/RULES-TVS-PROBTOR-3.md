@@ -1,6 +1,6 @@
 # TVS with ProbTor, the rule that goes to the fresh days
 
-Written 2026-12-24 02:08 UTC. The rule before it (RULES-TVS-PROBTOR-2.md) failed on the choice days, because it kept every TVS strong that had no ProbSevere storm near. On those days not one of 556 such marks was right. That idea comes from the choice days, so only the fresh days can show whether it holds. None of them has been opened: until now only the storm lists of the first three were downloaded, and none was read by a person.
+Written 2026-12-24 02:06 UTC. The rule before it (RULES-TVS-PROBTOR-2.md) failed on the choice days, because it kept every TVS strong that had no ProbSevere storm near. On those days not one of 556 such marks was right. That idea comes from the choice days, so only the fresh days can show whether it holds. None of them has been opened: until now only the storm lists of the first three were downloaded, and none was read by a person.
 
 ## The rule
 At the moment a TVS mark would first show, the newest ProbSevere file that was uploaded by then is looked at. The TVS is moved with its storm's motion from the radar scan to the time of the file. The mark is shown **weaker** if
