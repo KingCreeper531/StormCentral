@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { hrrrFrames } from "@/lib/radar/hrrr";
 import { deviceFrameBudget, framesFromScans, iemSiteId, listMinutes, mayNameScans, MOSAIC_SITE, mosaicOffsetFrames, withScanOnScreen, type RadarFrame } from "@/lib/radar/frames";
 import type { BufferStatus } from "@/lib/radar/layer-manager";
-import { crossfadeFor, frameDelayMs, LEFT_MS, newestIsIn, nextPlayableIndex, placeAfterUpdate, placeOffPicture, stepIndex, type LoopFrames, type LoopPlace, type Speed } from "@/lib/radar/playback";
+import { crossfadeFor, frameDelayMs, LEFT_MS, LOOK_AGAIN_MS, newestIsIn, nextPlayableIndex, placeAfterUpdate, placeOffPicture, playableUntil, stepIndex, type LoopFrames, type LoopPlace, type Speed } from "@/lib/radar/playback";
 import { useNowcast, viewOf, type NowcastMap } from "./use-nowcast";
 import { useBeside, useMosaicAreas, type BesideFrames, type MosaicMap } from "./use-mosaic-areas";
 import { useNoaaTimes, useRadarScans } from "./queries";
@@ -258,9 +258,16 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
     held.current = on;
   }, []);
 
-  // Playback clock (setTimeout chain: exact per-frame delays incl. last-frame dwell).
+  const comingRef = useRef(estimateComing);
   useEffect(() => {
-    if (!playing || frames.length < 2) return;
+    comingRef.current = estimateComing;
+  }, [estimateComing]);
+
+  // Playback clock (setTimeout chain: exact per-frame delays incl. last-frame dwell). It runs on when the list changes:
+  // our estimate and new scans come in while it waits.
+  const plays = playing && frames.length > 1;
+  useEffect(() => {
+    if (!plays) return;
     let timer: ReturnType<typeof setTimeout>;
     const tick = () => {
       if (held.current) {
@@ -272,14 +279,15 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
         timer = setTimeout(tick, 1000);
         return;
       }
-      const cur = placeRef.current.index;
-      const next = nextPlayableIndex(cur, statusRef.current.ready, statusRef.current.failed, keysOf(placeRef.current.frames).live);
+      const { frames, index: cur } = placeRef.current;
+      const { ready, failed } = statusRef.current;
+      const next = nextPlayableIndex(cur, ready, failed, keysOf(frames).live, playableUntil(frames, statusRef.current, comingRef.current));
       if (next !== cur) setIndex(next);
-      timer = setTimeout(tick, frameDelayMs(next, placeRef.current.frames.length, speed));
+      timer = setTimeout(tick, next === cur ? LOOK_AGAIN_MS : frameDelayMs(next, frames.length, speed));
     };
-    timer = setTimeout(tick, frameDelayMs(placeRef.current.index, frames.length, speed));
+    timer = setTimeout(tick, frameDelayMs(placeRef.current.index, placeRef.current.frames.length, speed));
     return () => clearTimeout(timer);
-  }, [playing, speed, frames.length, setIndex]);
+  }, [plays, speed, setIndex]);
 
   // Future radar is one picture of the view it was made for. Where the map moves past its edge while the loop plays,
   // the loop goes on from the newest scan, whose tiles come in as the map moves. Standing still, it stays where it was put.

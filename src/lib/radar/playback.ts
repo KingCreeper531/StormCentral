@@ -9,6 +9,8 @@ export const SPEEDS = [0.5, 1, 2, 4] as const;
 export type Speed = (typeof SPEEDS)[number];
 
 export const BASE_FRAME_MS = 450;
+/** A loop that waits for its next frame looks this often whether it's in. */
+export const LOOK_AGAIN_MS = 100;
 /** The newest frame is held longer so the eye can register "now". */
 export const LAST_FRAME_DWELL = 3.2;
 
@@ -24,20 +26,31 @@ export function frameDelayMs(index: number, total: number, speed: number): numbe
  * loop appear to "skip" in time. Frames whose pictures `failed` are passed
  * over: there's nothing to wait for, and empty they'd look like clear sky.
  * The first `live` frames are scans; what's forecast after them isn't waited for.
+ * From before `until` (playableUntil) it starts over instead of going past it.
  * Returns `current` if nothing ahead is ready (i.e. buffering).
  */
-export function nextPlayableIndex(current: number, ready: readonly boolean[], failed: readonly boolean[] = [], live = ready.length): number {
+export function nextPlayableIndex(current: number, ready: readonly boolean[], failed: readonly boolean[] = [], live = ready.length, until = ready.length): number {
   const n = ready.length;
   const newestReady = ready.lastIndexOf(true);
   const pending = ready.filter((_, i) => i > newestReady && !failed[i]).length;
   for (let step = 1; step <= n; step++) {
     const i = (current + step) % n;
+    if (current < until && i >= until) continue;
     if (ready[i]) return i;
     // The newest scan has just arrived: wait for it rather than wrap past it. With more than that still to come
     // (a loop that's only starting to load, or its forecast), play what's there.
     if (i < live && i > newestReady && !failed[i] && pending === 1) return current;
   }
   return current;
+}
+
+/**
+ * How far the loop goes: up to the model while our estimate, which lies before it, is still to come (`coming`: its first
+ * pictures; not `ready`: those for where the map has gone). Past it, the hour it covers would be skipped.
+ */
+export function playableUntil(frames: readonly Pick<RadarFrame, "forecast" | "nowcast">[], { ready, failed }: { ready: readonly boolean[]; failed: readonly boolean[] }, coming: boolean): number {
+  const model = frames.findIndex((f) => f.forecast && !f.nowcast);
+  return model >= 0 && (coming || frames.some((f, i) => f.nowcast && !ready[i] && !failed[i])) ? model : frames.length;
 }
 
 export function stepIndex(current: number, delta: number, total: number): number {

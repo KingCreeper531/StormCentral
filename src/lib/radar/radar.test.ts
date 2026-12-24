@@ -4,7 +4,7 @@ import { translator } from "../i18n/core";
 import { compactUtc, frameLabel, framesFromScans, frameBudget, frameChoices, iemSiteId, loopTimes, mosaicOffsetFrames, MOSAIC_SITE, mayNameScans, withScanOnScreen, type RadarFrame } from "./frames";
 import { RadarLayerManager, type BufferStatus, type RadarMap } from "./layer-manager";
 import type { PictureCorners } from "./nowcast-view";
-import { crossfadeFor, frameDelayMs, newestIsIn, nextPlayableIndex, placeAfterUpdate, placeOffPicture, stepIndex, type LoopPlace } from "./playback";
+import { crossfadeFor, frameDelayMs, newestIsIn, nextPlayableIndex, placeAfterUpdate, placeOffPicture, playableUntil, stepIndex, type LoopPlace } from "./playback";
 import { familiesAvailable, resolveTilts, siteProducts } from "./products";
 import { getSite, nearestSites, radarTown } from "./site-utils";
 import type { Sweep } from "../pro/nexrad/sweep";
@@ -211,6 +211,22 @@ describe("playback", () => {
     expect(nextPlayableIndex(26, ready, [], 20)).toBe(0);
     // A new scan is still waited for, with nothing after it.
     expect(nextPlayableIndex(26, ready, [], 28)).toBe(26);
+  });
+
+  it("doesn't skip the hour of our estimate while that's still to come", () => {
+    const [scan, estimate, model] = [{}, { forecast: true, nowcast: true }, { forecast: true }];
+    const frames = [scan, scan, estimate, estimate, model, model];
+    const until = (ready: boolean[], failed: boolean[] = [], coming = false) => playableUntil(frames, { ready, failed }, coming);
+    const moved = [true, true, false, false, true, true];
+    expect(until(moved)).toBe(4);
+    expect(nextPlayableIndex(1, moved, [], 2, until(moved))).toBe(0);
+    // Somebody put it on the model: there it goes on to the end.
+    expect(nextPlayableIndex(4, moved, [], 2, until(moved))).toBe(5);
+    expect(until(Array(6).fill(true))).toBe(6);
+    // Pictures that failed aren't waited for, nor an estimate there won't be.
+    expect(until(moved, [false, false, true, true, false, false])).toBe(6);
+    expect(playableUntil([scan, scan, model], { ready: [true, true, true], failed: [] }, false)).toBe(3);
+    expect(playableUntil([scan, scan, model], { ready: [true, true, true], failed: [] }, true)).toBe(2);
   });
 
   it("goes on from the newest scan where the map leaves a picture of the future", () => {
