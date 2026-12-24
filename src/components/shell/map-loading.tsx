@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useLayoutEffect, useState } from "react";
 import { useIsDesktop, useMediaQuery } from "@/hooks/use-media-query";
 import { useOpening } from "@/hooks/use-opening";
 import { useT } from "@/lib/i18n/use-t";
@@ -27,6 +27,22 @@ export function MapLoading() {
   );
 }
 
+/** The page takes this one's place: a keyboard that is on one of the warning's buttons goes on to the same button there. */
+function useKeepsFocus() {
+  useLayoutEffect(
+    () => () => {
+      const on = document.activeElement;
+      if (!(on instanceof HTMLButtonElement) || !on.closest("[data-radar-loading]")) return;
+      const words = on.textContent;
+      setTimeout(() => {
+        if (document.activeElement !== document.body) return;
+        [...document.querySelectorAll<HTMLButtonElement>("main button")].find((b) => b.textContent === words)?.focus({ preventScroll: true });
+      });
+    },
+    [],
+  );
+}
+
 /**
  * The radar while its code comes in, once the place is known: what leads (its warning, or that warnings can't be
  * checked) is there already, where the page will have it. On a slow line, or coming from Daily, that takes seconds,
@@ -38,17 +54,18 @@ export function RadarLoading() {
   const low = useLowColumn();
   const width = useColumnWidth();
   const model = useOpening();
+  useKeepsFocus();
   if (!desktop || short)
     return (
       <>
         <MapLoading />
-        <div className={cn("on-frame absolute overflow-hidden", desktop ? "map-card empty:hidden top-3 left-3 w-[360px]" : "inset-x-0 top-0")}>
+        <div data-radar-loading className={cn("on-frame absolute overflow-hidden", desktop ? "map-card empty:hidden top-3 left-3 w-[360px]" : "inset-x-0 top-0")}>
           <OpeningLead model={model} size="bar" />
         </div>
       </>
     );
   return (
-    <div className="absolute inset-0 flex">
+    <div data-radar-loading className="absolute inset-0 flex">
       <div className="on-frame relative z-10 shrink-0 overflow-y-auto border-r border-line [--bar-beside:9.75rem] [--bar-pl:1.5rem]" style={{ width }}>
         <PlaceHeader className="border-b border-line" />
         <OpeningLead model={model} size={low ? "bar" : "full"} />
