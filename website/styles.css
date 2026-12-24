@@ -1659,7 +1659,12 @@ section[tabindex="-1"]:focus-visible {
 .disc {
   max-width: var(--max);
   margin: 0 auto;
-  padding: calc(var(--nav-h) + 64px) var(--gutter) 120px;
+  padding: calc(var(--nav-h) + 36px) var(--gutter) 120px;
+}
+@media (min-width: 900px) {
+  .disc {
+    padding-top: calc(var(--nav-h) + 56px);
+  }
 }
 .marks-art {
   position: absolute;
@@ -1670,20 +1675,21 @@ section[tabindex="-1"]:focus-visible {
   text-align: center;
 }
 .disc-top h1 {
-  font-size: clamp(2.2rem, 2.6vw + 1.2rem, 3.2rem);
+  font-size: clamp(min(2.2rem, 11vw), 2.6vw + 1.2rem, 3.2rem);
   line-height: 1.1;
   font-weight: 600;
   letter-spacing: -0.025em;
+  overflow-wrap: anywhere;
 }
 .disc-top p {
   max-width: 640px;
-  margin: 20px auto 0;
+  margin: 14px auto 0;
   text-wrap: balance;
   color: var(--ink-2);
   font-size: 1.075rem;
 }
 .disc-top .disc-official {
-  margin-top: 16px;
+  margin-top: 12px;
   font-size: 0.9375rem;
 }
 
@@ -1717,20 +1723,20 @@ section[tabindex="-1"]:focus-visible {
   stroke: var(--accent);
 }
 
-.disc-key {
-  margin-top: 48px;
-  padding: 24px 0;
-  border-block: 1px solid var(--line);
-}
-.disc-key h2 {
-  font-size: 1rem;
-  font-weight: 600;
-}
 .disc-key dl {
-  margin: 16px 0 0;
+  margin: 8px 0 0;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
   gap: 14px 32px;
+}
+@media (min-width: 560px) {
+  .disc-key dl {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 900px) {
+  .disc-key dl {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }
 .disc-key dt {
   font-size: 0.9375rem;
@@ -1741,8 +1747,8 @@ section[tabindex="-1"]:focus-visible {
   font-size: 0.9375rem;
   line-height: 1.5;
 }
-
 .disc-key p {
+  max-width: 46em;
   margin-top: 18px;
   color: var(--ink-3);
   font-size: 0.875rem;
@@ -1769,6 +1775,27 @@ section[tabindex="-1"]:focus-visible {
     margin-bottom: 40px;
   }
 }
+/* The first group starts high up, so that a finding is on the first screen. */
+.disc-top + .disc-group {
+  margin-top: 44px;
+}
+.disc-top + .disc-group > h2 {
+  margin-bottom: 4px;
+}
+.disc-top + .disc-group > .disc-key {
+  margin-bottom: 14px;
+}
+.disc-key + .find {
+  padding-top: 32px;
+}
+@media (min-width: 900px) {
+  .disc-top + .disc-group {
+    margin-top: 56px;
+  }
+  .disc-key + .find {
+    padding-top: 44px;
+  }
+}
 
 /* One finding: its words, its numbers beside them (below them on narrow screens), then how it was tested. */
 .find {
@@ -1789,6 +1816,10 @@ section[tabindex="-1"]:focus-visible {
   .find > :is(.fig, .also) {
     grid-area: numbers;
     margin-top: 0;
+  }
+  /* Under the words, also where there are no numbers to show yet. */
+  .find > details {
+    grid-area: test;
   }
 }
 .find-meta {
@@ -1827,7 +1858,7 @@ section[tabindex="-1"]:focus-visible {
 .find details {
   margin-top: 12px;
 }
-.find summary {
+:is(.find, .disc-key) summary {
   display: inline-flex;
   align-items: center;
   gap: 10px;
@@ -1838,10 +1869,10 @@ section[tabindex="-1"]:focus-visible {
   cursor: pointer;
   list-style: none;
 }
-.find summary::-webkit-details-marker {
+:is(.find, .disc-key) summary::-webkit-details-marker {
   display: none;
 }
-.find summary::before {
+:is(.find, .disc-key) summary::before {
   content: "";
   flex: none;
   width: 0.5em;
@@ -1852,10 +1883,10 @@ section[tabindex="-1"]:focus-visible {
   transform: rotate(45deg);
   transition: transform 0.25s var(--ease-out);
 }
-.find details[open] summary::before {
+:is(.find details, .disc-key)[open] summary::before {
   transform: translateY(4px) rotate(225deg);
 }
-.find summary:hover {
+:is(.find, .disc-key) summary:hover {
   text-decoration: underline;
   text-underline-offset: 4px;
 }
@@ -1886,13 +1917,15 @@ section[tabindex="-1"]:focus-visible {
   border: 1px solid var(--line);
   border-radius: var(--radius-panel);
   background: var(--surface-1);
+  /* The page's own size is fixed: this one grows with the reader's text. */
+  font-size: 1rem;
 }
 .fig figcaption {
   font-weight: 600;
   line-height: 1.4;
   text-wrap: balance;
 }
-.fig :is(.bars, .pairs) {
+.fig :is(.bars, .pic-key) {
   list-style: none;
   margin: 0;
   padding: 0;
@@ -1932,8 +1965,7 @@ section[tabindex="-1"]:focus-visible {
   border-radius: 0 4px 4px 0;
   background: var(--surface-3);
 }
-.bars i::before,
-.pairs i {
+.bars i::before {
   content: "";
   display: block;
   width: var(--w);
@@ -1943,49 +1975,128 @@ section[tabindex="-1"]:focus-visible {
   background: linear-gradient(90deg, var(--bar) var(--from, 100%), color-mix(in oklab, var(--bar) 55%, var(--surface-1)) var(--from, 100%));
 }
 
-.pairs-key {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 18px;
-  margin-top: 8px;
-  color: var(--ink-2);
-  font-size: 0.875rem;
+/* Two sets of bars in one figure, on one scale: a line of its own over each. */
+.bars-of {
+  margin-top: 20px;
+  font-size: 0.9375rem;
+  font-weight: 600;
 }
-.pairs-key span::before {
-  content: "";
-  display: inline-block;
-  width: 10px;
-  height: 10px;
-  margin-right: 7px;
-  border-radius: 2px;
-  background: var(--bar);
+.bars-of + .bars li:first-child {
+  margin-top: 8px;
+}
+
+/* A drawing. Its words stand under it, so they grow with the reader's text. */
+.pic svg {
+  width: 100%;
+  height: auto;
+  margin-top: 18px;
   forced-color-adjust: none;
 }
-.pairs li {
-  display: grid;
-  gap: 6px;
-  margin-top: 18px;
+.bars + .pic {
+  margin-top: 24px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
 }
-.pairs li > span {
+.pic .beam {
+  fill: color-mix(in oklab, var(--accent) 26%, transparent);
+}
+.pic .mid {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.5;
+}
+.pic .cloud {
+  fill: #a8acb3;
+  fill-opacity: 0.5;
+}
+.pic .flake {
+  fill: var(--ink);
+}
+.pic .ground {
+  stroke: var(--ink-3);
+}
+.pic .tower {
+  fill: none;
+  stroke: var(--ink-2);
+  stroke-width: 1.5;
+}
+.pic .dish {
+  fill: var(--ink);
+}
+.pic .outline {
+  fill: var(--surface-3);
+  stroke: var(--ink-3);
+  stroke-linejoin: round;
+}
+.pic .ring {
+  fill: none;
+  stroke: var(--ink-2);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+}
+.pic .middle {
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+/* The ring around a dot keeps it whole where it lies on a line. */
+.pic .dots circle {
+  stroke: var(--surface-1);
+  stroke-width: 2;
+  paint-order: stroke;
+}
+.pic .in {
+  fill: #a8acb3;
+}
+.pic .out {
+  fill: var(--accent);
+}
+.pic-two {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 4px 20px;
+  margin-top: 10px;
+  color: var(--ink-2);
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+.pic-two b {
+  display: block;
+  color: var(--ink);
+  font-weight: 600;
+}
+.pic-key {
   color: var(--ink-2);
   font-size: 0.9375rem;
   line-height: 1.4;
 }
-/* The longest bar leaves room for its number. */
-.pairs b {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding-right: 3em;
-  font-size: 0.9375rem;
-  font-weight: 600;
-  line-height: 1.2;
-  white-space: nowrap;
+.pic-key li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 10px;
+  margin-top: 10px;
 }
-.pairs i {
-  flex: none;
-  height: 12px;
+.pic-key li::before {
+  content: "";
+  width: 0.65em;
+  height: 0.65em;
+  border-radius: 50%;
+  background: #a8acb3;
   forced-color-adjust: none;
+}
+.pic-key .out::before {
+  background: var(--accent);
+}
+.pic-key b {
+  color: var(--ink);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.pic-note {
+  margin-top: 14px;
+  color: var(--ink-3);
+  font-size: 0.875rem;
+  line-height: 1.5;
 }
 
 .also {
@@ -1996,6 +2107,7 @@ section[tabindex="-1"]:focus-visible {
   align-content: start;
   gap: 18px;
   color: var(--ink-2);
+  font-size: 1rem;
 }
 .also li + li {
   padding-top: 18px;
@@ -2019,9 +2131,15 @@ section[tabindex="-1"]:focus-visible {
   color: var(--ink-2);
   font-size: 1.075rem;
 }
+.disc-ask .disc-data {
+  margin: 56px auto 0;
+  color: var(--ink-3);
+  font-size: 0.875rem;
+}
 /* With large text the button's words need two lines. */
 .disc-ask .btn {
   padding-block: 8px;
+  font-size: 1rem;
   white-space: normal;
 }
 

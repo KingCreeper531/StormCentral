@@ -10,6 +10,7 @@ no build step. It's separate from the web app, which stays a Next.js project.
 | `discoveries.html` | What our tests found about weather, see below |
 | `styles.css` | The page's own colors, layout and motion (black, one blue accent; the app's navy and yellow show in its pictures) |
 | `main.js` | Smooth scrolling, the hero radar, scroll effects, the trailer, and download links from the latest GitHub release |
+| `menu.js` | Closes the menu on narrow screens; every page loads it |
 | `vendor/` | [Lenis](https://github.com/darkroomengineering/lenis) 1.3.26 (smooth scrolling) and [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) 2.0.4, both MIT |
 | `assets/` | Icon, pictures of the app (`shots/`, see below), the trailer (narrated; it autoplays muted while on screen, and a button turns the sound on) with its captions, the link preview card (`og-4.jpg`). They're cached for a week, so a new version of a file needs a new name |
 | `vercel.json` | Headers, caching and short links: `/app`, `/windows`, `/github`, `/privacy` |
@@ -37,6 +38,8 @@ The bars share one scale.
 - If others found it before, say so with a link. Most of it rests on NOAA's free data.
 - Nothing that could be read as a reason to ignore an official warning or to wait for something else.
 - Bars start at zero and share one scale inside a figure. The number stands beside every bar.
+- A drawing is an inline SVG with `aria-hidden`; its words stand under it as normal text. The drawing itself says what is measured and what is an example.
+- With a range, say which kind (95% or 90%).
 
 The home page shows three of them (the section `discoveries` in `index.html`). Their numbers are the same: change both.
 
