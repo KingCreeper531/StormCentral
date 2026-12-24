@@ -1,5 +1,6 @@
 "use client";
 
+import type { PlaceZone } from "@/lib/clock";
 import { ExternalLink, X } from "lucide-react";
 import { useFormat } from "@/hooks/use-format";
 import type { TropicalStorm } from "@/lib/feeds/tropical";
@@ -22,7 +23,7 @@ function Fact({ label, sub, children }: { label: string; sub?: React.ReactNode; 
 
 /** Weekday formatters by zone and locale; a 5-day forecast needs the day as well as the clock. */
 const weekdays = new Map<string, Intl.DateTimeFormat>();
-function weekday(tz: string | undefined, iso: string, locale: string) {
+function weekday(tz: PlaceZone, iso: string, locale: string) {
   const key = `${tz ?? ""}|${locale}`;
   let f = weekdays.get(key);
   if (!f) {
@@ -49,7 +50,7 @@ export function TropicalDetail({
 }: {
   storm: TropicalStorm;
   /** IANA zone of the selected location; times use the device's zone when omitted. */
-  timeZone: string | undefined;
+  timeZone: PlaceZone;
   onClose?: () => void;
   className?: string;
 }) {

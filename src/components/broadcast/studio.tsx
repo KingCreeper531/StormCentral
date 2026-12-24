@@ -164,7 +164,8 @@ function Picture({ size, preview, tours, below }: { size: { width: number; heigh
   }, [map, out, outRef]);
 
   const scene = useSceneFlight({ map, out, tours, pictures: preview || tours });
-  const { loc, placeName, timeZone, radar } = d;
+  const { loc, placeName, radar } = d;
+  const timeZone = d.timeZone ?? undefined;
   const place = useMemo(() => ({ lat: loc.lat, lon: loc.lon, name: placeName }), [loc.lat, loc.lon, placeName]);
   const dark = useDarkMap(radar.satelliteMap);
   // The preview's own clock stands still while it follows the picture's.

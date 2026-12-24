@@ -150,10 +150,10 @@ export function useRadarData({ map, chasersOpen, onAir = false, later = true }: 
   const now = archiveAt ?? liveNow;
   /** The settings with what the archive doesn't have switched off. */
   const layers = useMemo(() => (archived ? { ...radar, ...NOT_ARCHIVED } : radar), [archived, radar]);
-  // Times read in the selected location's zone, like the rest of the app. While that isn't known they are the
-  // device's, and a warning's say so (null).
+  // Times read in the selected location's zone, like the rest of the app. While that isn't known (null) they are the
+  // device's, and say so.
   const warningZone = usePlaceZone();
-  const timeZone = warningZone ?? undefined;
+  const timeZone = warningZone;
   const [bbox, setBbox] = useState<BBox | null>(null);
 
   const product = useProduct(archived);

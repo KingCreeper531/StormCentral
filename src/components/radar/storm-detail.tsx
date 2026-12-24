@@ -1,5 +1,6 @@
 "use client";
 
+import type { PlaceZone } from "@/lib/clock";
 import { X } from "lucide-react";
 import { useFormat } from "@/hooks/use-format";
 import { useMagnitude } from "@/hooks/use-magnitude";
@@ -80,7 +81,7 @@ export function StormReportDetail({
 }: {
   report: StormReport;
   now: number;
-  timeZone: string | undefined;
+  timeZone: PlaceZone;
   onClose?: () => void;
   hideTitle?: boolean;
   className?: string;
@@ -122,7 +123,7 @@ const FAR_FROM_PLACE_KM = 500;
  * Where the radar found a storm, from the person's place: "8 mi southwest of Culbertson at 5:32 PM". With the time, as
  * storm tracking says where our estimate has it now. One far away is told from the radar's town: "40 mi south of Kohala, HI".
  */
-function useWhere(location: LatLon & { name: string }, timeZone: string | undefined, now: number) {
+function useWhere(location: LatLon & { name: string }, timeZone: PlaceZone, now: number) {
   const fmt = useFormat();
   const t = useT();
   const own = placeInSentence(location.name);
@@ -138,7 +139,7 @@ function useWhere(location: LatLon & { name: string }, timeZone: string | undefi
 const minutes = (eta: number) => Math.max(1, Math.round(eta));
 
 /** What a radar-detected rotation is, how sure it is this far from the radar, and the other radars' detections right around it. */
-function Rotation({ cell: c, others, timeZone, onSelect }: { cell: StormCell & { tvs: "TVS" | "ETVS" }; others: readonly StormCell[]; timeZone: string | undefined; onSelect?: (c: StormCell) => void }) {
+function Rotation({ cell: c, others, timeZone, onSelect }: { cell: StormCell & { tvs: "TVS" | "ETVS" }; others: readonly StormCell[]; timeZone: PlaceZone; onSelect?: (c: StormCell) => void }) {
   const fmt = useFormat();
   const t = useT();
   const near = tvsNear(c, tvsCells(others));
@@ -194,7 +195,7 @@ export function StormCellDetail({
   /** It was opened as a rotation, and the newest scan no longer shows one. */
   ended?: boolean;
   now: number;
-  timeZone: string | undefined;
+  timeZone: PlaceZone;
   location: { lat: number; lon: number; name: string };
   /** Every cell on the map, for the other detections around a rotation, and what picks one of them. */
   cells?: readonly StormCell[];
@@ -260,7 +261,7 @@ export function StormReportsList({
   reports: StormReport[];
   hours: number;
   now: number;
-  timeZone: string | undefined;
+  timeZone: PlaceZone;
   selectedId: string | null;
   onSelect: (r: StormReport) => void;
 }) {
@@ -331,7 +332,7 @@ export function StormCellList({
   cells: readonly StormCell[];
   now: number;
   /** The place's zone, which the scans' times read in. */
-  timeZone: string | undefined;
+  timeZone: PlaceZone;
   location: LatLon & { name: string };
   /** The storm cells are switched off, and only the radar-detected rotations are on the map. */
   rotationsOnly?: boolean;
