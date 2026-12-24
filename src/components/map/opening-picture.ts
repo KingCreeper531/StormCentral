@@ -29,8 +29,10 @@ interface Loaded<T> {
   data: Map<string, T | null>;
   /** The ones that couldn't be had. */
   failed: Set<string>;
+  /** The ones on their way. */
+  coming: Map<string, AbortController>;
 }
-const nothing = <T>(): Loaded<T> => ({ asked: 0, data: new Map(), failed: new Set() });
+const nothing = <T>(): Loaded<T> => ({ asked: 0, data: new Map(), failed: new Set(), coming: new Map() });
 /** The storms with rotation, as the map's own layer draws them (layers/tvs-control). */
 type Rotations = Parameters<typeof tvsOnMap>[1] & { colors: MarkColors };
 /** A shape of the warnings, with the box it lies in (in parts of the world, as its points). */
@@ -112,7 +114,7 @@ export class OpeningPicture {
     map.getCanvas().after(this.canvas.scan, this.canvas.warnings);
     map.on("move", this.follow);
     map.on("moveend", this.load);
-    map.on("resize", this.load);
+    map.on("resize", this.resized);
     map.on("render", this.painted);
     const id = setInterval(() => this.look(false), 250);
     this.stop.signal.addEventListener("abort", () => clearInterval(id));
@@ -144,8 +146,11 @@ export class OpeningPicture {
   setScan(frame: RadarFrame | null, look: { opacity: number; crisp: boolean; /** The map's own name for it, and whether that is in the colour-blind safe colours (hooks/use-safe-loop). */ on: { id: string; safe: boolean } | null }) {
     if (this.gone.has("scan")) return;
     if (this.frame && (frame?.id !== this.frame.id || look.on?.id !== this.asMap?.id)) {
+      this.dropOthers(this.tiles.scan, new Set());
       this.tiles.scan = nothing();
       this.since.clear();
+      this.on.clear();
+      this.changed = null;
       this.shown.delete("scan");
       this.canvas.scan.style.opacity = "0";
       this.begin("scan", this.view());
@@ -182,10 +187,11 @@ export class OpeningPicture {
   remove() {
     if (this.stop.signal.aborted) return;
     this.stop.abort();
+    for (const tiles of Object.values(this.tiles)) this.dropOthers(tiles, new Set());
     for (const t of this.timers.values()) clearTimeout(t);
     this.map.off("move", this.follow);
     this.map.off("moveend", this.load);
-    this.map.off("resize", this.load);
+    this.map.off("resize", this.resized);
     this.map.off("render", this.painted);
     for (const c of Object.values(this.canvas)) c.remove();
     this.fill();
@@ -209,23 +215,39 @@ export class OpeningPicture {
   private readonly load = () => {
     if (this.turned() || this.map.isMoving()) return;
     const v = this.view();
-    if (this.style && !this.gone.has("land") && performance.now() >= this.landFrom) for (const t of tilesOn(v, landZoom(v.zoom, this.style.maxzoom))) void this.get(this.tiles.land, `${t.z}/${t.x}/${t.y}`, () => this.fetch(withBasemapKey(fill(this.style!.url, t), process.env.NEXT_PUBLIC_CARTO_KEY)).then((r) => r && this.land(r)), this.drawLand);
+    // The map opens wide and goes to the warning a moment later: what was asked for the view it has left would only keep a slow line busy.
+    if (this.frame) this.dropOthers(this.tiles.scan, new Set((scanTiles(this.frame, v) ?? []).map((t) => t.url)));
+    if (this.style) this.dropOthers(this.tiles.land, new Set(tilesOn(v, landZoom(v.zoom, this.style.maxzoom)).map((t) => `${t.z}/${t.x}/${t.y}`)));
+    if (this.style && !this.gone.has("land") && performance.now() >= this.landFrom) for (const t of tilesOn(v, landZoom(v.zoom, this.style.maxzoom))) void this.get(this.tiles.land, `${t.z}/${t.x}/${t.y}`, (stop) => this.fetch(stop, withBasemapKey(fill(this.style!.url, t), process.env.NEXT_PUBLIC_CARTO_KEY)).then((r) => r && this.land(r)), this.drawLand);
     // Those the scan can't show without first (`needed`): a slow line brings one after the other.
-    if (this.frame && !this.gone.has("scan")) for (const t of (scanTiles(this.frame, v) ?? []).sort((a, b) => Number(this.needed(b, v)) - Number(this.needed(a, v)))) void this.get(this.tiles.scan, t.url, () => this.scanTile(t.url, this.asMap?.safe), this.drawScan);
+    if (this.frame && !this.gone.has("scan")) for (const t of (scanTiles(this.frame, v) ?? []).sort((a, b) => Number(this.needed(b, v)) - Number(this.needed(a, v)))) void this.get(this.tiles.scan, t.url, (stop) => this.scanTile(t.url, stop, this.asMap?.safe), this.drawScan);
     this.drawLand();
     this.drawScan();
     this.drawWarnings();
   };
 
-  private readonly fetch = (url: string) => fetch(url, { signal: this.stop.signal }).then((r) => (r.ok ? r : null));
+  /** Those still on their way that this view has no use for. */
+  private dropOthers(from: Loaded<unknown>, wanted: ReadonlySet<string>) {
+    for (const [key, stop] of from.coming)
+      if (!wanted.has(key)) {
+        stop.abort();
+        from.coming.delete(key);
+        from.data.delete(key);
+      }
+  }
 
-  private async get<T>(into: Loaded<T>, key: string, ask: () => Promise<T | null>, draw: () => void) {
+  private readonly fetch = (stop: AbortSignal, url: string) => fetch(url, { signal: stop }).then((r) => (r.ok ? r : null));
+
+  private async get<T>(into: Loaded<T>, key: string, ask: (stop: AbortSignal) => Promise<T | null>, draw: () => void) {
     if (into.data.has(key)) return;
     into.asked ||= performance.now();
     into.data.set(key, null);
     into.failed.delete(key);
-    const got = await ask().catch(() => null);
-    if (this.stop.signal.aborted) return;
+    const stop = new AbortController();
+    into.coming.set(key, stop);
+    const got = await ask(stop.signal).catch(() => null);
+    if (stop.signal.aborted) return;
+    into.coming.delete(key);
     if (got) into.data.set(key, got);
     else {
       into.data.delete(key); // The map asks for it too, and has its own ways when it fails.
@@ -234,8 +256,8 @@ export class OpeningPicture {
     draw();
   }
 
-  private async scanTile(url: string, safe?: boolean) {
-    const tile = await picture(url, this.stop.signal);
+  private async scanTile(url: string, stop: AbortSignal, safe?: boolean) {
+    const tile = await picture(url, stop);
     return safe ? repaint(tile, url) : tile;
   }
 
@@ -262,6 +284,12 @@ export class OpeningPicture {
       const { x, y, scale } = shift(from, v);
       this.canvas[part].style.transform = `translate(${x}px,${y}px) scale(${scale})`;
     }
+  };
+
+  /** The map has another size, mostly while it's on its way somewhere: the picture goes along with it at once, as with any move. */
+  private readonly resized = () => {
+    this.follow();
+    this.load();
   };
 
   private readonly drawLand = () => {
@@ -306,6 +334,17 @@ export class OpeningPicture {
       // Under a warning a missing tile reads as dry weather.
       if (tiles.some((x) => !x.got && !x.over && this.needed(x.t, v))) return;
     }
+    // The view has come to rest somewhere else, at another zoom mostly: the rain stays, stretched, until its new tiles are in. It mustn't go out in between.
+    const other = !tiles.some((x) => this.on.has(x.t.url));
+    if (this.shown.has("scan") && other) {
+      const out = tiles.filter((x) => !x.got && !x.over);
+      this.changed ??= performance.now();
+      const left = this.changed + TOGETHER_MS - performance.now();
+      if (out.length && left > 0) return this.later(left, this.drawScan);
+      if (!tiles.some((x) => x.got) || out.some((x) => this.needed(x.t, v))) return;
+    }
+    this.changed = null;
+    this.on = new Set(tiles.filter((x) => x.got).map((x) => x.t.url));
     const ctx = this.begin("scan", v);
     ctx.imageSmoothingEnabled = !this.crisp;
     const now = performance.now();
@@ -313,7 +352,7 @@ export class OpeningPicture {
     for (const { t, got } of tiles) {
       if (!got) continue;
       // The first ones come in with the whole picture, those after them softly by themselves.
-      if (!this.since.has(t.url)) this.since.set(t.url, this.shown.has("scan") && !this.o.reduced ? now : -Infinity);
+      if (!this.since.has(t.url)) this.since.set(t.url, this.shown.has("scan") && !other && !this.o.reduced ? now : -Infinity);
       ctx.globalAlpha = Math.min(1, (now - this.since.get(t.url)!) / FADE_MS);
       coming ||= ctx.globalAlpha < 1;
       ctx.drawImage(got, ...rect(t));
@@ -322,6 +361,9 @@ export class OpeningPicture {
     if (coming) this.later(16, this.drawScan);
     this.show("scan", this.opacity);
   };
+  /** The tiles that are drawn, and since when others are waited for. */
+  private on = new Set<string>();
+  private changed: number | null = null;
   /** Since when each of the scan's tiles is in the picture. */
   private readonly since = new Map<string, number>();
 
@@ -374,6 +416,8 @@ export class OpeningPicture {
     const c = this.canvas[part];
     this.at[part] = v;
     c.style.transform = "";
+    // In px: as wide and high as the map it would be squeezed when that gets another size.
+    Object.assign(c.style, { width: `${v.width}px`, height: `${v.height}px` });
     const dpr = window.devicePixelRatio || 1;
     const [w, h] = [Math.round(v.width * dpr), Math.round(v.height * dpr)];
     if (c.width !== w || c.height !== h) Object.assign(c, { width: w, height: h });

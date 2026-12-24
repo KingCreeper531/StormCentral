@@ -54,11 +54,16 @@ const FullLoading = () => (
 /** Map-first modes load into the full area between the bars. It says so only when it takes long (lib/loading-words). */
 function MapLoading() {
   const t = useT();
+  // On opening, the words the head's script has written already, in its language: ours come seconds later on a slow line, and it would say it in English in between.
+  const [said] = useState(() => {
+    const words = typeof document !== "undefined" && document.documentElement.dataset.opening && document.documentElement.style.getPropertyValue("--opening-words");
+    return words ? words.trim().replace(/^"|"$/g, "") : null;
+  });
   const [wait] = useState(() => (typeof document === "undefined" ? WORDS_AFTER_MS : wordsIn(!!document.documentElement.dataset.opening, performance.now())));
   return (
     <div className="absolute inset-0 grid place-items-center bg-[var(--map-ground,var(--color-canvas))]">
       {/* The head's script has said so already: these take their place. */}
-      <p className={cn("label rounded-md bg-surface-2 px-2.5 py-1.5", wait > 0 && "animate-[air-in_0.3s_both]")} style={{ animationDelay: `${wait}ms` }}>{t("Loading map")}</p>
+      <p className={cn("label rounded-md bg-surface-2 px-2.5 py-1.5", wait > 0 && "animate-[air-in_0.3s_both]")} style={{ animationDelay: `${wait}ms` }}>{said ?? t("Loading map")}</p>
     </div>
   );
 }
