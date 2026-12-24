@@ -117,6 +117,8 @@ def outlines_near(D, when, lat, lon):
     if not A:
         return np.zeros(0, int), np.zeros(0, int), np.zeros(0)
     A, B = np.concatenate(A), np.concatenate(B)
+    if not len(B):
+        return A, B, np.zeros(0)
     n = np.array([len(flat[b]) for b in B])
     who = np.repeat(np.arange(len(B)), n)
     p = np.concatenate([flat[b] for b in B])

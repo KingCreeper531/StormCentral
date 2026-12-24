@@ -3,6 +3,7 @@ Ways to learn (cv.py) before the common judge (../../tornado-proof/judge.py), on
 
   python report.py <work> <table folder> <scores> <list of days> <way>… [--full]
 """
+import importlib.util
 import os
 import sys
 from concurrent.futures import ThreadPoolExecutor
@@ -13,8 +14,12 @@ import pandas as pd
 import objects as O
 import train as T
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tornado-proof"))
-import judge as J  # noqa: E402
+PROOF = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tornado-proof")
+sys.path.insert(1, PROOF)
+# The common judge, not this folder's older one of the same name.
+_spec = importlib.util.spec_from_file_location("common_judge", os.path.join(PROOF, "judge.py"))
+J = sys.modules["common_judge"] = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(J)
 
 A_DAY = 25  # rows are kept down to about so many storms a day
 
