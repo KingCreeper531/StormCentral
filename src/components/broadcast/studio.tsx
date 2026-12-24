@@ -13,7 +13,6 @@ import { useBroadcastStore } from "@/store/broadcast-store";
 import { useDrawStore } from "@/store/draw-store";
 import { useMapStyleStore } from "@/store/map-style-store";
 import { DrawCanvas } from "../draw/draw-tools";
-import { useLiveDrawingPublisher, usePresenter } from "../draw/live-drawing";
 import { LoopProvider, useLoop } from "../radar/loop-context";
 import { openingZoom, RadarMap } from "../radar/radar-map";
 import type { Selection, SelectionKind } from "../radar/radar-selection";
@@ -39,8 +38,6 @@ export interface Studio {
   /** The loop is being made into a video: nobody else moves it. */
   exporting: boolean;
   setExporting: (on: boolean) => void;
-  presenter: boolean;
-  airStatus: "idle" | "sending" | "error";
 }
 
 /** Null in the Pro view, which has panels in place of the radar map. */
@@ -97,12 +94,10 @@ export function AirStudio({ asleep = false, children }: { /** Nobody sees the ma
   const data = useRadarData({ map, chasersOpen: false, onAir: true });
   const overlay = useRef<Overlay | null>(null);
   const out = useRef(0);
-  const presenter = usePresenter();
-  const airStatus = useLiveDrawingPublisher(presenter);
   const mirrors = useMirrors();
   // Fading from scan to scan draws the map many times a second. Viewers see it in their window; the small one beside the controls only changes over, so two maps cost little more than one.
   const options = mirrors ? { ...data.loopOptions, crossfade: false } : data.loopOptions;
-  const value = useMemo<Studio>(() => ({ data, map, setMap, overlay, out, exporting, setExporting, presenter, airStatus }), [data, map, exporting, presenter, airStatus]);
+  const value = useMemo<Studio>(() => ({ data, map, setMap, overlay, out, exporting, setExporting }), [data, map, exporting]);
   return (
     <LoopProvider options={options}>
       <Ctx.Provider value={value}>

@@ -6,7 +6,7 @@ import { knownAlerts, onNewAlert, qk, useSession } from "@/hooks/queries";
 import { getJson } from "@/lib/api/http";
 import { fetchAirQuality, fetchNowcast, type Forecast } from "@/lib/api/open-meteo";
 import type { AlertsResponse } from "@/lib/api/types";
-import { checkRules, checkWarnings, TOLD_KEYS, widgetSnapshot, type EngineIO } from "@/lib/alerting/engine";
+import { checkRules, checkWarnings, forPhoneClock, TOLD_KEYS, widgetSnapshot, type EngineIO } from "@/lib/alerting/engine";
 import { ownTime, trueNow } from "@/lib/feeds/true-time";
 import { checkActivity, checkBriefing, checkLightning, checkRainSoon, checkSpotterReports, checkStorms, type ExtrasIO } from "@/lib/alerting/extras";
 import type { ActivityItem, BlockedUserDto, FeedResponse } from "@/lib/community";
@@ -98,8 +98,7 @@ export function buildWidget(qc: QueryClient, loc: AppLocation, unit: "F" | "C", 
   const notes = qc.getQueryData<ForecasterNotesResponse>(qk.forecasterNotes(loc)) ?? null;
   const note = widgetNote(f, climate, notes, unit, now, translator(lang));
   const widget = widgetSnapshot({ id: CURRENT_PLACE_ID, name: loc.name, lat: loc.lat, lon: loc.lon }, unit, f, local, now, note, lang);
-  // The widget works out by the phone's clock how old this is.
-  return { ...widget, updated: new Date(ownTime(now)).toISOString() };
+  return forPhoneClock(widget, now, ownTime(now));
 }
 
 /** The forecast the app has loaded for a location, for Android's own code (lib/stored-forecast); null until there is one. */

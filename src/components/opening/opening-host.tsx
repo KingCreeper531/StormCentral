@@ -46,6 +46,14 @@ function Announcer({ model: { opening: o, place, say } }: { model: OpeningModel 
     }, 300);
   }, [o.alerts, place, say]);
 
+  // Over, or not known any more: nobody comes across its words then.
+  const leads = o.warning != null;
+  useEffect(() => {
+    if (leads) return;
+    clearTimeout(timer.current);
+    if (alarm.current) alarm.current.textContent = "";
+  }, [leads]);
+
   const unknown = o.kind === "unknown" ? o.notice!.title : "";
   useEffect(() => {
     if (status.current) status.current.textContent = unknown;
