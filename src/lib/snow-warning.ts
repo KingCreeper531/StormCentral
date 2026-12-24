@@ -34,6 +34,13 @@ const OTHER = [
 /** From here on it's a height above the sea ("above 2000 feet"), not snow. */
 const NO_SNOW = 100;
 
+/** "4 to locally 8 inches" is 4 to 8, "1 to 3, locally 4 or more, inches" has its unit at the end, and "locally 2 to 5 inches" with no amount before it is all there is. */
+const plainSpots = (sentence: string) =>
+  sentence
+    .replace(new RegExp(`\\bto (?:locally|localized) (?=${NUMBER}\\b)`, "g"), "to ")
+    .replace(new RegExp(`(${NUMBER}),? (?:locally|localized) ${NUMBER}(?: or more)?,? (?=inch|feet|foot)`, "g"), "$1 ")
+    .replace(/^(\D*?)\b(?:very )?(?:locally|locali[sz]ed) (?!higher|greater|more|heavier)/, (all, before: string) => (new RegExp(`\\b(?:${WORD}) (?:inch|foot|feet|to)`).test(before) ? all : before));
+
 /** Halves and quarters as figures: "one and a half feet" is 1.5, "one-half inch" 0.5. */
 function figures(text: string): string {
   const value = (v: string) => WORDS[v] ?? Number(v);
@@ -50,23 +57,28 @@ export function namedSnow(description: string): NamedSnow | null {
   const what = [...description.matchAll(/\* WHAT\.\.\.([\s\S]*?)(?=\n\s*\n|\n\* |$)/g)].map((m) => m[1]!).join(". ");
   const text = figures((what || description).toLowerCase().replace(/\s+/g, " ")).replace(/\bsnow(?:fall)?(?: and |\/| or )sleet\b|\bsleet(?: and |\/| or )snow\b/g, "snow");
   const lows: number[] = [];
+  /** Of "8 inches or more": the lowest only where nothing says "up to 6 inches" as well. */
+  const least: number[] = [];
   const highs: number[] = [];
+  let upTo = false;
   for (const sentence of text.split(/(?<!\d)\.(?!\d)|(?<=\d)\.(?!\d)|(?<=\.)\./)) {
     // Without a "what" part, only a sentence about snow on the ground counts.
     if (!what && !/snow|accumulation/.test(sentence)) continue;
-    const own = OTHER.reduce((s, x) => s.replace(x, " "), sentence);
+    const own = OTHER.reduce((s, x) => s.replace(x, " "), plainSpots(sentence));
     for (const [, bound = "", around, a, b, more, unit, moreAfter, not] of own.matchAll(AMOUNT)) {
       const feet = unit!.startsWith("f");
       const [low, high] = [a, b ?? a].map((v) => WORDS[v!] ?? Number(v)) as [number, number];
       if (not || high >= NO_SNOW) continue;
       const inches = (v: number) => (feet ? v * 12 : v);
       const endless = !!more || !!moreAfter || LEAST.test(bound);
-      if (endless || b || (around && !bound)) lows.push(Math.floor(inches(low)));
+      if (b || (around && !bound)) lows.push(Math.floor(inches(low)));
+      else if (endless) least.push(Math.floor(inches(low)));
+      else upTo = true;
       highs.push(endless ? Infinity : Math.ceil(inches(high)));
     }
   }
   if (!highs.length) return null;
-  return { from: lows.length ? Math.min(...lows) : 0, to: Math.max(...highs) };
+  return { from: lows.length ? Math.min(...lows, ...least) : upTo ? 0 : Math.min(...least), to: Math.max(...highs) };
 }
 
 const WINTER = /snow|winter|blizzard|ice storm/i;
