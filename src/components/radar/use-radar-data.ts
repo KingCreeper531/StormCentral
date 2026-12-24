@@ -11,6 +11,7 @@ import { useBuoys, useWaveGrid } from "@/hooks/use-marine";
 import { useModelField } from "@/hooks/use-model-field";
 import { useNow } from "@/hooks/use-now";
 import { usePlaceZone } from "@/hooks/use-place-zone";
+import { useOutlineHere } from "@/hooks/use-in48";
 import type { RadarLoopOptions } from "@/hooks/use-radar-loop";
 import { allAsked, nearAlerts, neighboursInReach } from "@/lib/abroad";
 import { warnedByCanada } from "@/lib/canada";
@@ -196,7 +197,9 @@ export function useRadarData({ map, chasersOpen, onAir = false, later = true }: 
     return archived ? [] : inEffect(here, liveNow).filter((a) => !replaced.has(a.id));
   }, [archived, here, liveNow, national.data]);
   // Near the border Canada's own list belongs to what's nearby: the NWS warns for the US only.
-  const reach = useMemo(() => neighboursInReach(loc, radiusKm), [loc, radiusKm]);
+  const outline = useOutlineHere();
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- worked out again once the outline is here
+  const reach = useMemo(() => neighboursInReach(loc, radiusKm), [loc, radiusKm, outline]);
   const canadaList = useCanadaWarnings(reach.canada && !archived);
   const canadian = useMemo(() => (archived ? NO_ALERTS : inEffect(canadaList.data?.alerts ?? NO_ALERTS, liveNow)), [archived, canadaList.data, liveNow]);
   // Where neither the NWS nor Canada warns (Bermuda, Berlin) no list says anything of the place.

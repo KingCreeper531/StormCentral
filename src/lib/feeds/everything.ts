@@ -2,7 +2,7 @@
  * What stands in for a place's own list of alerts when the weather service refuses the question (`placeList`, which
  * feeds/alerts.ts asks). Only our server needs it, so it isn't in the code every page starts with.
  */
-import { isAbroad } from "../abroad";
+import { knownAbroad } from "../abroad";
 import { inNationalList, normalizeAlerts, type RawAlertFeature } from "../alerts";
 import { HttpError } from "../api/http-error";
 import type { AlertsResponse, WeatherAlert } from "../api/types";
@@ -118,7 +118,7 @@ const CROWDED_WAIT_MS = 400;
 const REST_WAIT_MS = 2_500;
 /** Roughly where the NWS warns: [south, north, west, east]. Elsewhere the national list says nothing. */
 const NWS_AREA = [[24, 49.6, -125.5, -66.5], [51, 72, -180, -129.5], [51, 54, 172, 180], [18, 23, -161, -154], [17, 19, -68, -64], [13, 21, 144, 147], [-15, -11, -172, -168]] as const;
-const warnsAt = (p: LatLon) => NWS_AREA.some(([s, n, w, e]) => p.lat >= s && p.lat <= n && p.lon >= w && p.lon <= e) && !isAbroad(p);
+const warnsAt = async (p: LatLon) => NWS_AREA.some(([s, n, w, e]) => p.lat >= s && p.lat <= n && p.lon >= w && p.lon <= e) && !(await knownAbroad(p));
 
 /**
  * A place's list. On a storm day thousands ask our server at once, each for a spot of its own, and the weather service
@@ -132,15 +132,17 @@ export async function placeList(p: LatLon): Promise<AlertsResponse> {
   const { few, waiting } = crowded("api.weather.gov");
   const [ownMs, restMs] = few || waiting ? [CROWDED_WAIT_MS, CROWDED_WAIT_MS] : [OWN_WAIT_MS, REST_WAIT_MS];
   const own = ownList(p);
+  let warned: Promise<boolean> | undefined;
+  const isWarned = () => (warned ??= warnsAt(p));
   /** What stands in, asked for once, when the place's own list is that late already or failed. */
   let others: Promise<[Everything | null, string[] | null]> | undefined;
-  const ask = () => void (others ??= warnsAt(p) ? Promise.all([within(restMs, everything()), within(restMs, nwsZones(p.lat, p.lon))]) : Promise.resolve([null, null]));
+  const ask = () => void (others ??= isWarned().then((yes) => (yes ? Promise.all([within(restMs, everything()), within(restMs, nwsZones(p.lat, p.lon))]) : [null, null])));
   const early = setTimeout(ask, ownMs - restMs);
   const mine = await within(ownMs, own, (err) => {
     // It doesn't warn for this place: that's an answer.
     if (err instanceof HttpError && err.status === 400) throw err;
   }).finally(() => clearTimeout(early));
-  if ((mine && !mine.old) || !warnsAt(p)) return own;
+  if ((mine && !mine.old) || !(await isWarned())) return own;
   ask();
   const [all, [rest, zones]] = await Promise.all([national().catch(() => null), others!]);
   const whole = rest && withAge(rest.list);

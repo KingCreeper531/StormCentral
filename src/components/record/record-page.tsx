@@ -2,11 +2,11 @@
 
 import { useState } from "react";
 import { useForecastRecord } from "@/hooks/queries";
+import { useIn48 } from "@/hooks/use-in48";
 import { useFormat } from "@/hooks/use-format";
 import { ENOUGH, sumLeads, whoWasCloser, type ForecastRecord, type Lead, type Measure } from "@/lib/forecast-record";
 import { measuredFrom } from "@/lib/geo";
 import { useT } from "@/lib/i18n/use-t";
-import { in48States } from "@/lib/us-outline";
 import { cn } from "@/lib/utils";
 import { fToC } from "@/lib/weather/units";
 import { useAppStore } from "@/store/app-store";
@@ -188,9 +188,10 @@ export function RecordPage() {
   const { units } = useFormat();
   const loc = useAppStore((s) => s.location);
   const hydrated = useAppStore((s) => s.hydrated);
+  const inside = useIn48(loc);
   const { data: r, error } = useForecastRecord();
   const [what, setWhat] = useState<Measure>("high");
-  if (hydrated && !in48States(loc.lat, loc.lon)) return <p className="text-[0.9375rem] text-ink">{t("We only count this in the 48 connected states. Pick a place there to see it.")}</p>;
+  if (hydrated && inside === false) return <p className="text-[0.9375rem] text-ink">{t("We only count this in the 48 connected states. Pick a place there to see it.")}</p>;
   if (error && !r) return <ErrorNote error={error} what="the record" />;
   if (!r)
     return (

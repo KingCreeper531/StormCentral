@@ -27,10 +27,10 @@ const NAMES = Object.keys(PAGES) as Page[];
 
 /** Left out of a page's first load on purpose; with what they would bring along. */
 const NOT_AT_FIRST: Partial<Record<Page, RegExp[]>> = {
-  news: [/node_modules\/(motion|framer-motion|maplibre-gl|@capacitor)\//, /community\/chaser-beacon\.tsx/, /lib\/sync\/client/, /lib\/alerting\/(engine|extras)/, /lib\/i18n\/es\//, /report-form/, /place-results/],
-  settings: [/node_modules\/(motion|framer-motion|maplibre-gl|@capacitor)\//, /community\/chaser-beacon\.tsx/, /lib\/sync\/client/, /lib\/alerting\/(engine|extras)/, /lib\/i18n\/es\//, /account-panel/, /addons-panel/],
-  daily: [/community\/chaser-beacon\.tsx/, /node_modules\/(motion|framer-motion|maplibre-gl|@capacitor)\//, /lib\/sync\/client/, /lib\/alerting\/(engine|extras)/, /lib\/i18n\/es\//, /radar\/alert-detail/, /place-credits-dialog/, /signs-(layer|style)/, /layers\/sign-key/, /places\/(credits|answer|squares|load|format|gaps)/],
-  radar: [/community\/chaser-beacon\.tsx/, /node_modules\/@capacitor\//, /radar\/storms-tab/, /auto-outlook\/(check|balloons|words)/, /lib\/sync\/client/, /lib\/alerting\/(engine|extras)/, /lib\/i18n\/es\//, /radar\/alert-detail/, /place-credits-dialog/, /signs-(layer|style)/, /layers\/sign-key/, /places\/(credits|answer|squares|load|format|gaps)/],
+  news: [/node_modules\/(motion|framer-motion|maplibre-gl|@capacitor)\//, /community\/chaser-beacon\.tsx/, /lib\/sync\/client/, /us-outline-(data|exact)/, /lib\/alerting\/(engine|extras)/, /lib\/i18n\/es\//, /report-form/, /place-results/],
+  settings: [/node_modules\/(motion|framer-motion|maplibre-gl|@capacitor)\//, /community\/chaser-beacon\.tsx/, /lib\/sync\/client/, /us-outline-(data|exact)/, /lib\/alerting\/(engine|extras)/, /lib\/i18n\/es\//, /account-panel/, /addons-panel/],
+  daily: [/community\/chaser-beacon\.tsx/, /node_modules\/(motion|framer-motion|maplibre-gl|@capacitor)\//, /lib\/sync\/client/, /us-outline-(data|exact)/, /lib\/alerting\/(engine|extras)/, /lib\/i18n\/es\//, /radar\/alert-detail/, /place-credits-dialog/, /signs-(layer|style)/, /layers\/sign-key/, /places\/(credits|answer|squares|load|format|gaps)/],
+  radar: [/community\/chaser-beacon\.tsx/, /node_modules\/@capacitor\//, /radar\/storms-tab/, /auto-outlook\/(check|balloons|words)/, /lib\/sync\/client/, /us-outline-(data|exact)/, /lib\/alerting\/(engine|extras)/, /lib\/i18n\/es\//, /radar\/alert-detail/, /place-credits-dialog/, /signs-(layer|style)/, /layers\/sign-key/, /places\/(credits|answer|squares|load|format|gaps)/],
 };
 
 const root = path.resolve(import.meta.dirname, "..");
