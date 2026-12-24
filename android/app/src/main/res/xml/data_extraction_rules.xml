@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- allowBackup="false" keeps the app out of backups, but some phones still take its data over to a new phone when it's
+     set up from the old one. This file holds the keys that warnings are sent to one phone with (PushState.java). -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="sharedpref" path="io.github.kingcreeper531.stormcentral.push.xml" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="sharedpref" path="io.github.kingcreeper531.stormcentral.push.xml" />
+    </device-transfer>
+</data-extraction-rules>

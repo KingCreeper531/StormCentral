@@ -7,6 +7,11 @@ import android.util.Base64;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.security.KeyPair;
 import java.security.SecureRandom;
@@ -14,8 +19,12 @@ import java.security.interfaces.ECPublicKey;
 
 /**
  * What the phone remembers about being woken by our server. In a file of its own, not the one the background runner
- * reads too: the keys in it are for nobody else. Like all of the app's data it stays out of backups (allowBackup), or
- * two phones would share one registration.
+ * reads too: the keys in it are for nobody else.
+ *
+ * <p>A copy of it on a second phone would share the first one's registration: that one would get nothing and still say
+ * "Ready". So it stays out of backups (allowBackup in the manifest) and out of what a new phone takes over from the old
+ * one (res/xml/data_extraction_rules.xml). In case it's copied all the same, a file that Android never copies says which
+ * installation it belongs to: without that one next to it, the phone starts over with keys of its own.
  */
 final class PushState {
 
@@ -55,12 +64,39 @@ final class PushState {
     static final String LAST_TOOK = "last-took";
     static final String UNREADABLE = "unreadable";
 
+    /** Random: which installation this belongs to. */
+    private static final String INSTALLATION = "installation";
+
     private static final int B64 = Base64.URL_SAFE | Base64.NO_PADDING | Base64.NO_WRAP;
+
+    /** Whether this process has compared the two. */
+    private static boolean compared;
 
     private PushState() {}
 
-    static SharedPreferences of(Context ctx) {
-        return ctx.getSharedPreferences(ctx.getPackageName() + ".push", Context.MODE_PRIVATE);
+    static synchronized SharedPreferences of(Context ctx) {
+        SharedPreferences state = ctx.getSharedPreferences(ctx.getPackageName() + ".push", Context.MODE_PRIVATE);
+        if (!compared && state.contains(PRIVATE) && !installation(ctx).equals(state.getString(INSTALLATION, null))) {
+            // Without a word to our server: what it knows is the other phone's registration.
+            forgetRegistration(state);
+        }
+        compared = true;
+        return state;
+    }
+
+    private static File mark(Context ctx) {
+        return new File(ctx.getNoBackupFilesDir(), "push-installation");
+    }
+
+    /** "" when there is none. */
+    private static String installation(Context ctx) {
+        try (FileInputStream in = new FileInputStream(mark(ctx))) {
+            byte[] name = new byte[64];
+            int n = in.read(name);
+            return n > 0 ? new String(name, 0, n, StandardCharsets.UTF_8) : "";
+        } catch (IOException e) {
+            return "";
+        }
     }
 
     static JSONObject json(SharedPreferences state, String key) {
@@ -85,10 +121,16 @@ final class PushState {
         return text(bytes);
     }
 
-    static void ensureKeys(SharedPreferences state) throws GeneralSecurityException {
+    static void ensureKeys(Context ctx, SharedPreferences state) throws GeneralSecurityException, IOException {
         if (state.contains(PRIVATE)) return;
+        String installation = random(16);
+        // First: keys without it would be taken for a copy.
+        try (FileOutputStream out = new FileOutputStream(mark(ctx))) {
+            out.write(installation.getBytes(StandardCharsets.UTF_8));
+        }
         KeyPair keys = PushCrypto.newKeys();
         state.edit()
+                .putString(INSTALLATION, installation)
                 .putString(PRIVATE, text(keys.getPrivate().getEncoded()))
                 .putString(PUBLIC, text(PushCrypto.publicBytes((ECPublicKey) keys.getPublic())))
                 .putString(SECRET, random(PushCrypto.SECRET))
@@ -100,7 +142,7 @@ final class PushState {
     /** Everything about the registration. The next one has new keys and a new name, with nothing to tell it's the same phone. */
     static void forgetRegistration(SharedPreferences state) {
         SharedPreferences.Editor e = state.edit();
-        for (String key : new String[] {PRIVATE, PUBLIC, SECRET, CHANNEL, TOKEN, SERVER_KEY, ADDRESS, ADDRESS_AT, ASKED_AT, KNOWN, SENT, SENT_AT, PROBLEM, ZONES, ZONES_TRIED, TEST_AT, TEST_TOOK}) e.remove(key);
+        for (String key : new String[] {INSTALLATION, PRIVATE, PUBLIC, SECRET, CHANNEL, TOKEN, SERVER_KEY, ADDRESS, ADDRESS_AT, ASKED_AT, KNOWN, SENT, SENT_AT, PROBLEM, ZONES, ZONES_TRIED, TEST_AT, TEST_TOOK}) e.remove(key);
         e.commit();
     }
 }

@@ -170,7 +170,7 @@ final class PushRegistration {
 
     private static boolean register(Context ctx, SharedPreferences state, JSONObject cfg) throws IOException, JSONException, GeneralSecurityException {
         long now = System.currentTimeMillis();
-        PushState.ensureKeys(state);
+        PushState.ensureKeys(ctx, state);
         List<AlertsWorker.Place> places = AlertsWorker.watched(cfg);
         // First, so that a warning that comes right after can be placed. Without them the phone looks for itself.
         boolean zones = PushZones.fresh(state, places, now) || PushZones.refresh(state, places, now);
