@@ -6,12 +6,14 @@ import type { PolygonalGeometry } from "@/lib/geo";
 import { useT } from "@/lib/i18n/use-t";
 import { PLACE_KINDS } from "@/lib/place-words";
 import { aboutPeople, insideArea, LIST_YEARS, PEOPLE_YEAR } from "@/lib/places/places";
-import { areaToCount, COUNTED_KINDS, countPlaces, listYears, shapeKey, type CountedKind } from "@/lib/warning-places";
+import { areaToCount, COUNTED_KINDS, countPlaces, hardlyListed, listYears, shapeKey, type CountedKind } from "@/lib/warning-places";
 
 /** What a warning's block shows. */
 export interface Counted {
   people: number;
   places: Record<CountedKind, number>;
+  /** Kinds the lists hardly have here. */
+  unlisted?: readonly CountedKind[];
 }
 
 /** The last answers by shape: a warning that's opened again, or comes again with the next look at the feed, has them at once. */
@@ -44,7 +46,7 @@ function Block({ id, shape }: { id: string; shape: PolygonalGeometry }) {
       .then(
         (r) => {
           if (!r || ctl.signal.aborted) return;
-          const got = { people: r.people, places: countPlaces(r.places) };
+          const got = { people: r.people, places: countPlaces(r.places), unlisted: hardlyListed(area) };
           answers.set(id, got);
           if (answers.size > KEEP) answers.delete(answers.keys().next().value!);
           setCounted(got);
@@ -60,7 +62,7 @@ function Block({ id, shape }: { id: string; shape: PolygonalGeometry }) {
   return counted && <Figures counted={counted} />;
 }
 
-export function Figures({ counted: { people, places } }: { counted: Counted }) {
+export function Figures({ counted: { people, places, unlisted = [] } }: { counted: Counted }) {
   const t = useT();
   const { from, to } = listYears(LIST_YEARS);
   return (
@@ -75,7 +77,7 @@ export function Figures({ counted: { people, places } }: { counted: Counted }) {
         {COUNTED_KINDS.map((k) => (
           <li key={k} className="flex items-baseline justify-between gap-3">
             <span className="min-w-0 text-ink-2">{t(PLACE_KINDS[k].many)}</span>
-            <span className="shrink-0 font-medium text-ink tabular">{places[k] ? t("{n} mapped", { n: places[k].toLocaleString(t.locale) }) : t("none mapped")}</span>
+            <span className="shrink-0 font-medium text-ink tabular">{places[k] ? t("{n} mapped", { n: places[k].toLocaleString(t.locale) }) : unlisted.includes(k) ? t("not on our lists") : t("none mapped")}</span>
           </li>
         ))}
       </ul>

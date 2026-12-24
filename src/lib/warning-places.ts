@@ -30,6 +30,20 @@ export function countPlaces(places: AreaAnswer["places"]): Record<CountedKind, n
   return n;
 }
 
+/**
+ * Where a list has next to nothing: Puerto Rico and the Virgin Islands (4 homes and no mobile home park for 3.3 million
+ * people), and Hawaii's mobile home parks. "None mapped" would sound as if there were none.
+ */
+const HARDLY_LISTED: readonly { box: readonly [west: number, south: number, east: number, north: number]; kinds: readonly CountedKind[] }[] = [
+  { box: [-68.5, 17, -64, 19.5], kinds: ["care", "mobileHomes"] },
+  { box: [-179, 18, -154, 29], kinds: ["mobileHomes"] },
+];
+export function hardlyListed(shape: PolygonalGeometry): readonly CountedKind[] {
+  const [lon, lat] = (shape.type === "Polygon" ? shape.coordinates[0]?.[0] : shape.coordinates[0]?.[0]?.[0]) ?? [];
+  if (lon == null || lat == null) return [];
+  return HARDLY_LISTED.find(({ box: [w, s, e, n] }) => lon >= w && lon <= e && lat >= s && lat <= n)?.kinds ?? [];
+}
+
 /** The first and last year of the lists that were counted. */
 export function listYears(years: Record<PlaceKind, string>, kinds: readonly CountedKind[] = COUNTED_KINDS): { from: string; to: string } {
   const all = kinds.flatMap((k) => years[k].match(/\d{4}/g) ?? []).sort();

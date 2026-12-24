@@ -23,6 +23,12 @@ describe("what's in this warning", () => {
     expect(text).toContain("some may have closed or be missing");
     expect(text).not.toMatch(/\b0 mapped|ospital|helter/);
   });
+  it("doesn't say there are none where the lists hardly have any", () => {
+    const text = show({ people: 230_000, places: { school: 47, care: 0, mobileHomes: 0, airport: 0 }, unlisted: ["care", "mobileHomes"] });
+    expect(text).toContain("Nursing and assisted living homes not on our lists");
+    expect(text).toContain("Public airports none mapped");
+    expect(show({ people: 230_000, places: { school: 47, care: 2, mobileHomes: 0, airport: 0 }, unlisted: ["care"] })).toContain("living homes 2 mapped");
+  });
   it("says fewer than 100 rather than a small number", () => {
     for (const people of [0, 42, 99]) expect(show({ people, places })).toContain("Fewer than 100 people live here (2020 Census)");
     expect(show({ people: 104, places })).toContain("About 100 people");

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { WeatherAlert } from "./api/types";
 import type { PlaceKind, StormPlace } from "./places/places";
-import { areaToCount, COUNTED_KINDS, countPlaces, listYears, shapeKey } from "./warning-places";
+import { areaToCount, COUNTED_KINDS, countPlaces, hardlyListed, listYears, shapeKey } from "./warning-places";
 
 // With the lists there.
 vi.mock("./places/places", async (real) => ({ ...(await real<object>()), SHOWN_KINDS: ["airport", "school", "care", "mobileHomes"] }));
@@ -40,4 +40,11 @@ describe("what is counted", () => {
     expect(listYears(years)).toEqual({ from: "2020", to: "2025" });
     expect(listYears({ ...years, care: "2023" }, ["school", "care"])).toEqual({ from: "2023", to: "2023" });
   });
+});
+
+it("knows where the lists have next to nothing: not on the mainland or in Alaska", () => {
+  const at = (lon: number, lat: number) => hardlyListed({ type: "Polygon", coordinates: [[[lon, lat], [lon + 0.1, lat], [lon, lat + 0.1], [lon, lat]]] });
+  expect(at(-66.1, 18.4)).toEqual(["care", "mobileHomes"]);
+  expect(at(-157.8, 21.3)).toEqual(["mobileHomes"]);
+  for (const [lon, lat] of [[-97.5, 35.3], [-149.9, 61.2], [-80.2, 25.8]] as const) expect(at(lon, lat)).toEqual([]);
 });

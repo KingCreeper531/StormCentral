@@ -45,6 +45,7 @@ export const MAP_DETAIL: Record<string, string> = {
   "About {n} people live here ({year} Census)": "Aquí viven unas {n} personas (censo de {year})",
   "Fewer than 100 people live here ({year} Census)": "Aquí viven menos de 100 personas (censo de {year})",
   "{n} mapped": "{n} en el mapa",
+  "not on our lists": "no está en nuestras listas",
   "none mapped": "nada en el mapa",
   "Places from public lists of {year}: some may have closed or be missing.": "Lugares de listas públicas de {year}: algunos pueden haber cerrado o faltar.",
   "Places from public lists of {from} to {to}: some may have closed or be missing.": "Lugares de listas públicas de {from} a {to}: algunos pueden haber cerrado o faltar.",
