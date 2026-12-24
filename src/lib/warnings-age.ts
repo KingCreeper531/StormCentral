@@ -26,6 +26,9 @@ export const knownAt = (asked: Asked): number => oldSince(asked) ?? asked.dataUp
 /** What the page has is newer for this long at most: by then whoever gives the older list has asked anew. */
 const NEWER_MS = 5 * MIN;
 
+/** A list with the warnings' texts stays this long before one from the archive, which has none, takes its place: as long as our server waits. */
+const TEXTS_MS = 2 * MIN;
+
 /**
  * The answer to show: this one, unless it's older than what the page has. The page's own list comes straight from the
  * weather service; when that refuses the next question our server is asked, and its list may be from before a warning, or
@@ -48,7 +51,9 @@ export function newest<T extends { old?: number; from?: string; listChanged?: st
   });
   const changedBefore = Date.parse(answer.listChanged ?? "") < mineChanged && !sentSince && Math.abs(now - at) < NEWER_MS;
   const standsIn = !!answer.old && at - knownAt({ data: answer, dataUpdatedAt: now }) > MIN;
-  return changedBefore || standsIn ? { ...before.data, old: Math.max(1, Math.round((now - at) / 1000)) } : answer;
+  // One warning of the archive's that came since is worth more than the texts of the others.
+  const lacksTexts = !!answer.from && !before.data.from && mineChanged > 0 && !sentSince && Math.abs(now - at) < TEXTS_MS;
+  return changedBefore || standsIn || lacksTexts ? { ...before.data, old: Math.max(1, Math.round((now - at) / 1000)) } : answer;
 }
 
 /** Whether one of the lists on the screen is from the archive. */
