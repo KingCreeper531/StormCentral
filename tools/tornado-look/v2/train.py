@@ -51,8 +51,8 @@ def allowed(ds):
     return [d for d in ds if d not in closed]
 
 
-def beside_exam(day, days=2):
-    """Within two days of a closed day of 2023 or later: the final model doesn't learn from it."""
+def beside_exam(day, days=3):
+    """Within three days of a closed day of 2023 or later: the model for the exam does not learn from it (GAIN.md); the final one may."""
     with open(CLOSED) as f:
         closed = {d for d in f.read().split() if d >= "2023"}
     d = dt.date.fromisoformat(day)

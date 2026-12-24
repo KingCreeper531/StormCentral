@@ -146,7 +146,7 @@ def right(tor, t, lat, lon, east, north):
 
 
 def build(work, day, tor):
-    D = O.Day(f"{work}/ps", day)
+    D = O.Day(f"{work}/ps", day, 1800)
     e = storms.link(eligible(pd.read_parquet(f"{work}/lists/{day}.parquet")))
     if not len(e) or not len(D.track):
         return None
