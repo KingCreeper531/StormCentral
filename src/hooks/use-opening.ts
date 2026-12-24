@@ -40,6 +40,8 @@ export type TrackStatus = "off" | "loading" | "ready" | "failed";
 export interface OpeningModel {
   /** What leads and all its words (lib/opening). */
   opening: Opening;
+  /** The place's warnings are known in full: a recent answer, not only the storm-based ones, and in Canada its list too. */
+  known: boolean;
   /** The page's surface under the opening: "sky" only on a day that is known to be quiet. */
   tone: FrameTone;
   /** Storms on their way or passing, soonest first. Our estimate. */
@@ -195,6 +197,7 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
 
   return {
     opening,
+    known: isAnswered(opening) && canada !== "loading" && canada !== "unknown",
     tone: opening.calm ? "sky" : "frame",
     tracks,
     trackStatus: status,

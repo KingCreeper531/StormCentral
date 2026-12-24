@@ -1,5 +1,6 @@
 "use client";
 
+import { createContext, useContext } from "react";
 import { Leaf, Snowflake, Sun, Umbrella, Wind, WifiOff } from "lucide-react";
 import { useForecast } from "@/hooks/queries";
 import { useFormat } from "@/hooks/use-format";
@@ -26,9 +27,12 @@ interface Props {
   className?: string;
 }
 
+/** `Say.noDry` for every sentence of the page. */
+export const NoDry = createContext(false);
+
 /** The time, language and units a sentence is made with. */
 export function useSay(now: number): Say {
-  return { t: useT(), units: useFormat().units, now };
+  return { t: useT(), units: useFormat().units, now, noDry: useContext(NoDry) };
 }
 
 /** No signal (a lake, a basement), or a forecast that can't be reached: what's shown is the one saved on this device, and when. */

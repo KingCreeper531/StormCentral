@@ -622,6 +622,8 @@ export const RADAR: Record<string, string> = {
   "Forecast hour": "Hora del pronóstico",
   "Updating…": "Actualizando…",
   "The model map couldn't load. Open-Meteo may be busy.": "No se pudo cargar el mapa del modelo. Puede que Open-Meteo esté saturado.",
+  "The wave forecast couldn't load. Trying again.": "No se pudo cargar el pronóstico de oleaje. Se reintentará.",
+  "The model map couldn't load. Trying again.": "No se pudo cargar el mapa del modelo. Se reintentará.",
 
   // ─── the radar page: legend, tools, time bar, reports (components/radar) ───
   Heavy: "Fuerte",
@@ -789,6 +791,13 @@ export const RADAR: Record<string, string> = {
   "Radar shows faint echoes here.": "El radar muestra ecos débiles aquí.",
   "nothing falling": "que no cae nada",
   "It gets heavier.": "Se intensifica.",
+  "{storm} (our estimate).": "{storm} (estimación nuestra).",
+  "A strong storm may be here about {time} (our estimate).": "Una tormenta fuerte podría llegar cerca de {time} (estimación nuestra).",
+  "Heavy rain may be here before the storm, about {time} (our estimate).": "Podría llegar lluvia fuerte antes que la tormenta, cerca de {time} (estimación nuestra).",
+  "A strong storm may be here within half an hour (our estimate).": "Una tormenta fuerte podría llegar en la próxima media hora (estimación nuestra).",
+  "Heavier rain in about {n} minutes (our estimate).": "Lluvia más fuerte en unos {n} minutos (estimación nuestra).",
+  "Heavier snow in about {n} minutes (our estimate).": "Nieve más fuerte en unos {n} minutos (estimación nuestra).",
+  "Heavier rain or snow in about {n} minutes (our estimate).": "Lluvia o nieve más fuerte en unos {n} minutos (estimación nuestra).",
   "Heavier rain or snow follows.": "Después viene lluvia o nieve más fuerte.",
   "The forecast has {weather}.": "El pronóstico indica {weather}.",
   "The forecast has {weather} here now.": "El pronóstico indica {weather} aquí ahora.",
