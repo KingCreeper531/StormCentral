@@ -5,11 +5,10 @@ import { Fragment, memo } from "react";
 import { useIntlTimes } from "@/hooks/queries";
 import { useT } from "@/lib/i18n/use-t";
 import { areaAt, MOSAIC_AREAS } from "@/lib/radar/areas";
-import { intlRadarsInView } from "@/lib/radar/intl";
+import { INTL_RADARS, intlMinutes, intlRadarsInView, isIntlRadarId } from "@/lib/radar/intl";
 import { satelliteLabel } from "@/lib/radar/satellite";
 import { cn } from "@/lib/utils";
 import { untilIn } from "@/lib/weather/view";
-import { intlMinutes } from "../map/layers/intl-radar-layer";
 import { MAP_OVERLAY } from "../map/layers/mark-dom";
 import { Button } from "../ui/button";
 import { ArchiveStrip } from "./archive-picker";
@@ -53,7 +52,10 @@ function CoverageNote({ data: d }: { data: RadarData }) {
   const abroad = loop.foreign && bbox ? intlRadarsInView([bbox.west, bbox.south, bbox.east, bbox.north]) : [];
   const lists = useIntlTimes(abroad.map((r) => r.id), intlMinutes(loop.drawn.frames.map((f) => (f.forecast ? Number.NaN : f.time))));
   const abroadFailed = abroad.length > 0 && lists.every((q) => q.isError || (q.isSuccess && !q.data.times.length));
-  const others = loop.frames[loop.index]?.forecast ? loop.beside.map((b) => b.id) : [];
+  // Our estimate has all but those it couldn't work out; the model has the lower 48 only.
+  const ahead = loop.frames[loop.index];
+  const left = ahead?.nowcast ? loop.without : ahead?.forecast ? loop.beside.map((b) => b.id) : [];
+  const others = left.flatMap((id) => (id in MOSAIC_AREAS ? [MOSAIC_AREAS[id as keyof typeof MOSAIC_AREAS].name] : isIntlRadarId(id) ? [INTL_RADARS[id].country] : []));
   const text =
     loop.unavailable === "nowhere"
       ? t("No radar sees this part of the map.")
@@ -66,7 +68,7 @@ function CoverageNote({ data: d }: { data: RadarData }) {
           : loop.missing.length
             ? t("The radar for {places} couldn't be loaded.", { places: names(loop.missing) })
             : others.length
-              ? t("The forecast on the map leaves out {places}.", { places: names(others) })
+              ? t("The forecast on the map leaves out {places}.", { places: list(others) })
               : null;
   return (
     text && (

@@ -10,7 +10,7 @@ let broken = false;
 let nextId = 1;
 const waiting = new Map<number, (r: NowcastResponse) => void>();
 
-/** Workers that can draw (OffscreenCanvas) are needed; without them there's simply no future radar. */
+/** Workers that can draw (OffscreenCanvas) are needed; without them there's no future radar. */
 export const nowcastSupported = () => !broken && typeof Worker !== "undefined" && typeof OffscreenCanvas !== "undefined";
 
 function getWorker(): Worker | null {
@@ -24,7 +24,7 @@ function getWorker(): Worker | null {
     };
     w.onerror = (e) => {
       e.preventDefault();
-      for (const [id, resolve] of waiting) resolve({ id, ok: false, skipped: false, error: e.message || "Future radar failed" });
+      for (const [id, resolve] of waiting) resolve({ id, ok: false, gap: "failed", error: e.message || "Future radar failed" });
       waiting.clear();
       w.terminate();
       worker = null;
@@ -41,16 +41,16 @@ function getWorker(): Worker | null {
 export function runNowcast(job: Omit<NowcastJob, "type" | "id">): { promise: Promise<NowcastResponse>; cancel: () => void } {
   const id = nextId++;
   const w = getWorker();
-  if (!w) return { promise: Promise.resolve({ id, ok: false, skipped: true }), cancel: () => {} };
+  if (!w) return { promise: Promise.resolve({ id, ok: false, gap: "none" }), cancel: () => {} };
   // The worker drops superseded jobs without answering: settle them here.
-  for (const [other, resolve] of waiting) resolve({ id: other, ok: false, skipped: true });
+  for (const [other, resolve] of waiting) resolve({ id: other, ok: false });
   waiting.clear();
   const promise = new Promise<NowcastResponse>((resolve) => waiting.set(id, resolve));
   w.postMessage({ ...job, type: "run", id } satisfies NowcastJob);
   return {
     promise,
     cancel: () => {
-      waiting.get(id)?.({ id, ok: false, skipped: true });
+      waiting.get(id)?.({ id, ok: false });
       waiting.delete(id);
       w.postMessage({ type: "cancel", id });
     },

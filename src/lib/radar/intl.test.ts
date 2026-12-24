@@ -31,10 +31,20 @@ describe("international radar", () => {
   });
 
   it("picks the sources in view", () => {
-    expect(intlRadarsInView([-100, 30, -80, 45]).map((r) => r.id)).toEqual(["eccc"]);
+    expect(intlRadarsInView([-114, 54, -108, 58]).map((r) => r.id)).toEqual(["eccc"]);
     expect(intlRadarsInView([3, 47, 12, 55]).map((r) => r.id)).toEqual(["dwd", "knmi"]);
     expect(intlRadarsInView([130, 30, 140, 40]).map((r) => r.id)).toEqual(["jma"]);
     expect(intlRadarsInView(null)).toEqual([]);
+  });
+
+  it("leaves Canada to NOAA's mosaic as far as that goes, and takes over beyond it", () => {
+    const at = (lat: number, lon: number, d = 1.5) => intlRadarsInView([lon - d, lat - d, lon + d, lat + d]).map((r) => r.id);
+    // Toronto, Edmonton, Vancouver, Halifax: the same radars are in NOAA's.
+    for (const [lat, lon] of [[43.7, -79.4], [53.5, -113.5], [49.3, -123.1], [44.6, -63.6]] as const) expect(at(lat, lon)).toEqual([]);
+    // Fort McMurray, Fort St. John, St. John's.
+    for (const [lat, lon] of [[56.7, -111.4], [56.2, -120.8], [47.6, -52.7]] as const) expect(at(lat, lon)).toEqual(["eccc"]);
+    // Yellowknife and Iqaluit: inside the composite's box, but no radar sees them.
+    for (const [lat, lon] of [[62.5, -114.4], [63.7, -68.5]] as const) expect(at(lat, lon)).toEqual([]);
   });
 
   it("time-matches a source to the loop, sharing frames and leaving gaps empty", () => {
