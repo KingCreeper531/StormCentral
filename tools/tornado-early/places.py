@@ -7,7 +7,6 @@ Truth and counting are the shared ones: a tornado within 10 km of the place at t
 minutes after a mark. A place moves along its links, and with its own motion before the first and after the last.
 """
 import os
-import pickle
 import sys
 from multiprocessing import Pool
 
@@ -19,6 +18,7 @@ import pyarrow.parquet as pq
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.join(HERE, "../tornado-look/v2"), os.path.join(HERE, "../tornado-look")]
 import objects as O  # noqa: E402
+import truth  # noqa: E402
 from truth import km, moved  # noqa: E402
 
 LINK_KM, LINK_S = 8, 12 * 60
@@ -69,6 +69,22 @@ class Places(O.Day):
         self.track = np.cumsum(new) - 1
 
 
+def right(tornadoes, when, d):
+    """Per row: would a mark begun now be right? As the common judge has it: the mark moves on with the motion of this moment."""
+    out = np.zeros(len(when), bool)
+    for q in tornadoes:
+        x = np.unique(np.r_[np.arange(q["t0"], q["t1"] + 1, 60), [v for p in q["pieces"] for v in p[:2]]]).astype(float)
+        a, o = truth.places(q, x)
+        for s, la, lo in zip(x, a, o):
+            i = np.flatnonzero((when >= s - O.AFTER) & (when <= s + O.BEFORE) & (abs(d["lat"] - la) < 1.7) & ~out)
+            if len(i) and la == la:
+                w = s - when[i]
+                y = (la - d["lat"][i]) * 111.195 + d["south"][i] * w / 1000
+                z = (lo - d["lon"][i]) * 111.195 * np.cos(np.radians(d["lat"][i])) - d["east"][i] * w / 1000
+                out[i] |= y * y + z * z <= O.NEAR_KM**2
+    return out
+
+
 def past(D):
     """What a track's own earlier places add."""
     q, k, t = D.q, D.track, D.d["t"]
@@ -95,13 +111,12 @@ def one(a):
     missing = q.attrs.get("missing", 0)
     D = Places(day, q)
     near = [x for x in O.tornadoes(work) if abs(x["t0"] - D.b - 43200) < 43200 + 7200]
-    hits = D.hits(near)
     q, up = D.q, D.q.ready.to_numpy(float)
-    c = {n: q[n].to_numpy(np.float32) for n in q if n not in ("t", "ready", "valid", "track", "lat", "lon")}
+    c = {n: q[n].to_numpy(np.float32) for n in q if n not in ("t", "ready", "valid", "track", "lat", "lon", "row")}
     c |= {n: np.asarray(v, np.float32) for n, v in past(D).items()}
     c |= {"lat": q.lat.to_numpy(np.float32), "hour": ((q.t / 3600 + q.lon / 15) % 24).to_numpy(np.float32), "season": np.float32(pd.to_datetime(q.t, unit="s").dt.dayofyear)}
-    c |= {"_track": D.track.astype(np.int64), "_t": q.t.to_numpy(np.int64), "_up": up, "_lat": D.d["lat"], "_lon": D.d["lon"], "_u": D.d["east"] / 1000, "_v": -D.d["south"] / 1000, "_y": D.right(hits, up + O.CALC_S)}
-    t = pa.table(c).replace_schema_metadata({b"hits": pickle.dumps(hits), b"there": str(1 - missing / 381).encode(), b"seen": str(there).encode()})
+    c |= {"_row": q.row.to_numpy(np.int64), "_track": D.track.astype(np.int64), "_t": q.t.to_numpy(np.int64), "_up": up, "_lat": D.d["lat"], "_lon": D.d["lon"], "_u": D.d["east"] / 1000, "_v": -D.d["south"] / 1000, "_y": right(near, up + O.CALC_S, D.d)}
+    t = pa.table(c).replace_schema_metadata({b"there": str(1 - missing / 381).encode(), b"seen": str(there).encode()})
     pq.write_table(t, o + ".part", compression="zstd")
     os.rename(o + ".part", o)
     return day, len(q), int(c["_y"].sum())

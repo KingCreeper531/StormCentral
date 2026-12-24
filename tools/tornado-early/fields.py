@@ -18,11 +18,11 @@ from concurrent.futures import ThreadPoolExecutor
 from multiprocessing import Pool
 
 import cv2
-import imagecodecs
 import numba as nb
 import numpy as np
 import pandas as pd
 
+import png
 from grids import BUCKET, get, listing
 
 UTC = dt.timezone.utc
@@ -30,16 +30,17 @@ STEP, LEAD, TAIL = 240, 40 * 60, 45 * 60
 LL, ML = "MergedAzShear_0-2kmAGL_00.50", "MergedAzShear_3-6kmAGL_00.50"
 FIELDS = {
     "ll": LL, "ml": ML, "ref": "MergedReflectivityQCComposite_00.50", "mesh": "MESH_00.50", "vil": "VIL_00.50",
-    "et18": "EchoTop_18_00.50", "low": "MergedReflectivityQC_00.50",
+    "et18": "EchoTop_18_00.50",
 }  # fmt: skip
 LAT0, LON0 = 55.0, -130.0  # the grids' north-west corner
 FLOOR, REF_FLOOR = 2.4, 35  # smoothed low-level shear (0.001/s) and reflectivity nearby that make a candidate
 LAGS = (4, 8, 12, 16, 24, 32, 40)
+PATCH, PATCH_FLOOR = 16, 4.0  # half the width of a kept picture (0.02° a point), and the smoothed shear from which one is kept
 cv2.setNumThreads(1)
 
 
 def grid(raw):
-    """A grib2 message with a PNG in it → whole numbers, and v = (r + n·2^e)/10^d."""
+    """A grib2 message with a PNG in it → its bytes, bytes per point, and the value of every whole number: (r + n·2^e)/10^d."""
     g = gzip.decompress(raw)
     i, s = 16, {}
     while g[i : i + 4] != b"7777":
@@ -50,64 +51,92 @@ def grid(raw):
     e, d = (-(x & 0x7FFF) if x & 0x8000 else x for x in (e, d))
     if struct.unpack(">H", s[5][9:11])[0] != 41:
         raise ValueError("not a PNG")
-    return imagecodecs.png_decode(s[7][5:]), r, 2.0**e / 10.0**d, 10.0**-d
+    n, bpp = png.decode(s[7][5:])
+    return n, bpp, (np.arange(256**bpp) * 2.0**e + r) / 10.0**d
 
 
-def shear(raw):
-    """→ int8, 0.001/s, on 0.005°."""
-    n, r, a, b = grid(raw)
-    if n.shape != (7000, 14000):
-        raise ValueError(f"shape {n.shape}")
-    levels = np.arange(65536 if n.dtype == np.uint16 else 256) * a + r * b
-    return cv2.LUT(n, np.clip(np.rint(levels), -100, 100).astype(np.int8)) if n.dtype == np.uint8 else np.clip(np.rint(levels), -100, 100).astype(np.int8)[n]
+class Shear:
+    """
+    A rotation grid. In full (0.005°, whole 0.001/s): table[n]. On 0.02°: highest and lowest, and sm, the highest sum of
+    5 × 5 points, which is 25 times the mean over about 2.5 km.
+    """
 
-
-@nb.njit(cache=True)
-def pool2(n, table):
-    """0.01° → 0.02°, the highest of 4, through a table."""
-    h, w = n.shape[0] // 2, n.shape[1] // 2
-    o = np.empty((h, w), np.uint8)
-    for i in range(h):
-        for j in range(w):
-            o[i, j] = max(table[n[2 * i, 2 * j]], table[n[2 * i, 2 * j + 1]], table[n[2 * i + 1, 2 * j]], table[n[2 * i + 1, 2 * j + 1]])
-    return o
-
-
-SCALE = {"ref": 2, "low": 2, "mesh": 2, "vil": 2, "et18": 10}  # steps per dBZ, mm, kg/m², km
-
-
-def coarse(raw, f):
-    n, r, a, b = grid(raw)
-    if n.shape != (3500, 7000):
-        raise ValueError(f"shape {n.shape}")
-    v = np.arange(65536) * a + r * b
-    return pool2(n, np.clip(np.rint(v * SCALE[f]), 0, 255).astype(np.uint8))
+    def __init__(self, raw):
+        n, bpp, v = grid(raw)
+        if n.shape != (7000, 14000 * bpp):
+            raise ValueError(f"shape {n.shape}")
+        v = np.clip(np.rint(v), -100, 100).astype(np.int8)
+        if bpp == 2:  # not seen so far
+            n = (v[n[:, ::2].astype(np.uint16) * 256 + n[:, 1::2]].astype(np.int16) + 100).astype(np.uint8)
+            v = np.clip(np.arange(256) - 100, -100, 100).astype(np.int8)
+        nothing = int(np.flatnonzero(v == 0)[0]) if (v == 0).any() else 0
+        self.n, self.table = n, v
+        self.hi, self.lo, self.sm = pool4(n, n.view(np.uint32), v, nothing)
 
 
 @nb.njit(cache=True)
-def pool4(a, s):
-    """0.005° → 0.02°: highest and lowest of the raw field, highest of the smoothed one."""
-    h, w = a.shape[0] // 4, a.shape[1] // 4
-    hi, lo, sm = np.empty((h, w), np.int8), np.empty((h, w), np.int8), np.empty((h, w), np.int16)
+def pool4(n, words, v, nothing):
+    h, w = words.shape[0] // 4, words.shape[1]
+    hi, lo, sm = np.zeros((h, w), np.int8), np.zeros((h, w), np.int8), np.zeros((h, w), np.int16)
+    empty = np.uint32(nothing * 0x01010101)
+    some = np.zeros((h + 2, w + 2), np.uint8)
+    H, W = n.shape
+    box, rows = np.zeros((8, 8), np.int64), np.zeros((8, 4), np.int64)
+    for i in range(h):
+        for k in range(4 * i, 4 * i + 4):
+            r = words[k]
+            for j in range(w):
+                if r[j] != empty:
+                    some[i + 1, j + 1] = 1
     for i in range(h):
         for j in range(w):
+            if not (some[i + 1, j + 1] or some[i, j] or some[i, j + 1] or some[i, j + 2] or some[i + 1, j] or some[i + 1, j + 2] or some[i + 2, j] or some[i + 2, j + 1] or some[i + 2, j + 2]):
+                continue
+            # The tile with two points more on every side; outside the grid there is nothing.
+            for a in range(8):
+                k = 4 * i - 2 + a
+                for b in range(8):
+                    m = 4 * j - 2 + b
+                    box[a, b] = v[n[k, m]] if 0 <= k < H and 0 <= m < W else 0
+                for b in range(4):
+                    rows[a, b] = box[a, b] + box[a, b + 1] + box[a, b + 2] + box[a, b + 3] + box[a, b + 4]
             x, y, z = -128, 127, -32768
-            for k in range(4 * i, 4 * i + 4):
-                for m in range(4 * j, 4 * j + 4):
-                    q, p = a[k, m], s[k, m]
-                    if q > x:
-                        x = q
-                    if q < y:
-                        y = q
-                    if p > z:
-                        z = p
+            for a in range(4):
+                for b in range(4):
+                    x, y = max(x, box[a + 2, b + 2]), min(y, box[a + 2, b + 2])
+                    z = max(z, rows[a, b] + rows[a + 1, b] + rows[a + 2, b] + rows[a + 3, b] + rows[a + 4, b])
             hi[i, j], lo[i, j], sm[i, j] = x, y, z
     return hi, lo, sm
 
 
-def smooth(a):
-    """Sum over 5 × 5 points (about 2.5 km): 25 times the mean."""
-    return cv2.boxFilter(a.astype(np.int16), -1, (5, 5), normalize=False, borderType=cv2.BORDER_CONSTANT)
+@nb.njit(cache=True)
+def pool2(n, words, bpp, table):
+    """0.01° → 0.02°, the highest of 4, through a table. words: two points at a time."""
+    h, w = words.shape[0] // 2, words.shape[1]
+    o = np.empty((h, w), np.uint8)
+    for i in range(h):
+        a, b = words[2 * i], words[2 * i + 1]
+        la, lb, last, first = a[0], b[0], np.uint8(0), True
+        for j in range(w):
+            if first or a[j] != la or b[j] != lb:
+                la, lb, first, t = a[j], b[j], False, 0
+                for y in (2 * i, 2 * i + 1):
+                    for x in (2 * j, 2 * j + 1):
+                        c = int(n[y, x]) if bpp == 1 else int(n[y, 2 * x]) * 256 + int(n[y, 2 * x + 1])
+                        t = max(t, int(table[c]))
+                last = np.uint8(t)
+            o[i, j] = last
+    return o
+
+
+SCALE = {"ref": 2, "mesh": 2, "vil": 2, "et18": 10}  # steps per dBZ, mm, kg/m², km
+
+
+def coarse(raw, f):
+    n, bpp, v = grid(raw)
+    if n.shape != (3500, 7000 * bpp):
+        raise ValueError(f"shape {n.shape}")
+    return pool2(n, n.view(np.uint32 if bpp == 2 else np.uint16), bpp, np.clip(np.rint(v * SCALE[f]), 0, 255).astype(np.uint8))
 
 
 def find(sm, ref):
@@ -157,7 +186,7 @@ def around(f, i, j, kx, radii):
 
 
 @nb.njit(cache=True)
-def tight(a, i, j, kx):
+def tight(a, table, i, j, kx):
     """Full-resolution shear within 6 km of a place: highest, mean of 2.5 km around it, size and shape of the core, the strongest opposite shear."""
     n = len(i)
     o = np.zeros((n, 8), np.float32)
@@ -172,7 +201,7 @@ def tight(a, i, j, kx):
                 X, Y = (x - cj) * k, (ci - y) * ky
                 if X * X + Y * Y > 36:
                     continue
-                v = a[y, x]
+                v = int(table[a[y, x]])
                 hi, lo = max(hi, v), min(lo, v)
                 if v >= 4:
                     n4 += 1
@@ -195,7 +224,8 @@ def tight(a, i, j, kx):
 def motion(now, before, seconds, i, j, kx):
     """How the rain around each place moved (km/s east and north), from the match of 90 km squares; one square per 0.6°, then the middle of the 9 around."""
     B, H, M = 30, 24, 20  # tiles of 30 points, half a square, farthest shift, in 0.02°
-    a, b = np.maximum(now, 50).astype(np.float32), np.maximum(before, 50).astype(np.float32)
+    a, b = now, before
+    f = lambda x: np.maximum(x, 50).astype(np.float32)  # below 25 dBZ all is one
     tiles = {}
     for q in range(len(i)):
         for y in (-1, 0, 1):
@@ -208,7 +238,7 @@ def motion(now, before, seconds, i, j, kx):
         s = a[y - H : y + H, x - H : x + H]
         if (s >= 70).sum() < 40:
             continue
-        c = cv2.matchTemplate(b[y - H - M : y + H + M, x - H - M : x + H + M], s, cv2.TM_CCOEFF_NORMED)
+        c = cv2.matchTemplate(f(b[y - H - M : y + H + M, x - H - M : x + H + M]), f(s), cv2.TM_CCOEFF_NORMED)
         _, v, _, p = cv2.minMaxLoc(c)
         if v > 0.5:
             tiles[(ti, tj)] = (M - p[0], p[1] - M)  # points east, north
@@ -231,7 +261,7 @@ NEAR, WIDE = np.array([3.0, 7.0, 15.0]), np.array([5.0, 12.0, 30.0])
 def names():
     o = ["ll_top", "ll_low", "ll_n4", "ll_n8", "ll_long", "ll_wide", "ll_sum", "ll_turn"]
     o += ["ml_top", "ml_low", "ml_n4", "ml_n8", "ml_long", "ml_wide", "ml_sum", "ml_turn"]
-    for f, r in (("lls", NEAR), ("mls", NEAR), ("ref", WIDE), ("low", WIDE), ("mesh", WIDE), ("vil", WIDE), ("et18", WIDE)):
+    for f, r in (("lls", NEAR), ("mls", NEAR), ("ref", WIDE), ("mesh", WIDE), ("vil", WIDE), ("et18", WIDE)):
         o += [f"{f}_{s}{int(k)}" for k in r for s in ("max", "min", "avg")] + [f"{f}_x", f"{f}_y"]
     return o
 
@@ -268,7 +298,7 @@ def prepare(t, files):
             continue
         try:
             raw = get(f"{BUCKET}/{x[2]}").content
-            got[f] = shear(raw) if f in ("ll", "ml") else coarse(raw, f)
+            got[f] = Shear(raw) if f in ("ll", "ml") else coarse(raw, f)
         except Exception:
             if f in ("ll", "ref"):
                 return t, None, None
@@ -279,23 +309,19 @@ def prepare(t, files):
 
 def step(t, up, g, past, valid):
     """Candidates of one time with everything about them; past: earlier steps' coarse fields."""
-    out = {}
-    s = smooth(g["ll"])
-    hi, lo, sm = pool4(g["ll"], s)
-    if "ml" in g:
-        mhi, _, msm = pool4(g["ml"], smooth(g["ml"]))
-    else:
-        mhi, msm = np.zeros_like(hi), np.zeros_like(sm)
+    ll, ml = g["ll"], g.get("ml")
+    sm = ll.sm
+    msm = ml.sm if ml else np.zeros_like(sm)
     small = np.zeros_like(g["ref"])
     ref = g["ref"]
     i, j = find(sm, ref)
-    keep = {"t": t, "sm": sm, "msm": msm, "hi": hi, "ref": ref, "vil": g.get("vil", small), "et18": g.get("et18", small), "mesh": g.get("mesh", small)}
+    keep = {"t": t, "sm": sm, "msm": msm, "ref": ref, "vil": g.get("vil", small), "et18": g.get("et18", small), "mesh": g.get("mesh", small)}
     if not len(i):
         return None, keep
     lat, lon = LAT0 - (i + 0.5) * 0.02, LON0 + (j + 0.5) * 0.02
     kx = 2.2239 * np.cos(np.radians(lat))
-    cols = [tight(g["ll"], i, j, kx), tight(g["ml"], i, j, kx) if "ml" in g else np.full((len(i), 8), np.nan, np.float32)]
-    for f, a, r, c in (("lls", sm, NEAR, 25), ("mls", msm, NEAR, 25), ("ref", ref, WIDE, 2), ("low", g.get("low", small), WIDE, 2), ("mesh", g.get("mesh", small), WIDE, 2), ("vil", g.get("vil", small), WIDE, 2), ("et18", g.get("et18", small), WIDE, 10)):
+    cols = [tight(ll.n, ll.table, i, j, kx), tight(ml.n, ml.table, i, j, kx) if ml else np.full((len(i), 8), np.nan, np.float32)]
+    for f, a, r, c in (("lls", sm, NEAR, 25), ("mls", msm, NEAR, 25), ("ref", ref, WIDE, 2), ("mesh", g.get("mesh", small), WIDE, 2), ("vil", g.get("vil", small), WIDE, 2), ("et18", g.get("et18", small), WIDE, 10)):
         x = around(a, i, j, kx, r)
         x[:, : 3 * len(r)] /= c
         cols.append(x)
@@ -323,8 +349,11 @@ def step(t, up, g, past, valid):
         out[f"others_{r}"] = (d < r).sum(1) - 1
     strong = np.where(d + 1e9 * np.eye(len(i)) < 40, out["ll_top"][None, :], 0)
     out["others_top"] = strong.max(1)
+    # Small pictures for later: both rotations (0.1 of 0.001/s), rain (half dBZ), VIL (half kg/m²).
+    sheets = [np.clip(np.rint(sm / 2.5) + 100, 0, 255).astype(np.uint8), np.clip(np.rint(msm / 2.5) + 100, 0, 255).astype(np.uint8), ref, keep["vil"]]
+    out["picture"] = [b"".join(p[a - PATCH : a + PATCH, b - PATCH : b + PATCH].tobytes() for p in sheets) if m >= PATCH_FLOOR * 25 else None for a, b, m in zip(i, j, sm[i, j])]
     q = pd.DataFrame(out)
-    return q.astype({c: np.float32 for c in q if c not in ("t", "ready", "valid", "lat", "lon", "all")}), keep
+    return q.astype({c: np.float32 for c in q if c not in ("t", "ready", "valid", "lat", "lon", "all", "picture")}), keep
 
 
 def run(day, begin=None, end=None, ahead=4):
@@ -363,6 +392,10 @@ def one(a):
         q, missing = run(day)
     except Exception as e:  # said aloud, and tried again next time
         return day, f"{type(e).__name__}: {e}"[:200], 0, 0
+    if len(q):
+        q = q.assign(row=np.arange(len(q)))
+        q[q.picture.notna()][["row", "t", "lat", "lon", "picture"]].to_parquet(f"{folder}/pictures-{day}.parquet", compression="zstd")
+        q = q.drop(columns="picture")
     q.attrs = {"missing": missing}
     q.to_parquet(o + ".part", compression="zstd")
     os.rename(o + ".part", o)
