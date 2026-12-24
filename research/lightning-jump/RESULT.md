@@ -67,6 +67,7 @@ On the open days alone A and D would have been a yes, and "it works in the East,
 
 | Of 100 | used | all others |
 |---|---|---|
+| tornadoes (see below) | 998 | 2,379 |
 | EF unknown | 14 | 11 |
 | EF0 | 30 | 32 |
 | EF1 | 40 | 44 |
@@ -76,6 +77,8 @@ On the open days alone A and D would have been a yes, and "it works in the East,
 | south of 35° N | 45 | 35 |
 | November to March | 31 | 35 |
 | 10 minutes or longer | 30 | 25 |
+
+The table has 998 instead of 993 because five times two tornadoes of one storm began in the same minute, and both are in it.
 
 ## Checks of A, never in place of the main number
 | | odds ratio |
@@ -112,7 +115,7 @@ Among storms that pass 10 flashes a minute within that half hour, the only ones 
 - Added after the result, as information only: the 200 deals, the day with the most usable tornadoes, the plain shares for B, the table of whole days (`table.py`).
 
 ## The fresh reading
-A fresh session read this text and the programs on December 24, 2026 (commit 5a073b5). It worked the verdict out again from the raw numbers with its own program and counted the tornadoes again from NOAA's files: the same. It couldn't work out an odds ratio again from single storms, because those aren't in the repository. The four answers stand. What it found, and what was changed in the text:
+A fresh session read this text and the programs on December 24, 2026 (commit 5a073b5). It worked the verdict out again from the raw numbers with its own program and counted the tornadoes again from NOAA's files: the same. It couldn't work out an odds ratio again from single storms, because those aren't in the repository. Reading the corrected text (commit dcdf0a0), it counted C again from `whole-days.csv` with its own program: the same. The four answers stand. What it found, and what was changed in the text:
 - The first sentence spoke of all tornadoes, but only 993 of 3,377 could be compared.
 - "Three of four tornadoes" not tested was the plan's guess. It is seven of ten.
 - B was called "growing lightning". What was accounted for is how much lightning there is, not that it grows. And a sentence about it stood there without a number.
