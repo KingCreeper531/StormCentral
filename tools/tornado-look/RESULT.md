@@ -80,7 +80,40 @@ A TVS mark is lowered (shown weaker or left out) when the network's score for th
 **No, and it ended on the choice days** (`RULES-TVS-PROBTOR-2.md`). With a storm needed within 10 km to weaken a mark, only 12 of 100 wrong marks could be weakened without losing right ones. The rule asked for at least a third, so nothing was frozen and the fresh days weren't opened.
 
 - **Where the gain went:** 556 of the 1,542 TVS marks of the choice days had a ProbSevere file, but no outlined storm within 10 km (warnings aside). Not one of the 556 was right. The rule kept them all strong.
-- **What that suggests:** a file that shows no storm near a TVS is a sign in itself, unlike a file that is late or missing. If it counted like 0%, 49 of 100 wrong marks would be weakened and none of the 32 right ones, on these same days. That is an idea from the choice days, not a result. The fresh days are drawn and still closed for it.
+- **What that suggests:** a file that shows no storm near a TVS is a sign in itself, unlike a file that is late or missing. If it counted like 0%, 49 of 100 wrong marks would be weakened and none of the 32 right ones, on these same days. That is an idea from the choice days, not a result. It was tested next, below.
+
+## The TVS rule with ProbSevere, tested on fresh days
+**It holds as written, but not yet for the ProbSevere of today.** The rule (`RULES-TVS-PROBTOR-3.md`, frozen 2026-12-24 at 02:07 UTC, before any fresh day was opened): a TVS mark is shown weaker when the newest ProbSevere file, at most 10 minutes old, shows no storm within 10 km of it, or ProbTor there is 0%. It stays strong without such a file and under a tornado warning.
+
+| 100 random days of 2021 and 2022 | before | after (strong marks) |
+|---|---|---|
+| Marks a day | 21.7 | 11.9 |
+| Right of 100 | 2.4 [1.6 to 3.3] | 4.3 [2.8 to 6.2] |
+| Right marks | 52 | 51 |
+
+| Limit | Result | Met |
+|---|---|---|
+| 1. At most 5 of 100 right marks weakened, random days | 1 of 52 (1.9) [0 to 6.2] | yes |
+| 2. The same at 800 tornadoes, upper end at most 7 | 5 of 193 (2.6) [1.0 to 4.5] | yes |
+| 3. At least a third of the wrong marks weakened, right of 100 rises | 46.5 of 100; rise 1.9 [1.2 to 3.0] | yes |
+
+Of the 986 weakened marks of the random days one was right.
+
+**What speaks against building it now**
+- **The new version of ProbSevere is hardly tested.** NOAA replaced it on 2025-08-05, and everything above comes from the old one. On the fresh days since then there were only 6 right marks, and none was weakened. On 32 days that version 1's proof had already opened it was 3 of 27 (11 of 100) [0 to 25], two of them in one night. Together that is 3 of 33 with the new version against 6 of 245 with the old one. It may be chance, but it can't be called safe.
+- **Where a TVS matters most, the rule is weaker.** Most right marks stay strong only because a warning is in effect. Of the right marks without a warning, it weakened 1 of 15 on the random days and 5 of 66 at the 800 tornadoes (7.6 of 100) [2.9 to 12.7].
+- **The gain is limited.** Half of the triangles go, but 96 of 100 strong ones would still be wrong.
+
+**Which tornadoes:** on the random days one EF1 (Coconino County, Arizona, ProbTor 0%). At the 800 tornadoes one EF0, two EF1 and two of unknown strength, all with no storm outlined near; no EF2 or stronger.
+
+**Robust to details:** without moving the TVS to the file's time the counts are almost the same (4 instead of 5 lost at the 800 tornadoes). With files read 2 minutes later, as by a server that looks every 2 minutes, the same marks are lost.
+
+**Not tested:** ETVS, TVS from a radar that isn't the nearest or is more than 150 km away, and places outside the 48 states.
+
+### What the files are like
+- **Size:** 181 kB in the middle and 488 kB at the 90% mark from September to December 2026; 358 and 770 kB from April to August, at most 1.6 MB. About 0.3 GB a day in the storm season.
+- **Reading:** 1 to 3 ms on one core in Node, and 6 to 16 ms to compare 60 triangles. Only outlines and ProbTor are 8 to 21 kB compressed.
+- **There and on time (September 1 to December 22, 2026):** 99.8% of the files. They come 110 seconds after their time in the middle, 147 at the 90% mark. The newest one was older than 10 minutes 0.5% of the time, in 92 gaps on 45 days; the longest lasted 86 minutes.
 
 ## How it was done
 - **Choice days:** 72 of the official test days of 2021 and 2022. Everything was chosen there and frozen (`frozen.json`, `frozen-tvs.json`, each with its hash) before any proof score was read.

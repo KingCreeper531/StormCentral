@@ -1,0 +1,259 @@
+{
+ "threshold_percent": 1,
+ "random_days": {
+  "days": 100,
+  "marks_a_day": [
+   21.72,
+   11.86
+  ],
+  "marks": [
+   2172,
+   1186
+  ],
+  "right_marks": [
+   52,
+   51
+  ],
+  "right": [
+   2.4,
+   4.3
+  ],
+  "right_range": [
+   [
+    1.6,
+    3.3
+   ],
+   [
+    2.8,
+    6.2
+   ]
+  ],
+  "rise_range": [
+   1.2,
+   3.0
+  ],
+  "right_of_the_weaker_ones": 0.1,
+  "wrong_marks_weakened": 46.5,
+  "right_marks_weakened": [
+   1,
+   52
+  ],
+  "right_marks_weakened_of_100": 1.9,
+  "range": [
+   0.0,
+   6.2
+  ],
+  "tornadoes_before": {
+   "EF0": 20,
+   "EF1": 26,
+   "EF2": 8,
+   "strength unknown": 3
+  },
+  "tornadoes_with_only_weaker_marks": {
+   "EF1": 1
+  },
+  "stayed_strong": {
+   "under a warning": 116,
+   "no file": 58
+  },
+  "weaker_for": {
+   "no storm near (marks, right ones)": [
+    591,
+    0
+   ],
+   "0% (marks, right ones)": [
+    395,
+    1
+   ]
+  },
+  "without_moving_the_tvs": {
+   "right": [
+    2.4,
+    4.3
+   ],
+   "wrong_marks_weakened": 46.4,
+   "right_marks_weakened": [
+    1,
+    52
+   ]
+  }
+ },
+ "drawn_tornadoes": {
+  "days": 221,
+  "marks_a_day": [
+   0.87,
+   0.85
+  ],
+  "marks": [
+   193,
+   188
+  ],
+  "right_marks": [
+   193,
+   188
+  ],
+  "right": [
+   100.0,
+   100.0
+  ],
+  "right_range": [
+   [
+    100.0,
+    100.0
+   ],
+   [
+    100.0,
+    100.0
+   ]
+  ],
+  "rise_range": [
+   0.0,
+   0.0
+  ],
+  "right_of_the_weaker_ones": 100.0,
+  "wrong_marks_weakened": null,
+  "right_marks_weakened": [
+   5,
+   193
+  ],
+  "right_marks_weakened_of_100": 2.6,
+  "range": [
+   1.0,
+   4.5
+  ],
+  "tornadoes_before": {
+   "EF0": 55,
+   "EF1": 73,
+   "EF2": 31,
+   "EF3": 4,
+   "EF4": 2,
+   "strength unknown": 20
+  },
+  "tornadoes_with_only_weaker_marks": {
+   "EF1": 1,
+   "strength unknown": 2
+  },
+  "stayed_strong": {
+   "under a warning": 127,
+   "no file": 0
+  },
+  "weaker_for": {
+   "no storm near (marks, right ones)": [
+    5,
+    5
+   ],
+   "0% (marks, right ones)": [
+    0,
+    0
+   ]
+  },
+  "without_moving_the_tvs": {
+   "right": [
+    100.0,
+    100.0
+   ],
+   "wrong_marks_weakened": null,
+   "right_marks_weakened": [
+    4,
+    193
+   ]
+  }
+ },
+ "probsevere_3": {
+  "days": 96,
+  "marks_a_day": [
+   11.08,
+   4.54
+  ],
+  "marks": [
+   1064,
+   436
+  ],
+  "right_marks": [
+   6,
+   6
+  ],
+  "right": [
+   0.6,
+   1.4
+  ],
+  "right_range": [
+   [
+    0.1,
+    1.1
+   ],
+   [
+    0.2,
+    2.5
+   ]
+  ],
+  "rise_range": [
+   0.1,
+   1.5
+  ],
+  "right_of_the_weaker_ones": 0.0,
+  "wrong_marks_weakened": 59.4,
+  "right_marks_weakened": [
+   0,
+   6
+  ],
+  "right_marks_weakened_of_100": 0.0,
+  "range": [
+   0.0,
+   0.0
+  ],
+  "tornadoes_before": {
+   "EF0": 3,
+   "EF1": 2
+  },
+  "tornadoes_with_only_weaker_marks": {},
+  "stayed_strong": {
+   "under a warning": 17,
+   "no file": 6
+  },
+  "weaker_for": {
+   "no storm near (marks, right ones)": [
+    491,
+    0
+   ],
+   "0% (marks, right ones)": [
+    137,
+    0
+   ]
+  },
+  "without_moving_the_tvs": {
+   "right": [
+    0.6,
+    1.4
+   ],
+   "wrong_marks_weakened": 59.1,
+   "right_marks_weakened": [
+    0,
+    6
+   ]
+  }
+ },
+ "limits": {
+  "1 right marks weakened, random days": {
+   "value": 1.9,
+   "met": true
+  },
+  "2 right marks weakened, 800 tornadoes": {
+   "value": 2.6,
+   "range": [
+    1.0,
+    4.5
+   ],
+   "met": true
+  },
+  "3 wrong marks weakened": {
+   "value": 46.5,
+   "rise_range": [
+    1.2,
+    3.0
+   ],
+   "met": true
+  }
+ },
+ "holds": true
+}
