@@ -55,7 +55,7 @@ def peaks(p):
 
 def one(d, r, deb):
     """d: a day's rows in order of time."""
-    t, la, lo, u, v, p, s = (d[c].to_numpy(float) for c in ("t", "lat", "lon", "east", "north", "second", "storm"))
+    t, la, lo, u, v, p, s = (d[c].to_numpy(float) for c in ("t", "lat", "lon", "east", "north", "first", "storm"))  # `second` knows the judged days, `first` none after 2022
     out = {k: np.zeros(len(d)) for k in A + B + C}
     own = {k: np.flatnonzero(s == k) for k in np.unique(s)}
     ev, ready, rla, rlo = r.event.to_numpy(float), r.sent.to_numpy(float) + SENT_S, r.lat.to_numpy(float), r.lon.to_numpy(float)

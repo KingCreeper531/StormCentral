@@ -39,3 +39,11 @@ The numbers that pass go into one regression with the log odds of "net-line", le
 **The one number for the count:** right marks at 2.7 a day, the version minus "net-line", both moved by `at_tornado`, on days that chose nothing (the keeper says which). A gain: 99% range above zero, and above zero without the three biggest days. Beside it: early right marks, found, other numbers of marks, the version without A.
 
 **Tries so far: 0 of 10.** The gate's 11 numbers are listed above; they aren't marks and are counted as looks.
+
+## Changed after the keeper's answer (2026-12-24 22:19 UTC, before the gate has run)
+- **Days to count on:** the 280 days of `newer-days.parquet` that aren't among the 140. One version, once. The bar is now the **99.5%** range (GAIN.md, "With more than ten sessions"); still above zero without the three biggest days. Above zero at 90% only: a lead, for the joining session.
+- **Reports are out of every candidate.** The one version that is counted has no A. A is measured and shown apart, as research: a report says a tornado was seen, and the truth is made from the same reports.
+- **C2 to C5 are taken from the first step's chance (`first`),** which knows no day after 2022, instead of from "net-line", in the gate as well. All else about them stays (the peak bound of 0.10 too).
+- **The regression is learned anew** in the folds from path 1's own inputs (`first`, ProbTor, the network's values) and the new numbers, not on top of `second`. The old side is the same regression without the new numbers if its inputs are complete, and `second` as it is beside it.
+- **Every result is told apart** by `gain.py`: tornado to come, on the ground, just over.
+- **Before debris meets a tornado,** B1 is looked at on the choosing days without any tornado, by distance from the radar.
