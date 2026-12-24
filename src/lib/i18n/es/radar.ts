@@ -504,6 +504,8 @@ export const RADAR: Record<string, string> = {
   "pale blue": "azul pálido",
   "very dark gray": "gris muy oscuro",
   cream: "crema",
+  "The line is finished": "La línea está terminada",
+  "“{text}” is on the map": "“{text}” está en el mapa",
   "Thick lines": "Líneas gruesas",
   "Thin lines": "Líneas finas",
   "Line width": "Grosor de línea",

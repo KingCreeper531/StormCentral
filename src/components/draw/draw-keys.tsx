@@ -1,0 +1,125 @@
+"use client";
+
+import type { Map as MlMap } from "maplibre-gl";
+import { useRef, useState, type RefObject } from "react";
+import type { LatLon } from "@/lib/geo";
+import { LIMITS, type DrawKind, type LonLat } from "@/lib/draw/shapes";
+import { useT } from "@/lib/i18n/use-t";
+import { useDrawStore } from "@/store/draw-store";
+import { MapCross, useMapKeys, usePointWords } from "../map/map-keys";
+import { Told } from "../ui/told";
+
+const same = (p: LatLon, q: LatLon) => Math.abs(p.lat - q.lat) < 1e-6 && Math.abs(p.lon - q.lon) < 1e-6;
+const newId = () => Math.random().toString(36).slice(2, 10);
+const lonLat = (p: LatLon): LonLat => [p.lon, p.lat];
+
+/**
+ * Drawing with the keyboard (map-keys): two points make a line, an arrow or a circle, the pen goes on from its last one
+ * until Enter is pressed twice in a place, and text is typed at the cross. Its code comes with the toolbar.
+ */
+export function DrawKeys({ map, box }: { map: MlMap; box: RefObject<HTMLElement | null> }) {
+  const t = useT();
+  const say = usePointWords();
+  const { tool, color, width, shapes, add, undo, setOpen } = useDrawStore();
+  /** The points of what's being drawn, each with the shape that ended there (the first has none). */
+  const [begun, setBegun] = useState<{ tool: DrawKind | null; points: { at: LatLon; id?: string }[] }>({ tool, points: [] });
+  const [typing, setTyping] = useState<LatLon | null>(null);
+  /** What was just done, until the map moves on. */
+  const [done, setDone] = useState<{ text: string; at: LatLon } | null>(null);
+  // Another tool starts anew; and what Undo took away isn't there to go on from.
+  const points = begun.tool === tool ? begun.points.filter((p) => !p.id || shapes.some((s) => s.id === p.id)) : [];
+  const keep = (next: typeof points) => setBegun({ tool, points: next });
+  /** A line, arrow or circle is done with its second point. */
+  const open = tool === "pen" ? points.at(-1) : points.length === 1 ? points[0] : undefined;
+
+  const middle = useMapKeys({
+    map,
+    box,
+    onPoint: (at) => {
+      if (!tool || shapes.length >= LIMITS.shapes) return;
+      if (tool === "text") return setTyping(at);
+      if (!open) {
+        keep([{ at }]);
+        return setDone({ text: `${say.set(1)}, ${say.where(at)}`, at });
+      }
+      if (same(open.at, at)) {
+        // Twice in one place ends the pen's line.
+        if (tool !== "pen" || points.length < 2) return;
+        keep([]);
+        return setDone({ text: t("The line is finished"), at });
+      }
+      const id = newId();
+      add({ id, kind: tool, color, width, points: [lonLat(open.at), lonLat(at)] });
+      keep([...points, { at, id }]);
+      setDone({ text: say.set(points.length + 1, open.at, at), at });
+    },
+    onBack: (at) => {
+      const last = points.at(-1);
+      if (!last) return;
+      // Only what's on top: something drawn since isn't taken away with it.
+      if (last.id) {
+        if (shapes.at(-1)?.id !== last.id) return;
+        undo();
+      }
+      keep(points.slice(0, -1));
+      setDone({ text: say.back(points.length), at });
+    },
+    onEnd: () => setOpen(false),
+  });
+
+  const label = (text: string, key: boolean) => {
+    if (typing && text) {
+      add({ id: newId(), kind: "text", color, width, points: [lonLat(typing)], text });
+      setDone({ text: t("“{text}” is on the map", { text }), at: typing });
+    }
+    setTyping(null);
+    // The field had the keyboard: back to the tools, unless a click took it elsewhere.
+    if (key) box.current?.focus({ preventScroll: true });
+  };
+  if (typing) return <LabelField at={map.project([typing.lon, typing.lat])} color={color} onDone={label} />;
+  if (!middle) return null;
+  const from = open && map.project([open.at.lon, open.at.lat]);
+  const far = from && Math.hypot(middle.x - from.x, middle.y - from.y);
+  const now = done && same(done.at, middle.at) ? done.text : open ? say.between(open.at, middle.at) : `${tool ? `${say.hint}. ` : ""}${say.where(middle.at)}`;
+  return (
+    <>
+      {from && (
+        <svg aria-hidden className="pointer-events-none absolute inset-0 z-30 size-full" fill="none" stroke={color} strokeWidth={width} strokeDasharray="6 6" strokeLinecap="round">
+          {tool === "circle" ? <circle cx={from.x} cy={from.y} r={far} /> : <line x1={from.x} y1={from.y} x2={middle.x} y2={middle.y} />}
+          <circle cx={from.x} cy={from.y} r={5} fill="#fff" stroke="#000" strokeWidth={1.5} strokeDasharray="none" />
+        </svg>
+      )}
+      <MapCross x={middle.x} y={middle.y} />
+      <Told>{now}</Told>
+    </>
+  );
+}
+
+/** The text for a label, where it goes: like the one a click opens (draw-tools). */
+function LabelField({ at, color, onDone }: { at: { x: number; y: number }; color: string; /** `key`: Enter or Escape, not a click elsewhere. */ onDone: (text: string, key: boolean) => void }) {
+  const t = useT();
+  // Enter closes the field, which then loses the focus: once is enough.
+  const closed = useRef(false);
+  const close = (text: string, key: boolean) => {
+    if (closed.current) return;
+    closed.current = true;
+    onDone(text.trim().slice(0, 60), key);
+  };
+  return (
+    <input
+      autoFocus
+      aria-label={t("Label text")}
+      maxLength={60}
+      placeholder={t("Type, then Enter")}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") close(e.currentTarget.value, true);
+        if (e.key === "Escape") close("", true);
+        if (e.key === "Enter" || e.key === "Escape") e.preventDefault();
+        e.stopPropagation();
+      }}
+      onBlur={(e) => close(e.currentTarget.value, false)}
+      className="absolute z-[34] h-8 w-56 -translate-y-1/2 rounded-[var(--radius-control)] border border-line-strong bg-surface-1/95 px-2 text-[0.875rem] font-semibold outline-none"
+      style={{ left: at.x, top: at.y, color }}
+    />
+  );
+}
