@@ -23,8 +23,10 @@ export const WarningsTab = memo(function WarningsTab({ data: d, selectedId, onFo
   // Nothing to list yet, or nothing known. Every US warning needs only the national list; the nearby ones also this place's own.
   const pending = squares && all ? !items.length && (nationalFailed || !national.data) : !ranked.length && (warningsFailed || warningsLoading);
   const within = { distance: fmt.distanceKm(d.radiusKm), place: d.placeName, n: LSR_HOURS };
+  // An archive stands in for the NWS's list (AlertsResponse.from): it can't say that there are none.
+  const archive = !archived && national.data?.from ? t("From the Iowa State University archive, the weather service isn't answering") : null;
   // Not "none": a watch or a county-wide alert may be missing.
-  const noneNearby = partial ? t("Watches and county-wide alerts couldn't be loaded.") : allAsked ? t("No storm warnings within {distance}", within) : t("No US storm warnings within {distance}", within);
+  const noneNearby = archive ?? (partial ? t("Watches and county-wide alerts couldn't be loaded.") : allAsked ? t("No storm warnings within {distance}", within) : t("No US storm warnings within {distance}", within));
   return (
     <>
       <div className="flex flex-wrap items-center gap-2 px-3 pt-3 md:px-5">
@@ -66,6 +68,11 @@ export const WarningsTab = memo(function WarningsTab({ data: d, selectedId, onFo
           {t("Some watches, advisories or other countries' warnings couldn't be loaded, so the map may be missing them. Trying again automatically.")}
         </p>
       )}
+      {archive && (squares ? items.length : ranked.length) > 0 && (
+        <p role="status" className="px-4 pt-3 text-xs text-ink-3 md:px-6">
+          {archive}
+        </p>
+      )}
       <div className="md:px-2">
         {!pending &&
           (squares ? (
@@ -76,7 +83,7 @@ export const WarningsTab = memo(function WarningsTab({ data: d, selectedId, onFo
               onSelect={onFocus}
               now={now}
               timeZone={warningZone}
-              emptyTitle={archived ? t("No warnings in effect then") : all ? t("No storm warnings in the US") : noneNearby}
+              emptyTitle={archived ? t("No warnings in effect then") : all ? (archive ?? t("No storm warnings in the US")) : noneNearby}
             />
           ) : (
             <AlertList items={ranked} selectedId={selectedId} onSelect={onFocus} now={now} timeZone={warningZone} emptyTitle={archived ? t("No warnings in effect then") : noneNearby} />

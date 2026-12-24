@@ -195,6 +195,8 @@ function Peek({ data: d, opening, mapped, detail, actions, onOpen }: Pick<PhoneS
   else if ((notice?.about === "uncovered" || notice?.about === "partial") && !(warningsFailed && notice.about === "partial")) line = { title: notice.title, sub: notice.detail, press: () => onOpen("alerts") };
   else if (warningsFailed || notice?.about === "unknown") line = { title: t("Warnings unavailable"), sub: t("NWS alerts could not be loaded"), press: () => onOpen("alerts") };
   else if (!national.data || notice) line = { title: t("Loading warnings"), sub: t("NWS active alerts"), press: () => onOpen("alerts") };
+  // Nor from an archive that stands in for the NWS's list.
+  else if (!d.archived && national.data?.from) line = { title: t("Warnings unavailable"), sub: t("NWS alerts could not be loaded"), press: () => onOpen("alerts") };
   else line = { title: d.alerts.allAsked ? t("No storm warnings nearby") : t("No US storm warnings nearby"), sub: reading ?? t("Within {distance} of {place}", { distance: fmt.distanceKm(d.radiusKm), place: d.placeName }), press: () => onOpen() };
   return (
     <>

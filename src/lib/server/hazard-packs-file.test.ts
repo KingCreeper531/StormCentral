@@ -147,17 +147,18 @@ describe("a server started anew with its packs", () => {
 });
 
 describe("shapes from before a restart", () => {
-  const row = (id: string): ListedAlert => ({ id, zones: 1, rank: 1, end: Date.now() + HOUR });
+  const END = Date.now() + HOUR;
+  const row = (id: string): ListedAlert => ({ id, zones: 1, rank: 1, end: END });
   const source = (ids: string[]) => ({
     list: vi.fn(async () => ids.map(row)),
     storms: vi.fn(async () => ({ alerts: [], out: new Set<string>() })),
-    shapes: vi.fn(async (which: string[] | "all") => (which === "all" ? ids : which).map((id) => ({ alert: { ...wwa(id, -90), ends: new Date(Date.now() + HOUR).toISOString() }, zones: 1 }))),
+    shapes: vi.fn(async (which: string[] | "all") => (which === "all" ? ids : which).map((id) => ({ alert: { ...wwa(id, -90), ends: new Date(END).toISOString() }, zones: 1 }))),
   });
 
   it("aren't loaded again, and an alert the list doesn't name isn't shown", async () => {
     const s = source(["kept", "new"]);
     const load = heldShapes(s, { ahead: true });
-    load.restore([{ ...wwa("kept", -100), ends: new Date(Date.now() + HOUR).toISOString() }, { ...wwa("cancelled", -100), ends: new Date(Date.now() + HOUR).toISOString() }]);
+    load.restore([{ ...wwa("kept", -100), ends: new Date(END).toISOString() }, { ...wwa("cancelled", -100), ends: new Date(END).toISOString() }]);
     const { alerts, missing } = await load();
     expect(alerts.map((a) => a.id).sort()).toEqual(["kept", "new"]);
     expect(missing).toEqual([]);

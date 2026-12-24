@@ -145,6 +145,7 @@ describe("what the picture says", () => {
     expect(status({ nearby: { warnings: 0, other: "Winter Storm Warning", all: true, covered: true } })).toBe("Winter Storm Warning");
     // Only the storm warnings were looked at: it doesn't claim more.
     expect(status({ nearby: { warnings: 0, other: null, all: false, covered: true } })).toBe("No storm warnings for Culbertson");
+    expect(status({ nearby: { standsIn: true, warnings: 0, other: null, all: false, covered: true } })).toBe("Warnings unavailable, check weather.gov");
     expect(status({ nearby: { warnings: 2, other: null, all: true, covered: true } })).toBe("2 storm warnings nearby");
     expect(status({ nearby: { warnings: 0, other: null, all: true, covered: false } })).toBe("Warnings are for the U.S. only");
   });
@@ -182,6 +183,8 @@ describe("what the picture says", () => {
   it("credits the map, the radar and every layer on it, each once", () => {
     const credit = (credits: string[]) => airModel(input({ credits })).credit;
     expect(airModel(input()).credit).toBe("Map © OpenStreetMap, CARTO, radar NOAA");
+    // Only while it stands in for the weather service's list.
+    expect(airModel(input({ nearby: { ...input().nearby, standsIn: true } })).credit).toBe("Map © OpenStreetMap, CARTO, radar NOAA, warnings from the Iowa State University archive");
     expect(credit(["© CARTO, © OpenStreetMap contributors", "NEXRAD via Iowa Environmental Mesonet", "Radar: NOAA/NWS (MRMS, NEXRAD)"])).toBe("Map © OpenStreetMap, CARTO, radar NOAA");
     expect(credit(["© OpenStreetMap contributors", "Radar: NOAA/NWS (MRMS, NEXRAD)"])).toBe("Map © OpenStreetMap, radar NOAA");
     expect(credit(["© OpenStreetMap contributors © CARTO", "© Overture Maps Foundation"])).toBe("Map © OpenStreetMap, Overture, CARTO, radar NOAA");

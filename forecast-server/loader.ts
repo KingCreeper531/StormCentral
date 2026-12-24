@@ -45,7 +45,7 @@ const PAST = 54 * HOUR;
 /** How the files are laid out. Others are thrown away and loaded again. */
 const FORMAT = "2";
 const CHECK_EVERY = 5 * 60_000;
-/** After so many failed loads in a row, how long until the next try: what fails again and again shouldn't download gigabytes each time. */
+/** After so many failed tries of the same load, how long until the next: what fails again and again shouldn't download gigabytes each time. Any other waits an hour at most, so a trouble that's over is noticed soon. */
 export const againAfter = (failed: number) => [15, 30, 60, 180][Math.min(failed, 4) - 1]! * 60_000;
 /** The app's update script runs for a second every five minutes to look for a new version; longer is a build. */
 const BUILD_FROM = 10_000;
@@ -201,6 +201,34 @@ export async function keepLoaded(dir: string, script: string, yieldTo: string | 
     for (const [k, name] of (await runsIn(dir, "update")).entries()) if (k > 0 || beganOf(name) <= beganOf(runs[0] ?? "0")) await rm(path.join(dir, name), { recursive: true, force: true });
   };
 
+  /** The loads that failed: how often, and when they may be tried again. */
+  const failures = new Map<string, { failed: number; until: number }>();
+  /** Failed loads of any kind since the last one that went through. */
+  let inARow = 0;
+  const waits = (what: Job, began: number) => (failures.get(`${what} ${began}`)?.until ?? 0) > Date.now();
+  /** Whether it went through; what went wrong is remembered, and the next one that's due goes on. */
+  const attempt = async (what: Job, began: number): Promise<boolean> => {
+    const name = `${what} ${began}`;
+    try {
+      if (!(await job(what, began))) return false;
+      failures.delete(name);
+      // Yesterday's hours say nothing about whether new ones come through.
+      if (what !== "past") {
+        inARow = 0;
+        await tell({ trouble: null });
+      }
+      return true;
+    } catch (err) {
+      inARow++;
+      const failed = (failures.get(name)?.failed ?? 0) + 1;
+      failures.set(name, { failed, until: Date.now() + againAfter(failed) });
+      for (const [old, { until }] of failures) if (Date.now() - until > PAST) failures.delete(old);
+      say(String(err));
+      await tell({ trouble: String(err) });
+      return false;
+    }
+  };
+
   /** What is due, if anything. */
   const check = async () => {
     const have = await newest("run");
@@ -208,21 +236,19 @@ export async function keepLoaded(dir: string, script: string, yieldTo: string | 
     // The one before it, where that's missing too: on a new server, or when NOAA is late.
     let due = 0;
     for (const began of [last, last - EVERY_H * HOUR]) {
-      if (due || have >= began || !(await isOut(began))) continue;
+      if (due || have >= began || waits("load", began) || !(await isOut(began))) continue;
       if (Date.now() - began >= NOT_LATER || (await hrrrIsOut(began, hrrrReach(began)))) due = began;
     }
     if (due) {
-      if (!(await job("load", due))) return;
-      await tell({ trouble: null });
+      if (!(await attempt("load", due))) return;
     } else {
       const hour = updateHour(Date.now());
-      if (have && hour > Math.max(have, await newest("update")) && (await updateIsOut(hour)) && (Date.now() - hour >= UPDATE_NOT_LATER || (await hrrrIsOut(hour, HRRR_SHORT)))) {
-        if (!(await job("update", hour))) return;
-        await tell({ trouble: null });
+      if (have && hour > Math.max(have, await newest("update")) && !waits("update", hour) && (await updateIsOut(hour)) && (Date.now() - hour >= UPDATE_NOT_LATER || (await hrrrIsOut(hour, HRRR_SHORT)))) {
+        if (!(await attempt("update", hour))) return;
       } else if (have) {
         // Nothing newer: time for yesterday, where it's missing.
         const oldest = (await runsIn(dir)).at(-1);
-        if (oldest && beganOf(oldest) > have - PAST + 2 * LONG_H * HOUR) await job("past", have);
+        if (oldest && beganOf(oldest) > have - PAST + 2 * LONG_H * HOUR && !waits("past", have)) await attempt("past", have);
       }
     }
     await tidy();
@@ -230,17 +256,15 @@ export async function keepLoaded(dir: string, script: string, yieldTo: string | 
 
   await tell({});
   await clear();
-  let failed = 0;
   for (;;) {
-    let wait = CHECK_EVERY;
+    const before = inARow;
     try {
       await check();
-      failed = 0;
     } catch (err) {
+      inARow++;
       say(String(err));
       await tell({ trouble: String(err) });
-      wait = againAfter(++failed);
     }
-    await pause(wait);
+    await pause(inARow > before ? Math.min(againAfter(inARow), HOUR) : CHECK_EVERY);
   }
 }

@@ -52,6 +52,7 @@ function fakeMap(o: { pitch?: number } = {}) {
     rendered,
     repaints: 0,
     style: {} as object | undefined,
+    fires: (t: string) => listeners.get(t)?.forEach((f) => f()),
     paints: () => listeners.get("render")?.forEach((f) => f()),
     getCanvas: () => ({ before: () => {}, after: () => {}, clientWidth: 390, clientHeight: 470 }),
     getContainer: () => ({ querySelectorAll: () => [], getBoundingClientRect: () => ({ left: 0, top: 0 }), clientWidth: 390 }),
@@ -63,7 +64,7 @@ function fakeMap(o: { pitch?: number } = {}) {
     getPitch: () => o.pitch ?? 0,
     getBearing: () => 0,
     isMoving: () => false,
-    project: (p: number[] | { lng: number; lat: number }) => ({ x: 195 + x(at(p)) - x([center.lng, center.lat]), y: 235 + y(at(p)) - y([center.lng, center.lat]) }),
+    project: (p: number[] | { lng: number; lat: number }): { x: number; y: number } => ({ x: 195 + x(at(p)) - x([center.lng, center.lat]), y: 235 + y(at(p)) - y([center.lng, center.lat]) }),
     getSource: (id: string) => has.has(id) || undefined,
     isSourceLoaded: () => true,
     getLayer: (id: string) => rendered[id] != null || undefined,
@@ -284,4 +285,54 @@ it("has the storms' rotations over its scan, until the map shows them", async ()
   map.rendered["tvs-mark"] = 1;
   await pass(FRAME, map);
   expect(canvases.warnings!.style.opacity).toBe("0");
+});
+
+/** The map goes to another place and comes to rest there (`zoom` closer), as it does for a warning that's known a moment later. */
+function goes(map: ReturnType<typeof fakeMap>, zoom: number) {
+  map.getZoom = () => zoom;
+  const scale = 512 * 2 ** zoom;
+  const x = (lon: number) => ((lon + 180) / 360) * scale;
+  const y = (lat: number) => ((1 - Math.asinh(Math.tan((lat * Math.PI) / 180)) / Math.PI) / 2) * scale;
+  const at = (p: number[] | { lng: number; lat: number }) => (Array.isArray(p) ? { lng: p[0]!, lat: p[1]! } : p);
+  map.project = (p) => ({ x: 195 + x(at(p).lng) - x(-84.3), y: 235 + y(at(p).lat) - y(30.4) });
+}
+
+it("keeps the rain while the tiles of a closer view are on their way", async () => {
+  const { map } = await whole();
+  const before = [...canvases.scan!.on];
+  goes(map, 8);
+  map.fires("moveend");
+  await pass(300);
+  expect(asked.some((a) => /noaa\.test\/8/.test(a.url))).toBe(true);
+  expect(canvases.scan!.on).toEqual(before);
+  await tiles(/noaa\.test\/8/);
+  // At once and at full strength: it was never gone.
+  expect(canvases.scan!.on.length).toBeGreaterThan(0);
+  expect(canvases.scan!.on.every((t) => /^8\/.* 1$/.test(t))).toBe(true);
+});
+
+it("isn't squeezed when the map gets lower on its way to the warning", async () => {
+  const { map } = await whole();
+  map.isMoving = () => true;
+  map.getCanvas = () => ({ before: () => {}, after: () => {}, clientWidth: 390, clientHeight: 300 });
+  const project = map.project;
+  map.project = (p) => ({ x: project(p).x, y: project(p).y - 85 });
+  map.fires("resize");
+  for (const part of ["land", "scan", "warnings"]) {
+    expect(canvases[part]!.style).toMatchObject({ width: "390px", height: "470px" });
+    expect(canvases[part]!.style.transform, part).toMatch(/translate\(0px,\s?-85px\) scale\(1\)/);
+  }
+});
+
+it("lets go of what was asked for a view the map has left", async () => {
+  const stopped: string[] = [];
+  vi.stubGlobal("fetch", (url: string, { signal }: { signal: AbortSignal }) => new Promise(() => signal.addEventListener("abort", () => stopped.push(url))));
+  const { p, map } = open();
+  p.setStyle(DRESSED);
+  await settle();
+  goes(map, 8);
+  map.fires("moveend");
+  await settle();
+  expect(stopped.length).toBeGreaterThan(0);
+  expect(stopped.every((u) => /land\.test\/[56]\//.test(u))).toBe(true);
 });

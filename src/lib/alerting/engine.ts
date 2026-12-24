@@ -30,6 +30,8 @@ export interface EngineIO {
   fetchAlerts(lat: number, lon: number): Promise<WeatherAlert[]>;
   fetchForecast(lat: number, lon: number): Promise<Forecast>;
   fetchAir(lat: number, lon: number): Promise<AirQuality>;
+  /** The water's temperature (°C) at a gauge near the place, for the bite index; null when there is none. */
+  fetchWater?(place: SavedPlace): Promise<number | null>;
   /** Small persistent key-value store (localStorage, or the runner's KV). */
   kvGet(key: string): string | null;
   kvSet(key: string, value: string): void;
@@ -313,7 +315,8 @@ export async function checkRules(cfg: WatchConfig, io: EngineIO, cache: Forecast
         air = cache.air.get(place.id) ?? (await io.fetchAir(place.lat, place.lon));
         cache.air.set(place.id, air);
       }
-      const series = metricSeries(rule.metric, { forecast: f, air, now, lat: place.lat, lon: place.lon, drone: cfg.drone }, rule.hours, rule.op === "above");
+      const waterTempC = rule.metric === "bite" ? await io.fetchWater?.(place).catch(() => null) : null;
+      const series = metricSeries(rule.metric, { forecast: f, air, waterTempC, now, lat: place.lat, lon: place.lon, drone: cfg.drone }, rule.hours, rule.op === "above");
       const hit = firstHit(series, rule.op, rule.value);
       if (!hit) continue;
       const day = dayKeyAt(hit.t, f.utcOffsetSeconds);
