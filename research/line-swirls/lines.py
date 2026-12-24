@@ -139,7 +139,9 @@ def one(a):
 def tropical(folder):
     """Tornado reports whose text names a tropical system."""
     out = set()
-    for y in range(2016, 2026):
+    for y in range(2013, 2026):
+        if not os.path.exists(f"{folder}/{y}.csv.gz"):
+            continue
         d = pd.read_csv(f"{folder}/{y}.csv.gz", dtype=str, usecols=["EVENT_ID", "EVENT_TYPE", "EPISODE_NARRATIVE", "EVENT_NARRATIVE"])
         d = d[d.EVENT_TYPE == "Tornado"]
         w = (d.EPISODE_NARRATIVE.fillna("") + " " + d.EVENT_NARRATIVE.fillna("")).str.contains(r"tropical storm|tropical depression|tropical cyclone|hurricane [A-Z]", case=False, regex=True)
@@ -149,6 +151,8 @@ def tropical(folder):
 
 def drawn(pkl, folder, half="open"):
     days = set(open(f"{HERE}/{half}-spells.txt").read().split())
+    if half == "closed":
+        days |= set(open(f"{HERE}/closed-early-spells.txt").read().split())
     trop = tropical(folder)
     tor = [q | {"day": day_of(q["t0"])} for q in pickle.load(open(pkl, "rb")) if day_of(q["t0"]) in days and q["id"] not in trop]
     tor.sort(key=lambda q: (q["t0"], q["id"]))

@@ -1,6 +1,7 @@
 #!/bin/bash
 # The closed days, once, after the reader of FINAL-RULES.md has said OPEN.
 #   bash closed.sh <tornadoes.pkl> <storm events folder> <work folder> <tracts.txt> lines|signs|verdict
+# tornadoes.pkl: truth.tornadoes() of 2013 to 2025.
 # lines: finds the lines and swirls and draws the blind pictures. Then two blind readers write eye/A.csv and eye/B.csv.
 # signs: the tables, the check for real swirls, and pictures of every real swirl, mixed; prints no result. Then two blind readers write look/A.csv and look/B.csv, before any result.
 # verdict: final.py and everything shown beside it.
@@ -17,12 +18,13 @@ if [ "$5" = lines ]; then
 fi
 if [ "$5" = signs ]; then
   python3 closed_eye.py read "$W"
+  cat closed-early-spells.txt closed-spells.txt > "$W/spells.txt"
   Y="$W/eye.csv"
   python3 signs.py wind "$W/sets" "$W/wind.json" "$Y"
   python3 rivals.py warnings "$W/sets" "$W/warn" "$Y"
   python3 follow.py "$W/sets" "$Y" "$W/follow"
   python3 real.py measure "$W/sets" "$Y" "$W/real"
-  python3 signs.py table "$W/sets" "$W/wind.json" closed-spells.txt "$W/t.parquet" "$Y"
+  python3 signs.py table "$W/sets" "$W/wind.json" "$W/spells.txt" "$W/t.parquet" "$Y"
   python3 rivals.py table "$W/sets" "$W/warn" "$C" "$W/r.parquet" "$Y"
   python3 getting.py "$W/t.parquet" "$W/follow" "$W/sets" "$Y" "$W/t2.parquet" table
   python3 real.py keep "$W/t2.parquet" "$W/real" "$W/t2r.parquet" "$W/only.csv"

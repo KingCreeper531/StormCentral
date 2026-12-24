@@ -1,10 +1,34 @@
-higher and heavier rain together: YES in 65%, passes the bar 76%
-    100%  nothing accounted for
-    100%  strength measured as shear
-    100%  without the biggest spell
-    100%  others within 3 m/s of its strength, at least 1.15
-     98%  among many people, two thirds of the log odds
-    100%  no warning out
-     69%  the warning accounted for, range above 1.15
-     95%  strength just before the tornado accounted for, at least 1.15 and range above 1
-     80%  more than the wrong swirl, range of the difference above zero
+size 1
+ 65%  YES
+ 11%  UNDECIDED, but seen again
+ 25%  UNDECIDED
+  0%  NO
+     76%  1. the range above 1.15, at least 90 sets
+    100%  2. nothing accounted for, above 1
+    100%  2. strength measured as shear, above 1
+    100%  2. without the biggest spell, above 1
+    100%  2. no warning out, above 1
+    100%  3. others within 3 m/s of its strength, at least 1.15
+     98%  4. among many people, two thirds of the log odds
+     69%  5. the warning accounted for, range above 1.15
+     95%  6. strength just before the tornado accounted for, at least 1.15, range above 1
+     80%  7. more than the wrong swirl, range of the difference above zero
+    100%  8. at most 1 in 5 false swirls, both groups, both readers
+     81%  9. a swirl of its own accounted for, at least 1.15, range above 1
+size 1.34 (as many as expected on the closed days)
+ 77%  YES
+  9%  UNDECIDED, but seen again
+ 14%  UNDECIDED
+  0%  NO
+     85%  1. the range above 1.15, at least 90 sets
+    100%  2. nothing accounted for, above 1
+    100%  2. strength measured as shear, above 1
+    100%  2. without the biggest spell, above 1
+    100%  2. no warning out, above 1
+    100%  3. others within 3 m/s of its strength, at least 1.15
+     99%  4. among many people, two thirds of the log odds
+     78%  5. the warning accounted for, range above 1.15
+     97%  6. strength just before the tornado accounted for, at least 1.15, range above 1
+     88%  7. more than the wrong swirl, range of the difference above zero
+    100%  8. at most 1 in 5 false swirls, both groups, both readers
+     91%  9. a swirl of its own accounted for, at least 1.15, range above 1

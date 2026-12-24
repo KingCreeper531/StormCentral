@@ -3,7 +3,7 @@ The final rules (FINAL-RULES.md) as a program: every condition, then yes, no or 
 Every range that decides is from drawing whole spells again (2,000 times), and it's the one that is printed.
 
   python final.py <signs.parquet> <rivals.parquet> <read.csv>             the verdict; read.csv: n,i,one,two, the blind readings of every real swirl
-  python final.py <signs.parquet> <rivals.parquet> <read.csv> redraw N    how often whole spells drawn again would pass (calculated ranges, for speed)
+  python final.py <signs.parquet> <rivals.parquet> <read.csv> redraw N [size]   how often whole spells drawn again would pass (size times as many; calculated ranges, for speed)
 """
 import os
 import sys
@@ -76,8 +76,8 @@ def load(signs, rivals, read):
 
 
 def again(a):
-    d, k = a
-    g = np.random.default_rng(k).integers(0, d.spell.max() + 1, d.spell.max() + 1)
+    d, k, size = a
+    g = np.random.default_rng(k).integers(0, d.spell.max() + 1, int(size * (d.spell.max() + 1)))
     q = pd.concat([d[d.spell == s].assign(spell=i, set=lambda x: x.set + 100000 * i) for i, s in enumerate(g)])
     m, c = conditions(q, fakes=10, draws=0)
     return verdict(m, c), [k[1] for k in c]
@@ -87,7 +87,7 @@ if __name__ == "__main__":
     d = load(*sys.argv[1:4])
     if len(sys.argv) > 4:
         with Pool(4) as p:
-            r = p.map(again, [(d, k) for k in range(int(sys.argv[5]))], chunksize=2)
+            r = p.map(again, [(d, k, float(sys.argv[6]) if len(sys.argv) > 6 else 1) for k in range(int(sys.argv[5]))], chunksize=2)
         for v in ("YES", "UNDECIDED, but seen again", "UNDECIDED", "NO"):
             print(f"{100 * np.mean([q[0] == v for q in r]):3.0f}%  {v}")
         for j, c in enumerate(conditions(d, fakes=2, draws=0)[1]):
@@ -101,7 +101,8 @@ if __name__ == "__main__":
         print(f"  {'holds' if ok else 'FAILS'}  {n}: {t}")
     print("\nSHOWN, decides nothing")
     print("  readings alike:", f"{100 * (d.one == d.two).mean():.0f}%", "| swirl of its own, mean of the readers:", f"tornado swirls {100 * d[d.tor].own.mean():.0f}%, others {100 * d[~d.tor].own.mean():.0f}%")
-    used = set(open(f"{os.path.dirname(os.path.abspath(__file__))}/closed-days-used-elsewhere.txt").read().split())
+    here = os.path.dirname(os.path.abspath(__file__))
+    used = {x for f in ("closed-days", "closed-early-days") for x in open(f"{here}/{f}-used-elsewhere.txt").read().split()}
     y = d.day.str[:4].astype(int)
     for name, q in (
         ("both swirls of their own (one reader is enough)", d[d.own > 0]),
