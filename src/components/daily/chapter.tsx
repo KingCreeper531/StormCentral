@@ -65,7 +65,7 @@ export function Chapter({
 const KEEP_UP = "[&>header]:items-baseline [&>header>:first-child]:grow [&>header>:first-child]:basis-40";
 
 /** The word beside a heading that leads somewhere: "Show on map", "All reports". 44 px tall under a finger. */
-export const HEAD_LINK = "inline-flex items-center gap-1 text-sm leading-6 font-semibold whitespace-nowrap text-accent hover:underline pointer-coarse:-my-2.5 pointer-coarse:min-h-11";
+export const HEAD_LINK = "inline-flex items-center gap-1 text-sm leading-6 font-semibold whitespace-nowrap max-[17rem]:whitespace-normal text-accent hover:underline pointer-coarse:-my-2.5 pointer-coarse:min-h-11";
 
 /** Buttons in a row that each open what they name underneath. More than one can be open. */
 export function Folds({ items, className }: { items: { id: string; label: React.ReactNode; body: React.ReactNode; open?: boolean }[]; className?: string }) {
@@ -121,7 +121,7 @@ export function Unit({ children }: { children: string }) {
   return cut < 0 ? (
     <>{children}</>
   ) : (
-    <span className="whitespace-nowrap">
+    <span className="whitespace-nowrap max-[17rem]:whitespace-normal">
       {children.slice(0, cut)}
       <span className="text-sm"> {children.slice(cut + 1)}</span>
     </span>
