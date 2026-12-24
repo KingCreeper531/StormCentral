@@ -551,6 +551,45 @@
           </details>
         </article>
 
+        <article class="find" id="melting-snow" aria-labelledby="melting-snow-t">
+          <div class="find-text">
+            <p class="find-meta"><span class="mark held"><svg aria-hidden="true"><use href="#m-held" /></svg>Held up on new days</span> <span>December 2026, checked on 95 new moments of two winters</span></p>
+            <h3 id="melting-snow-t">Melting snow can make moderate rain look like a storm</h3>
+            <p>
+              Snow that is just melting shines on radar, so moderate rain can look like a storm. Our radar map now recognizes that layer, and on 95 new
+              winter moments it meant 4.7 mm an hour where 145 rain gauges measured 4.5.
+            </p>
+            <p class="find-known">
+              Long known: the weather service calls it
+              <a href="https://forecast.weather.gov/glossary.php?word=bright+band">the bright band</a>.
+            </p>
+          </div>
+          <figure class="fig">
+            <figcaption>Rain in the melting layer, in millimeters an hour (25 mm is an inch)</figcaption>
+            <ul class="bars">
+              <li><span>What the gauges measured</span> <b>4.5</b><i style="--w: 93.8%"></i></li>
+              <li class="hit"><span>Our radar map</span> <b>4.7</b><i style="--w: 97.9%"></i></li>
+              <li><span>NOAA's map of the lowest beam</span> <b>4.8</b><i style="--w: 100%"></i></li>
+              <li><span>NOAA's base map</span> <b>3.1</b><i style="--w: 64.6%"></i></li>
+            </ul>
+          </figure>
+          <details>
+            <summary>How we tested it<span class="sr">: melting snow</span></summary>
+            <dl>
+              <dt>The test</dt>
+              <dd>
+                We took the airport gauges in steady rain where the radar looks through the melting layer and our map shows 30 dBZ or more, and turned the
+                maps' echo into rain with the usual formula. The 95 moments, October 2022 to April 2024, weren't used for building it.
+              </dd>
+              <dt>What it doesn't tell you</dt>
+              <dd>
+                These are averages: at a single gauge the map can be far off. NOAA's map of the lowest beam was just as good there. Our map isn't in the app
+                yet: in the same test it showed false storms at 5 of the 95 moments.
+              </dd>
+            </dl>
+          </details>
+        </article>
+
         <article class="find" id="town-myth" aria-labelledby="town-myth-t">
           <div class="find-text">
             <p class="find-meta"><span class="mark held"><svg aria-hidden="true"><use href="#m-held" /></svg>Held up on new days</span> <span>December 2026, checked on weeks of 2009 to 2026 kept closed until the end</span></p>
