@@ -130,14 +130,19 @@ function frameNote(loop: RadarLoop, now: number, t: Translator, archived: boolea
   return agoLabel(f.time, now, t);
 }
 
+/** The zone's name when the place's clock isn't the device's, like at every other time: "HST", or "GMT-3:30". */
+const zoneName = (at: number, zone: string | undefined, t: Translator) => clockIn(zone, at, t.locale).slice(bareTime(at, zone, t).length).trim();
+/** Longer names than this don't fit beside a phone's large time. */
+const LONG_ZONE = 4;
+
 /** The current frame's time, large, in the place's zone. Yellow for our estimate, like every estimated time. */
-function FrameTime({ loop, timeZone, className }: { loop: RadarLoop; timeZone?: string; className?: string }) {
+function FrameTime({ loop, timeZone, bare = false, className }: { loop: RadarLoop; timeZone?: string; /** Without a zone that's as long as an offset: it stands in the line below. */ bare?: boolean; className?: string }) {
   const t = useT();
   const f = loop.frames[loop.index];
   if (!f) return <span className={cn("text-ink", className)}>{noTimeLabel(loop, t)}</span>;
   const time = bareTime(f.time, timeZone, t);
-  // Named when the place's clock isn't the device's, like every other time.
-  const zone = clockIn(timeZone, f.time, t.locale).slice(time.length).trim();
+  const named = zoneName(f.time, timeZone, t);
+  const zone = bare && named.length > LONG_ZONE ? "" : named;
   return (
     <span className={cn("whitespace-nowrap tabular", f.nowcast ? "text-est" : "text-ink", className)}>
       {f.approximate && !f.forecast ? "~" : ""}
@@ -474,9 +479,10 @@ export function PhoneTimeBar({ speed, onSpeed, now, timeZone, arrivals, warning,
   const from = frame && !frame.forecast ? (source ?? loop.sourceLabel) : null;
   const time = (
     <p className={cn("min-w-[calc(80*var(--u))] flex-1 text-[calc(13*var(--u))] leading-[calc(17*var(--u))] text-ink-2 tabular", row && "w-auto min-w-[calc(128*var(--u))] flex-none")}>
-      <FrameTime loop={loop} timeZone={timeZone} className="block truncate text-[calc(18.5*var(--u))] leading-[calc(22*var(--u))] font-bold tracking-[-0.01em]" />
+      <FrameTime loop={loop} timeZone={timeZone} bare className="block truncate text-[calc(18.5*var(--u))] leading-[calc(22*var(--u))] font-bold tracking-[-0.01em]" />
       {/* Beside the scale only the time sets the width, so the bar doesn't shift while the loop plays. */}
       <span className={cn("block truncate", row && "w-0 min-w-full")}>
+        {frame && zoneName(frame.time, timeZone, t).length > LONG_ZONE && `${zoneName(frame.time, timeZone, t)}, `}
         {frameNote(loop, now, t, archived, timeZone)}
         {/* The radar's name where there's room for all of it. */}
         {from && <span className={cn(!row && "max-[379px]:hidden")}>, {from}</span>}
