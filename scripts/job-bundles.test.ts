@@ -4,16 +4,19 @@ import { build, type Plugin } from "esbuild";
 import { describe, expect, it } from "vitest";
 
 // Several jobs on GitHub bundle a script and run it without installing the app's packages, to start fast. An import that
-// brings a package in works here and in every other test, and then every run of the job fails.
+// brings a package in works here and in every other test, and then every run of the job fails. vps/setup.sh does the same
+// with the forecast server, after installing the packages it names itself.
 const root = path.resolve(import.meta.dirname, "..");
-const files = readdirSync(path.join(root, ".github/workflows")).map((f) => `.github/workflows/${f}`);
-const jobs = files.flatMap((file) =>
-  [...readFileSync(path.join(root, file), "utf8").matchAll(/npx --yes esbuild@\S+ (\S+\.ts) ([^\n]*)/g)].map((m) => ({
+const files = [...readdirSync(path.join(root, ".github/workflows")).map((f) => `.github/workflows/${f}`), "vps/setup.sh"];
+const jobs = files.flatMap((file) => {
+  const text = readFileSync(path.join(root, file), "utf8");
+  const installed = file === "vps/setup.sh" ? [...text.matchAll(/npm install --prefix [^\n]* (@?[^\s@]+)@[\d.]+$/gm)].map((m) => m[1]!) : [];
+  return [...text.matchAll(/npx --yes esbuild@\S+ (\S+\.ts) ([^\n]*)/g)].map((m) => ({
     file,
     entry: m[1]!,
-    external: [...m[2]!.matchAll(/--external:(\S+)/g)].map((e) => e[1]!),
-  })),
-);
+    external: [...installed, ...[...m[2]!.matchAll(/--external:(\S+)/g)].map((e) => e[1]!)],
+  }));
+});
 
 /** As on a machine without node_modules: a package that isn't named external can't be found. */
 const noPackages = (external: readonly string[]): Plugin => ({
@@ -30,7 +33,7 @@ const noPackages = (external: readonly string[]): Plugin => ({
 
 describe("jobs that run without the app's packages", () => {
   it("are found in the workflows", () => {
-    expect(jobs.map((j) => j.entry)).toEqual(expect.arrayContaining(["shorts/main.ts", "shorts/breaking-check.ts"]));
+    expect(jobs.map((j) => j.entry)).toEqual(expect.arrayContaining(["shorts/main.ts", "shorts/breaking-check.ts", "forecast-server/serve.ts"]));
   });
 
   it.each(jobs)("$entry ($file) bundles without them", async ({ entry, external }) => {

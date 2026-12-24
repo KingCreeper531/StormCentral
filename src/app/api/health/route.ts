@@ -1,6 +1,7 @@
 import { after } from "next/server";
 import { databaseState } from "@/lib/db/status";
 import { clockState } from "@/lib/feeds/true-time";
+import { joinedHealth } from "@/lib/server/joined";
 import { weatherServiceState } from "@/lib/feeds/weather-service";
 
 /**
@@ -17,7 +18,8 @@ const later = (look: () => Promise<void>) => after(process.env.VERCEL ? look : (
  *
  * `ok` is about the server alone. A dead database is reported beside it, never
  * in it: radar and warnings work without one, and a backup copy shares the same
- * database, so rolling back or moving visitors there wouldn't help.
+ * database, so rolling back or moving visitors there wouldn't help. The same goes for `joined`, our own radar map (left
+ * out where it isn't installed): without it the app shows NOAA's.
  *
  * `clock`: whether this server's own is right, or by how many seconds it isn't (lib/feeds/true-time.ts).
  * `weather`: whether the weather service answers it (lib/feeds/weather-service.ts). vps/trouble-tells.sh tells the owner.
@@ -29,6 +31,7 @@ export function GET() {
       host: process.env.VERCEL ? "vercel" : "server",
       version: process.env.DEPLOYMENT_VERSION ?? process.env.VERCEL_GIT_COMMIT_SHA ?? null,
       database: databaseState(later),
+      joined: joinedHealth(),
       clock: clockState(),
       weather: weatherServiceState(),
     },

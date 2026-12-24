@@ -43,6 +43,17 @@ export interface LoopExport {
   frames: number;
 }
 
+/** What the caption bar says of a frame. */
+export interface FrameSays {
+  /** e.g. "NEXRAD mosaic, reflectivity". */
+  title: string;
+  /** Whose data it is; EXPORT_CREDIT when omitted. */
+  credit?: string;
+  /** When it's from. */
+  time: number;
+  approximate?: boolean;
+}
+
 export interface ExportLoopOptions {
   map: MlMap;
   /** Returns the loop as it is now; it changes while the export steps through frames. */
@@ -51,8 +62,8 @@ export interface ExportLoopOptions {
   format: ExportFormat;
   /** Requested output width in px (never more than the map canvas provides). */
   width: number;
-  /** e.g. "NEXRAD mosaic, reflectivity". */
-  title: string;
+  /** What a frame shows, asked for while it's on the map. */
+  shows: (frame: RadarFrame) => FrameSays;
   /** e.g. the location name. */
   subtitle?: string;
   /** Lines of their own under the caption, asked for as the export starts: what the picture can't say by itself. */
@@ -393,6 +404,7 @@ interface Caption {
   time: string;
   date: string;
   title: string;
+  credit?: string;
   subtitle?: string;
   note?: string;
   /** Everyone to be named for what is on the map (lib/map/credits). */
@@ -473,7 +485,7 @@ export function drawCaption(ctx: CanvasRenderingContext2D, w: number, h: number,
   // Row 2: place on the left, credit on the right (the credit wins the space).
   const row2 = y0 + px(38);
   ctx.font = font(400, 10);
-  const credit = truncateToWidth(EXPORT_CREDIT, inner, measure);
+  const credit = truncateToWidth(c.credit ?? EXPORT_CREDIT, inner, measure);
   ctx.textAlign = "right";
   ctx.fillStyle = INK_3;
   ctx.fillText(credit, w - pad, row2);
@@ -642,10 +654,11 @@ export async function exportRadarLoop(opts: ExportLoopOptions): Promise<LoopExpo
       if (opts.overlay) {
         opts.overlay(ctx, size.width, size.height, { at: frame.time, approximate: frame.approximate, forecast: frame.forecast, nowcast: frame.nowcast });
       } else {
-        const date = dateLabel(frame.time, opts.timeZone, t.locale);
+        const { title, credit, time: at, approximate } = opts.shows(frame);
+        const date = dateLabel(at, opts.timeZone, t.locale);
         // Forecast and future frames say so, as on the timeline.
-        const time = frameLabel(frame, opts.timeZone, t);
-        drawCaption(ctx, size.width, size.height, { time, date, title: opts.title, subtitle: opts.subtitle, note, credits, position: (k + 1) / todo.length, fontFamily });
+        const time = frameLabel({ ...frame, time: at, approximate }, opts.timeZone, t);
+        drawCaption(ctx, size.width, size.height, { time, date, title, credit, subtitle: opts.subtitle, note, credits, position: (k + 1) / todo.length, fontFamily });
       }
       captured.push({ image: ctx.getImageData(0, 0, size.width, size.height), frame });
     }

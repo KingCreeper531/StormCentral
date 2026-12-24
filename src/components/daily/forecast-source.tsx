@@ -5,7 +5,10 @@ import { useState } from "react";
 import { useForecast } from "@/hooks/queries";
 import type { Forecast } from "@/lib/api/open-meteo";
 import { FORECAST_SOURCES, forecastSource, isForecastSourceId, type ForecastSourceId } from "@/lib/forecast-sources";
+import { trueTime } from "@/lib/feeds/true-time";
 import { useT } from "@/lib/i18n/use-t";
+import { dataFrom } from "@/lib/own-age";
+import { ownOffered } from "@/lib/own-forecast";
 import { cn } from "@/lib/utils";
 import { useAppStore } from "@/store/app-store";
 import { RecordLine } from "../record/record-line";
@@ -99,6 +102,7 @@ export function ForecastSource({ f, now, className }: { f: Forecast; now: number
   const setSource = useAppStore((s) => s.setForecastSource);
   const hasKey = useAppStore((s) => !!s.googleKey.trim());
   const [keyOpen, setKeyOpen] = useState(false);
+  const [offered] = useState(ownOffered);
   // While another source or key loads, the page keeps the last forecast. What that one had to say isn't about this one.
   const loading = useForecast().isPlaceholderData;
   const checking = loading && source === "google" && hasKey && f.source !== "google";
@@ -106,7 +110,8 @@ export function ForecastSource({ f, now, className }: { f: Forecast; now: number
   const minutes = Math.max(0, Math.round((now - f.fetchedAt) / 60_000));
   const from = f.source && isForecastSourceId(f.source) ? t(forecastSource(f.source).short) : f.source === "nws" ? "NWS" : f.mixed ? t("NOAA via Open-Meteo") : "Open-Meteo";
   const chosen = forecastSource(source);
-  const age = minutes === 0 ? t("updated just now, {source}") : t("updated {n} min ago, {source}", { n: minutes });
+  const data = dataFrom(f, trueTime(now), t);
+  const age = data ? t("made from data of {time}, {source}", { time: data }) : minutes === 0 ? t("updated just now, {source}") : t("updated {n} min ago, {source}", { n: minutes });
 
   return (
     <div className={cn("min-w-0", className)}>
@@ -129,7 +134,7 @@ export function ForecastSource({ f, now, className }: { f: Forecast; now: number
               setKeyOpen(false);
             }}
           >
-            {FORECAST_SOURCES.map((s) => (
+            {FORECAST_SOURCES.filter((s) => s.id !== "own" || source === "own" || offered).map((s) => (
               <option key={s.id} value={s.id}>
                 {"region" in s ? t("{label} ({region} only)", { label: t(s.label), region: t(s.region) }) : t(s.label)}
               </option>

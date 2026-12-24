@@ -22,6 +22,7 @@ git diff --quiet "$base" HEAD -- . \
   ':(exclude)desktop' \
   ':(exclude)store-assets' \
   ':(exclude)branding' \
+  ':(exclude)mosaic' \
   ':(exclude)vps' \
   ':(exclude).github' \
   ':(exclude)*.md'

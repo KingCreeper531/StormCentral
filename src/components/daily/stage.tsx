@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useDeferredValue, useEffect, useState } from "react";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import type { OpeningModel } from "@/hooks/use-opening";
 import { usePart } from "@/hooks/use-part";
@@ -130,7 +130,10 @@ export interface StageProps {
 /** The opening and the band under it, as pictured: the map leads beside a warning, the hours on a quiet day. */
 export function Stage({ model: m, f, air, airFailed, now, width, top, failed: query, spotters, details, resetKey }: StageProps) {
   const storm = leads(m);
-  const { settled, before } = useSettled(m.opening.kind === "checking", m.place);
+  const { settled: arranged, before } = useSettled(m.opening.kind === "checking", m.place);
+  // On a return visit the warnings are answered before anything is drawn. The lead still comes first then, on its own:
+  // the warning or the temperature doesn't wait for the hours, the rain and the map to be drawn with it.
+  const settled = useDeferredValue(arranged, false) && arranged;
   const phone = width === "phone";
   const failed = query != null;
   const rain = f && top.has("nowcast") ? rainAhead(f, now) : { known: false, wet: false };
