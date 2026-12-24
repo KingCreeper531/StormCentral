@@ -81,3 +81,16 @@ Before ideas 7 and 8 were counted, and before anything was counted on the check 
 - **Idea 8** has the best numbers, 42.5 of 100 right to NOAA's 35.4. Over idea 6 it is +0.20 [-0.02 to 0.47], 90% range [0.06 to 0.37]: not through the bar set for it beforehand.
 - **So idea 6 goes to the check days,** as the rule says, though idea 8 looks better. Taking the best-looking row is just what the rule is there to prevent. The measured wind stays a lead for later work, on other days.
 - Live days alone: idea 7 +0.31 [-0.15 to 0.95], idea 8 +0.26 [-0.23 to 0.97], idea 6 +0.18 [-0.17 to 0.62], none clear.
+
+## The check days (counted once, 2026-12-24 23:22 UTC, code 7c66aee)
+Idea 6, wind, next 60 minutes, 53 days with 3,683 wind reports, 8.9 marks a day.
+
+| Point of the rule | Result | Met |
+|---|---|---|
+| 1. Right marks a day over NOAA, 90% range above zero | +0.42 [0.05 to 0.81]; 40.2 of 100 right, NOAA 35.5 | yes, narrowly |
+| 2. Above zero without the three biggest days | +0.19 [-0.08 to 0.47] | yes (middle value) |
+| 3. Measured gusts not worse | +0.12 [-0.04 to 0.29] | yes |
+
+- **It holds, but only just.** The 99% range is -0.12 to 1.06. Without the three biggest days less than half of the gain is left. Counted apart, neither part is clear: 29 days of 2023 +0.20 [-0.36 to 0.70], 24 live days +0.27 [-0.05 to 0.69].
+- The share of right marks is nearly the same as on the 147 days (40.5 and 35.4 there), so the gain wasn't only picked luck.
+- To be called "NOAA's own chance, improved", for wind. For hail nothing holds; there NOAA's number is the best there is here.
