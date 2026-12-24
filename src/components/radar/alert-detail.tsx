@@ -210,7 +210,7 @@ export function AlertDetail({
             </div>
           )}
         </div>
-        {!whole && (
+        {!whole && !(loading && a.source === "spotter") && (
           <button
             type="button"
             onClick={() => setExpanded((e) => !e)}

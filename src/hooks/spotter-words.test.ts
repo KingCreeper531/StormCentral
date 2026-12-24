@@ -61,3 +61,11 @@ it("the plain one has the products' names and colors", () => {
     expect([event, color]).toEqual([`Spotter ${WARN_PRODUCTS[kind].label}`, WARN_PRODUCTS[kind].color]);
   }
 });
+
+it("the plain one already says how bad it is", () => {
+  const tags = (more: Partial<SpotterWarningDto>) => plainSpotterAlert({ ...warning, ...more }).tags;
+  expect(tags({ kind: "TOR", threat: "catastrophic" })).toEqual(["TORNADO EMERGENCY"]);
+  expect(tags({ kind: "TOR", threat: "considerable" })).toEqual(["PDS"]);
+  expect(tags({ kind: "FFW", threat: "catastrophic" })).toEqual(["FLASH FLOOD EMERGENCY"]);
+  expect(tags({ kind: "SVR", threat: "destructive", tornadoPossible: true })).toEqual(["DESTRUCTIVE", "TORNADO POSSIBLE"]);
+});

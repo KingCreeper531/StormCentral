@@ -33,6 +33,12 @@ const iso = (t: number) => new Date(t).toISOString();
 /** A spotter's warning without its text: enough to draw it, and to say whose it is. */
 export function plainSpotterAlert(w: SpotterWarningDto): WeatherAlert {
   const [event, color, rank] = LOOKS[w.kind];
+  const tags: string[] = [];
+  if (w.kind === "TOR" && w.threat === "catastrophic") tags.push("TORNADO EMERGENCY");
+  else if (w.kind === "TOR" && w.threat === "considerable") tags.push("PDS");
+  if (w.kind === "FFW" && w.threat === "catastrophic") tags.push("FLASH FLOOD EMERGENCY");
+  if (w.kind === "SVR" && w.threat !== "base") tags.push(w.threat.toUpperCase());
+  if (w.kind === "SVR" && w.tornadoPossible) tags.push("TORNADO POSSIBLE");
   return {
     id: `spotter-${w.id}`,
     event,
@@ -49,7 +55,7 @@ export function plainSpotterAlert(w: SpotterWarningDto): WeatherAlert {
     description: "",
     instruction: null,
     hazards: {},
-    tags: [],
+    tags,
     color,
     rank,
     motion: null,
