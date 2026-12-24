@@ -191,13 +191,19 @@ export async function keepLoaded(dir: string, script: string, yieldTo: string | 
   /** What is due, if anything. */
   const check = async () => {
     const have = await newest("run");
-    const began = Math.floor((Date.now() - OUT_AFTER) / (EVERY_H * HOUR)) * EVERY_H * HOUR;
-    if (have < began && (await isOut(began)) && (Date.now() - began >= NOT_LATER || (await hrrrIsOut(began, hrrrReach(began))))) {
-      if (!(await job("load", began))) return;
+    const last = Math.floor((Date.now() - OUT_AFTER) / (EVERY_H * HOUR)) * EVERY_H * HOUR;
+    // The one before it, where that's missing too: on a new server, or when NOAA is late.
+    let due = 0;
+    for (const began of [last, last - EVERY_H * HOUR]) {
+      if (due || have >= began || !(await isOut(began))) continue;
+      if (Date.now() - began >= NOT_LATER || (await hrrrIsOut(began, hrrrReach(began)))) due = began;
+    }
+    if (due) {
+      if (!(await job("load", due))) return;
       await tell({ trouble: null });
     } else {
-      const last = Math.floor((Date.now() - UPDATE_AFTER) / HOUR);
-      const hour = (last - ((last - UPDATE_OF + EVERY_H) % EVERY_H)) * HOUR;
+      const latest = Math.floor((Date.now() - UPDATE_AFTER) / HOUR);
+      const hour = (latest - ((latest - UPDATE_OF + EVERY_H) % EVERY_H)) * HOUR;
       if (have && hour > Math.max(have, await newest("update")) && (await updateIsOut(hour)) && (Date.now() - hour >= UPDATE_NOT_LATER || (await hrrrIsOut(hour, HRRR_SHORT)))) {
         if (!(await job("update", hour))) return;
         await tell({ trouble: null });
