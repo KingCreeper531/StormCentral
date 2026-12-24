@@ -29,6 +29,7 @@ export const NEXT_HOUR: Record<string, string> = {
   "Chance of rain or snow on the radar by {time}": "Probabilidad de lluvia o nieve en el radar antes de {time}",
   "Likely nearly everywhere on this map.": "Probable en casi todo este mapa.",
   "Less likely": "Menos probable",
+  "Likely on most of the rest of this map.": "Probable en casi todo el resto de este mapa.",
   "Inside: less likely": "Adentro: menos probable",
   "Inside the dots: less likely, under 5 in 10": "Dentro de los puntos: menos probable, menos de 5 de cada 10",
   "Chance of": "Probabilidad de",

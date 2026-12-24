@@ -24,9 +24,11 @@ function useSaid({ nextHour, radar, bbox, loc, placeName, now, timeZone }: Radar
   if (!nextHour.map) return { text: t(INSTEAD[nextHour.status]), scan: null, until: null, cold, lines: "some" };
   const { cells, time } = nextHour.map;
   const [scan, until] = [time, time + HOUR_MS].map((at) => untilIn(timeZone, at, now, t)) as [string, string];
-  const told = toldWords(toldAt(cells, radar.nextHourKind, loc.lat, loc.lon), { kind: radar.nextHourKind, cold, place: placeName, until, scan, t });
+  const here = toldAt(cells, radar.nextHourKind, loc.lat, loc.lon);
+  const told = toldWords(here, { kind: radar.nextHourKind, cold, place: placeName, until, scan, t });
   const lines = nextHour.past ? "past" : bbox && radar.nextHourKind === "storms" && tooWideForStorms(bbox) ? "far" : bbox && likelyShare(cells, radar.nextHourKind, bbox) > NEARLY_ALL ? "all" : "some";
-  return { text: lines === "all" ? `${told} ${t("Likely nearly everywhere on this map.")}` : told, scan, until, cold, lines };
+  const everywhere = here.state === "there" || (here.state === "chance" && here.tenths >= 5) ? t("Likely nearly everywhere on this map.") : t("Likely on most of the rest of this map.");
+  return { text: lines === "all" ? `${told} ${everywhere}` : told, scan, until, cold, lines };
 }
 
 /** A line as on the map, on the panel's own ground. */
