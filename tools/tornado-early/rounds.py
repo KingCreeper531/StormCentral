@@ -18,7 +18,8 @@ import judge as J  # noqa: E402
 import places  # noqa: E402
 
 RANGE = float(os.environ.get("RANGE", 90))  # of 100; GAIN.md asks for 99 with 10,000 draws or more
-J.DRAWS = int(os.environ.get("DRAWS", J.DRAWS))
+if "DRAWS" in os.environ:
+    J.DRAWS = int(os.environ["DRAWS"])
 
 GOALS = (2, 4, 7, 13, 20)
 LOW, HIGH = (100 - RANGE) / 2, (100 + RANGE) / 2

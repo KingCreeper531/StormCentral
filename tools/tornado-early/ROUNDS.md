@@ -158,3 +158,19 @@ Written down before the results are known:
 - **The leads over ProbTor in rounds 1 to 11 are too large.** They were counted against an older version of ProbTor's marks, with places that weren't corrected. The test path's newer count (judge version 4, 120 open days, first shared table) gives 159 right marks to 90 at about 4 a day, a lead of +0.57 a day [0.31 to 0.88]. From now on version 4 is used.
 
 **Which 150 days try 2 is counted on** (written before any result, 2026-12-24 21:35 UTC): the 49 open days read since the 200, and the first 101 of `to-read/first.txt`. So it doesn't matter which machine is quicker.
+
+## Round 12: more days (try 1 of 10)
+
+The recipe of round 11 learned from 285 days instead of 200, both with the right times, counted on the 120 open days. The number named beforehand is the one at 4 marks a day.
+
+| Marks a day | 200 days | 285 days | Difference, 90% | 99% | Without the three biggest days (90%) |
+|---|---|---|---|---|---|
+| 2 | 27.5 | 32.8 [24 to 41] | +5.3 [1.7 to 8.8] | [0.0 to 11.5] | +5.5 [1.1 to 10.3] |
+| **4** | 22.5 | 23.7 [17 to 31] | **+1.1 [-0.2 to 5.0]** | **[-1.0 to 7.5]** | +0.5 [-0.7 to 2.1] |
+| 7 | 16.4 | 16.3 [12 to 22] | -0.1 [-0.8 to 0.9] | [-1.3 to 1.4] | +0.3 [-0.8 to 1.1] |
+| 13 | 11.6 | 11.2 [8 to 15] | -0.4 [-1.0 to 0.3] | [-1.5 to 0.7] | -0.3 [-1.0 to 0.2] |
+
+- **Not passed.** 85 more days bring no proven gain at 4 marks a day, also not at 90%. The trees alone: +1.8 [-0.4 to 3.4].
+- **At 2 marks a day it looks clearly better**, also without the three biggest days at 90%. That number wasn't named beforehand, it is the best of five, and the 99% range begins at zero, so it is a lead and nothing more.
+- **Used from now on all the same**: it is the same recipe, no worse anywhere beyond chance, and it scores the 49 new open days.
+- **What it says about more days:** the gain from 200 to 285 is small and sits at the surest marks. The 342 days with most of the remaining tornadoes are still read, for try 2 and for joining the paths. The quiet ones after them are not worth waiting for; the next ideas are about the inputs.
