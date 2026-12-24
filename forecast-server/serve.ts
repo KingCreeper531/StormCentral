@@ -15,10 +15,9 @@ import { fileURLToPath } from "node:url";
 import { isMainThread } from "node:worker_threads";
 import { gzipSync } from "node:zlib";
 import zoneOf from "@photostructure/tz-lookup";
-import { offsetIn } from "../src/lib/nws-forecast";
 import { in48States } from "../src/lib/us-outline";
 import { FIRST, isOut, loadRun, runName, runsIn } from "./load";
-import { makeForecast, type Part, type Place } from "./place";
+import { clockAt, makeForecast, type Part } from "./place";
 import { loadSky, Sky } from "./sky";
 import { Run } from "./store";
 import { loadTerrain, Terrain } from "./terrain";
@@ -133,20 +132,10 @@ async function check(): Promise<void> {
   }
 }
 
-/** Local midnights from yesterday's on: one more than the eleven days. */
-function midnights(zone: string, nowS: number): number[] {
-  const today = Math.floor((nowS + offsetIn(zone, nowS)) / 86_400);
-  return Array.from({ length: 12 }, (_, k) => {
-    const wall = (today + k - 1) * 86_400;
-    return wall - offsetIn(zone, wall - offsetIn(zone, nowS));
-  });
-}
-
 const partOf = async (run: Run, lat: number, lon: number): Promise<Part> => ({ began: run.info.began / 1000, fields: (await run.at(lat, lon)) ?? new Map() });
 
 export async function answerFor(lat: number, lon: number, { newest, before, sky, terrain }: Loaded, at = Date.now()) {
-  const timezone = zoneOf(lat, lon);
-  const place: Place = { lat, lon, elevation: terrain.at(lat, lon), timezone, utcOffsetSeconds: offsetIn(timezone, at / 1000), midnights: midnights(timezone, at / 1000) };
+  const place = { lat, lon, elevation: terrain.at(lat, lon), ...clockAt(zoneOf(lat, lon), at / 1000) };
   const runs = await Promise.all([newest, ...before].map((r) => partOf(r, lat, lon)));
   return makeForecast(place, runs, sky && { began: sky.began / 1000, fields: await sky.at(lat, lon) }, at);
 }

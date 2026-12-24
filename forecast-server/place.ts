@@ -5,6 +5,7 @@
 import type { Forecast, Series } from "../src/lib/api/forecast-shape";
 import { sunCrossings, sunPosition } from "../src/lib/astro/sun";
 import { chancesByDay } from "../src/lib/day-chance";
+import { offsetIn } from "../src/lib/nws-forecast";
 import { feelsLike, humidity, pressureAt, uvIndex, windAt } from "./air";
 import { gustOf, highOf, lowOf, windOf } from "./correct";
 import { amounts, chances, HOUR, onHours } from "./series";
@@ -24,6 +25,17 @@ export interface Place {
   utcOffsetSeconds: number;
   /** Local midnights: yesterday's, today's and so on, one more than there are days. */
   midnights: number[];
+}
+
+/** The clock of a place: yesterday, today and nine days more, as the app asks Open-Meteo for. `now` in epoch seconds. */
+export function clockAt(timezone: string, now: number): Pick<Place, "timezone" | "utcOffsetSeconds" | "midnights"> {
+  const utcOffsetSeconds = offsetIn(timezone, now);
+  const today = Math.floor((now + utcOffsetSeconds) / 86_400);
+  const midnights = Array.from({ length: 12 }, (_, k) => {
+    const wall = (today + k - 1) * 86_400;
+    return wall - offsetIn(timezone, wall - utcOffsetSeconds);
+  });
+  return { timezone, utcOffsetSeconds, midnights };
 }
 
 /** The sun's upper edge at the horizon, refraction included. */
