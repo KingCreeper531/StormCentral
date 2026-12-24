@@ -5,7 +5,7 @@
  * or one WMS image for a tilted map), measures how the echoes moved, and renders the frames
  * 10 … 60 minutes ahead as PNGs (lib/radar/nowcast.ts has the method).
  */
-import { advectFrames, echoCover, echoIntensity, layOver, leadFade, motionField, type Motion } from "./nowcast";
+import { advectFrames, echoCover, echoIntensity, hatch, layOver, leadFade, motionField, motionOn, UNKNOWN, type Around, type Motion } from "./nowcast";
 import {
   kmPerPixel,
   motionFactor,
@@ -15,6 +15,7 @@ import {
   tilesFor,
   wmsTileUrl,
   wmsUrl,
+  VIEW_MARGIN,
   type Grid,
   type NowcastJob,
   type NowcastLayer,
@@ -25,6 +26,7 @@ import {
   type ReadingResponse,
 } from "./nowcast-view";
 import { readingGrid, readPicture } from "./reading";
+import { leaveUnseen, markUnseen, sightOf, unseen } from "./sight";
 import { dbzOf, keepBeyondNoaa, recolor, scaleOf } from "./recolor";
 
 declare const self: DedicatedWorkerGlobalScope;
@@ -33,11 +35,25 @@ declare const self: DedicatedWorkerGlobalScope;
 let current = 0;
 const controllers = new Map<number, AbortController>();
 
-async function bitmap(url: string, signal: AbortSignal): Promise<ImageBitmap | null> {
+/** The wider pictures of a map that stays where it is, as they came: the newest scan of now is the older one a quarter of an hour later. */
+const wides = new Map<string, Blob>();
+const KEEP_WIDE = 12;
+
+async function bitmap(url: string, signal: AbortSignal, keep = false): Promise<ImageBitmap | null> {
   try {
-    const res = await fetch(url, { signal });
-    if (!res.ok) return null;
-    return await createImageBitmap(await res.blob());
+    let blob = wides.get(url);
+    if (!blob) {
+      const res = await fetch(url, { signal });
+      if (!res.ok) return null;
+      blob = await res.blob();
+    }
+    const picture = await createImageBitmap(blob);
+    if (keep) {
+      wides.delete(url);
+      wides.set(url, blob);
+      if (wides.size > KEEP_WIDE) wides.delete(wides.keys().next().value!);
+    }
+    return picture;
   } catch (err) {
     if (signal.aborted) throw err;
     return null;
@@ -60,7 +76,7 @@ interface Scan {
 }
 
 /** A scan drawn onto the grid (nearest-pixel, so its palette colours stay exact), or null when it didn't load. */
-async function draw(src: NowcastSource, g: Grid, tilesAt: number | null, signal: AbortSignal): Promise<Scan | null> {
+async function draw(src: NowcastSource, g: Grid, tilesAt: number | null, signal: AbortSignal, keep = false): Promise<Scan | null> {
   const canvas = new OffscreenCanvas(g.width, g.height);
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
   if (!ctx) return null;
@@ -77,7 +93,7 @@ async function draw(src: NowcastSource, g: Grid, tilesAt: number | null, signal:
   };
   /** One picture of it all. */
   const whole = async () => {
-    const bmp = await bitmap(wmsUrl(src.template, g), signal);
+    const bmp = await bitmap(wmsUrl(src.template, g), signal, keep);
     if (!bmp) return null;
     ctx.drawImage(bmp, 0, 0, g.width, g.height);
     bmp.close();
@@ -92,7 +108,7 @@ async function draw(src: NowcastSource, g: Grid, tilesAt: number | null, signal:
   const mctx = mosaic.getContext("2d");
   if (!mctx) return null;
   mctx.imageSmoothingEnabled = false;
-  const tile = (t: (typeof cover.tiles)[number]) => bitmap((wms ? wmsTileUrl : tileUrl)(src.template, t), signal);
+  const tile = (t: (typeof cover.tiles)[number]) => bitmap((wms ? wmsTileUrl : tileUrl)(src.template, t), signal, keep);
   let bmps = await Promise.all(cover.tiles.map(tile));
   if (wms && !bmps.every(Boolean)) {
     await pause(AGAIN_MS, signal);
@@ -117,26 +133,57 @@ async function draw(src: NowcastSource, g: Grid, tilesAt: number | null, signal:
   return scan();
 }
 
-async function run(job: NowcastJob, signal: AbortSignal): Promise<NowcastResponse> {
-  const g = job.grid;
-  const failed = { id: job.id, ok: false, gap: "failed" } as const;
-  const drawn = await Promise.all(job.layers.map(async (layer) => ({ layer, scans: await Promise.all([draw(layer.older, g, job.tilesAt, signal), draw(layer.newer, g, job.tilesAt, signal)]) })));
-  const without: string[] = [];
-  const layers: { layer: NowcastLayer; newest: ImageData; perMin: Motion | null; echoes: boolean }[] = [];
-  for (const { layer, scans } of drawn) {
-    const [older, newer] = scans;
-    if (!older || !newer) {
-      without.push(layer.id);
-      continue;
-    }
-    const m = motionField(older.echoes, newer.echoes, g.width, g.height, motionFactor(g), { pixelKm: kmPerPixel(g) });
-    const perMin = m && { ...m, u: m.u.map((x) => x / layer.gapMin), v: m.v.map((x) => x / layer.gapMin) };
-    // Canada's composite sees both sides of the line where NOAA's picture ends. Measured on each side alone, that
-    // line stands still and holds the rain beside it back: a gap opens there. So one motion moves both.
-    if (newer.whole && perMin) for (const l of layers) if (l.layer.id === "loop") l.perMin = perMin;
-    const echoes = newer.whole ? echoCover(echoIntensity(newer.picture.data, g.width, g.height)) > 0 : echoCover(newer.echoes) > 0;
-    layers.push({ layer, newest: newer.picture, perMin, echoes });
+/** Where the wider grid lies on the job's own, in that one's pixels. */
+function placeOf(wide: Grid, g: Grid) {
+  const [mx, my] = [(g.east - g.west) / g.width, (g.north - g.south) / g.height];
+  return { left: (wide.west - g.west) / mx, top: (g.north - wide.north) / my, px: (wide.east - wide.west) / wide.width / mx, py: (wide.north - wide.south) / wide.height / my };
+}
+
+interface Layer {
+  layer: NowcastLayer;
+  newest: Scan;
+  /** The newest scan of the wider area. */
+  around: Scan | null;
+  /** In pixels of the job's grid. */
+  perMin: Motion | null;
+  echoes: boolean;
+}
+
+/** One radar's scans and the motion between them, or null when they didn't load. */
+async function follow(layer: NowcastLayer, job: NowcastJob, signal: AbortSignal): Promise<Layer | null> {
+  const { grid: g, wide } = job;
+  const wider = async (src: NowcastSource) => (wide ? draw(src, wide, null, signal, true) : null);
+  const near = (src: NowcastSource) => draw(src, g, job.tilesAt, signal);
+  // The motion comes from the wider pictures where there are any: a town's worth of rain says little about it.
+  const [newest, around, before] = await Promise.all([near(layer.newer), wider(layer.newer), wider(layer.older)]);
+  if (!newest) return null;
+  const measure = (older: Scan, newer: Scan, on: Grid) => {
+    const m = motionField(older.echoes, newer.echoes, on.width, on.height, motionFactor(on), { pixelKm: kmPerPixel(on) });
+    return m && { ...m, u: m.u.map((x) => x / layer.gapMin), v: m.v.map((x) => x / layer.gapMin) };
+  };
+  let perMin: Motion | null;
+  if (wide && around && before) {
+    const m = measure(before, around, wide);
+    perMin = m && motionOn(m, placeOf(wide, g));
+  } else {
+    const older = await near(layer.older);
+    if (!older) return null;
+    perMin = measure(older, newest, g);
   }
+  const wet = (s: Scan, on: Grid) => echoCover(s.whole ? echoIntensity(s.picture.data, on.width, on.height) : s.echoes) > 0;
+  return { layer, newest, around, perMin, echoes: wet(newest, g) || (!!wide && !!around && wet(around, wide)) };
+}
+
+async function run(job: NowcastJob, signal: AbortSignal): Promise<NowcastResponse> {
+  const { grid: g, wide } = job;
+  const failed = { id: job.id, ok: false, gap: "failed" } as const;
+  const drawn = await Promise.all(job.layers.map((layer) => follow(layer, job, signal)));
+  const layers = drawn.filter((l) => l !== null);
+  const without = job.layers.filter((_, i) => !drawn[i]).map((l) => l.id);
+  // Canada's composite sees both sides of the line where NOAA's picture ends. Measured on each side alone, that
+  // line stands still and holds the rain beside it back: a gap opens there. So one motion moves both.
+  const both = layers.find((l) => l.newest.whole && l.perMin)?.perMin;
+  if (both) for (const l of layers) if (l.layer.id === "loop") l.perMin = both;
   if (!layers.length) return failed;
   const wet = layers.filter((l) => l.echoes);
   // What didn't load could have rain in it: that's no dry map.
@@ -146,11 +193,24 @@ async function run(job: NowcastJob, signal: AbortSignal): Promise<NowcastRespons
   const canvas = new OffscreenCanvas(g.width, g.height);
   const ctx = canvas.getContext("2d");
   if (!ctx) return failed;
-  const frames: { lead: number; image: Blob }[] = [];
+  const frames: { lead: number; image: Blob; unknown: number }[] = [];
   const wanted = new Set(job.leads);
   const steps = Math.round(Math.max(...job.leads) / NOWCAST_STEP_MIN);
+  // The lowest picture says where nobody can tell; every radar's echoes are laid over that.
+  const sight = sightOf(layers.map((l) => l.layer.sees));
+  const blind = unseen(g, sight);
+  const lowest = wet.at(-1)!;
+  markUnseen(lowest.newest.picture.data, blind);
+  if (wide && lowest.around) markUnseen(lowest.around.picture.data, unseen(wide, sight));
   // A few echoes at the edge of another radar move with the rest.
-  const runs = wet.map(({ layer, newest, perMin }) => advectFrames(newest.data, g.width, g.height, perMin ?? leading, steps, NOWCAST_STEP_MIN, (s) => leadFade(s * NOWCAST_STEP_MIN), layer.behindMin));
+  const runs = wet.map((l) => {
+    const around: Around | null = wide && l.around && { rgba: l.around.picture.data, w: wide.width, h: wide.height, ...placeOf(wide, g) };
+    return advectFrames(l.newest.picture.data, g.width, g.height, l.perMin ?? leading, steps, NOWCAST_STEP_MIN, (s) => leadFade(s * NOWCAST_STEP_MIN), {
+      before: l.layer.behindMin,
+      around,
+      outside: l === lowest ? UNKNOWN : 0,
+    });
+  });
   for (let step = 1; step <= steps; step++) {
     const parts = runs.map((r) => r.next().value as Uint8ClampedArray<ArrayBuffer>);
     if (signal.aborted || job.id !== current) throw new DOMException("Superseded", "AbortError");
@@ -158,8 +218,10 @@ async function run(job: NowcastJob, signal: AbortSignal): Promise<NowcastRespons
     if (!wanted.has(lead)) continue;
     const picture = parts.at(-1)!;
     for (const over of parts.slice(0, -1).reverse()) layOver(picture, over);
+    leaveUnseen(picture, blind);
+    const unknown = hatch(picture, g.width, g.height, VIEW_MARGIN / (1 + 2 * VIEW_MARGIN));
     ctx.putImageData(new ImageData(picture, g.width, g.height), 0, 0);
-    frames.push({ lead, image: await canvas.convertToBlob({ type: "image/png" }) });
+    frames.push({ lead, image: await canvas.convertToBlob({ type: "image/png" }), unknown });
   }
   return { id: job.id, ok: true, frames, without };
 }

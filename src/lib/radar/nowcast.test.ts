@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import "../i18n/all";
-import { gapAt, nowcastLayers, viewMoved } from "@/hooks/use-nowcast";
+import { gapAt, nowcastLayers, viewMoved, type NowcastBeside } from "@/hooks/use-nowcast";
 import type { RadarFrame } from "./frames";
 import { translator } from "@/lib/i18n/core";
 import { DEFAULT_RADAR, normalizeRadar, type RadarSettings } from "@/store/app-store";
@@ -168,7 +168,7 @@ describe("several radars", () => {
   const loop = [80, 90, 96, 100].map((m) => scan("noaa", m));
 
   it("each move by their own two scans, from their own time", () => {
-    const { layers, without } = nowcastLayers(loop, [{ id: "eccc", frames: [72, 78, 84, 90].map((m) => scan("ca", m)) }], true);
+    const { layers, without } = nowcastLayers(loop, [{ id: "eccc", frames: [72, 78, 84, 90].map((m) => scan("ca", m)) }], { area: "conus" });
     expect(without).toEqual([]);
     expect(layers.map(({ id, gapMin, behindMin }) => ({ id, gapMin, behindMin }))).toEqual([
       { id: "loop", gapMin: 20, behindMin: 0 },
@@ -177,14 +177,14 @@ describe("several radars", () => {
   });
 
   it("leaves out one that can't be had or is long over, and waits for one still asked for", () => {
-    const beside = [{ id: "alaska", frames: [] }, { id: "eccc", frames: [scan("ca", 40), scan("ca", 52)] }, { id: "hawaii", frames: null }];
-    const { layers, without } = nowcastLayers(loop, beside, true);
+    const beside: NowcastBeside[] = [{ id: "alaska", frames: [] }, { id: "eccc", frames: [scan("ca", 40), scan("ca", 52)] }, { id: "hawaii", frames: null }];
+    const { layers, without } = nowcastLayers(loop, beside, { area: "conus" });
     expect(layers.map((l) => l.id)).toEqual(["loop"]);
     expect(without).toEqual(["alaska", "eccc"]);
   });
 
   it("has nothing of the loop's where that only lends its times", () => {
-    expect(nowcastLayers(loop, [], false).layers).toEqual([]);
+    expect(nowcastLayers(loop, [], null).layers).toEqual([]);
   });
 
   it("lays one picture over the other", () => {
@@ -198,7 +198,7 @@ describe("several radars", () => {
     img.set([10, 20, 30, 255], (32 * 64 + 20) * 4);
     const still = uniformMotion({ cols: 1, rows: 1, block: 64, ox: 0, oy: 0 }, 1, 0);
     const at = (px: Uint8ClampedArray) => (px.findIndex((v) => v === 10) / 4) % 64;
-    const [ten, twenty] = [...advectFrames(img, 64, 64, still, 2, 10, undefined, 6)].map(at);
+    const [ten, twenty] = [...advectFrames(img, 64, 64, still, 2, 10, undefined, { before: 6 })].map(at);
     expect([ten, twenty]).toEqual([36, 46]);
   });
 });

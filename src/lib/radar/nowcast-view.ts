@@ -5,6 +5,9 @@
  * Stormy programs.
  */
 
+import type { LatLon } from "../geo";
+import type { MosaicAreaId } from "./areas";
+import type { IntlRadarId } from "./intl";
 import type { Reading } from "./reading";
 
 /** Minutes between future frames, and how far ahead they go. */
@@ -67,12 +70,15 @@ export interface Grid {
   height: number;
 }
 
+/** How much of a view its pictures go past it on each side: the map can move a little before they're made anew. */
+export const VIEW_MARGIN = 0.15;
+
 /**
  * The grid for a map view (`[west, south, east, north]` in degrees): the view
- * plus `margin` on each side, so echoes about to move in are tracked too, at
+ * plus `margin` on each side, at
  * most `maxPx` on its longer side.
  */
-export function viewGrid([w, s, e, n]: readonly [number, number, number, number], maxPx = 768, margin = 0.15): Grid {
+export function viewGrid([w, s, e, n]: readonly [number, number, number, number], maxPx = 768, margin = VIEW_MARGIN): Grid {
   let west = lonToX(Math.max(-180, w));
   let east = lonToX(Math.min(180, e));
   let south = latToY(s);
@@ -87,6 +93,32 @@ export function viewGrid([w, s, e, n]: readonly [number, number, number, number]
   const width = Math.max(16, Math.round(aspect >= 1 ? maxPx : maxPx * aspect));
   const height = Math.max(16, Math.round(aspect >= 1 ? maxPx / aspect : maxPx));
   return { west, south, east, north, width, height };
+}
+
+/** How far past the map's edges rain is taken into account, km: what gets there within the hour at 80 mph. */
+export const AHEAD_KM = 130;
+/** The wider picture's pixels, km, at least: half the size of a download with the radar's own of 1 km, and no worse at the hour's rain. */
+const WIDE_PIXEL_KM = 1.5;
+const WIDE_MAX_PX = 400;
+
+/**
+ * The coarser grid around a view that holds what can get into it within the hour. Null when the view's own grid
+ * reaches that far already: its margin is a part of the view, which on a map of a few states is enough, and on one of a
+ * town is a quarter of an hour. Zoomed in, the one there was (`last`) still holds it all: no need for new pictures.
+ */
+export function wideGrid([w, s, e, n]: readonly [number, number, number, number], own: Grid, last: Grid | null = null): Grid | null {
+  const mid = yToLat((latToY(s) + latToY(n)) / 2);
+  // Metres on this map for each one on the ground.
+  const stretch = 1 / Math.cos((mid * Math.PI) / 180);
+  const by = AHEAD_KM * 1000 * stretch;
+  const west = Math.max(-WORLD_M / 2, Math.min(own.west, lonToX(Math.max(-180, w)) - by));
+  const east = Math.min(WORLD_M / 2, Math.max(own.east, lonToX(Math.min(180, e)) + by));
+  const south = Math.max(latToY(-MAX_LAT), Math.min(own.south, latToY(s) - by));
+  const north = Math.min(latToY(MAX_LAT), Math.max(own.north, latToY(n) + by));
+  if (west >= own.west && east <= own.east && south >= own.south && north <= own.north) return null;
+  const px = Math.max(WIDE_PIXEL_KM * 1000 * stretch, Math.max(east - west, north - south) / WIDE_MAX_PX);
+  if (last && last.west <= west && last.south <= south && last.east >= east && last.north >= north && (last.east - last.west) / last.width < px * 1.5) return last;
+  return { west, south, east, north, width: Math.round((east - west) / px), height: Math.round((north - south) / px) };
 }
 
 /** The zoom of the 512 px tiles a flat map shows at `zoom` (MapLibre rounds, and scales what lies between). */
@@ -196,9 +228,13 @@ export interface NowcastSource {
   maxzoom: number;
 }
 
+/** Where a radar picture shows rain: NOAA's mosaic of an area, one radar's surroundings, or another country's. */
+export type Eye = { area: MosaicAreaId } | { at: LatLon; km: number } | { abroad: IntlRadarId };
+
 /** One radar mosaic of those on the map: two of its scans. */
 export interface NowcastLayer {
   id: string;
+  sees: Eye;
   older: NowcastSource;
   newer: NowcastSource;
   /** Minutes between the two scans. */
@@ -219,6 +255,8 @@ export interface NowcastJob {
   /** The one that leads first: where two have an echo, the earlier one's shows. */
   layers: NowcastLayer[];
   grid: Grid;
+  /** The wider area around it, for what gets there within the hour; null when the grid reaches that far itself. */
+  wide: Grid | null;
   /** The zoom of the tiles the map has of these scans; null when it shows others, and a WMS draws a picture of the grid. */
   tilesAt: number | null;
   leads: number[];
@@ -240,7 +278,7 @@ export type NowcastRequest = NowcastJob | ReadingJob | { type: "cancel"; id: num
 export type ReadingResponse = { id: number; reading: Reading | null };
 
 export type NowcastResponse =
-  /** `without`: layers whose scans didn't load, or whose echoes had no motion to go by. */
-  | { id: number; ok: true; frames: { lead: number; image: Blob }[]; without: string[] }
+  /** `unknown`: the share of the map whose rain would come from where nothing was loaded or no radar looks (hatched). `without`: layers whose scans didn't load, or whose echoes had no motion to go by. */
+  | { id: number; ok: true; frames: { lead: number; image: Blob; unknown: number }[]; without: string[] }
   /** Without `gap` it was given up for a newer job. */
   | { id: number; ok: false; gap?: NowcastGap; error?: string };

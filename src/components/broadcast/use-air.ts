@@ -21,7 +21,7 @@ import type { AlertTextResponse } from "@/lib/feeds/alerts";
 import type { BBox, LatLon } from "@/lib/geo";
 import { useT } from "@/lib/i18n/use-t";
 import type { ExportLoopOptions } from "@/lib/radar/export-loop";
-import type { RadarFrame } from "@/lib/radar/frames";
+import { isStriped, type RadarFrame } from "@/lib/radar/frames";
 import type { ProductFamily } from "@/lib/radar/products";
 import { nearestSites } from "@/lib/radar/site-utils";
 import { useAirStore } from "@/store/air-store";
@@ -32,10 +32,11 @@ import { useAirMeasure } from "./use-air-measure";
 import { useAirWarnings } from "./use-air-warnings";
 import { useCredits } from "./use-credits";
 
-const airFrame = (f: Pick<RadarFrame, "time" | "forecast" | "nowcast" | "approximate">): AirFrame => ({
+const airFrame = (f: Pick<RadarFrame, "time" | "forecast" | "nowcast" | "unknown" | "approximate">): AirFrame => ({
   time: f.time,
   kind: f.nowcast ? "extrapolated" : f.forecast ? "forecast" : "radar",
   approximate: f.approximate,
+  striped: isStriped(f),
 });
 
 /** A scene farther than this from every U.S. radar shows nothing of the U.S., the only country whose warnings are here. */

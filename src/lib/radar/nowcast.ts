@@ -292,6 +292,11 @@ export function motionField(prev: Float32Array, next: Float32Array, w: number, h
   return { ...m, block: m.block * factor, ox: m.ox * factor, oy: m.oy * factor, u: scale(m.u), v: scale(m.v) };
 }
 
+/** A motion measured on another grid of the same map, in pixels of this one: `from`'s top left corner lies at (`left`, `top`) and its pixels are `px` × `py` big. */
+export function motionOn(m: Motion, { left, top, px, py }: Pick<Around, "left" | "top" | "px" | "py">): Motion {
+  return { ...m, block: m.block * px, ox: left + m.ox * px, oy: top + m.oy * py, u: m.u.map((x) => x * px), v: m.v.map((x) => x * py) };
+}
+
 /** A picture's first `n` pixels as one number each, red in the lowest byte: for Stormy, without a copy when it can. */
 function colors(rgba: ArrayLike<number>, n: number): Uint32Array {
   const bytes = rgba instanceof Uint8ClampedArray && rgba.byteOffset % 4 === 0 && rgba.length >= n * 4 ? rgba : new Uint8ClampedArray(n * 4);
@@ -299,15 +304,37 @@ function colors(rgba: ArrayLike<number>, n: number): Uint32Array {
   return new Uint32Array(bytes.buffer, bytes.byteOffset, n);
 }
 
+/** What a pixel says whose echo would come from where nothing was loaded, or where no radar looks (`hatch` draws it). No radar's colour is this faint. */
+export const UNKNOWN = 0x01ffffff;
+
+/** A coarser picture of a wider area around the one that moves: what's in it within the hour comes from there. */
+export interface Around {
+  rgba: ArrayLike<number>;
+  w: number;
+  h: number;
+  /** Its top left corner and the size of its pixels, both in pixels of the picture it's around. */
+  left: number;
+  top: number;
+  px: number;
+  py: number;
+}
+
+export interface AdvectOptions {
+  /** How much of the motion the scan is behind already, for one older than the time the steps count from. */
+  before?: number;
+  around?: Around | null;
+  /** What a pixel gets that comes from outside of it all: `UNKNOWN`, or 0 for nothing. */
+  outside?: number;
+}
+
 /**
  * The newest scan one step ahead, two steps ahead, and so on up to `steps`:
  * each pixel traces back along the field (`perStep` of the motion per step)
  * to where its echo was, and keeps its color (nearest pixel, so palette
  * colors stay exact). Each frame goes on from where the pixels were in the
- * one before. Pixels that trace back off the grid are left empty. Frame `s`
- * has its opacity scaled by `fade(s)`. `before`: how much of the motion the
- * scan is behind already, for one older than the time the steps count from.
- * The drawing is in Stormy
+ * one before. Past the edge of the picture the echo is read from `around`,
+ * and what comes from beyond that is `outside`, never simply dry. Frame `s`
+ * has its opacity scaled by `fade(s)`. The drawing is in Stormy
  * (`stormy/kernels/frames.stormy`).
  */
 export function* advectFrames(
@@ -318,10 +345,12 @@ export function* advectFrames(
   steps: number,
   perStep: number,
   fade: (step: number) => number = () => 1,
-  before = 0,
+  { before = 0, around = null, outside = 0 }: AdvectOptions = {},
 ): Generator<Uint8ClampedArray<ArrayBuffer>> {
   const n = w * h;
   const from = { data: colors(rgba, n), rows: h, cols: w };
+  const wide = around ? { data: colors(around.rgba, around.w * around.h), rows: around.h, cols: around.w } : { data: new Uint32Array(0), rows: 0, cols: 0 };
+  const { left, top, px, py } = around ?? { left: 0, top: 0, px: 1, py: 1 };
   const u = { data: m.u, rows: m.rows, cols: m.cols };
   const v = { data: m.v, rows: m.rows, cols: m.cols };
   // Where each pixel has come from so far.
@@ -334,10 +363,28 @@ export function* advectFrames(
   for (let s = 1; s <= steps; s++) {
     const out = new Uint8ClampedArray(n * 4);
     // `xs` and `ys` only change when it works, so a second try starts from the same places.
-    frames.run((stormy) => stormy.frame(from, xs, ys, u, v, m.block, m.ox, m.oy, s === 1 ? perStep + before : perStep, fade(s), new Uint32Array(out.buffer)));
+    frames.run((stormy) =>
+      stormy.frame(from, wide, left, top, 1 / px, 1 / py, xs, ys, u, v, m.block, m.ox, m.oy, s === 1 ? perStep + before : perStep, fade(s), outside, new Uint32Array(out.buffer)),
+    );
     yield out;
   }
 }
+
+/** Gray stripes for a picture's `UNKNOWN` pixels, which stay where they are from one frame to the next. Returns the share of the map they cover, without its margin (`edge`, a part of each side). */
+export function hatch(rgba: Uint8ClampedArray, w: number, h: number, edge = 0): number {
+  const px = new Uint32Array(rgba.buffer, rgba.byteOffset, w * h);
+  const [x0, y0] = [Math.floor(w * edge), Math.floor(h * edge)];
+  let n = 0;
+  for (let y = 0, i = 0; y < h; y++)
+    for (let x = 0; x < w; x++, i++) {
+      if (px[i] !== UNKNOWN) continue;
+      px[i] = (x + y) % 9 < 2 ? STRIPE : BETWEEN;
+      if (x >= x0 && x < w - x0 && y >= y0 && y < h - y0) n++;
+    }
+  return n / Math.max(1, (w - 2 * x0) * (h - 2 * y0));
+}
+const STRIPE = 0xb09c9288;
+const BETWEEN = 0x289c9288;
 
 /** Opacity of the frame `leadMin` ahead: a little fainter the further out, as the guess gets rougher. */
 export const leadFade = (leadMin: number) => 1 - 0.05 * (leadMin / NOWCAST_STEP_MIN);

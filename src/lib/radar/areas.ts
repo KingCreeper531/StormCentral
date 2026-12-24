@@ -27,7 +27,7 @@ export const REACH_KM = 460;
  * rain up to 250 km away as nearby, a quarter to two fifths of it at 300 to 350 km, where the beam is 9 km up, and
  * nearly none beyond. An empty picture there would pass for dry weather.
  */
-const SEES_KM = 350;
+export const SEES_KM = 350;
 export const SEES_WELL_KM = 300;
 /**
  * From here on the beam can pass over all of the rain or snow: in cold air it falls from low clouds. When an airport in
@@ -114,6 +114,13 @@ export function areaAt(p: LatLon, withinKm = SEES_KM): MosaicAreaId | null {
     if (d <= Math.min(withinKm, r.reach) && d < (best?.d ?? Infinity)) best = { area: r.area, d };
   }
   return best?.area ?? null;
+}
+
+/** How far inside of what these areas' radars see a place is, km; below 0 none of them sees it. */
+export function kmInSight(p: LatLon, areas: ReadonlySet<MosaicAreaId>): number {
+  let best = -Infinity;
+  for (const r of SITES) if (areas.has(r.area)) best = Math.max(best, Math.min(SEES_KM, r.reach) - haversineKm(p, r));
+  return best;
 }
 
 /** The area a loop runs on: it stays while any of it is in view, so that a map with two of them doesn't go back and forth. */
