@@ -2,7 +2,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 import type { WeatherAlert } from "../api/types";
 import type { HazardsResponse } from "../feeds/hazards";
-import { encodePack, measure, PACK_ID_LENGTH, type Box, type HazardPacks, type PackRef } from "../hazard-packs";
+import { decodePack, encodePack, measure, PACK_ID_LENGTH, type Box, type HazardPacks, type PackRef } from "../hazard-packs";
 
 /**
  * Lays the hazard map's alerts in packs (lib/hazard-packs.ts). A pack never changes, so whoever has it is done with it:
@@ -65,21 +65,22 @@ function cut(alerts: Alert[]): Alert[][] {
   return [...cut(sorted.slice(0, at)), ...cut(sorted.slice(at))];
 }
 
-function lay(alerts: Alert[]): Pack {
-  const bytes = encodePack(alerts.map((a) => a.alert));
+const lay = (alerts: Alert[]): Pack => packOf(encodePack(alerts.map((a) => a.alert)), alerts);
+
+function packOf(bytes: Uint8Array<ArrayBuffer>, alerts: Alert[]): Pack {
   const id = createHash("sha1").update(bytes).digest("base64url").slice(0, PACK_ID_LENGTH);
   bodies.set(id, { bytes, until: Infinity });
   return { id, alerts, box: around(alerts), weight: weigh(alerts) };
 }
 
-/** Keeps the packs of one list of sources. */
-export function hazardPacker() {
-  let packs: Pack[] = [];
+/** Keeps the packs of one list of sources. `from`: packs it had before the server was started anew. */
+export function hazardPacker(from: readonly SavedPack[] = []) {
+  let packs: Pack[] = from.map(({ bytes, alerts }) => packOf(bytes, alerts.map(read)));
   /** The first whole list is cut anew: before it, the alerts came in helpings, the most dangerous first. */
-  let whole = false;
+  let whole = packs.length > 0;
   let last: { from: HazardsResponse; answer: HazardPacks } | undefined;
 
-  return function pack(data: HazardsResponse): HazardPacks {
+  function pack(data: HazardsResponse): HazardPacks {
     if (last?.from === data) return last.answer;
     const { alerts, ...rest } = data;
     if (!whole && !data.failed.length) {
@@ -89,11 +90,14 @@ export function hazardPacker() {
     const open = new Map(alerts.map((a) => read(a)).map((a) => [a.key, a]));
     const listed: { pack: Pack; left: Alert[]; gone: number[] }[] = [];
     let small = 0;
+    /** Nothing in them is listed, by a list that isn't whole: kept for the one that is. */
+    const waiting: Pack[] = [];
     for (const p of packs) {
       const left: Alert[] = [];
       const gone: number[] = [];
       p.alerts.forEach((a, i) => (open.delete(a.key) ? left.push(a) : gone.push(i)));
-      if (weigh(left) * 2 < p.weight) for (const a of left) open.set(a.key, a);
+      if (data.failed.length && !left.length) waiting.push(p);
+      else if (!data.failed.length && weigh(left) * 2 < p.weight) for (const a of left) open.set(a.key, a);
       else {
         listed.push({ pack: p, left, gone });
         if (p.weight < SMALL) small++;
@@ -108,13 +112,43 @@ export function hazardPacker() {
     for (const group of cut([...open.values()])) listed.push({ pack: lay(group), left: group, gone: [] });
 
     const now = Date.now();
-    const still = new Set(listed.map((l) => l.pack.id));
+    const still = new Set([...waiting, ...listed.map((l) => l.pack)].map((p) => p.id));
     for (const p of packs) if (!still.has(p.id)) bodies.get(p.id)!.until = now + KEEP_MS;
     for (const id of still) bodies.get(id)!.until = Infinity;
     for (const [id, b] of bodies) if (b.until < now) bodies.delete(id);
-    packs = listed.map((l) => l.pack);
+    packs = [...waiting, ...listed.map((l) => l.pack)];
     const refs = listed.map(({ pack: { id, box }, gone }): PackRef => ({ id, box: box.map((v) => (Number.isFinite(v) ? Math.round(v * 10) / 10 : 0)) as unknown as Box, ...(gone.length && { gone }) }));
     last = { from: data, answer: { ...rest, packs: refs, count: listed.reduce((n, l) => n + l.left.length, 0) } };
     return last.answer;
-  };
+  }
+  return Object.assign(pack, { packs: () => packs.map((p) => p.id) });
+}
+
+/** A pack as it's kept: its bytes, and what's in it. */
+export interface SavedPack {
+  bytes: Uint8Array<ArrayBuffer>;
+  alerts: WeatherAlert[];
+}
+
+const packers = new Map<string, ReturnType<typeof hazardPacker>>();
+let changed: (() => void) | undefined;
+
+/** A source's list in packs. */
+export function inPacks(source: string, data: HazardsResponse): HazardPacks {
+  let packer = packers.get(source);
+  if (!packer) packers.set(source, (packer = hazardPacker()));
+  const before = packer.packs().join();
+  const answer = packer(data);
+  if (packer.packs().join() !== before) changed?.();
+  return answer;
+}
+
+/** For the file that outlives a restart (hazard-packs-file.ts): all packs there are, each source's in order, and who hears of new ones. */
+export const allPacks = (): Record<string, Uint8Array[]> => Object.fromEntries([...packers].map(([source, p]) => [source, p.packs().map((id) => bodies.get(id)!.bytes)]));
+export const onNewPacks = (tell: () => void) => void (changed = tell);
+export function restorePacks(sources: Record<string, Uint8Array<ArrayBuffer>[]>): Record<string, WeatherAlert[]> {
+  // All are read before any counts: a broken one means that none is used.
+  const saved = Object.entries(sources).map(([source, packs]) => [source, packs.map((bytes): SavedPack => ({ bytes, alerts: decodePack(bytes) }))] as const);
+  for (const [source, packs] of saved) if (packs.length) packers.set(source, hazardPacker(packs));
+  return Object.fromEntries(saved.map(([source, packs]) => [source, packs.flatMap((p) => p.alerts)]));
 }

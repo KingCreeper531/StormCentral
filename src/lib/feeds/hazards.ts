@@ -176,6 +176,11 @@ interface WwaProps {
   url?: string | null;
 }
 
+type WwaFacts = Pick<WeatherAlert, "id" | "event" | "sent" | "effective" | "expires" | "ends" | "sender" | "url" | "geometry"> & { onset?: string | null };
+/** An alert from what the map service says of it; its colour, rank and kind are ours. */
+const wwaAlert = ({ id, event, sent, effective, onset, expires, ends, sender, url, geometry }: WwaFacts): WeatherAlert =>
+  alert({ source: "nws", id, event, sent, effective, ...ahead(onset ?? null, sent), expires, ends, sender, lean: true, url, geometry });
+
 export function parseWwa(fc: FeatureCollection<WwaProps>, now = trueNow(), tolerance = 0.004): WeatherAlert[] {
   const live = (fc.features ?? []).filter((f) => {
     const p = f.properties;
@@ -187,17 +192,15 @@ export function parseWwa(fc: FeatureCollection<WwaProps>, now = trueNow(), toler
     if (!geometry) return [];
     const sent = iso(p.issuance) ?? new Date(now).toISOString();
     return [
-      alert({
-        source: "nws",
+      wwaAlert({
         id: p.cap_id!,
         event: p.prod_type!,
         sent,
         effective: iso(p.onset) ?? sent,
-        ...ahead(iso(p.onset), sent),
+        onset: iso(p.onset),
         expires: iso(p.expiration) ?? iso(p.ends) ?? sent,
         ends: iso(p.ends),
         sender: p.wfo ? `NWS ${p.wfo.replace(/^[KP](?=[A-Z]{3}$)/, "")}` : "National Weather Service",
-        lean: true,
         url: p.url ?? null,
         geometry,
       }),
@@ -569,6 +572,18 @@ const loadNws = heldShapes(
   { ahead: typeof window === "undefined" },
 );
 
+/**
+ * The US map's shapes from before our server was started anew (server/hazard-packs-file.ts). What's ours about an alert
+ * is worked out again: the version that starts may give a kind another colour or rank than the one that wrote them.
+ */
+export const restoreShapes = (alerts: readonly WeatherAlert[]) =>
+  loadNws.restore(
+    alerts.map((a) => {
+      const now = wwaAlert(a);
+      return JSON.stringify(now) === JSON.stringify(a) ? a : now;
+    }),
+  );
+
 const SOURCES: { id: AlertSource; /** How long a list counts as new. */ ttl: number; /** How often our own server asks anew by itself, so nobody waits for the source. */ every: number; load: () => Promise<WeatherAlert[]> }[] = [
   {
     id: "spc",
@@ -606,7 +621,10 @@ const latest = new Map<AlertSource, { list: SourceAlerts; at: number }>();
 function loadSource(s: (typeof SOURCES)[number]): Promise<SourceAlerts> {
   const load = async () => {
     try {
-      const list: SourceAlerts = { alerts: await s.load(), missing: [] };
+      const alerts = await s.load();
+      const before = latest.get(s.id)?.list;
+      // Asked anew, and nothing has changed: the same list, or every browser gets it again (a new answer has another time in it).
+      const list: SourceAlerts = before && JSON.stringify(before.alerts) === JSON.stringify(alerts) ? before : { alerts, missing: [] };
       late.delete(s.id);
       latest.set(s.id, { list, at: Date.now() });
       return list;
