@@ -2,9 +2,10 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRealWarnings } from "@/hooks/use-real-warnings";
+import { useOnline } from "@/hooks/use-online";
 import { useSafeColors } from "@/hooks/use-safe-colors";
 import { placeInSentence } from "@/lib/opening";
-import { GO_ON_MS, isSameWarning, placeKey, START_MS, type RealWarning } from "@/lib/real-warnings";
+import { GO_ON_MS, isSameWarning, moreSerious, placeKey, START_MS, type RealWarning } from "@/lib/real-warnings";
 import { useAppStore } from "@/store/app-store";
 import { Practice } from "../practice/practice";
 import { usePlaceName } from "../shell/place-header";
@@ -32,11 +33,14 @@ export default function PracticeHost({ bar, onBar, onClose }: { bar: boolean; on
   const [real, setReal] = useState<Real | null>(null);
   // The most serious one, always: its screen covers all of this one, so nothing else could tell of a worse one that comes.
   // Once there was one, the practice never comes back by itself, also when that one is over.
+  // The one on the screen gives way to a lesser one, or is said to be over, only when its place's whole list hasn't got it.
+  const surely = !!real && more.whole.includes(placeKey(real.place));
   if (check.kind === "real") {
     const now = { alert: check.alert, place: check.place, others: check.others };
-    if (!real || real.over || real.alert.id !== now.alert.id || real.others !== now.others || placeKey(real.place) !== placeKey(now.place))
+    const other = !real || real.over || real.alert.id !== now.alert.id || real.others !== now.others || placeKey(real.place) !== placeKey(now.place);
+    if (other && (!real || real.over || surely || moreSerious(now.alert, real.alert) >= 0))
       setReal({ ...now, stopped: real?.stopped ?? running, over: false, nth: (real?.nth ?? 0) + (real && isSameWarning(real, now) ? 0 : 1) });
-  } else if (real && !real.over && more.clear.includes(placeKey(real.place))) setReal({ ...real, over: true });
+  } else if (real && !real.over && surely) setReal({ ...real, over: true });
 
   // A page the browser keeps for the way back would still have it.
   useEffect(() => {
@@ -53,6 +57,8 @@ export default function PracticeHost({ bar, onBar, onClose }: { bar: boolean; on
   const { lat, lon } = useAppStore((s) => s.location);
   const name = usePlaceName();
   const safeColors = useSafeColors();
+  // With a connection it's the weather service that didn't answer, or not in full.
+  const online = useOnline();
   const mayStart = useCallback(async () => (await ask()).kind === "clear", [ask]);
 
   if (real) {
@@ -70,7 +76,7 @@ export default function PracticeHost({ bar, onBar, onClose }: { bar: boolean; on
     <Practice
       place={{ lat, lon, name }}
       town={placeInSentence(name)}
-      clear={check.kind}
+      clear={check.kind === "unknown" && online ? "unanswered" : check.kind}
       beside={<RealBeside warnings={more.beside} unchecked={more.unchecked} onShown={() => onClose(false)} />}
       ask={mayStart}
       safeColors={safeColors}

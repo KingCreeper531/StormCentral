@@ -13,19 +13,21 @@ import { ADVICE } from "../warning-advice";
 
 export type Home = "house" | "upstairs" | "mobile";
 
-export const HOMES: readonly { id: Home; label: string; title?: string; text?: string }[] = [
+export const HOMES: readonly { id: Home; label: string; title?: string; /** What the official pages say. */ text?: string; /** What we add: it stands apart, as ours. */ ours?: string }[] = [
   { id: "house", label: "A house, or a ground floor" },
   {
     id: "upstairs",
     label: "An upper floor, or stairs are hard for me",
     title: "How far down can you get?",
-    text: "Go to the lowest floor you can reach, into a small inside room without windows. Stay off the elevator: you could be trapped if the power goes out. If you need help on the stairs, agree now on who comes to you.",
+    text: "Go to the lowest floor you can reach, into a small inside room without windows. Stay off the elevator: you could be trapped if the power goes out.",
+    ours: "If you need help on the stairs, agree now on who comes to you.",
   },
   {
     id: "mobile",
     label: "A mobile home",
     title: "Where would you go?",
-    text: "A mobile home isn't safe in a tornado, not even one that is tied down. The right answer is to leave early: when tornadoes are forecast or a tornado watch comes, be in a sturdy building already, or with someone who has one. Decide now which one, and how you get there.",
+    text: "A mobile home isn't safe in a tornado, not even one that is tied down. Find a sturdy building nearby that you can get to quickly. When tornadoes are forecast, you can also stay with someone who has one.",
+    ours: "Leave early: be there already when a tornado watch comes. Decide now which building it is, and how you get there.",
   },
 ];
 

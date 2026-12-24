@@ -3,7 +3,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { moment } from "@/lib/device-clock";
-import { checkReal, clearPlaces, heard, standing, uncheckedPlaces, type Answer, type CheckedPlace, type RealCheck, type RealWarning } from "@/lib/real-warnings";
+import { checkReal, heard, standing, uncheckedPlaces, wholePlaces, type Answer, type CheckedPlace, type RealCheck, type RealWarning } from "@/lib/real-warnings";
 import { useAlertsStore } from "@/store/alerts-store";
 import { useAppStore } from "@/store/app-store";
 import { askLocalAlerts, onNewAlert, qk } from "./queries";
@@ -19,13 +19,13 @@ const keyOf = (p: { lat: number; lon: number }) => qk.localAlerts(p).join();
 export interface MoreKnown {
   /** Warnings that run for days, which don't count as one for `check`. */
   beside: readonly RealWarning[];
-  /** Places (`placeKey`) that are known to have none. */
-  clear: readonly string[];
+  /** Places (`placeKey`) whose newest list is recent and whole. */
+  whole: readonly string[];
   /** Names of saved places the weather service doesn't cover. */
   unchecked: readonly string[];
 }
 const idsOf = (w: RealWarning) => (w.others ?? []).map((o) => o.id).join();
-const saysOf = ({ beside, clear, unchecked }: MoreKnown) => JSON.stringify([beside.map((w) => [keyOf(w.place), w.alert.id]), clear, unchecked]);
+const saysOf = ({ beside, whole, unchecked }: MoreKnown) => JSON.stringify([beside.map((w) => [keyOf(w.place), w.alert.id]), whole, unchecked]);
 const same = (a: RealCheck, b: RealCheck) => a.kind === b.kind && (a.kind !== "real" || b.kind !== "real" || (a.alert.id === b.alert.id && keyOf(a.place) === keyOf(b.place) && idsOf(a) === idsOf(b)));
 
 /**
@@ -56,11 +56,11 @@ export function useRealWarnings(maxAge: number): { check: RealCheck; more: MoreK
   });
 
   const [check, setCheck] = useState<RealCheck>({ kind: "asking" });
-  const [more, setMore] = useState<MoreKnown>({ beside: [], clear: [], unchecked: [] });
+  const [more, setMore] = useState<MoreKnown>({ beside: [], whole: [], unchecked: [] });
   const look = useCallback(() => {
     const asked = latest.current.places.map((place) => ({ place, answer: answers.current.get(keyOf(place)) }));
     const at = { now: moment(), maxAge: latest.current.maxAge };
-    const other: MoreKnown = { beside: standing(asked), clear: clearPlaces(asked, at), unchecked: uncheckedPlaces(asked) };
+    const other: MoreKnown = { beside: standing(asked), whole: wholePlaces(asked, at), unchecked: uncheckedPlaces(asked) };
     setMore((before) => (saysOf(before) === saysOf(other) ? before : other));
     const now = checkReal(asked, { ...at, askingSince: asking.current });
     setCheck((before) => (same(before, now) ? before : now));

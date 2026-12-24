@@ -8,7 +8,7 @@ import { useT } from "@/lib/i18n/use-t";
 import { bothAdvice, placeInSentence, untilText, warningName } from "@/lib/opening";
 import { zoneOfAlerts } from "@/lib/place-zone";
 import type { RealWarning } from "@/lib/real-warnings";
-import { ADVICE, actionFor, slabLevel, warningKind } from "@/lib/warning-advice";
+import { actionFor, creditLine, shortInstruction, slabLevel, warningKind } from "@/lib/warning-advice";
 import { cn } from "@/lib/utils";
 import { useAppStore } from "@/store/app-store";
 import { openWarningText } from "../opening/sheet-store";
@@ -34,8 +34,8 @@ function ThenShows({ place }: Pick<RealWarning, "place">) {
 }
 
 /**
- * What is said of a real warning: what to do and where to go, in the app's own reviewed words for its kind, as the
- * practice says them, and with a tornado and a flash flood warning at once the app's joint ones. A kind without any leads with its name and until when.
+ * What is said of a real warning: what to do and where to go, in the sentences of the app's red bar: the warning's own when it has
+ * usable ones, with who says so, else the app's reviewed advice for its kind; and with a tornado and a flash flood warning at once the app's joint ones. A kind without any leads with its name and until when.
  */
 function useWords({ alert, place, others = [] }: RealWarning) {
   const t = useT();
@@ -48,7 +48,7 @@ function useWords({ alert, place, others = [] }: RealWarning) {
   if (kind === "other") return { lead: warning, where: null, about: name ? t("In effect for {place}", { place: name }) : t("In effect where you are") };
   return {
     lead: actionFor(alert, t),
-    where: bothAdvice(alert, others, t)?.text ?? t(ADVICE[kind].short),
+    where: bothAdvice(alert, others, t)?.text ?? creditLine(shortInstruction(alert, t), t),
     about: name ? t("In effect for {place}: {warning}", { place: name, warning }) : t("In effect where you are: {warning}", { warning }),
   };
 }

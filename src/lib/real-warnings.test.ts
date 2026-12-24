@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { alertCategory, HAZARD_COLORS } from "./alerts";
 import type { WeatherAlert } from "./api/types";
-import { checkReal, clearPlaces, countsAsReal, heard, isSameWarning, placeKey, standing, standsBeside, uncheckedPlaces, GO_ON_MS, START_MS, WAIT_MS, type Answer, type CheckedPlace } from "./real-warnings";
+import { checkReal, countsAsReal, heard, isSameWarning, moreSerious, placeKey, standing, standsBeside, uncheckedPlaces, wholePlaces, GO_ON_MS, START_MS, WAIT_MS, type Answer, type CheckedPlace } from "./real-warnings";
 import { slabLevel } from "./warning-advice";
 
 const alert = (event: string, over: Partial<WeatherAlert> = {}): WeatherAlert => ({
@@ -16,6 +16,25 @@ const at = (own: number, even = own - T) => ({ own, even });
 const answer = (alerts: WeatherAlert[], when = at(T), more: object = {}): Answer => ({ data: { alerts, updated: "", ...more }, at: when });
 const check = (list: [CheckedPlace, Answer | undefined][], now = at(T), maxAge = START_MS, askingSince: ReturnType<typeof at> | null = null) =>
   checkReal(list.map(([place, a]) => ({ place, answer: a })), { now, maxAge, askingSince });
+
+describe("which real warning is shown", () => {
+  const wind = alert("High Wind Warning", { rank: 60 });
+  const tornado = alert("Tornado Warning", { rank: 100 });
+  it("is the most serious one, also when it's for a saved place", () => {
+    expect(check([[home, answer([wind])], [mom, answer([tornado])]])).toMatchObject({ kind: "real", alert: { event: "Tornado Warning" }, place: { name: mom.name } });
+  });
+  it("knows which lists are whole: only then is a warning that isn't in them over", () => {
+    const now = { now: at(T + 30_000), maxAge: GO_ON_MS };
+    const whole = (a: Answer | undefined) => wholePlaces([{ place: home, answer: a }], now);
+    expect(whole(answer([wind]))).toEqual([placeKey(home)]);
+    expect(whole(heard(undefined, { alerts: [wind], updated: "", partial: true }, at(T)))).toEqual([]);
+    // Also right after a whole one, whose age still counts for the rest.
+    expect(whole(heard(answer([tornado]), { alerts: [wind], updated: "", partial: true }, at(T + 30_000)))).toEqual([]);
+    for (const a of [undefined, answer([], at(T - GO_ON_MS)), answer([], at(T), { covered: false })]) expect(whole(a)).toEqual([]);
+    expect(moreSerious(wind, tornado)).toBeLessThan(0);
+    expect(moreSerious(tornado, tornado)).toBe(0);
+  });
+});
 
 describe("what counts as a real warning", () => {
   it.each(["Tornado Warning", "Severe Thunderstorm Warning", "Flash Flood Warning", "Extreme Wind Warning", "Tsunami Warning", "Hurricane Warning", "Storm Surge Warning", "Snow Squall Warning", "Dust Storm Warning", "Special Marine Warning", "Civil Danger Warning", "Evacuation Immediate", "Local Area Emergency", "Tornado Watch", "Severe Thunderstorm Watch"])("%s", (event) =>
@@ -65,13 +84,6 @@ describe("whether something may run beside the real warnings", () => {
     expect(check([[home, answer([wind])], [mom, answer([alert("Tornado Warning")])]])).toMatchObject({ alert: { event: "Tornado Warning" }, place: { name: "Moore, Oklahoma" } });
     // The same one in both: the place on the screen.
     expect(check([[mom, answer([alert("Tornado Warning")])], [home, answer([alert("Tornado Warning")])]])).toMatchObject({ place: { selected: true } });
-  });
-
-  it("knows when a warning is over, and doesn't take not knowing for it", () => {
-    const at5 = { now: at(T), maxAge: GO_ON_MS };
-    const asked = (a: Answer | undefined) => [{ place: home, answer: a }];
-    expect(clearPlaces(asked(answer([])), at5)).toEqual([placeKey(home)]);
-    for (const a of [undefined, answer([alert("Tornado Warning")]), answer([], at(T - GO_ON_MS - 1)), heard(undefined, { alerts: [], updated: "", partial: true }, at(T)), answer([], at(T), { covered: false })]) expect(clearPlaces(asked(a), at5)).toEqual([]);
   });
 
   it("knows a newer message of the same warning from another warning", () => {

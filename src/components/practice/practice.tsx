@@ -13,7 +13,7 @@ import { PracticeMap } from "./practice-map";
 import { hasVoice, hush, onVoices, sayAloud } from "./voice";
 
 /** What is known of real warnings, in one word: all that the practice is ever told about them. */
-export type Clear = "clear" | "asking" | "unknown" | "abroad";
+export type Clear = "clear" | "asking" | "unknown" | "unanswered" | "abroad";
 
 const moment = (): Moment => ({ own: Date.now(), even: performance.now() });
 const TICK_MS = 250;
@@ -101,7 +101,7 @@ export function Practice({
   /** The place's name for the middle of a sentence; null for "My location". */
   town: string | null;
   clear: Clear;
-  /** What stands above the start button: real warnings that run for days, drawn by whoever knows them. */
+  /** Real warnings that run for days, drawn by whoever knows them: above the start button, and on the result page, where one that came meanwhile is first seen. */
   beside: React.ReactNode;
   /** Asks once more, right before the start; false when it must not start. */
   ask: () => Promise<boolean>;
@@ -188,13 +188,13 @@ export function Practice({
     body = (
       <div className={PAGE}>
         <h2 className={TITLE}>{t("The practice has ended")}</h2>
-        <p className="mt-3">{t("We can't check for real warnings right now, so the practice can't go on. Check your connection, or another way to get warnings.")}</p>
+        <p className="mt-3">{t("We can't check all real warnings right now, so the practice can't go on. Make sure that you have another way to get warnings.")}</p>
         <button type="button" className={button("solid", "mt-5 w-full sm:w-auto")} onClick={onClose}>
           {t("Close")}
         </button>
       </div>
     );
-  } else if (ended === "done") body = <Results run={run!} took={took} onAgain={reset} onClose={onClose} />;
+  } else if (ended === "done") body = <Results run={run!} took={took} beside={beside} onAgain={reset} onClose={onClose} />;
   else if (waiting) {
     body = (
       <div className={PAGE}>
@@ -210,11 +210,13 @@ export function Practice({
         ? t("Checking for real warnings…")
         : clear === "unknown"
           ? t("We can't check for real warnings right now, so the practice can't start. It needs a connection.")
-          : clear === "abroad"
-            ? t("The practice only works for places in the United States, where we can check for real warnings.")
-            : pictures.state === "loading"
-              ? t("Loading the radar…")
-              : null;
+          : clear === "unanswered"
+            ? t("The list of all warnings couldn't be checked right now, so the practice can't start. Try again in a few minutes.")
+            : clear === "abroad"
+              ? t("The practice only works for places in the United States, where we can check for real warnings.")
+              : pictures.state === "loading"
+                ? t("Loading the radar…")
+                : null;
     body = (
       <div className={PAGE}>
         <h2 className={TITLE}>{t("Practice a tornado warning")}</h2>
@@ -237,6 +239,10 @@ export function Practice({
               <div key={h.id} role="status" className="mt-3 border-l-4 border-practice pl-3">
                 <h3 className="font-[650]">{t(h.title)}</h3>
                 <p>{t(h.text!)}</p>
+                <p className="text-sm text-ink-2">{t("From the National Weather Service's tornado safety pages.")}</p>
+                <p className="mt-2">
+                  <b className="font-[650]">{t("Our own advice:")}</b> {t(h.ours!)}
+                </p>
               </div>
             ),
         )}
@@ -408,11 +414,12 @@ export const HAVE_READY: readonly string[] = [
   "Water, and food for your pets",
 ];
 
-function Results({ run, took, onAgain, onClose }: { run: Run; took: number | null; onAgain: () => void; onClose: () => void }) {
+function Results({ run, took, beside, onAgain, onClose }: { run: Run; took: number | null; beside: React.ReactNode; onAgain: () => void; onClose: () => void }) {
   const t = useT();
   return (
     <div className={PAGE}>
       <h2 className={TITLE}>{t("The practice is over")}</h2>
+      {beside}
       {/* The time, and what matters. No praise and no blame: neither for three seconds nor for none. */}
       <p className="mt-3 text-lg leading-snug font-[650]">{took == null ? t("There is no time: “I'm in my safe place” wasn't tapped.") : t("It took you {time} to get to your safe place.", { time: duration(took, t) })}</p>
       <p className="mt-2">{t("A real warning can leave you a few minutes, or no time at all: some tornadoes come without one. When it comes, go right away.")}</p>

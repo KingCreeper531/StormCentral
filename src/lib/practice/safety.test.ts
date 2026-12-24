@@ -67,10 +67,11 @@ describe("2. nothing of the practice gets out", () => {
 
   it("gets one word about the real warnings, and gives them nothing", () => {
     const host = code(HOST);
-    expect(host).toContain("clear={check.kind}");
-    // Long warnings by name on the screen before the start: drawn by the real side, and said to be real.
+    expect(host).toContain('clear={check.kind === "unknown" && online ? "unanswered" : check.kind}');
+    // Long warnings by name: drawn by the real side, and said to be real. In two places only. Before the start; and on the
+    // result page, because one that came during the practice didn't end it, and that's the first screen without the storm.
     expect(host).toContain("beside={<RealBeside");
-    expect(code("components/practice/practice.tsx").match(/\bbeside\b/g)).toHaveLength(3);
+    expect(code("components/practice/practice.tsx").match(/\{beside\}/g)).toHaveLength(3);
     expect(code(NOTICE)).toContain('t("This is real, and in effect now")');
     // The real warnings are read with the places alone.
     expect(host).toMatch(/useRealWarnings\(running \? GO_ON_MS : START_MS\)/);
@@ -209,8 +210,8 @@ describe("7. a real warning is shown as real", () => {
     expect(host.indexOf("if (real) {")).toBeLessThan(host.indexOf("<Practice\n"));
     expect(host).not.toContain("setReal(null)");
   });
-  it("says where to go in the words of the app's advice, as the practice does", () => {
-    expect(notice).toContain("bothAdvice(alert, others, t)?.text ?? t(ADVICE[kind].short)");
+  it("says where to go in the sentences of the app's red bar", () => {
+    expect(notice).toContain("bothAdvice(alert, others, t)?.text ?? creditLine(shortInstruction(alert, t), t)");
     expect(notice).toContain('kind === "other"');
   });
   it("takes no press and no Escape that was meant for the practice", () => {

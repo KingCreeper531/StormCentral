@@ -21,8 +21,12 @@ export const PRACTICE: Readonly<Record<string, string>> = {
   "Checking for real warnings": "Buscando avisos reales",
   "Checking for real warnings…": "Buscando avisos reales…",
   "Real warnings come first. The practice goes on when we know there is none.": "Los avisos reales van primero. El simulacro sigue cuando sepamos que no hay ninguno.",
-  "We can't check for real warnings right now, so the practice can't go on. Check your connection, or another way to get warnings.":
-    "Ahora no podemos ver si hay avisos reales, así que el simulacro no puede seguir. Revisa tu conexión, u otra forma de recibir avisos.",
+  "We can't check all real warnings right now, so the practice can't go on. Make sure that you have another way to get warnings.":
+    "Ahora no podemos ver todos los avisos reales, así que el simulacro no puede seguir. Asegúrate de tener otra forma de recibir avisos.",
+  "The list of all warnings couldn't be checked right now, so the practice can't start. Try again in a few minutes.":
+    "Ahora no se pudo revisar la lista de todos los avisos, así que el simulacro no puede empezar. Vuelve a intentarlo en unos minutos.",
+  "From the National Weather Service's tornado safety pages.": "De las páginas del Servicio Nacional de Meteorología sobre seguridad en tornados.",
+  "Our own advice:": "Nuestro propio consejo:",
   "We can't check for real warnings right now, so the practice can't start. It needs a connection.":
     "Ahora no podemos ver si hay avisos reales, así que el simulacro no puede empezar. Necesita conexión.",
   "The practice only works for places in the United States, where we can check for real warnings.":
@@ -118,11 +122,14 @@ export const PRACTICE: Readonly<Record<string, string>> = {
   "An upper floor, or stairs are hard for me": "En un piso alto, o las escaleras me cuestan",
   "A mobile home": "En una casa móvil",
   "How far down can you get?": "¿Hasta dónde puedes bajar?",
-  "Go to the lowest floor you can reach, into a small inside room without windows. Stay off the elevator: you could be trapped if the power goes out. If you need help on the stairs, agree now on who comes to you.":
-    "Ve al piso más bajo al que puedas llegar, a un cuarto interior pequeño y sin ventanas. No uses el ascensor: podrías quedar atrapado si se va la luz. Si necesitas ayuda en las escaleras, acuerda desde ahora quién irá por ti.",
+  "Go to the lowest floor you can reach, into a small inside room without windows. Stay off the elevator: you could be trapped if the power goes out.":
+    "Ve al piso más bajo al que puedas llegar, a un cuarto interior pequeño y sin ventanas. No uses el ascensor: podrías quedar atrapado si se va la luz.",
+  "If you need help on the stairs, agree now on who comes to you.": "Si necesitas ayuda en las escaleras, acuerda desde ahora quién irá por ti.",
   "Where would you go?": "¿A dónde irías?",
-  "A mobile home isn't safe in a tornado, not even one that is tied down. The right answer is to leave early: when tornadoes are forecast or a tornado watch comes, be in a sturdy building already, or with someone who has one. Decide now which one, and how you get there.":
-    "Una casa móvil no es segura en un tornado, ni siquiera si está anclada. La respuesta correcta es salir temprano: cuando se pronostiquen tornados o haya una vigilancia de tornado, quédate ya en un edificio sólido, o con alguien que tenga uno. Decide desde ahora cuál, y cómo llegar.",
+  "A mobile home isn't safe in a tornado, not even one that is tied down. Find a sturdy building nearby that you can get to quickly. When tornadoes are forecast, you can also stay with someone who has one.":
+    "Una casa móvil no es segura en un tornado, ni siquiera si está anclada. Busca un edificio sólido cercano al que puedas llegar rápido. Cuando se pronostiquen tornados, también puedes quedarte con alguien que tenga uno.",
+  "Leave early: be there already when a tornado watch comes. Decide now which building it is, and how you get there.":
+    "Sal temprano: ya debes estar allí cuando llegue una vigilancia de tornado. Decide desde ahora qué edificio es y cómo llegar.",
   "There is no time: “I'm in my safe place” wasn't tapped.": "No hay un tiempo: no se tocó “Estoy en mi lugar seguro”.",
   "A real warning can leave you a few minutes, or no time at all: some tornadoes come without one. When it comes, go right away.":
     "Un aviso real puede dejarte unos minutos, o nada de tiempo: algunos tornados llegan sin aviso. Cuando llegue, ve de inmediato.",

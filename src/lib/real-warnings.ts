@@ -87,13 +87,16 @@ const isKnown = (answer: Answer | undefined, now: Moment, maxAge: number) => !!a
 
 export const placeKey = (p: LatLon) => `${p.lat},${p.lon}`;
 
-/** Places whose own recent list has none that counts: a warning shown for one of them is over. Not knowing doesn't end one. */
-export const clearPlaces = (asked: readonly { place: CheckedPlace; answer: Answer | undefined }[], { now, maxAge }: { now: Moment; maxAge: number }): string[] =>
-  asked.filter(({ answer }) => isKnown(answer, now, maxAge) && answer!.data.covered !== false && !answer!.data.alerts.some(countsAsReal)).map(({ place }) => placeKey(place));
+/** Places whose newest list is recent and whole: a warning that isn't in it is over. A part of a list may just not have it, and not knowing doesn't end one. */
+export const wholePlaces = (asked: readonly { place: CheckedPlace; answer: Answer | undefined }[], { now, maxAge }: { now: Moment; maxAge: number }): string[] =>
+  asked.filter(({ answer }) => isKnown(answer, now, maxAge) && !answer!.data.partial && answer!.data.covered !== false).map(({ place }) => placeKey(place));
 
 /** Saved places the weather service doesn't cover: nobody may be told that they're checked. */
 export const uncheckedPlaces = (asked: readonly { place: CheckedPlace; answer: Answer | undefined }[]): string[] =>
   asked.filter(({ place, answer }) => !place.selected && answer?.data.covered === false).map(({ place }) => place.name);
+
+/** Above 0 when the first is the more serious one, 0 when they are alike: by what the app calls urgent, then by its rank. */
+export const moreSerious = (a: WeatherAlert, b: WeatherAlert) => levelRank(a) - levelRank(b) || a.rank - b.rank;
 
 /** The same warning, or a newer message of it. */
 export const isSameWarning = (before: RealWarning, now: RealWarning) => placeKey(before.place) === placeKey(now.place) && (before.alert.id === now.alert.id || !!now.alert.references?.includes(before.alert.id));
@@ -105,7 +108,7 @@ export function checkReal(
   // The most serious first, wherever it is: a wind warning here mustn't hide a tornado at a saved place. Then the selected place's.
   const real = asked
     .flatMap(({ place, answer }) => (answer?.data.alerts ?? []).filter(countsAsReal).map((alert) => ({ kind: "real" as const, alert, place, others: answer!.data.alerts })))
-    .sort((a, b) => levelRank(b.alert) - levelRank(a.alert) || b.alert.rank - a.alert.rank || Number(b.place.selected) - Number(a.place.selected))[0];
+    .sort((a, b) => moreSerious(b.alert, a.alert) || Number(b.place.selected) - Number(a.place.selected))[0];
   if (real) return real;
   if (asked.some(({ place, answer }) => place.selected && answer?.data.covered === false)) return { kind: "abroad" };
   const known = asked.length > 0 && asked.every(({ answer }) => isKnown(answer, now, maxAge));
