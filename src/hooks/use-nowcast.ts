@@ -30,9 +30,12 @@ export function viewOf(map: NowcastMap): NowcastView {
   return { bounds: [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()], zoom: map.getZoom(), tilted: (map.getPitch?.() ?? 0) > 1 };
 }
 
-/** Whether the map moved enough to extrapolate again: ¾ of a zoom level, or to where the pictures there are don't reach. */
+/**
+ * Whether the map moved enough to extrapolate again: ¾ of a zoom level, to where the pictures there are don't reach, or to
+ * where it shows tiles of another zoom (mapTileZoom). Those are the ones it has: the old ones would be loaded with every scan for the estimate alone.
+ */
 export const viewMoved = (prev: NowcastView | null, next: NowcastView): boolean =>
-  !prev || Math.abs(prev.zoom - next.zoom) >= 0.75 || !pictureCovers(gridCorners(viewGrid(prev.bounds)), next.bounds);
+  !prev || Math.abs(prev.zoom - next.zoom) >= 0.75 || !!(Math.round(prev.zoom) - Math.round(next.zoom)) || !pictureCovers(gridCorners(viewGrid(prev.bounds)), next.bounds);
 
 /** The middle of a view, as a view of its own. */
 const middleOf = ([w, s, e, n]: NowcastView["bounds"]): NowcastView["bounds"] => [(w + e) / 2, (s + n) / 2, (w + e) / 2, (s + n) / 2];
