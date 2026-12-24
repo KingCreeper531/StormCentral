@@ -190,3 +190,10 @@ So the answer to the first question stands: of 80 tornadoes that either finds, 2
 - `either` is shown and decides nothing. No other setting is tried on these days before both answers are written here.
 - Some of these days are also in path 1's named test and in path 2's try 2. The keeper has nothing against that. Path 2's `trees` are not compared with its `blend` here before that session has counted.
 
+## The bar, and forecasts apart from confirmations (2026-12-24, 22:14 UTC, before any result)
+The keeper's bar for new counts is 99.5% since 22:11 UTC. The rule for ideas 2 and 3 was pushed at 18:52 UTC with 99%, so by the keeper's word it stays. The 99.5% range is shown beside it, and if the join passes only at 99% that is said.
+- **What decides** stays `join.py`'s number, with the days weighted as they are among the free days. Beside it, without weights, stands the common `../tornado-proof/gain.py`, on the files `join.py` writes. If the two disagree, both are told.
+- **Right marks are shown in three kinds:** a tornado still to come, one already on the ground, one just over. A gain that lies only in the last two is told as "confirms better", not as "warns better".
+- **The reserve:** the 140 open days beside the exam are kept for the joined version with everything that passed, and for a second one with the leads as well, once each, at 99.5%. They are the open days within 2 days of an exam day, and none of path 1's 420 newer days is among them (checked). So a count on the shared days can't touch them.
+- **A known weakness:** `second` comes from a step that has learned from the days now being judged. With two chances in a line that hardly matters. If the join passes, it is counted once more with path 1's own inputs in place of `second`, learned anew in each fold.
+
