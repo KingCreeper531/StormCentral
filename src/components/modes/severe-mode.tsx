@@ -78,6 +78,8 @@ function LoopKeys() {
 
 /** The least the map keeps on a phone, where the page scrolls instead (`barCovered` counts with the same). */
 const MAP_MIN = "min-h-[min(200px,32vh)]";
+/** This much of it is given up first, when that keeps the whole time bar in sight: under a tall warning. */
+const MAP_GIVES = 64;
 
 /** Someone else's dialog is open (a warning's text, the export): Escape is for that one. */
 const dialogOpen = () => !!document.querySelector("[aria-modal=true], dialog[open]");
@@ -155,7 +157,9 @@ export function SevereMode() {
   const hasFloat = floating && !!active;
   const sheetOver = !desktop && sheet && detent !== "peek" ? Math.max(0, sheet.half - sheet.peek - barH) : 0;
   // Very large text or zoom: everything is taller than the screen, and the time bar starts out under the sheet.
-  const barCovered = !desktop && !!sheet && pageH > 0 && slabH + Math.min(200, window.innerHeight * 0.32) + barH + sheet.peek > pageH + 1;
+  const over = !desktop && !!sheet && pageH > 0 ? slabH + Math.min(200, window.innerHeight * 0.32) + barH + sheet.peek - pageH : 0;
+  const mapGives = over > 1 && over <= MAP_GIVES;
+  const barCovered = over > MAP_GIVES;
   const padding = useMemo<Padding>(() => {
     if (!desktop) return { top: 8, left: 8, right: 8, bottom: 8 + sheetOver };
     // On a short screen the hidden column's card fills the left; elsewhere cards lie along the top.
@@ -276,7 +280,7 @@ export function SevereMode() {
             <OpeningLead model={opening} size="bar" mapped={mapped} />
           </div>
         )}
-        <div className={cn("relative flex flex-1", !desktop ? MAP_MIN : "min-h-0")}>
+        <div className={cn("relative flex flex-1", !desktop && !mapGives ? MAP_MIN : "min-h-0")}>
           {desktop && panelOpen && (
             <RadarColumn
               data={data}

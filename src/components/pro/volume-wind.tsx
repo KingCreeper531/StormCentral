@@ -20,7 +20,9 @@ import type { SceneSurface } from "./volume-canvas";
 
 /** What the 3D view draws of the wind: arrows at one height, and striped shells of rising, sinking and turning air. */
 export function useWindSurfaces(wind: StormWindState, settings: Volume3dSettings, dark: boolean): SceneSurface[] {
-  const { windKm, windRelative, radiusKm, exaggeration } = settings;
+  const { windKm, radiusKm, exaggeration } = settings;
+  // Over the ground a motion that's off hardly changes them; without the storm's motion they'd be off by as much.
+  const windRelative = settings.windRelative && wind.state === "ready" && wind.clear;
   const [found, shells, motion] = wind.state === "ready" ? [wind.wind, wind.shells, wind.motion] : [null, null, null];
   const [east, north] = [motion?.east, motion?.north];
   const arrows = useMemo(
@@ -58,6 +60,10 @@ export function whyNot(no: NoWind, t: Translator, distance: (km: number) => stri
       return now == null || no.last == null
         ? t("Not possible: {site} has no volume from this time.", { site: no.icao })
         : t("Not possible right now: {site} has sent nothing for {n} minutes.", { site: no.icao, n: Math.round((now - no.last) / 60_000) });
+    case "slow":
+      return now == null
+        ? t("Not possible: {site} was scanning slowly then, for snow and clear air. The wind needs its faster storm scans.", { site: no.icao })
+        : t("Not possible right now: {site} is scanning slowly, for snow and clear air. The wind needs its faster storm scans.", { site: no.icao });
     case "little-echo":
       return t("Not possible here: {a} and {b} both see too little echo in this storm.", both);
     case "no-motion":
@@ -138,7 +144,7 @@ export function VolumeWind({ wind, settings, ground, at, onChange }: { wind: Sto
             <dt className="text-ink-2">{t("Both see it")}</dt>
             <dd className="text-ink tabular">{t("from about {h} up", { h: formatHeight(wind.wind.fromKm, imperial) })}</dd>
             <dt className="text-ink-2">{t("Motion")}</dt>
-            <dd className="text-ink tabular">{moving(wind.motion)}</dd>
+            <dd className="text-ink tabular">{wind.clear ? moving(wind.motion) : t("Not clear from the echo here.")}</dd>
             <dt className="text-ink-2">{upright ? t("Rising air") : t("Rising and sinking air")}</dt>
             <dd className="text-ink">
               {wind.coarse
@@ -163,17 +169,21 @@ export function VolumeWind({ wind, settings, ground, at, onChange }: { wind: Sto
             </span>
             <input type="range" min={Math.max(0.5, Math.ceil(ground * 2) / 2)} max={15} step={0.5} value={settings.windKm} aria-valuetext={formatHeight(arrowHeight(wind.wind, settings.windKm), imperial)} onChange={(e) => onChange({ windKm: Number(e.target.value) })} className={range} />
           </label>
-          <Segmented
-            ariaLabel={t("Arrows show the wind")}
-            size="sm"
-            stretch
-            value={settings.windRelative ? "storm" : "ground"}
-            onChange={(v) => onChange({ windRelative: v === "storm" })}
-            options={[
-              { value: "storm", label: t("Without the storm's motion") },
-              { value: "ground", label: t("Over the ground") },
-            ]}
-          />
+          {wind.clear ? (
+            <Segmented
+              ariaLabel={t("Arrows show the wind")}
+              size="sm"
+              stretch
+              value={settings.windRelative ? "storm" : "ground"}
+              onChange={(v) => onChange({ windRelative: v === "storm" })}
+              options={[
+                { value: "storm", label: t("Without the storm's motion") },
+                { value: "ground", label: t("Over the ground") },
+              ]}
+            />
+          ) : (
+            <p className="label">{t("The arrows show the wind over the ground. To take the storm's motion out of them, mark it with the Storm vector tool.")}</p>
+          )}
           <p className="label">{t("An arrow of {km} is {speed}.", { km: fmt.distanceKm(ARROW_KM), speed: speed(ARROW_MS) })}</p>
           {upright && (
             <label className="block">

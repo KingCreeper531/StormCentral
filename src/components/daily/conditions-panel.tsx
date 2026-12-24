@@ -9,7 +9,7 @@ import { usAqiCategory } from "@/lib/science/air";
 import { tendencyAt } from "@/lib/science/pressure";
 import { cn } from "@/lib/utils";
 import { rainToCome } from "@/lib/weather/rain-to-come";
-import { currentHourIndex, dayFmtIn, todayIndex } from "@/lib/weather/view";
+import { currentHourIndex, dayFmtIn, middayOf, todayIndex } from "@/lib/weather/view";
 import { WindCompass } from "../ui/dials";
 import { Fact, FACTS, Unit } from "./chapter";
 import { SECTION_TITLE } from "../ui/section";
@@ -73,7 +73,7 @@ export function ConditionsPanel({ f, air, now, feels, strip, className }: {
   const total = f.daily.precipSum[d];
   const chance = f.daily.precipProbMax[d];
   const nextDay = f.daily.time[d + 1];
-  const tomorrow = nextDay != null ? `${fmt.precip(f.daily.precipSum[d + 1], false)} ${dayFmtIn(f.timezone, { weekday: "short" }, t.locale).format(nextDay * 1000)}` : null;
+  const tomorrow = nextDay != null ? `${fmt.precip(f.daily.precipSum[d + 1], false)} ${dayFmtIn(f.timezone, { weekday: "short" }, t.locale).format(middayOf(nextDay))}` : null;
   const frozen = f.hourly.time.some((s, k) => s * 1000 > now && nextDay != null && s <= nextDay && (f.hourly.temp[k] ?? 99) <= 2);
   const cell = "@min-[66rem]:border-l @min-[66rem]:border-line @min-[66rem]:px-3.5";
   const dew = t("Dew point {temp}", { temp: fmt.temp(f.hourly.dewPoint[i]) });
