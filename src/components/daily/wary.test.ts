@@ -1,13 +1,16 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { qk } from "@/hooks/queries";
 import { useOpening, type OpeningModel } from "@/hooks/use-opening";
+import type { Forecast } from "@/lib/api/open-meteo";
 import type { WeatherAlert } from "@/lib/api/types";
 import { setClock } from "@/lib/feeds/true-time";
 import { DEFAULT_LOCATION, useAppStore } from "@/store/app-store";
-import { wary } from "./stage";
+import { NoDry } from "./now";
+import { rainAhead, RainSection } from "./rain-section";
+import { noDry, wary } from "./stage";
 
 const NOW = Date.parse("2026-12-24T20:00:00Z");
 const TORONTO = { ...DEFAULT_LOCATION, name: "Toronto", lat: 43.65, lon: -79.38 };
@@ -52,4 +55,41 @@ it("in Canada its own weather service's list counts", () => {
   expect(wary(model(abroad, { at: TORONTO, canada: [] }))).toBe(false);
   const geometry = { type: "Polygon", coordinates: [[[-81, 42], [-77, 42], [-77, 45], [-81, 45], [-81, 42]]] } as WeatherAlert["geometry"];
   expect(wary(model(abroad, { at: TORONTO, canada: [alert("Freezing Rain Warning", { source: "eccc", geometry })] }))).toBe(true);
+});
+
+describe("the next three hours under a warning the forecast missed", () => {
+  const T = NOW / 1000;
+  const forecast = (mm: number[]) => {
+    const time = Array.from({ length: 72 }, (_, i) => T + (i - 24) * 3600);
+    const all = (v: number) => time.map(() => v);
+    return {
+      timezone: "America/Chicago", utcOffsetSeconds: -21_600, fetchedAt: NOW, current: { time: T, temp: 12 },
+      hourly: { time, temp: all(12), precip: all(0), precipProb: all(0), snowfall: all(0), code: all(0), isDay: all(1) },
+      daily: { time: [], tMax: [], tMin: [] }, minutely15: { time: mm.map((_, i) => T + (i + 1) * 900), precip: mm },
+    } as unknown as Forecast;
+  };
+  const page = (m: OpeningModel, mm: number[]) => renderToString(createElement(QueryClientProvider, { client: new QueryClient() }, createElement(NoDry, { value: noDry(m) }, createElement(RainSection, { f: forecast(mm), now: NOW }))));
+  const DRY = /Dry until|Nothing measurable|No precipitation|Over by/;
+  const none = Array<number>(12).fill(0);
+
+  it("says nothing of dry weather, and says it again once the warning is over", () => {
+    for (const event of ["Flash Flood Warning", "Tornado Warning", "Severe Thunderstorm Warning"]) {
+      const m = model({ alerts: [alert(event)] });
+      expect(m.opening.warning, event).not.toBeNull();
+      expect(page(m, none), event).toBe("");
+      expect(rainAhead(forecast(none), NOW, noDry(m)).known).toBe(false);
+    }
+    expect(page(model({ alerts: [] }), none)).toMatch(/Dry until.*Nothing measurable/s);
+  });
+
+  it("keeps the rain the forecast has", () => {
+    const html = page(model({ alerts: [alert("Flash Flood Warning")] }), [0, 6, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+    expect(html).toContain("Heavy rain");
+    expect(html).not.toMatch(DRY);
+  });
+
+  it("goes on saying it where warnings can't be checked, or one doesn't lead", () => {
+    expect(noDry(model({ alerts: [alert("Heat Advisory")] }))).toBe(false);
+    expect(noDry(model({ alerts: [], covered: false }, { at: TORONTO }))).toBe(false);
+  });
 });

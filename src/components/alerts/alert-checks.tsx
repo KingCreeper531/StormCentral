@@ -186,6 +186,7 @@ function extrasIO(io: EngineIO): ExtrasIO {
       return { minutes: d.getHours() * 60 + d.getMinutes(), day: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}` };
     },
     fetchForecast: io.fetchForecast,
+    fetchAlerts: io.fetchAlerts,
     fetchLightningKm: async (lat, lon, radiusKm) =>
       (await getJson<{ nearestKm: number | null }>(`/api/lightning?lat=${lat.toFixed(2)}&lon=${lon.toFixed(2)}&radiusKm=${Math.round(radiusKm)}`)).nearestKm,
     fetchNearbyReports: async (lat, lon, radiusKm) =>

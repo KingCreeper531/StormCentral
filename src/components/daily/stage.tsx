@@ -49,6 +49,9 @@ export function useStageWidth(): StageWidth {
 /** What leads takes the whole opening: a warning, a storm, or "we can't check warnings". */
 export const leads = (m: OpeningModel) => !!m.opening.warning || m.opening.kind === "unknown" || m.opening.kind === "storm";
 
+/** Whether nothing may promise dry weather (`Say.noDry`): a warning or a storm leads, which the forecast may have missed. */
+export const noDry = (m: OpeningModel) => leads(m) && m.opening.kind !== "unknown";
+
 const WET = /flood|storm|rain|snow|winter|blizzard|hurricane|tornado|tropical|typhoon|extreme wind|avalanche|special weather|\bic[ey]|freez|drizzle|sleet|hail/i;
 /** Whether nothing may be said of how hard it rains or snows: a warning leads, one of all the page shows is about it, or they aren't known in full. */
 export const wary = (m: OpeningModel) => leads(m) || !m.known || m.opening.alerts.some((a) => WET.test(a.event));
@@ -148,7 +151,7 @@ export function Stage({ model: m, f, air, airFailed, now, width, top, failed: qu
   const { settled, before } = useSettled(m.opening.kind === "checking", m.place, storm && !drawn);
   const phone = width === "phone";
   const failed = query != null;
-  const rain = f && top.has("nowcast") ? rainAhead(f, now) : { known: false, wet: false };
+  const rain = f && top.has("nowcast") ? rainAhead(f, now, noDry(m)) : { known: false, wet: false };
   const hero = top.has("hero");
   const map = top.has("radar");
   const plan = stagePlan({ width, storm, hero: hero && !failed, rain: rain.known, wet: rain.wet, hours: top.has("hourly") && !failed, map });

@@ -828,3 +828,24 @@ describe("a few hundred odd forecasts", () => {
     for (const k of ["dry", "rain from", "chance", "rain now", "temperature", "dry until", "rain chart", "over", "by", "warmer", "morning", "next rain", "none in days", "wind", "sun"]) expect([k, (seen[k] ?? 0) >= 5]).toEqual([k, true]);
   }, 60_000);
 });
+
+it("promises no dry weather while a warning or a storm leads the page", () => {
+  const DRY = /\bdry\b|no (more )?rain|no (more )?precip|over by|clear (by|all)|cloudy (by|all)|\bsec[oa]\b|sin (más )?lluvia|despejad/i;
+  const all = (f: Forecast, s: Say) => [quietHeading(f, s), ...Object.values(rainHeading(f, s) ?? {}), rainAndTonight(f, s), hoursHeading(f, s), ...Object.values(nextRain(f, s) ?? {})].filter(Boolean).map(plain);
+  const days: [string, number, Parameters<typeof forecast>[0]][] = [
+    ["dry", 14.5, { quarters: [MIDNIGHT + 14.5 * HOUR, Array(12).fill(0)] }],
+    ["rain soon over", 19.5, { quarters: [MIDNIGHT + 19.5 * HOUR, [0.8, 7.6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]], hourly: { precip: (h) => (h === 20 ? 8 : 0), precipProb: (h) => (h === 20 ? 90 : 0) } }],
+    ["clearing", 19.5, { hourly: { code: (h) => (h < 27 ? 3 : 0) } }],
+    ["cloudy", 19.5, { hourly: { code: () => 3 } }],
+    ["rain on another day", 9, { hourly: { precip: (h) => (h === 60 ? 5 : 0), precipProb: (h) => (h === 60 ? 90 : 0) } }],
+  ];
+  for (const [name, h, o] of days)
+    for (const t of [en, es]) {
+      const f = forecast({ now: MIDNIGHT + h * HOUR, ...o });
+      expect(all(f, say(h, { t })).some((x) => DRY.test(x)), name).toBe(true);
+      expect(all(f, say(h, { t, noDry: true })).filter((x) => DRY.test(x)), name).toEqual([]);
+    }
+  // The rain there is stays.
+  const [, h, o] = days[1]!;
+  expect(rainHeading(forecast({ now: MIDNIGHT + h * HOUR, ...o }), say(h, { noDry: true }))!.title).toMatch(/^Heavy rain/);
+});

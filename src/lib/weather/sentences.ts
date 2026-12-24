@@ -22,6 +22,8 @@ export interface Say {
   t: Translator;
   units: UnitPrefs;
   now: number;
+  /** A warning or a storm leads the page: the forecast may have missed it, so no sentence says that it's dry or will be. */
+  noDry?: boolean;
 }
 
 const MIN = 60_000;
@@ -368,10 +370,10 @@ export function quietHeading(f: Forecast, say: Say): string | null {
   const wet = wetNow(f, now, list);
   if (wet) {
     const what = t(TITLE[kindOf(f, list.filter((h) => h.from <= now && now < h.to))]);
-    const over = dryAgain(f, now, list, end);
+    const over = say.noDry ? null : dryAgain(f, now, list, end);
     first = over == null ? t("{what} now.", { what }) : t("{what} now, dry by {time}.", { what, time: atHour(f.timezone, over, t) });
   } else if (allDry(f, now, list, end)) {
-    first = drySentence(f, say, night, morning, end);
+    first = say.noDry ? null : drySentence(f, say, night, morning, end);
   } else {
     const rain = firstRain(f, now, list, end);
     const timed = rain && rain.at > now;
@@ -447,7 +449,7 @@ export function rainHeading(f: Forecast, say: Say): RainHeading | null {
   const end = q.at(-1)!.to;
   const wet = q.map((x) => x.mm >= WET_MM);
   if (!wet.includes(true)) {
-    if (end - now < HOUR) return null;
+    if (say.noDry || end - now < HOUR) return null;
     return { title: t("Dry until at least {time}", { time: atHour(tz, end, t) }), starts: null, over: null, overSentence: null };
   }
 
@@ -474,7 +476,7 @@ export function rainHeading(f: Forecast, say: Say): RainHeading | null {
   const stop = q[lastWet]!.to;
   // "Over" speaks for what comes after too: the rest of these figures, and the hours up to three later. A small chance of more doesn't undo it.
   const after = hours(f, stop, stop + 3 * HOUR);
-  const isOver = lastWet < q.length - 1 && !wetQuarter(f, stop, Infinity) && !!after?.every((h) => h.from < stop || (!h.falls && h.state !== "unknown" && (h.chance ?? 0) < LIKELY));
+  const isOver = !say.noDry && lastWet < q.length - 1 && !wetQuarter(f, stop, Infinity) && !!after?.every((h) => h.from < stop || (!h.falls && h.state !== "unknown" && (h.chance ?? 0) < LIKELY));
   const when = { time: time(stop) };
   const falling = fallingAt(f, q[firstWet]!.from, stop);
   return {
@@ -540,6 +542,7 @@ function byMorning(f: Forecast, say: Say): string | null {
   const sky = list.map((i) => skyAt(f, i));
   const last = sky.at(-1);
   if (!last || sky.at(-2) !== last) return null;
+  if (say.noDry && last !== "rain" && last !== "snow") return null;
   if (sky.every((s) => s === last)) {
     if (last === "clear") return t("clear all night");
     if (last === "cloudy") return t("cloudy all night");
@@ -644,6 +647,8 @@ export function nextRain(f: Forecast, say: Say): NextRain | null {
     return { title, detail: null, line: title };
   }
 
+  // All that follows says that today is dry.
+  if (say.noDry) return null;
   const cold = (from: number, to: number) => f.hourly.time.some((x, i) => x * 1000 >= from && x * 1000 <= to && (f.hourly.temp[i] ?? 99) <= 2);
   const midnight = lastMidnight(f, now);
   const sofar = hours(f, midnight, now);

@@ -13,9 +13,10 @@ import { useT } from "@/lib/i18n/use-t";
 import { COMMUNITY_ENABLED } from "@/lib/platform";
 import { useAppStore } from "@/store/app-store";
 import { ForecastSource } from "../daily/forecast-source";
+import { NoDry } from "../daily/now";
 import type { PanelContext } from "../daily/panels";
 import { rainAhead } from "../daily/rain-section";
-import { leads, Stage, useStageWidth, wary } from "../daily/stage";
+import { leads, noDry, Stage, useStageWidth, wary } from "../daily/stage";
 import { TenDays } from "../daily/ten-days";
 import { useFrameTone } from "../shell/frame-tone";
 import { FORECAST_PATIENCE_MS, useNeverLoaded } from "../ui/load-failed";
@@ -63,6 +64,7 @@ export function DailyMode() {
   // Our own storm tracking leads only where it's part of the opening; moved down the page, it's shown there.
   const model = useOpening({ estimate: !editing && page.top.has("storms") });
   const storm = leads(model);
+  const unsure = noDry(model);
   useFrameTone(editing ? "frame" : model.tone);
 
   // Offline, the request waits for the connection instead of failing.
@@ -76,60 +78,64 @@ export function DailyMode() {
   // The page as it is stays until the tools are there.
   if (editing)
     return (
-      <div className={COLORS}>
-        <Editor model={model} items={visible} hidden={layout.filter((x) => x.hidden)} c={c} onDone={() => setEditing("done")} />
-        {f && !has("hero") && <ForecastSource f={f} now={now} className="px-4 pb-6 md:px-6 vivid:bg-surface-1 vivid:py-2" />}
-      </div>
+      <NoDry value={unsure}>
+        <div className={COLORS}>
+          <Editor model={model} items={visible} hidden={layout.filter((x) => x.hidden)} c={c} onDone={() => setEditing("done")} />
+          {f && !has("hero") && <ForecastSource f={f} now={now} className="px-4 pb-6 md:px-6 vivid:bg-surface-1 vivid:py-2" />}
+        </div>
+      </NoDry>
     );
 
   const outlook = page.top.has("outlook");
   /** Where the forecast's source is said and chosen: with the current conditions, on a phone under the rain or the ten days, and at the foot of the page when none of them is there. */
-  const underRain = phone && storm && !!f && page.top.has("nowcast") && rainAhead(f, now).known;
+  const underRain = phone && storm && !!f && page.top.has("nowcast") && rainAhead(f, now, unsure).known;
   const underDays = phone && !underRain && outlook;
   const withHero = has("hero") && !(phone && page.top.has("hero"));
 
   return (
-    <div className={COLORS} aria-busy={!f && !failed}>
-      <Stage
-        model={model}
-        f={f}
-        air={air.data}
-        airFailed={air.isError}
-        now={now}
-        width={width}
-        top={page.top}
-        failed={failed ? forecast : null}
-        spotters={c.spotters}
-        details={page.designed?.has("conditions") ?? false}
-        resetKey={resetKey}
-      />
-      {!phone && outlook && !failed && (
-        <section aria-labelledby="ten-days" className="vivid:bg-surface-1">
-          <h2 id="ten-days" className="sr-only">
-            {t("10-day forecast")}
-          </h2>
-          <div className="mx-6 border-t border-line">{f ? <TenDays f={f} now={now} stern={storm} warned={c.warned} /> : <Skeleton className="my-4 h-[3.75rem]" />}</div>
-        </section>
-      )}
-      {Below ? (
-        <Below
-          page={page}
+    <NoDry value={unsure}>
+      <div className={COLORS} aria-busy={!f && !failed}>
+        <Stage
+          model={model}
+          f={f}
+          air={air.data}
+          airFailed={air.isError}
+          now={now}
           width={width}
-          columns={columns}
-          c={c}
-          quiet={!storm}
-          outlook={phone && outlook}
-          underDays={underDays}
-          source={!underRain && !underDays && !withHero}
-          onCustomize={() => setEditing(true)}
+          top={page.top}
+          failed={failed ? forecast : null}
+          spotters={c.spotters}
+          details={page.designed?.has("conditions") ?? false}
+          resetKey={resetKey}
         />
-      ) : belowFailed ? (
-        <PartFailed text={t("{page} couldn't be loaded. Check your connection.", { page: t("More detail") })} gone={belowGone} onRetry={retryBelow} className="min-h-64" />
-      ) : (
-        <Skeleton className="mx-4 my-4 h-96 md:mx-6" />
-      )}
-      {customizing && <DialogWaits name={t("Customize this page")} text={t("This couldn't be loaded. Check your connection.")} failed={editorFailed} gone={editorGone} onRetry={retryEditor} onClose={() => setEditing(false)} />}
-    </div>
+        {!phone && outlook && !failed && (
+          <section aria-labelledby="ten-days" className="vivid:bg-surface-1">
+            <h2 id="ten-days" className="sr-only">
+              {t("10-day forecast")}
+            </h2>
+            <div className="mx-6 border-t border-line">{f ? <TenDays f={f} now={now} stern={storm} warned={c.warned} /> : <Skeleton className="my-4 h-[3.75rem]" />}</div>
+          </section>
+        )}
+        {Below ? (
+          <Below
+            page={page}
+            width={width}
+            columns={columns}
+            c={c}
+            quiet={!storm}
+            outlook={phone && outlook}
+            underDays={underDays}
+            source={!underRain && !underDays && !withHero}
+            onCustomize={() => setEditing(true)}
+          />
+        ) : belowFailed ? (
+          <PartFailed text={t("{page} couldn't be loaded. Check your connection.", { page: t("More detail") })} gone={belowGone} onRetry={retryBelow} className="min-h-64" />
+        ) : (
+          <Skeleton className="mx-4 my-4 h-96 md:mx-6" />
+        )}
+        {customizing && <DialogWaits name={t("Customize this page")} text={t("This couldn't be loaded. Check your connection.")} failed={editorFailed} gone={editorGone} onRetry={retryEditor} onClose={() => setEditing(false)} />}
+      </div>
+    </NoDry>
   );
 }
 
