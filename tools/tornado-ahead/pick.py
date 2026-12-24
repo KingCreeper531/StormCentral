@@ -37,8 +37,12 @@ def learning():
                 got.append(i)
         out.append(g.iloc[sorted(got)])
     ever = d.groupby(["day", "storm"]).y.transform(lambda y: (y != 0).any())
-    top = d[~ever].sort_values(["day", "storm", "first"]).groupby(["day", "storm"]).tail(1)
-    sure, rest = top[top["first"] >= 0.05], top[top["first"] < 0.05]
+    # One moment of each ordinary storm, drawn at random, never its peak on purpose: before a peak everything rises, and the
+    # network would learn "getting stronger = ordinary".
+    o = d[~ever].sort_values(["day", "storm", "t"], kind="stable")
+    high = o.groupby(["day", "storm"])["first"].transform("max") >= 0.05
+    draw = lambda q: q.iloc[r.permutation(len(q))].drop_duplicates(["day", "storm"]).sort_values(["day", "storm"])
+    sure, rest = draw(o[o["first"] >= 0.05]), draw(o[~high])
     out += [sure, rest.iloc[np.sort(r.choice(len(rest), min(1800, len(rest)), replace=False))]]
     return pd.concat(out, ignore_index=True)
 
@@ -91,7 +95,7 @@ def scans(m, path):
                 break
             starts = [new[0]]
             for back in (360, 720):
-                c = [q for q in k if abs(new[0] - back - q) <= 180 and q not in starts and all(guide(q))]
+                c = [q for q in k if abs(new[0] - back - q) <= 180 and q not in starts and all(guide(q)) and max(f[1] for f in guide(q)) + 40 <= x.t]
                 starts.append(min(c, key=lambda q: abs(new[0] - back - q)) if c else None)
             for j, q in enumerate(starts):
                 if q is None:

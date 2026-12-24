@@ -90,7 +90,8 @@ def batch(x, at, side, km, looks, rng=None):
     z = torch.from_numpy(x[np.maximum(at[:, :looks], 0)].astype(np.float32))
     gone = (z == 0) | torch.from_numpy(at[:, :looks] < 0)[:, :, None, None, None]
     z = (z - 128) / 64
-    empty = torch.tensor([-2.0, 0, 0, 0, 0])[None, None, :, None, None]
+    # No echo, no wind, calm air, rain: a hole must not look like a sign.
+    empty = torch.tensor([-2.0, 0, -0.5, -0.5, 1.7])[None, None, :, None, None]
     z = torch.where(gone, empty.expand_as(z), z).reshape(n, -1, N, N)
     a = np.zeros(n) if rng is None else np.radians(rng.uniform(-15, 15, n))
     d = np.zeros((2, n)) if rng is None else rng.uniform(-2, 2, (2, n)) * 2 / N

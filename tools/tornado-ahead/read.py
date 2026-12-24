@@ -117,8 +117,8 @@ if __name__ == "__main__":
     folder, decoder, *n = sys.argv[1:]
     n = int(n[0]) if n else 4
     js = json.load(open(f"{folder}/jobs.json"))
-    done = {json.loads(l)["key"] for f in glob.glob(f"{folder}/*.jsonl") for l in open(f) if l.endswith("\n")}
-    js = [j for j in js if j["key"] not in done]
+    done = {(c[0], c[1]) for f in glob.glob(f"{folder}/*.jsonl") for l in open(f) if l.endswith("\n") for c in json.loads(l).get("looks", [])}
+    js = [j | {"cells": c} for j in js if (c := [c for c in j["cells"] if (c[0], c[1]) not in done])]
     ps = [Process(target=work, args=(js[i::n], f"{folder}/{i}", decoder)) for i in range(n)]
     [p.start() for p in ps]
     [p.join() for p in ps]

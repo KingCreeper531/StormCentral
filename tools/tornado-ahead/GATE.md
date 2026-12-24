@@ -68,3 +68,12 @@ On the 128 days 671 rows with a tornado to come, from 255 storms and 275 tornado
 
 ## Tried on made-up looks first (`test_hidden.py`, 22:30 UTC)
 1,500 invented moments, the newest look alike in all of them, the sign weaker in the older looks of half. After 3 passes A's loss on the left-out fold is 0.002, B's stays at 0.69 (a coin). So A can see a change, and B gets nothing it shouldn't.
+
+## Corrected before anything was learned (22:52 UTC): tornado-scans read the code
+**The mistake that mattered was mine:** each ordinary storm gave the moment of its highest first chance. Before a peak everything rises, so the network with three looks could have learned "getting stronger = ordinary", and the gate would have punished it for that. The left-out fold couldn't have shown it. Now each ordinary storm gives **one moment drawn at random** among those of 0.05 and more (the 1,800 weaker ones likewise from 0.02 on). No score had been learned or seen. The looks already read stay where moment and scan are the same (4,169 of 25,235).
+
+Two smaller ones: missing points now say "no echo, calm air, rain" in every layer (before, a hole in the turning looked like 5 and in the correlation like debris). And a velocity file of the two *older* looks has to have been there in time as well; in the gate that changes 1 of 9,741 looks.
+
+Their check found no other mistake: no look too early, folds, weights, directions and the drawing of partners right. Both of us read 60 scans: 79 of 79 looks the same. **They read and score the gate's scans without knowing the truth;** the count is made here.
+
+**The "no" side of the gate** holds all rows of storms that had or get a tornado, so they are more frequent there than in life. The number without them is quoted beside the main one.
