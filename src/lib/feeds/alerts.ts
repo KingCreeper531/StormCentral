@@ -59,7 +59,8 @@ export const alertsFeed: Feed<AlertsResponse | AlertTextResponse> = {
         const url = `${NWS}?status=actual&message_type=alert,update&event=${POLYGON_EVENTS.map(encodeURIComponent).join(",")}`;
         const raw = await upstreamJson<{ features?: RawAlertFeature[]; updated?: string }>(url, { headers: HEADERS, timeoutMs: 20_000 });
         hearList(raw.updated);
-        const alerts = normalizeAlerts(featuresOf(raw)).filter((a) => a.geometry);
+        const now = trueNow();
+        const alerts = normalizeAlerts(featuresOf(raw), typeof window === "undefined" ? now + clockOff(raw.updated, now) : now).filter((a) => a.geometry);
         return { alerts, updated: new Date(trueNow()).toISOString() };
       }, STALE);
     }

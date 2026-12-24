@@ -45,3 +45,5 @@ export function setClock(offset: number, checked: boolean): void {
   s.checked = checked;
 }
 export const clockOffset = () => s.offset;
+/** Whether anything has told this page the time (since its clock was set). */
+export const clockIsSure = () => s.checked;
