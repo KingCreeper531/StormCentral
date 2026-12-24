@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import "../i18n/all";
-import { nowcastLayers, viewMoved } from "@/hooks/use-nowcast";
+import { gapAt, nowcastLayers, viewMoved } from "@/hooks/use-nowcast";
 import type { RadarFrame } from "./frames";
 import { translator } from "@/lib/i18n/core";
 import { DEFAULT_RADAR, normalizeRadar, type RadarSettings } from "@/store/app-store";
@@ -157,6 +157,16 @@ describe("several radars", () => {
     const { layers, without } = nowcastLayers(loop, beside, true);
     expect(layers.map((l) => l.id)).toEqual(["loop"]);
     expect(without).toEqual(["alaska", "eccc"]);
+  });
+
+  it("doesn't call a map dry whose middle no radar sees", () => {
+    const around = (lat: number, lon: number): [number, number, number, number] => [lon - 8, lat - 5, lon + 8, lat + 5];
+    // Mexico City has the edge of Texas' radars on a wide map; San Juan and St. John's have their own.
+    expect(gapAt("dry", around(19.4, -99.1))).toBe("blind");
+    expect(gapAt("few", around(19.4, -99.1))).toBe("blind");
+    expect(gapAt("dry", around(18.4, -66.1))).toBe("dry");
+    expect(gapAt("dry", around(47.6, -52.7))).toBe("dry");
+    expect(gapAt("failed", around(19.4, -99.1))).toBe("failed");
   });
 
   it("has nothing of the loop's where that only lends its times", () => {

@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { areaAt } from "@/lib/radar/areas";
 import type { RadarFrame } from "@/lib/radar/frames";
+import { intlRadarsInView } from "@/lib/radar/intl";
 import { gridCorners, motionPair, NOWCAST_LEADS, viewGrid, type NowcastGap, type NowcastLayer, type NowcastSource } from "@/lib/radar/nowcast-view";
 import { nowcastSupported, runNowcast } from "@/lib/radar/nowcast-client";
 
@@ -29,6 +31,13 @@ export function viewMoved(prev: NowcastView | null, next: NowcastView): boolean 
 }
 
 const sourceOf = (f: RadarFrame): NowcastSource => ({ template: f.tileUrl, tileSize: f.tileSize ?? 256, minzoom: f.minzoom ?? 0, maxzoom: f.maxzoom });
+
+/** What a missing estimate means for the middle of the map: "no rain" says nothing where no radar looks. */
+export function gapAt(gap: NowcastGap | null, [w, s, e, n]: NowcastView["bounds"]): NowcastGap | null {
+  if (gap !== "dry" && gap !== "few") return gap;
+  const [lat, lon] = [(s + n) / 2, (w + e) / 2];
+  return areaAt({ lat, lon }) || intlRadarsInView([lon, lat, lon, lat]).length ? gap : "blind";
+}
 
 /** Short stable tag for a view, for frame ids. */
 function hash(s: string): string {
@@ -131,7 +140,7 @@ export function useNowcast(live: readonly RadarFrame[], map: NowcastMap | null, 
       if (!alive) return;
       if (!res.ok) {
         // Nothing to extrapolate for this scan and view: don't keep asking.
-        setResult({ key, frames: [], gap: res.gap ?? null, without: [] });
+        setResult({ key, frames: [], gap: gapAt(res.gap ?? null, view.bounds), without: [] });
         return;
       }
       const coordinates = gridCorners(grid);

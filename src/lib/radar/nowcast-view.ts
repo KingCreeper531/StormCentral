@@ -182,9 +182,9 @@ export interface NowcastLayer {
 
 /**
  * Why there's no estimate: `dry`, the radar sees no echoes here; `few`, too few or too unclear to follow;
- * `failed`, the scans didn't load; `none`, there's no estimate for this radar, or on this device.
+ * `blind`, no radar sees the middle of the map, whatever it may see at its edges; `failed`, the scans didn't load; `none`, there's no estimate for this radar, or on this device.
  */
-export type NowcastGap = "dry" | "few" | "failed" | "none";
+export type NowcastGap = "dry" | "few" | "failed" | "none" | "blind";
 
 export interface NowcastJob {
   type: "run";

@@ -174,6 +174,7 @@ const GAPS: Record<NowcastGap, string> = {
   few: "Too little rain to follow",
   failed: "It couldn't be worked out",
   none: "No estimate here",
+  blind: "No radar here",
 };
 
 /** How wide a text is in a font, in em, at the weight of the bar's bolder words. Undefined where text can't be measured. */
