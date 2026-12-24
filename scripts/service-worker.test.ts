@@ -16,7 +16,7 @@ const address = (request: string | { url: string }) => new URL(typeof request ==
 /** What's after the # doesn't count for finding an answer, but a kept one still has it. */
 const key = (request: string | { url: string }) => address(request).replace(/#.*/, "");
 let keptUnder: Map<string, string>;
-const answer = (body: string, url = "") => ({ ok: true, type: "basic", body, url, clone: () => answer(body, url) });
+const answer = (body: string, url = "") => ({ ok: true, type: "basic", body, url, headers: new Headers({ "Content-Type": body.startsWith("<!DOCTYPE") ? "text/html; charset=utf-8" : "application/javascript" }), clone: () => answer(body, url) });
 async function load(request: string | { url: string; cache?: string }, init?: { cache?: string }) {
   if (server === null) throw new TypeError("Failed to fetch");
   const mode = init?.cache ?? (typeof request === "string" ? undefined : request.cache);
@@ -116,6 +116,23 @@ describe("the app's files in the service worker", () => {
     expect(second.url).toBe("");
     // Other files stay as they are.
     expect((await ask(script, "script"))!.url).toBe(`${script}#params=decoder`);
+  });
+
+  it("doesn't keep a page that came in a file's place", async () => {
+    stores = new Map();
+    const ask = async () => (await send("fetch", { request: { method: "GET", mode: "no-cors", destination: "script", url: `${ORIGIN}/_next/static/chunks/map.js?dpl=1` } }))!.body;
+    server = browser = "<!DOCTYPE html>Checking your browser";
+    await ask();
+    server = browser = "the map";
+    expect(await ask()).toBe("the map");
+    server = null;
+    expect(await ask()).toBe("the map");
+  });
+
+  it("throws the ones under another SHELL name away", async () => {
+    stores = new Map([["app-shell-v0", new Map([[`${ORIGIN}/_next/static/chunks/map.js`, "a wrong one"]])]]);
+    await send("activate");
+    expect([...stores.keys()]).not.toContain("app-shell-v0");
   });
 
   it("still has them after an update that didn't change them", async () => {

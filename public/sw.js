@@ -169,6 +169,7 @@ async function appIcon(event) {
 /**
  * What a file is kept under. Next adds the version of the app to the address of each of its files (?dpl=), but their
  * names already change with what's in them: kept without it, only what really changed is fetched after an update.
+ * Should a wrong file ever be kept, another name for SHELL throws them all away on every device.
  */
 const nameOf = (url) => (url.pathname.startsWith("/_next/static/") ? url.origin + url.pathname : url.href);
 
@@ -181,7 +182,8 @@ async function shellAsset(request, event) {
   // An answer without an address gets the one that's asked for now.
   if (hit) return request.destination === "worker" ? new Response(hit.body, hit) : hit;
   const response = await fetch(request);
-  if (response.ok && response.type === "basic") {
+  // Kept across updates, so only what is one of these files: never a page that something on the way sent in its place.
+  if (response.ok && response.type === "basic" && !/^text\/html/i.test(response.headers.get("Content-Type") || "")) {
     event.waitUntil(cache.put(name, response.clone()).then(() => (Math.random() < 0.05 ? trimShell() : undefined)));
   }
   return response;
