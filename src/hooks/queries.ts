@@ -196,17 +196,23 @@ export function useAirGrid(view: BBox | null, variable: GridVariable, { pad = 0 
 /** The last answer, wherever it was for. The cache drops it half an hour after its place was left; on the road without a signal it's all there is, for as long as that takes. */
 const lastAnswers = new WeakMap<QueryClient, SpotAnswer>();
 
-/** Asks for a place's alerts, and gives back the newest that is known of them: that may be what the page has already. `anew`: a list from up to a minute ago won't do. */
-export async function askLocalAlerts(client: QueryClient, loc: LatLon, signal?: AbortSignal, anew = false): Promise<AlertsResponse> {
-  const answer = await getJson<AlertsResponse>(`${placeAlertsPath(loc)}${anew ? "&now=1" : ""}`, { signal }).catch((err): AlertsResponse => {
+/**
+ * Asks for a place's alerts, and gives back the newest that is known of them: that may be what the page has already.
+ * `anew`: a list from up to a minute ago won't do. `late`: gets what the weather service still says after our server has
+ * answered for it, in the same way.
+ */
+export async function askLocalAlerts(client: QueryClient, loc: LatLon, { signal, anew = false, late }: { signal?: AbortSignal; anew?: boolean; late: (data: AlertsResponse) => void }): Promise<AlertsResponse> {
+  const take = (answer: AlertsResponse) => {
+    hearAnswer(answer);
+    const before = client.getQueryState<AlertsResponse>(qk.localAlerts(loc));
+    return withOthers(newest(answer, before, Date.now()), before);
+  };
+  const answer = await getJson<AlertsResponse>(`${placeAlertsPath(loc)}${anew ? "&now=1" : ""}`, { signal, helpings: { part: (d: AlertsResponse) => late(take(d)) } }).catch((err): AlertsResponse => {
     // The NWS answers 400 for places outside the area it covers: nothing failed, but it can't say there are no warnings there.
     if (err instanceof HttpError && err.status === 400) return { alerts: [], updated: new Date(trueNow()).toISOString(), covered: false };
     throw err;
   });
-  hearAnswer(answer);
-  const now = Date.now();
-  const before = client.getQueryState<AlertsResponse>(qk.localAlerts(loc));
-  return withOthers(newest(answer, before, now), before);
+  return take(answer);
 }
 
 const PARTIAL_AGAIN_MS = 30_000;
@@ -216,9 +222,11 @@ const FAILED_AGAIN_MS = 30_000 * (0.75 + Math.random() * 0.5);
 const localAlertsQuery = (client: QueryClient, loc: LatLon) => ({
   queryKey: qk.localAlerts(loc),
   queryFn: async ({ signal }: { signal: AbortSignal }) => {
-    const data = await askLocalAlerts(client, loc, signal);
-    lastAnswers.set(client, { ...data, asked: loc, at: knownAt({ data, dataUpdatedAt: Date.now() }) });
-    return data;
+    const keep = (data: AlertsResponse) => {
+      lastAnswers.set(client, { ...data, asked: loc, at: knownAt({ data, dataUpdatedAt: Date.now() }) });
+      return data;
+    };
+    return keep(await askLocalAlerts(client, loc, { signal, late: (data) => void client.setQueryData(qk.localAlerts(loc), keep(data)) }));
   },
   // Back from another spot that was asked for since: at once, that answer may have what this one doesn't.
   staleTime: ({ state }: { state: { data?: AlertsResponse; dataUpdatedAt: number } }) => ((lastAnswers.get(client)?.at ?? 0) > knownAt(state) ? 0 : 60_000),
@@ -320,9 +328,12 @@ export function useNationalAlerts(force = false) {
   return useQuery({
     queryKey: qk.nationalAlerts,
     queryFn: async ({ signal }) => {
-      const answer = await getJson<AlertsResponse>("/api/alerts?scope=national", { signal, timeoutMs: 25_000 });
-      hearAnswer(answer);
-      return newest(answer, client.getQueryState<AlertsResponse>(qk.nationalAlerts), Date.now());
+      const take = (answer: AlertsResponse) => {
+        hearAnswer(answer);
+        return newest(answer, client.getQueryState<AlertsResponse>(qk.nationalAlerts), Date.now());
+      };
+      const part = (late: AlertsResponse) => void client.setQueryData(qk.nationalAlerts, take(late));
+      return take(await getJson<AlertsResponse>("/api/alerts?scope=national", { signal, timeoutMs: 25_000, helpings: { part } }));
     },
     enabled: hydrated && (enabled || force),
     refetchInterval: refetchInterval ?? (force ? 60_000 : undefined),

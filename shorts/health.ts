@@ -6,6 +6,7 @@
  *   - the YouTube refresh token, and that a Short went up in the last day
  *   - the Anthropic API key the Shorts' narration uses
  *   - the website and the app answering, the app's database, and its warnings for closed phones
+ *   - whether breaking news can load and read the warnings (its own runs, every 10 minutes, never fail for that)
  *   - failed runs of the posting workflows in the last day (one that has worked again for hours is only told)
  *
  * Problems fail the run; warnings only show in the run's summary. Every check
@@ -13,6 +14,7 @@
  */
 import { appendFileSync } from "node:fs";
 import type { PushState } from "../src/lib/server/push/watch";
+import { findEvents, type Trouble } from "./kinds/breaking";
 import { ANTHROPIC_API, ANTHROPIC_VERSION } from "./anthropic";
 import { accessToken, credentialsFromEnv, passing } from "./youtube";
 
@@ -206,6 +208,19 @@ async function workflows(env: Record<string, string | undefined>, f: Fetch, now:
   return failuresCheck(failed, now);
 }
 
+/** Breaking news' own look at the warnings, with everything that's out, so that a quiet day tells as much. */
+export async function breakingNews(look = findEvents): Promise<Check> {
+  const name = "Breaking news sees the warnings";
+  const found: Trouble[] = [];
+  // Each source gets three tries (source.ts).
+  const events = await look({ env: {} }, Date.now(), { everything: true, trouble: (t) => found.push(t) }).catch((err: unknown) => {
+    found.push({ what: `the warnings: ${err instanceof Error ? err.message : err}`, changed: true, needed: true });
+    return [];
+  });
+  if (!found.length) return { name, level: "ok", detail: events.length ? `Works; right now: ${events.map((e) => e.key).join(", ")}.` : "Works; nothing qualifies right now." };
+  return { name, level: found.some((t) => t.changed || t.needed) ? "problem" : "warn", detail: `It can't see ${found.map((t) => t.what).join("; ")}.${found.some((t) => t.changed) ? " The format may have changed (shorts/kinds/breaking.ts)." : ""}` };
+}
+
 const ICON: Record<Level, string> = { ok: "✅", warn: "⚠️", problem: "❌", skip: "➖" };
 
 export function report(checks: Check[]): string {
@@ -255,7 +270,7 @@ export async function settled(run: () => Promise<Check[]> = runChecks, waits: re
 }
 
 async function main() {
-  const checks = await settled();
+  const checks = await settled(async () => (await Promise.all([runChecks(), breakingNews().then((c) => [c])])).flat());
   const md = report(checks);
   console.log(md);
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${md}\n`);

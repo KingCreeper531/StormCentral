@@ -2,7 +2,6 @@
 
 import { useCallback, useMemo, useState } from "react";
 import type { FrameTone } from "@/components/shell/frame-tone";
-import { alertsUnknown } from "@/lib/alerts";
 import type { WeatherAlert } from "@/lib/api/types";
 import { timePrefsVersion } from "@/lib/clock";
 import { warnedByCanada } from "@/lib/canada";
@@ -22,6 +21,7 @@ import { useCanadaWarnings, useForecast, useHazards, useIncomingStorms, useKnown
 import { useNow } from "./use-now";
 import { useOnline } from "./use-online";
 import { trueTime } from "@/lib/feeds/true-time";
+import { usePlaceUnknown } from "./use-place-unknown";
 import { usePlaceZone } from "./use-place-zone";
 
 const NO_ALERTS: readonly WeatherAlert[] = [];
@@ -65,15 +65,15 @@ export interface OpeningModel {
   forecastFresh: boolean;
 }
 
-/** A country's warnings as this page has them. `known`: here, whole and recent. `late`: not that, and not just on its way for the first time. */
+/** A country's warnings as this page has them. `known`: here, whole and recent. `late`: not that, and it can't be had now. One that is on its way isn't late, nor an old one nobody asks for any more: after a pause a weak rotation would flash by. */
 interface Listed {
   alerts: readonly WeatherAlert[];
   known: boolean;
   late: boolean;
 }
-function listed(q: { data?: { alerts: readonly WeatherAlert[]; failed?: readonly string[] }; isError: boolean; failureCount: number }, at: number, now: number): Listed {
+export function listed(q: { data?: { alerts: readonly WeatherAlert[]; failed?: readonly string[] }; dataUpdatedAt: number; isError: boolean; failureCount: number; fetchStatus: string }, at: number, now: number): Listed {
   const known = !!q.data && !q.data.failed?.length && now - at <= FRESH_MS;
-  return { alerts: q.data?.alerts ?? NO_ALERTS, known, late: !known && (!!q.data || q.isError || q.failureCount > 1) };
+  return { alerts: q.data?.alerts ?? NO_ALERTS, known, late: !known && (q.isError || q.failureCount > 1 || (!!q.data && (q.fetchStatus === "paused" || now - trueTime(q.dataUpdatedAt) <= FRESH_MS))) };
 }
 
 /** The storms heading for the place and passing it, without asking for anything today's page doesn't ask for. */
@@ -148,9 +148,7 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
   const say = useMemo<Speaking & { clock: number }>(() => ({ t, units, now, timeZone, clock }), [t, units, now, timeZone, clock]);
   const { storms, passing, turning, status, tracksAt, failing, retry: retryTracks } = useTracks(place, estimate, now, listed(national, trueTime(knownAt(national)), now), listed(canadaList, trueTime(canadaList.dataUpdatedAt), now));
 
-  // The app keeps trying for 15 seconds before a request counts as failed. That's long to leave someone with
-  // "Checking warnings": after two tries it says what's known by then, and goes on trying.
-  const unknown = alertsUnknown(answered ? local : { ...local, data: undefined }, now);
+  const unknown = usePlaceUnknown(local, answered, now);
   // A list kept from an earlier visit to Radar may hold warnings cancelled since: it counts while it's recent, or
   // when the place's own answer can't be had. Of the place itself a newer answer for it knows better.
   const elsewhere = useMemo(() => {

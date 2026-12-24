@@ -369,33 +369,76 @@ export function highRiskEvent(productText: string, issued: string, cat: GeoColle
 /** Highest trigger first, then the newest. */
 export const byPriority = (a: BreakingEvent, b: BreakingEvent) => TRIGGERS[b.trigger].rank - TRIGGERS[a.trigger].rank || Date.parse(b.sent) - Date.parse(a.sent);
 
-/** Everything that qualifies right now, best first. A source that fails is skipped, not fatal. */
-export async function findEvents(ctx: KindContext, now = Date.now()): Promise<BreakingEvent[]> {
+/** What a look couldn't load, or couldn't read: then a warning could be out and nobody would see it here. */
+export interface Trouble {
+  what: string;
+  /** It came, but in another form than this code knows: that doesn't pass by itself. */
+  changed: boolean;
+  /** Without it events are missed. The watches and the outlook's map only add to what the others say. */
+  needed: boolean;
+}
+
+/** Whether what triggers and marks need can be read from the alerts. Some never have a VTEC (air quality, say), warnings and watches always do. */
+const readable = (features: RawAlertFeature[]) => {
+  const good = features.filter(({ properties: p }) => p?.event && p.areaDesc && vtecOf(p.parameters?.VTEC?.[0]) && [p.sent, p.ends ?? p.expires].every((t) => Number.isFinite(Date.parse(t))));
+  return good.length * 2 >= features.length;
+};
+class Changed extends Error {}
+
+/**
+ * Everything that qualifies right now, best first. What can't be loaded or read is told to `trouble`, a warning on the
+ * run's page by default. `everything` is for the daily check (health.ts): on a quiet day there's none of the few alerts
+ * looked for, so it takes all that are out, and the outlook's map too, to see whether they can still be read.
+ */
+export async function findEvents(
+  ctx: KindContext,
+  now = Date.now(),
+  { everything = false, trouble = (t: Trouble) => console.warn(`::warning::Breaking news can't see ${t.what}`) } = {},
+): Promise<BreakingEvent[]> {
+  const or = (what: string, needed: boolean) => (err: unknown) => {
+    // A fixture folder holds only the files its scenario needs.
+    if (!ctx.fixtures) trouble({ what: `${what}: ${err instanceof Error ? err.message : err}`, changed: err instanceof Changed, needed });
+    return null;
+  };
   const alerts = getJson<{ features?: RawAlertFeature[] }>(
     ctx,
     "nws-active.json",
-    `${NWS}/alerts/active?status=actual&event=${encodeURIComponent("Tornado Warning,Flash Flood Warning,Extreme Wind Warning,Tornado Watch")}`,
-  ).catch((err: unknown) => {
-    // A fixture folder holds only the files its scenario needs.
-    if (!ctx.fixtures) console.warn(`::warning::NWS alerts: ${err instanceof Error ? err.message : err}`);
-    return { features: [] as RawAlertFeature[] };
-  });
-  const watches = getJson<{ features?: { geometry: unknown; properties: IemWatchProps }[] }>(ctx, "iem-watches.json", `${IEM}/api/1/spc_watch_outline.geojson`).catch(() => null);
+    `${NWS}/alerts/active?status=actual${everything ? "" : `&event=${encodeURIComponent("Tornado Warning,Flash Flood Warning,Extreme Wind Warning,Tornado Watch")}`}`,
+  )
+    .then(({ features }) => {
+      if (!Array.isArray(features)) throw new Changed("the answer has no list of alerts");
+      if (!readable(features)) or("the warnings", true)(new Changed(`most of the ${features.length} alerts can't be read`));
+      return features;
+    })
+    .catch(or("the warnings", true));
+  const watches = getJson<{ features?: { geometry: unknown; properties: IemWatchProps }[] }>(ctx, "iem-watches.json", `${IEM}/api/1/spc_watch_outline.geojson`)
+    .then((w) => {
+      if (!Array.isArray(w.features) || !w.features.every((f) => f.properties?.num && f.properties.type)) throw new Changed("the watches can't be read");
+      return w;
+    })
+    .catch(or("the watches' outlines", false));
   const outlook = (async () => {
     let swo: { productText: string; issuanceTime: string };
     if (ctx.fixtures) swo = await getJson(ctx, "swody1.json", "");
     else {
       const list = await getJson<{ "@graph"?: { id: string }[] }>(ctx, "swo-list.json", `${NWS}/products/types/SWO/locations/DY1`);
       const id = list["@graph"]?.[0]?.id;
-      if (!id) return null;
+      if (!id) throw new Changed("no Day 1 outlook is listed");
       swo = await getJson(ctx, "swody1.json", `${NWS}/products/${id}`);
     }
-    if (parseOutlook(swo.productText)?.risk !== "HIGH") return null;
-    const cat = await getJson<GeoCollection>(ctx, "day1_cat.geojson", `${SPC}/day1otlk_cat.lyr.geojson`).catch(() => null);
+    const o = parseOutlook(swo.productText ?? "");
+    if (!o) throw new Changed("its text can't be read");
+    if (o.risk !== "HIGH" && !everything) return null;
+    const cat = await getJson<GeoCollection>(ctx, "day1_cat.geojson", `${SPC}/day1otlk_cat.lyr.geojson`)
+      .then((c) => {
+        if (!Array.isArray(c.features) || !c.features.every((f) => !f.geometry || f.properties?.LABEL)) throw new Changed("the areas can't be read");
+        return c;
+      })
+      .catch(or("the outlook's map", false));
     return highRiskEvent(swo.productText, swo.issuanceTime, cat);
-  })().catch(() => null);
+  })().catch(or("the severe weather outlook", true));
   const [a, w, high] = await Promise.all([alerts, watches, outlook]);
-  return [...alertEvents(a.features ?? [], w, now), ...(high ? [high] : [])].sort(byPriority);
+  return [...alertEvents(a ?? [], w, now), ...(high ? [high] : [])].sort(byPriority);
 }
 
 // ─── Posted events ───────────────────────────────────────────────────────────
