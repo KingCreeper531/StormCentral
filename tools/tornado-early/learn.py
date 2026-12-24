@@ -95,6 +95,7 @@ def main(folder, out, work, choose, part=1.0, ahead=None, rounds=400, threads=4,
         ds = [d for d in ds if d in ONLY]
     names = [c for part in columns(folder, max(ds)) for c in part if c[0] != "_"]
     names = choose(names)
+    more = {k: v(names) if callable(v) else v for k, v in more.items()}
     w = weights(ds, work)
     some = set(np.random.default_rng(3).permutation(ds)[: round(part * len(ds))])
     with ThreadPoolExecutor(4) as ex:
@@ -120,10 +121,16 @@ def main(folder, out, work, choose, part=1.0, ahead=None, rounds=400, threads=4,
     print(" ".join(f"{names[i]}:{100 * gain[i] / gain.sum():.1f}" for i in np.argsort(-gain)[:40]))
 
 
+FEW = ("e_stp_avg", "e_srh1_avg", "e_cape3_avg", "e_mlcape_avg", "e_sh6_avg", "e_sh1_avg", "e_lcl", "e_mlcin")
+# "-up": with everything else the same, more of these can only raise the chance (or, with -1, lower it).
+UP = {**{c: 1 for c in FEW}, "e_lcl": -1, **{c: 1 for c in ("ll_top", "ll_n4", "ll_n8", "ll_sum", "lls_max3", "lls_avg3", "lls_max3_best", "ll_top_best", "ll_sum_best", "ml_top", "ml_n4", "ml_n8", "ml_sum", "mls_max3", "mls_avg3", "ml_top_best")}}
 NOW = lambda c: not any(c.endswith(f"_{k}") for k in (4, 8, 12, 16, 24, 32, 40)) and "_d" not in c and not c.endswith("_best") and c not in ("age", "steps")
 IDEAS = {
     "all": lambda n: [c for c in n if c not in CLOCK and not AIR(c)],
     "air": lambda n: [c for c in n if c not in CLOCK],
+    "few": lambda n: [c for c in n if c not in CLOCK and (not AIR(c) or c in FEW)],
+    "few-up": lambda n: [c for c in n if c not in CLOCK and (not AIR(c) or c in FEW)],
+    "all-up": lambda n: [c for c in n if c not in CLOCK and not AIR(c)],
     "air-clock": lambda n: n,
     "air-now": lambda n: [c for c in n if c not in CLOCK and (NOW(c) or AIR(c))],
     "only-air": lambda n: [c for c in n if AIR(c)],
@@ -143,4 +150,5 @@ if __name__ == "__main__":
         rule(folder, out, work, RULES[idea])
     else:
         idea, _, ahead = idea.partition("+")  # "all+10": learn from what comes 10 minutes or more before a beginning
-        main(folder, out, work, IDEAS[idea], float(sys.argv[4]) if len(sys.argv) > 4 else 1.0, float(ahead) if ahead else None)
+        more = {"monotone_constraints": lambda n: [UP.get(c, 0) for c in n]} if idea.endswith("-up") else {}
+        main(folder, out, work, IDEAS[idea], float(sys.argv[4]) if len(sys.argv) > 4 else 1.0, float(ahead) if ahead else None, **more)
