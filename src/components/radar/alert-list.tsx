@@ -34,7 +34,7 @@ export function AlertTag({ children }: { children: React.ReactNode }) {
   const raw = typeof children === "string" ? children : null;
   const emergency = !!raw && /EMERGENCY/i.test(raw);
   return (
-    <span className="inline-flex shrink-0 items-center gap-1 rounded-[4px] border border-line px-1.5 py-px text-[11px] leading-4 font-medium text-ink-2">
+    <span className="inline-flex shrink-0 items-center gap-1 rounded-[4px] border border-line px-1.5 py-px text-[0.6875rem] leading-4 font-medium text-ink-2">
       {emergency && <CircleAlert className="size-3 text-nogo" aria-hidden />}
       {raw ? (raw === "PDS" ? raw : sentenceCase(t(raw))) : children}
     </span>
@@ -79,7 +79,7 @@ export function AlertList({
               <HazardSwatch color={a.color} className="mt-1.5" />
               <span className="min-w-0 flex-1">
                 <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1">
-                  <span className="min-w-0 text-[13px] leading-5 font-semibold text-ink">{eventName(t.lang, a.event)}</span>
+                  <span className="min-w-0 text-[0.8125rem] leading-5 font-semibold text-ink">{eventName(t.lang, a.event)}</span>
                   {a.tags.slice(0, 2).map((tag) => (
                     <AlertTag key={tag}>{tagLabel(tag)}</AlertTag>
                   ))}

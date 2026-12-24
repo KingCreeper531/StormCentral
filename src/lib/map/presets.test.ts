@@ -24,6 +24,13 @@ describe("share codes", () => {
     expect(decodeStyle(`  ${code}\n`)?.name).toBe("Chase");
   });
 
+  it("from before the streets over the radar have none where the roads are off, and new ones say so themselves", () => {
+    const old = (s: object) => decodeStyle(btoa(JSON.stringify({ v: 1, n: "Old", s })).replace(/=+$/, ""))!.style;
+    expect(old({ roads: "off" }).streetLines).toBe(false);
+    expect(old({ basemap: "dark" }).streetLines).toBe(true);
+    for (const streetLines of [true, false]) for (const roads of ["off", "all"] as const) expect(decodeStyle(encodeStyle("New", style({ roads, streetLines })))!.style).toEqual(style({ roads, streetLines }));
+  });
+
   it("keep non-ASCII names", () => {
     expect(decodeStyle(encodeStyle("Tormenta día 🌪", mine))?.name).toBe("Tormenta día 🌪");
   });

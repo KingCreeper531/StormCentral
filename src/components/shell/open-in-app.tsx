@@ -61,7 +61,7 @@ export function OpenInApp() {
       className="surface fixed right-4 left-[calc(var(--rail-w)_+_16px)] bottom-[calc(var(--tabbar-h)_+_12px)] z-50 flex items-center gap-3 py-2 pr-2 pl-3 md:left-auto md:right-6 md:bottom-6 md:w-[420px]"
     >
       <Smartphone className="size-4 shrink-0 text-ink-3" aria-hidden />
-      <p className="min-w-0 flex-1 text-[13px] text-ink-2">
+      <p className="min-w-0 flex-1 text-[0.8125rem] text-ink-2">
         {t(target === "android" ? "{app} adds warning notifications and a widget." : "{app} adds warning notifications and a tray icon.")
           .split(/(\{app\})/)
           .map((part, i) =>

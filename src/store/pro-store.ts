@@ -8,6 +8,7 @@ import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { isLayerId } from "@/lib/pro/layers/saved";
 import { isProProductId, type ProProductId } from "@/lib/pro/products";
+import { WEAKEST_AIR } from "@/lib/pro/wind/wind-look";
 import { DEFAULT_SRV_MOTION, SRV_SOURCES, type SrvMotionSetting } from "@/lib/pro/storm-tools";
 import { TILTS, type TiltPrefix } from "@/lib/radar/products";
 import { COMPARE_MODELS, DEFAULT_COMPARE, ENSEMBLES } from "@/lib/weather/meteogram";
@@ -61,6 +62,12 @@ export interface Volume3dSettings {
   /** Inbound and outbound velocity shells, at ± `velocityMs`. */
   velocity: boolean;
   velocityMs: number;
+  /** The wind inside the storm from two radars. Never saved: it loads tens of megabytes, so it's off each time. */
+  wind: boolean;
+  /** Its arrows' height (km above sea level), whether the storm's own motion is taken out of them, and the speed its shells of rising and sinking air are drawn at. */
+  windKm: number;
+  windRelative: boolean;
+  windMs: number;
   /** County lines on the ground. */
   counties: boolean;
 }
@@ -80,6 +87,10 @@ export const DEFAULT_VOLUME3D: Volume3dSettings = {
   ],
   velocity: false,
   velocityMs: 20,
+  wind: false,
+  windKm: 3,
+  windRelative: true,
+  windMs: 8,
   counties: true,
 };
 
@@ -102,6 +113,10 @@ function normalizeVolume3d(raw: unknown): Volume3dSettings {
     }),
     velocity: v.velocity === true,
     velocityMs: clampNum(v.velocityMs, 5, 50, 1, d.velocityMs),
+    wind: v.wind === true,
+    windKm: clampNum(v.windKm, 0.5, 15, 0.5, d.windKm),
+    windRelative: v.windRelative !== false,
+    windMs: clampNum(v.windMs, WEAKEST_AIR, 30, 1, d.windMs),
     counties: v.counties !== false,
   };
 }
@@ -310,7 +325,7 @@ export const useProStore = create<ProState>()(
         srvMotion: s.srvMotion,
         meteogramModels: s.meteogramModels,
         meteogramEnsemble: s.meteogramEnsemble,
-        volume3d: s.volume3d,
+        volume3d: { ...s.volume3d, wind: false },
       }),
       merge: (persisted, current) => {
         const p = (persisted ?? {}) as Partial<ProState>;
@@ -326,7 +341,7 @@ export const useProStore = create<ProState>()(
           srvMotion: normalizeSrvMotion(p.srvMotion),
           meteogramModels: Array.isArray(p.meteogramModels) ? p.meteogramModels.filter(isCompareModel) : current.meteogramModels,
           meteogramEnsemble: isEnsemble(p.meteogramEnsemble) ? p.meteogramEnsemble : current.meteogramEnsemble,
-          volume3d: normalizeVolume3d(p.volume3d),
+          volume3d: normalizeVolume3d({ ...p.volume3d, wind: false }),
         };
       },
     },

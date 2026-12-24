@@ -65,7 +65,7 @@ export function PostedResult({ posted, lon, onDone, onChange }: { posted: Posted
       {posted.danger && <DangerNote lon={lon} />}
       {posted.held ? (
         <>
-          <p className="text-[15px] font-semibold text-ink">{t("Your report is waiting for a moderator")}</p>
+          <p className="text-[0.9375rem] font-semibold text-ink">{t("Your report is waiting for a moderator")}</p>
           <p className="text-sm leading-relaxed break-words text-ink-2">
             {t(HELD[posted.held])} {posted.found && `${quote(posted.found, t)} `}
             {t("Only you can see it until a moderator has looked at it.")}
@@ -74,7 +74,7 @@ export function PostedResult({ posted, lon, onDone, onChange }: { posted: Posted
         </>
       ) : (
         <>
-          <p className="text-[15px] font-semibold text-ink">{t("Your report is posted")}</p>
+          <p className="text-[0.9375rem] font-semibold text-ink">{t("Your report is posted")}</p>
           {posted.removed?.map((what) => (
             <p key={what} className="text-sm leading-relaxed text-ink-2">
               {t(TAKEN_OUT[what])}

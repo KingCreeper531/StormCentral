@@ -4,7 +4,7 @@ import { useT } from "@/lib/i18n/use-t";
 import { GITHUB_REPO } from "@/lib/platform";
 import { PAGE_TITLE, SECTION_TITLE } from "../ui/section";
 
-const EFFECTIVE = Date.UTC(2026, 11, 23);
+const EFFECTIVE = Date.UTC(2026, 11, 24);
 /** Where privacy questions and requests go (GitHub issues are public, so not for personal requests). */
 const CONTACT_EMAIL = "stormcentralwxofficial@gmail.com";
 
@@ -33,7 +33,7 @@ export function PrivacyPolicy() {
     "Email questions or requests about privacy, including access, correction and deletion requests, to {email}. General questions and bug reports can also go on the project's GitHub page, {link}, but anything posted there is public, so don't include personal information.",
   ).split(/\{email\}|\{link\}/);
   return (
-    <article className="page-section space-y-6 pt-0">
+    <article className="page-section space-y-6 pt-0 break-words">
       <header className="space-y-2">
         <h1 className={PAGE_TITLE}>{t("Privacy policy")}</h1>
         <p className="note">{t("Effective {date}", { date: new Intl.DateTimeFormat(t.locale, { dateStyle: "long", timeZone: "UTC" }).format(EFFECTIVE) })}</p>
@@ -81,7 +81,12 @@ export function PrivacyPolicy() {
           <li>{t("Place names for your location: BigDataCloud.")}</li>
           <li>
             {t(
-              "Maps: CARTO (the base map), NASA GIBS (satellite imagery), EOX (the cloud-free satellite map), Terrain Tiles on Amazon Web Services (terrain shading), and MapTiler if you add your own MapTiler key.",
+              "Maps: CARTO (the base map), NASA GIBS (satellite imagery), EOX (the cloud-free satellite map), the U.S. Geological Survey (the satellite map close in, over the US), Terrain Tiles on Amazon Web Services (terrain shading), and MapTiler if you add your own MapTiler key.",
+            )}
+          </li>
+          <li>
+            {t(
+              "Flood zones, if you switch them on and zoom in: our server asks the Federal Emergency Management Agency (FEMA) for the squares of the map you look at, so FEMA doesn't see you. In an Android app without a server of ours, your phone asks FEMA itself.",
             )}
           </li>
           <li>
@@ -90,7 +95,7 @@ export function PrivacyPolicy() {
         </ul>
         <p className={P}>
           {t(
-            "On Android, Storm Central checks for weather warnings in the background so it can notify you and update widgets. These checks run on your phone and contact the same weather services directly; no Storm Central server is involved.",
+            "On Android, Storm Central checks for weather warnings in the background so it can notify you and update widgets. These checks run on your phone and contact the same weather services directly. For storm arrival times, nearby spotter reports and replies to your own reports they ask Storm Central's server, which uses the place only to answer.",
           )}
         </p>
         <p className={P}>
@@ -176,7 +181,7 @@ export function PrivacyPolicy() {
       <Section title={t("Keeping and deleting your information")}>
         <p className={P}>
           {t(
-            "Your account and reports are kept until you delete them. You can delete your account at any time in Settings → Account, which permanently removes your profile, reports, photos, comments, blocks, the reports you sent and sign-in sessions from our servers. Information stored on your device stays until you clear it, remove it in Settings or uninstall the app.",
+            "Your account and reports are kept until you delete them. You can delete your account at any time in Settings → Account, which permanently removes your profile, reports, photos, comments, blocks, the reports you sent and sign-in sessions from our servers. Encrypted backups of the database keep a copy for up to 30 days, then they are deleted too. Information stored on your device stays until you clear it, remove it in Settings or uninstall the app.",
           )}
         </p>
       </Section>

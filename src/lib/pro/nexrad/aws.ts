@@ -11,6 +11,8 @@ export interface RemoteFile {
   url: string;
   /** Volume scan start, epoch ms. */
   time: number;
+  /** How big the file is. */
+  bytes: number;
 }
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -22,6 +24,16 @@ const ymd = (ms: number, sep: string) => {
 /** Keys from an S3 ListObjectsV2 response. */
 export function parseKeys(xml: string): string[] {
   return [...xml.matchAll(/<Key>([^<]+)<\/Key>/g)].map((m) => m[1]!);
+}
+
+interface Listed {
+  key: string;
+  bytes: number;
+}
+
+/** Keys and sizes from the same (0: it doesn't say). */
+export function parseFiles(xml: string): Listed[] {
+  return xml.split("<Key>").slice(1).map((entry) => ({ key: entry.slice(0, entry.indexOf("</Key>")), bytes: Number(/<Size>(\d+)<\/Size>/.exec(entry)?.[1] ?? 0) }));
 }
 
 /** `TLX_N0C_2026_10_19_15_52_10` → epoch ms. */
@@ -40,10 +52,10 @@ export function l2Time(key: string): number {
   return m ? Date.UTC(+m[1]!, +m[2]! - 1, +m[3]!, +m[4]!, +m[5]!, +m[6]!) : NaN;
 }
 
-async function list(bucket: string, prefix: string, signal?: AbortSignal): Promise<string[]> {
+async function list(bucket: string, prefix: string, signal?: AbortSignal): Promise<Listed[]> {
   const res = await fetch(`${bucket}/?list-type=2&max-keys=1000&prefix=${encodeURIComponent(prefix)}`, { signal });
   if (!res.ok) throw new Error(`S3 listing failed: ${res.status}`);
-  return parseKeys(await res.text());
+  return parseFiles(await res.text());
 }
 
 /** Days (UTC) covering `since`…now, newest last. */
@@ -54,18 +66,18 @@ const within = (since: number, until: number | undefined) => (f: RemoteFile) => 
 
 /** Level III files for a 3-letter site and product code since `since` (up to `until`, looking back), oldest first. */
 export async function listLevel3(site3: string, code: string, since: number, signal?: AbortSignal, until?: number): Promise<RemoteFile[]> {
-  const keys = (await Promise.all(days(since, until ?? Date.now()).map((d) => list(L3_BUCKET, `${site3}_${code}_${ymd(d, "_")}`, signal)))).flat();
-  return keys
-    .map((key) => ({ key, url: `${L3_BUCKET}/${key}`, time: l3Time(key) }))
+  const files = (await Promise.all(days(since, until ?? Date.now()).map((d) => list(L3_BUCKET, `${site3}_${code}_${ymd(d, "_")}`, signal)))).flat();
+  return files
+    .map(({ key, bytes }) => ({ key, url: `${L3_BUCKET}/${key}`, time: l3Time(key), bytes }))
     .filter(within(since, until))
     .sort((a, b) => a.time - b.time);
 }
 
 /** Level II volumes for an ICAO since `since` (up to `until`, looking back), oldest first. */
 export async function listLevel2(icao: string, since: number, signal?: AbortSignal, until?: number): Promise<RemoteFile[]> {
-  const keys = (await Promise.all(days(since, until ?? Date.now()).map((d) => list(L2_BUCKET, `${ymd(d, "/")}/${icao}/`, signal)))).flat();
-  return keys
-    .map((key) => ({ key, url: `${L2_BUCKET}/${key}`, time: l2Time(key) }))
+  const files = (await Promise.all(days(since, until ?? Date.now()).map((d) => list(L2_BUCKET, `${ymd(d, "/")}/${icao}/`, signal)))).flat();
+  return files
+    .map(({ key, bytes }) => ({ key, url: `${L2_BUCKET}/${key}`, time: l2Time(key), bytes }))
     .filter(within(since, until))
     .sort((a, b) => a.time - b.time);
 }
@@ -95,6 +107,8 @@ export interface ChunkVolume {
   urls: string[];
   /** The end chunk has arrived. */
   done: boolean;
+  /** How big they are together, when the listing said so. */
+  bytes?: number;
 }
 
 /** `KTLX/893/20261020-181800-001-S` → its parts, or null for other keys. */
@@ -105,7 +119,7 @@ export function parseChunkKey(key: string): { volume: number; time: number; seq:
 }
 
 /** A volume's chunks (null when there are none), in order. A volume number reused mid-listing keeps only the newest scan's chunks. */
-export function chunkVolume(keys: readonly string[]): ChunkVolume | null {
+export function chunkVolume(keys: readonly string[], sizes?: ReadonlyMap<string, number>): ChunkVolume | null {
   const parsed = keys.map((key) => ({ key, p: parseChunkKey(key) })).filter((x) => x.p != null);
   if (!parsed.length) return null;
   const time = Math.max(...parsed.map((x) => x.p!.time));
@@ -114,7 +128,7 @@ export function chunkVolume(keys: readonly string[]): ChunkVolume | null {
   if (own[0]!.p!.kind !== "S") return null;
   // Only the unbroken run from the start: a chunk that's late would leave a hole.
   const run = own.filter((x, i) => x.p!.seq === i + 1);
-  return { volume: own[0]!.p!.volume, time, urls: run.map((x) => `${L2_CHUNKS_BUCKET}/${x.key}`), done: run.at(-1)!.p!.kind === "E" };
+  return { volume: own[0]!.p!.volume, time, urls: run.map((x) => `${L2_CHUNKS_BUCKET}/${x.key}`), done: run.at(-1)!.p!.kind === "E", ...(sizes && { bytes: run.reduce((n, x) => n + (sizes.get(x.key) ?? 0), 0) }) };
 }
 
 export const nextVolume = (v: number) => (v % 999) + 1;
@@ -136,7 +150,8 @@ export function newestCandidates(volumes: readonly number[], count = 4): number[
 }
 
 async function listVolume(icao: string, volume: number, signal?: AbortSignal): Promise<ChunkVolume | null> {
-  return chunkVolume(await list(L2_CHUNKS_BUCKET, `${icao}/${volume}/`, signal));
+  const files = await list(L2_CHUNKS_BUCKET, `${icao}/${volume}/`, signal);
+  return chunkVolume(files.map((f) => f.key), new Map(files.map((f) => [f.key, f.bytes])));
 }
 
 /** Finds the volume being scanned now: the gaps in the listing narrow it down, the scan times decide. */
@@ -203,4 +218,40 @@ export async function liveVolumes(icao: string, count: number, signal?: AbortSig
   // Drop finished volumes that have left the loop.
   for (const v of state.done.keys()) if (!out.some((x) => x.volume === v)) state.done.delete(v);
   return out.reverse();
+}
+
+// ── Both together ───────────────────────────────────────────────────────────
+
+/** A volume's file, or the chunks of one that the archive doesn't have yet. */
+export type VolumeFiles = { url: string } | { urls: string[] };
+/** Names a volume: its file, or its first chunk. */
+export const volumeName = (f: VolumeFiles) => ("url" in f ? f.url : f.urls[0]!);
+
+/** One Level II volume. */
+export interface Level2Volume {
+  /** Scan start, epoch ms. */
+  time: number;
+  files: VolumeFiles;
+  bytes: number;
+  /** All of it is there: it isn't being scanned any more. */
+  done: boolean;
+}
+
+/** The archive's volumes, and those from the real-time chunks that it doesn't have yet, oldest first. */
+export function joinVolumes(archive: readonly RemoteFile[], live: readonly ChunkVolume[]): Level2Volume[] {
+  const last = archive.at(-1)?.time ?? 0;
+  return [
+    ...archive.map((f): Level2Volume => ({ time: f.time, files: { url: f.url }, bytes: f.bytes, done: true })),
+    ...live.filter((v) => v.time > last + 30_000).map((v): Level2Volume => ({ time: v.time, files: { urls: v.urls }, bytes: v.bytes ?? 0, done: v.done })),
+  ];
+}
+
+/** A radar's volumes that are all there, of the last `minutes` up to `until` (null: now), oldest first. */
+export async function finishedVolumes(icao: string, minutes: number, until: number | null, signal?: AbortSignal): Promise<Level2Volume[]> {
+  const since = (until ?? Date.now()) - minutes * 60_000;
+  const archive = listLevel2(icao, since, signal, until ?? undefined);
+  // One of the two is enough: the archive is late, and the chunks only have the last few.
+  const [a, b] = await Promise.allSettled([archive, until == null ? liveVolumes(icao, 3, signal) : Promise.resolve([])]);
+  if (a.status === "rejected" && (until != null || b.status === "rejected")) throw a.reason;
+  return joinVolumes(a.status === "fulfilled" ? a.value : [], b.status === "fulfilled" ? b.value : []).filter((v) => v.done && v.time >= since);
 }
