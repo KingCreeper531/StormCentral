@@ -92,6 +92,7 @@ export const qk = {
   stormReports: (hours: number, end: number | null = null) => ["stormReports", hours, end] as const,
   stormCells: ["stormCells"] as const,
   tropical: ["tropical"] as const,
+  typhoons: ["typhoons"] as const,
   recentPrecip: (p: LatLon) => ["recentPrecip", r2(p.lat), r2(p.lon)] as const,
   floodGauges: (p: LatLon, radiusKm: number) => ["floodGauges", r1(p.lat), r1(p.lon), radiusKm] as const,
   forecasterNotes: (p: LatLon) => ["forecasterNotes", r2(p.lat), r2(p.lon)] as const,
@@ -534,6 +535,18 @@ export function useStormCells(enabled: boolean) {
     refetchInterval,
     staleTime: 60_000,
     placeholderData: keepPreviousData,
+  });
+}
+
+/** The storms the National Weather Service in Guam is writing about, for places and maps in the western Pacific. */
+export function useTyphoons(enabled: boolean) {
+  const { enabled: polling, refetchInterval } = usePoll("tropical");
+  return useQuery({
+    queryKey: qk.typhoons,
+    queryFn: ({ signal }) => getJson<TropicalResponse>("/api/typhoons", { signal, timeoutMs: 30_000 }),
+    enabled: enabled && polling,
+    refetchInterval,
+    staleTime: 5 * 60_000,
   });
 }
 
