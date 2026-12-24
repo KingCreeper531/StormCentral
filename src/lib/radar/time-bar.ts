@@ -58,7 +58,7 @@ const usualStep = (times: number[], fallback: number) => median(times.slice(1).m
 
 /**
  * Lays the bar out. `hour`: also draw the next hour when the loop has no frames for it, because there's something to
- * show in it (a storm's arrival, the warning's end).
+ * show in it (a storm's arrival, the warning's end, or why there's no estimate). The model's frames may begin inside it.
  */
 export function layoutBar(frames: readonly BarFrame[], { hour = false }: { hour?: boolean } = {}): TimeBar {
   const of = (kind: BarPartKind) => (f: BarFrame) => (f.nowcast ? "estimate" : f.forecast ? "model" : "scans") === kind;
@@ -90,7 +90,7 @@ export function layoutBar(frames: readonly BarFrame[], { hour = false }: { hour?
       const each = w / g.list.length;
       g.list.forEach(({ f, i }, k) => out.cells.push({ i, kind: g.kind, x0: x + k * each, x1: x + (k + 1) * each, from: k ? times[k - 1]! : start, to: f.time }));
     } else {
-      out.hour = { x0: x, x1: x + w, from: newest, to: newest + HOUR_MS };
+      out.hour = { x0: x, x1: x + w, from: newest, to: model.length ? Math.min(newest + HOUR_MS, Math.max(newest + 1, model[0]!.f.time - 1)) : newest + HOUR_MS };
     }
     x += w + GAP;
   }
