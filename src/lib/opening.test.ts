@@ -7,7 +7,7 @@ import type { StormCell } from "./feeds/storm-cells";
 import { destination } from "./geo";
 import { translator } from "./i18n/core";
 import {
-  alertsFor, arrivingWords, byUrgency, coverageOf, describeWarning, endsLine, FRESH_MS, insideLine, isAnswered, isOver, isTest, noArrivalLine, openingState, passingWords, placeInSentence, threatLine, trackingRows, untilText, warningName, whatToDo,
+  alertsFor, arrivingWords, byUrgency, coverageOf, describeWarning, endsLine, FRESH_MS, insideLine, isAnswered, isOver, isTest, noArrivalLine, openingState, passingWords, placeInSentence, threatLine, trackingRows, untilText, warningArrivalLine, warningName, whatToDo,
   type OpeningInput, type Speaking,
 } from "./opening";
 import { incomingStorms, passingStorms } from "./storm-eta";
@@ -334,6 +334,19 @@ describe("storms in words", () => {
     expect(why(NOW - MIN, true)).toBe("Storm tracking couldn't be updated.");
     expect(why(NOW - 14 * MIN)).toBe("Storm tracking couldn't be updated.");
     expect(why(0, true)).toBe("Storm tracking couldn't be loaded.");
+  });
+  it("has the warning's own time for its storm when the radar has none", () => {
+    // 20 km west, moving east at 40 km/h: half an hour.
+    const from = { lon: NORMAN.lon - 0.22, lat: NORMAN.lat };
+    const a = (o: object = {}) => ({ event: "Tornado Warning", ends: null, expires: new Date(NOW + 45 * MIN).toISOString(), motion: { time: new Date(NOW).toISOString(), headingDeg: 90, speedKt: 21.6, positions: [[from.lon, from.lat]] }, ...o }) as unknown as WeatherAlert;
+    const said = warningArrivalLine(a(), NORMAN, say);
+    expect(plain(said!)).toMatch(/^The storm arrives about \d+:\d\d [AP]M, by its motion in the warning\.$/);
+    expect(plain(warningArrivalLine(a(), NORMAN, { ...say, t: es })!)).toMatch(/^La tormenta llega cerca de las? .*, según su movimiento en el aviso\.$/);
+    // It goes elsewhere, the warning ends before, or it isn't a storm's.
+    expect(warningArrivalLine(a({ motion: { ...a().motion, headingDeg: 270 } }), NORMAN, say)).toBeNull();
+    expect(warningArrivalLine(a({ expires: new Date(NOW + 20 * MIN).toISOString() }), NORMAN, say)).toBeNull();
+    expect(warningArrivalLine(a({ event: "Flash Flood Warning" }), NORMAN, say)).toBeNull();
+    expect(warningArrivalLine(a({ motion: null }), NORMAN, say)).toBeNull();
   });
   it("says in Spanish on which side a storm is, not where it's going", () => {
     const spoken = { ...say, t: es };
