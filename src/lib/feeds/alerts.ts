@@ -10,6 +10,7 @@ import { hearList } from "../device-clock";
 import type { Feed } from "./types";
 import { badParams, crowded, featuresOf, parseLatLon, upstreamJson, upstreamText } from "./upstream";
 import { trueNow } from "./true-time";
+import { OLD_MS } from "../warnings-age";
 
 export { NWS };
 export const HEADERS = { Accept: "application/geo+json" };
@@ -24,8 +25,6 @@ export const STALE = { staleMs: typeof window === "undefined" ? 3 * 60_000 : 0 }
 /** The national list is asked for anew by the server itself every 25 seconds: whoever comes gets it at once, and never one of 45. */
 const NATIONAL = { ...STALE, aheadMs: 20_000 };
 
-/** On a good day the server's list is a minute old at most, and the next one here a few seconds later. */
-const OLD_MS = 2 * 60_000;
 const OLD_STEP_MS = 30_000;
 /** When each list came, by our own clock: how old it is doesn't depend on that being right (true-time.ts). */
 const came = new WeakMap<AlertsResponse, number>();

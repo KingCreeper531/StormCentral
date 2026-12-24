@@ -18,7 +18,7 @@ const CLEAR_MS = 20_000;
  * nothing. The slab itself is a labelled region, not a live one. That
  * warnings can't be checked is said once too, more quietly.
  */
-export function Announcer({ model: { opening: o, place, say }, redOnly = false, unchecked = !redOnly }: { model: OpeningModel; /** For a page that shows nothing but red warnings: it says nothing of the others. */ redOnly?: boolean; /** Whether it says that warnings can't be checked. */ unchecked?: boolean }) {
+export function Announcer({ model: { opening: o, place, say }, redOnly = false, unchecked = !redOnly, age = null }: { model: OpeningModel; /** For a page that shows nothing but red warnings: it says nothing of the others. */ redOnly?: boolean; /** Whether it says that warnings can't be checked. */ unchecked?: boolean; /** How old they are, where the page itself doesn't say that aloud. */ age?: string | null }) {
   const quiet = redOnly && o.warning?.level !== "red";
   const alarm = useRef<HTMLDivElement>(null);
   const status = useRef<HTMLDivElement>(null);
@@ -60,7 +60,7 @@ export function Announcer({ model: { opening: o, place, say }, redOnly = false, 
   }, [leads]);
 
   // Also when only some of them could be loaded: what's missing can't be heard from a list without it.
-  const unknown = !unchecked ? "" : o.kind === "unknown" ? o.notice!.title : !redOnly && o.notice?.about === "partial" ? `${o.notice.title}. ${o.notice.detail}` : "";
+  const unknown = !unchecked ? "" : o.kind === "unknown" ? o.notice!.title : !redOnly && o.notice?.about === "partial" ? `${o.notice.title}. ${o.notice.detail}` : (age ?? "");
   useEffect(() => {
     if (status.current) status.current.textContent = unknown;
   }, [unknown]);

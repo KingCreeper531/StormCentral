@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { seenWell } from "@/lib/radar/areas";
+import { seenWell, type MosaicAreaId } from "@/lib/radar/areas";
 import type { RadarFrame } from "@/lib/radar/frames";
-import { intlRadarsInView } from "@/lib/radar/intl";
-import { gridCorners, mapTileZoom, motionPair, NOWCAST_LEADS, pictureCovers, viewGrid, type NowcastGap, type NowcastLayer, type NowcastSource } from "@/lib/radar/nowcast-view";
+import { intlRadarsInView, isIntlRadarId, type IntlRadarId } from "@/lib/radar/intl";
+import { gridCorners, mapTileZoom, motionPair, NOWCAST_LEADS, pictureCovers, viewGrid, type Eye, type NowcastGap, type NowcastLayer, type NowcastSource } from "@/lib/radar/nowcast-view";
 import { nowcastSupported, runNowcast } from "@/lib/radar/nowcast-client";
 
 /** The subset of maplibregl.Map future radar needs. */
@@ -45,7 +45,7 @@ const sourceOf = (f: RadarFrame): NowcastSource => ({ template: f.tileUrl, tileS
 
 /** Another radar on the map beside the loop's own. No `frames`: none of its scans could be had; null: they're still being asked for. */
 export interface NowcastBeside {
-  id: string;
+  id: MosaicAreaId | IntlRadarId;
   frames: readonly RadarFrame[] | null;
 }
 
@@ -63,17 +63,18 @@ export interface NowcastResult {
 const MAX_BEHIND_MS = 25 * 60_000;
 
 /**
- * What to work out: the loop's own scans first (`leads`: the loop has radar on this map, not only times to go by),
+ * What to work out: the loop's own scans first (`sees`: what its radar sees; null when it has only times to go by),
  * then the other radars', each as old as it is.
  */
-export function nowcastLayers(live: readonly RadarFrame[], beside: readonly NowcastBeside[], leads: boolean): { layers: (NowcastLayer & { key: string })[]; without: string[] } {
+export function nowcastLayers(live: readonly RadarFrame[], beside: readonly NowcastBeside[], sees: Eye | null): { layers: (NowcastLayer & { key: string })[]; without: string[] } {
   // Tile scans only (decoded Pro images have no template to fetch).
   const tiles = (frames: readonly RadarFrame[]) => frames.filter((f) => !f.image && f.tileUrl);
   const newest = live.at(-1)?.time;
   const layers: (NowcastLayer & { key: string })[] = [];
   const without: string[] = [];
   if (newest == null) return { layers, without };
-  for (const { id, frames } of [...(leads ? [{ id: "loop", frames: live }] : []), ...beside]) {
+  const others = beside.map(({ id, frames }) => ({ id, frames, eye: isIntlRadarId(id) ? { abroad: id } : { area: id } }));
+  for (const { id, frames, eye } of [...(sees ? [{ id: "loop", frames: live, eye: sees }] : []), ...others]) {
     if (!frames) continue;
     const pair = motionPair(tiles(frames));
     const behind = pair ? newest - pair[1].time : Infinity;
@@ -82,7 +83,7 @@ export function nowcastLayers(live: readonly RadarFrame[], beside: readonly Nowc
       continue;
     }
     const [older, newer] = pair;
-    layers.push({ id, key: `${older.id}|${newer.id}`, older: sourceOf(older), newer: sourceOf(newer), gapMin: (newer.time - older.time) / 60_000, behindMin: Math.max(0, behind / 60_000) });
+    layers.push({ id, sees: eye, key: `${older.id}|${newer.id}`, older: sourceOf(older), newer: sourceOf(newer), gapMin: (newer.time - older.time) / 60_000, behindMin: Math.max(0, behind / 60_000) });
   }
   return { layers, without };
 }
@@ -94,13 +95,13 @@ const UNSUPPORTED: NowcastResult = { ...NOTHING, gap: "none" };
 /**
  * Future radar for a loop: the newest scan carried 10 … 60 minutes ahead
  * along the motion measured between it and a scan ~15 minutes earlier, over
- * the map's current view (lib/radar/nowcast.ts), together with the other
- * radars on the map. Recomputed for each new scan and when the view moves
+ * the map's current view (lib/radar/nowcast.ts), with what's near enough
+ * around it to get there, together with the other radars on the map. Recomputed for each new scan and when the view moves
  * substantially, once it has stopped; the previous frames stay up until the
  * new ones are ready, and for the same scan they're the same frames with other
  * pictures. When there's nothing to go by it says why (`gap`).
  */
-export function useNowcast(live: readonly RadarFrame[], map: NowcastMap | null, enabled: boolean, beside: readonly NowcastBeside[], leads: boolean): NowcastResult {
+export function useNowcast(live: readonly RadarFrame[], map: NowcastMap | null, enabled: boolean, beside: readonly NowcastBeside[], sees: Eye | null): NowcastResult {
   const wanted = enabled && !!map;
   const on = wanted && nowcastSupported();
   const [view, setView] = useState<NowcastView | null>(null);
@@ -129,7 +130,7 @@ export function useNowcast(live: readonly RadarFrame[], map: NowcastMap | null, 
     };
   }, [on, map]);
 
-  const { layers, without } = useMemo(() => nowcastLayers(on ? live : [], beside, leads), [on, live, beside, leads]);
+  const { layers, without } = useMemo(() => nowcastLayers(on ? live : [], beside, sees), [on, live, beside, sees]);
   const newest = live.at(-1);
   const viewKey = view ? view.bounds.map((v) => v.toFixed(3)).join(",") : null;
   const key = newest && layers.length && viewKey ? `${newest.id}/${layers.map((l) => l.key).join("/")}|${viewKey}` : null;
@@ -137,7 +138,7 @@ export function useNowcast(live: readonly RadarFrame[], map: NowcastMap | null, 
   useEffect(() => {
     if (!newest || !view || !key || result?.key === key) return;
     const grid = viewGrid(view.bounds);
-    const job = runNowcast({ layers: layers.map(({ id, older, newer, gapMin, behindMin }) => ({ id, older, newer, gapMin, behindMin })), grid, tilesAt: view.tilted ? null : mapTileZoom(view.zoom), leads: NOWCAST_LEADS });
+    const job = runNowcast({ layers: layers.map(({ id, sees, older, newer, gapMin, behindMin }) => ({ id, sees, older, newer, gapMin, behindMin })), grid, view: view.bounds, tilesAt: view.tilted ? null : mapTileZoom(view.zoom), leads: NOWCAST_LEADS });
     let alive = true;
     void job.promise.then((res) => {
       if (!alive) return;
@@ -151,7 +152,7 @@ export function useNowcast(live: readonly RadarFrame[], map: NowcastMap | null, 
         key,
         gap: null,
         without: res.without,
-        frames: res.frames.map(({ lead, image }) => ({
+        frames: res.frames.map(({ lead, image, unknown }) => ({
           id: `nowcast-${newest.id}-${lead}`,
           time: newest.time + lead * 60_000,
           tileUrl: "",
@@ -159,6 +160,7 @@ export function useNowcast(live: readonly RadarFrame[], map: NowcastMap | null, 
           forecast: true,
           nowcast: true,
           leadMinutes: lead,
+          unknown,
           image: { url: URL.createObjectURL(image), coordinates },
         })),
       });
