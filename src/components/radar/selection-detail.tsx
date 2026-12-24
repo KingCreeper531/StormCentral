@@ -4,10 +4,13 @@ import { X } from "lucide-react";
 import { trueTime } from "@/lib/feeds/true-time";
 import { useT } from "@/lib/i18n/use-t";
 import { hasTrackedTime } from "@/lib/opening-tracks";
+import { cn } from "@/lib/utils";
 import { ChaserDetail } from "../community/chaser-detail";
 import { PostCard } from "../community/post-card";
 import { IconButton } from "../ui/button";
+import { PanelBoundary } from "../ui/panel-boundary";
 import { AlertDetail } from "./alert-detail";
+import { AutoOutlookDetail } from "./auto-outlook-detail";
 import { AdvisoryDetail, AirportDetail } from "./aviation-detail";
 import { BuoyDetail } from "./buoy-detail";
 import { PlaceDetail } from "./place-detail";
@@ -72,5 +75,26 @@ export function SelectionBody({
       return <PlaceDetail place={a.place} hideTitle={hideTitle} onClose={onClose} className={className} />;
     case "advisory":
       return <AdvisoryDetail advisory={a.advisory} {...common} />;
+    case "auto-outlook":
+      return (
+        <PanelBoundary name="auto-outlook-detail" resetKey={a.id} fallback={() => <p className={cn("text-sm leading-6 text-ink", className)}>{t("Not available right now.")}</p>}>
+          <AutoOutlookDetail
+            openId={a.id}
+            area={a.area}
+            had={a.had}
+            state={a.state}
+            alerts={d.alerts.all}
+            alertsFailed={d.alerts.warningsFailed}
+            onAlert={
+              onFocus &&
+              ((x) => {
+                const [lon, lat] = (x.geometry?.type === "MultiPolygon" ? x.geometry.coordinates[0]?.[0]?.[0] : x.geometry?.coordinates[0]?.[0]) ?? [];
+                if (lon != null && lat != null) onFocus("alert", x.id, lon, lat);
+              })
+            }
+            {...common}
+          />
+        </PanelBoundary>
+      );
   }
 }

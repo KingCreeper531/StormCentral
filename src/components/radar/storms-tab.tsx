@@ -2,6 +2,7 @@
 
 import { memo } from "react";
 import { useT } from "@/lib/i18n/use-t";
+import { inTyphoonWaters, outside48 } from "@/lib/radar/beyond";
 import { ErrorNote } from "../ui/misc";
 import type { Selection, SelectionKind } from "./radar-selection";
 import { StormCellList, StormReportsList } from "./storm-detail";
@@ -44,6 +45,8 @@ export const StormsTab = memo(function StormsTab({ data: d, selection, onFocus }
         <Section title="Tropical cyclones" pending={d.tropical.isLoading} error={d.tropical.error} what="the NHC storms">
           <TropicalList
             storms={d.storms}
+            typhoons={inTyphoonWaters(loc)}
+            warned={!d.abroad}
             timeZone={timeZone}
             selectedId={picked("storm")}
             onSelect={(id) => {
@@ -55,7 +58,7 @@ export const StormsTab = memo(function StormsTab({ data: d, selection, onFocus }
       )}
       {(layers.showCells || layers.showTvs) && (
         <Section title={layers.showCells ? "Radar storm cells" : "Radar-detected rotation"} pending={d.cells.isLoading} error={d.cells.error} what="the NEXRAD storm cells">
-          <StormCellList cells={d.cellList} rotationsOnly={!layers.showCells} abroad={d.abroad} now={now} timeZone={d.timeZone} location={loc} selectedId={picked("cell")} onSelect={(c) => onFocus("cell", c.id, c.lon, c.lat)} />
+          <StormCellList cells={d.cellList} rotationsOnly={!layers.showCells} abroad={d.abroad || outside48(loc)} now={now} timeZone={d.timeZone} location={loc} selectedId={picked("cell")} onSelect={(c) => onFocus("cell", c.id, c.lon, c.lat)} />
         </Section>
       )}
       {radar.showStormReports && (

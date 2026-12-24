@@ -5,6 +5,9 @@ import { useDialogPart } from "@/hooks/use-dialog-part";
 import type { OpeningModel } from "@/hooks/use-opening";
 import { usePart } from "@/hooks/use-part";
 import type { WeatherAlert } from "@/lib/api/types";
+import { useFollowedArea } from "@/hooks/use-followed-area";
+import type { AutoOutlookState } from "@/hooks/use-auto-outlook";
+import type { AutoArea } from "@/lib/auto-outlook/types";
 import type { ChaserDto } from "@/lib/chasers";
 import { CATEGORIES, type PostDto } from "@/lib/community";
 import type { StormCell } from "@/lib/feeds/storm-cells";
@@ -26,8 +29,8 @@ import type { RadarData } from "./use-radar-data";
 
 const loadBody = () => import("./selection-detail").then((m) => m.SelectionBody);
 
-/** What's selected on the map: a warning, a spotter post, an NWS storm report, a radar cell, a tropical cyclone, a storm chaser (by username), a camera, a buoy, an airport or an aviation advisory. */
-export type SelectionKind = "alert" | "post" | "lsr" | "cell" | "storm" | "chaser" | "cam" | "buoy" | "airport" | "advisory" | "place";
+/** What's selected on the map: a warning, a spotter post, an NWS storm report, a radar cell, a tropical cyclone, a storm chaser (by username), a camera, a buoy, an airport, an aviation advisory or an area of our automatic outlook. */
+export type SelectionKind = "alert" | "post" | "lsr" | "cell" | "storm" | "chaser" | "cam" | "buoy" | "airport" | "advisory" | "place" | "auto-outlook";
 export interface Selection {
   kind: SelectionKind;
   id: string;
@@ -47,7 +50,8 @@ export type ActiveSelection =
   | { kind: "buoy"; id: string; buoy: RadarData["buoyList"][number] }
   | { kind: "airport"; id: string }
   | { kind: "place"; id: string; place: StormPlace }
-  | { kind: "advisory"; id: string; advisory: RadarData["advisoryList"][number] };
+  | { kind: "advisory"; id: string; advisory: RadarData["advisoryList"][number] }
+  | { kind: "auto-outlook"; id: string; /** As it's drawn now, null once it isn't. */ area: AutoArea | null; /** Every outline it has had, the newest first. */ had: readonly AutoArea[]; state: AutoOutlookState };
 
 /**
  * A storm cell that no radar lists any more, or that the map stopped showing: the page forgets it, so its details
@@ -60,6 +64,7 @@ export const cellGone = (sel: Selection | null, d: Pick<RadarData, "cells" | "al
 export function useActiveSelection(sel: Selection | null, d: RadarData): ActiveSelection | null {
   // Where something can be picked, the code of its details is there before the first tap counts. Not while the map starts.
   useDialogPart(loadBody, !!sel);
+  const followed = useFollowedArea(sel?.kind === "auto-outlook" ? sel.id : null, d.autoOutlook);
   return useMemo(() => {
     if (!sel) return null;
     const { kind, id } = sel;
@@ -109,8 +114,13 @@ export function useActiveSelection(sel: Selection | null, d: RadarData): ActiveS
         const advisory = layers.showAviation ? d.advisoryList.find((a) => a.id === id) : undefined;
         return advisory ? { kind, id, advisory } : null;
       }
+      case "auto-outlook": {
+        // An open text whose area is gone says so; only the switch takes it away.
+        const state = d.autoOutlook;
+        return state.status !== "off" ? { kind, id, area: followed.area, had: followed.had, state } : null;
+      }
     }
-  }, [sel, d]);
+  }, [sel, d, followed.area, followed.had]);
 }
 
 /** Its name, for the header it's shown under. */
@@ -138,6 +148,8 @@ export function selectionTitle(a: ActiveSelection, t: Translator): string {
       return placeTitle(a.place, t);
     case "advisory":
       return advisoryTitle(a.advisory, t);
+    case "auto-outlook":
+      return t("Automatic storm outlook");
   }
 }
 
@@ -158,6 +170,8 @@ export function selectionLine(a: ActiveSelection, t: Translator): string | null 
       return t(a.buoy.kind === "buoy" ? "Buoy {id}" : "Station {id}", { id: a.buoy.id });
     case "airport":
       return t("Airport weather");
+    case "auto-outlook":
+      return t("Automatic, unofficial");
     case "place":
       return a.place.name ? t(PLACE_KINDS[a.place.kind as keyof typeof PLACE_KINDS].one) : t("Tap for details");
     default:

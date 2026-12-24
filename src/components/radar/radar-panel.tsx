@@ -107,7 +107,7 @@ export function TabBody({ tab, data: d, selection, actions }: { tab: PanelTab; d
     case "storms":
       return <StormsTab data={d} selection={selection} onFocus={actions.focusPoint} />;
     case "radar":
-      return Layers ? <Layers data={d} onEvent={actions.showEvent} /> : failed ? <PartFailed text={t("This couldn't be loaded. Check your connection.")} gone={gone} onRetry={retry} className="min-h-40" /> : <Skeleton className="m-4 h-96" />;
+      return Layers ? <Layers data={d} onEvent={actions.showEvent} onFocus={actions.focusPoint} /> : failed ? <PartFailed text={t("This couldn't be loaded. Check your connection.")} gone={gone} onRetry={retry} className="min-h-40" /> : <Skeleton className="m-4 h-96" />;
     case "chasers":
       return (
         <div className="md:px-2">

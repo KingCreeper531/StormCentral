@@ -40,12 +40,13 @@ Without a database setting, accounts and spotter reports use a local SQLite file
 | `public/` | Static files the app serves: icons, the service worker, vendored map data |
 | `desktop/` | The Windows and Mac app (Electron) |
 | `android/` | The Android app (Capacitor), including its widgets and Glyph support |
+| `outlook/` | The hourly automatic storm outlook ([README](outlook/README.md)) |
 | `pro-server/` | The optional Pro data server (GOES and MRMS grids) |
 | `vps/` | One-command setup for a self-hosted server |
 | `scripts/` | Build, vendoring and maintenance scripts |
 | `examples/addons/` | Example themes and plugins (see Themes and plugins below) |
 | `docs/` | The design system, and Stormy, the language for radar math |
-| `website/`, `shorts/`, `stories/`, `record/`, `stream/`, `branding/`, `store-assets/` | The project's own website, videos, weather stories, forecast record and pictures. The app runs without them |
+| `website/`, `shorts/`, `stories/`, `record/`, `branding/`, `store-assets/` | The project's own website, videos, weather stories, forecast record and pictures. The app runs without them |
 
 ## Themes and plugins
 
@@ -129,6 +130,7 @@ Every colour slot and layer option, plus ready-made examples to copy (Nord, Drac
 | Active wildfires | [NIFC WFIGS](https://data-nifc.opendata.arcgis.com) |
 | Storm history (/history): every storm warning an address has had since 2008, and for a past day hail estimates, storm reports, warnings and the radar picture | [Iowa Environmental Mesonet](https://mesonet.agron.iastate.edu): NEXRAD storm attributes archive, `lsrs_by_point`, `sbw_by_point` and RadMap; street addresses from the [U.S. Census Bureau geocoder](https://geocoding.geo.census.gov) |
 | Weather news | [NOAA](https://www.noaa.gov/news), [NASA](https://science.nasa.gov) stories about weather and climate, [Yale Climate Connections](https://yaleclimateconnections.org) and [Google News](https://news.google.com) RSS feeds (headlines and links; NOAA's and NASA's public-domain stories in full), the [Storm Prediction Center](https://www.spc.noaa.gov)'s outlooks and [National Weather Service](https://www.weather.gov/documentation/services-web-api) offices' picture stories in full |
+| Automatic storm outlook (experiment) | Our own formula on NOAA's HRRR model and MRMS radar mosaic ([NOAA Open Data on AWS](https://registry.opendata.aws/noaa-hrrr-pds/)); balloons and airport stations from the [Iowa Environmental Mesonet](https://mesonet.agron.iastate.edu) ([outlook/](outlook/README.md)) |
 | Storm Central's own weather stories | Written by Claude Haiku from SPC, WPC, NWS, NHC, NIFC and IEM data ([stories/](stories/README.md)); maps from SPC, NHC, NWS and the [Iowa Environmental Mesonet](https://mesonet.agron.iastate.edu), state outlines from the U.S. Census Bureau |
 | Live cameras | [Caltrans](https://cwwp2.dot.ca.gov/documentation/cctv/cctv.htm) and [Iowa DOT](https://data.iowadot.gov/) traffic, [ALERTCalifornia](https://cameras.alertcalifornia.org) (UC San Diego) wildfire, [USGS](https://api.waterdata.usgs.gov/docs/nims/) river and [USGS AshCam](https://volcview.wr.usgs.gov) volcano cameras; images load from each owner, credited on the card |
 | GNSS orbital elements | [CelesTrak](https://celestrak.org) |

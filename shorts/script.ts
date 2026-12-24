@@ -306,7 +306,7 @@ async function anthropicDraft(prompt: string, n: number, o: WriterOptions): Prom
     body: JSON.stringify({
       model: o.anthropicModel || DEFAULT_ANTHROPIC_MODEL,
       max_tokens: 80 * n + 256,
-      // A few lines of voice-over don't need reasoning (and Haiku's would count against max_tokens), as on the live stream.
+      // A few lines of voice-over don't need reasoning (and Haiku's would count against max_tokens).
       thinking: { type: "disabled" },
       output_config: {
         format: { type: "json_schema", schema: { type: "object", properties: { lines: { type: "array", items: { type: "string" } } }, required: ["lines"], additionalProperties: false } },

@@ -2,6 +2,7 @@
  * Whether a place is in the 48 contiguous states (and DC). By land to about half a kilometre: Detroit is, Windsor isn't.
  * Up to four kilometres off the coast count too: the outline misses piers, beaches and narrow islands.
  */
+import { haversineKm } from "./geo";
 import { US_OUTLINE } from "./us-outline-data";
 
 type Ring = { x: number[]; y: number[]; west: number; east: number; south: number; north: number };
@@ -44,6 +45,13 @@ const BORDERS = [
   [44.7, -71.5, 48.95, -66], // Maine
 ] as const;
 
+/** Towns the outline leaves out: [lat, lon, how far around in km]. The only three of 31,553. */
+const ALSO = [
+  [37.827, -75.992, 4], // Tangier, an island in the Chesapeake Bay
+  [42.445, -82.874, 1.5], // Grosse Pointe Shores, on Lake St. Clair
+  [45.189, -67.279, 0.4], // Calais, across the river from St. Stephen, New Brunswick
+] as const;
+
 /** Whether the outline comes within `COAST_KM` of a place. */
 function nearLand(lat: number, lon: number): boolean {
   const ky = 111.2;
@@ -75,6 +83,7 @@ export function in48States(lat: number, lon: number): boolean {
     }
   }
   if (!inside && !BORDERS.some(([south, west, north, east]) => lat >= south && lat <= north && lon >= west && lon <= east)) inside = nearLand(lat, lon);
+  inside ||= ALSO.some(([y, x, km]) => haversineKm({ lat, lon }, { lat: y, lon: x }) <= km);
   last = { lat, lon, inside };
   return inside;
 }

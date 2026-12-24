@@ -1,7 +1,7 @@
 "use client";
 
 import type { Map as MlMap } from "maplibre-gl";
-import { ArrowUpRight, Circle, Eraser, Hand, Minus, PenLine, Radio, Redo2, Type, Undo2, X } from "lucide-react";
+import { ArrowUpRight, Circle, Eraser, Hand, Minus, PenLine, Redo2, Type, Undo2, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { isTyping, useHotkeys } from "@/hooks/use-hotkeys";
 import { DRAW_COLORS, DRAW_WIDTHS, simplify, type DrawKind, type LonLat } from "@/lib/draw/shapes";
@@ -209,11 +209,11 @@ export function useDrawKeys(on = true) {
 }
 
 /**
- * The drawing toolbar: tools, colours, line width, undo/redo, clear, and
- * (for presenters) putting the drawing on the live stream. Broadcast mode
- * has one of its own, with words (components/broadcast/draw-bar.tsx).
+ * The drawing toolbar: tools, colours, line width, undo/redo and clear.
+ * Broadcast mode has one of its own, with words
+ * (components/broadcast/draw-bar.tsx).
  */
-export function DrawToolbar({ presenter, airStatus, wide = false }: { presenter: boolean; airStatus: "idle" | "sending" | "error"; /** Two rows instead of one long column, where the map isn't tall enough for that. */ wide?: boolean }) {
+export function DrawToolbar({ wide = false }: { /** Two rows instead of one long column, where the map isn't tall enough for that. */ wide?: boolean }) {
   const t = useT();
   const s = useDrawStore();
   useDrawKeys();
@@ -277,20 +277,6 @@ export function DrawToolbar({ presenter, airStatus, wide = false }: { presenter:
         <IconButton size="sm" label={t("Clear the drawing")} disabled={!s.shapes.length} onClick={s.clear}>
           <Eraser className="size-4" aria-hidden />
         </IconButton>
-        {presenter && (
-          <>
-            {line}
-            <IconButton
-              size="sm"
-              label={s.onAir ? t("Take the drawing off the live stream") : t("Show the drawing on the live stream")}
-              aria-pressed={s.onAir}
-              onClick={() => s.setOnAir(!s.onAir)}
-              className={cn(s.onAir && (airStatus === "error" ? "bg-caution/20 text-caution" : "bg-[#e5162b] text-white hover:bg-[#e5162b]"))}
-            >
-              <Radio className="size-4" aria-hidden />
-            </IconButton>
-          </>
-        )}
       </div>
       {!wide && close}
     </div>
