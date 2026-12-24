@@ -250,6 +250,9 @@ export function slabLevel(a: Named & Pick<WeatherAlert, "source" | "severity">):
   return "orange";
 }
 
+/** Storms are likely in the hours to come, whatever a forecast has for the place. In Android: `WarningRules.watches`. */
+export const isStormWatch = (a: Pick<WeatherAlert, "event">) => /^(tornado|severe thunderstorm) watch$/i.test(a.event);
+
 /** What to do, in a few words: "Take cover now", "Move indoors now". Red warnings about wind, hail or tornadoes all say to take cover. */
 export function actionFor(a: Named & Pick<WeatherAlert, "source" | "severity">, t: Translator): string {
   const kind = warningKind(a);

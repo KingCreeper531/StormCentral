@@ -190,7 +190,7 @@ describe("morning briefing", () => {
     expect(briefingText(withDayChances(f), cfg(), NOW)).toMatch(/^Overcast\. High 79°, low 59°\. Little chance of rain\./);
   });
 
-  it("promises no dry day under a red or orange warning", async () => {
+  it("promises no dry day under a red or orange warning, or a storm watch", async () => {
     const dry = forecast();
     dry.daily.code = [0, 3];
     dry.daily.precipProbMax = [5, 0];
@@ -198,6 +198,7 @@ describe("morning briefing", () => {
     const body = async (fetchAlerts: ExtrasIO["fetchAlerts"], f = dry) => (await checkBriefing(cfg({ briefing: { enabled: true, time: "07:00" } }), io({ fetchForecast: async () => f, fetchAlerts }).io))!.body;
     const usual = "Clear. High 79°, low 59°. Little chance of rain. Gusts to 36 mph. UV 7 (high).";
     expect(await body(async () => [flood])).toBe("High 79°, low 59°. Gusts to 36 mph. UV 7 (high).");
+    for (const event of ["Tornado Watch", "Severe Thunderstorm Watch"]) expect(await body(async () => [{ ...flood, event }]), event).toBe("High 79°, low 59°. Gusts to 36 mph. UV 7 (high).");
     expect(await body(async () => [])).toBe(usual);
     expect(await body(async () => [{ ...flood, event: "Flood Watch" }])).toBe(usual);
     expect(await body(async () => [{ ...flood, ends: new Date(NOW - 60_000).toISOString() }])).toBe(usual);
