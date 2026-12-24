@@ -86,6 +86,14 @@ function LoopSatellite({ data }: { data: RadarData }) {
   return band === "off" ? null : <SatelliteLayer band={band} times={sat.times} current={sat.current} onImage={setSatImage} />;
 }
 
+const nextHourLayer = () => import("../map/layers/next-hour-layer").then((m) => m.NextHourLayer);
+
+/** The chance for the next hour (Experiment), under the radar. Its code comes with the switch. */
+function NextHour({ data: { nextHour, radar, bbox } }: { data: RadarData }) {
+  const { Part } = usePart(nextHourLayer);
+  return Part && nextHour.map ? <Part cells={nextHour.map.cells} kind={radar.nextHourKind} view={bbox} /> : null;
+}
+
 const ownRadarMap = () => import("../map/layers/joined-radar-layer").then((m) => m.JoinedRadarLayer);
 
 /** Our own radar map. Its code comes when somebody switches it on; until then the map says it's loading. */
@@ -208,7 +216,7 @@ const NO_MARKS: readonly StormMark[] = [];
 const NO_ROTATIONS: readonly TvsDetection[] = [];
 const NO_REPORTS: StormReport[] = [];
 /** What a red warning puts away until "Show all" (RadarMapProps.calm). */
-const PUT_AWAY = { showFlood: false, satellite: "off", modelField: "off", showOutlook: false, showTropical: false, showWaves: false, showLightning: false, showSites: false, showCells: false, showCams: false, showBuoys: false, showAviation: false, showChasers: false } as const satisfies Partial<RadarSettings>;
+const PUT_AWAY = { showFlood: false, satellite: "off", modelField: "off", showOutlook: false, showNextHour: false, showTropical: false, showWaves: false, showLightning: false, showSites: false, showCells: false, showCams: false, showBuoys: false, showAviation: false, showChasers: false } as const satisfies Partial<RadarSettings>;
 
 export interface RadarMapProps {
   data: RadarData;
@@ -294,6 +302,11 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
         // An experiment never takes the map or a warning with it.
         <PanelBoundary name="auto-outlook-layer" resetKey={d.autoOutlook.outlook?.run}>
           <AutoOutlookLayer areas={d.autoOutlook.areas} selectedId={picked("auto-outlook")} onSelect={(id) => onSelect("auto-outlook", id)} />
+        </PanelBoundary>
+      )}
+      {layers.showNextHour && d.nextHour.map && (
+        <PanelBoundary name="next-hour-layer" resetKey={`${d.nextHour.map.time}`}>
+          <NextHour data={d} />
         </PanelBoundary>
       )}
       {layers.showTropical && <TropicalLayer storms={d.storms} timeZone={d.timeZone} now={d.now} selectedId={picked("storm")} onSelect={(id) => onSelect("storm", id)} />}

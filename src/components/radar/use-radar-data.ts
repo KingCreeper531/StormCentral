@@ -4,6 +4,7 @@ import type { Map as MlMap } from "maplibre-gl";
 import { useCallback, useMemo, useState } from "react";
 import { useCanadaWarnings, useChasers, useChaserStreams, useKnownAlerts, useLocalAlerts, useOutlook, useRadarProducts, useReportsInView, useStormReports, useTropical, useTyphoons, useWebcams } from "@/hooks/queries";
 import { useAutoOutlook } from "@/hooks/use-auto-outlook";
+import { useNextHour } from "@/hooks/use-next-hour";
 import { useAviationAdvisories, useAviationMetars } from "@/hooks/use-aviation";
 import { useLiveCells } from "@/hooks/use-live-cells";
 import { useMapAlerts } from "@/hooks/use-map-alerts";
@@ -45,6 +46,7 @@ const NOT_ARCHIVED = {
   satellite: "off",
   showOutlook: false,
   showAutoOutlook: false,
+  showNextHour: false,
   showReports: false,
   showCells: false,
   showTvs: false,
@@ -214,6 +216,8 @@ export function useRadarData({ map, chasersOpen, onAir = false, later = true }: 
   const outlook = useOutlook(layers.showOutlook, radar.outlookKind);
   // An experiment has no place in the live picture.
   const autoOutlook = useAutoOutlook(layers.showAutoOutlook && !onAir);
+  // It goes with the national picture it was made from.
+  const nextHour = useNextHour(layers.showNextHour && radar.source === "mosaic" && !onAir, liveNow);
   // Also feeds the spotter reports shown on each warning.
   const lsr = useStormReports(true, LSR_HOURS, archiveAt);
   const lsrList = useMemo(() => lsr.data?.reports ?? [], [lsr.data]);
@@ -287,6 +291,7 @@ export function useRadarData({ map, chasersOpen, onAir = false, later = true }: 
     alerts: { national, warnings, nationalFailed, warningsFailed, warningsLoading, hazardsFailed, partial: !archived && !!local.data?.partial, error: national.error ?? local.error, ranked, allAsked: asked, drawn: warningsDrawn(radar, onAir), map: radar.showWarnings ? mapAlerts : spotter, all: allAlerts, reportsFor },
     outlook,
     autoOutlook,
+    nextHour,
     lsr,
     lsrList,
     posts: postList,

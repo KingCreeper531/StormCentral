@@ -47,6 +47,7 @@ import { MAP } from "./map";
 import { MAP_DETAIL } from "./map-detail";
 import { MARINE } from "./marine";
 import { MODES } from "./modes";
+import { NEXT_HOUR } from "./next-hour";
 import { NEWS } from "./news";
 import { NOTIFY } from "./notify";
 import { OPENING } from "./opening";
@@ -91,4 +92,5 @@ export const ES: Readonly<Record<string, string>> = {
   ...SENTENCES,
   ...LAYERS,
   ...AUTO_OUTLOOK,
+  ...NEXT_HOUR,
 };
