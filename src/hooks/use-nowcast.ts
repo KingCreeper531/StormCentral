@@ -65,6 +65,9 @@ export interface NowcastResult {
   coming: boolean;
 }
 
+/** An estimate that couldn't be worked out is tried again after this long: the next scan can be minutes away. Each time it takes twice as long, so that nobody presses a server in trouble. */
+const AGAIN_MS = 20_000;
+
 /** Older than this beside the loop's newest scan, another radar's rain is anyone's guess. */
 const MAX_BEHIND_MS = 25 * 60_000;
 
@@ -139,7 +142,14 @@ export function useNowcast(live: readonly RadarFrame[], map: NowcastMap | null, 
   const { layers, without } = useMemo(() => nowcastLayers(on ? live : [], beside, sees), [on, live, beside, sees]);
   const newest = live.at(-1);
   const viewKey = view ? view.bounds.map((v) => v.toFixed(3)).join(",") : null;
-  const key = newest && layers.length && viewKey ? `${newest.id}/${layers.map((l) => l.key).join("/")}|${viewKey}` : null;
+  const [tries, setTries] = useState(0);
+  const key = newest && layers.length && viewKey ? `${newest.id}/${layers.map((l) => l.key).join("/")}|${viewKey}|${tries}` : null;
+  const failed = result?.gap === "failed" && result.key === key;
+  useEffect(() => {
+    if (!failed) return;
+    const timer = setTimeout(() => setTries(tries + 1), AGAIN_MS * 2 ** tries);
+    return () => clearTimeout(timer);
+  }, [failed, tries]);
 
   useEffect(() => {
     if (!newest || !view || !key || result?.key === key) return;
