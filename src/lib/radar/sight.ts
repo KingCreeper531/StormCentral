@@ -3,7 +3,7 @@
  * the hour would be missing from the estimate without a word. So the worker marks those pixels before it moves them.
  */
 import { haversineKm, type LatLon } from "../geo";
-import { SEES_KM, SITES, type MosaicAreaId } from "./areas";
+import { MOSAIC_AREAS, SEES_KM, SITES, type MosaicAreaId } from "./areas";
 import { INTL_RADARS } from "./intl";
 import { UNKNOWN } from "./nowcast";
 import { latToY, lonToX, MAX_LAT, WORLD_M, xToLon, yToLat, type Eye, type Grid } from "./nowcast-view";
@@ -43,6 +43,10 @@ function kmInSight(p: LatLon, areas: ReadonlySet<MosaicAreaId>): number {
   return best;
 }
 
+const NOAA_BOXES = [MOSAIC_AREAS.conus.bounds, MOSAIC_AREAS.alaska.bounds];
+/** How far inside a box a place is, about, km; below 0 it's outside. */
+const within = ({ lat, lon }: LatLon, [w, s, e, n]: readonly [number, number, number, number]) => Math.min(lat - s, n - lat, lon - w, e - lon) * KM_PER_DEG;
+
 /** How far inside of what these radars see a place is, km; below 0 it's outside. */
 export function sightOf(eyes: readonly Eye[]): (p: LatLon) => number {
   const areas = new Set<MosaicAreaId>(eyes.flatMap((e) => ("area" in e ? [e.area] : [])));
@@ -50,9 +54,9 @@ export function sightOf(eyes: readonly Eye[]): (p: LatLon) => number {
     if ("at" in e) return [(p) => e.km - haversineKm(p, e.at)];
     if (!("abroad" in e)) return [];
     const { bounds, beyondNoaa } = INTL_RADARS[e.abroad];
-    if (beyondNoaa) return [(p) => Math.max(...beyondNoaa.radars.map((r) => beyondNoaa.reachKm - haversineKm(p, r)))];
-    const [w, s, east, n] = bounds;
-    return [({ lat, lon }) => Math.min(lat - s, n - lat, lon - w, east - lon) * KM_PER_DEG];
+    // Its picture is only used past NOAA's (keepBeyondNoaa): what's within that has been taken out, and isn't seen by it.
+    if (beyondNoaa) return [(p) => Math.min(...NOAA_BOXES.map((box) => -within(p, box)), Math.max(...beyondNoaa.radars.map((r) => beyondNoaa.reachKm - haversineKm(p, r))))];
+    return [(p) => within(p, bounds)];
   });
   return (p) => Math.max(areas.size ? kmInSight(p, areas) : -Infinity, ...others.map((f) => f(p)));
 }

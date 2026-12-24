@@ -78,6 +78,8 @@ interface Scan {
   /** How strong its echoes are, for the motion: of the whole picture, also where only a part of it is shown (`whole`). */
   echoes: Float32Array;
   whole: boolean;
+  /** A tile is missing from it: its ground is `UNKNOWN`. */
+  holed: boolean;
 }
 
 /** A scan drawn onto the grid (nearest-pixel, so its palette colours stay exact), or null when it didn't load. */
@@ -94,7 +96,7 @@ async function draw(src: NowcastSource, g: Grid, tilesAt: number | null, signal:
     const echoes = echoIntensity(picture.data, g.width, g.height);
     // As on the map (recolor.worker.ts): only where NOAA's end, and in NOAA's colours.
     if (canada) keepBeyondNoaa(picture.data, g.width, [g.west, g.south, g.east, g.north]);
-    return { picture, echoes, whole: canada };
+    return { picture, echoes, whole: canada, holed: false };
   };
   /** One picture of it all. */
   const whole = async () => {
@@ -115,11 +117,11 @@ async function draw(src: NowcastSource, g: Grid, tilesAt: number | null, signal:
   mctx.imageSmoothingEnabled = false;
   const tile = (t: (typeof cover.tiles)[number]) => bitmap((wms ? wmsTileUrl : tileUrl)(src.template, t), signal, keep);
   let bmps = await Promise.all(cover.tiles.map(tile));
-  if (wms && !bmps.every(Boolean)) {
+  if (!bmps.every(Boolean)) {
     await pause(AGAIN_MS, signal);
     bmps = await Promise.all(bmps.map((bmp, i) => bmp ?? tile(cover.tiles[i]!)));
     // NOAA has every tile, a dry one as well: a hole is a failure, and storms in it would be gone for the next hour.
-    if (!bmps.every(Boolean)) {
+    if (wms && !bmps.every(Boolean)) {
       for (const bmp of bmps) bmp?.close();
       return whole();
     }
@@ -132,10 +134,21 @@ async function draw(src: NowcastSource, g: Grid, tilesAt: number | null, signal:
     bmp.close();
     drawn++;
   });
-  // The others leave out what lies outside their radars. Most of the view missing would read as storms dying: better no future at all.
+  // Most of the view missing: better no future at all.
   if (drawn < cover.tiles.length * 0.75) return null;
   ctx.drawImage(mosaic, 0, 0, cover.width, cover.height, 0, 0, g.width, g.height);
-  return scan();
+  const got = scan();
+  if (drawn === cover.tiles.length) return got;
+  // IEM has an empty tile where its radars don't reach. One that doesn't come is a failure, and could be full of rain.
+  const px = new Uint32Array(got.picture.data.buffer, got.picture.data.byteOffset, g.width * g.height);
+  const [kx, ky] = [g.width / cover.width, g.height / cover.height];
+  cover.tiles.forEach((t, i) => {
+    if (bmps[i]) return;
+    const [x0, x1] = [t.px, t.px + src.tileSize].map((v) => Math.min(g.width, Math.max(0, Math.round(v * kx)))) as [number, number];
+    const [y0, y1] = [t.py, t.py + src.tileSize].map((v) => Math.min(g.height, Math.max(0, Math.round(v * ky)))) as [number, number];
+    for (let y = y0; y < y1; y++) px.fill(UNKNOWN, y * g.width + x0, y * g.width + x1);
+  });
+  return { ...got, holed: true };
 }
 
 /** Where the wider grid lies on the job's own, in that one's pixels. */
@@ -170,7 +183,7 @@ async function follow(layer: NowcastLayer, job: NowcastJob, wide: Grid | null, s
   const wider = async (src: NowcastSource) => {
     if (!wide) return null;
     const scan = await within(WIDE_WAIT_MS, signal, (s) => ringOrWhole(src, wide, s));
-    missed ||= !scan;
+    missed ||= !scan || scan.holed;
     return scan;
   };
   const near = (src: NowcastSource) => draw(src, g, job.tilesAt, signal);
@@ -228,9 +241,9 @@ async function run(job: NowcastJob, signal: AbortSignal): Promise<NowcastRespons
   // Where it looked past the map: only there it knows what comes.
   const seen = layers.filter((l) => !wide || l.around);
   // What didn't load could have rain in it: that's no dry map, whether it's on the map or on its way there.
-  if (!wet.length) return without.length || seen.length < layers.length ? failed : { id: job.id, ok: false, gap: "dry" };
+  if (!wet.length) return without.length || seen.length < layers.length || layers.some((l) => l.newest.holed || l.around?.holed) ? failed : { id: job.id, ok: false, gap: "dry" };
   const leading = wet.find((l) => l.perMin)?.perMin;
-  if (!leading) return layers.some((l) => l.missed) ? failed : { id: job.id, ok: false, gap: "few" };
+  if (!leading) return layers.some((l) => l.missed || l.newest.holed) ? failed : { id: job.id, ok: false, gap: "few" };
   const canvas = new OffscreenCanvas(g.width, g.height);
   const ctx = canvas.getContext("2d");
   if (!ctx) return failed;

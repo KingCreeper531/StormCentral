@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { RadarFrame } from "@/lib/radar/frames";
 import type { NowcastResponse } from "@/lib/radar/nowcast-view";
 import { barePage } from "./test-page";
-import { useNowcast, type NowcastMap, type NowcastResult } from "./use-nowcast";
+import { useNowcast, type NowcastBeside, type NowcastMap, type NowcastResult } from "./use-nowcast";
 
 // The estimate on a map that goes to another place, with the worker's answers given by hand.
 
@@ -32,12 +32,12 @@ const map = {
 let root: Root;
 let now: NowcastResult;
 const seen = (r: NowcastResult) => void (now = r);
-function Estimate({ live }: { live: RadarFrame[] }) {
-  const r = useNowcast(live, map, true, NONE, SEES);
+function Estimate({ live, beside }: { live: RadarFrame[]; beside: readonly NowcastBeside[] }) {
+  const r = useNowcast(live, map, true, beside, SEES);
   useEffect(() => seen(r));
   return null;
 }
-const draw = (live = OLD) => act(async () => root.render(createElement(Estimate, { live })));
+const draw = (live = OLD, beside: readonly NowcastBeside[] = NONE) => act(async () => root.render(createElement(Estimate, { live, beside })));
 const pass = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
 const answer = (r: Partial<NowcastResponse> = { ok: true, frames: [{ lead: 10, image: new Blob(), unknown: 0 }], without: [] }) => act(async () => answers.pop()!(r));
 const go = async (to: [number, number, number, number]) => {
@@ -115,4 +115,33 @@ it("tries again before the next scan when it couldn't be worked out, and leaves 
   expect(now.gap).toBe("dry");
   await pass(300_000);
   expect(answers).toHaveLength(0);
+});
+
+it("doesn't call it dry while another radar on the map is missing or still asked for", async () => {
+  await draw(OLD, [{ id: "eccc", frames: null }]);
+  await answer({ ok: false, gap: "dry" });
+  expect(now).toMatchObject({ gap: null, coming: true });
+  await draw(OLD, [{ id: "eccc", frames: [] }]);
+  expect(now).toMatchObject({ gap: "failed", coming: false, without: ["eccc"] });
+  // Trying the others again wouldn't bring it.
+  answers.length = 0;
+  await pass(300_000);
+  expect(answers).toHaveLength(0);
+});
+
+it("starts anew with its tries at another place and with another scan", async () => {
+  for (const s of [20, 40]) {
+    await answer({ ok: false, gap: "failed" });
+    await pass(s * 1000 + 100);
+  }
+  await answer({ ok: false, gap: "failed" });
+  await go(around(42.36, -71.06));
+  await answer({ ok: false, gap: "failed" });
+  await pass(20_100);
+  expect(answers).toHaveLength(1);
+  await answer({ ok: false, gap: "failed" });
+  await draw([...OLD, scan(2)]);
+  await answer({ ok: false, gap: "failed" });
+  await pass(20_100);
+  expect(answers).toHaveLength(1);
 });

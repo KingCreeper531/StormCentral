@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { latToY, lonToX, NOWCAST_LEADS, viewGrid, wmsUrl, xToLon, yToLat, type Eye, type Grid, type NowcastJob, type NowcastResponse } from "./nowcast-view";
+import { latToY, lonToX, NOWCAST_LEADS, viewGrid, WORLD_M, wmsUrl, xToLon, yToLat, type Eye, type Grid, type NowcastJob, type NowcastResponse } from "./nowcast-view";
 import { wideGrid } from "./sight";
 
 // The worker with canvases that hold pixels, and a NOAA whose rain lies on the ground: every picture shows its own piece of it.
@@ -25,6 +25,14 @@ let posted: NowcastResponse[];
 
 /** One of the map's own tiles, or a picture for the wider area. */
 const isTile = (url: URL) => url.searchParams.get("width") === "512";
+/** What a picture shows, in Web Mercator metres: by its box, or by its tile. */
+function boxOf(url: URL): [number, number, number, number] {
+  const box = url.searchParams.get("bbox");
+  if (box) return box.split(",").map(Number) as [number, number, number, number];
+  const [z, x, y] = url.pathname.match(/(\d+)\/(\d+)\/(\d+)\.png$/)!.slice(1).map(Number) as [number, number, number];
+  const [tile, half] = [WORLD_M / 2 ** z, WORLD_M / 2];
+  return [x * tile - half, half - (y + 1) * tile, (x + 1) * tile - half, half - y * tile];
+}
 const DRY: Rgba = [0, 0, 0, 0];
 /** Rain with a pattern of its own in every place, so its motion can be told. */
 const wet = (x: number, y: number): Rgba => [230, 20 + ((((Math.floor(x / 6000) * 73856093) ^ (Math.floor(y / 6000) * 19349663)) >>> 3) % 200), 20, 255];
@@ -75,7 +83,7 @@ function view({ lat, lon }: { lat: number; lon: number }, km: number): Box {
 
 async function estimate(box: Box, sees: Eye = { area: "conus" }, address = (scan: string) => `https://noaa.test/ows?width=512&height=512&bbox={bbox-epsg-3857}&time=${scan}`) {
   const grid = viewGrid(box, 256);
-  const source = (scan: string) => ({ template: address(scan), tileSize: 512, minzoom: 0, maxzoom: 7 });
+  const source = (scan: string) => ({ template: address(scan), tileSize: address("0").includes("{z}") ? 256 : 512, minzoom: 0, maxzoom: 7 });
   const job: NowcastJob = {
     type: "run",
     id: 1,
@@ -124,8 +132,9 @@ beforeEach(() => {
     asked.push(url);
     if (hangs(url)) await new Promise((_, stop) => signal.addEventListener("abort", () => stop(signal.reason as Error), { once: true }));
     if (takes(url)) await new Promise<void>((ok, stop) => (setTimeout(ok, takes(url)), signal.addEventListener("abort", () => stop(signal.reason as Error), { once: true })));
-    const [w, s, e, n] = url.searchParams.get("bbox")!.split(",").map(Number) as [number, number, number, number];
-    const [width, height, min] = ["width", "height", "time"].map((k) => Number(url.searchParams.get(k) ?? url.searchParams.get("minutes"))) as [number, number, number];
+    const [w, s, e, n] = boxOf(url);
+    const [width, height] = ["width", "height"].map((k) => Number(url.searchParams.get(k) ?? 256)) as [number, number];
+    const min = Number(url.searchParams.get("time") ?? url.searchParams.get("minutes"));
     const colorAt = (x: number, y: number) => {
       const [mx, my] = [w + ((x + 0.5) / width) * (e - w), n - ((y + 0.5) / height) * (n - s)];
       // The rain's pattern moves with it.
@@ -390,4 +399,66 @@ describe("a dry map with a line 20 km west of its edge", () => {
     refuses = (url) => outside(url) && url.searchParams.get("time") === "0";
     expect((await estimate(box)).answer).toMatchObject({ ok: false, gap: "failed" });
   });
+});
+
+describe("tiles by their number, as IEM has them", () => {
+  const address = (scan: string) => `https://iem.test/{z}/{x}/{y}.png?minutes=${scan}`;
+  const ATLANTA = { lat: 33.75, lon: -84.39 };
+  const box = view(ATLANTA, 60);
+  const km = 1000 / Math.cos((ATLANTA.lat * Math.PI) / 180);
+  /** One storm 40 km west of the map, and the tiles it's on. */
+  const [sx, sy] = [lonToX(box[0]) - 40 * km, latToY(ATLANTA.lat)];
+  const isOn = (url: URL) => ((b) => b[0] < sx + 8 * km && b[2] > sx - 8 * km && b[1] < sy + 8 * km && b[3] > sy - 8 * km)(boxOf(url));
+  beforeEach(() => {
+    toward = [1, 0];
+    rains = (x, y, min) => Math.hypot(x - sx - ((min - GAP_MIN) / 60) * speed(ATLANTA.lat), y - sy) < 8 * km;
+  });
+
+  it("asks for one that failed once more", async () => {
+    const seen = new Set<string>();
+    refuses = (url) => isOn(url) && !seen.has(url.href) && !!seen.add(url.href);
+    const { grid, answer } = await estimate(box, undefined, address);
+    expect(answer.ok).toBe(true);
+    expect(Math.max(...frames.map((f) => shares(f, grid).rain))).toBeGreaterThan(0);
+    expect(shares(frames.at(-1)!, grid).unknown).toBe(0);
+  });
+
+  it("doesn't take a hole beside the map for dry weather", async () => {
+    refuses = isOn;
+    expect((await estimate(box, undefined, address)).answer).toMatchObject({ ok: false, gap: "failed" });
+  });
+
+  it("stripes what comes from the hole when it rains on the map", async () => {
+    // Athens, Georgia: all of the map is on the tile beside the one that's missing, whose edge is 50 km west of it.
+    const at = { lat: 34.3, lon: -83.5 };
+    refuses = (url) => url.pathname === "/7/33/51.png";
+    rains = (x, y, min) => Math.hypot(x - lonToX(at.lon) - ((min - GAP_MIN) / 60) * speed(at.lat), y - latToY(at.lat)) < 12 * km;
+    const { grid, answer } = await estimate(view(at, 60), undefined, address);
+    expect(answer.ok).toBe(true);
+    expect(shares(frames[0]!, grid).unknown).toBe(0);
+    expect(shares(frames.at(-1)!, grid).unknown).toBeGreaterThan(0.1);
+  });
+});
+
+it("stripes the south of a map past 55° north when NOAA's wider picture is missing, though Canada's came", async () => {
+  // Canada's is cut off at NOAA's edge: what comes from the south of it nobody has seen.
+  const at = { lat: 55.3, lon: -110.2 };
+  const box = view(at, 80);
+  toward = [0, 1];
+  const [x0, y0] = [lonToX(at.lon), latToY(at.lat)];
+  const km = 1000 / Math.cos((at.lat * Math.PI) / 180);
+  const north = (min: number) => ((min - GAP_MIN) / 60) * speed(at.lat);
+  // A shower on the map, and a line from the south.
+  rains = (x, y, min) => Math.hypot(x - x0, y - y0 - 20 * km - north(min)) < 12 * km || (y - north(min) < y0 - 130 * km && y - north(min) > y0 - 190 * km);
+  const grid = viewGrid(box, 256);
+  const source = (host: string) => (scan: string) => ({ template: `https://${host}/ows?layers=${host === "noaa.test" ? "conus_bref_qcd" : "RADAR_1KM_RRAI"}&width=512&height=512&bbox={bbox-epsg-3857}&time=${scan}`, tileSize: 512, minzoom: 0, maxzoom: 7 });
+  const [noaa, eccc] = [source("noaa.test"), source("eccc.test")];
+  refuses = (url) => url.host === "noaa.test" && !isTile(url);
+  const scans = (s: typeof noaa) => ({ older: s("0"), newer: s(String(GAP_MIN)), gapMin: GAP_MIN, behindMin: 0 });
+  await import("./nowcast.worker");
+  const job: NowcastJob = { type: "run", id: 1, layers: [{ id: "loop", sees: { area: "conus" }, ...scans(noaa) }, { id: "eccc", sees: { abroad: "eccc" }, ...scans(eccc) }], grid, view: box, tilesAt: 7, leads: NOWCAST_LEADS };
+  (globalThis as unknown as { self: { onmessage: (e: { data: NowcastJob }) => void } }).self.onmessage({ data: job });
+  await vi.waitFor(() => expect(posted).toHaveLength(1), { timeout: 20_000 });
+  expect(posted[0]!.ok).toBe(true);
+  expect(shares(frames.at(-1)!, grid, (_, y) => y > 0.7).unknown).toBeGreaterThan(0.5);
 });
