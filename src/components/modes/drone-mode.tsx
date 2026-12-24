@@ -304,7 +304,7 @@ export function DroneMode() {
               ) : (
                 <Figure label={t("Per 100 m")} value={fmt.wind(shear.per100m)} sub={sentence(t(shear.classification))} />
               )}
-              <Figure label={t("Veer")} value={`${shear.veerDeg > 0 ? "+" : ""}${Math.round(shear.veerDeg)}°`} sub={shear.veerDeg >= 0 ? t("Veering") : t("Backing")} />
+              <Figure label={t("Veer")} value={`${shear.veerDeg > 0 ? "+" : ""}${Math.round(shear.veerDeg)}°`} sub={Math.round(shear.veerDeg) === 0 ? t("Steady") : shear.veerDeg > 0 ? t("Veering") : t("Backing")} />
             </div>
           )}
         </Section>
