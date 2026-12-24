@@ -1,5 +1,6 @@
-import { describe, expect, it, vi } from "vitest";
-import { failuresCheck, pushCheck, report, runChecks, settled, uploadCheck, type Check } from "./health";
+import { readFileSync } from "node:fs";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { breakingNews, failuresCheck, pushCheck, report, runChecks, settled, uploadCheck, type Check } from "./health";
 
 const NOW = Date.parse("2026-10-23T12:40:00Z");
 
@@ -169,5 +170,58 @@ describe("health check", () => {
     const checks = await runChecks({}, f as unknown as typeof fetch, NOW);
     expect(checks.find((c) => c.name === "Warnings for closed phones")?.level).toBe("problem");
     expect(checks.find((c) => c.name === "app.stormcentralwx.com")?.level).toBe("ok");
+  });
+});
+
+describe("breaking news' look at the warnings", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+  const fixture = (file: string) => JSON.parse(readFileSync(`shorts/fixtures/breaking/${file}`, "utf8")) as Record<string, unknown>;
+  const alerts = fixture("tornado-emergency/nws-active.json") as { features: { properties: Record<string, unknown> }[] };
+  /** The sources as they are, apart from `other`: another answer, or a status, by a piece of the address. */
+  const look = async (other: Record<string, unknown> = {}) => {
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    vi.useFakeTimers({ now: Date.parse("2026-05-21T00:55:00Z") });
+    const asked: string[] = [];
+    const answers: Record<string, unknown> = { "alerts/active": alerts, spc_watch: fixture("pds-watch/iem-watches.json"), "types/SWO": { "@graph": [{ id: "x1" }] }, "products/x1": fixture("high-risk/swody1.json"), day1otlk: fixture("high-risk/day1_cat.geojson"), ...other };
+    vi.stubGlobal("fetch", async (url: string) => {
+      asked.push(url);
+      const answer = Object.entries(answers).find(([piece]) => url.includes(piece))![1];
+      return typeof answer === "number" ? new Response("", { status: answer }) : Response.json(answer);
+    });
+    const check = breakingNews();
+    await vi.advanceTimersByTimeAsync(120_000);
+    return { ...(await check), asked };
+  };
+
+  it("is fine when all of it can be read, and takes every alert, not only the few that are rare", async () => {
+    const { level, detail, asked } = await look();
+    expect([level, detail]).toEqual(["ok", expect.stringMatching(/^Works; right now: tornado-emergency.*high-risk/)]);
+    expect(asked[0]).not.toContain("event=");
+    expect(await look({ "alerts/active": { features: [] } })).toMatchObject({ level: "ok" });
+  });
+
+  it.each([
+    ["no list", { alerts: [] }],
+    ["no VTEC", { features: alerts.features.map((f) => ({ ...f, properties: { ...f.properties, parameters: {} } })) }],
+    ["other times", { features: alerts.features.map((f) => ({ ...f, properties: { ...f.properties, sent: "yesterday" } })) }],
+  ])("is a problem when the warnings come in another form: %s", async (_, answer) => {
+    expect(await look({ "alerts/active": answer })).toMatchObject({ level: "problem", detail: expect.stringMatching(/can't see the warnings.*format may have changed/) });
+  });
+
+  it("is a problem when the outlook, its map or the watches come in another form", async () => {
+    expect(await look({ "products/x1": { productText: "Something else" } })).toMatchObject({ level: "problem" });
+    expect(await look({ day1otlk: { features: [{ geometry: {}, properties: { name: "HIGH" } }] } })).toMatchObject({ level: "problem" });
+    expect(await look({ spc_watch: { data: [] } })).toMatchObject({ level: "problem" });
+  });
+
+  it("is a problem when the warnings don't come in three tries, and a remark when only the watches' outlines don't", async () => {
+    const { level, detail, asked } = await look({ "alerts/active": 503 });
+    expect([level, detail]).toEqual(["problem", expect.stringContaining("503")]);
+    expect(asked.filter((u) => u.includes("alerts/active"))).toHaveLength(3);
+    expect(await look({ spc_watch: 503 })).toMatchObject({ level: "warn" });
   });
 });

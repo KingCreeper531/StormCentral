@@ -149,7 +149,7 @@ interface How extends Around {
   /** The clock so many minutes from now, "12:35 PM". */
   clock: (minutes: number) => string;
   /** The storm of the arrival line (lib/opening.ts), when there is one: its words, "Strong storm about 12:35 PM", and the minutes until then. Both lines have one time that way. `title` null: a warned storm, whose heading ("Tornado Warning approaching") has the time. */
-  track?: { title: string | null; minutes: number; hail: boolean } | null;
+  track?: { title: string | null; /** What its turning means, where that's told with it. */ turns?: string; minutes: number; hail: boolean } | null;
 }
 type Part = Pick<ReadingSaid, "text" | "meaning">;
 
@@ -214,7 +214,7 @@ export function readingWords(r: Reading, about: Omit<How, "falls">): ReadingSaid
   const oneStorm = lines !== null && mine !== null && Math.abs(lines - mine) <= SAME_MIN;
   /** Its time stands in the heading right above: here only what may come well before it. */
   const warned = track?.title === null;
-  const lineSays = () => (track!.title === null ? t("A strong storm may be here about {time} (our estimate).", { time: how.clock(lines!) }) : t("{storm} (our estimate).", { storm: track!.title }));
+  const lineSays = () => (track!.title === null ? t("A strong storm may be here about {time} (our estimate).", { time: how.clock(lines!) }) : [t("{storm} (our estimate).", { storm: track!.title }), track!.turns].filter(Boolean).join(" "));
   const may = !warned && !strongHere && r.strongIn === null && r.strongMay && kind === "rain" && (lines === null || lines > MAY_MIN + SAME_MIN);
   const soon = strongHere ? null : mine !== null || lines !== null ? Math.min(mine ?? Infinity, lines ?? Infinity) : null;
   let saysFar = false;

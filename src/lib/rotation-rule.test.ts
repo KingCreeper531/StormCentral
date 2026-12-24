@@ -164,7 +164,7 @@ describe("a rotating storm that only gets its line", () => {
     const passes = { ...line, id: "BOX-P1", stormId: "P1", ...destination(destination(PROVIDENCE, 135, 13), 225, 40), maxDbz: 52, tvs: "TVS" } as StormCell;
     const only = spoken([line]);
     expect(only.opening.storm).toBeNull();
-    expect(only.said).toMatchObject({ title: expect.stringMatching(/^Rotating storm about/), at: only.tracks[0]!.at });
+    expect(only.said).toMatchObject({ title: expect.stringMatching(/^Rotating storm about/), at: only.tracks[0]!.at, turns: "The radar sees it turning. Most storms like it don't make a tornado." });
     const both = spoken([passes, line]);
     expect(both.opening.storm!.passes).toBe(true);
     expect(both.said!.storm!.id).toBe(line.id);
