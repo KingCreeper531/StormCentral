@@ -1,6 +1,7 @@
 /** A reading's picture (reading.ts) put together from what the map has loaded anyway. For the worker (nowcast.worker.ts). */
 import { latToY, lonToX, tilesFor, WORLD_M, type Grid, type NowcastSource } from "./nowcast-view";
 
+/**
  * The tiles' pixels against the grid's, at most. Read from tiles twice as fine, 4 of 38 rainy places said something else
  * than from a picture of their own; that one moved by half a pixel did so for 6. Tiles as coarse as the grid did it more often.
  */
