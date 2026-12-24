@@ -1,6 +1,6 @@
 "use client";
 
-import { useDeferredValue, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import type { OpeningModel } from "@/hooks/use-opening";
 import { usePart } from "@/hooks/use-part";
@@ -62,6 +62,25 @@ function useSettled(checking: boolean, place: LatLon): { settled: boolean; befor
     return () => clearTimeout(id);
   }, [settled, place]);
   return { settled, before: arranged != null };
+}
+
+/** True from right after the first drawing is on the screen. Not a transition or a deferred value: those wait for a quiet moment, and with a loop playing there may be none. */
+function useDrawnOnce(): boolean {
+  const [drawn, setDrawn] = useState(false);
+  useEffect(() => {
+    if (drawn) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const done = () => setDrawn(true);
+    const frame = requestAnimationFrame(() => (timer = setTimeout(done)));
+    // A page in the background draws no frames.
+    const anyway = setTimeout(done, 200);
+    return () => {
+      cancelAnimationFrame(frame);
+      clearTimeout(timer);
+      clearTimeout(anyway);
+    };
+  }, [drawn]);
+  return drawn;
 }
 
 /** The temperature's place while the forecast loads. */
@@ -133,7 +152,7 @@ export function Stage({ model: m, f, air, airFailed, now, width, top, failed: qu
   const { settled: arranged, before } = useSettled(m.opening.kind === "checking", m.place);
   // On a return visit the warnings are answered before anything is drawn. The lead still comes first then, on its own:
   // the warning or the temperature doesn't wait for the hours, the rain and the map to be drawn with it.
-  const settled = useDeferredValue(arranged, false) && arranged;
+  const settled = useDrawnOnce() && arranged;
   const phone = width === "phone";
   const failed = query != null;
   const rain = f && top.has("nowcast") ? rainAhead(f, now) : { known: false, wet: false };
@@ -258,7 +277,8 @@ export function Stage({ model: m, f, air, airFailed, now, width, top, failed: qu
             <div className={cn("h-full", phone ? "p-4" : "min-h-[16.5rem] p-6")} aria-hidden>
               <Skeleton className={phone ? "h-28" : "size-full min-h-[13.5rem]"} />
             </div>,
-            `${p.id}-room`,
+            // Another one when a warning changes the arrangement: grey room doesn't slide over the page.
+            `${p.id}-room${storm ? "-storm" : ""}`,
           ),
     );
 
