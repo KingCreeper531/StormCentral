@@ -19,7 +19,7 @@ import { isLittle, rainAhead, rainToCome } from "@/lib/weather/rain-to-come";
 import { dayFmtIn, middayOf } from "@/lib/weather/view";
 import { Skeleton } from "../ui/misc";
 import { Chapter, Fact, FACTS, Folds, HEAD_LINK, type PanelProps } from "./chapter";
-import { NoDry } from "./now";
+import { Doubt } from "./doubt";
 
 /** NWS hydrograph colours for each flood category (data colouring, not text). */
 const FLOOD_COLOR: Record<FloodCategory, string> = { none: "#2fb344", action: "#f5d90a", minor: "#ff9900", moderate: "#ff2a2a", major: "#cc33ff" };
@@ -119,13 +119,13 @@ export function RainfallPanel({ f, now, className, fold }: PanelProps & { f: For
   const maxBar = Math.max(2, ...bars.map((b) => b.mm ?? 0));
   const dayFmt = dayFmtIn(f.timezone, { weekday: "narrow" }, t.locale);
   const dateFmt = dayFmtIn(f.timezone, { weekday: "short", month: "short", day: "numeric" }, t.locale);
+  const noDry = useContext(Doubt) != null;
   const barText = (time: number, mm: number | null, future: boolean) =>
-    t(future ? "{date}: {amount} (forecast)" : "{date}: {amount}", { date: dateFmt.format(middayOf(time / 1000)), amount: mm == null ? t("No data") : fmt.precip(mm) });
+    noDry && future && isLittle(mm) ? t("{date}: little or none in the forecast", { date: dateFmt.format(middayOf(time / 1000)) }) : t(future ? "{date}: {amount} (forecast)" : "{date}: {amount}", { date: dateFmt.format(middayOf(time / 1000)), amount: mm == null ? t("No data") : fmt.precip(mm) });
   const g = gauges.data;
 
   const toCome = rainToCome(f, now);
   const [day, days] = [rainAhead(f, now, 24), rainAhead(f, now, 72)];
-  const noDry = useContext(NoDry);
   const unsaid = noDry && isLittle(toCome);
   const none = totals?.today != null && fmt.precip(totals.today) === fmt.precip(0);
   const judged = g ? (g.judged ?? g.total) : 0;

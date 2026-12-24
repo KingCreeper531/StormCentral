@@ -22,7 +22,7 @@ export interface Say {
   t: Translator;
   units: UnitPrefs;
   now: number;
-  /** A warning or a storm leads the page: the forecast may have missed it, so no sentence says that it's dry or will be. */
+  /** The page shows a warning or a storm that the forecast may have missed: no sentence says that it's dry or will be. */
   noDry?: boolean;
 }
 
@@ -373,7 +373,7 @@ export function quietHeading(f: Forecast, say: Say): string | null {
     const over = say.noDry ? null : dryAgain(f, now, list, end);
     first = over == null ? t("{what} now.", { what }) : t("{what} now, dry by {time}.", { what, time: atHour(f.timezone, over, t) });
   } else if (allDry(f, now, list, end)) {
-    first = say.noDry ? null : drySentence(f, say, night, morning, end);
+    first = say.noDry ? "" : drySentence(f, say, night, morning, end);
   } else {
     const rain = firstRain(f, now, list, end);
     const timed = rain && rain.at > now;
@@ -384,10 +384,10 @@ export function quietHeading(f: Forecast, say: Say): string | null {
       if (chance >= SOME_CHANCE) first = chanceSentence(chance, t(NOUN[kindOf(f, riskyOf(list))]), night, morning, t);
     }
   }
-  if (!first) return null;
+  if (first == null) return null;
   // The night's low can come after 6 AM: the same window as `tonightLow`.
   const temp = peakOrLow(f, say, night ? end + 2 * HOUR : end, night);
-  return [oneStop(first), temp].filter(Boolean).join(" ");
+  return [oneStop(first), temp].filter(Boolean).join(" ") || null;
 }
 
 /** When what's falling now is over and the rest of the period is dry; null when more may come. */

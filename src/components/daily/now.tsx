@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext } from "react";
+import { useContext } from "react";
 import { Leaf, Snowflake, Sun, Umbrella, Wind, WifiOff } from "lucide-react";
 import { useForecast } from "@/hooks/queries";
 import { useFormat } from "@/hooks/use-format";
@@ -9,11 +9,13 @@ import type { AirQuality, Forecast } from "@/lib/api/open-meteo";
 import { compassPoint } from "@/lib/geo";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
+import { isLittle } from "@/lib/weather/rain-to-come";
 import { oneStop } from "@/lib/weather/say-time";
 import { airLine, nextRain, quietHeading, rainAndTonight, rainHeading, sunLine, tonightLow, windLine, type FactLine, type Say } from "@/lib/weather/sentences";
 import { clockIn, dayFmtIn, fmtIn, middayOf, todayIndex } from "@/lib/weather/view";
 import { describeCode, iconName } from "@/lib/weather/wmo";
 import { PAD } from "../opening/parts";
+import { Doubt } from "./doubt";
 import { ForecastSource } from "./forecast-source";
 import { rich } from "./rich";
 import { SkyIcon } from "./sky-icon";
@@ -27,12 +29,9 @@ interface Props {
   className?: string;
 }
 
-/** `Say.noDry` for every sentence of the page. */
-export const NoDry = createContext(false);
-
 /** The time, language and units a sentence is made with. */
 export function useSay(now: number): Say {
-  return { t: useT(), units: useFormat().units, now, noDry: useContext(NoDry) };
+  return { t: useT(), units: useFormat().units, now, noDry: useContext(Doubt) != null };
 }
 
 /** No signal (a lake, a basement), or a forecast that can't be reached: what's shown is the one saved on this device, and when. */
@@ -164,11 +163,11 @@ export function QuietHero({ f, now, className }: Props) {
         <SkyIcon name={iconName(c.code, c.isDay === 1, { gustMs: c.windGust ?? undefined })} size={131} label={sky} className="absolute -top-0.5 -right-8 w-[8.1875rem] in-data-[icons=dot]:top-2 in-data-[icons=dot]:-right-1 in-data-[icons=dot]:w-24 md:[@media(max-height:499px)]:-right-6 md:[@media(max-height:499px)]:w-[6.5rem]" />
       </div>
       <p className="mt-3.5 text-base leading-[1.3125rem] text-ink-2 md:mt-[1.625rem] md:text-[1.0625rem] md:[@media(max-height:499px)]:mt-3 md:leading-[1.4375rem]">
-        {heading ? t("{sky}, feels like {temp}", { sky, temp: fmt.temp(c.feelsLike) }) : t("Feels like {temp}", { temp: fmt.temp(c.feelsLike) })}
+        {heading || say.noDry ? t("{sky}, feels like {temp}", { sky, temp: fmt.temp(c.feelsLike) }) : t("Feels like {temp}", { temp: fmt.temp(c.feelsLike) })}
       </p>
-      <h1 className="mt-0.5 mb-3 text-[1.6875rem] leading-8 font-[650] tracking-[-0.025em] text-balance text-ink md:mt-3.5 md:mb-5 md:[@media(max-height:499px)]:mt-1 md:[@media(max-height:499px)]:mb-2 md:text-[1.75rem] md:leading-9 xl:text-[1.875rem]">
+      {(heading || !say.noDry) && <h1 className="mt-0.5 mb-3 text-[1.6875rem] leading-8 font-[650] tracking-[-0.025em] text-balance text-ink md:mt-3.5 md:mb-5 md:[@media(max-height:499px)]:mt-1 md:[@media(max-height:499px)]:mb-2 md:text-[1.75rem] md:leading-9 xl:text-[1.875rem]">
         {heading ? <Sentences>{heading}</Sentences> : sky}
-      </h1>
+      </h1>}
       <OutsideLine f={f} now={now} className="mb-3" />
       <SnowLine f={f} now={now} className="mb-3" />
       <SavedNote f={f} now={now} className="mb-3" />
@@ -222,6 +221,7 @@ export function QuietFacts({ f, air, airFailed, now, className }: Props & { air:
   const uv = f.daily.uvMax[d];
   const rain = nextRain(f, say);
   const soon = rainHeading(f, say);
+  const nothing = say.noDry && !rain && !soon && isLittle(f.daily.precipSum[d]) && (f.daily.precipProbMax[d] ?? 0) < 50;
   const facts: [typeof Wind, FactLine][] = [
     [
       Wind,
@@ -250,7 +250,7 @@ export function QuietFacts({ f, air, airFailed, now, className }: Props & { air:
   return (
     <section aria-label={t("The rest of today")} className={cn("@container min-w-0", className)}>
       <ul className="@[44rem]:grid @[44rem]:grid-cols-2 @[44rem]:gap-x-10 @[70rem]:grid-cols-4">
-        {facts.map(([Icon, { title, detail }], i) => (
+        {facts.filter(([Icon]) => !(nothing && Icon === Umbrella)).map(([Icon, { title, detail }], i) => (
           <li key={i} className="grid min-h-[2.9375rem] grid-cols-[1.375rem_minmax(0,1fr)] items-center gap-3 border-t border-line py-1 first:border-t-0 @[44rem]:nth-2:border-t-0 @[70rem]:border-t-0">
             <Icon className="size-[1.3125rem] text-ink-2" aria-hidden />
             <p>

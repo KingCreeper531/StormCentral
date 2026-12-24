@@ -14,7 +14,7 @@ import { isLittle, rainToCome } from "@/lib/weather/rain-to-come";
 import { currentHourIndex, dayFmtIn, middayOf, todayIndex } from "@/lib/weather/view";
 import { WindCompass } from "../ui/dials";
 import { Fact, FACTS, Unit } from "./chapter";
-import { NoDry } from "./now";
+import { Doubt } from "./doubt";
 import { SECTION_TITLE } from "../ui/section";
 
 /** WHO / EPA UV index categories with their standard colours (data colouring). */
@@ -76,7 +76,7 @@ export function ConditionsPanel({ f, air, now, feels, strip, className }: {
   const total = f.daily.precipSum[d];
   const chance = f.daily.precipProbMax[d];
   /** Under a warning that the forecast may have missed: the chance without the amount. */
-  const unsaid = useContext(NoDry) && isLittle(toCome ?? total);
+  const unsaid = useContext(Doubt) != null && isLittle(toCome ?? total);
   const nextDay = f.daily.time[d + 1];
   const later = f.daily.precipSum[d + 1];
   /** With a small chance too, only what tomorrow brings is left to say. */
