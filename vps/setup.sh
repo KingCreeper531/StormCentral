@@ -441,7 +441,8 @@ EOF
     node -e 'const pair = require("node:crypto").createECDH("prime256v1"); pair.generateKeys(); console.log(`PUSH_PUBLIC_KEY=${pair.getPublicKey("base64url")}\nPUSH_PRIVATE_KEY=${pair.getPrivateKey("base64url")}`)' >>"$APP_ENV"
   fi
   grep -q '^PUSH_WATCH=' "$APP_ENV" || echo "PUSH_WATCH=off" >>"$APP_ENV"
-  # Browsers (an iPhone's Home Screen, too) may register only with "on", and the website offers it only then.
+  # Browsers (an iPhone's Home Screen, too) may register only with "on", and the website offers it only then: from the
+  # next version of the app that is built after this was set. Set back to "off", it ends with the next start.
   grep -q '^PUSH_WEB=' "$APP_ENV" || echo "PUSH_WEB=off" >>"$APP_ENV"
   # How many phones and browsers there is room for. One address can add twenty a day, and made-up ones are gone after two
   # days, so before this is opened to everybody the number has to be far above what a few strangers can fill.

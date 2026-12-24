@@ -10,9 +10,9 @@
  */
 
 // Warnings that our server sends while the app is closed (src/lib/push/worker.ts, built by scripts/build-push-worker.mjs).
-// Everything else here works without it.
+// Everything else here works without it, and it's only loaded where that is offered or was switched on (src/app/providers.tsx).
 try {
-  importScripts("/sw-push.js");
+  if (/^\?push\b/.test(self.location.search)) importScripts("/sw-push.js");
 } catch {
   /* An older copy of the server, or a build without it. */
 }

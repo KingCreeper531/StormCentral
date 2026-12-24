@@ -1,11 +1,12 @@
 /** What this browser can do about warnings while it's closed. */
 import { desktopBridge } from "../native/desktop";
-import { inAppWebView, IS_STATIC_BUNDLE, isNativeApp } from "../platform";
+import { inAppWebView, IS_STATIC_BUNDLE, isNativeApp, PUSH_OFFERED } from "../platform";
+import { wasSwitchedOn } from "./store";
 
 /**
  * can: here and now. add: Safari on an iPhone, where the site has to go on the Home Screen first. update: an iPhone with
  * an iOS before 16.4. safari: another browser on an iPhone. ipad: the same as on an iPhone, said in a sentence. no: not at
- * all, or not from here (the Android, Windows and Mac apps check by themselves).
+ * all, or not from here (the Android, Windows and Mac apps check by themselves), or it isn't offered.
  */
 export type PushDevice = "can" | "add" | "update" | "safari" | "ipad" | "no";
 
@@ -37,7 +38,7 @@ export function pushDevice({ userAgent: ua, touchPoints, standalone, able }: Bro
 export const shareIsInMenu = (ua: string) => Number(/Version\/(\d+)/.exec(ua)?.[1] ?? 0) >= 26;
 
 export function thisDevice(): PushDevice {
-  if (typeof window === "undefined" || IS_STATIC_BUNDLE || isNativeApp() || inAppWebView() || desktopBridge()) return "no";
+  if (typeof window === "undefined" || !(PUSH_OFFERED || wasSwitchedOn()) || IS_STATIC_BUNDLE || isNativeApp() || inAppWebView() || desktopBridge()) return "no";
   return pushDevice({
     userAgent: navigator.userAgent,
     touchPoints: navigator.maxTouchPoints,
