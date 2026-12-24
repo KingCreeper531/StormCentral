@@ -7,6 +7,7 @@ no build step. It's separate from the web app, which stays a Next.js project.
 | File | What it is |
 |---|---|
 | `index.html` | The page |
+| `discoveries.html` | What our tests found about weather, see below |
 | `styles.css` | The page's own colors, layout and motion (black, one blue accent; the app's navy and yellow show in its pictures) |
 | `main.js` | Smooth scrolling, the hero radar, scroll effects, the trailer, and download links from the latest GitHub release |
 | `vendor/` | [Lenis](https://github.com/darkroomengineering/lenis) 1.3.26 (smooth scrolling) and [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) 2.0.4, both MIT |
@@ -25,6 +26,19 @@ written in [Stormy](../docs/STORMY.md): the last version in TypeScript only (a29
 with Stormy (6ab042b), each in a worker in Chromium, on nine Level II scans from Goodland, Kansas
 (May 17, 2019, 21:37 to 22:32 UTC). Downloads aren't counted. Both versions gave the same answers.
 The bars share one scale.
+
+## Discoveries
+
+`discoveries.html` lists what our own tests found about weather. It is written by hand and works without JavaScript. For a new finding:
+
+- Only what was measured, with the number, over how many days or cases, and in which month. Limits go under "What it doesn't tell you".
+- One of the four marks: "Held up on new days" (checked on days nobody had used while building), "Measured once", "Didn't work", "Testing now".
+  When a second check changes the answer, change the mark and the text.
+- If others found it before, say so with a link. Most of it rests on NOAA's free data.
+- Nothing that could be read as a reason to ignore an official warning or to wait for something else.
+- Bars start at zero and share one scale inside a figure. The number stands beside every bar.
+
+The home page shows three of them (the section `discoveries` in `index.html`). Their numbers are the same: change both.
 
 ## The pictures
 

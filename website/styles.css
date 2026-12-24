@@ -1,7 +1,7 @@
 /*
  * Storm Central website: black canvas, flat neutral surfaces, hairlines, one
  * blue accent; color lives in the data and in the app's pictures, not in the
- * chrome. Motion is driven from main.js?v=004d33d8 through
+ * chrome. Motion is driven from main.js?v=6f49de2e through
  * classes and custom properties, and switched off for reduced motion.
  */
 
@@ -133,7 +133,8 @@ section[tabindex="-1"]:focus-visible {
 .skip {
   position: fixed;
   left: 12px;
-  top: -48px;
+  top: 0;
+  transform: translateY(-101%);
   z-index: 100;
   padding: 8px 12px;
   background: var(--accent);
@@ -141,10 +142,10 @@ section[tabindex="-1"]:focus-visible {
   border-radius: var(--radius-control);
   font-weight: 600;
   text-decoration: none;
-  transition: top 0.2s;
+  transition: transform 0.2s;
 }
 .skip:focus {
-  top: 12px;
+  transform: translateY(12px);
 }
 
 /* Scroll progress, a hairline under the nav. */
@@ -247,6 +248,8 @@ section[tabindex="-1"]:focus-visible {
   gap: 24px;
 }
 .brand {
+  /* With large text the name gives way, so the menu's button stays on the screen. */
+  min-width: 0;
   display: inline-flex;
   align-items: center;
   gap: 10px;
@@ -255,9 +258,12 @@ section[tabindex="-1"]:focus-visible {
   text-decoration: none;
 }
 .brand img {
+  flex: none;
   border-radius: 7px;
 }
 .brand span {
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 .nav-links {
@@ -278,6 +284,7 @@ section[tabindex="-1"]:focus-visible {
   color: var(--ink);
 }
 .nav-end {
+  flex: none;
   margin-left: auto;
   display: flex;
   align-items: center;
@@ -1645,6 +1652,449 @@ section[tabindex="-1"]:focus-visible {
 .news-elsewhere {
   margin-left: auto;
   flex-shrink: 0;
+}
+
+/* ── Discoveries (discoveries.html, and the section on the home page) ── */
+
+.disc {
+  max-width: var(--max);
+  margin: 0 auto;
+  padding: calc(var(--nav-h) + 64px) var(--gutter) 120px;
+}
+.marks-art {
+  position: absolute;
+}
+.disc-top {
+  max-width: 940px;
+  margin: 0 auto;
+  text-align: center;
+}
+.disc-top h1 {
+  font-size: clamp(2.2rem, 2.6vw + 1.2rem, 3.2rem);
+  line-height: 1.1;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+.disc-top p {
+  max-width: 640px;
+  margin: 20px auto 0;
+  text-wrap: balance;
+  color: var(--ink-2);
+  font-size: 1.075rem;
+}
+.disc-top .disc-official {
+  margin-top: 16px;
+  font-size: 0.9375rem;
+}
+
+/* A mark: its shape, its color and always its word. */
+.mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  color: var(--ink);
+  font-weight: 500;
+}
+.mark svg {
+  flex: none;
+  width: 1.3em;
+  height: 1.3em;
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.mark.held svg {
+  stroke: var(--go);
+}
+.mark.once svg {
+  stroke: var(--orange);
+}
+.mark.no svg {
+  stroke: var(--red);
+}
+.mark.now svg {
+  stroke: var(--accent);
+}
+
+.disc-key {
+  margin-top: 48px;
+  padding: 24px 0;
+  border-block: 1px solid var(--line);
+}
+.disc-key h2 {
+  font-size: 1rem;
+  font-weight: 600;
+}
+.disc-key dl {
+  margin: 16px 0 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 14px 32px;
+}
+.disc-key dt {
+  font-size: 0.9375rem;
+}
+.disc-key dd {
+  margin: 2px 0 0;
+  color: var(--ink-2);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+.disc-key p {
+  margin-top: 18px;
+  color: var(--ink-3);
+  font-size: 0.875rem;
+}
+
+.disc-group {
+  margin-top: 72px;
+}
+.disc-group > h2,
+.disc-ask h2 {
+  font-size: clamp(1.9rem, 2.6vw + 1rem, 3rem);
+  line-height: 1.1;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+.disc-group > h2 {
+  margin-bottom: 28px;
+}
+@media (min-width: 900px) {
+  .disc-group {
+    margin-top: 104px;
+  }
+  .disc-group > h2 {
+    margin-bottom: 40px;
+  }
+}
+
+/* One finding: its words, its numbers beside them (below them on narrow screens), then how it was tested. */
+.find {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 44px 0;
+  border-top: 1px solid var(--line);
+}
+.disc-group .find:last-child {
+  padding-bottom: 0;
+}
+@media (min-width: 900px) {
+  .find {
+    grid-template: "text numbers" auto "test numbers" 1fr / minmax(0, 7fr) minmax(0, 5fr);
+    column-gap: 72px;
+    padding: 64px 0;
+  }
+  .find > :is(.fig, .also) {
+    grid-area: numbers;
+    margin-top: 0;
+  }
+}
+.find-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  color: var(--ink-3);
+  font-size: 0.875rem;
+}
+.find h3 {
+  margin-top: 14px;
+  font-size: clamp(1.5rem, 1.2vw + 1.15rem, 2rem);
+  line-height: 1.18;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.find-text > p:not(.find-meta) {
+  max-width: 38em;
+  margin-top: 16px;
+  color: var(--ink-2);
+  font-size: 1.0625rem;
+}
+.find-text > .find-note:not(.find-meta) {
+  color: var(--ink);
+}
+.find-text > .find-known:not(.find-meta) {
+  max-width: 43em;
+  font-size: 0.9375rem;
+  line-height: 1.55;
+}
+:is(.find-known, .find dd) a {
+  color: var(--accent);
+  text-underline-offset: 3px;
+}
+
+.find details {
+  margin-top: 12px;
+}
+.find summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  color: var(--ink);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  cursor: pointer;
+  list-style: none;
+}
+.find summary::-webkit-details-marker {
+  display: none;
+}
+.find summary::before {
+  content: "";
+  flex: none;
+  width: 0.5em;
+  height: 0.5em;
+  margin: 0 3px 3px;
+  border: solid var(--accent);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+  transition: transform 0.25s var(--ease-out);
+}
+.find details[open] summary::before {
+  transform: translateY(4px) rotate(225deg);
+}
+.find summary:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.find details dl {
+  max-width: 40em;
+  margin: 4px 0 0;
+  font-size: 0.9375rem;
+  line-height: 1.6;
+}
+.find dt {
+  margin-top: 14px;
+  font-weight: 600;
+}
+.find details dt:first-child {
+  margin-top: 4px;
+}
+.find dd {
+  margin: 2px 0 0;
+  color: var(--ink-2);
+}
+
+/* The numbers. Bars start at zero and share one scale inside a figure. Blue is what the headline is about. */
+.fig {
+  --bar: #6b7079;
+  align-self: start;
+  margin: 28px 0 0;
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  background: var(--surface-1);
+}
+.fig figcaption {
+  font-weight: 600;
+  line-height: 1.4;
+  text-wrap: balance;
+}
+.fig :is(.bars, .pairs) {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.fig .hit {
+  --bar: var(--accent);
+}
+.bars li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 16px;
+  margin-top: 18px;
+}
+.bars span {
+  flex: 1 1 55%;
+  color: var(--ink-2);
+  font-size: 0.9375rem;
+  line-height: 1.4;
+}
+.bars b {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.bars i {
+  flex: 0 0 100%;
+  height: 12px;
+  margin-top: 7px;
+  /* The line every bar starts from. */
+  box-shadow: inset 1px 0 var(--line-strong);
+  forced-color-adjust: none;
+}
+/* Shares: the whole is there too. */
+.bars.whole i {
+  border-radius: 0 4px 4px 0;
+  background: var(--surface-3);
+}
+.bars i::before,
+.pairs i {
+  content: "";
+  display: block;
+  width: var(--w);
+  height: 100%;
+  border-radius: 0 4px 4px 0;
+  /* From one number to another: the part between them is paler. */
+  background: linear-gradient(90deg, var(--bar) var(--from, 100%), color-mix(in oklab, var(--bar) 55%, var(--surface-1)) var(--from, 100%));
+}
+
+.pairs-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin-top: 8px;
+  color: var(--ink-2);
+  font-size: 0.875rem;
+}
+.pairs-key span::before {
+  content: "";
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 7px;
+  border-radius: 2px;
+  background: var(--bar);
+  forced-color-adjust: none;
+}
+.pairs li {
+  display: grid;
+  gap: 6px;
+  margin-top: 18px;
+}
+.pairs li > span {
+  color: var(--ink-2);
+  font-size: 0.9375rem;
+  line-height: 1.4;
+}
+/* The longest bar leaves room for its number. */
+.pairs b {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-right: 3em;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.pairs i {
+  flex: none;
+  height: 12px;
+  forced-color-adjust: none;
+}
+
+.also {
+  list-style: none;
+  margin: 28px 0 0;
+  padding: 0;
+  display: grid;
+  align-content: start;
+  gap: 18px;
+  color: var(--ink-2);
+}
+.also li + li {
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+.also b {
+  display: block;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.disc-ask {
+  margin-top: 104px;
+  padding-top: 88px;
+  border-top: 1px solid var(--line);
+  text-align: center;
+}
+.disc-ask p {
+  max-width: 620px;
+  margin: 16px auto 28px;
+  color: var(--ink-2);
+  font-size: 1.075rem;
+}
+/* With large text the button's words need two lines. */
+.disc-ask .btn {
+  padding-block: 8px;
+  white-space: normal;
+}
+
+/* The home page: three of them, each a link to the whole story. */
+.tease {
+  padding: 104px 0 0;
+}
+.tease-grid {
+  max-width: var(--max);
+  margin: 0 auto;
+  padding: 0 var(--gutter);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+@media (min-width: 960px) {
+  .tease-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.tease .fig {
+  position: relative;
+  margin: 0;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  transition: border-color 0.25s;
+}
+.tease .fig:hover {
+  border-color: var(--line-strong);
+}
+.tease .mark {
+  font-size: 0.875rem;
+}
+.tease h3 {
+  margin-top: 10px;
+  font-size: 1.25rem;
+  line-height: 1.25;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+/* The whole card leads there. */
+.tease h3 a {
+  text-decoration: none;
+}
+.tease h3 a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.tease .fig p:not(.mark) {
+  margin-top: 10px;
+  color: var(--ink-2);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+/* The cards' numbers stand in one row. */
+.tease .bars {
+  margin-top: auto;
+}
+/* Between phones and wide screens: one below the other, each with its numbers beside it. */
+@media (min-width: 640px) and (max-width: 959px) {
+  .tease .fig {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 40px;
+  }
+  .tease .bars {
+    grid-area: 1 / 2 / span 3;
+    margin: 0;
+    align-self: center;
+  }
 }
 
 /* ── Trailer ─────────────────────────────────────────────────────────── */

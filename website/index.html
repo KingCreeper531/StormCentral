@@ -29,7 +29,7 @@
     <meta name="twitter:card" content="summary_large_image" />
 
     <link rel="preload" href="assets/fonts/geist.woff2?v=d92afc1a" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="styles.css?v=51fe2f64" />
+    <link rel="stylesheet" href="styles.css?v=408b8f65" />
     <script>
       document.documentElement.classList.add("js");
     </script>
@@ -562,6 +562,46 @@
         </p>
       </section>
 
+      <!-- Three discoveries, each a link to the whole finding on /discoveries. The numbers there and here are the same. -->
+      <section class="tease" id="discoveries" aria-labelledby="discoveries-title">
+        <div class="section-head reveal">
+          <h2 id="discoveries-title">Our discoveries about weather</h2>
+          <p>We check what forecasts and radar say against what really happened. Here are three of the things we found.</p>
+        </div>
+        <div class="tease-grid">
+          <article class="fig reveal">
+            <p class="mark held"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="m7.5 12.5 3 3 6-6.5" /></svg>Held up on new days</p>
+            <h3><a href="/discoveries#rain-chance">When an app says 30% for tomorrow, it can mean 57%</a></h3>
+            <p>Some forecasts show only the chance of the wettest hour. Days with rain when they said 30%:</p>
+            <ul class="bars whole">
+              <li><span>What 30% should mean</span> <b>30 of 100</b><i style="--w: 30%"></i></li>
+              <li class="hit"><span>What it meant</span> <b>57 of 100</b><i style="--w: 57%"></i></li>
+            </ul>
+          </article>
+          <article class="fig reveal">
+            <p class="mark held"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="m7.5 12.5 3 3 6-6.5" /></svg>Held up on new days</p>
+            <h3><a href="/discoveries#snow-on-radar">More than half the time it snowed, the radar map showed nothing</a></h3>
+            <p>Snow clouds are low, and the radar beam can pass over them. When an airport reported snow, the map showed something:</p>
+            <ul class="bars whole">
+              <li class="hit"><span>NOAA's base map</span> <b>43 of 100</b><i style="--w: 43.3%"></i></li>
+              <li class="hit"><span>NOAA's lowest-beam map</span> <b>45 of 100</b><i style="--w: 45.3%"></i></li>
+            </ul>
+          </article>
+          <article class="fig reveal">
+            <p class="mark once"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M10 9.2 12.4 8v8.2" /></svg>Measured once</p>
+            <h3><a href="/discoveries#tornado-place">Half of the tornadoes started away from the middle of the storm</a></h3>
+            <p>Where 2,036 tornadoes began, measured from the middle of the nearest storm outline:</p>
+            <ul class="bars whole">
+              <li><span>Within 6 miles</span> <b>1,016</b><i style="--w: 49.9%"></i></li>
+              <li class="hit"><span>Farther away</span> <b>1,020</b><i style="--w: 50.1%"></i></li>
+            </ul>
+          </article>
+        </div>
+        <p class="news-more">
+          <a class="btn btn-secondary" href="/discoveries">All discoveries <svg class="i arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+        </p>
+      </section>
+
       <!-- Features grid, revealed in a stagger. -->
       <section class="features" id="features" aria-labelledby="features-title">
         <div class="section-head reveal">
@@ -792,7 +832,7 @@
 
     <script src="vendor/lenis.min.js?v=8e5c3404" defer></script>
     <script src="vendor/qrcode.min.js?v=7129a2da" defer></script>
-    <script src="main.js?v=004d33d8" defer></script>
+    <script src="main.js?v=6f49de2e" defer></script>
     <script src="news.js?v=321e4ad4" defer></script>
   </body>
 </html>
