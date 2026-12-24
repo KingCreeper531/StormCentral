@@ -56,3 +56,28 @@ And the limits, as in the first exam: no patch of 45 dBZ and more that NOAA's ma
 How the moments are drawn: 30, from May 1 to September 30, 2024, start number 101, 10 each for the West, the middle and the East, by the first exam's program and its rule for enough rain (12% lowered to 6%, at least 12 stations). Left out: every day of any earlier set and the days beside it, and days less than 3 days from another one in the same part of the country. If NOAA's files for a moment are missing, the program draws the next one before anything is scored, and that is written down.
 
 The range: 1,000 redraws of whole days, as before. Opened once, no second draw.
+
+---
+
+# Result: May to September falls back to NOAA's map
+Opened once, on December 24, 2026. 30 moments on 20 days, 3,474 stations with rain or snow, 56,096 dry ones. The complete table is `numbers/summer-test.txt`.
+
+| May to September 2024 | From 5 dBZ | From 15 dBZ | |
+|---|---|---|---|
+| **(a)** Rain seen at equally many dry places, ours minus base map | +13.6 (+10.6 to +16.6) | +11.6 (+7.7 to +15.5) | holds |
+| **(a)** The same, ours minus lowest beam | +5.3 (+3.1 to +8.1) | +1.8 (-0.9 to +6.5) | **fails at 15** |
+| **(b)** Old score, ours minus base map | -0.5 (-1.8 to +0.5) | -0.7 (-1.8 to +0.2) | holds |
+
+| Limits | | |
+|---|---|---|
+| Patches of 45 dBZ and more that NOAA's maps have nothing like | 2 (1 and 2 km2, up to 49.5 dBZ) | **fails** |
+| Storm cores kept | 99.8% | holds |
+| Inside 99 warnings, more than 3 dB weaker than the base map | 0 | holds |
+
+- **One of the two patches is a real shower** near Greenville, South Carolina (`summer-two-patches.png`): NOAA's map has it a few kilometres back, where it was before it moved, and weaker. By the rule it counts all the same. The other is a small echo over the sea off Key West that neither of NOAA's maps has. Nobody can say what it was.
+- Without the patches the result would be the same: the lead over the lowest beam from 15 dBZ isn't sure.
+- NOAA's base map catches moderate and heavy rain more often (94 against 91% from 5 dBZ, 88 against 85% from 15). It also paints where it's dry with rain nearby in 24% of the places, ours in 13%.
+- Only 44 of 153 days were left to draw from, because earlier tests used the others. 13 of the 30 moments are the wettest hour the program found, not one with enough rain by the first rule; that was fixed before the draw. Summer days in the West are therefore mostly thin.
+- When the rules were written, "against both of NOAA's maps" was read strictly: all four comparisons in (a). That reading was written down before the draw.
+
+These 30 moments are used up now.
