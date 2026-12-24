@@ -8,6 +8,8 @@ import sys
 import numpy as np
 import pandas as pd
 
+from rules import RULES
+
 ALL = lambda q: np.ones(len(q), bool)
 WINTER = lambda q: pd.to_datetime(q.day).dt.month.isin([11, 12, 1, 2, 3]).to_numpy()
 PARTS = {
@@ -21,19 +23,6 @@ PARTS = {
     "distance from its radar": {"under 60 km": lambda q: q.km < 60, "60 to 120": lambda q: q.km.between(60, 119), "120 and more": lambda q: q.km >= 120},
     "weather": {"tropical storm near": lambda q: q.tropical, "top under 15, winter": lambda q: WINTER(q) & (q.top < 15), "all others": lambda q: ~q.tropical & ~(WINTER(q) & (q.top < 15))},
 }  # fmt: skip
-# What leads the page. TODAY is the app as it is.
-RULES = {
-    "today": ALL,
-    "TVS": lambda q: q.tvs,
-    "TVS or 45 dBZ": lambda q: q.tvs | (q.dbz >= 45),
-    "TVS or 50 dBZ": lambda q: q.tvs | (q.dbz >= 50),
-    "TVS or 50 dBZ or a warning at the storm": lambda q: q.tvs | (q.dbz >= 50) | q.warned_storm,
-    "a warning at the storm": lambda q: q.warned_storm,
-    "45 dBZ": lambda q: q.dbz >= 45,
-    "50 dBZ": lambda q: q.dbz >= 50,
-}
-
-
 def rng(a, b, days, seed=0):
     """100 * sum(a)/sum(b) over days, with its range."""
     A, B = (np.bincount(days[0], x.astype(float), days[1]) for x in (a, b))
@@ -43,28 +32,27 @@ def rng(a, b, days, seed=0):
     return f"{100 * A.sum() / max(B.sum(), 1):5.1f} [{np.percentile(x, 5):4.1f} to {np.percentile(x, 95):4.1f}]" if B.sum() and len(x) else "    –"
 
 
-def load(folder, ds):
-    return (pd.concat([pd.read_parquet(f"{folder}/{k}-{d}.parquet") for d in ds], ignore_index=True) for k in ("headlines", "tornadoes"))
+def load(folder, ds, what):
+    return pd.concat([pd.read_parquet(f"{folder}/{what}-{d}.parquet") for d in ds], ignore_index=True)
 
 
 def coded(q, ds):
     return q.day.map({d: i for i, d in enumerate(ds)}).to_numpy(), len(ds)
 
 
-def shares(q, ds, parts):
+def shares(q, ds, parts, of="place"):
     q = q[~q.covered]
-    t, s, w = q.place_tornado, q.place_severe, q.place_to | q.place_sv
+    t, s, to, w = q[of + "_tornado"], q[of + "_severe"], q[of + "_to"], q[of + "_to"] | q[of + "_sv"]
     c = coded(q, ds)
-    print(f"  {'':42s}{'headlines':>10s}   {'tornado':22s}{'severe report':22s}{'tornado warning':22s}{'any of the three':22s}{'nothing at all'}")
     for name, f in parts.items():
         k = np.asarray(f(q), bool)
-        print(f"  {name:42s}{k.sum():10d}   {rng(t & k, k, c):22s}{rng(s & k, k, c):22s}{rng(q.place_to & k, k, c):22s}{rng((t | s | w) & k, k, c):22s}{100 * (~(t | s | w))[k].mean():5.1f}")
+        print(f"  {name:42s}{k.sum():10d}   {rng(t & k, k, c):22s}{rng(s & k, k, c):22s}{rng(to & k, k, c):22s}{rng((t | s | w) & k, k, c):22s}{100 * (~(t | s | w))[k].mean():5.1f}")
 
 
 def lost(z, ds, rules):
     """Tornadoes: told by the app beforehand while no warning covered the spot, and what is left of it with each rule."""
     one = z.drop_duplicates("id").reset_index(drop=True)
-    c = coded(one, ds)
+    c, every = coded(one, ds), np.ones(len(one))
     print(f"  {len(one)} tornadoes ({int((one.ef >= 2).sum())} EF2+); a tornado warning was in effect at the spot when it began: {rng(one.to_min.notna(), np.ones(len(one)), c)}")
     told = z[z["min"].notna() & ~z.covered.fillna(True).astype(bool)]
     told = told.assign(**{k: told[k].astype(bool) for k in ("tvs", "warned_storm", "warned_storm_to")})
@@ -79,31 +67,40 @@ def lost(z, ds, rules):
         base = one.id.map(first0)
         lose = base.notna() & ~had
         alone = lose & ~warn & ~one.any_min.notna()
-        print(f"  {name:42s} led before {rng(had, np.ones(len(one)), c)}; {first.median():4.0f} min ahead in the middle; lost {int(lose.sum()):3d} ({int((lose & (one.ef >= 2)).sum())} EF2+), of them without any warning when it began {int(alone.sum())}")
+        late = one.id.isin(g[g["min"] <= 30].id)
+        print(f"  {name:42s} led before {rng(had, np.ones(len(one)), c)}; in the last 30 min {100 * late.mean():3.0f}; {first.median():4.0f} min ahead in the middle; lost {int(lose.sum()):3d} ({int((lose & (one.ef >= 2)).sum())} EF2+), of them without any warning when it began {int(alone.sum())}")
 
 
-def show(q, z, ds, rules):
-    print(f"\n==== {len(ds)} days, {len(q)} headlines ({len(q) / len(ds):.0f} a day in the country), {100 * q.covered.mean():.0f} of 100 at places a warning covers (left out below)")
-    shares(q, ds, {"all": ALL, "winter (Nov to Mar)": WINTER, "the other months": lambda x: ~WINTER(x)})
-    for name, p in PARTS.items():
-        print(f" by {name}")
-        shares(q, ds, p)
-    for name, f in (("winter", WINTER), ("the other months", lambda x: ~WINTER(x))):
-        print(f" by echo, {name}")
-        shares(q[f(q)], ds, PARTS["echo"])
-    show_rules(q, z, ds, rules)
+HEAD = f"  {'':42s}{'headlines':>10s}   {'tornado':22s}{'severe report':22s}{'tornado warning':22s}{'any of the three':22s}{'nothing at all'}"
 
 
-def show_rules(q, z, ds, rules):
-    print(" RULES: the headlines that stay, and what they are worth")
-    shares(q, ds, rules)
-    for name, f in (("all tornadoes", ALL), ("winter", WINTER), ("tropical", lambda x: x.tropical)):
+def show(folder, ds, rules):
+    by = {k: load(folder, ds, f"headlines-{list(RULES).index(k)}") for k in rules}
+    z, q = load(folder, ds, "tornadoes"), by.get("today")
+    if q is not None:
+        print(f"\n==== {len(ds)} days, {len(q)} headlines ({len(q) / len(ds):.0f} a day in the country), {100 * q.covered.mean():.0f} of 100 at places a warning covers (left out below)")
+        print(HEAD)
+        shares(q, ds, {"all": ALL, "winter (Nov to Mar)": WINTER, "the other months": lambda x: ~WINTER(x), "told for the next 15 minutes": lambda x: x.eta < 15, "told for 45 to 60 minutes ahead": lambda x: x.eta >= 45})
+        shares(q, ds, {"the storm itself, followed 30 minutes": ALL}, "storm")
+        for name, p in PARTS.items():
+            print(f" by {name}")
+            shares(q, ds, p)
+        for name, f in (("winter", WINTER), ("the other months", lambda x: ~WINTER(x))):
+            print(f" by echo, {name}")
+            shares(q[f(q)], ds, PARTS["echo"])
+    print(" RULES: the headlines each makes, and what they are worth")
+    print(HEAD)
+    for k, h in by.items():
+        shares(h, ds, {k: ALL})
+    for name, f in (("winter", WINTER), ("the other months", lambda x: ~WINTER(x)), ("tropical", lambda x: x.tropical)):
+        print(f" rules, {name}")
+        for k, h in by.items():
+            shares(h[f(h)], ds, {k: ALL})
+    for name, f in (("all", ALL), ("winter", WINTER), ("tropical", lambda x: x.tropical.astype(bool))):
         print(f" tornadoes, {name}")
         if len(z) and np.any(f(z)):
-            lost(z[f(z)], ds, rules)
+            lost(z[f(z)], ds, {k: RULES[k] for k in rules})
 
 
 if __name__ == "__main__":
-    ds = open(sys.argv[2]).read().split()
-    q, z = load(sys.argv[1], ds)
-    show(q, z, ds, RULES if len(sys.argv) < 4 else {k: RULES[k] for k in sys.argv[3:]})
+    show(sys.argv[1], open(sys.argv[2]).read().split(), sys.argv[3:] or list(RULES))

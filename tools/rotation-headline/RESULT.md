@@ -11,3 +11,13 @@
 - *What a rule would lose:* each tornado of these days, at the spot and minute it begins. Would the app have told a rotation there beforehand, how long before, and was there a tornado warning by then? A rule loses it when no cell that still leads told it.
 
 Ranges are 90%, whole days drawn again. Winter is November to March. Tropical: within 500 km of a tropical storm's or hurricane's center (NHC's best tracks).
+
+## The rule, written down after the first half and before the second (2026-12-24)
+1. **Leads the page** ("LEAD" in `rules.py`): a rotating cell that is itself inside a tornado or severe thunderstorm warning now; or has a TVS and an echo of 50 dBZ or more; or has an echo of 55 dBZ or more and a top of 30,000 ft or more.
+2. **A plain line further down** ("TOLD"): any other rotating cell of 45 dBZ or more.
+3. **Not told as a rotating storm:** under 45 dBZ and no warning at the storm, also with a TVS.
+4. It never stands above an official warning, whatever kind. (Not counted here: a matter of order, not of chance.)
+
+On the first half, today and with the rule: 31,141 and 6,206 headlines; something came true at 12 and 41 of 100 places. Of 165 tornadoes with a leading rotation beforehand it takes the lead from 18 (2 of EF2 and more); one of these had no warning when it began. All 18 keep the plain line. No tornado had only cells under 45 dBZ.
+
+**The second half confirms it when all three hold:** something came true at 30 of 100 leading headlines or more; the lead is lost for at most 20 of 100 tornadoes that have it today; the plain line is lost for at most 3 of 100. Counted once, and reported whatever comes out.

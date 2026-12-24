@@ -19,6 +19,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [os.path.join(HERE, "../tornado-look"), os.path.join(HERE, "../tornado-low-wind")]
 import days as D  # noqa: E402
 import truth  # noqa: E402
+from rules import RULES  # noqa: E402
 from truth import km, moved  # noqa: E402
 
 LIST_S, HOLDS, NEAR, BEFORE, AFTER = 450, 1800, 10, 300, 1800
@@ -101,22 +102,9 @@ def along(q, now, lat, lon):
     return (x * e + y * n) / v / v, np.abs(x * n - y * e) / v
 
 
-def one(a):
-    work, day, out, war, rep, trop, tor = a
-    q = pd.read_parquet(f"{work}/lists/{day}.parquet")
-    b = begins(day)
-    speed = q.kt.fillna(0).to_numpy(float) * 0.000514444
-    way = np.radians(q["from"].fillna(0).to_numpy(float))
-    q = q.assign(east=-speed * np.sin(way), north=-speed * np.cos(way), day=day)
-    # How long this cell has been listed with rotation without a gap of more than 12 minutes: scans up to now.
-    q = q.sort_values(["radar", "sid", "t"], kind="stable").reset_index(drop=True)
-    five = ((q["rank"] >= 5) | q.tvs).to_numpy()
-    q = q[five].reset_index(drop=True)
-    new = np.r_[True, (q.radar[1:].to_numpy() != q.radar[:-1].to_numpy()) | (q.sid[1:].to_numpy() != q.sid[:-1].to_numpy()) | (np.diff(q.t) > 720)] if len(q) else np.zeros(0, bool)
-    group = np.cumsum(new)
-    q["scans"] = pd.Series(group).groupby(group).cumcount().to_numpy() + 1 if len(q) else []
-    q["was_tvs"] = q.tvs.groupby(group).cummax().to_numpy() if len(q) else []
-    lead = q[(q.kt >= 1)].sort_values(["t", "radar", "sid"], kind="stable").reset_index(drop=True)
+def headlines(lead, b, war, rep, tor, trops):
+    """Headlines that these cells make, one at a time around a storm, and what became of them."""
+    lead = lead.sort_values(["t", "radar", "sid"], kind="stable").reset_index(drop=True)
     # Headlines: one at a time around a storm.
     keep, going = [], []
     t, la, lo, e, n = (lead[c].to_numpy(float) for c in ("t", "lat", "lon", "east", "north"))
@@ -132,15 +120,13 @@ def one(a):
         keep.append(i)
     h = lead.iloc[keep].reset_index(drop=True)
     h = h[(h.t + LIST_S >= b) & (h.t + LIST_S < b + 86400)].reset_index(drop=True)
-    r = np.random.default_rng(dt.date.fromisoformat(day).toordinal())
     m, now = len(h), h.t.to_numpy(float) + LIST_S
-    eta, side = r.random(m) * HORIZON, (2 * r.random(m) - 1) * CORRIDOR
+    eta, side = h.eta.to_numpy(), h.side.to_numpy()
     v = np.maximum(np.hypot(h.east, h.north).to_numpy(), 1e-9)
     w = LIST_S + eta
     pa, po = moved(h.lat.to_numpy(), h.lon.to_numpy(), (h.east * w + h.north / v * side).to_numpy(), (h.north * w - h.east / v * side).to_numpy())
     h = h.assign(now=now, eta=eta / 60, plat=pa, plon=po, covered=warned(war, now, pa, po))
     ha, ho = moved(h.lat.to_numpy(), h.lon.to_numpy(), (h.east * LIST_S).to_numpy(), (h.north * LIST_S).to_numpy())
-    h["warned_storm"], h["warned_storm_to"] = warned(war, now, ha, ho), warned(war, now, ha, ho, ("TO",))
     for what, T, A, O in (("place", now + eta, pa, po), ("storm", now, None, None)):
         hit = np.zeros(m, bool)
         for x in tor:
@@ -161,10 +147,36 @@ def one(a):
         h[f"{what}_severe"] = sev
         A1, O1 = (A, O) if A is not None else (ha, ho)
         h[f"{what}_to"], h[f"{what}_sv"] = touched(war, "TO", T, A1, O1), touched(war, "SV", T, A1, O1)
+    h["tropical"] = trops(now, ha, ho)
+    return h
+
+
+def one(a):
+    work, day, out, war, rep, trop, tor, rules = a
+    q = pd.read_parquet(f"{work}/lists/{day}.parquet")
+    b = begins(day)
+    speed = q.kt.fillna(0).to_numpy(float) * 0.000514444
+    way = np.radians(q["from"].fillna(0).to_numpy(float))
+    q = q.assign(east=-speed * np.sin(way), north=-speed * np.cos(way), day=day)
+    # How long this cell has been listed with rotation without a gap of more than 12 minutes: scans up to now.
+    q = q.sort_values(["radar", "sid", "t"], kind="stable").reset_index(drop=True)
+    five = ((q["rank"] >= 5) | q.tvs).to_numpy()
+    q = q[five].reset_index(drop=True)
+    new = np.r_[True, (q.radar[1:].to_numpy() != q.radar[:-1].to_numpy()) | (q.sid[1:].to_numpy() != q.sid[:-1].to_numpy()) | (np.diff(q.t) > 720)] if len(q) else np.zeros(0, bool)
+    group = np.cumsum(new)
+    q["scans"] = pd.Series(group).groupby(group).cumcount().to_numpy() + 1 if len(q) else []
+    q["was_tvs"] = q.tvs.groupby(group).cummax().to_numpy() if len(q) else []
+    q["warned_storm"], q["warned_storm_to"] = (warned(war, q.t.to_numpy(float) + LIST_S, *moved(q.lat.to_numpy(), q.lon.to_numpy(), (q.east * LIST_S).to_numpy(), (q.north * LIST_S).to_numpy()), w) for w in (("TO", "SV"), ("TO",)))
+    # The place in the corridor is drawn once for each cell and scan, so rules that keep the same one see the same place.
+    r = np.random.default_rng(dt.date.fromisoformat(day).toordinal())
+    q["eta"], q["side"] = r.random(len(q)) * HORIZON, (2 * r.random(len(q)) - 1) * CORRIDOR
     near = trop[(trop[:, 0] >= b - 43200) & (trop[:, 0] < b + 86400 + 43200)]
     trops = lambda t, la, lo: np.array([bool(len(near)) and (km(near[:, 1], near[:, 2], y, x)[abs(near[:, 0] - z) <= 4 * 3600] <= 500).any() for z, y, x in zip(t, la, lo)], bool)
-    h["tropical"] = trops(now, ha, ho)
-    h.to_parquet(f"{out}/headlines-{day}.parquet")
+    n = {}
+    for k in rules:
+        h = headlines(q[(q.kt >= 1) & RULES[k](q)], b, war, rep, tor, trops)
+        h.to_parquet(f"{out}/headlines-{list(RULES).index(k)}-{day}.parquet")
+        n[k] = len(h)
     # The other way round: every tornado, and every scan by which the app would have told this spot of a rotation before.
     rows = []
     for x in tor:
@@ -187,15 +199,14 @@ def one(a):
             eta1, side1 = along(m1, s, x["lat"], x["lon"])
             if 0 <= eta1[0] <= HORIZON and side1[0] <= PASS:
                 cov = warned(war, np.array([s]), np.array([x["lat"]]), np.array([x["lon"]]))[0]
-                y1, x1 = moved(g.lat, g.lon, g.east * LIST_S, g.north * LIST_S)
-                own = {"warned_storm" + k: bool(warned(war, np.array([s]), np.array([y1]), np.array([x1]), w)[0]) for k, w in (("", ("TO", "SV")), ("_to", ("TO",)))}
-                told.append({**base, **own, "min": (x["t0"] - s) / 60, "eta": eta1[0] / 60, "side": side1[0], "covered": cov, "scans": g.scans, "was_tvs": g.was_tvs, **{k: getattr(g, k) for k in SEEN}})
+                own = {"warned_storm": g.warned_storm, "warned_storm_to": g.warned_storm_to}
+                told.append({**base, **own, "t": g.t, "min": (x["t0"] - s) / 60, "eta": eta1[0] / 60, "side": side1[0], "covered": cov, "scans": g.scans, "was_tvs": g.was_tvs, **{k: getattr(g, k) for k in SEEN}})
         rows += told or [{**base, "min": np.nan}]
     pd.DataFrame(rows).to_parquet(f"{out}/tornadoes-{day}.parquet")
-    return day, len(h), len({x["id"] for x in rows}) if rows else 0
+    return day, n, len({x["id"] for x in rows}) if rows else 0
 
 
-def main(work, days, out):
+def main(work, days, out, rules):
     os.makedirs(out, exist_ok=True)
     days = D.allowed(days)
     war, trop = warnings(work), tropical(work)
@@ -207,11 +218,11 @@ def main(work, days, out):
     for d in days:
         b = begins(d)
         lo, hi = b - 7200, b + 86400 + 7200
-        jobs.append((work, d, out, [w for w in war if w[1] > lo and w[0] < hi], rep[(rep.t > lo) & (rep.t < hi)], trop, [x for x in tor if lo < x["t0"] < hi]))
+        jobs.append((work, d, out, [w for w in war if w[1] > lo and w[0] < hi], rep[(rep.t > lo) & (rep.t < hi)], trop, [x for x in tor if lo < x["t0"] < hi], rules))
     with Pool(4) as p:
         for r in p.imap_unordered(one, jobs):
             print(*r, flush=True)
 
 
 if __name__ == "__main__":
-    main(sys.argv[2], open(sys.argv[3]).read().split(), sys.argv[4])
+    main(sys.argv[2], open(sys.argv[3]).read().split(), sys.argv[4], sys.argv[5:] or list(RULES))
