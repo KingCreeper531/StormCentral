@@ -739,7 +739,8 @@ public final class AlertsWorker extends Worker {
         int best = -1;
         int bestPop = -1;
         for (int i = 0; i < time.length() && i < pop.length(); i++) {
-            if (time.optLong(i) + 3600 < now) continue;
+            // Each chance is for the hour that ends at its time.
+            if (time.optLong(i) <= now) continue;
             int v = pop.optInt(i, -1);
             if (v > bestPop) {
                 bestPop = v;
@@ -747,7 +748,7 @@ public final class AlertsWorker extends Worker {
             }
         }
         if (best < 0) return -1;
-        return StoredForecast.clockHour(time.optLong(best) * 1000, f.optInt("utc_offset_seconds", 0));
+        return StoredForecast.clockHour((time.optLong(best) - 3600) * 1000, f.optInt("utc_offset_seconds", 0));
     }
 
     /** "3 PM" ("3 p. m.", or "15:00"). */

@@ -5,6 +5,7 @@ import { setTimePrefs } from "../clock";
 import { withDayChances } from "../day-chance";
 import { translator } from "../i18n/core";
 import { airLine, hoursHeading, nextRain, quietHeading, rainAndTonight, rainHeading, sunLine, tonightLow, windLine, type Say } from "./sentences";
+import { fallsIn } from "./hour-row";
 import { atHour, hourSpan } from "./say-time";
 import { convertTemp, UNIT_PRESETS } from "./units";
 
@@ -109,12 +110,21 @@ describe("quietHeading", () => {
     expect(q(9, { hourly: { precip: (h: number) => (h < 6 ? null : 0) } })).toMatch(/for the rest of the day/);
   });
   it("says when rain or snow starts, with its chance", () => {
-    expect(q(9, { hourly: wetHours(17, 19) })).toBe("Rain from about 4 PM, 98% chance. 72° by 3 PM.");
+    expect(q(9, { hourly: wetHours(17, 19) })).toBe("98% chance of rain from about 4 PM. 72° by 3 PM.");
     expect(q(9, { hourly: wetHours(17, 19, { p: null }) })).toBe("Rain from about 4 PM. 72° by 3 PM.");
-    expect(q(9, { hourly: wetHours(17, 19, { code: 95 }) })).toMatch(/^Thunderstorms from about 4 PM/);
-    expect(q(9, { hourly: { ...wetHours(17, 19, { code: 73 }), temp: () => -4 } })).toBe("Snow from about 4 PM, 98% chance.");
+    expect(q(9, { hourly: wetHours(17, 19, { code: 95 }) })).toMatch(/^98% chance of thunderstorms from about 4 PM\./);
+    expect(q(9, { hourly: { ...wetHours(17, 19, { code: 73 }), temp: () => -4 } })).toBe("98% chance of snow from about 4 PM.");
     // Google gives the hour that starts then.
-    expect(q(9, { source: "google", hourly: wetHours(17, 19) })).toMatch(/^Rain from about 5 PM/);
+    expect(q(9, { source: "google", hourly: wetHours(17, 19) })).toMatch(/^80% chance of rain from about 5 PM\./);
+  });
+  it("stands above an hour that says the same", () => {
+    // Rain from 8 PM: 26% in the hour before, 60% from 8 to 9, more after it.
+    const f = forecast({ now: MIDNIGHT + 9 * HOUR, hourly: { ...wetHours(21, 24), precipProb: (h) => (h === 20 ? 26 : h === 21 ? 60 : h > 21 && h <= 24 ? 85 : 2) } });
+    const day = f.daily.precipProbMax[0]!;
+    expect(day).toBeGreaterThan(90);
+    expect(plain(quietHeading(f, say(9)))).toMatch(new RegExp(`^${day}% chance of rain from about 8 PM\\.`));
+    expect(f.hourly.precipProb[fallsIn(f, 20)]).toBe(60); // the column "8 PM"
+    expect(f.hourly.precipProb[fallsIn(f, 19)]).toBe(26); // the column "7 PM"
   });
   it("says the same chance as the day has everywhere else, and isn't dry when small ones add up", () => {
     const f = forecast({ now: MIDNIGHT + 13 * HOUR, hourly: { precipProb: () => 15 } });
@@ -324,14 +334,14 @@ describe("nextRain", () => {
     expect(plain(nextRain(seattle, say(11))!.title)).toBe("Next chance of rain Sunday");
   });
   it("covers rain later today, and is silent while it rains", () => {
-    expect(n(9, { hourly: wetHours(17, 19) })).toEqual({ title: "Next rain about 4 PM", detail: "98% chance", line: "Next rain about 4 PM, 98% chance" });
+    expect(n(9, { hourly: wetHours(17, 19) })).toEqual({ title: "98% chance of rain from about 4 PM", detail: null, line: "98% chance of rain from about 4 PM" });
     expect(n(9, { hourly: { precipProb: (h: number) => (h === 15 ? 35 : 0) } })!.title).toBe("35% chance of rain later today");
     expect(n(9.5, { hourly: wetHours(9, 11) })).toBeNull();
   });
   it("gives the same chance as the day's heading", () => {
     const f = forecast({ now: MIDNIGHT + 21 * HOUR, hourly: { ...wetHours(23, 30), precipProb: (h) => (h >= 23 && h <= 30 ? 60 + h : 5) } });
-    expect(plain(quietHeading(f, say(21)))).toMatch(/^Rain from about 10 PM, 99% chance\./);
-    expect(plain(nextRain(f, say(21))!.line)).toBe("Next rain about 10 PM, 99% chance");
+    expect(plain(quietHeading(f, say(21)))).toMatch(/^99% chance of rain from about 10 PM\./);
+    expect(plain(nextRain(f, say(21))!.line)).toBe("99% chance of rain from about 10 PM");
   });
   it("knows what fell earlier", () => {
     expect(n(9, { ...sunday, hourly: wetHours(4, 6) })!.line).toBe("No more rain today. Next chance Sunday, 55%");
@@ -631,7 +641,7 @@ describe("a few hundred odd forecasts", () => {
           expect(over.length, where).toBeGreaterThan(0);
         } else if (/ from about /.test(head!)) {
           count("rain from");
-          const [, time, p] = /from about (.+?)(?:, (\d+)% chance)?\.$/.exec(head!)!;
+          const [, p, time] = /^(?:(\d+)% chance of )?.*from about (.+?)\.$/.exec(head!)!;
           const falls = (x: number) => {
             const hour = spans.find((y) => y.from === x);
             return (hour?.mm ?? 0) >= 0.1 || !!hour?.snow || (Q.find((y) => y.from === x)?.mm ?? 0) >= 0.1;
@@ -641,6 +651,10 @@ describe("a few hundred odd forecasts", () => {
           // From Google the likeliest hour's; else at least that of the hour it starts in.
           if (p && google) expect(spans.some((x) => x.p === Number(p)), `${where}: ${head}`).toBe(true);
           else if (p) expect(Number(p), `${where}: ${head}`).toBeGreaterThanOrEqual(spans.find((x) => x.from === start)?.p ?? 0);
+          if (p && !google && !night) expect(Number(p), `${where}: the day says something else`).toBe(ofToday);
+          // The hours' row under it: the column of that hour is one with rain, not the one before.
+          const column = H.time.indexOf(start / 1000);
+          if (p && column >= 0) expect(H.precipProb[fallsIn(f, column)], `${where}: ${head}`).toBeGreaterThanOrEqual(50);
           if (!night) expect(start, `${where}: tomorrow's rain today`).toBeLessThan(until);
         } else if (/% chance/.test(head!)) {
           count("chance");

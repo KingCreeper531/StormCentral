@@ -16,6 +16,7 @@ import { calledEvent, hasEnded, tagLabel } from "../alerts";
 import { eventName } from "../i18n/nws-events";
 import { BOTH_ADVICE, bothDangers, byDanger, isTornadoNow, warningKind } from "../warning-advice";
 import { describeCode } from "../weather/wmo";
+import { skyIn } from "../weather/hour-row";
 import { currentHourIndex, todayIndex } from "../weather/view";
 import { clockAt, dayKeyAt, formatTemp, hashId, untilFromIso } from "./format";
 import { describeRule, firstHit, formatMetric, metricDef, metricSeries } from "./metrics";
@@ -374,7 +375,7 @@ function widgetForecast(f: Forecast, now: number): Pick<WidgetSnapshot, "days" |
   for (let i = currentHourIndex(f, now); i < f.hourly.time.length && hours.length < WIDGET_HOURS; i++) {
     const tempC = f.hourly.temp[i];
     if (tempC == null) continue;
-    hours.push({ time: new Date(f.hourly.time[i]! * 1000).toISOString(), code: f.hourly.code[i] ?? null, tempC });
+    hours.push({ time: new Date(f.hourly.time[i]! * 1000).toISOString(), code: f.hourly.code[skyIn(f, i)] ?? null, tempC });
   }
   return { days, hours };
 }

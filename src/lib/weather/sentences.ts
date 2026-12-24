@@ -315,27 +315,37 @@ function chanceSentence(p: number, what: string, night: boolean, morning: boolea
   return morning ? t("{p}% chance of {what} today.", vars) : t("{p}% chance of {what} for the rest of the day.", vars);
 }
 
-/** The first thing to fall: when it starts and its chance. */
-function firstRain(f: Forecast, now: number, list: readonly Hour[], end: number): { at: number; kind: Kind; chance: number | null } | null {
+/** The first thing to fall, and when it starts. */
+function firstRain(f: Forecast, now: number, list: readonly Hour[], end: number): { at: number; kind: Kind } | null {
   const k = list.findIndex((h) => h.state === "wet");
   const q = quarters(f, now).find((x) => x.mm >= WET_MM && x.from < end);
   const hour = k < 0 ? null : list[k]!;
   if (q && (!hour || q.from < hour.to)) {
     const over = list.filter((h) => h.from < q.to && h.to > q.from);
-    return { at: q.from, kind: kindOf(f, over), chance: null };
+    return { at: q.from, kind: kindOf(f, over) };
   }
   if (!hour || list.slice(0, k).some((h) => h.state === "unknown")) return null;
-  // All of this rain, also past the end of the period, so every line on the page gives it the same chance.
+  // All of this rain, also past the end of the period, by one name.
   const run: Hour[] = [hour];
   for (let i = hour.i + 1; i < f.hourly.time.length; i++) {
     const h = hourOf(f, i);
     if (h.state !== "wet" || h.from !== run.at(-1)!.to) break;
     run.push(h);
   }
-  return { at: hour.from, kind: kindOf(f, run), chance: chanceIn(f, run.map((h) => h.i)) };
+  return { at: hour.from, kind: kindOf(f, run) };
 }
 
-/** The heading of a day without a warning: "Dry and sunny all day. 72° by 3 PM.", "Rain from about 4 PM, 70% chance. 72° by 3 PM." */
+/**
+ * "70% chance of rain from about 4 PM.": the chance that it falls at all, as the day has it below, said before the time.
+ * After it ("rain from about 4 PM, 70% chance") it was read as that hour's, which has a smaller one of its own. Null while
+ * 15-minute figures have it, which come without a chance, or when the hours have none.
+ */
+function startsAbout(f: Forecast, { t, now }: Say, rain: { at: number; kind: Kind }, list: readonly Hour[]): string | null {
+  const p = quarters(f, now).some((x) => x.mm >= WET_MM && x.from === rain.at) ? null : chanceFrom(f, now, list);
+  return p == null ? null : t("{p}% chance of {what} from about {time}.", { p: Math.round(p), what: t(NOUN[rain.kind]), time: atHour(f.timezone, rain.at, t) });
+}
+
+/** The heading of a day without a warning: "Dry and sunny all day. 72° by 3 PM.", "70% chance of rain from about 4 PM. 72° by 3 PM." */
 export function quietHeading(f: Forecast, say: Say): string | null {
   const { t, now } = say;
   if (hourNow(f, now) < 0) return null;
@@ -354,8 +364,7 @@ export function quietHeading(f: Forecast, say: Say): string | null {
   } else {
     const rain = firstRain(f, now, list, end);
     if (rain && rain.at > now) {
-      const vars = { what: t(TITLE[rain.kind]), time: atHour(f.timezone, rain.at, t) };
-      first = rain.chance == null ? t("{what} from about {time}.", vars) : t("{what} from about {time}, {p}% chance.", { ...vars, p: Math.round(rain.chance) });
+      first = startsAbout(f, say, rain, list) ?? t("{what} from about {time}.", { what: t(TITLE[rain.kind]), time: atHour(f.timezone, rain.at, t) });
     } else if (list.every((h) => h.state !== "unknown")) {
       const chance = chanceFrom(f, now, list) ?? 0;
       if (chance >= SOME_CHANCE) first = chanceSentence(chance, t(NOUN[kindOf(f, riskyOf(list))]), night, morning, t);
@@ -610,10 +619,10 @@ export function nextRain(f: Forecast, say: Say): NextRain | null {
   if (!allDry(f, now, rest, end)) {
     const rain = firstRain(f, now, rest, end);
     if (rain && rain.at > now) {
-      const time = atHour(tz, rain.at, t);
-      const title = t("Next {what} about {time}", { what: t(NOUN[rain.kind]), time });
-      const detail = rain.chance == null ? null : t("{p}% chance", { p: Math.round(rain.chance) });
-      return { title, detail, line: detail ? `${title}, ${detail}` : title };
+      // The heading's own words: into the night it looks further than midnight, and one rain has one chance.
+      const said = startsAbout(f, say, rain, hours(f, now, period(f, now).end) ?? rest)?.replace(/\.$/, "");
+      const title = said ?? t("Next {what} about {time}", { what: t(NOUN[rain.kind]), time: atHour(tz, rain.at, t) });
+      return { title, detail: null, line: title };
     }
     const chance = chanceFrom(f, now, rest) ?? 0;
     if (chance < SOME_CHANCE || rest.some((h) => h.state === "unknown")) return null;

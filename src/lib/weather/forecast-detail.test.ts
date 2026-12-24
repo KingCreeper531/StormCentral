@@ -55,13 +55,13 @@ describe("the word for how hard it rains", () => {
 
 describe("a tapped hour", () => {
   it("says everything about it", () => {
-    expect(at3()).toBe("3 PM: Rain | 87% chance of rain from 2 to 3 PM. | Most likely light, usually no more than 0.1 in. | 54°, feels like 48°. | Wind 12 mph from the south, gusts to 25 mph.");
+    expect(at3()).toBe("3 PM: Rain | 87% chance of rain from 3 to 4 PM. | Most likely light, usually no more than 0.1 in. | 54°, feels like 48°. | Wind 12 mph from the south, gusts to 25 mph.");
     expect(at3({ pop: 40 })).toContain("If it rains, most likely light, usually no more than 0.1 in.");
     expect(at3({ mm: 6 })).toContain("It may be heavy. | Usually no more than 0.3 in.");
     expect(at3({ mm: 3 })).toContain("| Usually no more than 0.2 in.");
   });
   it("says nothing of how hard it will be under a warning", () => {
-    expect(at3({}, "en", "imperial", true)).toBe("3 PM: Rain | 87% chance of rain from 2 to 3 PM. | 54°, feels like 48°. | Wind 12 mph from the south, gusts to 25 mph.");
+    expect(at3({}, "en", "imperial", true)).toBe("3 PM: Rain | 87% chance of rain from 3 to 4 PM. | 54°, feels like 48°. | Wind 12 mph from the south, gusts to 25 mph.");
     expect(at3({ mm: 6 }, "en", "imperial", true)).not.toContain("heavy");
     expect(at3({ cm: 0.5, c: -3, code: 71 }, "en", "imperial", true)).not.toContain("light");
     expect(text(dayDetail(forecast(), 1, say("en", "imperial", true)))).not.toMatch(/no more than/);
@@ -80,7 +80,7 @@ describe("a tapped hour", () => {
     expect(text(hourDetail({ ...f, source: "google" }, 12, at))).toContain("87% chance of rain from noon to 1 PM");
   });
   it("in Spanish and in millimetres", () => {
-    expect(at3({ mm: 3, pop: 50 }, "es", "metric")).toMatch(/50% de probabilidad de lluvia de 2 a 3 p\.\s?m\. \| Si llueve, por lo general no más de 8 mm\. .*desde el sur/);
+    expect(at3({ mm: 3, pop: 50 }, "es", "metric")).toMatch(/50% de probabilidad de lluvia de 3 a 4 p\.\s?m\. \| Si llueve, por lo general no más de 8 mm\. .*desde el sur/);
   });
   it("gives no amount where none is known by the hour, and no 0%", () => {
     expect(at3({ source: "nws" })).not.toMatch(/ in\b/);
@@ -91,7 +91,7 @@ describe("a tapped hour", () => {
     expect(at3({ source: "google" })).toContain("from 3 to 4 PM");
   });
   it("calls snow by its name, without a depth nobody could check", () => {
-    expect(at3({ cm: 0.5, c: -3, code: 71 })).toMatch(/^3 PM: Snow \| 87% chance of snow from 2 to 3 PM\. \| If it snows, most likely light\. \| 27°/);
+    expect(at3({ cm: 0.5, c: -3, code: 71 })).toMatch(/^3 PM: Snow \| 87% chance of snow from 3 to 4 PM\. \| If it snows, most likely light\. \| 27°/);
   });
 });
 
