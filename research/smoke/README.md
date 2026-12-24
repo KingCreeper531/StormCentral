@@ -1,6 +1,6 @@
 # Do storms in wildfire smoke make more hail or lightning?
 
-`KNOWN.md` what others found (excerpts only) · `PLAN.md` the rules · this page: how to run it, and the numbers.
+`KNOWN.md` what others found (excerpts only) · `PAGE.md` text for the Discoveries page · `PLAN.md` the rules · this page: how to run it, and the numbers.
 
 ## The answer: no clear difference
 **Where NOAA's model shows smoke, and at least five storms grew in clean air within 800 km and 2 hours, storms with the same energy had no clear difference: hail numbers from radar +4.3% (-0.7% to +10.4%), flashes +2.6% (-5% to +11%). Of the storms in smoke, 46% had no such partners and aren't in this** (60% on the open days). Those had more smoke, were smaller, and sat farther north in air with less energy.
