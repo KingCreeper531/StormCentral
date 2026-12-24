@@ -63,11 +63,13 @@ This is where the freedom was used, so the open numbers are too kind.
 - Drawing the open spells again, 1.34 times as many: a full yes in 77 of 100, which takes the open number for the truth and is too kind. **"Undecided" is quite likely,** and it wouldn't mean "no".
 - With nothing there, a clear no comes in about 75 of 100.
 
+The number for "only swirls of their own on both sides" stands in the yes itself, whatever it is (open days: 0.70, 0.31 to 1.72, 39 sets). Its last half sentence goes only if that range lies above 1. It decides nothing: about 50 sets are too few.
+
 ## Of what use it is
 On the open days strength alone puts the right swirl first in 70 of 100 sets (37 by chance), and strength with "together" also in 70. In the other 30 the strongest swirl was not the one. A yes would be about how such storms work, **not a better pick**. That sentence stands beside every yes.
 
 ## How a yes would be worded
-> In lines with several places of strong turning wind at once, height and rain core, taken together, were higher at the place that made the tornado 8 to 13 minutes later than at the others of the same line, also at the same strength (odds X, from Y to Z, N lines on D days). Which of the two counts isn't settled. Most of those places, P of 100 of the others, were a stronger spot on a long band of wind change and no swirl of their own; with that accounted for the odds are Q.
+> In lines with several places of strong turning wind at once, height and rain core, taken together, were higher at the place that made the tornado 8 to 13 minutes later than at the others of the same line, also at the same strength (odds X, from Y to Z, N lines on D days). Which of the two counts isn't settled. Most of those places, P of 100 of the others, were a stronger spot on a long band of wind change and no swirl of their own; with that accounted for the odds are Q. Among swirls of their own only, N sets, it was R (from S to T), so whether this holds for real swirls is open.
 > It doesn't help to pick the right one: the strongest was the one in A of 100 lines, and in the other 100 minus A it was NOT. With both signs added it's B.
 > **This holds for a small part only:** about 1 in 8 of the tornadoes in lines 15 to 100 km from a radar (280 of 2,373 on the open days). The others had no clear swirl ten minutes before (766), came from a swirl that already had a tornado (755), had no other swirl to compare with (347), or dropped out by eye or by the check. Nothing is said about them, or about anything farther than 100 km.
 > **No swirl is harmless.** Swirls that stayed low, with little rain, made tornadoes too, and many tornadoes in lines had no swirl to see ten minutes before. In a warning, take shelter, whatever the radar picture shows.
@@ -81,3 +83,5 @@ It says "goes together with", never "causes". It doesn't go into the app as a hi
 
 ## What the fresh reader changed (first version: commit e0ed416)
 Condition 9 and reading every swirl; "taken together" instead of "higher and heavier rain"; `closed.sh` stops at any error, prints no single sign before the reading, and the verdict reads the readings itself; one kind of range decides and is printed; years, hidden tornadoes and missing values are shown; the other side of "strength alone"; 2013 to 2015. The bar of 1.15 and the people limit stayed.
+
+The fresh reader said OPEN to dc368f4 on 2026-12-24, asking only for the sentence about swirls of their own in the yes, and for shown numbers from 40 sets on.

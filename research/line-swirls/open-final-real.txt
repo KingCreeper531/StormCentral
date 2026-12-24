@@ -1,5 +1,6 @@
 sets 280 days 139 spells 102
 no height or no rain value: 9 of 280 tornado swirls, 43 of 623 others
+of them 2013 to 2015, no rain value: 0 of 0 tornado swirls, 0 of 0 others
 
 HEIGHT AND RAIN CORE TAKEN TOGETHER: YES
   main 1.62 (1.26 to 2.10), 259 sets
@@ -21,6 +22,7 @@ SHOWN, decides nothing
   both swirls of their own (one reader is enough): 0.70 (0.31 to 1.72), 39 sets
   tornado EF1 and more: 1.70 (1.20 to 2.50), 157 sets
   only days no other test here has used: 1.62 (1.26 to 2.10), 259 sets
+  2013 to 2015: only 0 sets, not shown
   2016 to 2020: 1.94 (1.31 to 3.21), 138 sets
   2021 to 2025: 1.40 (0.97 to 1.92), 121 sets
   10% of the others taken for unfound tornadoes: 1.64

@@ -95,6 +95,8 @@ if __name__ == "__main__":
         sys.exit()
     print("sets", d.set.nunique(), "days", d.day.nunique(), "spells", d.spell.nunique())
     print("no height or no rain value:", ", ".join(f"{d[d.tor == t].both.isna().sum()} of {(d.tor == t).sum()} {w}" for t, w in ((True, "tornado swirls"), (False, "others"))))
+    e = d[d.day < "2016"]
+    print("of them 2013 to 2015, no rain value:", ", ".join(f"{e[e.tor == t].kdp.isna().sum()} of {(e.tor == t).sum()} {w}" for t, w in ((True, "tornado swirls"), (False, "others"))))
     m, c = conditions(d)
     print(f"\n{NAME['both'].upper()}: {verdict(m, c)}\n  main {text(m)}")
     for n, ok, t in c:
@@ -111,8 +113,11 @@ if __name__ == "__main__":
         *((f"{a} to {b}", d[(y >= a) & (y <= b)]) for a, b in ((2013, 2015), (2016, 2020), (2021, 2025))),
     ):
         n = q.dropna(subset=["both"]).groupby("set").tor.agg(["sum", "size"])
-        if ((n["sum"] == 1) & (n["size"] > 1)).sum() >= 20:
+        k = ((n["sum"] == 1) & (n["size"] > 1)).sum()
+        if k >= 40 or name.startswith("both swirls"):
             print(f"  {name}: {text(go(q, 'both', draws=DRAWS))}")
+        else:
+            print(f"  {name}: only {k} sets, not shown")
     for q in (0.1, 0.2, 0.3):
         print(f"  {int(q * 100)}% of the others taken for unfound tornadoes: {np.exp(np.mean([hidden(d, 'both', q, k)['b'] for k in range(5)])):.2f}")
     print("  own by itself, strength and distance accounted for:", text(go(d, "own", draws=DRAWS)))
