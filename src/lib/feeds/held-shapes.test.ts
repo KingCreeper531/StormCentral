@@ -56,6 +56,21 @@ async function timed(load: () => ReturnType<ReturnType<typeof heldShapes>>) {
 }
 
 describe("heldShapes on the server", () => {
+  it("has nothing new to say when the service only lists the same alerts in another order", async () => {
+    const s = services();
+    s.out = [row("a"), row("b"), row("c")];
+    const load = heldShapes(s.source, { ahead: true });
+    await load();
+    const first = await load();
+    s.out.reverse();
+    await pass(MIN + 1_000);
+    expect(s.lists).toBeGreaterThan(1);
+    expect(await load()).toBe(first);
+    s.out = [row("a"), row("b"), row("d")]; // as many, but others
+    await pass(MIN + 1_000);
+    expect(ids(await load())).toEqual(["a", "b", "d"]);
+  });
+
   it("asks only for the shapes it doesn't hold, and drops alerts that left the list or ended", async () => {
     const s = services();
     s.out = [row("a"), row("b"), row("soon", { end: NOW + 5 * MIN })];

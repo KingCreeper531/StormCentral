@@ -22,6 +22,8 @@ export interface RadarFrame {
   maxzoom: number;
   /** True if `time` is approximate (offset-based mosaic frames). */
   approximate?: boolean;
+  /** From when on its pictures no longer change (epoch ms): then the map keeps them, however soon their server says to ask again. */
+  fixedFrom?: number;
   /** Not an observed scan: HRRR model forecast, or future radar (`nowcast`). */
   forecast?: boolean;
   /** Future radar: the newest scan extrapolated `leadMinutes` ahead (lib/radar/nowcast). */

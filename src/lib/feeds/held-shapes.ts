@@ -81,7 +81,13 @@ function batches(rows: ListedAlert[]): string[][] {
   return out;
 }
 
-const sameList = (a: readonly unknown[] | null, b: readonly unknown[] | null) => a === b || (!!a && !!b && a.length === b.length && a.every((x, i) => x === b[i]));
+/** Whether two lists have the same in them, in any order: the map service numbers its rows anew every few minutes. */
+function sameOnes(a: readonly unknown[] | null, b: readonly unknown[] | null): boolean {
+  if (a === b) return true;
+  if (!a || !b || a.length !== b.length) return false;
+  const there = new Set(b);
+  return new Set(a).size === there.size && a.every((x) => there.has(x));
+}
 
 /**
  * `ahead`: the server's way. It refreshes its copy by itself and answers from it at once. Otherwise (a phone or a
@@ -130,7 +136,7 @@ export function heldShapes(source: ShapeSource, { ahead }: { ahead: boolean }) {
       else missing.push(r.id);
     }
     const next: SourceAlerts = { alerts: [...out.values()], missing: known ? missing : null, ...(known && Date.now() - listedAt > USUAL_MS && { asOf: trueTime(listedAt) }) };
-    if (next.asOf !== last.asOf || !sameList(next.alerts, last.alerts) || !sameList(next.missing, last.missing)) last = next;
+    if (next.asOf !== last.asOf || !sameOnes(next.alerts, last.alerts) || !sameOnes(next.missing, last.missing)) last = next;
     return last;
   }
 
@@ -199,8 +205,16 @@ export function heldShapes(source: ShapeSource, { ahead }: { ahead: boolean }) {
       });
   }
 
+  /**
+   * Shapes a server had before it was started anew, so they needn't be loaded again. They only count as shapes: whether
+   * an alert is out is for the list to say, and those it doesn't name are dropped with it.
+   */
+  const restore = (alerts: readonly WeatherAlert[]) => {
+    for (const a of alerts) if (!shapes.has(a.id)) shapes.set(a.id, a);
+  };
+
   /** What's out, with what's missing of it. Never fails, and takes 3 seconds at most when there's nothing (current) to show. */
-  return async function load(): Promise<SourceAlerts> {
+  async function load(): Promise<SourceAlerts> {
     wantedAt = Date.now();
     if (wantedAt >= due) start();
     const { missing, asOf } = answer();
@@ -211,5 +225,6 @@ export function heldShapes(source: ShapeSource, { ahead }: { ahead: boolean }) {
       clearTimeout(enough);
     }
     return answer();
-  };
+  }
+  return Object.assign(load, { restore });
 }
