@@ -33,11 +33,17 @@ const buffersOf = (s: Sweep) => [s.data.buffer, s.azStart.buffer, s.azWidth.buff
 /** Unfolding a tilt once before anyone asks (warm-up.ts). Not where people save data, and with it power. */
 const idle = new WhenIdle((navigator as { connection?: { saveData?: boolean } }).connection?.saveData ? [] : WARM_UP);
 
+/** The pictures somebody is waiting for. One that nobody looks at yet starts after them: it would take its turns in between. */
+const awaited = new Set<Promise<unknown>>();
+
 self.onmessage = async (e: MessageEvent<DecodeRequest>) => {
   idle.begin();
   let shown = false;
   try {
-    shown = await work(e.data);
+    if ("patient" in e.data && e.data.patient) await Promise.allSettled(awaited);
+    const job = work(e.data);
+    if ("angle" in e.data && !("patient" in e.data)) awaited.add(job);
+    shown = await job.finally(() => awaited.delete(job));
   } finally {
     idle.end(shown);
   }
