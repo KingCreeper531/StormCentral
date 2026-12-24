@@ -53,7 +53,7 @@ def held_out(x, d):
         a, b = x[~near], x[f == j]
         m, s = np.nanmean(a, 0), np.nanstd(a, 0) + 1e-9
         g = lambda q: np.nan_to_num((q - m) / s)
-        out[f == j] = LogisticRegression(C=0.1, max_iter=1000).fit(g(a), y[~near]).decision_function(g(b))
+        out[f == j] = LogisticRegression(alpha=10, max_iter=1000).fit(g(a), y[~near]).decision_function(g(b))
     return out
 
 
@@ -79,6 +79,13 @@ if __name__ == "__main__":
     print("\nchecks that decide nothing")
     for c in ("z", "low", "km", "cuts", "zero"):
         line(c, *won(d[c], d))
+    early = d[d.tornado & (d.minutes >= 10)].set
+    e = d[d.set.isin(early)]
+    print(f"\nonly tornadoes still 10 minutes or more away ({len(early)} sets), decides nothing")
+    for c, w in WAY.items():
+        line(c, *won(w * e[c], e))
+    line("chance, network, low rotation", *won(e.a, e))
+    line("the same and the ten", *won(e.b, e))
     print("\nmeasured, of 100: tornado storms / quiet ones; middle value of each")
     for c in WAY:
         a, b = d[c][d.tornado], d[c][~d.tornado]

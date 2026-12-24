@@ -47,3 +47,4 @@ How the reader was checked: a made-up vortex of 20 m/s reads 18.9 at every heigh
 - Ranges: 10,000 draws of blocks of 5 days of the tornado storm's day. The quiet storms come from other days, which these ranges don't know; so they may be a little too narrow.
 - On made-up numbers a difference of 0.3 standard deviations came out at 60 (99% range 57 to 66), nothing at 48 to 52. So the gate sees middling effects, not small ones.
 - **If it doesn't pass, this stops here.** Then no days for counting are asked for.
+- **Added before the result, decides nothing** (asked for by the parent session, 22:15 UTC): the same table for tornadoes that were still 10 minutes or more away. If only one or two of the ten pass, only those are named; no new numbers after the look.
