@@ -12,6 +12,22 @@ def forecast(net, table, scans, when):
     for _, t, p in C.chances(net, clean, when, None, gaps, lost): np.maximum(best[t], p, out=best[t])
     return {t: C.tenths(best[t], table[t], clean[3], t, lost == 0) for t in C.KEPT}
 
+def moving_out(net, table):
+    """A made-up line of storms, 100 km/h to the east, whose radar goes off just before the newest scan: is anywhere it gets to called unlikely?"""
+    y0, x0, step = 700, 1500, 100 / 6 / 2.03 / np.cos(np.radians(41))
+    gy, gx = np.mgrid[:C.H, :C.W].astype(np.float32); rng = np.random.default_rng(1); grain = cv2.GaussianBlur(rng.standard_normal((C.H, C.W)).astype(np.float32), (0, 0), 3); grain *= 8 / grain.std()
+    def at(n):  # n times 10 minutes after the newest
+        cx = x0 + n * step; far = np.hypot((gy - y0) / 3, gx - cx)
+        q = 100 * np.exp(-(far / 14) ** 2) + 50 * np.exp(-(far / 35) ** 2) + np.roll(grain, round(n * step), 1)
+        return np.where(far < 60, np.clip(q, 0, 130), 0).astype(np.uint8)
+    scans = [at(n) for n in (-3, -2, -1, 0)]; when = time.gmtime(calendar.timegm((2026, 5, 18, 22, 0, 0)))
+    hole = np.hypot(gy - y0, gx - x0) < 40; cut = [*scans[:3], np.where(hole, 255, scans[3]).astype(np.uint8)]
+    whole, got = forecast(net, table, scans, when), forecast(net, table, cut, when)
+    for t in C.KEPT:
+        likely = (whole[t] >= 5) & (whole[t] < 11) & ~hole; left = (got[t] < 5) & likely
+        print(f"{t} dBZ: likely at {int(likely.sum())} places outside the hole; there with the hole: no estimate {100 * (got[t][likely] == 15).mean():.1f} %, still likely {100 * ((got[t][likely] >= 5) & (got[t][likely] < 15)).mean():.1f} %, called less likely {int(left.sum())}; inside the hole an answer at {int((got[t][hole] != 15).sum())}")
+        assert likely.sum() > 1000 and not left.any() and (got[t][hole] == 15).all()
+
 if __name__ == "__main__":
     import json
     here = os.path.dirname(os.path.abspath(__file__)); have = sorted(glob.glob(f"{sys.argv[1]}/scans/*.png")); at = lambda p: int(os.path.basename(p)[:-4])
@@ -19,6 +35,7 @@ if __name__ == "__main__":
     scans = [cv2.imread(p, cv2.IMREAD_UNCHANGED) for p in names]; when = time.gmtime(int(os.path.basename(names[-1])[:-4]))
     net = C.load(f"{here}/weights/net_a.onnx")
     table = {int(t): np.floor(np.array(v) / 100 + 0.5).astype(np.uint8) for t, v in json.load(open(f"{here}/within.json"))["net_a"].items()}
+    moving_out(net, table)
     whole = forecast(net, table, scans, when); blind = np.logical_or.reduce([q == 255 for q in scans])
     print(f"as it is: no answer at {100 * (whole[20] == 15).mean():.1f} % of the grid, {100 * (scans[3] == 255).mean():.1f} % without radar in the newest scan")
     # A radar out: 230 km around the rainiest place that all scans see.
@@ -40,12 +57,14 @@ if __name__ == "__main__":
     print("standing still:", run(lambda d: shutil.copy(f"{d}/scans/{os.path.basename(names[2])}", f"{d}/scans/{os.path.basename(names[3])}")))
     print("half a file:", run(lambda d: open(f"{d}/scans/{os.path.basename(names[3])}", "r+b").truncate(9000)))
     print("nothing wrong:", run(lambda d: None))
-    # A new hole in the newest scan: a big one must stop the run, a small one only stays silent.
-    def punch(d, size):
-        near = np.hypot(*(np.mgrid[:C.H, :C.W] - np.array([y, x])[:, None, None])) < size
-        cv2.imwrite(f"{d}/scans/{os.path.basename(names[3])}", np.where(near, 255, scans[3]).astype(np.uint8))
+    # A new hole in the newest scan: silence around it, not for the whole country. With too much gone, nothing.
+    def punch(d, size, which=(3,), at=(y, x)):
+        near = np.hypot(*(np.mgrid[:C.H, :C.W] - np.array(at)[:, None, None])) < size
+        for i in which: cv2.imwrite(f"{d}/scans/{os.path.basename(names[i])}", np.where(near, 255, scans[i]).astype(np.uint8))
     print("a new hole 400 km wide:", run(lambda d: punch(d, 100)))
     print("a new hole 40 km wide:", run(lambda d: punch(d, 10)))
+    print("in the middle of the country, a hole 2400 km wide:", run(lambda d: punch(d, 600, at=(750, 1750))))
+    print("the same in all four:", run(lambda d: punch(d, 600, range(4), (750, 1750))))
     # Scans that NOAA doesn't have: the list without them.
     real, newest = C.mrms.listing, None
     midnight = lambda day: calendar.timegm(time.strptime(day, "%Y%m%d"))

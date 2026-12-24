@@ -297,8 +297,15 @@ function turned({ x0, y0, every, w, h, unknown, inside }: ReturnType<typeof area
   }
   return known > 0 && likely / known > NEARLY_ALL;
 }
-/** The same for a view, for the key: it has to say what the map does. */
-export const marksLessLikely = (cells: Uint8Array, kind: NextHourKind, view: BBox): boolean => kind === "rain" && turned(areasFor(cells, kind, around(view)), kind, around(view));
+/** For the key, which has to say what the map does: whether it marks what is less likely, and whether there's a part without an estimate. */
+export function keyFor(cells: Uint8Array, kind: NextHourKind, view: BBox): { less: boolean; blind: boolean } {
+  const areas = areasFor(cells, kind, around(view));
+  const { x0, y0, every, w, h, unknown } = areas;
+  let blind = 0;
+  for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) if (unknown[i] && inside(view, GRID.west + (x0 + (x + 0.5) * every) * GRID.cell, GRID.north - (y0 + (y + 0.5) * every) * GRID.cell)) blind++;
+  return { less: turned(areas, kind, around(view)), blind: blind > 4 };
+}
+const inside = (b: BBox, lon: number, lat: number) => lon > b.west && lon < b.east && lat > b.south && lat < b.north;
 
 /** Lines this near to an official warning are drawn faintly, in pixels. */
 const BY_WARNING_PX = 14;
@@ -419,7 +426,7 @@ export function edgesFor(cells: Uint8Array, kind: NextHourKind, box: BBox, width
   };
   /** Words in the middle of what they say, or beside it where that is small (storms). */
   const say = (kind: EdgeKind, holds: (i: number) => boolean, room = WORD_ROOM, beside = false): Feature<Point, { kind: EdgeKind }>[] => {
-    const deep = depth(w, h, (i) => holds(i) && !unknown[i] && inView(i), across);
+    const deep = depth(w, h, (i) => holds(i) && (kind === "unknown" || !unknown[i]) && inView(i), across);
     const size = halfSize(kind);
     const spots = [...deep.keys()].filter((i) => deep[i]! >= across * room).sort((a, b) => deep[b]! - deep[a]!);
     const found: { from: number; x: number; y: number }[] = [];
@@ -448,6 +455,7 @@ export function edgesFor(cells: Uint8Array, kind: NextHourKind, box: BBox, width
   const small = storms ? 0.02 : WORD_ROOM;
   const dry = (i: number) => !unknown[i] && !inside.likely(i) && outside(i);
   const said = nearlyAll ? [...say("dry", dry, WORD_ROOM / 3), ...say("likely", inside.likely)] : [...say("very", inside.very, small, storms), ...say("likely", (i) => inside.likely(i) && !inside.very(i), small, storms)];
+  said.push(...say("unknown", (i) => !!unknown[i]));
   const lone = areas.lone.map((p): Feature<Point, { kind: "lone"; soft: boolean }> => ({ type: "Feature", properties: { kind: "lone", soft: byWarning(p) }, geometry: { type: "Point", coordinates: place(p) } }));
   /** Rows of values as boxes, for what is filled. */
   const boxes = (kind: EdgeKind, holds: (i: number) => boolean) => {

@@ -155,12 +155,20 @@ def shrink(img, a, b, rows=700):
         out[y // 2:(y + rows) // 2] = q
     return out
 
-def beside_new_gaps(scans, reach=64):
-    """Around a gap that isn't in all four scans, 130 km far: what's missing there looks to the network like storms that ended."""
+SEEN = 4_070_000  # cells the country's radars see on a usual day (4.03 to 4.08 million on 18 days of 2026)
+
+def beside_new_gaps(scans):
+    """Around gaps that aren't in all four scans: what's missing there looks to the network like storms that ended.
+
+    130 km far. When more than 3000 cells are new in the newest scan, 300 km around those: that far the network takes the
+    end of a storm for the end of what's beside it (results/holes-2026.md).
+    """
     gone = [(q == 255) for q in scans]
-    new = (np.logical_or.reduce(gone) & ~np.logical_and.reduce(gone)).astype(np.uint8)
-    new = cv2.morphologyEx(new, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))  # single cells at the edge come and go
-    return (cv2.distanceTransform(1 - new, cv2.DIST_L2, 5) <= reach).astype(np.uint8) if new.any() else new
+    single = lambda new: cv2.morphologyEx(new.astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))  # single cells at the edge come and go
+    around = lambda new, reach: (cv2.distanceTransform(1 - new, cv2.DIST_L2, 5) <= reach).astype(np.uint8) if new.any() else new
+    out = around(single(np.logical_or.reduce(gone) & ~np.logical_and.reduce(gone)), 64)
+    now = gone[3] & ~np.logical_and.reduce(gone[:3])
+    return out | around(single(now), 148) if now.sum() > 3000 else out
 
 def tenths(best, within, scan, level, known):
     """What people get to see: the highest chance of any lead (its root) as the chance within the hour, in tenths."""
@@ -215,8 +223,8 @@ if __name__ == "__main__":
     if np.array_equal(scans[3], scans[2]): raise SystemExit("the newest scan is the one from 10 minutes before: the pictures stand still")
     gaps = np.zeros((H, W), np.uint8)
     for q in scans: gaps |= (q == 255).view(np.uint8)
-    if (fresh := ((scans[3] == 255) & ~np.logical_and.reduce([q == 255 for q in scans[:3]])).sum()) > 3000:
-        raise SystemExit(f"a new gap of {fresh} cells in the newest scan: storms far around it would seem to end")
+    # Radars overlap: with a quarter of the ground gone, about a third of them are out.
+    if (seen := int((gaps == 0).sum())) < 0.75 * SEEN: raise SystemExit(f"only {100 * seen / SEEN:.0f} % of what the radars usually see is there")
     lost = gaps | beside_new_gaps(scans)
     for q in scans: q[q == 255] = 0
     print(f"scans {time.time() - clock:.1f} s", flush=True)

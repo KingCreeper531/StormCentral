@@ -17,14 +17,14 @@ const STRIPES = "next-hour-stripes";
 /** Dots for likely, thick dashes for very likely: never solid, as an official warning's edge is. */
 const EDGES = { likely: { width: 3.5, dash: [0.01, 2.1], cap: "round", tint: 0.16 }, very: { width: 4.5, dash: [2, 0.8], cap: "butt", tint: 0.3 } } as const;
 
-/** Where no radar looks: a wide, faint hatching. */
+/** Where it has no estimate, for want of radar: a wide hatching, so that nobody takes it for dry. */
 function stripes(ink: string): ImageData | null {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = 24;
   const ctx = canvas.getContext("2d");
   if (!ctx) return null;
   ctx.strokeStyle = ink;
-  ctx.globalAlpha = 0.35;
+  ctx.globalAlpha = 0.6;
   ctx.lineWidth = 2;
   for (const x of [-24, 0, 24]) {
     ctx.beginPath();
@@ -111,7 +111,7 @@ export function NextHourLayer({ cells, kind, view, shown, avoid, warnings, outli
     const [likely, very] = cold
       ? kind === "rain" ? [t("Rain or snow likely"), t("Rain or snow very likely")] : [t("Heavy rain or snow likely"), t("Heavy rain or snow very likely")]
       : kind === "rain" ? [t("Rain likely"), t("Rain very likely")] : [t("Storms likely"), t("Storms very likely")];
-    return { likely, very, dry: t("Less likely") };
+    return { likely, very, dry: t("Less likely"), unknown: t("No estimate here") };
   }, [kind, cold, t]);
   // The cards over the map grow and go with what they say.
   const [covered, setCovered] = useState<readonly BBox[]>([]);
@@ -149,7 +149,7 @@ export function NextHourLayer({ cells, kind, view, shown, avoid, warnings, outli
     SRC,
     data,
     (font) => [
-      { id: "next-hour-unknown", type: "fill", source: SRC, filter: only("unknown"), paint: { "fill-pattern": STRIPES } },
+      { id: "next-hour-unknown", type: "fill", source: SRC, filter: only("unknown"), paint: { "fill-pattern": STRIPES, "fill-antialias": false } },
       { id: "next-hour-dry", type: "fill", source: SRC, filter: ["all", ["==", ["get", "kind"], "dry"], ["==", ["geometry-type"], "Polygon"]], paint: { "fill-color": ["get", "gray"], "fill-opacity": 0.52, "fill-antialias": false } },
       ...([["halo", 4.5], ["gray", 2]] as const).map(([color, width]) => ({
         id: `next-hour-dry-${color}`,

@@ -7,7 +7,7 @@ import { ES } from "@/lib/i18n/es";
 import { loadWords } from "@/lib/i18n/words";
 import { DEFAULT_RADAR } from "@/store/app-store";
 import { isFresh, MAX_AGE_MS } from "./fresh";
-import { around, edgesFor, marksLessLikely, reaches, tooWideForStorms, type EdgeKind, type Edges, type WordRoom } from "./edges";
+import { around, edgesFor, keyFor, reaches, tooWideForStorms, type EdgeKind, type Edges, type WordRoom } from "./edges";
 import { GRID, readCells, readNextHourList, stepOf, STEPS, toldAt, type NextHourKind, type Told } from "./next-hour";
 import { HOW_OFTEN, maySnow, NEXT_HOUR_LIMITS, toldWords } from "./words";
 
@@ -156,7 +156,7 @@ describe("on the map", () => {
   });
   it("likely nearly everywhere: only the edge of where it's less likely, and the words say which side that is", () => {
     const cells = square(1, 2, new Uint8Array(GRID.cols * GRID.rows).fill(9));
-    expect([marksLessLikely(cells, "rain", view), marksLessLikely(square(1, 9), "rain", view), marksLessLikely(cells, "storms", view)]).toEqual([true, false, false]);
+    expect([keyFor(cells, "rain", view).less, keyFor(square(1, 9), "rain", view).less, keyFor(cells, "storms", view).less]).toEqual([true, false, false]);
     const e = edgesFor(cells, "rain", box);
     // Neither dots nor dashes: they mean the other thing.
     expect(e.features.filter((f) => f.geometry.type !== "Point").every((f) => f.properties.kind === "dry")).toBe(true);
@@ -177,7 +177,7 @@ describe("on the map", () => {
         for (let south = 26; south + dh < 49; south += dh * 0.8) {
           const at = { west, south, east: west + dw, north: south + dh };
           const drawn = edgesFor(cells, "rain", around(at)).features.some((f) => f.properties.kind === "dry");
-          expect(marksLessLikely(cells, "rain", at)).toBe(drawn);
+          expect(keyFor(cells, "rain", at).less).toBe(drawn);
           seen[drawn ? "turned" : "not"]++;
         }
     expect([seen.turned > 8, seen.not > 8]).toEqual([true, true]);
@@ -187,6 +187,13 @@ describe("on the map", () => {
     const blind = e.features.flatMap((f) => (f.geometry.type === "Polygon" ? [f.geometry] : []));
     const there = (lat: number, lon: number) => blind.some((g) => geometryContains(g, { lat, lon }));
     expect([there(...NORMAN), there(37, -100), lines(e, "likely").length]).toEqual([true, false, 0]);
+    // The map says so in words, the key explains it, and the sentence for a place inside gives no chance.
+    expect(words(e).filter((w) => w.kind === "unknown")).toHaveLength(1);
+    expect(words(e).filter((w) => w.kind === "dry")).toEqual([]);
+    expect([keyFor(square(1, 255), "rain", view).blind, keyFor(square(1, 9), "rain", view).blind]).toEqual([true, false]);
+    // Not even gray, where the rest is likely.
+    const around255 = edgesFor(square(1, 255, new Uint8Array(GRID.cols * GRID.rows).fill(9)), "rain", box);
+    expect(around255.features.filter((f) => f.properties.kind === "dry" && f.geometry.type === "Polygon")).toEqual([]);
   });
   it("nothing in a box the map doesn't reach, and more is drawn than is in view", () => {
     expect(edgesFor(square(1, 9), "rain", { west: -170, east: -160, south: 60, north: 65 }).features).toEqual([]);
