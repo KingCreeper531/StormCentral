@@ -13,6 +13,8 @@ Written 2026-12-24, when six sessions were building on the same days. It adds to
 
 Not a gain: fewer minutes late, a better score of the learning itself (AUC, log loss), or a better row picked out of several.
 
+6. **A better place is not a better forecast.** If a candidate gains by moving its marks, the opponent is moved the same way before the two are compared. What is left is the lead; the rest is called a gain of the place.
+
 ## In the joined version
 - A part goes in only if it has passed the bar by itself **and** adds something on top of what is already in, by the same bar, on open days that aren't compare days.
 - **Same folds for every path:** `fold()` and `apart()` in `tornado-look/v2/train.py` (blocks of 14 days, five folds, 3 days apart). Both older paths already use them.
