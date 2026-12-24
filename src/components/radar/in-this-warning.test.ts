@@ -1,0 +1,37 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { createElement } from "react";
+import { renderToString } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
+import type { WeatherAlert } from "@/lib/api/types";
+import { Figures, InThisWarning, type Counted } from "./in-this-warning";
+
+vi.mock("@/lib/places/places", async (real) => ({ ...(await real<object>()), SHOWN_KINDS: ["airport", "school", "care", "mobileHomes"], insideArea: vi.fn(async () => null), PEOPLE_YEAR: 2020 }));
+
+const plain = (html: string) => html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+const show = (counted: Counted) => plain(renderToString(createElement(Figures, { counted })));
+const places = { school: 1204, care: 12, mobileHomes: 0, airport: 1 };
+const alert = (event: string) => ({ event, geometry: { type: "Polygon", coordinates: [[[-98, 35], [-97, 35], [-97, 36], [-98, 35]]] } }) as WeatherAlert;
+
+describe("what's in this warning", () => {
+  it("rounds the people and never shows a 0", () => {
+    const text = show({ people: 183_412, places });
+    expect(text).toContain("About 180,000 people live here (2020 Census)");
+    expect(text).toContain("Schools 1,204 mapped");
+    expect(text).toContain("Mobile home parks none mapped");
+    expect(text).toContain("Many mobile homes are not in a park.");
+    expect(text).toContain("some may have closed or be missing");
+    expect(text).not.toMatch(/\b0 mapped|ospital|helter/);
+  });
+  it("says fewer than 100 rather than a small number", () => {
+    for (const people of [0, 42, 99]) expect(show({ people, places })).toContain("Fewer than 100 people live here (2020 Census)");
+    expect(show({ people: 104, places })).toContain("About 100 people");
+  });
+  it("says nothing before there's an answer, and nothing about other alerts", () => {
+    for (const event of ["Tornado Warning", "Tornado Watch"]) expect(renderToString(createElement(InThisWarning, { alert: alert(event) }))).toBe("");
+  });
+  it("comes after the warning's own text and the way to its instructions", () => {
+    const code = readFileSync(join(import.meta.dirname, "alert-detail.tsx"), "utf8");
+    for (const own of ["{a.description}", "{a.instruction}", "Full text and safety instructions", "<SpotterReports r="]) expect(code.indexOf(own)).toBeLessThan(code.indexOf("<InThisWarning"));
+  });
+});
