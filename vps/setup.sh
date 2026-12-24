@@ -544,6 +544,9 @@ ExecStart=/usr/local/bin/stormcentral-app-deploy
 CPUWeight=20
 IOWeight=20
 OOMScoreAdjust=600
+# Building needs the memory our own radar map has: app-deploy.sh stops the map for that long. However an update ends, the
+# map goes on.
+ExecStopPost=-/bin/sh -c 'systemctl is-enabled -q stormcentral-mosaic && systemctl start --no-block stormcentral-mosaic'
 EOF
   cat >/etc/systemd/system/stormcentral-app-deploy.timer <<'EOF'
 [Unit]
@@ -558,7 +561,8 @@ WantedBy=timers.target
 EOF
   # Our own radar map (mosaic/): a process of its own that writes files for the app to hand out, so nothing it does can
   # hold up a warning or a page. It comes after the app and before an update's build for the processor, the disk and
-  # memory, and never gets more than half a core. app-deploy.sh builds it with each version of the app and restarts it.
+  # memory, and never gets more than one core and 600 MB. app-deploy.sh builds it with each version of the app, stops it
+  # while an update is being built, and starts the new one.
   RADAR_UNIT=/etc/systemd/system/stormcentral-mosaic.service
   if [ "$OWN_RADAR" = yes ]; then
     cat >"$RADAR_UNIT" <<EOF
@@ -573,15 +577,15 @@ ConditionPathExists=$BASE/app/current/.mosaic.mjs
 User=$SVC_USER
 # /var/lib/stormcentral/mosaic, where the app looks for it (src/lib/server/joined.ts).
 StateDirectory=stormcentral/mosaic
-ExecStart=$(command -v node) --max-old-space-size=160 $BASE/app/current/.mosaic.mjs /var/lib/stormcentral/mosaic
+ExecStart=$(command -v node) --max-old-space-size=200 $BASE/app/current/.mosaic.mjs /var/lib/stormcentral/mosaic
 Restart=always
 RestartSec=10
 Nice=5
 CPUWeight=50
-CPUQuota=50%
+CPUQuota=100%
 IOWeight=50
-MemoryHigh=300M
-MemoryMax=400M
+MemoryHigh=540M
+MemoryMax=600M
 OOMScoreAdjust=300
 TasksMax=64
 NoNewPrivileges=yes

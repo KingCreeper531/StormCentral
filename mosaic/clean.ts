@@ -212,6 +212,12 @@ function findSlits(keep: Uint8Array, scan: Level3Product, G: number) {
   }
 }
 
+/** Marks where the radar's own filter took rain out (SLIT) as CANT_TELL: for a cleaning that isn't clean()'s. */
+export function markGaps(keep: Uint8Array, scan: Level3Product) {
+  findSlits(keep, scan, scan.nGates);
+  withoutArcs(keep, scan, scan.nGates);
+}
+
 /**
  * Which gates of a radar's lowest scan are weather, and which aren't: birds, insects, ground clutter, wind farms,
  * specks. And which this scan can't tell (CANT_TELL).

@@ -30,6 +30,20 @@ export function seesUntil(ground: ArrayLike<number>, stepKm: number, antenna: nu
   return Infinity;
 }
 
+/** How much of a beam at `angle` degrees the ground has cut off by each step out, 0 to 1. `ground[0]` is one step out. */
+export function hiddenShare(ground: ArrayLike<number>, stepKm: number, antenna: number, angle: number): Float32Array {
+  const beam = (angle * Math.PI) / 180;
+  const out = new Float32Array(ground.length);
+  // Right beside the radar nothing counts: the dish stands above it.
+  for (let i = 4, most = 0; i < ground.length; i++) {
+    const km = (i + 1) * stepKm;
+    const middle = antenna + 1000 * ((KA * Math.cos(beam)) / Math.cos(beam + km / KA) - KA);
+    most = Math.max(most, under((ground[i]! - middle) / (1000 * km * Math.tan(HALF_BEAM))));
+    out[i] = most;
+  }
+  return out;
+}
+
 const sites = table.sites.split(" ");
 const all = Buffer.from(table.km, "base64");
 

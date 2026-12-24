@@ -2,6 +2,7 @@ import "server-only";
 import { readFileSync, statSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { JOINED_FILE, JOINED_SITE, PIECE_MAX_AGE_MS, type JoinedList } from "@/lib/radar/joined";
+import type { ScoreFile } from "@/lib/radar/own-map-scores";
 
 /**
  * Where the process that makes our own radar map (mosaic/) puts it on our server (vps/setup.sh). Not there: it isn't
@@ -32,6 +33,16 @@ export async function joinedPiece(site: string, file: string): Promise<Uint8Arra
   if (!JOINED_SITE.test(site) || !JOINED_FILE.test(file)) return null;
   try {
     return new Uint8Array(await readFile(/* turbopackIgnore: true */ inFolder(`${site}/${file}`)));
+  } catch {
+    return null;
+  }
+}
+
+/** How the map does against the stations (mosaic/score.ts), or null where nothing was scored yet. */
+export async function ownMapScores(): Promise<ScoreFile | null> {
+  try {
+    const file = JSON.parse(await readFile(/* turbopackIgnore: true */ inFolder("scores.json"), "utf8")) as ScoreFile;
+    return Array.isArray(file.rows) ? file : null;
   } catch {
     return null;
   }

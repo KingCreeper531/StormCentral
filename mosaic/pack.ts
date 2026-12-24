@@ -1,9 +1,11 @@
 import { gzipSync } from "node:zlib";
 import type { Level3Product } from "@/lib/pro/nexrad/level3";
-import { slantRange } from "@/lib/pro/nexrad/sweep";
+import { azimuthIndex, slantRange } from "@/lib/pro/nexrad/sweep";
 import { HIDDEN, LOWEST_LEVEL, writePiece, type Piece } from "@/lib/radar/joined";
 import { DIRECTIONS } from "./area";
-import { CANT_TELL, DEAF_KM } from "./clean";
+import { CANT_TELL, DEAF_KM, IS_WEATHER, markGaps } from "./clean";
+import { gatesOver } from "./likely";
+import { PER_KM, QUARTERS } from "./rain";
 
 /** How many gates of each radial lie within so many km on the ground, given for 720 directions. */
 export function gatesWithin(scan: Level3Product, km: ArrayLike<number>): Uint16Array {
@@ -51,6 +53,41 @@ export function cut(at: { site: string; time: number; area: number }, scan: Leve
   }
   const azimuths = Uint16Array.from(scan.azStart, (a) => (Math.round(a * 10) + 3600) % 3600);
   return { ...at, elevation, firstGateKm, gateKm, motion: null, nRadials, nGates, azimuths, ends: end, data };
+}
+
+/** Everything lies on the ground already: a gate's distance is the place's. */
+const ON_THE_GROUND = { elevation: 0, firstGateKm: 0.5 / PER_KM, gateKm: 1 / PER_KM };
+const AZIMUTHS = Uint16Array.from({ length: DIRECTIONS }, (_, d) => d * 5);
+
+/** The same for a look that rain.ts judged: dBZ on the ground, past the mountains. `scan` is its lowest one. */
+export function cutJudged(at: { site: string; time: number; area: number }, scan: Level3Product, dbz: Float32Array, km: Float32Array): Piece {
+  const ends = Uint16Array.from(km, (far) => Math.min(QUARTERS, Math.ceil(far * PER_KM)));
+  const nGates = ends.reduce((a, b) => Math.max(a, b), 0);
+  // Where rain has a hole because the radar's filter took it for the ground, NOAA's map shows. It's found in the rain
+  // that is kept, against the raw scan.
+  const raw = { ...scan, ...ON_THE_GROUND, nRadials: DIRECTIONS, nGates, azStart: Float32Array.from(AZIMUTHS, (a) => a / 10), azWidth: new Float32Array(DIRECTIONS).fill(0.5), data: new Uint8Array(DIRECTIONS * nGates) };
+  const radial = azimuthIndex(scan);
+  const over = gatesOver(scan);
+  const keep = new Uint8Array(DIRECTIONS * nGates);
+  for (let d = 0; d < DIRECTIONS; d++) {
+    const r = radial[d * 5 + 2]!;
+    for (let q = 0; q < nGates; q++) {
+      const g = over[q]!;
+      raw.data[d * nGates + q] = r >= 0 && g >= 0 ? scan.data[r * scan.nGates + g]! : 0;
+      if (dbz[d * QUARTERS + q]! > -90) keep[d * nGates + q] = IS_WEATHER;
+    }
+  }
+  markGaps(keep, raw);
+  const data = new Uint8Array(DIRECTIONS * nGates);
+  for (let d = 0; d < DIRECTIONS; d++) {
+    for (let q = 0; q < ends[d]!; q++) {
+      const i = d * nGates + q;
+      const v = dbz[d * QUARTERS + q]!;
+      const level = Math.round((v + 33) * 2);
+      data[i] = Number.isNaN(v) || keep[i] === CANT_TELL ? HIDDEN : level >= LOWEST_LEVEL ? Math.min(255, level) : 0;
+    }
+  }
+  return { ...at, ...ON_THE_GROUND, motion: null, nRadials: DIRECTIONS, nGates, azimuths: AZIMUTHS, ends, data };
 }
 
 export const pack = (piece: Piece): Uint8Array => gzipSync(writePiece(piece), { level: 6 });

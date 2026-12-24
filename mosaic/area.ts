@@ -106,14 +106,14 @@ export function ownArea(site: Site, others: readonly Site[]): Float32Array {
 }
 
 /** Goes up when the cleaning or the cutting changes, so a piece made the new way gets a new name. */
-const EDITION = 1;
+const EDITION = 2;
 
 /**
  * A number for an area and what's hidden in it: the same ones have the same number, on every start. Even; the odd one
- * after it is for pieces with classes.
+ * after it is for pieces with classes. `tables`: the version of the tables it's cleaned by (tables.ts), 0 without them.
  */
-export function areaNumber(area: Float32Array, sees: Uint8Array | null): number {
-  let h = (0x811c9dc5 ^ EDITION) >>> 0;
+export function areaNumber(area: Float32Array, sees: Uint8Array | null, tables = 0): number {
+  let h = (0x811c9dc5 ^ EDITION ^ (tables << 8)) >>> 0;
   const add = (n: number) => (h = Math.imul(h ^ n, 0x01000193) >>> 0);
   for (const km of area) add(Math.round(km * 4));
   for (const km of sees ?? []) add(km);

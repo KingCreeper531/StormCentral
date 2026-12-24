@@ -4,6 +4,7 @@ import { CircleAlert } from "lucide-react";
 import { Fragment, memo } from "react";
 import { useIntlTimes } from "@/hooks/queries";
 import { useT } from "@/lib/i18n/use-t";
+import { OWN_MAP_HIDDEN } from "@/lib/radar/joined";
 import { areaAt, MOSAIC_AREAS } from "@/lib/radar/areas";
 import { intlRadarsInView } from "@/lib/radar/intl";
 import { satelliteLabel } from "@/lib/radar/satellite";
@@ -88,7 +89,7 @@ function LoopNotes({ data: d, legends }: { data: RadarData; legends: boolean }) 
   return (
     <>
       {sat && <p className="overlay px-2.5 py-1 text-xs text-ink-2 tabular">{sat}</p>}
-      {layers.ownMap && !loop.unavailable && !loop.foreign && <OwnMapLine now={d.now} caption={!legends} />}
+      {layers.ownMap && !OWN_MAP_HIDDEN && !loop.unavailable && !loop.foreign && <OwnMapLine now={d.now} caption={!legends} />}
       <CoverageNote data={d} />
       {loop.unavailable === "offline" || loop.unavailable === "failed" ? (
         <p role="status" className="overlay flex items-start gap-2 px-3 py-2 text-xs text-ink-2">

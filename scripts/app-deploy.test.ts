@@ -58,7 +58,8 @@ describe.skipIf(process.platform !== "linux")("vps/app-deploy.sh keeps every ver
       npm: "exit 0",
       npx: 'if [ "$1" = esbuild ]; then if [ -f mapless ]; then exit 1; fi; cat version > .mosaic.mjs; exit 0; fi; if [ -f broken ]; then exit 1; fi; mkdir -p .next/static/chunks; echo same > .next/static/chunks/shared.js; cat version > ".next/static/chunks/$(cat version).js"',
       // Our own radar map is there when a test says so.
-      systemctl: 'if [ "$1" = is-enabled ]; then [ -f "$APP/../map-installed" ]; exit; fi; echo "$2 $(cat "$APP/current/version")" >> "$APP/../restarted"',
+      systemctl:
+        'case "$1" in is-enabled | is-active) [ -f "$APP/../map-installed" ]; exit ;; stop) echo "$2 stops" >> "$APP/../paused"; exit ;; start) echo "${!#} goes on" >> "$APP/../paused"; exit ;; esac; echo "$2 $(cat "$APP/current/version")" >> "$APP/../restarted"',
       journalctl: "exit 0",
       sleep: "exit 0",
       curl: 'if [ ! -f "$APP/current/sick" ]; then echo \'{"ok":true}\'; fi',
@@ -145,7 +146,7 @@ describe.skipIf(process.platform !== "linux")("vps/app-deploy.sh keeps every ver
     expect(restarted()).toEqual(["stormcentral-app v8", "stormcentral-mosaic v8"]);
     commit("v9", "sick");
     expect(deploy().status).toBe(1);
-    // It went on running through the version that didn't come up, and still has the one before.
+    // The one before goes on: the version that didn't come up never got it.
     expect(restarted()).toEqual(["stormcentral-app v9", "stormcentral-app v8"]);
   });
 
@@ -158,5 +159,20 @@ describe.skipIf(process.platform !== "linux")("vps/app-deploy.sh keeps every ver
     rmSync(path.join(app, "releases", running(), "mapless"));
     expect(deploy("--force").status).toBe(0);
     expect(readFileSync(map(), "utf8")).toBe("v10");
+  });
+
+  it("stops our own radar map while it builds, and lets it go on however that ends", () => {
+    const paused = path.join(dir, "paused");
+    writeFileSync(path.join(dir, "map-installed"), "");
+    for (const how of [undefined, "broken", "sick"] as const) {
+      rmSync(paused, { force: true });
+      commit(`pause ${how}`, how);
+      expect(deploy().status).toBe(how ? 1 : 0);
+      expect(readFileSync(paused, "utf8")).toBe("stormcentral-mosaic stops\nstormcentral-mosaic goes on\n");
+    }
+    // Nothing new: it isn't touched.
+    rmSync(paused);
+    expect(deploy().status).toBe(0);
+    expect(existsSync(paused)).toBe(false);
   });
 });

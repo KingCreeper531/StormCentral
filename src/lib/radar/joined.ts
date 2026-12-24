@@ -21,6 +21,12 @@
  *  - The time to show is the scan's own.
  */
 
+/**
+ * For its first weeks the map is made and scored on the server (mosaic/score.ts), but nobody gets to see it: its switch
+ * isn't there, and a setting saved before counts for nothing.
+ */
+export const OWN_MAP_HIDDEN = true;
+
 export interface JoinedRadar {
   /** Each scan's start (epoch ms) and the number of its area, oldest first. The two make the file's name. */
   scans: [time: number, area: number][];

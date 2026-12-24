@@ -73,6 +73,8 @@ export interface RadarSettings {
   smooth: boolean;
   /** Our own radar map over NOAA's, from zoom 8 in (Experiment; lib/radar/joined). */
   ownMap: boolean;
+  /** Its storms are moved to where they should be right now. */
+  ownMapMove: boolean;
   /** Reflectivity in colours that red-green colour-blind people can tell apart (lib/radar/safe-colors). Off unless turned on. */
   safeColors: boolean;
   /** Loop history: the latest scans back to back, or spread over 2 or 4 hours. */
@@ -248,6 +250,7 @@ export const DEFAULT_RADAR: RadarSettings = {
   showLightning: true,
   smooth: true,
   ownMap: false,
+  ownMapMove: true,
   safeColors: false,
   history: "latest",
   warningsView: "squares",
@@ -325,6 +328,7 @@ export function normalizeRadar(r: RadarSettings): RadarSettings {
     modelParticles: r.modelParticles !== false,
     satelliteMap: r.satelliteMap === true,
     ownMap: r.ownMap === true,
+    ownMapMove: r.ownMapMove !== false,
     photos: r.photos === "color" ? "color" : "gray",
     safeColors: r.safeColors === true,
     nowcast: r.nowcast !== false,

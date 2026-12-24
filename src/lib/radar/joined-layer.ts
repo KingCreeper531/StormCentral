@@ -234,6 +234,8 @@ export class JoinedLayer {
   private scans: readonly LoadedScan[] = [];
   private keep: readonly LoadedScan[] = [];
   private at = 0;
+  /** Storms are moved to `at` from where the radars saw them. */
+  private move = true;
   private on = false;
   /** There's nothing left to show, but it's still fading out with what it had. */
   private leaving = false;
@@ -351,6 +353,12 @@ export class JoinedLayer {
   setSmooth(smooth: boolean) {
     if (smooth === this.smooth) return;
     this.smooth = smooth;
+    this.changed();
+  }
+
+  setMove(move: boolean) {
+    if (move === this.move) return;
+    this.move = move;
     this.changed();
   }
 
@@ -498,7 +506,7 @@ export class JoinedLayer {
     for (const { key, piece, site } of scans) {
       const u = this.uploaded.get(key);
       if (!u) continue;
-      const moved = movedKm(piece, this.at);
+      const moved = movedKm(piece, this.move ? this.at : piece.time);
       gl.uniform4f(program.loc("u_beam"), piece.elevation * DEG, piece.firstGateKm, piece.gateKm, 0);
       gl.uniform1f(program.loc("u_first"), piece.azimuths[0]! / 10);
       gl.uniform2f(program.loc("u_moved"), moved.east, moved.north);

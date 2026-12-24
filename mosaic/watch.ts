@@ -5,8 +5,13 @@ import { keyOf, type Bucket, type File, type Ticks } from "./bucket";
 import { clean, movedTops } from "./clean";
 import { sees } from "./hidden";
 import { agreed, motion, type Motion } from "./motion";
-import { cut, gatesWithin, pack } from "./pack";
+import { cut, cutJudged, gatesWithin, pack } from "./pack";
+import { withoutFarms } from "./farms";
+import type { Forecast } from "./forecast";
+import { judge, type Model } from "./rain";
+import { evenOut } from "./smooth";
 import type { Store } from "./store";
+import { BEAMS, tableOf } from "./tables";
 
 /** Nothing new for this long: the radar is off, and its neighbours take over its area. */
 const OFF_MS = 15 * 60_000;
@@ -17,6 +22,12 @@ const CLASSES_MS = 60_000;
 const CLASSES_LATEST_MS = 5 * 60_000;
 /** Tops are as old as the volume before, 10 minutes at most. */
 const TOPS_MAX_AGE_MS = 20 * 60_000;
+/** The higher beams are as old as the volume before, too. They change little in that time, so they're asked for this often at most. */
+const BEAMS_MAX_AGE_MS = 20 * 60_000;
+const BEAMS_AGAIN_MS = 3 * 60_000;
+/** What each of a radar's files is, by its name in the bucket. */
+const CODES = { N0B: 153, N0H: 165, N0C: 161, EET: 135, NAB: 153, N1B: 153, N1H: 165, NBB: 153, N2B: 153, N3B: 153 } as const;
+type Extra = Exclude<keyof typeof CODES, "N0B" | "N0H" | "EET">;
 /** How storms move is told from a scan and one this much older: any closer, and a step of the grid is too much speed. */
 const MOTION_FROM_MS = 12 * 60_000;
 const MOTION_TO_MS = 4 * 60_000;
@@ -65,6 +76,12 @@ interface Radar {
   waiting: Waiting[];
   /** `put`: when they were finished. */
   tops: { time: number; put: number; file: Uint8Array } | null;
+  /** Whether it has a table of what's around it (tables.ts), and whether mountains hide some of its lowest beam. */
+  table: boolean;
+  mountains: boolean;
+  /** Its newest higher beams and what goes with them, as they are in the bucket. */
+  extra: Partial<Record<Extra, { time: number; file: Uint8Array }>>;
+  extraAt: number;
   /** How its storms moved by its newest scan that could tell. */
   motion: (Motion & { time: number }) | null;
   /** The nearest first. */
@@ -81,6 +98,8 @@ export interface WatchOptions {
   sites: readonly Site[];
   bucket: Bucket;
   store: Store;
+  /** What the new cleaning needs (rain.ts). Without it, or without a radar's table, the rules of clean.ts do it. */
+  rain?: { model: Model; tables: string; version: number; forecast: Forecast | null };
   ticks?: Ticks;
   sleep?: (ms: number) => Promise<void>;
   log?: (line: string) => void;
@@ -100,6 +119,7 @@ export class Watch {
   private readonly log: (line: string) => void;
   private readonly bucket: Bucket;
   private readonly store: Store;
+  private readonly rain: WatchOptions["rain"];
   private running = 0;
   private failures = 0;
   private down = false;
@@ -111,15 +131,18 @@ export class Watch {
   private tidiedAt = -Infinity;
   private wake = () => {};
   private stopped = false;
+  /** Scans made since the start. */
+  scans = 0;
   /** Since the last report. */
-  private done = { scans: 0, without: 0, again: 0, broken: 0, late: [] as number[] };
+  private done = { scans: 0, without: 0, unforeseen: 0, again: 0, broken: 0, late: [] as number[] };
 
-  constructor({ sites, bucket, store, ticks = () => performance.now(), sleep = (ms) => new Promise((r) => setTimeout(r, ms)), log = console.log }: WatchOptions) {
+  constructor({ sites, bucket, store, rain, ticks = () => performance.now(), sleep = (ms) => new Promise((r) => setTimeout(r, ms)), log = console.log }: WatchOptions) {
     this.ticks = ticks;
     this.sleep = sleep;
     this.log = log;
     this.bucket = bucket;
     this.store = store;
+    this.rain = rain;
     this.radars = sites.map((site) => ({
       site,
       area: null,
@@ -134,6 +157,10 @@ export class Watch {
       fresh: [],
       waiting: [],
       tops: null,
+      table: false,
+      mountains: false,
+      extra: {},
+      extraAt: -Infinity,
       motion: null,
       neighbours: [],
       sees: sees(site.id),
@@ -158,6 +185,13 @@ export class Watch {
       } catch (e) {
         if (!tries) this.log(`The bucket doesn't answer (${message(e)}). Trying until it does.`);
         await this.sleep(RETRY_MS);
+      }
+    }
+    if (this.rain) {
+      for (const r of this.radars) {
+        const table = await tableOf(this.rain.tables, r.site.id);
+        r.table = table != null;
+        r.mountains = table?.hidden.some((v) => (v & 1) > 0) ?? false;
       }
     }
     const began = this.ticks();
@@ -259,7 +293,27 @@ export class Watch {
       // How long its classes have been there, or how long they'll still take if it's like the last times.
       const soon = next.file.put + Math.min(CLASSES_MS, ...r.behind) - this.bucket.now();
       r.waiting.push({ time: next.file.time, put: next.file.put, file: file.bytes, since: t, askAt: t + (r.behind.length ? Math.max(0, soon) : 0), sent: false });
+      // While its classes are on the way.
+      if (r.table) await this.higher(r, next.file.time);
     }
+  }
+
+  /** Gets a radar's newest higher beams. Nobody waits for one that isn't there: the one before does as well. */
+  private async higher(r: Radar, time: number) {
+    if (this.ticks() - r.extraAt < BEAMS_AGAIN_MS) return;
+    r.extraAt = this.ticks();
+    const get = async (product: Extra, also?: Extra) => {
+      try {
+        const file = (await this.bucket.list(r.site.id, product, Math.max(r.extra[product]?.time ?? 0, time - BEAMS_MAX_AGE_MS))).at(-1);
+        const bytes = file && (await this.bucket.get(file.key));
+        if (bytes) r.extra[product] = { time: file.time, file: bytes.bytes };
+        const classes = file && also && (await this.bucket.get(keyOf(r.site.id, also, file.time)));
+        if (classes) r.extra[also] = { time: file.time, file: classes.bytes };
+      } catch {
+        // The scan goes out without it.
+      }
+    };
+    await Promise.all([get("N1B", "N1H"), ...(r.mountains ? (["NAB", "NBB", "N2B", "N3B"] as const).map((p) => get(p)) : [])]);
   }
 
   /** Sends a scan on as soon as its classes are there, or without them when that takes too long. */
@@ -278,6 +332,14 @@ export class Watch {
       failed = e;
     }
     const waited = this.ticks() - w.since;
+    if (classes && r.table) {
+      try {
+        const alike = await this.bucket.get(keyOf(r.site.id, "N0C", w.time));
+        if (alike) r.extra.N0C = { time: w.time, file: alike.bytes };
+      } catch {
+        // The one before does.
+      }
+    }
     if (classes || (!w.sent && waited >= CLASSES_MS)) {
       try {
         const whole = await this.publish(r, w.time, w.file, classes);
@@ -339,16 +401,38 @@ export class Watch {
     const before = await this.store.between(r.site.id, time - MOTION_FROM_MS, time - MOTION_TO_MS);
     // After a start nobody knows yet, but the last piece says it.
     const then = this.moving(r, time) ?? before?.motion;
-    const end = gatesWithin(scan, r.area!);
-    const keep = clean(scan, classes, tops && then ? movedTops(tops, then, (time - above!.put) / 1000) : tops, end.reduce((a, b) => Math.max(a, b), 0));
     const number = r.number + (classes ? 1 : 0);
-    const piece = cut({ site: r.site.id, time, area: number }, scan, keep, end, r.sees, classes != null);
+    const at = { site: r.site.id, time, area: number };
+    const table = classes && r.table ? await tableOf(this.rain!.tables, r.site.id) : null;
+    let piece;
+    if (table) {
+      const extra = (product: Extra) => {
+        const e = r.extra[product];
+        return e && time - e.time < BEAMS_MAX_AGE_MS ? maybe(e.file, CODES[product]) : null;
+      };
+      const planes = (await this.rain!.forecast?.at(time)) ?? null;
+      const next = extra("N1B");
+      const judged = judge(
+        { scan, classes, alike: extra("N0C"), tops, above: next, aboveClasses: next && r.extra.N1H?.time === r.extra.N1B!.time ? extra("N1H") : null },
+        BEAMS.slice(1).map((b) => (b === "N1B" ? next : extra(b as Extra))),
+        table,
+        planes,
+        this.rain!.model,
+      );
+      piece = cutJudged(at, scan, evenOut(withoutFarms(judged)), r.area!);
+      if (!planes) this.done.unforeseen++;
+    } else {
+      const end = gatesWithin(scan, r.area!);
+      const keep = clean(scan, classes, tops && then ? movedTops(tops, then, (time - above!.put) / 1000) : tops, end.reduce((a, b) => Math.max(a, b), 0));
+      piece = cut(at, scan, keep, end, r.sees, classes != null);
+    }
     const moved = before && motion(before, piece);
     if (moved && time >= (r.motion?.time ?? 0)) r.motion = { ...moved, time };
     piece.motion = this.moving(r, time, moved && { ...moved, time }) ?? before?.motion ?? null;
     await this.store.put(r.site.id, time, number, pack(piece));
     if (this.store.newest(r.site.id)?.time === time) this.store.state(r.site.id, classes ? "ok" : "no classes");
     this.done.scans++;
+    this.scans++;
     if (!classes) this.done.without++;
     return classes != null;
   }
@@ -387,7 +471,7 @@ export class Watch {
     for (const r of this.radars) {
       if (before && !changed.some((c) => canMeet(c.site, r.site))) continue;
       r.area = ownArea(r.site, sites);
-      r.number = areaNumber(r.area, r.sees);
+      r.number = areaNumber(r.area, r.sees, r.table ? this.rain!.version : 0);
       const newest = this.store.newest(r.site.id);
       r.redo = working.has(r.site.id) && newest != null && (newest.area & ~1) >>> 0 !== r.number;
       await new Promise((next) => setImmediate(next));
@@ -418,16 +502,16 @@ export class Watch {
   }
 
   private report(before: { at: number; asked: number; bytes: number; cpu: NodeJS.CpuUsage }) {
-    const { scans, without, again, broken, late } = this.done;
+    const { scans, without, unforeseen, again, broken, late } = this.done;
     const cpu = process.cpuUsage(before.cpu);
     const min = (this.ticks() - before.at) / 60_000;
     const mb = (n: number) => Math.round(n / 1e6);
     this.log(
-      `${scans} scans in ${min.toFixed(0)} min (${without} without classes, ${again} cut again, ${broken} broken), seen ${(middle(late) / 1000).toFixed(0)} s after they were there; ` +
+      `${scans} scans in ${min.toFixed(0)} min (${without} without classes, ${this.rain ? `${unforeseen} without the forecast, ` : ""}${again} cut again, ${broken} broken), seen ${(middle(late) / 1000).toFixed(0)} s after they were there; ` +
         `${this.radars.filter((r) => r.off === false).length} radars on; ${((this.bucket.asked - before.asked) / min).toFixed(0)} questions a minute, ${mb(this.bucket.bytes - before.bytes)} MB in, ` +
         `${mb(this.store.bytes)} MB kept; ${((cpu.user + cpu.system) / 600 / min / 1000).toFixed(1)}% of a core, ${mb(process.memoryUsage.rss())} MB of memory.`,
     );
-    this.done = { scans: 0, without: 0, again: 0, broken: 0, late: [] };
+    this.done = { scans: 0, without: 0, unforeseen: 0, again: 0, broken: 0, late: [] };
     return { at: this.ticks(), asked: this.bucket.asked, bytes: this.bucket.bytes, cpu: process.cpuUsage() };
   }
 }

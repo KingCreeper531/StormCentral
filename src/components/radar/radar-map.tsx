@@ -14,6 +14,7 @@ import type { StormMark } from "@/lib/map-marks";
 import { COMMUNITY_ENABLED } from "@/lib/platform";
 import { SHOWN_KINDS } from "@/lib/places/places";
 import { tvsCells, type TvsDetection } from "@/lib/tvs-marks";
+import { OWN_MAP_HIDDEN } from "@/lib/radar/joined";
 import { FAMILIES } from "@/lib/radar/products";
 import { satelliteTimes } from "@/lib/radar/satellite";
 import { useBroadcastStore } from "@/store/broadcast-store";
@@ -90,7 +91,7 @@ function LoopRadar({ data, broadcasting }: { data: RadarData; broadcasting: bool
         onStatus={onPictures}
       />
       {/* Not in Broadcast mode yet, and there's no archive of it. */}
-      {radar.ownMap && !product.isSite && !archived && !broadcasting && <JoinedRadarLayer frames={frames} index={index} opacity={radar.opacity} smooth={radar.smooth} onReady={onScans} />}
+      {radar.ownMap && !OWN_MAP_HIDDEN && !product.isSite && !archived && !broadcasting && <JoinedRadarLayer frames={frames} index={index} opacity={radar.opacity} smooth={radar.smooth} move={radar.ownMapMove} onReady={onScans} />}
     </>
   );
 }

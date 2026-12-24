@@ -83,6 +83,8 @@ interface Props {
   index: number;
   opacity: number;
   smooth: boolean;
+  /** Storms are moved from where the radars saw them to where they should be at the frame's time. */
+  move: boolean;
   /** Per frame whether our scans for it are in (or aren't coming); null while NOAA's map is all there is to wait for. */
   onReady: (ready: readonly boolean[] | null) => void;
 }
@@ -90,9 +92,9 @@ interface Props {
 /**
  * Our own radar map (Experiment) over NOAA's: the list of scans, the ones for what's on screen and for the loop, and
  * the layer that draws them (lib/radar/joined-layer). Each frame of the loop shows, of every radar, the newest scan at
- * that time. NOAA's map stays under it and shows by itself whenever ours doesn't.
+ * that time, and the newest frame shows the present second. NOAA's map stays under it and shows by itself whenever ours doesn't.
  */
-export function JoinedRadarLayer({ frames, index, opacity, smooth, onReady }: Props) {
+export function JoinedRadarLayer({ frames, index, opacity, smooth, move, onReady }: Props) {
   const { map } = useMapContext();
   const view = useView(map);
   const hidden = usePageHidden(RELEASE_HIDDEN_MS);
@@ -123,7 +125,9 @@ export function JoinedRadarLayer({ frames, index, opacity, smooth, onReady }: Pr
 
   // ── What there is, and what's in view ─────────────────────────────────────
   const list = query.data?.list ?? null;
-  const old = !!list && now + (query.data?.clock ?? 0) - list.time > LIST_MAX_AGE_MS;
+  /** The present, by the server's clock. */
+  const present = now + (query.data?.clock ?? 0);
+  const old = !!list && present - list.time > LIST_MAX_AGE_MS;
   const sites = useMemo(() => (list && !old ? drawnSites(list) : []), [list, old]);
   const bbox = view?.bbox;
   const inView = useMemo(() => (bbox && sites.length ? sitesInView(sites, bbox) : []), [sites, bbox]);
@@ -138,10 +142,10 @@ export function JoinedRadarLayer({ frames, index, opacity, smooth, onReady }: Pr
     () =>
       frames.map((f, i) => {
         if (!list || f.forecast || (saves && i !== newest)) return { at: f.time, scans: NONE };
-        const at = momentOf(f, i === newest, list, inView);
+        const at = momentOf(f, i === newest, present);
         return { at, scans: scansAt(list, inView, at) };
       }),
-    [frames, newest, list, inView, saves],
+    [frames, newest, list, inView, saves, present],
   );
   const current = plan[index];
 
@@ -188,6 +192,7 @@ export function JoinedRadarLayer({ frames, index, opacity, smooth, onReady }: Pr
   useEffect(() => layer.setOpacity(opacity), [layer, opacity]);
   useEffect(() => layer.setSmooth(smooth), [layer, smooth]);
   useEffect(() => layer.setSafe(safe), [layer, safe]);
+  useEffect(() => layer.setMove(move), [layer, move]);
 
   // ── For the loop: which frames are ready ──────────────────────────────────
   const ready = useMemo(() => {
@@ -214,8 +219,8 @@ export function JoinedRadarLayer({ frames, index, opacity, smooth, onReady }: Pr
   else if (list && !has) state = index === newest ? "old" : "past";
   else if (on) state = "shown";
   useEffect(() => {
-    setOwnMap({ state, times: state === "shown" ? shown.current.map((s) => s.time) : [] });
-  }, [state, tick, plan, index]);
+    setOwnMap({ state, times: state === "shown" ? shown.current.map((s) => s.time) : [], moved: move && index === newest });
+  }, [state, tick, plan, index, newest, move]);
 
   // ── The value under the pointer, or where the map was tapped ──────────────
   const showing = state === "shown";
@@ -227,7 +232,7 @@ export function JoinedRadarLayer({ frames, index, opacity, smooth, onReady }: Pr
     let timer: ReturnType<typeof setTimeout> | null = null;
     const read = () => {
       raf = 0;
-      setOwnMap({ reading: place ? (readAt(shown.current, moment.current, place) ?? "noaa") : null });
+      setOwnMap({ reading: place ? (readAt(shown.current, moment.current, place, move) ?? "noaa") : null });
     };
     reader.current = read;
     const clear = () => {
@@ -267,6 +272,6 @@ export function JoinedRadarLayer({ frames, index, opacity, smooth, onReady }: Pr
       map.off("mouseout", onLeave);
       map.off("click", onTap);
     };
-  }, [map, showing]);
+  }, [map, showing, move]);
   return null;
 }

@@ -32,16 +32,18 @@ interface OwnMap {
   state: OwnMapState;
   /** When the scans on screen began. */
   times: readonly number[];
+  /** Their storms were moved to the present second. */
+  moved: boolean;
   /** The place pointed at or tapped: what ours says there, "noaa" where NOAA's map shows. */
   reading: JoinedReading | "noaa" | null;
 }
 
-const NOTHING: OwnMap = { state: "off", times: [], reading: null };
+const NOTHING: OwnMap = { state: "off", times: [], moved: false, reading: null };
 
 export const useOwnMap = create<OwnMap>()(() => NOTHING);
 
 const same = (a: OwnMap["reading"], b: OwnMap["reading"]) =>
-  a === b || (!!a && !!b && a !== "noaa" && b !== "noaa" && a.dbz === b.dbz && a.radar === b.radar && a.time === b.time);
+  a === b || (!!a && !!b && a !== "noaa" && b !== "noaa" && a.dbz === b.dbz && a.radar === b.radar && a.time === b.time && Math.round(a.moved) === Math.round(b.moved));
 
 /** Only what changed is told: this is called with every move of the pointer. */
 export function setOwnMap(next: Partial<OwnMap>) {
@@ -49,7 +51,8 @@ export function setOwnMap(next: Partial<OwnMap>) {
   const times = next.times && next.times.join() === now.times.join() ? now.times : (next.times ?? now.times);
   const reading = next.reading === undefined || same(next.reading, now.reading) ? now.reading : next.reading;
   const state = next.state ?? now.state;
-  if (state !== now.state || times !== now.times || reading !== now.reading) useOwnMap.setState({ state, times, reading });
+  const moved = next.moved ?? now.moved;
+  if (state !== now.state || times !== now.times || moved !== now.moved || reading !== now.reading) useOwnMap.setState({ state, times, moved, reading });
 }
 
 export const clearOwnMap = () => useOwnMap.setState(NOTHING);

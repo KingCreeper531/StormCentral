@@ -22,8 +22,10 @@ export const JOINED_WEST = -105;
 export const LIST_MAX_AGE_MS = 5 * 60_000;
 /** Two radars share a border softly, over this many kilometres to each side. */
 export const SOFT_KM = 2.5;
-/** The newest frame shows our scans up to this much newer than NOAA's map under it. */
-const AHEAD_MAX_MS = 6 * 60_000;
+/** Echo that was moved by less than this is as good as where the radar saw it: half a mile. */
+export const MOVED_KM = 0.8;
+/** From this age on a scan may well be wrong about small storms: a third of them grew, shrank or died by then. */
+export const OLDER_MS = 6 * 60_000;
 
 const DEG = Math.PI / 180;
 const KA = (4 / 3) * R_EARTH_KM;
@@ -98,14 +100,10 @@ export function scansAt(list: JoinedList, sites: readonly JoinedSite[], at: numb
 }
 
 /**
- * The moment a frame shows our scans for: its own, but the newest frame of a live loop doesn't wait for NOAA's map,
- * which can be minutes behind our newest scan.
+ * The moment a frame shows our scans for: its own, but the newest frame of a live loop shows the present second (`now`,
+ * by the server's clock). Its storms are moved there from where the radars saw them (movedKm), minutes ago.
  */
-export function momentOf(frame: { time: number }, newest: boolean, list: JoinedList, sites: readonly JoinedSite[]): number {
-  if (!newest) return frame.time;
-  const last = Math.max(0, ...sites.map((s) => list.radars[s.id]?.scans.at(-1)?.[0] ?? 0));
-  return Math.max(frame.time, Math.min(last, frame.time + AHEAD_MAX_MS));
-}
+export const momentOf = (frame: { time: number }, newest: boolean, now: number): number => (newest ? Math.max(frame.time, now) : frame.time);
 
 /** Where in its range a radar's gate is at a place `km` away on the ground: 0 is the middle of the first. */
 const gateAt = (p: Piece, km: number) => (slantRange(km, p.elevation) - p.firstGateKm) / p.gateKm;
@@ -145,7 +143,11 @@ export function scansToShow(wanted: readonly JoinedScan[], at: number, before: r
   return wanted.flatMap((s) => loaded(s.key) ?? before.find((b) => b.site.id === s.site.id && b.time <= at && at - b.time <= PIECE_MAX_AGE_MS) ?? []);
 }
 
-/** Which way and how far (km) the echo that is over a place at `at` was when the radar scanned. */
+/**
+ * Which way and how far (km) the echo that is over a place at `at` came since the radar scanned: one arrow for the whole
+ * radar. Where it is now is an estimate, and only the picture and the value under the pointer go by it. Rain totals,
+ * alerts and anything someone may save or act on never read this map.
+ */
 export function movedKm(p: Piece, at: number): { east: number; north: number } {
   const km = (at - p.time) / 1_000_000;
   return p.motion ? { east: p.motion.east * km, north: p.motion.north * km } : { east: 0, north: 0 };
@@ -158,26 +160,38 @@ export interface JoinedReading {
   radar: string;
   /** When it scanned. */
   time: number;
+  /** How far the echo was moved since then, km. */
+  moved: number;
+}
+
+/**
+ * What one scan says at a place at `at`: how far inside the radar's own area that is, and what's there. null: it isn't
+ * this scan's place, or it can't tell. `move`: storms are moved there.
+ */
+export function readScan({ piece: p, border, site }: LoadedScan, at: number, place: LatLon, move = true): { inside: number; reading: JoinedReading } | null {
+  const here = polarOf(site, place.lat, place.lon);
+  const r = Math.floor(radialAt(p, here.az)) % p.nRadials;
+  const inside = (border.km[r]! - here.km) * border.slope[r]!;
+  // Half of the soft edge: from there on NOAA's map is the stronger one.
+  if (inside < -SOFT_KM / 2) return null;
+  const moved = movedKm(p, move ? at : p.time);
+  const far = Math.hypot(moved.east, moved.north);
+  const from = destination(place, (Math.atan2(-moved.east, -moved.north) / DEG + 360) % 360, far);
+  const there = polarOf(site, from.lat, from.lon);
+  const q = Math.floor(radialAt(p, there.az)) % p.nRadials;
+  const gate = Math.floor(gateAt(p, there.km) + 0.5);
+  if (gate < 0 || gate >= p.ends[q]!) return null;
+  const level = p.data[q * p.nGates + gate]!;
+  if (level === HIDDEN) return null;
+  return { inside, reading: { dbz: level === NOTHING || level < LOWEST_LEVEL ? null : levelDbz(level), radar: radarName(site.id), time: p.time, moved: far } };
 }
 
 /** What the map shows of our scans at a place at `at`, or null where it shows NOAA's map. */
-export function readAt(scans: readonly LoadedScan[], at: number, place: LatLon): JoinedReading | null {
-  let best: { reading: JoinedReading; inside: number } | null = null;
-  for (const { piece: p, border, site } of scans) {
-    const here = polarOf(site, place.lat, place.lon);
-    const r = Math.floor(radialAt(p, here.az)) % p.nRadials;
-    const inside = (border.km[r]! - here.km) * border.slope[r]!;
-    // Half of the soft edge: from there on NOAA's map is the stronger one.
-    if (inside < -SOFT_KM / 2 || (best && best.inside >= inside)) continue;
-    const moved = movedKm(p, at);
-    const from = destination(place, (Math.atan2(-moved.east, -moved.north) / DEG + 360) % 360, Math.hypot(moved.east, moved.north));
-    const there = polarOf(site, from.lat, from.lon);
-    const q = Math.floor(radialAt(p, there.az)) % p.nRadials;
-    const gate = Math.floor(gateAt(p, there.km) + 0.5);
-    if (gate < 0 || gate >= p.ends[q]!) continue;
-    const level = p.data[q * p.nGates + gate]!;
-    if (level === HIDDEN) continue;
-    best = { inside, reading: { dbz: level === NOTHING || level < LOWEST_LEVEL ? null : levelDbz(level), radar: radarName(site.id), time: p.time } };
+export function readAt(scans: readonly LoadedScan[], at: number, place: LatLon, move = true): JoinedReading | null {
+  let best: ReturnType<typeof readScan> = null;
+  for (const scan of scans) {
+    const one = readScan(scan, at, place, move);
+    if (one && (!best || one.inside > best.inside)) best = one;
   }
   return best?.reading ?? null;
 }

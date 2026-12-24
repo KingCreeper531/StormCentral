@@ -65,13 +65,12 @@ describe("which scans a moment shows", () => {
   it("names a scan the same in every list", () => {
     expect(scansAt(l, sites, NOW)[0]!.key).toBe(`JKL/${NOW - 2 * MIN}-7.bin`);
   });
-  it("lets the newest frame run ahead of NOAA's map, by six minutes at most, and no other frame", () => {
+  it("shows the present second in the newest frame, and in no other one", () => {
     const frame = { time: NOW - 4 * MIN };
-    expect(momentOf(frame, true, l, sites)).toBe(NOW - 2 * MIN);
-    expect(momentOf(frame, false, l, sites)).toBe(frame.time);
-    expect(momentOf({ time: NOW - 20 * MIN }, true, l, sites)).toBe(NOW - 14 * MIN);
-    expect(momentOf({ time: NOW }, true, l, sites)).toBe(NOW);
-    expect(momentOf(frame, true, l, [])).toBe(frame.time);
+    expect(momentOf(frame, true, NOW)).toBe(NOW);
+    expect(momentOf(frame, false, NOW)).toBe(frame.time);
+    // A clock that's behind doesn't take it back.
+    expect(momentOf(frame, true, NOW - 9 * MIN)).toBe(frame.time);
   });
   it("leaves out the West, radars it doesn't know, other kinds and empty ones", () => {
     const some = list({ JKL: { ago: [1] }, ATX: { at: { lat: 48.19, lon: -122.5 }, ago: [1] }, QQQ: { ago: [1] }, LVX: { at: LVX, ago: [1], kind: "canada" }, HPX: { ago: [] } });
@@ -124,7 +123,7 @@ describe("the value at a place", () => {
     const at = from(JKL, az + 0.25, 60);
     const gate = Math.round((60.05 - 2.125) / 0.25);
     for (let g = gate - 1; g <= gate + 1; g++) p.data[(az * 2) * p.nGates + g] = 160;
-    expect(readAt([loaded(p)], NOW, at)).toEqual({ dbz: 47, radar: "KJKL", time: NOW });
+    expect(readAt([loaded(p)], NOW, at)).toEqual({ dbz: 47, radar: "KJKL", time: NOW, moved: 0 });
     expect(readAt([loaded(p)], NOW, from(JKL, az + 3, 60))?.dbz).toBe(27);
   });
   it("tells nothing there from a place it can't see: that one is NOAA's", () => {

@@ -1,13 +1,15 @@
 import { mkdir, open, readdir, readFile, rename, rm, stat } from "node:fs/promises";
 import path from "node:path";
 import { gunzipSync } from "node:zlib";
-import { JOINED_FILE, JOINED_SITE, pieceName, readPiece, type JoinedList, type JoinedRadar, type Piece } from "@/lib/radar/joined";
+import { JOINED_FILE, JOINED_SITE, PIECE_MAX_AGE_MS, pieceName, readPiece, type JoinedList, type JoinedRadar, type Piece } from "@/lib/radar/joined";
 import type { Site } from "./area";
 import type { Ticks } from "./bucket";
 
 /** Scans stay in the list for this long (the longest loop), and their files a little longer: someone may have just got the list. */
 export const KEEP_MS = 2 * 3_600_000;
 const GRACE_MS = 10 * 60_000;
+/** A scan is ready about this long after its start. */
+const USUAL_MS = 100_000;
 /** Never more than this on the disk; the oldest scans go first. Two hours of a stormy night are about 170 MB. */
 const MOST_BYTES = 400_000_000;
 
@@ -15,6 +17,8 @@ interface Scan {
   time: number;
   area: number;
   bytes: number;
+  /** When it was written, by `ticks`. Not known for what an earlier run left. */
+  made?: number;
 }
 
 interface Radar {
@@ -92,13 +96,23 @@ export class Store {
     return this.radars.get(site)!.scans.find((s) => s.time === time);
   }
 
-  /** The newest of a radar's pieces from a stretch of time, or null when there's none (or it can't be read). */
-  async between(site: string, from: number, to: number): Promise<Piece | null> {
-    const scan = this.radars.get(site)!.scans.findLast((s) => s.time >= from && s.time <= to);
-    if (!scan) return null;
+  /** The piece the app would have drawn at `time` for a radar: its newest scan that was ready `ago` (ms) before now. */
+  async drawnAt(site: string, time: number, ago: number): Promise<Piece | null> {
+    const then = this.ticks() - ago;
+    const scan = this.radars.get(site)!.scans.findLast((s) => s.time <= time && time - s.time <= PIECE_MAX_AGE_MS && (s.made ?? then - (time - s.time) + USUAL_MS) <= then);
+    return scan ? this.read(site, scan) : null;
+  }
+
+  private read(site: string, scan: Scan): Promise<Piece | null> {
     return readFile(path.join(this.dir, site, pieceName(scan.time, scan.area)))
       .then((b) => readPiece(gunzipSync(b)))
       .catch(() => null);
+  }
+
+  /** The newest of a radar's pieces from a stretch of time, or null when there's none (or it can't be read). */
+  async between(site: string, from: number, to: number): Promise<Piece | null> {
+    const scan = this.radars.get(site)!.scans.findLast((s) => s.time >= from && s.time <= to);
+    return scan ? this.read(site, scan) : null;
   }
 
   /** Writes a piece. It takes the place of the same scan's earlier one, whose file stays a little longer. */
@@ -111,7 +125,7 @@ export class Store {
     await mkdir(path.join(this.dir, site), { recursive: true });
     if (!this.leaving.delete(path.join(site, name))) await write(path.join(this.dir, site, name), bytes);
     if (before) this.leaving.set(path.join(site, pieceName(time, before.area)), this.ticks() + GRACE_MS);
-    radar.scans = [...radar.scans.filter((s) => s.time !== time), { time, area, bytes: bytes.length }].sort((a, b) => a.time - b.time);
+    radar.scans = [...radar.scans.filter((s) => s.time !== time), { time, area, bytes: bytes.length, made: before?.made ?? this.ticks() }].sort((a, b) => a.time - b.time);
     this.changed = true;
   }
 

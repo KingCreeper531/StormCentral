@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 import { useSession } from "@/hooks/queries";
+import { OWN_MAP_HIDDEN } from "@/lib/radar/joined";
 import { deviceFrameBudget, frameChoices } from "@/lib/radar/frames";
 import { familiesAvailable, FAMILIES, resolveTilts, type TiltPrefix } from "@/lib/radar/products";
 import { nearestSites, type RadarSite } from "@/lib/radar/site-utils";
@@ -104,7 +105,7 @@ export function RadarControls({
           />
         </Field>
 
-        {!isSite && !onAir && <OwnMapToggle checked={settings.ownMap} onChange={(ownMap) => onChange({ ownMap })} waiting={past} />}
+        {!OWN_MAP_HIDDEN && !isSite && !onAir && <OwnMapToggle checked={settings.ownMap} move={settings.ownMapMove} onChange={onChange} waiting={past} />}
 
         {isSite && (
           <Field label={t("Radar site")} htmlFor="radar-site">

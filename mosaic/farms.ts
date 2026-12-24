@@ -1,0 +1,76 @@
+import { DIRECTIONS } from "./area";
+import { DIRS, KMS } from "./likely";
+import { PER_KM, QUARTERS, type Judged } from "./rain";
+import { BEAMS } from "./tables";
+
+/**
+ * Wind farms look like small, very strong storms that never move: turning blades give 45 to 75 dBZ, rain or no rain.
+ * What gives them away is the next beam up. It passes over them, while a storm goes on for kilometres above the
+ * ground: in 1,300 strong echoes over such places in dry weather the next beam was weaker by 20 dB and more in 99 of
+ * 100, in storms it is about 5 dB.
+ *
+ * So over places that often echo (tables.ts), and wherever strong echo is of anything but rain, hail or snow and has
+ * nothing above it, no more is shown than the next beam and the rain around allow. Light rain over a wind farm stays
+ * light rain, and a storm that goes over one stays a storm.
+ */
+/** Echo in this share of the random scans, percent: it's the place. */
+const OFTEN = 25;
+/** Its surroundings are only asked where that is rarer. */
+const SELDOM = 15;
+/** What may be a farm the tables don't know yet, dBZ, how much weaker the next beam is, dB, and how little its drops are alike. */
+const STRONG = 30;
+const WEAKER = 20;
+const UNLIKE = 0.8;
+/** So much more than the next beam or the surroundings is still believed, dB. */
+const MARGIN = 8;
+/** Never less than this: weak echo does no harm. */
+const HARMLESS = 10;
+/** The surroundings, km to each side. */
+const AROUND = 5;
+
+export function withoutFarms({ dbz, beam, evidence: x }: Judged): Float32Array {
+  const lowest = BEAMS.indexOf("N0B");
+  const above = x.m1Up;
+  const aboveNear = (i: number) => {
+    // Its own farms close to the radar would hold their hand over ours.
+    if (!above || x.oftenAbove![i]! >= OFTEN) return -99;
+    const a = Math.floor(i / KMS);
+    const k = i % KMS;
+    let most = -99;
+    for (let da = -1; da <= 1; da++) for (let dk = -1; dk <= 1; dk++) most = Math.max(most, above[((a + da + DIRS) % DIRS) * KMS + Math.min(KMS - 1, Math.max(0, k + dk))]!);
+    return most;
+  };
+  const strange = (i: number) => above != null && x.m1![i]! > 0 && x.cc4 != null && x.cc4[i]! < UNLIKE && x.v![i]! - above[i]! >= WEAKER;
+  let out: Float32Array | null = null;
+  const around: number[] = [];
+  for (let a = 0; a < DIRS; a++) {
+    for (let k = 0; k < KMS; k++) {
+      const i = a * KMS + k;
+      if (beam[2 * a * KMS + k] !== lowest) continue;
+      const known = x.often![i]! >= OFTEN;
+      let strongest = -99;
+      for (let d = 2 * a; d < 2 * a + 2; d++) for (let q = 0; q < PER_KM; q++) strongest = Math.max(strongest, dbz[d * QUARTERS + k * PER_KM + q]!);
+      if (strongest <= HARMLESS || !(known || (strongest >= STRONG && strange(i)))) continue;
+      around.length = 0;
+      const side = Math.min(30, Math.round(AROUND / (((k + 0.5) * Math.PI) / 180)));
+      const every = Math.max(1, Math.round(side / AROUND));
+      for (let da = -side; da <= side; da += every) {
+        for (let dk = -AROUND; dk <= AROUND; dk++) {
+          if (k + dk < 0 || k + dk >= KMS) continue;
+          const j = ((a + da + DIRS) % DIRS) * KMS + k + dk;
+          if (x.often![j]! < SELDOM && !strange(j)) around.push(x.m1![j]!);
+        }
+      }
+      around.sort((p, q) => p - q);
+      const near = around.length >= 8 ? around[Math.floor(around.length * 0.75)]! : -99;
+      const most = Math.max(HARMLESS, aboveNear(i) + MARGIN, near + MARGIN);
+      if (strongest <= most) continue;
+      out ??= dbz.slice();
+      for (let d = 2 * a; d < 2 * a + 2; d++) {
+        const o = (d % DIRECTIONS) * QUARTERS + k * PER_KM;
+        for (let q = o; q < o + PER_KM; q++) if (out[q]! > most) out[q] = most;
+      }
+    }
+  }
+  return out ?? dbz;
+}

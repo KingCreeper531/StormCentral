@@ -3,8 +3,9 @@
 import { useCallback, useRef } from "react";
 import type { Translator } from "@/lib/i18n/core";
 import { useT } from "@/lib/i18n/use-t";
+import { useFormat } from "@/hooks/use-format";
 import type { BufferStatus } from "@/lib/radar/layer-manager";
-import { agesOf } from "@/lib/radar/joined-view";
+import { agesOf, MOVED_KM, OLDER_MS, type JoinedReading } from "@/lib/radar/joined-view";
 import { useOwnMap, type OwnMapState } from "@/store/own-map-store";
 import { Toggle } from "../ui/misc";
 
@@ -24,10 +25,27 @@ const NOAA_INSTEAD: Partial<Record<OwnMapState, string>> = {
 };
 
 /** Whose map it is and how old its scans are, while it's ours; null while it's NOAA's. Short: it has one line in the legend. */
-export function ownMapCaption(state: OwnMapState, times: readonly number[], now: number, t: Translator): string | null {
+export function ownMapCaption({ state, times, moved }: Pick<ReturnType<typeof useOwnMap.getState>, "state" | "times" | "moved">, now: number, t: Translator): string | null {
   const age = state === "shown" ? agesOf(times, now) : null;
   if (!age) return null;
+  if (moved) {
+    return age.from === age.to
+      ? t("Our map (Experiment), moved to now. Scans {n} min old", { n: age.to })
+      : t("Our map (Experiment), moved to now. Scans {from} to {to} min old", { from: age.from, to: age.to });
+  }
   return age.from === age.to ? t("Our map (Experiment), {n} min old", { n: age.to }) : t("Our map (Experiment), {from} to {to} min old", { from: age.from, to: age.to });
+}
+
+/**
+ * What our map says at a place: how strong the echo is and when which radar saw it. Echo that was moved since then is
+ * an estimate, and says so.
+ */
+export function ownMapReading(reading: JoinedReading, now: number, distance: (km: number) => string, t: Translator): { value: string; from: string } {
+  const n = Math.max(0, Math.round((now - reading.time) / 60_000));
+  const moved = reading.dbz !== null && reading.moved >= MOVED_KM;
+  const value = reading.dbz === null ? t("Nothing here") : moved ? t("{n} dBZ, estimate", { n: Math.round(reading.dbz) }) : `${Math.round(reading.dbz)} dBZ`;
+  const from = moved ? t("{radar} scanned {n} min ago, moved {distance} since then.", { radar: reading.radar, n, distance: distance(reading.moved) }) : `${t("{radar} scanned {n} min ago", { radar: reading.radar, n })}.`;
+  return { value, from: moved && now - reading.time >= OLDER_MS ? `${from} ${t("Storms may have changed.")}` : from };
 }
 
 /**
@@ -36,24 +54,25 @@ export function ownMapCaption(state: OwnMapState, times: readonly number[], now:
  */
 export function OwnMapLine({ now, caption }: { now: number; caption: boolean }) {
   const t = useT();
-  const { state, times, reading } = useOwnMap();
+  const fmt = useFormat();
+  const own = useOwnMap();
+  const { state, reading } = own;
   if (reading) {
-    const n = reading === "noaa" ? 0 : Math.max(0, Math.round((now - reading.time) / 60_000));
-    const scanned = reading === "noaa" ? "" : t("{radar} scanned {n} min ago", { radar: reading.radar, n });
+    const said = reading === "noaa" ? null : ownMapReading(reading, now, fmt.distanceKm, t);
     return (
       <p className="overlay px-2.5 py-1 text-xs text-ink-2 tabular">
-        {reading === "noaa" ? (
+        {!said ? (
           t("NOAA's map here. Our own can't tell at this place.")
         ) : (
           <>
-            <b className="font-semibold text-ink">{reading.dbz === null ? t("Nothing here") : `${Math.round(reading.dbz)} dBZ`}</b>. {scanned}
+            <b className="font-semibold text-ink">{said.value}</b>. {said.from}
           </>
         )}
       </p>
     );
   }
   const instead = NOAA_INSTEAD[state];
-  const text = instead ? t(instead) : caption ? ownMapCaption(state, times, now, t) : null;
+  const text = instead ? t(instead) : caption ? ownMapCaption(own, now, t) : null;
   return text ? (
     // The ages change with every frame: nothing to say out loud.
     <p role={instead && "status"} className="overlay px-2.5 py-1 text-xs text-ink-2 tabular">
@@ -62,16 +81,24 @@ export function OwnMapLine({ now, caption }: { now: number; caption: boolean }) 
   ) : null;
 }
 
-/** Its switch in the radar's settings. */
-export function OwnMapToggle({ checked, onChange, waiting }: { checked: boolean; onChange: (on: boolean) => void; waiting?: string | false }) {
+/** Its switches in the radar's settings. */
+export function OwnMapToggle({ checked, move, onChange, waiting }: { checked: boolean; move: boolean; onChange: (change: { ownMap: boolean } | { ownMapMove: boolean }) => void; waiting?: string | false }) {
   const t = useT();
   const missing = useOwnMap((s) => s.state === "missing");
   return (
     <div>
-      <Toggle label={t("Our own radar map (Experiment)")} waiting={waiting || (missing && t("This server doesn't have it."))} checked={checked} onChange={onChange} />
+      <Toggle label={t("Our own radar map (Experiment)")} waiting={waiting || (missing && t("This server doesn't have it."))} checked={checked} onChange={(ownMap) => onChange({ ownMap })} />
       <p className="label">
         {t("Every radar's own scan, joined on your device: sharper once you zoom in. Where it can't see well, NOAA's map shows.")} {t(OWN_MAP_WHY)}
       </p>
+      {checked && (
+        <>
+          <Toggle label={t("Move storms to now")} checked={move} onChange={(ownMapMove) => onChange({ ownMapMove })} />
+          <p className="label">
+            {t("A radar needs a few minutes for its next look. Until then its last one moves along with the storms, all at the same speed. That's an estimate: storms can grow, shrink or turn on the way.")}
+          </p>
+        </>
+      )}
     </div>
   );
 }

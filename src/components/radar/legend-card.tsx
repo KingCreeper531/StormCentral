@@ -8,6 +8,7 @@ import { useSafeColors } from "@/hooks/use-safe-colors";
 import type { Translator } from "@/lib/i18n/core";
 import { usePanelFocus } from "@/hooks/use-panel-focus";
 import { useT } from "@/lib/i18n/use-t";
+import { OWN_MAP_HIDDEN } from "@/lib/radar/joined";
 import { FAMILIES, familiesAvailable, legendGradient, type ProductFamily } from "@/lib/radar/products";
 import { legendOf } from "@/lib/radar/safe-colors";
 import { TVS_KEY } from "@/lib/tvs-marks";
@@ -145,7 +146,7 @@ function useCaption(product: RadarData["product"], now: number, timeZone: string
   const { loop } = useLoop();
   const own = useOwnMap();
   const f = loop.frames[loop.index];
-  const ours = ownMapCaption(own.state, own.times, now, t);
+  const ours = ownMapCaption(own, now, t);
   if (ours) return ours;
   const from = radarSource(product, loop, t);
   if (!f) return from;
@@ -263,7 +264,7 @@ export function KeyPanel({ data, map, onClose, phone = false, extra, className, 
           <p className="mt-0.5 tabular">
             {data.archived || age == null ? from : age < 1 ? t("{source}, updated now", { source: from }) : t("{source}, updated {n} min ago", { source: from, n: age })}
           </p>
-          {data.radar.ownMap && !product.isSite && !data.archived && (
+          {data.radar.ownMap && !OWN_MAP_HIDDEN && !product.isSite && !data.archived && (
             <p className="mt-0.5">
               {t("Our own radar map is an experiment. Where it can't see well, NOAA's map shows.")} {t(OWN_MAP_WHY)}
             </p>
