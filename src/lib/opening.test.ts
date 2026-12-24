@@ -315,6 +315,8 @@ describe("storms in words", () => {
   });
   it("tells how close a passing storm comes and on which side", () => {
     const w = passingWords(passing[0]!, NORMAN, say);
+    // Its time isn't when a storm gets here: the sentence about the radar leaves it alone.
+    expect(w.passes).toBe(true);
     expect(plain(w.title)).toMatch(/^Rotating storm passes 7 mi south about 7:5\d PM$/);
     expect(plain(w.detail)).toMatch(/^Closest in \d+ min, 12 mi southwest now\. Our estimate from radar\.$/);
     expect(passingWords(passing[0]!, NORMAN, { ...say, now: passing[0]!.passesAt }).detail).toBe("Closest now. Our estimate from radar.");

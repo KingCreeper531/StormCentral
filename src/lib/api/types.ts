@@ -50,6 +50,8 @@ export interface WeatherAlert {
   area?: boolean;
   /** Only the summary was sent: fetch the full text with `/api/alerts?id=` when it's opened. */
   lean?: boolean;
+  /** A spotter's warning whose text can't be put together (lib/warngen/on-map): the code for it didn't load, or this version's is gone. */
+  noText?: "failed" | "gone";
   /** The full product on the issuer's site. */
   url?: string | null;
   /** Earlier messages this one updates (NWS gives each update of a warning a new id). */
