@@ -106,3 +106,10 @@ Counted once there are at least 60 shared open days with the network's looks; if
 - **Idea 2, `line`:** as described at the top: both chances, whether each path says anything, one line, all days in folds. Against the better path alone (by its own count on the same days). Path 1's places as they are; if idea 1 passes its second test before, moved back.
 - **Idea 3, `trees`:** the same columns, small trees, against the line, two draws.
 - `either` is shown beside them and decides nothing.
+
+## Provisional until path 2's version 2 (2026-12-24, 19:05 UTC)
+- Everything above that uses path 2's table on days since 2023 rests on version 1, with its late files: the comparison on the compare days and on the 12 days, and the distances on those 12. It is counted again with version 2. The distances and the hill for days up to 2022 aren't touched by it, nor is path 1's test of idea 1.
+- The join (ideas 2 and 3) uses only version 2 or later.
+- **Look 1 at the compare days** was counted twice in one occasion: the first time with path 1's places wrongly moved on by 40 seconds.
+- **Before the join, on open days only and only to understand:** what tells the two paths apart at the same storm? Distance to the radar, age of path 1's last look, a line or a storm of its own, how many storms around. Any column that comes out of it is an idea of its own, written here before it is counted.
+- **A candidate means learning both paths twice** (`GAIN.md`, "Days beside the exam days"): once without the exam days and the 3 days around them, once with those neighbors. The joining step too.
