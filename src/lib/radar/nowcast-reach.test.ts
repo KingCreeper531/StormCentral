@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { latToY, lonToX, NOWCAST_LEADS, viewGrid, wmsUrl, xToLon, yToLat, type Eye, type Grid, type NowcastJob, type NowcastResponse } from "./nowcast-view";
 import { wideGrid } from "./sight";
 
@@ -17,6 +17,8 @@ let rains: (x: number, y: number, min: number) => boolean;
 let refuses: (url: URL) => boolean;
 /** Never answers. */
 let hangs: (url: URL) => boolean;
+/** How long an answer takes, ms. */
+let takes: (url: URL) => number;
 let asked: URL[];
 let frames: Uint8ClampedArray[];
 let posted: NowcastResponse[];
@@ -111,10 +113,12 @@ beforeEach(() => {
   );
   vi.stubGlobal("createImageBitmap", async (b: Drawable) => ({ ...b, close: () => {} }));
   hangs = () => false;
+  takes = () => 0;
   vi.stubGlobal("fetch", async (address: string, { signal }: { signal: AbortSignal }) => {
     const url = new URL(address);
     asked.push(url);
     if (hangs(url)) await new Promise((_, stop) => signal.addEventListener("abort", () => stop(signal.reason as Error), { once: true }));
+    if (takes(url)) await new Promise<void>((ok, stop) => (setTimeout(ok, takes(url)), signal.addEventListener("abort", () => stop(signal.reason as Error), { once: true })));
     const [w, s, e, n] = url.searchParams.get("bbox")!.split(",").map(Number) as [number, number, number, number];
     const [width, height, min] = ["width", "height", "time"].map((k) => Number(url.searchParams.get(k) ?? url.searchParams.get("minutes"))) as [number, number, number];
     const colorAt = (x: number, y: number) => {
@@ -276,4 +280,42 @@ it("needs nothing more where the map's own margin reaches that far", () => {
   const state = wideGrid(view(NORFOLK, 500), viewGrid(view(NORFOLK, 500)))!;
   expect(wideGrid(box, viewGrid(box), state)).not.toBe(state);
   expect(wmsUrl("https://noaa.test/ows?width=512&height=512&bbox={bbox-epsg-3857}", wide)).toContain(`width=${wide.width}&height=${wide.height}`);
+});
+
+describe("a dry map with a line 20 km west of its edge", () => {
+  const box = view(NORFOLK, 100);
+  const outside = (url: URL) => url.searchParams.get("width") !== "512";
+  beforeEach(() => {
+    toward = [1, 0];
+    const front = lonToX(box[0]) - speed(NORFOLK.lat) * (20 / FAST_KMH);
+    rains = (x, _, min) => x < front + ((min - GAP_MIN) / 60) * speed(NORFOLK.lat);
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance"] });
+  });
+  afterEach(() => void vi.useRealTimers());
+
+  it.each([2_900, 3_500, 5_500])("has the line on its way when the wider pictures take %i ms", async (ms) => {
+    takes = (url) => (outside(url) ? ms : 0);
+    const { grid, answer } = await estimate(box);
+    expect(answer.ok).toBe(true);
+    expect(shares(frames.at(-1)!, grid).rain).toBeGreaterThan(0.4);
+  });
+
+  it.each([
+    ["take 6.5 seconds", () => void (takes = (url) => (outside(url) ? 6_500 : 0))],
+    ["aren't to be had", () => void (refuses = outside)],
+    ["never answer", () => void (hangs = outside)],
+  ])("never says that it's dry when they %s", async (_, set) => {
+    set();
+    expect((await estimate(box)).answer).toMatchObject({ ok: false, gap: "failed" });
+  });
+
+  it("says so when it has looked there and nothing comes", async () => {
+    rains = () => false;
+    expect((await estimate(box)).answer).toMatchObject({ ok: false, gap: "dry" });
+  });
+
+  it("doesn't call it too little rain when only the older one is missing", async () => {
+    refuses = (url) => outside(url) && url.searchParams.get("time") === "0";
+    expect((await estimate(box)).answer).toMatchObject({ ok: false, gap: "failed" });
+  });
 });

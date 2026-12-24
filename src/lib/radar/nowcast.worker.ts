@@ -144,8 +144,10 @@ function placeOf(wide: Grid, g: Grid) {
 interface Layer {
   layer: NowcastLayer;
   newest: Scan;
-  /** The newest scan of the wider area. */
+  /** The newest scan of the wider area; null too when it didn't load. */
   around: Scan | null;
+  /** One of its wider pictures didn't load. */
+  missed: boolean;
   /** In pixels of the job's grid. */
   perMin: Motion | null;
   echoes: boolean;
@@ -159,8 +161,14 @@ const FINE_KM = 2.1;
 /** One radar's scans and the motion between them, or null when they didn't load. */
 async function follow(layer: NowcastLayer, job: NowcastJob, wide: Grid | null, signal: AbortSignal): Promise<Layer | null> {
   const g = job.grid;
+  let missed = false;
   const wider = async (src: NowcastSource) => {
     if (!wide) return null;
+    const scan = await inTime(src, wide);
+    missed ||= !scan;
+    return scan;
+  };
+  const inTime = async (src: NowcastSource, wide: Grid) => {
     const late = new AbortController();
     const stop = () => late.abort();
     signal.addEventListener("abort", stop, { once: true });
@@ -200,7 +208,7 @@ async function follow(layer: NowcastLayer, job: NowcastJob, wide: Grid | null, s
     perMin = measure(older, newest, g) ?? (around && echoCover(around.echoes) > 0 ? measureWide(await wider(layer.older)) : null);
   }
   const wet = (s: Scan, on: Grid) => echoCover(s.whole ? echoIntensity(s.picture.data, on.width, on.height) : s.echoes) > 0;
-  return { layer, newest, around, perMin, echoes: wet(newest, g) || (!!wide && !!around && wet(around, wide)) };
+  return { layer, newest, around, missed, perMin, echoes: wet(newest, g) || (!!wide && !!around && wet(around, wide)) };
 }
 
 /** The wider area of the job before. */
@@ -219,10 +227,12 @@ async function run(job: NowcastJob, signal: AbortSignal): Promise<NowcastRespons
   if (both) for (const l of layers) if (l.layer.id === "loop") l.perMin = both;
   if (!layers.length) return failed;
   const wet = layers.filter((l) => l.echoes);
-  // What didn't load could have rain in it: that's no dry map.
-  if (!wet.length) return without.length ? failed : { id: job.id, ok: false, gap: "dry" };
+  // Where it looked past the map: only there it knows what comes.
+  const seen = layers.filter((l) => !wide || l.around);
+  // What didn't load could have rain in it: that's no dry map, whether it's on the map or on its way there.
+  if (!wet.length) return without.length || seen.length < layers.length ? failed : { id: job.id, ok: false, gap: "dry" };
   const leading = wet.find((l) => l.perMin)?.perMin;
-  if (!leading) return { id: job.id, ok: false, gap: "few" };
+  if (!leading) return layers.some((l) => l.missed) ? failed : { id: job.id, ok: false, gap: "few" };
   const canvas = new OffscreenCanvas(g.width, g.height);
   const ctx = canvas.getContext("2d");
   if (!ctx) return failed;
@@ -234,7 +244,7 @@ async function run(job: NowcastJob, signal: AbortSignal): Promise<NowcastRespons
   const blind = unseen(g, sight);
   const lowest = wet.at(-1)!;
   markUnseen(lowest.newest.picture.data, blind);
-  if (wide && lowest.around) markUnseen(lowest.around.picture.data, unseen(wide, sight));
+  if (wide && lowest.around) markUnseen(lowest.around.picture.data, unseen(wide, sightOf(seen.map((l) => l.layer.sees))));
   // A few echoes at the edge of another radar move with the rest.
   const runs = wet.map((l) => {
     const around: Around | null = wide && l.around && { rgba: l.around.picture.data, w: wide.width, h: wide.height, ...placeOf(wide, g) };
