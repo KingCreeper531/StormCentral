@@ -1,4 +1,4 @@
-/** Stand-in with the real module's interface, until its files are here. It answers "not known" to everything. */
+/** Stand-in with the real module's interface, until its files are here: no kinds to show, and "not known" to every question. */
 import type { Geometry } from "geojson";
 
 export type PlaceKind = "school" | "care" | "mobileHomes" | "airport" | "hospital";
@@ -14,7 +14,7 @@ export interface AreaAnswer {
   places: StormPlace[];
 }
 
-export const SHOWN_KINDS: readonly PlaceKind[] = ["airport", "school", "care", "mobileHomes"];
+export const SHOWN_KINDS: readonly PlaceKind[] = [];
 export const LIST_YEARS: Record<PlaceKind, string> = { school: "2024", care: "2024", mobileHomes: "2024", airport: "2024", hospital: "2024" };
 export const PEOPLE_YEAR = 2020;
 /** Where the lists come from, in the words their owners ask for. */

@@ -94,3 +94,8 @@ describe("the satellite map in color or in black and white", () => {
     expect(radar()).toMatchObject({ photos: "gray" });
   });
 });
+
+it("keeps the chosen signs while there are no lists of places yet, so they're there when the lists are", () => {
+  expect(normalizeRadar(DEFAULT_RADAR).signs).toEqual(["airport", "school"]);
+  expect(normalizeRadar({ ...DEFAULT_RADAR, signs: ["care", "hospital"] }).signs).toEqual(["care"]);
+});

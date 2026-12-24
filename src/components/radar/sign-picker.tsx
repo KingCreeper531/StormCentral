@@ -10,7 +10,9 @@ import { Toggle } from "../ui/misc";
 export function SignPicker({ value, blocked, onChange }: { value: readonly PlaceKind[]; blocked?: React.ReactNode; onChange: (kinds: PlaceKind[]) => void }) {
   const t = useT();
   const id = useId();
+  // None while there are no lists: a switch that changes nothing is worse than no switch.
   const kinds = SHOWN_KINDS.filter((k): k is keyof typeof PLACE_KINDS => k in PLACE_KINDS);
+  if (!kinds.length) return null;
   return (
     <div role="group" aria-labelledby={id} className="py-2.5">
       <p id={id} className="text-[13px] font-medium text-ink">

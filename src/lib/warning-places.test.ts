@@ -1,7 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { WeatherAlert } from "./api/types";
 import type { PlaceKind, StormPlace } from "./places/places";
 import { areaToCount, COUNTED_KINDS, countPlaces, listYears, shapeKey } from "./warning-places";
+
+// With the lists there.
+vi.mock("./places/places", async (real) => ({ ...(await real<object>()), SHOWN_KINDS: ["airport", "school", "care", "mobileHomes"] }));
 
 const box: WeatherAlert["geometry"] = { type: "Polygon", coordinates: [[[-98, 35], [-97, 35], [-97, 36], [-98, 35]]] };
 const alert = (event: string, more: Partial<WeatherAlert> = {}) => ({ event, geometry: box, ...more }) as WeatherAlert;
