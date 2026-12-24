@@ -12,9 +12,11 @@ import {
   type AviationMetarsResponse,
 } from "../aviation";
 import { decodeMetar, FLIGHT_CATEGORIES, type FlightCategory } from "../aviation/decode";
+import { AHEAD_MS, fallingIn, NOW_KM, townOf, type AirportNow, type AirportsNowResponse } from "../aviation/now";
+import { haversineKm } from "../geo";
 import { cached } from "./cache";
 import type { Feed } from "./types";
-import { badParams, upstreamJson } from "./upstream";
+import { badParams, parseLatLon, upstreamJson } from "./upstream";
 import { trueNow } from "./true-time";
 
 /**
@@ -25,6 +27,8 @@ import { trueNow } from "./true-time";
  *  - airports load by 10° tile (lib/aviation), each tile cached 5 minutes and
  *    shared by everyone viewing it, and only id, position and flight
  *    category go to the map;
+ *  - from the same tiles, what falls at the airports around a place, for Radar's
+ *    sentence (lib/aviation/now);
  *  - one airport's full METAR (5 min) and TAF (15 min) load when its card opens;
  *  - SIGMETs and G-AIRMETs are one small national set, cached 5 minutes.
  * The Data API answers 204 (no body) when nothing matches: that reads as empty.
@@ -89,6 +93,34 @@ export function parseMetarRows(raw: unknown, nowMs = trueNow()): AirportRow[] {
   return [...newest.values()].map((v) => v.row);
 }
 
+/** A sensor that tells rain from snow, and works: the US's stations say so in their remarks. */
+const SENSOR = /\bAO2\b/;
+const NO_SENSOR = /\bPWINO\b/;
+
+/** The newest report of each airport whose sensor tells rain from snow, with what falls there. */
+export function parseAirportsNow(raw: unknown, nowMs = trueNow()): AirportNow[] {
+  const newest = new Map<string, AirportNow>();
+  for (const m of list(raw)) {
+    const id = typeof m.icaoId === "string" ? m.icaoId.trim().toUpperCase() : "";
+    const [lat, lon, at] = [num(m.lat), num(m.lon), apiTime(m.obsTime) ?? apiTime(m.reportTime)];
+    if (!AIRPORT_ID.test(id) || lat == null || lon == null || at == null || typeof m.rawOb !== "string") continue;
+    if (at > nowMs + AHEAD_MS) continue;
+    if (!SENSOR.test(m.rawOb) || NO_SENSOR.test(m.rawOb) || (newest.get(id)?.at ?? -Infinity) >= at) continue;
+    // Behind "RMK" the same letters mean other things ("SNB05": when it began).
+    const falls = m.rawOb.split(/\sRMK\b/)[0]!.split(/\s+/).filter((token) => token !== id && fallingIn(token)).join(" ");
+    newest.set(id, { id, town: townOf(m.name), lat: round3(lat), lon: round3(lon), at, falls });
+  }
+  return [...newest.values()];
+}
+
+/** One tile's reports, asked once for both the map's airports and those around a place. */
+const tile = (lat: number, lon: number) =>
+  cached(`aviation:metars:${lat},${lon}`, 5 * MIN, async () => {
+    // The Data API's bbox is lat0,lon0,lat1,lon1.
+    const raw = await awcJson(`metar?format=json&bbox=${lat},${lon},${lat + AVIATION_TILE_DEG},${lon + AVIATION_TILE_DEG}`);
+    return { rows: parseMetarRows(raw), now: parseAirportsNow(raw) };
+  });
+
 const categoryOf = (v: unknown): FlightCategory | null => (FLIGHT_CATEGORIES as readonly unknown[]).includes(v) ? (v as FlightCategory) : null;
 
 export const aviationMetarsFeed: Feed<AviationMetarsResponse> = {
@@ -100,10 +132,7 @@ export const aviationMetarsFeed: Feed<AviationMetarsResponse> = {
     const tiles = tilesIn(box);
     const results = await Promise.allSettled(
       tiles.map(([lat, lon]) =>
-        cached(`aviation:metars:${lat},${lon}`, 5 * MIN, async () =>
-          // The Data API's bbox is lat0,lon0,lat1,lon1.
-          parseMetarRows(await awcJson(`metar?format=json&bbox=${lat},${lon},${lat + AVIATION_TILE_DEG},${lon + AVIATION_TILE_DEG}`)),
-        ),
+        tile(lat, lon).then((r) => r.rows),
       ),
     );
     const ok = results.filter((r): r is PromiseFulfilledResult<AirportRow[]> => r.status === "fulfilled");
@@ -112,6 +141,39 @@ export const aviationMetarsFeed: Feed<AviationMetarsResponse> = {
     const airports = new Map<string, AirportRow>();
     for (const r of ok) for (const row of r.value) airports.set(row[0], row);
     return { airports: [...airports.values()], updated: new Date(trueNow()).toISOString() };
+  },
+};
+
+/** So many airports are given out: the nearest may have an old report. */
+const NOW_MOST = 6;
+/** What falls at the airports around a place, for Radar's sentence. `lat` and `lon` in tenths of a degree, so that neighbours share the answer. */
+export const aviationNowFeed: Feed<AirportsNowResponse> = {
+  path: "/api/aviation/now",
+  maxAge: 300,
+  async load(sp) {
+    const at = parseLatLon(sp);
+    if (!at) throw badParams("lat/lon required");
+    const p = { lat: Math.round(at.lat * 10) / 10, lon: Math.round(at.lon * 10) / 10 };
+    const [dLat, dLon] = [NOW_KM / 111, NOW_KM / (111 * Math.max(0.2, Math.cos((p.lat * Math.PI) / 180)))];
+    const box = [p.lat - dLat, p.lon - dLon, p.lat + dLat, p.lon + dLon] as const;
+    let airports: AirportNow[];
+    if (typeof window === "undefined") {
+      const down = (v: number) => Math.floor(v / AVIATION_TILE_DEG) * AVIATION_TILE_DEG;
+      const tiles = new Map([[box[0], box[1]], [box[0], box[3]], [box[2], box[1]], [box[2], box[3]]].map(([lat, lon]) => [`${down(lat!)},${down(lon!)}`, [down(lat!), down(lon!)] as const]));
+      // One that can't be had may have had the nearest airport: then nothing is said.
+      airports = (await Promise.all([...tiles.values()].map(([lat, lon]) => tile(lat, lon)))).flatMap((r) => r.now);
+    } else {
+      // An app without a server of ours asks for these few alone, not for a tile's 400 kB.
+      airports = parseAirportsNow(await awcJson(`metar?format=json&bbox=${box.map((v) => v.toFixed(2)).join(",")}`));
+    }
+    return {
+      airports: airports
+        .map((a) => ({ a, km: haversineKm(p, a) }))
+        .filter(({ km }) => km <= NOW_KM)
+        .sort((x, y) => x.km - y.km)
+        .slice(0, NOW_MOST)
+        .map(({ a }) => a),
+    };
   },
 };
 

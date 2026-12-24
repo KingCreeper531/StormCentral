@@ -73,6 +73,7 @@ const NOT_AT_FIRST: Record<Page, RegExp[]> = {
     /auto-outlook\/(check|balloons|words)/,
     /layers\/gis-layers/,
     /layers\/sign-key/,
+    /lib\/aviation\/(decode|now|weather)/,
     /lib\/gis\//,
     /lib\/own-map\/(style|tiles|pmtiles)/,
     /lib\/report-changes/,

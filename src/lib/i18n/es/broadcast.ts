@@ -53,6 +53,7 @@ export const BROADCAST: Record<string, string> = {
   "{area}, until {when}": "{area}, hasta {when}",
   "Radar {time}": "Radar {time}",
   "Extrapolated {time}": "Extrapolado {time}",
+  "Extrapolated {time}. Striped: unknown": "Extrapolado {time}. A rayas: no se sabe",
   "Loading radar": "Cargando radar",
   "Radar unavailable": "Radar no disponible",
   "Light on radar": "Débil",

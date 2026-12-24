@@ -27,7 +27,7 @@ export const REACH_KM = 460;
  * rain up to 250 km away as nearby, a quarter to two fifths of it at 300 to 350 km, where the beam is 9 km up, and
  * nearly none beyond. An empty picture there would pass for dry weather.
  */
-const SEES_KM = 350;
+export const SEES_KM = 350;
 export const SEES_WELL_KM = 300;
 /**
  * From here on the beam can pass over all of the rain or snow: in cold air it falls from low clouds. When an airport in
@@ -55,7 +55,7 @@ const CANADA_NORTH = [
 /** Points no further apart than this stand in for Canada's radars, so that all the map asks is how far away one is. */
 const POINT_REACH_KM = 130;
 
-interface Seer extends LatLon {
+export interface Seer extends LatLon {
   area: MosaicAreaId;
   reach: number;
 }
@@ -69,7 +69,8 @@ const CANADA: Seer[] = CANADA_NORTH.flatMap((north, i) => {
   for (let lat = north - 1.1; lat > south; lat -= 1.5) out.push({ lat, lon: -127.5 + i, area: "conus", reach: POINT_REACH_KM });
   return out;
 });
-const SITES = [...US_SITES, ...CANADA];
+/** Every radar in the mosaics, with how far it reaches. */
+export const SITES: readonly Seer[] = [...US_SITES, ...CANADA];
 
 /** `lon` counted the way that lies nearest to `to`, across the date line. */
 const near = (lon: number, to: number) => lon + 360 * Math.round((to - lon) / 360);
