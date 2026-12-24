@@ -1,0 +1,54 @@
+# A network that is asked about the time ahead: the gate
+
+An experiment, not a warning. **Draft, written 2026-12-24 22:19 UTC, before any scan was read for learning.** Final once the keeper of the proof has agreed.
+
+**Question.** TorNet learned "is there a tornado in this picture?". Does a small network of our own that learned "does one touch down here in 3 to 30 minutes?", and that sees how the storm changes, tell storms apart that path 1 ("net-line") gives the same chance?
+
+## What it costs (measured 2026-12-24, 4 cores, no graphics card)
+- **Reading:** 240 scans of five open days of 2021 and 2022 in 69 seconds, none failed: about 12,500 scans an hour. `speed_read.py`.
+- **Learning:** a network of 264,000 weights on 16 layers of 64 × 64 points learns from 320 examples a second (96 × 96: 125), tried on random numbers. `speed_learn.py`.
+- **Worked out from that:** about 20,000 scans for learning (1.6 hours) and 5,000 for the gate (0.4 hours); one pass over about 11,000 examples is 35 seconds, so five networks with 25 passes each take about 1.2 hours. The numbers of scans are estimates from the tables, not counted yet.
+- It can be done without a graphics card.
+
+## Learning days
+The 663 days of `older-days` (October 2020 to December 2022): free, no compare days, no closed days, no exam days. **Nothing is learned from 2023 on,** so the gate's days and the 280 days can't have been seen. TorNet's values aren't used on these days at all, because that network may know them.
+
+## Examples
+- One example is one storm at the time a mark could have been made after a scan (last ray plus 15 seconds, velocity files there, plus 40 seconds). First chance 0.02 or more.
+- **Yes:** by the common judge at the place where the tornado usually is (`at_tornado`), a mark begun then would be right about a tornado that touches down 3 to 30 minutes later.
+- **Left out, neither yes nor no:** a mark would be right about a tornado that is on the ground, just over, or less than 3 minutes away.
+- **No:** everything else.
+- From storms with a yes: up to 5 moments, 5 minutes or more apart. In the tables 836 storms have one (by the list's place).
+- From ordinary storms: one moment each, the one with the highest chance. All with 0.05 or more (about 5,200) and 1,800 drawn from those between 0.02 and 0.05. **So most of what it learns against are storms that look dangerous,** as the keeper's count asks for. Weights make both sides equal.
+
+## What it sees
+- **Three looks:** the newest scan, the ones nearest to 6 and 12 minutes earlier (within 3 minutes; empty if there is none). How many scans there were is no input, because people steer that.
+- Each laid on a square of 48 × 48 km, 64 × 64 points, around `at_tornado`'s place, moved back with the storm's motion and turned so that the motion points up. Per look: reflectivity, velocity without the storm's own motion, and correlation coefficient of the lowest tilt; turning (change of velocity across the beam) of both tilts.
+- The beam's direction in that square, km to the radar, and the first chance (log odds).
+- No warnings, watches or reports.
+- While learning, pictures are moved by up to 1.5 km and turned by up to 15 degrees, so that rounded places don't matter.
+
+## The network
+Four steps of two 3 × 3 convolutions (24, 48, 72, 96 wide), the highest value of each, then one layer with the numbers. AdamW, half of the last values dropped. Five networks, each learned without one fold of 2020 to 2022 (3 days clear); the number of passes (at most 25) is where the left-out fold's loss is lowest. Their mean is the score. **Nothing else is tuned, and nothing of the gate's days is looked at while learning.**
+
+## Two tries of ten
+- **A:** three looks. This is the one that decides.
+- **B:** the newest look alone, otherwise the same. Says whether the change matters.
+- **Control, no try:** the first chance and km to the radar alone, learned on the same examples.
+
+## The gate
+- **Days:** the 128 days of `tornado-scans/gate-days.txt` (the 140 choosing days without the 12 of tornado-missed). The 280 others stay shut.
+- **Rows:** as the examples, at most one per storm and 10 minutes. Yes and no as above, the left-out rows are left out here too. Every tornado weighs the same, and so does every ordinary storm and half hour.
+- **Which ordinary storms are read:** all rows of a storm with a yes, and ordinary ones drawn by net-line's chance so that each yes has about ten partners. Drawn by chance and seed only, before any picture.
+- **The number:** pairs of one yes and one no with nearly the same chance of net-line (log odds within 0.1). In how many of 100 pairs is A's score higher for the yes? 50 says nothing.
+- **Passed** if all four hold: 55 or more; the 99% range above 50 (10,000 draws of blocks of 5 days); above 50 without the three days with the most tornadoes; and higher than the control's number, middle value of the difference above zero also without those three days.
+- **Then** its score goes into the second step beside path 1's own inputs, learned in the usual folds, and gets one count on the 280 days with `gain.py` (99.5% range). The number for that is named before it.
+- **Not passed:** stopped, and said so. The pictures of path 2 (national rotation grids) would be the next thing to ask, as an idea of its own.
+
+**Shown beside it, deciding nothing:** B; pairs from the same day; tornadoes 3 to 15 and 15 to 30 minutes ahead; only storms with a clear sign in the scans; by distance to the radar.
+
+## What a no would not say
+836 storms are few for a network that starts from nothing. A no means that this small network with these days doesn't see it, not that nobody could.
+
+## Who does what
+tornado-scans keeps TorNet's inner layer and the reading of the 128 days for itself; this session reads 2020 to 2022 with the same decoder. Its cut-outs are too big to hand over, so the gate's scans are read here again, only those that are needed.
