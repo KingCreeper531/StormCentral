@@ -41,6 +41,8 @@ export interface RadarFrame {
   image?: { url: string; coordinates: PictureCorners };
   /** Decoded radar, drawn from its gates on the GPU (lib/pro/nexrad/sweep-layer). */
   sweep?: SweepImageData;
+  /** Whether the weather service's own winds are still awaited, or there are none (`DecodedFrame.windCheck`). */
+  windCheck?: "running" | "none";
 }
 
 export const MOSAIC_SITE = "USCOMP";

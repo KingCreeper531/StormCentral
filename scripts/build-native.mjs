@@ -99,6 +99,9 @@ if (target === "desktop") {
   cpSync(path.join(root, "public"), path.join(out, "public"), { recursive: true });
   // Never ship a developer's local database or env files.
   for (const junk of ["data", ".env", ".env.local", ".env.production", ".env.production.local"]) rmSync(path.join(out, junk), { recursive: true, force: true });
+  // An app that opens the hosted site searches places there: 16 MB less to install. Its own server, should it ever run, asks
+  // the services the search falls back to (lib/api/open-meteo).
+  if (process.env.STORMCENTRAL_URL) rmSync(path.join(out, "src", "lib", "place-search", "data"), { recursive: true, force: true });
   if (!existsSync(path.join(out, "server.js"))) throw new Error("standalone build is missing server.js");
   console.log(`✓ desktop server staged in ${path.relative(root, out)}/`);
 } else {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { cleanGaugePicks, flowText, pickedGauge, pickGauge, stageText } from "./river-gauges";
+import { cleanGaugePicks, flowText, pickedGauge, pickGauge, stageText, waterTempGauge } from "./river-gauges";
+import type { RiverSite } from "./api/types";
 
 const norman = { lat: 35.2226, lon: -97.4395 };
 const denver = { lat: 39.7392, lon: -104.9903 };
@@ -30,5 +31,23 @@ describe("river numbers", () => {
     expect(stageText(10, "m", "en-US")).toBe("3.05\u00a0m");
     expect(stageText(0.58, "ft", "en-US", true)).toBe("+0.58\u00a0ft");
     expect(stageText(-0.58, "m", "en-US", true)).toBe("−0.18\u00a0m");
+  });
+});
+
+describe("the gauge for the water's temperature", () => {
+  const gauge = (id: string, distanceKm: number, temp: number | null) => ({ id, distanceKm, waterTemp: temp == null ? null : { latest: temp } }) as unknown as RiverSite;
+  const id = (sites: RiverSite[], chosen: RiverSite | null) => waterTempGauge(sites, chosen)?.id ?? null;
+  it("is the chosen one, else the nearest that measures it", () => {
+    const [a, b, c] = [gauge("a", 2, null), gauge("b", 30, 6), gauge("c", 12, 7)];
+    expect(id([a, b, c], a)).toBe("c");
+    expect(id([a, b, c], b)).toBe("b");
+    expect(id([a], a)).toBeNull();
+    expect(id([], null)).toBeNull();
+  });
+  it("isn't one too far off, or one that can't be in water", () => {
+    expect(id([gauge("a", 2, null), gauge("far", 80, 6)], null)).toBeNull();
+    expect(id([gauge("broken", 2, 74), gauge("b", 9, 6)], null)).toBe("b");
+    expect(id([gauge("broken", 2, -17.8)], null)).toBeNull();
+    expect(id([gauge("ice", 2, 0)], null)).toBe("ice");
   });
 });
