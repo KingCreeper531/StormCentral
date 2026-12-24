@@ -104,16 +104,23 @@ export const advisoryStands = (s: TropicalStorm, now: number): boolean => now - 
 
 /**
  * The newest advisory of every storm in the Mesonet's answer: texts between control characters, or a line that says
- * there were none. Null for anything else: a page about a fault mustn't pass for "no storms".
+ * there were none. Null for anything else: a page about a fault mustn't pass for "no storms". `unread`: how many of
+ * the numbers Guam writes under have a newest text that can't be read, so a storm that's missing or out of date.
  */
-export function parseAdvisories(answer: string, now: number): TropicalStorm[] | null {
-  if (/^\s*ERROR: Could not Find/i.test(answer)) return [];
-  const texts = answer.split(/(?=^WTPQ\d\d PGUM )/m).filter((s) => s.startsWith("WTPQ"));
+export function parseAdvisories(answer: string, now: number): { storms: TropicalStorm[]; unread: number } | null {
+  if (/^\s*ERROR: Could not Find/i.test(answer)) return { storms: [], unread: 0 };
+  const texts = answer.split(/(?=^WTPQ\d\d PGUM\b)/m).filter((s) => s.startsWith("WTPQ"));
   if (!texts.length) return null;
   const newest = new Map<string, TropicalStorm>();
+  /** By number (WTPQ31, WTPQ32): its newest text, and whether it could be read. */
+  const latest = new Map<string, { at: number; ok: boolean }>();
   let read = 0;
   for (const text of texts) {
     const s = parseAdvisory(text, now);
+    const [, number, time] = /^(WTPQ\d\d) PGUM ?(\d{6})?/.exec(text)!;
+    // Without a time it could be the newest.
+    const at = headingTime(time ?? "", now) ?? Infinity;
+    if (at >= (latest.get(number!)?.at ?? -Infinity)) latest.set(number!, { at, ok: !!s });
     if (!s) continue;
     read++;
     const have = newest.get(s.id);
@@ -121,5 +128,6 @@ export function parseAdvisories(answer: string, now: number): TropicalStorm[] | 
   }
   // Written differently from now on: that's a fault too.
   if (!read) return null;
-  return [...newest.values()].filter((s) => advisoryStands(s, now));
+  const unread = [...latest.values()].filter((x) => !x.ok && now - x.at <= ADVISORY_KEPT_MS).length;
+  return { storms: [...newest.values()].filter((s) => advisoryStands(s, now)), unread };
 }

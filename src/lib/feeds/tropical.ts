@@ -70,6 +70,8 @@ export interface TropicalStorm {
 export interface TropicalResponse {
   storms: TropicalStorm[];
   updated: string;
+  /** Guam's only: advisories in effect that couldn't be read, so a storm may be missing or out of date. */
+  unread?: number;
 }
 
 const STORMS_URL = "https://www.nhc.noaa.gov/CurrentStorms.json";
