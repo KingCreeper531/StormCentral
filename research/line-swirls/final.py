@@ -4,6 +4,7 @@ The final rules (FINAL-RULES.md) as a program: every condition, then yes, no or 
   python final.py <signs.parquet with later> <rivals.parquet>            the verdict
   python final.py <signs.parquet with later> <rivals.parquet> redraw N   how often whole spells drawn again would pass, sign by sign
 """
+import os
 import sys
 from multiprocessing import Pool
 
@@ -11,7 +12,7 @@ import numpy as np
 import pandas as pd
 
 import clogit
-from main import BAR, BASE, NAME, SIGNS, fake, go, holm
+from main import BAR, BASE, NAME, SIGNS, fake, first, go, holm
 
 TESTED = ("deep", "kdp", "cross")  # "wide" did nothing on the open days: only its range is given
 PEOPLE = 6334  # people within 10 km: the middle value of tornado swirls on the open days, as PLAN.md says; not changed on the closed days
@@ -85,5 +86,16 @@ if __name__ == "__main__":
         print(f"\n{NAME[s].upper()}: {say[s]}\n  main {m['odds']:.2f} ({r['lo']:.2f} to {r['hi']:.2f}, spells redrawn), {m['sets']} sets, against {BAR} p {m['bar']:.2g}, Holm {h[s]:.2g}")
         for n, ok, t in c:
             print(f"  {'holds' if ok else 'FAILS'}  {n}: {t}")
+    print("\nSHOWN, decides nothing")
+    used = set(open(f"{os.path.dirname(os.path.abspath(__file__))}/closed-days-used-elsewhere.txt").read().split())
+    for s in TESTED:
+        for name, q in (("tornado EF1 and more", d[d.set.isin(d[d.tor & (pd.to_numeric(d.ef, errors="coerce") >= 1)].set)]), ("only days no other test here has used", d[~d.day.isin(used)])):
+            if len(q):
+                r = go(q, s)
+                print(f"  {NAME[s]}, {name}: {r['odds']:.2f} ({r['lo']:.2f} to {r['hi']:.2f}), {r['sets']} sets")
+        print(f"  {NAME[s]}, tornado's swirl first in 100 sets:", {k: round(v) for k, v in first(d, s).items()})
+    k = [s for s in TESTED if say[s] == "YES"]
+    if len(k) > 1:
+        print("  all signs with a yes together, first in 100 sets:", {k: round(v) for k, v in first(d, k[0], more=k[1:]).items()})
     r = go(d, "wide", draws=2000)
     print(f"\nNARROW, not tested for a yes: {r['odds']:.2f} ({r['lo']:.2f} to {r['hi']:.2f})")

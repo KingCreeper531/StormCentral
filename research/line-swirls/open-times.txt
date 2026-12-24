@@ -1,0 +1,33 @@
+
+zero 5 minutes later (3 to 8 minutes before): 321 sets, 155 days
+  strength, distance accounted for               3.14 (2.62 to 3.77)  sets 321  p 6.88e-35  p against 1.15 2.86e-27
+  narrow                                         1.22 (0.99 to 1.50)  sets 321  p 0.059  p against 1.15 0.578
+      the same sets at the planned zero          1.09 (0.91 to 1.30)  sets 321  p 0.338  p against 1.15 1
+  deep                                           2.08 (1.63 to 2.66)  sets 312  p 5.19e-09  p against 1.15 2.28e-06
+      the same sets at the planned zero          1.68 (1.37 to 2.07)  sets 298  p 8.18e-07  p against 1.15 0.000311
+  shear across the front                         1.24 (0.89 to 1.72)  sets 303  p 0.213  p against 1.15 0.673
+      the same sets at the planned zero          1.38 (1.04 to 1.82)  sets 299  p 0.0243  p against 1.15 0.205
+  heavy rain core                                1.80 (1.39 to 2.33)  sets 316  p 6.91e-06  p against 1.15 0.00061
+      the same sets at the planned zero          1.51 (1.23 to 1.86)  sets 308  p 0.000102  p against 1.15 0.0102
+
+zero 5 minutes earlier (13 to 18 minutes before): 202 sets, 123 days
+  strength, distance accounted for               2.18 (1.78 to 2.67)  sets 202  p 7.24e-14  p against 1.15 8.3e-10
+  narrow                                         1.00 (0.81 to 1.23)  sets 202  p 0.993  p against 1.15 1
+      the same sets at the planned zero          1.13 (0.91 to 1.39)  sets 202  p 0.26  p against 1.15 1
+  deep                                           1.59 (1.26 to 2.01)  sets 191  p 0.000103  p against 1.15 0.00671
+      the same sets at the planned zero          1.66 (1.28 to 2.16)  sets 198  p 0.000146  p against 1.15 0.00591
+  shear across the front                         1.25 (0.90 to 1.73)  sets 189  p 0.191  p against 1.15 0.635
+      the same sets at the planned zero          1.39 (0.97 to 1.99)  sets 190  p 0.074  p against 1.15 0.304
+  heavy rain core                                1.24 (0.95 to 1.62)  sets 196  p 0.109  p against 1.15 0.57
+      the same sets at the planned zero          1.20 (0.91 to 1.59)  sets 196  p 0.197  p against 1.15 0.751
+
+wrong time, 40 minutes earlier: 8 sets, 8 days
+  strength, distance accounted for               1.35 (0.47 to 3.84)  sets 8  p 0.578  p against 1.15 0.768
+  narrow                                         1.29 (0.59 to 2.80)  sets 8  p 0.52  p against 1.15 0.773
+      the same sets at the planned zero          0.62 (0.28 to 1.37)  sets 8  p 0.241  p against 1.15 1
+  deep                                           2.99 (1.40 to 6.38)  sets 7  p 0.00461  p against 1.15 0.0135
+      the same sets at the planned zero          2.18 (0.50 to 9.56)  sets 8  p 0.3  p against 1.15 0.394
+  shear across the front                         0.53 (0.26 to 1.10)  sets 8  p 0.0874  p against 1.15 1
+      the same sets at the planned zero          0.96 (0.23 to 3.91)  sets 8  p 0.952  p against 1.15 1
+  heavy rain core                                1.05 (0.37 to 2.97)  sets 8  p 0.921  p against 1.15 1
+      the same sets at the planned zero          1.35 (0.63 to 2.91)  sets 8  p 0.443  p against 1.15 0.682

@@ -84,3 +84,9 @@ Tornadoes with no swirl ten minutes before (about 4 of 10 in step 1), beyond 100
 ## Repaired on open days (2026-12-24)
 
 - **The others were picked more loosely than the tornado's swirl.** The tornado's swirl is the strongest within 6 km; the others could stand 3 km from a stronger one. Now every other swirl must also be the strongest within 6 km of itself. That leaves 405 sets and a mean of 2.8 others instead of 3.7. The four signs hardly changed (narrow 1.09 to 1.07, deep 1.73 to 1.71, shear across the front 1.49 to 1.47, rain core 1.59 to 1.58 before the calculation of ranges by redrawing).
+
+## The stop rule was touched: false swirls (2026-12-24, open days)
+
+60 swirls, 30 of each kind and mixed, were looked at by two blind readers (`look60.csv`; alike in 54 of 60). **False** (noise, folding, edge of the data): 11 and 11 of the 30 others, but only 5 and 4 of the 30 tornado swirls. That's more than 1 in 5 in one group and not in the other, so the rule above holds: **repair once on open days, else end.** The danger: "reaches higher" and "heavier rain core" could just say "this one is real". Many of the rest (11 to 14 in each group) are a long band of wind change and no swirl by itself.
+
+**The repair, written before its result:** a swirl counts only if it passes a check of the scan at zero (`real.py`: is there wind and echo at its two fastest places, how ragged is the wind). The limits are set on 180 more blind readings plus these 60, looking only at false or not false, never at tornado or sign. The check is the same for every swirl; a tornado's swirl that fails it takes its set out. Then 60 new swirls that passed, 30 of each kind, are read blind by two readers. If again more than 1 in 5 are false in one group and not in the other, or in both, the closed days stay closed and that's the result. The signs are worked out again only after that.

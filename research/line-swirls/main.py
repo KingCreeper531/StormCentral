@@ -54,13 +54,13 @@ def hidden(d, sign, share, seed):
     return go(q[~out], sign)
 
 
-def first(d, sign, terms=BASE):
-    """In how many of 100 sets is the tornado's swirl first: by strength alone, by strength and the sign? Left-out spells only."""
-    q = d.assign(**{sign: SIGNS[sign] * d[sign]}).dropna(subset=[sign])
-    q, X, y, s = clogit.ready(q, sign, terms)
+def first(d, sign, terms=BASE, more=()):
+    """In how many of 100 sets is the tornado's swirl first: by strength alone, by strength and the sign (and more signs)? Left-out spells only."""
+    q = d.assign(**{sign: SIGNS[sign] * d[sign]}).dropna(subset=[sign, *more])
+    q, X, y, s = clogit.ready(q, sign, [*more, *terms])
     fold = np.random.default_rng(1).permutation(q.spell.max() + 1)[q.spell.to_numpy()] % 10
     got = {}
-    for name, c in (("strength", slice(1, None)), ("with the sign", slice(None))):
+    for name, c in (("strength", slice(1 + len(more), None)), ("with the sign", slice(None))):
         e = np.empty(len(q))
         for k in range(10):
             m = fold != k
