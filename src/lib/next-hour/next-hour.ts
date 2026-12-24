@@ -100,10 +100,10 @@ export function paint(cells: Uint8Array, kind: NextHourKind, frame: Omit<Painted
   return { ...frame, pixels };
 }
 
-/** Whether a picture still does for a view: it reaches as far, and as fine. */
-export function stillGood(painted: Omit<Painted, "pixels">, view: BBox, wanted: Omit<Painted, "pixels">): boolean {
+/** Whether a picture still does for a view: it reaches as far, and (once the map stands still) is as fine. */
+export function stillGood(painted: Omit<Painted, "pixels">, view: BBox, wanted: Omit<Painted, "pixels">, moving = false): boolean {
   const { box: has, every } = painted;
   const { box: most } = wanted;
   // An edge of the whole map is as far as it goes, wherever the view ends.
-  return every === wanted.every && has.west <= Math.max(view.west, most.west) && has.east >= Math.min(view.east, most.east) && has.north >= Math.min(view.north, most.north) && has.south <= Math.max(view.south, most.south);
+  return (moving || every === wanted.every) && has.west <= Math.max(view.west, most.west) && has.east >= Math.min(view.east, most.east) && has.north >= Math.min(view.north, most.north) && has.south <= Math.max(view.south, most.south);
 }

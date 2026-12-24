@@ -35,30 +35,40 @@ export function NextHourLayer({ cells, kind, view, shown }: { cells: Uint8Array;
 
   useEffect(() => {
     if (!mapAlive(map) || !view) return;
-    const frame = frameFor(view);
-    if (!frame) return;
-    const had = last.current;
-    if (had && had.cells === cells && had.kind === kind && stillGood(had.frame, view, frame)) return;
-    const { box } = frame;
-    const canvas = fill(had?.canvas ?? document.createElement("canvas"), paint(cells, kind, frame));
-    last.current = { cells, kind, frame, canvas };
-    const coordinates: [[number, number], [number, number], [number, number], [number, number]] = [
-      [box.west, box.north],
-      [box.east, box.north],
-      [box.east, box.south],
-      [box.west, box.south],
-    ];
-    const src = map.getSource(SRC) as CanvasSource | undefined;
-    if (src) {
-      src.setCoordinates(coordinates);
-      // A still canvas is read again only when told.
-      src.play();
-      src.pause();
-    } else {
-      map.addSource(SRC, { type: "canvas", canvas, coordinates, animate: false });
-      map.addLayer({ id: SRC, type: "raster", source: SRC, paint: { "raster-resampling": "linear", "raster-fade-duration": 0 } }, SLOTS.radar);
-    }
-    map.triggerRepaint();
+    const draw = (view: BBox, moving: boolean) => {
+      const frame = frameFor(view);
+      if (!frame) return;
+      const had = last.current;
+      if (had && had.cells === cells && had.kind === kind && stillGood(had.frame, view, frame, moving)) return;
+      const { box } = frame;
+      const canvas = fill(had?.canvas ?? document.createElement("canvas"), paint(cells, kind, frame));
+      last.current = { cells, kind, frame, canvas };
+      const coordinates: [[number, number], [number, number], [number, number], [number, number]] = [
+        [box.west, box.north],
+        [box.east, box.north],
+        [box.east, box.south],
+        [box.west, box.south],
+      ];
+      const src = map.getSource(SRC) as CanvasSource | undefined;
+      if (src) {
+        src.setCoordinates(coordinates);
+        // A still canvas is read again only when told.
+        src.play();
+        src.pause();
+      } else {
+        map.addSource(SRC, { type: "canvas", canvas, coordinates, animate: false });
+        map.addLayer({ id: SRC, type: "raster", source: SRC, paint: { "raster-resampling": "linear", "raster-fade-duration": 0 } }, SLOTS.radar);
+      }
+      map.triggerRepaint();
+    };
+    draw(view, false);
+    // A move can go past the picture before it ends. What isn't painted yet would look like "no chance".
+    const onMove = () => {
+      const b = map.getBounds();
+      draw({ west: b.getWest(), south: b.getSouth(), east: b.getEast(), north: b.getNorth() }, true);
+    };
+    map.on("move", onMove);
+    return () => void map.off("move", onMove);
   }, [map, cells, kind, view]);
 
   // After the one above, which makes the layer.

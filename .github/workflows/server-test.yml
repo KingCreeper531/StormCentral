@@ -1,12 +1,12 @@
 # The servers' parts, tested on fresh runners before they reach a real server:
-# (1) vps/setup.sh installs the web app with our own radar map, and it answers through Caddy; run again, it updates it and
+# (1) vps/setup.sh installs the web app with our own radar map and the chance for the next hour, and it answers through Caddy; run again, it updates it and
 #     takes away the live stream that older versions installed;
 # (2) the Pro data server starts and publishes its index.
 name: Server test
 on:
   workflow_dispatch:
   pull_request:
-    paths: ["vps/**", "pro-server/**", "mosaic/**", "scripts/caddy-lanes.test.ts", ".github/workflows/server-test.yml"]
+    paths: ["vps/**", "pro-server/**", "mosaic/**", "research/next-hour/**", "scripts/caddy-lanes.test.ts", ".github/workflows/server-test.yml"]
 concurrency:
   group: server-test-${{ github.ref }}
   cancel-in-progress: true
@@ -24,7 +24,7 @@ jobs:
       - name: Answers for setup.sh (there's no terminal in CI)
         run: |
           sudo mkdir -p /etc/stormcentral
-          printf 'DOMAIN=\nAPP_DOMAIN=app.test\nOWN_RADAR=yes\nWATCHER_IP=203.0.113.9\nWATCH_DOMAIN=\nWATCH_IP=\nCF_API_TOKEN=\nBACKUP_HOST=storm-central-pi.vercel.app\nNTFY_TOPIC=\n' | sudo tee /etc/stormcentral/setup.env > /dev/null
+          printf 'DOMAIN=\nAPP_DOMAIN=app.test\nOWN_RADAR=yes\nNEXT_HOUR=yes\nWATCHER_IP=203.0.113.9\nWATCH_DOMAIN=\nWATCH_IP=\nCF_API_TOKEN=\nBACKUP_HOST=storm-central-pi.vercel.app\nNTFY_TOPIC=\n' | sudo tee /etc/stormcentral/setup.env > /dev/null
           echo 'DATABASE_URL=file:/opt/stormcentral/test.db' | sudo tee /etc/stormcentral/app.env > /dev/null
       - name: Install the web app with vps/setup.sh
         run: |
@@ -128,6 +128,22 @@ jobs:
           systemctl show stormcentral-mosaic -p MemoryPeak -p CPUUsageNSec -p NRestarts
           test "$(systemctl show stormcentral-mosaic -p NRestarts --value)" = 0
           sudo journalctl -u stormcentral-mosaic -n 20 --no-pager
+      - name: The chance of rain in the next hour is made, and the app hands it out
+        run: |
+          page() { curl -skf --resolve app.test:443:127.0.0.1 "$@"; }
+          systemctl is-active stormcentral-next-hour.timer
+          systemd-analyze verify /etc/systemd/system/stormcentral-next-hour.service /etc/systemd/system/stormcentral-next-hour.timer
+          sudo systemctl start stormcentral-next-hour.service
+          page https://app.test/api/health | jq -e 'now - (.nextHour.newest | sub("\\.[0-9]+Z$"; "Z") | fromdate) < 1200'
+          page -o /tmp/next-hour "https://app.test/api/next-hour/$(page https://app.test/api/next-hour | jq -r .file)"
+          test "$(zcat < /tmp/next-hour | wc -c)" = 6125000
+          # Again on a single slow core: a third of one.
+          sudo systemctl set-property --runtime stormcentral-next-hour.service CPUQuota=33%
+          sudo rm -rf /var/lib/stormcentral/next-hour/*
+          sudo systemctl start stormcentral-next-hour.service
+          sudo journalctl -u stormcentral-next-hour -n 30 --no-pager
+          test -z "$(sudo find /var/lib/stormcentral/next-hour -name '*.part*')"
+          du -sh /opt/stormcentral/app/next-hour
       - name: An older version's files stay after an update, and Cloudflare may keep the page but not its data
         run: |
           app=/opt/stormcentral/app
@@ -162,6 +178,7 @@ jobs:
           sudo journalctl -u stormcentral-app -n 80 --no-pager || true
           sudo journalctl -u caddy -n 30 --no-pager || true
           sudo journalctl -u stormcentral-mosaic -n 40 --no-pager || true
+          sudo journalctl -u stormcentral-next-hour -n 40 --no-pager || true
           ls -la /opt/stormcentral/app /opt/stormcentral/app/current/ 2>&1 | head -30
           which -a node; node -v
   pro-server:

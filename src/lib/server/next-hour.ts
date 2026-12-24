@@ -15,6 +15,12 @@ export function nextHourList(): NextHourList | null {
   }
 }
 
+/** For the health page: the newest scan it has a chance from. Nothing where it isn't installed. */
+export const nextHourHealth = () => {
+  const list = nextHourList();
+  return list ? { newest: new Date(list.time).toISOString() } : undefined;
+};
+
 /** A file, gzipped as it is on the disk. Null: no such file, or not a name one can have. */
 export async function nextHourFile(file: string): Promise<Uint8Array<ArrayBuffer> | null> {
   if (!NEXT_HOUR_FILE.test(file)) return null;

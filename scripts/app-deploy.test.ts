@@ -80,9 +80,9 @@ describe.skipIf(process.platform !== "linux")("vps/app-deploy.sh keeps every ver
       runuser: 'shift 3; if [ "$2" = clone ] && [ -f "$APP/../no-clone" ]; then exit 137; fi; "$@"',
       npm: `echo "npm $* [$DATABASE_AUTH_TOKEN$PUSH_PRIVATE_KEY]" >>${dir}/ran`,
       npx: `echo "npx $* [$DATABASE_AUTH_TOKEN|$PUSH_PRIVATE_KEY|$NEXT_PUBLIC_X|$NODE_ENV|$NEXT_DEPLOYMENT_ID]"  >>${dir}/ran; [ "$1" = next ] && ps axww -o args >>${dir}/processes && env -0 >${dir}/got; ` + 'echo "$* types=${TYPES_CHECKED:-0} ${NODE_OPTIONS:-}" >> "$APP/../npx"; if [ "$1" = esbuild ]; then if [ -f mapless ]; then exit 1; fi; cat version > .mosaic.mjs; exit 0; fi; if [ "$1" = tsc ]; then [ ! -f mistyped ]; exit; fi; if [ "$2" != build ]; then exit 0; fi; if [ -f broken ]; then exit 1; fi; mkdir -p .next/static/chunks; echo same > .next/static/chunks/shared.js; cat version > ".next/static/chunks/$(cat version).js"; mkdir -p .next/cache/turbopack; cat version >> .next/cache/turbopack/built; echo >> .next/cache/turbopack/built',
-      // Our own radar map is there when a test says so.
+      // Our own radar map, and the chance for the next hour, are there when a test says so.
       systemctl:
-        'case "$1" in is-enabled | is-active) [ -f "$APP/../map-installed" ]; exit ;; stop) echo "$2 stops" >> "$APP/../paused"; exit ;; start) echo "${!#} goes on" >> "$APP/../paused"; exit ;; esac; echo "$2 $(cat "$APP/current/version")" >> "$APP/../restarted"',
+        'case "$1" in is-enabled | is-active) case "${!#}" in *next-hour*) [ -f "$APP/../next-hour-installed" ] ;; *) [ -f "$APP/../map-installed" ] ;; esac; exit ;; stop) echo "$2 stops" >> "$APP/../paused"; exit ;; start) echo "${!#} goes on" >> "$APP/../paused"; exit ;; esac; echo "$2 $(cat "$APP/current/version")" >> "$APP/../restarted"',
       journalctl: "exit 0",
       sleep: "exit 0",
       curl: 'if [ ! -f "$APP/current/sick" ]; then echo \'{"ok":true}\'; fi',
@@ -332,6 +332,52 @@ describe.skipIf(process.platform !== "linux")("vps/app-deploy.sh keeps every ver
     rmSync(paused);
     expect(deploy().status).toBe(0);
     expect(existsSync(paused)).toBe(false);
+  });
+
+  it("installs the chance for the next hour once for each content of it, and keeps the one that runs when that fails", () => {
+    const folder = path.join(app, "next-hour");
+    const current = () => readFileSync(path.join(folder, "current/country.py"), "utf8");
+    const from = path.join(repo, "research/next-hour");
+    const version = (text: string) => {
+      mkdirSync(path.join(from, "weights"), { recursive: true });
+      for (const f of ["mrms.py", "chosen.json", "requirements.txt", "weights/net_a.onnx"]) writeFileSync(path.join(from, f), f);
+      writeFileSync(path.join(from, "country.py"), text);
+      commit(`next hour ${text}`);
+    };
+    // Python makes a folder with a pip that notes what it's asked for, and fails when a test says so.
+    const inVenv = `#!/bin/bash\necho "$(basename "$0") $1 $*" >>${dir}/pip; [ ! -f ${dir}/no-pip ]\n`;
+    writeFileSync(path.join(bin, "python3"), `#!/bin/bash\nmkdir -p "$3/bin"; for f in pip python; do printf '%s' '${inVenv}' >"$3/bin/$f"; chmod +x "$3/bin/$f"; done\n`, { mode: 0o755 });
+    rmSync(path.join(dir, "map-installed"), { force: true });
+
+    // Not asked for: nothing of it.
+    version("one");
+    expect(deploy().status).toBe(0);
+    expect(existsSync(folder)).toBe(false);
+
+    writeFileSync(path.join(dir, "next-hour-installed"), "");
+    expect(deploy("--force").status).toBe(0);
+    expect(current()).toBe("one");
+    expect(readFileSync(path.join(dir, "pip"), "utf8")).toContain("--require-hashes");
+    // The same content: nothing is installed again, and its timer pauses for the build.
+    rmSync(path.join(dir, "pip"));
+    rmSync(path.join(dir, "paused"), { force: true });
+    commit("something else");
+    expect(deploy().status).toBe(0);
+    expect(existsSync(path.join(dir, "pip"))).toBe(false);
+    expect(readFileSync(path.join(dir, "paused"), "utf8")).toBe("stormcentral-next-hour.timer stops\nstormcentral-next-hour.timer goes on\n");
+
+    writeFileSync(path.join(dir, "no-pip"), "");
+    version("two");
+    const failed = deploy();
+    expect([failed.status, current()]).toEqual([0, "one"]);
+    expect(failed.stdout).toContain("the one that runs stays");
+    expect(readdirSync(folder)).toHaveLength(2);
+
+    rmSync(path.join(dir, "no-pip"));
+    expect(deploy("--force").status).toBe(0);
+    expect(current()).toBe("two");
+    expect(readdirSync(folder)).toHaveLength(2);
+    rmSync(path.join(dir, "next-hour-installed"));
   });
 
   it("waits for another update when somebody asked for one, and then does its own", () => {

@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 import { Segmented } from "../ui/segmented";
 import type { RadarData } from "./use-radar-data";
 
-const INSTEAD = { loading: "Loading", missing: "This server doesn't have it.", old: "The chance for the next hour is out of date. Waiting for a new one.", failed: "The chance for the next hour can't be loaded." } as const;
+const INSTEAD = { loading: "Loading", missing: "This server doesn't have it.", old: "The chance for the next hour is out of date. Waiting for a new one.", failed: "The chance for the next hour can't be loaded.", red: "Not shown while a red warning is in effect for this place. Follow the warning." } as const;
 
 /** What it says about the place, or why it says nothing. */
 function useSaid({ nextHour, radar, loc, placeName, now, timeZone }: RadarData): { text: string; until: string | null } | null {
@@ -32,7 +32,7 @@ function Steps({ kind, className }: { kind: NextHourKind; className?: string }) 
           </li>
         ))}
       </ul>
-      <p className="mt-1">{kind === "rain" ? t("No color: less than 3 in 10, or it was raining there already.") : t("No color: less than 3 in 10, or it was there already.")}</p>
+      <p className="mt-1">{kind === "rain" ? t("No color: less than 3 in 10, raining there already, or no radar looks there.") : t("No color: less than 3 in 10, there already, or no radar looks there.")}</p>
     </div>
   );
 }
@@ -73,7 +73,7 @@ function NextHourPart({ data: d }: { data: RadarData }) {
 function NextHourLegend({ data: d }: { data: RadarData }) {
   const t = useT();
   const said = useSaid(d);
-  if (!said) return null;
+  if (!said || d.nextHour.status === "red") return null;
   return (
     <div className="overlay w-64 px-2.5 py-2">
       <p className="text-xs font-medium text-ink">
@@ -93,7 +93,7 @@ function NextHourLine({ data: d }: { data: RadarData }) {
   const t = useT();
   const said = useSaid(d);
   return (
-    said && (
+    said && d.nextHour.status !== "red" && (
       <span className="block">
         <b className="font-semibold text-ink">{said.text}</b> {t("Experiment")}. {t(NEXT_HOUR_LIMITS)}
       </span>

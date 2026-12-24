@@ -1,7 +1,7 @@
 """One forecast for the whole country with little memory: country.py <newest scan's time as YYYYMMDDHHMM, or now> <folder>
 
 The same steps as methods.py, net.py and learned.py, but without torch and
-pySTEPS and in pieces. It needs numpy, scipy, opencv and onnxruntime.
+pySTEPS and in pieces. It needs requirements.txt and nothing else.
 Scans are kept in <folder>/scans, so a run fetches only what's new (an empty
 folder works too). It ends by itself after MOST_SECONDS or above MOST_MB, with
 exit code 3, and never leaves half a file behind.
@@ -164,7 +164,8 @@ def publish(folder, last, cells, keep=3600):
         with open(f"{folder}/{path}.part", "wb") as f: f.write(data)
         os.replace(f"{folder}/{path}.part", f"{folder}/{path}")
     for f in os.listdir(folder):
-        if f.endswith(".bin") and f[:-4].isdigit() and int(f[:-4]) < (int(last) - keep) * 1000: os.remove(f"{folder}/{f}")
+        if f.endswith(".part"): os.remove(f"{folder}/{f}")  # of a run that was stopped
+        elif f.endswith(".bin") and f[:-4].isdigit() and int(f[:-4]) < (int(last) - keep) * 1000: os.remove(f"{folder}/{f}")
 
 def newest(at, folder):
     """The scans 30, 20, 10 and 0 minutes before `at` (seconds), or before the newest there is when `at` is None."""
@@ -192,7 +193,7 @@ if __name__ == "__main__":
     when, folder = sys.argv[1:3]; here = os.path.dirname(os.path.abspath(__file__))
     os.makedirs(f"{folder}/scans", exist_ok=True)
     last, scans = newest(None if when == "now" else calendar.timegm(time.strptime(when, "%Y%m%d%H%M")), f"{folder}/scans")
-    if os.path.exists(f"{folder}/{int(last) * 1000}.bin"): raise SystemExit("nothing new")
+    if os.path.exists(f"{folder}/{int(last) * 1000}.bin"): print("nothing new"); sys.exit()
     known = scans[3] != 255
     for q in scans: q[q == 255] = 0
     print(f"scans {time.time() - clock:.1f} s", flush=True)

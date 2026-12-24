@@ -5,6 +5,8 @@ import { AnimatePresence, motion } from "motion/react";
 import { Info } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useCalmMap } from "@/hooks/use-calm-map";
+import { UNDER_RED } from "@/hooks/use-next-hour";
+import { calmMap } from "@/lib/radar/calm";
 import { useHeight, useSize } from "@/hooks/use-height";
 import { useHotkeys } from "@/hooks/use-hotkeys";
 import { useIsDesktop, useMediaQuery } from "@/hooks/use-media-query";
@@ -122,9 +124,12 @@ export function SevereMode() {
   const tools = useRadarTools();
 
   const barMore = useAppStore((s) => s.radar.barMore);
-  const data = useRadarData({ map, chasersOpen: picked === "chasers", later: desktop || barMore });
-  const { loc, radar, setRadar, archived, now, timeZone, product } = data;
+  const live = useRadarData({ map, chasersOpen: picked === "chasers", later: desktop || barMore });
   const opening = useOpening();
+  // The chance for the next hour (Experiment) never stands beside a red warning for the place.
+  const red = useMemo(() => !!calmMap(opening.opening.alerts), [opening.opening.alerts]);
+  const data = useMemo(() => (red && live.nextHour.status !== "off" ? { ...live, nextHour: UNDER_RED } : live), [red, live]);
+  const { loc, radar, setRadar, archived, now, timeZone, product } = data;
   const mapped = radar.showTracks;
   const active = useActiveSelection(selection, data);
   if (cellGone(selection, data)) setSelection(null);

@@ -60,9 +60,14 @@ if [ ! -f "$rel/.built" ]; then
   # Building takes about 2.2 GB, more than there is beside our own radar map. The map pauses for those minutes, and the app
   # shows NOAA's. It goes on when this script is through, however that ends (ExecStopPost in setup.sh, and the trap for a
   # run by hand).
-  if systemctl is-active -q stormcentral-mosaic 2>/dev/null; then
-    trap 'systemctl start --no-block stormcentral-mosaic || true' EXIT
-    systemctl stop stormcentral-mosaic || true
+  # The chance of rain in the next hour pauses too: its timer, and a run that's under way.
+  paused=()
+  for unit in stormcentral-mosaic stormcentral-next-hour.timer; do
+    if systemctl is-active -q "$unit" 2>/dev/null; then paused+=("$unit"); fi
+  done
+  if [ "${#paused[@]}" -gt 0 ]; then
+    trap 'systemctl start --no-block "${paused[@]}" || true' EXIT
+    systemctl stop "${paused[@]}" stormcentral-next-hour.service 2>/dev/null || true
   fi
   rm -rf "$rel"
   if ! { runuser -u "$SVC_USER" -- git clone -q --depth 20 -b "$BRANCH" "$REPO" "$rel" && runuser -u "$SVC_USER" -- git -C "$rel" checkout -q "$sha"; }; then
@@ -212,6 +217,33 @@ if systemctl is-enabled -q stormcentral-mosaic 2>/dev/null; then
     systemctl restart stormcentral-mosaic || echo "Our own radar map didn't restart (journalctl -u stormcentral-mosaic)."
   else
     echo "Couldn't put our own radar map of $sha in place; the one that runs stays."
+  fi
+fi
+
+# The chance of rain in the next hour (research/next-hour/), only where setup.sh installed it. A folder for each content,
+# with its own Python packages (fixed to their checksums), and a link that moves once a new one is complete and starts.
+# With the same content as before there's nothing to do.
+if systemctl is-enabled -q stormcentral-next-hour.timer 2>/dev/null; then
+  from=$rel/research/next-hour
+  parts=(country.py mrms.py chosen.json requirements.txt weights/net_a.onnx)
+  if ! id=$(cd "$from" 2>/dev/null && cat "${parts[@]}" 2>/dev/null | sha256sum | cut -c1-16); then
+    echo "This version has no chance of rain in the next hour; the one that runs stays."
+  elif [ "$(readlink "$APP/next-hour/current" 2>/dev/null)" != "$id" ]; then
+    to=$APP/next-hour/$id
+    rm -rf "$to"
+    mkdir -p "$to/weights"
+    for f in "${parts[@]}"; do cp "$from/$f" "$to/$f"; done
+    chown -R "$SVC_USER:" "$APP/next-hour"
+    if nice -n 10 runuser -u "$SVC_USER" -- python3 -m venv "$to/venv" \
+      && nice -n 10 runuser -u "$SVC_USER" -- "$to/venv/bin/pip" install -q --no-cache-dir --no-deps --require-hashes --only-binary :all: -r "$to/requirements.txt" \
+      && runuser -u "$SVC_USER" -- "$to/venv/bin/python" -c 'import cv2, numpy, onnxruntime, scipy.spatial'; then
+      ln -sfn "$id" "$APP/next-hour/current.new" && mv -Tf "$APP/next-hour/current.new" "$APP/next-hour/current"
+      find "$APP/next-hour" -mindepth 1 -maxdepth 1 -type d ! -name "$id" -exec rm -rf {} +
+      systemctl start --no-block stormcentral-next-hour.service || true
+    else
+      rm -rf "$to"
+      echo "Couldn't install the chance of rain in the next hour of $sha; the one that runs stays."
+    fi
   fi
 fi
 
