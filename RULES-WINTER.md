@@ -79,3 +79,6 @@ The complete evaluation ran on the 53 learning moments from October to April.
 7. **A fresh reader compared these rules with the program** before the draw. Nothing tilted the verdict our way, but there were weak spots, all repaired in the stricter direction for our map: half-finished downloads could pass as complete; distances were measured in squares instead of circles; the exception could have excused dry snow; cores over the sea weren't counted in (d); moments could lie only a little over 48 hours apart.
 
 **The rehearsal with the final map and the final program,** on the 53 learning moments (the repairs were made on them, so this proves only that everything runs): every condition holds. False storms: 1 without the exception, 0 with it. Storm cores kept: 99.2%. Shown too strong: 0.6%, NOAA's lowest beam against the base map 3.9%; ours against the base map alone 5.6%. The lead over the lowest beam from 15 dBZ is the closest of all: +1.6 (+0.1 to +3.3).
+
+## The draw, December 24, 2026
+95 moments fit. **Only 4 with ice or mixed rain could be found, not 10**: hours in which 10 stations report it are that rare. 20 with snow, 71 of any kind. All files were there, none was left out. The list is `moments-winter.json`, published before any map was made.
