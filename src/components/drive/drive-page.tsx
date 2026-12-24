@@ -22,6 +22,10 @@ import { type DrivePlace, FIELD, PlaceField } from "./place-field";
 const HOUR = 3_600_000;
 /** The forecast of snow and ice by the hour goes no further. */
 const AHEAD = 48 * HOUR;
+/** The page doesn't look for new warnings by itself, so after this it says how old they are. */
+const OLD_MS = 10 * 60_000;
+/** Further than this from a road we have (km), the page says that the way there isn't in the forecast. */
+const OFF_KM = 5;
 
 /** What each kind is called; `where` in a sentence about a stretch. Only as the rules behind them were measured (drive-server/weather.ts). */
 const NAMES: Record<Kind, string> = {
@@ -31,9 +35,9 @@ const NAMES: Record<Kind, string> = {
   someSnow: "Some snow",
   fog: "Thick fog",
   gusts: "Gusts of {speed} or more",
-  heavyRain: "Heavy rain",
+  heavyRain: "Heavy rain possible",
   rain: "Rain",
-  thunder: "Thunderstorms",
+  thunder: "Thunderstorms possible",
 };
 /** The line beside the times: by what it is, never green for a stretch without anything. */
 const COLOR: Record<Kind, string> = {
@@ -73,7 +77,9 @@ function clock(t: Translator, ms: number, zone: string, now: number, day = true)
   const timeZone = zoneFor(zone || null);
   const date = (at: number) => new Intl.DateTimeFormat("en-CA", { timeZone }).format(at);
   const other = day && date(ms) !== date(now);
-  return new Intl.DateTimeFormat(t.locale, withClock({ hour: "numeric", minute: "2-digit", ...(other && { weekday: "short" }), timeZone })).format(ms);
+  // Six days on, a weekday alone would be taken for this week's.
+  const far = Math.abs(ms - now) > 6 * 24 * HOUR;
+  return new Intl.DateTimeFormat(t.locale, withClock({ hour: "numeric", minute: "2-digit", ...(other && { weekday: "short" }), ...(other && far && { month: "short", day: "numeric" }), timeZone })).format(ms);
 }
 
 /** To five minutes: the time at a place is an estimate. */
@@ -92,7 +98,10 @@ function whereOf(t: Translator, s: Stretch): string {
   return t("{from} to {to}", { from: a, to: b });
 }
 /** `speed`: 40 mph in the units somebody uses. */
-const kindsText = (t: Translator, kinds: readonly Kind[], speed: string) => new Intl.ListFormat(t.locale, { type: "unit", style: "long" }).format(kinds.map((k, i) => (i ? t(NAMES[k], { speed }).replace(/^./, (c) => c.toLocaleLowerCase(t.locale)) : t(NAMES[k], { speed }))));
+function kindsText(t: Translator, s: Stretch, speed: string): string {
+  const names = (s.kinds ?? []).map((k) => (k === "icePossible" && s.iceNearby ? t("Ice possible in colder places nearby") : t(NAMES[k], { speed })));
+  return new Intl.ListFormat(t.locale, { type: "unit", style: "long" }).format(names.map((n, i) => (i ? n.replace(/^./, (c) => c.toLocaleLowerCase(t.locale)) : n)));
+}
 
 /** "2026-12-24T06:00" for a `datetime-local` field, by this device's clock. */
 const fieldTime = (ms: number) => {
@@ -165,14 +174,14 @@ export function DrivePage() {
       )}
       {trip.data && !trip.isPending && from && to && (
         <div ref={result} tabIndex={-1} className="scroll-mt-20 outline-none">
-          <TripView trip={trip.data} from={trip.variables.from.name} to={trip.variables.to.name} now={now} onLeave={look} />
+          <TripView trip={trip.data} from={trip.variables.from.name} to={trip.variables.to.name} now={now} onLeave={look} onAgain={() => trip.mutate({ ...trip.variables, leave: Math.max(trip.variables.leave, trueNow()) })} />
         </div>
       )}
     </>
   );
 }
 
-function TripView({ trip, from, to, now, onLeave }: { trip: Trip; from: string; to: string; now: number; onLeave: (at: number) => void }) {
+function TripView({ trip, from, to, now, onLeave, onAgain }: { trip: Trip; from: string; to: string; now: number; onLeave: (at: number) => void; onAgain: () => void }) {
   const t = useT();
   const units = useAppStore((s) => s.units);
   const f = formatters(units);
@@ -187,7 +196,7 @@ function TripView({ trip, from, to, now, onLeave }: { trip: Trip; from: string; 
         <li key={`${w.event}${w.ends}`} className="px-4 py-3">
           <p className="text-[0.9375rem] leading-6 font-[650] text-ink">{eventName(t.lang, w.event)}</p>
           <p className="mt-0.5 text-sm text-ink-2">
-            {t("{where}, until {time}", { where: parts(w).replace(/^./, (c) => c.toLocaleUpperCase(t.locale)), time: clock(t, w.ends, w.zone, now) })}
+            {t(w.ends === null ? "{where}, until further notice" : "{where}, until {time}", { where: parts(w).replace(/^./, (c) => c.toLocaleUpperCase(t.locale)), ...(w.ends !== null && { time: clock(t, w.ends, w.zone, now) }) })}
           </p>
         </li>
       ))}
@@ -198,6 +207,14 @@ function TripView({ trip, from, to, now, onLeave }: { trip: Trip; from: string; 
 
   return (
     <Sections>
+      {now - trip.checked > OLD_MS && (
+        <Section role="status">
+          <p className="text-[0.9375rem] leading-6 font-medium text-ink">{t("This is from {time}. Warnings may have changed since.", { time: clock(t, trip.checked, trip.zones[0], now) })}</p>
+          <Button className="mt-2" onClick={onAgain}>
+            {t("Check again")}
+          </Button>
+        </Section>
+      )}
       {trip.now.length > 0 && (
         <Section title={t("Out right now on this way")} role="alert">
           {list(trip.now)}
@@ -206,13 +223,13 @@ function TripView({ trip, from, to, now, onLeave }: { trip: Trip; from: string; 
       )}
 
       <Section title={t("{from} to {to}", { from, to })} subtitle={[distance(trip.km), t("about {time} without stops or traffic", { time: duration(t, trip.seconds) })].join(", ")}>
-        {trip.stretches && <p className="mb-3 text-sm font-medium text-ink">{t("This forecast misses more than a third of icy stretches and can't see ice already on the road.")}</p>}
+        {trip.stretches && <p className="mb-3 text-sm font-medium text-ink">{trip.cold ? t("This forecast misses more than a third of icy stretches and can't see ice already on the road.") : t("This forecast misses more than half of the thunderstorms, and most thick fog and strong gusts.")}</p>}
         {!trip.stretches ? (
           <p className="text-[0.9375rem] leading-6 text-ink">{t("Our forecast isn't available right now, so only the warnings are shown.")}</p>
         ) : worst ? (
           <>
             <p className="text-xl leading-7 font-[650] text-pretty text-ink">
-              {kindsText(t, worst.kinds!, strong)}: {whereOf(t, worst).replace(/^./, (c) => (townOf(worst.start) && townOf(worst.start) !== townOf(worst.end) ? c : c.toLocaleLowerCase(t.locale)))}
+              {kindsText(t, worst, strong)}: {whereOf(t, worst).replace(/^./, (c) => (townOf(worst.start) && townOf(worst.start) !== townOf(worst.end) ? c : c.toLocaleLowerCase(t.locale)))}
             </p>
             <p className="mt-1 text-[0.9375rem] leading-6 text-ink-2">{t("The worst part. You'd be there from about {a} to {b}.", { a: at(worst.from, worst.zone), b: at(worst.to, worst.zone) })}</p>
           </>
@@ -224,6 +241,7 @@ function TripView({ trip, from, to, now, onLeave }: { trip: Trip; from: string; 
         <p className="mt-2 text-sm text-ink-2">
           {trip.roads.length > 0 && `${t("By {roads}.", { roads: trip.roads.join(", ") })} `}
           {trip.around.length > 0 && `${t("Goes around roads usually closed in winter: {roads}.", { roads: trip.around.join(", ") })} `}
+          {trip.off.some((km) => km > OFF_KM) && `${t("Up to {far} at either end aren't on a road we have: only warnings are checked there.", { far: distance(Math.max(...trip.off)) })} `}
           {trip.unchecked.length > 0 && t("Not checked for its winter closure: {roads}.", { roads: trip.unchecked.join(", ") })}
         </p>
       </Section>
@@ -233,9 +251,10 @@ function TripView({ trip, from, to, now, onLeave }: { trip: Trip; from: string; 
         {trip.incomplete ? (
           <p className={cn("text-sm text-ink", trip.warnings.length > 0 && "mt-2")}>{t("Some warnings couldn't be checked, so there may be more.")}</p>
         ) : (
-          !trip.warnings.length && <p className="text-sm text-ink">{t("The National Weather Service has none out now for the places and times of this trip.")}</p>
+          !trip.warnings.length && <p className="text-sm text-ink">{t("The National Weather Service has no warnings, watches or advisories out now for the places and times of this trip.")}</p>
         )}
-        <p className="mt-2 text-sm text-ink-2">{t("Checked at {time}. New ones can come at any time, also after you leave.", { time: clock(t, trip.checked, trip.zones[0], now) })}</p>
+        <p className="mt-2 text-sm text-ink-2">{t("Not listed here: other statements, and alerts about surf, frost or air quality.")}</p>
+        <p className="mt-1 text-sm text-ink-2">{t("Checked at {time}. New ones can come at any time, also after you leave.", { time: clock(t, trip.checked, trip.zones[0], now) })}</p>
       </Section>
 
       {trip.stretches && (
@@ -251,7 +270,7 @@ function TripView({ trip, from, to, now, onLeave }: { trip: Trip; from: string; 
                 <span className="min-w-0 pb-3 break-words">
                   <span className="block text-[0.9375rem] leading-6 font-medium text-ink">{whereOf(t, s)}</span>
                   <span className="block text-sm text-ink-2">
-                    {[s.kinds === null ? t("No forecast this far ahead") : s.kinds.length ? kindsText(t, s.kinds, strong) : t("No rain, snow or ice in the forecast"), s.low !== null && s.high !== null && (Math.round(s.high - s.low) < 2 ? f.temp(s.high) : t("{a} to {b}", { a: f.temp(s.low), b: f.temp(s.high) }))].filter(Boolean).join(", ")}
+                    {[s.kinds === null ? t("No forecast this far ahead") : s.kinds.length ? kindsText(t, s, strong) : t("No rain, snow or ice in the forecast"), s.low !== null && s.high !== null && (Math.round(s.high - s.low) < 2 ? f.temp(s.high) : t("{a} to {b}", { a: f.temp(s.low), b: f.temp(s.high) }))].filter(Boolean).join(", ")}
                   </span>
                   {i === trip.worst && (
                     <span className="mt-0.5 flex items-center gap-1.5 text-sm font-medium text-ink">
@@ -270,6 +289,7 @@ function TripView({ trip, from, to, now, onLeave }: { trip: Trip; from: string; 
               <span className="text-[0.9375rem] leading-6 min-w-0 font-medium break-words text-ink">{to}</span>
             </li>
           </ol>
+          {trip.thunderUnknown && <p className="mt-3 text-sm text-ink-2">{t("Part of this is too far ahead to say anything about thunderstorms.")}</p>}
           {trip.zones[0] !== trip.zones[1] && <p className="mt-3 text-sm text-ink-2">{t("Each time is that place's own.")}</p>}
         </Section>
       )}
@@ -278,7 +298,7 @@ function TripView({ trip, from, to, now, onLeave }: { trip: Trip; from: string; 
         <Section title={t("If you leave later")}>
           {better ? (
             <p className="mb-3 text-[0.9375rem] leading-6 text-ink">
-              {t("Leaving at {time} instead, the forecast is clearly less bad, and no warning is out for then. Look again before you leave.", { time: clock(t, better.leave, trip.zones[0], now) })}{" "}
+              {t("Leaving at {time} instead, the forecast is clearly less bad, and no warning, watch or advisory is out for then so far. Look again before you leave.", { time: clock(t, better.leave, trip.zones[0], now) })}{" "}
               <Button size="sm" className="mt-2" onClick={() => onLeave(better.leave)}>
                 {t("Show {time}", { time: clock(t, better.leave, trip.zones[0], now) })}
               </Button>
@@ -286,7 +306,7 @@ function TripView({ trip, from, to, now, onLeave }: { trip: Trip; from: string; 
           ) : (
             <p className="mb-3 text-[0.9375rem] leading-6 text-ink">
               {trip.times.some((x, i) => i > 0 && x.score !== null && x.score <= trip.times[0]!.score! * 0.5) && trip.times[0]!.score >= 8
-                ? t("Later the forecast has less of it, but warnings or advisories are still in effect on the way.")
+                ? t("Later the forecast has less of it, but warnings, watches or advisories are still in effect on the way.")
                 : t("No other time in the next 12 hours is clearly better.")}
             </p>
           )}
@@ -299,7 +319,7 @@ function TripView({ trip, from, to, now, onLeave }: { trip: Trip; from: string; 
                     <span aria-hidden className={cn("block rounded-t-[2px]", x.score === null ? "h-px bg-line-strong" : i ? "bg-series-1" : "bg-ink")} style={x.score === null ? undefined : { height: `${Math.max(2, (x.score / top) * 60)}px` }} />
                     <span className="sr-only">
                       {clock(t, x.leave, trip.zones[0], now)}: {x.score === null ? t("not known") : t("{n} of {top}", { n: Math.round((x.score / top) * 10), top: 10 })}
-                      {x.warned && `, ${t("warnings or advisories in effect")}`}
+                      {x.warned && `, ${t("warnings, watches or advisories in effect")}`}
                     </span>
                   </td>
                 ))}

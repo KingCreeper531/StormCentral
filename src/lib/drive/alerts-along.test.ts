@@ -66,6 +66,10 @@ describe("alerts along a drive", () => {
     expect(alertsAlong(east(200), LEAVE, [twice])[0]!.parts).toHaveLength(1);
   });
 
+  it("finds what lies over one place alone", () => {
+    expect(alertsAlong([[40, -100, 0, 0]], LEAVE, [alert({ type: "Polygon", coordinates: [box(-101, 39, -99, 41)] })])).toHaveLength(1);
+  });
+
   it("says nothing of one without an outline, and doesn't fail on it", () => {
     expect(alertsAlong(east(100), LEAVE, [alert(null)])).toEqual([]);
   });

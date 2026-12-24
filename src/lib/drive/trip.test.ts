@@ -6,6 +6,8 @@ import { joined, makeTrip } from "./trip";
 
 const LEAVE = Date.UTC(2026, 11, 24, 14);
 const HOUR = 3_600_000;
+/** Right where a line begins and ends. */
+const doors = ({ line }: DriveAnswer) => [line[0]!, line.at(-1)!].map(([lat, lon]) => ({ lat, lon })) as [{ lat: number; lon: number }, { lat: number; lon: number }];
 const { snow, fog, rain, icePossible, iceLikely } = KINDS;
 /** East along 47° N, ten minutes and 16 km from one place to the next. */
 function answer(kinds: number[][], extra: Partial<DriveAnswer> = {}): DriveAnswer {
@@ -23,7 +25,7 @@ const alert = (event: string, from: number, to: number, extra: Partial<WeatherAl
   return { id: `${event}${from}`, event, effective: new Date(LEAVE - HOUR).toISOString(), expires: new Date(LEAVE + 9 * HOUR).toISOString(), ends: null, geometry: { type: "Polygon", coordinates: [[[w, 46.5], [e, 46.5], [e, 47.5], [w, 47.5], [w, 46.5]]] }, ...extra } as WeatherAlert;
 };
 const town = ({ lon }: { lon: number }) => Promise.resolve(`T${Math.round((lon + 122) / 0.21)}`);
-const make = (a: DriveAnswer, alerts: WeatherAlert[] = [], incomplete = false) => makeTrip(a, LEAVE, { alerts, incomplete, checked: LEAVE }, town);
+const make = (a: DriveAnswer, alerts: WeatherAlert[] = [], incomplete = false) => makeTrip(a, doors(a), LEAVE, { alerts, incomplete, checked: LEAVE }, town);
 
 describe("a trip", () => {
   it("joins places into stretches, and finds the worst", async () => {
@@ -34,6 +36,28 @@ describe("a trip", () => {
     // They follow one another without a gap, from the start to the end.
     expect(t.stretches!.map((s) => s.from)).toEqual([0, ...t.stretches!.slice(0, -1).map((s) => s.to)]);
     expect(t.stretches!.at(-1)!.to).toBe(t.seconds);
+  });
+
+  it("says of possible ice that it's nearby where the road is too warm for it all along", async () => {
+    const warm = answer([[icePossible, icePossible, 0]]);
+    const at = async (temp: number[]) => (await make({ ...warm, weather: { ...warm.weather!, temp } })).stretches![0]!.iceNearby;
+    expect([await at([6, 5, 5]), await at([6, 2.8, 5]), await at([-1, 6, 5])]).toEqual([true, false, false]);
+    const likely = answer([[iceLikely, iceLikely | icePossible, 0]]);
+    expect((await make({ ...likely, weather: { ...likely.weather!, temp: [6, 6, 6] } })).stretches![0]!.iceNearby).toBe(false);
+  });
+
+  it("speaks of ice only when it's cold somewhere, or when it isn't known", async () => {
+    const cold = async (kinds: number, temp: (number | null)[]) => {
+      const a = answer([[kinds, 0]]);
+      return (await make({ ...a, weather: { ...a.weather!, temp } })).cold;
+    };
+    expect([await cold(0, [20, 5]), await cold(0, [20, 6]), await cold(0, [20, null]), await cold(icePossible, [20, 20])]).toEqual([true, false, true, true]);
+  });
+
+  it("says when it's too far ahead for thunderstorms", async () => {
+    const a = answer([[0, 0]]);
+    const from = async (hours: number) => (await make({ ...a, weather: { ...a.weather!, run: LEAVE - hours * HOUR } })).thunderUnknown;
+    expect([await from(35), await from(36)]).toEqual([false, true]);
   });
 
   it("never makes a bad place disappear between two better ones", () => {
@@ -57,9 +81,42 @@ describe("a trip", () => {
     expect(t.stretches!.every((s) => s.kinds!.length === 0)).toBe(true);
   });
 
-  it("leaves out what's for boats, beaches and gardens", async () => {
-    const t = await make(answer([[0, 0, 0]]), ["Storm Warning", "Gale Warning", "Coastal Flood Advisory", "High Surf Advisory", "Freeze Warning", "Rip Current Statement", "Winter Storm Warning", "Flood Watch"].map((e) => alert(e, 0, 2)));
-    expect(t.warnings.map((w) => w.event)).toEqual(["Winter Storm Warning", "Flood Watch"]);
+  it("leaves out what's for boats, beaches and gardens, but not water or what closes roads", async () => {
+    const names = async (events: string[]) => (await make(answer([[0, 0, 0]]), events.map((e) => alert(e, 0, 2)))).warnings.map((w) => w.event).sort();
+    expect(await names(["Storm Warning", "Gale Warning", "High Surf Warning", "Freeze Warning", "Rip Current Statement", "Special Weather Statement", "Air Quality Alert"])).toEqual([]);
+    const listed = ["Civil Emergency Message", "Coastal Flood Advisory", "Coastal Flood Warning", "Flash Flood Statement", "Flood Watch", "Lakeshore Flood Warning", "Winter Storm Warning"];
+    expect(await names(listed)).toEqual(listed);
+  });
+
+  it("keeps a flood that's out until further notice, however far ahead, and says so", async () => {
+    const flood = alert("Flood Warning", 0, 2, { expires: new Date(LEAVE - 0.8 * HOUR).toISOString() });
+    // Its message runs out before the water comes, too.
+    const later = alert("Flood Warning", 1, 2, { onset: new Date(LEAVE + 20 * HOUR).toISOString(), expires: new Date(LEAVE + 10 * HOUR).toISOString() });
+    const inTime = (hours: number, a: WeatherAlert) => makeTrip(answer([[0, 0, 0]]), doors(answer([[0, 0, 0]])), LEAVE + hours * HOUR, { alerts: [a], incomplete: false, checked: LEAVE }, town);
+    expect((await inTime(26, flood)).warnings.map((w) => [w.event, w.ends])).toEqual([["Flood Warning", null]]);
+    expect((await inTime(26, later)).warnings).toHaveLength(1);
+    expect((await inTime(0, later)).warnings).toHaveLength(0);
+    // One that has an end ends, and so does another kind's message.
+    expect((await inTime(26, { ...flood, ends: new Date(LEAVE + 2 * HOUR).toISOString() })).warnings).toHaveLength(0);
+    expect((await inTime(26, alert("Winter Storm Warning", 0, 2))).warnings).toHaveLength(0);
+  });
+
+  it("never gives an end that can't be read as a time", async () => {
+    expect((await make(answer([[0, 0, 0]]), [alert("Winter Storm Warning", 0, 2, { expires: "soon" })])).warnings[0]!.ends).toBeNull();
+  });
+
+  it("looks at the way from the door to the first road and from the last one too", async () => {
+    const far = [{ lat: 47.4, lon: -122 }, { lat: 46.6, lon: -121.58 }] as const;
+    const at = (lat: number, lon: number) => ({ ...alert("Tornado Warning", 0, 1), geometry: { type: "Polygon", coordinates: [[[lon - 0.02, lat - 0.02], [lon + 0.02, lat - 0.02], [lon + 0.02, lat + 0.02], [lon - 0.02, lat + 0.02], [lon - 0.02, lat - 0.02]]] } }) as WeatherAlert;
+    for (const a of [at(47.4, -122), at(47.2, -122), at(46.6, -121.58)]) {
+      const t = await makeTrip(answer([[0, 0, 0]]), far, LEAVE, { alerts: [a], incomplete: false, checked: LEAVE }, town);
+      expect([t.now.length, t.warnings.length]).toEqual([1, 1]);
+    }
+  });
+
+  it("doesn't take an alert without an outline for none", async () => {
+    expect((await make(answer([[0, 0]]), [alert("Winter Storm Warning", 0, 1, { geometry: null })])).incomplete).toBe(true);
+    expect((await make(answer([[0, 0]]), [alert("Gale Warning", 0, 1, { geometry: null })])).incomplete).toBe(false);
   });
 
   it("tells of a tornado warning anywhere on the way now, even when it's over before they'd be there", async () => {
@@ -75,6 +132,8 @@ describe("a trip", () => {
       expect((await make(answer([bad, bad, good]))).better).toBe(2);
       expect((await make(answer([bad, [snow, snow, 0, 0], good]))).better).toBe(2);
       expect((await make(answer([bad, bad, good]), [alert("Winter Storm Warning", 0, 1)])).better).toBeNull();
+      // A watch says that it may well come.
+      expect((await make(answer([bad, bad, good]), [alert("Tornado Watch", 0, 1)])).better).toBeNull();
       // Over before the third hour, with half an hour to spare.
       expect((await make(answer([bad, bad, good]), [alert("Winter Storm Warning", 0, 1, { expires: new Date(LEAVE + 1.4 * HOUR).toISOString() })])).better).toBe(2);
     });
@@ -88,6 +147,6 @@ describe("a trip", () => {
   it("names a road whose closed part isn't known, in winter only", async () => {
     const roads: DriveAnswer["roads"] = [["SD 87", 20], ["US 16", 60]];
     expect((await make(answer([[0, 0]], { roads }))).unchecked).toEqual(["Needles Highway"]);
-    expect((await makeTrip(answer([[0, 0]], { roads }), Date.UTC(2026, 7, 1), { alerts: [], incomplete: false, checked: 0 }, town)).unchecked).toEqual([]);
+    expect((await makeTrip(answer([[0, 0]], { roads }), doors(answer([[0, 0]])), Date.UTC(2026, 7, 1), { alerts: [], incomplete: false, checked: 0 }, town)).unchecked).toEqual([]);
   });
 });

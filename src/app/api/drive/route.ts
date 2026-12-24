@@ -60,6 +60,6 @@ async function tripFor(from: { lat: number; lon: number }, to: { lat: number; lo
   if ("error" in answer.body) return say(answer.status, answer.body.error);
   const now = trueNow();
   const old = alerts.asOf !== undefined && now - alerts.asOf > OLD_MS;
-  const trip = await makeTrip(answer.body, leave, { alerts: alerts.alerts, incomplete: old || alerts.missing === null || alerts.missing.length > 0, checked: alerts.asOf ?? now }, (p) => townNear(p).catch(() => null));
+  const trip = await makeTrip(answer.body, [from, to], leave, { alerts: alerts.alerts, incomplete: old || alerts.missing === null || alerts.missing.length > 0, checked: alerts.asOf ?? now }, (p) => townNear(p).catch(() => null));
   return Response.json(trip, { headers: { "Cache-Control": "no-store" } });
 }

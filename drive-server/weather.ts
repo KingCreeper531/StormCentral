@@ -3,9 +3,11 @@
  *
  * The rules are those that were measured against airport reports (drive-weather/README.md): changed ones have to be
  * measured again, because the page says how much they miss. Values are those of the nearest point, never a mean: fog or
- * ice at one of four points would disappear in it. In winter the forecast is right about snow that takes away the view
- * in 8 of 10 stretches of 60 miles, about ice in 6, about fog and gusts in somewhat over 5; and when it says ice is
- * possible, in 1 of 5 it's reported. Thunder and heavy rain haven't been measured along stretches.
+ * ice at one of four points would disappear in it. Foreseen of what was seen along 60 miles, 6 and 24 hours ahead, and
+ * how often it's right:
+ *   cold months   snow that takes away the view 79, 76 % (31, 29 right); ice possible 60, 63 % (19); thick fog 56, 29 %
+ *                 (43, 38); gusts of 40 mph 58, 53 % (44, 43)
+ *   warm months   thunder 47, 32 % (38, 35); heavy rain 53, 30 % (20); thick fog 30, 16 % (29, 35); gusts 18, 17 % (24)
  */
 import { COLS, keptSquares, NX, NY, SIDE, toPoint } from "../forecast-server/grid";
 import { NONE } from "../forecast-server/load";
@@ -14,8 +16,11 @@ import { KINDS, NO_FORECAST } from "../src/lib/drive/kinds";
 
 const HOUR = 3_600_000;
 const MPH = 0.44704;
-/** Points of the Blend's grid (2.5 km) to each side: 25 km. */
+/** Points of the Blend's grid (2.5 km) to each side: 25 km, and half of it. */
 const AROUND = 10;
+const CLOSE = 5;
+/** What is looked for around a place as well. */
+const WIDE: readonly string[] = ["ice1", "storm1"];
 /** Values from a run less than this many hours old go by the rules measured at 6 hours, others by those at 24. */
 const NEAR_H = 12;
 
@@ -32,8 +37,8 @@ interface Part {
   began: number;
   /** For each hour of the run (since 1970), by field, the value at each place. */
   value(id: Id, hour: number, place: number): number | null;
-  /** The most ice within 25 km. */
-  iceAround(hour: number, place: number): number | null;
+  /** The most of it within so many points of the grid. */
+  around(id: "ice1" | "storm1", hour: number, place: number, points: number): number | null;
 }
 
 /** What one run has at these places. Each square is read once, whoever needs it. */
@@ -50,11 +55,11 @@ async function partOf(run: Run, at: readonly (readonly [lat: number, lon: number
   };
   const own = points.map(([i, j]) => where(i, j));
   const wide = points.map(([i, j]) => {
-    const out: (readonly [number, number])[] = [];
+    const out: (readonly [square: number, point: number, away: number])[] = [];
     for (let y = -AROUND; y <= AROUND; y++)
       for (let x = -AROUND; x <= AROUND; x++) {
         const p = where(i + x, j + y);
-        if (p) out.push(p);
+        if (p) out.push([...p, Math.max(Math.abs(x), Math.abs(y))]);
       }
     return out;
   });
@@ -63,12 +68,12 @@ async function partOf(run: Run, at: readonly (readonly [lat: number, lon: number
     run.info.fields.map(async ({ id, unit, hours }) => {
       if (!FIELDS.includes(id as Id)) return;
       const squares = new Map<number, Int16Array>();
-      const wanted = new Set((id === "ice1" ? wide.flat() : own.filter((p) => p !== null)).map((p) => p[0]));
+      const wanted = new Set((WIDE.includes(id) ? wide.flat() : own.filter((p) => p !== null)).map((p) => p[0]));
       await Promise.all([...wanted].map(async (k) => squares.set(k, await run.square(id, k, hours.length))));
       read.set(id as Id, { unit, steps: new Map(hours.map((h, i) => [h, i])), count: hours.length, squares });
     }),
   );
-  const one = (id: Id, hour: number, p: readonly [number, number] | null) => {
+  const one = (id: Id, hour: number, p: readonly [square: number, point: number, away?: number] | null) => {
     const f = read.get(id);
     const step = f?.steps.get(hour - began);
     if (!f || !p || step === undefined) return null;
@@ -78,8 +83,8 @@ async function partOf(run: Run, at: readonly (readonly [lat: number, lon: number
   return {
     began,
     value: (id, hour, place) => one(id, hour, own[place]!),
-    iceAround: (hour, place) => wide[place]!.reduce<number | null>((most, p) => {
-      const v = one("ice1", hour, p);
+    around: (id, hour, place, points) => wide[place]!.reduce<number | null>((most, p) => {
+      const v = p[2] <= points ? one(id, hour, p) : null;
       return v === null ? most : Math.max(most ?? 0, v);
     }, null),
   };
@@ -120,15 +125,15 @@ export async function weatherAt(runs: readonly Run[], at: readonly (readonly [la
 
       let bits = 0;
       if (near ? frozen >= 30 : got("ice1")! >= 0.25) bits |= KINDS.iceLikely;
-      else if (near ? (find(hour, (p, h) => p.iceAround(h, place))?.v ?? 0) >= 0.099 : most("freezing-chance", hour, place) + most("sleet-chance", hour, place) >= 20) bits |= KINDS.icePossible;
+      else if (near ? (find(hour, (p, h) => p.around("ice1", h, place, AROUND))?.v ?? 0) >= 0.099 : most("freezing-chance", hour, place) + most("sleet-chance", hour, place) >= 20) bits |= KINDS.icePossible;
       const snow = most("snow-chance", hour, place);
       if (snow >= 50) bits |= KINDS.snow;
       else if (snow >= 20) bits |= KINDS.someSnow;
       if (near ? foggy("vis") || foggy("hrrr-vis") : lowest < 800) bits |= KINDS.fog;
       if (near ? windy("gust", 35) || windy("hrrr-gust", 45) : most("gust", hour, place) >= 35 * MPH) bits |= KINDS.gusts;
-      if ((got("rain1") ?? 0) >= 4 && snow < 50) bits |= KINDS.heavyRain;
+      if ((got("rain1") ?? 0) >= (near ? 1.95 : 2.95) && snow < 50) bits |= KINDS.heavyRain;
       else if ((got("pop1") ?? 0) >= 50 && snow < 20) bits |= KINDS.rain;
-      if ((got("storm1") ?? 0) >= 40) bits |= KINDS.thunder;
+      if ((find(hour, (p, h) => p.around("storm1", h, place, near ? AROUND : CLOSE))?.v ?? 0) >= 15) bits |= KINDS.thunder;
       return bits;
     },
   };

@@ -59,6 +59,19 @@ describe("the weather where somebody drives by", () => {
     expect(await kinds({ ice1: east(11) })).toEqual([]);
   });
 
+  it("looks for thunder around the place too, less far a day ahead, and for rain only there", async () => {
+    const east = (points: number, v: number, hour: number): Say => (h, dx) => (h === hour && dx === points ? v : 0);
+    expect(await kinds({ storm1: east(10, 15, 6) })).toEqual(["thunder"]);
+    expect(await kinds({ storm1: east(11, 90, 6) })).toEqual([]);
+    expect(await kinds({ storm1: east(5, 15, 30) }, 30)).toEqual(["thunder"]);
+    expect(await kinds({ storm1: east(6, 90, 30) }, 30)).toEqual([]);
+    expect(await kinds({ storm1: () => 14 })).toEqual([]);
+    expect(await kinds({ rain1: at(6, 20) })).toEqual(["heavyRain"]);
+    expect(await kinds({ rain1: at(6, 19), pop1: () => 60 })).toEqual(["rain"]);
+    expect(await kinds({ rain1: at(30, 29) }, 30)).toEqual([]);
+    expect(await kinds({ rain1: at(30, 30) }, 30)).toEqual(["heavyRain"]);
+  });
+
   it("goes by the others a day ahead", async () => {
     expect(await kinds({ ice1: at(30, 3) }, 30)).toEqual(["iceLikely"]);
     expect(await kinds({ "freezing-chance": at(29, 20) }, 30)).toEqual(["icePossible"]);

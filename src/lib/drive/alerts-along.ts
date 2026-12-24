@@ -89,6 +89,8 @@ interface Piece {
 
 function piecesOf(line: readonly DrivePoint[]): Piece[] {
   const out: Piece[] = [];
+  // One place alone is a piece without length.
+  if (line.length === 1) line = [line[0]!, line[0]!];
   for (let i = 1; i < line.length; i++) {
     const [a, b] = [line[i - 1]!, line[i]!];
     const x = (b[1] - a[1]) * Math.cos(((a[0] + b[0]) / 2) * (Math.PI / 180));
@@ -153,6 +155,13 @@ const timeOf = (s: string | null | undefined, or: number) => {
   return Number.isFinite(t) ? t : or;
 };
 
+/**
+ * When an alert ends (epoch ms), Infinity when nobody has said. A river's flood is out "until further notice": its
+ * `expires` is only when that message runs out, and it's sent again before. Taken for the end, such a warning was gone
+ * from every drive a day ahead. An end that can't be read counts as none, never as over.
+ */
+export const endOf = (a: Pick<WeatherAlert, "event" | "ends" | "expires">): number => (!a.ends && /^Flood (Warning|Advisory)$/.test(a.event) ? Infinity : timeOf(a.ends ?? a.expires, Infinity));
+
 /** How far off the time at a place may be, either way: half an hour, and more the longer they've been driving. */
 export const slackMs = (seconds: number) => Math.max(30 * 60_000, seconds * 1000 * 0.2);
 
@@ -180,7 +189,7 @@ export function alertsAlong(line: readonly DrivePoint[], leave: number, alerts: 
     const shape = shapeOf(alert);
     if (!shape) continue;
     const begins = timeOf(alert.onset ?? alert.effective, -Infinity);
-    const ends = timeOf(alert.ends ?? alert.expires, Infinity);
+    const ends = endOf(alert);
     const [w, s, e, n] = shape.box;
     const parts: AlertAlong["parts"] = [];
     for (const { from, box } of groups) {
