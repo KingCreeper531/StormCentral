@@ -184,6 +184,7 @@ describe("readingWords", () => {
     minutes?: number;
     temp?: number | null;
     far?: boolean;
+    island?: boolean;
     silent?: { icao: string; minutes: number };
     town?: null;
     lang?: "en" | "es";
@@ -321,6 +322,8 @@ describe("readingWords", () => {
     expect(at(15, "rain", { temp: 24.9, reports: "-RA" })).toBe("Light rain is probably falling here.");
     expect(at(15, "rain", { temp: 25 })).toBe("Radar shows only faint echoes within 60 mi. They may not reach the ground.");
     expect(at(15, "rain", { temp: 30, reports: "-RA" })).toBe("The airport at Duluth, 12 mi north, reports light rain.");
+    // But on the islands.
+    expect(at(15, "rain", { temp: 30, island: true })).toBe("Faint echoes here: maybe light rain, maybe nothing at the ground.");
     expect(at(15, "rain", { temp: 30, code: 61 })).toBe("Faint echoes here: maybe light rain, maybe nothing at the ground.");
   });
 
