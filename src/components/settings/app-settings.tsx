@@ -1,12 +1,10 @@
 "use client";
 
-import { ChevronDown, Download, LocateFixed, Monitor, Moon, Radio, RefreshCw, Sun, UserRound } from "lucide-react";
+import { ChevronDown, LocateFixed, Monitor, Moon, Radio, Sun, UserRound } from "lucide-react";
 import Link from "@/components/ui/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { checkForUpdate, installedVersion, type AvailableUpdate } from "@/lib/native/app-update";
-import { appUpdater, appUpdaterAvailable, type UpdaterStatus } from "@/lib/native/app-updater";
-import { desktopBridge, type DesktopUpdateStatus } from "@/lib/native/desktop";
-import { COMMUNITY_ENABLED, GITHUB_REPO, isNativeApp } from "@/lib/platform";
+import { hostSnapshot, type Host } from "./host";
+import { GITHUB_REPO } from "@/lib/platform";
 import { deviceZone, type ClockPref, type ZonePref } from "@/lib/clock";
 import { LANGS, type LangPref } from "@/lib/i18n/lang";
 import { useT } from "@/lib/i18n/use-t";
@@ -17,25 +15,21 @@ import { selectActiveTheme, useAddonsStore } from "@/store/addons-store";
 import { convertDistanceKm, presetOf, type DistanceUnit, type HeightUnit, type PrecipUnit, type PressureUnit, type TempUnit, type UnitPrefs, type WindUnit } from "@/lib/weather/units";
 import { MAX_GAUGE_RADIUS_KM, RADIUS_KM, RADIUS_MI, useAppStore } from "@/store/app-store";
 import { useBroadcastStore } from "@/store/broadcast-store";
-import { useProStore } from "@/store/pro-store";
 import { useForecast, useSession } from "@/hooks/queries";
 import { useGeolocate } from "@/hooks/use-geolocate";
+import { preloadPart, usePart } from "@/hooks/use-part";
 import { useSyncOn } from "@/hooks/use-settings-sync";
+import { useSoon } from "@/hooks/use-soon";
 import { MIN_MOVE_KM } from "@/lib/device-position";
 import { Button, buttonClass, TEXT_LINK } from "../ui/button";
 import { Skeleton, Toggle } from "../ui/misc";
+import { PartFailed } from "../ui/part-failed";
 import { Section, Sections } from "../ui/section";
 import { Segmented } from "../ui/segmented";
 import { Tabs } from "../ui/tabs";
 import { MapStyleControls } from "../map/map-style-controls";
-import { AlertsSettings } from "../alerts/alerts-settings";
-import { AccountSection } from "./account-panel";
-import { ChaserPanel } from "./chaser-panel";
-import { AddonsSection, ThemePicker } from "./addons-panel";
-import { DesktopSettings } from "./desktop-settings";
 import { SettingsSearch } from "./settings-search";
-import { WidgetPanel } from "./widget-panel";
-import { UpdateButton } from "../shell/update-button";
+import { ThemePicker } from "./theme-picker";
 
 type Preset = "imperial" | "metric" | "custom";
 
@@ -191,183 +185,7 @@ function UnitsPanel() {
 }
 
 const noSubscribe = () => () => {};
-type Host = "web" | "desktop" | "android";
-const hostSnapshot = (): Host => (desktopBridge() ? "desktop" : isNativeApp() ? "android" : "web");
 
-type Check =
-  | { kind: "idle" }
-  | { kind: "checking" }
-  | { kind: "current"; latest: string | null }
-  | { kind: "downloading"; latest: string | null }
-  | { kind: "ready"; latest: string | null }
-  | { kind: "available"; update: AvailableUpdate }
-  /** The Mac app: it can't install updates, so it offers the download. */
-  | { kind: "download"; latest: string | null; url: string }
-  | { kind: "store" }
-  | { kind: "error" };
-
-const fromDesktop = (s: DesktopUpdateStatus): Check =>
-  s.state === "store"
-    ? { kind: "store" }
-    : s.state === "available" && s.downloadUrl?.startsWith("https://")
-      ? { kind: "download", latest: s.latest, url: s.downloadUrl }
-      : s.state === "ready"
-        ? { kind: "ready", latest: s.latest }
-        : s.state === "downloading"
-          ? { kind: "downloading", latest: s.latest }
-          : s.state === "error"
-            ? { kind: "error" }
-            : { kind: "current", latest: s.latest };
-
-/** Android 0.4.3+: in-app install and the automatic-updates switch. */
-function useInAppUpdates(host: Host) {
-  const available = useSyncExternalStore(noSubscribe, appUpdaterAvailable, () => false) && host === "android";
-  const [status, setStatus] = useState<UpdaterStatus | null>(null);
-  useEffect(() => {
-    if (!available) return;
-    let live = true;
-    void appUpdater.status().then((s) => live && setStatus(s), () => {});
-    return () => {
-      live = false;
-    };
-  }, [available]);
-  const setAuto = (enabled: boolean) => {
-    setStatus((s) => (s ? { ...s, auto: enabled } : s));
-    void appUpdater.setAuto({ enabled }).catch(() => {});
-  };
-  return { available, status, setAuto };
-}
-
-/** Installed version and a "Check for updates" button (Windows and Android apps). */
-function UpdatesPanel() {
-  const host = useSyncExternalStore(noSubscribe, hostSnapshot, () => "web" as Host);
-  const [version, setVersion] = useState<string | null>(null);
-  const [check, setCheck] = useState<Check>({ kind: "idle" });
-  const inApp = useInAppUpdates(host);
-  const [installText, setInstallText] = useState<string | null>(null);
-  const t = useT();
-
-  useEffect(() => {
-    let live = true;
-    if (host === "android") void installedVersion().then((v) => live && setVersion(v), () => {});
-    if (host === "desktop") {
-      // Opening Settings checks once, so the version and any newer release show right away.
-      const bridge = desktopBridge();
-      if (bridge?.checkForUpdates) {
-        void bridge.checkForUpdates().then(
-          (st) => {
-            if (!live) return;
-            setVersion(st.current);
-            setCheck(fromDesktop(st));
-          },
-          () => {},
-        );
-      }
-    }
-    return () => {
-      live = false;
-    };
-  }, [host]);
-
-
-  const run = async () => {
-    setCheck({ kind: "checking" });
-    try {
-      if (host === "desktop") {
-        const bridge = desktopBridge();
-        if (!bridge?.checkForUpdates) throw new Error("unsupported");
-        const st = await bridge.checkForUpdates();
-        setVersion(st.current);
-        setCheck(fromDesktop(st));
-      } else {
-        const update = await checkForUpdate({ force: true });
-        setCheck(update ? { kind: "available", update } : { kind: "current", latest: null });
-      }
-    } catch {
-      setCheck({ kind: "error" });
-    }
-  };
-
-  if (host === "web") return null;
-  const releases = `https://github.com/${GITHUB_REPO}/releases/latest`;
-  const legacyDesktop = host === "desktop" && !desktopBridge()?.checkForUpdates;
-
-  return (
-    <Section title={t("Updates")} subtitle={version ? `Storm Central ${version}` : undefined}>
-      <div className="flex flex-wrap items-center gap-3">
-        {check.kind === "ready" ? (
-          <Button variant="primary" onClick={() => void desktopBridge()?.installUpdate?.()}>
-            <Download className="size-4" aria-hidden />
-            {t("Restart to install {version}", { version: check.latest ?? "" })}
-          </Button>
-        ) : check.kind === "available" && inApp.available ? (
-          <UpdateButton version={check.update.version} size="md" onStatus={setInstallText} />
-        ) : check.kind === "available" ? (
-          <a href={check.update.apkUrl} className={buttonClass("primary")}>
-            <Download className="size-4" aria-hidden />
-            {t("Download {version}", { version: check.update.version })}
-          </a>
-        ) : check.kind === "download" ? (
-          // The desktop app opens other sites in the default browser.
-          <a href={check.url} target="_blank" rel="noreferrer" className={buttonClass("primary")}>
-            <Download className="size-4" aria-hidden />
-            {t("Download {version}", { version: check.latest ?? "" })}
-          </a>
-        ) : check.kind === "store" ? null : legacyDesktop ? (
-          <a href={releases} target="_blank" rel="noreferrer" className={buttonClass("secondary")}>
-            {t("Open the Releases page")}
-          </a>
-        ) : (
-          <Button onClick={() => void run()} disabled={check.kind === "checking" || check.kind === "downloading"}>
-            <RefreshCw className={check.kind === "checking" ? "size-4 animate-spin" : "size-4"} aria-hidden />
-            {check.kind === "checking" ? t("Checking") : t("Check for updates")}
-          </Button>
-        )}
-        <p role="status" className="text-sm text-ink-2">
-          {check.kind === "current" && t("You have the latest version.")}
-          {check.kind === "store" && t("This copy updates through the Microsoft Store, which installs new versions automatically.")}
-          {check.kind === "downloading" &&
-            (check.latest
-              ? t("Downloading {version}. You'll be asked to restart when it's ready.", { version: check.latest })
-              : t("Downloading the update. You'll be asked to restart when it's ready."))}
-          {check.kind === "ready" && t("The update is downloaded.")}
-          {check.kind === "available" &&
-            (installText ??
-              (inApp.available
-                ? t("Version {version} is available. Your settings stay.", { version: check.update.version })
-                : t("Version {version} is available. Install it over this one; your settings stay.", { version: check.update.version })))}
-          {check.kind === "download" &&
-            t("Version {version} is available. Open the download and drag Storm Central to Applications to replace this copy; your settings stay.", {
-              version: check.latest ?? "",
-            })}
-          {check.kind === "error" && t("Couldn't reach GitHub. Check your connection and try again.")}
-        </p>
-      </div>
-      {inApp.available && inApp.status && (
-        <div className="mt-3 border-t border-line pt-1">
-          <Toggle label={t("Install updates automatically")} checked={inApp.status.auto} onChange={inApp.setAuto} />
-          <p className="note">
-            {inApp.status.auto
-              ? inApp.status.silent
-                ? t("New versions install in the background while you're not using the app.")
-                : t("New versions download in the background; Android asks you to tap Install. After the first in-app update, Android 12 and newer install them without asking.")
-              : t("You'll get a notification when a new version is out.")}
-          </p>
-          {inApp.status.state === "failed" && inApp.status.error && <p className="mt-1 text-[0.84375rem] text-nogo">{inApp.status.error}</p>}
-        </div>
-      )}
-      <p className="note mt-3">
-        {host === "desktop" && check.kind === "store"
-          ? t("Microsoft Store apps update in the background.")
-          : host === "desktop"
-          ? t("The app also checks on its own when it starts and every few hours.")
-          : inApp.available
-            ? t("The app checks every few hours, and when it opens.")
-            : t("The app also checks when it opens and shows a notice when a new version is out.")}
-      </p>
-    </Section>
-  );
-}
 
 /** Readable zone name: "Central Daylight Time (America/Chicago)". */
 function zoneLabel(tz: string, locale?: string) {
@@ -498,11 +316,12 @@ function BroadcastPanel() {
   );
 }
 
+const loadGuideButton = () => import("./guide-button").then((m) => m.GuideButton);
+
 function ProfessionalPanel() {
   const on = useAppStore((s) => s.professional);
+  const { Part: GuideButton } = usePart(loadGuideButton, on);
   const setOn = useAppStore((s) => s.setProfessional);
-  const guideButton = useProStore((s) => s.guideButton);
-  const setGuideButton = useProStore((s) => s.setGuideButton);
   const t = useT();
   return (
     <Section title={t("Professional mode")}>
@@ -514,12 +333,7 @@ function ProfessionalPanel() {
       </p>
       {on && (
         <>
-          <div className="mt-3">
-            <Toggle label={t("Guide button")} checked={guideButton} onChange={setGuideButton} />
-            <p className="note">
-              {t("Shows a Guide button in Pro's toolbar: an optional tour of the workspace and what every product, tool and term means. Nothing opens unless you press it.")}
-            </p>
-          </div>
+          {GuideButton && <GuideButton />}
           <Link href="/?mode=professional" className={buttonClass("secondary", "sm", "mt-3")}>
             {t("Open Pro")}
           </Link>
@@ -583,6 +397,22 @@ function SignedOutAccount() {
   );
 }
 
+/** The tabs that aren't open first, each with its own code. */
+const TAB_CODE: Record<Exclude<Tab, "general">, () => Promise<React.ComponentType>> = {
+  alerts: () => import("./alerts-tab").then((m) => m.AlertsTab),
+  account: () => import("./account-tab").then((m) => m.AccountTab),
+  addons: () => import("./addons-panel").then((m) => m.AddonsSection),
+  app: () => import("./app-tab").then((m) => m.AppTab),
+};
+
+function TabPart({ tab }: { tab: Exclude<Tab, "general"> }) {
+  const t = useT();
+  const { Part, failed, gone, retry } = usePart(TAB_CODE[tab]);
+  if (Part) return <Part />;
+  if (failed) return <PartFailed text={t("{page} couldn't be loaded. Check your connection.", { page: t("Settings") })} gone={gone} onRetry={retry} className="min-h-64" />;
+  return <Skeleton className="h-96 w-full" />;
+}
+
 /** /settings: grouped into tabs so each screen stays short. Stored on this device. */
 export function AppSettings() {
   const hydrated = useAppStore((s) => s.hydrated);
@@ -591,6 +421,11 @@ export function AppSettings() {
   const signedIn = !!useSession().data;
   const synced = useSyncOn();
   const t = useT();
+  // The other tabs' code comes once the page is quiet, or with the finger or pointer on them.
+  const soon = useSoon();
+  useEffect(() => {
+    if (soon) for (const load of Object.values(TAB_CODE)) void preloadPart(load);
+  }, [soon]);
   if (!hydrated) return <Skeleton className="h-96 w-full" />;
   const tabs = [
     { value: "general" as const, label: t("General") },
@@ -604,7 +439,7 @@ export function AppSettings() {
   return (
     <SettingsSearch here={here} onOpen={openSection}>
       <div className="no-scrollbar -mx-4 mb-5 overflow-x-auto border-b border-line px-4 sm:mx-0 sm:px-0 vivid:rounded-[var(--radius-panel)] vivid:border vivid:bg-surface-1 vivid:sm:px-4">
-        <Tabs<Tab> ariaLabel={t("Settings sections")} items={tabs} value={current} onChange={openSection} className="gap-5" />
+        <Tabs<Tab> ariaLabel={t("Settings sections")} items={tabs} value={current} onChange={openSection} onNear={(tab) => tab !== "general" && void preloadPart(TAB_CODE[tab])} className="gap-5" />
       </div>
       <Sections rule={false} role="tabpanel">
         {current === "general" && (
@@ -622,28 +457,7 @@ export function AppSettings() {
             <BroadcastPanel />
           </>
         )}
-        {current === "alerts" && (
-          <>
-            <AlertsSettings inside />
-            <WidgetPanel />
-          </>
-        )}
-        {current === "account" &&
-          (signedIn ? (
-            <>
-              <AccountSection />
-              {COMMUNITY_ENABLED && <ChaserPanel />}
-            </>
-          ) : (
-            <SignedOutAccount />
-          ))}
-        {current === "addons" && <AddonsSection />}
-        {current === "app" && (
-          <>
-            <UpdatesPanel />
-            <DesktopSettings />
-          </>
-        )}
+        {current === "account" && !signedIn ? <SignedOutAccount /> : current !== "general" && <TabPart key={current} tab={current} />}
         <p className="page-section note flex flex-wrap items-center gap-x-4 pt-3 [&>span]:py-1.5">
           <span>{synced ? t("Settings are saved on this device and synced with your account.") : t("Settings are saved on this device.")}</span>
           <a href={`https://github.com/${GITHUB_REPO}/releases/latest`} target="_blank" rel="noreferrer" className={TEXT_LINK}>
