@@ -67,6 +67,14 @@ def load(part):
     return s
 
 
+def radar(s):
+    """The nearest weather radar to each storm, and how far it is (km)."""
+    R = pd.read_csv("radars.csv")
+    d = 111.2 * np.hypot(s.lat.values[:, None] - R.lat.values, (s.lon.values[:, None] - R.lon.values) * np.cos(np.radians(s.lat.values))[:, None])
+    k = d.argmin(1)
+    return R.radar.values[k], d[np.arange(len(s)), k]
+
+
 def mapcol(s, shift=0, year=None):
     """The 18 UTC smoke map of another day at each storm's place."""
     v = np.full(len(s), np.nan)

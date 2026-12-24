@@ -3,6 +3,9 @@ import glob
 from analyze import *
 
 
+LEFT_FIXED = .41        # share of an effect that survives the smoke map's errors; from the OPEN days: haze over 0.4 at 78% of smoky, 37% of clean storms
+
+
 def aodmap(s):
     z = [np.load(f) for f in sorted(glob.glob(WORK + "/aod_*.npz"))]
     k = {d: (a, i) for a, y in enumerate(z) for i, d in enumerate(y["days"])}
@@ -38,7 +41,15 @@ if __name__ == "__main__":
           ", ".join(f"{x} {np.average(daily(P0, s[x].fillna(s[x].median()).values), weights=[p[4] for p in P0]) / s[x].std():+.2f}" for x in AIR if x not in ("hour", "doy")))
     used = {x for p in P0 for x in p[1]}
     print(f"smoky storms without enough clean partners that day (left out): {sm.sum() - len(used)} of {sm.sum()}")
-    main, rest = {}, {}
+    main, rest, hold = {}, {}, {}
+    s["site"], s["dist"] = radar(s)
+    s["siteyear"] = s.site + s.day.str[:4]
+    wt = [p[4] for p in P0]
+    print(f"distance to the nearest radar, same day, smoky minus clean: {np.average(daily(P0, s.dist.values), weights=wt):+.1f} km (clean storms: {s.dist[cl].mean():.0f} km on average)")
+    if has:
+        f = np.isfinite(a)
+        hit, miss = (a[sm & f] >= .4).mean(), (a[cl & f] >= .4).mean()
+        print(f"satellite haze over 0.4 at {100 * hit:.0f}% of smoky and {100 * miss:.0f}% of clean storms")
     for n, (y, X) in list(IDEAS.items()) if len(sys.argv) < 3 else [list(IDEAS.items())[int(sys.argv[2])]]:
         print("\n== " + n)
         r = leftover(s, cl, y, X)
@@ -47,6 +58,24 @@ if __name__ == "__main__":
         print(f"  range for four ideas (98.75%): {pct(z['lo4'])} to {pct(z['hi4'])}")
         rest[n] = [summary(P0, daily(P0, r), by="spell")]
         print(line("whole spells as the unit", rest[n][0]))
+        for sp in ("S04", "S29"):                          # the two spells with more than half of all smoke, one after the other
+            P = [p for p in P0 if META[p[0]]["spell"] != sp]
+            hold.setdefault(n, []).append(summary(P, daily(P, r)))
+            print(line(f"without spell {sp}", hold[n][-1]))
+        # radars: distance added to what the model knows, then each radar's own habit of that year taken out (from clean storms)
+        q = leftover(s, cl, y, X + ["dist"])
+        g = pd.Series(np.where(cl, q, 0)).groupby(s.siteyear.values)
+        habit = (g.sum() / (pd.Series(cl).groupby(s.siteyear.values).sum() + 20)).reindex(s.siteyear.values).values
+        hold[n].append(summary(P0, daily(P0, q - habit)))
+        print(line("radar distance and calibration out", hold[n][-1]))
+        one = {}
+        for x in np.unique(s.site[sm]):
+            P = pairs(s, sm & (s.site != x).values, cl & (s.site != x).values)
+            z1 = summary(P, daily(P, r), 200)
+            one[x] = z1["m"]
+        lo1, hi1 = min(one, key=one.get), max(one, key=one.get)
+        hold[n + "one"] = one
+        print(f"without any one radar: between {pct(one[lo1])} (without {lo1}) and {pct(one[hi1])} (without {hi1})")
         for f, L in fk.items():
             P = [p for a_, b_ in L for p in pairs(s, a_, b_)]
             rest[n].append(summary(P, daily(P, r)))
@@ -77,7 +106,12 @@ if __name__ == "__main__":
             off = lambda x: x["lo"] > 0 or x["hi"] < 0
             lim = np.log(1.10 if z is main[n] and "hail" in n else 1.15)
             quiet = not off(f1) and not off(f2)
-            yes = (q < .05 and off(sp) and sp["m"] * z["m"] > 0 and z["nobig"] * z["m"] > 0 and quiet
+            H, one = hold[n], hold[n + "one"].values()
+            same = lambda x: x["m"] * z["m"] > 0
+            yes = (q < .05 and off(sp) and same(sp) and all(off(x) and same(x) for x in H)
+                   and all(x * z["m"] > 0 for x in one) and z["nobig"] * z["m"] > 0 and quiet
                    and max(abs(f1["m"]), abs(f2["m"])) <= abs(z["m"]) / 2)
-            no = z["lo4"] > -lim and z["hi4"] < lim and quiet
-            print(f"VERDICT {n}: corrected p={q:.3f} ->", ("YES, " + ("more" if z["m"] > 0 else "less")) if yes else "no difference that matters" if no else "undecided")
+            inside = lambda k: z["lo4"] / k > -lim and z["hi4"] / k < lim and quiet
+            print(f"  range allowing for the smoke map's errors (only {LEFT_FIXED:.0%} of an effect left): {pct(z['lo4'] / LEFT_FIXED)} to {pct(z['hi4'] / LEFT_FIXED)}")
+            print(f"VERDICT {n}: corrected p={q:.3f} ->", ("YES, " + ("more" if z["m"] > 0 else "less")) if yes
+                  else "no difference that matters" if inside(LEFT_FIXED) else "no difference we could have seen" if inside(1) else "undecided")

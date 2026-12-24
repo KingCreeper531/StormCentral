@@ -4,7 +4,7 @@
 
 ## Run it
 `pip install numpy pandas scipy scikit-learn eccodes h5py urllib3`, set `SMOKE_WORK` to a folder with about 15 GB, then in this folder:
-`smokemaps.py` → `split.py` → `environment.py open 2` and `storms.py open 4` → `aod.py 0 918 4` → `madeup.py 1` → `power.py` → `real.py open`.
+`smokemaps.py` → `radars.py` and `split.py` → `environment.py open 2` and `storms.py open 4` → `aod.py 0 918 4` → `madeup.py 1` → `power.py` → `real.py open`.
 All downloads share four places, so there are never more than four at a time.
 
 ## Before any real result
@@ -36,6 +36,8 @@ HRRR's 2021 files give the smoke near the ground in another unit than later ones
 | 4 flashes, same air and storm | +2.2% (-7% to +13%) | +4.6% (-6% to +18%) | -2.3% (-6% to +1%) |
 
 Thick smoke (60 mg/m2 and up) looked like something: +16% hail, +30% flashes. But where thick smoke only arrives *tomorrow*, storms had +27% and +37% today. It's the weather that comes with smoke.
+
+Without the 2021 spell, with radar distance and each radar's habit taken out, and without any one radar, all four stay unclear (hail +0.8% to +5.4%, flashes +1.6% to +8.3%, at the same storm -1.6% to -0.7% and +0.2% to +7.4%). The 2026 spell has no open days.
 
 ## Can the smoke map be trusted? (`mapcheck.txt`, `check_open.txt`)
 On 247 days with enough of both, places HRRR calls smoky were hazier for the satellite than clean ones on 99%. At the storms in smoke the haze was over 0.4 for 78%, under 0.25 for 5%.

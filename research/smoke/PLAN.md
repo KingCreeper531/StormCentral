@@ -40,9 +40,14 @@ Wholly made up (`madeup.txt`) and real storms with made-up smoke (`power.txt`): 
 The test was to end there if 30% in flashes or 15% in hail couldn't be found 8 times in 10 on the closed days. It can (15% and 7%), so it went on.
 
 # Final rules for the closed days
-Written after the open days, before any closed storm was downloaded. `real.py closed` prints the verdicts; nothing in the scripts changes after this.
+Written after the open days, before any closed storm was downloaded. `real.py closed` prints the verdicts; nothing in the scripts changes after this. Where this part is stricter than the part above, this part holds.
 - Everything above stays, with the same limits (30 and 10 mg/m2, 800 km, 2 hours).
 - Made stricter after the open days: "no difference" now uses the wider range. Unchanged: "yes".
+- **Errors of the smoke map.** A smoke map that's sometimes wrong shrinks what we find. On the open days the satellite saw haze over 0.4 at 78% of the smoky and 37% of the clean storms, so about 41% of an effect is left (78 minus 37). That's a rough number: ordinary haze counts against the map, and the satellite errs too. It's fixed now and not worked out again on the closed days.
+  - **"No difference that matters"** only if the wide range *divided by 0.41* (on the log scale) still fits the limits.
+  - If only the undivided range fits: **"no difference we could have seen"**, and no more than that.
+- **The two big spells** (S04, July-September 2021; S29, July-August 2026): "yes" only if the 95% range also leaves out zero without each of them, one after the other, same direction.
+- **Radars:** "yes" only if the range also leaves out zero, same direction, once the distance to the nearest radar is known to the model and each radar's own habit in that year is taken out (learned from clean storms); and if no single radar left out turns the direction around. Smoky storms were 7.5 km farther from the nearest radar than clean ones on the open days (106 km on average).
 - Tried on the open days and **not** taken over, with its numbers in `open.txt`: thick smoke (60+) had +16% hail and +30% flashes, but the smoke of *tomorrow* did "better" (+27% and +37%). So that's the weather that comes with such smoke. It's printed again for the closed days with its fakes and decides nothing.
 - Also printed, decides nothing: near-ground smoke, some smoke, satellite haze, overlap weights, nothing matched.
 - Closed days are run once. If the program breaks, the repair is written down here.
