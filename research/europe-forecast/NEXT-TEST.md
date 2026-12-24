@@ -4,7 +4,7 @@ Written on 24 December 2026 and made exact the same day after a review. No measu
 
 ## What is tested
 
-**One commit for all of it: `FROZEN`.** The program `next-test/next_test.py`, the places in `next-test/places.json` and the app's mixing code (`src/lib/eu-mix.ts`, `src/lib/us-mix.ts` and what they load, bundled from `next-test/mix.ts`) are taken from that commit, whatever has changed since on any branch:
+**One commit for all of it: `bf61f748169ecb19bfb940ae5414ccabf971c48c`.** The program `next-test/next_test.py`, the places in `next-test/places.json` and the app's mixing code (`src/lib/eu-mix.ts`, `src/lib/us-mix.ts` and what they load, bundled from `next-test/mix.ts`) are taken from that commit, whatever has changed since on any branch:
 
 ```
 git worktree add ../frozen bf61f748169ecb19bfb940ae5414ccabf971c48c && cd ../frozen && npm ci
