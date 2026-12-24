@@ -1,3 +1,5 @@
+import { eventNumber } from "./alerts";
+import type { WeatherAlert } from "./api/types";
 import { trueTime } from "./feeds/true-time";
 
 /**
@@ -31,12 +33,19 @@ const NEWER_MS = 5 * MIN;
  * one that's over. `listChanged` tells which is older, and for a list standing in its age does (in half minutes, so a
  * little older is the same one).
  */
-export function newest<T extends { old?: number; listChanged?: string; alerts?: readonly unknown[] }>(answer: T, before: { data?: T; dataUpdatedAt: number } | undefined, now: number): T {
+export function newest<T extends { old?: number; from?: string; listChanged?: string; alerts?: readonly unknown[] }>(answer: T, before: { data?: T; dataUpdatedAt: number } | undefined, now: number): T {
   if (!before?.data || !before.dataUpdatedAt) return answer;
   const at = knownAt(before);
   const mineChanged = Date.parse(before.data.listChanged ?? "");
   // The weather service's servers don't always agree on when. A message from after mine proves a list newer all the same.
-  const sentSince = answer.alerts?.some((a) => Date.parse((a as { sent?: string }).sent ?? "") > mineChanged);
+  const mine = (before.data.alerts ?? []) as readonly WeatherAlert[];
+  const sentSince = (answer.alerts as readonly WeatherAlert[] | undefined)?.some((a) => {
+    const sent = Date.parse(a.sent);
+    if (sent > mineChanged) return true;
+    // The archive has whole minutes: one from the minute of my list may have been sent after it. Not one that's in my list.
+    const number = answer.from && sent + MIN > mineChanged ? eventNumber(a) : null;
+    return !!number && !mine.some((m) => eventNumber(m) === number && Date.parse(m.sent) >= sent);
+  });
   const changedBefore = Date.parse(answer.listChanged ?? "") < mineChanged && !sentSince && Math.abs(now - at) < NEWER_MS;
   const standsIn = !!answer.old && at - knownAt({ data: answer, dataUpdatedAt: now }) > MIN;
   return changedBefore || standsIn ? { ...before.data, old: Math.max(1, Math.round((now - at) / 1000)) } : answer;
