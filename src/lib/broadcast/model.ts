@@ -203,7 +203,7 @@ export interface AirInput {
 export interface AirFrame {
   time: number;
   kind: "radar" | "forecast" | "extrapolated";
-  /** Some of it is striped: what gets there comes from beyond the radar. */
+  /** Some of it is striped: nobody can tell what gets there. */
   striped?: boolean;
   /** Its time is only about right. */
   approximate?: boolean;

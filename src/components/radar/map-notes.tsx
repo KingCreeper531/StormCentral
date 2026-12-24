@@ -91,7 +91,7 @@ function CoverageNote({ data: d }: { data: RadarData }) {
               : ahead?.forecast && !ahead.nowcast && loop.pastNoaa
                 ? t("Past the edge of NOAA's radar the map has no forecast.")
                 : isStriped(ahead)
-                  ? t("Striped: what moves in there comes from beyond what the radar shows. It may rain.")
+                  ? t("Striped: we can't tell what gets there. It may rain.")
                   : null;
   return (
     text && (

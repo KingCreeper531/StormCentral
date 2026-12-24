@@ -26,6 +26,7 @@ import {
   type ReadingResponse,
 } from "./nowcast-view";
 import { readingGrid, readPicture } from "./reading";
+import { markDoubt, piecesOf, type Pieces } from "./doubt";
 import { leaveUnseen, markUnseen, sightOf, unseen, wideGrid } from "./sight";
 import { dbzOf, keepBeyondNoaa, recolor, scaleOf } from "./recolor";
 
@@ -149,6 +150,8 @@ interface Layer {
   /** In pixels of the job's grid. */
   perMin: Motion | null;
   echoes: boolean;
+  /** Its rain in pieces that go their own ways, where the wider pictures tell them. */
+  pieces: Pieces | null;
 }
 
 /** So long the estimate waits for its wider pictures. Without them it's striped where they'd be needed. */
@@ -184,12 +187,15 @@ async function follow(layer: NowcastLayer, job: NowcastJob, wide: Grid | null, s
     const m = motionField(older.echoes, newer.echoes, on.width, on.height, motionFactor(on), { pixelKm: kmPerPixel(on) });
     return m && { ...m, u: m.u.map((x) => x / layer.gapMin), v: m.v.map((x) => x / layer.gapMin) };
   };
+  let pieces: Pieces | null = null;
   const measureWide = (older: Scan | null) => {
     if (!wide || !around || !older) return null;
     const place = placeOf(wide, g);
     const own = { x: -place.left / place.px, y: -place.top / place.py, w: g.width / place.px, h: g.height / place.py };
     const m = motionAround(older.echoes, around.echoes, wide.width, wide.height, own, motionFactor(wide), { pixelKm: kmPerPixel(wide) });
-    return m && motionOn({ ...m, u: m.u.map((x) => x / layer.gapMin), v: m.v.map((x) => x / layer.gapMin) }, place);
+    if (!m) return null;
+    pieces = piecesOf(older.echoes, around.echoes, around.picture.data, wide.width, wide.height, m, { pixelKm: kmPerPixel(wide), gapMin: layer.gapMin, place });
+    return motionOn({ ...m, u: m.u.map((x) => x / layer.gapMin), v: m.v.map((x) => x / layer.gapMin) }, place);
   };
   let perMin: Motion | null;
   if (around && before) perMin = measureWide(before);
@@ -200,7 +206,7 @@ async function follow(layer: NowcastLayer, job: NowcastJob, wide: Grid | null, s
     perMin = measure(older, newest, g) ?? (around && echoCover(around.echoes) > 0 ? measureWide(await wider(layer.older)) : null);
   }
   const wet = (s: Scan, on: Grid) => echoCover(s.whole ? echoIntensity(s.picture.data, on.width, on.height) : s.echoes) > 0;
-  return { layer, newest, around, perMin, echoes: wet(newest, g) || (!!wide && !!around && wet(around, wide)) };
+  return { layer, newest, around, perMin, pieces, echoes: wet(newest, g) || (!!wide && !!around && wet(around, wide)) };
 }
 
 /** The wider area of the job before. */
@@ -216,7 +222,7 @@ async function run(job: NowcastJob, signal: AbortSignal): Promise<NowcastRespons
   // Canada's composite sees both sides of the line where NOAA's picture ends. Measured on each side alone, that
   // line stands still and holds the rain beside it back: a gap opens there. So one motion moves both.
   const both = layers.find((l) => l.newest.whole && l.perMin)?.perMin;
-  if (both) for (const l of layers) if (l.layer.id === "loop") l.perMin = both;
+  if (both) for (const l of layers) if (l.layer.id === "loop") [l.perMin, l.pieces] = [both, null];
   if (!layers.length) return failed;
   const wet = layers.filter((l) => l.echoes);
   // What didn't load could have rain in it: that's no dry map.
@@ -251,6 +257,7 @@ async function run(job: NowcastJob, signal: AbortSignal): Promise<NowcastRespons
     if (!wanted.has(lead)) continue;
     const picture = parts.at(-1)!;
     for (const over of parts.slice(0, -1).reverse()) layOver(picture, over);
+    for (const { layer, pieces } of wet) if (pieces) markDoubt(picture, g.width, g.height, kmPerPixel(g), pieces, (lead + layer.behindMin) / layer.gapMin);
     leaveUnseen(picture, blind);
     const unknown = hatch(picture, g.width, g.height, VIEW_MARGIN / (1 + 2 * VIEW_MARGIN));
     ctx.putImageData(new ImageData(picture, g.width, g.height), 0, 0);
