@@ -75,7 +75,8 @@ export function Toggle({
         blocked ? "cursor-default" : "cursor-pointer",
       )}
     >
-      <span className={hideLabel ? "sr-only" : undefined}>{label}</span>
+      {/* A long word breaks before it pushes the switch off a small phone with very large text. */}
+      <span className={hideLabel ? "sr-only" : "min-w-0 break-words max-[17rem]:hyphens-auto"}>{label}</span>
       <button
         type="button"
         role="switch"

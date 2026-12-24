@@ -527,6 +527,14 @@ export function inEffect<T extends Pick<WeatherAlert, "ends" | "expires">>(alert
   return alerts.some(over) ? alerts.filter((a) => !over(a)) : alerts;
 }
 
+/**
+ * The alerts in effect at a moment in the archive (`at`), or now (null). For a moment long ago no clock has a say
+ * (`isPast`): by any of them every one of its warnings has ended.
+ */
+export function inEffectAt<T extends Pick<WeatherAlert, "ends" | "expires">>(alerts: T[], at: number | null, now: number): T[] {
+  return at == null ? inEffect(alerts, now) : alerts.filter((a) => Date.parse(a.ends ?? a.expires) > at);
+}
+
 /** Two fixes of one spot, each good to about 100 m, are hardly farther apart. */
 const SAME_SPOT_KM = 0.3;
 const sameSpot = (a: LatLon, b: LatLon) => haversineKm(a, b) <= SAME_SPOT_KM;
