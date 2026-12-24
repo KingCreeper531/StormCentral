@@ -17,3 +17,10 @@ it("lets the lines of the storm list grow with its text", () => {
   // leading-5 is a fixed 20 pixels here (--spacing is in pixels): at twice the text size the lines ran into each other.
   expect(readFileSync(path.join(root, "opening/storm-tracking.tsx"), "utf8").match(/leading-\d+\b/g) ?? []).toEqual([]);
 });
+
+it("lets long links and buttons wrap when the text is very large, so the page never gets wider than a phone", () => {
+  const kept = ["daily/chapter.tsx", "daily/forecast-source.tsx", "ui/open-meteo-links.tsx", "ui/button.tsx"].flatMap((f) =>
+    (readFileSync(path.join(root, f), "utf8").match(/"[^"]*\bwhitespace-nowrap\b[^"]*"/g) ?? []).filter((c) => !c.includes("max-[17rem]:whitespace-normal")).map((c) => `${f}: ${c}`),
+  );
+  expect(kept).toEqual([]);
+});

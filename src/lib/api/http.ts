@@ -73,7 +73,7 @@ export function warmBrowserFeeds() {
 }
 
 /** The /api feeds the web app runs in the browser (feeds/browser.ts lists the same ones). */
-export const BROWSER_FEED = /^\/api\/(alerts|hazards|forecaster-notes|storm-history)\/?(\?|$)/;
+export const BROWSER_FEED = /^\/api\/(alerts|hazards|forecaster-notes|storm-history|past-warnings)\/?(\?|$)/;
 
 /** `begun` is called once the answer begins to arrive. */
 async function fetchJson<T>(url: string, init: RequestInit, signal: AbortSignal, begun?: () => void): Promise<T> {

@@ -35,24 +35,24 @@ const lines = (storms: IncomingStorm[], passing: PassingStorm[] = [], s = say) =
 describe("trackLines", () => {
   it("gives the list, the narrow list and the map the same storm in the same words", () => {
     const [a, b] = lines([hail()], [pass()]);
-    expect(a).toMatchObject({ id: "arriving-a", kind: "hail", title: "Heaviest rain and hail", shortTitle: "Heaviest rain, hail", tag: "Rain, hail" });
+    expect(a).toMatchObject({ id: "arriving-a", kind: "hail", title: "Heaviest rain and hail", tag: "Rain, hail" });
     expect(a!.label[0]).toBe("Heaviest rain and hail,");
     expect(plain(a!.label[1]!)).toMatch(/^\d+ mi west now$/);
     expect(b).toMatchObject({ id: "passing-b", kind: "rotation", tag: "Rotating storm" });
-    expect([b!.shortTitle, ...b!.label].map(plain)).toEqual(["Rotation, 7 mi south", "Rotating storm may pass", "7 mi south of Norman"]);
+    expect(b!.label.map(plain)).toEqual(["Rotating storm may pass", "7 mi south of Norman"]);
     expect(plain(a!.time)).toBe("7:48 PM");
   });
 
   it("only talks of hail when there is some worth naming, and of rotation when it's coming here", () => {
     expect(lines([hail({ maxHailIn: 0.25 })])[0]).toMatchObject({ kind: "rain", tag: "Rain" });
-    expect(lines([hail({ maxHailIn: null })])[0]!.shortTitle).toBe(lines([hail({ maxHailIn: null })])[0]!.title);
+    expect(lines([hail({ maxHailIn: null })])[0]).toMatchObject({ kind: "rain", tag: "Rain" });
     expect(lines([hail({ level: 4, tvs: "TVS" })])[0]).toMatchObject({ kind: "rotation", tag: "Rotating storm" });
   });
 
   it("is translated", () => {
     const [a, b] = lines([hail()], [pass()], es);
-    for (const l of [a!, b!]) for (const s of [l.title, l.shortTitle, l.tag, ...l.label]) expect(s).not.toMatch(/rain|hail|Rotation|\bmi\b|south|west/);
-    expect(plain(b!.shortTitle)).toMatch(/a 11 km al sur/);
+    for (const l of [a!, b!]) for (const s of [l.title, l.tag, ...l.label]) expect(s).not.toMatch(/rain|hail|Rotation|\bmi\b|south|west/);
+    expect(plain(b!.plain.rest)).toMatch(/a unas 11 km al sur/i);
   });
 });
 

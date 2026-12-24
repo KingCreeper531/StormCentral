@@ -1,5 +1,5 @@
 /** The info checker's result in words: one short label, and the reasons behind it (lib/report-check has the rules). */
-import { compassWord } from "./alerting/extras";
+import { compassWord } from "./geo";
 import type { StormReportKind } from "./feeds/storm-reports";
 import { eventName } from "./i18n/nws-events";
 import type { Translator } from "./i18n/core";

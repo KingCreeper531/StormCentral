@@ -1,5 +1,5 @@
 import { clockOff } from "./alerts";
-import { clockIsSure, clockOffset, setClock, setListClock } from "./feeds/true-time";
+import { clockIsSure, clockOffset, setClock, setListClock, setSurelyPast, surelyPast } from "./feeds/true-time";
 
 /**
  * Learns how wrong this device's clock is (feeds/true-time.ts has the time that follows from it), and notices when it's
@@ -54,6 +54,10 @@ export function lookAtClock(): void {
   last = now;
   if (Math.abs(jump) < JUMP_MS) return;
   unsure = true;
+  // What was surely past stays so by the clock as it is now; forward only when that put it right (else it's sleep, and
+  // that time went by).
+  const past = surelyPast();
+  if (past !== null && (jump < 0 || past - jump > -LIST_AT_MOST_MS)) setSurelyPast(past - jump);
   // Said of the clock as it was.
   setListClock(0);
   list = null;
@@ -106,7 +110,10 @@ export function hearList(changed: string | undefined): void {
   const off = clockOff(changed, Date.now());
   setListClock(off);
   const at = Date.parse(changed ?? "");
-  if (Number.isFinite(at)) list = { changed: at, even: evenly() };
+  if (Number.isFinite(at)) {
+    list = { changed: at, even: evenly() };
+    setSurelyPast(at - Date.now());
+  }
   if (off && !heard) set(off, true);
   else if (tooFar(clockOffset())) set(0, true);
 }

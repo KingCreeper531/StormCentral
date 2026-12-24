@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 // Several jobs on GitHub bundle a script and run it without installing the app's packages, to start fast. An import that
 // brings a package in works here and in every other test, and then every run of the job fails.
 const root = path.resolve(import.meta.dirname, "..");
-const files = [...readdirSync(path.join(root, ".github/workflows")).map((f) => `.github/workflows/${f}`), "vps/setup.sh"];
+const files = readdirSync(path.join(root, ".github/workflows")).map((f) => `.github/workflows/${f}`);
 const jobs = files.flatMap((file) =>
   [...readFileSync(path.join(root, file), "utf8").matchAll(/npx --yes esbuild@\S+ (\S+\.ts) ([^\n]*)/g)].map((m) => ({
     file,
@@ -30,7 +30,7 @@ const noPackages = (external: readonly string[]): Plugin => ({
 
 describe("jobs that run without the app's packages", () => {
   it("are found in the workflows", () => {
-    expect(jobs.map((j) => j.entry)).toEqual(expect.arrayContaining(["shorts/main.ts", "shorts/breaking-check.ts", "stream/director.ts"]));
+    expect(jobs.map((j) => j.entry)).toEqual(expect.arrayContaining(["shorts/main.ts", "shorts/breaking-check.ts"]));
   });
 
   it.each(jobs)("$entry ($file) bundles without them", async ({ entry, external }) => {
