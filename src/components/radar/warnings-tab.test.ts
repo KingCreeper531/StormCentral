@@ -32,7 +32,7 @@ function list(source: "gps" | "search", forecast?: string) {
   client.setQueryData(qk.localAlerts(store.location), answer);
   client.setQueryData(qk.nationalAlerts, answer);
   if (forecast) client.setQueryData(qk.forecast(store.location), { timezone: forecast });
-  const Page = () => createElement(WarningsTab, { data: useRadarData({ map: null, chasersOpen: false }), uncovered: false, selectedId: null, onFocus: () => {} });
+  const Page = () => createElement(WarningsTab, { data: useRadarData({ map: null, chasersOpen: false }), selectedId: null, onFocus: () => {} });
   return renderToString(createElement(QueryClientProvider, { client }, createElement(Page))).replace(/[\u202f\u00a0]/g, " ");
 }
 
@@ -47,4 +47,55 @@ describe("Radar's list of warnings", () => {
     expect(list("gps")).toContain("Until 9:00 PM EDT");
     expect(list("gps", "America/Chicago")).toContain("Until 8:00 PM CDT");
   });
+});
+
+describe("Radar's list near the border", () => {
+  const now = Date.parse("2026-12-24T05:10:00Z");
+  afterEach(() => {
+    vi.useRealTimers();
+    Object.assign(useAppStore.getInitialState(), { location: DEFAULT_LOCATION });
+  });
+
+  const statement = (lat: number, lon: number): WeatherAlert => ({ ...warning, id: "ca", source: "eccc", event: "Special Weather Statement", severity: "Minor", rank: 5, sent: "2026-12-24T01:00:00Z", expires: "2026-12-24T18:00:00Z", ends: "2026-12-25T06:00:00Z", areaDesc: "Metro", geometry: { type: "Polygon", coordinates: [box(lat, lon)] } });
+  /** `canada`: Environment Canada's list; "failed" when it couldn't be had. */
+  function near(at: { lat: number; lon: number }, canada: WeatherAlert[] | "failed", view: "list" | "squares", covered: boolean) {
+    vi.useFakeTimers({ now, toFake: ["Date"] });
+    const store = useAppStore.getInitialState();
+    store.location = { ...at, name: "Here", source: "search" };
+    store.radar = { ...store.radar, warningsView: view };
+    const client = new QueryClient();
+    const updated = new Date(now).toISOString();
+    client.setQueryData(qk.localAlerts(store.location), { alerts: [], updated, covered });
+    client.setQueryData(qk.nationalAlerts, { alerts: [], updated });
+    client.setQueryData(["hazards", "eccc"], canada === "failed" ? { alerts: [], updated, failed: ["eccc"] } : { alerts: canada, updated, failed: [] });
+    const Page = () => createElement(WarningsTab, { data: useRadarData({ map: null, chasersOpen: false }), selectedId: null, onFocus: () => {} });
+    return renderToString(createElement(QueryClientProvider, { client }, createElement(Page)));
+  }
+  const TORONTO = { lat: 43.7, lon: -79.4 };
+  const BUFFALO = { lat: 42.89, lon: -78.88 };
+  const none = /No storm warnings within/;
+  const noneUs = /No US storm warnings within/;
+
+  for (const view of ["list", "squares"] as const) {
+    for (const [name, at, covered] of [["Toronto", TORONTO, false], ["Buffalo", BUFFALO, true]] as const) {
+      it(`${view}: ${name} hears of a mild Canadian alert, and "none" only when Canada's list is here`, () => {
+        const over = near(at, [statement(at.lat, at.lon)], view, covered);
+        expect(over).toContain("Special Weather Statement");
+        expect(over).not.toMatch(none);
+        // Beside the place, not over it.
+        expect(near(at, [statement(43.3, -80.3)], view, covered)).toContain("Special Weather Statement");
+        expect(near(at, [], view, covered)).toMatch(none);
+        const failed = near(at, "failed", view, covered);
+        expect(failed).toMatch(noneUs);
+        expect(failed).not.toMatch(none);
+      });
+    }
+    it(`${view}: across from or in Mexico it only ever speaks for the US`, () => {
+      for (const [lat, lon, covered] of [[32.52, -117.03, false], [31.69, -106.42, false], [25.87, -97.5, false], [32.72, -117.16, true]] as const) {
+        const said = near({ lat, lon }, [], view, covered);
+        expect(said).toMatch(noneUs);
+        expect(said).not.toMatch(none);
+      }
+    });
+  }
 });

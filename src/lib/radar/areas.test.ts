@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { areaAt, areaForLoop, areasInView, lower48InView, type View } from "./areas";
+import { areaAt, areaForLoop, areasInView, canadaInView, lower48InView, type View } from "./areas";
 
 /** A map of so many degrees around a point. */
 const around = (lat: number, lon: number, dLat: number, dLon: number): View => [lon - dLon, lat - dLat, lon + dLon, lat + dLat];
@@ -34,6 +34,13 @@ describe("the mosaic for a map", () => {
     }
     // Yellowknife, Churchill, St. John's: beyond it.
     for (const [lat, lon] of [[62.5, -114.4], [58.8, -94.2], [47.6, -52.7]] as const) expect(areaAt({ lat, lon })).toBeNull();
+  });
+
+  it("credits Canada's radars where they are on the map, and only there", () => {
+    expect(canadaInView(around(53.5, -113.5, 1, 1))).toBe(true);
+    expect(canadaInView(around(45.4, -75.7, 1, 1))).toBe(true);
+    expect(canadaInView(around(35.2, -97.4, 4, 6))).toBe(false);
+    expect(canadaInView(around(61.2, -149.9, 4, 6))).toBe(false);
   });
 
   it("knows where the model and the archive end, which have no Canadian radar", () => {

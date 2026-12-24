@@ -39,7 +39,8 @@ export const MODES: Record<string, string> = {
   "NWS active alerts": "Alertas activas del NWS",
   "Warnings unavailable": "Avisos no disponibles",
   "NWS alerts could not be loaded": "No se pudieron cargar las alertas del NWS",
-  "No warnings nearby": "No hay avisos cerca",
+  "No storm warnings nearby": "No hay avisos de tormenta cerca",
+  "No US storm warnings nearby": "No hay avisos de tormenta de EE. UU. cerca",
   "Within {distance} of {place}": "A menos de {distance} de {place}",
   "{n} warning": "{n} aviso",
   "{n} warnings": "{n} avisos",
@@ -58,7 +59,7 @@ export const MODES: Record<string, string> = {
   "Loading NWS warnings": "Cargando avisos del NWS",
   "Some watches, advisories or other countries' warnings couldn't be loaded, so the map may be missing them. Trying again automatically.":
     "Algunas vigilancias, advertencias o avisos de otros países no se pudieron cargar, así que pueden faltar en el mapa. Se vuelve a intentar automáticamente.",
-  "No active warnings in the US": "No hay avisos activos en EE. UU.",
+  "No storm warnings in the US": "No hay avisos de tormenta en EE. UU.",
   "Every active NWS warning. Reports are NWS local storm reports from the last {n} hours (trained spotters, chasers, emergency managers).":
     "Todos los avisos activos del NWS. Los reportes son reportes locales de tormentas del NWS de las últimas {n} horas (observadores capacitados, cazadores de tormentas, gestores de emergencias).",
   "Within {distance} of {place}. Reports are NWS local storm reports from the last {n} hours (trained spotters, chasers, emergency managers).":
