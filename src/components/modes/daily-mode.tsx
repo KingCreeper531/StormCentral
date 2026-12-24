@@ -1,12 +1,13 @@
 "use client";
 
 import { ArrowDown, ArrowUp, EyeOff, Plus, RotateCcw } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useAirQuality, useForecast } from "@/hooks/queries";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { useNow } from "@/hooks/use-now";
 import { useOpening, type OpeningModel } from "@/hooks/use-opening";
 import { canMoveDailyItem, columnMatters, dailyPage, defaultDailyLayout, moveDailyItem, panelInfo, type DailyColumn, type DailyItem } from "@/lib/daily-layout";
+import { withDayChances } from "@/lib/day-chance";
 import { useT } from "@/lib/i18n/use-t";
 import { COMMUNITY_ENABLED } from "@/lib/platform";
 import { useAppStore } from "@/store/app-store";
@@ -19,11 +20,9 @@ import { OpeningLead } from "../opening";
 import { useFrameTone } from "../shell/frame-tone";
 import { PlaceHeader } from "../shell/place-header";
 import { Button } from "../ui/button";
+import { FORECAST_PATIENCE_MS, useNeverLoaded } from "../ui/load-failed";
 import { Skeleton } from "../ui/misc";
 import { Segmented } from "../ui/segmented";
-
-/** Panels this build can show at all (the spotter network is off in some builds). */
-const available = (item: DailyItem) => item.id !== "reports" || COMMUNITY_ENABLED;
 
 const COLUMN_OPTIONS: { value: DailyColumn; label: string }[] = [
   { value: "main", label: "Left" },
@@ -45,7 +44,7 @@ function EditFrame({ item, columns, placed, children }: { item: DailyItem; colum
   return (
     <div className="min-w-0 rounded-[calc(var(--radius-panel,10px)+4px)] border-2 border-dashed border-accent/50 p-1 vivid:bg-surface-1/80">
       <div className="flex flex-wrap items-center gap-1.5 px-1.5 pt-0.5 pb-1.5">
-        <span className="min-w-0 flex-1 basis-40 text-[0.90625rem] leading-5 font-semibold text-ink">
+        <span className="min-w-0 flex-1 basis-28 text-[0.90625rem] break-words leading-5 font-semibold text-ink">
           {panel}
           {"hint" in info && <span className="block note font-normal">{t(info.hint)}</span>}
         </span>
@@ -161,10 +160,11 @@ export function DailyMode() {
   const width = useStageWidth();
   const columns = useMediaQuery("(min-width: 1024px)");
   const [editing, setEditing] = useState(false);
-  const f = forecast.data;
+  // Today's chance of rain is for the hours still to come: as each one ends, not only when the forecast loads again.
+  const hour = now - (now % 3_600_000);
+  const f = useMemo(() => forecast.data && withDayChances(forecast.data, null, hour), [forecast.data, hour]);
 
-  const usable = layout.filter(available);
-  const visible = usable.filter((x) => !x.hidden);
+  const visible = layout.filter((x) => !x.hidden);
   const has = (id: DailyItem["id"]) => visible.some((x) => x.id === id);
   const page = dailyPage(visible);
   // Our own storm tracking leads only where it's part of the opening; moved down the page, it's shown there.
@@ -173,15 +173,15 @@ export function DailyMode() {
   useFrameTone(editing ? "frame" : model.tone);
 
   // Offline, the request waits for the connection instead of failing.
-  const failed = !f && (forecast.errorUpdateCount > 0 || forecast.fetchStatus === "paused");
+  const failed = useNeverLoaded(forecast, FORECAST_PATIENCE_MS);
   const resetKey = f ? `${f.lat},${f.lon}` : "loading";
-  const c: PanelContext = { f, failed, air: air.data, now, estimate: has("storms"), spotters: has("reports"), stern: storm };
+  const c: PanelContext = { f, failed, air: air.data, now, estimate: has("storms"), spotters: COMMUNITY_ENABLED && has("reports"), stern: storm };
   const phone = width === "phone";
 
   if (editing)
     return (
       <div className={COLORS}>
-        <Editor model={model} items={visible} hidden={usable.filter((x) => x.hidden)} c={c} onDone={() => setEditing(false)} />
+        <Editor model={model} items={visible} hidden={layout.filter((x) => x.hidden)} c={c} onDone={() => setEditing(false)} />
         {f && !has("hero") && <ForecastSource f={f} now={now} className="px-4 pb-6 md:px-6 vivid:bg-surface-1 vivid:py-2" />}
       </div>
     );
@@ -202,7 +202,7 @@ export function DailyMode() {
         now={now}
         width={width}
         top={page.top}
-        error={failed ? (forecast.error ?? new Error("offline")) : null}
+        failed={failed ? forecast : null}
         spotters={c.spotters}
         details={page.designed?.has("conditions") ?? false}
         resetKey={resetKey}

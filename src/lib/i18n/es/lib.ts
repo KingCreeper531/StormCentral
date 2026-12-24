@@ -58,7 +58,7 @@ export const LIB: Record<string, string> = {
   // ─── alerting/metrics.ts ───────────────────────────────────────────────────
   Temperature: "Temperatura",
   "Wind gusts": "Ráfagas de viento",
-  "Chance of rain": "Probabilidad de lluvia",
+  "Hourly chance of rain": "Probabilidad de lluvia por hora",
   "UV index": "Índice UV",
   "Wind at flight altitude": "Viento a altitud de vuelo",
   "Flyability score": "Índice de vuelo",
@@ -191,7 +191,9 @@ export const LIB: Record<string, string> = {
 
   // ─── forecast-sources.ts ───────────────────────────────────────────────────
   "Best match": "Mejor opción",
-  "Open-Meteo's blend of the best national models for your area.": "La combinación de Open-Meteo de los mejores modelos nacionales para tu zona.",
+  "In the 48 states, NOAA's National Blend mixed with its HRRR and GFS models and corrected by how far off they have been. Elsewhere, Open-Meteo's blend of the best national models.":
+    "En los 48 estados contiguos, la Combinación Nacional de la NOAA mezclada con sus modelos HRRR y GFS y corregida según cuánto se han equivocado. En otros lugares, la combinación de Open-Meteo de los mejores modelos nacionales.",
+  "NOAA via Open-Meteo": "NOAA a través de Open-Meteo",
   "Google's Weather API, with your own API key.": "La API Weather de Google, con tu propia clave de API.",
   "ECMWF (Europe)": "ECMWF (Europa)",
   "The European Centre's global model, widely rated the most accurate.": "El modelo global del Centro Europeo, considerado por muchos el más preciso.",
@@ -219,6 +221,8 @@ export const LIB: Record<string, string> = {
     "{source} no tiene pronóstico para este lugar, así que se muestra la mejor opción de Open-Meteo.",
   "Couldn't load {source} right now, so this is Open-Meteo's best match.":
     "No se pudo cargar {source} en este momento, así que se muestra la mejor opción de Open-Meteo.",
+  "Open-Meteo isn't answering right now, so this is the National Weather Service's forecast.":
+    "Open-Meteo no responde en este momento, así que se muestra el pronóstico del Servicio Nacional de Meteorología.",
   "Add your Google Weather API key to see Google's forecast.": "Agrega tu clave de la API Google Weather para ver el pronóstico de Google.",
   "Google: {message}": "Google: {message}",
   "Couldn't reach Google right now, so this is Open-Meteo's best match.":
@@ -425,6 +429,11 @@ export const LIB: Record<string, string> = {
   "Debris flow": "Flujo de escombros",
   Landslide: "Deslizamiento de tierra",
   Avalanche: "Avalancha",
+  "911 call center": "Central de emergencias 911",
+  "Official NWS observation": "Observación oficial del NWS",
+  Mesonet: "Red de estaciones (mesonet)",
+  Buoy: "Boya",
+  "C-MAN station": "Estación C-MAN",
   "Trained spotter": "Observador capacitado",
   "Storm chaser": "Cazador de tormentas",
   Public: "Público",
@@ -436,7 +445,6 @@ export const LIB: Record<string, string> = {
   "NWS employee": "Empleado del NWS",
   "Amateur radio": "Radioaficionado",
   "Fire department/rescue": "Bomberos/rescate",
-  "Official NWS obs": "Observación oficial del NWS",
   "Co-op observer": "Observador cooperativo",
   Newspaper: "Periódico",
   "County official": "Funcionario del condado",

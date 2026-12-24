@@ -6,7 +6,7 @@ Every data source is free and open. No paid weather API keys are required.
 
 > ⚠️ Storm Central is not an official warning system. Always follow the National Weather Service and local emergency management.
 
-For downloads, features and how to use the app, see **[stormcentralwx.com](https://www.stormcentralwx.com)**. This README is for developers.
+For downloads, features and how to use the app, see **[stormcentralwx.com](https://www.stormcentralwx.com)**. This README is for people who want to run, change or extend it.
 
 ## Development
 
@@ -23,20 +23,14 @@ npm run dev                  # http://localhost:3000
 | `npm run check` | Typecheck, lint and tests (CI runs it on every pull request) |
 | `npm run build` / `npm start` | Production build of the web app |
 | `npm run desktop:build`, `desktop:dist` | Windows app (Electron) |
-| `npm run desktop:dist:mac` | Mac app (.dmg; on a Mac). Universal with `STORMCENTRAL_URL` set, as releases are; without it, for this Mac's chip with the local server |
+| `npm run desktop:dist:mac` | Mac app (.dmg), on a Mac |
 | `npm run android:build` | Android app (static export + Capacitor) |
 
 Without a database setting, accounts and spotter reports use a local SQLite file in `data/`. A host without a writable disk needs `DATABASE_URL` to point at a libSQL (Turso) database.
 
+- Run it on your own server: [vps/setup.sh](vps/setup.sh) sets it up on Ubuntu (what it does is at the top of the script). Optional extra for Pro mode: the [Pro data server](pro-server/README.md).
+- How it fits together: [ARCHITECTURE.md](ARCHITECTURE.md). Design system: [docs/DESIGN.md](docs/DESIGN.md). The language for radar math: [docs/STORMY.md](docs/STORMY.md).
 - Want to help? [CONTRIBUTING.md](CONTRIBUTING.md). Found a security problem? [SECURITY.md](SECURITY.md).
-- Documents and comments here are for people who use or change the code. Notes about running the project's own site, channel, servers or store listings don't belong in this repository.
-- How it fits together: [ARCHITECTURE.md](ARCHITECTURE.md). Design system: [docs/DESIGN.md](docs/DESIGN.md).
-- YouTube Shorts and Radar School: [shorts/README.md](shorts/README.md).
-- Weather stories (Claude Haiku writes the day's news from official data): [stories/README.md](stories/README.md).
-- Automatic storm outlook (an unofficial experiment in the radar's layers): [outlook/README.md](outlook/README.md).
-- The landing page at stormcentralwx.com: [website/README.md](website/README.md).
-- Pro data server: [pro-server/README.md](pro-server/README.md).
-- A server that runs the web app, the Pro data server, the live stream and local AI: [vps/setup.sh](vps/setup.sh) (what it does is at the top of the script).
 
 ## Repository layout
 
@@ -46,17 +40,13 @@ Without a database setting, accounts and spotter reports use a local SQLite file
 | `public/` | Static files the app serves: icons, the service worker, vendored map data |
 | `desktop/` | The Windows and Mac app (Electron) |
 | `android/` | The Android app (Capacitor), including its widgets and Glyph support |
-| `website/` | stormcentralwx.com: plain HTML, CSS and JavaScript, no build step |
-| `shorts/` | YouTube Shorts and Radar School videos, made by GitHub Actions |
-| `stories/` | The twice-daily weather stories |
-| `outlook/` | The hourly automatic storm outlook |
-| `stream/` | The 24/7 YouTube live stream |
+| `outlook/` | The hourly automatic storm outlook ([README](outlook/README.md)) |
 | `pro-server/` | The optional Pro data server (GOES and MRMS grids) |
 | `vps/` | One-command setup for a self-hosted server |
 | `scripts/` | Build, vendoring and maintenance scripts |
 | `examples/addons/` | Example themes and plugins (see Themes and plugins below) |
-| `docs/` | The design system |
-| `branding/`, `store-assets/` | Channel art and app store pictures |
+| `docs/` | The design system, and Stormy, the language for radar math |
+| `website/`, `shorts/`, `stories/`, `stream/`, `branding/`, `store-assets/` | The project's own website, videos, weather stories and pictures. The app runs without them |
 
 ## Themes and plugins
 
@@ -104,6 +94,7 @@ Every colour slot and layer option, plus ready-made examples to copy (Nord, Drac
 | Data | Source |
 |---|---|
 | Forecast, nowcast, recent rainfall, air quality and smoke, pollen, geocoding | [Open-Meteo](https://open-meteo.com) (CC BY 4.0) |
+| Best match in the contiguous US: NOAA's National Blend of Models, HRRR and GFS, mixed and corrected in the app | NOAA (public domain), through [Open-Meteo](https://open-meteo.com) (CC BY 4.0) |
 | Radar: MRMS national mosaic, super-resolution NEXRAD reflectivity and velocity | [NOAA/NWS GeoServer](https://opengeo.ncep.noaa.gov) (radar.weather.gov's backend) |
 | Other radar products, and radar fallback | [Iowa Environmental Mesonet](https://mesonet.agron.iastate.edu) |
 | Watches, warnings, storm motion | [api.weather.gov](https://www.weather.gov/documentation/services-web-api) |
@@ -128,6 +119,8 @@ Every colour slot and layer option, plus ready-made examples to copy (Nord, Drac
 | Terrain shading and 3D terrain | [Terrain Tiles on AWS](https://registry.opendata.aws/terrain-tiles/) (Mapzen; SRTM, USGS 3DEP, GMTED, ETOPO1 and others) |
 | County lines when zoomed out | [US Census Bureau](https://www.census.gov/geographies/mapping-files/time-series/geo/cartographic-boundary.html) cartographic boundaries via [us-atlas](https://github.com/topojson/us-atlas) |
 | Satellite map (cloud-free imagery of the ground) | [Sentinel-2 cloudless 2016](https://s2maps.eu) by EOX IT Services (contains modified Copernicus Sentinel data 2016, CC BY 4.0) |
+| Satellite map close in, over the US | [USGS The National Map: Orthoimagery](https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer) (USDA, USGS; pictures from 2012 to 2021). Map services and data available from U.S. Geological Survey, National Geospatial Program |
+| Flood zones | [FEMA National Flood Hazard Layer](https://www.fema.gov/flood-maps/national-flood-hazard-layer). FEMA does not endorse Storm Central |
 | Suggested custom layers: spotter positions, storm attributes, warning motion (placefiles) | [Spotter Network](https://www.spotternetwork.org), [Iowa Environmental Mesonet](https://mesonet.agron.iastate.edu/request/grx/) |
 | Planetary Kp | [NOAA SWPC](https://www.swpc.noaa.gov) |
 | River discharge, stage, water temperature | [USGS Water Data API](https://api.waterdata.usgs.gov) (the older [Water Services](https://waterservices.usgs.gov) helps out until USGS closes it in February 2027) |

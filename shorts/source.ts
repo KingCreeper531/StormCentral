@@ -4,7 +4,7 @@
  */
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { HttpError, isTransient } from "../src/lib/api/http";
+import { HttpError, isTransient } from "../src/lib/api/http-error";
 import type { KindContext } from "./video";
 
 export const USER_AGENT = "StormCentralBot/1.0 (github.com/KingCreeper531/StormCentral)";

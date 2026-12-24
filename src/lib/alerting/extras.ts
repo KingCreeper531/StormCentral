@@ -15,7 +15,7 @@ import type { IncomingStorm } from "../storm-eta";
 import { precipKind, rainOutlook, roundMinutes, type PrecipKind, type RainIntensity } from "../weather/rain-outlook";
 import { describeCode } from "../weather/wmo";
 import { clockAt, deviceOffsetSec, formatTemp, formatWind, hashId } from "./format";
-import type { AppNotification, SavedPlace, WatchConfig } from "./types";
+import type { AppNotification, SavedPlace, Shown, WatchConfig } from "./types";
 import { DEFAULT_LIGHTNING, DEFAULT_RAIN, DEFAULT_SPOTTER } from "./types";
 import { homePlace, spotOf, watchedPlaces } from "./watch";
 
@@ -35,7 +35,7 @@ export interface ExtrasIO {
   fetchActivity?(since: number): Promise<ActivityItem[]>;
   kvGet(key: string): string | null;
   kvSet(key: string, value: string): void;
-  notify(n: AppNotification): void | Promise<void>;
+  notify(n: AppNotification): Shown | Promise<Shown>;
 }
 
 const LIGHTNING_KEY = "lightning-at";

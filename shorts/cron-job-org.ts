@@ -71,6 +71,8 @@ const PLANS: Plan[] = [
   { name: "stories", workflow: "weather-stories.yml", inputs: {}, hours: [6, 17], minutes: [25] },
   // A model run is complete about 65 minutes after its time; the second start finds one that was late.
   { name: "storm outlook", workflow: "auto-outlook.yml", inputs: {}, hours: EVERY, minutes: [8, 26] },
+  // Every hour: videos that had no voice to read them, or that YouTube didn't take (retry.ts).
+  { name: "retry", workflow: "youtube-retry.yml", inputs: {}, hours: EVERY, minutes: [25] },
 ];
 
 /** The cron-job.org jobs that start each through GitHub's workflow-dispatch API. */

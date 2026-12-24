@@ -8,208 +8,41 @@
  */
 import type { BBox } from "../geo";
 import { latFromMercatorY, mercatorY } from "../geo";
+import { BLEND_RUN_URL, blendUrl, FORECAST_URL, forecastUrl, parseBlendRun, parseForecast, remap, type Forecast, type RawBlock, type RawForecast, type Series } from "./forecast-shape";
 import { getJson, HttpError, qs } from "./http";
+import { withDayChances } from "../day-chance";
+import { in48States } from "../us-outline";
 import { type BdcPlace, placeLabel } from "../place-name";
 
-const FORECAST_URL = "https://api.open-meteo.com/v1/forecast";
+export { blendUrl, forecastUrl, parseForecast, type Forecast } from "./forecast-shape";
+
 const AIR_URL = "https://air-quality-api.open-meteo.com/v1/air-quality";
 const GEOCODE_URL = "https://geocoding-api.open-meteo.com/v1/search";
 
-/** What picking a new place talks to first: the place search, then its forecast. */
-export const PLACE_HOSTS = [GEOCODE_URL, FORECAST_URL].map((u) => new URL(u).origin);
+/** What picking a new place talks to first: the place search, then its forecast. Not with URL, which Android's background runner lacks. */
+export const PLACE_HOSTS = [GEOCODE_URL, FORECAST_URL].map((u) => u.split("/", 3).join("/"));
 
-type Series = (number | null)[];
-
-const HOURLY_VARS = {
-  temperature_2m: "temp",
-  relative_humidity_2m: "rh",
-  dew_point_2m: "dewPoint",
-  apparent_temperature: "feelsLike",
-  precipitation_probability: "precipProb",
-  precipitation: "precip",
-  snowfall: "snowfall",
-  weather_code: "code",
-  pressure_msl: "pressureMsl",
-  surface_pressure: "surfacePressure",
-  cloud_cover: "cloud",
-  cloud_cover_low: "cloudLow",
-  cloud_cover_mid: "cloudMid",
-  cloud_cover_high: "cloudHigh",
-  visibility: "visibility",
-  wind_speed_10m: "wind10",
-  wind_speed_80m: "wind80",
-  wind_speed_120m: "wind120",
-  wind_speed_180m: "wind180",
-  wind_direction_10m: "dir10",
-  wind_direction_80m: "dir80",
-  wind_direction_120m: "dir120",
-  wind_direction_180m: "dir180",
-  wind_gusts_10m: "gust10",
-  uv_index: "uv",
-  is_day: "isDay",
-  cape: "cape",
-} as const;
-
-const DAILY_VARS = {
-  weather_code: "code",
-  temperature_2m_max: "tMax",
-  temperature_2m_min: "tMin",
-  sunrise: "sunrise",
-  sunset: "sunset",
-  uv_index_max: "uvMax",
-  precipitation_sum: "precipSum",
-  precipitation_probability_max: "precipProbMax",
-  wind_speed_10m_max: "windMax",
-  wind_gusts_10m_max: "gustMax",
-  wind_direction_10m_dominant: "windDir",
-  daylight_duration: "daylight",
-} as const;
-
-const CURRENT_VARS = {
-  temperature_2m: "temp",
-  relative_humidity_2m: "rh",
-  apparent_temperature: "feelsLike",
-  is_day: "isDay",
-  precipitation: "precip",
-  weather_code: "code",
-  cloud_cover: "cloud",
-  pressure_msl: "pressureMsl",
-  surface_pressure: "surfacePressure",
-  wind_speed_10m: "windSpeed",
-  wind_direction_10m: "windDir",
-  wind_gusts_10m: "windGust",
-} as const;
-
-/** Variables present on every model — used for the degraded retry. */
-const CORE_HOURLY = [
-  "temperature_2m",
-  "relative_humidity_2m",
-  "dew_point_2m",
-  "apparent_temperature",
-  "precipitation_probability",
-  "precipitation",
-  "weather_code",
-  "pressure_msl",
-  "surface_pressure",
-  "cloud_cover",
-  "wind_speed_10m",
-  "wind_direction_10m",
-  "wind_gusts_10m",
-  "is_day",
-] as const;
-
-type HourlyKey = (typeof HOURLY_VARS)[keyof typeof HOURLY_VARS];
-type DailyKey = (typeof DAILY_VARS)[keyof typeof DAILY_VARS];
-type CurrentKey = (typeof CURRENT_VARS)[keyof typeof CURRENT_VARS];
-
-export interface Forecast {
-  lat: number;
-  lon: number;
-  elevation: number;
-  timezone: string;
-  utcOffsetSeconds: number;
-  fetchedAt: number;
-  /** Epoch seconds of the observation-time model snapshot. */
-  current: Record<CurrentKey, number | null> & { time: number };
-  hourly: Record<HourlyKey, Series> & { time: number[] };
-  daily: Record<DailyKey, Series> & { time: number[] };
-  minutely15: { time: number[]; precip: Series } | null;
-  /** Where it came from (lib/forecast-sources); absent means Open-Meteo's best match. */
-  source?: string;
-  /** Why the chosen source couldn't be used, when it fell back to the best match. */
-  notice?: string;
-}
-
-interface RawBlock {
-  time: number[] | number;
-  [k: string]: unknown;
-}
-
-interface RawForecast {
-  latitude: number;
-  longitude: number;
-  elevation: number;
-  timezone: string;
-  utc_offset_seconds: number;
-  current?: RawBlock;
-  hourly?: RawBlock;
-  daily?: RawBlock;
-  minutely_15?: RawBlock;
-}
-
-function remap<K extends string>(block: RawBlock | undefined, vars: Record<string, K>, length: number) {
-  const out = {} as Record<K, Series>;
-  for (const [api, key] of Object.entries(vars)) {
-    const v = block?.[api];
-    out[key] = Array.isArray(v) ? (v as Series) : new Array<null>(length).fill(null);
-  }
-  return out;
-}
-
-/**
- * Forecast request URL. `core` asks only for variables every model has
- * (the retry after a 400 for an unsupported variable).
- */
-export function forecastUrl(lat: number, lon: number, variant: "full" | "core" = "full", model: string | null = null) {
-  const base = {
-    ...(model && { models: model }),
-    latitude: lat.toFixed(4),
-    longitude: lon.toFixed(4),
-    timezone: "auto",
-    timeformat: "unixtime",
-    wind_speed_unit: "ms",
-    past_days: 1,
-    forecast_days: 10,
-    current: Object.keys(CURRENT_VARS),
-    daily: Object.keys(DAILY_VARS),
-  };
-  return variant === "core"
-    ? `${FORECAST_URL}?${qs({ ...base, hourly: CORE_HOURLY })}`
-    : `${FORECAST_URL}?${qs({ ...base, hourly: Object.keys(HOURLY_VARS), minutely_15: "precipitation", forecast_minutely_15: 12, past_minutely_15: 0 })}`;
-}
-
-/** Normalise a raw Open-Meteo forecast response (pure; also used by the Android background runner). */
-export function parseForecast(input: unknown, fetchedAt = Date.now()): Forecast {
-  const raw = input as RawForecast;
-  const hTime = (raw.hourly?.time as number[]) ?? [];
-  const dTime = (raw.daily?.time as number[]) ?? [];
-  const current = {} as Forecast["current"];
-  for (const [api, key] of Object.entries(CURRENT_VARS)) {
-    const v = raw.current?.[api];
-    current[key] = typeof v === "number" ? v : null;
-  }
-  current.time = (raw.current?.time as number) ?? Math.floor(fetchedAt / 1000);
-
-  const m = raw.minutely_15;
-  return {
-    lat: raw.latitude,
-    lon: raw.longitude,
-    elevation: raw.elevation,
-    timezone: raw.timezone,
-    utcOffsetSeconds: raw.utc_offset_seconds,
-    fetchedAt,
-    current,
-    hourly: { time: hTime, ...remap(raw.hourly, HOURLY_VARS, hTime.length) },
-    daily: { time: dTime, ...remap(raw.daily, DAILY_VARS, dTime.length) },
-    minutely15:
-      m && Array.isArray(m.time) && Array.isArray(m.precipitation)
-        ? { time: m.time as number[], precip: m.precipitation as Series }
-        : null,
-  };
-}
-
-/** `model`: one Open-Meteo model ("ecmwf_ifs025") instead of the best-match blend. */
-export async function fetchForecast(lat: number, lon: number, signal?: AbortSignal, model: string | null = null): Promise<Forecast> {
+/** `model`: one Open-Meteo model ("ecmwf_ifs025") instead of the best-match blend. `cache`: as in fetch(). */
+export async function fetchForecast(lat: number, lon: number, signal?: AbortSignal, model: string | null = null, cache?: RequestCache): Promise<Forecast> {
   let raw: RawForecast;
   try {
-    raw = await getJson<RawForecast>(forecastUrl(lat, lon, "full", model), { signal });
+    raw = await getJson<RawForecast>(forecastUrl(lat, lon, "full", model), { signal, cache });
   } catch (err) {
     // A 400 means a variable/parameter isn't supported for this point —
     // degrade to the universally available core set instead of failing.
     if (!(err instanceof HttpError) || err.status !== 400) throw err;
-    raw = await getJson<RawForecast>(forecastUrl(lat, lon, "core", model), { signal });
+    raw = await getJson<RawForecast>(forecastUrl(lat, lon, "core", model), { signal, cache });
   }
-  return parseForecast(raw);
+  return withDayChances({ ...parseForecast(raw), us: in48States(lat, lon) }, model);
+}
+
+export async function fetchBlend(lat: number, lon: number, signal?: AbortSignal, cache?: RequestCache): Promise<Pick<Forecast, "hourly" | "daily">> {
+  return parseForecast(await getJson<RawForecast>(blendUrl(lat, lon), { signal, timeoutMs: 15_000, cache }));
+}
+
+/** When the National Blend's newest run at Open-Meteo began (epoch ms). */
+export async function fetchBlendRun(signal?: AbortSignal): Promise<number | null> {
+  return parseBlendRun(await getJson(BLEND_RUN_URL, { signal, timeoutMs: 15_000 }));
 }
 
 // ─── Recent rainfall ────────────────────────────────────────────────────────

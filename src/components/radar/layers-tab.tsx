@@ -24,7 +24,7 @@ function AutoAreas({ data: d, onFocus }: { data: RadarData; onFocus: Focus }) {
         const place = placeOf(a, t);
         return (
           <li key={a.id}>
-            <button type="button" onClick={() => onFocus("auto-outlook", a.id, middle(0), middle(1))} className="text-left text-[13px] leading-5 text-accent hover:underline pointer-coarse:min-h-11">
+            <button type="button" onClick={() => onFocus("auto-outlook", a.id, middle(0), middle(1))} className="text-left text-[0.8125rem] leading-5 text-accent hover:underline pointer-coarse:min-h-11">
               {place.charAt(0).toUpperCase() + place.slice(1)}
             </button>
           </li>
@@ -41,7 +41,7 @@ export const LayerControls = memo(function LayerControls({ data: d, onAir = fals
     <>
       <RadarControls settings={d.radar} onChange={d.setRadar} site={d.product.site} available={d.product.available} location={d.loc} archived={d.archived} onAir={onAir} autoAreas={onFocus && <AutoAreas data={d} onFocus={onFocus} />} />
       <section className="mt-5 space-y-4 border-t border-line pt-4">
-        <h3 className="text-[13px] font-semibold text-ink">{t("Map style")}</h3>
+        <h3 className="text-[0.8125rem] font-semibold text-ink">{t("Map style")}</h3>
         <MapStyleControls zoom={d.zoom} onAir={onAir} />
       </section>
     </>
@@ -56,7 +56,7 @@ export function LayersTab({ data: d, onEvent, onFocus }: { data: RadarData; onEv
       {d.archived && d.radar.source === "site" && <p className="mb-4 text-xs text-ink-3">{t("Looking back shows the national mosaic. Professional mode has each radar's own scans.")}</p>}
       <LayerControls data={d} onFocus={onFocus} />
       <section className="mt-5 space-y-4 border-t border-line pt-4">
-        <h3 className="text-[13px] font-semibold text-ink">{t("Radar archive")}</h3>
+        <h3 className="text-[0.8125rem] font-semibold text-ink">{t("Radar archive")}</h3>
         <ArchivePicker timeZone={d.timeZone} onEvent={onEvent} />
       </section>
     </div>

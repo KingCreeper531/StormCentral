@@ -120,8 +120,8 @@ export const PRO: Record<string, string> = {
   "Shear 0–6 km": "Cizalladura 0–6 km",
   "Bunkers RM": "Bunkers RM",
   "Critical angle": "Ángulo crítico",
-  "Model profile from Open-Meteo (HRRR/NAM/GFS blend) for the current hour, not an observed sounding. SRH uses the Bunkers right mover.":
-    "Perfil del modelo de Open-Meteo (combinación HRRR/NAM/GFS) para la hora actual, no un sondeo observado. El SRH usa el movimiento derecho de Bunkers.",
+  "Model profile from {name}, {licence} (HRRR/NAM/GFS blend) for the current hour, not an observed sounding. SRH uses the Bunkers right mover.":
+    "Perfil del modelo de {name}, {licence} (combinación HRRR/NAM/GFS) para la hora actual, no un sondeo observado. El SRH usa el movimiento derecho de Bunkers.",
 
   // ─── cross-section ─────────────────────────────────────────────────────────
   "Loading the cross-section…": "Cargando el corte vertical…",
@@ -295,7 +295,6 @@ export const PRO: Record<string, string> = {
   "{what}, {view}": "{what}, {view}",
   Table: "Tabla",
   "10–90%": "10–90 %",
-  "Model data: Open-Meteo (CC BY 4.0).": "Datos de modelos: Open-Meteo (CC BY 4.0).",
   "Middle 80% of runs": "80 % central de las corridas",
   "Average of {n} runs": "Promedio de {n} corridas",
   "Dew point": "Punto de rocío",
@@ -405,6 +404,62 @@ export const PRO: Record<string, string> = {
   "The volume's velocity couldn't be loaded.": "No se pudo cargar la velocidad del volumen.",
   "Loading the velocity…": "Cargando la velocidad…",
   "Dealiased velocity. A few folded gates can remain and make small false shells.": "Velocidad con el aliasing corregido. Pueden quedar algunas celdas plegadas que crean pequeñas superficies falsas.",
+  // The wind inside a storm from two radars.
+  "Wind from two radars": "Viento con dos radares",
+  "Works out the wind inside the storm. Loads about 10 to 50 MB.": "Calcula el viento dentro de la tormenta. Descarga entre 10 y 50 MB aproximadamente.",
+  "This connection may cost money or be slow.": "Esta conexión puede tener costo o ser lenta.",
+  "Load {n} MB": "Descargar {n} MB",
+  "Looking for two radars…": "Buscando dos radares…",
+  "Loading {n} MB from {a} and {b}…": "Descargando {n} MB de {a} y {b}…",
+  "Working out the wind…": "Calculando el viento…",
+  "The wind couldn't be worked out.": "No se pudo calcular el viento.",
+  "Not possible here: only {a} is near enough ({km}). The next one, {b}, is {km2} away, and both have to be within {max}.":
+    "Aquí no es posible: solo {a} está lo bastante cerca ({km}). El siguiente, {b}, está a {km2}, y ambos deben estar a menos de {max}.",
+  "Not possible here: the nearest radars, {a} ({km}) and {b} ({km2}), are too far away. Both have to be within {max}.":
+    "Aquí no es posible: los radares más cercanos, {a} ({km}) y {b} ({km2}), están demasiado lejos. Ambos deben estar a menos de {max}.",
+  "Not possible here: {a} ({km}) and {b} ({km2}) look at the storm from opposite sides, so both measure the same part of the wind.":
+    "Aquí no es posible: {a} ({km}) y {b} ({km2}) ven la tormenta desde lados opuestos, así que ambos miden la misma parte del viento.",
+  "Not possible here: {a} ({km}) and {b} ({km2}) look at the storm from the same side, so both measure the same part of the wind.":
+    "Aquí no es posible: {a} ({km}) y {b} ({km2}) ven la tormenta desde el mismo lado, así que ambos miden la misma parte del viento.",
+  "Not possible: {site} has no volume from this time.": "No es posible: {site} no tiene ningún volumen de esta hora.",
+  "Not possible right now: {site} has sent nothing for {n} minutes.": "Ahora no es posible: {site} no ha enviado nada desde hace {n} minutos.",
+  "Not possible: {site} was scanning slowly then, for snow and clear air. The wind needs its faster storm scans.":
+    "No es posible: {site} escaneaba entonces despacio, para nieve y aire claro. El viento necesita sus escaneos rápidos, los de tormenta.",
+  "Not possible right now: {site} is scanning slowly, for snow and clear air. The wind needs its faster storm scans.":
+    "Ahora no es posible: {site} escanea despacio, para nieve y aire claro. El viento necesita sus escaneos rápidos, los de tormenta.",
+  "Not possible here: {a} and {b} both see too little echo in this storm.": "Aquí no es posible: {a} y {b} ven muy poco eco a la vez en esta tormenta.",
+  "Not possible: the storm's motion isn't known. Mark it with the Storm vector tool.": "No es posible: no se conoce el movimiento de la tormenta. Márcalo con la herramienta Vector de tormenta.",
+  "{site}, {km} away, {time}": "{site}, a {km}, {time}",
+  "{site}, {km} away, {time} ({n} min ago)": "{site}, a {km}, {time} (hace {n} min)",
+  "Radars": "Radares",
+  "Both see it": "Ambos la ven",
+  "from about {h} up": "desde unos {h} hacia arriba",
+  "Moving {dir} at about {speed}.": "Se mueve hacia {dir} a unos {speed}.",
+  "Rising and sinking air": "Aire que sube y baja",
+  "Rising air": "Aire que sube",
+  "Sinking air": "Aire que baja",
+  "roughly {from} to {to} m/s ({kt} to {kt2} kt) at {h}": "aproximadamente de {from} a {to} m/s ({kt} a {kt2} kt) a {h}",
+  "under 5 m/s": "menos de 5 m/s",
+  "Can't be told here: this is rain or snow without a strong storm.": "Aquí no se puede saber: es lluvia o nieve sin una tormenta fuerte.",
+  "Can't be told: {site} is over {km} away. The wind across is coarse too.": "No se puede saber: {site} está a más de {km}. El viento horizontal también es aproximado.",
+  "The strongest within {km} of the spot. In a steady storm the real peak is usually stronger, but the number can also be too high.":
+    "Lo más fuerte a menos de {km} del punto. En una tormenta estable, el máximo real suele ser mayor, pero el número también puede salir demasiado alto.",
+  "Speeds, arrows and stripes are worked out, not measured. Nothing smaller than about {km} shows, so a tornado doesn't.":
+    "Las velocidades, las flechas y las rayas son un cálculo, no una medición. No se ve nada de menos de unos {km}, así que un tornado tampoco.",
+  "The wind is ready.": "El viento está listo.",
+  "Arrows at": "Flechas a",
+  "Arrows show the wind": "Las flechas muestran el viento",
+  "Not clear from the echo here.": "Aquí no se ve claro en el eco.",
+  "The arrows show the wind over the ground. To take the storm's motion out of them, mark it with the Storm vector tool.":
+    "Las flechas muestran el viento respecto al suelo. Para quitarles el movimiento de la tormenta, márcalo con la herramienta Vector de tormenta.",
+  "Without the storm's motion": "Sin el movimiento de la tormenta",
+  "Over the ground": "Sobre el suelo",
+  "An arrow of {km} is {speed}.": "Una flecha de {km} equivale a {speed}.",
+  "{ms} m/s ({kt} kt)": "{ms} m/s ({kt} kt)",
+  "Rising and sinking air from": "Aire que sube y baja desde",
+  sinking: "bajando",
+  "turning, like a mesocyclone": "girando, como un mesociclón",
+  "Wind worked out from {a} and {b}, not measured": "Viento calculado con {a} y {b}, no medido",
   "Cut away": "Recortar",
   Nothing: "Nada",
   "East side": "Lado este",

@@ -50,7 +50,7 @@ export function RadarLegend({
   const hcItems = stops.map((s, i) => {
     const name = HC_CLASSES[i] && t(HC_CLASSES[i].name);
     return (
-      <li key={s.value} className="flex items-center gap-1 font-mono text-[11px] text-ink-2" title={name}>
+      <li key={s.value} className="flex items-center gap-1 font-mono text-[0.6875rem] text-ink-2" title={name}>
         <span className="size-2 shrink-0 rounded-[2px]" style={{ background: s.color }} aria-hidden />
         {HC_CLASSES[i]?.code}
         <span className="sr-only">{name}</span>
@@ -60,7 +60,7 @@ export function RadarLegend({
 
   if (variant !== "card") {
     return (
-      <div className={cn("flex min-w-0 items-center gap-2 text-[11px] leading-4 text-ink-3 tabular", variant === "strip" && "px-2.5 pt-2", className)}>
+      <div className={cn("flex min-w-0 items-center gap-2 text-[0.6875rem] leading-4 text-ink-3 tabular", variant === "strip" && "px-2.5 pt-2", className)}>
         {code && <span className="shrink-0 font-mono text-ink-2">{code}</span>}
         <span className="sr-only">{label}</span>
         {family === "hc" ? (
@@ -86,7 +86,7 @@ export function RadarLegend({
     <div className={cn("overlay w-48 px-2.5 py-2 md:w-56", className)}>
       <p className="flex items-baseline justify-between gap-2 text-xs">
         <span className="truncate font-medium text-ink">{label}</span>
-        {family !== "hc" && <span className="shrink-0 font-mono text-[11px] text-ink-3">{def.unit}</span>}
+        {family !== "hc" && <span className="shrink-0 font-mono text-[0.6875rem] text-ink-3">{def.unit}</span>}
       </p>
 
       {family === "hc" ? (
@@ -95,7 +95,7 @@ export function RadarLegend({
         <>
           {/* Data legend: the gradient is the colour scale itself. */}
           <div className="mt-1.5 h-1.5 rounded-[2px]" style={{ background: legendGradient(stops) }} aria-hidden />
-          <div className="mt-1 flex justify-between text-[11px] text-ink-3 tabular">
+          <div className="mt-1 flex justify-between text-[0.6875rem] text-ink-3 tabular">
             <span>{stops[0]!.value}</span>
             <span>{mid.value}</span>
             <span>{stops[stops.length - 1]!.value}</span>

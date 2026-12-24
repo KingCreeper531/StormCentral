@@ -10,7 +10,7 @@ import { DECODED_SCALES } from "../scales";
 import { dealiasSweep } from "./dealias";
 import { cutParts, deriveLevel2, type TdsMark } from "./derive";
 import { parseLevel3 } from "./level3";
-import type { DecodeRequest, DecodeResponse, PartsResponse, TrailResponse, VolumeResponse } from "./protocol";
+import type { DecodeRequest, DecodeResponse, PartsResponse, PatternResponse, TrailResponse, VolumeResponse } from "./protocol";
 import { sweepColors, type Sweep } from "./sweep";
 import { maxTrails } from "./trail";
 import { VolumeShelf } from "./volume";
@@ -33,7 +33,7 @@ self.onmessage = async (e: MessageEvent<DecodeRequest>) => {
   const req = e.data;
   if (req.kind === "l2volume") {
     try {
-      const r = await shelf.file(req.url).all(req.moment, req.site);
+      const r = await (req.live ? shelf.live(req.urls) : shelf.file(req.urls[0]!)).all(req.moment, req.site);
       const buffers = r.sweeps.flatMap(buffersOf);
       self.postMessage({ id: req.id, ok: true, sweeps: r.sweeps, complete: r.complete } satisfies VolumeResponse, buffers as Transferable[]);
     } catch (err) {
@@ -48,6 +48,15 @@ self.onmessage = async (e: MessageEvent<DecodeRequest>) => {
       self.postMessage({ id: req.id, ok: true, cut, cuts, complete: complete || !req.live } satisfies PartsResponse, [...sweeps.flatMap(buffersOf), ...(cut?.ROT ? [cut.ROT.buffer] : [])] as Transferable[]);
     } catch (err) {
       self.postMessage({ id: req.id, ok: false, error: String((err as Error)?.message ?? err) } satisfies PartsResponse);
+    }
+    return;
+  }
+  if (req.kind === "l2pattern") {
+    try {
+      const { vcp } = await (req.live ? shelf.live(req.urls) : shelf.file(req.urls[0]!)).tilt("REF", null);
+      self.postMessage({ id: req.id, ok: true, vcp } satisfies PatternResponse);
+    } catch (err) {
+      self.postMessage({ id: req.id, ok: false, error: String((err as Error)?.message ?? err) } satisfies PatternResponse);
     }
     return;
   }

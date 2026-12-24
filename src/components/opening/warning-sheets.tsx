@@ -53,9 +53,12 @@ const BODY_ROOMY = "[@container_(min-height:36rem)]:min-h-0 [@container_(min-hei
 function WhatToDoBody({ alert, model: m }: { alert: WeatherAlert; model: OpeningModel }) {
   const t = useT();
   const w = whatToDo(alert, m.opening.alerts, m.say);
+  // What the slab leaves out with two dangers at once.
+  const lead = m.opening.warning?.alert.id === alert.id && m.opening.warning;
   const credited = w.steps.some((s) => s.credit);
   return (
     <>
+      {w.both && <p className="border-t border-line pt-[11px] pb-3 text-[0.9375rem] leading-[1.3125rem] font-semibold">{[lead && [lead.inside, lead.threat], w.both.line].flat().filter(Boolean).join(" ")}</p>}
       <ol>
         {w.steps.map((s) => (
           <li key={s.title} className="border-t border-line pt-[11px] pb-3 text-[0.9375rem] leading-[1.3125rem] text-pretty">
@@ -66,8 +69,18 @@ function WhatToDoBody({ alert, model: m }: { alert: WeatherAlert; model: Opening
       </ol>
       {w.ends && <p className="border-t border-line pt-[11px] pb-3 text-[0.9375rem] leading-[1.3125rem]">{w.ends}</p>}
       {w.ours && <p className="pb-3 text-[0.8125rem] leading-[1.125rem] text-pretty text-ink-2">{w.ourNote}</p>}
+      {w.both?.texts.map((x) => (
+        <section key={x.name} className="border-t border-line pt-[11px] pb-3">
+          <h3 className="text-[0.8125rem] leading-[1.125rem] font-semibold text-ink-2">{t("{name}, in the words of {agency}", { name: x.name, agency: x.agency })}</h3>
+          <div className="mt-1 space-y-2 text-[0.9375rem] leading-[1.3125rem] text-pretty">
+            {x.official.map((p) => (
+              <p key={p}>{p}</p>
+            ))}
+          </div>
+        </section>
+      ))}
       {/* None of the agency's own words could be sorted into steps (they're in its language, or unlike any other): all of them, as they are. */}
-      {!credited && w.official.length > 0 && (
+      {!w.both && !credited && w.official.length > 0 && (
         <section className="border-t border-line pt-[11px] pb-3">
           <h3 className="text-[0.8125rem] leading-[1.125rem] font-semibold text-ink-2">{t("In the words of {agency}", { agency: w.agency })}</h3>
           <div className="mt-1 space-y-2 text-[0.9375rem] leading-[1.3125rem] text-pretty">
@@ -202,7 +215,14 @@ export function WarningSheets({ model: m }: { model: OpeningModel }) {
                 <X className="size-5" aria-hidden />
               </IconButton>
             </div>
-            <div ref={body} className={cn(BODY_ROOMY, "shrink-0 overscroll-contain px-5")}>
+            <div
+              ref={body}
+              // The arrow keys scroll it, once the Tab key is on it.
+              tabIndex={0}
+              role="group"
+              aria-labelledby="warning-sheet-title"
+              className={cn(BODY_ROOMY, "shrink-0 overscroll-contain px-5")}
+            >
               {view.kind === "do" ? <WhatToDoBody alert={a} model={m} /> : <AlertDetail key={a.id} alert={a} now={now} tracked={hasTrackedTime(a, m.tracks, m.lead, m.place, now)} timeZone={m.say.timeZone} hideTitle whole className="border-t border-line pt-3 pb-4" />}
             </div>
             <div className="grid shrink-0 gap-2.5 border-t border-line px-5 pt-3 pb-[calc(env(safe-area-inset-bottom)_+_16px)] md:pb-5">

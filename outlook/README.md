@@ -50,8 +50,7 @@ that would help.
 
 ## Where it runs
 
-`.github/workflows/auto-outlook.yml`, started twice an hour by cron-job.org (`shorts/cron-job-org.ts`; run the "Set up
-cron-job.org" workflow once after merging) and by GitHub's own schedule as a backup. It publishes `outlook.json` to the
+`.github/workflows/auto-outlook.yml`, started twice an hour by cron-job.org (`shorts/cron-job-org.ts`) and by GitHub's own schedule as a backup. It publishes `outlook.json` to the
 **outlook-data** branch, always one single commit, and `/api/auto-outlook` reads it from there. A run of the model is
 complete about 65 minutes after its time, and writing takes 5 to 15 seconds, 55 to 75 MB of download and up to 500 MB
 of memory. That memory for an hourly job is why it doesn't run on the app's server, which is busiest on storm days.

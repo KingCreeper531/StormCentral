@@ -6,9 +6,10 @@
  * arrive.
  */
 import type { DecodedScaleId, ValueScale } from "../scales";
+import { volumeName, type VolumeFiles } from "./aws";
 import type { TdsMark } from "./derive";
 import type { Moment } from "./level2";
-import { deriveKey, type DecodeRequest, type DecodeResponse, type CutPart, type DeriveSpec, type PartsResponse, type TrailResponse, type VolumeResponse } from "./protocol";
+import { deriveKey, type DecodeRequest, type DecodeResponse, type CutPart, type DeriveSpec, type PartsResponse, type PatternResponse, type TrailResponse, type VolumeResponse } from "./protocol";
 import { azimuthIndex, levelAt, type Sweep } from "./sweep";
 
 export interface DecodedFrame {
@@ -117,7 +118,7 @@ export function decodedFrame(job: DecodeJob): DecodedFrame | null {
 let pool: Worker[] | null = null;
 let rr = 0;
 let nextId = 1;
-const waiting = new Map<number, (r: DecodeResponse | VolumeResponse | TrailResponse | PartsResponse) => void>();
+const waiting = new Map<number, (r: DecodeResponse | VolumeResponse | TrailResponse | PartsResponse | PatternResponse) => void>();
 
 let rest: ReturnType<typeof setTimeout> | undefined;
 
@@ -153,7 +154,7 @@ function workers(): Worker[] {
   pool = Array.from({ length: size }, () => {
     // A classic worker: Turbopack's worker bootstrap loads its chunks with importScripts.
     const w = new Worker(new URL("./decode.worker.ts", import.meta.url));
-    w.onmessage = (e: MessageEvent<DecodeResponse | VolumeResponse | TrailResponse | PartsResponse>) => {
+    w.onmessage = (e: MessageEvent<DecodeResponse | VolumeResponse | TrailResponse | PartsResponse | PatternResponse>) => {
       waiting.get(e.data.id)?.(e.data);
       waiting.delete(e.data.id);
     };
@@ -483,14 +484,20 @@ const nextTask = () =>
 
 // ── Several parts of one cut (radar layers) ─────────────────────────────────
 
-/** A volume's file, or the chunks of one that's still being scanned. */
-export type VolumeFiles = { url: string } | { urls: string[] };
-
 /** Several parts of the cut at `angle`. Nothing is kept here: they belong to whoever asked. */
 export function decodeParts(files: VolumeFiles, angle: number, parts: CutPart[], site?: { lat: number; lon: number }): Promise<PartsResponse> {
   const live = "urls" in files;
   const urls = live ? files.urls : [files.url];
   return post<PartsResponse>({ id: nextId++, kind: "l2parts", urls, live, angle, parts, site }, urls[0]);
+}
+
+/** The number of the pattern a volume is scanned in (null: it doesn't say). Loads only its beginning, which `decodeVolume` then goes on from. */
+export async function scanPattern(files: VolumeFiles): Promise<number | null> {
+  const live = "urls" in files;
+  const urls = live ? files.urls : [files.url];
+  const r = await post<PatternResponse>({ id: nextId++, kind: "l2pattern", urls, live }, urls[0]);
+  if (!r.ok) throw new Error(r.error);
+  return r.vcp;
 }
 
 // ── Whole volumes (the 3D view) ─────────────────────────────────────────────
@@ -502,12 +509,13 @@ export interface DecodedVolume {
   complete: boolean;
 }
 
-/** The last couple of volumes decoded whole: tens of megabytes each, so only a few. */
+/** The last few moments decoded whole: up to ten megabytes each, so not many (the wind from two radars needs four). */
 const volumes = new Map<string, Promise<DecodedVolume>>();
-const MAX_VOLUMES = 2;
+const MAX_VOLUMES = 4;
 
-/** Every cut of `moment` in a Level II volume, decoded once (failures aren't kept, so a retry decodes again). */
-export function decodeVolume(url: string, moment: Moment, site?: { lat: number; lon: number; heightM?: number }): Promise<DecodedVolume> {
+/** Every cut of `moment` in a finished Level II volume, decoded once (failures aren't kept, so a retry decodes again). */
+export function decodeVolume(files: VolumeFiles, moment: Moment, site?: { lat: number; lon: number; heightM?: number }): Promise<DecodedVolume> {
+  const url = volumeName(files);
   const key = `${url}|${moment}`;
   let p = volumes.get(key);
   if (p) {
@@ -515,7 +523,7 @@ export function decodeVolume(url: string, moment: Moment, site?: { lat: number; 
     volumes.set(key, p);
     return p;
   }
-  p = post<VolumeResponse>({ id: nextId++, kind: "l2volume", url, moment, site }, url).then((r) => {
+  p = post<VolumeResponse>({ id: nextId++, kind: "l2volume", urls: "urls" in files ? files.urls : [url], live: "urls" in files, moment, site }, url).then((r) => {
     if (!r.ok) throw new Error(r.error);
     return { url, sweeps: r.sweeps, complete: r.complete };
   });

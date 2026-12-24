@@ -1,0 +1,299 @@
+# The wind inside a storm from the winds along two radars' beams: one big least
+# squares problem for the wind to the east, to the north and up at every node of
+# a grid. lib/pro/wind/solve.ts explains the terms.
+#
+# The grid has nx nodes across, as many up the map and nz levels: x goes
+# fastest, then y, then z. The three winds are one after another in a list, all
+# in m/s. A few lists have a level of zeros in front and behind, so that the
+# neighbors of the outer nodes can be read too.
+
+# The lists of one problem, and how much each term counts.
+const EVERY_COMPONENT = 3
+
+# ── The measured winds ──
+
+# The node under each measurement and its share in the eight around it.
+fn place(x: [f64], y: [f64], z: [f64], nx: i32, nz: i32, out node: [i32], out share: [f64]) {
+  for i in 0..x.length {
+    let a = clamp(x[i], 0.0, nx - 1.0001)
+    let b = clamp(y[i], 0.0, nx - 1.0001)
+    let c = clamp(z[i], 0.0, nz - 1.0001)
+    let ia = i32(floor(a))
+    let ib = i32(floor(b))
+    let ic = i32(floor(c))
+    let fa = a - ia
+    let fb = b - ib
+    let fc = c - ic
+    node[i] = ia + nx * (ib + nx * ic)
+    share[8 * i] = (1 - fa) * (1 - fb) * (1 - fc)
+    share[8 * i + 1] = fa * (1 - fb) * (1 - fc)
+    share[8 * i + 2] = (1 - fa) * fb * (1 - fc)
+    share[8 * i + 3] = fa * fb * (1 - fc)
+    share[8 * i + 4] = (1 - fa) * (1 - fb) * fc
+    share[8 * i + 5] = fa * (1 - fb) * fc
+    share[8 * i + 6] = (1 - fa) * fb * fc
+    share[8 * i + 7] = fa * fb * fc
+  }
+}
+
+# One of the three winds at a measurement's place.
+fn between(v: [f64], n: i32, nx: i32, level: i32, share: [f64], s: i32) -> f64 {
+  return share[s] * v[n] + share[s + 1] * v[n + 1] + share[s + 2] * v[n + nx] + share[s + 3] * v[n + nx + 1] + share[s + 4] * v[n + level] + share[s + 5] * v[n + level + 1] + share[s + 6] * v[n + level + nx] + share[s + 7] * v[n + level + nx + 1]
+}
+
+# And back: adds `r` to the eight nodes by their shares.
+fn spread(r: f64, n: i32, nx: i32, level: i32, share: [f64], s: i32, out to: [f64]) {
+  to[n] += share[s] * r
+  to[n + 1] += share[s + 1] * r
+  to[n + nx] += share[s + 2] * r
+  to[n + nx + 1] += share[s + 3] * r
+  to[n + level] += share[s + 4] * r
+  to[n + level + 1] += share[s + 5] * r
+  to[n + level + nx] += share[s + 6] * r
+  to[n + level + nx + 1] += share[s + 7] * r
+}
+
+fn measured(u: [f64], v: [f64], w: [f64], node: [i32], share: [f64], east: [f64], north: [f64], up: [f64], weight: [f64], nx: i32, out to_u: [f64], out to_v: [f64], out to_w: [f64]) {
+  let level = nx * nx
+  for i in 0..node.length {
+    let n = node[i]
+    let s = 8 * i
+    let r = weight[i] * (east[i] * between(u, n, nx, level, share, s) + north[i] * between(v, n, nx, level, share, s) + up[i] * between(w, n, nx, level, share, s))
+    spread(r * east[i], n, nx, level, share, s, to_u)
+    spread(r * north[i], n, nx, level, share, s, to_v)
+    spread(r * up[i], n, nx, level, share, s, to_w)
+  }
+}
+
+# ── Air doesn't pile up ──
+
+# How much air leaves each cell between eight nodes, over what's allowed. `lost`
+# has a level of zeros in front.
+fn leaving(u: [f64], v: [f64], w: [f64], density: [f64], across: f64, upward: f64, nx: i32, nz: i32, out lost: [f64]) {
+  let level = nx * nx
+  for k in 0..nz - 1 {
+    let low = density[k]
+    let high = density[k + 1]
+    for j in 0..nx - 1 {
+      let n = nx * (j + nx * k)
+      let above = n + level
+      each i in 0..nx - 1 {
+        let ul = u[n + i + 1] - u[n + i] + u[n + nx + i + 1] - u[n + nx + i]
+        let uh = u[above + i + 1] - u[above + i] + u[above + nx + i + 1] - u[above + nx + i]
+        let vl = v[n + nx + i] - v[n + i] + v[n + nx + i + 1] - v[n + i + 1]
+        let vh = v[above + nx + i] - v[above + i] + v[above + nx + i + 1] - v[above + i + 1]
+        let wl = w[n + i] + w[n + i + 1] + w[n + nx + i] + w[n + nx + i + 1]
+        let wh = w[above + i] + w[above + i + 1] + w[above + nx + i] + w[above + nx + i + 1]
+        lost[level + n + i] = across * (low * (ul + vl) + high * (uh + vh)) + upward * (high * wh - low * wl)
+      }
+    }
+  }
+}
+
+# Back to the nodes: each is a corner of the eight cells around it. Cells past
+# the grid's edge are zero in `lost`.
+fn balance(lost: [f64], density: [f64], across: f64, upward: f64, nx: i32, nz: i32, out to_u: [f64], out to_v: [f64], out to_w: [f64]) {
+  let level = nx * nx
+  for k in 0..nz {
+    let a = density[k] * across
+    let b = density[k] * upward
+    let first = level * k
+    let here = level + first
+    let under = first
+    # The first row and column have cells before them that are in the row before.
+    for i in 0..nx + 1 { corner(lost, here, under, i, nx, a, b, first, to_u, to_v, to_w) }
+    each i in nx + 1..level {
+      let h0 = lost[here + i]
+      let h1 = lost[here + i - 1]
+      let h2 = lost[here + i - nx]
+      let h3 = lost[here + i - nx - 1]
+      let l0 = lost[under + i]
+      let l1 = lost[under + i - 1]
+      let l2 = lost[under + i - nx]
+      let l3 = lost[under + i - nx - 1]
+      to_u[first + i] += a * (h1 + h3 + l1 + l3 - h0 - h2 - l0 - l2)
+      to_v[first + i] += a * (h2 + h3 + l2 + l3 - h0 - h1 - l0 - l1)
+      to_w[first + i] += b * (l0 + l1 + l2 + l3 - h0 - h1 - h2 - h3)
+    }
+  }
+}
+
+fn corner(lost: [f64], here: i32, under: i32, i: i32, nx: i32, a: f64, b: f64, first: i32, out to_u: [f64], out to_v: [f64], out to_w: [f64]) {
+  let h0 = lost[here + i]
+  let h1 = if i % nx > 0 { lost[here + i - 1] } else { 0.0 }
+  let h2 = if i >= nx { lost[here + i - nx] } else { 0.0 }
+  let h3 = if i > nx { lost[here + i - nx - 1] } else { 0.0 }
+  let l0 = lost[under + i]
+  let l1 = if i % nx > 0 { lost[under + i - 1] } else { 0.0 }
+  let l2 = if i >= nx { lost[under + i - nx] } else { 0.0 }
+  let l3 = if i > nx { lost[under + i - nx - 1] } else { 0.0 }
+  to_u[first + i] += a * (h1 + h3 + l1 + l3 - h0 - h2 - l0 - l2)
+  to_v[first + i] += a * (h2 + h3 + l2 + l3 - h0 - h1 - l0 - l1)
+  to_w[first + i] += b * (l0 + l1 + l2 + l3 - h0 - h1 - h2 - h3)
+}
+
+# ── Smooth, and near the mean wind where nothing is measured ──
+
+# Adds the second differences of the second differences of `v` along all three
+# directions. `bx`, `by` and `bz` have a level of zeros in front and behind.
+fn smooth(v: [f64], across: f64, up: f64, pull: [f64], nx: i32, nz: i32, out bx: [f64], out by: [f64], out bz: [f64], out to: [f64]) {
+  let level = nx * nx
+  for k in 0..nz {
+    for j in 0..nx {
+      let n = nx * (j + nx * k)
+      each i in 1..nx - 1 { bx[level + n + i] = across * (v[n + i - 1] - 2 * v[n + i] + v[n + i + 1]) }
+    }
+    for j in 1..nx - 1 {
+      let n = nx * (j + nx * k)
+      each i in 0..nx { by[level + n + i] = across * (v[n + i - nx] - 2 * v[n + i] + v[n + i + nx]) }
+    }
+  }
+  each n in level..level * (nz - 1) { bz[level + n] = up * (v[n - level] - 2 * v[n] + v[n + level]) }
+  each n in 0..to.length {
+    let m = level + n
+    to[n] += pull[n] * v[n] + (bx[m - 1] - 2 * bx[m] + bx[m + 1]) + (by[m - nx] - 2 * by[m] + by[m + nx]) + (bz[m - level] - 2 * bz[m] + bz[m + level])
+  }
+}
+
+# ── The whole problem ──
+
+# What each unknown counts by itself: the preconditioner.
+fn own_weight(node: [i32], share: [f64], along: [f64], weight: [f64], nx: i32, nz: i32, density: [f64], mass: f64, across: f64, up: f64, pull: [f64], out to: [f64]) {
+  let level = nx * nx
+  for i in 0..node.length {
+    let r = weight[i] * along[i] * along[i]
+    for q in 0..8 {
+      let n = node[i] + (q & 1) + nx * ((q >> 1) & 1) + level * (q >> 2)
+      to[n] += share[8 * i + q] * share[8 * i + q] * r
+    }
+  }
+  for k in 0..nz {
+    # Cells around a node: two each way, but one at the edges.
+    let above = if k == 0 or k == nz - 1 { 1 } else { 2 }
+    for j in 0..nx {
+      let beside = if j == 0 or j == nx - 1 { 1 } else { 2 }
+      for i in 0..nx {
+        let cells = above * beside * (if i == 0 or i == nx - 1 { 1 } else { 2 })
+        let n = i + nx * (j + nx * k)
+        to[n] += pull[n] + cells * density[k] * density[k] * mass * mass + across * (bends(i, nx) + bends(j, nx)) + up * bends(k, nz)
+      }
+    }
+  }
+}
+
+# The second differences a node is in, with the squares of its parts: 1, 4 and 1.
+fn bends(i: i32, n: i32) -> i32 {
+  let last = n - 1 - i
+  return (if i >= 1 and last >= 1 { 4 } else { 0 }) + (if i >= 2 { 1 } else { 0 }) + (if last >= 2 { 1 } else { 0 })
+}
+
+fn dot(a: [f64], b: [f64]) -> f64 {
+  sum total
+  each i in 0..a.length { total += a[i] * b[i] }
+  return total
+}
+
+# `to` = the problem's matrix times `v`.
+fn apply(v: [f64], node: [i32], share: [f64], east: [f64], north: [f64], up: [f64], weight: [f64], density: [f64], across: f64, upward: f64, smooth_uv: f64, smooth_w: f64, smooth_up: f64, pull_uv: [f64], pull_w: [f64], flat: bool, nx: i32, nz: i32, out lost: [f64], out bx: [f64], out by: [f64], out bz: [f64], out to_u: [f64], out to_v: [f64], out to_w: [f64]) {
+  let n = to_u.length
+  fill(to_u, 0)
+  fill(to_v, 0)
+  fill(to_w, 0)
+  let u = v[0..n]
+  let v2 = v[n..2 * n]
+  let w = v[2 * n..3 * n]
+  measured(u, v2, w, node, share, east, north, up, weight, nx, to_u, to_v, to_w)
+  leaving(u, v2, w, density, across, upward, nx, nz, lost)
+  balance(lost, density, across, upward, nx, nz, to_u, to_v, to_w)
+  smooth(u, smooth_uv, smooth_up, pull_uv, nx, nz, bx, by, bz, to_u)
+  smooth(v2, smooth_uv, smooth_up, pull_uv, nx, nz, bx, by, bz, to_v)
+  smooth(w, smooth_w, smooth_up, pull_w, nx, nz, bx, by, bz, to_w)
+  hold_down(w, flat, nx, nz, to_w)
+}
+
+# No air through the ground and the top (`flat`: none up or down anywhere).
+fn hold_down(w: [f64], flat: bool, nx: i32, nz: i32, out to: [f64]) {
+  let level = nx * nx
+  if flat {
+    copy(to, w)
+    return
+  }
+  copy(to[0..level], w[0..level])
+  copy(to[level * (nz - 1)..level * nz], w[level * (nz - 1)..level * nz])
+}
+
+# Finds the wind. `x`, `y` and `z` are the measurements' places in nodes, `east`,
+# `north` and `up` the way their beams go, `along` the wind measured there (without
+# the rain's fall) and `weight` one over its error squared. `wind` starts as a guess and
+# ends as the answer. Works by conjugate gradients until what's left is `enough` of
+# what there was. Gives back how many steps that took.
+export fn solve(x: [f64], y: [f64], z: [f64], east: [f64], north: [f64], up: [f64], along: [f64], weight: [f64], nx: i32, nz: i32, density: [f64], across: f64, upward: f64, smooth_uv: f64, smooth_w: f64, smooth_up: f64, pull_uv: [f64], pull_w: [f64], mean_u: [f64], mean_v: [f64], flat: bool, enough: f64, most: i32, out wind: [f64]) -> i32 {
+  let level = nx * nx
+  let n = level * nz
+  let node = new i32[x.length]
+  let share = new f64[8 * x.length]
+  place(x, y, z, nx, nz, node, share)
+
+  # What the measurements and the mean wind ask for
+  let want_u = new f64[n]
+  let want_v = new f64[n]
+  let want_w = new f64[n]
+  for i in 0..x.length {
+    let r = weight[i] * along[i]
+    spread(r * east[i], node[i], nx, level, share, 8 * i, want_u)
+    spread(r * north[i], node[i], nx, level, share, 8 * i, want_v)
+    spread(r * up[i], node[i], nx, level, share, 8 * i, want_w)
+  }
+  for k in 0..nz {
+    for i in level * k..level * (k + 1) {
+      want_u[i] += pull_uv[i] * mean_u[k]
+      want_v[i] += pull_uv[i] * mean_v[k]
+    }
+  }
+  let own = new f64[EVERY_COMPONENT * n]
+  own_weight(node, share, east, weight, nx, nz, density, across, smooth_uv, smooth_up, pull_uv, own[0..n])
+  own_weight(node, share, north, weight, nx, nz, density, across, smooth_uv, smooth_up, pull_uv, own[n..2 * n])
+  own_weight(node, share, up, weight, nx, nz, density, upward, smooth_w, smooth_up, pull_w, own[2 * n..3 * n])
+  for i in 0..n {
+    if flat or i < level or i >= level * (nz - 1) {
+      own[2 * n + i] = 1
+      want_w[i] = 0
+      wind[2 * n + i] = 0
+    }
+  }
+
+  let lost = new f64[n + level]
+  let bx = new f64[n + 2 * level]
+  let by = new f64[n + 2 * level]
+  let bz = new f64[n + 2 * level]
+  let left = new f64[3 * n]
+  let next = new f64[3 * n]
+  let way = new f64[3 * n]
+  let to_u = new f64[n]
+  let to_v = new f64[n]
+  let to_w = new f64[n]
+  apply(wind, node, share, east, north, up, weight, density, across, upward, smooth_uv, smooth_w, smooth_up, pull_uv, pull_w, flat, nx, nz, lost, bx, by, bz, to_u, to_v, to_w)
+  each i in 0..n { left[i] = want_u[i] - to_u[i] }
+  each i in 0..n { left[n + i] = want_v[i] - to_v[i] }
+  each i in 0..n { left[2 * n + i] = want_w[i] - to_w[i] }
+  each i in 0..3 * n { next[i] = left[i] / own[i] }
+  copy(way, next)
+  var size = dot(left, next)
+  let done = enough * enough * size
+  var steps = 0
+  while steps < most and size > done {
+    apply(way, node, share, east, north, up, weight, density, across, upward, smooth_uv, smooth_w, smooth_up, pull_uv, pull_w, flat, nx, nz, lost, bx, by, bz, to_u, to_v, to_w)
+    let far = size / (dot(way[0..n], to_u) + dot(way[n..2 * n], to_v) + dot(way[2 * n..3 * n], to_w))
+    each i in 0..3 * n { wind[i] = wind[i] + far * way[i] }
+    each i in 0..n { left[i] = left[i] - far * to_u[i] }
+    each i in 0..n { left[n + i] = left[n + i] - far * to_v[i] }
+    each i in 0..n { left[2 * n + i] = left[2 * n + i] - far * to_w[i] }
+    each i in 0..3 * n { next[i] = left[i] / own[i] }
+    let now = dot(left, next)
+    let keep = now / size
+    size = now
+    each i in 0..3 * n { way[i] = next[i] + keep * way[i] }
+    steps += 1
+  }
+  return steps
+}

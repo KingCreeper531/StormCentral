@@ -2,6 +2,7 @@
 
 import { X } from "lucide-react";
 import { useFormat } from "@/hooks/use-format";
+import { useMagnitude } from "@/hooks/use-magnitude";
 import { useT } from "@/lib/i18n/use-t";
 import { compassWord } from "@/lib/alerting/extras";
 import type { StormCell } from "@/lib/feeds/storm-cells";
@@ -13,7 +14,6 @@ import {
   reportCounty,
   REPORT_GROUPS,
   reportGroup,
-  reportMagnitude,
   reportRegion,
   reportTitle,
   sourceLabel,
@@ -67,18 +67,6 @@ function Title({ color, mark, title, sub, onClose, closeLabel }: { color: string
       )}
     </div>
   );
-}
-
-export function useMagnitude() {
-  const fmt = useFormat();
-  return (r: Pick<StormReport, "kind" | "magnitude" | "unit">): string | null => {
-    const m = reportMagnitude(r);
-    if (!m) return null;
-    if (m.kind === "length") return fmt.precip(m.mm);
-    if (m.kind === "speed") return fmt.wind(m.ms);
-    if (m.kind === "rating") return m.text;
-    return `${m.value}${m.unit ? ` ${m.unit.toLowerCase()}` : ""}`;
-  };
 }
 
 /** One NWS local storm report. Unstyled container, like `AlertDetail`. */
@@ -175,7 +163,7 @@ function Rotation({ cell: c, others, timeZone, onSelect }: { cell: StormCell & {
                   type="button"
                   disabled={!onSelect}
                   onClick={() => onSelect?.(o)}
-                  className="flex min-h-10 w-full items-center gap-2.5 rounded-[var(--radius-control)] border border-line-strong px-3 py-1.5 text-left text-[13px] leading-[1.125rem] text-ink transition-colors enabled:hover:bg-surface-2 pointer-coarse:min-h-11"
+                  className="flex min-h-10 w-full items-center gap-2.5 rounded-[var(--radius-control)] border border-line-strong px-3 py-1.5 text-left text-[0.8125rem] leading-[1.125rem] text-ink transition-colors enabled:hover:bg-surface-2 pointer-coarse:min-h-11"
                 >
                   <TvsIcon kind={o.tvs} size={18} className="shrink-0" />
                   <span className="min-w-0 tabular">{t("{kind} from the {radar} radar, scan {time}", { kind: o.tvs, radar: radarTown(o.radar), time: clockIn(timeZone, o.time, t.locale) })}</span>
@@ -307,7 +295,7 @@ export function StormReportsList({
               >
                 <span className="size-2.5 shrink-0 rounded-full" style={{ background: REPORT_COLORS[r.kind] }} aria-hidden />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[13px] font-medium text-ink">
+                  <span className="block truncate text-[0.8125rem] font-medium text-ink">
                     {t(reportTitle(r.typeText))}
                     {m && <span className="text-ink-2"> · {m}</span>}
                   </span>
@@ -372,7 +360,7 @@ export function StormCellList({
           >
             {c.tvs ? <TvsIcon kind={c.tvs} size={18} className="-mx-1 shrink-0 text-ink" /> : <span className="size-2.5 shrink-0 rounded-full" style={{ background: CELL_COLORS[level] }} aria-hidden />}
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-[13px] font-medium text-ink">{t(c.tvs ? TVS_TITLE[c.tvs] : CELL_LEVEL_LABEL[level])}</span>
+              <span className="block truncate text-[0.8125rem] font-medium text-ink">{t(c.tvs ? TVS_TITLE[c.tvs] : CELL_LEVEL_LABEL[level])}</span>
               <span className="block text-xs leading-[1.125rem] text-ink-2 tabular">{sentence(where(c))}</span>
               <span className="block truncate text-xs leading-[1.125rem] text-ink-3 tabular">
                 {c.radar} {c.stormId}

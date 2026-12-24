@@ -34,7 +34,7 @@ function OfficialLink({ href, children }: { href: string; children: React.ReactN
 function Part({ title, lines }: { title: string; lines: string[] }) {
   return (
     <section>
-      <h4 className="text-[13px] font-semibold text-ink">{title}</h4>
+      <h4 className="text-[0.8125rem] font-semibold text-ink">{title}</h4>
       <ul className="mt-1 list-disc space-y-1 pl-4 text-sm leading-6 text-ink-2">
         {lines.map((l) => (
           <li key={l}>{l}</li>
@@ -95,7 +95,7 @@ export function AutoOutlookDetail({
       )}
       <p className="text-sm leading-6 font-medium text-ink">{t("Written by Storm Central's computer, not by the Storm Prediction Center. An unofficial experiment, not a warning.")}</p>
       <section>
-        <h4 className="text-[13px] font-semibold text-ink">{t("Official for this area")}</h4>
+        <h4 className="text-[0.8125rem] font-semibold text-ink">{t("Official for this area")}</h4>
         {official.length > 0 && (
           <ul className="mt-1 space-y-0.5">
             {official.slice(0, NAMED).map((a) => (
@@ -133,7 +133,7 @@ export function AutoOutlookDetail({
       <Part title={t("Right now")} lines={words.now} />
       <Part title={t("What speaks against it")} lines={words.against} />
       <details className="group border-t border-line pt-2">
-        <summary className="flex min-h-8 cursor-pointer list-none items-center gap-1.5 text-[13px] font-semibold text-ink pointer-coarse:min-h-11 [&::-webkit-details-marker]:hidden">
+        <summary className="flex min-h-8 cursor-pointer list-none items-center gap-1.5 text-[0.8125rem] font-semibold text-ink pointer-coarse:min-h-11 [&::-webkit-details-marker]:hidden">
           <ChevronRight className="size-4 transition-transform group-open:rotate-90" aria-hidden />
           {t("Details for weather fans")}
         </summary>

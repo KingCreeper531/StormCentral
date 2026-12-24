@@ -169,7 +169,10 @@ async function appIcon(event) {
 async function shellAsset(request, event) {
   const cache = await caches.open(SHELL);
   const hit = await cache.match(request);
-  if (hit) return hit;
+  // A kept answer has the address it was first asked under, with what's after its #. Next starts all web workers from
+  // one script and says there which code to run, so each of them would run the first one's (or an older release's).
+  // An answer without an address gets the one that's asked for now.
+  if (hit) return request.destination === "worker" ? new Response(hit.body, hit) : hit;
   const response = await fetch(request);
   if (response.ok && response.type === "basic") {
     event.waitUntil(cache.put(request, response.clone()).then(() => (Math.random() < 0.05 ? trimShell() : undefined)));

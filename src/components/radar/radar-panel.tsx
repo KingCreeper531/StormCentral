@@ -26,17 +26,28 @@ import { WarningsTab } from "./warnings-tab";
 /** The names fade out at both ends of the row: there are more to that side. */
 const FADE = "[mask-image:linear-gradient(to_right,transparent,black_14px,black_calc(100%-14px),transparent)]";
 
+/** Where a row must be scrolled to so that one of its items is in sight whole; where it is when it already is. */
+export function scrollToShow(left: number, width: number, scrolled: number, room: number): number {
+  if (left < scrolled) return left - 16;
+  return left + width > scrolled + room ? left + width - room + 16 : scrolled;
+}
+
 export function PanelTabs({ items, value, onChange, className }: { items: PanelTabItem[]; value: PanelTab; onChange: (v: PanelTab) => void; className?: string }) {
   const t = useT();
   const row = useRef<HTMLDivElement>(null);
   // The chosen one in sight, moving only this row (scrollIntoView would scroll the panel too).
+  // Again when the row gets narrower: the frame's time comes in beside it once the loop plays.
   useEffect(() => {
     const el = row.current;
-    const on = el?.querySelector<HTMLElement>("[aria-selected=true]");
-    if (!el || !on) return;
-    const left = on.offsetLeft;
-    if (left < el.scrollLeft) el.scrollLeft = left - 16;
-    else if (left + on.offsetWidth > el.scrollLeft + el.clientWidth) el.scrollLeft = left + on.offsetWidth - el.clientWidth + 16;
+    if (!el) return;
+    const show = () => {
+      const on = el.querySelector<HTMLElement>("[aria-selected=true]");
+      if (on) el.scrollLeft = scrollToShow(on.offsetLeft, on.offsetWidth, el.scrollLeft, el.clientWidth);
+    };
+    show();
+    const ro = new ResizeObserver(show);
+    ro.observe(el);
+    return () => ro.disconnect();
   }, [value]);
   return (
     <div
@@ -110,17 +121,17 @@ export function TabBody({ tab, data: d, uncovered = false, selection, actions }:
   }
 }
 
-/** Over a detail that takes the list's place: the way back, and what it is. */
+/** Over a detail that takes the list's place: the way back, and what it is. With large text the buttons keep their size and the rest goes under the title, so its words stay whole. */
 export function DetailHeader({ active, onBack, children }: { active: ActiveSelection; onBack: () => void; children?: React.ReactNode }) {
   const t = useT();
   const id = useId();
   return (
-    <div className="flex min-h-11 items-center gap-2 py-0.5 pr-1.5 pl-1 md:pl-2.5">
+    <div className="flex min-h-11 flex-wrap items-center gap-x-2 [--spacing:4px] py-0.5 pr-1.5 pl-1 md:pl-2.5">
       <IconButton label={t("Back to list")} onClick={onBack} className="pointer-fine:size-10">
         <ChevronLeft className="size-5" aria-hidden />
       </IconButton>
       {active.kind === "alert" && <HazardSwatch color={active.alert.color} />}
-      <h2 id={id} className="min-w-0 flex-1 text-sm leading-tight font-semibold break-words text-ink">
+      <h2 id={id} className="min-w-0 flex-1 basis-[6.5rem] text-sm leading-tight font-semibold break-words text-ink">
         {selectionTitle(active, t)}
       </h2>
       {children}

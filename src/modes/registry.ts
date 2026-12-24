@@ -85,7 +85,8 @@ const MIN = 60_000;
 export const POLLING: Record<Feed, Partial<Record<ModeId, number | false>> & { default: number | false }> = {
   forecast: { default: 10 * MIN, severe: 5 * MIN, professional: 5 * MIN },
   air: { default: false, daily: 30 * MIN, air: 15 * MIN },
-  localAlerts: { default: 5 * MIN, severe: MIN, professional: MIN },
+  /** On every page: a Tornado Warning can come, or be over, any minute. */
+  localAlerts: { default: MIN },
   nationalAlerts: { default: false, severe: 45_000, professional: 45_000 },
   radar: { default: false, daily: 2 * MIN, severe: MIN, professional: MIN },
   kp: { default: false, drone: 15 * MIN },

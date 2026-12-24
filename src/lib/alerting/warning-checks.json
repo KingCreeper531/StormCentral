@@ -1,0 +1,1584 @@
+{
+ "about": "Which warnings a check of saved places tells about. The page (engine.test.ts), its words for screen readers (opening-tracks.test.ts), Android (WarningRulesTest.java) and its background runner (background.test.ts) run this same list, so their rules can't differ. \"real\" has messages of the National Weather Service from api.weather.gov, December 21-23, 2026, with only the fields the checks read. The API keeps a week, so the tornado emergency of May 18, 2026 and the river flood of July 4, 2025 are from the text archive at mesonet.agron.iastate.edu, put in the API's form by hand, with the product's name as the id. \"made\" are made up, for what the recordings don't have.",
+ "how": "Each check: when it runs, the messages the NWS lists for each place then, and the ones that are news. Every check is run twice, a minute apart, and the second one tells nothing. \"says\": what the notification of a message starts with, before its times. \"called\": the name in its title, where that isn't the event's own. \"noted\" is what an earlier version of the app saved.",
+ "real": [
+  {
+   "name": "a tornado warning raised to a tornado emergency, then lowered and cancelled",
+   "messages": {
+    "new": {
+     "id": "202605182125-KOAX-WFUS53-TOROAX",
+     "references": [],
+     "sent": "2026-05-18T16:25:00-05:00",
+     "effective": "2026-05-18T16:25:00-05:00",
+     "onset": "2026-05-18T16:25:00-05:00",
+     "expires": "2026-05-18T17:30:00-05:00",
+     "ends": "2026-05-18T17:30:00-05:00",
+     "messageType": "Alert",
+     "severity": "Extreme",
+     "event": "Tornado Warning",
+     "headline": "Tornado Warning issued May 18 at 4:25PM CDT until May 18 at 5:30PM CDT by NWS Omaha/Valley NE",
+     "description": "TOROAX\n\nThe National Weather Service in Omaha has issued a\n\n* Tornado Warning for...\nSouthern Pawnee County in southeastern Nebraska...\n\n* Until 530 PM CDT.\n\n* At 425 PM CDT, a severe thunderstorm capable of producing a tornado\nwas located over Summerfield, or 14 miles southwest of Pawnee City,\nmoving northeast at 25 mph.\n\nHAZARD...Tornado and half dollar size hail.\n\nSOURCE...Radar indicated rotation.\n\nIMPACT...Flying debris will be dangerous to those caught without\nshelter. Mobile homes will be damaged or destroyed.\nDamage to roofs, windows, and vehicles will occur.  Tree\ndamage is likely.\n\n* This dangerous storm will be near...\nSummerfield around 430 PM CDT.\nPawnee City around 450 PM CDT.",
+     "parameters": {
+      "VTEC": ["/O.NEW.KOAX.TO.W.0029.260518T2125Z-260518T2230Z/"],
+      "tornadoDetection": ["RADAR INDICATED"]
+     }
+    },
+    "update": {
+     "id": "202605182143-KOAX-WWUS53-SVSOAX",
+     "references": [
+      { "identifier": "202605182125-KOAX-WFUS53-TOROAX", "sent": "2026-05-18T16:25:00-05:00" }
+     ],
+     "sent": "2026-05-18T16:43:00-05:00",
+     "effective": "2026-05-18T16:43:00-05:00",
+     "onset": "2026-05-18T16:43:00-05:00",
+     "expires": "2026-05-18T17:30:00-05:00",
+     "ends": "2026-05-18T17:30:00-05:00",
+     "messageType": "Update",
+     "severity": "Extreme",
+     "event": "Tornado Warning",
+     "headline": "Tornado Warning issued May 18 at 4:43PM CDT until May 18 at 5:30PM CDT by NWS Omaha/Valley NE",
+     "description": "At 443 PM CDT, a severe thunderstorm capable of producing a tornado\nwas located over Pawnee City, moving northeast at 40 mph.\n\nHAZARD...Tornado and half dollar size hail.\n\nSOURCE...Radar indicated rotation.\n\nIMPACT...Flying debris will be dangerous to those caught without\nshelter. Mobile homes will be damaged or destroyed. Damage\nto roofs, windows, and vehicles will occur.  Tree damage is\nlikely.\n\nThis tornadic thunderstorm will remain over mainly rural areas of\nsoutheastern Pawnee County.",
+     "parameters": {
+      "VTEC": ["/O.CON.KOAX.TO.W.0029.000000T0000Z-260518T2230Z/"],
+      "NWSheadline": ["A TORNADO WARNING REMAINS IN EFFECT UNTIL 530 PM CDT FOR SOUTHEASTERN PAWNEE COUNTY"],
+      "tornadoDetection": ["RADAR INDICATED"]
+     }
+    },
+    "emergency": {
+     "id": "202605182145-KOAX-WWUS53-SVSOAX",
+     "references": [
+      { "identifier": "202605182125-KOAX-WFUS53-TOROAX", "sent": "2026-05-18T16:25:00-05:00" },
+      { "identifier": "202605182143-KOAX-WWUS53-SVSOAX", "sent": "2026-05-18T16:43:00-05:00" }
+     ],
+     "sent": "2026-05-18T16:45:00-05:00",
+     "effective": "2026-05-18T16:45:00-05:00",
+     "onset": "2026-05-18T16:45:00-05:00",
+     "expires": "2026-05-18T17:30:00-05:00",
+     "ends": "2026-05-18T17:30:00-05:00",
+     "messageType": "Update",
+     "severity": "Extreme",
+     "event": "Tornado Warning",
+     "headline": "Tornado Warning issued May 18 at 4:45PM CDT until May 18 at 5:30PM CDT by NWS Omaha/Valley NE",
+     "description": "At 444 PM CDT, a confirmed large and destructive tornado was located\nover Pawnee City, moving northeast at 40 mph.\n\nTORNADO EMERGENCY for Pawnee City. This is a PARTICULARLY DANGEROUS\nSITUATION. TAKE COVER NOW!\n\nHAZARD...Deadly tornado.\n\nSOURCE...Emergency management confirmed tornado.\n\nIMPACT...You are in a life-threatening situation. Flying debris may\nbe deadly to those caught without shelter. Mobile homes\nwill be destroyed. Considerable damage to homes,\nbusinesses, and vehicles is likely and complete destruction\nis possible.\n\nThis tornadic thunderstorm will remain over mainly rural areas of\nsoutheastern Pawnee County.",
+     "parameters": {
+      "VTEC": ["/O.CON.KOAX.TO.W.0029.000000T0000Z-260518T2230Z/"],
+      "NWSheadline": ["TORNADO EMERGENCY FOR PAWNEE CITY A TORNADO WARNING REMAINS IN EFFECT UNTIL 530 PM CDT FOR SOUTHEASTERN PAWNEE COUNTY"],
+      "tornadoDetection": ["OBSERVED"],
+      "tornadoDamageThreat": ["CATASTROPHIC"]
+     }
+    },
+    "lowered": {
+     "id": "202605182154-KOAX-WWUS53-SVSOAX-RRA",
+     "references": [
+      { "identifier": "202605182125-KOAX-WFUS53-TOROAX", "sent": "2026-05-18T16:25:00-05:00" },
+      { "identifier": "202605182143-KOAX-WWUS53-SVSOAX", "sent": "2026-05-18T16:43:00-05:00" },
+      { "identifier": "202605182145-KOAX-WWUS53-SVSOAX", "sent": "2026-05-18T16:45:00-05:00" }
+     ],
+     "sent": "2026-05-18T16:54:00-05:00",
+     "effective": "2026-05-18T16:54:00-05:00",
+     "onset": "2026-05-18T16:54:00-05:00",
+     "expires": "2026-05-18T17:30:00-05:00",
+     "ends": "2026-05-18T17:30:00-05:00",
+     "messageType": "Update",
+     "severity": "Extreme",
+     "event": "Tornado Warning",
+     "headline": "Tornado Warning issued May 18 at 4:54PM CDT until May 18 at 5:30PM CDT by NWS Omaha/Valley NE",
+     "description": "At 454 PM CDT, a confirmed large and extremely dangerous tornado was\nlocated 5 miles north of Du Bois, or 7 miles east of Pawnee City,\nmoving east at 50 mph.\n\nThis is a PARTICULARLY DANGEROUS SITUATION. TAKE COVER NOW!\n\nHAZARD...Damaging tornado.\n\nSOURCE...Emergency management confirmed tornado.\n\nIMPACT...You are in a life-threatening situation. Flying debris may\nbe deadly to those caught without shelter. Mobile homes\nwill be destroyed. Considerable damage to homes,\nbusinesses, and vehicles is likely and complete destruction\nis possible.\n\nThis tornadic thunderstorm will remain over mainly rural areas of\nsoutheastern Pawnee County.",
+     "parameters": {
+      "VTEC": ["/O.CON.KOAX.TO.W.0029.000000T0000Z-260518T2230Z/"],
+      "NWSheadline": ["A TORNADO WARNING REMAINS IN EFFECT UNTIL 530 PM CDT FOR SOUTHEASTERN PAWNEE COUNTY"],
+      "tornadoDetection": ["OBSERVED"],
+      "tornadoDamageThreat": ["CONSIDERABLE"]
+     }
+    },
+    "cancelled": {
+     "id": "202605182204-KOAX-WWUS53-SVSOAX",
+     "references": [
+      { "identifier": "202605182125-KOAX-WFUS53-TOROAX", "sent": "2026-05-18T16:25:00-05:00" },
+      { "identifier": "202605182143-KOAX-WWUS53-SVSOAX", "sent": "2026-05-18T16:43:00-05:00" },
+      { "identifier": "202605182145-KOAX-WWUS53-SVSOAX", "sent": "2026-05-18T16:45:00-05:00" },
+      { "identifier": "202605182154-KOAX-WWUS53-SVSOAX-RRA", "sent": "2026-05-18T16:54:00-05:00" }
+     ],
+     "sent": "2026-05-18T17:04:00-05:00",
+     "effective": "2026-05-18T17:04:00-05:00",
+     "onset": "2026-05-18T17:04:00-05:00",
+     "expires": "2026-05-18T17:30:00-05:00",
+     "ends": "2026-05-18T17:30:00-05:00",
+     "messageType": "Cancel",
+     "severity": "Extreme",
+     "event": "Tornado Warning",
+     "headline": "Tornado Warning issued May 18 at 5:04PM CDT until May 18 at 5:30PM CDT by NWS Omaha/Valley NE",
+     "description": "The tornado threat has diminished and the Tornado Warning has been\ncancelled. However, large hail and damaging winds remain likely and a\nSevere Thunderstorm Warning remains in effect for the area.\n\nA Tornado Watch remains in effect until 800 PM CDT for southeastern\nNebraska.",
+     "parameters": {
+      "VTEC": ["/O.CAN.KOAX.TO.W.0029.000000T0000Z-260518T2230Z/"],
+      "NWSheadline": ["THE TORNADO WARNING FOR SOUTHEASTERN PAWNEE COUNTY IS CANCELLED"]
+     }
+    }
+   },
+   "checks": [
+    {
+     "at": "2026-05-18T21:27:00Z",
+     "places": { "home": ["new"] },
+     "tells": { "home": ["new"] }
+    },
+    {
+     "at": "2026-05-18T21:44:00Z",
+     "places": { "home": ["update"] },
+     "tells": {}
+    },
+    {
+     "at": "2026-05-18T21:46:00Z",
+     "places": { "home": ["emergency"] },
+     "tells": { "home": ["emergency"] }
+    },
+    {
+     "at": "2026-05-18T21:56:00Z",
+     "places": { "home": ["lowered"] },
+     "tells": {}
+    },
+    {
+     "at": "2026-05-18T22:05:00Z",
+     "places": { "home": ["cancelled"] },
+     "tells": {}
+    }
+   ],
+   "says": {
+    "new": "",
+    "emergency": "Tornado observed."
+   },
+   "called": {
+    "new": "Tornado Warning",
+    "emergency": "Tornado Emergency"
+   }
+  },
+  {
+   "name": "a flash flood warning extended by three hours, and then two, by messages that name no earlier one",
+   "messages": {
+    "new": {
+     "id": "urn:oid:2.49.0.1.840.0.5de6b8c08cc4db77170732e9b39059b5e67332d7.001.1",
+     "references": [],
+     "sent": "2026-12-23T09:16:00-05:00",
+     "effective": "2026-12-23T09:16:00-05:00",
+     "onset": "2026-12-23T09:16:00-05:00",
+     "expires": "2026-12-23T12:15:00-05:00",
+     "ends": "2026-12-23T12:15:00-05:00",
+     "messageType": "Alert",
+     "severity": "Severe",
+     "event": "Flash Flood Warning",
+     "headline": "Flash Flood Warning issued December 23 at 9:16AM EST until December 23 at 12:15PM EST by NWS Tallahassee FL",
+     "description": "FFWTAE\n\nThe National Weather Service in Tallahassee has issued a\n\n* Flash Flood Warning for...\nCentral Washington County in the panhandle of Florida...\n\n* Until 1115 AM CST.\n\n* At 816 AM CST, Doppler radar indicated thunderstorms producing\nheavy rain across the warned area. Between 4 and 6 inches of rain\nhave fallen. Additional rainfall amounts of 2 to 3 inches are\npossible in the warned area. Flash flooding is already occurring.\n\nHAZARD...Life threatening flash flooding. Thunderstorms producing\nflash flooding.\n\nSOURCE...Radar indicated.\n\nIMPACT...Life threatening flash flooding of creeks and streams,\nurban areas, highways, streets and underpasses.\n\n* Some locations that will experience flash flooding include...\nVernon, Bradford, Live Oak, Wausau, Smyrna, Sylvania, Spring\nHollow, Holmes Valley, Greenhead, Brock Crossroad, Porter Lake,\nOrange Hill, Sunny Hills, Millers Ferry, Gilberts Mill and Hinsons\nCrossroads.",
+     "parameters": {
+      "VTEC": ["/O.NEW.KTAE.FF.W.0062.261223T1416Z-261223T1715Z/"],
+      "flashFloodDamageThreat": ["CONSIDERABLE"]
+     }
+    },
+    "extended": {
+     "id": "urn:oid:2.49.0.1.840.0.798c764e8613425ebb5b950b2298306ca3e4c90b.001.1",
+     "references": [],
+     "sent": "2026-12-23T12:14:00-05:00",
+     "effective": "2026-12-23T12:14:00-05:00",
+     "onset": "2026-12-23T12:14:00-05:00",
+     "expires": "2026-12-23T15:15:00-05:00",
+     "ends": "2026-12-23T15:15:00-05:00",
+     "messageType": "Alert",
+     "severity": "Severe",
+     "event": "Flash Flood Warning",
+     "headline": "Flash Flood Warning issued December 23 at 12:14PM EST until December 23 at 3:15PM EST by NWS Tallahassee FL",
+     "description": "FFWTAE\n\nThe National Weather Service in Tallahassee has extended the\n\n* Flash Flood Warning for...\nCentral Washington County in the panhandle of Florida...\n\n* Until 215 PM CST.\n\n* At 1114 AM CST, Doppler radar indicated thunderstorms producing\nheavy rain across the warned area. Between 5 and 7 inches of rain\nhave fallen. Additional rainfall amounts of 2 to 3 inches are\npossible in the warned area. Flash flooding is already occurring.\n\nHAZARD...Life threatening flash flooding. Thunderstorms producing\nflash flooding.\n\nSOURCE...Radar indicated.\n\nIMPACT...Life threatening flash flooding of creeks and streams,\nurban areas, highways, streets and underpasses.\n\n* Some locations that will experience flash flooding include...\nVernon, Bradford, Live Oak, Wausau, Smyrna, Sylvania, Spring\nHollow, Holmes Valley, Greenhead, Brock Crossroad, Porter Lake,\nOrange Hill, Sunny Hills, Millers Ferry, Gilberts Mill and Hinsons\nCrossroads.",
+     "parameters": {
+      "VTEC": ["/O.EXT.KTAE.FF.W.0062.000000T0000Z-261223T2015Z/"],
+      "flashFloodDamageThreat": ["CONSIDERABLE"]
+     }
+    },
+    "extended again": {
+     "id": "urn:oid:2.49.0.1.840.0.7b3cd33a782876d264651dfe65f113a08440180d.001.1",
+     "references": [],
+     "sent": "2026-12-23T15:14:00-05:00",
+     "effective": "2026-12-23T15:14:00-05:00",
+     "onset": "2026-12-23T15:14:00-05:00",
+     "expires": "2026-12-23T17:15:00-05:00",
+     "ends": "2026-12-23T17:15:00-05:00",
+     "messageType": "Alert",
+     "severity": "Severe",
+     "event": "Flash Flood Warning",
+     "headline": "Flash Flood Warning issued December 23 at 3:14PM EST until December 23 at 5:15PM EST by NWS Tallahassee FL",
+     "description": "FFWTAE\n\nThe National Weather Service in Tallahassee has extended the\n\n* Flash Flood Warning for...\nCentral Washington County in the panhandle of Florida...\n\n* Until 415 PM CST.\n\n* At 214 PM CST, Doppler radar indicated thunderstorms producing\nheavy rain across the warned area. Between 7 and 8 inches of rain\nhave fallen. Additional rainfall amounts of 2 to 3 inches are\npossible in the warned area. Flash flooding is already occurring.\n\nHAZARD...Life threatening flash flooding. Thunderstorms producing\nflash flooding.\n\nSOURCE...Radar indicated.\n\nIMPACT...Life threatening flash flooding of creeks and streams,\nurban areas, highways, streets and underpasses.\n\n* Some locations that will experience flash flooding include...\nVernon, Bradford, Live Oak, Wausau, Smyrna, Sylvania, Spring\nHollow, Holmes Valley, Greenhead, Brock Crossroad, Porter Lake,\nOrange Hill, Sunny Hills, Millers Ferry, Gilberts Mill and Hinsons\nCrossroads.",
+     "parameters": {
+      "VTEC": ["/O.EXT.KTAE.FF.W.0062.000000T0000Z-261223T2215Z/"],
+      "flashFloodDamageThreat": ["CONSIDERABLE"]
+     }
+    }
+   },
+   "checks": [
+    {
+     "at": "2026-12-23T14:20:00Z",
+     "places": { "home": ["new"] },
+     "tells": { "home": ["new"] }
+    },
+    {
+     "at": "2026-12-23T17:20:00Z",
+     "places": { "home": ["extended"] },
+     "tells": {}
+    },
+    {
+     "at": "2026-12-23T19:30:00Z",
+     "places": { "home": ["extended"] },
+     "tells": {}
+    },
+    {
+     "at": "2026-12-23T20:20:00Z",
+     "places": { "home": ["extended again"] },
+     "tells": {}
+    },
+    {
+     "at": "2026-12-23T22:00:00Z",
+     "places": { "home": ["extended again"] },
+     "tells": {}
+    }
+   ]
+  },
+  {
+   "name": "a winter storm warning replaced by a blizzard warning",
+   "messages": {
+    "winter storm": {
+     "id": "urn:oid:2.49.0.1.840.0.b39b25530b72cf2e220f8d7e3b6188abcfa2e35a.002.2",
+     "references": [],
+     "sent": "2026-12-21T12:21:00-06:00",
+     "effective": "2026-12-21T12:21:00-06:00",
+     "onset": "2026-12-23T00:00:00-06:00",
+     "expires": "2026-12-21T21:00:00-06:00",
+     "ends": "2026-12-24T06:00:00-06:00",
+     "messageType": "Alert",
+     "severity": "Severe",
+     "event": "Winter Storm Warning",
+     "headline": "Winter Storm Warning issued December 21 at 12:21PM CST until December 24 at 6:00AM CST by NWS Des Moines IA",
+     "description": "* WHAT...Heavy snow expected and light glazing of ice possible. Total\nsnow accumulations between 3 and 6 inches and ice accumulations\naround a light glaze. Winds gusting as high as 40 mph.\n\n* WHERE...Portions of central Iowa.\n\n* WHEN...From midnight Tuesday Night to 6 AM CST Thursday.\n\n* IMPACTS...Plan on slippery road conditions. The hazardous\nconditions will impact the Tuesday evening and Wednesday morning\ncommutes.",
+     "parameters": {
+      "NWSheadline": ["WINTER STORM WARNING IN EFFECT FROM MIDNIGHT TUESDAY NIGHT TO 6 AM CST THURSDAY"],
+      "VTEC": ["/O.NEW.KDMX.WS.W.0002.261223T0600Z-261224T1200Z/"]
+     }
+    },
+    "replaced": {
+     "id": "urn:oid:2.49.0.1.840.0.ea6a6935c7a38508ccf27c8fc06cf9500a5219e2.001.1",
+     "references": [],
+     "sent": "2026-12-22T14:25:00-06:00",
+     "effective": "2026-12-22T14:25:00-06:00",
+     "onset": "2026-12-23T00:00:00-06:00",
+     "expires": "2026-12-22T14:41:06-06:00",
+     "ends": "2026-12-24T06:00:00-06:00",
+     "messageType": "Alert",
+     "severity": "Severe",
+     "event": "Winter Storm Warning",
+     "headline": "The Winter Storm Warning has been replaced. Please see the latest information from NWS Des Moines IA on this developing situation.",
+     "description": "The Winter Storm Warning has been replaced. Please see the latest information from NWS Des Moines IA on this developing situation.",
+     "parameters": {
+      "NWSheadline": ["BLIZZARD WARNING IN EFFECT FROM MIDNIGHT TONIGHT TO 6 AM CST THURSDAY"],
+      "VTEC": ["/O.UPG.KDMX.WS.W.0002.261223T0600Z-261224T1200Z/"]
+     }
+    },
+    "blizzard": {
+     "id": "urn:oid:2.49.0.1.840.0.ea6a6935c7a38508ccf27c8fc06cf9500a5219e2.001.2",
+     "references": [],
+     "sent": "2026-12-22T14:25:00-06:00",
+     "effective": "2026-12-22T14:25:00-06:00",
+     "onset": "2026-12-23T00:00:00-06:00",
+     "expires": "2026-12-23T02:00:00-06:00",
+     "ends": "2026-12-24T06:00:00-06:00",
+     "messageType": "Alert",
+     "severity": "Extreme",
+     "event": "Blizzard Warning",
+     "headline": "Blizzard Warning issued December 22 at 2:25PM CST until December 24 at 6:00AM CST by NWS Des Moines IA",
+     "description": "* WHAT...Blizzard conditions expected. Total snow accumulations\nbetween 4 and 10 inches. Winds gusting as high as 45 mph.\n\n* WHERE...Portions of central and north central Iowa.\n\n* WHEN...From midnight tonight to 6 AM CST Thursday.\n\n* IMPACTS...Travel could be very difficult. The hazardous conditions\nwill impact the Wednesday morning and evening commutes.",
+     "parameters": {
+      "NWSheadline": ["BLIZZARD WARNING IN EFFECT FROM MIDNIGHT TONIGHT TO 6 AM CST THURSDAY"],
+      "VTEC": ["/O.NEW.KDMX.BZ.W.0003.261223T0600Z-261224T1200Z/"]
+     }
+    },
+    "blizzard update": {
+     "id": "urn:oid:2.49.0.1.840.0.850ddd194e3167c5868873df6fca45b52ec48200.003.1",
+     "references": [
+      { "identifier": "urn:oid:2.49.0.1.840.0.ea6a6935c7a38508ccf27c8fc06cf9500a5219e2.001.2", "sent": "2026-12-22T14:25:00-06:00" }
+     ],
+     "sent": "2026-12-22T20:58:00-06:00",
+     "effective": "2026-12-22T20:58:00-06:00",
+     "onset": "2026-12-23T00:00:00-06:00",
+     "expires": "2026-12-23T07:00:00-06:00",
+     "ends": "2026-12-24T06:00:00-06:00",
+     "messageType": "Update",
+     "severity": "Extreme",
+     "event": "Blizzard Warning",
+     "headline": "Blizzard Warning issued December 22 at 8:58PM CST until December 24 at 6:00AM CST by NWS Des Moines IA",
+     "description": "* WHAT...Blizzard conditions expected. Total snow accumulations\nbetween 7 and 12 inches and ice accumulations around a light glaze.\nWinds gusting as high as 45 mph.\n\n* WHERE...Portions of central and north central Iowa.\n\n* WHEN...From midnight tonight to 6 AM CST Thursday.\n\n* IMPACTS...Travel could be very difficult. The hazardous conditions\nwill impact the Wednesday morning and evening commutes. Gusty winds\ncould bring down tree branches and blow around holiday decorations.",
+     "parameters": {
+      "NWSheadline": ["BLIZZARD WARNING REMAINS IN EFFECT FROM MIDNIGHT TONIGHT TO 6 AM CST THURSDAY"],
+      "VTEC": ["/O.CON.KDMX.BZ.W.0003.261223T0600Z-261224T1200Z/"]
+     }
+    }
+   },
+   "checks": [
+    {
+     "at": "2026-12-21T18:30:00Z",
+     "places": { "home": ["winter storm"] },
+     "tells": { "home": ["winter storm"] }
+    },
+    {
+     "at": "2026-12-22T20:30:00Z",
+     "places": { "home": ["blizzard", "replaced"] },
+     "tells": { "home": ["blizzard"] }
+    },
+    {
+     "at": "2026-12-23T03:05:00Z",
+     "places": { "home": ["blizzard update"] },
+     "tells": {}
+    }
+   ]
+  },
+  {
+   "name": "the same winter storm warning in two places, which reached the second a day and a half later",
+   "messages": {
+    "new": {
+     "id": "urn:oid:2.49.0.1.840.0.8643e5dafd1452d6181499e24a7d0ef4b14c5836.001.2",
+     "references": [],
+     "sent": "2026-12-21T12:22:00-06:00",
+     "effective": "2026-12-21T12:22:00-06:00",
+     "onset": "2026-12-23T06:00:00-06:00",
+     "expires": "2026-12-22T02:00:00-06:00",
+     "ends": "2026-12-24T12:00:00-06:00",
+     "messageType": "Alert",
+     "severity": "Severe",
+     "event": "Winter Storm Warning",
+     "headline": "Winter Storm Warning issued December 21 at 12:22PM CST until December 24 at 12:00PM CST by NWS Twin Cities/Chanhassen MN",
+     "description": "...HEAVY SNOW AND STRONG WINDS WILL IMPACT TRAVEL FROM WEDNESDAY\nMORNING INTO THURSDAY...\n\n.A potent winter system is expected to bring a north-to-south swath\nof heavy snow along the Minnesota and Wisconsin border beginning\nWednesday morning and lasting into Thursday. The main impact will be\nto travel.\n\nAs for timing, late Tuesday night there will be a brief period of\nrain/snow mix to portions of southern and eastern Minnesota and\nwestern Wisconsin. This will transition to all snow on Wednesday. The\nheaviest snow will fall Wednesday morning into Wednesday afternoon.\nLight snow will continue Wednesday night into Thursday, with some\nblowing and drifting snow during this time as winds increase, and the\nsnow becomes drier and more blowable.\n\nAs for amounts, snowfall totals of 6 to 9 inches are likely by early\nThursday. with the highest amounts along and east of I-35. West of\nthis band, snow totals will gradually taper off, with less than an\ninch expected across far western Minnesota. Meanwhile, east of this\nband, in western and central Wisconsin, there will be a sharp cutoff\ndue to a rain/snow line.\n\nAdditionally, northwest wind gusts of 30 to 40 MPH are likely\nWednesday through Thursday, leading to travel impacts due to blowing\nsnow. The snow will begin as a wetter snow, but then transition to a\nlighter fluffier snow Wednesday night into Thursday which will blow\naround.\n\n* WHAT...Heavy snow expected. Total snow accumulations between 5 and\n8 inches, with locally higher amounts possible. Winds gusting 30 to\n40 mph.\n\n* WHERE...In Minnesota, Anoka, Chisago, Dakota, Hennepin, Ramsey,\nScott, Washington, and Goodhue Counties. In Wisconsin, Barron,\nPolk, Dunn, Pepin, Pierce, and St. Croix Counties.\n\n* WHEN...From 6 AM Wednesday to noon CST Thursday.\n\n* IMPACTS...Travel could be very difficult. Areas of blowing snow\ncould significantly reduce visibility. The hazardous conditions\nwill impact the Tuesday evening and Wednesday morning commutes.",
+     "parameters": {
+      "NWSheadline": ["WINTER STORM WARNING IN EFFECT FROM 6 AM WEDNESDAY TO NOON CST THURSDAY"],
+      "VTEC": ["/O.NEW.KMPX.WS.W.0005.261223T1200Z-261224T1800Z/"]
+     }
+    },
+    "update": {
+     "id": "urn:oid:2.49.0.1.840.0.425fe48fab915dfbec6c11598e65f58cc59b5727.002.1",
+     "references": [
+      { "identifier": "urn:oid:2.49.0.1.840.0.a906de35993cb369d96c826a1250566433acf07a.002.1", "sent": "2026-12-22T00:58:00-06:00" }
+     ],
+     "sent": "2026-12-22T12:42:00-06:00",
+     "effective": "2026-12-22T12:42:00-06:00",
+     "onset": "2026-12-23T06:00:00-06:00",
+     "expires": "2026-12-23T01:00:00-06:00",
+     "ends": "2026-12-24T06:00:00-06:00",
+     "messageType": "Update",
+     "severity": "Severe",
+     "event": "Winter Storm Warning",
+     "headline": "Winter Storm Warning issued December 22 at 12:42PM CST until December 24 at 6:00AM CST by NWS Twin Cities/Chanhassen MN",
+     "description": "...HEAVY SNOW AND STRONG WINDS WILL IMPACT TRAVEL FROM WEDNESDAY\nMORNING INTO EARLY THURSDAY MORNING...\n\n.Wintry weather will impact travel Wednesday into Thursday morning. A\nWinter Storm Warning is in effect east of a line from Mankato to the\nTwin Cities Metro and Rush City. A Winter Weather Advisory is in\neffect west of the warning to a line from New Ulm, to Hutchinson and\nLake Mille Lacs.\n\nRain, snow, and possibly some sleet will begin late tonight from Eau\nClaire to Ladysmith before turning  to all snow on Wednesday and\nspreading west. Snow may be heavy at times through the day before\nintensity decreases Wednesday evening. Snowfall totals of 5 to 8\ninches are likely in the Winter Storm Warning area by late Wednesday\nnight, with locally 10 or more inches possible. The highest amounts\nwill be across western Wisconsin. Snow totals will taper off to the\nwest across Minnesota.\n\nAdditionally, northwest wind gusts of 35 to 40 mph are likely\nWednesday afternoon through Thursday, leading to travel impacts from\nblowing snow. The snow will be wet to start, but then will transition\nto a drier snow Wednesday night into early Thursday which will blow\naround.\n\n* WHAT...Heavy snow expected. Total snow accumulations between 4 and\n9 inches. Winds gusting as high as 40 mph.\n\n* WHERE...In Minnesota, Anoka, Chisago, Dakota, Hennepin, Ramsey,\nScott, Washington, and Goodhue Counties. In Wisconsin, Barron,\nPolk, Dunn, Pepin, Pierce, and St. Croix Counties.\n\n* WHEN...From 6 AM Wednesday to 6 AM CST Thursday.\n\n* IMPACTS...Travel could be very difficult. Areas of blowing snow\ncould significantly reduce visibility. The hazardous conditions\nwill impact the Wednesday morning and evening commutes.",
+     "parameters": {
+      "NWSheadline": ["WINTER STORM WARNING REMAINS IN EFFECT FROM 6 AM WEDNESDAY TO 6 AM CST THURSDAY"],
+      "VTEC": ["/O.CON.KMPX.WS.W.0005.261223T1200Z-261224T1200Z/"]
+     }
+    },
+    "extended": {
+     "id": "urn:oid:2.49.0.1.840.0.a6f2fa831888c88dd0b96629354784e550dc00d3.005.1",
+     "references": [],
+     "sent": "2026-12-23T01:14:00-06:00",
+     "effective": "2026-12-23T01:14:00-06:00",
+     "onset": "2026-12-23T06:00:00-06:00",
+     "expires": "2026-12-23T13:15:00-06:00",
+     "ends": "2026-12-24T09:00:00-06:00",
+     "messageType": "Alert",
+     "severity": "Severe",
+     "event": "Winter Storm Warning",
+     "headline": "Winter Storm Warning issued December 23 at 1:14AM CST until December 24 at 9:00AM CST by NWS Twin Cities/Chanhassen MN",
+     "description": "...HEAVY SNOW AND STRONG WINDS WILL SIGNIFICANTLY IMPACT TRAVEL TODAY\nTHROUGH EARLY THURSDAY MORNING...\n...BLIZZARD CONDITIONS DEVELOPING ACROSS SOUTHERN MINNESOTA TODAY...\n\n.A winter storm will impact a large portion of the Upper Midwest\nthrough Thursday morning. A Blizzard Warning is in effect across\nparts of south central Minnesota. A Winter Storm Warning is in effect\neast of a line from Fairmont to St. Cloud. A Winter Weather Advisory\nis in effect west of the warning from Redwood Falls to Little Falls.\n\nA wintry mix will begin early this morning from Eau Claire to\nLadysmith before turning to all snow and spreading west through the\nmorning. Snow may be heavy at times through the day into this\nevening. Snowfall totals of 6 to 12 inches are likely in the Winter\nStorm Warning area by Thursday morning. The highest amounts will be\nacross western Wisconsin. Snow totals will taper off to the west\nacross Minnesota.\n\nAdditionally, northwest wind gusts of 40 to 50 mph are likely this\nafternoon and tonight, leading to significant travel impacts from\nblowing snow, especially across portions of south central Minnesota\nwhere the Blizzard Warning is in effect.\n\n* WHAT...Heavy snow expected. Total snow accumulations between 7 and\n12 inches, with the heaviest totals across western Wisconsin. Winds\ngusting as high as 40 mph.\n\n* WHERE...In Minnesota, Anoka, Chisago, Dakota, Hennepin, Ramsey,\nScott, Washington, and Goodhue Counties. In Wisconsin, Barron,\nPolk, Dunn, Pepin, Pierce, and St. Croix Counties.\n\n* WHEN...From 6 AM this morning to 9 AM CST Thursday.\n\n* IMPACTS...Travel could be very difficult to impossible. Widespread\nblowing snow could significantly reduce visibility. The hazardous\nconditions will impact the Wednesday morning and evening commutes.",
+     "parameters": {
+      "NWSheadline": ["WINTER STORM WARNING NOW IN EFFECT FROM 6 AM THIS MORNING TO 9 AM CST THURSDAY"],
+      "VTEC": ["/O.EXT.KMPX.WS.W.0005.261223T1200Z-261224T1500Z/"]
+     }
+    },
+    "advisory": {
+     "id": "urn:oid:2.49.0.1.840.0.425fe48fab915dfbec6c11598e65f58cc59b5727.007.1",
+     "references": [
+      { "identifier": "urn:oid:2.49.0.1.840.0.a906de35993cb369d96c826a1250566433acf07a.004.2", "sent": "2026-12-22T00:58:00-06:00" }
+     ],
+     "sent": "2026-12-22T12:42:00-06:00",
+     "effective": "2026-12-22T12:42:00-06:00",
+     "onset": "2026-12-23T09:00:00-06:00",
+     "expires": "2026-12-23T01:00:00-06:00",
+     "ends": "2026-12-24T06:00:00-06:00",
+     "messageType": "Update",
+     "severity": "Moderate",
+     "event": "Winter Weather Advisory",
+     "headline": "Winter Weather Advisory issued December 22 at 12:42PM CST until December 24 at 6:00AM CST by NWS Twin Cities/Chanhassen MN",
+     "description": "...HEAVY SNOW AND STRONG WINDS WILL IMPACT TRAVEL FROM WEDNESDAY\nMORNING INTO EARLY THURSDAY MORNING...\n\n.Wintry weather will impact travel Wednesday into Thursday morning. A\nWinter Storm Warning is in effect east of a line from Mankato to the\nTwin Cities Metro and Rush City. A Winter Weather Advisory is in\neffect west of the warning to a line from New Ulm, to Hutchinson and\nLake Mille Lacs.\n\nRain, snow, and possibly some sleet will begin late tonight from Eau\nClaire to Ladysmith before turning  to all snow on Wednesday and\nspreading west. Snow may be heavy at times through the day before\nintensity decreases Wednesday evening. Snowfall totals of 5 to 8\ninches are likely in the Winter Storm Warning area by late Wednesday\nnight, with locally 10 or more inches possible. The highest amounts\nwill be across western Wisconsin. Snow totals will taper off to the\nwest across Minnesota.\n\nAdditionally, northwest wind gusts of 35 to 40 mph are likely\nWednesday afternoon through Thursday, leading to travel impacts from\nblowing snow. The snow will be wet to start, but then will transition\nto a drier snow Wednesday night into early Thursday which will blow\naround.\n\n* WHAT...Snow expected and blowing snow. Total snow accumulations\nbetween 1 and 3 inches. Winds gusting as high as 45 mph.\n\n* WHERE...Sibley, Brown, Martin, Nicollet, and Watonwan Counties.\n\n* WHEN...From 9 AM Wednesday to 6 AM CST Thursday.\n\n* IMPACTS...Plan on slippery road conditions. Areas of blowing snow\ncould significantly reduce visibility.",
+     "parameters": {
+      "NWSheadline": ["WINTER WEATHER ADVISORY REMAINS IN EFFECT FROM 9 AM WEDNESDAY TO 6 AM CST THURSDAY"],
+      "VTEC": ["/O.CON.KMPX.WW.Y.0015.261223T1500Z-261224T1200Z/"]
+     }
+    },
+    "advisory replaced": {
+     "id": "urn:oid:2.49.0.1.840.0.a6f2fa831888c88dd0b96629354784e550dc00d3.003.1",
+     "references": [],
+     "sent": "2026-12-23T01:14:00-06:00",
+     "effective": "2026-12-23T01:14:00-06:00",
+     "onset": "2026-12-23T09:00:00-06:00",
+     "expires": "2026-12-23T01:29:31-06:00",
+     "ends": "2026-12-24T06:00:00-06:00",
+     "messageType": "Alert",
+     "severity": "Moderate",
+     "event": "Winter Weather Advisory",
+     "headline": "The Winter Weather Advisory has been replaced. Please see the latest information from NWS Twin Cities/Chanhassen MN on this developing situation.",
+     "description": "The Winter Weather Advisory has been replaced. Please see the latest information from NWS Twin Cities/Chanhassen MN on this developing situation.",
+     "parameters": {
+      "NWSheadline": ["WINTER STORM WARNING IN EFFECT FROM 9 AM THIS MORNING TO 6 AM CST THURSDAY"],
+      "VTEC": ["/O.UPG.KMPX.WW.Y.0015.261223T1500Z-261224T1200Z/"]
+     }
+    },
+    "spread": {
+     "id": "urn:oid:2.49.0.1.840.0.a6f2fa831888c88dd0b96629354784e550dc00d3.003.2",
+     "references": [],
+     "sent": "2026-12-23T01:14:00-06:00",
+     "effective": "2026-12-23T01:14:00-06:00",
+     "onset": "2026-12-23T09:00:00-06:00",
+     "expires": "2026-12-23T13:15:00-06:00",
+     "ends": "2026-12-24T06:00:00-06:00",
+     "messageType": "Alert",
+     "severity": "Severe",
+     "event": "Winter Storm Warning",
+     "headline": "Winter Storm Warning issued December 23 at 1:14AM CST until December 24 at 6:00AM CST by NWS Twin Cities/Chanhassen MN",
+     "description": "...HEAVY SNOW AND STRONG WINDS WILL SIGNIFICANTLY IMPACT TRAVEL TODAY\nTHROUGH EARLY THURSDAY MORNING...\n...BLIZZARD CONDITIONS DEVELOPING ACROSS SOUTHERN MINNESOTA TODAY...\n\n.A winter storm will impact a large portion of the Upper Midwest\nthrough Thursday morning. A Blizzard Warning is in effect across\nparts of south central Minnesota. A Winter Storm Warning is in effect\neast of a line from Fairmont to St. Cloud. A Winter Weather Advisory\nis in effect west of the warning from Redwood Falls to Little Falls.\n\nA wintry mix will begin early this morning from Eau Claire to\nLadysmith before turning to all snow and spreading west through the\nmorning. Snow may be heavy at times through the day into this\nevening. Snowfall totals of 6 to 12 inches are likely in the Winter\nStorm Warning area by Thursday morning. The highest amounts will be\nacross western Wisconsin. Snow totals will taper off to the west\nacross Minnesota.\n\nAdditionally, northwest wind gusts of 40 to 50 mph are likely this\nafternoon and tonight, leading to significant travel impacts from\nblowing snow, especially across portions of south central Minnesota\nwhere the Blizzard Warning is in effect.\n\n* WHAT...Snow and blowing snow expected. Near blizzard conditions\npossible. Total snow accumulations between 3 and 5 inches. Winds\ngusting as high as 50 mph.\n\n* WHERE...Sibley, Brown, Martin, Nicollet, and Watonwan Counties.\n\n* WHEN...From 9 AM this morning to 6 AM CST Thursday.\n\n* IMPACTS...Plan on slippery road conditions. Widespread blowing snow\ncould significantly reduce visibility. The hazardous conditions\nwill impact the Wednesday morning and evening commutes. Gusty winds\ncould bring down tree branches.",
+     "parameters": {
+      "NWSheadline": ["WINTER STORM WARNING IN EFFECT FROM 9 AM THIS MORNING TO 6 AM CST THURSDAY"],
+      "VTEC": ["/O.EXB.KMPX.WS.W.0005.261223T1500Z-261224T1200Z/"]
+     }
+    }
+   },
+   "checks": [
+    {
+     "at": "2026-12-21T18:30:00Z",
+     "places": { "home": ["new"] },
+     "tells": { "home": ["new"] }
+    },
+    {
+     "at": "2026-12-22T18:50:00Z",
+     "places": { "home": ["update"], "cabin": ["advisory"] },
+     "tells": {}
+    },
+    {
+     "at": "2026-12-23T07:20:00Z",
+     "places": { "home": ["extended"], "cabin": ["spread", "advisory replaced"] },
+     "tells": { "cabin": ["spread"] }
+    },
+    {
+     "at": "2026-12-23T09:00:00Z",
+     "places": { "home": ["extended"], "cabin": ["spread"] },
+     "tells": {}
+    }
+   ]
+  },
+  {
+   "name": "a tornado warning about to run out, in a last message that names no earlier one",
+   "messages": {
+    "new": {
+     "id": "urn:oid:2.49.0.1.840.0.6a9c6481b9dc16b89c98a2acff63f15e1ea01ec0.001.1",
+     "references": [],
+     "sent": "2026-12-23T00:32:00-06:00",
+     "effective": "2026-12-23T00:32:00-06:00",
+     "onset": "2026-12-23T00:32:00-06:00",
+     "expires": "2026-12-23T00:45:00-06:00",
+     "ends": "2026-12-23T00:45:00-06:00",
+     "messageType": "Alert",
+     "severity": "Extreme",
+     "event": "Tornado Warning",
+     "headline": "Tornado Warning issued December 23 at 12:32AM CST until December 23 at 12:45AM CST by NWS Springfield MO",
+     "description": "TORSGF\n\nThe National Weather Service in Springfield has issued a\n\n* Tornado Warning for...\nSouthwestern Dallas County in southwestern Missouri...\nNortheastern Greene County in southwestern Missouri...\nSoutheastern Polk County in southwestern Missouri...\nNorthwestern Webster County in southwestern Missouri...\n\n* Until 1245 AM CST.\n\n* At 1232 AM CST, a severe thunderstorm capable of producing a\ntornado was located over Fair Grove, or 10 miles northwest of\nStrafford, moving northeast at 60 mph.\n\nHAZARD...Tornado.\n\nSOURCE...Radar indicated rotation.\n\nIMPACT...Flying debris will be dangerous to those caught without\nshelter. Mobile homes will be damaged or destroyed. Damage\nto roofs, windows and vehicles will occur. Tree damage is\nlikely.\n\n* Locations impacted include...\nFair Grove, Pleasant Hope, Olive, Bassville, March, Elkland and\nCharity.",
+     "parameters": {
+      "VTEC": ["/O.NEW.KSGF.TO.W.0087.261223T0632Z-261223T0645Z/"],
+      "tornadoDetection": ["RADAR INDICATED"]
+     }
+    },
+    "running out": {
+     "id": "urn:oid:2.49.0.1.840.0.d33e590aff3a6a0ff57e7dcabd6015d5fef9167d.001.1",
+     "references": [],
+     "sent": "2026-12-23T00:44:00-06:00",
+     "effective": "2026-12-23T00:44:00-06:00",
+     "onset": "2026-12-23T00:44:00-06:00",
+     "expires": "2026-12-23T00:54:00-06:00",
+     "ends": "2026-12-23T00:45:00-06:00",
+     "messageType": "Alert",
+     "severity": "Extreme",
+     "event": "Tornado Warning",
+     "headline": "Tornado Warning issued December 23 at 12:44AM CST until December 23 at 12:45AM CST by NWS Springfield MO",
+     "description": "The tornado threat has diminished and the Tornado Warning will be\nallowed to expire. However, large hail and damaging winds remain\nlikely and a Severe Thunderstorm Warning remains in effect for the\narea. However, gusty winds are still possible with this thunderstorm.",
+     "parameters": {
+      "NWSheadline": ["TORNADO WARNING WILL EXPIRE AT 1245 AM CST FOR SOUTHWESTERN DALLAS, NORTHEASTERN GREENE, SOUTHEASTERN POLK AND NORTHWESTERN WEBSTER COUNTIES"],
+      "VTEC": ["/O.EXP.KSGF.TO.W.0087.000000T0000Z-261223T0645Z/"]
+     }
+    }
+   },
+   "checks": [
+    {
+     "at": "2026-12-23T06:33:00Z",
+     "places": { "home": ["new"] },
+     "tells": { "home": ["new"] }
+    },
+    {
+     "at": "2026-12-23T06:44:30Z",
+     "places": { "home": ["running out"] },
+     "tells": {}
+    }
+   ]
+  },
+  {
+   "name": "a severe thunderstorm warning in which a tornado becomes possible, and then no longer is",
+   "messages": {
+    "new": {
+     "id": "urn:oid:2.49.0.1.840.0.14841fe773cc9937cb418e43890a776729666218.001.1",
+     "references": [],
+     "sent": "2026-12-22T18:28:00-06:00",
+     "effective": "2026-12-22T18:28:00-06:00",
+     "onset": "2026-12-22T18:28:00-06:00",
+     "expires": "2026-12-22T19:15:00-06:00",
+     "ends": "2026-12-22T19:15:00-06:00",
+     "messageType": "Alert",
+     "severity": "Severe",
+     "event": "Severe Thunderstorm Warning",
+     "headline": "Severe Thunderstorm Warning issued December 22 at 6:28PM CST until December 22 at 7:15PM CST by NWS Norman OK",
+     "description": "SVROUN\n\nThe National Weather Service in Norman has issued a\n\n* Severe Thunderstorm Warning for...\nNorthern Canadian County in central Oklahoma...\nSoutheastern Kingfisher County in central Oklahoma...\n\n* Until 715 PM CST.\n\n* At 628 PM CST, a severe thunderstorm was located over Calumet, or 9\nmiles northwest of El Reno, moving northeast at 25 mph.\n\nHAZARD...60 mph wind gusts and quarter size hail.\n\nSOURCE...Radar indicated.\n\nIMPACT...Hail damage to vehicles is expected. Expect wind damage to\nroofs, siding, and trees.\n\n* Locations impacted include...\nEl Reno, Piedmont, Okarche, Calumet and Concho.",
+     "parameters": {
+      "VTEC": ["/O.NEW.KOUN.SV.W.1098.261223T0028Z-261223T0115Z/"]
+     }
+    },
+    "tornado possible": {
+     "id": "urn:oid:2.49.0.1.840.0.bb452f95a831dab887758e334487b52ce4383f42.001.1",
+     "references": [
+      { "identifier": "urn:oid:2.49.0.1.840.0.14841fe773cc9937cb418e43890a776729666218.001.1", "sent": "2026-12-22T18:28:00-06:00" }
+     ],
+     "sent": "2026-12-22T18:42:00-06:00",
+     "effective": "2026-12-22T18:42:00-06:00",
+     "onset": "2026-12-22T18:42:00-06:00",
+     "expires": "2026-12-22T19:15:00-06:00",
+     "ends": "2026-12-22T19:15:00-06:00",
+     "messageType": "Update",
+     "severity": "Severe",
+     "event": "Severe Thunderstorm Warning",
+     "headline": "Severe Thunderstorm Warning issued December 22 at 6:42PM CST until December 22 at 7:15PM CST by NWS Norman OK",
+     "description": "At 642 PM CST, a severe thunderstorm was located near Concho, or 9\nmiles north of El Reno, moving northeast at 45 mph.\n\nHAZARD...60 mph wind gusts and quarter size hail.\n\nSOURCE...Radar indicated.\n\nIMPACT...Hail damage to vehicles is expected. Expect wind damage to\nroofs, siding, and trees.\n\nLocations impacted include...\nPiedmont, Okarche and Concho.",
+     "parameters": {
+      "NWSheadline": ["SEVERE THUNDERSTORM WARNING REMAINS IN EFFECT UNTIL 715 PM CST FOR NORTHEASTERN CANADIAN AND SOUTHEASTERN KINGFISHER COUNTIES"],
+      "VTEC": ["/O.CON.KOUN.SV.W.1098.000000T0000Z-261223T0115Z/"],
+      "tornadoDetection": ["POSSIBLE"]
+     }
+    },
+    "no longer": {
+     "id": "urn:oid:2.49.0.1.840.0.254fd489958d44d0aff4cb88fd29e9c428326841.001.1",
+     "references": [
+      { "identifier": "urn:oid:2.49.0.1.840.0.14841fe773cc9937cb418e43890a776729666218.001.1", "sent": "2026-12-22T18:28:00-06:00" },
+      { "identifier": "urn:oid:2.49.0.1.840.0.bb452f95a831dab887758e334487b52ce4383f42.001.1", "sent": "2026-12-22T18:42:00-06:00" }
+     ],
+     "sent": "2026-12-22T18:51:00-06:00",
+     "effective": "2026-12-22T18:51:00-06:00",
+     "onset": "2026-12-22T18:51:00-06:00",
+     "expires": "2026-12-22T19:15:00-06:00",
+     "ends": "2026-12-22T19:15:00-06:00",
+     "messageType": "Update",
+     "severity": "Severe",
+     "event": "Severe Thunderstorm Warning",
+     "headline": "Severe Thunderstorm Warning issued December 22 at 6:51PM CST until December 22 at 7:15PM CST by NWS Norman OK",
+     "description": "At 651 PM CST, a severe thunderstorm was located 7 miles west of\nPiedmont, or 11 miles northeast of El Reno, moving northeast at 35\nmph.\n\nHAZARD...60 mph wind gusts and quarter size hail.\n\nSOURCE...Radar indicated.\n\nIMPACT...Hail damage to vehicles is expected. Expect wind damage to\nroofs, siding, and trees.\n\nLocations impacted include...\nPiedmont.",
+     "parameters": {
+      "NWSheadline": ["SEVERE THUNDERSTORM WARNING REMAINS IN EFFECT UNTIL 715 PM CST FOR NORTHEASTERN CANADIAN AND SOUTHEASTERN KINGFISHER COUNTIES"],
+      "VTEC": ["/O.CON.KOUN.SV.W.1098.000000T0000Z-261223T0115Z/"]
+     }
+    }
+   },
+   "says": {
+    "new": "",
+    "tornado possible": "Tornado possible."
+   },
+   "checks": [
+    {
+     "at": "2026-12-23T00:29:00Z",
+     "places": { "home": ["new"] },
+     "tells": { "home": ["new"] }
+    },
+    {
+     "at": "2026-12-23T00:43:00Z",
+     "places": { "home": ["tornado possible"] },
+     "tells": { "home": ["tornado possible"] }
+    },
+    {
+     "at": "2026-12-23T00:52:00Z",
+     "places": { "home": ["no longer"] },
+     "tells": {}
+    }
+   ]
+  },
+  {
+   "name": "a river flood warning that goes from moderate to major, with an impact of \"major flooding\" named before that",
+   "messages": {
+    "moderate forecast": {
+     "id": "202507040819-KEWX-WGUS44-FLWEWX",
+     "references": [],
+     "sent": "2025-07-04T03:19:00-05:00",
+     "effective": "2025-07-04T03:19:00-05:00",
+     "onset": "2025-07-04T03:19:00-05:00",
+     "expires": "2025-07-04T21:30:00-05:00",
+     "ends": "2025-07-05T01:49:00-05:00",
+     "messageType": "Alert",
+     "severity": "Severe",
+     "event": "Flood Warning",
+     "headline": "Flood Warning issued July 4 at 3:19AM CDT until July 5 at 1:49AM CDT by NWS Austin/San Antonio TX",
+     "description": "* WHAT...Minor flooding is occurring and moderate flooding is\nforecast.\n\n* WHERE...Guadalupe River at Hunt.\n\n* WHEN...From early this morning to just after midnight tonight.\n\n* IMPACTS...At 18.0 feet, Automobiles parked near the North Fork of\nthe Guadalupe River at Camp Waldemar wash downstream. Roads and\nlow bridges near the North and South Forks flood badly and are\ndangerous to motorists. The Highway 39 bridge floor near Hunt is\nunder six feet of water. Some residents are cut off and should\nstay put. Secondary roads and bridges near the river are extremely\ndangerous to motorists. Near the USGS 1:5 year flood level.\n\n* ADDITIONAL DETAILS...\n- At 3:05 AM CDT Friday the stage was 11.0 feet.\n- Bankfull stage is 10.0 feet.\n- Recent Activity...The maximum river stage in the 24 hours\nending at 3:05 AM CDT Friday was 11.0 feet.\n- Forecast...The river is expected to rise to a crest of 16.6\nfeet this morning. It will then fall below flood stage this\nafternoon.\n- Flood stage is 10.0 feet.\n- Flood History...This crest compares to a previous crest of\n16.6 feet on 05/13/1994.\n- http://www.weather.gov/safety/flood",
+     "parameters": {
+      "NWSheadline": ["FLOOD WARNING IN EFFECT FROM EARLY THIS MORNING TO JUST AFTER MIDNIGHT TONIGHT"],
+      "VTEC": ["/O.NEW.KEWX.FL.W.0012.250704T0819Z-250705T0649Z/"]
+     }
+    },
+    "moderate": {
+     "id": "202507040833-KEWX-WGUS84-FLSEWX",
+     "references": [
+      { "identifier": "202507040819-KEWX-WGUS44-FLWEWX", "sent": "2025-07-04T03:19:00-05:00" }
+     ],
+     "sent": "2025-07-04T03:33:00-05:00",
+     "effective": "2025-07-04T03:33:00-05:00",
+     "onset": "2025-07-04T03:33:00-05:00",
+     "expires": "2025-07-04T21:45:00-05:00",
+     "ends": "2025-07-05T00:30:00-05:00",
+     "messageType": "Update",
+     "severity": "Severe",
+     "event": "Flood Warning",
+     "headline": "Flood Warning issued July 4 at 3:33AM CDT until July 5 at 12:30AM CDT by NWS Austin/San Antonio TX",
+     "description": "* WHAT...Moderate flooding is occurring and moderate flooding is\nforecast.\n\n* WHERE...Guadalupe River at Hunt.\n\n* WHEN...Until just after midnight tonight.\n\n* IMPACTS...At 22.0 feet, Major flooding of low areas of recreation\ncamps along the North and South Forks washes canoes and gear\ndownstream from docks and low areas. Roads near the river,\nincluding along Highway 39, are extremely dangerous for auto\ntraffic and travel is highly discouraged. Autos in low areas of\nCamp Waldemar are swept downstream. Flow is near the USGS 1:10\nyear flood level.\n\n* ADDITIONAL DETAILS...\n- At 3:20 AM CDT Friday the stage was 14.0 feet.\n- Bankfull stage is 10.0 feet.\n- Recent Activity...The maximum river stage in the 24 hours\nending at 3:20 AM CDT Friday was 14.0 feet.\n- Forecast...The river is expected to rise to a crest of 20.2\nfeet this morning. It will then fall below flood stage this\nafternoon.\n- Flood stage is 10.0 feet.\n- Flood History...This crest compares to a previous crest of\n19.9 feet on 09/26/1986.\n- http://www.weather.gov/safety/flood",
+     "parameters": {
+      "NWSheadline": ["FLOOD WARNING NOW IN EFFECT UNTIL JUST AFTER MIDNIGHT TONIGHT"],
+      "VTEC": ["/O.EXT.KEWX.FL.W.0012.000000T0000Z-250705T0530Z/"]
+     }
+    },
+    "major forecast": {
+     "id": "202507040900-KEWX-WGUS44-FLWEWX",
+     "references": [
+      { "identifier": "202507040819-KEWX-WGUS44-FLWEWX", "sent": "2025-07-04T03:19:00-05:00" },
+      { "identifier": "202507040833-KEWX-WGUS84-FLSEWX", "sent": "2025-07-04T03:33:00-05:00" }
+     ],
+     "sent": "2025-07-04T04:00:00-05:00",
+     "effective": "2025-07-04T04:00:00-05:00",
+     "onset": "2025-07-04T04:00:00-05:00",
+     "expires": "2025-07-04T22:00:00-05:00",
+     "ends": "2025-07-05T01:15:00-05:00",
+     "messageType": "Update",
+     "severity": "Severe",
+     "event": "Flood Warning",
+     "headline": "Flood Warning issued July 4 at 4:00AM CDT until July 5 at 1:15AM CDT by NWS Austin/San Antonio TX",
+     "description": "* WHAT...Moderate flooding is occurring and major flooding is\nforecast.\n\n* WHERE...Guadalupe River at Hunt.\n\n* WHEN...Until just after midnight tonight.\n\n* IMPACTS...At 25.0 feet, Major flooding severely floods resort\ncamps along the South Fork below the River Inn resort to Hunt.\nParts of Highway 39 are flooded and very dangerous as well as\nnumerous secondary roads and bridges. Areas in the flood plain are\ncut off. Residents cut off by Highay 39 flooding should stay put\nrather than drive on extremely dangerous roads escaping. Lowest\nhomes downstream near Center Point will flood.\n\n* ADDITIONAL DETAILS...\n- At 3:50 AM CDT Friday the stage was 19.4 feet.\n- Bankfull stage is 10.0 feet.\n- Recent Activity...The maximum river stage in the 24 hours\nending at 3:50 AM CDT Friday was 19.4 feet.\n- Forecast...The river is expected to rise to a crest of 23.8\nfeet this morning. It will then fall below flood stage this\nafternoon.\n- Flood stage is 10.0 feet.\n- Flood History...This crest compares to a previous crest of\n23.5 feet on 08/02/1978.\n- http://www.weather.gov/safety/flood",
+     "parameters": {
+      "NWSheadline": ["FLOOD WARNING NOW IN EFFECT UNTIL JUST AFTER MIDNIGHT TONIGHT"],
+      "VTEC": ["/O.EXT.KEWX.FL.W.0012.000000T0000Z-250705T0615Z/"]
+     }
+    },
+    "major": {
+     "id": "202507040945-KEWX-WGUS84-FLSEWX",
+     "references": [
+      { "identifier": "202507040819-KEWX-WGUS44-FLWEWX", "sent": "2025-07-04T03:19:00-05:00" },
+      { "identifier": "202507040833-KEWX-WGUS84-FLSEWX", "sent": "2025-07-04T03:33:00-05:00" },
+      { "identifier": "202507040900-KEWX-WGUS44-FLWEWX", "sent": "2025-07-04T04:00:00-05:00" }
+     ],
+     "sent": "2025-07-04T04:45:00-05:00",
+     "effective": "2025-07-04T04:45:00-05:00",
+     "onset": "2025-07-04T04:45:00-05:00",
+     "expires": "2025-07-04T22:45:00-05:00",
+     "ends": "2025-07-05T02:15:00-05:00",
+     "messageType": "Update",
+     "severity": "Severe",
+     "event": "Flood Warning",
+     "headline": "Flood Warning issued July 4 at 4:45AM CDT until July 5 at 2:15AM CDT by NWS Austin/San Antonio TX",
+     "description": "* WHAT...Major flooding is occurring and major flooding is forecast.\n\n* WHERE...Guadalupe River at Hunt.\n\n* WHEN...Until just after midnight tonight.\n\n* IMPACTS...At 28.0 feet, Life threatening flooding puts water to\nthe roofs of lowest facilities and dwellings of resort camps along\nthe South Fork above River Inn to Hunt. Roads near the river are\ndeadly to auto travel. Lowest homes will flood in the North Fork\nas well as outbuildings, tennis courts and swimming pools. Lowest\nhomes near Center Point and below to Comfort flood. Flow exceeds\nthe USGS 1:25 year flood.\n\n* ADDITIONAL DETAILS...\n- At 4:35 AM CDT Friday the stage was 29.5 feet.\n- Bankfull stage is 10.0 feet.\n- Recent Activity...The maximum river stage in the 24 hours\nending at 4:35 AM CDT Friday was 29.5 feet.\n- Forecast...The river is expected to rise to a crest of 29.9\nfeet this morning. It will then fall below flood stage this\nafternoon.\n- Flood stage is 10.0 feet.\n- Flood History...This crest compares to a previous crest of\n28.4 feet on 07/17/1987.\n- http://www.weather.gov/safety/flood",
+     "parameters": {
+      "NWSheadline": ["FLOOD WARNING NOW IN EFFECT UNTIL JUST AFTER MIDNIGHT TONIGHT"],
+      "VTEC": ["/O.EXT.KEWX.FL.W.0012.000000T0000Z-250705T0715Z/"]
+     }
+    }
+   },
+   "says": {
+    "moderate forecast": "Moderate flooding.",
+    "major forecast": "Major flooding."
+   },
+   "checks": [
+    {
+     "at": "2025-07-04T08:20:00Z",
+     "places": { "home": ["moderate forecast"] },
+     "tells": { "home": ["moderate forecast"] }
+    },
+    {
+     "at": "2025-07-04T08:34:00Z",
+     "places": { "home": ["moderate"] },
+     "tells": {}
+    },
+    {
+     "at": "2025-07-04T09:01:00Z",
+     "places": { "home": ["major forecast"] },
+     "tells": { "home": ["major forecast"] }
+    },
+    {
+     "at": "2025-07-04T09:46:00Z",
+     "places": { "home": ["major"] },
+     "tells": {}
+    }
+   ]
+  }
+ ],
+ "made": [
+  {
+   "name": "a flash flood warning raised to a flash flood emergency, called that twice, and lowered again",
+   "messages": {
+    "new": {
+     "id": "ffe1",
+     "references": [],
+     "sent": "2026-05-20T21:00:00Z",
+     "effective": "2026-05-20T21:00:00Z",
+     "expires": "2026-05-20T23:45:00Z",
+     "ends": "2026-05-20T23:45:00Z",
+     "messageType": "Alert",
+     "severity": "Severe",
+     "event": "Flash Flood Warning",
+     "headline": "Flash Flood Warning until May 20 at 6:45PM CDT",
+     "description": "Heavy rain.",
+     "parameters": { "VTEC": ["/O.NEW.KOUN.FF.W.0055.260520T2100Z-260520T2345Z/"] }
+    },
+    "emergency": {
+     "id": "ffe2",
+     "references": [],
+     "sent": "2026-05-20T21:10:00Z",
+     "effective": "2026-05-20T21:10:00Z",
+     "expires": "2026-05-20T23:45:00Z",
+     "ends": "2026-05-20T23:45:00Z",
+     "messageType": "Update",
+     "severity": "Severe",
+     "event": "Flash Flood Warning",
+     "headline": "Flash Flood Warning until May 20 at 6:45PM CDT",
+     "description": "This is a FLASH FLOOD\nEMERGENCY for Norman. This is a PARTICULARLY DANGEROUS SITUATION.",
+     "parameters": { "VTEC": ["/O.CON.KOUN.FF.W.0055.000000T0000Z-260520T2345Z/"], "flashFloodDamageThreat": ["CATASTROPHIC"] }
+    },
+    "still an emergency": {
+     "id": "ffe3",
+     "references": [],
+     "sent": "2026-05-20T21:20:00Z",
+     "effective": "2026-05-20T21:20:00Z",
+     "expires": "2026-05-20T23:45:00Z",
+     "ends": "2026-05-20T23:45:00Z",
+     "messageType": "Update",
+     "severity": "Severe",
+     "event": "Flash Flood Warning",
+     "headline": "Flash Flood Warning until May 20 at 6:45PM CDT",
+     "description": "This is a FLASH FLOOD\nEMERGENCY for Norman. This is a PARTICULARLY DANGEROUS SITUATION.",
+     "parameters": { "VTEC": ["/O.CON.KOUN.FF.W.0055.000000T0000Z-260520T2345Z/"], "flashFloodDamageThreat": ["CATASTROPHIC"] }
+    },
+    "lowered": {
+     "id": "ffe4",
+     "references": [],
+     "sent": "2026-05-20T21:30:00Z",
+     "effective": "2026-05-20T21:30:00Z",
+     "expires": "2026-05-20T23:45:00Z",
+     "ends": "2026-05-20T23:45:00Z",
+     "messageType": "Update",
+     "severity": "Severe",
+     "event": "Flash Flood Warning",
+     "headline": "Flash Flood Warning until May 20 at 6:45PM CDT",
+     "description": "Heavy rain.",
+     "parameters": { "VTEC": ["/O.CON.KOUN.FF.W.0055.000000T0000Z-260520T2345Z/"] }
+    }
+   },
+   "says": {
+    "new": "",
+    "emergency": "Particularly dangerous situation."
+   },
+   "called": {
+    "new": "Flash Flood Warning",
+    "emergency": "Flash Flood Emergency"
+   },
+   "checks": [
+    { "at": "2026-05-20T21:01:00Z", "places": { "home": ["new"] }, "tells": { "home": ["new"] } },
+    { "at": "2026-05-20T21:11:00Z", "places": { "home": ["emergency"] }, "tells": { "home": ["emergency"] } },
+    { "at": "2026-05-20T21:21:00Z", "places": { "home": ["still an emergency"] }, "tells": {} },
+    { "at": "2026-05-20T21:31:00Z", "places": { "home": ["lowered"] }, "tells": {} }
+   ]
+  },
+  {
+   "name": "a severe thunderstorm warning that turns considerable, then destructive, then \"particularly dangerous\" split over two lines",
+   "messages": {
+    "new": {
+     "id": "sv1",
+     "references": [],
+     "sent": "2026-05-20T21:00:00Z",
+     "effective": "2026-05-20T21:00:00Z",
+     "expires": "2026-05-20T22:00:00Z",
+     "ends": "2026-05-20T22:00:00Z",
+     "messageType": "Alert",
+     "severity": "Severe",
+     "event": "Severe Thunderstorm Warning",
+     "headline": "Severe Thunderstorm Warning sv1",
+     "description": "",
+     "parameters": {
+      "VTEC": ["/O.NEW.KOUN.SV.W.0101.260520T2100Z-260520T2200Z/"]
+     }
+    },
+    "considerable": {
+     "id": "sv2",
+     "references": [
+      { "identifier": "sv1", "sent": "2026-05-20T21:00:00Z" }
+     ],
+     "sent": "2026-05-20T21:10:00Z",
+     "effective": "2026-05-20T21:10:00Z",
+     "expires": "2026-05-20T22:00:00Z",
+     "ends": "2026-05-20T22:00:00Z",
+     "messageType": "Update",
+     "severity": "Severe",
+     "event": "Severe Thunderstorm Warning",
+     "headline": "Severe Thunderstorm Warning sv2",
+     "description": "",
+     "parameters": {
+      "thunderstormDamageThreat": ["CONSIDERABLE"],
+      "VTEC": ["/O.CON.KOUN.SV.W.0101.000000T0000Z-260520T2200Z/"]
+     }
+    },
+    "destructive": {
+     "id": "sv3",
+     "references": [
+      { "identifier": "sv1", "sent": "2026-05-20T21:00:00Z" }
+     ],
+     "sent": "2026-05-20T21:20:00Z",
+     "effective": "2026-05-20T21:20:00Z",
+     "expires": "2026-05-20T22:00:00Z",
+     "ends": "2026-05-20T22:00:00Z",
+     "messageType": "Update",
+     "severity": "Severe",
+     "event": "Severe Thunderstorm Warning",
+     "headline": "Severe Thunderstorm Warning sv3",
+     "description": "",
+     "parameters": {
+      "thunderstormDamageThreat": ["DESTRUCTIVE"],
+      "VTEC": ["/O.CON.KOUN.SV.W.0101.000000T0000Z-260520T2200Z/"]
+     }
+    },
+    "again": {
+     "id": "sv4",
+     "references": [
+      { "identifier": "sv1", "sent": "2026-05-20T21:00:00Z" }
+     ],
+     "sent": "2026-05-20T21:30:00Z",
+     "effective": "2026-05-20T21:30:00Z",
+     "expires": "2026-05-20T22:00:00Z",
+     "ends": "2026-05-20T22:00:00Z",
+     "messageType": "Update",
+     "severity": "Severe",
+     "event": "Severe Thunderstorm Warning",
+     "headline": "Severe Thunderstorm Warning sv4",
+     "description": "THIS IS A PARTICULARLY DANGEROUS\nSITUATION.",
+     "parameters": {
+      "VTEC": ["/O.CON.KOUN.SV.W.0101.000000T0000Z-260520T2200Z/"]
+     }
+    }
+   },
+   "checks": [
+    {
+     "at": "2026-05-20T21:01:00Z",
+     "places": { "home": ["new"] },
+     "tells": { "home": ["new"] }
+    },
+    {
+     "at": "2026-05-20T21:11:00Z",
+     "places": { "home": ["considerable"] },
+     "tells": { "home": ["considerable"] }
+    },
+    {
+     "at": "2026-05-20T21:21:00Z",
+     "places": { "home": ["destructive"] },
+     "tells": { "home": ["destructive"] }
+    },
+    {
+     "at": "2026-05-20T21:31:00Z",
+     "places": { "home": ["again"] },
+     "tells": {}
+    }
+   ],
+   "says": {
+    "new": "",
+    "destructive": "Destructive."
+   }
+  },
+  {
+   "name": "a tornado watch whose text calls it particularly dangerous over two lines, after one that did not",
+   "messages": {
+    "new": {
+     "id": "to1",
+     "references": [],
+     "sent": "2026-05-20T18:00:00Z",
+     "effective": "2026-05-20T18:00:00Z",
+     "expires": "2026-05-20T23:00:00Z",
+     "ends": "2026-05-20T23:00:00Z",
+     "messageType": "Alert",
+     "severity": "Severe",
+     "event": "Tornado Watch",
+     "headline": "Tornado Watch to1",
+     "description": "",
+     "parameters": {
+      "VTEC": ["/O.NEW.KWNS.TO.A.0200.260520T1800Z-260520T2300Z/"]
+     }
+    },
+    "worse": {
+     "id": "to2",
+     "references": [],
+     "sent": "2026-05-20T19:00:00Z",
+     "effective": "2026-05-20T19:00:00Z",
+     "expires": "2026-05-20T23:00:00Z",
+     "ends": "2026-05-20T23:00:00Z",
+     "messageType": "Alert",
+     "severity": "Severe",
+     "event": "Tornado Watch",
+     "headline": "Tornado Watch to2",
+     "description": "This is a particularly dangerous\nsituation with tornadoes likely.",
+     "parameters": {
+      "VTEC": ["/O.CON.KWNS.TO.A.0200.000000T0000Z-260520T2300Z/"]
+     }
+    }
+   },
+   "level": "all",
+   "checks": [
+    {
+     "at": "2026-05-20T18:01:00Z",
+     "places": { "home": ["new"] },
+     "tells": { "home": ["new"] }
+    },
+    {
+     "at": "2026-05-20T19:01:00Z",
+     "places": { "home": ["worse"] },
+     "tells": { "home": ["worse"] }
+    }
+   ],
+   "says": {
+    "worse": "Particularly dangerous situation."
+   }
+  },
+  {
+   "name": "last year's first blizzard warning goes on into January, and then this year's first one comes, its first message missed",
+   "messages": {
+    "last year": {
+     "id": "bz1",
+     "references": [],
+     "sent": "2026-12-30T18:00:00Z",
+     "effective": "2026-12-30T18:00:00Z",
+     "expires": "2027-01-01T06:00:00Z",
+     "ends": "2027-01-01T06:00:00Z",
+     "messageType": "Alert",
+     "severity": "Severe",
+     "event": "Blizzard Warning",
+     "headline": "Blizzard Warning bz1",
+     "description": "",
+     "parameters": {
+      "VTEC": ["/O.NEW.KFGF.BZ.W.0001.261231T0000Z-270101T0600Z/"]
+     }
+    },
+    "goes on": {
+     "id": "bz2",
+     "references": [],
+     "sent": "2027-01-01T03:00:00Z",
+     "effective": "2027-01-01T03:00:00Z",
+     "expires": "2027-01-01T18:00:00Z",
+     "ends": "2027-01-01T18:00:00Z",
+     "messageType": "Alert",
+     "severity": "Severe",
+     "event": "Blizzard Warning",
+     "headline": "Blizzard Warning bz2",
+     "description": "",
+     "parameters": {
+      "VTEC": ["/O.EXT.KFGF.BZ.W.0001.000000T0000Z-270101T1800Z/"]
+     }
+    },
+    "this year": {
+     "id": "bz3",
+     "references": [],
+     "sent": "2027-01-02T12:00:00Z",
+     "effective": "2027-01-02T12:00:00Z",
+     "expires": "2027-01-03T12:00:00Z",
+     "ends": "2027-01-03T12:00:00Z",
+     "messageType": "Alert",
+     "severity": "Severe",
+     "event": "Blizzard Warning",
+     "headline": "Blizzard Warning bz3",
+     "description": "",
+     "parameters": {
+      "VTEC": ["/O.CON.KFGF.BZ.W.0001.000000T0000Z-270103T1200Z/"]
+     }
+    }
+   },
+   "checks": [
+    {
+     "at": "2026-12-30T18:10:00Z",
+     "places": { "home": ["last year"] },
+     "tells": { "home": ["last year"] }
+    },
+    {
+     "at": "2027-01-01T03:10:00Z",
+     "places": { "home": ["goes on"] },
+     "tells": {}
+    },
+    {
+     "at": "2027-01-01T12:00:00Z",
+     "places": { "home": ["goes on"] },
+     "tells": {}
+    },
+    {
+     "at": "2027-01-02T12:10:00Z",
+     "places": { "home": ["this year"] },
+     "tells": { "home": ["this year"] }
+    }
+   ]
+  },
+  {
+   "name": "a phone that was off for a day and a half finds the same warning extended",
+   "messages": {
+    "new": {
+     "id": "fl1",
+     "references": [],
+     "sent": "2026-03-01T12:00:00Z",
+     "effective": "2026-03-01T12:00:00Z",
+     "expires": "2026-03-01T18:00:00Z",
+     "ends": "2026-03-01T18:00:00Z",
+     "messageType": "Alert",
+     "severity": "Severe",
+     "event": "Flood Warning",
+     "headline": "Flood Warning fl1",
+     "description": "",
+     "parameters": {
+      "VTEC": ["/O.NEW.KLIX.FL.W.0031.260301T1200Z-260301T1800Z/"]
+     }
+    },
+    "extended": {
+     "id": "fl9",
+     "references": [],
+     "sent": "2026-03-02T20:00:00Z",
+     "effective": "2026-03-02T20:00:00Z",
+     "expires": "2026-03-04T18:00:00Z",
+     "ends": "2026-03-04T18:00:00Z",
+     "messageType": "Alert",
+     "severity": "Severe",
+     "event": "Flood Warning",
+     "headline": "Flood Warning fl9",
+     "description": "",
+     "parameters": {
+      "VTEC": ["/O.EXT.KLIX.FL.W.0031.000000T0000Z-260304T1800Z/"]
+     }
+    }
+   },
+   "checks": [
+    {
+     "at": "2026-03-01T12:10:00Z",
+     "places": { "home": ["new"] },
+     "tells": { "home": ["new"] }
+    },
+    {
+     "at": "2026-03-03T01:00:00Z",
+     "places": { "home": ["extended"] },
+     "tells": {}
+    }
+   ]
+  },
+  {
+   "name": "two messages of one warning out at once",
+   "messages": {
+    "new": {
+     "id": "ff1",
+     "references": [],
+     "sent": "2026-05-20T10:00:00Z",
+     "effective": "2026-05-20T10:00:00Z",
+     "expires": "2026-05-20T13:00:00Z",
+     "ends": "2026-05-20T13:00:00Z",
+     "messageType": "Alert",
+     "severity": "Severe",
+     "event": "Flash Flood Warning",
+     "headline": "Flash Flood Warning ff1",
+     "description": "",
+     "parameters": {
+      "VTEC": ["/O.NEW.KTAE.FF.W.0009.260520T1000Z-260520T1300Z/"]
+     }
+    },
+    "extended": {
+     "id": "ff2",
+     "references": [],
+     "sent": "2026-05-20T12:59:00Z",
+     "effective": "2026-05-20T12:59:00Z",
+     "expires": "2026-05-20T16:00:00Z",
+     "ends": "2026-05-20T16:00:00Z",
+     "messageType": "Alert",
+     "severity": "Severe",
+     "event": "Flash Flood Warning",
+     "headline": "Flash Flood Warning ff2",
+     "description": "",
+     "parameters": {
+      "VTEC": ["/O.EXT.KTAE.FF.W.0009.000000T0000Z-260520T1600Z/"]
+     }
+    }
+   },
+   "checks": [
+    {
+     "at": "2026-05-20T12:59:20Z",
+     "places": { "home": ["new", "extended"] },
+     "tells": { "home": ["extended"] }
+    },
+    {
+     "at": "2026-05-20T13:10:00Z",
+     "places": { "home": ["extended"] },
+     "tells": {}
+    }
+   ]
+  },
+  {
+   "name": "warnings without an event number go by the messages they name",
+   "messages": {
+    "new": {
+     "id": "ce1",
+     "references": [],
+     "sent": "2026-05-20T10:00:00Z",
+     "effective": "2026-05-20T10:00:00Z",
+     "expires": "2026-05-20T13:00:00Z",
+     "ends": "2026-05-20T13:00:00Z",
+     "messageType": "Alert",
+     "severity": "Severe",
+     "event": "Civil Danger Warning",
+     "headline": "Civil Danger Warning ce1",
+     "description": "",
+     "parameters": {}
+    },
+    "update": {
+     "id": "ce2",
+     "references": [
+      { "identifier": "ce1", "sent": "2026-05-20T10:00:00Z" }
+     ],
+     "sent": "2026-05-20T11:00:00Z",
+     "effective": "2026-05-20T11:00:00Z",
+     "expires": "2026-05-20T14:00:00Z",
+     "ends": "2026-05-20T14:00:00Z",
+     "messageType": "Update",
+     "severity": "Severe",
+     "event": "Civil Danger Warning",
+     "headline": "Civil Danger Warning ce2",
+     "description": "",
+     "parameters": {}
+    },
+    "second update": {
+     "id": "ce3",
+     "references": [
+      { "identifier": "ce2", "sent": "2026-05-20T11:00:00Z" }
+     ],
+     "sent": "2026-05-20T12:00:00Z",
+     "effective": "2026-05-20T12:00:00Z",
+     "expires": "2026-05-20T15:00:00Z",
+     "ends": "2026-05-20T15:00:00Z",
+     "messageType": "Update",
+     "severity": "Severe",
+     "event": "Civil Danger Warning",
+     "headline": "Civil Danger Warning ce3",
+     "description": "",
+     "parameters": {}
+    },
+    "another": {
+     "id": "ce4",
+     "references": [],
+     "sent": "2026-05-20T12:30:00Z",
+     "effective": "2026-05-20T12:30:00Z",
+     "expires": "2026-05-20T15:00:00Z",
+     "ends": "2026-05-20T15:00:00Z",
+     "messageType": "Alert",
+     "severity": "Severe",
+     "event": "Civil Danger Warning",
+     "headline": "Civil Danger Warning ce4",
+     "description": "",
+     "parameters": {}
+    }
+   },
+   "checks": [
+    {
+     "at": "2026-05-20T10:10:00Z",
+     "places": { "home": ["new"] },
+     "tells": { "home": ["new"] }
+    },
+    {
+     "at": "2026-05-20T11:10:00Z",
+     "places": { "home": ["update"] },
+     "tells": {}
+    },
+    {
+     "at": "2026-05-20T12:10:00Z",
+     "places": { "home": ["second update"] },
+     "tells": {}
+    },
+    {
+     "at": "2026-05-20T12:40:00Z",
+     "places": { "home": ["second update", "another"] },
+     "tells": { "home": ["another"] }
+    }
+   ]
+  },
+  {
+   "name": "tests and experiments",
+   "messages": {
+    "test": {
+     "id": "t1",
+     "references": [],
+     "sent": "2026-05-20T10:00:00Z",
+     "effective": "2026-05-20T10:00:00Z",
+     "expires": "2026-05-20T13:00:00Z",
+     "ends": "2026-05-20T13:00:00Z",
+     "messageType": "Alert",
+     "severity": "Severe",
+     "event": "Tornado Warning",
+     "headline": "Tornado Warning t1",
+     "description": "",
+     "parameters": {
+      "VTEC": ["/T.NEW.KOUN.TO.W.9999.260520T1000Z-260520T1300Z/"]
+     }
+    },
+    "test message": {
+     "id": "t2",
+     "references": [],
+     "sent": "2026-05-20T10:00:00Z",
+     "effective": "2026-05-20T10:00:00Z",
+     "expires": "2026-05-20T13:00:00Z",
+     "ends": "2026-05-20T13:00:00Z",
+     "messageType": "Alert",
+     "severity": "Severe",
+     "event": "Test Message",
+     "headline": "Test Message t2",
+     "description": "",
+     "parameters": {}
+    },
+    "no number yet": {
+     "id": "t3",
+     "references": [],
+     "sent": "2026-05-20T10:05:00Z",
+     "effective": "2026-05-20T10:05:00Z",
+     "expires": "2026-05-20T13:00:00Z",
+     "ends": "2026-05-20T13:00:00Z",
+     "messageType": "Alert",
+     "severity": "Severe",
+     "event": "Tornado Warning",
+     "headline": "Tornado Warning t3",
+     "description": "",
+     "parameters": {
+      "VTEC": ["/X.NEW.KOUN.TO.W.0001.260520T1000Z-260520T1300Z/"]
+     }
+    }
+   },
+   "level": "all",
+   "checks": [
+    {
+     "at": "2026-05-20T10:01:00Z",
+     "places": { "home": ["test", "test message"] },
+     "tells": {}
+    },
+    {
+     "at": "2026-05-20T10:06:00Z",
+     "places": { "home": ["test", "no number yet"] },
+     "tells": { "home": ["no number yet"] }
+    }
+   ]
+  },
+  {
+   "name": "the app is updated: what its older version noted, by message, still counts",
+   "messages": {
+    "update": {
+     "id": "old2",
+     "references": [
+      { "identifier": "old1", "sent": "2026-05-20T21:00:00Z" }
+     ],
+     "sent": "2026-05-20T21:10:00Z",
+     "effective": "2026-05-20T21:10:00Z",
+     "expires": "2026-05-20T22:00:00Z",
+     "ends": "2026-05-20T22:00:00Z",
+     "messageType": "Update",
+     "severity": "Severe",
+     "event": "Tornado Warning",
+     "headline": "Tornado Warning old2",
+     "description": "",
+     "parameters": {
+      "tornadoDetection": ["OBSERVED"],
+      "VTEC": ["/O.CON.KOUN.TO.W.0045.000000T0000Z-260520T2200Z/"]
+     }
+    },
+    "emergency": {
+     "id": "old3",
+     "references": [],
+     "sent": "2026-05-20T21:20:00Z",
+     "effective": "2026-05-20T21:20:00Z",
+     "expires": "2026-05-20T22:00:00Z",
+     "ends": "2026-05-20T22:00:00Z",
+     "messageType": "Update",
+     "severity": "Severe",
+     "event": "Tornado Warning",
+     "headline": "Tornado Warning old3",
+     "description": "",
+     "parameters": {
+      "tornadoDetection": ["OBSERVED"],
+      "tornadoDamageThreat": ["CATASTROPHIC"],
+      "VTEC": ["/O.CON.KOUN.TO.W.0045.000000T0000Z-260520T2200Z/"]
+     }
+    }
+   },
+   "noted": {
+    "ends": {
+     "old1@home": 1779314400000
+    },
+    "levels": {
+     "old1@home": 1
+    }
+   },
+   "called": {
+    "emergency": "Tornado Emergency"
+   },
+   "checks": [
+    {
+     "at": "2026-05-20T21:11:00Z",
+     "places": { "home": ["update"] },
+     "tells": {}
+    },
+    {
+     "at": "2026-05-20T21:21:00Z",
+     "places": { "home": ["emergency"] },
+     "tells": { "home": ["emergency"] }
+    }
+   ]
+  },
+  {
+   "name": "a considerable thunderstorm in which a tornado becomes possible, which then turns destructive, first without and then with a tornado possible",
+   "messages": {
+    "considerable": {
+     "id": "tp1",
+     "references": [],
+     "sent": "2026-05-20T21:00:00Z",
+     "effective": "2026-05-20T21:00:00Z",
+     "expires": "2026-05-20T22:00:00Z",
+     "ends": "2026-05-20T22:00:00Z",
+     "messageType": "Alert",
+     "severity": "Severe",
+     "event": "Severe Thunderstorm Warning",
+     "headline": "Severe Thunderstorm Warning tp1",
+     "description": "",
+     "parameters": {
+      "thunderstormDamageThreat": ["CONSIDERABLE"],
+      "VTEC": ["/O.NEW.KOUN.SV.W.0102.260520T2100Z-260520T2200Z/"]
+     }
+    },
+    "and a tornado possible": {
+     "id": "tp2",
+     "references": [
+      { "identifier": "tp1", "sent": "2026-05-20T21:00:00Z" }
+     ],
+     "sent": "2026-05-20T21:10:00Z",
+     "effective": "2026-05-20T21:10:00Z",
+     "expires": "2026-05-20T22:00:00Z",
+     "ends": "2026-05-20T22:00:00Z",
+     "messageType": "Update",
+     "severity": "Severe",
+     "event": "Severe Thunderstorm Warning",
+     "headline": "Severe Thunderstorm Warning tp2",
+     "description": "",
+     "parameters": {
+      "thunderstormDamageThreat": ["CONSIDERABLE"],
+      "tornadoDetection": ["POSSIBLE"],
+      "VTEC": ["/O.CON.KOUN.SV.W.0102.000000T0000Z-260520T2200Z/"]
+     }
+    },
+    "destructive": {
+     "id": "tp3",
+     "references": [
+      { "identifier": "tp1", "sent": "2026-05-20T21:00:00Z" }
+     ],
+     "sent": "2026-05-20T21:20:00Z",
+     "effective": "2026-05-20T21:20:00Z",
+     "expires": "2026-05-20T22:00:00Z",
+     "ends": "2026-05-20T22:00:00Z",
+     "messageType": "Update",
+     "severity": "Severe",
+     "event": "Severe Thunderstorm Warning",
+     "headline": "Severe Thunderstorm Warning tp3",
+     "description": "",
+     "parameters": {
+      "thunderstormDamageThreat": ["DESTRUCTIVE"],
+      "VTEC": ["/O.CON.KOUN.SV.W.0102.000000T0000Z-260520T2200Z/"]
+     }
+    },
+    "both": {
+     "id": "tp4",
+     "references": [
+      { "identifier": "tp1", "sent": "2026-05-20T21:00:00Z" }
+     ],
+     "sent": "2026-05-20T21:30:00Z",
+     "effective": "2026-05-20T21:30:00Z",
+     "expires": "2026-05-20T22:00:00Z",
+     "ends": "2026-05-20T22:00:00Z",
+     "messageType": "Update",
+     "severity": "Severe",
+     "event": "Severe Thunderstorm Warning",
+     "headline": "Severe Thunderstorm Warning tp4",
+     "description": "",
+     "parameters": {
+      "thunderstormDamageThreat": ["DESTRUCTIVE"],
+      "tornadoDetection": ["POSSIBLE"],
+      "VTEC": ["/O.CON.KOUN.SV.W.0102.000000T0000Z-260520T2200Z/"]
+     }
+    },
+    "as before": {
+     "id": "tp5",
+     "references": [
+      { "identifier": "tp1", "sent": "2026-05-20T21:00:00Z" }
+     ],
+     "sent": "2026-05-20T21:40:00Z",
+     "effective": "2026-05-20T21:40:00Z",
+     "expires": "2026-05-20T22:00:00Z",
+     "ends": "2026-05-20T22:00:00Z",
+     "messageType": "Update",
+     "severity": "Severe",
+     "event": "Severe Thunderstorm Warning",
+     "headline": "Severe Thunderstorm Warning tp5",
+     "description": "",
+     "parameters": {
+      "thunderstormDamageThreat": ["CONSIDERABLE"],
+      "tornadoDetection": ["POSSIBLE"],
+      "VTEC": ["/O.CON.KOUN.SV.W.0102.000000T0000Z-260520T2200Z/"]
+     }
+    }
+   },
+   "says": {
+    "considerable": "Considerable.",
+    "and a tornado possible": "Tornado possible, Considerable.",
+    "destructive": "Destructive.",
+    "both": "Tornado possible, Destructive."
+   },
+   "checks": [
+    {
+     "at": "2026-05-20T21:01:00Z",
+     "places": { "home": ["considerable"] },
+     "tells": { "home": ["considerable"] }
+    },
+    {
+     "at": "2026-05-20T21:11:00Z",
+     "places": { "home": ["and a tornado possible"] },
+     "tells": { "home": ["and a tornado possible"] }
+    },
+    {
+     "at": "2026-05-20T21:21:00Z",
+     "places": { "home": ["destructive"] },
+     "tells": { "home": ["destructive"] }
+    },
+    {
+     "at": "2026-05-20T21:31:00Z",
+     "places": { "home": ["both"] },
+     "tells": { "home": ["both"] }
+    },
+    {
+     "at": "2026-05-20T21:41:00Z",
+     "places": { "home": ["as before"] },
+     "tells": {}
+    }
+   ]
+  },
+  {
+   "name": "the words a river flood warning says how bad it is with",
+   "messages": {
+    "minor": {
+     "id": "rv1",
+     "references": [],
+     "sent": "2026-05-20T10:00:00Z",
+     "effective": "2026-05-20T10:00:00Z",
+     "expires": "2026-05-20T23:00:00Z",
+     "ends": "2026-05-20T23:00:00Z",
+     "messageType": "Alert",
+     "severity": "Severe",
+     "event": "Flood Warning",
+     "headline": "Flood Warning rv1",
+     "description": "* WHAT...Minor flooding is occurring and minor\nflooding is forecast.\n\n* WHERE...Trinity River at Liberty.\n\n* IMPACTS...At 28.0 feet, Moderate flooding begins.\n\n* ADDITIONAL DETAILS...\n- Flood stage is 26.0 feet.",
+     "parameters": {
+      "VTEC": ["/O.NEW.KLIX.FL.W.0044.260520T1000Z-260520T2300Z/"]
+     }
+    },
+    "falling to minor": {
+     "id": "rv2",
+     "references": [
+      { "identifier": "rv1", "sent": "2026-05-20T10:00:00Z" }
+     ],
+     "sent": "2026-05-20T11:00:00Z",
+     "effective": "2026-05-20T11:00:00Z",
+     "expires": "2026-05-20T23:00:00Z",
+     "ends": "2026-05-20T23:00:00Z",
+     "messageType": "Update",
+     "severity": "Severe",
+     "event": "Flood Warning",
+     "headline": "Flood Warning rv2",
+     "description": "* WHAT...Moderate flooding is occurring and moderate to\nminor flooding is forecast.\n\n* WHERE...Trinity River at Liberty.\n\n* IMPACTS...At 28.0 feet, Moderate flooding begins.\n\n* ADDITIONAL DETAILS...\n- Flood stage is 26.0 feet.",
+     "parameters": {
+      "VTEC": ["/O.CON.KLIX.FL.W.0044.260520T1000Z-260520T2300Z/"]
+     }
+    },
+    "major to moderate": {
+     "id": "rv3",
+     "references": [
+      { "identifier": "rv1", "sent": "2026-05-20T10:00:00Z" }
+     ],
+     "sent": "2026-05-20T12:00:00Z",
+     "effective": "2026-05-20T12:00:00Z",
+     "expires": "2026-05-20T23:00:00Z",
+     "ends": "2026-05-20T23:00:00Z",
+     "messageType": "Update",
+     "severity": "Severe",
+     "event": "Flood Warning",
+     "headline": "Flood Warning rv3",
+     "description": "* WHAT...Major to moderate\nflooding is forecast.\n\n* WHERE...Trinity River at Liberty.\n\n* IMPACTS...At 28.0 feet, Moderate flooding begins.\n\n* ADDITIONAL DETAILS...\n- Flood stage is 26.0 feet.",
+     "parameters": {
+      "VTEC": ["/O.CON.KLIX.FL.W.0044.260520T1000Z-260520T2300Z/"]
+     }
+    },
+    "record": {
+     "id": "rv4",
+     "references": [
+      { "identifier": "rv1", "sent": "2026-05-20T10:00:00Z" }
+     ],
+     "sent": "2026-05-20T13:00:00Z",
+     "effective": "2026-05-20T13:00:00Z",
+     "expires": "2026-05-20T23:00:00Z",
+     "ends": "2026-05-20T23:00:00Z",
+     "messageType": "Update",
+     "severity": "Severe",
+     "event": "Flood Warning",
+     "headline": "Flood Warning rv4",
+     "description": "* WHAT...Major flooding is occurring and record\nflooding is forecast.\n\n* WHERE...Trinity River at Liberty.\n\n* IMPACTS...At 28.0 feet, Moderate flooding begins.\n\n* ADDITIONAL DETAILS...\n- Flood stage is 26.0 feet.",
+     "parameters": {
+      "VTEC": ["/O.CON.KLIX.FL.W.0044.260520T1000Z-260520T2300Z/"]
+     }
+    }
+   },
+   "says": {
+    "minor": "",
+    "falling to minor": "Moderate flooding.",
+    "major to moderate": "Major flooding."
+   },
+   "checks": [
+    {
+     "at": "2026-05-20T10:01:00Z",
+     "places": { "home": ["minor"] },
+     "tells": { "home": ["minor"] }
+    },
+    {
+     "at": "2026-05-20T11:01:00Z",
+     "places": { "home": ["falling to minor"] },
+     "tells": { "home": ["falling to minor"] }
+    },
+    {
+     "at": "2026-05-20T12:01:00Z",
+     "places": { "home": ["major to moderate"] },
+     "tells": { "home": ["major to moderate"] }
+    },
+    {
+     "at": "2026-05-20T13:01:00Z",
+     "places": { "home": ["record"] },
+     "tells": {}
+    }
+   ]
+  }
+ ]
+}

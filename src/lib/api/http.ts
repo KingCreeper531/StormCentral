@@ -1,39 +1,23 @@
-export class HttpError extends Error {
-  constructor(
-    message: string,
-    readonly status: number,
-    readonly url?: string,
-    /** What the server asked to wait before the next try (Retry-After), in seconds. */
-    readonly retryAfterSec?: number,
-  ) {
-    super(message);
-    this.name = "HttpError";
-  }
-}
+import { HttpError, isTransient, usedUp } from "./http-error";
 
-/**
- * Whether a failed request is worth trying again: a dropped connection, a
- * timeout, a rate limit or a busy server (Open-Meteo answers "overloaded" with
- * a 429 or 503). Other client errors (bad parameters, 404) won't fix themselves.
- */
-export function isTransient(err: unknown): boolean {
-  if (!(err instanceof HttpError)) return true;
-  if (usedUp(err)) return false;
-  return err.status === 408 || err.status === 425 || err.status === 429 || err.status >= 500;
-}
-
-/**
- * A rate limit that lasts far longer than anyone waits for a screen: trying
- * again seconds later only delays saying so. Open-Meteo's own words count,
- * because browsers don't let a page read another site's Retry-After.
- */
-function usedUp(err: HttpError): boolean {
-  if (err.status !== 429) return false;
-  return (err.retryAfterSec ?? 0) > 120 || /\b(hourly|daily|monthly)\b.*\blimit\b/i.test(err.message);
-}
+export { HttpError, isTransient };
 
 /** A request that ran out its time (or was cancelled), as opposed to one that failed fast. */
 export const isTimeout = (err: unknown) => err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError");
+
+/**
+ * Why something couldn't be loaded, in words for the person reading it (English; the caller translates). What browsers and
+ * other services say ("Failed to fetch", "Upstream 503 for services.swpc.noaa.gov") helps nobody; a sentence of our own stays.
+ */
+export function whyFailed(err: unknown): string {
+  if (isTimeout(err)) return "It took too long to answer. Try again in a moment.";
+  if (err instanceof TypeError) return "Check your connection and try again."; // what fetch() throws without one
+  if (err instanceof HttpError) {
+    if (usedUp(err)) return "Too many requests from this connection for now. Try again later.";
+    if (/^[A-Z].*\.$/.test(err.message) && !/^Upstream\b/.test(err.message)) return err.message;
+  }
+  return "The service isn't answering right now. Try again in a few minutes.";
+}
 
 /**
  * Runs `run`, and once more after `delayMs` if it failed fast for a reason
@@ -107,16 +91,4 @@ async function fetchJson<T>(url: string, init: RequestInit, signal: AbortSignal,
   return (await res.json()) as T;
 }
 
-/**
- * Query string from a flat record (arrays become comma lists). Built by hand
- * rather than with URLSearchParams, which the Android background runner's
- * JavaScript engine doesn't provide.
- */
-export function qs(params: Record<string, string | number | boolean | undefined | null | readonly (string | number)[]>) {
-  const parts: string[] = [];
-  for (const [k, v] of Object.entries(params)) {
-    if (v == null) continue;
-    parts.push(`${encodeURIComponent(k)}=${encodeURIComponent(Array.isArray(v) ? v.join(",") : String(v))}`);
-  }
-  return parts.join("&");
-}
+export { qs } from "./qs";

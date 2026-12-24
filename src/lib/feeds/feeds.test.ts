@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { inEffect } from "../alerts";
 import { HttpError } from "../api/http";
 import { localApi } from "../native/local-api";
@@ -50,12 +50,40 @@ describe("localApi (Android bundle)", () => {
   });
 });
 
+describe("one message by its id", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  /** NWS Tallahassee's Tornado Warning of 23 December 2026 as api.weather.gov went on giving it, and the message that cancelled it. */
+  const id = (n: string) => `urn:oid:2.49.0.1.840.0.${n}.001.1`;
+  const WARNING = { id: id("160b1f53c39b743a082d59d380fb95a883616256"), event: "Tornado Warning", messageType: "Update", sent: "2026-12-23T17:37:00-05:00", effective: "2026-12-23T17:37:00-05:00", expires: "2026-12-23T18:00:00-05:00", ends: "2026-12-23T18:00:00-05:00" };
+  const REPLACED = { replacedBy: `https://api.weather.gov/alerts/${id("e2265c550a16cea861fc7330035f39ca048c6713")}`, replacedAt: "2026-12-23T17:45:00-05:00" };
+  const load = (properties: { id: string }) => {
+    vi.stubGlobal("fetch", async () => Response.json({ geometry: null, properties }));
+    return alertsFeed.load(new URLSearchParams({ id: properties.id }));
+  };
+
+  it("says when the NWS has replaced or cancelled it: until its end it reads as in effect", async () => {
+    expect(await load({ ...WARNING, ...REPLACED })).toMatchObject({ alert: { event: "Tornado Warning", ends: WARNING.ends }, replaced: true });
+    expect(await load({ ...WARNING, id: id("e2265c550a16cea861fc7330035f39ca048c6713"), messageType: "Cancel" } as typeof WARNING)).toMatchObject({ replaced: true });
+    expect(await load({ ...WARNING, id: id("0") })).toMatchObject({ replaced: false });
+  });
+
+  it("is asked for anew by the time an open warning asks again, a minute later", async () => {
+    vi.useFakeTimers({ now: Date.parse(WARNING.sent), toFake: ["Date"] });
+    const mine = { ...WARNING, id: id("1") };
+    expect(await load(mine)).toMatchObject({ replaced: false });
+    vi.setSystemTime(Date.now() + 60_000);
+    expect(await load({ ...mine, ...REPLACED })).toMatchObject({ replaced: true });
+    vi.useRealTimers();
+  });
+});
+
 describe("the radar archive", () => {
   it("rejects times outside it", async () => {
     await expect(alertsFeed.load(new URLSearchParams("at=1990-01-01T00:00Z"))).rejects.toMatchObject({ status: 400 });
     await expect(alertsFeed.load(new URLSearchParams("at=soon"))).rejects.toMatchObject({ status: 400 });
     await expect(radarScansFeed.load(new URLSearchParams("site=USCOMP&product=N0Q&end=2999-01-01T00:00Z"))).rejects.toMatchObject({ status: 400 });
     await expect(stormReportsFeed.load(new URLSearchParams("hours=6&end=nope"))).rejects.toMatchObject({ status: 400 });
+    await expect(stormReportsFeed.load(new URLSearchParams("hours=6&lat=95&lon=0"))).rejects.toMatchObject({ status: 400 });
   });
 
   it("is cached for a day once the time has settled", () => {

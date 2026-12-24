@@ -3,9 +3,10 @@
 import { Info, Maximize2, Pause, Play } from "lucide-react";
 import type { RadarLoop } from "@/hooks/use-radar-loop";
 import { useT } from "@/lib/i18n/use-t";
+import { intlRadarsInView } from "@/lib/radar/intl";
 import { agoInText } from "@/lib/time";
 import { cn } from "@/lib/utils";
-import { fmtIn } from "@/lib/weather/view";
+import { useAppStore } from "@/store/app-store";
 import { frameTimeLabel } from "../radar/radar-timeline";
 
 /** When the scan on the map was made, how long ago, and whose picture it is. Without one (`none`), that: a map without rain must not pass for a dry one. */
@@ -13,11 +14,14 @@ export function useScanWords(loop: RadarLoop, now: number, timeZone: string | un
   const t = useT();
   const frame = loop.frames[loop.index];
   const none = !frame && !loop.isLoading;
+  // The Radar page has some other countries' radar; this map doesn't.
+  const { lat, lon } = useAppStore((s) => s.location);
+  const foreign = intlRadarsInView([lon, lat, lon, lat]).length > 0;
   return {
     none,
-    time: frameTimeLabel(loop, timeZone, t) ?? (none ? t("The radar picture couldn't be loaded") : t("Loading scans")),
-    age: frame ? agoInText(frame.time, now, t) : null,
-    source: none ? null : t("NEXRAD national mosaic"),
+    time: frameTimeLabel(loop, timeZone, t) ?? (loop.unavailable === "nowhere" ? (foreign ? t("No U.S. radar here") : t("No radar here")) : loop.unavailable === "offline" ? t("No connection for the radar") : none ? t("The radar picture couldn't be loaded") : t("Loading scans")),
+    age: frame ? `${agoInText(frame.time, now, t)}${loop.offline ? `, ${t("no connection")}` : ""}` : null,
+    source: none ? null : loop.area === "conus" ? t("NEXRAD national mosaic") : t("NOAA {source} mosaic", { source: "MRMS" }),
   };
 }
 
@@ -41,13 +45,13 @@ export function PlayButton({ loop, className, iconClass }: { loop: RadarLoop; cl
 export function Frames({ loop, now, timeZone, thin, className }: { loop: RadarLoop; now: number; timeZone: string | undefined; thin?: boolean; className?: string }) {
   const t = useT();
   const n = loop.frames.length;
-  const fmt = fmtIn(timeZone, { hour: "numeric", minute: "2-digit" }, t.locale);
   const { time, age } = useScanWords(loop, now, timeZone);
-  const scrub = (e: React.PointerEvent<HTMLDivElement>) => {
+  /** `press`: also onto the frame that's showing, which stops the loop there. */
+  const scrub = (e: React.PointerEvent<HTMLDivElement>, press = false) => {
     const r = e.currentTarget.getBoundingClientRect();
     if (r.width <= 0) return;
     const i = Math.min(n - 1, Math.max(0, Math.floor(((e.clientX - r.left) / r.width) * n)));
-    if (i !== loop.index) loop.setIndex(i);
+    if (press || i !== loop.index) loop.setIndex(i);
   };
   return (
     <div
@@ -71,7 +75,7 @@ export function Frames({ loop, now, timeZone, thin, className }: { loop: RadarLo
       onPointerDown={(e) => {
         if (n === 0 || e.button !== 0) return;
         e.currentTarget.setPointerCapture(e.pointerId);
-        scrub(e);
+        scrub(e, true);
       }}
       onPointerMove={(e) => {
         if (n > 0 && e.currentTarget.hasPointerCapture(e.pointerId)) scrub(e);
@@ -79,7 +83,7 @@ export function Frames({ loop, now, timeZone, thin, className }: { loop: RadarLo
     >
       {n === 0 && <span aria-hidden className={cn("w-full bg-surface-3", thin ? "mt-auto h-[3px]" : "my-auto h-2 rounded-[1.5px]")} />}
       {loop.frames.map((f, i) => (
-        <button key={f.id} type="button" tabIndex={-1} aria-label={t("Frame {time}", { time: fmt.format(f.time) })} onClick={() => loop.setIndex(i)} className={cn("group flex h-full min-w-0 flex-1", thin ? "items-end" : "items-center")}>
+        <span key={f.id} className={cn("group flex h-full min-w-0 flex-1", thin ? "items-end" : "items-center")}>
           <span
             aria-hidden
             className={cn(
@@ -90,7 +94,7 @@ export function Frames({ loop, now, timeZone, thin, className }: { loop: RadarLo
                 : cn(thin ? "h-[3px]" : "h-2 group-hover:bg-ink", loop.ready[i] ? "bg-[color-mix(in_srgb,var(--color-ink-2)_70%,var(--color-surface-1))]" : thin ? "bg-line-strong" : "border border-line-strong"),
             )}
           />
-        </button>
+        </span>
       ))}
     </div>
   );
