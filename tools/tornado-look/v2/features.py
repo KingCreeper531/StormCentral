@@ -19,9 +19,12 @@ import objects as O
 LAGS = 15  # files every 2 minutes: half an hour
 WINDOW_S = 31 * 60
 # Since August 2025 NOAA rounds these to whole numbers; rounding them always keeps old and new days alike.
-WHOLE = ("mucape", "mlcape", "mlcin", "ebshear", "srh01", "wind13", "east", "south", "lja", "flash", "cape1030")
-NOW = ("mucape", "mlcape", "mlcin", "ebshear", "srh01", "wind13", "mesh", "flash", "flashd", "lja", "maxll", "p98ll", "p98ml", "pwat", "wb0", "cape1030", "size", "beam", "long", "wide", "growth")
+WHOLE = ("mucape", "mlcape", "ebshear", "srh01", "wind13", "east", "south", "lja", "flash", "cape1030")
+NOW = ("mucape", "mlcape", "ebshear", "srh01", "wind13", "mesh", "flash", "flashd", "lja", "maxll", "p98ll", "p98ml", "pwat", "wb0", "cape1030", "size", "beam", "long", "wide", "growth")
 CHANGES = ("maxll", "p98ll", "p98ml", "flash", "flashd", "mesh", "size", "wide")
+
+
+MAP = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "surroundings.json")))
 
 
 def back(d, track, k):
@@ -36,6 +39,7 @@ def table(D):
     """Column → values, one for each row of the day."""
     d, track, n = D.d, D.track, len(D.track)
     x = {c: np.where(np.isfinite(d[c]), d[c], np.nan).astype(np.float32) for c in NOW}
+    surroundings(x, d["v3"])
     for c in WHOLE:
         if c in x:
             x[c] = np.rint(x[c])
@@ -78,7 +82,7 @@ def table(D):
     x["across"] = np.degrees(np.abs(np.arcsin(np.sin(d["turn"] - np.arctan2(v10, u10)))))
     x["hour"] = ((d["t"] / 3600 + d["lon"] / 15) % 24).astype(np.float32)
     x["lat"] = d["lat"]
-    x["stp"] = np.clip(x["mlcape"] / 1500, 0, 3) * np.clip(x["srh01"] / 150, 0, 5) * np.clip(x["ebshear"] / 38.9, 0, 2) * np.clip((150 + np.nan_to_num(x["mlcin"])) / 125, 0, 1)
+    x["stp"] = np.clip(x["mlcape"] / 1500, 0, 3) * np.clip(x["srh01"] / 150, 0, 5) * np.clip(x["ebshear"] / 38.9, 0, 2)
     x["ehi"] = np.nan_to_num(x["mlcape"]) * np.nan_to_num(x["srh01"]) / 160000
     # Neighbours: the other storms of the same file.
     names = ("near40", "near100", "p98ll_near", "p98ll_rank", "maxll_near", "flash_near", "size_near", "offmean_right", "offmean_speed", "nearest")
@@ -110,6 +114,12 @@ def table(D):
         y["offmean_speed"][g] = np.where(some, x["speed"][g] - np.hypot(mu, mv), 0)
     x |= y
     return {k: np.asarray(v, np.float32) for k, v in x.items()}
+
+
+def surroundings(x, new):
+    """Values from before ProbSevere 3.0 on the new ones' scale: equal ranks among rotating storms of 2022 (zenodo.org/records/10891478)."""
+    for c, (old, now) in MAP.items():
+        x[c] = np.where(new, x[c], np.interp(x[c], old, now)).astype(np.float32)
 
 
 def dull(d):

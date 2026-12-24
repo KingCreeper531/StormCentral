@@ -75,14 +75,17 @@ def trees(x, y, names, rounds=300, **more):
 class Line:
     """Logistic regression on squeezed and scaled values, missing ones at the middle."""
 
-    def __init__(self, x, y, c=0.05):
+    def __init__(self, x, y, c=0.05, most=700_000):
+        if len(y) > most:
+            k = np.random.default_rng(0).random(len(y)) < most / len(y)
+            x, y = x[k], y[k]
         from sklearn.linear_model import LogisticRegression
 
         x = self.squeeze(x)
         self.mid = np.nan_to_num(np.nanmedian(x, 0))
         x = np.where(np.isnan(x), self.mid, x)
         self.m, self.s = x.mean(0), np.maximum(x.std(0), 1e-6)
-        self.lr = LogisticRegression(C=c, max_iter=300).fit(np.clip((x - self.m) / self.s, -5, 5), y)
+        self.lr = LogisticRegression(C=c, max_iter=150).fit(np.clip((x - self.m) / self.s, -5, 5), y)
 
     @staticmethod
     def squeeze(x):
