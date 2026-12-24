@@ -10,7 +10,7 @@ import { OutsideLink } from "../news/outside-link";
  */
 export function useOpenMeteoLinks(className?: string) {
   const t = useT();
-  const link = cn("underline underline-offset-2 hover:text-ink pointer-coarse:py-3.5", className);
+  const link = cn("whitespace-nowrap underline underline-offset-2 hover:text-ink pointer-coarse:py-3.5", className);
   const to = (href: string, text: string) => (
     <OutsideLink href={href} className={link}>
       {text}
