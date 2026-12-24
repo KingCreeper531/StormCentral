@@ -1,7 +1,7 @@
 /**
  * What's new in the country's list of storm reports since the one a page already has. The list is asked for every 2 minutes
  * and only a handful of its hundreds are new each time, so `/api/storm-reports?have=<version>` answers with those
- * (lib/server/report-versions.ts) and the page puts the list together again.
+ * (lib/server/report-versions.ts) and the page puts the list together again. Loaded when a page first asks again (hooks/queries).
  */
 import type { StormReport, StormReportsResponse } from "./feeds/storm-reports";
 
@@ -20,7 +20,7 @@ export interface ReportChanges {
   count: number;
 }
 
-/** Newest first. ISO strings from toISOString() sort chronologically. */
+/** The order of the server's list (feeds/storm-parse: parseLsrGeoJson). Not taken from there: sharing it costs every page's first load 0.3 KB. */
 export const newestFirst = (a: StormReport, b: StormReport) => b.time.localeCompare(a.time) || a.id.localeCompare(b.id);
 
 /** The whole list as of now, from the one before and its changes; null when they don't fit together, and it has to be loaded whole. */

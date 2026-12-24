@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { parseLsrGeoJson } from "../feeds/storm-parse";
 import type { StormReport, StormReportsResponse } from "../feeds/storm-reports";
 import { newestFirst, newestReports, withChanges, type ReportChanges } from "../report-changes";
 import { ReportVersions } from "./report-versions";
@@ -79,6 +80,19 @@ describe("ReportVersions", () => {
       expect(page, `step ${i}, from ${have}`).toEqual({ ...feed, version: v.named(feed).version });
     }
     expect(small).toBeGreaterThan(200);
+  });
+});
+
+describe("newestFirst", () => {
+  it("is the order the server's list comes in", () => {
+    // Several at the same minute, so that their ids decide.
+    const features = Array.from({ length: 60 }, (_, i) => ({
+      geometry: { type: "Point", coordinates: [-97 + ((i * 7) % 60) / 100, 35 - (i % 9) / 10] },
+      properties: { valid: at((i * 13) % 20), type: i % 2 ? "H" : "D", typetext: i % 2 ? "HAIL" : "TSTM WND DMG", city: `Place ${i}`, st: "OK", wfo: "OUN" },
+    }));
+    const list = parseLsrGeoJson({ type: "FeatureCollection", features });
+    expect(list).toHaveLength(60);
+    expect([...list].reverse().sort(newestFirst)).toEqual(list);
   });
 });
 

@@ -12,7 +12,6 @@
  * failing the whole feed.
  */
 import { destination, type LatLon } from "../geo";
-import { newestFirst } from "../report-changes";
 import { stormEta } from "../science/storm-motion";
 import type { StormCell } from "./storm-cells";
 import type { StormReport, StormReportKind } from "./storm-reports";
@@ -311,7 +310,8 @@ export function parseLsrGeoJson(raw: unknown): StormReport[] {
     const other = byId.get(report.id);
     if (!other || other.bulletin < bulletin) byId.set(report.id, { report, bulletin });
   }
-  return withoutCorrected([...byId.values()]).sort(newestFirst);
+  // ISO strings from toISOString() sort chronologically.
+  return withoutCorrected([...byId.values()]).sort((a, b) => b.time.localeCompare(a.time) || a.id.localeCompare(b.id));
 }
 
 /** `hours` query value → whole hours 1–24 (default 6); null when it isn't a number. */
