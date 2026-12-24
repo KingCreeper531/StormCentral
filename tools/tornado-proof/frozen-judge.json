@@ -1,9 +1,9 @@
 {
  "note": "The judge as every candidate gets it. If one of these changes, every candidate is judged again on the compare days, and it says so here.",
  "sha256": {
-  "RULES.md": "7375bcb6f16858581f7b4c1acd80156c58059c71500c653a54c2d91e2d3cb057",
-  "judge.py": "a30a64f73e6e90b4c5b59c777490f599d89af66c822d54bae6651c7631b9cca8",
-  "prepare.py": "94188b5badd2ebb3ee7b5db8144e94eef884e6d864e0f7f906eafbf98fc3e5a9",
+  "RULES.md": "0d6c6379de1524564b0b454525b509a3149be8b9e30ae13520cbe6b236cb81e3",
+  "judge.py": "4848455be6251393bde4471b7ee55c78251581adfa9f0a5dcbd3f6a01a1736e3",
+  "prepare.py": "fb916cf02ddcdcbaf6ad184d555541b53adf1b1d9261835e0c8885fd52281a83",
   "off-limits.json": "9b701418ab53cb61686e47140676e4c2a8d53e79c73f4c1e26b02b4c6627d1c1",
   "free-days.txt": "fbf2851f8453477e8b8c9b38dddca5fd7234d7893647ed74f6c3b8479b47365d",
   "compare-days.txt": "f5adf70ea1d93e32a86a5da280f056403218b3fb099c5b0c8012a03774aa63c3",
@@ -17,5 +17,9 @@
   "../tornado-look/score.py": "d4953000bc6c3423302d5e88b1103951dff98a091d5f4829dd434f87a3b74b68",
   "../tornado-look/jobs.py": "eedaf85827261c014213582a7852fe880842a4f1c676653505ba54e9e23a4331",
   "../tornado-look/proof_draw.py": "36d294cc8b993cb0e775667276048b316bd49099c100fd3e26e30bd57382d6ac"
- }
+ },
+ "version": 2,
+ "changes": [
+  "Version 2, 2026-12-24 05:51 UTC, before any candidate was handed over: \"ProbTor, listed storms\" had counted at storms up to 17 minutes before the storm list naming them could be read. Now a storm counts only from then on, as its last readable scan showed it. All other sources are counted as before. prepare.py makes older tables again by itself."
+ ]
 }

@@ -50,6 +50,14 @@ ok.append(same("tornado 11 km away", judge.right(mark, 0, judge.path([tornado(H,
 east = -97 + 24 / (judge.KM * math.cos(math.radians(35)))
 ok.append(same("the storm gets there in 20 minutes", judge.right(q([(H, 35, -97, 20, 0, 0.9, "a")]), 0, judge.path([tornado(H + 1200, H + 1260, 35, east, 35, east)])), [0]))
 
+# A listed storm is only known once its scan could be read, and only as it was then.
+g = {k: np.array(v, float) for k, v in {"t": [0, 300], "lat": [35, 36], "lon": [-97, -97], "u": [0, 0], "v": [0, 0]}.items()}
+L = judge.prepare.LIST_S
+ok.append(same("before the first scan could be read: unknown", judge.prepare.as_listed(g, L - 1), None))
+ok.append(same("then as in the first scan", judge.prepare.as_listed(g, L + 299)["lat"], 35.0))
+ok.append(same("then as in the second", judge.prepare.as_listed(g, L + 300)["lat"], 36.0))
+ok.append(same("20 minutes after the last one: gone", judge.prepare.as_listed(g, L + 300 + 1201), None))
+
 # At the same number of marks: between two thresholds.
 n = np.array([[[10.0], [4.0]], [[4.0], [2.0]]])
 ok.append(same("half-way between two thresholds", [float(x[0]) for x in judge.same_marks(n, 7)], [7.0, 3.0]))

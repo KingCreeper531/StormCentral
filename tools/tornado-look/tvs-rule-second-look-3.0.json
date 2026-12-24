@@ -1,0 +1,105 @@
+{
+ "note": "ProbSevere 3.0 on days that version 1 had already opened: a second look, not part of the proof",
+ "days": [
+  "2025-08-07",
+  "2025-08-09",
+  "2025-08-18",
+  "2025-08-25",
+  "2025-09-03",
+  "2025-09-16",
+  "2025-09-22",
+  "2025-10-03",
+  "2025-10-14",
+  "2025-10-26",
+  "2025-10-28",
+  "2025-10-29",
+  "2025-11-07",
+  "2025-11-20",
+  "2025-11-24",
+  "2025-12-09",
+  "2026-01-29",
+  "2026-01-31",
+  "2026-02-04",
+  "2026-02-22",
+  "2026-03-06",
+  "2026-04-22",
+  "2026-05-16",
+  "2026-06-20",
+  "2026-07-24",
+  "2026-08-07",
+  "2026-08-14",
+  "2026-09-21",
+  "2026-10-23",
+  "2026-11-18",
+  "2026-12-02",
+  "2026-12-14"
+ ],
+ "counts": {
+  "marks_a_day": [
+   23.97,
+   14.09
+  ],
+  "marks": [
+   767,
+   451
+  ],
+  "right_marks": [
+   27,
+   24
+  ],
+  "right": [
+   3.5,
+   5.3
+  ],
+  "right_range": [
+   [
+    1.8,
+    4.8
+   ],
+   [
+    2.8,
+    7.4
+   ]
+  ],
+  "rise_range": [
+   0.6,
+   3.2
+  ],
+  "right_of_the_weaker_ones": 0.9,
+  "wrong_marks_weakened": 42.3,
+  "right_marks_weakened": [
+   3,
+   27
+  ],
+  "right_marks_weakened_of_100": 11.1,
+  "range": [
+   0.0,
+   25.0
+  ],
+  "tornadoes_before": {
+   "EF0": 6,
+   "EF1": 13,
+   "EF2": 2,
+   "EF3": 1,
+   "strength unknown": 4
+  },
+  "tornadoes_with_only_weaker_marks": {
+   "EF0": 1,
+   "EF1": 3
+  },
+  "stayed_strong": {
+   "under a warning": 41,
+   "no file": 5
+  },
+  "weaker_for": {
+   "no storm near (marks, right ones)": [
+    246,
+    3
+   ],
+   "0% (marks, right ones)": [
+    70,
+    0
+   ]
+  }
+ }
+}
