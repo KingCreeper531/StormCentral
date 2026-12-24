@@ -21,11 +21,16 @@ export function radarToMiss(p: LatLon): string | null {
   return km <= FAR_KM || (km <= SEES_WELL_KM && !canadaInView([p.lon, p.lat, p.lon, p.lat])) ? site!.icao : null;
 }
 
-/**
- * Of freezing rain and of a strong storm also how close they are, as each step nearer is worth telling. "soon": weaker
- * rain, here within a quarter of an hour; "unknown": the picture can't tell.
- */
-export type Weather = "ice-near" | "ice-here" | "storm-coming" | "storm-soon" | "storm-here" | PrecipKind | "soon" | "dry" | "unknown";
+/** "storm": strong, here or on its way; "ice": freezing rain; "soon": weaker rain, here within a quarter of an hour; "unknown": the picture can't tell. */
+export type Weather = "ice" | "storm" | PrecipKind | "soon" | "dry" | "unknown";
+
+/** How bad a strong storm or freezing rain is for the place: what makes a screen reader tell of it again (reading-told.ts). */
+export interface Danger {
+  /** Until it's here: 0 when it is, Infinity when nobody can tell. */
+  minutes: number;
+  hail: boolean;
+  ice: boolean;
+}
 
 export interface ReadingSaid {
   text: string;
@@ -33,6 +38,8 @@ export interface ReadingSaid {
   meaning: string;
   /** The kind of weather it tells of. A screen reader is only told when that changes, not with every scan. */
   weather: Weather;
+  /** With "storm" and "ice". */
+  danger?: Danger;
   /** For screen readers only: whoever sees the map doesn't need it. */
   spoken?: boolean;
   /** The nearest airport is still being asked, which may change it: it's shown, and announced once, with that. */
@@ -152,20 +159,20 @@ function iceWords(how: Around, unseen = false): Part | null {
   const weather = lower(t(describeCode(code).label));
   // An airport nearby that measures something else, or nothing falling: then it isn't said that the ice is here.
   const other = airports?.nearest;
-  if (other) return { text: `${t("The forecast has {weather}.", { weather })}${other.falls ? ` ${airportWords(other, false, how)}` : ""}`, meaning: `forecast-ice${other.falls ? `-airport-${other.falls.code}` : ""}` };
+  if (other) return { text: `${t("The forecast has {weather}.", { weather })} ${airportWords(other, false, how)}`, meaning: `forecast-ice${other.falls ? `-airport-${other.falls.code}` : "-airport-dry"}` };
   return { text: t("The forecast has {weather} here now.", { weather }), meaning: "forecast-ice" };
 }
 
 /** What is known of freezing rain, where there's no picture to tell of. */
 export function iceAlone(around: Around): ReadingSaid | null {
   const ice = iceWords(around);
-  return ice && { ...ice, weather: "ice-near" };
+  return ice && { ...ice, weather: "ice", danger: { minutes: Infinity, hail: false, ice: true } };
 }
 
 /** A sentence that says why the picture doesn't tell, behind what else is known of freezing rain. */
 export function withIce(said: ReadingSaid, around: Around): ReadingSaid {
   const ice = iceAlone(around);
-  return ice ? { ...said, text: `${ice.text} ${said.text}`, meaning: `${ice.meaning}-${said.meaning}`, weather: ice.weather } : said;
+  return ice ? { ...said, text: `${ice.text} ${said.text}`, meaning: `${ice.meaning}-${said.meaning}`, weather: ice.weather, danger: ice.danger } : said;
 }
 
 /** What falls at the place by what's known besides the picture. */
@@ -224,8 +231,14 @@ export function readingWords(r: Reading, about: Omit<How, "falls">): ReadingSaid
   // With nothing to show, the sentence itself has it.
   if (far && !saysFar) parts.push({ text: t("The nearest radar is far away, so there can be more."), meaning: "far" });
 
-  const weather: Weather = strong ? (r.here ? "storm-here" : r.coming && r.coming.minutes <= TIMED_MIN ? "storm-soon" : "storm-coming") : ice ? (same && (r.here || r.over) ? "ice-here" : "ice-near") : r.here || (light && light !== "maybe") || reported ? kind : silent ? "unknown" : r.coming && r.coming.minutes <= TIMED_MIN ? "soon" : "dry";
-  return { text: parts.map((x) => x.text).join(" "), meaning: parts.map((x) => x.meaning).join("-"), weather };
+  const ahead = r.coming ? Math.max(1, r.coming.minutes - how.ageMin) : Infinity;
+  const danger: Danger | null = strong
+    ? { minutes: r.here ? 0 : r.coming && r.coming.strength >= 3 ? ahead : Infinity, hail: kind === "rain" && Math.max(r.here ?? 0, r.coming?.strength ?? 0, r.nearest?.going === "here" ? r.nearest.strength : 0) === 4, ice: !!ice }
+    : ice
+      ? { minutes: same && (r.here || r.over) ? 0 : Infinity, hail: false, ice: true }
+      : null;
+  const weather: Weather = strong ? "storm" : ice ? "ice" : r.here || (light && light !== "maybe") || reported ? kind : silent ? "unknown" : r.coming && r.coming.minutes <= TIMED_MIN ? "soon" : "dry";
+  return { text: parts.map((x) => x.text).join(" "), meaning: parts.map((x) => x.meaning).join("-"), weather, ...(danger && { danger }) };
 }
 
 /** Rain or snow, as an airport reports it; null for what its sensor couldn't tell ("UP"). Small hail from a thunderstorm isn't snow. */
@@ -244,7 +257,7 @@ const AGED_MIN = 30;
 /** "The airport at Duluth, 12 mi north, reports light snow." */
 function airportWords({ airport, km, deg, minutes, falls }: NearestReport, unseen: boolean, how: Around): string {
   const { t } = how;
-  const v = { town: airport.town ?? "", distance: how.km(Math.max(1, Math.round(km))), side: atSide(t(compassWord(deg)), t), weather: lower(weatherText(falls!, t, NAMES)), n: Math.round(minutes / 5) * 5 };
+  const v = { town: airport.town ?? "", distance: how.km(Math.max(1, Math.round(km))), side: atSide(t(compassWord(deg)), t), weather: falls ? lower(weatherText(falls, t, NAMES)) : t("nothing falling"), n: Math.round(minutes / 5) * 5 };
   const town = airport.town !== null;
   if (minutes >= AGED_MIN) {
     if (unseen) return town ? t("Radar shows nothing here, but the airport at {town}, {distance} {side}, reported {weather} {n} minutes ago.", v) : t("Radar shows nothing here, but the airport {distance} {side} reported {weather} {n} minutes ago.", v);
