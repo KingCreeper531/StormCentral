@@ -12,6 +12,8 @@ const MAY = [
   "app/api/radar/joined/[site]/[file]/route.ts",
   "app/api/radar/joined/scores/route.ts",
   "components/map/layers/joined-radar-layer.tsx",
+  // Only the layer's name, to put NOAA's pictures under it.
+  "components/map/layers/radar-layer.tsx",
   "components/radar/own-map.tsx",
   "lib/radar/joined-client.ts",
   "lib/radar/joined-layer.ts",
