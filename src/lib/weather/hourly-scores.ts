@@ -56,10 +56,10 @@ export function flyabilityAt(f: Forecast, i: number, o: FlyabilityInputs) {
   // Gusts scale up with height roughly like the mean wind does.
   const gustAtAlt = gust != null && atAlt && prof[0] ? gust * Math.max(1, atAlt.speedMs / Math.max(0.5, prof[0].speedMs)) : gust;
   const [low, mid, high, all] = [f.hourly.cloudLow[i], f.hourly.cloudMid[i], f.hourly.cloudHigh[i], f.hourly.cloud[i]];
-  // Without the layers (the National Weather Service) all there's to know is that few clouds make no
-  // ceiling: null then, for unknown.
+  // Without the layers (the National Weather Service) all there's to know is that few clouds make no ceiling: null then,
+  // for unknown. So is a layer that's missing under the lowest one with a ceiling: it could be the ceiling.
   const ceiling =
-    (low == null || mid == null || high == null) && ![low, mid, high].some((x) => x != null && x >= 50) && !(all != null && all < 50)
+    [low, mid, high].some((x, k, l) => x == null && !l.slice(0, k).some((y) => y != null && y >= 50)) && !(all != null && all < 50)
       ? null
       : estimateCeiling({ tempC: f.hourly.temp[i] ?? 15, dewPointC: f.hourly.dewPoint[i] ?? 5, lowPct: low ?? 0, midPct: mid ?? 0, highPct: high ?? 0 });
   const result: ScoreResult = droneFlyability(

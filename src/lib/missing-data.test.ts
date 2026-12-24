@@ -93,7 +93,7 @@ describe("flying", () => {
     const layers = { cloudLow: null, cloudMid: null, cloudHigh: null, cloud: 80 };
     const none = { wind10: null, wind80: null, wind120: null, wind180: null };
     for (const [key, r] of [
-      ["wind", at(none)], ["temp", at({ temp: null })], ["visibility", at({ visibility: null })], ["ceiling", at(layers)], ["ceiling", at({ cloudLow: null, cloud: 80 })],
+      ["wind", at(none)], ["temp", at({ temp: null })], ["visibility", at({ visibility: null })], ["ceiling", at(layers)], ["ceiling", at({ cloudLow: null, cloud: 80 })], ["ceiling", at({ cloudLow: null, cloudMid: 90, cloud: 90 })],
       ["gust", at({ gust10: null })], ["precip", at({ precipProb: null })], ["kp", at({}, { kp: null })], ["gnss", at({}, { satellitesVisible: null })],
     ] as const) {
       expect([key, r.status]).toEqual([key, "caution"]);
