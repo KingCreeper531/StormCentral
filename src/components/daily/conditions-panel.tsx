@@ -1,5 +1,6 @@
 "use client";
 
+import { useContext } from "react";
 import type { AirQuality, Forecast } from "@/lib/api/open-meteo";
 import { useFormat } from "@/hooks/use-format";
 import { compassPoint } from "@/lib/geo";
@@ -9,10 +10,11 @@ import { usAqiCategory } from "@/lib/science/air";
 import { tendencyAt } from "@/lib/science/pressure";
 import { snowIn } from "@/lib/snow";
 import { cn } from "@/lib/utils";
-import { rainToCome } from "@/lib/weather/rain-to-come";
+import { isLittle, rainToCome } from "@/lib/weather/rain-to-come";
 import { currentHourIndex, dayFmtIn, middayOf, todayIndex } from "@/lib/weather/view";
 import { WindCompass } from "../ui/dials";
 import { Fact, FACTS, Unit } from "./chapter";
+import { NoDry } from "./now";
 import { SECTION_TITLE } from "../ui/section";
 
 /** WHO / EPA UV index categories with their standard colours (data colouring). */
@@ -73,6 +75,8 @@ export function ConditionsPanel({ f, air, now, feels, strip, className }: {
   const toCome = rainToCome(f, now);
   const total = f.daily.precipSum[d];
   const chance = f.daily.precipProbMax[d];
+  /** Under a warning that the forecast may have missed: the chance without the amount, and nothing at all when that is small too. */
+  const unsaid = useContext(NoDry) && isLittle(toCome ?? total);
   const nextDay = f.daily.time[d + 1];
   // "0.40 in" of melted snow reads like less than half an inch of snow. Said once: with today's figure, or with tomorrow's when only that one is snow.
   const snowy = nextDay != null && snowIn(f, now, nextDay * 1000);
@@ -141,18 +145,18 @@ export function ConditionsPanel({ f, air, now, feels, strip, className }: {
               )
             }
           />
-          <Fact
+          {!(unsaid && (chance ?? 0) < 50) && <Fact
             className={cn(cell, "@min-[66rem]:pr-0")}
             label={toCome == null ? t("Precipitation today") : frozen ? t("Rain or snow still to come") : t("Rain still to come")}
-            value={snowy ? `${fmt.precip(toCome ?? total)} ${t("as water")}` : fmt.precip(toCome ?? total)}
+            value={unsaid ? t("{pct} chance", { pct: fmt.percent(chance) }) : snowy ? `${fmt.precip(toCome ?? total)} ${t("as water")}` : fmt.precip(toCome ?? total)}
             sub={[
-              chance != null ? t("{pct} chance", { pct: fmt.percent(chance) }) : null,
-              toCome != null && fmt.precip(toCome) !== fmt.precip(total) ? t("{amount} all day", { amount: fmt.precip(total) }) : null,
+              chance != null && !unsaid ? t("{pct} chance", { pct: fmt.percent(chance) }) : null,
+              toCome != null && !unsaid && fmt.precip(toCome) !== fmt.precip(total) ? t("{amount} all day", { amount: fmt.precip(total) }) : null,
               tomorrow,
             ]
               .filter(Boolean)
               .join(", ")}
-          />
+          />}
         </div>
       </div>
     </section>

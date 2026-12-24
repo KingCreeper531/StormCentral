@@ -6,6 +6,8 @@ import { qk } from "@/hooks/queries";
 import type { Forecast } from "@/lib/api/open-meteo";
 import type { WeatherAlert } from "@/lib/api/types";
 import { DEFAULT_LOCATION } from "@/store/app-store";
+import { ConditionsPanel } from "./conditions-panel";
+import { NoDry } from "./now";
 import { RainfallPanel } from "./rainfall-panel";
 
 const NOW = Date.parse("2026-12-24T18:14:00Z");
@@ -45,4 +47,34 @@ it("everything ahead comes from the forecast, not from the source of what has fa
   expect(text).toMatch(/Thu, Dec 24: 0\.72/);
   expect(text).toMatch(/Fri, Dec 25: 1\.00.{0,8}\(forecast\)/);
   expect(text).toMatch(/Sat, Dec 26: 2\.00.{0,8}\(forecast\)/);
+});
+
+it("under a warning no panel says that no rain is to come", () => {
+  vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
+  const H = 3600;
+  const midnight = Date.parse("2026-12-24T06:00:00Z") / 1000;
+  const forecast = (mm: number, chance: number) => {
+    const time = Array.from({ length: 96 }, (_, i) => midnight + i * H);
+    const all = (v: number) => time.map(() => v);
+    const days = (v: number) => [v, v, v, v];
+    return {
+      timezone: "America/Chicago", current: { temp: 12 },
+      hourly: { time, precip: all(mm), temp: all(12), dewPoint: all(5), pressureMsl: all(1010), uv: all(1), visibility: all(9000), gust10: all(5), snowfall: all(0), code: all(1) },
+      daily: { time: [0, 1, 2, 3].map((d) => midnight + d * 24 * H), precipSum: days(mm * 24), precipProbMax: days(chance), uvMax: days(3) },
+    } as unknown as Forecast;
+  };
+  const past = Array.from({ length: 48 }, (_, i) => midnight + (i - 24) * H);
+  const client = new QueryClient();
+  client.setQueryData(qk.recentPrecip(DEFAULT_LOCATION), { timezone: "America/Chicago", fetchedAt: NOW, hourly: { time: past, precip: past.map(() => 0) }, daily: { time: [-1, 0].map((d) => midnight + d * 24 * H), precip: [0, 0], snow: [0, 0] } });
+  const page = (warned: boolean, mm: number, chance: number) => {
+    const f = forecast(mm, chance);
+    const html = renderToString(createElement(QueryClientProvider, { client }, createElement(NoDry, { value: warned }, createElement(RainfallPanel, { f, now: NOW, fold: true }), createElement(ConditionsPanel, { f, air: undefined, now: NOW }))));
+    return html.replace(/<!-- -->/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+  };
+  expect(page(false, 0, 5)).toMatch(/0\.00.{0,4}in still to come.*Rain still to come 0\.00/);
+  expect(page(true, 0, 5)).not.toMatch(/still to come|5% chance/i);
+  expect(page(true, 0.05, 30)).not.toMatch(/still to come|30% chance/i);
+  expect(page(true, 0.05, 60)).toMatch(/Rain still to come 60% chance/);
+  // Real rain stays, with its amount.
+  expect(page(true, 1.27, 60)).toMatch(/0\.60.{0,4}in still to come.*Rain still to come 0\.60.{0,12}60% chance/);
 });

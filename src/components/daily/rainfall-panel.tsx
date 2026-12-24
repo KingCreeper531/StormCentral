@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronDown, CloudRain } from "lucide-react";
-import { useMemo } from "react";
+import { useContext, useMemo } from "react";
 import { useAlertsHere, useFloodGauges, useRecentPrecip } from "@/hooks/queries";
 import { useFormat } from "@/hooks/use-format";
 import { useNow } from "@/hooks/use-now";
@@ -15,10 +15,11 @@ import { eventName } from "@/lib/i18n/nws-events";
 import { useT } from "@/lib/i18n/use-t";
 import { dailyBars, lastRain, rainTotals } from "@/lib/rainfall";
 import { cn } from "@/lib/utils";
-import { rainAhead, rainToCome } from "@/lib/weather/rain-to-come";
+import { isLittle, rainAhead, rainToCome } from "@/lib/weather/rain-to-come";
 import { dayFmtIn, middayOf } from "@/lib/weather/view";
 import { Skeleton } from "../ui/misc";
 import { Chapter, Fact, FACTS, Folds, HEAD_LINK, type PanelProps } from "./chapter";
+import { NoDry } from "./now";
 
 /** NWS hydrograph colours for each flood category (data colouring, not text). */
 const FLOOD_COLOR: Record<FloodCategory, string> = { none: "#2fb344", action: "#f5d90a", minor: "#ff9900", moderate: "#ff2a2a", major: "#cc33ff" };
@@ -123,13 +124,14 @@ export function RainfallPanel({ f, now, className, fold }: PanelProps & { f: For
   const g = gauges.data;
 
   const toCome = rainToCome(f, now);
+  const unsaid = useContext(NoDry) && isLittle(toCome);
   const none = totals?.today != null && fmt.precip(totals.today) === fmt.precip(0);
   const judged = g ? (g.judged ?? g.total) : 0;
   const flooding = g && g.flooding > 0 ? t.plural(judged, "{flooding} of {n} gauge flooding", "{flooding} of {n} gauges flooding", { flooding: g.flooding }) : null;
   const name = t("Rainfall and flooding");
   const title = floodAlerts.length || totals?.today == null ? name : none ? t("No rain so far today") : t("{amount} of rain so far today", { amount: fmt.precip(totals.today) });
   const dry = totals?.dryDays !== undefined && lastRain(totals.dryDays, fmt.units.precip, t);
-  const still = toCome != null ? t("{amount} still to come", { amount: fmt.precip(toCome) }) : null;
+  const still = toCome != null && !unsaid ? t("{amount} still to come", { amount: fmt.precip(toCome) }) : null;
 
   return (
     <Chapter
@@ -175,7 +177,7 @@ export function RainfallPanel({ f, now, className, fold }: PanelProps & { f: For
             <div className={cn(FACTS, "@min-[24rem]:*:basis-[calc(25%-0.8rem)]")}>
               <Fact label={t("Today so far")} value={fmt.precip(totals.today, false)} sub={`${t("Past hour")} ${fmt.precip(totals.lastHour, false)}`} />
               <Fact label={t("Past 7 days")} value={fmt.precip(totals.last7d, false)} sub={`${t("Past 24 h")} ${fmt.precip(totals.last24h, false)}`} />
-              <Fact label={t("Still to come")} value={fmt.precip(toCome, false)} sub={`${t("Next 24 h")} ${fmt.precip(rainAhead(f, now, 24), false)}`} />
+              {!unsaid && <Fact label={t("Still to come")} value={fmt.precip(toCome, false)} sub={`${t("Next 24 h")} ${fmt.precip(rainAhead(f, now, 24), false)}`} />}
               <Fact label={t("Next 3 days")} value={fmt.precip(rainAhead(f, now, 72), false)} sub={fmt.units.precip === "in" ? t("all in inches") : t("all in mm")} />
             </div>
           </div>
