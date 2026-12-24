@@ -170,7 +170,7 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
       {!archived && !calm && radar.snow !== "off" && <SnowLayer map={radar.snow} threshold={radar.snowThreshold} />}
       {layers.modelField !== "off" && model.grid && <ModelFieldLayer field={layers.modelField} grid={model.grid} hour={model.index} particles={radar.modelParticles} />}
       {layers.showOutlook && <OutlookLayer features={d.outlook.data?.features ?? []} kind={d.outlook.data?.kind ?? radar.outlookKind} />}
-      {d.autoOutlook.areas.length > 0 && (
+      {!calm && d.autoOutlook.areas.length > 0 && (
         // An experiment never takes the map or a warning with it.
         <PanelBoundary name="auto-outlook-layer" resetKey={d.autoOutlook.outlook?.run}>
           <AutoOutlookLayer areas={d.autoOutlook.areas} selectedId={picked("auto-outlook")} onSelect={(id) => onSelect("auto-outlook", id)} />

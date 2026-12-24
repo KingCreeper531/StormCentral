@@ -225,7 +225,7 @@ export function RadarControls({
         </div>
         <div>
           <Toggle label={t("Color-blind safe colors")} blocked={!canRecolor && t("This browser doesn't let the app change the colors.")} waiting={onAir ? t("Viewers see the usual colors.") : activeFamily !== "reflectivity" && t("Shown with reflectivity only.")} checked={settings.safeColors} onChange={(safeColors) => onChange({ safeColors })} />
-          <p className="label">{t("Reflectivity from dark blue to light yellow, so rain and warnings can be told apart without red and green. Other countries' radar keeps its own colors.")}</p>
+          <p className="label">{t("Reflectivity from dark blue to light yellow, so rain and warnings can be told apart without red and green. Radar from Germany, Finland, the Netherlands and Japan keeps its own colors.")}</p>
         </div>
         <Toggle label={t("Smooth cross-fade")} waiting={in3d && t("Off while 3D terrain is on.")} checked={settings.crossfade} onChange={(crossfade) => onChange({ crossfade })} />
         <div>
@@ -321,7 +321,7 @@ export function RadarControls({
           )}
           {!onAir && (
             <div className="pb-2.5">
-              <Toggle label={t("Automatic storm outlook (Experiment)")} waiting={past} checked={settings.showAutoOutlook} onChange={(showAutoOutlook) => onChange({ showAutoOutlook })} />
+              <Toggle label={t("Automatic storm outlook (Experiment)")} waiting={past || states} checked={settings.showAutoOutlook} onChange={(showAutoOutlook) => onChange({ showAutoOutlook })} />
               <p className="label">{t("Unofficial. Every hour a computer draws where severe storms are possible in the next hours and writes why. Without an area on the map it has nothing to say, and storms can still happen.")}</p>
               <Link href="/outlook-record" className="inline-flex items-center text-[0.8125rem] leading-5 text-accent hover:underline pointer-coarse:min-h-11">
                 {t("How good has it been?")}

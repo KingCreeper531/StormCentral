@@ -6,10 +6,11 @@ import { useRadarData, type RadarData } from "@/components/radar/use-radar-data"
 import { getJson } from "@/lib/api/http";
 import type { AlertsResponse, WeatherAlert } from "@/lib/api/types";
 import { withOthers } from "@/lib/alerts";
+import { isAnswered } from "@/lib/opening";
 import { destination, geometryContains, type LatLon, type PolygonalGeometry } from "@/lib/geo";
 import { MODE_IDS, type ModeId } from "@/modes/registry";
 import { DEFAULT_LOCATION, useAppStore } from "@/store/app-store";
-import { onNewAlert, qk, useAlertsHere, useAlertText, useLocalAlerts, useNationalAlerts } from "./queries";
+import { knownAlerts, onNewAlert, qk, useAlertsHere, useAlertText, useLocalAlerts, useNationalAlerts } from "./queries";
 import { useOpening, type OpeningModel } from "./use-opening";
 
 vi.mock("@/lib/api/http", async (real) => ({ ...(await real<typeof import("@/lib/api/http")>()), getJson: vi.fn(async () => ({ alerts: [], updated: "" })) }));
@@ -87,19 +88,78 @@ describe("a place whose own list couldn't be had", () => {
     expect(ids(at(EDGE, { asked: EDGE, alerts: [alert({}), WATCH], min: 1 }, { asked: step, alerts: [], partial: true }))).toEqual(["watch"]);
   });
 
-  it("keeps the watches of its last own list for ten minutes, however often it asks", () => {
+  it("knows the watch it was told of a few steps back, also where only its own list is asked for (the Windows tray)", () => {
+    const step = { lat: EDGE.lat - 0.001, lon: EDGE.lon };
+    const told = { ...WATCH, id: "told" };
+    const client = new QueryClient();
+    const put = (asked: LatLon, min: number, data: Partial<AlertsResponse>) => client.setQueryData<AlertsResponse>(qk.localAlerts(asked), { alerts: [], updated: "", ...data }, { updatedAt: NOW - min * 60_000 });
+    const here = () => knownAlerts(client, step).here.map((a) => a.id);
+    const at = (min: number) => new Date(NOW - min * 60_000).toISOString();
+    put(EDGE, 1, { alerts: [alert({}), told], listChanged: at(2) });
+    // The stand-in is newer: the flash flood warning is over, of the watch it says nothing.
+    put(step, 0, { partial: true, listChanged: at(1) });
+    expect(here()).toEqual(["told"]);
+    // It got here later and is older all the same: it takes nothing back.
+    put(step, 0, { partial: true, listChanged: at(4) });
+    expect(here().sort()).toEqual(["flood", "told"]);
+    // The spot's own whole list says what there is.
+    put(step, 0, { listChanged: at(1) });
+    expect(here()).toEqual([]);
+  });
+
+  it("doesn't bring back what a newer list a few steps back no longer had, nor what an update replaced, but shows one sent since", () => {
+    const step = { lat: EDGE.lat - 0.001, lon: EDGE.lon };
+    const at = (min: number) => new Date(NOW - min * 60_000).toISOString();
+    /** Told at the edge a minute ago, by a list that changed 2 minutes ago; then the stand-in, from 4 minutes ago. */
+    const here = (told: WeatherAlert[], standIn: WeatherAlert[]) => {
+      const client = new QueryClient();
+      const put = (asked: LatLon, min: number, data: Partial<AlertsResponse>) => client.setQueryData<AlertsResponse>(qk.localAlerts(asked), { alerts: [], updated: "", ...data }, { updatedAt: NOW - min * 60_000 });
+      put(EDGE, 1, { alerts: told, listChanged: at(2) });
+      put(step, 0, { alerts: standIn, partial: true, listChanged: at(4) });
+      return knownAlerts(client, step).here.map((a) => a.id);
+    };
+    const old = alert({ sent: at(30) });
+    expect(here([], [old])).toEqual([]);
+    expect(here([alert({ id: "update", sent: at(3), references: ["flood"] })], [old])).toEqual(["update"]);
+    // The weather service's servers don't always agree on when: no list knows of what was sent after it changed.
+    expect(here([], [alert({ sent: at(1) })])).toEqual(["flood"]);
+  });
+
+  it("keeps the watches and county-wide warnings of its last own list until they end, however long only the stand-in comes", () => {
     const full: AlertsResponse = { alerts: [alert({}), WATCH], updated: "" };
     const partial: AlertsResponse = { alerts: [], updated: "", partial: true };
     let shown = full;
-    const seen = [];
-    for (let min = 1; min <= 12; min++) {
-      shown = withOthers(partial, { data: shown, dataUpdatedAt: NOW + (min - 1) * 60_000 }, NOW + min * 60_000);
-      seen.push(shown.alerts.map((a) => a.id).join());
+    for (let min = 1; min <= 90; min++) {
+      shown = withOthers(partial, { data: shown, dataUpdatedAt: NOW + (min - 1) * 60_000 });
+      expect(shown.alerts.map((a) => a.id), `${min} min`).toEqual(["watch"]);
+      expect(shown.othersAt).toBe(NOW);
     }
-    expect(seen).toEqual([...Array<string>(10).fill("watch"), "", ""]);
-    expect(withOthers(full, { data: shown, dataUpdatedAt: NOW }, NOW)).toBe(full);
+    expect(withOthers(full, { data: shown, dataUpdatedAt: NOW })).toBe(full);
     const abroad: AlertsResponse = { alerts: [], updated: "", covered: false };
-    expect(withOthers(partial, { data: abroad, dataUpdatedAt: NOW }, NOW)).toBe(abroad);
+    expect(withOthers(partial, { data: abroad, dataUpdatedAt: NOW })).toBe(abroad);
+  });
+
+  it("still leads with a hurricane warning told long ago, and says when that was checked, also after a move", () => {
+    const hurricane = alert({ id: "hurricane", event: "Hurricane Warning", severity: "Extreme", rank: 88, geometry: null, expires: "2026-12-24T20:00:00-05:00", ends: "2026-12-24T20:00:00-05:00" });
+    const minutes = (min: number) => NOW - min * 60_000;
+    const soon = at(EDGE, { asked: EDGE, alerts: [hurricane], partial: true, othersAt: minutes(5) }).model.opening;
+    expect([soon.warning?.alert.id, soon.stale]).toEqual(["hurricane", null]);
+    const { model, radar } = at(EDGE, { asked: EDGE, alerts: [hurricane], partial: true, othersAt: minutes(45) });
+    expect(model.opening.warning?.alert.id).toBe("hurricane");
+    expect(model.opening.stale).toMatch(/^Last checked .*, 45 min ago\. There may be a newer warning we can't see\.$/);
+    expect(radar.alerts.ranked.map((r) => r.alert.id)).toEqual(["hurricane"]);
+    // What isn't in a list like that may still be in effect: nothing says "no longer listed".
+    expect(isAnswered(model.opening)).toBe(false);
+    expect(isAnswered(at(EDGE, { asked: EDGE, alerts: [alert({})], partial: true }).model.opening)).toBe(false);
+    // A few steps on, 45 minutes later: told at the last spot, the new one has only the stand-in.
+    const moved = at({ lat: EDGE.lat - 0.001, lon: EDGE.lon }, { asked: EDGE, alerts: [hurricane], min: 45 }, { asked: { lat: EDGE.lat - 0.001, lon: EDGE.lon }, alerts: [], partial: true }).model.opening;
+    expect([moved.warning?.alert.id, moved.stale]).toEqual(["hurricane", expect.stringContaining("45 min ago")]);
+  });
+
+  it("says when the watches beside a storm warning were last checked", () => {
+    const { opening } = at(EDGE, { asked: EDGE, alerts: [alert({}), WATCH], partial: true, othersAt: NOW - 20 * 60_000 }).model;
+    expect(opening.stale).toBeNull();
+    expect(opening.notice).toMatchObject({ about: "partial", detail: expect.stringMatching(/couldn't be loaded\. Last checked .*, 20 min ago\.$/) as string });
   });
 });
 

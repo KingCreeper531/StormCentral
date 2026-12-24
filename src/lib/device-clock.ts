@@ -111,8 +111,11 @@ export function hearList(changed: string | undefined): void {
   setListClock(off);
   const at = Date.parse(changed ?? "");
   if (Number.isFinite(at)) {
-    list = { changed: at, even: evenly() };
-    setSurelyPast(at - Date.now());
+    // The same list again tells nothing new, and the time that went by since it was first heard still counts.
+    if (list?.changed !== at) {
+      list = { changed: at, even: evenly() };
+      setSurelyPast(at - Date.now());
+    }
   }
   if (off && !heard) set(off, true);
   else if (tooFar(clockOffset())) set(0, true);
