@@ -27,7 +27,12 @@ jobs:
           printf 'DOMAIN=\nAPP_DOMAIN=app.test\nOWN_RADAR=yes\nWATCHER_IP=203.0.113.9\nWATCH_DOMAIN=\nWATCH_IP=\nCF_API_TOKEN=\nBACKUP_HOST=storm-central-pi.vercel.app\nNTFY_TOPIC=\n' | sudo tee /etc/stormcentral/setup.env > /dev/null
           echo 'DATABASE_URL=file:/opt/stormcentral/test.db' | sudo tee /etc/stormcentral/app.env > /dev/null
       - name: Install the web app with vps/setup.sh
-        run: sudo STORMCENTRAL_BRANCH="$BRANCH" bash vps/setup.sh < /dev/null
+        run: |
+          set -o pipefail
+          sudo STORMCENTRAL_BRANCH="$BRANCH" bash vps/setup.sh < /dev/null | tee /tmp/first.txt
+          grep -q '==> Done' /tmp/first.txt
+          # Nobody can get to app.test from outside, and it says so.
+          grep -q "https://app.test doesn't answer from outside" /tmp/first.txt
       - name: Running it again updates the server, and takes away the live stream older versions installed
         # Before Caddy keeps to 127.0.0.1 (below): setup.sh writes its settings again. The stream's parts are stand-ins.
         run: |
@@ -46,7 +51,11 @@ jobs:
           sudo systemctl enable --now stormcentral-stream stormcentral-stream-vertical stormcentral-stream-restart.timer ollama
           # The timer's first run is building main by now, and only one update runs at a time: setup.sh's own would do nothing.
           sudo systemctl stop stormcentral-app-deploy.timer stormcentral-app-deploy.service
+          caddy=$(cat /etc/caddy/Caddyfile*| md5sum)
           sudo STORMCENTRAL_BRANCH="$BRANCH" bash vps/setup.sh < /dev/null | tee /tmp/again.txt
+          # The same answers: Caddy's settings are the same, and none are put aside.
+          test "$caddy" = "$(cat /etc/caddy/Caddyfile* | md5sum)"
+          grep -q '==> Done' /tmp/again.txt
           grep -q 'The live stream is gone from this server' /tmp/again.txt
           grep -q '^Now running' /tmp/again.txt
           test -z "$(systemctl list-unit-files --no-legend 'stormcentral-stream*'; systemctl list-units --all --no-legend 'stormcentral-stream*')"
@@ -57,6 +66,25 @@ jobs:
           if sudo grep -E '^(YT_|AI=)' /etc/stormcentral/setup.env; then echo "::error::The stream's answers are still saved"; exit 1; fi
           systemctl is-active stormcentral-app stormcentral-app-deploy.timer
           curl -sf http://127.0.0.1:3000/api/health | grep '"ok":true'
+      - name: Settings that Caddy doesn't take leave the app and Caddy as they are
+        run: |
+          before=$(sudo md5sum /etc/caddy/Caddyfile)
+          pid=$(systemctl show -p MainPID --value stormcentral-app)
+          refused() { # refused "What it says" (what is wrong is in setup.env)
+            if sudo STORMCENTRAL_BRANCH="$BRANCH" bash vps/setup.sh < /dev/null > /tmp/refused.txt 2>&1; then cat /tmp/refused.txt; exit 1; fi
+            tail -5 /tmp/refused.txt
+            grep -q "$1" /tmp/refused.txt
+            test "$before" = "$(sudo md5sum /etc/caddy/Caddyfile)"
+            test "$pid" = "$(systemctl show -p MainPID --value stormcentral-app)"
+            curl -sf http://127.0.0.1:3000/api/health | grep -q '"ok":true'
+          }
+          sudo cp /etc/stormcentral/setup.env /tmp/setup.env
+          sudo sed -i 's/^WATCHER_IP=.*/WATCHER_IP=203.0.113/' /etc/stormcentral/setup.env
+          refused "isn't an IP address like"
+          # Looks like one, and only Caddy knows better.
+          sudo sed -i 's/^WATCHER_IP=.*/WATCHER_IP=1::2::3/' /etc/stormcentral/setup.env
+          refused "Run the same command again"
+          sudo cp /tmp/setup.env /etc/stormcentral/setup.env
       - name: Caddy listens on 127.0.0.1 only
         # Since Dec 9, 2026 a proxy of GitHub's own holds 127.0.0.2:443 on some of its machines (actions/runner-images#15496),
         # and Caddy, which listens on every address, can't start there.
