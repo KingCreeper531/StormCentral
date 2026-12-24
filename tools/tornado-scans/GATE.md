@@ -82,3 +82,11 @@ Neither passes. B minus A is -0.8 (90% range -3.2 to 1.4). Every fold picked the
 
 ## A check of the no (written before it is run; it decides nothing)
 A wrong join would give 50 as well. So the same code runs once with path 1's **first** chance in place of `second`, as starting point and for the pairs. The first step has never seen the network, and the network is known to add much to it. If the looks sit at the right storms, A has to lie clearly above 55. If not, the join is broken and the no above doesn't count.
+
+**The check: the join is right.** From the first step's chance, A has 67.8 of 100 [62.7 to 73.3] and B 67.9 [62.6 to 73.7]; for tornadoes still to come 62.4 and 63.1 (`check-first.json`). So the inner values know a lot about these storms, and path 1's second step already has all of it that this gate can see, from the network's one number at the storm's place. Several scans give no more than one, not even here.
+
+## What follows
+- **By the rule: stopped.** The published network isn't learned further (A) and no version of it with several scans is built (B). Two of ten tries are used, both no. The 280 days weren't touched, so no count was spent.
+- **What the no covers:** the published network's inner layer at one place near the storm, squeezed to 16 numbers, over the last four looks. It could have seen about 56 of 100, not 53.
+- **What it doesn't cover:** a network that learns something new from the pictures themselves, because what the published one threw away isn't in its inner layer. That is what the session on `tornado-ahead` tries, with a network and a goal of its own.
+- **Cost of a live look,** as measured here on 80 scans: about 1 second of one core for a scan, with decoding, network and packing.
