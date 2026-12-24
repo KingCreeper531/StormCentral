@@ -77,7 +77,7 @@ function NextHourLegend({ data: d }: { data: RadarData }) {
   return (
     <div className="overlay w-64 px-2.5 py-2">
       <p className="text-xs font-medium text-ink">
-        {said.until ? (d.radar.nextHourKind === "rain" ? t("Chance of rain by {time}", { time: said.until }) : t("Chance of a heavy shower or storm by {time}", { time: said.until })) : t("Chance of rain in the next hour (Experiment)")}
+        {said.until ? (d.radar.nextHourKind === "rain" ? t("Chance of rain on the radar by {time}", { time: said.until }) : t("Chance of a heavy shower or storm by {time}", { time: said.until })) : t("Chance of rain in the next hour (Experiment)")}
       </p>
       <p className="mt-1 text-xs text-ink">{said.text}</p>
       {said.until && <Steps kind={d.radar.nextHourKind} className="mt-1.5" />}

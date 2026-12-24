@@ -9,7 +9,8 @@ What it can't do, and what speaks against it:
 - Dying storms stay too large: 1.8 times the real area after an hour (today's picture 2.7 times). Growing ones stay too small, 0.7 times.
 - In quiet areas its yes-or-no picture of storms (35 dBZ, 30 minutes) isn't better than today's: CSI 0.060 and 0.064.
 - Today's picture keeps the texture: on squares of 40 km it scores better for heavy echo (45 dBZ) at every lead, and at 35 dBZ up to 45 minutes. The network spreads out where it isn't sure.
-- Not tested: the radar tiles of the app itself, Alaska, Hawaii, Puerto Rico and Guam, other starts than half past the hour, and whether echo aloft reaches the ground.
+- "Within the hour" is counted at six moments here, 10 minutes apart. Counted at every 2-minute scan, more came than was said (TEST.md, "Changes").
+- Not tested: Alaska, Hawaii, Puerto Rico and Guam, other starts than half past the hour, and whether echo aloft reaches the ground.
 
 35 days, 800 starts
 
