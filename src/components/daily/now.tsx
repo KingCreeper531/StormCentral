@@ -13,6 +13,7 @@ import { airLine, nextRain, quietHeading, rainAndTonight, rainHeading, sunLine, 
 import { clockIn, dayFmtIn, fmtIn, middayOf, todayIndex } from "@/lib/weather/view";
 import { describeCode, iconName } from "@/lib/weather/wmo";
 import { PAD } from "../opening/parts";
+import { useExampleTitle } from "../shell/place-header";
 import { ForecastSource } from "./forecast-source";
 import { rich } from "./rich";
 import { SkyIcon } from "./sky-icon";
@@ -144,6 +145,7 @@ export function QuietHero({ f, now, className }: Props) {
   const d = todayIndex(f, now);
   const sky = t(describeCode(c.code).label);
   const heading = quietHeading(f, say);
+  const example = useExampleTitle();
   const lo = f.daily.tMin[d];
   const hi = f.daily.tMax[d];
   const temp = fmt.temp(c.temp);
@@ -163,8 +165,9 @@ export function QuietHero({ f, now, className }: Props) {
         {heading ? t("{sky}, feels like {temp}", { sky, temp: fmt.temp(c.feelsLike) }) : t("Feels like {temp}", { temp: fmt.temp(c.feelsLike) })}
       </p>
       <h1 className="mt-0.5 mb-3 text-[1.6875rem] leading-8 font-[650] tracking-[-0.025em] text-balance text-ink md:mt-3.5 md:mb-5 md:[@media(max-height:499px)]:mt-1 md:[@media(max-height:499px)]:mb-2 md:text-[1.75rem] md:leading-9 xl:text-[1.875rem]">
-        {heading ? <Sentences>{heading}</Sentences> : sky}
+        {example ?? (heading ? <Sentences>{heading}</Sentences> : sky)}
       </h1>
+      {example && heading && <p className="-mt-1.5 mb-3 text-base leading-[1.3125rem] text-ink">{heading}</p>}
       <OutsideLine f={f} now={now} className="mb-3" />
       <SnowLine f={f} now={now} className="mb-3" />
       <SavedNote f={f} now={now} className="mb-3" />
@@ -197,12 +200,14 @@ function SnowLine({ f, now, className }: Props) {
 /** The opening's words without the figures, when "Current conditions" is hidden or stands further down. */
 export function QuietWords({ f, now, className }: Props) {
   const heading = quietHeading(f, useSay(now));
-  if (!heading) return null;
+  const example = useExampleTitle();
+  if (!heading && !example) return null;
   return (
     <div className={cn("grow pt-3 pb-4 md:py-6", PAD, className)}>
       <h1 className="text-[1.6875rem] leading-8 font-[650] tracking-[-0.025em] text-balance text-ink md:text-[1.75rem] md:leading-9 xl:text-[1.875rem]">
-        <Sentences>{heading}</Sentences>
+        {example ?? <Sentences>{heading!}</Sentences>}
       </h1>
+      {example && heading && <p className="mt-1.5 text-base leading-[1.3125rem] text-ink">{heading}</p>}
     </div>
   );
 }

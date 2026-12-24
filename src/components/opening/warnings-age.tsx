@@ -23,7 +23,7 @@ export function useWarningsAge(m: OpeningModel): string | null {
   const country = { data: national.data, dataUpdatedAt: national.dataUpdatedAt, fetchStatus: national.fetchStatus, errorUpdatedAt: national.errorUpdatedAt, error: national.isEnabled ? national.error : null };
   const since = oldestSince([local, country], m.say.now);
   const archive = fromArchive([local, national], m.say.now);
-  if ((since === null && !archive) || lookingBack || m.opening.kind === "unknown") return null;
+  if ((since === null && !archive) || lookingBack || m.opening.example || m.opening.kind === "unknown") return null;
   return archive ? t("From the Iowa State University archive, the weather service isn't answering") : t("Warnings as of {time}, the weather service isn't answering", { time: issuedIn(m.say.timeZone, since!, m.say.now, t) });
 }
 

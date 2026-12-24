@@ -103,7 +103,7 @@ export function OtherAlerts({
   const t = useT();
   const [open, setOpen] = useState(false);
   const id = useId();
-  const rows = (o.warning ? o.alerts.slice(1) : o.alerts).map((a) => alertRow(a, say));
+  const rows = (o.warning ? o.alerts.slice(1) : o.alerts).map((a) => alertRow(a, say, o.example));
   if (!rows.length) return null;
   const inRow = inline && !!o.warning;
   const shown = inRow ? Math.max(show, rows.findLastIndex(ownRow) + 1) : show;

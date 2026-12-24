@@ -5,6 +5,7 @@ import { useAlertsHere, useForecast } from "@/hooks/queries";
 import { begunFirst, startsAt } from "@/lib/alert-when";
 import type { WeatherAlert } from "@/lib/api/types";
 import { alertCategory, alertMatchesLevel } from "@/lib/alerting/engine";
+import { isExample } from "@/lib/first-visit";
 import { untilFromIso } from "@/lib/alerting/format";
 import { useFormat } from "@/hooks/use-format";
 import { useNow } from "@/hooks/use-now";
@@ -114,6 +115,7 @@ export function DesktopTray() {
   const forecast = useForecast();
   const alerts = useAlertsHere();
   const place = useAppStore((s) => s.location.name);
+  const example = useAppStore((s) => isExample(s.location));
   const fmt = useFormat();
   const h24 = useAppStore((s) => s.clock === "24");
   const lastSent = useRef("");
@@ -126,7 +128,7 @@ export function DesktopTray() {
 
   // Re-checked every minute, so an expired warning drops off even between alert refreshes.
   const now = useNow(60_000);
-  const warning = useMemo(() => topWarning(alerts, now), [alerts, now]);
+  const warning = useMemo(() => (example ? null : topWarning(alerts, now)), [alerts, now, example]);
 
   const status = useMemo(() => {
     if (!hasData) return null;

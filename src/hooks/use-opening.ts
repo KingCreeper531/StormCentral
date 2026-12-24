@@ -6,6 +6,7 @@ import { alertsUnknown } from "@/lib/alerts";
 import type { WeatherAlert } from "@/lib/api/types";
 import { timePrefsVersion } from "@/lib/clock";
 import { warnedByCanada } from "@/lib/canada";
+import { isExample } from "@/lib/first-visit";
 import { distanceToGeometryKm, geometryContains } from "@/lib/geo";
 import { useT } from "@/lib/i18n/use-t";
 import type { StormMark } from "@/lib/map-marks";
@@ -128,7 +129,8 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
   const canadaList = useCanadaWarnings(inCanada);
   const own = (inCanada && canadaList.data?.alerts) || NO_ALERTS;
   const say = useMemo<Speaking & { clock: number }>(() => ({ t, units, now, timeZone, clock }), [t, units, now, timeZone, clock]);
-  const { storms, passing, status, tracksAt, failing, retry: retryTracks } = useTracks(place, estimate, now);
+  const example = isExample(loc);
+  const { storms, passing, status, tracksAt, failing, retry: retryTracks } = useTracks(place, estimate && !example, now);
 
   // The app keeps trying for 15 seconds before a request counts as failed. That's long to leave someone with
   // "Checking warnings": after two tries it says what's known by then, and goes on trying.
@@ -161,10 +163,10 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
   const opening = useMemo(
     () =>
       openingState(
-        { place, local: here, national: elsewhere, unknown, answered, checkedAt, covered: !uncovered, partial, othersAt, canada, canadaAt, storms, passing, lookingBack },
+        { place, local: here, national: elsewhere, unknown, answered, checkedAt, covered: !uncovered, partial, othersAt, canada, canadaAt, storms, passing, lookingBack, example },
         say,
       ),
-    [place, here, answered, uncovered, partial, othersAt, checkedAt, canada, canadaAt, elsewhere, unknown, storms, passing, lookingBack, say],
+    [place, here, answered, uncovered, partial, othersAt, checkedAt, canada, canadaAt, elsewhere, unknown, storms, passing, lookingBack, example, say],
   );
 
   const tracks = useMemo(() => trackLines(trackingRows(storms ?? [], passing, place, say), place, say), [storms, passing, place, say]);

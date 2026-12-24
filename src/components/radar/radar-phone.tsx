@@ -15,6 +15,7 @@ import { useT } from "@/lib/i18n/use-t";
 import { saidByLead } from "@/lib/opening-tracks";
 import { cn } from "@/lib/utils";
 import { CheckLine, StormTracking } from "../opening";
+import { useExampleTitle } from "../shell/place-header";
 import { HANDLE, Sheet, TOUCH_HANDLE_EXTRA, type Detent } from "../ui/sheet";
 import { HazardSwatch, type RankedAlert } from "./alert-list";
 import { useLoop } from "./loop-context";
@@ -158,11 +159,12 @@ function Peek({ data: d, opening, mapped, detail, actions, onOpen }: Pick<PhoneS
   const t = useT();
   const fmt = useFormat();
   const { ranked, warningsFailed, national } = d.alerts;
+  const example = useExampleTitle();
   const where = (r: RankedAlert) => {
     // The peek has one line: of one that hasn't begun, when it does.
     const begins = startsAt(r.alert, d.now);
     const when = begins != null ? t("from {start}", { start: untilIn(d.warningZone, begins, d.now, t) }) : (whenText(r.alert, d.warningZone, d.now, t) ?? "");
-    return r.inside ? t("Over your location, {when}", { when }) : t("{distance} away, {when}", { distance: fmt.distanceKm(r.distanceKm), when });
+    return r.inside ? (example ? t("Over {place}, {when}", { place: d.placeName, when }) : t("Over your location, {when}", { when })) : t("{distance} away, {when}", { distance: fmt.distanceKm(r.distanceKm), when });
   };
   // With no warnings about, what the radar shows says more than how far the list reaches; that's in the open sheet.
   const reading = useReadingText(opening);
@@ -190,6 +192,7 @@ function Peek({ data: d, opening, mapped, detail, actions, onOpen }: Pick<PhoneS
     const sub = detail.kind === "alert" ? (r ? where(r) : whenLine(detail.alert, d.warningZone, d.now, t)) : (selectionLine(detail, t) ?? "");
     line = { color: detail.kind === "alert" ? detail.alert.color : undefined, title: selectionTitle(detail, t), sub, press: () => onOpen() };
   } else if (top) line = { color: top.alert.color, title: eventName(t.lang, top.alert.event), sub: where(top), press: () => actions.focusAlert(top.alert) };
+  else if (example && !d.archived) line = { title: example, sub: reading ?? undefined, press: () => onOpen() };
   else if (d.archived && national.data && !warningsFailed) line = { title: t("No warnings in effect then"), sub: t("Within {distance} of {place}", { distance: fmt.distanceKm(d.radiusKm), place: d.placeName }), press: () => onOpen("alerts") };
   // Nobody we ask warns for this place: then there's no "no warnings" either.
   else if ((notice?.about === "uncovered" || notice?.about === "partial") && !(warningsFailed && notice.about === "partial")) line = { title: notice.title, sub: notice.detail, press: () => onOpen("alerts") };

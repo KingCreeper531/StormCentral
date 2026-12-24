@@ -257,6 +257,8 @@ export const RADAR: Record<string, string> = {
 
   // ─── alert-list.tsx, warning-squares.tsx ───────────────────────────────────
   "No storm warnings within {distance}": "Sin avisos de tormenta a menos de {distance}",
+  "No storm warnings within {distance} of {place}": "Sin avisos de tormenta a menos de {distance} de {place}",
+  "Over {place}": "Sobre {place}",
   "Over your location": "Sobre tu ubicación",
   Ending: "Terminando",
   "{n} min left": "Quedan {n} min",

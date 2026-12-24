@@ -7,9 +7,11 @@ import type { NearAlert } from "@/lib/abroad";
 import { tagLabel } from "@/lib/alerts";
 import type { WeatherAlert } from "@/lib/api/types";
 import type { PlaceZone } from "@/lib/clock";
+import { isExample } from "@/lib/first-visit";
 import { eventName } from "@/lib/i18n/nws-events";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
+import { useAppStore } from "@/store/app-store";
 import { EmptyState } from "../ui/misc";
 import { sentenceCase } from "./radar-legend";
 
@@ -58,6 +60,7 @@ export function AlertList({
 }) {
   const fmt = useFormat();
   const t = useT();
+  const example = useAppStore((s) => (isExample(s.location) ? s.location.name : null));
   if (!items.length) return <EmptyState title={emptyTitle} />;
   return (
     <ul className="divide-y divide-line">
@@ -84,7 +87,7 @@ export function AlertList({
                 </span>
                 <span className="mt-0.5 block truncate text-xs text-ink-3">{a.areaDesc}</span>
                 <span className="mt-0.5 flex flex-wrap items-baseline justify-between gap-x-3 text-xs tabular">
-                  <span className={inside ? "font-medium text-ink-2" : "text-ink-3"}>{inside ? t("Over your location") : t("{distance} away", { distance: fmt.distanceKm(distanceKm) })}</span>
+                  <span className={inside ? "font-medium text-ink-2" : "text-ink-3"}>{inside ? (example ? t("Over {place}", { place: example }) : t("Over your location")) : t("{distance} away", { distance: fmt.distanceKm(distanceKm) })}</span>
                   <span className="min-w-0 text-ink-3">{whenLine(a, timeZone, now, t)}</span>
                 </span>
               </span>

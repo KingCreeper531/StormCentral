@@ -8,6 +8,9 @@ import type { AppLocation } from "@/store/app-store";
 /** They named the place themselves, now or on an earlier visit. */
 export const choseTheirPlace = (l: Pick<AppLocation, "source"> | undefined) => l?.source === "search" || l?.source === "gps";
 
+/** Nobody chose it: the weather of an example, never to be taken for the reader's own. A link's place is what somebody was sent to see. */
+export const isExample = (l: Pick<AppLocation, "source">) => l.source === "default";
+
 const same = (a: number, b: number) => Math.abs(a - b) < 1e-4;
 
 /**

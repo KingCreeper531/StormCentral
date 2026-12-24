@@ -5,6 +5,7 @@ import { useEffect, useLayoutEffect, useSyncExternalStore } from "react";
 import { qk } from "@/hooks/queries";
 import { preloadPart, usePart } from "@/hooks/use-part";
 import type { AlertsResponse } from "@/lib/api/types";
+import { isExample } from "@/lib/first-visit";
 import { likelyRoom, makeRoom } from "@/lib/red-room";
 import { useAppStore } from "@/store/app-store";
 
@@ -22,6 +23,7 @@ export function RedWarning() {
   // Coming from Daily or Radar the warning is known: the page is right in the very paint it comes in. The bar puts right what isn't.
   useLayoutEffect(() => {
     if (document.documentElement.style.getPropertyValue("--red-h")) return;
+    if (isExample(useAppStore.getState().location)) return;
     const known = qc.getQueryData<AlertsResponse>(qk.localAlerts(useAppStore.getState().location));
     if (known?.alerts.some((a) => a.event === "Tornado Warning")) makeRoom(likelyRoom(window.innerWidth), true);
   }, [qc]);

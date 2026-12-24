@@ -4,6 +4,7 @@ import { Search } from "lucide-react";
 import { useSyncExternalStore } from "react";
 import { useForecast } from "@/hooks/queries";
 import { useNow } from "@/hooks/use-now";
+import { isExample } from "@/lib/first-visit";
 import { useT } from "@/lib/i18n/use-t";
 import { appleKeyboard } from "@/lib/platform";
 import { cn } from "@/lib/utils";
@@ -19,6 +20,13 @@ export function usePlaceName(): string {
   const t = useT();
   const name = useAppStore((s) => s.location.name);
   return name === "My location" ? t("My location") : name;
+}
+
+/** "Example: Norman, OK" while the place on screen is one nobody chose, else null. */
+export function useExampleTitle(): string | null {
+  const t = useT();
+  const place = usePlaceName();
+  return useAppStore((s) => isExample(s.location)) ? t("Example: {place}", { place }) : null;
 }
 
 /** The time at the selected place, or null until its forecast (and so its time zone) is here. */

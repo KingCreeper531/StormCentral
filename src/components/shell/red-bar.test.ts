@@ -13,6 +13,9 @@ import { RedBar } from "./red-bar";
 import { loadRedBar, RedWarning } from "./red-warning";
 import { UnderWarnings } from "./under-warnings";
 
+// The place the store starts with stands for one the reader chose.
+vi.mock("@/lib/first-visit", async (real) => ({ ...(await real<object>()), isExample: () => false }));
+
 const page = vi.hoisted(() => ({ path: "/news" }));
 vi.mock("next/navigation", () => ({ usePathname: () => page.path, useRouter: () => ({ push: () => {} }) }));
 
