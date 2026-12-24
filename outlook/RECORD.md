@@ -23,6 +23,8 @@ written before the first counted day. A change to them, or to the formula, start
   more, a thunderstorm gust of 58 mph (50 kt) or more, thunderstorm wind damage, in the lower 48 states. The same kind
   within 5 km and 10 minutes counts once; a gust and wind damage are one kind.
 - They are read three days later and again until the tenth day, because damage is often reported late. Then they are fixed.
+- A line of the list that can't be read is left out. A list that was cut off isn't used. A day whose reports couldn't be
+  had by the fourteenth day isn't counted, and is named with the gaps.
 - **The hours** of an outlook: 2 to 7 hours after its model run's time, as in the test.
 - **A day** runs from 12 to 12 UTC and has the outlooks whose run falls in it. The first is 2026-12-24.
 
@@ -49,11 +51,15 @@ written before the first counted day. A change to them, or to the formula, start
   reach 30 areas on a single stormy day, which says as much as one day does. The simple rule, the hours the test had and
   the hours in between each need 10 days with areas of their own. Until then only since when it counts and how many there
   are.
+- **Single rows** (a size, a kind of report, a chance for one place) have a share only from 5 days with something in them,
+  and from 10 areas, 30 reports or 300 squares.
 
 ## When to stop
 
 Once there are 30 days with areas: if the whole 90 % range of "right" or of "found" lies under 50 of 100, the experiment has
 failed in real use, and switching it off is proposed. 50 of 100 is the bar the test had to pass.
+
+Once this line is reached, that stays said, with its day, also after better days or a new formula.
 
 ## What is said beside it
 
