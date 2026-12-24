@@ -135,8 +135,9 @@ afterEach(() => {
 
 function open(map = fakeMap(), reduced = false) {
   const said: string[] = [];
-  const p = new OpeningPicture(map as unknown as MlMap, { reduced, onScan: () => said.push("scan"), onGone: () => said.push("gone"), onEnd: () => said.push("end") });
-  return { p, map, said };
+  const waits: boolean[] = [];
+  const p = new OpeningPicture(map as unknown as MlMap, { reduced, onScan: () => said.push("scan"), onWait: (w) => waits.push(w), onGone: () => said.push("gone"), onEnd: () => said.push("end") });
+  return { p, map, said, waits };
 }
 /** A picture that's all there: land, scan and one warning. */
 async function whole(map = fakeMap(), reduced = false) {
@@ -185,8 +186,8 @@ it("lets its scan go only once the map has painted its own whole", async () => {
   expect(canvases.scan!.style.opacity).toBe("0");
 });
 
-it("shows the scan once the tiles under the warnings are in, and those after that softly", async () => {
-  const { p, said } = open();
+it("shows on a slow line what's there of the scan after a second, says that some is missing, and has the rest come in softly", async () => {
+  const { p, said, waits } = open();
   p.setStyle(DRESSED);
   // The warning is in the lower left, the place in the lower right.
   p.setWarnings(warning(-86, 31.2));
@@ -195,13 +196,18 @@ it("shows the scan once the tiles under the warnings are in, and those after tha
   // What it can't do without is asked for first.
   expect(asked.map((a) => a.url.split("/").slice(3).join("/")).slice(0, 2).sort()).toEqual(["6/16/26", "6/17/26"].sort());
   await tiles(/6\/16\/25/);
-  await pass(1_500);
+  await pass(500);
   expect(canvases.scan!.on).toEqual([]);
   expect(said).toEqual([]);
-  await tiles(/6\/16\/26|6\/17\/26/);
+  await pass(600);
   expect(canvases.scan!.style.opacity).toBe("0.85");
   expect(said).toEqual(["scan"]);
+  expect(canvases.scan!.on).toHaveLength(1);
+  await tiles(/6\/16\/26|6\/17\/26/);
+  await pass(300);
   expect(canvases.scan!.on).toHaveLength(3);
+  // Under a warning a gap would read as dry weather.
+  expect(waits).toEqual([true]);
   await tiles(/6\/17\/25/);
   const late = () => Number(canvases.scan!.on.find((t) => t.startsWith("6/17/25"))!.split(" ")[1]);
   expect(late()).toBeLessThan(0.2);
@@ -210,6 +216,7 @@ it("shows the scan once the tiles under the warnings are in, and those after tha
   expect(late()).toBeLessThan(0.9);
   await pass(200);
   expect(late()).toBe(1);
+  expect(waits).toEqual([true, false]);
 });
 
 it("lets the storms' small list go before the land, which would keep a rotation off the map on a slow line, but not for good", async () => {
@@ -236,7 +243,7 @@ it("lets the storms' small list go before the land, which would keep a rotation 
   expect(land()).toBeGreaterThan(0);
 });
 
-it("leaves the scan to the map when there's none to be had here, or the map is ahead of it", async () => {
+it("leaves the scan to the map when there's none to be had here, and shows it without land when that doesn't come", async () => {
   const a = open();
   a.p.setStyle(DRESSED);
   a.p.setWarnings("none");
@@ -244,6 +251,7 @@ it("leaves the scan to the map when there's none to be had here, or the map is a
   await tiles(/land/);
   await tiles(/noaa/, false);
   expect(a.said).toEqual(["scan", "gone"]);
+  expect(a.waits.at(-1)).toBe(false);
 
   // The land doesn't come.
   const b = open();
@@ -255,8 +263,12 @@ it("leaves the scan to the map when there's none to be had here, or the map is a
   b.map.paint.set("radar-lyr-a", 0);
   await pass(500, b.map);
   expect(b.said).toEqual([]);
-  await pass(1_000, b.map);
-  expect(b.said).toEqual(["scan", "gone"]);
+  await pass(600, b.map);
+  expect(b.said).toEqual(["scan"]);
+  // The map shows its own from then on.
+  b.map.paint.set("radar-lyr-a", 0.85);
+  await pass(500, b.map);
+  expect(b.said.at(-1)).toBe("gone");
 });
 
 it("draws nothing on a tilted map, not even before that has its style", () => {
