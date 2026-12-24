@@ -244,14 +244,15 @@ export const runName = (began: number, kind: Kind = "run") => new Date(began).to
 export async function isOut(began: number): Promise<boolean> {
   return (await get(`${fileOf(began, Math.max(...hoursOf(began)))}.idx`)) != null;
 }
-/** The same for the HRRR's two days, which take some 40 minutes longer. */
-export const hrrrIsOut = async (began: number, last = HRRR_LAST) => (await get(`${fileOf(began, last, true)}.idx`)) != null;
+/** The same for the HRRR up to an hour: its first 18 are there after some 85 minutes, its two days after 110. */
+export const hrrrIsOut = async (began: number, last: number) => (await get(`${fileOf(began, last, true)}.idx`)) != null;
 
 /** What is loaded of a run: all of it; an update, the first 36 hours of a run in between, laid over the last whole one; or `FIRST_HOURS`, for yesterday. */
 export type Kind = "run" | "update" | "first";
 export const UPDATE_HOURS = 36;
 /** How far every hour's HRRR goes; only those of 0, 6, 12 and 18 UTC have two days. */
 export const HRRR_SHORT = 18;
+export const hrrrReach = (began: number) => (began % (6 * 3_600_000) === 0 ? HRRR_LAST : HRRR_SHORT);
 export const updateIsOut = async (began: number) => (await get(`${fileOf(began, UPDATE_HOURS)}.idx`)) != null;
 
 /**
@@ -260,7 +261,7 @@ export const updateIsOut = async (began: number) => (await get(`${fileOf(began, 
 export async function loadRun(began: number, dir: string, script: string, log: (s: string) => void = () => {}, kind: Kind = "run"): Promise<RunInfo> {
   const start = performance.now();
   const allHours = hoursOf(began).filter((h) => h <= (kind === "run" ? LAST : kind === "update" ? UPDATE_HOURS : FIRST_HOURS));
-  const hrrrLast = kind === "run" ? HRRR_LAST : HRRR_SHORT;
+  const hrrrLast = kind === "run" ? hrrrReach(began) : HRRR_SHORT;
   const indexes = new Map<number, Map<string, Range>>();
   await inTurns(allHours, 6, async (hour) => {
     const text = await get(`${fileOf(began, hour)}.idx`);
@@ -269,7 +270,7 @@ export async function loadRun(began: number, dir: string, script: string, log: (
   });
   // Without the HRRR there is still a forecast, a little less good for today and tomorrow.
   const hrrrIndexes = new Map<number, Map<string, Range>>();
-  if (kind !== "first" && (kind === "update" || began % (6 * 3_600_000) === 0) && (await hrrrIsOut(began, hrrrLast))) {
+  if (kind !== "first" && (await hrrrIsOut(began, hrrrLast))) {
     await inTurns(Array.from({ length: hrrrLast }, (_, i) => i + 1), 6, async (hour) => {
       const text = await get(`${fileOf(began, hour, true)}.idx`);
       if (text) hrrrIndexes.set(hour, readIndex(new TextDecoder().decode(text)));

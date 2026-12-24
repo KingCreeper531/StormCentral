@@ -27,9 +27,9 @@ export const OWN_STANDS_IN = FOR === "all" || FOR === "stand-in";
 /** Its answer takes milliseconds; a connection that needs longer than this has Open-Meteo asked as well. */
 export const OWN_WAIT_MS = 1_200;
 /** From this age of its run on, Open-Meteo is nearer (forecast-server/proof), and it isn't a choice any more. */
-export const OWN_OLDEST_MS = 9 * 3_600_000;
+export const OWN_OLDEST_MS = 7 * 3_600_000;
 /** Until this one it is still nearer than the National Weather Service's, for which it stands in. */
-export const STAND_IN_OLDEST_MS = 24 * 3_600_000;
+export const STAND_IN_OLDEST_MS = 14 * 3_600_000;
 
 /** Whether a forecast from `source` may be ours at this place. */
 export const ownServes = (source: string | null, lat: number, lon: number, url = OWN_URL, forAll = OWN_FOR_ALL) =>

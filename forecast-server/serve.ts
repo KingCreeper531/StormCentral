@@ -1,5 +1,5 @@
 /**
- * Storm Central's own US forecast: loads NOAA's National Blend four times a day, and its next day and a half every hour,
+ * Storm Central's own US forecast: loads NOAA's National Blend every three hours, and its next day and a half every hour,
  * and answers one place at a time.
  *
  *   node serve.mjs              the server (settings: README.md)
@@ -21,7 +21,7 @@ import { gzipSync } from "node:zlib";
 import zoneOf from "@photostructure/tz-lookup";
 import { in48States } from "../src/lib/us-outline";
 import { Heights, loadHeights } from "./heights";
-import { FIRST, HRRR_SHORT, hrrrIsOut, isOut, loadRun, runName, runsIn, updateIsOut } from "./load";
+import { FIRST, HRRR_SHORT, hrrrIsOut, hrrrReach, isOut, loadRun, runName, runsIn, updateIsOut } from "./load";
 import { clockAt, makeForecast, type Part } from "./place";
 import { loadSky, Sky } from "./sky";
 import { around, Run } from "./store";
@@ -31,16 +31,18 @@ const DIR = process.env.FORECAST_DIR ?? "./forecast-data";
 const PORT = Number(process.env.FORECAST_PORT ?? 8090);
 const HOST = process.env.FORECAST_HOST ?? "127.0.0.1";
 const HOUR = 3_600_000;
-/** The Blend runs every hour; these are loaded, in UTC. */
-const EVERY_H = 6;
-/** The Blend is out about 70 minutes after its hour, the HRRR about 110: that one is waited for until `NOT_LATER`. */
+/** The Blend runs every hour; these are loaded whole, in UTC. */
+const EVERY_H = 3;
+/** The GFS's runs, and the HRRR's that go two days. */
+const LONG_H = 6;
+/** The Blend is out about 70 minutes after its hour, the HRRR about 85 or 110: that one is waited for until `NOT_LATER`. */
 const OUT_AFTER = 65 * 60_000;
 const NOT_LATER = 150 * 60_000;
 /** The first 36 hours of any hour's Blend are out after 45 minutes, that hour's HRRR after about 85: later than this it's done without. */
 const UPDATE_AFTER = 80 * 60_000;
 const UPDATE_NOT_LATER = 120 * 60_000;
-/** Older than this, nothing is served and the app asks Open-Meteo: a run is missing, and its forecast is nearer by then (README.md). */
-const OLDEST = 9 * HOUR;
+/** Older than this, nothing is served: the National Weather Service's forecast may be nearer by then (proof/README.md). When it's too old to be the first choice is the app's to say (src/lib/own-forecast.ts). */
+const OLDEST = 14 * HOUR;
 /** Whole runs that are kept: the one in use and the one before it. */
 const WHOLE = 2;
 /** The first hours of older ones, for yesterday. */
@@ -64,8 +66,8 @@ async function loadJob(began: number) {
   if (!existsSync(path.join(DIR, runName(began)))) await loadRun(began, DIR, self, say);
   // The forecast is good without it; the GFS is out later than the Blend, so it's the run before.
   const have = await Sky.open(skyFile);
-  for (const back of [0, EVERY_H, 2 * EVERY_H]) {
-    const run = began - back * HOUR;
+  for (const back of [0, LONG_H, 2 * LONG_H]) {
+    const run = Math.floor(began / (LONG_H * HOUR)) * LONG_H * HOUR - back * HOUR;
     if (have && have.began >= run) break;
     try {
       await loadSky(run, skyFile);
@@ -85,7 +87,7 @@ async function loadUpdate(began: number) {
 
 async function loadPast(began: number) {
   setPriority(constants.priority.PRIORITY_LOW);
-  for (let run = began - EVERY_H * HOUR; run > began - PAST + EVERY_H * HOUR; run -= EVERY_H * HOUR) {
+  for (let run = (Math.ceil(began / (LONG_H * HOUR)) - 1) * LONG_H * HOUR; run > began - PAST + LONG_H * HOUR; run -= LONG_H * HOUR) {
     if (!existsSync(path.join(DIR, runName(run))) && (await isOut(run))) await loadRun(run, DIR, self, () => {}, "first");
   }
 }
@@ -94,7 +96,7 @@ interface Loaded {
   newest: Run;
   /** The first 36 hours of a run after that one. */
   update: Run | null;
-  /** The first hours of the runs before it, newest first. */
+  /** The first hours of the runs before it, newest first; all of the last one while only that has the HRRR's second day. */
   before: Run[];
   sky: Sky | null;
   terrain: Terrain;
@@ -113,7 +115,7 @@ async function openAll(): Promise<void> {
     try {
       if (!newest && !whole) continue;
       if (!newest) newest = await Run.open(path.join(DIR, name));
-      else before.push(await Run.open(path.join(DIR, name, FIRST)));
+      else before.push(await Run.open(whole && !before.length && newest.info.began % (LONG_H * HOUR) ? path.join(DIR, name) : path.join(DIR, name, FIRST)));
     } catch (err) {
       say(`${name} can't be used: ${String(err)}`);
       // Out of the way, so that it's loaded again.
@@ -142,7 +144,7 @@ async function tidy(): Promise<void> {
     if (k < WHOLE) continue;
     const folder = path.join(DIR, name);
     const began = Date.UTC(+name.slice(0, 4), +name.slice(4, 6) - 1, +name.slice(6, 8), +name.slice(8, 10));
-    if (Date.now() - began > PAST) await rm(folder, { recursive: true, force: true });
+    if (Date.now() - began > PAST || began % (LONG_H * HOUR)) await rm(folder, { recursive: true, force: true });
     else for (const f of await readdir(folder)) if (f !== FIRST) await rm(path.join(folder, f), { force: true });
   }
 }
@@ -161,7 +163,7 @@ async function check(): Promise<void> {
   busy = true;
   try {
     const began = Math.floor((Date.now() - OUT_AFTER) / (EVERY_H * HOUR)) * EVERY_H * HOUR;
-    const due = (now?.newest.info.began ?? 0) < began && (await isOut(began)) && (Date.now() - began >= NOT_LATER || (await hrrrIsOut(began)));
+    const due = (now?.newest.info.began ?? 0) < began && (await isOut(began)) && (Date.now() - began >= NOT_LATER || (await hrrrIsOut(began, hrrrReach(began))));
     if (!due) {
       const hour = Math.floor((Date.now() - UPDATE_AFTER) / HOUR) * HOUR;
       if (!now || hour <= Math.max(now.newest.info.began, now.update?.info.began ?? 0) || !(await updateIsOut(hour))) return;
