@@ -4,6 +4,7 @@ Kept by the keeper of the proof blocks. Newest first.
 
 | When (UTC) | Who | What | Days | Outcome |
 |---|---|---|---|---|
+| 2026-12-24 19:37 | tornado-missed (branch tornado-sky) | Which tornadoes do both older paths miss, and why? Explains only, nothing is learned or chosen | The 71 open days that both paths have scored | Running. An idea that comes out of it is decided on other days |
 | 2026-12-24 19:26 | tornado-sky, 459b274c | Gate: do eight lightning and cloud-top numbers say anything new beside path 2's chance? | 60 open days with tornadoes (`tools/tornado-sky/days.txt` there) | No. Afterwards 7 checks of the same numbers (56 looks), which decide nothing. For delays, one hour of file names and upload times of the closed day 2025-06-10 was listed; nothing was opened, so the day stays in the exam |
 | 2026-12-24 10:41 | Rotation check (branch storm-twins, 6c5bd71e) | Level for a Level 2 rotation check on ProbTor marks | 150 free days, none of them a compare day (`tools/rotation-check/level-days.txt` there) | Stopped by its own rule: 14.4% of the wrong marks gone, 25% needed. Compare days not opened |
 | 2026-12-24 02:54 | TVS rule with ProbSevere (`../tornado-look/RESULT.md`) | One test on fresh days | 377 free days (`../tornado-look/tvs-rule-days.json`) | Limits met, but hardly tested on the new ProbSevere. Next test on the days of 2026 in the first block |
