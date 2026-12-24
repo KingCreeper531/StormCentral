@@ -22,14 +22,17 @@ interface Everything {
 }
 /** After the service refused a question (429, 403), none of its kind is asked for this long: each would make the refusing last longer. */
 const REFUSED_MS = 60_000;
-/** The same after it had an error of its own (503) a few times in a row. */
-const BROKEN_MS = 15_000;
+/**
+ * The same after it had an error of its own (503) a few times in a row. Short for the zones: when it answers one question
+ * in ten, a place has to get to its own, or it misses a hurricane warning that asking would have brought.
+ */
+const BROKEN_MS = { list: 5_000, zones: 200 };
 /**
  * Lets questions through until the service refuses one, or `errors` in a row had none of its answers: then none for a
  * while, and after that one at a time until it answers again. A single error stops nothing: another place's question may
  * well be answered, and without its zones a county-wide warning could be missing there.
  */
-function gate(errors: number) {
+function gate(errors: number, brokenMs: number) {
   let failed = 0;
   let refused = 0;
   let broken = 0;
@@ -37,7 +40,7 @@ function gate(errors: number) {
   const rests = (until: number) => until > Date.now() && until - Date.now() <= REFUSED_MS;
   return async <T>(ask: () => Promise<T>): Promise<T> => {
     if (rests(refused) || rests(broken)) throw new Error("the weather service gets a rest");
-    if (failed >= errors) broken = Date.now() + BROKEN_MS;
+    if (failed >= errors) broken = Date.now() + brokenMs;
     try {
       const answer = await ask();
       failed = broken = 0; // (An answer that was on its way takes no refusal back.)
@@ -45,13 +48,13 @@ function gate(errors: number) {
     } catch (err) {
       const status = err instanceof HttpError ? err.status : 0;
       if (status === 429 || status === 403) refused = Date.now() + REFUSED_MS;
-      else if (status >= 500 && ++failed >= errors) broken = Date.now() + BROKEN_MS;
+      else if (status >= 500 && ++failed >= errors) broken = Date.now() + brokenMs;
       throw err;
     }
   };
 }
-const listGate = gate(2);
-const zonesGate = gate(3);
+const listGate = gate(2, BROKEN_MS.list);
+const zonesGate = gate(3, BROKEN_MS.zones);
 
 /** Some 4 MB, so only loaded while places' own lists can't be had, for all of them at once; nobody waits for the next one (it's 90 seconds old at most then). */
 const everything = (): Promise<Everything> =>
