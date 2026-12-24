@@ -100,7 +100,8 @@
   const caption = $("#tour-caption");
   const note = $("#tour-note");
   const navLinks = $$(".nav-links a");
-  const sections = navLinks.map((a) => $(a.getAttribute("href")));
+  // "#news" is the section, "/discoveries" a page of its own with a section of that name here.
+  const sections = navLinks.map((a) => $(a.getAttribute("href").replace("/", "#")));
   let activeStep = 0;
   let queued = false;
 
