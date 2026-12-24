@@ -7,7 +7,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { StormCell } from "@/lib/feeds/storm-cells";
 import { haversineKm, type LatLon } from "@/lib/geo";
 import { useT } from "@/lib/i18n/use-t";
+import type { Ends } from "@/lib/map/key-points";
 import { bearingLabel, greatCircleLine, measure, minutesToCover } from "@/lib/range-rings";
+import { cn } from "@/lib/utils";
 import { useDialogPart } from "@/hooks/use-dialog-part";
 import { useFormat } from "@/hooks/use-format";
 import { useHotkeys } from "@/hooks/use-hotkeys";
@@ -18,7 +20,6 @@ import { Told } from "../ui/told";
 import { claimClicks } from "./layers/use-layer-click";
 import { useGeoJsonLayers } from "./layers/use-geojson-source";
 import { mapAlive, SLOTS, useMapContext } from "./map-view";
-import type { Ends } from "./measure-keys";
 
 const SRC = "measure";
 /** A start this close to a radar storm cell measures from that storm: its speed gives the time to cover the distance. */
@@ -50,6 +51,7 @@ export function MeasureTool({ cells = [], onClose }: { cells?: readonly StormCel
   /** The cross in the map's middle, while the keyboard measures: the line follows it instead. */
   const [middle, setMiddle] = useState<LatLon | null>(null);
   const { Part: Keys } = useDialogPart(loadKeys, true);
+  const words = useRef<HTMLDivElement>(null);
   const card = useRef<HTMLDivElement>(null);
   usePanelFocus(card, "measure");
   const drag = useRef<{ start: LatLon; x: number; y: number; moved: boolean } | null>(null);
@@ -137,7 +139,7 @@ export function MeasureTool({ cells = [], onClose }: { cells?: readonly StormCel
   const minutes = m && cell?.motion ? minutesToCover(m.km, cell.motion.speedKt) : null;
   const speed = cell?.motion ? fmt.wind(cell.motion.speedKt / KT_PER_MS) : "";
 
-  const hint = middle ? t("Arrows move the map, Enter sets a point") : mouse ? t("Click two points or drag to measure") : t("Tap two points to measure");
+  const hint = mouse ? t("Click two points or drag to measure") : t("Tap two points to measure");
 
   const line = dark ? "#ffd60a" : "#b45309";
   useGeoJsonLayers(
@@ -173,14 +175,18 @@ export function MeasureTool({ cells = [], onClose }: { cells?: readonly StormCel
 
   return (
     <>
-      {Keys && map && <Keys map={map} box={card} ends={ends} onEnds={setEnds} onMiddle={setMiddle} onClose={onClose} />}
-      <div ref={card} tabIndex={-1} role="group" aria-label={t("Measure distance and bearing")} className="on-frame map-card pointer-events-none outline-none absolute top-[var(--map-tools-top,12px)] left-[var(--map-tools-left,50%)] z-[35] flex w-max max-w-[calc(100%-24px)] translate-x-[var(--map-tools-shift,-50%)] items-center gap-2 py-1 pr-1 pl-3">
-        <Told>{middle && ends.a ? null : ((!ends.b ? null : text) ?? hint)}</Told>
-        <div className="min-w-0 text-[13px]">
+      {Keys && map && <Keys map={map} box={card} words={words} ends={ends} onEnds={setEnds} onMiddle={setMiddle} onClose={onClose} />}
+      <div ref={card} tabIndex={-1} role="group" aria-label={t("Measure distance and bearing")} className={cn(
+        "on-frame map-card pointer-events-none outline-none absolute top-[var(--map-tools-top,12px)] left-[var(--map-tools-left,50%)] z-[35] flex w-max max-w-[calc(100%-24px)] translate-x-[var(--map-tools-shift,-50%)] items-center gap-2 py-1 pr-1 pl-3",
+        // A phone on its side: beside the cross, not on it.
+        middle && "[@media(max-height:520px)]:left-[var(--map-tools-left,12px)] [@media(max-height:520px)]:max-w-[calc(50%-32px)] [@media(max-height:520px)]:translate-x-[var(--map-tools-shift,0px)]",
+      )}>
+        <Told>{middle ? null : ((!ends.b ? null : text) ?? hint)}</Told>
+        <div ref={words} className="min-w-0 text-[13px]">
           {text ? (
             <p aria-hidden className="font-semibold text-ink tabular">{text}</p>
           ) : (
-            <p aria-hidden className="text-ink-2">{hint}</p>
+            !middle && <p aria-hidden className="text-ink-2">{hint}</p>
           )}
           {minutes != null && (
             <p className="text-xs text-ink-3 tabular">

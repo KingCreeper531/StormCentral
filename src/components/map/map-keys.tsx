@@ -1,7 +1,8 @@
 "use client";
 
 import type { Map as MlMap } from "maplibre-gl";
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type RefObject } from "react";
+import { createPortal } from "react-dom";
 import { useFormat } from "@/hooks/use-format";
 import { bearingDeg, compassWord, haversineKm, type LatLon } from "@/lib/geo";
 import { useT } from "@/lib/i18n/use-t";
@@ -9,6 +10,7 @@ import { placeInSentence } from "@/lib/opening";
 import { bearingLabel, measure } from "@/lib/range-rings";
 import { atSide } from "@/lib/weather/say-time";
 import { useAppStore } from "@/store/app-store";
+import { Told } from "../ui/told";
 import { mapAlive } from "./map-view";
 
 /** What an arrow moves the map by (px) and for how long (ms): MapLibre's own, for when the map has the keyboard. */
@@ -118,6 +120,32 @@ export function MapCross({ x, y }: { x: number; y: number }) {
   );
 }
 
+/** From the cross's middle to the end of its arms. */
+const CROSS_PX = 14;
+const noChanges = () => () => {};
+
+/** What the keys do, written in the card (`into`) while it has them, and told once. Where the map is so small that the line would lie on the cross (`over` its map), it's only told. */
+export function KeyLine({ into, over, x, y, children }: { into: RefObject<HTMLElement | null>; over: MlMap; x: number; y: number; children: string }) {
+  const slot = useSyncExternalStore(noChanges, () => into.current, () => null);
+  const line = useRef<HTMLParagraphElement>(null);
+  // Each time: the card grows with what's measured, too.
+  useLayoutEffect(() => {
+    const p = line.current;
+    if (!p) return;
+    p.hidden = false;
+    const card = p.closest(".map-card")!.getBoundingClientRect();
+    const map = over.getContainer().getBoundingClientRect();
+    const cross = { x: map.left + x, y: map.top + y };
+    p.hidden = cross.x > card.left - CROSS_PX && cross.x < card.right + CROSS_PX && cross.y > card.top - CROSS_PX && cross.y < card.bottom + CROSS_PX;
+  });
+  return (
+    <>
+      {slot && createPortal(<p ref={line} aria-hidden data-map-keys className="max-w-[17rem] text-xs leading-4 text-ink-2">{children}</p>, slot)}
+      <Told>{children}</Told>
+    </>
+  );
+}
+
 /** What a screen reader is told of the points. */
 export function usePointWords() {
   const t = useT();
@@ -129,7 +157,7 @@ export function usePointWords() {
     return t("{distance} at {bearing} {compass}", { distance: fmt.distanceKm(m.km), bearing: bearingLabel(m.bearing), compass: t(m.compass) });
   };
   return {
-    hint: t("Arrows move the map, Enter sets a point"),
+    keys: t("Arrows move the map, Enter sets a point, Backspace takes it back, Escape ends"),
     between,
     /** Where a spot is, from the place the page is about. */
     where: (p: LatLon) => {

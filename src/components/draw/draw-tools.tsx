@@ -235,7 +235,7 @@ export function DrawToolbar({ map, wide = false }: { map: MlMap | null; /** Two 
 
   return (
     <>
-      {Keys && map && <Keys map={map} box={box} />}
+      {Keys && map && <Keys map={map} box={box} wide={wide} />}
       <div
         ref={box}
         tabIndex={-1}

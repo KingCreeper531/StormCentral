@@ -4,12 +4,13 @@ import type { Map as MlMap } from "maplibre-gl";
 import { useRef, useState, type RefObject } from "react";
 import type { LatLon } from "@/lib/geo";
 import { LIMITS, type DrawKind, type LonLat } from "@/lib/draw/shapes";
+import { drawBack, drawEnter, openPoint, samePoint, type DrawPoint } from "@/lib/map/key-points";
 import { useT } from "@/lib/i18n/use-t";
+import { cn } from "@/lib/utils";
 import { useDrawStore } from "@/store/draw-store";
-import { MapCross, useMapKeys, usePointWords } from "../map/map-keys";
+import { KeyLine, MapCross, useMapKeys, usePointWords } from "../map/map-keys";
 import { Told } from "../ui/told";
 
-const same = (p: LatLon, q: LatLon) => Math.abs(p.lat - q.lat) < 1e-6 && Math.abs(p.lon - q.lon) < 1e-6;
 const newId = () => Math.random().toString(36).slice(2, 10);
 const lonLat = (p: LatLon): LonLat => [p.lon, p.lat];
 
@@ -17,51 +18,45 @@ const lonLat = (p: LatLon): LonLat => [p.lon, p.lat];
  * Drawing with the keyboard (map-keys): two points make a line, an arrow or a circle, the pen goes on from its last one
  * until Enter is pressed twice in a place, and text is typed at the cross. Its code comes with the toolbar.
  */
-export function DrawKeys({ map, box }: { map: MlMap; box: RefObject<HTMLElement | null> }) {
+export function DrawKeys({ map, box, wide }: { map: MlMap; box: RefObject<HTMLElement | null>; /** The toolbar is along the top of a small map: what the keys do goes to the bottom, beside the zoom buttons. */ wide: boolean }) {
   const t = useT();
   const say = usePointWords();
+  const card = useRef<HTMLDivElement>(null);
   const { tool, color, width, shapes, add, undo, setOpen } = useDrawStore();
-  /** The points of what's being drawn, each with the shape that ended there (the first has none). */
-  const [begun, setBegun] = useState<{ tool: DrawKind | null; points: { at: LatLon; id?: string }[] }>({ tool, points: [] });
+  const [begun, setBegun] = useState<{ tool: DrawKind | null; points: DrawPoint[] }>({ tool, points: [] });
   const [typing, setTyping] = useState<LatLon | null>(null);
   /** What was just done, until the map moves on. */
   const [done, setDone] = useState<{ text: string; at: LatLon } | null>(null);
   // Another tool starts anew; and what Undo took away isn't there to go on from.
   const points = begun.tool === tool ? begun.points.filter((p) => !p.id || shapes.some((s) => s.id === p.id)) : [];
-  const keep = (next: typeof points) => setBegun({ tool, points: next });
-  /** A line, arrow or circle is done with its second point. */
-  const open = tool === "pen" ? points.at(-1) : points.length === 1 ? points[0] : undefined;
+  const keep = (next: DrawPoint[]) => setBegun({ tool, points: next });
+  const open = openPoint(tool, points);
 
   const middle = useMapKeys({
     map,
     box,
     onPoint: (at) => {
-      if (!tool || shapes.length >= LIMITS.shapes) return;
-      if (tool === "text") return setTyping(at);
-      if (!open) {
+      const enter = shapes.length < LIMITS.shapes && drawEnter(tool, points, at);
+      if (!enter || !tool) return;
+      if (enter.does === "text") return setTyping(at);
+      if (enter.does === "start") {
         keep([{ at }]);
         return setDone({ text: `${say.set(1)}, ${say.where(at)}`, at });
       }
-      if (same(open.at, at)) {
-        // Twice in one place ends the pen's line.
-        if (tool !== "pen" || points.length < 2) return;
+      if (enter.does === "finish") {
         keep([]);
         return setDone({ text: t("The line is finished"), at });
       }
       const id = newId();
-      add({ id, kind: tool, color, width, points: [lonLat(open.at), lonLat(at)] });
+      add({ id, kind: tool, color, width, points: [lonLat(enter.from), lonLat(at)] });
       keep([...points, { at, id }]);
-      setDone({ text: say.set(points.length + 1, open.at, at), at });
+      setDone({ text: say.set(points.length + 1, enter.from, at), at });
     },
     onBack: (at) => {
-      const last = points.at(-1);
-      if (!last) return;
-      // Only what's on top: something drawn since isn't taken away with it.
-      if (last.id) {
-        if (shapes.at(-1)?.id !== last.id) return;
-        undo();
-      }
-      keep(points.slice(0, -1));
+      const back = drawBack(points, shapes.at(-1)?.id);
+      if (!back) return;
+      if (back.shape) undo();
+      keep(back.points);
       setDone({ text: say.back(points.length), at });
     },
     onEnd: () => setOpen(false),
@@ -80,9 +75,21 @@ export function DrawKeys({ map, box }: { map: MlMap; box: RefObject<HTMLElement 
   if (!middle) return null;
   const from = open && map.project([open.at.lon, open.at.lat]);
   const far = from && Math.hypot(middle.x - from.x, middle.y - from.y);
-  const now = done && same(done.at, middle.at) ? done.text : open ? say.between(open.at, middle.at) : `${tool ? `${say.hint}. ` : ""}${say.where(middle.at)}`;
+  const now = done && samePoint(done.at, middle.at) ? done.text : open ? say.between(open.at, middle.at) : say.where(middle.at);
+  const keys =
+    tool === "text" ? t("Arrows move the map, Enter opens the text field, Escape ends") : tool ? (tool === "pen" ? `${say.keys}. ${t("Enter twice in one place ends the line")}` : say.keys) : t("Arrows move the map, Escape ends");
   return (
     <>
+      <div
+        ref={card}
+        className={cn(
+          "on-frame map-card pointer-events-none absolute z-[35] w-max px-3 py-1.5 has-[[hidden]]:invisible",
+          wide ? "bottom-3 left-[var(--map-tools-left,12px)] max-w-[calc(100%-130px)]" : "top-[var(--map-tools-top,12px)] left-[var(--map-tools-left,50%)] max-w-[calc(100%-24px)] translate-x-[var(--map-tools-shift,-50%)]",
+        )}
+      />
+      <KeyLine into={card} over={map} x={middle.x} y={middle.y}>
+        {keys}
+      </KeyLine>
       {from && (
         <svg aria-hidden className="pointer-events-none absolute inset-0 z-30 size-full" fill="none" stroke={color} strokeWidth={width} strokeDasharray="6 6" strokeLinecap="round">
           {tool === "circle" ? <circle cx={from.x} cy={from.y} r={far} /> : <line x1={from.x} y1={from.y} x2={middle.x} y2={middle.y} />}
