@@ -30,3 +30,5 @@ An experiment beside `../tornado-early` (path 2). It asks whether wind that was 
 **Traps to check.** A profile from after the beginning; a radar the storm is on top of (within 30 km); a station already in the outflow; and whether "no profile" itself says something.
 
 **Changed before any result:** a file that came late counts from when it came; only an upload more than a day after the scan is taken for a later copy (the keeper's rule). The station archive doesn't store when a report arrived and may hold corrected ones: the 10 minutes are an assumption, so anything that passes is counted again with 20 and 30.
+
+**Left out, decided before any count:** 2024-07-01, 2025-06-06, 2025-06-09, 2025-06-25 and 2025-06-27, until version 2 of path 2's table is there. On them version 1 counts radar files as on time that came 30 minutes to two hours late (the keeper's finding). 3 of them are among the gate's 60 days, which leaves 57; they aren't replaced.
