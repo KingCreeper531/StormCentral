@@ -77,9 +77,6 @@ export function codeOf(h: { cloud: number | null; pop: number | null; storm: num
   return cloud == null ? null : skyOf(cloud);
 }
 
-/** The first run that knows, hour by hour. */
-const firstOf = (all: readonly Series[]): Series => all[0]!.map((v, i) => v ?? all.find((s) => s[i] != null)?.[i] ?? null);
-
 /**
  * `runs`: the newest first; older ones only fill the hours before it began. `sky`: the GFS's pressure (hPa), cloud
  * layers (%), ozone and temperature (°C) with the height of its ground. `now` in epoch ms.
@@ -91,10 +88,19 @@ export function makeForecast(at: Place, runs: readonly Part[], sky: Part | null,
   const end = midnights.at(-1)!;
   const time = Array.from({ length: Math.round((end - start) / HOUR) }, (_, i) => start + i * HOUR);
   const nowS = now / 1000;
-  const from = (make: (p: Part) => Series) => firstOf(runs.map(make));
-  const curve = (id: string, smooth = false) => from((p) => onHours(p.fields.get(id), p.began, time, smooth));
-  const amount = (one: string, six: string) => from((p) => amounts(p.fields.get(one), p.fields.get(six), p.began, time));
-  const chance = (one: string, six: string) => from((p) => chances(p.fields.get(one), p.fields.get(six), p.began, time));
+  const gone = time.filter((t) => t <= newest.began + HOUR);
+  /** The newest run, and for the hours before it the newest of the older ones that knows. */
+  const from = (make: (p: Part, time: readonly number[]) => Series): Series => {
+    const all = make(newest, time);
+    for (const p of runs.slice(1)) {
+      if (gone.every((_, i) => all[i] != null)) break;
+      make(p, gone).forEach((v, i) => (all[i] ??= v));
+    }
+    return all;
+  };
+  const curve = (id: string, smooth = false) => from((p, on) => onHours(p.fields.get(id), p.began, on, smooth));
+  const amount = (one: string, six: string) => from((p, on) => amounts(p.fields.get(one), p.fields.get(six), p.began, on));
+  const chance = (one: string, six: string) => from((p, on) => chances(p.fields.get(one), p.fields.get(six), p.began, on));
 
   const warmer = (at.ground.blend - elevation) * LAPSE;
   const plus = (s: Series, by: number) => s.map((v) => (v == null ? null : v + by));
@@ -111,9 +117,9 @@ export function makeForecast(at: Place, runs: readonly Part[], sky: Part | null,
   const snowfall = amount("snow1", "snow6");
   const ice = amount("ice1", "ice6");
   const storm = chance("storm1", "storm6");
-  const dir10 = from((p) => {
+  const dir10 = from((p, on) => {
     const steps = p.fields.get("dir");
-    return time.map((t) => {
+    return on.map((t) => {
       const h = t / HOUR - p.began / HOUR;
       // Not between two steps: halfway from 350° to 10° isn't 180°.
       for (const off of [0, 1, -1, 2, -2, 3]) if (steps?.has(h + off)) return Math.round(steps.get(h + off)!) % 360;

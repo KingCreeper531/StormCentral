@@ -89,7 +89,7 @@ interface Loaded {
 let now: Loaded | null = null;
 let trouble: string | null = null;
 
-/** Opens what is on the disk; what can't be opened isn't used. */
+/** Opens what is on the disk; what can't be opened is thrown away. */
 async function openAll(): Promise<void> {
   const terrain = await Terrain.open(terrainFile);
   if (!terrain) return;
@@ -103,6 +103,8 @@ async function openAll(): Promise<void> {
       else before.push(await Run.open(path.join(DIR, name, FIRST)));
     } catch (err) {
       say(`${name} can't be used: ${String(err)}`);
+      // Out of the way, so that it's loaded again.
+      await rm(path.join(DIR, name), { recursive: true, force: true });
     }
   }
   if (!newest) return;

@@ -2,11 +2,13 @@
 import { type FileHandle, open, readFile } from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
-import { inflateRaw } from "node:zlib";
+import { inflateRaw, inflateRawSync } from "node:zlib";
 import { COLS, keptSquares, NX, NY, POINTS, SIDE, toPoint } from "./grid";
 import { NONE, type RunInfo } from "./load";
 
 const inflate = promisify(inflateRaw);
+
+const SMALL = 8_192;
 
 /** One field at a place, by hour of the run. */
 export type Steps = Map<number, number>;
@@ -108,7 +110,8 @@ export class Run {
     const b = new Uint8Array(size);
     const { bytesRead } = await file.read(b, 0, size, starts[k]!);
     if (bytesRead !== size) throw new Error(`${id}: cut short`);
-    return unpackSquare(await inflate(b), steps);
+    // A small one is done sooner than another thread could be asked.
+    return unpackSquare(size < SMALL ? inflateRawSync(b) : await inflate(b), steps);
   }
 
   async close() {

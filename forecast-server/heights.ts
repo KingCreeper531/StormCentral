@@ -1,7 +1,7 @@
 /**
  * The height of a place itself. The Blend's points are 2.5 km apart, so in the mountains a town in a valley lies far
  * below the grid's ground, and its temperatures have to be moved down to it. From the terrain tiles on AWS Open Data
- * (the ones the radar map shades its hills with): some 1,200 of them for the 48 states, fetched once.
+ * (the ones the radar map shades its hills with): some 2,500 of them for the 48 states, fetched once.
  */
 import { mkdir, readdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";

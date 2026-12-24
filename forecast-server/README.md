@@ -21,9 +21,9 @@ FORECAST_DIR=/var/lib/own-forecast node serve.mjs
 
 `GET /forecast?lat=39.74&lon=-104.99` answers with the forecast, and `run` in it says when the Blend's run began. 404: outside the 48 states. 503: no run newer than nine hours. `GET /status` says which run is in use, how old it is, and what went wrong last. Places people ask for aren't written down anywhere.
 
-**A run** is looked for every five minutes. The loader is a process of its own at the lowest priority, never two at once. It writes to a folder that gets its name only when everything is in it, so nothing half loaded is served; when it fails, the last good run stays and the next try is 15 minutes later. The newest two runs are kept whole, and the first 12 hours of older ones for two days, because they are what is known about yesterday. A new server has no yesterday until those runs have come in.
+**A run** is looked for every five minutes. The loader is a process of its own at the lowest priority, never two at once. It writes to a folder that gets its name only when everything is in it, so nothing half loaded is served; when it fails, the last good run stays and the next try is 15 minutes later. The newest two runs are kept whole, and the first 12 hours of older ones for two days, because they are what is known about yesterday. A new server fetches those hours after its first run.
 
-**What it takes**, measured on one core of a 2.1 GHz Xeon with a hard limit of 450 MB: 2.05 GB to download, 4 minutes, 218 MB of memory, 840 MB on disk for each whole run.
+**What it takes**, measured on one core of a 2.1 GHz Xeon with a hard limit of 450 MB: 2.1 GB to download from the Blend and the HRRR and about 0.25 GB from the GFS, 4 minutes, 220 MB of memory, 0.85 GB on disk for each whole run. The first start also fetches 150 MB of terrain and the first hours of seven older runs, another 4 minutes. An answer takes about 30 ms and is 8.6 KB; one core gives some 29 a second, four at a time, and up to 400 more wait their turn.
 
 ## Where each value comes from
 
