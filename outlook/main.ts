@@ -133,12 +133,12 @@ export function note(folder: string | undefined, run: Date, why: Missing["why"])
 }
 
 /** For the record (RECORD.md). Whatever goes wrong here, the outlook itself is out: that hour is a gap. */
-function keep(folder: string, data: string, outlook: AutoOutlook, written: Written) {
+function keep(folder: string, data: string, fixed: Fixed, outlook: AutoOutlook, written: Written) {
   try {
     const file = join(folder, fileFor(outlook.run));
     const formula = formulaName(...["formula.json", "climate.bin.gz", "states.bin.gz"].map((f) => readFileSync(join(data, f))));
     mkdirSync(dirname(file), { recursive: true });
-    writeFileSync(file, `${JSON.stringify(toKeep(outlook, written, formula))}\n`);
+    writeFileSync(file, `${JSON.stringify(toKeep(outlook, written, formula, fixed.formula.place))}\n`);
   } catch (err) {
     console.log(`::warning::This outlook isn't kept for the record: ${err instanceof Error ? err.message : err}`);
   }
@@ -174,14 +174,15 @@ async function main() {
     if (!run) throw new Unavailable("None of the last three runs is complete");
   }
   const data = process.env.OUTLOOK_DATA || "outlook/data";
-  const { outlook, written } = await writeOutlook(run, now, !past, readFixed(data));
+  const fixed = readFixed(data);
+  const { outlook, written } = await writeOutlook(run, now, !past, fixed);
   // What the app would refuse isn't published.
   readAutoOutlook(JSON.parse(JSON.stringify(outlook)));
   mkdirSync(dirname(FILE), { recursive: true });
   writeFileSync(`${FILE}.new`, JSON.stringify(outlook));
   renameSync(`${FILE}.new`, FILE);
   rmSync(TROUBLE, { force: true });
-  if (process.env.OUTLOOK_RECORD) keep(process.env.OUTLOOK_RECORD, data, outlook, written);
+  if (process.env.OUTLOOK_RECORD) keep(process.env.OUTLOOK_RECORD, data, fixed, outlook, written);
   console.log(
     `Run ${outlook.run}: ${outlook.areas.length} areas. ${(loaded.bytes / 1e6).toFixed(0)} MB in ${loaded.requests} requests, ${((Date.now() - started) / 1000).toFixed(0)} s, ${(process.resourceUsage().maxRSS / 1024).toFixed(0)} MB of memory at most.`,
   );
