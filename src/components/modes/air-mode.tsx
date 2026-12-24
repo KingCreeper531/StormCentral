@@ -212,7 +212,7 @@ export function AirMode() {
             <Skeleton className="h-72" />
           ) : (
             <>
-              <div className="flex items-end gap-4">
+              <div className="flex flex-wrap items-end gap-x-4">
                 <p className={LEAD_FIGURE}>{aqi != null ? Math.round(aqi) : "—"}</p>
                 {cat && (
                   <div className="min-w-0">
@@ -377,7 +377,7 @@ export function AirMode() {
                   const lvl = pollenLevel(p.key, v);
                   return (
                     <li key={p.key} className="grid grid-cols-[minmax(0,1fr)_auto_6.25rem] items-center gap-3 py-2 text-sm first:pt-0 last:pb-0">
-                      <span className="truncate text-ink-2">{t(p.label)}</span>
+                      <span className="break-words text-ink-2">{t(p.label)}</span>
                       <span className="text-right font-semibold text-ink tabular">{v != null ? Math.round(v) : "—"}</span>
                       {lvl ? (
                         <span className="inline-flex items-center gap-1.5 justify-self-start rounded-[4px] border border-line px-1.5 py-px text-[0.78125rem] font-medium text-ink-2">

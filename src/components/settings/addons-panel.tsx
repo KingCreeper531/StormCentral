@@ -52,7 +52,7 @@ export function ThemePicker({ onBrowse }: { onBrowse: () => void }) {
       )}
     >
       {swatch}
-      <span className="min-w-0 flex-1 truncate font-medium">{label}</span>
+      <span className="min-w-0 flex-1 font-medium break-words">{label}</span>
       {active === id && <Check className="size-4 shrink-0 text-accent" aria-hidden />}
     </button>
   );
@@ -141,7 +141,7 @@ function BrowseList({ onInstall, busy }: { onInstall: (repo: string) => void; bu
   const t = useT();
   if (!open) {
     return (
-      <Button size="sm" className="mt-3" onClick={() => setOpen(true)}>
+      <Button size="sm" className="mt-3 h-auto min-h-8 max-w-full py-1 text-left whitespace-normal" onClick={() => setOpen(true)}>
         <Puzzle className="size-4" aria-hidden /> {t("Browse community add-ons")}
       </Button>
     );
@@ -377,7 +377,7 @@ function FeaturedPanel() {
               )}
             >
               <Swatch theme={th} />
-              <span className="min-w-0 flex-1 truncate font-medium">{th.name}</span>
+              <span className="min-w-0 flex-1 font-medium break-words">{th.name}</span>
               {on && <Check className="size-4 shrink-0 text-accent" aria-hidden />}
             </button>
           );

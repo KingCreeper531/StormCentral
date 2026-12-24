@@ -33,7 +33,7 @@ export function PrivacyPolicy() {
     "Email questions or requests about privacy, including access, correction and deletion requests, to {email}. General questions and bug reports can also go on the project's GitHub page, {link}, but anything posted there is public, so don't include personal information.",
   ).split(/\{email\}|\{link\}/);
   return (
-    <article className="page-section space-y-6 pt-0">
+    <article className="page-section space-y-6 pt-0 break-words">
       <header className="space-y-2">
         <h1 className={PAGE_TITLE}>{t("Privacy policy")}</h1>
         <p className="note">{t("Effective {date}", { date: new Intl.DateTimeFormat(t.locale, { dateStyle: "long", timeZone: "UTC" }).format(EFFECTIVE) })}</p>
