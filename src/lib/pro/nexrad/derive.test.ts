@@ -270,6 +270,18 @@ describe("the weather service's folds, once they're there", () => {
     expect(guideComes(volume, url, 0.5, before)).toBe(false);
   });
 
+  it("are asked for before the scan is there, when it's known which ones", async () => {
+    const { time } = await RadarVolume.of(file).tilt("VEL", null);
+    for (const [ahead, tilts] of [[{ time, elevation: 0.5 }, 1], [{ time: time - 60_000, elevation: 0.5 }, 2]] as const) {
+      const asked: number[] = [];
+      const load = async (_: string, t: { time: number }) => (asked.push(t.time), guide(true));
+      expect(await bringGuide(RadarVolume.of(file), url, 0.5, { ahead, load })).toBe(true);
+      expect(asked[0]).toBe(ahead.time);
+      // Another scan's after all: the right one is asked for then.
+      expect(asked).toHaveLength(tilts);
+    }
+  });
+
   it("waits for the end of a scan that's still being made", async () => {
     const volume = RadarVolume.of(file);
     let asked = 0;
@@ -291,19 +303,18 @@ describe("the weather service's folds, once they're there", () => {
 });
 
 describe("which first picture waits for the weather service's folds", () => {
-  const scan = (nyquist: number, time: number) => {
-    const sweep = { ...polarSweep(() => 10, -63.5, 63, 0.5), nyquist: new Float32Array(720).fill(nyquist), time };
-    return { use: (f: () => unknown) => f(), tilt: async () => ({ sweep, cuts: [], complete: true }) } as unknown as RadarVolume;
-  };
+  const scan = (vcp: number, time: number) => ({ tilt: async (_: string, angle: number | null) => (angle === null ? { vcp, time, cuts: [], sweep: null } : null) }) as unknown as RadarVolume;
   const url = "https://unidata-nexrad-level2.s3.amazonaws.com/2026/01/24/KARX/KARX20260124_003954_V06";
   const then = Date.UTC(2026, 0, 24, 0, 39, 54);
 
   it("is a slow scan's, when they're up already", async () => {
-    expect(await guideDecides(scan(23.3, then), url, 0.5)).toBe(true);
-    expect(await guideDecides(scan(50, then), url, 0.5)).toBe(false);
+    expect(await guideDecides(scan(31, then), url, 0.5)).toEqual({ time: then, elevation: 0.5 });
+    expect(await guideDecides(scan(34, then), url, 1.3)).toEqual({ time: then, elevation: 1.3 });
+    expect(await guideDecides(scan(35, then), url, 0.5)).toBeNull();
+    expect(await guideDecides(scan(212, then), url, 0.5)).toBeNull();
     // Only just made: they'd take too long. And from before there were any.
-    expect(await guideDecides(scan(23.3, Date.now()), url, 0.5)).toBe(false);
-    expect(await guideDecides(scan(23.3, Date.UTC(2019, 1, 27)), url, 0.5)).toBe(false);
+    expect(await guideDecides(scan(31, Date.now()), url, 0.5)).toBeNull();
+    expect(await guideDecides(scan(31, Date.UTC(2019, 1, 27)), url, 0.5)).toBeNull();
   });
 });
 

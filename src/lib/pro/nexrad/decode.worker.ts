@@ -77,9 +77,15 @@ async function work(req: DecodeRequest): Promise<boolean> {
   }
   // Whose folds the weather service may know better, once its file is there.
   const wind = req.kind !== "l3" && (req.moment === "VEL" || req.derive) && (req.dealias || (req.derive && req.derive.kind !== "srv")) ? { volume: volumeOf(req), url: req.kind === "l2" ? req.url : req.urls[0]!, at: { site: siteOf(req), live: req.kind === "l2chunks" } } : null;
-  if (wind && req.kind !== "l3" && (req.patient || (await guideDecides(wind.volume, wind.url, req.angle, wind.at.site).catch(() => false)))) await patience(bringGuide(wind.volume, wind.url, req.angle, wind.at), unfoldedVelocity(wind.volume, req.angle, wind.at.site));
   if (wind) idle.drop();
-  const first = await answer(req);
+  const picture = async () => {
+    if (wind && req.kind !== "l3") {
+      const ahead = await guideDecides(wind.volume, wind.url, req.angle).catch(() => null);
+      if (ahead || req.patient) await patience(bringGuide(wind.volume, wind.url, req.angle, { ...wind.at, ahead }), unfoldedVelocity(wind.volume, req.angle, wind.at.site));
+    }
+    return answer(req);
+  };
+  const first = await (wind ? wind.volume.use(picture) : picture());
   const more = !!wind && req.kind !== "l3" && first.ok && guideComes(wind.volume, wind.url, req.angle, first.complete || !wind.at.live ? first.sweep : null);
   send(more ? { ...first, more } : first);
   if (more) void bringGuide(wind.volume, wind.url, req.angle, wind.at).catch(() => false).then(async (changes) => {

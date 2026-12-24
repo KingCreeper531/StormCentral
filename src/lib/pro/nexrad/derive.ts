@@ -129,27 +129,29 @@ const guided = (volume: RadarVolume, angle: number) => (guides.get(volume)?.get(
 export const guideComes = (volume: RadarVolume, url: string, angle: number, sweep: Pick<Sweep, "time" | "elevation"> | null) =>
   !!sweep && !guides.get(volume)?.has(angle) && guideUrls(url, sweep).length > 0;
 
-/** Below this (kt), a fold is so small that one tilt alone often can't tell: the slow scans of quiet weather, 23 kt mostly. */
-const SLOW_SCAN = 31;
+/** The scan patterns with slow pulses, for quiet weather. A fold is only 23 kt there, so one tilt alone often can't tell. */
+const SLOW_PATTERNS = [31, 34];
 
-/** Whether a tilt's folds are better waited for: a slow scan whose guide should be up already. */
-export async function guideDecides(volume: RadarVolume, url: string, angle: number, site?: Site): Promise<boolean> {
-  const { sweep, complete } = await volume.use(() => moment(volume, cacheOf(volume), "VEL", angle, site));
-  const nyquist = sweep?.nyquist?.find((vn) => vn > 0);
-  return !!sweep && complete && !!nyquist && nyquist < SLOW_SCAN && guideIsUp(url, sweep);
+/** Known from the volume's first record: the tilt, when its folds are better waited for and should be up already. */
+export async function guideDecides(volume: RadarVolume, url: string, angle: number): Promise<Pick<Sweep, "time" | "elevation"> | null> {
+  const { vcp, time } = await volume.tilt("VEL", null);
+  const tilt = { time, elevation: angle };
+  return SLOW_PATTERNS.includes(vcp ?? 0) && guideIsUp(url, tilt) ? tilt : null;
 }
 
 /**
  * Gets the guide for a tilt, once. True when that changes its velocity. `url`: the volume's address, or its first
- * chunk's. `live`: it's still being scanned, and fails until the tilt is complete.
+ * chunk's. `live`: it's still being scanned, and fails until the tilt is complete. `ahead`: what's known of the tilt
+ * already, to ask for the guide while the tilt itself is still on its way.
  */
-export function bringGuide(volume: RadarVolume, url: string, angle: number, { site, live = false, load = loadGuide }: { site?: Site; live?: boolean; load?: typeof loadGuide } = {}): Promise<boolean> {
+export function bringGuide(volume: RadarVolume, url: string, angle: number, { site, live = false, ahead, load = loadGuide }: { site?: Site; live?: boolean; ahead?: Pick<Sweep, "time" | "elevation"> | null; load?: typeof loadGuide } = {}): Promise<boolean> {
   let mine = coming.get(volume);
   if (!mine) coming.set(volume, (mine = new Map()));
   return once(mine, `${angle}`, async () => {
+    const early = ahead && { urls: `${guideUrls(url, ahead)}`, guide: load(url, ahead).catch(() => null) };
     const raw = await volume.use(() => moment(volume, cacheOf(volume), "VEL", angle, site));
     if (!raw.sweep || (live && !raw.complete)) throw new Error("The scan isn't over");
-    const guide = await load(url, raw.sweep);
+    const guide = await (early?.urls === `${guideUrls(url, raw.sweep)}` ? early.guide : load(url, raw.sweep));
     const changes =
       !!guide &&
       (await volume.use(async () => {
