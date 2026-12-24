@@ -42,3 +42,22 @@ export function fromMap(g: Grid, src: Pick<NowcastSource, "minzoom" | "maxzoom" 
   const tiles = cover.tiles.filter((t) => t.px < x1 - 1e-3 && t.px + src.tileSize > x0 + 1e-3 && t.py < y1 - 1e-3 && t.py + src.tileSize > y0 + 1e-3);
   return { cover: { ...cover, tiles }, strips };
 }
+
+/** Larger than this many pixels, one whole picture is easier on a device's memory than its tiles laid together. */
+const SHEET_MAX = 16_000_000;
+
+/**
+ * The sheet the tiles are laid on, no larger than they are together, and where it lies on the grid (in the grid's
+ * pixels, to the fraction). A single radar's tiles are so fine that the whole area at their sharpness can be 74 million
+ * pixels, though the map shows only the middle. Null when the tiles alone are too many.
+ */
+export function sheetOf({ tiles, width, height }: ReturnType<typeof tilesFor>, tileSize: number, g: Grid) {
+  const left = Math.min(...tiles.map((t) => t.px));
+  const top = Math.min(...tiles.map((t) => t.py));
+  const w = Math.max(...tiles.map((t) => t.px)) - left + tileSize;
+  const h = Math.max(...tiles.map((t) => t.py)) - top + tileSize;
+  if (w * h > SHEET_MAX) return null;
+  const [kx, ky] = [g.width / width, g.height / height];
+  // Tiles lie whole tiles apart: rounding only takes away what adding fractions left over.
+  return { width: Math.round(w), height: Math.round(h), at: tiles.map((t) => [Math.round(t.px - left), Math.round(t.py - top)] as const), on: [left * kx, top * ky, Math.round(w) * kx, Math.round(h) * ky] as const };
+}

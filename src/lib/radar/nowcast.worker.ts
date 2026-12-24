@@ -25,7 +25,7 @@ import {
   type ReadingJob,
   type ReadingResponse,
 } from "./nowcast-view";
-import { fromMap, type Worth } from "./from-map";
+import { fromMap, sheetOf, type Worth } from "./from-map";
 import { readingGrid, readPicture } from "./reading";
 import { leaveUnseen, markUnseen, sightOf, unseen, wideGrid } from "./sight";
 import { dbzOf, keepBeyondNoaa, recolor, scaleOf } from "./recolor";
@@ -273,18 +273,20 @@ async function fromTheMap(src: NowcastSource, g: Grid, worth: Worth, signal: Abo
   const plan = onMap.layers.includes(layerOf(src)) && src.template.includes("{bbox-epsg-3857}") && scaleOf(src.template) !== "canada" && fromMap(g, src, onMap, worth);
   if (!plan) return null;
   const { cover, strips } = plan;
+  const sheet = sheetOf(cover, src.tileSize, g);
+  if (!sheet) return null;
   const [tiles, beside] = await Promise.all([Promise.all(cover.tiles.map((t) => bitmap(wmsTileUrl(src.template, t), signal))), Promise.all(strips.map((s) => bitmap(wmsUrl(src.template, s), signal)))]);
   const all = [...tiles, ...beside];
   try {
     // A hole would read as no rain.
     if (!all.every(Boolean)) return null;
-    const mosaic = new OffscreenCanvas(Math.max(1, Math.ceil(cover.width)), Math.max(1, Math.ceil(cover.height)));
+    const mosaic = new OffscreenCanvas(sheet.width, sheet.height);
     const canvas = new OffscreenCanvas(g.width, g.height);
     const [mctx, ctx] = [mosaic.getContext("2d"), canvas.getContext("2d", { willReadFrequently: true })];
     if (!mctx || !ctx) return null;
     mctx.imageSmoothingEnabled = ctx.imageSmoothingEnabled = false;
-    cover.tiles.forEach((t, i) => mctx.drawImage(tiles[i]!, t.px, t.py, src.tileSize, src.tileSize));
-    ctx.drawImage(mosaic, 0, 0, cover.width, cover.height, 0, 0, g.width, g.height);
+    sheet.at.forEach(([x, y], i) => mctx.drawImage(tiles[i]!, x, y, src.tileSize, src.tileSize));
+    ctx.drawImage(mosaic, ...sheet.on);
     strips.forEach((s, i) => {
       ctx.clearRect(s.x, s.y, s.width, s.height);
       ctx.drawImage(beside[i]!, s.x, s.y, s.width, s.height);

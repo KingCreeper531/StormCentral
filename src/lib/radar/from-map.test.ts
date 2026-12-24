@@ -1,18 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { fromMap } from "./from-map";
-import { latToY, lonToX, mapTileZoom } from "./nowcast-view";
+import { fromMap, sheetOf } from "./from-map";
+import { latToY, lonToX, mapTileZoom, viewGrid } from "./nowcast-view";
 import { readingGrid } from "./reading";
+import { wideGrid } from "./sight";
 
 const READING = { strips: 2, missing: 0.5 };
 const NOAA = { minzoom: 0, maxzoom: 7, tileSize: 512 };
 const WORLD = 2 * Math.PI * 6378137;
 /** A phone's view of a map (390 × 540 px) at a zoom, its middle off the place by parts of the view. */
-function phone(lat: number, lon: number, zoom: number, dx = 0, dy = 0): readonly [number, number, number, number] {
+function phone(lat: number, lon: number, zoom: number, dx = 0, dy = 0, [w, h] = [390, 540]): readonly [number, number, number, number] {
   const m = WORLD / (512 * 2 ** zoom);
-  const [x, y] = [lonToX(lon) + dx * 390 * m, latToY(lat) + dy * 540 * m];
+  const [x, y] = [lonToX(lon) + dx * w * m, latToY(lat) + dy * h * m];
   const lonOf = (v: number) => (v / 6378137) * (180 / Math.PI);
   const latOf = (v: number) => (2 * Math.atan(Math.exp(v / 6378137)) - Math.PI / 2) * (180 / Math.PI);
-  return [lonOf(x - 195 * m), latOf(y - 270 * m), lonOf(x + 195 * m), latOf(y + 270 * m)];
+  return [lonOf(x - (w / 2) * m), latOf(y - (h / 2) * m), lonOf(x + (w / 2) * m), latOf(y + (h / 2) * m)];
 }
 
 describe("a reading's picture from what the map has loaded", () => {
@@ -60,5 +61,47 @@ describe("a reading's picture from what the map has loaded", () => {
     const plan = fromMap(readingGrid(40.735, -74.172), NOAA, { view: phone(41.3, -73.6, 6.5), z: 7 }, READING)!;
     expect(plan.strips.map((s) => [s.x, s.y, s.height])).toEqual([[0, 0, 320]]);
     expect(plan.strips[0]!.width).toBeLessThan(20);
+  });
+});
+
+describe("the sheet the map's tiles are laid on", () => {
+  const RADAR = { minzoom: 0, maxzoom: 10, tileSize: 512 };
+  const RING = { strips: 4, missing: 0.85 };
+  const sheetFor = (zoom: number, screen: [number, number]) => {
+    const view = phone(35.33, -97.28, zoom, 0, 0, screen);
+    const wide = wideGrid(view, viewGrid(view));
+    const plan = wide && fromMap(wide, RADAR, { view, z: mapTileZoom(zoom) }, RING);
+    return plan && { plan, wide: wide!, sheet: sheetOf(plan.cover, 512, wide!) };
+  };
+
+  it("is never larger than what the map shows of a single radar, whatever the screen", () => {
+    let whole = 0;
+    let most = 0;
+    let tooMany = 0;
+    for (const screen of [[412, 923], [1280, 800], [2350, 1440], [3840, 2160]] as [number, number][])
+      for (let zoom = 6; zoom <= 11; zoom += 0.25) {
+        const got = sheetFor(zoom, screen);
+        if (!got) continue;
+        whole = Math.max(whole, got.plan.cover.width * got.plan.cover.height);
+        if (!got.sheet) tooMany++;
+        else most = Math.max(most, got.sheet.width * got.sheet.height);
+      }
+    // The wide area at the tiles' sharpness, as it was laid out at first.
+    expect(whole).toBeGreaterThan(50_000_000);
+    expect(most).toBeLessThanOrEqual(16_000_000);
+    expect(tooMany).toBeGreaterThan(0);
+    // A phone's always fits.
+    for (let zoom = 6; zoom <= 11; zoom += 0.25) expect(sheetFor(zoom, [412, 923])?.sheet).not.toBeNull();
+  });
+
+  it("lies where its tiles do on the grid, to the fraction", () => {
+    const { plan, wide, sheet } = sheetFor(8.5, [412, 923])!;
+    const [x, y, w, h] = sheet!.on;
+    const k = wide.width / plan.cover.width;
+    plan.cover.tiles.forEach((t, i) => {
+      const [tx, ty] = sheet!.at[i]!;
+      expect(x + (tx / sheet!.width) * w).toBeCloseTo(t.px * k, 6);
+      expect(y + (ty / sheet!.height) * h).toBeCloseTo((t.py * wide.height) / plan.cover.height, 6);
+    });
   });
 });
