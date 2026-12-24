@@ -1,6 +1,7 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { knownAlerts, qk } from "@/hooks/queries";
 import { useAppStore } from "@/store/app-store";
+import { hasUnsaved } from "@/store/shared-storage";
 import { alertCategory, inEffect } from "./alerts";
 import type { AlertsResponse } from "./api/types";
 import { trueNow } from "./feeds/true-time";
@@ -11,7 +12,8 @@ import { forgetTried, TRIED, VERSION_PARAM } from "./version-param";
  * A page that's left open stays the version it was opened in, for days: an urgent fix of the warnings never reached it.
  * So whoever comes back after a while gets the newest one: the page asks our server which that is, gets its files, and
  * loads itself again before anybody has begun to read. Never otherwise: not while it's looked at, not in the middle of
- * something, not under a warning, and not when our server doesn't answer. If it takes too long, it's for the next return.
+ * something, not under a warning, not with a place or setting that storage had no room for (the page would come back
+ * about the last one saved), and not when our server doesn't answer. If it takes too long, it's for the next return.
  */
 const AWAY_MS = 5 * 60_000;
 /** Later than this after coming back, the page is being read. */
@@ -79,7 +81,7 @@ export function watchForNewer(client: QueryClient, own: string | undefined = pro
   forgetTried(own);
 
   async function back(away: number) {
-    if (away < AWAY_MS || NEVER.test(location.pathname)) return;
+    if (away < AWAY_MS || NEVER.test(location.pathname) || hasUnsaved()) return;
     const [came, since] = [performance.now(), Date.now()];
     touched = false;
     const late = () => touched || document.hidden || performance.now() - came > SOON_MS;
@@ -87,7 +89,7 @@ export function watchForNewer(client: QueryClient, own: string | undefined = pro
     if (!version || version === own || sessionStorage.getItem(TRIED) === version) return;
     if (ready !== version && !(await getReady(version))) return;
     ready = version;
-    if (!(await until(() => nothingOut(client, since), late)) || late() || client.isMutating() || inUse() || !putView()) return;
+    if (!(await until(() => nothingOut(client, since), late)) || late() || client.isMutating() || hasUnsaved() || inUse() || !putView()) return;
     // A device that can't note it down might do it again and again.
     sessionStorage.setItem(TRIED, version);
     if (sessionStorage.getItem(TRIED) !== version) return;
