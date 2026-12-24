@@ -2,6 +2,7 @@
 
 import { X } from "lucide-react";
 import { useFormat } from "@/hooks/use-format";
+import { useMagnitude } from "@/hooks/use-magnitude";
 import { useT } from "@/lib/i18n/use-t";
 import { compassWord } from "@/lib/alerting/extras";
 import type { StormCell } from "@/lib/feeds/storm-cells";
@@ -13,7 +14,6 @@ import {
   reportCounty,
   REPORT_GROUPS,
   reportGroup,
-  reportMagnitude,
   reportRegion,
   reportTitle,
   sourceLabel,
@@ -67,18 +67,6 @@ function Title({ color, mark, title, sub, onClose, closeLabel }: { color: string
       )}
     </div>
   );
-}
-
-export function useMagnitude() {
-  const fmt = useFormat();
-  return (r: Pick<StormReport, "kind" | "magnitude" | "unit">): string | null => {
-    const m = reportMagnitude(r);
-    if (!m) return null;
-    if (m.kind === "length") return fmt.precip(m.mm);
-    if (m.kind === "speed") return fmt.wind(m.ms);
-    if (m.kind === "rating") return m.text;
-    return `${m.value}${m.unit ? ` ${m.unit.toLowerCase()}` : ""}`;
-  };
 }
 
 /** One NWS local storm report. Unstyled container, like `AlertDetail`. */

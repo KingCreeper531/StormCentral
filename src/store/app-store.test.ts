@@ -7,7 +7,7 @@ vi.stubGlobal("localStorage", {
   removeItem: (k: string) => void saved.delete(k),
 });
 const { UNIT_PRESETS } = await import("@/lib/weather/units");
-const { DEFAULT_LOCATION, DEFAULT_RADAR, normalizeRadar, useAppStore } = await import("./app-store");
+const { APP_STORE_KEY, DEFAULT_LOCATION, DEFAULT_RADAR, normalizeRadar, useAppStore } = await import("./app-store");
 const radar = () => useAppStore.getState().radar;
 const set = (r: Parameters<ReturnType<typeof useAppStore.getState>["setRadar"]>[0]) => useAppStore.getState().setRadar(r);
 
@@ -133,4 +133,32 @@ describe("the satellite map in color or in black and white", () => {
 it("keeps the chosen signs while there are no lists of places yet, so they're there when the lists are", () => {
   expect(normalizeRadar(DEFAULT_RADAR).signs).toEqual(["airport", "school"]);
   expect(normalizeRadar({ ...DEFAULT_RADAR, signs: ["care", "hospital"] }).signs).toEqual(["care"]);
+});
+
+describe("where they live, asked once", () => {
+  const start = async (state: object | null) => {
+    saved.clear();
+    useAppStore.setState({ placeAsked: false, location: DEFAULT_LOCATION });
+    saved.clear();
+    if (state) saved.set(APP_STORE_KEY, JSON.stringify({ state, version: 1 }));
+    await useAppStore.persist.rehydrate();
+    return useAppStore.getState().placeAsked;
+  };
+  const tulsa = { lat: 36.154, lon: -95.9928, name: "Tulsa, OK" };
+
+  it("counts as answered once a place is chosen, also after a link goes somewhere else", () => {
+    useAppStore.setState({ placeAsked: false });
+    useAppStore.getState().setLocation({ ...tulsa, source: "url" });
+    expect(useAppStore.getState().placeAsked).toBe(false);
+    useAppStore.getState().setLocation({ ...tulsa, source: "search" });
+    useAppStore.getState().setLocation({ ...tulsa, source: "url" });
+    expect(useAppStore.getState().placeAsked).toBe(true);
+  });
+
+  it("remembers the answer, and that someone chose a place before there was a question", async () => {
+    vi.stubGlobal("navigator", { language: "en-US", languages: ["en-US"] });
+    expect(await start({ location: { ...tulsa, source: "default" }, placeAsked: true })).toBe(true);
+    expect(await start({ location: { ...tulsa, source: "gps" } })).toBe(true);
+    expect(await start({ location: { ...tulsa, source: "default" } })).toBe(false);
+  });
 });

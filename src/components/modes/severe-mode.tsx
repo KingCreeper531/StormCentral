@@ -8,6 +8,7 @@ import { useHeight, useSize } from "@/hooks/use-height";
 import { useHotkeys } from "@/hooks/use-hotkeys";
 import { useIsDesktop, useMediaQuery } from "@/hooks/use-media-query";
 import { useOpening } from "@/hooks/use-opening";
+import { useSafeColors } from "@/hooks/use-safe-colors";
 import { openEnded } from "@/lib/alert-when";
 import { useT } from "@/lib/i18n/use-t";
 import type { LatLon, PolygonalGeometry } from "@/lib/geo";
@@ -254,7 +255,8 @@ export function SevereMode() {
     </KeyButton>
   );
   const wideView = { view: frame.view, onWide: frame.showWide, onWarning: frame.showWarning, back: near ? t("Storm area") : undefined };
-  const scale = <ScaleWords family={product.family} className="[--scale-h:8px]" />;
+  const safe = useSafeColors();
+  const scale = <ScaleWords family={product.family} safe={safe} className="[--scale-h:8px]" />;
 
   return (
     <LoopProvider options={data.loopOptions}>
