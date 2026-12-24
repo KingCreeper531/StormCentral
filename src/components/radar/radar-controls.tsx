@@ -2,8 +2,9 @@
 
 import { useMemo } from "react";
 import { useSession } from "@/hooks/queries";
+import { useIn48 } from "@/hooks/use-in48";
 import { lower48InView } from "@/lib/radar/areas";
-import { outside48, seesLightning } from "@/lib/radar/beyond";
+import { seesLightning } from "@/lib/radar/beyond";
 import { deviceFrameBudget, frameChoices } from "@/lib/radar/frames";
 import { familiesAvailable, FAMILIES, resolveTilts, type TiltPrefix } from "@/lib/radar/products";
 import { nearestSites, type RadarSite } from "@/lib/radar/site-utils";
@@ -92,7 +93,7 @@ export function RadarControls({
   const in3d = useMapStyleStore((s) => s.style.terrain3d);
   const quiet = onAir && t("Not in the picture on air: too small for a video.");
   const { lat, lon } = location;
-  const states = outside48(location) && t("Covers the lower 48 states only.");
+  const states = useIn48(location) === false && t("Covers the lower 48 states only.");
   // The model goes a little past the border: as far as the time bar shows it.
   const noModel = !lower48InView([lon, lat, lon, lat]) && t("This forecast doesn't reach your place.");
   const noLightning = !seesLightning(location) && t("The lightning satellites don't see your place. No bolts there doesn't mean no lightning.");
