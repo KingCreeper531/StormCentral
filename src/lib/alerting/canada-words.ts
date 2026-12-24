@@ -32,11 +32,18 @@ function frenchWhen(a: WeatherAlert, now: number): string {
   return start == null ? `Fin : ${frenchTime(end, now)}.` : `Début : ${frenchTime(a.onset!, now)}. Fin : ${frenchTime(end, start)}.`;
 }
 
+/**
+ * How much of Canada's text a notification has: its first paragraph, that marked as an excerpt with where the whole one
+ * is, or all of it (the device cuts it where it has no more room). Which one their licence wants is this one line.
+ */
+export type Shown = "first" | "excerpt" | "whole";
+const SHOWN: Shown = "first";
+
 const firstParagraph = (text: string) => text.split(/\n\s*\n/)[0]!.replace(/\s+/g, " ").trim();
 const oneStop = (s: string) => s.replace(/\.\.$/, ".");
 
 /** `lang`: the app's, for our words around an English warning. A French one has French ones. */
-export function canadaNotification(a: WeatherAlert, place: string, now: number, lang: Lang, h24: boolean): { title: string; body: string } {
+export function canadaNotification(a: WeatherAlert, place: string, now: number, lang: Lang, h24: boolean, shown: Shown = SHOWN): { title: string; body: string } {
   const said = a.said!;
   const until = (iso: string, from: number) => untilFromIso(iso, from, lang, h24);
   const end = a.ends ?? a.expires;
@@ -45,9 +52,13 @@ export function canadaNotification(a: WeatherAlert, place: string, now: number, 
     said.lang === "fr"
       ? frenchWhen(a, now)
       : oneStop(start == null ? translate(lang, "Until {time}.", { time: until(end, now) }) : translate(lang, "From {start} until {time}.", { start: until(a.onset!, now), time: until(end, start) }));
+  const fr = said.lang === "fr";
+  const whole = said.text.trim();
+  const first = firstParagraph(whole);
+  const text = shown === "whole" ? whole : shown === "excerpt" && first !== whole ? (fr ? `Extrait : « ${first} » Texte complet : meteo.gc.ca.` : `Excerpt: "${first}" Full text: weather.gc.ca.`) : first;
   return {
     title: said.lang === "fr" ? `${said.name} : ${place}` : `${said.name}: ${place}`,
-    // The first paragraph whole: Canada's warnings may be passed on, not rewritten.
-    body: [said.color ? `${said.color}.` : "", when, a.areaDesc ? `${a.areaDesc}.` : "", firstParagraph(said.text), said.lang === "fr" ? "(Environnement Canada)" : "(Environment Canada)"].filter(Boolean).join(" "),
+    // In Canada's own words: its warnings may be passed on, not rewritten.
+    body: [said.color ? `${said.color}.` : "", when, a.areaDesc ? `${a.areaDesc}.` : "", text, said.lang === "fr" ? "(Environnement Canada)" : "(Environment Canada)"].filter(Boolean).join(" "),
   };
 }
