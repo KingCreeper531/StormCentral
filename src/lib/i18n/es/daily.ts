@@ -88,6 +88,20 @@ export const DAILY: Record<string, string> = {
   "Max {n} today": "Máx. {n} hoy",
   "Cloud cover {pct}": "Nubosidad {pct}",
   "No data": "Sin datos",
+  "No data on fire danger": "Sin datos sobre la amenaza de incendio",
+  "No data on smoke": "Sin datos sobre el humo",
+  "The forecast is missing humidity or wind for some of these days. Be careful with fire until it's known.":
+    "Al pronóstico le falta la humedad o el viento de algunos de estos días. Ten cuidado con el fuego hasta que se sepa.",
+  "Nothing says how much smoke is in the air right now. If you see or smell any, take care outside.":
+    "No se sabe cuánto humo hay en el aire en este momento. Si lo ves o lo hueles, ten cuidado al salir.",
+  "No smoke to speak of at ground level.": "Casi no hay humo a nivel del suelo.",
+  "No data on rain for the next 3 hours": "Sin datos sobre la lluvia en las próximas 3 horas",
+  "Dry for the next {n} min, no data after that": "Sin lluvia los próximos {n} min; después no hay datos",
+  "No data for part of these 3 hours": "Faltan datos de parte de estas 3 horas",
+  "No flood stage set": "Sin nivel de inundación definido",
+  "No data. Severe storms are possible without this outlook saying so, so keep an eye on the warnings.":
+    "Sin datos. Puede haber tormentas severas aunque esta perspectiva no lo diga; mantente atento a los avisos.",
+  "No data: {list}. The index is less sure, so be careful on the water.": "Sin datos: {list}. El índice es menos seguro; ten cuidado en el agua.",
   "Precipitation today": "Precipitación hoy",
   "Today so far": "Hoy hasta ahora",
   "{pct} chance": "{pct} de probabilidad",
