@@ -34,11 +34,14 @@ export function viewOf(map: NowcastMap): NowcastView {
 export const viewMoved = (prev: NowcastView | null, next: NowcastView): boolean =>
   !prev || Math.abs(prev.zoom - next.zoom) >= 0.75 || !pictureCovers(gridCorners(viewGrid(prev.bounds)), next.bounds);
 
+/** The middle of a view, as a view of its own. */
+const middleOf = ([w, s, e, n]: NowcastView["bounds"]): NowcastView["bounds"] => [(w + e) / 2, (s + n) / 2, (w + e) / 2, (s + n) / 2];
+
 /** What a missing estimate means for the middle of the map: "no rain" says nothing where no radar looks. */
-export function gapAt(gap: NowcastGap | null, [w, s, e, n]: NowcastView["bounds"]): NowcastGap | null {
+export function gapAt(gap: NowcastGap | null, bounds: NowcastView["bounds"]): NowcastGap | null {
   if (gap !== "dry" && gap !== "few") return gap;
-  const [lat, lon] = [(s + n) / 2, (w + e) / 2];
-  return seenWell({ lat, lon }) || intlRadarsInView([lon, lat, lon, lat]).length ? gap : "blind";
+  const middle = middleOf(bounds);
+  return seenWell({ lat: middle[1], lon: middle[0] }) || intlRadarsInView(middle).length ? gap : "blind";
 }
 
 const sourceOf = (f: RadarFrame): NowcastSource => ({ template: f.tileUrl, tileSize: f.tileSize ?? 256, minzoom: f.minzoom ?? 0, maxzoom: f.maxzoom });
@@ -98,14 +101,14 @@ const UNSUPPORTED: NowcastResult = { ...NOTHING, gap: "none" };
  * the map's current view (lib/radar/nowcast.ts), with what's near enough
  * around it to get there, together with the other radars on the map. Recomputed for each new scan and when the view moves
  * substantially, once it has stopped; the previous frames stay up until the
- * new ones are ready, and for the same scan they're the same frames with other
+ * new ones are ready, as long as they reach the middle of the map, and for the same scan they're the same frames with other
  * pictures. When there's nothing to go by it says why (`gap`).
  */
 export function useNowcast(live: readonly RadarFrame[], map: NowcastMap | null, enabled: boolean, beside: readonly NowcastBeside[], sees: Eye | null): NowcastResult {
   const wanted = enabled && !!map;
   const on = wanted && nowcastSupported();
   const [view, setView] = useState<NowcastView | null>(null);
-  const [result, setResult] = useState<(Omit<NowcastResult, "coming"> & { key: string }) | null>(null);
+  const [result, setResult] = useState<(Omit<NowcastResult, "coming"> & { key: string; bounds: NowcastView["bounds"] }) | null>(null);
 
   // Follow the view, settled for a moment after each move.
   useEffect(() => {
@@ -144,12 +147,13 @@ export function useNowcast(live: readonly RadarFrame[], map: NowcastMap | null, 
       if (!alive) return;
       if (!res.ok) {
         // Nothing to extrapolate for this scan and view: don't keep asking.
-        setResult({ key, frames: [], gap: gapAt(res.gap ?? null, view.bounds), without: [] });
+        setResult({ key, bounds: view.bounds, frames: [], gap: gapAt(res.gap ?? null, view.bounds), without: [] });
         return;
       }
       const coordinates = gridCorners(grid);
       setResult({
         key,
+        bounds: view.bounds,
         gap: null,
         without: res.without,
         frames: res.frames.map(({ lead, image, unknown }) => ({
@@ -179,11 +183,14 @@ export function useNowcast(live: readonly RadarFrame[], map: NowcastMap | null, 
     };
   }, [result]);
 
+  // The map is somewhere else now: there the last pictures are empty, and a storm would look like dry weather.
+  const elsewhere = !!result && !!view && result.key !== key && !pictureCovers(gridCorners(viewGrid(result.bounds)), middleOf(view.bounds));
+
   return useMemo(() => {
     if (wanted && !on) return UNSUPPORTED;
     if (!on || !live.length) return NOTHING;
     // Radars on the map, and nothing of theirs that could be carried on: not a dry map.
     if (!layers.length) return beside.some((b) => !b.frames) ? COMING : { ...UNSUPPORTED, without };
-    return result ? { frames: result.frames, gap: result.gap, without: [...without, ...result.without], coming: false } : COMING;
-  }, [wanted, on, live, beside, layers, without, result]);
+    return result && !elsewhere ? { frames: result.frames, gap: result.gap, without: [...without, ...result.without], coming: false } : COMING;
+  }, [wanted, on, live, beside, layers, without, result, elsewhere]);
 }
