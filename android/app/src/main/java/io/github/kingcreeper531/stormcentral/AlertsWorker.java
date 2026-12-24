@@ -425,12 +425,13 @@ public final class AlertsWorker extends Worker {
             JSONObject missing = readJson(ctx, SEEN_ALERT_MISSING);
             Map<Integer, Notifier.Showing> showing = Notifier.showing(ctx, Notifier.WARNINGS);
             for (WarningRules.News n : showing.isEmpty() ? new ArrayList<WarningRules.News>() : WarningRules.sinceTold(told, levels, all, p.id, now)) {
-                if (!n.gone) missing.remove(n.event + "@" + p.id);
-                else if (!WarningRules.goneForGood(missing, n.event, p.id, listAt)) continue;
-                if (WarningRules.isAnothers(spots, n.event, p.id, spot(p))) continue;
                 String spot = WarningRules.spotTold(spots, n.event, p.id, spot(p));
-                // The place has moved out of it: back in, nothing would be said again, so it stays until its end.
-                if (n.gone && !spot.equals(spot(p))) continue;
+                // The place has moved out of it: back in, nothing would be said again, so it stays until its end. Nor does that
+                // count as missing: back at the first spot, it would go by the first list, between two messages too.
+                boolean out = n.gone && !spot.equals(spot(p));
+                if (!n.gone || out) missing.remove(n.event + "@" + p.id);
+                if (out || (n.gone && !WarningRules.goneForGood(missing, n.event, p.id, listAt))) continue;
+                if (WarningRules.isAnothers(spots, n.event, p.id, spot(p))) continue;
                 for (double level : WarningRules.LEVELS) {
                     int id = warningId(n.event, spot, level);
                     Notifier.Showing shown = showing.get(id);
