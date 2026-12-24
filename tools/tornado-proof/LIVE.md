@@ -31,8 +31,15 @@ In a storage bucket of its own at a provider that sets the upload time itself, f
 - A lock on the bucket for at least a year: nothing is overwritten or deleted. Whoever owns the account can lift the lock, but the chain and the numbers show what is gone.
 - The server's key may write there and nothing else. It writes only if the name isn't there yet.
 
+**Cloudflare R2 is enough** (decided 2026-12-24 22:18 UTC, after reading its documents; the table is in `tools/tornado-live/README.md` on tornado-together). Its lock can be lifted by the account's owner, so the lock alone proves nothing. Together with the chain, the outside stamps and the daily public hash it does, on these conditions:
+- **Each file is written in one piece** (PutObject, only if the name is free), never as a multi-part upload. At Amazon a file sent in parts carries the time at which the upload was *begun*, as far as I remember; what R2 does isn't said. If it is the same there, somebody could begin an upload now and fill it an hour later. A file sent in parts doesn't count; it can be told by its ETag, which ends in a hyphen and a number.
+- **The lock covers the whole bucket,** until a date at least a year after the last day, and it is set before the first counted file.
+- **Two outside stamps an hour** (part 4). A file whose upload time is later than the first stamp that covers it, or that no stamp covers, is looked into and named in the result.
+- **A second pair of eyes:** the keeper gets a key that may only read. Once a day the list of all files (name, size, checksum, upload time) is copied and its SHA-256 goes into the public branch. After that no upload time can change unnoticed.
+- **Tried once before the registration, with made-up files** and nothing about any storm: does the upload time follow R2's own clock, also when a file, a copy or an upload in parts tries to say something else; does the lock stop overwriting and deleting; is the server's key refused when it tries to change the lock. The answers go into the README.
+
 ## 4. A second clock that belongs to neither us nor the provider
-- **Once an hour** the SHA-256 of the newest file goes to a public time-stamping service (RFC 3161), better to two different ones. The signed answers are stored beside the files. Because of the chain one stamp covers every file before it.
+- **Twice an hour** the SHA-256 of the newest file goes to a public time-stamping service (RFC 3161), better to two different ones. The signed answers are stored beside the files. Because of the chain one stamp covers every file before it.
 - **Once a day** the day's last hash, the number of files and the stamps go into a public branch. Hashes tell nothing about the marks, so the run stays hidden.
 
 Not tried yet: the time-stamping services can't be reached from the machine this was written on.
@@ -63,7 +70,7 @@ Once a week the keeper takes three hours at random, calculates them again from t
 ## 9. The loop that exists (`tools/tornado-live` on tornado-together, read 2026-12-24 22:09 UTC)
 Since bfcd4b04 it writes one chained and numbered file for every calculation, with the version, the sources (size, SHA-256, upload time, when read) and every storm from a first chance of 0.004 on, and it runs only the version in `registration.json`, from its first day. What is still missing needs an account and the owner's yes:
 1. the upload into the locked bucket, at once after each calculation (part 3)
-2. the hourly time stamp (part 4)
+2. the time stamps twice an hour (part 4)
 
 **When it may start.** The first counted day is the first 12 UTC that comes at least a day after the registration is public. The keeper gives that date once a version is frozen, and nothing starts without the owner's yes.
 
