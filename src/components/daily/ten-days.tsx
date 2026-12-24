@@ -1,13 +1,16 @@
 "use client";
 
+import { Snowflake } from "lucide-react";
 import type { Forecast } from "@/lib/api/open-meteo";
 import { useFormat } from "@/hooks/use-format";
 import { aboveItsHours, SOME_CHANCE } from "@/lib/day-chance";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
+import { snowRanges } from "@/lib/snow";
 import { dailyTempRange, dayFmtIn, middayOf, todayIndex } from "@/lib/weather/view";
 import { describeCode, iconName } from "@/lib/weather/wmo";
 import { SkyIcon } from "./sky-icon";
+import { useSnowText } from "./snow-text";
 
 const clampPct = (v: number) => Math.max(0, Math.min(100, v));
 
@@ -37,6 +40,8 @@ export function TenDays({ f, now, stern, className }: { f: Forecast; now: number
   const dayFmt = dayFmtIn(f.timezone, { weekday: "short" }, t.locale);
   const longFmt = dayFmtIn(f.timezone, { weekday: "long", month: "long", day: "numeric" }, t.locale);
   const current = f.current.temp;
+  const snow = snowRanges(f, now);
+  const snowText = useSnowText();
 
   return (
     <div className={cn("@container", className)}>
@@ -80,10 +85,19 @@ export function TenDays({ f, now, stern, className }: { f: Forecast; now: number
                 <span className="sr-only">{t("High")} </span>
                 {fmt.temp(hi)}
               </span>
+              {snow
+                .filter((s) => s.day === i)
+                .map((s) => (
+                  <span key="snow" className="col-span-full -mt-0.5 flex items-center gap-1.5 pb-1.5 text-[0.84375rem] leading-[1.125rem] font-semibold text-ink @[38rem]:order-8 @[38rem]:mt-1.5 @[38rem]:basis-full @[38rem]:pb-0 @[38rem]:text-[0.8125rem]">
+                    <Snowflake className="size-3.5 shrink-0 text-(--rain-text)" aria-hidden />
+                    {snowText(s)}
+                  </span>
+                ))}
             </li>
           );
         })}
       </ul>
+      {snow.length > 0 && <p className="pt-1 pb-3 note">{t("Snow amounts are hard to forecast: 8 times in 10 it ends up in this range.")}</p>}
       {aboveItsHours(f, now) && <p className="pt-1 pb-3 note">{t("A day's chance is for any time that day, so it can be higher than any single hour's.")}</p>}
     </div>
   );

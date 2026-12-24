@@ -1,0 +1,46 @@
+/**
+ * How much snow falls tomorrow and the day after, as a range: one number is right within an inch about every second
+ * time, and for big storms seldom. The amounts are the mix's (lib/us-mix). Its range was fitted on 173 days of the
+ * winters 2024/25 to 2026/27 at 308 places that measure snow, and checked on 170 others: it held the measured amount
+ * 75 to 96 times in 100, by size and day.
+ */
+import type { Forecast } from "./api/open-meteo";
+import { todayIndex } from "./weather/view";
+
+/** In inches of the amount, tomorrow and the day after: [slope, add] of the line one in ten stays under, and of the one nine in ten do. */
+const LINES = [
+  [[0.328, -0.244], [1.259, 1.418]],
+  [[0.189, -0.173], [1.329, 1.287]],
+] as const;
+/** Less than this (inches) isn't said: a quarter of those days or more had none. */
+const LEAST = 1;
+const CM = 2.54;
+
+export interface SnowRange {
+  /** Index into `f.daily`. */
+  day: number;
+  /** 1: tomorrow, 2: the day after. */
+  ahead: 1 | 2;
+  /** cm */
+  from: number;
+  to: number;
+}
+
+/** Only for the mixed forecast of the 48 states: nobody has measured the others. */
+export function snowRanges(f: Forecast, now: number): SnowRange[] {
+  if (!f.mixed) return [];
+  const { time, snowfall } = f.hourly;
+  const today = todayIndex(f, now);
+  return ([1, 2] as const).flatMap((ahead) => {
+    const day = today + ahead;
+    const start = f.daily.time[day];
+    if (start == null) return [];
+    const end = f.daily.time[day + 1] ?? start + 86_400;
+    // Each hour's snow is what fell in the hour that ends then.
+    const hours = time.flatMap((t, i) => (t > start && t <= end ? [snowfall[i]] : [])).filter((v) => v != null);
+    const amount = hours.reduce((a, b) => a + b, 0) / CM;
+    if (hours.length < 23 || amount < LEAST) return [];
+    const [low, high] = LINES[ahead - 1]!;
+    return [{ day, ahead, from: Math.max(0, low[0] * amount + low[1]) * CM, to: (high[0] * amount + high[1]) * CM }];
+  });
+}

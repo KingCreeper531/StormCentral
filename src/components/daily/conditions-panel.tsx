@@ -140,7 +140,7 @@ export function ConditionsPanel({ f, air, now, feels, strip, className }: {
           <Fact
             className={cn(cell, "@min-[66rem]:pr-0")}
             label={toCome == null ? t("Precipitation today") : frozen ? t("Rain or snow still to come") : t("Rain still to come")}
-            value={fmt.precip(toCome ?? total)}
+            value={frozen ? `${fmt.precip(toCome ?? total)} ${t("as water")}` : fmt.precip(toCome ?? total)}
             sub={[
               chance != null ? t("{pct} chance", { pct: fmt.percent(chance) }) : null,
               toCome != null && fmt.precip(toCome) !== fmt.precip(total) ? t("{amount} all day", { amount: fmt.precip(total) }) : null,

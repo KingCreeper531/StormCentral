@@ -234,4 +234,10 @@ export const DAILY: Record<string, string> = {
     "{openMeteo}, {licence}, con la Combinación Nacional de la NOAA; ajustados por Storm Central.",
   "Google's forecast, with gaps filled from {name}, {licence}": "Pronóstico de Google, completado con datos de {name}, {licence}",
   "{openMeteo}, {licence}": "{openMeteo}, {licence}",
+  "{from} to {to} of snow": "De {from} a {to} de nieve",
+  "Up to {to} of snow": "Hasta {to} de nieve",
+  "Snow amounts are hard to forecast: 8 times in 10 it ends up in this range.":
+    "La cantidad de nieve es difícil de pronosticar: 8 de cada 10 veces queda dentro de este rango.",
+  "as water": "como agua",
+  "{snow} {day}": "{snow} {day}",
 };
