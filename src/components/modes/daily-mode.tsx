@@ -43,7 +43,7 @@ function EditFrame({ item, columns, placed, children }: { item: DailyItem; colum
   return (
     <div className="min-w-0 rounded-[calc(var(--radius-panel,10px)+4px)] border-2 border-dashed border-accent/50 p-1 vivid:bg-surface-1/80">
       <div className="flex flex-wrap items-center gap-1.5 px-1.5 pt-0.5 pb-1.5">
-        <span className="min-w-0 flex-1 basis-40 text-[0.90625rem] leading-5 font-semibold text-ink">
+        <span className="min-w-0 flex-1 basis-28 text-[0.90625rem] break-words leading-5 font-semibold text-ink">
           {panel}
           {"hint" in info && <span className="block note font-normal">{t(info.hint)}</span>}
         </span>
