@@ -20,11 +20,14 @@ const DAY: Record<Exclude<SnowMap, "off" | "depth">, number> = { day1: 1, day2: 
 export function SnowLegend({
   map,
   threshold,
+  outside = false,
   variant = "card",
   className,
 }: {
   map: SnowMap;
   threshold: SnowThreshold;
+  /** The place isn't in the lower 48 states, where these maps end. */
+  outside?: boolean;
   variant?: "card" | "plain";
   className?: string;
 }) {
@@ -70,6 +73,7 @@ export function SnowLegend({
           ? t("Modelled depth on the ground, updated daily")
           : t("In the 24 hours of WPC's Day {n}", { n: DAY[map] })}
       </p>
+      {outside && <p className="mt-1.5 text-[0.6875rem] text-ink-2">{t("Covers the lower 48 states only.")}</p>}
     </div>
   );
 }

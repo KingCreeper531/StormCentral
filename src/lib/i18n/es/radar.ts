@@ -130,6 +130,11 @@ export const RADAR: Record<string, string> = {
   "No radar here": "No hay radar aquí",
   "No radar sees this part of the map.": "Ningún radar cubre esta parte del mapa.",
   "No radar sees {place}.": "Ningún radar cubre {place}.",
+  "The mosaic has the lower 48 states only.": "El mosaico solo tiene los 48 estados contiguos.",
+  "Covers the lower 48 states only.": "Solo cubre los 48 estados contiguos.",
+  "This forecast doesn't reach your place.": "Este pronóstico no llega a tu lugar.",
+  "The lightning satellites don't see your place. No bolts there doesn't mean no lightning.":
+    "Los satélites de rayos no ven tu lugar. Que no haya rayos en el mapa no quiere decir que no los haya.",
   "The radar archive has the lower 48 states only.": "El archivo de radar solo tiene los 48 estados contiguos.",
   "The radar for {places} couldn't be loaded.": "No se pudo cargar el radar de {places}.",
   "The forecast on the map leaves out {places}.": "El pronóstico del mapa no incluye {places}.",
@@ -273,6 +278,10 @@ export const RADAR: Record<string, string> = {
   "No active tropical cyclones": "No hay ciclones tropicales activos",
   "The National Hurricane Center monitors the Atlantic and the eastern and central Pacific.":
     "El Centro Nacional de Huracanes vigila el Atlántico y el Pacífico oriental y central.",
+  "Typhoons aren't listed here": "Aquí no salen los tifones",
+  "The list doesn't have the typhoons of the western Pacific.": "La lista no incluye los tifones del Pacífico occidental.",
+  "The National Weather Service's typhoon warnings for your place are under Warnings.":
+    "Los avisos de tifón del Servicio Nacional de Meteorología para tu lugar están en Avisos.",
   "Updated {time}": "Actualizado: {time}",
   "National Hurricane Center": "Centro Nacional de Huracanes",
   "National Hurricane Center, {basin}": "Centro Nacional de Huracanes, {basin}",
