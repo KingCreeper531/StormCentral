@@ -280,8 +280,8 @@ export function SevereMode() {
         )}
       >
         {!desktop && (
-          // Not quite opaque: Chromium leaves out what lies under something opaque, and cut the map off at its other end.
-          <div ref={slabRef} className="absolute inset-x-0 top-0 z-10 opacity-[0.999]">
+          // Its own ground, or the map shows through while a warning comes in. Not quite opaque: Chromium leaves out what lies under something opaque, and cut the map off at its other end.
+          <div ref={slabRef} className="absolute inset-x-0 top-0 z-10 bg-frame opacity-[0.999]">
             <OpeningLead model={opening} size="bar" mapped={mapped} />
           </div>
         )}
@@ -347,7 +347,7 @@ export function SevereMode() {
             )}
 
             {toggleAll && !wanted && (
-              <button type="button" {...MAP_OVERLAY} data-chrome aria-pressed={all} onClick={toggleAll} className="on-frame map-card absolute top-2.5 right-2.5 z-[33] min-h-[min(2.75rem,54px)] px-3.5 text-[min(0.875rem,18px)] font-semibold">
+              <button type="button" {...MAP_OVERLAY} data-chrome aria-pressed={all} onClick={toggleAll} className="on-frame map-card absolute top-[calc(var(--slab-h,0px)+10px)] right-2.5 z-[33] min-h-[min(2.75rem,54px)] px-3.5 text-[min(0.875rem,18px)] font-semibold">
                 {all ? t("Show less") : t("Show all")}
               </button>
             )}
