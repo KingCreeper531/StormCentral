@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { whyFailed } from "@/lib/api/http";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
 
@@ -26,12 +27,12 @@ export function EmptyState({ icon, title, children }: { icon?: React.ReactNode; 
   );
 }
 
-/** `what` is English ("the forecast") and translated here, like the error's message. */
+/** `what` is English ("the forecast") and translated here, like the reason. */
 export function ErrorNote({ error, what }: { error: unknown; what: string }) {
   const t = useT();
   return (
     <p className="rounded-[var(--radius-control)] border border-nogo/30 bg-nogo/10 px-3 py-2 text-xs text-ink-2">
-      {t("Couldn't load {what}.", { what: t(what) })} {error instanceof Error ? t(error.message) : ""}
+      {t("Couldn't load {what}.", { what: t(what) })} {t(whyFailed(error))}
     </p>
   );
 }
