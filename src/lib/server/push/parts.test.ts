@@ -200,6 +200,53 @@ it("a warning that is cancelled in part before it could be sent is still told of
   expect((await inside.hears())[0]).toMatch(/^!Tornado Warning: Inside/);
 });
 
+describe("what a warning has gained is told, while an earlier message about it still waits", () => {
+  const LONG = Array<number>(400).fill(30);
+  const V = "KFFC.TO.W.0060";
+  const at = (id: string, lon: number) => browser(id, [{ id: "p", name: id, lat: 34.02, lon }]);
+  async function look(...seconds: number[]) {
+    for (const s of seconds) {
+      clock = START + s * SECOND;
+      await watcher.look();
+      await new Promise((r) => setTimeout(r, 60));
+    }
+  }
+  beforeEach(async () => {
+    await until(START + 1000);
+    watcher = new Watcher({ sender: new PushSender(PAIR, () => clock, LONG), registrations: watcher.registrations, weather: weather(sky.base), folder, now: () => clock, browsers: true });
+    await watcher.load();
+  });
+
+  it("for one phone alone", async () => {
+    const [inside, grown] = [await at("inside", -83.72), await at("grown", -83.45)];
+    await at("bad", -83.72);
+    service.answer = (h) => (h.path.endsWith("/bad") ? 503 : 201);
+    issue("Tornado Warning", 10 * SECOND, [-84.4, -83.6], `NEW.${V}`);
+    issue("Tornado Warning", 300 * SECOND, [-84.01, -83.3], `CON.${V}`);
+    await look(11, 17);
+    expect((await inside.hears())[0]).toMatch(/^!Tornado Warning: inside/);
+    expect(await grown.hears()).toEqual([]);
+    await look(301, 306);
+    expect((await grown.hears())[0]).toMatch(/^!Tornado Warning: grown/);
+    for (const line of await inside.hears()) expect(line).toMatch(/^Tornado Warning: inside/);
+    service.answer = () => 201;
+    await settled();
+  });
+
+  it("for everybody, with a part cancelled in the same look", async () => {
+    const [inside, grown] = [await at("inside", -83.72), await at("grown", -83.45)];
+    service.answer = () => 503;
+    issue("Tornado Warning", 10 * SECOND, [-84.4, -83.6], `NEW.${V}`);
+    issue("Tornado Warning", 300 * SECOND, [-84.4, -84.01], `CAN.${V}`);
+    issue("Tornado Warning", 300 * SECOND, [-84.01, -83.3], `CON.${V}`);
+    await look(11, 17, 301, 306);
+    service.answer = () => 201;
+    await settled();
+    expect((await inside.hears()).filter((s) => s.startsWith("!"))).toHaveLength(1);
+    expect((await grown.hears())[0]).toMatch(/^!Tornado Warning: grown/);
+  });
+});
+
 describe("a warning for counties and zones, in parts", () => {
   const square = (w: number, e: number) => ({ type: "Polygon", coordinates: [[[w, 33.5], [e, 33.5], [e, 34.5], [w, 34.5], [w, 33.5]]] });
   /** At the border of the two zones, in the first. */
