@@ -48,6 +48,12 @@ function run(job: Omit<SickJob, "id">): Promise<boolean | null> {
   });
 }
 
+/** Whether it can be told of this radar at all: NOAA's server has pictures of it, and a national map to hold them against. */
+export function canTell(icao: string): boolean {
+  const site = getSite(icao);
+  return !!site && !!areaAt(site) && !!noaaLayerFor(icao, "N0B");
+}
+
 /** Whether a radar's round that began at `time` shows the ground; null when that can't be told, or not yet: then it may be asked again. */
 export function showsGround(icao: string, time: number): Promise<boolean | null> {
   const key = `${icao}|${Math.floor(time / 60_000)}`;
