@@ -23,16 +23,18 @@ def without_county(row):
     return re.sub(rf"(?<! OF)(?<! AT)(?<! THE)(?<!-) ({'|'.join(map(re.escape, counties))})$", "", name, flags=re.I).rstrip(" ,-")
 
 
+def own_point(row):
+    """Medicare's point of a nursing home. Footnote 22: it has no address it could look up."""
+    return (float(row["Longitude"]), float(row["Latitude"])) if row["Geocoding Footnote"] != "22" and row["Latitude"] else None
+
+
 def nursing_homes(lists, overture_at, left):
     old_at = by([old for old in lists.old_homes if old["STATUS"] == "OPEN"], "state", "number")
     for row in lists.nursing:
         name, address, code, state = row["Provider Name"], row["Provider Address"], row["ZIP Code"][:5].zfill(5), row["State"]
         here, place, number = street(address), town(row["City/Town"]), row["CMS Certification Number (CCN)"]
-        points = []
-        # 22: Medicare has no address it could look up.
-        if row["Geocoding Footnote"] != "22" and row["Latitude"]:
-            points.append(Point("medicare", float(row["Longitude"]), float(row["Latitude"])))
-        medicare = points[0] if points else None
+        medicare = Point("medicare", *own) if (own := own_point(row)) else None
+        points = [medicare] if medicare else []
         if here:
             for old in old_at[state, here.number]:
                 same = same_street(here, old["at"]) or close_street(here, old["at"]) and alike(name, old["NAME"]) >= 0.5
@@ -120,7 +122,7 @@ def one_each(homes, left):
 
 
 def read(lists, left):
-    wanted = [(row["Provider Address"], row["ZIP Code"][:5].zfill(5), None) for row in lists.nursing]
+    wanted = [(row["Provider Address"], row["ZIP Code"][:5].zfill(5), own_point(row)) for row in lists.nursing]
     wanted += [(row["ADDRESS"], row["zip"], at(row)) for row in lists.old_homes if row["TYPE"] != "NURSING HOME"]
     lists.look_up(wanted)
     overture_at = by([one for one in lists.places if IS_CARE.fullmatch(one["kind"])], "state", "number")

@@ -21,7 +21,7 @@ def fetch(url, first=None, last=None):
     headers = {} if first is None else {"Range": f"bytes={first}-{last}"}
     for again in (3, 6, 12, 24, None):
         try:
-            with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=300) as answer:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=90) as answer:
                 if first is not None and answer.status != 206:
                     sys.exit(f"{url} doesn't give parts of a file")
                 return answer.read()

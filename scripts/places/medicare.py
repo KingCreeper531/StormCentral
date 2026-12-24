@@ -144,12 +144,11 @@ class Lists:
         return rows
 
     def look_up(self, wanted):
-        """Gets the exact points of addresses: (address, ZIP code, about where in case nobody knows the ZIP code) each."""
+        """Gets the exact points of addresses: (address, ZIP code, a point near it or None) each."""
         asked = []
         for address, code, about in wanted:
-            about = self.zips.get(code, (about,))[0]
-            if about and (found := street(address)):
-                asked.append((found, code, about))
+            if found := street(address):
+                asked += [(found, code, near) for near in {about, self.zips.get(code, (None,))[0]} - {None}]
         for number, name, code, *point in overture.addresses(self.folder, self.release, asked):
             self.exact.setdefault((number, name, code), []).append(point)
 

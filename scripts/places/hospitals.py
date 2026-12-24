@@ -182,7 +182,7 @@ class Signs:
             emergency=any(ground["emergency"] for ground in grounds),
             on_map=max((alike(name, ground["name"]) for ground in grounds for name in names), default=0),
             listed=max((like for like, _ in near), default=0),
-            sure=max((place["sure"] for like, place in near if like >= 0.5), default=0),
+            sure=round(max((place["sure"] for like, place in near if like >= 0.5), default=0), 2),
         )
 
 

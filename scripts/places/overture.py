@@ -73,9 +73,8 @@ def search(file, release, theme, touches, look):
         return json.loads(file.read_text(encoding="utf-8"))
     part, done = file.with_suffix(".part"), {}
     if part.exists():
-        for line in part.read_text(encoding="utf-8").splitlines():
-            # The last line may be cut off.
-            if line.endswith("]"):
+        for line in part.read_text(encoding="utf-8").split("\n")[:-1]:  # what is after the last line break was cut off
+            if line:
                 name, rows = line.split("\t", 1)
                 done[name] = json.loads(rows)
     print(f"  searching {theme} of Overture {release}", f"({len(done)} blocks are done)" if done else "", flush=True)
@@ -190,9 +189,9 @@ class Asked:
         found, shapes, sources = [], block.read("geometry")["geometry"], block.read("sources")["sources"]
         for i in wanted:
             (lon, lat), number, (name, directions, kind) = point(shapes[i].as_py()), numbers[which_number[i]], streets[which_street[i]]
-            for code, near_lon, near_lat in self.at[number, name]:
-                if abs(near_lon - lon) < 0.4 and abs(near_lat - lat) < 0.3:
-                    found.append([number, name, code, directions, kind, rows["postcode"][i].as_py(), round(lon, 6), round(lat, 6), "; ".join(origins(sources[i].as_py()))])
+            for code in {code for code, near_lon, near_lat in self.at[number, name] if abs(near_lon - lon) < 0.4 and abs(near_lat - lat) < 0.3}:
+                whose = "; ".join(origins(sources[i].as_py()))
+                found.append([number, name, code, directions, kind, rows["postcode"][i].as_py(), round(lon, 6), round(lat, 6), whose])
         return found
 
 
@@ -216,11 +215,12 @@ def addresses(folder, release, wanted):
     kept = folder / "addresses.json"
     known = json.loads(kept.read_text(encoding="utf-8")) if kept.exists() else {"asked": [], "found": []}
     before = {tuple(key) for key in known["asked"]}
-    new = {key: one for one in wanted if (key := (one[0].number, joined(one[0].name), one[1])) not in before}
+    key = lambda one: (one[0].number, joined(one[0].name), one[1])  # noqa: E731
+    new = [one for one in wanted if key(one) not in before]
     if new:
-        asked = Asked(new.values())
+        asked = Asked(new)
         known["found"] += search(folder / "more-addresses.json", release, "theme=addresses/type=address", asked.touch, asked.find)
-        known["asked"] += new
+        known["asked"] += {key(one) for one in new}
         kept.write_text(json.dumps(known, ensure_ascii=False), encoding="utf-8")
         (folder / "more-addresses.json").unlink()
     return known["found"]
