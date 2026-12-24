@@ -46,6 +46,9 @@ const list = once("places", async () => {
   return { places, search: placeSearch(places) };
 });
 
+/** For the tests of what is in the files. */
+export const placeData = () => list();
+
 /** Gets the list ready before somebody waits for it. */
 export const warmPlaceSearch = () => list().then(() => {});
 
@@ -79,6 +82,12 @@ async function outlines(square: number): Promise<Outlines> {
   const packed = Buffer.alloc(where[1]);
   await file.read(packed, 0, packed.length, where[0]);
   return JSON.parse((await unpackFile(packed)).toString("utf8")) as Outlines;
+}
+
+/** A square's outlines alone, without the towns around it. */
+export async function outlinesOf(square: number): Promise<NameSquare> {
+  const [towns, counties, waters] = await outlines(square);
+  return { towns, counties, waters, near: [] };
 }
 
 /** Towns in and right around a square; more than anybody can be nearest to. */

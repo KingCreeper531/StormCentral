@@ -19,14 +19,25 @@ export interface FoundPlace {
  */
 const WHOLE = 60;
 const WHOLE_WORDS = 15;
+/** With the state typed too: "Barrow Alaska" is Utqiagvik. */
 const OTHER_NAME = -30;
-const OTHER_NAME_BEGUN = -40;
-const NAME_END = -25;
+/** Where a town has the name, that one is meant: "Canton" is one of ours, not Guangzhou. */
+const OTHER_NAME_ALONE = -75;
+const OTHER_NAME_BEGUN = -75;
+/** Unless it is a village beside a world city: "Filadelfia" is Philadelphia, not one in Piedmont. */
+const FAR_BIGGER = 70;
+/** Three or four letters that are an airport's code, and no town's name: "LAX". */
+const AIRPORT_CODE = 60;
+/** A town of a hundred people. */
+const TOWN = 60;
+const NAME_END = -55;
 /** "Norman OK": what the state is worth, typed out and half typed. */
 const IN_REGION = 70;
 const IN_REGION_BEGUN = 40;
 /** With the state typed out, the name before it is finished: "Franklin TX" is Franklin, not El Paso, which was called so once, and "Jackson NC" not Jacksonville. */
 const NAMED_SO = 50;
+/** And with a state it is a town that is meant, sooner than a cape or a park. */
+const TOWN_IN_STATE = 20;
 /** "Capitol Hill Seattle". */
 const BY_CITY = 60;
 const BY_CITY_KM = 40;
@@ -34,7 +45,10 @@ const BY_CITY_KM = 40;
 const OF_KIND = 40;
 /** Next door, in the same part of the country, in the same country. */
 const nearness = (km: number) => 95 * Math.exp(-km / 45) + 20 * Math.exp(-km / 800);
-const SAME_COUNTRY = 12;
+/** Nobody says from where they ask; most are in the United States. */
+const MOSTLY_US = 12;
+/** Somebody looking at America who types "St. Petersburg" means Florida's. */
+const SAME_COUNTRY = 40;
 const MOST_NEAR = 115 + SAME_COUNTRY;
 /** What each slip in the typing costs, more in a short word, where one slip makes another name. */
 const slipCost = (length: number) => (length <= 5 ? 70 : length <= 6 ? 58 : 45);
@@ -92,7 +106,7 @@ export function placeSearch(list: PlaceList) {
   for (let c = 0; c + 1 < cells.length; c++) cellAt.fill(c, cells[c]!, cells[c + 1]!);
   const inCell = (cell: number, y: number, x: number): LatLon => ({ lat: Math.floor(cell / 360) - 90 + y / 65_536, lon: (cell % 360) - 180 + x / 65_536 });
   const at = (place: number) => inCell(cellAt[place]!, list.lat[place]!, list.lon[place]!);
-  const nameOf = (i: number) => text.decode(list.names.subarray(list.nameAt[i]!, list.nameAt[i + 1]!));
+  const nameOf = (i: number) => text.decode(list.names.subarray(list.nameAt[i]!, list.nameAt[i + 1]!)).normalize("NFC");
 
   /** The first word that isn't before `key`; with `after`, the first behind all that begin with it. */
   function bound(key: Uint8Array, after: boolean): number {
@@ -263,7 +277,7 @@ export function placeSearch(list: PlaceList) {
         const p = at(place);
         score += nearness(roughKm(near, p.lat, p.lon));
         if (head.regions[region[place]!]!.cc === home) score += SAME_COUNTRY;
-      } else if (head.regions[region[place]!]!.cc === "US") score += SAME_COUNTRY;
+      } else if (head.regions[region[place]!]!.cc === "US") score += MOSTLY_US;
       note(place, score);
       return true;
     };
@@ -279,7 +293,12 @@ export function placeSearch(list: PlaceList) {
       }
       const key = utf8.encode(wish.text);
       const to = bound(key, true);
-      for (let i = bound(key, false); i < to; i++) {
+      const start = bound(key, false);
+      /** How much the biggest town of exactly this name weighs. */
+      let town = 0;
+      for (let i = start; i < to && wordAt[i + 1]! - wordAt[i]! === key.length; i++) if (wordHow[i] === WORD.name && kind[wordPlace[i]!]! <= KIND.part) town = Math.max(town, weight[wordPlace[i]!]!);
+      const code = town < TOWN && !wish.bonus && /^[a-z]{3,4}$/.test(wish.text);
+      for (let i = start; i < to; i++) {
         const from = wordAt[i]!;
         const length = wordAt[i + 1]! - from;
         const how = wordHow[i]!;
@@ -292,8 +311,9 @@ export function placeSearch(list: PlaceList) {
         // "Grand Canyon" isn't half of "Grand Canyon State".
         if (how === WORD.other && !full && (kind[place] === KIND.state || kind[place] === KIND.country)) continue;
         const named = full && how === WORD.name && wish.bonus === IN_REGION && !!wish.regions?.size && !whole;
-        if (full && how === WORD.name && !wish.bonus && weight[place]! >= SURE) whole = true;
-        const match = (full ? WHOLE : words ? WHOLE_WORDS : 0) + (named ? NAMED_SO : whole && wish.regions ? -NAMED_SO : 0) + (how === WORD.other ? (full ? OTHER_NAME : OTHER_NAME_BEGUN) : how === WORD.end ? NAME_END : 0);
+        if (full && how !== WORD.end && !wish.bonus && weight[place]! >= SURE) whole = true;
+        const other = code && full && kind[place] === KIND.airport ? AIRPORT_CODE : !full ? OTHER_NAME_BEGUN : !wish.bonus && town + FAR_BIGGER >= weight[place]! ? OTHER_NAME_ALONE : kind[place]! > KIND.part ? OTHER_NAME_ALONE : OTHER_NAME;
+        const match = (full ? WHOLE : words ? WHOLE_WORDS : 0) + (named ? NAMED_SO : whole && wish.regions ? -NAMED_SO : 0) + (wish.bonus === IN_REGION && kind[place]! <= KIND.part ? TOWN_IN_STATE : 0) + (how === WORD.other ? other : how === WORD.end ? NAME_END : 0);
         // "springfi" is on its way to a known place, too, and has no mistake in it.
         if (consider(place, wish, match) && how !== WORD.end && (weight[place]! >= SURE || (full && wish.regions))) sure = true;
       }
@@ -325,7 +345,7 @@ export function placeSearch(list: PlaceList) {
     for (let y = -1; y <= 1; y++)
       for (let x = -1; x <= 1; x++) {
         const c = cellOf(lat + y, lon + x);
-        for (let p = cells[c]!; p < cells[c + 1]!; p++) if (kind[p] === wish.kind && consider(p, wish, 0)) found = true;
+        for (let p = cells[c]!; p < cells[c + 1]!; p++) if (kind[p] === wish.kind && consider(p, wish, WHOLE)) found = true;
       }
     return found;
   }
@@ -404,7 +424,7 @@ export function placeSearch(list: PlaceList) {
       const first = bytes[from] === key[0] ? 0 : FIRST_LETTER;
       const whole = !dead && Math.abs(length - m) <= slack ? table[length * wide + m]! : 255;
       if (whole <= slack) {
-        consider(wordPlace[i]!, wish, WHOLE - whole * cost - first + (wordHow[i] === WORD.other ? OTHER_NAME : wordHow[i] === WORD.end ? NAME_END : 0));
+        consider(wordPlace[i]!, wish, WHOLE - whole * cost - first + (wordHow[i] === WORD.other ? OTHER_NAME_ALONE : wordHow[i] === WORD.end ? NAME_END : 0));
         continue;
       }
       let begun = 255;
@@ -416,11 +436,13 @@ export function placeSearch(list: PlaceList) {
   /* ---------- What is shown ---------- */
 
   function shown(sorted: [number, number][], limit: number): FoundPlace[] {
-    const out: FoundPlace[] = [];
+    const out: (FoundPlace & { place: number })[] = [];
+    const town = (place: number) => kind[place]! <= KIND.part;
     for (const [place] of sorted) {
       const p = at(place);
       const r = head.regions[region[place]!]!;
-      const found: FoundPlace = {
+      const found: (typeof out)[number] = {
+        place,
         id: `own-${place}`,
         name: nameOf(place),
         region: r.name,
@@ -431,15 +453,24 @@ export function placeSearch(list: PlaceList) {
       };
       const twin = out.find((o) => fold(o.name) === fold(found.name) && o.countryCode === found.countryCode && (o.region === found.region || o.region.endsWith(`, ${found.region}`)));
       if (twin) {
+        const near = roughKm(p, twin.lat, twin.lon) < 25;
+        // Bodega Bay is a town on a bay of the name: the town is meant, never a point out on the water.
+        if (town(place) && !town(twin.place)) {
+          out[out.indexOf(twin)] = found;
+          continue;
+        }
         const county = head.counties[list.county[place]!];
-        // The same town from two lists, or another of the name in the state: then its county says which.
-        if (!county || roughKm(p, twin.lat, twin.lon) < 25 || out.some((o) => o.region === `${county}, ${r.name}`)) continue;
+        const theirs = head.counties[list.county[twin.place]!];
+        // The same town from two lists, or another of the name in the state: then the counties say which is which.
+        if (!county || near || !town(place) || out.some((o) => o !== twin && fold(o.name) === fold(found.name) && o.region === `${county}, ${r.name}`)) continue;
+        if (county === theirs) continue;
+        if (theirs && twin.region === r.name) twin.region = `${theirs}, ${r.name}`;
         found.region = `${county}, ${r.name}`;
       }
       out.push(found);
       if (out.length >= limit) break;
     }
-    return out;
+    return out.map(({ id, name, region, country, countryCode, lat, lon }) => ({ id, name, region, country, countryCode, lat, lon }));
   }
 
   function zipAt(i: number): FoundPlace {

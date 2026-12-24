@@ -4,8 +4,12 @@ import { brotliDecompressSync } from "node:zlib";
 import { describe, expect, it, vi } from "vitest";
 import { GET as names } from "@/app/api/places/names/route";
 import { GET as places } from "@/app/api/places/route";
+import { haversineKm } from "../geo";
+import { KIND } from "../place-search/format";
+import { offShoreKm } from "../place-search/naming";
 import { squareOf } from "../place-search/squares";
-import { findPlaces, ownPlaceName } from "./place-search";
+import { placesUnavailable } from "./place-errors";
+import { findPlaces, outlinesOf, ownPlaceName, placeData } from "./place-search";
 
 const NORMAN = { lat: 35.22, lon: -97.44 };
 const first = async (q: string, near: typeof NORMAN | null = null) => {
@@ -25,10 +29,16 @@ describe("our own place search", () => {
     ["ft worth", "Fort Worth, Texas"],
     ["oklahma city", "Oklahoma City, Oklahoma"],
     ["Philidelphia", "Philadelphia, Pennsylvania"],
-    ["Franklin OH", "Franklin, Ohio"],
-    ["Franklin TX", "Franklin, Texas"],
+    ["Franklin OH", "Franklin, Warren County, Ohio"],
+    ["Franklin TX", "Franklin, Robertson County, Texas"],
     ["Lake Michigan", "Lake Michigan, Michigan"],
     ["West Virginia", "West Virginia, United States"],
+    ["Canton", "Canton, Michigan"],
+    ["Barrow Alaska", "Utqiaġvik, Alaska"],
+    ["LAX", "Los Angeles International Airport, California"],
+    ["Atlanta Airport", "Hartsfield-Jackson Atlanta International Airport, Georgia"],
+    ["Heathrow Airport", "London Heathrow Airport, England"],
+    ["Grand Canyon", "Grand Canyon National Park, Arizona"],
     ["NYC", "New York, New York"],
     ["Nueva York", "New York, New York"],
     ["Tuscon", "Tucson, Arizona"],
@@ -53,6 +63,14 @@ describe("our own place search", () => {
     ["Las Piedras Puerto Rico", "Las Piedras, Puerto Rico"],
   ])("finds %s", async (typed, name) => {
     expect(await first(typed)).toBe(name);
+  });
+
+  it("means our own town of a name when somebody here asks, and says the county of both when a state has two", async () => {
+    expect(await first("St. Petersburg", NORMAN)).toBe("St. Petersburg, Florida");
+    expect(await first("Paris", NORMAN)).toBe("Paris, Île-de-France");
+    const two = (await findPlaces("Mesquite TX", NORMAN)).filter((p) => p.name === "Mesquite").map((p) => p.region);
+    expect(two[0]).toBe("Dallas County, Texas");
+    expect(two[1]).toMatch(/ County, Texas$/);
   });
 
   it("puts the one next door first, and a big city far away not behind a hamlet", async () => {
@@ -83,6 +101,65 @@ describe("our own place search", () => {
   });
 });
 
+describe("where our towns are", () => {
+  // A town out at sea gets the warnings for boats instead of its own.
+  it.each([
+    ["Kittery, ME", 43.088, -70.736],
+    ["Bodega Bay CA", 38.333, -123.048],
+    ["Bodega Bay", 38.333, -123.048],
+    ["Buzzards Bay MA", 41.745, -70.618],
+    ["Buzzards Bay", 41.745, -70.618],
+    ["Aurora CO", 39.729, -104.832],
+    ["99503", 61.19, -149.89],
+    ["77090", 30.01, -95.44],
+    ["99701", 64.84, -147.72],
+    ["Hamlet IN", 41.379, -86.583],
+    ["Lexington KY", 37.989, -84.478],
+    ["Vieques PR", 18.148, -65.444],
+    ["Lubec ME", 44.86, -66.99],
+    ["Sitka", 57.053, -135.33],
+    ["San Francisco", 37.775, -122.419],
+  ])("%s is on land, in town", async (q, lat, lon) => {
+    const [p] = await findPlaces(q, NORMAN);
+    expect(haversineKm(p!, { lat, lon })).toBeLessThan(4);
+  });
+
+  /** A dry lake in the desert, and a hamlet in the marshes of the Mississippi's mouth. */
+  const DRY = new Set(["ZIP 93562", "West Point"]);
+  it("none is in the water, nor a county or ZIP code", async () => {
+    const { places } = await placeData();
+    const text = new TextDecoder();
+    const bySquare = new Map<number, { what: string; lat: number; lon: number }[]>();
+    const add = (what: string, cell: number, y: number, x: number) => {
+      const p = { what, lat: Math.floor(cell / 360) - 90 + y / 65_536, lon: (cell % 360) - 180 + x / 65_536 };
+      const id = squareOf(p.lat, p.lon);
+      bySquare.set(id, [...(bySquare.get(id) ?? []), p]);
+    };
+    for (let c = 0; c + 1 < places.cells.length; c++)
+      for (let i = places.cells[c]!; i < places.cells[c + 1]!; i++)
+        if (places.kind[i]! <= KIND.county && places.head.regions[places.region[i]!]!.cc === "US") add(text.decode(places.names.subarray(places.nameAt[i]!, places.nameAt[i + 1]!)), c, places.lat[i]!, places.lon[i]!);
+    places.zip.forEach((z, i) => add(`ZIP ${z}`, places.zipCell[i]!, places.zipLat[i]!, places.zipLon[i]!));
+    let checked = 0;
+    let wet = 0;
+    const atSea: string[] = [];
+    for (const [id, list] of bySquare) {
+      const square = await outlinesOf(id);
+      // Palau, Micronesia and the Marshall Islands have American ZIP codes and no outlines.
+      if (!square.counties.length) continue;
+      for (const p of list) {
+        checked++;
+        const km = offShoreKm(p, square);
+        if (km > 0.3) wet++;
+        if (km > 1 && !DRY.has(p.what)) atSea.push(`${p.what} ${p.lat.toFixed(4)}, ${p.lon.toFixed(4)}: ${km.toFixed(1)} km`);
+      }
+    }
+    expect(checked).toBeGreaterThan(200_000);
+    expect(atSea).toEqual([]);
+    // On islands and dry lakes the outlines leave out; build.ts has checked each point against the exact shores.
+    expect(wet).toBeLessThan(60);
+  }, 60_000);
+});
+
 describe("the routes", () => {
   it("answer a search, and may be kept for a day", async () => {
     const res = await places(new Request("https://x.test/api/places?q=norman%20ok&near=35,-97.5"));
@@ -94,6 +171,20 @@ describe("the routes", () => {
     expect((await places(new Request(`https://x.test/api/places?q=${"n".repeat(101)}`))).status).toBe(400);
     for (const s of ["", "-1", "259200", "1.5", "x"]) expect((await names(new Request(`https://x.test/api/places/names?square=${s}`))).status).toBe(400);
   });
+  it("say no more than that it isn't available when the files can't be read", async () => {
+    vi.spyOn(console, "error").mockImplementationOnce(() => {});
+    const res = placesUnavailable(new Error("ENOENT: no such file or directory, open '/opt/somewhere/search.br'"));
+    expect(res.status).toBe(503);
+    expect(await res.text()).not.toMatch(/ENOENT|\/opt/);
+  });
+  it("turn away whoever asks far too often, for names as for the search", async () => {
+    const ask = (route: typeof names, url: string) => route(new Request(url, { headers: { "x-forwarded-for": "10.9.8.7" } }));
+    for (const [route, url] of [[names, "https://x.test/api/places/names?square=1"], [places, "https://x.test/api/places?q=73069"]] as const) {
+      let last = 200;
+      for (let i = 0; i < 301 && last === 200; i++) last = (await ask(route, url)).status;
+      expect(last).toBe(429);
+    }
+  }, 60_000);
   it("hand out a square's outlines, small enough for a phone", async () => {
     const res = await names(new Request(`https://x.test/api/places/names?square=${squareOf(40.7, -74.2)}`));
     const text = await res.text();

@@ -297,9 +297,10 @@ export function CommandPalette() {
                           <span className="grid h-5 min-w-7 shrink-0 place-items-center rounded-[4px] border border-line px-1 font-mono text-[0.6875rem] text-ink-2">
                             {item.place.countryCode}
                           </span>
-                          <span className="min-w-0 flex-1 truncate">
-                            <span className="font-medium text-ink">{item.place.name}</span>
-                            <span className="ml-2 text-ink-2">{[item.place.region, item.place.country].filter(Boolean).join(", ")}</span>
+                          {/* Wraps: with large text on a small phone the state would be cut off, and it is what tells two Springfields apart. */}
+                          <span className="min-w-0 flex-1 py-1.5 break-words">
+                            <span className="mr-1 font-medium text-ink">{item.place.name}</span>{" "}
+                            <span className="text-ink-2">{[item.place.region, item.place.country].filter(Boolean).join(", ")}</span>
                           </span>
                           <BookmarkButton saved={!!isSaved(item.place)} label={placeName(item.place)} onToggle={() => toggleSave(item.place)} />
                         </>
@@ -309,7 +310,7 @@ export function CommandPalette() {
                 );
               })}
             </ul>
-            {items.some((i) => i.kind === "place") && <PlaceCredit className="shrink-0 border-t border-line px-4 pt-2 pb-[calc(env(safe-area-inset-bottom)_+_8px)] md:pb-2" />}
+            {items.some((i) => i.kind === "place") && <PlaceCredit className="shrink-0 text-[min(0.75rem,15px)] leading-[1.35] border-t border-line px-4 pt-2 pb-[calc(env(safe-area-inset-bottom)_+_8px)] md:pb-2" />}
           </div>
         </motion.div>
       )}

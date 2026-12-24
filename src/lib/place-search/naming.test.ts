@@ -69,3 +69,10 @@ it("knows the town across a square's edge", () => {
   expect(nameOf(at(SQUARE_STEPS - 2, 300), beside)).toBe("Tecumseh, OK");
   expect(nameOf(at(SQUARE_STEPS - 60, 300), beside)).toMatch(/ of /);
 });
+
+it("a kilometre from an American city, across the river, is the city there", () => {
+  const river: NameSquare = { towns: [box("Laredo", "TX", 1000, 1000, 500, 500)], counties: [box("Webb County", "TX", 0, 1000, SQUARE_STEPS, 1048)], waters: [], near: [["Laredo", "TX", at(1250, 1250).lat, at(1250, 1250).lon, 162, 1], ["Nuevo Laredo", "Mexico", at(1250, 900).lat, at(1250, 900).lon, 168, 0]] };
+  expect(nameOf(at(1250, 980), river)).toBe("Nuevo Laredo, Mexico");
+  expect(nameOf(at(1250, 1010), river)).toBe("Laredo, TX");
+  expect(nameOf(at(1510, 1250), river)).toBe("Laredo, TX");
+});

@@ -3,6 +3,7 @@
  *
  * - U.S. Census Bureau (public domain): the 2026 Gazetteer (every city, town and census-designated place, county and
  *   ZIP Code Tabulation Area), the 2025 population estimates, the 2025 cartographic boundaries and TIGER/Line water.
+ * - National Weather Service (public domain): its forecast zones on land and at sea, so that no town is saved where it warns boats.
  * - USGS Geographic Names Information System (public domain): the hamlets and quarters the Census doesn't count.
  * - GeoNames (Creative Commons Attribution 4.0): the rest of the world, other names and spellings, populations, airports,
  *   lakes, parks and other landmarks, and the towns of ZIP codes. Needs credit: "GeoNames", with a link.
@@ -16,6 +17,8 @@ import { StringDecoder } from "node:string_decoder";
 const GAZETTEER = 2026;
 const BOUNDARIES = 2025;
 const POPULATION = 2025;
+/** The newest files in effect: "z_" at https://www.weather.gov/gis/PublicZones, "mz" at https://www.weather.gov/gis/MarineZones. */
+const ZONES = { land: "z_16ap26", marine: "mz16ap26" };
 const CENSUS = "https://www2.census.gov";
 const GEONAMES = "https://download.geonames.org/export";
 const USGS = "https://prd-tnm.s3.amazonaws.com/StagedProducts/GeographicNames";
@@ -31,6 +34,8 @@ export const SOURCES = {
   placeBounds: bounds("place"),
   townBounds: bounds("cousub"),
   countyBounds: bounds("county"),
+  zones: `https://www.weather.gov/source/gis/Shapefiles/WSOM/${ZONES.land}.zip`,
+  marine: `https://www.weather.gov/source/gis/Shapefiles/WSOM/${ZONES.marine}.zip`,
   gnis: `${USGS}/DomesticNames/DomesticNames_National_Text.zip`,
   geonames: `${GEONAMES}/dump/allCountries.zip`,
   otherNames: `${GEONAMES}/dump/alternateNamesV2.zip`,

@@ -8,7 +8,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Forecast } from "@/lib/api/open-meteo";
 import { soundsLikeDanger } from "@/lib/automod/danger";
-import { CATEGORIES, CATEGORY_IDS, SEVERITY_LABELS, type Category, isGenericPlace, type PostedDto } from "@/lib/community";
+import { CATEGORIES, CATEGORY_IDS, SEVERITY_LABELS, type Category, isGenericPlace, isMeasuredPlace, type PostedDto } from "@/lib/community";
 import { getFreshPosition } from "@/lib/device-position";
 import { haversineKm } from "@/lib/geo";
 import { useT } from "@/lib/i18n/use-t";
@@ -120,8 +120,8 @@ export function Composer() {
       fd.set("severity", String(severity));
       fd.set("lat", String(lat));
       fd.set("lon", String(lon));
-      // "My location" (GPS without a town name) is left out; the server names the town from the coordinates.
-      if (!elsewhere && !isGenericPlace(loc.name)) fd.set("place", loc.name.slice(0, 80));
+      // "My location" (GPS without a town name) and "3 mi N of Norman, OK" are left out; the server names the town from the coordinates.
+      if (!elsewhere && !isGenericPlace(loc.name) && !isMeasuredPlace(loc.name)) fd.set("place", loc.name.slice(0, 80));
       fd.set("precise", String(precise));
       if (sendToMping && mpingKey) fd.set("mping", mpingKey);
       // Ground truth vs. model: snapshot what the forecast said right now.

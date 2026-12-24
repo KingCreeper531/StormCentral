@@ -11,6 +11,8 @@ export const WORD = {
   name: 0,
   /** Another name ("NYC", "Nueva York"). */
   other: 1,
+  /** All of a landmark's name but the words that say what it is ("Grand Canyon" of the National Park, "Heathrow"). */
+  core: 3,
   /** The end of its name ("Tahoe" of "Lake Tahoe"). */
   end: 2,
 } as const;

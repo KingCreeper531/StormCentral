@@ -19,6 +19,8 @@ const LAST = SQUARE_STEPS + MARGIN_STEPS;
 const KM_PER_STEP = (SQUARE * 111.2) / SQUARE_STEPS;
 /** The outlines are off by up to 100 m, and so is a phone: so near a town's edge you're in town. */
 const AT_THE_EDGE_KM = 0.25;
+/** Off American ground, so near that it is only the outline that is off: a river's other bank is farther. */
+const ACROSS_KM = 0.06;
 /** On the water, not in a house on its shore. */
 const OFF_SHORE_KM = 0.12;
 /** Farther than this from any town, the sea has a better name than the town. */
@@ -96,14 +98,25 @@ function ocean({ lat, lon }: LatLon): string {
   return lon > 20 && lat < 30 ? "Indian Ocean" : "Atlantic Ocean";
 }
 
-/** The name, or null where there is none. `square` is number `id`, by default the one `p` is in. */
-export function nameOf(p: LatLon, square: NameSquare, words: NamingWords = {}, id = squareOf(p.lat, p.lon)): string | null {
+/** How far (km) from American land a point is, as far as the outlines say: they are off by up to 150 m and leave small islands out. */
+export function offShoreKm(p: LatLon, square: NameSquare): number {
+  const { at } = within(p, squareOf(p.lat, p.lon));
+  const fromLand = Math.min(...square.counties.map((o) => (at(o).in ? 0 : at(o).km)));
+  return Math.max(fromLand, ...square.waters.map((o) => (at(o).in ? at(o).km : 0)));
+}
+
+/** Looks from a point at outlines of square number `id`. */
+function within(p: LatLon, id: number) {
   const corner = cornerOf(id);
   const x = ((((p.lon - corner.lon + 180) % 360) + 360) % 360 - 180) * (SQUARE_STEPS / SQUARE);
   const y = (p.lat - corner.lat) * (SQUARE_STEPS / SQUARE);
   const squash = Math.cos((p.lat * Math.PI) / 180);
-  const at = (o: Outline) => inside(o[2], x, y, squash);
+  return { at: (o: Outline) => inside(o[2], x, y, squash) };
+}
 
+/** The name, or null where there is none. `square` is number `id`, by default the one `p` is in. */
+export function nameOf(p: LatLon, square: NameSquare, words: NamingWords = {}, id = squareOf(p.lat, p.lon)): string | null {
+  const { at } = within(p, id);
   const county = square.counties.find((o) => at(o).in);
   for (const o of square.waters) {
     const w = at(o);
@@ -114,14 +127,15 @@ export function nameOf(p: LatLon, square: NameSquare, words: NamingWords = {}, i
   for (const o of square.towns) {
     const w = at(o);
     if (w.in) return label(o[0], o[1]);
-    const city = w.km < CITY_EDGE_KM && square.near.some((t) => t[4] >= CITY && t[0] === o[0] && t[1] === o[1]);
+    // Only on American ground: a kilometre from Laredo's edge is Nuevo Laredo.
+    const city = county && w.km < CITY_EDGE_KM && square.near.some((t) => t[4] >= CITY && t[0] === o[0] && t[1] === o[1]);
     const from = city ? (w.km / CITY_EDGE_KM) * AT_THE_EDGE_KM : w.km;
     if (from < edgeKm) {
       edgeKm = from;
       edge = o;
     }
   }
-  if (edge) return label(edge[0], edge[1]);
+  if (edge && (county || edgeKm < ACROSS_KM)) return label(edge[0], edge[1]);
 
   const km = (t: Town) => haversineKm(p, { lat: t[2], lon: t[3] });
   if (!county) {
@@ -132,6 +146,7 @@ export function nameOf(p: LatLon, square: NameSquare, words: NamingWords = {}, i
     const city = Math.max(0, ...around.filter((t) => deep(t) < 0.8).map((t) => t[4]));
     const here = best(around.filter((t) => t[4] > city - 45), deep);
     if (here) return label(here[0], here[1]);
+    if (edge) return label(edge[0], edge[1]);
   }
   // In New Mexico, a town in New Mexico: across a state line it has to be a good deal nearer, across the border much more.
   const foreign = (t: Town) => (!county || t[1] === county[1] ? 1 : t[5] ? 1.4 : 3);

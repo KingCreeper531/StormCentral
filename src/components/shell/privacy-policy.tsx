@@ -85,6 +85,11 @@ export function PrivacyPolicy() {
           </li>
           <li>
             {t(
+              "When you post a report without a town name, our server finds it from the report's position in the same lists. Only if those can't be read does it ask OpenStreetMap's Nominatim, which gets the position but not who sent it.",
+            )}
+          </li>
+          <li>
+            {t(
               "Maps: CARTO (the base map), NASA GIBS (satellite imagery), EOX (the cloud-free satellite map), the U.S. Geological Survey (the satellite map close in, over the US), Terrain Tiles on Amazon Web Services (terrain shading), and MapTiler if you add your own MapTiler key.",
             )}
           </li>
