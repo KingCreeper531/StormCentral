@@ -7,7 +7,7 @@ An experiment. Two models give the chance of a tornado within 10 km in the next 
 
 The rules of `../tornado-proof/RULES.md` hold. The 120 closed days, the off-limits spans and everything from 2026 on are dropped the moment a table is read (`rows.py`), before anything is counted.
 
-## Written down before any result (2026-12-24, 18:55 UTC)
+## Written down before any result (2026-12-24, 18:51 UTC)
 
 **Days.** Choosing is done on the open free days that aren't compare days and that both paths have scored. The 200 compare days are for one count of each kept version. Before this folder they had been looked at for many versions of both paths, and both paths stopped or changed because of them, so a number on them is a little too good. This log counts every further use.
 
@@ -20,7 +20,7 @@ The rules of `../tornado-proof/RULES.md` hold. The 120 closed days, the off-limi
 2. `line`: a straight line on both chances (log odds) and whether each path says anything.
 3. `trees`: small trees on the same four columns.
 
-**What counts as a gain** (changed 2026-12-24, 19:00 UTC, still before any result: the keeper's `../tornado-proof/GAIN.md` came in and is stricter than what stood here). The one number is **right marks at 2.7 marks a day**, on open days outside the compare days, in folds.
+**What counts as a gain** (changed 2026-12-24, 18:52 UTC, still before any result: the keeper's `../tornado-proof/GAIN.md` came in and is stricter than what stood here). The one number is **right marks at 2.7 marks a day**, on open days outside the compare days, in folds.
 - `line` is kept if it has more of them than the better path alone, with the 99% range of the difference above zero (10,000 draws of blocks of 5 days), and still more without the three biggest days.
 - `trees`, or anything bigger, replaces the line only if the same holds against the line, for two random draws.
 - A new input is kept if the same holds against the version without it. Each is tested once, when its session says that it is ready.
@@ -28,7 +28,7 @@ The rules of `../tornado-proof/RULES.md` hold. The 120 closed days, the off-limi
 - Right marks before a warning or without one are reported every time. They decide nothing alone, but no version is a candidate under 10 of 100.
 - At most ten ideas, each written here before its result. At most five looks at the compare days.
 
-## The tables, and which days there are (19:00 UTC)
+## The tables, and which days there are (18:52 UTC)
 Version 1 of both, from branch `tornado-tables`. Path 1's chance is its second step (`second`); on its older days (2020 to 2022) only its first step, because the network may have learned from those days.
 
 | Days | Path 1 | Path 2 | Both |
@@ -47,7 +47,7 @@ Twelve days are too few to teach even a line. More overlap has to come first: pa
 
 **First count, how different they are:** on the 12 and the 59 open days, and on the 79 compare days (look 1 of 5; nothing is chosen by it). Path 1's folds and path 2's are the same.
 
-## First answer: the two paths differ a lot (19:15 UTC)
+## First answer: the two paths differ a lot (18:55 UTC)
 At about 2.7 marks a day each, every tornado counted once:
 
 | Days | Tornadoes | Both | Only path 1 | Only path 2 | Neither | Wrong marks of path 1 that path 2 shares | and the other way round |
@@ -64,14 +64,14 @@ At about 2.7 marks a day each, every tornado counted once:
 
 **Checked:** path 1's table gives 157 right marks at 2.7 a day on its 140 newer days (its log: 158) and 142 on the 198 compare days (its log: 141; a recount of a known number, not a new look). My first loader moved its places 40 seconds on and got 148. That was my mistake, not path 1's, and led to idea 1.
 
-## Idea 1: do the marks lie too far ahead? (written 19:20 UTC, before the count)
+## Idea 1: do the marks lie too far ahead? (written 18:55 UTC, before the count)
 Moving path 1's places 40 seconds forward cost 9 right marks, 40 seconds back gave 8 more (seen on the 140 newer days, by accident). A tornado sits at the back of a storm, while the storm list gives the middle of the rain.
 - **The change:** every mark's place is moved back by `s` seconds of its own motion, and its motion counts `f` times. Nothing else changes, and both are known at that minute.
 - **Chosen** on path 1's 663 older days (first step alone), at 2.7 marks a day: s from 0 to 480 in steps of 60, f 1, 0.9 or 0.8.
 - **Tested** once on the 140 newer days with the network (of which I have already seen s = -120 to 40 at f = 1, so they aren't quite fresh). For path 2 the same: chosen on its open days up to 2022, tested on those from 2023 on.
 - **Gain:** the bar above. This is one idea, for both paths.
 
-**The answer (19:35 UTC).** Right of 100 at 2.7 marks a day, path 1's 663 older days, moved back by 0, 60, … 480 seconds with the full motion: 19.4, 21.2, 22.3, 23.3, **24.0**, 23.8, 23.4, 22.9, 22.0. With 0.9 or 0.8 of the motion no better (at most 23.7 and 23.5). A smooth hill, not a single lucky step. Path 2, 60 open days up to 2022: 14.9, 14.6, 14.2, 13.7, 12.5, … : it is best as it is. That fits: its places are the rotation itself, path 1's are the storm list's cells. So for path 2 nothing changes, and for path 1 it is 240 seconds, full motion.
+**The answer (18:59 UTC).** Right of 100 at 2.7 marks a day, path 1's 663 older days, moved back by 0, 60, … 480 seconds with the full motion: 19.4, 21.2, 22.3, 23.3, **24.0**, 23.8, 23.4, 22.9, 22.0. With 0.9 or 0.8 of the motion no better (at most 23.7 and 23.5). A smooth hill, not a single lucky step. Path 2, 60 open days up to 2022: 14.9, 14.6, 14.2, 13.7, 12.5, … : it is best as it is. That fits: its places are the rotation itself, path 1's are the storm list's cells. So for path 2 nothing changes, and for path 1 it is 240 seconds, full motion.
 
 The one test, path 1 with its network on the 140 newer days, against its places as they are:
 
@@ -101,22 +101,26 @@ So path 1's places really lie some 4 to 6 minutes of motion ahead of the rotatio
 
 It may also matter further back: path 1 reads its network's map at the same place. Read where the rotation is, the network might say more. Only path 1's session can try that.
 
-## Ideas 2 and 3: the join itself (written 19:50 UTC, before there are days for it)
+## Ideas 2 and 3: the join itself (written 19:00 UTC, before there are days for it)
 Counted once there are at least 60 shared open days with the network's looks; if both sessions' new days come within a day, on all of them at once.
 - **Idea 2, `line`:** as described at the top: both chances, whether each path says anything, one line, all days in folds. Against the better path alone (by its own count on the same days). Path 1's places as they are; if idea 1 passes its second test before, moved back.
 - **Idea 3, `trees`:** the same columns, small trees, against the line, two draws.
 - `either` is shown beside them and decides nothing.
 
-## Provisional until path 2's version 2 (2026-12-24, 19:05 UTC)
+## Provisional until path 2's version 2 (2026-12-24, 19:01 UTC)
 - Everything above that uses path 2's table on days since 2023 rests on version 1, with its late files: the comparison on the compare days and on the 12 days, and the distances on those 12. It is counted again with version 2. The distances and the hill for days up to 2022 aren't touched by it, nor is path 1's test of idea 1.
 - The join (ideas 2 and 3) uses only version 2 or later.
 - **Look 1 at the compare days** was counted twice in one occasion: the first time with path 1's places wrongly moved on by 40 seconds.
 - **Before the join, on open days only and only to understand:** what tells the two paths apart at the same storm? Distance to the radar, age of path 1's last look, a line or a storm of its own, how many storms around. Any column that comes out of it is an idea of its own, written here before it is counted.
 - **A candidate means learning both paths twice** (`GAIN.md`, "Days beside the exam days"): once without the exam days and the 3 days around them, once with those neighbors. The joining step too.
 
-## Idea 1 closed: the cause is the place, not the time (2026-12-24, 19:25 UTC)
+## Idea 1 closed: the cause is the place, not the time (2026-12-24, 19:17 UTC)
 The keeper looked for the cause (`../tornado-proof/place.py`): whatever the storm's speed, a tornado on the ground is about 5 km behind the listed place and 3.7 km to the right of the motion. That is a fixed distance, so my 240 seconds only came near it. The common judge (version 4) now puts ProbTor at listed storms, TVS and warnings there too.
 - **Checked here without any tornado,** on the 59 open days up to 2022 (rows of path 1 with rotation seen by path 2 within 5 km; middle distance): as listed 10.2 of 100 and 7.8 km, 240 s back 16.8 and 6.4 km, 5 km behind 17.6 and 6.3 km, **5 km behind and 3.7 to the right 18.8 and 6.0 km**, 3.7 to the left instead 9.1 and 8.0 km.
 - **Counted here:** path 1 moved that way has 179 right marks at 2.8 a day on its 140 newer days (the keeper: 178; as listed 158 and 159).
 - **From now on** `rows.load` puts path 1's places there, with the judge's own function, before anything is matched. Path 2's places stay. The second test of the 240 seconds is dropped: it would test a cruder form of what is now the rule.
 - **This is a gain of the place, not of the forecast.** So the join's base is path 1 *moved*, or path 2, whichever is better, and ProbTor stands at the better place as well.
+
+**Settled with the keeper (19:18 UTC).** The offset doesn't count among the ten ideas. The comparison of look 1 may be repeated with path 2's version 2 as part of the same look: same days, same three lists, same numbers of marks, places as they were (`AS_LISTED=1 python differ.py …`), nothing chosen by it. All other counts use the judge's version 4.
+
+**The times in this log** had been estimates and ran up to 50 minutes ahead. They are now those of the commits. The order was right all along: every idea was committed before its answer.

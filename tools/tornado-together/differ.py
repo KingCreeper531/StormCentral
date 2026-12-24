@@ -84,6 +84,7 @@ def main(work, one, two, days, goals):
 if __name__ == "__main__":
     work, a, b, listed, *goals = sys.argv[1:]
     want = open(listed).read().split()
-    a, b = rows.load(a, want), rows.load(b, want)
+    # AS_LISTED=1: path 1's places as in look 1, to repeat exactly that comparison
+    a, b = rows.load(a, want, at_tornado=not os.environ.get("AS_LISTED")), rows.load(b, want)
     days = sorted(set(a.day) & set(b.day)) if os.environ.get("BOTH") else rows.allowed(want)
     main(work, a, b, days, [float(g) for g in goals] or [1, 2.7, 5])
