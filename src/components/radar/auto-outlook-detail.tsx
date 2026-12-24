@@ -126,11 +126,10 @@ export function AutoOutlookDetail({
         </div>
       </section>
       <div className="space-y-2 text-sm leading-6 text-ink-2">
-        {words.doubt && <p className="font-medium text-ink">{words.doubt}</p>}
         <p>{words.lead}</p>
         <p>{words.place}</p>
       </div>
-      <Part title={t("Right now")} lines={words.now} />
+      {words.measured.length > 0 && <Part title={t("What was measured")} lines={words.measured} />}
       <Part title={t("What speaks against it")} lines={words.against} />
       <details className="group border-t border-line pt-2">
         <summary className="flex min-h-8 cursor-pointer list-none items-center gap-1.5 text-[0.8125rem] font-semibold text-ink pointer-coarse:min-h-11 [&::-webkit-details-marker]:hidden">

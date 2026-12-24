@@ -11,6 +11,9 @@ const IEM = "https://mesonet.agron.iastate.edu";
 const AGENT = "StormCentral/outlook (github.com/KingCreeper531/StormCentral)";
 const MIN = 60_000;
 
+/** Data that isn't there (yet), or a host that doesn't answer: nothing a person has to fix, the next hour tries again. */
+export class Unavailable extends Error {}
+
 export const loaded = { bytes: 0, requests: 0 };
 
 /** Null when it isn't there (yet). Tries three times. */
@@ -21,11 +24,13 @@ async function get(url: string, range?: string): Promise<Uint8Array | null> {
       if (res.status === 404 || res.status === 416) return null;
       if (!res.ok || (range && res.status !== 206)) throw new Error(`${new URL(url).host} answered ${res.status}`);
       const b = new Uint8Array(await res.arrayBuffer());
+      const [from, to] = range?.split("-") ?? [];
+      if (to && b.length !== Number(to) - Number(from) + 1) throw new Error(`${new URL(url).host} sent only a part`);
       loaded.bytes += b.length;
       loaded.requests++;
       return b;
     } catch (err) {
-      if (i === 2) throw err;
+      if (i === 2) throw new Unavailable(`${url}: ${err instanceof Error ? err.message : err}`);
       await new Promise((r) => setTimeout(r, 1500 * 2 ** i));
     }
   }
@@ -95,7 +100,7 @@ export async function hrrr(run: Date, hour: number, wanted: readonly Field[]): P
   const found = wanted
     .map((field) => {
       const i = lines.findIndex((l) => `${l[3]}:${l[4]}`.startsWith(field.idx));
-      if (i < 0) throw new Error(`${field.idx} isn't in ${url}`);
+      if (i < 0) throw new Unavailable(`${field.idx} isn't in ${url}`);
       return { field, start: Number(lines[i]![1]), end: lines[i + 1] ? Number(lines[i + 1]![1]) - 1 : null };
     })
     .sort((a, b) => a.start - b.start);
@@ -110,7 +115,7 @@ export async function hrrr(run: Date, hour: number, wanted: readonly Field[]): P
   for (const piece of pieces) {
     const from = piece[0]!.start;
     const b = await get(url, `${from}-${piece.at(-1)!.end ?? ""}`);
-    if (!b) throw new Error(`${url} went away`);
+    if (!b) throw new Unavailable(`${url} went away`);
     for (const { field, start } of piece) {
       const v = toSquares(readGrib2(b.subarray(start - from)).values, field.how);
       if (field.times) for (let i = 0; i < v.length; i++) v[i]! *= field.times;
@@ -128,7 +133,7 @@ export async function modelLayers(run: Date): Promise<Map<string, Layer>> {
   const out = new Map<string, Layer>();
   const add = async (hour: number, fields: Field[]) => {
     const got = await hrrr(run, hour, fields);
-    if (!got) throw new Error(`The run of ${run.toISOString()} lacks hour ${hour}`);
+    if (!got) throw new Unavailable(`The run of ${run.toISOString()} lacks hour ${hour}`);
     for (const [name, v] of got) out.set(`${name}_${hour}`, v);
   };
   await Promise.all([...STORM_HOURS.map((h) => add(h, STORM)), ...AIR_HOURS.map((h) => add(h, AIR))]);
@@ -150,8 +155,10 @@ export async function radarLayer(product: string, time: Date): Promise<{ values:
     return m ? Date.UTC(+m[1]!, +m[2]! - 1, +m[3]!, +m[4]!, +m[5]!, +m[6]!) : Number.POSITIVE_INFINITY;
   };
   const key = keys.filter((k) => stamp(k) < time.getTime() + MIN).at(-1);
-  if (!key) throw new Error(`No radar mosaic (${product}) before ${time.toISOString()}`);
-  const { nx, ny, values } = readGrib2(gunzipSync((await get(`${RADAR}/${key}`))!), inflateSync);
+  if (!key) throw new Unavailable(`No radar mosaic (${product}) before ${time.toISOString()}`);
+  const packed = await get(`${RADAR}/${key}`);
+  if (!packed) throw new Unavailable(`${key} went away`);
+  const { nx, ny, values } = readGrib2(gunzipSync(packed), inflateSync);
   if (nx !== 7000 || ny !== 3500) throw new Error("The radar mosaic's grid has changed");
   const out = new Float32Array(COLS * ROWS);
   // Two by two points, 2 km, as in the test.

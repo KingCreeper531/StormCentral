@@ -10,7 +10,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "
 import { dirname, join } from "node:path";
 import { gunzipSync } from "node:zlib";
 import type { AutoOutlook } from "../src/lib/auto-outlook/types";
-import { balloons, CHECKED, hrrr, loaded, modelLayers, radarLayer, runIsIn, stations } from "./load";
+import { balloons, CHECKED, hrrr, loaded, modelLayers, radarLayer, runIsIn, stations, Unavailable } from "./load";
 import { balloonNear, stationsIn, writeAreas, type Fixed } from "./write";
 
 const HOUR = 3_600_000;
@@ -69,8 +69,11 @@ export async function writeOutlook(run: Date, now: Date, live: boolean, fixed: F
   };
 }
 
+const FILE = process.env.OUTLOOK_FILE || "outlook/out/outlook.json";
+const publishedAt = (file: string) => (existsSync(file) ? (JSON.parse(readFileSync(file, "utf8")) as AutoOutlook) : null);
+
 async function main() {
-  const file = process.env.OUTLOOK_FILE || "outlook/out/outlook.json";
+  const file = FILE;
   const past = process.env.OUTLOOK_RUN;
   const started = Date.now();
   let now = new Date();
@@ -88,8 +91,8 @@ async function main() {
       const t = new Date(newest.getTime() - back * HOUR);
       if (await runIsIn(t)) run = t;
     }
-    if (!run) throw new Error("None of the last three runs is complete");
-    const out = existsSync(file) ? (JSON.parse(readFileSync(file, "utf8")) as AutoOutlook) : null;
+    if (!run) throw new Unavailable("None of the last three runs is complete");
+    const out = publishedAt(file);
     if (out && Date.parse(out.run) >= run.getTime()) return console.log(`The run of ${run.toISOString()} is out already.`);
   }
   const outlook = await writeOutlook(run, now, !past, readFixed(process.env.OUTLOOK_DATA || "outlook/data"));
@@ -101,4 +104,19 @@ async function main() {
   );
 }
 
-if (!process.env.VITEST) await main();
+/** Without data for this long, someone should look: the run fails. */
+export const TOO_LONG_MS = 24 * HOUR;
+
+/** Whether a failed run may end quietly: only data was missing, and the published outlook isn't too old. The app hides an old one by itself. */
+export function mayPass(err: unknown, published: Pick<AutoOutlook, "run"> | null, now: number): boolean {
+  return err instanceof Unavailable && !!published && now - Date.parse(published.run) <= TOO_LONG_MS;
+}
+
+if (!process.env.VITEST) {
+  try {
+    await main();
+  } catch (err) {
+    if (process.env.OUTLOOK_RUN || !mayPass(err, publishedAt(FILE), Date.now())) throw err;
+    console.log(`::warning::No new outlook this time, the published one stays: ${(err as Error).message}`);
+  }
+}

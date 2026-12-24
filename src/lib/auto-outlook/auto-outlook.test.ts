@@ -42,7 +42,7 @@ const area = (over: Partial<AutoArea> = {}): AutoArea => ({
 const outlook = (areas = [area()]): AutoOutlook => ({ v: 1, run: iso(0), made: iso(1.2), radar: iso(1.15), from: iso(2), to: iso(7), areas });
 const read = (lang: "en" | "es", a = area(), units: keyof typeof UNIT_PRESETS = "imperial") =>
   outlookWords(a, outlook([a]), { t: translator(lang), fmt: { ...formatters(UNIT_PRESETS[units]), units: UNIT_PRESETS[units] }, zone: "America/Chicago", now: RUN + 1.3 * HOUR });
-const all = (w: ReturnType<typeof read>) => [w.doubt ?? "", w.lead, w.place, ...w.now, ...w.against, ...w.details, w.source];
+const all = (w: ReturnType<typeof read>) => [w.lead, w.place, ...w.measured, ...w.against, ...w.details, w.source];
 
 /** A field as GRIB2 with one number a point (`template` 0) or a PNG (41). */
 function message(nx: number, ny: number, packed: number[], template: 0 | 41, bitmap?: number[]): Uint8Array {
@@ -189,10 +189,10 @@ describe("the words", () => {
       "Storms with damaging wind and large hail are possible in northeastern Oklahoma and southern Kansas between 6:00 PM and 11:00 PM. In the test, about 9 in 10 areas like this one had at least one severe report.",
     );
     expect(text(w.place)).toBe("For one place in the area, the chance of a severe report within 25 mi is about 2 in 10, and about 6 in 10 where it's highest.");
-    expect(text(w.now[1]!)).toBe("The 7:00 PM balloon at Norman, OK, 20 mi outside the area, found drier air near the ground and less energy for storms than the model had for that hour.");
+    expect(text(w.measured[1]!)).toBe("The 7:00 PM balloon at Norman, OK, 20 mi outside the area, found drier air near the ground and less energy for storms than the model had for that hour.");
     expect(w.against[0]).toContain("warm air above");
     // The units of the trade are in the details only.
-    expect([w.lead, w.place, ...w.now, ...w.against].join(" ")).not.toMatch(/J\/kg|m²/);
+    expect([w.lead, w.place, ...w.measured, ...w.against].join(" ")).not.toMatch(/J\/kg|m²/);
     // The chances of single kinds failed the proof: no numbers for them.
     expect(w.details[0]).toMatch(/likeliest first: damaging wind, large hail, tornadoes\./);
     expect(w.details[0]).not.toMatch(/\d in 10/);
@@ -201,12 +201,18 @@ describe("the words", () => {
     expect(w.details.join(" ")).toContain("3° warmer, dew points 3° lower (drier)");
   });
 
-  it("lead with the doubt when no storm is on radar and the balloon had much less energy than the model", () => {
-    expect(read("en").doubt).toMatch(/^There's good reason to doubt this one: .*balloon at Norman, OK found less energy/);
-    expect(read("en", area({ radar: { strong: 2, hail: 0 } })).doubt).toBeNull();
-    expect(read("en", area({ balloon: null })).doubt).toBeNull();
-    // Our way of working out CAPE gives an eighth less than the model's: no reason to doubt.
-    expect(read("en", area({ balloon: { ...area().balloon!, measured: { cape: 2650, dew: 20, shear: 19 } } })).doubt).toBeNull();
+  it("say when the radar was read, and nothing about an empty one once that's half an hour ago", () => {
+    const o = outlook();
+    const at = (min: number, strong = 0) => outlookWords(area({ radar: { strong, hail: 0 }, balloon: null }), o, { t: translator("en"), fmt: { ...formatters(UNIT_PRESETS.imperial), units: UNIT_PRESETS.imperial }, zone: "America/Chicago", now: Date.parse(o.radar) + min * 60_000 }).measured;
+    expect(at(29)[0]).toMatch(/^At 5:09 PM( CDT)? no strong storm was on radar in the area yet\.$/);
+    expect(at(31)).toEqual([]);
+    expect(at(120, 3)[0]).toMatch(/^At 5:09 PM( CDT)? strong storms were on radar in the area already\.$/);
+  });
+
+  it("never tell anyone to doubt a danger", () => {
+    // Our way of working out CAPE gives an eighth less than the model's: that alone is no difference to name.
+    expect(read("en", area({ balloon: { ...area().balloon!, measured: { cape: 2650, dew: 20, shear: 19 } } })).measured[1]).toContain("about what the model had");
+    for (const s of all(read("en"))) expect(s).not.toMatch(/doubt|unlikely|don't worry/i);
   });
 
   it("are all there in Spanish, in metric units too", () => {

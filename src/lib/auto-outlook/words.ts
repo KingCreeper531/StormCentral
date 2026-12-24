@@ -47,13 +47,12 @@ export const tenths = (p: number, t: Translator) =>
 const HEADING = ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"] as const;
 
 export interface OutlookWords {
-  /** Why to doubt it, to be read before anything else; null without a strong reason. */
-  doubt: string | null;
   /** What, where, when, how sure. */
   lead: string;
   /** What that means for one place. */
   place: string;
-  now: string[];
+  /** What radar and balloon had, each with its time. */
+  measured: string[];
   against: string[];
   /** The numbers behind it, for who wants them. */
   details: string[];
@@ -76,8 +75,8 @@ const when = (iso: string, { t, zone, now }: Reading) => issuedIn(zone ?? undefi
 const ended = (s: string) => s.replace(/\.\.$/, ".");
 const number = (v: number, t: Translator) => v.toLocaleString(t.locale);
 
-/** A balloon with much less energy than the model, and no strong storm on radar: in one of the test's plain misses both were true. */
-export const isDoubtful = (a: AutoArea) => a.radar.strong === 0 && !!a.balloon && lessEnergy(a.balloon);
+/** How long a radar picture without a strong storm is worth a word. */
+export const RADAR_FRESH_MS = 30 * 60_000;
 
 export function outlookWords(a: AutoArea, o: Pick<AutoOutlook, "run" | "radar" | "from" | "to">, r: Reading): OutlookWords {
   const { t, fmt } = r;
@@ -92,9 +91,6 @@ export function outlookWords(a: AutoArea, o: Pick<AutoOutlook, "run" | "radar" |
   };
   const [cape, shear, base] = [a.air.cape[1], a.air.shear[1], a.air.base[1]];
 
-  const doubt = isDoubtful(a)
-    ? t("There's good reason to doubt this one: no strong storm is on radar in the area yet, and the {time} balloon at {place} found less energy for storms than the model.", { time: at(a.balloon!.time, r), place: a.balloon!.name })
-    : null;
   const what = listOf(mainKinds(a).map((k) => t(KIND[k])), t);
   const lead = [
     ended(t("Storms with {what} are possible in {where} between {from} and {to}.", { what, where: placeOf(a, t), from: at(o.from, r), to: at(o.to, r) })),
@@ -104,8 +100,12 @@ export function outlookWords(a: AutoArea, o: Pick<AutoOutlook, "run" | "radar" |
   const radius = fmt.distanceKm(40);
   const place = middle === most ? t("For one place in the area, the chance of a severe report within {distance} is {n}.", { distance: radius, n: middle }) : t("For one place in the area, the chance of a severe report within {distance} is {n}, and {most} where it's highest.", { distance: radius, n: middle, most });
 
-  const now = [t(a.radar.strong > 0 ? "Strong storms are on radar in the area already ({time})." : "No strong storm is on radar in the area yet ({time}).", { time: when(o.radar, r) })];
-  if (a.balloon) now.push(balloonWords(a.balloon, r));
+  const measured: string[] = [];
+  const seen = { time: at(o.radar, r) };
+  if (a.radar.strong > 0) measured.push(t("At {time} strong storms were on radar in the area already.", seen));
+  // Storms form within minutes: an older "none yet" would calm people about one that's there by now.
+  else if (r.now - Date.parse(o.radar) <= RADAR_FRESH_MS) measured.push(t("At {time} no strong storm was on radar in the area yet.", seen));
+  if (a.balloon) measured.push(balloonWords(a.balloon, r));
 
   const against: string[] = [];
   if (a.air.cin[1] <= -50) against.push(t("A layer of warm air above can hold storms back."));
@@ -160,7 +160,7 @@ export function outlookWords(a: AutoArea, o: Pick<AutoOutlook, "run" | "radar" |
   // The frozen version on the proof days (outlook/README.md).
   details.push(t("In a test on 180 days of 2025 and 2026, 7 in 10 areas had a severe report in their hours, and almost 4 in 10 severe reports fell outside every area."));
 
-  return { doubt, lead, place, now, against, details, source: ended(t("The numbers are from the HRRR weather model's run of {time}, the national radar mosaic, weather balloons and airport stations.", { time: at(o.run, r) })) };
+  return { lead, place, measured, against, details, source: ended(t("The numbers are from the HRRR weather model's run of {time}, the national radar mosaic, weather balloons and airport stations.", { time: at(o.run, r) })) };
 }
 
 /** "4°F": the size of a difference. */

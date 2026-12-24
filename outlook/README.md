@@ -19,6 +19,8 @@ its first line and on the map. No AI and no key: a weighted sum and fixed senten
 - It never sends a notification and lies under every official warning, watch and discussion. Those about the same place
   stand above its own text.
 - Every number comes from the data, with its time. Chances are what the test found for areas like it.
+- Missing data ends a run quietly with a warning, and the published file stays. A run fails only for what a person has to
+  fix: a file format or a grid that changed, or a published file more than a day old.
 - When its run is more than two behind (3.5 hours old), the app shows nothing (`currentAreas`).
 
 ## The test

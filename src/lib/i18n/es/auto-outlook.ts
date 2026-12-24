@@ -51,7 +51,6 @@ export const AUTO_OUTLOOK: Record<string, string> = {
   "The wind changes little with height, so storms may not last long.": "El viento cambia poco con la altura, así que las tormentas pueden durar poco.",
   "High cloud bases make tornadoes less likely.": "Las bases altas de las nubes hacen menos probables los tornados.",
   "The model has storms in or near only {n}% of the area.": "El modelo tiene tormentas solo en el {n} % del área o cerca.",
-  "Strong storms are on radar in the area already ({time}).": "Ya hay tormentas fuertes en el radar dentro del área ({time}).",
   "{count} weather stations in the area ({time}), compared with the model: {temp}, {dew}.":
     "{count} estaciones meteorológicas del área ({time}), comparadas con el modelo: {temp}, {dew}.",
   "{n} warmer": "{n} más cálido",
@@ -65,14 +64,11 @@ export const AUTO_OUTLOOK: Record<string, string> = {
   "{who} found about what the model had for that hour.": "{who} encontró casi lo mismo que tenía el modelo para esa hora.",
   "Written by Storm Central's computer, not by the Storm Prediction Center. An unofficial experiment, not a warning.":
     "Escrito por la computadora de Storm Central, no por el Centro de Predicción de Tormentas. Un experimento no oficial, no un aviso.",
-  "There's good reason to doubt this one: no strong storm is on radar in the area yet, and the {time} balloon at {place} found less energy for storms than the model.":
-    "Hay buenas razones para dudar de esta: todavía no hay ninguna tormenta fuerte en el radar dentro del área, y el globo de {time} en {place} encontró menos energía para tormentas que el modelo.",
   "In the test, {n} areas like this one had at least one severe report.": "En la prueba, {n} áreas como esta tuvieron al menos un reporte de tiempo severo.",
   "For one place in the area, the chance of a severe report within {distance} is {n}.":
     "Para un lugar del área, la probabilidad de un reporte severo a menos de {distance} es {n}.",
   "For one place in the area, the chance of a severe report within {distance} is {n}, and {most} where it's highest.":
     "Para un lugar del área, la probabilidad de un reporte severo a menos de {distance} es {n}, y {most} donde es más alta.",
-  "No strong storm is on radar in the area yet ({time}).": "Todavía no hay ninguna tormenta fuerte en el radar dentro del área ({time}).",
   "A layer of warm air above can hold storms back.": "Una capa de aire cálido en altura puede frenar las tormentas.",
   "Nothing in the numbers stands out against it. The model can still be wrong about where and when.":
     "Nada en los números habla claramente en contra. Aun así, el modelo puede equivocarse de lugar y de hora.",
@@ -106,4 +102,7 @@ export const AUTO_OUTLOOK: Record<string, string> = {
   "no severe risk in this area": "sin riesgo de tormentas severas en esta área",
   "Ours disagrees: the Storm Prediction Center has no severe risk for most of this area today. The official outlook counts.":
     "La nuestra no coincide: el Centro de Predicción de Tormentas no tiene riesgo de tormentas severas para la mayor parte de esta área hoy. Vale la perspectiva oficial.",
+  "At {time} strong storms were on radar in the area already.": "A {time} ya había tormentas fuertes en el radar dentro del área.",
+  "At {time} no strong storm was on radar in the area yet.": "A {time} todavía no había ninguna tormenta fuerte en el radar dentro del área.",
+  "What was measured": "Lo que se midió",
 };
