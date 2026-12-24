@@ -80,7 +80,7 @@ def others(r):
 if __name__ == "__main__":
     work, folder, scores, listed, *ways = sys.argv[1:]
     have = set(T.days(folder))
-    ds = [d for d in sorted(open(listed).read().split()) if d in have and os.path.exists(f"{work}/said/{d}.parquet")]
+    ds = [d for d in sorted(T.allowed(open(listed).read().split())) if d in have and os.path.exists(f"{work}/said/{d}.parquet")]
     print(len(ds), "days")
     for i, w in enumerate(ways):
         way, _, k = w.partition("@")

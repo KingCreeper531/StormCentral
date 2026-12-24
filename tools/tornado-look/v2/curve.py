@@ -10,6 +10,7 @@ import sys
 import numpy as np
 
 import report as R
+import train as T
 
 J = R.J
 J.PROBTOR = np.r_[np.arange(2, 20, 2), np.arange(20, 60, 5), np.arange(60, 100)].astype(float)
@@ -28,7 +29,7 @@ if __name__ == "__main__":
     levels = {}
     for listed in (first, *second):
         have = set(R.T.days(folder))
-        ds = [d for d in sorted(open(listed).read().split()) if d in have]
+        ds = [d for d in sorted(T.allowed(open(listed).read().split())) if d in have]
         said = R.said(folder, scores, way, ds)
         grid = np.unique(np.r_[np.geomspace(0.02, 0.9, 60), list(levels.get("mine", []))])
         r = J.judge(work, ds, said, {"strong": 9.0} | {f"l{i}": float(g) for i, g in enumerate(grid)})

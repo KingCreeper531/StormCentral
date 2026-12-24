@@ -10,6 +10,7 @@ import sys
 import numpy as np
 
 import report as R
+import train as T
 
 J = R.J
 J.PROBTOR = np.r_[np.arange(2, 20, 2), np.arange(20, 60, 5), np.arange(60, 100)].astype(float)
@@ -51,5 +52,5 @@ if __name__ == "__main__":
     work, folder, scores, listed, *ways = sys.argv[1:]
     for w in ways:
         way, _, k = w.partition("@")
-        ds = [d for d in sorted(open(listed).read().split()) if os.path.exists(f"{scores}/{way}-{d}.npy")]
+        ds = [d for d in sorted(T.allowed(open(listed).read().split())) if os.path.exists(f"{scores}/{way}-{d}.npy")]
         print(f"{w}, {len(ds)} days\n" + "\n".join(lines(judged(work, folder, scores, way, ds, int(k or 1)))), flush=True)

@@ -36,7 +36,19 @@ class Table:
 
 def days(folder, listed=None):
     have = sorted(os.path.basename(f)[:10] for f in glob.glob(f"{folder}/*.parquet"))
-    return have if listed is None else [d for d in open(listed).read().split() if d in set(have)]
+    return allowed(have) if listed is None else [d for d in allowed(open(listed).read().split()) if d in set(have)]
+
+
+CLOSED = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tornado-ai", "closed-days.txt")
+
+
+def allowed(ds):
+    """Without the days that stay closed until a model is frozen (OPEN=1 is for the final count only)."""
+    if os.environ.get("OPEN") == "1":
+        return list(ds)
+    with open(CLOSED) as f:
+        closed = set(f.read().split())
+    return [d for d in ds if d not in closed]
 
 
 def fold(day, n=5, block=14):
