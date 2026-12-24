@@ -2,6 +2,7 @@ import { VectorTile, type VectorTileFeature } from "@mapbox/vector-tile";
 import type { FeatureCollection, Position } from "geojson";
 import type { Map as MlMap } from "maplibre-gl";
 import { PbfReader } from "pbf";
+import { withBasemapKey } from "@/lib/map/basemap-key";
 import type { RadarFrame } from "@/lib/radar/frames";
 import type { DressedStyle } from "@/lib/map/dress";
 import { landZoom, partGoes, pictureLayers, scanTiles, shift, tilesOn, type FlatView, type Tile } from "@/lib/map/opening-picture";
@@ -113,9 +114,9 @@ export class OpeningPicture {
   }
 
   /** The scan the time bar names. Another one (somebody moved on, or a new one came out) takes the last one's place: that goes at once. */
-  setScan(frame: RadarFrame | null, look: { opacity: number; crisp: boolean }) {
+  setScan(frame: RadarFrame | null, look: { opacity: number; crisp: boolean; /** The map's own name for it, and whether that is in the colour-blind safe colours (hooks/use-safe-loop). */ on: { id: string; safe: boolean } | null }) {
     if (this.gone.has("scan")) return;
-    if (this.frame && frame?.id !== this.frame.id) {
+    if (this.frame && (frame?.id !== this.frame.id || look.on?.id !== this.asMap?.id)) {
       for (const t of this.tiles.scan.data.values()) t?.close();
       this.tiles.scan = { asked: 0, data: new Map() };
       this.shown.delete("scan");
@@ -124,11 +125,13 @@ export class OpeningPicture {
       this.so.scan = null;
     }
     this.frame = frame;
+    this.asMap = look.on;
     this.crisp = look.crisp;
     this.opacity = look.opacity;
     this.load();
   }
   private opacity = 1;
+  private asMap: { id: string; safe: boolean } | null = null;
 
   /** Null: they aren't known yet. "none": the map draws no warnings. */
   setWarnings(data: FeatureCollection | "none" | null) {
@@ -169,8 +172,8 @@ export class OpeningPicture {
   private readonly load = () => {
     if (this.map.isMoving()) return;
     const v = this.view();
-    if (this.style && !this.gone.has("land")) for (const t of tilesOn(v, landZoom(v.zoom, this.style.maxzoom))) void this.get(this.tiles.land, `${t.z}/${t.x}/${t.y}`, fill(this.style.url, t), (r) => this.land(r), this.drawLand);
-    if (this.frame && !this.gone.has("scan")) for (const t of scanTiles(this.frame, v) ?? []) void this.get(this.tiles.scan, t.url, t.url, async (r) => createImageBitmap(await r.blob()), this.drawScan);
+    if (this.style && !this.gone.has("land")) for (const t of tilesOn(v, landZoom(v.zoom, this.style.maxzoom))) void this.get(this.tiles.land, `${t.z}/${t.x}/${t.y}`, withBasemapKey(fill(this.style.url, t), process.env.NEXT_PUBLIC_CARTO_KEY), (r) => this.land(r), this.drawLand);
+    if (this.frame && !this.gone.has("scan")) for (const t of scanTiles(this.frame, v) ?? []) void this.get(this.tiles.scan, t.url, t.url, async (r) => (this.asMap?.safe ? repaint(await r.blob(), t.url) : createImageBitmap(await r.blob())), this.drawScan);
     this.drawLand();
     this.drawScan();
     this.drawWarnings();
@@ -322,7 +325,7 @@ export class OpeningPicture {
     if (painted && so.styled != null) {
       so.land = !this.style || drawn(this.style.source) ? (so.land ?? now) : null;
       // Decoded radar and pictures of the future are no tiles: the map has them at once.
-      so.scan = f && (f.image || f.sweep || drawn(`radar-src-${f.id}`)) ? (so.scan ?? now) : null;
+      so.scan = f && (f.image || f.sweep || drawn(`radar-src-${this.asMap?.id ?? f.id}`)) ? (so.scan ?? now) : null;
       // Those in view go to the map first; the rest of the country keeps its source busy for a while (use-geojson-source).
       if (this.areas && drawn(WARNINGS_SRC)) so.warnings ??= now;
     }
@@ -380,6 +383,18 @@ const moved = (c: Pen, t: Tile): Pen => ({
   lineTo: (x, y) => c.lineTo(t.left + x * t.size, t.top + y * t.size),
   closePath: () => c.closePath(),
 });
+
+/** A scan's tile in the colour-blind safe colours, as the map gets it (lib/radar/recolor-client). */
+async function repaint(tile: Blob, url: string): Promise<ImageBitmap> {
+  const [image, { recolor, scaleOf }] = await Promise.all([createImageBitmap(tile), import("@/lib/radar/recolor")]);
+  const c = Object.assign(document.createElement("canvas"), { width: image.width, height: image.height });
+  const ctx = c.getContext("2d", { willReadFrequently: true })!;
+  ctx.drawImage(image, 0, 0);
+  image.close();
+  const pixels = ctx.getImageData(0, 0, c.width, c.height);
+  recolor(pixels.data, scaleOf(url));
+  return createImageBitmap(pixels);
+}
 
 const TYPES = ["Point", "Point", "LineString", "Polygon"] as const;
 function shapeOf(f: VectorTileFeature): Shape {

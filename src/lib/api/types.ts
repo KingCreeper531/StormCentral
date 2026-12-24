@@ -56,6 +56,8 @@ export interface WeatherAlert {
   references?: string[];
   /** When the first of those was sent, for an update: how long this warning has been out. */
   issued?: string;
+  /** The NWS's own line on what this message does to which event: "/O.EXT.KTAE.FF.W.0062.000000T0000Z-261223T2015Z/". */
+  vtec?: string;
 }
 
 /** Spotter: an unofficial warning from the spotter network (Professional mode's WarnGen). */
@@ -66,6 +68,8 @@ export interface AlertsResponse {
   updated: string;
   /** False when the NWS doesn't cover the place (it answers 400 there): the empty list then says nothing about warnings. */
   covered?: false;
+  /** For a place: when the NWS's own list last changed, by its clock (`clockOff`). */
+  listChanged?: string;
 }
 
 export interface ScansResponse {

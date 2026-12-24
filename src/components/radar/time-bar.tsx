@@ -14,7 +14,7 @@ import { clockIn, fmtIn } from "@/lib/weather/view";
 import { MarkGlyph } from "../map/layers/mark-icons";
 import { onRovingKey } from "../ui/roving";
 import { useLoop } from "./loop-context";
-import { frameTimeLabel } from "./radar-timeline";
+import { frameTimeLabel, noTimeLabel } from "./radar-timeline";
 
 /** A storm's arrival, marked in the hour ahead. Our estimate. */
 export interface BarArrival {
@@ -133,7 +133,7 @@ function frameNote(loop: RadarLoop, now: number, t: Translator, archived: boolea
 function FrameTime({ loop, timeZone, className }: { loop: RadarLoop; timeZone?: string; className?: string }) {
   const t = useT();
   const f = loop.frames[loop.index];
-  if (!f) return <span className={cn("text-ink", className)}>{loop.isLoading ? t("Loading scans") : t("No scans")}</span>;
+  if (!f) return <span className={cn("text-ink", className)}>{noTimeLabel(loop, t)}</span>;
   const time = bareTime(f.time, timeZone, t);
   // Named when the place's clock isn't the device's, like every other time.
   const zone = clockIn(timeZone, f.time, t.locale).slice(time.length).trim();
@@ -322,14 +322,15 @@ export function TimeScale({ size, now, timeZone, arrivals, warning, className }:
   const hour = newest != null && (loop.estimateComing || arrivals.some((a) => a.at > newest && a.at <= newest + 3_600_000) || (!!warning && warning.until > newest && warning.from <= now));
   const bar = useMemo(() => layoutBar(frames, { hour }), [frames, hour]);
   const frame = frames[index];
-  const timeLabel = frameTimeLabel(loop, timeZone, t) ?? (loop.isLoading ? t("Loading scans") : t("No scans"));
-  const loading = n > 0 && loop.buffered < n ? t("Buffering {done}/{total}", { done: loop.buffered, total: n }) : null;
+  const timeLabel = frameTimeLabel(loop, timeZone, t) ?? noTimeLabel(loop, t);
+  const loading = !loop.offline && n > 0 && loop.buffered < n ? t("Buffering {done}/{total}", { done: loop.buffered, total: n }) : null;
 
-  const scrubTo = (e: React.PointerEvent<HTMLDivElement>) => {
+  /** `press`: also onto the frame that's showing, which stops the loop there. */
+  const scrubTo = (e: React.PointerEvent<HTMLDivElement>, press = false) => {
     const r = e.currentTarget.getBoundingClientRect();
     if (r.width <= 0) return;
     const i = frameAt(bar, (e.clientX - r.left) / r.width);
-    if (i != null && i !== index) loop.setIndex(i);
+    if (i != null && (press || i !== index)) loop.setIndex(i);
   };
   // The part people can press is 44 px high, more than the blocks.
   const pad = Math.max(0, (44 - g.fh) / 2);
@@ -368,7 +369,7 @@ export function TimeScale({ size, now, timeZone, arrivals, warning, className }:
         onPointerDown={(e) => {
           if (n === 0 || e.button !== 0) return;
           e.currentTarget.setPointerCapture(e.pointerId);
-          scrubTo(e);
+          scrubTo(e, true);
         }}
         onPointerMove={(e) => {
           if (n > 0 && e.currentTarget.hasPointerCapture(e.pointerId)) scrubTo(e);
@@ -379,12 +380,8 @@ export function TimeScale({ size, now, timeZone, arrivals, warning, className }:
           const current = c.i === index;
           const h = current ? g.fh + 2 * g.over : c.kind === "model" ? g.model : g.fh;
           return (
-            <button
+            <span
               key={f.id}
-              type="button"
-              tabIndex={-1}
-              onClick={() => loop.setIndex(c.i)}
-              aria-label={t("Frame {time}", { time: bareTime(f.time, timeZone, t) })}
               className="group absolute inset-y-0"
               style={{ left: pc(c.x0), width: pc(c.x1 - c.x0) }}
             >
@@ -393,7 +390,7 @@ export function TimeScale({ size, now, timeZone, arrivals, warning, className }:
                 className={cn("absolute -translate-y-1/2", c.kind === "scans" || current ? "inset-x-[min(1.25px,12%)]" : "inset-x-[min(1.5px,14%)]", current ? "rounded-[2.5px] bg-ink forced-colors:bg-[Highlight]" : blockClass(c.kind, !!loop.ready[c.i]))}
                 style={{ top: u(g.top + g.fh / 2 - top), height: u(h) }}
               />
-            </button>
+            </span>
           );
         })}
       </div>
@@ -449,7 +446,9 @@ const GHOST =
 export function PhoneTimeBar({ speed, onSpeed, now, timeZone, arrivals, warning, archived, source, scale, tools, row = false }: TimeBarProps & { source?: string; /** The colour scale: a strip above, or inside the row. */ scale: React.ReactNode; /** The Key and Tools buttons. */ tools: { key: React.ReactNode; menu: React.ReactNode }; row?: boolean }) {
   const t = useT();
   const { loop } = useLoop();
-  const from = source ?? loop.sourceLabel;
+  // With no frame there's nothing it could be the source of.
+  const frame = loop.frames[loop.index];
+  const from = frame && !frame.forecast ? (source ?? loop.sourceLabel) : null;
   const time = (
     <p className={cn("min-w-[calc(80*var(--u))] flex-1 text-[calc(13*var(--u))] leading-[calc(17*var(--u))] text-ink-2 tabular", row && "w-auto min-w-[calc(128*var(--u))] flex-none")}>
       <FrameTime loop={loop} timeZone={timeZone} className="block truncate text-[calc(18.5*var(--u))] leading-[calc(22*var(--u))] font-bold tracking-[-0.01em]" />
@@ -457,7 +456,7 @@ export function PhoneTimeBar({ speed, onSpeed, now, timeZone, arrivals, warning,
       <span className={cn("block truncate", row && "w-0 min-w-full")}>
         {frameNote(loop, now, t, archived, timeZone)}
         {/* The radar's name where there's room for all of it. */}
-        {from && !loop.frames[loop.index]?.forecast && <span className={cn(!row && "max-[379px]:hidden")}>, {from}</span>}
+        {from && <span className={cn(!row && "max-[379px]:hidden")}>, {from}</span>}
       </span>
     </p>
   );

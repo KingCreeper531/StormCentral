@@ -156,9 +156,8 @@ function NotificationsPanel({ notifications: { native, perm, request } }: { noti
       // Android 0.4.3+: through the same native path real alerts use.
       if (nativeChecks.available) setTested((await nativeAlerts.test()).shown ? "sent" : "failed");
       else {
-        if (native) await showNativeNotification(n);
-        else showWebNotification(n);
-        setTested("sent");
+        const shown = native ? (await showNativeNotification(n), true) : await showWebNotification(n);
+        setTested(shown ? "sent" : "failed");
       }
     } catch {
       setTested("failed");
@@ -247,7 +246,7 @@ function distanceOptions(imperial: boolean, km: readonly number[]) {
 }
 
 const SELECT =
-  "h-9 rounded-[var(--radius-control)] border border-line bg-surface-2 px-2 text-sm text-ink outline-none focus:border-accent disabled:opacity-40 pointer-coarse:h-11";
+  "h-9 min-w-0 rounded-[var(--radius-control)] border border-line bg-surface-2 px-2 text-sm text-ink outline-none focus:border-accent disabled:opacity-40 pointer-coarse:h-11";
 
 /** The switches another one can turn on with it (store/alerts-store `alertNeeds`). */
 const NEEDED = [
@@ -288,7 +287,7 @@ function OptionRow({ label, hint, on, onChange, waiting, blocked, also, children
           ))}
         </div>
       </div>
-      <div className="ml-auto flex shrink-0 items-center gap-2">
+      <div className="ml-auto flex max-w-full items-center gap-2">
         {children}
         <Toggle hideLabel label={label} checked={on} onChange={onChange} waiting={waiting} blocked={blocked} noteId={id} />
       </div>
@@ -513,7 +512,7 @@ function PlacesPanel() {
   );
 }
 
-/** Why an alert could never, or would always, go off ("Chance of rain: never above 150%"), or null. */
+/** Why an alert could never, or would always, go off ("Hourly chance of rain: never above 150%"), or null. */
 function reachText(metric: RuleMetric, op: RuleOp, value: number, units: UnitPrefs, t: Translator): string | null {
   const reach = ruleReach(metric, op, value);
   if (!reach) return null;

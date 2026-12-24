@@ -9,17 +9,19 @@
  * The runner has fetch, timers, console and Capacitor's KV/notification APIs,
  * but no DOM, Intl, URLSearchParams or AbortSignal, so only runner-safe
  * modules may be imported here (lib/alerting, lib/alerts, open-meteo parsing,
- * lib/forecast-sources, lib/google-weather).
+ * lib/forecast-sources, lib/google-weather, lib/nws-forecast).
  * Its KV store is the SharedPreferences file named after the runner label,
  * which is also what the widget (WeatherWidgetProvider.java) reads.
  */
 import "../../lib/i18n/all";
-import { normalizeAlerts, type RawAlertFeature } from "../../lib/alerts";
+import { clockOff, normalizeAlerts, type RawAlertFeature } from "../../lib/alerts";
 import { airQualityUrl, forecastUrl, parseAirQuality, parseForecast } from "../../lib/api/open-meteo";
 import { checkRules, checkWarnings, widgetSnapshot, carryNote, keepLastGood, type EngineIO, type WidgetSnapshot } from "../../lib/alerting/engine";
 import { CURRENT_PLACE_ID, type AppNotification, type WatchConfig } from "../../lib/alerting/types";
+import { withDayChances } from "../../lib/day-chance";
 import { hasForecastData } from "../../lib/forecast-sources";
 import { fetchGoogleForecast } from "../../lib/google-weather";
+import { fetchNwsForecast } from "../../lib/nws-forecast";
 
 declare const CapacitorKV: {
   get(key: string): { value?: string | null } | null | undefined;
@@ -59,13 +61,19 @@ function notify(n: AppNotification) {
   ]);
 }
 
+/** How far the phone's clock was off by the last list of warnings. */
+let off = 0;
+
 const io: EngineIO = {
-  now: () => Date.now(),
+  now: () => Date.now() + off,
   fetchAlerts: async (lat, lon) => {
     const raw = (await getJson(`https://api.weather.gov/alerts/active?status=actual&message_type=alert,update&point=${lat.toFixed(3)},${lon.toFixed(3)}`, {
       Accept: "application/geo+json",
-    })) as { features?: RawAlertFeature[] };
-    return normalizeAlerts(raw.features ?? []);
+    })) as { features?: RawAlertFeature[]; updated?: string };
+    // Without a list it says nothing about warnings, and none is over because of it.
+    if (!Array.isArray(raw?.features)) throw new Error("no list of alerts");
+    off = clockOff(raw.updated, Date.now());
+    return normalizeAlerts(raw.features, io.now());
   },
   fetchForecast: (lat, lon) => fetchChosen(lat, lon),
   fetchAir: async (lat, lon) => parseAirQuality(await getJson(airQualityUrl(lat, lon))),
@@ -77,9 +85,20 @@ const io: EngineIO = {
 
 async function fetchBest(lat: number, lon: number, model: string | null = null) {
   try {
-    return parseForecast(await getJson(forecastUrl(lat, lon, "full", model)));
+    return withDayChances(parseForecast(await getJson(forecastUrl(lat, lon, "full", model))), model);
   } catch {
-    return parseForecast(await getJson(forecastUrl(lat, lon, "core", model)));
+    return withDayChances(parseForecast(await getJson(forecastUrl(lat, lon, "core", model))), model);
+  }
+}
+
+/** Open-Meteo's best match, or the National Weather Service's forecast when that doesn't answer. */
+async function fetchSteady(lat: number, lon: number) {
+  try {
+    return await fetchBest(lat, lon);
+  } catch (err) {
+    return fetchNwsForecast(lat, lon, undefined, { getJson: (url) => getJson(url) }).catch(() => {
+      throw err;
+    });
   }
 }
 
@@ -94,7 +113,7 @@ async function fetchChosen(lat: number, lon: number) {
       /* the best match below */
     }
   }
-  return fetchBest(lat, lon);
+  return fetchSteady(lat, lon);
 }
 
 /** Google's free tier is per key: while the app is closed, refresh the widget from Google at most hourly. */

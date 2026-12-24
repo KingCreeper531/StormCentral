@@ -7,7 +7,7 @@ import { takeEarly } from "../early";
  * several government APIs don't send CORS headers. A request that fails fast
  * (a dropped connection, a busy server) is tried once more (retryOnce).
  */
-export const USER_AGENT = process.env.NWS_USER_AGENT ?? "StormCentral/0.1 (github.com/KingCreeper531/StormCentral)";
+export const USER_AGENT = process.env.NWS_USER_AGENT ?? "StormCentral (github.com/KingCreeper531/StormCentral)";
 
 export interface UpstreamRequest {
   headers: Record<string, string>;

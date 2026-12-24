@@ -73,7 +73,7 @@ export function IntensitySwatch({ label, className }: { label: string | null | u
 
 /** Small outlined chip ("Cat 4"). */
 export function TropicalTag({ children }: { children: React.ReactNode }) {
-  return <span className="inline-flex shrink-0 items-center rounded-[4px] border border-line px-1.5 py-px text-[11px] leading-4 font-medium text-ink-2">{children}</span>;
+  return <span className="inline-flex shrink-0 items-center rounded-[4px] border border-line px-1.5 py-px text-[0.6875rem] leading-4 font-medium text-ink-2">{children}</span>;
 }
 
 /** Dense rows of active tropical cyclones: intensity, wind, pressure, motion and update time. */
@@ -114,7 +114,7 @@ export function TropicalList({
               <IntensitySwatch label={s.label} className="mt-1.5" />
               <span className="min-w-0 flex-1">
                 <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1">
-                  <span className="min-w-0 text-[13px] leading-5 font-semibold text-ink">{stormTitle(s.classification, s.name, t)}</span>
+                  <span className="min-w-0 text-[0.8125rem] leading-5 font-semibold text-ink">{stormTitle(s.classification, s.name, t)}</span>
                   {s.category != null && <TropicalTag>{t("Cat {n}", { n: s.category })}</TropicalTag>}
                 </span>
                 <span className="mt-0.5 flex flex-wrap gap-x-3 text-xs text-ink-2 tabular">

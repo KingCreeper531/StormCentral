@@ -1,0 +1,41 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import type { WeatherAlert } from "@/lib/api/types";
+import { translator } from "@/lib/i18n/core";
+import type { Opening, Speaking } from "@/lib/opening";
+import { UNIT_PRESETS } from "@/lib/weather/units";
+import { OtherAlerts } from "./alert-rows";
+
+const now = Date.parse("2026-12-24T02:48:00Z");
+const say = { t: translator("en"), units: { ...UNIT_PRESETS.imperial }, now, timeZone: "America/Chicago" } as Speaking;
+const alert = (event: string, tags: string[] = []) =>
+  ({ id: event + tags, event, tags, hazards: {}, source: "nws", headline: null, description: "", instruction: null, sent: "2026-12-24T02:36:00Z", expires: "2026-12-24T03:33:00Z", ends: "2026-12-24T03:33:00Z" }) as unknown as WeatherAlert;
+
+/** The low bar under a tornado warning, with these others: the rows in sight, the "+n" and what it's called. */
+function bar(others: WeatherAlert[], inline = true) {
+  const opening = { warning: {}, alerts: [alert("Tornado Warning"), ...others] } as unknown as Opening;
+  const html = renderToStaticMarkup(createElement(OtherAlerts, { opening, say, show: inline ? 1 : 2, inline }));
+  const names = (part = "") => [...part.matchAll(/font-\[650\][^"]*">([A-Z][^<]+)</g)].map((m) => m[1]);
+  const [shown, hidden] = html.split(/<div id="/);
+  return { shown: names(shown), hidden: names(hidden), plus: /aria-label="([^"]*)"/.exec(html)?.[1], label: />\+(?:<!-- -->)?(\d+)/.exec(html)?.[1], line: /\d more<\/button>/.test(html) };
+}
+const SVR = alert("Severe Thunderstorm Warning"), FLOOD = alert("Flash Flood Warning"), WATCH = alert("Tornado Watch");
+
+describe("the other warnings in the low bar", () => {
+  it("has the rest behind a +1 in the second warning's own row, not on a line of its own", () => {
+    expect(bar([SVR, FLOOD])).toEqual({ shown: ["Severe Thunderstorm Warning"], hidden: ["Flash Flood Warning"], plus: "1 more warning here: Flash Flood Warning", label: "1", line: false });
+    expect(bar([SVR, FLOOD, WATCH])).toMatchObject({ label: "2", plus: "2 more alerts here: Flash Flood Warning, Tornado Watch" });
+  });
+  it("has none with a single other warning", () => {
+    expect(bar([SVR])).toEqual({ shown: ["Severe Thunderstorm Warning"], hidden: [], plus: undefined, label: undefined, line: false });
+  });
+  it("never puts a tornado warning or an emergency behind it", () => {
+    const emergency = alert("Flash Flood Warning", ["FLASH FLOOD EMERGENCY"]);
+    expect(bar([alert("Tornado Warning", ["OBSERVED"]), emergency, SVR])).toMatchObject({ shown: ["Tornado Warning", "Flash Flood Emergency"], hidden: ["Severe Thunderstorm Warning"], label: "1" });
+    expect(bar([SVR, emergency])).toMatchObject({ shown: ["Severe Thunderstorm Warning", "Flash Flood Emergency"], hidden: [], label: undefined });
+  });
+  it("leaves the full list on Daily as it was", () => {
+    expect(bar([SVR, FLOOD, WATCH], false)).toMatchObject({ shown: ["Severe Thunderstorm Warning", "Flash Flood Warning"], hidden: ["Tornado Watch"], line: true, label: undefined });
+  });
+});

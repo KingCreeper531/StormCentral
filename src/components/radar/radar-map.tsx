@@ -5,6 +5,7 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Map as MlMap } from "maplibre-gl";
 import { useFormat } from "@/hooks/use-format";
 import type { OpeningModel } from "@/hooks/use-opening";
+import { useSafeLoop } from "@/hooks/use-safe-loop";
 import { BROADCAST_EVENTS } from "@/lib/broadcast/warnings";
 import { airMapStyle } from "@/lib/broadcast/map-style";
 import { cellSeverity } from "@/lib/feeds/storm-parse";
@@ -13,6 +14,7 @@ import { placeLabel, type StormMark } from "@/lib/map-marks";
 import type { DressedStyle } from "@/lib/map/dress";
 import { LSR_HOURS } from "@/lib/nearby-reports";
 import { COMMUNITY_ENABLED } from "@/lib/platform";
+import { SHOWN_KINDS } from "@/lib/places/places";
 import { tvsCells, type TvsDetection } from "@/lib/tvs-marks";
 import { FAMILIES } from "@/lib/radar/products";
 import { satelliteTimes } from "@/lib/radar/satellite";
@@ -23,22 +25,26 @@ import { LiveDrawingLayer } from "../draw/live-drawing";
 import { AviationLayer } from "../map/layers/aviation-layer";
 import { BuoysLayer } from "../map/layers/buoys-layer";
 import { ChasersLayer } from "../map/layers/chasers-layer";
+import { FloodLayer } from "../map/layers/flood-layer";
 import { GisLayers } from "../map/layers/gis-layers";
 import { IntlRadarLayers } from "../map/layers/intl-radar-layer";
 import { LightningLayer } from "../map/layers/lightning-layer";
 import { ModelFieldLayer } from "../map/layers/model-field-layer";
 import { OutlookLayer } from "../map/layers/outlook-layer";
+import { BesideRadarLayers } from "../map/layers/beside-radar-layer";
 import { RadarLayer } from "../map/layers/radar-layer";
 import { RangeRingsLayer } from "../map/layers/range-rings-layer";
 import { ReportsLayer } from "../map/layers/reports-layer";
 import { SatelliteLayer } from "../map/layers/satellite-layer";
 import { SatelliteMapLayer } from "../map/layers/satellite-map-layer";
+import { SignsLayer } from "../map/layers/signs-layer";
 import { SitesLayer } from "../map/layers/sites-layer";
 import { SnowLayer } from "../map/layers/snow-layer";
 import { StormCellsLayer } from "../map/layers/storm-cells-layer";
 import { StormMarksLayer } from "../map/layers/storm-marks-layer";
 import { StormPathLayer } from "../map/layers/storm-path-layer";
 import { StormReportsLayer } from "../map/layers/storm-reports-layer";
+import { StreetLinesLayer, useStreetKinds } from "../map/layers/street-lines-layer";
 import { TropicalLayer } from "../map/layers/tropical-layer";
 import { TvsLayer } from "../map/layers/tvs-layer";
 import { UserMarker } from "../map/layers/user-marker";
@@ -63,19 +69,22 @@ function LoopSatellite({ data }: { data: RadarData }) {
   return band === "off" ? null : <SatelliteLayer band={band} times={sat.times} current={sat.current} onImage={setSatImage} />;
 }
 
-function LoopRadar({ data }: { data: RadarData }) {
+function LoopRadar({ data, broadcasting }: { data: RadarData; broadcasting: boolean }) {
   const { loop } = useLoop();
-  const { radar, layers, bbox } = data;
+  const { radar, product, layers, bbox } = data;
   const { frames, index } = loop.drawn;
+  // Viewers get the usual colours, whatever the presenter reads best.
+  const painted = useSafeLoop(loop, product.family, broadcasting);
   // Other countries' radar is matched to the loop's observed scans (forecast frames get none).
   const loopTimes = useMemo(() => frames.map((f) => (f.forecast ? Number.NaN : f.time)), [frames]);
   const view = useMemo<[number, number, number, number] | null>(() => (bbox ? [bbox.west, bbox.south, bbox.east, bbox.north] : null), [bbox]);
   return (
     <>
       {layers.intlRadar && <IntlRadarLayers view={view} loopTimes={loopTimes} index={index} opacity={radar.opacity} crossfadeMs={loop.crossfadeMs} />}
+      <BesideRadarLayers loop={painted} opacity={radar.opacity} />
       <RadarLayer
-        frames={frames}
-        index={index}
+        frames={painted.drawn.frames}
+        index={painted.drawn.index}
         opacity={radar.opacity}
         crisp={isCrisp(data)}
         crossfadeMs={loop.crossfadeMs}
@@ -113,7 +122,10 @@ function Picture({ map, dressed, data, onEnd }: { map: MlMap; dressed: DressedSt
   }, [map, dressed]);
   const scan = loop.drawn.frames[loop.drawn.index] ?? null;
   const crisp = isCrisp(data);
-  useEffect(() => picture.current?.setScan(scan, { opacity: radar.opacity, crisp }), [map, scan, radar.opacity, crisp]);
+  const painted = useSafeLoop(loop, data.product.family).drawn;
+  const shown = painted.frames[painted.index]?.id;
+  const on = useMemo(() => (shown == null ? null : { id: shown, safe: shown !== scan?.id }), [shown, scan]);
+  useEffect(() => picture.current?.setScan(scan, { opacity: radar.opacity, crisp, on }), [map, scan, radar.opacity, crisp, on]);
   // Known once either answer is here: the storm warnings, or the rest of the country's.
   const known = !!alerts.national.data || alerts.map.length > 0;
   const warnings = useMemo(() => (!alerts.drawn ? "none" : known ? warningFeatures(alerts.map) : null), [alerts.drawn, alerts.map, known]);
@@ -176,6 +188,7 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
   const pictured = !broadcasting && !archived && !radar.satelliteMap;
   const picture = useCallback((map: MlMap, dressed: DressedStyle | null) => <Opening map={map} dressed={dressed} data={d} />, [d]);
   const town = useMemo(() => (broadcasting || !placeLabel(loc.name) ? null : { name: loc.name, lat: loc.lat, lon: loc.lon }), [broadcasting, loc.name, loc.lat, loc.lon]);
+  const streets = useStreetKinds(broadcasting);
   const edges = useMemo(() => ({ top: 0, right: 0, bottom: 0, left: 0, ...padding }), [padding]);
   return (
     <MapView
@@ -185,12 +198,17 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
       controls={false}
       restyle={broadcasting ? airMapStyle : undefined}
       town={town}
+      streets={streets}
       padding={edges}
       opening={pictured ? picture : undefined}
       onViewChange={d.setBbox}
       onReady={onReady}
     >
       {radar.satelliteMap && <SatelliteMapLayer />}
+      <StreetLinesLayer onAir={broadcasting} />
+      {/* Neither is for a small video, where their words would be missing. */}
+      {!broadcasting && layers.showFlood && <FloodLayer />}
+      {!broadcasting && SHOWN_KINDS.length > 0 && layers.signs.length > 0 && <SignsLayer kinds={layers.signs} selectedId={picked("place")} onSelect={(id) => onSelect("place", id)} />}
       <LoopSatellite data={d} />
       {/* Live forecasts and analyses only: nothing to show for an archived moment. */}
       {!archived && radar.snow !== "off" && <SnowLayer map={radar.snow} threshold={radar.snowThreshold} />}
@@ -200,7 +218,7 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
       {layers.showWaves && <WavesLayer grid={d.waves.data ?? null} hour={d.waveHour} />}
       {layers.showLightning && <LightningLayer />}
       <GisLayers />
-      <LoopRadar data={d} />
+      <LoopRadar data={d} broadcasting={broadcasting} />
       {d.alerts.drawn && (
         <WarningsLayer
           alerts={d.alerts.map}

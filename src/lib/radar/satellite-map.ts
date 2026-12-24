@@ -7,10 +7,11 @@
  *
  * The imagery is EOX's Sentinel-2 cloudless mosaic for 2016: the whole world
  * at 10 m a pixel, seamless, no key, and CC BY 4.0 (later years are
- * non-commercial only). The USGS National Map's imagery is sharper over the
- * US, but outside it, past zoom 8, it serves solid white or black tiles, which
- * would paint over Canada and Mexico along the border.
+ * non-commercial only). Close in, over the US, sharper pictures go on top of
+ * it (./sharp-ground).
  */
+
+export type PhotoLook = "color" | "gray";
 
 export const SATELLITE_MAP_ID = "satmap";
 
@@ -23,8 +24,35 @@ export const SATELLITE_MAP_SOURCE = {
   attribution: "Imagery: Sentinel-2 cloudless 2016 by EOX (contains modified Copernicus Sentinel data 2016), CC BY 4.0",
 } as const;
 
-/** Dimmed a little so the radar's light greens and blues and the place names stand out; more on the dark theme. */
-export const SATELLITE_MAP_BRIGHTNESS = { dark: 0.72, light: 0.88 } as const;
+const zoom = (...stops: number[]) => ["interpolate", ["linear"], ["zoom"], ...stops];
+
+/** The darkest and the lightest tone of the pictures, 0 to 1: `far` until the sharp ones come in, `near` from zoom 14.5. */
+const TONES = {
+  color: { dark: { min: 0, far: 0.72, near: 0.9 }, light: { min: 0, far: 0.88, near: 1 } },
+  gray: { dark: { min: 0, far: 0.7, near: 0.65 }, light: { min: 0.15, far: 0.85, near: 0.75 } },
+} as const;
+
+/** The sharp pictures are about this much brighter than the world's: they come in darker by as much, so the two meet without a jump. */
+const SHARP_BRIGHTER = 0.85;
+
+/**
+ * How the pictures are painted, the world's and the sharp ones over the US
+ * (`sharp`). Far out they are dimmed, so the radar's light greens and blues
+ * and the place names stand out. Close in the sharp ones get more light and
+ * contrast: dimmed, houses can't be told apart through the radar. Black and
+ * white is one look for each theme and leaves all the color to the radar. It
+ * stays short of white, which on the radar means hail.
+ */
+export function photoPaint(theme: "dark" | "light", look: PhotoLook, sharp = false): Record<string, unknown> {
+  const { min, far, near } = TONES[look][theme];
+  return {
+    "raster-fade-duration": 0,
+    "raster-saturation": look === "gray" ? -1 : 0,
+    "raster-brightness-min": min,
+    "raster-brightness-max": sharp ? zoom(12.5, Math.round(far * SHARP_BRIGHTER * 100) / 100, 14.5, near) : zoom(12.5, far, 14.5, near),
+    "raster-contrast": sharp ? zoom(13, 0, 14.5, look === "gray" ? 0.5 : 0.35) : 0,
+  };
+}
 
 interface StyleLayer {
   id: string;

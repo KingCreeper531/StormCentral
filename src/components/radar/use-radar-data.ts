@@ -154,6 +154,7 @@ export function useRadarData({ map, chasersOpen, onAir = false }: { map: MlMap |
   const loopOptions: RadarLoopOptions = {
     site: product.site?.icao ?? null,
     product: product.productCode,
+    over: { map, place: loc, intl: layers.intlRadar },
     frameCount: radar.frames,
     speed: radar.speed,
     // In 3D every step of a fade paints the whole ground anew: there one scan takes the other's place at once.

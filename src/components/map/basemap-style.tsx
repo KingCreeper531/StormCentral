@@ -7,6 +7,7 @@ import {
   countyLineColor,
   countyLineWidth,
   DEFAULT_MAP_STYLE,
+  earlyStreetNames,
   insertionPoints,
   isPlain,
   MAX_PITCH,
@@ -76,7 +77,7 @@ export function BasemapStyle({ allow3d, restyle }: { allow3d: boolean; restyle?:
   }, [map, baseLayers, style, dark, satellite]);
 
   // Names of airports and peaks, on basemaps without them.
-  const { poiLabels, labelSize } = style;
+  const { poiLabels, labelSize, roadLabels, streetLines } = style;
   useEffect(() => {
     if (!mapAlive(map)) return;
     const own = placeNamesOfOurOwn(baseLayers, { ...DEFAULT_MAP_STYLE, poiLabels, labelSize }, { dark, satellite }, font);
@@ -87,6 +88,17 @@ export function BasemapStyle({ allow3d, restyle }: { allow3d: boolean; restyle?:
       if (mapAlive(map)) for (const layer of own.layers) removeLayer(map, layer.id as string);
     };
   }, [map, baseLayers, poiLabels, labelSize, dark, satellite, font]);
+
+  // Main streets' names a little farther out than the basemap has them.
+  useEffect(() => {
+    if (!mapAlive(map)) return;
+    const early = earlyStreetNames(baseLayers, { ...DEFAULT_MAP_STYLE, roadLabels, streetLines, labelSize }, { dark, satellite });
+    // As our own names: there already when the map opens.
+    for (const layer of early.layers) if (!map.getLayer(layer.id as string)) map.addLayer(layer as unknown as AddLayerObject, early.before && map.getLayer(early.before) ? early.before : undefined);
+    return () => {
+      if (mapAlive(map)) for (const layer of early.layers) removeLayer(map, layer.id as string);
+    };
+  }, [map, baseLayers, roadLabels, streetLines, labelSize, dark, satellite]);
 
   // Terrain shading.
   const shade = style.hillshade;

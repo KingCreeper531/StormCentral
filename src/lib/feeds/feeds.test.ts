@@ -56,6 +56,7 @@ describe("the radar archive", () => {
     await expect(alertsFeed.load(new URLSearchParams("at=soon"))).rejects.toMatchObject({ status: 400 });
     await expect(radarScansFeed.load(new URLSearchParams("site=USCOMP&product=N0Q&end=2999-01-01T00:00Z"))).rejects.toMatchObject({ status: 400 });
     await expect(stormReportsFeed.load(new URLSearchParams("hours=6&end=nope"))).rejects.toMatchObject({ status: 400 });
+    await expect(stormReportsFeed.load(new URLSearchParams("hours=6&lat=95&lon=0"))).rejects.toMatchObject({ status: 400 });
   });
 
   it("is cached for a day once the time has settled", () => {

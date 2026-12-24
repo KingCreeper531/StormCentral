@@ -1,0 +1,44 @@
+import { describe, expect, it } from "vitest";
+import { areaAt, areaForLoop, areasInView, type View } from "./areas";
+
+/** A map of so many degrees around a point. */
+const around = (lat: number, lon: number, dLat: number, dLon: number): View => [lon - dLon, lat - dLat, lon + dLon, lat + dLat];
+
+describe("the mosaic for a map", () => {
+  it("is each area's own", () => {
+    expect(areasInView(around(35.2, -97.4, 4, 3))).toEqual(["conus"]);
+    expect(areasInView(around(61.2, -149.9, 4, 3))).toEqual(["alaska"]);
+    expect(areasInView(around(21.3, -157.9, 4, 3))).toEqual(["hawaii"]);
+    expect(areasInView(around(18.3, -64.9, 4, 3))).toEqual(["carib"]);
+    expect(areasInView(around(15.2, 145.7, 4, 3))).toEqual(["guam"]);
+  });
+
+  it("asks for nothing more over the lower 48, also in its corners", () => {
+    for (const [lat, lon] of [[47.6, -122.3], [25.8, -80.2], [24.6, -81.8], [44.8, -68.8], [32.7, -117.2], [25.9, -97.5]] as const) expect(areasInView(around(lat, lon, 3.5, 7))).toEqual(["conus"]);
+  });
+
+  it("shows both where two are on the map, and stays with the one it has", () => {
+    const view = around(53, -129, 7, 10);
+    expect([...areasInView(view)].sort()).toEqual(["alaska", "conus"]);
+    expect(areaForLoop("conus", areasInView(view))).toBe("conus");
+    expect(areaForLoop("alaska", areasInView(view))).toBe("alaska");
+    expect(areaForLoop("conus", ["alaska"])).toBe("alaska");
+    expect(areaForLoop("alaska", [])).toBeNull();
+  });
+
+  it("counts past the date line either way", () => {
+    expect(areasInView([-190, 52, -160, 66])).toEqual(["alaska"]);
+    expect(areasInView([170, 52, 200, 66])).toEqual(["alaska"]);
+    expect(areasInView([-219, 11, -211, 17])).toEqual(["guam"]);
+    expect(areasInView([505, 11, 509, 17])).toEqual(["guam"]);
+  });
+
+  it("is none where no radar sees, though a picture may cover it", () => {
+    for (const p of [{ lat: 27.7, lon: 85.3 }, { lat: 51.9, lon: -176.6 }, { lat: 32.3, lon: -64.8 }, { lat: 17.9, lon: -76.8 }, { lat: 52.5, lon: 13.4 }]) {
+      expect(areaAt(p)).toBeNull();
+      expect(areasInView(around(p.lat, p.lon, 1, 1))).toEqual([]);
+    }
+    expect(areaAt({ lat: 61.2, lon: -149.9 })).toBe("alaska");
+    expect(areaAt({ lat: 57.1, lon: -170.3 }, 230)).toBeNull();
+  });
+});

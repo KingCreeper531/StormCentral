@@ -9,6 +9,8 @@ import { useResolvedTheme } from "@/hooks/use-resolved-theme";
 import { useT } from "@/lib/i18n/use-t";
 import { takeEarly } from "@/lib/early";
 import { dressStyle, SLOTS, type DressedStyle, type NamedPlace } from "@/lib/map/dress";
+import { withBasemapKey } from "@/lib/map/basemap-key";
+import type { StreetKind } from "@/lib/map/street-lines";
 import { clampPadding, type Padding } from "@/lib/map/padding";
 import { basemapUrl, groundOf, isDarkBasemap, mapWorkerUrl, MAX_PITCH, plainStyle, resolveBasemap, startPitch, type BaseLayer, type MapStyle } from "@/lib/map/style";
 import { cn } from "@/lib/utils";
@@ -19,6 +21,7 @@ import { PluginLayers } from "./layers/plugin-layers";
 export { SLOTS };
 
 const MAPTILER_KEY = process.env.NEXT_PUBLIC_MAPTILER_KEY;
+const BASEMAP_KEY = process.env.NEXT_PUBLIC_CARTO_KEY;
 
 interface MapCtx {
   map: MlMap | null;
@@ -57,7 +60,8 @@ const styles = new Map<string, StyleSpecification>();
 async function loadStyle(url: string, signal: AbortSignal): Promise<StyleSpecification> {
   const kept = styles.get(url);
   if (kept) return kept;
-  const res = (await takeEarly(url, signal)) ?? (await fetch(url, { signal }));
+  const address = withBasemapKey(url, BASEMAP_KEY);
+  const res = (await takeEarly(address, signal)) ?? (await fetch(address, { signal }));
   if (!res.ok) throw new Error(`${res.status} for ${url}`);
   const style = (await res.json()) as StyleSpecification;
   if (!Array.isArray(style?.layers) || !style.sources) throw new Error(`No map style at ${url}`);
@@ -111,13 +115,15 @@ interface Props {
   restyle?: (style: MapStyle, dark: boolean) => MapStyle;
   /** The place a UserMarker names on this map: the basemap leaves its own name for it out from the start. */
   town?: NamedPlace | null;
+  /** The lines a StreetLinesLayer draws on this map: there from the start too. */
+  streets?: readonly StreetKind[];
   /** What covers the map's edges, for the time before `onReady`: the first thing drawn is in the right place. */
   padding?: Padding;
   /** Stands in for the map until that has drawn something (opening-picture), and fills in its background then. `dressed` comes a moment later. */
   opening?: (map: MlMap, dressed: DressedStyle | null) => React.ReactNode;
 }
 
-export function MapView({ center, zoom = 6.5, interactive = true, follow = true, allow3d = false, className, children, onViewChange, onReady, controls = true, restyle, town = null, padding, opening }: Props) {
+export function MapView({ center, zoom = 6.5, interactive = true, follow = true, allow3d = false, className, children, onViewChange, onReady, controls = true, restyle, town = null, streets, padding, opening }: Props) {
   const t = useT();
   const container = useRef<HTMLDivElement>(null);
   const [loaded, setLoaded] = useState<LoadedMap>(UNLOADED);
@@ -132,7 +138,7 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
   const [attempt, setAttempt] = useState(0);
   /** The map from its first moment on, and its style once that's here. */
   const [early, setEarly] = useState<{ map: MlMap; dressed: DressedStyle | null } | null>(null);
-  const look = useRef({ restyle, town, clear: !!opening });
+  const look = useRef({ restyle, town, streets, clear: !!opening });
   const viewCb = useRef(onViewChange);
   const readyCb = useRef(onReady);
   const zoomRef = useRef(zoom);
@@ -140,7 +146,7 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
     viewCb.current = onViewChange;
     readyCb.current = onReady;
     zoomRef.current = zoom;
-    look.current = { restyle, town, clear: !!opening };
+    look.current = { restyle, town, streets, clear: !!opening };
   });
   /** The previous map's camera: a rebuilt map picks up where it was, not at the starting view. */
   const lastView = useRef<{ center: [number, number]; zoom: number; bearing: number; pitch: number; /** It was in 3D. */ tiltable: boolean; padding: PaddingOptions } | null>(null);
@@ -165,6 +171,7 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
         bearing: view?.bearing ?? 0,
         interactive,
         attributionControl: false,
+        ...(BASEMAP_KEY && { transformRequest: (url: string) => ({ url: withBasemapKey(url, BASEMAP_KEY) }) }),
         // The map's own words, in the app's language.
         locale: {
           "Map.Title": t("Map"),
@@ -227,7 +234,7 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
     let dressed: DressedStyle;
     const dress = (raw: StyleSpecification) => {
       const chosen = useMapStyleStore.getState().style;
-      dressed = dressStyle(raw, { style: look.current.restyle?.(chosen, dark) ?? chosen, dark, town: look.current.town, clear: look.current.clear });
+      dressed = dressStyle(raw, { style: look.current.restyle?.(chosen, dark) ?? chosen, dark, town: look.current.town, streets: look.current.streets, clear: look.current.clear });
       // What stands in for the map first: its requests are out before the style holds the page up.
       flushSync(() => setEarly({ map, dressed }));
       map.setStyle(dressed.style, { diff: false, validate: false });

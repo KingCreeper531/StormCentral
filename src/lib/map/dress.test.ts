@@ -2,7 +2,8 @@ import type { StyleSpecification } from "maplibre-gl";
 import { describe, expect, it } from "vitest";
 import { validateStyleMin } from "@maplibre/maplibre-gl-style-spec";
 import { dressStyle, SLOTS, townFilters } from "./dress";
-import { basemapOps, DARK_LAND, DEFAULT_MAP_STYLE, plainStyle, type BaseLayer } from "./style";
+import { streetKinds, streetLines } from "./street-lines";
+import { basemapOps, DARK_LAND, DEFAULT_MAP_STYLE, earlyStreetNames, plainStyle, type BaseLayer } from "./style";
 
 /** The kinds of layers CARTO's style has, in its order. */
 const RAW = {
@@ -60,6 +61,24 @@ describe("dressStyle", () => {
     expect(at(SLOTS.warnings)).toBeLessThan(at("river_name"));
     expect(at("river_name")).toBeLessThan(at("poi_park"));
     expect(new Set(order).size).toBe(order.length);
+  });
+
+  it("has the streets' lines over the radar and the main streets' early names from the start, as the map's parts would add them", () => {
+    const main = { id: "roads_labels_major", type: "symbol", source: "protomaps", "source-layer": "roads", minzoom: 14, filter: ["in", ["get", "kind_detail"], ["literal", ["primary", "secondary"]]], layout: { "text-field": ["get", "name"] } };
+    const raw = { ...RAW, layers: [...RAW.layers.slice(0, 3), { id: "roads_major", type: "line", source: "protomaps", "source-layer": "roads" }, main, ...RAW.layers.slice(3)] } as unknown as StyleSpecification;
+    const kinds = streetKinds({ on: true, onAir: false, satellite: false, saveData: false });
+    const { style, baseLayers } = dressStyle(raw, { style: DEFAULT_MAP_STYLE, dark: true, streets: kinds });
+    const order = style.layers.map((l) => l.id);
+    const at = (id: string) => order.indexOf(id);
+    const lines = streetLines(baseLayers, kinds, false);
+    expect(lines).toHaveLength(8);
+    expect(order.slice(at(SLOTS.radar) + 1, at(SLOTS.streets))).toEqual(lines.map((l) => l.id));
+    expect(at(SLOTS.streets)).toBeLessThan(at(SLOTS.warnings));
+    const names = earlyStreetNames(baseLayers, DEFAULT_MAP_STYLE, { dark: true, satellite: false }).layers;
+    expect(names.length).toBeGreaterThan(0);
+    for (const n of names) expect(style.layers[at(n.id as string)]).toEqual(n);
+    expect(validateStyleMin(style as never)).toEqual([]);
+    expect(dressStyle(raw, { style: DEFAULT_MAP_STYLE, dark: true }).style.layers.some((l) => l.id.startsWith("street-"))).toBe(false);
   });
 
   it("keeps the basemap's own layers as they came, and works without any", () => {

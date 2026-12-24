@@ -38,7 +38,10 @@ function open() {
 }
 type Window = ReturnType<typeof open>;
 const stored = (key: string) => JSON.parse(disk.get(key) ?? "null")?.state;
-const settled = () => new Promise((r) => setTimeout(r, 5));
+/** Twice: the first timer starts before a change is even sent, so on a busy computer it can run out before the picture's own (`wait`), the second can't. */
+const settled = async () => {
+  for (let i = 0; i < 2; i++) await new Promise((r) => setTimeout(r, 5));
+};
 
 /** The channel all windows of the browser are on. */
 let windows: { onmessage: ((e: MessageEvent) => void) | null; said: AirMessage[] }[] = [];

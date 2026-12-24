@@ -2,11 +2,11 @@
 
 import { memo } from "react";
 import { useFormat } from "@/hooks/use-format";
+import { useMagnitude } from "@/hooks/use-magnitude";
 import { CATEGORIES } from "@/lib/community";
-import { placeName as stormPlace, reportTitle } from "@/lib/feeds/storm-parse";
-import type { StormReport } from "@/lib/feeds/storm-reports";
+import { placeName as stormPlace } from "@/lib/feeds/storm-parse";
 import { useT } from "@/lib/i18n/use-t";
-import { LSR_HOURS, postTitle, type NearbyReport } from "@/lib/nearby-reports";
+import { LSR_HOURS, officialTitle, postTitle, type NearbyReport } from "@/lib/nearby-reports";
 import { COMMUNITY_ENABLED } from "@/lib/platform";
 import { cn } from "@/lib/utils";
 import { clockIn } from "@/lib/weather/view";
@@ -14,7 +14,6 @@ import { ReportMarkIcon } from "../map/layers/mark-icons";
 import { Button } from "../ui/button";
 import { EmptyState, ErrorNote, Skeleton } from "../ui/misc";
 import type { Selection, SelectionKind } from "./radar-selection";
-import { useMagnitude } from "./storm-detail";
 import { agoLabel } from "./time-bar";
 import type { RadarData } from "./use-radar-data";
 
@@ -27,7 +26,7 @@ function Row({ item, now, timeZone, selected, onSelect }: { item: NearbyReport; 
   const fmt = useFormat();
   const magnitude = useMagnitude();
   const official = item.kind === "lsr";
-  const title = official ? lsrTitle(item.report, magnitude(item.report), t) : postTitle(item.post.body) || t((CATEGORIES[item.post.category] ?? CATEGORIES.observation).label);
+  const title = official ? officialTitle(item.report, magnitude(item.report), t) : postTitle(item.post.body) || t((CATEGORIES[item.post.category] ?? CATEGORIES.observation).label);
   const where = official ? stormPlace(item.report.place) : [item.post.place, fmt.distanceKm(item.km)].filter(Boolean).join(", ");
   return (
     <li>
@@ -52,13 +51,6 @@ function Row({ item, now, timeZone, selected, onSelect }: { item: NearbyReport; 
       </button>
     </li>
   );
-}
-
-/** "Hail 2.00 in", "Gust 63 mph", "Funnel cloud". */
-function lsrTitle(r: StormReport, magnitude: string | null, t: ReturnType<typeof useT>): string {
-  if (r.kind === "wind" && magnitude) return t("Gust {speed}", { speed: magnitude });
-  const title = t(reportTitle(r.typeText));
-  return magnitude ? `${title} ${magnitude}` : title;
 }
 
 /**

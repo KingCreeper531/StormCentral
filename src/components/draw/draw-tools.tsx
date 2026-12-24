@@ -187,7 +187,7 @@ export function DrawCanvas({ map }: { map: MlMap | null }) {
             e.stopPropagation();
           }}
           onBlur={placeLabel}
-          className="absolute h-8 w-56 -translate-y-1/2 rounded-[var(--radius-control)] border border-line-strong bg-surface-1/95 px-2 text-[14px] font-semibold outline-none"
+          className="absolute h-8 w-56 -translate-y-1/2 rounded-[var(--radius-control)] border border-line-strong bg-surface-1/95 px-2 text-[0.875rem] font-semibold outline-none"
           style={{ left: label.at.x, top: label.at.y, color }}
         />
       )}

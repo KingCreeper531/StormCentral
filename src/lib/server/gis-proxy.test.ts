@@ -2,7 +2,7 @@ import type { LookupAddress } from "node:dns";
 import { describe, expect, it, vi } from "vitest";
 
 // "rebind.test" answers like a DNS-rebinding name: public for the first lookup, then the cloud metadata address.
-const dns = vi.hoisted(() => ({ answers: {} as Record<string, string[]> }));
+const dns = vi.hoisted(() => ({ answers: {} as Record<string, string[]>, waiting: [] as (() => void)[] }));
 vi.mock("node:dns", async (orig) => {
   const real = await orig<typeof import("node:dns")>();
   const lookup = (host: string, _opts: unknown, cb: (err: Error | null, a: LookupAddress[]) => void) => {
@@ -14,7 +14,7 @@ vi.mock("node:dns", async (orig) => {
 });
 vi.mock("node:dns/promises", async (orig) => {
   const real = await orig<typeof import("node:dns/promises")>();
-  const lookup = async (host: string) => (host === "rebind.test" ? [{ address: "93.184.215.14", family: 4 }] : real.lookup(host, { all: true }));
+  const lookup = async (host: string) => host.endsWith("hangs.test") ? new Promise<never>((_, no) => dns.waiting.push(() => no(new Error("gone")))) : (host === "rebind.test" ? [{ address: "93.184.215.14", family: 4 }] : real.lookup(host, { all: true }));
   return { ...real, default: { ...real, lookup }, lookup };
 });
 
@@ -62,5 +62,18 @@ describe("gis proxy address checks", () => {
     await expect(fetchGis("http://rebind.test/latest/meta-data")).rejects.toMatchObject({ status: 400, message: "Only public addresses" });
     dns.answers = { "rebind.test": ["127.0.0.1"] };
     await expect(fetchGis("https://rebind.test/feed.txt")).rejects.toMatchObject({ status: 400 });
+  });
+
+  it("loads a dozen layers at a time, and the same one once", async () => {
+    const all = Array.from({ length: 12 }, (_, i) => fetchGis(`https://l${i}.hangs.test/x`));
+    const same = fetchGis("https://l0.hangs.test/x");
+    expect(dns.waiting).toHaveLength(12);
+    await expect(fetchGis("https://l12.hangs.test/x")).rejects.toMatchObject({ status: 503 });
+    dns.waiting.splice(0).forEach((fail) => fail());
+    for (const r of await Promise.allSettled([...all, same])) expect(r).toMatchObject({ status: "rejected", reason: { status: 400 } });
+    // And there's room again.
+    const next = fetchGis("https://l12.hangs.test/x");
+    dns.waiting.splice(0).forEach((fail) => fail());
+    await expect(next).rejects.toMatchObject({ status: 400 });
   });
 });

@@ -1,6 +1,6 @@
 /**
  * The basemap's style as it should look in the end, put together before the map gets it: the person's look
- * (./style: basemapOps), our own names and the slots our layers go into, without the basemap's name for the town the
+ * (./style: basemapOps), our own names, the lines of the streets and the slots our layers go into, without the basemap's name for the town the
  * marker names. Done on the finished map, each of those is another round through the whole style, and a changed filter
  * makes MapLibre take every tile of the land apart a second time while the page opens.
  * Pure; components/map does the same to a map that's there when the settings change, and finds it done.
@@ -8,7 +8,8 @@
 import type { StyleSpecification } from "maplibre-gl";
 import type { LatLon } from "../geo";
 import { withoutTown } from "../map-place-label";
-import { basemapOps, DEFAULT_MAP_STYLE, layerGroup, namesAboveGround, placeNamesOfOurOwn, type BaseLayer, type MapStyle } from "./style";
+import { streetLines, type StreetKind } from "./street-lines";
+import { basemapOps, DEFAULT_MAP_STYLE, earlyStreetNames, layerGroup, namesAboveGround, placeNamesOfOurOwn, type BaseLayer, type MapStyle } from "./style";
 
 /**
  * Z-order slots. Our layers insert *before* a slot marker, so stacking is
@@ -23,6 +24,10 @@ export const SLOTS = {
   outlook: "slot-outlook",
   heat: "slot-heat",
   radar: "slot-radar",
+  /** Thin lines of streets and houses over the radar, then FEMA's flood zones, then the signs of airports and schools. */
+  streets: "slot-streets",
+  flood: "slot-flood",
+  signs: "slot-signs",
   tropical: "slot-tropical",
   warnings: "slot-warnings",
   tracks: "slot-tracks",
@@ -37,7 +42,7 @@ export const SLOTS = {
   /** Tornado debris (Pro): the more serious sign, over the detected rotation it comes with. */
   debris: "slot-debris",
 } as const;
-const BELOW_LABELS = [SLOTS.base, SLOTS.satellite, SLOTS.outlook, SLOTS.heat, SLOTS.radar, SLOTS.tropical, SLOTS.warnings];
+const BELOW_LABELS = [SLOTS.base, SLOTS.satellite, SLOTS.outlook, SLOTS.heat, SLOTS.radar, SLOTS.streets, SLOTS.flood, SLOTS.signs, SLOTS.tropical, SLOTS.warnings];
 const ABOVE_LABELS = [SLOTS.tracks, SLOTS.sites, SLOTS.cells, SLOTS.stormReports, SLOTS.reports, SLOTS.marks, SLOTS.tvs, SLOTS.debris];
 const marker = (id: string): BaseLayer => ({ id, type: "background", layout: { visibility: "none" }, paint: { "background-opacity": 0 } });
 
@@ -72,7 +77,7 @@ const set = (to: Record<string, unknown> | undefined, values: Record<string, unk
   return out;
 };
 
-export function dressStyle(raw: StyleSpecification, look: { style: MapStyle; dark: boolean; town?: NamedPlace | null; /** Something lies under the map until it has land of its own (./opening-picture). */ clear?: boolean }): DressedStyle {
+export function dressStyle(raw: StyleSpecification, look: { style: MapStyle; dark: boolean; town?: NamedPlace | null; /** Streets drawn as lines over the radar (./street-lines). */ streets?: readonly StreetKind[]; /** Something lies under the map until it has land of its own (./opening-picture). */ clear?: boolean }): DressedStyle {
   const baseLayers = raw.layers as unknown as BaseLayer[];
   const ops = new Map(basemapOps(baseLayers, look.style, { dark: look.dark, satellite: false }).map((op) => [op.id, op]));
   const towns = new Map(look.town ? townFilters(baseLayers, look.town).map((t) => [t.id, t.filter]) : []);
@@ -86,13 +91,16 @@ export function dressStyle(raw: StyleSpecification, look: { style: MapStyle; dar
   if (ground) ground.paint = { ...ground.paint, "background-opacity": 0 };
   const lettered = baseLayers.find((l) => l.type === "symbol" && Array.isArray(l.layout?.["text-font"]));
   const font = (lettered?.layout?.["text-font"] as string[] | undefined) ?? ["Open Sans Regular"];
-  const { poiLabels, labelSize } = look.style;
+  const { poiLabels, labelSize, roadLabels, streetLines: named } = look.style;
   const own = placeNamesOfOurOwn(baseLayers, { ...DEFAULT_MAP_STYLE, poiLabels, labelSize }, { dark: look.dark, satellite: false }, font);
+  const streetNames = earlyStreetNames(baseLayers, { ...DEFAULT_MAP_STYLE, roadLabels, streetLines: named, labelSize }, { dark: look.dark, satellite: false }).layers;
+  const lines = streetLines(baseLayers, look.streets ?? [], !look.dark) as unknown as BaseLayer[];
+  const slots = BELOW_LABELS.flatMap((id) => (id === SLOTS.streets ? [...lines, marker(id)] : [marker(id)]));
   const { early, next } = namesAboveGround(layers);
   const under = next ? layers.findIndex((l) => l.id === next) : layers.length;
   const [below, above] = [layers.slice(0, under).filter((l) => !early.includes(l.id)), [...layers.filter((l) => early.includes(l.id)), ...layers.slice(under)]];
   return {
-    style: { ...raw, layers: [...below, ...BELOW_LABELS.map(marker), ...((own?.layers ?? []) as unknown as BaseLayer[]), ...above, ...ABOVE_LABELS.map(marker)] as unknown as StyleSpecification["layers"] },
+    style: { ...raw, layers: [...below, ...slots, ...([...(own?.layers ?? []), ...streetNames] as unknown as BaseLayer[]), ...above, ...ABOVE_LABELS.map(marker)] as unknown as StyleSpecification["layers"] },
     baseLayers,
     font,
     background: ground ? { id: ground.id, opacity: typeof opacity === "number" ? opacity : 1 } : null,

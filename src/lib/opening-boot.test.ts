@@ -3,9 +3,11 @@ import { describe, expect, it, vi } from "vitest";
 import { STORM_CELLS_PATH, stormReportsPath } from "./early";
 import { alertsFeed } from "./feeds/alerts";
 import { setUpstreamTransport } from "./feeds/upstream";
+import { withBasemapKey } from "./map/basemap-key";
 import { basemapUrl, DEFAULT_MAP_STYLE, GROUNDS, groundOf, mapWorkerUrl, resolveBasemap, TERRAIN_SOURCE } from "./map/style";
 import { LSR_HOURS } from "./nearby-reports";
-import { openingBootScript } from "./opening-boot";
+import { LOWER_48, openingBootScript } from "./opening-boot";
+import { areaAt } from "./radar/areas";
 import { frameBudget, listMinutes } from "./radar/frames";
 import { noaaLayerFor, noaaTilesUsable, noaaTimesPath } from "./radar/noaa";
 import { openingMode } from "@/modes/ahead";
@@ -14,7 +16,7 @@ import { BROWSER_FEED } from "./api/http";
 const TULSA = { lat: 36.154, lon: -95.9928, name: "Tulsa, OK", source: "search" };
 
 /** Runs the script as the page's head would, and lets the page load; `state` is what the app saved. */
-function boot(o: { search?: string; path?: string; state?: Record<string, unknown> | null; map?: Record<string, unknown>; theme?: string; deviceMemory?: number; ask?: boolean; /** The window, in px. */ width?: number; /** What happens before the page has loaded. */ meanwhile?: (early: Record<string, unknown>) => void } = {}) {
+function boot(o: { search?: string; path?: string; state?: Record<string, unknown> | null; map?: Record<string, unknown>; theme?: string; deviceMemory?: number; ask?: boolean; basemapKey?: string; /** The window, in px. */ width?: number; /** What happens before the page has loaded. */ meanwhile?: (early: Record<string, unknown>) => void } = {}) {
   const saved: Record<string, string> = {};
   if (o.state) saved["stormcentral:v1"] = JSON.stringify({ state: o.state, version: 1 });
   if (o.map) saved["stormcentral:map-style:v1"] = JSON.stringify({ state: { style: o.map } });
@@ -26,7 +28,7 @@ function boot(o: { search?: string; path?: string; state?: Record<string, unknow
   const asked: { url: string; init?: RequestInit }[] = [];
   const fetch = (url: string, init?: RequestInit) => (asked.push({ url, init }), Promise.resolve(new Response("{}")));
   const loaded: (() => void)[] = [];
-  new Function("localStorage", "window", "document", "location", "navigator", "fetch", "matchMedia", "addEventListener", openingBootScript({ ask: o.ask ?? true }))(
+  new Function("localStorage", "window", "document", "location", "navigator", "fetch", "matchMedia", "addEventListener", openingBootScript({ ask: o.ask ?? true, basemapKey: o.basemapKey }))(
     { getItem: (k: string) => saved[k] ?? null },
     window,
     document,
@@ -146,6 +148,21 @@ describe("the head's opening script", () => {
     // The storms' dots and the rotation triangles come from one list.
     const cells = (radar: Record<string, unknown>) => boot({ search: "?mode=severe", state: { radar } }).asked.includes(STORM_CELLS_PATH);
     expect([cells({}), cells({ showCells: false }), cells({ showTvs: false }), cells({ showCells: false, showTvs: false })]).toEqual([true, true, true, false]);
+  });
+
+  it("asks for the lower 48's radar only for places that have it: others have a picture of their own, or none", () => {
+    const at = (lat: number, lon: number) => boot({ search: `?mode=severe&lat=${lat}&lon=${lon}&name=x` }).asked;
+    const list = noaaTimesPath(noaaLayerFor(null, "N0Q")!, listMinutes(12, 0));
+    expect(at(24.56, -81.78)).toContain(list); // Key West
+    for (const [lat, lon] of [[61.22, -149.9], [55.34, -131.65], [21.31, -157.86], [18.47, -66.11], [13.44, 144.79], [51.5, -0.12]] as const) {
+      expect(at(lat, lon).filter((u) => u.includes("/api/radar/noaa") || u.includes("opengeo.ncep.noaa.gov"))).toEqual([]);
+    }
+    const [w, s, e, n] = LOWER_48;
+    for (let lat = s; lat <= n; lat++) for (let lon = w; lon <= e; lon++) expect([null, "conus"]).toContain(areaAt({ lat, lon }));
+  });
+
+  it("puts the base map's key on its address, as the map does", () => {
+    expect(boot({ search: "?mode=severe", basemapKey: "k1" }).asked).toContain(withBasemapKey(basemapUrl(resolveBasemap("auto", "dark")), "k1"));
   });
 
   it("opens the way to the terrain's server for someone who has terrain on", () => {

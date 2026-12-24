@@ -14,7 +14,7 @@ export const MAX_BYTES = 2 ** 30;
 /** An `each` loop with a sum is written out lane by lane up to this size; a bigger one picks its pile as it goes. */
 const UNROLL = 600;
 
-const RESERVED = new Set("break case catch class const continue debugger default delete do else enum export extends false finally for function if import in instanceof new null return super switch this throw true try typeof var void while with let static yield await async of Math undefined NaN Infinity arguments eval".split(" "));
+const RESERVED = new Set("break case catch class const continue debugger default delete do else enum export extends false finally for function if import in instanceof new null return super switch this throw true try typeof var void while with let static yield await async of Math undefined NaN Infinity arguments eval implements interface package private protected public".split(" "));
 
 export function printJs(source: ModuleIR): string {
   const program = { ...source, fns: new Map([...source.fns].map(([name, f]) => [name, { ...f, locals: f.locals.map((l) => ({ ...l })) }])) };
@@ -33,7 +33,7 @@ export function printJs(source: ModuleIR): string {
 }
 
 /** Names from the source can't clash with JavaScript's words or the names made here (which have a $). */
-const ident = (name: string) => (RESERVED.has(name) ? `${name}$` : name === INIT ? "init$" : name);
+export const ident = (name: string) => (RESERVED.has(name) ? `${name}$` : name === INIT ? "init$" : name);
 
 function number(v: number): string {
   if (Number.isNaN(v)) return "NaN";

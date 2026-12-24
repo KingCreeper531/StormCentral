@@ -1,6 +1,7 @@
 "use client";
 
 import { Siren } from "lucide-react";
+import { WARNING_LINE } from "@/lib/first-visit";
 import { useT } from "@/lib/i18n/use-t";
 import { placeInSentence, type Place, type WarningWords } from "@/lib/opening";
 import { cn } from "@/lib/utils";
@@ -105,7 +106,7 @@ export function WarningSlab({
   if (bar) {
     const where = w.coverage === "inside" ? (name ? t("{place} is inside it.", { place: name }) : t("Your area is inside it.")) : w.inside;
     return (
-      <section aria-label={label} className={cn("@container relative", surface, className)}>
+      <section {...WARNING_LINE} aria-label={label} className={cn("@container relative", surface, className)}>
         <div className="flex flex-wrap items-center gap-x-6 pt-[9px] pr-3 pb-[11px] pl-[var(--bar-pl,1rem)] md:pl-[var(--bar-pl,1.5rem)] @xl:pr-6">
           <div className="min-w-0 flex-1">
             {onPress ? (
@@ -142,7 +143,7 @@ export function WarningSlab({
   }
 
   return (
-    <section aria-label={label} className={cn(surface, PAD, "pt-2.5 pb-3 md:py-3.5", className)}>
+    <section {...WARNING_LINE} aria-label={label} className={cn(surface, PAD, "pt-2.5 pb-3 md:py-3.5", className)}>
       <div className="@container">
         <div className={rowClass}>{title}</div>
         <PlainHeading

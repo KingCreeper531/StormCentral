@@ -57,6 +57,7 @@ export function PlaceHeader({ tone = "frame", right, className }: { tone?: Frame
       {/* The button lies under the text, so the clock is still read out on its own. */}
       <button
         type="button"
+        data-place-search
         onClick={() => setPaletteOpen(true)}
         aria-label={t("Location: {name}. Search places", { name: placeName })}
         title={t("Search places")}

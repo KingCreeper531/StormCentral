@@ -105,6 +105,10 @@ export const OPENING: Record<string, string> = {
 
   // ─── opening.ts: no warning, or no answer ──────────────────────────────────
   "{n} more": "{n} más",
+  "{n} more warning here: {names}": "{n} aviso más aquí: {names}",
+  "{n} more warnings here: {names}": "{n} avisos más aquí: {names}",
+  "{n} more alert here: {names}": "{n} alerta más aquí: {names}",
+  "{n} more alerts here: {names}": "{n} alertas más aquí: {names}",
   "Last checked {time}, {n} min ago.": "Última comprobación {time}, hace {n} min.",
   "Last checked {time}.": "Última comprobación {time}.",
   "{agency}, checked just now": "{agency}, comprobado hace un momento",
@@ -122,6 +126,9 @@ export const OPENING: Record<string, string> = {
     "El Servicio Nacional de Meteorología no cubre este lugar, así que no podemos decirte que no hay avisos.",
   "No warnings for {place}": "Sin avisos para {place}",
   "No warnings for your area": "Sin avisos para tu zona",
+  "No warnings for {place} right now": "Sin avisos para {place} en este momento",
+  "No warnings for your area right now": "Sin avisos para tu zona en este momento",
+  "This is about today, not the time on the map. {checked}": "Esto es de hoy, no del momento que muestra el mapa. {checked}",
 
   // ─── warning-advice.ts: what to do now ─────────────────────────────────────
   "Take cover now": "Refúgiate ahora",

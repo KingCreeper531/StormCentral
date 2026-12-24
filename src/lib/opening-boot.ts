@@ -1,11 +1,15 @@
 import maplibre from "maplibre-gl/package.json";
 import { STORM_CELLS_PATH, stormReportsPath } from "@/lib/early";
 import { nationalAlertsUrl, pointAlertsUrl } from "@/lib/feeds/alerts";
-import { basemapUrl, GROUNDS, mapWorkerUrl, TERRAIN_SOURCE } from "@/lib/map/style";
+import { withBasemapKey } from "@/lib/map/basemap-key";
+import { basemapUrl, GROUNDS, mapWorkerUrl, TERRAIN_SOURCE, type BasemapId } from "@/lib/map/style";
 import { LSR_HOURS } from "@/lib/nearby-reports";
 import { IS_STATIC_BUNDLE } from "@/lib/platform";
 import { noaaCheckUrl, noaaLayerFor, noaaTimesPath } from "@/lib/radar/noaa";
 import { MODE_IDS } from "@/modes/registry";
+
+/** Where the national radar is the lower 48's [w, s, e, n]: other places have a mosaic of their own, or none (lib/radar/areas), which needs more than a line to find out. */
+export const LOWER_48 = [-125, 24, -66, 50] as const;
 
 /**
  * The page is the same file for everybody: Daily's, for a town in Oklahoma. Which mode and place it's really about to
@@ -22,14 +26,16 @@ import { MODE_IDS } from "@/modes/registry";
  *
  * It reads the same things as modes/ahead (openingMode) and hooks/use-url-sync (urlLocation).
  */
-export function openingBootScript(o: { ask: boolean; maptilerKey?: string }): string {
+export function openingBootScript(o: { ask: boolean; maptilerKey?: string; basemapKey?: string }): string {
   const mosaic = noaaLayerFor(null, "")!;
+  const [west, south, east, north] = LOWER_48;
+  const style = (id: Exclude<BasemapId, "auto">) => withBasemapKey(basemapUrl(id, o.maptilerKey), o.basemapKey);
   const ask = `
 if(m!=="severe"||q.get("at"))return;
 var R=s.radar||{},E=window.__early={},N={headers:{Accept:"application/geo+json"},cache:"no-store"};
 var r=function(v){return(Math.round(v*100)/100).toFixed(3)};
 var a=function(u,i){E[u]={answer:fetch(u,i),at:performance.now()};E[u].answer.catch(function(){})},L=[],l=function(u){E[u]=null;L.push(u)};
-var U=${JSON.stringify({ light: basemapUrl("light", o.maptilerKey), dark: basemapUrl("dark", o.maptilerKey), streets: basemapUrl("streets", o.maptilerKey) })};
+var U=${JSON.stringify({ light: style("light"), dark: style("dark"), streets: style("streets") })};
 var p=function(h){var l=document.createElement("link");l.rel="preconnect";l.href=h;l.crossOrigin="anonymous";document.head.appendChild(l)};
 p("https://tiles.basemaps.cartocdn.com");if(S.hillshade>0)p(${JSON.stringify(new URL(TERRAIN_SOURCE.tiles[0]).origin)});
 a(U[b]);
@@ -41,7 +47,7 @@ addEventListener("load",function(){
 fetch(${JSON.stringify(mapWorkerUrl(maplibre.version))},{priority:"low"}).catch(function(){}); // for the browser's cache
 L.forEach(function(u){if(u in E)a(u)}); // not what the app has asked for by now
 });
-if(R.source!=="site"){a(${JSON.stringify(noaaCheckUrl())},{mode:"cors",credentials:"omit"});var g=navigator.deviceMemory,h=R.history==="4h"?250:R.history==="2h"?130:Math.min(R.frames||12,!g?15:g<=2?8:g<=4?12:20)*6+15;a(${JSON.stringify(noaaTimesPath(mosaic, 0))}.replace(/0$/,Math.min(240,h)))}`;
+if(R.source!=="site"&&w.lon>${west}&&w.lon<${east}&&w.lat>${south}&&w.lat<${north}){a(${JSON.stringify(noaaCheckUrl())},{mode:"cors",credentials:"omit"});var g=navigator.deviceMemory,h=R.history==="4h"?250:R.history==="2h"?130:Math.min(R.frames||12,!g?15:g<=2?8:g<=4?12:20)*6+15;a(${JSON.stringify(noaaTimesPath(mosaic, 0))}.replace(/0$/,Math.min(240,h)))}`;
   return `(function(){try{
 if(location.pathname!=="/")return;
 var J=function(k){try{return JSON.parse(localStorage.getItem(k)||"{}").state||{}}catch(e){return{}}};
@@ -60,4 +66,4 @@ ${o.ask ? ask : ""}
 }catch(e){}})();`;
 }
 
-export const OPENING_BOOT_SCRIPT = openingBootScript({ ask: !IS_STATIC_BUNDLE, maptilerKey: process.env.NEXT_PUBLIC_MAPTILER_KEY });
+export const OPENING_BOOT_SCRIPT = openingBootScript({ ask: !IS_STATIC_BUNDLE, maptilerKey: process.env.NEXT_PUBLIC_MAPTILER_KEY, basemapKey: process.env.NEXT_PUBLIC_CARTO_KEY });

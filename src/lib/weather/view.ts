@@ -77,6 +77,12 @@ export function dayFmtIn(tz: string | undefined, opts: Intl.DateTimeFormatOption
   }
 }
 
+/**
+ * The middle (epoch ms) of a forecast's day, to name it by. Open-Meteo cuts every day by the clock of today, so in the
+ * week before the clocks go back the later ones begin at 11 PM the evening before.
+ */
+export const middayOf = (day: number) => (day + 12 * 3600) * 1000;
+
 /** Clock formatters by zone and locale (`""` = the device's); lists render many rows per tick. */
 const clocks = new Map<string, Intl.DateTimeFormat>();
 function clockFmt(tz: string | undefined, withZone: boolean, locale: string | undefined) {
@@ -93,19 +99,25 @@ function clockFmt(tz: string | undefined, withZone: boolean, locale: string | un
   return f;
 }
 
+const HOUR = 3_600_000;
+
 /**
  * Clock time ("5:45 PM") in the selected location's zone, so it agrees with
  * the forecast and every other time on screen. When that zone's clock reads
  * differently from the device's at that instant (viewing a place elsewhere),
  * the zone is named ("5:45 PM CDT"), so the time can't be misread. A null zone
- * is a place whose zone isn't known yet: the device's, always named.
+ * is a place whose zone isn't known yet: the device's, always named. So is the
+ * zone in the hour that comes twice when daylight saving ends: a warning sent
+ * at 1:18 AM CDT until 1:15 AM CST would otherwise end before it began.
  * `locale`: the display language's (`t.locale`, "5:45 p. m."); the device's when omitted.
  */
 export function clockIn(zone: PlaceZone, at: Date | number | string, locale?: string): string {
   const d = at instanceof Date ? at : new Date(at);
   const tz = zoneFor(zone);
-  const there = clockFmt(tz, false, locale).format(d);
-  if (!deviceByName(zone) && (!tz || clockFmt(undefined, false, locale).format(d) === there)) return there;
+  const fmt = clockFmt(tz, false, locale);
+  const there = fmt.format(d);
+  const twice = [-HOUR, HOUR].some((ms) => fmt.format(d.getTime() + ms) === there);
+  if (!twice && !deviceByName(zone) && (!tz || clockFmt(undefined, false, locale).format(d) === there)) return there;
   return clockFmt(tz, true, locale).format(d);
 }
 

@@ -3,6 +3,7 @@
  * (PDS / emergency / observed / destructive) and a severity rank used for
  * sorting and z-ordering polygons.
  */
+import { eventLine } from "./alerting/told";
 import type { WeatherAlert } from "./api/types";
 import type { HazardsResponse } from "./feeds/hazards";
 import type { PolygonalGeometry } from "./geo";
@@ -333,17 +334,19 @@ export function normalizeAlert(f: RawAlertFeature): WeatherAlert {
   const tstmThreat = first(params, "thunderstormDamageThreat");
   const ffThreat = first(params, "flashFloodDamageThreat");
   const description = p.description ?? "";
+  // The text is sent in lines of 69 letters: any of these can be split over two.
   const { tags, bonus } = impactTags({
     event: p.event,
     tornadoThreat,
     tstmThreat,
     ffThreat,
     tornadoDetection,
-    tornadoEmergency: /TORNADO EMERGENCY/i.test(description),
-    ffEmergency: /FLASH FLOOD EMERGENCY/i.test(description),
-    pds: /PARTICULARLY DANGEROUS SITUATION/i.test(description),
+    tornadoEmergency: /TORNADO\s+EMERGENCY/i.test(description),
+    ffEmergency: /FLASH\s+FLOOD\s+EMERGENCY/i.test(description),
+    pds: /PARTICULARLY\s+DANGEROUS\s+SITUATION/i.test(description),
   });
   const rank = baseRank(p.event) + (SEVERITY_RANK[p.severity ?? ""] ?? 0) + bonus;
+  const vtec = eventLine(params?.VTEC);
   const refs = (p.references ?? []).map((r) => r?.identifier).filter((id): id is string => typeof id === "string" && !!id);
   const firstSent = (p.references ?? [])
     .map((r) => r?.sent)
@@ -386,7 +389,23 @@ export function normalizeAlert(f: RawAlertFeature): WeatherAlert {
     geometry,
     ...(refs.length ? { references: refs } : {}),
     ...(firstSent ? { issued: firstSent } : {}),
+    ...(vtec ? { vtec } : {}),
   };
+}
+
+/** Longer than the NWS goes without a new message somewhere (7 minutes at most on a quiet evening). */
+const LIST_PAUSE_MS = 20 * 60_000;
+
+/**
+ * How far this device's clock is ahead, in ms (below 0), by when the NWS's list of alerts last changed; 0 while that
+ * can't be told from a pause. Such a device takes a warning that's in effect for one that has ended.
+ *
+ * Never the other way: a time from the NWS that's wrong would then end warnings that are in effect, and a device whose
+ * clock is behind needs no help, for the NWS lists none that has ended.
+ */
+export function clockOff(listChanged: string | undefined, now: number): number {
+  const off = Date.parse(listChanged ?? "") - now;
+  return off < -LIST_PAUSE_MS ? off : 0;
 }
 
 export function normalizeAlerts(features: RawAlertFeature[], now = Date.now()): WeatherAlert[] {
