@@ -141,7 +141,7 @@ Path 1 has added 30 days with its network (`storms/shared-days.parquet`). With t
 
 **Fixed before any count (21:03 UTC): which version of path 1.** That session is testing a new second step that also reads the network where the tornado usually is (its idea 6). If it passes its own test, the join uses it; if not, the one before. The choice is made by that test alone, never by what the join does with it. If its table then holds the moved places already, they aren't moved a second time.
 
-## What could still bring the most, and what a live run costs (2026-12-24, 21:35 UTC)
+## What could still bring the most, and what a live run costs (2026-12-24, 21:25 UTC)
 Only to decide where to work next; nothing was chosen or learned, no compare day was used.
 
 **Upper ends.** Sorted from the table of `tornado-missed` (tornado-sky, b5c82d40): 459 tornadoes on 71 open days, both paths at 2.7 marks a day each, 337 missed by both. Each missed one is in one group only.
@@ -155,7 +155,7 @@ Only to decide where to work next; nothing was chosen or learned, no compare day
 | A mark, too early or too late | 26 | 6 |
 
 - These are ceilings: they suppose that every one of a group is found without one more wrong mark. On 59 of the 71 days path 1 has no network, so the first group is somewhat too large for today's paths.
-- Of the 10 missed ones of EF2 and stronger, 7 had a low chance in at least one path and none above half the level.
+- Of the 10 missed ones of EF2 and stronger, 7 had only a low chance, 1 had a chance above path 2's level at some time but no right mark, and 2 weren't in either table.
 - **If everything were known earlier** (`ends.py`, each path alone, 2.7 a day): 5 minutes earlier finds 0 to 3 more of 100 tornadoes. But the share of right marks before a warning or without one goes from 19 to 30 and from 14 to 37 of 100 (paths 1 and 2, 59 days), and from 10 to 14 and from 15 to 26 (12 days). So speed helps the fourth limit, hardly the others.
 
 **Cost of path 2 live** (`cost.py`, 90 minutes of 2025-04-02, a very big day, one process): 1.85 GB to download a day, 1.0 second of one core for each step of 4 minutes, 1.5 GB of memory at the peak. The files are there 48 to 68 seconds after their time in the middle. Its trees and its small network weren't measured, nor was path 1's network; that session puts it at about 2 seconds of a core a scan, and 113 scans in the worst hour.
