@@ -104,7 +104,7 @@ Right marks at the same number of marks (99% range of the difference in all):
 - *The better place* (5 km behind, 3.7 right) was measured on 248 days, 30 of them among these. Without the 30: 37.4 right, 161 to 73.
 - **Only about half are forecasts:** of the 286 right marks 139 have a tornado still to come, 116 stand while it is on the ground, 31 when it is just over (`gain.py`).
 - *Late files:* from the real upload times in my own tables ProbTor comes out the same (143).
-- *The way from the raw scan to the network's value:* run here on three free days, see "Code read for leaks". The hand-over picks its scans with newer tables than the counted version, so it is being run on 40 of the 280 days, drawn by lot, as well.
+- *The way from the raw scan to the network's value:* run here on three free days, see "Code read for leaks". The hand-over picks its scans with newer tables than the counted version, so it was run from the raw files on 40 of the 280 days as well (2026-12-24 23:33 UTC), drawn by lot among those with a tornado (341 tornadoes), with the second step of each day's own fold. Right marks from the raw files and in the counted table: 54 and 55 at 2.7 a day, 83 and 84 at 5 a day; 98.5 of 100 scores within 0.03 of each other. **So the counted numbers are those of the program that is handed over.** 48 minutes for 8,120 scans on 4 cores, so about three and a half hours for a block.
 
 **ProbSevere's version 3** (since 2025-08-05) is on 37 of the days, with 38 tornadoes: 16 marks, 5 right. That says nothing yet, and all of 2026 is version 3.
 
