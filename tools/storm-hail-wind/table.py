@@ -105,7 +105,7 @@ def one(a):
     c = {k: v[i] for k, v in x.items() if k not in NEVER}
     c |= {"_" + k: d[k][i].astype(np.float32) for k in ("ptor", "phail", "pwind", "psev", "mesh", "lat", "lon", "east", "south", "vild")}
     c |= {"_" + k: next_after(D.track[i], now[i], own, k) for k in R.KINDS}
-    c |= {"_track": D.track[i].astype(np.int32), "_now": now[i], "_v3": d["v3"][i], "_people": crowded(d["lat"][i], d["lon"][i]).astype(np.float32)}
+    c |= {"_track": D.track[i].astype(np.int32), "_now": now[i], "_t": d["t"][i], "_v3": d["v3"][i], "_people": crowded(d["lat"][i], d["lon"][i]).astype(np.float32)}
     c["_3hail"], c["_3wind"] = version3(D, i)
     n = {k: int(R.KINDS[k](q[(q.t0 >= D.b) & (q.t0 < D.b + 86400)]).sum()) for k in R.KINDS}
     got = {k: int(own[own[k] & (own.t0 >= D.b) & (own.t0 < D.b + 86400)].row.nunique()) for k in R.KINDS}

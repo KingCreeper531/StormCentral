@@ -30,12 +30,15 @@ def free():
     return read("tornado-proof/free-days.txt") - read("tornado-proof/compare-days.txt") - read("tornado-early/closed-days.txt")
 
 
-def reports(work, years=YEARS):
+def reports(work, years=YEARS, every=False):
     """
     One row per report in the 48 states: t0, t1, lat, lon, kind (hail, wind), size (inches or knots), measured, source.
     Only free days are kept. The first hour of a day that isn't free is missing for the last storms of the day before it: at 12 UTC
-    that is next to nothing, and the same for everybody who is compared.
+    that is next to nothing, and the same for everybody who is compared. every=True keeps all days: only for years before 2021, when
+    nothing was closed.
     """
+    if every and max(years) > 2020:
+        raise ValueError("closed days would be opened")
     f = f"{work}/reports-{min(years)}-{max(years)}.pkl"
     if os.path.exists(f):
         return pd.read_pickle(f)
@@ -54,7 +57,7 @@ def reports(work, years=YEARS):
     })  # fmt: skip
     q = q.sort_values("t0", kind="stable").reset_index(drop=True)
     q["day"] = [O.day_of(t) for t in q.t0]
-    q = q[q.day.isin(free())].reset_index(drop=True)
+    q = q if every else q[q.day.isin(free())].reset_index(drop=True)
     q.to_pickle(f)
     return q
 
