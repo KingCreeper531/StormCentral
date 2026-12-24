@@ -43,9 +43,10 @@ export const FILTERED = 2;
 /**
  * Where the wind blows across the beam, rain stands still for the radar and its own filter takes it out as if it were
  * the ground: two slits opposite each other, out to where that filter is on, with next to nothing in them and rain on
- * both sides. How far out (km), how wide at most (degrees), and what rain is (dBZ, and how many gates of the 45 around).
+ * both sides. How far out (km), how wide at most (degrees, or km close in), and what rain is
+ * (dBZ, and how many gates of the 45 around).
  */
-const SLIT = { km: 40, degrees: 30, dbz: 15, close: 30 };
+const SLIT = { km: 40, degrees: 30, across: 4, dbz: 15, close: 30 };
 
 /** For every gate the sum over what's around it. Radials go around the circle, gates end at both ends. */
 function around(v: Int8Array | Uint8Array, radials: number, gates: number, { side, along }: typeof CLOSE): Int16Array {
@@ -138,7 +139,6 @@ function withoutSmall(keep: Uint8Array, high: Uint8Array, scan: Level3Product, G
 function findSlits(keep: Uint8Array, scan: Level3Product, G: number) {
   const { nRadials, nGates, data, table } = scan;
   const gates = Math.min(G, Math.ceil((SLIT.km - scan.firstGateKm) / scan.gateKm));
-  const most = (SLIT.degrees / 360) * nRadials;
   const wet = new Uint8Array(nRadials * gates);
   for (let r = 0; r < nRadials; r++) for (let g = 0; g < gates; g++) wet[r * gates + g] = keep[r * G + g]! && table[data[r * nGates + g]!]! >= SLIT.dbz ? 1 : 0;
   const rain = around(wet, nRadials, gates, CLOSE);
@@ -150,6 +150,7 @@ function findSlits(keep: Uint8Array, scan: Level3Product, G: number) {
   // The first gates have the empty ones over the antenna around them: what's beside them is asked a little further out.
   const near = Math.min(gates - 1, Math.round((DEAF_KM - scan.firstGateKm) / scan.gateKm) + CLOSE.along);
   for (let g = 0; g < gates; g++) {
+    const most = Math.max(SLIT.degrees / 360, SLIT.across / (2 * Math.PI * Math.max(1, scan.firstGateKm + g * scan.gateKm))) * nRadials;
     const wetAt = (r: number) => shown(r % nRadials, g) && rain[(r % nRadials) * gates + Math.max(g, near)]! >= SLIT.close;
     let first = 0;
     while (first < nRadials && !wetAt(first)) first++;
@@ -166,8 +167,8 @@ function findSlits(keep: Uint8Array, scan: Level3Product, G: number) {
           if (data[i * nGates + g]! >= 2) echo++;
           else empty++;
         }
-        // A gap that's simply dry has no echo in it.
-        if (echo > empty) for (let k = from + 1; k < r; k++) if (!shown(k % nRadials, g)) keep[(k % nRadials) * G + g] = FILTERED;
+        // A gap that's simply dry has no echo in it. Beside the antenna that says nothing: it hardly listens there yet.
+        if (echo > empty || g < near) for (let k = from + 1; k < r; k++) if (!shown(k % nRadials, g)) keep[(k % nRadials) * G + g] = FILTERED;
       }
       from = r;
     }

@@ -98,6 +98,9 @@ describe("made-up scans", () => {
     for (const az of [0.2, 4, 356, 359.8]) for (const km of [2.3, 6.5, 8, 10.5]) expect(slit(az, km)).toBe(FILTERED);
     expect(slit(20, 8)).toBe(IS_WEATHER);
     expect(slit(0.2, 20)).toBe(IS_WEATHER);
+    // Beside the antenna it may be wider.
+    expect(at(25, levelOf(6))(0.2, 3)).toBe(FILTERED);
+    expect(at(25, levelOf(6))(0.2, 9)).toBe(NOT_WEATHER);
     // A dry gap, a wide one, and one in echo too weak to be sure of.
     expect(at(9, 0)(0.2, 8)).toBe(NOT_WEATHER);
     expect(at(40, levelOf(6))(0.2, 8)).toBe(NOT_WEATHER);
