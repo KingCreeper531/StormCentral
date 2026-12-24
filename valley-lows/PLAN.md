@@ -42,3 +42,13 @@ Otherwise nothing is built, and that is reported.
 
 **If it succeeds.** The depth comes from one small table made once (no request for each visitor). The hours of the night
 follow the low as they do now.
+
+## Added on December 24, 2026, still before any test day was scored
+
+- **More places:** 1,840 SNOTEL and RAWS stations (GHCN-Daily lows) with their heights, as a group of their own. The same
+  half is held out by the same hash.
+- **Candidate 4, exactly:** the other study found that lows are nearer when they aren't moved to the place's height at
+  all. Open-Meteo moves them by 0.65 °C per 100 m from its grid's height. Candidate 4 takes that off the lows, and then
+  applies the best of 0 to 3 to it. That study used days from December 2025 on at 350 of these stations; its days are in
+  `forecast-server/proof/scripts/days.csv` on the branch own-us-forecast. Results are also shown without its days.
+- "As shipped" at every station is the Blend's grid value moved by 0.65 °C per 100 m, as Open-Meteo does it.
