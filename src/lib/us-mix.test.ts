@@ -118,6 +118,22 @@ describe("the National Blend mixed into the best match", () => {
     agrees(sunny);
   });
 
+  it("the next hours don't deny the rain their 15 minutes show", () => {
+    // 9:24 AM; the best match has rain from 9:45 AM to noon, the Blend some chance and none of it.
+    const at = Array.from({ length: 12 }, (_, i) => start + (9.5 + i / 4) * HOUR);
+    const rain = (t: number) => (t > start + 9.75 * HOUR && t <= start + 12 * HOUR ? 0.5 : 0);
+    const base = { ...forecast({ mm: (h) => (h === 11 || h === 12 ? 2 : h === 10 ? 0.5 : 0), code: (h) => (h >= 10 && h <= 12 ? 63 : 1) }), minutely15: { time: at, precip: at.map(rain) } };
+    const m = mixUs(base, forecast({ chance: (h) => (h === 11 || h === 12 ? 30 : 0), code: () => 2, dayCode: 2 }));
+    expect([10, 11, 12, 13].map((h) => [m.hourly.precip[h], m.hourly.code[h]])).toEqual([[0, 2], [2, 63], [2, 63], [0, 2]]);
+    expect(m.daily.precipSum[0]).toBe(4);
+    expect(m.daily.code.slice(0, 2)).toEqual([63, 2]);
+    agrees(m);
+    // Where the Blend sees hardly a chance it's right far more often: dry, and no rain icon.
+    const dry = mixUs(base, forecast({ chance: () => 10, code: () => 2, dayCode: 2 }));
+    expect([dry.hourly.precip[11], dry.hourly.code[11]]).toEqual([0, 2]);
+    agrees(dry);
+  });
+
   it("a Blend that's late, broken or short leaves everything as it was", () => {
     const base = forecast();
     expect(mixUs(base, forecast({ temp: () => null }))).toBe(base);
