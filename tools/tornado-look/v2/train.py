@@ -16,7 +16,7 @@ import objects as O
 
 ROTATION = tuple(f"{a}{b}" for a in ("maxll", "p98ll", "p98ml") for b in ("", "_max30", "_mean30", "_mean10"))
 # Everything else the same, more of these can only raise the chance (or, with -1, lower it).
-ONE_WAY = {c: 1 for c in (*ROTATION, "p98ll_over6", "p98ll_over10", "srh01", "ebshear", "mlcape", "stp", "ehi")}
+ONE_WAY = {c: 1 for c in (*ROTATION, "p98ll_over6", "p98ll_over10", "srh01", "ebshear", "mlcape", "stp", "ehi", "c_rank", "c_tvs", "c_rank_max30", "c_tvs_30", "c_five_30")}
 
 
 class Table:
@@ -49,7 +49,7 @@ def apart(day, f, days=3):
     return all(fold(str(d + dt.timedelta(days=k))) != f for k in range(-days, days + 1))
 
 
-def learning(folder, ds, names, share=0.25, seed=0):
+def learning(folder, ds, names, share=0.5, seed=0):
     """Rows to learn from: a random share of every day's."""
     def one(d):
         t = Table(folder, d, [*names, "_y", "_t"])
@@ -62,7 +62,7 @@ def learning(folder, ds, names, share=0.25, seed=0):
     return np.concatenate([g[0] for g in got]), np.concatenate([g[1] for g in got]), np.repeat(ds, [len(g[1]) for g in got])
 
 
-PARAMS = {"objective": "binary", "learning_rate": 0.05, "num_leaves": 15, "min_child_samples": 1500, "feature_fraction": 0.4, "bagging_fraction": 0.6, "bagging_freq": 1, "lambda_l2": 20.0, "verbose": -1, "num_threads": int(os.environ.get("THREADS", 4)), "max_bin": 127}
+PARAMS = {"objective": "binary", "learning_rate": 0.05, "num_leaves": 15, "min_child_samples": 600, "feature_fraction": 0.4, "bagging_fraction": 0.6, "bagging_freq": 1, "lambda_l2": 20.0, "verbose": -1, "num_threads": int(os.environ.get("THREADS", 4)), "max_bin": 127}
 
 
 def trees(x, y, names, rounds=300, **more):

@@ -28,6 +28,8 @@ def names_of(way, everything):
         return [c for c in base if not is_time(c)]
     if way.startswith("noclock"):
         return [c for c in base if c not in ("hour", "lat")]
+    if way.startswith("cells"):  # only what the storm list gives
+        return [c for c in base if c.startswith("c_") and c not in ("c_gap", "c_middle", "c_ahead", "c_right")]
     if way.startswith("ptor"):
         return [*base, "_ptor"]
     return base
