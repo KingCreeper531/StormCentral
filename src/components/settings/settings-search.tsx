@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronRight, Search, X } from "lucide-react";
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useT } from "@/lib/i18n/use-t";
 import { findSettings, type SettingEntry, type SettingFor, type SettingsTab } from "@/lib/settings-search";
 import { IconButton } from "../ui/button";
@@ -57,6 +57,9 @@ function goTo(root: () => Element | null, entry: SettingEntry, t: (key: string) 
   requestAnimationFrame(look);
 }
 
+/** How long after the last letter the count is told. */
+const TELL_MS = 500;
+
 /** The search above the settings. While something is typed, what fits stands in place of the tabs. */
 export function SettingsSearch({ here, onOpen, children }: { here: ReadonlySet<SettingFor>; onOpen: (tab: SettingsTab) => void; children: React.ReactNode }) {
   const t = useT();
@@ -67,6 +70,13 @@ export function SettingsSearch({ here, onOpen, children }: { here: ReadonlySet<S
   const list = useRef<HTMLUListElement>(null);
   const asked = q.trim();
   const found = asked ? findSettings(asked, t, here) : [];
+  // Told once the typing stops, not after every letter.
+  const count = !asked ? "" : found.length === 1 ? t("1 setting found") : t("{n} settings found", { n: found.length });
+  const [told, setTold] = useState("");
+  useEffect(() => {
+    const timer = setTimeout(() => setTold(count), asked ? TELL_MS : 0);
+    return () => clearTimeout(timer);
+  }, [asked, count]);
   const tabs: Record<SettingsTab, string> = { general: t("General"), alerts: t("Alerts"), account: t("Account"), addons: t("Add-ons"), app: t("App") };
   const pick = (entry: SettingEntry) => {
     setQ("");
@@ -112,7 +122,7 @@ export function SettingsSearch({ here, onOpen, children }: { here: ReadonlySet<S
         )}
       </div>
       <p role="status" className="sr-only">
-        {asked && (found.length === 1 ? t("1 setting found") : t("{n} settings found", { n: found.length }))}
+        {told}
       </p>
       {asked ? (
         <div id={id} className="page-row border-t-0">

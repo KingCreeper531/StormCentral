@@ -9,7 +9,7 @@
  * always called ours, next to "Follow official warnings".
  */
 import { endAfter, openEnded, startsAt, whenText } from "./alert-when";
-import { alertCategory, calledEvent, inEffect, tagLabel } from "./alerts";
+import { alertCategory, calledEvent, inEffect, inNationalList, tagLabel } from "./alerts";
 import type { StormMotion, WeatherAlert } from "./api/types";
 import type { PlaceZone } from "./clock";
 import { compassWord, destination, geometryContains, haversineKm, type LatLon } from "./geo";
@@ -485,6 +485,8 @@ export interface OpeningInput {
   canadaAt?: number;
   /** The local alerts are only the storm-based warnings (AlertsResponse.partial). */
   partial?: boolean;
+  /** With `partial`: when the alerts of other kinds in it were last checked, epoch ms. */
+  othersAt?: number;
   /** /api/storm-eta. */
   storms?: readonly IncomingStorm[];
   passing?: readonly PassingStorm[];
@@ -537,8 +539,8 @@ export interface Opening {
 
 const MAX_ROWS = 2;
 
-/** The place's list is there and recent: what isn't in it isn't in effect here any more. */
-export const isAnswered = (o: Pick<Opening, "stale" | "notice">) => !o.stale && o.notice?.about !== "unknown" && o.notice?.about !== "checking";
+/** The place's own list is there and recent: what isn't in it isn't in effect here any more. */
+export const isAnswered = (o: Pick<Opening, "stale" | "notice">) => !o.stale && !["unknown", "checking", "partial"].includes(o.notice?.about ?? "");
 
 /** "Last checked 7:21 PM, 14 min ago." */
 function lastChecked(checkedAt: number, { t, now, timeZone }: Speaking): string | null {
@@ -640,6 +642,9 @@ export function openingState(input: OpeningInput, say: Speaking): Opening {
   // What can be said about warnings when none leads: a storm on its way doesn't answer that.
   const check: OpeningKind = kind !== "storm" ? kind : known;
   const checked = lastChecked(checkedAt, say);
+  // Kept from the place's last own list, while only the national one can be had.
+  const othersChecked = input.partial && input.othersAt && now - input.othersAt > FRESH_MS ? lastChecked(input.othersAt, say) : null;
+  const newer = t("There may be a newer warning we can't see.");
   const maybe = t("There may be a warning we can't see. Use a weather radio, local TV or weather.gov.");
   const notice: Opening["notice"] =
     kind === "unknown"
@@ -657,8 +662,8 @@ export function openingState(input: OpeningInput, say: Speaking): Opening {
                   : t("The National Weather Service doesn't cover this place, so we can't tell you there are no warnings."),
               }
             : // Beside a warning that leads too: a watch may be missing.
-              input.partial && fresh
-              ? { about: "partial", title: t("Tornado, thunderstorm and flash flood warnings only"), detail: t("Watches and county-wide alerts couldn't be loaded.") }
+              input.partial && (fresh || level)
+              ? { about: "partial", title: t("Tornado, thunderstorm and flash flood warnings only"), detail: [t("Watches and county-wide alerts couldn't be loaded."), othersChecked].filter(Boolean).join(" ") }
               : null;
 
   return {
@@ -676,7 +681,7 @@ export function openingState(input: OpeningInput, say: Speaking): Opening {
           ? { title: name ? t("No warnings for {place} right now", { place: name }) : t("No warnings for your area right now"), detail: t("This is about today, not the time on the map. {checked}", { checked: checkedLine(checkedAt, say) }) }
           : { title: name ? t("No warnings for {place}", { place: name }) : t("No warnings for your area"), detail: checkedLine(checkedAt, say) }
         : null,
-    stale: input.unknown && level ? `${checked ?? `${t("We can't check warnings right now")}.`} ${t("There may be a newer warning we can't see.")}` : null,
+    stale: !level ? null : input.unknown ? `${checked ?? `${t("We can't check warnings right now")}.`} ${newer}` : othersChecked && !inNationalList(alerts[0]!) ? `${othersChecked} ${newer}` : null,
     alerts,
   };
 }

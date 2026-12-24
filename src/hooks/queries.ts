@@ -198,7 +198,7 @@ export async function askLocalAlerts(client: QueryClient, loc: LatLon, signal?: 
   hearList(answer.listChanged);
   const now = Date.now();
   const before = client.getQueryState<AlertsResponse>(qk.localAlerts(loc));
-  return withOthers(newest(answer, before, now), before, now);
+  return withOthers(newest(answer, before, now), before);
 }
 
 const PARTIAL_AGAIN_MS = 30_000;
