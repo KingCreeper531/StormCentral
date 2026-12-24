@@ -65,12 +65,11 @@ function inReach(w: number, each: (i: number, x: number, y: number) => void) {
 }
 
 /**
- * NOAA's picture of one radar only says whether it's worth a look at the scan itself. Read with the national map's
- * colors its 35 dBZ are 32.5 (December 2026, New York's and Portland's radar against their scans), and it's asked for
- * small, one pixel for `LOOK_KM` km each way: that's a quarter of the bytes. So a little less is enough.
+ * NOAA's picture of one radar only says whether it's worth a look at the scan itself. It's asked for small, one pixel
+ * for `LOOK_KM` km each way: that's a quarter of the bytes. So a little less is enough.
  */
 export const LOOK_KM = 2;
-export const LOOK_DBZ = 32;
+export const LOOK_DBZ = 34;
 export const LOOK_KM2 = 1200;
 
 /** A small picture with a pixel per km again. */
