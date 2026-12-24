@@ -15,6 +15,7 @@ import { destination, type LatLon } from "../geo";
 import { stormEta } from "../science/storm-motion";
 import type { StormCell } from "./storm-cells";
 import type { StormReport, StormReportKind } from "./storm-reports";
+import { trueNow } from "./true-time";
 
 // ─── Tolerant field readers ─────────────────────────────────────────────────
 
@@ -493,7 +494,7 @@ export function cellTrack(
 export function cellEta(
   c: Pick<StormCell, "lat" | "lon" | "time" | "motion">,
   p: LatLon,
-  { now = Date.now(), corridorKm = 10, horizonMin = 60 }: { now?: number; corridorKm?: number; horizonMin?: number } = {},
+  { now = trueNow(), corridorKm = 10, horizonMin = 60 }: { now?: number; corridorKm?: number; horizonMin?: number } = {},
 ): number | null {
   if (!c.motion || c.motion.speedKt < 1) return null;
   const eta = stormEta(

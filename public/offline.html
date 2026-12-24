@@ -195,7 +195,12 @@
           if (byHand) status.textContent = T.checking;
           if (WEB) {
             const [appUp, backupUp] = await Promise.all([healthy(), BACKUP ? answers(BACKUP) : false]);
-            if (appUp) return location.reload();
+            // A server that is up but full may fail this page again: by itself, one try every 20 seconds.
+            const justTried = store ? recent("sc-reloaded") : performance.now() < 20000;
+            if (appUp && (byHand || !justTried)) {
+              store?.setItem("sc-reloaded", String(Date.now()));
+              return location.reload();
+            }
             document.body.classList.remove("checking");
             backupButton.classList.toggle("primary", backupUp);
             status.textContent = byHand ? T.still : backupUp ? T.backupUp : "";

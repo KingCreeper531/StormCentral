@@ -12,6 +12,7 @@
  * asked for by alert id and never by row number, and an alert is only drawn once all of its zones are here.
  */
 import type { WeatherAlert } from "../api/types";
+import { trueNow, trueTime } from "./true-time";
 
 /** An alert on the list: how many shapes (zones) it's drawn with, how dangerous it is, and when it ends. */
 export interface ListedAlert {
@@ -112,11 +113,11 @@ export function heldShapes(source: ShapeSource, { ahead }: { ahead: boolean }) {
    * Whether an alert on the list is over: cancelled, or replaced by one with a new polygon. api.weather.gov drops it at
    * once, the map service only minutes later. (No alerts of these kinds at all is a bad answer sooner than a quiet day.)
    */
-  const over = (r: ListedAlert) => r.issued !== undefined && r.issued < stormsAt - NEW_MS && stormIds.size > 0 && !stormIds.has(r.id);
+  const over = (r: ListedAlert) => r.issued !== undefined && r.issued < trueTime(stormsAt) - NEW_MS && stormIds.size > 0 && !stormIds.has(r.id);
 
   /** What's held now; the very same object until something changes (the route then has nothing new to send). */
   function answer(): SourceAlerts {
-    const now = Date.now();
+    const now = trueNow();
     const out = new Map<string, WeatherAlert>();
     for (const a of recent(stormsAt, KEEP_STORMS_MS) ? storms : []) if (Date.parse(a.ends ?? a.expires) > now) out.set(a.id, a);
     const known = recent(listedAt, KEEP_LIST_MS);
@@ -127,7 +128,7 @@ export function heldShapes(source: ShapeSource, { ahead }: { ahead: boolean }) {
       if (a) out.set(r.id, a);
       else missing.push(r.id);
     }
-    const next: SourceAlerts = { alerts: [...out.values()], missing: known ? missing : null, ...(known && now - listedAt > USUAL_MS && { asOf: listedAt }) };
+    const next: SourceAlerts = { alerts: [...out.values()], missing: known ? missing : null, ...(known && Date.now() - listedAt > USUAL_MS && { asOf: trueTime(listedAt) }) };
     if (next.asOf !== last.asOf || !sameList(next.alerts, last.alerts) || !sameList(next.missing, last.missing)) last = next;
     return last;
   }

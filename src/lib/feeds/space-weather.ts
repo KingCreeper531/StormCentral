@@ -3,6 +3,7 @@ import { parseKp } from "./parse";
 import { cached } from "./cache";
 import type { Feed } from "./types";
 import { upstreamJson } from "./upstream";
+import { trueNow } from "./true-time";
 
 const SWPC = "https://services.swpc.noaa.gov/products";
 
@@ -24,7 +25,7 @@ export const spaceWeatherFeed: Feed<SpaceWeatherResponse> = {
       const byTime = new Map<string, KpPoint>();
       for (const p of [...obs, ...fc]) if (!byTime.has(p.time) || p.kind === "observed") byTime.set(p.time, p);
       const series = [...byTime.values()].sort((a, b) => a.time.localeCompare(b.time));
-      const now = Date.now();
+      const now = trueNow();
       const current = series.filter((p) => Date.parse(p.time) <= now).at(-1) ?? null;
       const next = series.filter((p) => Date.parse(p.time) > now && Date.parse(p.time) <= now + 86_400_000);
       return {
