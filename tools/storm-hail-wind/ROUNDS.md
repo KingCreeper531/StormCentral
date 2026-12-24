@@ -31,9 +31,18 @@ Right marks a day more than NOAA's version 3, 147 days, range 99%; in brackets b
 |---|---|---|---|---|---|
 | – | Hail size on radar | -1.40 [-2.39 to -0.62] | -1.77 [-2.85 to -0.94] | -0.25 [-0.44 to -0.09] | to compare |
 | 1 | 4: NOAA's storms of 2018 to 2022 with their past | -0.06 [-0.35 to 0.29] (-0.11) | +0.19 [-0.19 to 0.58] (+0.09) | -0.05 [-0.19 to 0.09] (-0.05) | no |
+| 2 | 3: NOAA's chance and idea 4's, one curve | +0.17 [-0.10 to 0.44] (+0.15) | +0.20 [-0.10 to 0.51] (+0.12) | +0.02 [-0.08 to 0.12] (+0.03) | no |
+| 3 | 5: on top of that, shape, motion, neighbours | +0.16 [-0.13 to 0.45] (+0.14) | +0.35 [-0.09 to 0.85] (+0.25) | +0.04 [-0.10 to 0.20] (+0.03) | no |
 
 - **Idea 4** learned from 1,052 days and does as well as NOAA, not better. Right of 100: hail 38.3 to 38.6, wind 37.2 to 35.4, 2 inches 18.6 to 19.3. On the live days all three are a little below NOAA (-0.10, -0.11, -0.06, none clear). What a storm did over the last half hour is mostly in what it is now.
 
 ## More ideas, written 22:11 UTC, before ideas 1 to 3 were counted
 - **Idea 3 made exact:** "mine" is idea 4's chance. Logistic curve on both log odds, fitted on the other folds' days.
 5. **What neither of the two sees:** small trees on top of idea 3's chance, with the storm's shape, motion and its change, rotation's past, and the neighbours (is it part of a line, does it move faster than the others). Learned on the 147 days themselves, by folds, starting from idea 3's chance. Above all for wind.
+
+- **Ideas 3 and 5** point the right way, nothing more. The curve gives both chances weight (hail: NOAA 0.4, mine 0.7), so they aren't quite the same; but the gain is under half a mark a day. Shape and neighbours help wind most (38.7 of 100 right instead of 35.4), hail not at all.
+
+Written 22:21 UTC, before ideas 1 and 2 were counted:
+
+6. **Three together:** idea 3's curve with idea 1's chance as the third number. Idea 1 learns shape, motion and neighbours from many more days (all that were read), though from version 2's inputs.
+7. **The wind the radar measures.** ProbWind knows hail size, lightning, rotation and air, but not how fast the air in the storm moves towards or away from the radar. The lowest scan's velocity (level 3, one file per radar and scan) says that. For storms with a wind chance of 5% and more within 150 km of a radar: the strongest speed and the size of the area over 40 and 50 knots within the outline and 10 km around it, the height of the beam there, and the change against the scan before. On top of idea 5, for wind only. Known limits beforehand: only the part of the wind along the beam is seen, and far away only high above the ground.

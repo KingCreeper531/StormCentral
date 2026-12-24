@@ -92,6 +92,8 @@ def one(a):
     s = time.time()
     D = outlines.Day(folder, day)
     d = D.d
+    if not len(D.first):  # the archive misses some days of 2021
+        return day, "no storms"
     q = R.reports(work)
     q = q[(q.t0 >= D.b - 1800) & (q.t0 < D.b + 86400 + 3600)].reset_index(drop=True)
     own = pd.DataFrame(R.owners(D, q), columns=["row", "track", "km"])
