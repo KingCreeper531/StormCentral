@@ -153,6 +153,21 @@ const tests = {
     await page.clock.runFor(1000); await page.locator(R).getByRole("button", { name: "Close" }).click(); await page.clock.runFor(500); await openIt(page); await page.clock.runFor(1500); await startIt(page);
     const flood = cap("Flood Warning", { n: 7 }); s.alerts = () => [flood]; await page.clock.runFor(70_000); ok(!(await page.locator("[data-real-beside]").count()), "in the middle of the storm"); await page.getByRole("button", { name: n.safe }).click(); await page.clock.runFor(500); await page.getByRole("button", { name: "Finish the practice" }).click(); await page.clock.runFor(500); const x = await page.locator("[data-real-beside]").innerText(); ok(/This is real, and in effect now/.test(x) && /Flood Warning for Norman/.test(x), x);
   },
+  async "3 real weather and the exercise's own words: no basement in a flood, nobody out into a blizzard"(b) {
+    const s = {}; let { page } = await open(b, s, { clock: true }); const text = () => page.locator(P).innerText();
+    await openIt(page); await page.clock.runFor(1500); ok(!(await page.locator("[data-careful]").count()), "careful for nothing"); await startIt(page); ok(/Go to a basement/.test(await text()), "words without a flood");
+    const flood = cap("Flood Warning", { n: 7 }); s.alerts = () => [flood]; await page.clock.runFor(62_000); let x = await text(); ok(!/Go to a basement/.test(x) && /not in a basement that can flood/.test(x) && /This part is real/.test(x), "a flood that comes meanwhile: " + x);
+    const snow = cap("Blizzard Warning", { n: 8 }); ({ page } = await open(b, { alerts: () => [snow] }, { clock: true })); await openIt(page); await page.clock.runFor(1500); ok(/Don't go out for the practice/.test(await text()), "before"); await page.locator(P).getByText("A mobile home", { exact: true }).click(); await startIt(page); x = await text(); console.log("  ", x.replace(/\n+/g, " / ").slice(0, 420)); ok(/Don't go out for the practice/.test(x), "in the practice");
+  },
+  async "3 the place moves on while a real warning is shown: it's still heard when that one is over, and a small move changes nothing"(b) {
+    const s = {}; const tor = cap("Tornado Warning", { n: 1 }); s.alerts = (lat) => (Math.abs(lat - 35.22) < 0.05 ? [tor] : []); const { page, ctx } = await open(b, s, { clock: true, location: { name: "Norman, Oklahoma", lat: 35.2226, lon: -97.4395, source: "gps" } });
+    await ctx.addInitScript(() => { navigator.geolocation.watchPosition = (f) => ((window.fix = (latitude, longitude) => f({ coords: { latitude, longitude, accuracy: 20 }, timestamp: Date.now() })), 1); }); await ctx.route(/reverse|geocod/, (r) => r.abort()); await page.reload();
+    await openIt(page); await page.clock.runFor(300); await page.locator(R).waitFor(); await page.locator(R).evaluate((e) => (e.dataset.same = "1"));
+    const move = async (lat, lon) => { await page.clock.runFor(61_000); await page.evaluate(([a, o]) => window.fix(a, o), [lat, lon]); await page.waitForTimeout(400); await page.clock.runFor(2000); const at = await page.evaluate(() => JSON.parse(localStorage.getItem("stormcentral:v1")).state.location); console.log("   moved:", JSON.stringify(at)); ok(Math.abs(at.lat - lat) < 0.001, "didn't move"); };
+    await move(35.24, -97.45); await page.clock.runFor(62_000); ok((await page.locator(R).getAttribute("data-same")) === "1", "made anew by a small move"); ok(/^This is real/.test(await page.locator(R).innerText()), "over by a small move");
+    await move(36.15, -95.99); await page.clock.runFor(125_000); let x = await page.locator(R).innerText(); console.log("   ", x.replace(/\n+/g, " / ").slice(0, 200)); ok(/^This is real/.test(x) && /Tornado Warning/.test(x), "over because the phone moved: " + x);
+    s.alerts = () => []; await page.clock.runFor(62_000); x = await page.locator(R).innerText(); ok(/^This was real/.test(x), "never heard that it's over: " + x);
+  },
   async "3 an old list from our server isn't enough"(b) {
     const s = { old: 240 }; const { page } = await open(b, s); await openIt(page); await page.waitForTimeout(12_500);
     ok(await page.getByRole("button", { name: n.start }).isDisabled(), "may start on a list from 4 minutes ago"); ok(/couldn't be checked right now/.test(await page.locator(P).innerText()), "words");

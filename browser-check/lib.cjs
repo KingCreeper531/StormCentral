@@ -9,7 +9,7 @@ async function open(browser, state, { lang = "en", viewport = { width: 390, heig
   await ctx.addInitScript(({ location, lang, places, theme, settings }) => {
     if (localStorage.getItem("seeded")) return;
     localStorage.setItem("seeded", "1");
-    localStorage.setItem("stormcentral:v1", JSON.stringify({ state: { location, placeAsked: true, language: lang, theme, mode: "daily" }, version: 1 }));
+    localStorage.setItem("stormcentral:v1", JSON.stringify({ state: { location, placeAsked: true, language: lang, theme, mode: "daily", ...(location.source === "gps" && { followLocation: true }) }, version: 1 }));
     localStorage.setItem("stormcentral:alerts:v1", JSON.stringify({ state: { places, rules: [], ...(settings && { settings }) }, version: 1 }));
   }, { location, lang, places, theme, settings });
   const page = await ctx.newPage(); page.setDefaultTimeout(9000);
