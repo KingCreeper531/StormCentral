@@ -135,6 +135,18 @@ export function followed(a: StormMotion | null, b: StormMotion | null, known: St
   return apart(near, known) <= AGREE ? near : known;
 }
 
+/** What two radars (null: nothing) found on their own. */
+export type Found = readonly [StormMotion | null, StormMotion | null];
+
+/**
+ * Whether the echo tells a motion clearly: both radars find the same, and found it a volume earlier too (`was`). A long,
+ * even line of rain also fits when it's moved along itself, but then seldom the same way twice.
+ */
+export function isClear(now: Found, was: Found): boolean {
+  const [a, b] = [agreed(...now), agreed(...was)];
+  return !!a && !!b && apart(a, b) <= AGREE;
+}
+
 /** A motion that somebody drew counts for an hour before and after, and for storms this near (km) to where that one is by then. */
 const DRAWN_MS = 60 * 60_000;
 const DRAWN_KM = 30;
