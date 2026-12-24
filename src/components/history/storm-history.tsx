@@ -155,8 +155,10 @@ function QueryForm({ place, setPlace, date, setDate, onSubmit }: { place: Choice
     return () => clearTimeout(timer);
   }, [text]);
 
+  const near = useAppStore((s) => `${Math.round(s.location.lat)},${Math.round(s.location.lon)}`);
   const places = useQuery({
-    queryKey: ["place-search", term],
+    // The order goes by the place on the screen.
+    queryKey: ["place-search", term, near],
     queryFn: ({ signal }) => searchPlaces(term, signal, useAppStore.getState().location),
     enabled: term.length >= 2,
     staleTime: 60_000,
