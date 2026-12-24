@@ -52,7 +52,7 @@ it("doesn't guess when the real end can't be had", async () => {
 });
 
 it("gives an extended warning's real end in the storm history too, or the listed one", async () => {
-  // The storm reports by radar are asked for as text, past the transport.
+  // What the radar saw in each storm is asked for as text, past the transport.
   const asked = vi.fn(async () => new Response(""));
   vi.stubGlobal("fetch", asked);
   let up = true;
