@@ -18,21 +18,28 @@ const key = (request: string | { url: string }) => address(request).replace(/#.*
 let keptUnder: Map<string, string>;
 /** When our server gave out what's kept. */
 let cameAt: number | null = null;
+/** In a page that's made for whoever is signed in: the server says that nobody may keep it. */
+const FOR_ONE = "signed in as";
 /** What the server says its answers are. */
 let kind: string;
-const answer = (body: string, url = "", type = kind) => ({ ok: true, status: 200, type: "basic", body, url, headers: new Headers({ "Content-Type": type, ...(cameAt && { Date: new Date(cameAt).toUTCString() }) }), blob: async () => new Blob([body]), text: async () => body, clone: () => answer(body, url, type) });
+const answer = (body: string, url = "", type = kind) => ({ ok: true, status: 200, type: "basic", body, url, headers: new Headers({ "Content-Type": type, ...(cameAt && { Date: new Date(cameAt).toUTCString() }), ...(body.includes(FOR_ONE) && { "Cache-Control": "private, no-cache, no-store, max-age=0" }) }), blob: async () => new Blob([body]), text: async () => body, clone: () => answer(body, url, type) });
 /** Cloudflare's answer while the server is gone, or none at all until `comes` is called. */
 let gone: { status: number } | "hangs" | null;
 let comes: () => void;
 /** How long the worker has waited for it, ms (here a second takes 5). */
 let waits: number[] = [];
+/** Something else than `server` for some addresses, and how each was asked for. */
+let special: Record<string, string>;
+let askedHow: [url: string, cache: string | undefined][];
 async function load(request: string | { url: string; cache?: string }, init?: { cache?: string }) {
+  askedHow.push([address(request), typeof request === "string" ? undefined : request.cache]);
   if (gone === "hangs") await new Promise<void>((r) => (comes = r));
   else if (gone) return { ...answer("Web server is down", address(request), "text/html"), ok: false, status: gone.status };
   if (server === null) throw new TypeError("Failed to fetch");
   const mode = init?.cache ?? (typeof request === "string" ? undefined : request.cache);
   if (mode === "reload" || mode === "no-cache") browser = server;
-  return answer(browser, address(request));
+  const { pathname } = new URL(address(request));
+  return answer(special[pathname] ?? browser, address(request), "/" in special && /\.(js|css)$/.test(pathname) ? (pathname.endsWith("js") ? "application/javascript" : "text/css") : kind);
 }
 const cache = (kept: Kept) => ({
   match: async (r: string) => (kept.has(key(r)) ? answer(kept.get(key(r))!, keptUnder.get(key(r))) : undefined),
@@ -74,6 +81,8 @@ beforeEach(() => {
   kind = "application/javascript; charset=UTF-8";
   refuses = null;
   gone = null;
+  special = {};
+  askedHow = [];
   cameAt = Date.now();
   const self = {
     location: { origin: ORIGIN },
@@ -83,9 +92,12 @@ beforeEach(() => {
   };
   class Request {
     constructor(
-      public url: string,
+      from: string | { url: string },
       public init: { cache?: string } = {},
-    ) {}
+    ) {
+      this.url = typeof from === "string" ? from : from.url;
+    }
+    url: string;
     get cache() {
       return this.init.cache;
     }
@@ -281,6 +293,36 @@ describe("the app without its server", () => {
     server = null;
     expect(await open()).toBe("the radar");
     for (const data of [null, {}, { keep: "all" }]) await send("message", { data });
+  });
+
+  it("keeps the front page with its own files, when an update came since or the visit began on another page, and never without them", async () => {
+    special = { "/": PAGE };
+    const tell = () => send("message", { data: { keep: [`${ORIGIN}/_next/static/chunks/monday.js`] } });
+    special["/_next/static/chunks/start.js"] = ""; // it doesn't come as it should
+    await tell();
+    expect([...stores.get("app-shell-v1")!.keys()]).not.toContain(`${ORIGIN}/`);
+    delete special["/_next/static/chunks/start.js"];
+    await tell();
+    gone = { status: 502 };
+    expect(await open()).toBe(PAGE);
+  });
+
+  it("never keeps a page that's made for one person, and drops those that were kept", async () => {
+    special = { "/u/somebody": `a profile, ${FOR_ONE} me` };
+    expect(await open("/u/somebody")).toContain(FOR_ONE);
+    await open();
+    expect([...stores.get("app-shell-v1")!.keys()]).toEqual([`${ORIGIN}/`]);
+    stores.get("app-shell-v1")!.set(`${ORIGIN}/moderation`, `${FOR_ONE} a moderator`).set(`${ORIGIN}/news`, "the news");
+    await send("activate");
+    expect([...stores.get("app-shell-v1")!.keys()]).toEqual([`${ORIGIN}/`, `${ORIGIN}/news`]);
+  });
+
+  it("asks the server when the browser brings back a tab it had put away, so its old copy doesn't take a newer one's place", async () => {
+    for (const [sent, asked] of [["force-cache", "no-cache"], ["default", "default"], ["no-cache", "no-cache"]]) {
+      askedHow = [];
+      await send("fetch", { request: { method: "GET", mode: "navigate", url: `${ORIGIN}/`, cache: sent } });
+      expect(askedHow).toEqual([[`${ORIGIN}/`, asked]]);
+    }
   });
 });
 
