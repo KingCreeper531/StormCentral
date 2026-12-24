@@ -26,9 +26,9 @@ const forecast = (tomorrow: number, today = 0) =>
     minutely15: { time: Array.from({ length: 13 }, (_, i) => NOW / 1000 + i * 900), precip: Array.from({ length: 13 }, () => 0.5) },
   }) as unknown as Forecast;
 const warning = (inches: string) => ({ id: "w", event: "Winter Storm Warning", description: `* WHAT...Heavy snow. Total snow accumulations ${inches} inches.\n\n* WHERE...Here.`, sent: "2026-12-24T10:00:00Z", effective: "2026-12-24T10:00:00Z", expires: "2026-12-26T12:00:00Z", ends: "2026-12-26T12:00:00Z", tags: [], hazards: {}, geometry: null });
-const show = (part: typeof NowLine | typeof NowBlock | typeof RainChart, f: Forecast, alerts: unknown[] | null = []) => {
+const show = (part: typeof NowLine | typeof NowBlock | typeof RainChart, f: Forecast, alerts: unknown[] | null = [], more: object = {}) => {
   const client = new QueryClient();
-  if (alerts) client.setQueryData(qk.localAlerts(DEFAULT_LOCATION), { alerts, updated: "" });
+  if (alerts) client.setQueryData(qk.localAlerts(DEFAULT_LOCATION), { alerts, updated: "", ...more });
   return renderToString(createElement(QueryClientProvider, { client }, createElement(part as typeof NowLine, { f, now: NOW })));
 };
 
@@ -39,6 +39,8 @@ it.each([["phone", NowLine], ["wide", NowBlock]] as const)("the snow of tomorrow
   expect(show(part, forecast(7), [warning("8 to 14")])).not.toContain("of snow");
   // Nobody knows its warnings: still being asked for, or they can't be loaded.
   expect(show(part, forecast(7), null)).not.toContain("of snow");
+  // Only storm-based warnings could be had: a winter storm warning for the county may be missing.
+  expect(show(part, forecast(7), [], { partial: true })).not.toContain("of snow");
   expect(show(part, forecast(0))).not.toContain("of snow");
 });
 
