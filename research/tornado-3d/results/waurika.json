@@ -1,0 +1,41 @@
+{
+ "note": "REAL tornado, Waurika OK 1976; middle, 5% and 95% from reading errors only",
+ "rows": {
+  "lean to the south going up, degrees": {
+   "looking west": [
+    21.69,
+    18.62,
+    24.59
+   ],
+   "looking east": [
+    29.64,
+    27.16,
+    31.85
+   ]
+  },
+  "opening angle, degrees": {
+   "looking west": [
+    33.26,
+    27.0,
+    38.89
+   ],
+   "looking east": [
+    23.81,
+    18.01,
+    29.21
+   ]
+  },
+  "width 50 pixels up, as a part of that height": {
+   "looking west": [
+    0.28,
+    0.2,
+    0.36
+   ],
+   "looking east": [
+    0.19,
+    0.11,
+    0.28
+   ]
+  }
+ }
+}

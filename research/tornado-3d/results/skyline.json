@@ -1,0 +1,95 @@
+{
+ "note": "real ground heights, made-up phones and trees; 40 places each; right = within 1 degree",
+ "rows": {
+  "flat: El Reno, Oklahoma": {
+   "no trees": {
+    "right_within_1_degree": 0.95,
+    "median_error": 0.2,
+    "p90": 0.8
+   },
+   "a row of trees every 4 km": {
+    "right_within_1_degree": 0.225,
+    "median_error": 5.800000000000001,
+    "p90": 44.16000000000002
+   },
+   "a row of trees every km": {
+    "right_within_1_degree": 0.1,
+    "median_error": 26.4,
+    "p90": 58.900000000000006
+   },
+   "skyline_varies_by_degrees": 0.24
+  },
+  "flat: Dodge City, Kansas": {
+   "no trees": {
+    "right_within_1_degree": 0.925,
+    "median_error": 0.2,
+    "p90": 0.6200000000000002
+   },
+   "a row of trees every 4 km": {
+    "right_within_1_degree": 0.35,
+    "median_error": 6.9,
+    "p90": 43.62000000000001
+   },
+   "a row of trees every km": {
+    "right_within_1_degree": 0.1,
+    "median_error": 13.4,
+    "p90": 48.42
+   },
+   "skyline_varies_by_degrees": 0.31
+  },
+  "rolling: Manhattan, Kansas": {
+   "no trees": {
+    "right_within_1_degree": 0.625,
+    "median_error": 0.7,
+    "p90": 6.62
+   },
+   "a row of trees every 4 km": {
+    "right_within_1_degree": 0.6,
+    "median_error": 0.6,
+    "p90": 4.200000000000008
+   },
+   "a row of trees every km": {
+    "right_within_1_degree": 0.5,
+    "median_error": 1.2,
+    "p90": 16.660000000000004
+   },
+   "skyline_varies_by_degrees": 1.7
+  },
+  "hills: LaGrange, Wyoming": {
+   "no trees": {
+    "right_within_1_degree": 0.925,
+    "median_error": 0.0,
+    "p90": 0.4
+   },
+   "a row of trees every 4 km": {
+    "right_within_1_degree": 0.8,
+    "median_error": 0.2,
+    "p90": 10.06
+   },
+   "a row of trees every km": {
+    "right_within_1_degree": 0.325,
+    "median_error": 4.1,
+    "p90": 46.620000000000005
+   },
+   "skyline_varies_by_degrees": 1.06
+  },
+  "ridges: Chattanooga, Tennessee": {
+   "no trees": {
+    "right_within_1_degree": 0.825,
+    "median_error": 0.2,
+    "p90": 1.6200000000000003
+   },
+   "a row of trees every 4 km": {
+    "right_within_1_degree": 0.825,
+    "median_error": 0.0,
+    "p90": 2.6400000000000006
+   },
+   "a row of trees every km": {
+    "right_within_1_degree": 0.675,
+    "median_error": 0.2,
+    "p90": 36.68000000000001
+   },
+   "skyline_varies_by_degrees": 1.6
+  }
+ }
+}

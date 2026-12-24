@@ -1,0 +1,125 @@
+{
+ "note": "REAL tornado and radar, Dodge City KS 24 May 2016; minutes in the survey are only good to a minute or so",
+ "rows": [
+  {
+   "utc": "23:22:41",
+   "tilt": 0.5,
+   "change_ms": 29.0,
+   "beside_path_m": 120,
+   "along_minus_expected_m": -61,
+   "km_from_radar": 16.9
+  },
+  {
+   "utc": "23:23:18",
+   "tilt": 0.9,
+   "change_ms": 33.0,
+   "beside_path_m": -116,
+   "along_minus_expected_m": -148,
+   "km_from_radar": 16.9
+  },
+  {
+   "utc": "23:24:31",
+   "tilt": 0.5,
+   "change_ms": 33.0,
+   "beside_path_m": 106,
+   "along_minus_expected_m": 104,
+   "km_from_radar": 16.1
+  },
+  {
+   "utc": "23:25:53",
+   "tilt": 0.5,
+   "change_ms": 25.0,
+   "beside_path_m": 34,
+   "along_minus_expected_m": -105,
+   "km_from_radar": 15.9
+  },
+  {
+   "utc": "23:27:28",
+   "tilt": 0.5,
+   "change_ms": 33.0,
+   "beside_path_m": 43,
+   "along_minus_expected_m": -145,
+   "km_from_radar": 15.4
+  },
+  {
+   "utc": "23:29:07",
+   "tilt": 0.5,
+   "change_ms": 36.0,
+   "beside_path_m": -479,
+   "along_minus_expected_m": -43,
+   "km_from_radar": 15.1
+  },
+  {
+   "utc": "23:29:43",
+   "tilt": 0.9,
+   "change_ms": 33.0,
+   "beside_path_m": -401,
+   "along_minus_expected_m": -30,
+   "km_from_radar": 14.9
+  },
+  {
+   "utc": "23:30:56",
+   "tilt": 0.5,
+   "change_ms": 22.0,
+   "beside_path_m": 3617,
+   "along_minus_expected_m": 3216,
+   "km_from_radar": 9.4
+  },
+  {
+   "utc": "23:32:18",
+   "tilt": 0.5,
+   "change_ms": 31.0,
+   "beside_path_m": -1306,
+   "along_minus_expected_m": -553,
+   "km_from_radar": 15.1
+  },
+  {
+   "utc": "23:33:53",
+   "tilt": 0.5,
+   "change_ms": 21.0,
+   "beside_path_m": 604,
+   "along_minus_expected_m": 759,
+   "km_from_radar": 12.4
+  },
+  {
+   "utc": "23:35:32",
+   "tilt": 0.5,
+   "change_ms": 35.0,
+   "beside_path_m": -1268,
+   "along_minus_expected_m": -1217,
+   "km_from_radar": 14.6
+  },
+  {
+   "utc": "23:36:08",
+   "tilt": 0.9,
+   "change_ms": 34.0,
+   "beside_path_m": -1623,
+   "along_minus_expected_m": -1436,
+   "km_from_radar": 14.9
+  },
+  {
+   "utc": "23:37:22",
+   "tilt": 0.5,
+   "change_ms": 21.0,
+   "beside_path_m": 2093,
+   "along_minus_expected_m": 2280,
+   "km_from_radar": 9.4
+  },
+  {
+   "utc": "23:38:43",
+   "tilt": 0.5,
+   "change_ms": 22.0,
+   "beside_path_m": 2218,
+   "along_minus_expected_m": 1970,
+   "km_from_radar": 9.1
+  },
+  {
+   "utc": "23:40:18",
+   "tilt": 0.5,
+   "change_ms": 26.0,
+   "beside_path_m": 727,
+   "along_minus_expected_m": -88,
+   "km_from_radar": 11.1
+  }
+ ]
+}
