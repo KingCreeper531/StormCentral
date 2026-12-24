@@ -88,3 +88,15 @@ if __name__ == "__main__":
         ratio = (D @ near) / np.maximum(D @ far, 1e-9) * f
         print(f"   marks in the ring 10 to 25 km {near.sum():.0f}, 25 to 40 km {far.sum():.0f}; for the same area {near.sum() / far.sum() * f:.2f} times as many [90%: {np.percentile(ratio, 5):.2f} to {np.percentile(ratio, 95):.2f}]")
         print(f"   the tornado seen from the mark, km, quarter / middle / three quarters: ahead {np.percentile(along, [25, 50, 75]).round(1)}, to the right {np.percentile(right, [25, 50, 75]).round(1)}")
+        # Added after the count: are these marks right about another tornado?
+        n = other = 0
+        for x in m.itertuples():
+            k = marks.get(x.day, none)
+            if verdict(k, x.lat, x.lon, x.t0) != 1:
+                continue
+            e, o, w = offsets(k, x.lat, x.lon, x.t0)
+            a = k[(np.hypot(e, o) > 10) & (np.hypot(e, o) <= 25) & (w >= -5) & (w <= 30)]
+            p = J.path(truth.near(x.day)[0])
+            n += 1
+            other += any(J.right(tuple(a[:, c] for c in range(5)), i, p) for i in range(len(a)))
+        print(f"   of the {n} tornadoes, {other} have such a mark that is right about another tornado")

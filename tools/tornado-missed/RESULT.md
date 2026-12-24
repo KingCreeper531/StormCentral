@@ -79,8 +79,24 @@ The 115 are weak: one EF2, 48 EF1, 55 EF0, 11 unknown. Their middle distance fro
 
 ## What this means for a detector
 - A detector for lines can't win by looking at more places; it would have to tell lines with a tornado from lines without one better than both paths do. Nothing here shows that it can.
-- The 18 marks that lie 10 to 25 km off are a hint that some lines are marked at the wrong spot. How often a mark lies that near to a line by chance wasn't counted.
+- 18 marks lie 10 to 25 km off, more than chance: see "The last count".
 - Whatever is tried needs other days than these 71 (the proof keeper's condition), and a gate first.
+
+## The last count: the marks 10 to 25 km off are more than chance
+The rule was written in `PLAN.md` before the count (`off.py`); both of its conditions hold.
+
+| | Missed lines with a trace | All missed with a trace |
+|---|---|---|
+| With a mark in time, 10 to 25 km off | 18 of 115 | 26 of 241 |
+| Those with a partner to swap hours with | 18 of 110 | 25 of 225 |
+| The same with the swapped hour, 90% of the draws | 0.2 [0 to 1] | 1.2 [0 to 3] |
+| Marks for the same area, ring 10 to 25 km against 25 to 40 km | 5.4 times [3.4 to 15.5] | 5.2 times [3.6 to 9.1] |
+| Of them right about another tornado (added after the count) | 5 of 18 | 7 of 26 |
+
+**What it means:** the paths often see the right storm or line at the right time, and the tornado comes at another part of it.
+**For the place of a mark:** moving it by a fixed distance won't help lines. The tornado lies about as often to the left of the mark as to the right (middle -0.7 km, half of them between 13 km left and 15 km right), and 3 km ahead in the middle.
+
+The swap makes chance look small, because at another hour the storm has often moved on. The ring doesn't have that weakness, but marks thin out away from any storm, so it shows "the same storm area", not "the same storm". It is 18 of the 150 missed lines, and nothing here shows that the right part of a line can be told beforehand.
 
 ## Limits
 - **On 59 of the 71 days path 1 has no network** (it may have learned from them), so it finds less there. On the 12 days with it, 15 of 85 missed ones have no trace; before, 81 of 252.
@@ -91,4 +107,4 @@ The 115 are weak: one EF2, 48 EF1, 55 EF0, 11 unknown. Their middle distance fro
 - Some touchdown times in Storm Events are wrong by minutes.
 
 ## Files
-`found.py` (who finds which), `rotation.py` (the grids), `sort.py` (the table), `why.py` (checks and step 2). `tornadoes.parquet`: the 459 tornadoes with everything above. **Only to explain, never to learn from or to choose with.**
+`found.py` (who finds which), `rotation.py` (the grids), `sort.py` (the table), `why.py` (checks and step 2), `off.py` (the last count). `tornadoes.parquet`: the 459 tornadoes with everything above. **Only to explain, never to learn from or to choose with.**
