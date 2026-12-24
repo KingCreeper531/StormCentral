@@ -20,7 +20,9 @@ export interface Part {
 export interface Place {
   lat: number;
   lon: number;
+  /** The place's height and that of the Blend's ground there (m). */
   elevation: number;
+  ground: number;
   timezone: string;
   utcOffsetSeconds: number;
   /** Local midnights: yesterday's, today's and so on, one more than there are days. */
@@ -46,6 +48,9 @@ const OZONE = 300;
 /** Under this chance (%) nothing falls in an icon, and from `SURE` on something does; between them it goes by the amount. */
 const SLIGHT = 20;
 const SURE = 60;
+
+/** Temperatures fall by this much (°C) for each metre up, as Open-Meteo has it too. */
+const LAPSE = 0.0065;
 
 const isNum = (v: number | null | undefined): v is number => v != null && Number.isFinite(v);
 const known = (s: Series, idx: readonly number[]) => idx.map((i) => s[i]).filter(isNum);
@@ -89,14 +94,15 @@ export function makeForecast(at: Place, runs: readonly Part[], sky: Part | null,
   const amount = (one: string, six: string) => from((p) => amounts(p.fields.get(one), p.fields.get(six), p.began, time));
   const chance = (one: string, six: string) => from((p) => chances(p.fields.get(one), p.fields.get(six), p.began, time));
 
-  const temp = curve("temp", true);
+  const warmer = (at.ground - elevation) * LAPSE;
+  const temp = curve("temp", true).map((v) => (v == null ? v : v + warmer));
   const dewPoint = curve("dew", true);
   const wind10 = curve("wind");
   const gust10 = curve("gust");
   const at80 = curve("wind80");
-  const cloud = curve("cloud").map((v) => v && Math.min(100, Math.max(0, v)));
+  const cloud = curve("cloud").map((v) => (v == null ? v : Math.min(100, Math.max(0, v))));
   const visibility = curve("vis");
-  const precipProb = chance("pop1", "pop6").map((v) => v && Math.round(v));
+  const precipProb = chance("pop1", "pop6").map((v) => (v == null ? v : Math.round(v)));
   const precip = amount("rain1", "rain6");
   const snowfall = amount("snow1", "snow6");
   const ice = amount("ice1", "ice6");
@@ -120,7 +126,7 @@ export function makeForecast(at: Place, runs: readonly Part[], sky: Part | null,
   const own = (id: "high" | "low", k: number) => {
     for (const [h, v] of newest.fields.get(id) ?? []) {
       const middle = newest.began + (h - 6) * HOUR;
-      if (h >= 12 && middle >= days[k]! && middle < midnights[k + 1]!) return v;
+      if (h >= 12 && middle >= days[k]! && middle < midnights[k + 1]!) return v + warmer;
     }
     return null;
   };

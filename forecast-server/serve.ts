@@ -16,6 +16,7 @@ import { isMainThread } from "node:worker_threads";
 import { gzipSync } from "node:zlib";
 import zoneOf from "@photostructure/tz-lookup";
 import { in48States } from "../src/lib/us-outline";
+import { Heights } from "./heights";
 import { FIRST, isOut, loadRun, runName, runsIn } from "./load";
 import { clockAt, makeForecast, type Part } from "./place";
 import { loadSky, Sky } from "./sky";
@@ -44,6 +45,7 @@ const self = fileURLToPath(import.meta.url);
 const say = (s: string) => console.log(`${new Date().toISOString()} ${s}`);
 const terrainFile = path.join(DIR, "terrain");
 const skyFile = path.join(DIR, "sky");
+const heights = new Heights(path.join(DIR, "heights"));
 
 async function loadJob(began: number) {
   setPriority(constants.priority.PRIORITY_LOW);
@@ -135,7 +137,8 @@ async function check(): Promise<void> {
 const partOf = async (run: Run, lat: number, lon: number): Promise<Part> => ({ began: run.info.began / 1000, fields: (await run.at(lat, lon)) ?? new Map() });
 
 export async function answerFor(lat: number, lon: number, { newest, before, sky, terrain }: Loaded, at = Date.now()) {
-  const place = { lat, lon, elevation: terrain.at(lat, lon), ...clockAt(zoneOf(lat, lon), at / 1000) };
+  const ground = terrain.at(lat, lon);
+  const place = { lat, lon, elevation: (await heights.at(lat, lon)) ?? ground, ground, ...clockAt(zoneOf(lat, lon), at / 1000) };
   const runs = await Promise.all([newest, ...before].map((r) => partOf(r, lat, lon)));
   return makeForecast(place, runs, sky && { began: sky.began / 1000, fields: await sky.at(lat, lon) }, at);
 }
