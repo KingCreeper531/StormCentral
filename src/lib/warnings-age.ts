@@ -11,14 +11,24 @@ interface Asked {
   data?: { old?: number };
   /** When it got here, epoch ms; 0 for never. */
   dataUpdatedAt: number;
+  /** Asking for a newer one failed. */
+  error?: unknown;
+  /** "paused": there's no connection, so nobody was asked. */
+  fetchStatus?: string;
 }
 
 const MIN = 60_000;
+/** On a good day a list is a minute old at most, and the next one here a few seconds later. An older one is said to be. */
+export const OLD_MS = 2 * MIN;
 /** A list left on a screen longer than this isn't one the server gives out by now. */
 const LEFT_MS = 12 * 60_000;
 
 /** When the list was made, by this device's clock, if it's an old one standing in; else null. */
 export const oldSince = ({ data, dataUpdatedAt }: Asked): number | null => (data?.old && dataUpdatedAt ? dataUpdatedAt - data.old * 1000 : null);
+
+/** The same for a list this page has kept because the weather service and our server both refuse: nobody says how old it is, so the page does. */
+const keptSince = ({ dataUpdatedAt, error, fetchStatus }: Asked, now: number): number | null =>
+  error != null && fetchStatus !== "paused" && dataUpdatedAt > 0 && now - trueTime(dataUpdatedAt) > OLD_MS ? dataUpdatedAt : null;
 
 /** Until when the list is known to be right: when it got here, or for an old one, when it was made. */
 export const knownAt = (asked: Asked): number => oldSince(asked) ?? asked.dataUpdatedAt;
@@ -61,6 +71,6 @@ export const fromArchive = (lists: readonly (Asked & { data?: { from?: string } 
 
 /** The oldest of the lists on the screen, as time of day like `now`. One left from an earlier look at the radar isn't on it. */
 export function oldestSince(lists: readonly Asked[], now: number): number | null {
-  const since = lists.filter((l) => now - trueTime(l.dataUpdatedAt) < LEFT_MS).map(oldSince).filter((at) => at !== null).map(trueTime);
+  const since = lists.filter((l) => now - trueTime(l.dataUpdatedAt) < LEFT_MS).map((l) => oldSince(l) ?? keptSince(l, now)).filter((at) => at !== null).map(trueTime);
   return since.length ? Math.min(...since) : null;
 }
