@@ -18,6 +18,7 @@ from concurrent.futures import ThreadPoolExecutor
 import lightgbm as lgb
 import numpy as np
 import pandas as pd
+import pyarrow as pa
 import pyarrow.parquet as pq
 
 import places
@@ -27,6 +28,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 days_of = lambda f: open(os.path.join(HERE, "../tornado-proof", f)).read().split()
 PARAMS = {"objective": "binary", "learning_rate": 0.05, "num_leaves": 31, "min_child_samples": 400, "feature_fraction": 0.3, "bagging_fraction": 0.7, "bagging_freq": 1, "lambda_l2": 20.0, "max_bin": 127, "verbose": -1}
 SHARE = 0.08  # of the rows without a tornado
+ONLY = set(open(os.environ["DAYS"]).read().split()) if "DAYS" in os.environ else None  # compare ideas on the same days while more are read
+AIR = lambda c: c.startswith("e_")
 CLOCK = ("lat", "hour", "season")
 
 
@@ -39,11 +42,33 @@ def weights(days, work):
     return {d: every[kind(d)] / have[kind(d)] for d in days}
 
 
-def read(folder, day, names, share):
-    t = pq.read_table(f"{folder}/{day}.parquet", columns=[*names, "_y"])
+def columns(folder, day):
+    e = f"{os.path.dirname(os.path.abspath(folder))}/env/{day}.parquet"
+    return pq.read_schema(f"{folder}/{day}.parquet").names, pq.read_schema(e).names if os.path.exists(e) else []
+
+
+def load(folder, day, names=None):
+    """A day's table of places.py, with the surroundings of surroundings.py row for row beside it."""
+    have, air = columns(folder, day)
+    names = [*have, *(c for c in air if c[0] != "_")] if names is None else names
+    t = pq.read_table(f"{folder}/{day}.parquet", columns=[c for c in names if c in have])
+    if not set(names) <= set(have):
+        e = pq.read_table(f"{os.path.dirname(os.path.abspath(folder))}/env/{day}.parquet")
+        if t.num_rows != e.num_rows or (pq.read_table(f"{folder}/{day}.parquet", columns=["_row"]).column(0).to_numpy() != e.column("_row").to_numpy()).any():
+            raise ValueError(f"{day}: surroundings of another table")
+        for c in names:
+            if c not in have:
+                t = t.append_column(c, e.column(c) if c in e.column_names else pa.nulls(e.num_rows, pa.float32()))
+    return t
+
+
+def read(folder, day, names, share, ahead=None):
+    """ahead: a right row only teaches when its tornado begins at least so many minutes later; the other right rows are left out."""
+    t = load(folder, day, [*names, "_y", "_lead"])
     y = t.column("_y").to_numpy()
+    use = ~y | (np.nan_to_num(t.column("_lead").to_numpy(), nan=-99) >= ahead) if ahead is not None else np.ones(len(y), bool)
     r = np.random.default_rng(dt.date.fromisoformat(day).toordinal())
-    k = np.flatnonzero(y | (r.random(len(y)) < share))
+    k = np.flatnonzero(use & (y | (r.random(len(y)) < share)))
     return np.stack([t.column(c).to_numpy()[k] for c in names], 1).astype(np.float32), y[k], np.where(y[k], 1, 1 / share)
 
 
@@ -54,7 +79,7 @@ def said(t, day, score, weight):
 
 
 def rule(folder, out, work, how):
-    ds = sorted(os.path.basename(f)[:10] for f in glob.glob(f"{folder}/*.parquet"))
+    ds = [d for d in sorted(os.path.basename(f)[:10] for f in glob.glob(f"{folder}/*.parquet")) if not ONLY or d in ONLY]
     w, parts = weights(ds, work), []
     for d in ds:
         t = pq.read_table(f"{folder}/{d}.parquet")
@@ -64,14 +89,16 @@ def rule(folder, out, work, how):
     pd.Series(w, name="weight").to_json(out.replace(".parquet", ".days.json"))
 
 
-def main(folder, out, work, choose, part=1.0, rounds=400, threads=4, **more):
+def main(folder, out, work, choose, part=1.0, ahead=None, rounds=400, threads=4, **more):
     ds = sorted(os.path.basename(f)[:10] for f in glob.glob(f"{folder}/*.parquet"))
-    names = [c for c in pq.read_schema(f"{folder}/{ds[0]}.parquet").names if c[0] != "_"]
+    if ONLY:
+        ds = [d for d in ds if d in ONLY]
+    names = [c for part in columns(folder, max(ds)) for c in part if c[0] != "_"]
     names = choose(names)
     w = weights(ds, work)
     some = set(np.random.default_rng(3).permutation(ds)[: round(part * len(ds))])
     with ThreadPoolExecutor(4) as ex:
-        got = list(ex.map(lambda d: read(folder, d, names, SHARE), ds))
+        got = list(ex.map(lambda d: read(folder, d, names, SHARE, ahead), ds))
     x, y = np.concatenate([g[0] for g in got]), np.concatenate([g[1] for g in got])
     z = np.concatenate([g[2] * w[d] for d, g in zip(ds, got)])
     who = np.repeat(ds, [len(g[1]) for g in got])
@@ -84,7 +111,7 @@ def main(folder, out, work, choose, part=1.0, rounds=400, threads=4, **more):
         gain = gain + m.feature_importance("gain")
         for d in ds:
             if T.fold(d) == f:
-                t = pq.read_table(f"{folder}/{d}.parquet")
+                t = load(folder, d, [*names, "_seen", "_lat", "_lon", "_east", "_north", "_track", "_y", "_lead", "_row"])
                 q = said(t, d, m.predict(np.stack([t.column(c).to_numpy() for c in names], 1).astype(np.float32), num_threads=threads) if t.num_rows else [], w[d])
                 parts.append(q[q.score > 0.002])
         print("fold", f, round(time.time() - a), "s", flush=True)
@@ -95,9 +122,12 @@ def main(folder, out, work, choose, part=1.0, rounds=400, threads=4, **more):
 
 NOW = lambda c: not any(c.endswith(f"_{k}") for k in (4, 8, 12, 16, 24, 32, 40)) and "_d" not in c and not c.endswith("_best") and c not in ("age", "steps")
 IDEAS = {
-    "all": lambda n: [c for c in n if c not in CLOCK],
-    "clock": lambda n: n,
-    "now": lambda n: [c for c in n if NOW(c) and c not in CLOCK],
+    "all": lambda n: [c for c in n if c not in CLOCK and not AIR(c)],
+    "air": lambda n: [c for c in n if c not in CLOCK],
+    "air-clock": lambda n: n,
+    "air-now": lambda n: [c for c in n if c not in CLOCK and (NOW(c) or AIR(c))],
+    "only-air": lambda n: [c for c in n if AIR(c)],
+    "now": lambda n: [c for c in n if NOW(c) and c not in CLOCK and not AIR(c)],
     "shear": lambda n: [c for c in n if c.startswith(("ll", "ml", "sm", "msm")) and c not in CLOCK],
 }
 # The smoothed shear within 3 km, 0.001/s; a little of the other one decides between equals.
@@ -112,4 +142,5 @@ if __name__ == "__main__":
     if idea in RULES:
         rule(folder, out, work, RULES[idea])
     else:
-        main(folder, out, work, IDEAS[idea], float(sys.argv[4]) if len(sys.argv) > 4 else 1.0)
+        idea, _, ahead = idea.partition("+")  # "all+10": learn from what comes 10 minutes or more before a beginning
+        main(folder, out, work, IDEAS[idea], float(sys.argv[4]) if len(sys.argv) > 4 else 1.0, float(ahead) if ahead else None)
