@@ -71,6 +71,8 @@ export interface RadarSettings {
   showLightning: boolean;
   /** Blend radar pixels when zoomed in (velocity and dual-pol stay sharp). */
   smooth: boolean;
+  /** Reflectivity in colours that red-green colour-blind people can tell apart (lib/radar/safe-colors). Off unless turned on. */
+  safeColors: boolean;
   /** Loop history: the latest scans back to back, or spread over 2 or 4 hours. */
   history: RadarHistory;
   /** Warnings tab: square tiles or the dense list. */
@@ -243,6 +245,7 @@ export const DEFAULT_RADAR: RadarSettings = {
   nowcast: true,
   showLightning: true,
   smooth: true,
+  safeColors: false,
   history: "latest",
   warningsView: "squares",
   warningsScope: "nearby",
@@ -319,6 +322,7 @@ export function normalizeRadar(r: RadarSettings): RadarSettings {
     modelParticles: r.modelParticles !== false,
     satelliteMap: r.satelliteMap === true,
     photos: r.photos === "color" ? "color" : "gray",
+    safeColors: r.safeColors === true,
     nowcast: r.nowcast !== false,
   };
 }
