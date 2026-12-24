@@ -77,12 +77,14 @@ describe("browserFeed", () => {
         return ours();
       };
       let got: { who: string; at: number } | undefined;
-      browserFeed<AlertsResponse>(url, server as never).then(
-        (r) => (got = { who: r.updated === "server" ? "server" : "nws", at: seconds() }),
+      const later: { who: string; at: number }[] = [];
+      const who = (r: AlertsResponse) => (r.updated === "server" ? "server" : "nws");
+      browserFeed<AlertsResponse>(url, server as never, undefined, { part: (r) => void later.push({ who: who(r), at: seconds() }) }).then(
+        (r) => (got = { who: who(r), at: seconds() }),
         (err: Error) => (got = { who: err.message, at: seconds() }),
       );
       await vi.advanceTimersByTimeAsync(30_000);
-      return { ...got, asked };
+      return { ...got, asked, ...(later.length > 0 && { later }) };
     }
     const hangs = () => after(12_000, new DOMException("", "TimeoutError"));
     beforeEach(async () => {
@@ -116,6 +118,17 @@ describe("browserFeed", () => {
       expect(await ask(() => after(8000, { features: [] }), () => after(100, no))).toEqual({ who: "nws", at: 8, asked: [4] });
       expect(await ask(hangs, () => after(100, no))).toMatchObject({ at: 12, asked: [0] });
       expect(await ask(hangs, () => after(15_000, from("server")))).toEqual({ who: "server", at: 15, asked: [0] });
+    });
+
+    it("are handed over once more when the weather service still answers after our server, and only then", async () => {
+      const slow = (ms: number) => () => after(ms, { features: [] });
+      expect(await ask(slow(7000), () => after(200, from("server")))).toEqual({ who: "server", at: 4.2, asked: [4], later: [{ who: "nws", at: 7 }] });
+      // Quick again, but our server was quicker.
+      expect(await ask(slow(600), () => after(100, from("server")))).toEqual({ who: "server", at: 0.1, asked: [0], later: [{ who: "nws", at: 0.6 }] });
+      // The weather service first, or our server not at all: there's one answer.
+      expect(await ask(slow(5000), () => after(3000, from("server")))).toEqual({ who: "nws", at: 5, asked: [4] });
+      expect(await ask(slow(5000), () => after(100, new HttpError("no", 503)))).toEqual({ who: "nws", at: 5, asked: [0] });
+      expect(await ask(hangs, () => after(200, from("server")))).toEqual({ who: "server", at: 0.2, asked: [0] });
     });
 
     it("aren't asked of our server for a place the weather service says it can't answer for", async () => {

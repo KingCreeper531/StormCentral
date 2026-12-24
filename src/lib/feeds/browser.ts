@@ -56,7 +56,7 @@ function untilAborted<T>(p: Promise<T>, signal?: AbortSignal): Promise<T> {
   });
 }
 
-/** For the hazard map: where the page looks, and who wants what's there before the rest is in. */
+/** For the hazard map: where the page looks, and who wants what's there before the rest is in. For warnings: who wants what the weather service says after our server has answered. */
 export interface InHelpings<T> {
   near?: LatLon;
   part?: (data: T) => void;
@@ -92,7 +92,7 @@ export async function browserFeed<T>(url: string, server: Server<T>, signal?: Ab
     if (!source.includes(",")) return (await otherMap(here, () => packed(url).catch((err) => (signal?.aborted ? Promise.reject(err) : whole(url))), whole, signal)) as T;
   }
   // A place's warnings and the country's. An old text or a past day can wait.
-  if (path === "/api/alerts" && (searchParams.has("lat") || searchParams.get("scope") === "national")) return beside(load, () => server(url), signal);
+  if (path === "/api/alerts" && (searchParams.has("lat") || searchParams.get("scope") === "national")) return beside(load, () => server(url), signal, part);
   let data: T;
   try {
     data = await load();
@@ -115,13 +115,13 @@ const BESIDE_MS = 4_000;
 const QUIET_MS = 2 * 60_000;
 let quietUntil = 0;
 
-async function beside<T>(load: () => Promise<T>, server: () => Promise<T>, signal?: AbortSignal): Promise<T> {
+async function beside<T>(load: () => Promise<T>, server: () => Promise<T>, signal?: AbortSignal, late?: (data: T) => void): Promise<T> {
   const start = Date.now();
   // A bad request is just as bad on the server; anything else (CORS, a network error) gets one more try there.
   const final = (err: unknown) => signal?.aborted || (err instanceof HttpError && err.status === 400);
   const own = load();
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const late = new Promise<boolean>((r) => (timer = setTimeout(() => r(true), start < quietUntil ? 0 : BESIDE_MS)));
+  const waited = new Promise<boolean>((r) => (timer = setTimeout(() => r(true), start < quietUntil ? 0 : BESIDE_MS)));
   const heard = own.then(
     () => {
       if (Date.now() - start < BESIDE_MS) quietUntil = 0;
@@ -129,7 +129,7 @@ async function beside<T>(load: () => Promise<T>, server: () => Promise<T>, signa
     },
     () => false,
   );
-  const silent = await Promise.race([heard, late]);
+  const silent = await Promise.race([heard, waited]);
   clearTimeout(timer);
   if (silent) quietUntil = Date.now() + QUIET_MS;
   const ours = silent ? server() : undefined;
@@ -137,7 +137,15 @@ async function beside<T>(load: () => Promise<T>, server: () => Promise<T>, signa
     if (final(err)) throw err;
     return ours ?? server();
   });
-  return ours ? Promise.race([mine, ours.catch(() => own)]) : mine;
+  if (!ours) return mine;
+  // Our server's list may be a minute or two old and lack the newest warning: what the weather service still says after
+  // it is handed over too (`late`), and the page keeps the newer of the two (lib/warnings-age: newest).
+  let served = false;
+  own.then(
+    (data) => served && late?.(data),
+    () => {},
+  );
+  return Promise.race([mine, ours.then((data) => ((served = true), data), () => own)]);
 }
 
 /**

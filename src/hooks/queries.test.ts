@@ -185,8 +185,8 @@ describe("a place whose own list couldn't be had", () => {
 });
 
 describe("an older list from our server", () => {
-  /** What a page shows that asks again and again: `answers` arrive one after the other, 80 seconds apart. */
-  async function shown(scope: "local" | "national", answers: Partial<AlertsResponse>[]): Promise<{ ids: string[]; old?: number }[]> {
+  /** A page that asks for them. */
+  function page(scope: "local" | "national") {
     vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
     useAppStore.getInitialState().location = { ...EDGE, name: "Here", source: "gps" };
     const client = new QueryClient();
@@ -197,10 +197,18 @@ describe("an older list from our server", () => {
     };
     renderToString(createElement(QueryClientProvider, { client }, createElement(Page)));
     const [query] = client.getQueryCache().findAll({ queryKey: ["alerts", scope] });
+    return {
+      ask: () => client.fetchQuery({ ...(query!.options as Parameters<typeof client.fetchQuery>[0]), staleTime: 0 }) as Promise<AlertsResponse>,
+      has: () => (query!.state.data as AlertsResponse).alerts.map((a) => a.id),
+    };
+  }
+  /** What a page shows that asks again and again: `answers` arrive one after the other, 80 seconds apart. */
+  async function shown(scope: "local" | "national", answers: Partial<AlertsResponse>[]): Promise<{ ids: string[]; old?: number }[]> {
+    const { ask } = page(scope);
     const out = [];
     for (const answer of answers) {
       vi.mocked(getJson).mockImplementationOnce(async () => ({ updated: new Date(Date.now()).toISOString(), ...answer }) as never);
-      const data = (await client.fetchQuery({ ...(query!.options as Parameters<typeof client.fetchQuery>[0]), staleTime: 0 })) as AlertsResponse;
+      const data = await ask();
       out.push({ ids: data.alerts.map((a) => a.id), ...(data.old && { old: data.old }) });
       vi.setSystemTime(Date.now() + 80_000);
     }
@@ -220,6 +228,27 @@ describe("an older list from our server", () => {
     expect(await shown(scope, [warned, { alerts: [], listChanged: at(1) }])).toEqual([{ ids: ["flood"] }, { ids: [] }]);
     // Nothing changed since: the same list again.
     expect(await shown(scope, [warned, warned])).toEqual([{ ids: ["flood"] }, { ids: ["flood"] }]);
+  });
+
+  it.each(["local", "national"] as const)("that came first gives way as soon as the weather service's own is here, and a newer one of ours doesn't (%s)", async (scope) => {
+    /** Our server answers for the weather service, which still says something after it. */
+    async function both(ours: Partial<AlertsResponse>, late: Partial<AlertsResponse>) {
+      let handOver = () => {};
+      const { ask, has } = page(scope);
+      vi.mocked(getJson).mockImplementationOnce((async (_: string, { helpings }: { helpings: { part: (a: object) => void } }) => {
+        handOver = () => helpings.part({ updated: "", ...late });
+        return { updated: "", ...ours };
+      }) as never);
+      await ask();
+      const first = has();
+      handOver();
+      return [first, has()];
+    }
+    expect(await both(none, warned)).toEqual([[], ["flood"]]);
+    // Cancelled between the two.
+    expect(await both(warned, { alerts: [], listChanged: at(1) })).toEqual([["flood"], []]);
+    // The weather service's servers don't always agree: an older one of its own.
+    expect(await both(warned, none)).toEqual([["flood"], ["flood"]]);
   });
 
   it.each([undefined, "", "yesterday"])("can't be told when a list doesn't say when it changed (%s): the last answer counts", async (listChanged) => {
