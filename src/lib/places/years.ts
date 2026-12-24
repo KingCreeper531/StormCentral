@@ -8,4 +8,5 @@ export const LIST_YEARS: Record<PlaceKind, string> = {
   mobileHomes: "2013–2024",
   airport: "2026",
   hospital: "2026",
+  emergencyHospital: "2026",
 };

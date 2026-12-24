@@ -2,6 +2,7 @@
 
 import type { AddLayerObject, FilterSpecification, GeoJSONSource, Map as MlMap } from "maplibre-gl";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { signOf } from "@/lib/place-words";
 import { placeById, rememberPlaces } from "@/lib/place-signs";
 import { PLACES_CREDIT, placesIn, type PlaceKind, type StormPlace } from "@/lib/places/places";
 import { useAppStore } from "@/store/app-store";
@@ -21,7 +22,6 @@ import {
   hospitalLayers,
   hospitalRoomLayer,
   HOSPITALS_SRC,
-  isSignKind,
   PLACE_SIGNS,
   SELECTED_SIGN,
   selectedSignLayers,
@@ -73,10 +73,10 @@ function usePlacesOnMap(map: MlMap | null, from: number): readonly StormPlace[] 
       // No answer: what's there stays, and the next move asks again.
       if (!got || ctl.signal.aborted) return;
       have = view;
-      const fresh = got.filter((p) => isSignKind(p.kind) && !known.current.has(p.id));
+      const fresh = got.filter((p) => !known.current.has(p.id));
       if (!fresh.length) return;
       rememberPlaces(fresh);
-      if (known.current.size + fresh.length > MOST) known.current = new Map(got.filter((p) => isSignKind(p.kind)).map((p) => [p.id, p]));
+      if (known.current.size + fresh.length > MOST) known.current = new Map(got.map((p) => [p.id, p]));
       else for (const p of fresh) known.current.set(p.id, p);
       setPlaces([...known.current.values()]);
     };
@@ -109,7 +109,7 @@ export function SignsLayer({ kinds, selectedId, onSelect }: { kinds: readonly Pl
   const key = kinds.join();
   const chosen = useMemo(() => SIGN_KINDS.filter((k) => key.split(",").includes(k)), [key]);
   const places = usePlacesOnMap(map, signsFrom(chosen));
-  const hospitals = useMemo(() => apart(places.filter((p) => p.kind === "hospital")), [places]);
+  const hospitals = useMemo(() => apart(places.filter((p) => signOf(p.kind) === "hospital")), [places]);
 
   useEffect(() => {
     if (!mapAlive(map)) return;
@@ -141,14 +141,14 @@ export function SignsLayer({ kinds, selectedId, onSelect }: { kinds: readonly Pl
   useEffect(() => {
     if (!mapAlive(map)) return;
     const put = (id: string, of: readonly StormPlace[]) => (map.getSource(id) as GeoJSONSource | undefined)?.setData({ type: "FeatureCollection", features: of.map(signFeature) });
-    put(SIGNS_SRC, places.filter((p) => p.kind !== "hospital"));
+    put(SIGNS_SRC, places.filter((p) => signOf(p.kind) !== "hospital"));
     put(HOSPITALS_SRC, hospitals);
   }, [map, places, hospitals, font, look, chosen, raised]);
   useEffect(() => {
     if (!mapAlive(map)) return;
     // Where its sign stands, which may be a little beside its point.
     const open = selectedId ? (hospitals.find((p) => p.id === selectedId) ?? placeById(selectedId)) : undefined;
-    const shown = open && isSignKind(open.kind) && chosen.includes(open.kind);
+    const shown = open && chosen.includes(signOf(open.kind));
     (map.getSource(SIGN_SELECTED_SRC) as GeoJSONSource | undefined)?.setData({ type: "FeatureCollection", features: shown ? [signFeature(open)] : [] });
   }, [map, selectedId, hospitals, font, look, chosen, raised]);
 

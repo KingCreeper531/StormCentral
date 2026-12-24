@@ -2,11 +2,9 @@ import type { Feature } from "geojson";
 import type { FilterSpecification, LayerSpecification, SymbolLayerSpecification } from "maplibre-gl";
 import { haversineKm } from "@/lib/geo";
 import type { BaseLayer } from "@/lib/map/style";
-import { PLACE_KINDS, tidyName } from "@/lib/place-words";
+import { type SignKind, signOf, tidyName } from "@/lib/place-words";
 import type { PlaceKind, StormPlace } from "@/lib/places/places";
 
-export type SignKind = keyof typeof PLACE_KINDS;
-export const isSignKind = (k: PlaceKind): k is SignKind => k in PLACE_KINDS;
 
 /** Map sources: every sign, and the open one on its own. */
 export const SIGNS_SRC = "signs";
@@ -88,7 +86,7 @@ export function signImage(kind: SignKind, look: SignLook): ImageData | null {
 export const signFeature = (p: StormPlace): Feature => ({
   type: "Feature",
   geometry: { type: "Point", coordinates: [p.lon, p.lat] },
-  properties: { id: p.id, kind: p.kind, name: p.name ? tidyName(p.name) : "" },
+  properties: { id: p.id, kind: signOf(p.kind), name: p.name ? tidyName(p.name) : "" },
 });
 
 /** Which sign stays where there isn't room for all. Homes are few beside schools, and only there for who asked for them. */

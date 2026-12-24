@@ -114,6 +114,10 @@ describe("hospitals", () => {
     expect(APART_M / metres(HOSPITAL_SOURCE.clusterMaxZoom + 1, 13)).toBeGreaterThan(HOSPITAL_SOURCE.clusterRadius);
   });
 
+  it("emergency hospitals have the hospitals' sign", () => {
+    expect(signFeature({ ...at("e", 32, -85), kind: "emergencyHospital" }).properties).toMatchObject({ id: "e", kind: "hospital" });
+  });
+
   it("the signs that give way come from another source, without hospitals", () => {
     expect(JSON.stringify(signLayers(FONT, "night", ["hospital"], false).find((l) => l.id === PLACE_SIGNS))).not.toMatch(/"literal",\["hospital/);
     expect(signsFrom(["hospital", "school"])).toBe(HOSPITAL_ZOOM);

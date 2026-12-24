@@ -8,7 +8,7 @@ const STORM_WARNINGS: ReadonlySet<string> = new Set(["Tornado Warning", "Severe 
 
 export type CountedKind = keyof typeof PLACE_KINDS;
 /** What is counted, in the order of the list: hospitals, then what holds the most people. */
-const ORDER: readonly CountedKind[] = ["hospital", "school", "care", "mobileHomes", "airport"];
+const ORDER: readonly CountedKind[] = ["hospital", "emergencyHospital", "school", "care", "mobileHomes", "airport"];
 export const COUNTED_KINDS: readonly CountedKind[] = ORDER.filter((k) => SHOWN_KINDS.includes(k));
 
 /**
@@ -25,7 +25,7 @@ export const shapeKey = (g: PolygonalGeometry) => JSON.stringify(g.coordinates);
 
 /** How many of each kind. */
 export function countPlaces(places: AreaAnswer["places"]): Record<CountedKind, number> {
-  const n: Record<CountedKind, number> = { hospital: 0, airport: 0, school: 0, care: 0, mobileHomes: 0 };
+  const n: Record<CountedKind, number> = { hospital: 0, emergencyHospital: 0, airport: 0, school: 0, care: 0, mobileHomes: 0 };
   for (const p of places) if (p.kind in n) n[p.kind]++;
   return n;
 }

@@ -11,8 +11,10 @@ const show = async (kinds: string[]) => {
 afterEach(() => vi.doUnmock("@/lib/places/places"));
 
 it("has a switch for each kind there is a list for, and nothing at all without lists", async () => {
-  const html = await show(["airport", "school", "hospital"]);
+  const html = await show(["airport", "school", "hospital", "emergencyHospital"]);
   expect(html.match(/role="switch"/g)).toHaveLength(3);
+  // Emergency hospitals go with the hospitals' switch.
   expect(html).toMatch(/Hospitals/);
+  expect(html).not.toMatch(/Emergency/);
   expect(await show([])).toBe("");
 });

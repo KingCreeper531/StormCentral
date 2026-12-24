@@ -6,11 +6,11 @@ import { describe, expect, it, vi } from "vitest";
 import type { WeatherAlert } from "@/lib/api/types";
 import { Figures, InThisWarning, type Counted } from "./in-this-warning";
 
-vi.mock("@/lib/places/places", async (real) => ({ ...(await real<object>()), SHOWN_KINDS: ["airport", "school", "care", "mobileHomes", "hospital"], insideArea: vi.fn(async () => null), PEOPLE_YEAR: 2020 }));
+vi.mock("@/lib/places/places", async (real) => ({ ...(await real<object>()), SHOWN_KINDS: ["airport", "school", "care", "mobileHomes", "hospital", "emergencyHospital"], insideArea: vi.fn(async () => null), PEOPLE_YEAR: 2020 }));
 
 const plain = (html: string) => html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
 const show = (counted: Counted) => plain(renderToString(createElement(Figures, { counted })));
-const places = { hospital: 2, school: 1204, care: 12, mobileHomes: 0, airport: 1 };
+const places = { hospital: 2, emergencyHospital: 0, school: 1204, care: 12, mobileHomes: 0, airport: 1 };
 const alert = (event: string) => ({ event, geometry: { type: "Polygon", coordinates: [[[-98, 35], [-97, 35], [-97, 36], [-98, 35]]] } }) as WeatherAlert;
 
 describe("what's in this warning", () => {
@@ -25,13 +25,17 @@ describe("what's in this warning", () => {
     expect(text).toContain("some may have closed or be missing");
     expect(text).not.toMatch(/\b0 mapped|helter/);
   });
+  it("has a line for emergency hospitals only where there is one", () => {
+    expect(show({ people: 9_000, places, missing: [] })).not.toMatch(/emergency hospital/i);
+    expect(show({ people: 9_000, places: { ...places, hospital: 0, emergencyHospital: 1 }, missing: [] })).toContain("Hospitals none mapped Emergency hospitals 1 mapped");
+  });
   it("doesn't say there are none where the lists hardly have any", () => {
-    const text = show({ people: 230_000, places: { hospital: 0, school: 47, care: 0, mobileHomes: 0, airport: 0 }, missing: ["assistedLiving", "mobileHomes", "privateSchools"] });
+    const text = show({ people: 230_000, places: { hospital: 0, emergencyHospital: 0, school: 47, care: 0, mobileHomes: 0, airport: 0 }, missing: ["assistedLiving", "mobileHomes", "privateSchools"] });
     expect(text).toContain("Nursing and assisted living homes not all on our lists");
     expect(text).toContain("Mobile home parks not on our lists");
     expect(text).toContain("Public schools 47 mapped");
     expect(text).toContain("Public airports none mapped");
-    expect(show({ people: 230_000, places: { hospital: 0, school: 47, care: 2, mobileHomes: 0, airport: 0 }, missing: ["assistedLiving"] })).toContain("living homes 2 mapped, not all");
+    expect(show({ people: 230_000, places: { hospital: 0, emergencyHospital: 0, school: 47, care: 2, mobileHomes: 0, airport: 0 }, missing: ["assistedLiving"] })).toContain("living homes 2 mapped, not all");
   });
   it("says fewer than 100 rather than a small number", () => {
     for (const people of [0, 42, 99]) expect(show({ people, places, missing: [] })).toContain("Fewer than 100 people lived here in the 2020 Census");

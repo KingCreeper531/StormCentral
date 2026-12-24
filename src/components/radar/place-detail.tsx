@@ -6,7 +6,7 @@ import { compassWord } from "@/lib/alerting/extras";
 import { bearingDeg, haversineKm } from "@/lib/geo";
 import { useT } from "@/lib/i18n/use-t";
 import { placeInSentence } from "@/lib/opening";
-import { PLACE_KINDS, placeTitle } from "@/lib/place-words";
+import { PLACE_KINDS, placeTitle, signOf } from "@/lib/place-words";
 import { LIST_YEARS, type StormPlace } from "@/lib/places/places";
 import { cn } from "@/lib/utils";
 import { atSide } from "@/lib/weather/say-time";
@@ -41,8 +41,8 @@ export function PlaceDetail({ place: p, hideTitle = false, onClose, className }:
         </div>
       )}
       <p className="text-[0.8125rem] leading-5 text-ink-2">
-        {p.kind === "hospital"
-          ? t("From Medicare's list of {year}. Call 911 in an emergency.", { year: LIST_YEARS.hospital })
+        {signOf(p.kind) === "hospital"
+          ? t("From Medicare's list of {year}. Call 911 in an emergency.", { year: LIST_YEARS[p.kind] || LIST_YEARS.hospital })
           : t("From a public list of {year}. It may have closed or moved since.", { year: LIST_YEARS[p.kind] })}
         {p.kind === "mobileHomes" && ` ${t("Some on it were seen only on aerial pictures.")}`}
       </p>

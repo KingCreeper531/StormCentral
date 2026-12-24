@@ -82,7 +82,8 @@ export function Figures({ counted: { people, places, missing } }: { counted: Cou
         <span className="max-md:hidden">{few ? t("Fewer than 100 people lived here in the {year} Census", n) : t("About {n} people lived here in the {year} Census", n)}</span>
       </p>
       <ul className="mt-1.5 space-y-1 text-[0.8125rem]">
-        {COUNTED_KINDS.map((k) => {
+        {/* There are 57 emergency hospitals in the country: a line only where there is one. */}
+        {COUNTED_KINDS.filter((k) => k !== "emergencyHospital" || places[k]).map((k) => {
           const { label, value } = countLine(k, places[k], missing);
           return (
             <li key={k} className="flex items-baseline justify-between gap-3">

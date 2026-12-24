@@ -7,7 +7,7 @@
  */
 import type { Geometry } from "geojson";
 
-export type PlaceKind = "school" | "care" | "mobileHomes" | "airport" | "hospital";
+export type PlaceKind = "school" | "care" | "mobileHomes" | "airport" | "hospital" | "emergencyHospital";
 
 export interface StormPlace {
   /** The same for as long as the place stays where it is in the lists. */
@@ -35,7 +35,7 @@ export interface AreaAnswer {
 }
 
 /** Kinds that may be shown. A hospital's list doesn't say whether it's open, has room or has an emergency room, so nor does the app. */
-export const SHOWN_KINDS: readonly PlaceKind[] = ["hospital", "school", "care", "mobileHomes", "airport"];
+export const SHOWN_KINDS: readonly PlaceKind[] = ["hospital", "emergencyHospital", "school", "care", "mobileHomes", "airport"];
 
 /** The year or years each list is from, for the small print ("" for one that isn't in the files). */
 export { LIST_YEARS } from "./years";

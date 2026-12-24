@@ -15,6 +15,8 @@ export const MAP_DETAIL: Record<string, string> = {
   // lib/place-words.ts
   Hospital: "Hospital",
   Hospitals: "Hospitales",
+  "Emergency hospital": "Hospital de emergencias",
+  "Emergency hospitals": "Hospitales de emergencias",
   "Public airport": "Aeropuerto público",
   "Public airports": "Aeropuertos públicos",
   School: "Escuela",
