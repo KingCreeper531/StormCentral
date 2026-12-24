@@ -62,3 +62,16 @@ All on the 140 days, everything learned in the usual folds (`date.toordinal() //
 By the rule try 4 goes on. Waiting (3) adds nothing to 2.
 
 **Try 5, written 22:11 before it has run, and a change of the rule above that I say openly:** the rule spoke of the best of four. Tries 1 and 4 change different things, when and where, so both together are tried once: the score of 1 (the simpler of two equals) at the place of 4, nothing else changed. If it has more right marks than 4 and meets the same bar (12 more, 90% above zero), it goes to the count instead of 4; otherwise 4 goes. No further tries after that.
+
+**Try 5 (22:12):** 190 right (+13, 90% 2 to 25, without the three biggest days +13). Not more than try 4 (191), so by the rule **try 4, the learned place, goes to the count** and there are no further tries. Five are used.
+
+## The one count (plan written 2026-12-24 22:12, before it; days as the keeper says)
+- **Version:** try 4 unchanged (`tries.py`, `count.py` of this commit). The chances and the moment of speaking are today's; only the mark's place moves, by a learned shift of up to 5 km ahead and to the right of `at_tornado`.
+- **Learned** in the usual folds, 3 days clear, on all 420 days of the table, as the second step of "net-line" is. The shift doesn't learn from the chance (it only picks the rows of 0.1 or more), so the weakness named above doesn't touch it.
+- **Days:** proposed, the 280 days of the table that aren't in `chosen-140.txt`. They were counted before for the network and for idea 6, and chose nothing here.
+- **The one number:** right marks at 2.7 a day, learned place minus today's place. It passes if the 99% range (10,000 draws of blocks of 5 days) lies above zero and the middle value stays above zero without the three biggest days.
+- **Shown beside it, deciding nothing:** early right marks, other numbers of marks, and ProbTor at the same storms with the same shift. That is a stand-in, not the judge's "ProbTor, listed storms": the highest ProbTor within 10 km at the storms of our table (98 right on the 140 days, where the judge's has 113 in tornado-ai-2's log).
+- By GAIN.md, point 6, a gain here is **a gain of the place**, not of the forecast. It says where to draw the mark, not that a storm is known to be dangerous any better.
+- Once. If it fails, today's place stays.
+
+Rehearsal on the 140 days (`rehearsal.txt`): 191 to 177 at 2.7 a day, as in the tries. The shift moves ProbTor's stand-in by +1 there. The learned shift is small: 1.2 km ahead and 0.7 to the right in the middle, 90 of 100 between -3.1 and 5 ahead and -2.3 and 3.7 to the right. Without the three biggest days the gain on the 140 days is only 6 (90% 0 to 13), so I expect a close call at best.

@@ -1,0 +1,31 @@
+shift ahead [-3.1  1.2  5. ] km, right [-2.3  0.7  3.7] km (5, 50, 95 of 100 rows)
+140 days, 768 tornadoes; three biggest ['2023-03-31', '2024-05-08', '2024-05-06']
+net-line today              0.7: 72 right, 1 early, 75 found of 98 |  1.4: 120 right, 2 early, 125 found of 196 |  2.7: 177 right, 12 early, 187 found of 378 |  5: 252 right, 29 early, 254 found of 700 |  8: 301 right, 54 early, 298 found of 1120 |
+net-line, learned place     0.7: 77 right, 1 early, 82 found of 98 |  1.4: 127 right, 2 early, 137 found of 196 |  2.7: 191 right, 14 early, 200 found of 378 |  5: 264 right, 32 early, 278 found of 700 |  8: 325 right, 53 early, 318 found of 1120 |
+ProbTor today               0.7: 20 right, 0 early, 21 found of 98 |  1.4: 49 right, 7 early, 45 found of 196 |  2.7: 98 right, 12 early, 84 found of 378 |  5: 146 right, 29 early, 139 found of 700 |  8: 188 right, 39 early, 175 found of 1120 |
+ProbTor, learned place      0.7: 19 right, 0 early, 21 found of 98 |  1.4: 49 right, 6 early, 46 found of 196 |  2.7: 99 right, 13 early, 89 found of 378 |  5: 153 right, 29 early, 142 found of 700 |  8: 195 right, 41 early, 182 found of 1120 |
+at 0.7 a day
+  right marks, learned place minus today: +5.0  90% 1.0 to 10.0  99% 0.0 to 13.0;  without the three biggest days +3.0  90% 0.0 to 6.0  99% 0.0 to 8.0
+  early right marks, the same: +0.0  90% 0.0 to 0.0  99% 0.0 to 0.0;  without the three biggest days +0.0  90% 0.0 to 0.0  99% 0.0 to 0.0
+  ProbTor, learned place minus today: -1.0  90% -3.0 to -0.0  99% -3.9 to -0.0;  without the three biggest days -0.0  90% -0.0 to -0.0  99% -0.0 to 0.0
+  lead over ProbTor, both at the learned place: +57.7  90% 28.8 to 92.6  99% 17.0 to 114.5;  without the three biggest days +39.8  90% 18.9 to 64.6  99% 11.0 to 82.5
+at 1.4 a day
+  right marks, learned place minus today: +7.0  90% 1.0 to 14.0  99% -1.0 to 20.0;  without the three biggest days +3.0  90% -1.0 to 8.0  99% -3.0 to 11.0
+  early right marks, the same: +0.0  90% 0.0 to 0.0  99% 0.0 to 0.0;  without the three biggest days +0.0  90% 0.0 to 0.0  99% 0.0 to 0.0
+  ProbTor, learned place minus today: -0.1  90% -1.5 to 1.3  99% -2.9 to 2.7;  without the three biggest days -0.8  90% -2.2 to -0.0  99% -2.9 to 0.0
+  lead over ProbTor, both at the learned place: +77.6  90% 37.6 to 129.0  99% 25.1 to 165.5;  without the three biggest days +46.1  90% 26.4 to 68.3  99% 17.7 to 83.5
+at 2.7 a day   <- the one number is the first line here
+  right marks, learned place minus today: +14.0  90% 3.0 to 26.0  99% 0.0 to 35.0;  without the three biggest days +6.0  90% 0.0 to 13.0  99% -2.0 to 18.0
+  early right marks, the same: +2.0  90% 0.0 to 5.0  99% 0.0 to 6.0;  without the three biggest days +1.0  90% 0.0 to 3.0  99% 0.0 to 4.0
+  ProbTor, learned place minus today: +1.2  90% -2.6 to 4.9  99% -4.6 to 7.3;  without the three biggest days +1.8  90% -1.5 to 5.4  99% -3.3 to 7.6
+  lead over ProbTor, both at the learned place: +92.2  90% 51.6 to 141.7  99% 36.9 to 176.5;  without the three biggest days +62.4  90% 38.9 to 88.7  99% 27.5 to 105.8
+at 5 a day
+  right marks, learned place minus today: +12.0  90% 2.0 to 24.0  99% -2.0 to 31.0;  without the three biggest days +7.0  90% -1.0 to 16.0  99% -5.0 to 23.0
+  early right marks, the same: +3.0  90% -2.0 to 8.0  99% -4.0 to 12.0;  without the three biggest days +1.0  90% -3.0 to 5.0  99% -5.0 to 7.0
+  ProbTor, learned place minus today: +7.0  90% -1.4 to 15.9  99% -6.2 to 22.0;  without the three biggest days +3.7  90% -3.8 to 11.9  99% -8.3 to 17.7
+  lead over ProbTor, both at the learned place: +110.6  90% 66.4 to 161.7  99% 47.8 to 194.6;  without the three biggest days +84.6  90% 52.3 to 119.7  99% 38.8 to 143.3
+at 8 a day
+  right marks, learned place minus today: +24.0  90% 9.0 to 42.0  99% 4.0 to 54.0;  without the three biggest days +17.0  90% 7.0 to 28.0  99% 3.0 to 35.0
+  early right marks, the same: -1.0  90% -7.0 to 5.0  99% -11.0 to 8.0;  without the three biggest days +2.0  90% -3.0 to 7.0  99% -5.0 to 10.0
+  ProbTor, learned place minus today: +6.9  90% 0.2 to 14.2  99% -3.1 to 19.2;  without the three biggest days +6.6  90% -0.1 to 13.7  99% -3.2 to 18.8
+  lead over ProbTor, both at the learned place: +129.7  90% 76.7 to 192.3  99% 56.3 to 234.0;  without the three biggest days +91.1  90% 58.4 to 126.8  99% 43.4 to 152.7
