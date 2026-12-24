@@ -55,7 +55,7 @@ public class PushMessageTest {
                 assertEquals(name, 1, first.size());
                 WarningRules.News n = first.iterator().next();
                 assertEquals(name, new JSONObject(w.getString("text")).getString("k"), n.event);
-                assertEquals(name, WarningRules.dangerLevel(listed), n.level);
+                assertEquals(name, WarningRules.dangerLevel(listed), n.level, 0);
                 assertEquals(name + ", told twice", 0, tell(told, levels, order[1], now + 60_000).size());
             }
 
@@ -64,6 +64,8 @@ public class PushMessageTest {
             assertEquals(name, WarningRules.inEffect(listed, now), WarningRules.inEffect(m.warning, now));
             assertEquals(name, WarningRules.tornadoEmergency(listed), WarningRules.tornadoEmergency(m.warning));
             assertEquals(name, WarningRules.floodEmergency(listed), WarningRules.floodEmergency(m.warning));
+            // The same words, by the place's clock and not the phone's.
+            for (boolean es : new boolean[] {false, true}) assertEquals(name, WarningText.body(listed, now, es, es), WarningText.body(m.warning, now, es, es));
             for (String words : new String[] {"PARTICULARLY DANGEROUS SITUATION", "UNTIL FURTHER NOTICE"}) {
                 assertEquals(name + ", " + words, WarningRules.text(listed).contains(words), WarningRules.text(m.warning).contains(words));
             }
@@ -122,7 +124,8 @@ public class PushMessageTest {
                 // Two areas, none, half an outline, off the Earth.
                 tornado(phone).put("z", new JSONArray().put("FLC001")), tornado(phone).put("g", new JSONArray()), tornado(phone).put("g", new JSONArray("[[1,2,3,4,5]]")),
                 tornado(phone).put("g", new JSONArray("[[1,2,3,4]]")), tornado(phone).put("g", new JSONArray("[[91,2,3,4,5,6]]")),
-                tornado(phone).put("s", 1.5), tornado(phone).put("x", 1797283920000L), tornado(phone).put("f", 16),
+                tornado(phone).put("s", 1.5), tornado(phone).put("x", 1797283920000L), tornado(phone).put("f", 1024),
+                tornado(phone).put("d", 0.25), tornado(phone).put("u", 7200), tornado(phone).put("u", "-06:00"),
         };
         for (JSONObject o : odd) assertEquals(o.toString(), PushMessage.Kind.LOOK, PushMessage.read(o.toString()).kind);
         JSONObject zones = tornado(phone);

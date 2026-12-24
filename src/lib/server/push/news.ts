@@ -5,7 +5,7 @@
  */
 import { normalizeAlert, type RawAlertFeature } from "../../alerts";
 import { alertCategory, alertMatchesLevel } from "../../alerting/engine";
-import { dangerLevel, endOf, eventOf, isOver, KEEP_MS } from "../../alerting/told";
+import { dangerLevel, endOf, eventOf, floodLevel, isOver, KEEP_MS } from "../../alerting/told";
 import { ALERT_CATEGORIES } from "../../alerting/types";
 import type { WeatherAlert } from "../../api/types";
 import { grownIn, ringsOf, type Rings } from "./squares";
@@ -108,19 +108,41 @@ export const ALL_KINDS = 2 ** ALERT_CATEGORIES.length - 1;
 /** The most a message may weigh: push services take 4,096 bytes, and the encryption needs 103 of them. */
 const MAX_BYTES = 3_900;
 
+/** What a warning says of its danger, one bit each. The phone names these in its notification. */
+const FLAGS: ((m: Message) => boolean)[] = [
+  ({ a }) => a.tags.includes("TORNADO EMERGENCY"),
+  ({ a }) => a.tags.includes("FLASH FLOOD EMERGENCY"),
+  ({ a, text }) => a.tags.includes("PDS") || text.includes("PARTICULARLY DANGEROUS SITUATION"),
+  ({ text }) => text.includes("UNTIL FURTHER NOTICE"),
+  ({ a }) => a.tags.includes("OBSERVED"),
+  ({ a }) => a.tags.includes("TORNADO POSSIBLE"),
+  ({ a }) => a.tags.includes("CONSIDERABLE"),
+  ({ a }) => a.tags.includes("DESTRUCTIVE"),
+  ({ a }) => floodLevel(a) === 1,
+  ({ a }) => floodLevel(a) === 2,
+];
+
+/** "...T18:45:00-06:00" → -360; undefined for a time in UTC, or without a zone. */
+function minutesFromUtc(iso: string | null | undefined): number | undefined {
+  const [, sign, h, m] = /([+-])(\d\d):?(\d\d)$/.exec(iso ?? "") ?? [];
+  return sign && (Number(h) * 60 + Number(m)) * (sign === "-" ? -1 : 1);
+}
+
 /**
  * What goes to a phone, before encryption. Short names, since it all has to fit into one message:
  *
  * v 1 · t "warn" · k event · i message id · r earlier messages, where the event has no number · e kind, in English ·
- * s, o, x when it was sent, begins and ends (seconds) · d danger 0-3 · f 1 tornado emergency, 2 flash flood emergency,
- * 4 particularly dangerous, 8 until further notice · h headline · g rings [lat, lon, lat, lon…], inside being inside an
- * odd number of them, or else z zones and counties, y fire weather zones · at when we sent it (ms)
+ * s, o, x when it was sent, begins and ends (seconds) · u the place's time at its end, in minutes from UTC, and w at its
+ * start where that differs · d danger 0-3 in halves (dangerLevel in told.ts) · f what makes it that, see FLAGS ·
+ * h headline · g rings [lat, lon, lat, lon…], inside being inside an odd number of them, or else z zones and counties,
+ * y fire weather zones · at when we sent it (ms)
  *
  * One too long for that comes without its area and with p 1: the phone looks for itself.
  */
-export function packNews({ m: { a, text, headline, rings, codes }, event, level, ends }: News, at: number): string {
+export function packNews({ m, event, level, ends }: News, at: number): string {
+  const { a, headline, rings, codes } = m;
   const seconds = (iso: string) => Math.round(Date.parse(iso) / 1000);
-  const flag = (bit: number, on: boolean) => (on ? bit : 0);
+  const [zone, before] = [minutesFromUtc(a.ends ?? a.expires), minutesFromUtc(a.onset)];
   const about = {
     v: 1,
     t: "warn",
@@ -131,12 +153,10 @@ export function packNews({ m: { a, text, headline, rings, codes }, event, level,
     s: seconds(a.sent),
     ...(a.onset && { o: seconds(a.onset) }),
     x: Math.round(ends / 1000),
+    ...(zone != null && { u: zone }),
+    ...(before != null && before !== zone && { w: before }),
     d: level,
-    f:
-      flag(1, a.tags.includes("TORNADO EMERGENCY")) |
-      flag(2, a.tags.includes("FLASH FLOOD EMERGENCY")) |
-      flag(4, a.tags.includes("PDS") || text.includes("PARTICULARLY DANGEROUS SITUATION")) |
-      flag(8, text.includes("UNTIL FURTHER NOTICE")),
+    f: FLAGS.reduce((f, says, i) => f | (says(m) ? 1 << i : 0), 0),
     h: headline.length > 160 ? `${headline.slice(0, 157)}…` : headline,
     at,
   };

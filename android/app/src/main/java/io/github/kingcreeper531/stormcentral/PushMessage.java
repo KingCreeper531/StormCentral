@@ -90,8 +90,10 @@ final class PushMessage {
         String event = string(o, "k", 200);
         String id = string(o, "i", 200);
         long sent = whole(o, "s", EARLIEST, LATEST);
-        int flags = (int) whole(o, "f", 0, 15);
-        int danger = (int) whole(o, "d", 0, 3);
+        int flags = (int) whole(o, "f", 0, 1023);
+        double danger = number(o.get("d"));
+        // The place's own time, for the words of the notification.
+        String zone = zone(o, "u", "Z");
 
         JSONArray references = new JSONArray();
         JSONObject parameters = new JSONObject();
@@ -114,20 +116,23 @@ final class PushMessage {
         if ((flags & 2) != 0) says.append("FLASH FLOOD EMERGENCY. ");
         if ((flags & 4) != 0) says.append("PARTICULARLY DANGEROUS SITUATION. ");
         if ((flags & 8) != 0) says.append("UNTIL FURTHER NOTICE. ");
-        if (danger == 2) parameters.put("thunderstormDamageThreat", new JSONArray().put("DESTRUCTIVE"));
-        if (danger == 1) parameters.put("tornadoDetection", new JSONArray().put("OBSERVED"));
+        String name = string(o, "e", 100);
+        if ((flags & 48) != 0) parameters.put("tornadoDetection", new JSONArray().put((flags & 16) != 0 ? "OBSERVED" : "POSSIBLE"));
+        if ((flags & 64) != 0) parameters.put(name.contains("Thunderstorm") ? "thunderstormDamageThreat" : "flashFloodDamageThreat", new JSONArray().put("CONSIDERABLE"));
+        if ((flags & 128) != 0) parameters.put("thunderstormDamageThreat", new JSONArray().put("DESTRUCTIVE"));
+        if ((flags & 768) != 0) says.append("* WHAT...").append((flags & 512) != 0 ? "MAJOR" : "MODERATE").append(" FLOODING.");
 
         JSONObject props = new JSONObject()
                 .put("id", id)
-                .put("event", string(o, "e", 100))
+                .put("event", name)
                 .put("messageType", "Alert")
                 .put("sent", iso(sent))
-                .put("ends", iso(whole(o, "x", EARLIEST, LATEST)))
+                .put("ends", iso(whole(o, "x", EARLIEST, LATEST), zone))
                 .put("headline", o.has("h") && "".equals(o.get("h")) ? "" : string(o, "h", 200))
                 .put("description", says.toString())
                 .put("references", references)
                 .put("parameters", parameters);
-        if (o.has("o")) props.put("onset", iso(whole(o, "o", EARLIEST, LATEST)));
+        if (o.has("o")) props.put("onset", iso(whole(o, "o", EARLIEST, LATEST), zone(o, "w", zone)));
         if (WarningRules.dangerLevel(props) != danger) throw new JSONException("not as dangerous as it says");
         return props;
     }
@@ -192,9 +197,21 @@ final class PushMessage {
     }
 
     private static String iso(long seconds) {
-        SimpleDateFormat f = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US);
-        f.setTimeZone(TimeZone.getTimeZone("UTC"));
-        return f.format(new Date(seconds * 1000));
+        return iso(seconds, "Z");
+    }
+
+    /** {@code zone}: "Z" or "-06:00", which the time is written in. */
+    private static String iso(long seconds, String zone) {
+        SimpleDateFormat f = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US);
+        f.setTimeZone(TimeZone.getTimeZone("Z".equals(zone) ? "UTC" : "GMT" + zone));
+        return f.format(new Date(seconds * 1000)) + zone;
+    }
+
+    /** Minutes from UTC as "-06:00", or {@code none} when it isn't said. */
+    private static String zone(JSONObject o, String key, String none) throws JSONException {
+        if (!o.has(key)) return none;
+        long minutes = whole(o, key, -14 * 60, 14 * 60);
+        return String.format(Locale.US, "%s%02d:%02d", minutes < 0 ? "-" : "+", Math.abs(minutes) / 60, Math.abs(minutes) % 60);
     }
 
     /** The outlines of a GeoJSON shape, in the same form as a message's. */
