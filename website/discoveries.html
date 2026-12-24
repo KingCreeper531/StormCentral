@@ -18,7 +18,7 @@
     <meta property="og:url" content="https://www.stormcentralwx.com/discoveries" />
     <meta property="og:site_name" content="Storm Central" />
     <meta property="og:title" content="Weather discoveries | Storm Central" />
-    <meta property="og:description" content="When an app says 30% for tomorrow, it can mean about 60%. What we found when we checked forecasts and radar against what really happened, and what didn't work." />
+    <meta property="og:description" content="When an app shows only the wettest hour's chance, 30% for tomorrow can mean about 60%. What we found when we checked forecasts and radar against what really happened, and what didn't work." />
     <meta property="og:image" content="https://www.stormcentralwx.com/assets/og-4.jpg" />
     <meta property="og:image:width" content="1280" />
     <meta property="og:image:height" content="640" />
@@ -119,7 +119,7 @@
         <article class="find" id="rain-chance" aria-labelledby="rain-chance-t">
           <div class="find-text">
             <p class="find-meta"><span class="mark held"><svg aria-hidden="true"><use href="#m-held" /></svg>Held up on new days</span> <span>December 2026, counted on 31 new days</span></p>
-            <h3 id="rain-chance-t">When an app says 30% for tomorrow, it can mean about 60%</h3>
+            <h3 id="rain-chance-t">When an app shows only the wettest hour's chance, 30% for tomorrow can mean about 60%</h3>
             <p>
               Some forecasts give a day the chance of rain of its wettest hour. That number is far too low, because the other hours can bring rain
               too. When the wettest hour said 30%, it rained on 63 of 100 days.
@@ -166,15 +166,14 @@
 
         <article class="find" id="snow-on-radar" aria-labelledby="snow-on-radar-t">
           <div class="find-text">
-            <p class="find-meta"><span class="mark held"><svg aria-hidden="true"><use href="#m-held" /></svg>Held up on new days</span> <span>December 2026, checked on 24 new storms</span></p>
+            <p class="find-meta"><span class="mark held"><svg aria-hidden="true"><use href="#m-held" /></svg>Held up on new days</span> <span>December 2026, checked on 24 random moments of 2025 and 2026</span></p>
             <h3 id="snow-on-radar-t">At more than half of the snow reports, the radar map showed next to nothing</h3>
             <p>
               When airport stations reported snow, NOAA's national radar maps showed more than a trace there only 43 to 45 times out of 100. One
               known reason: snow clouds are low, and far from a radar the beam passes above them.
             </p>
             <p>
-              A test map of ours, made from the same NOAA radars and helped by NOAA's forecast, showed more than a trace at 59 of 100. About two
-              thirds of that gain would come on NOAA's maps too.
+              A test map of ours, made from the same NOAA radars and helped by NOAA's forecast, showed more than a trace at 59 of 100.
             </p>
             <p class="find-known">
               Already known: light snow and drizzle from shallow clouds
@@ -207,8 +206,8 @@
             <dl>
               <dt>The test</dt>
               <dd>
-                We compared the maps with what airport stations reported at the same minute, in 24 storms nobody had used while building: 2,981
-                reports of rain or snow, 741 of them snow, and 44,976 dry ones.
+                We compared the maps with what airport stations reported at the same minute, at 24 moments nobody had used while building. They were drawn
+                at random from January 2025 to December 2026. That gave 2,981 reports of rain or snow, 741 of them snow, and 44,976 dry ones.
               </dd>
               <dt>More numbers</dt>
               <dd>
@@ -222,9 +221,11 @@
                 More than a trace means 5 dBZ or more. NOAA's maps also draw fainter echo, and we didn't count that. In a later count on other days
                 (1,746 reports of snow), NOAA's base map had some echo, however faint, at 66 of 100, and 5 dBZ or more at 49. A snow report can also
                 mean very light snow. We didn't measure how much of it is
-                because of low clouds. These are 24 storms, not whole winters. For rain you can clearly see, NOAA's maps were better than ours, and
-                ours paints rain a little too wide near its edge. In Canada, 42% of the stronger echo is missing in ours. It's a test and not in the
-                app.
+                because of low clouds. These are 24 moments, not whole winters. For rain you can clearly see, NOAA's maps were better than ours, and
+                ours paints rain a little too wide near its edge. In Canada, 42% of the stronger echo is missing in ours. Much of our map's lead
+                could be had on NOAA's maps too: with the same learning from
+                airport reports and the same forecast, they got about two thirds of it. That was counted for rain and snow together, on the 51 moments we
+                built with, and not for snow alone. Our map is a test and not in the app.
               </dd>
             </dl>
           </details>
@@ -340,8 +341,9 @@
             <h3 id="line-swirls-t">In a line of storms, the tornado's swirl tended to be taller, with heavier rain</h3>
             <p>
               Storms often join into a line, and in it the wind can turn strongly at several places at once: swirls. We compared the one that made a tornado
-              8 to 13 minutes later with the others in the same line at the same minute. Height and heavy rain in the core, taken together, were higher at the tornado's swirl, also when the swirls were equally strong: one ordinary step more of the
-              two taken together went with about twice the odds.
+              8 to 13 minutes later with the others in the same line at the same minute. In 71 of 100 cases, the tornado's swirl was
+              above the average of the others in height and heavy rain, taken together. In 29 it was not. Half of the tornado's swirls reached higher than
+              about 17,000 feet, half of the others higher than about 10,000. Swirls of the same strength showed the difference too.
             </p>
             <p>
               But it hardly helps to pick the right one. The strongest swirl was the tornado's in 68 of 100 cases, and in 32 it was not. With height and
@@ -377,8 +379,10 @@
               </dd>
               <dt>More numbers</dt>
               <dd>
-                A case is one tornado's swirl with the other swirls of its line, 314 of them with the values needed. With the swirl's strength accounted for, the odds were 2.02 times as high for each step (95% range 1.62 to 2.64); on the days we
-                worked it out on, 1.62 (1.26 to 2.10). 72 of 100 of the other swirls were only a stronger spot on a long band of changing wind. With that accounted for it's 1.84 (1.49 to 2.44). Among swirls of their own only it was 2.13 (1.14 to 6.78), from just 52 cases, so very rough. With a wrong swirl called the tornado's, it's 1.01: no difference, as it should be.
+                A case is one tornado's swirl with the other swirls of its line, 314 of them with the values needed. With the swirl's strength accounted for, the odds of being the tornado's swirl were 2.02 times as high for each step up in height and rain
+                together (95% range 1.62 to 2.64); on the days we worked it out on, 1.62 (1.26 to 2.10). A step is one standard deviation, about as far
+                as a swirl usually is from the average. For height alone that was about 7,600 feet (2.3 km). The 71 of 100 and the heights were counted after
+                the result was in, and they decided nothing. 72 of 100 of the other swirls were only a stronger spot on a long band of changing wind. With that accounted for it's 1.84 (1.49 to 2.44). Among swirls of their own only it was 2.13 (1.14 to 6.78), from just 52 cases, so very rough. With a wrong swirl called the tornado's, it's 1.01: no difference, as it should be.
               </dd>
               <dt>How sure we are</dt>
               <dd>
@@ -452,7 +456,8 @@
               a second forecast. Tomorrow's high was then off by 2.1&nbsp;°F and the low by 2.5, closer than either forecast alone.
             </p>
             <p>
-              In Europe a mix of twelve forecasts, corrected with airports nearby, made tomorrow's miss 12 to 15% smaller and day 5's 16 to 19%.
+              In Europe we mixed twelve forecasts and corrected them with airports nearby. The miss was 12 to 15% smaller than with one alone for tomorrow, and
+              16 to 19% smaller for day 5.
             </p>
             <p class="find-known">
               Long known: NOAA builds its National Blend of Models on this idea.
@@ -557,7 +562,7 @@
             <h3 id="town-myth-t">&ldquo;The river protects our town&rdquo;: we found no sign of it</h3>
             <p>
               Many people say that a river, a hill or the city itself keeps tornadoes away. So we followed rotating storms on radar as they crossed such
-              places, and compared them with the same crossing where there's nothing.
+              places, and compared them with storms crossing ground with no such place.
             </p>
             <p>
               We found no difference behind big rivers and lakes. Behind cities and hills we found none either, but there we can't rule out that about a
@@ -570,9 +575,9 @@
             </p>
           </div>
           <figure class="fig">
-            <figcaption>Rotation left behind the place, when it's 100 where there's nothing. The pale part is where the true number can lie.</figcaption>
+            <figcaption>How much rotation was left after the storm had crossed. 100 is what was left where there's no river, lake, hill or city. The pale part is where the true number can lie.</figcaption>
             <ul class="bars">
-              <li><span>Where there's nothing</span> <b>100</b><i style="--w: 83.3%"></i></li>
+              <li><span>No such place in the way</span> <b>100</b><i style="--w: 83.3%"></i></li>
               <li class="hit"><span>Behind rivers and lakes</span> <b>96 to 106</b><i style="--w: 88.3%; --from: 90.6%"></i></li>
               <li><span>Behind cities</span> <b>84 to 109</b><i style="--w: 90.8%; --from: 77.1%"></i></li>
               <li><span>Behind hills</span> <b>82 to 115</b><i style="--w: 95.8%; --from: 71.3%"></i></li>
@@ -591,7 +596,7 @@
               </dd>
               <dt>More numbers</dt>
               <dd>
-                Against places where there's nothing, with 95% ranges. Rivers and lakes: 1.3% more (4% less to 6% more), and 3.9% more (3% less to 12%
+                Compared with crossings where there's no such place, with 95% ranges. Rivers and lakes: 1.3% more (4% less to 6% more), and 3.9% more (3% less to 12%
                 more) in the weeks kept closed; 25,984 crossings on 2,781 days. Cities: 4.5% less (16% less to 9% more), closed weeks 5.2% less (20% less
                 to 12% more); 9,881 crossings on 2,624 days. Hills: 2.8% less (18% less to 15% more), closed weeks 1.9% less (26% less to 29% more); 2,025
                 crossings on 1,022 days. A storm can count more than once, and the ranges take that into account.
@@ -620,14 +625,14 @@
         <article class="find" id="first-storm" aria-labelledby="first-storm-t">
           <div class="find-text">
             <p class="find-meta"><span class="mark once"><svg aria-hidden="true"><use href="#m-once" /></svg>Measured once</span> <span>December 2026, on 503 days of May to September, 2021 to 2026</span></p>
-            <h3 id="first-storm-t">Storms start where it rained yesterday, and just as much where it will rain tomorrow</h3>
+            <h3 id="first-storm-t">Storms start more often where it rained yesterday, but that doesn't show the rain is the cause</h3>
             <p>
               On days without a front nearby, the first storm came up 1.38 times as often over ground that got rain the day before as over dry ground. That
               looks like proof that wet ground makes storms. But for places where it rained the day <em>after</em>, it was 1.52 times, and tomorrow's rain
               can't cause today's storm.
             </p>
             <p>
-              So the simple comparison can't tell a cause from a habit. Maybe some regions just stay stormy for days. Or wet ground does help, and today's
+              So this comparison can't show whether the rain is the cause. Maybe some regions just stay stormy for days. Or wet ground does help, and today's
               storm wets it for tomorrow too.
             </p>
             <p class="find-note">Dry places get first storms too. Nothing here says where no storm will form.</p>
@@ -839,7 +844,7 @@
             </p>
           </div>
           <figure class="fig">
-            <figcaption>Storms on the list as strongly rotating, with hardly any rotation near the ground half an hour before</figcaption>
+            <figcaption>Storms the radars' list calls strongly rotating: how many showed hardly any rotation near the ground, half an hour before the tornado?</figcaption>
             <ul class="bars whole">
               <li class="hit"><span>Storms without a tornado</span> <b>25 of 50</b><i style="--w: 50%"></i></li>
               <li><span>Storms that made one</span> <b>9 of 50</b><i style="--w: 18%"></i></li>
@@ -878,7 +883,7 @@
             <p>
               We compared storms in smoke with storms in clean air on the same day, at the same energy. The hail size on radar was 4% higher in smoke
               and the
-              lightning 3% higher. Both are so close to zero that it can be chance.
+              lightning 3% higher. Both differences are small enough to be chance.
             </p>
             <p>
               That doesn't mean smoke does nothing. Our smoke map is sometimes wrong, and that makes any effect look smaller than it is.
@@ -886,7 +891,7 @@
             <p class="find-note">This says nothing about how dangerous a storm in smoke is, and it's no reason to take a warning less seriously.</p>
           </div>
           <figure class="fig">
-            <figcaption>Storms in smoke, when storms in clean air at the same energy are 100. The pale part is where the true number can lie, if the smoke map is right.</figcaption>
+            <figcaption>Storms in smoke, compared with storms in clean air at the same energy, which count as 100. The pale part is where the true number can lie, if the smoke map is right.</figcaption>
             <ul class="bars">
               <li><span>Clean air</span> <b>100</b><i style="--w: 83.3%"></i></li>
               <li class="hit"><span>Hail size on radar, in smoke</span> <b>99 to 110</b><i style="--w: 92%; --from: 89.9%"></i></li>
@@ -953,7 +958,7 @@
             <p class="find-note">This says nothing about how dangerous a storm in smoke is.</p>
           </div>
           <figure class="fig">
-            <figcaption>Lightning, when storms in clean air at the same energy are 100</figcaption>
+            <figcaption>Lightning, compared with storms in clean air at the same energy, which count as 100</figcaption>
             <ul class="bars">
               <li><span>Thick smoke, first days</span> <b>130</b><i style="--w: 94.9%"></i></li>
               <li><span>Thick smoke only tomorrow, first days</span> <b>137</b><i style="--w: 100%"></i></li>
