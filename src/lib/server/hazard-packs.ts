@@ -24,7 +24,7 @@ interface Pack {
 }
 
 /** Outline corners in one pack, about a byte each once compressed: small enough to get those in view first, large enough to be few. */
-const FULL = 20_000;
+const FULL = 28_000;
 /** What an alert's words weigh, in corners. */
 const WORDS = 40;
 /** A pack below this counts as a small one, and this many of them are laid together. */
