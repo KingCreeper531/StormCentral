@@ -40,6 +40,7 @@ export function GET() {
       clock: clockState(),
       weather: weatherServiceState(),
     },
-    { headers: { "Cache-Control": "no-store" } },
+    // Read by public/offline.html too, which has another address in the Android app and asks the backup copy as well.
+    { headers: { "Cache-Control": "no-store", "Access-Control-Allow-Origin": "*" } },
   );
 }
