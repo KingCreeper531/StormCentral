@@ -3,6 +3,7 @@ Off-limits time (public) and the proof blocks (secret).
 
   python draw_blocks.py weeks                                   → off-limits.json
   python draw_blocks.py blocks <secret file> <folder outside the repository>
+  python draw_blocks.py rest <secret file> <folder outside the repository>      → the days for the hail and wind test
   python draw_blocks.py check <block's file>                    is it the block whose hash was published?
 
 The secret is a random text that only the keeper has. The blocks follow from it and off-limits.json, and only their
@@ -21,6 +22,7 @@ OLD = os.path.join(HERE, "..", "tornado-look", "used-days.json")
 SEED = 20261224  # for the public part only
 FIRST_CLOSED, LAST = dt.date(2026, 1, 1), dt.date(2026, 12, 20)
 BLOCKS, FROM_2026, FROM_BEFORE = 3, 104, 66
+VERSION_3 = "2025-08-05"  # NOAA's ProbSevere has been version 3 since then
 
 
 def span(a, n):
@@ -64,9 +66,16 @@ def blocks(secret):
     return [sorted(map(str, b)) for b in out]
 
 
-def as_text(number, days, secret):
-    salt = hashlib.sha256(f"salt {number} {secret}".encode()).hexdigest()
-    return f"block {number}\n" + "\n".join(days) + f"\nsalt {salt}\n"
+def rest(secret):
+    """Every closed day in no block since ProbSevere's version 3, and version 1's random proof days since then (used for tornadoes only)."""
+    taken = {d for b in blocks(secret) for d in b}
+    old = set(json.load(open(OLD))["proof_days"])
+    return sorted(d for d in {x for p in pool() for x in p} | old if d >= VERSION_3 and d not in taken)
+
+
+def as_text(number, days, secret, name="block"):
+    salt = hashlib.sha256(f"salt {'' if name == 'block' else name + ' '}{number} {secret}".encode()).hexdigest()
+    return f"{name} {number}\n" + "\n".join(days) + f"\nsalt {salt}\n"
 
 
 if __name__ == "__main__":
@@ -89,6 +98,12 @@ if __name__ == "__main__":
             hashes[f"block {k}"] = {"days": len(days), "sha256": hashlib.sha256(text.encode()).hexdigest(), "used_by": None}
         json.dump(hashes, open(os.path.join(HERE, "blocks.json"), "w"), indent=1)
         print(json.dumps(hashes, indent=1))
+    elif what == "rest":
+        text = as_text(1, rest(secret := open(sys.argv[2]).read().strip()), secret, "hail and wind")
+        open(f"{sys.argv[3]}/hail-and-wind-1.txt", "w").write(text)
+        hashes = json.load(open(os.path.join(HERE, "blocks.json")))
+        hashes["hail and wind 1"] = {"days": text.count("\n") - 2, "sha256": hashlib.sha256(text.encode()).hexdigest(), "used_by": None}
+        json.dump(hashes, open(os.path.join(HERE, "blocks.json"), "w"), indent=1)
     else:
         text = open(sys.argv[2]).read()
         name = text.split("\n")[0]

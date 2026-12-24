@@ -4,6 +4,18 @@ Kept by the keeper of the proof blocks. Newest first.
 
 | When (UTC) | Who | What | Days | Outcome |
 |---|---|---|---|---|
+| 2026-12-24 22:09 | tornado-lines (branch of that name) | Gate: do nine numbers about a line of storms say anything beside path 2's chance? Rule pushed (34bbca16), no result yet | Gate: about 98 of path 2's 169 open days, without the 71 of tornado-missed. If it passes: one count on the 119 days of path 2's `to-read/first.txt`, after path 2's try 2. Radar and wind of four open days (2022-03-10, 2023-02-27, 2023-07-11, 2024-05-27) were used to try the code, no tornado read | Open |
+| 2026-12-24 22:09 | tornado-scans (branch of that name) | The TorNet network learned further, and with a storm's last scans; a gate first. Days settled, no result yet | Gate: 128 of the 140 days. One count, once, on path 1's 280 other newer days. The network learns from 2020 to 2022 only | Open |
+| 2026-12-24 22:09 | tornado-ai-2, second and last look at the lead of idea 6 | Early right marks at 5 a day, idea 6 minus net-line, both unchanged. Counts if the 90% range is above zero, also without the three biggest days in the middle | The 140 open days of 2023 to 2025 that lie within 2 days of an exam day; path 1 had never looked at them. Afterwards they are kept as a reserve: ask the keeper first | Rule pushed, scans being read |
+| 2026-12-24 21:51 | tornado-early, try 1 of 10 | 285 learning days instead of 200 | 120 open days | Not passed: +1.1 right of 100 at 4 a day, 99% -1.0 to 7.5. Used all the same, because it isn't worse and covers the new days |
+| 2026-12-24 21:21 | tornado-ai-2, its named test (55bcfaac) | The network's gain: net-line against the same without the network, right marks at 2.7 a day | The 280 newer days on which nothing was chosen | **Passed: +75, 99% 24 to 135,** without the three biggest days +56 (11 to 109). My own count is below |
+| 2026-12-24 21:21 | tornado-ai-2, idea 6, try 5 of 10 (version chosen at 20:31, 8f250d6a) | Read and learned at the tornado's usual place | Chosen on the 140, counted on the 280 | Not passed: +1, 99% -34 to 34. The best of twelve had been 26 ahead on the 140 days: luck. More early marks at 5 and 8 a day, not named before: a lead |
+| 2026-12-24 21:08 | Hail and wind path (branch storm-ai-hail-wind, not pushed yet) | Days given for hail and damaging wind, nothing counted yet | To learn and choose: up to 1,160 open days of 2021 to 2025, 75 of them since ProbSevere's version 3; its exact list follows on its branch. For one test: 56 secret days outside the blocks (RULES.md) | Open |
+| 2026-12-24 20:40 | keeper (WIDER.md; rule and code 63469d1a, 01ed210a before the count) | Asked by the parent session: in a line of storms, a stretch of 50 km instead of a point? One setting, one try | Path 1 on 128 newer open days, path 2 on 44 others. The 71 days that gave the idea were only for trying out the code | No, for both: at the same ground 129 tornadoes found instead of 172, a day -0.33 [99%: -0.61 to -0.13]; path 2 52 instead of 70. Marks stay points |
+| 2026-12-24 20:13 | tornado-missed, last count (b5c82d40) | Are marks 10 to 25 km from a missed tornado more than chance? Explains only; rule pushed at 20:12, before the count | The same 71 open days | Yes: 18 of 110 missed lines, 0.2 expected with swapped hours, and 5.4 times [3.4 to 15.5] as many marks for the same area as 25 to 40 km out. The tornado lies as often left as right of them, so no fixed shift helps. That 5 of the 18 marks are right about another tornado was added afterwards |
+| 2026-12-24 20:15 | tornado-low-wind (198a3463, 1b0286ee) | Gate: does the measured wind below 1 km say anything new beside path 2's chance? | 57 open days with tornadoes, then 34 others for one count of the best of the four numbers. None is a compare or closed day | **No, stopped by its own rule.** Helicity and shear 48 to 52 of 100 pairs (50 says nothing). The angle between inflow and shear had 53.1 [49.8 to 56.7]; on the 34 days, by a rule pushed before (eb532457), 52.5 [46.9 to 57.9]. A small use isn't ruled out. An early look at 13 of the 57 days by mistake is written down there; no idea was run with trees, nothing goes into the joined version |
+| 2026-12-24 20:02 | tornado-far (6161a64a) | Extra looks for storms the nearest radar can't see well: six ideas, all written down before their results; one test, committed before the count | Ideas on 60, the test on the other 80 of path 1's 140 newer days. All 140 are now used by this session | No gain: 95 right marks to 92 at 2.7 a day, 99% -6 to 15 |
+| 2026-12-24 19:37 | tornado-missed (branch tornado-sky) | Which tornadoes do both older paths miss, and why? Explains only, nothing is learned or chosen | The 71 open days that both paths have scored | Done (fde88dcf): 337 of 459 missed by both, 96 of them without a trace (28 of 100 [23 to 36]; between 21 and 39 depending on what counts as unusual). Main level named beforehand; the comparison with strong storms, the results without the big days and the reasons for missing were added after the first result. An idea that comes out of it is decided on other days |
 | 2026-12-24 19:26 | tornado-sky, 459b274c | Gate: do eight lightning and cloud-top numbers say anything new beside path 2's chance? | 60 open days with tornadoes (`tools/tornado-sky/days.txt` there) | No. Afterwards 7 checks of the same numbers (56 looks), which decide nothing. For delays, one hour of file names and upload times of the closed day 2025-06-10 was listed; nothing was opened, so the day stays in the exam |
 | 2026-12-24 10:41 | Rotation check (branch storm-twins, 6c5bd71e) | Level for a Level 2 rotation check on ProbTor marks | 150 free days, none of them a compare day (`tools/rotation-check/level-days.txt` there) | Stopped by its own rule: 14.4% of the wrong marks gone, 25% needed. Compare days not opened |
 | 2026-12-24 02:54 | TVS rule with ProbSevere (`../tornado-look/RESULT.md`) | One test on fresh days | 377 free days (`../tornado-look/tvs-rule-days.json`) | Limits met, but hardly tested on the new ProbSevere. Next test on the days of 2026 in the first block |
@@ -20,7 +32,7 @@ Counted from the logs of the sessions on 2026-12-24 at 18:47 UTC. A "look" is on
 | tornado-early | about 10 | about 16 (its own count) | 28, 40, later 80 | The 80 were also among the 200 days by which ideas were kept or dropped |
 | keeper (this branch) | 3 | 2 | 72 | ProbTor and version 1 only, to test the judge |
 | rotation check | 0 | 0 | 0 | Not opened |
-| tornado-together | **1 of 5** | 3 (each path alone, and the plain union) | 79 that both paths have scored | How different the two paths are; nothing chosen by it. Counted twice on one occasion after a loader mistake. The same comparison with tornado-early's corrected table belongs to this look, if nothing else in it changes |
+| tornado-together | **1 of 5** | 3 (each path alone, and the plain union) | 79 that both paths have scored | How different the two paths are; nothing chosen by it. Counted twice on one occasion after a loader mistake. The same comparison with tornado-early's corrected table belongs to this look, if nothing else in it changes. Done on 2026-12-24, 21:55 UTC, with one more number of marks (1.8 a day), by which nothing was chosen: still look 1 |
 
 **In all: about 19 looks, about 30 versions.** So these days are for comparing, not for proving (GAIN.md).
 
@@ -30,10 +42,15 @@ Counted from the logs of the sessions on 2026-12-24 at 18:47 UTC. A "look" is on
 ## Code read for leaks
 | When (UTC) | Branch and commit | Result |
 |---|---|---|
+| 2026-12-24 22:09 | tornado-ai-2, `chains.py` (`eligible`), and version 1's `storms.py`, which the judge uses | **A small look ahead that I had overlooked, found by tornado-together:** a cell is dropped when a nearer radar scans up to 20 minutes *after* it. Measured on 40 of the 280 days: 124 of 140,023 cells (0.09 of 100), only when a radar comes back after a pause. It says nothing about tornadoes and hits path 1 and ProbTor at listed storms alike. The tables stay; a live run can't do it, and the next new tables shouldn't |
+| 2026-12-24 22:09 | tornado-ai-2, 55bcfaac | The new code read: no leak found. A restart had skipped 74 of 48,751 scans that belong to two days; put right for the 280 days, 19 scans of the 140 days are still missing |
 | 2026-12-24 18:51 | tornado-ai-2, 834727c0 | No leak in time found: lists, ProbSevere files, looks and chances use only what was there. Folds keep 3 days apart. Numbers not counted again yet |
 | 2026-12-24 18:51 | tornado-early, c5ecc36d | One leak in time: MRMS files that came 30 minutes or more late count as 2 minutes late (`grids.py`). 12 of the 112 days read since 2023, with 100 of 753 tornadoes, most of them in June 2025. And `ready` looks only at the newest files, not at late ones of the 40 minutes before (0.5% of the steps). Fixed on 2026-12-24, 19:05 UTC (27 of its 285 days changed); its new count is running |
 | 2026-12-24 19:20 | tornado-far, f12d07c7 | No leak in time found: every scan counts from its real upload, folds as in path 1, "far" by the storm's place at the time. The last count is planned on 140 days, 60 of which chose the ideas: to be decided on other days |
 | 2026-12-24 19:20 | tornado-together, e30fb0c3 | No leak found. Closed days are dropped while loading, rows whose mere presence would tell the truth are left out, folds are the paths' own. Rules were committed before their results |
+| 2026-12-24 20:05 | tornado-far, 6161a64a | The log of the final count read. The test was decided by days that hadn't chosen anything, and both sides stood at the same places. The no is sound for what was tried. One reason why little came out: the rotation was read around the listed place, not where the tornado usually is |
+| 2026-12-24 20:14 | tornado-low-wind, 198a3463 | No leak found: a profile counts from its real upload, a station 10 minutes after its report (assumed, and said so), and only rows before the tornado are compared. Nothing found that could hide an effect either: the wind agrees with a forecast model at 724 radars, and unmatched it points the right way. The gate could see middling effects, not small ones, and it only tried the nearest profile, not one picked for the storm. The last count (1b0286ee) changed the log only |
+| 2026-12-24 20:14 | tornado-together, 76644ffe | What is new since e30fb0c3 read: no leak. Path 1's places are moved once, by the judge's own function; its tables still hold the listed places, so they can't be moved twice. The far radars stay out. Nothing counted on the 42 shared days yet |
 | 2026-12-24 19:28 | tornado-sky, 459b274c | Its gate says no, and the no is sound: no mistake found in time, place or motion that could hide an effect, and the plan was pushed before the result. It could have seen middling effects, not small ones. No idea used, no mark counted |
 
 ## Counted again by the keeper
@@ -47,3 +64,36 @@ Counted from the logs of the sessions on 2026-12-24 at 18:47 UTC. A "look" is on
 
 - **Both leads hold,** but 38 of 100 of the first path's lead over ProbTor, and 28 of 100 of the second's, was only ProbTor standing in the wrong place.
 - **The leak of tornado-early hardly matters:** with the real upload times it has 158 right marks instead of 159 at 4.1 a day, 238 instead of 241 at 7.9.
+
+### Path 1 on the 280 newer days (2026-12-24 22:09 UTC)
+The kept version (`second` in `storms/newer-days.parquet`, tornado-tables 7db0aa46), my own tables, judge version 4. 1,080 tornadoes, 3.9 a day, as on all free days since 2023 (3.9): so these are ordinary days, and "right of 100" can be quoted for them.
+
+| | marks a day | right of 100 | found of 100 | EF2 and stronger | minutes ahead | right marks before or without a warning |
+|---|---|---|---|---|---|---|
+| **Path 1** | 2.7 | **37.9 [33.3 to 42.7]** | 27.5 [21.9 to 32.6] | 81 of 127 | 1.1 | 42 of 286 |
+| Path 1, lower level | 5.0 | 27.0 [23.6 to 30.7] | 34.7 [28.7 to 40.3] | 85 of 127 | 1.9 | 76 of 378 |
+| ProbTor, all its storms, 70% | 2.7 | 16.1 [12.1 to 21.5] | 11.8 [7.9 to 15.6] | 40 of 127 | 2.2 | 23 of 123 |
+| ProbTor, listed storms, 30% | 13.7 | 10.6 [9.0 to 12.5] | 36.6 [30.4 to 42.0] | 87 of 127 | 5.6 | 117 of 408 |
+| TVS | 25.4 | 3.9 [3.1 to 4.7] | 27.0 [23.2 to 30.8] | 60 of 127 | 4.5 | 89 of 280 |
+| Tornado warnings | 6.7 | 25.4 [22.4 to 29.0] | 47.5 [42.1 to 51.8] | 96 of 127 | 4.0 | – |
+
+Right marks at the same number of marks (99% range of the difference in all):
+- against ProbTor at listed storms 286 to 143 (73 to 231), without the three biggest days 209 to 106 (53 to 166)
+- against ProbTor at all storms 286 to 122 (79 to 286)
+- against TVS 594 to 280 at 25.4 a day, 90% range above zero
+- against the warnings, at their 6.7 a day, 436 to 478: **the warnings stay ahead**
+
+**All four limits are met on these days,** and in 2023, 2024 and 2025 alone the lead over ProbTor is above zero (90%).
+
+**Could anything on the 280 days have been known?**
+- *To the model:* the network was learned up to 2022, the first step from 2020 to 2022, the second step in folds with 3 days clear.
+- *A second step of my own,* learned from the 140 other days only: 253 right marks with the network, 211 without, ProbTor 143. So the lead isn't made by the folds. The network's part is smaller in mine (+42, 99% 2 to 86; +52 when it is also read beside the place). Two of path 1's inputs aren't in the shared table, so the last 23 to 33 marks aren't rebuilt.
+- *To its author:* version, number and days were written down at 19:00 and 19:30 UTC, before the network had looked at these days. Tables of 121 of the 280 days existed before, no count on them is in the log.
+- *The better place* (5 km behind, 3.7 right) was measured on 248 days, 30 of them among these. Without the 30: 37.4 right, 161 to 73.
+- *Late files:* from the real upload times in my own tables ProbTor comes out the same (143).
+- **Not checked:** the way from the raw scan to the network's value. I read that code but didn't run it. That happens when a candidate is handed over.
+
+**ProbSevere's version 3** (since 2025-08-05) is on 37 of the days, with 38 tornadoes: 16 marks, 5 right. That says nothing yet, and all of 2026 is version 3.
+
+### Path 2 with the right file times (2026-12-24 22:09 UTC)
+`open-days/kept-rows.parquet` (tornado-tables), learned from 285 days. On the 120 open days of before, at 4.1 a day: 168 right marks instead of 157, against ProbTor's 90 (a day 0.66 [0.34 to 1.03]). On all 169 open days, 1,529 tornadoes, at 2.7 a day 218 to 114 (0.63 [0.39 to 0.88]), without the three biggest days 165 to 86. Nothing moved by more than its range. These days are very rich in tornadoes (9 a day), so its "right of 100" isn't quotable. Found at 2.7 a day: 16.5 of 100, under limit 2.
