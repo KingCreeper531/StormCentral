@@ -168,3 +168,16 @@ False rotation is 32 points more common among quiet storms, far above the 10 at 
 
 ## The error of the rotation, measured
 From 1,434 storms of the open days, scan to scan, no outcome read: rotation 0.22 to 0.33 SD, its 30-minute trend at most 0.52 SD. An error that all scans of a storm share can't be seen this way. The test on made-up data with 0.33 and 0.52, 1,000 rounds: a sign that does nothing reaches p below 0.0125 in 1.9 of 100 rounds (3 allowed), a true 1.4 comes back as 1.42. So the correction can be trusted **for the storms before cleaning.** Cleaning makes the storms more alike, and the same error becomes a larger share. The test is repeated with the cleaned sets, and only that one counts.
+
+## The rule checked on 100 new pictures: not passed
+Only storms with 10 m/s or more, none from the first round, outcome hidden, verdicts pushed (224947e8) before the key was read:
+
+| | 31 tornado storms | 69 quiet storms |
+|---|---|---|
+| Rotation in a storm of its own | 18 | 13 |
+| Long wind-shift line | 12 | 37 |
+| Hardly any rotation, or noise at the edge of the echo | 1 | 19 |
+
+False rotation is still 24 points more common among quiet storms (90% range 14 to 33). The limit is 10. **By this plan that is a stop: no sign is computed with this cleaning.** Any further step is decided and written down here before it is taken.
+
+What stays uncertain: one viewer, one scan of each storm, and only 31 tornado storms, because no more were left on the days loaded so far. That storms of their own are more common among the tornado storms was seen while looking. It is not one of the signs, and it is a reason why the groups aren't alike yet.
