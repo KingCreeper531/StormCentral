@@ -1,7 +1,7 @@
 """
 Learns the networks of GATE.md: A (three looks), B (the newest alone), each five times, without one fold of 2020 to 2022.
 
-  python learn.py <folder with moments, looks> <A|B> <out folder> [passes] [folds, all]     one process a fold, one thread each
+  python learn.py <folder with moments, looks> <A, B or AB> <out folder> [passes] [folds, all]     one process a fold, one thread each
 """
 import glob
 import json
@@ -172,7 +172,8 @@ if __name__ == "__main__":
     os.makedirs(out, exist_ok=True)
     passes = int(more[0]) if more else 25
     folds = [int(c) for c in more[1]] if len(more) > 1 else range(5)
-    with get_context("spawn").Pool(min(4, len(folds))) as p:
-        r = p.map(one, [(folder, way, out, passes, f) for f in folds], chunksize=1)
+    todo = [(folder, w, out, passes, f) for w in way for f in folds]
+    with get_context("spawn").Pool(min(4, len(todo))) as p:
+        r = p.map(one, todo, chunksize=1)
     json.dump(r, open(f"{out}/{way}.json", "w"))
     print(r)
