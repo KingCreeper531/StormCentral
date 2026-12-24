@@ -11,6 +11,8 @@ const world = vi.hoisted(() => ({
   wrong: {} as Record<string, string>,
   up: [] as string[],
   uploading: () => {},
+  /** The source of the data doesn't answer. */
+  noData: false,
 }));
 const keyOf = (file: string) => path.basename(file, ".mp4");
 const fail = (at: string, file: string) => {
@@ -37,8 +39,10 @@ vi.mock("./youtube", async (original) => ({
     return "FAKEFAKE001";
   },
 }));
-const kind = async (): Promise<Video[]> =>
-  world.made.map((key) => ({ key, template: "tropical.html", title: key, description: "", tags: [], playlist: "", es: { title: key, description: "" }, data: { storm: { title: key, stage: "Hurricane", forecast: [] } } }));
+const kind = async (): Promise<Video[]> => {
+  if (world.noData) throw new Error("the source doesn't answer");
+  return world.made.map((key) => ({ key, template: "tropical.html", title: key, description: "", tags: [], playlist: "", es: { title: key, description: "" }, data: { storm: { title: key, stage: "Hurricane", forecast: [] } } }));
+};
 vi.mock("./kinds/tropical", () => ({ tropicalKind: kind }));
 vi.mock("./kinds/recap", () => ({ recapKind: kind }));
 vi.mock("./kinds/breaking", () => ({ breakingKind: kind }));
@@ -47,7 +51,7 @@ describe("a scheduled run", () => {
   let dir: string;
   beforeEach(() => {
     dir = mkdtempSync(path.join(tmpdir(), "short-run-"));
-    Object.assign(world, { made: [], wrong: {}, up: [], uploading: () => {} });
+    Object.assign(world, { made: [], wrong: {}, up: [], uploading: () => {}, noData: false });
     for (const f of ["log", "warn", "error"] as const) vi.spyOn(console, f).mockImplementation(() => {});
     vi.useFakeTimers({ toFake: ["Date"] });
   });
@@ -97,6 +101,20 @@ describe("a scheduled run", () => {
     world.made = ["tropical-kirk"];
     world.wrong = { "tropical-kirk": "upload" };
     expect(await go("tropical", "2026-10-02T15:40:00Z", "2026-10-02")).toMatchObject({ posted: "false", retry: "true", remember: "false", failed: false });
+  });
+
+  it("is made again within the hour when its data can't be loaded, and a quiet day is left alone", async () => {
+    world.made = ["tropical-kirk"];
+    world.noData = true;
+    expect(await go("tropical", "2026-10-02T15:40:00Z", "2026-10-02")).toMatchObject({ posted: "false", retry: "true", remember: "false", failed: false });
+    world.noData = false;
+    expect(await go("tropical", "2026-10-02T16:25:00Z", "2026-10-02")).toMatchObject({ posted: "true", retry: "false", failed: false });
+    expect(world.up).toEqual(["tropical-kirk"]);
+    world.made = [];
+    expect((await go("tropical", "2026-10-03T15:40:00Z", "2026-10-03")).retry).toBeUndefined();
+    // Breaking news has its own check every 10 minutes: a run without data says so.
+    world.noData = true;
+    expect(await go("breaking", "2026-05-20T19:00:00Z", "2026-05-20")).toMatchObject({ failed: true });
   });
 
   it("leaves breaking news without a voice to the next check, but says when it can't be uploaded", async () => {

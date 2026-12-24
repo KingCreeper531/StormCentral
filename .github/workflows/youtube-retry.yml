@@ -1,5 +1,5 @@
 # Every hour: makes again the YouTube videos that weren't posted because no
-# voice could read them or YouTube didn't take them (shorts/retry.ts), until
+# voice could read them, YouTube didn't take them or their data couldn't be loaded (shorts/retry.ts), until
 # they're up or their news is old. It fails only for one that never went up.
 # cron-job.org starts it on the hour's 25th minute (shorts/cron-job-org.ts);
 # GitHub's own schedule, often hours late, is the backup.
