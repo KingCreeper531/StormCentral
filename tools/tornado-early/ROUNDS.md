@@ -143,3 +143,16 @@ Written down before the results are known:
 - **The pictures once more, unchanged (try 2 of 10).** Round 10 passes at 90%, and by a rough estimate only just or not at 99%. The kept recipe (four runs of the trees, two of the network, the curve) against its trees alone, on the first 150 open days read after the 200, which no idea has been judged on. The number: right marks of 100 at 4 marks a day; it counts when the 90% range is above zero and the middle value stays above zero without the three biggest days. Counted once, when the 150 are read (49 are there). Changed before any result: the next days read are 2023 to 2025 only, because another path has read them and both need the same days. Round 10's gain was clear in those years and not in 2020 to 2022, so a pass will hold for 2023 to 2025 first of all; the years are shown apart.
 
 **A mistake in the times, found by another path on 2026-12-24 and put right.** A file uploaded 30 minutes to a day late was taken for a later copy and counted as if it had come after 2 minutes, but such files really came late. Also, only the newest files of a row were looked at, not the ones of the 40 minutes before. It touches 27 of the 285 days read. On seven of them many right rows were known too late to be right: 2024-07-01 (25, now 7) and six days of June 2025 (628, now 380). On four others a few went, on the rest none. All results of rounds 1 to 11 contain it, so they are a little too good on those days. The fields don't depend on it, only the moment a row could be known (`ready.py`); when files come late and together, only the newest scan counts now. The kept recipe is learned again with the right times, and round 12 is counted against that, not against the old one.
+
+**The kept recipe again with the right times** (learned again from the same 200 days, counted on the 120 open days; range 90%, then 99%), right of 100:
+
+| Marks a day | Before | Right times | Difference, 90% | 99% |
+|---|---|---|---|---|
+| 2 | 29.3 | 27.5 [20 to 36] | -1.8 [-4.6 to 1.8] | [-6.3 to 3.8] |
+| 4 | 23.2 | 22.5 [16 to 27] | -0.7 [-2.6 to 0.3] | [-3.9 to 1.0] |
+| 7 | 17.1 | 16.4 [12 to 22] | -0.7 [-1.4 to 0.0] | [-1.9 to 0.6] |
+| 13 | 10.7 | 11.6 [8 to 15] | +0.9 [-0.4 to 1.4] | [-0.9 to 1.9] |
+
+- The mistake didn't clearly change the marks: a little lower at few marks a day, nothing outside its range. These are the numbers that count from now on.
+- **The gain from the pictures is less sure than rounds 10 and 11 said.** Against the trees alone, with the right times and on the 120 open days: +2.8 at 4 marks a day, 90% range [-0.3 to 4.2], 99% [-1.9 to 5.3]; without the three biggest days +2.6, 90% [0.8 to 4.7], 99% [-0.2 to 6.0]. So on these days it isn't clear even at 90%, and rounds 10 and 11 had 80 compare days more. It stays a lead until try 2 is counted on new days; the recipe isn't changed before that.
+- **The leads over ProbTor in rounds 1 to 11 are too large.** They were counted against an older version of ProbTor's marks, with places that weren't corrected. The test path's newer count (judge version 4, 120 open days, first shared table) gives 159 right marks to 90 at about 4 a day, a lead of +0.57 a day [0.31 to 0.88]. From now on version 4 is used.
