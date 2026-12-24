@@ -1,11 +1,11 @@
 /**
  * Once an hour (.github/workflows/youtube-retry.yml): makes again the videos
- * that weren't posted because no voice could read them (voice.ts), until they
- * are up or their news is old. A run that ends that way leaves a marker in
- * the Actions cache (shorts-retry-<kind>-<its day>-<run>); this finds the
- * markers and starts the kind again the way its schedule does, so everything
- * else about a scheduled run holds: quiet days are skipped, nothing is posted
- * twice.
+ * that weren't posted because no voice could read them (voice.ts) or YouTube
+ * didn't take them, until they are up or their news is old. A run that ends
+ * that way leaves a marker in the Actions cache
+ * (shorts-retry-<kind>-<its day>-<run>); this finds the markers and starts the
+ * kind again the way its schedule does, so everything else about a scheduled
+ * run holds: quiet days are skipped, nothing is posted twice.
  */
 import { eastern, shortDay } from "./post";
 
@@ -40,7 +40,7 @@ export interface Cache {
   created_at: string;
 }
 
-/** Which kinds to start again, which never got a voice while they were news, and which markers are done with. */
+/** Which kinds to start again, which never went up while they were news, and which markers are done with. */
 export function plan(caches: Cache[], now: number): { retry: string[]; lost: string[]; drop: number[] } {
   const newest = new Map<string, Cache & { day: string }>();
   const drop: number[] = [];
@@ -72,29 +72,48 @@ export function plan(caches: Cache[], now: number): { retry: string[]; lost: str
   return { retry, lost, drop };
 }
 
-async function main() {
-  const { GITHUB_TOKEN: token, GITHUB_REPOSITORY: repo, GITHUB_REF_NAME: ref = "main" } = process.env;
+/** One look: starts what's waiting and clears what's done; returns the videos that never went up. */
+export async function look(env: Record<string, string | undefined>, ask: typeof fetch = fetch): Promise<string[]> {
+  const { GITHUB_TOKEN: token, GITHUB_REPOSITORY: repo, GITHUB_REF_NAME: ref = "main" } = env;
   const api = async (method: string, path: string, body?: unknown) => {
-    const res = await fetch(`https://api.github.com/repos/${repo}/actions/${path}`, {
+    const res = await ask(`https://api.github.com/repos/${repo}/actions/${path}`, {
       method,
       headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" },
       body: body ? JSON.stringify(body) : undefined,
       signal: AbortSignal.timeout(30_000),
     });
-    if (!res.ok) throw new Error(`${method} ${path}: ${res.status} ${(await res.text()).slice(0, 200)}`);
+    // A marker that's already gone is as good as deleted.
+    if (!res.ok && !(method === "DELETE" && res.status === 404)) throw new Error(`${method} ${path}: ${res.status} ${(await res.text()).slice(0, 200)}`);
     return res.status === 204 ? null : ((await res.json().catch(() => null)) as { actions_caches?: Cache[] } | null);
   };
   const list = async (key: string) => (await api("GET", `caches?per_page=100&sort=created_at&direction=desc&key=${key}`))?.actions_caches ?? [];
-  const markers = await list("shorts-retry-");
-  if (!markers.length) return console.log("Every video has its voice; nothing to make again.");
-  const { retry, lost, drop } = plan([...markers, ...(await list("shorts-posted-et-"))], Date.now());
-  for (const kind of retry) {
-    await api("POST", "workflows/youtube-shorts.yml/dispatches", { ref, inputs: { kind, scheduled: "true" } });
-    console.log(`Started ${kind} again: it had no voice.`);
+  // When GitHub doesn't answer, the next hour does it again: no reason for a failed run, nor to leave out the rest.
+  const passing = (what: string) => (err: unknown) => console.warn(`::warning::${what}; the next hour tries again: ${err instanceof Error ? err.message : err}`);
+  try {
+    const markers = await list("shorts-retry-");
+    if (!markers.length) {
+      console.log("Every video is up; nothing to make again.");
+      return [];
+    }
+    const { retry, lost, drop } = plan([...markers, ...(await list("shorts-posted-et-"))], Date.now());
+    for (const kind of retry) {
+      await api("POST", "workflows/youtube-shorts.yml/dispatches", { ref, inputs: { kind, scheduled: "true" } }).then(
+        () => console.log(`Started ${kind} again: it isn't up yet.`),
+        passing(`Couldn't start ${kind}`),
+      );
+    }
+    for (const id of drop) await api("DELETE", `caches/${id}`).catch(passing("Couldn't clear a marker"));
+    return lost;
+  } catch (err) {
+    passing("Couldn't look for videos to make again")(err);
+    return [];
   }
-  for (const id of drop) await api("DELETE", `caches/${id}`);
-  // The runs that couldn't read it ended well, as another try was coming: this is where a video that never went up shows.
-  if (lost.length) throw new Error(`Not posted, since no voice could read it in time: ${lost.join(", ")}`);
+}
+
+async function main() {
+  const lost = await look(process.env);
+  // The runs that didn't get there ended well, as another try was coming: this is where a video that never went up shows.
+  if (lost.length) throw new Error(`Not posted in time: ${lost.join(", ")} (its runs of YouTube Shorts say why)`);
 }
 
 if (process.argv[1]?.endsWith("retry.mjs")) {

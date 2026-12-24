@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { plan, stillNews, type Cache } from "./retry";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { look, plan, stillNews, type Cache } from "./retry";
 
 const at = (s: string) => Date.parse(s);
 let n = 0;
@@ -49,5 +49,60 @@ describe("making a video again when no voice could read it", () => {
   it("clears markers it can't read", () => {
     const m = cache("shorts-retry-snow-101", "2026-12-22T14:58:00Z");
     expect(plan([m], at("2026-12-22T15:25:00Z"))).toEqual({ retry: [], lost: [], drop: [m.id] });
+  });
+});
+
+describe("asking GitHub", () => {
+  const now = "2026-12-22T16:25:00Z";
+  const markers = [
+    cache("shorts-retry-snow-2026-12-22-101", "2026-12-22T14:58:00Z"),
+    cache("shorts-retry-fire-2026-12-22-102", "2026-12-22T15:10:00Z"),
+    cache("shorts-retry-recap-2026-12-20-103", "2026-12-21T04:10:00Z"),
+    cache("shorts-retry-lesson-104", "2026-12-21T04:10:00Z"),
+  ];
+  /** GitHub's API, answering `status` to what `fails` picks; `asked` is what it was asked to do. */
+  const github = (fails: (method: string, what: string) => number | undefined) => {
+    const asked: string[] = [];
+    const ask = async (url: string, init: RequestInit) => {
+      const [method, body] = [init.method!, String(init.body ?? "")];
+      const what = url.replace(/.*\/actions\//, "") + body;
+      const status = fails(method, what);
+      if (method !== "GET") asked.push(`${method} ${/"kind":"(\w+)"/.exec(body)?.[1] ?? markers.find((m) => what.endsWith(`/${m.id}`))?.key.split("-")[2]}`);
+      if (status) return new Response("Bad gateway", { status });
+      if (method !== "GET") return new Response(null, { status: 204 });
+      return Response.json({ actions_caches: what.includes("shorts-retry-") ? markers : [] });
+    };
+    return { asked, ask: ask as unknown as typeof fetch };
+  };
+  const go = async (fails: Parameters<typeof github>[0]) => {
+    vi.useFakeTimers({ now: at(now), toFake: ["Date"] });
+    const warned = vi.spyOn(console, "warn").mockClear().mockImplementation(() => {});
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    const g = github(fails);
+    const lost = await look({ GITHUB_REPOSITORY: "o/r" }, g.ask);
+    return { lost, asked: g.asked, warnings: warned.mock.calls.map((c) => String(c[0])) };
+  };
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  it("starts what's waiting, clears what's done, and names what never went up", async () => {
+    expect(await go(() => undefined)).toEqual({ lost: ["recap of 2026-12-20"], asked: ["POST snow", "POST fire", "DELETE lesson", "DELETE recap"], warnings: [] });
+  });
+
+  it("leaves it to the next hour when GitHub doesn't answer, without a failed run", async () => {
+    const list = await go((method) => (method === "GET" ? 502 : undefined));
+    expect(list).toMatchObject({ lost: [], asked: [] });
+    expect(list.warnings).toEqual([expect.stringMatching(/^::warning::Couldn't look .*502/)]);
+    // One kind that can't be started doesn't stop the others.
+    const start = await go((method, what) => (method === "POST" && what.includes("snow") ? 502 : undefined));
+    expect(start.asked).toEqual(["POST snow", "POST fire", "DELETE lesson", "DELETE recap"]);
+    expect(start.warnings).toEqual([expect.stringMatching(/^::warning::Couldn't start snow.*502/)]);
+  });
+
+  it("doesn't mind a marker that's gone already", async () => {
+    const r = await go((method) => (method === "DELETE" ? 404 : undefined));
+    expect(r).toMatchObject({ lost: ["recap of 2026-12-20"], warnings: [] });
   });
 });

@@ -1,8 +1,9 @@
 /**
  * What counts as posted. A kind posts once a day, a video that no voice could
- * read (voice.ts) is made again within the hour (retry.ts), and nothing goes
- * up twice. main.ts decides here what to skip and what to tell the workflow,
- * which keeps the markers and the kind's memory in the Actions cache.
+ * read (voice.ts) or that YouTube didn't take is made again within the hour
+ * (retry.ts), and nothing goes up twice. main.ts decides here what to skip and
+ * what to tell the workflow, which keeps the markers and the kind's memory in
+ * the Actions cache.
  */
 import type { Memory, Post } from "./variety";
 import type { Video } from "./video";
@@ -29,9 +30,9 @@ export function shortDay(kind: string, ms: number): string {
 const ANOTHER: Record<string, string> = { snow: "SHORTS_SNOW_UNTIL", review: "SHORTS_REVIEW_UNTIL", history: "SHORTS_HISTORY_DATE", lesson: "SHORTS_LESSON" };
 export const isAnother = (kind: string, env: Env) => !!env[ANOTHER[kind] ?? ""];
 
-/** The post of `v` that already went up today, if any: with two storms, the one that had its voice when the other hadn't. */
-export function upToday(v: Pick<Video, "key">, kind: string, memory: Memory, now = Date.now()): Post | null {
-  return memory.posts.findLast((p) => p.key === v.key && !p.another && shortDay(kind, p.at) === shortDay(kind, now)) ?? null;
+/** The post of `v` for `day` that's already up, if any: with two storms, the one that had its voice when the other hadn't. */
+export function upToday(v: Pick<Video, "key">, kind: string, memory: Memory, day: string): Post | null {
+  return memory.posts.findLast((p) => p.key === v.key && !p.another && (p.day ?? shortDay(kind, p.at)) === day) ?? null;
 }
 
 /** The older copy a new video takes the place of (SHORTS_REPLACE), or null; throws before anything is made when that can't be done. */
@@ -45,9 +46,9 @@ export function replaces(env: Env, made: number, idOf: (link: string) => string 
 }
 
 export interface Ran {
-  /** How many videos went up, and how many didn't because nothing could read them. */
+  /** How many videos went up, and how many didn't: nothing could read them, or the upload or the drawing failed. */
   uploaded: number;
-  voiceless: number;
+  missed: number;
   /** Not today's video (isAnother). */
   another: boolean;
   /** On schedule, so the hourly check can start it again the same way. */
@@ -58,10 +59,10 @@ export interface Ran {
 export function outcome(r: Ran) {
   return {
     /** Today's is up, so a later run has nothing left to do. */
-    posted: r.uploaded > 0 && !r.voiceless && !r.another,
+    posted: r.uploaded > 0 && !r.missed && !r.another,
     /** Leave a marker for the hourly check. */
-    retry: r.voiceless > 0 && r.scheduled,
-    /** Keep the kind's memory. Not when nothing went up for want of a voice: the next try needs it as it was (fire.ts compares with yesterday's sizes). */
-    remember: r.uploaded > 0 || !r.voiceless,
+    retry: r.missed > 0 && r.scheduled,
+    /** Keep the kind's memory. Not when nothing went up that should have: the next try needs it as it was (fire.ts compares with yesterday's sizes). */
+    remember: r.uploaded > 0 || !r.missed,
   };
 }

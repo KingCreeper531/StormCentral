@@ -35,6 +35,7 @@
  *   SHORTS_VOICE=false     no narrator, and so nothing is uploaded: no video goes up without its voice (otherwise edge-tts
  *                          reads a script timed to the scenes, or a voice on this computer; see voice.ts)
  *   SHORTS_VOICE_NAME      the narrator's voice (default en-US-AndrewNeural; "offline" for the one on this computer)
+ *   SHORTS_DAY             the day the video is for, from the workflow (default: worked out from the clock, post.ts)
  *   SHORTS_REPLACE         the YouTube id or link of an older copy, made private once the new video is up
  *   SHORTS_AI=true         livelier narration: a model rewrites the script, every line checked against the facts (script.ts)
  *   ANTHROPIC_API_KEY      the Anthropic API writes it instead of Ollama (ANTHROPIC_MODEL, default claude-haiku-5-5)
@@ -68,7 +69,7 @@ import { historyKind } from "./kinds/history";
 import { tropicalKind } from "./kinds/tropical";
 import { weeklyKind } from "./kinds/weekly";
 import { narration, type Cue } from "./narration";
-import { isAnother, outcome, replaces, upToday } from "./post";
+import { isAnother, outcome, replaces, shortDay, upToday } from "./post";
 import { renderShort, renderStill } from "./render";
 import { livelyNarration } from "./script";
 import type { Kind, Video } from "./video";
@@ -116,6 +117,8 @@ async function main() {
   if (!make) throw new Error(`Unknown SHORTS_KIND "${kind}" (${Object.keys(KINDS).join(", ")})`);
   const outDir = env.SHORTS_OUT_DIR || "shorts/out";
   mkdirSync(outDir, { recursive: true });
+  // The one the run started on, like the workflow's markers: a recap that's up a minute after 12Z is still last night's.
+  const itsDay = env.SHORTS_DAY || shortDay(kind, Date.now());
 
   const made = await make({ env, fixtures: env.SHORTS_FIXTURES || undefined, save: env.SHORTS_SAVE || undefined });
   // What this kind posted lately: the same news isn't posted again (manual runs make it anyway), and each post
@@ -127,15 +130,15 @@ async function main() {
   const voiced = env.SHORTS_VOICE !== "false";
   const upload = env.SHORTS_UPLOAD === "1" && !!creds && voiced;
   const videos = made.filter((v) => {
-    const seen = upToday(v, kind, memory) ?? repeatOf(v, memory);
+    const seen = upToday(v, kind, memory, itsDay) ?? repeatOf(v, memory);
     if (!seen) return true;
     console.log(`${v.key}: the same news went up ${Math.round((Date.now() - seen.at) / 3_600_000)} h ago ("${seen.title}")${manual ? "; making it anyway (manual run)" : "; skipping it"}.`);
     return manual;
   });
   const old = replaces(env, videos.length, videoId);
   if (!videos.length) {
-    // The other storm went up without a voice to wait for, and this one is gone: nothing left to do today.
-    if (upload && made.length && made.every((v) => upToday(v, kind, memory))) setOutput("posted", "true");
+    // The other storm went up and this one is gone: nothing left to do today.
+    if (upload && made.length && made.every((v) => upToday(v, kind, memory, itsDay))) setOutput("posted", "true");
     return console.log(`No ${kind} video this time.`);
   }
   const day = new Date().toISOString().slice(0, 10);
@@ -153,10 +156,19 @@ async function main() {
   let failed: unknown = null;
   const breaking = kind === "breaking";
   const another = isAnother(kind, env);
-  const ran = { uploaded: 0, voiceless: 0, another, scheduled: upload && !manual };
+  const ran = { uploaded: 0, missed: 0, another, scheduled: upload && !manual };
   // Told as soon as it changes, since the run can still be stopped (the last value counts).
   const tell = () => {
     for (const [name, value] of Object.entries(outcome(ran))) setOutput(name, String(value));
+  };
+  // A video that isn't up doesn't stop the others (two storms, say). A scheduled one isn't a failed run either when it's
+  // made again: by youtube-retry.yml every hour, which fails when it never gets there. Breaking news is made again by the
+  // next check, within 10 minutes; nothing would say later that it can't be drawn or uploaded, so those do fail.
+  const miss = (what: string, err: unknown, again = ran.scheduled && !breaking) => {
+    console.error(`::${again ? "warning" : "error"}::${what}, so it isn't posted${again ? `; it's made again ${breaking ? "with the next check" : "within the hour"}` : ""}: ${err instanceof Error ? err.message : err}`);
+    ran.missed++;
+    tell();
+    if (!again) failed = err;
   };
 
   for (const v of videos) {
@@ -169,12 +181,10 @@ async function main() {
     const started = Date.now();
     // Should the voice service be busy, breaking news has the other voice there by the time the pictures are drawn.
     if (breaking && voiced) readyOffline();
-    // One video failing to render doesn't stop the others either; the run still fails at the end.
     try {
       await renderShort(v.template, v.data, out, { ...v.size, cors: v.cors });
     } catch (err) {
-      console.error(`Rendering ${v.key} failed: ${err instanceof Error ? err.message : err}`);
-      failed = err;
+      miss(`Drawing ${v.key} failed`, err);
       continue;
     }
     console.log(`Rendered ${out} in ${Math.round((Date.now() - started) / 1000)} s.`);
@@ -205,65 +215,59 @@ async function main() {
         console.log("Added the narration.");
         saveMeta(said);
       } catch (err) {
-        // The workflow leaves a marker, and youtube-retry.yml makes it again every hour until it has a voice, so this
-        // isn't a failed run. Breaking news is made again by the next check, within 10 minutes.
-        const again = ran.scheduled && !breaking;
-        console.error(`::${again ? "warning" : "error"}::No voice for ${v.key}, so it isn't posted${again ? "; it's made again within the hour" : ""}: ${err instanceof Error ? err.message : err}`);
-        ran.voiceless++;
-        tell();
-        if (!again) failed = err;
+        miss(`No voice for ${v.key}`, err, ran.scheduled);
         continue;
       }
     }
     // Never without its voice.
     if (!upload || !said) continue;
 
-    // One video failing to upload doesn't stop the others (two storms, say); the run still fails at the end.
+    let token: string;
+    let id: string;
     try {
       // A token lasts an hour, and a full-length video can take longer than that to render and read.
-      const token = await accessToken(creds!);
-      const id = await uploadVideo(out, meta, token);
-      // Recorded at once: whatever goes wrong later in the run, a later one mustn't post it again.
-      ran.uploaded++;
-      setOutput("uploaded", "true");
-      tell();
-      const c = chosen.get(v)!;
-      memory.posts.push({ at: Date.now(), key: v.key, title: v.title, subject: v.repeat?.subject, fingerprint: v.repeat?.fingerprint, ...(another ? { another } : {}), ...c });
-      writeMemory(stateDir, kind, memory);
-      console.log(v.size ? `Uploaded → https://youtu.be/${id}` : `Uploaded → https://youtube.com/shorts/${id}`);
-      if (thumb && existsSync(thumb)) {
-        await setThumbnail(id, thumb, token).then(
-            () => console.log("Set the thumbnail."),
-            (err: unknown) =>
-              console.warn(
-                `::warning::Couldn't set the thumbnail: ${err instanceof Error ? err.message : err}` +
-                  (err instanceof YouTubeError && err.status === 403 ? " (custom thumbnails need a verified channel: youtube.com/verify)" : ""),
-              ),
-          );
-      }
-      // A video made again: the older copy goes private (kept on the channel, out of everyone's sight).
-      if (old) {
-        await makePrivate(old, token).then(
-          () => console.log(`Made the older copy private: ${old}`),
-          (err: unknown) => console.warn(`::warning::Couldn't make the older copy (${old}) private: ${err instanceof Error ? err.message : err}`),
-        );
-      }
-      if (env.SHORTS_PLAYLISTS !== "false") {
-        await addToPlaylist(id, v.playlist, PLAYLIST_ABOUT[v.playlist] ?? "", token).then(
-          () => console.log(`Added to the playlist "${v.playlist}".`),
-          (err: unknown) => {
-            const scope = err instanceof YouTubeError && err.status === 403;
-            console.warn(
-              `::warning::Couldn't add the video to "${v.playlist}": ${err instanceof Error ? err.message : err}` +
-                (scope ? " (the refresh token needs the https://www.googleapis.com/auth/youtube scope for playlists)" : ""),
-            );
-          },
-        );
-      }
+      token = await accessToken(creds!);
+      id = await uploadVideo(out, meta, token);
     } catch (err) {
-      console.error(`Uploading ${v.key} failed: ${err instanceof Error ? err.message : err}`);
-      failed = err;
+      miss(`Uploading ${v.key} failed`, err);
       continue;
+    }
+    // Recorded at once: whatever goes wrong later in the run, a later one mustn't post it again.
+    ran.uploaded++;
+    setOutput("uploaded", "true");
+    tell();
+    const c = chosen.get(v)!;
+    memory.posts.push({ at: Date.now(), day: itsDay, key: v.key, title: v.title, subject: v.repeat?.subject, fingerprint: v.repeat?.fingerprint, ...(another ? { another } : {}), ...c });
+    writeMemory(stateDir, kind, memory);
+    console.log(v.size ? `Uploaded → https://youtu.be/${id}` : `Uploaded → https://youtube.com/shorts/${id}`);
+    if (thumb && existsSync(thumb)) {
+      await setThumbnail(id, thumb, token).then(
+          () => console.log("Set the thumbnail."),
+          (err: unknown) =>
+            console.warn(
+              `::warning::Couldn't set the thumbnail: ${err instanceof Error ? err.message : err}` +
+                (err instanceof YouTubeError && err.status === 403 ? " (custom thumbnails need a verified channel: youtube.com/verify)" : ""),
+            ),
+        );
+    }
+    // A video made again: the older copy goes private (kept on the channel, out of everyone's sight).
+    if (old) {
+      await makePrivate(old, token).then(
+        () => console.log(`Made the older copy private: ${old}`),
+        (err: unknown) => console.warn(`::warning::Couldn't make the older copy (${old}) private: ${err instanceof Error ? err.message : err}`),
+      );
+    }
+    if (env.SHORTS_PLAYLISTS !== "false") {
+      await addToPlaylist(id, v.playlist, PLAYLIST_ABOUT[v.playlist] ?? "", token).then(
+        () => console.log(`Added to the playlist "${v.playlist}".`),
+        (err: unknown) => {
+          const scope = err instanceof YouTubeError && err.status === 403;
+          console.warn(
+            `::warning::Couldn't add the video to "${v.playlist}": ${err instanceof Error ? err.message : err}` +
+              (scope ? " (the refresh token needs the https://www.googleapis.com/auth/youtube scope for playlists)" : ""),
+          );
+        },
+      );
     }
   }
 
@@ -271,7 +275,7 @@ async function main() {
   if (failed) throw failed;
 }
 
-main().catch((err) => {
+export const done = main().catch((err) => {
   console.error(err instanceof Error ? err.message : err);
   process.exit(1);
 });

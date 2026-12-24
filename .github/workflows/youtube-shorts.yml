@@ -217,6 +217,8 @@ jobs:
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           ANTHROPIC_MODEL: ${{ vars.ANTHROPIC_MODEL }}
+          # The markers' day: the clock can have passed into the next one by the time it's up.
+          SHORTS_DAY: ${{ steps.today.outputs.date }}
           SHORTS_UPLOAD: ${{ (github.event_name == 'schedule' || inputs.upload || inputs.scheduled) && '1' || '0' }}
           SHORTS_LATEST: ${{ (github.event_name == 'workflow_dispatch' && !inputs.scheduled) && '1' || '0' }}
           SHORTS_PRIVACY: ${{ vars.SHORTS_PRIVACY || 'public' }}
@@ -250,7 +252,7 @@ jobs:
             shorts/out/*.json
             shorts/out/*.jpg
           retention-days: 7
-      # No voice could read it: youtube-retry.yml makes it again every hour, while its day (in the key) lasts.
+      # No voice could read it, or YouTube didn't take it: youtube-retry.yml makes it again every hour, while its day (in the key) lasts.
       - name: Ask for another try within the hour
         if: always() && steps.make.outputs.retry == 'true'
         run: mkdir -p shorts/.retry && date -u > shorts/.retry/at

@@ -8,7 +8,7 @@ import { videoId } from "./youtube";
 
 const at = (s: string) => Date.parse(s);
 const post = (key: string, when: string, more: Partial<Post> = {}): Post => ({ at: at(when), key, title: key, look: 0, question: 0, titleStyle: 0, ...more });
-const ran = (r: Partial<Parameters<typeof outcome>[0]>) => outcome({ uploaded: 0, voiceless: 0, another: false, scheduled: true, ...r });
+const ran = (r: Partial<Parameters<typeof outcome>[0]>) => outcome({ uploaded: 0, missed: 0, another: false, scheduled: true, ...r });
 
 describe("what a run counts as", () => {
   it("is today's video, also when it takes the place of an older copy", () => {
@@ -21,22 +21,28 @@ describe("what a run counts as", () => {
     expect(isAnother("outlook", { SHORTS_SNOW_UNTIL: "2026-12-10T12:00Z", SHORTS_REVIEW_UNTIL: "2026-12-10T12:00Z" })).toBe(false);
   });
 
-  it("is another try later when nothing could read it, with the kind's memory as it was", () => {
+  it("is another try later when it isn't up, with the kind's memory as it was", () => {
     // A saved memory would have the fire compared with today's sizes instead of yesterday's.
-    expect(ran({ voiceless: 1 })).toEqual({ posted: false, retry: true, remember: false });
-    expect(ran({ voiceless: 1, scheduled: false }).retry).toBe(false);
+    expect(ran({ missed: 1 })).toEqual({ posted: false, retry: true, remember: false });
+    expect(ran({ missed: 1, scheduled: false }).retry).toBe(false);
     expect(ran({ uploaded: 1 })).toEqual({ posted: true, retry: false, remember: true });
   });
 
-  it("isn't done for today while one of two storms has no voice, and leaves out the one that's up", () => {
-    expect(ran({ uploaded: 1, voiceless: 1 })).toEqual({ posted: false, retry: true, remember: true });
+  it("isn't done for today while one of two storms isn't up, and leaves out the one that is", () => {
+    expect(ran({ uploaded: 1, missed: 1 })).toEqual({ posted: false, retry: true, remember: true });
     const memory: Memory = { posts: [post("tropical-al182026", "2026-10-02T15:50:00Z")] };
-    const now = at("2026-10-02T16:30:00Z");
-    expect(upToday({ key: "tropical-al182026" }, "tropical", memory, now)?.key).toBe("tropical-al182026");
-    expect(upToday({ key: "tropical-al192026" }, "tropical", memory, now)).toBeNull();
-    expect(upToday({ key: "tropical-al182026" }, "tropical", memory, at("2026-10-03T15:45:00Z"))).toBeNull();
+    expect(upToday({ key: "tropical-al182026" }, "tropical", memory, "2026-10-02")?.key).toBe("tropical-al182026");
+    expect(upToday({ key: "tropical-al192026" }, "tropical", memory, "2026-10-02")).toBeNull();
+    expect(upToday({ key: "tropical-al182026" }, "tropical", memory, "2026-10-03")).toBeNull();
     // A past storm's snowfall made this morning isn't today's.
-    expect(upToday({ key: "snow" }, "snow", { posts: [post("snow", "2026-12-24T14:00:00Z", { another: true })] }, at("2026-12-24T15:00:00Z"))).toBeNull();
+    expect(upToday({ key: "snow" }, "snow", { posts: [post("snow", "2026-12-24T14:00:00Z", { another: true })] }, "2026-12-24")).toBeNull();
+  });
+
+  it("goes by the day a video is for, not by the minute it was up", () => {
+    // Last night's recap, started at 11:50Z and up at 12:01Z, when the next storm day has begun.
+    const memory: Memory = { posts: [post("recap", "2026-12-23T12:01:00Z", { day: "2026-12-22" })] };
+    expect(upToday({ key: "recap" }, "recap", memory, "2026-12-23")).toBeNull();
+    expect(upToday({ key: "recap" }, "recap", memory, "2026-12-22")).not.toBeNull();
   });
 
   it("goes by the Short's own day", () => {
@@ -78,6 +84,7 @@ describe("the workflow", () => {
       "always() && steps.make.outputs.posted == 'true'",
     ]);
     expect(conditions("shorts/.retry")).toEqual(["always() && steps.make.outputs.retry == 'true'", "always() && steps.make.outputs.retry == 'true'"]);
+    expect(yml).toContain("SHORTS_DAY: ${{ steps.today.outputs.date }}");
     expect(yml).toContain("key: shorts-retry-${{ env.SHORTS_KIND }}-${{ steps.today.outputs.date }}-${{ github.run_id }}");
     expect(conditions("path: shorts/.state").filter((c) => c?.includes("always()"))).toEqual([
       "always() && steps.go.outputs.go == 'true' && steps.make.outputs.remember != 'false' && hashFiles('shorts/.state/*') != ''",

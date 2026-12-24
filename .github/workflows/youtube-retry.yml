@@ -1,6 +1,7 @@
 # Every hour: makes again the YouTube videos that weren't posted because no
-# voice could read them (shorts/retry.ts), until they're up or their news is
-# old. cron-job.org starts it on the hour's 25th minute (shorts/cron-job-org.ts);
+# voice could read them or YouTube didn't take them (shorts/retry.ts), until
+# they're up or their news is old. It fails only for one that never went up.
+# cron-job.org starts it on the hour's 25th minute (shorts/cron-job-org.ts);
 # GitHub's own schedule, often hours late, is the backup.
 name: YouTube Shorts retry
 
@@ -32,7 +33,7 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
-      - name: Make again what had no voice
+      - name: Make again what isn't up
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: |

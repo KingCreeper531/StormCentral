@@ -38,6 +38,8 @@ export interface Post {
   question: number;
   titleStyle: number;
   layout?: number;
+  /** The day it's for (post.ts shortDay), which can be over by the time it's up; posts before Dec 24, 2026 don't say. */
+  day?: string;
   /** Made for another day than the one it went up on (post.ts). */
   another?: boolean;
 }
