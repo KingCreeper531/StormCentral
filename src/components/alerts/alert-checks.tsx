@@ -2,13 +2,14 @@
 
 import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { knownAlerts, onNewAlert, qk, useSession } from "@/hooks/queries";
+import { knownAlerts, onNewAlert, qk, riversQuery, useSession, waterTempsQuery } from "@/hooks/queries";
+import { measuredFrom } from "@/lib/geo";
 import { newest } from "@/lib/warnings-age";
 import { getJson } from "@/lib/api/http";
 import { fetchAirQuality, fetchNowcast, type Forecast } from "@/lib/api/open-meteo";
 import type { AlertsResponse } from "@/lib/api/types";
 import { ALARM_KEY, checkRules, checkWarnings, forPhoneClock, TOLD_KEYS, widgetSnapshot, type EngineIO } from "@/lib/alerting/engine";
-import { waterGauge, type WaterTempsResponse } from "@/lib/science/water-gauges";
+import { waterHere } from "@/lib/water-here";
 import { ownTime, trueNow } from "@/lib/feeds/true-time";
 import { checkActivity, checkBriefing, checkLightning, checkRainSoon, checkSpotterReports, checkStorms, type ExtrasIO } from "@/lib/alerting/extras";
 import type { ActivityItem, BlockedUserDto, FeedResponse } from "@/lib/community";
@@ -135,8 +136,6 @@ export const pageIO: EngineIO = {
   // As the page loads it, so a briefing says the same high as the page.
   fetchForecast: (lat, lon) => loadForecast(lat, lon, "auto", ""),
   fetchAir: (lat, lon) => fetchAirQuality(lat, lon),
-  // The gauge the Angler page takes.
-  fetchWater: async ({ lat, lon, name }) => waterGauge((await getJson<WaterTempsResponse>(`/api/water-temps?lat=${lat.toFixed(2)}&lon=${lon.toFixed(2)}`)).gauges, name, trueNow())?.tempC ?? null,
   kvGet: (key) => {
     try {
       return localStorage.getItem(KV_PREFIX + key);
@@ -156,6 +155,25 @@ export const pageIO: EngineIO = {
   replace: (id, n, place) => replaceWebNotification(id, n, ownTime(listAt(place))),
   listAt,
 };
+
+/** The checks run every 30 minutes, and USGS answers our whole server only 50 times an hour: what the page or the check before has is new enough. */
+const WATER_FRESH_MS = 25 * 60_000;
+/** What the Angler page would say of the water at a place, from the same answers. */
+export async function waterFor(qc: QueryClient, place: { lat: number; lon: number; name: string }) {
+  const { radiusKm, riverGauges } = useAppStore.getState();
+  const [temps, rivers] = await Promise.allSettled([
+    qc.fetchQuery({ ...waterTempsQuery(place), staleTime: WATER_FRESH_MS }),
+    qc.fetchQuery({ ...riversQuery(place, radiusKm), staleTime: WATER_FRESH_MS }),
+  ]);
+  const { water, flowChange24h } = waterHere({
+    place,
+    temps: temps.status === "fulfilled" ? temps.value : undefined,
+    sites: rivers.status === "fulfilled" ? measuredFrom(rivers.value.sites, place) : [],
+    picks: riverGauges,
+    now: trueNow(),
+  });
+  return { tempC: water?.tempC ?? null, flowChange24h };
+}
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
@@ -389,7 +407,7 @@ export function AlertChecks() {
       });
       const rules = oneAtATime(async () => {
         const c = cfgRef.current;
-        if (c && !stopped && active() && c.rules.some((r) => r.enabled) && c.settings.custom !== false) await run((io) => checkRules(c, io));
+        if (c && !stopped && active() && c.rules.some((r) => r.enabled) && c.settings.custom !== false) await run((io) => checkRules(c, { ...io, fetchWater: (place) => waterFor(qc, place) }));
       });
       rounds.current = { run: { warnings, extras, rules }, by: cfgRef.current && roundKeys(cfgRef.current) };
       warnings();

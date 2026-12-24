@@ -119,6 +119,8 @@ export interface MetricContext {
   drone: { altitudeM: number; profileId: string };
   /** Measured near the place, for the bite index; without it, estimated from the air. */
   waterTempC?: number | null;
+  /** How a river's flow near the place changed in a day, for the bite index (0.1 is a tenth more). */
+  flowChange24h?: number | null;
 }
 
 /**
@@ -136,7 +138,7 @@ export function metricSeries(metric: RuleMetric, ctx: MetricContext, hours: numb
       .filter((p) => p.t >= t0 && p.t <= ctx.now + hours * 3_600_000);
   }
   if (metric === "bite") {
-    return anglerModel(f, ctx.now, ctx.lat, ctx.lon, { count: hours, gaugeWaterTempC: ctx.waterTempC }).hours.map((h) => ({ t: h.t, v: good && h.bite.missing.length ? null : h.bite.score }));
+    return anglerModel(f, ctx.now, ctx.lat, ctx.lon, { count: hours, gaugeWaterTempC: ctx.waterTempC, flowChange24h: ctx.flowChange24h }).hours.map((h) => ({ t: h.t, v: good && h.bite.missing.length ? null : h.bite.score }));
   }
   const idx = hourRange(f, ctx.now, hours).idx;
   const profile = DRONE_PROFILES.find((p) => p.id === ctx.drone.profileId) ?? DRONE_PROFILES[0]!;
