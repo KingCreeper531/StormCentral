@@ -16,7 +16,7 @@ const LATE_MS = 60_000;
 
 const PROBLEM: Record<NonNullable<NativePush["problem"]>, string> = {
   google: "Google hasn't answered yet. The phone asks again within the hour.",
-  server: "Our server couldn't be reached. The phone tries again by itself.",
+  server: "Our server couldn't set it up yet. The phone tries again by itself.",
   off: "Our server isn't sending warnings right now. The regular check goes on.",
   phone: "This phone couldn't set it up. The phone tries again by itself.",
 };

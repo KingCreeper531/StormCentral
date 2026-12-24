@@ -125,7 +125,7 @@ export const ALERTS: Record<string, string> = {
   "Our server wakes the phone for a new warning, usually a minute or two after it's issued. It can be late or never arrive, and this is not an official warning system. The regular check stays on as a backup.":
     "Nuestro servidor despierta el teléfono cuando hay un aviso nuevo, normalmente uno o dos minutos después de emitirse. Puede llegar tarde o no llegar nunca, y esto no es un sistema oficial de avisos. La comprobación habitual sigue activa como respaldo.",
   "Google hasn't answered yet. The phone asks again within the hour.": "Google aún no ha respondido. El teléfono vuelve a preguntar en menos de una hora.",
-  "Our server couldn't be reached. The phone tries again by itself.": "No se pudo contactar con nuestro servidor. El teléfono lo intenta de nuevo por sí solo.",
+  "Our server couldn't set it up yet. The phone tries again by itself.": "Nuestro servidor aún no pudo configurarlo. El teléfono lo intenta de nuevo por sí solo.",
   "Our server isn't sending warnings right now. The regular check goes on.": "Nuestro servidor no está enviando avisos ahora. La comprobación habitual sigue.",
   "This phone couldn't set it up. The phone tries again by itself.": "Este teléfono no pudo configurarlo. Lo intenta de nuevo por sí solo.",
   "Our server didn't know this phone any more. The phone is registering again, so try once more in a minute.":
