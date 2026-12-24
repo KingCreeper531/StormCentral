@@ -34,6 +34,17 @@ describe("how old the warnings are", () => {
     expect(oldestSince([list(5)], HERE + 30 * 60_000)).toBeNull();
   });
 
+  it("counts a list the page has kept while nobody gives a newer one, after as long as the server's", () => {
+    const kept = (min: number, o: object = {}) => oldestSince([{ ...list(0), dataUpdatedAt: HERE - min * 60_000, error: new Error("403"), fetchStatus: "idle", ...o }], HERE);
+    expect(kept(1.5)).toBeNull();
+    expect(kept(3)).toBe(HERE - 3 * 60_000);
+    // The last try went well, or there's no connection.
+    for (const o of [{ error: null }, { fetchStatus: "paused" }]) expect(kept(3, o)).toBeNull();
+    // They refused half a minute after the list came, and nobody has been asked since: that says nothing of now.
+    expect(kept(3, { errorUpdatedAt: HERE - 2.5 * 60_000 })).toBeNull();
+    expect(kept(3, { errorUpdatedAt: HERE - 0.5 * 60_000 })).toBe(HERE - 3 * 60_000);
+  });
+
   it("is said in both languages", () => {
     addWords("es", ES);
     const text = "Warnings as of {time}, the weather service isn't answering";
