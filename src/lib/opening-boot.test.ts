@@ -1,6 +1,6 @@
 import { getVersion } from "maplibre-gl";
 import { describe, expect, it, vi } from "vitest";
-import { STORM_CELLS_PATH, stormReportsPath } from "./early";
+import { placeAlertsPath, STORM_CELLS_PATH, stormReportsPath } from "./early";
 import { alertsFeed } from "./feeds/alerts";
 import { setUpstreamTransport } from "./feeds/upstream";
 import { withBasemapKey } from "./map/basemap-key";
@@ -85,8 +85,7 @@ describe("the head's opening script", () => {
     const upstream: { url: string; accept?: string }[] = [];
     setUpstreamTransport(async (url, req) => (upstream.push({ url, accept: req.headers.Accept }), { features: [] }));
     await alertsFeed.load(new URLSearchParams("scope=national"));
-    // As hooks/queries rounds a place.
-    await alertsFeed.load(new URLSearchParams({ lat: "36.15", lon: "-95.99" }));
+    await alertsFeed.load(new URLSearchParams(placeAlertsPath(TULSA).split("?")[1]));
     // The check for NOAA's pictures.
     const checks: string[] = [];
     vi.stubGlobal("fetch", async (url: string) => (checks.push(url), new Response("", { headers: { "content-type": "image/png" } })));

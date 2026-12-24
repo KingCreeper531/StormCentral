@@ -13,6 +13,9 @@ declare global {
 /** Two of them the radar's list of reports and storms waits for. */
 export const stormReportsPath = (hours: number, end: number | null = null) => `/api/storm-reports?hours=${hours}${end != null ? `&end=${new Date(end).toISOString()}` : ""}`;
 export const STORM_CELLS_PATH = "/api/storm-cells";
+/** A place's own warnings, to about 100 m (hooks/queries: qk.localAlerts). */
+const r3 = (v: number) => Math.round(v * 1000) / 1000;
+export const placeAlertsPath = (p: { lat: number; lon: number }) => `/api/alerts?lat=${r3(p.lat)}&lon=${r3(p.lon)}`;
 
 /** Whether an address was asked for with the page and nobody has taken the answer yet. */
 export const askedEarly = (url: string): boolean => typeof window !== "undefined" && !!window.__early?.[url];

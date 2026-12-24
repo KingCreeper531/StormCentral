@@ -131,7 +131,8 @@ describe("checkWarnings", () => {
     feed["35.22"] = [emergency];
     const up = (await checkWarnings({ ...cfg(), places: one }, io)).sent;
     expect(up).toHaveLength(1);
-    expect(up[0]!.body).toMatch(/^Tornado emergency/);
+    expect(up[0]!.title).toBe("Tornado Emergency: Norman, OK");
+    expect(up[0]!.body).toMatch(/^Tornado observed\. Until/);
     // Updated again at the same level: quiet.
     feed["35.22"] = [later];
     expect((await checkWarnings({ ...cfg(), places: one }, io)).sent).toHaveLength(0);
@@ -178,6 +179,7 @@ interface Story {
   noted?: Told;
   messages: Record<string, RawAlertFeature["properties"]>;
   says?: Record<string, string>;
+  called?: Record<string, string>;
   checks: { at: string; places: Record<string, string[]>; tells: Record<string, string[]> }[];
 }
 
@@ -186,7 +188,7 @@ describe("which warnings are news (Android runs the same list: WarningRulesTest.
     { id: "home", name: "Home", lat: 40.1, lon: -96.1 },
     { id: "cabin", name: "Cabin", lat: 45.2, lon: -94.5 },
   ];
-  it.each([...stories.real, ...stories.made] as unknown as Story[])("$name", async ({ messages, checks, says = {}, level = "warnings", noted }) => {
+  it.each([...stories.real, ...stories.made] as unknown as Story[])("$name", async ({ messages, checks, says = {}, called = {}, level = "warnings", noted }) => {
     const { io, sent, kv } = fakeIO({});
     if (noted) TOLD_KEYS.forEach((key, i) => kv.set(key, JSON.stringify([noted.ends, noted.levels][i])));
     const told: object[] = [];
@@ -206,7 +208,7 @@ describe("which warnings are news (Android runs the same list: WarningRulesTest.
         for (const name of tells[p.id] ?? []) {
           const m = messages[name]!;
           const headline = m.parameters?.NWSheadline?.[0] ?? m.headline!;
-          expected.push({ now: Date.parse(at), title: `${m.event}: ${p.name}`, body: expect.stringContaining(headline.slice(0, 100)) });
+          expected.push({ now: Date.parse(at), title: `${called[name] ?? m.event}: ${p.name}`, body: expect.stringContaining(headline.slice(0, 100)) });
           const said = says[name];
           if (said != null) expect(told.at(expected.length - 1), name).toMatchObject({ body: expect.stringMatching(new RegExp(`^${said && `${said} `}(Until|From) `)) });
         }
@@ -278,9 +280,20 @@ describe("notifications that are still showing", () => {
   it("make way for the one about its getting worse, and stay as that when it's lowered again", async () => {
     const { check, sent } = phone([]);
     await check([at("1")]);
-    expect(await check([at("2", { tags: ["OBSERVED"] })])).toEqual(["Tornado Warning: Norman, OK | Observed. Until 4:45 PM."]);
+    expect(await check([at("2", { tags: ["OBSERVED"] })])).toEqual(["Tornado Warning: Norman, OK | Tornado observed. Until 4:45 PM."]);
     expect(await check([at("3")])).toEqual(["Tornado Warning: Norman, OK | Until 4:45 PM."]);
     expect(sent).toHaveLength(2);
+  });
+
+  it("get an emergency's name without telling about it again: one shown by an app from before, and one that's lowered", async () => {
+    const { check, screen, sent } = phone([]);
+    const emergency = { tags: ["TORNADO EMERGENCY", "OBSERVED"] };
+    expect(await check([at("1", emergency)])).toEqual(["Tornado Emergency: Norman, OK | Tornado observed. Until 4:45 PM."]);
+    const [id] = screen.keys();
+    screen.set(id!, "Tornado Warning: Norman, OK | Tornado emergency, Observed. Until 4:45 PM.");
+    expect(await check([at("2", emergency)])).toEqual(["Tornado Emergency: Norman, OK | Tornado observed. Until 4:45 PM."]);
+    expect(await check([at("3", { tags: ["OBSERVED"] })])).toEqual(["Tornado Warning: Norman, OK | Tornado observed. Until 4:45 PM."]);
+    expect(sent).toHaveLength(1);
   });
 
   it("stay away once they were closed", async () => {

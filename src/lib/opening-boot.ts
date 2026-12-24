@@ -33,7 +33,7 @@ export function openingBootScript(o: { ask: boolean; maptilerKey?: string; basem
   const ask = `
 if(m!=="severe"||q.get("at"))return;
 var R=s.radar||{},E=window.__early={},N={headers:{Accept:"application/geo+json"},cache:"no-store"};
-var r=function(v){return(Math.round(v*100)/100).toFixed(3)};
+var r=function(v){return(Math.round(v*1000)/1000).toFixed(3)}; // lib/early: placeAlertsPath
 var a=function(u,i){E[u]={answer:fetch(u,i),at:performance.now()};E[u].answer.catch(function(){})},L=[],l=function(u){E[u]=null;L.push(u)};
 var U=${JSON.stringify({ light: style("light"), dark: style("dark"), streets: style("streets") })};
 var p=function(h){var l=document.createElement("link");l.rel="preconnect";l.href=h;l.crossOrigin="anonymous";document.head.appendChild(l)};
