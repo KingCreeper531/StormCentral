@@ -60,7 +60,7 @@ What this says:
 - 24 December, all 594 open days, still with random places playing the storm, before any real result. Two faults found and fixed: (1) four storms on the day without a rain map made every range come out empty; (2) the test left the storm's own position in place, so HRRR's score was 56.6 where luck is 50; now 50.5 (49.5 to 51.4). Counted: 4,722 first storms on 572 days, 2,291 of them on 503 days without a front within 300 km. The front maps are missing for 236 storms (5%); these count as "no front".
 - New test `FS_RANDOM=1`: fake storms at random places with rivals of their own, because near the coast or 105°W all rivals lie on one side, which could give a storm's place away.
 - Two tests of the machinery on all open days, before any real result. (a) 40 runs with a random place playing the storm: ideas 1, 2 and 3 average 1.02, 1.03 and 0.94, and their ranges miss the truth 1, 3 and 2 times in 40 (2 expected). The ranges for the gain in idea 4 missed 20 times in 160 (8 expected), so **they're now drawn 1.4 times as wide**; then 5 in 160. (b) Fake storms at random places with their own rivals, one run: wet 1.14 (0.96 to 1.36), tomorrow 1.04 (0.88 to 1.24), yesterday / tomorrow 1.10 (0.87 to 1.38), edge 0.93 (0.71 to 1.21), all passing for nothing. But the ranking gives them 56.0 (55.1 to 56.9): **luck in idea 4 is about 56, not 50**, because a storm sits in the middle of its rivals. The gain isn't pushed up by that (-0.3).
-- 24 December, the real calculation on the open days: `RESULT_OPEN.md`. It first stopped at idea 4 on a naming bug in the line that widens the range; fixed, ideas 1 to 3 unchanged. No rule for yes or no was changed after seeing the results.
+- 24 December, the real calculation on the open days: `RESULT.md`. It first stopped at idea 4 on a naming bug in the line that widens the range; fixed, ideas 1 to 3 unchanged. No rule for yes or no was changed after seeing the results.
 
 ## Final rules for the closed days (324 days, opened once)
 1. Same scripts, same settings, same four main numbers, same yes, no and undecided as above. `analyze.py closed` applies them itself and prints the verdict, with the one Holm bar. How often storms form at a place comes from the open days only.
@@ -69,3 +69,10 @@ What this says:
 4. **Known in advance:** 324 days are few. The main number of idea 1 will have a range of about 1.4 times either way. So a "yes" needs an effect of about 1.4 (about 1.5 to pass Holm), and a "no" is practically out of reach for ideas 1 to 3. "Undecided" is the likeliest verdict there. Idea 4 can still get a "no".
 5. So that the work isn't wasted, all 918 days together are given as well, named as "all days, also the ones the rules were made on". Expected range for idea 1: about 1.22 either way. This number never makes a "yes". It only says how big an effect can still be.
 6. No second try, no other limits, no other groups. If the download loses days, the number is reported and nothing is replaced.
+
+## After the fresh reader (24 December)
+- Their advice: keep the closed days closed, publish ideas 1 to 3 as undecided and idea 4 as "no" from the open days. Followed. **The closed days were never opened;** the rules above weren't used.
+- Their main point: today's storm wets its own place, so dividing by tomorrow's rain hides part of a real effect. Measured and tried in a made-up world: `RESULT.md`. `simulate.py` can't show it, because its storms don't wet the ground.
+- Front maps repaired, the unknown ones left out: shown beside the first numbers, no verdict changes.
+- The number for all 918 days is dropped, since the closed days stay closed.
+- Every script now refuses closed days without `OPEN_CLOSED_DAYS.txt`, and no numbers come from a part of them.
