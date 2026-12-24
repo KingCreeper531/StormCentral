@@ -9,6 +9,7 @@ import { ClockWatcher } from "@/components/shell/clock-watcher";
 import { DesktopTraySync } from "@/components/shell/desktop-tray-sync";
 import { LocationFollower } from "@/components/shell/location-follower";
 import { ChaserBeacon } from "@/components/community/chaser-beacon";
+import { askWarningsFirst } from "@/hooks/queries";
 import { isTransient, retryDelay } from "@/lib/api/http";
 import { trueNow } from "@/lib/feeds/true-time";
 import { followAppLinks } from "@/lib/native/app-links";
@@ -87,6 +88,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     restoreStores();
+    void askWarningsFirst(queryClient);
     // Android: a link to the website that opened the app goes to its page.
     void followAppLinks();
     // Not in the Android bundle: its assets come from the app's local file server.
@@ -95,7 +97,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
         /* radar still works, just without the persistent tile cache */
       });
     }
-  }, []);
+  }, [queryClient]);
 
   // Keep the document's theme in step with the setting (and the OS, for "system").
   // A custom theme from GitHub wins: its base picks light or dark.

@@ -12,6 +12,8 @@ import { trueNow } from "./true-time";
 
 const NWS = "https://api.weather.gov/alerts/active";
 const HEADERS = { Accept: "application/geo+json" };
+/** Every alert over a point ("35.223,-97.440"). lib/opening-boot asks for it too. */
+export const pointAlertsUrl = (point: string) => `${NWS}?status=actual&message_type=alert,update&point=${point}`;
 /**
  * Warnings are only worth showing while they're current. The server may repeat its last answer for 3 minutes when
  * the NWS fails; an app or browser not at all, so it falls back to the server (feeds/browser.ts) or reports the
@@ -59,7 +61,7 @@ async function ownList(p: LatLon): Promise<AlertsResponse> {
   const point = `${p.lat.toFixed(3)},${p.lon.toFixed(3)}`;
   return withAge(await cached(`alerts:${point}`, 60_000, async () => {
     if (crowded("api.weather.gov").waiting >= LONG_LINE) throw new HttpError("Too many requests to api.weather.gov at the moment", 503);
-    const raw = await upstreamJson<{ features?: RawAlertFeature[]; updated?: string }>(`${NWS}?status=actual&message_type=alert,update&point=${point}`, { headers: HEADERS });
+    const raw = await upstreamJson<{ features?: RawAlertFeature[]; updated?: string }>(pointAlertsUrl(point), { headers: HEADERS });
     hearList(raw.updated);
     return fresh({ alerts: normalizeAlerts(featuresOf(raw), listNow(raw.updated)), updated: new Date(trueNow()).toISOString(), ...(raw.updated && { listChanged: raw.updated }) });
   }, STALE));

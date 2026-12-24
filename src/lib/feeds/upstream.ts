@@ -1,3 +1,4 @@
+import { takeEarly } from "../early";
 import { HttpError, isTransient, retryOnce, withTimeout } from "../api/http";
 import { compareClock } from "./true-time";
 import { noteAnswer } from "./weather-service";
@@ -21,11 +22,15 @@ export type UpstreamTransport = (url: string, req: UpstreamRequest) => Promise<u
 const fetchTransport: UpstreamTransport = async (url, { headers, timeoutMs }) => {
   const sentAt = Date.now();
   const { host } = new URL(url);
-  const res = await fetch(url, {
-    cache: "no-store", // feeds manage caching themselves (see cache.ts)
-    headers,
-    signal: withTimeout(undefined, timeoutMs),
-  }).catch((err: unknown) => {
+  const signal = withTimeout(undefined, timeoutMs);
+  const ask = async () =>
+    (await takeEarly(url, signal)) ??
+    fetch(url, {
+      cache: "no-store", // feeds manage caching themselves (see cache.ts)
+      headers,
+      signal,
+    });
+  const res = await ask().catch((err: unknown) => {
     noteAnswer(host, null);
     throw err;
   });

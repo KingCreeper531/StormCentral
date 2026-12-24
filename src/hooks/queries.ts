@@ -190,30 +190,41 @@ const lastAnswers = new WeakMap<QueryClient, SpotAnswer>();
 
 const PARTIAL_AGAIN_MS = 30_000;
 
+const localAlertsQuery = (client: QueryClient, loc: LatLon) => ({
+  queryKey: qk.localAlerts(loc),
+  queryFn: async ({ signal }: { signal: AbortSignal }) => {
+    const answer = await getJson<AlertsResponse>(`/api/alerts?lat=${r3(loc.lat)}&lon=${r3(loc.lon)}`, { signal }).catch((err): AlertsResponse => {
+      // The NWS answers 400 for places outside the area it covers: nothing failed, but it can't say there are no warnings there.
+      if (err instanceof HttpError && err.status === 400) return { alerts: [], updated: new Date(trueNow()).toISOString(), covered: false };
+      throw err;
+    });
+    hearList(answer.listChanged);
+    const now = Date.now();
+    const before = client.getQueryState<AlertsResponse>(qk.localAlerts(loc));
+    const data = withOthers(newest(answer, before, now), before);
+    lastAnswers.set(client, { ...data, asked: loc, at: knownAt({ data, dataUpdatedAt: now }) });
+    return data;
+  },
+  // Back from another spot that was asked for since: at once, that answer may have what this one doesn't.
+  staleTime: ({ state }: { state: { data?: AlertsResponse; dataUpdatedAt: number } }) => ((lastAnswers.get(client)?.at ?? 0) > knownAt(state) ? 0 : 60_000),
+});
+
+/**
+ * Asks for the saved place's warnings as soon as the settings are read, before anything is drawn with them. On a return
+ * visit the map's code is there already, and running it and drawing the map take a phone a second: useLocalAlerts, which
+ * asks after that, then finds the answer on its way or here.
+ */
+export const askWarningsFirst = (client: QueryClient): Promise<void> => client.prefetchQuery(localAlertsQuery(client, useAppStore.getState().location));
+
 export function useLocalAlerts() {
   const loc = useAppStore((s) => s.location);
   const { enabled, refetchInterval } = usePoll("localAlerts");
   const client = useQueryClient();
   return useQuery({
-    queryKey: qk.localAlerts(loc),
-    queryFn: async ({ signal }) => {
-      const answer = await getJson<AlertsResponse>(`/api/alerts?lat=${r3(loc.lat)}&lon=${r3(loc.lon)}`, { signal }).catch((err): AlertsResponse => {
-        // The NWS answers 400 for places outside the area it covers: nothing failed, but it can't say there are no warnings there.
-        if (err instanceof HttpError && err.status === 400) return { alerts: [], updated: new Date(trueNow()).toISOString(), covered: false };
-        throw err;
-      });
-      hearList(answer.listChanged);
-      const now = Date.now();
-      const before = client.getQueryState<AlertsResponse>(qk.localAlerts(loc));
-      const data = withOthers(newest(answer, before, now), before);
-      lastAnswers.set(client, { ...data, asked: loc, at: knownAt({ data, dataUpdatedAt: now }) });
-      return data;
-    },
+    ...localAlertsQuery(client, loc),
     enabled,
     // One with something missing (`partial`) asks again sooner.
     refetchInterval: ({ state }) => (state.data?.partial && refetchInterval ? PARTIAL_AGAIN_MS : refetchInterval),
-    // Back from another spot that was asked for since: at once, that answer may have what this one doesn't.
-    staleTime: ({ state }) => ((lastAnswers.get(client)?.at ?? 0) > knownAt(state) ? 0 : 60_000),
   });
 }
 
