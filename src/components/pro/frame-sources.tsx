@@ -6,8 +6,9 @@ import { useIntlTimes, useNoaaTimes, useRadarProducts } from "@/hooks/queries";
 import { useRadarLayer, type LayerLoop } from "@/hooks/use-radar-layer";
 import { useRadarLoop } from "@/hooks/use-radar-loop";
 import { useVolumeList } from "@/hooks/use-volume-list";
+import { newestOnly } from "@/lib/newest-only";
 import { listLevel3, newest } from "@/lib/pro/nexrad/aws";
-import { decodedFrame, decodedVersion, holdDecodes, jobKey, liveJob, maxTrailSweeps, peekDecoded, subscribeDecoded, type DecodeJob } from "@/lib/pro/nexrad/client";
+import { decodedFrame, decodedVersion, hasTrail, holdDecodes, jobKey, liveJob, maxTrailSweeps, peekDecoded, subscribeDecoded, type DecodeJob } from "@/lib/pro/nexrad/client";
 import type { TdsMark } from "@/lib/pro/nexrad/derive";
 import type { DeriveSpec } from "@/lib/pro/nexrad/protocol";
 import { archiveNote, l3CodeFor, mrmsLayer, PRO_PRODUCTS, satelliteFrames, type ProProductId } from "@/lib/pro/products";
@@ -54,6 +55,8 @@ export interface PaneFeed {
   scale?: ValueScale | null;
   /** Frames hold decoded radar: the readout reads exact values instead of colours. */
   decoded?: boolean;
+  /** Decoded products: the radar, product and tilt of these frames. Right after a switch they're still those of the last one. */
+  of?: string;
   /** Decoded products: which scale they're on (for picking a colour table). */
   scaleId?: DecodedScaleId;
   /** Level II velocity: the Dealias velocity setting applies. */
@@ -84,10 +87,10 @@ interface SourceProps {
 
 /** Report a feed upward whenever what it shows changes. */
 function useReport(onFeed: (f: PaneFeed) => void, feed: PaneFeed) {
-  const { frames, family, tilts, tilt, elevations, source, loading, empty, missing = false, note, scale, decoded, scaleId, dealias, marks, layer } = feed;
+  const { frames, family, tilts, tilt, elevations, source, loading, empty, missing = false, note, scale, decoded, of, scaleId, dealias, marks, layer } = feed;
   useEffect(() => {
-    onFeed({ frames, family, tilts, tilt, elevations, source, loading, empty, missing, note, scale, decoded, scaleId, dealias, marks, layer });
-  }, [onFeed, frames, family, tilts, tilt, elevations, source, loading, empty, missing, note, scale, decoded, scaleId, dealias, marks, layer]);
+    onFeed({ frames, family, tilts, tilt, elevations, source, loading, empty, missing, note, scale, decoded, of, scaleId, dealias, marks, layer });
+  }, [onFeed, frames, family, tilts, tilt, elevations, source, loading, empty, missing, note, scale, decoded, of, scaleId, dealias, marks, layer]);
 }
 
 const noTilts: ResolvedTilt[] = [];
@@ -231,6 +234,7 @@ function L3Source({ product, site, tilt, frameCount, basis, onFeed, until = null
     empty: list.isError || (list.isSuccess && !jobs.length) || (jobs.length > 0 && failed === jobs.length),
     scale,
     decoded: true,
+    of: `${site}|${product}|${tilt}`,
     scaleId,
   });
   return null;
@@ -289,6 +293,7 @@ function VolumeSource({ product, site, elev, frameCount, basis, onFeed, until = 
           : undefined,
     scale,
     decoded: true,
+    of: `${site}|${product}|${elev}`,
     scaleId,
     dealias: moment === "VEL" && kind !== "nrot",
     marks,
@@ -337,6 +342,8 @@ function peekError(jobs: readonly { job: DecodeJob }[]): string | undefined {
   return undefined;
 }
 
+type Trails = Awaited<ReturnType<typeof maxTrailSweeps>>;
+
 /**
  * The loop as max value trails (lib/pro/nexrad/trail.ts) when `key` (what
  * the trail follows: site, product, tilt) is set: each frame shows the
@@ -348,17 +355,24 @@ export function useTrailFrames(frames: RadarFrame[], key: string | null, signed:
   const [done, setDone] = useState<{ id: string; frames: RadarFrame[] } | null>(null);
   const usable = !!key && !!scale && frames.length > 0 && frames.every((f) => f.sweep);
   const id = usable ? `${key}\n${signed}\n${frames.map((f) => f.id).join("\n")}` : "";
+  // One trail at a time, and then the one for the newest frames: while a loop fills, its scans land faster than trails
+  // are made, and the same workers open them. Another product doesn't wait for this one's, and one that's made already
+  // for nothing.
+  const [lane, setLane] = useState(() => ({ key, take: newestOnly<Trails>() }));
+  if (lane.key !== key) setLane({ key, take: newestOnly<Trails>() });
+  const { take } = lane;
   useEffect(() => {
     if (!id || !scale) return;
     let alive = true;
-    void maxTrailSweeps(id, frames.map((f) => f.sweep!.sweep), signed, scale).then((r) => {
+    const make = () => maxTrailSweeps(id, frames.map((f) => f.sweep!.sweep), signed, scale);
+    void (hasTrail(id) ? make() : take(async () => (alive ? make() : null))).then((r) => {
       if (!alive || !r) return;
       setDone({ id, frames: frames.map((f, i) => ({ ...f, id: `${f.id}#max`, sweep: { sweep: r.sweeps[i]!, colors: r.colors[i]! } })) });
     });
     return () => {
       alive = false;
     };
-  }, [id, frames, signed, scale]);
+  }, [id, frames, signed, scale, take]);
   return id && done?.id === id ? done.frames : frames;
 }
 
