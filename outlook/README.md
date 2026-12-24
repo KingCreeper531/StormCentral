@@ -10,6 +10,7 @@ its first line and on the map. No AI and no key: a weighted sum and fixed senten
 | `load.ts` | Loads single fields of the newest HRRR run by byte range (about 45 MB of its files' several GB), the radar mosaic (MRMS), the last balloons and the airport stations (both from IEM). |
 | `write.ts` | Runs the formula, groups the squares into areas, and collects each area's numbers, the nearest balloon's and the stations' differences from the model. |
 | `main.ts` | Runs it all. Does nothing when the newest run is out already, and waits a few minutes for one that isn't complete. |
+| `record.ts` | What is kept of every outlook on the **outlook-record-data** branch, so it can be judged by the rules in [RECORD.md](RECORD.md). |
 | `data/` | The formula, how common reports are by place, time of year and time of day, and each square's state. Written by the research. |
 | `../src/lib/auto-outlook/` | What the app shares: the GRIB2 reader, the grid, the formula's fields, the outlines, the words. |
 
