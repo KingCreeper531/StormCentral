@@ -16,3 +16,10 @@ More are added below, with the time, before they are run.
 4. **NOAA's own learning material, with the storm's past** (written 21:24 UTC). Version 3's makers published their storms of 2018 to 2022 with version 3's inputs. Their models look at one moment. This one learns from the same storms, but also sees how the numbers changed over the last 30 minutes, and only uses what is in the live files. Nothing of 2023 or later is learned, so no folds are needed. From 2021 on only free days are used.
 
 A trial of the scripts on 38 days (mostly autumn) showed numbers for idea 1 before the days were read. It decides nothing.
+
+## The one number, written 21:57 UTC, before any idea was counted
+- **Number:** right marks a day more than NOAA's version 3, next 60 minutes, at as many marks as ProbHail makes at 50% (hail 1 inch: 18.2 a day), ProbWind at 50% (wind: 10.6 a day), and "2 inches on radar" (hail 2 inches: 6.3 a day, against ProbHail, the better of the two there).
+- **Days:** the 147 free days with version 3 that aren't check days (97 of 2023, 50 live). Each danger is decided by itself. The live days alone are shown, and have to point the same way.
+- **Range:** 99%, 10,000 draws of blocks of 5 days, above zero; and above zero without the three days with the most reports of that danger.
+- **What could still be luck:** a useless idea passes the range once in 200. Four ideas for three dangers are 12 looks: a chance of about 6 in 100 that at least one passes by luck; ten ideas would make it 14. And the best of several always looks a little too good. So a pass here is only a lead. The version that is kept is counted once on the 54 check days with version 3, unchanged, before it is frozen: there its difference has to be above zero again, with the 90% range.
+- **Idea 4 is counted first.**
