@@ -51,7 +51,12 @@ export interface AirFormat {
   tall: boolean;
   /** Picture pixels to window pixels. */
   k: number;
+  /** An upright picture filling a phone's screen: how far the phone's own clock reaches into it, in picture pixels. */
+  clear?: number;
 }
+
+/** What an upright picture leaves free at the top anyway. */
+const TOP_ROOM = 58;
 
 /** The picture's size for a window or a video: the design's 1080 lines, or 1080 across for an upright one, and more beside or below for other shapes. */
 export function airFormat(width: number, height: number, shape: "auto" | "wide" | "tall" = "auto"): AirFormat {
@@ -855,13 +860,12 @@ export const COVERED_BELOW = 0.2;
 /** What our estimate's tag needs under a warning: its height (marks.ts), and space around it. */
 const TAG_ROOM = 184;
 
-function tallBand(pen: Pen, m: AirModel, W: number): number {
-  const h = 126;
+function tallBand(pen: Pen, m: AirModel, W: number, top: number): number {
+  const h = top + 68;
   const s = m.sign;
   const ink = s ? AIR.sign : "#ffffff";
   const plain: Style = { size: 42, weight: 640, spacing: -0.6 };
   pen.rect(0, 0, W, h, s ? "#ffffff" : AIR.navy);
-  const top = 58;
   const line = h - top;
   const clock = m.clock ? [m.clock.time, m.clock.zone].filter(Boolean).join(" ") : "";
   const right = clock ? W - TALL_PAD - pen.width(clock, plain) : W - TALL_PAD;
@@ -975,20 +979,23 @@ function tallSlab(pen: Pen, lead: AirLead, y0: number, W: number): number {
   return bottom;
 }
 
-function tall(m: AirModel, W: number, H: number, measure: Measure): AirLayout {
+function tall(m: AirModel, W: number, H: number, measure: Measure, clear = 0): AirLayout {
   const pen = new Pen(measure);
+  const start = Math.max(TOP_ROOM, clear);
   const inner = W - 2 * TALL_PAD;
   // Without a sign, LIVE or a clock there is nothing to say up there.
-  let y = m.sign || m.live || m.clock ? tallBand(pen, m, W) : 0;
+  let y = m.sign || m.live || m.clock ? tallBand(pen, m, W, start) : 0;
   const bare = y === 0;
   const { lead } = m;
-  if (lead) pen.group(`warning ${lead.id}`, () => (y = tallSlab(pen, lead, y, W)));
-  else if (m.own) {
+  if (lead) {
+    if (bare && clear) pen.rect(0, 0, W, (y = clear), AIR.navy);
+    pen.group(`warning ${lead.id}`, () => (y = tallSlab(pen, lead, y, W)));
+  } else if (m.own) {
     const b = ownBox(measure, { ...m.own, square: true, compact: false }, W);
     const max = Math.max(1, b.w / W);
     // The own box is as wide as the picture here; long words get smaller letters.
     const own = max > 1 ? ownBox(measure, { ...m.own, square: true, compact: false, size: m.own.size / max }, W) : b;
-    if (bare) y = 58;
+    if (bare) y = start;
     pen.rect(own.w, y, W - own.w, own.h, m.own.fill, { alpha: m.own.opacity });
     pen.add(own.pen, 0, y);
     y += own.h;
@@ -997,7 +1004,7 @@ function tall(m: AirModel, W: number, H: number, measure: Measure): AirLayout {
     const { title, status, alarm } = m.place;
     const top = y;
     const body = new Pen(measure);
-    y += bare ? 58 : 16;
+    y += bare ? start : 16;
     if (title) {
       const name = pen.fit(title, inner, 92, 58, { weight: 800, em: -0.026 });
       const lines = name.fits ? [title] : pen.wrap(title, inner, name.style);
@@ -1079,6 +1086,6 @@ function tall(m: AirModel, W: number, H: number, measure: Measure): AirLayout {
 }
 
 /** The whole picture. `side`: where the warning's box is (map-layout's boxSide); an upright picture always has its words on top. */
-export function layoutAir(m: AirModel, f: Pick<AirFormat, "W" | "H" | "tall">, measure: Measure, side: "bottom" | "top" = "bottom"): AirLayout {
-  return f.tall ? tall(m, f.W, f.H, measure) : wide(m, f.W, f.H, measure, side);
+export function layoutAir(m: AirModel, f: Pick<AirFormat, "W" | "H" | "tall" | "clear">, measure: Measure, side: "bottom" | "top" = "bottom"): AirLayout {
+  return f.tall ? tall(m, f.W, f.H, measure, f.clear) : wide(m, f.W, f.H, measure, side);
 }
