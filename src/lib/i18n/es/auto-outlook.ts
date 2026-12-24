@@ -105,7 +105,6 @@ export const AUTO_OUTLOOK: Record<string, string> = {
     "Los números vienen del modelo HRRR (corrida: {time}), el mosaico nacional de radar, globos meteorológicos y estaciones de aeropuertos.",
   "When this was written": "Cuando se escribió esto",
   "Not available right now.": "No disponible en este momento.",
-  "Automatic storm outlook: not available right now.": "Perspectiva automática de tormentas: no disponible en este momento.",
   "No area drawn right now. Severe storms can still happen.": "Ahora mismo no hay ninguna área dibujada. Aun así puede haber tormentas severas.",
   "Official products couldn't be loaded.": "No se pudieron cargar los productos oficiales.",
   "Loading official products": "Cargando productos oficiales",

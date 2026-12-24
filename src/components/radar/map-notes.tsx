@@ -84,18 +84,6 @@ function CoverageNote({ data: d }: { data: RadarData }) {
   );
 }
 
-/** The automatic outlook can't be had. That it has no area is said in Layers only: nobody needs a box that says there's nothing. */
-function AutoOutlookNote({ data: d, led }: { data: RadarData; led: boolean }) {
-  const t = useT();
-  // Never over a warning: then only Layers says it, under the switch.
-  if (d.autoOutlook.status !== "unavailable" || led || d.alerts.ranked.length > 0) return null;
-  return (
-    <p role="status" className="overlay px-3 py-2 text-sm text-ink">
-      {t("Automatic storm outlook: not available right now.")}
-    </p>
-  );
-}
-
 /** What the loop can't show, and which satellite picture is on. These follow the loop. */
 function LoopNotes({ data: d }: { data: RadarData }) {
   const t = useT();
@@ -150,7 +138,7 @@ function LoopNotes({ data: d }: { data: RadarData }) {
  * What belongs to layers that are on, stacked at the foot of the map: legends, the wave and model forecasts' own hour
  * sliders, the archive's date with its steps, and what couldn't be shown.
  */
-export const MapNotes = memo(function MapNotes({ data: d, legends, led, onPickDate, className }: { data: RadarData; /** An official warning leads the page. */ led: boolean; /** The outlook's and snow's legends here (phones have them in the Key). */ legends: boolean; onPickDate: () => void; className?: string }) {
+export const MapNotes = memo(function MapNotes({ data: d, legends, onPickDate, className }: { data: RadarData; /** The outlook's and snow's legends here (phones have them in the Key). */ legends: boolean; onPickDate: () => void; className?: string }) {
   const { layers, timeZone, waves, model } = d;
   return (
     <div
@@ -174,7 +162,6 @@ export const MapNotes = memo(function MapNotes({ data: d, legends, led, onPickDa
         </div>
       )}
       <LoopNotes data={d} />
-      <AutoOutlookNote data={d} led={led} />
       {layers.showWaves && <WaveLegend grid={waves.data} hour={d.waveHour} onHour={d.setWaveHour} pending={waves.isLoading} error={waves.error} timeZone={timeZone} />}
       {layers.modelField !== "off" && <ModelFieldBar field={layers.modelField} model={model} timeZone={timeZone} />}
       <ArchiveStrip timeZone={timeZone} onPick={onPickDate} className="w-full max-w-sm" />

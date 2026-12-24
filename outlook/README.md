@@ -23,7 +23,7 @@ its first line and on the map. No AI and no key: a weighted sum and fixed senten
   nothing new has come for 6 hours or when there's something to fix, like a file format that changed.
 - An area with anything wrong in it is left out by the app (`check.ts`), and nothing of ours can take the map or a warning
   with it.
-- "No area drawn" (said in Layers) and "not available" are never said in the same words. Neither says there are no storms.
+- "No area drawn" and "not available" are said in Layers, never in a box on the map, which could cover a warning. They are never said in the same words. Neither says there are no storms.
 - When its run is more than two behind (3.5 hours old), the app shows nothing and says so (`feeds/auto-outlook.ts`, by the server's clock).
 
 ## The test
