@@ -188,6 +188,15 @@ describe("what the picture says", () => {
     expect(credit(["© MapTiler", "© OpenStreetMap contributors", "GOES imagery: NASA GIBS / NOAA"])).toBe("Map © OpenStreetMap, MapTiler, radar NOAA, GOES imagery: NASA GIBS / NOAA");
   });
 
+  it("names Canada's radars when they are in the picture, once", () => {
+    // NOAA's own credit names Canada wherever its mosaic is on, over Kansas too.
+    const mosaic = "Radar: NOAA/NWS (MRMS, NEXRAD), Environment and Climate Change Canada";
+    const credit = (canada: boolean, credits: string[]) => airModel(input({ credits, radar: { ...input().radar!, canada } })).credit;
+    expect(credit(false, [mosaic])).toBe("Map © OpenStreetMap, CARTO, radar NOAA");
+    expect(credit(true, [mosaic])).toBe("Map © OpenStreetMap, CARTO, radar NOAA, Environment and Climate Change Canada");
+    expect(credit(true, [mosaic, "Radar: Environment and Climate Change Canada"])).toBe("Map © OpenStreetMap, CARTO, radar NOAA, Radar: Environment and Climate Change Canada");
+  });
+
   it("marks a particularly dangerous situation and the emergencies in words", () => {
     const pds = airModel(input({ lead: alert({ tags: ["PDS"] }) })).lead!;
     expect(pds).toMatchObject({ name: "PDS Tornado Warning", source: "National Weather Service: particularly dangerous situation", colors: KINDS.emg });

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useIntlTimes } from "@/hooks/queries";
 import { usePageHidden } from "@/hooks/use-page-hidden";
+import { useCanRecolor } from "@/hooks/use-safe-colors";
 import { INTL_RADARS, intlMinutes, intlRadarsInView, matchFrames, type IntlRadar, type IntlRadarId } from "@/lib/radar/intl";
 import { RadarLayerManager, type RadarMap } from "@/lib/radar/layer-manager";
 import type { RadarFrame } from "@/lib/radar/frames";
@@ -66,6 +67,8 @@ export function IntlRadarLayers({ view, loopTimes, index, opacity, crossfadeMs, 
 
 function MatchedSource({ source, times, loopTimes, index, opacity, crossfadeMs, safe }: { source: IntlRadar; times: string[]; loopTimes: readonly number[]; index: number; opacity: number; crossfadeMs: number; safe: boolean }) {
   const matched = useMemo(() => matchFrames(source, times, loopTimes, source.stepMin * 2 + 2), [source, times, loopTimes]);
-  const frames = useMemo(() => (source.beyondNoaa ? paintedFrames(matched.frames, safe ? "safe" : "noaa") : matched.frames), [source, matched, safe]);
-  return <MatchedFrames frames={frames} index={matched.index[index] ?? -1} opacity={opacity} crossfadeMs={crossfadeMs} />;
+  // Reading a picture back gives noise in some browsers: painted from that, rain would stand where there is none. The map says that this radar is missing.
+  const missing = !useCanRecolor() && !!source.beyondNoaa;
+  const frames = useMemo(() => (missing ? [] : source.beyondNoaa ? paintedFrames(matched.frames, safe ? "safe" : "noaa") : matched.frames), [source, matched, safe, missing]);
+  return <MatchedFrames frames={frames} index={missing ? -1 : (matched.index[index] ?? -1)} opacity={opacity} crossfadeMs={crossfadeMs} />;
 }
