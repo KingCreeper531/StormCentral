@@ -4,12 +4,11 @@ Made by `tools/tornado-look/v2/export.py` on branch `tornado-ai-2`. One row is o
 
 | file | days | rows | first step learned on | network | second step |
 |---|---|---|---|---|---|
-| `newer-days.parquet` | 140 of 2023 to 2025 | 168,919 | 2020 to 2022 | yes | yes, in five folds of these 140 days |
+| `newer-days.parquet` | 420 of 2023 to 2025 | 414,218 | 2020 to 2022 | yes | yes, in five folds of these 420 days, one scale |
 | `compare-days.parquet` | the 198 compare days (70 of 2021 and 2022, 128 of 2023 to 2025) | 143,739 | 2020 to 2022; for days of those years without their fold and 3 days on either side | yes | yes, in five folds of these 198 days |
-| `shared-days.parquet` | 30 more of 2023 to 2025 that path 2 has read as well | 66,980 | 2020 to 2022 | yes | yes, in five folds of these 30 and the 140 newer days together |
 | `older-days.parquet` | 663 of 2020 to 2022 | 466,137 | the other folds of 2020 to 2022, 3 days clear | no: the network may have learned from these days | no |
 
-About 280 more days of 2023 to 2025 follow when the network has looked at them. **The compare days are for counting only: not for learning and not for choosing.** No closed day is in here (`tools/tornado-ai/closed-days.txt`). The `.txt` beside each file lists all its days; a day without a row still counts, with its tornadoes and no storm of ours.
+**The compare days are for counting only: not for learning and not for choosing.** No closed day is in here (`tools/tornado-ai/closed-days.txt`). The `.txt` beside each file lists all its days; a day without a row still counts, with its tornadoes and no storm of ours.
 
 Folds are blocks of 14 days: `date.toordinal() // 14 % 5`. Anything learned on top of these chances should use the same folds, 3 days clear (`train.fold`, `train.apart`), or it may see a day through the second step.
 
@@ -36,7 +35,7 @@ Only rows with a first chance of 0.004 or more are here (1 row in 8 to 11); belo
 
 Empty means unknown (no look yet, or too old). `right`, `minutes`, `before_warning` and `warned_here` are only known later or are for counting: **never an input**.
 
-Checked: put before the common judge again, the newer days give the counts of the log (at 2.7 marks a day 158 right, 13 of them early); so did the compare days (141 right, 22 early) before the three days under "Late files" were made again.
+Checked: put before the common judge at the list's own place, the 140 days gave the counts of the log at the time (at 2.7 marks a day 158 right, 13 of them early); so did the compare days (141 right, 22 early) before the three days under "Late files" were made again.
 
 ## The 140 newer days whole, for the session on far storms
 
@@ -52,11 +51,11 @@ Checked: put before the common judge again, the newer days give the counts of th
 
 ProbSevere files that came more than 30 minutes late aren't used by us at all. That changed three of the compare days (2023-05-24, 2025-06-26, 2025-10-19) after the counts of the log were made; the tables here are the new ones. The other files here have no such day.
 
-## The shared days
+## The 420 newer days
 
-`shared-days.parquet`: 30 of path 2's 48 other open days of 2023 to 2025, columns as in `newer-days.parquet`. The other 18 lie within two days of an exam day and are left out. With the 12 days in `newer-days` that path 2 has read too, that makes 42 shared days. The second step was learned anew for this file, so its chances aren't exactly on the scale of those in `newer-days`.
+One file since the evening of 2026-12-24; it takes the place of the earlier file of 140 days and of `shared-days.parquet`. `chosen-140.txt` lists the 140 days that ideas were chosen by; the other 280 only counted. `shared-days.txt` still lists 30 of the days that path 2 has read as well; with the 12 among the 140 that makes 42.
 
-**These 30 days are also among the days of the named test of `tornado-ai-2` (net-line against ptor-line).** It was fixed beforehand and doesn't change with what is done here.
+Six columns more than in the other files: `net_place`, `net_place_max30` the network's value read where the tornado usually is (`at_tornado`), latest and highest of half an hour; `vrot`, `vrot_place` the rotation in m/s, weaker of the two lowest tilts, at the list's place and there; `first6`, `second6` the chances of idea 6 ("2net-turn"), both learned towards "right" at that place. `second` is still the kept version ("net-line").
 
 ## The places are the storm list's own
 
