@@ -73,6 +73,8 @@ public class WarningRulesTest {
                         for (String name : expected) {
                             String says = story.optJSONObject("says") == null ? null : story.getJSONObject("says").optString(name, null);
                             String body = WarningText.body(story.getJSONObject("messages").getJSONObject(name), at, false, false);
+                            JSONObject called = story.optJSONObject("called");
+                            if (called != null && called.has(name)) assertEquals(when, called.getString(name), WarningText.event(story.getJSONObject("messages").getJSONObject(name)));
                             if (says != null) assertTrue(when + ": " + body, body.matches("^" + Pattern.quote(says) + (says.isEmpty() ? "" : " ") + "(Until|From) .*"));
                         }
                         assertEquals(when, expected, check(story, told, levels, listed, place, at));
@@ -155,8 +157,16 @@ public class WarningRulesTest {
     public void namesWhatThePageDoes() throws Exception {
         JSONObject emergency = new JSONObject().put("event", "Tornado Warning").put("parameters", new JSONObject()
                 .put("tornadoDamageThreat", new JSONArray("[\"CATASTROPHIC\"]")).put("tornadoDetection", new JSONArray("[\"OBSERVED\"]")));
-        assertEquals("Tornado emergency, Observed.", WarningText.says(emergency, false));
-        assertEquals("Emergencia de tornado, Observado.", WarningText.says(emergency, true));
+        assertEquals("Tornado Emergency", WarningText.event(emergency));
+        assertEquals("Tornado observed.", WarningText.says(emergency, false));
+        assertEquals("Tornado observado.", WarningText.says(emergency, true));
+        // As on the page: an emergency of floods names a flood alert, in another one it stays among what makes it dangerous.
+        JSONObject flood = new JSONObject().put("event", "Flash Flood Warning").put("description", "This is a FLASH FLOOD EMERGENCY for Norman.");
+        assertEquals("Flash Flood Emergency", WarningText.event(flood));
+        assertEquals("", WarningText.says(flood, false));
+        flood.put("event", "Hurricane Local Statement");
+        assertEquals("Hurricane Local Statement", WarningText.event(flood));
+        assertEquals("Flash flood emergency.", WarningText.says(flood, false));
         // A tornado warning can carry this tag too, where it says nothing.
         JSONObject radar = new JSONObject().put("event", "Tornado Warning").put("parameters", new JSONObject().put("tornadoDetection", new JSONArray("[\"POSSIBLE\"]")));
         assertEquals("", WarningText.says(radar, false));

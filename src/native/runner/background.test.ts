@@ -8,6 +8,7 @@ interface Story {
   level?: string;
   noted?: { ends: object; levels: object };
   messages: Record<string, { event: string }>;
+  called?: Record<string, string>;
   checks: { at: string; places: Record<string, string[]>; tells: Record<string, string[]> }[];
 }
 
@@ -33,7 +34,7 @@ function start(kv: Map<string, string>, features: (url: string) => object[] | un
 }
 
 describe("the Android background runner", () => {
-  it.each([...stories.real, ...stories.made] as unknown as Story[])("starts and checks warnings: $name", async ({ messages, checks, level = "warnings", noted }) => {
+  it.each([...stories.real, ...stories.made] as unknown as Story[])("starts and checks warnings: $name", async ({ messages, checks, called = {}, level = "warnings", noted }) => {
     let now = 0;
     let listed: Record<string, string[]> = {};
     const told: string[] = [];
@@ -48,7 +49,7 @@ describe("the Android background runner", () => {
         now = Date.parse(at) + later;
         await check();
       }
-      for (const [id, name] of [["home", "Home"], ["cabin", "Cabin"]] as const) expected.push(...(tells[id] ?? []).map((m) => `${Date.parse(at)} ${messages[m]!.event}: ${name}`));
+      for (const [id, name] of [["home", "Home"], ["cabin", "Cabin"]] as const) expected.push(...(tells[id] ?? []).map((m) => `${Date.parse(at)} ${called[m] ?? messages[m]!.event}: ${name}`));
     }
     expect(told).toEqual(expected);
   });
