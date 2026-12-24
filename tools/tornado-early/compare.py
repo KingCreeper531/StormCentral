@@ -62,6 +62,18 @@ def ideas(work, files):
             n = np.stack(p.map(counted, [(d, by.get(d, none), grid, near(d)) for d in days], chunksize=4), 2)
         all_ = np.array([[sum(x["day"] == d and x["ef"] >= e for x in near(d)) for d in days] for e in (-9, 2)], float)
         res[f] = days, w.to_numpy(float), n, all_
+    big = np.argsort(-all_[0])[:3]
+    for without in (None, big):
+        show(res, without)
+
+
+def show(res, without):
+    days, _, _, all_ = next(iter(res.values()))
+    if without is not None:
+        print("\nWithout the three biggest days:", ", ".join(f"{days[k]} ({int(all_[0][k])})" for k in without))
+        rest = np.setdiff1d(np.arange(len(days)), without)
+        res = {f: ([days[k] for k in rest], w[rest], n[..., rest], a[:, rest]) for f, (_, w, n, a) in res.items()}
+        days, _, _, all_ = next(iter(res.values()))
     first = None
     print(f"{len(days)} days, {int(all_[0].sum())} tornadoes, {int(all_[1].sum())} of EF2 and stronger; right/early of 100 (early: 10 minutes or more before it begins), found of 100")
     for f, (days, w, n, all_) in res.items():
@@ -75,7 +87,7 @@ def ideas(work, files):
             r, e, a = at(1), at(2), at(3)
             right[g] = r
             total = (all_[0] @ W) / W.sum(0)
-            line.append(f"{g}: {100 * r[0] / g:4.1f}/{100 * e[0] / g:4.1f} f{100 * a[0] / total[0]:4.1f}" + ("" if first is None else f" ({100 * (r[0] - first[g][0]) / g:+.1f} [{', '.join(f'{v:+.1f}' for v in np.percentile(100 * (r[1:] - first[g][1:]) / g, [5, 95]))}])"))
+            line.append(f"{g}: {100 * r[0] / g:4.1f} [{100 * np.percentile(r[1:], 5) / g:.0f}-{100 * np.percentile(r[1:], 95) / g:.0f}]/{100 * e[0] / g:4.1f} f{100 * a[0] / total[0]:4.1f}" + ("" if first is None else f" ({100 * (r[0] - first[g][0]) / g:+.1f} [{', '.join(f'{v:+.1f}' for v in np.percentile(100 * (r[1:] - first[g][1:]) / g, [5, 95]))}])"))
         first = first or right
         print(f"{os.path.basename(f)[:-8]:14s}", "  ".join(line), flush=True)
 

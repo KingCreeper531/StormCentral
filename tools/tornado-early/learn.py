@@ -1,7 +1,8 @@
 """
 Boosted trees on the tables of places.py, every day scored by a model that hasn't learned from it or the 3 days around it.
 
-  python learn.py <tables> <out.parquet> <idea>       idea: a name in IDEAS
+  python learn.py <tables> <out.parquet> <idea> [share]     idea: a name in IDEAS, or in RULES (nothing learned)
+                                                            share: learn from this part of the days only, for the learning curve
 
 Folds are whole blocks of 14 days. Rows without a tornado are thinned out, with their weight kept. Days with four or more
 tornadoes were read first, so days get the weight that makes up for it (free-days.txt is what they are drawn from).
@@ -46,11 +47,29 @@ def read(folder, day, names, share):
     return np.stack([t.column(c).to_numpy()[k] for c in names], 1).astype(np.float32), y[k], np.where(y[k], 1, 1 / share)
 
 
-def main(folder, out, work, choose, rounds=400, threads=4, **more):
+def said(t, day, score, weight):
+    """A day's rows with their score, in the judge's columns."""
+    q = pd.DataFrame({c[1:]: t.column(c).to_numpy() for c in ("_seen", "_lat", "_lon", "_east", "_north", "_track", "_y", "_lead", "_row")}).rename(columns={"seen": "t"})
+    return q.assign(score=score, day=day, id=q.track.astype(str), weight=weight)
+
+
+def rule(folder, out, work, how):
+    ds = sorted(os.path.basename(f)[:10] for f in glob.glob(f"{folder}/*.parquet"))
+    w, parts = weights(ds, work), []
+    for d in ds:
+        t = pq.read_table(f"{folder}/{d}.parquet")
+        q = said(t, d, how(lambda c: np.nan_to_num(t.column(c).to_numpy().astype(float))), w[d])
+        parts.append(q[q.score >= 2])
+    pd.concat(parts, ignore_index=True).to_parquet(out)
+    pd.Series(w, name="weight").to_json(out.replace(".parquet", ".days.json"))
+
+
+def main(folder, out, work, choose, part=1.0, rounds=400, threads=4, **more):
     ds = sorted(os.path.basename(f)[:10] for f in glob.glob(f"{folder}/*.parquet"))
     names = [c for c in pq.read_schema(f"{folder}/{ds[0]}.parquet").names if c[0] != "_"]
     names = choose(names)
     w = weights(ds, work)
+    some = set(np.random.default_rng(3).permutation(ds)[: round(part * len(ds))])
     with ThreadPoolExecutor(4) as ex:
         got = list(ex.map(lambda d: read(folder, d, names, SHARE), ds))
     x, y = np.concatenate([g[0] for g in got]), np.concatenate([g[1] for g in got])
@@ -59,16 +78,14 @@ def main(folder, out, work, choose, rounds=400, threads=4, **more):
     print(len(ds), "days", x.shape, int(y.sum()), "right rows", flush=True)
     parts, gain = [], 0
     for f in range(5):
-        may = np.isin(who, [d for d in ds if T.apart(d, f)])
+        may = np.isin(who, [d for d in ds if d in some and T.apart(d, f)])
         a = time.time()
         m = lgb.train(PARAMS | {"num_threads": threads} | more, lgb.Dataset(x[may], y[may].astype(np.float32), weight=z[may], feature_name=names), rounds)
         gain = gain + m.feature_importance("gain")
         for d in ds:
             if T.fold(d) == f:
                 t = pq.read_table(f"{folder}/{d}.parquet")
-                q = pd.DataFrame({c[1:]: t.column(c).to_numpy() for c in ("_seen", "_lat", "_lon", "_east", "_north", "_track", "_y", "_lead", "_row")}).rename(columns={"seen": "t"})
-                q["score"] = m.predict(np.stack([t.column(c).to_numpy() for c in names], 1).astype(np.float32), num_threads=threads) if len(q) else []
-                q["day"], q["id"], q["weight"] = d, q.track.astype(str), w[d]
+                q = said(t, d, m.predict(np.stack([t.column(c).to_numpy() for c in names], 1).astype(np.float32), num_threads=threads) if t.num_rows else [], w[d])
                 parts.append(q[q.score > 0.002])
         print("fold", f, round(time.time() - a), "s", flush=True)
     pd.concat(parts, ignore_index=True).to_parquet(out)
@@ -83,6 +100,16 @@ IDEAS = {
     "now": lambda n: [c for c in n if NOW(c) and c not in CLOCK],
     "shear": lambda n: [c for c in n if c.startswith(("ll", "ml", "sm", "msm")) and c not in CLOCK],
 }
+# The smoothed shear within 3 km, 0.001/s; a little of the other one decides between equals.
+RULES = {
+    "rule-low": lambda c: c("lls_max3") + 0.001 * c("mls_max3"),
+    "rule-mid": lambda c: c("mls_max3") + 0.001 * c("lls_max3"),
+    "rule-both": lambda c: np.minimum(c("lls_max3"), c("mls_max3")) + 0.001 * c("lls_max3"),
+}
 if __name__ == "__main__":
     folder, out, idea = sys.argv[1:4]
-    main(folder, out, os.path.dirname(os.path.abspath(folder)), IDEAS[idea])
+    work = os.path.dirname(os.path.abspath(folder))
+    if idea in RULES:
+        rule(folder, out, work, RULES[idea])
+    else:
+        main(folder, out, work, IDEAS[idea], float(sys.argv[4]) if len(sys.argv) > 4 else 1.0)
