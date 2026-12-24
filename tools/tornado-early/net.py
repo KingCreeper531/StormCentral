@@ -59,10 +59,14 @@ def learn(fields, tables, out):
     seed, steps = int(os.environ.get("SEED", 0)), int(os.environ.get("STEPS", 2500))
     ds = days_in(tables)
     w = L.weights(ds, os.path.dirname(os.path.abspath(tables)))
-    got = [pictures(fields, tables, d, True) for d in ds]
-    x, y = np.concatenate([g[2] for g in got]), np.concatenate([g[1] for g in got])
-    who, z = np.repeat(ds, [len(g[1]) for g in got]), np.repeat([w[d] for d in ds], [len(g[1]) for g in got])
-    del got
+    got = []
+    with open(out + ".x", "wb") as h:  # the pictures wait on disk: they don't fit in memory beside the loader
+        for d in ds:
+            _, right, p = pictures(fields, tables, d, True)
+            h.write(p.tobytes())
+            got.append(right)
+    x, y = np.memmap(out + ".x", np.uint8, "r").reshape(-1, 4 + 2 * len(PAST), 32, 32), np.concatenate(got)
+    who, z = np.repeat(ds, [len(g) for g in got]), np.repeat([w[d] for d in ds], [len(g) for g in got])
     print(len(ds), "days", x.shape, int(y.sum()), "right", flush=True)
     mid, wide = torch.tensor([100, 100, 40, 5.0] + [100.0] * 2 * len(PAST)).view(1, -1, 1, 1), torch.tensor([40, 40, 40, 20.0] + [40.0] * 2 * len(PAST)).view(1, -1, 1, 1)
     ready = lambda a: (torch.from_numpy(np.array(a)).float() - mid) / wide
@@ -96,10 +100,11 @@ def learn(fields, tables, out):
             for d in ds:
                 if T.fold(d) == f:
                     row, _, p = pictures(fields, tables, d, False)
-                    s = [m(ready(p[k : k + 4096]))[:, 0].numpy() for k in range(0, len(p), 4096)]
+                    s = [m(ready(p[k : k + 1024]))[:, 0].numpy() for k in range(0, len(p), 1024)]
                     parts.append(pd.DataFrame({"day": d, "row": row, "net": np.concatenate(s) if s else np.zeros(0, np.float32)}))
         print("fold", f, round(time.time() - a), "s, last loss", round(loss.item(), 3), flush=True)
     pd.concat(parts, ignore_index=True).to_parquet(out)
+    os.remove(out + ".x")
 
 
 def fit(x, y, w):
