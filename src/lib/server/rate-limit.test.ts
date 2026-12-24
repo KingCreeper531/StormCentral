@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { memoryRateLimit, rateLimit, redisKey, upstashRateLimit } from "./rate-limit";
+import { clientNetwork, memoryRateLimit, rateLimit, redisKey, upstashRateLimit } from "./rate-limit";
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -127,5 +127,16 @@ describe("rateLimit picks the store from the environment", () => {
     vi.stubGlobal("fetch", fetchSpy);
     expect((await rateLimit("e-half:a", 1, 60_000, 10)).ok).toBe(true);
     expect(fetchSpy).not.toHaveBeenCalled();
+  });
+});
+
+describe("where a request comes from", () => {
+  const network = (ip: string) => clientNetwork(new Request("https://app.test", { headers: { "x-forwarded-for": ip } }));
+
+  it("is an address, or with IPv6 the first half of one, however it is written", () => {
+    for (const ip of ["2001:db8:0:7::1", "2001:DB8:0:7:1:2:3:4", "2001:0db8:0000:0007:ffff::", "2001:db8:0:7:0:0:0:9", "2001:db8::7:0:0:0:1"]) expect(network(ip), ip).toBe("2001:db8:0:7::/64");
+    expect(network("::1")).toBe("0:0:0:0::/64");
+    expect([network("192.0.2.1, 198.51.100.7"), network("::ffff:192.0.2.1"), network("nonsense")]).toEqual(["192.0.2.1", "192.0.2.1", "nonsense"]);
+    expect(clientNetwork(new Request("https://app.test"))).toBe("local");
   });
 });

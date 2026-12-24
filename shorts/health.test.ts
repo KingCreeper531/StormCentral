@@ -78,6 +78,8 @@ describe("health check", () => {
     const push = { state: "on", age: 3, missed: 0, delay: { count: 120, half: 12, most: 41 } } as const;
     expect(pushCheck(push)).toMatchObject({ level: "ok", detail: expect.stringMatching(/120 new warnings.*within 12 seconds, 9 of 10 within 41/) });
     expect(pushCheck({ ...push, state: "recording" })).toMatchObject({ level: "ok", detail: expect.stringContaining("not sent") });
+    expect(pushCheck({ ...push, phones: { now: 3, most: 5 } })).toMatchObject({ level: "ok", detail: expect.stringContaining("Works, for 3 of at most 5 phones.") });
+    expect(pushCheck({ ...push, phones: { now: 5, most: 5 } })).toMatchObject({ level: "warn", detail: expect.stringContaining("All 5 places") });
     expect(pushCheck({ state: "off" }).level).toBe("skip");
     expect(pushCheck(undefined).level).toBe("skip");
     expect(pushCheck({ state: "late", age: 300 })).toMatchObject({ level: "problem", detail: expect.stringContaining("300 seconds ago") });

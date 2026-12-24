@@ -8,6 +8,9 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { dangerLevel } from "../../alerting/told";
 import { normalizeAlert } from "../../alerts";
+import { getDb } from "../../db/client";
+import { pushRegistrations } from "../../db/schema";
+import { JsonFile } from "./files";
 import { ALL_KINDS, kindBit } from "./news";
 import { dayOf, Registrations } from "./registrations";
 import { PushSender } from "./send";
@@ -18,10 +21,15 @@ import { weatherService, type Coming } from "./testing/weather";
 import { Watcher } from "./watch";
 import { weather } from "./weather";
 
-const database = vi.hoisted(() => ({ dead: false }));
+/** `held`: from that request on, each waits for `go`. */
+const database = vi.hoisted(() => ({ dead: false, held: Infinity, go: Promise.resolve() }));
 vi.mock("../../db/client", async (original) => {
   const real = await original<typeof import("../../db/client")>();
-  return { ...real, getDb: () => (database.dead ? Promise.reject(new Error("no database")) : real.getDb()) };
+  return { ...real, getDb: async () => {
+    if (database.dead) throw new Error("no database");
+    if (--database.held < 0) await database.go;
+    return real.getDb();
+  } };
 });
 
 const MINUTE = 60_000;
@@ -42,6 +50,7 @@ let phones: Phone[];
 beforeEach(async () => {
   clock = START;
   database.dead = false;
+  database.held = Infinity;
   folder = mkdtempSync(path.join(tmpdir(), "sc-push-"));
   vi.stubEnv("DATABASE_URL", `file:${path.join(folder, "test.db")}`);
   (globalThis as { __stormcentralDb?: unknown }).__stormcentralDb = undefined;
@@ -60,7 +69,7 @@ afterEach(async () => {
 
 /** A server that starts, with what is in the folder. */
 async function start({ sends = true, retryMs = [1, 1, 1] } = {}) {
-  const started = new Watcher({ sender: sends ? new PushSender(PAIR, () => clock, retryMs) : null, registrations: new Registrations(folder), weather: weather(sky.base), folder, now: () => clock });
+  const started = new Watcher({ sender: sends ? new PushSender(PAIR, () => clock, retryMs) : null, registrations: new Registrations(folder, 1000, 1000), weather: weather(sky.base), folder, now: () => clock });
   await started.load();
   return started;
 }
@@ -336,6 +345,7 @@ describe("without its database", () => {
   it("wakes the phones it knows, also after a restart", async () => {
     const here = await phone("here", 34, -84);
     await until(START + 5000);
+    await watcher.registrations.tidy();
     database.dead = true;
     watcher = await start();
     const warning = issue("Tornado Warning", MINUTE, box(34, -84));
@@ -346,8 +356,7 @@ describe("without its database", () => {
   it("and without having known any, waits for it", async () => {
     const here = await phone("here", 34, -84);
     await until(START + 5000);
-    // Done after everything the first one still had to write.
-    await watcher.registrations.refresh(clock);
+    await watcher.registrations.tidy();
     rmSync(path.join(folder, "registrations.json"));
     database.dead = true;
     watcher = await start();
@@ -372,6 +381,7 @@ describe("without its database", () => {
     issue("Tornado Warning", 20 * MINUTE, box(34, -84));
     await until(START + 25 * MINUTE);
     expect(service.all).toHaveLength(0);
+    await watcher.registrations.tidy();
     expect((await inDatabase()).size).toBe(0);
   });
 });
@@ -385,10 +395,9 @@ describe("a push service", () => {
     await until(START + 15_000);
     expect(shown(here)).toHaveLength(1);
     await vi.waitFor(() => expect(watcher.registrations.size).toBe(1));
-    await vi.waitFor(async () => {
-      const left = await inDatabase();
-      expect([gone, unknown, here].map((p) => !!left.get(p.id))).toEqual([false, false, true]);
-    });
+    await watcher.registrations.tidy();
+    const left = await inDatabase();
+    expect([gone, unknown, here].map((p) => !!left.get(p.id))).toEqual([false, false, true]);
     expect(watcher.state().state).toBe("on");
   });
 
@@ -533,6 +542,7 @@ describe("what it keeps", () => {
     await until(START + 5000);
     issue("Tornado Warning", 6000, box(34, -84));
     await until(START + 30_000);
+    await watcher.registrations.tidy();
     for (const file of ["told.json", "registrations.json", "delays.jsonl"]) expect(statSync(path.join(folder, file)).mode & 0o077, file).toBe(0);
     for (const file of ["told.json", "delays.jsonl"]) expect(readFileSync(path.join(folder, file), "utf8")).not.toMatch(/here|fcm/);
     expect(readFileSync(path.join(folder, "registrations.json"), "utf8")).not.toMatch(/34\.0|84\.0/);
@@ -544,6 +554,7 @@ describe("what it keeps", () => {
     await phone("known", 34, -84, { seenDay: dayOf(START) - 60 });
     await until(START + 5000);
     await vi.waitFor(() => expect(watcher.registrations.size).toBe(1));
+    await watcher.registrations.tidy();
     const left = await inDatabase();
     expect([!!left.get("old"), !!left.get("known")]).toEqual([false, true]);
     issue("Tornado Warning", 6000, box(34, -84));
@@ -559,5 +570,191 @@ describe("what it keeps", () => {
     await phone("after", 34, -84, { endpoint: `${service.origin}/fcm/send/the-same` });
     await watcher.registrations.refresh(clock);
     expect([watcher.registrations.size, !!watcher.registrations.get("after")]).toEqual([1, true]);
+  });
+});
+
+describe("a warning that is over before everybody has it", () => {
+  /** Asked again and again, for as long as the test needs. */
+  const patient = { retryMs: Array<number>(500).fill(20) };
+  const waiting = async () => {};
+
+  it("isn't handed over at the next try, and that isn't held against the push service", async () => {
+    const [now, later] = [await phone("now", 34, -84), await phone("later", 34, -84)];
+    watcher = await start(patient);
+    await until(START + 5000);
+    const warning = issue("Tornado Warning", 6000, box(34, -84), { vtec: "NEW.KFFC.TO.W.0007" });
+    issue("Tornado Warning", 12_000, box(34, -84), { vtec: "CAN.KFFC.TO.W.0007", messageType: "Cancel" });
+    service.answer = (h) => (h.path.endsWith("/later") ? 503 : 201);
+    await until(START + 11_000, waiting);
+    await vi.waitFor(() => expect(messagesFor(now)).toHaveLength(1));
+    expect(saved().unsent).toHaveLength(1);
+    await until(START + 16_000);
+    service.answer = () => 201;
+    expect([shown(now), shown(later)]).toEqual([[idOf(warning)], []]);
+    expect(watcher.state().state).toBe("on");
+  });
+
+  it("goes on only where it still is, and where it got worse only that is sent", async () => {
+    const [stays, left, worse] = [await phone("stays-later", 34, -84), await phone("left-later", 34.9, -84), await phone("worse-later", 34, -84.02)];
+    watcher = await start(patient);
+    await until(START + 5000);
+    const shape = (north: number) => ({ type: "Polygon", coordinates: [[[-84.1, 33.9], [-83.9, 33.9], [-83.9, north], [-84.1, north], [-84.1, 33.9]]] }) as Coming["geometry"];
+    const warning = issue("Tornado Warning", 6000, shape(35), { vtec: "NEW.KFFC.TO.W.0007" });
+    issue("Tornado Warning", 12_000, shape(34.2), { vtec: "CON.KFFC.TO.W.0007", messageType: "Update" });
+    service.answer = () => 503;
+    await until(START + 16_000, waiting);
+    service.answer = () => 201;
+    await settled();
+    expect([shown(stays), messagesFor(left)]).toEqual([[idOf(warning)], []]);
+
+    const flood = issue("Flash Flood Warning", 20_000, box(34, -84), { vtec: "NEW.KFFC.FF.W.0003" });
+    const emergency = issue("Flash Flood Warning", 26_000, box(34, -84), { vtec: "CON.KFFC.FF.W.0003", messageType: "Update", parameters: { VTEC: ["/O.CON.KFFC.FF.W.0003.000000T0000Z-261223T2300Z/"], flashFloodDamageThreat: ["CATASTROPHIC"] } });
+    service.answer = () => 503;
+    await until(START + 31_000, waiting);
+    service.answer = () => 201;
+    await settled();
+    expect(messagesFor(worse).map((m) => m.i)).toEqual([idOf(warning), idOf(emergency)]);
+    expect(messagesFor(worse).map((m) => m.i)).not.toContain(idOf(flood));
+  });
+
+  it("isn't sent to zones that could only be drawn after it was cancelled there, or replaced", async () => {
+    const [one, two] = [await phone("one", 34, -84, { zone: "SCZ001" }), await phone("two", 36, -84, { zone: "SCZ002" })];
+    await until(START + 5000);
+    const first = issue("Winter Storm Warning", 6000, ["SCZ001", "SCZ002"], { vtec: "NEW.KFFC.WS.W.0001" });
+    issue("Winter Storm Warning", 60_000, ["SCZ001"], { vtec: "CAN.KFFC.WS.W.0001", messageType: "Cancel" });
+    await until(START + 90_000, waiting);
+    sky.zones["forecast/SCZ001"] = box(34, -84);
+    // The first zone's own phone is close enough to be woken for the second.
+    sky.zones["forecast/SCZ002"] = { type: "GeometryCollection", geometries: [box(36, -84), box(34, -84)] };
+    await until(START + 3 * MINUTE, waiting);
+    await settled();
+    expect(shown(two)).toEqual([idOf(first)]);
+    expect(messagesFor(one)).toHaveLength(1);
+    expect(shown(one)).toEqual([]);
+
+    const three = await phone("three", 38, -84, { zone: "SCZ003" });
+    const second = issue("Winter Storm Watch", 4 * MINUTE, ["SCZ003"], { vtec: "NEW.KFFC.WS.A.0002" });
+    issue("Winter Storm Warning", 5 * MINUTE, ["SCZ003"], { vtec: "UPG.KFFC.WS.A.0002", messageType: "Cancel" });
+    await until(START + 6 * MINUTE, waiting);
+    sky.zones["forecast/SCZ003"] = box(38, -84);
+    await until(START + 7 * MINUTE, waiting);
+    await settled();
+    expect(messagesFor(three).map((m) => m.i)).not.toContain(idOf(second));
+  });
+});
+
+describe("addresses that never work", () => {
+  const some = (n: number) => Promise.all(Array.from({ length: n }, (_, i) => phone(`fake${i}`, 34, -84)));
+
+  it("don't make the others look bad, and are gone after a few warnings, together", async () => {
+    const here = await phone("here", 34, -84);
+    await some(3);
+    await until(START + 5000);
+    service.answer = (h) => (h.path.includes("fake") ? 403 : 201);
+    for (let i = 1; i < 6; i++) {
+      issue("Tornado Warning", i * MINUTE, box(34, -84));
+      await until(START + i * MINUTE + 30_000);
+      expect(watcher.state().state).toBe("on");
+      if (i === 2) expect(watcher.state().phones).toEqual({ now: 4, most: 1000 });
+    }
+    expect(watcher.state().phones).toEqual({ now: 1, most: 1000 });
+    expect(shown(here)).toHaveLength(5);
+    expect((await inDatabase()).size).toBe(4);
+    await watcher.registrations.tidy();
+    expect((await inDatabase()).size).toBe(1);
+  });
+
+  it("aren't told from our own keys being refused: then it shows, also after a restart, and nobody goes", async () => {
+    const all = await some(3);
+    await until(START + 5000);
+    issue("Tornado Warning", 6000, box(34, -84));
+    await until(START + 30_000);
+    for (const p of all) expect(shown(p)).toHaveLength(1);
+    await watcher.registrations.tidy();
+    watcher = await start();
+    service.answer = () => 403;
+    for (let i = 1; i < 6; i++) issue("Tornado Warning", i * MINUTE, box(34, -84));
+    await until(START + 6 * MINUTE);
+    expect(watcher.state()).toMatchObject({ state: "failing", phones: { now: 3 } });
+  });
+
+  it("aren't forgotten with the phone they belonged to, once that has a new one", async () => {
+    await phone("here", 34, -84);
+    await until(START + 5000);
+    const old = watcher.registrations.get("here")!;
+    await phone("here", 34, -84, { endpoint: `${service.origin}/fcm/send/here-anew` });
+    watcher.registrations.forget(old);
+    expect(watcher.registrations.get("here")?.endpoint).toMatch(/here-anew$/);
+  });
+});
+
+describe("the list of phones", () => {
+  const registration = (i: number) => ({ id: `p${i}`, endpoint: `${service.origin}/fcm/send/p${i}`, ...keys, squares: ["136:-336"], kinds: ALL_KINDS, level: 1, seenDay: dayOf(START) });
+  const { p256dh, auth } = phoneKeys();
+  const keys = { p256dh, auth };
+  const inFile = () => (JSON.parse(readFileSync(path.join(folder, "registrations.json"), "utf8")) as { id: string }[]).map((r) => r.id);
+
+  it("has room for so many, and takes back those it knows", async () => {
+    const list = new Registrations(folder, 2, 1000);
+    await list.put(registration(1));
+    await list.put(registration(2));
+    await expect(list.put(registration(3))).rejects.toThrow("No room");
+    await list.put({ ...registration(2), squares: ["1:1"] });
+    // The app lost its token, but has the address of before.
+    await list.put({ ...registration(1), id: "again" });
+    expect([list.size, !!list.get("p1"), !!list.get("again"), list.get("p2")?.squares]).toEqual([2, false, true, ["1:1"]]);
+    await list.remove("again");
+    await list.put(registration(3));
+    expect((await inDatabase()).size).toBe(2);
+  });
+
+  it("takes only so many new ones a minute", async () => {
+    const list = new Registrations(folder, 1000, 0);
+    await expect(list.put(registration(4))).rejects.toThrow("No room");
+  });
+
+  it("is written once for many changes, and at once for a phone that signs off", async () => {
+    const list = new Registrations(folder, 1000, 1000);
+    const written = vi.spyOn(JsonFile.prototype, "write");
+    for (let i = 0; i < 50; i++) await list.put(registration(i));
+    for (let i = 0; i < 20; i++) list.forget(list.get(`p${i}`)!);
+    expect([written.mock.calls.length, list.size]).toEqual([0, 30]);
+    await list.remove("p20");
+    expect(written).toHaveBeenCalledTimes(1);
+    expect(inFile()).toHaveLength(29);
+    await list.tidy();
+    expect(written).toHaveBeenCalledTimes(2);
+    expect((await inDatabase()).size).toBe(29);
+  });
+
+  it("lets a phone sign off before all others that wait, and forgets what that one still wanted", async () => {
+    const list = new Registrations(folder, 1000, 1000);
+    await list.put(registration(0));
+    let go = () => {};
+    // The first of these is on its way already.
+    Object.assign(database, { held: 2, go: new Promise<void>((r) => (go = r)) });
+    const all = Promise.allSettled(Array.from({ length: 30 }, (_, i) => list.put(registration(i))));
+    await list.remove("p25");
+    go();
+    expect((await all).flatMap((r, i) => (r.status === "rejected" ? [i] : []))).toEqual([25]);
+    expect([list.size, !!list.get("p25"), !!(await inDatabase()).get("p25")]).toEqual([29, false, false]);
+  });
+
+  it("doesn't take a phone back that signed off while it was being registered", async () => {
+    const list = new Registrations(folder, 1000, 1000);
+    const [came, left] = await Promise.allSettled([list.put(registration(0)), list.remove("p0")]);
+    expect([came.status, left.status, list.size, (await inDatabase()).size]).toEqual(["rejected", "fulfilled", 0, 0]);
+    await list.put(registration(0));
+    expect([list.size, (await inDatabase()).size]).toEqual([1, 1]);
+  });
+
+  it("is read from the database in parts", async () => {
+    const list = new Registrations(folder, 5000, 5000);
+    await list.put(registration(0));
+    const db = await getDb();
+    const rows = Array.from({ length: 4100 }, (_, i) => ({ ...registration(i + 1), squares: '["136:-336"]' }));
+    for (let i = 0; i < rows.length; i += 100) await db.insert(pushRegistrations).values(rows.slice(i, i + 100));
+    await list.refresh(START);
+    expect([list.size, list.in(["136:-336"]).size, list.get("p4100")?.squares]).toEqual([4101, 4101, ["136:-336"]]);
   });
 });

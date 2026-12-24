@@ -1,7 +1,7 @@
 /** The phones' side of the push routes (app/api/push): who asks, and whether what it registers can be used. */
 import { createHash } from "node:crypto";
 import { forbidden, sameOrigin, tooMany, unauthorized } from "../guard";
-import { clientIp, memoryRateLimit } from "../rate-limit";
+import { clientNetwork, memoryRateLimit } from "../rate-limit";
 import { validPhoneKeys } from "./crypto";
 import { pushTest } from "./keys";
 import { ALL_KINDS } from "./news";
@@ -18,24 +18,25 @@ export const notNow = () => Response.json({ error: "Try again later" }, { status
 
 /**
  * The phone's id: the hash of a token that it made up and only it has. Or the answer that turns it away. Many phones
- * of one mobile network share an address, so an address may ask often; it's only counted, in memory.
+ * of one mobile network share an address, so an address may ask often; it's only counted, in memory. That keeps nobody
+ * from making phones up: how many there can be in all is the limit for that (registrations.ts).
  */
 export function phoneOf(req: Request): string | Response {
   if (req.headers.has("origin") && !sameOrigin(req)) return forbidden();
-  const limit = memoryRateLimit(`push:${clientIp(req)}`, 120, 3_600_000);
+  const limit = memoryRateLimit(`push:${clientNetwork(req)}`, 120, 3_600_000);
   if (!limit.ok) return tooMany(limit.retryAfterSec);
   const token = /^Bearer ([\w-]{43})$/.exec(req.headers.get("authorization") ?? "")?.[1];
   return token ? createHash("sha256").update(token).digest("base64url") : unauthorized();
 }
 
-/** We call this address, so it can only be one of a push service's. */
+/** We call this address, so it can only be one that Google gives a phone (PushRegistration.java makes these). */
 function validEndpoint(value: unknown): value is string {
   if (typeof value !== "string" || value.length > 1000) return false;
   try {
     const url = new URL(value);
     const known = url.origin === "https://fcm.googleapis.com" || (!!pushTest().service && url.origin === pushTest().service);
     // The same text as we'd write it: no user, query, port or detour in it.
-    return known && value === `${url.origin}${url.pathname}` && url.pathname.length > 20;
+    return known && value === `${url.origin}${url.pathname}` && /^\/fcm\/send\/[\w:-]{10,}$/.test(url.pathname);
   } catch {
     return false;
   }

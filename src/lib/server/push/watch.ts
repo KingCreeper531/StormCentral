@@ -12,16 +12,20 @@ import { appendFile, mkdir, rename, stat } from "node:fs/promises";
 import path from "node:path";
 import { HttpError } from "../../api/http";
 import { JsonFile } from "./files";
-import { pushFolder, pushKeys, pushMode, pushTest } from "./keys";
+import { eventOf } from "../../alerting/told";
+import { ownServer, pushFolder, pushKeys, pushMode, pushTest } from "./keys";
 import { forgetEnded, inForce, isWarning, kindBit, noteNews, packNews, readMessage, type Message, type News, type NwsMessage, type ToldAreas } from "./news";
-import { Registrations, type Registration } from "./registrations";
+import { Registrations, removeFile, removeOld, type Registration } from "./registrations";
 import { PushSender, type Outcome, type Phone } from "./send";
+import { grownIn } from "./squares";
 import { weather, type Weather } from "./weather";
 
 const POLL_MS = 5_000;
 /** Messages can reach the list minutes after the time they carry. */
 const LOOK_BACK_MS = 15 * 60_000;
 const FULL_LIST_MS = 10 * 60_000;
+/** Only this server changes the registrations, so what the database has is only looked at to be sure. */
+const REGISTRATIONS_MS = 60 * 60_000;
 const OTHERS_MS = 15_000;
 const LATE_MS = 60_000;
 /** A test is kept so long for a phone that can't be reached: one that comes late says more than one that never does. */
@@ -47,15 +51,15 @@ interface Saved {
 
 /** To be handed over to the push services, as soon as it is known whom to. */
 interface Waiting {
-  event: string;
+  news: News;
   text: string;
-  rank: number;
-  until: number;
   /** The kind of warning, as in a registration. */
   kind: number;
   warning: boolean;
   squares: string[];
   codes: string[];
+  /** All its squares, once it is being handed over. */
+  area?: Set<string>;
   /** Not tried before this: some of its zones couldn't be drawn. */
   again: number;
 }
@@ -63,6 +67,8 @@ interface Waiting {
 export interface PushState {
   /** late: no answer from the NWS for a minute. failing: push services refuse more than they take. */
   state: "off" | "recording" | "on" | "late" | "failing";
+  /** Phones registered, and how many there is room for. */
+  phones?: { now: number; most: number };
   /** Seconds since the last answer. */
   age?: number | null;
   /** Warnings of the last day that only the full list had. */
@@ -73,7 +79,7 @@ export interface PushState {
 
 export interface WatcherParts {
   /** Null: watch, note the delays, and send nothing. */
-  sender: { send(phone: Phone, text: string, rank: number, until: number): Promise<Outcome> } | null;
+  sender: { send(phone: Phone, text: string, rank: number, until: number, still?: () => boolean): Promise<Outcome> } | null;
   registrations: Registrations;
   weather: Weather;
   folder: string;
@@ -107,8 +113,8 @@ export class Watcher {
   private failures = 0;
   private readonly missedAt: number[] = [];
   private readonly delays: { at: number; seconds: number }[] = [];
-  /** Messages taken and not taken, by the hour. */
-  private readonly handed: { hour: number; good: number; bad: number }[] = [];
+  /** Messages taken and not taken by the hour, of phones whose address has worked before. */
+  private handed: { hour: number; good: number; bad: number }[] = [];
   private readonly inHand = new Set<Waiting>();
   /** Zones being asked for. */
   private readonly drawing = new Map<string, Promise<string[]>>();
@@ -121,7 +127,7 @@ export class Watcher {
     this.folder = folder;
     this.now = now;
     this.started = now();
-    this.file = new JsonFile(folder, "told.json", () => ({ ...this.saved, unsent: [...new Set(this.waiting.map((w) => w.event))] }));
+    this.file = new JsonFile(folder, "told.json", () => ({ ...this.saved, unsent: [...new Set(this.waiting.map((w) => w.news.event))] }));
     this.zonesFile = new JsonFile(folder, "zones.json", () => this.zones);
   }
 
@@ -143,7 +149,7 @@ export class Watcher {
     try {
       // What is out when this starts for the first time is no news: the phones' own checks have told about it.
       if (!this.saved.cursor) {
-        for (const m of this.read(await this.weather.active())) noteNews(this.saved.told, m, at);
+        for (const m of inForce(this.read(await this.weather.active()))) noteNews(this.saved.told, m, at);
         this.saved.cursor = this.fullListAt = at;
       }
       // Asked for before the messages below are, so one that is only in there isn't just newer.
@@ -157,15 +163,14 @@ export class Watcher {
       } catch (err) {
         if (err instanceof HttpError && err.status === 429) throw err;
         // The other list may still work. The messages of the time until then are asked for once this one does again.
-        await this.tell(this.newsIn(this.read(await this.weather.active())), false);
+        await this.tell(this.newsIn(await this.weather.active()), false);
         this.answeredAt = this.now();
         onFullList = true;
         throw err;
       }
       const gap = at - this.saved.cursor > LATE_MS;
       if (gap || !this.lookingSince) this.lookingSince = at;
-      const unseen = recent.some((f) => !this.seen.has(f.properties.id)) ? this.read(recent).filter((m) => !this.seen.has(m.a.id)) : [];
-      const news = this.newsIn(unseen);
+      const news = recent.some((f) => !this.seen.has(f.properties.id)) ? this.newsIn(recent, this.seen) : [];
       this.seen = new Set(recent.map((f) => f.properties.id));
       this.saved.cursor = at;
       this.answeredAt = this.now();
@@ -174,7 +179,7 @@ export class Watcher {
 
       if (fullList) {
         const only = fullList.filter((f) => !this.seen.has(f.properties.id));
-        const missed = this.newsIn(this.read([...recent, ...only]));
+        const missed = this.newsIn([...recent, ...only]);
         // After a break the full list is where the rest comes from. What came out while this was looking should have been seen.
         const late = missed.filter((n) => Date.parse(n.m.a.sent) > this.lookingSince);
         this.missedAt.push(...late.map(() => at));
@@ -203,27 +208,30 @@ export class Watcher {
   }
 
   private read(messages: NwsMessage[]): Message[] {
-    return inForce(
-      messages.flatMap((f) => {
-        try {
-          return [readMessage(f, this.now())];
-        } catch (err) {
-          // One that makes no sense doesn't keep the others back.
-          say(`can't read ${f?.properties?.id}`, err);
-          return [];
-        }
-      }),
-    );
+    return messages.flatMap((f) => {
+      try {
+        return [readMessage(f, this.now())];
+      } catch (err) {
+        // One that makes no sense doesn't keep the others back.
+        say(`can't read ${f?.properties?.id}`, err);
+        return [];
+      }
+    });
   }
 
-  /** What of this is news. It waits to be handed over from here on. */
-  private newsIn(messages: Message[]): News[] {
-    return messages.flatMap((m) => {
+  /** What of these is news, but for those `seen`. It waits to be handed over from here on. */
+  private newsIn(list: NwsMessage[], seen?: ReadonlySet<string>): News[] {
+    const messages = this.read(list);
+    this.overtake(messages);
+    return inForce(messages).flatMap((m) => {
+      if (seen?.has(m.a.id)) return [];
       try {
         const news = noteNews(this.saved.told, m, this.now());
         if (!news) return [];
-        const { event, ends: until, squares = [], codes = [] } = news;
-        const waiting = { event, text: packNews(news, this.now()), rank: m.a.rank, until, kind: kindBit(m.a.event), warning: isWarning(m.a), squares, codes, again: 0 };
+        const { squares = [], codes = [] } = news;
+        const waiting: Waiting = { news, text: packNews(news, this.now()), kind: kindBit(m.a.event), warning: isWarning(m.a), squares, codes, again: 0 };
+        // A lesser one that is still on its way there needn't come anymore.
+        for (const w of this.waiting) if (w.news.event === news.event) this.leave(w, squares, codes);
         if (this.sender) this.waiting.push(waiting);
         return [news];
       } catch (err) {
@@ -232,6 +240,39 @@ export class Watcher {
       }
     });
   }
+
+  /** What later messages say about warnings that aren't handed over everywhere: they don't go where they're over. */
+  private overtake(messages: Message[]) {
+    for (const w of this.waiting) {
+      const { event, m } = w.news;
+      const later = messages.filter((l) => Date.parse(l.a.sent) > Date.parse(m.a.sent) && (eventOf(l.a, (name) => this.saved.told[name]?.ends) === event || l.a.references?.includes(m.a.id)));
+      const on = inForce(later);
+      if (!later.length || (m.rings && on.some((l) => !l.rings))) continue;
+      if (m.rings) {
+        const area = new Set(on.flatMap((l) => [...grownIn(l.rings!, [])]));
+        this.leave(w, w.squares.filter((s) => !area.has(s)), []);
+      } else {
+        const going = new Set(on.flatMap((l) => l.codes));
+        const over = new Set(later.flatMap((l) => l.codes).filter((code) => !going.has(code)));
+        if (!m.codes.some((code) => over.has(code))) continue;
+        this.leave(w, [], [...over]);
+        w.news = { ...w.news, m: { ...m, codes: m.codes.filter((code) => !over.has(code)) } };
+        w.text = packNews(w.news, this.now());
+      }
+    }
+  }
+
+  /** It needn't go to these squares and zones. */
+  private leave(w: Waiting, squares: string[], codes: string[]) {
+    const not = new Set([...squares, ...codes]);
+    if (!not.size) return;
+    w.squares = w.squares.filter((s) => !not.has(s));
+    w.codes = w.codes.filter((code) => !not.has(code));
+    if (w.area) w.area = this.areaOf(w);
+  }
+
+  /** The squares it goes to, as far as its zones have been drawn. */
+  private areaOf = (w: Waiting) => new Set([...w.squares, ...w.codes.flatMap((code) => this.zones[code]?.squares ?? [])]);
 
   /** `gap`: nobody was looking when they came, so they say nothing about how fast that is. */
   private async tell(news: News[], gap: boolean, missed = false) {
@@ -282,44 +323,60 @@ export class Watcher {
   private handOver() {
     const { sender } = this;
     if (!sender || !this.registrations.known) return;
-    for (const w of this.waiting.filter((w) => !this.inHand.has(w) && w.again <= this.now()).sort((a, b) => b.rank - a.rank)) {
+    for (const w of this.waiting.filter((w) => !this.inHand.has(w) && w.again <= this.now()).sort((a, b) => b.news.m.a.rank - a.news.m.a.rank)) {
       this.inHand.add(w);
       void this.handOverOne(w, sender)
-        .catch((err) => say(`${w.event} wasn't sent`, err))
+        .catch((err) => say(`${w.news.event} wasn't sent`, err))
         .finally(() => this.inHand.delete(w));
     }
   }
 
   private async handOverOne(w: Waiting, sender: NonNullable<WatcherParts["sender"]>) {
-    const squares = new Set(w.squares);
+    const { m, ends } = w.news;
     const unknown: string[] = [];
     if (this.registrations.size) {
       await Promise.all(
         w.codes.map(async (code) => {
           try {
-            for (const square of await this.squaresIn(code)) squares.add(square);
+            await this.squaresIn(code);
           } catch {
             unknown.push(code);
           }
         }),
       );
     }
-    const phones = [...this.registrations.in(squares)].filter((r) => r.kinds & w.kind && (w.warning || r.level > 1));
-    await Promise.all(phones.map(async (phone) => this.count(phone, await sender.send(phone, w.text, w.rank, w.until))));
-    // Zones that couldn't be drawn are tried again, for as long as the warning lasts.
-    if (unknown.length && w.until > this.now()) return void Object.assign(w, { squares: [], codes: unknown, again: this.now() + ZONE_AGAIN_MS });
+    const area = (w.area = this.areaOf(w));
+    const phones = [...this.registrations.in(area)].filter((r) => r.kinds & w.kind && (w.warning || r.level > 1));
+    // Before every try: whether the phone is still registered, and the warning still goes on around it.
+    const still = (id: string) => () => !!this.registrations.get(id)?.squares.some((s) => w.area!.has(s));
+    await Promise.all(phones.map(async (phone) => this.count(phone, await sender.send(phone, w.text, m.a.rank, ends, still(phone.id)))));
+    // Zones that couldn't be drawn are tried again, for as long as the warning lasts and goes on there.
+    const codes = unknown.filter((code) => w.codes.includes(code));
+    if (codes.length && ends > this.now()) return void Object.assign(w, { squares: [], codes, again: this.now() + ZONE_AGAIN_MS });
     this.waiting = this.waiting.filter((other) => other !== w);
     await this.save();
   }
 
   private count(phone: Registration, outcome: Outcome) {
-    if (outcome === "gone") return void this.registrations.remove(phone.id).catch(() => {});
+    const { proven } = this.registrations;
+    this.learn(phone, outcome);
+    // The first that ever works: what came before only said that others don't.
+    if (outcome === "taken" && !proven) this.handed = [];
+    // Anybody can register an address that never works. Once one has, only those that have count.
+    if (outcome === "gone" || outcome === "dropped" || (outcome !== "taken" && proven && !phone.works)) return;
     const hour = Math.floor(this.now() / 3_600_000);
     let handed = this.handed.at(-1);
     if (handed?.hour !== hour) this.handed.push((handed = { hour, good: 0, bad: 0 }));
     if (this.handed.length > 2) this.handed.shift();
     if (outcome === "taken") handed.good++;
     else handed.bad++;
+  }
+
+  /** What came of a message says something about the phone's address. */
+  private learn(phone: Registration, outcome: Outcome) {
+    if (outcome === "taken") this.registrations.took(phone);
+    if (outcome === "refused") this.registrations.refused(phone);
+    if (outcome === "gone") this.registrations.forget(phone);
   }
 
   /** The squares of a zone: asked for once a month, and the ones known are good enough when there's no answer. */
@@ -350,19 +407,25 @@ export class Watcher {
   }
 
   private renewRegistrations(at: number) {
-    if (at - this.registrationsAt < FULL_LIST_MS) return;
+    if (at - this.registrationsAt < REGISTRATIONS_MS) return;
     this.registrationsAt = at;
     // Without the reason: a query's error repeats what was asked.
     this.registrations.refresh(at).catch(() => {
       say("the registrations can't be read from the database");
-      this.registrationsAt = at - FULL_LIST_MS + LATE_MS;
+      this.registrationsAt = at - REGISTRATIONS_MS + LATE_MS;
     });
   }
 
   /** For the test button: a message that can't be taken for a warning, to this phone alone. `outcome`: null while nothing is known. */
-  async test(phone: Registration, delayMs: number): Promise<{ sentAt: number; outcome: Outcome | null }> {
+  async test(id: string, delayMs: number): Promise<{ sentAt: number; outcome: Outcome | null }> {
     const sentAt = this.now() + delayMs;
-    const send = () => this.sender!.send(phone, JSON.stringify({ v: 1, t: "test", at: sentAt }), 0, sentAt + TEST_KEPT_MS);
+    const send = async (): Promise<Outcome> => {
+      const phone = this.registrations.get(id);
+      if (!phone) return "dropped";
+      const outcome = await this.sender!.send(phone, JSON.stringify({ v: 1, t: "test", at: sentAt }), 0, sentAt + TEST_KEPT_MS, () => !!this.registrations.get(id));
+      this.learn(phone, outcome);
+      return outcome;
+    };
     if (!delayMs) return { sentAt, outcome: await Promise.race([send(), new Promise<null>((r) => setTimeout(r, TEST_ANSWER_MS, null).unref())]) };
     setTimeout(() => void send(), delayMs);
     return { sentAt, outcome: null };
@@ -378,6 +441,7 @@ export class Watcher {
     const bad = this.handed.reduce((n, h) => n + h.bad, 0);
     return {
       state: now - (this.answeredAt || this.started) > LATE_MS ? "late" : !this.sender ? "recording" : bad > good ? "failing" : "on",
+      ...(this.sender && { phones: { now: this.registrations.size, most: this.registrations.most } }),
       age: this.answeredAt ? Math.round((now - this.answeredAt) / 1000) : null,
       missed: this.missedAt.length,
       ...(seconds.length && { delay: { count: seconds.length, half: seconds[seconds.length >> 1]!, most: seconds[Math.floor(seconds.length * 0.9)]! } }),
@@ -430,6 +494,7 @@ export const pushState = (): PushState => pushWatcher()?.state() ?? { state: "of
 /** Called once, when the server starts (instrumentation.ts). Without keys (keys.ts) nothing starts. */
 export function startPush() {
   const mode = pushMode();
+  if (mode !== "send" && ownServer()) void keepNobody();
   if (mode === "off" || held.__stormcentralPush) return;
   const folder = pushFolder();
   held.__stormcentralPush = new Watcher({
@@ -440,4 +505,17 @@ export function startPush() {
   });
   void held.__stormcentralPush.run().catch((err) => say("stopped", err));
   console.log(`[push] watching for warnings (${mode})`);
+}
+
+/**
+ * A server that wakes no phones keeps no list of them, and the database keeps nobody longer than it says: phones that
+ * registered while it did can't renew that, so sixty days after the last one it's empty.
+ */
+async function keepNobody() {
+  await removeFile(pushFolder()).catch((err) => say("can't delete the list of phones", err));
+  // Without keys there never were any.
+  if (!pushKeys()) return;
+  const daily = () => removeOld(Date.now()).catch(() => say("old registrations can't be deleted"));
+  void daily();
+  setInterval(() => void daily(), DAY_MS).unref();
 }

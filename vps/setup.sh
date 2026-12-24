@@ -515,6 +515,8 @@ EOF
     node -e 'const pair = require("node:crypto").createECDH("prime256v1"); pair.generateKeys(); console.log(`PUSH_PUBLIC_KEY=${pair.getPublicKey("base64url")}\nPUSH_PRIVATE_KEY=${pair.getPrivateKey("base64url")}`)' >>"$APP_ENV"
   fi
   grep -q '^PUSH_WATCH=' "$APP_ENV" || echo "PUSH_WATCH=record" >>"$APP_ENV"
+  # How many phones there is room for. Anybody can make phones up, so not many more than there are.
+  grep -q '^PUSH_MAX_PHONES=' "$APP_ENV" || echo "PUSH_MAX_PHONES=5" >>"$APP_ENV"
 
   mkdir -p "$BASE/app"
   chown "$SVC_USER:" "$BASE/app"

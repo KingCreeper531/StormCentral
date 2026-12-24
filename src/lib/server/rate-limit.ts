@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { isIPv6 } from "node:net";
 import { LruCache } from "../lru";
 
 /**
@@ -132,4 +133,15 @@ export async function rateLimit(key: string, limit: number, windowMs: number, no
 export function clientIp(req: Request): string {
   const fwd = req.headers.get("x-forwarded-for");
   return fwd?.split(",")[0]?.trim() || req.headers.get("x-real-ip") || "local";
+}
+
+/** The same, but an IPv6 address by its first half ("2001:db8:1:2::/64"): one home has all of the addresses in the other. */
+export function clientNetwork(req: Request): string {
+  const ip = clientIp(req).toLowerCase();
+  // An IPv4 address, or one written as IPv6 ("::ffff:192.0.2.1").
+  if (!isIPv6(ip) || ip.includes(".")) return ip.replace(/^::ffff:(?=\d+\.)/, "");
+  const [front = "", back] = ip.split("::");
+  const [start, end] = [front, back ?? ""].map((part) => (part ? part.split(":") : [])) as [string[], string[]];
+  const all = back == null ? start : [...start, ...Array<string>(Math.max(0, 8 - start.length - end.length)).fill("0"), ...end];
+  return `${all.slice(0, 4).map((part) => parseInt(part, 16).toString(16)).join(":")}::/64`;
 }

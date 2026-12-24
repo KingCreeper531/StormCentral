@@ -125,7 +125,7 @@ const FLAGS: ((m: Message) => boolean)[] = [
 /** "...T18:45:00-06:00" → -360; undefined for a time in UTC, or without a zone. */
 function minutesFromUtc(iso: string | null | undefined): number | undefined {
   const [, sign, h, m] = /([+-])(\d\d):?(\d\d)$/.exec(iso ?? "") ?? [];
-  return sign && (Number(h) * 60 + Number(m)) * (sign === "-" ? -1 : 1);
+  return sign ? (Number(h) * 60 + Number(m)) * (sign === "-" ? -1 : 1) : undefined;
 }
 
 /**

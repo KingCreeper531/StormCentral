@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { pushMode } from "../src/lib/server/push/keys";
+import { pushMode, pushMost } from "../src/lib/server/push/keys";
 
 /** The part of vps/setup.sh that makes the keys for warnings on closed phones, run for real. */
 const setup = readFileSync(path.resolve(import.meta.dirname, "../vps/setup.sh"), "utf8");
@@ -24,12 +24,13 @@ describe.skipIf(process.platform !== "linux")("vps/setup.sh's keys for warnings 
     };
     const first = run();
     const env = Object.fromEntries(first.trim().split("\n").map((line) => line.split("=") as [string, string]));
-    expect(Object.keys(env)).toEqual(["DATABASE_URL", "PUSH_PUBLIC_KEY", "PUSH_PRIVATE_KEY", "PUSH_WATCH"]);
-    expect(pushMode(env)).toBe("record");
+    expect(Object.keys(env)).toEqual(["DATABASE_URL", "PUSH_PUBLIC_KEY", "PUSH_PRIVATE_KEY", "PUSH_WATCH", "PUSH_MAX_PHONES"]);
+    expect([pushMode(env), pushMost(env)]).toEqual(["record", 5]);
     expect(statSync(file).mode & 0o077).toBe(0);
     // The next update keeps them, and what the owner chose since.
-    writeFileSync(file, first.replace("=record", "=send"));
-    expect(run()).toBe(first.replace("=record", "=send"));
+    const chosen = first.replace("=record", "=send").replace("PHONES=5", "PHONES=200");
+    writeFileSync(file, chosen);
+    expect(run()).toBe(chosen);
   });
 
   it("outlive an update: what phones were told is kept outside the app's own folder", () => {

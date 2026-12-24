@@ -1,13 +1,15 @@
 import { createHash, randomBytes } from "node:crypto";
-import { mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { getDb } from "@/lib/db/client";
+import { pushRegistrations } from "@/lib/db/schema";
 import type { NwsMessage } from "@/lib/server/push/news";
-import { Registrations } from "@/lib/server/push/registrations";
+import { dayOf, Registrations } from "@/lib/server/push/registrations";
 import { PushSender } from "@/lib/server/push/send";
 import { phoneKeys, pushService } from "@/lib/server/push/testing/phone";
-import { pushWatcher, Watcher } from "@/lib/server/push/watch";
+import { pushWatcher, startPush, Watcher } from "@/lib/server/push/watch";
 import { GET as getKey } from "./key/route";
 import { DELETE, PUT } from "./registration/route";
 import { POST } from "./test/route";
@@ -37,7 +39,7 @@ beforeEach(async () => {
   service = await pushService();
   database.dead = false;
   held.__stormcentralDb = undefined;
-  for (const [name, value] of Object.entries({ ...KEYS, PUSH_WATCH: "send", PUSH_TEST_SERVICE: service.origin, DATABASE_URL: `file:${path.join(folder, "test.db")}`, VERCEL: "" })) vi.stubEnv(name, value);
+  for (const [name, value] of Object.entries({ ...KEYS, PUSH_WATCH: "send", STATE_DIRECTORY: folder, PUSH_TEST_SERVICE: service.origin, DATABASE_URL: `file:${path.join(folder, "test.db")}`, VERCEL: "" })) vi.stubEnv(name, value);
   vi.spyOn(console, "error").mockImplementation(() => {});
   watchWith([1]);
   ip++;
@@ -104,6 +106,11 @@ describe("PUT /api/push/registration", () => {
       `https://fcm.googleapis.com/fcm/../..${token}`,
       `https://fcm.googleapis.com\\@example.com${token}`,
       "https://fcm.googleapis.com/",
+      "https://fcm.googleapis.com/v1/projects/somebody-elses/messages:send",
+      "https://fcm.googleapis.com/fcm/send/",
+      `https://fcm.googleapis.com${token}/more`,
+      `https://fcm.googleapis.com${token}%2F`,
+      `https://fcm.googleapis.com/fcm/connect/subscribe${token}`,
       `https://fcm.googleapis.com/fcm/send/${"x".repeat(1000)}`,
       `https://127.0.0.1${token}`,
       `https://169.254.169.254/latest/meta-data/`,
@@ -155,6 +162,32 @@ describe("PUT /api/push/registration", () => {
     expect(last).toBe(429);
   });
 
+  it("counts a home with an IPv6 address once, whichever of its addresses it uses", async () => {
+    const from = (address: string) => put(null, good(), { "x-forwarded-for": address });
+    const answers = new Set<number>();
+    for (let i = 0; i < 125; i++) answers.add((await from(`2001:db8:${ip}:7:${i.toString(16)}::1`)).status);
+    expect([...answers]).toEqual([401, 429]);
+    expect((await from(`2001:DB8:${ip}:7::`)).status).toBe(429);
+    expect((await from(`2001:db8:${ip}:8::1`)).status).toBe(401);
+  });
+
+  it("has room for as many phones as the settings say, five without one, and always for those it knows", async () => {
+    const another = (i: number) => ({ ...good(), endpoint: `${service.origin}/fcm/send/another-phone-${i}` });
+    const tokens = Array.from({ length: 5 }, newToken);
+    for (const [i, token] of tokens.entries()) expect((await put(token, another(i))).status).toBe(204);
+    const [late, res] = [newToken(), await put(newToken(), another(5))];
+    expect([res.status, res.headers.get("retry-after")]).toEqual([503, "600"]);
+    expect((await put(tokens[2]!, { ...another(2), squares: ["1:1"] })).status).toBe(204);
+    // All at once don't get past it either.
+    await remove(tokens[0]!);
+    expect((await Promise.all([6, 7, 8].map((i) => put(newToken(), another(i))))).map((r) => r.status).sort()).toEqual([204, 503, 503]);
+    expect(pushWatcher()!.state().phones).toEqual({ now: 5, most: 5 });
+    vi.stubEnv("PUSH_MAX_PHONES", "6");
+    watchWith();
+    await pushWatcher()!.registrations.refresh(Date.now());
+    expect([(await put(late, another(9))).status, (await put(newToken(), another(10))).status]).toEqual([204, 503]);
+  });
+
   it("asks to come back later without a database, and keeps nothing", async () => {
     database.dead = true;
     const res = await put(newToken());
@@ -180,15 +213,33 @@ describe("DELETE /api/push/registration", () => {
     expect((await remove(null)).status).toBe(401);
   });
 
-  it("works where warnings aren't sent, too", async () => {
+  const list = () => path.join(folder, "registrations.json");
+
+  it.each(["", "off", "record"])("leaves nothing where warnings aren't sent any more, either (PUSH_WATCH=%s)", async (mode) => {
     const token = newToken();
     await put(token);
-    vi.stubEnv("PUSH_WATCH", "");
-    delete held.__stormcentralPush;
+    await pushWatcher()!.registrations.tidy();
+    expect(existsSync(list())).toBe(true);
+    vi.stubEnv("PUSH_WATCH", mode);
+    if (mode !== "record") delete held.__stormcentralPush;
     expect((await remove(token)).status).toBe(204);
-    expect((await inDatabase()).size).toBe(0);
+    expect([(await inDatabase()).size, existsSync(list())]).toEqual([0, false]);
     database.dead = true;
     expect((await remove(token)).status).toBe(503);
+  });
+
+  it("isn't confirmed by the backup copy: our own server still has to forget it", async () => {
+    const token = newToken();
+    await put(token);
+    const { __stormcentralPush: ours } = held;
+    vi.stubEnv("VERCEL", "1");
+    delete held.__stormcentralPush;
+    expect((await remove(token)).status).toBe(503);
+    expect((await inDatabase()).size).toBe(0);
+    vi.stubEnv("VERCEL", "");
+    held.__stormcentralPush = ours;
+    expect((await remove(token)).status).toBe(204);
+    expect(ours!.registrations.size).toBe(0);
   });
 });
 
@@ -218,6 +269,21 @@ describe("POST /api/push/test", () => {
       vi.useRealTimers();
     }
     await vi.waitFor(() => expect(service.all).toHaveLength(1));
+  });
+
+  it("doesn't send it to a phone that has signed off by then", async () => {
+    const token = newToken();
+    await put(token);
+    vi.useFakeTimers({ toFake: ["setTimeout", "Date"] });
+    try {
+      await test(token, { delay: 60 });
+      expect((await remove(token)).status).toBe(204);
+      vi.advanceTimersByTime(60_000);
+    } finally {
+      vi.useRealTimers();
+    }
+    await new Promise((r) => setTimeout(r, 50));
+    expect(service.all).toHaveLength(0);
   });
 
   it("isn't for phones that aren't registered, and five an hour at most", async () => {
@@ -270,6 +336,39 @@ describe("where nothing is sent", () => {
   it("isn't here: the public key is given", async () => {
     const res = getKey();
     expect([res.status, res.headers.get("cache-control"), await res.json()]).toEqual([200, "no-store", { key: KEYS.PUSH_PUBLIC_KEY }]);
+  });
+});
+
+describe("a server that starts and sends nothing", () => {
+  const start = () => (delete held.__stormcentralPush, startPush());
+
+  it("deletes its list of phones, and from the database those not heard from in sixty days", async () => {
+    const [old, known] = [newToken(), newToken()];
+    await put(known);
+    await pushWatcher()!.registrations.put({ id: idOf(old), ...good(), endpoint: `${service.origin}/fcm/send/an-old-phone`, seenDay: dayOf(Date.now()) - 61 });
+    await pushWatcher()!.registrations.tidy();
+    vi.stubEnv("PUSH_WATCH", "off");
+    start();
+    await vi.waitFor(async () => {
+      const left = (await getDb()).select({ id: pushRegistrations.id }).from(pushRegistrations);
+      expect([existsSync(path.join(folder, "registrations.json")), await left]).toEqual([false, [{ id: idOf(known) }]]);
+    });
+    expect(pushWatcher()).toBeNull();
+  });
+
+  it("leaves the database alone without keys, and everything where it's the backup copy", async () => {
+    const old = { id: "old", ...good(), seenDay: dayOf(Date.now()) - 61 };
+    await pushWatcher()!.registrations.put(old);
+    await pushWatcher()!.registrations.tidy();
+    vi.stubEnv("VERCEL", "1");
+    start();
+    await new Promise((r) => setTimeout(r, 50));
+    expect(existsSync(path.join(folder, "registrations.json"))).toBe(true);
+    vi.stubEnv("VERCEL", "");
+    vi.stubEnv("PUSH_PRIVATE_KEY", "");
+    start();
+    await vi.waitFor(() => expect(existsSync(path.join(folder, "registrations.json"))).toBe(false));
+    expect(await (await getDb()).select().from(pushRegistrations)).toHaveLength(1);
   });
 });
 

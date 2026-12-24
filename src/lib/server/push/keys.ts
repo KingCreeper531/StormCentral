@@ -5,6 +5,8 @@
  *                                       new ones every phone has to register again.
  *   PUSH_WATCH                          "record": watch, write down how late warnings arrive, and send nothing.
  *                                       "send": wake phones. Anything else: off.
+ *   PUSH_MAX_PHONES                     how many phones may register (5 when not set). Anybody can make some up, so it
+ *                                       is little more than there are.
  *   PUSH_CONTACT                        where a push service can read who we are (a web or mailto: address)
  *   STATE_DIRECTORY                     where the watcher remembers what it told about (systemd sets it)
  */
@@ -38,10 +40,14 @@ export function pushKeys(env: Env = process.env): PushKeys | null {
 
 /** The backup copy on Vercel never sends, whatever it is set to: two watchers would wake everybody twice. */
 export function pushMode(env: Env = process.env): PushMode {
-  // `next build` starts servers of its own.
-  if (env.VERCEL || env.NEXT_PHASE === "phase-production-build" || (env.PUSH_WATCH !== "record" && env.PUSH_WATCH !== "send") || !pushKeys(env)) return "off";
+  if (!ownServer(env) || (env.PUSH_WATCH !== "record" && env.PUSH_WATCH !== "send") || !pushKeys(env)) return "off";
   return env.PUSH_WATCH;
 }
+
+export const pushMost = (env: Env = process.env) => (/^\d+$/.test(env.PUSH_MAX_PHONES ?? "") ? Number(env.PUSH_MAX_PHONES) : 5);
+
+/** Whether this is our own server: the backup copy on Vercel has no list of phones, and `next build` starts servers of its own. */
+export const ownServer = (env: Env = process.env) => !env.VERCEL && env.NEXT_PHASE !== "phase-production-build";
 
 export const pushFolder = (env: Env = process.env) => env.STATE_DIRECTORY?.split(":")[0] || path.resolve("data/push");
 

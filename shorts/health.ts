@@ -143,7 +143,10 @@ export function pushCheck(push: PushState | undefined): Check {
   if (push.state === "late") return { name, level: "problem", detail: `The app's server last heard from the National Weather Service ${push.age == null ? "before it started" : `${push.age} seconds ago`}.` };
   if (push.state === "failing") return { name, level: "problem", detail: `The push service refuses more messages than it takes. The PUSH_ keys on the server may be wrong.${speed}` };
   if (push.missed) return { name, level: "problem", detail: `The watcher missed ${push.missed} in the last day, and found them minutes later in the full list.${speed}` };
-  return { name, level: "ok", detail: `${push.state === "recording" ? "Only noted for now, not sent." : "Works."}${speed}` };
+  const { now, most } = push.phones ?? {};
+  // Either there are more phones than expected, or somebody made some up.
+  if (now != null && now >= most!) return { name, level: "warn", detail: `All ${most} places for phones are taken, so no other phone can register (PUSH_MAX_PHONES on the server).${speed}` };
+  return { name, level: "ok", detail: `${push.state === "recording" ? "Only noted for now, not sent." : now == null ? "Works." : `Works, for ${now} of at most ${most} phones.`}${speed}` };
 }
 
 async function push(f: Fetch): Promise<Check> {

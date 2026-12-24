@@ -13,12 +13,11 @@ export async function POST(req: Request) {
   if (!watcher) return switchedOff();
   const id = phoneOf(req);
   if (id instanceof Response) return id;
-  const phone = watcher.registrations.get(id);
-  if (!phone) return Response.json({ error: "This phone isn't registered" }, { status: 404, headers: noStore });
+  if (!watcher.registrations.get(id)) return Response.json({ error: "This phone isn't registered" }, { status: 404, headers: noStore });
   const limit = memoryRateLimit(`push-test:${id}`, 5, 3_600_000);
   if (!limit.ok) return tooMany(limit.retryAfterSec);
   const body = await readJson(req, 1024);
   if (body instanceof Response) return body;
-  const { sentAt, outcome } = await watcher.test(phone, (body as { delay?: unknown } | null)?.delay === 60 ? 60_000 : 0);
+  const { sentAt, outcome } = await watcher.test(id, (body as { delay?: unknown } | null)?.delay === 60 ? 60_000 : 0);
   return outcome && outcome !== "taken" ? notNow() : Response.json({ sentAt }, { headers: noStore });
 }

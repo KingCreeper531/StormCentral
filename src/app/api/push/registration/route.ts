@@ -1,7 +1,8 @@
 import { readJson } from "@/lib/server/body";
 import { noStore, notNow, phoneOf, readRegistration, switchedOff } from "@/lib/server/push/request";
-import { dayOf, removeFromDatabase } from "@/lib/server/push/registrations";
-import { pushWatcher, sendingWatcher } from "@/lib/server/push/watch";
+import { ownServer, pushFolder } from "@/lib/server/push/keys";
+import { dayOf, removeFile, removeFromDatabase } from "@/lib/server/push/registrations";
+import { sendingWatcher } from "@/lib/server/push/watch";
 import { badRequest } from "@/lib/server/respond";
 
 /** An address, two keys and up to twenty squares. */
@@ -11,7 +12,7 @@ const MAX_BYTES = 4096;
  * PUT /api/push/registration, `Authorization: Bearer <the phone's token>`: wake this phone for warnings near these
  * squares (lib/server/push/squares.ts). `{ endpoint, p256dh, auth, squares: ["135:-325"], kinds, level }`: kinds has a
  * bit for each group in the settings (tornado 1, severe thunderstorm 2…), level is 1 for warnings only or 2 for all.
- * Replaces what this phone registered before. 204 when it is kept.
+ * Replaces what this phone registered before. 204 when it is kept, 503 when there is no room for more phones.
  */
 export async function PUT(req: Request) {
   const watcher = sendingWatcher();
@@ -33,12 +34,16 @@ export async function PUT(req: Request) {
 /**
  * DELETE /api/push/registration, with the same token: forget this phone. Works where nothing is sent, too. 204 once
  * nothing is left of it, also when there was nothing. Any other answer means it isn't gone yet, and the phone asks again.
+ * So the backup copy of the app never says 204: our own server may still have it in its file.
  */
 export async function DELETE(req: Request) {
   const id = phoneOf(req);
   if (id instanceof Response) return id;
   try {
-    await (pushWatcher()?.registrations.remove(id) ?? removeFromDatabase(id));
+    const watcher = sendingWatcher();
+    if (watcher) await watcher.registrations.remove(id);
+    else await Promise.all([ownServer() && removeFile(pushFolder()), removeFromDatabase(id)]);
+    if (!ownServer()) return notNow();
   } catch {
     return notNow();
   }

@@ -11,8 +11,11 @@ export interface Phone {
   auth: string;
 }
 
-/** taken: the push service has it. gone: the address doesn't exist anymore. refused: our mistake. gaveUp: it can't now. */
-export type Outcome = "taken" | "gone" | "refused" | "gaveUp";
+/**
+ * taken: the push service has it. gone: the address doesn't exist anymore. refused: our keys or the address are wrong.
+ * gaveUp: it can't now. dropped: it no longer had to go out.
+ */
+export type Outcome = "taken" | "gone" | "refused" | "gaveUp" | "dropped";
 
 const MAX_OPEN = 300;
 const MAX_CONNECTIONS = 4;
@@ -23,6 +26,8 @@ const KEEP_SEC = 3600;
 /** Before each further try, unless the push service says when. By then the phone's own check is about to come. */
 const RETRY_MS = [2_000, 8_000, 30_000, 120_000, 300_000];
 const IDLE_MS = 5 * 60_000;
+/** Encrypting takes the thread that also answers the website: after so many that has its turn. */
+const AT_ONCE = 6;
 
 interface Job {
   phone: Phone;
@@ -30,6 +35,7 @@ interface Job {
   rank: number;
   /** Not after this. */
   until: number;
+  still: () => boolean;
   tries: number;
   done: (outcome: Outcome) => void;
 }
@@ -40,6 +46,7 @@ export class PushSender {
   private readonly signature: (origin: string, now: number) => string;
   private open = 0;
   private turn = 0;
+  private planned = false;
 
   constructor(
     keys: PushKeys,
@@ -49,9 +56,9 @@ export class PushSender {
     this.signature = vapid(keys);
   }
 
-  /** `until`: when the warning ends. */
-  send(phone: Phone, text: string, rank: number, until: number): Promise<Outcome> {
-    return new Promise((done) => this.add({ phone, text, rank, until, tries: 0, done }));
+  /** `until`: when the warning ends. `still`: asked before every try, whether it has to go out at all. */
+  send(phone: Phone, text: string, rank: number, until: number, still = () => true): Promise<Outcome> {
+    return new Promise((done) => this.add({ phone, text, rank, until, still, tries: 0, done }));
   }
 
   private add(job: Job) {
@@ -65,7 +72,17 @@ export class PushSender {
   }
 
   private next() {
-    while (this.open < MAX_OPEN) {
+    if (this.planned) return;
+    this.planned = true;
+    setImmediate(() => {
+      this.planned = false;
+      this.some();
+    });
+  }
+
+  private some() {
+    for (let n = 0; this.open < MAX_OPEN; n++) {
+      if (n === AT_ONCE) return this.next();
       const group = this.waiting[0];
       const job = group?.jobs.pop();
       if (!job) return;
@@ -79,6 +96,7 @@ export class PushSender {
   }
 
   private async attempt(job: Job) {
+    if (!job.still()) return job.done("dropped");
     const left = Math.floor((job.until - this.now()) / 1000);
     if (left <= 0) return job.done("gaveUp");
     let status = 0;
