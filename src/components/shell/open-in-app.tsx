@@ -1,7 +1,9 @@
 "use client";
 
+import { useIsFetching } from "@tanstack/react-query";
 import { Smartphone, X } from "lucide-react";
 import { useEffect, useState } from "react";
+import { useForecast } from "@/hooks/queries";
 import { useT } from "@/lib/i18n/use-t";
 import { desktopBridge } from "@/lib/native/desktop";
 import { GITHUB_REPO, inAppWebView, isNativeApp } from "@/lib/platform";
@@ -38,7 +40,17 @@ export function OpenInApp({ className }: { className?: string }) {
     return () => cancelAnimationFrame(id);
   }, []);
 
-  if (!target) return null;
+  // Not before the page is whole: until then it stood in the middle, and moved down as the rest came in.
+  const loaded = !!useForecast().data;
+  const quiet = useIsFetching() === 0;
+  const [whole, setWhole] = useState(false);
+  useEffect(() => {
+    if (whole || !loaded || !quiet) return;
+    const id = setTimeout(() => setWhole(true), 500);
+    return () => clearTimeout(id);
+  }, [whole, loaded, quiet]);
+
+  if (!target || !whole) return null;
   const dismiss = () => {
     try {
       localStorage.setItem(KEY, String(Date.now() + 30 * 86_400_000));
