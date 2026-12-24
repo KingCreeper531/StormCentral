@@ -15,7 +15,7 @@ import score as S  # noqa: E402
 GRID = np.unique(np.r_[np.arange(0.01, 0.1, 0.005), np.arange(0.1, 0.4, 0.01), np.arange(0.4, 0.96, 0.02)].round(4))
 
 
-def ids(D, hits):
+def ids(hits):
     """Storm → [(tornado, moments)] as a function of a mark's storm and time."""
     def right(k, t):
         return [i for i, x in hits.get(k, ()) if ((x >= t - O.BEFORE) & (x <= t + O.AFTER)).any()]
@@ -38,8 +38,13 @@ def marks(D, value, when, threshold):
 
 def day(D, tornadoes, value, when, grid=GRID):
     """Marks, right marks, tornadoes found, of EF2 and stronger, per threshold; and each found tornado's first right mark."""
-    hits = D.hits(tornadoes)
-    right = ids(D, hits)
+    D.hits = D.hits(tornadoes)
+    return counted(D, tornadoes, value, when, grid)
+
+
+def counted(D, tornadoes, value, when, grid=GRID):
+    """The same with D.hits already looked up."""
+    right = ids(D.hits)
     ef = {q["id"]: q["ef"] for q in tornadoes if q["day"] == D.day}
     n, first = np.zeros((4, len(grid))), []
     for j, th in enumerate(grid):

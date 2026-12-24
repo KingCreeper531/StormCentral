@@ -6,10 +6,13 @@ shape and motion, and its neighbours in the same file. Nothing from later files,
 """
 import json
 import os
+import pickle
 import sys
 from multiprocessing import Pool
 
 import numpy as np
+import pyarrow as pa
+import pyarrow.parquet as pq
 
 import objects as O
 
@@ -32,7 +35,7 @@ def back(d, track, k):
 def table(D):
     """Column → values, one for each row of the day."""
     d, track, n = D.d, D.track, len(D.track)
-    x = {c: d[c].astype(np.float32) for c in NOW}
+    x = {c: np.where(np.isfinite(d[c]), d[c], np.nan).astype(np.float32) for c in NOW}
     for c in WHOLE:
         if c in x:
             x[c] = np.rint(x[c])
@@ -109,35 +112,33 @@ def table(D):
     return {k: np.asarray(v, np.float32) for k, v in x.items()}
 
 
-def sample(D, seed):
-    """Rows to learn from: a quarter of the day's, and of storms without any rotation or lightning a fortieth. Weights make up for it."""
-    d = D.d
-    rng = np.random.default_rng(seed)
-    dull = (np.nan_to_num(d["maxll"]) < 0.005) & (np.nan_to_num(d["ptor"]) < 1)
-    p = np.where(dull, 0.025, 0.25)
-    keep = (rng.random(len(p)) < p) & (d["t"] >= D.b) & (d["t"] < D.b + 86400)
-    return np.flatnonzero(keep), 1 / p
+def dull(d):
+    """Storms without rotation and with nothing from ProbTor either: never scored, a mark there is out of the question."""
+    return (np.nan_to_num(d["maxll"]) < 0.004 - 1e-6) & (np.nan_to_num(d["ptor"]) < 1)
 
 
 def work(a):
     folder, out, day, tor = a
-    o = f"{out}/{day}.npz"
+    o = f"{out}/{day}.parquet"
     if os.path.exists(o):
-        return day, -1, 0
+        return day, -1, 0, 0
     try:
         D = O.Day(folder, day)
     except FileNotFoundError:
-        return day, -2, 0
+        return day, -2, 0, 0
     if not len(D.track):
-        return day, 0, 0
-    y = D.right(D.hits(tor), O.ready(D.d["up"]))
+        return day, 0, 0, 0
+    hits = D.hits(tor)
+    y = D.right(hits, O.ready(D.d["up"]))
     x = table(D)
-    k, w = sample(D, int(day.replace("-", "")))
-    names = list(x)
-    with open(o + ".part", "wb") as f:
-        np.savez_compressed(f, x=np.stack([x[c][k] for c in names], 1), names=names, y=y[k], w=w[k].astype(np.float32), track=D.track[k], t=D.d["t"][k], ptor=D.d["ptor"][k].astype(np.float32), v3=D.d["v3"][k])
+    k = np.flatnonzero(~dull(D.d))
+    cols = {c: pa.array(v[k]) for c, v in x.items()}
+    cols |= {"_y": pa.array(y[k]), "_track": pa.array(D.track[k].astype(np.int32)), "_t": pa.array(D.d["t"][k]), "_up": pa.array(D.d["up"][k]), "_v3": pa.array(D.d["v3"][k])}
+    cols |= {"_" + c: pa.array(D.d[c][k].astype(np.float32)) for c in ("ptor", "psev", "phail", "pwind", "lat", "lon", "vild")}
+    t = pa.table(cols).replace_schema_metadata({b"hits": pickle.dumps(hits), b"there": str(D.there).encode()})
+    pq.write_table(t, o + ".part", compression="zstd")
     os.rename(o + ".part", o)
-    return day, len(k), int(y[k].sum())
+    return day, len(k), int(y[k].sum()), int(y.sum())
 
 
 if __name__ == "__main__":
@@ -145,7 +146,7 @@ if __name__ == "__main__":
     os.makedirs(out, exist_ok=True)
     tor = O.tornadoes(os.path.join(folder, ".."))
     by = lambda d: [q for q in tor if O.begins(d) - 14400 < q["t1"] and q["t0"] < O.begins(d) + 86400 + 14400]
-    todo = [(folder, out, d, by(d)) for d in days if not os.path.exists(f"{out}/{d}.npz")]
+    todo = [(folder, out, d, by(d)) for d in days if not os.path.exists(f"{out}/{d}.parquet")]
     with Pool(int(sys.argv[4]) if len(sys.argv) > 4 else 3) as p:
         r = list(p.imap_unordered(work, todo, chunksize=2))
-    print(json.dumps({"days": len(r), "rows": sum(max(a[1], 0) for a in r), "right": sum(a[2] for a in r), "missing": [a[0] for a in r if a[1] == -2]}))
+    print(json.dumps({"days": len(r), "rows": sum(max(a[1], 0) for a in r), "right": sum(a[2] for a in r), "right_with_the_dull_ones": sum(a[3] for a in r), "missing": [a[0] for a in r if a[1] == -2]}))
