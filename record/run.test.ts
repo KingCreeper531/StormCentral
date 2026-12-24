@@ -80,13 +80,26 @@ describe("a run", () => {
     expect(third.calls()).toBe(0);
   });
 
+  it("connections that fail now and then don't end it, and it says what failed", async () => {
+    const many = (airports as Station[]).slice(0, 5 * TOGETHER);
+    const cut = () => {
+      throw new TypeError("fetch failed", { cause: Object.assign(new Error(), { code: "UND_ERR_CONNECT_TIMEOUT" }) });
+    };
+    const { tools } = net({ meteo: (url, n) => ([3, 4, 7, 11].includes(n) ? cut() : each(url.searchParams.get("latitude")!.split(","), place)) });
+    const wait = vi.spyOn(tools, "wait");
+    const r = await runOnce(many, empty(), tools);
+    expect(Object.keys(r.forecasts!.ours)).toHaveLength(many.length);
+    expect(r.forecasts!.trouble).toEqual(["Open-Meteo: fetch failed (UND_ERR_CONNECT_TIMEOUT)"]);
+    expect(wait.mock.calls.map(([ms]) => ms).filter((ms) => ms >= 60_000)).toEqual([60_000, 120_000, 60_000, 60_000]);
+  });
+
   it("never makes more than the day's calls, over both runs, with everything failing late", async () => {
     const many = airports as Station[];
     const first = net({ meteo: (url, n) => (n === 40 ? down() : each(url.searchParams.get("latitude")!.split(","), place)) });
     const a = await runOnce(many, empty(), first.tools);
     expect(Object.keys(a.forecasts!.ours)).toHaveLength(many.length);
     expect(first.calls()).toBeLessThanOrEqual(MOST_CALLS);
-    const used = { ...a.forecasts!, ours: {}, calls: 580 };
+    const used = { ...a.forecasts!, ours: {}, calls: MOST_CALLS - 20 };
     const second = net();
     const b = await runOnce(many, { saved: [used], measured: [] }, second.tools);
     expect(b.forecasts!.calls).toBeLessThanOrEqual(MOST_CALLS);

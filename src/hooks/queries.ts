@@ -53,6 +53,8 @@ import type { AlertTextResponse } from "@/lib/feeds/alerts";
 import type { NewsItem, NewsResponse, NewsStoryResponse } from "@/lib/feeds/news";
 import type { PastWarnings } from "@/lib/feeds/past-warnings-parse";
 import type { StormHistory } from "@/lib/feeds/storm-history";
+import type { WhatCame } from "@/lib/what-came";
+import type { WarningKey } from "@/lib/what-came-key";
 import type { WeatherAlert } from "@/lib/api/types";
 import type { SpotterWarningsResponse } from "@/lib/warngen/schema";
 import type { ChasersResponse } from "@/lib/chasers";
@@ -453,6 +455,16 @@ export function useStormHistory(q: { lat: number; lon: number; date: string } | 
     queryKey: q ? qk.stormHistory(q.lat, q.lon, q.date) : ["storm-history", "none"],
     queryFn: ({ signal }) => getJson<StormHistory>(`/api/storm-history?lat=${q!.lat.toFixed(4)}&lon=${q!.lon.toFixed(4)}&date=${q!.date}`, { signal, timeoutMs: 45_000 }),
     enabled: q != null,
+    staleTime: 10 * 60_000,
+    retry: 1,
+  });
+}
+
+/** What was reported inside a storm warning that's over (lib/what-came.ts). Only asked for once somebody opens the warning. */
+export function useWhatCame({ wfo, year, kind, number }: WarningKey) {
+  return useQuery({
+    queryKey: ["what-came", wfo, year, kind, number] as const,
+    queryFn: ({ signal }) => getJson<WhatCame>(`/api/what-came?wfo=${wfo}&year=${year}&kind=${kind}&number=${number}`, { signal, timeoutMs: 45_000 }),
     staleTime: 10 * 60_000,
     retry: 1,
   });
