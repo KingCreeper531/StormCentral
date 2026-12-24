@@ -44,6 +44,10 @@ BUILDING = re.compile(
     r"\b(CAMPUS|BUILDING|BLDG|PAVILION|TOWER|WING|ANNEX|DIVISION|DEPARTMENT|DEPT|EMERGENCY|ROOM|INPATIENT|OUTPATIENT|MAIN|NORTH|SOUTH|EAST|WEST)\b"
 )
 
+# What Medicare's list shortens.
+SHORT = {"CEN": "CENTER", "CTR": "CENTER", "GEN": "GENERAL", "HLTH": "HEALTH", "HLTHCARE": "HEALTHCARE", "HOSP": "HOSPITAL", "HOSPS": "HOSPITALS"}
+SHORT |= {"MED": "MEDICAL", "MEM": "MEMORIAL", "REG": "REGIONAL", "SYSTM": "SYSTEM", "UNIV": "UNIVERSITY"}
+
 Address = collections.namedtuple("Address", "street zip city what")
 
 
@@ -274,8 +278,6 @@ class Finder:
         if hospital["id"] in by_hand.POINTS:
             source, lat, lon = by_hand.POINTS[hospital["id"]]
             return Point(source, lon, lat, origin="by hand")
-        if hospital["id"] in by_hand.NEW_BUILDING:
-            return None
         points = self.by_address(hospital) or self.by_name(hospital)
         points = [point for point in points if not self.far_off(point, points, hospital)]
         found = groups(points)
@@ -318,37 +320,48 @@ def same_hospital(one, other, away):
     return same > 0 or bool(one["numbers"] & other["numbers"]) or one_name(one["name"], other["name"])
 
 
-def second_sites(lists, medicare, signs, sites, left):
-    """
-    Hospitals that share a Medicare number with another one (NewYork-Presbyterian has eight). The archived list has them,
-    but doesn't know which are still open. So one is in only if Medicare's enrollment files have its address today,
-    OpenStreetMap has grounds of that name with an emergency room, and so has Overture; or if a person checked it.
-    """
-    listed = Near(sites, at)
+def enrolled_addresses(lists, medicare):
+    """[(street, Medicare's row, the enrollment it belongs to)] for the hospitals with beds that Medicare pays now."""
     # The other sites of a rural emergency hospital are no hospitals.
     running = {number for hospital in medicare.hospitals if not hospital["out"] and hospital["kind"] != "rural emergency" for number in hospital["numbers"]}
-    enrolled = collections.defaultdict(list)
+    found = []
     for row in lists.enrolled_too + [row for rows in medicare.enrolled.values() for row in rows]:
         here, owner = street(row["ADDRESS LINE 1"]), medicare.by_enrollment.get(row["ENROLLMENT ID"])
         if here and owner and number_of(owner) in running:
-            enrolled[row["STATE"], here.number].append((here, row["ZIP CODE"][:5], town(row["CITY"]), number_of(owner), owner["DOING BUSINESS AS NAME"] or owner["ORGANIZATION NAME"]))
+            found.append((here, row, owner))
+    return found
+
+
+def second_sites(lists, medicare, signs, sites, left):
+    """
+    Hospitals that share a Medicare number with another one (NewYork-Presbyterian has eight). The archived list has most of
+    them, but doesn't know which are still open. So one is in only if Medicare's enrollment files have its address today,
+    OpenStreetMap has grounds of that name with an emergency room, and so has Overture; or if a person checked it.
+    unknown() tells which ones a person should check.
+    """
+    listed = Near(sites, at)
+    enrolled = collections.defaultdict(list)
+    for here, row, owner in enrolled_addresses(lists, medicare):
+        enrolled[row["STATE"], here.number].append((here, row["ZIP CODE"][:5], town(row["CITY"]), number_of(owner), owner["DOING BUSINESS AS NAME"] or owner["ORGANIZATION NAME"]))
     # The address in the hospital list, when the number's point is at another site.
     for hospital in medicare.hospitals:
         here = street(hospital["addresses"][0].street)
-        if here and hospital["id"] in running:
+        if here and not hospital["out"] and hospital["kind"] != "rural emergency":
             enrolled[hospital["state"], here.number].append((here, hospital["zip"], town(hospital["city"]), hospital["id"], hospital["name"]))
 
     found = []
     for old in lists.old_hospitals:
         number, name, here = old["ID"], old["NAME"], old["at"]
-        if old["STATUS"] != "OPEN" or old["TYPE"] not in ("GENERAL ACUTE CARE", "CRITICAL ACCESS", "CHILDREN", "WOMEN"):
-            continue
-        if not here or one_specialty(name) or "PSYCHIATRIC" in old["NAICS_DESC"]:
-            continue
+        # It calls Interfaith in Brooklyn psychiatric and Kings Mountain closed: what a person checked counts more.
+        if number not in by_hand.SITES:
+            if old["STATUS"] != "OPEN" or old["TYPE"] not in ("GENERAL ACUTE CARE", "CRITICAL ACCESS", "CHILDREN", "WOMEN"):
+                continue
+            if not here or one_specialty(name) or "PSYCHIATRIC" in old["NAICS_DESC"]:
+                continue
         about = dict(id=number, name=name, address=f"{old['ADDRESS']}; {old['zip']}; {old['CITY']}, {old['state']}")
         owners = [
             (owner, called)
-            for there, code, place, owner, called in enrolled[old["state"], here.number]
+            for there, code, place, owner, called in (enrolled[old["state"], here.number] if here else ())
             if same_street(there, here) and (code == old["zip"] or place == old["town"])
         ]
         owner, called = owners[0] if owners else (None, "")
@@ -377,8 +390,8 @@ def second_sites(lists, medicare, signs, sites, left):
                 found.append({**site, "id": f"{owner}-{number}", "name": name, "names": [name]})
             else:
                 left.put("second site, too few signs that it is a hospital today", **about)
-    for owner, name, state, city, code, source, lat, lon in by_hand.NEW_SITES:
-        site = dict(name=name, names=[name], kind="site", numbers={owner} - {""}, beds=50, state=state, zip=code, addresses=[Address("", code, city, "site")])
+    for owner, name, state, city, code, source, lat, lon, *door in by_hand.NEW_SITES:
+        site = dict(name=name, names=[name], kind="site", numbers={owner} - {""}, beds=50, state=state, zip=code, addresses=[Address("".join(door), code, city, "site")])
         if not any(same_hospital(site, other, away) for away, other in listed.within((lon, lat), BESIDE)):
             number = (owner + "-" if owner else "") + re.sub("[^a-z]+", "-", name.lower()).strip("-")
             found.append({**site, "id": number, "lon": lon, "lat": lat, "point": Point(source, lon, lat, origin="by hand")})
@@ -402,6 +415,30 @@ def one_each(sites):
     return kept
 
 
+def unknown(lists, medicare, finder, sites, left):
+    """
+    What a person should check: grounds with an emergency room where Medicare pays a hospital, and none of ours. Nearly all
+    are emergency rooms without beds, and no list tells which. A hospital under another one's number may be among them.
+    """
+    checked = [old for old in lists.old_hospitals if old["ID"] in by_hand.NOT_A_HOSPITAL_NOW]
+    ours, doors = Near(sites + checked, at), {}
+    for here, row, owner in enrolled_addresses(lists, medicare):
+        state, code = row["STATE"], row["ZIP CODE"][:5]
+        entries = finder.old_by_number[state, here.number] + finder.by_number[state, here.number]
+        places = [at(entry) for entry in entries if entry["zip"] == code and same_street(here, entry["at"])]
+        for lon, lat in places + [point[1:3] for point in lists.exact_points(row["ADDRESS LINE 1"], code)]:
+            doors[lon, lat] = dict(lon=lon, lat=lat, id=owner["CCN"], address=f"{row['ADDRESS LINE 1']}; {code}; {row['CITY']}, {state}")
+    doors = Near(doors.values(), at)
+    for grounds in lists.grounds:
+        west, south, east, north = grounds["box"]
+        middle = (west + east) / 2, (south + north) / 2
+        reach = metres(middle, (east, north))
+        if grounds["emergency"] and not ours.within(middle, reach + 150):
+            if paid := doors.within(middle, reach + 60):
+                door = paid[0][1]
+                left.put("an emergency room of a hospital: does it have beds?", id=door["id"], name=grounds["name"], address=door["address"])
+
+
 def label(hospital, ends):
     if hospital["id"] in by_hand.NAMES:
         return by_hand.NAMES[hospital["id"]]
@@ -409,7 +446,9 @@ def label(hospital, ends):
     # Medicare's list cuts names off after 50 letters.
     if hospital["kind"] != "site" and len(name) >= 50:
         name = ends.whole(max((other for other in hospital["names"] if alike(other, name) >= 0.8), key=len, default=name))
-    return care_name(name)
+    # The archive's sign for the entry with the emergency room: "UPMC SHADYSIDE-ER".
+    name = re.sub(r"-ER$", "", name)
+    return care_name(re.sub(rf"\b({'|'.join(SHORT)})\b\.?", lambda match: SHORT[match[1]], name))
 
 
 def addresses(medicare):
@@ -435,7 +474,9 @@ def read(lists, medicare, left):
     year = int(lists.work.sources["Medicare hospitals"]["edition"][:4])
     ends = Ends((hospital["name"] for hospital in medicare.hospitals), 50, {hospital["city"] for hospital in medicare.hospitals})
     found = {"hospital": [], "emergencyHospital": []}
-    for site, same in one_each(sites + second_sites(lists, medicare, signs, sites, left["hospital"])):
+    sites += second_sites(lists, medicare, signs, sites, left["hospital"])
+    unknown(lists, medicare, finder, sites, left["hospital"])
+    for site, same in one_each(sites):
         for other in same:
             left[kind_of(site)].put("the same hospital as another entry", **about(other), entry=site["id"])
         found[kind_of(site)].append(

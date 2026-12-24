@@ -112,6 +112,55 @@ describe("hospitals side by side", () => {
     expect(near(lat, lon, 0.2)).toContain(name);
   });
 
+  // Medicare has one row for all that share a number, so none of these is in its hospital list.
+  it.each([
+    ["Middle Park Health - Granby", 40.0757, -105.9258],
+    ["Lake Region Healthcare", 46.2771, -96.0734],
+    ["Penn Highlands Clearfield", 41.0335, -78.4495],
+    ["Stony Brook Eastern Long Island Hospital", 41.1104, -72.3613],
+    ["Atrium Health Kings Mountain", 35.2417, -81.3562],
+    ["UW Health East Madison Hospital", 43.1548, -89.301],
+    ["St. Luke's Meridian Medical Center", 43.5995, -116.3523],
+    ["Davie Medical Center", 36.0095, -80.4478],
+    ["ThedaCare Medical Center - Oshkosh", 44.0134, -88.545],
+    ["Interfaith Medical Center", 40.6784, -73.9372],
+    ["Mercy Health - St. Charles Hospital", 41.6339, -83.4844],
+    ["Willis-Knighton Pierremont", 32.4326, -93.7085],
+    ["Lourdes Women's & Children's Hospital", 30.1524, -92.0462],
+    ["Our Lady of the Lake Children's Hospital", 30.4004, -91.098],
+    ["The Christ Hospital - Liberty Township", 39.3747, -84.3622],
+    ["Piedmont Augusta Summerville Campus", 33.4657, -82.0184],
+    ["Lahey Medical Center, Peabody", 42.5372, -70.9464],
+  ])("are there under another one's number: %s", (name, lat, lon) => {
+    expect(near(lat, lon, 0.2)).toContain(name);
+  });
+
+  it.each([
+    ["Marshfield Medical Center - Ladysmith", 45.4553, -91.116],
+    ["Lafayette Hospital and Clinics", 42.6595, -90.1293],
+    ["Driscoll Children's Hospital Rio Grande Valley", 26.2539, -98.2027],
+    ["Margaret Mary Health Hospital", 39.3152, -85.2074],
+    ["Trinity Health Livingston Hospital", 42.568, -83.8028],
+    ["Aspirus Chippewa Falls Hospital", 44.9244, -91.3664],
+    ["HCA Florida Gainesville Hospital", 29.6155, -82.3877],
+  ])("are where they opened or moved to: %s", (name, lat, lon) => {
+    expect(near(lat, lon, 0.2)).toContain(name);
+  });
+
+  it.each([
+    ["California Pacific's old campus in San Francisco", 37.7867, -122.4547],
+    ["Froedtert's old hospital in Kenosha", 42.5781, -87.8198],
+    ["Dauterive in New Iberia", 30.0069, -91.7945],
+    ["Anderson's South Campus in Meridian", 32.3684, -88.699],
+    ["Trinity Health's old hospital in Howell", 42.6156, -83.941],
+  ])("aren't where none is any more: %s", (_, lat, lon) => {
+    expect(near(lat, lon, 0.2)).toEqual([]);
+  });
+
+  it("have one sign for the two buildings of Covenant in Saginaw", () => {
+    expect(near(43.4284, -83.9565, 0.6)).toEqual(["Covenant Medical Center"]);
+  });
+
   it("are there once, whatever a list says twice", () => {
     for (const [i, one] of hospitals.entries())
       for (const other of [...hospitals.slice(i + 1), ...emergency]) {

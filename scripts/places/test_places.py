@@ -17,7 +17,7 @@ sys.dont_write_bytecode = True
 
 from places import by_hand, care, changes, files, hospitals, net, overture, parks, schools, where  # noqa: E402
 from places import names  # noqa: E402
-from places.addresses import address_key, street  # noqa: E402
+from places.addresses import address_key, same_street, street  # noqa: E402
 from places.net import Left  # noqa: E402
 
 try:
@@ -271,6 +271,66 @@ class Hospitals(unittest.TestCase):
         before = hospital("BULLOCK COUNTY HOSPITAL", 10, "102 W CONECUH AVE", "010110-1", "site", 61)
         self.assertEqual([(site["id"], len(same)) for site, same in hospitals.one_each([before, now])], [("010110", 1)])
 
+    def test_a_state_road_has_many_names(self):
+        for one, other, same in [
+            ("329 NC-801 N", "329 NC HIGHWAY 801 N", 2),
+            ("329 NC HWY 801 N", "329 HIGHWAY 801 NORTH", 2),
+            ("329 NC-801 N", "329 NC HIGHWAY 801 S", 0),
+            ("329 NC-801 N", "329 NC HIGHWAY 81 N", 0),
+            # Northeast 5th Street is no road of Nebraska.
+            ("100 NE 5TH ST", "100 HIGHWAY 5", 0),
+        ]:
+            self.assertEqual(same_street(street(one), street(other)), same, (one, other))
+
+    def second(self):
+        """Nobody has checked the one on a state road, one is in by hand, one has closed, and one is in no list."""
+
+        def old(number, name, address, east, kind="GENERAL ACUTE CARE", status="OPEN"):
+            return dict(ID=number, NAME=name, ADDRESS=address, TYPE=kind, STATUS=status, NAICS_DESC=kind, BEDS=50, CITY="TOWN", town="TOWN", state="NC", zip="27006", at=street(address), lon=-80 + east, lat=36)
+
+        def row(address, number="340047"):
+            return {"ADDRESS LINE 1": address, "ZIP CODE": "270060000", "CITY": "TOWN", "STATE": "NC", "ENROLLMENT ID": "O" + number, "CCN": number, "DOING BUSINESS AS NAME": "", "ORGANIZATION NAME": "BIG HOSPITAL"}
+
+        def grounds(name, east):
+            return dict(name=name, emergency=True, box=(-80.001 + east, 35.999, -79.999 + east, 36.001))
+
+        def place(name, address, east):
+            return dict(name=name, kind="hospital", status="open", sure=0.99, state="NC", town="TOWN", zip="27006", at=street(address), lon=-80 + east, lat=36, phone="")
+
+        big = {**hospital("BIG HOSPITAL", 0, "1 MAIN STREET", "340047"), "lon": -80, "lat": 36, "state": "NC", "zip": "27006", "city": "TOWN", "out": None}
+        rural = {**hospital("SMALL HOSPITAL", 0, "9 LAKE ROAD", "340900", "rural emergency"), "state": "NC", "city": "TOWN", "out": None}
+        medicare = types.SimpleNamespace(hospitals=[big, rural], enrolled={}, by_enrollment={"O340047": row("1 MAIN STREET"), "O340900": row("9 LAKE ROAD", "340900")})
+        lists = types.SimpleNamespace(
+            old_hospitals=[
+                old("1", "DAVIE MEDICAL CENTER", "329 NC HIGHWAY 801 N", 0.1),
+                old("2", "INTERFAITH MEDICAL CENTER", "5 ATLANTIC AVENUE", 0.2, "PSYCHIATRIC", "CLOSED"),
+                old("3", "EAST CAMPUS", "7 HILL ROAD", 0.3),
+            ],
+            enrolled_too=[row("329 NC-801 N"), row("5 ATLANTIC AVE"), row("7 HILL RD"), row("8 POND RD"), row("9 LAKE ROAD", "340900")],
+            grounds=[grounds("Davie Medical Center", 0.1), grounds("Interfaith Medical Center", 0.2), grounds("East Campus", 0.3), grounds("West Emergency Room", 0.5), grounds("Small Hospital", 0.6)],
+            places=[place("Davie Medical Center", "329 NC-801 N", 0.1), place("Interfaith Medical Center", "5 Atlantic Ave", 0.2), place("West Emergency Room", "8 Pond Rd", 0.5), place("Small Hospital", "9 Lake Road", 0.6)],
+            exact_points=lambda *_: [],
+        )
+        checked = dict(SITES={"2": "Interfaith"}, NOT_A_HOSPITAL_NOW={"3": "closed"}, NEW_SITES=[("340047", "New Campus", "NC", "Town", "27006", "picture", 36, -79.6, "2 ELM ST"), ("340047", "Another Door", "NC", "Town", "27006", "picture", 36.0001, -80, "1 MAIN ST")])
+        signs, left = hospitals.Signs(lists), Left()
+        with mock.patch.multiple(by_hand, **checked):
+            sites = [big, *hospitals.second_sites(lists, medicare, signs, [big], left)]
+            hospitals.unknown(lists, medicare, hospitals.Finder(lists, signs), sites, left)
+        return sites[1:], left
+
+    def test_a_second_site_is_in_when_the_lists_or_a_person_say_so(self):
+        found, left = self.second()
+        self.assertEqual([(site["id"], site["name"]) for site in found], [("340047-1", "DAVIE MEDICAL CENTER"), ("c-2", "Interfaith"), ("340047-new-campus", "New Campus")])
+        self.assertIn(("second site, no hospital any more", "3"), [(row["why"], row["id"]) for row in left.rows])
+
+    def test_an_emergency_room_nobody_has_checked_is_written_down(self):
+        rows = [row for row in self.second()[1].rows if "does it have beds?" in row["why"]]
+        self.assertEqual([(row["name"], row["id"], row["address"]) for row in rows], [("West Emergency Room", "340047", "8 POND RD; 27006; TOWN, NC")])
+
+    def test_short_words_are_written_out(self):
+        for name, better in [("UPMC SHADYSIDE-ER", "UPMC Shadyside"), ("OVERLAND PARK REG MED CTR", "Overland Park Regional Medical Center"), ("ST. MARY MEM. HOSP", "St. Mary Memorial Hospital"), ("MEDINA HOSPITAL", "Medina Hospital")]:
+            self.assertEqual(hospitals.label(hospital(name, 0, "", "x", "site"), None), better)
+
     def test_the_kind_is_in_the_text_and_not_in_the_number(self):
         def listed(number, kind):
             return {"Facility ID": number, "Facility Name": "COUNTY HOSPITAL " + number, "Hospital Type": kind, "City/Town": "TOWN", "State": "TX", "ZIP Code": "79000", "Telephone Number": "", "Address": f"{number} MAIN ST", "Hospital Ownership": "", "Emergency Services": "Yes"}
@@ -451,6 +511,15 @@ class ByHand(unittest.TestCase):
         self.assertEqual(len(by_hand.GONE_PARKS), 31)
         for stays in ("9375", "9355", "9350", "9366", "9378"):
             self.assertNotIn(stays, by_hand.GONE_PARKS)
+
+    def test_every_hospital_by_hand_is_there_once(self):
+        gone, sites = set(by_hand.NOT_A_HOSPITAL_NOW), set(by_hand.SITES)
+        self.assertEqual(gone & sites, set())
+        self.assertEqual(len({(name, city) for _, name, _, city, *_ in by_hand.NEW_SITES}), len(by_hand.NEW_SITES))
+        for source, lat, lon in [*by_hand.POINTS.values(), *(row[5:8] for row in by_hand.NEW_SITES)]:
+            self.assertIn(source, ("archive", "overture", "address", "picture", "births"))
+            # Guam lies east of the others.
+            self.assertTrue(13 < lat < 72 and (-180 < lon < -64 or lon > 144), (lat, lon))
 
     def test_what_has_closed_is_out_and_what_may_have_is_looked_at(self):
         shut = [dict(name=name, status="permanently_closed", lon=-89, lat=43) for name in ("COHEN HOME, THE", "HOLLY HOUSE")]
