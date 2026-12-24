@@ -1,4 +1,4 @@
-Pictures of the practice warning (branch practice-warning, commit b6d5ec60), made from its production build with a pretended place and pretended answers from the weather service.
+Pictures of the practice warning (branch practice-warning, commit 326c7453), made from its production build with a pretended place and pretended answers from the weather service.
 
 For a quick look: contact-sheet-1-the-practice and contact-sheet-2-real-warnings-and-homes.
 
