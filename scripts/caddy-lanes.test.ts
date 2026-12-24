@@ -133,13 +133,17 @@ describe.skipIf(!has)("Caddy's lanes", () => {
     expect(Number(lane![1])).toBeGreaterThan(MAX_WAITING);
   });
 
-  it("send a request that crashes the app once more at most, and keep everybody else waiting until it's back", async () => {
-    const crash = ask("/crash", 10_000);
+  it("stop sending a request that crashes the app, and keep everybody else waiting until it's back", async () => {
+    const crash = ask("/crash", 25_000);
     await expect.poll(() => crashed).toBe(1);
     const page = ask("/", 10_000);
     expect(await crash).toBeNull();
     expect(await page).toBeGreaterThan(1_000);
-    // Twice when it went out on a connection used before: then the first try counts as never sent.
-    expect(crashed).toBeLessThanOrEqual(2);
-  }, 20_000);
+    // Once more when it went out on a connection used before: then a try counts as never sent. That can happen after each
+    // restart (3 seconds here) while others' connections are there, but not once Caddy's 15 seconds are over.
+    expect(crashed).toBeLessThanOrEqual(6);
+    const last = crashed;
+    await new Promise((r) => setTimeout(r, 4_000));
+    expect(crashed).toBe(last);
+  }, 40_000);
 });

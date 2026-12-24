@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { allAsked, nearAlerts, neighboursInReach } from "./abroad";
+import { allAsked, isAbroad, nearAlerts, neighboursInReach } from "./abroad";
 import type { WeatherAlert } from "./api/types";
 
 const MILES_100 = 160.9;
@@ -29,7 +29,7 @@ describe("neighboursInReach", () => {
 
 /** A square of about 11 km around a point. */
 const over = ({ lat, lon }: { lat: number; lon: number }) => ({ type: "Polygon" as const, coordinates: [[[lon - 0.07, lat - 0.05], [lon + 0.07, lat - 0.05], [lon + 0.07, lat + 0.05], [lon - 0.07, lat + 0.05], [lon - 0.07, lat - 0.05]]] });
-const alert = (id: string, rank: number, geometry: WeatherAlert["geometry"], source: WeatherAlert["source"] = "nws") => ({ id, event: id, rank, geometry, source }) as WeatherAlert;
+const alert = (id: string, rank: number, geometry: WeatherAlert["geometry"], source: WeatherAlert["source"] = "nws") => ({ id, event: id, rank, geometry, source, tags: [] as string[] }) as unknown as WeatherAlert;
 const names = (alerts: WeatherAlert[], at: { lat: number; lon: number }, here: WeatherAlert[] = []) => nearAlerts(alerts, here, at, MILES_100).map((n) => `${n.alert.id}${n.inside ? " (over it)" : ""}`);
 
 describe("the warnings nearby, on both sides of the border", () => {
@@ -43,12 +43,29 @@ describe("the warnings nearby, on both sides of the border", () => {
     expect(names([statement], { lat: 43.26, lon: -79.87 })).toEqual(["Special Weather Statement"]);
     expect(names([statement], P.buffalo)).toEqual(["Special Weather Statement"]);
   });
+  it("has a tornado that is there before a flash flood emergency over the same place, but not one that's elsewhere", () => {
+    const flood = { ...alert("Flash Flood Warning", 120, over(P.buffalo)), tags: ["FLASH FLOOD EMERGENCY"] };
+    const tornado = { ...us, tags: ["OBSERVED"] };
+    expect(names([flood, tornado], P.buffalo)).toEqual(["Tornado Warning (over it)", "Flash Flood Warning (over it)"]);
+    expect(names([flood, us], P.buffalo)).toEqual(["Flash Flood Warning (over it)", "Tornado Warning (over it)"]);
+    expect(names([flood, { ...tornado, geometry: over({ lat: 43.3, lon: -78.88 }) }], P.buffalo)).toEqual(["Flash Flood Warning (over it)", "Tornado Warning"]);
+  });
   it("is empty without any, or with one too far off", () => {
     expect(names([], P.toronto)).toEqual([]);
     expect(names([alert("Snowfall Warning", 40, over(P.vancouver), "eccc")], P.toronto)).toEqual([]);
   });
   it("keeps the place's own alerts that have no shape", () => {
     expect(names([us], P.buffalo, [alert("Wind Advisory", 20, null), us])).toEqual(["Tornado Warning (over it)", "Wind Advisory (over it)"]);
+  });
+});
+
+describe("isAbroad", () => {
+  it("knows Alaska's panhandle from the Canada behind it", () => {
+    const alaska = { juneau: [58.3, -134.42], sitka: [57.05, -135.33], ketchikan: [55.34, -131.65], skagway: [59.46, -135.31], haines: [59.24, -135.44], yakutat: [59.55, -139.73], wrangell: [56.47, -132.38], petersburg: [56.81, -132.96], craig: [55.48, -133.15], gustavus: [58.41, -135.74], metlakatla: [55.13, -131.57], hoonah: [58.11, -135.44], anchorage: [61.22, -149.9] };
+    const canada = { whitehorse: [60.72, -135.06], atlin: [59.58, -133.7], hainesJunction: [60.75, -137.51], princeRupert: [54.32, -130.32], stewart: [55.94, -129.99], vancouver: [49.28, -123.12] };
+    const abroad = (towns: Record<string, number[]>) => Object.entries(towns).filter(([, [lat, lon]]) => isAbroad({ lat: lat!, lon: lon! })).map(([k]) => k);
+    expect(abroad(alaska)).toEqual([]);
+    expect(abroad(canada)).toEqual(Object.keys(canada));
   });
 });
 

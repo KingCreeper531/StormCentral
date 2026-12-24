@@ -88,5 +88,6 @@ export const HISTORY: Record<string, string> = {
   "radar hail estimates": "las estimaciones de granizo del radar",
   "storm reports": "los reportes de tormenta",
   warnings: "los avisos",
+  "The report for {name} is ready.": "El informe de {name} está listo.",
   "the storm history": "el historial de tormentas",
 };

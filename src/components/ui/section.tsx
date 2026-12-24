@@ -27,6 +27,7 @@ export function Sections({ cols, rule = true, className, ...rest }: React.HTMLAt
 }
 
 export interface SectionProps extends Omit<React.HTMLAttributes<HTMLElement>, "title"> {
+  ref?: React.RefObject<HTMLElement | null>;
   /** Sentence-case heading (18 px). */
   title?: React.ReactNode;
   /** Source, timeframe or units, in small type after the heading. */
@@ -37,9 +38,9 @@ export interface SectionProps extends Omit<React.HTMLAttributes<HTMLElement>, "t
 }
 
 /** One open section: what `<Panel>` is on a card. Goes inside `<Sections>`, which draws the rules. */
-export function Section({ title, subtitle, action, as: Tag = "section", className, children, ...rest }: SectionProps) {
+export function Section({ title, subtitle, action, as: Tag = "section", ref, className, children, ...rest }: SectionProps) {
   return (
-    <Tag className={cn("page-section", className)} {...rest}>
+    <Tag ref={ref as React.RefObject<HTMLDivElement | null>} className={cn("page-section", className)} {...rest}>
       {(title || subtitle || action) && (
         <header className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
           <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">

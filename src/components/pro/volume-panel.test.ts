@@ -44,13 +44,14 @@ describe("the 3D view's panel", () => {
     vi.resetAllMocks();
   });
 
-  /** The panel's words with these settings (rendering it on the server reads the store's first state). */
-  const panel = (settings: Partial<Volume3dSettings>) => {
+  /** The panel with these settings (rendering it on the server reads the store's first state). */
+  const page = (settings: Partial<Volume3dSettings>) => {
     Object.assign(useProStore.getInitialState(), { volume3d: { ...DEFAULT_VOLUME3D, levels: false, counties: false, ...settings } });
     const site = { icao: "KGLD", lat: 40.2, lon: -100.8 } as RadarSite;
-    const html = renderToStaticMarkup(createElement(QueryClientProvider, { client }, createElement(VolumePanel, { point, site, until, onPoint: () => {} })));
-    return html.replace(/<[^>]*>/g, " ").replaceAll("&#x27;", "'");
+    return renderToStaticMarkup(createElement(QueryClientProvider, { client }, createElement(VolumePanel, { point, site, until, onPoint: () => {} })));
   };
+  /** Its words. */
+  const panel = (settings: Partial<Volume3dSettings>) => page(settings).replace(/<[^>]*>/g, " ").replaceAll("&#x27;", "'");
   /** The newest thing the panel asked for by that name, asked for as it does once it's on the page. */
   const ask = (name: string) => {
     const query = client.getQueryCache().findAll({ queryKey: [name] }).at(-1)!;
@@ -95,6 +96,15 @@ describe("the 3D view's panel", () => {
     onlineManager.setOnline(true);
     expect(query.state.fetchStatus).toBe("idle");
     expect(made[job]).toHaveBeenCalledTimes(2);
+  });
+
+  it("tells who can't see the picture how high the storm reaches", async () => {
+    panel({ view: "surfaces" });
+    const query = ask("vol3d-surfaces");
+    await vi.waitFor(() => expect(query.state.status).toBe("success"));
+    const html = page({ view: "surfaces" });
+    expect(html).toMatch(/aria-label="3D radar reflectivity surfaces from KGLD[^"]*Highest echo shown: [\d,.]+ (ft|kft|km)[^"]*Top of the 50 dBZ core: /);
+    expect(html).toContain('aria-valuetext="30 dBZ"');
   });
 
   it("says it's loading until the points are there", async () => {

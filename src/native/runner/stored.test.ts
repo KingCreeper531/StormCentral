@@ -76,7 +76,13 @@ describe("what the background script stores for the widgets and the briefing", (
   it("a phone whose clock is half a day fast doesn't take the Blend for an old one", async () => {
     const kv = new Map([["config", JSON.stringify(config(true))]]);
     await start(kv, [], "answers", 12 * 3_600_000)();
-    expect(stored(kv, "forecast")!.days[1]!.hiC).toBeGreaterThan(6);
+    const s = stored(kv, "forecast")!;
+    expect(s.days[1]!.hiC).toBeGreaterThan(6);
+    // Nor tomorrow for today: it's 12:20 PM on the 24th.
+    expect([s.days[0]!.date, s.hours[0]!.time]).toEqual(["2026-12-24", "2026-12-24T18:00:00.000Z"]);
+    const right = new Map([["config", kv.get("config")!]]);
+    await start(right, [], "answers")();
+    expect(s).toEqual(stored(right, "forecast"));
   });
 
   it("a Blend that never answers doesn't hold it up", async () => {

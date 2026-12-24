@@ -14,7 +14,8 @@ const kept = new Map<string, Map<string, Promise<WeatherAlert[]>>>();
  * and the whole map, three times as much, would take longer still.
  */
 const SILENT_MS = 10_000;
-let heardAt = 0;
+/** By the time since the page opened, which runs evenly when someone sets the device's clock. */
+let heardAt = -Infinity;
 
 /** Reads a pack's address; fails once all packs have gone silent. */
 async function read(id: string, near: boolean, signal?: AbortSignal): Promise<Uint8Array<ArrayBuffer>> {
@@ -22,25 +23,24 @@ async function read(id: string, near: boolean, signal?: AbortSignal): Promise<Ui
   const give = () => stop.abort(signal!.reason);
   if (signal?.aborted) give();
   signal?.addEventListener("abort", give, { once: true });
-  const from = Date.now();
+  const from = performance.now();
   let timer: ReturnType<typeof setTimeout>;
   const listen = () => {
-    const quiet = Date.now() - Math.max(from, heardAt);
+    const quiet = performance.now() - Math.max(from, heardAt);
     if (quiet >= SILENT_MS) stop.abort(new DOMException("No pack is coming in", "TimeoutError"));
-    // (Never longer than the time allowed: the clock may have been set back.)
-    else timer = setTimeout(listen, Math.min(SILENT_MS, SILENT_MS - quiet));
+    else timer = setTimeout(listen, SILENT_MS - quiet);
   };
   listen();
   try {
     const res = await fetch(packUrl(id), { signal: stop.signal, priority: near ? "high" : "low" });
-    heardAt = Date.now();
+    heardAt = performance.now();
     if (!res.ok) throw new HttpError(`${res.status} ${res.statusText}`, res.status, packUrl(id));
     const parts: Uint8Array[] = [];
     let size = 0;
     for (const reader = res.body!.getReader(); ; ) {
       const { done, value } = await reader.read();
       if (done) break;
-      heardAt = Date.now();
+      heardAt = performance.now();
       parts.push(value);
       size += value.length;
     }
