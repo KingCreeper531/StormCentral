@@ -23,6 +23,7 @@ import { stormReportsFeed } from "./storm-reports";
 import { tropicalFeed } from "./tropical";
 import { typhoonsFeed } from "./typhoons";
 import type { Feed } from "./types";
+import { waterTempsFeed } from "./water-temps";
 import { webcamsFeed } from "./webcams";
 import { whatCameFeed } from "./what-came";
 import { wildfiresFeed } from "./wildfires";
@@ -49,6 +50,7 @@ export const FEEDS: ReadonlyMap<string, Feed> = new Map(
     forecasterNotesFeed,
     climateFeed,
     wildfiresFeed,
+    waterTempsFeed,
     webcamsFeed,
     buoysFeed,
     aviationMetarsFeed,

@@ -1,0 +1,9 @@
+// stands in for a real load: takes its (made-up) time and leaves an empty run
+import { mkdirSync, writeFileSync, renameSync, appendFileSync } from "node:fs";
+const [what, at] = process.argv.slice(2), began = Date.parse(at), dir = process.env.FORECAST_DIR;
+const name = at.slice(0, 13).replace(/[-T]/g, "") + (what === "update" ? "-update" : "");
+if (what === "past") process.exit(0);
+await new Promise((r) => setTimeout(r, what === "load" ? 200e3 : 75e3));
+const bad = globalThis.brokenAt(began, Date.now(), what); appendFileSync(process.env.EVENTS, `${JSON.stringify({ t: Date.now(), what, name, bad })}\n`);
+if (bad) { console.error("damaged"); process.exit(1); }
+const p = `${dir}/${name}.part`; mkdirSync(`${p}/first`, { recursive: true }); for (const f of [p, `${p}/first`]) writeFileSync(`${f}/run.json`, JSON.stringify({ began, loaded: Date.now(), fields: [] })); renameSync(p, `${dir}/${name}`);
