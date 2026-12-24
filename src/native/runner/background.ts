@@ -10,6 +10,7 @@
  * but no DOM, Intl, URLSearchParams or AbortSignal, so only runner-safe
  * modules may be imported here (lib/alerting, lib/alerts, open-meteo parsing,
  * lib/forecast-sources, lib/google-weather, lib/nws-forecast, lib/us-mix, lib/eu-mix,
+ * lib/eu-models,
  * lib/stored-forecast).
  * Its KV store is the SharedPreferences file named after the runner label,
  * which is also what the widget (WeatherWidgetProvider.java) reads.
@@ -27,6 +28,7 @@ import { fetchGoogleForecast } from "../../lib/google-weather";
 import { fetchNwsForecast } from "../../lib/nws-forecast";
 import { STORED_HOME_KEY, STORED_KEY, storedForecast, type StoredForecast } from "../../lib/stored-forecast";
 import { europe, EUROPE_MODELS, inEurope, mixEurope, parseEurope } from "../../lib/eu-mix";
+import { europeModels, pauseEurope } from "../../lib/eu-models";
 import { mixUs, runTooOld } from "../../lib/us-mix";
 import { in48States } from "../../lib/us-outline";
 
@@ -107,8 +109,12 @@ const within = <T>(ms: number, p: Promise<T>): Promise<T | null> => Promise.race
 /** The best match with the National Blend mixed in where it has one, as the page shows it (lib/forecast-load). */
 async function fetchMixed(lat: number, lon: number) {
   if (europe.on && inEurope(lat, lon)) {
-    const asked = within(BLEND_MS, getJson(europeUrl(lat, lon, EUROPE_MODELS)).then(parseEurope));
-    const base = await fetchSteady(lat, lon);
+    const kv = { get: kvGet, set: (key: string, value: string) => CapacitorKV.set(key, value) };
+    const asked = within(BLEND_MS, europeModels(kv, lat, lon, () => getJson(europeUrl(lat, lon, EUROPE_MODELS)).then(parseEurope)));
+    const base = await fetchSteady(lat, lon).catch((err) => {
+      pauseEurope(kv, err);
+      throw err;
+    });
     const models = await asked;
     return models && base.source !== "nws" ? mixEurope(base, models) : base;
   }

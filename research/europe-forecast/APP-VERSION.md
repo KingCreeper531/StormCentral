@@ -1,6 +1,6 @@
 # The version that runs in the browser
 
-One more request to Open-Meteo per forecast, no server. `src/lib/eu-mix.ts`, off for everybody.
+One more request to Open-Meteo per place and hour, no server. `src/lib/eu-mix.ts`, off for everybody.
 
 ## What it does
 
@@ -39,12 +39,33 @@ Portugal, Spain, France, Belgium, the Netherlands, Luxembourg, Germany, Switzerl
 
 Not: the UK and Ireland (best match is Met Office data there, CC BY-SA; it takes a strip of France near Calais with it), Ukraine, Belarus, Russia, eastern Turkey, the Canaries, Madeira and the Azores.
 
+## What it costs the reader's allowance
+
+Open-Meteo allows 600 calls a minute, 5,000 an hour and 10,000 a day for each connection (terms page, read 24 December 2026). Its pricing page counts one call for every 10 variables and every two weeks. How several models count is not written there, so the extra request is taken as three calls here; it may be one.
+
+| | Calls each |
+|---|---|
+| Forecast (51 variables, all counted) | 5.1 |
+| Air quality | about 2 |
+| Rain of the past 31 days | 2.4 |
+| The extra request | 3 at most |
+
+| A day | Without | With | Of 10,000 |
+|---|---|---|---|
+| The app opened 20 times, five saved places looked at each time (100 looks, in ten sittings) | about 950 | about 1,100 | 11 % |
+| The same, every look in an hour of its own | about 950 | about 1,250 | 12 % |
+| Five places with alerts of their own, checked by the phone every 15 minutes all day | about 2,450 | about 2,810 | 28 % |
+
+Worked out from the requests in the code, not measured. The extra request is the first to go (`src/lib/eu-models.ts`): once an hour for a place at most, 200 a day at most from one device, and none for an hour (after the daily limit: until midnight UTC) once Open-Meteo has refused it or the forecast itself. The last answer stands in for up to 12 hours, so the page doesn't change for that. After that best match is shown as it is, and highs and lows can move by some tenths of a degree or more, as at any refresh.
+
+A connection shared by many people (a mobile network, a school) shares the allowance too, with or without the mix.
+
 ## Server or browser
 
 | | Browser | Own server |
 |---|---|---|
 | Memory, measured again | – | **264 MB at the peak**, 53 s on 2 cores at the lowest priority, 490 MB down, one file of 131 MB (`code/run_eu.py`: one command, field by field, only the running sum kept) |
-| Needs | one more request per forecast (3 models, 1 variable) from each person's own free allowance; may count as up to 3 calls | about 490 MB per run with 3 models, two processor cores for a minute, 0.2 GB of disk |
+| Needs | one more request per place and hour (3 models, 1 variable) from each person's own free allowance; may count as up to 3 calls | about 490 MB per run with 3 models, two processor cores for a minute, 0.2 GB of disk |
 | Runs a day | – | 2 to 4 |
 | Depends on Open-Meteo | yes, as the app does today | no, if ICON comes from Germany's own server |
 | Gain | table above | about the same |
@@ -62,6 +83,6 @@ Loading the four models without Open-Meteo:
 ## Before it is turned on
 
 1. Try the live request, and look at the page with it.
-2. Check it on days from 24 December on, against the live best match.
+2. The test in `NEXT-TEST.md`.
 3. Read the licence pages at the source (`SOURCES.md`).
 4. Set `europe.on`, and add the row to the README's list of data.

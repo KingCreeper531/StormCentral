@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { parseForecast, type Forecast } from "./api/open-meteo";
 import { baseShare, europe, EUROPE_MODELS, inEurope, mixEurope, parseEurope } from "./eu-mix";
 import { loadForecast } from "./forecast-load";
@@ -118,6 +118,7 @@ describe("where the mix for Europe is", () => {
 });
 
 describe("asking for it", () => {
+  beforeEach(() => vi.stubGlobal("localStorage", undefined));
   afterEach(() => {
     europe.on = false;
     vi.unstubAllGlobals();
