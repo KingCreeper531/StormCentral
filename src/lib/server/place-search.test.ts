@@ -143,8 +143,8 @@ describe("where our towns are", () => {
     expect(haversineKm(p!, { lat, lon })).toBeLessThan(4);
   });
 
-  /** A dry lake in the desert, and a hamlet in the marshes of the Mississippi's mouth. */
-  const DRY = new Set(["ZIP 93562", "West Point"]);
+  /** A dry lake in the desert, a hamlet in the marshes of the Mississippi's mouth, and a beach GeoNames has far off the Aleutians. */
+  const DRY = new Set(["ZIP 93562", "West Point", "Gainor Beach"]);
   // Saved 65 m over the line, somebody in Tennessee would get Virginia's warnings. The line itself is at 36.595 there.
   it("on their own side of the state line", async () => {
     const [bristol] = await findPlaces("Bristol TN", null);
@@ -155,7 +155,19 @@ describe("where our towns are", () => {
     expect(zip!.lat).toBeLessThan(36.5945);
   });
 
-  it("none is in the water, nor a county or ZIP code", async () => {
+  // GeoNames has them in the surf, where the weather service warns boats. These points it gives a zone on land.
+  it.each([
+    ["Santa Monica State Beach", 34.019, -118.5054],
+    ["Canaveral National Seashore", 28.7876, -80.7456],
+    ["Padre Island National Seashore", 26.7046, -97.3413],
+    ["Assateague Island National Seashore", 38.0562, -75.2446],
+  ])("%s is ashore", async (q, lat, lon) => {
+    const [p] = await findPlaces(q, null);
+    expect(p!.name).toBe(q);
+    expect(haversineKm(p!, { lat, lon })).toBeLessThan(0.06);
+  });
+
+  it("none is in the water, nor a county, beach or ZIP code", async () => {
     const { places } = await placeData();
     const text = new TextDecoder();
     const bySquare = new Map<number, { what: string; lat: number; lon: number }[]>();
@@ -165,8 +177,11 @@ describe("where our towns are", () => {
       bySquare.set(id, [...(bySquare.get(id) ?? []), p]);
     };
     for (let c = 0; c + 1 < places.cells.length; c++)
-      for (let i = places.cells[c]!; i < places.cells[c + 1]!; i++)
-        if (places.kind[i]! <= KIND.county && places.head.regions[places.region[i]!]!.cc === "US") add(text.decode(places.names.subarray(places.nameAt[i]!, places.nameAt[i + 1]!)), c, places.lat[i]!, places.lon[i]!);
+      for (let i = places.cells[c]!; i < places.cells[c + 1]!; i++) {
+        if (places.head.regions[places.region[i]!]!.cc !== "US") continue;
+        const name = text.decode(places.names.subarray(places.nameAt[i]!, places.nameAt[i + 1]!));
+        if (places.kind[i]! <= KIND.county || (places.kind[i] === KIND.landmark && /\b(Beach|Seashore|Lakeshore)\b/.test(name))) add(name, c, places.lat[i]!, places.lon[i]!);
+      }
     places.zip.forEach((z, i) => add(`ZIP ${z}`, places.zipCell[i]!, places.zipLat[i]!, places.zipLon[i]!));
     let checked = 0;
     let wet = 0;

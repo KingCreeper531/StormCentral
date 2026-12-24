@@ -43,6 +43,8 @@ interface Entry {
   nick?: Set<string>;
   /** A landmark's or airport's name without the words that only say what it is. */
   core?: Set<string>;
+  /** A beach or a seashore: people save it, and lie on it, so its point has to be ashore too. */
+  beach?: boolean;
 }
 /** A round area of this many square metres, half as wide again and 5 km: Sitka's land goes on for 60 km. */
 const reachOf = (area: number) => Math.max(12, 5 + 1.5 * Math.sqrt(area / 1e6 / Math.PI));
@@ -378,12 +380,14 @@ function landmark(f: string[], cc: string, region: number) {
   if (/National (Park|Monument|Memorial|Seashore|Recreation Area|Lakeshore|Forest|Historic)/.test(name)) weight += /National Park$/.test(name) ? 35 : 15;
   weight = Math.min(kind === KIND.airport ? 180 : 165, weight);
   const key = nameKey(name);
+  const beach = kind === KIND.landmark && (code === "BCH" || /\b(Beach|Seashore|Lakeshore)\b/.test(name));
   const same = landmarks.find(Number(lat), Number(lon), 15, (e) => e.region === region && keyOf(e.name) === key);
   if (same) {
     same.weight = Math.max(same.weight, weight);
+    same.beach ||= beach;
     return;
   }
-  const e: Entry = { name, lat: Number(lat), lon: Number(lon), weight, kind, region, county: 0, also: otherNames(id, name, cc) };
+  const e: Entry = { name, lat: Number(lat), lon: Number(lon), weight, kind, region, county: 0, also: otherNames(id, name, cc), beach };
   // "Grand Canyon" is all of "Grand Canyon National Park" that anybody types.
   const core = nameKey(name.replace(TYPE, ""));
   if (core && core !== key && weight >= 70) e.core = new Set([core]);
@@ -645,6 +649,28 @@ const written = (p: { lat: number; lon: number }) => ({ lat: Math.floor(p.lat) +
     }
   }
   console.log(`${moved} points moved onto their own land`);
+  // To the weather service many a beach is in the sea, and whoever saved it would get the boats' warnings and not the
+  // land's. The land beside it decides; an islet with none within 20 km stays where it is.
+  let ashore = 0;
+  for (const e of places) {
+    const state = regions[e.region]!.short;
+    if (!e.beach || regions[e.region]!.cc !== "US" || REMOTE.test(state)) continue;
+    const own = state ? within(state) : dry;
+    // Creeks as narrow as a street belong to the marine zone here: a few more points around it have to be dry.
+    const fits: Fits = (p) => {
+      const w = written(p);
+      return own(p) && [-0.00025, 0.00025].every((y) => [-0.0003, 0.0003].every((x) => land.dry(w.lat + y, w.lon + x)));
+    };
+    if (fits(e)) continue;
+    const to = nearest(e, fits, 20);
+    const km = to ? flatKm(e, to) : 0;
+    if (!to) console.log(`no land beside: ${e.name}, ${state} (${e.lat}, ${e.lon})`);
+    else if (km > 1) console.log(`beach moved: ${e.name}, ${state} ${km.toFixed(1)} km from ${e.lat}, ${e.lon} to ${to.lat.toFixed(4)}, ${to.lon.toFixed(4)}`);
+    if (!to) continue;
+    Object.assign(e, to);
+    ashore++;
+  }
+  console.log(`${ashore} beaches moved ashore`);
 }
 
 /*
