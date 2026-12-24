@@ -1,0 +1,13 @@
+{
+ "seed": 20261224,
+ "open-days.txt": {
+  "days": 2076,
+  "since 2020-10-14": 903,
+  "sha256": "5abdcda7123283aefe2e74574aaa566df7a9b352efadceb3c70e1b446c46f33d"
+ },
+ "confirm-days.txt": {
+  "days": 1024,
+  "since 2020-10-14": 449,
+  "sha256": "e3b7d07f594ba1e9a428a9b3efd7d6e8b611eb9e5b4ce9a71fbfc78dcd63e28d"
+ }
+}
