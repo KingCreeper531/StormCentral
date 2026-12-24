@@ -27,6 +27,16 @@ describe("the radar while its code comes in", () => {
     expect(html).not.toMatch(/role="(alert|status)"|aria-live/);
   });
 
+  // The page's own rules (hooks/use-opening, lib/opening): the loading screen has none of its own.
+  it("shows none that has ended or is another place's", () => {
+    const shows = (a: Partial<WeatherAlert>) => page([{ ...tornado, ...a }]).includes("What to do");
+    expect(shows({})).toBe(true);
+    expect(shows({ expires: at(-1), ends: at(-1) })).toBe(false);
+    const client = new QueryClient();
+    client.setQueryData(qk.localAlerts({ lat: 36.85, lon: -76.29 }), { alerts: [tornado], updated: at(0) });
+    expect(renderToStaticMarkup(createElement(QueryClientProvider, { client }, createElement(RadarLoading)))).not.toContain("What to do");
+  });
+
   it("shows no warning where there is none", () => {
     expect(page([])).not.toContain("What to do");
   });
