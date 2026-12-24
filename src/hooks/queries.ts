@@ -183,6 +183,16 @@ export function useAirGrid(view: BBox | null, variable: GridVariable, { pad = 0 
 /** The last answer, wherever it was for. The cache drops it half an hour after its place was left; on the road without a signal it's all there is, for as long as that takes. */
 const lastAnswers = new WeakMap<QueryClient, SpotAnswer>();
 
+/** Asks for a place's alerts, and gives back the newest that is known of them: that may be what the page has already. `now`: a list from up to a minute ago won't do. */
+export async function askLocalAlerts(client: QueryClient, loc: LatLon, signal?: AbortSignal, now = false): Promise<AlertsResponse> {
+  const answer = await getJson<AlertsResponse>(`/api/alerts?lat=${r3(loc.lat)}&lon=${r3(loc.lon)}${now ? "&now=1" : ""}`, { signal }).catch((err): AlertsResponse => {
+    // The NWS answers 400 for places outside the area it covers: nothing failed, but it can't say there are no warnings there.
+    if (err instanceof HttpError && err.status === 400) return { alerts: [], updated: new Date(trueNow()).toISOString(), covered: false };
+    throw err;
+  });
+  return newest(answer, client.getQueryState<AlertsResponse>(qk.localAlerts(loc)), Date.now());
+}
+
 export function useLocalAlerts() {
   const loc = useAppStore((s) => s.location);
   const { enabled, refetchInterval } = usePoll("localAlerts");
@@ -190,14 +200,8 @@ export function useLocalAlerts() {
   return useQuery({
     queryKey: qk.localAlerts(loc),
     queryFn: async ({ signal }) => {
-      const answer = await getJson<AlertsResponse>(`/api/alerts?lat=${r3(loc.lat)}&lon=${r3(loc.lon)}`, { signal }).catch((err): AlertsResponse => {
-        // The NWS answers 400 for places outside the area it covers: nothing failed, but it can't say there are no warnings there.
-        if (err instanceof HttpError && err.status === 400) return { alerts: [], updated: new Date(trueNow()).toISOString(), covered: false };
-        throw err;
-      });
-      const now = Date.now();
-      const data = newest(answer, client.getQueryState<AlertsResponse>(qk.localAlerts(loc)), now);
-      lastAnswers.set(client, { ...data, asked: loc, at: knownAt({ data, dataUpdatedAt: now }) });
+      const data = await askLocalAlerts(client, loc, signal);
+      lastAnswers.set(client, { ...data, asked: loc, at: knownAt({ data, dataUpdatedAt: Date.now() }) });
       return data;
     },
     enabled,

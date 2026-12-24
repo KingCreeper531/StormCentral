@@ -1,0 +1,84 @@
+import { describe, expect, it } from "vitest";
+import { alertCategory } from "./alerts";
+import type { WeatherAlert } from "./api/types";
+import { checkReal, countsAsReal, GO_ON_MS, START_MS, WAIT_MS, type Answer, type CheckedPlace } from "./real-warnings";
+
+const alert = (event: string, over: Partial<WeatherAlert> = {}): WeatherAlert => ({
+  id: event, event, headline: null, severity: "Severe", urgency: "Immediate", certainty: "Observed", sent: "2026-05-01T20:00:00Z", effective: "2026-05-01T20:00:00Z",
+  expires: "2026-05-01T20:45:00Z", ends: null, areaDesc: "", sender: "NWS Norman OK", description: "", instruction: null, hazards: {}, tags: [], color: "#f00", rank: 90, motion: null, geometry: null,
+  source: "nws", category: alertCategory(event), ...over,
+});
+const home: CheckedPlace = { name: "Norman, Oklahoma", lat: 35.22, lon: -97.44, selected: true };
+const mom: CheckedPlace = { name: "Moore, Oklahoma", lat: 35.34, lon: -97.49, selected: false };
+const T = 1_800_000_000_000;
+const at = (own: number, even = own - T) => ({ own, even });
+const answer = (alerts: WeatherAlert[], when = at(T), more: object = {}): Answer => ({ data: { alerts, updated: "", ...more }, at: when });
+const check = (list: [CheckedPlace, Answer | undefined][], now = at(T), maxAge = START_MS, askingSince: ReturnType<typeof at> | null = null) =>
+  checkReal(list.map(([place, a]) => ({ place, answer: a })), { now, maxAge, askingSince });
+
+describe("what counts as a real warning", () => {
+  it.each(["Tornado Warning", "Severe Thunderstorm Warning", "Flash Flood Warning", "Flood Warning", "Extreme Wind Warning", "Tsunami Warning", "Winter Storm Warning", "Red Flag Warning", "Gale Warning", "Civil Danger Warning", "Evacuation Immediate", "Local Area Emergency", "Tornado Watch", "Severe Thunderstorm Watch"])("%s", (event) =>
+    expect(countsAsReal(alert(event))).toBe(true),
+  );
+  it("an emergency that is sent as a statement", () => expect(countsAsReal(alert("Severe Weather Statement", { tags: ["TORNADO EMERGENCY"] }))).toBe(true));
+  it.each(["Heat Advisory", "Flood Watch", "Special Weather Statement", "Rip Current Statement", "Practice/Demo Warning", "Required Weekly Test"])("not: %s", (event) => expect(countsAsReal(alert(event))).toBe(false));
+  it("not: the weather service's own test of one", () => expect(countsAsReal(alert("Tornado Warning", { headline: "THIS IS A TEST. Tornado Warning issued..." }))).toBe(false));
+});
+
+describe("whether something may run beside the real warnings", () => {
+  it("may with a fresh list that has none", () => expect(check([[home, answer([])]]).kind).toBe("clear"));
+
+  it("may not with a warning for the selected place, nor for a saved one", () => {
+    expect(check([[home, answer([alert("Tornado Warning")])], [mom, answer([])]])).toMatchObject({ kind: "real", place: { name: "Norman, Oklahoma" } });
+    expect(check([[home, answer([])], [mom, answer([alert("Tornado Warning")])]])).toMatchObject({ kind: "real", place: { name: "Moore, Oklahoma" } });
+  });
+
+  it("shows the selected place's before a saved one's, and the most serious first", () => {
+    const flood = alert("Flood Warning", { rank: 38 });
+    expect(check([[mom, answer([alert("Tornado Warning")])], [home, answer([flood, alert("Tornado Warning", { id: "x" })])]])).toMatchObject({ place: { selected: true }, alert: { id: "x" } });
+  });
+
+  it("knows a warning at once, while other places are still being asked for", () => {
+    expect(check([[home, undefined], [mom, answer([alert("Tornado Warning")])]], at(T), START_MS, at(T)).kind).toBe("real");
+  });
+
+  it("may not while nothing is known: offline from the start, or one place without an answer", () => {
+    expect(check([[home, undefined]]).kind).toBe("unknown");
+    expect(check([[home, answer([])], [mom, undefined]]).kind).toBe("unknown");
+    expect(check([]).kind).toBe("unknown");
+  });
+
+  it("waits a moment for the answer, and no longer", () => {
+    expect(check([[home, undefined]], at(T), START_MS, at(T - WAIT_MS + 1)).kind).toBe("asking");
+    expect(check([[home, undefined]], at(T), START_MS, at(T - WAIT_MS)).kind).toBe("unknown");
+  });
+
+  it("may not start on a list that is a moment too old, but may go on for a few minutes without a connection", () => {
+    const got: [CheckedPlace, Answer][] = [[home, answer([])]];
+    expect(check(got, at(T + START_MS)).kind).toBe("clear");
+    expect(check(got, at(T + START_MS + 1)).kind).toBe("unknown");
+    expect(check(got, at(T + GO_ON_MS), GO_ON_MS).kind).toBe("clear");
+    expect(check(got, at(T + GO_ON_MS + 1), GO_ON_MS).kind).toBe("unknown");
+  });
+
+  it("counts how old the list was already when our server gave it out", () => {
+    expect(check([[home, answer([], at(T), { old: 60 })]]).kind).toBe("clear");
+    expect(check([[home, answer([], at(T), { old: 180 })]]).kind).toBe("unknown");
+    expect(check([[home, answer([], at(T), { old: 180 })]], at(T + 3 * 60_000), GO_ON_MS).kind).toBe("unknown");
+  });
+
+  it("isn't fooled by a clock that is wrong or is set", () => {
+    // Hours fast: by it, the warning ended long ago. It's in the list, so it counts.
+    expect(check([[home, answer([alert("Tornado Warning")], at(T + 5 * 3_600_000, 0))]], at(T + 5 * 3_600_000, 1000)).kind).toBe("real");
+    // Set back while the list got old: the even clock knows.
+    expect(check([[home, answer([], at(T, 0))]], at(T - 3_600_000, 10 * 60_000), GO_ON_MS).kind).toBe("unknown");
+    // The phone slept, and its even clock with it: the device's knows.
+    expect(check([[home, answer([], at(T, 0))]], at(T + 10 * 60_000, 1000), GO_ON_MS).kind).toBe("unknown");
+  });
+
+  it("says when the weather service doesn't cover the place on the screen", () => {
+    expect(check([[home, answer([], at(T), { covered: false })]]).kind).toBe("abroad");
+    // A saved place abroad is no reason: notifications don't come for it either.
+    expect(check([[home, answer([])], [mom, answer([], at(T), { covered: false })]]).kind).toBe("clear");
+  });
+});

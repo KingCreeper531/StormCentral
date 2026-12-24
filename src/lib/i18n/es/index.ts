@@ -49,6 +49,7 @@ import { MODES } from "./modes";
 import { NEWS } from "./news";
 import { NOTIFY } from "./notify";
 import { OPENING } from "./opening";
+import { PRACTICE } from "./practice";
 import { PRIVACY } from "./privacy";
 import { PRO } from "./pro";
 import { RADAR } from "./radar";
@@ -78,6 +79,7 @@ export const ES: Readonly<Record<string, string>> = {
   ...HISTORY,
   ...OPENING,
   ...ADDONS,
+  ...PRACTICE,
   ...PRIVACY,
   ...SENTENCES,
   ...LAYERS,

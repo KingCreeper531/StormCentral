@@ -17,6 +17,13 @@ const HEADERS = { Accept: "application/geo+json" };
  */
 const STALE = { staleMs: typeof window === "undefined" ? 3 * 60_000 : 0 };
 
+/**
+ * `now=1`: a list this page or app got up to a minute ago isn't enough (before a practice starts, say). Only there: on
+ * our server the same words would let anyone have the weather service asked as often as they like.
+ */
+const NOW_MS = 1_000;
+const asksForNow = (sp: URLSearchParams) => typeof window !== "undefined" && sp.has("now");
+
 /** On a good day the server's list is a minute old at most, and the next one here a few seconds later. */
 const OLD_MS = 2 * 60_000;
 const OLD_STEP_MS = 30_000;
@@ -87,7 +94,7 @@ export const alertsFeed: Feed<AlertsResponse | AlertTextResponse> = {
     const p = parseLatLon(sp);
     if (!p) throw badParams("lat/lon required");
     const point = `${p.lat.toFixed(3)},${p.lon.toFixed(3)}`;
-    return withAge(await cached(`alerts:${point}`, 60_000, async () => {
+    return withAge(await cached(`alerts:${point}`, asksForNow(sp) ? NOW_MS : 60_000, async () => {
       const raw = await upstreamJson<{ features?: RawAlertFeature[]; updated?: string }>(`${NWS}?status=actual&message_type=alert,update&point=${point}`, { headers: HEADERS });
       hearList(raw.updated);
       const now = trueNow();
