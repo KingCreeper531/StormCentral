@@ -96,3 +96,23 @@ it("shows what it has across the date line, where no picture reaches", async () 
   await answer();
   expect(now).toMatchObject({ frames: [{ leadMinutes: 10 }], coming: false });
 });
+
+it("tries again before the next scan when it couldn't be worked out, and leaves a dry one alone", async () => {
+  await answer({ ok: false, gap: "failed" });
+  expect(now.gap).toBe("failed");
+  expect(answers).toHaveLength(0);
+  await pass(21_000);
+  // It still says so until there's something better.
+  expect(now.gap).toBe("failed");
+  expect(answers).toHaveLength(1);
+  // The second time only after twice as long.
+  await answer({ ok: false, gap: "failed" });
+  await pass(21_000);
+  expect(answers).toHaveLength(0);
+  await pass(20_000);
+  expect(answers).toHaveLength(1);
+  await answer({ ok: false, gap: "dry" });
+  expect(now.gap).toBe("dry");
+  await pass(300_000);
+  expect(answers).toHaveLength(0);
+});

@@ -44,8 +44,14 @@ self.addEventListener("activate", (event) => {
         if (name.startsWith("app-shell-") && name !== SHELL) await caches.delete(name);
       }
       // Earlier versions kept the icon here for good.
-      await (await caches.open(SHELL)).delete(ICON);
-      await trimShell();
+      const shell = await caches.open(SHELL);
+      await shell.delete(ICON);
+      // And pages that nobody may keep.
+      for (const key of await shell.keys()) {
+        if (APP_FILE.test(new URL(key.url).pathname)) continue;
+        const page = await shell.match(key);
+        if (page && isPrivate(page)) await shell.delete(key);
+      }
       await trim(true);
       await self.clients.claim();
     })(),
@@ -74,7 +80,7 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;
   if (request.mode === "navigate") event.respondWith(shellPage(request, event));
   else if (url.pathname + url.search === ICON) event.respondWith(appIcon(event));
-  else if (url.pathname.startsWith("/_next/static/") || /^\/(icons|vendor|fonts\/map)\//.test(url.pathname)) {
+  else if (APP_FILE.test(url.pathname)) {
     event.respondWith(shellAsset(request, event));
   }
 });
@@ -133,31 +139,114 @@ async function trim(purgeExpired) {
 // page saved on the device, labelled with when it was saved. API calls are
 // never cached here.
 //
-// When the server answers a page with an error instead (Cloudflare's 52x
-// while it's down), the page is offline.html in its website mode: it says so,
-// reloads once the server is back and has a button to the backup server.
+// The same when the server answers a page with an error (Cloudflare's 52x while
+// it's down), or not at all for a few seconds: the kept app asks the weather
+// service itself, so the warnings for the place come without our server. Only a
+// device without a kept page gets offline.html in its website mode: it says that
+// the server isn't answering and reloads once it's back.
 
 const SHELL = "app-shell-v1";
 const SHELL_MAX = 400;
+/** The files kept with it. */
+const APP_FILE = /^\/(_next\/static|icons|vendor|fonts\/map)\//;
 const FALLBACK = "fallback-v1";
 /** The app's icon, on every page and on the "server isn't answering" page. */
 const ICON = "/icon.svg";
 const FALLBACK_FILES = ["/offline.html", ICON];
 
+/** A page that hasn't begun to come after this long is opened as it was kept. */
+const PAGE_MS = 4000;
+/** A server that says nothing at all gets this long before a page opens that is old, or that somebody wanted anew. */
+const GONE_MS = 15_000;
+/** Our server keeps a version's files for three days after the next one (vps/app-deploy.sh): an older page can't get what this device never loaded. */
+const YOUNG_MS = 2 * 86_400_000;
+const isYoung = (page) => Math.abs(Date.now() - Date.parse(page.headers.get("Date") || "")) < YOUNG_MS;
+
+/** Kept once for each page, not for each place in its address: the newest is the one that opens. (Earlier versions kept them all.) */
+const pageOf = (request) => {
+  const { origin, pathname } = new URL(request.url);
+  return origin + pathname;
+};
+
+/** The files a page can't start without, as they're kept (nameOf). */
+const filesOf = async (page) =>
+  [...(await page.clone().text()).matchAll(/<(?:script(?![^>]*\snomodule)|link(?=[^>]*rel="stylesheet"))[^>]*?\s(?:src|href)="(\/_next\/static\/[^"?]+)/gi)].map((m) => self.location.origin + m[1]);
+
+/** A kept page with all of those. Without one of them nothing on it would work, and it wouldn't say so. */
+async function whole(cache, name, how) {
+  const page = await kept(cache, name, how);
+  if (!page) return undefined;
+  const there = await Promise.all((await filesOf(page)).map((file) => kept(cache, file)));
+  return there.every(Boolean) ? page : undefined;
+}
+
+/** A page that's made for whoever is signed in (a profile, the moderators' page) says that nobody may keep it. */
+const isPrivate = (page) => /no-store/i.test(page.headers.get("Cache-Control") || "");
+const mayKeep = (page) => page.ok && page.type === "basic" && !isPrivate(page);
+
 async function shellPage(request, event) {
   const cache = await store(SHELL);
-  let response;
-  try {
-    response = await fetch(request);
-  } catch (err) {
-    const hit = (await kept(cache, request, { ignoreSearch: true })) || (await kept(cache, "/"));
-    if (hit) return hit;
-    throw err;
+  // A tab that the browser had put away comes back with "force-cache": its own old copy would take the place of a newer one here.
+  const asked = fetch(request.cache === "force-cache" ? new Request(request, { cache: "no-cache" }) : request);
+  const answer = asked.catch(() => null);
+  const within = (ms) => Promise.race([answer, new Promise((r) => setTimeout(r, ms))]);
+  const mine = async () => (await whole(cache, pageOf(request))) || (await whole(cache, request, { ignoreSearch: true }));
+  let response = await within(PAGE_MS);
+  // Nothing yet, maybe only a slow line: the kept page, if our server still has the rest of its version. Not in place of
+  // a reload: that asks for the newest, and would get the same old one each time.
+  if (response === undefined) {
+    const hit = !/^(no-cache|reload|no-store)$/.test(request.cache) && (await mine());
+    if (hit && isYoung(hit)) return hit;
+    response = await within(GONE_MS - PAGE_MS);
   }
-  if (cache && response.ok && response.type === "basic") event.waitUntil(cache.put(request, response.clone()).catch(() => {}));
-  if (response.status >= 500) return (await serverDownPage()) || response;
-  return response;
+  // Our server is gone: then any does, for the warnings.
+  if (!response || response.status >= 500) {
+    const hit = await mine();
+    if (hit) return hit;
+    // One that was never opened here: the front page, under its own address.
+    if (await whole(cache, "/")) return Response.redirect(`${self.location.origin}/`);
+    response = await asked.catch(async (err) => {
+      const page = await serverDownPage();
+      if (page) return page;
+      throw err;
+    });
+  }
+  // Only one that is shown is kept: the files of one that came too late were never loaded.
+  if (cache && mayKeep(response)) event.waitUntil(cache.put(pageOf(request), response.clone()).catch(() => {}));
+  return response.status >= 500 ? (await serverDownPage()) || response : response;
 }
+
+/**
+ * The first visit loads the app before this worker is there. The page then says which files it has (src/lib/tell-files.ts):
+ * they're kept from the browser's own store, with the page, so the app opens without the server from the next visit on.
+ */
+self.addEventListener("message", (event) => {
+  const files = event.data && event.data.keep;
+  if (!Array.isArray(files)) return;
+  event.waitUntil(
+    (async () => {
+      const cache = await store(SHELL);
+      if (!cache) return;
+      const ours = files.filter((f) => typeof f === "string" && f.startsWith(`${self.location.origin}/`) && APP_FILE.test(new URL(f).pathname)).slice(0, SHELL_MAX / 2);
+      const keepFile = async (url) => {
+        const request = new Request(url);
+        const name = nameOf(request);
+        if (await kept(cache, name)) return;
+        const response = await fetch(request);
+        if (!(await isTheFile(name, response.clone()))) throw new Error("not the file");
+        await cache.put(name, response);
+      };
+      await Promise.all(ours.map((url) => keepFile(url).catch(() => {})));
+      if (await whole(cache, "/")) return;
+      // The page itself may be from an update that came since, or the visit began on another one: with its own files, or
+      // it wouldn't open without the server.
+      const page = await fetch("/");
+      if (!mayKeep(page)) return;
+      await Promise.all((await filesOf(page)).map(keepFile));
+      await cache.put("/", page);
+    })().catch(() => {}),
+  );
+});
 
 /** offline.html marked for the website (sc-web), or null if it isn't cached. */
 async function serverDownPage() {
@@ -204,6 +293,7 @@ async function isTheFile(name, response) {
 async function shellAsset(request, event) {
   const cache = await store(SHELL);
   const name = nameOf(request);
+  inUse.add(name);
   const hit = await kept(cache, name);
   // A kept answer has the address it was first asked under, with what's after its #. Next starts all web workers from
   // one script and says there which code to run, so each of them would run the first one's.
@@ -222,9 +312,16 @@ async function shellAsset(request, event) {
   return response;
 }
 
-/** Keep the shell cache bounded: oldest entries go first (old builds' chunks pile up otherwise). */
+/** The files that were asked for since this worker started: the app that's open, and with it the kept page, needs them. */
+const inUse = new Set();
+
+/** Keep the shell cache bounded: oldest entries go first (old builds' chunks pile up otherwise), but none that's in use. */
 async function trimShell() {
   const cache = await caches.open(SHELL);
   const keys = await cache.keys();
-  for (let i = 0; i < keys.length - SHELL_MAX; i++) await cache.delete(keys[i]);
+  // The worker may have been stopped since the kept pages loaded their files.
+  const pages = keys.filter(({ url }) => !APP_FILE.test(new URL(url).pathname)).slice(-10);
+  const needed = new Set([...pages.map(({ url }) => url), ...(await Promise.all(pages.map(async (page) => filesOf(await cache.match(page))))).flat()]);
+  const old = keys.filter(({ url }) => !inUse.has(url) && !needed.has(url));
+  for (const key of old.slice(0, Math.max(0, keys.length - SHELL_MAX))) await cache.delete(key);
 }

@@ -4,6 +4,7 @@ import type { PlaceZone } from "@/lib/clock";
 import type { Map as MlMap } from "maplibre-gl";
 import { CalendarClock, Clapperboard, Minus, Navigation2, PencilLine, Plus, Ruler, X } from "lucide-react";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useDialogPart } from "@/hooks/use-dialog-part";
 import { useMapTilt, type MapTilt } from "@/hooks/use-map-tilt";
 import { usePanelFocus } from "@/hooks/use-panel-focus";
 import { useT } from "@/lib/i18n/use-t";
@@ -12,7 +13,8 @@ import { cn } from "@/lib/utils";
 import { useDrawStore } from "@/store/draw-store";
 import { MAP_OVERLAY } from "../map/layers/mark-dom";
 import { IconButton } from "../ui/button";
-import { ArchivePicker } from "./archive-picker";
+import { Skeleton } from "../ui/misc";
+import { PartFailed } from "../ui/part-failed";
 import { GHOST_BUTTON } from "./time-bar";
 
 /** What's open over the map. Drawing and measuring each take the map's clicks: one at a time. */
@@ -215,11 +217,15 @@ function MenuBox({ button, onClose, children }: { button: React.RefObject<HTMLBu
   );
 }
 
+/** Its code comes with the Layers tab's, once the page is quiet. */
+const loadPicker = () => import("./archive-picker").then((m) => m.ArchivePicker);
+
 /** Pick a past date, over the map. */
 export function ArchivePanel({ timeZone, onEvent, onClose, className }: { timeZone?: PlaceZone; onEvent: (e: ArchiveEvent) => void; onClose: () => void; className?: string }) {
   const t = useT();
   const box = useRef<HTMLDivElement>(null);
   usePanelFocus(box, "archive");
+  const { Part: Picker, failed, gone, retry } = useDialogPart(loadPicker, true);
   return (
     <div ref={box} tabIndex={-1} role="group" aria-label={t("Radar archive")} {...MAP_OVERLAY} data-chrome className={cn("on-frame map-card pointer-events-auto overflow-y-auto overscroll-contain p-3.5 outline-none", className)}>
       <div className="mb-2 flex items-center justify-between gap-2">
@@ -228,7 +234,7 @@ export function ArchivePanel({ timeZone, onEvent, onClose, className }: { timeZo
           <X className="size-4" aria-hidden />
         </IconButton>
       </div>
-      <ArchivePicker timeZone={timeZone} onEvent={onEvent} />
+      {Picker ? <Picker timeZone={timeZone} onEvent={onEvent} /> : failed ? <PartFailed text={t("This couldn't be loaded. Check your connection.")} gone={gone} onRetry={retry} className="min-h-40" /> : <Skeleton className="h-52" />}
     </div>
   );
 }

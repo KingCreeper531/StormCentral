@@ -13,6 +13,9 @@ import {
 import { incomingStorms, passingStorms } from "./storm-eta";
 import { UNIT_PRESETS } from "./weather/units";
 
+/** No official warning at any storm. */
+const NONE = { inside: () => false, clear: () => true };
+
 // As if the phone were in Norman, so times carry no zone name.
 vi.stubEnv("TZ", "America/Chicago");
 afterEach(() => setTimePrefs({ clock: "auto", zone: "auto" }));
@@ -284,10 +287,10 @@ describe("What to do", () => {
 
 const SCAN = "2023-04-20T00:27:00Z";
 const cell = (o: Partial<StormCell>) => ({ id: "TLX-A0", radar: "TLX", stormId: "A0", time: SCAN, tvs: null, meso: null, maxHailIn: 2, severeHailProb: 90, hailProb: 100, maxDbz: 66, motion: { fromDeg: 270, speedKt: 26 }, ...destination(NORMAN, 270, 17), ...o }) as unknown as StormCell;
-const core = incomingStorms([cell({})], NORMAN, NOW);
-const rotating = incomingStorms([cell({ id: "R", tvs: "TVS" as StormCell["tvs"], ...destination(NORMAN, 270, 30) })], NORMAN, NOW);
-const strong = incomingStorms([cell({ id: "S", maxHailIn: null, severeHailProb: null, ...destination(NORMAN, 270, 12) })], NORMAN, NOW);
-const passing = passingStorms([cell({ id: "P", tvs: "TVS" as StormCell["tvs"], meso: 9, lat: 35.075, lon: -97.648, motion: { fromDeg: 256, speedKt: 26 } })], NORMAN, NOW);
+const core = incomingStorms([cell({})], NORMAN, NOW, NONE);
+const rotating = incomingStorms([cell({ id: "R", tvs: "TVS" as StormCell["tvs"], ...destination(NORMAN, 270, 30) })], NORMAN, NOW, NONE);
+const strong = incomingStorms([cell({ id: "S", maxHailIn: null, severeHailProb: null, ...destination(NORMAN, 270, 12) })], NORMAN, NOW, NONE);
+const passing = passingStorms([cell({ id: "P", tvs: "TVS" as StormCell["tvs"], meso: 9, lat: 35.075, lon: -97.648, motion: { fromDeg: 256, speedKt: 26 } })], NORMAN, NOW, NONE);
 
 describe("storms in words", () => {
   it("says when it arrives, where it is, and that it's our estimate", () => {
@@ -587,10 +590,12 @@ describe("openingState", () => {
           expect(!!o.warning).toBe(o.kind === "red" || o.kind === "orange");
           expect(!!o.notice).toBe(o.kind === "unknown");
           expect(o.noWarnings !== null).toBe((o.kind === "quiet" || o.kind === "storm") && o.alerts.length === 0);
-          expect(o.calm).toBe(o.kind === "quiet");
+          // A storm that stays under an official warning which doesn't lead by itself (a Flood Warning) isn't calm.
+          expect(o.calm).toBe(o.kind === "quiet" && !storms.length);
           expect((o.warning ? 1 : 0) + o.rows.length + o.more).toBe(o.alerts.length);
           if (local.includes(tornado)) expect(o.kind).toBe("red");
-          if (o.kind === "quiet") expect([unknown, storms.length]).toEqual([false, 0]);
+          if (o.kind === "quiet") expect([unknown, !storms.length || o.alerts.some((a) => a.event === "Flood Warning")]).toEqual([false, true]);
+          if (o.kind === "storm") expect(o.alerts.some((a) => /Warning/.test(a.event))).toBe(false);
           expect(o.alerts.every((a) => Date.parse(a.ends!) > NOW && !isTest(a))).toBe(true);
         }
   });

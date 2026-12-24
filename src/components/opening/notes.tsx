@@ -8,6 +8,7 @@ import { HAIL_IN, whole, type StormWords } from "@/lib/opening";
 import { cn } from "@/lib/utils";
 import { hourIn } from "@/lib/weather/say-time";
 import { formatters } from "@/lib/weather/units";
+import { useAppStore } from "@/store/app-store";
 import { EstimateArrowIcon, StormMarkIcon } from "../map/layers/mark-icons";
 import { COVER, fitWords, PAD, PlainHeading, slabButton } from "./parts";
 import { RotationKey, type Mapped } from "./rotation-key";
@@ -133,16 +134,28 @@ export function StormLead({
   className?: string;
 }) {
   const t = useT();
+  const showRotation = useAppStore((x) => x.showRotation);
   const s = m.opening.storm;
   if (!s) return null;
   // The first sentence is the news; the rest says whose estimate it is.
   const cut = s.detail.search(/(?<=\.)\s/);
   const [first, rest] = cut > 0 ? [s.detail.slice(0, cut), s.detail.slice(cut + 1)] : [s.detail, ""];
   const warned = s.alert;
+  // One the radar tracks: a press opens its details on Radar, from every page.
+  const cell = s.storm;
+  const press = cell ? () => showRotation(cell.id, !!cell.tvs) : onPress;
+  const title = press ? (
+    <button type="button" onClick={press} className={cn("text-left", COVER)}>
+      <StormTitle storm={s} model={m} />
+      <span className="sr-only">. {cell ? t("Show this storm") : pressLabel}</span>
+    </button>
+  ) : (
+    <StormTitle storm={s} model={m} />
+  );
   // With more storms than this one the list comes next, and ends in the same line: once is enough.
   const listed = m.tracks.some((l) => l.storm !== s.storm);
   const read = warned && (
-    <button type="button" onClick={() => openWarningText(warned)} className={slabButton("line", null, size === "bar" ? "relative z-[1] text-sm" : "mt-4")}>
+    <button type="button" onClick={() => openWarningText(warned)} className={slabButton("line", null, size === "bar" ? "relative z-[1] text-sm" : "relative z-[1] mt-4")}>
       {t("Read the warning")}
     </button>
   );
@@ -153,14 +166,7 @@ export function StormLead({
           {warned ? <Siren className="mt-0.5 size-5 shrink-0 text-est" aria-hidden /> : <StormMarkIcon kind={m.tracks.find((l) => l.storm === s.storm)?.kind ?? "rain"} size={24} className="shrink-0" />}
           <div className="min-w-0">
             <PlainHeading className="text-base leading-6 font-[650] break-words">
-              {onPress ? (
-                <button type="button" onClick={onPress} className={cn("text-left", COVER)}>
-                  <StormTitle storm={s} model={m} />
-                  <span className="sr-only">. {pressLabel}</span>
-                </button>
-              ) : (
-                <StormTitle storm={s} model={m} />
-              )}
+              {title}
             </PlainHeading>
             <p className="text-[0.84375rem] leading-[1.125rem] text-pretty text-ink-2">
               {s.detail} {s.note}
@@ -171,10 +177,10 @@ export function StormLead({
       </section>
     );
   return (
-    <section {...WARNING_LINE} aria-label={t("Storm on its way")} className={cn("pt-3 pb-4 md:pt-1.5", PAD, className)}>
+    <section {...WARNING_LINE} aria-label={t("Storm on its way")} className={cn("relative pt-3 pb-4 md:pt-1.5", PAD, className)}>
       <div className="@container">
         <h1 className={cn(TITLE, "mb-2 md:mt-2")} style={{ fontSize: fitWords(s.title, TITLE_REM) }}>
-          <StormTitle storm={s} model={m} />
+          {title}
         </h1>
       </div>
       <p className={TEXT}>

@@ -189,7 +189,7 @@ export function ClosedWarnings() {
       {device === "can" && (
         <>
           {android && !on && <AndroidFirst on={false} />}
-          <p>{t("Our server watches the National Weather Service and sends new warnings to this device, usually a minute or two after they're issued. They can be late or never arrive.")}</p>
+          <p>{t("Our server watches the National Weather Service and sends new warnings to this device, usually a minute or two after they're issued. They can be late or never arrive, and none come while our server is down.")}</p>
           {permission === "denied" ? (
             <div className="mt-2">
               <HowToAllow />

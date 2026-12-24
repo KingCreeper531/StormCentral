@@ -307,6 +307,8 @@ export const RADAR: Record<string, string> = {
   "Cell {id} on {radar}, scan {time}": "Celda {id} en {radar}, escaneo de las {time}",
   "Close storm cell": "Cerrar celda de tormenta",
   "Our estimate: the storm reaches {place} in about {eta} if it holds its course.": "Estimación nuestra: la tormenta llega a {place} en unos {eta} si mantiene su rumbo.",
+  "The radar sees this storm turning. That doesn't mean a tornado.": "El radar ve que esta tormenta gira. Eso no significa que haya un tornado.",
+  "When a tornado warning covers your place, take cover at once.": "Cuando un aviso de tornado cubra tu lugar, refúgiate de inmediato.",
   "arrives in about {n} min": "llega en unos {n} min",
   "{distance} {side} of {place} at {time}": "a {distance} {side} de {place} a {time}",
   "{distance} {side} of your place at {time}": "a {distance} {side} de tu lugar a {time}",

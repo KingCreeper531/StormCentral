@@ -147,8 +147,10 @@ function placeOf(wide: Grid, g: Grid) {
 interface Layer {
   layer: NowcastLayer;
   newest: Scan;
-  /** The newest scan of the wider area. */
+  /** The newest scan of the wider area; null too when it didn't load. */
   around: Scan | null;
+  /** One of its wider pictures didn't load. */
+  missed: boolean;
   /** In pixels of the job's grid. */
   perMin: Motion | null;
   echoes: boolean;
@@ -156,20 +158,20 @@ interface Layer {
 
 /** So long the estimate waits for its wider pictures. Without them it's striped where they'd be needed. */
 const WIDE_WAIT_MS = 6_000;
-/** Of that, so long at most for putting them together from the map's tiles: the rest is for one picture of it all. */
-const RING_WAIT_MS = 3_000;
+/** After this long without the ring one picture of it all is asked for as well, and the first of the two is taken: a slow server has the whole time for either. */
+const RING_ALONE_MS = 3_000;
 /** With more km to a pixel than this the small cores of storms get lost between two of them, and the map's own scans tell their motion better. */
 const FINE_KM = 2.1;
 
 /** One radar's scans and the motion between them, or null when they didn't load. */
 async function follow(layer: NowcastLayer, job: NowcastJob, wide: Grid | null, signal: AbortSignal): Promise<Layer | null> {
   const g = job.grid;
+  let missed = false;
   const wider = async (src: NowcastSource) => {
     if (!wide) return null;
-    // A tile of the map's that hangs must leave time for one picture of it all.
-    const began = performance.now();
-    await within(RING_WAIT_MS, signal, (s) => ringAround(src, wide, s));
-    return within(Math.max(WIDE_WAIT_MS - RING_WAIT_MS, WIDE_WAIT_MS - (performance.now() - began)), signal, (s) => draw(src, wide, null, s, true));
+    const scan = await within(WIDE_WAIT_MS, signal, (s) => ringOrWhole(src, wide, s));
+    missed ||= !scan;
+    return scan;
   };
   const near = (src: NowcastSource) => draw(src, g, job.tilesAt, signal);
   // The motion comes from the wider pictures as long as those are fine enough: a town's worth of rain says little about it.
@@ -196,7 +198,7 @@ async function follow(layer: NowcastLayer, job: NowcastJob, wide: Grid | null, s
     perMin = measure(older, newest, g) ?? (around && echoCover(around.echoes) > 0 ? measureWide(await wider(layer.older)) : null);
   }
   const wet = (s: Scan, on: Grid) => echoCover(s.whole ? echoIntensity(s.picture.data, on.width, on.height) : s.echoes) > 0;
-  return { layer, newest, around, perMin, echoes: wet(newest, g) || (!!wide && !!around && wet(around, wide)) };
+  return { layer, newest, around, missed, perMin, echoes: wet(newest, g) || (!!wide && !!around && wet(around, wide)) };
 }
 
 /** The wider area of the job before. */
@@ -223,10 +225,12 @@ async function run(job: NowcastJob, signal: AbortSignal): Promise<NowcastRespons
   if (both) for (const l of layers) if (l.layer.id === "loop") l.perMin = both;
   if (!layers.length) return failed;
   const wet = layers.filter((l) => l.echoes);
-  // What didn't load could have rain in it: that's no dry map.
-  if (!wet.length) return without.length ? failed : { id: job.id, ok: false, gap: "dry" };
+  // Where it looked past the map: only there it knows what comes.
+  const seen = layers.filter((l) => !wide || l.around);
+  // What didn't load could have rain in it: that's no dry map, whether it's on the map or on its way there.
+  if (!wet.length) return without.length || seen.length < layers.length ? failed : { id: job.id, ok: false, gap: "dry" };
   const leading = wet.find((l) => l.perMin)?.perMin;
-  if (!leading) return { id: job.id, ok: false, gap: "few" };
+  if (!leading) return layers.some((l) => l.missed) ? failed : { id: job.id, ok: false, gap: "few" };
   const canvas = new OffscreenCanvas(g.width, g.height);
   const ctx = canvas.getContext("2d");
   if (!ctx) return failed;
@@ -238,7 +242,7 @@ async function run(job: NowcastJob, signal: AbortSignal): Promise<NowcastRespons
   const blind = unseen(g, sight);
   const lowest = wet.at(-1)!;
   markUnseen(lowest.newest.picture.data, blind);
-  if (wide && lowest.around) markUnseen(lowest.around.picture.data, unseen(wide, sight));
+  if (wide && lowest.around) markUnseen(lowest.around.picture.data, unseen(wide, sightOf(seen.map((l) => l.layer.sees))));
   // A few echoes at the edge of another radar move with the rest.
   const runs = wet.map((l) => {
     const around: Around | null = wide && l.around && { rgba: l.around.picture.data, w: wide.width, h: wide.height, ...placeOf(wide, g) };
@@ -306,13 +310,24 @@ async function readingFromTheMap(src: NowcastSource, g: Grid, signal: AbortSigna
 
 /** The wider picture has the map in its middle: only the ring around that is loaded. */
 const FOR_RING: Worth = { strips: 4, missing: 0.85 };
-/** Puts it together, where it can be, under the address of the whole one: from there it's taken like one that was loaded, now and as the older scan later. */
-async function ringAround(src: NowcastSource, wide: Grid, signal: AbortSignal): Promise<null> {
+/** Puts it together, where it can be, under the address of the whole one: from there it's taken like one that was loaded, now and as the older scan later. False where it can't. */
+async function ringAround(src: NowcastSource, wide: Grid, signal: AbortSignal): Promise<boolean> {
   const url = wmsUrl(src.template, wide);
-  if (wides.has(url) || !isFixed(url)) return null;
-  const picture = await fromTheMap(src, wide, FOR_RING, signal);
-  if (picture) keepWide(url, await picture.convertToBlob({ type: "image/png" }));
-  return null;
+  if (wides.has(url)) return true;
+  const picture = isFixed(url) && (await fromTheMap(src, wide, FOR_RING, signal));
+  if (!picture) return false;
+  keepWide(url, await picture.convertToBlob({ type: "image/png" }));
+  return true;
+}
+
+/** The wider picture, from the ring or as one, whichever is there first. */
+async function ringOrWhole(src: NowcastSource, wide: Grid, signal: AbortSignal): Promise<Scan | null> {
+  const whole = () => draw(src, wide, null, signal, true);
+  const ring = ringAround(src, wide, signal);
+  const alone = await Promise.race([ring, pause(RING_ALONE_MS, signal).then(() => null)]);
+  if (alone !== null) return whole();
+  const some = async (scan: Promise<Scan | null>) => (await scan) ?? Promise.reject(new Error("No picture"));
+  return Promise.any([some(ring.then((done) => (done ? whole() : null))), some(whole())]).catch(() => null);
 }
 
 /** So long the map's tiles may take: one that hangs would use up the reading's whole time, and a picture of its own is small. */
@@ -331,6 +346,8 @@ async function within<T>(ms: number, signal: AbortSignal, load: (signal: AbortSi
   } finally {
     clearTimeout(timer);
     signal.removeEventListener("abort", stop);
+    // What it still has under way nobody waits for any more.
+    stop();
   }
 }
 
