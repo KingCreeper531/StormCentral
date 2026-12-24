@@ -1,12 +1,12 @@
 /**
  * Loads one run of the National Blend: only the fields the forecast needs, by byte range, one field after the other so
- * that never more than one is in memory. Two workers fetch and unpack; what they read goes straight to its place and
- * time, then each square of the grid is packed on its own.
+ * that never more than one of its hours is in memory for each worker. What is unpacked goes to a scratch file, hour by
+ * hour; from there each square of the grid is packed on its own, with all its hours.
  *
  * A run is written to a folder of its own that gets its name only when everything is in it, so nothing half loaded is
  * ever served.
  */
-import { existsSync } from "node:fs";
+import { existsSync, readSync, writeSync } from "node:fs";
 import { type FileHandle, mkdir, open, readdir, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { isMainThread, parentPort, Worker, workerData } from "node:worker_threads";
@@ -21,7 +21,8 @@ const HRRR_BUCKET = "https://noaa-hrrr-bdp-pds.s3.amazonaws.com";
 const HRRR_LAST = 48;
 /** What a point without a value is kept as. */
 export const NONE = -32768;
-const WORKERS = 2;
+/** One is enough: a run then takes some minutes of one core. */
+const WORKERS = Math.max(1, Number(process.env.FORECAST_WORKERS) || 1);
 /** Requests at a time for each worker: enough to keep it busy while others are on their way. */
 const AHEAD = 3;
 /** Squares packed at a time by each worker. */
@@ -134,7 +135,7 @@ const hrrrScratch = new Int32Array(isMainThread ? 0 : HRRR_NX * HRRR_NY);
 let hrrrPoints: ReturnType<typeof onHrrr> | null = null;
 
 /** The same for a field of the HRRR, between its four points around each of the Blend's. */
-function placeHrrr(b: Uint8Array, field: Field, out: Int16Array, step: number, steps: number) {
+function placeHrrr(b: Uint8Array, field: Field, out: Int16Array) {
   const { nx, ny, numbers, base, step: size, scale } = readGrib2(b, hrrrScratch);
   if (nx !== HRRR_NX || ny !== HRRR_NY) throw new Error(`Another grid: ${nx} by ${ny}`);
   const by = (scale * (field.times ?? 1)) / field.unit;
@@ -143,17 +144,17 @@ function placeHrrr(b: Uint8Array, field: Field, out: Int16Array, step: number, s
   for (let p = 0; p < at.length; p++) {
     const k = at[p]!;
     if (k < 0) {
-      out[p * steps + step] = NONE;
+      out[p] = NONE;
       continue;
     }
     const [x, y] = [right[p]!, up[p]!];
     const v = (numbers[k]! * (1 - x) + numbers[k + 1]! * x) * (1 - y) + (numbers[k + nx]! * (1 - x) + numbers[k + nx + 1]! * x) * y;
-    out[p * steps + step] = Math.max(-32767, Math.min(32767, Math.round(plus + v * size * by)));
+    out[p] = Math.max(-32767, Math.min(32767, Math.round(plus + v * size * by)));
   }
 }
 
-/** Takes a field's numbers to their squares; `out` holds each point's steps one after the other. */
-function place(b: Uint8Array, field: Field, out: Int16Array, squares: Int32Array, step: number, steps: number) {
+/** Takes a field's numbers to their squares, in the units they're kept in. */
+function place(b: Uint8Array, field: Field, out: Int16Array, squares: Int32Array) {
   const { nx, ny, numbers, base, step: size, scale } = readGrib2(b, scratch);
   if (nx !== NX || ny !== NY) throw new Error(`Another grid: ${nx} by ${ny}`);
   const by = (scale * (field.times ?? 1)) / field.unit;
@@ -161,9 +162,9 @@ function place(b: Uint8Array, field: Field, out: Int16Array, squares: Int32Array
   for (let k = 0; k < squares.length; k++) {
     const row = Math.floor(squares[k]! / COLS) * SIDE;
     const col = (squares[k]! % COLS) * SIDE;
-    let at = k * POINTS * steps + step;
+    let at = k * POINTS;
     for (let j = row; j < row + SIDE; j++) {
-      for (let i = col; i < col + SIDE; i++, at += steps) {
+      for (let i = col; i < col + SIDE; i++, at++) {
         const v = j < NY && i < NX ? numbers[j * NX + i]! : MISSING;
         out[at] = v === MISSING ? NONE : Math.max(-32767, Math.min(32767, Math.round(plus + v * size * by)));
       }
@@ -186,9 +187,9 @@ export function packSquare(values: Int16Array, steps: number): Buffer {
 }
 
 async function work() {
-  const { memory } = workerData as { memory: SharedArrayBuffer };
   const squares = keptSquares();
-  const all = new Int16Array(memory);
+  const one = new Int16Array(squares.length * POINTS);
+  const scratchFile = await open((workerData as { scratch: string }).scratch, "r+");
   parentPort!.on("message", async (ask: Ask) => {
     try {
       if (ask.do === "read") {
@@ -199,17 +200,26 @@ async function work() {
           if (!b) throw new Error(`Gone: ${url}`);
           bytes += b.length;
           const began = performance.now();
-          if (ask.field.hrrr) placeHrrr(b, ask.field, all, step, ask.steps);
-          else place(b, ask.field, all, squares, step, ask.steps);
+          if (ask.field.hrrr) placeHrrr(b, ask.field, one);
+          else place(b, ask.field, one, squares);
           ms += performance.now() - began;
+          // At once, before the next one is unpacked into the same place.
+          writeSync(scratchFile.fd, one, 0, one.byteLength, step * one.byteLength);
         });
         parentPort!.postMessage({ bytes, ms });
       } else {
+        const count = (ask.to - ask.from) * POINTS;
+        const all = new Int16Array(count * ask.steps);
+        const hour = new Int16Array(count);
+        for (let s = 0; s < ask.steps; s++) {
+          if (count && readSync(scratchFile.fd, hour, 0, hour.byteLength, s * one.byteLength + ask.from * POINTS * 2) !== hour.byteLength) throw new Error("The scratch file is cut short");
+          for (let p = 0, at = s; p < count; p++, at += ask.steps) all[at] = hour[p]!;
+        }
         const size = POINTS * ask.steps;
         const pack = (steps: number): Squares => {
           const parts: Buffer[] = [];
           const some = new Int16Array(POINTS * steps);
-          for (let k = ask.from; k < ask.to; k++) {
+          for (let k = 0; k < ask.to - ask.from; k++) {
             for (let p = 0; p < POINTS; p++) some.set(all.subarray(k * size + p * ask.steps, k * size + p * ask.steps + steps), p * steps);
             parts.push(packSquare(some, steps));
           }
@@ -259,9 +269,6 @@ export async function loadRun(began: number, dir: string, script: string, log: (
   log(`indexes ${((performance.now() - start) / 1000).toFixed(1)} s`);
 
   const squares = keptSquares();
-  const most = allHours.length;
-  const memory = new SharedArrayBuffer(squares.length * POINTS * most * 2);
-  const workers = Array.from({ length: WORKERS }, () => new Worker(script, { workerData: { memory }, resourceLimits: { maxYoungGenerationSizeMb: 16, maxOldGenerationSizeMb: 128 } }));
   const answer = <T>(w: Worker) =>
     new Promise<T>((resolve, reject) => {
       const clear = () => {
@@ -284,6 +291,9 @@ export async function loadRun(began: number, dir: string, script: string, log: (
   const tmp = path.join(dir, `${name}.part`);
   await rm(tmp, { recursive: true, force: true });
   await mkdir(path.join(tmp, FIRST), { recursive: true });
+  const scratch = path.join(tmp, "scratch");
+  await writeFile(scratch, "");
+  const workers = Array.from({ length: WORKERS }, () => new Worker(script, { workerData: { scratch }, resourceLimits: { maxYoungGenerationSizeMb: 16, maxOldGenerationSizeMb: 128 } }));
   try {
     await Promise.all(workers.map((w) => answer(w)));
     const fields: FieldInfo[] = [];
@@ -335,6 +345,7 @@ export async function loadRun(began: number, dir: string, script: string, log: (
       log(`${field.id}: ${steps} steps, ${(bytes / 1e6).toFixed(0)} MB, read ${((t1 - t0) / 1000).toFixed(1)} s (unpacking ${(done.reduce((n, d) => n + d.ms, 0) / 1000).toFixed(1)} s), kept ${(kept / 1e6).toFixed(1)} MB in ${((performance.now() - t1) / 1000).toFixed(1)} s`);
     }
     const info: RunInfo = { began, loaded: Date.now(), fields };
+    await rm(scratch);
     await writeFile(path.join(tmp, FIRST, "run.json"), JSON.stringify({ ...info, fields: firsts } satisfies RunInfo));
     await writeFile(path.join(tmp, "run.json"), JSON.stringify(info));
     const final = path.join(dir, name);
@@ -353,4 +364,4 @@ export async function runsIn(dir: string): Promise<string[]> {
   return (await readdir(dir).catch(() => [])).filter((n) => /^\d{10}$/.test(n)).sort().reverse();
 }
 
-if (parentPort && (workerData as { memory?: unknown } | null)?.memory) void work();
+if (parentPort && (workerData as { scratch?: unknown } | null)?.scratch) void work();
