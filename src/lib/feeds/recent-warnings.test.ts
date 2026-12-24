@@ -1,7 +1,7 @@
-import { beforeEach, expect, it } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { recentWarnings, recentWarningsFeed } from "./recent-warnings";
 import { stormHistoryFeed } from "./storm-history";
-import { setUpstreamTransport, setUpstreamTextTransport } from "./upstream";
+import { setUpstreamTransport } from "./upstream";
 
 const NOW = Date.parse("2026-12-24T10:00:00Z");
 const w = (phenomena: string, eventid: number, issue: string, expire: string, o: object = {}) => ({ phenomena, significance: "W", eventid, wfo: "JAX", issue, expire, name: phenomena === "TO" ? "Tornado Warning" : "Warning", ...o });
@@ -9,6 +9,8 @@ const read = async (...sbws: object[]) => (await recentWarnings({ sbws }, NOW)).
 
 /** Real ends by the warning's number; the others end as listed. */
 const ends: Record<string, string> = {};
+afterEach(() => vi.unstubAllGlobals());
+
 beforeEach(() => {
   for (const k of Object.keys(ends)) delete ends[k];
   setUpstreamTransport(async (url) => {
@@ -50,7 +52,9 @@ it("doesn't guess when the real end can't be had", async () => {
 });
 
 it("gives an extended warning's real end in the storm history too, or the listed one", async () => {
-  setUpstreamTextTransport(async () => "");
+  // The storm reports by radar are asked for as text, past the transport.
+  const asked = vi.fn(async () => new Response(""));
+  vi.stubGlobal("fetch", asked);
   let up = true;
   setUpstreamTransport(async (url) => {
     if (url.includes("sbw_by_point")) return { sbws: [w("FF", 34, "2021-12-11T03:08Z", "2021-12-11T06:15Z", { wfo: up ? "SHV" : "SHX" })] };
@@ -61,6 +65,7 @@ it("gives an extended warning's real end in the storm history too, or the listed
   expect(await end("32.5")).toBe("2021-12-11T07:00:00.000Z");
   up = false;
   expect(await end("32.6")).toBe("2021-12-11T06:15:00.000Z");
+  expect(asked).toHaveBeenCalled();
 });
 
 it("gives a warning of New Year's Eve its own year", async () => {
