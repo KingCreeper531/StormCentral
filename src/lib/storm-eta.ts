@@ -6,6 +6,7 @@
 import type { StormCell } from "./feeds/storm-cells";
 import { cellEta, cellHeading, cellSeverity, type CellLevel } from "./feeds/cell-track";
 import { bearingDeg, destination, haversineKm, type LatLon } from "./geo";
+import { isClear, isRotating, rotationTold, type StormWarned } from "./rotation-rule";
 
 /** A cell this strong (dBZ) counts as a thunderstorm worth knowing about even without hail or rotation. */
 export const STRONG_DBZ = 50;
@@ -35,6 +36,8 @@ export interface IncomingStorm {
   /** Where the radar last saw it. */
   lat: number;
   lon: number;
+  /** For a rotating one: it's known that no official warning for a storm holds at it or beside it. Missing when one does, or nobody knows. */
+  unwarned?: true;
 }
 
 /**
@@ -66,6 +69,8 @@ export interface PassingStorm {
   /** Where the radar last saw it. */
   lat: number;
   lon: number;
+  /** For a rotating one: it's known that no official warning for a storm holds at it or beside it. Missing when one does, or nobody knows. */
+  unwarned?: true;
 }
 
 export interface StormEtaResponse {
@@ -75,6 +80,11 @@ export interface StormEtaResponse {
    * `storms` ignore it; missing from answers saved by older versions.
    */
   passing?: PassingStorm[];
+  /**
+   * Rotating storms, arriving or passing, that don't lead: a line each in the storm tracking (`turningStorms`). A field
+   * of its own: the notifications, on phones with older versions too, read `storms` and mustn't tell of these.
+   */
+  turning?: (IncomingStorm | PassingStorm)[];
   /** When the radar data was fetched. */
   updated: string;
 }
@@ -83,10 +93,18 @@ export interface StormEtaResponse {
 export const isNotableCell = (c: Pick<StormCell, "tvs" | "meso" | "maxHailIn" | "severeHailProb" | "maxDbz">) =>
   cellSeverity(c) >= 1 || (c.maxDbz ?? 0) >= STRONG_DBZ;
 
-/** Notable cells arriving within the hour, soonest first (strongest first on ties). */
-export function incomingStorms(cells: readonly StormCell[], p: LatLon, now: number, limit = 5): IncomingStorm[] {
+/** The next one, then the most dangerous, in order of time: behind five ordinary storms a tornado signature was cut off, from the page and the notifications. */
+function worth<T extends { level: CellLevel }>(soonest: readonly T[], limit: number): T[] {
+  const kept = new Set([...soonest.slice(0, 1), ...soonest.slice(1).sort((a, b) => b.level - a.level)].slice(0, limit));
+  return soonest.filter((s) => kept.has(s));
+}
+
+/** Notable cells arriving within the hour, soonest first (strongest first on ties). `warned`: see lib/rotation-rule. */
+export function incomingStorms(cells: readonly StormCell[], p: LatLon, now: number, warned: StormWarned, limit = 5): IncomingStorm[] {
   const out: IncomingStorm[] = [];
-  for (const c of cells) {
+  for (const seen of cells) {
+    // Its rotation is told here only when it may lead (lib/rotation-rule): else it counts as the rain and hail it brings.
+    const c = !isRotating(seen) || rotationTold(seen, now, warned) === "leads" ? seen : { ...seen, tvs: null, meso: null };
     if (!c.motion || !isNotableCell(c)) continue;
     const eta = cellEta(c, p, { now, corridorKm: CORRIDOR_KM });
     if (eta == null) continue;
@@ -108,16 +126,17 @@ export function incomingStorms(cells: readonly StormCell[], p: LatLon, now: numb
       stormId: c.stormId,
       lat: c.lat,
       lon: c.lon,
+      ...(isRotating(c) && isClear(c, now, warned) && { unwarned: true }),
     });
   }
-  return out.sort((a, b) => a.etaMin - b.etaMin || b.level - a.level).slice(0, limit);
+  return worth(out.sort((a, b) => a.etaMin - b.etaMin || b.level - a.level), limit);
 }
 
 /** Rotating cells that miss the place but pass within PASS_KM in the next hour, soonest first (most serious first on ties). */
-export function passingStorms(cells: readonly StormCell[], p: LatLon, now: number, limit = 3): PassingStorm[] {
+export function passingStorms(cells: readonly StormCell[], p: LatLon, now: number, warned: StormWarned, limit = 3): PassingStorm[] {
   const out: PassingStorm[] = [];
   for (const c of cells) {
-    if (!c.motion || cellSeverity(c) < 3) continue;
+    if (!c.motion || rotationTold(c, now, warned) !== "leads") continue;
     // One that reaches the corridor is an arriving storm, and is only that.
     if (cellEta(c, p, { now, corridorKm: CORRIDOR_KM }) != null) continue;
     const min = cellEta(c, p, { now, corridorKm: PASS_KM });
@@ -144,9 +163,17 @@ export function passingStorms(cells: readonly StormCell[], p: LatLon, now: numbe
       stormId: c.stormId,
       lat: c.lat,
       lon: c.lon,
+      ...(isRotating(c) && isClear(c, now, warned) && { unwarned: true }),
     });
   }
-  return out.sort((a, b) => a.passesInMin - b.passesInMin || b.level - a.level).slice(0, limit);
+  return worth(out.sort((a, b) => a.passesInMin - b.passesInMin || b.level - a.level), limit);
+}
+
+/** The rotating cells that only get a line (lib/rotation-rule), arriving or passing, with their rotation. The same storm can be among the arriving ones too, for its rain and hail. */
+export function turningStorms(cells: readonly StormCell[], p: LatLon, now: number, warned: StormWarned): (IncomingStorm | PassingStorm)[] {
+  const turning = cells.filter((c) => rotationTold(c, now, warned) === "line");
+  const all: StormWarned = { inside: () => true, clear: warned.clear };
+  return [...incomingStorms(turning, p, now, all), ...passingStorms(turning, p, now, all)];
 }
 
 /**

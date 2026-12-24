@@ -7,6 +7,7 @@
  * closed. Keep the wording (English and Spanish) of the two in step.
  */
 import type { Forecast } from "../api/open-meteo";
+import type { WeatherAlert } from "../api/types";
 import type { ActivityItem, PostDto } from "../community";
 import { compassWord } from "../geo";
 import { NWS_BONUS } from "../nws-match";
@@ -14,8 +15,11 @@ import { mayAlert } from "../report-check";
 import { translate, translatePlural, type Vars } from "../i18n/core";
 import type { IncomingStorm } from "../storm-eta";
 import { precipKind, rainOutlook, roundMinutes, type PrecipKind, type RainIntensity } from "../weather/rain-outlook";
+import { fallsIn } from "../weather/hour-row";
+import { slabLevel } from "../warning-advice";
 import { describeCode } from "../weather/wmo";
 import { clockAt, deviceOffsetSec, formatTemp, formatWind, hashId } from "./format";
+import { isOver } from "./told";
 import type { AppNotification, SavedPlace, Shown, WatchConfig } from "./types";
 import { DEFAULT_LIGHTNING, DEFAULT_RAIN, DEFAULT_SPOTTER } from "./types";
 import { homePlace, spotOf, watchedPlaces } from "./watch";
@@ -25,6 +29,8 @@ export interface ExtrasIO {
   /** The device's local clock: minutes since midnight and the calendar day ("2026-10-13"). */
   localClock(): { minutes: number; day: string };
   fetchForecast(lat: number, lon: number): Promise<Forecast>;
+  /** The alerts in effect for a point. */
+  fetchAlerts?(lat: number, lon: number): Promise<WeatherAlert[]>;
   /** Distance (km) to the nearest lightning in the last 15 minutes within `radiusKm`, or null. */
   fetchLightningKm(lat: number, lon: number, radiusKm: number): Promise<number | null>;
   fetchNearbyReports(lat: number, lon: number, radiusKm: number): Promise<PostDto[]>;
@@ -182,23 +188,24 @@ export function parseBriefingTime(t: string | undefined): number {
   return Number.isFinite(minutes) && minutes >= 0 && minutes < 1440 ? minutes : 420;
 }
 
-/** Today's summary: conditions, high/low, rain chance and when, notable gusts and UV. */
-export function briefingText(f: Forecast, cfg: WatchConfig, now: number): string {
+/** Today's summary: conditions, high/low, rain chance and when, notable gusts and UV. `warned`: a warning leads the page, and nothing here promises dry weather. */
+export function briefingText(f: Forecast, cfg: WatchConfig, now: number, warned = false): string {
   const d = f.daily;
   const off = f.utcOffsetSeconds;
   // Today's row: the last day starting at or before now.
   let i = 0;
   for (let k = 0; k < d.time.length; k++) if (d.time[k]! * 1000 <= now) i = k;
   const parts: string[] = [];
+  const pop = d.precipProbMax[i];
+  const unsaid = warned && pop != null && pop < 20;
   const code = d.code[i];
-  if (code != null) parts.push(`${tr(cfg, describeCode(code).label)}.`);
+  if (code != null && !unsaid) parts.push(`${tr(cfg, describeCode(code).label)}.`);
   const hi = d.tMax[i];
   const lo = d.tMin[i];
   const t = (c: number) => formatTemp(c, cfg.units.temp).replace(/[FC]$/, "");
   if (hi != null && lo != null) parts.push(tr(cfg, "High {hi}, low {lo}.", { hi: t(hi), lo: t(lo) }));
   else if (hi != null) parts.push(tr(cfg, "High {hi}.", { hi: t(hi) }));
 
-  const pop = d.precipProbMax[i];
   if (pop == null) parts.push(tr(cfg, "No data on the chance of rain."));
   else if (pop >= 20) {
     // The likeliest hour still ahead today.
@@ -207,8 +214,8 @@ export function briefingText(f: Forecast, cfg: WatchConfig, now: number): string
     let bestPop = -1;
     f.hourly.time.forEach((ts, k) => {
       const ms = ts * 1000;
-      const v = f.hourly.precipProb[k];
-      if (ms + 3_600_000 >= now && ms < end && v != null && v > bestPop) {
+      const v = f.hourly.precipProb[fallsIn(f, k)];
+      if (ms + 3_600_000 > now && ms < end && v != null && v > bestPop) {
         bestPop = v;
         best = ms;
       }
@@ -219,7 +226,7 @@ export function briefingText(f: Forecast, cfg: WatchConfig, now: number): string
         ? tr(cfg, "{pop}% chance of rain, most likely around {time}.", { pop, time: clock(cfg, best, off) })
         : tr(cfg, "{pop}% chance of rain.", { pop }),
     );
-  } else {
+  } else if (!unsaid) {
     parts.push(tr(cfg, "Little chance of rain."));
   }
   const gust = d.gustMax[i];
@@ -246,8 +253,9 @@ export async function checkBriefing(cfg: WatchConfig, io: ExtrasIO): Promise<App
   const place = homePlace(cfg);
   if (!place) return null;
   const f = await io.fetchForecast(place.lat, place.lon);
+  const alerts = (await io.fetchAlerts?.(place.lat, place.lon).catch(() => null)) ?? [];
   io.kvSet(BRIEFING_KEY, day);
-  const n: AppNotification = { id: hashId(`briefing:${day}`), title: tr(cfg, "Today in {place}", { place: place.name }), body: briefingText(f, cfg, io.now()), kind: "briefing" };
+  const n: AppNotification = { id: hashId(`briefing:${day}`), title: tr(cfg, "Today in {place}", { place: place.name }), body: briefingText(f, cfg, io.now(), alerts.some((a) => slabLevel(a) && !isOver(a, io.now()))), kind: "briefing" };
   await io.notify(n);
   return n;
 }
@@ -342,20 +350,21 @@ type StormSeen = number | [at: number, danger: number];
 const seenAt = (v: StormSeen | undefined) => (Array.isArray(v) ? v[0] : (v ?? 0));
 
 /**
- * The storm to tell a place about: the soonest, unless it was announced
- * already. Then only a more dangerous one than what was announced: an ordinary
- * storm on its way must not keep a tornado signature behind it quiet, nor one
- * it develops itself. `told` is how dangerous a storm looked when it was
+ * The storm to tell a place about: of the soonest and those more dangerous than
+ * what was announced, the most dangerous, of equal ones the first to come. The
+ * next check may be 15 minutes off: an ordinary storm on its way must not keep
+ * a tornado signature behind it quiet that long, nor one it develops itself. `told` is how dangerous a storm looked when it was
  * announced, null when it wasn't.
  */
 export function stormToAnnounce(storms: readonly IncomingStorm[], told: (s: IncomingStorm) => number | null): IncomingStorm | undefined {
   const before = storms.map(told);
   const most = Math.max(...before.map((d) => d ?? -1));
-  return storms.find((s, i) => {
+  const news = storms.filter((s, i) => {
     const was = before[i];
     if (was != null) return was < TORNADO_SIGNATURE && stormDanger(s) >= TORNADO_SIGNATURE;
     return i === 0 || stormDanger(s) > most;
   });
+  return news.sort((a, b) => stormDanger(b) - stormDanger(a))[0];
 }
 
 /** For each watched place, a strong storm arriving within the hour (see stormToAnnounce), each announced once. */

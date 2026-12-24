@@ -78,6 +78,12 @@ describe("slabLevel", () => {
     expect(level("Flash Flood Warning", { tags: ["FLASH FLOOD EMERGENCY"] })).toBe("red");
     expect(level("Severe Weather Statement", { tags: ["TORNADO EMERGENCY"] })).toBe("red");
   });
+  it("gives the answers Android has (WarningRulesTest.java)", () => {
+    for (const e of ["Tornado Warning", "Extreme Wind Warning", "Severe Thunderstorm Warning", "Flash Flood Warning", "Special Marine Warning", "Snow Squall Warning", "Dust Storm Warning", "Tsunami Warning", "Storm Surge Warning", "Hurricane Warning", "Typhoon Warning", "Evacuation Immediate", "Shelter In Place Warning", "Civil Danger Warning", "Fire Warning"])
+      expect(level(e), e).not.toBeNull();
+    for (const e of ["Tornado Watch", "Flood Watch", "Flash Flood Statement", "Flood Warning", "Flood Advisory", "Winter Storm Warning", "Tropical Storm Warning", "Hurricane Force Wind Warning", "Red Flag Warning", "High Wind Warning", "Extreme Heat Warning", "Special Weather Statement"])
+      expect(level(e), e).toBeNull();
+  });
   it("is orange for the other warnings to act on now, severe thunderstorms among them", () => {
     for (const e of ["Severe Thunderstorm Warning", "Flash Flood Warning", "Snow Squall Warning", "Dust Storm Warning", "Special Marine Warning", "Tsunami Warning", "Hurricane Warning", "Storm Surge Warning", "Evacuation Immediate"])
       expect([e, level(e)]).toEqual([e, "orange"]);

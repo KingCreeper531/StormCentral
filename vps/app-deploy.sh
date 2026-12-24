@@ -14,6 +14,8 @@
 # The running version is /opt/stormcentral/app/current (a link into releases/);
 # the newest three releases are kept for rolling back by hand:
 #   sudo ln -sfn /opt/stormcentral/app/releases/<sha> /opt/stormcentral/app/current && sudo systemctl restart stormcentral-app
+# That lasts until main moves on. To stay there longer, no updates (vps/setup.sh turns them on again, and updates at once):
+#   sudo systemctl disable --now stormcentral-app-deploy.timer
 set -euo pipefail
 # The clone runs as the service user, and git (2.5x) refuses to start in a folder that user can't read: setup.sh run
 # from root's home, or a CI checkout ("fatal: Invalid path ... Permission denied"). Start somewhere everyone can.
@@ -33,6 +35,10 @@ if ! flock -n 9; then
   [ "${1:-}" = --force ] || exit 0
   echo "Another update is running already; waiting for it to finish (a few minutes, 20 at most)."
   flock -w "${WAIT_SECONDS:-1200}" 9 || { echo "It's still running, so this one did nothing."; exit 1; }
+fi
+# Ubuntu's updates may be replacing what a build uses: it comes after them, at the timer's next round.
+if [ "${1:-}" != --force ]; then
+  case $(systemctl is-active apt-daily-upgrade.service 2>/dev/null || true) in activating | active | reloading) exit 0 ;; esac
 fi
 mkdir -p "$APP/releases" "$KEPT" "$PLACES"
 chown "$SVC_USER:" "$APP/releases" "$KEPT" "$PLACES"
@@ -59,9 +65,9 @@ if [ ! -f "$rel/.built" ]; then
   echo "Building $sha"
   # Building takes about 2.2 GB, more than there is beside our own radar map. The map pauses for those minutes, and the app
   # shows NOAA's. It goes on when this script is through, however that ends (ExecStopPost in setup.sh, and the trap for a
-  # run by hand).
+  # run by hand), unless somebody switched it off meanwhile (systemctl disable).
   if systemctl is-active -q stormcentral-mosaic 2>/dev/null; then
-    trap 'systemctl start --no-block stormcentral-mosaic || true' EXIT
+    trap 'if systemctl is-enabled -q stormcentral-mosaic; then systemctl start --no-block stormcentral-mosaic || true; fi' EXIT
     systemctl stop stormcentral-mosaic || true
   fi
   rm -rf "$rel"

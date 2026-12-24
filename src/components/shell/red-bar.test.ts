@@ -20,6 +20,8 @@ vi.mock("@/lib/first-visit", async (real) => ({ ...(await real<object>()), isExa
 const page = vi.hoisted(() => ({ path: "/news" }));
 vi.mock("next/navigation", () => ({ usePathname: () => page.path, useRouter: () => ({ push: () => {} }) }));
 
+// The clock stands at noon: near midnight the bar names the day too ("until Thu 12:10 AM").
+vi.useFakeTimers({ toFake: ["Date"], now: new Date(2026, 11, 23, 12) });
 const at = (min: number) => new Date(Date.now() + min * 60_000).toISOString();
 const alert = (event: string, o: Partial<WeatherAlert> = {}) =>
   ({ id: event, event, tags: [], rank: 100, hazards: {}, source: "nws", severity: "Extreme", headline: null, areaDesc: "Cleveland, OK", description: "", instruction: null, sent: at(-10), effective: at(-10), expires: at(30), ends: at(30), motion: null, geometry: null, ...o }) as unknown as WeatherAlert;

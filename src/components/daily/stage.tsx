@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useDrawn } from "@/hooks/use-drawn";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import type { OpeningModel } from "@/hooks/use-opening";
 import { usePart } from "@/hooks/use-part";
 import type { AirQuality, Forecast } from "@/lib/api/open-meteo";
 import type { DailyPanelId } from "@/lib/daily-layout";
-import { stagePlan, staysArranged, type StageBlock, type StageParts, type StagePlace } from "@/lib/daily-stage";
+import { firstScreen, stagePlan, staysArranged, type StageBlock, type StageParts, type StagePlace } from "@/lib/daily-stage";
 import type { LatLon } from "@/lib/geo";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
@@ -51,13 +52,26 @@ export function useStageWidth(): StageWidth {
 /** What leads takes the whole opening: a warning, a storm, or "we can't check warnings". */
 export const leads = (m: OpeningModel) => !!m.opening.warning || m.opening.kind === "unknown" || m.opening.kind === "storm";
 
+/** A warning to act on at the example's place: it doesn't lead, and counts for what the page says of the weather all the same. */
+const warnedExample = (m: OpeningModel) => m.opening.example != null && m.opening.alerts.some(slabLevel);
+
+/** Whether nothing may promise dry weather (`Say.noDry`): a warning or a storm leads, which the forecast may have missed. */
+export const noDry = (m: OpeningModel) => (leads(m) && m.opening.kind !== "unknown") || warnedExample(m);
+
+const WET = /flood|storm|rain|snow|winter|blizzard|hurricane|tornado|tropical|typhoon|extreme wind|avalanche|special weather|\bic[ey]|freez|drizzle|sleet|hail/i;
+/** Whether nothing may be said of how hard it rains or snows: a warning leads, one of all the page shows is about it, or they aren't known in full. */
+export const wary = (m: OpeningModel) => leads(m) || warnedExample(m) || !m.known || m.opening.alerts.some((a) => WET.test(a.event));
+
 /** Asking for warnings usually takes a moment. This long the page waits to be told how to arrange itself, with only the temperature shown. */
 const WAIT_MS = 2000;
 
-/** Whether the page can be arranged for this place, and whether it was for any: then its map is there already. */
-function useSettled(checking: boolean, place: LatLon): { settled: boolean; before: boolean } {
+/**
+ * Whether the page can be arranged for this place, and whether it was for any: then its map is there already.
+ * `leadFirst`: what leads isn't on the screen yet. The page's first arrangement waits for it; what's there later stays.
+ */
+function useSettled(checking: boolean, place: LatLon, leadFirst: boolean): { settled: boolean; before: boolean } {
   const [arranged, setArranged] = useState<LatLon | null>(null);
-  const settled = !checking || staysArranged(arranged, place);
+  const settled = (!checking && !(leadFirst && arranged == null)) || staysArranged(arranged, place);
   if (settled && arranged !== place) setArranged(place);
   useEffect(() => {
     if (settled) return;
@@ -92,7 +106,7 @@ const HoursLoading = () => (
   </div>
 );
 
-export function HoursSection({ f: forecast, now, look, stern, className, bleed }: { f: Forecast; now: number; look: "band" | "stage" | "flat"; stern?: boolean; className?: string; bleed?: boolean }) {
+export function HoursSection({ f: forecast, now, look, stern, warned, under, className, bleed }: { f: Forecast; now: number; look: "band" | "stage" | "flat"; stern?: boolean; /** See `wary`. */ warned?: boolean; under?: HTMLElement | null; className?: string; bleed?: boolean }) {
   const t = useT();
   const say = useSay(now);
   const f = withReading(forecast, now);
@@ -103,6 +117,8 @@ export function HoursSection({ f: forecast, now, look, stern, className, bleed }
         now={now}
         look={look}
         stern={stern}
+        warned={warned}
+        under={under}
         bleed={bleed}
         className="min-h-0 grow"
         heading={<h2 className={cn(SECTION_TITLE, look === "stage" && "md:text-[1.3125rem] md:leading-[1.625rem] md:tracking-[-0.018em]")}>{hoursHeading(f, say) ?? t("Next 24 hours")}</h2>}
@@ -133,23 +149,27 @@ export interface StageProps {
 /** The opening and the band under it, as pictured: the map leads beside a warning, the hours on a quiet day. */
 export function Stage({ model: m, f, air, airFailed, now, width, top, failed: query, spotters, details, resetKey }: StageProps) {
   const storm = leads(m);
-  const { settled, before } = useSettled(m.opening.kind === "checking", m.place);
+  // A warning can be known before anything is drawn (hooks/queries: readWarningsFirst). It comes first then, on its own,
+  // and doesn't wait for the hours, the rain and the map to be drawn with it.
+  const drawn = useDrawn(storm);
+  const warned = wary(m);
+  const [under, setUnder] = useState<HTMLElement | null>(null);
+  const { settled, before } = useSettled(m.opening.kind === "checking", m.place, storm && !drawn);
   const phone = width === "phone";
   const failed = query != null;
-  const rain = f && top.has("nowcast") ? rainAhead(f, now) : { known: false, wet: false };
+  const rain = f && top.has("nowcast") ? rainAhead(f, now, noDry(m)) : { known: false, wet: false };
   const hero = top.has("hero");
   const map = top.has("radar");
   const plan = stagePlan({ width, storm, hero: hero && !failed, rain: rain.known, wet: rain.wet, hours: top.has("hourly") && !failed, map });
   const alone = !phone && plan.filter((p) => p.row === 1).length === 1;
 
-  const warned = !!m.opening.example && m.opening.alerts.some(slabLevel);
   const example = useExampleTitle();
   const asked = useAppStore((s) => s.placeAsked);
   const quiet = f ? (
     hero ? (
-      <QuietHero f={f} now={now} warned={warned} className={cn(alone && "max-w-[38rem]")} />
+      <QuietHero f={f} now={now} className={cn(alone && "max-w-[38rem]")} />
     ) : (
-      <QuietWords f={f} now={now} warned={warned} />
+      <QuietWords f={f} now={now} />
     )
   ) : query ? (
     <div className={cn("grow py-4", PAD)}>
@@ -214,7 +234,7 @@ export function Stage({ model: m, f, air, airFailed, now, width, top, failed: qu
     hours: (p) => {
       if (phone)
         return f ? (
-          <HoursSection f={f} now={now} look={storm ? "flat" : "band"} stern={storm} bleed className={storm ? "pt-3 pb-4" : "pt-3.5 pb-3"} />
+          <HoursSection f={f} now={now} look={storm ? "flat" : "band"} stern={storm} warned={warned} under={under} bleed className={storm ? "pt-3 pb-4" : "pt-3.5 pb-3"} />
         ) : (
           <div className="px-4 pt-3 pb-4">
             <Skeleton className={storm ? "h-[5.8125rem]" : "h-[10.75rem]"} />
@@ -224,7 +244,7 @@ export function Stage({ model: m, f, air, airFailed, now, width, top, failed: qu
       const big = p.row === 1;
       return (
         <div className={cn("pt-[1.1875rem]", big ? "h-full px-6 pb-7" : cn("pb-2", pad(p)))}>
-          {f ? <HoursSection f={f} now={now} look={big ? "stage" : "band"} stern={storm} className={big ? "h-full" : undefined} /> : <HoursLoading />}
+          {f ? <HoursSection f={f} now={now} look={big ? "stage" : "band"} stern={storm} warned={warned} className={big ? "h-full" : undefined} /> : <HoursLoading />}
         </div>
       );
     },
@@ -263,7 +283,8 @@ export function Stage({ model: m, f, air, airFailed, now, width, top, failed: qu
             <div className={cn("h-full", phone ? "p-4" : "min-h-[16.5rem] p-6")} aria-hidden>
               <Skeleton className={phone ? "h-28" : "size-full min-h-[13.5rem]"} />
             </div>,
-            `${p.id}-room`,
+            // Another one when a warning changes the arrangement: grey room doesn't slide over the page.
+            `${p.id}-room${storm ? "-storm" : ""}`,
           ),
     );
 
@@ -271,7 +292,7 @@ export function Stage({ model: m, f, air, airFailed, now, width, top, failed: qu
     // Under a warning the first screen ends before the rain: the map takes the height that the words leave. The box
     // around it is there without one too, or the map would be built again when a warning comes or goes.
     const tall = settled && storm;
-    const first = map ? (tall ? plan.findLastIndex((p) => p.id !== "rain") : plan.findIndex((p) => p.id === "map")) + 1 : 0;
+    const first = firstScreen(plan, tall);
     return (
       <div className="flex flex-col">
         {first > 0 && (
@@ -282,6 +303,8 @@ export function Stage({ model: m, f, air, airFailed, now, width, top, failed: qu
             {cells.slice(0, first)}
           </div>
         )}
+        {/* What a tapped hour says under a warning: in the box above, the map would give way to it. Without one it's right under the hours. */}
+        {tall && first > 0 && <div ref={setUnder} />}
         {cells.slice(first)}
       </div>
     );

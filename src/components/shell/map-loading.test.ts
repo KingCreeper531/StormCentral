@@ -10,7 +10,8 @@ import { afterWarnings } from "./mode-parts";
 
 // The place the store starts with stands for one the reader chose.
 vi.mock("@/lib/first-visit", async (real) => ({ ...(await real<object>()), isExample: () => false }));
-
+// The clock stands at noon: near midnight the bar names the day too ("until Thu 12:10 AM").
+vi.useFakeTimers({ toFake: ["Date"], now: new Date(2026, 11, 23, 12) });
 const at = (min: number) => new Date(Date.now() + min * 60_000).toISOString();
 const tornado = { id: "t1", event: "Tornado Warning", tags: [], rank: 120, hazards: {}, source: "nws", severity: "Extreme", headline: null, areaDesc: "Cleveland, OK", description: "", instruction: null, sent: at(-10), effective: at(-10), expires: at(30), ends: at(30), motion: null, geometry: null } as unknown as WeatherAlert;
 
