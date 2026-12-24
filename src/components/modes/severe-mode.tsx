@@ -12,7 +12,7 @@ import { useOpening } from "@/hooks/use-opening";
 import { useSafeColors } from "@/hooks/use-safe-colors";
 import { useT } from "@/lib/i18n/use-t";
 import type { LatLon, PolygonalGeometry } from "@/lib/geo";
-import type { ArchiveEvent } from "@/lib/radar/archive";
+import type { ArchiveEvent } from "@/lib/radar/archive-events";
 import { cn } from "@/lib/utils";
 import { useAppStore, type RadarSettings } from "@/store/app-store";
 import { MAP_OVERLAY } from "../map/layers/mark-dom";

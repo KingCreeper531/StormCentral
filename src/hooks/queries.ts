@@ -203,17 +203,22 @@ const FAILED_AGAIN_MS = 30_000 * (0.75 + Math.random() * 0.5);
 const localAlertsQuery = (client: QueryClient, loc: LatLon) => ({
   queryKey: qk.localAlerts(loc),
   queryFn: async ({ signal }: { signal: AbortSignal }) => {
-    const answer = await getJson<AlertsResponse>(placeAlertsPath(loc), { signal }).catch((err): AlertsResponse => {
+    const take = (answer: AlertsResponse) => {
+      hearAnswer(answer);
+      const now = Date.now();
+      const before = client.getQueryState<AlertsResponse>(qk.localAlerts(loc));
+      const data = withOthers(newest(answer, before, now), before);
+      lastAnswers.set(client, { ...data, asked: loc, at: knownAt({ data, dataUpdatedAt: now }) });
+      return data;
+    };
+    // What the weather service says after our server has answered for it.
+    const part = (late: AlertsResponse) => void client.setQueryData(qk.localAlerts(loc), take(late));
+    const answer = await getJson<AlertsResponse>(placeAlertsPath(loc), { signal, helpings: { part } }).catch((err): AlertsResponse => {
       // The NWS answers 400 for places outside the area it covers: nothing failed, but it can't say there are no warnings there.
       if (err instanceof HttpError && err.status === 400) return { alerts: [], updated: new Date(trueNow()).toISOString(), covered: false };
       throw err;
     });
-    hearAnswer(answer);
-    const now = Date.now();
-    const before = client.getQueryState<AlertsResponse>(qk.localAlerts(loc));
-    const data = withOthers(newest(answer, before, now), before);
-    lastAnswers.set(client, { ...data, asked: loc, at: knownAt({ data, dataUpdatedAt: now }) });
-    return data;
+    return take(answer);
   },
   // Back from another spot that was asked for since: at once, that answer may have what this one doesn't.
   staleTime: ({ state }: { state: { data?: AlertsResponse; dataUpdatedAt: number } }) => ((lastAnswers.get(client)?.at ?? 0) > knownAt(state) ? 0 : 60_000),
@@ -315,9 +320,12 @@ export function useNationalAlerts(force = false) {
   return useQuery({
     queryKey: qk.nationalAlerts,
     queryFn: async ({ signal }) => {
-      const answer = await getJson<AlertsResponse>("/api/alerts?scope=national", { signal, timeoutMs: 25_000 });
-      hearAnswer(answer);
-      return newest(answer, client.getQueryState<AlertsResponse>(qk.nationalAlerts), Date.now());
+      const take = (answer: AlertsResponse) => {
+        hearAnswer(answer);
+        return newest(answer, client.getQueryState<AlertsResponse>(qk.nationalAlerts), Date.now());
+      };
+      const part = (late: AlertsResponse) => void client.setQueryData(qk.nationalAlerts, take(late));
+      return take(await getJson<AlertsResponse>("/api/alerts?scope=national", { signal, timeoutMs: 25_000, helpings: { part } }));
     },
     enabled: hydrated && (enabled || force),
     refetchInterval: refetchInterval ?? (force ? 60_000 : undefined),

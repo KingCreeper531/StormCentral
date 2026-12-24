@@ -631,7 +631,7 @@ A small Python service renders them on a schedule (satpy for the RGB recipes, GR
 
 ## 10. Radar archive
 
-The radar views can look back at any minute since 1995. One app-wide time, `archiveAt` in the app store (not persisted, shared as `?at=2013-05-20T20:00Z` by `useUrlSync`), switches every radar view from live to that moment; `null` is live. `lib/radar/archive.ts` holds the range check (`archiveTime`), wall-clock conversion for the picker (times are entered in the location's zone, like every other time on screen) and the list of notable storms.
+The radar views can look back at any minute since 1995. One app-wide time, `archiveAt` in the app store (not persisted, shared as `?at=2013-05-20T20:00Z` by `useUrlSync`), switches every radar view from live to that moment; `null` is live. `lib/radar/archive.ts` holds the range check (`archiveTime`), wall-clock conversion for the picker (times are entered in the location's zone, like every other time on screen); the list of notable storms is in `archive-events.ts`, which loads with the picker.
 
 | Data | Source | Back to |
 |---|---|---|
