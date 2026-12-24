@@ -49,7 +49,7 @@ fi
 rel=$APP/releases/$sha
 if [ ! -f "$rel/.built" ]; then
   echo "Building $sha"
-  # Building takes up to 2.6 GB, more than there is beside our own radar map. The map pauses for those minutes, and the app
+  # Building takes about 2.2 GB, more than there is beside our own radar map. The map pauses for those minutes, and the app
   # shows NOAA's. It goes on when this script is through, however that ends (ExecStopPost in setup.sh, and the trap for a
   # run by hand).
   if systemctl is-active -q stormcentral-mosaic 2>/dev/null; then
@@ -71,17 +71,27 @@ if [ ! -f "$rel/.built" ]; then
   # Built at low priority beside the running version; NEXT_DEPLOYMENT_ID makes open pages reload after the swap
   # instead of mixing old and new code.
   # The settings read the way systemd reads them for the running app (quotes dropped, nothing expanded),
-  # so NEXT_PUBLIC_* values built into the pages match.
+  # so NEXT_PUBLIC_* values built into the pages match. The build has no use for the key that signs push messages.
   settings=()
   while IFS= read -r line || [ -n "$line" ]; do
     [[ $line =~ ^[[:space:]]*([A-Za-z_][A-Za-z0-9_]*)=(.*)$ ]] || continue
     k=${BASH_REMATCH[1]} v=${BASH_REMATCH[2]}
+    [ "$k" != PUSH_PRIVATE_KEY ] || continue
     if [[ $v =~ ^\"(.*)\"$ || $v =~ ^\'(.*)\'$ ]]; then v=${BASH_REMATCH[1]}; fi
     settings+=("$k=$v")
   done <"$ENV_FILE"
-  if ! (cd "$rel" && nice -n 10 runuser -u "$SVC_USER" -- env "${settings[@]}" SHA="$sha" bash -c '
-      export NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 ELECTRON_SKIP_BINARY_DOWNLOAD=1 NEXT_DEPLOYMENT_ID="$SHA"
-      npm ci --include=dev --no-audit --no-fund --loglevel=error && npx next build'); then
+  as_app() { nice -n 10 runuser -u "$SVC_USER" -- env "$@"; }
+  # No outside package runs a script of its own while it's installed: this user can read the app's keys. None of those
+  # the web app uses needs to. The app's own (postinstall in package.json) runs after it.
+  # The types are checked before the build, in a process of its own: inside the build, the compiler keeps its memory
+  # meanwhile, and the two take 2.7 GB together. One after the other they take 2 GB. A type error stops the update either way.
+  build=("${settings[@]}" NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 NEXT_DEPLOYMENT_ID="$sha")
+  if ! (cd "$rel" &&
+    as_app NODE_ENV=production npm ci --ignore-scripts --include=dev --no-audit --no-fund --loglevel=error &&
+    as_app NODE_ENV=production npm run --silent postinstall &&
+    as_app "${build[@]}" npx next typegen &&
+    as_app NODE_ENV=production NODE_OPTIONS=--max-old-space-size=1500 npx tsc -p tsconfig.build.json --noEmit --incremental false &&
+    as_app "${build[@]}" TYPES_CHECKED=1 npx next build); then
     # Not kept: a failed build is a whole checkout with its node_modules.
     rm -rf "$rel"
     echo "$sha$again" >"$APP/failed"

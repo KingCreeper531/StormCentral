@@ -50,3 +50,54 @@ it("a warning can't be open any longer than it's in effect, also while no newer 
   vi.useRealTimers();
   expect(alerts.all.map((a) => a.id)).toEqual(["2026-12-23T18:30:00-05:00"]);
 });
+
+describe("the warnings the map draws while the country's list isn't here", () => {
+  const NOW = Date.parse("2026-12-24T04:00:00Z");
+  const at = (min: number) => new Date(NOW + min * 60_000).toISOString();
+  const { lat, lon } = useAppStore.getInitialState().location;
+  const over = { type: "Polygon" as const, coordinates: [[[lon - 0.1, lat - 0.1], [lon + 0.1, lat - 0.1], [lon + 0.1, lat + 0.1], [lon - 0.1, lat - 0.1]]] };
+  const alert = (id: string, more: Partial<WeatherAlert> = {}) => ({ id, event: "Tornado Warning", geometry: over, sent: at(-5), expires: at(40), ends: at(40), rank: 90, tags: [], ...more }) as unknown as WeatherAlert;
+  afterEach(() => {
+    vi.useRealTimers();
+    Object.assign(useAppStore.getInitialState(), { radar: DEFAULT_RADAR, archiveAt: null });
+  });
+  /** `country`: its list and how many minutes old it is. */
+  function drawn(own: WeatherAlert[], country?: { alerts: WeatherAlert[]; min: number }, hazards: WeatherAlert[] = [], archiveAt: number | null = null, ownMin = 0) {
+    vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
+    Object.assign(useAppStore.getInitialState(), { radar: { ...DEFAULT_RADAR, showWarnings: true, alertKinds: ["warning"] }, archiveAt });
+    const client = new QueryClient();
+    client.setQueryData(qk.localAlerts({ lat, lon }), { alerts: own, updated: at(-ownMin) }, { updatedAt: NOW - ownMin * 60_000 });
+    if (country) client.setQueryData(qk.nationalAlerts, { alerts: country.alerts, updated: at(-country.min) }, { updatedAt: NOW - country.min * 60_000 });
+    client.setQueryData(["hazards", "nws"], { alerts: hazards, updated: at(0), failed: [] }, { updatedAt: NOW });
+    let d: RadarData | undefined;
+    const Page = () => {
+      d = useRadarData({ map: null, chasersOpen: false });
+      return null;
+    };
+    renderToString(createElement(QueryClientProvider, { client }, createElement(Page)));
+    return d!;
+  }
+  const map = (d: RadarData) => d.alerts.map.map((a) => a.id);
+
+  it("are the place's own with an outline, and nothing is said of the country", () => {
+    const d = drawn([alert("tor"), alert("county", { event: "Hurricane Warning", geometry: null }), alert("river", { event: "Flood Warning" }), alert("ended", { ends: at(-1), expires: at(-1) })]);
+    expect(map(d)).toEqual(["tor"]);
+    expect(d.alerts).toMatchObject({ warnings: [], warningsLoading: true });
+  });
+
+  it("are the country's alone once that is here: what it doesn't have is over", () => {
+    expect(map(drawn([alert("tor")], { alerts: [alert("far")], min: 0 }))).toEqual(["far"]);
+  });
+
+  it("are both while the country's is old, each once and in its newest version", () => {
+    const country = { alerts: [alert("far"), alert("same"), alert("before")], min: 3 };
+    expect(map(drawn([alert("same"), alert("after", { references: ["before"] })], country)).sort()).toEqual(["after", "far", "same"]);
+    // But the place's own list, when that is older still, brings nothing back.
+    expect(map(drawn([alert("cancelled")], country, [], null, 4)).sort()).toEqual(["before", "far", "same"]);
+  });
+
+  it("aren't drawn a second time by the hazard map, nor over an old storm", () => {
+    expect(map(drawn([alert("tor")], undefined, [alert("tor", { category: "warning" })]))).toEqual(["tor"]);
+    expect(map(drawn([alert("tor")], undefined, [], Date.parse("2018-06-01T23:00:00Z")))).toEqual([]);
+  });
+});

@@ -35,10 +35,11 @@ import type { StormEtaResponse } from "@/lib/storm-eta";
 import type { StormReportsResponse } from "@/lib/feeds/storm-reports";
 import type { TropicalResponse } from "@/lib/feeds/tropical";
 import { bearingDeg, haversineKm, measuredFrom, type BBox, type LatLon } from "@/lib/geo";
-import { MAX_GAUGE_RADIUS_KM, useAppStore } from "@/store/app-store";
+import { cleanLocation, DEFAULT_LOCATION, MAX_GAUGE_RADIUS_KM, useAppStore } from "@/store/app-store";
 import { pollAgain, pollFor, type Feed, type ModeId } from "@/modes/registry";
 import type { IntlTimesResponse, NoaaTimesResponse } from "@/lib/feeds/radar";
 import type { IntlRadarId } from "@/lib/radar/intl";
+import { askedEarly, LSR_HOURS, noaaTimesPath, placeAlertsPath, STORM_CELLS_PATH, stormReportsPath, whenRestAsked } from "@/lib/early";
 import { hasNormals } from "@/lib/climate";
 import type { ClimateResponse } from "@/lib/feeds/climate";
 import type { OutlookRecord } from "@/lib/auto-outlook/record-file";
@@ -53,6 +54,8 @@ import type { AlertTextResponse } from "@/lib/feeds/alerts";
 import type { NewsItem, NewsResponse, NewsStoryResponse } from "@/lib/feeds/news";
 import type { PastWarnings } from "@/lib/feeds/past-warnings-parse";
 import type { StormHistory } from "@/lib/feeds/storm-history";
+import type { WhatCame } from "@/lib/what-came";
+import type { WarningKey } from "@/lib/what-came-key";
 import type { WeatherAlert } from "@/lib/api/types";
 import type { SpotterWarningsResponse } from "@/lib/warngen/schema";
 import type { ChasersResponse } from "@/lib/chasers";
@@ -196,7 +199,7 @@ const PARTIAL_AGAIN_MS = 30_000;
 const localAlertsQuery = (client: QueryClient, loc: LatLon) => ({
   queryKey: qk.localAlerts(loc),
   queryFn: async ({ signal }: { signal: AbortSignal }) => {
-    const answer = await getJson<AlertsResponse>(`/api/alerts?lat=${r3(loc.lat)}&lon=${r3(loc.lon)}`, { signal }).catch((err): AlertsResponse => {
+    const answer = await getJson<AlertsResponse>(placeAlertsPath(loc), { signal }).catch((err): AlertsResponse => {
       // The NWS answers 400 for places outside the area it covers: nothing failed, but it can't say there are no warnings there.
       if (err instanceof HttpError && err.status === 400) return { alerts: [], updated: new Date(trueNow()).toISOString(), covered: false };
       throw err;
@@ -213,15 +216,20 @@ const localAlertsQuery = (client: QueryClient, loc: LatLon) => ({
 });
 
 /**
- * Asks for the place's warnings as soon as the settings are read, before anything is drawn with them. On a return
- * visit the map's code is there already, and running it and drawing the map take a phone a second: useLocalAlerts, which
- * asks after that, then finds the answer on its way or here.
+ * Asks for the warnings of the place that opens before React has drawn anything. An effect would be late: it waits for
+ * the first drawing, and on a return visit all code is there, so that one has the whole radar in it. `saved`: the
+ * settings as they lie in storage, which the store reads only after that.
  */
-export function askWarningsFirst(client: QueryClient): Promise<void> {
-  const saved = useAppStore.getState().location;
+export function askWarningsFirst(client: QueryClient, saved: string | null): Promise<void> {
+  let place = DEFAULT_LOCATION;
+  try {
+    place = cleanLocation((JSON.parse(saved ?? "{}") as { state?: { location?: unknown } } | null)?.state?.location) ?? place;
+  } catch {
+    /* unreadable: the app starts with its defaults then */
+  }
   // A link to another place opens there.
   const { pathname, search } = window.location;
-  return client.prefetchQuery(localAlertsQuery(client, (pathname === "/" && urlLocation(new URLSearchParams(search), saved)) || saved));
+  return client.prefetchQuery(localAlertsQuery(client, (pathname === "/" && urlLocation(new URLSearchParams(search), place)) || place));
 }
 
 export function useLocalAlerts() {
@@ -388,7 +396,7 @@ export function useNoaaTimes(layer: { workspace: string; layer: string } | null,
   const hydrated = useAppStore((s) => s.hydrated);
   return useQuery({
     queryKey: ["noaa-times", layer?.workspace ?? "-", layer?.layer ?? "-", minutes] as const,
-    queryFn: ({ signal }) => getJson<NoaaTimesResponse>(`/api/radar/noaa?workspace=${layer!.workspace}&layer=${layer!.layer}&minutes=${minutes}`, { signal }),
+    queryFn: ({ signal }) => getJson<NoaaTimesResponse>(noaaTimesPath(layer!, minutes), { signal }),
     enabled: hydrated && enabled && !!layer,
     // MRMS updates every 2 minutes.
     refetchInterval: refetchInterval ?? 60_000,
@@ -469,6 +477,16 @@ export function useStormHistory(q: { lat: number; lon: number; date: string } | 
     queryKey: q ? qk.stormHistory(q.lat, q.lon, q.date) : ["storm-history", "none"],
     queryFn: ({ signal }) => getJson<StormHistory>(`/api/storm-history?lat=${q!.lat.toFixed(4)}&lon=${q!.lon.toFixed(4)}&date=${q!.date}`, { signal, timeoutMs: 45_000 }),
     enabled: q != null,
+    staleTime: 10 * 60_000,
+    retry: 1,
+  });
+}
+
+/** What was reported inside a storm warning that's over (lib/what-came.ts). Only asked for once somebody opens the warning. */
+export function useWhatCame({ wfo, year, kind, number }: WarningKey) {
+  return useQuery({
+    queryKey: ["what-came", wfo, year, kind, number] as const,
+    queryFn: ({ signal }) => getJson<WhatCame>(`/api/what-came?wfo=${wfo}&year=${year}&kind=${kind}&number=${number}`, { signal, timeoutMs: 45_000 }),
     staleTime: 10 * 60_000,
     retry: 1,
   });
@@ -556,29 +574,36 @@ export function useOutlook(enabled: boolean, kind: OutlookKind = "categorical") 
   });
 }
 
-/** Official NWS local storm reports over the last `hours`. */
-/** `end`: the reports of the hours before this past time (the archive) instead of now. */
+const stormReportsQuery = (hours: number, end: number | null) => ({
+  queryKey: qk.stormReports(hours, end),
+  queryFn: ({ signal }: { signal: AbortSignal }) => getJson<StormReportsResponse>(stormReportsPath(hours, end), { signal, timeoutMs: 25_000 }),
+  staleTime: end != null ? Infinity : 60_000,
+});
+
+/** Official NWS local storm reports over the last `hours`. `end`: those of the hours before this past time (the archive) instead of now. */
 export function useStormReports(enabled: boolean, hours = 6, end: number | null = null) {
   const { enabled: polling, refetchInterval } = usePoll("stormReports");
   return useQuery({
-    queryKey: qk.stormReports(hours, end),
-    queryFn: ({ signal }) => getJson<StormReportsResponse>(`/api/storm-reports?hours=${hours}${end != null ? `&end=${new Date(end).toISOString()}` : ""}`, { signal, timeoutMs: 25_000 }),
+    ...stormReportsQuery(hours, end),
     enabled: enabled && (polling || end != null),
     refetchInterval: end != null ? false : refetchInterval,
-    staleTime: end != null ? Infinity : 60_000,
     placeholderData: keepPreviousData,
   });
 }
+
+const stormCellsQuery = {
+  queryKey: qk.stormCells,
+  queryFn: ({ signal }: { signal: AbortSignal }) => getJson<StormCellsResponse>(STORM_CELLS_PATH, { signal, timeoutMs: 25_000 }),
+  staleTime: 60_000,
+};
 
 /** Latest NEXRAD storm-cell attributes (hail, rotation, motion). */
 export function useStormCells(enabled: boolean) {
   const { enabled: polling, refetchInterval } = usePoll("stormCells");
   return useQuery({
-    queryKey: qk.stormCells,
-    queryFn: ({ signal }) => getJson<StormCellsResponse>("/api/storm-cells", { signal, timeoutMs: 25_000 }),
+    ...stormCellsQuery,
     enabled: enabled && polling,
     refetchInterval,
-    staleTime: 60_000,
     placeholderData: keepPreviousData,
   });
 }
@@ -784,6 +809,20 @@ export function prefetchMode(qc: QueryClient, mode: ModeId, loc: LatLon) {
     void qc.prefetchQuery({ queryKey: qk.gnss(loc), queryFn: ({ signal }) => getJson<GnssResponse>(`/api/gnss?lat=${q4(loc.lat)}&lon=${q4(loc.lon)}`, { signal }), ...opts });
   }
   if (mode === "angler") void qc.prefetchQuery({ ...riversQuery(loc, useAppStore.getState().radiusKm), ...opts });
+}
+
+/**
+ * Reads the reports and storms the page asks for itself (lib/opening-boot: at once on a wide screen, while the radar's
+ * code is still on its way, else as soon as that's in). They decide which tab its panel opens on: there when it's
+ * drawn first, it doesn't change tabs a moment later.
+ */
+export function readEarlyStorms(qc: QueryClient): () => void {
+  const read = () => {
+    if (askedEarly(stormReportsPath(LSR_HOURS))) void qc.prefetchQuery(stormReportsQuery(LSR_HOURS, null));
+    if (askedEarly(STORM_CELLS_PATH)) void qc.prefetchQuery(stormCellsQuery);
+  };
+  read();
+  return whenRestAsked(read);
 }
 
 /** Strong radar storms heading for the selected location within the hour (every 2 minutes while the page shows). */

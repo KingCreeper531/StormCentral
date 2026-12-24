@@ -58,6 +58,7 @@ export const BROADCAST: Record<string, string> = {
   "Light on radar": "Débil",
   Away: "Se aleja",
   "Map © {map}, radar NOAA": "Mapa © {map}, radar NOAA",
+  "warnings from the Iowa State University archive": "avisos del archivo de la Universidad Estatal de Iowa",
   "Storm near {place}": "Tormenta cerca de {place}",
   "about {time}, our estimate": "hacia {time}, según nuestro cálculo",
   "{name} County": "Condado de {name}",

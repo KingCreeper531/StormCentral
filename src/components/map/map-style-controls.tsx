@@ -1,11 +1,11 @@
 "use client";
 
 import { RotateCcw } from "lucide-react";
-import { useId } from "react";
+import { useEffect, useId } from "react";
 import { useProSatellite } from "@/hooks/use-pro-satellite";
 import { colorName } from "@/lib/color-names";
 import { useT } from "@/lib/i18n/use-t";
-import { changeCounties, isDefaultStyle, LEAST_SHADE_IN_3D, LIMITS, type BasemapId, type CountyMode, type LineStyle, type MapStyle, type RoadMode } from "@/lib/map/style";
+import { changeCounties, isDefaultStyle, LEAST_SHADE_IN_3D, LIMITS, type BasemapId, type CountyMode, type LineStyle, type MapStyle, type RoadMode, TERRAIN_SOURCE } from "@/lib/map/style";
 import { cn } from "@/lib/utils";
 import { useAppStore } from "@/store/app-store";
 import { useMapStyleStore } from "@/store/map-style-store";
@@ -109,6 +109,14 @@ export function MapStyleControls({ zoom, onAir = false }: { /** The zoom of the 
   const onPanel = useProSatellite();
   const covered = onRadar || onPanel;
   const setRadar = useAppStore((s) => s.setRadar);
+  // Beside a map, the way to the terrain's server is opened when its switches come in sight: the first tile needn't wait for that.
+  const beside = !!zoom;
+  useEffect(() => {
+    if (!beside) return;
+    const link = Object.assign(document.createElement("link"), { rel: "preconnect", href: new URL(TERRAIN_SOURCE.tiles[0]).origin, crossOrigin: "anonymous" });
+    document.head.append(link);
+    return () => link.remove();
+  }, [beside]);
   const line = (key: "countries" | "states") => (patch: Partial<LineStyle>) => set({ [key]: { ...style[key], ...patch } } as Partial<MapStyle>);
 
   return (

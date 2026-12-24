@@ -19,6 +19,7 @@ next-env.d.ts
 
 # generated at install time (copied from node_modules/maplibre-gl)
 /public/vendor/
+/public/sw-push.js
 
 # env files
 .env*

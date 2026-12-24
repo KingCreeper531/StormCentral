@@ -7,7 +7,7 @@ import { useMagnitude } from "@/hooks/use-magnitude";
 import { CATEGORIES } from "@/lib/community";
 import { placeName as stormPlace } from "@/lib/feeds/storm-parse";
 import { useT } from "@/lib/i18n/use-t";
-import { officialTitle, postTitle, type NearbyReport } from "@/lib/nearby-reports";
+import { LSR_HOURS, officialTitle, postTitle, type NearbyReport } from "@/lib/nearby-reports";
 import { COMMUNITY_ENABLED } from "@/lib/platform";
 import { cn } from "@/lib/utils";
 import { clockIn } from "@/lib/weather/view";
@@ -16,7 +16,7 @@ import { Button } from "../ui/button";
 import { EmptyState, ErrorNote, Skeleton } from "../ui/misc";
 import type { Selection, SelectionKind } from "./radar-selection";
 import { agoLabel } from "./time-bar";
-import { LSR_HOURS, type RadarData } from "./use-radar-data";
+import type { RadarData } from "./use-radar-data";
 
 /** How many the list shows; the newest are what matters while a storm is on. */
 const SHOWN = 40;

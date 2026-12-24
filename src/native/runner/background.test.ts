@@ -16,7 +16,7 @@ interface Story {
 const [file] = buildSync({ entryPoints: ["src/native/runner/background.ts"], bundle: true, write: false, format: "iife", target: "es2019", platform: "neutral", mainFields: ["module", "main"] }).outputFiles;
 
 /** The built runner in an engine with the language alone and what Capacitor adds: no DOM, Intl, URL or AbortSignal. */
-function start(kv: Map<string, string>, features: (url: string) => object[] | undefined, told: (title: string) => void, now: () => number, updated?: string) {
+function start(kv: Map<string, string>, features: (url: string) => object[] | undefined, told: (title: string) => void, now: () => number, updated?: string, forecast?: object) {
   const on: Record<string, (resolve: () => void, reject: (why: unknown) => void) => void> = {};
   const context = vm.createContext({
     console: { log() {} },
@@ -26,7 +26,7 @@ function start(kv: Map<string, string>, features: (url: string) => object[] | un
     CapacitorKV: { get: (k: string) => ({ value: kv.get(k) ?? null }), set: (k: string, v: string) => void kv.set(k, v) },
     CapacitorNotifications: { schedule: (list: { title: string }[]) => list.forEach((n) => told(n.title)) },
     addEventListener: (event: string, handler: (typeof on)[string]) => (on[event] = handler),
-    fetch: async (url: string) => (url.includes("api.weather.gov") ? { status: 200, json: async () => ({ features: features(url), updated }) } : { status: 503 }),
+    fetch: async (url: string) => (url.includes("api.weather.gov") ? { status: 200, json: async () => ({ features: features(url), updated }) } : forecast ? { status: 200, json: async () => forecast } : { status: 503 }),
   });
   vm.runInContext("delete globalThis.Intl; Date.now = now;", context);
   vm.runInContext(file!.text, context);
@@ -71,6 +71,37 @@ describe("the Android background runner", () => {
       expect(alert.event).toBe("Tornado Warning");
       expect(Date.parse(alert.until)).toBeGreaterThan(NOW + ahead * 3_600_000 - (alert.fast ?? 0));
     }
+  });
+
+  it("holds a custom alert back while the alarm for tornado warnings rings, since its sound would end it", async () => {
+    const hours = Array.from({ length: 48 }, (_, i) => NOW / 1000 + i * 3600);
+    const day = [NOW / 1000 - 16 * 3600, NOW / 1000 + 8 * 3600];
+    const forecast = {
+      latitude: 40.1,
+      longitude: -96.1,
+      utc_offset_seconds: -18_000,
+      timezone: "America/Chicago",
+      current: { time: NOW / 1000, temperature_2m: 31, weather_code: 3 },
+      hourly: { time: hours, temperature_2m: hours.map(() => 31), weather_code: hours.map(() => 3) },
+      daily: { time: day, temperature_2m_max: [32, 32], temperature_2m_min: [20, 20], weather_code: [3, 3], sunrise: day, sunset: day },
+    };
+    const rule = { id: "hot", placeId: "home", metric: "temp", op: "above", value: 25, hours: 12, enabled: true };
+    let now = NOW;
+    const told: string[] = [];
+    const kv = new Map([["config", JSON.stringify({ ...HOME, rules: [rule] })], ["native-last-run", "1"]]);
+    const check = start(kv, () => [], (title) => told.push(title), () => now, undefined, forecast);
+    // As Android writes it: text, by the phone's own clock.
+    kv.set("night-until", String(NOW + 300_000));
+    await check();
+    expect(told).toEqual([]);
+    now += 15 * 60_000;
+    await check();
+    expect(told).toHaveLength(1);
+    // One left over from another clock holds nothing back for long.
+    kv.delete("fired-rules");
+    kv.set("night-until", String(now + 86_400_000));
+    await check();
+    expect(told).toHaveLength(2);
   });
 
   it("takes an answer without a list as none", async () => {

@@ -1,5 +1,5 @@
-import { takeEarly } from "../early";
 import { HttpError, isTransient, retryOnce, withTimeout } from "../api/http";
+import { takeEarly } from "../early";
 import { compareClock } from "./true-time";
 import { noteAnswer } from "./weather-service";
 
@@ -23,13 +23,8 @@ const fetchTransport: UpstreamTransport = async (url, { headers, timeoutMs }) =>
   const sentAt = Date.now();
   const { host } = new URL(url);
   const signal = withTimeout(undefined, timeoutMs);
-  const ask = async () =>
-    (await takeEarly(url, signal)) ??
-    fetch(url, {
-      cache: "no-store", // feeds manage caching themselves (see cache.ts)
-      headers,
-      signal,
-    });
+  // Feeds manage caching themselves (see cache.ts).
+  const ask = async () => (await takeEarly(url, signal)) ?? (await fetch(url, { cache: "no-store", headers, signal }));
   const res = await ask().catch((err: unknown) => {
     noteAnswer(host, null);
     throw err;

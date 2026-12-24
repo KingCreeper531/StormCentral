@@ -68,6 +68,8 @@ export interface AlertsResponse {
   updated: string;
   /** How many seconds old this list already was when our server gave it out, while the NWS doesn't answer. Else left out. */
   old?: number;
+  /** The storm-based warnings are from Iowa State University's archive, because the NWS doesn't answer (feeds/archive-list.ts). It never says there are none. */
+  from?: "iem";
   /**
    * For a place whose own list couldn't be had: only the warnings of the national list that hold it (`inNationalList`).
    * Watches and what is out for a whole county or zone may be missing, so an empty one never says there are no warnings.

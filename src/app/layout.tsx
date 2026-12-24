@@ -58,7 +58,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         {/* Applies the saved light/dark choice before first paint (no flash). */}
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
-        {/* Asks for the place's warnings before the app's code runs. */}
+        {/* The first paint shows the mode and the place that open, and the radar's data is asked for at once. */}
         <script dangerouslySetInnerHTML={{ __html: OPENING_BOOT_SCRIPT }} />
       </head>
       <body className="font-sans">

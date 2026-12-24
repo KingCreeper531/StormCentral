@@ -35,6 +35,8 @@ final class Notifier {
     static final String RAIN = "sc_rain";
     static final String STORMS = "sc_storms";
     static final String ACTIVITY = "sc_activity";
+    /** Messages of ours that say they're a test ({@link PushReceiver}). Only made when there is one. */
+    static final String TEST = "sc_test";
 
     private static final int ICON_BLUE = 0xFF2A62D8;
     /** Warnings that flash the Glyph lights faster and longer. */
@@ -58,6 +60,14 @@ final class Notifier {
         nm.createNotificationChannel(channel(ACTIVITY, Lang.pick(es, "Activity on your reports", "Actividad en tus reportes"), Lang.pick(es, "Confirmations and comments on reports you posted", "Confirmaciones y comentarios en tus reportes"), NotificationManager.IMPORTANCE_DEFAULT));
         nm.createNotificationChannel(channel(BRIEFING, Lang.pick(es, "Morning briefing", "Resumen matutino"), Lang.pick(es, "Your daily forecast summary", "Tu resumen diario del pronóstico"), NotificationManager.IMPORTANCE_DEFAULT));
         nm.createNotificationChannel(channel(ALERTS, Lang.pick(es, "Custom alerts", "Alertas personalizadas"), Lang.pick(es, "Your custom weather alerts and tests", "Tus alertas personalizadas y pruebas"), NotificationManager.IMPORTANCE_DEFAULT));
+    }
+
+    /** The channel for tests, which most people never need. */
+    private static void ensureTestChannel(Context context) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
+        NotificationManager nm = context.getSystemService(NotificationManager.class);
+        boolean es = Lang.spanish(context);
+        if (nm != null) nm.createNotificationChannel(channel(TEST, Lang.pick(es, "Tests", "Pruebas"), Lang.pick(es, "Test messages from our server, never a warning", "Mensajes de prueba de nuestro servidor, nunca un aviso"), NotificationManager.IMPORTANCE_DEFAULT));
     }
 
     @RequiresApi(Build.VERSION_CODES.O)
@@ -133,11 +143,15 @@ final class Notifier {
 
     private static boolean post(Context context, int id, String channel, String title, String body, PendingIntent tap, boolean silent) {
         ensureChannels(context);
+        if (TEST.equals(channel)) ensureTestChannel(context);
         if (!allowed(context)) return false;
 
         boolean urgent = WARNINGS.equals(channel) || LIGHTNING.equals(channel) || STORMS.equals(channel);
         // Nothing phones: the Glyph lights breathe for a warning while the app is open (GlyphLights).
         if (!silent && WARNINGS.equals(channel)) GlyphLights.warningPosted(context, title != null && LIFE_THREATENING.matcher(title).find());
+        // One of these with a sound would end the alarm that's ringing.
+        boolean quiet = silent || NightAlarm.quiet(context);
+        if (!quiet) NightAlarm.giveWay();
         NotificationCompat.Builder b = new NotificationCompat.Builder(context, channel)
                 .setSmallIcon(R.drawable.ic_stat_stormcentral)
                 .setColor(ICON_BLUE)
@@ -147,13 +161,14 @@ final class Notifier {
                 .setContentIntent(tap)
                 .setAutoCancel(true)
                 .setOnlyAlertOnce(false)
-                .setSilent(silent)
+                .setSilent(quiet)
                 .setCategory(urgent ? NotificationCompat.CATEGORY_ALARM : NotificationCompat.CATEGORY_MESSAGE)
                 .setPriority(urgent ? NotificationCompat.PRIORITY_HIGH : NotificationCompat.PRIORITY_DEFAULT)
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
                 .setGroup(channel);
         try {
             NotificationManagerCompat.from(context).notify(id, b.build());
+            if (!quiet) NightAlarm.sounded();
             return true;
         } catch (SecurityException e) {
             return false;

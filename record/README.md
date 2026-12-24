@@ -68,7 +68,7 @@ On the branch `forecast-record-data`, never on main:
 | `main.ts` | The run |
 | `../src/lib/forecast-record.ts` | The counting |
 
-At most 600 Open-Meteo calls a day are made, counted over both runs. A source that is down makes a warning in the run;
+At most 900 Open-Meteo calls a day are made, counted over all runs; all airports take 561, the rest is for requests that failed. A source that is down makes a warning in the run;
 the run fails only when no forecast could be saved three days in a row.
 
 Try it: `npx tsx record/main.ts` writes to `record/out/`.

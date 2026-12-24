@@ -187,7 +187,8 @@ export class WarningFramer {
     this.framedMarks = input.marks.length;
     const to = this.camera(frame);
     if (this.isAt(to)) return;
-    if (age <= SETTLE_MS) this.jump(to);
+    // A glide on its way there turns to where it should end now.
+    if (age <= SETTLE_MS && !this.going) this.jump(to);
     else this.go(to);
   }
 

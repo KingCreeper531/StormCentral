@@ -48,3 +48,6 @@ export function hasNativePlugin(name: string): boolean {
   const headers = (window as { Capacitor?: { PluginHeaders?: { name: string }[] } }).Capacitor?.PluginHeaders;
   return !!headers?.some((h) => h.name === name);
 }
+
+/** The website offers warnings while it's closed (next.config.ts). The server may have stopped since: its key says so. */
+export const PUSH_OFFERED = process.env.NEXT_PUBLIC_PUSH_WEB === "on";

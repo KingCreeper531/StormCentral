@@ -286,7 +286,7 @@ const oneOf = <T>(v: unknown, choices: readonly T[], fallback: T): T => (choices
 const inRange = (v: unknown, min: number, max: number): v is number => typeof v === "number" && v >= min && v <= max;
 
 /** A saved place, or null when it can't be one: every page needs its name and its position. */
-function cleanLocation(v: unknown): AppLocation | null {
+export function cleanLocation(v: unknown): AppLocation | null {
   const l = v as Partial<AppLocation> | null | undefined;
   if (!l || !inRange(l.lat, -90, 90) || !inRange(l.lon, -180, 180) || typeof l.name !== "string") return null;
   return { ...l, lat: l.lat, lon: l.lon, name: l.name, source: oneOf(l.source, ["default", "search", "gps", "url"], "search") };
