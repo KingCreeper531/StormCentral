@@ -1,6 +1,6 @@
 import type { Level3Product } from "@/lib/pro/nexrad/level3";
 import { azimuthIndex } from "@/lib/pro/nexrad/sweep";
-import { LOWEST_LEVEL } from "@/lib/radar/joined";
+import { levelDbz, LOWEST_LEVEL } from "@/lib/radar/joined";
 import type { Motion } from "./motion";
 
 /** The radar's own classes (N0H), as they are in the file. From 30 (ice crystals) up to 130 they are weather. */
@@ -31,6 +31,9 @@ const FAIRLY_TALL = 10;
 const SMALL_KM2 = 20;
 /** Gaps a patch may have: radials and gates. */
 const GAP = { side: 2, along: 3 };
+
+/** Right beside the antenna there's never anything in a scan, km: it can't listen yet while its own pulse goes out. */
+export const DEAF_KM = 2;
 
 /** What clean() says about a gate. */
 export const NOT_WEATHER = 0;
@@ -139,8 +142,15 @@ function findSlits(keep: Uint8Array, scan: Level3Product, G: number) {
   const wet = new Uint8Array(nRadials * gates);
   for (let r = 0; r < nRadials; r++) for (let g = 0; g < gates; g++) wet[r * gates + g] = keep[r * G + g]! && table[data[r * nGates + g]!]! >= SLIT.dbz ? 1 : 0;
   const rain = around(wet, nRadials, gates, CLOSE);
+  // Weather that's strong enough to be shown.
+  const least = levelDbz(LOWEST_LEVEL)!;
+  const shown = (i: number, g: number) => keep[i * G + g] === IS_WEATHER && table[data[i * nGates + g]!]! >= least;
+  // Single holes with rain all around: it's the filter again.
+  for (let r = 0; r < nRadials; r++) for (let g = 0; g < gates; g++) if (rain[r * gates + g]! >= SLIT.close && !shown(r, g)) keep[r * G + g] = FILTERED;
+  // The first gates have the empty ones over the antenna around them: what's beside them is asked a little further out.
+  const near = Math.min(gates - 1, Math.round((DEAF_KM - scan.firstGateKm) / scan.gateKm) + CLOSE.along);
   for (let g = 0; g < gates; g++) {
-    const wetAt = (r: number) => rain[(r % nRadials) * gates + g]! >= SLIT.close;
+    const wetAt = (r: number) => shown(r % nRadials, g) && rain[(r % nRadials) * gates + Math.max(g, near)]! >= SLIT.close;
     let first = 0;
     while (first < nRadials && !wetAt(first)) first++;
     // Once around, from rain to rain. (Nowhere any: there's nothing to go around to.)
@@ -148,13 +158,16 @@ function findSlits(keep: Uint8Array, scan: Level3Product, G: number) {
       if (!wetAt(r)) continue;
       const wide = r - from - 1;
       if (wide > 0 && wide <= most) {
-        let out = 0;
+        let empty = 0;
+        let echo = 0;
         for (let k = from + 1; k < r; k++) {
           const i = k % nRadials;
-          if (!keep[i * G + g] && data[i * nGates + g]! >= 2) out++;
+          if (shown(i, g)) continue;
+          if (data[i * nGates + g]! >= 2) echo++;
+          else empty++;
         }
         // A gap that's simply dry has no echo in it.
-        if (out * 2 > wide) for (let k = from + 1; k < r; k++) if (!keep[(k % nRadials) * G + g]) keep[(k % nRadials) * G + g] = FILTERED;
+        if (echo > empty) for (let k = from + 1; k < r; k++) if (!shown(k % nRadials, g)) keep[(k % nRadials) * G + g] = FILTERED;
       }
       from = r;
     }

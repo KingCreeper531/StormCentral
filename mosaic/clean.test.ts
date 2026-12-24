@@ -87,15 +87,15 @@ describe("made-up scans", () => {
   });
 
   it("rain that the radar's own filter took out isn't known, where there's rain on both sides", () => {
-    // Rain of 30 dBZ all around, and 6 dBZ of birds and clutter left from 5 to 12 km out, so many degrees to each side of north.
-    const inside = (az: number, km: number, half: number) => km > 5 && km < 12 && Math.min(az, 360 - az) < half;
+    // Rain of 30 dBZ all around, and 6 dBZ of birds and clutter left from 2 to 12 km out, so many degrees to each side of north.
+    const inside = (az: number, km: number, half: number) => km > 2 && km < 12 && Math.min(az, 360 - az) < half;
     const at = (half: number, left: number, rain = 30) => {
-      const scan = product(SCAN, (az, km) => (km > 60 ? 0 : inside(az, km, half) ? left : levelOf(rain)));
+      const scan = product(SCAN, (az, km) => (km > 60 || km < 2 ? 0 : inside(az, km, half) ? left : levelOf(rain)));
       const keep = clean(scan, product(CLASSES, (az, km) => (inside(az, km, half) ? (km > 8 ? CLUTTER : BIRDS) : RAIN)), product(TOPS, () => top(6)));
       return (az: number, km: number) => keep[Math.floor((az / 360) * scan.nRadials) * scan.nGates + Math.round((km - scan.firstGateKm) / scan.gateKm)];
     };
     const slit = at(9, levelOf(6));
-    for (const az of [0.2, 4, 356, 359.8]) for (const km of [6.5, 8, 10.5]) expect(slit(az, km)).toBe(FILTERED);
+    for (const az of [0.2, 4, 356, 359.8]) for (const km of [2.3, 6.5, 8, 10.5]) expect(slit(az, km)).toBe(FILTERED);
     expect(slit(20, 8)).toBe(IS_WEATHER);
     expect(slit(0.2, 20)).toBe(IS_WEATHER);
     // A dry gap, a wide one, and one in echo too weak to be sure of.

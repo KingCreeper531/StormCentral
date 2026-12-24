@@ -3,7 +3,7 @@ import type { Level3Product } from "@/lib/pro/nexrad/level3";
 import { slantRange } from "@/lib/pro/nexrad/sweep";
 import { HIDDEN, LOWEST_LEVEL, writePiece, type Piece } from "@/lib/radar/joined";
 import { DIRECTIONS } from "./area";
-import { FILTERED } from "./clean";
+import { DEAF_KM, FILTERED } from "./clean";
 
 /** How many gates of each radial lie within so many km on the ground, given for 720 directions. */
 export function gatesWithin(scan: Level3Product, km: ArrayLike<number>): Uint16Array {
@@ -24,8 +24,6 @@ function levels(scan: Level3Product): Uint8Array {
 
 /** NOAA's own level for echo that came back from a pulse before, from who knows where. */
 const FOLDED = 1;
-/** Right beside the antenna there's never anything in a scan, km: it can't listen yet while its own pulse goes out. */
-const DEAF_KM = 2;
 
 /**
  * One cleaned scan, cut to the radar's own area. `keep` is what clean() says, `sees` how far mountains let the beam see
