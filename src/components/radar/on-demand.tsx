@@ -4,7 +4,6 @@ import type { Map as MlMap } from "maplibre-gl";
 import { X } from "lucide-react";
 import { useState } from "react";
 import { usePart } from "@/hooks/use-part";
-import { useCanRecolor } from "@/hooks/use-safe-colors";
 import type { Translator } from "@/lib/i18n/core";
 import { useT } from "@/lib/i18n/use-t";
 import { floodClipNote } from "@/lib/flood-zones/clip-note";
@@ -51,13 +50,10 @@ export function LoadFailed({ gone, onRetry, onClose, className }: { /** The page
   );
 }
 
-/** Whether the colors are hard to tell apart, while the map has the ones that are (./color-hint). It can wait: nothing says so when it can't be loaded. */
-export function ColorHint({ data: d, className }: { data: RadarData; className?: string }) {
-  const can = useCanRecolor() && d.product.family === "reflectivity";
-  const safe = d.radar.safeColors;
-  const [before] = useState(safe);
-  const { Part } = usePart(colorLine, can && !before);
-  return Part && can && !before ? <Part className={className} /> : null;
+/** Whether the colors are hard to tell apart (./color-hint). It can wait: nothing says so when it can't be loaded. */
+export function ColorHint(props: { data: RadarData; card?: boolean }) {
+  const { Part } = usePart(colorLine);
+  return Part ? <Part {...props} /> : null;
 }
 
 /** Our own radar map's scans come from NOAA itself, and the map under it from where all the others do. */

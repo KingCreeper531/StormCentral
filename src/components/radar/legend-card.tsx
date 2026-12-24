@@ -184,7 +184,7 @@ export function LegendCard({ data, keyOpen, onKey, className }: { data: RadarDat
         </div>
       </div>
       {/* Under the card and not in it: a card that grew when this comes would move the map. */}
-      <ColorHint data={data} className="map-card absolute top-full left-0 mt-2" />
+      <ColorHint data={data} card />
     </section>
   );
 }
@@ -200,11 +200,11 @@ export function KeyButton({ open, onClick, className, children, label }: { open:
 const keyPanel = () => import("./key-panel").then((m) => m.KeyPanel);
 
 /** The key and credits. Their code loads when they're opened. */
-export function KeyOnDemand({ open, noteClass, ...props }: Omit<KeyPanelProps, "parts"> & { open: boolean; /** Where the note goes when it can't be loaded. */ noteClass?: string }) {
+export function KeyOnDemand({ open, ...props }: Omit<KeyPanelProps, "parts"> & { open: boolean }) {
   const { Part, failed, gone, retry } = useDialogPart(keyPanel, open);
   if (!open) return null;
   if (Part) return <KeyWithParts Panel={Part} {...props} />;
-  return failed ? <LoadFailed gone={gone} onRetry={retry} onClose={props.onClose} className={noteClass} /> : null;
+  return failed ? <LoadFailed gone={gone} onRetry={retry} onClose={props.onClose} className="top-[calc(var(--slab-h,0px)+10px)]" /> : null;
 }
 
 /** Of its own, so that only an open panel changes with every frame. */
