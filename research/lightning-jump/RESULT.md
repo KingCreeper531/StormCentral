@@ -5,7 +5,7 @@ Closed days, opened once on December 24, 2026 (`OPENED.md`), by rules fixed befo
 ## The answer
 **Before 49 of 100 tornadoes the storm's lightning had suddenly shot up in the half hour before. Before 51 of 100 it had not.** Other rotating storms had such a jump at the same minutes in 40 of 100 cases.
 
-So jumps are somewhat more common before tornadoes. But the storm most like the tornado storm, with as much rotation and lightning, had them just as much more often. **As a warning sign, a jump is no better than looking for stronger rotation.** NOAA's own tornado probability (ProbTor) is about twice as good as either.
+So jumps are somewhat more common before tornadoes. But so they are in storms without a tornado that resemble the tornado storm in rotation, lightning, size and age. **As a warning sign, a jump is no better than looking for stronger rotation.** NOAA's own tornado probability (ProbTor) is about twice as good as either.
 
 **About half of these tornadoes came without any jump. No jump never means no tornado, so go by the warnings.**
 
@@ -97,7 +97,7 @@ On the open days alone A and D would have been a yes, and "it works in the East,
 | a sudden drop | 1.04 (0.88 to 1.27) |
 | each sigma more | 1.04 (0.99 to 1.08) |
 
-Among storms that have more than 10 flashes a minute at some time, the only ones that can jump at all, nothing is left (0.99).
+Among storms that pass 10 flashes a minute within that half hour, the only ones that can jump at all, nothing is left (0.99).
 
 **Controls.** Jumps dealt out again once: A 1.15 (0.98 to 1.39), B 0.80 (0.63 to 0.99). It should give 1, and B just misses. So, after the result, they were dealt out 200 times (`after.py`): on average A 1.00 and B 0.99. The single deal was chance, the calculation isn't bent.
 
