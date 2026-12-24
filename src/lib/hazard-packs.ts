@@ -28,8 +28,12 @@ export interface PackRef {
 /** What `/api/hazards?…&as=packs` answers. A server that has no packs answers with the alerts themselves. */
 export interface HazardPacks extends Omit<HazardsResponse, "alerts"> {
   packs: PackRef[];
+  /** How many alerts that makes, without those that are over. */
+  count: number;
 }
 
+/** A pack's address is made from what's in it: the start of its SHA-1, as base64url. */
+export const PACK_ID_LENGTH = 16;
 export const packsUrl = (sources: string) => `/api/hazards?sources=${sources}&as=packs`;
 export const packUrl = (id: string) => `/api/hazards?pack=${id}`;
 

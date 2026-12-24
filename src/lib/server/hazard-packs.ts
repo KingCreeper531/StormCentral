@@ -2,7 +2,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 import type { WeatherAlert } from "../api/types";
 import type { HazardsResponse } from "../feeds/hazards";
-import { encodePack, measure, type Box, type HazardPacks, type PackRef } from "../hazard-packs";
+import { encodePack, measure, PACK_ID_LENGTH, type Box, type HazardPacks, type PackRef } from "../hazard-packs";
 
 /**
  * Lays the hazard map's alerts in packs (lib/hazard-packs.ts). A pack never changes, so whoever has it is done with it:
@@ -67,7 +67,7 @@ function cut(alerts: Alert[]): Alert[][] {
 
 function lay(alerts: Alert[]): Pack {
   const bytes = encodePack(alerts.map((a) => a.alert));
-  const id = createHash("sha1").update(bytes).digest("base64url").slice(0, 16);
+  const id = createHash("sha1").update(bytes).digest("base64url").slice(0, PACK_ID_LENGTH);
   bodies.set(id, { bytes, until: Infinity });
   return { id, alerts, box: around(alerts), weight: weigh(alerts) };
 }
@@ -114,7 +114,7 @@ export function hazardPacker() {
     for (const [id, b] of bodies) if (b.until < now) bodies.delete(id);
     packs = listed.map((l) => l.pack);
     const refs = listed.map(({ pack: { id, box }, gone }): PackRef => ({ id, box: box.map((v) => (Number.isFinite(v) ? Math.round(v * 10) / 10 : 0)) as unknown as Box, ...(gone.length && { gone }) }));
-    last = { from: data, answer: { ...rest, packs: refs } };
+    last = { from: data, answer: { ...rest, packs: refs, count: listed.reduce((n, l) => n + l.left.length, 0) } };
     return last.answer;
   };
 }
