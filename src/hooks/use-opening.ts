@@ -65,15 +65,15 @@ export interface OpeningModel {
   forecastFresh: boolean;
 }
 
-/** A country's warnings as this page has them. `known`: here, whole and recent. `late`: not that, and not just on its way for the first time. */
+/** A country's warnings as this page has them. `known`: here, whole and recent. `late`: not that, and it can't be had now. One that is on its way isn't late, nor an old one nobody asks for any more: after a pause a weak rotation would flash by. */
 interface Listed {
   alerts: readonly WeatherAlert[];
   known: boolean;
   late: boolean;
 }
-function listed(q: { data?: { alerts: readonly WeatherAlert[]; failed?: readonly string[] }; isError: boolean; failureCount: number }, at: number, now: number): Listed {
+export function listed(q: { data?: { alerts: readonly WeatherAlert[]; failed?: readonly string[] }; dataUpdatedAt: number; isError: boolean; failureCount: number; fetchStatus: string }, at: number, now: number): Listed {
   const known = !!q.data && !q.data.failed?.length && now - at <= FRESH_MS;
-  return { alerts: q.data?.alerts ?? NO_ALERTS, known, late: !known && (!!q.data || q.isError || q.failureCount > 1) };
+  return { alerts: q.data?.alerts ?? NO_ALERTS, known, late: !known && (q.isError || q.failureCount > 1 || (!!q.data && (q.fetchStatus === "paused" || now - trueTime(q.dataUpdatedAt) <= FRESH_MS))) };
 }
 
 /** The storms heading for the place and passing it, without asking for anything today's page doesn't ask for. */
