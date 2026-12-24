@@ -74,6 +74,21 @@ public class StoredForecastTest {
     }
 
     @Test
+    public void whatItIsNowIsWithinTodaysHighAndLow() throws Exception {
+        for (double[] c : new double[][] {{8.2, 8.2, -6.2}, {-9.4, 5.5, -9.4}}) {
+            JSONObject fresh = new JSONObject().put("now", new JSONObject().put("tempC", c[0]));
+            StoredForecast.fill(fresh, new JSONObject(raw), NOW);
+            JSONObject now = fresh.getJSONObject("now");
+            JSONObject day = fresh.getJSONArray("days").getJSONObject(0);
+            for (JSONObject shown : new JSONObject[] {now, day}) {
+                assertEquals(c[1], shown.getDouble("hiC"), 0);
+                assertEquals(c[2], shown.getDouble("loC"), 0);
+            }
+            assertEquals(7.0, fresh.getJSONArray("days").getJSONObject(1).getDouble("hiC"), 0);
+        }
+    }
+
+    @Test
     public void afterThePlacesMidnightTheNextDayIsToday() throws Exception {
         JSONObject fresh = ownNow();
         StoredForecast.fill(fresh, new JSONObject(raw), IsoTime.parse("2026-12-25T06:10:00Z"));
