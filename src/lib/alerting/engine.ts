@@ -19,7 +19,7 @@ import { clockAt, dayKeyAt, formatTemp, hashId, untilFromIso } from "./format";
 import { describeRule, firstHit, formatMetric, metricDef, metricSeries } from "./metrics";
 import type { AlertCategory, AlertRule, AppNotification, SavedPlace, Shown, WatchConfig } from "./types";
 import { CURRENT_PLACE_ID } from "./types";
-import { forget, newsFor, remember, type News, type Told } from "./told";
+import { floodLevel, forget, LEVELS, newsFor, remember, sinceTold, type News, type Told } from "./told";
 import { spotOf, watchedPlaces } from "./watch";
 
 export interface EngineIO {
@@ -33,6 +33,11 @@ export interface EngineIO {
   kvSet(key: string, value: string): void;
   /** Shows it. False when the device won't, where that can be told. */
   notify(n: AppNotification): Shown | Promise<Shown>;
+  /**
+   * The notification with this id, if it's still showing, says this from now on, without a sound, or goes away (null).
+   * It goes only by a list for the `place` that changed after it was shown: one of the NWS's servers can be behind.
+   */
+  replace?(id: number, n: AppNotification | null, place: SavedPlace): void | Promise<void>;
   log?(message: string): void;
 }
 
@@ -76,9 +81,9 @@ export function alertMatchesLevel(a: WeatherAlert, level: WatchConfig["settings"
 const oneStop = (s: string) => s.replace(/\.\.$/, ".");
 
 /** One per warning, place and danger: a warning that got worse is a new notification, which makes itself heard. */
-const idOf = ({ event, level }: News, place: SavedPlace) => `${event}@${spotOf(place)}:${level}`;
+const idOf = ({ event, level }: Pick<News, "event" | "level">, place: SavedPlace) => `${event}@${spotOf(place)}:${level}`;
 
-function warningNotification(news: News, place: SavedPlace, now: number, cfg: WatchConfig): AppNotification {
+function warningNotification(news: Pick<News, "a" | "event" | "level">, place: SavedPlace, now: number, cfg: WatchConfig): AppNotification {
   const { a } = news;
   const lang = cfg.lang ?? "en";
   const until = (iso: string, from: number) => untilFromIso(iso, from, lang, cfg.clock === "24");
@@ -91,10 +96,12 @@ function warningNotification(news: News, place: SavedPlace, now: number, cfg: Wa
       ? translate(lang, "From {start}.", { start: from })
       : translate(lang, "From {start} until {time}.", { start: from, time: until(end, start!) });
   // "TORNADO POSSIBLE" → "Tornado possible", then into the person's language.
-  const tags = a.tags.filter((t) => t !== "PDS").map((t) => translate(lang, t.charAt(0) + t.slice(1).toLowerCase()));
+  const tags = a.tags.filter((t) => t !== "PDS").map((t) => t.charAt(0) + t.slice(1).toLowerCase());
+  const flood = [null, "Moderate flooding", "Major flooding"][floodLevel(a)];
+  if (flood) tags.push(flood);
   const lead = [
     a.tags.includes("PDS") ? translate(lang, "Particularly dangerous situation.") : "",
-    tags.length ? `${tags.join(", ")}.` : "",
+    tags.length ? `${tags.map((t) => translate(lang, t)).join(", ")}.` : "",
   ].filter(Boolean).join(" ");
   const detail = (a.headline ?? a.areaDesc ?? "").replace(/\s+/g, " ").trim();
   return {
@@ -138,11 +145,14 @@ async function shown(io: EngineIO, n: AppNotification): Promise<boolean> {
  * shown first and noted then, so one the device refused, or an app closed in
  * between, is told about by the next check. In that second case the same
  * notification comes again, in place of the first.
+ *
+ * Those still showing from earlier checks then say what the warning's newest
+ * message does, or go away once it's over or has left the place. A worse one
+ * took the place of the one before.
  */
 export async function checkWarnings(cfg: WatchConfig, io: EngineIO): Promise<WarningCheckResult> {
   const alerts = new Map<string, WeatherAlert[]>();
   const sent: AppNotification[] = [];
-  const now = io.now();
   for (const place of watchedPlaces(cfg)) {
     try {
       alerts.set(place.id, await io.fetchAlerts(place.lat, place.lon));
@@ -152,7 +162,8 @@ export async function checkWarnings(cfg: WatchConfig, io: EngineIO): Promise<War
   }
   if (!cfg.settings.enabled) return { sent, alerts };
 
-  // Read after the downloads: another check may have told about some meanwhile.
+  // Both after the downloads: they can tell what time it is, and another check may have told about some meanwhile.
+  const now = io.now();
   const told: Told = { ends: readJson(io, TOLD_KEYS[0], {}), levels: readJson(io, TOLD_KEYS[1], {}) };
   const save = () => {
     io.kvSet(TOLD_KEYS[0], JSON.stringify(told.ends));
@@ -171,6 +182,21 @@ export async function checkWarnings(cfg: WatchConfig, io: EngineIO): Promise<War
     sent.push(n);
     for (const { news } of about) remember(told, news);
     save();
+  }
+  for (const place of watchedPlaces(cfg)) {
+    const listed = alerts.get(place.id);
+    // Only by a list that came: a warning isn't over because it couldn't be asked about.
+    if (!io.replace || !listed) continue;
+    for (const { event, level, a } of sinceTold(told, listed, place.id, now)) {
+      const latest = a && warningNotification({ a, event, level }, place, now, cfg);
+      for (const l of LEVELS.filter((l) => l <= level)) {
+        try {
+          await io.replace(hashId(idOf({ event, level: l }, place)), l === level ? latest : null, place);
+        } catch (err) {
+          io.log?.(`notification not replaced: ${String(err)}`);
+        }
+      }
+    }
   }
   forget(told, now);
   save();

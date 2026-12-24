@@ -34,6 +34,17 @@ final class WarningRules {
     /** What it does ("NEW", "EXT"…) and the event: office, kind and number. */
     private static final Pattern EVENT = Pattern.compile("^/O\\.([A-Z]{3})\\.([A-Z]{4}\\.[A-Z]{2}\\.[A-Z]\\.(?!0000)\\d{4})\\.");
 
+    /** The line of a message that says what is coming, up to the next one ("* WHERE..."). */
+    private static final Pattern WHAT = Pattern.compile("\\* WHAT\\.\\.\\.(.*?)(?= \\* |$)");
+    private static final Pattern MAJOR = Pattern.compile("\\b(?:MAJOR|RECORD)(?: TO [A-Z]+)? FLOODING");
+    private static final Pattern MODERATE = Pattern.compile("\\bMODERATE(?: TO [A-Z]+)? FLOODING");
+
+    /** Listed until they end (tornado, thunderstorm, flash flood...). The rest drop off the list when a message runs out, and come back with the next one, hours later at times. */
+    private static final Pattern LISTED_TO_THE_END = Pattern.compile("^\\d+\\.\\w{4}\\.(?:TO|SV|FF|SQ|MA|EW|DS)\\.W\\.");
+
+    /** The levels there are ({@link #dangerLevel}), as the notifications' ids have them. */
+    static final double[] LEVELS = {0, 0.5, 1, 1.5, 2, 2.5, 3};
+
     private WarningRules() {}
 
     /** A warning to tell about, and what to note once it's been told. */
@@ -44,9 +55,9 @@ final class WarningRules {
         final String event;
         final String place;
         final long ends;
-        final int level;
+        final double level;
 
-        News(JSONObject props, String id, String event, String place, long ends, int level) {
+        News(JSONObject props, String id, String event, String place, long ends, double level) {
             this.props = props;
             this.id = id;
             this.event = event;
@@ -77,7 +88,11 @@ final class WarningRules {
         return v == null ? "" : v.optString(0, "");
     }
 
-    private static String str(JSONObject o, String key) {
+    static boolean is(JSONObject props, String key, String value) {
+        return value.equals(param(props, key));
+    }
+
+    static String str(JSONObject o, String key) {
         return o == null || o.isNull(key) ? "" : o.optString(key, "");
     }
 
@@ -87,20 +102,40 @@ final class WarningRules {
     }
 
     static boolean tornadoEmergency(JSONObject props) {
-        return "CATASTROPHIC".equals(param(props, "tornadoDamageThreat")) || text(props).contains("TORNADO EMERGENCY");
+        return is(props, "tornadoDamageThreat", "CATASTROPHIC") || text(props).contains("TORNADO EMERGENCY");
     }
 
     static boolean floodEmergency(JSONObject props) {
-        return "CATASTROPHIC".equals(param(props, "flashFloodDamageThreat")) || text(props).contains("FLASH FLOOD EMERGENCY");
+        return is(props, "flashFloodDamageThreat", "CATASTROPHIC") || text(props).contains("FLASH FLOOD EMERGENCY");
     }
 
-    /** 0 none, 1 tornado observed or a considerable thunderstorm, 2 PDS or destructive or considerable, 3 tornado or flash flood emergency. */
-    static int dangerLevel(JSONObject props) {
+    /** Called a "particularly dangerous situation". */
+    static boolean dangerousSituation(JSONObject props) {
+        return is(props, "tornadoDamageThreat", "CONSIDERABLE") || text(props).contains("PARTICULARLY DANGEROUS SITUATION");
+    }
+
+    /** A thunderstorm that may bring a tornado. Tornado warnings have this tag too, where it says nothing. */
+    static boolean tornadoPossible(JSONObject props) {
+        return is(props, "tornadoDetection", "POSSIBLE") && "Severe Thunderstorm Warning".equals(str(props, "event"));
+    }
+
+    /** How bad a river flood is, 0 to 2 (major, or a record). Only its WHAT line says that: what follows names floods of higher water too. */
+    static int floodLevel(JSONObject props) {
+        Matcher what = WHAT.matcher("Flood Warning".equals(str(props, "event")) ? text(props) : "");
+        if (!what.find()) return 0;
+        return MAJOR.matcher(what.group(1)).find() ? 2 : MODERATE.matcher(what.group(1)).find() ? 1 : 0;
+    }
+
+    /**
+     * 0 none, 1 tornado observed or a considerable thunderstorm or moderate flooding, 2 PDS or destructive or considerable
+     * or major flooding, 3 tornado or flash flood emergency. A thunderstorm that may bring a tornado is a half more.
+     */
+    static double dangerLevel(JSONObject props) {
         if (tornadoEmergency(props) || floodEmergency(props)) return 3;
-        String storm = param(props, "thunderstormDamageThreat");
-        if ("CONSIDERABLE".equals(param(props, "tornadoDamageThreat")) || "CONSIDERABLE".equals(param(props, "flashFloodDamageThreat"))
-                || "DESTRUCTIVE".equals(storm) || text(props).contains("PARTICULARLY DANGEROUS SITUATION")) return 2;
-        return "CONSIDERABLE".equals(storm) || "OBSERVED".equals(param(props, "tornadoDetection")) ? 1 : 0;
+        double level = floodLevel(props);
+        if (dangerousSituation(props) || is(props, "flashFloodDamageThreat", "CONSIDERABLE") || is(props, "thunderstormDamageThreat", "DESTRUCTIVE")) level = 2;
+        else if (is(props, "thunderstormDamageThreat", "CONSIDERABLE") || is(props, "tornadoDetection", "OBSERVED")) level = 1;
+        return tornadoPossible(props) ? level + 0.5 : level;
     }
 
     /** Whether the settings ask for this kind: warnings, emergencies and evacuation orders, or everything ("all"), without the muted groups. */
@@ -112,10 +147,15 @@ final class WarningRules {
         return categories == null || categories.optBoolean(category(event), true);
     }
 
+    /** When it ends (else when its message does), as the NWS writes it. */
+    static String endText(JSONObject props) {
+        String ends = str(props, "ends");
+        return ends.isEmpty() ? str(props, "expires") : ends;
+    }
+
     /** When it ends (else when its message does), or {@link IsoTime#NONE}. */
     static long endOf(JSONObject props) {
-        String ends = str(props, "ends");
-        return IsoTime.parse(ends.isEmpty() ? str(props, "expires") : ends);
+        return IsoTime.parse(endText(props));
     }
 
     /** The event line of a message (VTEC, "/O.EXT.KTAE.FF.W.0062.…/"): of several, the first still going. */
@@ -134,6 +174,44 @@ final class WarningRules {
                 && (end == IsoTime.NONE || end > now) && !OVER.matcher(eventLine(props)).find();
     }
 
+    private static String idOf(JSONObject props) {
+        return str(props, "id").isEmpty() ? str(props, "event") + "-" + str(props, "sent") : str(props, "id");
+    }
+
+    /** What a message is known by: its event (the message itself where that has no number), itself, and the messages it says it updates. */
+    private static List<String> namesOf(JSONObject props, JSONObject told, String place) {
+        String id = idOf(props);
+        long sent = IsoTime.parse(str(props, "sent"));
+        List<String> names = new ArrayList<>();
+        names.add(id);
+        names.add(id);
+        long first = sent;
+        JSONArray refs = props.optJSONArray("references");
+        for (int i = 0; refs != null && i < refs.length(); i++) {
+            JSONObject ref = refs.optJSONObject(i);
+            if (!str(ref, "identifier").isEmpty()) names.add(str(ref, "identifier"));
+            long at = IsoTime.parse(str(ref, "sent"));
+            if (at != IsoTime.NONE) first = Math.min(first, at);
+        }
+        Matcher m = EVENT.matcher(eventLine(props));
+        if (m.find()) {
+            // Numbers start over every year. In January, one still going since last year has last year's.
+            Calendar began = Calendar.getInstance(TimeZone.getTimeZone("UTC"), Locale.US);
+            began.setTimeInMillis(first);
+            String before = (began.get(Calendar.YEAR) - 1) + "." + m.group(2);
+            String event = began.get(Calendar.YEAR) + "." + m.group(2);
+            if (!"NEW".equals(m.group(1)) && !told.has(event + "@" + place) && told.optLong(before + "@" + place, 0) >= sent) event = before;
+            names.set(0, event);
+        }
+        return names;
+    }
+
+    /** Two messages of one event can be out at once: the more dangerous counts, then the newer. */
+    private static boolean above(JSONObject a, JSONObject b) {
+        int more = Double.compare(dangerLevel(a), dangerLevel(b));
+        return more > 0 || (more == 0 && IsoTime.parse(str(a, "sent")) > IsoTime.parse(str(b, "sent")));
+    }
+
     /**
      * The alerts at a place that are news. For one told about before, its end and danger are brought up to date in
      * {@code told} and {@code levels} whatever comes of it. The news itself is noted with {@link #remember}, once it
@@ -145,46 +223,46 @@ final class WarningRules {
             if (!inEffect(props, now)) continue;
             long ends = endOf(props);
             if (ends == IsoTime.NONE) ends = now + 6 * HOUR;
-            String id = str(props, "id").isEmpty() ? str(props, "event") + "-" + str(props, "sent") : str(props, "id");
-            long sent = IsoTime.parse(str(props, "sent"));
-
-            List<String> names = new ArrayList<>();
-            long first = sent;
-            JSONArray refs = props.optJSONArray("references");
-            for (int i = 0; refs != null && i < refs.length(); i++) {
-                JSONObject ref = refs.optJSONObject(i);
-                if (!str(ref, "identifier").isEmpty()) names.add(str(ref, "identifier"));
-                long at = IsoTime.parse(str(ref, "sent"));
-                if (at != IsoTime.NONE) first = Math.min(first, at);
-            }
-            String event = id;
-            Matcher m = EVENT.matcher(eventLine(props));
-            if (m.find()) {
-                // Numbers start over every year. In January, one still going since last year has last year's.
-                Calendar began = Calendar.getInstance(TimeZone.getTimeZone("UTC"), Locale.US);
-                began.setTimeInMillis(first);
-                String before = (began.get(Calendar.YEAR) - 1) + "." + m.group(2);
-                event = began.get(Calendar.YEAR) + "." + m.group(2);
-                if (!"NEW".equals(m.group(1)) && !told.has(event + "@" + place) && told.optLong(before + "@" + place, 0) >= sent) event = before;
-            }
-            names.add(id);
-            names.add(event);
-
-            int was = -1;
+            List<String> names = namesOf(props, told, place);
+            String event = names.get(0);
+            double was = -1;
             for (String name : names) {
                 String key = name + "@" + place;
                 if (!told.has(key)) continue;
-                was = Math.max(was, levels.optInt(key, 0));
+                was = Math.max(was, levels.optDouble(key, 0));
                 ends = Math.max(ends, told.optLong(key, 0));
             }
-            News item = new News(props, id, event, place, ends, dangerLevel(props));
-            if (was >= 0) remember(told, levels, new News(props, id, event, place, ends, was));
+            News item = new News(props, idOf(props), event, place, ends, dangerLevel(props));
+            if (was >= 0) remember(told, levels, new News(props, item.id, event, place, ends, was));
             if (item.level <= was) continue;
-            // Two messages of one event can be out at once: the more dangerous, then the newer.
             News other = news.get(event);
-            if (other == null || item.level > other.level || (item.level == other.level && sent > IsoTime.parse(str(other.props, "sent")))) news.put(event, item);
+            if (other == null || above(props, other.props)) news.put(event, item);
         }
         return news.values();
+    }
+
+    /**
+     * What there is to say now about the events told about at a place, for notifications that are still showing: the
+     * event's message among all that are listed there, or none ({@code props} null) when it's over or has left the place.
+     * One that isn't listed and may still go on is left out.
+     */
+    static List<News> sinceTold(JSONObject told, JSONObject levels, List<JSONObject> alerts, String place, long now) {
+        List<News> out = new ArrayList<>();
+        for (Iterator<String> it = told.keys(); it.hasNext(); ) {
+            String key = it.next();
+            if (!key.endsWith("@" + place)) continue;
+            String event = key.substring(0, key.length() - place.length() - 1);
+            boolean listed = false;
+            JSONObject latest = null;
+            for (JSONObject props : alerts) {
+                if (!namesOf(props, told, place).contains(event)) continue;
+                listed = true;
+                if (inEffect(props, now) && (latest == null || above(props, latest))) latest = props;
+            }
+            if (!listed && told.optLong(key, 0) > now && !LISTED_TO_THE_END.matcher(event).find()) continue;
+            out.add(new News(latest, "", event, place, told.optLong(key, 0), levels.optDouble(key, 0)));
+        }
+        return out;
     }
 
     /** Notes that this was told. Its earlier end and danger give way to these. */

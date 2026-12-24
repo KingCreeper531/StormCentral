@@ -51,3 +51,27 @@ export function roundKeys(cfg: WatchConfig): Record<Round, string> {
     rules: JSON.stringify([active, used, cfg.drone]),
   };
 }
+
+/** Longer than any check takes: each of its requests gives up after seconds. */
+const STUCK_MS = 5 * 60_000;
+
+/**
+ * Runs a round, but never twice at once: two would both tell about the same warning. Asked for while it runs, it runs
+ * once more afterwards. One that never comes to an end doesn't hold up the next for good.
+ */
+export function oneAtATime(round: () => Promise<unknown>): () => void {
+  let running = false;
+  let again = false;
+  return async () => {
+    again = true;
+    if (running) return;
+    running = true;
+    while (again) {
+      again = false;
+      let stuck: ReturnType<typeof setTimeout> | undefined;
+      await Promise.race([round().catch(() => {}), new Promise((resolve) => (stuck = setTimeout(resolve, STUCK_MS)))]);
+      clearTimeout(stuck);
+    }
+    running = false;
+  };
+}

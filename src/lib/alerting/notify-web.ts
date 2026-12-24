@@ -46,12 +46,18 @@ export function subscribePermission(cb: () => void) {
   };
 }
 
+const tagOf = (id: number) => `stormcentral-${id}`;
+
+/** Those this page has showing, by id. Ones from before it was loaded can't be reached, unless the service worker showed them. */
+const showing = new Map<number, { note: Notification; since: number }>();
+
 /** Shows a notification; clicking it brings the app (or the hidden desktop window) forward. False when it isn't allowed or nothing can show it. */
-export async function showWebNotification(n: AppNotification): Promise<boolean> {
+export async function showWebNotification(n: AppNotification, silent = false): Promise<boolean> {
   if (webPermission() !== "granted") return false;
   const options: NotificationOptions = {
     body: n.body,
-    tag: `stormcentral-${n.id}`,
+    tag: tagOf(n.id),
+    ...(silent && { silent }),
     // Browsers don't show an SVG here. The badge is the white mark in Android's status bar.
     icon: "/icon-192.png",
     badge: "/notification-96.png",
@@ -59,6 +65,10 @@ export async function showWebNotification(n: AppNotification): Promise<boolean> 
   };
   try {
     const note = new Notification(n.title, options);
+    showing.set(n.id, { note, since: Date.now() });
+    note.onclose = () => {
+      if (showing.get(n.id)?.note === note) showing.delete(n.id);
+    };
     note.onclick = () => {
       window.focus();
       (window as { stormcentralDesktop?: { showWindow?: () => void } }).stormcentralDesktop?.showWindow?.();
@@ -69,5 +79,22 @@ export async function showWebNotification(n: AppNotification): Promise<boolean> 
     // Mobile browsers (Chrome on Android) only allow notifications through the service worker.
     const reg = await navigator.serviceWorker?.getRegistration().catch(() => undefined);
     return !!reg && reg.showNotification(n.title, options).then(() => true, () => false);
+  }
+}
+
+/**
+ * A notification that's still showing says this from now on, without a sound, or goes away if it was there before
+ * `listAt`, the time of the list it's no longer in. Nothing happens to one that was closed.
+ */
+export async function replaceWebNotification(id: number, n: AppNotification | null, listAt: number): Promise<void> {
+  const mine = showing.get(id);
+  const reg = mine ? undefined : await navigator.serviceWorker?.getRegistration().catch(() => undefined);
+  const theirs = ((await reg?.getNotifications?.({ tag: tagOf(id) })) ?? []).map((note) => ({ note, since: (note as { timestamp?: number }).timestamp ?? 0 }));
+  for (const { note, since } of mine ? [mine] : theirs) {
+    if (!n) {
+      if (since < listAt) note.close();
+    }
+    // The same tag: it takes the place of the one before.
+    else if (note.title !== n.title || note.body !== n.body) await showWebNotification({ ...n, id }, true);
   }
 }

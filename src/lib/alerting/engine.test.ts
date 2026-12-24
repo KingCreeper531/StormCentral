@@ -177,6 +177,7 @@ interface Story {
   level?: WatchConfig["settings"]["level"];
   noted?: Told;
   messages: Record<string, RawAlertFeature["properties"]>;
+  says?: Record<string, string>;
   checks: { at: string; places: Record<string, string[]>; tells: Record<string, string[]> }[];
 }
 
@@ -185,7 +186,7 @@ describe("which warnings are news (Android runs the same list: WarningRulesTest.
     { id: "home", name: "Home", lat: 40.1, lon: -96.1 },
     { id: "cabin", name: "Cabin", lat: 45.2, lon: -94.5 },
   ];
-  it.each([...stories.real, ...stories.made] as unknown as Story[])("$name", async ({ messages, checks, level = "warnings", noted }) => {
+  it.each([...stories.real, ...stories.made] as unknown as Story[])("$name", async ({ messages, checks, says = {}, level = "warnings", noted }) => {
     const { io, sent, kv } = fakeIO({});
     if (noted) TOLD_KEYS.forEach((key, i) => kv.set(key, JSON.stringify([noted.ends, noted.levels][i])));
     const told: object[] = [];
@@ -202,13 +203,97 @@ describe("which warnings are news (Android runs the same list: WarningRulesTest.
         told.push(...sent.slice(before).map(({ title, body }) => ({ now, title, body })));
       }
       for (const p of places) {
-        for (const m of (tells[p.id] ?? []).map((name) => messages[name]!)) {
+        for (const name of tells[p.id] ?? []) {
+          const m = messages[name]!;
           const headline = m.parameters?.NWSheadline?.[0] ?? m.headline!;
           expected.push({ now: Date.parse(at), title: `${m.event}: ${p.name}`, body: expect.stringContaining(headline.slice(0, 100)) });
+          const said = says[name];
+          if (said != null) expect(told.at(expected.length - 1), name).toMatchObject({ body: expect.stringMatching(new RegExp(`^${said && `${said} `}(Until|From) `)) });
         }
       }
     }
     expect(told).toEqual(expected);
+  });
+});
+
+describe("notifications that are still showing", () => {
+  const at = (id: string, over: Partial<WeatherAlert> = {}) => alert(id, "Tornado Warning", { vtec: "/O.CON.KOUN.TO.W.0045.000000T0000Z-260520T2145Z/", ends: "2026-05-20T16:45:00-05:00", ...over });
+  /** One place, and what's on its screen. */
+  function phone(first: WeatherAlert[]) {
+    const feed: { list: WeatherAlert[] | Error } = { list: first };
+    const { io, sent } = fakeIO({});
+    const screen = new Map<number, string>();
+    io.fetchAlerts = async () => {
+      if (feed.list instanceof Error) throw feed.list;
+      return feed.list;
+    };
+    const show = io.notify;
+    io.notify = (n) => {
+      screen.set(n.id, `${n.title} | ${n.body}`);
+      return show(n);
+    };
+    io.replace = (id, n) => {
+      if (!n) screen.delete(id);
+      else if (screen.has(id)) screen.set(id, `${n.title} | ${n.body}`);
+    };
+    const check = async (list: WeatherAlert[] | Error) => {
+      feed.list = list;
+      await checkWarnings({ ...cfg(), places: cfg().places.slice(0, 1) }, io);
+      return [...screen.values()].map((s) => s.replace(/ Tornado Warning issued.*/, ""));
+    };
+    return { check, sent, screen, io };
+  }
+
+  it("say when it ends now, without another sound", async () => {
+    const { check, sent } = phone([]);
+    expect(await check([at("1")])).toEqual(["Tornado Warning: Norman, OK | Until 4:45 PM."]);
+    expect(await check([at("2", { ends: "2026-05-20T17:15:00-05:00" })])).toEqual(["Tornado Warning: Norman, OK | Until 5:15 PM."]);
+    expect(sent).toHaveLength(1);
+  });
+
+  it("go away when the warning is over or has left the place, but not because it couldn't be asked about", async () => {
+    const { check, sent } = phone([]);
+    await check([at("1")]);
+    expect(await check(new Error("offline"))).toHaveLength(1);
+    expect(await check([at("2", { vtec: "/O.CAN.KOUN.TO.W.0045.000000T0000Z-260520T2145Z/" })])).toEqual([]);
+    expect(sent).toHaveLength(1);
+    const gone = phone([]);
+    await gone.check([at("1")]);
+    expect(await gone.check([])).toEqual([]);
+  });
+
+  it("stay when a message has run out before the event has, and go at its end, or when a message ends it", async () => {
+    const wind = (id: string, action: string, over: Partial<WeatherAlert> = {}) => alert(id, "High Wind Warning", { vtec: `/O.${action}.KOUN.HW.W.0003.260520T2050Z-260521T0300Z/`, expires: "2026-05-20T16:30:00-05:00", ends: "2026-05-20T22:00:00-05:00", ...over });
+    const { check } = phone([]);
+    expect(await check([wind("1", "NEW")])).toHaveLength(1);
+    expect(await check([])).toHaveLength(1);
+    expect(await check([wind("2", "CON")])).toHaveLength(1);
+    expect(await check([wind("3", "CAN")])).toHaveLength(0);
+    const later = phone([]);
+    await later.check([wind("1", "NEW")]);
+    later.io.now = () => Date.parse("2026-05-20T22:01:00-05:00");
+    expect(await later.check([])).toHaveLength(0);
+  });
+
+  it("make way for the one about its getting worse, and stay as that when it's lowered again", async () => {
+    const { check, sent } = phone([]);
+    await check([at("1")]);
+    expect(await check([at("2", { tags: ["OBSERVED"] })])).toEqual(["Tornado Warning: Norman, OK | Observed. Until 4:45 PM."]);
+    expect(await check([at("3")])).toEqual(["Tornado Warning: Norman, OK | Until 4:45 PM."]);
+    expect(sent).toHaveLength(2);
+  });
+
+  it("stay away once they were closed", async () => {
+    const { check, screen } = phone([]);
+    await check([at("1")]);
+    screen.clear();
+    expect(await check([at("2", { ends: "2026-05-20T17:15:00-05:00" })])).toEqual([]);
+  });
+
+  it("aren't taken down for a warning the settings no longer ask for", async () => {
+    const { check } = phone([]);
+    await check([at("1"), at("2", { event: "Tornado Warning", id: "other", vtec: "/O.NEW.KOUN.TO.W.0046.260520T2050Z-260520T2145Z/" })]);
+    expect(await check([at("1"), at("3", { vtec: "/O.CON.KOUN.TO.W.0046.000000T0000Z-260520T2145Z/", event: "Tornado Watch" })])).toHaveLength(2);
   });
 });
 
