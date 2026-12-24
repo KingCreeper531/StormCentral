@@ -167,6 +167,8 @@ export function noaaTilesUsable(): Promise<boolean> {
   usable ??= (async () => {
     const small = await tryFormat(SMALL);
     smallWorks = small === "picture";
+    // Without a connection that says nothing of NOAA: checked again once there is one.
+    if (small === "unreachable" && typeof navigator !== "undefined" && navigator.onLine === false) usable = null;
     return smallWorks || (small === "refused" && (await tryFormat(FULL)) === "picture");
   })();
   return usable;
