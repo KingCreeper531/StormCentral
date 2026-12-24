@@ -16,7 +16,7 @@
  * being looked at first, and it's replaced when it doesn't answer.
  */
 import type { VolumeFiles } from "../nexrad/aws";
-import { decodeParts } from "../nexrad/client";
+import { checkOf, decodeParts } from "../nexrad/client";
 import type { CutPart, CutParts, PartsResponse } from "../nexrad/protocol";
 import type { SrvMotion } from "../nexrad/srv";
 import { azimuthIndex, levelAt } from "../nexrad/sweep";
@@ -60,8 +60,8 @@ export interface LayerFrame {
   complete: boolean;
   /** Still from the code before: its new picture is on the way. */
   old: boolean;
-  /** The wind it reads may still change (`DecodedFrame.checking`). */
-  checking: boolean;
+  /** Whether the wind it reads is still being compared, or can't be (`DecodedFrame.windCheck`). */
+  windCheck?: "running" | "none";
 }
 
 export type LayerProblem =
@@ -264,8 +264,8 @@ interface Kept {
   there: boolean;
   /** Of `parts`, something that hasn't come yet, or never does. */
   lacks: ReadonlySet<CutPart>;
-  /** The wind may still change when the weather service's own comes (guide.ts), */
-  checking: boolean;
+  /** The wind may still change when the weather service's own comes (guide.ts), or there's none, */
+  windCheck?: "running" | "none";
   /** as it did so many times. */
   winds: number;
 }
@@ -309,7 +309,7 @@ function bring(v: LayerVolume, angle: number, parts: readonly CutPart[], site?: 
     const again = async (later: PartsResponse) => {
       if (!mine() || !s.kept) return s.kept;
       if (later.ok && later.cut && !(await keep(key, later.cut))) return s.kept;
-      return (s.kept = { ...s.kept, checking: false, winds: s.kept.winds + Number(later.ok) });
+      return (s.kept = { ...s.kept, windCheck: checkOf(later).windCheck, winds: s.kept.winds + Number(later.ok) });
     };
     const show = () => void s.doing.then(() => views.forEach((view) => view.changed(key)));
     const tell = (later: PartsResponse) => {
@@ -321,12 +321,13 @@ function bring(v: LayerVolume, angle: number, parts: readonly CutPart[], site?: 
     // Gone with its worker, or let go, in the meantime.
     if (!r.ok || scans.get(key) !== s) return enough ? have : null;
     // The one before won't be told anymore: this may have the other wind already.
-    if (have?.checking) show();
+    const awaited = have?.windCheck === "running";
+    if (awaited) show();
     const { cut } = r;
     if (cut && !(await keep(key, cut))) return null;
     // Rotation is worked out from the wind.
     const lacks = new Set(wanted.filter((p) => !cut?.[p === "ROT" ? "VEL" : p]));
-    return (s.kept = { parts: new Set(wanted), size: sizeOf(v), complete: r.complete, tilts: r.cuts, there: !!cut, lacks, checking: !!r.more, winds: (have?.winds ?? 0) + Number(!!have?.checking) });
+    return (s.kept = { parts: new Set(wanted), size: sizeOf(v), complete: r.complete, tilts: r.cuts, there: !!cut, lacks, ...checkOf(r), winds: (have?.winds ?? 0) + Number(awaited) });
   }).catch(() => null));
 }
 
@@ -510,9 +511,9 @@ export class LayerView {
       const lost = !!before && !then;
       if (lost) again ??= "later";
       const made = `${input.code}\n${JSON.stringify([scan.size, wind && scan.winds, before && then?.there ? [keyOf(before, angle), then.size, wind && then.winds] : null, lost, place, motion])}`;
-      const checking = wind && scan.checking;
+      const windCheck = wind ? scan.windCheck : undefined;
       if (have?.from === made) {
-        if (have.frame.checking !== checking) have.frame = { ...have.frame, checking };
+        if (have.frame.windCheck !== windCheck) have.frame = { ...have.frame, windCheck };
         return;
       }
       const rank = v.id === this.input?.first ? 0 : shown.length - i;
@@ -528,7 +529,7 @@ export class LayerView {
         const { picture } = r;
         const notes = picture.notes.map((n) => (n === "no-before" && lost ? "lost-before" : n));
         if (!scan.complete && picture.untold) notes.push("coming");
-        this.pictures.set(key, { frame: { id: v.id, time: v.time, picture: { ...picture, notes }, info, complete: scan.complete, old: false, checking }, from: made });
+        this.pictures.set(key, { frame: { id: v.id, time: v.time, picture: { ...picture, notes }, info, complete: scan.complete, old: false, windCheck }, from: made });
       } else if (r.kind === "no" && r.why === "gone") again = "now";
     };
     this.repaint = (scan) => {

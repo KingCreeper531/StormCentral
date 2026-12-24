@@ -24,8 +24,8 @@ export interface DecodedFrame {
   complete: boolean;
   /** Debris signatures (the derived "tds" product). */
   marks?: TdsMark[];
-  /** Its winds may still change: the weather service's own aren't there yet (guide.ts). */
-  checking?: boolean;
+  /** "running": its winds may still change, since the weather service's own aren't there yet (guide.ts). "none": there are none to compare them with. */
+  windCheck?: "running" | "none";
 }
 
 export type DecodeJob =
@@ -169,7 +169,7 @@ function restSoon() {
 function resetPool(error: string) {
   for (const [id, resolve] of waiting) resolve({ id, ok: false, error });
   waiting.clear();
-  for (const [id, c] of changing) c.tell({ id, ok: false, error, later: true });
+  for (const [id, c] of changing) c.tell({ id, ok: false, error, later: true, unchecked: true });
   changing.clear();
   for (const x of pool ?? []) x.terminate();
   pool = null;
@@ -230,6 +230,9 @@ function post<R>(req: DecodeRequest, volume?: string, moved: Transferable[] = []
 
 const volumeOf = (job: DecodeJob) => (job.kind === "l3" ? undefined : job.kind === "l2" ? job.url : job.urls[0]);
 
+/** What an answer says about its winds. */
+export const checkOf = (r: { more?: boolean; unchecked?: boolean }): Pick<DecodedFrame, "windCheck"> => (r.more ? { windCheck: "running" } : r.unchecked ? { windCheck: "none" } : {});
+
 /** Everything from one volume goes to one worker, which downloads and unpacks it once for all of it. */
 function run(job: DecodeJob, patient: boolean, changed: Changing<DecodeResponse>) {
   const id = nextId++;
@@ -266,11 +269,11 @@ export function requestDecode(job: DecodeJob, patient = false): void {
   const hit = entries.get(key);
   if (hit?.state === "error" && Date.now() - hit.at > RETRY_MS) entries.delete(key);
   else if (hit) return touch(key);
-  const frameOf = (r: Extract<DecodeResponse, { ok: true }>, id: string): DecodedFrame => ({ key, id, sweep: r.sweep, colors: r.colors, cuts: r.cuts, complete: r.complete, ...(r.marks && { marks: r.marks }), ...(r.more && { checking: true }) });
+  const frameOf = (r: Extract<DecodeResponse, { ok: true }>, id: string): DecodedFrame => ({ key, id, sweep: r.sweep, colors: r.colors, cuts: r.cuts, complete: r.complete, ...(r.marks && { marks: r.marks }), ...checkOf(r) });
   const changed = (r: DecodeResponse) => {
     const e = entries.get(key);
     if (e?.state !== "done") return;
-    entries.set(key, { state: "done", frame: r.ok ? frameOf(r, `${key}|guided`) : { ...e.frame, checking: undefined } });
+    entries.set(key, { state: "done", frame: r.ok ? frameOf(r, `${key}|guided`) : { ...e.frame, windCheck: checkOf(r).windCheck } });
     notify();
   };
   const landed = run(job, patient, { wanted: () => held.has(key), tell: changed }).then((r) => {

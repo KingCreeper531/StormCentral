@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { destination, haversineKm } from "../../geo";
 import { unfoldSweep } from "./dealias";
-import { bringGuide, cutParts, debris, deriveLevel2, guideComes, guideDecides, guideHelps, markTilts, unfoldedVelocity } from "./derive";
+import { bringGuide, cutParts, debris, deriveLevel2, guideComes, guideCompared, guideDecides, guideHelps, markTilts, unfoldedVelocity } from "./derive";
 import { gunzipIfNeeded } from "./gzip";
 import { parseLevel2, recordSize, unpackRecord, VOLUME_HEADER } from "./level2";
 import { NROT_MIN_KM, nrotField } from "./nrot";
@@ -230,6 +230,7 @@ describe("the weather service's folds, once they're there", () => {
     const srv = { kind: "srv", towardDeg: 60, speedKt: 30 } as const;
     const [nrot, moved] = [(await deriveLevel2(volume, "a", 0.5, { kind: "nrot" })).sweep!, (await deriveLevel2(volume, "a", 0.5, srv, { dealias: true })).sweep!];
     expect(guideComes(volume, url, 0.5, before)).toBe(true);
+    expect(guideCompared(volume, 0.5)).toBe(false);
     let asked = 0;
     const load = async () => {
       asked++;
@@ -238,6 +239,7 @@ describe("the weather service's folds, once they're there", () => {
     expect(await Promise.all([bringGuide(volume, url, 0.5, { load }), bringGuide(volume, url, 0.5, { load })])).toEqual([true, true]);
     expect(asked).toBe(1);
     expect(guideComes(volume, url, 0.5, before)).toBe(false);
+    expect(guideCompared(volume, 0.5)).toBe(true);
     const after = (await unfoldedVelocity(volume, 0.5)).sweep!;
     const [a, b] = [gateValues(before), gateValues(after)];
     let up = 0, other = 0;
@@ -259,15 +261,16 @@ describe("the weather service's folds, once they're there", () => {
   });
 
   it.each([
-    ["agree", async () => guide(false)],
-    ["aren't there", async () => null],
-    ["are another scan's", async () => ({ ...guide(true), elevation: 0.9 })],
-  ])("leaves everything alone when they %s", async (_, load) => {
+    ["agree", true, async () => guide(false)],
+    ["aren't there", false, async () => null],
+    ["are another scan's", false, async () => ({ ...guide(true), elevation: 0.9 })],
+  ])("leaves everything alone when they %s", async (_, compared, load) => {
     const volume = RadarVolume.of(file);
     const before = (await unfoldedVelocity(volume, 0.5)).sweep!;
     expect(await bringGuide(volume, url, 0.5, { load })).toBe(false);
     expect((await unfoldedVelocity(volume, 0.5)).sweep!.data).toEqual(before.data);
     expect(guideComes(volume, url, 0.5, before)).toBe(false);
+    expect(guideCompared(volume, 0.5)).toBe(compared);
   });
 
   it("are asked for before the scan is there, when it's known which ones", async () => {

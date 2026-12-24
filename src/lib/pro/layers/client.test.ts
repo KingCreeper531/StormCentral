@@ -27,7 +27,7 @@ const decodeParts = vi.fn(async (files: { url: string } | { urls: string[] }, an
   if (more) open.set(url, (wind) => changed!.tell(wind == null ? { id: 1, ok: false, error: "No other folds", later: true } : { id: 1, ok: true, cut: { ...cut, REF: { ...polarSweep(() => 40, -32, 94.5, 0.5, O), time: cut.REF.time }, VEL: polarSweep(() => wind, -100, 100, 1, O) }, cuts: [0.5, 1.3], complete: true, later: true }));
   return { id: 1, ok: true, cut, cuts: [0.5, 1.3], complete: !unfinished.has(url), ...(more && { more }) };
 });
-vi.mock("../nexrad/client", () => ({ decodeParts }));
+vi.mock("../nexrad/client", () => ({ decodeParts, checkOf: (r: { more?: boolean; unchecked?: boolean }) => (r.more ? { windCheck: "running" } : r.unchecked ? { windCheck: "none" } : {}) }));
 
 /** The layer worker, on this thread. */
 const workers: LayerWorker[] = [];
@@ -236,12 +236,12 @@ describe("a layer on a map", () => {
     await settle();
     rain.show({ code: RAIN, volumes: volumes(3), count: 3, angle: 0.5 });
     await settle();
-    const state = () => view.getState().frames.map((f) => [f.id, f.checking, f.picture.gates[0]! > 0]);
+    const state = () => view.getState().frames.map((f) => [f.id, f.windCheck === "running", f.picture.gates[0]! > 0]);
     expect(state()).toEqual([["v1", false, false], ["v2", true, false], ["v3", true, false]]);
     // Only the newest is looked at.
     expect([...waits].sort()).toEqual(["v1", "v2"]);
     // One without wind has nothing to wait for.
-    expect(rain.getState().frames.map((f) => f.checking)).toEqual([false, false, false]);
+    expect(rain.getState().frames.map((f) => f.windCheck)).toEqual([undefined, undefined, undefined]);
     const before = view.getState().frames.map((f) => f.picture);
     const paintedBefore = painted().length;
     open.get("v3")!(60);

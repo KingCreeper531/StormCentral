@@ -70,7 +70,7 @@ export function useRadarLayer({ code, site, angle, frameCount, until = null, mot
     const frames = state.frames.map((f): RadarFrame => {
       const id = `layer|${f.id}|${numberOf(f.picture)}`;
       pictures.set(id, f);
-      return { id, time: f.time, tileUrl: "", maxzoom: 0, sweep: { sweep: f.picture.sweep, colors: f.picture.colors }, ...(f.checking && { checking: true }) };
+      return { id, time: f.time, tileUrl: "", maxzoom: 0, sweep: { sweep: f.picture.sweep, colors: f.picture.colors }, ...(f.windCheck && { windCheck: f.windCheck }) };
     });
     return { frames, pictures };
   }, [state.frames]);

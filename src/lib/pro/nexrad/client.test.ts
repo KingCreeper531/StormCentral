@@ -184,7 +184,7 @@ describe("decoded frame cache", () => {
     expect([...patient].filter((u) => u.startsWith("wind")).sort()).toEqual(["wind-1", "wind-2"]);
     const first = decodedFrame(wind("wind-3"))!;
     expect(first.id).toBe(jobKey(wind("wind-3")));
-    expect(first.checking).toBe(true);
+    expect(first.windCheck).toBe("running");
     let told = 0;
     const stop = subscribeDecoded(() => told++);
     const better = { ...sweep, elevation: 0.48 };
@@ -194,13 +194,16 @@ describe("decoded frame cache", () => {
     expect(second.sweep).toBe(better);
     expect(second.key).toBe(first.key);
     expect(second.id).not.toBe(first.id);
-    expect(second.checking).toBeFalsy();
+    expect(second.windCheck).toBeUndefined();
     // Nothing to change: the same picture under the same name, but now it's certain.
     const before = decodedFrame(wind("wind-2"))!;
     folds.get("wind-2")!({ ok: false, error: "No other folds" });
-    expect(decodedFrame(wind("wind-2"))).toEqual({ ...before, checking: undefined });
-    expect(before.checking).toBe(true);
-    expect(told).toBe(2);
+    expect(decodedFrame(wind("wind-2"))).toEqual({ ...before, windCheck: undefined });
+    expect(before.windCheck).toBe("running");
+    // There's nothing to compare them with, as it turns out.
+    folds.get("wind-1")!({ ok: false, error: "No other folds", unchecked: true });
+    expect(decodedFrame(wind("wind-1"))!.windCheck).toBe("none");
+    expect(told).toBe(3);
     // A second answer that comes twice does nothing either.
     folds.get("wind-3")!({ ok: true, sweep, colors: new Uint8Array(4), cuts: [], complete: true });
     expect(decodedFrame(wind("wind-3"))).toBe(second);

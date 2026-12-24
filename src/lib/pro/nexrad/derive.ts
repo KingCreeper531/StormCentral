@@ -122,6 +122,9 @@ const velocity = (volume: RadarVolume, c: VolumeCache, angle: number, site: Site
 
 /** Per volume and tilt: its velocity, or null when there's none or it doesn't change anything. */
 const guides = new WeakMap<RadarVolume, Map<number, Sweep | null>>();
+/** The tilts that had one of the same scan, whether it changed anything or not. */
+const compared = new WeakMap<RadarVolume, Set<number>>();
+export const guideCompared = (volume: RadarVolume, angle: number) => !!compared.get(volume)?.has(angle);
 const coming = new WeakMap<RadarVolume, Later<boolean>>();
 /** Part of the keys of what's made with one. */
 const guided = (volume: RadarVolume, angle: number) => (guides.get(volume)?.get(angle) ? "|guided" : "");
@@ -166,6 +169,7 @@ export function bringGuide(volume: RadarVolume, url: string, angle: number, { si
       (await volume.use(async () => {
         const own = (await ownVelocity(volume, cacheOf(volume), angle, site)).sweep!;
         const better = guidedSweep(raw.sweep!, own, guide);
+        if (better) compared.set(volume, (compared.get(volume) ?? new Set<number>()).add(angle));
         return !!better && better !== own;
       }));
     let known = guides.get(volume);

@@ -403,6 +403,7 @@ export const PRO: Record<string, string> = {
   "away from it": "alejándose de él",
   "The volume's velocity couldn't be loaded.": "No se pudo cargar la velocidad del volumen.",
   "Loading the velocity…": "Cargando la velocidad…",
+  "Wind directions here couldn't be checked against the weather service's.": "Aquí no se pudieron comparar las direcciones del viento con las del servicio meteorológico.",
   "Dealiased velocity. A few folded gates can remain and make small false shells.": "Velocidad con el aliasing corregido. Pueden quedar algunas celdas plegadas que crean pequeñas superficies falsas.",
   // The wind inside a storm from two radars.
   "Wind from two radars": "Viento con dos radares",

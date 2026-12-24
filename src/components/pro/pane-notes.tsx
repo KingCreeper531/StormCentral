@@ -34,7 +34,7 @@ export function PaneNotes({ photos, scan, ...props }: Props & { /** The satellit
     return photos && zoom >= sharpGround(deviceSavesData()).from && overUS({ west: lng, east: lng, south: lat, north: lat });
   });
   const { frames } = props;
-  const checking = useProSync(sync, (s) => scan && frames.some((f) => f.checking) && !!frames[frameAt(frames.map((f) => f.time), syncTime(s))]?.checking);
+  const checking = useProSync(sync, (s) => scan && frames.some((f) => f.windCheck === "running") && frames[frameAt(frames.map((f) => f.time), syncTime(s))]?.windCheck === "running");
   if (!close && !old && !checking) return null;
   return (
     // Above the legend, clear of the zoom buttons; not in a panel so low that it would be in the way.

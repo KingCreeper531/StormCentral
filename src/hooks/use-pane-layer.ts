@@ -66,7 +66,7 @@ const infoOf = (f: LayerFrame) => f.info;
 /** What the colors of the picture on screen mean: a layer that's being changed has pictures from before the change for a moment. */
 export const useLayerInfo = (loop: LayerLoop | null | undefined, sync: ProSync): LayerInfo | null => useOnScreen(loop, sync, infoOf);
 
-const notesText = ({ picture: p, checking }: LayerFrame) => [p.untold > 0 ? "untold" : "", ...p.notes, ...(checking ? ["checking"] : [])].join("|");
+const notesText = ({ picture: p, windCheck }: LayerFrame) => [p.untold > 0 ? "untold" : "", ...p.notes, ...(windCheck === "running" ? ["checking"] : [])].join("|");
 /** What the legend says about the picture on screen besides its colors. */
 export function useLayerNotes(loop: LayerLoop | null | undefined, sync: ProSync): { untold: boolean; notes: (Note | "checking")[] } {
   const text = useOnScreen(loop, sync, notesText) ?? "";

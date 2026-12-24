@@ -8,7 +8,7 @@
  * parts of a cut for a radar layer; when the weather service's folds (guide.ts) then change them, once more.
  */
 import { DECODED_SCALES } from "../scales";
-import { bringGuide, cutParts, deriveLevel2, guideComes, guideDecides, guideHelps, unfoldedVelocity, type TdsMark } from "./derive";
+import { bringGuide, cutParts, deriveLevel2, guideComes, guideCompared, guideDecides, guideHelps, unfoldedVelocity, type TdsMark } from "./derive";
 import { parseLevel3 } from "./level3";
 import type { DecodeRequest, DecodeResponse, PartsResponse, PatternResponse, TrailResponse, VolumeResponse } from "./protocol";
 import { sweepColors, type Sweep } from "./sweep";
@@ -132,15 +132,16 @@ async function twice<R extends DecodeResponse | PartsResponse>(wind: Wind | null
   });
   const seen = first.ok && (first.complete || !at.live) ? sweepOf(first as Extract<R, { ok: true }>) : undefined;
   const more = guideComes(volume, url, angle, seen ?? null);
-  post(more ? { ...first, more } : first);
+  const unchecked = () => !guideCompared(volume, angle);
+  post(more ? { ...first, more } : seen && unchecked() ? { ...first, unchecked: true } : first);
   if (more)
     void bringGuide(volume, url, angle, at).catch(() => false).then(async (changes) => {
       const second = changes ? await make() : null;
-      post(second?.ok ? { ...second, later: true } : { id: first.id, ok: false, error: "No other folds", later: true });
+      post(second?.ok ? { ...second, later: true } : { id: first.id, ok: false, error: "No other folds", later: true, unchecked: unchecked() });
     });
   return first;
 }
-type Nothing = { id: number; ok: false; error: string; later: true };
+type Nothing = { id: number; ok: false; error: string; later: true; unchecked: boolean };
 
 type PictureRequest = Extract<DecodeRequest, { kind: "l3" | "l2" | "l2chunks" }>;
 type VolumeRequest = Exclude<PictureRequest, { kind: "l3" }>;

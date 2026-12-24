@@ -763,6 +763,8 @@ const MOST_STEPS = 24
 # velocity of 11 m/s needs 60 million.
 const MOST_BORDERS = 3000000
 const MOST_LOOKS = 100000000
+# So often for each border regions may look around alone in a step (see `best_folds`).
+const ALONE = 5
 # What speed costs one tilt alone, in every km and per m/s of it: a piece of echo on
 # one side fits a slow wind and a much faster one equally well.
 const SLOW = 0.003
@@ -773,6 +775,11 @@ const ODD = 0.03
 const MIRROR = 0.25
 # So many gates that are odd are as bad as one jump of half a fold between two gates.
 const ODD_A_JUMP = 50
+# The other wind has to be this far from the first one, in folds, and fit this well
+# (as `trust` in `mean_wind`), and leave so much of what was bad at most.
+const OTHER = 0.25
+const FITS = 0.33
+const BETTER = 0.75
 
 # ── The mean wind ──
 
@@ -954,13 +961,36 @@ fn wind_at(east: [f64 kt], north: [f64 kt], layer: [f64], flat: [f64], out to_ea
   }
 }
 
-# How many gates from a jump the second round goes, along the radial and across, in
-# one tilt alone.
+# Whether a wind is another one than the first, and fits, in the km of height where the
+# first one was worst.
+fn is_other(east: [f64 kt], north: [f64 kt], trust: [f64], first_east: [f64 kt], first_north: [f64 kt], odd: [f64], vn: f64 kt) -> bool {
+  var h = 0
+  for k in 1..LAYERS {
+    if odd[k] > odd[h] { h = k }
+  }
+  let x = (east[h] - first_east[h]) / (2 * vn)
+  let y = (north[h] - first_north[h]) / (2 * vn)
+  return trust[h] >= FITS and x * x + y * y > OTHER * OTHER
+}
+
+# The extra round of one tilt alone: how many gates from a jump it goes, along the
+# radial and across.
 const REACH = 3
 # With more of the echo near a jump than this, it's noise.
 const MOST_PARTED = 0.15
-# How much each of those gates' distance from the mean wind counts then.
+# So is a patch with more gates than this. A tornado's has a few hundred. And larger
+# ones take long: a snowstorm's have tens of thousands of gates.
+const LARGEST_PATCH = 4000
+# How much each of those gates' distance from the mean wind counts.
 const PARTED_WIND = 0.1
+# A region beside a patch can move with it up to this many gates.
+const PARTED_LARGEST = 1000
+# How often it may look at a border. Then it stops, and all stays as it was.
+const PARTED_LOOKS = 3000000
+# What a region that stays would lose by moving, and where the numbers of those begin.
+const STAYS = 1000000.0
+const STAY = 1000000000
+
 # ── The ground ──
 
 # Towers, hills and wind farms send an echo too. Theirs is near 0, but so is that
@@ -969,38 +999,42 @@ const PARTED_WIND = 0.1
 # still is the ground. Its gates get a 2 in `seen`, which is 0 at first.
 fn find_ground(v: sweep[f32 kt?], calm: f64, out queue: [i32], out seen: [u8]) {
   let n = v.gates
-  for start in 0..v.radials * n {
-    if seen[start] != 0 or not is_still(v[start // n, start % n]) { skip }
-    # All of the echo around it, gate by gate. They have a 3 until it's known what it is.
-    seen[start] = 3
-    queue[0] = start
-    var many = 1
-    var at = 0
-    var still = 0
-    var small = true
-    while at < many and small {
-      let r = queue[at] // n
-      let g = queue[at] % n
-      at += 1
-      if is_still(v[r, g]) { still += 1 }
-      for side in 0..4 {
-        let q = (if side == 0 { v.prev[r] } else if side == 1 { v.next[r] } else { r }) else skip
-        let h = if side == 2 { g - 1 } else if side == 3 { g + 1 } else { g }
-        if h < 0 or h >= n { skip }
-        let i = q * n + h
-        if v[q, h] is missing or seen[i] == 3 { skip }
-        # Full, or it met a part of the same echo that was too large before.
-        if many == queue.length or seen[i] != 0 {
-          small = false
-          stop
+  for r0 in 0..v.radials {
+    for g0 in 0..n {
+      if not is_still(v[r0, g0]) { skip }
+      let first = r0 * n + g0
+      if seen[first] != 0 { skip }
+      # All of the echo around it, gate by gate. They have a 3 until it's known what it is.
+      seen[first] = 3
+      queue[0] = first
+      var many = 1
+      var at = 0
+      var still = 0
+      var small = true
+      while at < many and small {
+        let r = queue[at] // n
+        let g = queue[at] - r * n
+        at += 1
+        if is_still(v[r, g]) { still += 1 }
+        for side in 0..4 {
+          let q = (if side == 0 { v.prev[r] } else if side == 1 { v.next[r] } else { r }) else skip
+          let h = if side == 2 { g - 1 } else if side == 3 { g + 1 } else { g }
+          if h < 0 or h >= n { skip }
+          let i = q * n + h
+          if v[q, h] is missing or seen[i] == 3 { skip }
+          # Full, or it met a part of the same echo that was too large before.
+          if many == queue.length or seen[i] != 0 {
+            small = false
+            stop
+          }
+          seen[i] = 3
+          queue[many] = i
+          many += 1
         }
-        seen[i] = 3
-        queue[many] = i
-        many += 1
       }
+      let what = if small and still >= calm * many { 2 } else { 1 }
+      for k in 0..many { seen[queue[k]] = u8(what) }
     }
-    let what = if small and still >= calm * many { 2 } else { 1 }
-    for k in 0..many { seen[queue[k]] = u8(what) }
   }
 }
 
@@ -1205,6 +1239,8 @@ fn count_steps(first: [i32], into: [i32], room: [f64], excess: [f64], out level:
       last = l + (l >> 1) + 2
     }
     if l >= last { stop }
+    # What comes to one that can take something is taken there.
+    if excess[i] < -TINY { skip }
     for k in first[i]..first[i + 1] {
       if room[k] <= TINY { skip }
       let other = into[k]
@@ -1270,13 +1306,77 @@ fn send(s: i32, first: [i32], into: [i32], back: [i32], looks: i32, out room: [f
   }
 }
 
+# Sends all it can from region `s` alone, looking for takers nearer ones first. `seen` is
+# `search` for the regions this has come to, along the way `by` from the region
+# before, and `place` is where they are in `queue`. When there's something left that
+# nobody takes, no region it came to can ever send anything out of them again: their
+# `seen` becomes 0, and later searches leave them out. Gives back how many of its
+# `looks` at borders are left.
+fn send_alone(s: i32, search: i32, first: [i32], into: [i32], back: [i32], looks: i32, out room: [f64], out excess: [f64], out seen: [i32], out by: [i32], out queue: [i32], out place: [i32]) -> i32 {
+  var left = looks
+  var n = 1
+  var at = 0
+  queue[0] = s
+  place[s] = 0
+  seen[s] = search
+  while at < n {
+    let i = queue[at]
+    var next = at + 1
+    left -= first[i + 1] - first[i]
+    for k in first[i]..first[i + 1] {
+      if room[k] <= TINY { skip }
+      let other = into[k]
+      if seen[other] == search or seen[other] == 0 { skip }
+      by[other] = k
+      if excess[other] < -TINY {
+        var most = min(excess[s], -excess[other])
+        var j = other
+        while j != s {
+          most = min(most, room[by[j]])
+          j = into[back[by[j]]]
+        }
+        # The first region that's cut off, if the way to it is full now.
+        var cut = -1
+        j = other
+        while j != s {
+          let way = by[j]
+          room[way] -= most
+          room[back[way]] += most
+          if room[way] <= TINY and j != other { cut = j }
+          j = into[back[way]]
+        }
+        excess[s] -= most
+        excess[other] += most
+        if excess[s] <= TINY { return left }
+        if cut >= 0 {
+          # What it came to after that one, it may have come to through it.
+          next = place[into[back[by[cut]]]]
+          for q in place[cut]..n { seen[queue[q]] = -1 }
+          n = place[cut]
+          stop
+        }
+        if room[k] <= TINY { skip }
+      }
+      if left <= 0 { return 0 }
+      seen[other] = search
+      place[other] = n
+      queue[n] = other
+      n += 1
+    }
+    at = next
+  }
+  for q in 0..n { seen[queue[q]] = 0 }
+  return left
+}
+
 # Finds the folds of all regions of a volume together: those with the shortest
 # walls between regions that would be over a fold apart, and between tilts, and
 # not far from the mean wind. Every step moves the regions a fold up (or down)
 # for which that's best together, which is a minimum cut (Bioucas-Dias and
 # Valadao, 2007), until there's nothing left to move. Gives back whether it got
-# there: with very many regions it gives up.
-fn best_folds(lows: [i32], highs: [i32], off: [f64], weight: [f64], borders: i32, apart: [f64], worth: [f64], vn: [f64], out fold: [i32]) -> bool {
+# there: with very many regions it gives up, after `most_looks` at borders. So many
+# as `alone` of them in a step are for regions that send one after another.
+fn best_folds(lows: [i32], highs: [i32], off: [f64], weight: [f64], borders: i32, apart: [f64], worth: [f64], vn: [f64], most_looks: i32, alone: i32, out fold: [i32]) -> bool {
   let regions = fold.length
   let first = new i32[regions + 1]
   let into = new i32[2 * borders]
@@ -1295,7 +1395,7 @@ fn best_folds(lows: [i32], highs: [i32], off: [f64], weight: [f64], borders: i32
   let was = new i32[2 * regions]
   fill(was, 1000)
   var quiet = 0
-  var looks = MOST_LOOKS
+  var looks = most_looks
   for step in 0..MOST_STEPS {
     if quiet == 2 { return true }
     let down = step % 2
@@ -1324,13 +1424,32 @@ fn best_folds(lows: [i32], highs: [i32], off: [f64], weight: [f64], borders: i32
       room[k] = flows
       room[back[k]] = max(0, low + high - stay - both) - flows
     }
-    while count_steps(first, into, room, excess, level, queue) {
-      copy(turn, first[0..regions])
-      looks -= 2 * borders
-      for i in 0..regions {
-        if excess[i] > TINY { looks = send(i, first, into, back, looks, room, excess, level, turn, path) }
+    # First one region after another. Mostly that's quickest. But where many send far,
+    # they go over the same ground again and again: then all together.
+    fill(level, -1)
+    let few = min(alone, looks)
+    var left = few
+    for i in 0..regions {
+      if excess[i] <= TINY or level[i] == 0 { skip }
+      left = send_alone(i, i + 1, first, into, back, left, room, excess, level, turn, queue, path)
+      if left <= 0 { stop }
+    }
+    looks -= few - left
+    if looks <= 0 { return false }
+    if left > 0 {
+      # What nobody took is where a region has a 0.
+      each i in 0..regions {
+        if level[i] > 0 { level[i] = -1 }
       }
-      if looks <= 0 { return false }
+    } else {
+      while count_steps(first, into, room, excess, level, queue) {
+        copy(turn, first[0..regions])
+        looks -= 2 * borders
+        for i in 0..regions {
+          if excess[i] > TINY { looks = send(i, first, into, back, looks, room, excess, level, turn, path) }
+        }
+        if looks <= 0 { return false }
+      }
     }
     for e in 0..borders { flow[down * borders + e] = room[out_of[e]] }
     copy(was[down * regions..(down + 1) * regions], fold)
@@ -1366,13 +1485,52 @@ fn far_from(v: [f32 kt?], x: f64 kt, before: i32, here: i32, after: i32, vn: f64
   return many
 }
 
+# Leaves out patches that are too large. Gives back whether any are left.
+fn leave_large(out near: [u8], next: [i32?], prev: [i32?], n: i32) -> i32 {
+  var all = 0
+  each i in 0..near.length {
+    if near[i] > 0 { all += 1 }
+  }
+  let queue = new i32[all]
+  var left = 0
+  for i in 0..near.length {
+    if near[i] != 2 { skip }
+    # This patch: 3 and 4 is 1 and 2, seen.
+    queue[0] = i
+    near[i] = 4
+    var many = 1
+    var at = 0
+    while at < many {
+      let j = queue[at]
+      at += 1
+      let r = j // n
+      let g = j - r * n
+      for side in 0..4 {
+        var k = j
+        if side == 0 and g > 0 { k = j - 1 }
+        if side == 1 and g < n - 1 { k = j + 1 }
+        if side == 2 { k = (next[r] else r) * n + g }
+        if side == 3 { k = (prev[r] else r) * n + g }
+        if near[k] == 0 or near[k] > 2 { skip }
+        near[k] = u8(near[k] + 2)
+        queue[many] = k
+        many += 1
+      }
+    }
+    if many <= LARGEST_PATCH { left += many } else {
+      for k in 0..many { near[queue[k]] = 0 }
+    }
+  }
+  return left
+}
+
 # One tilt alone: where jumps are left, every gate becomes a region of its own for
 # another round. A tornado's two sides can touch where they're a whole fold apart.
 # Then gates of one side are in a region with gates of the other that really are
 # folded, and it only moves as a whole. Gates that are far from most of what's
 # around them are noise: a jump to one is none. Gives back whether there are any
 # jumps, and not so many that it's all noise.
-fn part_near_jumps(v: [f32 kt?], next: [i32?], prev: [i32?], n: i32, end: [i32], nyquist: [f32 kt], out near: [u8], out key: [f32 kt?]) -> bool {
+fn part_near_jumps(v: [f32 kt?], next: [i32?], prev: [i32?], n: i32, end: [i32], nyquist: [f32 kt], out near: [u8], out key: [f32 kt?]) -> i32 {
   let radials = end.length
   fill(near, 0)
   var echo = 0
@@ -1394,12 +1552,13 @@ fn part_near_jumps(v: [f32 kt?], next: [i32?], prev: [i32?], n: i32, end: [i32],
       var down = r
       for step in 0..=REACH {
         for k in max(0, g - REACH)..=min(n - 1, g + 1 + REACH) {
-          near[up * n + k] = 1
-          near[down * n + k] = 1
+          near[up * n + k] = max(near[up * n + k], 1)
+          near[down * n + k] = max(near[down * n + k], 1)
         }
         up = next[up] else up
         down = prev[down] else down
       }
+      near[a + g] = 2
     }
   }
   var parts = 0
@@ -1408,7 +1567,8 @@ fn part_near_jumps(v: [f32 kt?], next: [i32?], prev: [i32?], n: i32, end: [i32],
       if near[i] > 0 and v[i] is not missing { parts += 1 }
     }
   }
-  if parts == 0 or parts > MOST_PARTED * echo { return false }
+  if parts == 0 or parts > MOST_PARTED * echo { return 0 }
+  parts = leave_large(near, next, prev, n)
   # A kind of its own for each, unlike those around it. The ground has none, and stays.
   for r in 0..radials {
     for g in 0..end[r] {
@@ -1416,12 +1576,12 @@ fn part_near_jumps(v: [f32 kt?], next: [i32?], prev: [i32?], n: i32, end: [i32],
       key[r * n + g] = (100 + (r % 7) * 7 + g % 7) * APART
     }
   }
-  return true
+  return parts
 }
 
 # Splits the volume into regions by `key`, and gives each its fold. Gives back
 # whether it could.
-fn settle_regions(key: [f32 kt?], out v: [f32 kt?], out region: [i32?], out marks: [u8], rows: [i32], gates: [i32], gate_from: [i32], from: [i32], end: [i32], nyquist: [f32 kt], next: [i32?], sine: [f64], cosine: [f64], layer: [f64], trust: [f64], to_east: [f64 kt], to_north: [f64 kt], below: [i32?], gate_below: [i32?], apart_below: [f64 km], nothing: [f32 kt?], nowhere: [i32?], lone: f64, out to: [i8]) -> bool {
+fn settle_regions(key: [f32 kt?], out v: [f32 kt?], out region: [i32?], out marks: [u8], rows: [i32], gates: [i32], gate_from: [i32], from: [i32], end: [i32], nyquist: [f32 kt], next: [i32?], sine: [f64], cosine: [f64], layer: [f64], trust: [f64], to_east: [f64 kt], to_north: [f64 kt], below: [i32?], gate_below: [i32?], apart_below: [f64 km], nothing: [f32 kt?], nowhere: [i32?], out to: [i8]) -> bool {
   let tilts = gates.length
   # Regions
   var runs = 0
@@ -1483,14 +1643,16 @@ fn settle_regions(key: [f32 kt?], out v: [f32 kt?], out region: [i32?], out mark
     }
   }
   if touching > MOST_BORDERS { return false }
-  let slots = new i32?[1 << (32 - clz(2 * touching))]
-  let lows = new i32[touching]
-  let highs = new i32[touching]
-  let length = new f64[touching]
-  let low_v = new f64 kt[touching]
-  let high_v = new f64 kt[touching]
-  let low_vn = new f64 kt[touching]
-  let high_vn = new f64 kt[touching]
+  # Regions side by side on one tilt are a flat map: it has under three borders a region.
+  let most = if tilts == 1 { min(touching, 3 * regions) } else { touching }
+  let slots = new i32?[1 << (32 - clz(2 * most))]
+  let lows = new i32[most]
+  let highs = new i32[most]
+  let length = new f64[most]
+  let low_v = new f64 kt[most]
+  let high_v = new f64 kt[most]
+  let low_vn = new f64 kt[most]
+  let high_vn = new f64 kt[most]
   var flat = 0
   for t in 0..tilts {
     let n = gates[t]
@@ -1524,7 +1686,7 @@ fn settle_regions(key: [f32 kt?], out v: [f32 kt?], out region: [i32?], out mark
   for id in 0..regions {
     vn[id] = (total_vn[id] / size[id]) as number
     apart[id] = (off[id] / size[id]) as number
-    worth[id] = (if size[id] == 1 { lone } else { WIND_WEIGHT }) * worth[id] / sqrt(size[id]) / vn[id]
+    worth[id] = WIND_WEIGHT * worth[id] / sqrt(size[id]) / vn[id]
   }
   let between = new f64[borders]
   let weight = new f64[borders]
@@ -1535,7 +1697,7 @@ fn settle_regions(key: [f32 kt?], out v: [f32 kt?], out region: [i32?], out mark
     weight[e] = (if e < flat { length[e] } else { TILT_WEIGHT * sqrt(length[e]) }) / min(vn[lows[e]], vn[highs[e]])
   }
   let fold = new i32[regions]
-  if not best_folds(lows, highs, between, weight, borders, apart, worth, vn, fold) { return false }
+  if not best_folds(lows, highs, between, weight, borders, apart, worth, vn, MOST_LOOKS, ALONE * borders, fold) { return false }
   for t in 0..tilts {
     let n = gates[t]
     for r in rows[t]..rows[t + 1] {
@@ -1544,6 +1706,172 @@ fn settle_regions(key: [f32 kt?], out v: [f32 kt?], out region: [i32?], out mark
     }
   }
   return true
+}
+
+# The gate beside gate g of radial r: the one before (0) or after it (1), or on the
+# radial after (2) or before (3).
+fn gate_beside(r: i32, g: i32, side: i32, n: i32, next: [i32?], prev: [i32?]) -> i32? {
+  if side == 0 { return if g > 0 { r * n + g - 1 } else { -1 } }
+  if side == 1 { return if g < n - 1 { r * n + g + 1 } else { -1 } }
+  let q = (if side == 2 { next[r] } else { prev[r] }) else return missing
+  return q * n + g
+}
+
+# Finds the region that gate `start` is in, over the gates with close kinds, and
+# numbers them `id` in `region`. They're listed from `used` on. One with over
+# PARTED_LARGEST gates stays as it is and is numbered `stay`, or as the one that it
+# turns out to be a part of. Gives back how many gates there are, or for one that
+# stays its number, below zero.
+fn fill_region(start: i32, id: i32, stay: i32, key: [f32 kt?], next: [i32?], prev: [i32?], n: i32, nyquist: [f32 kt], used: i32, out region: [i32?], out list: [i32]) -> i32 {
+  list[used] = start
+  region[start] = id
+  var many = 1
+  var at = 0
+  var other = -1
+  while at < many and other < 0 {
+    let i = list[used + at]
+    at += 1
+    let r = i // n
+    let g = i - r * n
+    let x = key[i] else skip
+    for side in 0..4 {
+      let j = gate_beside(r, g, side, n, next, prev) else skip
+      let y = key[j] else skip
+      let q = j // n
+      let vn = nyquist[if side == 3 { q } else { r }]
+      if abs(x - y) >= JOIN * vn or abs(nyquist[q] - nyquist[r]) >= 0.02 * vn { skip }
+      if let k = region[j] {
+        if k >= STAY {
+          other = k
+          stop
+        }
+        skip
+      }
+      if many >= PARTED_LARGEST or used + many >= list.length {
+        other = stay
+        stop
+      }
+      region[j] = id
+      list[used + many] = j
+      many += 1
+    }
+  }
+  if other < 0 { return many }
+  for k in 0..many { region[list[used + k]] = other }
+  return -other
+}
+
+# Another round for the gates that are `near` a jump on one tilt, each a region of its
+# own now, and for what's left of the regions beside them. Only those can move, and
+# only when they aren't large: the rest has its folds. Regions are numbered as they're
+# found, the ones that stay from STAY on.
+fn settle_patches(near: [u8], parts: i32, key: [f32 kt?], out v: [f32 kt?], out region: [i32?], next: [i32?], prev: [i32?], n: i32, nyquist: [f32 kt], sine: [f64], cosine: [f64], layer: [f64], trust: [f64], to_east: [f64 kt], to_north: [f64 kt], out to: [i8]) {
+  fill(region, -1)
+  let list = new i32[4 * (parts + PARTED_LARGEST)]
+  var used = 0
+  var moving = 0
+  var staying = 0
+  for i in 0..near.length {
+    if near[i] == 0 or key[i] is missing { skip }
+    region[i] = moving
+    list[used] = i
+    used += 1
+    moving += 1
+  }
+  # What's beside them, and beside that (which stays).
+  var from = 0
+  for ring in 0..2 {
+    let end = used
+    for at in from..end {
+      let i = list[at]
+      let r = i // n
+      for side in 0..4 {
+        let j = gate_beside(r, i - r * n, side, n, next, prev) else skip
+        if key[j] is missing or region[j] is not missing { skip }
+        if ring == 1 {
+          region[j] = STAY + staying
+          staying += 1
+          skip
+        }
+        let got = fill_region(j, moving, STAY + staying, key, next, prev, n, nyquist, used, region, list)
+        if got == -(STAY + staying) { staying += 1 }
+        if got > 0 {
+          used += got
+          moving += 1
+        }
+      }
+    }
+    from = end
+  }
+
+  let all = moving + staying
+  let off = new f64 kt[all]
+  let total_vn = new f64 kt[all]
+  let worth = new f64[all]
+  let size = new i32[all]
+  let most = 3 * all
+  let slots = new i32?[1 << (32 - clz(2 * most))]
+  let lows = new i32[most]
+  let highs = new i32[most]
+  let length = new f64[most]
+  let low_v = new f64 kt[most]
+  let high_v = new f64 kt[most]
+  let low_vn = new f64 kt[most]
+  let high_vn = new f64 kt[most]
+  var borders = 0
+  for at in 0..used {
+    let i = list[at]
+    let r = i // n
+    let g = i - r * n
+    let a = region[i] else skip
+    let x = v[i] else skip
+    let vn = nyquist[r]
+    off[a] += x - to_east[g] * sine[r] - to_north[g] * cosine[r]
+    total_vn[a] += vn
+    let t = trust[i32(round(layer[g]))]
+    worth[a] += t * t
+    size[a] += 1
+    for side in 0..4 {
+      let j = gate_beside(r, g, side, n, next, prev) else skip
+      let k = region[j] else skip
+      let y = v[j] else skip
+      # Between two that can move, it's seen from both sides.
+      if k == a or (k < STAY and j < i) { skip }
+      let b = if k < STAY { k } else { moving + k - STAY }
+      let w_vn = nyquist[j // n]
+      if k >= STAY and size[b] == 0 {
+        size[b] = 1
+        total_vn[b] = w_vn
+      }
+      borders = touch(a, b, x, y, vn, w_vn, slots, lows, highs, length, low_v, high_v, low_vn, high_vn, borders)
+    }
+  }
+  let vn = new f64[all]
+  let apart = new f64[all]
+  for id in 0..all {
+    vn[id] = (total_vn[id] / max(1, size[id])) as number
+    if id < moving {
+      apart[id] = (off[id] / size[id]) as number
+      worth[id] = (if size[id] == 1 { PARTED_WIND } else { WIND_WEIGHT }) * worth[id] / sqrt(size[id]) / vn[id]
+    } else { worth[id] = STAYS }
+  }
+  let between = new f64[borders]
+  let weight = new f64[borders]
+  for e in 0..borders {
+    between[e] = ((low_v[e] - high_v[e]) / length[e]) as number
+    weight[e] = length[e] / min(vn[lows[e]], vn[highs[e]])
+  }
+  let fold = new i32[all]
+  # When that's too much work, it all stays as it is.
+  if not best_folds(lows, highs, between, weight, borders, apart, worth, vn, PARTED_LOOKS, PARTED_LOOKS, fold) { return }
+  for at in 0..used {
+    let i = list[at]
+    let a = region[i] else skip
+    if fold[a] == 0 { skip }
+    let x = v[i] else skip
+    to[i] = i8(to[i] + fold[a])
+    v[i] = x + 2 * fold[a] * nyquist[i // n]
+  }
 }
 
 fn renumber(own: [i32?], end: i32, out region: [i32?]) {
@@ -1612,7 +1940,7 @@ export fn volume_folds(levels: [u16], worth: [f32 kt?], worth_from: [i32], rows:
   let region = new i32?[all]
   let nothing = new f32 kt?[widest]
   let nowhere = new i32?[widest]
-  if not settle_regions(key, v, region, marks, rows, gates, gate_from, from, end, nyquist, next, sine, cosine, layer, trust, to_east, to_north, below, gate_below, apart_below, nothing, nowhere, WIND_WEIGHT, to) { return false }
+  if not settle_regions(key, v, region, marks, rows, gates, gate_from, from, end, nyquist, next, sine, cosine, layer, trust, to_east, to_north, below, gate_below, apart_below, nothing, nowhere, to) { return false }
 
   # 3. Again, with regions that break where the tilts beside them say so
   if tilts > 1 {
@@ -1635,45 +1963,56 @@ export fn volume_folds(levels: [u16], worth: [f32 kt?], worth_from: [i32], rows:
         }
       }
     }
-    if not settle_regions(key, v, region, marks, rows, gates, gate_from, from, end, nyquist, next, sine, cosine, layer, trust, to_east, to_north, below, gate_below, apart_below, nothing, nowhere, WIND_WEIGHT, to) { return false }
+    if not settle_regions(key, v, region, marks, rows, gates, gate_from, from, end, nyquist, next, sine, cosine, layer, trust, to_east, to_north, below, gate_below, apart_below, nothing, nowhere, to) { return false }
   }
 
   # One tilt alone, with echo on one side only: there, a wind and its mirror a
   # whole fold away look the same. The wrong one shows when a part of the echo that
   # hangs together with what's near the radar ends up far from it. Then the mirror
-  # is tried too. Taken is the one with fewer jumps from gate to gate and less echo
-  # that's far from its wind.
+  # is tried too, if there's one that fits. It's taken when that leaves far fewer
+  # jumps from gate to gate and less echo that's far from its wind. A little less
+  # says nothing: around a hurricane, no mean wind fits.
   if tilts == 1 {
     let n = gates[0]
     let seen = new f64[LAYERS]
     let gates_odd, gates_seen = all_odd(v, key, n, to_east, to_north, sine, cosine, end, nyquist, layer, odd, seen)
     each h in 0..LAYERS { odd[h] = odd[h] / max(1.0, seen[h]) }
     if gates_odd > ODD * gates_seen {
-      let first_v = new f32 kt?[all]
-      let first_to = new i8[all]
       let first_east = new f64 kt[LAYERS]
       let first_north = new f64 kt[LAYERS]
       let first_trust = new f64[LAYERS]
-      copy(first_v, v)
-      copy(first_to, to)
       copy(first_east, east)
       copy(first_north, north)
       copy(first_trust, trust)
-      let bad = all_jumps(v, next, n, end, nyquist, nothing) + 2 * gates_odd / ODD_A_JUMP
       mean_wind(v, rows, gates, gate_from, from, end, nyquist, azimuth, layer, flat, odd, SLOW, east, north, trust)
-      wind_at(east, north, layer, flat, to_east, to_north)
-      for r in 0..radials { end[r] = if nyquist[r] > 0 kt { read(levels[r * n..(r + 1) * n], worth, v[r * n..(r + 1) * n]) } else { 0 } }
-      fill(marks, 0)
-      find_ground(sweep(v, radials, n, next, prev), CALM_ALONE, queue, marks)
-      for r in 0..radials {
-        let a = r * n
-        start(v[a..a + n], marks[a..a + n], to_east, to_north, sine[r], cosine[r], end[r], nyquist[r], key[a..a + n], to[a..a + n])
+      var taken = false
+      if is_other(east, north, trust, first_east, first_north, odd, nyquist[0]) {
+        let first_v = new f32 kt?[all]
+        let first_to = new i8[all]
+        let first_key = new f32 kt?[all]
+        copy(first_v, v)
+        copy(first_to, to)
+        copy(first_key, key)
+        let bad = all_jumps(v, next, n, end, nyquist, nothing) + 2 * gates_odd / ODD_A_JUMP
+        wind_at(east, north, layer, flat, to_east, to_north)
+        for r in 0..radials { end[r] = if nyquist[r] > 0 kt { read(levels[r * n..(r + 1) * n], worth, v[r * n..(r + 1) * n]) } else { 0 } }
+        fill(marks, 0)
+        find_ground(sweep(v, radials, n, next, prev), CALM_ALONE, queue, marks)
+        for r in 0..radials {
+          let a = r * n
+          start(v[a..a + n], marks[a..a + n], to_east, to_north, sine[r], cosine[r], end[r], nyquist[r], key[a..a + n], to[a..a + n])
+        }
+        if settle_regions(key, v, region, marks, rows, gates, gate_from, from, end, nyquist, next, sine, cosine, layer, trust, to_east, to_north, below, gate_below, apart_below, nothing, nowhere, to) {
+          let still_odd, _seen = all_odd(v, key, n, to_east, to_north, sine, cosine, end, nyquist, layer, odd, seen)
+          taken = all_jumps(v, next, n, end, nyquist, nothing) + 2 * still_odd / ODD_A_JUMP < BETTER * bad
+        }
+        if not taken {
+          copy(v, first_v)
+          copy(to, first_to)
+          copy(key, first_key)
+        }
       }
-      if not settle_regions(key, v, region, marks, rows, gates, gate_from, from, end, nyquist, next, sine, cosine, layer, trust, to_east, to_north, below, gate_below, apart_below, nothing, nowhere, WIND_WEIGHT, to) { return false }
-      let still_odd, _seen = all_odd(v, key, n, to_east, to_north, sine, cosine, end, nyquist, layer, odd, seen)
-      if all_jumps(v, next, n, end, nyquist, nothing) + 2 * still_odd / ODD_A_JUMP >= bad {
-        copy(v, first_v)
-        copy(to, first_to)
+      if not taken {
         copy(east, first_east)
         copy(north, first_north)
         copy(trust, first_trust)
@@ -1684,9 +2023,8 @@ export fn volume_folds(levels: [u16], worth: [f32 kt?], worth_from: [i32], rows:
 
   # And once more, gate by gate where jumps are left
   if tilts == 1 {
-    if part_near_jumps(v, next, prev, gates[0], end, nyquist, marks, key) {
-      if not settle_regions(key, v, region, marks, rows, gates, gate_from, from, end, nyquist, next, sine, cosine, layer, trust, to_east, to_north, below, gate_below, apart_below, nothing, nowhere, PARTED_WIND, to) { return false }
-    }
+    let parts = part_near_jumps(v, next, prev, gates[0], end, nyquist, marks, key)
+    if parts > 0 { settle_patches(marks, parts, key, v, region, next, prev, gates[0], nyquist, sine, cosine, layer, trust, to_east, to_north, to) }
   }
 
   # 4. Streaks, as in a single sweep

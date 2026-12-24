@@ -62,12 +62,14 @@ export type DecodeResponse =
       /** The weather service's folds aren't there yet: one more answer comes, `later`. */
       more?: boolean;
       later?: boolean;
+      /** It has a wind, and there are none of those for it. */
+      unchecked?: boolean;
     }
-  /** With `later`: they don't change anything, or never came. */
-  | { id: number; ok: false; error: string; empty?: boolean; cuts?: number[]; later?: boolean };
+  /** With `later`: they don't change anything, or never came (`unchecked`). */
+  | { id: number; ok: false; error: string; empty?: boolean; cuts?: number[]; later?: boolean; unchecked?: boolean };
 
-/** The answer to an "l2parts" request; `cut` is null when the volume doesn't have that tilt. `more` and `later` as with a picture. */
-export type PartsResponse = { id: number; ok: true; cut: CutParts | null; cuts: number[]; complete: boolean; more?: boolean; later?: boolean } | { id: number; ok: false; error: string; later?: boolean };
+/** The answer to an "l2parts" request; `cut` is null when the volume doesn't have that tilt. `more`, `later` and `unchecked` as with a picture. */
+export type PartsResponse = { id: number; ok: true; cut: CutParts | null; cuts: number[]; complete: boolean; more?: boolean; later?: boolean; unchecked?: boolean } | { id: number; ok: false; error: string; later?: boolean; unchecked?: boolean };
 
 /** The answer to an "l2volume" request: one sweep per elevation angle, lowest first. */
 export type VolumeResponse = { id: number; ok: true; sweeps: Sweep[]; complete: boolean } | { id: number; ok: false; error: string };

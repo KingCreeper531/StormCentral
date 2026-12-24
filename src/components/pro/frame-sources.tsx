@@ -160,7 +160,7 @@ function useDecodedFrames(jobs: readonly { job: DecodeJob; time: number }[], sca
   const readyKey = jobs
     .map((j) => {
       const f = decodedFrame(j.job);
-      return f ? `${f.key}\t${f.id}\t${f.checking ? "checking" : ""}` : "";
+      return f ? `${f.key}\t${f.id}\t${f.windCheck ?? ""}` : "";
     })
     .join("\n");
   const { frames, marks } = useMemo(() => {
@@ -173,7 +173,7 @@ function useDecodedFrames(jobs: readonly { job: DecodeJob; time: number }[], sca
       // A new id for new colours: the GPU layer uploads each frame once per id.
       const id = palette ? `${e.frame.id}#${palette.id}` : e.frame.id;
       const colors = palette ? coloursIn(e.frame.sweep, scaleId, palette) : e.frame.colors;
-      return [{ id, time, tileUrl: "", maxzoom: 0, sweep: { sweep: e.frame.sweep, colors }, ...(e.frame.checking && { checking: true }) }];
+      return [{ id, time, tileUrl: "", maxzoom: 0, sweep: { sweep: e.frame.sweep, colors }, ...(e.frame.windCheck && { windCheck: e.frame.windCheck }) }];
     });
     return { frames, marks: marks.size ? marks : undefined };
   }, [jobs, readyKey, scaleId, palette]);

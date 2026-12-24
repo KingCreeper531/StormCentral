@@ -441,6 +441,23 @@ describe("a tornado in one tilt alone (another one: tornado.test.ts)", () => {
   });
 });
 
+describe("a hurricane in one tilt alone", () => {
+  it("isn't given another mean wind that only leaves a little less behind (Ian, KMLB, September 28, 2022)", () => {
+    // Every third radial and gate. Far to the north the wind blows away from the radar; no mean wind fits a hurricane well.
+    const raw = readVolume("ian")[0]!;
+    const out = unfoldSweep(raw);
+    let toward = 0, all = 0;
+    for (let i = 0; i < raw.data.length; i++) {
+      const [az, km] = [raw.azStart[Math.floor(i / raw.nGates)]!, raw.firstGateKm + (i % raw.nGates) * raw.gateKm];
+      if (raw.data[i]! < 2 || (az > 60 && az < 320) || km < 175) continue;
+      all++;
+      if (out.table[out.data[i]!]! < -20 * KT) toward++;
+    }
+    expect(all).toBeGreaterThan(3000);
+    expect(toward / all).toBeLessThan(0.01);
+  });
+});
+
 describe("a tilt alone over the ground", () => {
   it("leaves hills and a wind farm at rest when the wind above is a whole fold (KBIS, February 27, 2019)", () => {
     // The echo 35 km to the west-northwest stands still in just under half of its gates.
