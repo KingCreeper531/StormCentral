@@ -22,6 +22,8 @@ import {
   type MeteoVar,
 } from "@/lib/weather/meteogram";
 import { fmtIn } from "@/lib/weather/view";
+import { useCreditLinks } from "../daily/forecast-credit";
+import { rich } from "../daily/rich";
 import { Segmented } from "../ui/segmented";
 import { TimeSeriesChart, type SeriesDef } from "./time-series";
 
@@ -80,6 +82,7 @@ export function Meteogram({
   timeZone?: string;
 }) {
   const t = useT();
+  const credit = useCreditLinks();
   const f = useFormat();
   const now = useNow(5 * 60_000);
   const [view, setView] = useState<View>("models");
@@ -291,7 +294,7 @@ export function Meteogram({
           </details>
         </>
       )}
-      <p className="text-[10px] text-ink-3">{t("Model data: Open-Meteo (CC BY 4.0).")}</p>
+      <p className="text-[10px] text-ink-3">{rich("{openMeteo}, {licence}", credit)}</p>
     </div>
   );
 }
