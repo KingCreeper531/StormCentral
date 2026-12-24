@@ -1,0 +1,7 @@
+<!doctype html><meta charset=utf-8><link rel=stylesheet href=maplibre-gl.css><style>html,body,#m{margin:0;height:100%;background:#000}</style><div id=m></div>
+<script type=module>
+import * as maplibregl from './maplibre-gl.mjs';
+const q=new URLSearchParams(location.search); maplibregl.setWorkerUrl?.('./maplibre-gl-worker.mjs');
+const m=new maplibregl.Map({container:'m',style:q.get('s')+'.json',center:[+q.get('lon'),+q.get('lat')],zoom:+q.get('z'),attributionControl:{compact:false},fadeDuration:0});
+m.on('error',e=>console.log('ERR',e.error?.message)); window.t0=performance.now(); m.once('idle',()=>{window.done=performance.now()-t0; window.res=performance.getEntriesByType('resource').length}); window.m=m;
+</script>
