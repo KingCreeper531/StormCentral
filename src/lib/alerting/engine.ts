@@ -282,8 +282,8 @@ export interface WidgetSnapshot {
   place: { name: string; lat: number; lon: number };
   unit: "F" | "C";
   now: { tempC: number; code: number; text: string; hiC: number | null; loC: number | null; isDay: boolean; time: string } | null;
-  /** `from`: when it begins, for one sent ahead of time. */
-  alert: { event: string; from?: string; until: string } | null;
+  /** `from`: when it begins, for one sent ahead of time. `fast`: how far the phone's clock was ahead, in ms, if it was: the widget goes by that clock. */
+  alert: { event: string; from?: string; until: string; fast?: number } | null;
   /** Next days for the 5-day widget: the place's local date ("2026-10-07"). */
   days?: { date: string; code: number | null; hiC: number | null; loC: number | null }[];
   /** Next hours for the hourly widget, starting with the current hour (ISO instants). */
@@ -352,20 +352,30 @@ export function widgetSnapshot(
 }
 
 /**
+ * A snapshot worked out by the right time (`now`), for a widget that has only the phone's clock (`own` at that moment):
+ * how old it is, by that clock, and for the warning how far the clock is ahead, or one in effect would be gone. A clock
+ * that is behind only shows it longer.
+ */
+export function forPhoneClock(s: WidgetSnapshot, now: number, own: number): WidgetSnapshot {
+  return { ...s, updated: new Date(own).toISOString(), alert: s.alert && own - now > 60_000 ? { ...s.alert, fast: own - now } : s.alert };
+}
+
+/**
  * A background refresh whose forecast or warnings download failed keeps the
  * last ones it had for the same place, instead of blanking the widget ("No
- * data yet" until the app is opened). An expired warning is still dropped.
+ * data yet" until the app is opened). An expired warning is still dropped, by the phone's clock (`own`) as far as it's
+ * known to be right.
  */
 export function keepLastGood(
   next: WidgetSnapshot,
   prev: WidgetSnapshot | null,
   got: { forecast: boolean; alerts: boolean },
-  now: number,
+  own: number,
 ): WidgetSnapshot {
   if (!prev || Math.abs(prev.place.lat - next.place.lat) > 1e-4 || Math.abs(prev.place.lon - next.place.lon) > 1e-4) return next;
   let out = next;
   if (!got.forecast && prev.now) out = { ...out, now: prev.now, days: prev.days, hours: prev.hours, updated: prev.updated };
-  if (!got.alerts && prev.alert && Date.parse(prev.alert.until) > now) out = { ...out, alert: prev.alert };
+  if (!got.alerts && prev.alert && Date.parse(prev.alert.until) > own - (prev.alert.fast ?? 0)) out = { ...out, alert: prev.alert };
   return out;
 }
 
