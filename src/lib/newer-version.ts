@@ -88,7 +88,7 @@ export function watchForNewer(client: QueryClient, own: string | undefined = pro
     if (!version || version === own || sessionStorage.getItem(TRIED) === version) return;
     if (ready !== version && !(await getReady(version))) return;
     ready = version;
-    if (!(await until(() => nothingOut(client, since), late)) || late() || inUse() || !putView()) return;
+    if (!(await until(() => nothingOut(client, since), late)) || late() || client.isMutating() || inUse() || !putView()) return;
     // A device that can't note it down might do it again and again.
     sessionStorage.setItem(TRIED, version);
     if (sessionStorage.getItem(TRIED) !== version) return;

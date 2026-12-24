@@ -118,6 +118,12 @@ describe("a page that was left open", () => {
     [dialog, written] = [false, "Hail the size of"];
     expect(await away(6)).toBe(0);
     written = "";
+    // Something is being sent.
+    let sent = () => {};
+    void client.getMutationCache().build(client, { mutationFn: () => new Promise<void>((r) => (sent = r)) }).execute(undefined);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(await away(6)).toBe(0);
+    sent();
     const done = keepView(() => null);
     expect(await away(6)).toBe(0);
     done();
