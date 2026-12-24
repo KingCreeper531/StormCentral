@@ -78,3 +78,19 @@ Where the rotation is 15 m/s or more, B1 was over 2 km² in 0 to 6 of 100 scans,
 
 By the plan two versions are compared on the 140 days: **try 1 "debris"** (path 1's inputs and B1, the only one that can be counted) and **try 2 "report-debris"** (A1 as well, research only). Without A and B nothing is left. There is nothing to choose, so the rule for the count is fixed now: `debris` is counted once on the 280 days of `count-days.txt`, unless it has fewer right marks on the 140 days than the same regression without B1.
 **Tries: 2 of 10.**
+
+## The two versions on the 140 days (2026-12-24 22:32 UTC, `results/140-*.txt`)
+2.7 marks a day, both moved, against the same regression without new numbers ("plain", 175 right marks; "net-line" as it is has 177, because two of its inputs aren't in the table):
+
+| | right | 90% | 99.5% | without the three biggest days | tornado to come | on the ground | over | early |
+|---|---|---|---|---|---|---|---|---|
+| debris | +7 | -1 to 15 | -6 to 21 | +7 | +1 | +4 | +2 | -3 |
+| report and debris (research) | +13 | 2 to 25 | -4 to 35 | +11 | +4 | +6 | +3 | -2 |
+
+Debris isn't worse than plain, so by the rule it is counted.
+
+## The one count (rule, 2026-12-24 22:32 UTC, before any of the 280 days is looked at)
+- **Version:** `debris`, learned in the folds on all 420 days (`chance.py`, inputs `first`, `probtor10`, `net`, `net_max30`, `net_mean30`, `b1_now`), nothing changed.
+- **The number:** right marks at 2.7 a day on the 280 days of `count-days.txt`, minus those of "net-line" (`second`), both moved, by `gain.py`. A gain: 99.5% range above zero, and above zero without the three biggest days. At 90% only: a lead.
+- **Shown, deciding nothing:** the same against plain (what debris alone does), the kinds of right marks, early ones, found, 5 marks a day, and `report-debris` as research.
+- The gain expected from the 140 days (+7) is far smaller than what 280 days can prove (about 37). So a no here means "no large gain".
