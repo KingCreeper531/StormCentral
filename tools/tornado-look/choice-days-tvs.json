@@ -1,0 +1,54 @@
+{
+ "threshold": 0.012,
+ "marks_a_day": [
+  22.31,
+  12.25
+ ],
+ "marks": [
+  1606,
+  882
+ ],
+ "right_marks": [
+  40,
+  39
+ ],
+ "right": [
+  2.5,
+  4.4
+ ],
+ "right_range": [
+  [
+   1.6,
+   3.3
+  ],
+  [
+   3.0,
+   5.8
+  ]
+ ],
+ "difference": 1.9,
+ "difference_range": [
+  1.3,
+  2.5
+ ],
+ "wrong_marks_lowered": 46.2,
+ "right_marks_lost": [
+  1,
+  40
+ ],
+ "right_marks_lost_of_100": 2.5,
+ "lost_marks_by_strength": {
+  "strength unknown": 1
+ },
+ "tornadoes_before": {
+  "EF0": 6,
+  "EF1": 22,
+  "EF2": 4,
+  "strength unknown": 5
+ },
+ "tornadoes_lost": {
+  "strength unknown": 1
+ },
+ "stayed_without_a_score": 4,
+ "stayed_under_a_warning": 84
+}

@@ -1,6 +1,6 @@
 # Second question: can the network make the TVS marker more honest?
 
-Written 2026-12-24 00:03 UTC, before the counts it asks for were made. It is separate from the first question (RULES.md) and changes nothing there.
+Written 2026-12-24 00:01 UTC, before the counts it asks for were made. It is separate from the first question (RULES.md) and changes nothing there.
 
 **When this was added.** The first question was frozen at 23:42 UTC on 2026-12-23 and the proof began at 23:45. This question was asked at 23:43 but only read at 23:48. By then 651 radar volumes of early 2023 had been through the network, and more followed while this was written. No person and no script had read or counted any of those scores.
 
