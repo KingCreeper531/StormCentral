@@ -13,6 +13,7 @@ from PIL import Image, ImageDraw, ImageFont
 D, OUT = sys.argv[1], sys.argv[2]
 PIC = Image.open(sys.argv[3]).convert("RGB") if len(sys.argv) > 3 else None
 W, H, FPS, SECONDS = 1920, 1080, 30, 13
+FEET = np.arange(0, 3001, 500)
 m = np.load(D + "/meas.npz")["175"]  # low, middle, high; per row: height, width, sideways
 cam, foot, track = np.load(D + "/cam0.npy"), np.median(np.load(D + "/foot175.npy"), 0), np.load(D + "/track.npy")
 dist = np.hypot(*(foot - cam[:2]))
@@ -63,10 +64,10 @@ def frame(k):
     lines(img, np.c_[p, np.full(len(p), 2.0)][::3], t, (244, 114, 48), 4)
     back = -np.array([np.sin(look_az), np.cos(look_az)])
     lines(img, np.array([[0, 0, 3], [*(back * 690), 3]]), t, (239, 239, 239), 2)
-    for z in range(0, 1001, 200):  # a measuring pole
-        q = look(np.array([[*(right * 330), z]]), t)[0][0]
+    for z in FEET * 0.3048:  # a measuring pole
+        q = look(np.array([[*(right * 460), z]]), t)[0][0]
         cv2.line(img, (int(q[0]) - 8, int(q[1])), (int(q[0]) + 8, int(q[1])), (239, 239, 239), 2, cv2.LINE_AA)
-    lines(img, np.array([[*(right * 330), 0], [*(right * 330), 1000]]), t, (239, 239, 239), 2)
+    lines(img, np.array([[*(right * 460), 0], [*(right * 460), 3000 * 0.3048]]), t, (239, 239, 239), 2)
     for r in low + high: lines(img, r, t, (204, 227, 253), 2, True)
     xy, deep = look(TUBE, t)
     F = []
@@ -79,14 +80,14 @@ def frame(k):
         cv2.fillConvexPoly(img, np.round(q * 16).astype(np.int32), [float(min(255, light * c)) for c in (215, 218, 224)], cv2.LINE_AA, 4)
     im = Image.fromarray(img)
     d = ImageDraw.Draw(im)
-    for z in (0, 200, 400, 600, 800, 1000):
-        q = look(np.array([[*(right * 330), z]]), t)[0][0]
-        d.text((q[0] + 14, q[1]), f"{z} m", font=font(20), fill="#efefef", anchor="lm")
+    for z in FEET * 0.3048:
+        q = look(np.array([[*(right * 460), z]]), t)[0][0]
+        d.text((q[0] + 14, q[1]), f"{z / 0.3048:,.0f} ft", font=font(20), fill="#efefef", anchor="lm")
     q = look(np.array([[*(back * 740), 0]]), t)[0][0]
     d.text(q, "to the camera", font=font(20), fill="#efefef", anchor="mm")
     d.rectangle((0, 0, 640, H), fill="#191919")
     d.text((40, 36), "Andover, Kansas", font=font(36, "-Bold"), fill="#efefef")
-    d.text((40, 84), "A test: a real tornado, 29 April 2022", font=font(26), fill="#efefef")
+    d.text((40, 84), "A test: a real tornado, April 29, 2022", font=font(26), fill="#efefef")
     box = (40, 140, 600, 540)
     if PIC is not None:
         im.paste(PIC.resize((560, 400), Image.LANCZOS), box[:2])
@@ -99,13 +100,15 @@ def frame(k):
         d.text((40, 550), "Funnel's edge, traced from the City of Andover's camera", font=font(18), fill="#9c9c9c")
     hi, lo = m[2], m[0]
     y = 600
-    for a, b in (("Distance from the camera", f"{dist / 1000:.1f} km (2.1 to 3.0)"),
-                 ("Width, highest part seen", f"{m[1][0, 1]:.0f} m ({lo[0, 1]:.0f} to {hi[0, 1]:.0f})"),
-                 ("Width half way down", f"{np.interp(h[-1] / 2 + h[0] / 2, h, w):.0f} m"),
-                 ("Seen from", f"{h[0]:.0f} m up to {h[-1]:.0f} m or more")):
-        d.text((40, y), a, font=font(20), fill="#9c9c9c"); d.text((40, y + 25), b, font=font(26, "-Bold"), fill="#efefef"); y += 72
+    ft = lambda v: f"{round(v / 0.3048, -1):,.0f}"
+    size = lambda i: f"{ft(m[1][i, 1])} ft ({ft(lo[i, 1])} to {ft(hi[i, 1])}), {m[1][i, 1]:.0f} m"
+    for a, b in (("Distance from the camera", f"{dist / 1609:.1f} miles (1.3 to 1.9), {dist / 1000:.1f} km"),
+                 (f"Width about {ft(m[1][0, 0])} ft up, the highest part seen", size(0)),
+                 (f"Width about {ft(m[1][6, 0])} ft up", size(6)),
+                 ("Seen from", f"{ft(h[0])} ft up to {ft(h[-1])} ft or more")):
+        d.text((40, y), a, font=font(20), fill="#9c9c9c"); d.text((40, y + 25), b, font=font(24, "-Bold"), fill="#efefef"); y += 72
     for i, s in enumerate(("Measured: place, height, width and sideways lean,", "from one camera and the surveyed track (orange).", "Assumed: that it's round, and no lean towards or",
-                           "away from the camera. Only one side was filmed.", "Dashed: filled in, no funnel edge was seen there.", "Sizes are good to about 20 to 35 %.")):
+                           "away from the camera. Only one side was filmed.", "Dashed: filled in, no funnel edge was seen there.", "If the film runs at real speed, sizes are about half.")):
         d.text((40, 905 + i * 26), s, font=font(19), fill="#cfcfcf")
     d.text((W - 20, H - 18), "Aerial picture: USGS (before the storm). Track: National Weather Service", font=font(16), fill="#9c9c9c", anchor="rm")
     return np.asarray(im)

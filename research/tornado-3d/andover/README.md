@@ -23,10 +23,12 @@ track is where the tornado stood.
 
 | | |
 |---|---|
-| Distance | 2.6 km (2.1 to 3.0) |
-| Width at the top of the picture, about 790 m up | 130 m (97 to 162) |
-| Width about 480 m up | 63 m (46 to 78) |
-| Width at the lowest visible part, about 245 m up | 18 m (11 to 30) |
+| Distance | 1.6 miles (1.3 to 1.9), 2.6 km (2.1 to 3.0) |
+| Width about 2,580 ft (786 m) up, the top of the picture | 430 ft (320 to 530), 130 m (97 to 162) |
+| Width about 1,590 ft (483 m) up | 210 ft (150 to 260), 63 m (46 to 78) |
+| Width about 810 ft (245 m) up, the lowest visible part | 60 ft (40 to 100), 18 m (11 to 30) |
+
+If the film runs at real speed, distances and sizes are about half (see below).
 
 A first run used the track traced from the survey's map picture (`cal.py` does that); these numbers use the official line
 from the Damage Assessment Toolkit, read into `track.npy`. The film fits the official line better (misfit 4.2 instead of
