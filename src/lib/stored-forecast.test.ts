@@ -70,6 +70,11 @@ describe("the forecast stored for Android's own code", () => {
     expect(hours[21]!.rest).toBeLessThan(20);
   });
 
+  it("says when the Blend is mixed in", () => {
+    expect(storedForecast(AT, { ...forecast(), mixed: true }, NOW).mixed).toBe(true);
+    expect(storedForecast(AT, forecast(), NOW)).not.toHaveProperty("mixed");
+  });
+
   it("says when its chances are for blocks of hours", () => {
     expect(storedForecast(AT, { ...forecast(), source: "nws" }, NOW).nws).toBe(true);
     expect(storedForecast(AT, forecast(), NOW)).not.toHaveProperty("nws");
@@ -83,7 +88,9 @@ describe("the forecast stored for Android's own code", () => {
     const java = (name: string) => readFileSync(`android/app/src/main/java/io/github/kingcreeper531/stormcentral/${name}.java`, "utf8");
     expect(java("StoredForecast")).toContain(`KEY = "${STORED_KEY}"`);
     expect(java("StoredForecast")).toContain(`HOME_KEY = "${STORED_HOME_KEY}"`);
-    expect(java("WeatherWidgetData")).toContain("StoredForecast.fill(");
+    const widget = java("WeatherWidgetData");
+    const order = ["StoredForecast.blend(", "StoredForecast.seen(", "StoredForecast.fill("].map((s) => widget.indexOf(s));
+    expect(order.every((at, i) => at > (order[i - 1] ?? 0))).toBe(true);
     expect(java("AlertsWorker")).toContain("StoredForecast.briefing(");
   });
 });
