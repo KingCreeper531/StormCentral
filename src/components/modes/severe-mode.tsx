@@ -16,7 +16,6 @@ import type { ArchiveEvent } from "@/lib/radar/archive";
 import { cn } from "@/lib/utils";
 import { useAppStore, type RadarSettings } from "@/store/app-store";
 import { DrawCanvas, DrawToolbar } from "../draw/draw-tools";
-import { useLiveDrawingPublisher, usePresenter } from "../draw/live-drawing";
 import { MAP_OVERLAY } from "../map/layers/mark-dom";
 import { useWarningFrame } from "../map/layers/use-warning-frame";
 import { WideViewButton } from "../map/layers/wide-view-button";
@@ -128,14 +127,13 @@ export function SevereMode() {
   const mapped = radar.showTracks;
   const active = useActiveSelection(selection, data);
   if (cellGone(selection, data)) setSelection(null);
+  // The map marks the automatic outlook's area by its name in the newest file; the page goes on with the one picked.
+  const marked = active?.kind === "auto-outlook" ? active.area?.id : undefined;
+  const onMap = useMemo(() => (marked && selection ? { ...selection, id: marked } : selection), [marked, selection]);
   const { items, tab } = useRadarTabs(data, opening, picked);
   // Something picked in a list is shown on the whole map: what was picked may be among what's put away.
   const wanted = selection && selection.kind !== "alert";
   const { calm, all, toggle: toggleAll } = useCalmMap(opening.opening, radar, !desktop && !archived);
-
-  // Drawing on the map (a telestrator), optionally on the live stream.
-  const presenter = usePresenter();
-  const airStatus = useLiveDrawingPublisher(presenter);
 
   // ── Selection ─────────────────────────────────────────────────────────────
   const floating = desktop && float;
@@ -279,7 +277,7 @@ export function SevereMode() {
         )}
       >
         {!desktop && (
-          <div ref={slabRef} data-off-air className="relative z-10 shrink-0">
+          <div ref={slabRef} className="relative z-10 shrink-0">
             <OpeningLead model={opening} size="bar" mapped={mapped} />
           </div>
         )}
@@ -308,7 +306,7 @@ export function SevereMode() {
             <RadarMap
               data={data}
               opening={opening}
-              selection={selection}
+              selection={onMap}
               onSelect={select}
               onReady={setMap}
               padding={padding}
@@ -317,7 +315,7 @@ export function SevereMode() {
               onStopMeasuring={() => tools.setMeasuring(false)}
             />
             {tools.drawing && <DrawCanvas map={map} />}
-            {tools.drawing && <DrawToolbar presenter={presenter} airStatus={airStatus} wide={!desktop || short} />}
+            {tools.drawing && <DrawToolbar wide={!desktop || short} />}
 
             {/* Over the map on a desktop: the legend (and the hidden column's card) along the top, the tools down the right. */}
             {desktop && (
@@ -410,7 +408,7 @@ export function SevereMode() {
         {!desktop && (
           <>
             {/* The sheet's place at rest: the frame shows behind its round corners. */}
-            <div aria-hidden data-off-air className="on-frame shrink-0" style={{ height: sheet?.peek ?? 96 }} />
+            <div aria-hidden className="on-frame shrink-0" style={{ height: sheet?.peek ?? 96 }} />
             <PhoneSheet
               data={data}
               opening={opening}

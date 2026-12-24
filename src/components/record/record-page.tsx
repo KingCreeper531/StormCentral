@@ -151,6 +151,7 @@ function Rules({ r }: { r: ForecastRecord }) {
       : t("A high or low was close when it was within 3 °F, which is 1.7 °C. A day is the airport's calendar day."),
     t("A chance of 50% or more counts as saying it will rain. Rain is 0.01 inch or more, melted snow too."),
     t("Only days on which we, the Weather Service and the measurement are all there count, so both are judged by the same days. Nothing is filled in."),
+    t("A report more than 25 °F from both forecasts for tomorrow is taken as broken and left out."),
     t("One is called closer only when its share is at least two points higher and the difference is larger than chance gives in 19 of 20 cases. Otherwise it says about the same."),
     t("About 30% is 25 to 34%."),
     ...(gaps.length ? [t("No forecast could be saved on these days: {days}.", { days: new Intl.ListFormat(t.locale).format(gaps) })] : []),

@@ -80,11 +80,17 @@ export function TropicalTag({ children }: { children: React.ReactNode }) {
 /** Dense rows of active tropical cyclones: intensity, wind, pressure, motion and update time. */
 export function TropicalList({
   storms,
+  typhoons,
+  warned,
   timeZone,
   selectedId,
   onSelect,
 }: {
   storms: TropicalStorm[];
+  /** The place is in the western Pacific, which the list doesn't have. */
+  typhoons: boolean;
+  /** The National Weather Service warns there (Guam). */
+  warned: boolean;
   /** IANA zone of the selected location; times use the device's zone when omitted. */
   timeZone: PlaceZone;
   selectedId: string | null;
@@ -92,8 +98,11 @@ export function TropicalList({
 }) {
   const fmt = useFormat();
   const t = useT();
+  const west = `${t("The list doesn't have the typhoons of the western Pacific.")}${warned ? ` ${t("The National Weather Service's typhoon warnings for your place are under Warnings.")}` : ""}`;
   if (!storms.length) {
-    return (
+    return typhoons ? (
+      <EmptyState title={t("Typhoons aren't listed here")}>{west}</EmptyState>
+    ) : (
       <EmptyState title={t("No active tropical cyclones")}>{t("The National Hurricane Center monitors the Atlantic and the eastern and central Pacific.")}</EmptyState>
     );
   }
@@ -132,6 +141,7 @@ export function TropicalList({
           </li>
         );
       })}
+      {typhoons && <li className="px-4 py-2.5 text-xs text-ink-3">{west}</li>}
     </ul>
   );
 }
