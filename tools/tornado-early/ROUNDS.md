@@ -51,6 +51,9 @@ Every day is scored by a model that hasn't learned from it or the 3 days around 
 | 9 | The same, half-way | 200 | 19.9 [15 to 25]; +0.6 [-0.9 to 1.4] | 10.7 [8 to 14]; -0.1 [-0.4 to 0.6] | dropped |
 | 10 | Curves with and without a picture, trees only (to compare with) | 200 | 18.5 [14 to 24]; -0.8 [-1.7 to 0.0] | 10.7 [8 to 14]; -0.1 [-0.4 to 0.2] | |
 | 10 | A small network on the pictures, blended with the trees | 200 | 22.1 [17 to 28]; +2.8 [1.0 to 4.6] | 10.9 [8 to 14]; +0.1 [-0.4 to 0.6] | kept |
+| 11 | The network of round 10 with another random draw | 200 | 21.5 [16 to 26]; +2.2 [-0.1 to 3.4] | 10.8 [8 to 14]; -0.1 [-0.5 to 0.6] | |
+| 11 | The average of both draws | 200 | 22.4 [17 to 27]; +3.1 [0.9 to 4.3] | 10.7 [8 to 14]; -0.2 [-0.6 to 0.6] | kept |
+| 11 | The network also sees the rotation 8 and 16 minutes earlier (one draw) | 200 | 22.1 [16 to 28]; 0.0 [-1.6 to 0.6] to round 10 | 10.7 [8 to 14]; -0.2 [-0.6 to 0.2] to round 10 | dropped |
 
 - **Round 1** beats the plain rule by far. History helps a little, most at many marks a day. Early marks are few: 3.4 of the 17.5.
 - **Round 2** loses everywhere, also in early marks. What comes just before and during a tornado teaches the model what matters.
@@ -114,4 +117,17 @@ Every day is scored by a model that hasn't learned from it or the 3 days around 
   The lead is now also clear in 2020 to 2022 alone (21 to 10 at 3.1 a day, +0.41 [0.06 to 0.82]). On the 40 days already looked at in round 4 it still isn't clear without the biggest day (+0.15 [-0.06 to 0.38]).
 - **Still missing for a candidate:** the low end of the right marks (13.7, needed 18), and marks before a warning: 7 of 40 and 9 of 58, no better than the trees alone.
 
-Next: the network also sees the same place 8 and 16 minutes earlier, and other random draws. More days are being read.
+- **Round 11.** Round 10's gain holds with a second random draw, a little smaller and alone not quite clear (+2.2 [-0.1 to 3.4] at 4 marks a day; without the three biggest days +1.6 [0.1 to 3.4]). The average of both is +3.1 [0.9 to 4.3], without the three biggest days +2.4 [1.0 to 4.3]. It is no better than the first draw alone (+0.3 [-1.7 to 0.8]); it is kept because it hangs less on one draw.
+- **Earlier pictures** make no clear difference on the 200 days, alone or averaged with round 10's network (+0.4 [-1.1 to 0.9]), and are a little worse at 7 marks a day (-0.7 [-1.4 to 0.0]). On the 80 compare days more of their right marks at 3.5 a day came before a warning (14 of 61, the kept one 11 of 53), but that is three marks, on days looked at many times. Dropped.
+- **The kept average against ProbTor on listed storms** (80 compare days):
+
+| Marks a day | Right marks, this and ProbTor | Difference a day | Without the biggest day | Right of 100 | Found of 100 | EF2+ of 31 | Before or without a warning |
+|---|---|---|---|---|---|---|---|
+| 1.8 | 40 to 13 of 139 | +0.34 [0.11 to 0.64] | +0.20 [0.07 to 0.36] | 28.2 [16.4 to 48.1] | 19.4 | 16 | 6 of 40 |
+| 3.4 | 52 to 24 of 266 | +0.36 [0.13 to 0.64] | +0.26 [0.07 to 0.51] | 19.6 [13.4 to 32.0] | 26.2 | 20 | 11 of 53 |
+| 6.9 | 75 to 38 of 538 | +0.47 [0.21 to 0.79] | +0.38 [0.13 to 0.68] | 13.8 [9.6 to 21.7] | 33.8 | 19 | 22 of 76 |
+| 13.4 | 102 to 61 of 1038 | +0.52 [0.24 to 0.83] | +0.48 [0.21 to 0.78] | 9.7 [6.8 to 14.7] | 46.4 | 26 | 36 of 104 |
+
+- **Still missing for a candidate:** low end of the right marks 16.4 (needed 18), found 19.4 (needed 20), and marks before a warning (6 of 40, 11 of 53; the goal is a quarter).
+
+Next: more days, with the same 200 days judged, to see whether they still help the trees and the network.
