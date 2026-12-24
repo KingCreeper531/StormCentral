@@ -21,7 +21,7 @@ Truth, tornadoes joined over county lines, 12 to 12 UTC days, 10 km, 5 minutes b
 - **Proof:** days of 2026 up to 2026-12-21, except version 1's 60 proof days, whole and with all their tornadoes. ProbSevere files are small, so the model, ProbTor and warnings are counted on all of these days, about 340, and there is nothing to draw. Version 1's network needs the radar files and TVS the storm lists, one request a day from one server: they are compared on 120 of them, drawn at random after the freeze with seed 20261224. For a range of plus or minus 6 around "right out of 100" about 115 days are needed: version 1's strong level had plus or minus 7.5 on 72 days. No 2026 file is opened before the freeze.
 
 ## Version 1's drawn tornadoes
-Decided 2026-12-24. Whole days of 2023 to 2025 are learned from, also those with tornadoes that version 1 drew for its proof. Leaving those days out would leave only the quiet ones, and version 1 is frozen, so nothing learned here can change it. The price: **version 2 may never be quoted on version 1's 800 tornadoes or 60 days.** The two are compared on version 2's days of 2026 only. Version 1's proof results aren't read here before the freeze.
+Decided 2026-12-24. Whole days of 2023 to 2025 are learned from, also those with tornadoes that version 1 drew for its proof. Leaving those days out would leave only the quiet ones, and version 1 is frozen, so nothing learned here can change it. The price: **version 2 may never be quoted on version 1's 800 tornadoes or 60 days.** The two are compared on version 2's days of 2026 only. Version 1's proof results weren't meant to be read here before the freeze. The totals of its RESULT.md were passed on 2026-12-24 at 01:38 UTC (network 31 of 100 right and 19 found, ProbTor at 30% 14 and 33, one day with 29 of the network's 49 right marks), before any result of the folds was read. No day or tornado was named except 2024-04-26. No idea, threshold or limit is set by them.
 
 ## Freeze
 Model file, thresholds and scripts get a hash in `frozen.json`, pushed before the first 2026 file is opened, after someone else has looked for leaks.
@@ -31,6 +31,7 @@ Model file, thresholds and scripts get a hash in `frozen.json`, pushed before th
 The thresholds come from the scores in the folds. The final model learns from more days than each of those, so its chances are checked against theirs on the same scale.
 
 ## Verdict
+- **Usefulness, also reported:** right marks before a warning, and every main number with and without the biggest day. Ranges are drawn over whole days, and once more over blocks of five days. Added 2026-12-24 01:40 UTC.
 - **Always reported,** whatever comes out: how often ProbTor is right on the days of 2026 at each level, with ranges.
 - **Good enough:** all four limits of version 1 for the strong level.
 - **A smaller gain** holds if the model has more right marks than ProbTor at the same number of marks, with the 90% range of the difference above zero, at the strong and at the weaker level.
