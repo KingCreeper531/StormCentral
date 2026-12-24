@@ -17,11 +17,11 @@ export interface Trail {
   /**
    * @param best written to
    */
-  rank8(now: Grid<Uint8Array | Uint8ClampedArray>, of: Input<Uint16Array>, radial: Input<Int32Array>, from: number, to: number, shift: number, best: Grid<Uint16Array>): void;
+  rank8(now: Grid<Uint8Array | Uint8ClampedArray>, of$: Input<Uint16Array>, radial: Input<Int32Array>, from: number, to: number, shift: number, best: Grid<Uint16Array>): void;
   /**
    * @param best written to
    */
-  rank16(now: Grid<Uint16Array>, of: Input<Uint16Array>, radial: Input<Int32Array>, from: number, to: number, shift: number, best: Grid<Uint16Array>): void;
+  rank16(now: Grid<Uint16Array>, of$: Input<Uint16Array>, radial: Input<Int32Array>, from: number, to: number, shift: number, best: Grid<Uint16Array>): void;
   /**
    * The weakest and the strongest number of the trail for values from 0 up, then for those below 0. The lowest and the
    * highest value are among them.
