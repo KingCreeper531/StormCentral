@@ -209,7 +209,7 @@ export function StormTracking({
     <section aria-label={t("Storm tracking")} className={cn("flex flex-col pt-3 pb-2.5", PAD, className)}>
       <div className="flex flex-wrap justify-between gap-x-3 text-[0.8125rem] leading-[1.125rem] text-ink-2">
         <PlainHeading className="font-semibold text-ink">{t("Storm tracking")}</PlainHeading>
-        <span>{t("Our estimate from radar")}</span>
+        {(m.tracks.length > 0 || waiting) && <span>{t("Our estimate from radar")}</span>}
       </div>
       {list}
       {moreButton}
