@@ -35,25 +35,3 @@ def marks(s, on, rearm=15):
             keep.append(i)
             last[g[i]] = st[i]
     return np.array(keep, int)
-
-
-def tally(s, on, c=None):
-    """c: how often each block was drawn. Marks, right marks and found tornadoes, weighted to all days."""
-    m = s.iloc[marks(s, on)]
-    w = m.weight.values * (1 if c is None else c[m.block.values])
-    hit = m.next.values <= AHEAD
-    f = m[hit].drop_duplicates(["day", "tid"])
-    fw = f.weight.values * (1 if c is None else c[f.block.values])
-    return {"marks": w.sum(), "right": (w * hit).sum(), "found": fw.sum()}
-
-
-def level_for(s, target):
-    """The rotation level that gives as many (weighted) marks as wanted."""
-    lo, hi = 0.0, 0.08
-    for _ in range(18):
-        mid = (lo + hi) / 2
-        if tally(s, s.rot.values >= mid)["marks"] > target:
-            lo = mid
-        else:
-            hi = mid
-    return hi

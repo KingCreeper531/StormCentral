@@ -19,7 +19,7 @@ Schultz, Petersen and Carey (2009, 2011), in the words of Miller, Ellis and Keig
 | Curtis 2018, satellite, 930 storms | excerpt | 68 | 82 |
 | Erdmann and Poelman 2023, satellite, tuned ([paper](https://journals.ametsoc.org/view/journals/apme/62/11/JAMC-D-22-0144.1.xml)) | excerpt | 60 to 70 | about 40 |
 
-The good early numbers came from storms followed by hand. Counted automatically, most alarms are wrong.
+The good early numbers came from storms followed by hand. Counted automatically with the published settings, most alarms are wrong. Only the version tuned for the satellite reports about 40.
 
 ## Tornadoes alone
 - **Erdmann and Poelman 2025** ([paper](https://nhess.copernicus.org/articles/25/1751/2025/)) [excerpt]: 48 of 100 tornado storms had a satellite jump, 70 a sudden drop.

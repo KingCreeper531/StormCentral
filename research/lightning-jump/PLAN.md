@@ -73,7 +73,7 @@ Made-up jumps on the real sets of the first nine open days (37 tornado storms, 1
 
 ## What this can't show
 - Tornadoes nobody reported count as none, mostly where few people live.
-- Tornadoes from storms without radar rotation, or too young to be judged, aren't in A, B and D. That is about three of four.
+- Tornadoes from storms without radar rotation, too young to be judged, or following another one of the same storm within an hour, aren't in A, B and D. Together that is about three of four.
 - The satellite misses many flashes on the Great Plains and in storms with hail.
 
 ## What may be said

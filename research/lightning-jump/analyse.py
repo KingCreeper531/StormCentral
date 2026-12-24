@@ -15,6 +15,9 @@ ROT = ["rot", "trend", "mid", "beam", "size", "age"]
 LEVEL = json.load(open(f"{S.HERE}/frozen.json"))["usual_rotation_at_tornado"] if __import__("os").path.exists(f"{S.HERE}/frozen.json") else 0.012
 
 
+USED = {d["day"] for d in json.load(open(f"{S.HERE}/days.json"))["days"] if d["used_before"]}
+
+
 def halves(gs, cases):
     """The storm's own half hours: the one before T against all whole ones before it. Only storms with at least one earlier."""
     out = []
@@ -66,39 +69,42 @@ def swapped(s, seed=9):
     return s
 
 
-def gap(s, blocks, boots=1000, seed=3):
+def gap(s, days, boots=1000, seed=3):
     """Whole days: rotation and jump together against rotation alone at the same number of marks."""
-    c0 = np.ones(blocks)
-    pair_on = s.start.values & (s.rot.values >= S.STRONG)
-
-    def calc(c):
-        p = whole.tally(s, pair_on, c)
-        return p, None
-
-    # Rows that can never be a mark at any useful level only cost time.
-    level = whole.level_for(s, whole.tally(s, pair_on, c0)["marks"])
-    sets = {"jump, any storm": s.start.values, "rotation": s.rot.values >= S.STRONG, "rotation and jump": pair_on,
-            "stronger rotation, as many marks": s.rot.values >= level}
-    M = {k: s.iloc[whole.marks(s, on)] for k, on in sets.items()}
     rng = np.random.default_rng(seed)
-    ub = np.unique(s.block.values)
-    draws = [None] + [np.bincount(rng.choice(ub, len(ub)), minlength=blocks).astype(float) for _ in range(boots)]
-    T = {k: [] for k in M}
-    for c in draws:
-        for k, m in M.items():
-            w = m.weight.values * (1 if c is None else c[m.block.values])
-            hit = m.next.values <= whole.AHEAD
-            T[k].append((w.sum(), (w * hit).sum()))
-    out = {"level": level}
-    pr = {}
-    for k, v in T.items():
-        v = np.array(v)
-        x = 100 * v[:, 1] / v[:, 0]
-        pr[k] = x
-        out[k] = {"marks a day": v[0, 0], "right of 100": [x[0], *np.nanquantile(x[1:], [0.025, 0.975])], "marks counted": len(M[k]), "right counted": int((M[k].next <= whole.AHEAD).sum())}
-    for a, b in (("rotation and jump", "stronger rotation, as many marks"), ("rotation and jump", "rotation")):
-        d = pr[a] - pr[b]
-        out[f"{a} minus {b}"] = [d[0], *np.nanquantile(d[1:], [0.025, 0.975]), float(2 * min((d[1:] <= 0).mean(), (d[1:] >= 0).mean()))]
+    turning = s.rot.values >= S.STRONG
+    pair = s.start.values & turning
+    # Fake: the same number of jumps, dealt out among the rotating storms of the same day.
+    dealt = np.zeros(len(s), bool)
+    for ix in s[turning].reset_index().groupby(s.day.values[turning])["index"]:
+        k = np.searchsorted(s.index.values, ix[1].values)
+        dealt[k] = rng.permutation(pair[k])
+    M = {"jump, any storm": s.start.values, "rotation": turning, "rotation and jump": pair, "rotation and dealt jump": dealt}
+    M = {k: s.iloc[whole.marks(s, on)] for k, on in M.items()}
+    # Rotation comes in steps of 0.001: between two levels, the share of the lower one that gives as many marks.
+    ladder = [s.iloc[whole.marks(s, s.rot.values >= x - 1e-6)] for x in np.arange(0.045, 0.0065, -0.001)]
+    ub = np.unique(days.block.values)
+    n = int(days.block.max()) + 1
+    draws = [np.ones(n)] + [np.bincount(rng.choice(ub, len(ub)), minlength=n).astype(float) for _ in range(boots)]
+
+    def two(m, c):
+        w = m.weight.values * c[m.block.values]
+        return w.sum(), w[m.next.values <= whole.AHEAD].sum()
+
+    pr = {k: np.array([two(m, c) for c in draws]) for k, m in M.items()}
+    for name, src in (("stronger rotation, as many marks", "rotation and jump"),):
+        v = []
+        for c, (want, _) in zip(draws, pr[src]):
+            l = np.array([(0, 0)] + [two(m, c) for m in ladder])
+            v.append((want, np.interp(want, l[:, 0], l[:, 1])))
+        pr[name] = np.array(v)
+    size = np.array([(days.weight.values * c[days.block.values]).sum() for c in draws])
+    x = {k: 100 * v[:, 1] / np.maximum(v[:, 0], 1e-9) for k, v in pr.items()}
+    r3 = lambda z: [z[0], *np.nanquantile(z[1:], [0.025, 0.975])]
+    out = {k: {"marks a day": r3(pr[k][:, 0] / size), "right of 100": r3(x[k])} | ({"marks counted": len(M[k]), "right counted": int((M[k].next <= whole.AHEAD).sum())} if k in M else {}) for k in pr}
+    for a, b in (("rotation and jump", "stronger rotation, as many marks"), ("rotation and jump", "rotation"), ("rotation and dealt jump", "rotation")):
+        d = x[a] - x[b]
+        out[f"{a} minus {b}"] = r3(d) + [float(2 * min((d[1:] <= 0).mean(), (d[1:] >= 0).mean()))]
     return out
 
 
@@ -134,6 +140,8 @@ def checks(real, boots):
             "dark": c(by((hour < 7) | (hour >= 19))), "east of 95 W": c(by(case.lon > -95)), "west of 95 W": c(by(case.lon <= -95)),
             "at least 10 minutes ahead": c(real, "jump_early"), "without storms that grew by half": c(real, "jump_clean"), "sudden drop": c(real, "dive"),
             "ground network's jump": c(real.assign(ground=real.lja >= 2), "ground"), "size of the change (per sigma)": c(real.assign(sigma=real.sig.clip(-5, 10).fillna(0)), "sigma"),
+            "strong rotation only": c(real[real.rot30 >= S.VERY]), "GOES-16": c(real[real.day < "2025-04-07"]), "GOES-19": c(real[real.day >= "2025-04-07"]),
+            "ProbSevere 2": c(real[~real.v3]), "ProbSevere 3": c(real[real.v3]), "without days used by other tests": c(real[~real.day.isin(USED)]),
             "flash rate (log2)": c(real.assign(lograte=np.log2(real.rate.fillna(0) + 1)), "lograte")}
 
 
@@ -155,7 +163,9 @@ def result(part, boots=1000):
     r["A"]["checks"] = checks(D["real"], boots // 4)
     r["B"] = {"own half hours": c(D["half"], ROT[:-2]), "alone": c(D["half"], []), "fake tornadoes": c(D["halffake"], ROT[:-2]), "dealt again": c(swapped(D["half"]), ROT[:-2])}
     r["B"]["real over fake"] = ratio(D["half"], D["halffake"], ["jump"] + ROT[:-2], boots)
-    r["C"] = gap(D["whole"], int(D["whole"].block.max()) + 1, boots)
+    r["C"] = gap(D["whole"], D["days"], boots)
+    top = D["tor"][D["tor"].id >= 0].day.value_counts().index[0]
+    r["C, without the biggest day"] = gap(D["whole"][D["whole"].day != top].reset_index(drop=True), D["days"][D["days"].day != top], boots // 4)
     r["D"] = {"beside ProbTor": c(D["real"], ["probtor", "beam", "size", "age"]), "real over fake": ratio(D["real"], D["fake"], ["jump", "probtor", "beam", "size", "age"], boots)}
     return r
 
