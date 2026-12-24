@@ -37,5 +37,7 @@ describe("the finger's speed when it lets go", () => {
   });
   it("leaves out the time the finger rested before it moved", () => {
     expect(fingerSpeed(trace([0, 0], [900, 5], [940, 45]))).toBeCloseTo(1000);
+    // Nor are a few pixels that all come in one moment, as a busy phone hands them over, a flick.
+    expect(Math.abs(fingerSpeed(trace([0, 0], [286, -7], [290, -20])))).toBeLessThan(400);
   });
 });

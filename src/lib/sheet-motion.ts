@@ -41,6 +41,8 @@ export const held = (y: number, end: number) => (y < 0 ? y * 0.05 : y > end ? en
 export const DRAG_PX = 3;
 /** The speed when it lets go counts over the last bit of its way, ms. */
 const SPEED_MS = 100;
+/** A flick takes at least this long, ms. */
+const LEAST_MS = 40;
 
 export interface Trace {
   x: number;
@@ -54,7 +56,8 @@ export function fingerSpeed(trace: readonly Trace[]): number {
   if (trace.length < 2) return 0;
   const last = trace.at(-1)!;
   let from = trace.findLast((p) => last.at - p.at > SPEED_MS) ?? trace[0]!;
-  // It rested where it was put down: that isn't part of how it went.
-  if (from === trace[0] && trace.length > 2 && last.at - from.at > 2 * SPEED_MS) from = trace[1]!;
-  return last.at > from.at ? ((last.y - from.y) / (last.at - from.at)) * 1000 : 0;
+  let least = 0;
+  // It rested where it was put down: that isn't part of how it went. What's left may be a few pixels in one moment.
+  if (from === trace[0] && trace.length > 2 && last.at - from.at > 2 * SPEED_MS) [from, least] = [trace[1]!, LEAST_MS];
+  return last.at > from.at ? ((last.y - from.y) / Math.max(least, last.at - from.at)) * 1000 : 0;
 }
