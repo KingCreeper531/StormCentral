@@ -42,15 +42,23 @@ As published, no mean is taken off. So a storm growing evenly also counts as one
 
 ## Fake controls
 1. **Fake tornadoes, the important one.** Storms without a tornado, at the minute their rotation first reaches the level usual at a tornado (0.009 per second, from the open days, `frozen.json`). The same calculation as A, B and D. If it gives as much, a jump announces rotation, not a tornado.
-2. **Jumps dealt out again** at random within each set. It must give 1.
+2. **Look-alikes, the strictest one (A only).** In each set the tornado storm is taken out. The storm most like it in rotation, flash rate, size and age stands in for it. If it gives as much, a jump only says "a big storm with much lightning".
+3. **Jumps dealt out again** at random within each set. It must give 1.
 
 ## What counts
 Ranges are 95%, from redrawing the five-day blocks. Holm's correction over the four.
 
 | | Yes: all of these | No | Undecided |
 |---|---|---|---|
-| A, B, D | p below 0.05 after Holm; odds ratio 1.3 or more; larger than for the fake tornadoes, with the range of the ratio above 1; range above 1 without the biggest day | the whole range is below 1.5 | everything else |
-| C | p below 0.05 after Holm; gain of 2 of 100 or more; above 0 without the biggest day | the whole range is below 3 of 100 | everything else |
+| A | p below 0.05 after Holm; odds ratio 1.3 or more; larger than for the fake tornadoes **and** larger than for the look-alikes, both ranges of the ratio above 1; range above 1 without the biggest day | the whole range is below 1.5 | everything else |
+| B, D | the same without the look-alikes | the whole range is below 1.5 | everything else |
+| C | p below 0.05 after Holm; gain of 1 of 100 or more; above 0 without the biggest day | the whole range is below 1 of 100 | everything else |
+
+"Yes" goes before "no" if a result meets both. If a result meets neither, what's missing is named.
+
+**The jump or the lightning?** Even with a "yes" for A, "the jump itself" may only be said if two more numbers have their whole range above 1: the jump beside rotation *and* flash rate, and the same as a ratio over the look-alikes. Otherwise it reads "storms with much or growing lightning".
+
+**The answer in one sentence** follows from A and C together. A yes with C no: "it goes together, but as a warning sign it's no better than looking for stronger rotation".
 
 If a range lies below 1 (or 0), that is said as "less often", with the warning under "What may be said".
 
@@ -69,9 +77,11 @@ Made-up jumps on the real sets of the first nine open days (37 tornado storms, 1
 
 - **Rotation measured with an error of half a standard deviation:** nothing becomes 1.02 (400) and 1.08 (700), and 7 of 100 rounds without an effect pass at 700. That's why "yes" also needs 1.3 and more than the fake tornadoes.
 - **How many there will be:** one tornado in four gives a usable set. The closed days should give roughly 600 to 900, so an odds ratio of about 1.3 to 1.4 can be seen. The comparison with the fake tornadoes needs somewhat more.
-- For C, the smallest gain that can be seen comes from the open days, before the closed ones are opened.
+- **After the open days:** 343 of 1,161 tornadoes gave a set, so the closed days should give about 1,000. Scaled from the open days' ranges, A, B and D then see an odds ratio of about 1.35 to 1.4 (four times out of five, after Holm).
+- **For C** the closed days see a gain of about 1 of 100. On the open days the range was 0.9 to either side, and there are three times as many closed days. Storms with rotation and a jump are right about 4 times in 100, so 1 of 100 is a quarter more.
 
 ## What this can't show
+- A, B and D count every tornado the same, so they speak mostly of big days: 288 of the 343 open sets come from days with 15 tornadoes or more. Only C speaks of ordinary days.
 - Tornadoes nobody reported count as none, mostly where few people live.
 - Tornadoes from storms without radar rotation, too young to be judged, or following another one of the same storm within an hour, aren't in A, B and D. Together that is about three of four.
 - The satellite misses many flashes on the Great Plains and in storms with hail.
@@ -81,8 +91,28 @@ Made-up jumps on the real sets of the first nine open days (37 tornado storms, 1
 
 ## Said in advance, after the first reading of these rules
 - **Beside ProbTor, nothing may mean "already in it".** ProbTor counts lightning, but by what could be read, no jump. ProbSevere's files carry a jump from the ground network as a value of its own. There is no ProbTor without lightning in the files. So the jump is also tested beside what ProbTor is made of, once without its lightning (rotation, wind shear, spin near the ground, energy) and once with it. Only if the jump adds something without the lightning and nothing with it may be said "it's already in there".
-- **Who the compared tornadoes are** is written down before the closed days are opened: strength, hour, place, squall line or not as far as size tells, against all other tornadoes. The result holds for those only, and the text says so.
+- **Who the compared tornadoes are**, from the open days (`who.py`). The result holds for those only, and the text says so. The same table is made for the closed days.
+
+| Of 100 | compared (344) | all others (817) |
+|---|---|---|
+| EF unknown | 12 | 15 |
+| EF0 | 29 | 29 |
+| EF1 | 39 | 43 |
+| EF2 and stronger | 19 | 13 |
+| dark (19 to 7) | 38 | 40 |
+| west of 95° W | 20 | 19 |
+| south of 35° N | 41 | 29 |
+| November to March | 33 | 30 |
+| 10 minutes or longer | 34 | 24 |
+
+  They're a little stronger, longer and more southern than the rest. Their storms are old (half were at least 138 minutes old, none under 30) and show rotation. Missing: tornadoes of young storms, of storms without radar rotation, the second and later ones of a storm within an hour, and 146 that weren't on any storm outline. Whether a storm was part of a squall line isn't in the data. The outline's size is the only hint: 16 of 100 were larger than 1,000 km², other rotating storms 12 of 100.
 - **The satellite's view:** all storms of a set are seen at the same minute by the same satellite. Beside that: only storms within 500 km of the tornado storm; the place accounted for; day and dark apart.
 
 ## Changes
+- **After the open days, before the closed ones** (all numbers in `OPEN.md`):
+  - The look-alikes were added as a condition for A. The first fake tornadoes sit in storms with much less lightning (49 of 100 ever pass 10 flashes a minute, tornado storms 80), so that control alone was too easy. This makes a "yes" harder.
+  - C: "yes" from a gain of 1 of 100 instead of 2, "no" below 1 instead of 3. The old limits were set without knowing that all marks are right only about 4 times in 100. With them, "no" would have been certain before looking.
+  - C also gives ProbTor at the same number of marks. It has no part in yes or no.
+  - The jump beside the flash rate decides on the wording (see "The jump or the lightning?").
+  - The jump rule, the sets, the four main numbers and everything they account for are as written before the first result.
 - Before any result: storms from ProbSevere instead of the radars' storm lists; a storm's past goes on under a new number (without that only half of the tornado storms could be judged, with it three of four); "rotating" from 0.007 instead of 0.010, chosen from NOAA's wording and the number of usable storms.

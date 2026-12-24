@@ -1,8 +1,12 @@
 """All four answers for open or closed days. analyse.py sets PART | power | result PART"""
 import json
+import os
 import pickle
 import sys
 from concurrent.futures import ProcessPoolExecutor
+
+os.environ.setdefault("OMP_NUM_THREADS", "1")
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 
 import numpy as np
 import pandas as pd
@@ -12,7 +16,7 @@ import stats
 import whole
 
 ROT = ["rot", "trend", "mid", "beam", "size", "age"]
-LEVEL = json.load(open(f"{S.HERE}/frozen.json"))["usual_rotation_at_tornado"] if __import__("os").path.exists(f"{S.HERE}/frozen.json") else 0.012
+LEVEL = json.load(open(f"{S.HERE}/frozen.json"))["usual_rotation_at_tornado"] if os.path.exists(f"{S.HERE}/frozen.json") else 0.012
 
 
 AIR = ["shear", "srh", "mlcape"]
@@ -45,7 +49,8 @@ def one(d):
     real, fake = S.firsts(tor, par), S.fakes(gs, tor, LEVEL, par)
     tag = {k: d[k] for k in ("day", "block", "stratum", "weight")}
     r = [[x | tag for x in f] for f in (S.risk(gs, tor, real, par), S.risk(gs, tor, fake, par), halves(gs, real), halves(gs, fake))]
-    return *r, tor, whole.series(o, tor, d)
+    w = whole.series(o, tor, d)
+    return *r, tor, w[w.start | (w.rot >= S.STRONG) | (w.pt >= 3)]  # the only rows a mark can be set on
 
 
 def build(part):
@@ -70,6 +75,21 @@ def swapped(s, seed=9):
     return s
 
 
+def alike(s):
+    """Second fake: the tornado storm is taken out, and the storm of its set most like it (rotation, flash rate, size, age) stands in for it."""
+    s = s.copy()
+    z = pd.DataFrame({"rot30": s.rot30, "rot": s.rot, "rate": np.log2(s.rate.fillna(0) + 1), "size": np.log(s["size"] + 1), "age": s.age.clip(upper=240)})
+    z = ((z - z.mean()) / z.std()).fillna(0)
+    g = s.day + "/" + s.set.astype(str)
+    c = z[s.case == 1].set_axis(g[s.case == 1])
+    d = np.sqrt(((z.values - c.loc[g].values) ** 2).sum(1))
+    d[s.case.values == 1] = np.inf
+    s["far"] = d
+    s = s[s.case == 0]
+    s["case"] = (s.index == s.groupby(["day", "set"]).far.transform("idxmin")).astype(int)
+    return keep(s)
+
+
 def gap(s, days, boots=1000, seed=3):
     """Whole days: rotation and jump together against rotation alone at the same number of marks."""
     rng = np.random.default_rng(seed)
@@ -86,6 +106,8 @@ def gap(s, days, boots=1000, seed=3):
     ladder = [s.iloc[whole.marks(s, s.rot.values >= x - 1e-6)] for x in np.arange(0.045, 0.0065, -0.001)]
     ub = np.unique(days.block.values)
     n = int(days.block.max()) + 1
+    top = s.pt.fillna(0).values
+    probtor = [s.iloc[whole.marks(s, top >= x)] for x in [90, 80, 70, 60, 50, 40, 35, 30, 25, 20, 17, 15, 13, 11, 10, 9, 8, 7, 6, 5, 4, 3]]
     draws = [np.ones(n)] + [np.bincount(rng.choice(ub, len(ub)), minlength=n).astype(float) for _ in range(boots)]
 
     def two(m, c):
@@ -93,17 +115,17 @@ def gap(s, days, boots=1000, seed=3):
         return w.sum(), w[m.next.values <= whole.AHEAD].sum()
 
     pr = {k: np.array([two(m, c) for c in draws]) for k, m in M.items()}
-    for name, src in (("stronger rotation, as many marks", "rotation and jump"),):
+    for name, steps in (("stronger rotation, as many marks", ladder), ("ProbTor, as many marks", probtor)):
         v = []
-        for c, (want, _) in zip(draws, pr[src]):
-            l = np.array([(0, 0)] + [two(m, c) for m in ladder])
+        for c, (want, _) in zip(draws, pr["rotation and jump"]):
+            l = np.array([(0, 0)] + [two(m, c) for m in steps])
             v.append((want, np.interp(want, l[:, 0], l[:, 1])))
         pr[name] = np.array(v)
     size = np.array([(days.weight.values * c[days.block.values]).sum() for c in draws])
     x = {k: 100 * v[:, 1] / np.maximum(v[:, 0], 1e-9) for k, v in pr.items()}
     r3 = lambda z: [z[0], *np.nanquantile(z[1:], [0.025, 0.975])]
     out = {k: {"marks a day": r3(pr[k][:, 0] / size), "right of 100": r3(x[k])} | ({"marks counted": len(M[k]), "right counted": int((M[k].next <= whole.AHEAD).sum())} if k in M else {}) for k in pr}
-    for a, b in (("rotation and jump", "stronger rotation, as many marks"), ("rotation and jump", "rotation"), ("rotation and dealt jump", "rotation")):
+    for a, b in (("rotation and jump", "stronger rotation, as many marks"), ("rotation and jump", "ProbTor, as many marks"), ("rotation and jump", "rotation"), ("rotation and dealt jump", "rotation")):
         d = x[a] - x[b]
         out[f"{a} minus {b}"] = r3(d) + [float(2 * min((d[1:] <= 0).mean(), (d[1:] >= 0).mean()))]
     return out
@@ -132,7 +154,7 @@ def ratio(real, fake, covs, boots, seed=4):
 
 def checks(real, boots):
     """Beside the main number, never instead of it."""
-    c = lambda s, first="jump": stats.clogit(keep(s), [first] + ROT, boots) if len(keep(s)) else None
+    c = lambda s, first="jump": (keep(s), [first] + ROT, boots)
     top = real[real.case == 1].day.value_counts().index[0]
     case = real[real.case == 1].set_index(["day", "set"])
     by = lambda k: real[real.set_index(["day", "set"]).index.isin(case.index[k])]
@@ -141,11 +163,12 @@ def checks(real, boots):
             "dark": c(by((hour < 7) | (hour >= 19))), "east of 95 W": c(by(case.lon > -95)), "west of 95 W": c(by(case.lon <= -95)),
             "at least 10 minutes ahead": c(real, "jump_early"), "without storms that grew by half": c(real, "jump_clean"), "sudden drop": c(real, "dive"),
             "ground network's jump": c(real.assign(ground=real.lja >= 2), "ground"), "size of the change (per sigma)": c(real.assign(sigma=real.sig.clip(-5, 10).fillna(0)), "sigma"),
-            "only storms within 500 km": c(real[near(real)]), "and place accounted for": stats.clogit(real, ["jump"] + ROT + ["lat", "lon"], boots),
-            "beside rotation and surroundings, no lightning": stats.clogit(real, ["jump"] + ROT + AIR, boots),
-            "beside rotation, surroundings and flash density": stats.clogit(real, ["jump"] + ROT + AIR + ["eni_dens"], boots),
+            "only storms within 500 km": c(real[near(real)]), "and place accounted for": (real, ["jump"] + ROT + ["lat", "lon"], boots),
+            "beside rotation and surroundings, no lightning": (real, ["jump"] + ROT + AIR, boots),
+            "beside rotation, surroundings and flash density": (real, ["jump"] + ROT + AIR + ["eni_dens"], boots),
             "strong rotation only": c(real[real.rot30 >= S.VERY]), "GOES-16": c(real[real.day < "2025-04-07"]), "GOES-19": c(real[real.day >= "2025-04-07"]),
             "ProbSevere 2": c(real[~real.v3]), "ProbSevere 3": c(real[real.v3]), "without days used by other tests": c(real[~real.day.isin(USED)]),
+            "only storms with more than 10 flashes a minute at some time": c(real[real.ratemax > 10]),
             "flash rate (log2)": c(real.assign(lograte=np.log2(real.rate.fillna(0) + 1)), "lograte")}
 
 
@@ -166,20 +189,48 @@ def keep(s):
     return s[(g.transform("sum") == 1) & (g.transform("size") > 1)]
 
 
+def job(x):
+    f, a = x
+    return f(*a) if f is not stats.clogit or len(a[0]) else None
+
+
 def result(part, boots=1000):
     D = pickle.load(open(f"{S.HERE}/data/sets-{part}.pkl", "rb"))
     r = {"days": len(D["days"]), "tornadoes": len(D["tor"]), "on a storm": int((D["tor"].id >= 0).sum())}
-    c = lambda s, x: stats.clogit(s, ["jump"] + x, boots)
-    r["A"] = {"beside rotation": c(D["real"], ROT), "alone": c(D["real"], []), "beside rotation and flash rate": c(D["real"], ROT + ["rate"]),
-              "fake tornadoes": c(D["fake"], ROT), "dealt again": c(swapped(D["real"]), ROT)}
-    r["A"]["real over fake"] = ratio(D["real"], D["fake"], ["jump"] + ROT, boots)
-    r["A"]["checks"] = checks(D["real"], boots // 4)
-    r["B"] = {"own half hours": c(D["half"], ROT[:-2]), "alone": c(D["half"], []), "fake tornadoes": c(D["halffake"], ROT[:-2]), "dealt again": c(swapped(D["half"]), ROT[:-2])}
-    r["B"]["real over fake"] = ratio(D["half"], D["halffake"], ["jump"] + ROT[:-2], boots)
-    r["C"] = gap(D["whole"], D["days"], boots)
+    J, c = {}, lambda s, x: (stats.clogit, (s, ["jump"] + x, boots))
     top = D["tor"][D["tor"].id >= 0].day.value_counts().index[0]
-    r["C, without the biggest day"] = gap(D["whole"][D["whole"].day != top].reset_index(drop=True), D["days"][D["days"].day != top], boots // 4)
-    r["D"] = {"beside ProbTor": c(D["real"], ["probtor", "beam", "size", "age"]), "real over fake": ratio(D["real"], D["fake"], ["jump", "probtor", "beam", "size", "age"], boots)}
+    J["C", None] = gap, (D["whole"], D["days"], boots)
+    J["C, without the biggest day", None] = gap, (D["whole"][D["whole"].day != top].reset_index(drop=True), D["days"][D["days"].day != top], boots // 4)
+    J["A", "beside rotation"] = c(D["real"], ROT)
+    J["A", "alone"] = c(D["real"], [])
+    J["A", "beside rotation and flash rate"] = c(D["real"], ROT + ["rate"])
+    J["A", "fake tornadoes"] = c(D["fake"], ROT)
+    J["A", "look-alikes"] = c(alike(D["real"]), ROT)
+    J["A", "look-alikes, beside flash rate"] = c(alike(D["real"]), ROT + ["rate"])
+    J["A", "real over look-alikes"] = ratio, (D["real"], alike(D["real"]), ["jump"] + ROT, boots)
+    J["A", "real over look-alikes, beside flash rate"] = ratio, (D["real"], alike(D["real"]), ["jump"] + ROT + ["rate"], boots)
+    J["A", "dealt again"] = c(swapped(D["real"]), ROT)
+    J["A", "real over fake"] = ratio, (D["real"], D["fake"], ["jump"] + ROT, boots)
+    J["B", "own half hours"] = c(D["half"], ROT[:-2])
+    J["B", "alone"] = c(D["half"], [])
+    J["B", "fake tornadoes"] = c(D["halffake"], ROT[:-2])
+    J["B", "dealt again"] = c(swapped(D["half"]), ROT[:-2])
+    J["B", "without the biggest day"] = c(keep(D["half"][D["half"].day != top]), ROT[:-2])
+    J["B", "real over fake"] = ratio, (D["half"], D["halffake"], ["jump"] + ROT[:-2], boots)
+    J["D", "beside ProbTor"] = c(D["real"], ["probtor", "beam", "size", "age"])
+    J["D", "without the biggest day"] = c(keep(D["real"][D["real"].day != top]), ["probtor", "beam", "size", "age"])
+    J["D", "fake tornadoes"] = c(D["fake"], ["probtor", "beam", "size", "age"])
+    J["B", "beside flash rate"] = c(D["half"], ROT[:-2] + ["rate"])
+    J["D", "real over fake"] = ratio, (D["real"], D["fake"], ["jump", "probtor", "beam", "size", "age"], boots)
+    for k, a in checks(D["real"], boots // 4).items():
+        J["checks of A", k] = stats.clogit, a
+    with ProcessPoolExecutor(4) as ex:
+        for (a, b), v in zip(J, ex.map(job, J.values())):
+            if b is None:
+                r[a] = v
+            else:
+                r.setdefault(a, {})[b] = v
+            print(a, b or "", "done", file=sys.stderr, flush=True)
     return r
 
 
