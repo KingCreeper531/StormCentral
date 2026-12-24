@@ -207,7 +207,7 @@ export const Pane = memo(function Pane({ config, n, site, frameCount, basis, too
           </div>
         </div>
       )}
-      <PaneNotes photos={config.satelliteMap} scan={!layer && !isSatellite(config.product)} frames={shown} oneRadar={oneRadar} radar={(layer || oneRadar) && !archived ? (config.site ?? site) : null} />
+      <PaneNotes photos={config.satelliteMap} scan={!layer && !isSatellite(config.product)} frames={shown} oneRadar={oneRadar} radar={(layer || oneRadar) && !archived ? (config.site ?? site) : null} alerts={alerts} />
       {!layer && (feed.empty || (feed.loading && !feed.frames.length)) && (
         <div className={cn("pointer-events-none absolute inset-x-0 bottom-3 z-[5] text-center text-[11px]", feed.empty ? "text-caution" : "text-ink-2")}>
           {feed.note

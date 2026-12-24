@@ -107,7 +107,7 @@ function CoverageNote({ data: d }: { data: RadarData }) {
 }
 
 /** What the loop can't show, and which satellite picture is on. These follow the loop. */
-function LoopNotes({ data: d, legends }: { data: RadarData; legends: boolean }) {
+function LoopNotes({ data: d, legends, calm }: { data: RadarData; legends: boolean; calm: boolean }) {
   const t = useT();
   const { loop, satImage } = useLoop();
   const { product, layers, timeZone, setRadar } = d;
@@ -117,7 +117,7 @@ function LoopNotes({ data: d, legends }: { data: RadarData; legends: boolean }) 
     <>
       {sat && <p className="overlay px-2.5 py-1 text-xs text-ink-2 tabular">{sat}</p>}
       {layers.ownMap && !OWN_MAP_HIDDEN && !loop.unavailable && !loop.foreign && <OwnMapLine now={d.now} caption={!legends} />}
-      {site && <SickRadarNote icao={site.icao} warned={d.alerts.ranked.length > 0} setRadar={setRadar} />}
+      {site && <SickRadarNote icao={site.icao} warned={d.alerts.ranked.length > 0} brief={calm} setRadar={setRadar} />}
       <CoverageNote data={d} />
       {loop.offline && loop.liveCount > 0 && (
         <p role="status" className="overlay flex items-start gap-2 px-3 py-2 text-xs text-ink-2">
@@ -185,7 +185,7 @@ export const MapNotes = memo(function MapNotes({ data: d, legends, calm = false,
           <GroundNote data={d} brief />
         </div>
       )}
-      <LoopNotes data={d} legends={legends} />
+      <LoopNotes data={d} legends={legends} calm={calm} />
       {!calm && layers.showWaves && <WaveLegend grid={waves.data} hour={d.waveHour} onHour={d.setWaveHour} pending={waves.isLoading} error={waves.error} timeZone={timeZone} />}
       {!calm && layers.modelField !== "off" && <ModelFieldBar field={layers.modelField} model={model} timeZone={timeZone} />}
       <ArchiveStrip timeZone={timeZone} onPick={onPickDate} className="w-full max-w-sm" />
