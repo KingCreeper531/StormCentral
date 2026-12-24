@@ -31,6 +31,8 @@ const WEAKER = 20;
 const UNLIKE = 0.85;
 /** A storm this strong with this much less above it, dB, needn't be so unlike: with rain around the farm its drops look more alike. In rain it's 0.97 and more. */
 const NOTHING_ABOVE = { strong: 42, weaker: 35, unlike: 0.95 };
+/** Where the next beam finds this much within a kilometre, dBZ, it's a storm, with hail or a tornado's debris in it, and no farm the tables don't know. */
+const STORM_ABOVE = 40;
 /** With less than this share of rain and snow among the radar's classes within 12 km there's no rain to show at all. */
 const SOME_RAIN = 0.1;
 /** Unless it goes on above like a storm: this strong there, under a top this high (thousands of feet), and not much weaker. */
@@ -51,7 +53,7 @@ export function withoutFarms({ dbz, beam, evidence: x }: Judged): Float32Array {
   const dry = (i: number) => x.rain12 != null && x.rain12[i]! + x.ice12![i]! < SOME_RAIN;
   const alike = (i: number) => x.cc4?.[i] ?? 1;
   const strange = (i: number, strongest: number) =>
-    strongest >= STRONG && unsupported(i, strongest) && (dry(i) || alike(i) < UNLIKE || (strongest >= NOTHING_ABOVE.strong && alike(i) < NOTHING_ABOVE.unlike && strongest - aboveNear(i) >= NOTHING_ABOVE.weaker));
+    strongest >= STRONG && unsupported(i, strongest) && aboveNear(i) < STORM_ABOVE && (dry(i) || alike(i) < UNLIKE || (strongest >= NOTHING_ABOVE.strong && alike(i) < NOTHING_ABOVE.unlike && strongest - aboveNear(i) >= NOTHING_ABOVE.weaker));
   let out: Float32Array | null = null;
   const around: number[] = [];
   for (let a = 0; a < DIRS; a++) {

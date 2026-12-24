@@ -173,6 +173,16 @@ function highest(v: Float32Array, size: string, out: Float32Array) {
   }
 }
 
+/** The strongest within 4 km of each cell, and the mean within 12, of a beam's mean echo. */
+export function coreAndAround(mean: Float32Array): { core: Float32Array; around: Float32Array } {
+  const out = { core: cells(), around: cells() };
+  highest(mean, "4", out.core);
+  added = null;
+  around(mean, "12", out.around);
+  added = null;
+  return out;
+}
+
 /** Goes over every cell's gates (two radials, four gates) and tells their levels. */
 function gates(p: Level3Product, tell: (cell: number, level: number, middle: boolean) => void) {
   const at = azimuthIndex(p);

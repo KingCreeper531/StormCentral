@@ -5,7 +5,7 @@ import { withoutFarms } from "./farms";
 import type { Planes } from "./forecast";
 import { CLASSES, levelOf, product, SCAN, TOPS, type Echo } from "./fixtures/level3";
 import { CELLS, echoOf, evidenceOf, KMS, likely, type Forest, type Look } from "./likely";
-import { melts, withoutShine } from "./melting";
+import { goesOn, melts, withoutShine } from "./melting";
 import { cutJudged } from "./pack";
 import { judge, PER_KM, QUARTERS, type Model } from "./rain";
 import { evenOut } from "./smooth";
@@ -185,6 +185,23 @@ describe("the melting layer", () => {
     expect(melts(-0.5, 0.99, 24)).toBeCloseTo(0.35);
     expect(melts(-0.5, 0.99, 15)).toBeCloseTo(0.85);
   });
+  it("isn't a low storm, whose core stands out in the next beam as well", () => {
+    // Greenville-Spartanburg on December 10, 2026: a tornado under a top of 18,000 ft.
+    expect(goesOn(53, 24, 0.51)).toBe(1);
+    expect(goesOn(38, 24, 0.51)).toBe(1);
+    // Snow over the layer, even for miles; and the next beam in the layer too.
+    expect(goesOn(34, 30, 1)).toBe(0);
+    expect(goesOn(45, 41, -0.5)).toBe(0);
+    expect(goesOn(20, 3, 1)).toBe(0);
+    const zero: Planes = { ...NOTHING_EXPECTED, zero: new Uint8Array(1799 * 1059).fill(1.5 / 0.025) };
+    const low = { alike: { ...product(SCAN, () => 140), table: new Float32Array(256).fill(0.94) }, tops: product(TOPS, () => 20) };
+    const core = (dbz: number, around: number, size: number): Echo => (az, km) => levelOf(near(az, km, 90, 90, size) ? dbz : around);
+    const shown = (scan: Echo, above: Echo) => at(((j) => withoutShine(Float32Array.from(j.dbz), j))(judged(look(scan, above, low), table(), model(always, always), zero)), 90, 90);
+    expect(shown(core(52, 25, 4), core(45, 15, 4))).toBe(52);
+    expect(shown(core(52, 40, 4), core(26, 24, 4))).toBeLessThan(46);
+    // Hail and debris, whatever is above.
+    expect(shown(core(62, 40, 4), core(26, 24, 4))).toBe(62);
+  });
   it("shines less, and nothing else changes", () => {
     // The lowest beam is about 1 km up at 90 km: 0 degrees at 1.5 km, and 5 km up in the other forecast.
     const zero = (km: number): Planes => ({ ...NOTHING_EXPECTED, zero: new Uint8Array(1799 * 1059).fill(km / 0.025) });
@@ -241,6 +258,14 @@ describe("wind farms", () => {
     const storm: Echo = (az, km) => (near(az, km, 90, 60, 8) ? levelOf(58) : 0);
     const j = judged(look((az, km) => Math.max(storm(az, km), farm(az, km)), storm), table({ strong }));
     expect(at(withoutFarms(j), 90, 60)).toBe(64);
+  });
+  it("aren't hail or a tornado's debris, unlike rain as they are: the storm goes on above", () => {
+    // Evansville on February 19, 2026: 67 dBZ beside a tornado report, 42 in the next beam.
+    const core: Echo = (az, km) => (near(az, km, 90, 60, 3) ? levelOf(67) : 0);
+    const above = (dbz: number): Echo => (az, km) => (near(az, km, 90, 60, 3) ? levelOf(dbz) : 0);
+    const unlike = { ...product(SCAN, () => 140), table: new Float32Array(256).fill(0.7) };
+    expect(at(withoutFarms(judged(look(core, above(42), { alike: unlike }))), 90, 60)).toBe(67);
+    expect(at(withoutFarms(judged(look(core, above(10), { alike: unlike }))), 90, 60)).toBeLessThan(25);
   });
   it("are taken away whole where the radar's classes see no rain around", () => {
     const birds = product(CLASSES, () => 10);

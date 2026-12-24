@@ -1,6 +1,7 @@
 import { DIRECTIONS } from "./area";
-import { KMS, strongestNear } from "./likely";
+import { coreAndAround, KMS, strongestNear } from "./likely";
 import { PER_KM, QUARTERS, type Judged } from "./rain";
+import { ANGLES, BEAMS } from "./tables";
 
 /**
  * Snow that melts on its way down gets a skin of water, and for the few hundred metres until it's rain it shines on radar
@@ -12,7 +13,7 @@ import { PER_KM, QUARTERS, type Judged } from "./rain";
  * means about 4. High clouds alone don't make a storm: behind a line of storms, or far from the radar, rain falls from
  * under tops of 31,000 ft, and what gives it away is the next beam, which finds only 20 to 25 dBZ of snow above the layer.
  * It's taken off by how surely it's the melting layer, and never off snow, which is above it, off weak echo
- * or off a tall storm.
+ * or off a storm: a tall one, or a low one with a core in the next beam.
  */
 const share = (x: number, from: number, to: number) => Math.min(1, Math.max(0, (x - from) / (to - from)));
 
@@ -26,8 +27,21 @@ export function melts(over: number, alike: number, top: number, above = Infinity
   return height * mixed * (1 - share(top, 26, 32) * share(above, 28, 36));
 }
 
-/** How much too strong echo is in the middle of it, dB. Weak echo isn't: under 30 dBZ gauges measured more rain than it stands for. */
-const tooStrong = (dbz: number) => share(dbz, 25, 32) * (3 + 0.2 * (dbz - 30));
+/**
+ * Whether a storm goes on in the next beam, 0 to 1, however low its top. Winter storms with tornadoes ended at 18,000 ft,
+ * and their cores lost 5 to 8 dB. Snow above the layer is even for miles, a storm's core stands out: what's within 4 km
+ * there (`core`) was 29 dB above the mean of the 12 km around in storms, and 5 dB where neither of NOAA's maps had 40 dBZ.
+ * Snow is never as strong as this either, unless that beam (`over`: km above the 0 degree level) looks into the layer too.
+ */
+export function goesOn(core: number, around: number, over: number): number {
+  const seen = core - 4 * (1 - share(over, 0, 0.3));
+  return Math.max(share(core - around, 6, 10) * share(seen, 22, 30), share(seen, 46, 52));
+}
+
+/** How much too strong echo is in the middle of it, dB. Weak echo isn't: under 30 dBZ gauges measured more rain than it stands for. And from 60 on it's hail or debris: no snow shines like that. */
+const tooStrong = (dbz: number) => share(dbz, 25, 32) * (3 + 0.2 * (dbz - 30)) * (1 - share(dbz, 54, 60));
+/** How much higher the next beam looks, km for every km out. */
+const RISES = Math.tan(((ANGLES[BEAMS.indexOf("N1B")]! - ANGLES[0]) * Math.PI) / 180);
 
 /** The echo without the melting layer's shine. `dbz` is on the grid of rain.ts, changed in place. Without a forecast nobody knows the 0 degree level, and it stays. */
 export function withoutShine(dbz: Float32Array, { evidence: x }: Judged): Float32Array {
@@ -38,10 +52,13 @@ export function withoutShine(dbz: Float32Array, { evidence: x }: Judged): Float3
     const most = m1Up && !beam![i] ? strongestNear(m1Up, i) : -99;
     return most > 0 ? most : Infinity;
   };
+  const next = m1Up && coreAndAround(m1Up);
   for (let d = 0; d < DIRECTIONS; d++) {
     for (let k = 0; k < KMS; k++) {
       const i = (d >> 1) * KMS + k;
-      const sure = melts(high[i]! - zero[i]!, cc4?.[i] || 0.98, topx4[i]!, aboveIt(i));
+      const over = high[i]! - zero[i]!;
+      let sure = melts(over, cc4?.[i] || 0.98, topx4[i]!, aboveIt(i));
+      if (sure && next && !beam![i]) sure *= 1 - goesOn(next.core[i]!, next.around[i]!, over + (k + 0.5) * RISES);
       if (!sure) continue;
       for (let q = 0; q < PER_KM; q++) {
         const at = d * QUARTERS + k * PER_KM + q;
