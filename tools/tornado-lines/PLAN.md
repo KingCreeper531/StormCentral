@@ -48,3 +48,14 @@ As in `tools/tornado-sky/PLAN.md` (branch `tornado-sky`). Truth: a tornado that 
 
 ## What can be reached at all
 By the keeper's count about a third of path 2's marks at 2.7 a day lie in a line at least 100 km long (38 of 119 on 44 days, `../tornado-proof/WIDER.md`). In an earlier test of this kind the 99% range was about 10 of 100 right marks to each side (`tornado-far`: 95 right marks to 92, -6 to 15). If all of a gain comes from lines, their right marks would have to rise by very roughly a third to show. So a number can pass the gate and still not show in the count. Then it is a lead, not a gain.
+
+## The smallest effect the gate can see (before any tornado was read)
+98 days (`gate-days.txt`), 86 of them with places at the front of a line, 33,262 rows. Of the 74,565 rows with a chance of 0.01 and more 37,706 lie on a line, and 4,444 of those are too far from its front. 100 sets of made-up tornadoes, drawn from the chance alone for pieces of 30 minutes of a track, with days richer or poorer than said (start number 7; the draws of the ranges and the halves of the days use 0 and 1).
+
+Found 4 times in 5, after the correction for nine, from an odds ratio for one standard deviation of:
+
+| 1 across, 3 km | 2 along | 3 across, 1 km | 4 balance | 5 bulge | 6 faster | 7 behind | 8 end | 9 the three |
+|---|---|---|---|---|---|---|---|---|
+| 1.32 | 1.66 | 1.25 | 1.17 | 1.21 | 1.14 | 1.19 | 1.45 | 1.20 |
+
+Real tornadoes come in larger groups than made-up ones, so the real limits are rather a little higher. `made_up.py`: the gate finds nothing without an effect, and a planted one.
