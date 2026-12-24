@@ -1,5 +1,6 @@
 import type { WarningKey } from "../what-came-key";
 import { cached } from "./cache";
+import { withRealEnds } from "./real-ends";
 import { parsePointWarnings } from "./storm-history-parse";
 import { trueNow } from "./true-time";
 import type { Feed } from "./types";
@@ -20,14 +21,17 @@ export interface RecentWarning {
 
 export interface RecentWarnings {
   warnings: RecentWarning[];
-  /** False where the National Weather Service doesn't warn: no warning means nothing there. */
+  /** False where the National Weather Service most likely doesn't warn (a rough outline: a few US islands are outside it), and no warning says little. */
   covered: boolean;
 }
 
 /** The tornado, severe thunderstorm and flash flood warnings that ended in the last week, the newest first. */
-export function recentWarnings(raw: unknown, now: number): RecentWarning[] {
+export async function recentWarnings(raw: unknown, now: number): Promise<RecentWarning[]> {
   if (!Array.isArray((raw as { sbws?: unknown } | null)?.sbws)) throw new HttpError("The warnings archive sent something else", 502);
-  return parsePointWarnings(raw, now - RECENT_DAYS * DAY, now)
+  const listed = parsePointWarnings(raw, now - RECENT_DAYS * DAY, now);
+  // One whose real end can't be had fails the list: it may still be in effect. Nobody extends one for days.
+  const warnings = await withRealEnds(listed, (w) => Date.parse(w.expires) < now && now - Date.parse(w.expires) < 2 * DAY);
+  return warnings
     .flatMap((w) => (w.key && Date.parse(w.expires) < now ? [{ name: w.name, issued: w.issued, ended: w.expires, key: w.key }] : []))
     .reverse();
 }
@@ -46,7 +50,7 @@ export const recentWarningsFeed: Feed<RecentWarnings> = {
       // The days are of when a warning began, and the last one isn't included: a day more on both ends.
       return upstreamJson<unknown>(`https://mesonet.agron.iastate.edu/json/sbw_by_point.py?${at}&sdate=${day(trueNow() - (RECENT_DAYS + 2) * DAY)}&edate=${day(trueNow() + 2 * DAY)}`, { timeoutMs: 20_000, picked: true });
     });
-    const warnings = recentWarnings(raw, trueNow());
+    const warnings = await recentWarnings(raw, trueNow());
     return { warnings, covered: warnings.length > 0 || (await (await import("./everything")).warnsAt(p)) };
   },
 };

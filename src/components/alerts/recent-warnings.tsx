@@ -17,7 +17,7 @@ function List({ lat, lon }: { lat: number; lon: number }) {
   const time = (iso: string) => new Intl.DateTimeFormat(t.locale, withClock({ weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" })).format(Date.parse(iso));
   if (error && !data) return <ErrorNote error={error} what="the past warnings" />;
   if (!data) return <p role="status" className="note">{t("Loading…")}</p>;
-  if (!data.warnings.length) return <p role="status" className="note">{data.covered ? t("No tornado, severe thunderstorm or flash flood warning that covered this place ended in the last 7 days.") : t("Only the US National Weather Service's warnings are listed here, and it doesn't warn for this place.")}</p>;
+  if (!data.warnings.length) return <p role="status" className="note">{data.covered ? t("No tornado, severe thunderstorm or flash flood warning that covered this place ended in the last 7 days.") : t("No US warning is listed for this place in the last 7 days. Only the US National Weather Service's warnings are listed here.")}</p>;
   return (
     <ul className="divide-y divide-line">
       {data.warnings.map((w) => {
