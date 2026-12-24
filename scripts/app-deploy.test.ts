@@ -65,7 +65,7 @@ describe.skipIf(process.platform !== "linux")("vps/app-deploy.sh keeps every ver
     const stubs = {
       runuser: 'shift 3; if [ "$2" = clone ] && [ -f "$APP/../no-clone" ]; then exit 137; fi; exec "$@"',
       npm: "exit 0",
-      npx: 'if [ "$1" = esbuild ]; then if [ -f mapless ]; then exit 1; fi; cat version > .mosaic.mjs; exit 0; fi; if [ -f broken ]; then exit 1; fi; mkdir -p .next/static/chunks; echo same > .next/static/chunks/shared.js; cat version > ".next/static/chunks/$(cat version).js"',
+      npx: 'if [ "$1" = esbuild ]; then if [ -f mapless ]; then exit 1; fi; cat version > .mosaic.mjs; exit 0; fi; if [ -f broken ]; then exit 1; fi; mkdir -p .next/static/chunks; echo same > .next/static/chunks/shared.js; cat version > ".next/static/chunks/$(cat version).js"; mkdir -p .next/cache/turbopack; cat version >> .next/cache/turbopack/built; echo >> .next/cache/turbopack/built',
       // Our own radar map is there when a test says so.
       systemctl:
         'case "$1" in is-enabled | is-active) [ -f "$APP/../map-installed" ]; exit ;; stop) echo "$2 stops" >> "$APP/../paused"; exit ;; start) echo "${!#} goes on" >> "$APP/../paused"; exit ;; esac; echo "$2 $(cat "$APP/current/version")" >> "$APP/../restarted"',
@@ -186,6 +186,23 @@ describe.skipIf(process.platform !== "linux")("vps/app-deploy.sh keeps every ver
     expect(deploy().status).toBe(0);
     expect(placesOf()).toEqual(["new.bin", "same.bin"]);
     expect(sets()).toHaveLength(1);
+  });
+
+  it("takes the compiler's cache along from version to version, and starts from nothing after a build that failed", () => {
+    const cache = (sha: string) => path.join(app, "releases", sha, ".next/cache/turbopack/built");
+    const built = () => readFileSync(cache(running()), "utf8").split("\n").filter(Boolean);
+    const one = commit("cache-one");
+    expect(deploy().status).toBe(0);
+    commit("cache-two");
+    expect(deploy().status).toBe(0);
+    expect(built().slice(-2)).toEqual(["cache-one", "cache-two"]);
+    expect(existsSync(cache(one))).toBe(false);
+
+    commit("cache-three", "broken");
+    expect(deploy().status).toBe(1);
+    commit("cache-four");
+    expect(deploy().status).toBe(0);
+    expect(built()).toEqual(["cache-four"]);
   });
 
   const map = (s = running()) => path.join(app, "releases", s, ".mosaic.mjs");
