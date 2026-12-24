@@ -207,8 +207,10 @@ export interface AppState {
   proAsked: boolean;
   /** A radar-detected rotation tapped on another page's map (a storm cell's id), until Radar has opened its details. Not saved. */
   cellAsked: string | null;
-  /** Opens Radar on that rotation. */
-  showRotation: (cell: string) => void;
+  /** It was asked for as a detected rotation (TVS), so its details stay open when the next scan shows none. */
+  cellTvs: boolean;
+  /** Opens Radar on that storm. */
+  showRotation: (cell: string, tvs?: boolean) => void;
 }
 
 export type WidgetBackground = "solid" | "transparent";
@@ -387,8 +389,9 @@ export const useAppStore = create<AppState>()(
       paletteOpen: false,
       proAsked: false,
       cellAsked: null,
-      showRotation: (cellAsked) => {
-        set({ cellAsked });
+      cellTvs: true,
+      showRotation: (cellAsked, cellTvs = true) => {
+        set({ cellAsked, cellTvs });
         get().setMode("severe");
       },
       riverGauges: [],

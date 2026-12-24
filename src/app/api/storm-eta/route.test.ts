@@ -12,6 +12,10 @@ let cells: StormCell[] = [];
 
 vi.mock("@/lib/feeds/storm-cells", () => ({ stormCellsFeed: { load: async () => ({ cells, updated: SCAN }) } }));
 
+let warnings: () => Promise<{ alerts: object[]; updated: string }> = async () => ({ alerts: [], updated: SCAN });
+const asked = vi.fn(() => warnings());
+vi.mock("@/lib/feeds/alerts", () => ({ national: () => asked() }));
+
 const get = async (q: string) => {
   const { GET } = await import("./route");
   return GET(new Request(`https://example.test/api/storm-eta?${q}`));
@@ -34,6 +38,35 @@ describe("GET /api/storm-eta", () => {
     const body = (await (await get(`lat=${HOME.lat}&lon=${HOME.lon}`)).json()) as StormEtaResponse;
     expect(body.storms).toEqual([]);
     expect(body.passing).toHaveLength(1);
+  });
+
+  it("tells a weak rotation to no app, old or new, unless an official warning holds at the storm", async () => {
+    cells = [{ ...arriving, maxDbz: 34, maxHailIn: 0, severeHailProb: 0 }];
+    const count = async () => ((await (await get(`lat=${HOME.lat}&lon=${HOME.lon}`)).json()) as StormEtaResponse).storms.length;
+    expect(await count()).toBe(0);
+    const { lat, lon } = arriving;
+    const box = [[-0.1, -0.1], [0.1, -0.1], [0.1, 0.1], [-0.1, 0.1], [-0.1, -0.1]].map(([x, y]) => [lon + x!, lat + y!]);
+    warnings = async () => ({ alerts: [{ event: "Tornado Warning", geometry: { type: "Polygon", coordinates: [box] }, source: "nws", ends: "2023-04-20T01:00:00Z", expires: "2023-04-20T01:00:00Z" }], updated: SCAN });
+    expect(await count()).toBe(1);
+    // Nor does the answer hang on a weather service that fails.
+    warnings = () => Promise.reject(new Error("down"));
+    expect(await count()).toBe(0);
+    asked.mockClear();
+    // One without rotation has nothing to ask.
+    cells = [{ ...arriving, tvs: null, meso: null }];
+    expect(await count()).toBe(1);
+    expect(asked).not.toHaveBeenCalled();
+  });
+
+  it("says that no warning holds at a rotating storm only when it knows", async () => {
+    cells = [{ ...arriving, topKft: 45 }];
+    const unwarned = async () => ((await (await get(`lat=${HOME.lat}&lon=${HOME.lon}`)).json()) as StormEtaResponse).storms[0]!.unwarned;
+    warnings = async () => ({ alerts: [], updated: SCAN });
+    expect(await unwarned()).toBe(true);
+    warnings = async () => ({ alerts: [], updated: "2023-04-20T00:20:00Z" });
+    expect(await unwarned()).toBeUndefined();
+    warnings = () => Promise.reject(new Error("down"));
+    expect(await unwarned()).toBeUndefined();
   });
 
   it("still refuses a request without a place", async () => {
