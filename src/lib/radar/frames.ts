@@ -60,8 +60,8 @@ export function frameLabel(frame: RadarFrame, timeZone: PlaceZone, t: Translator
   return frame.forecast ? t("Forecast {time}", { time }) : `${frame.approximate ? "~" : ""}${time}`;
 }
 
-/** Whether so much of a future frame is striped that it takes words: `unknown`, beyond a sliver at the edge. */
-export const isStriped = (f: Pick<RadarFrame, "unknown"> | undefined): boolean => (f?.unknown ?? 0) >= 0.005;
+/** Whether a future frame has stripes that take words: the worker leaves out a sliver at the edge. */
+export const isStriped = (f?: Pick<RadarFrame, "unknown">): boolean => !!f?.unknown;
 
 /** `2026-10-07T14:23:00Z` → `202610071423` (UTC). */
 export function compactUtc(d: Date): string {

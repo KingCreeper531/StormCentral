@@ -209,6 +209,9 @@ async function follow(layer: NowcastLayer, job: NowcastJob, wide: Grid | null, s
   return { layer, newest, around, perMin, pieces, echoes: wet(newest, g) || (!!wide && !!around && wet(around, wide)) };
 }
 
+/** Stripes on less of the map than this are a sliver nobody asks about. */
+const WORTH_WORDS = 0.005;
+
 /** The wider area of the job before. */
 let lastWide: Grid | null = null;
 
@@ -261,7 +264,7 @@ async function run(job: NowcastJob, signal: AbortSignal): Promise<NowcastRespons
     leaveUnseen(picture, blind);
     const unknown = hatch(picture, g.width, g.height, VIEW_MARGIN / (1 + 2 * VIEW_MARGIN));
     ctx.putImageData(new ImageData(picture, g.width, g.height), 0, 0);
-    frames.push({ lead, image: await canvas.convertToBlob({ type: "image/png" }), unknown });
+    frames.push({ lead, image: await canvas.convertToBlob({ type: "image/png" }), unknown: unknown < WORTH_WORDS ? 0 : unknown });
   }
   return { id: job.id, ok: true, frames, without };
 }
