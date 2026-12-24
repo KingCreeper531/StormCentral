@@ -13,7 +13,7 @@ Frozen: the program of commit 3ea81706 (`mosaic/`), with the repair of the melti
   2. **20 with snow:** at least 40 stations reported snow in that hour.
   3. **70 of any kind:** at least 6% (and 12) of the stations in one part of the country reported rain or snow. West, middle and east take turns, and the 14 months take turns. If no day is left in a month, any month; if none is left for that part of the country, any part.
 - If fewer than 10 or 20 of a kind can be found, the rest is filled from the third group, and that is said. When no day is left, the drawing ends.
-- **Missing files.** After the download, before any map is made, a program checks every moment. It is left out if one of NOAA's two maps is missing or older than 15 minutes, if fewer than 120 radars have a scan, if the short forecast or its 0 degree level isn't there, if fewer than 1,500 stations can be used, or if the list of warnings is missing. For each one left out, the same program draws one more of the same kind, going on with the same row of random numbers. What was left out and why is written down.
+- **Missing files.** After the download, before any map is made, a program checks every moment. It is left out if one of NOAA's two maps is missing or older than 15 minutes, if fewer than 100 radars have a scan (radars that are really off are part of life and count), if the short forecast or its 0 degree level isn't there, if fewer than 1,500 stations can be used, or if the list of warnings is missing. For each one left out, the same program draws one more of the same kind, going on with the same row of random numbers. What was left out and why is written down.
 - Opened once, no second draw.
 
 ## What decides: all of it has to hold

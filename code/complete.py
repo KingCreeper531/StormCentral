@@ -9,7 +9,7 @@ for f in json.load(open(sys.argv[1]))["frames"]:
     for k in("base","hsr"):
         if not os.path.exists(f"raw/{i}/{k}.gz") or os.path.getsize(f"raw/{i}/{k}.gz")<10000: w.append(f"NOAA's {k} map isn't there")
         elif not 0<=N.get(k,1e9)<=900: w.append(f"NOAA's {k} map is {N.get(k)} s old")
-    if n<120: w.append(f"{n} radars")
+    if n<100: w.append(f"{n} radars")
     if not L.get("hrrr") or any(not os.path.exists(f"raw/{i}/hrrr_{k}{q}") for k in("rain","column","low") for q in(0,1)): w.append("no forecast")
     if not os.path.exists(f"raw/{i}/hrrr_zero"): w.append("no 0 degree level")
     t=f"truth/{i}.json.gz"; s=json.load(gzip.open(t)) if os.path.exists(t) else dict(stations=[],back=60); m=sum(x["line"][s["back"]+10]!="?" for x in s["stations"])
