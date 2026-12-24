@@ -32,6 +32,7 @@ import type { FeedResponse, PostDto } from "@/lib/community";
 import type { StormCellsResponse } from "@/lib/feeds/storm-cells";
 import type { StormEtaResponse } from "@/lib/storm-eta";
 import type { StormReportsResponse } from "@/lib/feeds/storm-reports";
+import { newestReports } from "@/lib/report-changes";
 import type { TropicalResponse } from "@/lib/feeds/tropical";
 import { bearingDeg, haversineKm, measuredFrom, type BBox, type LatLon } from "@/lib/geo";
 import { MAX_GAUGE_RADIUS_KM, useAppStore } from "@/store/app-store";
@@ -569,7 +570,9 @@ export function useOutlook(enabled: boolean, kind: OutlookKind = "categorical") 
 
 const stormReportsQuery = (hours: number, end: number | null) => ({
   queryKey: qk.stormReports(hours, end),
-  queryFn: ({ signal }: { signal: AbortSignal }) => getJson<StormReportsResponse>(stormReportsPath(hours, end), { signal, timeoutMs: 25_000 }),
+  // Asked again, only what's new comes over the line.
+  queryFn: ({ signal, client }: { signal: AbortSignal; client: QueryClient }) =>
+    newestReports(stormReportsPath(hours, end), end != null ? undefined : client.getQueryData<StormReportsResponse>(qk.stormReports(hours, end)), <T>(path: string) => getJson<T>(path, { signal, timeoutMs: 25_000 })),
   staleTime: end != null ? Infinity : 60_000,
 });
 
