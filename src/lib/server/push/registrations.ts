@@ -28,7 +28,7 @@ export interface Registration extends Phone {
   seenDay: number;
   /** Its address has taken a message before. Only the file has this. */
   works?: true;
-  /** One that hasn't taken a message yet, and since when it's here (ms). Only the file has this. */
+  /** A browser that hasn't taken a message yet, and since when it's here (ms). Only the file has this. */
   since?: number;
   /** How often in a row its address has refused one while others took theirs. Only the file has this. */
   refused?: number;
@@ -126,7 +126,7 @@ export class Registrations {
     return this.byId.get(id);
   }
 
-  /** Those that never took a message. One the file knew nothing of counts as one that has. */
+  /** Browsers that never took a message. One the file knew nothing of counts as one that has. */
   unproven = () => [...this.byId.values()].filter((r) => r.since && !r.works);
 
   all = () => [...this.byId.values()];
@@ -187,7 +187,7 @@ export class Registrations {
       );
       // It signed off meanwhile: that is next.
       if (this.leaving.has(r.id)) throw new Error("Signed off");
-      const { works, since = was ? undefined : Date.now() } = (was?.endpoint === r.endpoint && was) || {};
+      const { works, since = was ? undefined : inBrowser(r) ? Date.now() : undefined } = (was?.endpoint === r.endpoint && was) || {};
       for (const other of [this.byId.get(r.id), this.byEndpoint.get(r.endpoint)]) if (other) this.drop(other.id);
       this.add({ ...r, ...(works ? { works } : since && { since }) });
       this.soon();

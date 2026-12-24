@@ -148,13 +148,13 @@ export class PushSender {
     setTimeout(() => this.add(job), wait);
   }
 
-  private post({ phone, text, topic, rank }: Job, ttl: number): Promise<Answer> {
+  private post({ phone, text, topic }: Job, ttl: number): Promise<Answer> {
     const { origin, hostname, pathname, search } = new URL(phone.endpoint);
     const body = encrypt(text, Buffer.from(phone.p256dh, "base64url"), Buffer.from(phone.auth, "base64url"));
     const headers = {
       ttl: String(ttl),
-      // Without it the phone sleeps on. What isn't about the weather can wait until it wakes: Google counts the urgent ones.
-      urgency: rank < 0 && !topic ? "low" : "high",
+      // Without it the phone sleeps on.
+      urgency: "high",
       ...(topic && { topic }),
       "content-encoding": "aes128gcm",
       "content-type": "application/octet-stream",
