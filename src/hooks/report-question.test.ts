@@ -19,7 +19,7 @@ describe("asking for the storm reports again", () => {
     const path = stormReportsPath(LSR_HOURS);
     const fetch = vi.fn();
     vi.stubGlobal("fetch", fetch);
-    vi.stubGlobal("window", { __early: { [path]: { answer: Promise.resolve(Response.json(list("new"))), at: performance.now() } } });
+    vi.stubGlobal("window", { __early: { [path]: { answer: Promise.resolve(Response.json(list("new"))), at: performance.now(), clock: Date.now(), stop: () => {} } } });
     const qc = new QueryClient();
     const key = qk.stormReports(LSR_HOURS);
     qc.setQueryData(key, list("old"), { updatedAt: 1 });
