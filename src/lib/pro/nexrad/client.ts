@@ -95,14 +95,30 @@ export function subscribeDecoded(cb: () => void) {
 export const decodedVersion = () => version;
 export const peekDecoded = (key: string) => entries.get(key);
 
+/** Radar and start of a volume, the same for its file and its real-time chunks. */
+const scanOf = (url: string) => (/([A-Z]{4}\d{8}_\d{6})/.exec(url) ?? /([A-Z]{4})\/\d+\/(\d{8})-(\d{6})-/.exec(url))?.slice(1).join("").replace("_", "");
+
+/** The same picture made from the real-time chunks, when a volume's file has only just come. */
+function fromChunks(job: Extract<DecodeJob, { kind: "l2" }>): DecodedFrame | null {
+  const scan = scanOf(job.url);
+  for (const live of scan ? settled.values() : []) {
+    if (scanOf(live.urls[0]!) !== scan || live.moment !== job.moment || live.angle !== job.angle || live.scale !== job.scale || flags(live) !== flags(job)) continue;
+    const e = entries.get(jobKey(live));
+    if (e?.state === "done") return e.frame;
+  }
+  return null;
+}
+
 /**
  * A job's decoded frame, once there is one. For a sweep still being scanned
  * whose newest chunks are decoding (or failed to): the last one decoded, so
- * the live frame doesn't blink out each time more of it arrives.
+ * the live frame doesn't blink out each time more of it arrives, nor when the
+ * finished volume takes its place.
  */
 export function decodedFrame(job: DecodeJob): DecodedFrame | null {
   const e = entries.get(jobKey(job));
   if (e?.state === "done") return e.frame;
+  if (job.kind === "l2") return fromChunks(job);
   if (job.kind !== "l2chunks") return null;
   const group = `${chunkGroup(job)}|`;
   let best: DecodedFrame | null = null;
@@ -310,7 +326,8 @@ function requestLoop(jobs: readonly DecodeJob[], first = jobs.length - 1, ahead 
   const asked = Date.now();
   // Whether every volume is downloaded from its beginning now, and nothing else is.
   const tells = !waiting.size && jobs.every((j) => j.kind !== "l3" && !homes.has(volumeOf(j)!));
-  requestDecode(job, !ahead);
+  // The finished volume of a scan that's on screen already: that picture has the weather service's folds, so this one waits for them.
+  requestDecode(job, !ahead || (job.kind === "l2" && !!decodedFrame(job)));
   // Level III files are small.
   const wait = ahead && job.kind !== "l3" && entries.get(key)?.state === "pending";
   const others = jobs.filter((_, i) => i !== first);

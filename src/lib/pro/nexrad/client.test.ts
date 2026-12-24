@@ -21,6 +21,8 @@ const asked = new Map<string, number>();
 const folds = new Map<string, (r: object) => void>();
 /** The volumes nobody was looking at when they were asked for. */
 const patient = new Set<string>();
+/** Chunks that end their sweep. */
+const whole = new Set<string>();
 
 /** Which worker got what. */
 const jobsOf = new Map<FakeWorker, string[]>();
@@ -33,7 +35,7 @@ class FakeWorker {
     const url = req.kind === "l2chunks" ? req.urls.at(-1)! : "url" in req ? req.url : "";
     asked.set(url, (asked.get(url) ?? 0) + 1);
     jobsOf.set(this, [...(jobsOf.get(this) ?? []), req.kind === "l2chunks" ? req.urls[0]! : url]);
-    const result = without.has(url) ? { ok: false, error: "No such cut in this volume", empty: true, cuts: [0.5] } : failing.has(url) ? { ok: false, error: "Download failed" } : { ok: true, sweep, colors: new Uint8Array(4), cuts: [], complete: req.kind !== "l2chunks" };
+    const result = without.has(url) ? { ok: false, error: "No such cut in this volume", empty: true, cuts: [0.5] } : failing.has(url) ? { ok: false, error: "Download failed" } : { ok: true, sweep, colors: new Uint8Array(4), cuts: [], complete: req.kind !== "l2chunks" || whole.has(url) };
     // Velocity pictures from "wind…" get the weather service's folds once the test sends them.
     const more = result.ok && url.startsWith("wind");
     if (more) folds.set(url, (r) => this.onmessage?.({ data: { id: req.id, later: true, ...r } } as MessageEvent));
@@ -129,6 +131,28 @@ describe("decoded frame cache", () => {
     expect(decodedFrame(next)?.key).toBe(jobKey(next));
     // Another tilt of the same volume isn't a stand-in.
     expect(decodedFrame({ ...next, angle: 1.5 } as DecodeJob)).toBeNull();
+  });
+
+  it("keeps a live sweep's frame up until its finished volume is decoded", async () => {
+    const wind = { moment: "VEL", angle: 0.5, scale: "vel", dealias: true } as const;
+    const live: DecodeJob = { kind: "l2chunks", urls: ["https://chunks/KSRX/549/20261224-014113-001-S"], ...wind };
+    const file = (name: string): Extract<DecodeJob, { kind: "l2" }> => ({ kind: "l2", url: `slow://archive/2026/12/24/KSRX/${name}_V06`, ...wind });
+    whole.add(live.urls[0]!);
+    const release = holdDecodes([live]);
+    await settle();
+    const same = file("KSRX20261224_014113");
+    const releaseFile = holdDecodes([same]);
+    release();
+    expect(peekDecoded(jobKey(same))?.state).toBe("pending");
+    expect(decodedFrame(same)?.key).toBe(jobKey(live));
+    // Nobody waits for it, so it may wait for the weather service's folds.
+    expect(patient.has(same.url)).toBe(true);
+    slow.get(same.url)!();
+    await settle();
+    expect(decodedFrame(same)?.key).toBe(jobKey(same));
+    // Not for another scan, tilt or product.
+    for (const other of [file("KSRX20261224_014942"), { ...same, angle: 1.3 }, { ...same, dealias: false }]) expect(decodedFrame(other)).toBeNull();
+    releaseFile();
   });
 
   it("keeps that last frame up when the newer chunks fail, until they decode", async () => {
