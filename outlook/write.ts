@@ -74,12 +74,14 @@ export function writeAreas(run: Date, layers: Layers, fixed: Fixed): Written {
     const [mu, mv] = [middle(own.map((s) => raw("mu_2")[s]!)), middle(own.map((s) => raw("mv_2")[s]!))];
     const east = mu * Math.cos(turn) + mv * Math.sin(turn);
     const north = mv * Math.cos(turn) - mu * Math.sin(turn);
+    // Each kind has a formula of its own; any kind can't be less likely than one of them.
+    const stated = Object.fromEntries(KINDS.map((k) => [k, Math.round(areaChance(own, chance[k], fixed.formula, k) * 100) / 100])) as AutoArea["chance"];
     return {
       id: `${iso(run.getTime()).slice(0, 13)}-${n + 1}`,
       ring: outline(own),
       km2: Math.round(own.length * CELL_KM ** 2),
       states: states.slice(0, 5).map((x) => ({ code: fixed.codes[x.code]!, part: partOf(x.mine, x.all) })),
-      chance: Object.fromEntries(KINDS.map((k) => [k, Math.round(areaChance(own, chance[k], fixed.formula, k) * 100) / 100])) as AutoArea["chance"],
+      chance: { ...stated, any: Math.max(...KINDS.map((k) => stated[k])) },
       air: {
         cape: spread(values("mlcape"), 50),
         cin: spread(values("mlcin"), 5),
@@ -127,8 +129,8 @@ export function balloonNear(squares: readonly number[], list: readonly Balloon[]
     };
   }
   if (!best) return null;
-  const { away: _, ...check } = best;
-  return check;
+  const { name, time, km, measured, model: said } = best;
+  return { name, time, km, measured, model: said };
 }
 
 /** The stations inside an area against the model for this hour. Null with fewer than 5. */

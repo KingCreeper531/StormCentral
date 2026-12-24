@@ -1,0 +1,50 @@
+# Automatic storm outlook
+
+Every hour GitHub Actions works out where in the lower 48 states severe storms are possible in the next hours, and
+publishes the numbers as one small JSON file. The app draws the areas (Radar, Layers, "Automatic storm outlook", an
+experiment that's off by default) and puts the numbers into words, in English or Spanish. It's unofficial and says so in
+its first line and on the map. No AI and no key: a weighted sum and fixed sentences.
+
+| File | What it does |
+|---|---|
+| `load.ts` | Loads single fields of the newest HRRR run by byte range (about 45 MB of its files' several GB), the radar mosaic (MRMS), the last balloons and the airport stations (both from IEM). |
+| `write.ts` | Runs the formula, groups the squares into areas, and collects each area's numbers, the nearest balloon's and the stations' differences from the model. |
+| `main.ts` | Runs it all. Does nothing when the newest run is out already, and waits a few minutes for one that isn't complete. |
+| `data/` | The formula, how common reports are by place, time of year and time of day, each square's state, and the balloon stations. Written by the research. |
+| `../src/lib/auto-outlook/` | What the app shares: the GRIB2 reader, the grid, the formula's fields, the outlines, the words. |
+
+## The rules it keeps
+
+- A map without an area means it has nothing to say, never that a place is safe.
+- It never sends a notification and lies under every official warning, watch and discussion. Those about the same place
+  stand above its own text.
+- Every number comes from the data, with its time. Chances are what the test found for areas like it.
+- When its run is more than two behind (3.5 hours old), the app shows nothing (`currentAreas`).
+
+## The test
+
+The formula, the limit from which a square is drawn and the stated chances come from a test with whole days, simple
+opponents and proof days that stayed closed until one version was frozen. The rules, the code and the scores are on the
+`auto-discussions-research` branch (`research/auto-discussions/`). A change to `src/lib/auto-outlook/fields.ts` or
+`data/formula.json` is another version and needs a test of its own.
+
+RESULTS
+
+Balloons and stations are only compared and named. They don't change an area or a chance, and it isn't tested whether
+that would help.
+
+## Where it runs
+
+`.github/workflows/auto-outlook.yml`, started twice an hour by cron-job.org (`shorts/cron-job-org.ts`; run the "Set up
+cron-job.org" workflow once after merging) and by GitHub's own schedule as a backup. It publishes `outlook.json` to the
+**outlook-data** branch, always one single commit, and `/api/auto-outlook` reads it from there. A run of the model is
+complete about 65 minutes after its time, and writing takes 5 to 15 seconds, 55 to 75 MB of download and up to 500 MB
+of memory. That memory for an hourly job is why it doesn't run on the app's server, which is busiest on storm days.
+
+## Try it
+
+```sh
+npm install
+npx tsx outlook/main.ts                              # the newest run, to outlook/out/outlook.json
+OUTLOOK_RUN=2024-05-06T21 npx tsx outlook/main.ts    # a past one (UTC), without the stations
+```
