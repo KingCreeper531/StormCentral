@@ -4,9 +4,9 @@ import { CircleAlert } from "lucide-react";
 import { Fragment, memo } from "react";
 import { useIntlTimes } from "@/hooks/queries";
 import { useCanRecolor } from "@/hooks/use-safe-colors";
+import { useIn48 } from "@/hooks/use-in48";
 import { useT } from "@/lib/i18n/use-t";
 import { areaAt, lower48InView, MOSAIC_AREAS, seenWell } from "@/lib/radar/areas";
-import { outside48 } from "@/lib/radar/beyond";
 import { INTL_RADARS, intlMinutes, intlRadarsInView, isIntlRadarId } from "@/lib/radar/intl";
 import { satelliteLabel } from "@/lib/radar/satellite";
 import { cn } from "@/lib/utils";
@@ -32,7 +32,7 @@ function rich(text: string, parts: Record<string, React.ReactNode>): React.React
 /** The outlook's and the snow map's own legends, while those layers are on. */
 export function LayerLegends({ data: d }: { data: RadarData }) {
   const { layers, radar, archived, outlook, loc } = d;
-  const outside = outside48(loc);
+  const outside = useIn48(loc) === false;
   return (
     <>
       {layers.showOutlook && (outlook.data?.features.length ?? 0) > 0 && <OutlookLegend kind={radar.outlookKind} features={outlook.data?.features ?? []} outside={outside} />}

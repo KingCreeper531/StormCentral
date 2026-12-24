@@ -42,6 +42,26 @@ describe("a place the weather service gives no answer for", () => {
     expect((alertsFeed.maxAge as (p: URLSearchParams, d: unknown) => number)(new URLSearchParams("lat=1&lon=1"), { alerts: [], partial: true })).toBe(15);
   });
 
+  it("gets them at a border too when the outline of the US doesn't load", async () => {
+    vi.doMock("../us-outline-exact", () => {
+      throw new Error("Failed to load chunk");
+    });
+    vi.resetModules();
+    try {
+      const answer = async (url: string) => {
+        if (url.includes("point=")) throw new HttpError("no", 503, url);
+        return { features: [feature("detroit", "Tornado Warning", [42.332, -83.046]), feature("keywest", "Tornado Warning", [24.556, -81.78])] };
+      };
+      (await import("./upstream")).setUpstreamTransport(answer);
+      const { alertsFeed: feed } = await import("./alerts");
+      for (const [id, place] of [["detroit", "lat=42.332&lon=-83.046"], ["keywest", "lat=24.556&lon=-81.78"]] as const)
+        expect(await after(2_500, feed.load(new URLSearchParams(place)) as Promise<AlertsResponse>)).toMatchObject({ partial: true, alerts: [{ id }] });
+    } finally {
+      vi.doUnmock("../us-outline-exact");
+      vi.resetModules();
+    }
+  });
+
   it("gets them within seconds when it doesn't answer at all, and its own list as soon as there is one", async () => {
     all = () => [];
     place = () => "hangs";
