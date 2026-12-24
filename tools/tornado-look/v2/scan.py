@@ -1,12 +1,12 @@
 """
-The TorNet network (network.py, MIT license) on the storms that a first model picks out of ProbSevere.
+The TorNet network (network.py, MIT license) on the storms that a first model picks out.
 
   python scan.py jobs <table folder> <list of days> <first model's scores> <way> <lowest chance> <out.json>
   python scan.py run  <out.json> <folder> <decode.cjs> <tornet-more.onnx> [processes]
   python scan.py build <tornet.onnx> <tornet-more.onnx>       the same network, its map and last inner layer as outputs too
 
 A storm is looked at in every volume of the nearest radar within 150 km, from the first file at the lowest chance or above to
-10 minutes after the last. Kept per look: the network's whole map (8 × 15, each about 7.5 degrees × 4 km), and its last inner
+4 minutes after the last. Kept per look: the network's whole map (8 × 15, each about 7.5 degrees × 4 km), and its last inner
 layer at the map's highest place near the storm's middle. No warning, no report, nothing from later volumes.
 """
 import datetime as dt
@@ -30,7 +30,7 @@ from storms import RADARS  # noqa: E402
 from truth import km  # noqa: E402
 
 UTC = dt.timezone.utc
-MOST_KM, AFTER_S = 150, 600
+MOST_KM, AFTER_S = 150, 240
 SITES = sorted(RADARS)
 SLAT, SLON = np.array([RADARS[s] for s in SITES]).T
 
@@ -54,7 +54,7 @@ def looks(folder, day, scores, way, low):
             continue
         a, b = t.c["_t"][on[0]], t.c["_t"][on[-1]] + AFTER_S
         k = g[(t.c["_t"][g] >= a - 120) & (t.c["_t"][g] <= b + 120)]
-        out.append((int(t.track[g[0]]), t.c["_t"][k].astype(float), t.c["_lat"][k].astype(float), t.c["_lon"][k].astype(float), t.c["long"][k].astype(float), float(a), float(b)))
+        out.append((int(t.track[g[0]]), t.c["_t"][k].astype(float), t.c["_lat"][k].astype(float), t.c["_lon"][k].astype(float), np.nan_to_num(t.c["long"][k].astype(float), nan=10.0), float(a), float(b)))
     return out
 
 
@@ -110,6 +110,9 @@ def day_jobs(a):
                         # Without both velocity files there's no score; a KDP file more than 5 minutes late isn't waited for.
                         kdp = [f if f and f[1] - q <= 300 else None for f in kdp]
                         js[v[q]] = {"key": v[q], "start": q, "day": day, "kdp": [f and f[0] for f in kdp], "vel": [f and f[0] for f in vel], "up": max([q + 150.0] + [f[1] for f in (*kdp, *vel) if f]), "cells": []}
+                    # One look serves every storm within 8 km of its middle; netjoin.py reads the map at each one's place.
+                    if any(np.hypot(c[2] / 1000 - far, np.radians((c[1] - az + 180) % 360 - 180) * far) < 8 for c in js[v[q]]["cells"]):
+                        continue
                     js[v[q]]["cells"].append([track, round(float(az), 1), int(round(float(far) * 1000)), round(r / 2 + 5, 1)])
                 break
     return [j for j in js.values() if all(j["vel"])], len(js)
@@ -193,7 +196,7 @@ if __name__ == "__main__":
     elif what == "jobs":
         folder, listed, scores, way, low, out = a
         ds = T.days(folder, listed)
-        with ThreadPoolExecutor(8) as ex:
+        with ThreadPoolExecutor(12) as ex:
             got = list(ex.map(day_jobs, [(folder, d, scores, way, float(low)) for d in ds]))
         js = [j for g, _ in got for j in g]
         json.dump(js, open(out, "w"))
