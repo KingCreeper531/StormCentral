@@ -1,0 +1,7 @@
+2843 gauges
+under the melting layer's height   ours is 20-30 dBZ, 495 gauges: measured 1.9 mm/h; the maps mean: ours 1.4, base 1.0, lowest 1.5
+under the melting layer's height   ours is 30-60 dBZ, 280 gauges: measured 6.1 mm/h; the maps mean: ours 5.8, base 3.7, lowest 5.4
+in it                              ours is 20-30 dBZ, 537 gauges: measured 1.2 mm/h; the maps mean: ours 1.4, base 0.9, lowest 1.6
+in it                              ours is 30-60 dBZ, 145 gauges: measured 4.5 mm/h; the maps mean: ours 4.7, base 3.1, lowest 4.8
+over it                            ours is 20-30 dBZ,  70 gauges: measured 1.3 mm/h; the maps mean: ours 1.1, base 0.8, lowest 1.3
+over it                            ours is 30-60 dBZ,   8 gauges: measured 2.9 mm/h; the maps mean: ours 3.2, base 1.2, lowest 2.3

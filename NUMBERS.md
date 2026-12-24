@@ -2,6 +2,8 @@
 
 Opened once, on December 24, 2026, with the finished code. The rules are in [RULES.md](RULES.md), the complete tables in `numbers/`. "Sure" means that the 95% range is on one side of zero.
 
+**Later tests:** summer (`RULES-SUMMER.md`) and winter (`RULES-WINTER.md`), both on December 24, 2026. Both failed one or more of their conditions. The map isn't switched on anywhere.
+
 ## Rain and snow at the ground
 28 moments, 4,065 stations with rain or snow, 51,853 dry ones. 50 is chance, about 90 the best possible.  "First version" is the repaired one, without its look back at the scan before.
 

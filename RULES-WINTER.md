@@ -84,3 +84,35 @@ The complete evaluation ran on the 53 learning moments from October to April.
 95 moments fit. **Only 4 with ice or mixed rain could be found, not 10**: hours in which 10 stations report it are that rare. 20 with snow, 71 of any kind. All files were there, none was left out. The list is `moments-winter.json`, published before any map was made.
 
 **Before any number was seen** the program stopped at one of NOAA's base maps: the file for October 4, 2023, 23:04:12 UTC is cut off in NOAA's own archive (186 KB instead of 800). The one before it counts instead, 3.5 minutes old at the moment. A server would have done the same, and it is within the 15 minutes of the rule. The other 189 maps can be read. The evaluation was then started again from the beginning. In the first winter New Orleans still had its old radar (KLIX), for which there is no table: NOAA's map shows in its area.
+
+---
+
+# Result: the map isn't switched on anywhere
+Opened once, on December 24, 2026. 95 moments of two winters, 17,424 stations with rain or snow, 170,300 dry ones. The complete table is `numbers/winter-test.txt`.
+
+| | From 5 dBZ | From 15 dBZ | |
+|---|---|---|---|
+| **(a)** Rain and snow seen at equally many dry places, ours minus base map | +18.5 (+16.7 to +20.3) | +8.6 (+7.4 to +9.9) | holds |
+| **(a)** The same, ours minus lowest beam | +7.2 (+6.1 to +8.1) | +1.5 (+0.4 to +2.4) | holds |
+| **(b)** Old score, ours minus base map | +3.6 (+3.0 to +4.2) | +1.9 (+1.5 to +2.2) | holds |
+
+| | | |
+|---|---|---|
+| **(c)** Patches of 45 dBZ and more that NOAA's maps don't have | **43 without the exception, 43 with it,** in 5 of 95 moments, up to 67 dBZ | **FAILS** |
+| **(d)** Storm cores kept | 99.8%, over places that always echo 99.5% | holds |
+| **(e)** Inside 80 warnings, more than 3 dB weaker than the base map | 0 | holds |
+| **(f)** Shown too strong | 1.4%, NOAA's lowest beam against the base map 5.3%. **Against the base map alone ours has 7.6%** | holds |
+
+## The false storms
+- **28 patches: a radar that was sick a moment before.** Holloman, New Mexico, March 31, 2023 (`winter-false-hdx.png`). Its filter against the ground had failed in the scan of 02:09 UTC. In the next one, at 02:16, it worked again. The check for sick radars asks only the newest lowest beam, and found it healthy. Behind the mountains the map uses a higher beam, and the newest of those was still from the sick scan. Hills showed as storms of up to 67 dBZ.
+- **3 patches: what's left of wind farms** in Texas on two humid mornings, up to 57.5 dBZ (`winter-false-maf.png`, `winter-false-fdr.png`). Most of each farm was taken out.
+- **12 patches: too strong**, up to 47.5 dBZ where NOAA has under 30 within 10 km: one in North Dakota, 11 over the Gulf at 145 to 200 km from the radar. In 8 of them the correlation proves rain, but NOAA has echo there, so by the rule nothing is excused. In 4 the correlation is just under 0.97.
+- The exception was never used.
+
+## What else it showed
+- Snow seen from 5 dBZ: ours 58%, base map 46%, lowest beam 49%.
+- NOAA's lowest beam is ahead from 15 dBZ in moderate and heavy rain (85 against 82%), in the West and in the mountains.
+- Rain gauges in the melting layer, on these moments the repair wasn't made on: under echo of 30 dBZ and more 145 gauges measured 4.5 mm an hour. Ours means 4.7, the base map 3.1, the lowest beam 4.8. **So the repair works on days it has never seen, but NOAA's lowest beam is as good there.** Under weaker echo: measured 1.2, ours 1.4.
+- Only 4 moments with ice were found: it says little about ice.
+
+These 95 moments are used up now.
