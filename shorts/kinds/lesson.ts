@@ -990,6 +990,8 @@ export function lessonVideo(lesson: Lesson, n: number, seed: number, cases: Reco
   const chapterLinesEs = chapterLines; // the chapter names stay as on screen
   return {
     key: `lesson-${lesson.id}`,
+    // One made by its name on a manual run is this week's too.
+    repeat: { subject: "lesson", fingerprint: lesson.id, withinHours: 144 },
     template: "lesson.html",
     title: lesson.youtube,
     description: [

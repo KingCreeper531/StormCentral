@@ -1,5 +1,6 @@
 "use client";
 
+import type { PlaceZone } from "@/lib/clock";
 import { memo } from "react";
 import { useFormat } from "@/hooks/use-format";
 import { useMagnitude } from "@/hooks/use-magnitude";
@@ -21,7 +22,7 @@ import { LSR_HOURS, type RadarData } from "./use-radar-data";
 const SHOWN = 40;
 
 /** One report: its sign on the map, what happened, who says so and where, and how long ago. */
-function Row({ item, now, timeZone, selected, onSelect }: { item: NearbyReport; now: number; timeZone?: string; selected: boolean; onSelect: (r: NearbyReport) => void }) {
+function Row({ item, now, timeZone, selected, onSelect }: { item: NearbyReport; now: number; timeZone?: PlaceZone; selected: boolean; onSelect: (r: NearbyReport) => void }) {
   const t = useT();
   const fmt = useFormat();
   const magnitude = useMagnitude();

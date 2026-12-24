@@ -26,7 +26,7 @@ const DAY = 86_400_000;
 /** A Short goes up every morning; longer than this without one is a problem. */
 export const UPLOAD_HOURS = 30;
 /** The workflows whose failures mean something didn't post. */
-export const WATCHED = ["youtube-shorts.yml", "youtube-breaking.yml"];
+export const WATCHED = ["youtube-shorts.yml", "youtube-breaking.yml", "youtube-retry.yml"];
 
 type Fetch = typeof fetch;
 

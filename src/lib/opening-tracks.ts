@@ -8,11 +8,12 @@ import type { WeatherAlert } from "./api/types";
 import { compassWord } from "./alerting/extras";
 import { dangerLevel, newsFor, remember, type Told } from "./alerting/told";
 import { geometryContains, haversineKm, type LatLon } from "./geo";
+import type { Translator } from "./i18n/core";
 import type { StormMark, StormMarkKind } from "./map-marks";
 import { bothAdvice, describeWarning, HAIL_IN, placeInSentence, type Opening, type Place, type Speaking, type TrackingRow } from "./opening";
 import { stormPosition } from "./storm-eta";
 import { slabLevel } from "./warning-advice";
-import { atSide, oneStop } from "./weather/say-time";
+import { atSide, oneStop, withArticle } from "./weather/say-time";
 import { formatters } from "./weather/units";
 
 /** One line of the storm tracking list, with the words the smaller places use. */
@@ -20,12 +21,37 @@ export interface TrackLine extends TrackingRow {
   id: string;
   /** Which sign it carries. */
   kind: StormMarkKind;
-  /** For narrow lists: "Heaviest rain, hail", "Rotation, 7 mi south". */
-  shortTitle: string;
-  /** For the smallest labels on the map: "Rain, hail", "Rotation". */
+  /** For the smallest labels on the map: "Rain, hail", "Rotating storm". */
   tag: string;
+  /** What it means for the place, first in plain words, then what else there is to know. */
+  plain: { head: string; rest: string; /** "It could make a tornado.", also part of `rest`. */ risk: string | null };
   /** The label on the map, under the time: "Heaviest rain and hail," / "7 mi west now". */
   label: readonly string[];
+}
+
+/**
+ * How far a storm may be off its track, for every minute until then. The radar network's own tracking is off by
+ * about 5 km after 15 minutes and 10 km after 30 on average (J. T. Johnson and others, Weather and Forecasting 13,
+ * 1998, as quoted; the paper itself wasn't read). This is half as much again: a miss nobody can be sure of isn't
+ * called one.
+ */
+export const TRACK_OFF_KM_PER_MIN = 0.5;
+/** Whether a storm passes the place by more than its track may be off. */
+export const surelyMisses = (closestKm: number, minutes: number) => closestKm > Math.max(0, minutes) * TRACK_OFF_KM_PER_MIN;
+
+/**
+ * What's coming, for someone without a word of weather. Only what the radar and the track say: a tornado is possible
+ * where the radar shows rotation, never there; and a storm only "passes by" when its track can be trusted to miss.
+ */
+function plainWords(row: TrackingRow, kind: StormMarkKind, vars: { distance: string; side: string } | null, t: Translator): TrackLine["plain"] {
+  const about = t("About {time}.", { time: withArticle(row.time, t) });
+  const risk = kind === "rotation" ? t("It could make a tornado.") : null;
+  const say = (head: string, ...rest: (string | null)[]) => ({ head, rest: oneStop(rest.filter(Boolean).join(" ")), risk });
+  if (vars && "closestKm" in row.storm) {
+    const sure = surelyMisses(row.storm.closestKm, row.minutes);
+    return say(sure ? t("Rotating storm passes by") : t("Rotating storm may pass close by"), sure ? t("{distance} {side}.", vars) : t("About {distance} {side}.", vars), risk);
+  }
+  return say(kind === "rotation" ? t("Rotating storm heading here") : kind === "hail" ? t("Heavy rain and hail here") : t("Heavy rain here"), about, risk);
 }
 
 /** Lists and maps show this many storms before "2 more". */
@@ -46,21 +72,22 @@ function trackLine(row: TrackingRow, place: Place, say: Speaking): TrackLine {
       ...row,
       id,
       kind: "rotation",
-      shortTitle: t("Rotation, {distance} {side}", vars),
-      tag: t("Rotation"),
-      label: [t("Rotation passes"), name ? t("{distance} {side} of {place}", { ...vars, place: name }) : t("{distance} {side}", vars)],
+      tag: t("Rotating storm"),
+      plain: plainWords(row, "rotation", vars, t),
+      label: [surelyMisses(s.closestKm, row.minutes) ? t("Rotating storm passes") : t("Rotating storm may pass"), name ? t("{distance} {side} of {place}", { ...vars, place: name }) : t("{distance} {side}", vars)],
     };
   }
   const p = stormPosition(s, place, now);
   const hail = (s.maxHailIn ?? 0) >= HAIL_IN;
   const rotating = s.level >= 3;
   const where = noStop(t("{distance} {side} now.", { distance: fmt.distanceKm(p.distanceKm), side: atSide(t(compassWord(p.bearingDeg)), t) }));
+  const kind = rotating ? "rotation" : hail ? "hail" : "rain";
   return {
     ...row,
     id,
-    kind: rotating ? "rotation" : hail ? "hail" : "rain",
-    shortTitle: !rotating && hail ? t("Heaviest rain, hail") : row.title,
-    tag: rotating ? t("Rotation") : hail ? t("Rain, hail") : t("Rain"),
+    kind,
+    plain: plainWords(row, kind, null, t),
+    tag: rotating ? t("Rotating storm") : hail ? t("Rain, hail") : t("Rain"),
     label: [`${row.title},`, lowerFirst(where)],
   };
 }
@@ -68,11 +95,12 @@ function trackLine(row: TrackingRow, place: Place, say: Speaking): TrackLine {
 /** The storm tracking rows as lines to draw, soonest first. */
 export const trackLines = (rows: readonly TrackingRow[], place: Place, say: Speaking): TrackLine[] => rows.map((r) => trackLine(r, place, say));
 
-/** The storms to show when there isn't room for all: rotating ones before the rest, then the soonest; in order of time. */
+/** The storms to show when there isn't room for all: the next one to come, then rotating ones before the rest; in order of time. With room for one, a rotating one. */
 export function mainTracks(lines: readonly TrackLine[], max = MAX_TRACKS): TrackLine[] {
   if (lines.length <= max) return [...lines];
+  const next = max > 1 ? lines.reduce((a, b) => (b.at < a.at ? b : a)) : null;
   return [...lines]
-    .sort((a, b) => Number(b.kind === "rotation") - Number(a.kind === "rotation") || a.at - b.at)
+    .sort((a, b) => Number(b === next) - Number(a === next) || Number(b.kind === "rotation") - Number(a.kind === "rotation") || a.at - b.at)
     .slice(0, max)
     .sort((a, b) => a.at - b.at);
 }

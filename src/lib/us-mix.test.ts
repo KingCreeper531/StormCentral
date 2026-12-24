@@ -163,6 +163,14 @@ describe("the National Blend mixed into the best match", () => {
     expect(high(19, 19, 3)).toBeCloseTo(0.996 * 19 + 2.103, 5);
   });
 
+  it("snow is seven parts the Blend's and three the best match's", () => {
+    const base = forecast({ temp: wave(-9, -4) });
+    const nbm = forecast({ temp: wave(-9, -4) });
+    base.hourly.snowfall = base.hourly.snowfall.map(() => 1);
+    nbm.hourly.snowfall = nbm.hourly.snowfall.map(() => 2);
+    expect(mixUs(base, nbm).hourly.snowfall[30]).toBeCloseTo(1.7, 9);
+  });
+
   it("days past its reach stay the best match's", () => {
     const base = forecast();
     const m = mixUs(base, forecast({ temp: wave(12, 28), days: 3 }));

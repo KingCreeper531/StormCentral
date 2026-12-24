@@ -5,6 +5,7 @@ import org.json.JSONObject;
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
 import java.util.Date;
+import java.util.List;
 import java.util.Locale;
 import java.util.TimeZone;
 
@@ -19,7 +20,8 @@ final class WarningText {
 
     private WarningText() {}
 
-    static String body(JSONObject props, long now, boolean es, boolean h24) {
+    /** {@code all}: everything listed for the place, to say it when it's under a tornado and a flash flood warning at once. */
+    static String body(JSONObject props, List<JSONObject> all, long now, boolean es, boolean h24) {
         StringBuilder body = new StringBuilder(says(props, es));
         if (body.length() > 0) body.append(' ');
         long ends = WarningRules.endOf(props);
@@ -36,10 +38,41 @@ final class WarningText {
             // Spanish clock times already end in a period.
             body.append(body.charAt(body.length() - 1) == '.' ? " " : ". ");
         }
+        body.append(also(props, all, now, es));
         String detail = WarningRules.str(props, "headline");
         detail = (detail.isEmpty() ? WarningRules.str(props, "areaDesc") : detail).replaceAll("\\s+", " ").trim();
         if (detail.length() > 160) detail = detail.substring(0, 157) + "…";
         return body.append(detail).toString().trim();
+    }
+
+    /**
+     * For a tornado warning and a flash flood warning that are both on: what the other one is, and what goes for both,
+     * with a space after it. "" for any other (alsoOn in src/lib/alerting/engine.ts).
+     */
+    private static String also(JSONObject props, List<JSONObject> all, long now, boolean es) {
+        String danger = WarningRules.danger(props);
+        if (danger.isEmpty() || !on(props, now)) return "";
+        boolean other = false;
+        boolean emergency = false;
+        boolean tornado = danger.equals("tornado");
+        for (JSONObject o : all) {
+            if (!on(o, now) || !WarningRules.danger(o).equals(tornado ? "flood" : "tornado")) continue;
+            other = true;
+            emergency |= tornado ? WarningRules.floodEmergency(o) : WarningRules.tornadoEmergency(o);
+        }
+        if (!other) return "";
+        if (es) {
+            String name = (emergency ? "Emergencia de " : "Aviso de ") + (tornado ? "inundación repentina" : "tornado");
+            return "También vigente: " + name + ". " + (tornado ? "Piso más bajo que siga seco, lejos de ventanas. " : "Refúgiate en el piso más bajo que siga seco. ");
+        }
+        String name = (tornado ? "Flash Flood " : "Tornado ") + (emergency ? "Emergency" : "Warning");
+        return name + " also in effect. " + (tornado ? "Lowest floor that stays dry, away from windows. " : "Shelter on the lowest floor that stays dry. ");
+    }
+
+    /** In effect, and not only from later on. */
+    private static boolean on(JSONObject props, long now) {
+        long start = IsoTime.parse(WarningRules.str(props, "onset"));
+        return WarningRules.inEffect(props, now) && (start == IsoTime.NONE || start <= now);
     }
 
     /** The name it goes by, in English: an emergency by that name, though it's sent as a warning (calledEvent in src/lib/alerts.ts). */

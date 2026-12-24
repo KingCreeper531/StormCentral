@@ -48,8 +48,9 @@ export async function POST(req: Request) {
   if (!origin) {
     return Response.json({ error: "Password reset by email isn't set up on this server yet (PUBLIC_SITE_URL)." }, { status: 503, headers: NO_STORE });
   }
+  // Room for many people behind one address; each account has a limit of its own below.
   // Per IP before the body is read; a refused IP never reaches the per-address counters.
-  const ip = await rateLimit(`forgot-ip:${clientIp(req)}`, 5, 15 * 60_000);
+  const ip = await rateLimit(`forgot-ip:${clientIp(req)}`, 20, 15 * 60_000);
   if (!ip.ok) return tooMany(ip.retryAfterSec);
   const body = await readJson(req);
   if (body instanceof Response) return body;

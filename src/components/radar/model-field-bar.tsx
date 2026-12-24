@@ -1,5 +1,6 @@
 "use client";
 
+import type { PlaceZone } from "@/lib/clock";
 import { CircleAlert, Pause, Play } from "lucide-react";
 import type { ModelFieldState } from "@/hooks/use-model-field";
 import { useFormat } from "@/hooks/use-format";
@@ -9,15 +10,18 @@ import { hourIndex } from "@/lib/model-fields/grid";
 import { FIELDS, legendGradient, legendPosition, legendUnit, legendValue, type ModelFieldId } from "@/lib/model-fields/scales";
 import { cn } from "@/lib/utils";
 import { fmtIn } from "@/lib/weather/view";
+import { rich } from "../daily/rich";
 import { IconButton } from "../ui/button";
+import { useOpenMeteoLinks } from "../ui/open-meteo-links";
 
 /**
  * The model map's legend and time slider, docked above the radar timeline.
  * Its own hours (the next 48, from Open-Meteo) run independently of the
  * radar loop.
  */
-export function ModelFieldBar({ field, model, timeZone, className }: { field: ModelFieldId; model: ModelFieldState; timeZone?: string; className?: string }) {
+export function ModelFieldBar({ field, model, timeZone, className }: { field: ModelFieldId; model: ModelFieldState; timeZone?: PlaceZone; className?: string }) {
   const t = useT();
+  const links = useOpenMeteoLinks();
   const { units } = useFormat();
   const now = useNow(60_000);
   const def = FIELDS[field];
@@ -38,7 +42,7 @@ export function ModelFieldBar({ field, model, timeZone, className }: { field: Mo
         <span className="min-w-0 truncate">
           <span className="font-medium text-ink">{t(def.label)}</span> <span className="font-mono text-[0.6875rem] text-ink-3">{legendUnit(def, units)}</span>
         </span>
-        <span className="shrink-0 text-[0.6875rem] text-ink-3">{model.isFetching && time != null ? t("Updating…") : t("Open-Meteo forecast")}</span>
+        <span className="shrink-0 text-[0.6875rem] text-ink-3">{model.isFetching && time != null ? t("Updating…") : rich("{name}, {licence}", links)}</span>
       </p>
       {/* Data legend: the gradient is the colour scale itself. */}
       <div className="mt-1.5 h-1.5 rounded-[2px]" style={{ background: legendGradient(def.stops) }} aria-hidden />

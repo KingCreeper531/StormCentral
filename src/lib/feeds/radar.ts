@@ -7,6 +7,7 @@ import { parseIemProducts, parseIemScans } from "./parse";
 import { cached } from "./cache";
 import type { Feed } from "./types";
 import { badParams, upstreamJson, upstreamText } from "./upstream";
+import { trueNow } from "./true-time";
 
 const IEM_RADAR = "https://mesonet.agron.iastate.edu/json/radar.py";
 
@@ -29,7 +30,7 @@ export const radarScansFeed: Feed<ScansResponse> = {
     const archive = past ? archiveTime(past) : null;
     if (past && archive == null) throw badParams("end must be a time from 1995 to now");
     // Round the window to the minute so concurrent clients share a cache key.
-    const end = archive ?? Math.floor(Date.now() / 60_000) * 60_000 + 60_000;
+    const end = archive ?? Math.floor(trueNow() / 60_000) * 60_000 + 60_000;
     const start = end - minutes * 60_000;
     const list = async (code: string) =>
       parseIemScans(await upstreamJson(`${IEM_RADAR}?operation=list&radar=${site}&product=${code}&start=${isoMinute(start)}&end=${isoMinute(end)}`));
@@ -53,7 +54,7 @@ export const radarProductsFeed: Feed<ProductsResponse> = {
   async load(sp) {
     const site = (sp.get("site") ?? "").toUpperCase();
     if (!/^[A-Z]{3,6}$/.test(site)) throw badParams("invalid site");
-    const start = new Date(Math.floor(Date.now() / 600_000) * 600_000 - 3_600_000).toISOString().slice(0, 16) + "Z";
+    const start = new Date(Math.floor(trueNow() / 600_000) * 600_000 - 3_600_000).toISOString().slice(0, 16) + "Z";
     return cached(`products:${site}:${start}`, 10 * 60_000, async () => {
       // IEM documents `available`; `products` is the older name, kept as a fallback.
       const ask = (op: string) => upstreamJson(`${IEM_RADAR}?operation=${op}&radar=${site}&start=${start}`).then(parseIemProducts);
@@ -105,7 +106,7 @@ export const intlTimesFeed: Feed<IntlTimesResponse> = {
     if (!isIntlRadarId(src)) throw badParams("invalid src");
     const minutes = Math.min(250, Math.max(10, Number(sp.get("minutes")) || 120));
     const r = INTL_RADARS[src];
-    const now = Date.now();
+    const now = trueNow();
     let all: string[];
     if (r.times === "grid") all = gridTimes(r, now, 250);
     else if (r.times === "jma") all = await cached("intl:jma", 60_000, async () => parseJmaTimes(await upstreamJson<{ basetime?: string; validtime?: string }[]>(JMA_TIMES_URL)));

@@ -179,7 +179,7 @@ export const BOTH_ADVICE = {
   tornadoLeads: "Shelter in an inside room on the lowest floor that stays dry, not in a basement that can flood.",
   /** Under "Move to higher ground now". */
   floodLeads: "Go to the lowest floor that stays dry, and shelter in an inside room away from windows.",
-  /** The same for the low bar, on one line of a phone. The row under it names the other warning; the rest is in "What to do". */
+  /** The same for the low bar, on one line of a phone. The row under it names the other warning; the rest is in "What to do". Also in notifications: on Android `WarningText.also`. */
   tornadoShort: "Lowest floor that stays dry, away from windows.",
   floodShort: "Shelter on the lowest floor that stays dry.",
   steps: [

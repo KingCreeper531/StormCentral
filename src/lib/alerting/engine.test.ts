@@ -180,7 +180,7 @@ interface Story {
   messages: Record<string, RawAlertFeature["properties"]>;
   says?: Record<string, string>;
   called?: Record<string, string>;
-  checks: { at: string; places: Record<string, string[]>; tells: Record<string, string[]> }[];
+  checks: { at: string; places: Record<string, string[]>; tells: Record<string, string[]>; adds?: Record<string, Record<string, string>> }[];
 }
 
 describe("which warnings are news (Android runs the same list: WarningRulesTest.java)", () => {
@@ -193,7 +193,14 @@ describe("which warnings are news (Android runs the same list: WarningRulesTest.
     if (noted) TOLD_KEYS.forEach((key, i) => kv.set(key, JSON.stringify([noted.ends, noted.levels][i])));
     const told: object[] = [];
     const expected: object[] = [];
-    for (const { at, places: listed, tells } of checks) {
+    const screen = new Map<number, AppNotification>();
+    const send = io.notify;
+    io.notify = (n) => {
+      screen.set(n.id, n);
+      return send(n);
+    };
+    io.replace = (id, n) => void (screen.has(id) && (n ? screen.set(id, n) : screen.delete(id)));
+    for (const { at, places: listed, tells, adds = {} } of checks) {
       for (const now of [Date.parse(at), Date.parse(at) + 60_000]) {
         io.now = () => now;
         io.fetchAlerts = async (lat) => {
@@ -203,6 +210,10 @@ describe("which warnings are news (Android runs the same list: WarningRulesTest.
         const before = sent.length;
         await checkWarnings({ ...cfg({ level }), places }, io);
         told.push(...sent.slice(before).map(({ title, body }) => ({ now, title, body })));
+        for (const p of places) {
+          const says = [...screen.values()].filter((n) => n.title.endsWith(`: ${p.name}`)).flatMap((n) => /^.*?(?:Until|From) .*? [AP]M(?: UTC)?\. (\S.* also in effect\. .*?\.) /.exec(n.body)?.[1] ?? []);
+          expect(says.sort(), `${at}, ${p.name}`).toEqual(Object.values(adds[p.id] ?? {}).sort());
+        }
       }
       for (const p of places) {
         for (const name of tells[p.id] ?? []) {
@@ -215,6 +226,31 @@ describe("which warnings are news (Android runs the same list: WarningRulesTest.
       }
     }
     expect(told).toEqual(expected);
+  });
+});
+
+describe("a tornado warning and a flash flood warning for the same place", () => {
+  const both = (...tags: string[]) => ({ "35.22": [alert("tor", "Tornado Warning", { tags: ["OBSERVED"], expires: "2026-05-20T16:45:00-05:00" }), alert("ff", "Flash Flood Warning", { tags, expires: "2026-05-20T18:45:00-05:00" })] });
+  const one = cfg().places.slice(0, 1);
+
+  it("says it in Spanish, as Android does", async () => {
+    const { sent } = await checkWarnings({ ...cfg(), places: one, lang: "es" }, fakeIO(both("FLASH FLOOD EMERGENCY")).io);
+    expect(sent.map((n) => n.body)).toEqual([
+      expect.stringMatching(/ También vigente: Emergencia de inundación repentina\. Piso más bajo que siga seco, lejos de ventanas\. /),
+      expect.stringMatching(/ También vigente: Aviso de tornado\. Refúgiate en el piso más bajo que siga seco\. /),
+    ]);
+  });
+
+  it("names an emergency sent in another kind of alert, but nothing for a watch", async () => {
+    const tor = alert("tor", "Tornado Warning");
+    const bodyBeside = async (event: string) => (await checkWarnings({ ...cfg({ categories: { flood: false, tropical: false } }), places: one }, fakeIO({ "35.22": [tor, alert("o", event, { tags: ["FLASH FLOOD EMERGENCY"] })] }).io)).sent[0]!.body;
+    expect(await bodyBeside("Hurricane Local Statement")).toContain("Flash Flood Emergency also in effect. ");
+    expect(await bodyBeside("Flash Flood Watch")).not.toContain("also in effect");
+  });
+
+  it("says it too when only one of them is asked for", async () => {
+    const { sent } = await checkWarnings({ ...cfg({ categories: { flood: false } }), places: one }, fakeIO(both()).io);
+    expect(sent.map((n) => n.body)).toEqual([expect.stringMatching(/^Tornado observed\. Until 4:45 PM\. Flash Flood Warning also in effect\. Lowest floor that stays dry, away from windows\. /)]);
   });
 });
 

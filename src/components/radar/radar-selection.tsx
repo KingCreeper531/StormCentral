@@ -29,6 +29,7 @@ import { PlaceDetail } from "./place-detail";
 import { StormCellDetail, StormReportDetail } from "./storm-detail";
 import { TropicalDetail } from "./tropical-detail";
 import type { RadarData } from "./use-radar-data";
+import { trueTime } from "@/lib/feeds/true-time";
 import { WebcamDetail } from "./webcam-detail";
 
 /** What's selected on the map: a warning, a spotter post, an NWS storm report, a radar cell, a tropical cyclone, a storm chaser (by username), a camera, a buoy, an airport or an aviation advisory. */
@@ -221,7 +222,7 @@ export function SelectionDetail({
     case "storm":
       return <TropicalDetail storm={a.storm} timeZone={timeZone} onClose={onClose} className={className} />;
     case "chaser":
-      return <ChaserDetail chaser={a.chaser} live={d.liveOf(a.chaser)} fetchedAt={d.chasers.dataUpdatedAt} now={now} onClose={onClose} className={className} />;
+      return <ChaserDetail chaser={a.chaser} live={d.liveOf(a.chaser)} fetchedAt={trueTime(d.chasers.dataUpdatedAt)} now={now} onClose={onClose} className={className} />;
     case "cam":
       return <WebcamDetail cam={a.cam} location={loc} now={now} hideTitle={hideTitle} onClose={onClose} className={className} />;
     case "buoy":
