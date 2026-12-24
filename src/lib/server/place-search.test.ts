@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { brotliDecompressSync } from "node:zlib";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { GET as names } from "@/app/api/places/names/route";
 import { GET as places } from "@/app/api/places/route";
 import { haversineKm } from "../geo";
@@ -9,7 +9,7 @@ import { KIND } from "../place-search/format";
 import { offShoreKm } from "../place-search/naming";
 import { squareOf } from "../place-search/squares";
 import { placesUnavailable } from "./place-errors";
-import { findPlaces, letGoWhenQuiet, outlinesOf, ownPlaceName, placeData } from "./place-search";
+import { findPlaces, outlinesOf, ownPlaceName, placeData, readInQuiet } from "./place-search";
 
 const NORMAN = { lat: 35.22, lon: -97.44 };
 const first = async (q: string, near: typeof NORMAN | null = null) => {
@@ -204,15 +204,23 @@ describe("where our towns are", () => {
 });
 
 describe("the list", () => {
-  it("is let go after ten quiet minutes, and read again for the next search", async () => {
-    const { file } = await placeData();
-    expect(await letGoWhenQuiet(Date.now() + 9 * 60_000)).toBe(false);
-    expect(file.length).toBeGreaterThan(20_000_000);
-    expect(await letGoWhenQuiet(Date.now() + 11 * 60_000)).toBe(true);
-    expect(file.length).toBe(0);
-    expect(await letGoWhenQuiet(Date.now() + 11 * 60_000)).toBe(false);
-    const both = await Promise.all([findPlaces("norman ok", null), findPlaces("tulsa", null)]);
-    expect(both.map(([p]) => p!.name)).toEqual(["Norman", "Tulsa"]);
+  afterEach(() => vi.useRealTimers());
+  it("is read a minute after the start in a quiet moment, after five in any case", async () => {
+    vi.useFakeTimers();
+    let load = 0.9;
+    const read = vi.fn(async () => {});
+    readInQuiet(read, () => load);
+    await vi.advanceTimersByTimeAsync(90_000);
+    expect(read).not.toHaveBeenCalled();
+    load = 0.1;
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(read).toHaveBeenCalledTimes(1);
+    load = 0.9;
+    readInQuiet(read, () => load);
+    await vi.advanceTimersByTimeAsync(290_000);
+    expect(read).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(read).toHaveBeenCalledTimes(2);
   });
 });
 

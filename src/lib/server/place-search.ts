@@ -1,6 +1,7 @@
 import "server-only";
 import { open } from "node:fs/promises";
 import path from "node:path";
+import { performance } from "node:perf_hooks";
 import { promisify } from "node:util";
 import { brotliDecompress, createBrotliDecompress } from "node:zlib";
 import type { LatLon } from "../geo";
@@ -32,11 +33,12 @@ function once<T>(name: string, make: () => Promise<T>): () => Promise<T> {
 
 /** More than the list unpacks to. What of it isn't used is never really taken. */
 const UNPACKED = 32 * 1024 * 1024;
-const PIECE = 64 * 1024;
+/** Large, as on a busy server each piece waits its turn: in pieces of 64 KB the list took up to 17 seconds. */
+const PIECE = 1024 * 1024;
 
 /**
- * The list unpacked, in one buffer. It is read in small pieces through one other: what a server has taken for a moment,
- * the packed file and copies of the pieces, it mostly keeps.
+ * The list unpacked, in one buffer. It is read through one other of 1 MB: what a server has taken for a moment, the whole
+ * packed file and copies of the pieces, it mostly keeps.
  */
 async function unpackedList(): Promise<Uint8Array> {
   const file = await open(path.join(DATA, "search.br"));
@@ -70,45 +72,42 @@ async function unpackedList(): Promise<Uint8Array> {
   }
 }
 
-/** After this long without a search the list is let go. */
-const QUIET_MS = 10 * 60_000;
-interface Kept {
-  list?: Promise<{ places: PlaceList; search: ReturnType<typeof placeSearch>; file: Uint8Array }>;
-  used: number;
-  timer?: NodeJS.Timeout;
-}
-/** With the process, as above. */
-const kept = ((globalThis as { [key: string]: unknown })["stormcentral:places"] ??= { used: 0 }) as Kept;
+/** Once read, it stays: the first search after each quiet spell would have to wait for it again. */
+const list = once("places", async () => {
+  const places = await readList(await unpackedList());
+  return { places, search: placeSearch(places) };
+});
 
+const FIRST_MS = 60_000;
+const LOOK_MS = 5_000;
+const LATEST_MS = 5 * 60_000;
+/** Part of the time the server was at work since the last look. */
+function workload() {
+  let before = performance.eventLoopUtilization();
+  return () => {
+    const now = performance.eventLoopUtilization();
+    const { utilization } = performance.eventLoopUtilization(now, before);
+    before = now;
+    return utilization;
+  };
+}
 /**
- * Read at the first search, which takes under a second, and kept while people search: the server hasn't much memory, least
- * of all when a new version starts while it is still being built. Use what it gives at once, not after more waiting.
+ * Reads the list about a minute after the start, when a new version has the rush of its first visitors behind it, in a
+ * moment with little to do, or after five minutes in any case. Who searches before that sets it going at once.
  */
-async function list() {
-  kept.used = Date.now();
-  kept.list ??= (async () => {
-    const file = await unpackedList();
-    const places = await readList(file);
-    kept.timer ??= setInterval(() => void letGoWhenQuiet(), 60_000).unref();
-    return { places, search: placeSearch(places), file };
-  })().catch((err) => {
-    kept.list = undefined;
-    throw err;
-  });
-  const found = await kept.list;
-  kept.used = Date.now();
-  return found;
-}
-
-/** Whether it was let go. The memory goes back at once, not whenever the garbage is collected next. */
-export async function letGoWhenQuiet(now = Date.now()): Promise<boolean> {
-  const had = kept.list;
-  if (!had || now - kept.used < QUIET_MS) return false;
-  kept.list = undefined;
-  clearInterval(kept.timer);
-  kept.timer = undefined;
-  ((await had).file.buffer as ArrayBuffer).transfer(0);
-  return true;
+export function readInQuiet(read: () => Promise<unknown> = list, busy = workload()) {
+  let waited = FIRST_MS;
+  const look = () => {
+    if (busy() > 0.5 && waited < LATEST_MS) {
+      waited += LOOK_MS;
+      setTimeout(look, LOOK_MS).unref();
+    } else read().catch((err) => console.error("[places]", err)); // the next search tries again
+  };
+  // The last few seconds count, not the start.
+  setTimeout(() => {
+    busy();
+    setTimeout(look, LOOK_MS).unref();
+  }, FIRST_MS - LOOK_MS).unref();
 }
 
 /** For the tests of what is in the files. */
@@ -211,8 +210,7 @@ const round = (v: number) => Math.round(v * 1000) / 1000;
 
 /** What the browser finds the name of a position in this square with. */
 export async function nameSquare(square: number): Promise<NameSquare> {
-  const [towns, counties, waters] = await outlines(square);
-  const { places } = await list();
+  const [[towns, counties, waters], { places }] = await Promise.all([outlines(square), list()]);
   return { towns, counties, waters, near: townsNear(places, square, [...new Set(counties.map((c) => c[1]))]) };
 }
 

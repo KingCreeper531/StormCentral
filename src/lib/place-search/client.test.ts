@@ -40,6 +40,11 @@ describe("reverseGeocode", () => {
     expect(await reverseGeocode(35.3111, -97.3222)).toBe("Norman, OK");
     expect(urls()).toEqual(["/api/places/names?square=180165"]);
   });
+  it("tells nobody else the position when ours is only slow", async () => {
+    asked.mockImplementation(() => Promise.reject(new DOMException("The operation timed out.", "TimeoutError")));
+    await expect(reverseGeocode(40.1, -90.9)).rejects.toThrow("timed out");
+    expect(urls().every((u) => u.startsWith("/api/places/names?square="))).toBe(true);
+  });
   it("asks BigDataCloud when ours can't be had, and ours again the next time", async () => {
     asked.mockImplementation((u) => (u.startsWith("/api") ? json({}, 503) : json({ city: "Moore", principalSubdivisionCode: "US-OK" })));
     expect(await reverseGeocode(36.1, -95.9)).toBe("Moore, OK");

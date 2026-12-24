@@ -10,7 +10,7 @@ import { trueNow } from "../feeds/true-time";
 import type { BBox, LatLon } from "../geo";
 import { latFromMercatorY, mercatorY } from "../geo";
 import { BLEND_RUN_URL, blendUrl, FORECAST_URL, forecastUrl, parseBlendRun, parseForecast, remap, type Forecast, type RawBlock, type RawForecast, type Series } from "./forecast-shape";
-import { getJson, HttpError, qs } from "./http";
+import { getJson, HttpError, isTimeout, qs } from "./http";
 import { withDayChances } from "../day-chance";
 import { in48, knownIn48 } from "../us-outline";
 import { type BdcPlace, placeLabel } from "../place-name";
@@ -258,11 +258,15 @@ async function searchOpenMeteo(q: string, signal?: AbortSignal): Promise<Place[]
 
 /**
  * The name of a position, e.g. "Norman, OK" or "3 mi N of Norman, OK". From our own outlines, without telling anybody
- * where it is; only when those can't be had, from BigDataCloud's free client endpoint. `forReader`: with distances in their unit and
+ * where it is; only when those can't be had, from BigDataCloud's free client endpoint. Fails when our server is only slow:
+ * then nobody else is told the position. `forReader`: with distances in their unit and
  * language.
  */
 export async function reverseGeocode(lat: number, lon: number, signal?: AbortSignal, forReader = false): Promise<string> {
-  const own = await ours().then((o) => o.ownName({ lat, lon }, forReader)).catch(() => null);
+  const own = await ours().then((o) => o.ownName({ lat, lon }, forReader)).catch((err) => {
+    if (isTimeout(err)) throw err;
+    return null;
+  });
   signal?.throwIfAborted();
   if (own) return own;
   const r = await getJson<BdcPlace>(`https://api.bigdatacloud.net/data/reverse-geocode-client?${qs({ latitude: lat, longitude: lon, localityLanguage: "en" })}`, {

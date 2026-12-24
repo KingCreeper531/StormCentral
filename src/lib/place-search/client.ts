@@ -5,7 +5,8 @@ import { squareOf, type NameSquare } from "./squares";
 
 /** Our own list has answered by then, or the service that stands in for it is asked. */
 const SEARCH_MS = 2_500;
-const NAME_MS = 4_000;
+/** Longer: whoever stands in for this one would be told the exact position. The place is shown without its name meanwhile. */
+const NAME_MS = 20_000;
 
 /** The half degree a place is in: enough to put the Moore next door first, and no more than that is told. */
 const roughly = (v: number) => Math.round(v * 2) / 2;

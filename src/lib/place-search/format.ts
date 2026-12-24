@@ -97,7 +97,7 @@ export function pack(head: Omit<Head, "columns">, columns: Record<string, Uint8A
 }
 
 /** Lets whatever else is waiting go first. */
-const others = () => new Promise<void>((go) => setTimeout(go));
+const others = () => new Promise<void>((go) => setImmediate(go));
 
 /** Every so many names and words it is noted where they begin; between them, lengths are added up. */
 const NAMES_APART = 32;
@@ -207,7 +207,7 @@ export async function readList(file: Uint8Array): Promise<PlaceList> {
   const shared = new Uint8Array(starts.length * SHARED);
   const word = new Uint8Array(512);
   for (let i = 0, sum = 0; i < words; i++) {
-    if (i % 100_000 === 0) await others();
+    if (i % 200_000 === 0) await others();
     const share = wordShare[i]!;
     if (i % WORDS_APART === 0) {
       if (share > SHARED) throw new Error("A word shares too much with the one before");
