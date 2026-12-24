@@ -129,3 +129,8 @@ The keeper looked for the cause (`../tornado-proof/place.py`): whatever the stor
 Path 1 has added 30 days with its network (`storms/shared-days.parquet`). With the 12 from before that makes 42; the join still starts at 60 and with path 2's version 2. Only the shape was checked: all 30 are allowed days, none is a compare day, no gaps. No result was counted on them, also because path 1's own named test includes them; none goes to that session before it has reported.
 - **Fixed now, before any count:** the join's input from path 1 stays its second step's chance. That step was learned anew for the 30 days, so its scale differs a little between the two files. If path 1 delivers all newer days from one second step, that file is used.
 - Path 1's first chance and its network's values straight into one line, in place of its second step, would be an idea of its own.
+
+## New inputs (2026-12-24, 20:02 UTC)
+| Input | From | Its own test, as that session reports it | Here |
+|---|---|---|---|
+| Low scans of farther radars | `tornado-far`, 6161a64a | not passed: 95 right marks to 92 at 2.7 a day on 80 unread days, 90% [-3 to 10] | not used, not tried; costs none of the ten ideas |
