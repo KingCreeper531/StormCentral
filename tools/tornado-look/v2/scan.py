@@ -103,7 +103,7 @@ def day_jobs(a):
                 for q in k[(k >= start) & (k < min(start + 300, end))]:
                     q = int(q)
                     # Decided with what was known by then, not because the storm comes back later.
-                    if not ((on >= q - 240) & (on <= q + 150)).any():
+                    if not ((on >= q - 240) & (on <= q + 90)).any():
                         continue
                     y, x, r = (float(np.interp(q, t, z)) for z in (la, lo, long))
                     az, far = bearing(SLAT[s], SLON[s], y, x)
@@ -112,13 +112,51 @@ def day_jobs(a):
                         kdp, vel = ([nearest(fs.level3(SITES[s], c, d, len(fs.volumes(SITES[s], d))), q) for c in which] for which in (KDP, VELOCITY))
                         # Without both velocity files there's no score; a KDP file more than 5 minutes late isn't waited for.
                         kdp = [f if f and f[1] - q <= 300 else None for f in kdp]
-                        js[v[q]] = {"key": v[q], "start": q, "day": day, "kdp": [f and f[0] for f in kdp], "vel": [f and f[0] for f in vel], "up": max([q + 150.0] + [f[1] for f in (*kdp, *vel) if f]), "cells": []}
+                        js[v[q]] = {"key": v[q], "start": q, "day": day, "kdp": [f and f[0] for f in kdp], "vel": [f and f[0] for f in vel], "up": max([float(q)] + [f[1] for f in (*kdp, *vel) if f]), "cells": []}
                     # One look serves every storm within 8 km of its middle; netjoin.py reads the map at each one's place.
                     if any(np.hypot(c[2] / 1000 - far, np.radians((c[1] - az + 180) % 360 - 180) * far) < 8 for c in js[v[q]]["cells"]):
                         continue
                     js[v[q]]["cells"].append([track, round(float(az), 1), int(round(float(far) * 1000)), round(r / 2 + 5, 1)])
                 break
     return [j for j in js.values() if all(j["vel"])], len(js)
+
+
+def last_ray(records, cuts=4):
+    """When the last ray of the first cuts was taken (seconds since 1970), as each ray says it. Four cuts are two tilts."""
+    import struct
+
+    end = None
+    for r in records:
+        at = 0
+        while at + 52 <= len(r):
+            size, kind = struct.unpack_from(">H", r, at + 12)[0], r[at + 15]
+            if kind != 31:
+                at += 2432  # all other messages have this length
+                continue
+            if r[at + 50] > cuts:
+                return end
+            ms, day = struct.unpack_from(">IH", r, at + 32)
+            t = (day - 1) * 86400 + ms / 1000
+            end = t if end is None else max(end, t)
+            at += 12 + 2 * size
+    return end
+
+
+def decode(dec, key, buf, kdp, cells, vel):
+    """radar.decode, which also says when the last ray was taken."""
+    records, pos = radar.unpack(buf, last=4)
+    while True:
+        info, data = dec(buf[:24], records, kdp, cells, vel)
+        if info["ok"] or info.get("why") != "more":
+            return info, data, last_ray(records)
+        more, at = radar.unpack(buf, pos)
+        if more:
+            records, pos = records + more, at
+            continue
+        r = radar.get(f"{radar.L2}/{key}", {"Range": f"bytes={len(buf)}-{len(buf) + radar.MORE - 1}"})
+        if r is None or not r.content:
+            return info, None, None
+        buf += r.content
 
 
 def build(src, dst):
@@ -174,7 +212,7 @@ def work(js, out, decoder_js, model, ahead=10):
                 if buf is None:
                     raise ValueError("no file")
                 cells = j["cells"]
-                info, data = radar.decode(dec, j["key"], buf, kdp, [(c[1], c[2]) for c in cells], vel)
+                info, data, row["end"] = decode(dec, j["key"], buf, kdp, [(c[1], c[2]) for c in cells], vel)
                 if data is None or not all(info.get("guided") or [0]):
                     raise ValueError(info.get("why") or "no velocity guide")
                 row["looks"] = []

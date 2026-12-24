@@ -4,7 +4,7 @@ version 1, and at each ProbSevere file what was known then of the cell and of th
 
   python chains.py <work folder> <out> <list of days> [processes]     needs lists/ and ps/ in the work folder
 
-A list counts from 7 minutes after its scan's start (version 1's slow end), a ProbSevere file from its upload. The storm's
+A list counts from 7.5 minutes after its listed minute (the scan's start without its seconds), a ProbSevere file from its upload. The storm's
 place now is its newest known cell, moved on with its own motion. The truth is the common judge's (../../tornado-proof).
 """
 import json
@@ -41,6 +41,7 @@ def path(tor):
 RANK = 3
 NEAR_KM = 10  # an outline this near counts as the storm's
 AFTER_S = 600
+LIST_S = 7.5 * 60
 
 
 def eligible(d, rank=RANK):
@@ -82,9 +83,9 @@ def rows_of(D, e):
     s = e.storm.to_numpy()[order]
     for g in np.split(order, np.flatnonzero(np.diff(s)) + 1):
         t = e.t.to_numpy()[g]
-        k = np.flatnonzero((files[:, 1] >= t[0] + S.LIST_S) & (files[:, 1] <= t[-1] + S.LIST_S + AFTER_S))
-        n = np.searchsorted(t + S.LIST_S, files[k, 1], side="right") - 1
-        fresh = files[k, 1] - t[n] <= S.LIST_S + AFTER_S  # in a longer gap nobody knows that it goes on
+        k = np.flatnonzero((files[:, 1] >= t[0] + LIST_S) & (files[:, 1] <= t[-1] + LIST_S + AFTER_S))
+        n = np.searchsorted(t + LIST_S, files[k, 1], side="right") - 1
+        fresh = files[k, 1] - t[n] <= LIST_S + AFTER_S  # in a longer gap nobody knows that it goes on
         k, n = k[fresh], n[fresh]
         out.append(np.c_[np.full(len(k), e.storm.to_numpy()[g[0]]), k, g[n] if len(k) else [], n])
     a = np.concatenate(out).astype(int) if out else np.zeros((0, 4), int)

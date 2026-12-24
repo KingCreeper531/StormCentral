@@ -144,3 +144,9 @@ At 2.6 a day it holds without the biggest day (124 to 66), without the three big
 | 8 | 44 to 40 | -0.032 to 0.081 | 18 (12 to 25) | 22 (16 to 31) |
 
 At 2.7 a day the goal is met on these days; elsewhere there's no difference to speak of. In all, the network mostly adds marks at storms that already have a warning.
+
+### Times corrected (2026-12-24, 06:05 UTC)
+The keeper of the proof found that the baseline "ProbTor, listed storms" had a head start: it counted storms up to 17 minutes before their first scan could be read. The judge's second version fixes it, so **every number against that baseline above is a little unfair to the model**, and its minutes ahead are too good. The tables are made again. Changed on this side at the same time, none of it counted as an idea:
+- The storm list counts from 7.5 minutes after its listed minute (7 before).
+- A look by the network counts from its Level III uploads and from its last ray plus 15 seconds, as the ray says it itself, then 40 seconds to calculate. In storms the two lowest tilts take about 80 seconds. Looks made before this keep a floor of 2.5 minutes.
+- ProbSevere's growth rate goes out: the newer files no longer have it.

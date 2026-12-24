@@ -28,7 +28,7 @@ def build(a):
 
     work, day, war = a
     o = f"{work}/said/{day}"
-    if os.path.exists(o + ".parquet"):
+    if prepare.made(work, day):
         return day
     if not all(os.path.exists(f) for f in (f"{work}/lists/{day}.parquet", f"{work}/ps/{day}.parquet", f"{work}/ps/{O.dt.date.fromisoformat(day) + O.dt.timedelta(1)}.parquet")):
         return None
@@ -59,21 +59,30 @@ def build(a):
         east[wild] = north[wild] = 0
         parts.append(pd.DataFrame({"source": "probtor", "t": d["up"][k], "lat": d["lat"][k], "lon": d["lon"][k], "east": east, "north": north, "score": d["ptor"][k].astype(float), "id": d["id"][k].astype(str)}))
         files = np.array([(f[0], f[1]) for f in D.files if lo <= f[0] <= hi], float).reshape(-1, 2)
-        who, when, up, la, lon = [], [], [], [], []
-        for n, s in st.items():
-            j = np.flatnonzero((files[:, 0] >= s.begin) & (files[:, 0] <= s.end))
-            y, z = s.place(files[j, 0])
-            who += [n] * len(j)
-            when.append(files[j, 0]), up.append(files[j, 1]), la.append(y), lon.append(z)
+        # A listed storm counts only from when its scan could be read, at its last known cell moved on (prepare.as_listed).
+        who, when, up, la, lon, cell = [], [], [], [], [], []
+        for n, g in e.groupby("storm"):
+            g = g.sort_values("t", kind="stable")
+            t = g.t.to_numpy(float)
+            i = np.searchsorted(t + prepare.LIST_S, files[:, 1], side="right") - 1
+            j = np.flatnonzero((i >= 0) & (files[:, 1] - (t[np.maximum(i, 0)] + prepare.LIST_S) <= prepare.LISTED_S))
+            i = i[j]
+            c = np.stack([g[x].to_numpy(float)[i] for x in ("t", "lat", "lon", "u", "v")], 1).reshape(-1, 5)
+            d1 = files[j, 0] - c[:, 0]
+            y, z = moved(c[:, 1], c[:, 2], c[:, 3] * d1, c[:, 4] * d1)
+            who += [f"{day}/{n}"] * len(j)
+            when.append(files[j, 0]), up.append(files[j, 1]), la.append(y), lon.append(z), cell.append(c)
         if who:
-            when, up, la, lon = map(np.concatenate, (when, up, la, lon))
+            when, up, la, lon, cell = map(np.concatenate, (when, up, la, lon, cell))
             A, B, _ = chains.outlines_near(D, when, la, lon)
             p = np.zeros(len(who))
             np.maximum.at(p, A, np.nan_to_num(d["ptor"][B]))
-            rows += [("probtor_listed", up[i], *prepare.at(st[who[i]], up[i]), p[i], who[i]) for i in np.flatnonzero(p >= prepare.LOWEST)]
+            for i in np.flatnonzero(p >= prepare.LOWEST):
+                t, y, z, u, v = cell[i]
+                rows.append(("probtor_listed", up[i], *moved(y, z, u * (up[i] - t), v * (up[i] - t)), 1000 * u, 1000 * v, p[i], who[i]))
     q = pd.concat([pd.DataFrame(rows, columns=prepare.COLUMNS), *parts], ignore_index=True)
     q.to_parquet(o + ".part")
-    json.dump({"probsevere_there": D.there, "broken": 0, "listed_storms": len(st)}, open(o + ".json", "w"))
+    json.dump({"version": prepare.VERSION, "probsevere_there": D.there, "broken": 0, "listed_storms": len(st)}, open(o + ".json", "w"))
     os.rename(o + ".part", o + ".parquet")
     return day
 

@@ -3,7 +3,9 @@ What the network last said about each storm's place: joins scan.py's looks to th
 
   python netjoin.py <folder of looks> <table folder> <out> <list of days> <tables the looks were picked from> <scores> <lowest chance>
 
-A look counts from the upload of its files plus 40 seconds, and for 12 minutes. The place in the network's map is where the
+A look counts for 12 minutes from when it could have been there: the uploads of its Level III files and the
+last ray it uses plus 15 seconds (radar data comes in pieces during the scan); then 40 seconds to
+calculate. The place in the network's map is where the
 storm was at the scan, moved back with its motion.
 """
 import base64
@@ -19,7 +21,7 @@ import numpy as np
 import scan
 import train as T
 
-CALC_S, OLD_S = 40, 720
+CALC_S, OLD_S, PIECE_S = 40, 720, 15
 AZ = (np.arange(8) + 0.5) * 7.5 - 30
 RG = (np.arange(15) + 0.5) * 4 - 30
 
@@ -40,9 +42,15 @@ def looks(folder, tables, scores, low):
     until its files came. scan.py also looks into the gaps between two such times, which nobody could have known.
     """
     out, on = {}, {}
+    ends = {}
+    for f in glob.glob(f"{folder}/ends*.json"):
+        ends |= json.load(open(f))
     for f in glob.glob(f"{folder}/*.jsonl"):
         for l in open(f):
             r = json.loads(l)
+            end = r.get("end") or ends.get(r["key"])
+            if r.get("looks") and not end:
+                raise SystemExit(f"no time of the last ray for {r['key']}")
             s = re.search(r"/K(\w{3})/", r["key"])[1]
             if r["day"] not in on:
                 on[r["day"]] = picked(tables, scores, low, r["day"])
@@ -50,7 +58,7 @@ def looks(folder, tables, scores, low):
                 w = on[r["day"]].get(q[0])
                 if w is None or not ((w >= r["start"] - 240) & (w <= r["up"])).any():
                     continue
-                out.setdefault(r["day"], []).append((r["up"] + CALC_S, r["start"], s, q[1], q[2] / 1000, q[3], np.frombuffer(base64.b64decode(q[7]), "<f2").reshape(8, 15), np.frombuffer(base64.b64decode(q[8]), "<f2")))
+                out.setdefault(r["day"], []).append((max(r["up"], end + PIECE_S) + CALC_S, r["start"], s, q[1], q[2] / 1000, q[3], np.frombuffer(base64.b64decode(q[7]), "<f2").reshape(8, 15), np.frombuffer(base64.b64decode(q[8]), "<f2")))
     return out
 
 

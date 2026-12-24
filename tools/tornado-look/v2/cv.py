@@ -19,7 +19,8 @@ is_time = lambda c: any(c.endswith(e) or c == e for e in TIME)
 
 
 def names_of(way, everything):
-    base = [c for c in everything if c[0] != "_"]
+    # growth: NOAA's newer files no longer have it.
+    base = [c for c in everything if c[0] != "_" and c != "growth"]
     if way.startswith("now"):
         return [c for c in base if not is_time(c) and c not in SPACE]
     if way.startswith("time"):
