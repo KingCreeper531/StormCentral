@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const ORIGIN = "https://app.example.com";
 
@@ -76,6 +76,17 @@ beforeEach(() => {
     constructor(public body: string) {}
   }
   runInNewContext(readFileSync("public/sw.js", "utf8"), { self, caches, fetch: load, URL, Request, Response, Number, Date, Math });
+});
+
+describe("warnings from our server", () => {
+  it("are only loaded where they're offered or were switched on", () => {
+    const loaded = (search: string) => {
+      const importScripts = vi.fn();
+      runInNewContext(readFileSync("public/sw.js", "utf8"), { self: { location: { origin: ORIGIN, search }, addEventListener: () => {} }, importScripts, caches, URL });
+      return importScripts.mock.calls.flat();
+    };
+    expect([loaded(""), loaded("?push")]).toEqual([[], ["/sw-push.js"]]);
+  });
 });
 
 describe("the app's icon in the service worker", () => {

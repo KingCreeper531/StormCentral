@@ -22,11 +22,14 @@ export interface Tools {
   warn: (text: string) => void;
 }
 
-/** Open-Meteo calls a day, over all runs. One place in one request is one call. */
-export const MOST_CALLS = 600;
+/** Open-Meteo calls a day, over all runs. One place in one request is one call: all airports take 561, the rest is for requests that failed. */
+export const MOST_CALLS = 900;
 /** Places in one request, and the pause after it: Open-Meteo allows 600 calls a minute, and others share GitHub's addresses. */
 export const TOGETHER = 14;
 const PAUSE_MS = 6_000;
+/** The pauses after a request that failed. After as many in a row, or the ninth of the run, the next run goes on: this one would only use up its calls. */
+const AGAIN_MS = [60_000, 120_000, 240_000];
+const MOST_FAILED = 8;
 /** The Weather Service gets one request a second at most. */
 const NWS_PAUSE_MS = 1_000;
 /** From this UTC hour on it's the day's second run: before it, today isn't lost yet. */
@@ -40,7 +43,11 @@ const READ_UNTIL = 10;
 /** Days with nothing saved in a row before the run fails, today included. */
 export const TOO_MANY = 3;
 
-const why = (err: unknown) => (err instanceof Error ? err.message : String(err)).slice(0, 160);
+/** With the reason underneath: "fetch failed" alone doesn't say whether it was the name, the connection or the time. */
+const why = (err: unknown) => {
+  const cause = err instanceof Error && err.cause instanceof Error ? ((err.cause as NodeJS.ErrnoException).code ?? err.cause.message) : "";
+  return `${err instanceof Error ? err.message : String(err)}${cause && ` (${cause})`}`.slice(0, 160);
+};
 const dayOf = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 const any = (list: readonly Said[] | undefined) => !!list?.some(Boolean);
 
@@ -57,7 +64,8 @@ async function saveOurs(day: SavedDay, stations: readonly Station[], tools: Tool
     // Not known: the app takes the Blend as a new one then, too.
   }
   const batches = Array.from({ length: Math.ceil(missing.length / TOGETHER) }, (_, i) => missing.slice(i * TOGETHER, (i + 1) * TOGETHER));
-  let again = 0;
+  let failed = 0;
+  let inARow = 0;
   while (batches.length) {
     const batch = batches.shift()!;
     if (day.calls + 2 * batch.length > MOST_CALLS) {
@@ -78,12 +86,13 @@ async function saveOurs(day: SavedDay, stations: readonly Station[], tools: Tool
         const said = saidBy(ourForecast(s, base[i], blend[i], began, now), now);
         if (any(said)) day.ours[s.id] = said;
       });
+      inARow = 0;
     } catch (err) {
       trouble.add(`Open-Meteo: ${why(err)}`);
-      // The next run tries again. Going on would use up its calls on a service that's down.
-      if (++again > 1) break;
+      const pause = AGAIN_MS[inARow++];
+      if (!pause || ++failed > MOST_FAILED) break;
       batches.push(batch);
-      await tools.wait(60_000);
+      await tools.wait(pause);
     }
   }
   return [...trouble];

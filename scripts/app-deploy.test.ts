@@ -50,7 +50,7 @@ describe.skipIf(process.platform !== "linux")("vps/app-deploy.sh keeps every ver
 
   beforeAll(() => {
     for (const d of [repo, bin]) mkdirSync(d);
-    writeFileSync(path.join(dir, "app.env"), "");
+    writeFileSync(path.join(dir, "app.env"), 'DATABASE_AUTH_TOKEN="a secret"\nPUSH_PRIVATE_KEY=another\nNEXT_PUBLIC_X=1\n');
     let script = readFileSync(path.resolve(import.meta.dirname, "../vps/app-deploy.sh"), "utf8");
     for (const [from, to] of [
       ["APP=/opt/stormcentral/app", `APP=${app}`],
@@ -64,8 +64,8 @@ describe.skipIf(process.platform !== "linux")("vps/app-deploy.sh keeps every ver
     writeFileSync(path.join(dir, "deploy.sh"), script);
     const stubs = {
       runuser: 'shift 3; if [ "$2" = clone ] && [ -f "$APP/../no-clone" ]; then exit 137; fi; exec "$@"',
-      npm: "exit 0",
-      npx: 'echo "$* types=${TYPES_CHECKED:-0} ${NODE_OPTIONS:-}" >> "$APP/../npx"; if [ "$1" = esbuild ]; then if [ -f mapless ]; then exit 1; fi; cat version > .mosaic.mjs; exit 0; fi; if [ "$1" = tsc ]; then [ ! -f mistyped ]; exit; fi; if [ "$2" != build ]; then exit 0; fi; if [ -f broken ]; then exit 1; fi; mkdir -p .next/static/chunks; echo same > .next/static/chunks/shared.js; cat version > ".next/static/chunks/$(cat version).js"; mkdir -p .next/cache/turbopack; cat version >> .next/cache/turbopack/built; echo >> .next/cache/turbopack/built',
+      npm: `echo "npm $* [$DATABASE_AUTH_TOKEN$PUSH_PRIVATE_KEY]" >>${dir}/ran`,
+      npx: `echo "npx $* [$DATABASE_AUTH_TOKEN|$PUSH_PRIVATE_KEY|$NEXT_PUBLIC_X|$NODE_ENV|$NEXT_DEPLOYMENT_ID]" >>${dir}/ran; ` + 'echo "$* types=${TYPES_CHECKED:-0} ${NODE_OPTIONS:-}" >> "$APP/../npx"; if [ "$1" = esbuild ]; then if [ -f mapless ]; then exit 1; fi; cat version > .mosaic.mjs; exit 0; fi; if [ "$1" = tsc ]; then [ ! -f mistyped ]; exit; fi; if [ "$2" != build ]; then exit 0; fi; if [ -f broken ]; then exit 1; fi; mkdir -p .next/static/chunks; echo same > .next/static/chunks/shared.js; cat version > ".next/static/chunks/$(cat version).js"; mkdir -p .next/cache/turbopack; cat version >> .next/cache/turbopack/built; echo >> .next/cache/turbopack/built',
       // Our own radar map is there when a test says so.
       systemctl:
         'case "$1" in is-enabled | is-active) [ -f "$APP/../map-installed" ]; exit ;; stop) echo "$2 stops" >> "$APP/../paused"; exit ;; start) echo "${!#} goes on" >> "$APP/../paused"; exit ;; esac; echo "$2 $(cat "$APP/current/version")" >> "$APP/../restarted"',
@@ -84,6 +84,14 @@ describe.skipIf(process.platform !== "linux")("vps/app-deploy.sh keeps every ver
   it("takes in the version an older script left running", () => {
     sha.v1 = commit("v1");
     expect(deploy().status).toBe(0);
+    // Outside packages run nothing and see no keys; the build has the settings, but for the key it has no use for.
+    expect(readFileSync(path.join(dir, "ran"), "utf8").trim().split("\n")).toEqual([
+      "npm ci --ignore-scripts --include=dev --no-audit --no-fund --loglevel=error []",
+      "npm run --silent postinstall []",
+      `npx next typegen [a secret||1|production|${sha.v1}]`,
+      "npx tsc -p tsconfig.build.json --noEmit --incremental false [|||production|]",
+      `npx next build [a secret||1|production|${sha.v1}]`,
+    ]);
     rmSync(path.join(app, "static"), { recursive: true });
     rmSync(path.join(app, "releases", sha.v1, ".kept"));
 
