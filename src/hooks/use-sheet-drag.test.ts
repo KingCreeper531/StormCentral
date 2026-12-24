@@ -19,12 +19,15 @@ beforeEach(() => {
   vi.stubGlobal("window", Object.assign(win, { matchMedia: () => ({ matches: less }) }));
   vi.stubGlobal("requestAnimationFrame", (f: (time: number) => void) => frames.push(f));
   vi.stubGlobal("cancelAnimationFrame", () => {});
+  vi.stubGlobal("setTimeout", (f: () => void) => f());
 });
 afterEach(() => vi.unstubAllGlobals());
 
-/** Takes the sheet at rest at 600 px, moves it by `dy` and lets go; where it goes from there is 300 px. */
-function useDrag(dy: number) {
-  const { ref, grab } = useSheetDrag({ rest: 600, end: 600, off: false, letGo: () => ({ to: 300 }) });
+/** A sheet at rest at 600 px, which goes to 300 px when it's let go. */
+const useSheet = () => useSheetDrag({ rest: 600, end: 600, off: false, letGo: () => ({ to: 300 }) });
+
+/** Takes it, moves it by `dy` and lets go. */
+function drag({ ref, grab }: ReturnType<typeof useSheetDrag>, dy: number) {
   const el = { style: { transform: "" } };
   ref.current = el as unknown as HTMLDivElement;
   const at = (y: number) => ({ isPrimary: true, button: 0, pointerId: 1, pageX: 0, pageY: y });
@@ -38,14 +41,14 @@ function useDrag(dy: number) {
 
 it("glides to where it rests", function useGlide() {
   less = false;
-  const { held, el } = useDrag(-100);
+  const { held, el } = drag(useSheet(), -100);
   expect([held, el.style.transform]).toEqual(["translateY(500px)", "translateY(500px)"]);
   expect(frames.length).toBeGreaterThan(0);
 });
 
 it("is there at once for people who asked for less motion, and still follows the finger", function useJump() {
   less = true;
-  const { held, el } = useDrag(-100);
+  const { held, el } = drag(useSheet(), -100);
   expect([held, el.style.transform]).toEqual(["translateY(500px)", "translateY(300px)"]);
   expect(frames).toEqual([]);
 });
