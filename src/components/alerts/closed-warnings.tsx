@@ -15,7 +15,7 @@ import { GITHUB_REPO } from "@/lib/platform";
 import { timeAgo } from "@/lib/time";
 import { useAlertsStore } from "@/store/alerts-store";
 import { Button, buttonClass } from "../ui/button";
-import { useWatchConfig } from "./alert-watcher";
+import { useWatchConfig } from "./alert-checks";
 import { IphoneSteps } from "./iphone-steps";
 
 /** How long a test may take before the page stops saying that it's on its way. */

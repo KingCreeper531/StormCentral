@@ -9,7 +9,7 @@ import { APP_STORE_KEY, useAppStore } from "@/store/app-store";
 /** Each mode is its own chunk: what is on screen first doesn't wait for the others. */
 export const MODE_CODE: Record<ModeId, () => Promise<React.ComponentType>> = {
   daily: () => import("../modes/daily-mode").then((m) => m.DailyMode),
-  severe: () => import("../modes/severe-mode").then((m) => m.SevereMode),
+  severe: () => import("../modes/severe").then((m) => m.Severe),
   drone: () => import("../modes/drone-mode").then((m) => m.DroneMode),
   angler: () => import("../modes/angler-mode").then((m) => m.AnglerMode),
   air: () => import("../modes/air-mode").then((m) => m.AirMode),

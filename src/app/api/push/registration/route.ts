@@ -5,9 +5,6 @@ import { dayOf, inBrowser, removeFile, removeFromDatabase } from "@/lib/server/p
 import { sendingWatcher } from "@/lib/server/push/watch";
 import { badRequest } from "@/lib/server/respond";
 
-/** An address, two keys and up to twenty squares. */
-const MAX_BYTES = 4096;
-
 /**
  * PUT /api/push/registration, `Authorization: Bearer <the phone's token>`: wake this phone for warnings near these
  * squares (lib/server/push/squares.ts). `{ endpoint, p256dh, auth, squares: ["135:-325"], kinds, level }`: kinds has a
@@ -20,7 +17,7 @@ export async function PUT(req: Request) {
   if (!watcher) return switchedOff();
   const id = phoneOf(req);
   if (id instanceof Response) return id;
-  const body = await readJson(req, MAX_BYTES);
+  const body = await readJson(req);
   if (body instanceof Response) return body;
   const registration = readRegistration(body);
   if (!registration) return badRequest("Send { endpoint, p256dh, auth, squares, kinds, level }");

@@ -8,6 +8,7 @@ import { create } from "zustand";
 import { announcePermission, webPermission } from "../alerting/notify-web";
 import { watchedPlaces } from "../alerting/watch";
 import { askServer, register, registrationOf, RENEW_MS } from "./registration";
+import { setPushFlag } from "./flag";
 import { closeOld } from "./show";
 import { pushStore, type PushConfig, type PushState } from "./store";
 import { zonesFor } from "./zones";
@@ -17,6 +18,7 @@ export const useWebPush = create<{ state: PushState | null | undefined }>(() => 
 
 async function keep(state: PushState | undefined) {
   await pushStore.set("state", state);
+  setPushFlag(!!state);
   useWebPush.setState({ state: state ?? null });
 }
 

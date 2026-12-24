@@ -1,5 +1,6 @@
 import { HttpError, isTransient, retryOnce, withTimeout } from "../api/http";
 import { compareClock } from "./true-time";
+import { noteAnswer } from "./weather-service";
 
 /**
  * Upstream access for the weather feeds. The default transport is `fetch`
@@ -19,12 +20,17 @@ export type UpstreamTransport = (url: string, req: UpstreamRequest) => Promise<u
 
 const fetchTransport: UpstreamTransport = async (url, { headers, timeoutMs }) => {
   const sentAt = Date.now();
+  const { host } = new URL(url);
   const res = await fetch(url, {
     cache: "no-store", // feeds manage caching themselves (see cache.ts)
     headers,
     signal: withTimeout(undefined, timeoutMs),
+  }).catch((err: unknown) => {
+    noteAnswer(host, null);
+    throw err;
   });
-  if (typeof window === "undefined") compareClock(new URL(url).host, res.headers, sentAt);
+  noteAnswer(host, res.status);
+  if (typeof window === "undefined") compareClock(host, res.headers, sentAt);
   if (!res.ok) throw new HttpError(`Upstream ${res.status} for ${new URL(url).host}`, res.status, url);
   return res.json();
 };
@@ -111,6 +117,12 @@ export async function inTurn<T>(url: string, run: () => Promise<T>, picked = fal
       }
     if (LINES.every((l) => !open[l] && !waiting[l].length) && Date.now() >= t.fewerUntil) turns.delete(host);
   }
+}
+
+/** Whether questions about places are getting few turns from this service or none for now, and how many wait for one. */
+export function crowded(host: string): { few: boolean; waiting: number } {
+  const t = turns.get(host);
+  return { few: !!t && Date.now() < t.fewerUntil, waiting: t?.waiting.place.length ?? 0 };
 }
 
 /** Asks the weather service the time (any answer has it), so the server starts with the right one. */

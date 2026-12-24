@@ -1,62 +1,17 @@
 "use client";
 
-import { usePathname, useRouter } from "next/navigation";
-import { useEffect } from "react";
-import { PERMISSION_EVENT } from "@/lib/alerting/notify-web";
-import { thisDevice } from "@/lib/push/device";
+import { useEffect, useSyncExternalStore } from "react";
+import { usePart } from "@/hooks/use-part";
+import { onPushFlag, pushFlag } from "@/lib/push/flag";
 import { noteVisit } from "@/lib/push/visits";
-import { readState, stayRegistered, tappedPlace, useWebPush } from "@/lib/push/web-push";
-import { useAppStore } from "@/store/app-store";
-import { useWatchConfig } from "./alert-watcher";
+import { untilThere } from "@/lib/until-there";
 
-/** Changes to the settings come in bursts. */
-const SETTLE_MS = 1500;
+const loadKeeping = untilThere(() => import("./push-keeping").then((m) => m.PushKeeping));
 
-/**
- * For the whole app: keeps this browser registered for warnings while it's closed (lib/push), and goes to the place of
- * one that was tapped. Does nothing where that was never switched on.
- */
+/** On every page: where warnings while the app is closed were switched on, what keeps that going (./push-keeping). */
 export function PushKeeper() {
-  const cfg = useWatchConfig();
-  const router = useRouter();
-  const path = usePathname();
-  const hydrated = useAppStore((s) => s.hydrated);
-  const active = useWebPush(({ state }) => !!state && (state.on || !!state.leaving));
-
-  useEffect(() => {
-    noteVisit();
-    if (thisDevice() === "can") void readState();
-  }, []);
-
-  useEffect(() => {
-    if (!active || !cfg) return;
-    const keep = () => void stayRegistered(cfg).catch(() => {});
-    const seen = () => document.visibilityState === "visible" && keep();
-    const timer = setTimeout(keep, SETTLE_MS);
-    window.addEventListener("online", keep);
-    window.addEventListener(PERMISSION_EVENT, keep);
-    document.addEventListener("visibilitychange", seen);
-    return () => {
-      clearTimeout(timer);
-      window.removeEventListener("online", keep);
-      window.removeEventListener(PERMISSION_EVENT, keep);
-      document.removeEventListener("visibilitychange", seen);
-    };
-  }, [active, cfg]);
-
-  useEffect(() => {
-    if (!active || !hydrated) return;
-    const go = async () => {
-      const place = await tappedPlace();
-      if (!place) return;
-      useAppStore.getState().setLocation({ name: place.name, lat: place.lat, lon: place.lon, source: "search" });
-      if (path !== "/") router.push("/");
-    };
-    const told = (e: MessageEvent) => (e.data as { type?: string } | null)?.type === "stormcentral:open-place" && void go();
-    void go();
-    navigator.serviceWorker.addEventListener("message", told);
-    return () => navigator.serviceWorker.removeEventListener("message", told);
-  }, [active, hydrated, path, router]);
-
-  return null;
+  useEffect(noteVisit, []);
+  const on = useSyncExternalStore(onPushFlag, pushFlag, () => false);
+  const { Part: Keeping } = usePart(loadKeeping, on);
+  return on && Keeping ? <Keeping /> : null;
 }

@@ -16,7 +16,7 @@ export async function POST(req: Request) {
   if (!watcher.registrations.get(id)) return Response.json({ error: "This phone isn't registered" }, { status: 404, headers: noStore });
   const limit = memoryRateLimit(`push-test:${id}`, 5, 3_600_000);
   if (!limit.ok) return tooMany(limit.retryAfterSec);
-  const body = await readJson(req, 1024);
+  const body = await readJson(req);
   if (body instanceof Response) return body;
   const delay = (body as { delay?: unknown } | null)?.delay;
   const { sentAt, outcome } = await watcher.test(id, delay === 60 || delay === 20 ? delay * 1000 : 0);

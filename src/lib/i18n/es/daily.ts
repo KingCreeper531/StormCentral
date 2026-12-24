@@ -123,6 +123,8 @@ export const DAILY: Record<string, string> = {
   "Size unknown, {pct}% contained": "Tamaño desconocido, {pct}% contenido",
   "Size unknown": "Tamaño desconocido",
   "and {n} more": "y {n} más",
+  "Guidance only. Official fire danger comes from your country's weather service and fire agencies.":
+    "Solo como orientación. El peligro de incendio oficial lo indican el servicio meteorológico y las agencias de bomberos de tu país.",
   "Guidance only. Official fire danger comes from your local NWS office's Red Flag Warnings and fire agencies.":
     "Solo como orientación. El peligro de incendio oficial lo indican los avisos de bandera roja de tu oficina local del NWS y las agencias de bomberos.",
 

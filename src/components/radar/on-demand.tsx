@@ -24,7 +24,7 @@ import type { RadarData } from "./use-radar-data";
 // Parts of the page most visits never open: their code loads the first time they're wanted.
 const exportDialog = () => import("./export-loop-dialog").then((m) => m.ExportLoopDialog);
 
-function LoadFailed({ onRetry, onClose, className }: { onRetry: () => void; onClose: () => void; className?: string }) {
+function LoadFailed({ gone, onRetry, onClose, className }: { /** The page is from an older version whose files the server no longer has. */ gone: boolean; onRetry: () => void; onClose: () => void; className?: string }) {
   const t = useT();
   // The button that asked for it has the focus again before this goes, so whatever opens next can give it back there.
   const [from] = useState(() => document.activeElement);
@@ -34,9 +34,9 @@ function LoadFailed({ onRetry, onClose, className }: { onRetry: () => void; onCl
   };
   return (
     <div {...MAP_OVERLAY} role="alert" className={cn("on-frame map-card absolute left-1/2 z-50 flex w-[min(360px,calc(100%-24px))] -translate-x-1/2 items-center gap-2 py-2 pr-1.5 pl-3.5", className)}>
-      <p className="min-w-0 flex-1 text-sm leading-snug text-ink">{t("This couldn't be loaded. Check your connection.")}</p>
-      <Button size="sm" onClick={back(onRetry)}>
-        {t("Try again")}
+      <p className="min-w-0 flex-1 text-sm leading-snug text-ink">{gone ? t("There's a new version of Storm Central. Reload the page to go on.") : t("This couldn't be loaded. Check your connection.")}</p>
+      <Button size="sm" onClick={gone ? () => window.location.reload() : back(onRetry)}>
+        {gone ? t("Reload") : t("Try again")}
       </Button>
       <IconButton label={t("Close")} onClick={back(onClose)}>
         <X className="size-4" aria-hidden />
@@ -74,7 +74,7 @@ export function LoopExport({
   const fmt = useFormat();
   const { loop } = useLoop();
   const title = useLoopTitle(d);
-  const { Part, failed, retry } = usePart(exportDialog, open);
+  const { Part, failed, gone, retry } = usePart(exportDialog, open);
   const close = () => {
     retry();
     onClose();
@@ -85,9 +85,9 @@ export function LoopExport({
     const seen = d.layers.showTvs && !overlay && view ? tvsCells(d.cellList).filter((c) => view.contains([c.lon, c.lat])) : [];
     const rotation = tvsClipNote(seen.map((c) => c.time), d.timeZone, t);
     const streets = !overlay && (map?.getZoom() ?? 0) >= SCAN_NOTE_ZOOM;
-    const notes = [...(rotation ? [rotation] : []), ...(streets ? [spotWords({ time: d.now }, d.product.isSite, fmt.distanceKm, t)] : []), ...(overlay ? [] : [...floodClipNote(d.layers.showFlood ? getFloodView() : null, t), ...(groundInView(d) ? [`${t("Ground pictures from {from} to {to}, not of today", GROUND_YEARS)} (USGS)`] : [])])];
+    const notes = [...(rotation ? [rotation] : []), ...(streets ? [spotWords({ time: d.now }, d.product.isSite, fmt.distanceKm, t)] : []), ...(d.autoOutlook.areas.length && !overlay ? [t("Automatic storm outlook areas are Storm Central's own, unofficial")] : []), ...(overlay ? [] : [...floodClipNote(d.layers.showFlood ? getFloodView() : null, t), ...(groundInView(d) ? [`${t("Ground pictures from {from} to {to}, not of today", GROUND_YEARS)} (USGS)`] : [])])];
     return notes.join("\n") || undefined;
   };
-  if (failed) return <LoadFailed onRetry={retry} onClose={close} className={noteClass} />;
+  if (failed) return <LoadFailed gone={gone} onRetry={retry} onClose={close} className={noteClass} />;
   return Part ? <Part open={open} onClose={onClose} map={map} loop={loop} speed={d.radar.speed} title={title} subtitle={d.placeName} note={note} timeZone={d.timeZone} overlay={overlay} /> : null;
 }

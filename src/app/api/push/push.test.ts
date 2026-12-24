@@ -149,7 +149,7 @@ describe("PUT /api/push/registration", () => {
     ];
     for (const change of wrong) expect((await put(newToken(), { ...good(), ...change })).status, JSON.stringify(change)).toBe(400);
     for (const body of ["", "nonsense", "null", "[]", "5"]) expect((await put(newToken(), body)).status, body).toBe(400);
-    expect((await put(newToken(), { ...good(), more: "x".repeat(5000) })).status).toBe(413);
+    expect((await put(newToken(), { ...good(), more: "x".repeat(20_000) })).status).toBe(413);
     expect(pushWatcher()!.registrations.size).toBe(0);
   });
 

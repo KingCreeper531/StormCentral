@@ -17,10 +17,15 @@ interface State {
   said: Map<string, { off: number; at: number }>;
   /** Page: the same by the weather service's own list, which only tells of a clock that's fast (`clockOff`): 0 or below. */
   list: number;
+  /**
+   * Page: added to our own clock, a time that is surely past: when the weather service's list last changed, by its own
+   * clock, and what went by since. Null without such a list.
+   */
+  surely: number | null;
 }
 /** One per process or page: Next.js has this module more than once. */
 const g = globalThis as typeof globalThis & { __stormcentralClock?: State };
-const s = (g.__stormcentralClock ??= { offset: 0, checked: false, said: new Map(), list: 0 });
+const s = (g.__stormcentralClock ??= { offset: 0, checked: false, said: new Map(), list: 0, surely: null });
 
 /** The time of day. */
 export const trueNow = () => Date.now() + s.offset;
@@ -34,12 +39,18 @@ export const ownTime = (time: number) => time - s.offset;
  *
  * On our server, by the corrected time (`now` is `trueNow()` there). In a page, only when every clock says so: the
  * device's own, our server's, which can be the wrong one too, and the weather service's. One that shows too long is gone
- * with the weather service's next list, which has only what's in effect. And never on a page that nobody has told the
- * time yet: an alert that shows its end is better than one that's missing.
+ * with the weather service's next list, which has only what's in effect.
+ *
+ * On a page that nobody has told the time (not yet, or in the Windows app, whose server has the same clock as the page),
+ * only what ended before the weather service's list last changed, and as time goes by since: a few minutes late, and
+ * never too soon. An alert that shows its end is better than one that's missing.
+ *
+ * `now` may be a moment long ago (the radar's archive): then it's about that one, never about today.
  */
 export function isPast(end: number, now: number): boolean {
   if (typeof window === "undefined") return end <= now;
-  return s.checked && end <= now + Math.min(0, -s.offset, s.list - s.offset);
+  if (!s.checked) return s.surely !== null && end <= now + s.surely;
+  return end <= now + Math.min(0, -s.offset, s.list - s.offset);
 }
 
 /* ---------- In a page (device-clock.ts) ---------- */
@@ -53,6 +64,10 @@ export const clockOffset = () => s.offset;
 export const clockIsSure = () => s.checked;
 export function setListClock(offset: number): void {
   s.list = offset;
+}
+export const surelyPast = () => s.surely;
+export function setSurelyPast(offset: number | null): void {
+  s.surely = offset;
 }
 
 /* ---------- On our server ---------- */

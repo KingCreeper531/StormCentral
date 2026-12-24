@@ -1,6 +1,5 @@
 "use client";
 
-import { AnimatePresence, motion } from "motion/react";
 import { memo, useDeferredValue, useRef } from "react";
 import { useForecast } from "@/hooks/queries";
 import { useBootBroadcast } from "@/hooks/use-boot-broadcast";
@@ -25,6 +24,7 @@ import { useThisDevice } from "@/hooks/use-this-device";
 import { OpeningHost } from "../opening/opening-host";
 import { Skeleton } from "../ui/misc";
 import { PartFailed } from "../ui/part-failed";
+import { SwapFade } from "../ui/swap-fade";
 import { AlertBanner } from "./alert-banner";
 import { AppUpdateNotice } from "./app-update-notice";
 import { OpenInApp } from "./open-in-app";
@@ -79,7 +79,7 @@ if (typeof window !== "undefined") loadOpeningCode();
  */
 const Mode = memo(function Mode({ id }: { id: ModeId }) {
   const t = useT();
-  const { Part, failed, retry } = usePart(MODE_CODE[id]);
+  const { Part, failed, gone, retry } = usePart(MODE_CODE[id]);
   const Loading = LOADING[id];
   const tried = useRef(false);
   if (Part) return <Part />;
@@ -99,10 +99,21 @@ const Mode = memo(function Mode({ id }: { id: ModeId }) {
           <AlertBanner />
         </div>
       )}
-      <PartFailed text={t("{page} couldn't be loaded. Check your connection.", { page: t(def.label) })} onRetry={again} className="min-h-64" />
+      <PartFailed text={t("{page} couldn't be loaded. Check your connection.", { page: t(def.label) })} gone={gone} onRetry={again} className="min-h-64" />
     </div>
   );
 });
+
+/** A mode, or its loading screen until the saved settings are read. */
+function View({ id, ready }: { id: ModeId; ready: boolean }) {
+  const Loading = LOADING[id];
+  if (!ready) return <Loading />;
+  return (
+    <PageMode value={id}>
+      <Mode id={id} />
+    </PageMode>
+  );
+}
 
 const loadLayerLink = () => import("./layer-link-notice").then((m) => m.default);
 
@@ -211,22 +222,10 @@ export function AppShell() {
             <AlertBanner />
           </div>
         )}
-        <AnimatePresence mode="popLayout" initial={false}>
-          <motion.div
-            key={mode}
-            className={immersive ? "absolute inset-0" : undefined}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.16, ease: "easeOut" }}
-          >
-            {hydrated ? (
-              <PageMode value={mode}>
-                <Mode id={mode} />
-              </PageMode>
-            ) : immersive ? <MapLoading /> : full ? <FullLoading /> : <ModeLoading />}
-          </motion.div>
-        </AnimatePresence>
+        {/* From the server's page to the saved mode nothing fades: it's the start. */}
+        <SwapFade key={hydrated ? "app" : "start"} id={mode} className={(id) => (MODES[id as ModeId].immersiveMap ? "absolute inset-0" : undefined)}>
+          {(id) => <View id={id as ModeId} ready={hydrated} />}
+        </SwapFade>
         {/* At the page's end: over a page or a map it lay on their buttons. */}
         {!immersive && <OpenInApp key={mode} className={cn("pt-6 pb-4", full && GUTTER)} />}
       </main>

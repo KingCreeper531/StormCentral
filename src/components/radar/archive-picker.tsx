@@ -7,6 +7,7 @@ import { useNow } from "@/hooks/use-now";
 import { useT } from "@/lib/i18n/use-t";
 import { zoneFor } from "@/lib/clock";
 import { ARCHIVE_EVENTS, ARCHIVE_START, archiveTime, fromWallTime, toWallTime, type ArchiveEvent } from "@/lib/radar/archive";
+import { outside48 } from "@/lib/radar/beyond";
 import { fmtIn } from "@/lib/weather/view";
 import { cn } from "@/lib/utils";
 import { useAppStore } from "@/store/app-store";
@@ -43,6 +44,7 @@ export function ArchivePicker({ timeZone, onEvent, className }: { timeZone?: Pla
   const t = useT();
   const archiveAt = useAppStore((s) => s.archiveAt);
   const setArchiveAt = useAppStore((s) => s.setArchiveAt);
+  const outside = useAppStore((s) => outside48(s.location));
   const zone = zoneFor(timeZone);
   const now = useNow(60_000);
   const [draft, setDraft] = useState<string | null>(null);
@@ -114,6 +116,7 @@ export function ArchivePicker({ timeZone, onEvent, className }: { timeZone?: Pla
 
       <p className="text-xs text-ink-3">
         {t("The national mosaic and warnings go back to 1995, storm reports to the mid-2000s. Professional mode adds each radar's own scans: Level II from 1995, Level III from 2020.")}
+        {outside && ` ${t("The mosaic has the lower 48 states only.")}`}
       </p>
       {archiveAt != null && (
         <Button

@@ -51,7 +51,7 @@ describe("Radar's list of warnings", () => {
 });
 
 /** What the tab says with these lists, the nearby ones or the whole country's, as squares or as a list. */
-function said(alerts: { national: object; warningsLoading?: boolean; warningsFailed?: boolean }, view: object) {
+function said(alerts: { national: object; warningsLoading?: boolean; warningsFailed?: boolean; partial?: boolean }, view: object) {
   const data = {
     alerts: { warnings: [], ranked: [], reportsFor: () => [], warningsLoading: false, warningsFailed: false, nationalFailed: false, hazardsFailed: false, error: null, ...alerts },
     radar: { warningsView: "squares", warningsScope: "nearby", ...view },
@@ -68,6 +68,14 @@ describe("the Warnings tab with nothing to list", () => {
       const text = said({ national: { data: undefined, isLoading: true }, warningsLoading: true }, view);
       expect(text, JSON.stringify(view)).toContain("Loading NWS warnings");
       expect(text, JSON.stringify(view)).not.toMatch(/No (active |US |storm )*warnings/);
+    }
+  });
+
+  it("says what's missing instead of none while only the storm warnings could be had", () => {
+    for (const view of [{}, { warningsView: "list" }]) {
+      const text = said({ national: { data: { alerts: [] }, isLoading: false }, partial: true }, view);
+      expect(text).toContain("Watches and county-wide alerts couldn&#x27;t be loaded.");
+      expect(text).not.toMatch(/No (active )?(US )?warnings/);
     }
   });
 
@@ -128,8 +136,8 @@ describe("Radar's list near the border", () => {
         expect(near(TORONTO, [], view, false), `${hours} h`).toMatch(none);
       }
     });
-    it(`${view}: across from or in Mexico it only ever speaks for the US`, () => {
-      for (const [lat, lon, covered] of [[32.52, -117.03, false], [31.69, -106.42, false], [25.87, -97.5, false], [32.72, -117.16, true]] as const) {
+    it(`${view}: in Bermuda and Berlin, and on both sides of Mexico's border, it only ever speaks for the US`, () => {
+      for (const [lat, lon, covered] of [[32.3, -64.78, false], [52.52, 13.4, false], [32.52, -117.03, false], [31.69, -106.42, false], [25.87, -97.5, false], [32.72, -117.16, true]] as const) {
         const said = near({ lat, lon }, [], view, covered);
         expect(said).toMatch(noneUs);
         expect(said).not.toMatch(none);

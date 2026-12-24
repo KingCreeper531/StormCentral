@@ -1,9 +1,11 @@
 import { addressFeed } from "./address";
 import { alertsFeed } from "./alerts";
+import { autoOutlookFeed } from "./auto-outlook";
 import { buoysFeed } from "./buoys";
 import { aviationAdvisoriesFeed, aviationAirportFeed, aviationMetarsFeed } from "./aviation";
 import { climateFeed } from "./climate";
 import { floodGaugesFeed } from "./flood-gauges";
+import { forecastRecordFeed } from "./forecast-record";
 import { forecasterNotesFeed } from "./forecaster-notes";
 import { gnssFeed } from "./gnss";
 import { hazardsFeed } from "./hazards";
@@ -17,6 +19,7 @@ import { pastWarningsFeed } from "./past-warnings";
 import { stormHistoryFeed } from "./storm-history";
 import { stormReportsFeed } from "./storm-reports";
 import { tropicalFeed } from "./tropical";
+import { typhoonsFeed } from "./typhoons";
 import type { Feed } from "./types";
 import { webcamsFeed } from "./webcams";
 import { wildfiresFeed } from "./wildfires";
@@ -27,6 +30,7 @@ export const FEEDS: ReadonlyMap<string, Feed> = new Map(
     alertsFeed,
     hazardsFeed,
     outlookFeed,
+    autoOutlookFeed,
     spaceWeatherFeed,
     riversFeed,
     gnssFeed,
@@ -37,6 +41,7 @@ export const FEEDS: ReadonlyMap<string, Feed> = new Map(
     stormReportsFeed,
     stormCellsFeed,
     tropicalFeed,
+    typhoonsFeed,
     floodGaugesFeed,
     forecasterNotesFeed,
     climateFeed,
@@ -50,5 +55,6 @@ export const FEEDS: ReadonlyMap<string, Feed> = new Map(
     stormHistoryFeed,
     pastWarningsFeed,
     addressFeed,
+    forecastRecordFeed,
   ].map((f) => [f.path, f as Feed]),
 );
