@@ -20,6 +20,7 @@ import { useNow } from "@/hooks/use-now";
 import { useAppStore } from "@/store/app-store";
 import { Rivers } from "../angler/rivers-panel";
 import { TimeSeriesChart } from "../charts/time-series";
+import { ForecastNotice } from "../daily/forecast-notice";
 import { MoonDisc } from "../ui/dials";
 import { FORECAST_PATIENCE_MS, LoadFailed, useNeverLoaded } from "../ui/load-failed";
 import { ScoreReadout } from "../ui/meter";
@@ -93,6 +94,7 @@ export function AnglerMode() {
   return (
     <>
       <h1 className="sr-only">{t("Angler")}</h1>
+      {!forecast.isPlaceholderData && <ForecastNotice f={f} className="mb-5" />}
       <Sections cols="lg" rule={false} className="lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         <BiteNow bite={cur.bite} />
 
@@ -173,6 +175,7 @@ function BiteNow({ bite }: { bite: BiteIndex }) {
           </div>
         </div>
       </div>
+      {bite.missing.length > 0 && <p className="mt-4 text-sm text-ink">{t("No data: {list}. The index is less sure, so be careful on the water.", { list: bite.missing.join(", ") })}</p>}
       {bite.safety && (
         <p className="mt-4 flex items-start gap-2 border-l-[3px] border-nogo py-1 pl-3 text-sm text-ink">
           <Zap className="mt-0.5 size-4 shrink-0 text-nogo" aria-hidden />

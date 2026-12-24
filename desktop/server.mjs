@@ -79,6 +79,8 @@ export async function startLocalServer({ log, onCrash }) {
       ...process.env,
       NODE_ENV: "production",
       NEXT_TELEMETRY_DISABLED: "1",
+      // For one person, who may be away: it asks for nothing by itself (src/instrumentation.ts).
+      ON_DEMAND: "1",
       HOSTNAME: "127.0.0.1",
       PORT: String(port),
       // Accounts and reports live with the user's app data, so updates never touch them.

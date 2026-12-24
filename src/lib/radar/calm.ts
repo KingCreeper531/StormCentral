@@ -1,11 +1,12 @@
 /**
  * Radar's map while a red warning covers the place: where that is, the danger, and what's heading there. All else on
  * it waits behind "Show all", except what nobody may miss: a tornado someone reported, or a rotation a radar found,
- * inside the warning. Pure; components/radar/radar-map leaves out what this says.
+ * inside the warning, and the hospitals close in. Pure; components/radar/radar-map leaves out what this says.
  */
 import type { WeatherAlert } from "../api/types";
 import type { StormReport } from "../feeds/storm-reports";
 import { geometryContains, type LatLon } from "../geo";
+import type { PlaceKind } from "../places/places";
 import { slabLevel } from "../warning-advice";
 
 /** What stays on the map; null when all of it does. */
@@ -21,6 +22,9 @@ export function calmMap(alerts: readonly WeatherAlert[]): CalmMap | null {
 }
 
 const inside = (calm: CalmMap, p: LatLon) => calm.areas.some((g) => !g || geometryContains(g, p));
+
+/** The signs of places that stay: hospitals always show, for who has them on. */
+export const calmSigns = (kinds: readonly PlaceKind[]) => kinds.filter((k) => k === "hospital");
 
 /** The official reports that stay: tornadoes and funnel clouds inside the warning. */
 export const calmReports = (reports: readonly StormReport[], calm: CalmMap) => reports.filter((r) => (r.kind === "tornado" || r.kind === "funnel") && inside(calm, r));

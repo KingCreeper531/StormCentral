@@ -19,6 +19,7 @@ import type { Translator } from "@/lib/i18n/core";
 import { eventName } from "@/lib/i18n/nws-events";
 import { useT } from "@/lib/i18n/use-t";
 import { placeById } from "@/lib/place-signs";
+import { signOf } from "@/lib/place-words";
 import { PLACE_KINDS, placeTitle } from "@/lib/place-words";
 import type { StormPlace } from "@/lib/places/places";
 import { TVS_TITLE } from "@/lib/tvs-marks";
@@ -108,7 +109,7 @@ export function useActiveSelection(sel: Selection | null, d: RadarData): ActiveS
         return layers.showAviation ? { kind, id } : null;
       case "place": {
         const place = placeById(id);
-        return place && layers.signs.includes(place.kind) ? { kind, id, place } : null;
+        return place && layers.placeSigns.includes(signOf(place.kind)) ? { kind, id, place } : null;
       }
       case "advisory": {
         const advisory = layers.showAviation ? d.advisoryList.find((a) => a.id === id) : undefined;

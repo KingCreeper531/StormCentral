@@ -15,6 +15,8 @@ export interface Factor {
   label: string;
   status: FactorStatus;
   detail: string;
+  /** The forecast doesn't say: a caution, and nothing to call it good by. */
+  unknown?: true;
 }
 
 export interface ScoreResult {
@@ -55,36 +57,42 @@ export const DRONE_PROFILES: readonly DroneProfile[] = [
 ];
 
 export interface DroneConditions {
-  windAtAltitudeMs: number;
-  /** Gusts and rain chance are null when the model has none: a caution, never calm. */
+  /** Wind, gusts, temperature and rain chance are null when the forecast has none: a caution, never calm. */
+  windAtAltitudeMs: number | null;
+  /** Worked out from the wind near the ground, gusts too: a caution at best, for the wind up there can be twice that. */
+  windEstimated?: boolean;
   gustMs: number | null;
   precipProbPct: number | null;
   precipMm: number;
   visibilityM: number | null;
-  ceilingM: number | null;
+  /** Null: no cloud base to speak of. "unknown": the forecast doesn't say, which isn't the same. */
+  ceilingM: number | null | "unknown";
   flightAltitudeM: number;
-  tempC: number;
-  kp: number | null;
+  tempC: number | null;
+  /** Null: nobody could say. Left out: not asked about (custom alerts). The same for the satellites. */
+  kp?: number | null;
   skyPhase: SkyPhase;
   satellitesVisible?: number | null;
 }
 
 export function droneFlyability(c: DroneConditions, p: DroneProfile, t: Translator = translator("en")): ScoreResult {
   const f: Factor[] = [];
-  const wRatio = c.windAtAltitudeMs / p.maxWindMs;
-  f.push({
-    key: "wind",
-    label: t("Wind at altitude"),
-    status: wRatio >= 1 ? "no-go" : wRatio >= 0.7 ? "caution" : "go",
-    detail: t("{pct}% of airframe limit", { pct: Math.round(wRatio * 100) }),
-  });
-  const gRatio = c.gustMs == null ? null : c.gustMs / p.maxWindMs;
-  f.push({
-    key: "gust",
-    label: t("Gusts"),
-    status: gRatio == null ? "caution" : gRatio >= 1.1 ? "no-go" : gRatio >= 0.8 ? "caution" : "go",
-    detail: gRatio == null ? t("No data") : t("{pct}% of airframe limit", { pct: Math.round(gRatio * 100) }),
-  });
+  const unknown = (key: string, label: string) => f.push({ key, label: t(label), status: "caution", detail: t("No data"), unknown: true });
+  /** The wind against what the airframe takes, `soon` and `over` as parts of that. */
+  const against = (key: string, label: string, ms: number, soon: number, over: number) => {
+    const part = ms / p.maxWindMs;
+    f.push({
+      key,
+      label: t(label),
+      status: part >= over ? "no-go" : part >= soon || c.windEstimated ? "caution" : "go",
+      detail: t(c.windEstimated ? "About {pct}% of airframe limit, estimated from the wind near the ground" : "{pct}% of airframe limit", { pct: Math.round(part * 100) }),
+      ...(c.windEstimated && part < soon && { unknown: true as const }),
+    });
+  };
+  if (c.windAtAltitudeMs == null) unknown("wind", "Wind at altitude");
+  else against("wind", "Wind at altitude", c.windAtAltitudeMs, 0.7, 1);
+  if (c.gustMs == null) unknown("gust", "Gusts");
+  else against("gust", "Gusts", c.gustMs, 0.8, 1.1);
   const prob = c.precipProbPct;
   const wet = c.precipMm >= 0.3 || (prob ?? 0) >= 60;
   f.push({
@@ -92,8 +100,10 @@ export function droneFlyability(c: DroneConditions, p: DroneProfile, t: Translat
     label: t("Precipitation"),
     status: wet ? (p.waterResistant ? "caution" : "no-go") : prob == null || prob >= 30 ? "caution" : "go",
     detail: prob == null ? t("No data") : t("{pct}% chance", { pct: Math.round(prob) }),
+    ...(prob == null && !wet && { unknown: true as const }),
   });
-  if (c.visibilityM != null) {
+  if (c.visibilityM == null) unknown("visibility", "Visibility");
+  else {
     f.push({
       key: "visibility",
       label: t("Visibility"),
@@ -102,7 +112,8 @@ export function droneFlyability(c: DroneConditions, p: DroneProfile, t: Translat
       detail: c.visibilityM < 4828 ? t("Below 3 SM (Part 107 minimum)") : t("Meets VLOS minimums"),
     });
   }
-  if (c.ceilingM != null) {
+  if (c.ceilingM === "unknown") unknown("ceiling", "Cloud clearance");
+  else if (c.ceilingM != null) {
     const clearance = c.ceilingM - c.flightAltitudeM;
     f.push({
       key: "ceiling",
@@ -112,7 +123,8 @@ export function droneFlyability(c: DroneConditions, p: DroneProfile, t: Translat
       detail: clearance < 152 ? t("Under 500 ft below cloud base") : t("{m} m below base", { m: Math.round(clearance) }),
     });
   }
-  f.push({
+  if (c.tempC == null) unknown("temp", "Battery temperature");
+  else f.push({
     key: "temp",
     label: t("Battery temperature"),
     status:
@@ -123,7 +135,8 @@ export function droneFlyability(c: DroneConditions, p: DroneProfile, t: Translat
           : "go",
     detail: c.tempC < 5 ? t("Pre-warm batteries; expect reduced capacity") : t("Within operating range"),
   });
-  if (c.kp != null) {
+  if (c.kp === null) unknown("kp", "Geomagnetic (Kp)");
+  else if (c.kp !== undefined) {
     f.push({
       key: "kp",
       label: t("Geomagnetic (Kp)"),
@@ -147,7 +160,8 @@ export function droneFlyability(c: DroneConditions, p: DroneProfile, t: Translat
         ? t("Civil twilight — lighting recommended")
         : t("Daytime operations"),
   });
-  if (c.satellitesVisible != null) {
+  if (c.satellitesVisible === null) unknown("gnss", "GNSS satellites");
+  else if (c.satellitesVisible !== undefined) {
     f.push({
       key: "gnss",
       label: t("GNSS satellites"),
@@ -167,10 +181,11 @@ export interface AnglerConditions {
   solunarDayRating: 1 | 2 | 3 | 4;
   /** Hours from the nearest sunrise or sunset. */
   hoursFromSunEvent: number;
-  cloudPct: number;
-  windMs: number;
+  /** Cloud, wind and weather are null when the forecast has none: said, never taken for clear and calm. */
+  cloudPct: number | null;
+  windMs: number | null;
   waterTempC: number | null;
-  weatherCode: number;
+  weatherCode: number | null;
   /** Fractional 24 h discharge change, e.g. 0.25 = +25 %. */
   flowChange24h: number | null;
 }
@@ -181,13 +196,18 @@ export interface BiteIndex {
   label: "Poor" | "Fair" | "Good" | "Excellent";
   reasons: { text: string; delta: number }[];
   safety: string | null;
+  /** What the forecast doesn't say, in the reader's language. */
+  missing: string[];
 }
 
 export function biteIndex(c: AnglerConditions, tr: Translator = translator("en")): BiteIndex {
   const reasons: { text: string; delta: number }[] = [];
   const add = (delta: number, text: string) => reasons.push({ delta, text: tr(text) });
 
-  if (c.tendency) {
+  const missing: string[] = [];
+
+  if (!c.tendency) missing.push(tr("Pressure"));
+  else {
     const t = c.tendency.term;
     if (t === "falling slowly" || t === "falling") add(18, "Falling barometer ahead of a front");
     else if (t === "steady") add(10, "Stable pressure");
@@ -199,9 +219,11 @@ export function biteIndex(c: AnglerConditions, tr: Translator = translator("en")
   else if (c.inMinorPeriod) add(14, "Solunar minor period");
   reasons.push({ delta: (c.solunarDayRating - 1) * 3, text: tr("Moon phase rating {n}/4", { n: c.solunarDayRating }) });
   if (c.hoursFromSunEvent <= 1.5) add(14, "Low-light feeding window (dawn/dusk)");
-  else if (c.cloudPct >= 70) add(5, "Overcast keeps fish shallow");
-  if (c.windMs >= 2 && c.windMs <= 6) add(8, "Light chop breaks up the surface");
+  else if (c.cloudPct != null && c.cloudPct >= 70) add(5, "Overcast keeps fish shallow");
+  if (c.windMs == null) missing.push(tr("Wind"));
+  else if (c.windMs >= 2 && c.windMs <= 6) add(8, "Light chop breaks up the surface");
   else if (c.windMs > 10) add(-14, "Strong wind — difficult presentation");
+  if (c.cloudPct == null) missing.push(tr("Cloud cover"));
   if (c.waterTempC != null) {
     if (c.waterTempC >= 10 && c.waterTempC <= 24) add(8, "Active water temperature");
     else if (c.waterTempC < 4 || c.waterTempC > 29) add(-10, "Lethargic water temperature");
@@ -211,12 +233,13 @@ export function biteIndex(c: AnglerConditions, tr: Translator = translator("en")
     else if (Math.abs(c.flowChange24h) < 0.1) add(5, "Stable river flow");
   }
   let safety: string | null = null;
-  if (c.weatherCode >= 95) {
+  if (c.weatherCode == null) missing.push(tr("Thunderstorms"));
+  else if (c.weatherCode >= 95) {
     add(-30, "Thunderstorms");
     safety = tr("Lightning risk — get off the water when thunder is audible.");
   } else if (c.weatherCode >= 51 && c.weatherCode <= 63) add(3, "Light rain washes in food");
 
   const score = Math.max(0, Math.min(100, Math.round(30 + reasons.reduce((s, r) => s + r.delta, 0))));
   const label = score >= 70 ? "Excellent" : score >= 50 ? "Good" : score >= 30 ? "Fair" : "Poor";
-  return { score, label, reasons: reasons.sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta)), safety };
+  return { score, label, reasons: reasons.sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta)), safety, missing };
 }

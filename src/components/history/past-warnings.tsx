@@ -1,8 +1,9 @@
 "use client";
 
 import { ChevronRight } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { usePastWarnings } from "@/hooks/queries";
+import { useFocusAfter } from "@/hooks/use-focus-after";
 import { KINDS, PAST_KINDS, daysByYear, totalOf, type PastDay, type PastKind } from "@/lib/feeds/past-warnings-parse";
 import { FIRST_DATE } from "@/lib/feeds/storm-history-parse";
 import type { Translator } from "@/lib/i18n/core";
@@ -59,6 +60,8 @@ function Days({ days, picked, onPick }: { days: readonly PastDay[]; picked?: str
   const t = useT();
   const [kind, setKind] = useState<PastKind | "all">("all");
   const [shown, setShown] = useState(PAGE);
+  const box = useRef<HTMLDivElement>(null);
+  const focusOn = useFocusAfter(box);
   if (!days.length)
     return (
       <p className="text-sm text-ink-2">
@@ -71,7 +74,7 @@ function Days({ days, picked, onPick }: { days: readonly PastDay[]; picked?: str
   const lastTornado = days.find((d) => d.counts.TO);
   const total = totalOf(days);
   return (
-    <>
+    <div ref={box}>
       <p className="text-[0.9375rem] leading-relaxed text-ink">
         {total === 1 ? t("One storm warning covered this place.") : t.plural(days.length, "{total} storm warnings covered this place, all on one day.", "{total} storm warnings covered this place, on {n} days.", { total })}{" "}
         {lastTornado ? t("The last tornado warning was on {date}.", { date: dayName(lastTornado.date, t.locale) }) : t("None was a tornado warning.")}
@@ -116,14 +119,23 @@ function Days({ days, picked, onPick }: { days: readonly PastDay[]; picked?: str
         ))}
       </ul>
       {listed.length > shown && (
-        <Button size="sm" variant="secondary" className="mt-3" onClick={() => setShown((n) => n + 4 * PAGE)}>
+        <Button
+          size="sm"
+          variant="secondary"
+          className="mt-3"
+          onClick={(e) => {
+            setShown((n) => n + 4 * PAGE);
+            // With nothing left the button goes: on to the first of the days it brought.
+            if (listed.length <= shown + 4 * PAGE) focusOn(e, `li:nth-child(${shown + 1}) > button`);
+          }}
+        >
           {t("Show more ({n} left)", { n: listed.length - shown })}
         </Button>
       )}
       <p className="mt-3 note">
         {t("A warning covers an area, so not every one of these storms hit this spot. Pick a day for its hail estimate, reports nearby and radar. Early morning counts with the evening before.")}
       </p>
-    </>
+    </div>
   );
 }
 

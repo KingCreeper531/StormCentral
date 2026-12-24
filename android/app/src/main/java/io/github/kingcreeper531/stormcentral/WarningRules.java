@@ -56,6 +56,8 @@ final class WarningRules {
         final String place;
         final long ends;
         final double level;
+        /** From {@link #sinceTold}: it isn't over, only missing from this list ({@link #goneForGood}). */
+        boolean gone;
 
         News(JSONObject props, String id, String event, String place, long ends, double level) {
             this.props = props;
@@ -276,7 +278,9 @@ final class WarningRules {
                 if (inEffect(props, now) && (latest == null || above(props, latest))) latest = props;
             }
             if (!listed && told.optLong(key, 0) > now && !LISTED_TO_THE_END.matcher(event).find()) continue;
-            out.add(new News(latest, "", event, place, told.optLong(key, 0), levels.optDouble(key, 0)));
+            News n = new News(latest, "", event, place, told.optLong(key, 0), levels.optDouble(key, 0));
+            n.gone = !listed && n.ends > now;
+            out.add(n);
         }
         return out;
     }
@@ -287,6 +291,45 @@ final class WarningRules {
             told.put(name + "@" + n.place, n.ends);
             levels.put(name + "@" + n.place, n.level);
         }
+    }
+
+    /** Where a place was when its warning's notification was shown (spotTold in told.ts): the notification's id has that spot in it, and "My location" moves on. */
+    static String spotTold(JSONObject spots, String event, String place, String here) {
+        return spots.optString(event + "@" + place, here);
+    }
+
+    /** Whether the notification is another place's by now (isAnothers in told.ts): the spot was saved, and {@code place} has moved on. */
+    static boolean isAnothers(JSONObject spots, String event, String place, String here) {
+        String spot = spotTold(spots, event, place, here);
+        if (spot.equals(here)) return false;
+        for (Iterator<String> it = spots.keys(); it.hasNext(); ) {
+            String key = it.next();
+            if (key.startsWith(event + "@") && !key.equals(event + "@" + place) && spot.equals(spots.optString(key))) return true;
+        }
+        return false;
+    }
+
+    /**
+     * Whether a warning has really left the place, now that the list of {@code listAt} lacks it (goneForGood in told.ts):
+     * cancelled for a part and continued for the rest, it can be missing between the two messages. {@code missing}: the
+     * time of the first list without it, by the NWS's clock.
+     */
+    static boolean goneForGood(JSONObject missing, String event, String place, long listAt) throws JSONException {
+        String key = event + "@" + place;
+        if (listAt == IsoTime.NONE) return false;
+        if (missing.has(key)) return listAt - missing.optLong(key) >= 60_000L;
+        missing.put(key, listAt);
+        return false;
+    }
+
+    /** Drops the spots, and the times in {@link #goneForGood}, of what {@link #forget} dropped. */
+    static void forgetOthers(JSONObject spots, JSONObject told) {
+        List<String> gone = new ArrayList<>();
+        for (Iterator<String> it = spots.keys(); it.hasNext(); ) {
+            String key = it.next();
+            if (!told.has(key)) gone.add(key);
+        }
+        for (String key : gone) spots.remove(key);
     }
 
     /** Drops what ended long enough ago. */

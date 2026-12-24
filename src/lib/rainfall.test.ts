@@ -30,7 +30,6 @@ describe("rainTotals", () => {
     expect(t.last24h).toBeCloseTo(12);
     expect(t.last7d).toBeCloseTo(84);
     expect(t.today).toBeCloseTo(6);
-    expect(t.next24h).toBeCloseTo(12);
     expect(t.monthToDate).toBeCloseTo(6); // Nov 1: today only
     expect(t.dryDays).toBe(0);
   });
@@ -50,11 +49,16 @@ describe("rainTotals", () => {
     expect(t.monthToDate).toBeCloseTo(10 * 6 + 3);
   });
 
-  it("builds daily bars around today", () => {
-    const bars = dailyBars(recent(() => 0), now, 13, 3);
+  it("builds daily bars around today, with the forecast's own days ahead", () => {
+    // The past came at 0.5 mm an hour, and the same source has as much for the days ahead; the forecast has 2 mm an hour.
+    const days = Array.from({ length: 5 }, (_, d) => T0 + (31 + d) * 86_400);
+    const time = Array.from({ length: 5 * 24 }, (_, i) => days[0]! + i * H);
+    const f = { hourly: { time, precip: time.map(() => 2) }, daily: { time: days, precipSum: [48, 40, 30, 20, 10] } } as unknown as Forecast;
+    const bars = dailyBars(recent(() => 0.5), f, now, 13, 3);
     expect(bars).toHaveLength(16);
-    expect(bars.filter((b) => b.today)).toHaveLength(1);
-    expect(bars.filter((b) => b.future)).toHaveLength(2);
+    expect(bars.slice(0, 13).every((b) => b.mm === 12 && !b.future && !b.today)).toBe(true);
+    expect(bars[13]).toMatchObject({ today: true, mm: 6 + 24 });
+    expect(bars.slice(14).map((b) => [b.future, b.mm])).toEqual([[true, 40], [true, 30]]);
   });
 });
 

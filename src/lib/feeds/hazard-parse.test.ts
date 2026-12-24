@@ -17,7 +17,7 @@ describe("NWPS gauges", () => {
     expect(parseReading({ primary: 1.12, primaryUnit: "kcfs", secondary: 3.6, secondaryUnit: "ft", floodCategory: "minor", validTime: "2026-10-12T20:00:00Z" })).toMatchObject({ value: 3.6, unit: "ft", category: "minor" });
     expect(parseReading(OUT)).toBeNull();
     expect(parseReading({ ...OUT, floodCategory: "obs_not_current", primary: 4, primaryUnit: "ft", validTime: "2026-10-01T00:00:00Z" })).toBeNull();
-    expect(parseReading({ primary: 4, primaryUnit: "ft", floodCategory: "not_defined", validTime: "2026-10-12T00:00:00Z" })?.category).toBe("none");
+    expect(parseReading({ primary: 4, primaryUnit: "ft", floodCategory: "not_defined", validTime: "2026-10-12T00:00:00Z" })?.category).toBeNull();
   });
 
   it("lists reporting gauges in range, flooding first, then nearest", () => {

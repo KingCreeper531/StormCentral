@@ -65,6 +65,10 @@ public final class AlertsWorker extends Worker {
     private static final String SEEN_ALERTS = "native-seen-alerts";
     /** How dangerous each of those was ({@link WarningRules#dangerLevel}), to tell an update that escalates it. */
     private static final String SEEN_ALERT_LEVELS = "native-seen-alert-levels";
+    /** The spots their notifications go by ({@link WarningRules#spotTold}). */
+    private static final String SEEN_ALERT_SPOTS = "native-seen-alert-spots";
+    /** Since when they are missing from the list ({@link WarningRules#goneForGood}). */
+    private static final String SEEN_ALERT_MISSING = "native-seen-alert-missing";
     /** One check at a time: the app asks for one when it opens while the periodic one may be running. */
     private static final Object RUN_LOCK = new Object();
     /** One at a time tells about warnings. Held while showing and noting them, never during a download. */
@@ -375,7 +379,7 @@ public final class AlertsWorker extends Worker {
         }
         int sent = announce(ctx, cfg, p, alerts, all, now);
         long changed = IsoTime.parse(str(answer, "updated"));
-        update(ctx, cfg, p, all, now, changed == IsoTime.NONE ? changed : changed - off);
+        update(ctx, cfg, p, all, now, changed, off);
         return new int[] {alerts.size(), sent};
     }
 
@@ -389,14 +393,17 @@ public final class AlertsWorker extends Worker {
         synchronized (SEEN_LOCK) {
             JSONObject told = readJson(ctx, SEEN_ALERTS);
             JSONObject levels = readJson(ctx, SEEN_ALERT_LEVELS);
+            JSONObject spots = readJson(ctx, SEEN_ALERT_SPOTS);
             int sent = 0;
             for (WarningRules.News n : WarningRules.newsFor(told, levels, alerts, p.id, now)) {
-                if (!Notifier.show(ctx, warningId(n.event, p, n.level), Notifier.WARNINGS, warningTitle(cfg, n.props, p), warningBody(ctx, cfg, n.props, all, now))) continue;
+                String spot = WarningRules.spotTold(spots, n.event, p.id, spot(p));
+                if (!Notifier.show(ctx, warningId(n.event, spot, n.level), Notifier.WARNINGS, warningTitle(cfg, n.props, p), warningBody(ctx, cfg, n.props, all, now))) continue;
                 sent++;
                 WarningRules.remember(told, levels, n);
-                writeTold(ctx, told, levels);
+                spots.put(n.event + "@" + p.id, spot);
+                writeTold(ctx, told, levels, spots);
             }
-            writeTold(ctx, told, levels);
+            writeTold(ctx, told, levels, spots);
             return sent;
         }
     }
@@ -406,22 +413,31 @@ public final class AlertsWorker extends Worker {
      * sound, or go away once it's over or has left the place. A worse one took the place of the one before. Then forgets
      * what ended two days ago.
      *
-     * {@code all}: everything the NWS lists for the place. {@code changed}: when that list last did, by the phone's clock.
-     * One of the NWS's servers can be behind the others: only a list that's newer than a notification takes it down.
+     * {@code all}: everything the NWS lists for the place. {@code listAt}: when that list last changed, by the NWS's clock; {@code off}: that clock less the phone's.
+     * One of the NWS's servers can be behind the others: only a list that's newer than a notification takes it down or changes what it says.
      */
-    private static void update(Context ctx, JSONObject cfg, Place p, List<JSONObject> all, long now, long changed) {
+    private static void update(Context ctx, JSONObject cfg, Place p, List<JSONObject> all, long now, long listAt, long off) throws JSONException {
+        long changed = listAt == IsoTime.NONE ? listAt : listAt - off;
         synchronized (SEEN_LOCK) {
             JSONObject told = readJson(ctx, SEEN_ALERTS);
             JSONObject levels = readJson(ctx, SEEN_ALERT_LEVELS);
+            JSONObject spots = readJson(ctx, SEEN_ALERT_SPOTS);
+            JSONObject missing = readJson(ctx, SEEN_ALERT_MISSING);
             Map<Integer, Notifier.Showing> showing = Notifier.showing(ctx, Notifier.WARNINGS);
             for (WarningRules.News n : showing.isEmpty() ? new ArrayList<WarningRules.News>() : WarningRules.sinceTold(told, levels, all, p.id, now)) {
+                if (!n.gone) missing.remove(n.event + "@" + p.id);
+                else if (!WarningRules.goneForGood(missing, n.event, p.id, listAt)) continue;
+                if (WarningRules.isAnothers(spots, n.event, p.id, spot(p))) continue;
+                String spot = WarningRules.spotTold(spots, n.event, p.id, spot(p));
+                // The place has moved out of it: back in, nothing would be said again, so it stays until its end.
+                if (n.gone && !spot.equals(spot(p))) continue;
                 for (double level : WarningRules.LEVELS) {
-                    int id = warningId(n.event, p, level);
+                    int id = warningId(n.event, spot, level);
                     Notifier.Showing shown = showing.get(id);
                     if (level > n.level || shown == null) continue;
                     if (level < n.level || (n.props == null && shown.since < changed)) {
                         Notifier.takeDown(ctx, id);
-                    } else if (n.props != null) {
+                    } else if (n.props != null && (changed == IsoTime.NONE || shown.since < changed)) {
                         String body = warningBody(ctx, cfg, n.props, all, now);
                         String title = warningTitle(cfg, n.props, p);
                         if (!title.equals(shown.title) || !body.equals(shown.body)) Notifier.showSilently(ctx, id, Notifier.WARNINGS, title, body);
@@ -429,13 +445,16 @@ public final class AlertsWorker extends Worker {
                 }
             }
             WarningRules.forget(told, levels, now);
-            writeTold(ctx, told, levels);
+            WarningRules.forgetOthers(spots, told);
+            WarningRules.forgetOthers(missing, told);
+            writeJson(ctx, SEEN_ALERT_MISSING, missing);
+            writeTold(ctx, told, levels, spots);
         }
     }
 
     /** One per warning, place and danger: a warning that got worse is a new notification. */
-    private static int warningId(String event, Place p, double level) {
-        return id("warn:" + event + "@" + spot(p) + ":" + level);
+    private static int warningId(String event, String spot, double level) {
+        return id("warn:" + event + "@" + spot + ":" + level);
     }
 
     private static String warningTitle(JSONObject cfg, JSONObject props, Place p) {
@@ -447,8 +466,8 @@ public final class AlertsWorker extends Worker {
     }
 
     /** Waits until it's on the phone's storage: what follows may be the end of the app. */
-    private static void writeTold(Context ctx, JSONObject told, JSONObject levels) {
-        prefs(ctx).edit().putString(SEEN_ALERTS, told.toString()).putString(SEEN_ALERT_LEVELS, levels.toString()).commit();
+    private static void writeTold(Context ctx, JSONObject told, JSONObject levels, JSONObject spots) {
+        prefs(ctx).edit().putString(SEEN_ALERTS, told.toString()).putString(SEEN_ALERT_LEVELS, levels.toString()).putString(SEEN_ALERT_SPOTS, spots.toString()).commit();
     }
 
     // ---- Lightning ----------------------------------------------------------
@@ -639,7 +658,7 @@ public final class AlertsWorker extends Worker {
         t.code = d.getJSONArray("weather_code").optInt(0, -1);
         t.hiC = d.getJSONArray("temperature_2m_max").optDouble(0, Double.NaN);
         t.loC = d.getJSONArray("temperature_2m_min").optDouble(0, Double.NaN);
-        t.pop = d.getJSONArray("precipitation_probability_max").optInt(0, 0);
+        t.pop = d.getJSONArray("precipitation_probability_max").optInt(0, -1);
         t.gustKmh = d.getJSONArray("wind_gusts_10m_max").optDouble(0, Double.NaN);
         t.uv = d.getJSONArray("uv_index_max").optDouble(0, Double.NaN);
         t.rainHour = peakRainHour(res);
@@ -662,7 +681,9 @@ public final class AlertsWorker extends Worker {
         }
 
         int pop = t.pop;
-        if (pop >= 20) {
+        if (pop < 0) {
+            s.append(Lang.pick(es, "No data on the chance of rain.", "Sin datos sobre la probabilidad de lluvia.")).append(" ");
+        } else if (pop >= 20) {
             String peak = t.rainHour < 0 ? null : hourText(t.rainHour, es, h24);
             s.append(peak != null && pop >= 40
                     ? Lang.fill(Lang.pick(es, "{pop}% chance of rain, most likely around {time}.", "{pop}% de probabilidad de lluvia, sobre todo cerca de las {time}."), "pop", pop, "time", peak)
@@ -744,8 +765,9 @@ public final class AlertsWorker extends Worker {
         double peak = 0;
         while (stop < n && precip.optDouble(stop, 0) >= WET_MM) peak = Math.max(peak, precip.optDouble(stop++, 0));
         double startsIn = Math.max(0, (times.optLong(start) * 1000 - 15 * 60_000L - now) / 60_000.0);
-        double endsIn = stop < n ? Math.max(0, (times.optLong(stop - 1) * 1000 - now) / 60_000.0) : -1;
-        double horizon = Math.max(0, (times.optLong(n - 1) * 1000 - now) / 60_000.0);
+        // An unknown 15 minutes isn't the end of it: then only as long as the figures go.
+        double endsIn = stop < n && !Double.isNaN(precip.optDouble(stop, Double.NaN)) ? Math.max(0, (times.optLong(stop - 1) * 1000 - now) / 60_000.0) : -1;
+        double horizon = Math.max(0, (times.optLong(stop < n ? stop - 1 : n - 1) * 1000 - now) / 60_000.0);
         return new double[] {startsIn, endsIn, peak, horizon};
     }
 

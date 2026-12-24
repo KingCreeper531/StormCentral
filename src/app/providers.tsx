@@ -8,7 +8,7 @@ import { AlertWatcher } from "@/components/alerts/alert-watcher";
 import { ClockWatcher } from "@/components/shell/clock-watcher";
 import { DesktopTraySync } from "@/components/shell/desktop-tray-sync";
 import { LocationFollower } from "@/components/shell/location-follower";
-import { ChaserBeacon } from "@/components/community/chaser-beacon";
+import { ChaserBeaconWhenSharing } from "@/components/community/chaser-beacon-when-sharing";
 import { askWarningsFirst } from "@/hooks/queries";
 import { isTransient, retryDelay } from "@/lib/api/http";
 import { trueNow } from "@/lib/feeds/true-time";
@@ -170,7 +170,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
       <ClockWatcher />
       <DesktopTraySync />
       <LocationFollower />
-      {COMMUNITY_ENABLED && <ChaserBeacon />}
+      {COMMUNITY_ENABLED && <ChaserBeaconWhenSharing />}
     </PersistQueryClientProvider>
   );
 }

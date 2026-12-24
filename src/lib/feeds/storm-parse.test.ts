@@ -458,6 +458,11 @@ describe("parseNexradAttr", () => {
     expect(cells.map((c) => c.id)).toEqual(["TLX-A3", "VNX-B7", "FWS-K1", "IND-Q0"]);
   });
 
+  it("gives a position no finer than the radar has it", () => {
+    const at = { type: "Feature", geometry: { type: "Point", coordinates: [-97.27790123456789, 35.33340987654321] }, properties: { nexrad: "TLX", storm_id: "Z9", valid: new Date(NOW).toISOString(), max_dbz: 50 } };
+    expect(parseNexradAttr({ type: "FeatureCollection", features: [at] }, { now: NOW })[0]).toMatchObject({ lat: 35.333, lon: -97.278 });
+  });
+
   it("reads lower-case attributes", () => {
     expect(byId["TLX-A3"]).toEqual({
       id: "TLX-A3",

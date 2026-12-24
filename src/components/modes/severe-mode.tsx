@@ -315,7 +315,7 @@ export function SevereMode() {
               onStopMeasuring={() => tools.setMeasuring(false)}
             />
             {tools.drawing && <DrawCanvas map={map} />}
-            {tools.drawing && <DrawToolbar wide={!desktop || short} />}
+            {tools.drawing && <DrawToolbar map={map} wide={!desktop || short} />}
 
             {/* Over the map on a desktop: the legend (and the hidden column's card) along the top, the tools down the right. */}
             {desktop && (
@@ -373,6 +373,7 @@ export function SevereMode() {
                 data={data}
                 map={map}
                 phone={!desktop || short}
+                calm={!!calm && !wanted}
                 onClose={closeKey}
                 extra={(!desktop || short) && <div className="map-cards space-y-2 empty:hidden [&>.overlay]:w-full!"><LayerLegends data={data} /><FloodKey data={data} variant="key" /></div>}
                 className={cn("absolute z-40", desktop && !short ? "left-4 w-[min(436px,calc(100%-32px))] max-h-[calc(100%-var(--map-tools-top,150px)-16px)]" : "right-2.5 bottom-2.5 max-h-[calc(100%-20px)] w-[min(420px,calc(100%-20px))]")}

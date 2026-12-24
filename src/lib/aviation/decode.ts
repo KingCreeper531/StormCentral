@@ -182,8 +182,11 @@ export function ceilingOf(clouds: readonly CloudLayer[]): number | null {
 }
 
 /** Category of decoded conditions. CAVOK means no cloud below 5,000 ft and at least 10 km. */
-export function conditionsCategory(c: Pick<Conditions, "visibility" | "clouds">): FlightCategory | null {
-  return flightCategory(ceilingOf(c.clouds), c.visibility?.sm ?? null);
+export function conditionsCategory(c: Pick<Conditions, "visibility" | "clouds" | "skyClear">): FlightCategory | null {
+  const category = flightCategory(ceilingOf(c.clouds), c.visibility?.sm ?? null);
+  // A broken layer without a height ("BKN///"), or no word on the sky at all: the ceiling could be anything, so nothing good can be said.
+  const unknown = c.clouds.length ? c.clouds.some((l) => l.cover !== "FEW" && l.cover !== "SCT" && l.baseFt == null) : !c.skyClear;
+  return unknown && (category === "VFR" || category === "MVFR") ? null : category;
 }
 
 /**
@@ -494,7 +497,7 @@ export function decodeTaf(raw: string, ref = Date.now()): Taf | null {
     const clouds = p.clouds.length || p.skyClear ? p.clouds : (base?.clouds ?? []);
     const visibility = p.visibility ?? base?.visibility ?? null;
     p.ceilingFt = ceilingOf(clouds);
-    p.category = flightCategory(p.ceilingFt, visibility?.sm ?? null);
+    p.category = conditionsCategory({ clouds, visibility, skyClear: p.clouds.length ? false : p.skyClear || !!base?.skyClear });
   }
   return { raw: text, station, amended, corrected, issued, from: tafFrom, to: tafTo, periods, remarks: rmk >= 0 ? text.slice(rmk + 1).trim() : null };
 }

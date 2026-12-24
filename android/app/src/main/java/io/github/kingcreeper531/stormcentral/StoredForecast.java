@@ -33,6 +33,9 @@ final class StoredForecast {
     static final int HOURS = 24;
 
     private static final long HOUR = 3_600_000L;
+    /** As in lib/day-chance.ts: chances (%) worth a word, and codes that are rain, snow or a storm. */
+    private static final int SOME_CHANCE = 20;
+    private static final int WET_CODE = 51;
 
     private StoredForecast() {}
 
@@ -73,6 +76,32 @@ final class StoredForecast {
             if (d != null && date.equals(d.optString("date"))) return d;
         }
         return null;
+    }
+
+    /**
+     * The temperature of a refresh is the best match's alone, the app's has the National Blend in it: halfway between it
+     * and the stored hours, as the app mixes its own for now. On 262 runs that was as near to the thermometer as the fresh
+     * one for six hours; the stored hours alone were 0.1 to 0.4 °F farther off. Before {@link #seen} and {@link #fill}, so
+     * today's high isn't raised by the best match alone. Other forecasts stay as they are.
+     */
+    static void blend(JSONObject conditions, JSONObject f, long now) throws JSONException {
+        double fresh = number(conditions, "tempC");
+        if (!f.optBoolean("mixed") || Double.isNaN(fresh)) return;
+        long at = IsoTime.parse(conditions.optString("time"));
+        if (at == IsoTime.NONE) at = now;
+        JSONArray hours = f.optJSONArray("hours");
+        for (int i = 0; hours != null && i + 1 < hours.length(); i++) {
+            JSONObject hour = hours.optJSONObject(i);
+            JSONObject next = hours.optJSONObject(i + 1);
+            long from = hour == null ? IsoTime.NONE : IsoTime.parse(hour.optString("time"));
+            if (from == IsoTime.NONE || at < from || at >= from + HOUR) continue;
+            double a = number(hour, "tempC");
+            double b = number(next, "tempC");
+            if (Double.isNaN(a) || Double.isNaN(b)) return;
+            double stored = a + (b - a) * (at - from) / HOUR;
+            conditions.put("tempC", Math.round((fresh + stored) / 2 * 10) / 10.0);
+            return;
+        }
     }
 
     /**
@@ -164,7 +193,8 @@ final class StoredForecast {
         double loC = Double.NaN;
         double gustKmh = Double.NaN;
         double uv = Double.NaN;
-        int pop = 0;
+        /** %, or -1 when unknown. */
+        int pop = -1;
         /** The place's clock hour rain is likeliest, of those still ahead today; -1 when unknown. */
         int rainHour = -1;
     }
@@ -179,18 +209,29 @@ final class StoredForecast {
         t.gustKmh = number(d, "gust") * 3.6;
         t.uv = number(d, "uv");
         double pop = number(d, "pop");
-        t.pop = Double.isNaN(pop) ? 0 : (int) Math.round(pop);
+        t.pop = Double.isNaN(pop) ? -1 : (int) Math.round(pop);
         String date = dateAt(f, now);
         double best = -1;
+        double rest = Double.NaN;
+        int ahead = -1;
         JSONArray hours = f.optJSONArray("hours");
         for (int i = 0; hours != null && i < hours.length(); i++) {
             JSONObject h = hours.optJSONObject(i);
             long at = h == null ? IsoTime.NONE : IsoTime.parse(h.optString("time"));
             if (at == IsoTime.NONE || at + HOUR <= now || !date.equals(dateAt(f, at))) continue;
+            if (at <= now) rest = number(h, "rest");
+            if (!h.isNull("code")) ahead = Math.max(ahead, h.optInt("code", -1));
             double p = number(h, "pop");
-            if (!(p > best)) continue;
+            // The Weather Service's chances are for blocks of hours: none is the likeliest.
+            if (f.optBoolean("nws") || !(p > best)) continue;
             best = p;
             t.rainHour = clockHour(at, f.optLong("utcOffsetSeconds", 0));
+        }
+        // Stored hours ago, the day's own chance counts rain that is over by now.
+        if (!Double.isNaN(rest)) {
+            t.pop = (int) Math.round(rest);
+            // Rain that's over goes with its chance (lib/day-chance.ts, withDayChances).
+            if (t.pop < SOME_CHANCE && t.code >= WET_CODE && ahead >= 0) t.code = ahead;
         }
         return t;
     }

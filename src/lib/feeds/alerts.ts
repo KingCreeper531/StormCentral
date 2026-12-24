@@ -3,7 +3,7 @@ import { HttpError } from "../api/http-error";
 import { geometryContains, type LatLon, type PolygonalGeometry } from "../geo";
 import { archiveMaxAge, archiveTime, isoMinute } from "../radar/archive";
 import type { AlertsResponse, WeatherAlert } from "../api/types";
-import { isAbroad } from "../abroad";
+import { knownAbroad } from "../abroad";
 import { cached } from "./cache";
 import { hearList } from "../device-clock";
 import type { Feed } from "./types";
@@ -20,6 +20,8 @@ export const pointAlertsUrl = (point: string) => `${NWS}?status=actual&message_t
  * failure, and the screen keeps the last list marked as such.
  */
 const STALE = { staleMs: typeof window === "undefined" ? 3 * 60_000 : 0 };
+/** The national list is asked for anew by the server itself every 25 seconds: whoever comes gets it at once, and never one of 45. */
+const NATIONAL = { ...STALE, aheadMs: 20_000 };
 
 /** On a good day the server's list is a minute old at most, and the next one here a few seconds later. */
 const OLD_MS = 2 * 60_000;
@@ -51,7 +53,7 @@ const national = async (): Promise<AlertsResponse> =>
     hearList(raw.updated);
     const alerts = normalizeAlerts(featuresOf(raw), listNow(raw.updated)).filter((a) => a.geometry);
     return fresh({ alerts, updated: new Date(trueNow()).toISOString(), ...(raw.updated && { listChanged: raw.updated }) });
-  }, STALE));
+  }, NATIONAL));
 
 /** With this many in line, one more question wouldn't get its turn in time. */
 const LONG_LINE = 200;
@@ -73,7 +75,7 @@ const OWN_WAIT_MS = 5_000;
 const CROWDED_WAIT_MS = 400;
 /** Roughly where the NWS warns: [south, north, west, east]. Elsewhere the national list says nothing. */
 const NWS_AREA = [[24, 49.6, -125.5, -66.5], [51, 72, -180, -129.5], [51, 54, 172, 180], [18, 23, -161, -154], [17, 19, -68, -64], [13, 21, 144, 147], [-15, -11, -172, -168]] as const;
-const warnsAt = (p: LatLon) => NWS_AREA.some(([s, n, w, e]) => p.lat >= s && p.lat <= n && p.lon >= w && p.lon <= e) && !isAbroad(p);
+const warnsAt = async (p: LatLon) => NWS_AREA.some(([s, n, w, e]) => p.lat >= s && p.lat <= n && p.lon >= w && p.lon <= e) && !(await knownAbroad(p));
 
 /**
  * A place's list. On a storm day thousands ask our server at once, each for a spot of its own, and the weather service
@@ -94,7 +96,7 @@ async function placeList(p: LatLon): Promise<AlertsResponse> {
       return null;
     })
     .finally(() => clearTimeout(timer));
-  if ((mine && !mine.old) || !warnsAt(p)) return own;
+  if ((mine && !mine.old) || !(await warnsAt(p))) return own;
   const all = await national().catch(() => null);
   if (!all || (mine && (all.old ?? 0) >= mine.old!)) return own;
   const { alerts, updated, listChanged, old } = all;
@@ -112,7 +114,7 @@ async function placeList(p: LatLon): Promise<AlertsResponse> {
  */
 export const alertsFeed: Feed<AlertsResponse | AlertTextResponse> = {
   path: "/api/alerts",
-  maxAge: (sp, data) => (sp.has("at") ? archiveMaxAge(sp.get("at"), 60) : sp.get("scope") === "national" ? 45 : sp.has("product") ? 3600 : (data as AlertsResponse | undefined)?.partial ? 15 : 60),
+  maxAge: (sp, data) => (sp.has("at") ? archiveMaxAge(sp.get("at"), 60) : sp.get("scope") === "national" ? 20 : sp.has("product") ? 3600 : (data as AlertsResponse | undefined)?.partial ? 15 : 60),
   async load(sp) {
     if (sp.has("at")) {
       const at = archiveTime(sp.get("at"));

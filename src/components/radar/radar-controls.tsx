@@ -2,8 +2,9 @@
 
 import { useMemo } from "react";
 import { useSession } from "@/hooks/queries";
+import { useIn48 } from "@/hooks/use-in48";
 import { lower48InView } from "@/lib/radar/areas";
-import { outside48, seesLightning } from "@/lib/radar/beyond";
+import { seesLightning } from "@/lib/radar/beyond";
 import { deviceFrameBudget, frameChoices } from "@/lib/radar/frames";
 import { familiesAvailable, FAMILIES, resolveTilts, type TiltPrefix } from "@/lib/radar/products";
 import { nearestSites, type RadarSite } from "@/lib/radar/site-utils";
@@ -15,6 +16,7 @@ import { FIELDS, MODEL_FIELDS, type ModelFieldSetting } from "@/lib/model-fields
 import { cn } from "@/lib/utils";
 import type { RadarSettings } from "@/store/app-store";
 import { useMapStyleStore } from "@/store/map-style-store";
+import Link from "../ui/link";
 import { Toggle } from "../ui/misc";
 import { SignInNote } from "../ui/sign-in-note";
 import { AlertKindsPicker } from "./alert-kinds";
@@ -91,7 +93,7 @@ export function RadarControls({
   const in3d = useMapStyleStore((s) => s.style.terrain3d);
   const quiet = onAir && t("Not in the picture on air: too small for a video.");
   const { lat, lon } = location;
-  const states = outside48(location) && t("Covers the lower 48 states only.");
+  const states = useIn48(location) === false && t("Covers the lower 48 states only.");
   // The model goes a little past the border: as far as the time bar shows it.
   const noModel = !lower48InView([lon, lat, lon, lat]) && t("This forecast doesn't reach your place.");
   const noLightning = !seesLightning(location) && t("The lightning satellites don't see your place. No bolts there doesn't mean no lightning.");
@@ -322,6 +324,9 @@ export function RadarControls({
             <div className="pb-2.5">
               <Toggle label={t("Automatic storm outlook (Experiment)")} waiting={past || states} checked={settings.showAutoOutlook} onChange={(showAutoOutlook) => onChange({ showAutoOutlook })} />
               <p className="label">{t("Unofficial. Every hour a computer draws where severe storms are possible in the next hours and writes why. Without an area on the map it has nothing to say, and storms can still happen.")}</p>
+              <Link href="/outlook-record" className="inline-flex items-center text-[0.8125rem] leading-5 text-accent hover:underline pointer-coarse:min-h-11">
+                {t("How good has it been?")}
+              </Link>
               {settings.showAutoOutlook && autoAreas}
             </div>
           )}
@@ -361,7 +366,7 @@ export function RadarControls({
               {t("Airports colored by flight category from their latest METAR (VFR green, MVFR blue, IFR red, LIFR magenta), with SIGMETs and AIRMETs, from the NOAA Aviation Weather Center. Airports show once the map spans a few states or less. Tap one for its METAR and TAF.")}
             </p>
           )}
-          <SignPicker value={settings.signs} blocked={quiet} onChange={(signs) => onChange({ signs })} />
+          <SignPicker value={settings.placeSigns} blocked={quiet} onChange={(placeSigns) => onChange({ placeSigns })} />
           <div className="pb-2.5">
             <Toggle label={t("Flood zones (FEMA)")} blocked={quiet} checked={settings.showFlood} onChange={(showFlood) => onChange({ showFlood })} />
             <p className="label">{t("Where FEMA's map has a high flood risk, as stripes over the radar when you zoom in close. Not today's flood.")}</p>
