@@ -59,8 +59,9 @@ def cv(sel, tag, west, reps=1000):
     w = np.random.default_rng(1).multinomial(len(u), np.ones(len(u))/len(u), reps); out = {'storms': int(ok.sum())}
     for n, v in (('base', sc['a']), ('withrain', sc['b']), ('gain', sc['b']-sc['a'])):
         e = v.mean(0); B = (w@S(v))/(w@N)[:, None]
-        for c, t in ((0, 'rank'), (1, 'top fifth')): lo, hi = ci(B[:, c]); out[f'{n} {t}'] = [float(e[c]), float(lo), float(hi)]; print(f'  {tag}{n:9s} {t:10s} {e[c]:6.2f} ({lo:.2f} to {hi:.2f})')
+        for c, t in ((0, 'rank'), (1, 'top fifth')): lo, hi = ci(B[:, c]); k = WIDER if n == 'gain' else 1.; lo, hi = e[c]-k*(e[c]-lo), e[c]+k*(hi-e[c]); out[f'{n} {t}'] = [float(e[c]), float(lo), float(hi)]; print(f'  {tag}{n:9s} {t:10s} {e[c]:6.2f} ({lo:.2f} to {hi:.2f})')
     return out
+WIDER = 1.4                                                        # 160 random runs: the plain ranges of the gain missed 12% instead of 5%, 1.4 times as wide they miss 3%
 def hash_block(b): return (int(b[:4])*7 + int(b[5:])*3) % 10
 if __name__ == '__main__':
     todo = sys.argv[2:] or ['1', '2', '3', '4', 'checks']; west = E['lo'][:, 0] < -97; res = {}
