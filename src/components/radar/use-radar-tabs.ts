@@ -33,7 +33,7 @@ export function useRadarTabs(d: RadarData, opening: OpeningModel, picked: PanelT
   const first = known ? known.first : busy || underStorm;
 
   const { radar, layers } = d;
-  const storms = radar.showStormReports || layers.showCells || layers.showTropical || layers.showCams;
+  const storms = radar.showStormReports || layers.showCells || layers.showTvs || layers.showTropical || layers.showCams;
   const reports = d.nearby.length;
   const warnings = d.alerts.ranked.length;
   const live = d.streams.data?.live.length;

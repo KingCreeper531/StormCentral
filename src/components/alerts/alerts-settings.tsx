@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { BatteryCharging, Bell, MapPin, Plus, Search, Settings2, Trash2 } from "lucide-react";
-import { useEffect, useId, useState, useSyncExternalStore } from "react";
+import { Fragment, useEffect, useId, useState, useSyncExternalStore } from "react";
 import { searchPlaces } from "@/lib/api/open-meteo";
 import { describeRule, formatThreshold, fromDisplay, METRICS, metricDef, retype, ruleReach, toDisplay, unitLabel, type MetricDef, type MetricGroup } from "@/lib/alerting/metrics";
 import { nativePermission, showNativeNotification } from "@/lib/alerting/notify-native";
@@ -681,15 +681,19 @@ function RulesPanel({ notifications }: { notifications: Notifications }) {
   );
 }
 
-/** /alerts: notification settings, saved places and custom alerts. Stored on this device, and on the account when it syncs. */
-export function AlertsSettings() {
+/**
+ * Notification settings, saved places and custom alerts: the /alerts page, and the Alerts part of Settings (`inside` its
+ * list of sections). Stored on this device, and on the account when it syncs.
+ */
+export function AlertsSettings({ inside = false }: { inside?: boolean }) {
   const hydrated = useAlertsStore((s) => s.hydrated);
   const notifications = usePermission();
   const synced = useSyncOn();
   const t = useT();
   if (!hydrated) return <Skeleton className="h-64 w-full" />;
+  const Frame = inside ? Fragment : Sections;
   return (
-    <Sections>
+    <Frame>
       <NotificationsPanel notifications={notifications} />
       <MoreAlertsPanel notifications={notifications} />
       <PlacesPanel />
@@ -697,6 +701,6 @@ export function AlertsSettings() {
       <p className="page-section note pt-4">{synced
           ? t("Places and alerts are synced with your account. Notifications can be late or missed; always follow official warnings.")
           : t("Places and alerts are stored on this device only. Notifications can be late or missed; always follow official warnings.")}</p>
-    </Sections>
+    </Frame>
   );
 }

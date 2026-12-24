@@ -403,7 +403,7 @@ export class RadarVolume {
           const packed = this.records[i];
           if (this.life !== life || !packed) break;
           const inside = this.inside[i];
-          if (inside && reader.ignores(inside)) continue;
+          if (inside && reader.skip(inside)) continue;
           let rec = this.unpacked.get(packed);
           if (rec === undefined) {
             rec = unpackRecord(packed, this.mostUnpacked);

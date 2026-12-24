@@ -31,6 +31,8 @@ export interface ToolActions {
   /** The 3D volume view's spot. */
   volume: (p: LatLon) => void;
   selectAlert: (id: string) => void;
+  /** A storm cell or a radar-detected rotation. */
+  selectCell: (id: string) => void;
 }
 
 export interface ProContext {
@@ -38,6 +40,8 @@ export interface ProContext {
   /** Pane id → sampler. Mutated in place: panes register and leave without re-rendering anyone. */
   probes: Map<string, PaneProbe>;
   tools: ToolActions;
+  /** Opens the side panel with the radar layers, for a panel of the map. Pop-out windows have no side panel. */
+  openLayers?: (pane: string) => void;
   /** Panels in other windows run on this window's loop, so it keeps going even while this window is hidden. */
   followed: boolean;
 }

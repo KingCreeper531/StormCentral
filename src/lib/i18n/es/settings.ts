@@ -97,7 +97,6 @@ export const SETTINGS: Record<string, string> = {
   "Add-ons": "Complementos",
   App: "App",
   "Settings sections": "Secciones de configuración",
-  "Warning notifications, saved places and custom alerts": "Notificaciones de avisos, lugares guardados y alertas personalizadas",
   "Sign in to post spotter reports and set a profile picture, name and bio.":
     "Inicia sesión para publicar reportes de observador y configurar una foto de perfil, un nombre y una biografía.",
   "Settings are saved on this device.": "La configuración se guarda en este dispositivo.",
@@ -264,13 +263,12 @@ export const SETTINGS: Record<string, string> = {
   "Up to date ({ago})": "Al día ({ago})",
   "Up to date": "Al día",
   "Sync now": "Sincronizar ahora",
-  "Syncs units, theme and language, radar and map style settings, map presets, color tables, the Professional workspace, saved places and custom alerts, themes and plugins, custom layers from links, and broadcast graphics. Your location, the notifications switch, files you loaded, the broadcast logo and chaser sharing stay on each device.":
-    "Sincroniza unidades, tema e idioma, los ajustes del radar y del estilo del mapa, los ajustes predefinidos del mapa, las tablas de colores, el espacio de trabajo Profesional, los lugares guardados y las alertas personalizadas, temas y complementos, las capas propias desde enlaces y los gráficos de transmisión. Tu ubicación, el interruptor de notificaciones, los archivos que cargaste, el logotipo de transmisión y compartir como cazador se quedan en cada dispositivo.",
+  "Syncs units, theme and language, radar and map style settings, map presets, color tables, the Professional workspace, your own radar layers, saved places and custom alerts, themes and plugins, custom layers from links, and broadcast graphics. Your location, the notifications switch, files you loaded, the broadcast logo and chaser sharing stay on each device.":
+    "Sincroniza unidades, tema e idioma, los ajustes del radar y del estilo del mapa, los ajustes predefinidos del mapa, las tablas de colores, el espacio de trabajo Profesional, tus capas de radar, los lugares guardados y las alertas personalizadas, temas y complementos, las capas propias desde enlaces y los gráficos de transmisión. Tu ubicación, el interruptor de notificaciones, los archivos que cargaste, el logotipo de transmisión y compartir como cazador se quedan en cada dispositivo.",
   "Remove the settings kept on your account": "Quitar los ajustes guardados en tu cuenta",
   "No plugins yet. Add one below.": "Aún no hay plugins. Añade uno abajo.",
   "Made for Storm Central. Add a plugin, then choose what it shows.": "Hechos para Storm Central. Añade un plugin y elige lo que muestra.",
   "Boot into Broadcast mode": "Iniciar en modo transmisión",
-  "Opens Broadcast mode whenever the app starts on this device, for a screen that's always on air. Leaving Broadcast mode still opens the radar.": "Abre el modo transmisión cada vez que la app se inicia en este dispositivo, para una pantalla siempre al aire. Al salir del modo transmisión se abre el radar.",
   "Open Broadcast mode": "Abrir el modo transmisión",
   "Not sharing: location permission is off. Allow it for Storm Central to share your position.":
     "No se comparte: el permiso de ubicación está desactivado. Permítelo para Storm Central para compartir tu posición.",

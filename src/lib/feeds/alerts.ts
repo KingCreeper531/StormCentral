@@ -125,7 +125,9 @@ export function parseIemWarnings(features: IemSbwFeature[]): WeatherAlert[] {
       pds: !!p.is_pds,
     });
     const rank = baseRank(p.ps) + bonus;
-    const ends = p.polygon_end ?? p.expire_utc ?? p.issue;
+    // The warning's own end. The polygon's comes earlier when an update replaced it, and later when the warning was extended.
+    const { expire_utc: end, polygon_end: shapeEnd } = p;
+    const ends = (end && shapeEnd && Date.parse(shapeEnd) > Date.parse(end) ? shapeEnd : end) ?? shapeEnd ?? p.issue;
     out.push({
       id: `iem-${f.id ?? `${p.wfo}-${p.phenomena}.${p.significance}-${p.year ?? p.issue.slice(0, 4)}-${p.eventid ?? p.issue}`}`,
       event: p.ps,

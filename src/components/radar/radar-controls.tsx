@@ -11,6 +11,7 @@ import { COMMUNITY_ENABLED } from "@/lib/platform";
 import { FIELDS, MODEL_FIELDS, type ModelFieldSetting } from "@/lib/model-fields/scales";
 import { cn } from "@/lib/utils";
 import type { RadarSettings } from "@/store/app-store";
+import { useMapStyleStore } from "@/store/map-style-store";
 import { Toggle } from "../ui/misc";
 import { SignInNote } from "../ui/sign-in-note";
 import { AlertKindsPicker } from "./alert-kinds";
@@ -54,6 +55,7 @@ export function RadarControls({
   available,
   location,
   archived,
+  onAir = false,
 }: {
   settings: RadarSettings;
   onChange: (r: Partial<RadarSettings>) => void;
@@ -62,6 +64,8 @@ export function RadarControls({
   location: { lat: number; lon: number };
   /** Looking back at a past moment, which only has the mosaic, the warnings and the storm reports. */
   archived: boolean;
+  /** Broadcast mode's map. */
+  onAir?: boolean;
 }) {
   const fmt = useFormat();
   const t = useT();
@@ -75,6 +79,7 @@ export function RadarControls({
   const signedOut = useSession().data === null;
   // Under a switch that's on but has nothing to show for a past moment. It counts again back at live.
   const past = archived && t("Not in the archive.");
+  const in3d = useMapStyleStore((s) => s.style.terrain3d);
   const pastLine = (on: boolean) => past && on && <p className="label mt-1.5">{past}</p>;
 
   return (
@@ -202,7 +207,7 @@ export function RadarControls({
           <Toggle label={t("Smoothed radar")} checked={settings.smooth} onChange={(smooth) => onChange({ smooth })} />
           <p className="label">{t("Blends pixels when zoomed in for a cleaner picture. Velocity and dual-pol stay sharp.")}</p>
         </div>
-        <Toggle label={t("Smooth cross-fade")} checked={settings.crossfade} onChange={(crossfade) => onChange({ crossfade })} />
+        <Toggle label={t("Smooth cross-fade")} waiting={in3d && t("Off while 3D terrain is on.")} checked={settings.crossfade} onChange={(crossfade) => onChange({ crossfade })} />
         <div>
           <Toggle label={t("Other countries' radar")} waiting={past} checked={settings.intlRadar} onChange={(intlRadar) => onChange({ intlRadar })} />
           <p className="label">{t("National weather services' composites (Canada, Germany, Finland, Netherlands, Japan), matched to the loop's times.")}</p>
@@ -257,13 +262,17 @@ export function RadarControls({
           {COMMUNITY_ENABLED && (
             <Toggle
               label={t("Spotter network warnings (unofficial)")}
-              waiting={past || (signedOut && <SignInNote next="/?mode=severe">{t("Seen by signed-in members.")}</SignInNote>)}
+              waiting={past || (signedOut && <SignInNote next="/?mode=severe">{t("Seen by signed-in members.")}</SignInNote>) || (onAir && !settings.showWarnings && t("Waiting for NWS warnings: on air, spotter warnings are drawn with them."))}
               checked={settings.showSpotterWarnings}
               onChange={(showSpotterWarnings) => onChange({ showSpotterWarnings })}
             />
           )}
-          <Toggle label={t("Projected storm tracks")} waiting={!settings.showWarnings && t("Waiting for NWS warnings: the paths are drawn with them.")} checked={settings.showTracks} onChange={(showTracks) => onChange({ showTracks })} />
+          <Toggle label={t("Projected storm tracks")} waiting={!onAir && !settings.showWarnings && t("Waiting for NWS warnings: the paths are drawn with them.")} checked={settings.showTracks} onChange={(showTracks) => onChange({ showTracks })} />
           <Toggle label={t("Lightning (last 15 min)")} waiting={past} checked={settings.showLightning} onChange={(showLightning) => onChange({ showLightning })} />
+          <div className="pb-2.5">
+            <Toggle label={t("Radar-detected rotation (TVS)")} waiting={past} checked={settings.showTvs} onChange={(showTvs) => onChange({ showTvs })} />
+            <p className="label">{t("A pink triangle where the radar finds a tight, fast rotation in a storm. Most of these happen without a tornado.")}</p>
+          </div>
           <Toggle label={t("Radar storm cells")} waiting={past} checked={settings.showCells} onChange={(showCells) => onChange({ showCells })} />
           <Toggle label={t("NWS storm reports")} checked={settings.showStormReports} onChange={(showStormReports) => onChange({ showStormReports })} />
           <Toggle label={t("Hurricanes and tropical storms")} waiting={past} checked={settings.showTropical} onChange={(showTropical) => onChange({ showTropical })} />

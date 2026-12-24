@@ -14,12 +14,13 @@ import { WARNINGS_SRC, warningLayers } from "./warnings-style";
  * storm-based warnings bold in a white casing (dark around orange and yellow, which white would wash out);
  * zone/county products (watches, advisories, other countries' warnings) as a light wash with a thin edge; SPC/WPC
  * discussions and watch boxes as outlines with nothing inside; the spotter network's unofficial warnings dashed and
- * labelled "SPOTTER" so they can't be mistaken for the NWS's.
+ * labelled "SPOTTER" so they can't be mistaken for the NWS's. "none": something else draws it (broadcast mode's own
+ * marks), and only its clicks are taken here.
  */
-type Look = "storm" | "area" | "outline" | "spotter";
-const lookOf = (a: WeatherAlert): Look =>
-  a.source === "spotter" ? "spotter" : a.category === "discussion" || (a.source === "spc" && a.area === false) ? "outline" : a.area ? "area" : "storm";
-const LAYER_ORDER: Record<Look, number> = { area: 0, outline: 0, spotter: 1, storm: 2 };
+type Look = "storm" | "area" | "outline" | "spotter" | "none";
+const lookOf = (a: WeatherAlert, elsewhere?: ReadonlySet<string>): Look =>
+  elsewhere?.has(a.event) && (a.source ?? "nws") === "nws" ? "none" : a.source === "spotter" ? "spotter" : a.category === "discussion" || (a.source === "spc" && a.area === false) ? "outline" : a.area ? "area" : "storm";
+const LAYER_ORDER: Record<Look, number> = { area: 0, outline: 0, spotter: 1, storm: 2, none: 2 };
 const SPOTTER_SHORT: Record<string, string> = {
   "Spotter Tornado Warning": "TOR",
   "Spotter Severe Thunderstorm Warning": "SVR",
@@ -29,14 +30,25 @@ const SPOTTER_SHORT: Record<string, string> = {
 };
 
 /** Hazard polygons styled with official hazard colours (NWS storm-based warnings plus everything on the hazard map). */
-export function WarningsLayer({ alerts, selectedId, onSelect }: { alerts: WeatherAlert[]; selectedId: string | null; onSelect: (id: string) => void }) {
+export function WarningsLayer({
+  alerts,
+  selectedId,
+  onSelect,
+  elsewhere,
+}: {
+  alerts: WeatherAlert[];
+  selectedId: string | null;
+  onSelect: (id: string) => void;
+  /** Official kinds something else on the map draws. A stable set. */
+  elsewhere?: ReadonlySet<string>;
+}) {
   const data = useMemo<FeatureCollection>(
     () => ({
       type: "FeatureCollection",
       // Areas under storm warnings, then low rank first, so the most dangerous polygons paint on top.
       features: alerts
         .filter((a) => a.geometry)
-        .map((a) => ({ a, look: lookOf(a) }))
+        .map((a) => ({ a, look: lookOf(a, elsewhere) }))
         .sort((x, y) => LAYER_ORDER[x.look] - LAYER_ORDER[y.look] || x.a.rank - y.a.rank)
         .map(({ a, look }) => ({
           type: "Feature",
@@ -51,7 +63,7 @@ export function WarningsLayer({ alerts, selectedId, onSelect }: { alerts: Weathe
           },
         })),
     }),
-    [alerts],
+    [alerts, elsewhere],
   );
 
   useGeoJsonLayers(WARNINGS_SRC, data, warningLayers, SLOTS.warnings);

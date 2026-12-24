@@ -25,6 +25,8 @@ export interface WeatherAlert {
   expires: string;
   ends: string | null;
   areaDesc: string;
+  /** "MN": the states of an alert whose area list doesn't say them, because it names forecast zones. */
+  states?: string[];
   sender: string;
   description: string;
   instruction: string | null;

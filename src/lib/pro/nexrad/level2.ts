@@ -38,6 +38,8 @@ export interface Level2Result {
   sweep: Sweep | null;
   /** The cut ran to its end (a volume still arriving in chunks may hold only part of it). */
   complete: boolean;
+  /** No more of the cut will come: it ran to its end, or the antenna has gone on to a higher tilt without one. */
+  over: boolean;
   /** Records or messages that couldn't be read and were skipped (a damaged file still shows the rest). */
   damaged: number;
 }
@@ -105,6 +107,7 @@ interface Decoded {
   heightM: number;
   /** Elevation number → its radials, in the order the cuts were met. */
   groups: Map<number, CutRadials>;
+  over: boolean;
   damaged: number;
 }
 
@@ -119,10 +122,10 @@ export function parseLevel2(file: Uint8Array, moment: Moment, angle: number | nu
 function oneCut(d: Decoded, moment: Moment): Level2Result {
   const cut = d.groups.values().next().value as CutRadials | undefined;
   const built = cut && buildSweep(d, cut, moment);
-  return { site: d.site, time: d.time, vcp: d.vcp, cuts: d.cuts, sweep: built?.sweep ?? null, complete: cut?.complete ?? false, damaged: d.damaged + (built?.damaged ?? 0) };
+  return { site: d.site, time: d.time, vcp: d.vcp, cuts: d.cuts, sweep: built?.sweep ?? null, complete: cut?.complete ?? false, over: d.over, damaged: d.damaged + (built?.damaged ?? 0) };
 }
 
-export interface Level2VolumeResult extends Omit<Level2Result, "sweep" | "complete"> {
+export interface Level2VolumeResult extends Omit<Level2Result, "sweep" | "complete" | "over"> {
   /** One sweep per elevation angle that carries the moment, lowest first (a repeated angle, like SAILS, keeps its first scan). */
   sweeps: Sweep[];
   /** The volume ran to its end. */
@@ -209,6 +212,7 @@ function level2Reader(start: Uint8Array, moment: Moment, angle: number | null | 
   let heightM = 0;
   let targetEl = -1;
   let done = false;
+  let passed = false;
   let damaged = 0;
   const groups = new Map<number, CutRadials>();
   /** A radial of the moment for cut `elNum`: the first such cut is the target unless every cut is wanted. */
@@ -229,6 +233,14 @@ function level2Reader(start: Uint8Array, moment: Moment, angle: number | null | 
     }
   };
 
+  /**
+   * A radial of cut `elNum` has come. The scan pattern lists every tilt from the start, so only radials tell where the
+   * antenna is. It goes up; only the lowest tilts are scanned again in between.
+   */
+  const saw = (elNum: number, elAngle: number, status = 0) => {
+    if (typeof angle === "number" && (status === 4 || (cuts[elNum - 1]?.angle ?? elAngle) > angle + 0.25)) passed = true;
+  };
+
   const handleMsg31 = (m: Uint8Array, dv: DataView, o: number) => {
     // o = start of the Message 31 data header (after the 16-byte message header).
     const azAngle = dv.getFloat32(o + 12);
@@ -237,6 +249,7 @@ function level2Reader(start: Uint8Array, moment: Moment, angle: number | null | 
     const elNum = dv.getUint8(o + 22);
     const elAngle = dv.getFloat32(o + 24);
     const blocks = dv.getUint16(o + 30);
+    saw(elNum, elAngle, status);
     if (!all) {
       if (targetEl >= 0 && elNum !== targetEl) {
         if (elNum > targetEl) done = true;
@@ -292,6 +305,8 @@ function level2Reader(start: Uint8Array, moment: Moment, angle: number | null | 
     // o = start of the Message 1 body; offsets to the moments' data count from there.
     const status = dv.getUint16(o + 12);
     const elNum = dv.getUint16(o + 16);
+    const elAngle = dv.getUint16(o + 14) * BAM;
+    saw(elNum, elAngle, status);
     if (!all && targetEl >= 0 && elNum !== targetEl) {
       if (elNum > targetEl) done = true;
       return;
@@ -299,7 +314,6 @@ function level2Reader(start: Uint8Array, moment: Moment, angle: number | null | 
     if (angle == null) return;
     const def = MSG1[moment as keyof typeof MSG1];
     if (!def) return;
-    const elAngle = dv.getUint16(o + 14) * BAM;
     const nominal = cuts[elNum - 1]?.angle ?? elAngle;
     if (!all && Math.abs(nominal - angle) > 0.25) return;
     const gates = dv.getUint16(o + (def.doppler ? 28 : 26));
@@ -366,11 +380,14 @@ function level2Reader(start: Uint8Array, moment: Moment, angle: number | null | 
     read: readMessages,
     skipDamaged: () => void damaged++,
     /**
-     * Whether a record that holds only these elevation numbers' radials (`elevationsIn`) would change nothing. Radials
-     * are matched on the scan pattern's angle for their cut, so this knows without looking at them.
+     * Whether a record that holds only these elevation numbers' radials (`elevationsIn`) needn't be read. Radials are
+     * matched on the scan pattern's angle for their cut, so this knows without looking at them.
      */
-    ignores: (elevations: readonly number[]) =>
-      typeof angle === "number" && elevations.every((n) => (targetEl >= 0 ? n < targetEl : cuts[n - 1] !== undefined && Math.abs(cuts[n - 1]!.angle - angle) > 0.25)),
+    skip: (elevations: readonly number[]) => {
+      if (typeof angle !== "number" || !elevations.every((n) => (targetEl >= 0 ? n < targetEl : cuts[n - 1] !== undefined && Math.abs(cuts[n - 1]!.angle - angle) > 0.25))) return false;
+      for (const n of elevations) saw(n, NaN);
+      return true;
+    },
     /** About how many records there are up to the end of the cut (a guess from the scan pattern, for loading ahead). */
     expected: () => {
       if (all) return Infinity;
@@ -382,7 +399,7 @@ function level2Reader(start: Uint8Array, moment: Moment, angle: number | null | 
       if (!cuts.length && fallbackCuts) cuts.push(...fallbackCuts());
       // Message 1 doesn't say where the radar is.
       if (!lat && opts.site) [lat, lon, heightM] = [opts.site.lat, opts.site.lon, opts.site.heightM ?? 0];
-      return { site, time, vcp, cuts, lat, lon, heightM, groups, damaged };
+      return { site, time, vcp, cuts, lat, lon, heightM, groups, over: done || passed, damaged };
     },
   };
 }
@@ -401,7 +418,7 @@ export function volumeReader(start: Uint8Array, moment: Moment, opts: Pick<Level
 
 /**
  * The elevation numbers of a record's radials, each once; null when it holds something else that a reader has to see
- * (the scan pattern, Message 1 radials, damage).
+ * (the scan pattern, Message 1 radials, the volume's last radial, damage).
  */
 export function elevationsIn(rec: Uint8Array): number[] | null {
   const dv = new DataView(rec.buffer, rec.byteOffset, rec.byteLength);
@@ -410,7 +427,7 @@ export function elevationsIn(rec: Uint8Array): number[] | null {
     const { type, bytes } = messageAt(dv, p);
     if (type === 1 || type === 5) return null;
     if (type === 31) {
-      if (p + CTM + 16 + 32 > rec.length) return null;
+      if (p + CTM + 16 + 32 > rec.length || dv.getUint8(p + CTM + 16 + 21) === 4) return null;
       found.add(dv.getUint8(p + CTM + 16 + 22));
     }
     p += bytes;

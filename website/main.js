@@ -25,6 +25,48 @@
     lenis = new window.Lenis({ lerp: 0.085, wheelMultiplier: 1, autoRaf: true });
   }
 
+  /** What a section fades in is there at once when a link leads to it, instead of an empty screen on arrival. */
+  const showNow = (section) => {
+    if (section && section !== document.body) $$(".reveal", section).forEach((el) => el.classList.add("now", "in"));
+  };
+  /** Holds a section under the bar while the page above it still changes height (the news comes in), until someone moves. */
+  let letGo = () => {};
+  const hold = (section) => {
+    letGo();
+    if (!("ResizeObserver" in window)) return;
+    let height = 0;
+    const watch = new ResizeObserver(() => {
+      height = document.body.offsetHeight;
+      section.scrollIntoView({ behavior: "instant" });
+    });
+    // Moved without the page changing: someone took the scroll bar.
+    const moved = () => {
+      const off = section.getBoundingClientRect().top - parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop);
+      if (document.body.offsetHeight === height && Math.abs(off) > 40) letGo();
+    };
+    const moves = ["wheel", "touchstart", "pointerdown", "keydown"];
+    const timer = setTimeout(() => letGo(), 15000);
+    letGo = () => {
+      watch.disconnect();
+      clearTimeout(timer);
+      moves.forEach((m) => removeEventListener(m, stop));
+      removeEventListener("scroll", moved);
+      letGo = () => {};
+    };
+    const stop = letGo;
+    moves.forEach((m) => addEventListener(m, stop, { passive: true }));
+    addEventListener("scroll", moved, { passive: true });
+    watch.observe(document.body);
+  };
+  const fromAddress = () => {
+    const section = /^#[\w-]+$/.test(location.hash) ? $(location.hash) : null;
+    if (!section) return;
+    showNow(section);
+    hold(section);
+  };
+  fromAddress();
+  addEventListener("hashchange", fromAddress);
+
   document.addEventListener("click", (e) => {
     const link = e.target.closest('a[href^="#"]');
     if (!link) return;
@@ -32,9 +74,12 @@
     const target = id === "#top" ? document.body : $(id);
     if (!target) return;
     e.preventDefault();
-    const offset = id === "#top" ? 0 : -64;
-    if (lenis) lenis.scrollTo(id === "#top" ? 0 : target, { offset, duration: 1.4 });
-    else window.scrollTo({ top: id === "#top" ? 0 : target.getBoundingClientRect().top + scrollY + offset, behavior: reduceMotion ? "auto" : "smooth" });
+    letGo();
+    showNow(target);
+    // Both leave room for the bar by themselves: scroll-padding-top in the styles.
+    if (lenis) lenis.scrollTo(id === "#top" ? 0 : target, { duration: 1.4, onComplete: () => id !== "#top" && hold(target) });
+    else if (id === "#top") window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });
+    else target.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth" });
     history.replaceState(null, "", id === "#top" ? location.pathname : id);
     if (id !== "#top") {
       target.setAttribute("tabindex", "-1");
@@ -113,9 +158,12 @@
     }
 
     // Nav: mark the section being read.
+    // The lowest one reached: the menu's order isn't the page's.
     let current = -1;
+    let lowest = -Infinity;
     sections.forEach((s, i) => {
-      if (s && s.getBoundingClientRect().top < vh * 0.4) current = i;
+      const top = s ? s.getBoundingClientRect().top : Infinity;
+      if (top < vh * 0.4 && top > lowest) [current, lowest] = [i, top];
     });
     navLinks.forEach((a, i) => a.classList.toggle("on", i === current));
   }
@@ -168,7 +216,7 @@
           io.unobserve(e.target);
         }
       },
-      { threshold: 0.18, rootMargin: "0px 0px -6% 0px" },
+      { threshold: 0.05 },
     );
     $$(".reveal").forEach((el) => io.observe(el));
   } else {
@@ -196,9 +244,23 @@
       ours = true;
       video.pause();
     };
-    play.addEventListener("click", () => {
+    const showControls = () => {
       video.controls = true;
+      videoBox.classList.add("controls");
+    };
+    play.addEventListener("click", () => {
+      if (!video.paused) {
+        video.pause();
+        return;
+      }
+      showControls();
       video.play().catch(() => {});
+      // The button goes away, so the keyboard goes on at the browser's controls.
+      video.focus({ preventScroll: true });
+    });
+    // Until those are there, a click anywhere on the picture does the same.
+    video.addEventListener("click", () => {
+      if (!video.controls) play.click();
     });
     let heard = false; // the sound has been on, so don't start over again
     const silent = () => video.muted || video.volume === 0;
@@ -210,7 +272,7 @@
       video.muted = false;
       if (video.volume === 0) video.volume = 1;
       if (!heard) video.currentTime = 0;
-      video.controls = true;
+      showControls();
       video.play().catch(() => {});
     });
     // Also when the sound is changed with the browser's own controls.
@@ -223,9 +285,15 @@
       $("#video-sound-label").textContent = off ? "Turn sound on" : "Turn sound off";
     });
     sound.hidden = false;
-    video.addEventListener("play", () => videoBox.classList.add("playing"));
+    video.addEventListener("play", () => {
+      videoBox.classList.add("playing");
+      play.setAttribute("aria-label", "Pause the trailer");
+    });
     video.addEventListener("pause", () => {
-      videoBox.classList.remove("playing");
+      // At the end the last picture has the name and the address in the middle, so the big button
+      // stays away. The browser's own controls are there by then.
+      if (!video.ended) videoBox.classList.remove("playing");
+      play.setAttribute("aria-label", "Play the trailer");
       if (!ours) autoplay = false;
       ours = false;
     });

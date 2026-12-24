@@ -87,7 +87,7 @@ describe("validateSettings", () => {
   });
 
   it("covers every store section", () => {
-    expect(SECTIONS.map((s) => s.id)).toEqual(["app", "mapStyle", "palettes", "pro", "alerts", "addons", "layers", "broadcast"]);
+    expect(SECTIONS.map((s) => s.id)).toEqual(["app", "mapStyle", "palettes", "pro", "alerts", "addons", "layers", "radarLayers", "broadcast"]);
   });
 });
 

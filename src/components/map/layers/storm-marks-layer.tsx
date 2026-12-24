@@ -5,6 +5,7 @@ import type { LatLon, PolygonalGeometry } from "@/lib/geo";
 import type { Insets } from "@/lib/map-labels";
 import type { StormMark } from "@/lib/map-marks";
 import { mapLook } from "@/lib/map-mark-colors";
+import type { TvsDetection } from "@/lib/tvs-marks";
 import { useMapContext } from "../map-view";
 import { StormMarksControl } from "./storm-marks-control";
 import { useMarkColors } from "./use-mark-colors";
@@ -12,6 +13,7 @@ import { useMarkColors } from "./use-mark-colors";
 export type { StormMark, StormMarkKind } from "@/lib/map-marks";
 
 const NONE: readonly LatLon[] = [];
+const NO_DETECTIONS: readonly TvsDetection[] = [];
 const NO_PADDING: Partial<Insets> = {};
 
 /**
@@ -20,7 +22,7 @@ const NO_PADDING: Partial<Insets> = {};
  * Dashed because it's our estimate: what the screen says about them must say so.
  *
  * Labels keep off the warning area, the arrows, the place and its name, each other, `padding` (the map's covered
- * edges) and everything marked MAP_OVERLAY; with no room they shrink to a tag beside the storm, then go. Decoration
+ * edges), the rotation triangles and everything marked MAP_OVERLAY; with no room they shrink to a tag beside the storm, then go. Decoration
  * for screen readers: the same times must be in the column.
  */
 export function StormMarksLayer({
@@ -30,6 +32,7 @@ export function StormMarksLayer({
   area = null,
   padding = NO_PADDING,
   avoid = NONE,
+  detections = NO_DETECTIONS,
   labels = true,
 }: {
   marks: readonly StormMark[];
@@ -41,6 +44,8 @@ export function StormMarksLayer({
   padding?: Partial<Insets>;
   /** Report marks and other storms' dots: covered only when there's nowhere better. */
   avoid?: readonly LatLon[];
+  /** The rotation triangles on the map (TvsLayer): never covered, and the dot where a storm is now goes while it would lie under one. */
+  detections?: readonly TvsDetection[];
   /** Off: the arrows alone. */
   labels?: boolean;
 }) {
@@ -62,7 +67,7 @@ export function StormMarksLayer({
 
   useEffect(() => {
     first.current = colors;
-    control.current?.update({ marks, place, now, area, padding, avoid, labels, colors, look });
-  }, [map, marks, place, now, area, padding, avoid, labels, colors, look]);
+    control.current?.update({ marks, place, now, area, padding, avoid, detections, labels, colors, look });
+  }, [map, marks, place, now, area, padding, avoid, detections, labels, colors, look]);
   return null;
 }
