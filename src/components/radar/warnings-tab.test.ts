@@ -73,8 +73,8 @@ describe("Radar's list near the border", () => {
   }
   const TORONTO = { lat: 43.7, lon: -79.4 };
   const BUFFALO = { lat: 42.89, lon: -78.88 };
-  const none = /No active warnings within/;
-  const noneUs = /No US warnings within/;
+  const none = /No storm warnings within/;
+  const noneUs = /No US storm warnings within/;
 
   for (const view of ["list", "squares"] as const) {
     for (const [name, at, covered] of [["Toronto", TORONTO, false], ["Buffalo", BUFFALO, true]] as const) {

@@ -22,7 +22,7 @@ export const WarningsTab = memo(function WarningsTab({ data: d, selectedId, onFo
   // Nothing to list yet, or nothing known. Every US warning needs only the national list; the nearby ones also this place's own.
   const pending = squares && all ? !items.length && (nationalFailed || !national.data) : !ranked.length && (warningsFailed || warningsLoading);
   const within = { distance: fmt.distanceKm(d.radiusKm), place: d.placeName, n: LSR_HOURS };
-  const noneNearby = allAsked ? t("No active warnings within {distance}", within) : t("No US warnings within {distance}", within);
+  const noneNearby = allAsked ? t("No storm warnings within {distance}", within) : t("No US storm warnings within {distance}", within);
   return (
     <>
       <div className="flex flex-wrap items-center gap-2 px-3 pt-3 md:px-5">
@@ -74,7 +74,7 @@ export const WarningsTab = memo(function WarningsTab({ data: d, selectedId, onFo
               onSelect={onFocus}
               now={now}
               timeZone={warningZone}
-              emptyTitle={archived ? t("No warnings in effect then") : all ? t("No active warnings in the US") : noneNearby}
+              emptyTitle={archived ? t("No warnings in effect then") : all ? t("No storm warnings in the US") : noneNearby}
             />
           ) : (
             <AlertList items={ranked} selectedId={selectedId} onSelect={onFocus} now={now} timeZone={warningZone} emptyTitle={archived ? t("No warnings in effect then") : noneNearby} />
