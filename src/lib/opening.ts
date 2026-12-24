@@ -458,6 +458,8 @@ export interface OpeningInput {
   /** /api/storm-eta. */
   storms?: readonly IncomingStorm[];
   passing?: readonly PassingStorm[];
+  /** The map looks back at an old storm, with that day's warnings beside this, which is always about now. */
+  lookingBack?: boolean;
 }
 
 /**
@@ -614,7 +616,9 @@ export function openingState(input: OpeningInput, say: Speaking): Opening {
     notice,
     noWarnings:
       check === "quiet" && !alerts.length
-        ? { title: name ? t("No warnings for {place}", { place: name }) : t("No warnings for your area"), detail: checkedLine(checkedAt, say) }
+        ? input.lookingBack
+          ? { title: name ? t("No warnings for {place} right now", { place: name }) : t("No warnings for your area right now"), detail: t("This is about today, not the time on the map. {checked}", { checked: checkedLine(checkedAt, say) }) }
+          : { title: name ? t("No warnings for {place}", { place: name }) : t("No warnings for your area"), detail: checkedLine(checkedAt, say) }
         : null,
     stale: input.unknown && level ? `${checked ?? `${t("We can't check warnings right now")}.`} ${t("There may be a newer warning we can't see.")}` : null,
     alerts,

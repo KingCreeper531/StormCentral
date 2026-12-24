@@ -490,6 +490,12 @@ describe("openingState", () => {
     expect(there({ local: [{ ...next, motion: null }], national: [last] }).storm).toMatchObject({ from: "warning", alert: last });
   });
 
+  it("says it's about now while the map looks back at an old storm, and still leads with today's warnings", () => {
+    expect(open({ lookingBack: true }).noWarnings).toEqual({ title: "No warnings for Norman right now", detail: "This is about today, not the time on the map. National Weather Service, checked just now" });
+    expect(open({ lookingBack: true, local: [alert("Tornado Warning")] })).toMatchObject({ kind: "red", noWarnings: null });
+    expect(open({ lookingBack: true, unknown: true })).toMatchObject({ kind: "unknown", noWarnings: null });
+  });
+
   it("is quiet, and calm, only on a recent answer", () => {
     const o = open();
     expect(o).toMatchObject({ kind: "quiet", calm: true, noWarnings: { title: "No warnings for Norman", detail: "National Weather Service, checked just now" }, notice: null, storm: null, rows: [] });

@@ -16,7 +16,9 @@ import { loadWords } from "@/lib/i18n/words";
 import { changeWithNeeds } from "@/lib/needs";
 import { AIR_NEEDS, RADAR_NEEDS } from "@/lib/radar/needs";
 import { DEFAULT_RING_STEP, isRingStep, type RingStep } from "@/lib/range-rings";
+import type { PlaceKind } from "@/lib/places/places";
 import { cleanGaugePicks, pickGauge, type GaugePick } from "@/lib/river-gauges";
+import type { PhotoLook } from "@/lib/radar/satellite-map";
 import type { ThemePref } from "@/lib/theme";
 import { defaultUnitsForLocale, UNIT_PRESETS, type UnitPrefs } from "@/lib/weather/units";
 import { isModeId, type ModeId } from "@/modes/registry";
@@ -54,6 +56,8 @@ export interface RadarSettings {
   satellite: SatelliteBand;
   /** Cloud-free satellite pictures of the ground in place of the plain basemap (lib/radar/satellite-map). */
   satelliteMap: boolean;
+  /** Those pictures in color or in black and white, where no radar color gets lost on grass, red soil or white roofs. */
+  photos: PhotoLook;
   /** Active tropical cyclones: NHC cone, track and forecast points. */
   showTropical: boolean;
   showSites: boolean;
@@ -104,6 +108,10 @@ export interface RadarSettings {
   showWaves: boolean;
   /** Aviation weather: airports by flight category, SIGMETs and AIRMETs (lib/aviation). Off unless turned on. */
   showAviation: boolean;
+  /** Which places get a sign on the radar map close in (lib/places). Airports and schools unless changed. */
+  signs: PlaceKind[];
+  /** FEMA's flood zones over the radar, close in (lib/flood-zones). Off unless turned on. */
+  showFlood: boolean;
   /** Model map under the radar (Open-Meteo forecast field with a time slider, lib/model-fields). Off unless turned on. */
   modelField: ModelFieldSetting;
   /** Wind particles flowing over the model map. */
@@ -223,6 +231,7 @@ export const DEFAULT_RADAR: RadarSettings = {
   showTvs: true,
   satellite: "off",
   satelliteMap: false,
+  photos: "gray",
   showTropical: true,
   showSites: true,
   showTracks: true,
@@ -247,9 +256,14 @@ export const DEFAULT_RADAR: RadarSettings = {
   showBuoys: false,
   showWaves: false,
   showAviation: false,
+  signs: ["airport", "school"],
+  showFlood: false,
   modelField: "off",
   modelParticles: true,
 };
+
+/** The signs one can choose. Not only those there are lists for now: a choice is kept until there are. */
+const SIGN_KINDS: readonly PlaceKind[] = ["airport", "school", "care", "mobileHomes"];
 
 /** Saved radar settings made whole: defaults for anything a previous version didn't store. */
 export function normalizeRadar(r: RadarSettings): RadarSettings {
@@ -271,11 +285,27 @@ export function normalizeRadar(r: RadarSettings): RadarSettings {
     showBuoys: r.showBuoys === true,
     showWaves: r.showWaves === true,
     showAviation: r.showAviation === true,
+    signs: Array.isArray(r.signs) ? SIGN_KINDS.filter((k) => r.signs.includes(k)) : [...DEFAULT_RADAR.signs],
+    showFlood: r.showFlood === true,
     modelField: isModelFieldSetting(r.modelField) ? r.modelField : "off",
     modelParticles: r.modelParticles !== false,
     satelliteMap: r.satelliteMap === true,
+    photos: r.photos === "color" ? "color" : "gray",
     nowcast: r.nowcast !== false,
   };
+}
+
+/** Before there was black and white the satellite map was in color: for who had it on then, here or in a Pro panel, it stays so. */
+function withPhotos(saved: Partial<RadarSettings> | undefined): Partial<RadarSettings> {
+  if (saved?.photos) return saved;
+  let inPro = false;
+  try {
+    const pro = JSON.parse(localStorage.getItem("stormcentral:pro") ?? "null") as { state?: { panes?: { satelliteMap?: unknown }[] } } | null;
+    inPro = !!pro?.state?.panes?.some((p) => p?.satelliteMap === true);
+  } catch {
+    /* unreadable, or no storage */
+  }
+  return { ...saved, photos: saved?.satelliteMap || inPro ? "color" : "gray" };
 }
 
 /** Where the settings are kept in the browser's storage. */
@@ -353,13 +383,15 @@ export const useAppStore = create<AppState>()(
       // Rehydrated from a client effect so SSR markup and first client render match.
       skipHydration: true,
       partialize: (s) => ({ mode: s.mode, riverGauges: s.riverGauges, location: s.location, units: s.units, theme: s.theme, radar: s.radar, drone: s.drone, airLayer: s.airLayer, radiusKm: s.radiusKm, clock: s.clock, timeZoneMode: s.timeZoneMode, followLocation: s.followLocation, widgetBackground: s.widgetBackground, forecastSource: s.forecastSource, dailyLayout: s.dailyLayout, googleKey: s.googleKey, language: s.language, professional: s.professional }),
+      // Also before this tab's changes are written over them: with only the map switched on, the next visit would take it for one from before.
+      upgrade: (saved) => ({ ...saved, radar: withPhotos(saved.radar) as RadarSettings }),
       merge: (persisted, current) => {
         const p = (persisted ?? {}) as Partial<AppState>;
         return {
           ...current,
           ...p,
           mode: isModeId(p.mode) ? p.mode : current.mode,
-          radar: normalizeRadar({ ...current.radar, ...p.radar }),
+          radar: normalizeRadar({ ...current.radar, ...withPhotos(p.radar) }),
           drone: { ...current.drone, ...p.drone },
           units: { ...current.units, ...p.units },
           radiusKm: typeof p.radiusKm === "number" && p.radiusKm > 0 ? Math.min(MAX_RADIUS_KM, p.radiusKm) : current.radiusKm,
