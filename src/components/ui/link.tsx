@@ -7,7 +7,7 @@ import { IS_STATIC_BUNDLE } from "@/lib/platform";
 /**
  * next/link, but it doesn't get every page ready as soon as its link is on the screen: with a dozen links in view, every
  * opening of the app cost our server a dozen requests for pages hardly anyone goes on to, more than the weather itself.
- * The main screens are fetched once this page has come to rest, so switching to them stays instant (the server has those
+ * The main screens are fetched as soon as this page leaves the browser a moment, so switching to them stays instant (the server has those
  * answers in memory: lib/server/pages.ts); any other when someone reaches for its link (pointer, finger or keyboard).
  * On a phone the pages are in the app, so there it stays as Next.js does it.
  */
@@ -31,9 +31,8 @@ export const prefetchFor = (wanted: boolean, onPhone = IS_STATIC_BUNDLE) => (wan
 
 export const isMainScreen = (href: ComponentProps<typeof NextLink>["href"]) => typeof href === "string" && /^\/(news|settings|community|alerts|history)?$/.test(href);
 
-/** The page has loaded, and what it asked for on opening is mostly in. */
+/** The browser has nothing more pressing to do. Not much later: on a slow connection these would wait behind the hazard map. */
 let atRest = false;
-const AT_REST_MS = 3_000;
 const listeners = new Set<() => void>();
 let waiting = false;
 
@@ -45,9 +44,8 @@ function whenAtRest(changed: () => void) {
       atRest = true;
       for (const l of listeners) l();
     };
-    const soon = () => setTimeout(() => (window.requestIdleCallback ? window.requestIdleCallback(rest, { timeout: 3_000 }) : rest()), AT_REST_MS);
-    if (document.readyState === "complete") soon();
-    else window.addEventListener("load", soon, { once: true });
+    if (window.requestIdleCallback) window.requestIdleCallback(rest, { timeout: 1_000 });
+    else setTimeout(rest, 300);
   }
   return () => void listeners.delete(changed);
 }
