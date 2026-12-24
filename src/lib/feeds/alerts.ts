@@ -75,9 +75,9 @@ export const alertsFeed: Feed<AlertsResponse | AlertTextResponse> = {
     if (sp.get("scope") === "national") {
       return withAge(await cached("alerts:national", 45_000, async () => {
         const url = `${NWS}?status=actual&message_type=alert,update&event=${POLYGON_EVENTS.map(encodeURIComponent).join(",")}`;
-        const raw = await upstreamJson<{ features?: RawAlertFeature[] }>(url, { headers: HEADERS, timeoutMs: 20_000 });
+        const raw = await upstreamJson<{ features?: RawAlertFeature[]; updated?: string }>(url, { headers: HEADERS, timeoutMs: 20_000 });
         const alerts = normalizeAlerts(featuresOf(raw)).filter((a) => a.geometry);
-        return fresh({ alerts, updated: new Date(trueNow()).toISOString() });
+        return fresh({ alerts, updated: new Date(trueNow()).toISOString(), ...(raw.updated && { listChanged: raw.updated }) });
       }, STALE));
     }
 
