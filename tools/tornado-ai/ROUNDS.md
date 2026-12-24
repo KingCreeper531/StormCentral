@@ -406,3 +406,18 @@ The keeper allows it on the 140 open days of 2023 to 2025 that lie within two da
 - If it passes, idea 6 is taken for a level of about 5 marks a day only; "net-line" stays at 2.7.
 
 For the hand-over: the exam model also leaves out the days exactly three days from an exam day (54 of the 420).
+
+### Would more days help? (2026-12-24)
+Counted on all 420 newer days, right / early right marks at 2.7 a day, "net-line":
+
+| learned on | second step | first step |
+|---|---|---|
+| an eighth of the days | 468 / 59 and 437 / 46 (52 days, two draws) | 443 / 52 (92 days) |
+| a quarter | 459 / 59 and 455 / 48 | 452 / 56 |
+| half | 468 / 56 and 463 / 51 | 448 / 54 |
+| all | 469 / 54 (420 days) | 469 / 54 (733 days) |
+
+Nearly flat: about 2 of 100 more right marks for a doubling, within the noise. More days of the same inputs won't make this model much better. The network itself is finished and isn't learned here, so nothing is known about its curve.
+
+### The hand-over (prepared, not frozen)
+`net-line/` has the models for the exam and for a proof block, the level, `marks.py` and what it takes: `net-line/README.md`. By the parent session no block is spent before the joining session's first count on the shared days.
