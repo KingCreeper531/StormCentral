@@ -142,14 +142,17 @@ export function useNowcast(live: readonly RadarFrame[], map: NowcastMap | null, 
   const { layers, without } = useMemo(() => nowcastLayers(on ? live : [], beside, sees), [on, live, beside, sees]);
   const newest = live.at(-1);
   const viewKey = view ? view.bounds.map((v) => v.toFixed(3)).join(",") : null;
-  const [tries, setTries] = useState(0);
-  const key = newest && layers.length && viewKey ? `${newest.id}/${layers.map((l) => l.key).join("/")}|${viewKey}|${tries}` : null;
+  const of = newest && layers.length && viewKey ? `${newest.id}/${layers.map((l) => l.key).join("/")}|${viewKey}` : null;
+  // How often these scans have been tried again for this view: others start anew.
+  const [again, setAgain] = useState<{ of: string | null; n: number }>({ of: null, n: 0 });
+  const tries = again.of === of ? again.n : 0;
+  const key = of && `${of}|${tries}`;
   const failed = result?.gap === "failed" && result.key === key;
   useEffect(() => {
     if (!failed) return;
-    const timer = setTimeout(() => setTries(tries + 1), AGAIN_MS * 2 ** tries);
+    const timer = setTimeout(() => setAgain({ of, n: tries + 1 }), AGAIN_MS * 2 ** tries);
     return () => clearTimeout(timer);
-  }, [failed, tries]);
+  }, [failed, of, tries]);
 
   useEffect(() => {
     if (!newest || !view || !key || result?.key === key) return;
@@ -204,6 +207,10 @@ export function useNowcast(live: readonly RadarFrame[], map: NowcastMap | null, 
     if (!on || !live.length) return NOTHING;
     // Radars on the map, and nothing of theirs that could be carried on: not a dry map.
     if (!layers.length) return beside.some((b) => !b.frames) ? COMING : { ...UNSUPPORTED, without };
-    return result && !elsewhere ? { frames: result.frames, gap: result.gap, without: [...without, ...result.without], coming: false } : COMING;
+    if (!result || elsewhere) return COMING;
+    // The worker has only heard of the radars it was given. While another is missing nobody knows that it's dry.
+    const unsure = result.gap === "dry" || result.gap === "few";
+    if (unsure && beside.some((b) => !b.frames)) return COMING;
+    return { frames: result.frames, gap: unsure && without.length ? "failed" : result.gap, without: [...without, ...result.without], coming: false };
   }, [wanted, on, live, beside, layers, without, result, elsewhere]);
 }
