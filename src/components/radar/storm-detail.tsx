@@ -26,7 +26,7 @@ import type { StormReport } from "@/lib/feeds/storm-reports";
 import { bearingDeg, haversineKm, type LatLon } from "@/lib/geo";
 import { placeInSentence } from "@/lib/opening";
 import { radarSite, radarTown } from "@/lib/radar/site-utils";
-import { COURSE_NOTE, courseWords, stormCourse } from "@/lib/storm-course";
+import { calms, COURSE_NOTE, courseWords, stormCourse } from "@/lib/storm-course";
 import { listedCells, type StormOrder } from "@/lib/storm-list";
 import { timeAgo } from "@/lib/time";
 import { TVS_CAUTION, TVS_FAR_KM, TVS_MEANING, TVS_NEAR_KM, TVS_TITLE, tvsCells, tvsNear } from "@/lib/tvs-marks";
@@ -191,7 +191,7 @@ export function StormCellDetail({
   timeZone,
   location,
   cells = NO_CELLS,
-  warned = false,
+  warned = null,
   onSelect,
   onClose,
   hideTitle = false,
@@ -205,8 +205,8 @@ export function StormCellDetail({
   location: { lat: number; lon: number; name: string };
   /** Every cell on the map, for the other detections around a rotation, and what picks one of them. */
   cells?: readonly StormCell[];
-  /** The place is under a tornado warning: that one speaks, and nothing here says a storm goes away. */
-  warned?: boolean;
+  /** The place is under a storm's warning, which speaks first: under a tornado warning nothing here says where the storm goes, under another nothing that calms. */
+  warned?: "tornado" | "storm" | null;
   onSelect?: (c: StormCell) => void;
   onClose?: () => void;
   hideTitle?: boolean;
@@ -217,7 +217,8 @@ export function StormCellDetail({
   const where = useWhere(location, timeZone, now);
   const level = cellSeverity(c);
   const eta = cellEta(c, location, { now });
-  const course = warned ? null : stormCourse(c, location, now);
+  const told = warned === "tornado" ? null : stormCourse(c, location, now);
+  const course = told && warned && calms(told) ? null : told;
   const comes = course && courseWords(course, t, fmt.distanceKm);
   const { tvs } = c;
   // The minutes are bold: split the sentence around them.

@@ -1,7 +1,7 @@
 "use client";
 
 import { X } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
 import { useAppStore } from "@/store/app-store";
@@ -21,6 +21,7 @@ export function ColorLine({ className }: { className?: string }) {
   const t = useT();
   const setRadar = useAppStore((s) => s.setRadar);
   const [state, setState] = useState<"ask" | "on" | "closed">(() => (wasClosed() ? "closed" : "ask"));
+  const box = useRef<HTMLDivElement>(null);
   const done = (next: "on" | "closed") => {
     setState(next);
     try {
@@ -31,7 +32,7 @@ export function ColorLine({ className }: { className?: string }) {
   };
   if (state === "closed") return null;
   return (
-    <div className={cn("flex w-fit max-w-full items-center text-[0.8125rem] leading-[1.125rem] text-ink-2", className)}>
+    <div ref={box} className={cn("flex w-fit max-w-full items-center text-[0.8125rem] leading-[1.125rem] text-ink-2", className)}>
       <div role="status" className="min-w-0">
         {state === "on" && <p className="px-2 py-1">{t("Color-blind safe colors are on. You can change that under Layers.")}</p>}
       </div>
@@ -40,6 +41,8 @@ export function ColorLine({ className }: { className?: string }) {
           type="button"
           onClick={() => {
             setRadar({ safeColors: true });
+            // This button goes: the focus stays in the line.
+            box.current?.querySelector<HTMLElement>("button:last-of-type")?.focus();
             done("on");
           }}
           title={t("Color-blind safe colors")}

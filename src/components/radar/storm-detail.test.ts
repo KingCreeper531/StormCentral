@@ -112,9 +112,13 @@ describe("whether a storm comes to the place", () => {
     expect(text).toContain("for this storm only");
   });
   it("leaves it to the tornado warning over the place", () => {
-    const text = detail({ ...near, ...destination(CULBERTSON, 45, 60), tvs: null }, { warned: true });
+    const text = detail({ ...near, ...destination(CULBERTSON, 45, 60), tvs: null }, { warned: "tornado" });
     expect(text).not.toMatch(/Moving away|this storm only/);
     expect(text).toContain("37 mi northeast of Culbertson");
+  });
+  it("says nothing that calms under a severe thunderstorm warning, but what comes", () => {
+    expect(detail({ ...near, ...destination(CULBERTSON, 45, 60), tvs: null }, { warned: "storm" })).not.toMatch(/Moving away|this storm only/);
+    expect(detail(near, { warned: "storm" })).toContain("Coming toward you");
   });
   it("doesn't call a storm standing still whose motion isn't known", () => {
     expect(detail(far)).toContain("Which way it moves isn't known yet");

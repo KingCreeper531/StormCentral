@@ -5,7 +5,7 @@ import { destination, haversineKm } from "./geo";
 import { translator } from "./i18n/core";
 import "./i18n/all";
 import { courseWords, stormCourse } from "./storm-course";
-import { CORRIDOR_KM } from "./storm-eta";
+import { CORRIDOR_KM, incomingStorms, passingStorms } from "./storm-eta";
 
 const NORMAN = { lat: 35.22, lon: -97.44 };
 const NOW = Date.parse("2026-05-20T20:00:00Z");
@@ -56,6 +56,40 @@ describe("whether a storm comes to the place", () => {
             arrive += Number(comes);
           }
     expect(arrive).toBeGreaterThan(500);
+  });
+  it("says it of every rotating storm the page says passes, however slow", () => {
+    // Eight knots due north, 8 miles west of the place and 3 south: the page tells when it passes.
+    const slow = { ...storm(0, 0, 180, 8, 0), ...destination(destination(NORMAN, 270, 8 * MI), 180, 3 * MI) };
+    expect(say(slow)).toBe("Passes close by, about 8 mi west of you");
+    let passing = 0;
+    for (let side = 0; side < 360; side += 10)
+      for (const far of [7, 9, 12, 16, 25, 40])
+        for (let from = 0; from < 360; from += 10)
+          for (const kt of [1, 3, 6, 9, 15, 40]) {
+            const c = { ...storm(side, far, from, kt), id: "x", meso: 8 } as StormCell;
+            const [pass] = passingStorms([c], NORMAN, NOW);
+            if (!pass) continue;
+            passing++;
+            const course = stormCourse(c, NORMAN, NOW)!;
+            expect(course.kind).toBe("pass");
+            if ("missKm" in course) expect(course.missKm).toBeCloseTo(pass.closestKm, 0);
+          }
+    expect(passing).toBeGreaterThan(300);
+  });
+  it("doesn't sound like the all-clear while the storm is over the place", () => {
+    expect(say(storm(45, 1.6, 225, 30, 0))).toBe("Over you or right beside you now");
+    expect(say(storm(45, 1.6, 0, null))).toBe("Over you or right beside you now");
+    expect(say(storm(45, 6, 225, 30, 0))).toBe("Near you now, moving away");
+  });
+  it("goes with \"Arriving now\" for the minute after its time", () => {
+    // Moving east, 5 miles north of the place: at its closest at 20:00.
+    const at = destination(destination(NORMAN, 0, 5 * MI), 270, 1);
+    for (const kt of [6, 40]) {
+      const c = { ...storm(0, 0, 270, kt, 0), ...at, id: "x", meso: 8 } as StormCell;
+      const [comes] = incomingStorms([c], NORMAN, NOW);
+      const after = stormCourse(c, NORMAN, comes!.arrivesAt + 50_000)!;
+      expect(after.kind).toBe("closest");
+    }
   });
   it("only says how far one passes when that's more than the corridor of an arrival", () => {
     for (let from = 0; from < 360; from += 5) {

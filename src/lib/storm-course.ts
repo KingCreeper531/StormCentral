@@ -12,7 +12,7 @@ import type { StormCell } from "./feeds/storm-cells";
 import { cellEta, cellHeading } from "./feeds/storm-parse";
 import { bearingDeg, compassWord, destination, haversineKm, type LatLon } from "./geo";
 import type { Translator } from "./i18n/core";
-import { CORRIDOR_KM } from "./storm-eta";
+import { CORRIDOR_KM, PASS_KM } from "./storm-eta";
 import { atSide } from "./weather/say-time";
 
 /** Slower than this (knots), where a storm goes isn't certain: of those that seemed to go away, 1 in 5 came 2 miles closer. */
@@ -21,28 +21,34 @@ const SLOW_KT = 10;
 const NEAR_KM = 24;
 /** Up to 10 miles off, "passes close by": 1 in 4 came right over the place. */
 const CLOSE_KM = 16;
+/** The middle of a storm this near (3 miles) is over the place or right beside it: "moving away" would sound like the all-clear. */
+const OVER_KM = 5;
 /** Not counted farther out than 150 miles, and nobody there asks. */
 const REACH_KM = 240;
 
 export type StormCourse =
-  | { kind: "toward" | "toward-late" | "near" | "away" | "slow" | "unknown" }
+  | { kind: "toward" | "toward-late" | "over" | "closest" | "near" | "away" | "slow" | "unknown" }
   | { kind: "pass" | "pass-late"; /** How far from the place it's closest, and on which side of it. */ missKm: number; sideDeg: number };
 
 /** Null for a storm too far away to ask. */
 export function stormCourse(c: Pick<StormCell, "lat" | "lon" | "time" | "motion">, p: LatLon, now: number): StormCourse | null {
   if (haversineKm(c, p) > REACH_KM) return null;
-  if (!c.motion) return { kind: "unknown" };
+  if (!c.motion) return { kind: haversineKm(c, p) <= OVER_KM ? "over" : "unknown" };
   if (cellEta(c, p, { now, corridorKm: CORRIDOR_KM }) != null) return { kind: "toward" };
-  if (c.motion.speedKt < SLOW_KT) return { kind: "slow" };
   const heading = cellHeading(c.motion);
   const kmPerMin = (c.motion.speedKt * 1.852) / 60;
   const at = destination(c, heading, (kmPerMin * Math.max(0, now - Date.parse(c.time) || 0)) / 60_000);
   const km = haversineKm(at, p);
   const off = ((bearingDeg(at, p) - heading) * Math.PI) / 180;
   const along = km * Math.cos(off);
+  const missKm = Math.abs(km * Math.sin(off));
+  if (km <= OVER_KM) return { kind: "over" };
+  // The page still says "Arriving now", or that it passes, for the minute after.
+  if (along < 0 && -along <= kmPerMin && missKm <= PASS_KM) return { kind: "closest" };
+  // The page tells of a rotating one that passes this near, however slow it is: then so does its card. (Followed past the place, 88% of slow ones kept within 5 miles of the distance told.)
+  if (c.motion.speedKt < SLOW_KT && cellEta(c, p, { now, corridorKm: PASS_KM }) == null) return { kind: "slow" };
   if (along < 0) return { kind: km <= NEAR_KM ? "near" : "away" };
   const late = along / kmPerMin > 60;
-  const missKm = Math.abs(km * Math.sin(off));
   // Within the corridor and inside the hour it has an arrival, which was told above.
   if (missKm <= CORRIDOR_KM) return { kind: "toward-late" };
   return { kind: late ? "pass-late" : "pass", missKm, sideDeg: bearingDeg(p, destination(at, heading, along)) };
@@ -56,6 +62,10 @@ export function courseWords(c: StormCourse, t: Translator, distance: (km: number
       return { line: t("Coming toward you"), note: false };
     case "toward-late":
       return { line: t("Moving toward you, more than an hour away"), note: true };
+    case "over":
+      return { line: t("Over you or right beside you now"), note: false };
+    case "closest":
+      return { line: t("At its closest to you now"), note: false };
     case "near":
       return { line: t("Near you now, moving away"), note: true };
     case "away":
@@ -72,5 +82,8 @@ export function courseWords(c: StormCourse, t: Translator, distance: (km: number
     }
   }
 }
+
+/** Words that calm: not while a storm's warning holds for the place. */
+export const calms = (c: StormCourse) => c.kind === "near" || c.kind === "away" || c.kind === "pass" || c.kind === "pass-late";
 
 export const COURSE_NOTE = "By its motion now, and for this storm only. Storms turn, and new ones form.";

@@ -310,6 +310,8 @@ export const RADAR: Record<string, string> = {
   // lib/storm-course.ts
   "Coming toward you": "Viene hacia ti",
   "Moving toward you, more than an hour away": "Se mueve hacia ti, a más de una hora",
+  "Over you or right beside you now": "Sobre ti o justo a tu lado ahora",
+  "At its closest to you now": "Ahora está en su punto más cercano a ti",
   "Near you now, moving away": "Cerca de ti ahora, se aleja",
   "Moving away from you": "Se aleja de ti",
   "Moving slowly: where it goes isn't certain": "Se mueve despacio: no es seguro hacia dónde va",

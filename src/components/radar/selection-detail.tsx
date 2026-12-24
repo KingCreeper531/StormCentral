@@ -22,6 +22,12 @@ import { WebcamDetail } from "./webcam-detail";
 /** PostCard draws its own panel; flatten it when it sits inside another surface. */
 const EMBED_POST = "[&>article]:rounded-none [&>article]:border-0 [&>article]:bg-transparent";
 
+/** Which storm's warning the place is under, the worst one. */
+const warnedOf = (ranked: SelectionDetailProps["data"]["alerts"]["ranked"]) => {
+  const over = (kind: RegExp) => ranked.some((r) => r.inside && kind.test(r.alert.event));
+  return over(/tornado warning/i) ? "tornado" : over(/severe thunderstorm warning/i) ? "storm" : null;
+};
+
 /**
  * The whole detail of what's selected. With `onClose` it has its own title and close button (the card over the map);
  * without, the header around it has both (the column, the sheet).
@@ -60,7 +66,7 @@ export function SelectionBody({
     case "lsr":
       return <StormReportDetail report={a.report} {...common} />;
     case "cell":
-      return <StormCellDetail cell={a.cell} ended={a.ended} cells={d.cellList} warned={d.alerts.ranked.some((r) => r.inside && /tornado warning/i.test(r.alert.event))} onSelect={onFocus && ((c) => onFocus("cell", c.id, c.lon, c.lat))} location={loc} {...common} />;
+      return <StormCellDetail cell={a.cell} ended={a.ended} cells={d.cellList} warned={warnedOf(d.alerts.ranked)} onSelect={onFocus && ((c) => onFocus("cell", c.id, c.lon, c.lat))} location={loc} {...common} />;
     case "storm":
       return <TropicalDetail storm={a.storm} now={now} timeZone={timeZone} onClose={onClose} className={className} />;
     case "chaser":
