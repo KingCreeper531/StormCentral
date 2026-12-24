@@ -30,7 +30,7 @@ from storms import RADARS  # noqa: E402
 from truth import km  # noqa: E402
 
 UTC = dt.timezone.utc
-MOST_KM, AFTER_S = 150, 240
+MOST_KM, AFTER_S, SCAN_S = 150, 240, 75  # the two lowest tilts take at least so long
 SITES = sorted(RADARS)
 SLAT, SLON = np.array([RADARS[s] for s in SITES]).T
 
@@ -43,19 +43,23 @@ def bearing(lat, lon, la, lo):
 
 
 def looks(folder, day, scores, way, low):
-    """Storms worth a look: (storm, times, lat, lon, reach in km, from, until, when it was at the lowest chance or above)."""
-    t = T.Table(folder, day, ["_track", "_t", "_up", "_lat", "_lon", "long"])
+    """Storms worth a look: (storm, its rows, when it was at the lowest chance or above)."""
+    t = T.Table(folder, day, ["_track", "_up", "_lat", "_lon", "_east", "_north", "long"])
     p = np.load(f"{scores}/{way}-{day}.npy")
     out = []
     edge = np.flatnonzero(np.diff(t.track)) + 1
     for g in np.split(np.arange(len(p)), edge):
         on = g[p[g] >= low]
-        if not len(on):
-            continue
-        a, b = t.c["_t"][on[0]], t.c["_t"][on[-1]] + AFTER_S
-        k = g[(t.c["_t"][g] >= a - 120) & (t.c["_t"][g] <= b + 120)]
-        out.append((int(t.track[g[0]]), t.c["_t"][k].astype(float), t.c["_lat"][k].astype(float), t.c["_lon"][k].astype(float), np.nan_to_num(t.c["long"][k].astype(float), nan=10.0), float(a), float(b), t.c["_up"][on]))
+        if len(on):
+            out.append((int(t.track[g[0]]), {k: t.c["_" + k][g].astype(float) for k in ("up", "lat", "lon", "east", "north")} | {"long": np.nan_to_num(t.c["long"][g].astype(float), nan=10.0)}, t.c["_up"][on]))
     return out
+
+
+def known(r, now):
+    """Place and reach of a storm by the newest file that was there, moved on with its motion."""
+    i = max(np.searchsorted(r["up"], now + SCAN_S, side="right") - 1, 0)
+    d = (now - r["up"][i]) / 1000
+    return r["lat"][i] + r["north"][i] * d / 111.195, r["lon"][i] + r["east"][i] * d / (111.195 * np.cos(np.radians(r["lat"][i]))), r["long"][i]
 
 
 class Files:
@@ -84,11 +88,12 @@ class Files:
 def day_jobs(a):
     folder, day, scores, way, low = a
     fs, js = Files(), {}
-    for track, t, la, lo, long, begin, end, on in looks(folder, day, scores, way, low):
+    for track, rows, on in looks(folder, day, scores, way, low):
+        begin, end = on[0] - SCAN_S, on[-1] + AFTER_S
         # The nearest radar every 5 minutes, in case the storm moves from one to the next.
         for start in np.arange(begin, end, 300):
-            now = min(start + 150, end)
-            y, x = np.interp(now, t, la), np.interp(now, t, lo)
+            now = start
+            y, x, _ = known(rows, now)
             dist = km(SLAT, SLON, y, x)
             for s in np.argsort(dist)[:3]:
                 if dist[s] > MOST_KM:
@@ -103,9 +108,9 @@ def day_jobs(a):
                 for q in k[(k >= start) & (k < min(start + 300, end))]:
                     q = int(q)
                     # Decided with what was known by then, not because the storm comes back later.
-                    if not ((on >= q - 240) & (on <= q + 90)).any():
+                    if not ((on >= q - AFTER_S) & (on <= q + SCAN_S)).any():
                         continue
-                    y, x, r = (float(np.interp(q, t, z)) for z in (la, lo, long))
+                    y, x, r = known(rows, q)
                     az, far = bearing(SLAT[s], SLON[s], y, x)
                     if v[q] not in js:
                         d = dt.datetime.fromtimestamp(q, UTC).date()
