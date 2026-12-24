@@ -135,7 +135,7 @@ export async function fetchForecast(lat: number, lon: number): Promise<ForecastD
     us ? answer(blendUrl(lat, lon)).catch(() => null) : null,
     us ? answer(BLEND_RUN_URL).then(parseBlendRun, () => null) : null,
   ]);
-  const base = withDayChances(parseForecast(raw), null, { lat, lon });
+  const base = withDayChances({ ...parseForecast(raw), us });
   const f = blend && !runTooOld(began, Date.now()) ? mixUs(base, parseForecast(blend)) : base;
   const today = Math.max(0, f.daily.time.findLastIndex((t) => t * 1000 <= f.fetchedAt));
   const days = <T>(s: (T | null)[], to: (v: T) => number) => s.slice(today, today + 2).map((v) => (v == null ? undefined : to(v))) as number[];
@@ -155,7 +155,7 @@ export async function fetchForecast(lat: number, lon: number): Promise<ForecastD
 }
 
 const deg = (v: number | undefined | null) => (v == null ? "?" : `${Math.round(v)}°F`);
-const sky = (code: number | undefined) => describeCode(code).label.toLowerCase();
+const sky = (code: number | null | undefined) => describeCode(code).label.toLowerCase();
 
 /** "Moore, OK: now 72°F, partly cloudy. Today: 78°F/60°F, thunderstorm, 70% rain, gusts 35 mph. Tomorrow: …" (≤ 200 characters). */
 export function forecastText(label: string, f: ForecastData): string {

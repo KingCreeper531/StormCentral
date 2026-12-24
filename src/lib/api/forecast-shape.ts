@@ -107,8 +107,8 @@ export interface Forecast {
   source?: string;
   /** NOAA's National Blend is mixed in (lib/us-mix). */
   mixed?: true;
-  /** The days' chances of rain were worked out from the hours (lib/day-chance). */
-  dayChances?: true;
+  /** Whether the place asked for is in the 48 states (lib/us-outline). `lat` and `lon` are the middle of its grid square, which may lie over the border or at sea. */
+  us?: boolean;
   /** Why the chosen source couldn't be used, when it fell back to the best match. */
   notice?: string;
 }

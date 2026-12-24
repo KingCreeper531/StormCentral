@@ -11,6 +11,7 @@ import { latFromMercatorY, mercatorY } from "../geo";
 import { BLEND_RUN_URL, blendUrl, FORECAST_URL, forecastUrl, parseBlendRun, parseForecast, remap, type Forecast, type RawBlock, type RawForecast, type Series } from "./forecast-shape";
 import { getJson, HttpError, qs } from "./http";
 import { withDayChances } from "../day-chance";
+import { in48States } from "../us-outline";
 import { type BdcPlace, placeLabel } from "../place-name";
 
 export { blendUrl, forecastUrl, parseForecast, type Forecast } from "./forecast-shape";
@@ -32,7 +33,7 @@ export async function fetchForecast(lat: number, lon: number, signal?: AbortSign
     if (!(err instanceof HttpError) || err.status !== 400) throw err;
     raw = await getJson<RawForecast>(forecastUrl(lat, lon, "core", model), { signal, cache });
   }
-  return withDayChances(parseForecast(raw), model, { lat, lon });
+  return withDayChances({ ...parseForecast(raw), us: in48States(lat, lon) }, model);
 }
 
 export async function fetchBlend(lat: number, lon: number, signal?: AbortSignal, cache?: RequestCache): Promise<Pick<Forecast, "hourly" | "daily">> {

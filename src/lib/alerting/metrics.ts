@@ -35,7 +35,7 @@ export interface MetricDef {
 export const METRICS: readonly MetricDef[] = [
   { id: "temp", group: "Daily", label: "Temperature", kind: "temp", defaultOp: "below", defaultValue: 0, min: -90, max: 60 },
   { id: "gust", group: "Daily", label: "Wind gusts", kind: "wind", defaultOp: "above", defaultValue: 17.9, min: 0, max: 115 },
-  { id: "precipProb", group: "Daily", label: "Chance of rain", kind: "percent", defaultOp: "above", defaultValue: 70, min: 0, max: 100 },
+  { id: "precipProb", group: "Daily", label: "Hourly chance of rain", kind: "percent", defaultOp: "above", defaultValue: 50, min: 0, max: 100 },
   { id: "uv", group: "Daily", label: "UV index", kind: "uv", defaultOp: "above", defaultValue: 8, min: 0, max: 25 },
   { id: "uavWind", group: "UAV pilot", label: "Wind at flight altitude", kind: "wind", defaultOp: "below", defaultValue: 6.7, min: 0, max: 115 },
   { id: "flyability", group: "UAV pilot", label: "Flyability score", kind: "score", defaultOp: "above", defaultValue: 80, min: 0, max: 100 },

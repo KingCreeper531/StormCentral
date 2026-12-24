@@ -142,13 +142,25 @@ describe("the National Blend mixed into the best match", () => {
     m.hourly.wind80.forEach((v, i) => expect(v!).toBeGreaterThanOrEqual(m.hourly.wind10[i]!));
   });
 
-  it("a severe gust today isn't taken back, but it's the mix's from tomorrow on", () => {
+  it("a strong gust today isn't taken back, but it's the mix's from tomorrow on", () => {
     const mph = 0.44704;
     // `forecast` makes gusts half as strong again as the wind: 63 and 45 mph.
     const m = mixUs(forecast({ wind: () => 42 * mph }), forecast({ wind: () => 30 * mph }));
     expect(m.daily.gustMax[0]! / mph).toBeCloseTo(63, 5);
     expect(m.daily.gustMax[1]! / mph).toBeCloseTo(0.802 * 45 + 0.462 * 63 - 2.506, 1);
     agrees(m);
+  });
+
+  it("what is added to a high fades in the cold, up to two days ahead", () => {
+    const high = (n: number, b: number, day: number) => {
+      const c = (x: number) => (x - 32) / 1.8;
+      return f(mixUs(forecast({ temp: wave(c(b - 15), c(b)) }), forecast({ temp: wave(c(n - 15), c(n)) })).daily.tMax[day]!);
+    };
+    const raw = 0.776 * 19 + 0.223 * 19;
+    expect(high(19, 19, 1)).toBeCloseTo(raw + (1.706 * raw) / 38, 5);
+    expect(high(60, 60, 1)).toBeCloseTo(0.999 * 60 + 1.706, 5);
+    expect(high(-5, -5, 1)).toBeLessThan(-4.9);
+    expect(high(19, 19, 3)).toBeCloseTo(0.996 * 19 + 2.103, 5);
   });
 
   it("days past its reach stay the best match's", () => {

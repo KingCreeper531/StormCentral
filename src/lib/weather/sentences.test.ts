@@ -51,8 +51,8 @@ function forecast({ hourly = {}, daily = {}, quarters, current = {}, now = MIDNI
     minutely15: quarters ? { time: quarters[1].map((_, i) => (quarters[0] + (i + 1) * HOUR / 4) / 1000), precip: quarters[1] } : null,
     ...rest,
   };
-  // As the app loads it, unless a test gives the days' chances itself.
-  return daily.precipProbMax ? f : withDayChances(f);
+  // As the app shows it, unless a test gives the days' chances itself.
+  return daily.precipProbMax ? f : withDayChances(f, null, now);
 }
 
 const say = (h: number, o: Partial<Say> = {}): Say => ({ t: en, units: { ...UNIT_PRESETS.imperial }, now: MIDNIGHT + h * HOUR, ...o });
@@ -119,9 +119,26 @@ describe("quietHeading", () => {
     // Elsewhere in the world, and from Google, the largest hour speaks for them, as it did.
     expect(plain(quietHeading(forecast({ now: MIDNIGHT + 13 * HOUR, lat: 48.9, lon: 2.4, hourly: { precipProb: () => 25 } }), say(13)))).toMatch(/^25% chance/);
   });
+  it("counts only the hours still to come in a forecast loaded hours ago", () => {
+    // 80% from 1 to 4 PM without an amount, loaded at 8 AM.
+    const loaded = forecast({ now: MIDNIGHT + 8 * HOUR, hourly: { precipProb: (h) => (h >= 14 && h <= 16 ? 80 : 0) } });
+    expect(plain(quietHeading(loaded, say(8.1)))).toMatch(/^9\d% chance of rain today\./);
+    expect(plain(quietHeading(loaded, say(17)))).toMatch(/^Dry and sunny for the rest of the day\./);
+    expect(plain(nextRain(loaded, say(17))!.line)).not.toMatch(/later today/);
+    // The last wet hour is still going on, and nothing after it.
+    expect(plain(quietHeading(loaded, say(15.5)))).toMatch(/^80% chance of rain for the rest of the day\./);
+  });
+  it("names what's likely, not an hour that hardly counts", () => {
+    const at = (code: number, p: number) => ({ hourly: { precipProb: (h: number) => (h === 10 ? p : h >= 14 && h <= 21 ? 18 : 0), code: (h: number) => (h === 10 ? code : 2) } });
+    expect(q(9, at(73, 5))).toMatch(/^\d\d% chance of rain today\./);
+    expect(q(9, at(95, 5))).toMatch(/^\d\d% chance of rain today\./);
+    expect(q(9, at(66, 4))).toMatch(/^\d\d% chance of rain today\./);
+    // As likely as the others: worth its name.
+    expect(q(9, at(95, 15))).toMatch(/^\d\d% chance of thunderstorms today\./);
+  });
   it("gives a chance when that's all there is, and nothing when the figures disagree", () => {
-    expect(q(9, { hourly: { precipProb: (h: number) => (h === 15 ? 35 : 0) } })).toBe("41% chance of rain today. 72° by 3 PM.");
-    expect(q(13, { hourly: { precipProb: (h: number) => (h === 15 ? 35 : 0) } })).toMatch(/^41% chance of rain for the rest of the day\./);
+    expect(q(9, { hourly: { precipProb: (h: number) => (h === 15 ? 35 : 0) } })).toBe("35% chance of rain today. 72° by 3 PM.");
+    expect(q(13, { hourly: { precipProb: (h: number) => (h === 15 ? 35 : 0) } })).toMatch(/^35% chance of rain for the rest of the day\./);
     expect(q(20, { hourly: { precipProb: () => 25 } })).toMatch(/^\d\d% chance of rain tonight\./);
     expect(q(9, { hourly: { precip: (h: number) => (h === 15 ? 1 : 0) } })).toBe("");
     expect(q(9, { hourly: { code: (h: number) => (h === 15 ? 61 : 0) } })).toBe("");
@@ -135,6 +152,11 @@ describe("quietHeading", () => {
     // Dry by the hour, wet by the quarter: the quarter wins.
     expect(q(9.5, { quarters: [MIDNIGHT + 9.5 * HOUR, [0.4, 0.4, 0, 0, 0, 0]] })).toBe("Rain now, dry by 10 AM. 72° by 3 PM.");
     expect(q(9.5, { quarters: [MIDNIGHT + 9.5 * HOUR, [0, 0, 0.4, 0, 0, 0]] })).toMatch(/^Rain from about 10 AM\./);
+  });
+  it("says when it's dry again only once little is left to come", () => {
+    // Rain until 11 AM, then small chances that add up until late in the afternoon.
+    const f = { hourly: { ...wetHours(9, 11), precipProb: (h: number) => (h >= 9 && h <= 11 ? 90 : h <= 17 ? 12 : 1) } };
+    expect(q(9.5, f)).toBe("Rain now, dry by 2 PM. 72° by 3 PM.");
   });
   it("is silent about hours it doesn't know, old forecasts, and times outside it", () => {
     expect(q(9, { hourly: { precip: (h: number) => (h === 20 ? null : 0) } })).toBe("");
@@ -267,19 +289,33 @@ describe("nextRain", () => {
   };
   const days = (o: Daily) => ({ daily: o });
   /** April 20, 2023 is a Thursday: index 3 is Sunday. */
-  const sunday = days({ precipProbMax: [0, 5, 10, 45, 0, 0, 0], precipSum: [0, 0, 0, 3.05, 0, 0, 0], code: [0, 0, 0, 61, 0, 0, 0] });
+  const sunday = days({ precipProbMax: [0, 5, 10, 55, 0, 0, 0], precipSum: [0, 0, 0, 3.05, 0, 0, 0], code: [0, 0, 0, 61, 0, 0, 0] });
   it("matches the picture", () => {
-    expect(n(9, sunday)).toEqual({ title: "Next rain Sunday", detail: "45% chance, 0.12 in", line: "No rain today. Next chance Sunday, 45%" });
-    expect(n(9, sunday, { t: es })).toEqual({ title: "Pronóstico de lluvia el domingo", detail: "45% de probabilidad, 0.12 in", line: "Sin lluvia hoy. Próxima probabilidad el domingo, 45%" });
+    expect(n(9, sunday)).toEqual({ title: "Next rain Sunday", detail: "55% chance, 0.12 in", line: "No rain today. Next chance Sunday, 55%" });
+    expect(n(9, sunday, { t: es })).toEqual({ title: "Pronóstico de lluvia el domingo", detail: "55% de probabilidad, 0.12 in", line: "Sin lluvia hoy. Próxima probabilidad el domingo, 55%" });
+  });
+  it("says rain is next only when it's likelier than not", () => {
+    const at = (p: number, f = {}) => n(9, { ...days({ precipProbMax: [0, 0, 0, p, 0, 0, 0] }), ...f })!.title;
+    expect(at(49)).toBe("Next chance of rain Sunday");
+    expect(at(50)).toBe("Next rain Sunday");
+    // Elsewhere in the world a day's chance is its largest hour's, which runs low.
+    expect(at(40, { lat: 48.9, lon: 2.4 })).toBe("Next rain Sunday");
   });
   it("doesn't skip a small chance before it", () => {
     expect(n(9, days({ precipProbMax: [0, 25, 0, 45, 0, 0, 0] }))).toEqual({ title: "Next chance of rain tomorrow", detail: "25% chance", line: "No rain today. Next chance tomorrow, 25%" });
     // The hours of that day count too.
     expect(n(9, { hourly: { precipProb: (h: number) => (h === 40 ? 30 : 0) } })!.title).toBe("Next chance of rain tomorrow");
   });
+  it("leaves a wet night to the day it belongs to", () => {
+    // In Seattle the six hours from 11 PM on have a single figure: 40% for the night to Sunday isn't Saturday's.
+    const f = forecast({ hourly: { precipProb: (h) => (h >= 72 && h <= 77 ? 40 : 0) }, daily: { precipProbMax: [0, 0, 0, 0, 0, 0, 0] }, lat: 47.6, lon: -122.3, timezone: "America/Los_Angeles", now: MIDNIGHT + 11 * HOUR });
+    const later = (times: number[]) => times.map((x) => x + 2 * 3600);
+    const seattle = withDayChances({ ...f, hourly: { ...f.hourly, time: later(f.hourly.time) }, daily: { ...f.daily, time: later(f.daily.time) } });
+    expect(plain(nextRain(seattle, say(11))!.title)).toBe("Next chance of rain Sunday");
+  });
   it("covers rain later today, and is silent while it rains", () => {
     expect(n(9, { hourly: wetHours(17, 19) })).toEqual({ title: "Next rain about 4 PM", detail: "98% chance", line: "Next rain about 4 PM, 98% chance" });
-    expect(n(9, { hourly: { precipProb: (h: number) => (h === 15 ? 35 : 0) } })!.title).toBe("41% chance of rain later today");
+    expect(n(9, { hourly: { precipProb: (h: number) => (h === 15 ? 35 : 0) } })!.title).toBe("35% chance of rain later today");
     expect(n(9.5, { hourly: wetHours(9, 11) })).toBeNull();
   });
   it("gives the same chance as the day's heading", () => {
@@ -288,7 +324,7 @@ describe("nextRain", () => {
     expect(plain(nextRain(f, say(21))!.line)).toBe("Next rain about 10 PM, 99% chance");
   });
   it("knows what fell earlier", () => {
-    expect(n(9, { ...sunday, hourly: wetHours(4, 6) })!.line).toBe("No more rain today. Next chance Sunday, 45%");
+    expect(n(9, { ...sunday, hourly: wetHours(4, 6) })!.line).toBe("No more rain today. Next chance Sunday, 55%");
     expect(n(9, { ...sunday, hourly: { precip: (h: number) => (h === 3 ? null : 0) } })!.line).toMatch(/^No rain for the rest of today\./);
   });
   it("says none only for days it knows", () => {
@@ -475,7 +511,7 @@ function odd(seed: number): { f: Forecast; now: number; units: Say["units"]; clo
     now,
     units: { ...(r() < 0.5 ? UNIT_PRESETS.metric : UNIT_PRESETS.imperial) },
     clock: r() < 0.3 ? "24" : "12",
-    f: (google ? (x: Forecast) => x : withDayChances)({
+    f: ((x: Forecast) => (google ? x : withDayChances(x, null, now)))({
       ...forecast(),
       timezone, utcOffsetSeconds: offset, fetchedAt: now - pickOf([1, 5, 300, 900, 1600]) * 60_000,
       current: { ...forecast().current, time: now / 1000 - pickOf([0, 900, 40_000]), temp: r() < 0.3 ? null : base + (r() - 0.5) * 4 },
