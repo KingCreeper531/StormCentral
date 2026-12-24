@@ -34,5 +34,5 @@ it("says who was closer in the same words for both", () => {
 it("every row of a chart in words", () => {
   const l = { n: 8000, ours: { high: 6400, low: 0, rain: 0 }, nws: { high: 6000, low: 0, rain: 0 } };
   expect(rowText(l, 0, "high", en)).toBe("Tomorrow: we 80%, the Weather Service 75%, of 8,000 forecasts");
-  expect(rowText({ ...l, nws: null }, 6, "high", en)).toBe("7 days ahead: we 80%, of 8,000 forecasts. The Weather Service's forecast ends before that.");
+  expect(rowText({ ...l, nws: null }, 6, "high", en)).toBe("7 days ahead: we 80%, of 8,000 forecasts. The Weather Service's forecast rarely reaches that far.");
 });
