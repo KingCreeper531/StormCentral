@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { areaAt } from "@/lib/radar/areas";
 import type { RadarFrame } from "@/lib/radar/frames";
-import { gridCorners, motionPair, NOWCAST_LEADS, viewGrid, type NowcastSource } from "@/lib/radar/nowcast-view";
+import { intlRadarsInView } from "@/lib/radar/intl";
+import { gridCorners, motionPair, NOWCAST_LEADS, viewGrid, type NowcastGap, type NowcastSource } from "@/lib/radar/nowcast-view";
 import { nowcastSupported, runNowcast } from "@/lib/radar/nowcast-client";
 
 /** The subset of maplibregl.Map future radar needs. */
@@ -30,6 +32,13 @@ export function viewMoved(prev: NowcastView | null, next: NowcastView): boolean 
 
 const sourceOf = (f: RadarFrame): NowcastSource => ({ template: f.tileUrl, tileSize: f.tileSize ?? 256, minzoom: f.minzoom ?? 0, maxzoom: f.maxzoom });
 
+/** What a missing estimate means for the middle of the map: "no rain" says nothing where no radar looks. */
+export function gapAt(gap: NowcastGap | null, [w, s, e, n]: NowcastView["bounds"]): NowcastGap | null {
+  if (gap !== "dry" && gap !== "few") return gap;
+  const [lat, lon] = [(s + n) / 2, (w + e) / 2];
+  return areaAt({ lat, lon }) || intlRadarsInView([lon, lat, lon, lat]).length ? gap : "blind";
+}
+
 /** Short stable tag for a view, for frame ids. */
 function hash(s: string): string {
   let h = 0x811c9dc5;
@@ -37,18 +46,24 @@ function hash(s: string): string {
   return (h >>> 0).toString(36);
 }
 
+export interface NowcastResult {
+  frames: RadarFrame[];
+  /** Why there are none; null while there are, and while they're being worked out. */
+  gap: NowcastGap | null;
+}
+
 /**
  * Future radar for a loop: the newest scan carried 10 … 60 minutes ahead
  * along the motion measured between it and a scan ~15 minutes earlier, over
  * the map's current view (lib/radar/nowcast.ts). Recomputed for each new scan
  * and when the view moves substantially; the previous frames stay up until
- * the new ones are ready. Empty while off, unsupported, or when there's
- * nothing to extrapolate.
+ * the new ones are ready. When there's nothing to go by it says why (`gap`).
  */
-export function useNowcast(live: readonly RadarFrame[], map: NowcastMap | null, enabled: boolean): RadarFrame[] {
-  const on = enabled && !!map && nowcastSupported();
+export function useNowcast(live: readonly RadarFrame[], map: NowcastMap | null, enabled: boolean): NowcastResult {
+  const wanted = enabled && !!map;
+  const on = wanted && nowcastSupported();
   const [view, setView] = useState<NowcastView | null>(null);
-  const [result, setResult] = useState<{ key: string; frames: RadarFrame[] } | null>(null);
+  const [result, setResult] = useState<(NowcastResult & { key: string }) | null>(null);
 
   // Follow the view, settled for a moment after each move.
   useEffect(() => {
@@ -86,13 +101,14 @@ export function useNowcast(live: readonly RadarFrame[], map: NowcastMap | null, 
       if (!alive) return;
       if (!res.ok) {
         // Nothing to extrapolate for this scan and view: don't keep asking.
-        setResult({ key, frames: [] });
+        setResult({ key, frames: [], gap: gapAt(res.gap ?? null, view.bounds) });
         return;
       }
       const coordinates = gridCorners(grid);
       const tag = hash(key);
       setResult({
         key,
+        gap: null,
         frames: res.frames.map(({ lead, image }) => ({
           id: `nowcast-${newer.id}-${tag}-${lead}`,
           time: newer.time + lead * 60_000,
@@ -119,5 +135,5 @@ export function useNowcast(live: readonly RadarFrame[], map: NowcastMap | null, 
     };
   }, [result]);
 
-  return useMemo(() => (on && result ? result.frames : []), [on, result]);
+  return useMemo(() => (wanted && !on ? { frames: [], gap: "none" } : on && result ? { frames: result.frames, gap: result.gap } : { frames: [], gap: null }), [wanted, on, result]);
 }

@@ -11,6 +11,7 @@ import { useNoaaTimes, useRadarScans } from "./queries";
 import { useNow } from "./use-now";
 import { useOnline } from "./use-online";
 import type { MosaicAreaId } from "@/lib/radar/areas";
+import type { NowcastGap } from "@/lib/radar/nowcast-view";
 import { keepLoop, keptLoop } from "@/lib/radar/last-loop";
 import { NOAA_KEEPS_MIN, noaaFrames, noaaLayerFor, noaaTilesUsable } from "@/lib/radar/noaa";
 
@@ -59,6 +60,8 @@ export interface RadarLoop {
   /** Other areas on the map, to draw under the loop, and those whose scans can't be had. */
   beside: BesideFrames[];
   missing: MosaicAreaId[];
+  /** Why there's no estimate of the next hour, where one was asked for; null while there is, or it's being worked out. */
+  gap: NowcastGap | null;
   playing: boolean;
   ready: boolean[];
   buffered: number;
@@ -186,7 +189,10 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
   const source: RadarSource = !useIem && live.length ? "noaa" : "iem";
   // Future frames follow the newest scan (which stands in for "now"); each new scan rebuilds them.
   const lastLive = live.at(-1)?.time ?? 0;
-  const extrapolated = useNowcast(live, nowcast?.map ?? null, !!nowcast?.enabled && !archived && areas.seen && !scansOnly);
+  const estimating = !!nowcast?.enabled && !archived && !scansOnly;
+  const { frames: extrapolated, gap: noFrames } = useNowcast(live, nowcast?.map ?? null, estimating && areas.seen);
+  // Another country's own radar has no estimate of ours.
+  const gap = estimating && isMosaic && !areas.seen ? "none" : noFrames;
   // The previous set stays up while a new scan's is computed: only what's still ahead of the newest scan.
   const ahead = useMemo(() => extrapolated.filter((f) => f.time > lastLive), [extrapolated, lastLive]);
   // The model forecast picks up where future radar ends.
@@ -295,6 +301,7 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
     pastNoaa: isMosaic && areas.seen && areas.abroad.includes("eccc"),
     beside,
     missing,
+    gap: named && live.length && !ahead.length ? gap : null,
     playing: playing && !unavailable,
     ready: named ? ready : NOT_READY,
     buffered: named ? ready.filter(Boolean).length : 0,

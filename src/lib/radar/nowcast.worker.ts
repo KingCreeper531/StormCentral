@@ -5,7 +5,7 @@
  * or one WMS image), measures how the echoes moved, and renders the frames
  * 10 … 60 minutes ahead as PNGs (lib/radar/nowcast.ts has the method).
  */
-import { advectFrames, echoIntensity, leadFade, motionField } from "./nowcast";
+import { advectFrames, echoCover, echoIntensity, leadFade, motionField } from "./nowcast";
 import {
   kmPerPixel,
   motionFactor,
@@ -75,12 +75,14 @@ async function draw(src: NowcastSource, g: Grid, signal: AbortSignal): Promise<I
 async function run(job: NowcastJob, signal: AbortSignal): Promise<NowcastResponse> {
   const g = job.grid;
   const [older, newer] = await Promise.all([draw(job.older, g, signal), draw(job.newer, g, signal)]);
-  if (!older || !newer) return { id: job.id, ok: false, skipped: true };
-  const motion = motionField(echoIntensity(older.data, g.width, g.height), echoIntensity(newer.data, g.width, g.height), g.width, g.height, motionFactor(g), { pixelKm: kmPerPixel(g) });
-  if (!motion) return { id: job.id, ok: false, skipped: true };
+  if (!older || !newer) return { id: job.id, ok: false, gap: "failed" };
+  const now = echoIntensity(newer.data, g.width, g.height);
+  if (!echoCover(now)) return { id: job.id, ok: false, gap: "dry" };
+  const motion = motionField(echoIntensity(older.data, g.width, g.height), now, g.width, g.height, motionFactor(g), { pixelKm: kmPerPixel(g) });
+  if (!motion) return { id: job.id, ok: false, gap: "few" };
   const canvas = new OffscreenCanvas(g.width, g.height);
   const ctx = canvas.getContext("2d");
-  if (!ctx) return { id: job.id, ok: false, skipped: true };
+  if (!ctx) return { id: job.id, ok: false, gap: "none" };
   const frames: { lead: number; image: Blob }[] = [];
   const wanted = new Set(job.leads);
   const steps = Math.round(Math.max(...job.leads) / NOWCAST_STEP_MIN);
@@ -115,7 +117,7 @@ self.onmessage = (e: MessageEvent<NowcastRequest>) => {
     (err: unknown) => {
       controllers.delete(msg.id);
       if (ctl.signal.aborted || msg.id !== current) return;
-      self.postMessage({ id: msg.id, ok: false, skipped: false, error: err instanceof Error ? err.message : String(err) } satisfies NowcastResponse);
+      self.postMessage({ id: msg.id, ok: false, gap: "failed", error: err instanceof Error ? err.message : String(err) } satisfies NowcastResponse);
     },
   );
 };

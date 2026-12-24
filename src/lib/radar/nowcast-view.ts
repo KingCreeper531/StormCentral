@@ -169,6 +169,13 @@ export interface NowcastSource {
   maxzoom: number;
 }
 
+/**
+ * Why there's no estimate: `dry`, the radar sees no echoes here; `few`, too few or too unclear to follow;
+ * `blind`, no radar sees the middle of the map, whatever it may see at its edges; `failed`, the scans didn't load;
+ * `none`, there's no estimate for this radar, or on this device.
+ */
+export type NowcastGap = "dry" | "few" | "failed" | "none" | "blind";
+
 export interface NowcastJob {
   type: "run";
   id: number;
@@ -184,5 +191,5 @@ export type NowcastRequest = NowcastJob | { type: "cancel"; id: number };
 
 export type NowcastResponse =
   | { id: number; ok: true; frames: { lead: number; image: Blob }[] }
-  /** `skipped`: nothing to extrapolate (too little echo, no clear motion, scans that didn't load). */
-  | { id: number; ok: false; skipped: boolean; error?: string };
+  /** Without `gap` it was given up for a newer job. */
+  | { id: number; ok: false; gap?: NowcastGap; error?: string };

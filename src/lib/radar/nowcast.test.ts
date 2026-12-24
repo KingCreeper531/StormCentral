@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import "../i18n/all";
-import { viewMoved } from "@/hooks/use-nowcast";
+import { gapAt, viewMoved } from "@/hooks/use-nowcast";
 import { translator } from "@/lib/i18n/core";
 import { DEFAULT_RADAR, normalizeRadar, type RadarSettings } from "@/store/app-store";
 import {
@@ -143,6 +143,18 @@ describe("a few showers", () => {
     expect(rainArea(shower(100, 200, 4), w, h, 1)).toBeCloseTo(px);
     expect(rainArea(shower(100, 200, 4), w, h, 2)).toBeCloseTo(px * 4);
     expect(rainArea(shower(390, 270, 4), w, h, 1)).toBeCloseTo(px * 2);
+  });
+});
+
+describe("where there's no estimate", () => {
+  it("doesn't call a map dry whose middle no radar sees", () => {
+    const around = (lat: number, lon: number): [number, number, number, number] => [lon - 8, lat - 5, lon + 8, lat + 5];
+    // Mexico City has the edge of Texas' radars on a wide map; San Juan and St. John's have their own.
+    expect(gapAt("dry", around(19.4, -99.1))).toBe("blind");
+    expect(gapAt("few", around(19.4, -99.1))).toBe("blind");
+    expect(gapAt("dry", around(18.4, -66.1))).toBe("dry");
+    expect(gapAt("dry", around(47.6, -52.7))).toBe("dry");
+    expect(gapAt("failed", around(19.4, -99.1))).toBe("failed");
   });
 });
 
