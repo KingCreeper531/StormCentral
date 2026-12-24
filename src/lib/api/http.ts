@@ -15,6 +15,8 @@ export function whyFailed(err: unknown): string {
   if (err instanceof TypeError) return "Check your connection and try again."; // what fetch() throws without one
   if (err instanceof HttpError) {
     if (usedUp(err)) return "Too many requests from this connection for now. Try again later.";
+    // Open-Meteo's limit for a minute, in its own words.
+    if (/API request limit/i.test(err.message)) return "Too many requests from this connection. Try again in a minute.";
     if (/^[A-Z].*\.$/.test(err.message) && !/^Upstream\b/.test(err.message)) return err.message;
   }
   return "The service isn't answering right now. Try again in a few minutes.";
