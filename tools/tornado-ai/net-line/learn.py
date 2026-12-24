@@ -3,7 +3,7 @@ Writes the candidate's models from the tables that tools/tornado-look/v2 makes; 
 
   python learn.py first  <exam|final> <pickled first step>                             → first-<…>.txt
   python learn.py second <exam|final> <tables> <first scores> <network's tables> <list of days>   → second-<…>.json
-  python learn.py level  <tables> <second step's scores in folds> <way> <list of days> <marks a day>     → levels.json
+  python learn.py level  <tables> <second step's scores in folds> <way> <list of days> <marks a day, strong> <weaker>     → levels.json
 
 The exam model leaves out every day within three days of an exam day (train.beside_exam), in both steps; the final one only the exam days themselves.
 """
@@ -46,16 +46,19 @@ elif what == "second":
     m = stack.fit("net-line", np.concatenate(x), np.concatenate(y))
     write(f"second-{which}.json", {"names": names, "mid": m.mid.tolist(), "mean": m.m.tolist(), "sd": m.s.tolist(), "weights": m.lr.coef_[0].tolist(), "constant": float(m.lr.intercept_[0]), "days": len(ds), "rows": int(sum(map(len, y))), "right": int(sum(q.sum() for q in y))})
 else:
-    folder, scores, way, listed, goal = a
+    folder, scores, way, listed, *goals = a
     ds = T.days(folder, listed)
     os.environ["PLACE"] = "tornado"
     s = R.said(folder, scores, way, ds)
     by = [R.J.table(q) for _, q in s.groupby("day")]
-    low, high = float(s.score.min()), 1.0
     begins = [R.O.begins(d) for d, _ in s.groupby("day")]
     count = lambda h: sum(sum(b <= q[0][i] < b + 86400 for i in R.J.marks(q, h)) for q, b in zip(by, begins))
-    for _ in range(20):
-        mid = (low + high) / 2
-        low, high = (mid, high) if count(mid) > float(goal) * len(ds) else (low, mid)
-    write("levels.json", {"strong": round(high, 4)})
-    print(high, count(high) / len(ds))
+    levels = {}
+    for name, goal in zip(("strong", "weaker"), goals):
+        low, high = float(s.score.min()), 1.0
+        for _ in range(20):
+            mid = (low + high) / 2
+            low, high = (mid, high) if count(mid) > float(goal) * len(ds) else (low, mid)
+        levels[name] = round(high, 4)
+        print(name, levels[name], count(levels[name]) / len(ds))
+    write("levels.json", levels)

@@ -18,7 +18,7 @@ Marks at storms with strong rotation that may bring a tornado within half an hou
 | `first-final.txt` | first step for a proof block: all 733 days; the counted one |
 | `second-exam.json` | second step for the exam, on the scores of `first-exam.txt`: 366 of the 420 newer days, none within 3 days of an exam day |
 | `second-final.json` | second step for a proof block: all 420 |
-| `levels.json` | the strong level: 2.7 marks a day on the 420 days, each scored by a fold that hasn't learned from it |
+| `levels.json` | the strong level, 2.7 marks a day, and the weaker one, 5 a day, on the 420 days, each scored by a fold that hasn't learned from it |
 | `files.json` | SHA-256 of the two files that aren't in the repository: `decode.cjs` and `more.onnx` |
 | `learn.py` | makes the models and the level |
 | `three-days/` | three free days (a quiet one without a row, a middle one, the biggest) for the output of the exam model; being made again since its first step changed |
@@ -35,8 +35,8 @@ Marks at storms with strong rotation that may bring a tornado within half an hou
 | 2023-07-08, a middle one | 137 | 3.2 minutes | 2.0 GB |
 | 2023-03-31, the biggest of 140 | about 1,100 | 20.8 minutes | 2.2 GB |
 
-About 2 seconds of one core for a scan. 170 days on 4 cores: about 4 hours and a half by calculation, not measured.
+About 2 seconds of one core for a scan. 170 days on 4 cores: about 4 hours and a half by calculation; the keeper allows 6.
 
-**The same as what was counted?** The counted version picked its scans with an older table (before the times were corrected), this one with its own. On the biggest day the scores agree with 0.98 (95 of 100 rows differ by less than 0.03) and there are 100 marks instead of 97. A check on more days is still to come.
+**The same as what was counted?** The counted version picked its scans with an older table (before the times were corrected), this one with its own. On the biggest day the scores agree with 0.98 (95 of 100 rows differ by less than 0.03) and there are 100 marks instead of 97. The keeper ran `marks.py` on the three days on another machine and got every row the same, and is checking 40 of the counted days against the counted chances.
 
 **Open before it's frozen:** that check; the 140 days beside the exam days for the final model; the new ProbSevere (since August 2025) has only 37 of the counted days, so its proof needs days with it, or the text has to say "compared with the version used until August 2025"; the 30 seconds of calculation assumed for every mark aren't measured in live use.
