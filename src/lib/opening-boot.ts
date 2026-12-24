@@ -35,6 +35,9 @@ const STORMS_FIRST_MS = 1_000;
  *   the country's warnings: behind those a tornado's rotation was seconds late on the map. Asked for in one moment the
  *   server may well send the long list first, so that one waits for the storms' answer to begin, though not for long.
  *
+ * - a tap on a mode's button before the page's code runs isn't lost: it goes into the address, which the app opens, and
+ *   the button lights up at once.
+ *
  * It reads the same things as modes/ahead (openingMode), hooks/use-url-sync (urlLocation) and lib/i18n/lang (savedLang).
  */
 export function openingBootScript(o: { ask: boolean; maptilerKey?: string; basemapKey?: string; /** Where our own map is, when there is one (lib/own-map/switch). */ ownMap?: { url: string; forAll: boolean } }): string {
@@ -81,11 +84,13 @@ if(Math.abs(x)<=90&&Math.abs(y)<=180&&(x.toFixed(4)!==w.lat.toFixed(4)||y.toFixe
 if(w.name==="My location")w.name=" "; // its words come with the language
 d.style.setProperty("--opening-place",JSON.stringify(w.name||" "));d.style.setProperty("--opening-letters",(Math.max(1,(w.name||"").length)*.56).toFixed(2));
 ${o.ask ? askWarnings : ""}
-if(m!=="severe"&&m!=="professional")return;
 var S=J("stormcentral:map-style:v1").style||{},G=${JSON.stringify(GROUNDS)},b=G[S.basemap]?S.basemap:d.dataset.theme==="light"?"light":"dark";
-d.style.setProperty("--map-ground",S.land||G[b]);
 var v=navigator,I=/^(en|es)([-_]|$)/i,c=s.language==="en"||s.language==="es"?s.language:((v.languages&&v.languages.length?v.languages:[v.language]).filter(function(x){return I.test(x)})[0]||"en").slice(0,2).toLowerCase();
-d.style.setProperty("--opening-words",JSON.stringify(c==="es"?${JSON.stringify(SHELL["Loading map"])}:"Loading map"));d.style.setProperty("--opening-words-in",Math.max(0,Math.round(${WORDS_AFTER_MS}-performance.now()))+"ms");
+var X=function(m){if(m!=="severe"&&m!=="professional")return;d.style.setProperty("--map-ground",S.land||G[b]);
+d.style.setProperty("--opening-words",JSON.stringify(c==="es"?${JSON.stringify(SHELL["Loading map"])}:"Loading map"));d.style.setProperty("--opening-words-in",Math.max(0,Math.round(${WORDS_AFTER_MS}-performance.now()))+"ms")};
+X(m);
+document.addEventListener("click",function(e){var c=d.dataset.opening&&e.target.closest("[data-mode]"),n=c&&c.dataset.mode;if(!n||M.indexOf(n)<0)return;
+q.set("mode",n);history.replaceState(history.state,"","?"+q+location.hash);d.dataset.opening=n;X(n)},true); // nobody else listens yet: the app reads the address when it does
 ${o.ask ? ask : ""}
 }catch(e){}})();`;
 }

@@ -27,23 +27,26 @@ function boot(o: { search?: string; path?: string; state?: Record<string, unknow
   if (o.map) saved["stormcentral:map-style:v1"] = JSON.stringify({ state: { style: o.map } });
   const vars: Record<string, string> = {};
   const root = { dataset: { theme: o.theme ?? "dark" } as Record<string, string>, style: { setProperty: (k: string, v: string) => (vars[k] = v) } };
+  let address: string | undefined;
   const links: { href?: string }[] = [];
-  const document = { documentElement: root, head: { appendChild: (l: object) => links.push(l) }, createElement: () => ({}) };
+  let tap: (e: object) => void = () => {};
+  const document = { addEventListener: (type: string, f: typeof tap) => type === "click" && (tap = f), documentElement: root, head: { appendChild: (l: object) => links.push(l) }, createElement: () => ({}) };
   const window: { __early?: Record<string, unknown>; __earlyRest?: () => void } = {};
   const asked: { url: string; init?: RequestInit }[] = [];
   const answers: Record<string, () => void> = {};
   const fetch = (url: string, init?: RequestInit) => (asked.push({ url, init }), new Promise<Response>((ok) => (answers[url] = () => ok(new Response("{}")))));
   const loaded: (() => void)[] = [];
-  new Function("localStorage", "window", "document", "location", "navigator", "fetch", "matchMedia", "addEventListener", "performance", openingBootScript({ ask: o.ask ?? true, basemapKey: o.basemapKey, maptilerKey: o.maptilerKey, ownMap: o.ownMap }))(
+  new Function("localStorage", "window", "document", "location", "navigator", "fetch", "matchMedia", "addEventListener", "performance", "history", openingBootScript({ ask: o.ask ?? true, basemapKey: o.basemapKey, maptilerKey: o.maptilerKey, ownMap: o.ownMap }))(
     { getItem: (k: string) => saved[k] ?? null },
     window,
     document,
-    { pathname: o.path ?? "/", search: o.search ?? "" },
+    { pathname: o.path ?? "/", search: o.search ?? "", hash: "#x" },
     { deviceMemory: o.deviceMemory, languages: o.languages ?? ["en-US"] },
     fetch,
     (q: string) => ({ matches: (o.width ?? 390) >= Number(/^\(min-width: (\d+)px\)$/.exec(q)![1]) }),
     (type: string, f: () => void) => type === "load" && loaded.push(f),
     { now: () => 400 },
+    { state: null, replaceState: (_: unknown, __: string, url: string) => (address = url) },
   );
   const first = asked.map((a) => a.url);
   o.meanwhile?.(window.__early!);
@@ -52,7 +55,13 @@ function boot(o: { search?: string; path?: string; state?: Record<string, unknow
   for (const f of loaded) f();
   expect(asked).toHaveLength(before);
   window.__earlyRest?.();
-  return { opening: root.dataset.opening, words: vars["--opening-words"] && JSON.parse(vars["--opening-words"]), wordsIn: vars["--opening-words-in"], ground: vars["--map-ground"], place: vars["--opening-place"] && JSON.parse(vars["--opening-place"]), asked: asked.map((a) => a.url), /** Those and what it asks for once the storms have answered. */ all: async () => {
+  /** A tap on something in a button with this `data-mode` (null: on something else). `ready`: the app has taken over. */
+  const taps = (mode: string | null, ready = false) => {
+    if (ready) delete root.dataset.opening;
+    tap({ target: { closest: () => mode && { dataset: { mode } } } });
+    return { address, opening: root.dataset.opening, ground: vars["--map-ground"], words: vars["--opening-words"] };
+  };
+  return { taps, opening: root.dataset.opening, words: vars["--opening-words"] && JSON.parse(vars["--opening-words"]), wordsIn: vars["--opening-words-in"], ground: vars["--map-ground"], place: vars["--opening-place"] && JSON.parse(vars["--opening-place"]), asked: asked.map((a) => a.url), /** Those and what it asks for once the storms have answered. */ all: async () => {
     answers[STORM_CELLS_PATH]?.();
     await new Promise((ok) => setTimeout(ok));
     return asked.map((a) => a.url);
@@ -67,6 +76,23 @@ describe("the head's opening script", () => {
         expect(boot({ state, search }).opening).toBe(openingMode(search, state && JSON.stringify({ state })));
     // Other pages have nothing to open.
     expect(boot({ path: "/settings", state: { mode: "severe" } })).toMatchObject({ opening: undefined, asked: [] });
+  });
+
+  it("keeps a tap on a mode for the app, which can't hear it yet", () => {
+    const daily = boot({ search: "?lat=30.4383&lon=-84.2807&name=Tallahassee%2C+FL" });
+    expect(daily.taps(null)).toMatchObject({ address: undefined, opening: "daily" });
+    const { address, ...shown } = daily.taps("severe");
+    // The place stays, and what's behind the # (a layer's link).
+    expect(address).toBe("?lat=30.4383&lon=-84.2807&name=Tallahassee%2C+FL&mode=severe#x");
+    expect(openingMode(address!.split("#")[0]!, JSON.stringify({ state: { mode: "daily" } }))).toBe("severe");
+    expect(shown).toMatchObject({ opening: "severe", ground: GROUNDS.dark, words: '"Loading map"' });
+    // From the radar, and with a change of mind.
+    const radar = boot({ state: { mode: "severe" } });
+    radar.taps("air");
+    expect(radar.taps("daily")).toMatchObject({ address: "?mode=daily#x", opening: "daily" });
+    // The app hears it itself from then on.
+    expect(boot().taps("air", true).address).toBeUndefined();
+    expect(boot().taps("nonsense").address).toBeUndefined();
   });
 
   it("names the place that's in the address, else the saved one", () => {
