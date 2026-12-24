@@ -5,7 +5,8 @@ import { DEFAULT_RADAR, normalizeRadar } from "@/store/app-store";
 import type { RadarFrame } from "@/lib/radar/frames";
 import { calledBy, clearOwnMap, frameOnScreen, isUp, setOwnMap, useOwnMap, type OwnMapState } from "@/store/own-map-store";
 import { frameSays } from "./on-demand";
-import { joinedStatus, ownMapCaption, ownMapReading } from "./own-map";
+import { joinedStatus, ownMapCaption } from "./own-map";
+import { ownMapReading } from "./own-map-line";
 
 const NOW = 1_747_453_800_000;
 const MIN = 60_000;

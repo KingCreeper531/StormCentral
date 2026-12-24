@@ -12,9 +12,7 @@ const MAY = [
   "app/api/radar/joined/[site]/[file]/route.ts",
   "app/api/radar/joined/scores/route.ts",
   "components/map/layers/joined-radar-layer.tsx",
-  // Only the layer's name, to put NOAA's pictures under it.
-  "components/map/layers/radar-layer.tsx",
-  "components/radar/own-map.tsx",
+  "components/radar/own-map-line.tsx",
   "lib/radar/joined-client.ts",
   "lib/radar/joined-layer.ts",
   "lib/radar/joined-view.ts",
@@ -26,9 +24,9 @@ describe("our own radar map", () => {
   it("is only read by its own layer and the words around it", () => {
     const src = path.resolve(import.meta.dirname, "../..");
     const files = readdirSync(src, { recursive: true, encoding: "utf8" }).filter((f) => /\.tsx?$/.test(f) && !/\.test\.tsx?$/.test(f));
-    // The switch that hides it says nothing about any storm.
+    // joined-basics.ts has nothing about any storm.
     const uses = files.filter((f) => {
-      const text = readFileSync(path.join(src, f), "utf8").replace('import { OWN_MAP_HIDDEN } from "@/lib/radar/joined";', "");
+      const text = readFileSync(path.join(src, f), "utf8");
       return /from "[^"]*\/joined(-view|-client)?"/.test(text);
     });
     expect(uses.map((f) => f.replaceAll("\\", "/")).sort()).toEqual([...MAY].sort());

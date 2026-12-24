@@ -9,7 +9,7 @@ import { useSafeColors } from "@/hooks/use-safe-colors";
 import type { Translator } from "@/lib/i18n/core";
 import { usePanelFocus } from "@/hooks/use-panel-focus";
 import { useT } from "@/lib/i18n/use-t";
-import { OWN_MAP_HIDDEN } from "@/lib/radar/joined";
+import { OWN_MAP_HIDDEN } from "@/lib/radar/joined-basics";
 import { FAMILIES, familiesAvailable, legendGradient, type ProductFamily } from "@/lib/radar/products";
 import { legendOf } from "@/lib/radar/safe-colors";
 import { TVS_KEY } from "@/lib/tvs-marks";
@@ -22,7 +22,8 @@ import { mapAlive } from "../map/map-view";
 import { IconButton } from "../ui/button";
 import { onRovingKey } from "../ui/roving";
 import { useLoop } from "./loop-context";
-import { OWN_MAP_WHY, ownMapCaption } from "./own-map";
+import { ownMapCaption } from "./own-map";
+import { OwnMapNote } from "./own-map-parts";
 import { HC_CLASSES, sentenceCase } from "./radar-legend";
 import { agoLabel } from "./time-bar";
 import type { RadarData } from "./use-radar-data";
@@ -269,7 +270,7 @@ export function KeyPanel({ data, map, onClose, phone = false, extra, className, 
           </p>
           {data.radar.ownMap && !OWN_MAP_HIDDEN && !product.isSite && !data.archived && (
             <p className="mt-0.5">
-              {t("Our own radar map is an experiment. Where it can't see well, NOAA's map shows.")} {t(OWN_MAP_WHY)}
+              <OwnMapNote />
             </p>
           )}
           {!data.archived && !familiesAvailable(product.available).includes("cc") && <p className="mt-0.5">{t("Correlation (debris) and differential (drop shape) are in Professional mode. Turn it on in Settings, General.")}</p>}

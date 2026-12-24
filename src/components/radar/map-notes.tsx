@@ -4,7 +4,7 @@ import { CircleAlert } from "lucide-react";
 import { Fragment, memo } from "react";
 import { useIntlTimes } from "@/hooks/queries";
 import { useT } from "@/lib/i18n/use-t";
-import { OWN_MAP_HIDDEN } from "@/lib/radar/joined";
+import { OWN_MAP_HIDDEN } from "@/lib/radar/joined-basics";
 import { areaAt, lower48InView, MOSAIC_AREAS, seenWell } from "@/lib/radar/areas";
 import { outside48 } from "@/lib/radar/beyond";
 import { INTL_RADARS, intlMinutes, intlRadarsInView, isIntlRadarId } from "@/lib/radar/intl";
@@ -21,8 +21,8 @@ import { ModelFieldBar } from "./model-field-bar";
 import { OutlookLegend } from "./outlook-legend";
 import { ScanNote } from "./scan-note";
 import { SnowLegend } from "./snow-legend";
-import { OwnMapLine } from "./own-map";
 import type { RadarData } from "./use-radar-data";
+import { OwnMapLine } from "./own-map-parts";
 import { WaveLegend } from "./wave-legend";
 
 /** A translated template with React nodes in its `{placeholders}` (styled text inside a sentence). */

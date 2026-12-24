@@ -16,7 +16,7 @@ import type { StormMark } from "@/lib/map-marks";
 import { COMMUNITY_ENABLED } from "@/lib/platform";
 import { SHOWN_KINDS } from "@/lib/places/places";
 import { tvsCells, type TvsDetection } from "@/lib/tvs-marks";
-import { OWN_MAP_HIDDEN } from "@/lib/radar/joined";
+import { OWN_MAP_HIDDEN } from "@/lib/radar/joined-basics";
 import { FAMILIES } from "@/lib/radar/products";
 import { calmPosts, calmReports, calmRotations, type CalmMap } from "@/lib/radar/calm";
 import type { StormReport } from "@/lib/feeds/storm-reports";

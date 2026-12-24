@@ -66,7 +66,7 @@ if [ -n "$APP_DOMAIN" ]; then
   # Leave it out only without a watcher: a watcher that's turned away sees the app as down and moves the address to
   # the backup for good. Without one, the app's Cloudflare DNS record has to be pointed at this server by hand.
   [ -n "$WATCHER_IP" ] || warn "No watcher: nothing moves the app's address to a backup if this server goes down."
-  ask OWN_RADAR "Our own radar map on this server (about 6% of a processor core, 200 MB of memory and disk each, 12 GB of downloads a day)? yes/no"
+  ask OWN_RADAR "Our own radar map on this server (about half a processor core and up to all of one, up to 600 MB of memory, 500 MB of disk, 20 to 30 GB of downloads a day)? yes/no"
 fi
 case "${OWN_RADAR,,}" in y | yes) OWN_RADAR=yes ;; *) OWN_RADAR=no ;; esac
 ask WATCH_DOMAIN "Failover watcher on this server? The web app's domain it watches (on another server)"

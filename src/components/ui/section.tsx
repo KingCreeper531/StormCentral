@@ -46,7 +46,7 @@ export function Section({ title, subtitle, action, as: Tag = "section", classNam
             {title && <h2 className={SECTION_TITLE}>{title}</h2>}
             {subtitle && <p className="note min-w-0">{subtitle}</p>}
           </div>
-          {action && <div className="shrink-0">{action}</div>}
+          {action && <div className="max-w-full shrink-0">{action}</div>}
         </header>
       )}
       {children}

@@ -130,3 +130,30 @@ describe("when the weather service's own time is wrong", () => {
     expect(await onMap()).toEqual([]);
   });
 });
+
+describe("looking back at an old storm", () => {
+  // Moore, May 20, 2013: the warning went on until 3:15 PM, and the archive is at 3:00 PM.
+  const THEN = Date.UTC(2013, 4, 20, 20, 0);
+  const moore = { ends: "2013-05-20T20:15:00Z", expires: "2013-05-20T20:15:00Z" };
+  const over = { ends: "2013-05-20T19:30:00Z", expires: "2013-05-20T19:30:00Z" };
+
+  it("shows its warnings, whatever the page knows of today's time", async () => {
+    vi.stubGlobal("window", {});
+    const { hasEnded, inEffectAt } = await import("../alerts");
+    const page = () => [hasEnded(moore, THEN), hasEnded(over, THEN), inEffectAt([moore, over], THEN, Date.now()).length];
+    // Nobody has told it the time and no list has come; then a list from ten minutes ago (the Windows app never gets
+    // further); then our server's word.
+    expect(page()).toEqual([false, false, 1]);
+    clock.setSurelyPast(-10 * MIN);
+    expect(page()).toEqual([false, true, 1]);
+    clock.setClock(0, true);
+    expect(page()).toEqual([false, true, 1]);
+    // A device whose clock is two hours slow, or fast.
+    clock.setSurelyPast(2 * HOUR);
+    clock.setClock(0, false);
+    expect(page()[2]).toBe(1);
+    clock.setClock(-2 * HOUR, true);
+    expect(page()[2]).toBe(1);
+    vi.unstubAllGlobals();
+  });
+});

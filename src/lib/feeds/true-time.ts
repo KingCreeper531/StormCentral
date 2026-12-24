@@ -44,10 +44,12 @@ export const ownTime = (time: number) => time - s.offset;
  * On a page that nobody has told the time (not yet, or in the Windows app, whose server has the same clock as the page),
  * only what ended before the weather service's list last changed, and as time goes by since: a few minutes late, and
  * never too soon. An alert that shows its end is better than one that's missing.
+ *
+ * `now` may be a moment long ago (the radar's archive): then it's about that one, never about today.
  */
 export function isPast(end: number, now: number): boolean {
   if (typeof window === "undefined") return end <= now;
-  if (!s.checked) return s.surely !== null && end <= Date.now() + s.surely;
+  if (!s.checked) return s.surely !== null && end <= now + s.surely;
   return end <= now + Math.min(0, -s.offset, s.list - s.offset);
 }
 
