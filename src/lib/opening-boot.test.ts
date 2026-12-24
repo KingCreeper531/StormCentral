@@ -11,7 +11,7 @@ import "./i18n/all";
 import { savedLang } from "./i18n/lang";
 import { wordsIn } from "./loading-words";
 import { LOWER_48, openingBootScript } from "./opening-boot";
-import { KEY as OWN_MAP_KEY } from "./own-map/switch";
+import { KEY as OWN_MAP_KEY, ownMapWanted } from "./own-map/switch";
 import { areaAt } from "./radar/areas";
 import { frameBudget, listMinutes } from "./radar/frames";
 import { noaaLayerFor, noaaTilesUsable } from "./radar/noaa";
@@ -31,7 +31,7 @@ function boot(o: { search?: string; path?: string; state?: Record<string, unknow
   const links: { href?: string }[] = [];
   let tap: (e: object) => void = () => {};
   const document = { addEventListener: (type: string, f: typeof tap) => type === "click" && (tap = f), documentElement: root, head: { appendChild: (l: object) => links.push(l) }, createElement: () => ({}) };
-  const window: { __early?: Record<string, unknown>; __earlyRest?: () => void } = {};
+  const window: { __early?: Record<string, unknown>; __earlyRest?: () => void; __ownMap?: boolean } = {};
   const asked: { url: string; init?: RequestInit }[] = [];
   const answers: Record<string, () => void> = {};
   const fetch = (url: string, init?: RequestInit) => (asked.push({ url, init }), new Promise<Response>((ok) => (answers[url] = () => ok(new Response("{}")))));
@@ -61,7 +61,7 @@ function boot(o: { search?: string; path?: string; state?: Record<string, unknow
     tap({ target: { closest: () => mode && { dataset: { mode } } } });
     return { address, opening: root.dataset.opening, ground: vars["--map-ground"], words: vars["--opening-words"] };
   };
-  return { taps, red: vars["--red-h"], pro: "pro" in root.dataset, opening: root.dataset.opening, words: vars["--opening-words"] && JSON.parse(vars["--opening-words"]), wordsIn: vars["--opening-words-in"], ground: vars["--map-ground"], place: vars["--opening-place"] && JSON.parse(vars["--opening-place"]), asked: asked.map((a) => a.url), /** Those and what it asks for once the storms have answered. */ all: async () => {
+  return { taps, ownMap: window.__ownMap, red: vars["--red-h"], pro: "pro" in root.dataset, opening: root.dataset.opening, words: vars["--opening-words"] && JSON.parse(vars["--opening-words"]), wordsIn: vars["--opening-words-in"], ground: vars["--map-ground"], place: vars["--opening-place"] && JSON.parse(vars["--opening-place"]), asked: asked.map((a) => a.url), /** Those and what it asks for once the storms have answered. */ all: async () => {
     answers[STORM_CELLS_PATH]?.();
     await new Promise((ok) => setTimeout(ok));
     return asked.map((a) => a.url);
@@ -278,6 +278,19 @@ describe("the head's opening script", () => {
     expect([own({}), own({ forAll: true }), own({ saved: "on" }), own({ forAll: true, saved: "off" })]).toEqual([false, true, true, false]);
     expect([own({ search: "&ownmap=on", saved: "off" }), own({ search: "&ownmap=off", forAll: true })]).toEqual([true, false]);
     expect(own({ forAll: true, maptilerKey: "k" })).toBe(false);
+  });
+
+  it("says in every mode whether the map is our own, as own-map/switch does", () => {
+    for (const mode of ["daily", "severe", "air"])
+      for (const forAll of [false, true])
+        for (const asked of ["on", "off", "maybe", null])
+          for (const saved of ["on", "off", null]) {
+            const search = `?mode=${mode}${asked ? `&ownmap=${asked}` : ""}`;
+            const said = (ask: boolean) => boot({ search, ask, ownMap: { url: "https://map.test/map", forAll }, saved: { [OWN_MAP_KEY]: saved ?? undefined } }).ownMap;
+            expect([said(true), said(false)]).toEqual(Array(2).fill(ownMapWanted(search, saved, forAll).on));
+          }
+    expect(boot({ search: "?ownmap=on" }).ownMap).toBeUndefined();
+    expect(boot({ search: "?ownmap=on", ownMap: { url: "https://map.test/map", forAll: true }, maptilerKey: "k" }).ownMap).toBeUndefined();
   });
 
   it("asks for nothing when looking back, or where the app has no server", () => {

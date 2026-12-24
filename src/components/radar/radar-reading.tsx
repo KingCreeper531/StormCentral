@@ -11,9 +11,9 @@ import { setReading } from "./reading-line";
 const CLEAR_MS = 15_000;
 
 /**
- * Works out what the radar shows around the place, once for the page, and tells a screen reader of it, by the
- * rules in reading-told.ts,
- * but not while a warning is in effect (`warned`), which comes first. Its code loads after the page (reading-line.tsx).
+ * Works out what the radar shows around the place, once for the page, and tells a screen reader of it by the rules in
+ * reading-told.ts, but not while a warning is in effect (`warned`), which comes first. Its code loads after the page
+ * (reading-line.tsx).
  */
 export function Reading({ archived, warned }: { archived: boolean; warned: boolean }) {
   const { loop } = useLoop();
