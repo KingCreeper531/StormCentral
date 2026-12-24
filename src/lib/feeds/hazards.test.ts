@@ -294,7 +294,8 @@ describe("the US map", () => {
   it("answers in the form installed apps know", async () => {
     const { load } = await usMap([{ id: "urn:a" }, { id: "urn:a" }, { id: "urn:b", event: "Blizzard Warning" }]);
     const r = await load();
-    expect(Object.keys(r).sort()).toEqual(["alerts", "failed", "updated"]);
+    // `made` is only read by pages that know it (newestHazards): an app from before leaves it alone.
+    expect(Object.keys(r).sort()).toEqual(["alerts", "failed", "made", "updated"]);
     expect(r.failed).toEqual([]);
     expect(r.alerts.map((a) => a.event)).toEqual(["Blizzard Warning", "Wind Advisory"]);
     expect(r.alerts[1]).toMatchObject({ id: "urn:a", source: "nws", lean: true, area: true, ends: null, expires: "2026-10-20T00:00:00.000Z", geometry: { type: "MultiPolygon", coordinates: [square(-97, 35), square(-97, 35)] } });

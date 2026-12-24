@@ -505,8 +505,9 @@ export function sameHazards(before: unknown, next: unknown): HazardsResponse {
     });
   }
   const said = ({ failed, missing, asOf, kept, part }: HazardsResponse) => JSON.stringify([failed, missing, asOf, kept, part]);
-  if (alerts.length === old.alerts.length && alerts.every((a, i) => a === old.alerts[i]) && said(old) === said(now)) return old;
-  return { ...now, alerts };
+  if (alerts.length !== old.alerts.length || !alerts.every((a, i) => a === old.alerts[i])) return { ...now, alerts };
+  // The same alerts in a later answer: which one it was counts for telling an older one (newestHazards).
+  return said(old) === said(now) && old.made?.run === now.made?.run && old.made?.n === now.made?.n ? old : { ...now, alerts: old.alerts };
 }
 
 /** A list from another server, or from one that was started anew, only counts as older than the page's for this long: then its clock was wrong. */

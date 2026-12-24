@@ -102,4 +102,44 @@ describe.each(["nws", "eccc"])("the hazard map in packs, from %s", (source) => {
     if (["none", "500 once", "out of order"].includes(fault)) expect(whole).toBe(0);
     else expect(whole).toBeGreaterThan(5);
   });
+
+  it("never goes back to an older list, of packs or whole, whatever fails and whatever the clock does", async () => {
+    const { newestHazards, sameHazards } = await import("../alerts");
+    const roll = dice(41);
+    const pack = hazardPacker();
+    let failing = new Set<string>();
+    vi.stubGlobal("fetch", async (url: string) => {
+      const id = url.split("pack=")[1]!;
+      return failing.has(id) ? new Response("", { status: 404 }) : new Response(packBody(id)!.slice());
+    });
+    let out = Array.from({ length: 40 }, (_, i) => warning(`w${i}`, -120 + roll(50), 28 + roll(20), 6));
+    const lists: { whole: HazardsResponse; packs: ReturnType<typeof pack> }[] = [];
+    let shown: HazardsResponse | undefined;
+    let newest = -1;
+    let older = 0;
+    for (let round = 0; round < 400; round++) {
+      out = [...out.filter((_, i) => i !== roll(out.length)), ...(roll(3) ? [warning(`n${round}`, -120 + roll(50), 28 + roll(20), 6)] : [])];
+      // The server's clock is put back and forth meanwhile.
+      const whole: HazardsResponse = { alerts: out, updated: new Date(Date.now() + (roll(5) - 2) * HOUR).toISOString(), failed: [], made: { run: "a", n: round } };
+      lists.push({ whole, packs: pack(whole) });
+      /** What Cloudflare has kept: up to three lists ago, each kind on its own. */
+      const ago = () => Math.max(0, round - roll(4));
+      const [a, b] = [ago(), ago()];
+      failing = new Set(lists[a]!.packs.packs.filter(() => roll(6) === 0).map((p) => p.id));
+      let used = a;
+      const asking = load(async (url) => {
+        if (url.includes("as=packs")) return JSON.parse(JSON.stringify(lists[a]!.packs));
+        used = b;
+        return JSON.parse(JSON.stringify(lists[b]!.whole));
+      });
+      const got = { is: undefined as HazardsResponse | undefined };
+      void asking.then((d) => (got.is = d));
+      while (!got.is) await vi.advanceTimersByTimeAsync(100);
+      if (used < newest) older++;
+      newest = Math.max(newest, used);
+      shown = sameHazards(shown, newestHazards(got.is, shown));
+      expect(byId(shown.alerts), `round ${round}`).toEqual(byId(lists[newest]!.whole.alerts));
+    }
+    expect(older).toBeGreaterThan(50);
+  });
 });
