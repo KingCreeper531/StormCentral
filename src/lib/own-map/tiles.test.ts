@@ -187,7 +187,7 @@ describe("when our storage doesn't answer", () => {
   });
 
   it("looks at what has come before it gives up on ours, when the page itself was busy", async () => {
-    let answer = (r: Response) => void r;
+    let answer: (r: Response) => void = () => {};
     const { asked, setup } = world({ own: (url) => (url.includes("/t/") ? new Promise((r) => (answer = r)) : undefined) });
     const got = new OwnTiles(setup).get("map", 5, 7, 12);
     await vi.advanceTimersByTimeAsync(HEDGE_MS + 10);
