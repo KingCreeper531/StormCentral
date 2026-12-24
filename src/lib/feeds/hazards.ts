@@ -579,6 +579,8 @@ const SOURCES: { id: AlertSource; ttl: number; load: () => Promise<WeatherAlert[
 
 /** As for the storm-based warnings (feeds/alerts.ts), with a little more room: these products change more slowly. */
 const STALE = { staleMs: typeof window === "undefined" ? 6 * 60_000 : 0 };
+/** Our own server asks each source anew this often by itself, so nobody waits for one. */
+const REFRESH_MS = 60_000;
 /**
  * How long an answer waits for each source, so one that is down doesn't keep everyone from the rest of the map. Then its
  * last list stands in, if that isn't old, while it goes on loading for the next answer. The app on a phone has no server
@@ -617,7 +619,7 @@ function loadSource(s: (typeof SOURCES)[number]): Promise<SourceAlerts> {
       hurry ? LATE_PATIENCE_MS : PATIENCE_MS,
     );
     // How long to wait is decided here, not there.
-    cached(`hazards:${s.id}`, s.ttl, load, { ...STALE, patienceMs: Infinity })
+    cached(`hazards:${s.id}`, s.ttl, load, { ...STALE, patienceMs: Infinity, aheadMs: s.ttl - REFRESH_MS })
       .then(resolve, reject)
       .finally(() => clearTimeout(timer));
   });
@@ -635,13 +637,12 @@ const answers = new Map<string, { parts: SourceAlerts[]; data: HazardsResponse }
  */
 export const hazardsFeed: Feed<HazardsResponse> = {
   path: "/api/hazards",
-  // The CDN keeps the US map only briefly: the server has the next one ready within a minute, and a cancelled warning
-  // mustn't linger. Other countries' lists are slower to load and to change. An answer without one of its sources is
-  // only kept until that has had time to load.
-  maxAge: (sp, data) => {
+  // The CDN keeps the map only briefly: the server has the next one ready within a minute, and a cancelled warning
+  // mustn't linger. One without the US list, or with an old one, is only kept until that has had time to load.
+  maxAge: (_, data) => {
     const { failed, asOf } = data as HazardsResponse;
     if (failed.includes("nws") || asOf) return 5;
-    return failed.length ? 30 : wantedSources(sp).has("nws") ? 15 : 180;
+    return 15;
   },
   async load(sp) {
     const wanted = wantedSources(sp);

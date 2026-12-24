@@ -18,6 +18,8 @@ export const pointAlertsUrl = (point: string) => `${NWS}?status=actual&message_t
  * failure, and the screen keeps the last list marked as such.
  */
 const STALE = { staleMs: typeof window === "undefined" ? 3 * 60_000 : 0 };
+/** The national list is asked for anew by the server itself every 25 seconds: whoever comes gets it at once, and never one of 45. */
+const NATIONAL = { ...STALE, aheadMs: 20_000 };
 
 /** On a good day the server's list is a minute old at most, and the next one here a few seconds later. */
 const OLD_MS = 2 * 60_000;
@@ -48,7 +50,7 @@ function withAge(list: AlertsResponse): AlertsResponse {
  */
 export const alertsFeed: Feed<AlertsResponse | AlertTextResponse> = {
   path: "/api/alerts",
-  maxAge: (sp) => (sp.has("at") ? archiveMaxAge(sp.get("at"), 60) : sp.get("scope") === "national" ? 45 : sp.has("product") ? 3600 : 60),
+  maxAge: (sp) => (sp.has("at") ? archiveMaxAge(sp.get("at"), 60) : sp.get("scope") === "national" ? 20 : sp.has("product") ? 3600 : 60),
   async load(sp) {
     if (sp.has("at")) {
       const at = archiveTime(sp.get("at"));
@@ -80,7 +82,7 @@ export const alertsFeed: Feed<AlertsResponse | AlertTextResponse> = {
         const raw = await upstreamJson<{ features?: RawAlertFeature[] }>(nationalAlertsUrl(), { headers: HEADERS, timeoutMs: 20_000 });
         const alerts = normalizeAlerts(featuresOf(raw)).filter((a) => a.geometry);
         return fresh({ alerts, updated: new Date(trueNow()).toISOString() });
-      }, STALE));
+      }, NATIONAL));
     }
 
     const p = parseLatLon(sp);
