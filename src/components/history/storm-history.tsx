@@ -7,6 +7,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useStormHistory } from "@/hooks/queries";
 import { useFocusAfter } from "@/hooks/use-focus-after";
+import { useNow } from "@/hooks/use-now";
 import { getJson } from "@/lib/api/http";
 import { searchPlaces } from "@/lib/api/open-meteo";
 import { looksLikeAddress, titleCase, type AddressResponse } from "@/lib/feeds/address";
@@ -24,6 +25,7 @@ import { ErrorNote, Skeleton } from "../ui/misc";
 import { Figure, Section, Sections } from "../ui/section";
 import { Told } from "../ui/told";
 import { PastWarnings } from "./past-warnings";
+import { WhatCameOpener } from "./what-came";
 
 const INPUT = "h-9 w-full min-w-0 rounded-[var(--radius-control)] border border-line bg-surface-2 px-3 text-sm text-ink outline-none focus:border-accent pointer-coarse:h-11";
 
@@ -297,6 +299,7 @@ function Report({ query, h }: { query: Query; h: StormHistory }) {
   const locale = localeFor(lang);
   const zone = h.timeZone ?? undefined;
   const [copied, setCopied] = useState(false);
+  const now = useNow();
 
   const time = (iso: string, withDay = false) =>
     new Intl.DateTimeFormat(
@@ -517,6 +520,7 @@ function Report({ query, h }: { query: Query; h: StormHistory }) {
                       .filter(Boolean)
                       .join(", ")}
                   </p>
+                  {w.key && Date.parse(w.expires) < now && <WhatCameOpener warning={w.key} name={t("{warning}, {time}", { warning: eventName(lang, w.name), time: time(w.issued) })} />}
                   {w.url && (
                     <a href={w.url} target="_blank" rel="noopener noreferrer" className="mt-0.5 inline-flex items-center gap-1 text-xs text-accent hover:underline print:hidden">
                       {t("The warning's text and map")} <ExternalLink className="size-3" aria-hidden />

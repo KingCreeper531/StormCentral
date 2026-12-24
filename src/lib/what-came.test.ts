@@ -1,0 +1,165 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { around, loadWhatCame, outlineOf, whatCameFeed } from "./feeds/what-came";
+import type { StormReport } from "./feeds/storm-reports";
+import { setUpstreamTransport } from "./feeds/upstream";
+import FIXTURE from "./__fixtures__/what-came.json";
+import { destination } from "./geo";
+import { addWords, translator } from "./i18n/core";
+import { ES } from "./i18n/es";
+import { cameWords, SO_FAR_MS, whatCame, whatOf, type WhatCame } from "./what-came";
+import { keyOfAlert, type CameKind, type WarningKey } from "./what-came-key";
+
+addWords("es", ES);
+const [en, es] = [translator("en"), translator("es")];
+const show = { hail: (mm: number) => `${Math.round((mm / 25.4) * 100) / 100} in`, wind: (ms: number) => `${Math.round(ms * 2.236936)} mph` };
+const LATER = Date.parse("2026-12-24T12:00:00Z");
+const MIN = 60_000;
+
+const ISSUED = "2024-05-06T22:00:00.000Z";
+const ENDED = "2024-05-06T22:45:00.000Z";
+const outline = { type: "Polygon" as const, coordinates: [[[-98, 35], [-97.5, 35], [-97.5, 35.5], [-98, 35.5], [-98, 35]]] };
+let n = 0;
+const report = (minute: number, typeText: string, o: Partial<StormReport> = {}): StormReport => {
+  const kind = /FUNNEL/.test(typeText) ? "funnel" : /TORNADO|SPOUT/.test(typeText) ? "tornado" : typeText === "HAIL" ? "hail" : /DMG/.test(typeText) ? "wind-damage" : /WND|WIND/.test(typeText) ? "wind" : /FLOOD|DEBRIS/.test(typeText) ? "flood" : "rain";
+  return { id: `r${n++}`, time: new Date(Date.parse(ISSUED) + minute * MIN).toISOString(), kind, typeText, magnitude: null, unit: null, measured: null, place: "", county: null, state: "OK", source: null, remark: null, wfo: "OUN", lat: 35.2, lon: -97.7, ...o };
+};
+const came = (reports: StormReport[], kind: CameKind = "TO", warned: (r: StormReport) => boolean = () => false) => whatCame({ kind, issued: ISSUED, ended: ENDED, outline }, reports, warned);
+const say = (c: WhatCame, t = en, now = LATER) => cameWords(c, t, show, now).join(" ");
+
+describe("what is counted", () => {
+  it("takes reports from the warning's start to its end, both minutes included", () => {
+    expect(came([report(-1, "HAIL"), report(0, "HAIL"), report(45, "HAIL"), report(46, "HAIL")]).hail.n).toBe(2);
+  });
+
+  it("takes reports up to a kilometer outside the outline", () => {
+    const edge = { lat: 35.25, lon: -97.5 };
+    const at = (km: number) => report(5, "TORNADO", destination(edge, 90, km));
+    expect([came([at(0.9)]).tornadoes, came([at(1.1)]).tornadoes, came([at(30)]).tornadoes]).toEqual([1, 0, 0]);
+  });
+
+  it("goes by the NWS's own words", () => {
+    const of = (typeText: string) => whatOf(report(0, typeText));
+    expect(["TORNADO", "LANDSPOUT", "WATERSPOUT", "WATER SPOUT", "FUNNEL CLOUD", "HAIL", "TSTM WND GST", "MARINE TSTM WIND", "TSTM WND DMG", "FLASH FLOOD", "FLOOD", "DEBRIS FLOW"].map(of)).toEqual([
+      "tornado", "tornado", "waterspout", "waterspout", "funnel", "hail", "wind", "wind", "damage", "flood", "flood", "flood",
+    ]);
+    for (const other of ["NON-TSTM WND GST", "NON-TSTM WND DMG", "HIGH SUST WINDS", "COASTAL FLOOD", "LAKESHORE FLOOD", "HEAVY RAIN"]) expect(of(other), other).toBe("other");
+  });
+
+  it("gives the largest hail and the strongest wind, in whatever unit they came", () => {
+    const c = came([report(5, "HAIL", { magnitude: 1, unit: "INCH" }), report(6, "HAIL", { magnitude: 2.5, unit: "INCH" }), report(7, "HAIL"), report(8, "TSTM WND GST", { magnitude: 70, unit: "MPH" }), report(9, "TSTM WND GST", { magnitude: 58, unit: "KTS" })]);
+    expect(c.hail).toEqual({ n: 3, mm: 63.5 });
+    expect(Math.round(c.wind.ms! * 2.236936)).toBe(70);
+  });
+});
+
+describe("the sentences", () => {
+  it("for a full one, in the order of the danger", () => {
+    const c = came([report(16, "TORNADO"), report(20, "TORNADO"), report(5, "HAIL", { magnitude: 2.5, unit: "INCH" }), report(8, "TSTM WND GST", { magnitude: 70, unit: "MPH" }), report(9, "TSTM WND DMG"), report(10, "FLASH FLOOD"), report(11, "FLOOD"), report(12, "FUNNEL CLOUD")]);
+    expect(say(c)).toBe("Inside it: 2 tornado reports, 1 funnel cloud report, hail up to 2.5 in, wind up to 70 mph, 1 report of wind damage, and 2 reports of flooding. The first tornado report came 16 minutes after the warning.");
+    expect(say(c, es)).toBe("Dentro de él: 2 reportes de tornado, 1 reporte de nube embudo, granizo de hasta 2.5 in, viento de hasta 70 mph, 1 reporte de daños por viento y 2 reportes de inundación. El primer reporte de tornado llegó 16 minutos después del aviso.");
+    expect(say(came([report(1, "HAIL"), report(2, "TSTM WND GST")]))).toBe("Inside it: hail of unknown size and strong wind.");
+    expect(say(came([report(0, "TORNADO")]))).toContain("The first tornado report is from the minute the warning came.");
+    expect(say(came([report(1, "TORNADO")]))).toContain("came 1 minute after the warning.");
+  });
+
+  it("never says that nothing happened", () => {
+    const nothing = say(came([]));
+    expect(nothing).toBe("Nobody reported anything inside it. That doesn't mean nothing happened: at night and where few people live, much is never reported.");
+    // Heavy rain was reported: "nobody reported anything" would be wrong.
+    expect(say(came([report(5, "HEAVY RAIN")]))).toMatch(/^No tornado, hail, thunderstorm wind or flooding was reported inside it\. That doesn't mean/);
+  });
+
+  it("says so far for a day, and that floods come in later", () => {
+    const end = Date.parse(ENDED);
+    expect(say(came([]), en, end + SO_FAR_MS - 1)).toBe("Nobody has reported anything inside it so far. Reports often come in hours later.");
+    expect(say(came([report(5, "HAIL", { magnitude: 1, unit: "INCH" })]), en, end + SO_FAR_MS - 1)).toBe("Inside it so far: hail up to 1 in. Reports often come in hours later.");
+    expect(say(came([]), en, end + SO_FAR_MS)).not.toContain("so far");
+    expect(say(came([], "FF"), en, end + 3 * SO_FAR_MS)).toMatch(/Flooding is often reported days later\.$/);
+    expect(say(came([], "FF"), en, end + 8 * SO_FAR_MS)).not.toContain("days later");
+  });
+
+  it("tells a tornado just before or after apart, and whether another warning held that spot", () => {
+    expect(say(came([report(-4, "TORNADO")]))).toContain("Nobody reported anything inside it. A tornado was reported 4 minutes before it. That doesn't");
+    expect(say(came([report(-4, "TORNADO")], "TO", () => true))).toContain("A tornado was reported 4 minutes before it, when another tornado warning was in effect there.");
+    // Beside one that came before nobody was warned of, "the first came after" would be wrong.
+    const both = say(came([report(-4, "TORNADO"), report(10, "TORNADO")]));
+    expect(both).toBe("Inside it: 1 tornado report. A tornado was reported 4 minutes before it.");
+    expect(say(came([report(-4, "TORNADO"), report(10, "TORNADO")], "TO", (r) => r.time < ISSUED))).toContain("The first tornado report came 10 minutes after the warning. A tornado was reported 4 minutes before it, when");
+    expect(say(came([report(46, "TORNADO")]))).toContain("A tornado was reported 1 minute after its end.");
+    for (const far of [-16, 61]) expect(say(came([report(far, "TORNADO")]))).not.toContain("tornado");
+    // Of two, the one no other warning held.
+    expect(came([report(-2, "TORNADO", { id: "held" }), report(-9, "TORNADO")], "TO", (r) => r.id === "held").before).toEqual({ minutes: 9, warned: false });
+  });
+
+  it("says when a tornado came only for tornado warnings", () => {
+    const c = came([report(-4, "TORNADO"), report(44, "TORNADO")], "SV");
+    expect(say(c)).toBe("Inside it: 1 tornado report.");
+  });
+
+  it("judges nobody", () => {
+    const all = [came([]), came([report(-4, "TORNADO"), report(50, "TORNADO")]), came([report(5, "HEAVY RAIN")], "FF")].flatMap((c) => [say(c), say(c, en, Date.parse(ENDED) + MIN)]).join(" ");
+    expect(all).not.toMatch(/false|alarm|miss|wrong|late\b|fail|correct|verif|only \d/i);
+  });
+});
+
+describe("the archive's answers", () => {
+  afterEach(() => void vi.useRealTimers());
+  const answers = (f: (typeof FIXTURE)["moore" | "garden"]) => {
+    const asked: string[] = [];
+    setUpstreamTransport(async (url) => {
+      asked.push(url);
+      if (url.includes("/json/vtec_event.py")) return f.event;
+      if (url.includes("/geojson/vtec_event.py")) return f.shape;
+      if (url.includes("lsrs_by_point")) return f.reports;
+      if (url.includes("sbw_by_point")) return { sbws: [] };
+      throw new Error(url);
+    });
+    return asked;
+  };
+  const MOORE: WarningKey = { wfo: "OUN", year: 2013, kind: "TO", number: 24 };
+
+  it("reads Moore's tornado warning of May 20, 2013", async () => {
+    const asked = answers(FIXTURE.moore);
+    expect(say(await loadWhatCame(MOORE))).toBe("Inside it: 1 tornado report and hail up to 2.5 in. The first tornado report came 16 minutes after the warning.");
+    expect(asked.every((u) => u.startsWith("https://mesonet.agron.iastate.edu/"))).toBe(true);
+    expect(asked).toHaveLength(3);
+  });
+
+  it("reads a night warning in Nebraska with nothing reported", async () => {
+    answers(FIXTURE.garden);
+    expect(say(await loadWhatCame({ wfo: "LBF", year: 2024, kind: "SV", number: 62 }))).toMatch(/^Nobody reported anything inside it\. That doesn't mean/);
+  });
+
+  it("never takes a missing part for nothing", async () => {
+    const f = FIXTURE.moore;
+    for (const broken of [{ ...f, reports: {} }, { ...f, reports: null }, { ...f, shape: { features: [] } }, { ...f, event: { event_exists: true } }]) {
+      answers(broken as unknown as typeof f);
+      await expect(loadWhatCame(MOORE)).rejects.toThrow("something else");
+    }
+    answers({ ...f, event: { ...f.event, event_exists: false } });
+    await expect(loadWhatCame(MOORE)).rejects.toMatchObject({ status: 404 });
+    answers({ ...f, event: { ...f.event, utc_expire: new Date(Date.now() + 3_600_000).toISOString() } });
+    await expect(loadWhatCame(MOORE)).rejects.toMatchObject({ status: 409 });
+  });
+
+  it("asks only for warnings that can exist", async () => {
+    const asked = answers(FIXTURE.moore);
+    for (const q of ["", "wfo=OUN&year=2013&kind=TO", "wfo=oun&year=2013&kind=TO&number=24", "wfo=OUN&year=2007&kind=TO&number=24", "wfo=OUN&year=2099&kind=TO&number=24", "wfo=OUN&year=2013&kind=TOA&number=24", "wfo=OUN&year=2013&kind=TO&number=0", "wfo=OUN%26x&year=2013&kind=TO&number=1"])
+      await expect(whatCameFeed.load(new URLSearchParams(q)), q).rejects.toMatchObject({ status: 400 });
+    expect(asked).toEqual([]);
+  });
+
+  it("draws a circle around the whole outline", () => {
+    const c = around(outlineOf({ features: [{ geometry: outline }] })!);
+    expect([c.lat, c.lon]).toEqual([35.25, -97.75]);
+    // Half the diagonal: 36 km, a kilometer and a mile more.
+    expect(c.miles).toBe(24);
+  });
+
+  it("knows the radar's past warnings by their name", () => {
+    expect(keyOfAlert({ id: "iem-OUN.TO.W.0024.2013-05-20T19:40:00Z", sent: "2013-05-20T19:40:00Z" })).toEqual(MOORE);
+    // An outline of New Year's Day of a warning from New Year's Eve.
+    expect(keyOfAlert({ id: "iem-LIX.FF.W.0301.2023-01-01T00:10:00Z", sent: "2023-01-01T00:10:00Z", issued: "2022-12-31T22:00:00Z" })).toEqual({ wfo: "LIX", kind: "FF", number: 301, year: 2022 });
+    for (const id of ["urn:oid:2.49.0.1.840.0.abc", "iem-OUN.FL.W.0024.2013-05-20T19:40:00Z", "iem-OUN.TO.A.0024.2013-05-20T19:40:00Z"]) expect(keyOfAlert({ id, sent: ISSUED })).toBeNull();
+  });
+});
