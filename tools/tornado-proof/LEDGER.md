@@ -4,6 +4,7 @@ Kept by the keeper of the proof blocks. Newest first.
 
 | When (UTC) | Who | What | Days | Outcome |
 |---|---|---|---|---|
+| 2026-12-24 19:26 | tornado-sky, 459b274c | Gate: do eight lightning and cloud-top numbers say anything new beside path 2's chance? | 60 open days with tornadoes (`tools/tornado-sky/days.txt` there) | No. Afterwards 7 checks of the same numbers (56 looks), which decide nothing. For delays, one hour of file names and upload times of the closed day 2025-06-10 was listed; nothing was opened, so the day stays in the exam |
 | 2026-12-24 10:41 | Rotation check (branch storm-twins, 6c5bd71e) | Level for a Level 2 rotation check on ProbTor marks | 150 free days, none of them a compare day (`tools/rotation-check/level-days.txt` there) | Stopped by its own rule: 14.4% of the wrong marks gone, 25% needed. Compare days not opened |
 | 2026-12-24 02:54 | TVS rule with ProbSevere (`../tornado-look/RESULT.md`) | One test on fresh days | 377 free days (`../tornado-look/tvs-rule-days.json`) | Limits met, but hardly tested on the new ProbSevere. Next test on the days of 2026 in the first block |
 | 2026-12-24 01:27 | Version 1, TorNet network | Its proof | 60 random days and 332 days of 800 tornadoes (`../tornado-look/used-days.json`) | Not good enough |
@@ -33,6 +34,7 @@ Counted from the logs of the sessions on 2026-12-24 at 18:47 UTC. A "look" is on
 | 2026-12-24 18:51 | tornado-early, c5ecc36d | One leak in time: MRMS files that came 30 minutes or more late count as 2 minutes late (`grids.py`). 12 of the 112 days read since 2023, with 100 of 753 tornadoes, most of them in June 2025. And `ready` looks only at the newest files, not at late ones of the 40 minutes before (0.5% of the steps). Fixed on 2026-12-24, 19:05 UTC (27 of its 285 days changed); its new count is running |
 | 2026-12-24 19:20 | tornado-far, f12d07c7 | No leak in time found: every scan counts from its real upload, folds as in path 1, "far" by the storm's place at the time. The last count is planned on 140 days, 60 of which chose the ideas: to be decided on other days |
 | 2026-12-24 19:20 | tornado-together, e30fb0c3 | No leak found. Closed days are dropped while loading, rows whose mere presence would tell the truth are left out, folds are the paths' own. Rules were committed before their results |
+| 2026-12-24 19:28 | tornado-sky, 459b274c | Its gate says no, and the no is sound: no mistake found in time, place or motion that could hide an effect, and the plan was pushed before the result. It could have seen middling effects, not small ones. No idea used, no mark counted |
 
 ## Counted again by the keeper
 2026-12-24, 19:15 UTC, from the rows on `tornado-tables`, own tables, judge version 4, only open days that aren't compare days. These days are richer in tornadoes than usual, so "right of 100" is higher here than on ordinary days; only the comparison with ProbTor counts.
