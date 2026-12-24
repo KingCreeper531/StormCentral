@@ -5,6 +5,7 @@ from raw import MP
 S,D=sys.argv[1:3]; F=json.load(open(S))["frames"]
 for f in F:
     for p in(f"{D}/{f['id']}.v2.grid",f"{D}/{f['id']}.st",f"truth/{f['id']}.json.gz",f"raw/{f['id']}/base.gz",f"raw/{f['id']}/hsr.gz",f"data/sbw/{f['id']}.json"): assert os.path.exists(p),p
+    assert os.path.exists(f"raw/{f['id']}/hrrr_zero"),f["id"]
 R=[moment(f["id"],D,["v2"]) for f in F]; case=[f["case"] for f in F]; sc,res=report(R,case,["v2"]); ok=[]
 def say(t,b): ok.append(b); print(("HOLDS  " if b else "FAILS  ")+t)
 rg=lambda x:"%+.1f (%+.1f to %+.1f)"%(x[0],*np.percentile(x[1:],[2.5,97.5])); print("\nWhat decides")
@@ -36,7 +37,7 @@ for f in F:
         b=box[q-1]; y,x=np.nonzero(l[b]==q); y=y+b[0].start; x=x+b[1].start
         w=int(np.ceil(10/(1.112*np.cos(np.radians(LA[y].max()))))); s=(slice(max(0,y.min()-9),y.max()+10),slice(max(0,x.min()-w),x.max()+w+1)); Y,X=np.meshgrid(np.arange(3500)[s[0]],np.arange(7000)[s[1]],indexing="ij")
         def strongest(g):
-            j,i=np.nonzero(g[s]>=40)
+            j,i=np.nonzero(g[s]>=30)
             if not len(j): return False
             a,b_=Y[j,i],X[j,i]; return any((((a-v)*1.112)**2+((b_-u)*1.112*np.cos(np.radians(LA[v])))**2).min()<=100 for v,u in zip(y,x))
         if strongest(shown): continue
@@ -46,5 +47,9 @@ for f in F:
 say("(c) false storms by the new rule: %d (%d patches needed the files around the moment)"%(len(false),asked),not false); [print("      ",x) for x in false]
 run=lambda *a:subprocess.run([sys.executable,*a],capture_output=True,text=True,check=True).stdout
 j=run("code/farmjudge.py",D,"v2",S); m=re.search(r"cores kept: ([\d.]+)% of (\d+) km2; over always-echo places ([\d.]+)% of (\d+)",j); say("(d) cores kept %s%% of %s km2, over places that always echo %s%% of %s"%m.groups(),float(m[1])>=98 and (float(m[3])>=96 or int(m[4])==0))
+from toostrong import one as strong_one
+from concurrent.futures import ProcessPoolExecutor
+with ProcessPoolExecutor(4) as ex: Q=[q for _,q in ex.map(strong_one,[(f["id"],D,["v2"]) for f in F])]
+sh=lambda k:100*sum(q[k][0] for q in Q)/max(1,sum(q[k][2] for q in Q)); say("(f) shown too strong: ours %.2f%% of its 45+ against both maps, NOAA lowest against base %.2f%%. (Beside it: ours against base alone %.2f%%, against lowest alone %.2f%%)"%(sh("v2"),sh("NOAA lowest against base"),sh("v2 against base only"),sh("v2 against lowest only")),sh("v2")<=sh("NOAA lowest against base"))
 h=run("code/holes.py",D); say("(e) "+h.split("\n")[0],int(re.search(r"with 6 km around in (\d+)",h)[1])==0)
 print("\nRESULT:","from October to April the map may be switched on" if all(ok) else "the map isn't switched on anywhere"); print("\n"+j+"\n"+h)

@@ -1,0 +1,5 @@
+import sys; sys.path.insert(0,"code"); import numpy as np,noaa,matplotlib; matplotlib.use("Agg"); import matplotlib.pyplot as plt
+i="250402-2012"; o,v=(noaa.lev(np.fromfile(f"maps/MS/{i}.{k}.grid",np.uint8).reshape(3500,7000)) for k in("old","v2")); b,h=(noaa.read(f"raw/{i}/{k}.gz") for k in("base","hsr")); d=np.nan_to_num(o-v); from scipy.ndimage import uniform_filter; y,x=np.unravel_index(uniform_filter(((d>3)&(o>=45)).astype(np.float32),200).argmax(),d.shape); s=(slice(y-120,y+121),slice(x-150,x+151)); la,lo=54.995-y/100,-129.995+x/100; e=(lo-1.5,lo+1.5,la-1.2,la+1.2); print(la,lo)
+fig,ax=plt.subplots(1,4,figsize=(19,5.2),layout="constrained")
+for a,(n,g) in zip(ax,(("Ours, before",o),("Ours, now",v),("NOAA's base map",b),("NOAA's lowest beam",h))): m=a.imshow(np.where(g[s]<5,np.nan,g[s]),cmap="turbo",vmin=0,vmax=65,extent=e,aspect=1/np.cos(np.radians(la))); a.set_title(n)
+fig.colorbar(m,ax=ax,label="dBZ"); fig.suptitle("Melting snow shines: April 2, 2025, 20:12 UTC (a learning moment)"); plt.savefig("../pic/pictures/melting-layer.png",dpi=70)

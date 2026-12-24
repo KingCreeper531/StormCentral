@@ -12,6 +12,7 @@ import { judge, type Model } from "../../mosaic-link/rain";
 import { readTable } from "../../mosaic-link/tables";
 import { evenOut } from "../../mosaic-link/smooth";
 import { withoutFarms } from "../../mosaic-link/farms";
+import { withoutShine } from "../../mosaic-link/melting";
 import { clean, movedTops } from "../../mosaic-link/clean";
 import { sees } from "../../mosaic-link/hidden";
 import { agreed, motion, type Motion } from "../../mosaic-link/motion";
@@ -20,7 +21,7 @@ import { ownArea } from "../../mosaic-link/area";
 const [, , dir, tab, modelFile, out, pts, vars, grids] = process.argv as string[];
 const L = JSON.parse(readFileSync(dir + "/list.json", "utf8")), T = Date.parse(L.time);
 const model = JSON.parse(readFileSync(modelFile!, "utf8")) as Model;
-const field = (q: number) => Object.fromEntries(["rain", "column", "low"].map((k) => [k, readGrib(readFileSync(`${dir}/hrrr_${k}${q}`)).values])) as any;
+const field = (q: number) => Object.fromEntries(["rain", "column", "low", "zero"].map((k) => [k, readGrib(readFileSync(k === "zero" ? `${dir}/hrrr_zero` : `${dir}/hrrr_${k}${q}`)).values])) as any;
 const planes = L.hrrr ? ((a, b) => planesOf((k) => a[k], (k) => b[k], L.hrrr.w))(field(0), field(1)) : null;
 const V = vars!.split(","), base = [...new Set(V.map((v) => v.split("+")[0]!))];
 const S = NEXRAD_SITES.filter(([i]) => L.radars[i]).map(([id, , , lat, lon, h]) => ({ id: id.slice(1), lat, lon, heightM: h }));
@@ -41,8 +42,8 @@ for (const s of S) {
     if (base.some((b) => b !== "v1")) {
       const up = load("N1B"), t = readTable(readFileSync(`${tab}/${s.id}.bin`)), look = { scan, classes, alike: load("N0C"), tops, above: up, aboveClasses: load("N1H") }, hi = [load("NAB"), up, load("NBB"), load("N2B"), load("N3B")];
       const j = timed("judge", () => judge(look, hi, t, planes, model));
-      const farm = timed("farm", () => withoutFarms(j)), v2 = timed("smooth", () => evenOut(farm));
-      const W: Record<string, Float32Array> = { plain: j.dbz, farm, v2, };
+      const farm = Float32Array.from(timed("farm", () => withoutFarms(j))), old = evenOut(farm), dim = timed("melting", () => withoutShine(Float32Array.from(farm), j)), v2 = timed("smooth", () => evenOut(dim));
+      const W: Record<string, Float32Array> = { plain: j.dbz, farm, v2, old };
       for (const b of base) { const q = /^s(\d+)(l?)$/.exec(b); if (q) W[b] = evenOut(farm, +q[1]!, !!q[2]); }
       for (const b of base) if (W[b]) r.p[b] = timed("cut", () => cutJudged(at, scan, W[b]!, area));
     }
