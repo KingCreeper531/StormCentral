@@ -1,7 +1,7 @@
 """
 100 velocity pictures at zero with the outcome hidden (PLAN.md): 50 tornado storms and 50 quiet ones, shuffled.
 
-  python blind.py <sets.parquet> <folder> [processes]
+  python blind.py <sets.parquet> <folder> [processes] [key.json of an earlier round, whose storms are left out]
 
 Writes numbered sheets and key.json; the key is only read after the verdicts are written down.
 Left: velocity (green towards the radar, red away), right: reflectivity; 30 km wide, cross: the rotation's middle.
@@ -46,7 +46,11 @@ def one(j):
 if __name__ == "__main__":
     src, out = sys.argv[1:3]
     m = pd.read_parquet(src).drop_duplicates("name")
-    s = pd.concat([m[m.tor].sample(50, random_state=11), m[~m.tor].sample(50, random_state=12)]).sample(frac=1, random_state=np.random.SeedSequence().generate_state(1)[0])
+    if len(sys.argv) > 4:
+        old = {k[0] for k in json.load(open(sys.argv[4]))}
+        m = m[~m.name.isin(old)]
+    nt = min(50, int(m.tor.sum()))
+    s = pd.concat([m[m.tor].sample(nt, random_state=11), m[~m.tor].sample(100 - nt, random_state=12)]).sample(frac=1, random_state=np.random.SeedSequence().generate_state(1)[0])
     js = s.to_dict("records")
     json.dump([[j["name"], j["radar"], bool(j["tor"])] for j in js], open(f"{out}/key.json", "w"))
     with Pool(int(sys.argv[3]) if len(sys.argv) > 3 else 4) as p:
