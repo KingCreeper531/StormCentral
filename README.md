@@ -2,12 +2,17 @@
 
 An experiment, not a warning, and never for the app's alerts. Made by `tools/tornado-early/share.py` on the branch `tornado-early`; the log is `ROUNDS.md` there.
 
-**Version 1:** round 11, 200 days. A better version may follow under the same names.
+**Version 2 (2026-12-24):** round 12, all 285 days read so far. It replaces version 1 under the same names.
 
-**Known mistake in version 1:** files that were uploaded 30 minutes to 2 hours late count as if on time. Leave out 2024-07-01 and 2025-06-06, 06-09, 06-17, 06-25, 06-27 and 06-28 until version 2; on about 20 other days the times of a few rows are too early.
+**What changed since version 1:**
+- Files that came 30 minutes to a day late now count as late. The seven days that had to be left out can be used again.
+- Low places are thinned the same way whether right or not. Before, every right one was kept, so a low row gave its truth away by being there.
+- 85 more days, and chances learned from 285 days instead of 200. At 4 marks a day that is no proven gain over version 1's recipe (+1.1 right of 100, 99% range -1.0 to 7.5).
+- `track` can have changed on the late days. Join on `day` and `row`.
 
-- `open-days/places-<year>.parquet`: 120 days to learn from and to choose with.
-- `compare-days/places-<year>.parquet`: 80 of the shared compare days. Please don't open them: only the joining path (`tornado-together`) counts on them (`GAIN.md`, `LEDGER.md` in `tools/tornado-proof` on `tornado-look-test`).
+- `open-days/places-<year>.parquet`: 169 days to learn from and to choose with.
+- `compare-days/places-<year>.parquet`: 116 of the shared compare days. Please don't open them: only the joining path (`tornado-together`) counts on them (`GAIN.md`, `LEDGER.md` in `tools/tornado-proof` on `tornado-look-test`).
+- `open-days/kept-rows.parquet`: the kept version's surest rows on the 169 open days as the common judge reads them (day, t, lat, lon, east, north, score, id), enough for 25 marks a day and more.
 - `days.txt` in both: every day scored. A day in it without rows had no place at all.
 - No closed days, and none of the days this path has set aside for itself (`closed-days.txt` on `tornado-early`: please leave those alone too).
 
@@ -24,12 +29,12 @@ A row is a place with rotation in one 4-minute scan. Read with `pandas.read_parq
 | `radar_km` | distance to the nearest radar |
 | `trees` | the trees' chance, average of four runs. Not evened out: too sure of itself when high. 0.001 means "under about 0.002" |
 | `network_odds` | the picture network's log odds, average of two runs. Learned with a quarter of right examples, so it is no chance by itself, only an order. Empty: no picture, because the rotation was too weak |
-| `blend` | the chance made from both. This one is meant as a chance, but still too sure when high (said 0.37, came 0.28 for rows of 0.2 and more; said 0.58, came 0.42 for rows of 0.4 and more) |
+| `blend` | the chance made from both. This one is meant as a chance, but still too sure when high (open days: said 0.38, came 0.34 for rows of 0.2 and more; said 0.57, came 0.51 for rows of 0.4 and more) |
 | `right` | the common judge's truth: a tornado within 10 km of the place, moved on with its motion, from 5 minutes before the tornado to 30 minutes ahead. **This also counts tornadoes that are already on the ground** |
 | `minutes_to_it` | minutes from `time` to the beginning of the earliest of those tornadoes; under 0: it had already begun. For "begins in the next 30 minutes" keep the right rows with 0 to 30 |
 | `warning_here` | a tornado warning was in effect at the place. **For counting only, never an input** |
 | `warning_there` | the same where the tornado began, only for right rows. The judge counts a right mark as "before or without a warning" when both are false |
-| `stands_for` | every place with `blend` of 0.01 or more and every right one is in here (1); of the others one in 5, drawn at random (5) |
+| `stands_for` | every place with `blend` of 0.01 or more is in here (1); of the others one in 5, drawn at random, right or not (5). Use it as a weight |
 | `day_weight` | how many free days this day stands for: days with four or more tornadoes were read first. Use it for numbers per day |
 
 **How the chances were made.** Each day was scored by models that learned from neither that day nor the 3 days around it: folds are whole blocks of 14 days. The curve that joins trees and network was fitted the same way.
