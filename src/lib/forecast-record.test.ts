@@ -35,9 +35,20 @@ describe("counting", () => {
     expect(whoWasCloser(r.country, "high", 1).same).toEqual([]);
   });
 
+  it("a broken report isn't counted, a large miss of ours is", () => {
+    const saved = [forecast(D, [70, 48, 0], [72, 48, 0]), forecast(addDays(D, 1), [70, 48, 0], [72, 48, 0])];
+    const reports = [was(addDays(D, 1), 99, 99, 0), was(addDays(D, 2), 70, 73, 0)];
+    const r = countRecord([BUF], saved, reports, addDays(D, 4));
+    expect(r.airports[0]!.leads[0]!.n).toBe(1);
+    // Two days ahead the same broken report is left out too, whatever was said then.
+    expect(countRecord([BUF], [forecast(D, [98, 97, 0], [98, 97, 0]), saved[1]!], [was(addDays(D, 2), 99, 99, 0)], addDays(D, 4)).country[1]!.n).toBe(0);
+    // Only we were far off: that's a miss, not a broken report.
+    expect(countRecord([BUF], [forecast(D, [40, 30, 0], [68, 48, 0])], [was(addDays(D, 1), 70, 48, 0)], addDays(D, 3)).airports[0]!.worst).toMatchObject({ ours: 40, measured: 70 });
+  });
+
   it("only the last 30 measured days", () => {
     const saved = Array.from({ length: 50 }, (_, i) => forecast(addDays(D, i), [40, 30, 0], [40, 30, 0]));
-    const measured = Array.from({ length: 48 }, (_, i) => was(addDays(D, i + 1), i < 18 ? 70 : 40, 30, 0));
+    const measured = Array.from({ length: 48 }, (_, i) => was(addDays(D, i + 1), i < 18 ? 60 : 40, 30, 0));
     const r = countRecord(all, saved, measured, addDays(D, 50));
     expect(r).toMatchObject({ since: D, last: addDays(D, 48), days: 30 });
     expect(r.airports[0]!.leads[0]).toMatchObject({ n: 30, ours: { high: 30 } });
