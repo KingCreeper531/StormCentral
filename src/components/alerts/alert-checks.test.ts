@@ -51,6 +51,8 @@ it("takes a warning's notification down by the place's own list, never by the na
   await round(2, { partial: true });
   expect([...showing]).toEqual(["Tornado Warning: Norman, OK"]);
   await round(4, {});
+  expect([...showing]).toEqual(["Tornado Warning: Norman, OK"]);
+  await round(6, {});
   expect([...showing]).toEqual([]);
 });
 

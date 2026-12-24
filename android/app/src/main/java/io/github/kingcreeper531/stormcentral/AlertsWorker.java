@@ -67,6 +67,8 @@ public final class AlertsWorker extends Worker {
     private static final String SEEN_ALERT_LEVELS = "native-seen-alert-levels";
     /** The spots their notifications go by ({@link WarningRules#spotTold}). */
     private static final String SEEN_ALERT_SPOTS = "native-seen-alert-spots";
+    /** Since when they are missing from the list ({@link WarningRules#goneForGood}). */
+    private static final String SEEN_ALERT_MISSING = "native-seen-alert-missing";
     /** One check at a time: the app asks for one when it opens while the periodic one may be running. */
     private static final Object RUN_LOCK = new Object();
     /** One at a time tells about warnings. Held while showing and noting them, never during a download. */
@@ -377,7 +379,7 @@ public final class AlertsWorker extends Worker {
         }
         int sent = announce(ctx, cfg, p, alerts, all, now);
         long changed = IsoTime.parse(str(answer, "updated"));
-        update(ctx, cfg, p, all, now, changed == IsoTime.NONE ? changed : changed - off);
+        update(ctx, cfg, p, all, now, changed, off);
         return new int[] {alerts.size(), sent};
     }
 
@@ -411,18 +413,24 @@ public final class AlertsWorker extends Worker {
      * sound, or go away once it's over or has left the place. A worse one took the place of the one before. Then forgets
      * what ended two days ago.
      *
-     * {@code all}: everything the NWS lists for the place. {@code changed}: when that list last did, by the phone's clock.
+     * {@code all}: everything the NWS lists for the place. {@code listAt}: when that list last changed, by the NWS's clock; {@code off}: that clock less the phone's.
      * One of the NWS's servers can be behind the others: only a list that's newer than a notification takes it down or changes what it says.
      */
-    private static void update(Context ctx, JSONObject cfg, Place p, List<JSONObject> all, long now, long changed) {
+    private static void update(Context ctx, JSONObject cfg, Place p, List<JSONObject> all, long now, long listAt, long off) throws JSONException {
+        long changed = listAt == IsoTime.NONE ? listAt : listAt - off;
         synchronized (SEEN_LOCK) {
             JSONObject told = readJson(ctx, SEEN_ALERTS);
             JSONObject levels = readJson(ctx, SEEN_ALERT_LEVELS);
             JSONObject spots = readJson(ctx, SEEN_ALERT_SPOTS);
+            JSONObject missing = readJson(ctx, SEEN_ALERT_MISSING);
             Map<Integer, Notifier.Showing> showing = Notifier.showing(ctx, Notifier.WARNINGS);
             for (WarningRules.News n : showing.isEmpty() ? new ArrayList<WarningRules.News>() : WarningRules.sinceTold(told, levels, all, p.id, now)) {
+                if (!n.gone) missing.remove(n.event + "@" + p.id);
+                else if (!WarningRules.goneForGood(missing, n.event, p.id, listAt)) continue;
                 if (WarningRules.isAnothers(spots, n.event, p.id, spot(p))) continue;
                 String spot = WarningRules.spotTold(spots, n.event, p.id, spot(p));
+                // The place has moved out of it: back in, nothing would be said again, so it stays until its end.
+                if (n.gone && !spot.equals(spot(p))) continue;
                 for (double level : WarningRules.LEVELS) {
                     int id = warningId(n.event, spot, level);
                     Notifier.Showing shown = showing.get(id);
@@ -437,7 +445,9 @@ public final class AlertsWorker extends Worker {
                 }
             }
             WarningRules.forget(told, levels, now);
-            WarningRules.forgetSpots(spots, told);
+            WarningRules.forgetOthers(spots, told);
+            WarningRules.forgetOthers(missing, told);
+            writeJson(ctx, SEEN_ALERT_MISSING, missing);
             writeTold(ctx, told, levels, spots);
         }
     }
