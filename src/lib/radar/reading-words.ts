@@ -92,7 +92,7 @@ const FALLS: Record<"unknown" | "wet" | "dry", Record<PrecipKind, Record<Faint, 
   },
 };
 
-/** From here on, in °C, hardly any faint echo reaches the ground: rain fell under 82 of 903 (at 15 to 20 dBZ 58 of 481). */
+/** From here on, in °C, hardly any faint echo reaches the ground on the mainland: rain fell under 82 of 903 (at 15 to 20 dBZ 58 of 481). */
 const HOT = 25;
 
 /**
@@ -100,9 +100,9 @@ const HOT = 25;
  * tells, it makes it one step surer; an airport nearby that reports nothing weighs more. `far`: nothing was counted that
  * far from a radar. Null: the echo alone isn't worth a word.
  */
-function falling(over: Faint, kind: PrecipKind, airport: "unknown" | "wet" | "dry", { falls, far, temp }: Pick<How, "falls" | "far" | "temp">): Sure | null {
+function falling(over: Faint, kind: PrecipKind, airport: "unknown" | "wet" | "dry", { falls, far, temp, island }: Pick<How, "falls" | "far" | "temp" | "island">): Sure | null {
   if (far) return airport === "wet" ? "probably" : falls ? "maybe" : null;
-  if (temp != null && temp >= HOT) return falls && airport !== "dry" ? "maybe" : null;
+  if (!island && temp != null && temp >= HOT) return falls && airport !== "dry" ? "maybe" : null;
   const sure = FALLS[airport][kind][over];
   return !falls || airport !== "unknown" ? sure : sure === "maybe" ? "probably" : "here";
 }
@@ -143,6 +143,8 @@ interface How extends Around {
   silent?: { icao: string; minutes: number | null } | null;
   /** No radar is nearer than 200 km (`farFromRadar` in areas.ts). */
   far?: boolean;
+  /** Hawaii, Puerto Rico and the Virgin Islands, or Guam: in their moist air faint echo is rain in the heat as well. */
+  island?: boolean;
   falls?: "rain" | "snow" | "ice" | null;
 }
 type Part = Pick<ReadingSaid, "text" | "meaning">;
