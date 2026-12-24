@@ -1,5 +1,7 @@
 # Storm twins: the plan
 
+**Changed on 2026-12-24 after the first count and before any sign was computed: see "The main run" at the end. Where it differs from the text above it, it counts.**
+
 Written 2026-12-24, before any pair was counted by these rules and before any sign was compared between tornado storms and their twins.
 
 **Question.** Two supercells of the same day and the same radar rotate equally strongly, and their rotation changes equally. One makes its first tornado half an hour later, the other makes none. What was different before?
@@ -85,3 +87,36 @@ Coffer 2019 (NOAA repository 52891), Coffer 2025 (arXiv 2503.15466), Coffer 2017
 - **Tornado records** were read for the open days of 2016 to 2025, as yearly totals and as a list of days.
 - **A trial** on 14 open days matched pairs by older rules (other radars allowed, up to 90 minutes apart, no trend). Its balance table showed three values close to signs for those pairs: mid-level shear, width of the couplet, hail size. The measuring code was tried on 11 open storms, 4 of them with a tornado, and its numbers were seen. These 14 days are open forever.
 - `pairs.py` still holds the older rules.
+
+## Step 1: the count of strict pairs
+On the open days from October 2020 to 2022, with the matching above. First result, from 97 of 213 tornado days that hold about nine tenths of the tornadoes: step A 0 pairs, step B 2, step C 6. The full count is added when it is done. That is far below 90, so **no claim is made from strict pairs**. Why so few: of 401 first tornadoes of listed rotating storms, 107 storms rotated strongly half an hour before, 57 of these were old enough and at the right distance, and 24 had a strongly rotating quiet storm at the same time on the same radar.
+
+"Closeness" here is the root mean square of the differences in rotation, trend, beam height and age, in standard deviations.
+
+## The main run: risk sets
+Exact twins are too rare, so every tornado storm is compared with all quiet storms that could have made one, and what differs between them is accounted for by calculation (conditional logistic regression).
+
+**A set** is one tornado storm at zero, 30 minutes before its first tornado at T, and all quiet storms of the same day that
+- were on the radars within 60 minutes of zero, taken at their qualifying moment nearest to zero;
+- rotated strongly in the 30 minutes before (rank 5 or more in the storm lists, or a TVS);
+- were 25 to 100 km from a radar and at least 30 minutes old;
+- had no debris and no tornado up to 30 minutes after T, and were still alive at T. For a moment after zero, both limits move along with it.
+
+The same radar isn't required. A set only compares within itself, so the day's weather drops out. A quiet storm may stand in several sets; ranges come from redrawing whole spells.
+
+**Accounted for, fixed now:** low-level rotation as a smooth curve (natural cubic spline, 3 degrees of freedom), its 30-minute trend, beam height, storm age, distance to the radar, people per km², and for sign 3 the viewing angle.
+
+**Unchanged:** the four main signs, their directions, Holm's correction, the controls and the stop rules. The fake tornadoes use the same kind of sets and still decide.
+
+**Checks on the calculation**
+- Made-up data first, with a known effect and with none: the method must find the first and not the second.
+- The second rotation measure (azimuthal shear), which is left out of the model, must show no difference.
+- The result must hold with only the sets that have a quiet storm within 0.5 SD of the tornado storm's rotation.
+
+**A finding** needs all of: p below 0.05 after Holm; an odds ratio of at least 1.4 per SD; the same direction with and without the rotation terms; clearly larger than for fake tornadoes.
+
+**Second looks, reported beside it:** loosely matched pairs from any radar and up to 90 minutes apart; storms of rank 3 or more.
+
+**Days.** Open: every free day from October 2020 on, and a third of the spells before. Closed: two thirds of the spells of 2013 to October 2020 (`closed.json`, `closed-spells.txt`). A spell is storm days in a row, with at least 10 reports of hail or thunderstorm wind each; runs of more than 7 days are cut at their quietest day. Two kinds of closed days are marked, and the result is given with and without them: days of which only the list of tornadoes was known, and days on which another project here had read radar close to a tornado.
+
+**Power** is worked out from the open days before anything closed is opened: how many sets, and which odds ratio can be seen in 80 of 100 cases. If only odds ratios above 2 can be seen, that is said before going on.

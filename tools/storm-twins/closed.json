@@ -1,13 +1,15 @@
 {
  "seed": 20261224,
- "usable_spells": 744,
- "wanted_closed": 496,
- "clean_spells": 183,
- "closed_spells": 183,
- "closed_days": 496,
- "open_spells": 561,
- "open_days": 1860,
- "early_open_because_looked_at": 298,
- "closed_days_with_known_tornado_dates": 201,
- "sha256_closed": "2d1c0e9d2c29a6fa5139472d77a30710bb7048e4f734126a5786d0d5a863482b"
+ "spells_before_oct_2020": 481,
+ "closed_days_ef_estimate_read": 344,
+ "from_first_split": 141,
+ "wanted_closed": 321,
+ "clean_spells": 471,
+ "closed_spells": 321,
+ "closed_days": 1108,
+ "open_spells": 423,
+ "open_days": 1248,
+ "early_open_because_looked_at": 10,
+ "closed_days_with_known_tornado_dates": 436,
+ "sha256_closed": "6648fa68e15949a281dbcb89a8a2791923d6d42a3bc7dbe7fa87328a8f7d4719"
 }
