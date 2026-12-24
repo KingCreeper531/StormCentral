@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { trueNow } from "@/lib/feeds/true-time";
+import { motionPair } from "@/lib/radar/nowcast-view";
 import { deviceSavesData } from "@/lib/radar/sharp-ground";
 import { canTell, LOOKS_BACK_MS, showsGround } from "@/lib/radar/sick-radar-client";
 
@@ -26,13 +27,28 @@ export const notForEstimate = (sick: ReadonlyMap<number, boolean>, times: readon
 ];
 
 /**
+ * Which scans to look at, first things first: all, or where data is saved the newest and, while none is known to be well,
+ * the older one that the estimate of the next hour would measure its motion by.
+ */
+export function scansToLook(times: readonly number[], sick: ReadonlyMap<number, boolean>, saving: boolean): number[] {
+  const newestFirst = [...times].reverse();
+  if (!saving || times.length < 2) return newestFirst;
+  const newest = newestFirst[0]!;
+  const well = newestFirst.some((t) => sick.get(t) === false && newest - t >= 4 * 60_000 && newest - t <= 40 * 60_000);
+  const older = well ? null : motionPair(times.map((time) => ({ time })))?.[0].time;
+  return older == null ? [newest] : [newest, older];
+}
+
+/**
  * Whether the pictures on screen show the ground instead of the weather, whether the newest scan does (`now`), and which
  * ones no estimate may be made from (`scans`). `times`: the loop's scans of one radar, oldest first; `shown`: the one the loop stands on. The
  * newest scan is looked at first, then the others, one after the other. A device that saves data only looks at each
- * newest one, and has no estimate until two of them were well: that costs nothing, a look at an older one a picture.
+ * newest one and at a single older one, and has no estimate until two were seen to be well.
  */
 export function useSickRadar(icao: string, times: readonly number[], playing: boolean, shown: number | undefined): { onScreen: boolean; now: boolean; scans: ReadonlySet<number> } {
   const [found, setFound] = useState<{ icao: string; sick: ReadonlyMap<number, boolean> }>({ icao, sick: NONE });
+  const told = useRef(found);
+  useEffect(() => void (told.current = found), [found]);
   const key = times.join();
   const list = useMemo(() => (key ? key.split(",").map(Number) : []), [key]);
   const saving = deviceSavesData();
@@ -50,8 +66,7 @@ export function useSickRadar(icao: string, times: readonly number[], playing: bo
       }
       if (open.length && tries > 1) timer = setTimeout(() => void look(open, tries - 1), AGAIN_MS);
     };
-    const newestFirst = [...list].reverse();
-    void look(saving ? newestFirst.slice(0, 1) : newestFirst, TRIES);
+    void look(scansToLook(list, told.current.icao === icao ? told.current.sick : NONE, saving), TRIES);
     return () => {
       alive = false;
       clearTimeout(timer);

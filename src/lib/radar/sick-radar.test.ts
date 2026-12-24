@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { groundOnScreen, notForEstimate, sickByNow } from "@/hooks/use-sick-radar";
+import { healthyScans } from "@/hooks/use-nowcast";
+import { groundOnScreen, notForEstimate, scansToLook, sickByNow } from "@/hooks/use-sick-radar";
 import type { Sweep } from "../pro/nexrad/sweep";
 import { readingGrid } from "./reading";
+import type { RadarFrame } from "./frames";
+import { motionPair } from "./nowcast-view";
 import { aloneKm2, enlarged, isSick, onGrid, scanFiles, SICK_KM2, strongKm2 } from "./sick-radar";
 
 /** A lowest scan whose values depend on the direction (degrees) and the distance (km). */
@@ -100,6 +103,19 @@ describe("the line about it", () => {
     expect(sickByNow(new Map())).toBe(false);
     // Whatever scans the loop keeps: 36 was well, though the list that came with 38 still has 30 and no longer 36.
     expect(sickByNow(new Map([[30, true], [33, true], [36, false]]))).toBe(false);
+  });
+  it("looks at two scans where data is saved, and that's enough for the estimate when the page opens", () => {
+    const at = (...min: number[]) => min.map((m) => m * 60_000);
+    const times = at(0, 6, 12, 18, 24);
+    expect(scansToLook(times, new Map(), false)).toEqual(at(24, 18, 12, 6, 0));
+    const looked = scansToLook(times, new Map(), true);
+    expect(looked).toEqual(at(24, 6));
+    const well = new Map(looked.map((t) => [t, false]));
+    const out = new Set(notForEstimate(well, times, true));
+    expect(motionPair(healthyScans(times.map((time) => ({ time }) as RadarFrame), out))?.map((f) => f.time)).toEqual(at(6, 24));
+    // From then on each new one alone, and an older one again only when none is known to be well.
+    expect(scansToLook(at(6, 12, 18, 24, 30), well, true)).toEqual(at(30));
+    expect(scansToLook(at(6, 12, 18, 24, 30), new Map([[at(24)[0]!, true]]), true)).toEqual(at(30, 12));
   });
   it("makes no estimate from such a one, nor, where data is saved, from an older one nobody has looked at", () => {
     expect(notForEstimate(sick, [1, 2, 3, 4], false)).toEqual([...sick].filter(([, is]) => is).map(([time]) => time));
