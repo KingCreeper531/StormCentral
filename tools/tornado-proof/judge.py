@@ -265,9 +265,9 @@ def text(part):
 
 
 def judge(work, days, said, levels, processes=4):
-    missing = [d for d in days if not os.path.exists(f"{work}/said/{d}.parquet")]
+    missing = [d for d in days if not prepare.made(work, d)]
     if missing:
-        raise SystemExit(f"prepare.py first: {len(missing)} days are missing")
+        raise SystemExit(f"prepare.py first: {len(missing)} days are missing or made by an older version")
     if "strong" not in levels:
         raise SystemExit('levels.json needs "strong"')
     said = said.copy()
