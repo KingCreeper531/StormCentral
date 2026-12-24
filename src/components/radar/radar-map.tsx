@@ -40,7 +40,7 @@ import { RangeRingsLayer } from "../map/layers/range-rings-layer";
 import { ReportsLayer } from "../map/layers/reports-layer";
 import { SatelliteLayer } from "../map/layers/satellite-layer";
 import { SatelliteMapLayer } from "../map/layers/satellite-map-layer";
-import { SignsLayer } from "../map/layers/signs-layer";
+import { Signs } from "../map/layers/signs";
 import { SitesLayer } from "../map/layers/sites-layer";
 import { SnowLayer } from "../map/layers/snow-layer";
 import { StormCellsLayer } from "../map/layers/storm-cells-layer";
@@ -164,7 +164,7 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
       <StreetLinesLayer onAir={broadcasting} />
       {/* Neither is for a small video, where their words would be missing. */}
       {!broadcasting && layers.showFlood && <FloodLayer />}
-      {!broadcasting && SHOWN_KINDS.length > 0 && layers.placeSigns.length > 0 && <SignsLayer kinds={layers.placeSigns} selectedId={picked("place")} onSelect={(id) => onSelect("place", id)} />}
+      {!broadcasting && SHOWN_KINDS.length > 0 && layers.placeSigns.length > 0 && <Signs kinds={layers.placeSigns} selectedId={picked("place")} onSelect={(id) => onSelect("place", id)} />}
       {!calm && <LoopSatellite data={d} />}
       {/* Live forecasts and analyses only: nothing to show for an archived moment. */}
       {!archived && !calm && radar.snow !== "off" && <SnowLayer map={radar.snow} threshold={radar.snowThreshold} />}

@@ -29,8 +29,8 @@ const NAMES = Object.keys(PAGES) as Page[];
 const NOT_AT_FIRST: Partial<Record<Page, RegExp[]>> = {
   news: [/node_modules\/(motion|framer-motion|maplibre-gl|@capacitor)\//, /lib\/sync\/client/, /lib\/alerting\/(engine|extras)/, /lib\/i18n\/es\//, /report-form/, /place-results/],
   settings: [/node_modules\/(motion|framer-motion|maplibre-gl|@capacitor)\//, /lib\/sync\/client/, /lib\/alerting\/(engine|extras)/, /lib\/i18n\/es\//, /account-panel/, /addons-panel/],
-  daily: [/node_modules\/(motion|framer-motion|maplibre-gl|@capacitor)\//, /lib\/sync\/client/, /lib\/alerting\/(engine|extras)/, /lib\/i18n\/es\//, /radar\/alert-detail/, /place-credits-dialog/, /places\/(credits|answer|squares)/],
-  radar: [/node_modules\/@capacitor\//, /auto-outlook\/(check|balloons|words)/, /lib\/sync\/client/, /lib\/alerting\/(engine|extras)/, /lib\/i18n\/es\//, /radar\/alert-detail/, /place-credits-dialog/, /places\/(credits|answer|squares)/],
+  daily: [/node_modules\/(motion|framer-motion|maplibre-gl|@capacitor)\//, /lib\/sync\/client/, /lib\/alerting\/(engine|extras)/, /lib\/i18n\/es\//, /radar\/alert-detail/, /place-credits-dialog/, /signs-(layer|style)/, /places\/(credits|answer|squares|load|format|gaps)/],
+  radar: [/node_modules\/@capacitor\//, /auto-outlook\/(check|balloons|words)/, /lib\/sync\/client/, /lib\/alerting\/(engine|extras)/, /lib\/i18n\/es\//, /radar\/alert-detail/, /place-credits-dialog/, /signs-(layer|style)/, /places\/(credits|answer|squares|load|format|gaps)/],
 };
 
 const root = path.resolve(import.meta.dirname, "..");
