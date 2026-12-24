@@ -76,7 +76,7 @@ async function getPack(id: string, near: boolean, signal?: AbortSignal): Promise
 const viewAt = ({ lat, lon }: LatLon): Box => [lon - 5, lat - 4, lon + 5, lat + 4];
 
 /**
- * One source's part of the map. `server` asks our server (feeds/browser.ts). `part` gets what's near `near` as soon as
+ * One source's part of the map. `server` gives our server's list of packs (feeds/browser.ts). `part` gets what's near `near` as soon as
  * that is here, when there's more to come. Fails when a pack can't be had: the caller then asks for the whole.
  */
 export async function hazardsFromPacks(

@@ -43,6 +43,7 @@ describe.each(["nws", "eccc"])("the hazard map in packs, from %s", (source) => {
     const { setUpstreamTransport } = await import("../feeds/upstream");
     setUpstreamTransport(async () => Promise.reject(new TypeError("Failed to fetch"))); // nobody but our server to ask
     const { browserFeed } = await import("../feeds/browser");
+    await import("../feeds/hazard-packs-client"); // it comes in by itself later, which takes real time
     load = (server) => browserFeed<HazardsResponse>(`/api/hazards?sources=${source}`, async (url, begun) => (begun?.(), (await server(url)) as HazardsResponse));
   });
   afterEach(() => {

@@ -1,7 +1,6 @@
 import { HttpError } from "../api/http";
 import { alertsFeed } from "./alerts";
 import type { LatLon } from "../geo";
-import { hazardsFromPacks } from "./hazard-packs-client";
 import type { HazardsResponse } from "./hazards";
 import type { Feed } from "./types";
 
@@ -71,7 +70,13 @@ export async function browserFeed<T>(url: string, server: Server<T>, signal?: Ab
     const here = load as () => Promise<unknown> as () => Promise<HazardsResponse>;
     const helpings = { near, part: part as InHelpings<HazardsResponse>["part"], signal };
     const source = searchParams.get("sources") ?? "";
-    const packed: Server<HazardsResponse> = (_, begun) => hazardsFromPacks(source, (u) => whole(u, begun), helpings);
+    const packed: Server<HazardsResponse> = async (_, begun) => {
+      // The list is asked for while the code that puts it together comes in (packsUrl in lib/hazard-packs.ts).
+      const list = whole(`${HAZARDS}?sources=${source}&as=packs`, begun);
+      list.catch(() => {}); // it's waited for there
+      const { hazardsFromPacks } = await import("./hazard-packs-client");
+      return hazardsFromPacks(source, () => list, helpings);
+    };
     if (source === "nws") return (await usMap(url, (u, begun) => packed(u, begun).catch((err) => (signal?.aborted ? Promise.reject(err) : whole(u, begun))), here, signal)) as T;
     if (!source.includes(",")) return (await otherMap(here, () => packed(url).catch((err) => (signal?.aborted ? Promise.reject(err) : whole(url))), whole, signal)) as T;
   }
