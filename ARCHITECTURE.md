@@ -74,7 +74,7 @@ There are four cache tiers, from the user outward:
 - **Compressed once** (`respond.ts`, `packed.ts`): a feed is compressed when it changes, not for each visitor.
 - **One list of reports** (`shared-posts.ts`): visitors share the latest reports for 10 seconds. Who is signed in gets their own.
 - **A slow source** keeps nobody longer than 4 seconds while an older copy may stand in (`feeds/cache.ts`), and each service gets at most 30 requests at a time, 6 of them kept for what everybody shares (`feeds/upstream.ts`).
-- **Links** (`components/ui/link.tsx`) get the next page ready when somebody reaches for them, not when they come into view.
+- **Links** (`components/ui/link.tsx`) get a page ready when somebody reaches for them, not when they come into view; the main screens right away, which the server repeats from memory (`pages.ts`).
 
 On Vercel, only `main` deploys (`vercel.json` `git.deploymentEnabled`), and a commit that only touches the Shorts, live stream, server setup, website, docs, workflows or native-app folders skips the app's build (`scripts/vercel-ignore.sh`).
 
