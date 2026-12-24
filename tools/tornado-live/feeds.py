@@ -120,11 +120,14 @@ class Replay:
             files[codes] = got
         return four(files, start, now)
 
-    def volume(self, site, start):
+    def volume(self, site, start, most=radar.FIRST):
         key = self.l2[(site, at(start).date())][start]
         r = radar.get(f"{radar.L2}/{key}", {"Range": f"bytes=0-{radar.FIRST - 1}"})
         self.traffic.file("raw radar", key, r.content)
         return key, r.content
+
+    def finished(self, site, start):
+        pass
 
 
 class Live:
@@ -134,7 +137,7 @@ class Live:
         self.clock, self.get, self.released = clock, get, released
         self._allowed()
         self.traffic, self.seen, self.table, self.asked = Traffic(clock), set(), None, 0
-        self.off, self.ups = None, {}
+        self.off, self.ups, self.parts = None, {}, {}
         self.newest, self.l3, self.looked, self.found = {}, {}, {}, {}
 
     def _allowed(self):
@@ -167,9 +170,9 @@ class Live:
         return out
 
     def lists(self, now):
-        """One request every two minutes; the first asks for the last hours, the others for 40 minutes. A list counts from when it was read here."""
+        """One request every two minutes; the first asks for the last hours, the others for 25 minutes. A list counts from when it was read here."""
         if now - self.asked >= 110:
-            back = W.LISTS_S if self.table is None else 2400
+            back = W.LISTS_S if self.table is None else 1500  # a small server at a university: no more than needed
             r = self.get(IOWA.format(a=at(now - back), b=at(now + 60)))
             self.asked = now
             if r is not None and r.text.startswith("VALID"):
@@ -231,18 +234,24 @@ class Live:
                     break
         return four(files, start, now)
 
-    def volume(self, site, start):
-        """The first pieces, up to the size replay reads; the decoder says when it has both tilts."""
+    def volume(self, site, start, most=radar.FIRST):
+        """The pieces there are, in order, up to `most` bytes; each is fetched once. The decoder says when it has both tilts."""
         x = self._volume(site, self.found[(site, start)])
         if not x or x[0] != start:
             return None, None
-        buf, ups = b"", self.ups[(site, self.found[(site, start)])]
+        self.parts = {k: v for k, v in self.parts.items() if k[1] > start - 1800}
+        buf, ups, got = b"", self.ups[(site, self.found[(site, start)])], self.parts.setdefault((site, start), {})
         for k in x[1]:
-            r = self.get(f"{CHUNKS}/{k}")
-            if r is None:
-                break
-            self.traffic.file("raw radar", k, r.content, ups[k])
-            buf += r.content
-            if len(buf) > radar.FIRST:
+            if k not in got:
+                r = self.get(f"{CHUNKS}/{k}")
+                if r is None:
+                    break
+                self.traffic.file("raw radar", k, r.content, ups[k])
+                got[k] = r.content
+            buf += got[k]
+            if len(buf) >= most:
                 break
         return f"live/K{site}/{start}", buf
+
+    def finished(self, site, start):
+        self.parts.pop((site, start), None)

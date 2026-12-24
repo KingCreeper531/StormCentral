@@ -109,6 +109,12 @@ def pieces():
     f.scans("NQA", start + 400)
     _, more = f.volume("NQA", start)
     assert raw.startswith(more) and len(more) >= min(radar.FIRST, len(raw))
+    asked = len(f.traffic.used)
+    _, all_ = f.volume("NQA", start, 10**9)
+    assert all_ == raw[: len(all_)] and len(all_) > len(more), "asked for more: the rest too"
+    again = len(f.traffic.used)
+    f.volume("NQA", start, 10**9)
+    assert len(f.traffic.used) == again > asked, "no piece is fetched twice"
     hole = f"KNQA/1/{name(start, 4, 'I')}"
     keep = store.pop(hole)
     _, short = f.volume("NQA", start)

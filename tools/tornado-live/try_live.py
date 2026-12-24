@@ -21,6 +21,9 @@ import window as W
 KEEP = ("ps name to upload", "ps upload to read", "list minute to read", "level3 start to last upload", "scan start to last ray", "scan start to look done", "look later than the tests assume", "calculation", "between calculations")
 
 
+REASONS = ("no raw data", "no velocity guide", "more", "no velocity", "no tilts", "tilts", "angles")
+
+
 class Quiet:
     """Takes the place of standard error while it runs: whatever a library prints could name a radar."""
 
@@ -53,7 +56,8 @@ class Tried(loop.Loop):
             scan.decode = real
         done = time.time()
         if self.count["broken"] > broken:
-            self.errors["scan: " + self.trouble[-1].split(": ")[1]] += 1  # the kind alone
+            kind, _, text = self.trouble[-1].split(": ", 1)[1].partition(": ")
+            self.errors["scan: " + kind + (f", {text}" if text in REASONS else "")] += 1  # the kind alone, and a reason only from the fixed list
         self.trouble.clear()
         if q > self.begun:  # earlier ones were only caught up with
             self.m["level3 start to last upload"].append(up - q)
@@ -75,6 +79,7 @@ def report(L, feed, out, t0):
         "lists later than 7.5 minutes, of 100": round(100 * float((lists > 450).mean()), 1) if len(lists) else None,
         "looks later than the tests assume, of 100": round(100 * float((late > 0).mean()), 1) if len(late) else None,
         "errors": dict(L.errors),
+        "scans asked for too early": L.count.get("too early", 0),
         "scans tried": len(L.m["level3 start to last upload"]),
         "MB over the line": {k: round(v / 1e6, 1) for k, v in feed.traffic.bytes.items()},
         "clock off, s": feed.off,

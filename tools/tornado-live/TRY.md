@@ -1,6 +1,6 @@
 # Trying the live stores, once
 
-Written 2026-12-24, 22:47 UTC, before the start. Allowed by the keeper of the proof (`../tornado-proof/LIVE.md`, part 9), the main session and the user. Today is a closed day, so **only times, sizes, delays, errors and memory** are kept or shown. No chance, place, mark, storm, radar name or number of storms, also not in an error's text: of an error only its kind is kept.
+Written 2026-12-24, 22:47 UTC, before the start. Allowed by the keeper of the proof (`../tornado-proof/LIVE.md`, part 9), the main session and the user. Today is a closed day, so **only times, sizes, delays, errors and memory** are kept or shown. No chance, place, mark, storm, radar name or number of storms, also not in an error's text: of an error only its kind is kept, and a reason only if it is one of a few fixed words of our own code ("no raw data", "more").
 
 It runs with stand-in models (random numbers in a network of the real shape), so its chances mean nothing. It passes the loop's lock on dates, which is for runs that say something, and it silences error messages, because they could name a radar. It stops by itself after 6 hours, and what it held in memory is deleted.
 

@@ -187,7 +187,11 @@ class Loop:
                     self.feed.traffic.file("Level III", f[0], b, f[1])
             self.took("fetch a scan", a)
             a = time.time()
-            info, data, end = scan.decode(self.model.dec, key, buf, l3[0], [(c[1], c[2]) for c in cells], l3[1])
+            for most in (radar.FIRST, 2 * radar.FIRST, 4 * radar.FIRST):
+                info, data, end = scan.decode(self.model.dec, key, buf, l3[0], [(c[1], c[2]) for c in cells], l3[1])
+                if info["ok"] or info.get("why") != "more" or isinstance(self.feed, feeds.Replay) or len(buf) < most:
+                    break  # a replay has already asked the archive for more by itself
+                key, buf = self.feed.volume(site, q, 2 * most)
             if data is None or not all(info.get("guided") or [0]):
                 raise ValueError(info.get("why") or "no velocity guide")
             self.count["scans"] += 1
@@ -199,8 +203,14 @@ class Loop:
                     ready = max(up, end + PIECE_S) + CALC_S if isinstance(self.feed, feeds.Replay) else time.time()
                     self.looks.append((ready, q, site, b[1], b[2] / 1000, round(float(z), 3), np.asarray(m, "<f2"), None, None))
                     self.count["looks"] += 1
+            self.feed.finished(site, q)
             self.took("network a scan", a)
         except Exception as e:  # one broken scan mustn't stop the rest
+            if str(e) == "more" and not isinstance(self.feed, feeds.Replay):  # live, the last pieces of the two tilts aren't there yet: again next time
+                self.done.discard((site, q))
+                self.count["too early"] = self.count.get("too early", 0) + 1
+                return
+            self.feed.finished(site, q)
             self.count["broken"] += 1
             self.trouble.append(f"K{site} {q}: {type(e).__name__}: {e}"[:200])
             print("scan", site, q, f"{type(e).__name__}: {e}"[:150], file=sys.stderr, flush=True)
