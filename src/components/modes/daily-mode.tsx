@@ -20,7 +20,7 @@ import { OpeningLead } from "../opening";
 import { useFrameTone } from "../shell/frame-tone";
 import { PlaceHeader } from "../shell/place-header";
 import { Button } from "../ui/button";
-import { neverLoaded } from "../ui/load-failed";
+import { FORECAST_PATIENCE_MS, useNeverLoaded } from "../ui/load-failed";
 import { Skeleton } from "../ui/misc";
 import { Segmented } from "../ui/segmented";
 
@@ -44,7 +44,7 @@ function EditFrame({ item, columns, placed, children }: { item: DailyItem; colum
   return (
     <div className="min-w-0 rounded-[calc(var(--radius-panel,10px)+4px)] border-2 border-dashed border-accent/50 p-1 vivid:bg-surface-1/80">
       <div className="flex flex-wrap items-center gap-1.5 px-1.5 pt-0.5 pb-1.5">
-        <span className="min-w-0 flex-1 basis-40 text-[0.90625rem] leading-5 font-semibold text-ink">
+        <span className="min-w-0 flex-1 basis-28 text-[0.90625rem] break-words leading-5 font-semibold text-ink">
           {panel}
           {"hint" in info && <span className="block note font-normal">{t(info.hint)}</span>}
         </span>
@@ -173,7 +173,7 @@ export function DailyMode() {
   useFrameTone(editing ? "frame" : model.tone);
 
   // Offline, the request waits for the connection instead of failing.
-  const failed = neverLoaded(forecast);
+  const failed = useNeverLoaded(forecast, FORECAST_PATIENCE_MS);
   const resetKey = f ? `${f.lat},${f.lon}` : "loading";
   const c: PanelContext = { f, failed, air: air.data, now, estimate: has("storms"), spotters: COMMUNITY_ENABLED && has("reports"), stern: storm };
   const phone = width === "phone";
