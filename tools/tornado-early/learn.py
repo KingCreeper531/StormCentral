@@ -30,6 +30,7 @@ PARAMS = {"objective": "binary", "learning_rate": 0.05, "num_leaves": 31, "min_c
 SHARE = 0.08  # of the rows without a tornado
 ONLY = set(open(os.environ["DAYS"]).read().split()) if "DAYS" in os.environ else None  # compare ideas on the same days while more are read
 AIR = lambda c: c.startswith("e_")
+NEAR = lambda c: c.startswith("p_")
 CLOCK = ("lat", "hour", "season")
 
 
@@ -42,24 +43,35 @@ def weights(days, work):
     return {d: every[kind(d)] / have[kind(d)] for d in days}
 
 
+BESIDE = ("env", "near")  # the folders of surroundings.py and nearest.py, next to the tables' folder
+
+
+def beside(folder, day):
+    return [f for f in (f"{os.path.dirname(os.path.abspath(folder))}/{k}/{day}.parquet" for k in BESIDE) if os.path.exists(f)]
+
+
 def columns(folder, day):
-    e = f"{os.path.dirname(os.path.abspath(folder))}/env/{day}.parquet"
-    return pq.read_schema(f"{folder}/{day}.parquet").names, pq.read_schema(e).names if os.path.exists(e) else []
+    return pq.read_schema(f"{folder}/{day}.parquet").names, [c for f in beside(folder, day) for c in pq.read_schema(f).names]
 
 
 def load(folder, day, names=None):
-    """A day's table of places.py, with the surroundings of surroundings.py row for row beside it."""
-    have, air = columns(folder, day)
-    names = [*have, *(c for c in air if c[0] != "_")] if names is None else names
+    """A day's table of places.py, with the ones of surroundings.py and nearest.py row for row beside it."""
+    have, more = columns(folder, day)
+    names = [*have, *(c for c in more if c[0] != "_")] if names is None else names
     t = pq.read_table(f"{folder}/{day}.parquet", columns=[c for c in names if c in have])
-    if not set(names) <= set(have):
-        e = pq.read_table(f"{os.path.dirname(os.path.abspath(folder))}/env/{day}.parquet")
-        if t.num_rows != e.num_rows or (pq.read_table(f"{folder}/{day}.parquet", columns=["_row"]).column(0).to_numpy() != e.column("_row").to_numpy()).any():
-            raise ValueError(f"{day}: surroundings of another table")
-        for c in names:
-            if c not in have:
-                t = t.append_column(c, e.column(c) if c in e.column_names else pa.nulls(e.num_rows, pa.float32()))
-    return t
+    want = [c for c in names if c not in have]
+    if want:
+        row, found = pq.read_table(f"{folder}/{day}.parquet", columns=["_row"]).column(0).to_numpy(), {}
+        for f in beside(folder, day):
+            some = [c for c in want if c in pq.read_schema(f).names]
+            if some:
+                e = pq.read_table(f, columns=[*some, "_row"])
+                if e.num_rows != len(row) or (e.column("_row").to_numpy() != row).any():
+                    raise ValueError(f"{f}: made from another table")
+                found |= {c: e.column(c) for c in some}
+        for c in want:
+            t = t.append_column(c, found[c] if c in found else pa.nulls(len(row), pa.float32()))
+    return t.select(names)
 
 
 def read(folder, day, names, share, ahead=None):
@@ -89,12 +101,12 @@ def rule(folder, out, work, how):
     pd.Series(w, name="weight").to_json(out.replace(".parquet", ".days.json"))
 
 
-def main(folder, out, work, choose, part=1.0, ahead=None, rounds=400, threads=4, **more):
+def main(folder, out, work, choose, part=1.0, ahead=None, near=lambda c: False, rounds=400, threads=4, **more):
     ds = sorted(os.path.basename(f)[:10] for f in glob.glob(f"{folder}/*.parquet"))
     if ONLY:
         ds = [d for d in ds if d in ONLY]
     names = [c for part in columns(folder, max(ds)) for c in part if c[0] != "_"]
-    names = choose(names)
+    names = [c for c in choose([c for c in names if not NEAR(c)]) if not NEAR(c)] + [c for c in names if NEAR(c) and near(c)]
     more = {k: v(names) if callable(v) else v for k, v in more.items()}
     w = weights(ds, work)
     some = set(np.random.default_rng(int(os.environ.get("HALF", 3))).permutation(ds)[: round(part * len(ds))])
@@ -125,7 +137,10 @@ FEW = ("e_stp_avg", "e_srh1_avg", "e_cape3_avg", "e_mlcape_avg", "e_sh6_avg", "e
 # "-up": with everything else the same, more of these can only raise the chance (or, with -1, lower it).
 UP = {**{c: 1 for c in FEW}, "e_lcl": -1, **{c: 1 for c in ("ll_top", "ll_n4", "ll_n8", "ll_sum", "lls_max3", "lls_avg3", "lls_max3_best", "ll_top_best", "ll_sum_best", "ml_top", "ml_n4", "ml_n8", "ml_sum", "mls_max3", "mls_avg3", "ml_top_best")}}
 NOW = lambda c: not any(c.endswith(f"_{k}") for k in (4, 8, 12, 16, 24, 32, 40)) and "_d" not in c and not c.endswith("_best") and c not in ("age", "steps")
+# "&near": ProbSevere's numbers for the nearest storm as well; "&ptor": only its chance of a tornado and how near it is.
+NEARS = {"near": lambda c: True, "ptor": lambda c: c.startswith("p_ptor") or c in ("p_km", "p_mid")}
 IDEAS = {
+    "none": lambda n: [],
     "all": lambda n: [c for c in n if c not in CLOCK and not AIR(c)],
     "air": lambda n: [c for c in n if c not in CLOCK],
     "few": lambda n: [c for c in n if c not in CLOCK and (not AIR(c) or c in FEW)],
@@ -149,6 +164,7 @@ if __name__ == "__main__":
     if idea in RULES:
         rule(folder, out, work, RULES[idea])
     else:
+        idea, _, near = idea.partition("&")
         idea, _, ahead = idea.partition("+")  # "all+10": learn from what comes 10 minutes or more before a beginning
         more = {"monotone_constraints": lambda n: [UP.get(c, 0) for c in n]} if idea.endswith("-up") else {}
-        main(folder, out, work, IDEAS[idea], float(sys.argv[4]) if len(sys.argv) > 4 else 1.0, float(ahead) if ahead else None, **more)
+        main(folder, out, work, IDEAS[idea], float(sys.argv[4]) if len(sys.argv) > 4 else 1.0, float(ahead) if ahead else None, NEARS.get(near, lambda c: False), **more)
