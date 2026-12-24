@@ -139,11 +139,12 @@ export const formatters = (u: UnitPrefs) => ({
     km == null ? "—" : `${fmt(convertDistanceKm(km, u.distance), km < 10 ? 1 : 0)}${withUnit ? `\u00a0${u.distance}` : ""}`,
   precip: (mm: number | null | undefined, withUnit = true) =>
     mm == null ? "—" : `${fmt(convertPrecip(mm, u.precip), u.precip === "in" ? 2 : 1)}${withUnit ? `\u00a0${u.precip}` : ""}`,
-  /** Snow from `from` to `to` cm in whole inches or centimetres, by the unit for rain: "2–10 in"; `from` is null when it rounds to nothing. */
+  /** Snow from `from` to `to` cm in whole inches or centimetres, by the unit for rain: "2" to "10 in", `high` without the unit; `from` is null when it rounds to nothing. */
   snow: (from: number, to: number) => {
     const inches = u.precip === "in";
     const [a, b] = [from, to].map((cm) => Math.round(inches ? cm / 2.54 : cm)) as [number, number];
-    return { from: a > 0 ? fmt(a, 0) : null, to: `${fmt(Math.max(1, b), 0)}\u00a0${inches ? "in" : "cm"}` };
+    const high = fmt(Math.max(1, b), 0);
+    return { from: a > 0 ? fmt(a, 0) : null, high, to: `${high}\u00a0${inches ? "in" : "cm"}` };
   },
   height: (m: number | null | undefined, withUnit = true) =>
     m == null ? "—" : `${fmt(convertHeight(m, u.height), 0)}${withUnit ? `\u00a0${u.height}` : ""}`,

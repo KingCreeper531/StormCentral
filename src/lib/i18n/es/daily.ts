@@ -236,8 +236,14 @@ export const DAILY: Record<string, string> = {
   "{openMeteo}, {licence}": "{openMeteo}, {licence}",
   "{from} to {to} of snow": "De {from} a {to} de nieve",
   "Up to {to} of snow": "Hasta {to} de nieve",
-  "Snow amounts are hard to forecast: 8 times in 10 it ends up in this range.":
-    "La cantidad de nieve es difícil de pronosticar: 8 de cada 10 veces queda dentro de este rango.",
+  "Snow amounts are hard to forecast: most of the time it ends up in this range.":
+    "La cantidad de nieve es difícil de pronosticar: la mayoría de las veces queda dentro de este rango.",
+  "About {amount} of snow ({range})": "Unas {amount} de nieve ({range})",
+  "About {amount} of snow {day} ({range})": "Unas {amount} de nieve {day} ({range})",
+  "{from} to {to}": "de {from} a {to}",
+  "up to {to}": "hasta {to}",
+  "on {day}": "el {day}",
   "as water": "como agua",
-  "{snow} {day}": "{snow} {day}",
+  "{from} to {to} of snow {day}": "De {from} a {to} de nieve {day}",
+  "Up to {to} of snow {day}": "Hasta {to} de nieve {day}",
 };

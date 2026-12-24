@@ -21,7 +21,8 @@ export interface SnowRange {
   day: number;
   /** 1: tomorrow, 2: the day after. */
   ahead: 1 | 2;
-  /** cm */
+  /** cm: the likeliest, and the range. */
+  amount: number;
   from: number;
   to: number;
 }
@@ -41,6 +42,6 @@ export function snowRanges(f: Forecast, now: number): SnowRange[] {
     const amount = hours.reduce((a, b) => a + b, 0) / CM;
     if (hours.length < 23 || amount < LEAST) return [];
     const [low, high] = LINES[ahead - 1]!;
-    return [{ day, ahead, from: Math.max(0, low[0] * amount + low[1]) * CM, to: (high[0] * amount + high[1]) * CM }];
+    return [{ day, ahead, amount: amount * CM, from: Math.max(0, low[0] * amount + low[1]) * CM, to: (high[0] * amount + high[1]) * CM }];
   });
 }

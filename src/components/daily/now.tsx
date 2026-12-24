@@ -180,11 +180,11 @@ function SnowLine({ f, now, className }: Props) {
   const text = useSnowText();
   const s = snowRanges(f, now)[0];
   if (!s) return null;
-  const day = s.ahead === 1 ? t("tomorrow") : dayFmtIn(f.timezone, { weekday: "long" }, t.locale).format(middayOf(f.daily.time[s.day]!));
+  const day = s.ahead === 1 ? t("tomorrow") : t("on {day}", { day: dayFmtIn(f.timezone, { weekday: "long" }, t.locale).format(middayOf(f.daily.time[s.day]!)) });
   return (
     <p className={cn("flex items-center gap-2 text-base leading-[1.3125rem] font-semibold text-ink", className)}>
       <Snowflake className="size-[1.125rem] shrink-0" aria-hidden />
-      {t("{snow} {day}", { snow: text(s), day })}
+      {text(s, day)}
     </p>
   );
 }

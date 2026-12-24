@@ -75,6 +75,8 @@ export function ConditionsPanel({ f, air, now, feels, strip, className }: {
   const nextDay = f.daily.time[d + 1];
   const tomorrow = nextDay != null ? `${fmt.precip(f.daily.precipSum[d + 1], false)} ${dayFmtIn(f.timezone, { weekday: "short" }, t.locale).format(middayOf(nextDay))}` : null;
   const frozen = f.hourly.time.some((s, k) => s * 1000 > now && nextDay != null && s <= nextDay && (f.hourly.temp[k] ?? 99) <= 2);
+  // "0.40 in" of melted snow reads like less than half an inch of snow.
+  const snowy = f.hourly.time.some((s, k) => s * 1000 > now && s <= (f.daily.time[d + 2] ?? Infinity) && (f.hourly.snowfall[k] ?? 0) > 0);
   const cell = "@min-[66rem]:border-l @min-[66rem]:border-line @min-[66rem]:px-3.5";
   const dew = t("Dew point {temp}", { temp: fmt.temp(f.hourly.dewPoint[i]) });
 
@@ -140,7 +142,7 @@ export function ConditionsPanel({ f, air, now, feels, strip, className }: {
           <Fact
             className={cn(cell, "@min-[66rem]:pr-0")}
             label={toCome == null ? t("Precipitation today") : frozen ? t("Rain or snow still to come") : t("Rain still to come")}
-            value={frozen ? `${fmt.precip(toCome ?? total)} ${t("as water")}` : fmt.precip(toCome ?? total)}
+            value={snowy ? `${fmt.precip(toCome ?? total)} ${t("as water")}` : fmt.precip(toCome ?? total)}
             sub={[
               chance != null ? t("{pct} chance", { pct: fmt.percent(chance) }) : null,
               toCome != null && fmt.precip(toCome) !== fmt.precip(total) ? t("{amount} all day", { amount: fmt.precip(total) }) : null,
