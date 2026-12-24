@@ -10,7 +10,8 @@ import { RedBar } from "./red-bar";
 import { loadRedBar, RedWarning } from "./red-warning";
 import { UnderWarnings } from "./under-warnings";
 
-vi.mock("next/navigation", () => ({ usePathname: () => "/news", useRouter: () => ({ push: () => {} }) }));
+const page = vi.hoisted(() => ({ path: "/news" }));
+vi.mock("next/navigation", () => ({ usePathname: () => page.path, useRouter: () => ({ push: () => {} }) }));
 
 const at = (min: number) => new Date(Date.now() + min * 60_000).toISOString();
 const alert = (event: string, o: Partial<WeatherAlert> = {}) =>
@@ -29,6 +30,19 @@ describe("the red warning's bar", () => {
     expect(html).toContain("Take cover now");
     expect(html).toMatch(/Tornado Warning until \d/);
     expect(html).toContain("Open radar");
+  });
+
+  it("says that warnings can't be checked where the page is about warnings, not on News and Settings", () => {
+    const client = new QueryClient();
+    const key = qk.localAlerts(DEFAULT_LOCATION);
+    client.getQueryCache().build(client, { queryKey: key }).setState({ status: "error", error: new Error("offline"), errorUpdatedAt: Date.now(), errorUpdateCount: 5, fetchFailureCount: 5 });
+    const on = (path: string) => {
+      page.path = path;
+      return renderToStaticMarkup(createElement(QueryClientProvider, { client }, createElement(RedBar)));
+    };
+    for (const path of ["/alerts", "/history", "/community"]) expect(on(path), path).toContain("We can&#x27;t check warnings right now");
+    for (const path of ["/settings", "/news", "/news/read"]) expect(on(path), path).not.toContain("check warnings");
+    page.path = "/news";
   });
 
   it("is for what the opening counts as red, while it lasts", () => {
