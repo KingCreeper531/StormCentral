@@ -1,4 +1,4 @@
-"""The four tries of ROUNDS.md on the choosing days."""
+"""The tries of ROUNDS.md on the choosing days."""
 import datetime as dt
 import sys
 from concurrent.futures import ProcessPoolExecutor
@@ -153,6 +153,7 @@ def versions(d):
     near = ((d.score >= 0.1) & d.y_ahead.notna()).to_numpy()
     sh = [np.clip(in_folds(d, near, lambda l: (lambda m: lambda q: m.predict(x(q, PLACE)))(tree(x(l, PLACE), l[c], "l2"))), -5, 5) for c in ("y_ahead", "y_side")]
     out["4 place"] = J.at_tornado(d, behind=-sh[0], right=sh[1])
+    out["5 line and place"] = out["4 place"].assign(score=out["1 line"].score)
     return out
 
 

@@ -48,3 +48,17 @@ All on the 140 days, everything learned in the usual folds (`date.toordinal() //
 **What decides here:** right marks at 2.7 a day minus today's 177. The best of the four goes on to the one count on other days only if it has at least 12 more and the 90% range (10,000 draws of blocks of 5 days) lies above zero. 12 is 7 of 100; less than that could hardly be shown with a 99% range on 280 days (idea 6 of tornado-ai-2 had -34 to 34 there). If none gets there, it's a no, and the counting days stay shut.
 
 **A weakness known beforehand:** `second` on the days that are learned from came from folds that had learned from the judged days. It is a line with three numbers, so that hardly matters (GAIN.md); a version that passes is counted with that step learned again for each fold.
+
+### The four tries (22:11)
+`tries.txt`. 378 marks each, today's rule 177 right:
+
+| | right | more | 90% | 99% | without the three biggest days |
+|---|---|---|---|---|---|
+| 1 line | 186 | +9 | 0 to 18 | -6 to 24 | +12 |
+| 2 trees | 186 | +9 | -2 to 20 | -9 to 26 | +13 |
+| 3 now or one look later | 185 | +8 | -4 to 19 | -12 to 26 | +13 |
+| **4 place** | 191 | +14 | 3 to 26 | 0 to 35 | +6 |
+
+By the rule try 4 goes on. Waiting (3) adds nothing to 2.
+
+**Try 5, written 22:11 before it has run, and a change of the rule above that I say openly:** the rule spoke of the best of four. Tries 1 and 4 change different things, when and where, so both together are tried once: the score of 1 (the simpler of two equals) at the place of 4, nothing else changed. If it has more right marks than 4 and meets the same bar (12 more, 90% above zero), it goes to the count instead of 4; otherwise 4 goes. No further tries after that.
