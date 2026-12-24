@@ -8,6 +8,8 @@ import { MIN_ECHO_KM2, readPicture, type Reading } from "./reading";
 import cuts from "./reading-cuts.json";
 import { radarToMiss, readingWords } from "./reading-words";
 import { dbzOf } from "./recolor";
+import { seenWell } from "./areas";
+import { nearestSites } from "./site-utils";
 
 const N = 200;
 /** A picture with boxes of rain: middle x, middle y (km east and south of the place), width, height, dBZ. */
@@ -152,4 +154,8 @@ it("only a radar that is near can be missed: none of the US's in Canada's prairi
   expect(radarToMiss({ lat: 35.22, lon: -97.44 })).toBe("KTLX");
   expect(radarToMiss({ lat: 51.05, lon: -114.07 })).toBeNull();
   expect(radarToMiss({ lat: 46.81, lon: -71.21 })).toBeNull();
+  expect(radarToMiss({ lat: 49.9, lon: -97.14 })).toBeNull();
+  // Kodiak has no other radar than one some 250 km off, by which the map counts it as seen.
+  const kodiak = { lat: 57.79, lon: -152.41 };
+  expect([seenWell(kodiak), radarToMiss(kodiak)]).toEqual([true, nearestSites(kodiak, 1)[0]!.icao]);
 });

@@ -2,13 +2,13 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useT } from "@/lib/i18n/use-t";
-import { areaAt } from "@/lib/radar/areas";
+import { areaAt, seenWell } from "@/lib/radar/areas";
 import { iemSiteId, type RadarFrame } from "@/lib/radar/frames";
 import { noaaFrames, noaaLayerFor, noaaTilesUsable } from "@/lib/radar/noaa";
 import { nowcastSupported, runReading } from "@/lib/radar/nowcast-client";
 import { motionPair, type NowcastSource } from "@/lib/radar/nowcast-view";
 import type { Reading } from "@/lib/radar/reading";
-import { NEAR_RADAR_KM, OLD_MIN, radarToMiss, readingWords, SILENT_MIN, type ReadingSaid } from "@/lib/radar/reading-words";
+import { OLD_MIN, radarToMiss, readingWords, SILENT_MIN, type ReadingSaid } from "@/lib/radar/reading-words";
 import { atHour, oneStop } from "@/lib/weather/say-time";
 import { precipKind } from "@/lib/weather/rain-outlook";
 import { convertDistanceKm } from "@/lib/weather/units";
@@ -34,7 +34,8 @@ export function useRadarReading(loop: RadarLoop, archived: boolean): ReadingSaid
   const { lat, lon } = useAppStore((s) => s.location);
   const temp = useForecast().data?.current.temp;
   const area = useMemo(() => areaAt({ lat, lon }), [lat, lon]);
-  const near = useMemo(() => areaAt({ lat, lon }, NEAR_RADAR_KM) != null, [lat, lon]);
+  // As the map's own note and the time bar have it (map-notes.tsx, use-nowcast.ts).
+  const near = useMemo(() => seenWell({ lat, lon }), [lat, lon]);
   const on = !archived && near && nowcastSupported();
 
   // The loop's own scans when it runs on this mosaic, else the same list asked for once more.
