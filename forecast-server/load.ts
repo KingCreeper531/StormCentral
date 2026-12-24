@@ -238,22 +238,29 @@ async function work() {
   parentPort!.postMessage({ ready: true });
 }
 
-export const runName = (began: number) => new Date(began).toISOString().slice(0, 13).replace(/[-T]/g, "");
+export const runName = (began: number, kind: Kind = "run") => new Date(began).toISOString().slice(0, 13).replace(/[-T]/g, "") + (kind === "update" ? "-update" : "");
 
 /** Whether all of a run is there: its last file's index is among the last things to be written. */
 export async function isOut(began: number): Promise<boolean> {
   return (await get(`${fileOf(began, Math.max(...hoursOf(began)))}.idx`)) != null;
 }
-/** The same for the HRRR, which takes some 40 minutes longer. */
-export const hrrrIsOut = async (began: number) => (await get(`${fileOf(began, HRRR_LAST, true)}.idx`)) != null;
+/** The same for the HRRR's two days, which take some 40 minutes longer. */
+export const hrrrIsOut = async (began: number, last = HRRR_LAST) => (await get(`${fileOf(began, last, true)}.idx`)) != null;
+
+/** What is loaded of a run: all of it; an update, the first 36 hours of a run in between, laid over the last whole one; or `FIRST_HOURS`, for yesterday. */
+export type Kind = "run" | "update" | "first";
+export const UPDATE_HOURS = 36;
+/** How far every hour's HRRR goes; only those of 0, 6, 12 and 18 UTC have two days. */
+export const HRRR_SHORT = 18;
+export const updateIsOut = async (began: number) => (await get(`${fileOf(began, UPDATE_HOURS)}.idx`)) != null;
 
 /**
- * Loads a run into `dir`. `script` is this very file, which the workers run too. `short`: only its first hours, for what
- * is known about yesterday.
+ * Loads a run into `dir`, or a part of it. `script` is this very file, which the workers run too.
  */
-export async function loadRun(began: number, dir: string, script: string, log: (s: string) => void = () => {}, short = false): Promise<RunInfo> {
+export async function loadRun(began: number, dir: string, script: string, log: (s: string) => void = () => {}, kind: Kind = "run"): Promise<RunInfo> {
   const start = performance.now();
-  const allHours = hoursOf(began).filter((h) => !short || h <= FIRST_HOURS);
+  const allHours = hoursOf(began).filter((h) => h <= (kind === "run" ? LAST : kind === "update" ? UPDATE_HOURS : FIRST_HOURS));
+  const hrrrLast = kind === "run" ? HRRR_LAST : HRRR_SHORT;
   const indexes = new Map<number, Map<string, Range>>();
   await inTurns(allHours, 6, async (hour) => {
     const text = await get(`${fileOf(began, hour)}.idx`);
@@ -262,12 +269,12 @@ export async function loadRun(began: number, dir: string, script: string, log: (
   });
   // Without the HRRR there is still a forecast, a little less good for today and tomorrow.
   const hrrrIndexes = new Map<number, Map<string, Range>>();
-  if (!short && began % (6 * 3_600_000) === 0 && (await hrrrIsOut(began))) {
-    await inTurns(Array.from({ length: HRRR_LAST }, (_, i) => i + 1), 6, async (hour) => {
+  if (kind !== "first" && (kind === "update" || began % (6 * 3_600_000) === 0) && (await hrrrIsOut(began, hrrrLast))) {
+    await inTurns(Array.from({ length: hrrrLast }, (_, i) => i + 1), 6, async (hour) => {
       const text = await get(`${fileOf(began, hour, true)}.idx`);
       if (text) hrrrIndexes.set(hour, readIndex(new TextDecoder().decode(text)));
     });
-    if (hrrrIndexes.size < HRRR_LAST) hrrrIndexes.clear();
+    if (hrrrIndexes.size < hrrrLast) hrrrIndexes.clear();
   }
   log(`indexes ${((performance.now() - start) / 1000).toFixed(1)} s`);
 
@@ -290,7 +297,7 @@ export async function loadRun(began: number, dir: string, script: string, log: (
       w.on("message", got);
       w.on("error", bad);
     });
-  const name = runName(began);
+  const name = runName(began, kind);
   const tmp = path.join(dir, `${name}.part`);
   await rm(tmp, { recursive: true, force: true });
   await mkdir(path.join(tmp, FIRST), { recursive: true });
@@ -313,7 +320,7 @@ export async function loadRun(began: number, dir: string, script: string, log: (
         hours.push(hour);
         jobs.push({ url: fileOf(began, hour, field.hrrr), range });
       }
-      if (!hours.length && short) continue;
+      if (!hours.length && kind !== "run") continue;
       if (!hours.length) throw new Error(`Nothing of ${field.id} in the run`);
       const steps = hours.length;
       const done = await Promise.all(
@@ -351,8 +358,9 @@ export async function loadRun(began: number, dir: string, script: string, log: (
     const info: RunInfo = { began, loaded: Date.now(), fields };
     await rm(scratch);
     await writeFile(path.join(tmp, FIRST, "run.json"), JSON.stringify({ ...info, fields: firsts } satisfies RunInfo));
-    if (short) for (const f of await readdir(tmp)) if (f !== FIRST) await rm(path.join(tmp, f));
-    if (!short) await writeFile(path.join(tmp, "run.json"), JSON.stringify(info));
+    if (kind === "first") for (const f of await readdir(tmp)) if (f !== FIRST) await rm(path.join(tmp, f));
+    if (kind === "update") await rm(path.join(tmp, FIRST), { recursive: true });
+    if (kind !== "first") await writeFile(path.join(tmp, "run.json"), JSON.stringify(info));
     const final = path.join(dir, name);
     await rm(final, { recursive: true, force: true });
     await rename(tmp, final);
@@ -364,9 +372,9 @@ export async function loadRun(began: number, dir: string, script: string, log: (
   }
 }
 
-/** The runs in `dir`, newest first. */
-export async function runsIn(dir: string): Promise<string[]> {
-  return (await readdir(dir).catch(() => [])).filter((n) => /^\d{10}$/.test(n)).sort().reverse();
+/** The runs in `dir`, or the updates, newest first. */
+export async function runsIn(dir: string, kind: Kind = "run"): Promise<string[]> {
+  return (await readdir(dir).catch(() => [])).filter((n) => (kind === "update" ? /^\d{10}-update$/ : /^\d{10}$/).test(n)).sort().reverse();
 }
 
 if (parentPort && (workerData as { scratch?: unknown } | null)?.scratch) void work();

@@ -78,7 +78,8 @@ export function codeOf(h: { cloud: number | null; pop: number | null; storm: num
 }
 
 /**
- * `runs`: the newest first; older ones only fill the hours before it began. `sky`: the GFS's pressure (hPa), cloud
+ * `runs`: the newest first. Each fills the hours that the ones before it don't have: a full run those beyond the
+ * 36 hours of a newer update, and older ones the hours gone by. `sky`: the GFS's pressure (hPa), cloud
  * layers (%), ozone and temperature (°C) with the height of its ground. `now` in epoch ms.
  */
 export function makeForecast(at: Place, runs: readonly Part[], sky: Part | null, now: number): Forecast {
@@ -88,13 +89,16 @@ export function makeForecast(at: Place, runs: readonly Part[], sky: Part | null,
   const end = midnights.at(-1)!;
   const time = Array.from({ length: Math.round((end - start) / HOUR) }, (_, i) => start + i * HOUR);
   const nowS = now / 1000;
-  const gone = time.filter((t) => t <= newest.began + HOUR);
-  /** The newest run, and for the hours before it the newest of the older ones that knows. */
+  const lasts = runs.map((p) => p.began + HOUR * Math.max(0, ...(p.fields.get("temp")?.keys() ?? [])));
+  /** Hour by hour the newest run that knows. */
   const from = (make: (p: Part, time: readonly number[]) => Series): Series => {
     const all = make(newest, time);
-    for (const p of runs.slice(1)) {
-      if (gone.every((_, i) => all[i] != null)) break;
-      make(p, gone).forEach((v, i) => (all[i] ??= v));
+    for (const [k, p] of runs.entries()) {
+      if (k === 0) continue;
+      const missing = all.findIndex((v) => v == null);
+      if (missing < 0) break;
+      const on = time.slice(missing).filter((t) => t <= lasts[k]!);
+      make(p, on).forEach((v, i) => (all[missing + i] ??= v));
     }
     return all;
   };
@@ -106,8 +110,8 @@ export function makeForecast(at: Place, runs: readonly Part[], sky: Part | null,
   const plus = (s: Series, by: number) => s.map((v) => (v == null ? null : v + by));
   const blend = { temp: plus(curve("temp", true), warmer), wind: curve("wind"), gust: curve("gust") };
   const dewPoint = curve("dew", true);
-  // The HRRR of the newest run only: an older one has nothing that the newest Blend doesn't know better.
-  const model = (id: string, smooth = false) => onHours(newest.fields.get(id), newest.began, time, smooth);
+  // The HRRR is for what is still to come; about the hours gone by the Blend's next run knows better.
+  const model = (id: string, smooth = false) => from((p, on) => onHours(p.fields.get(id), p.began, on, smooth)).map((v, i) => (time[i]! > newest.began ? v : null));
   const hrrr = { temp: plus(model("hrrr-temp", true), (at.ground.hrrr - elevation) * LAPSE), wind: model("hrrr-wind"), gust: model("hrrr-gust") };
   const at80 = curve("wind80");
   const cloud = curve("cloud").map((v) => (v == null ? v : Math.min(100, Math.max(0, v))));
@@ -134,9 +138,11 @@ export function makeForecast(at: Place, runs: readonly Part[], sky: Part | null,
   const figure = days.map(() => ({ high: null as number | null, low: null as number | null, wind: null as number | null, gust: null as number | null }));
   /** The Blend's own high (or low) for a day: its 12 hours end at midnight (or noon) UTC. */
   const own = (id: "high" | "low", k: number) => {
-    for (const [h, v] of newest.fields.get(id) ?? []) {
-      const middle = newest.began + (h - 6) * HOUR;
-      if (h >= 12 && middle >= days[k]! && middle < midnights[k + 1]!) return v + warmer;
+    for (const { began, fields } of runs) {
+      for (const [h, v] of fields.get(id) ?? []) {
+        const middle = began + (h - 6) * HOUR;
+        if (h >= 12 && middle >= days[k]! && middle < midnights[k + 1]!) return v + warmer;
+      }
     }
     return null;
   };

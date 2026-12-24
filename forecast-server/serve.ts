@@ -1,9 +1,11 @@
 /**
- * Storm Central's own US forecast: loads NOAA's National Blend four times a day and answers one place at a time.
+ * Storm Central's own US forecast: loads NOAA's National Blend four times a day, and its next day and a half every hour,
+ * and answers one place at a time.
  *
  *   node serve.mjs              the server (settings: README.md)
  *   node serve.mjs load <time>  loads that run and ends; the server starts this itself, so that loading has a process
  *                               of its own, at the lowest priority, and its memory is free again afterwards
+ *   node serve.mjs update <time> the first 36 hours of that run
  *   node serve.mjs past <time>  the first hours of the runs before that one, where they are missing: a new server
  *                               knows about yesterday that way
  */
@@ -19,7 +21,7 @@ import { gzipSync } from "node:zlib";
 import zoneOf from "@photostructure/tz-lookup";
 import { in48States } from "../src/lib/us-outline";
 import { Heights, loadHeights } from "./heights";
-import { FIRST, hrrrIsOut, isOut, loadRun, runName, runsIn } from "./load";
+import { FIRST, HRRR_SHORT, hrrrIsOut, isOut, loadRun, runName, runsIn, updateIsOut } from "./load";
 import { clockAt, makeForecast, type Part } from "./place";
 import { loadSky, Sky } from "./sky";
 import { around, Run } from "./store";
@@ -34,6 +36,9 @@ const EVERY_H = 6;
 /** The Blend is out about 70 minutes after its hour, the HRRR about 110: that one is waited for until `NOT_LATER`. */
 const OUT_AFTER = 65 * 60_000;
 const NOT_LATER = 150 * 60_000;
+/** The first 36 hours of any hour's Blend are out after 45 minutes, that hour's HRRR after about 85: later than this it's done without. */
+const UPDATE_AFTER = 80 * 60_000;
+const UPDATE_NOT_LATER = 120 * 60_000;
 /** Older than this, nothing is served and the app asks Open-Meteo: a run is missing, and its forecast is nearer by then (README.md). */
 const OLDEST = 9 * HOUR;
 /** Whole runs that are kept: the one in use and the one before it. */
@@ -72,15 +77,23 @@ async function loadJob(began: number) {
   }
 }
 
+async function loadUpdate(began: number) {
+  setPriority(constants.priority.PRIORITY_LOW);
+  // Only the last line, with how much and how long: this happens every hour.
+  await loadRun(began, DIR, self, (line) => line.startsWith(runName(began)) && say(line), "update");
+}
+
 async function loadPast(began: number) {
   setPriority(constants.priority.PRIORITY_LOW);
   for (let run = began - EVERY_H * HOUR; run > began - PAST + EVERY_H * HOUR; run -= EVERY_H * HOUR) {
-    if (!existsSync(path.join(DIR, runName(run))) && (await isOut(run))) await loadRun(run, DIR, self, () => {}, true);
+    if (!existsSync(path.join(DIR, runName(run))) && (await isOut(run))) await loadRun(run, DIR, self, () => {}, "first");
   }
 }
 
 interface Loaded {
   newest: Run;
+  /** The first 36 hours of a run after that one. */
+  update: Run | null;
   /** The first hours of the runs before it, newest first. */
   before: Run[];
   sky: Sky | null;
@@ -108,10 +121,19 @@ async function openAll(): Promise<void> {
     }
   }
   if (!newest) return;
+  let update: Run | null = null;
+  for (const name of await runsIn(DIR, "update")) {
+    const opened: Run | null | void = update ? null : await Run.open(path.join(DIR, name)).catch((err) => void say(`${name} can't be used: ${String(err)}`));
+    if (opened && opened.info.began > newest.info.began) update = opened;
+    else {
+      await opened?.close();
+      await rm(path.join(DIR, name), { recursive: true, force: true });
+    }
+  }
   const old = now;
-  now = { newest, before, sky: await Sky.open(skyFile), terrain };
+  now = { newest, update, before, sky: await Sky.open(skyFile), terrain };
   // Answers on their way still read from the old ones.
-  if (old) setTimeout(() => void Promise.all([old.newest, ...old.before].map((r) => r.close())), 30_000);
+  if (old) setTimeout(() => void Promise.all([old.newest, old.update, ...old.before].map((r) => r?.close())), 30_000);
 }
 
 /** Of old runs only the first hours stay, and after two days nothing. */
@@ -125,7 +147,7 @@ async function tidy(): Promise<void> {
   }
 }
 
-const job = (what: "load" | "past", began: number) =>
+const job = (what: "load" | "update" | "past", began: number) =>
   new Promise<void>((resolve, reject) => {
     const child = spawn(process.execPath, ["--max-old-space-size=256", self, what, new Date(began).toISOString()], { stdio: "inherit" });
     child.on("error", reject);
@@ -139,8 +161,16 @@ async function check(): Promise<void> {
   busy = true;
   try {
     const began = Math.floor((Date.now() - OUT_AFTER) / (EVERY_H * HOUR)) * EVERY_H * HOUR;
-    if ((now?.newest.info.began ?? 0) >= began || !(await isOut(began))) return;
-    if (Date.now() - began < NOT_LATER && !(await hrrrIsOut(began))) return;
+    const due = (now?.newest.info.began ?? 0) < began && (await isOut(began)) && (Date.now() - began >= NOT_LATER || (await hrrrIsOut(began)));
+    if (!due) {
+      const hour = Math.floor((Date.now() - UPDATE_AFTER) / HOUR) * HOUR;
+      if (!now || hour <= Math.max(now.newest.info.began, now.update?.info.began ?? 0) || !(await updateIsOut(hour))) return;
+      if (Date.now() - hour < UPDATE_NOT_LATER && !(await hrrrIsOut(hour, HRRR_SHORT))) return;
+      await job("update", hour);
+      await openAll();
+      trouble = null;
+      return;
+    }
     await job("load", began);
     await openAll();
     trouble = null;
@@ -158,10 +188,10 @@ async function check(): Promise<void> {
 
 const partOf = async (run: Run, lat: number, lon: number): Promise<Part> => ({ began: run.info.began / 1000, fields: (await run.at(lat, lon)) ?? new Map() });
 
-export async function answerFor(lat: number, lon: number, { newest, before, sky, terrain }: Loaded, at = Date.now()) {
+export async function answerFor(lat: number, lon: number, { newest, update, before, sky, terrain }: Loaded, at = Date.now()) {
   const ground = terrain.at(lat, lon);
   const place = { lat, lon, elevation: (await heights.at(lat, lon)) ?? ground.blend, ground, ...clockAt(zoneOf(lat, lon), at / 1000) };
-  const runs = await Promise.all([newest, ...before].map((r) => partOf(r, lat, lon)));
+  const runs = await Promise.all([...(update ? [update] : []), newest, ...before].map((r) => partOf(r, lat, lon)));
   return makeForecast(place, runs, sky && { began: sky.began / 1000, fields: await sky.at(lat, lon) }, at);
 }
 
@@ -204,7 +234,7 @@ async function start() {
     const age = began == null ? null : Date.now() - began;
     if (url.pathname === "/status") {
       const ok = age != null && age <= OLDEST;
-      return send(res, ok ? 200 : 503, { ok, run: began && new Date(began).toISOString(), ageHours: age && age / HOUR, loaded: now && new Date(now.newest.info.loaded).toISOString(), gfs: now?.sky ? new Date(now.sky.began).toISOString() : null, loading: busy, trouble });
+      return send(res, ok ? 200 : 503, { ok, run: began && new Date(began).toISOString(), ageHours: age && age / HOUR, update: now?.update ? new Date(now.update.info.began).toISOString() : null, loaded: now && new Date(now.newest.info.loaded).toISOString(), gfs: now?.sky ? new Date(now.sky.began).toISOString() : null, loading: busy, trouble });
     }
     if (url.pathname !== "/forecast") return send(res, 404, { error: "Not here" });
     const [lat, lon] = ["lat", "lon"].map((k) => Number(url.searchParams.get(k) || NaN)) as [number, number];
@@ -228,8 +258,8 @@ async function start() {
 
 if (isMainThread) {
   const what = process.argv[2];
-  if (what === "load" || what === "past") {
-    (what === "load" ? loadJob : loadPast)(Date.parse(process.argv[3] ?? "")).then(
+  if (what === "load" || what === "update" || what === "past") {
+    ({ load: loadJob, update: loadUpdate, past: loadPast })[what](Date.parse(process.argv[3] ?? "")).then(
       () => process.exit(0),
       (err) => {
         say(String(err));
