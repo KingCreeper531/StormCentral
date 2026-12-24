@@ -98,3 +98,27 @@ describe("a storm's details", () => {
     expect(/<svg.*?<\/svg>/s.exec(html)![0]).toContain('fill="#ffffff"');
   });
 });
+
+describe("whether a storm comes to the place", () => {
+  it("is the card's first line, with the minutes it goes with", () => {
+    const text = detail(near);
+    expect(text).toMatch(/Coming toward you 8 mi southwest of Culbertson/);
+    expect(text).toContain("the storm reaches Culbertson, NE in about");
+    expect(text).not.toContain("for this storm only");
+  });
+  it("says of one that goes away that others can come", () => {
+    const text = detail({ ...near, ...destination(CULBERTSON, 45, 60), tvs: null });
+    expect(text).toContain("Moving away from you");
+    expect(text).toContain("for this storm only");
+  });
+  it("leaves it to the tornado warning over the place", () => {
+    const text = detail({ ...near, ...destination(CULBERTSON, 45, 60), tvs: null }, { warned: true });
+    expect(text).not.toMatch(/Moving away|this storm only/);
+    expect(text).toContain("37 mi northeast of Culbertson");
+  });
+  it("doesn't call a storm standing still whose motion isn't known", () => {
+    expect(detail(far)).toContain("Which way it moves isn't known yet");
+    expect(detail(far)).toContain("Moving Not known yet");
+    expect(detail(far)).not.toContain("Stationary");
+  });
+});

@@ -70,3 +70,32 @@ it("says where a warning's storm is going by compass point, not in degrees", () 
   expect(facts(272, 30)).toBe("W at 35 mph");
   expect(facts(0, 0)).toBe("Stationary");
 });
+
+describe("whether a warning holds for the place", () => {
+  const box = (west: number, east: number) => ({ type: "Polygon" as const, coordinates: [[west, east, east, west, west].map((x, i) => [DEFAULT_LOCATION.lon + x, DEFAULT_LOCATION.lat + (i === 1 || i === 0 || i === 4 ? -0.3 : 0.3)])] });
+  const say = (geometry: WeatherAlert["geometry"], more: Partial<WeatherAlert> = {}, props: object = {}) => {
+    const alert: WeatherAlert = { ...FREEZE, lean: false, description: "Text.", event: "Severe Thunderstorm Warning", geometry, sent: "2026-12-24T00:30:00Z", expires: "2099-01-01T00:00:00Z", ends: "2099-01-01T00:00:00Z", ...more };
+    return renderToString(createElement(QueryClientProvider, { client: new QueryClient() }, createElement(AlertDetail, { alert, now: NOW, timeZone: "America/Chicago", ...props }))).replace(/\u00a0/g, " ");
+  };
+  const OUTLINE = "The outline is the area warned, not the storm itself.";
+
+  it("says inside, outside and how far, or at its edge", () => {
+    expect(say(box(-0.3, 0.3))).toContain("Your place is inside this warning");
+    expect(say(box(0.3, 0.6))).toMatch(/You are outside this warning, 1\d(\.\d)? mi from its edge/);
+    expect(say(box(0.005, 0.6))).toContain("Your place is right at the edge of this warning");
+    expect(say(box(0.3, 0.6))).toContain(OUTLINE);
+  });
+  it("doesn't put a place outside its own warning", () => {
+    expect(say(box(0.005, 0.6), {}, { own: true })).not.toMatch(/outside|edge of/);
+  });
+  it("speaks of the area for a watch, and for a warning that's over", () => {
+    expect(say(box(0.3, 0.6), { event: "Tornado Watch" })).toContain("is outside the area it covers.");
+    const over = say(box(0.3, 0.6), { expires: "2013-05-20T20:00:00Z", ends: "2013-05-20T20:00:00Z" });
+    expect(over).toContain("is outside the warning area.");
+    expect(over).not.toContain("You are outside");
+  });
+  it("says nothing without an outline, or in the dialog that has said it", () => {
+    expect(say(null)).not.toMatch(/inside|outside/);
+    expect(say(box(0.3, 0.6), {}, { whole: true })).not.toContain("You are outside");
+  });
+});

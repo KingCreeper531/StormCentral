@@ -64,12 +64,16 @@ const RANK: Record<StormReportKind, number> = { tornado: 8, funnel: 7, hail: 6, 
 const SIG_HAIL_MM = 50.8;
 const SIG_WIND_MS = 33.4;
 
+const OLD_MIN = 60;
+
 /** One report as a mark: what's drawn, and what its group shows if it ends up standing for one. */
 interface Mark extends MapReport {
   kind: StormReportKind;
   sig: boolean;
   /** 0 for a fresh report, 1 at the end of the window. */
   age: number;
+  /** It no longer says where the storm is (use-layer-click). */
+  old: boolean;
   /** "2.00 in", "63 mph", or nothing. */
   label: string;
   size: number;
@@ -124,6 +128,7 @@ export function StormReportsLayer({
         // Newer reports of the same kind paint above older ones.
         z: (RANK[r.kind] ?? 0) * 10 + (1 - age) * 9,
         age,
+        old: ageMin >= OLD_MIN,
         label: !size ? "" : wind ? fmt.wind(size) : fmt.precip(size),
         size,
       };
@@ -138,7 +143,7 @@ export function StormReportsLayer({
       const spec: TileSpec = { shape: "square", glyph: top.glyph, count: groupCount(ids.length) };
       // A group shows its worst: the largest hail or strongest gust under it.
       const worst = all.reduce((a, b) => (b.size > a.size ? b : a));
-      return { top, ids, spec, label: worst.label, sig: all.some((m) => m.sig), at: standAside(top, zoom, { lines, points: rotations }) };
+      return { top, ids, all, spec, label: worst.label, sig: all.some((m) => m.sig), at: standAside(top, zoom, { lines, points: rotations }) };
     });
   }, [marks, zoom, lines, rotations]);
 
@@ -165,12 +170,13 @@ export function StormReportsLayer({
             scale: m.sig ? 1.3 : 0.9,
             z: m.z,
             opacity: 1 - 0.65 * m.age,
+            old: m.old,
           },
         })),
-        ...tiles.map(({ top, ids, spec, label, sig, at }) => ({
+        ...tiles.map(({ top, ids, all, spec, label, sig, at }) => ({
           type: "Feature" as const,
           geometry: { type: "Point" as const, coordinates: [at.lon, at.lat] },
-          properties: { kind: REPORT_SRC_KIND.tile, id: top.id, ids: JSON.stringify(ids), icon: tileId(spec), scale: sig ? 1.15 : 1, z: top.z, opacity: 1 - 0.45 * top.age, label },
+          properties: { kind: REPORT_SRC_KIND.tile, id: top.id, ids: JSON.stringify(ids), icon: tileId(spec), scale: sig ? 1.15 : 1, z: top.z, opacity: 1 - 0.45 * top.age, label, old: all.every((m) => m.old) },
         })),
       ],
     }),

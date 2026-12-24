@@ -1,6 +1,6 @@
 "use client";
 
-import type { MapLayerMouseEvent, MapMouseEvent, Map as MlMap } from "maplibre-gl";
+import type { MapGeoJSONFeature, MapLayerMouseEvent, MapMouseEvent, Map as MlMap } from "maplibre-gl";
 import { useEffect, useRef } from "react";
 import { mapAlive, useMapContext } from "../map-view";
 
@@ -21,6 +21,29 @@ interface Target {
 /** Every map's layers that answer a click, whichever component drew them. */
 const targets = new WeakMap<MlMap, Set<Target>>();
 
+/** What people mean when they press a little beside it: the outline of a storm's warning, and a storm. */
+const MEANT = ["warn-fill", "cell-dot"];
+/** An old report answers a press on its picture only (px from its middle), not on the room around it, where a storm's warning or a storm is this near. */
+const PICTURE = 12;
+const BESIDE = [6, 14, 22];
+
+/** The nearest storm's warning or storm around a press that hit nothing (within 14 px), or an old report's edge. */
+function beside(map: MlMap, { x, y }: MapMouseEvent["point"], hit: MapGeoJSONFeature | undefined, layers: string[]): MapGeoJSONFeature[] {
+  if (hit) {
+    if (!hit.properties?.old || hit.geometry.type !== "Point") return [];
+    const at = map.project(hit.geometry.coordinates as [number, number]);
+    if (Math.hypot(at.x - x, at.y - y) <= PICTURE) return [];
+  }
+  const meant = layers.filter((id) => MEANT.includes(id));
+  if (meant.length)
+    for (const r of BESIDE.slice(0, hit ? 3 : 2)) {
+      // Not the wash of a watch or an advisory, which can cover a state.
+      const near = map.queryRenderedFeatures([[x - r, y - r], [x + r, y + r]], { layers: meant }).filter((f) => f.layer.id !== "warn-fill" || f.properties.look === "storm");
+      if (near.length) return near;
+    }
+  return [];
+}
+
 /** One click has one answer: the topmost mark there, as it's seen, and not the layer that was switched on last. */
 function onMapClick(e: MapMouseEvent) {
   const map = e.target;
@@ -29,7 +52,9 @@ function onMapClick(e: MapMouseEvent) {
   const layers = all.flatMap((x) => x.ids).filter((id) => map.getLayer(id));
   if (!layers.length) return;
   // MapLibre lists the topmost first.
-  const hits = map.queryRenderedFeatures(e.point, { layers });
+  const on = map.queryRenderedFeatures(e.point, { layers });
+  const near = beside(map, e.point, on[0], layers);
+  const hits = near.length ? near : on;
   const asked = new Set<Target>();
   for (const hit of hits) {
     const owner = all.find((x) => x.ids.includes(hit.layer.id));

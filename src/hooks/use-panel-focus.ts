@@ -6,7 +6,7 @@ import { useEffect, type RefObject } from "react";
  * Keyboard focus for a panel that leaves the page usable (a detail beside the map, a small menu): it goes into the
  * panel when it opens, and back to what opened it when it closes, unless something else has it by then. `key`: what
  * the panel shows; another thing in the same panel takes the focus again but keeps the first opener. `scrollBack`:
- * the opener is in a list that scrolled meanwhile, so it's brought back into view.
+ * the panel takes the place of the list its opener is in: it starts at its top, and the opener is brought back into view.
  */
 export function usePanelFocus(ref: RefObject<HTMLElement | null>, key: string, { scrollBack = false }: { scrollBack?: boolean } = {}) {
   useEffect(() => {
@@ -19,5 +19,7 @@ export function usePanelFocus(ref: RefObject<HTMLElement | null>, key: string, {
   }, [ref, scrollBack]);
   useEffect(() => {
     ref.current?.focus({ preventScroll: true });
-  }, [ref, key]);
+    // From its first line, however far down the list was.
+    if (scrollBack) ref.current?.parentElement?.scrollTo(0, 0);
+  }, [ref, key, scrollBack]);
 }

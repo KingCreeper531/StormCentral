@@ -1,0 +1,67 @@
+import { describe, expect, it } from "vitest";
+import type { StormCell } from "./feeds/storm-cells";
+import { cellEta } from "./feeds/storm-parse";
+import { destination, haversineKm } from "./geo";
+import { translator } from "./i18n/core";
+import "./i18n/all";
+import { courseWords, stormCourse } from "./storm-course";
+import { CORRIDOR_KM } from "./storm-eta";
+
+const NORMAN = { lat: 35.22, lon: -97.44 };
+const NOW = Date.parse("2026-05-20T20:00:00Z");
+const MI = 1.609344;
+/** A storm so many miles from Norman in that direction, 4 minutes after its scan. */
+const storm = (side: number, miles: number, from: number, speedKt: number | null, minutes = 4) =>
+  ({ ...destination(NORMAN, side, miles * MI), time: new Date(NOW - minutes * 60_000).toISOString(), motion: speedKt == null ? null : { fromDeg: from, speedKt } }) as StormCell;
+const miles = (km: number) => `${Math.round(km / MI)} mi`;
+const say = (c: StormCell, t = translator("en")) => {
+  const course = stormCourse(c, NORMAN, NOW);
+  return course && courseWords(course, t, miles).line;
+};
+
+describe("whether a storm comes to the place", () => {
+  it("says it in one line", () => {
+    // The one readers asked about: 57 miles northeast, moving northeast at 54 mph.
+    expect(say(storm(45, 57, 225, 47))).toBe("Moving away from you");
+    expect(say(storm(225, 30, 225, 35))).toBe("Coming toward you");
+    expect(say(storm(20, 9, 225, 30))).toBe("Near you now, moving away");
+    expect(say(storm(225, 60, 225, 30))).toBe("Moving toward you, more than an hour away");
+    expect(say(storm(330, 28, 200, 6))).toBe("Moving slowly: where it goes isn't certain");
+    expect(say(storm(120, 25, 0, null))).toBe("Which way it moves isn't known yet");
+  });
+  it("says how far off one passes, and on which side", () => {
+    // Moving east, 20 miles south of the place, and 8 miles north of it.
+    const south = destination(destination(NORMAN, 180, 20 * MI), 270, 25 * MI);
+    expect(say({ ...storm(0, 0, 270, 40), ...south })).toBe("Passes about 20 mi south of you");
+    expect(say({ ...storm(0, 0, 270, 40), ...destination(destination(NORMAN, 0, 8 * MI), 270, 25 * MI) })).toBe("Passes close by, about 8 mi north of you");
+    expect(say({ ...storm(0, 0, 270, 40), ...south }, translator("es"))).toBe("Pasa a cerca de 20 mi al sur de ti");
+    expect(say({ ...storm(0, 0, 270, 20), ...south })).toBe("On course to pass south of you, in more than an hour");
+  });
+  it("is about the storm where it is now, not where the radar saw it", () => {
+    // Seen 5 miles short of the place 20 minutes ago, it has gone over it since.
+    expect(say(storm(225, 5, 225, 45, 20))).toBe("Near you now, moving away");
+  });
+  it("says nothing about one far away", () => {
+    expect(say(storm(45, 170, 225, 47))).toBeNull();
+  });
+  it("never contradicts the minutes of its arrival", () => {
+    let arrive = 0;
+    for (let side = 0; side < 360; side += 15)
+      for (const far of [1, 4, 8, 14, 16, 30, 60, 100])
+        for (let from = 0; from < 360; from += 15)
+          for (const kt of [0, 1, 6, 12, 30, 60]) {
+            const c = storm(side, far, from, kt);
+            const comes = cellEta(c, NORMAN, { now: NOW, corridorKm: CORRIDOR_KM }) != null;
+            expect(stormCourse(c, NORMAN, NOW)!.kind === "toward").toBe(comes);
+            arrive += Number(comes);
+          }
+    expect(arrive).toBeGreaterThan(500);
+  });
+  it("only says how far one passes when that's more than the corridor of an arrival", () => {
+    for (let from = 0; from < 360; from += 5) {
+      const course = stormCourse(storm(200, 25, from, 40), NORMAN, NOW)!;
+      if ("missKm" in course) expect(course.missKm).toBeGreaterThan(CORRIDOR_KM);
+      expect(haversineKm(storm(200, 25, from, 40), NORMAN)).toBeGreaterThan(CORRIDOR_KM);
+    }
+  });
+});

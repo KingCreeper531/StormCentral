@@ -21,11 +21,11 @@ import { useWarningFrame } from "../map/layers/use-warning-frame";
 import { WideViewButton } from "../map/layers/wide-view-button";
 import { OpeningLead } from "../opening";
 import { FloodKey } from "../radar/flood-key";
-import { KeyButton, KeyPanel, LegendCard, ScaleWords } from "../radar/legend-card";
+import { KeyButton, KeyOnDemand, LegendCard, ScaleWords } from "../radar/legend-card";
 import { LoopProvider, useLoop } from "../radar/loop-context";
 import { RadarReading } from "../radar/reading-line";
 import { LayerLegends, MapNotes } from "../radar/map-notes";
-import { LoopExport } from "../radar/on-demand";
+import { ColorHint, LoopExport } from "../radar/on-demand";
 import { SHORT_QUERY, useColumnWidth } from "../radar/column-size";
 import { HiddenColumn, RadarColumn, useColumnOpen } from "../radar/radar-column";
 import { RadarMap } from "../radar/radar-map";
@@ -355,7 +355,10 @@ export function SevereMode() {
               // Phones: above the sheet while it's half open.
               style={sheetOver ? { bottom: sheetOver + 10 } : undefined}
             >
-              <MapNotes data={data} legends={desktop && !short} calm={!!calm && !wanted} onPickDate={pickDate} className="flex-1" />
+              <div className="flex min-w-0 flex-1 flex-col items-start gap-2">
+                {(!desktop || short) && !sheetOver && !opening.opening.warning && <ColorHint data={data} className="on-frame map-card pointer-events-auto max-[15rem]:hidden" />}
+                <MapNotes data={data} legends={desktop && !short} calm={!!calm && !wanted} onPickDate={pickDate} className="w-full" />
+              </div>
               {(!desktop || short) && (
                 <ZoomPair map={map} onTouch={touched} before={<WideViewButton {...wideView} icon className={ZOOM_BUTTON} />} hidden={!!calm && !wanted} className="pointer-events-auto ml-auto" />
               )}
@@ -369,18 +372,18 @@ export function SevereMode() {
                 className={cn("absolute z-40 max-h-[calc(100%-var(--slab-h,0px)-20px)]", desktop && !short ? "right-[106px] bottom-4 w-[min(360px,calc(100%-122px))]" : "right-2.5 bottom-2.5 w-[min(380px,calc(100%-20px))]")}
               />
             )}
-            {tools.key && (
-              <KeyPanel
-                data={data}
-                map={map}
-                phone={!desktop || short}
-                calm={!!calm && !wanted}
-                onClose={closeKey}
-                extra={(!desktop || short) && <div className="map-cards space-y-2 empty:hidden [&>.overlay]:w-full!"><LayerLegends data={data} /><FloodKey data={data} variant="key" /></div>}
-                className={cn("absolute z-40", desktop && !short ? "left-4 w-[min(436px,calc(100%-32px))] max-h-[calc(100%-var(--map-tools-top,150px)-16px)]" : "right-2.5 bottom-2.5 max-h-[calc(100%-var(--slab-h,0px)-20px)] w-[min(420px,calc(100%-20px))]")}
-                style={desktop && !short ? { top: legendH + 24 } : undefined}
-              />
-            )}
+            <KeyOnDemand
+              open={tools.key}
+              noteClass="top-[calc(var(--slab-h,0px)+10px)]"
+              data={data}
+              map={map}
+              phone={!desktop || short}
+              calm={!!calm && !wanted}
+              onClose={closeKey}
+              extra={(!desktop || short) && <div className="map-cards space-y-2 empty:hidden [&>.overlay]:w-full!"><LayerLegends data={data} /><FloodKey data={data} variant="key" /></div>}
+              className={cn("absolute z-40", desktop && !short ? "left-4 w-[min(436px,calc(100%-32px))] max-h-[calc(100%-var(--map-tools-top,150px)-16px)]" : "right-2.5 bottom-2.5 max-h-[calc(100%-var(--slab-h,0px)-20px)] w-[min(420px,calc(100%-20px))]")}
+              style={desktop && !short ? { top: legendH + 24 } : undefined}
+            />
 
             {/* Details, where the map has room for them beside the storm. */}
             {floating && (
