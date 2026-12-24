@@ -48,6 +48,8 @@ export function useWarningFrame({
   view: FramedView;
   showWide: () => void;
   showWarning: () => void;
+  /** For MapView's `onMap`: a warning that's known by then is in view from the first thing drawn. */
+  opens: (map: MlMap) => void;
   /** For buttons that zoom or move the map themselves: from then on it's the person's. */
   touched: () => void;
 } {
@@ -75,5 +77,5 @@ export function useWarningFrame({
     });
   }, [framer, map, alert, lat, lon, travelling, marks, now, padding, openingZoom, enabled]);
 
-  return useMemo(() => ({ view, showWide: framer.showWide, showWarning: framer.showWarning, touched: framer.touched }), [view, framer]);
+  return useMemo(() => ({ view, opens: (map) => framer.attach(map, movable), showWide: framer.showWide, showWarning: framer.showWarning, touched: framer.touched }), [view, movable, framer]);
 }

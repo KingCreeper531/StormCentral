@@ -302,6 +302,19 @@ describe("a warning that one list has from the weather service and the other fro
     expect(broadcastWarnings([archived, own], NOW)).toEqual([own]);
     expect(nearAlerts([archived], [own], place, 100).map((n) => n.alert)).toEqual([own]);
   });
+  it("isn't the place's any more when the archive's later message has left it, in every list alike", () => {
+    const east = { ...tornado("iem-1", 15), geometry: { type: "Polygon" as const, coordinates: [[[-97.3, 35], [-97, 35], [-97, 36], [-97.3, 36], [-97.3, 35]]] } };
+    expect(alertsFor(place, [own], [east], NOW)).toEqual([]);
+    expect(nearAlerts([east], [own], place, 100).filter((n) => n.inside)).toEqual([]);
+    expect(nearAlerts([east], [own], place, 100).map((n) => n.alert)).toEqual([east]);
+  });
+  it("is one also when it runs over New Year and only one copy says when it began", () => {
+    const [before, after] = ["2026-12-31T23:40:00.000Z", "2027-01-01T00:10:00.000Z"];
+    const on = { sent: after, expires: "2027-01-01T00:40:00.000Z", ends: "2027-01-01T00:40:00.000Z" };
+    const [mine, theirs] = [{ ...tornado("urn:1", 0), ...on, issued: undefined }, { ...tornado("iem-1", 0), ...on, issued: before }] as WeatherAlert[];
+    expect(withoutCopies([mine!, theirs!])).toEqual([mine]);
+    expect(alertsFor(place, [mine!], [theirs!], Date.parse(after) + 60_000)).toEqual([mine]);
+  });
   it("is the archive's when that is of a later message, and another warning stays another", () => {
     const [later, other] = [tornado("iem-1", 15), tornado("iem-2", 10, 46)];
     expect(alertsFor(place, [own], [later], NOW)).toEqual([later]);

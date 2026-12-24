@@ -29,6 +29,7 @@ import { FORECAST_PATIENCE_MS, LoadFailed, useNeverLoaded } from "../ui/load-fai
 import { ScoreReadout } from "../ui/meter";
 import { Row, Skeleton } from "../ui/misc";
 import { Figure, FIGURE_2, Section, Sections } from "../ui/section";
+import { UnderWarnings } from "../shell/under-warnings";
 
 const BITE_COLOR = "var(--color-series-3)";
 // Solunar periods shade the bite chart as neutral context behind the data,
@@ -60,7 +61,7 @@ const sentence = (s: string) => s.charAt(0).toUpperCase() + s.slice(1).toLowerCa
  * Phones: one column in reading order (bite index, hourly outlook, moon,
  * barometer, water, rivers). Desktop: rows of open sections.
  */
-export function AnglerMode() {
+function AnglerMode() {
   const t = useT();
   const forecast = useForecast();
   const failed = useNeverLoaded(forecast, FORECAST_PATIENCE_MS);
@@ -346,3 +347,10 @@ function Barometer({ f, now }: { f: Forecast; now: number }) {
     </Section>
   );
 }
+
+/** The page as it opens: under the place's warnings, once those are known. */
+export const AnglerModePage = () => (
+  <UnderWarnings>
+    <AnglerMode />
+  </UnderWarnings>
+);

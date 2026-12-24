@@ -32,10 +32,10 @@ export function afterWarnings(ready: readonly (Promise<unknown> | undefined)[], 
 export const MODE_CODE: Record<ModeId, () => Promise<React.ComponentType>> = {
   daily: () => import("../modes/daily-mode").then((m) => m.DailyMode),
   severe: () => warningsFirst.then(() => import("../modes/severe")).then((m) => m.Severe),
-  drone: () => import("../modes/drone-mode").then((m) => m.DroneMode),
-  angler: () => import("../modes/angler-mode").then((m) => m.AnglerMode),
-  air: () => import("../modes/air-mode").then((m) => m.AirMode),
-  professional: () => import("../pro/professional-workspace").then((m) => m.ProfessionalWorkspace),
+  drone: () => import("../modes/drone-mode").then((m) => m.DroneModePage),
+  angler: () => import("../modes/angler-mode").then((m) => m.AnglerModePage),
+  air: () => import("../modes/air-mode").then((m) => m.AirModePage),
+  professional: () => import("../pro/professional-page").then((m) => m.ProfessionalPage),
 };
 
 /** The typeface of the figures on the radar, the rivers and the like. Daily starts without it (app/layout), so it comes with the other modes' code. */

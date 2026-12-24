@@ -7,8 +7,9 @@ import { useCanRecolor } from "@/hooks/use-safe-colors";
 import { useIn48 } from "@/hooks/use-in48";
 import { useT } from "@/lib/i18n/use-t";
 import { OWN_MAP_HIDDEN } from "@/lib/radar/joined-basics";
-import { areaAt, lower48InView, MOSAIC_AREAS, seenWell } from "@/lib/radar/areas";
+import { lower48InView, MOSAIC_AREAS, seenWell } from "@/lib/radar/areas";
 import { INTL_RADARS, intlMinutes, intlRadarsInView, isIntlRadarId } from "@/lib/radar/intl";
+import { noRadarSees } from "@/lib/radar/unseen";
 import { satelliteLabel } from "@/lib/radar/satellite";
 import { cn } from "@/lib/utils";
 import { untilIn } from "@/lib/weather/view";
@@ -50,7 +51,8 @@ function CoverageNote({ data: d }: { data: RadarData }) {
   const { loc, bbox, placeName } = d;
   const at = [loc.lon, loc.lat, loc.lon, loc.lat] as const;
   const inView = !!bbox && loc.lon >= bbox.west && loc.lon <= bbox.east && loc.lat >= bbox.south && loc.lat <= bbox.north;
-  const blind = loop.area && inView && areaAt(loc) === null && !(d.layers.intlRadar && intlRadarsInView(at).length > 0);
+  const unseen = noRadarSees(loc, d.layers.intlRadar);
+  const blind = loop.area && inView && unseen;
   const far = loop.area && inView && !blind && !seenWell(loc) && !(d.layers.intlRadar && intlRadarsInView(at).length > 0);
   const list = (names: string[]) => new Intl.ListFormat(t.locale).format(names.map((n) => t(n)));
   const names = (ids: readonly (keyof typeof MOSAIC_AREAS)[]) => list(ids.map((id) => MOSAIC_AREAS[id].name));
@@ -68,11 +70,12 @@ function CoverageNote({ data: d }: { data: RadarData }) {
   const left = ahead?.nowcast ? loop.without : ahead?.forecast ? [...loop.beside.map((b) => b.id), ...(inCanada ? ["eccc"] : [])] : [];
   const others = left.flatMap((id) => (id in MOSAIC_AREAS ? [MOSAIC_AREAS[id as keyof typeof MOSAIC_AREAS].name] : isIntlRadarId(id) ? [INTL_RADARS[id].country] : []));
   const text =
-    loop.unavailable === "nowhere"
+    // The place by its name from the first moment, before the map has told where it looks.
+    loop.unavailable === "nowhere" && !(unseen && (inView || !bbox))
       ? t("No radar sees this part of the map.")
       : loop.unavailable === "no-archive"
         ? t("The radar archive has the lower 48 states only.")
-        : blind
+        : blind || loop.unavailable === "nowhere"
           ? t("No radar sees {place}.", { place: placeName })
           : far
             ? t("The nearest radar is too far from {place} to see most of the rain there.", { place: placeName })

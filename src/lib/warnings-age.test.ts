@@ -42,6 +42,22 @@ describe("how old the warnings are", () => {
   });
 });
 
+it("a list with the warnings' texts stays for two minutes before an archive's takes its place, unless that has a new warning", () => {
+  const sent = (min: number) => ({ sent: new Date(HERE + min * 60_000).toISOString() });
+  const listChanged = new Date(HERE - 3 * 60_000).toISOString();
+  type List = { alerts: { sent: string }[]; listChanged: string; from?: string; old?: number };
+  const mine: List = { alerts: [sent(-20)], listChanged };
+  const archive: List = { ...mine, from: "iem" };
+  const before = (min: number) => ({ data: mine, dataUpdatedAt: HERE - min * 60_000 });
+  expect(newest(archive, before(1), HERE)).toEqual({ ...mine, old: 60 });
+  expect(newest(archive, before(2.5), HERE)).toBe(archive);
+  const news = { ...archive, alerts: [sent(-20), sent(-1)] };
+  expect(newest(news, before(1), HERE)).toBe(news);
+  expect(newest(archive, { data: archive, dataUpdatedAt: HERE - 60_000 }, HERE)).toBe(archive);
+  // Nor does one of no known time: it can't tell what is new.
+  expect(newest(archive, { ...before(1), data: { ...mine, listChanged: "" } }, HERE)).toBe(archive);
+});
+
 describe("a list from the archive, whose times are whole minutes", () => {
   const T = HERE;
   const at = (s: number) => new Date(T + s * 1000).toISOString();

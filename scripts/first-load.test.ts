@@ -20,6 +20,7 @@ const PAGES = {
   news: { files: [...EVERY_PAGE, "src/app/news/page.tsx"], limit: 112 },
   settings: { files: [...EVERY_PAGE, "src/app/settings/page.tsx"], limit: 134 },
   daily: { files: [...HOME, "src/components/modes/daily-mode.tsx"], limit: 190 },
+  // The red warning's bar shares the opening's code from Pro's side: cut into more files that packs 1.7 KB worse here.
   // 12 KB of it draw the picture the radar opens with (map/opening-picture.ts): warnings and rain are there some two seconds sooner.
   radar: { files: [...HOME, "src/components/modes/severe.tsx"], limit: 590 },
 } as const;

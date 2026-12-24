@@ -453,9 +453,10 @@ public final class AlertsWorker extends Worker {
             for (WarningRules.News n : since) {
                 String spot = WarningRules.spotTold(spots, n.event, p.id, spot(p));
                 // The place has moved out of it: back in, nothing would be said again, so it stays until its end. Nor does that
-                // count as missing: back at the first spot, it would go by the first list, between two messages too.
+                // count as missing: back at the first spot, it would go by the first list, between two messages too. What was
+                // counted there isn't forgotten, though, or somebody who comes and goes would keep a cancelled one.
                 boolean out = n.gone && !spot.equals(spot(p));
-                if (!n.gone || out) missing.remove(n.event + "@" + p.id);
+                if (!n.gone) missing.remove(n.event + "@" + p.id);
                 if (out || (n.gone && !WarningRules.goneForGood(missing, n.event, p.id, listAt))) continue;
                 if (WarningRules.isAnothers(spots, n.event, p.id, spot(p))) continue;
                 for (double level : WarningRules.LEVELS) {
