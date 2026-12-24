@@ -5,5 +5,7 @@ export async function register() {
     neverKeepErrors();
     const { sendPacked } = await import("./lib/server/packed");
     sendPacked();
+    const { shedWhenFull } = await import("./lib/server/shed");
+    shedWhenFull();
   }
 }
