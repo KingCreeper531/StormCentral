@@ -74,14 +74,20 @@ function open(): Promise<IDBDatabase> {
 }
 
 /** Longer than any storage that works takes. One that never answers (Safari has had that) mustn't hold up a warning. */
-const LIMIT_MS = 2000;
+export const LIMIT_MS = 2000;
+/** After that it isn't asked for so long: one warning asks several times, and is to wait once at most. */
+const REST_MS = 10_000;
+let restUntil = 0;
 
 async function once<T>(mode: IDBTransactionMode, ask: (table: IDBObjectStore) => IDBRequest<T>): Promise<T> {
+  // By a clock that nobody sets.
+  if (performance.now() < restUntil) throw new Error("The storage didn't answer a moment ago");
   let timer: ReturnType<typeof setTimeout> | undefined;
   const limit = new Promise<never>((_, reject) => {
     timer = setTimeout(() => {
-      // The next one tries from the start.
+      // Then it's tried from the start.
       db = null;
+      restUntil = performance.now() + REST_MS;
       reject(new Error("The storage doesn't answer"));
     }, LIMIT_MS);
   });
@@ -111,10 +117,19 @@ export const pushStore: Store = {
 /** In the page's own storage: warnings while the app is closed were switched on here (web-push.ts notes it). */
 export const ON_KEY = "stormcentral:push";
 
+/** For the page: whether that was switched on here, without asking the storage. */
+export function wasSwitchedOn(): boolean {
+  try {
+    return localStorage.getItem(ON_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
 /** For the page: whether our server may wake this browser. Where that was never switched on, the storage isn't even asked. */
 export async function isOn(store: Store = pushStore): Promise<boolean> {
+  if (!wasSwitchedOn()) return false;
   try {
-    if (localStorage.getItem(ON_KEY) !== "1") return false;
     return !!(await store.get("state"))?.on;
   } catch {
     return false;
@@ -126,11 +141,11 @@ const LOCK = "stormcentral:telling";
 const WAIT_MS = 3000;
 
 /** One at a time, on this whole device: the page and the service worker. Not held up by one that got stuck. */
-export async function inTurn<T>(work: () => Promise<T>): Promise<T> {
+export async function inTurn<T>(work: () => Promise<T>, waitMs = WAIT_MS): Promise<T> {
   const locks = typeof navigator === "undefined" ? undefined : navigator.locks;
   if (!locks) return work();
   const waiting = new AbortController();
-  const timer = setTimeout(() => waiting.abort(), WAIT_MS);
+  const timer = setTimeout(() => waiting.abort(), waitMs);
   let mine = false;
   try {
     return (await locks.request(LOCK, { signal: waiting.signal }, () => {

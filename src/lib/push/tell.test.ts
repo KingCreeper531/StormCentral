@@ -1,7 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
+import { checkWarnings, type EngineIO } from "../alerting/engine";
 import "../i18n/all";
 import { normalizeAlert } from "../alerts";
 import { dangerLevel, eventOf } from "../alerting/told";
+import type { WatchConfig } from "../alerting/types";
 import type { WeatherAlert } from "../api/types";
 import { inForce, noteChanges, noteNews, packNews, readMessage, type NwsMessage, type StillOn, type ToldAreas } from "../server/push/news";
 import list from "../server/push/testing/for-phones.json";
@@ -108,13 +110,46 @@ describe("what a browser shows", () => {
     const d = device();
     const [text] = d.from([warning("NEW", 0, 45, AROUND)]);
     const kv = new Map([["seen-alerts", JSON.stringify({ "2026.KOUN.TO.W.0051@home": NOW + 45 * MINUTE })], ["seen-alert-levels", JSON.stringify({ "2026.KOUN.TO.W.0051@home": 0 })]]);
-    await shareTold({ kvGet: (k) => kv.get(k) ?? null, kvSet: (k, v) => void kv.set(k, v) }, d.store);
+    await shareTold({ now: () => NOW, kvGet: (k) => kv.get(k) ?? null, kvSet: (k, v) => void kv.set(k, v) }, d.store);
     expect(await d.push(text)).toEqual(["Tornado Warning: Home | Until 4:45 PM. For Cleveland County"]);
     // And the other way round: the page knows what came here.
     const [next] = d.from([warning("NEW", 1, 45, AROUND, "Flash Flood Warning", "FF.W.0007")]);
     await d.push(next);
-    await shareTold({ kvGet: (k) => kv.get(k) ?? null, kvSet: (k, v) => void kv.set(k, v) }, d.store);
+    await shareTold({ now: () => NOW, kvGet: (k) => kv.get(k) ?? null, kvSet: (k, v) => void kv.set(k, v) }, d.store);
     expect(kv.get("seen-alerts")).toContain("2026.KOUN.FF.W.0007@home");
+  });
+
+  it("one the page takes down only by two lists from after it came, a minute apart", async () => {
+    const d = device();
+    await d.push(d.from([warning("NEW", 0, 45, AROUND)])[0]);
+    const kv = new Map<string, string>();
+    let listed = 0;
+    const replace = vi.fn();
+    const page: EngineIO = {
+      now: () => d.io.now(),
+      kvGet: (k) => kv.get(k) ?? null,
+      kvSet: (k, v) => void kv.set(k, v),
+      fetchAlerts: async () => [],
+      fetchForecast: () => Promise.reject(new Error("not asked")),
+      fetchAir: () => Promise.reject(new Error("not asked")),
+      notify: () => true,
+      replace,
+      listAt: () => NOW + listed * MINUTE,
+      turn: async (tell) => {
+        await shareTold(page, d.store);
+        return tell();
+      },
+    };
+    const taken = async (at: number, list: number) => {
+      d.at(at);
+      listed = list;
+      replace.mockClear();
+      await checkWarnings({ ...CONFIG, rules: [], drone: {} } as unknown as WatchConfig, page);
+      return replace.mock.calls.length > 0;
+    };
+    // The page's own list is from before the warning, and the next one from between its two messages.
+    expect([await taken(1, -2), await taken(2, 1.5), await taken(2, 1.5), await taken(3, 2.4)]).toEqual([false, false, false, false]);
+    expect(await taken(4, 3.8)).toBe(true);
   });
 
   it("in place of the one the page has shown, also when the place has moved on since", async () => {
@@ -126,7 +161,7 @@ describe("what a browser shows", () => {
     expect(d.kept.spots).toEqual({ "2026.KOUN.TO.W.0051@current": "35.22,-97.44" });
     // The page takes that over, and what it told first counts here.
     const kv = new Map<string, string>();
-    await shareTold({ kvGet: (k) => kv.get(k) ?? null, kvSet: (k, v) => void kv.set(k, v) }, d.store);
+    await shareTold({ now: () => NOW, kvGet: (k) => kv.get(k) ?? null, kvSet: (k, v) => void kv.set(k, v) }, d.store);
     expect(JSON.parse(kv.get("seen-alert-spots")!)).toEqual(d.kept.spots);
     d.kept.config = { ...d.kept.config!, places: [{ ...at, lat: 35.25, lon: -97.5 }] };
     d.at(20);
