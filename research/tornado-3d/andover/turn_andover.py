@@ -86,20 +86,20 @@ def frame(k):
     d.text(q, "to the camera", font=font(20), fill="#efefef", anchor="mm")
     d.rectangle((0, 0, 640, H), fill="#191919")
     d.text((40, 36), "Andover, Kansas", font=font(36, "-Bold"), fill="#efefef")
-    d.text((40, 84), "29 April 2022, a real tornado", font=font(26), fill="#efefef")
+    d.text((40, 84), "A test: a real tornado, 29 April 2022", font=font(26), fill="#efefef")
     box = (40, 140, 600, 540)
     if PIC is not None:
         im.paste(PIC.resize((560, 400), Image.LANCZOS), box[:2])
-        d.text((40, 550), "City Hall camera (City of Andover)", font=font(18), fill="#9c9c9c")
+        d.text((40, 550), "Camera: City of Andover, City Hall", font=font(18), fill="#9c9c9c")
     else:
         d.rectangle(box, outline="#666666")
         f = 0.44
         for s in (-1, 1): d.line([(320 + (a + s * b / 2) * f, 525 - z * f) for z, a, b in zip(h, side, w)], fill="#6aabf1", width=4)
         d.line([(40, 525), (600, 525)], fill="#666666", width=2)
-        d.text((40, 550), "The funnel's edge, traced from the City Hall camera", font=font(18), fill="#9c9c9c")
+        d.text((40, 550), "Funnel's edge, traced from the City of Andover's camera", font=font(18), fill="#9c9c9c")
     hi, lo = m[2], m[0]
     y = 600
-    for a, b in (("Distance from the camera", f"{dist / 1000:.1f} km (2.3 to 3.1)"),
+    for a, b in (("Distance from the camera", f"{dist / 1000:.1f} km (2.1 to 3.0)"),
                  ("Width, highest part seen", f"{m[1][0, 1]:.0f} m ({lo[0, 1]:.0f} to {hi[0, 1]:.0f})"),
                  ("Width half way down", f"{np.interp(h[-1] / 2 + h[0] / 2, h, w):.0f} m"),
                  ("Seen from", f"{h[0]:.0f} m up to {h[-1]:.0f} m or more")):

@@ -7,7 +7,7 @@ it is), `turn_andover.py` (the video), `rad.py` (the radar check, needs arm-pyar
 **Data.** The City Hall camera's film on
 [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Andover_Tornado,_April_29,_2022,_City_Hall_East_Camera.webm)
 (City of Andover; marked public domain there because no person held the camera; the city hasn't been asked). The
-[track map](https://www.weather.gov/ict/event_20220430) of the National Weather Service. Aerial pictures from USGS The
+[survey](https://www.weather.gov/ict/event_20220430) of the National Weather Service: 12.9 miles, up to 440 yards of damage. Aerial pictures from USGS The
 National Map. Radar KICT.
 
 **How.** One camera can't measure distance. But the tornado's track was surveyed, so where the line of sight meets the
@@ -23,18 +23,24 @@ track is where the tornado stood.
 
 | | |
 |---|---|
-| Distance | 2.6 km (2.3 to 3.1) |
-| Width at the top of the picture, about 790 m up | 133 m (102 to 173) |
-| Width about 490 m up | 64 m (48 to 85) |
-| Width at the lowest visible part, about 250 m up | 19 m (11 to 30) |
+| Distance | 2.6 km (2.1 to 3.0) |
+| Width at the top of the picture, about 790 m up | 130 m (97 to 162) |
+| Width about 480 m up | 63 m (46 to 78) |
+| Width at the lowest visible part, about 245 m up | 18 m (11 to 30) |
+
+A first run used the track traced from the survey's map picture (`cal.py` does that); these numbers use the official line
+from the Damage Assessment Toolkit, read into `track.npy`. The film fits the official line better (misfit 4.2 instead of
+5.7) and the distance stayed at 2.6 km.
 
 **What's assumed:** that it's round, and that it doesn't lean towards or away from the camera. One side only was filmed.
 
 **What's weak:**
-- The film seems to run at about twice real speed. The directions need 33 m (27 to 39) per second of film, while radar
+- The film seems to run at about twice real speed. The directions need 30 m (23 to 39) per second of film, while radar
   shows the rotation moving along the track at 15 to 17 m/s. At real speed the directions miss by up to 7 degrees and
   the camera would have to be aimed 7 degrees wrong. That's strong but indirect: nothing in the film proves its speed.
   If it did run at real speed, distances and sizes would be about half.
 - Airport reports of cloud heights that evening fit either case.
 - All ranges take the steady speed for granted. The tornado wobbled, most of all in the last 45 s.
-- There's no second view to check the shape against. The other Andover film on Commons shows only debris at close range.
+- There's no second view to check the shape against. The other Andover films on Commons
+  (Andover Public Schools' cameras) show only debris at close range, and JR Hehnly's photo (CC BY 3.0) shows a wider
+  funnel at another moment, with no time or place.
