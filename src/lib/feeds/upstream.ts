@@ -19,12 +19,19 @@ export interface UpstreamRequest {
 /** Resolves with the parsed JSON body; rejects with `HttpError` on a non-2xx status. */
 export type UpstreamTransport = (url: string, req: UpstreamRequest) => Promise<unknown>;
 
+/**
+ * Nothing in between may keep an answer: feeds manage that themselves (see cache.ts). `no-store` also sends
+ * "Cache-Control: no-cache", which Canada's weather service asks people not to do (its usage policy). For Next.js a
+ * `revalidate` of 0 says the same and sends nothing; Node keeps nothing of its own, and a browser only what the service
+ * says is good for a while (nothing of its warnings).
+ */
+const unkept = (url: string): RequestInit => (new URL(url).hostname.endsWith(".weather.gc.ca") ? { next: { revalidate: 0 } } : { cache: "no-store" });
+
 const fetchTransport: UpstreamTransport = async (url, { headers, timeoutMs }) => {
   const sentAt = Date.now();
   const { host } = new URL(url);
   const signal = withTimeout(undefined, timeoutMs);
-  // Feeds manage caching themselves (see cache.ts).
-  const ask = async () => (await takeEarly(url, signal)) ?? (await fetch(url, { cache: "no-store", headers, signal }));
+  const ask = async () => (await takeEarly(url, signal)) ?? (await fetch(url, { ...unkept(url), headers, signal }));
   const res = await ask().catch((err: unknown) => {
     noteAnswer(host, null);
     throw err;
@@ -182,7 +189,7 @@ export function upstreamText(url: string, { timeoutMs = 12_000, noCors = false, 
   return retryOnce(() =>
     inTurn(url, async () => {
       const res = await fetch(url, {
-        cache: "no-store",
+        ...unkept(url),
         headers: typeof window === "undefined" ? { "User-Agent": USER_AGENT } : {},
         signal: withTimeout(undefined, timeoutMs),
       });
