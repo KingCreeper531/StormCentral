@@ -1,0 +1,604 @@
+{
+ "frames": [
+  {
+   "id": "tornado-250517-02",
+   "case": "tornado",
+   "name": "Tornado night, Kentucky, birds in the air",
+   "kind": "tornado night",
+   "set": "practice",
+   "time": "2025-05-17T02:42:35Z"
+  },
+  {
+   "id": "tornado-250517-03",
+   "case": "tornado",
+   "name": "Tornado night, Kentucky, birds in the air",
+   "kind": "tornado night",
+   "set": "practice",
+   "time": "2025-05-17T03:50:00Z"
+  },
+  {
+   "id": "tornado-250517-05",
+   "case": "tornado",
+   "name": "Tornado night, Kentucky, birds in the air",
+   "kind": "tornado night",
+   "set": "practice",
+   "time": "2025-05-17T05:04:35Z"
+  },
+  {
+   "id": "bigwinter-260125-06",
+   "case": "bigwinter",
+   "name": "Wide winter storm with ice, Texas to New England",
+   "kind": "wide winter storm",
+   "set": "practice",
+   "time": "2026-01-25T06:46:50Z"
+  },
+  {
+   "id": "bigwinter-260125-14",
+   "case": "bigwinter",
+   "name": "Wide winter storm with ice, Texas to New England",
+   "kind": "wide winter storm",
+   "set": "practice",
+   "time": "2026-01-25T14:06:06Z"
+  },
+  {
+   "id": "bigwinter-260125-21",
+   "case": "bigwinter",
+   "name": "Wide winter storm with ice, Texas to New England",
+   "kind": "wide winter storm",
+   "set": "practice",
+   "time": "2026-01-25T21:07:10Z"
+  },
+  {
+   "id": "sierra-260217-12",
+   "case": "sierra",
+   "name": "Mountain snow, California and the Rockies",
+   "kind": "mountain snow",
+   "set": "practice",
+   "time": "2026-02-17T12:35:41Z"
+  },
+  {
+   "id": "sierra-260217-16",
+   "case": "sierra",
+   "name": "Mountain snow, California and the Rockies",
+   "kind": "mountain snow",
+   "set": "practice",
+   "time": "2026-02-17T16:17:32Z"
+  },
+  {
+   "id": "sierra-260217-20",
+   "case": "sierra",
+   "name": "Mountain snow, California and the Rockies",
+   "kind": "mountain snow",
+   "set": "practice",
+   "time": "2026-02-17T20:01:45Z"
+  },
+  {
+   "id": "northwest-251210-03",
+   "case": "northwest",
+   "name": "River of rain into Washington, Canadian border, snow in the Midwest",
+   "kind": "coast and border",
+   "set": "practice",
+   "time": "2025-12-10T03:21:02Z"
+  },
+  {
+   "id": "northwest-251210-10",
+   "case": "northwest",
+   "name": "River of rain into Washington, Canadian border, snow in the Midwest",
+   "kind": "coast and border",
+   "set": "practice",
+   "time": "2025-12-10T10:41:19Z"
+  },
+  {
+   "id": "northwest-251210-18",
+   "case": "northwest",
+   "name": "River of rain into Washington, Canadian border, snow in the Midwest",
+   "kind": "coast and border",
+   "set": "practice",
+   "time": "2025-12-10T18:32:02Z"
+  },
+  {
+   "id": "rockies-261205-12",
+   "case": "rockies",
+   "name": "Snow in the Rockies",
+   "kind": "mountain snow",
+   "set": "practice",
+   "time": "2026-12-05T12:04:54Z"
+  },
+  {
+   "id": "rockies-261213-07",
+   "case": "rockies",
+   "name": "Snow in the Rockies",
+   "kind": "mountain snow",
+   "set": "practice",
+   "time": "2026-12-13T07:31:59Z"
+  },
+  {
+   "id": "rockies-261213-12",
+   "case": "rockies",
+   "name": "Snow in the Rockies",
+   "kind": "mountain snow",
+   "set": "practice",
+   "time": "2026-12-13T12:33:55Z"
+  },
+  {
+   "id": "noreaster-260223-07",
+   "case": "noreaster",
+   "name": "Blizzard on the East Coast",
+   "kind": "coast and border",
+   "set": "practice",
+   "time": "2026-02-23T07:32:34Z"
+  },
+  {
+   "id": "noreaster-260223-12",
+   "case": "noreaster",
+   "name": "Blizzard on the East Coast",
+   "kind": "coast and border",
+   "set": "practice",
+   "time": "2026-02-23T12:02:40Z"
+  },
+  {
+   "id": "lakes-251110-08",
+   "case": "lakes",
+   "name": "Snow showers off the Great Lakes",
+   "kind": "coast and border",
+   "set": "practice",
+   "time": "2025-11-10T08:18:21Z"
+  },
+  {
+   "id": "lakes-251110-12",
+   "case": "lakes",
+   "name": "Snow showers off the Great Lakes",
+   "kind": "coast and border",
+   "set": "practice",
+   "time": "2025-11-10T12:48:04Z"
+  },
+  {
+   "id": "hurricane-240927-01",
+   "case": "hurricane",
+   "name": "Hurricane Helene comes ashore in Florida",
+   "kind": "coast and border",
+   "set": "practice",
+   "time": "2024-09-27T01:45:46Z"
+  },
+  {
+   "id": "hurricane-240927-03",
+   "case": "hurricane",
+   "name": "Hurricane Helene comes ashore in Florida",
+   "kind": "coast and border",
+   "set": "practice",
+   "time": "2024-09-27T03:11:16Z"
+  },
+  {
+   "id": "summer-260620-22",
+   "case": "summer",
+   "name": "Summer thunderstorms",
+   "kind": "summer storms",
+   "set": "practice",
+   "time": "2026-06-20T22:43:27Z"
+  },
+  {
+   "id": "summer-260820-23",
+   "case": "summer",
+   "name": "Summer thunderstorms",
+   "kind": "summer storms",
+   "set": "practice",
+   "time": "2026-08-20T23:19:32Z"
+  },
+  {
+   "id": "birds-261008-04",
+   "case": "birds",
+   "name": "Clear night with birds on the move",
+   "kind": "clear night, birds",
+   "set": "practice",
+   "time": "2026-10-08T04:01:06Z"
+  },
+  {
+   "id": "birds-261008-06",
+   "case": "birds",
+   "name": "Clear night with birds on the move",
+   "kind": "clear night, birds",
+   "set": "practice",
+   "time": "2026-10-08T06:41:47Z"
+  },
+  {
+   "id": "birds-260512-05",
+   "case": "birds",
+   "name": "Clear night with birds on the move",
+   "kind": "clear night, birds",
+   "set": "practice",
+   "time": "2026-05-12T05:55:31Z"
+  },
+  {
+   "id": "quiet-261202-09",
+   "case": "quiet",
+   "name": "Nearly dry winter day",
+   "kind": "little rain",
+   "set": "practice",
+   "time": "2026-12-02T09:04:40Z"
+  },
+  {
+   "id": "quiet-261202-12",
+   "case": "quiet",
+   "name": "Nearly dry winter day",
+   "kind": "little rain",
+   "set": "practice",
+   "time": "2026-12-02T12:29:00Z"
+  },
+  {
+   "id": "spring-260405-15",
+   "case": "spring",
+   "name": "Wide light rain, East",
+   "kind": "wide rain",
+   "set": "practice",
+   "time": "2026-04-05T15:01:29Z"
+  },
+  {
+   "id": "today-261223-18",
+   "case": "today",
+   "name": "Rain East, snow Midwest, Dec 23",
+   "kind": "wide winter storm",
+   "set": "practice",
+   "time": "2026-12-23T18:13:36Z"
+  },
+  {
+   "id": "rwest260401-260401-14",
+   "case": "rwest260401",
+   "name": "far and mountains 2026-04-01",
+   "kind": "far and mountains",
+   "set": "reach",
+   "time": "2026-04-01T14:51:16Z"
+  },
+  {
+   "id": "rwest260401-260401-21",
+   "case": "rwest260401",
+   "name": "far and mountains 2026-04-01",
+   "kind": "far and mountains",
+   "set": "reach",
+   "time": "2026-04-01T21:20:12Z"
+  },
+  {
+   "id": "rwest261101-261101-09",
+   "case": "rwest261101",
+   "name": "far and mountains 2026-11-01",
+   "kind": "far and mountains",
+   "set": "reach",
+   "time": "2026-11-01T09:15:12Z"
+  },
+  {
+   "id": "rwest261101-261101-14",
+   "case": "rwest261101",
+   "name": "far and mountains 2026-11-01",
+   "kind": "far and mountains",
+   "set": "reach",
+   "time": "2026-11-01T14:52:07Z"
+  },
+  {
+   "id": "rwest251013-251014-04",
+   "case": "rwest251013",
+   "name": "far and mountains 2025-10-13",
+   "kind": "far and mountains",
+   "set": "reach",
+   "time": "2025-10-14T04:18:30Z"
+  },
+  {
+   "id": "rwest251013-251013-15",
+   "case": "rwest251013",
+   "name": "far and mountains 2025-10-13",
+   "kind": "far and mountains",
+   "set": "reach",
+   "time": "2025-10-13T15:35:39Z"
+  },
+  {
+   "id": "rwest251116-251117-01",
+   "case": "rwest251116",
+   "name": "far and mountains 2025-11-16",
+   "kind": "far and mountains",
+   "set": "reach",
+   "time": "2025-11-17T01:15:09Z"
+  },
+  {
+   "id": "rwest251116-251116-17",
+   "case": "rwest251116",
+   "name": "far and mountains 2025-11-16",
+   "kind": "far and mountains",
+   "set": "reach",
+   "time": "2025-11-16T17:35:40Z"
+  },
+  {
+   "id": "rwest250313-250313-12",
+   "case": "rwest250313",
+   "name": "far and mountains 2025-03-13",
+   "kind": "far and mountains",
+   "set": "reach",
+   "time": "2025-03-13T12:42:32Z"
+  },
+  {
+   "id": "rwest250313-250314-04",
+   "case": "rwest250313",
+   "name": "far and mountains 2025-03-13",
+   "kind": "far and mountains",
+   "set": "reach",
+   "time": "2025-03-14T04:00:54Z"
+  },
+  {
+   "id": "rwest260426-260426-23",
+   "case": "rwest260426",
+   "name": "far and mountains 2026-04-26",
+   "kind": "far and mountains",
+   "set": "reach",
+   "time": "2026-04-26T23:17:01Z"
+  },
+  {
+   "id": "rwest260426-260426-15",
+   "case": "rwest260426",
+   "name": "far and mountains 2026-04-26",
+   "kind": "far and mountains",
+   "set": "reach",
+   "time": "2026-04-26T15:53:31Z"
+  },
+  {
+   "id": "rwest250826-250826-20",
+   "case": "rwest250826",
+   "name": "far and mountains 2025-08-26",
+   "kind": "far and mountains",
+   "set": "reach",
+   "time": "2025-08-26T20:11:50Z"
+  },
+  {
+   "id": "rwest250826-250827-05",
+   "case": "rwest250826",
+   "name": "far and mountains 2025-08-26",
+   "kind": "far and mountains",
+   "set": "reach",
+   "time": "2025-08-27T05:52:12Z"
+  },
+  {
+   "id": "rwest250505-250506-03",
+   "case": "rwest250505",
+   "name": "far and mountains 2025-05-05",
+   "kind": "far and mountains",
+   "set": "reach",
+   "time": "2025-05-06T03:32:53Z"
+  },
+  {
+   "id": "rwest250505-250505-22",
+   "case": "rwest250505",
+   "name": "far and mountains 2025-05-05",
+   "kind": "far and mountains",
+   "set": "reach",
+   "time": "2025-05-05T22:24:11Z"
+  },
+  {
+   "id": "rclear260120-260120-09",
+   "case": "rclear260120",
+   "name": "clear night 2026-01-20",
+   "kind": "clear night",
+   "set": "reach",
+   "time": "2026-01-20T09:21:20Z"
+  },
+  {
+   "id": "rclear250225-250225-10",
+   "case": "rclear250225",
+   "name": "clear night 2025-02-25",
+   "kind": "clear night",
+   "set": "reach",
+   "time": "2025-02-25T10:07:05Z"
+  },
+  {
+   "id": "rclear260421-260421-06",
+   "case": "rclear260421",
+   "name": "clear night 2026-04-21",
+   "kind": "clear night",
+   "set": "reach",
+   "time": "2026-04-21T06:35:49Z"
+  },
+  {
+   "id": "rclear250928-250928-05",
+   "case": "rclear250928",
+   "name": "clear night 2025-09-28",
+   "kind": "clear night",
+   "set": "reach",
+   "time": "2025-09-28T05:16:34Z"
+  },
+  {
+   "id": "rclear260828-260828-06",
+   "case": "rclear260828",
+   "name": "clear night 2026-08-28",
+   "kind": "clear night",
+   "set": "reach",
+   "time": "2026-08-28T06:30:13Z"
+  },
+  {
+   "id": "cwest260101-260101-16",
+   "case": "cwest260101",
+   "name": "far and mountains 2026-01-01",
+   "kind": "far and mountains",
+   "set": "check",
+   "time": "2026-01-01T16:14:12Z"
+  },
+  {
+   "id": "cwest260101-260101-21",
+   "case": "cwest260101",
+   "name": "far and mountains 2026-01-01",
+   "kind": "far and mountains",
+   "set": "check",
+   "time": "2026-01-01T21:04:05Z"
+  },
+  {
+   "id": "cwest261022-261023-01",
+   "case": "cwest261022",
+   "name": "far and mountains 2026-10-22",
+   "kind": "far and mountains",
+   "set": "check",
+   "time": "2026-10-23T01:54:12Z"
+  },
+  {
+   "id": "cwest261022-261022-17",
+   "case": "cwest261022",
+   "name": "far and mountains 2026-10-22",
+   "kind": "far and mountains",
+   "set": "check",
+   "time": "2026-10-22T17:44:35Z"
+  },
+  {
+   "id": "cwest250214-250214-09",
+   "case": "cwest250214",
+   "name": "far and mountains 2025-02-14",
+   "kind": "far and mountains",
+   "set": "check",
+   "time": "2025-02-14T09:57:28Z"
+  },
+  {
+   "id": "cwest250214-250214-14",
+   "case": "cwest250214",
+   "name": "far and mountains 2025-02-14",
+   "kind": "far and mountains",
+   "set": "check",
+   "time": "2025-02-14T14:38:45Z"
+  },
+  {
+   "id": "cwest260411-260411-20",
+   "case": "cwest260411",
+   "name": "far and mountains 2026-04-11",
+   "kind": "far and mountains",
+   "set": "check",
+   "time": "2026-04-11T20:34:04Z"
+  },
+  {
+   "id": "cwest260411-260412-01",
+   "case": "cwest260411",
+   "name": "far and mountains 2026-04-11",
+   "kind": "far and mountains",
+   "set": "check",
+   "time": "2026-04-12T01:06:53Z"
+  },
+  {
+   "id": "cwest250518-250518-15",
+   "case": "cwest250518",
+   "name": "far and mountains 2025-05-18",
+   "kind": "far and mountains",
+   "set": "check",
+   "time": "2025-05-18T15:51:45Z"
+  },
+  {
+   "id": "cwest250518-250519-03",
+   "case": "cwest250518",
+   "name": "far and mountains 2025-05-18",
+   "kind": "far and mountains",
+   "set": "check",
+   "time": "2025-05-19T03:47:13Z"
+  },
+  {
+   "id": "cwest251217-251217-08",
+   "case": "cwest251217",
+   "name": "far and mountains 2025-12-17",
+   "kind": "far and mountains",
+   "set": "check",
+   "time": "2025-12-17T08:47:21Z"
+  },
+  {
+   "id": "cwest251217-251217-13",
+   "case": "cwest251217",
+   "name": "far and mountains 2025-12-17",
+   "kind": "far and mountains",
+   "set": "check",
+   "time": "2025-12-17T13:54:05Z"
+  },
+  {
+   "id": "cwest260928-260928-19",
+   "case": "cwest260928",
+   "name": "far and mountains 2026-09-28",
+   "kind": "far and mountains",
+   "set": "check",
+   "time": "2026-09-28T19:06:36Z"
+  },
+  {
+   "id": "cwest260928-260928-13",
+   "case": "cwest260928",
+   "name": "far and mountains 2026-09-28",
+   "kind": "far and mountains",
+   "set": "check",
+   "time": "2026-09-28T13:29:52Z"
+  },
+  {
+   "id": "cwest250331-250401-02",
+   "case": "cwest250331",
+   "name": "far and mountains 2025-03-31",
+   "kind": "far and mountains",
+   "set": "check",
+   "time": "2025-04-01T02:05:58Z"
+  },
+  {
+   "id": "cwest250331-250331-10",
+   "case": "cwest250331",
+   "name": "far and mountains 2025-03-31",
+   "kind": "far and mountains",
+   "set": "check",
+   "time": "2025-03-31T10:50:50Z"
+  },
+  {
+   "id": "cwest260813-260814-00",
+   "case": "cwest260813",
+   "name": "far and mountains 2026-08-13",
+   "kind": "far and mountains",
+   "set": "check",
+   "time": "2026-08-14T00:34:06Z"
+  },
+  {
+   "id": "cwest260813-260813-18",
+   "case": "cwest260813",
+   "name": "far and mountains 2026-08-13",
+   "kind": "far and mountains",
+   "set": "check",
+   "time": "2026-08-13T18:17:28Z"
+  },
+  {
+   "id": "cclear260205-260205-10",
+   "case": "cclear260205",
+   "name": "clear night 2026-02-05",
+   "kind": "clear night",
+   "set": "check",
+   "time": "2026-02-05T10:40:49Z"
+  },
+  {
+   "id": "cclear250122-250122-10",
+   "case": "cclear250122",
+   "name": "clear night 2025-01-22",
+   "kind": "clear night",
+   "set": "check",
+   "time": "2025-01-22T10:58:35Z"
+  },
+  {
+   "id": "cclear260910-260910-05",
+   "case": "cclear260910",
+   "name": "clear night 2026-09-10",
+   "kind": "clear night",
+   "set": "check",
+   "time": "2026-09-10T05:07:22Z"
+  },
+  {
+   "id": "cclear251005-251005-05",
+   "case": "cclear251005",
+   "name": "clear night 2025-10-05",
+   "kind": "clear night",
+   "set": "check",
+   "time": "2025-10-05T05:59:33Z"
+  },
+  {
+   "id": "cclear251106-251106-06",
+   "case": "cclear251106",
+   "name": "clear night 2025-11-06",
+   "kind": "clear night",
+   "set": "check",
+   "time": "2025-11-06T06:03:53Z"
+  },
+  {
+   "id": "cclear260728-260728-08",
+   "case": "cclear260728",
+   "name": "clear night 2026-07-28",
+   "kind": "clear night",
+   "set": "check",
+   "time": "2026-07-28T08:53:49Z"
+  }
+ ]
+}

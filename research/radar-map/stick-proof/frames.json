@@ -1,0 +1,197 @@
+{
+ "note": "New moments nobody has used: pure draw of day, hour, minute over Jan 1, 2025 to Dec 22, 2026, before any report or map is looked at. At least 3 days away from every moment of the two earlier lists and from each other.",
+ "frames": [
+  {
+   "id": "p01-251102-00",
+   "case": "p01",
+   "name": "random moment",
+   "kind": "autumn",
+   "set": "practice",
+   "time": "2025-11-02T00:04:52Z"
+  },
+  {
+   "id": "p02-261028-04",
+   "case": "p02",
+   "name": "random moment",
+   "kind": "autumn",
+   "set": "practice",
+   "time": "2026-10-28T04:07:25Z"
+  },
+  {
+   "id": "p03-250803-03",
+   "case": "p03",
+   "name": "random moment",
+   "kind": "summer",
+   "set": "practice",
+   "time": "2025-08-03T03:24:07Z"
+  },
+  {
+   "id": "p04-250901-00",
+   "case": "p04",
+   "name": "random moment",
+   "kind": "autumn",
+   "set": "practice",
+   "time": "2025-09-01T00:52:33Z"
+  },
+  {
+   "id": "p05-260613-20",
+   "case": "p05",
+   "name": "random moment",
+   "kind": "summer",
+   "set": "practice",
+   "time": "2026-06-13T20:37:28Z"
+  },
+  {
+   "id": "p06-250512-19",
+   "case": "p06",
+   "name": "random moment",
+   "kind": "spring",
+   "set": "practice",
+   "time": "2025-05-12T19:50:38Z"
+  },
+  {
+   "id": "p07-250103-22",
+   "case": "p07",
+   "name": "random moment",
+   "kind": "winter",
+   "set": "practice",
+   "time": "2025-01-03T22:02:29Z"
+  },
+  {
+   "id": "p08-260313-13",
+   "case": "p08",
+   "name": "random moment",
+   "kind": "spring",
+   "set": "practice",
+   "time": "2026-03-13T13:01:47Z"
+  },
+  {
+   "id": "p09-261105-05",
+   "case": "p09",
+   "name": "random moment",
+   "kind": "autumn",
+   "set": "practice",
+   "time": "2026-11-05T05:59:24Z"
+  },
+  {
+   "id": "p10-250609-07",
+   "case": "p10",
+   "name": "random moment",
+   "kind": "summer",
+   "set": "practice",
+   "time": "2025-06-09T07:11:23Z"
+  },
+  {
+   "id": "p11-250306-02",
+   "case": "p11",
+   "name": "random moment",
+   "kind": "spring",
+   "set": "practice",
+   "time": "2025-03-06T02:45:00Z"
+  },
+  {
+   "id": "p12-250629-05",
+   "case": "p12",
+   "name": "random moment",
+   "kind": "summer",
+   "set": "practice",
+   "time": "2025-06-29T05:47:58Z"
+  },
+  {
+   "id": "p13-260627-23",
+   "case": "p13",
+   "name": "random moment",
+   "kind": "summer",
+   "set": "practice",
+   "time": "2026-06-27T23:48:28Z"
+  },
+  {
+   "id": "p14-260914-03",
+   "case": "p14",
+   "name": "random moment",
+   "kind": "autumn",
+   "set": "practice",
+   "time": "2026-09-14T03:01:29Z"
+  },
+  {
+   "id": "p15-260303-16",
+   "case": "p15",
+   "name": "random moment",
+   "kind": "spring",
+   "set": "practice",
+   "time": "2026-03-03T16:20:36Z"
+  },
+  {
+   "id": "p16-250415-15",
+   "case": "p16",
+   "name": "random moment",
+   "kind": "spring",
+   "set": "practice",
+   "time": "2025-04-15T15:28:44Z"
+  },
+  {
+   "id": "p17-251206-15",
+   "case": "p17",
+   "name": "random moment",
+   "kind": "winter",
+   "set": "practice",
+   "time": "2025-12-06T15:16:52Z"
+  },
+  {
+   "id": "p18-250907-15",
+   "case": "p18",
+   "name": "random moment",
+   "kind": "autumn",
+   "set": "practice",
+   "time": "2025-09-07T15:46:12Z"
+  },
+  {
+   "id": "p19-250408-13",
+   "case": "p19",
+   "name": "random moment",
+   "kind": "spring",
+   "set": "practice",
+   "time": "2025-04-08T13:04:08Z"
+  },
+  {
+   "id": "p20-260528-02",
+   "case": "p20",
+   "name": "random moment",
+   "kind": "spring",
+   "set": "practice",
+   "time": "2026-05-28T02:00:07Z"
+  },
+  {
+   "id": "p21-260501-09",
+   "case": "p21",
+   "name": "random moment",
+   "kind": "spring",
+   "set": "practice",
+   "time": "2026-05-01T09:09:19Z"
+  },
+  {
+   "id": "p22-250129-09",
+   "case": "p22",
+   "name": "random moment",
+   "kind": "winter",
+   "set": "practice",
+   "time": "2025-01-29T09:30:34Z"
+  },
+  {
+   "id": "p23-250204-12",
+   "case": "p23",
+   "name": "random moment",
+   "kind": "winter",
+   "set": "practice",
+   "time": "2025-02-04T12:27:32Z"
+  },
+  {
+   "id": "p24-250711-14",
+   "case": "p24",
+   "name": "random moment",
+   "kind": "summer",
+   "set": "practice",
+   "time": "2025-07-11T14:15:35Z"
+  }
+ ]
+}
