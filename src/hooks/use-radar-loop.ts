@@ -11,6 +11,7 @@ import { useNoaaTimes, useRadarScans } from "./queries";
 import { useNow } from "./use-now";
 import { useOnline } from "./use-online";
 import type { MosaicAreaId } from "@/lib/radar/areas";
+import { keepLoop, keptLoop } from "@/lib/radar/last-loop";
 import { NOAA_KEEPS_MIN, noaaFrames, noaaLayerFor, noaaTilesUsable } from "@/lib/radar/noaa";
 
 export type RadarSource = "noaa" | "iem";
@@ -43,6 +44,8 @@ export interface RadarLoop {
   index: number;
   /** The same loop for the map to draw, also when nothing of it has loaded (yet). */
   drawn: { frames: RadarFrame[]; index: number };
+  /** There's no connection: these are the last scans there were. */
+  offline: boolean;
   /** Why there are no frames: they can't be loaded, no radar sees anything of the map, or the archive has only the lower 48. */
   unavailable: "offline" | "failed" | "nowhere" | "no-archive" | null;
   /** The mosaic's area; null for a single radar, and where there's none. */
@@ -126,11 +129,27 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
     return () => {
       alive = false;
     };
-  }, [noaaLayer]);
+  }, [noaaLayer, online]);
   // Asked for while the check is still under way: the first scan needs both.
   const noaaTimes = useNoaaTimes(noaaLayer, minutes, noaaOk !== false);
-  const noaaList = noaaTimes.data?.times;
-  const noaaFailed = noaaOk === false || onlyFailed(noaaTimes) || (noaaTimes.isSuccess && !noaaList?.length);
+  const listed = noaaTimes.data?.times;
+  useEffect(() => {
+    if (noaaLayer && listed?.length) keepLoop(noaaLayer.layer, listed);
+  }, [noaaLayer, listed]);
+  // Opened without a connection: the last loop there was. Its pictures are still in the browser's cache.
+  const kept = useMemo(() => (online || !noaaLayer ? undefined : keptLoop(noaaLayer.layer)), [online, noaaLayer]);
+  const noaaList = listed ?? kept;
+  // Only the scans there were: an estimate or a model run counted from an old scan would be no forecast any more.
+  const scansOnly = !!kept && !listed;
+  const unlisted = onlyFailed(noaaTimes);
+  const noaaFailed = noaaOk === false || (!kept && (unlisted || (noaaTimes.isSuccess && !noaaList?.length)));
+  // Back online, a list that failed without a connection doesn't wait for its next turn.
+  const { refetch: listAgain } = noaaTimes;
+  const wasOnline = useRef(online);
+  useEffect(() => {
+    if (online && !wasOnline.current && unlisted) void listAgain();
+    wasOnline.current = online;
+  }, [online, unlisted, listAgain]);
   // NOAA lists about two hours of scans: a longer loop comes from IEM, as long as that answers.
   const longLoop = !!noaaLayer && lower48 && historyMinutes > NOAA_KEEPS_MIN;
   const scans = useRadarScans(lower48 && (!noaaLayer || noaaFailed || longLoop) ? iemSite : null, iemProduct, minutes, archiveEnd);
@@ -163,14 +182,14 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
   const source: RadarSource = !useIem && live.length ? "noaa" : "iem";
   // Future frames follow the newest scan (which stands in for "now"); each new scan rebuilds them.
   const lastLive = live.at(-1)?.time ?? 0;
-  const extrapolated = useNowcast(live, nowcast?.map ?? null, !!nowcast?.enabled && !archived && areas.seen);
+  const extrapolated = useNowcast(live, nowcast?.map ?? null, !!nowcast?.enabled && !archived && areas.seen && !scansOnly);
   // The previous set stays up while a new scan's is computed: only what's still ahead of the newest scan.
   const ahead = useMemo(() => extrapolated.filter((f) => f.time > lastLive), [extrapolated, lastLive]);
   // The model forecast picks up where future radar ends.
   const lastAhead = ahead.at(-1)?.time ?? lastLive;
   const future = useMemo(
-    () => (isMosaic && lower48 && areas.seen && !archived && futureHours > 0 && lastLive ? hrrrFrames(lastAhead, lastLive, futureHours) : []),
-    [isMosaic, lower48, areas.seen, archived, futureHours, lastLive, lastAhead],
+    () => (isMosaic && lower48 && areas.seen && !scansOnly && !archived && futureHours > 0 && lastLive ? hrrrFrames(lastAhead, lastLive, futureHours) : []),
+    [isMosaic, lower48, areas.seen, scansOnly, archived, futureHours, lastLive, lastAhead],
   );
   const list = useMemo(() => (ahead.length || future.length ? [...live, ...ahead, ...future] : live), [live, ahead, future]);
 
@@ -264,6 +283,7 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
     frames: shown,
     index: named ? drawn.index : 0,
     drawn,
+    offline: !online && shown.length > 0,
     unavailable,
     area: isMosaic ? areas.area : null,
     foreign: isMosaic && !!areas.area && !areas.seen,

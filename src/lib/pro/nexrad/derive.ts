@@ -16,6 +16,7 @@
  */
 import { guidedSweep, isTorn, unfoldSweep } from "./dealias";
 import { guideIsUp, guideUrls, loadGuide } from "./guide";
+import { isSlowPattern } from "./slow-patterns";
 import type { Moment } from "./level2";
 import { nrotField, nrotSweep } from "./nrot";
 import { cloneSweep, encodeSweep, gateValues, resample, valuesOn } from "./polar";
@@ -129,14 +130,11 @@ const guided = (volume: RadarVolume, angle: number) => (guides.get(volume)?.get(
 export const guideComes = (volume: RadarVolume, url: string, angle: number, sweep: Pick<Sweep, "time" | "elevation"> | null) =>
   !!sweep && !guides.get(volume)?.has(angle) && guideUrls(url, sweep).length > 0;
 
-/** The scan patterns with slow pulses, for quiet weather. A fold is only 23 kt there, so one tilt alone often can't tell. */
-const SLOW_PATTERNS = [31, 34];
-
-/** Known from the volume's first record: the tilt, when its folds are better waited for and should be up already. */
+/** Known from the volume's first record: the tilt, when it's a slow scan (one tilt alone often can't tell its folds) and the guide should be up already. */
 export async function guideDecides(volume: RadarVolume, url: string, angle: number): Promise<Pick<Sweep, "time" | "elevation"> | null> {
   const { vcp, time } = await volume.tilt("VEL", null);
   const tilt = { time, elevation: angle };
-  return SLOW_PATTERNS.includes(vcp ?? 0) && guideIsUp(url, tilt) ? tilt : null;
+  return isSlowPattern(vcp) && guideIsUp(url, tilt) ? tilt : null;
 }
 
 /** The same once the tilt is there: its picture is torn, and the guide should be up. */

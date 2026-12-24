@@ -9,14 +9,15 @@
 import type { BBox } from "../geo";
 import { latFromMercatorY, mercatorY } from "../geo";
 import { getJson, HttpError, qs } from "./http";
+import { withDayChances } from "../day-chance";
 import { type BdcPlace, placeLabel } from "../place-name";
 
 const FORECAST_URL = "https://api.open-meteo.com/v1/forecast";
 const AIR_URL = "https://air-quality-api.open-meteo.com/v1/air-quality";
 const GEOCODE_URL = "https://geocoding-api.open-meteo.com/v1/search";
 
-/** What picking a new place talks to first: the place search, then its forecast. */
-export const PLACE_HOSTS = [GEOCODE_URL, FORECAST_URL].map((u) => new URL(u).origin);
+/** What picking a new place talks to first: the place search, then its forecast. Not with URL, which Android's background runner lacks. */
+export const PLACE_HOSTS = [GEOCODE_URL, FORECAST_URL].map((u) => u.split("/", 3).join("/"));
 
 type Series = (number | null)[];
 
@@ -112,6 +113,7 @@ export interface Forecast {
   /** Epoch seconds of the observation-time model snapshot. */
   current: Record<CurrentKey, number | null> & { time: number };
   hourly: Record<HourlyKey, Series> & { time: number[] };
+  /** `precipProbMax`: the chance that it rains at some time of the day (lib/day-chance); outside the US the largest hourly one. */
   daily: Record<DailyKey, Series> & { time: number[] };
   minutely15: { time: number[]; precip: Series } | null;
   /** Where it came from (lib/forecast-sources), or "nws" where that stands in for Open-Meteo; absent means Open-Meteo's best match. */
@@ -209,7 +211,7 @@ export async function fetchForecast(lat: number, lon: number, signal?: AbortSign
     if (!(err instanceof HttpError) || err.status !== 400) throw err;
     raw = await getJson<RawForecast>(forecastUrl(lat, lon, "core", model), { signal, cache });
   }
-  return parseForecast(raw);
+  return withDayChances(parseForecast(raw), model);
 }
 
 // ─── Recent rainfall ────────────────────────────────────────────────────────

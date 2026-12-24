@@ -954,6 +954,11 @@ fn wind_at(east: [f64 kt], north: [f64 kt], layer: [f64], flat: [f64], out to_ea
   }
 }
 
+# How many gates from a jump the second round goes, along the radial and across, in
+# one tilt alone.
+const REACH = 3
+# With more of the echo near a jump than this, it's noise.
+const MOST_PARTED = 0.15
 # ── The ground ──
 
 # Towers, hills and wind farms send an echo too. Theirs is near 0, but so is that
@@ -1313,6 +1318,69 @@ fn move_gates(region: [i32?], fold: [i32], end: i32, vn: f64 kt, out v: [f32 kt?
   }
 }
 
+# How many of the four gates around one are more than Vn from it.
+fn far_from(v: [f32 kt?], x: f64 kt, before: i32, here: i32, after: i32, vn: f64 kt) -> i32 {
+  var many = 0
+  if apart(x, v[here - 1], vn) { many += 1 }
+  if apart(x, v[here + 1], vn) { many += 1 }
+  if apart(x, v[before], vn) { many += 1 }
+  if apart(x, v[after], vn) { many += 1 }
+  return many
+}
+
+# One tilt alone: where jumps are left, every gate becomes a region of its own for
+# another round. A tornado's two sides can touch where they're a whole fold apart.
+# Then gates of one side are in a region with gates of the other that really are
+# folded, and it only moves as a whole. Gates that are far from most of what's
+# around them are noise: a jump to one is none. Gives back whether there are any
+# jumps, and not so many that it's all noise.
+fn part_near_jumps(v: [f32 kt?], next: [i32?], prev: [i32?], n: i32, end: [i32], nyquist: [f32 kt], out near: [u8], out key: [f32 kt?]) -> bool {
+  let radials = end.length
+  fill(near, 0)
+  var echo = 0
+  for r in 0..radials {
+    let a = r * n
+    let vn = nyquist[r]
+    let q = next[r] else r
+    let p = prev[r] else r
+    let q2 = next[q] else q
+    for g in 1..end[r] - 1 {
+      let x = v[a + g] else skip
+      echo += 1
+      let y = v[a + g + 1] else x
+      let z = v[q * n + g] else x
+      let along = abs(y - x) > vn and g + 2 < n and far_from(v, y, p * n + g + 1, a + g + 1, q * n + g + 1, vn) < 3
+      let across = abs(z - x) > vn and far_from(v, z, a + g, q * n + g, q2 * n + g, vn) < 3
+      if not (along or across) or far_from(v, x, p * n + g, a + g, q * n + g, vn) > 2 { skip }
+      var up = q
+      var down = r
+      for step in 0..=REACH {
+        for k in max(0, g - REACH)..=min(n - 1, g + 1 + REACH) {
+          near[up * n + k] = 1
+          near[down * n + k] = 1
+        }
+        up = next[up] else up
+        down = prev[down] else down
+      }
+    }
+  }
+  var parts = 0
+  for r in 0..radials {
+    for i in r * n..r * n + end[r] {
+      if near[i] > 0 and v[i] is not missing { parts += 1 }
+    }
+  }
+  if parts == 0 or parts > MOST_PARTED * echo { return false }
+  # A kind of its own for each, unlike those around it. The ground has none, and stays.
+  for r in 0..radials {
+    for g in 0..end[r] {
+      if near[r * n + g] == 0 or key[r * n + g] is missing { skip }
+      key[r * n + g] = (100 + (r % 7) * 7 + g % 7) * APART
+    }
+  }
+  return true
+}
+
 # Splits the volume into regions by `key`, and gives each its fold. Gives back
 # whether it could.
 fn settle_regions(key: [f32 kt?], out v: [f32 kt?], out region: [i32?], out marks: [u8], rows: [i32], gates: [i32], gate_from: [i32], from: [i32], end: [i32], nyquist: [f32 kt], next: [i32?], sine: [f64], cosine: [f64], layer: [f64], trust: [f64], to_east: [f64 kt], to_north: [f64 kt], below: [i32?], gate_below: [i32?], apart_below: [f64 km], nothing: [f32 kt?], nowhere: [i32?], out to: [i8]) -> bool {
@@ -1547,10 +1615,12 @@ export fn volume_folds(levels: [u16], worth: [f32 kt?], worth_from: [i32], rows:
       let first_to = new i8[all]
       let first_east = new f64 kt[LAYERS]
       let first_north = new f64 kt[LAYERS]
+      let first_trust = new f64[LAYERS]
       copy(first_v, v)
       copy(first_to, to)
       copy(first_east, east)
       copy(first_north, north)
+      copy(first_trust, trust)
       let bad = all_jumps(v, next, n, end, nyquist, nothing) + 2 * gates_odd / ODD_A_JUMP
       mean_wind(v, rows, gates, gate_from, from, end, nyquist, azimuth, layer, flat, odd, if tilts == 1 { SLOW } else { 0.0 }, east, north, trust)
       wind_at(east, north, layer, flat, to_east, to_north)
@@ -1568,7 +1638,16 @@ export fn volume_folds(levels: [u16], worth: [f32 kt?], worth_from: [i32], rows:
         copy(to, first_to)
         copy(east, first_east)
         copy(north, first_north)
+        copy(trust, first_trust)
+        wind_at(east, north, layer, flat, to_east, to_north)
       }
+    }
+  }
+
+  # And once more, gate by gate where jumps are left
+  if tilts == 1 {
+    if part_near_jumps(v, next, prev, gates[0], end, nyquist, marks, key) {
+      if not settle_regions(key, v, region, marks, rows, gates, gate_from, from, end, nyquist, next, sine, cosine, layer, trust, to_east, to_north, below, gate_below, apart_below, nothing, nowhere, to) { return false }
     }
   }
 

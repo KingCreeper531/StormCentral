@@ -418,6 +418,41 @@ describe("the volume's method on one tilt of a real volume", () => {
   });
 });
 
+describe("a tornado in one tilt alone", () => {
+  /** The unfolded winds (m/s) between two azimuths and two ranges (km). */
+  function winds(name: string, az: [number, number], km: [number, number]) {
+    const raw = readVolume(name)[0]!;
+    const out = unfoldSweep(raw);
+    const got: number[] = [];
+    for (let i = 0; i < raw.data.length; i++) {
+      const r = Math.floor(i / raw.nGates);
+      const [a, d] = [raw.azStart[r]! + raw.azWidth[r]! / 2, raw.firstGateKm + (i % raw.nGates) * raw.gateKm];
+      if (raw.data[i]! >= 2 && a >= az[0] && a <= az[1] && d >= km[0] && d <= km[1]) got.push(out.table[out.data[i]!]! / KT);
+    }
+    return got;
+  }
+
+  it("keeps the side that blows toward the radar beside one that's really folded (Pilger, Nebraska, June 16, 2014)", () => {
+    // The mean wind blows away from the radar there, so the fast gates of that side start a fold up. In the
+    // middle of the tornado they touch gates of the other side that belong there, and went along with them.
+    const toward = winds("pilger", [318.6, 319.9], [95.3, 96.4]);
+    expect(toward.length).toBeGreaterThan(12);
+    expect(Math.max(...toward)).toBeLessThan(0);
+    expect(Math.min(...toward)).toBeLessThan(-30);
+    const away = winds("pilger", [320.6, 321.9], [95.3, 96.4]);
+    expect(Math.min(...away)).toBeGreaterThan(0);
+    expect(Math.max(...away)).toBeGreaterThan(33);
+  });
+
+  it("moves a whole side that's folded, however wide (Bassfield, Mississippi, April 12, 2020)", () => {
+    const toward = winds("bassfield", [152.9, 154.4], [87.9, 88.6]);
+    expect(toward.length).toBeGreaterThan(4);
+    expect(Math.max(...toward)).toBeLessThan(-35);
+    const away = winds("bassfield", [155.9, 156.4], [86, 88]);
+    expect(Math.min(...away)).toBeGreaterThan(20);
+  });
+});
+
 describe("a tilt alone over the ground", () => {
   it("leaves hills and a wind farm at rest when the wind above is a whole fold (KBIS, February 27, 2019)", () => {
     // The echo 35 km to the west-northwest stands still in just under half of its gates.

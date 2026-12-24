@@ -3,6 +3,7 @@ import { createRequire } from "node:module";
 import { describe, expect, it } from "vitest";
 import { pointInRing } from "@/lib/geo";
 import { getSite } from "@/lib/radar/site-utils";
+import { isSlowPattern } from "../nexrad/slow-patterns";
 import { choosePair, crossingDeg, isPair, windPairs, type WindPair } from "./radars";
 
 const BEAUREGARD = { lat: 32.51, lon: -85.33 };
@@ -97,6 +98,22 @@ describe("two radars for the wind inside a storm", () => {
     expect(choose({ KMXX: 41, KEOX: 4, KFFC: 7 })).toBe("KEOX-KFFC");
     expect(choose({ KMXX: 41, KEOX: 4 })).toMatchObject({ why: "silent", icao: "KMXX", last: from(41) });
     expect(choose({ KMXX: 1 })).toMatchObject({ why: "silent", icao: "KEOX", last: null });
+  });
+
+  it("leaves out a radar that scans slowly, and says so when there's no other", () => {
+    const pairs = windPairs(BEAUREGARD) as WindPair[];
+    const at = Date.UTC(2026, 11, 24, 0, 31);
+    const choose = (has: string[], slow: string[]) => {
+      const got = choosePair(pairs, at, (icao) => (has.includes(icao) ? at : null), (icao) => slow.includes(icao));
+      return isPair(got) ? names(got) : got;
+    };
+    expect(choose(["KMXX", "KEOX", "KFFC"], [])).toBe("KMXX-KEOX");
+    expect(choose(["KMXX", "KEOX", "KFFC"], ["KEOX"])).toBe("KMXX-KFFC");
+    expect(choose(["KMXX", "KEOX"], ["KEOX"])).toMatchObject({ why: "slow", icao: "KEOX" });
+    expect(choose(["KMXX", "KEOX", "KFFC"], ["KMXX", "KEOX", "KFFC"])).toMatchObject({ why: "slow", icao: "KMXX" });
+    // One that has sent nothing is still just silent.
+    expect(choose(["KMXX"], ["KMXX"])).toMatchObject({ why: "silent" });
+    expect([31, 34, 32, 35, 212, 215, 12, null].map(isSlowPattern)).toEqual([true, true, false, false, false, false, false, false]);
   });
 
   it("measures the angle between the beams", () => {

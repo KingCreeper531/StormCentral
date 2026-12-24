@@ -9,7 +9,7 @@ import { useT } from "@/lib/i18n/use-t";
 import { isoDateIn, normalPrecipOver, normalPrecipToDate, slotOf, type ClimateTable } from "@/lib/climate";
 import { rainTotals } from "@/lib/rainfall";
 import { cn } from "@/lib/utils";
-import { dayFmtIn, todayIndex } from "@/lib/weather/view";
+import { dayFmtIn, middayOf, todayIndex } from "@/lib/weather/view";
 import { Skeleton } from "../ui/misc";
 import { Chapter, Fact, FACTS, Folds, type PanelProps } from "./chapter";
 
@@ -37,9 +37,9 @@ function DepartureStrip({ f, c, now }: { f: Forecast; c: ClimateTable; now: numb
   const dayFmt = dayFmtIn(f.timezone, { weekday: "short" }, t.locale);
   const days = [];
   for (let i = di; i < Math.min(f.daily.time.length, di + 7); i++) {
-    const time = f.daily.time[i]! * 1000;
+    const time = middayOf(f.daily.time[i]!);
     const hi = f.daily.tMax[i];
-    const normal = c.hi[slotOf(isoDateIn(time + 12 * 3_600_000, f.timezone))];
+    const normal = c.hi[slotOf(isoDateIn(time, f.timezone))];
     days.push({ t: time, diff: hi != null && normal != null ? hi - normal : null, today: i === di });
   }
   const up = Math.max(0, ...days.map((d) => d.diff ?? 0));

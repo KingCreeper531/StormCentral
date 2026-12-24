@@ -5,7 +5,8 @@ import { useMemo, useState } from "react";
 import type { LatLon } from "@/lib/geo";
 import { isMetered } from "@/lib/metered";
 import { finishedVolumes, volumeName, type Level2Volume, type VolumeFiles } from "@/lib/pro/nexrad/aws";
-import { decodeParts, decodeVolume } from "@/lib/pro/nexrad/client";
+import { decodeParts, decodeVolume, scanPattern } from "@/lib/pro/nexrad/client";
+import { isSlowPattern } from "@/lib/pro/nexrad/slow-patterns";
 import type { Sweep } from "@/lib/pro/nexrad/sweep";
 import type { Motion } from "@/lib/pro/storm-tools";
 import { drawnFor, followed, motionFromEcho, type StormMotion } from "@/lib/pro/wind/motion";
@@ -90,17 +91,28 @@ export function useStormWind({ on, point, echo, until, ms, marked: drawn, known 
   const listed = lists.every((l) => l.isSuccess || l.isError);
   const listsKey = lists.map((l) => l.dataUpdatedAt).join();
 
+  // Each radar's volume nearest in time to the echo on screen.
+  const nearest = useMemo(() => {
+    const middle = (v: Level2Volume) => Math.abs(v.time + HALF_VOLUME_S * 1000 - at!);
+    return new Map(at == null || !listed ? [] : icaos.map((icao, i) => [icao, (lists[i]!.data ?? []).reduce<Level2Volume | null>((a, b) => (a && middle(a) <= middle(b) ? a : b), null)] as const));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [icaos, at, listed, listsKey]);
+  // How they scan, from each volume's first record: some ten kilobytes, before the rest is loaded for nothing.
+  const patterns = useQueries({
+    queries: icaos.map((icao) => {
+      const v = nearest.get(icao);
+      return { queryKey: ["wind-pattern", v ? volumeName(v.files) : icao], queryFn: () => scanPattern(v!.files), enabled: !!v && (allowed != null || !isMetered()), ...KEPT };
+    }),
+  });
+  const slow = icaos.filter((_, i) => isSlowPattern(patterns[i]!.data ?? null)).join();
+
   const chosen = useMemo((): { no: NoWind } | { no: null; pair: WindPair; volumes: [Level2Volume, Level2Volume]; earlier: [Level2Volume | null, Level2Volume | null] } | null => {
     if (!found.length || at == null || !listed) return null;
-    // Each radar's volume nearest in time to the echo on screen.
-    const nearest = new Map(icaos.map((icao, i) => {
-      const middle = (v: Level2Volume) => Math.abs(v.time + HALF_VOLUME_S * 1000 - at);
-      return [icao, (lists[i]!.data ?? []).reduce<Level2Volume | null>((a, b) => (a && middle(a) <= middle(b) ? a : b), null)] as const;
-    }));
-    const pair = choosePair(found, at, (icao) => {
+    const when = (icao: string) => {
       const v = nearest.get(icao);
       return v ? v.time + HALF_VOLUME_S * 1000 : null;
-    });
+    };
+    const pair = choosePair(found, at, when, (icao) => slow.split(",").includes(icao));
     if (!isPair(pair)) return { no: pair };
     const volumes = pair.radars.map((r) => nearest.get(r.icao)!) as [Level2Volume, Level2Volume];
     const before = volumes.map((now, i) => {
@@ -109,7 +121,7 @@ export function useStormWind({ on, point, echo, until, ms, marked: drawn, known 
     }) as [Level2Volume | null, Level2Volume | null];
     return { no: null, pair, volumes, earlier: before };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [found, icaos, at, listed, listsKey]);
+  }, [found, icaos, at, listed, listsKey, nearest, slow]);
 
   const use = chosen && !chosen.no ? chosen : null;
   const shown = echo ? volumeName(echo.files) : "";
@@ -118,7 +130,9 @@ export function useStormWind({ on, point, echo, until, ms, marked: drawn, known 
   const bytes = use ? use.volumes.reduce((n, v) => n + (volumeName(v.files) === shown ? 0 : v.bytes), 0) + earlier.reduce((n, v) => n + v.bytes * LOWEST_TILT, 0) : 0;
   const names = use ? use.volumes.map((v) => volumeName(v.files)).join("|") : "";
   const wait = !!use && bytes > 0 && allowed !== names && isMetered();
-  const go = !!use && !wait;
+  // A volume that couldn't be asked is tried as a whole: that says what's wrong with it.
+  const scanned = !!use && use.pair.radars.every(({ icao }) => ((q) => q.isSuccess || q.isError)(patterns[icaos.indexOf(icao)]!));
+  const go = scanned && !wait;
 
   const parts = useQueries({
     queries: (use && go ? use.volumes : []).flatMap((v, i) =>
