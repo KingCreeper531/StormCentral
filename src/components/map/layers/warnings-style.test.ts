@@ -20,6 +20,12 @@ describe("the warnings on the map", () => {
     for (const l of warningLayers([])) if (l.type !== "symbol") expect((l.layout as Record<string, unknown>)[`${l.type}-sort-key`], l.id).toEqual(["get", "order"]);
   });
 
+  it("have a tornado that is there on top of a flash flood emergency, as every list does", () => {
+    const { features } = warningFeatures([alert("Tornado Warning", { rank: 130, tags: ["OBSERVED"] }), alert("Flash Flood Warning", { rank: 150, tags: ["FLASH FLOOD EMERGENCY"] })]);
+    expect(features.map((f) => f.properties!.id)).toEqual(["Flash Flood Warning", "Tornado Warning"]);
+    expect(features[1]!.properties!.order).toBeGreaterThan(features[0]!.properties!.order as number);
+  });
+
   it("make a style MapLibre takes: they're added unchecked", () => {
     const style = { version: 8 as const, glyphs: "https://x/{fontstack}/{range}.pbf", sources: { [WARNINGS_SRC]: { type: "geojson" as const, promoteId: "id", data: { type: "FeatureCollection" as const, features: [] } } }, layers: warningLayers(["Open Sans Regular"]) };
     expect(validateStyleMin(style as Parameters<typeof validateStyleMin>[0])).toEqual([]);

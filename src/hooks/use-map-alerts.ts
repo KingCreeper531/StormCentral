@@ -1,11 +1,12 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import type { WeatherAlert } from "@/lib/api/types";
 import { alertsUnknown, hazardsIncomplete, inEffect, inEffectAt, inNationalList, visibleHazards } from "@/lib/alerts";
 import { useAppStore } from "@/store/app-store";
-import { spotterAlert } from "@/lib/warngen/alerts";
+import { eventOf } from "@/lib/alerting/told";
+import { untilThere } from "@/lib/until-there";
 import { trueTime } from "@/lib/feeds/true-time";
 import { knownAt } from "@/lib/warnings-age";
 import { useArchivedAlerts, useHazards, useKnownAlerts, useLocalAlerts, useNationalAlerts, useSpotterWarnings } from "./queries";
@@ -13,6 +14,9 @@ import { useLasting } from "./use-lasting";
 import { useNow } from "./use-now";
 
 const NONE: WeatherAlert[] = [];
+/** How a spotter's warning is written out. Only members get any: it comes with the first question for them, beside the answer. */
+type SpotterWords = typeof import("@/lib/warngen/alerts");
+const loadSpotterWords = untilThere(() => import("@/lib/warngen/alerts"));
 /** The country's list comes every 45 seconds: one this old is late. */
 const LATE_MS = 2 * 60_000;
 
@@ -47,15 +51,18 @@ export function useMapAlerts(shown?: boolean) {
   // An older list of the place says nothing against the country's: what that lacks has been cancelled since.
   const countryAt = live.data ? knownAt(live) : 0;
   const alone = archiveAt == null && (!live.data || (liveNow - trueTime(countryAt) > LATE_MS && !!latest && latest.at > countryAt));
+  const countryMade = Date.parse(live.data?.listChanged ?? "");
   const drawn = useMemo(() => {
     // Only the kinds the country's list has: anything else would go again when that comes.
-    const own = alone ? inEffect(here, liveNow).filter(inNationalList) : NONE;
-    if (!own.length) return warnings;
-    // Each once, in its newest version.
-    const over = new Set([...own, ...warnings].flatMap((a) => a.references ?? []));
-    const has = new Set(own.map((a) => a.id));
-    return [...warnings.filter((a) => !has.has(a.id)), ...own].filter((a) => !over.has(a.id));
-  }, [alone, here, liveNow, warnings]);
+    // One sent after the country's list was made stays drawn: that list can't say it's over.
+    const own = inEffect(here, liveNow).filter((a) => inNationalList(a) && (alone || (archiveAt == null && Date.parse(a.sent) > countryMade)));
+    if (!own.length && !alone) return warnings;
+    // Each once, in its newest version, also when that has ended by now. An archive's have ids of their own: known by the event's number.
+    const over = new Set([...(alone ? here : own), ...warnings].flatMap((a) => a.references ?? []));
+    const numberOf = (a: WeatherAlert) => eventOf(a, () => undefined);
+    const has = new Set(own.map(numberOf));
+    return [...warnings.filter((a) => !has.has(numberOf(a))), ...own].filter((a) => !over.has(a.id));
+  }, [alone, archiveAt, countryMade, here, liveNow, warnings]);
   const hazardsOn = archiveAt == null && showWarnings && (alertKinds.length > 0 || intlAlerts);
   const hazardsQ = useHazards(hazardsOn, alertKinds.length > 0);
   const hazards = useMemo(
@@ -66,9 +73,19 @@ export function useMapAlerts(shown?: boolean) {
   const slowStart = useLasting(hazardsOn && hazardsQ.waiting, 8_000);
   const hazardsFailed = hazardsOn && (slowStart || hazardsIncomplete(hazardsQ, liveNow));
   const spotterQ = useSpotterWarnings(showSpotter && archiveAt == null);
+  const asked = spotterQ.isFetching || !!spotterQ.data;
+  const [words, setWords] = useState<SpotterWords | null>(null);
+  useEffect(() => {
+    if (!asked || words) return;
+    let on = true;
+    void loadSpotterWords().then((m) => on && setWords(m));
+    return () => {
+      on = false;
+    };
+  }, [asked, words]);
   const spotter = useMemo(
-    () => (showSpotter && archiveAt == null ? (spotterQ.data?.warnings ?? []).filter((w) => w.status === "active").map((w) => spotterAlert(w)) : []),
-    [spotterQ.data, showSpotter, archiveAt],
+    () => (words && showSpotter && archiveAt == null ? (spotterQ.data?.warnings ?? []).filter((w) => w.status === "active").map((w) => words.spotterAlert(w)) : []),
+    [words, spotterQ.data, showSpotter, archiveAt],
   );
   const all = useMemo(() => [...hazards, ...spotter, ...drawn], [hazards, spotter, drawn]);
   return { national, warnings, warningsFailed, hazards, hazardsFailed, spotter, all };

@@ -5,6 +5,7 @@ import { inEffect } from "../alerts";
 import { HttpError } from "../api/http";
 import { localApi } from "../native/local-api";
 import { alertsFeed } from "./alerts";
+import { normalizeAlert } from "../alerts";
 import { parseIemWarnings } from "./iem-warnings";
 import { FEEDS } from "./index";
 import { radarScansFeed } from "./radar";
@@ -151,6 +152,10 @@ describe("the radar archive", () => {
       url: "https://mesonet.agron.iastate.edu/api/1/nwstext/201305202000-KEAX-WUUS53-SVREAX",
     });
     expect(second!.geometry?.type).toBe("MultiPolygon");
+    // They rank as the weather service's own do: the two stand in one list during an outage.
+    const live = (event: string, severity: string) => normalizeAlert({ geometry: null, properties: { id: event, event, severity, sent: "", effective: "", expires: "" } }).rank;
+    const [plain] = parseIemWarnings([{ ...to, properties: { ...to.properties, tornadotag: null, damagetag: null, is_emergency: false } }] as never);
+    expect([plain!.rank, second!.rank]).toEqual([live("Tornado Warning", "Extreme"), live("Severe Thunderstorm Warning", "Severe")]);
     // With an updated polygon, the warning still began when it was issued.
     expect(second!.issued).toBeUndefined();
     const updated = parseIemWarnings([{ ...sv, properties: { ...sv.properties, polygon_begin: "2013-05-20T20:20:00Z" } }]);

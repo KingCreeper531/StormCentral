@@ -224,6 +224,36 @@ export const POLYGON_EVENTS = [
 /** Whether an alert is of those the national list has, all of them: one that isn't in it is over. */
 export const inNationalList = (a: Pick<WeatherAlert, "event" | "geometry">): boolean => !!a.geometry && (POLYGON_EVENTS as readonly string[]).includes(a.event);
 
+/** "2026.KOUN.TO.W.0045": the event's number with the year it began in. */
+export function eventNumber(a: Pick<WeatherAlert, "vtec" | "issued" | "sent">): string | null {
+  const number = /^\/O\.[A-Z]{3}\.([A-Z]{4}\.[A-Z]{2}\.[A-Z]\.\d{4})\./.exec(a.vtec ?? "")?.[1];
+  return number ? `${new Date(a.issued ?? a.sent).getUTCFullYear()}.${number}` : null;
+}
+
+const fromArchive = (a: Pick<WeatherAlert, "id">) => a.id.startsWith("iem-");
+/**
+ * Lists put together, without the second copy of a warning that one has from the weather service and the other from the
+ * archive that stands in for it (feeds/archive-list.ts), which gives it an id of its own. The archive's only stays when
+ * it is of a later message; its times are in whole minutes.
+ */
+export function withoutCopies(alerts: readonly WeatherAlert[]): readonly WeatherAlert[] {
+  if (!alerts.some(fromArchive)) return alerts;
+  const latest = (list: readonly WeatherAlert[]) => {
+    const at = new Map<string, number>();
+    for (const a of list) {
+      const n = eventNumber(a);
+      if (n) at.set(n, Math.max(at.get(n) ?? -Infinity, Date.parse(a.sent)));
+    }
+    return at;
+  };
+  const [own, archived] = [latest(alerts.filter((a) => !fromArchive(a))), latest(alerts.filter(fromArchive))];
+  return alerts.filter((a) => {
+    const n = eventNumber(a) ?? "";
+    const [mine, theirs] = [own.get(n), archived.get(n)];
+    return mine === undefined || theirs === undefined || (theirs - mine < 60_000 ? !fromArchive(a) : fromArchive(a));
+  });
+}
+
 const BASE_RANK: Record<string, number> = {
   "Tornado Warning": 90,
   "Extreme Wind Warning": 85,
@@ -255,7 +285,10 @@ const CATEGORY_RANK: Record<AlertCategory, number> = { warning: 32, watch: 24, a
 
 export const baseRank = (event: string) => BASE_RANK[event] ?? CATEGORY_RANK[alertCategory(event)];
 
-const SEVERITY_RANK: Record<string, number> = { Extreme: 30, Severe: 20, Moderate: 10, Minor: 5 };
+/** What the weather service gives storm-based warnings as severity, for lists that come without. */
+export const usualSeverity = (event: string): "Extreme" | "Severe" => (event === "Tornado Warning" || event === "Extreme Wind Warning" ? "Extreme" : "Severe");
+
+export const SEVERITY_RANK: Record<string, number> = { Extreme: 30, Severe: 20, Moderate: 10, Minor: 5 };
 
 interface RawAlertFeature {
   id?: string;

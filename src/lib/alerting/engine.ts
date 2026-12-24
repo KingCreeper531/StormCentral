@@ -14,7 +14,7 @@ import type { WeatherAlert } from "../api/types";
 import { translate, translatePlural, translator, type Lang } from "../i18n/core";
 import { calledEvent, hasEnded, tagLabel } from "../alerts";
 import { eventName } from "../i18n/nws-events";
-import { BOTH_ADVICE, bothDangers, isTornadoNow, warningKind } from "../warning-advice";
+import { BOTH_ADVICE, bothDangers, byDanger, isTornadoNow, warningKind } from "../warning-advice";
 import { describeCode } from "../weather/wmo";
 import { currentHourIndex, todayIndex } from "../weather/view";
 import { clockAt, dayKeyAt, formatTemp, hashId, untilFromIso } from "./format";
@@ -30,8 +30,8 @@ export interface EngineIO {
   fetchAlerts(lat: number, lon: number): Promise<WeatherAlert[]>;
   fetchForecast(lat: number, lon: number): Promise<Forecast>;
   fetchAir(lat: number, lon: number): Promise<AirQuality>;
-  /** The water's temperature (°C) at a gauge near the place, for the bite index; null when there is none. */
-  fetchWater?(place: SavedPlace): Promise<number | null>;
+  /** What gauges near the place say, for the bite index: the water's temperature (°C) and how the river's flow changed in a day. Not in Android's check while the app is closed. */
+  fetchWater?(place: SavedPlace): Promise<{ tempC: number | null; flowChange24h: number | null }>;
   /** Small persistent key-value store (localStorage, or the runner's KV). */
   kvGet(key: string): string | null;
   kvSet(key: string, value: string): void;
@@ -213,7 +213,7 @@ async function tellWarnings(cfg: WatchConfig, io: EngineIO, alerts: ReadonlyMap<
   const wanted = (a: WeatherAlert) => isWanted(a, cfg.settings);
   const fresh = watchedPlaces(cfg)
     .flatMap((place) => newsFor(told, (alerts.get(place.id) ?? []).filter(wanted), place.id, now).map((news) => ({ news, place })))
-    .sort((x, y) => y.news.a.rank - x.news.a.rank);
+    .sort((x, y) => byDanger(x.news.a, y.news.a));
 
   const rest = fresh.slice(MAX_PER_CHECK);
   const list = fresh.slice(0, MAX_PER_CHECK).map((f) => ({ n: warningNotification(f.news, alerts.get(f.place.id) ?? [], f.place, spotTold(spots, f.news.event, f.place.id, spotOf(f.place)), now, cfg), about: [f] }));
@@ -232,12 +232,13 @@ async function tellWarnings(cfg: WatchConfig, io: EngineIO, alerts: ReadonlyMap<
     // Only by a list that came: a warning isn't over because it couldn't be asked about.
     if (!io.replace || !listed) continue;
     for (const { event, level, a, gone } of sinceTold(told, listed, place.id, now)) {
-      if (!gone) delete missing[`${event}@${place.id}`];
-      else if (!goneForGood(missing, event, place.id, io.listAt?.(place) ?? NaN)) continue;
       const spot = spotTold(spots, event, place.id, spotOf(place));
+      // The place has moved out of it: back in, nothing would be said again, so it stays until its end. Nor does that
+      // count as missing: back at the first spot, it would go by the first list, between two messages too.
+      const out = gone && spot !== spotOf(place);
+      if (!gone || out) delete missing[`${event}@${place.id}`];
+      if (out || (gone && !goneForGood(missing, event, place.id, io.listAt?.(place) ?? NaN))) continue;
       if (isAnothers(spots, event, place.id, spotOf(place))) continue;
-      // The place has moved out of it: back in, nothing would be said again, so it stays until its end.
-      if (gone && spot !== spotOf(place)) continue;
       const latest = a && warningNotification({ a, event, level }, listed, place, spot, now, cfg);
       for (const l of LEVELS.filter((l) => l <= level)) {
         try {
@@ -257,7 +258,7 @@ export interface ForecastCache {
   air: Map<string, AirQuality>;
 }
 
-function ruleNotification(rule: AlertRule, place: SavedPlace, hit: { t: number; v: number }, f: Forecast, cfg: WatchConfig, now: number): AppNotification {
+function ruleNotification(rule: AlertRule, place: SavedPlace, hit: { t: number; v: number }, f: Forecast, cfg: WatchConfig, now: number, waterEstimated: boolean): AppNotification {
   const lang = cfg.lang ?? "en";
   const t = translator(lang);
   const def = metricDef(rule.metric);
@@ -274,7 +275,7 @@ function ruleNotification(rule: AlertRule, place: SavedPlace, hit: { t: number; 
   return {
     id: hashId(`rule:${rule.id}:${day}`),
     title: t("{place}: {rule}", { place: place.name, rule: describeRule(rule.metric, rule.op, rule.value, cfg.units, t) }),
-    body,
+    body: waterEstimated ? `${body} ${t("The water's temperature is estimated.")}` : body,
     kind: "custom",
   };
 }
@@ -315,8 +316,8 @@ export async function checkRules(cfg: WatchConfig, io: EngineIO, cache: Forecast
         air = cache.air.get(place.id) ?? (await io.fetchAir(place.lat, place.lon));
         cache.air.set(place.id, air);
       }
-      const waterTempC = rule.metric === "bite" ? await io.fetchWater?.(place).catch(() => null) : null;
-      const series = metricSeries(rule.metric, { forecast: f, air, waterTempC, now, lat: place.lat, lon: place.lon, drone: cfg.drone }, rule.hours, rule.op === "above");
+      const water = rule.metric === "bite" ? await io.fetchWater?.(place).catch(() => null) : null;
+      const series = metricSeries(rule.metric, { forecast: f, air, waterTempC: water?.tempC, flowChange24h: water?.flowChange24h, now, lat: place.lat, lon: place.lon, drone: cfg.drone }, rule.hours, rule.op === "above");
       const hit = firstHit(series, rule.op, rule.value);
       if (!hit) continue;
       const day = dayKeyAt(hit.t, f.utcOffsetSeconds);
@@ -324,7 +325,7 @@ export async function checkRules(cfg: WatchConfig, io: EngineIO, cache: Forecast
       // On Android any notification with a sound ends the alarm's. The next check tells it.
       if (alarmRings(io)) continue;
       fired[rule.id] = day;
-      const n = ruleNotification(rule, place, hit, f, cfg, now);
+      const n = ruleNotification(rule, place, hit, f, cfg, now, rule.metric === "bite" && water?.tempC == null);
       await io.notify(n);
       sent.push(n);
     } catch (err) {

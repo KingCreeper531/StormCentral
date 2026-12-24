@@ -4,7 +4,6 @@ import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { OpeningModel } from "@/hooks/use-opening";
 import { useHeight } from "@/hooks/use-height";
-import { useMediaQuery } from "@/hooks/use-media-query";
 import { useT } from "@/lib/i18n/use-t";
 import { alertRow } from "@/lib/opening";
 import { cn } from "@/lib/utils";
@@ -12,6 +11,7 @@ import { MAP_OVERLAY } from "../map/layers/mark-dom";
 import { AlertRow, CheckLine, OpeningLead, StormTracking } from "../opening";
 import { PlaceHeader } from "../shell/place-header";
 import { IconButton } from "../ui/button";
+import { useLowColumn } from "./column-size";
 import { DetailBox, DetailHeader, PanelTabs, TabBody, type PanelActions } from "./radar-panel";
 import { SelectionDetail, type ActiveSelection, type Selection } from "./radar-selection";
 import type { RadarData } from "./use-radar-data";
@@ -46,7 +46,7 @@ export interface RadarColumnProps {
  */
 export function RadarColumn({ data: d, opening, mapped, items, tab, onTab, selection, detail, onBack, onHide, actions, width }: RadarColumnProps) {
   const t = useT();
-  const low = useMediaQuery("(max-height: 799px)");
+  const low = useLowColumn();
   const box = useRef<HTMLDivElement>(null);
   const lead = useRef<HTMLDivElement>(null);
   const tabs = useRef<HTMLDivElement>(null);

@@ -1,5 +1,6 @@
 import { cached } from "./cache";
 import { nearestSites } from "../radar/site-utils";
+import { withRealEnds } from "./real-ends";
 import { parseLsrGeoJson } from "./storm-parse";
 import { FIRST_DATE, RADAR_RANGE_KM, REPORT_RADIUS_MI, parsePointWarnings, parseStormAttrsCsv, stormDay, summarize, type StormHistory } from "./storm-history-parse";
 import type { Feed } from "./types";
@@ -68,7 +69,11 @@ export const stormHistoryFeed: Feed<StormHistory> = {
           picked: true,
         }).then(parseLsrGeoJson, () => null),
         upstreamJson<unknown>(`${IEM}/json/sbw_by_point.py?lat=${place.lat}&lon=${place.lon}&sdate=${dateOf(day.start)}&edate=${dateOf(day.end)}`, { timeoutMs: 20_000, picked: true }).then(
-          (raw) => parsePointWarnings(raw, day.start, day.end),
+          // An extended one's real end, or the listed one when it can't be had: the rest of the report doesn't wait for it.
+          (raw) => {
+            const listed = parsePointWarnings(raw, day.start, day.end);
+            return withRealEnds(listed).catch(() => listed);
+          },
           () => null,
         ),
         // The place's time zone, so the report reads in its local time.

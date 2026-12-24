@@ -94,7 +94,7 @@ function Official({ report: r, km, now }: { report: StormReport; km: number; now
   const fmt = useFormat();
   const title = officialTitle(r, useMagnitude()(r), t);
   const at = Date.parse(r.time);
-  const place = [placeName(r.place), t(reportRegion(r.state) ?? "")].filter(Boolean).join(", ");
+  const place = [placeName(r.place), reportRegion(r.state, t)].filter(Boolean).join(", ");
   const remark = remarkText(r.remark);
   const exact = r.magnitude == null ? null : r.measured ? t("Measured") : r.measured === false ? t("Estimated") : null;
   const by = [r.source && t(sourceLabel(r.source)), exact?.toLowerCase()].filter(Boolean).join(", ");

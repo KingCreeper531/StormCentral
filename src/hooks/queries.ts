@@ -54,13 +54,14 @@ import type { AlertTextResponse } from "@/lib/feeds/alerts";
 import type { NewsItem, NewsResponse, NewsStoryResponse } from "@/lib/feeds/news";
 import type { PastWarnings } from "@/lib/feeds/past-warnings-parse";
 import type { StormHistory } from "@/lib/feeds/storm-history";
+import type { RecentWarnings } from "@/lib/feeds/recent-warnings";
 import type { WhatCame } from "@/lib/what-came";
 import type { WarningKey } from "@/lib/what-came-key";
 import type { WeatherAlert } from "@/lib/api/types";
 import type { SpotterWarningsResponse } from "@/lib/warngen/schema";
 import type { ChasersResponse } from "@/lib/chasers";
 import type { ChaserStreamsResponse } from "@/lib/chaser-streams";
-import { hearList } from "@/lib/device-clock";
+import { hearAnswer } from "@/lib/device-clock";
 import { trueNow } from "@/lib/feeds/true-time";
 import { toWebcam, type WebcamsResponse } from "@/lib/webcams";
 
@@ -204,7 +205,7 @@ const localAlertsQuery = (client: QueryClient, loc: LatLon) => ({
       if (err instanceof HttpError && err.status === 400) return { alerts: [], updated: new Date(trueNow()).toISOString(), covered: false };
       throw err;
     });
-    hearList(answer.listChanged);
+    hearAnswer(answer);
     const now = Date.now();
     const before = client.getQueryState<AlertsResponse>(qk.localAlerts(loc));
     const data = withOthers(newest(answer, before, now), before);
@@ -307,7 +308,7 @@ export function useNationalAlerts(force = false) {
     queryKey: qk.nationalAlerts,
     queryFn: async ({ signal }) => {
       const answer = await getJson<AlertsResponse>("/api/alerts?scope=national", { signal, timeoutMs: 25_000 });
-      hearList(answer.listChanged);
+      hearAnswer(answer);
       return newest(answer, client.getQueryState<AlertsResponse>(qk.nationalAlerts), Date.now());
     },
     enabled: hydrated && (enabled || force),
@@ -488,6 +489,16 @@ export function useStormHistory(q: { lat: number; lon: number; date: string } | 
   });
 }
 
+/** The storm warnings of the last 7 days at a place that are over. Only asked for once somebody opens the list. */
+export function useRecentWarnings({ lat, lon }: { lat: number; lon: number }) {
+  return useQuery({
+    queryKey: ["recent-warnings", lat.toFixed(3), lon.toFixed(3)] as const,
+    queryFn: ({ signal }) => getJson<RecentWarnings>(`/api/recent-warnings?lat=${lat.toFixed(4)}&lon=${lon.toFixed(4)}`, { signal, timeoutMs: 45_000 }),
+    staleTime: 5 * 60_000,
+    retry: 1,
+  });
+}
+
 /** What was reported inside a storm warning that's over (lib/what-came.ts). Only asked for once somebody opens the warning. */
 export function useWhatCame({ wfo, year, kind, number }: WarningKey) {
   return useQuery({
@@ -521,7 +532,7 @@ export function useSpaceWeather() {
 }
 
 /** One key and request for the gauges, shared by the hook and the angler mode's prefetch. */
-function riversQuery(loc: LatLon, radius: number) {
+export function riversQuery(loc: LatLon, radius: number) {
   const radiusKm = Math.round(Math.min(MAX_GAUGE_RADIUS_KM, radius));
   return {
     queryKey: [...qk.rivers(loc), radiusKm],
@@ -543,13 +554,17 @@ export function useRivers() {
   });
 }
 
+export const waterTempsQuery = (loc: LatLon) => ({
+  queryKey: ["waterTemps", r2(loc.lat), r2(loc.lon)] as const,
+  queryFn: ({ signal }: { signal: AbortSignal }) => getJson<WaterTempsResponse>(`/api/water-temps?lat=${r2(loc.lat)}&lon=${r2(loc.lon)}`, { signal, timeoutMs: 25_000 }),
+});
+
 /** What gauges near the place say of the water's temperature. */
 export function useWaterTemps() {
   const loc = useAppStore((s) => s.location);
   const { enabled, refetchInterval } = usePoll("rivers");
   return useQuery({
-    queryKey: ["waterTemps", r2(loc.lat), r2(loc.lon)] as const,
-    queryFn: ({ signal }) => getJson<WaterTempsResponse>(`/api/water-temps?lat=${r2(loc.lat)}&lon=${r2(loc.lon)}`, { signal, timeoutMs: 25_000 }),
+    ...waterTempsQuery(loc),
     enabled,
     refetchInterval: refetchInterval && 30 * 60_000,
     staleTime: 15 * 60_000,

@@ -28,7 +28,16 @@ export const REACH_KM = 460;
  * nearly none beyond. An empty picture there would pass for dry weather.
  */
 const SEES_KM = 350;
-const SEES_WELL_KM = 300;
+export const SEES_WELL_KM = 300;
+/**
+ * From here on the beam can pass over all of the rain or snow: in cold air it falls from low clouds. When an airport in
+ * Alaska reported some (58 days from 2021 to 2026, four times a day), NOAA's picture had it
+ *
+ *   | from the radar | reports | over the airport | nothing within 60 miles |
+ *   | up to 200 km   | 3,131   | 583 (19 %)       | 615 (20 %)              |
+ *   | 200 to 300 km  | 1,334   | 5 (0.4 %)        | 633 (47 %)              |
+ */
+export const FAR_KM = 200;
 
 /**
  * NOAA's mosaic of the lower 48 has Canada's radars in it too, up to its own
@@ -88,8 +97,14 @@ function seenBy(sites: readonly Seer[], [w, s, e, n]: View): MosaicAreaId[] {
   return [...nearest].sort((a, b) => a[1] - b[1]).map(([id]) => id);
 }
 
-/** Whether radar would show most rain at a place, not only the tops of tall storms. */
-export const seenWell = (p: LatLon): boolean => areaAt(p, SEES_WELL_KM) !== null;
+/** Whether even the nearest radar, Canada's too, is so far away that rain and snow can be missing. */
+export const farFromRadar = (p: LatLon): boolean => areaAt(p, FAR_KM) === null;
+
+/** Whether radar would show most rain at a place, not only the tops of tall storms: what the map's note and the time bar go by. In Alaska that ends sooner, as counted above. */
+export function seenWell(p: LatLon): boolean {
+  const area = areaAt(p, SEES_WELL_KM);
+  return area !== null && !(area === "alaska" && farFromRadar(p));
+}
 
 /** The area whose radars see a place, at most `withinKm` away from one of them; null when none does. */
 export function areaAt(p: LatLon, withinKm = SEES_KM): MosaicAreaId | null {

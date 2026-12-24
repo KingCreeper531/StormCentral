@@ -85,6 +85,11 @@ export function PrivacyPolicy() {
           </li>
           <li>
             {t(
+              "A street address you type in Storm history goes to the Census Bureau, whose own map finds it: our server asks, so it doesn't see you. In an Android app without a server of ours, your phone asks it itself.",
+            )}
+          </li>
+          <li>
+            {t(
               "When you post a report without a town name, our server finds it from the report's position in the same lists. Only if those can't be read does it ask OpenStreetMap's Nominatim, which gets the position to about half a mile, but not who sent it.",
             )}
           </li>

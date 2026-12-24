@@ -1,6 +1,7 @@
 /** The warnings the on-air graphics follow: the counts, the ticker and the one that leads (lead.ts). */
-import { hasEnded, inEffect } from "../alerts";
+import { hasEnded, inEffect, withoutCopies } from "../alerts";
 import type { AlertsResponse, WeatherAlert } from "../api/types";
+import { byDanger } from "../warning-advice";
 
 /** Most serious first. */
 export const BROADCAST_EVENTS = ["Tornado Warning", "Extreme Wind Warning", "Severe Thunderstorm Warning", "Flash Flood Warning"] as const;
@@ -23,16 +24,16 @@ export function withOwnList(national: List | undefined, own: List | undefined): 
 }
 
 /**
- * Official warnings of the kinds above that haven't expired, most serious
- * first, then soonest to end. Each once: the lists overlap, and while only one
+ * Official warnings of the kinds above that haven't expired, a tornado that is
+ * there first, then the most serious, then soonest to end. Each once: the lists overlap, and while only one
  * of them has an update, which gets a new id, the other has the version before.
  */
 export function broadcastWarnings(alerts: readonly WeatherAlert[], now: number): WeatherAlert[] {
   // Every version some other one names, whether that one is still on or not.
   const seen = new Set(alerts.flatMap((a) => a.references ?? []));
-  return alerts
+  return withoutCopies(alerts)
     .filter((a) => isEvent(a.event) && (a.source ?? "nws") === "nws" && !hasEnded(a, now) && !seen.has(a.id) && !!seen.add(a.id))
-    .sort((x, y) => y.rank - x.rank || Date.parse(x.ends ?? x.expires) - Date.parse(y.ends ?? y.expires));
+    .sort((x, y) => byDanger(x, y) || Date.parse(x.ends ?? x.expires) - Date.parse(y.ends ?? y.expires));
 }
 
 /** Orders for the people there, whose names don't say "warning". */

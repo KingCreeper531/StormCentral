@@ -50,7 +50,7 @@ export const StormsTab = memo(function StormsTab({ data: d, selection, onFocus }
           <TropicalList
             storms={d.storms}
             west={west}
-            unread={d.typhoons.data?.unread}
+            unread={d.unreadTyphoons}
             guamFailed={d.typhoons.isError && !d.typhoons.data}
             now={now}
             warned={!d.abroad}

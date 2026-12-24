@@ -10,7 +10,7 @@ import list from "../server/push/testing/for-phones.json";
 import { covers, kmToEdge, readPush } from "./message";
 import { registrationOf } from "./registration";
 import type { Kept, PushConfig, Store } from "./store";
-import { notesFor, type Note, type TellIO } from "./tell";
+import { listedIn, notesFor, type Note, type TellIO } from "./tell";
 import { shareTold } from "./told-here";
 import { zoneKey } from "./zones";
 
@@ -295,6 +295,19 @@ describe("what a browser shows", () => {
     const es = device({ ...CONFIG, lang: "es" });
     es.at(50);
     expect(await es.push(text)).toEqual(["Llegó tarde: Aviso de tornado para Home | Estuvo vigente hasta las 4:45 p. m. Abre Storm Central para ver qué está vigente ahora."]);
+  });
+
+  it("a late one that is still on the weather service's list, also with a clock that's fast", async () => {
+    for (const minutes of [0, 120]) {
+      const d = device();
+      const f = warning("NEW", 0, 45, AROUND);
+      const [text] = d.from([f]);
+      d.at(20);
+      d.clock(minutes);
+      // As it comes from the weather service, read as the worker does.
+      d.io.alertsAt = async (_p, now) => listedIn({ features: [f] as unknown as Parameters<typeof listedIn>[0]["features"] }, now);
+      expect((await d.push(text))[0], `${minutes} minutes`).toMatch(/^!Tornado Warning: Home/);
+    }
   });
 
   it("a warning that goes on, whatever the device's clock says", async () => {

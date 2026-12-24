@@ -1,4 +1,4 @@
-import { baseRank, hazardColor, impactTags, POLYGON_EVENTS } from "../alerts";
+import { baseRank, hazardColor, impactTags, POLYGON_EVENTS, SEVERITY_RANK, usualSeverity } from "../alerts";
 import type { WeatherAlert } from "../api/types";
 import type { PolygonalGeometry } from "../geo";
 
@@ -51,7 +51,8 @@ export function parseIemWarnings(features: IemSbwFeature[]): WeatherAlert[] {
       ffEmergency: !!p.is_emergency && p.phenomena === "FF",
       pds: !!p.is_pds,
     });
-    const rank = baseRank(p.ps) + bonus;
+    // The archive has no severity. Left out of the rank, a tornado warning from here would come after a thunderstorm's from the weather service.
+    const rank = baseRank(p.ps) + SEVERITY_RANK[usualSeverity(p.ps)]! + bonus;
     // The warning's own end. The polygon's comes earlier when an update replaced it, and later when the warning was extended.
     const { expire_utc: end, polygon_end: shapeEnd } = p;
     const ends = (end && shapeEnd && Date.parse(shapeEnd) > Date.parse(end) ? shapeEnd : end) ?? shapeEnd ?? p.issue;

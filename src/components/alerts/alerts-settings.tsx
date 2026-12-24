@@ -31,6 +31,7 @@ import { SignInNote } from "../ui/sign-in-note";
 import { Told } from "../ui/told";
 import { trueTime } from "@/lib/feeds/true-time";
 import { usePlaceName } from "../shell/place-header";
+import { RecentWarnings } from "./recent-warnings";
 import { ClosedWarnings } from "./closed-warnings";
 import { FastWarnings } from "./fast-warnings";
 import { NightAlarm } from "./night-alarm";
@@ -456,7 +457,9 @@ function PlacesPanel() {
     const timer = setTimeout(() => setTerm(q.trim()), 250);
     return () => clearTimeout(timer);
   }, [q]);
-  const results = useQuery({ queryKey: ["place-search", term], queryFn: ({ signal }) => searchPlaces(term, signal, useAppStore.getState().location), enabled: term.length >= 2, staleTime: 60_000 });
+  // The order goes by the place on the screen.
+  const near = useAppStore((s) => `${Math.round(s.location.lat)},${Math.round(s.location.lon)}`);
+  const results = useQuery({ queryKey: ["place-search", term, near], queryFn: ({ signal }) => searchPlaces(term, signal, useAppStore.getState().location), enabled: term.length >= 2, staleTime: 60_000 });
   const full = places.length >= MAX_PLACES;
   const savedHere = places.some((p) => Math.abs(p.lat - location.lat) < 0.01 && Math.abs(p.lon - location.lon) < 0.01);
   // What the search found, else what was just done.
@@ -495,7 +498,7 @@ function PlacesPanel() {
       ) : (
         <ul className="-mx-1 divide-y divide-line">
           {places.map((p, i) => (
-            <li key={p.id} data-place={p.id} className="flex items-center gap-2 px-1 py-1.5">
+            <li key={p.id} data-place={p.id} className="flex flex-wrap items-center gap-x-2 px-1 py-1.5">
               <MapPin className="size-4 shrink-0 text-ink-2" aria-hidden />
               <button
                 type="button"
@@ -508,6 +511,7 @@ function PlacesPanel() {
               <IconButton label={t("Remove {name}", { name: p.name })} size="sm" onClick={(e) => remove(e, i)}>
                 <Trash2 className="size-4" aria-hidden />
               </IconButton>
+              <RecentWarnings place={p} />
             </li>
           ))}
         </ul>
@@ -685,6 +689,9 @@ function RulesPanel({ notifications }: { notifications: Notifications }) {
       )}
 
       {alsoText && <p className="note mt-2 text-ink">{alsoText}</p>}
+      {notifications.native && (metric === "bite" || rules.some((r) => r.metric === "bite")) && (
+        <p className="note mt-2">{t("While the app is closed, the water's temperature is estimated and the river's flow isn't known, so a bite index alert can differ from the Angler page.")}</p>
+      )}
 
       {rules.length < MAX_RULES && (
         <form

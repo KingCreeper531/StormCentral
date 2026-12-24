@@ -81,6 +81,17 @@ if [ ! -f "$rel/.built" ]; then
     settings+=("$k=$v")
   done <"$ENV_FILE"
   as_app() { nice -n 10 runuser -u "$SVC_USER" -- env "$@"; }
+  # The same with what "build" has (below). Every user here can read the command lines of all processes, and there are keys
+  # among the settings: they go through a pipe, so nothing is left lying about either, however the build ends.
+  build_as_app() {
+    # shellcheck disable=SC2016 # expanded by the inner bash
+    nice -n 10 runuser -u "$SVC_USER" -- bash -c '
+      n=$1; shift
+      while IFS= read -r -d "" setting; do export "$setting"; n=$((n - 1)); done <&3
+      exec 3<&-
+      [ "$n" = 0 ] || { echo "The settings for the build got lost on the way." >&2; exit 1; }
+      exec "$@"' bash "${#build[@]}" "$@" 3< <(printf '%s\0' "${build[@]}")
+  }
   # No outside package runs a script of its own while it's installed: this user can read the app's keys. None of those
   # the web app uses needs to. The app's own (postinstall in package.json) runs after it.
   # The types are checked before the build, in a process of its own: inside the build, the compiler keeps its memory
@@ -89,9 +100,9 @@ if [ ! -f "$rel/.built" ]; then
   if ! (cd "$rel" &&
     as_app NODE_ENV=production npm ci --ignore-scripts --include=dev --no-audit --no-fund --loglevel=error &&
     as_app NODE_ENV=production npm run --silent postinstall &&
-    as_app "${build[@]}" npx next typegen &&
+    build_as_app npx next typegen &&
     as_app NODE_ENV=production NODE_OPTIONS=--max-old-space-size=1500 npx tsc -p tsconfig.build.json --noEmit --incremental false &&
-    as_app "${build[@]}" TYPES_CHECKED=1 npx next build); then
+    build_as_app env TYPES_CHECKED=1 npx next build); then
     # Not kept: a failed build is a whole checkout with its node_modules.
     rm -rf "$rel"
     echo "$sha$again" >"$APP/failed"

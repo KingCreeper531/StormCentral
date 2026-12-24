@@ -1,3 +1,4 @@
+import type { AlertsResponse } from "./api/types";
 import { clockOff } from "./alerts";
 import { clockIsSure, clockOffset, setClock, setListClock, setSurelyPast, surelyPast } from "./feeds/true-time";
 
@@ -121,6 +122,9 @@ export function hearList(changed: string | undefined): void {
   if (off && !heard) set(off, true);
   else if (tooFar(clockOffset())) set(0, true);
 }
+
+/** The same from our server's answer. Not while an archive stands in (`from`): its `listChanged` is the last list's from before the outage, and after 20 minutes this clock would look fast. */
+export const hearAnswer = ({ from, listChanged }: Pick<AlertsResponse, "from" | "listChanged">): void => void (from || hearList(listChanged));
 
 const ASK_WITHIN_MS = 5_000;
 const ASK_AGAIN_MS = 15_000;

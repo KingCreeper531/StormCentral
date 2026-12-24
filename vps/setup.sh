@@ -214,6 +214,8 @@ if [ -n "$APP_DOMAIN" ]; then
     [ -z "$problem" ] || warn "In $APP_ENV: $problem Sign-in, spotter posts and profiles won't work until it's put right."
   fi
   grep -qE '^DATABASE_URL="?(libsql|https)://' "$APP_ENV" || warn "DATABASE_URL isn't a Turso (libsql://) address: a backup copy and this server would keep separate data."
+  # Lines are added below: not onto the end of the last one, when it was saved without a line break.
+  [ -z "$(tail -c 1 "$APP_ENV")" ] || echo >>"$APP_ENV"
   # Links in emails (password reset) always point here, whatever headers a request carries.
   grep -q '^PUBLIC_SITE_URL=' "$APP_ENV" || echo "PUBLIC_SITE_URL=https://$APP_DOMAIN" >>"$APP_ENV"
   # The Pro data server on this server: Professional mode's products and the radar's lightning bolts (GOES flashes).
@@ -242,8 +244,11 @@ fi
 say "Firewall: SSH, HTTP and HTTPS only"
 ufw allow OpenSSH >/dev/null
 if [ -n "$APP_DOMAIN" ]; then
-  CF_RANGES=$( (curl -fsS https://www.cloudflare.com/ips-v4; echo; curl -fsS https://www.cloudflare.com/ips-v6) | grep -E '^[0-9a-f:.]+/[0-9]+$')
-  [ -n "$CF_RANGES" ] || { echo "Couldn't read Cloudflare's IP ranges." >&2; exit 1; }
+  # Both lists or none: with half of them, Caddy would turn away everybody who comes through the other half, and the
+  # watcher, which is let in, wouldn't notice.
+  cf_ranges() { curl -fsS -m 20 --retry 3 "https://www.cloudflare.com/ips-$1" | grep -E '^[0-9a-f:.]+/[0-9]+$'; }
+  { v4=$(cf_ranges v4) && v6=$(cf_ranges v6); } || { echo "Couldn't read Cloudflare's IP ranges, so it stops here. The app goes on as it was; run this again in a few minutes." >&2; exit 1; }
+  CF_RANGES="$v4 $v6"
 fi
 if [ -n "$APP_DOMAIN" ] && [ -z "$DOMAIN" ]; then
   # The web app only answers Cloudflare (and the watcher), so nobody can get around Cloudflare's cache and protection.
@@ -279,6 +284,8 @@ if [ -n "$DOMAIN" ]; then
   there=$(getent ahostsv4 "$DOMAIN" | awk 'NR==1{print $1}' || true)
   [ -n "$there" ] && [ "$there" != "$here" ] && warn "$DOMAIN points to $there, but this server is $here. HTTPS won't work until the DNS A record points here."
   [ -z "$there" ] && warn "$DOMAIN doesn't resolve yet. Add an A record for it pointing to $here; HTTPS starts working once it does."
+  # What was added there by hand (.env.example has more settings) stays.
+  tuning=$(grep -vE '^(DOMAIN|PRO_HTTP|PRO_HTTPS)=' "$SRC/pro-server/.env" 2>/dev/null) || tuning=""
   if [ -n "$APP_DOMAIN" ]; then
     # The web app's Caddy (below) holds ports 80/443 and passes $DOMAIN through to the Pro server's own Caddy, which
     # then serves plain HTTP on a local port only.
@@ -286,6 +293,7 @@ if [ -n "$DOMAIN" ]; then
   else
     printf 'DOMAIN=%s\n' "$DOMAIN" >"$SRC/pro-server/.env"
   fi
+  [ -z "$tuning" ] || printf '%s\n' "$tuning" >>"$SRC/pro-server/.env"
   systemctl enable --now docker >/dev/null
   (cd "$SRC/pro-server" && docker compose -f docker-compose.yml up -d --build --remove-orphans)
 else
@@ -305,7 +313,8 @@ if [ -n "$APP_DOMAIN" ]; then
   # Behind Cloudflare: the visitor's IP comes from CF-Connecting-IP, trusted only from Cloudflare's own ranges, and
   # replaces whatever X-Forwarded-For a visitor sent (the app's rate limits read it). Caddy's own certificate is
   # enough: Cloudflare encrypts to it ("Full" SSL mode) and visitors only ever see Cloudflare's.
-  cat >/etc/caddy/Caddyfile <<EOF
+  CADDYFILE=/etc/caddy/Caddyfile
+  cat >"$CADDYFILE.new" <<EOF
 {
 	# Caddy's own certificate is only for Cloudflare, so it isn't added to this server's trust store.
 	skip_install_trust
@@ -389,6 +398,9 @@ https://$APP_DOMAIN {
 		path /api/alerts
 		query lat=*
 	}
+	# 8. The place search and the names of positions: the app answers them from its own list. Who doesn't get that in time
+	# asks another service, which then learns what was typed.
+	@places path /api/places /api/places/names
 	reverse_proxy @pages 127.0.0.1:3000 {
 		import app 96
 	}
@@ -413,7 +425,10 @@ https://$APP_DOMAIN {
 	reverse_proxy @place 127.0.0.1:3000 {
 		import app 224
 	}
-	# 8. All the rest waits for other services: forecasters' notes, rivers, one warning's text...
+	reverse_proxy @places 127.0.0.1:3000 {
+		import app 48
+	}
+	# 9. All the rest waits for other services: forecasters' notes, rivers, one warning's text...
 	reverse_proxy 127.0.0.1:3000 {
 		import app 160
 	}
@@ -422,8 +437,17 @@ EOF
   if [ -n "$DOMAIN" ]; then
     # The Pro data server on the same machine: its own certificate (its address isn't behind Cloudflare), and
     # everything else as its own Caddy answers it (CORS, caching), from the local port it moved to.
-    printf '\n%s {\n\treverse_proxy 127.0.0.1:%s\n}\n' "$DOMAIN" "$PRO_LOCAL_PORT" >>/etc/caddy/Caddyfile
+    printf '\n%s {\n\treverse_proxy 127.0.0.1:%s\n}\n' "$DOMAIN" "$PRO_LOCAL_PORT" >>"$CADDYFILE.new"
   fi
+  # Only once Caddy takes it (a mistyped address is enough): with one it doesn't take it wouldn't start any more. As its
+  # own user, or files of root's could be left in its folder.
+  if ! refused=$(runuser -u caddy -- env HOME=/var/lib/caddy caddy validate --adapter caddyfile --config "$CADDYFILE.new" 2>&1); then
+    rm -f "$CADDYFILE.new"
+    printf '%s\n' "$refused" | grep '^Error' >&2 || true
+    echo "Caddy doesn't take these settings, so it stops here and the app goes on as it was. Is the app's domain right ($APP_DOMAIN), and the watcher's IP (${WATCHER_IP:-none})? Run this again to correct them." >&2
+    exit 1
+  fi
+  mv -f "$CADDYFILE.new" "$CADDYFILE"
   # Nobody gets to the app without Caddy: it comes back by itself, and is the last to go when memory runs out.
   mkdir -p /etc/systemd/system/caddy.service.d
   cat >/etc/systemd/system/caddy.service.d/stormcentral.conf <<'EOF'
@@ -679,7 +703,8 @@ fi
 if [ -n "$WATCH_DOMAIN" ]; then
   say "Failover watcher for $WATCH_DOMAIN"
   CF=https://api.cloudflare.com/client/v4
-  cfapi() { curl -sS -m 20 -H "Authorization: Bearer $CF_API_TOKEN" -H "Content-Type: application/json" "$@"; }
+  # The token goes through a pipe: every user here can read the command lines of all processes.
+  cfapi() { curl -sS -m 20 -H @<(printf 'Authorization: Bearer %s\n' "$CF_API_TOKEN") -H "Content-Type: application/json" "$@"; }
   # The zone is the longest suffix of the domain that Cloudflare knows.
   ZONE_ID="" ZONE_NAME="" d=$WATCH_DOMAIN
   while [[ "$d" == *.* ]]; do
@@ -793,15 +818,6 @@ Our own radar map:  every scan of 144 radars, in /var/lib/stormcentral/mosaic; "
   Logs:     journalctl -u stormcentral-mosaic -f     Stop: sudo systemctl stop stormcentral-mosaic (the app then shows NOAA's map)
 EOF
   fi
-fi
-if [ -n "$FC_FOR" ]; then
-  cat <<EOF
-Own forecast ($FC_FOR):  the first run takes some 15 minutes to load, and longer while the app is being built.
-  How it is:  curl -s http://127.0.0.1:8090/status
-  Logs:       journalctl -u stormcentral-forecast-loader -f
-  In the app: from its next version on; one built before the line was there doesn't ask for it.
-  Off:        take NEXT_PUBLIC_OWN_FORECAST_FOR out of $APP_ENV and run this again.
-EOF
 fi
 if [ -n "$FC_FOR" ]; then
   cat <<EOF

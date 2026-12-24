@@ -69,4 +69,5 @@ export const NOTIFY: Record<string, string> = {
   "Open Storm Central to see who confirmed or commented.": "Abre Storm Central para ver quién confirmó o comentó.",
   "{n} more warning for your places": "{n} aviso más para tus lugares",
   "{n} more warnings for your places": "{n} avisos más para tus lugares",
+  "The water's temperature is estimated.": "La temperatura del agua es una estimación.",
 };
