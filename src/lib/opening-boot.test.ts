@@ -61,7 +61,7 @@ function boot(o: { search?: string; path?: string; state?: Record<string, unknow
     tap({ target: { closest: () => mode && { dataset: { mode } } } });
     return { address, opening: root.dataset.opening, ground: vars["--map-ground"], words: vars["--opening-words"] };
   };
-  return { taps, opening: root.dataset.opening, words: vars["--opening-words"] && JSON.parse(vars["--opening-words"]), wordsIn: vars["--opening-words-in"], ground: vars["--map-ground"], place: vars["--opening-place"] && JSON.parse(vars["--opening-place"]), asked: asked.map((a) => a.url), /** Those and what it asks for once the storms have answered. */ all: async () => {
+  return { taps, pro: "pro" in root.dataset, opening: root.dataset.opening, words: vars["--opening-words"] && JSON.parse(vars["--opening-words"]), wordsIn: vars["--opening-words-in"], ground: vars["--map-ground"], place: vars["--opening-place"] && JSON.parse(vars["--opening-place"]), asked: asked.map((a) => a.url), /** Those and what it asks for once the storms have answered. */ all: async () => {
     answers[STORM_CELLS_PATH]?.();
     await new Promise((ok) => setTimeout(ok));
     return asked.map((a) => a.url);
@@ -93,6 +93,13 @@ describe("the head's opening script", () => {
     // The app hears it itself from then on.
     expect(boot().taps("air", true).address).toBeUndefined();
     expect(boot().taps("nonsense").address).toBeUndefined();
+  });
+
+  it("keeps room for Professional Mode's button on every page", () => {
+    for (const path of ["/", "/settings"]) {
+      expect(boot({ path, state: { professional: true } }).pro).toBe(true);
+      expect(boot({ path, state: { professional: false } }).pro).toBe(false);
+    }
   });
 
   it("names the place that's in the address, else the saved one", () => {

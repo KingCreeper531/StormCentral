@@ -24,6 +24,8 @@ const STORMS_FIRST_MS = 1_000;
  * - `data-opening` on <html> names the mode, `--opening-place` holds the place's name. With them globals.css shows the
  *   right tab, the right name and, for the radar, a map area in the map's own colour (`--map-ground`) that says
  *   "Loading map" once it takes long (`--opening-words`), until the page has read its settings itself (app-shell).
+ * - `data-pro` on <html>, on every page: Professional Mode is on, and its button gets its room in the menu before the
+ *   page has read that. It moved the others under a finger on its way to them.
  * - in every mode it asks for the place's warnings: nothing may come before them, and until the page's code runs, a slow
  *   phone has been busy for a second.
  * - for the radar it asks right away for what the map needs first (lib/early hands the answers over), in place of one
@@ -73,9 +75,11 @@ else{E[u]={answer:Promise.race([c.answer.catch(n),new Promise(function(k){setTim
 };
 if(R.source!=="site"&&w.lon>${west}&&w.lon<${east}&&w.lat>${south}&&w.lat<${north}){a(${JSON.stringify(noaaCheckUrl())},{mode:"cors",credentials:"omit"});var g=navigator.deviceMemory,h=R.history==="4h"?250:R.history==="2h"?130:Math.min(R.frames||12,!g?15:g<=2?8:g<=4?12:20)*6+15;a(${JSON.stringify(noaaTimesPath(mosaic, 0))}.replace(/0$/,Math.min(240,h)))}`;
   return `(function(){try{
-if(location.pathname!=="/")return;
 var J=function(k){try{return JSON.parse(localStorage.getItem(k)||"{}").state||{}}catch(e){return{}}};
-var d=document.documentElement,q=new URLSearchParams(location.search),s=J("stormcentral:v1"),M=${JSON.stringify(MODE_IDS)},m=q.get("mode");
+var d=document.documentElement,q=new URLSearchParams(location.search),s=J("stormcentral:v1");
+if(s.professional===true)d.dataset.pro="";
+if(location.pathname!=="/")return;
+var M=${JSON.stringify(MODE_IDS)},m=q.get("mode");
 if(M.indexOf(m)<0)m=M.indexOf(s.mode)<0?"daily":s.mode;
 if(m==="professional"&&s.professional!==true)m="severe";
 d.dataset.opening=m;

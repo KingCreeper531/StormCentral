@@ -952,6 +952,15 @@ html[data-opening] [data-place-name]::before {
 html[data-opening] [data-place-name="header"]::before {
   font-size: min(21px, max(calc((100cqi - 80px) / var(--opening-letters)), 6.4cqi));
 }
+/* Professional Mode's button isn't in the markup yet: its room is. */
+html[data-pro] nav > [data-tabs]:not(:has([data-mode="professional"])) {
+  grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+}
+html[data-pro] nav[data-tabs]:not(:has([data-mode="professional"]))::after {
+  @apply h-[54px] rail-short:h-11;
+  content: "";
+  display: block;
+}
 html[data-opening]:not([data-opening="daily"]) [data-mode="daily"] {
   background: none;
   color: var(--color-ink-2);
