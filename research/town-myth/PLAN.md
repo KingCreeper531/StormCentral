@@ -59,3 +59,16 @@ Weak spot of the made-up test: it wipes out storms at random; a real effect coul
 
 ## What it can't tell
 Rotation seen by radar is a storm's, not a tornado's: most rotating storms have no tornado, and what happens in the lowest few hundred meters stays unseen. Nothing here can make a hill, a river or a city safe.
+
+---
+# Final rules, before the closed days are opened
+
+Written after the open days' result (RESULT.md). **No measurement, shape, group or limit above was changed after the first real result**, so all days may be put together, as said above. Only made exact:
+1. "Corrected range" is the 98.75% range for each of the four ideas. That's stricter than Holm.
+2. "Yes" needs the closed days alone: corrected range all below 0, open days the same sign, and still below 0 without the closed days' biggest week.
+3. "No protection to speak of" (-10%) and "no strong protection" (-25%) are read from the 95% range over all days. **The corrected range is shown beside it, and if it crosses the limit, the text says so.**
+4. The closed days are opened once, with `open_closed_days.sh`. Whatever comes out is written down. Nothing is tuned afterwards.
+5. If a closed result and its open one point in opposite ways, that's said, and the range over all days decides.
+6. A fault in the program found after opening is fixed only if it's plainly one, and both numbers are reported.
+
+What to expect: on the closed days alone about 16 points for cities, 6 for water, 23 for hills, 25 for towns. So a "yes" for cities or hills would need a loss of about a quarter. The likely end is "no protection to speak of" for water and at best "no strong protection" for cities and hills.

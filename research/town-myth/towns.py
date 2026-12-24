@@ -28,7 +28,7 @@ def table(which):
                 rows += [(tw.town[i], w, round(r[i]), k, wk, n) for wk, n in c.items()] or []
                 rows.append((tw.town[i], w, round(r[i]), k, -1, 0))        # so that points without a storm count too
     return pd.DataFrame(rows, columns="town radar range k week n".split())
-def ratio(t, n=1000, seed=1, first=0):
+def ratio(t, n=1000, seed=1, first=0, level=95):
     """town / mean of its ring, all towns together; ranges from drawing weeks and towns again"""
     ring = t[t.k != first]; keys = t[t.k == first][["town", "radar"]].drop_duplicates()
     nk = ring.groupby(["town", "radar"]).k.nunique().rename("nk").reset_index(); t = t.merge(keys).merge(nk)
@@ -37,7 +37,7 @@ def ratio(t, n=1000, seed=1, first=0):
     per = c.groupby("town")[["n", "q"]].sum(); est = 100*(c.n.sum()/c.q.sum()-1); rng = np.random.default_rng(seed); bs = []
     for _ in range(n):
         w = rng.multinomial(len(W), np.ones(len(W))/len(W))[wi]*rng.multinomial(len(T), np.ones(len(T))/len(T))[ti]; bs.append(100*((w*c.n).sum()/(w*c.q).sum()-1))
-    return est, *np.percentile(bs, [2.5, 97.5]), per
+    return est, *np.percentile(bs, [50-level/2, 50+level/2]), per
 if __name__ == "__main__":
     which, mode = sys.argv[1:3]; f = f"{PREP}/towns-{which}.parquet"
     if not os.path.exists(f): table(which).to_parquet(f)

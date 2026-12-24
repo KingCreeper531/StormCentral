@@ -25,7 +25,7 @@ def work(a):
     which, mode, w = a
     d = pd.concat([pd.read_parquet(f, filters=[("WSR_ID", "==", w)]) for f in sorted(glob.glob(f"{PREP}/{which}-tr-*.parquet"))]).sort_values("m")
     if len(d) < 50: return None
-    store, sites = pickle.load(open(f"{PREP}/shapes.pkl", "rb")); s = sites.loc[w]; hz = Terrain().horizon(s.la, s.lo)
+    store, sites = pickle.load(open(f"{PREP}/{os.environ.get('SHAPES', 'shapes')}.pkl", "rb")); s = sites.loc[w]; hz = Terrain().horizon(s.la, s.lo)
     M, X, Y, V, RK = (d[c].to_numpy(float) for c in ("m", "x", "y", "LL_ROT_VEL", "rank")); V = np.clip(V, 0, 120)
     d["n"] = d.groupby(["day", "track"]).cumcount(); d["age"] = d.m-d.groupby(["day", "track"]).m.transform("min")
     d["prev"] = d.groupby(["day", "track"]).LL_ROT_VEL.shift(1)
@@ -67,7 +67,7 @@ def work(a):
             if ok.any(): add(i[ok], tin[ok], tout[ok], fid, k, kind, (g.centroid.x, g.centroid.y))
     return pd.concat(rows) if rows else None
 if __name__ == "__main__":
-    which, mode = sys.argv[1:3]; _, sites = pickle.load(open(f"{PREP}/shapes.pkl", "rb"))
+    which, mode = sys.argv[1:3]; _, sites = pickle.load(open(f"{PREP}/{os.environ.get('SHAPES', 'shapes')}.pkl", "rb"))
     S = pd.read_csv(f"{HERE}/shapes.csv"); ws = sorted(S.radar.unique())
     with Pool(4) as P: o = [x for x in P.imap_unordered(work, [(which, mode, w) for w in ws], chunksize=2) if x is not None]
     o = pd.concat(o).sort_values(["WSR_ID", "m", "fid"]).reset_index(drop=True); o.to_parquet(f"{PREP}/x-{which}-{mode}.parquet")

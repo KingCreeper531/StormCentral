@@ -26,7 +26,7 @@ def expect(train, sets, folds=5):
                 if i.any(): d.loc[i, "e_"+y] = np.maximum(m.predict(d.loc[i, F]), .02*(1 if y == "alive" else 20))
 FAKES = pd.read_csv(f"{HERE}/shapes.csv").set_index("shape").fakes
 def twins(b): return FAKES - b.attrs.get("minus", 0)
-def compare(a, b, y="rot", n=2000, seed=1, twoway=True):
+def compare(a, b, y="rot", n=2000, seed=1, twoway=True, level=95):
     """a = real, b = fake. Returns the difference in percent with its 95% range, and left(real), left(fake)."""
     # every shape counts the same whether it has 2 fake twins or 23; a shape without a fake crossing is left out
     a = a[a.fid.isin(b.fid)]; b = b.copy(); wt = 1/b.fid.map(twins(b)); b[y] *= wt; b["e_"+y] *= wt
@@ -40,5 +40,5 @@ def compare(a, b, y="rot", n=2000, seed=1, twoway=True):
         w = rng.multinomial(len(wk), np.full(len(wk), 1/len(wk)))[wi].astype(float)
         if twoway: w *= rng.multinomial(len(pl), np.full(len(pl), 1/len(pl)))[pi]
         z = r(w); bs[i] = 100*(z[0]/z[1]-1)
-    return 100*(q[0]/q[1]-1), *np.nanpercentile(bs, [2.5, 97.5]), q
+    return 100*(q[0]/q[1]-1), *np.nanpercentile(bs, [50-level/2, 50+level/2]), q
 KINDS = dict(city=["city"], water=["river", "lake"], hill=["hill"])
