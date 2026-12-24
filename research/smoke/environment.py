@@ -34,6 +34,7 @@ def one(a):
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     part = sys.argv[1]
+    closed_door(part)
     n = int(sys.argv[2]) if len(sys.argv) > 2 else 4
     J = [(r["day"], h) for r in csv.DictReader(open("days.csv")) if part in (r["part"], "all") for h in (17, 19, 21, 23)]
     with ProcessPoolExecutor(n) as p:

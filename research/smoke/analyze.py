@@ -33,6 +33,15 @@ def near(g, i, j, r):
 
 
 def load(part):
+    closed_door(part)
+    D = [d for d, m in META.items() if m["part"] == part]
+    gone = [d for d in D if not os.path.exists(f"{ST}/{d}.npy")]
+    if gone:
+        raise SystemExit(f"{len(gone)} of {len(D)} days aren't loaded yet; no result before all are there.")
+    air = [(d, h) for d in D for h in (17, 19, 21, 23) if not os.path.exists(f"{ENV}/{d}_{h}.npy")]
+    print(f"hours of model air missing: {len(air)} of {4 * len(D)}", air[:10])
+    if len(air) > .01 * 4 * len(D):
+        raise SystemExit("Too much of the model's air is missing; no result.")
     out = []
     for d, m in META.items():
         p = f"{ST}/{d}.npy"
@@ -164,6 +173,21 @@ def summary(P, e, B=20000, seed=1, by="unit"):
     k = U != big
     return dict(m=m, lo=lo, hi=hi, lo4=lo4, hi4=hi4, p=p, se=b.std(), units=len(U), days=len(P), smoky=sum(len(x[1]) for x in P),
                 big=big, nobig=N[k].sum() / W[k].sum() if k.any() else np.nan)
+
+
+def against(P, e, Q, g, B=20000, seed=2):
+    """The real difference minus the fake one: whole units drawn, the same ones for both."""
+    U = np.unique([META[p[0]]["unit"] for p in P + Q])
+    T = []
+    for X, v in ((P, e), (Q, g)):
+        w, u = np.array([p[4] for p in X]), np.array([META[p[0]]["unit"] for p in X])
+        T += [np.array([(w * v)[u == k].sum() for k in U]), np.array([w[u == k].sum() for k in U])]
+    m = T[0].sum() / T[1].sum() - T[2].sum() / T[3].sum()
+    q = np.random.default_rng(seed).integers(len(U), size=(B, len(U)))
+    b = T[0][q].sum(1) / T[1][q].sum(1) - T[2][q].sum(1) / T[3][q].sum(1)
+    b = m + (b - m) * np.sqrt(len(U) / (len(U) - 1))
+    lo, hi = np.nanpercentile(b, [2.5, 97.5])
+    return dict(m=m, lo=lo, hi=hi)
 
 
 def pct(x):

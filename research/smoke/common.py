@@ -61,7 +61,15 @@ def get(url, rng=None, tries=5):
         except urllib3.exceptions.HTTPError:
             pass
         time.sleep(1 + 2 * k)
+    with open(f"{WORK}/network-failed.txt", "a") as f:         # not "isn't there" but "couldn't get it"
+        f.write(url + "\n")
     return None
+
+
+def closed_door(part):
+    """Nothing of a closed day is fetched or calculated before the final rules are approved."""
+    if part != "open" and not os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), "OPENED.md")):
+        raise SystemExit("The closed days stay closed until the final rules are pushed and approved (OPENED.md).")
 
 
 def ls(base, prefix):

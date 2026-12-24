@@ -2,10 +2,10 @@
 import bz2, csv, struct
 from common import *
 B = "https://unidata-nexrad-level2.s3.amazonaws.com"
-DAYS = ("2026/07/15", "2026/05/10", "2023/07/15", "2021/08/10")      # a radar silent on one day is taken from another
+DAYS = ("2026/07/15", "2026/05/10", "2023/07/15", "2021/08/10")      # a radar silent on one day is taken from another; KCRI is the test radar beside KTLX
 out, seen = [], set()
 for day, r in ((d, r) for d in DAYS for r in re.findall(r"<Prefix>[\d/]*/(\w{4})/", get(f"{B}/?list-type=2&prefix={d}/&delimiter=/").decode())):
-    if r[0] != "K" or r in seen:
+    if r[0] != "K" or r == "KCRI" or r in seen:
         continue
     seen.add(r)
     m = re.search(r"<Key>([^<]*_V06)<", (get(f"{B}/?list-type=2&prefix={day}/{r}/&max-keys=5") or b"").decode())

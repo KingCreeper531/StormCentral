@@ -118,16 +118,25 @@ def one(d):
             bad += 1
         else:
             r.append(s)
-    np.save(p, np.concatenate(r) if r else np.zeros((0, len(COLS))))
-    return bad
+    r = np.concatenate(r) if r else np.zeros((0, len(COLS)))
+    dark = len(set(r[np.isnan(r[:, 8]), 0]))                      # hours without the lightning mapper
+    np.save(p, r)
+    with open(p + ".hours", "w") as f:
+        f.write(f"{bad} {dark}")
+    return bad + dark
 
 
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     part, n = sys.argv[1], int(sys.argv[2])
-    if part == "closed" and not os.path.exists("OPENED.md"):
-        sys.exit("The closed days stay closed until the final rules are pushed and approved (OPENED.md).")
+    closed_door(part)
     J = [r["day"] for r in csv.DictReader(open("days.csv")) if r["part"] == part]
+    if len(sys.argv) > 3:                                          # "again": days with missing hours are loaded once more
+        J = [d for d in J if not os.path.exists(f"{OUT}/{d}.npy") or not os.path.exists(f"{OUT}/{d}.npy.hours")
+             or open(f"{OUT}/{d}.npy.hours").read() != "0 0"]
+        for d in J:
+            if os.path.exists(f"{OUT}/{d}.npy"):
+                os.remove(f"{OUT}/{d}.npy")
     with ProcessPoolExecutor(n) as p:
         r = list(p.map(one, J, chunksize=1))
-    print("done", len(J), "hours missing", sum(r), [j for j, x in zip(J, r) if x])
+    print("done", len(J), "hours missing (radar or lightning)", sum(r), [j for j, x in zip(J, r) if x])

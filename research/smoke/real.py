@@ -41,6 +41,11 @@ if __name__ == "__main__":
           ", ".join(f"{x} {np.average(daily(P0, s[x].fillna(s[x].median()).values), weights=[p[4] for p in P0]) / s[x].std():+.2f}" for x in AIR if x not in ("hour", "doy")))
     used = {x for p in P0 for x in p[1]}
     print(f"smoky storms without enough clean partners that day (left out): {sm.sum() - len(used)} of {sm.sum()}")
+    u = np.isin(np.arange(len(s)), list(used))
+    print("storms in smoke, kept | left out:")
+    for nm, v in (("number", None), ("smoke, mg/m2", s.col), ("largest hail, mm", s.mesh), ("flashes in 6 minutes", s.flashes), ("size, km2", s.area), ("energy, J/kg", s.mlcape), ("latitude", s.lat)):
+        k, d = sm & u, sm & ~u
+        print(f"  {nm}: {k.sum()} | {d.sum()}" if v is None else f"  {nm}: median {v[k].median():.1f} | {v[d].median():.1f}, mean {v[k].mean():.1f} | {v[d].mean():.1f}")
     main, rest, hold = {}, {}, {}
     s["site"], s["dist"] = radar(s)
     s["siteyear"] = s.site + s.day.str[:4]
@@ -80,8 +85,12 @@ if __name__ == "__main__":
             P = [p for a_, b_ in L for p in pairs(s, a_, b_)]
             rest[n].append(summary(P, daily(P, r)))
             print(line(f, rest[n][-1]))
+            if "tomorrow" in f:
+                minus = against(P0, daily(P0, r), P, daily(P, r))
+                print(f"real minus tomorrow's smoke: {pct(minus['m'])} ({pct(minus['lo'])} to {pct(minus['hi'])})")
         m1 = [(cl & (tom >= 60), cl & (tom <= CLEAN))]
         m2 = [(cl & (mapcol(s, year=k) >= 60) & (own != k), cl & (mapcol(s, year=k) <= CLEAN) & (own != k)) for k in YEARS]
+        rest[n].append(minus)
         for f, L in (("  FAKE tomorrow's much smoke (60+)", m1), ("  FAKE other years' much smoke (60+)", m2)):
             P = [p for a_, b_ in L for p in pairs(s, a_, b_)]
             if len(P) > 4:
@@ -101,7 +110,7 @@ if __name__ == "__main__":
         q = 0
         print()
         for k, n in enumerate(sorted(main, key=lambda n: main[n]["p"])):
-            z, (sp, f1, f2) = main[n], rest[n]
+            z, (sp, f1, f2, mi) = main[n], rest[n]
             q = max(q, min(1, z["p"] * (4 - k)))
             off = lambda x: x["lo"] > 0 or x["hi"] < 0
             lim = np.log(1.10 if z is main[n] and "hail" in n else 1.15)
@@ -110,8 +119,10 @@ if __name__ == "__main__":
             same = lambda x: x["m"] * z["m"] > 0
             yes = (q < .05 and off(sp) and same(sp) and all(off(x) and same(x) for x in H)
                    and all(x * z["m"] > 0 for x in one) and z["nobig"] * z["m"] > 0 and quiet
-                   and max(abs(f1["m"]), abs(f2["m"])) <= abs(z["m"]) / 2)
+                   and off(mi) and same(mi) and abs(f2["m"]) <= abs(z["m"]) / 2)
             inside = lambda k: z["lo4"] / k > -lim and z["hi4"] / k < lim and quiet
             print(f"  range allowing for the smoke map's errors (only {LEFT_FIXED:.0%} of an effect left): {pct(z['lo4'] / LEFT_FIXED)} to {pct(z['hi4'] / LEFT_FIXED)}")
+            if n[0] == "3":
+                print("  (3 only says that for the same echo the radar's hail number is or isn't the same; never told without 1)")
             print(f"VERDICT {n}: corrected p={q:.3f} ->", ("YES, " + ("more" if z["m"] > 0 else "less")) if yes
                   else "no difference that matters" if inside(LEFT_FIXED) else "no difference we could have seen" if inside(1) else "undecided")

@@ -1,919 +1,919 @@
-day,unit,spell,part,smoke_area_share
-2021-05-01,C01,C01,open,0.000
-2021-05-02,C01,C01,open,0.000
-2021-05-03,C01,C01,open,0.000
-2021-05-04,C01,C01,open,0.000
-2021-05-05,C01,C01,open,0.000
-2021-05-06,C01,C01,open,0.000
-2021-05-07,C01,C01,open,0.000
-2021-05-08,C01,C01,open,0.000
-2021-05-09,C01,C01,open,0.000
-2021-05-10,C01,C01,open,0.004
-2021-05-11,C02,C02,closed,0.000
-2021-05-12,C02,C02,closed,0.000
-2021-05-13,C02,C02,closed,0.000
-2021-05-14,C02,C02,closed,0.000
-2021-05-15,C02,C02,closed,0.000
-2021-05-16,C02,C02,closed,0.000
-2021-05-17,C02,C02,closed,0.000
-2021-05-18,C02,C02,closed,0.000
-2021-05-19,C02,C02,closed,0.000
-2021-05-20,C02,C02,closed,0.002
-2021-05-21,C03,C03,closed,0.016
-2021-05-22,C03,C03,closed,0.012
-2021-05-23,C03,C03,closed,0.000
-2021-05-24,C03,C03,closed,0.000
-2021-05-25,C03,C03,closed,0.000
-2021-05-26,C03,C03,closed,0.001
-2021-05-27,C03,C03,closed,0.000
-2021-05-28,C03,C03,closed,0.000
-2021-05-29,C03,C03,closed,0.000
-2021-05-30,C04,C04,closed,0.000
-2021-05-31,C04,C04,closed,0.000
-2021-06-01,C04,C04,closed,0.000
-2021-06-02,C04,C04,closed,0.000
-2021-06-03,C04,C04,closed,0.000
-2021-06-04,C04,C04,closed,0.000
-2021-06-05,C04,C04,closed,0.000
-2021-06-06,C04,C04,closed,0.001
-2021-06-07,C04,C04,closed,0.002
-2021-06-08,S01,S01,closed,0.036
-2021-06-09,C05,C05,open,0.012
-2021-06-10,C05,C05,open,0.005
-2021-06-11,C05,C05,open,0.011
-2021-06-12,C05,C05,open,0.004
-2021-06-13,C05,C05,open,0.002
-2021-06-14,C05,C05,open,0.000
-2021-06-15,C05,C05,open,0.001
-2021-06-16,S02,S02,closed,0.042
-2021-06-17,S02,S02,closed,0.073
-2021-06-18,S02,S02,closed,0.058
-2021-06-19,S02,S02,closed,0.040
-2021-06-20,C06,C06,closed,0.014
-2021-06-21,C06,C06,closed,0.013
-2021-06-22,C06,C06,closed,0.020
-2021-06-23,S03,S03,closed,0.081
-2021-06-24,S03,S03,closed,0.073
-2021-06-25,C07,C07,closed,0.001
-2021-06-26,C07,C07,closed,0.009
-2021-06-27,C07,C07,closed,0.002
-2021-06-28,C07,C07,closed,0.000
-2021-06-29,C07,C07,closed,0.000
-2021-06-30,C07,C07,closed,0.004
-2021-07-01,C07,C07,closed,0.020
-2021-07-02,S04a,S04,closed,0.041
-2021-07-03,S04a,S04,closed,0.083
-2021-07-04,S04a,S04,closed,0.107
-2021-07-05,S04a,S04,closed,0.100
-2021-07-06,S04a,S04,closed,0.097
-2021-07-07,S04a,S04,closed,0.037
-2021-07-08,S04b,S04,closed,0.012
-2021-07-09,S04b,S04,closed,0.035
-2021-07-10,S04b,S04,closed,0.075
-2021-07-11,S04b,S04,closed,0.132
-2021-07-12,S04b,S04,closed,0.172
-2021-07-13,S04c,S04,closed,0.236
-2021-07-14,S04c,S04,closed,0.373
-2021-07-15,S04c,S04,closed,0.320
-2021-07-16,S04c,S04,closed,0.236
-2021-07-17,S04c,S04,closed,0.264
-2021-07-18,S04d,S04,closed,0.313
-2021-07-19,S04d,S04,closed,0.432
-2021-07-20,S04d,S04,closed,0.472
-2021-07-21,S04d,S04,closed,0.407
-2021-07-22,S04d,S04,closed,0.454
-2021-07-23,S04d,S04,closed,0.395
-2021-07-24,S04d,S04,closed,0.371
-2021-07-25,S04d,S04,closed,0.367
-2021-07-26,S04e,S04,open,0.350
-2021-07-27,S04e,S04,open,0.378
-2021-07-28,S04e,S04,open,0.429
-2021-07-29,S04e,S04,open,0.509
-2021-07-30,S04e,S04,open,0.466
-2021-07-31,S04e,S04,open,0.547
-2021-08-01,S04e,S04,open,0.416
-2021-08-02,S04e,S04,open,0.359
-2021-08-03,S04e,S04,open,0.423
-2021-08-04,S04e,S04,open,0.419
-2021-08-05,S04e,S04,open,0.389
-2021-08-06,S04e,S04,open,0.308
-2021-08-07,S04f,S04,closed,0.250
-2021-08-08,S04f,S04,closed,0.290
-2021-08-09,S04f,S04,closed,0.324
-2021-08-10,S04f,S04,closed,0.237
-2021-08-11,S04f,S04,closed,0.173
-2021-08-12,S04f,S04,closed,0.072
-2021-08-13,S04f,S04,closed,0.015
-2021-08-14,S04g,S04,closed,0.011
-2021-08-15,S04g,S04,closed,0.050
-2021-08-16,S04g,S04,closed,0.119
-2021-08-17,S04g,S04,closed,0.161
-2021-08-18,S04g,S04,closed,0.190
-2021-08-19,S04g,S04,closed,0.155
-2021-08-20,S04g,S04,closed,0.162
-2021-08-21,S04g,S04,closed,0.083
-2021-08-22,S04g,S04,closed,0.071
-2021-08-23,S04h,S04,open,0.053
-2021-08-24,S04h,S04,open,0.129
-2021-08-25,S04h,S04,open,0.159
-2021-08-26,S04h,S04,open,0.182
-2021-08-27,S04h,S04,open,0.115
-2021-08-28,S04h,S04,open,0.077
-2021-08-29,S04i,S04,closed,0.030
-2021-08-30,S04i,S04,closed,0.058
-2021-08-31,S04i,S04,closed,0.152
-2021-09-01,S04i,S04,closed,0.221
-2021-09-02,S04i,S04,closed,0.170
-2021-09-03,S04i,S04,closed,0.168
-2021-09-04,S04i,S04,closed,0.171
-2021-09-05,S04j,S04,closed,0.101
-2021-09-06,S04j,S04,closed,0.117
-2021-09-07,S04j,S04,closed,0.182
-2021-09-08,S04j,S04,closed,0.125
-2021-09-09,S04j,S04,closed,0.262
-2021-09-10,S04j,S04,closed,0.409
-2021-09-11,S04j,S04,closed,0.498
-2021-09-12,S04j,S04,closed,0.480
-2021-09-13,S04j,S04,closed,0.321
-2021-09-14,S04j,S04,closed,0.187
-2021-09-15,C08,C08,open,0.028
-2021-09-16,C08,C08,open,0.019
-2021-09-17,C08,C08,open,0.004
-2021-09-18,C08,C08,open,0.022
-2021-09-19,C08,C08,open,0.030
-2021-09-20,C08,C08,open,0.004
-2021-09-21,C08,C08,open,0.000
-2021-09-22,C08,C08,open,0.000
-2021-09-23,C09,C09,closed,0.009
-2021-09-24,C09,C09,closed,0.002
-2021-09-25,C09,C09,closed,0.000
-2021-09-26,C09,C09,closed,0.002
-2021-09-27,C09,C09,closed,0.019
-2021-09-28,C09,C09,closed,0.009
-2021-09-29,C09,C09,closed,0.006
-2021-09-30,C09,C09,closed,0.004
-2022-05-01,S05a,S05,closed,0.069
-2022-05-02,S05a,S05,closed,0.113
-2022-05-03,S05a,S05,closed,0.103
-2022-05-04,S05a,S05,closed,0.086
-2022-05-05,S05a,S05,closed,0.073
-2022-05-06,S05a,S05,closed,0.050
-2022-05-07,S05b,S05,closed,0.016
-2022-05-08,S05b,S05,closed,0.021
-2022-05-09,S05b,S05,closed,0.037
-2022-05-10,S05b,S05,closed,0.036
-2022-05-11,S05b,S05,closed,0.087
-2022-05-12,S05b,S05,closed,0.103
-2022-05-13,S05b,S05,closed,0.064
-2022-05-14,S05b,S05,closed,0.037
-2022-05-15,S05c,S05,open,0.031
-2022-05-16,S05c,S05,open,0.044
-2022-05-17,S05c,S05,open,0.067
-2022-05-18,S05c,S05,open,0.082
-2022-05-19,S05c,S05,open,0.090
-2022-05-20,S05c,S05,open,0.099
-2022-05-21,S05c,S05,open,0.039
-2022-05-22,C10,C10,closed,0.008
-2022-05-23,C10,C10,closed,0.009
-2022-05-24,C10,C10,closed,0.000
-2022-05-25,C10,C10,closed,0.010
-2022-05-26,C10,C10,closed,0.003
-2022-05-27,C10,C10,closed,0.019
-2022-05-28,C10,C10,closed,0.030
-2022-05-29,C10,C10,closed,0.022
-2022-05-30,C10,C10,closed,0.013
-2022-05-31,C10,C10,closed,0.008
-2022-06-01,C10,C10,closed,0.001
-2022-06-02,C10,C10,closed,0.003
-2022-06-03,C11,C11,closed,0.000
-2022-06-04,C11,C11,closed,0.000
-2022-06-05,C11,C11,closed,0.002
-2022-06-06,C11,C11,closed,0.007
-2022-06-07,C11,C11,closed,0.004
-2022-06-08,C11,C11,closed,0.004
-2022-06-09,C11,C11,closed,0.001
-2022-06-10,C11,C11,closed,0.000
-2022-06-11,C11,C11,closed,0.001
-2022-06-12,C11,C11,closed,0.003
-2022-06-13,C11,C11,closed,0.003
-2022-06-14,S06,S06,open,0.041
-2022-06-15,S06,S06,open,0.038
-2022-06-16,C12,C12,open,0.017
-2022-06-17,C12,C12,open,0.024
-2022-06-18,C12,C12,open,0.011
-2022-06-19,C12,C12,open,0.000
-2022-06-20,C12,C12,open,0.000
-2022-06-21,C12,C12,open,0.004
-2022-06-22,C12,C12,open,0.002
-2022-06-23,C12,C12,open,0.000
-2022-06-24,C12,C12,open,0.000
-2022-06-25,C12,C12,open,0.002
-2022-06-26,C12,C12,open,0.003
-2022-06-27,C13,C13,open,0.000
-2022-06-28,C13,C13,open,0.000
-2022-06-29,C13,C13,open,0.000
-2022-06-30,C13,C13,open,0.000
-2022-07-01,C13,C13,open,0.000
-2022-07-02,C13,C13,open,0.000
-2022-07-03,C13,C13,open,0.000
-2022-07-04,C13,C13,open,0.000
-2022-07-05,C13,C13,open,0.000
-2022-07-06,C13,C13,open,0.000
-2022-07-07,C14,C14,closed,0.000
-2022-07-08,C14,C14,closed,0.000
-2022-07-09,C14,C14,closed,0.000
-2022-07-10,C14,C14,closed,0.008
-2022-07-11,C14,C14,closed,0.002
-2022-07-12,C14,C14,closed,0.000
-2022-07-13,C14,C14,closed,0.000
-2022-07-14,C14,C14,closed,0.000
-2022-07-15,C14,C14,closed,0.000
-2022-07-16,C14,C14,closed,0.000
-2022-07-17,C15,C15,closed,0.000
-2022-07-18,C15,C15,closed,0.000
-2022-07-19,C15,C15,closed,0.000
-2022-07-20,C15,C15,closed,0.009
-2022-07-21,C15,C15,closed,0.003
-2022-07-22,C15,C15,closed,0.008
-2022-07-23,C15,C15,closed,0.001
-2022-07-24,C15,C15,closed,0.005
-2022-07-25,C15,C15,closed,0.002
-2022-07-26,C15,C15,closed,0.001
-2022-07-27,C16,C16,closed,0.000
-2022-07-28,C16,C16,closed,0.000
-2022-07-29,C16,C16,closed,0.000
-2022-07-30,C16,C16,closed,0.001
-2022-07-31,C16,C16,closed,0.000
-2022-08-01,C16,C16,closed,0.007
-2022-08-02,C16,C16,closed,0.018
-2022-08-03,C16,C16,closed,0.013
-2022-08-04,C16,C16,closed,0.029
-2022-08-05,C16,C16,closed,0.010
-2022-08-06,C17,C17,closed,0.003
-2022-08-07,C17,C17,closed,0.000
-2022-08-08,C17,C17,closed,0.000
-2022-08-09,C17,C17,closed,0.000
-2022-08-10,C17,C17,closed,0.001
-2022-08-11,C17,C17,closed,0.000
-2022-08-12,C17,C17,closed,0.000
-2022-08-13,C17,C17,closed,0.000
-2022-08-14,C17,C17,closed,0.000
-2022-08-15,C17,C17,closed,0.000
-2022-08-16,C18,C18,open,0.000
-2022-08-17,C18,C18,open,0.000
-2022-08-18,C18,C18,open,0.000
-2022-08-19,C18,C18,open,0.000
-2022-08-20,C18,C18,open,0.000
-2022-08-21,C18,C18,open,0.000
-2022-08-22,C18,C18,open,0.000
-2022-08-23,C18,C18,open,0.000
-2022-08-24,C18,C18,open,0.000
-2022-08-25,C18,C18,open,0.000
-2022-08-26,C19,C19,closed,0.000
-2022-08-27,C19,C19,closed,0.000
-2022-08-28,C19,C19,closed,0.001
-2022-08-29,C19,C19,closed,0.000
-2022-08-30,C19,C19,closed,0.000
-2022-08-31,C19,C19,closed,0.000
-2022-09-01,C19,C19,closed,0.006
-2022-09-02,C19,C19,closed,0.002
-2022-09-03,C19,C19,closed,0.000
-2022-09-04,C19,C19,closed,0.002
-2022-09-05,S07,S07,closed,0.039
-2022-09-06,S07,S07,closed,0.095
-2022-09-07,S07,S07,closed,0.163
-2022-09-08,S07,S07,closed,0.237
-2022-09-09,S07,S07,closed,0.193
-2022-09-10,S07,S07,closed,0.032
-2022-09-11,S07,S07,closed,0.002
-2022-09-12,S07,S07,closed,0.030
-2022-09-13,S07,S07,closed,0.122
-2022-09-14,S07,S07,closed,0.153
-2022-09-15,S07,S07,closed,0.125
-2022-09-16,S07,S07,closed,0.097
-2022-09-17,S07,S07,closed,0.093
-2022-09-18,S07,S07,closed,0.050
-2022-09-19,C20,C20,open,0.003
-2022-09-20,C20,C20,open,0.000
-2022-09-21,C20,C20,open,0.000
-2022-09-22,C20,C20,open,0.000
-2022-09-23,C20,C20,open,0.002
-2022-09-24,C20,C20,open,0.001
-2022-09-25,C20,C20,open,0.000
-2022-09-26,C20,C20,open,0.000
-2022-09-27,C20,C20,open,0.000
-2022-09-28,C20,C20,open,0.000
-2022-09-29,C20,C20,open,0.000
-2022-09-30,C20,C20,open,0.000
-2023-05-01,C21,C21,closed,0.000
-2023-05-02,C21,C21,closed,0.000
-2023-05-03,C21,C21,closed,0.000
-2023-05-04,C21,C21,closed,0.000
-2023-05-05,C21,C21,closed,0.000
-2023-05-06,C21,C21,closed,0.000
-2023-05-07,C21,C21,closed,0.000
-2023-05-08,C21,C21,closed,0.000
-2023-05-09,C21,C21,closed,0.000
-2023-05-10,C21,C21,closed,0.000
-2023-05-11,C21,C21,closed,0.000
-2023-05-12,C22,C22,closed,0.001
-2023-05-13,C22,C22,closed,0.000
-2023-05-14,C22,C22,closed,0.000
-2023-05-15,C22,C22,closed,0.000
-2023-05-16,C22,C22,closed,0.000
-2023-05-17,C22,C22,closed,0.000
-2023-05-18,C22,C22,closed,0.000
-2023-05-19,C22,C22,closed,0.000
-2023-05-20,C22,C22,closed,0.000
-2023-05-21,C22,C22,closed,0.000
-2023-05-22,C22,C22,closed,0.000
-2023-05-23,C23,C23,open,0.000
-2023-05-24,C23,C23,open,0.000
-2023-05-25,C23,C23,open,0.000
-2023-05-26,C23,C23,open,0.000
-2023-05-27,C23,C23,open,0.000
-2023-05-28,C23,C23,open,0.000
-2023-05-29,C23,C23,open,0.000
-2023-05-30,C23,C23,open,0.002
-2023-05-31,C23,C23,open,0.007
-2023-06-01,C23,C23,open,0.007
-2023-06-02,C23,C23,open,0.003
-2023-06-03,S08a,S08,closed,0.054
-2023-06-04,S08a,S08,closed,0.110
-2023-06-05,S08a,S08,closed,0.173
-2023-06-06,S08a,S08,closed,0.217
-2023-06-07,S08a,S08,closed,0.182
-2023-06-08,S08a,S08,closed,0.175
-2023-06-09,S08a,S08,closed,0.133
-2023-06-10,S08a,S08,closed,0.078
-2023-06-11,S08a,S08,closed,0.011
-2023-06-12,S08b,S08,open,0.003
-2023-06-13,S08b,S08,open,0.060
-2023-06-14,S08b,S08,open,0.171
-2023-06-15,S08b,S08,open,0.282
-2023-06-16,S08b,S08,open,0.236
-2023-06-17,S08b,S08,open,0.139
-2023-06-18,S08b,S08,open,0.083
-2023-06-19,S08b,S08,open,0.035
-2023-06-20,S08c,S08,closed,0.010
-2023-06-21,S08c,S08,closed,0.032
-2023-06-22,S08c,S08,closed,0.052
-2023-06-23,S08c,S08,closed,0.050
-2023-06-24,S08c,S08,closed,0.090
-2023-06-25,S08c,S08,closed,0.102
-2023-06-26,S08c,S08,closed,0.106
-2023-06-27,S08c,S08,closed,0.088
-2023-06-28,S08c,S08,closed,0.136
-2023-06-29,S08c,S08,closed,0.054
-2023-06-30,C24,C24,closed,0.004
-2023-07-01,C24,C24,closed,0.003
-2023-07-02,C24,C24,closed,0.001
-2023-07-03,C24,C24,closed,0.000
-2023-07-04,C24,C24,closed,0.000
-2023-07-05,C24,C24,closed,0.000
-2023-07-06,C24,C24,closed,0.000
-2023-07-07,C24,C24,closed,0.003
-2023-07-08,C24,C24,closed,0.007
-2023-07-09,C24,C24,closed,0.002
-2023-07-10,C24,C24,closed,0.021
-2023-07-11,C24,C24,closed,0.000
-2023-07-12,C24,C24,closed,0.000
-2023-07-13,C24,C24,closed,0.010
-2023-07-14,S09,S09,closed,0.094
-2023-07-15,S09,S09,closed,0.224
-2023-07-16,S09,S09,closed,0.303
-2023-07-17,S09,S09,closed,0.264
-2023-07-18,S09,S09,closed,0.127
-2023-07-19,C25,C25,open,0.018
-2023-07-20,C25,C25,open,0.000
-2023-07-21,C25,C25,open,0.002
-2023-07-22,C25,C25,open,0.013
-2023-07-23,S10,S10,closed,0.037
-2023-07-24,C26,C26,closed,0.021
-2023-07-25,C26,C26,closed,0.004
-2023-07-26,C26,C26,closed,0.016
-2023-07-27,C26,C26,closed,0.011
-2023-07-28,C26,C26,closed,0.004
-2023-07-29,C26,C26,closed,0.004
-2023-07-30,C26,C26,closed,0.000
-2023-07-31,S11,S11,closed,0.055
-2023-08-01,S11,S11,closed,0.075
-2023-08-02,S11,S11,closed,0.096
-2023-08-03,S11,S11,closed,0.061
-2023-08-04,C27,C27,closed,0.017
-2023-08-05,C27,C27,closed,0.014
-2023-08-06,C27,C27,closed,0.029
-2023-08-07,C27,C27,closed,0.012
-2023-08-08,C27,C27,closed,0.004
-2023-08-09,S12,S12,open,0.037
-2023-08-10,C28,C28,closed,0.007
-2023-08-11,C28,C28,closed,0.000
-2023-08-12,C28,C28,closed,0.000
-2023-08-13,C28,C28,closed,0.000
-2023-08-14,C28,C28,closed,0.000
-2023-08-15,C28,C28,closed,0.000
-2023-08-16,C28,C28,closed,0.020
-2023-08-17,C28,C28,closed,0.030
-2023-08-18,S13,S13,closed,0.081
-2023-08-19,S13,S13,closed,0.107
-2023-08-20,S13,S13,closed,0.174
-2023-08-21,S13,S13,closed,0.084
-2023-08-22,C29,C29,open,0.019
-2023-08-23,C29,C29,open,0.012
-2023-08-24,C29,C29,open,0.003
-2023-08-25,C29,C29,open,0.000
-2023-08-26,C29,C29,open,0.005
-2023-08-27,C29,C29,open,0.002
-2023-08-28,C29,C29,open,0.025
-2023-08-29,S14,S14,closed,0.106
-2023-08-30,S14,S14,closed,0.088
-2023-08-31,S14,S14,closed,0.028
-2023-09-01,S14,S14,closed,0.043
-2023-09-02,C30,C30,closed,0.000
-2023-09-03,C30,C30,closed,0.001
-2023-09-04,C30,C30,closed,0.000
-2023-09-05,C30,C30,closed,0.028
-2023-09-06,S15,S15,closed,0.045
-2023-09-07,C31,C31,closed,0.001
-2023-09-08,C31,C31,closed,0.000
-2023-09-09,C31,C31,closed,0.002
-2023-09-10,C31,C31,closed,0.000
-2023-09-11,C31,C31,closed,0.000
-2023-09-12,C31,C31,closed,0.000
-2023-09-13,C31,C31,closed,0.000
-2023-09-14,C31,C31,closed,0.005
-2023-09-15,C31,C31,closed,0.000
-2023-09-16,C31,C31,closed,0.000
-2023-09-17,C31,C31,closed,0.000
-2023-09-18,C31,C31,closed,0.000
-2023-09-19,C32,C32,closed,0.003
-2023-09-20,C32,C32,closed,0.007
-2023-09-21,C32,C32,closed,0.012
-2023-09-22,C32,C32,closed,0.006
-2023-09-23,C32,C32,closed,0.002
-2023-09-24,C32,C32,closed,0.000
-2023-09-25,C32,C32,closed,0.000
-2023-09-26,C32,C32,closed,0.002
-2023-09-27,C32,C32,closed,0.008
-2023-09-28,C32,C32,closed,0.002
-2023-09-29,C32,C32,closed,0.000
-2023-09-30,C32,C32,closed,0.000
-2024-05-01,C33,C33,open,0.000
-2024-05-02,C33,C33,open,0.000
-2024-05-03,C33,C33,open,0.000
-2024-05-04,C33,C33,open,0.000
-2024-05-05,C33,C33,open,0.000
-2024-05-06,C33,C33,open,0.000
-2024-05-07,C33,C33,open,0.000
-2024-05-08,C33,C33,open,0.000
-2024-05-09,C33,C33,open,0.003
-2024-05-10,C33,C33,open,0.003
-2024-05-11,C33,C33,open,0.002
-2024-05-12,C33,C33,open,0.021
-2024-05-13,S16,S16,closed,0.037
-2024-05-14,C34,C34,closed,0.009
-2024-05-15,C34,C34,closed,0.000
-2024-05-16,C34,C34,closed,0.003
-2024-05-17,C34,C34,closed,0.001
-2024-05-18,C34,C34,closed,0.000
-2024-05-19,C34,C34,closed,0.000
-2024-05-20,C34,C34,closed,0.000
-2024-05-21,C34,C34,closed,0.000
-2024-05-22,C34,C34,closed,0.000
-2024-05-23,C34,C34,closed,0.001
-2024-05-24,C35,C35,closed,0.000
-2024-05-25,C35,C35,closed,0.010
-2024-05-26,C35,C35,closed,0.013
-2024-05-27,C35,C35,closed,0.004
-2024-05-28,C35,C35,closed,0.001
-2024-05-29,C35,C35,closed,0.000
-2024-05-30,C35,C35,closed,0.000
-2024-05-31,C35,C35,closed,0.002
-2024-06-01,C35,C35,closed,0.003
-2024-06-02,C35,C35,closed,0.000
-2024-06-03,C36,C36,open,0.002
-2024-06-04,C36,C36,open,0.000
-2024-06-05,C36,C36,open,0.000
-2024-06-06,C36,C36,open,0.000
-2024-06-07,C36,C36,open,0.000
-2024-06-08,C36,C36,open,0.000
-2024-06-09,C36,C36,open,0.000
-2024-06-10,C36,C36,open,0.001
-2024-06-11,C36,C36,open,0.000
-2024-06-12,C36,C36,open,0.000
-2024-06-13,C37,C37,open,0.000
-2024-06-14,C37,C37,open,0.001
-2024-06-15,C37,C37,open,0.000
-2024-06-16,C37,C37,open,0.000
-2024-06-17,C37,C37,open,0.000
-2024-06-18,C37,C37,open,0.004
-2024-06-19,C37,C37,open,0.012
-2024-06-20,C37,C37,open,0.008
-2024-06-21,C37,C37,open,0.003
-2024-06-22,C38,C38,closed,0.000
-2024-06-23,C38,C38,closed,0.000
-2024-06-24,C38,C38,closed,0.004
-2024-06-25,C38,C38,closed,0.000
-2024-06-26,C38,C38,closed,0.000
-2024-06-27,C38,C38,closed,0.000
-2024-06-28,C38,C38,closed,0.000
-2024-06-29,C38,C38,closed,0.000
-2024-06-30,C38,C38,closed,0.000
-2024-07-01,C39,C39,closed,0.000
-2024-07-02,C39,C39,closed,0.000
-2024-07-03,C39,C39,closed,0.000
-2024-07-04,C39,C39,closed,0.000
-2024-07-05,C39,C39,closed,0.000
-2024-07-06,C39,C39,closed,0.000
-2024-07-07,C39,C39,closed,0.000
-2024-07-08,C39,C39,closed,0.011
-2024-07-09,C39,C39,closed,0.018
-2024-07-10,S17,S17,closed,0.036
-2024-07-11,C40,C40,open,0.006
-2024-07-12,C40,C40,open,0.004
-2024-07-13,C40,C40,open,0.014
-2024-07-14,C40,C40,open,0.013
-2024-07-15,S18,S18,closed,0.037
-2024-07-16,C41,C41,closed,0.004
-2024-07-17,C41,C41,closed,0.001
-2024-07-18,C41,C41,closed,0.019
-2024-07-19,S19a,S19,open,0.061
-2024-07-20,S19a,S19,open,0.112
-2024-07-21,S19a,S19,open,0.130
-2024-07-22,S19a,S19,open,0.191
-2024-07-23,S19a,S19,open,0.212
-2024-07-24,S19a,S19,open,0.224
-2024-07-25,S19a,S19,open,0.184
-2024-07-26,S19a,S19,open,0.107
-2024-07-27,S19b,S19,closed,0.080
-2024-07-28,S19b,S19,closed,0.093
-2024-07-29,S19b,S19,closed,0.135
-2024-07-30,S19b,S19,closed,0.191
-2024-07-31,S19b,S19,closed,0.209
-2024-08-01,S19b,S19,closed,0.160
-2024-08-02,S19b,S19,closed,0.066
-2024-08-03,S19b,S19,closed,0.030
-2024-08-04,S19b,S19,closed,0.109
-2024-08-05,S19b,S19,closed,0.078
-2024-08-06,C42,C42,closed,0.006
-2024-08-07,C42,C42,closed,0.014
-2024-08-08,C42,C42,closed,0.025
-2024-08-09,S20,S20,open,0.033
-2024-08-10,S20,S20,open,0.068
-2024-08-11,S20,S20,open,0.080
-2024-08-12,S20,S20,open,0.034
-2024-08-13,S20,S20,open,0.031
-2024-08-14,S20,S20,open,0.032
-2024-08-15,S20,S20,open,0.060
-2024-08-16,S20,S20,open,0.099
-2024-08-17,C43,C43,closed,0.026
-2024-08-18,C43,C43,closed,0.010
-2024-08-19,C43,C43,closed,0.022
-2024-08-20,C43,C43,closed,0.022
-2024-08-21,C43,C43,closed,0.005
-2024-08-22,C43,C43,closed,0.003
-2024-08-23,C43,C43,closed,0.020
-2024-08-24,C43,C43,closed,0.009
-2024-08-25,C43,C43,closed,0.002
-2024-08-26,C44,C44,open,0.002
-2024-08-27,C44,C44,open,0.000
-2024-08-28,C44,C44,open,0.000
-2024-08-29,C44,C44,open,0.003
-2024-08-30,C44,C44,open,0.001
-2024-08-31,C44,C44,open,0.001
-2024-09-01,C44,C44,open,0.002
-2024-09-02,C44,C44,open,0.019
-2024-09-03,S21,S21,open,0.108
-2024-09-04,S21,S21,open,0.119
-2024-09-05,C45,C45,closed,0.028
-2024-09-06,C45,C45,closed,0.001
-2024-09-07,C45,C45,closed,0.003
-2024-09-08,S22,S22,open,0.031
-2024-09-09,S22,S22,open,0.090
-2024-09-10,S22,S22,open,0.183
-2024-09-11,S22,S22,open,0.244
-2024-09-12,S22,S22,open,0.188
-2024-09-13,S22,S22,open,0.165
-2024-09-14,S22,S22,open,0.102
-2024-09-15,S22,S22,open,0.048
-2024-09-16,C46,C46,closed,0.013
-2024-09-17,C46,C46,closed,0.000
-2024-09-18,C46,C46,closed,0.003
-2024-09-19,C46,C46,closed,0.000
-2024-09-20,C46,C46,closed,0.000
-2024-09-21,C46,C46,closed,0.000
-2024-09-22,C46,C46,closed,0.000
-2024-09-23,C46,C46,closed,0.000
-2024-09-24,C47,C47,closed,0.000
-2024-09-25,C47,C47,closed,0.000
-2024-09-26,C47,C47,closed,0.000
-2024-09-27,C47,C47,closed,0.000
-2024-09-28,C47,C47,closed,0.001
-2024-09-29,C47,C47,closed,0.004
-2024-09-30,C47,C47,closed,0.009
-2025-05-01,C48,C48,open,0.001
-2025-05-02,C48,C48,open,0.000
-2025-05-03,C48,C48,open,0.000
-2025-05-04,C48,C48,open,0.000
-2025-05-05,C48,C48,open,0.000
-2025-05-06,C48,C48,open,0.000
-2025-05-07,C48,C48,open,0.000
-2025-05-08,C48,C48,open,0.000
-2025-05-09,C48,C48,open,0.000
-2025-05-10,C48,C48,open,0.018
-2025-05-11,C49,C49,closed,0.005
-2025-05-12,C49,C49,closed,0.001
-2025-05-13,C49,C49,closed,0.001
-2025-05-14,C49,C49,closed,0.004
-2025-05-15,C49,C49,closed,0.002
-2025-05-16,C49,C49,closed,0.000
-2025-05-17,C49,C49,closed,0.000
-2025-05-18,C49,C49,closed,0.003
-2025-05-19,C49,C49,closed,0.017
-2025-05-20,C50,C50,open,0.005
-2025-05-21,C50,C50,open,0.000
-2025-05-22,C50,C50,open,0.000
-2025-05-23,C50,C50,open,0.004
-2025-05-24,C50,C50,open,0.014
-2025-05-25,C50,C50,open,0.022
-2025-05-26,C50,C50,open,0.006
-2025-05-27,C50,C50,open,0.011
-2025-05-28,C50,C50,open,0.010
-2025-05-29,S23a,S23,open,0.043
-2025-05-30,S23a,S23,open,0.219
-2025-05-31,S23a,S23,open,0.310
-2025-06-01,S23a,S23,open,0.428
-2025-06-02,S23a,S23,open,0.431
-2025-06-03,S23a,S23,open,0.364
-2025-06-04,S23a,S23,open,0.186
-2025-06-05,S23a,S23,open,0.075
-2025-06-06,S23b,S23,closed,0.025
-2025-06-07,S23b,S23,closed,0.061
-2025-06-08,S23b,S23,closed,0.063
-2025-06-09,S23b,S23,closed,0.055
-2025-06-10,S23b,S23,closed,0.110
-2025-06-11,S23b,S23,closed,0.134
-2025-06-12,S23b,S23,closed,0.034
-2025-06-13,C51,C51,closed,0.003
-2025-06-14,C51,C51,closed,0.000
-2025-06-15,C51,C51,closed,0.017
-2025-06-16,C51,C51,closed,0.016
-2025-06-17,C51,C51,closed,0.000
-2025-06-18,C51,C51,closed,0.007
-2025-06-19,C51,C51,closed,0.000
-2025-06-20,C51,C51,closed,0.003
-2025-06-21,C51,C51,closed,0.023
-2025-06-22,C51,C51,closed,0.007
-2025-06-23,C52,C52,closed,0.007
-2025-06-24,C52,C52,closed,0.011
-2025-06-25,C52,C52,closed,0.000
-2025-06-26,C52,C52,closed,0.000
-2025-06-27,C52,C52,closed,0.000
-2025-06-28,C52,C52,closed,0.003
-2025-06-29,C52,C52,closed,0.000
-2025-06-30,C52,C52,closed,0.000
-2025-07-01,C52,C52,closed,0.000
-2025-07-02,C52,C52,closed,0.004
-2025-07-03,C53,C53,closed,0.002
-2025-07-04,C53,C53,closed,0.000
-2025-07-05,C53,C53,closed,0.001
-2025-07-06,C53,C53,closed,0.007
-2025-07-07,C53,C53,closed,0.012
-2025-07-08,C53,C53,closed,0.001
-2025-07-09,C53,C53,closed,0.012
-2025-07-10,C53,C53,closed,0.012
-2025-07-11,C53,C53,closed,0.027
-2025-07-12,S24,S24,closed,0.076
-2025-07-13,S24,S24,closed,0.083
-2025-07-14,S24,S24,closed,0.045
-2025-07-15,S24,S24,closed,0.033
-2025-07-16,C54,C54,open,0.029
-2025-07-17,C54,C54,open,0.024
-2025-07-18,C54,C54,open,0.004
-2025-07-19,C54,C54,open,0.023
-2025-07-20,S25,S25,open,0.055
-2025-07-21,C55,C55,closed,0.016
-2025-07-22,C55,C55,closed,0.000
-2025-07-23,C55,C55,closed,0.000
-2025-07-24,C55,C55,closed,0.018
-2025-07-25,C55,C55,closed,0.015
-2025-07-26,C55,C55,closed,0.030
-2025-07-27,S26a,S26,open,0.061
-2025-07-28,S26a,S26,open,0.076
-2025-07-29,S26a,S26,open,0.074
-2025-07-30,S26a,S26,open,0.084
-2025-07-31,S26a,S26,open,0.083
-2025-08-01,S26a,S26,open,0.210
-2025-08-02,S26a,S26,open,0.265
-2025-08-03,S26a,S26,open,0.254
-2025-08-04,S26a,S26,open,0.169
-2025-08-05,S26a,S26,open,0.185
-2025-08-06,S26b,S26,open,0.140
-2025-08-07,S26b,S26,open,0.142
-2025-08-08,S26b,S26,open,0.067
-2025-08-09,S26b,S26,open,0.023
-2025-08-10,S26b,S26,open,0.052
-2025-08-11,C56,C56,open,0.009
-2025-08-12,C56,C56,open,0.004
-2025-08-13,C56,C56,open,0.012
-2025-08-14,C56,C56,open,0.008
-2025-08-15,C56,C56,open,0.003
-2025-08-16,C56,C56,open,0.011
-2025-08-17,C56,C56,open,0.007
-2025-08-18,C56,C56,open,0.001
-2025-08-19,C56,C56,open,0.003
-2025-08-20,C56,C56,open,0.007
-2025-08-21,C56,C56,open,0.007
-2025-08-22,C56,C56,open,0.001
-2025-08-23,C57,C57,closed,0.021
-2025-08-24,C57,C57,closed,0.022
-2025-08-25,C57,C57,closed,0.005
-2025-08-26,C57,C57,closed,0.000
-2025-08-27,C57,C57,closed,0.000
-2025-08-28,C57,C57,closed,0.000
-2025-08-29,C57,C57,closed,0.000
-2025-08-30,C57,C57,closed,0.000
-2025-08-31,C57,C57,closed,0.000
-2025-09-01,C57,C57,closed,0.000
-2025-09-02,C57,C57,closed,0.014
-2025-09-03,S27,S27,open,0.030
-2025-09-04,S27,S27,open,0.114
-2025-09-05,S27,S27,open,0.157
-2025-09-06,S27,S27,open,0.037
-2025-09-07,S27,S27,open,0.045
-2025-09-08,S27,S27,open,0.110
-2025-09-09,S27,S27,open,0.161
-2025-09-10,S27,S27,open,0.081
-2025-09-11,C58,C58,open,0.014
-2025-09-12,C58,C58,open,0.001
-2025-09-13,C58,C58,open,0.001
-2025-09-14,C58,C58,open,0.000
-2025-09-15,C58,C58,open,0.002
-2025-09-16,C58,C58,open,0.001
-2025-09-17,C58,C58,open,0.000
-2025-09-18,C58,C58,open,0.001
-2025-09-19,C58,C58,open,0.000
-2025-09-20,C58,C58,open,0.000
-2025-09-21,C59,C59,closed,0.000
-2025-09-22,C59,C59,closed,0.006
-2025-09-23,C59,C59,closed,0.004
-2025-09-24,C59,C59,closed,0.000
-2025-09-25,C59,C59,closed,0.000
-2025-09-26,C59,C59,closed,0.004
-2025-09-27,C59,C59,closed,0.004
-2025-09-28,C59,C59,closed,0.000
-2025-09-29,C59,C59,closed,0.000
-2025-09-30,C59,C59,closed,0.000
-2026-05-01,C60,C60,closed,0.000
-2026-05-02,C60,C60,closed,0.000
-2026-05-03,C60,C60,closed,0.000
-2026-05-04,C60,C60,closed,0.000
-2026-05-05,C60,C60,closed,0.000
-2026-05-06,C60,C60,closed,0.000
-2026-05-07,C60,C60,closed,0.000
-2026-05-08,C60,C60,closed,0.000
-2026-05-09,C60,C60,closed,0.000
-2026-05-10,C60,C60,closed,0.000
-2026-05-11,C61,C61,open,0.000
-2026-05-12,C61,C61,open,0.000
-2026-05-13,C61,C61,open,0.000
-2026-05-14,C61,C61,open,0.000
-2026-05-15,C61,C61,open,0.000
-2026-05-16,C61,C61,open,0.001
-2026-05-17,C61,C61,open,0.002
-2026-05-18,C61,C61,open,0.009
-2026-05-19,C61,C61,open,0.003
-2026-05-20,C62,C62,closed,0.000
-2026-05-21,C62,C62,closed,0.000
-2026-05-22,C62,C62,closed,0.000
-2026-05-23,C62,C62,closed,0.001
-2026-05-24,C62,C62,closed,0.000
-2026-05-25,C62,C62,closed,0.000
-2026-05-26,C62,C62,closed,0.000
-2026-05-27,C62,C62,closed,0.000
-2026-05-28,C62,C62,closed,0.000
-2026-05-29,C63,C63,closed,0.000
-2026-05-30,C63,C63,closed,0.000
-2026-05-31,C63,C63,closed,0.000
-2026-06-01,C63,C63,closed,0.000
-2026-06-02,C63,C63,closed,0.000
-2026-06-03,C63,C63,closed,0.000
-2026-06-04,C63,C63,closed,0.000
-2026-06-05,C63,C63,closed,0.000
-2026-06-06,C63,C63,closed,0.000
-2026-06-07,C64,C64,closed,0.000
-2026-06-08,C64,C64,closed,0.000
-2026-06-09,C64,C64,closed,0.000
-2026-06-10,C64,C64,closed,0.001
-2026-06-11,C64,C64,closed,0.000
-2026-06-12,C64,C64,closed,0.001
-2026-06-13,C64,C64,closed,0.004
-2026-06-14,C64,C64,closed,0.000
-2026-06-15,C64,C64,closed,0.000
-2026-06-16,C65,C65,closed,0.000
-2026-06-17,C65,C65,closed,0.001
-2026-06-18,C65,C65,closed,0.000
-2026-06-19,C65,C65,closed,0.000
-2026-06-20,C65,C65,closed,0.000
-2026-06-21,C65,C65,closed,0.013
-2026-06-22,C65,C65,closed,0.007
-2026-06-23,C65,C65,closed,0.008
-2026-06-24,C65,C65,closed,0.018
-2026-06-25,S28,S28,closed,0.047
-2026-06-26,S28,S28,closed,0.000
-2026-06-27,S28,S28,closed,0.020
-2026-06-28,S28,S28,closed,0.031
-2026-06-29,S28,S28,closed,0.025
-2026-06-30,S28,S28,closed,0.088
-2026-07-01,S28,S28,closed,0.108
-2026-07-02,S28,S28,closed,0.083
-2026-07-03,S28,S28,closed,0.097
-2026-07-04,S28,S28,closed,0.107
-2026-07-05,S28,S28,closed,0.055
-2026-07-06,C66,C66,open,0.017
-2026-07-07,C66,C66,open,0.029
-2026-07-08,C66,C66,open,0.024
-2026-07-09,C66,C66,open,0.005
-2026-07-10,C66,C66,open,0.001
-2026-07-11,C66,C66,open,0.005
-2026-07-12,C66,C66,open,0.008
-2026-07-13,C66,C66,open,0.001
-2026-07-14,S29a,S29,closed,0.091
-2026-07-15,S29a,S29,closed,0.179
-2026-07-16,S29a,S29,closed,0.227
-2026-07-17,S29a,S29,closed,0.194
-2026-07-18,S29a,S29,closed,0.108
-2026-07-19,S29a,S29,closed,0.073
-2026-07-20,S29a,S29,closed,0.120
-2026-07-21,S29a,S29,closed,0.067
-2026-07-22,S29a,S29,closed,0.008
-2026-07-23,S29b,S29,closed,0.005
-2026-07-24,S29b,S29,closed,0.046
-2026-07-25,S29b,S29,closed,0.118
-2026-07-26,S29b,S29,closed,0.198
-2026-07-27,S29b,S29,closed,0.311
-2026-07-28,S29b,S29,closed,0.389
-2026-07-29,S29b,S29,closed,0.382
-2026-07-30,S29b,S29,closed,0.318
-2026-07-31,S29b,S29,closed,0.296
-2026-08-01,S29b,S29,closed,0.251
-2026-08-02,S29b,S29,closed,0.178
-2026-08-03,S29b,S29,closed,0.225
-2026-08-04,S29b,S29,closed,0.255
-2026-08-05,S29b,S29,closed,0.176
-2026-08-06,S29c,S29,closed,0.134
-2026-08-07,S29c,S29,closed,0.210
-2026-08-08,S29c,S29,closed,0.325
-2026-08-09,S29c,S29,closed,0.503
-2026-08-10,S29c,S29,closed,0.532
-2026-08-11,S29c,S29,closed,0.492
-2026-08-12,S29c,S29,closed,0.389
-2026-08-13,S29c,S29,closed,0.266
-2026-08-14,S29c,S29,closed,0.122
-2026-08-15,C67,C67,closed,0.023
-2026-08-16,C67,C67,closed,0.000
-2026-08-17,C67,C67,closed,0.001
-2026-08-18,C67,C67,closed,0.001
-2026-08-19,C67,C67,closed,0.018
-2026-08-20,C67,C67,closed,0.009
-2026-08-21,C67,C67,closed,0.002
-2026-08-22,C67,C67,closed,0.001
-2026-08-23,C67,C67,closed,0.000
-2026-08-24,C67,C67,closed,0.004
-2026-08-25,C68,C68,open,0.010
-2026-08-26,C68,C68,open,0.020
-2026-08-27,C68,C68,open,0.009
-2026-08-28,C68,C68,open,0.001
-2026-08-29,C68,C68,open,0.001
-2026-08-30,C68,C68,open,0.000
-2026-08-31,C68,C68,open,0.000
-2026-09-01,C68,C68,open,0.000
-2026-09-02,C68,C68,open,0.000
-2026-09-03,C68,C68,open,0.000
-2026-09-04,C69,C69,closed,0.000
-2026-09-05,C69,C69,closed,0.000
-2026-09-06,C69,C69,closed,0.000
-2026-09-07,C69,C69,closed,0.000
-2026-09-08,C69,C69,closed,0.000
-2026-09-09,C69,C69,closed,0.000
-2026-09-10,C69,C69,closed,0.000
-2026-09-11,C69,C69,closed,0.000
-2026-09-12,C69,C69,closed,0.000
-2026-09-13,C70,C70,closed,0.001
-2026-09-14,C70,C70,closed,0.000
-2026-09-15,C70,C70,closed,0.000
-2026-09-16,C70,C70,closed,0.000
-2026-09-17,C70,C70,closed,0.001
-2026-09-18,C70,C70,closed,0.000
-2026-09-19,C70,C70,closed,0.000
-2026-09-20,C70,C70,closed,0.001
-2026-09-21,C70,C70,closed,0.001
-2026-09-22,C71,C71,closed,0.000
-2026-09-23,C71,C71,closed,0.000
-2026-09-24,C71,C71,closed,0.000
-2026-09-25,C71,C71,closed,0.000
-2026-09-26,C71,C71,closed,0.000
-2026-09-27,C71,C71,closed,0.000
-2026-09-28,C71,C71,closed,0.000
-2026-09-29,C71,C71,closed,0.000
-2026-09-30,C71,C71,closed,0.000
+day,unit,spell,part,smoke_area_share,used_elsewhere
+2021-05-01,C01,C01,open,0.000,tornado-ai first-storm
+2021-05-02,C01,C01,open,0.000,tornado-ai first-storm lightning-jump
+2021-05-03,C01,C01,open,0.000,tornado-ai rotation-check first-storm giant-hail lightning-jump
+2021-05-04,C01,C01,open,0.000,tornado-ai first-storm lightning-jump
+2021-05-05,C01,C01,open,0.000,tornado-ai first-storm
+2021-05-06,C01,C01,open,0.000,tornado-ai first-storm
+2021-05-07,C01,C01,open,0.000,tornado-ai first-storm
+2021-05-08,C01,C01,open,0.000,tornado-ai first-storm
+2021-05-09,C01,C01,open,0.000,tornado-ai first-storm
+2021-05-10,C01,C01,open,0.004,tornado-ai first-storm
+2021-05-11,C02,C02,closed,0.000,tornado-ai first-storm
+2021-05-12,C02,C02,closed,0.000,tornado-ai first-storm
+2021-05-13,C02,C02,closed,0.000,tornado-ai first-storm giant-hail
+2021-05-14,C02,C02,closed,0.000,tornado-ai first-storm giant-hail
+2021-05-15,C02,C02,closed,0.000,tornado-ai first-storm giant-hail
+2021-05-16,C02,C02,closed,0.000,tornado-ai first-storm giant-hail
+2021-05-17,C02,C02,closed,0.000,tornado-ai first-storm giant-hail lightning-jump
+2021-05-18,C02,C02,closed,0.000,tornado-ai tornado-early first-storm
+2021-05-19,C02,C02,closed,0.000,tornado-ai first-storm giant-hail
+2021-05-20,C02,C02,closed,0.002,tornado-ai rotation-check first-storm giant-hail
+2021-05-21,C03,C03,closed,0.016,tornado-ai first-storm
+2021-05-22,C03,C03,closed,0.012,tornado-ai first-storm giant-hail
+2021-05-23,C03,C03,closed,0.000,tornado-ai first-storm giant-hail lightning-jump
+2021-05-24,C03,C03,closed,0.000,tornado-ai tornado-early first-storm giant-hail lightning-jump
+2021-05-25,C03,C03,closed,0.000,tornado-ai first-storm giant-hail
+2021-05-26,C03,C03,closed,0.001,tornado-ai first-storm giant-hail lightning-jump
+2021-05-27,C03,C03,closed,0.000,tornado-ai first-storm giant-hail lightning-jump
+2021-05-28,C03,C03,closed,0.000,tornado-ai first-storm giant-hail
+2021-05-29,C03,C03,closed,0.000,tornado-ai first-storm giant-hail
+2021-05-30,C04,C04,closed,0.000,tornado-ai rotation-check first-storm lightning-jump
+2021-05-31,C04,C04,closed,0.000,tornado-ai first-storm giant-hail
+2021-06-01,C04,C04,closed,0.000,tornado-ai first-storm lightning-jump
+2021-06-02,C04,C04,closed,0.000,tornado-ai rotation-check first-storm
+2021-06-03,C04,C04,closed,0.000,tornado-ai first-storm
+2021-06-04,C04,C04,closed,0.000,tornado-ai first-storm
+2021-06-05,C04,C04,closed,0.000,tornado-ai first-storm
+2021-06-06,C04,C04,closed,0.001,tornado-ai first-storm
+2021-06-07,C04,C04,closed,0.002,tornado-ai first-storm lightning-jump
+2021-06-08,S01,S01,closed,0.036,tornado-ai tornado-early first-storm
+2021-06-09,C05,C05,open,0.012,tornado-ai rotation-check first-storm
+2021-06-10,C05,C05,open,0.005,tornado-ai first-storm
+2021-06-11,C05,C05,open,0.011,tornado-ai first-storm
+2021-06-12,C05,C05,open,0.004,tornado-ai first-storm
+2021-06-13,C05,C05,open,0.002,tornado-ai first-storm lightning-jump
+2021-06-14,C05,C05,open,0.000,tornado-ai rotation-check first-storm
+2021-06-15,C05,C05,open,0.001,tornado-ai tornado-early first-storm
+2021-06-16,S02,S02,closed,0.042,tornado-ai first-storm
+2021-06-17,S02,S02,closed,0.073,tornado-ai rotation-check first-storm
+2021-06-18,S02,S02,closed,0.058,tornado-ai rotation-check first-storm
+2021-06-19,S02,S02,closed,0.040,tornado-ai first-storm
+2021-06-20,C06,C06,closed,0.014,tornado-ai rotation-check first-storm
+2021-06-21,C06,C06,closed,0.013,tornado-ai first-storm
+2021-06-22,C06,C06,closed,0.020,tornado-ai first-storm
+2021-06-23,S03,S03,closed,0.081,tornado-ai first-storm
+2021-06-24,S03,S03,closed,0.073,tornado-ai rotation-check first-storm lightning-jump
+2021-06-25,C07,C07,closed,0.001,tornado-ai first-storm lightning-jump
+2021-06-26,C07,C07,closed,0.009,tornado-ai first-storm
+2021-06-27,C07,C07,closed,0.002,tornado-ai first-storm lightning-jump
+2021-06-28,C07,C07,closed,0.000,tornado-ai first-storm
+2021-06-29,C07,C07,closed,0.000,tornado-ai first-storm
+2021-06-30,C07,C07,closed,0.004,tornado-ai first-storm
+2021-07-01,C07,C07,closed,0.020,tornado-ai first-storm giant-hail
+2021-07-02,S04a,S04,closed,0.041,tornado-ai first-storm giant-hail
+2021-07-03,S04a,S04,closed,0.083,tornado-ai first-storm giant-hail
+2021-07-04,S04a,S04,closed,0.107,tornado-ai first-storm giant-hail
+2021-07-05,S04a,S04,closed,0.100,tornado-ai first-storm
+2021-07-06,S04a,S04,closed,0.097,tornado-ai rotation-check first-storm
+2021-07-07,S04a,S04,closed,0.037,tornado-ai first-storm
+2021-07-08,S04b,S04,closed,0.012,tornado-ai first-storm giant-hail
+2021-07-09,S04b,S04,closed,0.035,tornado-ai first-storm giant-hail
+2021-07-10,S04b,S04,closed,0.075,tornado-ai first-storm lightning-jump
+2021-07-11,S04b,S04,closed,0.132,tornado-ai first-storm giant-hail
+2021-07-12,S04b,S04,closed,0.172,tornado-ai first-storm
+2021-07-13,S04c,S04,closed,0.236,tornado-ai first-storm
+2021-07-14,S04c,S04,closed,0.373,tornado-ai rotation-check first-storm giant-hail lightning-jump
+2021-07-15,S04c,S04,closed,0.320,tornado-ai first-storm
+2021-07-16,S04c,S04,closed,0.236,tornado-ai first-storm
+2021-07-17,S04c,S04,closed,0.264,tornado-ai first-storm
+2021-07-18,S04d,S04,closed,0.313,tornado-ai first-storm
+2021-07-19,S04d,S04,closed,0.432,tornado-ai first-storm
+2021-07-20,S04d,S04,closed,0.472,tornado-ai first-storm lightning-jump
+2021-07-21,S04d,S04,closed,0.407,tornado-ai first-storm
+2021-07-22,S04d,S04,closed,0.454,tornado-ai first-storm lightning-jump
+2021-07-23,S04d,S04,closed,0.395,tornado-ai rotation-check first-storm
+2021-07-24,S04d,S04,closed,0.371,tornado-ai first-storm
+2021-07-25,S04d,S04,closed,0.367,tornado-ai first-storm
+2021-07-26,S04e,S04,open,0.350,tornado-ai first-storm
+2021-07-27,S04e,S04,open,0.378,tornado-ai first-storm lightning-jump
+2021-07-28,S04e,S04,open,0.429,tornado-ai rotation-check first-storm lightning-jump
+2021-07-29,S04e,S04,open,0.509,tornado-ai first-storm lightning-jump
+2021-07-30,S04e,S04,open,0.466,tornado-ai first-storm
+2021-07-31,S04e,S04,open,0.547,tornado-ai rotation-check first-storm giant-hail
+2021-08-01,S04e,S04,open,0.416,tornado-ai first-storm
+2021-08-02,S04e,S04,open,0.359,tornado-ai rotation-check first-storm lightning-jump
+2021-08-03,S04e,S04,open,0.423,tornado-ai first-storm
+2021-08-04,S04e,S04,open,0.419,tornado-ai first-storm
+2021-08-05,S04e,S04,open,0.389,tornado-ai first-storm
+2021-08-06,S04e,S04,open,0.308,tornado-ai first-storm
+2021-08-07,S04f,S04,closed,0.250,tornado-ai first-storm lightning-jump
+2021-08-08,S04f,S04,closed,0.290,tornado-ai first-storm
+2021-08-09,S04f,S04,closed,0.324,tornado-ai first-storm lightning-jump
+2021-08-10,S04f,S04,closed,0.237,tornado-ai first-storm
+2021-08-11,S04f,S04,closed,0.173,tornado-ai first-storm lightning-jump
+2021-08-12,S04f,S04,closed,0.072,tornado-ai rotation-check first-storm
+2021-08-13,S04f,S04,closed,0.015,tornado-ai first-storm
+2021-08-14,S04g,S04,closed,0.011,tornado-ai first-storm
+2021-08-15,S04g,S04,closed,0.050,tornado-ai first-storm
+2021-08-16,S04g,S04,closed,0.119,tornado-ai first-storm
+2021-08-17,S04g,S04,closed,0.161,tornado-ai tornado-early first-storm
+2021-08-18,S04g,S04,closed,0.190,tornado-ai first-storm
+2021-08-19,S04g,S04,closed,0.155,tornado-ai first-storm giant-hail
+2021-08-20,S04g,S04,closed,0.162,tornado-ai first-storm
+2021-08-21,S04g,S04,closed,0.083,tornado-ai first-storm giant-hail
+2021-08-22,S04g,S04,closed,0.071,tornado-ai first-storm giant-hail
+2021-08-23,S04h,S04,open,0.053,tornado-ai rotation-check first-storm
+2021-08-24,S04h,S04,open,0.129,tornado-ai first-storm
+2021-08-25,S04h,S04,open,0.159,tornado-ai first-storm
+2021-08-26,S04h,S04,open,0.182,tornado-ai first-storm giant-hail
+2021-08-27,S04h,S04,open,0.115,tornado-ai first-storm giant-hail
+2021-08-28,S04h,S04,open,0.077,tornado-ai tornado-early rotation-check first-storm giant-hail lightning-jump
+2021-08-29,S04i,S04,closed,0.030,tornado-ai first-storm lightning-jump
+2021-08-30,S04i,S04,closed,0.058,tornado-ai rotation-check first-storm giant-hail
+2021-08-31,S04i,S04,closed,0.152,tornado-ai rotation-check first-storm
+2021-09-01,S04i,S04,closed,0.221,tornado-ai first-storm
+2021-09-02,S04i,S04,closed,0.170,tornado-ai rotation-check first-storm
+2021-09-03,S04i,S04,closed,0.168,tornado-ai first-storm lightning-jump
+2021-09-04,S04i,S04,closed,0.171,tornado-ai first-storm
+2021-09-05,S04j,S04,closed,0.101,tornado-ai first-storm
+2021-09-06,S04j,S04,closed,0.117,tornado-ai first-storm
+2021-09-07,S04j,S04,closed,0.182,tornado-ai first-storm giant-hail
+2021-09-08,S04j,S04,closed,0.125,tornado-ai first-storm lightning-jump
+2021-09-09,S04j,S04,closed,0.262,tornado-ai first-storm
+2021-09-10,S04j,S04,closed,0.409,tornado-ai first-storm
+2021-09-11,S04j,S04,closed,0.498,tornado-ai first-storm
+2021-09-12,S04j,S04,closed,0.480,tornado-ai first-storm
+2021-09-13,S04j,S04,closed,0.321,tornado-ai first-storm
+2021-09-14,S04j,S04,closed,0.187,tornado-ai first-storm
+2021-09-15,C08,C08,open,0.028,tornado-ai tornado-early first-storm
+2021-09-16,C08,C08,open,0.019,tornado-ai rotation-check first-storm
+2021-09-17,C08,C08,open,0.004,tornado-ai first-storm
+2021-09-18,C08,C08,open,0.022,tornado-ai rotation-check first-storm
+2021-09-19,C08,C08,open,0.030,tornado-ai first-storm
+2021-09-20,C08,C08,open,0.004,tornado-ai first-storm
+2021-09-21,C08,C08,open,0.000,tornado-ai first-storm
+2021-09-22,C08,C08,open,0.000,tornado-ai rotation-check first-storm
+2021-09-23,C09,C09,closed,0.009,tornado-ai first-storm
+2021-09-24,C09,C09,closed,0.002,tornado-ai first-storm
+2021-09-25,C09,C09,closed,0.000,tornado-ai first-storm
+2021-09-26,C09,C09,closed,0.002,tornado-ai first-storm
+2021-09-27,C09,C09,closed,0.019,tornado-ai first-storm
+2021-09-28,C09,C09,closed,0.009,tornado-ai first-storm
+2021-09-29,C09,C09,closed,0.006,tornado-ai first-storm giant-hail
+2021-09-30,C09,C09,closed,0.004,tornado-ai first-storm
+2022-05-01,S05a,S05,closed,0.069,tornado-ai tornado-early rotation-check first-storm lightning-jump
+2022-05-02,S05a,S05,closed,0.113,tornado-ai rotation-check first-storm
+2022-05-03,S05a,S05,closed,0.103,tornado-ai first-storm giant-hail lightning-jump
+2022-05-04,S05a,S05,closed,0.086,tornado-ai first-storm giant-hail lightning-jump
+2022-05-05,S05a,S05,closed,0.073,tornado-ai first-storm giant-hail
+2022-05-06,S05a,S05,closed,0.050,tornado-ai first-storm giant-hail
+2022-05-07,S05b,S05,closed,0.016,tornado-ai first-storm
+2022-05-08,S05b,S05,closed,0.021,tornado-ai first-storm
+2022-05-09,S05b,S05,closed,0.037,tornado-ai first-storm
+2022-05-10,S05b,S05,closed,0.036,tornado-ai first-storm
+2022-05-11,S05b,S05,closed,0.087,tornado-ai tornado-early first-storm
+2022-05-12,S05b,S05,closed,0.103,tornado-ai rotation-check first-storm
+2022-05-13,S05b,S05,closed,0.064,tornado-ai rotation-check first-storm
+2022-05-14,S05b,S05,closed,0.037,tornado-ai first-storm
+2022-05-15,S05c,S05,open,0.031,tornado-ai first-storm
+2022-05-16,S05c,S05,open,0.044,tornado-ai rotation-check first-storm
+2022-05-17,S05c,S05,open,0.067,tornado-ai first-storm lightning-jump
+2022-05-18,S05c,S05,open,0.082,tornado-ai first-storm
+2022-05-19,S05c,S05,open,0.090,tornado-ai rotation-check first-storm
+2022-05-20,S05c,S05,open,0.099,tornado-ai first-storm
+2022-05-21,S05c,S05,open,0.039,tornado-ai first-storm lightning-jump
+2022-05-22,C10,C10,closed,0.008,tornado-ai first-storm
+2022-05-23,C10,C10,closed,0.009,tornado-ai first-storm giant-hail lightning-jump
+2022-05-24,C10,C10,closed,0.000,tornado-ai first-storm giant-hail
+2022-05-25,C10,C10,closed,0.010,tornado-ai rotation-check first-storm
+2022-05-26,C10,C10,closed,0.003,tornado-ai first-storm
+2022-05-27,C10,C10,closed,0.019,tornado-ai first-storm
+2022-05-28,C10,C10,closed,0.030,tornado-ai first-storm
+2022-05-29,C10,C10,closed,0.022,tornado-ai first-storm
+2022-05-30,C10,C10,closed,0.013,tornado-ai rotation-check first-storm lightning-jump
+2022-05-31,C10,C10,closed,0.008,tornado-ai first-storm lightning-jump
+2022-06-01,C10,C10,closed,0.001,tornado-ai first-storm
+2022-06-02,C10,C10,closed,0.003,tornado-ai first-storm
+2022-06-03,C11,C11,closed,0.000,tornado-ai rotation-check first-storm
+2022-06-04,C11,C11,closed,0.000,tornado-ai tornado-early first-storm
+2022-06-05,C11,C11,closed,0.002,tornado-ai rotation-check first-storm
+2022-06-06,C11,C11,closed,0.007,tornado-ai first-storm
+2022-06-07,C11,C11,closed,0.004,tornado-ai first-storm
+2022-06-08,C11,C11,closed,0.004,tornado-ai rotation-check first-storm
+2022-06-09,C11,C11,closed,0.001,tornado-ai first-storm
+2022-06-10,C11,C11,closed,0.000,tornado-ai first-storm
+2022-06-11,C11,C11,closed,0.001,tornado-ai first-storm giant-hail
+2022-06-12,C11,C11,closed,0.003,tornado-ai first-storm giant-hail lightning-jump
+2022-06-13,C11,C11,closed,0.003,tornado-ai rotation-check first-storm giant-hail
+2022-06-14,S06,S06,open,0.041,tornado-ai first-storm giant-hail lightning-jump
+2022-06-15,S06,S06,open,0.038,tornado-ai rotation-check first-storm giant-hail
+2022-06-16,C12,C12,open,0.017,tornado-ai tornado-early rotation-check first-storm giant-hail
+2022-06-17,C12,C12,open,0.024,tornado-ai first-storm giant-hail
+2022-06-18,C12,C12,open,0.011,tornado-ai first-storm
+2022-06-19,C12,C12,open,0.000,tornado-ai rotation-check first-storm
+2022-06-20,C12,C12,open,0.000,tornado-ai tornado-early first-storm lightning-jump
+2022-06-21,C12,C12,open,0.004,tornado-ai first-storm
+2022-06-22,C12,C12,open,0.002,tornado-ai first-storm
+2022-06-23,C12,C12,open,0.000,tornado-ai first-storm giant-hail
+2022-06-24,C12,C12,open,0.000,tornado-ai tornado-early first-storm giant-hail
+2022-06-25,C12,C12,open,0.002,tornado-ai rotation-check first-storm giant-hail
+2022-06-26,C12,C12,open,0.003,tornado-ai first-storm
+2022-06-27,C13,C13,open,0.000,tornado-ai first-storm giant-hail
+2022-06-28,C13,C13,open,0.000,tornado-ai first-storm
+2022-06-29,C13,C13,open,0.000,tornado-ai first-storm giant-hail
+2022-06-30,C13,C13,open,0.000,tornado-ai first-storm
+2022-07-01,C13,C13,open,0.000,tornado-ai first-storm
+2022-07-02,C13,C13,open,0.000,tornado-ai first-storm
+2022-07-03,C13,C13,open,0.000,tornado-ai first-storm giant-hail
+2022-07-04,C13,C13,open,0.000,tornado-ai first-storm giant-hail
+2022-07-05,C13,C13,open,0.000,tornado-ai tornado-early first-storm giant-hail
+2022-07-06,C13,C13,open,0.000,tornado-ai rotation-check first-storm giant-hail
+2022-07-07,C14,C14,closed,0.000,tornado-ai rotation-check first-storm giant-hail lightning-jump
+2022-07-08,C14,C14,closed,0.000,tornado-ai first-storm giant-hail
+2022-07-09,C14,C14,closed,0.000,tornado-ai first-storm giant-hail
+2022-07-10,C14,C14,closed,0.008,tornado-ai first-storm giant-hail
+2022-07-11,C14,C14,closed,0.002,tornado-ai first-storm lightning-jump
+2022-07-12,C14,C14,closed,0.000,tornado-ai rotation-check first-storm
+2022-07-13,C14,C14,closed,0.000,tornado-ai first-storm
+2022-07-14,C14,C14,closed,0.000,tornado-ai first-storm giant-hail
+2022-07-15,C14,C14,closed,0.000,tornado-ai first-storm
+2022-07-16,C14,C14,closed,0.000,tornado-ai first-storm giant-hail
+2022-07-17,C15,C15,closed,0.000,tornado-ai first-storm
+2022-07-18,C15,C15,closed,0.000,tornado-ai first-storm giant-hail
+2022-07-19,C15,C15,closed,0.000,tornado-ai rotation-check first-storm
+2022-07-20,C15,C15,closed,0.009,tornado-ai first-storm
+2022-07-21,C15,C15,closed,0.003,tornado-ai first-storm giant-hail
+2022-07-22,C15,C15,closed,0.008,tornado-ai first-storm
+2022-07-23,C15,C15,closed,0.001,tornado-ai first-storm lightning-jump
+2022-07-24,C15,C15,closed,0.005,tornado-ai first-storm
+2022-07-25,C15,C15,closed,0.002,tornado-ai first-storm
+2022-07-26,C15,C15,closed,0.001,tornado-ai tornado-early first-storm
+2022-07-27,C16,C16,closed,0.000,tornado-ai first-storm
+2022-07-28,C16,C16,closed,0.000,tornado-ai first-storm
+2022-07-29,C16,C16,closed,0.000,tornado-ai first-storm
+2022-07-30,C16,C16,closed,0.001,tornado-ai first-storm
+2022-07-31,C16,C16,closed,0.000,tornado-ai first-storm
+2022-08-01,C16,C16,closed,0.007,tornado-ai first-storm giant-hail
+2022-08-02,C16,C16,closed,0.018,tornado-ai first-storm giant-hail
+2022-08-03,C16,C16,closed,0.013,tornado-ai first-storm
+2022-08-04,C16,C16,closed,0.029,tornado-ai first-storm
+2022-08-05,C16,C16,closed,0.010,tornado-ai first-storm
+2022-08-06,C17,C17,closed,0.003,tornado-ai first-storm
+2022-08-07,C17,C17,closed,0.000,tornado-ai first-storm
+2022-08-08,C17,C17,closed,0.000,tornado-ai first-storm
+2022-08-09,C17,C17,closed,0.000,tornado-ai first-storm
+2022-08-10,C17,C17,closed,0.001,tornado-ai first-storm
+2022-08-11,C17,C17,closed,0.000,tornado-ai first-storm giant-hail
+2022-08-12,C17,C17,closed,0.000,tornado-ai first-storm
+2022-08-13,C17,C17,closed,0.000,tornado-ai first-storm
+2022-08-14,C17,C17,closed,0.000,tornado-ai first-storm
+2022-08-15,C17,C17,closed,0.000,tornado-ai first-storm
+2022-08-16,C18,C18,open,0.000,tornado-ai first-storm
+2022-08-17,C18,C18,open,0.000,tornado-ai first-storm
+2022-08-18,C18,C18,open,0.000,tornado-ai first-storm giant-hail lightning-jump
+2022-08-19,C18,C18,open,0.000,tornado-ai first-storm giant-hail
+2022-08-20,C18,C18,open,0.000,tornado-ai first-storm giant-hail
+2022-08-21,C18,C18,open,0.000,tornado-ai first-storm
+2022-08-22,C18,C18,open,0.000,tornado-ai first-storm
+2022-08-23,C18,C18,open,0.000,tornado-ai first-storm
+2022-08-24,C18,C18,open,0.000,tornado-ai first-storm
+2022-08-25,C18,C18,open,0.000,tornado-ai first-storm
+2022-08-26,C19,C19,closed,0.000,tornado-ai first-storm giant-hail
+2022-08-27,C19,C19,closed,0.000,tornado-ai first-storm
+2022-08-28,C19,C19,closed,0.001,tornado-ai first-storm
+2022-08-29,C19,C19,closed,0.000,tornado-ai first-storm
+2022-08-30,C19,C19,closed,0.000,tornado-ai first-storm
+2022-08-31,C19,C19,closed,0.000,tornado-ai first-storm lightning-jump
+2022-09-01,C19,C19,closed,0.006,tornado-ai tornado-early first-storm
+2022-09-02,C19,C19,closed,0.002,tornado-ai first-storm
+2022-09-03,C19,C19,closed,0.000,tornado-ai first-storm
+2022-09-04,C19,C19,closed,0.002,tornado-ai first-storm
+2022-09-05,S07,S07,closed,0.039,tornado-ai first-storm
+2022-09-06,S07,S07,closed,0.095,tornado-ai first-storm
+2022-09-07,S07,S07,closed,0.163,tornado-ai first-storm
+2022-09-08,S07,S07,closed,0.237,tornado-ai first-storm
+2022-09-09,S07,S07,closed,0.193,tornado-ai first-storm
+2022-09-10,S07,S07,closed,0.032,tornado-ai first-storm
+2022-09-11,S07,S07,closed,0.002,tornado-ai first-storm
+2022-09-12,S07,S07,closed,0.030,tornado-ai first-storm
+2022-09-13,S07,S07,closed,0.122,tornado-ai rotation-check first-storm
+2022-09-14,S07,S07,closed,0.153,tornado-ai first-storm
+2022-09-15,S07,S07,closed,0.125,tornado-ai first-storm
+2022-09-16,S07,S07,closed,0.097,tornado-ai first-storm
+2022-09-17,S07,S07,closed,0.093,tornado-ai first-storm
+2022-09-18,S07,S07,closed,0.050,tornado-ai first-storm
+2022-09-19,C20,C20,open,0.003,tornado-ai first-storm
+2022-09-20,C20,C20,open,0.000,tornado-ai first-storm giant-hail
+2022-09-21,C20,C20,open,0.000,tornado-ai first-storm giant-hail
+2022-09-22,C20,C20,open,0.000,tornado-ai first-storm
+2022-09-23,C20,C20,open,0.002,tornado-ai first-storm
+2022-09-24,C20,C20,open,0.001,tornado-ai first-storm
+2022-09-25,C20,C20,open,0.000,tornado-ai rotation-check first-storm
+2022-09-26,C20,C20,open,0.000,tornado-ai first-storm
+2022-09-27,C20,C20,open,0.000,tornado-ai first-storm
+2022-09-28,C20,C20,open,0.000,tornado-ai first-storm
+2022-09-29,C20,C20,open,0.000,tornado-ai first-storm
+2022-09-30,C20,C20,open,0.000,tornado-ai first-storm lightning-jump
+2023-05-01,C21,C21,closed,0.000,first-storm
+2023-05-02,C21,C21,closed,0.000,first-storm
+2023-05-03,C21,C21,closed,0.000,first-storm
+2023-05-04,C21,C21,closed,0.000,first-storm
+2023-05-05,C21,C21,closed,0.000,first-storm
+2023-05-06,C21,C21,closed,0.000,first-storm
+2023-05-07,C21,C21,closed,0.000,first-storm
+2023-05-08,C21,C21,closed,0.000,first-storm lightning-jump
+2023-05-09,C21,C21,closed,0.000,first-storm
+2023-05-10,C21,C21,closed,0.000,first-storm
+2023-05-11,C21,C21,closed,0.000,first-storm
+2023-05-12,C22,C22,closed,0.001,first-storm lightning-jump
+2023-05-13,C22,C22,closed,0.000,first-storm lightning-jump
+2023-05-14,C22,C22,closed,0.000,first-storm
+2023-05-15,C22,C22,closed,0.000,first-storm
+2023-05-16,C22,C22,closed,0.000,first-storm giant-hail
+2023-05-17,C22,C22,closed,0.000,tornado-ai first-storm
+2023-05-18,C22,C22,closed,0.000,tornado-ai rotation-check first-storm giant-hail
+2023-05-19,C22,C22,closed,0.000,tornado-ai rotation-check first-storm giant-hail
+2023-05-20,C22,C22,closed,0.000,tornado-ai first-storm
+2023-05-21,C22,C22,closed,0.000,tornado-ai first-storm
+2023-05-22,C22,C22,closed,0.000,tornado-ai first-storm giant-hail lightning-jump
+2023-05-23,C23,C23,open,0.000,tornado-ai first-storm giant-hail
+2023-05-24,C23,C23,open,0.000,tornado-ai first-storm giant-hail
+2023-05-25,C23,C23,open,0.000,tornado-ai rotation-check first-storm giant-hail
+2023-05-26,C23,C23,open,0.000,tornado-ai first-storm giant-hail
+2023-05-27,C23,C23,open,0.000,tornado-ai first-storm
+2023-05-28,C23,C23,open,0.000,tornado-ai first-storm
+2023-05-29,C23,C23,open,0.000,tornado-ai first-storm
+2023-05-30,C23,C23,open,0.002,tornado-ai rotation-check first-storm lightning-jump
+2023-05-31,C23,C23,open,0.007,tornado-ai rotation-check first-storm
+2023-06-01,C23,C23,open,0.007,tornado-ai first-storm
+2023-06-02,C23,C23,open,0.003,tornado-ai rotation-check first-storm
+2023-06-03,S08a,S08,closed,0.054,tornado-ai tornado-early first-storm
+2023-06-04,S08a,S08,closed,0.110,tornado-ai first-storm
+2023-06-05,S08a,S08,closed,0.173,tornado-ai rotation-check first-storm
+2023-06-06,S08a,S08,closed,0.217,tornado-ai first-storm
+2023-06-07,S08a,S08,closed,0.182,tornado-ai first-storm giant-hail
+2023-06-08,S08a,S08,closed,0.175,tornado-ai first-storm
+2023-06-09,S08a,S08,closed,0.133,tornado-ai first-storm
+2023-06-10,S08a,S08,closed,0.078,tornado-ai rotation-check first-storm giant-hail
+2023-06-11,S08a,S08,closed,0.011,tornado-ai first-storm giant-hail lightning-jump
+2023-06-12,S08b,S08,open,0.003,tornado-ai first-storm lightning-jump
+2023-06-13,S08b,S08,open,0.060,tornado-ai first-storm
+2023-06-14,S08b,S08,open,0.171,tornado-ai first-storm
+2023-06-15,S08b,S08,open,0.282,tornado-ai first-storm lightning-jump
+2023-06-16,S08b,S08,open,0.236,tornado-ai rotation-check first-storm lightning-jump
+2023-06-17,S08b,S08,open,0.139,tornado-ai first-storm lightning-jump
+2023-06-18,S08b,S08,open,0.083,tornado-ai first-storm lightning-jump
+2023-06-19,S08b,S08,open,0.035,tornado-ai first-storm giant-hail
+2023-06-20,S08c,S08,closed,0.010,tornado-ai first-storm giant-hail
+2023-06-21,S08c,S08,closed,0.032,tornado-ai first-storm giant-hail
+2023-06-22,S08c,S08,closed,0.052,tornado-ai first-storm giant-hail
+2023-06-23,S08c,S08,closed,0.050,first-storm giant-hail lightning-jump
+2023-06-24,S08c,S08,closed,0.090,tornado-ai first-storm giant-hail lightning-jump
+2023-06-25,S08c,S08,closed,0.102,tornado-ai tornado-early first-storm giant-hail
+2023-06-26,S08c,S08,closed,0.106,tornado-ai first-storm giant-hail lightning-jump
+2023-06-27,S08c,S08,closed,0.088,tornado-ai first-storm giant-hail
+2023-06-28,S08c,S08,closed,0.136,tornado-ai first-storm giant-hail
+2023-06-29,S08c,S08,closed,0.054,tornado-ai tornado-early first-storm giant-hail
+2023-06-30,C24,C24,closed,0.004,tornado-ai rotation-check first-storm giant-hail
+2023-07-01,C24,C24,closed,0.003,tornado-ai first-storm
+2023-07-02,C24,C24,closed,0.001,tornado-ai first-storm lightning-jump
+2023-07-03,C24,C24,closed,0.000,tornado-ai first-storm
+2023-07-04,C24,C24,closed,0.000,tornado-ai first-storm
+2023-07-05,C24,C24,closed,0.000,tornado-ai first-storm
+2023-07-06,C24,C24,closed,0.000,tornado-ai first-storm
+2023-07-07,C24,C24,closed,0.003,tornado-ai first-storm
+2023-07-08,C24,C24,closed,0.007,tornado-ai first-storm
+2023-07-09,C24,C24,closed,0.002,tornado-ai first-storm
+2023-07-10,C24,C24,closed,0.021,tornado-ai first-storm
+2023-07-11,C24,C24,closed,0.000,tornado-ai first-storm
+2023-07-12,C24,C24,closed,0.000,tornado-ai first-storm
+2023-07-13,C24,C24,closed,0.010,tornado-ai first-storm
+2023-07-14,S09,S09,closed,0.094,tornado-ai first-storm
+2023-07-15,S09,S09,closed,0.224,tornado-ai first-storm
+2023-07-16,S09,S09,closed,0.303,tornado-ai rotation-check first-storm
+2023-07-17,S09,S09,closed,0.264,tornado-ai first-storm
+2023-07-18,S09,S09,closed,0.127,tornado-ai rotation-check first-storm
+2023-07-19,C25,C25,open,0.018,tornado-ai first-storm
+2023-07-20,C25,C25,open,0.000,first-storm
+2023-07-21,C25,C25,open,0.002,tornado-ai first-storm giant-hail
+2023-07-22,C25,C25,open,0.013,tornado-ai first-storm giant-hail
+2023-07-23,S10,S10,closed,0.037,tornado-ai first-storm giant-hail
+2023-07-24,C26,C26,closed,0.021,tornado-ai rotation-check first-storm
+2023-07-25,C26,C26,closed,0.004,tornado-ai first-storm
+2023-07-26,C26,C26,closed,0.016,tornado-ai first-storm
+2023-07-27,C26,C26,closed,0.011,tornado-ai first-storm
+2023-07-28,C26,C26,closed,0.004,tornado-ai first-storm lightning-jump
+2023-07-29,C26,C26,closed,0.004,first-storm
+2023-07-30,C26,C26,closed,0.000,first-storm giant-hail
+2023-07-31,S11,S11,closed,0.055,first-storm
+2023-08-01,S11,S11,closed,0.075,first-storm giant-hail
+2023-08-02,S11,S11,closed,0.096,first-storm giant-hail
+2023-08-03,S11,S11,closed,0.061,first-storm
+2023-08-04,C27,C27,closed,0.017,first-storm
+2023-08-05,C27,C27,closed,0.014,first-storm
+2023-08-06,C27,C27,closed,0.029,first-storm
+2023-08-07,C27,C27,closed,0.012,first-storm lightning-jump
+2023-08-08,C27,C27,closed,0.004,first-storm
+2023-08-09,S12,S12,open,0.037,first-storm giant-hail
+2023-08-10,C28,C28,closed,0.007,first-storm giant-hail
+2023-08-11,C28,C28,closed,0.000,first-storm giant-hail
+2023-08-12,C28,C28,closed,0.000,first-storm giant-hail lightning-jump
+2023-08-13,C28,C28,closed,0.000,first-storm giant-hail
+2023-08-14,C28,C28,closed,0.000,first-storm
+2023-08-15,C28,C28,closed,0.000,first-storm
+2023-08-16,C28,C28,closed,0.020,tornado-ai first-storm
+2023-08-17,C28,C28,closed,0.030,tornado-ai first-storm
+2023-08-18,S13,S13,closed,0.081,tornado-ai first-storm
+2023-08-19,S13,S13,closed,0.107,tornado-ai first-storm
+2023-08-20,S13,S13,closed,0.174,tornado-ai first-storm
+2023-08-21,S13,S13,closed,0.084,tornado-ai first-storm
+2023-08-22,C29,C29,open,0.019,tornado-ai first-storm
+2023-08-23,C29,C29,open,0.012,tornado-ai first-storm
+2023-08-24,C29,C29,open,0.003,tornado-ai first-storm
+2023-08-25,C29,C29,open,0.000,tornado-ai first-storm
+2023-08-26,C29,C29,open,0.005,tornado-ai tornado-early first-storm
+2023-08-27,C29,C29,open,0.002,tornado-ai first-storm
+2023-08-28,C29,C29,open,0.025,tornado-ai first-storm
+2023-08-29,S14,S14,closed,0.106,tornado-ai first-storm lightning-jump
+2023-08-30,S14,S14,closed,0.088,tornado-ai first-storm lightning-jump
+2023-08-31,S14,S14,closed,0.028,tornado-ai first-storm
+2023-09-01,S14,S14,closed,0.043,tornado-ai first-storm
+2023-09-02,C30,C30,closed,0.000,tornado-ai first-storm
+2023-09-03,C30,C30,closed,0.001,tornado-ai first-storm
+2023-09-04,C30,C30,closed,0.000,tornado-ai first-storm
+2023-09-05,C30,C30,closed,0.028,tornado-ai first-storm
+2023-09-06,S15,S15,closed,0.045,tornado-ai first-storm
+2023-09-07,C31,C31,closed,0.001,tornado-ai first-storm lightning-jump
+2023-09-08,C31,C31,closed,0.000,tornado-ai first-storm
+2023-09-09,C31,C31,closed,0.002,tornado-ai first-storm giant-hail
+2023-09-10,C31,C31,closed,0.000,tornado-ai first-storm giant-hail
+2023-09-11,C31,C31,closed,0.000,tornado-ai first-storm
+2023-09-12,C31,C31,closed,0.000,tornado-ai first-storm
+2023-09-13,C31,C31,closed,0.000,tornado-ai first-storm
+2023-09-14,C31,C31,closed,0.005,tornado-ai first-storm
+2023-09-15,C31,C31,closed,0.000,tornado-ai first-storm giant-hail
+2023-09-16,C31,C31,closed,0.000,tornado-ai first-storm giant-hail
+2023-09-17,C31,C31,closed,0.000,tornado-ai first-storm
+2023-09-18,C31,C31,closed,0.000,tornado-ai first-storm
+2023-09-19,C32,C32,closed,0.003,first-storm
+2023-09-20,C32,C32,closed,0.007,tornado-ai first-storm
+2023-09-21,C32,C32,closed,0.012,tornado-ai first-storm giant-hail
+2023-09-22,C32,C32,closed,0.006,tornado-ai first-storm giant-hail
+2023-09-23,C32,C32,closed,0.002,tornado-ai tornado-early rotation-check first-storm giant-hail
+2023-09-24,C32,C32,closed,0.000,tornado-ai first-storm giant-hail
+2023-09-25,C32,C32,closed,0.000,tornado-ai first-storm
+2023-09-26,C32,C32,closed,0.002,tornado-ai first-storm
+2023-09-27,C32,C32,closed,0.008,tornado-ai first-storm
+2023-09-28,C32,C32,closed,0.002,tornado-ai first-storm
+2023-09-29,C32,C32,closed,0.000,tornado-ai first-storm
+2023-09-30,C32,C32,closed,0.000,tornado-ai first-storm
+2024-05-01,C33,C33,open,0.000,tornado-ai rotation-check first-storm giant-hail
+2024-05-02,C33,C33,open,0.000,tornado-ai first-storm giant-hail
+2024-05-03,C33,C33,open,0.000,tornado-ai rotation-check first-storm giant-hail
+2024-05-04,C33,C33,open,0.000,tornado-ai rotation-check first-storm giant-hail
+2024-05-05,C33,C33,open,0.000,first-storm
+2024-05-06,C33,C33,open,0.000,tornado-ai tornado-early first-storm giant-hail lightning-jump
+2024-05-07,C33,C33,open,0.000,tornado-ai rotation-check first-storm giant-hail lightning-jump
+2024-05-08,C33,C33,open,0.000,tornado-ai first-storm giant-hail lightning-jump
+2024-05-09,C33,C33,open,0.003,tornado-ai first-storm giant-hail lightning-jump
+2024-05-10,C33,C33,open,0.003,tornado-ai first-storm
+2024-05-11,C33,C33,open,0.002,tornado-ai tornado-early first-storm giant-hail lightning-jump
+2024-05-12,C33,C33,open,0.021,tornado-ai tornado-early rotation-check first-storm giant-hail
+2024-05-13,S16,S16,closed,0.037,tornado-ai rotation-check first-storm giant-hail
+2024-05-14,C34,C34,closed,0.009,tornado-ai first-storm
+2024-05-15,C34,C34,closed,0.000,tornado-ai first-storm
+2024-05-16,C34,C34,closed,0.003,tornado-ai first-storm
+2024-05-17,C34,C34,closed,0.001,tornado-ai rotation-check first-storm
+2024-05-18,C34,C34,closed,0.000,tornado-ai first-storm giant-hail lightning-jump
+2024-05-19,C34,C34,closed,0.000,tornado-ai first-storm giant-hail
+2024-05-20,C34,C34,closed,0.000,tornado-ai first-storm giant-hail
+2024-05-21,C34,C34,closed,0.000,tornado-ai rotation-check first-storm giant-hail
+2024-05-22,C34,C34,closed,0.000,tornado-ai rotation-check first-storm giant-hail
+2024-05-23,C34,C34,closed,0.001,tornado-ai first-storm giant-hail
+2024-05-24,C35,C35,closed,0.000,tornado-ai first-storm giant-hail lightning-jump
+2024-05-25,C35,C35,closed,0.010,tornado-ai rotation-check first-storm giant-hail lightning-jump
+2024-05-26,C35,C35,closed,0.013,tornado-ai first-storm giant-hail lightning-jump
+2024-05-27,C35,C35,closed,0.004,tornado-ai first-storm giant-hail
+2024-05-28,C35,C35,closed,0.001,tornado-ai tornado-early first-storm giant-hail
+2024-05-29,C35,C35,closed,0.000,tornado-ai first-storm lightning-jump
+2024-05-30,C35,C35,closed,0.000,tornado-ai first-storm
+2024-05-31,C35,C35,closed,0.002,tornado-ai first-storm
+2024-06-01,C35,C35,closed,0.003,tornado-ai first-storm
+2024-06-02,C35,C35,closed,0.000,tornado-ai first-storm lightning-jump
+2024-06-03,C36,C36,open,0.002,tornado-ai rotation-check first-storm
+2024-06-04,C36,C36,open,0.000,tornado-ai first-storm
+2024-06-05,C36,C36,open,0.000,tornado-ai tornado-early first-storm lightning-jump
+2024-06-06,C36,C36,open,0.000,tornado-ai first-storm
+2024-06-07,C36,C36,open,0.000,tornado-ai rotation-check first-storm giant-hail
+2024-06-08,C36,C36,open,0.000,tornado-ai rotation-check first-storm giant-hail
+2024-06-09,C36,C36,open,0.000,tornado-ai first-storm giant-hail
+2024-06-10,C36,C36,open,0.001,tornado-ai first-storm giant-hail
+2024-06-11,C36,C36,open,0.000,first-storm
+2024-06-12,C36,C36,open,0.000,first-storm giant-hail
+2024-06-13,C37,C37,open,0.000,first-storm giant-hail
+2024-06-14,C37,C37,open,0.001,first-storm giant-hail
+2024-06-15,C37,C37,open,0.000,first-storm giant-hail lightning-jump
+2024-06-16,C37,C37,open,0.000,first-storm giant-hail lightning-jump
+2024-06-17,C37,C37,open,0.000,first-storm giant-hail
+2024-06-18,C37,C37,open,0.004,first-storm giant-hail
+2024-06-19,C37,C37,open,0.012,first-storm
+2024-06-20,C37,C37,open,0.008,first-storm lightning-jump
+2024-06-21,C37,C37,open,0.003,first-storm
+2024-06-22,C38,C38,closed,0.000,first-storm lightning-jump
+2024-06-23,C38,C38,closed,0.000,first-storm
+2024-06-24,C38,C38,closed,0.004,first-storm giant-hail
+2024-06-25,C38,C38,closed,0.000,first-storm giant-hail lightning-jump
+2024-06-26,C38,C38,closed,0.000,first-storm giant-hail
+2024-06-27,C38,C38,closed,0.000,first-storm
+2024-06-28,C38,C38,closed,0.000,first-storm giant-hail
+2024-06-29,C38,C38,closed,0.000,first-storm giant-hail
+2024-06-30,C38,C38,closed,0.000,tornado-ai first-storm
+2024-07-01,C39,C39,closed,0.000,tornado-ai first-storm
+2024-07-02,C39,C39,closed,0.000,tornado-ai first-storm
+2024-07-03,C39,C39,closed,0.000,tornado-ai first-storm
+2024-07-04,C39,C39,closed,0.000,tornado-ai first-storm
+2024-07-05,C39,C39,closed,0.000,tornado-ai first-storm
+2024-07-06,C39,C39,closed,0.000,tornado-ai rotation-check first-storm giant-hail lightning-jump
+2024-07-07,C39,C39,closed,0.000,tornado-ai first-storm
+2024-07-08,C39,C39,closed,0.011,tornado-ai tornado-early rotation-check first-storm lightning-jump
+2024-07-09,C39,C39,closed,0.018,tornado-ai tornado-early first-storm lightning-jump
+2024-07-10,S17,S17,closed,0.036,tornado-ai first-storm
+2024-07-11,C40,C40,open,0.006,tornado-ai first-storm
+2024-07-12,C40,C40,open,0.004,tornado-ai first-storm
+2024-07-13,C40,C40,open,0.014,tornado-ai first-storm
+2024-07-14,C40,C40,open,0.013,tornado-ai first-storm lightning-jump
+2024-07-15,S18,S18,closed,0.037,first-storm
+2024-07-16,C41,C41,closed,0.004,first-storm
+2024-07-17,C41,C41,closed,0.001,first-storm
+2024-07-18,C41,C41,closed,0.019,first-storm
+2024-07-19,S19a,S19,open,0.061,first-storm giant-hail
+2024-07-20,S19a,S19,open,0.112,first-storm giant-hail
+2024-07-21,S19a,S19,open,0.130,first-storm
+2024-07-22,S19a,S19,open,0.191,first-storm
+2024-07-23,S19a,S19,open,0.212,first-storm
+2024-07-24,S19a,S19,open,0.224,first-storm
+2024-07-25,S19a,S19,open,0.184,first-storm
+2024-07-26,S19a,S19,open,0.107,first-storm lightning-jump
+2024-07-27,S19b,S19,closed,0.080,first-storm
+2024-07-28,S19b,S19,closed,0.093,first-storm
+2024-07-29,S19b,S19,closed,0.135,first-storm lightning-jump
+2024-07-30,S19b,S19,closed,0.191,first-storm
+2024-07-31,S19b,S19,closed,0.209,first-storm lightning-jump
+2024-08-01,S19b,S19,closed,0.160,first-storm
+2024-08-02,S19b,S19,closed,0.066,tornado-ai first-storm
+2024-08-03,S19b,S19,closed,0.030,tornado-ai first-storm
+2024-08-04,S19b,S19,closed,0.109,tornado-ai first-storm lightning-jump
+2024-08-05,S19b,S19,closed,0.078,tornado-ai first-storm giant-hail lightning-jump
+2024-08-06,C42,C42,closed,0.006,tornado-ai first-storm giant-hail
+2024-08-07,C42,C42,closed,0.014,tornado-ai first-storm
+2024-08-08,C42,C42,closed,0.025,tornado-ai first-storm lightning-jump
+2024-08-09,S20,S20,open,0.033,tornado-ai first-storm lightning-jump
+2024-08-10,S20,S20,open,0.068,tornado-ai first-storm
+2024-08-11,S20,S20,open,0.080,tornado-ai rotation-check first-storm giant-hail
+2024-08-12,S20,S20,open,0.034,tornado-ai first-storm giant-hail
+2024-08-13,S20,S20,open,0.031,tornado-ai first-storm
+2024-08-14,S20,S20,open,0.032,tornado-ai first-storm
+2024-08-15,S20,S20,open,0.060,tornado-ai rotation-check first-storm lightning-jump
+2024-08-16,S20,S20,open,0.099,tornado-ai first-storm
+2024-08-17,C43,C43,closed,0.026,tornado-ai first-storm
+2024-08-18,C43,C43,closed,0.010,tornado-ai first-storm giant-hail
+2024-08-19,C43,C43,closed,0.022,tornado-ai first-storm giant-hail
+2024-08-20,C43,C43,closed,0.022,tornado-ai first-storm
+2024-08-21,C43,C43,closed,0.005,tornado-ai first-storm
+2024-08-22,C43,C43,closed,0.003,tornado-ai first-storm
+2024-08-23,C43,C43,closed,0.020,tornado-ai first-storm giant-hail lightning-jump
+2024-08-24,C43,C43,closed,0.009,tornado-ai first-storm giant-hail
+2024-08-25,C43,C43,closed,0.002,tornado-ai first-storm giant-hail
+2024-08-26,C44,C44,open,0.002,tornado-ai first-storm giant-hail
+2024-08-27,C44,C44,open,0.000,tornado-ai first-storm giant-hail
+2024-08-28,C44,C44,open,0.000,tornado-ai first-storm giant-hail
+2024-08-29,C44,C44,open,0.003,tornado-ai rotation-check first-storm giant-hail
+2024-08-30,C44,C44,open,0.001,tornado-ai rotation-check first-storm
+2024-08-31,C44,C44,open,0.001,first-storm
+2024-09-01,C44,C44,open,0.002,tornado-ai first-storm
+2024-09-02,C44,C44,open,0.019,tornado-ai first-storm
+2024-09-03,S21,S21,open,0.108,tornado-ai first-storm
+2024-09-04,S21,S21,open,0.119,tornado-ai first-storm
+2024-09-05,C45,C45,closed,0.028,tornado-ai first-storm
+2024-09-06,C45,C45,closed,0.001,first-storm
+2024-09-07,C45,C45,closed,0.003,first-storm
+2024-09-08,S22,S22,open,0.031,first-storm
+2024-09-09,S22,S22,open,0.090,first-storm
+2024-09-10,S22,S22,open,0.183,first-storm
+2024-09-11,S22,S22,open,0.244,first-storm
+2024-09-12,S22,S22,open,0.188,first-storm
+2024-09-13,S22,S22,open,0.165,first-storm
+2024-09-14,S22,S22,open,0.102,first-storm
+2024-09-15,S22,S22,open,0.048,first-storm
+2024-09-16,C46,C46,closed,0.013,first-storm giant-hail lightning-jump
+2024-09-17,C46,C46,closed,0.000,first-storm
+2024-09-18,C46,C46,closed,0.003,first-storm
+2024-09-19,C46,C46,closed,0.000,first-storm
+2024-09-20,C46,C46,closed,0.000,first-storm
+2024-09-21,C46,C46,closed,0.000,first-storm
+2024-09-22,C46,C46,closed,0.000,first-storm
+2024-09-23,C46,C46,closed,0.000,first-storm
+2024-09-24,C47,C47,closed,0.000,tornado-ai first-storm lightning-jump
+2024-09-25,C47,C47,closed,0.000,tornado-ai first-storm
+2024-09-26,C47,C47,closed,0.000,tornado-ai first-storm lightning-jump
+2024-09-27,C47,C47,closed,0.000,first-storm
+2024-09-28,C47,C47,closed,0.001,tornado-ai first-storm
+2024-09-29,C47,C47,closed,0.004,tornado-ai first-storm
+2024-09-30,C47,C47,closed,0.009,tornado-ai first-storm
+2025-05-01,C48,C48,open,0.001,tornado-ai first-storm
+2025-05-02,C48,C48,open,0.000,tornado-ai first-storm
+2025-05-03,C48,C48,open,0.000,tornado-ai tornado-early rotation-check first-storm
+2025-05-04,C48,C48,open,0.000,first-storm
+2025-05-05,C48,C48,open,0.000,tornado-ai first-storm lightning-jump
+2025-05-06,C48,C48,open,0.000,first-storm
+2025-05-07,C48,C48,open,0.000,first-storm
+2025-05-08,C48,C48,open,0.000,first-storm
+2025-05-09,C48,C48,open,0.000,first-storm
+2025-05-10,C48,C48,open,0.018,first-storm
+2025-05-11,C49,C49,closed,0.005,first-storm
+2025-05-12,C49,C49,closed,0.001,first-storm lightning-jump
+2025-05-13,C49,C49,closed,0.001,first-storm lightning-jump
+2025-05-14,C49,C49,closed,0.004,first-storm giant-hail
+2025-05-15,C49,C49,closed,0.002,first-storm giant-hail lightning-jump
+2025-05-16,C49,C49,closed,0.000,first-storm giant-hail lightning-jump
+2025-05-17,C49,C49,closed,0.000,first-storm giant-hail
+2025-05-18,C49,C49,closed,0.003,first-storm giant-hail lightning-jump
+2025-05-19,C49,C49,closed,0.017,first-storm giant-hail lightning-jump
+2025-05-20,C50,C50,open,0.005,first-storm giant-hail lightning-jump
+2025-05-21,C50,C50,open,0.000,first-storm
+2025-05-22,C50,C50,open,0.000,first-storm
+2025-05-23,C50,C50,open,0.004,first-storm
+2025-05-24,C50,C50,open,0.014,tornado-ai rotation-check first-storm
+2025-05-25,C50,C50,open,0.022,tornado-ai first-storm
+2025-05-26,C50,C50,open,0.006,tornado-ai first-storm
+2025-05-27,C50,C50,open,0.011,tornado-ai first-storm
+2025-05-28,C50,C50,open,0.010,tornado-ai first-storm giant-hail
+2025-05-29,S23a,S23,open,0.043,tornado-ai rotation-check first-storm giant-hail lightning-jump
+2025-05-30,S23a,S23,open,0.219,tornado-ai first-storm
+2025-05-31,S23a,S23,open,0.310,tornado-ai first-storm
+2025-06-01,S23a,S23,open,0.428,tornado-ai first-storm
+2025-06-02,S23a,S23,open,0.431,tornado-ai rotation-check first-storm
+2025-06-03,S23a,S23,open,0.364,tornado-ai first-storm lightning-jump
+2025-06-04,S23a,S23,open,0.186,tornado-ai first-storm giant-hail
+2025-06-05,S23a,S23,open,0.075,tornado-ai first-storm giant-hail lightning-jump
+2025-06-06,S23b,S23,closed,0.025,tornado-ai rotation-check first-storm giant-hail lightning-jump
+2025-06-07,S23b,S23,closed,0.061,tornado-ai rotation-check first-storm giant-hail
+2025-06-08,S23b,S23,closed,0.063,tornado-ai first-storm giant-hail
+2025-06-09,S23b,S23,closed,0.055,tornado-ai tornado-early first-storm giant-hail
+2025-06-10,S23b,S23,closed,0.110,tornado-ai first-storm
+2025-06-11,S23b,S23,closed,0.134,first-storm
+2025-06-12,S23b,S23,closed,0.034,tornado-ai first-storm
+2025-06-13,C51,C51,closed,0.003,tornado-ai first-storm giant-hail
+2025-06-14,C51,C51,closed,0.000,tornado-ai first-storm giant-hail
+2025-06-15,C51,C51,closed,0.017,tornado-ai first-storm giant-hail
+2025-06-16,C51,C51,closed,0.016,tornado-ai first-storm giant-hail
+2025-06-17,C51,C51,closed,0.000,tornado-ai first-storm giant-hail lightning-jump
+2025-06-18,C51,C51,closed,0.007,tornado-ai first-storm lightning-jump
+2025-06-19,C51,C51,closed,0.000,tornado-ai first-storm giant-hail
+2025-06-20,C51,C51,closed,0.003,tornado-ai first-storm giant-hail lightning-jump
+2025-06-21,C51,C51,closed,0.023,tornado-ai first-storm
+2025-06-22,C51,C51,closed,0.007,tornado-ai rotation-check first-storm
+2025-06-23,C52,C52,closed,0.007,tornado-ai first-storm
+2025-06-24,C52,C52,closed,0.011,tornado-ai first-storm
+2025-06-25,C52,C52,closed,0.000,tornado-ai tornado-early rotation-check first-storm lightning-jump
+2025-06-26,C52,C52,closed,0.000,tornado-ai first-storm
+2025-06-27,C52,C52,closed,0.000,tornado-ai first-storm giant-hail
+2025-06-28,C52,C52,closed,0.003,tornado-ai first-storm giant-hail lightning-jump
+2025-06-29,C52,C52,closed,0.000,first-storm giant-hail
+2025-06-30,C52,C52,closed,0.000,first-storm
+2025-07-01,C52,C52,closed,0.000,first-storm giant-hail
+2025-07-02,C52,C52,closed,0.004,first-storm
+2025-07-03,C53,C53,closed,0.002,first-storm giant-hail
+2025-07-04,C53,C53,closed,0.000,first-storm giant-hail
+2025-07-05,C53,C53,closed,0.001,first-storm
+2025-07-06,C53,C53,closed,0.007,first-storm
+2025-07-07,C53,C53,closed,0.012,first-storm
+2025-07-08,C53,C53,closed,0.001,first-storm
+2025-07-09,C53,C53,closed,0.012,first-storm
+2025-07-10,C53,C53,closed,0.012,first-storm lightning-jump
+2025-07-11,C53,C53,closed,0.027,first-storm
+2025-07-12,S24,S24,closed,0.076,first-storm
+2025-07-13,S24,S24,closed,0.083,first-storm
+2025-07-14,S24,S24,closed,0.045,first-storm
+2025-07-15,S24,S24,closed,0.033,first-storm
+2025-07-16,C54,C54,open,0.029,first-storm
+2025-07-17,C54,C54,open,0.024,tornado-ai first-storm giant-hail
+2025-07-18,C54,C54,open,0.004,first-storm giant-hail
+2025-07-19,C54,C54,open,0.023,tornado-ai first-storm giant-hail lightning-jump
+2025-07-20,S25,S25,open,0.055,tornado-ai first-storm giant-hail
+2025-07-21,C55,C55,closed,0.016,tornado-ai rotation-check first-storm giant-hail
+2025-07-22,C55,C55,closed,0.000,tornado-ai first-storm
+2025-07-23,C55,C55,closed,0.000,tornado-ai first-storm giant-hail
+2025-07-24,C55,C55,closed,0.018,tornado-ai first-storm
+2025-07-25,C55,C55,closed,0.015,tornado-ai first-storm
+2025-07-26,C55,C55,closed,0.030,tornado-ai rotation-check first-storm giant-hail lightning-jump
+2025-07-27,S26a,S26,open,0.061,tornado-ai first-storm giant-hail
+2025-07-28,S26a,S26,open,0.076,tornado-ai first-storm giant-hail
+2025-07-29,S26a,S26,open,0.074,tornado-ai first-storm giant-hail lightning-jump
+2025-07-30,S26a,S26,open,0.084,tornado-ai rotation-check first-storm
+2025-07-31,S26a,S26,open,0.083,tornado-ai first-storm
+2025-08-01,S26a,S26,open,0.210,tornado-ai first-storm
+2025-08-02,S26a,S26,open,0.265,tornado-ai first-storm
+2025-08-03,S26a,S26,open,0.254,tornado-ai first-storm
+2025-08-04,S26a,S26,open,0.169,tornado-ai first-storm
+2025-08-05,S26a,S26,open,0.185,tornado-ai rotation-check first-storm
+2025-08-06,S26b,S26,open,0.140,tornado-ai tornado-early first-storm
+2025-08-07,S26b,S26,open,0.142,tornado-ai first-storm giant-hail lightning-jump
+2025-08-08,S26b,S26,open,0.067,tornado-ai first-storm giant-hail
+2025-08-09,S26b,S26,open,0.023,tornado-ai rotation-check first-storm giant-hail
+2025-08-10,S26b,S26,open,0.052,tornado-ai first-storm giant-hail
+2025-08-11,C56,C56,open,0.009,tornado-ai first-storm giant-hail
+2025-08-12,C56,C56,open,0.004,tornado-ai tornado-early first-storm
+2025-08-13,C56,C56,open,0.012,tornado-ai first-storm
+2025-08-14,C56,C56,open,0.008,tornado-ai first-storm
+2025-08-15,C56,C56,open,0.003,tornado-ai rotation-check first-storm
+2025-08-16,C56,C56,open,0.011,tornado-ai first-storm lightning-jump
+2025-08-17,C56,C56,open,0.007,tornado-ai rotation-check first-storm
+2025-08-18,C56,C56,open,0.001,tornado-ai rotation-check first-storm
+2025-08-19,C56,C56,open,0.003,tornado-ai first-storm
+2025-08-20,C56,C56,open,0.007,tornado-ai first-storm
+2025-08-21,C56,C56,open,0.007,tornado-ai first-storm
+2025-08-22,C56,C56,open,0.001,tornado-ai first-storm lightning-jump
+2025-08-23,C57,C57,closed,0.021,tornado-ai first-storm lightning-jump
+2025-08-24,C57,C57,closed,0.022,tornado-ai first-storm
+2025-08-25,C57,C57,closed,0.005,first-storm
+2025-08-26,C57,C57,closed,0.000,tornado-ai first-storm
+2025-08-27,C57,C57,closed,0.000,tornado-ai first-storm
+2025-08-28,C57,C57,closed,0.000,tornado-ai rotation-check first-storm lightning-jump
+2025-08-29,C57,C57,closed,0.000,tornado-ai first-storm lightning-jump
+2025-08-30,C57,C57,closed,0.000,first-storm
+2025-08-31,C57,C57,closed,0.000,first-storm
+2025-09-01,C57,C57,closed,0.000,first-storm giant-hail
+2025-09-02,C57,C57,closed,0.014,first-storm
+2025-09-03,S27,S27,open,0.030,first-storm lightning-jump
+2025-09-04,S27,S27,open,0.114,first-storm
+2025-09-05,S27,S27,open,0.157,first-storm
+2025-09-06,S27,S27,open,0.037,first-storm
+2025-09-07,S27,S27,open,0.045,first-storm
+2025-09-08,S27,S27,open,0.110,first-storm giant-hail
+2025-09-09,S27,S27,open,0.161,first-storm giant-hail
+2025-09-10,S27,S27,open,0.081,first-storm
+2025-09-11,C58,C58,open,0.014,first-storm giant-hail
+2025-09-12,C58,C58,open,0.001,first-storm giant-hail
+2025-09-13,C58,C58,open,0.001,first-storm
+2025-09-14,C58,C58,open,0.000,first-storm lightning-jump
+2025-09-15,C58,C58,open,0.002,first-storm
+2025-09-16,C58,C58,open,0.001,first-storm
+2025-09-17,C58,C58,open,0.000,tornado-ai first-storm
+2025-09-18,C58,C58,open,0.001,tornado-ai first-storm
+2025-09-19,C58,C58,open,0.000,tornado-ai first-storm
+2025-09-20,C58,C58,open,0.000,tornado-ai first-storm
+2025-09-21,C59,C59,closed,0.000,tornado-ai first-storm giant-hail
+2025-09-22,C59,C59,closed,0.006,tornado-ai first-storm giant-hail
+2025-09-23,C59,C59,closed,0.004,tornado-ai first-storm giant-hail
+2025-09-24,C59,C59,closed,0.000,tornado-ai first-storm
+2025-09-25,C59,C59,closed,0.000,tornado-ai first-storm
+2025-09-26,C59,C59,closed,0.004,tornado-ai first-storm
+2025-09-27,C59,C59,closed,0.004,tornado-ai first-storm
+2025-09-28,C59,C59,closed,0.000,tornado-ai first-storm lightning-jump
+2025-09-29,C59,C59,closed,0.000,tornado-ai first-storm
+2025-09-30,C59,C59,closed,0.000,tornado-ai first-storm lightning-jump
+2026-05-01,C60,C60,closed,0.000,first-storm
+2026-05-02,C60,C60,closed,0.000,first-storm
+2026-05-03,C60,C60,closed,0.000,first-storm
+2026-05-04,C60,C60,closed,0.000,first-storm
+2026-05-05,C60,C60,closed,0.000,first-storm lightning-jump
+2026-05-06,C60,C60,closed,0.000,first-storm
+2026-05-07,C60,C60,closed,0.000,first-storm
+2026-05-08,C60,C60,closed,0.000,first-storm
+2026-05-09,C60,C60,closed,0.000,first-storm
+2026-05-10,C60,C60,closed,0.000,first-storm
+2026-05-11,C61,C61,open,0.000,first-storm
+2026-05-12,C61,C61,open,0.000,first-storm
+2026-05-13,C61,C61,open,0.000,first-storm
+2026-05-14,C61,C61,open,0.000,first-storm lightning-jump
+2026-05-15,C61,C61,open,0.000,first-storm
+2026-05-16,C61,C61,open,0.001,first-storm
+2026-05-17,C61,C61,open,0.002,first-storm
+2026-05-18,C61,C61,open,0.009,first-storm lightning-jump
+2026-05-19,C61,C61,open,0.003,first-storm
+2026-05-20,C62,C62,closed,0.000,first-storm lightning-jump
+2026-05-21,C62,C62,closed,0.000,first-storm
+2026-05-22,C62,C62,closed,0.000,first-storm lightning-jump
+2026-05-23,C62,C62,closed,0.001,first-storm
+2026-05-24,C62,C62,closed,0.000,first-storm
+2026-05-25,C62,C62,closed,0.000,first-storm
+2026-05-26,C62,C62,closed,0.000,first-storm
+2026-05-27,C62,C62,closed,0.000,first-storm
+2026-05-28,C62,C62,closed,0.000,first-storm
+2026-05-29,C63,C63,closed,0.000,first-storm
+2026-05-30,C63,C63,closed,0.000,first-storm lightning-jump
+2026-05-31,C63,C63,closed,0.000,first-storm lightning-jump
+2026-06-01,C63,C63,closed,0.000,first-storm
+2026-06-02,C63,C63,closed,0.000,first-storm
+2026-06-03,C63,C63,closed,0.000,first-storm
+2026-06-04,C63,C63,closed,0.000,first-storm
+2026-06-05,C63,C63,closed,0.000,first-storm
+2026-06-06,C63,C63,closed,0.000,first-storm
+2026-06-07,C64,C64,closed,0.000,first-storm
+2026-06-08,C64,C64,closed,0.000,first-storm
+2026-06-09,C64,C64,closed,0.000,first-storm
+2026-06-10,C64,C64,closed,0.001,first-storm lightning-jump
+2026-06-11,C64,C64,closed,0.000,first-storm lightning-jump
+2026-06-12,C64,C64,closed,0.001,first-storm
+2026-06-13,C64,C64,closed,0.004,first-storm
+2026-06-14,C64,C64,closed,0.000,first-storm
+2026-06-15,C64,C64,closed,0.000,first-storm lightning-jump
+2026-06-16,C65,C65,closed,0.000,first-storm
+2026-06-17,C65,C65,closed,0.001,first-storm lightning-jump
+2026-06-18,C65,C65,closed,0.000,first-storm lightning-jump
+2026-06-19,C65,C65,closed,0.000,first-storm
+2026-06-20,C65,C65,closed,0.000,first-storm lightning-jump
+2026-06-21,C65,C65,closed,0.013,first-storm lightning-jump
+2026-06-22,C65,C65,closed,0.007,first-storm
+2026-06-23,C65,C65,closed,0.008,first-storm
+2026-06-24,C65,C65,closed,0.018,first-storm
+2026-06-25,S28,S28,closed,0.047,first-storm lightning-jump
+2026-06-26,S28,S28,closed,0.000,first-storm lightning-jump
+2026-06-27,S28,S28,closed,0.020,first-storm
+2026-06-28,S28,S28,closed,0.031,first-storm
+2026-06-29,S28,S28,closed,0.025,first-storm lightning-jump
+2026-06-30,S28,S28,closed,0.088,first-storm
+2026-07-01,S28,S28,closed,0.108,first-storm
+2026-07-02,S28,S28,closed,0.083,first-storm lightning-jump
+2026-07-03,S28,S28,closed,0.097,first-storm
+2026-07-04,S28,S28,closed,0.107,first-storm lightning-jump
+2026-07-05,S28,S28,closed,0.055,first-storm
+2026-07-06,C66,C66,open,0.017,first-storm lightning-jump
+2026-07-07,C66,C66,open,0.029,first-storm
+2026-07-08,C66,C66,open,0.024,first-storm
+2026-07-09,C66,C66,open,0.005,first-storm
+2026-07-10,C66,C66,open,0.001,first-storm
+2026-07-11,C66,C66,open,0.005,first-storm
+2026-07-12,C66,C66,open,0.008,first-storm
+2026-07-13,C66,C66,open,0.001,first-storm
+2026-07-14,S29a,S29,closed,0.091,first-storm
+2026-07-15,S29a,S29,closed,0.179,first-storm
+2026-07-16,S29a,S29,closed,0.227,first-storm lightning-jump
+2026-07-17,S29a,S29,closed,0.194,first-storm
+2026-07-18,S29a,S29,closed,0.108,first-storm lightning-jump
+2026-07-19,S29a,S29,closed,0.073,first-storm
+2026-07-20,S29a,S29,closed,0.120,first-storm
+2026-07-21,S29a,S29,closed,0.067,first-storm
+2026-07-22,S29a,S29,closed,0.008,first-storm
+2026-07-23,S29b,S29,closed,0.005,first-storm
+2026-07-24,S29b,S29,closed,0.046,first-storm
+2026-07-25,S29b,S29,closed,0.118,first-storm
+2026-07-26,S29b,S29,closed,0.198,first-storm
+2026-07-27,S29b,S29,closed,0.311,first-storm
+2026-07-28,S29b,S29,closed,0.389,first-storm
+2026-07-29,S29b,S29,closed,0.382,first-storm
+2026-07-30,S29b,S29,closed,0.318,first-storm lightning-jump
+2026-07-31,S29b,S29,closed,0.296,first-storm
+2026-08-01,S29b,S29,closed,0.251,first-storm lightning-jump
+2026-08-02,S29b,S29,closed,0.178,first-storm
+2026-08-03,S29b,S29,closed,0.225,first-storm
+2026-08-04,S29b,S29,closed,0.255,first-storm
+2026-08-05,S29b,S29,closed,0.176,first-storm
+2026-08-06,S29c,S29,closed,0.134,first-storm
+2026-08-07,S29c,S29,closed,0.210,first-storm
+2026-08-08,S29c,S29,closed,0.325,first-storm
+2026-08-09,S29c,S29,closed,0.503,first-storm
+2026-08-10,S29c,S29,closed,0.532,first-storm lightning-jump
+2026-08-11,S29c,S29,closed,0.492,first-storm lightning-jump
+2026-08-12,S29c,S29,closed,0.389,first-storm
+2026-08-13,S29c,S29,closed,0.266,first-storm
+2026-08-14,S29c,S29,closed,0.122,first-storm
+2026-08-15,C67,C67,closed,0.023,first-storm
+2026-08-16,C67,C67,closed,0.000,first-storm
+2026-08-17,C67,C67,closed,0.001,first-storm
+2026-08-18,C67,C67,closed,0.001,first-storm
+2026-08-19,C67,C67,closed,0.018,first-storm
+2026-08-20,C67,C67,closed,0.009,first-storm
+2026-08-21,C67,C67,closed,0.002,first-storm lightning-jump
+2026-08-22,C67,C67,closed,0.001,first-storm
+2026-08-23,C67,C67,closed,0.000,first-storm
+2026-08-24,C67,C67,closed,0.004,first-storm
+2026-08-25,C68,C68,open,0.010,first-storm
+2026-08-26,C68,C68,open,0.020,first-storm
+2026-08-27,C68,C68,open,0.009,first-storm lightning-jump
+2026-08-28,C68,C68,open,0.001,first-storm
+2026-08-29,C68,C68,open,0.001,first-storm
+2026-08-30,C68,C68,open,0.000,first-storm
+2026-08-31,C68,C68,open,0.000,first-storm lightning-jump
+2026-09-01,C68,C68,open,0.000,first-storm
+2026-09-02,C68,C68,open,0.000,first-storm
+2026-09-03,C68,C68,open,0.000,first-storm
+2026-09-04,C69,C69,closed,0.000,first-storm
+2026-09-05,C69,C69,closed,0.000,first-storm
+2026-09-06,C69,C69,closed,0.000,first-storm
+2026-09-07,C69,C69,closed,0.000,first-storm
+2026-09-08,C69,C69,closed,0.000,first-storm
+2026-09-09,C69,C69,closed,0.000,first-storm
+2026-09-10,C69,C69,closed,0.000,first-storm
+2026-09-11,C69,C69,closed,0.000,first-storm
+2026-09-12,C69,C69,closed,0.000,first-storm
+2026-09-13,C70,C70,closed,0.001,first-storm
+2026-09-14,C70,C70,closed,0.000,first-storm
+2026-09-15,C70,C70,closed,0.000,first-storm
+2026-09-16,C70,C70,closed,0.000,first-storm
+2026-09-17,C70,C70,closed,0.001,first-storm
+2026-09-18,C70,C70,closed,0.000,first-storm
+2026-09-19,C70,C70,closed,0.000,first-storm
+2026-09-20,C70,C70,closed,0.001,first-storm
+2026-09-21,C70,C70,closed,0.001,first-storm
+2026-09-22,C71,C71,closed,0.000,first-storm
+2026-09-23,C71,C71,closed,0.000,first-storm
+2026-09-24,C71,C71,closed,0.000,first-storm
+2026-09-25,C71,C71,closed,0.000,first-storm
+2026-09-26,C71,C71,closed,0.000,first-storm
+2026-09-27,C71,C71,closed,0.000,first-storm
+2026-09-28,C71,C71,closed,0.000,first-storm
+2026-09-29,C71,C71,closed,0.000,first-storm
+2026-09-30,C71,C71,closed,0.000,first-storm

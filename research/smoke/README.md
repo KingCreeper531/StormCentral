@@ -4,7 +4,7 @@
 
 ## Run it
 `pip install numpy pandas scipy scikit-learn eccodes h5py urllib3`, set `SMOKE_WORK` to a folder with about 15 GB, then in this folder:
-`smokemaps.py` → `radars.py` and `split.py` → `environment.py open 2` and `storms.py open 4` → `aod.py 0 918 4` → `madeup.py 1` → `power.py` → `real.py open`.
+`smokemaps.py` → `radars.py` and `split.py` → `environment.py open 2` and `storms.py open 4` → `aod.py 0 918 4` → `madeup.py 1` → `power.py` → `real.py open`. Closed days: only with `OPENED.md`; `storms.py closed 4`, `storms.py closed 4 again`, `environment.py closed 4`, `real.py closed`.
 All downloads share four places, so there are never more than four at a time.
 
 ## Before any real result
@@ -20,7 +20,9 @@ nothing planted, +0.6% found on average and 2 false alarms in 34 runs; 15 plante
 | 3 hail, same air and storm | 4% | 3% |
 | 4 flashes, same air and storm | 18% | 13% |
 
-That's if the smoke map is right. If it's wrong by 100 km, about half of an effect is left; by 100 km and a factor of 2, about a third. So a small result can hide a bigger effect.
+That counts only the corrected range. With every condition for a "yes" counted, a fresh reader's rough simulation gives only about half the time at these sizes on the closed days; 8 in 10 needs roughly 13%, 26%, 3% and 19%. And "no difference that matters" can practically not come out for 1, 2 and 4.
+
+That's also if the smoke map is right. If it's wrong by 100 km, about half of an effect is left; by 100 km and a factor of 2, about a third. So a small result can hide a bigger effect.
 
 ## A flaw in the data
 HRRR's 2021 files give the smoke near the ground in another unit than later ones (numbers a billion times bigger). `environment.py` allows for it. The column, which the test uses, is not affected as far as we can see.
