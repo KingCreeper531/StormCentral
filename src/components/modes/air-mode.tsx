@@ -19,7 +19,7 @@ import { HeatLayer } from "../map/layers/heat-layer";
 import { MAP_OVERLAY } from "../map/layers/mark-dom";
 import { UserMarker } from "../map/layers/user-marker";
 import { MapView } from "../map/map-view";
-import { LoadFailed, neverLoaded } from "../ui/load-failed";
+import { LoadFailed, useNeverLoaded } from "../ui/load-failed";
 import { Meter } from "../ui/meter";
 import { Row, Skeleton } from "../ui/misc";
 import { Figure, LEAD_FIGURE, Section, Sections } from "../ui/section";
@@ -152,6 +152,7 @@ function PickedAir({ lat, lon, now, onClose }: { lat: number; lon: number; now: 
 export function AirMode() {
   const t = useT();
   const air = useAirQuality(true);
+  const failed = useNeverLoaded(air);
   const loc = useAppStore((s) => s.location);
   const layer = useAppStore((s) => s.airLayer);
   const setLayer = useAppStore((s) => s.setAirLayer);
@@ -182,7 +183,7 @@ export function AirMode() {
     };
   }, [a, now]);
 
-  if (neverLoaded(air)) return <LoadFailed query={air} what="the air quality" />;
+  if (failed) return <LoadFailed query={air} what="the air quality" />;
 
   const aqi = view && a ? a.hourly.usAqi[view.i] : null;
   const cat = usAqiCategory(aqi);
