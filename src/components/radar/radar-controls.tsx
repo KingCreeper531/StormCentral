@@ -5,6 +5,7 @@ import { useSession } from "@/hooks/queries";
 import { useIn48 } from "@/hooks/use-in48";
 import { lower48InView } from "@/lib/radar/areas";
 import { seesLightning } from "@/lib/radar/beyond";
+import { OWN_MAP_HIDDEN } from "@/lib/radar/joined-basics";
 import { deviceFrameBudget, frameChoices } from "@/lib/radar/frames";
 import { familiesAvailable, FAMILIES, resolveTilts, type TiltPrefix } from "@/lib/radar/products";
 import { nearestSites, type RadarSite } from "@/lib/radar/site-utils";
@@ -24,6 +25,7 @@ import { Segmented } from "../ui/segmented";
 import { GisManager } from "../map/gis-manager";
 import { PhotoChoice } from "../map/photo-choice";
 import { sentenceCase } from "./radar-legend";
+import { OwnMapToggle } from "./own-map-parts";
 import { RingOptions } from "./ring-options";
 import { SignPicker } from "./sign-picker";
 import { SnowField } from "./snow-field";
@@ -114,6 +116,8 @@ export function RadarControls({
             ]}
           />
         </Field>
+
+        {!OWN_MAP_HIDDEN && !isSite && !onAir && <OwnMapToggle checked={settings.ownMap} move={settings.ownMapMove} onChange={onChange} waiting={past} />}
 
         {isSite && (
           <Field label={t("Radar site")} htmlFor="radar-site">

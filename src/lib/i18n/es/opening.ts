@@ -264,6 +264,8 @@ export const OPENING: Record<string, string> = {
   "Stay out until officials say it is safe. The first wave may not be the last or the largest.":
     "No regreses hasta que las autoridades digan que es seguro. La primera ola puede no ser la última ni la más grande.",
   "Tornado, thunderstorm and flash flood warnings only": "Solo avisos de tornado, tormenta e inundación repentina",
+  "Some county-wide alerts may be missing": "Pueden faltar algunas alertas para todo el condado",
+  "Watches may be missing too.": "También pueden faltar vigilancias.",
   "Watches and county-wide alerts couldn't be loaded.": "No se pudieron cargar las vigilancias ni las alertas para todo el condado.",
   "Leave right away.": "Sal de inmediato.",
   "During the storm, take shelter in a small inside room, closet or hallway on the lowest level. Put as many walls as you can between you and the outside.":

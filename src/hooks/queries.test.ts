@@ -139,6 +139,12 @@ describe("a place whose own list couldn't be had", () => {
     expect(withOthers(partial, { data: abroad, dataUpdatedAt: NOW })).toBe(abroad);
   });
 
+  it("says since when it hasn't heard of a county-wide warning that only our map had", () => {
+    let shown: AlertsResponse = { alerts: [WATCH], updated: "", partial: true };
+    for (let min = 1; min <= 45; min++) shown = withOthers({ alerts: [], updated: "", partial: true }, { data: shown, dataUpdatedAt: NOW + (min - 1) * 60_000 });
+    expect([shown.alerts.map((a) => a.id), shown.othersAt]).toEqual([["watch"], NOW]);
+  });
+
   it("still leads with a hurricane warning told long ago, and says when that was checked, also after a move", () => {
     const hurricane = alert({ id: "hurricane", event: "Hurricane Warning", severity: "Extreme", rank: 88, geometry: null, expires: "2026-12-24T20:00:00-05:00", ends: "2026-12-24T20:00:00-05:00" });
     const minutes = (min: number) => NOW - min * 60_000;
@@ -156,10 +162,25 @@ describe("a place whose own list couldn't be had", () => {
     expect([moved.warning?.alert.id, moved.stale]).toEqual(["hurricane", expect.stringContaining("45 min ago")]);
   });
 
+  it("doesn't bring back a county's warning its own list no longer had, nor an old storm warning from another spot", () => {
+    const later = { expires: "2026-12-24T20:00:00-05:00", ends: "2026-12-24T20:00:00-05:00" };
+    const river = alert({ id: "river", event: "Flood Warning", ...later });
+    const step = { lat: EDGE.lat - 0.02, lon: EDGE.lon };
+    const minutes = (min: number) => NOW - min * 60_000;
+    // Told at the edge; the next spot's own list didn't have it 10 minutes later, and then only the stand-in came.
+    expect(ids(at(step, { asked: EDGE, alerts: [river], min: 25 }, { asked: step, alerts: [], partial: true, othersAt: minutes(15) }))).toEqual([]);
+    expect(ids(at(step, { asked: EDGE, alerts: [river], min: 25 }, { asked: step, alerts: [], partial: true }))).toEqual(["river"]);
+    const away = { lat: 33, lon: -85.5 };
+    const client = new QueryClient();
+    client.setQueryData<AlertsResponse>(qk.localAlerts(EDGE), { alerts: [alert(later)], updated: "" }, { updatedAt: minutes(40) });
+    client.setQueryData<AlertsResponse>(qk.localAlerts(away), { alerts: [], updated: "", partial: true }, { updatedAt: NOW });
+    expect(knownAlerts(client, away)).toMatchObject({ here: [], around: [] });
+  });
+
   it("says when the watches beside a storm warning were last checked", () => {
     const { opening } = at(EDGE, { asked: EDGE, alerts: [alert({}), WATCH], partial: true, othersAt: NOW - 20 * 60_000 }).model;
     expect(opening.stale).toBeNull();
-    expect(opening.notice).toMatchObject({ about: "partial", detail: expect.stringMatching(/couldn't be loaded\. Last checked .*, 20 min ago\.$/) as string });
+    expect(opening.notice).toMatchObject({ about: "partial", title: "Some county-wide alerts may be missing", detail: expect.stringMatching(/^Watches may be missing too\. Last checked .*, 20 min ago\.$/) as string });
   });
 });
 
