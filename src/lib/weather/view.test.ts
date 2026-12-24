@@ -80,6 +80,12 @@ describe("withReading", () => {
     Object.assign(f.current, { feelsLike: 17.2, windSpeed: 7, windDir: 200, windGust: 12 });
     // This hour's strongest gust stands at its end.
     expect(withReading(f, late).hourly).toMatchObject({ feelsLike: [18, 17.2, 20], wind10: [1, 7, 3], dir10: [10, 200, 30], gust10: [4, 5, 12] });
+    // The hour's figure is its strongest: a lull now doesn't take it away.
+    f.hourly.gust10[2] = 20;
+    expect(withReading(f, late).hourly.gust10).toEqual([4, 5, 20]);
+    // A cold front: 23° when the hour began.
+    Object.assign(f.current, { temp: -5, feelsLike: -14 });
+    expect(withReading(f, late).hourly).toMatchObject({ temp: [18.9, -5, 20.6], feelsLike: [18, -14, 20] });
   });
 
   it("leaves the forecast alone without a recent reading, or outside its hours", () => {

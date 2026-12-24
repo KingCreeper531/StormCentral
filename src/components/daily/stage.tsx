@@ -7,7 +7,7 @@ import type { OpeningModel } from "@/hooks/use-opening";
 import { usePart } from "@/hooks/use-part";
 import type { AirQuality, Forecast } from "@/lib/api/open-meteo";
 import type { DailyPanelId } from "@/lib/daily-layout";
-import { stagePlan, staysArranged, type StageBlock, type StageParts, type StagePlace } from "@/lib/daily-stage";
+import { firstScreen, stagePlan, staysArranged, type StageBlock, type StageParts, type StagePlace } from "@/lib/daily-stage";
 import type { LatLon } from "@/lib/geo";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
@@ -282,7 +282,7 @@ export function Stage({ model: m, f, air, airFailed, now, width, top, failed: qu
     // Under a warning the first screen ends before the rain: the map takes the height that the words leave. The box
     // around it is there without one too, or the map would be built again when a warning comes or goes.
     const tall = settled && storm;
-    const first = map ? (tall ? plan.findLastIndex((p) => p.id !== "rain") : plan.findIndex((p) => p.id === "map")) + 1 : 0;
+    const first = firstScreen(plan, tall);
     return (
       <div className="flex flex-col">
         {first > 0 && (
@@ -293,8 +293,8 @@ export function Stage({ model: m, f, air, airFailed, now, width, top, failed: qu
             {cells.slice(0, first)}
           </div>
         )}
-        {/* What a tapped hour says under a warning: in the box above, the map would give way to it. */}
-        {tall && <div ref={setUnder} />}
+        {/* What a tapped hour says under a warning: in the box above, the map would give way to it. Without one it's right under the hours. */}
+        {tall && first > 0 && <div ref={setUnder} />}
         {cells.slice(first)}
       </div>
     );

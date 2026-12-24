@@ -62,6 +62,7 @@ function rough(mm: number, u: PrecipUnit): string | null {
 }
 
 type Kind = "rain" | "snow" | "freezing rain" | "rain or snow";
+const NAME: Record<Kind, string> = { rain: "Rain", snow: "Snow", "freezing rain": "Freezing rain", "rain or snow": "Rain or snow" };
 /** By the code where it names one: a little snow in the rain is still rain. */
 function kindAt(code: number | null | undefined, tempC: number | null | undefined, cm: number | null | undefined): Kind {
   const { scene } = describeCode(code);
@@ -125,14 +126,18 @@ export function hourDetail(f: Forecast, i: number, say: DetailSay): Detail {
   const kind = kindAt(code, h.temp[r], h.snowfall[r]);
   const quarters = quartersOf(f, at);
   const falling = at <= now && fallsNow(f, now);
-  if (finite(pop)) lines.push(chanceLine(kind, pop, hourSpan(f.timezone, at, at + HOUR, t, { from: true }), (quarters?.sum ?? 0) >= WET_MM, say));
+  // The hour's own amount can be the Blend's, the quarters are the best match's: where they have more, they are believed.
   // The Weather Service's amounts are for six hours, only spread over them here.
+  const more = finite(mm) && !warned && f.source !== "nws" && quarters && (quarters.force !== "light" || quarters.sum > convertBack(hourLimit(mm, h.temp[r], units.precip), units.precip));
+  const heavy = more && (quarters.force === "heavy" || mm >= 5);
+  // Heavy rain in the quarters with a small chance for the hour: "it" needs to be named, and the chance is part of it.
+  const small = heavy && (pop ?? 0) < 20;
+  if (small && falling) lines.push(t("{what} now.", { what: t(NAME[kind]) }));
+  else if (finite(pop)) lines.push(chanceLine(kind, pop, hourSpan(f.timezone, at, at + HOUR, t, { from: true }), !small && (quarters?.sum ?? 0) >= WET_MM, say));
   if (finite(mm) && !warned && f.source !== "nws") {
-    // The hour's own amount can be the Blend's, the quarters are the best match's: where they have more, they are believed.
-    const more = quarters && (quarters.force !== "light" || quarters.sum > convertBack(hourLimit(mm, h.temp[r], units.precip), units.precip));
     const light = hourWord(f, r) === "light";
     if (more) {
-      if (quarters.force === "heavy" || mm >= 5) lines.push(t("It may be heavy."));
+      if (heavy) lines.push(t(!small || falling ? "It may be heavy." : kind === "snow" ? "If it snows, it may be heavy." : "If it rains, it may be heavy."));
     } else if ((pop ?? 100) >= 20) {
       if (kind === "snow") {
         if (light) lines.push(t(falling ? "Most likely light." : "If it snows, most likely light."));
