@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { alertsUnknown, hazardsIncomplete, inEffect, joinHazards, normalizeAlerts, type RawAlertFeature, keepFailedSources } from "./alerts";
+import { alertsUnknown, clockOff, hazardsIncomplete, inEffect, joinHazards, normalizeAlerts, type RawAlertFeature, keepFailedSources } from "./alerts";
 import type { AlertSource, WeatherAlert } from "./api/types";
 import type { HazardsResponse } from "./feeds/hazards";
 
@@ -206,5 +206,17 @@ describe("inEffect", () => {
     const list = [at("a", 10), at("b", null)];
     expect(inEffect(list, now)).toBe(list);
     expect(inEffect([...list, at("c", -1)], now).map((a) => a.id)).toEqual(["a", "b"]);
+  });
+});
+
+describe("clockOff", () => {
+  const changed = "2026-05-20T21:00:00+00:00";
+  const at = (min: number) => clockOff(changed, Date.parse(changed) + min * 60_000) / 60_000;
+
+  it("takes a list that hasn't changed for a while for a quiet evening, and only more than that for a wrong clock", () => {
+    expect([0, 7, 19, -19].map(at)).toEqual([0, 0, 0, 0]);
+    expect([60, 24 * 60, -60].map(at)).toEqual([-60, -24 * 60, 60]);
+    expect(clockOff(undefined, 1)).toBe(0);
+    expect(clockOff("soon", 1)).toBe(0);
   });
 });

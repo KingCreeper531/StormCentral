@@ -393,6 +393,18 @@ export function normalizeAlert(f: RawAlertFeature): WeatherAlert {
   };
 }
 
+/** Longer than the NWS goes without a new message somewhere (7 minutes at most on a quiet evening). */
+const LIST_PAUSE_MS = 20 * 60_000;
+
+/**
+ * How far this device's clock is off, in ms, by when the NWS's list of alerts last changed; 0 while that can't be told
+ * from a pause. A device whose clock is ahead takes a warning that's in effect for one that has ended.
+ */
+export function clockOff(listChanged: string | undefined, now: number): number {
+  const off = Date.parse(listChanged ?? "") - now;
+  return Math.abs(off) > LIST_PAUSE_MS ? off : 0;
+}
+
 export function normalizeAlerts(features: RawAlertFeature[], now = Date.now()): WeatherAlert[] {
   return features
     // A cancellation carries the warning's event and rank but ends it: never show or notify it as one.

@@ -26,6 +26,7 @@ import java.util.Date;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.TimeZone;
 
 /**
@@ -103,9 +104,10 @@ public final class AlertsWorker extends Worker {
         Context ctx = getApplicationContext();
         Notifier.ensureChannels(ctx);
         String result;
+        boolean[] missed = {false};
         try {
             synchronized (RUN_LOCK) {
-                result = runChecks(ctx, System.currentTimeMillis());
+                result = runChecks(ctx, System.currentTimeMillis(), missed);
             }
         } catch (Exception e) {
             result = "error: " + e.getClass().getSimpleName();
@@ -123,8 +125,9 @@ public final class AlertsWorker extends Worker {
         PushRegistration.tend(ctx);
         // The on-time briefing run plans tomorrow's.
         if (getTags().contains(AlertsScheduler.BRIEFING_TAG)) AlertsScheduler.scheduleBriefing(ctx, false);
-        // Always success: the periodic schedule retries in 15 minutes anyway.
-        return Result.success();
+        // Again in half a minute, a minute and two when warnings couldn't be asked for. Then the next turn is soon enough,
+        // while more tries, each after twice the wait, would come later than that.
+        return missed[0] && getRunAttemptCount() < 3 ? Result.retry() : Result.success();
     }
 
     static SharedPreferences prefs(Context ctx) {
@@ -241,8 +244,8 @@ public final class AlertsWorker extends Worker {
 
     // ---- The run ------------------------------------------------------------
 
-    /** Runs every enabled check; returns a one-line summary for the settings screen. */
-    static String runChecks(Context ctx, long now) {
+    /** Runs every enabled check; returns a one-line summary for the settings screen. {@code missed}: whether a place's warnings couldn't be asked for. */
+    static String runChecks(Context ctx, long now, boolean[] missed) {
         JSONObject cfg = readConfig(ctx);
         if (cfg == null) return "waiting for the app to save your settings";
         JSONObject settings = cfg.optJSONObject("settings");
@@ -263,6 +266,7 @@ public final class AlertsWorker extends Worker {
                 warnings += r[0];
                 sent += r[1];
             } catch (Exception e) {
+                missed[0] = true;
                 problems.append(" warnings for ").append(p.name).append(" failed;");
             }
         }
@@ -343,13 +347,26 @@ public final class AlertsWorker extends Worker {
     private static int[] checkWarnings(Context ctx, JSONObject cfg, JSONObject settings, Place p, long now) throws Exception {
         // Not cancellations: they carry the warning's event but end it.
         String url = "https://api.weather.gov/alerts/active?status=actual&message_type=alert,update&point=" + fmt(p.lat) + "," + fmt(p.lon);
-        JSONArray features = new JSONObject(get(url, "application/geo+json")).optJSONArray("features");
+        long[] answered = {0};
+        JSONObject answer = new JSONObject(new String(getBytes(url, "application/geo+json", null, answered), "UTF-8"));
+        JSONArray features = answer.optJSONArray("features");
+        // Without a list it says nothing about warnings, and none is over because of it.
+        if (features == null) throw new IOException("no list of alerts");
+        // By the clock of the NWS: with the phone's an hour ahead, a warning that has just begun would be over.
+        long off = answered[0] > 0 ? answered[0] - now : 0;
+        now += off;
+        List<JSONObject> all = new ArrayList<>();
         List<JSONObject> alerts = new ArrayList<>();
-        for (int i = 0; features != null && i < features.length(); i++) {
+        for (int i = 0; i < features.length(); i++) {
             JSONObject props = features.optJSONObject(i) == null ? null : features.optJSONObject(i).optJSONObject("properties");
-            if (props != null && WarningRules.inEffect(props, now) && WarningRules.wanted(props, settings)) alerts.add(props);
+            if (props == null) continue;
+            all.add(props);
+            if (WarningRules.inEffect(props, now) && WarningRules.wanted(props, settings)) alerts.add(props);
         }
-        return new int[] {alerts.size(), announce(ctx, cfg, p, alerts, now)};
+        int sent = announce(ctx, cfg, p, alerts, now);
+        long changed = IsoTime.parse(str(answer, "updated"));
+        update(ctx, cfg, p, all, now, changed == IsoTime.NONE ? changed : changed - off);
+        return new int[] {alerts.size(), sent};
     }
 
     /**
@@ -363,48 +380,63 @@ public final class AlertsWorker extends Worker {
             JSONObject levels = readJson(ctx, SEEN_ALERT_LEVELS);
             int sent = 0;
             for (WarningRules.News n : WarningRules.newsFor(told, levels, alerts, p.id, now)) {
-                // One per warning, place and danger: a warning that got worse is a new notification.
-                int id = id("warn:" + n.event + "@" + spot(p) + ":" + n.level);
-                String title = Lang.event(Lang.spanish(cfg), str(n.props, "event")) + ": " + p.name;
-                if (!Notifier.show(ctx, id, Notifier.WARNINGS, title, warningText(ctx, cfg, n.props, now))) continue;
+                if (!Notifier.show(ctx, warningId(n.event, p, n.level), Notifier.WARNINGS, warningTitle(cfg, n.props, p), warningBody(ctx, cfg, n.props, now))) continue;
                 sent++;
                 WarningRules.remember(told, levels, n);
                 writeTold(ctx, told, levels);
             }
-            WarningRules.forget(told, levels, now);
             writeTold(ctx, told, levels);
             return sent;
         }
     }
 
+    /**
+     * The place's notifications that are still showing say what the warning's newest message does from now on, without a
+     * sound, or go away once it's over or has left the place. A worse one took the place of the one before. Then forgets
+     * what ended two days ago.
+     *
+     * {@code all}: everything the NWS lists for the place. {@code changed}: when that list last did, by the phone's clock.
+     * One of the NWS's servers can be behind the others: only a list that's newer than a notification takes it down.
+     */
+    private static void update(Context ctx, JSONObject cfg, Place p, List<JSONObject> all, long now, long changed) {
+        synchronized (SEEN_LOCK) {
+            JSONObject told = readJson(ctx, SEEN_ALERTS);
+            JSONObject levels = readJson(ctx, SEEN_ALERT_LEVELS);
+            Map<Integer, Notifier.Showing> showing = Notifier.showing(ctx, Notifier.WARNINGS);
+            for (WarningRules.News n : showing.isEmpty() ? new ArrayList<WarningRules.News>() : WarningRules.sinceTold(told, levels, all, p.id, now)) {
+                for (double level : WarningRules.LEVELS) {
+                    int id = warningId(n.event, p, level);
+                    Notifier.Showing shown = showing.get(id);
+                    if (level > n.level || shown == null) continue;
+                    if (level < n.level || (n.props == null && shown.since < changed)) {
+                        Notifier.takeDown(ctx, id);
+                    } else if (n.props != null) {
+                        String body = warningBody(ctx, cfg, n.props, now);
+                        if (!body.equals(shown.body)) Notifier.showSilently(ctx, id, Notifier.WARNINGS, warningTitle(cfg, n.props, p), body);
+                    }
+                }
+            }
+            WarningRules.forget(told, levels, now);
+            writeTold(ctx, told, levels);
+        }
+    }
+
+    /** One per warning, place and danger: a warning that got worse is a new notification. */
+    private static int warningId(String event, Place p, double level) {
+        return id("warn:" + event + "@" + spot(p) + ":" + level);
+    }
+
+    private static String warningTitle(JSONObject cfg, JSONObject props, Place p) {
+        return Lang.event(Lang.spanish(cfg), str(props, "event")) + ": " + p.name;
+    }
+
+    private static String warningBody(Context ctx, JSONObject cfg, JSONObject props, long now) {
+        return WarningText.body(props, now, Lang.spanish(cfg), WeatherWidgetData.use24Hour(ctx));
+    }
+
     /** Waits until it's on the phone's storage: what follows may be the end of the app. */
     private static void writeTold(Context ctx, JSONObject told, JSONObject levels) {
         prefs(ctx).edit().putString(SEEN_ALERTS, told.toString()).putString(SEEN_ALERT_LEVELS, levels.toString()).commit();
-    }
-
-    private static String warningText(Context ctx, JSONObject cfg, JSONObject props, long now) {
-        boolean es = Lang.spanish(cfg);
-        boolean h24 = WeatherWidgetData.use24Hour(ctx);
-        String text = WarningRules.text(props);
-        long ends = WarningRules.endOf(props);
-        StringBuilder body = new StringBuilder();
-        if (WarningRules.tornadoEmergency(props)) body.append(Lang.pick(es, "Tornado emergency. ", "Emergencia de tornado. "));
-        else if (WarningRules.floodEmergency(props)) body.append(Lang.pick(es, "Flash flood emergency. ", "Emergencia de inundación repentina. "));
-        if (text.contains("PARTICULARLY DANGEROUS SITUATION")) body.append(Lang.pick(es, "Particularly dangerous situation. ", "Situación particularmente peligrosa. "));
-        if (ends != WeatherWidgetData.NO_TIME) {
-            // Sent ahead of time (lib/alert-when.ts): "From Wed 6:00 AM until 6:00 PM."
-            long start = WeatherWidgetData.parseIso(str(props, "onset"));
-            boolean ahead = start != WeatherWidgetData.NO_TIME && start > now;
-            if (ahead) body.append(Lang.pick(es, "From ", "Desde ")).append(until(start, now, es, h24));
-            // A flood without an end: its message can expire before the water rises.
-            if (!ahead) body.append(Lang.pick(es, "Until ", "Hasta ")).append(until(ends, now, es, h24));
-            else if (ends > start && !text.contains("UNTIL FURTHER NOTICE")) body.append(Lang.pick(es, " until ", " hasta ")).append(until(ends, start, es, h24));
-            // Spanish clock times already end in a period.
-            body.append(body.charAt(body.length() - 1) == '.' ? " " : ". ");
-        }
-        String detail = (str(props, "headline").isEmpty() ? str(props, "areaDesc") : str(props, "headline")).replaceAll("\\s+", " ").trim();
-        if (detail.length() > 160) detail = detail.substring(0, 157) + "…";
-        return body.append(detail).toString().trim();
     }
 
     // ---- Lightning ----------------------------------------------------------
@@ -816,7 +848,7 @@ public final class AlertsWorker extends Worker {
             long arrives = s.optLong("arrivesAt", now);
             int eta = Math.max(1, s.optInt("etaMin", 1));
             StringBuilder body = new StringBuilder(Lang.fill(Lang.pick(es, "Arriving around {time} (in about {n} min).", "Llega cerca de las {time} (en unos {n} min)."),
-                    "time", clock(arrives, es, h24), "n", roundMinutes(eta)));
+                    "time", WarningText.clock(arrives, TimeZone.getDefault(), es, h24), "n", roundMinutes(eta)));
             if (hail >= 0.5) {
                 String size = inches(cfg) ? (Math.round(hail * 100) / 100.0) + " in" : Math.round(hail * 25.4) + " mm";
                 body.append(" ").append(Lang.fill(Lang.pick(es, "Hail up to {size} possible.", "Posible granizo de hasta {size}."), "size", size));
@@ -915,32 +947,6 @@ public final class AlertsWorker extends Worker {
         return o == null || o.isNull(key) ? "" : o.optString(key, "");
     }
 
-    /** "4:05 PM" / "4:05 p. m." / "16:05" in the phone's zone. */
-    static String clock(long ms, boolean es, boolean h24) {
-        Calendar c = Calendar.getInstance();
-        c.setTimeInMillis(ms);
-        int h = c.get(Calendar.HOUR_OF_DAY);
-        if (h24) return String.format(Locale.US, "%02d:%02d", h, c.get(Calendar.MINUTE));
-        return String.format(Locale.US, "%d:%02d %s", h % 12 == 0 ? 12 : h % 12, c.get(Calendar.MINUTE), Lang.ampm(es, h < 12));
-    }
-
-    /**
-     * When something ends, to go after "until": the clock, and the day too when that isn't today (untilFromIso in
-     * lib/alerting/format.ts). In Spanish with its article.
-     */
-    static String until(long ms, long now, boolean es, boolean h24) {
-        Calendar end = Calendar.getInstance();
-        end.setTimeInMillis(ms);
-        Calendar today = Calendar.getInstance();
-        today.setTimeInMillis(now);
-        String at = clock(ms, es, h24);
-        if (es) at = (at.startsWith("1:") || at.startsWith("01:") ? "la " : "las ") + at;
-        if (end.get(Calendar.YEAR) == today.get(Calendar.YEAR) && end.get(Calendar.DAY_OF_YEAR) == today.get(Calendar.DAY_OF_YEAR)) return at;
-        String pattern = Math.abs(ms - now) < 6 * 24 * HOUR ? "EEE" : es ? "d MMM" : "MMM d";
-        String day = new SimpleDateFormat(pattern, es ? new Locale("es", "US") : Locale.US).format(end.getTime());
-        return es ? "el " + day + " a " + at : day + " " + at;
-    }
-
     /** "https://site" without a trailing slash, or null for anything but HTTPS (or the local test server). */
     static String cleanBase(String url) {
         String base = url == null ? "" : url.replaceAll("/+$", "");
@@ -993,14 +999,15 @@ public final class AlertsWorker extends Worker {
 
     /** A JSON GET that sends the given Cookie header (our own server only). */
     private static String getWithCookie(String url, String cookie) throws IOException {
-        return new String(getBytes(url, "application/json", cookie), "UTF-8");
+        return new String(getBytes(url, "application/json", cookie, null), "UTF-8");
     }
 
     static byte[] getBytes(String url, String accept) throws IOException {
-        return getBytes(url, accept, null);
+        return getBytes(url, accept, null, null);
     }
 
-    private static byte[] getBytes(String url, String accept, String cookie) throws IOException {
+    /** {@code answered}: gets the time by the server's clock, or 0 when it doesn't say. */
+    private static byte[] getBytes(String url, String accept, String cookie, long[] answered) throws IOException {
         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
         c.setConnectTimeout(TIMEOUT_MS);
         c.setReadTimeout(TIMEOUT_MS);
@@ -1010,6 +1017,7 @@ public final class AlertsWorker extends Worker {
         try {
             int code = c.getResponseCode();
             if (code < 200 || code >= 300) throw new IOException("HTTP " + code);
+            if (answered != null) answered[0] = c.getDate();
             try (InputStream in = c.getInputStream()) {
                 ByteArrayOutputStream out = new ByteArrayOutputStream();
                 byte[] buf = new byte[8192];

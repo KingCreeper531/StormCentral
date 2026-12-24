@@ -2,6 +2,7 @@ package io.github.kingcreeper531.stormcentral;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import org.json.JSONArray;
@@ -15,6 +16,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.TimeZone;
+import java.util.regex.Pattern;
 
 /** Android's rules for telling about warnings, on the same list the page's tests run (src/lib/alerting/engine.test.ts). */
 public class WarningRulesTest {
@@ -67,6 +70,11 @@ public class WarningRulesTest {
                         List<String> expected = new ArrayList<>();
                         for (int i = 0; tells != null && i < tells.length(); i++) expected.add(tells.getString(i));
                         long at = IsoTime.parse(check.getString("at"));
+                        for (String name : expected) {
+                            String says = story.optJSONObject("says") == null ? null : story.getJSONObject("says").optString(name, null);
+                            String body = WarningText.body(story.getJSONObject("messages").getJSONObject(name), at, false, false);
+                            if (says != null) assertTrue(when + ": " + body, body.matches("^" + Pattern.quote(says) + (says.isEmpty() ? "" : " ") + "(Until|From) .*"));
+                        }
                         assertEquals(when, expected, check(story, told, levels, listed, place, at));
                         assertEquals(when + ", a minute later", new ArrayList<String>(), check(story, told, levels, listed, place, at + MINUTE));
                     }
@@ -114,6 +122,76 @@ public class WarningRulesTest {
         assertTrue(WarningRules.wanted(warning, some));
         assertTrue(WarningRules.wanted(watch, new JSONObject().put("level", "all")));
         assertFalse(WarningRules.wanted(warning, new JSONObject().put("categories", new JSONObject().put("tornado", false))));
+    }
+
+    /** A phone in New York, a place in Oklahoma, where it's an hour earlier. */
+    @Test
+    public void saysTheTimeAtThePlace() throws Exception {
+        TimeZone phone = TimeZone.getDefault();
+        TimeZone.setDefault(TimeZone.getTimeZone("America/New_York"));
+        try {
+            JSONObject tornado = new JSONObject().put("event", "Tornado Warning").put("headline", "Tornado Warning issued December 22 at 6:13PM CST until December 22 at 6:45PM CST")
+                    .put("expires", "2026-12-22T18:45:00-06:00").put("ends", "2026-12-22T18:45:00-06:00");
+            long now = IsoTime.parse("2026-12-22T18:14:00-06:00");
+            String rest = "Tornado Warning issued December 22 at 6:13PM CST until December 22 at 6:45PM CST";
+            assertEquals("Until 6:45 PM. " + rest, WarningText.body(tornado, now, false, false));
+            assertEquals("Hasta las 18:45. " + rest, WarningText.body(tornado, now, true, true));
+            // After midnight at the phone, still the same day at the place.
+            tornado.put("ends", "2026-12-22T23:30:00-06:00");
+            assertEquals("Until 11:30 PM. " + rest, WarningText.body(tornado, IsoTime.parse("2026-12-22T22:50:00-06:00"), false, false));
+            // One sent ahead of time.
+            tornado.put("onset", "2026-12-23T06:00:00-06:00").put("ends", "2026-12-23T18:00:00-06:00");
+            assertEquals("From Wed 6:00 AM until 6:00 PM. " + rest, WarningText.body(tornado, now, false, false));
+            // Without an offset: by the phone's clock.
+            tornado.remove("onset");
+            tornado.put("ends", "2026-12-23T00:45:00Z");
+            assertEquals("Until 7:45 PM. " + rest, WarningText.body(tornado, now, false, false));
+        } finally {
+            TimeZone.setDefault(phone);
+        }
+    }
+
+    @Test
+    public void namesWhatThePageDoes() throws Exception {
+        JSONObject emergency = new JSONObject().put("event", "Tornado Warning").put("parameters", new JSONObject()
+                .put("tornadoDamageThreat", new JSONArray("[\"CATASTROPHIC\"]")).put("tornadoDetection", new JSONArray("[\"OBSERVED\"]")));
+        assertEquals("Tornado emergency, Observed.", WarningText.says(emergency, false));
+        assertEquals("Emergencia de tornado, Observado.", WarningText.says(emergency, true));
+        // A tornado warning can carry this tag too, where it says nothing.
+        JSONObject radar = new JSONObject().put("event", "Tornado Warning").put("parameters", new JSONObject().put("tornadoDetection", new JSONArray("[\"POSSIBLE\"]")));
+        assertEquals("", WarningText.says(radar, false));
+        assertEquals(0, WarningRules.dangerLevel(radar), 0);
+    }
+
+    /** What became of the warnings told about, for the notifications that are still showing. */
+    @Test
+    public void knowsWhatBecameOfAWarning() throws Exception {
+        JSONObject messages = checks().getJSONArray("real").getJSONObject(0).getJSONObject("messages");
+        JSONObject told = new JSONObject();
+        JSONObject levels = new JSONObject();
+        long now = IsoTime.parse("2026-05-18T21:46:00Z");
+        List<JSONObject> listed = new ArrayList<>();
+        listed.add(messages.getJSONObject("new"));
+        for (WarningRules.News n : WarningRules.newsFor(told, levels, listed, "home", now)) WarningRules.remember(told, levels, n);
+        listed.add(messages.getJSONObject("emergency"));
+        for (WarningRules.News n : WarningRules.newsFor(told, levels, listed, "home", now)) WarningRules.remember(told, levels, n);
+        // Both messages can be listed for a moment: the worse one counts.
+        int events = 0;
+        for (WarningRules.News n : WarningRules.sinceTold(told, levels, listed, "home", now)) {
+            if (!n.event.startsWith("2026.")) continue;
+            events++;
+            assertEquals(3, n.level, 0);
+            assertEquals(messages.getJSONObject("emergency"), n.props);
+        }
+        assertEquals(1, events);
+        assertEquals(0, WarningRules.sinceTold(told, levels, listed, "cabin", now).size());
+        List<WarningRules.News> gone = WarningRules.sinceTold(told, levels, new ArrayList<JSONObject>(), "home", now);
+        assertTrue(gone.size() > 0);
+        for (WarningRules.News n : gone) assertNull(n.props);
+        // Others drop off the list between two messages.
+        told = new JSONObject().put("2026.KOUN.HW.W.0003@home", now + HOUR);
+        assertEquals(0, WarningRules.sinceTold(told, levels, new ArrayList<JSONObject>(), "home", now).size());
+        assertEquals(1, WarningRules.sinceTold(told, levels, new ArrayList<JSONObject>(), "home", now + 2 * HOUR).size());
     }
 
     @Test

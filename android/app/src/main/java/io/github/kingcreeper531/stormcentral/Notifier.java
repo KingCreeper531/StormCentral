@@ -8,11 +8,15 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Build;
+import android.service.notification.StatusBarNotification;
 
 import androidx.annotation.RequiresApi;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
 import androidx.core.content.ContextCompat;
+
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * Posts Storm Central's notifications straight through Android's
@@ -93,6 +97,33 @@ final class Notifier {
         return post(context, id, channel, title, body, openApp(context, id), true);
     }
 
+    /** A notification that's still showing: what it says, and since when. */
+    static final class Showing {
+        final String body;
+        final long since;
+
+        Showing(String body, long since) {
+            this.body = body;
+            this.since = since;
+        }
+    }
+
+    /** The notifications of a channel that are still showing, by id. */
+    static Map<Integer, Showing> showing(Context context, String channel) {
+        Map<Integer, Showing> out = new HashMap<>();
+        NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm == null) return out;
+        for (StatusBarNotification n : nm.getActiveNotifications()) {
+            // Each is in the group named after its channel.
+            if (channel.equals(n.getNotification().getGroup())) out.put(n.getId(), new Showing(String.valueOf(n.getNotification().extras.getCharSequence(NotificationCompat.EXTRA_TEXT)), n.getPostTime()));
+        }
+        return out;
+    }
+
+    static void takeDown(Context context, int id) {
+        NotificationManagerCompat.from(context).cancel(id);
+    }
+
     private static PendingIntent openApp(Context context, int id) {
         Intent open = context.getPackageManager().getLaunchIntentForPackage(context.getPackageName());
         if (open == null) open = new Intent(context, MainActivity.class);
@@ -112,7 +143,7 @@ final class Notifier {
 
         boolean urgent = WARNINGS.equals(channel) || LIGHTNING.equals(channel) || STORMS.equals(channel);
         // Nothing phones: the Glyph lights breathe for a warning while the app is open (GlyphLights).
-        if (WARNINGS.equals(channel)) GlyphLights.warningPosted(context, title != null && LIFE_THREATENING.matcher(title).find());
+        if (!silent && WARNINGS.equals(channel)) GlyphLights.warningPosted(context, title != null && LIFE_THREATENING.matcher(title).find());
         NotificationCompat.Builder b = new NotificationCompat.Builder(context, channel)
                 .setSmallIcon(R.drawable.ic_stat_stormcentral)
                 .setColor(ICON_BLUE)

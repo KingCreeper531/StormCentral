@@ -36,14 +36,31 @@ export interface News {
   level: number;
 }
 
-/** 0 none, 1 tornado observed or a considerable thunderstorm, 2 PDS or destructive or considerable, 3 tornado or flash flood emergency. */
-export function dangerLevel(a: WeatherAlert): number {
-  if (a.tags.includes("TORNADO EMERGENCY") || a.tags.includes("FLASH FLOOD EMERGENCY")) return 3;
-  if (a.tags.includes("PDS") || a.tags.includes("DESTRUCTIVE")) return 2;
-  // A thunderstorm has "destructive" above it, still to be told about.
-  if (a.tags.includes("CONSIDERABLE")) return /thunderstorm/i.test(a.event) ? 1 : 2;
-  return a.tags.includes("OBSERVED") ? 1 : 0;
+/**
+ * How bad a river flood is, 0 to 2 (major, or a record). Only its WHAT line says that ("Moderate flooding is occurring and
+ * major flooding is forecast."): what follows names floods of higher water too, that aren't coming.
+ */
+export function floodLevel(a: Pick<WeatherAlert, "event" | "description">): 0 | 1 | 2 {
+  const what = a.event === "Flood Warning" ? /\* WHAT\.\.\.(.*?)(?= \* |$)/.exec(a.description.toUpperCase().replace(/\s+/g, " "))?.[1] ?? "" : "";
+  return /\b(?:MAJOR|RECORD)(?: TO [A-Z]+)? FLOODING/.test(what) ? 2 : /\bMODERATE(?: TO [A-Z]+)? FLOODING/.test(what) ? 1 : 0;
 }
+
+/**
+ * 0 none, 1 tornado observed or a considerable thunderstorm or moderate flooding, 2 PDS or destructive or considerable or
+ * major flooding, 3 tornado or flash flood emergency. A thunderstorm that may bring a tornado is a half more: that's told
+ * about too when it's added later, whatever its wind and hail.
+ */
+export function dangerLevel(a: WeatherAlert): number {
+  const has = (tag: string) => a.tags.includes(tag);
+  if (has("TORNADO EMERGENCY") || has("FLASH FLOOD EMERGENCY")) return 3;
+  // A thunderstorm has "destructive" above "considerable", still to be told about.
+  const thunderstorm = /thunderstorm/i.test(a.event);
+  const level = has("PDS") || has("DESTRUCTIVE") || (has("CONSIDERABLE") && !thunderstorm) ? 2 : has("CONSIDERABLE") || has("OBSERVED") ? 1 : floodLevel(a);
+  return level + (has("TORNADO POSSIBLE") ? 0.5 : 0);
+}
+
+/** The levels there are, as the notifications' ids have them. */
+export const LEVELS = [0, 0.5, 1, 1.5, 2, 2.5, 3];
 
 /** When it ends, or stops being repeated; without a time that can be read, six hours from now. */
 export function endOf(a: WeatherAlert, now: number): number {
@@ -67,6 +84,12 @@ export function eventOf(a: WeatherAlert, endsAt: (event: string) => number | und
   return action !== "NEW" && endsAt(event) == null && (endsAt(before) ?? 0) >= Date.parse(a.sent) ? before : event;
 }
 
+/** What a message is known by: its event, itself, and the messages it says it updates. */
+const namesOf = (a: WeatherAlert, told: Told, place: string) => [eventOf(a, (name) => told.ends[`${name}@${place}`]), a.id, ...(a.references ?? [])];
+
+/** Two messages of one event can be out at once: the more dangerous counts, then the newer. */
+const above = (a: WeatherAlert, b: WeatherAlert, levelOf: (a: WeatherAlert) => number) => levelOf(a) - levelOf(b) || Date.parse(a.sent) - Date.parse(b.sent);
+
 /**
  * The alerts at a place that are news. For one told about before, its end and danger are brought up to date in `told`
  * whatever comes of it. The news itself is noted with `remember`, once it has been shown.
@@ -75,17 +98,39 @@ export function newsFor(told: Told, alerts: readonly WeatherAlert[], place: stri
   const news = new Map<string, News>();
   for (const a of alerts) {
     if (isOver(a, now)) continue;
-    const event = eventOf(a, (name) => told.ends[`${name}@${place}`]);
-    const known = [event, a.id, ...(a.references ?? [])].map((name) => `${name}@${place}`).filter((k) => told.ends[k] != null);
+    const names = namesOf(a, told, place);
+    const event = names[0]!;
+    const known = names.map((name) => `${name}@${place}`).filter((k) => told.ends[k] != null);
     const was = Math.max(-1, ...known.map((k) => told.levels[k] ?? 0));
     const item = { a, event, place, ends: Math.max(endOf(a, now), ...known.map((k) => told.ends[k]!)), level: levelOf(a) };
     if (known.length) remember(told, { ...item, level: was });
     if (item.level <= was) continue;
-    // Two messages of one event can be out at once: the more dangerous, then the newer.
     const other = news.get(event);
-    if (!other || item.level > other.level || (item.level === other.level && Date.parse(a.sent) > Date.parse(other.a.sent))) news.set(event, item);
+    if (!other || above(a, other.a, levelOf) > 0) news.set(event, item);
   }
   return [...news.values()];
+}
+
+/** Listed until they end (tornado, thunderstorm, flash flood...). The rest drop off the list when a message runs out, and come back with the next one, hours later at times. */
+const LISTED_TO_THE_END = /^\d+\.\w{4}\.(?:TO|SV|FF|SQ|MA|EW|DS)\.W\./;
+
+/**
+ * What there is to say now about the events told about at a place, for notifications that are still showing: the event's
+ * message among all that are listed there (`alerts`), or null when it's over or has left the place. One that isn't listed
+ * and may still go on is left out.
+ */
+export function sinceTold(told: Told, alerts: readonly WeatherAlert[], place: string, now: number): { event: string; level: number; a: WeatherAlert | null }[] {
+  const listed = alerts.map((a) => ({ a, names: namesOf(a, told, place) }));
+  const here = `@${place}`;
+  return Object.keys(told.ends)
+    .filter((k) => k.endsWith(here))
+    .flatMap((k) => {
+      const event = k.slice(0, -here.length);
+      const its = listed.filter((l) => l.names.includes(event)).map((l) => l.a);
+      const on = its.filter((a) => !isOver(a, now));
+      if (!its.length && told.ends[k]! > now && !LISTED_TO_THE_END.test(event)) return [];
+      return [{ event, level: told.levels[k] ?? 0, a: on.length ? on.reduce((a, b) => (above(b, a, dangerLevel) > 0 ? b : a)) : null }];
+    });
 }
 
 /** Notes that this was told. Its earlier end and danger give way to these. */

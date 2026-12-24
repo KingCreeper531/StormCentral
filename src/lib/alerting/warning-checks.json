@@ -1,6 +1,6 @@
 {
- "about": "Which warnings a check of saved places tells about. The page (engine.test.ts), its words for screen readers (opening-tracks.test.ts), Android (WarningRulesTest.java) and its background runner (background.test.ts) run this same list, so their rules can't differ. \"real\" has messages of the National Weather Service from api.weather.gov, December 21-23, 2026, with only the fields the checks read. The API keeps a week, so the tornado emergency of May 18, 2026 is from the text archive at mesonet.agron.iastate.edu, put in the API's form by hand, with the product's name as its id. \"made\" are made up, for what the recordings don't have.",
- "how": "Each check: when it runs, the messages the NWS lists for each place then, and the ones that are news. Every check is run twice, a minute apart, and the second one tells nothing. \"noted\" is what an earlier version of the app saved.",
+ "about": "Which warnings a check of saved places tells about. The page (engine.test.ts), its words for screen readers (opening-tracks.test.ts), Android (WarningRulesTest.java) and its background runner (background.test.ts) run this same list, so their rules can't differ. \"real\" has messages of the National Weather Service from api.weather.gov, December 21-23, 2026, with only the fields the checks read. The API keeps a week, so the tornado emergency of May 18, 2026 and the river flood of July 4, 2025 are from the text archive at mesonet.agron.iastate.edu, put in the API's form by hand, with the product's name as the id. \"made\" are made up, for what the recordings don't have.",
+ "how": "Each check: when it runs, the messages the NWS lists for each place then, and the ones that are news. Every check is run twice, a minute apart, and the second one tells nothing. \"says\": what the notification of a message starts with, before its times. \"noted\" is what an earlier version of the app saved.",
  "real": [
   {
    "name": "a tornado warning raised to a tornado emergency, then lowered and cancelled",
@@ -141,7 +141,11 @@
      "places": { "home": ["cancelled"] },
      "tells": {}
     }
-   ]
+   ],
+   "says": {
+    "new": "",
+    "emergency": "Tornado emergency, Observed."
+   }
   },
   {
    "name": "a flash flood warning extended by three hours, and then two, by messages that name no earlier one",
@@ -516,6 +520,203 @@
      "tells": {}
     }
    ]
+  },
+  {
+   "name": "a severe thunderstorm warning in which a tornado becomes possible, and then no longer is",
+   "messages": {
+    "new": {
+     "id": "urn:oid:2.49.0.1.840.0.14841fe773cc9937cb418e43890a776729666218.001.1",
+     "references": [],
+     "sent": "2026-12-22T18:28:00-06:00",
+     "effective": "2026-12-22T18:28:00-06:00",
+     "onset": "2026-12-22T18:28:00-06:00",
+     "expires": "2026-12-22T19:15:00-06:00",
+     "ends": "2026-12-22T19:15:00-06:00",
+     "messageType": "Alert",
+     "severity": "Severe",
+     "event": "Severe Thunderstorm Warning",
+     "headline": "Severe Thunderstorm Warning issued December 22 at 6:28PM CST until December 22 at 7:15PM CST by NWS Norman OK",
+     "description": "SVROUN\n\nThe National Weather Service in Norman has issued a\n\n* Severe Thunderstorm Warning for...\nNorthern Canadian County in central Oklahoma...\nSoutheastern Kingfisher County in central Oklahoma...\n\n* Until 715 PM CST.\n\n* At 628 PM CST, a severe thunderstorm was located over Calumet, or 9\nmiles northwest of El Reno, moving northeast at 25 mph.\n\nHAZARD...60 mph wind gusts and quarter size hail.\n\nSOURCE...Radar indicated.\n\nIMPACT...Hail damage to vehicles is expected. Expect wind damage to\nroofs, siding, and trees.\n\n* Locations impacted include...\nEl Reno, Piedmont, Okarche, Calumet and Concho.",
+     "parameters": {
+      "VTEC": ["/O.NEW.KOUN.SV.W.1098.261223T0028Z-261223T0115Z/"]
+     }
+    },
+    "tornado possible": {
+     "id": "urn:oid:2.49.0.1.840.0.bb452f95a831dab887758e334487b52ce4383f42.001.1",
+     "references": [
+      { "identifier": "urn:oid:2.49.0.1.840.0.14841fe773cc9937cb418e43890a776729666218.001.1", "sent": "2026-12-22T18:28:00-06:00" }
+     ],
+     "sent": "2026-12-22T18:42:00-06:00",
+     "effective": "2026-12-22T18:42:00-06:00",
+     "onset": "2026-12-22T18:42:00-06:00",
+     "expires": "2026-12-22T19:15:00-06:00",
+     "ends": "2026-12-22T19:15:00-06:00",
+     "messageType": "Update",
+     "severity": "Severe",
+     "event": "Severe Thunderstorm Warning",
+     "headline": "Severe Thunderstorm Warning issued December 22 at 6:42PM CST until December 22 at 7:15PM CST by NWS Norman OK",
+     "description": "At 642 PM CST, a severe thunderstorm was located near Concho, or 9\nmiles north of El Reno, moving northeast at 45 mph.\n\nHAZARD...60 mph wind gusts and quarter size hail.\n\nSOURCE...Radar indicated.\n\nIMPACT...Hail damage to vehicles is expected. Expect wind damage to\nroofs, siding, and trees.\n\nLocations impacted include...\nPiedmont, Okarche and Concho.",
+     "parameters": {
+      "NWSheadline": ["SEVERE THUNDERSTORM WARNING REMAINS IN EFFECT UNTIL 715 PM CST FOR NORTHEASTERN CANADIAN AND SOUTHEASTERN KINGFISHER COUNTIES"],
+      "VTEC": ["/O.CON.KOUN.SV.W.1098.000000T0000Z-261223T0115Z/"],
+      "tornadoDetection": ["POSSIBLE"]
+     }
+    },
+    "no longer": {
+     "id": "urn:oid:2.49.0.1.840.0.254fd489958d44d0aff4cb88fd29e9c428326841.001.1",
+     "references": [
+      { "identifier": "urn:oid:2.49.0.1.840.0.14841fe773cc9937cb418e43890a776729666218.001.1", "sent": "2026-12-22T18:28:00-06:00" },
+      { "identifier": "urn:oid:2.49.0.1.840.0.bb452f95a831dab887758e334487b52ce4383f42.001.1", "sent": "2026-12-22T18:42:00-06:00" }
+     ],
+     "sent": "2026-12-22T18:51:00-06:00",
+     "effective": "2026-12-22T18:51:00-06:00",
+     "onset": "2026-12-22T18:51:00-06:00",
+     "expires": "2026-12-22T19:15:00-06:00",
+     "ends": "2026-12-22T19:15:00-06:00",
+     "messageType": "Update",
+     "severity": "Severe",
+     "event": "Severe Thunderstorm Warning",
+     "headline": "Severe Thunderstorm Warning issued December 22 at 6:51PM CST until December 22 at 7:15PM CST by NWS Norman OK",
+     "description": "At 651 PM CST, a severe thunderstorm was located 7 miles west of\nPiedmont, or 11 miles northeast of El Reno, moving northeast at 35\nmph.\n\nHAZARD...60 mph wind gusts and quarter size hail.\n\nSOURCE...Radar indicated.\n\nIMPACT...Hail damage to vehicles is expected. Expect wind damage to\nroofs, siding, and trees.\n\nLocations impacted include...\nPiedmont.",
+     "parameters": {
+      "NWSheadline": ["SEVERE THUNDERSTORM WARNING REMAINS IN EFFECT UNTIL 715 PM CST FOR NORTHEASTERN CANADIAN AND SOUTHEASTERN KINGFISHER COUNTIES"],
+      "VTEC": ["/O.CON.KOUN.SV.W.1098.000000T0000Z-261223T0115Z/"]
+     }
+    }
+   },
+   "says": {
+    "new": "",
+    "tornado possible": "Tornado possible."
+   },
+   "checks": [
+    {
+     "at": "2026-12-23T00:29:00Z",
+     "places": { "home": ["new"] },
+     "tells": { "home": ["new"] }
+    },
+    {
+     "at": "2026-12-23T00:43:00Z",
+     "places": { "home": ["tornado possible"] },
+     "tells": { "home": ["tornado possible"] }
+    },
+    {
+     "at": "2026-12-23T00:52:00Z",
+     "places": { "home": ["no longer"] },
+     "tells": {}
+    }
+   ]
+  },
+  {
+   "name": "a river flood warning that goes from moderate to major, with an impact of \"major flooding\" named before that",
+   "messages": {
+    "moderate forecast": {
+     "id": "202507040819-KEWX-WGUS44-FLWEWX",
+     "references": [],
+     "sent": "2025-07-04T03:19:00-05:00",
+     "effective": "2025-07-04T03:19:00-05:00",
+     "onset": "2025-07-04T03:19:00-05:00",
+     "expires": "2025-07-04T21:30:00-05:00",
+     "ends": "2025-07-05T01:49:00-05:00",
+     "messageType": "Alert",
+     "severity": "Severe",
+     "event": "Flood Warning",
+     "headline": "Flood Warning issued July 4 at 3:19AM CDT until July 5 at 1:49AM CDT by NWS Austin/San Antonio TX",
+     "description": "* WHAT...Minor flooding is occurring and moderate flooding is\nforecast.\n\n* WHERE...Guadalupe River at Hunt.\n\n* WHEN...From early this morning to just after midnight tonight.\n\n* IMPACTS...At 18.0 feet, Automobiles parked near the North Fork of\nthe Guadalupe River at Camp Waldemar wash downstream. Roads and\nlow bridges near the North and South Forks flood badly and are\ndangerous to motorists. The Highway 39 bridge floor near Hunt is\nunder six feet of water. Some residents are cut off and should\nstay put. Secondary roads and bridges near the river are extremely\ndangerous to motorists. Near the USGS 1:5 year flood level.\n\n* ADDITIONAL DETAILS...\n- At 3:05 AM CDT Friday the stage was 11.0 feet.\n- Bankfull stage is 10.0 feet.\n- Recent Activity...The maximum river stage in the 24 hours\nending at 3:05 AM CDT Friday was 11.0 feet.\n- Forecast...The river is expected to rise to a crest of 16.6\nfeet this morning. It will then fall below flood stage this\nafternoon.\n- Flood stage is 10.0 feet.\n- Flood History...This crest compares to a previous crest of\n16.6 feet on 05/13/1994.\n- http://www.weather.gov/safety/flood",
+     "parameters": {
+      "NWSheadline": ["FLOOD WARNING IN EFFECT FROM EARLY THIS MORNING TO JUST AFTER MIDNIGHT TONIGHT"],
+      "VTEC": ["/O.NEW.KEWX.FL.W.0012.250704T0819Z-250705T0649Z/"]
+     }
+    },
+    "moderate": {
+     "id": "202507040833-KEWX-WGUS84-FLSEWX",
+     "references": [
+      { "identifier": "202507040819-KEWX-WGUS44-FLWEWX", "sent": "2025-07-04T03:19:00-05:00" }
+     ],
+     "sent": "2025-07-04T03:33:00-05:00",
+     "effective": "2025-07-04T03:33:00-05:00",
+     "onset": "2025-07-04T03:33:00-05:00",
+     "expires": "2025-07-04T21:45:00-05:00",
+     "ends": "2025-07-05T00:30:00-05:00",
+     "messageType": "Update",
+     "severity": "Severe",
+     "event": "Flood Warning",
+     "headline": "Flood Warning issued July 4 at 3:33AM CDT until July 5 at 12:30AM CDT by NWS Austin/San Antonio TX",
+     "description": "* WHAT...Moderate flooding is occurring and moderate flooding is\nforecast.\n\n* WHERE...Guadalupe River at Hunt.\n\n* WHEN...Until just after midnight tonight.\n\n* IMPACTS...At 22.0 feet, Major flooding of low areas of recreation\ncamps along the North and South Forks washes canoes and gear\ndownstream from docks and low areas. Roads near the river,\nincluding along Highway 39, are extremely dangerous for auto\ntraffic and travel is highly discouraged. Autos in low areas of\nCamp Waldemar are swept downstream. Flow is near the USGS 1:10\nyear flood level.\n\n* ADDITIONAL DETAILS...\n- At 3:20 AM CDT Friday the stage was 14.0 feet.\n- Bankfull stage is 10.0 feet.\n- Recent Activity...The maximum river stage in the 24 hours\nending at 3:20 AM CDT Friday was 14.0 feet.\n- Forecast...The river is expected to rise to a crest of 20.2\nfeet this morning. It will then fall below flood stage this\nafternoon.\n- Flood stage is 10.0 feet.\n- Flood History...This crest compares to a previous crest of\n19.9 feet on 09/26/1986.\n- http://www.weather.gov/safety/flood",
+     "parameters": {
+      "NWSheadline": ["FLOOD WARNING NOW IN EFFECT UNTIL JUST AFTER MIDNIGHT TONIGHT"],
+      "VTEC": ["/O.EXT.KEWX.FL.W.0012.000000T0000Z-250705T0530Z/"]
+     }
+    },
+    "major forecast": {
+     "id": "202507040900-KEWX-WGUS44-FLWEWX",
+     "references": [
+      { "identifier": "202507040819-KEWX-WGUS44-FLWEWX", "sent": "2025-07-04T03:19:00-05:00" },
+      { "identifier": "202507040833-KEWX-WGUS84-FLSEWX", "sent": "2025-07-04T03:33:00-05:00" }
+     ],
+     "sent": "2025-07-04T04:00:00-05:00",
+     "effective": "2025-07-04T04:00:00-05:00",
+     "onset": "2025-07-04T04:00:00-05:00",
+     "expires": "2025-07-04T22:00:00-05:00",
+     "ends": "2025-07-05T01:15:00-05:00",
+     "messageType": "Update",
+     "severity": "Severe",
+     "event": "Flood Warning",
+     "headline": "Flood Warning issued July 4 at 4:00AM CDT until July 5 at 1:15AM CDT by NWS Austin/San Antonio TX",
+     "description": "* WHAT...Moderate flooding is occurring and major flooding is\nforecast.\n\n* WHERE...Guadalupe River at Hunt.\n\n* WHEN...Until just after midnight tonight.\n\n* IMPACTS...At 25.0 feet, Major flooding severely floods resort\ncamps along the South Fork below the River Inn resort to Hunt.\nParts of Highway 39 are flooded and very dangerous as well as\nnumerous secondary roads and bridges. Areas in the flood plain are\ncut off. Residents cut off by Highay 39 flooding should stay put\nrather than drive on extremely dangerous roads escaping. Lowest\nhomes downstream near Center Point will flood.\n\n* ADDITIONAL DETAILS...\n- At 3:50 AM CDT Friday the stage was 19.4 feet.\n- Bankfull stage is 10.0 feet.\n- Recent Activity...The maximum river stage in the 24 hours\nending at 3:50 AM CDT Friday was 19.4 feet.\n- Forecast...The river is expected to rise to a crest of 23.8\nfeet this morning. It will then fall below flood stage this\nafternoon.\n- Flood stage is 10.0 feet.\n- Flood History...This crest compares to a previous crest of\n23.5 feet on 08/02/1978.\n- http://www.weather.gov/safety/flood",
+     "parameters": {
+      "NWSheadline": ["FLOOD WARNING NOW IN EFFECT UNTIL JUST AFTER MIDNIGHT TONIGHT"],
+      "VTEC": ["/O.EXT.KEWX.FL.W.0012.000000T0000Z-250705T0615Z/"]
+     }
+    },
+    "major": {
+     "id": "202507040945-KEWX-WGUS84-FLSEWX",
+     "references": [
+      { "identifier": "202507040819-KEWX-WGUS44-FLWEWX", "sent": "2025-07-04T03:19:00-05:00" },
+      { "identifier": "202507040833-KEWX-WGUS84-FLSEWX", "sent": "2025-07-04T03:33:00-05:00" },
+      { "identifier": "202507040900-KEWX-WGUS44-FLWEWX", "sent": "2025-07-04T04:00:00-05:00" }
+     ],
+     "sent": "2025-07-04T04:45:00-05:00",
+     "effective": "2025-07-04T04:45:00-05:00",
+     "onset": "2025-07-04T04:45:00-05:00",
+     "expires": "2025-07-04T22:45:00-05:00",
+     "ends": "2025-07-05T02:15:00-05:00",
+     "messageType": "Update",
+     "severity": "Severe",
+     "event": "Flood Warning",
+     "headline": "Flood Warning issued July 4 at 4:45AM CDT until July 5 at 2:15AM CDT by NWS Austin/San Antonio TX",
+     "description": "* WHAT...Major flooding is occurring and major flooding is forecast.\n\n* WHERE...Guadalupe River at Hunt.\n\n* WHEN...Until just after midnight tonight.\n\n* IMPACTS...At 28.0 feet, Life threatening flooding puts water to\nthe roofs of lowest facilities and dwellings of resort camps along\nthe South Fork above River Inn to Hunt. Roads near the river are\ndeadly to auto travel. Lowest homes will flood in the North Fork\nas well as outbuildings, tennis courts and swimming pools. Lowest\nhomes near Center Point and below to Comfort flood. Flow exceeds\nthe USGS 1:25 year flood.\n\n* ADDITIONAL DETAILS...\n- At 4:35 AM CDT Friday the stage was 29.5 feet.\n- Bankfull stage is 10.0 feet.\n- Recent Activity...The maximum river stage in the 24 hours\nending at 4:35 AM CDT Friday was 29.5 feet.\n- Forecast...The river is expected to rise to a crest of 29.9\nfeet this morning. It will then fall below flood stage this\nafternoon.\n- Flood stage is 10.0 feet.\n- Flood History...This crest compares to a previous crest of\n28.4 feet on 07/17/1987.\n- http://www.weather.gov/safety/flood",
+     "parameters": {
+      "NWSheadline": ["FLOOD WARNING NOW IN EFFECT UNTIL JUST AFTER MIDNIGHT TONIGHT"],
+      "VTEC": ["/O.EXT.KEWX.FL.W.0012.000000T0000Z-250705T0715Z/"]
+     }
+    }
+   },
+   "says": {
+    "moderate forecast": "Moderate flooding.",
+    "major forecast": "Major flooding."
+   },
+   "checks": [
+    {
+     "at": "2025-07-04T08:20:00Z",
+     "places": { "home": ["moderate forecast"] },
+     "tells": { "home": ["moderate forecast"] }
+    },
+    {
+     "at": "2025-07-04T08:34:00Z",
+     "places": { "home": ["moderate"] },
+     "tells": {}
+    },
+    {
+     "at": "2025-07-04T09:01:00Z",
+     "places": { "home": ["major forecast"] },
+     "tells": { "home": ["major forecast"] }
+    },
+    {
+     "at": "2025-07-04T09:46:00Z",
+     "places": { "home": ["major"] },
+     "tells": {}
+    }
+   ]
   }
  ],
  "made": [
@@ -616,7 +817,11 @@
      "places": { "home": ["again"] },
      "tells": {}
     }
-   ]
+   ],
+   "says": {
+    "new": "",
+    "destructive": "Destructive."
+   }
   },
   {
    "name": "a tornado watch whose text calls it particularly dangerous over two lines, after one that did not",
@@ -666,7 +871,10 @@
      "places": { "home": ["worse"] },
      "tells": { "home": ["worse"] }
     }
-   ]
+   ],
+   "says": {
+    "worse": "Particularly dangerous situation."
+   }
   },
   {
    "name": "last year's first blizzard warning goes on into January, and then this year's first one comes, its first message missed",
@@ -1051,6 +1259,242 @@
      "at": "2026-05-20T21:21:00Z",
      "places": { "home": ["emergency"] },
      "tells": { "home": ["emergency"] }
+    }
+   ]
+  },
+  {
+   "name": "a considerable thunderstorm in which a tornado becomes possible, which then turns destructive, first without and then with a tornado possible",
+   "messages": {
+    "considerable": {
+     "id": "tp1",
+     "references": [],
+     "sent": "2026-05-20T21:00:00Z",
+     "effective": "2026-05-20T21:00:00Z",
+     "expires": "2026-05-20T22:00:00Z",
+     "ends": "2026-05-20T22:00:00Z",
+     "messageType": "Alert",
+     "severity": "Severe",
+     "event": "Severe Thunderstorm Warning",
+     "headline": "Severe Thunderstorm Warning tp1",
+     "description": "",
+     "parameters": {
+      "thunderstormDamageThreat": ["CONSIDERABLE"],
+      "VTEC": ["/O.NEW.KOUN.SV.W.0102.260520T2100Z-260520T2200Z/"]
+     }
+    },
+    "and a tornado possible": {
+     "id": "tp2",
+     "references": [
+      { "identifier": "tp1", "sent": "2026-05-20T21:00:00Z" }
+     ],
+     "sent": "2026-05-20T21:10:00Z",
+     "effective": "2026-05-20T21:10:00Z",
+     "expires": "2026-05-20T22:00:00Z",
+     "ends": "2026-05-20T22:00:00Z",
+     "messageType": "Update",
+     "severity": "Severe",
+     "event": "Severe Thunderstorm Warning",
+     "headline": "Severe Thunderstorm Warning tp2",
+     "description": "",
+     "parameters": {
+      "thunderstormDamageThreat": ["CONSIDERABLE"],
+      "tornadoDetection": ["POSSIBLE"],
+      "VTEC": ["/O.CON.KOUN.SV.W.0102.000000T0000Z-260520T2200Z/"]
+     }
+    },
+    "destructive": {
+     "id": "tp3",
+     "references": [
+      { "identifier": "tp1", "sent": "2026-05-20T21:00:00Z" }
+     ],
+     "sent": "2026-05-20T21:20:00Z",
+     "effective": "2026-05-20T21:20:00Z",
+     "expires": "2026-05-20T22:00:00Z",
+     "ends": "2026-05-20T22:00:00Z",
+     "messageType": "Update",
+     "severity": "Severe",
+     "event": "Severe Thunderstorm Warning",
+     "headline": "Severe Thunderstorm Warning tp3",
+     "description": "",
+     "parameters": {
+      "thunderstormDamageThreat": ["DESTRUCTIVE"],
+      "VTEC": ["/O.CON.KOUN.SV.W.0102.000000T0000Z-260520T2200Z/"]
+     }
+    },
+    "both": {
+     "id": "tp4",
+     "references": [
+      { "identifier": "tp1", "sent": "2026-05-20T21:00:00Z" }
+     ],
+     "sent": "2026-05-20T21:30:00Z",
+     "effective": "2026-05-20T21:30:00Z",
+     "expires": "2026-05-20T22:00:00Z",
+     "ends": "2026-05-20T22:00:00Z",
+     "messageType": "Update",
+     "severity": "Severe",
+     "event": "Severe Thunderstorm Warning",
+     "headline": "Severe Thunderstorm Warning tp4",
+     "description": "",
+     "parameters": {
+      "thunderstormDamageThreat": ["DESTRUCTIVE"],
+      "tornadoDetection": ["POSSIBLE"],
+      "VTEC": ["/O.CON.KOUN.SV.W.0102.000000T0000Z-260520T2200Z/"]
+     }
+    },
+    "as before": {
+     "id": "tp5",
+     "references": [
+      { "identifier": "tp1", "sent": "2026-05-20T21:00:00Z" }
+     ],
+     "sent": "2026-05-20T21:40:00Z",
+     "effective": "2026-05-20T21:40:00Z",
+     "expires": "2026-05-20T22:00:00Z",
+     "ends": "2026-05-20T22:00:00Z",
+     "messageType": "Update",
+     "severity": "Severe",
+     "event": "Severe Thunderstorm Warning",
+     "headline": "Severe Thunderstorm Warning tp5",
+     "description": "",
+     "parameters": {
+      "thunderstormDamageThreat": ["CONSIDERABLE"],
+      "tornadoDetection": ["POSSIBLE"],
+      "VTEC": ["/O.CON.KOUN.SV.W.0102.000000T0000Z-260520T2200Z/"]
+     }
+    }
+   },
+   "says": {
+    "considerable": "Considerable.",
+    "and a tornado possible": "Tornado possible, Considerable.",
+    "destructive": "Destructive.",
+    "both": "Tornado possible, Destructive."
+   },
+   "checks": [
+    {
+     "at": "2026-05-20T21:01:00Z",
+     "places": { "home": ["considerable"] },
+     "tells": { "home": ["considerable"] }
+    },
+    {
+     "at": "2026-05-20T21:11:00Z",
+     "places": { "home": ["and a tornado possible"] },
+     "tells": { "home": ["and a tornado possible"] }
+    },
+    {
+     "at": "2026-05-20T21:21:00Z",
+     "places": { "home": ["destructive"] },
+     "tells": { "home": ["destructive"] }
+    },
+    {
+     "at": "2026-05-20T21:31:00Z",
+     "places": { "home": ["both"] },
+     "tells": { "home": ["both"] }
+    },
+    {
+     "at": "2026-05-20T21:41:00Z",
+     "places": { "home": ["as before"] },
+     "tells": {}
+    }
+   ]
+  },
+  {
+   "name": "the words a river flood warning says how bad it is with",
+   "messages": {
+    "minor": {
+     "id": "rv1",
+     "references": [],
+     "sent": "2026-05-20T10:00:00Z",
+     "effective": "2026-05-20T10:00:00Z",
+     "expires": "2026-05-20T23:00:00Z",
+     "ends": "2026-05-20T23:00:00Z",
+     "messageType": "Alert",
+     "severity": "Severe",
+     "event": "Flood Warning",
+     "headline": "Flood Warning rv1",
+     "description": "* WHAT...Minor flooding is occurring and minor\nflooding is forecast.\n\n* WHERE...Trinity River at Liberty.\n\n* IMPACTS...At 28.0 feet, Moderate flooding begins.\n\n* ADDITIONAL DETAILS...\n- Flood stage is 26.0 feet.",
+     "parameters": {
+      "VTEC": ["/O.NEW.KLIX.FL.W.0044.260520T1000Z-260520T2300Z/"]
+     }
+    },
+    "falling to minor": {
+     "id": "rv2",
+     "references": [
+      { "identifier": "rv1", "sent": "2026-05-20T10:00:00Z" }
+     ],
+     "sent": "2026-05-20T11:00:00Z",
+     "effective": "2026-05-20T11:00:00Z",
+     "expires": "2026-05-20T23:00:00Z",
+     "ends": "2026-05-20T23:00:00Z",
+     "messageType": "Update",
+     "severity": "Severe",
+     "event": "Flood Warning",
+     "headline": "Flood Warning rv2",
+     "description": "* WHAT...Moderate flooding is occurring and moderate to\nminor flooding is forecast.\n\n* WHERE...Trinity River at Liberty.\n\n* IMPACTS...At 28.0 feet, Moderate flooding begins.\n\n* ADDITIONAL DETAILS...\n- Flood stage is 26.0 feet.",
+     "parameters": {
+      "VTEC": ["/O.CON.KLIX.FL.W.0044.260520T1000Z-260520T2300Z/"]
+     }
+    },
+    "major to moderate": {
+     "id": "rv3",
+     "references": [
+      { "identifier": "rv1", "sent": "2026-05-20T10:00:00Z" }
+     ],
+     "sent": "2026-05-20T12:00:00Z",
+     "effective": "2026-05-20T12:00:00Z",
+     "expires": "2026-05-20T23:00:00Z",
+     "ends": "2026-05-20T23:00:00Z",
+     "messageType": "Update",
+     "severity": "Severe",
+     "event": "Flood Warning",
+     "headline": "Flood Warning rv3",
+     "description": "* WHAT...Major to moderate\nflooding is forecast.\n\n* WHERE...Trinity River at Liberty.\n\n* IMPACTS...At 28.0 feet, Moderate flooding begins.\n\n* ADDITIONAL DETAILS...\n- Flood stage is 26.0 feet.",
+     "parameters": {
+      "VTEC": ["/O.CON.KLIX.FL.W.0044.260520T1000Z-260520T2300Z/"]
+     }
+    },
+    "record": {
+     "id": "rv4",
+     "references": [
+      { "identifier": "rv1", "sent": "2026-05-20T10:00:00Z" }
+     ],
+     "sent": "2026-05-20T13:00:00Z",
+     "effective": "2026-05-20T13:00:00Z",
+     "expires": "2026-05-20T23:00:00Z",
+     "ends": "2026-05-20T23:00:00Z",
+     "messageType": "Update",
+     "severity": "Severe",
+     "event": "Flood Warning",
+     "headline": "Flood Warning rv4",
+     "description": "* WHAT...Major flooding is occurring and record\nflooding is forecast.\n\n* WHERE...Trinity River at Liberty.\n\n* IMPACTS...At 28.0 feet, Moderate flooding begins.\n\n* ADDITIONAL DETAILS...\n- Flood stage is 26.0 feet.",
+     "parameters": {
+      "VTEC": ["/O.CON.KLIX.FL.W.0044.260520T1000Z-260520T2300Z/"]
+     }
+    }
+   },
+   "says": {
+    "minor": "",
+    "falling to minor": "Moderate flooding.",
+    "major to moderate": "Major flooding."
+   },
+   "checks": [
+    {
+     "at": "2026-05-20T10:01:00Z",
+     "places": { "home": ["minor"] },
+     "tells": { "home": ["minor"] }
+    },
+    {
+     "at": "2026-05-20T11:01:00Z",
+     "places": { "home": ["falling to minor"] },
+     "tells": { "home": ["falling to minor"] }
+    },
+    {
+     "at": "2026-05-20T12:01:00Z",
+     "places": { "home": ["major to moderate"] },
+     "tells": { "home": ["major to moderate"] }
+    },
+    {
+     "at": "2026-05-20T13:01:00Z",
+     "places": { "home": ["record"] },
+     "tells": {}
     }
    ]
   }

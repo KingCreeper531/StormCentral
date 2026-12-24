@@ -1,19 +1,30 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { showWebNotification } from "./notify-web";
+import { replaceWebNotification, showWebNotification } from "./notify-web";
 
 const n = { id: 7, title: "Tornado Warning: Norman, OK", body: "Until 4:45 PM.", kind: "warning" as const };
 
 /** A browser with this permission. `works`: whether a page may show one itself (Chrome on Android leaves it to the service worker). */
 function browser(permission: NotificationPermission, works: boolean, registration?: object) {
+  const made: Notification[] = [];
   class Notification {
     static permission = permission;
-    constructor() {
+    body: string;
+    onclose?: () => void;
+    closed = false;
+    constructor(public title: string, public options: NotificationOptions) {
       if (!works) throw new TypeError("Illegal constructor");
+      this.body = options.body!;
+      made.push(this);
+    }
+    close() {
+      this.closed = true;
+      this.onclose?.();
     }
   }
   vi.stubGlobal("window", { Notification });
   vi.stubGlobal("Notification", Notification);
   vi.stubGlobal("navigator", { serviceWorker: { getRegistration: async () => registration } });
+  return made;
 }
 
 describe("showWebNotification", () => {
@@ -36,5 +47,53 @@ describe("showWebNotification", () => {
     // Without one, waiting for it would never end.
     browser("granted", false);
     expect(await showWebNotification(n)).toBe(false);
+  });
+});
+
+describe("replaceWebNotification", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const later = { ...n, body: "Until 5:15 PM." };
+
+  it("changes the one that's showing without a sound, and takes it down", async () => {
+    const made = browser("granted", true);
+    await showWebNotification(n);
+    await replaceWebNotification(7, n, NaN);
+    expect(made).toHaveLength(1);
+    await replaceWebNotification(7, later, NaN);
+    expect(made[1]).toMatchObject({ title: n.title, body: later.body, options: { tag: "stormcentral-7", silent: true } });
+    // The browser closes the one whose place it took; that isn't the end of the new one.
+    made[0]!.close();
+    await replaceWebNotification(7, null, Date.now() + 1);
+    expect(made[1]!.closed).toBe(true);
+  });
+
+  it("doesn't take one down by a list from before it was shown, or of no known time", async () => {
+    const made = browser("granted", true);
+    await showWebNotification(n);
+    await replaceWebNotification(7, null, Date.now() - 60_000);
+    await replaceWebNotification(7, null, NaN);
+    expect(made[0]!.closed).toBe(false);
+  });
+
+  it("leaves one alone that was closed or never shown", async () => {
+    const made = browser("granted", true);
+    await showWebNotification(n);
+    made[0]!.close();
+    await replaceWebNotification(7, later, NaN);
+    await replaceWebNotification(8, later, NaN);
+    await replaceWebNotification(8, null, Date.now() + 1);
+    expect(made).toHaveLength(1);
+  });
+
+  it("asks the service worker for those it showed", async () => {
+    const showing = { title: n.title, body: n.body, close: vi.fn() };
+    const showNotification = vi.fn(async () => {});
+    const getNotifications = vi.fn(async () => [showing]);
+    browser("granted", false, { showNotification, getNotifications });
+    await replaceWebNotification(7, later, NaN);
+    expect(getNotifications).toHaveBeenCalledWith({ tag: "stormcentral-7" });
+    expect(showNotification).toHaveBeenCalledWith(n.title, expect.objectContaining({ body: later.body, silent: true }));
+    await replaceWebNotification(7, null, Date.now() + 1);
+    expect(showing.close).toHaveBeenCalledOnce();
   });
 });

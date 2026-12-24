@@ -2,6 +2,7 @@ package io.github.kingcreeper531.stormcentral;
 
 import java.util.Calendar;
 import java.util.Locale;
+import java.util.SimpleTimeZone;
 import java.util.TimeZone;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -42,14 +43,22 @@ final class IsoTime {
             String ms = (fraction + "00").substring(0, 3);
             millis += Integer.parseInt(ms);
         }
-        String zone = m.group(8);
-        if (zone != null && !zone.equalsIgnoreCase("Z")) {
-            String digits = zone.substring(1).replace(":", "");
-            int hours = Integer.parseInt(digits.substring(0, 2));
-            int minutes = digits.length() >= 4 ? Integer.parseInt(digits.substring(2, 4)) : 0;
-            long offset = (hours * 60L + minutes) * 60_000L;
-            millis -= zone.charAt(0) == '-' ? -offset : offset;
-        }
-        return millis;
+        return millis - offset(m.group(8));
+    }
+
+    /** The zone a time is written in ("...T14:05:00-05:00"), or null when it has none of its own: in UTC, or without an offset. */
+    static TimeZone zone(String s) {
+        Matcher m = ISO.matcher(s == null ? "" : s.trim());
+        if (!m.matches() || m.group(8) == null || m.group(8).equalsIgnoreCase("Z")) return null;
+        return new SimpleTimeZone((int) offset(m.group(8)), m.group(8));
+    }
+
+    private static long offset(String zone) {
+        if (zone == null || zone.equalsIgnoreCase("Z")) return 0;
+        String digits = zone.substring(1).replace(":", "");
+        int hours = Integer.parseInt(digits.substring(0, 2));
+        int minutes = digits.length() >= 4 ? Integer.parseInt(digits.substring(2, 4)) : 0;
+        long offset = (hours * 60L + minutes) * 60_000L;
+        return zone.charAt(0) == '-' ? -offset : offset;
     }
 }
