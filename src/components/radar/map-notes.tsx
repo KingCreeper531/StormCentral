@@ -16,17 +16,20 @@ import { cn } from "@/lib/utils";
 import { untilIn } from "@/lib/weather/view";
 import { MAP_OVERLAY } from "../map/layers/mark-dom";
 import { Button } from "../ui/button";
+import { later } from "../ui/later";
 import { ArchiveStrip } from "./archive-picker";
 import { useLoop } from "./loop-context";
 import { FloodKey } from "./flood-key";
 import { GroundNote } from "./ground-note";
-import { ModelFieldBar } from "./model-field-bar";
 import { OutlookLegend } from "./outlook-legend";
 import { ScanNote } from "./scan-note";
 import { SnowLegend } from "./snow-legend";
 import type { RadarData } from "./use-radar-data";
 import { OwnMapLine } from "./own-map-parts";
-import { WaveLegend } from "./wave-legend";
+
+const SickRadarNote = later(() => import("./sick-radar-note").then((m) => m.SickRadarNote));
+const ModelFieldBar = later(() => import("./model-field-bar").then((m) => m.ModelFieldBar));
+const WaveLegend = later(() => import("./wave-legend").then((m) => m.WaveLegend));
 
 /** A translated template with React nodes in its `{placeholders}` (styled text inside a sentence). */
 function rich(text: string, parts: Record<string, React.ReactNode>): React.ReactNode[] {
@@ -104,7 +107,7 @@ function CoverageNote({ data: d }: { data: RadarData }) {
 }
 
 /** What the loop can't show, and which satellite picture is on. These follow the loop. */
-function LoopNotes({ data: d, legends }: { data: RadarData; legends: boolean }) {
+function LoopNotes({ data: d, legends, led }: { data: RadarData; legends: boolean; led: boolean }) {
   const t = useT();
   const { loop, satImage } = useLoop();
   const { product, layers, timeZone, setRadar } = d;
@@ -114,6 +117,7 @@ function LoopNotes({ data: d, legends }: { data: RadarData; legends: boolean }) 
     <>
       {sat && <p className="overlay px-2.5 py-1 text-xs text-ink-2 tabular">{sat}</p>}
       {layers.ownMap && !OWN_MAP_HIDDEN && !loop.unavailable && !loop.foreign && <OwnMapLine now={d.now} caption={!legends} />}
+      {site && <SickRadarNote icao={site.icao} warned={d.alerts.ranked.length > 0} brief={!legends && led} setRadar={setRadar} />}
       <CoverageNote data={d} />
       {loop.offline && loop.liveCount > 0 && (
         <p role="status" className="overlay flex items-start gap-2 px-3 py-2 text-xs text-ink-2">
@@ -158,7 +162,7 @@ function LoopNotes({ data: d, legends }: { data: RadarData; legends: boolean }) 
  * What belongs to layers that are on, stacked at the foot of the map: legends, the wave and model forecasts' own hour
  * sliders, the archive's date with its steps, and what couldn't be shown.
  */
-export const MapNotes = memo(function MapNotes({ data: d, legends, calm = false, onPickDate, className }: { data: RadarData; /** The outlook's and snow's legends here (phones have them in the Key). */ legends: boolean; /** The map leaves the forecasts' layers out (a red warning on a phone), so their sliders go too. */ calm?: boolean; onPickDate: () => void; className?: string }) {
+export const MapNotes = memo(function MapNotes({ data: d, legends, calm = false, led = false, onPickDate, className }: { data: RadarData; /** The outlook's and snow's legends here (phones have them in the Key). */ legends: boolean; /** The map leaves the forecasts' layers out (a red warning on a phone), so their sliders go too. */ calm?: boolean; /** A warning for the place leads the page, red or orange. */ led?: boolean; onPickDate: () => void; className?: string }) {
   const { layers, timeZone, waves, model } = d;
   return (
     <div
@@ -181,7 +185,7 @@ export const MapNotes = memo(function MapNotes({ data: d, legends, calm = false,
           <GroundNote data={d} brief />
         </div>
       )}
-      <LoopNotes data={d} legends={legends} />
+      <LoopNotes data={d} legends={legends} led={led} />
       {!calm && layers.showWaves && <WaveLegend grid={waves.data} hour={d.waveHour} onHour={d.setWaveHour} pending={waves.isLoading} error={waves.error} timeZone={timeZone} />}
       {!calm && layers.modelField !== "off" && <ModelFieldBar field={layers.modelField} model={model} timeZone={timeZone} />}
       <ArchiveStrip timeZone={timeZone} onPick={onPickDate} className="w-full max-w-sm" />

@@ -85,6 +85,8 @@ export const Pane = memo(function Pane({ config, n, site, frameCount, basis, too
   const crosshair = useRef<HTMLDivElement>(null);
   const map = useRef<{ getZoom(): number } | null>(null);
   const def = PRO_PRODUCTS[config.product];
+  const oneRadar = ["site", "l2", "l3"].includes(def.kind);
+  const archived = useAppStore((s) => s.archiveAt != null);
   const ringStep = useAppStore((s) => s.radar.ringStep);
   const ringSpokes = useAppStore((s) => s.radar.ringSpokes);
   const unit = useAppStore((s) => s.units.distance);
@@ -205,7 +207,7 @@ export const Pane = memo(function Pane({ config, n, site, frameCount, basis, too
           </div>
         </div>
       )}
-      <PaneNotes photos={config.satelliteMap} scan={!layer && !isSatellite(config.product)} frames={shown} oneRadar={["site", "l2", "l3"].includes(def.kind)} />
+      <PaneNotes photos={config.satelliteMap} scan={!layer && !isSatellite(config.product)} frames={shown} oneRadar={oneRadar} radar={(layer || oneRadar) && !archived ? (config.site ?? site) : null} alerts={alerts} />
       {!layer && (feed.empty || (feed.loading && !feed.frames.length)) && (
         <div className={cn("pointer-events-none absolute inset-x-0 bottom-3 z-[5] text-center text-[11px]", feed.empty ? "text-caution" : "text-ink-2")}>
           {feed.note
