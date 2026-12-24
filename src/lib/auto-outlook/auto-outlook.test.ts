@@ -187,7 +187,7 @@ describe("the words", () => {
   it("say what, where and when, with the numbers of the data", () => {
     const w = read("en");
     const text = (x: string) => x.replace(/\u202f|\u00a0/g, " ").replace(/ CDT/g, "");
-    expect(text(w.lead)).toBe("Storms with damaging wind and large hail are possible in northeastern Oklahoma and southern Kansas between 6:00 PM and 11:00 PM. Storms may already be there before 6:00 PM.");
+    expect(text(w.lead)).toBe("Storms with damaging wind and large hail are possible in northeastern Oklahoma and southern Kansas between 6:00 PM and 11:00 PM. This doesn't rule out tornadoes. Storms may already be there before 6:00 PM.");
     expect(text(w.place)).toBe("For one place in the area, the chance of a severe report within 25 mi is about 2 in 10, and about 6 in 10 where it's highest. The edge isn't exact: storms can be severe outside it too.");
     // The units of the trade are in the details only.
     expect([w.lead, w.size, w.place, ...w.measured].join(" ")).not.toMatch(/J\/kg|m²/);
@@ -234,6 +234,14 @@ describe("the words", () => {
       for (const s of all(w)) expect(s).not.toMatch(/\b[dD]e el |\b[aA] el |\.\.|^Al /);
       expect(w.measured[0]).toMatch(now < "2026-05-13T05" ? /^A las 11:10/ : /^El mar a las 11:10/);
     }
+  });
+
+  it("name every kind of severe weather, the likely ones as possible and the rest as not ruled out", () => {
+    const lead = (lang: "en" | "es", chance: AutoArea["chance"]) => read(lang, area({ chance })).lead;
+    expect(lead("en", { any: 0.3, tornado: 0.1, hail: 0.02, wind: 0.25 })).toMatch(/^Storms with damaging wind are possible .* This doesn't rule out tornadoes and large hail\./);
+    expect(lead("es", { any: 0.3, tornado: 0.1, hail: 0.02, wind: 0.25 })).toContain("Eso no descarta tornados y granizo grande.");
+    expect(lead("en", { any: 0.99, tornado: 0.9, hail: 0.9, wind: 0.9 })).not.toContain("rule out");
+    for (const tornado of [0, 0.29, 0.3, 1]) expect(lead("en", { any: 0.9, tornado, hail: 0.5, wind: 0.6 })).toContain("tornadoes");
   });
 
   it("have a name for Washington", () => {

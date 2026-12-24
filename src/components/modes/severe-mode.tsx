@@ -23,6 +23,7 @@ import { OpeningLead } from "../opening";
 import { FloodKey } from "../radar/flood-key";
 import { KeyButton, KeyPanel, LegendCard, ScaleWords } from "../radar/legend-card";
 import { LoopProvider, useLoop } from "../radar/loop-context";
+import { RadarReading } from "../radar/reading-line";
 import { LayerLegends, MapNotes } from "../radar/map-notes";
 import { LoopExport } from "../radar/on-demand";
 import { HiddenColumn, RadarColumn, useColumnOpen } from "../radar/radar-column";
@@ -264,6 +265,7 @@ export function SevereMode() {
   return (
     <LoopProvider options={data.loopOptions}>
       <LoopKeys />
+      <RadarReading archived={archived} warned={!!opening.opening.warning} />
       <div
         ref={pageRef}
         // What the keyboard reaches here stops above the sheet, not under it.

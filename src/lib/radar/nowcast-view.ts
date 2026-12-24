@@ -5,6 +5,8 @@
  * Stormy programs.
  */
 
+import type { Reading } from "./reading";
+
 /** Minutes between future frames, and how far ahead they go. */
 export const NOWCAST_STEP_MIN = 10;
 export const NOWCAST_MAX_MIN = 60;
@@ -195,7 +197,20 @@ export interface NowcastJob {
   leads: number[];
 }
 
-export type NowcastRequest = NowcastJob | { type: "cancel"; id: number };
+/** Reads what the picture shows around a place (reading.ts). On its own: an estimate and a reading don't stop each other. */
+export interface ReadingJob {
+  type: "read";
+  id: number;
+  lat: number;
+  lon: number;
+  older: NowcastSource;
+  newer: NowcastSource;
+  gapMin: number;
+}
+
+export type NowcastRequest = NowcastJob | ReadingJob | { type: "cancel"; id: number };
+/** Null: a picture didn't load. */
+export type ReadingResponse = { id: number; reading: Reading | null };
 
 export type NowcastResponse =
   /** `without`: layers whose scans didn't load, or whose echoes had no motion to go by. */
