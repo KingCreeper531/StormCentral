@@ -1,7 +1,7 @@
 import * as grpc from "@grpc/grpc-js";
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it, vi } from "vitest";
 import type { Place } from "./analysis";
-import { alertsText, ChatReader, chatService, Cooldowns, findPlace, forecastText, parseCommand, type ChatMessage } from "./chat";
+import { alertsText, ChatReader, chatService, Cooldowns, fetchForecast, findPlace, forecastText, parseCommand, type ChatMessage } from "./chat";
 
 const PLACES: Place[] = [
   { name: "Moore", state: "OK", lat: 35.339, lon: -97.487, pop: 62000 },
@@ -49,6 +49,16 @@ describe("answers", () => {
     expect(text).toMatch(/^Moore, OK: now 72°F, partly cloudy\. Today: 78°F\/60°F, thunderstorm.*70% rain, gusts 38 mph\. Tomorrow: 81°F\/62°F, clear\.$/i);
     expect(text.length).toBeLessThanOrEqual(200);
   });
+  it("gives the whole day's chance of rain, not its wettest hour's", async () => {
+    const midnight = Math.floor(Date.now() / 86_400_000) * 86_400 - 6 * 3600;
+    const time = Array.from({ length: 48 }, (_, i) => midnight + i * 3600);
+    const answer = { daily: { time: [midnight, midnight + 86_400], precipitation_probability_max: [20, 20] }, hourly: { time, precipitation_probability: time.map(() => 20) } };
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(answer))));
+    expect((await fetchForecast(35.2, -97.4)).daily!.precipitation_probability_max![1]!).toBeGreaterThan(40);
+    expect((await fetchForecast(61.2, -149.9)).daily!.precipitation_probability_max![1]).toBe(20);
+    vi.unstubAllGlobals();
+  });
+
   it("lists the alerts in effect, each once, with local end times", () => {
     expect(alertsText("Moore, OK", "OK", [])).toBe("Moore, OK: no watches, warnings or advisories in effect right now.");
     const t = alertsText("Moore, OK", "OK", [
