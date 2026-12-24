@@ -1,20 +1,26 @@
 /**
  * The height of a place itself. The Blend's points are 2.5 km apart, so in the mountains a town in a valley lies far
  * below the grid's ground, and its temperatures have to be moved down to it. From the terrain tiles on AWS Open Data
- * (the ones the radar map shades its hills with), kept on disk as they are asked for.
+ * (the ones the radar map shades its hills with): some 1,200 of them for the 48 states, fetched once.
  */
-import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { inflateSync } from "node:zlib";
+import { COLS, fromPoint, keptSquares, SIDE as SQUARE } from "./grid";
+import { get, inTurns } from "./load";
 
 const TILES = "https://s3.amazonaws.com/elevation-tiles-prod/terrarium";
-/** About 120 m a pixel in the US. */
-const ZOOM = 10;
+/** About 240 m a pixel in the US. */
+const ZOOM = 9;
 const SIDE = 256;
-/** A first answer for an area may wait this long; after that it goes by the grid's ground, and the next has the tile. */
-const WAIT_MS = 400;
+/** Where a place lies, in pixels of the whole world. */
+const pixel = (lat: number, lon: number): [number, number] => {
+  const n = 2 ** ZOOM * SIDE;
+  return [Math.floor(((lon + 180) / 360) * n), Math.floor(((1 - Math.asinh(Math.tan((lat * Math.PI) / 180)) / Math.PI) / 2) * n)];
+};
+const tileOf = (x: number, y: number) => `${ZOOM}-${Math.floor(x / SIDE)}-${Math.floor(y / SIDE)}.png`;
 /** Tiles in memory (128 KB each). */
-const KEEP = 200;
+const KEEP = 100;
 
 /** Heights in metres from a "terrarium" PNG: 8 bits of red, green and blue. */
 export function readTile(b: Uint8Array): Int16Array {
@@ -44,44 +50,42 @@ export function readTile(b: Uint8Array): Int16Array {
   return out;
 }
 
+/** Fetches the tiles that aren't in `dir` yet. */
+export async function loadHeights(dir: string): Promise<void> {
+  await mkdir(dir, { recursive: true });
+  const have = new Set(await readdir(dir));
+  const need = new Set<string>();
+  for (const id of keptSquares()) {
+    // A square is 40 km wide and a tile about 60: its corners touch every tile it's on.
+    for (const [i, j] of [[0, 0], [SQUARE, 0], [0, SQUARE], [SQUARE, SQUARE]] as const) need.add(tileOf(...pixel(...fromPoint((id % COLS) * SQUARE + i, Math.floor(id / COLS) * SQUARE + j))));
+  }
+  await inTurns([...need].filter((n) => !have.has(n)), 4, async (name) => {
+    const b = await get(`${TILES}/${name.replaceAll("-", "/")}`);
+    if (!b) return;
+    readTile(b);
+    await writeFile(path.join(dir, `${name}.part`), b);
+    await rename(path.join(dir, `${name}.part`), path.join(dir, name));
+  });
+}
+
 export class Heights {
-  private readonly tiles = new Map<string, Promise<Int16Array>>();
+  private readonly tiles = new Map<string, Promise<Int16Array | null>>();
   constructor(private readonly dir: string) {}
 
-  private tile(id: string): Promise<Int16Array> {
-    const kept = this.tiles.get(id);
-    if (kept) return kept;
-    const file = path.join(this.dir, `${id.replaceAll("/", "-")}.png`);
-    const made = (async () => {
-      const old = await readFile(file).catch(() => null);
-      if (old) return readTile(old);
-      const res = await fetch(`${TILES}/${id}.png`, { signal: AbortSignal.timeout(20_000) });
-      if (!res.ok) throw new Error(`${res.status} for a terrain tile`);
-      const b = new Uint8Array(await res.arrayBuffer());
-      const heights = readTile(b);
-      await mkdir(this.dir, { recursive: true });
-      const part = `${file}.${process.pid}.part`;
-      await writeFile(part, b);
-      await rename(part, file);
-      return heights;
-    })();
-    this.tiles.set(id, made);
-    if (this.tiles.size > KEEP) this.tiles.delete(this.tiles.keys().next().value!);
-    // Not kept when it failed: the next one asks again.
-    made.catch(() => this.tiles.delete(id));
-    return made;
-  }
-
-  /** Metres above the sea, or null when it isn't known in time. */
+  /** Metres above the sea, or null where there is no tile. */
   async at(lat: number, lon: number): Promise<number | null> {
-    const n = 2 ** ZOOM * SIDE;
-    const x = Math.floor(((lon + 180) / 360) * n);
-    const y = Math.floor(((1 - Math.asinh(Math.tan((lat * Math.PI) / 180)) / Math.PI) / 2) * n);
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const late = new Promise<null>((r) => (timer = setTimeout(r, WAIT_MS, null)));
-    const tile = await Promise.race([this.tile(`${ZOOM}/${Math.floor(x / SIDE)}/${Math.floor(y / SIDE)}`).catch(() => null), late]);
-    clearTimeout(timer);
+    const [x, y] = pixel(lat, lon);
+    const name = tileOf(x, y);
+    let tile = this.tiles.get(name);
+    if (!tile) {
+      tile = readFile(path.join(this.dir, name)).then(readTile).catch(() => null);
+      this.tiles.set(name, tile);
+      if (this.tiles.size > KEEP) this.tiles.delete(this.tiles.keys().next().value!);
+      // It may still be on its way: the next one looks again.
+      void tile.then((t) => t ?? this.tiles.delete(name));
+    }
+    const heights = await tile;
     // The tiles have the sea floor too.
-    return tile && Math.max(-90, tile[(y % SIDE) * SIDE + (x % SIDE)]!);
+    return heights && Math.max(-90, heights[(y % SIDE) * SIDE + (x % SIDE)]!);
   }
 }

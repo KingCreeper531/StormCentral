@@ -44,6 +44,8 @@ const fileOf = (began: number, hour: number) => {
 export async function loadSky(began: number, file: string): Promise<void> {
   const values = new Int16Array(NX * NY * EACH);
   const scratch = new Int32Array(WORLD * 721);
+  // Its last hour comes last: without it, nothing is loaded in vain.
+  if (!(await get(`${fileOf(began, EVERY_THIRD.at(-1)!)}.idx`))) throw new Error(`The GFS of ${new Date(began).toISOString()} isn't all out yet`);
   for (const hour of EVERY_THIRD) {
     const url = fileOf(began, hour);
     const text = await get(`${url}.idx`);

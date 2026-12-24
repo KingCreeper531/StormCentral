@@ -4,6 +4,8 @@
  *   node serve.mjs              the server (settings: README.md)
  *   node serve.mjs load <time>  loads that run and ends; the server starts this itself, so that loading has a process
  *                               of its own, at the lowest priority, and its memory is free again afterwards
+ *   node serve.mjs past <time>  the first hours of the runs before that one, where they are missing: a new server
+ *                               knows about yesterday that way
  */
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
@@ -16,7 +18,7 @@ import { isMainThread } from "node:worker_threads";
 import { gzipSync } from "node:zlib";
 import zoneOf from "@photostructure/tz-lookup";
 import { in48States } from "../src/lib/us-outline";
-import { Heights } from "./heights";
+import { Heights, loadHeights } from "./heights";
 import { FIRST, hrrrIsOut, isOut, loadRun, runName, runsIn } from "./load";
 import { clockAt, makeForecast, type Part } from "./place";
 import { loadSky, Sky } from "./sky";
@@ -46,12 +48,14 @@ const self = fileURLToPath(import.meta.url);
 const say = (s: string) => console.log(`${new Date().toISOString()} ${s}`);
 const terrainFile = path.join(DIR, "terrain");
 const skyFile = path.join(DIR, "sky");
-const heights = new Heights(path.join(DIR, "heights"));
+const heightsDir = path.join(DIR, "heights");
+const heights = new Heights(heightsDir);
 
 async function loadJob(began: number) {
   setPriority(constants.priority.PRIORITY_LOW);
   await mkdir(DIR, { recursive: true });
   if (!existsSync(terrainFile)) await loadTerrain(terrainFile);
+  await loadHeights(heightsDir);
   if (!existsSync(path.join(DIR, runName(began)))) await loadRun(began, DIR, self, say);
   // The forecast is good without it; the GFS is out later than the Blend, so it's the run before.
   const have = await Sky.open(skyFile);
@@ -65,6 +69,13 @@ async function loadJob(began: number) {
     } catch (err) {
       say(String(err));
     }
+  }
+}
+
+async function loadPast(began: number) {
+  setPriority(constants.priority.PRIORITY_LOW);
+  for (let run = began - EVERY_H * HOUR; run > began - PAST + EVERY_H * HOUR; run -= EVERY_H * HOUR) {
+    if (!existsSync(path.join(DIR, runName(run))) && (await isOut(run))) await loadRun(run, DIR, self, () => {}, true);
   }
 }
 
@@ -85,7 +96,9 @@ async function openAll(): Promise<void> {
   let newest: Run | null = null;
   const before: Run[] = [];
   for (const name of await runsIn(DIR)) {
+    const whole = existsSync(path.join(DIR, name, "run.json"));
     try {
+      if (!newest && !whole) continue;
       if (!newest) newest = await Run.open(path.join(DIR, name));
       else before.push(await Run.open(path.join(DIR, name, FIRST)));
     } catch (err) {
@@ -110,6 +123,13 @@ async function tidy(): Promise<void> {
   }
 }
 
+const job = (what: "load" | "past", began: number) =>
+  new Promise<void>((resolve, reject) => {
+    const child = spawn(process.execPath, ["--max-old-space-size=256", self, what, new Date(began).toISOString()], { stdio: "inherit" });
+    child.on("error", reject);
+    child.on("exit", (code, signal) => (code === 0 ? resolve() : reject(new Error(`Loading ended with ${signal ?? code}`))));
+  });
+
 let busy = false;
 let notBefore = 0;
 async function check(): Promise<void> {
@@ -119,14 +139,12 @@ async function check(): Promise<void> {
     const began = Math.floor((Date.now() - OUT_AFTER) / (EVERY_H * HOUR)) * EVERY_H * HOUR;
     if ((now?.newest.info.began ?? 0) >= began || !(await isOut(began))) return;
     if (Date.now() - began < NOT_LATER && !(await hrrrIsOut(began))) return;
-    await new Promise<void>((resolve, reject) => {
-      const job = spawn(process.execPath, ["--max-old-space-size=256", self, "load", new Date(began).toISOString()], { stdio: "inherit" });
-      job.on("error", reject);
-      job.on("exit", (code, signal) => (code === 0 ? resolve() : reject(new Error(`Loading ended with ${signal ?? code}`))));
-    });
+    await job("load", began);
     await openAll();
-    await tidy();
     trouble = null;
+    await job("past", began);
+    await tidy();
+    await openAll();
   } catch (err) {
     trouble = String(err);
     say(trouble);
@@ -143,6 +161,24 @@ export async function answerFor(lat: number, lon: number, { newest, before, sky,
   const place = { lat, lon, elevation: (await heights.at(lat, lon)) ?? ground.blend, ground, ...clockAt(zoneOf(lat, lon), at / 1000) };
   const runs = await Promise.all([newest, ...before].map((r) => partOf(r, lat, lon)));
   return makeForecast(place, runs, sky && { began: sky.began / 1000, fields: await sky.at(lat, lon) }, at);
+}
+
+/** Answers worked on at a time, and how many may wait: each needs a few MB, and more at once aren't done any sooner. */
+const AT_ONCE = 4;
+const WAITING = 400;
+let working = 0;
+const queue: (() => void)[] = [];
+async function inLine<T>(run: () => Promise<T>): Promise<T> {
+  if (working >= AT_ONCE) await new Promise<void>((go) => queue.push(go));
+  else working++;
+  try {
+    return await run();
+  } finally {
+    // Whoever is next takes this one's place.
+    const next = queue.shift();
+    if (next) next();
+    else working--;
+  }
 }
 
 /** Enough digits for every page; the rest only makes the answer longer. */
@@ -173,7 +209,9 @@ async function start() {
     if (!Number.isFinite(lat) || !Number.isFinite(lon)) return send(res, 400, { error: "lat and lon are needed" });
     if (!in48States(lat, lon) || !around(lat, lon)) return send(res, 404, { error: "Only for the 48 contiguous states" });
     if (!now || age == null || age > OLDEST) return send(res, 503, { error: "No recent run" });
-    answerFor(lat, lon, now).then(
+    if (queue.length >= WAITING) return send(res, 503, { error: "Too many at once" });
+    const from = now;
+    inLine(() => answerFor(lat, lon, from)).then(
       (f) => send(res, 200, { ...f, run: began }, { "Cache-Control": "public, max-age=300", "X-Forecast-Run": new Date(began!).toISOString() }, zip),
       (err) => {
         // Without the place: where people look is nobody's business.
@@ -187,8 +225,9 @@ async function start() {
 }
 
 if (isMainThread) {
-  if (process.argv[2] === "load") {
-    loadJob(Date.parse(process.argv[3] ?? "")).then(
+  const what = process.argv[2];
+  if (what === "load" || what === "past") {
+    (what === "load" ? loadJob : loadPast)(Date.parse(process.argv[3] ?? "")).then(
       () => process.exit(0),
       (err) => {
         say(String(err));

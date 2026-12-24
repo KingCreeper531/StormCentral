@@ -78,7 +78,7 @@ export const hoursOf = (began: number) =>
   Array.from({ length: LAST }, (_, i) => i + 1).filter((h) => h <= 36 || onThe(began, h, h <= 192 ? 3 : 6));
 
 /** Several at a time, in order. */
-async function inTurns<T>(items: readonly T[], atOnce: number, run: (item: T, i: number) => Promise<void>) {
+export async function inTurns<T>(items: readonly T[], atOnce: number, run: (item: T, i: number) => Promise<void>) {
   let next = 0;
   await Promise.all(Array.from({ length: atOnce }, async () => {
     while (next < items.length) {
@@ -247,10 +247,13 @@ export async function isOut(began: number): Promise<boolean> {
 /** The same for the HRRR, which takes some 40 minutes longer. */
 export const hrrrIsOut = async (began: number) => (await get(`${fileOf(began, HRRR_LAST, true)}.idx`)) != null;
 
-/** Loads a run into `dir`. `script` is this very file, which the workers run too. */
-export async function loadRun(began: number, dir: string, script: string, log: (s: string) => void = () => {}): Promise<RunInfo> {
+/**
+ * Loads a run into `dir`. `script` is this very file, which the workers run too. `short`: only its first hours, for what
+ * is known about yesterday.
+ */
+export async function loadRun(began: number, dir: string, script: string, log: (s: string) => void = () => {}, short = false): Promise<RunInfo> {
   const start = performance.now();
-  const allHours = hoursOf(began);
+  const allHours = hoursOf(began).filter((h) => !short || h <= FIRST_HOURS);
   const indexes = new Map<number, Map<string, Range>>();
   await inTurns(allHours, 6, async (hour) => {
     const text = await get(`${fileOf(began, hour)}.idx`);
@@ -259,7 +262,7 @@ export async function loadRun(began: number, dir: string, script: string, log: (
   });
   // Without the HRRR there is still a forecast, a little less good for today and tomorrow.
   const hrrrIndexes = new Map<number, Map<string, Range>>();
-  if (began % (6 * 3_600_000) === 0 && (await hrrrIsOut(began))) {
+  if (!short && began % (6 * 3_600_000) === 0 && (await hrrrIsOut(began))) {
     await inTurns(Array.from({ length: HRRR_LAST }, (_, i) => i + 1), 6, async (hour) => {
       const text = await get(`${fileOf(began, hour, true)}.idx`);
       if (text) hrrrIndexes.set(hour, readIndex(new TextDecoder().decode(text)));
@@ -310,6 +313,7 @@ export async function loadRun(began: number, dir: string, script: string, log: (
         hours.push(hour);
         jobs.push({ url: fileOf(began, hour, field.hrrr), range });
       }
+      if (!hours.length && short) continue;
       if (!hours.length) throw new Error(`Nothing of ${field.id} in the run`);
       const steps = hours.length;
       const done = await Promise.all(
@@ -347,7 +351,8 @@ export async function loadRun(began: number, dir: string, script: string, log: (
     const info: RunInfo = { began, loaded: Date.now(), fields };
     await rm(scratch);
     await writeFile(path.join(tmp, FIRST, "run.json"), JSON.stringify({ ...info, fields: firsts } satisfies RunInfo));
-    await writeFile(path.join(tmp, "run.json"), JSON.stringify(info));
+    if (short) for (const f of await readdir(tmp)) if (f !== FIRST) await rm(path.join(tmp, f));
+    if (!short) await writeFile(path.join(tmp, "run.json"), JSON.stringify(info));
     const final = path.join(dir, name);
     await rm(final, { recursive: true, force: true });
     await rename(tmp, final);
