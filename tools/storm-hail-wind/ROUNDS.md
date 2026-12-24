@@ -33,6 +33,8 @@ Right marks a day more than NOAA's version 3, 147 days, range 99%; in brackets b
 | 1 | 4: NOAA's storms of 2018 to 2022 with their past | -0.06 [-0.35 to 0.29] (-0.11) | +0.19 [-0.19 to 0.58] (+0.09) | -0.05 [-0.19 to 0.09] (-0.05) | no |
 | 2 | 3: NOAA's chance and idea 4's, one curve | +0.17 [-0.10 to 0.44] (+0.15) | +0.20 [-0.10 to 0.51] (+0.12) | +0.02 [-0.08 to 0.12] (+0.03) | no |
 | 3 | 5: on top of that, shape, motion, neighbours | +0.16 [-0.13 to 0.45] (+0.14) | +0.35 [-0.09 to 0.85] (+0.25) | +0.04 [-0.10 to 0.20] (+0.03) | no |
+| 4 | 1: trees on the days read here, version 2's inputs | -0.51 [-0.88 to -0.10] (-0.45) | +0.19 [-0.29 to 0.70] (+0.06) | -0.18 [-0.34 to -0.01] (-0.19) | no; worse for hail |
+| 5 | 2: the same, learned only where people live | -0.86 [-1.30 to -0.45] (-0.82) | +0.01 [-0.51 to 0.57] (-0.09) | -0.12 [-0.30 to 0.05] (-0.15) | no; worse for hail |
 
 - **Idea 4** learned from 1,052 days and does as well as NOAA, not better. Right of 100: hail 38.3 to 38.6, wind 37.2 to 35.4, 2 inches 18.6 to 19.3. On the live days all three are a little below NOAA (-0.10, -0.11, -0.06, none clear). What a storm did over the last half hour is mostly in what it is now.
 
@@ -46,3 +48,6 @@ Written 22:21 UTC, before ideas 1 and 2 were counted:
 
 6. **Three together:** idea 3's curve with idea 1's chance as the third number. Idea 1 learns shape, motion and neighbours from many more days (all that were read), though from version 2's inputs.
 7. **The wind the radar measures.** ProbWind knows hail size, lightning, rotation and air, but not how fast the air in the storm moves towards or away from the radar. The lowest scan's velocity (level 3, one file per radar and scan) says that. For storms with a wind chance of 5% and more within 150 km of a radar: the strongest speed and the size of the area over 40 and 50 knots within the outline and 10 km around it, the height of the beam there, and the change against the scan before. On top of idea 5, for wind only. Known limits beforehand: only the part of the wind along the beam is seen, and far away only high above the ground.
+
+- **Idea 1** learned from 347 days. For hail it is worse than NOAA: version 2's files lack the reflectivity high in the storm, which idea 4 uses a lot. For wind it does as well as NOAA with fewer inputs of the air, probably because it knows shape and motion (a guess).
+- **Idea 2:** leaving out empty country costs two thirds of the rows and brings nothing, not even where people live for hail (47.4 of 100 right, NOAA 51.0).
