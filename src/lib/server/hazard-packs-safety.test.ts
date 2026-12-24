@@ -104,6 +104,20 @@ describe.each(["nws", "eccc"])("the hazard map in packs, from %s", (source) => {
     else expect(whole).toBeGreaterThan(5);
   });
 
+  it("says all that the full list says of itself: that it's old, not whole, or anything a later version adds", async () => {
+    vi.stubGlobal("fetch", async (url: string) => new Response(packBody(url.split("pack=")[1]!)!.slice()));
+    const { hazardsFromPacks } = await import("../feeds/hazard-packs-client");
+    const alerts = [warning("a", -100, 35, 6), warning("b", -90, 40, 6)];
+    const states: Partial<HazardsResponse>[] = [{ asOf: Date.UTC(2026, 11, 23, 23) }, { failed: ["nws"], missing: ["late"] }, { partial: true, old: 90, listChanged: at(-1) }, { later: "said" } as Partial<HazardsResponse>];
+    for (const [n, said] of states.entries()) {
+      const list: HazardsResponse = { alerts, updated: at(0), failed: [], made: { run: "a", n }, ...said };
+      const answer = hazardPacker()(list);
+      const asking = hazardsFromPacks(source, async () => JSON.parse(JSON.stringify(answer)));
+      await vi.advanceTimersByTimeAsync(100);
+      expect(await asking).toEqual({ ...list, packed: true });
+    }
+  });
+
   it("never goes back to an older list, of packs or whole, whatever fails and whatever the clock does", async () => {
     const { newestHazards, sameHazards } = await import("../alerts");
     const roll = dice(41);
