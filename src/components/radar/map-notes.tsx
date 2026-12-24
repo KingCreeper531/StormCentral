@@ -81,6 +81,18 @@ function CoverageNote({ data: d }: { data: RadarData }) {
   );
 }
 
+/** With the automatic outlook on and no area on the map: whether it has none or can't be had are two different things. */
+function AutoOutlookNote({ data: d }: { data: RadarData }) {
+  const t = useT();
+  const { status, areas } = d.autoOutlook;
+  if (areas.length || (status !== "ready" && status !== "unavailable")) return null;
+  return (
+    <p role="status" className="overlay px-3 py-2 text-sm text-ink">
+      {t(status === "ready" ? "Automatic storm outlook: no area drawn right now. Severe storms can still happen." : "Automatic storm outlook: not available right now.")}
+    </p>
+  );
+}
+
 /** What the loop can't show, and which satellite picture is on. These follow the loop. */
 function LoopNotes({ data: d }: { data: RadarData }) {
   const t = useT();
@@ -159,6 +171,7 @@ export const MapNotes = memo(function MapNotes({ data: d, legends, onPickDate, c
         </div>
       )}
       <LoopNotes data={d} />
+      <AutoOutlookNote data={d} />
       {layers.showWaves && <WaveLegend grid={waves.data} hour={d.waveHour} onHour={d.setWaveHour} pending={waves.isLoading} error={waves.error} timeZone={timeZone} />}
       {layers.modelField !== "off" && <ModelFieldBar field={layers.modelField} model={model} timeZone={timeZone} />}
       <ArchiveStrip timeZone={timeZone} onPick={onPickDate} className="w-full max-w-sm" />

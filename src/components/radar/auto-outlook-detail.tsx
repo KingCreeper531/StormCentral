@@ -2,23 +2,27 @@
 
 import { ChevronRight, ExternalLink, X } from "lucide-react";
 import { useEffect, useMemo, useRef } from "react";
-import { useHazards, useOutlook } from "@/hooks/queries";
+import { useHazards, useOutlook, usOnly } from "@/hooks/queries";
 import { useFormat } from "@/hooks/use-format";
 import type { OutlookResponse, WeatherAlert } from "@/lib/api/types";
-import { officialFor, spcRisk } from "@/lib/auto-outlook/official";
+import { inForce, officialFor, spcRisk } from "@/lib/auto-outlook/official";
 import type { AutoArea, AutoOutlook } from "@/lib/auto-outlook/types";
 import { outlookWords } from "@/lib/auto-outlook/words";
+import { hazardsIncomplete } from "@/lib/alerts";
 import { eventName } from "@/lib/i18n/nws-events";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
-import { untilIn } from "@/lib/weather/view";
+import { issuedIn, untilIn } from "@/lib/weather/view";
+import { useLasting } from "@/hooks/use-lasting";
+import type { AutoOutlookState } from "@/hooks/use-auto-outlook";
 import { AUTO_OUTLOOK_COLOR } from "../map/layers/auto-outlook-layer";
 import { IconButton } from "../ui/button";
+import { PanelBoundary } from "../ui/panel-boundary";
 import { HazardSwatch } from "./alert-list";
 
 const SPC_DISCUSSIONS = "https://www.spc.noaa.gov/products/md/";
+const NWS = "https://www.weather.gov/";
 const SPC_OUTLOOK = "https://www.spc.noaa.gov/products/outlook/day1otlk.html";
-const sentence = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 /** How many official products are named; the rest are on the map. */
 const NAMED = 4;
 
@@ -44,42 +48,132 @@ function Part({ title, lines }: { title: string; lines: string[] }) {
   );
 }
 
-/** One area of the automatic storm outlook in words. What's official about the same place stands above ours. Unstyled container, like `AlertDetail`. */
-export function AutoOutlookDetail({
-  area,
-  outlook,
-  alerts,
-  onAlert,
-  now,
-  timeZone,
-  onClose,
-  hideTitle = false,
-  className,
-}: {
-  area: AutoArea;
-  outlook: AutoOutlook;
+/** Who wrote it: the first line, whatever comes after. */
+function Author() {
+  const t = useT();
+  return <p className="text-sm leading-6 font-medium text-ink">{t("Written by Storm Central's computer, not by the Storm Prediction Center. An unofficial experiment, not a warning.")}</p>;
+}
+
+/** What the National Weather Service and its Storm Prediction Center have for the same place. */
+function Official({ area, alerts, alertsFailed, onAlert, now, timeZone }: Pick<DetailProps, "alerts" | "alertsFailed" | "onAlert" | "now" | "timeZone"> & { area: AutoArea }) {
+  const t = useT();
+  // The discussions and watches, also when the map doesn't draw them.
+  const hazards = usOnly(useHazards(true));
+  const official = useMemo(() => officialFor(area, [...alerts, ...(hazards.data?.alerts ?? [])]), [area, alerts, hazards.data]);
+  // The first load takes a few seconds: until then it says so, and after that that something is missing.
+  const slow = useLasting(hazards.waiting, 10_000);
+  const failed = alertsFailed || slow || (!hazards.waiting && hazardsIncomplete(hazards, now));
+  const spc = useOutlook(true);
+  const outlook = spc.data as (OutlookResponse & { expires?: string | null }) | undefined;
+  // An outlook that's over says nothing about now.
+  const risk = useMemo(() => (outlook && Date.parse(outlook.expires ?? "") > now ? spcRisk(area, outlook.features) : null), [outlook, area, now]);
+  const opens = (a: WeatherAlert) => !!onAlert && alerts.some((x) => x.id === a.id);
+  return (
+    <section>
+      <h4 className="text-[0.8125rem] font-semibold text-ink">{t("Official for this area")}</h4>
+      {failed ? (
+        <p role="status" className="mt-1 text-sm leading-6 text-ink">
+          {t("Official products couldn't be loaded.")} <OfficialLink href={NWS}>{t("Warnings on weather.gov")}</OfficialLink>
+        </p>
+      ) : (
+        hazards.waiting && (
+          <p role="status" className="mt-1 text-sm leading-6 text-ink-3">
+            {t("Loading official products")}
+          </p>
+        )
+      )}
+      {official.length > 0 && (
+        <ul className="mt-1 space-y-0.5">
+          {official.slice(0, NAMED).map((a) => (
+            <li key={a.id} className="flex items-baseline gap-2 text-sm leading-6">
+              <HazardSwatch color={a.color} />
+              {opens(a) ? (
+                <button type="button" onClick={() => onAlert!(a)} className="min-h-6 text-left text-accent hover:underline pointer-coarse:min-h-11">
+                  {eventName(t.lang, a.event)}
+                </button>
+              ) : (
+                <span className="text-ink">{eventName(t.lang, a.event)}</span>
+              )}
+              <span className="text-ink-3 tabular">{t("until {when}", { when: untilIn(timeZone, a.ends ?? a.expires, now, t) })}</span>
+            </li>
+          ))}
+          {official.length > NAMED && <li className="text-sm leading-6 text-ink-3">{t("and {n} more on the map", { n: official.length - NAMED })}</li>}
+        </ul>
+      )}
+      <div className="mt-1 flex flex-col items-start gap-0.5 text-sm leading-6">
+        <OfficialLink href={SPC_OUTLOOK}>{t("Storm Prediction Center's outlook for today")}</OfficialLink>
+        {risk?.name ? (
+          <p className="text-ink">{t(risk.share > 0.9 ? "{risk} (level {n} of 5) in this area" : "{risk} (level {n} of 5) in part of this area", { risk: t(risk.name), n: risk.level })}.</p>
+        ) : risk ? (
+          // Under a warning or a watch, "no level here" would be the wrong thing to read.
+          !inForce(official) && !failed && !hazards.waiting && <p className="text-ink">{t("The Storm Prediction Center's outlook has no severe level here. Ours differs.")}</p>
+        ) : (
+          (spc.isError || outlook) && <p className="text-ink">{t("The Storm Prediction Center's outlook couldn't be loaded.")}</p>
+        )}
+        <OfficialLink href={SPC_DISCUSSIONS}>{t("Discussions of the Storm Prediction Center")}</OfficialLink>
+      </div>
+    </section>
+  );
+}
+
+function Text({ area, outlook, now, timeZone }: { area: AutoArea; outlook: AutoOutlook; now: number; timeZone: string | undefined }) {
+  const t = useT();
+  const fmt = useFormat();
+  const words = useMemo(() => outlookWords(area, outlook, { t, fmt, zone: timeZone, now }), [area, outlook, t, fmt, timeZone, now]);
+  return (
+    <>
+      <div className="space-y-2 text-sm leading-6 text-ink-2">
+        <p>{words.lead}</p>
+        <p>{words.size}</p>
+        <p>{words.place}</p>
+      </div>
+      {words.measured.length > 0 && <Part title={t("When this was written")} lines={words.measured} />}
+      <details className="group border-t border-line pt-2">
+        <summary className="flex min-h-8 cursor-pointer list-none items-center gap-1.5 text-[0.8125rem] font-semibold text-ink pointer-coarse:min-h-11 [&::-webkit-details-marker]:hidden">
+          <ChevronRight className="size-4 transition-transform group-open:rotate-90" aria-hidden />
+          {t("Details for weather fans")}
+        </summary>
+        <ul className="mt-1 list-disc space-y-1 pl-4 text-sm leading-6 text-ink-2">
+          {words.details.map((l) => (
+            <li key={l}>{l}</li>
+          ))}
+        </ul>
+        <p className="label mt-2">{words.source}</p>
+      </details>
+      <p className="label">{t("Updated {time}", { time: issuedIn(timeZone, outlook.made, now, t) })}</p>
+    </>
+  );
+}
+
+interface DetailProps {
+  /** Null once the area isn't drawn any more. */
+  area: AutoArea | null;
+  state: AutoOutlookState;
   /** Every official product that can be opened here. */
   alerts: WeatherAlert[];
+  /** The official warnings couldn't be loaded. */
+  alertsFailed: boolean;
   onAlert?: (a: WeatherAlert) => void;
   now: number;
   timeZone: string | undefined;
   onClose?: () => void;
   hideTitle?: boolean;
   className?: string;
-}) {
+}
+
+/**
+ * One area of the automatic storm outlook in words. What's official about the same place stands above ours. An open text
+ * whose area is gone, or whose data got too old, says so instead of vanishing. Unstyled container, like `AlertDetail`.
+ */
+export function AutoOutlookDetail({ area, state, alerts, alertsFailed, onAlert, now, timeZone, onClose, hideTitle = false, className }: DetailProps) {
   const t = useT();
-  const fmt = useFormat();
-  // The discussions and watches, also when the map doesn't draw them.
-  const hazards = useHazards(true);
-  const official = useMemo(() => officialFor(area, [...alerts, ...(hazards.data?.alerts ?? [])]), [area, alerts, hazards.data]);
-  const spc = useOutlook(true).data as (OutlookResponse & { expires?: string | null }) | undefined;
-  // An outlook that's over says nothing about now.
-  const risk = useMemo(() => (spc && Date.parse(spc.expires ?? "") > now ? spcRisk(area, spc.features) : null), [spc, area, now]);
-  const words = useMemo(() => outlookWords(area, outlook, { t, fmt, zone: timeZone, now }), [area, outlook, t, fmt, timeZone, now]);
-  const opens = (a: WeatherAlert) => !!onAlert && alerts.some((x) => x.id === a.id);
   // Opened from a list further down, a phone's sheet stays scrolled: who wrote this has to be read first.
   const box = useRef<HTMLDivElement>(null);
-  useEffect(() => box.current?.closest(".overflow-y-auto")?.scrollTo({ top: 0 }), [area.id]);
+  const id = area?.id;
+  useEffect(() => {
+    // Nothing is returned: newer browsers' scrollTo gives a promise, which React would take for a clean-up and call.
+    box.current?.closest(".overflow-y-auto")?.scrollTo({ top: 0 });
+  }, [id]);
   return (
     <div ref={box} className={cn("min-w-0 space-y-4", className)}>
       {!hideTitle && (
@@ -93,56 +187,23 @@ export function AutoOutlookDetail({
           )}
         </div>
       )}
-      <p className="text-sm leading-6 font-medium text-ink">{t("Written by Storm Central's computer, not by the Storm Prediction Center. An unofficial experiment, not a warning.")}</p>
-      <section>
-        <h4 className="text-[0.8125rem] font-semibold text-ink">{t("Official for this area")}</h4>
-        {official.length > 0 && (
-          <ul className="mt-1 space-y-0.5">
-            {official.slice(0, NAMED).map((a) => (
-              <li key={a.id} className="flex items-baseline gap-2 text-sm leading-6">
-                <HazardSwatch color={a.color} />
-                {opens(a) ? (
-                  <button type="button" onClick={() => onAlert!(a)} className="min-h-6 text-left text-accent hover:underline pointer-coarse:min-h-11">
-                    {eventName(t.lang, a.event)}
-                  </button>
-                ) : (
-                  <span className="text-ink">{eventName(t.lang, a.event)}</span>
-                )}
-                <span className="text-ink-3 tabular">{t("until {when}", { when: untilIn(timeZone, a.ends ?? a.expires, now, t) })}</span>
-              </li>
-            ))}
-            {official.length > NAMED && <li className="text-sm leading-6 text-ink-3">{t("and {n} more on the map", { n: official.length - NAMED })}</li>}
-          </ul>
-        )}
-        <div className="mt-1 flex flex-col items-start gap-0.5 text-sm leading-6">
-          <OfficialLink href={SPC_OUTLOOK}>{t("Storm Prediction Center's outlook for today")}</OfficialLink>
-          {risk && (
-            <p className="text-ink">
-              {risk.name ? t(risk.share > 0.9 ? "{risk} (level {n} of 5) in this area" : "{risk} (level {n} of 5) in part of this area", { risk: t(risk.name), n: risk.level }) : sentence(t("no severe risk in this area"))}.
-            </p>
-          )}
-          {risk && risk.share < 0.5 && <p className="text-ink">{t("Ours disagrees: the Storm Prediction Center has no severe risk for most of this area today. The official outlook counts.")}</p>}
+      <Author />
+      {area && state.status === "ready" ? (
+        // Whatever is wrong with ours, the official part above it stays.
+        <>
+          <Official area={area} alerts={alerts} alertsFailed={alertsFailed} onAlert={onAlert} now={now} timeZone={timeZone} />
+          <PanelBoundary name="auto-outlook-text" resetKey={area.id} fallback={() => <p className="text-sm leading-6 text-ink">{t("Not available right now.")}</p>}>
+            <Text area={area} outlook={state.outlook} now={now} timeZone={timeZone} />
+          </PanelBoundary>
+        </>
+      ) : (
+        <>
+          <p role="status" className="text-sm leading-6 text-ink">
+            {t(state.status === "ready" ? "This area isn't drawn any more. The newest areas are listed in Layers. Severe storms can still happen." : "Not available right now.")}
+          </p>
           <OfficialLink href={SPC_DISCUSSIONS}>{t("Discussions of the Storm Prediction Center")}</OfficialLink>
-        </div>
-      </section>
-      <div className="space-y-2 text-sm leading-6 text-ink-2">
-        <p>{words.lead}</p>
-        <p>{words.place}</p>
-      </div>
-      {words.measured.length > 0 && <Part title={t("What was measured")} lines={words.measured} />}
-      <Part title={t("What speaks against it")} lines={words.against} />
-      <details className="group border-t border-line pt-2">
-        <summary className="flex min-h-8 cursor-pointer list-none items-center gap-1.5 text-[0.8125rem] font-semibold text-ink pointer-coarse:min-h-11 [&::-webkit-details-marker]:hidden">
-          <ChevronRight className="size-4 transition-transform group-open:rotate-90" aria-hidden />
-          {t("Details for weather fans")}
-        </summary>
-        <ul className="mt-1 list-disc space-y-1 pl-4 text-sm leading-6 text-ink-2">
-          {words.details.map((l) => (
-            <li key={l}>{l}</li>
-          ))}
-        </ul>
-        <p className="label mt-2">{words.source}</p>
-      </details>
+        </>
+      )}
     </div>
   );
 }

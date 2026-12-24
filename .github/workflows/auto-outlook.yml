@@ -21,32 +21,49 @@ concurrency:
 jobs:
   outlook:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
+      - name: Get the published outlook
+        run: |
+          # 2 means there's no such branch yet; anything else is GitHub not answering, which isn't the same.
+          found=0; git ls-remote --exit-code --heads origin outlook-data > /dev/null || found=$?
+          if [ "$found" = 0 ]; then
+            git fetch --depth=1 origin outlook-data
+            git worktree add "$RUNNER_TEMP/outlook-data" FETCH_HEAD
+            git -C "$RUNNER_TEMP/outlook-data" switch -c outlook-data
+          elif [ "$found" = 2 ]; then
+            git worktree add --orphan -b outlook-data "$RUNNER_TEMP/outlook-data"
+          else
+            echo "::error::GitHub didn't say whether there's an outlook-data branch."; exit 1
+          fi
+      # Half of the starts find the newest run out already: they end here, before anything is installed.
+      - name: Look for something new
+        id: look
+        run: |
+          newest="$(date -u -d '1 hour ago' +%Y-%m-%dT%H)"
+          last="$(node -p 'JSON.parse(fs.readFileSync(process.argv[1], "utf8")).run' "$RUNNER_TEMP/outlook-data/outlook.json" 2> /dev/null || true)"
+          echo "Newest run: $newest, published: ${last:-none}"
+          if [ "${last:0:13}" = "$newest" ]; then echo "new=false" >> "$GITHUB_OUTPUT"; else echo "new=true" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/setup-node@v5
+        if: steps.look.outputs.new == 'true'
         with:
           node-version: 22
           cache: npm
       - name: Install
+        if: steps.look.outputs.new == 'true'
         run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Build
+        if: steps.look.outputs.new == 'true'
         run: npx esbuild outlook/main.ts --bundle --platform=node --format=esm --target=node22 --outfile=outlook/out/outlook.mjs --log-level=warning
-      - name: Get the published outlook
-        run: |
-          if git fetch --depth=1 origin outlook-data; then
-            git worktree add "$RUNNER_TEMP/outlook-data" FETCH_HEAD
-            git -C "$RUNNER_TEMP/outlook-data" switch -c outlook-data
-          elif [ -z "$(git ls-remote --heads origin outlook-data)" ]; then
-            git worktree add --orphan -b outlook-data "$RUNNER_TEMP/outlook-data"
-          else
-            echo "::error::Couldn't get the outlook-data branch."; exit 1
-          fi
       - name: Write the outlook
+        if: steps.look.outputs.new == 'true'
         env:
           OUTLOOK_FILE: ${{ runner.temp }}/outlook-data/outlook.json
         run: node outlook/out/outlook.mjs
+      # After a failed run too: what was mailed is kept there, so it isn't mailed every hour.
       - name: Publish
+        if: steps.look.outputs.new == 'true' && !cancelled()
         working-directory: ${{ runner.temp }}/outlook-data
         run: |
           mkdir -p website

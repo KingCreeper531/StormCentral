@@ -2,7 +2,8 @@ import { readFileSync } from "node:fs";
 import { deflateSync, inflateSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import type { OutlookFeature, WeatherAlert } from "../api/types";
-import { parseAutoOutlook } from "../feeds/auto-outlook";
+import { MAX_AGE_MS, parseAutoOutlook, timeLeft } from "../feeds/auto-outlook";
+import { outlookState } from "@/hooks/use-auto-outlook";
 import { pointInRing } from "../geo";
 import "../i18n/all";
 import { translator } from "../i18n/core";
@@ -13,9 +14,9 @@ import { groups, MIN_SQUARES, outline } from "./areas";
 import { gauss, top } from "./fields";
 import { readGrib2 } from "./grib2";
 import { COLS, fromPoint, middleOf, NX, ROWS, squareOf, toPoint } from "./grid";
-import { officialFor, spcRisk } from "./official";
+import { inForce, officialFor, overlap, spcRisk } from "./official";
 import type { AutoArea, AutoOutlook } from "./types";
-import { currentAreas, mainKinds, outlookWords, tenths } from "./words";
+import { mainKinds, outlookWords, shareForSize, tenths } from "./words";
 
 const HOUR = 3_600_000;
 const RUN = Date.parse("2026-05-12T21:00:00Z");
@@ -42,7 +43,7 @@ const area = (over: Partial<AutoArea> = {}): AutoArea => ({
 const outlook = (areas = [area()]): AutoOutlook => ({ v: 1, run: iso(0), made: iso(1.2), radar: iso(1.15), from: iso(2), to: iso(7), areas });
 const read = (lang: "en" | "es", a = area(), units: keyof typeof UNIT_PRESETS = "imperial") =>
   outlookWords(a, outlook([a]), { t: translator(lang), fmt: { ...formatters(UNIT_PRESETS[units]), units: UNIT_PRESETS[units] }, zone: "America/Chicago", now: RUN + 1.3 * HOUR });
-const all = (w: ReturnType<typeof read>) => [w.lead, w.place, ...w.measured, ...w.against, ...w.details, w.source];
+const all = (w: ReturnType<typeof read>) => [w.lead, w.size, w.place, ...w.measured, ...w.details, w.source];
 
 /** A field as GRIB2 with one number a point (`template` 0) or a PNG (41). */
 function message(nx: number, ny: number, packed: number[], template: 0 | 41, bitmap?: number[]): Uint8Array {
@@ -185,19 +186,15 @@ describe("the words", () => {
   it("say what, where and when, with the numbers of the data", () => {
     const w = read("en");
     const text = (x: string) => x.replace(/\u202f|\u00a0/g, " ").replace(/ CDT/g, "");
-    expect(text(w.lead)).toBe(
-      "Storms with damaging wind and large hail are possible in northeastern Oklahoma and southern Kansas between 6:00 PM and 11:00 PM. In the test, about 9 in 10 areas like this one had at least one severe report.",
-    );
-    expect(text(w.place)).toBe("For one place in the area, the chance of a severe report within 25 mi is about 2 in 10, and about 6 in 10 where it's highest.");
-    expect(text(w.measured[1]!)).toBe("The 7:00 PM balloon at Norman, OK, 20 mi outside the area, found drier air near the ground and less energy for storms than the model had for that hour.");
-    expect(w.against[0]).toContain("warm air above");
+    expect(text(w.lead)).toBe("Storms with damaging wind and large hail are possible in northeastern Oklahoma and southern Kansas between 6:00 PM and 11:00 PM. Storms may already be there before 6:00 PM.");
+    expect(text(w.place)).toBe("For one place in the area, the chance of a severe report within 25 mi is about 2 in 10, and about 6 in 10 where it's highest. The edge isn't exact: storms can be severe outside it too.");
     // The units of the trade are in the details only.
-    expect([w.lead, w.place, ...w.measured, ...w.against].join(" ")).not.toMatch(/J\/kg|m²/);
+    expect([w.lead, w.size, w.place, ...w.measured].join(" ")).not.toMatch(/J\/kg|m²/);
     // The chances of single kinds failed the proof: no numbers for them.
     expect(w.details[0]).toMatch(/likeliest first: damaging wind, large hail, tornadoes\./);
     expect(w.details[0]).not.toMatch(/\d in 10/);
     expect(w.details.join(" ")).toContain("1,500 to 3,150 J/kg");
-    expect(w.details.join(" ")).toContain("CAPE 1,400 and 3,000 J/kg");
+    expect(w.details.join(" ")).toMatch(/Balloon at Norman, OK \(.*, 0 hours old, 20.mi outside the area\).*CAPE 1,400 and 3,000 J\/kg/);
     expect(w.details.join(" ")).toContain("3° warmer, dew points 3° lower (drier)");
   });
 
@@ -209,10 +206,39 @@ describe("the words", () => {
     expect(at(120, 3)[0]).toMatch(/^At 5:09 PM( CDT)? strong storms were on radar in the area already\.$/);
   });
 
-  it("never tell anyone to doubt a danger", () => {
+  it("tell of the balloon only while it's fresh and near; later it's in the details, with age and distance", () => {
+    const b = area().balloon!;
+    const at = (km: number, hoursOld: number) => read("en", area({ balloon: { ...b, km, time: new Date(RUN + (1.3 - hoursOld) * HOUR).toISOString() } }));
+    expect(at(0, 2.9).measured[1]).toContain("inside the area, found drier air near the ground and less energy for storms than the model");
+    expect(at(48, 1).measured).toHaveLength(2);
+    for (const w of [at(49, 1), at(0, 3.1)]) expect(w.measured).toHaveLength(1);
+    expect(at(63, 7).details.join(" ")).toMatch(/7 hours old, 39.mi outside the area/);
     // Our way of working out CAPE gives an eighth less than the model's: that alone is no difference to name.
-    expect(read("en", area({ balloon: { ...area().balloon!, measured: { cape: 2650, dew: 20, shear: 19 } } })).measured[1]).toContain("about what the model had");
-    for (const s of all(read("en"))) expect(s).not.toMatch(/doubt|unlikely|don't worry/i);
+    expect(read("en", area({ balloon: { ...b, measured: { cape: 2650, dew: 20, shear: 19 } } })).measured[1]).toContain("about what the model had");
+  });
+
+  it("say how areas of the same size did, and whether the test covered the hour", () => {
+    expect([10_000, 20_000, 50_000, 100_000, 400_000].map(shareForSize)).toEqual([0.35, 0.66, 0.79, 0.85, 1]);
+    expect(read("en", area({ km2: 12_000 })).size).toBe("In the test, about 4 in 10 areas of this size had at least one severe report.");
+    expect(read("en").details.at(-1)).toContain("21:00 UTC, is one of those hours");
+    const o = { ...outlook(), run: iso(1) };
+    expect(outlookWords(area(), o, { t: translator("en"), fmt: { ...formatters(UNIT_PRESETS.imperial), units: UNIT_PRESETS.imperial }, zone: "UTC", now: RUN }).details.at(-1)).toContain("22:00 UTC, is between those hours and wasn't tested");
+  });
+
+  it("join Spanish days as people do, around midnight too", () => {
+    const o = { ...outlook(), run: "2026-05-13T03:00:00Z", radar: "2026-05-13T04:10:00Z", from: "2026-05-13T05:00:00Z", to: "2026-05-13T10:00:00Z" };
+    for (const now of ["2026-05-13T04:20:00Z", "2026-05-13T06:20:00Z"]) {
+      const w = outlookWords(area({ radar: { strong: 3, hail: 0 } }), o, { t: translator("es"), fmt: { ...formatters(UNIT_PRESETS.imperial), units: UNIT_PRESETS.imperial }, zone: "America/Chicago", now: Date.parse(now) });
+      for (const s of all(w)) expect(s).not.toMatch(/\b[dD]e el |\b[aA] el |\.\./);
+    }
+  });
+
+  it("have a name for Washington", () => {
+    for (const lang of ["en", "es"] as const) expect(read(lang, area({ states: [{ code: "DC", part: "all" }] })).lead).toContain("Washington, D.C.");
+  });
+
+  it("never tell anyone to doubt a danger, and never make a chance small", () => {
+    for (const s of all(read("en"))) expect(s).not.toMatch(/\bdoubt|unlikely|don't worry|\bonly\b|\blow\b|less likely/i);
   });
 
   it("are all there in Spanish, in metric units too", () => {
@@ -222,7 +248,7 @@ describe("the words", () => {
       expect(s).not.toMatch(/\{|\.\.|undefined|NaN/);
       expect(s).not.toMatch(/\b(the|storms|between|with|and|of|instead|had)\b/i);
     }
-    for (const label of ["Automatic storm outlook", "Automatic, unofficial", "Automatic storm outlook (Experiment)", "What speaks against it", "Official for this area", "Details for weather fans", "no severe risk in this area"]) expect(ES[label]).toBeTruthy();
+    for (const label of ["Automatic storm outlook", "Automatic, unofficial", "Automatic storm outlook (Experiment)", "When this was written", "Official for this area", "Details for weather fans", "Not available right now.", "No area drawn right now. Severe storms can still happen."]) expect(ES[label]).toBeTruthy();
   });
 
   it("never sound like a warning and never call a place safe", () => {
@@ -245,18 +271,64 @@ describe("showing it", () => {
     expect(normalizeRadar({ ...DEFAULT_RADAR, showAutoOutlook: undefined as unknown as boolean }).showAutoOutlook).toBe(false);
   });
 
-  it("disappears when its data is older than two model runs or its hours are over", () => {
-    const o = outlook();
-    expect(currentAreas(o, RUN + 1.3 * HOUR)).toHaveLength(1);
-    expect(currentAreas(o, RUN + 3.4 * HOUR)).toHaveLength(1);
-    expect(currentAreas(o, RUN + 3.6 * HOUR)).toEqual([]);
-    expect(currentAreas(null, RUN)).toEqual([]);
+  it("is over by the server's clock, not by the device's", () => {
+    expect(timeLeft(outlook(), RUN + 1.3 * HOUR).leftMs).toBe(MAX_AGE_MS - 1.3 * HOUR);
+    expect(() => timeLeft(outlook(), RUN + 3.6 * HOUR)).toThrow("out of date");
+    // From the future: broken.
+    expect(() => timeLeft(outlook(), RUN - HOUR)).toThrow("out of date");
+    const answer = { ...outlook(), leftMs: 20 * 60_000 };
+    expect(outlookState(true, answer, 19 * 60_000, false)).toMatchObject({ status: "ready", areas: [{ id: "2026-05-12T21-1" }] });
+    expect(outlookState(true, answer, 21 * 60_000, false)).toEqual({ status: "unavailable", outlook: null, areas: [] });
   });
 
-  it("takes a whole file or none", () => {
-    expect(parseAutoOutlook(JSON.parse(JSON.stringify(outlook()))).areas).toHaveLength(1);
-    expect(parseAutoOutlook(outlook([])).areas).toEqual([]);
-    for (const bad of [null, {}, "x", { ...outlook(), v: 2 }, { ...outlook(), run: "soon" }, { ...outlook(), areas: [{ id: "a" }] }]) expect(() => parseAutoOutlook(bad)).toThrow();
+  it("tells apart having no area, not being available and still loading", () => {
+    expect(outlookState(true, { ...outlook([]), leftMs: 1000 }, 0, false).status).toBe("ready");
+    expect(outlookState(true, undefined, 0, true).status).toBe("unavailable");
+    expect(outlookState(true, undefined, 0, false).status).toBe("loading");
+    expect(outlookState(false, { ...outlook(), leftMs: 1000 }, 0, false).status).toBe("off");
+  });
+
+  it("takes whole areas only, and never throws anything but an error of its own", () => {
+    const parse = (o: unknown) => parseAutoOutlook(JSON.stringify(o));
+    const good = JSON.parse(JSON.stringify(area())) as Record<string, unknown>;
+    expect(parse(outlook()).areas).toEqual([good]);
+    expect(parse(outlook([])).areas).toEqual([]);
+    for (const bad of [null, {}, "x", [], { ...outlook(), v: 2 }, { ...outlook(), run: "soon" }, { ...outlook(), areas: null }, { ...outlook(), areas: [null] }]) expect(() => parse(bad)).toThrow("can't be read");
+    expect(() => parseAutoOutlook("<html>")).toThrow("can't be read");
+    expect(() => parseAutoOutlook(" ".repeat(1_000_001))).toThrow("too large");
+    // Every field, everywhere, swapped for things it can't be: that area goes, the good one stays.
+    const wrong = [null, {}, [], "x", -99_999_999];
+    let tried = 0;
+    const swap = (at: Record<string, unknown>, root: Record<string, unknown>) => {
+      for (const key of Object.keys(at)) {
+        const was = at[key];
+        for (const w of wrong) {
+          if (w === null && (key === "balloon" || key === "stations" || ((key === "from" || key === "to") && at !== root))) continue;
+          at[key] = w;
+          if (typeof w === "string" && key === "id") continue;
+          const areas = parse({ ...outlook(), areas: [root, area({ id: "good" })] }).areas;
+          expect(areas.map((a) => a.id), `${key} = ${JSON.stringify(w)}`).toEqual(["good"]);
+          tried++;
+        }
+        at[key] = was;
+        if (was && typeof was === "object") swap(was as Record<string, unknown>, root);
+      }
+    };
+    const small = { ...good, ring: (good.ring as unknown[]).slice(0, 5) };
+    swap(small, small);
+    expect(tried).toBeGreaterThan(200);
+    for (const [k, v] of [["states", [{ code: "AK", part: "n" }]], ["states", [{ code: "constructor", part: "n" }]], ["states", [{ code: "OK", part: "constructor" }]], ["balloon", { ...area().balloon!, name: "Click here, OK" }], ["id", "<b>"]] as const) expect(() => parse({ ...outlook(), areas: [{ ...good, [k]: v }] }), k).toThrow();
+    expect(parse({ ...outlook(), areas: Array(60).fill(good) }).areas).toHaveLength(40);
+  });
+
+  it("settles faraway shapes by their boxes", () => {
+    let asked = 0;
+    const ring = Array.from({ length: 5000 }, (_, i): [number, number] => [-70 + Math.cos(i / 796) * 2, 44 + Math.sin(i / 796) * 2]);
+    const far = new Proxy(ring, { get: (r, k) => (typeof k === "string" && /^\d+$/.test(k) && asked++, Reflect.get(r, k)) });
+    const g = { type: "Polygon" as const, coordinates: [far] };
+    for (let i = 0; i < 50; i++) expect(overlap(area(), g)).toBe(false);
+    // Once, to find its box.
+    expect(asked).toBeLessThan(2 * ring.length);
   });
 
   it("puts official products about the same place first", () => {
@@ -265,6 +337,8 @@ describe("showing it", () => {
     const a = (id: string, event: string, rank: number, geometry = box(0.2), source = "nws") => ({ id, event, rank, geometry, source }) as unknown as WeatherAlert;
     const list = [a("md", "Mesoscale Discussion", 28), a("w", "Tornado Warning", 90), a("far", "Tornado Warning", 90, box(0.2, lon + 15)), a("flood", "Flood Watch", 24), a("big", "Tornado Watch", 40, box(9)), a("w", "Tornado Warning", 90), a("own", "Tornado Warning", 90, box(0.2), "spotter")];
     expect(officialFor(area(), list).map((x) => x.id)).toEqual(["w", "big", "md"]);
+    expect(inForce(officialFor(area(), list))).toBe(true);
+    expect(inForce(officialFor(area(), [a("md", "Mesoscale Discussion", 28)]))).toBe(false);
   });
 
   it("says what the Storm Prediction Center's outlook has there, and for how much of it", () => {

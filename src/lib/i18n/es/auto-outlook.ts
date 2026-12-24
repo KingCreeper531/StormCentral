@@ -9,7 +9,6 @@ export const AUTO_OUTLOOK: Record<string, string> = {
   "Official for this area": "Oficial para esta área",
   "and {n} more on the map": "y {n} más en el mapa",
   "Discussions of the Storm Prediction Center": "Discusiones del Centro de Predicción de Tormentas",
-  "What speaks against it": "Qué habla en contra",
   "northern {state}": "el norte de {state}",
   "northeastern {state}": "el noreste de {state}",
   "eastern {state}": "el este de {state}",
@@ -47,10 +46,6 @@ export const AUTO_OUTLOOK: Record<string, string> = {
   "The model has storms in or near {n}% of the area in these hours, with winds up to {wind} near the ground.":
     "El modelo tiene tormentas en el {n} % del área o cerca en estas horas, con vientos de hasta {wind} cerca del suelo.",
   "They would move {heading} at about {speed}.": "Se moverían hacia {heading} a unos {speed}.",
-  "There is little energy for storms.": "Hay poca energía para tormentas.",
-  "The wind changes little with height, so storms may not last long.": "El viento cambia poco con la altura, así que las tormentas pueden durar poco.",
-  "High cloud bases make tornadoes less likely.": "Las bases altas de las nubes hacen menos probables los tornados.",
-  "The model has storms in or near only {n}% of the area.": "El modelo tiene tormentas solo en el {n} % del área o cerca.",
   "{count} weather stations in the area ({time}), compared with the model: {temp}, {dew}.":
     "{count} estaciones meteorológicas del área ({time}), comparadas con el modelo: {temp}, {dew}.",
   "{n} warmer": "{n} más cálido",
@@ -64,14 +59,10 @@ export const AUTO_OUTLOOK: Record<string, string> = {
   "{who} found about what the model had for that hour.": "{who} encontró casi lo mismo que tenía el modelo para esa hora.",
   "Written by Storm Central's computer, not by the Storm Prediction Center. An unofficial experiment, not a warning.":
     "Escrito por la computadora de Storm Central, no por el Centro de Predicción de Tormentas. Un experimento no oficial, no un aviso.",
-  "In the test, {n} areas like this one had at least one severe report.": "En la prueba, {n} áreas como esta tuvieron al menos un reporte de tiempo severo.",
   "For one place in the area, the chance of a severe report within {distance} is {n}.":
     "Para un lugar del área, la probabilidad de un reporte severo a menos de {distance} es {n}.",
   "For one place in the area, the chance of a severe report within {distance} is {n}, and {most} where it's highest.":
     "Para un lugar del área, la probabilidad de un reporte severo a menos de {distance} es {n}, y {most} donde es más alta.",
-  "A layer of warm air above can hold storms back.": "Una capa de aire cálido en altura puede frenar las tormentas.",
-  "Nothing in the numbers stands out against it. The model can still be wrong about where and when.":
-    "Nada en los números habla claramente en contra. Aun así, el modelo puede equivocarse de lugar y de hora.",
   "Kinds of severe weather, likeliest first: {kinds}. Their single chances weren't reliable enough in the test to give as numbers.":
     "Tipos de tiempo severo, del más probable al menos: {kinds}. En la prueba sus probabilidades por separado no fueron lo bastante fiables para darlas en números.",
   "In a test on 180 days of 2025 and 2026, 7 in 10 areas had a severe report in their hours, and almost 4 in 10 severe reports fell outside every area.":
@@ -84,8 +75,6 @@ export const AUTO_OUTLOOK: Record<string, string> = {
   "Turning of the wind in the lowest kilometer (helicity): {range} m²/s². Cloud base: {base}.":
     "Giro del viento en el primer kilómetro (helicidad): {range} m²/s². Base de las nubes: {base}.",
   "The radar's estimate of the largest hail in the last hour ({time}): {size}.": "Granizo más grande de la última hora, según la estimación del radar ({time}): {size}.",
-  "Balloon at {place} ({time}), measured and in the model: dew point {dew} and {dewModel}, CAPE {cape} and {capeModel} J/kg, wind change {shear} and {shearModel}.":
-    "Globo en {place} ({time}), medido y en el modelo: punto de rocío {dew} y {dewModel}, CAPE {cape} y {capeModel} J/kg, cambio del viento {shear} y {shearModel}.",
   "more moisture near the ground": "más humedad cerca del suelo",
   "drier air near the ground": "aire más seco cerca del suelo",
   "less energy for storms": "menos energía para tormentas",
@@ -93,16 +82,40 @@ export const AUTO_OUTLOOK: Record<string, string> = {
   "more wind change with height": "más cambio del viento con la altura",
   "less wind change with height": "menos cambio del viento con la altura",
   "{who} found {what} than the model had for that hour.": "{who} encontró {what} que el modelo para esa hora.",
-  "The numbers are from the HRRR weather model's run of {time}, the national radar mosaic, weather balloons and airport stations.":
-    "Los números vienen de la corrida del modelo HRRR de {time}, el mosaico nacional de radar, globos meteorológicos y estaciones de aeropuertos.",
   "Details for weather fans": "Detalles para aficionados al tiempo",
   "Storm Prediction Center's outlook for today": "Perspectiva de hoy del Centro de Predicción de Tormentas",
   "{risk} (level {n} of 5) in this area": "{risk} (nivel {n} de 5) en esta área",
   "{risk} (level {n} of 5) in part of this area": "{risk} (nivel {n} de 5) en parte de esta área",
-  "no severe risk in this area": "sin riesgo de tormentas severas en esta área",
-  "Ours disagrees: the Storm Prediction Center has no severe risk for most of this area today. The official outlook counts.":
-    "La nuestra no coincide: el Centro de Predicción de Tormentas no tiene riesgo de tormentas severas para la mayor parte de esta área hoy. Vale la perspectiva oficial.",
   "At {time} strong storms were on radar in the area already.": "A {time} ya había tormentas fuertes en el radar dentro del área.",
   "At {time} no strong storm was on radar in the area yet.": "A {time} todavía no había ninguna tormenta fuerte en el radar dentro del área.",
-  "What was measured": "Lo que se midió",
+  "Storms may already be there before {from}.": "Puede haber tormentas ya antes de {from}.",
+  "In the test, {n} areas of this size had at least one severe report.": "En la prueba, {n} áreas de este tamaño tuvieron al menos un reporte de tiempo severo.",
+  "The edge isn't exact: storms can be severe outside it too.": "El borde no es exacto: también fuera de él puede haber tormentas severas.",
+  "Balloon at {place} ({time}, {age}, {where}), measured and in the model: dew point {dew} and {dewModel}, CAPE {cape} and {capeModel} J/kg, wind change {shear} and {shearModel}.":
+    "Globo en {place} ({time}, {age}, {where}), medido y en el modelo: punto de rocío {dew} y {dewModel}, CAPE {cape} y {capeModel} J/kg, cambio del viento {shear} y {shearModel}.",
+  "{n} hour old": "hace {n} hora",
+  "{n} hours old": "hace {n} horas",
+  "inside the area": "dentro del área",
+  "{distance} outside the area": "a {distance} del área",
+  "The test used every third run of the model, day and night. This one, of {hour} UTC, is one of those hours.":
+    "La prueba usó una de cada tres corridas del modelo, de día y de noche. Esta, de las {hour} UTC, es de una de esas horas.",
+  "The test used every third run of the model, day and night. This one, of {hour} UTC, is between those hours and wasn't tested.":
+    "La prueba usó una de cada tres corridas del modelo, de día y de noche. Esta, de las {hour} UTC, cae entre esas horas y no se probó.",
+  "The numbers are from the HRRR weather model ({time} run), the national radar mosaic, weather balloons and airport stations.":
+    "Los números vienen del modelo HRRR (corrida: {time}), el mosaico nacional de radar, globos meteorológicos y estaciones de aeropuertos.",
+  "When this was written": "Cuando se escribió esto",
+  "Not available right now.": "No disponible en este momento.",
+  "Automatic storm outlook: not available right now.": "Perspectiva automática de tormentas: no disponible en este momento.",
+  "No area drawn right now. Severe storms can still happen.": "Ahora mismo no hay ninguna área dibujada. Aun así puede haber tormentas severas.",
+  "Automatic storm outlook: no area drawn right now. Severe storms can still happen.":
+    "Perspectiva automática de tormentas: ahora mismo no hay ninguna área dibujada. Aun así puede haber tormentas severas.",
+  "This area isn't drawn any more. The newest areas are listed in Layers. Severe storms can still happen.":
+    "Esta área ya no está dibujada. Las más nuevas están en Capas. Aun así puede haber tormentas severas.",
+  "Official products couldn't be loaded.": "No se pudieron cargar los productos oficiales.",
+  "Loading official products": "Cargando productos oficiales",
+  "Warnings on weather.gov": "Avisos en weather.gov",
+  "The Storm Prediction Center's outlook couldn't be loaded.": "No se pudo cargar la perspectiva del Centro de Predicción de Tormentas.",
+  "The Storm Prediction Center's outlook has no severe level here. Ours differs.":
+    "La perspectiva del Centro de Predicción de Tormentas no tiene ningún nivel severo aquí. La nuestra es distinta.",
+  "Automatic storm outlook areas are Storm Central's own, unofficial": "Las áreas de la perspectiva automática son de Storm Central, no oficiales",
 };

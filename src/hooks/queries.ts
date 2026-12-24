@@ -298,6 +298,12 @@ export function useHazards(enabled: boolean, us = true) {
   });
 }
 
+/** The same for the US products alone: another country's service being down says nothing about warnings here. */
+export function usOnly(h: ReturnType<typeof joinHazards>): ReturnType<typeof joinHazards> {
+  const us = (s: string) => (US_HAZARDS as readonly string[]).includes(s);
+  return { ...h, data: h.data && { ...h.data, failed: h.data.failed.filter(us) }, sources: h.sources.slice(0, US_HAZARDS.length) };
+}
+
 /**
  * The full text of a hazard-map alert, which arrives without it: the NWS
  * alert from api.weather.gov, or an SPC/WPC discussion from IEM's archive.

@@ -26,7 +26,7 @@ export function AutoOutlookLayer({ areas, selectedId, onSelect }: { areas: AutoA
     () => ({
       type: "FeatureCollection",
       features: areas.flatMap((a) => [
-        { type: "Feature" as const, geometry: { type: "Polygon" as const, coordinates: [a.ring] }, properties: { id: a.id, selected: a.id === selectedId } },
+        { type: "Feature" as const, geometry: { type: "Polygon" as const, coordinates: [a.ring] }, properties: { id: a.id, words: label, selected: a.id === selectedId } },
         // The words stand at its northern and southern tips: an official product can lie over one of them.
         { type: "Feature" as const, geometry: { type: "Point" as const, coordinates: a.ring.reduce((n, p) => (p[1] > n[1] ? p : n)) }, properties: { id: a.id, label, side: "bottom" } },
         { type: "Feature" as const, geometry: { type: "Point" as const, coordinates: a.ring.reduce((n, p) => (p[1] < n[1] ? p : n)) }, properties: { id: a.id, label, side: "top" } },
@@ -53,6 +53,26 @@ export function AutoOutlookLayer({ areas, selectedId, onSelect }: { areas: AutoA
           "text-anchor": ["get", "side"],
           "text-radial-offset": 0.5,
           // Whatever else is there, an area never goes without it.
+          "text-allow-overlap": true,
+          "text-ignore-placement": true,
+        },
+        paint: { "text-color": AUTO_OUTLOOK_COLOR, "text-halo-color": "#000000", "text-halo-width": 2 },
+      },
+      // Zoomed in, the tips are off the screen: then the words run along the edge.
+      {
+        id: "auto-outlook-edge-label",
+        type: "symbol",
+        source: SRC,
+        filter: POLYGONS,
+        minzoom: 7,
+        layout: {
+          "symbol-placement": "line",
+          "symbol-spacing": 300,
+          "text-field": ["get", "words"],
+          "text-font": font,
+          "text-size": 12.5,
+          "text-max-angle": 70,
+          "text-offset": [0, -1],
           "text-allow-overlap": true,
           "text-ignore-placement": true,
         },

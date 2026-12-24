@@ -4,6 +4,8 @@ import { memo } from "react";
 import { placeOf } from "@/lib/auto-outlook/words";
 import { useT } from "@/lib/i18n/use-t";
 import type { ArchiveEvent } from "@/lib/radar/archive";
+import { issuedIn } from "@/lib/weather/view";
+import { PanelBoundary } from "../ui/panel-boundary";
 import { MapStyleControls } from "../map/map-style-controls";
 import { ArchivePicker } from "./archive-picker";
 import { RadarControls } from "./radar-controls";
@@ -15,10 +17,13 @@ type Focus = (kind: SelectionKind, id: string, lon: number, lat: number) => void
 /** The automatic outlook's areas by name, each a way to its text. */
 function AutoAreas({ data: d, onFocus }: { data: RadarData; onFocus: Focus }) {
   const t = useT();
-  const { areas } = d.autoOutlook;
-  if (!areas.length) return null;
+  const { status, outlook, areas } = d.autoOutlook;
+  if (status === "off" || status === "loading") return null;
+  if (!areas.length) return <p className="mt-1.5 text-sm leading-6 text-ink">{t(status === "ready" ? "No area drawn right now. Severe storms can still happen." : "Not available right now.")}</p>;
   return (
-    <ul className="mt-1.5 space-y-1">
+    <>
+    <p className="label mt-1.5">{t("Updated {time}", { time: issuedIn(d.timeZone, outlook!.made, d.now, t) })}</p>
+    <ul className="mt-1 space-y-1">
       {areas.map((a) => {
         const middle = (i: 0 | 1) => a.ring.reduce((sum, p) => sum + p[i], 0) / a.ring.length;
         const place = placeOf(a, t);
@@ -31,6 +36,7 @@ function AutoAreas({ data: d, onFocus }: { data: RadarData; onFocus: Focus }) {
         );
       })}
     </ul>
+    </>
   );
 }
 
@@ -39,7 +45,7 @@ export const LayerControls = memo(function LayerControls({ data: d, onAir = fals
   const t = useT();
   return (
     <>
-      <RadarControls settings={d.radar} onChange={d.setRadar} site={d.product.site} available={d.product.available} location={d.loc} archived={d.archived} onAir={onAir} autoAreas={onFocus && <AutoAreas data={d} onFocus={onFocus} />} />
+      <RadarControls settings={d.radar} onChange={d.setRadar} site={d.product.site} available={d.product.available} location={d.loc} archived={d.archived} onAir={onAir} autoAreas={onFocus && <PanelBoundary name="auto-outlook-list"><AutoAreas data={d} onFocus={onFocus} /></PanelBoundary>} />
       <section className="mt-5 space-y-4 border-t border-line pt-4">
         <h3 className="text-[0.8125rem] font-semibold text-ink">{t("Map style")}</h3>
         <MapStyleControls zoom={d.zoom} onAir={onAir} />

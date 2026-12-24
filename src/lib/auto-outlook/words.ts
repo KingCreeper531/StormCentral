@@ -24,10 +24,7 @@ const PART: Record<StatePart, string> = {
 export const listOf = (items: string[], t: Translator) => new Intl.ListFormat(t.locale, { type: "conjunction" }).format(items);
 
 /** "northeastern Oklahoma, southern Kansas, and western Missouri" */
-export const placeOf = (a: AutoArea, t: Translator) => listOf(a.states.map((s) => t(PART[s.part], { state: t(US_STATES[s.code] ?? s.code) })), t);
-
-/** The same in the few words a label has: "KS, OK, NE". */
-export const shortPlace = (a: AutoArea) => a.states.slice(0, 3).map((s) => s.code).join(", ");
+export const placeOf = (a: Pick<AutoArea, "states">, t: Translator) => listOf(a.states.map((s) => (s.code === "DC" ? "Washington, D.C." : t(PART[s.part], { state: t(US_STATES[s.code] ?? s.code) }))), t);
 
 const KIND = { wind: "damaging wind", hail: "large hail", tornado: "tornadoes" } as const;
 
@@ -47,17 +44,33 @@ export const tenths = (p: number, t: Translator) =>
 const HEADING = ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"] as const;
 
 export interface OutlookWords {
-  /** What, where, when, how sure. */
+  /** What, where, when. */
   lead: string;
-  /** What that means for one place. */
+  /** How sure, from the test. */
+  size: string;
+  /** What that means for one place, inside or just outside. */
   place: string;
   /** What radar and balloon had, each with its time. */
   measured: string[];
-  against: string[];
   /** The numbers behind it, for who wants them. */
   details: string[];
   source: string;
 }
+
+/**
+ * How many areas of about this size had a severe report, on the proof days (2025 and 2026, 1,045 areas): the size says
+ * more than anything else about it.
+ */
+const BY_SIZE: readonly [upToKm2: number, share: number][] = [
+  [20_000, 0.35],
+  [40_000, 0.66],
+  [80_000, 0.79],
+  [120_000, 0.85],
+  [Infinity, 1],
+];
+export const shareForSize = (km2: number) => BY_SIZE.find(([up]) => km2 < up)![1];
+/** The model's runs the test wrote from, UTC. */
+const TESTED_HOURS = 3;
 
 export interface Reading {
   t: Translator;
@@ -71,12 +84,15 @@ export interface Reading {
 const at = (iso: string, { t, zone, now }: Reading) => untilIn(zone ?? undefined, iso, now, t);
 /** The same for parentheses: "a las 9:00 p. m." in Spanish. */
 const when = (iso: string, { t, zone, now }: Reading) => issuedIn(zone ?? undefined, iso, now, t);
-/** A sentence that ends with a Spanish time ("5:00 a. m.") has its period already. */
-const ended = (s: string) => s.replace(/\.\.$/, ".");
+/** Spanish joins "de el" and "a el" ("del mar a las 12:10 a. m."), and a sentence that ends with "a. m." has its period already. */
+const tidy = (s: string) => s.replace(/\.\.$/, ".").replace(/\b([dD]e|[aA]) el /g, (_, w: string) => `${w[0]}${w.toLowerCase() === "de" ? "el" : "l"} `);
 const number = (v: number, t: Translator) => v.toLocaleString(t.locale);
 
 /** How long a radar picture without a strong storm is worth a word. */
 export const RADAR_FRESH_MS = 30 * 60_000;
+/** A balloon says something about now for this long, and for places this near. Later or farther it's in the details. */
+const BALLOON_FRESH_MS = 3 * 3_600_000;
+const BALLOON_NEAR_KM = 48;
 
 export function outlookWords(a: AutoArea, o: Pick<AutoOutlook, "run" | "radar" | "from" | "to">, r: Reading): OutlookWords {
   const { t, fmt } = r;
@@ -89,37 +105,32 @@ export function outlookWords(a: AutoArea, o: Pick<AutoOutlook, "run" | "radar" |
     const step = fmt.units.height === "ft" ? 100 / convertHeight(1, "ft") : 50;
     return fmt.height(Math.round(m / step) * step, unit);
   };
-  const [cape, shear, base] = [a.air.cape[1], a.air.shear[1], a.air.base[1]];
 
+  const [from, to] = [at(o.from, r), at(o.to, r)];
   const what = listOf(mainKinds(a).map((k) => t(KIND[k])), t);
-  const lead = [
-    ended(t("Storms with {what} are possible in {where} between {from} and {to}.", { what, where: placeOf(a, t), from: at(o.from, r), to: at(o.to, r) })),
-    t("In the test, {n} areas like this one had at least one severe report.", { n: tenths(a.chance.any, t) }),
-  ].join(" ");
+  const lead = [t("Storms with {what} are possible in {where} between {from} and {to}.", { what, where: placeOf(a, t), from, to }), t("Storms may already be there before {from}.", { from })].map(tidy).join(" ");
+  const size = t("In the test, {n} areas of this size had at least one severe report.", { n: tenths(shareForSize(a.km2), t) });
   const [middle, most] = [tenths(a.place.middle, t), tenths(a.place.most, t)];
   const radius = fmt.distanceKm(40);
-  const place = middle === most ? t("For one place in the area, the chance of a severe report within {distance} is {n}.", { distance: radius, n: middle }) : t("For one place in the area, the chance of a severe report within {distance} is {n}, and {most} where it's highest.", { distance: radius, n: middle, most });
+  const place = [
+    middle === most ? t("For one place in the area, the chance of a severe report within {distance} is {n}.", { distance: radius, n: middle }) : t("For one place in the area, the chance of a severe report within {distance} is {n}, and {most} where it's highest.", { distance: radius, n: middle, most }),
+    t("The edge isn't exact: storms can be severe outside it too."),
+  ].join(" ");
 
   const measured: string[] = [];
   const seen = { time: at(o.radar, r) };
   if (a.radar.strong > 0) measured.push(t("At {time} strong storms were on radar in the area already.", seen));
   // Storms form within minutes: an older "none yet" would calm people about one that's there by now.
   else if (r.now - Date.parse(o.radar) <= RADAR_FRESH_MS) measured.push(t("At {time} no strong storm was on radar in the area yet.", seen));
-  if (a.balloon) measured.push(balloonWords(a.balloon, r));
+  const b = a.balloon;
+  if (b && b.km <= BALLOON_NEAR_KM && r.now - Date.parse(b.time) <= BALLOON_FRESH_MS) measured.push(balloonWords(b, r));
 
-  const against: string[] = [];
-  if (a.air.cin[1] <= -50) against.push(t("A layer of warm air above can hold storms back."));
-  if (cape < 500) against.push(t("There is little energy for storms."));
-  if (shear < 12) against.push(t("The wind changes little with height, so storms may not last long."));
-  if (base >= 1500 && a.chance.tornado >= 0.1) against.push(t("High cloud bases make tornadoes less likely."));
-  if (a.model.storms < 0.5) against.push(t("The model has storms in or near only {n}% of the area.", { n: Math.round(a.model.storms * 100) }));
-  if (!against.length) against.push(t("Nothing in the numbers stands out against it. The model can still be wrong about where and when."));
-
+  const { shear } = a.air;
   const details = [
     // Only in this order: on the proof days the chances of hail and of tornadoes missed what happened by up to 15 points.
     t("Kinds of severe weather, likeliest first: {kinds}. Their single chances weren't reliable enough in the test to give as numbers.", { kinds: byChance(a).map((k) => t(KIND[k])).join(", ") }),
     t("Energy for storms (CAPE): {range} J/kg. The lid on it (CIN): {cin} J/kg in the middle.", { range: range(a.air.cape, plain), cin: plain(a.air.cin[1]) }),
-    t(shear >= 15 ? "Wind change between the ground and 6 km up (shear): {range}, enough to keep storms organized." : "Wind change between the ground and 6 km up (shear): {range}.", { range: range(a.air.shear, wind) }),
+    t(shear[1] >= 15 ? "Wind change between the ground and 6 km up (shear): {range}, enough to keep storms organized." : "Wind change between the ground and 6 km up (shear): {range}.", { range: range(shear, wind) }),
     t("Turning of the wind in the lowest kilometer (helicity): {range} m²/s². Cloud base: {base}.", { range: range(a.air.spin, plain), base: range(a.air.base, height) }),
   ];
   if (a.model.storms > 0) {
@@ -129,12 +140,15 @@ export function outlookWords(a: AutoArea, o: Pick<AutoOutlook, "run" | "radar" |
     );
   }
   if (a.radar.hail >= 25) details.push(t("The radar's estimate of the largest hail in the last hour ({time}): {size}.", { time: when(o.radar, r), size: fmt.precip(a.radar.hail) }));
-  if (a.balloon) {
-    const { name, time, measured: m, model: s } = a.balloon;
+  if (b) {
+    const { measured: m, model: s } = b;
+    const hours = Math.max(0, Math.round((r.now - Date.parse(b.time)) / 3_600_000));
     details.push(
-      t("Balloon at {place} ({time}), measured and in the model: dew point {dew} and {dewModel}, CAPE {cape} and {capeModel} J/kg, wind change {shear} and {shearModel}.", {
-        place: name,
-        time: when(time, r),
+      t("Balloon at {place} ({time}, {age}, {where}), measured and in the model: dew point {dew} and {dewModel}, CAPE {cape} and {capeModel} J/kg, wind change {shear} and {shearModel}.", {
+        place: b.name,
+        time: when(b.time, r),
+        age: t.plural(hours, "{n} hour old", "{n} hours old"),
+        where: b.km === 0 ? t("inside the area") : t("{distance} outside the area", { distance: fmt.distanceKm(b.km) }),
         dew: fmt.temp(m.dew),
         dewModel: fmt.temp(s.dew),
         cape: plain(m.cape),
@@ -156,11 +170,19 @@ export function outlookWords(a: AutoArea, o: Pick<AutoOutlook, "run" | "radar" |
       }),
     );
   }
-
   // The frozen version on the proof days (outlook/README.md).
   details.push(t("In a test on 180 days of 2025 and 2026, 7 in 10 areas had a severe report in their hours, and almost 4 in 10 severe reports fell outside every area."));
+  const hour = new Date(o.run).getUTCHours();
+  details.push(t(hour % TESTED_HOURS === 0 ? "The test used every third run of the model, day and night. This one, of {hour} UTC, is one of those hours." : "The test used every third run of the model, day and night. This one, of {hour} UTC, is between those hours and wasn't tested.", { hour: `${hour}:00` }));
 
-  return { lead, place, measured, against, details, source: ended(t("The numbers are from the HRRR weather model's run of {time}, the national radar mosaic, weather balloons and airport stations.", { time: at(o.run, r) })) };
+  return {
+    lead,
+    size,
+    place,
+    measured: measured.map(tidy),
+    details: details.map(tidy),
+    source: tidy(t("The numbers are from the HRRR weather model ({time} run), the national radar mosaic, weather balloons and airport stations.", { time: when(o.run, r) })),
+  };
 }
 
 /** "4°F": the size of a difference. */
@@ -182,9 +204,3 @@ function balloonWords(b: BalloonCheck, r: Reading): string {
   if (Math.abs(shear) >= 5) found.push(t(shear > 0 ? "more wind change with height" : "less wind change with height"));
   return found.length ? t("{who} found {what} than the model had for that hour.", { who, what: listOf(found, t) }) : t("{who} found about what the model had for that hour.", { who });
 }
-
-/** Outlooks older than two model runs aren't shown (runs come every hour, each a good hour after its time). */
-export const MAX_AGE_MS = 3.5 * 3_600_000;
-
-/** The areas that may be shown now: none once the data is old or the hours are over. */
-export const currentAreas = (o: AutoOutlook | null | undefined, now: number): AutoArea[] => (o && now - Date.parse(o.run) <= MAX_AGE_MS && now < Date.parse(o.to) ? o.areas : []);

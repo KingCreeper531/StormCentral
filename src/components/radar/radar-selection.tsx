@@ -4,7 +4,8 @@ import { X } from "lucide-react";
 import { useMemo } from "react";
 import type { OpeningModel } from "@/hooks/use-opening";
 import type { WeatherAlert } from "@/lib/api/types";
-import type { AutoArea, AutoOutlook } from "@/lib/auto-outlook/types";
+import type { AutoOutlookState } from "@/hooks/use-auto-outlook";
+import type { AutoArea } from "@/lib/auto-outlook/types";
 import type { ChaserDto } from "@/lib/chasers";
 import { CATEGORIES, type PostDto } from "@/lib/community";
 import type { StormCell } from "@/lib/feeds/storm-cells";
@@ -15,6 +16,7 @@ import { stormTitle } from "@/lib/feeds/tropical-parse";
 import type { Translator } from "@/lib/i18n/core";
 import { eventName } from "@/lib/i18n/nws-events";
 import { useT } from "@/lib/i18n/use-t";
+import { cn } from "@/lib/utils";
 import { hasTrackedTime } from "@/lib/opening-tracks";
 import { placeById } from "@/lib/place-signs";
 import { PLACE_KINDS, placeTitle } from "@/lib/place-words";
@@ -23,6 +25,7 @@ import { TVS_TITLE } from "@/lib/tvs-marks";
 import { ChaserDetail } from "../community/chaser-detail";
 import { PostCard } from "../community/post-card";
 import { IconButton } from "../ui/button";
+import { PanelBoundary } from "../ui/panel-boundary";
 import { AlertDetail } from "./alert-detail";
 import { AutoOutlookDetail } from "./auto-outlook-detail";
 import { AdvisoryDetail, AirportDetail, advisoryTitle } from "./aviation-detail";
@@ -55,7 +58,7 @@ export type ActiveSelection =
   | { kind: "airport"; id: string }
   | { kind: "place"; id: string; place: StormPlace }
   | { kind: "advisory"; id: string; advisory: RadarData["advisoryList"][number] }
-  | { kind: "auto-outlook"; id: string; area: AutoArea; outlook: AutoOutlook };
+  | { kind: "auto-outlook"; id: string; /** Null once it isn't drawn any more. */ area: AutoArea | null; state: AutoOutlookState };
 
 /**
  * A storm cell that no radar lists any more, or that the map stopped showing: the page forgets it, so its details
@@ -116,9 +119,9 @@ export function useActiveSelection(sel: Selection | null, d: RadarData): ActiveS
         return advisory ? { kind, id, advisory } : null;
       }
       case "auto-outlook": {
-        const { areas, outlook } = d.autoOutlook;
-        const area = areas.find((a) => a.id === id);
-        return area && outlook ? { kind, id, area, outlook } : null;
+        // An open text whose area is gone says so; only the switch takes it away.
+        const state = d.autoOutlook;
+        return state.status !== "off" ? { kind, id, area: state.areas.find((a) => a.id === id) ?? null, state } : null;
       }
     }
   }, [sel, d]);
@@ -246,19 +249,22 @@ export function SelectionDetail({
       return <AdvisoryDetail advisory={a.advisory} {...common} />;
     case "auto-outlook":
       return (
-        <AutoOutlookDetail
-          area={a.area}
-          outlook={a.outlook}
-          alerts={d.alerts.all}
-          onAlert={
-            onFocus &&
-            ((x) => {
-              const [lon, lat] = (x.geometry?.type === "MultiPolygon" ? x.geometry.coordinates[0]?.[0]?.[0] : x.geometry?.coordinates[0]?.[0]) ?? [];
-              if (lon != null && lat != null) onFocus("alert", x.id, lon, lat);
-            })
-          }
-          {...common}
-        />
+        <PanelBoundary name="auto-outlook-detail" resetKey={a.id} fallback={() => <p className={cn("text-sm leading-6 text-ink", className)}>{t("Not available right now.")}</p>}>
+          <AutoOutlookDetail
+            area={a.area}
+            state={a.state}
+            alerts={d.alerts.all}
+            alertsFailed={d.alerts.warningsFailed}
+            onAlert={
+              onFocus &&
+              ((x) => {
+                const [lon, lat] = (x.geometry?.type === "MultiPolygon" ? x.geometry.coordinates[0]?.[0]?.[0] : x.geometry?.coordinates[0]?.[0]) ?? [];
+                if (lon != null && lat != null) onFocus("alert", x.id, lon, lat);
+              })
+            }
+            {...common}
+          />
+        </PanelBoundary>
       );
   }
 }

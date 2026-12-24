@@ -125,8 +125,27 @@ export async function hrrr(run: Date, hour: number, wanted: readonly Field[]): P
   return out;
 }
 
-/** Whether a run has all the hours the outlook needs. */
-export const runIsIn = async (run: Date) => (await get(`${fileOf(run, STORM_HOURS.at(-1)!)}.idx`)) !== null;
+/** Whether a file is there, without loading it. */
+async function isThere(url: string): Promise<boolean> {
+  for (let i = 0; ; i++) {
+    try {
+      const res = await fetch(url, { method: "HEAD", headers: { "User-Agent": AGENT }, signal: AbortSignal.timeout(20_000) });
+      if (res.ok) return true;
+      if (res.status === 404) return false;
+      throw new Error(`${new URL(url).host} answered ${res.status}`);
+    } catch (err) {
+      if (i === 2) throw new Unavailable(`${url}: ${err instanceof Error ? err.message : err}`);
+      await new Promise((r) => setTimeout(r, 1500 * 2 ** i));
+    }
+  }
+}
+
+/** Whether a run has every hour the outlook needs, data and index. A later hour can be there before an earlier one. */
+export async function runIsIn(run: Date): Promise<boolean> {
+  const hours = [...new Set([...AIR_HOURS, ...STORM_HOURS])];
+  const files = hours.map((h) => fileOf(run, h)).flatMap((url) => [url, `${url}.idx`]);
+  return (await Promise.all(files.map(isThere))).every(Boolean);
+}
 
 /** All of a run's fields, by name and hour. */
 export async function modelLayers(run: Date): Promise<Map<string, Layer>> {
@@ -148,7 +167,8 @@ export async function radarLayer(product: string, time: Date): Promise<{ values:
     const prefix = `CONUS/${product}/${day}/MRMS_${product}_${day}-`;
     const after = day === dayOf(early) ? `${prefix}${pad(early.getUTCHours())}${pad(early.getUTCMinutes())}` : prefix;
     const list = await get(`${RADAR}/?list-type=2&max-keys=12&prefix=${prefix}&start-after=${after}`);
-    keys.push(...[...new TextDecoder().decode(list!).matchAll(/<Key>([^<]*)/g)].map((m) => m[1]!));
+    if (!list) throw new Unavailable(`No list of radar mosaics (${product})`);
+    keys.push(...[...new TextDecoder().decode(list).matchAll(/<Key>([^<]*)/g)].map((m) => m[1]!));
   }
   const stamp = (key: string) => {
     const m = /_(\d{4})(\d\d)(\d\d)-(\d\d)(\d\d)(\d\d)\.grib2\.gz$/.exec(key);
@@ -158,7 +178,13 @@ export async function radarLayer(product: string, time: Date): Promise<{ values:
   if (!key) throw new Unavailable(`No radar mosaic (${product}) before ${time.toISOString()}`);
   const packed = await get(`${RADAR}/${key}`);
   if (!packed) throw new Unavailable(`${key} went away`);
-  const { nx, ny, values } = readGrib2(gunzipSync(packed), inflateSync);
+  let plain: Uint8Array;
+  try {
+    plain = gunzipSync(packed);
+  } catch {
+    throw new Unavailable(`${key} is damaged`);
+  }
+  const { nx, ny, values } = readGrib2(plain, inflateSync);
   if (nx !== 7000 || ny !== 3500) throw new Error("The radar mosaic's grid has changed");
   const out = new Float32Array(COLS * ROWS);
   // Two by two points, 2 km, as in the test.

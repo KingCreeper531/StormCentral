@@ -19,9 +19,12 @@ its first line and on the map. No AI and no key: a weighted sum and fixed senten
 - It never sends a notification and lies under every official warning, watch and discussion. Those about the same place
   stand above its own text.
 - Every number comes from the data, with its time. Chances are what the test found for areas like it.
-- Missing data ends a run quietly with a warning, and the published file stays. A run fails only for what a person has to
-  fix: a file format or a grid that changed, or a published file more than a day old.
-- When its run is more than two behind (3.5 hours old), the app shows nothing (`currentAreas`).
+- Data that's missing at NOAA ends a run quietly, and the published file stays. A run fails, once and not every hour, when
+  nothing new has come for 6 hours or when there's something to fix, like a file format that changed.
+- An area with anything wrong in it is left out by the app (`check.ts`), and nothing of ours can take the map or a warning
+  with it.
+- "No area drawn" and "not available" are never said in the same words. Neither says there are no storms.
+- When its run is more than two behind (3.5 hours old), the app shows nothing and says so (`feeds/auto-outlook.ts`, by the server's clock).
 
 ## The test
 
@@ -43,6 +46,10 @@ Better by 0.053 (0.043 to 0.062). It covered a quarter or more of 92 % of SPC's 
 before they were issued, and 59 % of the discussions before a watch. Different areas a day: 2.5 in spring, 5.6 in
 summer, 0.9 in autumn, 0.2 in winter; one on 58 quiet days. Weakest in autumn (38 % of the reports found) and from the
 12 UTC run (31 %).
+
+The size of an area says most about it: of those under 20,000 km² 35 % had a report, of those over 120,000 km² all. The
+text gives the number for the area's own size. The correction for one place's chance was fitted on the choosing days after
+the version was frozen and before the proof was scored; it changes no area.
 
 The chance for an area and for one place in it held within 10 points. **The chances for hail and for tornadoes alone did
 not** (hail: said 71 %, was 56 %; tornado: said 49 %, was 38 %), so the text gives only the order of the kinds.

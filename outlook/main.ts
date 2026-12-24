@@ -6,11 +6,13 @@
  *   OUTLOOK_FILE   the published outlook.json: nothing happens when it's from the newest run already
  *   OUTLOOK_RUN    a past run to write instead, "2024-05-06T21" (UTC), with the radar and balloons of 70 minutes later
  */
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { gunzipSync } from "node:zlib";
 import type { AutoOutlook } from "../src/lib/auto-outlook/types";
 import { balloons, CHECKED, hrrr, loaded, modelLayers, radarLayer, runIsIn, stations, Unavailable } from "./load";
+import { MAX_AREAS, readAutoOutlook } from "../src/lib/auto-outlook/check";
+import BALLOONS from "../src/lib/auto-outlook/balloons.json";
 import { balloonNear, stationsIn, writeAreas, type Fixed } from "./write";
 
 const HOUR = 3_600_000;
@@ -22,7 +24,7 @@ export function readFixed(folder: string): Fixed {
   const climate = bytes("climate.bin.gz");
   const map = 44 * 75;
   for (let i = 0; i < climate.length; i++) if (Math.floor(i / map) % 37) climate[i]! += climate[i - map]!;
-  return { formula: text("formula.json"), climate, states: bytes("states.bin.gz"), codes: text("codes.json"), balloons: text("balloons.json") };
+  return { formula: text("formula.json"), climate, states: bytes("states.bin.gz"), codes: text("codes.json"), balloons: BALLOONS };
 }
 
 /** Something worth having, but not worth losing the outlook over. */
@@ -65,15 +67,55 @@ export async function writeOutlook(run: Date, now: Date, live: boolean, fixed: F
     radar: seen.time.toISOString(),
     from: new Date(run.getTime() + 2 * HOUR).toISOString(),
     to: new Date(run.getTime() + 7 * HOUR).toISOString(),
-    areas,
+    areas: areas.slice(0, MAX_AREAS),
   };
 }
 
 const FILE = process.env.OUTLOOK_FILE || "outlook/out/outlook.json";
-const publishedAt = (file: string) => (existsSync(file) ? (JSON.parse(readFileSync(file, "utf8")) as AutoOutlook) : null);
+/** Beside it, once a run has failed: for which published outlook, and why. */
+const TROUBLE = join(dirname(FILE), "trouble.json");
+const read = (file: string): unknown => {
+  try {
+    return JSON.parse(readFileSync(file, "utf8"));
+  } catch {
+    return null;
+  }
+};
+
+/** The published outlook. One that can't be read, or from the future, counts as none. */
+export function published(raw: unknown, now: number): AutoOutlook | null {
+  try {
+    const o = readAutoOutlook(raw);
+    return Date.parse(o.run) <= now ? o : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Without new data for this long, someone should look. The app has said "not available" for a while by then. */
+export const TOO_LONG_MS = 6 * HOUR;
+
+export interface Trouble {
+  /** The published outlook's run when it began, or "none". */
+  since: string;
+  kind: "data" | "code";
+}
+
+/**
+ * What a failed run does. Data that's missing at NOAA is nothing to fix: quiet, until nothing new has come for hours.
+ * Then, and for anything else (a file format or a grid that changed), the run fails, which GitHub mails: once, not
+ * every hour, so what was mailed is kept until an outlook gets through again.
+ */
+export function afterFailure(err: unknown, last: AutoOutlook | null, told: unknown, now: number): { fail: boolean; trouble: Trouble | null } {
+  const kind = err instanceof Unavailable ? "data" : "code";
+  if (kind === "data" && last && now - Date.parse(last.run) <= TOO_LONG_MS) return { fail: false, trouble: null };
+  const before = told as Partial<Trouble> | null;
+  const trouble: Trouble = { since: last?.run ?? "none", kind };
+  const same = before?.since === trouble.since && before.kind === kind;
+  return { fail: !same, trouble };
+}
 
 async function main() {
-  const file = FILE;
   const past = process.env.OUTLOOK_RUN;
   const started = Date.now();
   let now = new Date();
@@ -82,41 +124,47 @@ async function main() {
     run = new Date(`${past}:00:00Z`);
     now = new Date(run.getTime() + 70 * 60_000);
   } else {
-    // A run is complete a little over an hour after its time. Started a few minutes before that, wait for it.
+    const last = published(read(FILE), now.getTime());
     const newest = new Date((Math.floor(now.getTime() / HOUR) - 1) * HOUR);
-    const waitUntil = newest.getTime() + 80 * 60_000;
-    while (!(await runIsIn(newest)) && Date.now() < waitUntil) await new Promise((r) => setTimeout(r, 30_000));
+    if (last && Date.parse(last.run) >= newest.getTime()) return console.log(`The run of ${last.run} is out already.`);
+    // A run is complete a little over an hour after its time. Started before that, wait for it.
+    const waitUntil = newest.getTime() + 88 * 60_000;
+    let there = await runIsIn(newest);
+    while (!there && Date.now() < waitUntil) {
+      await new Promise((r) => setTimeout(r, 30_000));
+      there = await runIsIn(newest);
+    }
     now = new Date();
     for (let back = 0; back < 3 && !run; back++) {
       const t = new Date(newest.getTime() - back * HOUR);
-      if (await runIsIn(t)) run = t;
+      if (last && Date.parse(last.run) >= t.getTime()) return console.log(`Nothing newer than the run of ${last.run} yet.`);
+      if (back === 0 ? there : await runIsIn(t)) run = t;
     }
     if (!run) throw new Unavailable("None of the last three runs is complete");
-    const out = publishedAt(file);
-    if (out && Date.parse(out.run) >= run.getTime()) return console.log(`The run of ${run.toISOString()} is out already.`);
   }
   const outlook = await writeOutlook(run, now, !past, readFixed(process.env.OUTLOOK_DATA || "outlook/data"));
-  mkdirSync(dirname(file), { recursive: true });
-  writeFileSync(`${file}.new`, JSON.stringify(outlook));
-  renameSync(`${file}.new`, file);
+  // What the app would refuse isn't published.
+  readAutoOutlook(JSON.parse(JSON.stringify(outlook)));
+  mkdirSync(dirname(FILE), { recursive: true });
+  writeFileSync(`${FILE}.new`, JSON.stringify(outlook));
+  renameSync(`${FILE}.new`, FILE);
+  rmSync(TROUBLE, { force: true });
   console.log(
     `Run ${outlook.run}: ${outlook.areas.length} areas. ${(loaded.bytes / 1e6).toFixed(0)} MB in ${loaded.requests} requests, ${((Date.now() - started) / 1000).toFixed(0)} s, ${(process.resourceUsage().maxRSS / 1024).toFixed(0)} MB of memory at most.`,
   );
-}
-
-/** Without data for this long, someone should look: the run fails. */
-export const TOO_LONG_MS = 24 * HOUR;
-
-/** Whether a failed run may end quietly: only data was missing, and the published outlook isn't too old. The app hides an old one by itself. */
-export function mayPass(err: unknown, published: Pick<AutoOutlook, "run"> | null, now: number): boolean {
-  return err instanceof Unavailable && !!published && now - Date.parse(published.run) <= TOO_LONG_MS;
 }
 
 if (!process.env.VITEST) {
   try {
     await main();
   } catch (err) {
-    if (process.env.OUTLOOK_RUN || !mayPass(err, publishedAt(FILE), Date.now())) throw err;
-    console.log(`::warning::No new outlook this time, the published one stays: ${(err as Error).message}`);
+    if (process.env.OUTLOOK_RUN) throw err;
+    const { fail, trouble } = afterFailure(err, published(read(FILE), Date.now()), read(TROUBLE), Date.now());
+    if (trouble) {
+      mkdirSync(dirname(TROUBLE), { recursive: true });
+      writeFileSync(TROUBLE, JSON.stringify(trouble));
+    }
+    if (fail) throw err;
+    console.log(`::notice::No new outlook this time, the published one stays: ${err instanceof Error ? err.message : err}`);
   }
 }
