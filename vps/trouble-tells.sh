@@ -2,7 +2,7 @@
 # Tells the owner of trouble on the app server through ntfy.sh, from the watcher, once a minute after the failover check
 # (vps/failover.sh tells of a switch to the backup itself). Silent without NTFY_TOPIC.
 #
-# It asks the app server's /api/health (the weather service, the clock) and /trouble (memory, disk, builds: vps/trouble.sh).
+# It asks the app server's /api/health (the weather service, the clock) and /trouble (memory, disk, builds, our own forecast: vps/trouble.sh).
 # Each trouble is told once, when it has been there for a few minutes, and once more when it has been gone for ten. The
 # same one isn't told again within six hours, and new trouble in four messages a day at most.
 set -uo pipefail
@@ -20,8 +20,9 @@ ask() { curl -skf -m 10 --resolve "$APP_DOMAIN:443:$APP_IP" "https://$APP_DOMAIN
 send() { curl -sSf -m 10 -H "Title: Storm Central" -H "Priority: $1" -d "$2" "https://ntfy.sh/$NTFY_TOPIC" >/dev/null; }
 get() { cat "$STATE/$1" 2>/dev/null || echo 0; }
 
-# How many minutes in a row it has to be there first. (The weather service has been silent for five by then.)
-patience() { case "$1" in weather-silent | build) echo 1 ;; weather-refusing) echo 3 ;; *) echo 5 ;; esac; }
+# How many minutes in a row it has to be there first. (The weather service has been silent for five by then. A new forecast
+# server needs up to an hour for its first data, and a failed load is tried again after 15 minutes.)
+patience() { case "$1" in weather-silent | build) echo 1 ;; weather-refusing) echo 3 ;; forecast-old) echo 90 ;; forecast-load) echo 40 ;; *) echo 5 ;; esac; }
 words() {
   case "$1" in
     weather-silent) echo "The weather service hasn't answered our server for 5 minutes. People see the last warnings with their time, then that they can't be checked." ;;
@@ -30,6 +31,8 @@ words() {
     memory) echo "The app server is short of memory: less than a tenth is left." ;;
     disk) echo "A disk on the app server is over 90 % full. At 100 % updates stop." ;;
     build) echo "The newest version of the app wouldn't build or start. The one before goes on running. Why: journalctl -u stormcentral-app-deploy" ;;
+    forecast-old) echo "Our own forecast has no data from the last 9 hours. From 14 hours on the Weather Service's stands in instead. Why: journalctl -u stormcentral-forecast-loader" ;;
+    forecast-load) echo "Loading our own forecast has failed for over half an hour. The last good one goes on. Why: journalctl -u stormcentral-forecast-loader" ;;
   esac
 }
 over() {
@@ -40,6 +43,8 @@ over() {
     memory) echo "The app server has enough memory again." ;;
     disk) echo "The app server's disk has room again." ;;
     build) echo "The app is up to date again." ;;
+    forecast-old) echo "Our own forecast has recent data again." ;;
+    forecast-load) echo "Our own forecast loads again." ;;
   esac
 }
 
@@ -58,7 +63,9 @@ if notes=$(ask /trouble) && at=$(head -1 <<<"$notes") && [[ $at =~ ^[0-9]+$ ]]; 
   # Written every minute: an old one says nothing of now. (By the two servers' clocks, which may differ.)
   if [ $((now - at)) -lt 900 ] && [ $((at - now)) -lt 900 ]; then
     known+=" memory disk build"
-    for t in memory disk build; do if grep -qx "$t" <<<"$notes"; then there+=" $t"; fi; done
+    kinds="memory disk build"
+    if grep -qx forecast <<<"$notes"; then known+=" forecast-old forecast-load" kinds+=" forecast-old forecast-load"; fi
+    for t in $kinds; do if grep -qx "$t" <<<"$notes"; then there+=" $t"; fi; done
   fi
 fi
 
