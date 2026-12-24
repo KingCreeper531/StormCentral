@@ -46,6 +46,12 @@ export interface HazardsResponse extends AlertsResponse {
   asOf?: number;
   /** In the app: failed sources whose last polygons are still shown, and when those were loaded (keepFailedSources). */
   kept?: Partial<Record<AlertSource, number>>;
+  /** From our server: which of its answers this is. A later one has a higher number, and a server that was started anew has another `run`. */
+  made?: { run: string; n: number };
+  /** In a browser: put together from packs (hazard-packs-client.ts), so an alert that stays is the same object. */
+  packed?: true;
+  /** In a browser: only what's near the place so far. The rest is on its way. */
+  part?: true;
 }
 
 /* ---------- Geometry helpers ---------- */
@@ -630,6 +636,10 @@ function loadSource(s: (typeof SOURCES)[number]): Promise<SourceAlerts> {
 
 const wantedSources = (sp: URLSearchParams) => new Set((sp.get("sources") ?? "nws,spc,wpc,eccc,dwd").split(",").map((s) => s.trim()));
 
+/** Of this server since its start. A browser or phone that puts the list together itself has none. */
+const RUN = typeof window === "undefined" && !IS_STATIC_BUNDLE ? Math.random().toString(36).slice(2, 10) : null;
+let made = 0;
+
 /** The last answer for each set of sources, with the lists it was put together from. */
 const answers = new Map<string, { parts: SourceAlerts[]; data: HazardsResponse }>();
 
@@ -676,6 +686,7 @@ export const hazardsFeed: Feed<HazardsResponse> = {
       failed,
       ...(missing.length ? { missing } : {}),
       ...(asOf ? { asOf } : {}),
+      ...(RUN && { made: { run: RUN, n: ++made } }),
     };
     answers.set(key, { parts, data });
     return data;

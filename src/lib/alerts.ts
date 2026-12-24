@@ -488,6 +488,46 @@ export function keepFailedSources(next: HazardsResponse, before: HazardsResponse
 
 type LoadState = Parameters<typeof alertsUnknown>[0];
 
+/**
+ * For React Query, in place of going over 100,000 corners at each answer: an alert that is still out stays the same
+ * object, so the map sees what's new, and with nothing new the answer stays the one before. Packs bring them that way;
+ * from anywhere else they're new objects each time, told apart by id (a new outline comes with a new one) and end.
+ */
+export function sameHazards(before: unknown, next: unknown): HazardsResponse {
+  const [old, now] = [before as HazardsResponse | undefined, next as HazardsResponse];
+  if (!old || old === now) return now;
+  let { alerts } = now;
+  if (!now.packed) {
+    const had = new Map(old.alerts.map((a) => [a.id, a]));
+    alerts = alerts.map((a) => {
+      const b = had.get(a.id);
+      return b && (a === b || JSON.stringify(a) === JSON.stringify(b)) ? b : a;
+    });
+  }
+  const said = ({ failed, missing, asOf, kept, part }: HazardsResponse) => JSON.stringify([failed, missing, asOf, kept, part]);
+  if (alerts.length === old.alerts.length && alerts.every((a, i) => a === old.alerts[i]) && said(old) === said(now)) return old;
+  return { ...now, alerts };
+}
+
+/** A list from another server, or from one that was started anew, only counts as older than the page's for this long: then its clock was wrong. */
+const OLDER_MS = 5 * 60_000;
+
+/**
+ * The hazard map's list to go by: this one, unless it's from before the one the page has (as `newest` in
+ * lib/warnings-age.ts for the warnings). Cloudflare keeps the list of packs and the whole list apart, and has more than
+ * one place that keeps them: the next answer may be some seconds older than the last. It would take away an alert that
+ * has just come, and bring back one that's over. Our server numbers its answers, so there's no guessing.
+ */
+export function newestHazards(answer: HazardsResponse, before: HazardsResponse | undefined): HazardsResponse {
+  if (!before?.made) return answer;
+  if (answer.made?.run === before.made.run) return answer.made.n < before.made.n ? before : answer;
+  // One that is standing in since before the page's own.
+  const at = (list: HazardsResponse) => list.asOf ?? Date.parse(list.updated);
+  if (!answer.made && !answer.asOf) return answer; // straight from the source
+  const sentSince = answer.alerts.some((a) => Date.parse(a.sent) > at(before));
+  return at(answer) < at(before) && !sentSince && trueNow() - at(before) < OLDER_MS ? before : answer;
+}
+
 /** The hazard map's sources, each loaded on its own, as one answer: whatever is here so far, and the state of each. */
 export function joinHazards(sources: readonly (LoadState & { data?: HazardsResponse })[]) {
   const here = sources.filter((q) => q.data);
@@ -506,7 +546,7 @@ export function joinHazards(sources: readonly (LoadState & { data?: HazardsRespo
     /** When the oldest of them was loaded. */
     dataUpdatedAt: here.length ? Math.min(...here.map((q) => q.dataUpdatedAt)) : 0,
     /** Whether one of them has no answer at all yet, good or bad. */
-    waiting: here.length < sources.length,
+    waiting: here.length < sources.length || here.some((q) => q.data!.part),
     sources: sources.map((q): LoadState => ({ data: !!q.data, error: q.error, errorUpdateCount: q.errorUpdateCount, failureCount: q.failureCount, fetchStatus: q.fetchStatus, dataUpdatedAt: q.dataUpdatedAt })),
   };
 }
