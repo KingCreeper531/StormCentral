@@ -6,6 +6,7 @@ import { dealiasSweep, guidedSweep, unfoldSweep } from "./dealias";
 import { gunzipIfNeeded } from "./gzip";
 import { parseLevel2 } from "./level2";
 import type { Sweep } from "./sweep";
+import { readVolume } from "./test-volumes";
 
 const KT = 1.943844;
 const DEG = Math.PI / 180;
@@ -399,6 +400,24 @@ describe("the volume's method on one tilt of a real volume", () => {
     expect(foldedOk / folded).toBeGreaterThan(0.9);
     // Gates that weren't folded are rarely unfolded by mistake.
     expect(broken / n).toBeLessThan(0.003);
+  });
+});
+
+describe("a tilt alone over the ground", () => {
+  it("leaves hills and a wind farm at rest when the wind above is a whole fold (KBIS, February 27, 2019)", () => {
+    // The echo 35 km to the west-northwest stands still in just under half of its gates.
+    for (const raw of readVolume("bismarck").slice(0, 3)) {
+      const out = unfoldSweep(raw);
+      let still = 0, moved = 0;
+      for (let i = 0; i < raw.data.length; i++) {
+        const km = raw.firstGateKm + (i % raw.nGates) * raw.gateKm;
+        if (raw.data[i]! < 2 || km < 12 || km > 45 || Math.abs(raw.table[raw.data[i]!]!) > 1.1 * KT) continue;
+        still++;
+        if (Math.abs(out.table[out.data[i]!]!) > 15 * KT) moved++;
+      }
+      expect(still).toBeGreaterThan(2000);
+      expect(moved / still).toBeLessThan(0.02);
+    }
   });
 });
 

@@ -14,6 +14,7 @@ import type { DecodeRequest, DecodeResponse, PartsResponse, TrailResponse, Volum
 import { sweepColors, type Sweep } from "./sweep";
 import { maxTrails } from "./trail";
 import { VolumeShelf } from "./volume";
+import { WARM_UP, WhenIdle } from "./warm-up";
 
 declare const self: DedicatedWorkerGlobalScope;
 
@@ -29,8 +30,21 @@ async function fetchBytes(url: string): Promise<Uint8Array> {
 /** A sweep's arrays, moved to the main thread rather than copied. */
 const buffersOf = (s: Sweep) => [s.data.buffer, s.azStart.buffer, s.azWidth.buffer, s.table.buffer, ...(s.nyquist ? [s.nyquist.buffer] : [])];
 
+/** Unfolding a tilt once before anyone asks (warm-up.ts). Not where people save data, and with it power. */
+const idle = new WhenIdle((navigator as { connection?: { saveData?: boolean } }).connection?.saveData ? [] : WARM_UP);
+
 self.onmessage = async (e: MessageEvent<DecodeRequest>) => {
-  const req = e.data;
+  idle.begin();
+  let shown = false;
+  try {
+    shown = await work(e.data);
+  } finally {
+    idle.end(shown);
+  }
+};
+
+/** Does what's asked and answers. True once a picture is out; what may still change it later goes on by itself. */
+async function work(req: DecodeRequest): Promise<boolean> {
   if (req.kind === "l2volume") {
     try {
       const r = await (req.live ? shelf.live(req.urls) : shelf.file(req.urls[0]!)).all(req.moment, req.site);
@@ -39,7 +53,7 @@ self.onmessage = async (e: MessageEvent<DecodeRequest>) => {
     } catch (err) {
       self.postMessage({ id: req.id, ok: false, error: String((err as Error)?.message ?? err) } satisfies VolumeResponse);
     }
-    return;
+    return false;
   }
   if (req.kind === "l2parts") {
     try {
@@ -49,7 +63,7 @@ self.onmessage = async (e: MessageEvent<DecodeRequest>) => {
     } catch (err) {
       self.postMessage({ id: req.id, ok: false, error: String((err as Error)?.message ?? err) } satisfies PartsResponse);
     }
-    return;
+    return false;
   }
   if (req.kind === "trail") {
     try {
@@ -59,19 +73,21 @@ self.onmessage = async (e: MessageEvent<DecodeRequest>) => {
     } catch (err) {
       self.postMessage({ id: req.id, ok: false, error: String((err as Error)?.message ?? err) } satisfies TrailResponse);
     }
-    return;
+    return false;
   }
   // Whose folds the weather service may know better, once its file is there.
   const wind = req.kind !== "l3" && (req.moment === "VEL" || req.derive) && (req.dealias || (req.derive && req.derive.kind !== "srv")) ? { volume: volumeOf(req), url: req.kind === "l2" ? req.url : req.urls[0]!, at: { site: siteOf(req), live: req.kind === "l2chunks" } } : null;
   if (wind && req.kind !== "l3" && req.patient) await patience(bringGuide(wind.volume, wind.url, req.angle, wind.at), unfoldedVelocity(wind.volume, req.angle, wind.at.site));
+  if (wind) idle.drop();
   const first = await answer(req);
   const more = !!wind && req.kind !== "l3" && first.ok && guideComes(wind.volume, wind.url, req.angle, first.complete || !wind.at.live ? first.sweep : null);
   send(more ? { ...first, more } : first);
-  if (!more) return;
-  const changes = await bringGuide(wind.volume, wind.url, req.angle, wind.at).catch(() => false);
-  const second = changes ? await answer(req) : null;
-  send(second?.ok ? { ...second, later: true } : { id: req.id, ok: false, error: "No other folds", later: true });
-};
+  if (more) void bringGuide(wind.volume, wind.url, req.angle, wind.at).catch(() => false).then(async (changes) => {
+    const second = changes ? await answer(req) : null;
+    send(second?.ok ? { ...second, later: true } : { id: req.id, ok: false, error: "No other folds", later: true });
+  });
+  return first.ok;
+}
 
 type PictureRequest = Extract<DecodeRequest, { kind: "l3" | "l2" | "l2chunks" }>;
 type VolumeRequest = Exclude<PictureRequest, { kind: "l3" }>;

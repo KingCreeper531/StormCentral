@@ -743,6 +743,8 @@ const NYQUISTS = 32
 # slower than STILL. Of a wind that's a whole number of folds it's about a tenth.
 const STILL = 1.2 mps
 const CALM = 0.5
+# In one tilt alone, without the tilts beside it to hold the ground.
+const CALM_ALONE = 0.4
 const GROUND = 1000
 # How much a region's distance from the mean wind and from the tilts beside it
 # counts, against its border with the regions around it. The tilts above and below
@@ -958,7 +960,7 @@ fn wind_at(east: [f64 kt], north: [f64 kt], layer: [f64], flat: [f64], out to_ea
 # of a wind that's a whole number of folds, and the mean wind would turn one into
 # the other. An echo that has nothing beside it, isn't large and mostly stands
 # still is the ground. Its gates get a 2 in `seen`, which is 0 at first.
-fn find_ground(v: sweep[f32 kt?], out queue: [i32], out seen: [u8]) {
+fn find_ground(v: sweep[f32 kt?], calm: f64, out queue: [i32], out seen: [u8]) {
   let n = v.gates
   for start in 0..v.radials * n {
     if seen[start] != 0 or not is_still(v[start // n, start % n]) { skip }
@@ -990,7 +992,7 @@ fn find_ground(v: sweep[f32 kt?], out queue: [i32], out seen: [u8]) {
         many += 1
       }
     }
-    let what = if small and still >= CALM * many { 2 } else { 1 }
+    let what = if small and still >= calm * many { 2 } else { 1 }
     for k in 0..many { seen[queue[k]] = u8(what) }
   }
 }
@@ -1493,7 +1495,7 @@ export fn volume_folds(levels: [u16], worth: [f32 kt?], worth_from: [i32], rows:
   for t in 0..tilts {
     let n = gates[t]
     let g = gate_from[t]
-    find_ground(sweep(v[from[t]..from[t + 1]], rows[t + 1] - rows[t], n, next[rows[t]..rows[t + 1]], prev[rows[t]..rows[t + 1]]), queue, marks[from[t]..from[t + 1]])
+    find_ground(sweep(v[from[t]..from[t + 1]], rows[t + 1] - rows[t], n, next[rows[t]..rows[t + 1]], prev[rows[t]..rows[t + 1]]), if tilts == 1 { CALM_ALONE } else { CALM }, queue, marks[from[t]..from[t + 1]])
     for r in rows[t]..rows[t + 1] {
       let a = from[t] + (r - rows[t]) * n
       start(v[a..a + n], marks[a..a + n], to_east[g..g + n], to_north[g..g + n], sine[r], cosine[r], end[r], nyquist[r], key[a..a + n], to[a..a + n])
@@ -1554,7 +1556,7 @@ export fn volume_folds(levels: [u16], worth: [f32 kt?], worth_from: [i32], rows:
       wind_at(east, north, layer, flat, to_east, to_north)
       for r in 0..radials { end[r] = if nyquist[r] > 0 kt { read(levels[r * n..(r + 1) * n], worth, v[r * n..(r + 1) * n]) } else { 0 } }
       fill(marks, 0)
-      find_ground(sweep(v, radials, n, next, prev), queue, marks)
+      find_ground(sweep(v, radials, n, next, prev), CALM_ALONE, queue, marks)
       for r in 0..radials {
         let a = r * n
         start(v[a..a + n], marks[a..a + n], to_east, to_north, sine[r], cosine[r], end[r], nyquist[r], key[a..a + n], to[a..a + n])
