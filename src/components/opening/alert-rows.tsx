@@ -2,6 +2,7 @@
 
 import { ChevronDown, ChevronRight, Siren } from "lucide-react";
 import { useId, useState } from "react";
+import { WARNING_LINE } from "@/lib/first-visit";
 import { useT } from "@/lib/i18n/use-t";
 import { alertRow, type AlertRow as Row, type Opening, type Speaking, type StormWords } from "@/lib/opening";
 import { cn } from "@/lib/utils";
@@ -22,6 +23,7 @@ export function AlertRow({ row, inline = false, onPress, pressLabel, className }
   const read = () => openWarningText(row.alert);
   return (
     <div
+      {...WARNING_LINE}
       className={cn(
         "relative flex min-h-[52px] items-center gap-[9px] py-2 print:flex-wrap transition-[filter] hover:brightness-110",
         PAD, inline && "min-h-11 py-1.5",
@@ -60,7 +62,7 @@ export function ApproachingRow({ storm: { title, detail, note, alert } }: { stor
   const t = useT();
   if (!alert) return null;
   return (
-    <div className={cn("on-frame relative flex min-h-11 items-center gap-[9px] border-t border-line py-2.5 transition-[filter] [--focus-offset:-3px] hover:brightness-110", PAD)}>
+    <div {...WARNING_LINE} className={cn("on-frame relative flex min-h-11 items-center gap-[9px] border-t border-line py-2.5 transition-[filter] [--focus-offset:-3px] hover:brightness-110", PAD)}>
       <Siren className="size-5 shrink-0 text-est" aria-hidden />
       <button type="button" onClick={() => openWarningText(alert)} className={cn("min-w-0 flex-1 text-left text-[0.84375rem] leading-[1.125rem] text-pretty text-ink-2", COVER)}>
         <b className="font-semibold text-ink">{title}.</b> {detail} {note}

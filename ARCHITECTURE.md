@@ -38,6 +38,8 @@ State is split three ways, and each kind lives in exactly one place:
 
 **Hydration safety.** The store is created with `skipHydration` and rehydrated in a client effect, so server HTML and the first client render match. A `hydrated` flag gates every query, which avoids fetching the default location before the user's saved location is restored.
 
+**The first visit.** The app starts with the weather of a place nobody chose (`DEFAULT_LOCATION`), and asks once where the person is (`components/shell/place-question.tsx`; the rules are in `lib/first-visit.ts`). The question lies over the weather, loads after it and isn't a dialog. It never covers a line that says whether there's a warning (elements marked `WARNING_LINE`): without room for all of it beside those it's a low bar, which steps aside while one passes behind it. The browser is asked for the location only after a press on "Use my location", which settles for a fix good enough to name the town (`quick` in `lib/device-position.ts`). Choosing a place anywhere or closing the question answers it for good (`placeAsked`). A link to a place opens there without the question, which then waits for the next visit without one. Someone who has saved places but none selected on this device, after signing in say, can pick one of those.
+
 **Modes are projections, not pages.** `src/modes/registry.ts` defines each mode's identity (label, short mobile label, line icon, hotkey, whether it is map-first) and a **polling policy** per feed:
 
 | Feed | Daily | Severe | UAV | Angler | Air |
