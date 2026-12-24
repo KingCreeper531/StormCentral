@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
-import { beforeEach, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
+import { DEFAULT_LOCATION } from "../src/store/app-store";
 
 const HTML = readFileSync("public/offline.html", "utf8");
 const [, SCRIPT] = /<script>([\s\S]*)<\/script>/.exec(HTML)!;
@@ -11,9 +12,10 @@ let up: Record<string, { status?: number; body: string }>;
 let place: string | null;
 
 /** Runs the page's script with a small stand-in for the browser. `web`: as the service worker shows it, else as the Android app does. */
-async function open({ web }: { web: boolean }) {
-  const element = () => ({ hidden: false, href: "", textContent: "", dataset: {}, addEventListener: () => {} });
-  const parts: Record<string, ReturnType<typeof element>> = { status: element(), backup: element(), nws: element(), retry: element() };
+async function open({ web, search = "", byHand = false }: { web: boolean; /** The address the page stands at. */ search?: string; /** "Try again" is tapped then. */ byHand?: boolean }) {
+  const taps: Record<string, () => void> = {};
+  const element = (name = "") => ({ hidden: false, href: "", textContent: "", dataset: {}, addEventListener: (_: string, f: () => void) => void (taps[name] = f) });
+  const parts: Record<string, ReturnType<typeof element>> = { status: element(), backup: element(), nws: element(), retry: element("retry") };
   const went: string[] = [];
   const document = {
     querySelector: (q: string) => (q.includes("sc-web") ? (web ? {} : null) : { content: q.includes("sc-app") ? APP : BACKUP }),
@@ -25,7 +27,7 @@ async function open({ web }: { web: boolean }) {
   const store = new Map<string, string>();
   runInNewContext(SCRIPT!, {
     document,
-    location: { origin: APP, pathname: "/", search: "", hash: "", replace: (to: string) => went.push(to), reload: () => went.push("reload") },
+    location: { origin: APP, pathname: "/", search, hash: "", replace: (to: string) => went.push(to), reload: () => went.push("reload") },
     navigator: { language: "en" },
     sessionStorage: { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => store.set(k, v) },
     localStorage: { getItem: () => place },
@@ -38,9 +40,13 @@ async function open({ web }: { web: boolean }) {
       if (!answer) throw new TypeError("Failed to fetch");
       return new Response(answer.body, { status: answer.status ?? 200 });
     },
-    Date, Number, Math, JSON, String, Promise,
+    Date, Number, Math, JSON, String, Promise, URLSearchParams,
   });
   await new Promise((r) => setTimeout(r, 20));
+  if (byHand) {
+    taps.retry!();
+    await new Promise((r) => setTimeout(r, 20));
+  }
   return { backup: !parts.backup!.hidden, status: parts.status!.textContent, nws: parts.nws!.href, went };
 }
 const OK = { body: '{"ok":true,"host":"vercel"}' };
@@ -52,13 +58,37 @@ beforeEach(() => {
   place = null;
 });
 
-it("leads to the weather service's warnings, ahead of every button, and for the place where that's known", async () => {
+it("leads to the weather service's warnings, ahead of every button", async () => {
   expect(HTML.indexOf('id="nws"')).toBeGreaterThan(0);
   expect(HTML.indexOf('id="nws"')).toBeLessThan(HTML.indexOf("<button"));
   expect(HTML).toMatch(/<a id="nws"[^>]*href="https:\/\/www\.weather\.gov\/alerts"/);
-  place = JSON.stringify({ state: { location: { lat: 35.2226, lon: -97.4395 } } });
-  expect((await open({ web: true })).nws).toBe("https://forecast.weather.gov/MapClick.php?lat=35.223&lon=-97.439");
-  for (place of [null, "{", '{"state":{}}']) expect((await open({ web: true })).nws).toBe(""); // stays as it's written in the page
+});
+
+describe("the weather service's page", () => {
+  const save = (p: object) => (place = JSON.stringify({ state: { location: p } }));
+  const at = (lat: string, lon: string) => `https://forecast.weather.gov/MapClick.php?lat=${lat}&lon=${lon}`;
+  const TAMPA = "?mode=daily&lat=27.9500&lon=-82.4600&name=Tampa";
+  const START = `?mode=daily&lat=${DEFAULT_LOCATION.lat.toFixed(4)}&lon=${DEFAULT_LOCATION.lon.toFixed(4)}&name=Norman`;
+  const nws = async (search = "") => (await open({ web: true, search })).nws;
+
+  it("is the one for the place in the address, before the one that's saved", async () => {
+    save({ lat: 41.6, lon: -93.6, source: "search" });
+    expect([await nws(TAMPA), await nws()]).toEqual([at("27.950", "-82.460"), at("41.600", "-93.600")]);
+    for (const wrong of ["?lat=&lon=", "?lat=95&lon=-82", "?lat=x&lon=1", "?lat=27.95"]) expect(await nws(wrong), wrong).toBe(at("41.600", "-93.600"));
+  });
+
+  it("is never the one for the town that the app starts with and nobody chose, saved or in the address", async () => {
+    save(DEFAULT_LOCATION);
+    // Left as it's written in the page: the country's.
+    expect([await nws(), await nws(START), await nws(TAMPA)]).toEqual(["", "", at("27.950", "-82.460")]);
+    // Somebody who does live there.
+    save({ ...DEFAULT_LOCATION, source: "search" });
+    expect(await nws(START)).toBe(at("35.223", "-97.439"));
+  });
+
+  it("is the country's when nothing can be read", async () => {
+    for (place of [null, "{", '{"state":{}}', '{"state":{"location":{"lat":"35","lon":null}}}']) expect(await nws()).toBe("");
+  });
 });
 
 it.each([
@@ -81,4 +111,15 @@ it("goes back to the app once that is well, and not for Cloudflare's page in its
   for (const web of [true, false]) expect((await open({ web })).went).toEqual([]);
   up = { "": OK, [APP]: OK };
   expect([(await open({ web: true })).went, (await open({ web: false })).went]).toEqual([["reload"], [APP]]);
+});
+
+it("opens the app from the Android app when somebody asks for that, though the check can't be read", async () => {
+  // A server from before its answer could be read from here: to this page as if it weren't there.
+  up = {};
+  expect((await open({ web: false })).went).toEqual([]);
+  expect((await open({ web: false, byHand: true })).went).toEqual([APP]);
+  up[BACKUP] = OK;
+  expect((await open({ web: false, byHand: true })).went.at(-1)).toBe(APP);
+  // On the website only the check tells: Cloudflare answers for a server that's down.
+  expect((await open({ web: true, byHand: true })).went).toEqual([]);
 });
