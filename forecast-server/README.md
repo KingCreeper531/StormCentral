@@ -43,6 +43,8 @@ FORECAST_DIR=/var/lib/own-forecast node serve.mjs
 | `loads.jsonl` | each load: megabytes, seconds and the most memory it had; or that it failed or was stopped for a build |
 | `said-2026-12-26.json` | once a day from 14:20 UTC on, as the app's own record does (`record/`), for the same airports: today's and seven more days' high and low (°C), strongest gust (m/s) and chance of rain |
 
+**When something is off**, the watcher on the other server tells (`vps/trouble-tells.sh`): no data from the last 9 hours, or loads that have failed for over half an hour. Normally a run in use is at most about 6 hours old.
+
 **What it takes**, measured on one core of a 2.1 GHz Xeon with a hard limit of 450 MB:
 
 | | download | time | each day |
