@@ -49,6 +49,26 @@ describe("answers", () => {
     expect(text).toMatch(/^Moore, OK: now 72°F, partly cloudy\. Today: 78°F\/60°F, thunderstorm.*70% rain, gusts 38 mph\. Tomorrow: 81°F\/62°F, clear\.$/i);
     expect(text.length).toBeLessThanOrEqual(200);
   });
+  it("says what the app says: the mix in the 48 states, the whole day's chance of rain", async () => {
+    const midnight = Math.floor(Date.now() / 86_400_000) * 86_400;
+    const time = Array.from({ length: 72 }, (_, i) => midnight + i * 3600);
+    const all = (v: number) => time.map(() => v);
+    const at = (temp: number) => ({
+      latitude: 1, longitude: 1, elevation: 0, timezone: "UTC", utc_offset_seconds: 0,
+      current: { time: Math.floor(Date.now() / 1000), temperature_2m: temp, weather_code: 1 },
+      hourly: { time, temperature_2m: all(temp), wind_speed_10m: all(3), wind_gusts_10m: all(5), precipitation_probability: all(20), weather_code: all(1) },
+      daily: { time: [0, 1, 2].map((d) => midnight + d * 86_400), temperature_2m_max: [temp, temp, temp], temperature_2m_min: [temp, temp, temp], precipitation_probability_max: [20, 20, 20], weather_code: [1, 1, 1] },
+    });
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => new Response(JSON.stringify(url.includes("meta.json") ? { last_run_initialisation_time: Date.now() / 1000 - 7200 } : at(url.includes("ncep_nbm") ? 10 : 20)))));
+    const here = (await fetchForecast(35.2, -97.4)).daily!;
+    expect(here.precipitation_probability_max![1]!).toBeGreaterThan(40);
+    expect(here.temperature_2m_max![1]!).toBeCloseTo(0.776 * 50 + 0.223 * 68 + 1.706, 3);
+    const alaska = (await fetchForecast(61.2, -149.9)).daily!;
+    expect(alaska.precipitation_probability_max![1]).toBe(20);
+    expect(alaska.temperature_2m_max![1]).toBeCloseTo(68);
+    vi.unstubAllGlobals();
+  });
+
   it("lists the alerts in effect, each once, with local end times", () => {
     expect(alertsText("Moore, OK", "OK", [])).toBe("Moore, OK: no watches, warnings or advisories in effect right now.");
     const t = alertsText("Moore, OK", "OK", [
@@ -72,7 +92,7 @@ describe("fetchForecast", () => {
     vi.unstubAllGlobals();
     vi.useRealTimers();
   });
-  /** Open-Meteo's answer for Moore at 8 PM on June 9, 2026: as many days as asked for, `chance` and `code` for each hour's end from the first midnight on. */
+  /** Open-Meteo's answer (°C) for Moore at 8 PM on June 9, 2026: as many days as asked for, `chance` and `code` for each hour's end from the first midnight on. */
   const answer = (chance: (h: number) => number, code: (h: number) => number) => {
     const midnight = Date.parse("2026-06-09T05:00:00Z") / 1000;
     vi.useFakeTimers({ now: (midnight + 20 * 3600) * 1000 });
@@ -83,9 +103,9 @@ describe("fetchForecast", () => {
       const of = (d: number, v: (h: number) => number) => Math.max(...hours.slice(d * 24, d * 24 + 24).map(v));
       return Response.json({
         latitude: 35.34, longitude: -97.49, elevation: 380, timezone: "America/Chicago", utc_offset_seconds: -18000,
-        current: { time: midnight + 20 * 3600, temperature_2m: 71.6, weather_code: 2 },
+        current: { time: midnight + 20 * 3600, temperature_2m: 22, weather_code: 2 },
         hourly: { time: hours.map((h) => midnight + h * 3600), precipitation_probability: hours.map(chance), weather_code: hours.map(code) },
-        daily: { time: days.map((d) => midnight + d * 86_400), weather_code: days.map((d) => of(d, code)), temperature_2m_max: days.map(() => 80), temperature_2m_min: days.map(() => 60), precipitation_probability_max: days.map((d) => of(d, chance)), wind_gusts_10m_max: days.map(() => 10) },
+        daily: { time: days.map((d) => midnight + d * 86_400), weather_code: days.map((d) => of(d, code)), temperature_2m_max: days.map(() => 20 / 0.75), temperature_2m_min: days.map(() => 140 / 9), precipitation_probability_max: days.map((d) => of(d, chance)), wind_gusts_10m_max: days.map(() => 10) },
       });
     });
   };

@@ -17,7 +17,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as grpc from "@grpc/grpc-js";
 import * as protoLoader from "@grpc/proto-loader";
+import { BLEND_RUN_URL, blendUrl, forecastUrl, parseBlendRun, parseForecast } from "../src/lib/api/forecast-shape";
 import { withDayChances } from "../src/lib/day-chance";
+import { mixUs, runTooOld } from "../src/lib/us-mix";
+import { in48States } from "../src/lib/us-outline";
 import { describeCode } from "../src/lib/weather/wmo";
 import { clockText, zoneFor } from "../shorts/kinds/breaking";
 import type { Place } from "./analysis";
@@ -115,39 +118,43 @@ export const FORECAST_CREDIT = "Weather data: Open-Meteo.com, CC BY 4.0";
 /** YouTube's limit for a chat message. */
 const MAX_CHARS = 200;
 
+/** °F and mph; the days from today on. */
 export interface ForecastData {
   current?: { temperature_2m?: number; weather_code?: number; wind_gusts_10m?: number };
-  daily?: { time?: number[]; weather_code?: (number | null)[]; temperature_2m_max?: number[]; temperature_2m_min?: number[]; precipitation_probability_max?: (number | null)[]; wind_gusts_10m_max?: number[] };
+  daily?: { weather_code?: number[]; temperature_2m_max?: number[]; temperature_2m_min?: number[]; precipitation_probability_max?: (number | null)[]; wind_gusts_10m_max?: number[] };
 }
 
-export async function fetchForecast(lat: number, lon: number): Promise<ForecastData> {
-  const q = new URLSearchParams({
-    latitude: lat.toFixed(3),
-    longitude: lon.toFixed(3),
-    current: "temperature_2m,weather_code,wind_gusts_10m",
-    daily: "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_gusts_10m_max",
-    temperature_unit: "fahrenheit",
-    wind_speed_unit: "mph",
-    // For each day's own chance, as in the app (src/lib/day-chance).
-    hourly: "precipitation_probability,weather_code",
-    timeformat: "unixtime",
-    timezone: "auto",
-    // Today, tomorrow, and the midnight at which tomorrow's last hour ends.
-    forecast_days: "3",
-  });
-  const res = await fetch(`https://api.open-meteo.com/v1/forecast?${q}`, { signal: AbortSignal.timeout(10_000) });
+async function answer(url: string): Promise<unknown> {
+  const res = await fetch(url, { signal: AbortSignal.timeout(10_000) });
   if (!res.ok) throw new Error(`forecast ${res.status}`);
-  const raw = (await res.json()) as ForecastData & { latitude: number; longitude: number; hourly?: { time?: number[]; precipitation_probability?: (number | null)[]; weather_code?: (number | null)[] } };
-  const { hourly, daily } = raw;
-  if (!hourly?.time || !daily?.time) return raw;
-  const { precipProbMax, code } = withDayChances({
-    lat: raw.latitude,
-    lon: raw.longitude,
-    fetchedAt: Date.now(),
-    hourly: { time: hourly.time, precipProb: hourly.precipitation_probability ?? [], code: hourly.weather_code ?? [] },
-    daily: { time: daily.time, precipProbMax: daily.precipitation_probability_max ?? [], code: daily.weather_code ?? [] },
-  }).daily;
-  return { ...raw, daily: { ...daily, precipitation_probability_max: precipProbMax, weather_code: code } };
+  return res.json();
+}
+
+/** The app's own forecast for a place, worked out as the page does (src/lib/forecast-load), so chat and app agree. */
+export async function fetchForecast(lat: number, lon: number): Promise<ForecastData> {
+  const us = in48States(lat, lon);
+  const [raw, blend, began] = await Promise.all([
+    answer(forecastUrl(lat, lon)),
+    us ? answer(blendUrl(lat, lon)).catch(() => null) : null,
+    us ? answer(BLEND_RUN_URL).then(parseBlendRun, () => null) : null,
+  ]);
+  const base = withDayChances({ ...parseForecast(raw), us });
+  const f = blend && !runTooOld(began, Date.now()) ? mixUs(base, parseForecast(blend)) : base;
+  const today = Math.max(0, f.daily.time.findLastIndex((t) => t * 1000 <= f.fetchedAt));
+  const days = <T>(s: (T | null)[], to: (v: T) => number) => s.slice(today, today + 2).map((v) => (v == null ? undefined : to(v))) as number[];
+  const f2 = (c: number) => c * 1.8 + 32;
+  const mph = (ms: number) => ms * 2.236936;
+  const same = (v: number) => v;
+  return {
+    current: { temperature_2m: f.current.temp == null ? undefined : f2(f.current.temp), weather_code: f.current.code ?? undefined, wind_gusts_10m: f.current.windGust == null ? undefined : mph(f.current.windGust) },
+    daily: {
+      weather_code: days(f.daily.code, same),
+      temperature_2m_max: days(f.daily.tMax, f2),
+      temperature_2m_min: days(f.daily.tMin, f2),
+      precipitation_probability_max: days(f.daily.precipProbMax, same),
+      wind_gusts_10m_max: days(f.daily.gustMax, mph),
+    },
+  };
 }
 
 const deg = (v: number | undefined | null) => (v == null ? "?" : `${Math.round(v)}°F`);

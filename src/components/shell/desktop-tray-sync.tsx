@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef } from "react";
-import { useForecast, useLocalAlerts } from "@/hooks/queries";
+import { useAlertsHere, useForecast } from "@/hooks/queries";
 import { begunFirst, startsAt } from "@/lib/alert-when";
 import type { WeatherAlert } from "@/lib/api/types";
 import { alertCategory, alertMatchesLevel } from "@/lib/alerting/engine";
@@ -110,7 +110,7 @@ function temperatureIcon(label: string, badge: Badge | null = null): string | un
 export function DesktopTraySync() {
   const t = useT();
   const forecast = useForecast();
-  const alerts = useLocalAlerts().data?.alerts;
+  const alerts = useAlertsHere();
   const place = useAppStore((s) => s.location.name);
   const fmt = useFormat();
   const h24 = useAppStore((s) => s.clock === "24");
