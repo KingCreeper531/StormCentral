@@ -1,0 +1,207 @@
+"""
+The TorNet network (network.py, MIT license) on the storms that a first model picks out of ProbSevere.
+
+  python scan.py jobs <table folder> <list of days> <first model's scores> <way> <lowest chance> <out.json>
+  python scan.py run  <out.json> <folder> <decode.cjs> <tornet-more.onnx> [processes]
+  python scan.py build <tornet.onnx> <tornet-more.onnx>       the same network, its map and last inner layer as outputs too
+
+A storm is looked at in every volume of the nearest radar within 150 km, from the first file at the lowest chance or above to
+10 minutes after the last. Kept per look: the network's whole map (8 × 15, each about 7.5 degrees × 4 km), and its last inner
+layer at the map's highest place near the storm's middle. No warning, no report, nothing from later volumes.
+"""
+import datetime as dt
+import json
+import os
+import sys
+from concurrent.futures import ThreadPoolExecutor
+from multiprocessing import Process
+
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+sys.path.insert(1, os.path.join(HERE, ".."))
+import objects as O  # noqa: E402
+import radar  # noqa: E402
+import train as T  # noqa: E402
+from compare import nearest  # noqa: E402
+from jobs import KDP, VELOCITY  # noqa: E402
+from storms import RADARS  # noqa: E402
+from truth import km  # noqa: E402
+
+UTC = dt.timezone.utc
+MOST_KM, AFTER_S = 150, 600
+SITES = sorted(RADARS)
+SLAT, SLON = np.array([RADARS[s] for s in SITES]).T
+
+
+def bearing(lat, lon, la, lo):
+    """From the radar to the storm: degrees from north, and km."""
+    a, b, d = np.radians(lat), np.radians(la), np.radians(lo - lon)
+    az = np.degrees(np.arctan2(np.sin(d) * np.cos(b), np.cos(a) * np.sin(b) - np.sin(a) * np.cos(b) * np.cos(d))) % 360
+    return az, km(lat, lon, la, lo)
+
+
+def looks(folder, day, scores, way, low):
+    """Storms worth a look: (storm, times, lat, lon, reach in km, on until)."""
+    t = T.Table(folder, day, ["_track", "_t", "_lat", "_lon", "long"])
+    p = np.load(f"{scores}/{way}-{day}.npy")
+    out = []
+    edge = np.flatnonzero(np.diff(t.track)) + 1
+    for g in np.split(np.arange(len(p)), edge):
+        on = g[p[g] >= low]
+        if not len(on):
+            continue
+        a, b = t.c["_t"][on[0]], t.c["_t"][on[-1]] + AFTER_S
+        k = g[(t.c["_t"][g] >= a - 120) & (t.c["_t"][g] <= b + 120)]
+        out.append((int(t.track[g[0]]), t.c["_t"][k].astype(float), t.c["_lat"][k].astype(float), t.c["_lon"][k].astype(float), t.c["long"][k].astype(float), float(a), float(b)))
+    return out
+
+
+class Files:
+    """Lists of radar files, each radar and day looked up once."""
+
+    def __init__(self):
+        self.v, self.l = {}, {}
+
+    def volumes(self, site, d):
+        if (site, d) not in self.v:
+            self.v[(site, d)] = radar.volumes("K" + site, d)
+        return self.v[(site, d)]
+
+    def level3(self, site, codes, d, scans):
+        k = (site, codes, d)
+        if k not in self.l:
+            got = {}
+            for c in codes:
+                got = {**radar.level3_files(site, c, d), **got}
+                if len(got) >= 0.8 * scans:
+                    break
+            self.l[k] = got
+        return self.l[k]
+
+
+def day_jobs(a):
+    folder, day, scores, way, low = a
+    fs, js = Files(), {}
+    for track, t, la, lo, long, begin, end in looks(folder, day, scores, way, low):
+        # The nearest radar every 5 minutes, in case the storm moves from one to the next.
+        for start in np.arange(begin, end, 300):
+            now = min(start + 150, end)
+            y, x = np.interp(now, t, la), np.interp(now, t, lo)
+            dist = km(SLAT, SLON, y, x)
+            for s in np.argsort(dist)[:3]:
+                if dist[s] > MOST_KM:
+                    break
+                d = dt.datetime.fromtimestamp(start, UTC).date()
+                v = {**fs.volumes(SITES[s], d)}
+                if end >= dt.datetime.combine(d + dt.timedelta(1), dt.time(), UTC).timestamp():
+                    v |= fs.volumes(SITES[s], d + dt.timedelta(1))
+                k = np.array(sorted(v))
+                if not len(k) or np.abs(k - now).min() > 1200:
+                    continue  # not working then: the next nearest
+                for q in k[(k >= start) & (k < min(start + 300, end))]:
+                    q = int(q)
+                    y, x, r = (float(np.interp(q, t, z)) for z in (la, lo, long))
+                    az, far = bearing(SLAT[s], SLON[s], y, x)
+                    if v[q] not in js:
+                        d = dt.datetime.fromtimestamp(q, UTC).date()
+                        kdp, vel = ([nearest(fs.level3(SITES[s], c, d, len(fs.volumes(SITES[s], d))), q) for c in which] for which in (KDP, VELOCITY))
+                        # Without both velocity files there's no score; a KDP file more than 5 minutes late isn't waited for.
+                        kdp = [f if f and f[1] - q <= 300 else None for f in kdp]
+                        js[v[q]] = {"key": v[q], "start": q, "day": day, "kdp": [f and f[0] for f in kdp], "vel": [f and f[0] for f in vel], "up": max([q + 150.0] + [f[1] for f in (*kdp, *vel) if f]), "cells": []}
+                    js[v[q]]["cells"].append([track, round(float(az), 1), int(round(float(far) * 1000)), round(r / 2 + 5, 1)])
+                break
+    return [j for j in js.values() if all(j["vel"])], len(js)
+
+
+def build(src, dst):
+    import onnx
+    from onnx import helper
+
+    m = onnx.load(src)
+    m.graph.output.append(helper.make_tensor_value_info("head1_r", onnx.TensorProto.FLOAT, ["n", None, 8, 15]))
+    onnx.save(m, dst)
+
+
+def near(maps, inner, cells):
+    """The highest place of the map within the storm's reach of its middle: value, row, column, and the inner layer there."""
+    az = (np.arange(8) + 0.5) * 7.5 - 30  # from the storm's middle
+    rg = (np.arange(15) + 0.5) * 4 - 30
+    out = []
+    for m, v, (_, _, r, reach) in zip(maps, inner, cells):
+        off = np.hypot(rg[None, :], np.radians(az)[:, None] * (r / 1000 + rg[None, :]))
+        w = np.where(off <= max(reach, off.min() + 0.1), m, -np.inf)
+        i, j = np.unravel_index(np.argmax(w), w.shape)
+        out.append((float(w[i, j]), int(i), int(j), v[:, i, j]))
+    return out
+
+
+def work(js, out, decoder_js, model, ahead=10):
+    import base64
+    import onnxruntime as ort
+
+    from network import coordinates, scale
+
+    o = ort.SessionOptions()
+    o.intra_op_num_threads = o.inter_op_num_threads = 1
+    net, dec = ort.InferenceSession(model, o, providers=["CPUExecutionProvider"]), radar.Decoder(decoder_js)
+    done = set()
+    if os.path.exists(out):
+        done = {json.loads(l)["key"] for l in open(out) if l.endswith("\n")}
+    js = [j for j in js if j["key"] not in done]
+    code = lambda a: base64.b64encode(np.asarray(a, "<f2").tobytes()).decode()
+    with ThreadPoolExecutor(ahead) as ex, open(out, "a") as f:
+        it, waiting = iter(js), []
+
+        def more():
+            while len(waiting) < ahead and (j := next(it, None)):
+                waiting.append((j, ex.submit(radar.fetch, j["key"], j["kdp"], j["vel"])))
+
+        more()
+        while waiting:
+            j, fut = waiting.pop(0)
+            more()
+            row = {k: j[k] for k in ("key", "start", "day", "up")}
+            try:
+                buf, kdp, vel = fut.result()
+                if buf is None:
+                    raise ValueError("no file")
+                cells = j["cells"]
+                info, data = radar.decode(dec, j["key"], buf, kdp, [(c[1], c[2]) for c in cells], vel)
+                if data is None or not all(info.get("guided") or [0]):
+                    raise ValueError(info.get("why") or "no velocity guide")
+                row["looks"] = []
+                for i in range(0, len(cells), 8):
+                    c = cells[i : i + 8]
+                    logit, maps, inner = net.run(["logit", "heatmap", "head1_r"], {"x": scale(data[i : i + 8]), "coordinates": np.stack([coordinates(q[2] - 30000) for q in c])})
+                    for q, z, m, (v, a, b, h) in zip(c, logit[:, 0], maps[:, 0], near(maps[:, 0], inner, c)):
+                        row["looks"].append([q[0], q[1], q[2], round(float(z), 3), round(v, 3), a, b, code(m), code(h)])
+            except Exception as e:  # one broken file mustn't stop the rest
+                row["why"] = f"{type(e).__name__}: {e}"[:120]
+                if dec.p.poll() is not None:
+                    dec = radar.Decoder(decoder_js)
+            f.write(json.dumps(row) + "\n")
+            f.flush()
+    dec.close()
+
+
+if __name__ == "__main__":
+    what, *a = sys.argv[1:]
+    if what == "build":
+        build(*a)
+    elif what == "jobs":
+        folder, listed, scores, way, low, out = a
+        ds = T.days(folder, listed)
+        with ThreadPoolExecutor(8) as ex:
+            got = list(ex.map(day_jobs, [(folder, d, scores, way, float(low)) for d in ds]))
+        js = [j for g, _ in got for j in g]
+        json.dump(js, open(out, "w"))
+        print(len(ds), "days,", len(js), "volumes with both velocity files of", sum(n for _, n in got), ",", sum(len(j["cells"]) for j in js), "looks")
+    else:
+        src, folder, script, model, *n = a
+        os.makedirs(folder, exist_ok=True)
+        js, n = json.load(open(src)), int(n[0]) if n else 4
+        ps = [Process(target=work, args=(js[i::n], f"{folder}/{i}.jsonl", script, model)) for i in range(n)]
+        [p.start() for p in ps]
+        [p.join() for p in ps]
