@@ -1,4 +1,5 @@
 import type { Forecast } from "./api/forecast-shape";
+import { chanceIn } from "./day-chance";
 import { currentHourIndex, todayIndex } from "./weather/view";
 
 /**
@@ -14,9 +15,12 @@ export interface StoredForecast {
   /** When this forecast was loaded. */
   made: string;
   utcOffsetSeconds: number;
+  /** The National Weather Service's: its chances are for blocks of hours, so no hour is the likeliest. */
+  nws?: true;
   /** °C, m/s; `date` is the place's local date. */
   days: { date: string; code: number | null; hiC: number | null; loC: number | null; pop: number | null; gust: number | null; uv: number | null }[];
-  hours: { time: string; code: number | null; tempC: number | null; pop: number | null }[];
+  /** `rest`: the chance of rain or snow from the hour on to the end of its day, for a briefing sent hours after this was stored. */
+  hours: { time: string; code: number | null; tempC: number | null; pop: number | null; rest: number | null }[];
 }
 
 /** For the selected location, which the widgets show. */
@@ -28,6 +32,16 @@ const DAYS = 8;
 // A widget shows and keeps 24 hours; the rest covers the hours this may be old by then.
 const HOURS = 32;
 
+/** The chance that it's wet between hour `i` and the end of its day, by the rule of the day's own (lib/day-chance). */
+function restOfDay(f: Forecast, i: number): number | null {
+  const { time } = f.hourly;
+  const start = f.daily.time.findLastIndex((t) => t <= time[i]!);
+  if (start < 0) return null;
+  const end = f.daily.time[start + 1] ?? f.daily.time[start]! + 86_400;
+  // An hour's chance is for what falls up to its time.
+  return chanceIn(f, time.flatMap((t, j) => (t > time[i]! && t <= end ? [j] : [])));
+}
+
 export function storedForecast(at: { lat: number; lon: number }, f: Forecast, now: number): StoredForecast {
   const { daily: d, hourly: h, utcOffsetSeconds } = f;
   const days: StoredForecast["days"] = [];
@@ -38,9 +52,9 @@ export function storedForecast(at: { lat: number; lon: number }, f: Forecast, no
   }
   const hours: StoredForecast["hours"] = [];
   for (let i = currentHourIndex(f, now); i < h.time.length && hours.length < HOURS; i++) {
-    hours.push({ time: new Date(h.time[i]! * 1000).toISOString(), code: h.code[i] ?? null, tempC: h.temp[i] ?? null, pop: h.precipProb[i] ?? null });
+    hours.push({ time: new Date(h.time[i]! * 1000).toISOString(), code: h.code[i] ?? null, tempC: h.temp[i] ?? null, pop: h.precipProb[i] ?? null, rest: restOfDay(f, i) });
   }
   // A page left open can hold an old forecast: its age is that of its conditions, not of this moment.
   const made = Math.min(now, f.current.time * 1000);
-  return { lat: at.lat, lon: at.lon, made: new Date(made).toISOString(), utcOffsetSeconds, days, hours };
+  return { lat: at.lat, lon: at.lon, made: new Date(made).toISOString(), utcOffsetSeconds, ...(f.source === "nws" && { nws: true as const }), days, hours };
 }

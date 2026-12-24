@@ -33,6 +33,9 @@ final class StoredForecast {
     static final int HOURS = 24;
 
     private static final long HOUR = 3_600_000L;
+    /** As in lib/day-chance.ts: chances (%) worth a word, and codes that are rain, snow or a storm. */
+    private static final int SOME_CHANCE = 20;
+    private static final int WET_CODE = 51;
 
     private StoredForecast() {}
 
@@ -182,15 +185,26 @@ final class StoredForecast {
         t.pop = Double.isNaN(pop) ? 0 : (int) Math.round(pop);
         String date = dateAt(f, now);
         double best = -1;
+        double rest = Double.NaN;
+        int ahead = -1;
         JSONArray hours = f.optJSONArray("hours");
         for (int i = 0; hours != null && i < hours.length(); i++) {
             JSONObject h = hours.optJSONObject(i);
             long at = h == null ? IsoTime.NONE : IsoTime.parse(h.optString("time"));
             if (at == IsoTime.NONE || at + HOUR <= now || !date.equals(dateAt(f, at))) continue;
+            if (at <= now) rest = number(h, "rest");
+            if (!h.isNull("code")) ahead = Math.max(ahead, h.optInt("code", -1));
             double p = number(h, "pop");
-            if (!(p > best)) continue;
+            // The Weather Service's chances are for blocks of hours: none is the likeliest.
+            if (f.optBoolean("nws") || !(p > best)) continue;
             best = p;
             t.rainHour = clockHour(at, f.optLong("utcOffsetSeconds", 0));
+        }
+        // Stored hours ago, the day's own chance counts rain that is over by now.
+        if (!Double.isNaN(rest)) {
+            t.pop = (int) Math.round(rest);
+            // Rain that's over goes with its chance (lib/day-chance.ts, withDayChances).
+            if (t.pop < SOME_CHANCE && t.code >= WET_CODE && ahead >= 0) t.code = ahead;
         }
         return t;
     }

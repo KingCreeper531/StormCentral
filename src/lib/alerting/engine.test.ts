@@ -433,6 +433,21 @@ describe("checkRules", () => {
     const c = { ...cfg(), rules: [{ id: "r", placeId: "gone", metric: "temp" as const, op: "above" as const, value: 0, hours: 24, enabled: true }] };
     expect((await checkRules(c, io)).sent).toHaveLength(0);
   });
+
+  it("doesn't take the Weather Service's chance for a block of hours for an hour's", async () => {
+    const time = Array.from({ length: 24 }, (_, i) => Math.floor(NOW / 3_600_000) * 3600 + i * 3600);
+    const f = { utcOffsetSeconds: -18_000, hourly: { time, temp: time.map(() => 30), precipProb: time.map(() => 70) }, daily: { time: [time[0]!] } } as unknown as Forecast;
+    const place = { id: "home", name: "Norman, OK", lat: 35.22, lon: -97.44 };
+    const rule = (metric: "precipProb" | "temp", value: number) => ({ id: metric, placeId: "home", metric, op: "above" as const, value, hours: 12, enabled: true });
+    const c = { ...cfg(), places: [place], rules: [rule("precipProb", 60), rule("temp", 20)] };
+    const fired = async (source?: string) => {
+      const { io } = fakeIO({});
+      io.fetchForecast = async () => ({ ...f, source }) as Forecast;
+      return (await checkRules(c, io)).sent.length;
+    };
+    expect(await fired()).toBe(2);
+    expect(await fired("nws")).toBe(1);
+  });
 });
 
 describe("widget snapshot", () => {
