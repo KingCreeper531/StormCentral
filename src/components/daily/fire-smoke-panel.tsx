@@ -2,7 +2,7 @@
 
 import { Flame } from "lucide-react";
 import { useMemo } from "react";
-import { useLocalAlerts, useRecentPrecip, useWildfires } from "@/hooks/queries";
+import { useAlertsHere, useRecentPrecip, useWildfires } from "@/hooks/queries";
 import { useFormat } from "@/hooks/use-format";
 import { FEATURED_PLUGINS } from "@/lib/addons/featured";
 import { begunFirst, whenLine, whenText } from "@/lib/alert-when";
@@ -43,10 +43,10 @@ function showFiresOnMap() {
 export function FireSmokePanel({ f, air, now, className, fold }: PanelProps & { f: Forecast; air: AirQuality | undefined; now: number }) {
   const t = useT();
   const fmt = useFormat();
-  const alerts = useLocalAlerts();
+  const alerts = useAlertsHere();
   const fires = useWildfires();
   const recent = useRecentPrecip();
-  const official = useMemo(() => (alerts.data?.alerts ?? []).filter((a) => FIRE_EVENT.test(a.event)).sort((a, b) => b.rank - a.rank), [alerts.data]);
+  const official = useMemo(() => alerts.filter((a) => FIRE_EVENT.test(a.event)).sort((a, b) => b.rank - a.rank), [alerts]);
   const days = withFireAlerts(fireDays(f, now, 3), inEffect(official, now));
   // An official warning is the heading: "Fire danger is low" would contradict one that starts tomorrow.
   const redFlag = inEffect(official, now).filter(isRedFlag).sort(begunFirst(now))[0];

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { AGAIN_MS, firstAnswer, keyTag, loadForecast, OTHER_MS } from "./forecast-load";
+import { AGAIN_MS, BLEND_WAIT_MS, firstAnswer, keyTag, loadForecast, OTHER_MS } from "./forecast-load";
 
 /** An Open-Meteo forecast body with 48 hourly temperatures (or nulls). */
 function body(withTemps: boolean) {
@@ -88,6 +88,89 @@ describe("when Open-Meteo doesn't answer", () => {
     stop.abort();
     await expect(f).rejects.toThrow();
     expect(urls.some((u) => u.includes("weather.gov"))).toBe(false);
+  });
+});
+
+describe("the National Blend beside the best match", () => {
+  const isBlend = (url: string) => url.includes("models=ncep_nbm_conus");
+  /** Two days of hours with all the mix needs, `temp` °C throughout. */
+  function full(temp: number) {
+    const b = body(true);
+    const all = (v: number) => b.hourly.time.map(() => v);
+    return { ...b, hourly: { time: b.hourly.time, temperature_2m: all(temp), wind_speed_10m: all(3), wind_gusts_10m: all(5), precipitation_probability: all(0), weather_code: all(1) } };
+  }
+  /** `blend` answers the Blend's requests in turn; undefined hangs. */
+  function serve(blend: (object | undefined | number)[]) {
+    let n = 0;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((url: string, init?: RequestInit) => {
+        const a = isBlend(url) ? blend[Math.min(n++, blend.length - 1)] : full(20);
+        if (a === undefined) return new Promise((_, no) => init?.signal?.addEventListener("abort", () => no(new DOMException("Aborted", "AbortError"))));
+        return Promise.resolve(typeof a === "number" ? new Response("{}", { status: a }) : new Response(JSON.stringify(a)));
+      }),
+    );
+  }
+
+  it("is mixed in when it's there, in the 48 states only", async () => {
+    serve([full(10)]);
+    const f = await loadForecast(35.5, -97.5, "auto", "");
+    expect(f.mixed).toBe(true);
+    expect(f.current.temp).toBeCloseTo(15, 0);
+    serve([full(10)]);
+    expect((await loadForecast(61.2, -149.9, "auto", "")).mixed).toBeUndefined();
+    expect(vi.mocked(fetch).mock.calls.some(([u]) => isBlend(String(u)))).toBe(false);
+    serve([full(10)]);
+    expect((await loadForecast(35.5, -97.5, "gfs", "")).mixed).toBeUndefined();
+  });
+
+  it("asks again when the first request hangs", async () => {
+    vi.useFakeTimers();
+    serve([undefined, full(10)]);
+    const f = loadForecast(36.5, -98.5, "auto", "");
+    await vi.advanceTimersByTimeAsync(BLEND_WAIT_MS);
+    expect((await f).mixed).toBe(true);
+    vi.useRealTimers();
+  });
+
+  it("late or refused, today's forecast is shown as it is, after a moment", async () => {
+    vi.useFakeTimers();
+    serve([undefined]);
+    let got: unknown;
+    void loadForecast(37.5, -99.5, "auto", "").then((f) => (got = f));
+    await vi.advanceTimersByTimeAsync(BLEND_WAIT_MS + 20);
+    expect(got).toMatchObject({ current: { temp: 20 } });
+    expect(got).not.toHaveProperty("mixed");
+    vi.useRealTimers();
+    serve([500]);
+    expect((await loadForecast(37.5, -99.5, "auto", "")).mixed).toBeUndefined();
+  });
+
+  it("one that fails for once doesn't change the forecast: the last one still counts", async () => {
+    serve([full(10)]);
+    const first = await loadForecast(38.5, -100.5, "auto", "");
+    serve([500]);
+    const next = await loadForecast(38.5, -100.5, "auto", "");
+    expect(next.mixed).toBe(true);
+    expect(next.current.temp).toBeCloseTo(first.current.temp!, 1);
+  });
+
+  // Last: how old the run is stays known for half an hour.
+  it("a Blend from a run half a day old isn't used, and a new one is", async () => {
+    vi.useFakeTimers({ now: Date.now() + 3_600_000 });
+    const load = async (hoursAgo: number, lon: number) => {
+      vi.setSystemTime(Date.now() + 3_600_000);
+      serve([full(10)]);
+      const plain = vi.mocked(fetch).getMockImplementation()!;
+      const note = JSON.stringify({ last_run_initialisation_time: Date.now() / 1000 - hoursAgo * 3600 });
+      vi.mocked(fetch).mockImplementation((u, i) => (String(u).includes("meta.json") ? Promise.resolve(new Response(note)) : plain(u, i)));
+      const f = loadForecast(39.5, lon, "auto", "");
+      await vi.advanceTimersByTimeAsync(3000);
+      return (await f).mixed;
+    };
+    expect(await load(14, -101.5)).toBeUndefined();
+    expect(await load(2, -102.5)).toBe(true);
+    vi.useRealTimers();
   });
 });
 

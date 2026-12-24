@@ -1,0 +1,46 @@
+import type { Forecast } from "./api/forecast-shape";
+import { currentHourIndex, todayIndex } from "./weather/view";
+
+/**
+ * The forecast Android's own code uses while the app is closed, exactly as the
+ * page and the background script worked it out: StoredForecast.java takes the
+ * widgets' days and hours and the morning briefing's figures from it instead of
+ * asking for a forecast of its own, which would say something else than the app.
+ * Written by the page and the background script (native/runner/background).
+ */
+export interface StoredForecast {
+  lat: number;
+  lon: number;
+  /** When this forecast was loaded. */
+  made: string;
+  utcOffsetSeconds: number;
+  /** °C, m/s; `date` is the place's local date. */
+  days: { date: string; code: number | null; hiC: number | null; loC: number | null; pop: number | null; gust: number | null; uv: number | null }[];
+  hours: { time: string; code: number | null; tempC: number | null; pop: number | null }[];
+}
+
+/** For the selected location, which the widgets show. */
+export const STORED_KEY = "forecast";
+/** For the place the briefing is about, when that's another one. */
+export const STORED_HOME_KEY = "forecast-home";
+
+const DAYS = 8;
+// A widget shows and keeps 24 hours; the rest covers the hours this may be old by then.
+const HOURS = 32;
+
+export function storedForecast(at: { lat: number; lon: number }, f: Forecast, now: number): StoredForecast {
+  const { daily: d, hourly: h, utcOffsetSeconds } = f;
+  const days: StoredForecast["days"] = [];
+  for (let i = todayIndex(f, now); i < d.time.length && days.length < DAYS; i++) {
+    // Midday, so a day after a daylight-saving change still lands on its own date.
+    const date = new Date((d.time[i]! + utcOffsetSeconds + 43_200) * 1000).toISOString().slice(0, 10);
+    days.push({ date, code: d.code[i] ?? null, hiC: d.tMax[i] ?? null, loC: d.tMin[i] ?? null, pop: d.precipProbMax[i] ?? null, gust: d.gustMax[i] ?? null, uv: d.uvMax[i] ?? null });
+  }
+  const hours: StoredForecast["hours"] = [];
+  for (let i = currentHourIndex(f, now); i < h.time.length && hours.length < HOURS; i++) {
+    hours.push({ time: new Date(h.time[i]! * 1000).toISOString(), code: h.code[i] ?? null, tempC: h.temp[i] ?? null, pop: h.precipProb[i] ?? null });
+  }
+  // A page left open can hold an old forecast: its age is that of its conditions, not of this moment.
+  const made = Math.min(now, f.current.time * 1000);
+  return { lat: at.lat, lon: at.lon, made: new Date(made).toISOString(), utcOffsetSeconds, days, hours };
+}
