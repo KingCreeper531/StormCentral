@@ -24,4 +24,8 @@ Trees with everything against ProbTor at the same number of marks, right marks m
 
 Choice days at 5 marks a day: 10.7 right (6.3 to 14.7) against ProbTor's 10.5 (5.9 to 15.1).
 
-**Result:** no clear gain anywhere, every range includes zero. ProbTor already gets nearly everything out of these numbers. Kept only as the first step that picks out storms for the network.
+**Result: no.** No clear gain anywhere, every range includes zero. ProbTor already gets nearly everything out of ProbSevere's own numbers, so more of the same is closed.
+
+**What the misses showed:** the place. Of 2,036 tornadoes 1,016 began within 10 km of an outline's middle, and 51 of 100 of those got a high chance. 754 began 10 to 25 km from the nearest middle, mostly in long lines; only 9 of 100 of those did.
+
+ Kept only as the first step that picks out storms for the network.

@@ -5,7 +5,7 @@ version 1, and at each ProbSevere file what was known then of the cell and of th
   python chains.py <work folder> <out> <list of days> [processes]     needs lists/ and ps/ in the work folder
 
 A list counts from 7 minutes after its scan's start (version 1's slow end), a ProbSevere file from its upload. The storm's
-place now is its newest known cell, moved on with its own motion. The truth uses version 1's places (storms.Storm).
+place now is its newest known cell, moved on with its own motion. The truth is the common judge's (../../tornado-proof).
 """
 import json
 import os
@@ -24,7 +24,19 @@ import objects as O
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 import score as S  # noqa: E402
 import storms  # noqa: E402
-from truth import km, moved  # noqa: E402
+from truth import km, moved, places  # noqa: E402
+
+
+
+def path(tor):
+    """Every minute of every tornado: time, place, its number."""
+    rows = []
+    for k, q in enumerate(tor):
+        t = np.unique(np.r_[np.arange(q["t0"], q["t1"] + 1, 60), [x for p in q["pieces"] for x in p[:2]]]).astype(float)
+        rows += [r for r in zip(t, *places(q, t), [k] * len(t)) if r[1] == r[1]]
+    p = np.array(sorted(rows), float).reshape(-1, 4)
+    return p[:, 0], p[:, 1], p[:, 2], p[:, 3].astype(int)
+
 
 RANK = 3
 NEAR_KM = 10  # an outline this near counts as the storm's
@@ -115,6 +127,21 @@ def outlines_near(D, when, lat, lon):
     return A[ok], B[ok], far[ok]
 
 
+def right(tor, t, lat, lon, east, north):
+    """Would a mark begun at t be right? As the common judge says it: it moves on with the storm's motion at that moment."""
+    pt, pla, plo, _ = path(tor)
+    y = np.zeros(len(t), bool)
+    if not len(pt):
+        return y
+    near = np.flatnonzero(np.searchsorted(pt, t - S.BEFORE) < np.searchsorted(pt, t + S.AFTER, side="right"))
+    for part in np.array_split(near, len(near) // 2000 + 1):
+        d = pt - t[part][:, None]
+        dy = (pla - lat[part][:, None]) * 111.195 - north[part][:, None] * d / 1000
+        dx = (plo - lon[part][:, None]) * 111.195 * np.cos(np.radians(lat[part]))[:, None] - east[part][:, None] * d / 1000
+        y[part] = ((d >= -S.BEFORE) & (d <= S.AFTER) & (dy**2 + dx**2 <= S.NEAR_KM**2)).any(1)
+    return y
+
+
 def build(work, day, tor):
     D = O.Day(f"{work}/ps", day)
     e = storms.link(eligible(pd.read_parquet(f"{work}/lists/{day}.parquet")))
@@ -185,36 +212,12 @@ def build(work, day, tor):
         many[g] = np.maximum(same.sum(1), 1)
         strongest[g] = 1 - (same & (rk[None, :] > rk[:, None])).sum(1) / many[g]
     x |= {"c_many": many, "c_strongest": strongest, "c_near40": near40, "c_near_rank": near_rank}
-    # The truth, by version 1's code.
-    hits = {}
-    for s, g in e.sort_values("t", kind="stable").groupby("storm"):
-        st = storms.Storm(g)
-        h = []
-        for q in tor:
-            if q["t0"] > st.t[-1] + 3 * 3600 or q["t1"] < st.t[0] - 3600:
-                continue
-            if min(abs(st.lat[0] - q["lat"]), abs(st.lat[-1] - q["lat"])) > 6 or min(abs(st.lon[0] - q["lon"]), abs(st.lon[-1] - q["lon"])) > 8:
-                continue
-            w = np.unique(np.r_[np.arange(q["t0"], q["t1"] + 1, 60), [v for p in q["pieces"] for v in p[:2]]]).astype(float)
-            from truth import places
-
-            la, lo = places(q, w)
-            near = km(*st.place(w), la, lo) <= S.NEAR_KM
-            if near.any():
-                h.append((q["id"], w[near]))
-        if h:
-            hits[int(s)] = h
-    y = np.zeros(len(a), bool)
-    when = up + O.CALC_S
-    for s, h in hits.items():
-        g = np.flatnonzero(track == s)
-        for _, w in h:
-            i = np.searchsorted(w, when[g] - O.BEFORE)
-            y[g] |= (i < len(w)) & (w[np.minimum(i, len(w) - 1)] <= when[g] + O.AFTER)
+    east, north = c["u"][cell] * 1000, c["v"][cell] * 1000
+    y = right(tor, up + O.CALC_S, lat, lon, east, north)
     cols = {c_: pa.array(np.asarray(v, np.float32)) for c_, v in x.items()}
-    cols |= {"_y": pa.array(y), "_track": pa.array(track.astype(np.int32)), "_t": pa.array(t), "_up": pa.array(up), "_ptor": pa.array(ptor5.astype(np.float32)), "_ptor10": pa.array(ptor10.astype(np.float32)), "_lat": pa.array(lat.astype(np.float32)), "_lon": pa.array(lon.astype(np.float32)), "_id": pa.array(np.where(has, d["id"][row], -1))}
+    cols |= {"_y": pa.array(y), "_track": pa.array(track.astype(np.int32)), "_t": pa.array(t), "_up": pa.array(up), "_ptor": pa.array(ptor5.astype(np.float32)), "_ptor10": pa.array(ptor10.astype(np.float32)), "_lat": pa.array(lat), "_lon": pa.array(lon), "_east": pa.array(east), "_north": pa.array(north), "_id": pa.array(np.where(has, d["id"][row], -1))}
     cols["_tvs"] = pa.array(np.asarray(c["tvs"][cell], bool))
-    return pa.table(cols).replace_schema_metadata({b"hits": pickle.dumps(hits), b"there": str(D.there).encode(), b"cells": str(len(e)).encode()})
+    return pa.table(cols).replace_schema_metadata({b"hits": pickle.dumps({}), b"there": str(D.there).encode(), b"cells": str(len(e)).encode()})
 
 
 def one(a):

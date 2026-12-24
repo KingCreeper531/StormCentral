@@ -4,6 +4,8 @@ Written 2026-12-24 01:05 UTC, before the first model was scored in earnest. One 
 
 **Question.** Can a small model that reads NOAA's ProbSevere storm values (and later perhaps the network's score) mark storms so that at least 25 of 100 marks are right while 20 of 100 tornadoes are found? If not: is it clearly better than NOAA's own ProbTor at the same number of marks?
 
+**Since 2026-12-24 02:10 UTC the common rules in `../../tornado-proof/RULES.md` come first:** its free days, its judge, its limits (against ProbTor on all outlines and on listed storms), its proof. Where the text below says something else, they count. Round 1 was still counted the old way.
+
 ## Same as version 1
 Truth, tornadoes joined over county lines, 12 to 12 UTC days, 10 km, 5 minutes before to 30 minutes after, marks that hold 30 minutes, 90% ranges over whole days, ProbSevere gaps, and the four limits: `../RULES.md`.
 
