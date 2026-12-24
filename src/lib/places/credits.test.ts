@@ -1,0 +1,19 @@
+import { describe, expect, it } from "vitest";
+import { PLACE_CREDITS } from "./credits";
+import { KINDS } from "./format";
+
+describe("PLACE_CREDITS", () => {
+  it("names a source for the people and for every kind of place, with the page its words are from", () => {
+    for (const what of ["people", ...KINDS] as const) expect(PLACE_CREDITS.some((c) => c.of.includes(what)), what).toBe(true);
+    for (const c of PLACE_CREDITS) {
+      expect(c.short && c.credit && c.licenses.length, c.short).toBeTruthy();
+      for (const url of [c.page, ...c.licenses.map((l) => l.url)]) if (url) expect(new URL(url).protocol, c.short).toBe("https:");
+    }
+  });
+
+  it("has everything a Creative Commons license asks for: the credit, the license's address, and that something was changed", () => {
+    const cc = PLACE_CREDITS.filter((c) => c.licenses.some((l) => l.name.startsWith("CC BY")));
+    expect(cc.length).toBeGreaterThan(0);
+    for (const c of cc) expect(c.licenses.every((l) => l.url) && c.changes, c.short).toBeTruthy();
+  });
+});
