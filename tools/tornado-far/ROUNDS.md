@@ -79,7 +79,7 @@ The upper ends overlap. 60 more missed tornadoes had an airport radar within 90 
 
 **In marks that is little.** On these 60 days at 2.7 a day 80 right marks to path 1's 76 (+4, -4 to 13), 6 early ones to 3, far ones 27 to 24. A better likelihood isn't yet a better list of marks.
 
-### The bar from here on (2026-12-24, 19:25 UTC, before ideas 5 and 6 have an answer)
+### The bar from here on (2026-12-24, before ideas 5 and 6 have an answer)
 The keeper's `GAIN.md` replaces this log's rule for the end: **the one number is right marks at 2.7 marks a day, on all of path 1's 140 newer days,** learned and judged in its folds. A gain: the 99% range of the difference (10,000 draws of blocks of 5 days) above zero, and still above zero in the middle without the three biggest days. Shown beside it, deciding nothing: the 80 days not looked at before, early right marks, far storms, other numbers of marks. The second gate stays what it was, a sieve at 90%. "Far" is decided by the storm's place in the table at that moment.
 
 **What people steer.** Forecasters switch the extra low scans on. How many there are, or that there are any, is never an input. The last count is also made with the scans at the start of each volume only.
@@ -100,3 +100,10 @@ The keeper's `GAIN.md` replaces this log's rule for the end: **the one number is
 What they add belongs to the storm, not to the kind of day, and it is mostly **youth**: three minutes later nearly all of it is gone.
 
 **A bound for idea 6, set before its first result:** extra scans are looked at only for storms with a second chance of 0.03 or more at that moment (a mark needs 0.41 at 2.7 a day and 0.16 at 8). That is a third of the rows, and what a live version would do as well.
+
+### Changed before the final count (2026-12-24 19:21 UTC)
+Ideas 5 and 6 have no answer yet, and none of the 80 other days has been read.
+- **The 60 days that chose the ideas don't decide.** The one number is right marks at 2.7 a day on days not looked at here: the 80, and path 1's further newer days when its network has seen them. The bar stays: 99% range above zero, and above zero without the three biggest days. The 80 alone are probably too few for that; what they give at 90% is a lead. All 140 are only shown.
+- **Places.** The keeper measured that storms of the radars' list lie about 5 km ahead of their tornado and 3.7 km to its left (`at_tornado` in the judge's version 4). Path 1's score and the new ones are always judged at the same places, so a gain here can't come from the place. The marks are counted both ways, at the table's places and at the moved ones; **the moved ones decide,** as that is the judge now.
+- **Not tried here:** the rotation is read within 7 km of the table's place, so that the real one often lies at the edge. Reading around the moved place would be an idea of its own, beyond the six allowed.
+- The time "19:25 UTC" that stood over the bar above was wrong: it was committed at 19:13.
