@@ -101,8 +101,18 @@ final class StoredForecast {
         JSONObject today = today(f, now);
         JSONObject conditions = fresh.optJSONObject("now");
         if (today == null || conditions == null) return;
-        conditions.put("hiC", today.get("hiC"));
-        conditions.put("loC", today.get("loC"));
+        // A forecast some hours old may be past already: what it is now is part of today, in every widget.
+        double temp = number(conditions, "tempC");
+        double high = number(today, "hiC");
+        double low = number(today, "loC");
+        if (!Double.isNaN(temp)) {
+            high = Math.max(high, temp);
+            low = Math.min(low, temp);
+        }
+        conditions.put("hiC", high);
+        conditions.put("loC", low);
+        JSONObject first = days.optJSONObject(0);
+        if (first != null && date.equals(first.optString("date"))) first.put("hiC", high).put("loC", low);
     }
 
     private static JSONObject copy(JSONObject from, String... keys) throws JSONException {
