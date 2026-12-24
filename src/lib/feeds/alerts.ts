@@ -79,9 +79,9 @@ export const alertsFeed: Feed<AlertsResponse | AlertTextResponse> = {
     }
     if (sp.get("scope") === "national") {
       return withAge(await cached("alerts:national", 45_000, async () => {
-        const raw = await upstreamJson<{ features?: RawAlertFeature[] }>(nationalAlertsUrl(), { headers: HEADERS, timeoutMs: 20_000 });
+        const raw = await upstreamJson<{ features?: RawAlertFeature[]; updated?: string }>(nationalAlertsUrl(), { headers: HEADERS, timeoutMs: 20_000 });
         const alerts = normalizeAlerts(featuresOf(raw)).filter((a) => a.geometry);
-        return fresh({ alerts, updated: new Date(trueNow()).toISOString() });
+        return fresh({ alerts, updated: new Date(trueNow()).toISOString(), ...(raw.updated && { listChanged: raw.updated }) });
       }, NATIONAL));
     }
 

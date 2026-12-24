@@ -35,7 +35,7 @@ function HeaderTransport({ timeZone, brief = false }: { timeZone?: string; brief
   const { loop } = useLoop();
   const still = !loop.playing && loop.index === loop.liveCount - 1;
   return (
-    <div className={cn("flex shrink-0 items-center gap-2 pr-1.5", BAR_UNIT)}>
+    <div className={cn("ml-auto flex shrink-0 items-center gap-2 pr-1.5", BAR_UNIT)}>
       {!(brief && still) && <span className={cn("hidden w-[4.25rem] text-right text-xs text-balance text-ink-2 tabular", brief ? "@min-[22rem]:inline-block" : "min-[360px]:inline-block")}>{frameTimeLabel(loop, timeZone, t)}</span>}
       <PlayButton loop={loop} className="size-9 rounded-[var(--radius-control)] pointer-coarse:size-11" iconClass="size-[18px]" />
     </div>
@@ -91,7 +91,7 @@ export function PhoneSheet({ data: d, opening, mapped, items, tab, onTab, select
   const showDetail = detail && !tabsInFront;
   const storms = stormsLead(d, opening, detail);
   const peek = (
-    <div ref={measure} {...FIXED_WARNING_LINE} className="flex items-center gap-1 pr-2">
+    <div ref={measure} {...FIXED_WARNING_LINE} className="flex items-center gap-1 [--spacing:4px] pr-2">
       <Peek data={d} opening={opening} mapped={mapped} detail={detail} actions={actions} onOpen={onOpen} />
       <div className="flex shrink-0 flex-col items-center gap-1 min-[480px]:flex-row min-[480px]:gap-2">
         {barCovered && <PlayButton loop={loop} className="size-11" iconClass="size-[21px]" />}
@@ -186,10 +186,11 @@ function Peek({ data: d, opening, mapped, detail, actions, onOpen }: Pick<PhoneS
   else if (!national.data || notice) line = { title: t("Loading warnings"), sub: t("NWS active alerts"), press: () => onOpen("alerts") };
   else line = { title: t("No warnings nearby"), sub: t("Within {distance} of {place}", { distance: fmt.distanceKm(d.radiusKm), place: d.placeName }), press: () => onOpen() };
   return (
-    <button type="button" onClick={line.press} className="flex min-h-14 min-w-0 flex-1 items-center gap-2.5 pl-4 text-left">
+    <button type="button" onClick={line.press} className="flex min-h-14 min-w-0 flex-1 flex-wrap items-center gap-x-2.5 pl-4 text-left">
       {line.color && <HazardSwatch color={line.color} className="mt-4 self-start" />}
-      <span className="min-w-0 flex-1">
-        <span className="block text-[0.9375rem] leading-5 font-semibold break-words text-ink">{line.title}</span>
+      {/* With large text the count goes under these lines, so their words stay whole. */}
+      <span className="min-w-0 flex-1 basis-[6.5rem]">
+        <span className="block text-[0.9375rem] leading-[1.25rem] font-semibold break-words text-ink">{line.title}</span>
         <span className="block text-[0.8125rem] leading-[1.125rem] break-words text-ink-2 tabular">{line.sub}</span>
       </span>
       {!detail && ranked.length > 1 && <span className="shrink-0 text-xs text-ink-2 tabular">{t.plural(ranked.length, "{n} warning", "{n} warnings")}</span>}

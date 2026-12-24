@@ -8,6 +8,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Build;
+import android.os.Bundle;
 import android.service.notification.StatusBarNotification;
 
 import androidx.annotation.RequiresApi;
@@ -89,10 +90,12 @@ final class Notifier {
 
     /** A notification that's still showing: what it says, and since when. */
     static final class Showing {
+        final String title;
         final String body;
         final long since;
 
-        Showing(String body, long since) {
+        Showing(String title, String body, long since) {
+            this.title = title;
             this.body = body;
             this.since = since;
         }
@@ -105,7 +108,9 @@ final class Notifier {
         if (nm == null) return out;
         for (StatusBarNotification n : nm.getActiveNotifications()) {
             // Each is in the group named after its channel.
-            if (channel.equals(n.getNotification().getGroup())) out.put(n.getId(), new Showing(String.valueOf(n.getNotification().extras.getCharSequence(NotificationCompat.EXTRA_TEXT)), n.getPostTime()));
+            if (!channel.equals(n.getNotification().getGroup())) continue;
+            Bundle says = n.getNotification().extras;
+            out.put(n.getId(), new Showing(String.valueOf(says.getCharSequence(NotificationCompat.EXTRA_TITLE)), String.valueOf(says.getCharSequence(NotificationCompat.EXTRA_TEXT)), n.getPostTime()));
         }
         return out;
     }

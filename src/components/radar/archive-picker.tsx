@@ -146,29 +146,33 @@ export function ArchiveStrip({
   const archiveAt = useAppStore((s) => s.archiveAt);
   const setArchiveAt = useAppStore((s) => s.setArchiveAt);
   if (archiveAt == null) return null;
+  const overlay = variant === "overlay";
   return (
     <div
       role="status"
       className={cn(
-        "flex items-center gap-1 py-1 pr-1 pl-2.5 text-xs",
-        variant === "overlay" ? "overlay" : "rounded-[var(--radius-control)] border border-line bg-surface-2 py-0.5",
+        "flex items-center gap-1 py-1 pr-1 pl-2.5 text-xs [--spacing:4px]",
+        overlay ? "overlay flex-wrap" : "rounded-[var(--radius-control)] border border-line bg-surface-2 py-0.5",
         className,
       )}
     >
       <History className="size-3.5 shrink-0 text-accent" aria-hidden />
-      {/* On a phone the zoom buttons share its row: then the hour goes on a second line instead of being cut off. */}
-      <button type="button" onClick={onPick} className={cn("min-w-0 px-1 text-left font-medium text-ink tabular hover:underline", variant === "overlay" ? "leading-tight" : "truncate")} title={t("Pick another time")}>
+      {/* On a phone the zoom buttons share its row: then the hour goes on a second line instead of being cut off, and
+          with large text the buttons go under the date. */}
+      <button type="button" onClick={onPick} className={cn("min-w-0 px-1 text-left font-medium text-ink tabular hover:underline", overlay ? "max-w-max grow-[999] basis-[5.5rem] leading-tight" : "truncate")} title={t("Pick another time")}>
         {archiveLabel(archiveAt, timeZone, t.locale)}
       </button>
-      <IconButton size="sm" label={t("An hour earlier")} onClick={() => shiftArchive(-3_600_000)} disabled={archiveAt <= ARCHIVE_START}>
-        <ChevronLeft className="size-4" aria-hidden />
-      </IconButton>
-      <IconButton size="sm" label={t("An hour later")} onClick={() => shiftArchive(3_600_000)}>
-        <ChevronRight className="size-4" aria-hidden />
-      </IconButton>
-      <Button size="sm" variant="primary" className="ml-auto" onClick={() => setArchiveAt(null)}>
-        {t("Live")}
-      </Button>
+      <div className="flex shrink-0 grow items-center gap-1">
+        <IconButton size="sm" label={t("An hour earlier")} onClick={() => shiftArchive(-3_600_000)} disabled={archiveAt <= ARCHIVE_START}>
+          <ChevronLeft className="size-4" aria-hidden />
+        </IconButton>
+        <IconButton size="sm" label={t("An hour later")} onClick={() => shiftArchive(3_600_000)}>
+          <ChevronRight className="size-4" aria-hidden />
+        </IconButton>
+        <Button size="sm" variant="primary" className="ml-auto" onClick={() => setArchiveAt(null)}>
+          {t("Live")}
+        </Button>
+      </div>
     </div>
   );
 }

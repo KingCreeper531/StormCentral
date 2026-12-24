@@ -9,6 +9,7 @@ interface Asked {
   dataUpdatedAt: number;
 }
 
+const MIN = 60_000;
 /** A list left on a screen longer than this isn't one the server gives out by now. */
 const LEFT_MS = 12 * 60_000;
 
@@ -18,15 +19,22 @@ export const oldSince = ({ data, dataUpdatedAt }: Asked): number | null => (data
 /** Until when the list is known to be right: when it got here, or for an old one, when it was made. */
 export const knownAt = (asked: Asked): number => oldSince(asked) ?? asked.dataUpdatedAt;
 
+/** What the page has is newer for this long at most: by then whoever gives the older list has asked anew. */
+const NEWER_MS = 5 * MIN;
+
 /**
- * The answer to show: this one, unless it's a list standing in that is older than what the page has (its own from the
- * weather service, say, before that stopped answering). Then the page keeps that, with its age: an older list would
- * bring back warnings that are over and lose new ones. `old` counts in half minutes, so a little older is the same one.
+ * The answer to show: this one, unless it's older than what the page has. The page's own list comes straight from the
+ * weather service; when that refuses the next question our server is asked, and its list may be from before a warning, or
+ * one standing in. Then the page keeps its own, with its age: an older list would take away a new warning and bring back
+ * one that's over. `listChanged` tells which is older, and for a list standing in its age does (in half minutes, so a
+ * little older is the same one).
  */
-export function newest<T extends { old?: number }>(answer: T, before: { data?: T; dataUpdatedAt: number } | undefined, now: number): T {
-  if (!answer.old || !before?.data || !before.dataUpdatedAt) return answer;
+export function newest<T extends { old?: number; listChanged?: string }>(answer: T, before: { data?: T; dataUpdatedAt: number } | undefined, now: number): T {
+  if (!before?.data || !before.dataUpdatedAt) return answer;
   const at = knownAt(before);
-  return at - knownAt({ data: answer, dataUpdatedAt: now }) > 60_000 ? { ...before.data, old: Math.round((now - at) / 1000) } : answer;
+  const changedBefore = Date.parse(answer.listChanged ?? "") < Date.parse(before.data.listChanged ?? "") && Math.abs(now - at) < NEWER_MS;
+  const standsIn = !!answer.old && at - knownAt({ data: answer, dataUpdatedAt: now }) > MIN;
+  return changedBefore || standsIn ? { ...before.data, old: Math.max(1, Math.round((now - at) / 1000)) } : answer;
 }
 
 /** The oldest of the lists on the screen. One left from an earlier look at the radar isn't on it. */

@@ -215,9 +215,9 @@ describe("livelyNarration", () => {
 
 describe("longestRewrite", () => {
   const cues: Cue[] = [
-    { at: 0, text: "a", plain: "A" },
+    { at: 0, text: "the longer a", plain: "A" },
     { at: 3, text: "b" },
-    { at: 6, text: "c", plain: "C" },
+    { at: 6, text: "the longer c", plain: "C" },
   ];
 
   it("is -1 when everything fits", () => {

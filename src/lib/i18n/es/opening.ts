@@ -168,6 +168,27 @@ export const OPENING: Record<string, string> = {
   "Read the full text and follow instructions from local officials.": "Lee el texto completo y sigue las instrucciones de las autoridades locales.",
   "Stay informed and be ready to act if a warning is issued.": "Mantente informado y listo para actuar si se emite un aviso.",
 
+  // A tornado warning and a flash flood warning at once.
+  "Also in effect: {name}.": "También vigente: {name}.",
+  "{name}, in the words of {agency}": "{name}, en palabras de {agency}",
+  "Shelter in an inside room on the lowest floor that stays dry, not in a basement that can flood.":
+    "Refúgiate en un cuarto interior del piso más bajo que siga seco, no en un sótano que pueda inundarse.",
+  "Lowest floor that stays dry, away from windows.": "Piso más bajo que siga seco, lejos de ventanas.",
+  "Shelter on the lowest floor that stays dry.": "Refúgiate en el piso más bajo que siga seco.",
+  "Go to the lowest floor that stays dry, and shelter in an inside room away from windows.":
+    "Ve al piso más bajo que siga seco y refúgiate en un cuarto interior, lejos de las ventanas.",
+  "Go to an inside room, away from windows. Large open rooms such as gyms are not safe.":
+    "Ve a un cuarto interior, lejos de las ventanas. Los espacios grandes y abiertos, como los gimnasios, no son seguros.",
+  "Go to an inside room without windows, on the lowest floor that stays dry. Stay out of a basement that can flood.":
+    "Ve a un cuarto interior sin ventanas, en el piso más bajo que siga seco. No entres a un sótano que pueda inundarse.",
+  "If water comes in": "Si entra agua",
+  "Go up to a higher floor and stay away from windows. Don't climb into a closed attic: rising water can trap you there.":
+    "Sube a un piso más alto y aléjate de las ventanas. No subas a un ático cerrado: el agua que sube puede atraparte allí.",
+  "Go to the closest sturdy building that isn't in a low spot. Never walk or drive through flood water.":
+    "Ve al edificio sólido más cercano que no esté en una zona baja. Nunca camines ni conduzcas por agua de inundación.",
+  "Get down in your car and cover your head, but not where water is rising. Stay out of ditches and other low ground: they can flood.":
+    "Agáchate dentro del auto y cúbrete la cabeza, pero no donde el agua esté subiendo. No te metas en zanjas ni otros terrenos bajos: pueden inundarse.",
+
   // ─── warning-advice.ts: "What to do" steps ─────────────────────────────────
   "In a building": "En un edificio",
   "In a mobile home, a vehicle or outdoors": "En una casa móvil, un vehículo o al aire libre",
