@@ -5,6 +5,7 @@ The rule (Schultz and others 2009, 2011), unchanged: flashes per minute as two-m
 to the next; a jump is a change larger than twice the standard deviation of the five changes before it, at more than 10 flashes
 a minute. It ends when the change is no longer above zero; jumps less than 6 minutes apart are one.
 """
+import json
 import os
 import sys
 from concurrent.futures import ProcessPoolExecutor
@@ -14,6 +15,7 @@ import pandas as pd
 import shapely
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+PART = {d["day"]: d["part"] for d in json.load(open(f"{HERE}/days.json"))["days"]}
 REACH = 8.0  # km around a storm's outline: one pixel of the lightning mapper
 STEP = 120
 
@@ -158,7 +160,13 @@ def day(name):
     o.to_parquet(out, compression="zstd")
 
 
+def allowed(name):
+    """Closed days may be downloaded, but nothing is calculated from them before the final rules were read (OPENED.md)."""
+    return os.path.exists(f"{HERE}/OPENED.md") or PART[name] == "open"
+
+
 if __name__ == "__main__":
     names = sys.argv[1:] or sorted(f[:10] for f in os.listdir(f"{HERE}/data/glm") if f.endswith(".parquet"))
+    names = [n for n in names if allowed(n)]
     with ProcessPoolExecutor(2) as ex:
         list(ex.map(day, names))

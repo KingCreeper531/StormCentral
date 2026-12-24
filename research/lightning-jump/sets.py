@@ -9,7 +9,7 @@ import pandas as pd
 import shapely
 
 import truth
-from tracks import HERE, STEP, chain, lcc, past
+from tracks import HERE, STEP, allowed, chain, lcc, past
 
 NEAR = 10.0      # km from the storm's outline to the place where the tornado began
 STRONG = 0.007   # 1/s: "rotating": where NOAA's own ProbTor text begins to say "moderate" for the 98th percentile of the low-level shear (0-2 km)
@@ -29,6 +29,8 @@ def tornadoes():
 
 def load(name):
     """The day's storm rows and its tornadoes, each with the storm it began in (or -1)."""
+    if not allowed(name):
+        raise SystemExit("closed days stay closed until the final rules are read")
     o = pd.read_parquet(f"{HERE}/data/trk/{name}.parquet")
     a = dt.datetime.strptime(name, "%Y-%m-%d").replace(tzinfo=dt.timezone.utc).timestamp() + 43200
     ts = np.unique(o.t.values)

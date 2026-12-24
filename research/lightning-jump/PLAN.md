@@ -52,11 +52,13 @@ Ranges are 95%, from redrawing the five-day blocks. Holm's correction over the f
 |---|---|---|---|
 | A | p below 0.05 after Holm; odds ratio 1.3 or more; larger than for the fake tornadoes **and** larger than for the look-alikes, both ranges of the ratio above 1; range above 1 without the biggest day | the whole range is below 1.5 | everything else |
 | B, D | the same without the look-alikes | the whole range is below 1.5 | everything else |
-| C | p below 0.05 after Holm; gain of 1 of 100 or more; above 0 without the biggest day | the whole range is below 1 of 100 | everything else |
+| C | p below 0.05 after Holm; gain of 1 of 100 or more; the whole range above 0; above 0 without the biggest day | the whole range is below 1 of 100 | everything else |
 
 "Yes" goes before "no" if a result meets both. If a result meets neither, what's missing is named.
 
 **The jump or the lightning?** Even with a "yes" for A, "the jump itself" may only be said if two more numbers have their whole range above 1: the jump beside rotation *and* flash rate, and the same as a ratio over the look-alikes. Otherwise it reads "storms with much or growing lightning".
+
+**Beside any answer** stands ProbTor at the same number of marks (open days: right 7.9 times in 100, rotation and jump 4.1), so nobody takes the jump for the better tool.
 
 **The answer in one sentence** follows from A and C together. A yes with C no: "it goes together, but as a warning sign it's no better than looking for stronger rotation".
 
@@ -81,7 +83,7 @@ Made-up jumps on the real sets of the first nine open days (37 tornado storms, 1
 - **For C** the closed days see a gain of about 1 of 100. On the open days the range was 0.9 to either side, and there are three times as many closed days. Storms with rotation and a jump are right about 4 times in 100, so 1 of 100 is a quarter more.
 
 ## What this can't show
-- A, B and D count every tornado the same, so they speak mostly of big days: 288 of the 343 open sets come from days with 15 tornadoes or more. Only C speaks of ordinary days.
+- A, B and D count every tornado the same, so they speak mostly of big days: 288 of the 343 open sets come from days with 15 tornadoes or more. Only C speaks of ordinary days. The result says so, and gives A, B and D once for days with fewer than 15 tornadoes, as information.
 - Tornadoes nobody reported count as none, mostly where few people live.
 - Tornadoes from storms without radar rotation, too young to be judged, or following another one of the same storm within an hour, aren't in A, B and D. Together that is about three of four.
 - The satellite misses many flashes on the Great Plains and in storms with hail.
@@ -114,5 +116,7 @@ Made-up jumps on the real sets of the first nine open days (37 tornado storms, 1
   - C: "yes" from a gain of 1 of 100 instead of 2, "no" below 1 instead of 3. The old limits were set without knowing that all marks are right only about 4 times in 100. With them, "no" would have been certain before looking.
   - C also gives ProbTor at the same number of marks. It has no part in yes or no.
   - The jump beside the flash rate decides on the wording (see "The jump or the lightning?").
+  - After the parent session's reading: C's "yes" also needs the whole range above 0; A, B and D once for days with fewer than 15 tornadoes; ProbTor beside every answer.
+  - The closed days may be downloaded before they're opened. Until `OPENED.md` exists, only the number of files that came and that are missing is written down, and `tracks.py` and `sets.py` refuse to calculate with them.
   - The jump rule, the sets, the four main numbers and everything they account for are as written before the first result.
 - Before any result: storms from ProbSevere instead of the radars' storm lists; a storm's past goes on under a new number (without that only half of the tornado storms could be judged, with it three of four); "rotating" from 0.007 instead of 0.010, chosen from NOAA's wording and the number of usable storms.

@@ -221,6 +221,10 @@ def result(part, boots=1000):
     J["D", "without the biggest day"] = c(keep(D["real"][D["real"].day != top]), ["probtor", "beam", "size", "age"])
     J["D", "fake tornadoes"] = c(D["fake"], ["probtor", "beam", "size", "age"])
     J["B", "beside flash rate"] = c(D["half"], ROT[:-2] + ["rate"])
+    few = lambda s: keep(s[s.stratum < 3])
+    J["days with fewer than 15 tornadoes", "A"] = c(few(D["real"]), ROT)
+    J["days with fewer than 15 tornadoes", "B"] = c(few(D["half"]), ROT[:-2])
+    J["days with fewer than 15 tornadoes", "D"] = c(few(D["real"]), ["probtor", "beam", "size", "age"])
     J["D", "real over fake"] = ratio, (D["real"], D["fake"], ["jump", "probtor", "beam", "size", "age"], boots)
     for k, a in checks(D["real"], boots // 4).items():
         J["checks of A", k] = stats.clogit, a
