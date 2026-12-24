@@ -50,6 +50,8 @@ export interface Progress {
   started: number;
   /** What is finished, by square. */
   done: Record<string, Count>;
+  /** Only a part of the country, to try things out: nothing to compare the next month with. */
+  trial?: boolean;
   /** Squares with a file of houses, "x-y". */
   houses: string[];
   /** Runs that ended without finishing or passing the checks, and why the last did. */
@@ -242,6 +244,8 @@ export interface Order {
   known: readonly Known[];
   /** Stop beginning squares after this moment. */
   until: number;
+  /** Only a part of the country. */
+  trial?: boolean;
   /** Somebody looked and says a size that differs this much from last month's is right. */
   accept?: boolean;
 }
@@ -256,7 +260,7 @@ export async function build(order: Order, tools: Tools): Promise<Result> {
   if (was?.month === order.month) return "in use";
   const all = steps(order.cells, order.world);
   const at = `${order.month}/build.json`;
-  const progress: Progress = (await readJson<Progress>(store, at)) ?? { month: order.month, sources: order.sources, started: now(), done: {}, houses: [], troubles: 0 };
+  const progress: Progress = (await readJson<Progress>(store, at)) ?? { month: order.month, sources: order.sources, started: now(), done: {}, houses: [], troubles: 0, ...(order.trial && { trial: true }) };
   // The big files of the last run may be gone by now; what is left comes from today's.
   progress.sources = order.sources;
   const save = () => store.put(json(at, progress));
@@ -298,7 +302,7 @@ export async function build(order: Order, tools: Tools): Promise<Result> {
     return "not finished";
   }
   const last = was ? await readJson<Progress>(store, `${was.month}/build.json`) : null;
-  const wrong = await check(progress, all, order.known, order.accept ? null : last, store);
+  const wrong = await check(progress, all, order.known, order.accept || last?.trial ? null : last, store);
   if (wrong.length) {
     // Files that aren't what was counted are made again; a size nobody expected needs somebody to look.
     if (wrong.some((w) => w.startsWith("the storage"))) {

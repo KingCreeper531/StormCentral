@@ -2,10 +2,11 @@
  * How our own map lies in storage, the same for the build (scripts/own-map) and the app:
  *
  *   current.json                     which month is in use, and for which squares there are streets
- *   2026-12/t/{z}/{x}/{y}.mvt        a tile by itself: the world to zoom 8, the US to zoom 10
- *   2026-12/m/{x}-{y}.pmtiles        the streets, zoom 11 to 15, of one square of zoom 10 (about 30 km wide)
- *   2026-12/h/{x}-{y}.pmtiles        its houses and house numbers, zoom 14
+ *   2026-12/t/{z}/{x}/{y}.bin        a tile by itself: the world to zoom 8, the US to zoom 10
+ *   2026-12/m/{x}-{y}.bin            the streets, zoom 11 to 15, of one square of zoom 10 (about 30 km wide)
+ *   2026-12/h/{x}-{y}.bin            its houses and house numbers, zoom 14
  *
+ * The m and h files are PMTiles. All end in .bin, because Cloudflare keeps files with that ending by itself.
  * A month's files never change. Small squares because the list of what is inside comes with the first bytes of a file:
  * one short request for a neighbourhood, where one file for a whole region needs two or three.
  */
@@ -34,8 +35,8 @@ export interface Current {
   houses: Cover;
 }
 
-export const tilePath = (month: string, z: number, x: number, y: number) => `${month}/t/${z}/${x}/${y}.mvt`;
-export const cellPath = (month: string, what: "m" | "h", [x, y]: Cell) => `${month}/${what}/${x}-${y}.pmtiles`;
+export const tilePath = (month: string, z: number, x: number, y: number) => `${month}/t/${z}/${x}/${y}.bin`;
+export const cellPath = (month: string, what: "m" | "h", [x, y]: Cell) => `${month}/${what}/${x}-${y}.bin`;
 
 export function coverOf(cells: Iterable<Cell>): Cover {
   const bits = new Map<string, number[]>();

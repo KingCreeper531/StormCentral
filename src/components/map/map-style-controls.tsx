@@ -4,7 +4,6 @@ import { RotateCcw } from "lucide-react";
 import { useId } from "react";
 import { useT } from "@/lib/i18n/use-t";
 import { changeCounties, isDefaultStyle, LEAST_SHADE_IN_3D, LIMITS, type BasemapId, type CountyMode, type LineStyle, type MapStyle, type RoadMode } from "@/lib/map/style";
-import { ownMapOn } from "@/lib/own-map/switch";
 import { cn } from "@/lib/utils";
 import { useAppStore } from "@/store/app-store";
 import { useMapStyleStore } from "@/store/map-style-store";
@@ -127,7 +126,6 @@ export function MapStyleControls({ zoom, onAir = false }: { /** The zoom of the 
             { value: "dark", label: t("Dark") },
             { value: "light", label: t("Light") },
             { value: "streets", label: t("Streets") },
-            ...(ownMapOn() ? [{ value: "gray" as const, label: t("Gray"), title: t("Black and white") }] : []),
           ]}
         />
       </div>

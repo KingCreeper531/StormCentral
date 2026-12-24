@@ -141,6 +141,12 @@ describe("what isn't put in use", () => {
     expect((await progress(store))!.trouble).toMatch(/houses: \d+, last month \d+/);
     expect(await build({ ...order, accept: true }, small)).toBe("in use");
   });
+
+  it("compares nothing with a trial of one state", async () => {
+    const { tools, order } = setup();
+    await build({ ...order, month: "2026-11", cells: CELLS.slice(0, 1), world: "near", trial: true }, tools);
+    expect(await build(order, tools)).toBe("in use");
+  });
 });
 
 describe("the old month", () => {

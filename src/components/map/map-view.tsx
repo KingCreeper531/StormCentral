@@ -142,7 +142,7 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
   const theme = useResolvedTheme();
   // The app's own map (lib/own-map), or the basemap company's. A key of one's own for MapTiler comes first.
   const own = useSyncExternalStore(noSubscribe, ownMapOn, () => false) && !MAPTILER_KEY;
-  const basemapId = resolveBasemap(useMapStyleStore((s) => s.style.basemap), theme, own);
+  const basemapId = resolveBasemap(useMapStyleStore((s) => s.style.basemap), theme);
   const lang = useLang();
   const ownLang = own ? lang : null;
   /** Counts up to build the map again, for the real basemap after a plain stand-in. */

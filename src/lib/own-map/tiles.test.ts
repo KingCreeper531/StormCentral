@@ -46,10 +46,10 @@ describe("tiles of our own map", () => {
     const { asked, setup } = world();
     const tiles = new OwnTiles(setup);
     expect(read((await tiles.get("map", 5, 7, 12)).data)).toBe("zoomed out");
-    expect(asked).toEqual(["/current.json", "/2026-12/t/5/7/12.mvt"]);
+    expect(asked).toEqual(["/current.json", "/2026-12/t/5/7/12.bin"]);
     const house = await tiles.get("houses", 14, 233 * 16, 403 * 16);
     expect([read(house.data), house.from]).toEqual(["a house", "own"]);
-    expect(asked.slice(2)).toEqual(["/2026-12/h/233-403.pmtiles 0"]);
+    expect(asked.slice(2)).toEqual(["/2026-12/h/233-403.bin 0"]);
   });
 
   it("asks for a square's list once for all its tiles", async () => {
@@ -58,7 +58,7 @@ describe("tiles of our own map", () => {
     const [a, b, big] = await Promise.all([tiles.get("map", ...street), tiles.get("map", 15, 233 * 32 + 31, 403 * 32 + 31), tiles.get("map", 11, 466, 806)]);
     expect([read(a.data), read(b.data)]).toEqual(["a street", "far down the file"]);
     expect(new Uint8Array(big.data)).toEqual(noise);
-    expect(asked.filter((u) => u.endsWith("pmtiles 0"))).toHaveLength(1);
+    expect(asked.filter((u) => u.endsWith(".bin 0"))).toHaveLength(1);
   });
 
   it("says there's nothing where a square has no tile or no houses, without asking anybody else", async () => {
@@ -125,7 +125,7 @@ describe("when our storage doesn't answer", () => {
   });
 
   it("still takes ours, however slow, when CARTO is the one that's gone", async () => {
-    const { setup } = world({ own: (url) => (url.endsWith(".mvt") ? new Promise((r) => setTimeout(() => r(new Response(words("late"))), 6000)) : undefined), carto: () => Promise.resolve(new Response(null, { status: 403 })) });
+    const { setup } = world({ own: (url) => (url.includes("/t/") ? new Promise((r) => setTimeout(() => r(new Response(words("late"))), 6000)) : undefined), carto: () => Promise.resolve(new Response(null, { status: 403 })) });
     const got = new OwnTiles(setup).get("map", 5, 7, 12);
     await vi.advanceTimersByTimeAsync(6100);
     expect(read((await got).data)).toBe("late");
@@ -148,7 +148,7 @@ describe("when our storage doesn't answer", () => {
   });
 
   it("stops asking for a tile nobody needs anymore, and doesn't count that as a failure", async () => {
-    const { asked, setup } = world({ own: (url) => (url.endsWith(".mvt") ? new Promise((_, no) => setTimeout(() => no(new DOMException("stopped", "AbortError")), 50)) : undefined) });
+    const { asked, setup } = world({ own: (url) => (url.includes("/t/") ? new Promise((_, no) => setTimeout(() => no(new DOMException("stopped", "AbortError")), 50)) : undefined) });
     const tiles = new OwnTiles(setup);
     for (let i = 0; i < 4; i++) {
       const stop = new AbortController();

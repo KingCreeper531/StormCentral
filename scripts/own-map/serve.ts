@@ -14,7 +14,7 @@ createServer((req, res) => {
   const size = file.startsWith(root + path.sep) ? (statSync(file, { throwIfNoEntry: false })?.size ?? -1) : -1;
   setTimeout(() => {
     if (size < 0) return void res.writeHead(404, cors).end();
-    const headers = { ...cors, "accept-ranges": "bytes", ...headersFor(file.endsWith(".mvt") ? "tile" : file.endsWith(".json") ? "json" : "file") };
+    const headers = { ...cors, "accept-ranges": "bytes", ...headersFor(file.includes(`${path.sep}t${path.sep}`) ? "tile" : file.endsWith(".json") ? "json" : "file") };
     const range = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range ?? "");
     if (!range) return void createReadStream(file).pipe(res.writeHead(200, { ...headers, "content-length": size }));
     const from = Number(range[1]);

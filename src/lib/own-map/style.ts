@@ -1,6 +1,6 @@
 /**
- * The look of our own background map: ground, water, roads, borders, houses and names in a dark, a light, a colored
- * ("streets") and a black and white version. Quiet on purpose, because radar and warnings have to be what one sees first.
+ * The look of our own background map: ground, water, roads, borders, houses and names in a dark, a light and a
+ * colored ("streets") version. Quiet on purpose, because radar and warnings have to be what one sees first.
  *
  * It draws the tiles scripts/own-map builds, and just as well CARTO's, which stand in where one of ours doesn't come:
  * both are in Protomaps' schema (layers places, roads, water…). What a layer is, lib/map/style reads from its source
@@ -11,8 +11,8 @@
  */
 import type { StyleSpecification } from "maplibre-gl";
 
-export type OwnLook = "dark" | "light" | "streets" | "gray";
-export const OWN_LOOKS: readonly OwnLook[] = ["dark", "light", "streets", "gray"];
+export type OwnLook = "dark" | "light" | "streets";
+export const OWN_LOOKS: readonly OwnLook[] = ["dark", "light", "streets"];
 
 /** The houses and house numbers have a source of their own: they come after the map and never hold it up. */
 export const MAP_SOURCE = "protomaps";
@@ -97,14 +97,6 @@ const COLORS: Record<OwnLook, Colors> = {
     county: "#d9c9cb", state: "#c9a9ad", country: "#c49ba0", countryGlow: "#f3ebe6",
     halo: "#fbf8f3", countryName: "#6b7d91", stateName: "#6f7f92", city: "#34506c", town_: "#456079", village: "#577089", suburb: "#6d8196", dot: "#405c78",
     roadName: "#6f7d8c", plate: "#fffaf0", plateName: "#6b6a60", waterName: "#41808d", waterHalo: "#e2eef0", place: "#5f7a5c", number: "#a08a66",
-  },
-  gray: {
-    land: "#ffffff", green: "#f6f6f6", town: "#f8f8f8", water: "#d9d9d9", river: "#d2d2d2", runway: "#e8e8e8",
-    house: "#ededed", houseEdge: "#d6d6d6", path: "#dddddd", rail: "#d4d4d4",
-    service: ["#e6e6e6", "#ffffff"], minor: ["#dcdcdc", "#ffffff"], main: ["#cfcfcf", "#ffffff"], primary: ["#c4c4c4", "#ffffff"], highway: ["#ababab", "#f4f4f4"],
-    county: "#d0d0d0", state: "#a0a0a0", country: "#8a8a8a", countryGlow: "#ececec",
-    halo: "#ffffff", countryName: "#808080", stateName: "#7c7c7c", city: "#333333", town_: "#4a4a4a", village: "#5f5f5f", suburb: "#767676", dot: "#555555",
-    roadName: "#666666", plate: "#f2f2f2", plateName: "#555555", waterName: "#6e6e6e", waterHalo: "#eeeeee", place: "#707070", number: "#8c8c8c",
   },
 };
 

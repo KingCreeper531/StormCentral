@@ -117,7 +117,7 @@ async function main(): Promise<number> {
   let trouble: unknown;
   try {
     const result = await build(
-      { month, cells, sources: await newest(now), world: values["no-world"] ? false : values.near ? "near" : true, known: part ? [] : KNOWN, until: now + HOURS * 3_600_000, accept: values.accept },
+      { month, cells, sources: await newest(now), world: values["no-world"] ? false : values.near ? "near" : true, known: part ? [] : KNOWN, until: now + HOURS * 3_600_000, accept: values.accept, trial: part },
       { store, packers, open: (url) => Source.open(url), log, now: Date.now },
     );
     if (result === "in use") return 0;

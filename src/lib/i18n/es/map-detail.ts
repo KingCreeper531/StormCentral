@@ -5,7 +5,6 @@ export const MAP_DETAIL: Record<string, string> = {
   "See which streets are under the storm: thin lines over the radar when you zoom in.": "Ve qué calles están bajo la tormenta: líneas finas sobre el radar al acercar el mapa.",
   "Satellite map": "Mapa satelital",
   "Black and white": "Blanco y negro",
-  "Gray": "Gris",
   "Flood zones (FEMA)": "Zonas inundables (FEMA)",
   "Where FEMA's map has a high flood risk, as stripes over the radar when you zoom in close. Not today's flood.":
     "Dónde el mapa de FEMA marca un riesgo alto de inundación, con rayas sobre el radar al acercarte mucho. No es la inundación de hoy.",

@@ -6,8 +6,8 @@
 # and the one before is deleted two days later. The run only fails, which sends a
 # mail, when a month still isn't there after five days of trying.
 #
-# Needs the secrets OWN_MAP_ACCOUNT, OWN_MAP_BUCKET, OWN_MAP_KEY_ID and
-# OWN_MAP_KEY_SECRET. By itself it only runs with the variable OWN_MAP set to
+# Needs the secrets OWN_MAP_KEY_ID and OWN_MAP_KEY_SECRET (an S3 key for the
+# bucket below). By itself it only runs with the variable OWN_MAP set to
 # "on"; by hand (Run workflow) also without.
 name: Own map
 
@@ -34,7 +34,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 355
     env:
-      HAS_KEYS: ${{ secrets.OWN_MAP_ACCOUNT != '' && secrets.OWN_MAP_BUCKET != '' && secrets.OWN_MAP_KEY_ID != '' && secrets.OWN_MAP_KEY_SECRET != '' }}
+      HAS_KEYS: ${{ secrets.OWN_MAP_KEY_ID != '' && secrets.OWN_MAP_KEY_SECRET != '' }}
     steps:
       - name: Without the storage's secrets there's nothing to do
         if: env.HAS_KEYS != 'true'
@@ -61,8 +61,8 @@ jobs:
         if: steps.ready.outcome == 'success'
         working-directory: ${{ runner.temp }}/own-map
         env:
-          OWN_MAP_ACCOUNT: ${{ secrets.OWN_MAP_ACCOUNT }}
-          OWN_MAP_BUCKET: ${{ secrets.OWN_MAP_BUCKET }}
+          OWN_MAP_ACCOUNT: bdc431dc88ec0cdf2d53073e97ab7df7
+          OWN_MAP_BUCKET: storm-central
           OWN_MAP_KEY_ID: ${{ secrets.OWN_MAP_KEY_ID }}
           OWN_MAP_KEY_SECRET: ${{ secrets.OWN_MAP_KEY_SECRET }}
           OWN_MAP_BY_HAND: ${{ github.event_name == 'workflow_dispatch' && '1' || '' }}
