@@ -47,6 +47,10 @@ Real rain maps of the open days, made-up storms (about 4,700), placed about 10 k
 | only the weather pattern | **1.57 (1.42 to 1.76)** | **1.71 (1.49 to 1.95)** | 0.92 (0.80 to 1.06) | 0.97 |
 
 What this says:
-- Errors shrink an effect: 1.25 comes out as about 1.16. With this many storms, about 1.3 is found reliably, 1.25 sometimes, 1.10 not at all.
+- Errors shrink an effect: 1.25 comes out as about 1.16. With this many storms 1.25 is found sometimes and 1.10 not at all. One or two runs per case, so this is rough.
 - A weather pattern alone makes a big false "wet" effect of 1.57. Only the division by tomorrow catches it. **So idea 1 stands or falls with yesterday / tomorrow,** whose range is wider (about 15 to 20% each way).
 - The closed days alone, about half as many, will give ranges about 1.35 times as wide.
+
+## Changes and trials on the open days
+- 24 December, on the first 42 open days, only counting storms: about 7 first storms a day, not 8, and more than half have a front within 300 km. The main group will have fewer storms than the made-up run, so its ranges will be about 1.5 times as wide. The rule about fronts stays. All days together are given as a check.
+- The machinery was tried with a random comparison place playing the storm (`FS_SHUFFLE=1`), not with the real ones.

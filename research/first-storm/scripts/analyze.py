@@ -5,7 +5,14 @@ from sklearn.neighbors import BallTree
 G = sys.argv[1]
 def load(g):
     E = dict(np.load(f'{RAW}/events_{g}.npz')); F = dict(np.load(f'{RAW}/features_{g}.npz')); E['la'], E['lo'] = LAT[E['i']], LON[E['j']]; return E, F
-E, F = load(G); O = load('open')[0] if G == 'closed' else E
+E, F = load(G)
+if os.environ.get('FS_SHUFFLE'):                                  # a test of the machinery: a random place plays the storm
+    k = np.random.default_rng(int(os.environ['FS_SHUFFLE'])).integers(1, 61, len(E['day'])); r = np.arange(len(k))
+    for A in (E, F):
+        for n, v in A.items():
+            if v.ndim == 2 and n not in ('east', 'north'): v[r, 0] = v[r, k]
+    for n in ('i', 'j', 'la', 'lo'): E[n] = E[n].copy()
+O = load('open')[0] if G == 'closed' else E
 def climate():
     """how often first storms form there on OTHER days: storms against comparison places of the open days, other blocks only, within about 40 km"""
     pt = lambda a, b: np.radians(np.c_[a.ravel(), b.ravel()]); Q = pt(E['la'], E['lo']); N = E['la'].shape; out = []
@@ -73,4 +80,4 @@ if __name__ == '__main__':
         c['place only'] = trio('CHECK no air fields', CALM, False, 0, PLACE); c['with 2 m'] = trio('CHECK plus 2 m air of the morning', CALM, False, 0, PLACE+AIR+SFC)
         for n, s in (('before 14', E['lst'] < 14), ('14 to 16', (E['lst'] >= 14) & (E['lst'] < 16)), ('after 16', E['lst'] >= 16)): c[n] = trio(f'CHECK sun time {n}', CALM & s, False, 0)
         b = X('bef_', False); b[F['yes_c'] != 0] = np.nan; z = fit(b[CALM], E['block'][CALM]); print('CHECK rain the day before yesterday, only places dry yesterday'); c['before'] = say('wet two days ago', z[0][0], z[1][:, 0])
-    p = f'{RAW}/result_{G}.json'; old = json.load(open(p)) if os.path.exists(p) else {}; old.update(res); json.dump(old, open(p, 'w'), indent=1)
+    p = f'{RAW}/result_{G}' + ('_shuffled' if os.environ.get('FS_SHUFFLE') else '') + '.json'; old = json.load(open(p)) if os.path.exists(p) else {}; old.update(res); json.dump(old, open(p, 'w'), indent=1)

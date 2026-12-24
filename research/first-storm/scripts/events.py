@@ -26,7 +26,7 @@ def find(mx, ct, ok, minutes, ref=35, quiet=80., grow=40):
                     if s[q] < 4 or any(dist(i, j, u, w) < quiet for u, w in got): continue
                     fut = [f for f in T[n+1:n+4] if minutes[f]-minutes[t] <= 30]
                     if len(fut) < 2: continue
-                    w = np.s_[max(i-5, 0):i+6, max(j-6, 0):j+7]; D = dist(i, j, *np.mgrid[w])
+                    w = np.s_[max(i-5, 0):min(i+6, NY), max(j-6, 0):min(j+7, NX)]; D = dist(i, j, *np.mgrid[w])
                     if (mx[fut[0]][w][D <= 15] >= ref).any() and max(mx[f][w][D <= 25].max() for f in fut) >= grow: got.append((i, j)); out.append((t, i, j, int(v[q])))
                 if got: masks[t] = blocked | near(a, 0)
         seen |= a
@@ -41,7 +41,7 @@ def day(job):
     for t, i, j, v in ev:
         lst = mi[t]/60 + LON[j]/15
         if not good[i, j] or not 11 <= lst < 19: continue
-        w = np.s_[max(i-27, 0):i+28, max(j-36, 0):j+37]; I, J = np.mgrid[w]; D = dist(i, j, I, J)
+        w = np.s_[max(i-27, 0):min(i+28, NY), max(j-36, 0):min(j+37, NX)]; I, J = np.mgrid[w]; D = dist(i, j, I, J)
         c = np.nonzero((D >= 25) & (D <= 150) & good[w] & ~masks[t][w])
         if len(c[0]) < 200: continue
         k = rng.choice(len(c[0]), NP, False)
