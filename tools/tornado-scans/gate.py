@@ -83,6 +83,7 @@ def day_rows(a):
     site = np.array([RADARS[q[2]] for q in ls], float)
     for storm, s in g.groupby("id", observed=True):
         s = s.sort_values("t")
+        first = s["first"].to_numpy(float)
         t, lat, lon, east, north, score = (s[c].to_numpy(float) for c in ("t", "lat", "lon", "east", "north", "score"))
         moved = J.at_tornado(s)
         mlat, mlon = moved.lat.to_numpy(float), moved.lon.to_numpy(float)
@@ -114,7 +115,7 @@ def day_rows(a):
             ahead = min((near[x]["t0"] for x in r), default=np.nan) - t[i]
             z = np.zeros((4, 257), np.float32)
             z[: len(use)] = [got[x][1] for x in use]
-            out.append((d, storm, t[i], score[i], low, [near[x]["id"] for x in r], ahead, len(use), got[use[0]][2], z))
+            out.append((d, storm, t[i], score[i], low, [near[x]["id"] for x in r], ahead, len(use), got[use[0]][2], z, first[i]))
     return out
 
 
@@ -123,7 +124,7 @@ def main(work, table, folder, out=None, jobs=None):
     os.makedirs(work, exist_ok=True)
     J.prepare.sources(work, days)
     tor = J.prepare.tornadoes(work)
-    q = pd.read_parquet(table, columns=["day", "storm", "known", "lat", "lon", "east", "north", "second"], filters=[("day", "in", days)])
+    q = pd.read_parquet(table, columns=["day", "storm", "known", "lat", "lon", "east", "north", "second", "first"], filters=[("day", "in", days)])
     q = q.assign(day=q.day.astype(str), t=q.known.astype("datetime64[s, UTC]").astype("int64").astype(float), id=q.storm.astype(str), score=q.second.astype(float))
     for c in ("lat", "lon", "east", "north"):
         q[c] = q[c].astype(float)
@@ -144,7 +145,8 @@ def main(work, table, folder, out=None, jobs=None):
     w[~y] = 1 / half.map(half.value_counts()).to_numpy()
     w[y] *= y.sum() / w[y].sum()
     w[~y] *= (~y).sum() / w[~y].sum()
-    p = np.clip(second, 1e-5, 1 - 1e-5)
+    # BASE=first: a check that the looks sit at the right storms. The first step has never seen the network.
+    p = np.clip(np.array([r[10] for r in rows]) if os.environ.get("BASE") == "first" else second, 1e-5, 1 - 1e-5)
     base = np.log(p / (1 - p))
     first = min(dt.date.fromisoformat(d).toordinal() for d in days) // P.BLOCK
     names = np.unique([dt.date.fromisoformat(d).toordinal() // P.BLOCK - first for d in days])

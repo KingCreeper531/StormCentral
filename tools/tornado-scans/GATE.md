@@ -60,9 +60,25 @@ Path 1's stored looks weren't there yet, so the 128 days are read again with its
 ## For the later count (the keeper, 2026-12-24, 22:12 UTC)
 The one count on the 280 days uses the **99.5% range**, for one named version, A or B. It is counted with `gain.py` of `tornado-look-test`, which tells right marks apart: tornado still to come, on the ground, just over ("net-line": 139, 116 and 31). The gate's bar doesn't change.
 
-## Path 1's looks came first (written before the count, 22:40 UTC)
+## Path 1's looks came first (written before the count, 22:35 UTC)
 Its files (`tornado-looks`) came while the reading here was at 9,841 of 15,966 scans, so by the rule above the gate is counted on them.
 - **Checked without any truth:** where both have the same place (1,112 looks), 99 of 100 give the same number and inner values; the times of the last ray are the same.
 - **Only scans that are also in the list made here count** (14,363 of its 16,460 on these days). Its looks were picked from an older table, and some may lie in gaps that nobody could have known then; the list here is made only with what was known. The 1,603 scans that only the list here has are missing.
 - **Shown beside it, deciding nothing:** the same count on the scans read here, when they are through.
 - "To come" of the common count (`gain.py`) is what "before touchdown" is here. It is shown, as said at the beginning.
+
+## The result (2026-12-24, 22:37 UTC): no
+128 days, 21,697 rows; 371 tornadoes with a low-chance row (803 rows) against 19,722 ordinary rows. `gate.json` has everything.
+
+| of 100 pairs | A, one scan | B, up to four scans |
+|---|---|---|
+| **the number, 99% range** | **50.1 [44.6 to 55.5]** | **49.3 [45.0 to 54.5]** |
+| without the three biggest days | 49.6 | 49.1 |
+| shown: same day only | 50.8 | 50.9 |
+| shown: tornado still to come | 50.5 [45.5 to 56.2] | 50.7 [46.2 to 56.8] |
+| shown: 0 to 60, 60 to 100, over 100 km | 51.5, 51.5, 46.8 | 50.3, 51.1, 47.1 |
+
+Neither passes. B minus A is -0.8 (90% range -3.2 to 1.4). Every fold picked the strongest shrinking on offer: the learning days had nothing to add either.
+
+## A check of the no (written before it is run; it decides nothing)
+A wrong join would give 50 as well. So the same code runs once with path 1's **first** chance in place of `second`, as starting point and for the pairs. The first step has never seen the network, and the network is known to add much to it. If the looks sit at the right storms, A has to lie clearly above 55. If not, the join is broken and the no above doesn't count.
