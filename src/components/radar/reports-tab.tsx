@@ -104,7 +104,15 @@ export const ReportsTab = memo(function ReportsTab({ data: d, selection, onFocus
         !failed &&
         (official || spotters) && (
           <EmptyState title={archived ? t("No storm reports nearby then") : t("No reports nearby")}>
-            {t("Nothing reported within {distance} of {place} in the last {n} hours.", within)}
+            {t(
+              // Whose: elsewhere other people may well have reported something.
+              official && spotters
+                ? "The US National Weather Service and our spotters have none within {distance} of {place} from the last {n} hours."
+                : official
+                  ? "The US National Weather Service has none within {distance} of {place} from the last {n} hours."
+                  : "Our spotters have none within {distance} of {place} from the last {n} hours.",
+              within,
+            )}
           </EmptyState>
         )
       )}
