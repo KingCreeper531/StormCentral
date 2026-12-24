@@ -24,3 +24,14 @@ Every reader is new, knows nothing of the app, sees only screenshots, and is tol
 
 - Open-Meteo refused the machine that day, so Daily ran on the National Weather Service's forecast.
 - Before a repeat, choose places with the same kind of weather then: a real flash flood or tornado warning for 1 and 4, rain within the next hours for 2 and 5, a rain band with a warning beside the place for 3 and 6.
+
+## Again on does-it-come (9d52e884), December 24, 2026
+Place: Vero Beach, Florida, real storms about 30 miles northwest. Six fresh AI readers, three on the live app and three on the branch at the same time. Question: "What's that thing on the radar near me, and does it come to me?"
+
+| | Read on the storm's card whether it comes | How |
+|---|---|---|
+| Live app | 0 of 3 | worked out from "Moving NE"; two later read "Light rain 12 mi north, moving away" in the warnings list |
+| Branch | 3 of 3 | "Moving away from you", on the first storm tapped |
+
+A seventh reader with simulated red-green blindness found "Colors hard to tell apart?" without searching, one tap. Light and moderate blue still look alike to them.
+Pictures: `does-it-come.png`.
