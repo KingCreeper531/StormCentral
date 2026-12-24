@@ -23,7 +23,6 @@ import type { RadarSettings } from "@/store/app-store";
 import { useBroadcastStore } from "@/store/broadcast-store";
 import { useDrawStore } from "@/store/draw-store";
 import { DrawingLayer } from "../draw/drawing-layer";
-import { LiveDrawingLayer } from "../draw/live-drawing";
 import { AviationLayer } from "../map/layers/aviation-layer";
 import { BuoysLayer } from "../map/layers/buoys-layer";
 import { ChasersLayer } from "../map/layers/chasers-layer";
@@ -103,7 +102,7 @@ const ON_AIR: ReadonlySet<string> = new Set(BROADCAST_EVENTS);
 /** Your own drawing, which changes with every stroke. */
 function OwnDrawing() {
   const shapes = useDrawStore((s) => s.shapes);
-  return <DrawingLayer id="mine" shapes={shapes} />;
+  return <DrawingLayer shapes={shapes} />;
 }
 
 const NO_MARKS: readonly StormMark[] = [];
@@ -215,7 +214,6 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
       {opening && marks.length > 0 && <StormMarksLayer marks={marks} place={loc} now={opening.marksAt} area={opening.lead?.geometry} padding={padding} avoid={signs} detections={rotations} labels={!calm} />}
       {!broadcasting && <UserMarker lat={loc.lat} lon={loc.lon} storms={marks} />}
       {drawings && <OwnDrawing />}
-      {drawings && <LiveDrawingLayer />}
     </MapView>
   );
 });

@@ -36,10 +36,10 @@ export async function readBody(req: Request, max: number, message = "That reques
   return out;
 }
 
-/** The JSON body (null when it isn't JSON), or a 413 response when it's over `max` bytes. */
-export async function readJson(req: Request, max = MAX_JSON_BYTES): Promise<unknown> {
+/** The JSON body (null when it isn't JSON), or a 413 response when it's over MAX_JSON_BYTES. */
+export async function readJson(req: Request): Promise<unknown> {
   try {
-    const body = await readBody(req, max);
+    const body = await readBody(req, MAX_JSON_BYTES);
     return body instanceof Response ? body : JSON.parse(new TextDecoder().decode(body));
   } catch {
     return null;

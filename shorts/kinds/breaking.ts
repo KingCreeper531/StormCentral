@@ -210,7 +210,7 @@ export function zoneFor(state: string | undefined, iso: string): string {
 }
 
 /** "8:15 PM CDT" ("8:15 p.m. CDT" in Spanish: the US zone's own abbreviation) and, to read out, "8:15 PM Central time". */
-export function clockText(iso: string, zone: string, locale = "en-US") {
+function clockText(iso: string, zone: string, locale = "en-US") {
   const ms = Date.parse(iso);
   const abbr = new Intl.DateTimeFormat("en-US", { timeZone: zone, timeZoneName: "short" }).formatToParts(ms).find((p) => p.type === "timeZoneName")?.value ?? "";
   const time = new Intl.DateTimeFormat(locale, { timeZone: zone, hour: "numeric", minute: "2-digit" }).format(ms);
@@ -238,7 +238,7 @@ export function situationOf(description: string): string | null {
 }
 
 /** The impact-based tags as chips: TORNADO · OBSERVED, DAMAGE THREAT · CATASTROPHIC, HAIL · 2.75 IN, WIND · 80 MPH. */
-export function chipsOf(a: WeatherAlert): { label: string; value: string }[] {
+function chipsOf(a: WeatherAlert): { label: string; value: string }[] {
   const chips: { label: string; value: string }[] = [];
   if (a.hazards.tornado) chips.push({ label: "TORNADO", value: a.hazards.tornado.toUpperCase() });
   if (a.hazards.damageThreat) chips.push({ label: a.event === "Flash Flood Warning" ? "FLASH FLOOD" : "DAMAGE THREAT", value: a.hazards.damageThreat.toUpperCase() });

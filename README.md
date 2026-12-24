@@ -45,7 +45,7 @@ Without a database setting, accounts and spotter reports use a local SQLite file
 | `scripts/` | Build, vendoring and maintenance scripts |
 | `examples/addons/` | Example themes and plugins (see Themes and plugins below) |
 | `docs/` | The design system, and Stormy, the language for radar math |
-| `website/`, `shorts/`, `stories/`, `record/`, `stream/`, `branding/`, `store-assets/` | The project's own website, videos, weather stories, forecast record and pictures. The app runs without them |
+| `website/`, `shorts/`, `stories/`, `record/`, `branding/`, `store-assets/` | The project's own website, videos, weather stories, forecast record and pictures. The app runs without them |
 
 ## Themes and plugins
 

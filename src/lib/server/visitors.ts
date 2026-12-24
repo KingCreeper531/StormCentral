@@ -22,7 +22,7 @@ export async function answerVisitor(req: IncomingMessage, res: ServerResponse, n
   // Compressed by the web server in front, on the other processor.
   const send = (data: unknown) => (res.writeHead(200, JSON_HEADERS), res.end(JSON.stringify(data)), true);
   const [path, query] = (req.url ?? "").split("?", 2);
-  if (path === "/api/auth/me") return send({ user: null, mping: mpingEnabled(), presenter: false });
+  if (path === "/api/auth/me") return send({ user: null, mping: mpingEnabled() });
   const q = feedQuery(new URLSearchParams(query));
   if (typeof q === "string") return false;
   if (now - routeAt >= ROUTE_EVERY_MS) {

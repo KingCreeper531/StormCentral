@@ -462,8 +462,6 @@ export const RADAR: Record<string, string> = {
   Undo: "Deshacer",
   Redo: "Rehacer",
   "Clear the drawing": "Borrar el dibujo",
-  "Show the drawing on the live stream": "Mostrar el dibujo en la transmisión en vivo",
-  "Take the drawing off the live stream": "Quitar el dibujo de la transmisión en vivo",
   "Stop drawing": "Dejar de dibujar",
   "Label text": "Texto de la etiqueta",
   "Type, then Enter": "Escribe y pulsa Enter",
