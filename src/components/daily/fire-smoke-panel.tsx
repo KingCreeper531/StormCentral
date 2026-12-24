@@ -61,9 +61,17 @@ export function FireSmokePanel({ f, air, now, className, fold }: PanelProps & { 
   const longDay = dayFmtIn(f.timezone, { weekday: "long" }, t.locale);
   const name = t("Fire and smoke");
   const first = days[0];
-  const title = redFlag ? [eventName(t.lang, redFlag.event), whenText(redFlag, f.timezone, now, t)].filter(Boolean).join(" ") : first ? t("Fire danger is {level}", { level: level(first.level) }) : name;
-  const worst = days.reduce((a, b) => (b.level > a.level ? b : a), days[0]!);
-  const ahead = !first || days.length < 2 ? null : worst.level > first.level ? t("{level} on {day}", { level: sentence(level(worst.level)), day: longDay.format(worst.time) }) : t(days.every((d) => d.level === first.level) ? "Through {day}" : "Not above that through {day}", { day: longDay.format(days.at(-1)!.time) });
+  const title = redFlag ? [eventName(t.lang, redFlag.event), whenText(redFlag, f.timezone, now, t)].filter(Boolean).join(" ") : first?.level != null ? t("Fire danger is {level}", { level: level(first.level) }) : t("No data on fire danger");
+  const worst = days.reduce((a, b) => ((b.level ?? -1) > (a.level ?? -1) ? b : a), days[0]!);
+  const unknown = !days.length || days.some((d) => d.level == null);
+  const ahead =
+    !first || days.length < 2 || worst.level == null
+      ? null
+      : worst.level > Math.max(first.level ?? 0, 0)
+        ? t("{level} on {day}", { level: sentence(level(worst.level)), day: longDay.format(worst.time) })
+        : unknown || first.level == null
+          ? null
+          : t(days.every((d) => d.level === first.level) ? "Through {day}" : "Not above that through {day}", { day: longDay.format(days.at(-1)!.time) });
   // Where the National Weather Service doesn't warn there is no local office of it.
   const abroad = useLocalAlerts().data?.covered === false;
   const wild =
@@ -82,7 +90,7 @@ export function FireSmokePanel({ f, air, now, className, fold }: PanelProps & { 
       className={cn("@min-[62rem]:grid @min-[62rem]:grid-cols-[18.5rem_minmax(0,1fr)] @min-[62rem]:grid-rows-[auto_1fr] @min-[62rem]:gap-x-7", !beside && "@min-[62rem]:[&>header]:col-span-full", className)}
       fold={fold}
       icon={Flame}
-      line={fireAlerts[0] ? eventName(t.lang, fireAlerts[0].event) : redFlag ? (first && worst.level > first.level ? ahead : t("Fire danger is {level}", { level: level(worst.level) })) : [ahead, smoke && t(smoke.label)].filter(Boolean).join(". ")}
+      line={fireAlerts[0] ? eventName(t.lang, fireAlerts[0].event) : redFlag ? (first?.level != null && worst.level! > first.level ? ahead : worst?.level != null && t("Fire danger is {level}", { level: level(worst.level) })) : [ahead, smoke && (smoke.now == null ? t("No data on smoke") : t(smoke.label))].filter(Boolean).join(". ")}
     >
       {fireAlerts.length > 0 && (
         <ul className="col-span-full mb-4 border-t border-line">
@@ -99,6 +107,7 @@ export function FireSmokePanel({ f, air, now, className, fold }: PanelProps & { 
       )}
       <div className="note mb-4 space-y-1 empty:hidden @min-[62rem]:mb-0">
         {dry != null && dry >= 3 && <p>{t("{n} days since meaningful rain, so vegetation is drying out.", { n: dry })}</p>}
+        {unknown && <p className="text-ink">{t("The forecast is missing humidity or wind for some of these days. Be careful with fire until it's known.")}</p>}
         {!fold && <p>{t("Fire weather from humidity and wind; smoke from PM2.5")}</p>}
       </div>
       <div className={cn("grid gap-x-7 gap-y-4 @min-[62rem]:grid-cols-[minmax(0,3fr)_minmax(0,1.6fr)]", beside && "@min-[62rem]:col-start-2 @min-[62rem]:row-span-2 @min-[62rem]:row-start-1")}>
@@ -109,8 +118,8 @@ export function FireSmokePanel({ f, air, now, className, fold }: PanelProps & { 
                 label={i === 0 ? t("Today") : dayFmt.format(d.time)}
                 value={
                   <span className="inline-flex items-center gap-2">
-                    {sentence(level(d.level))}
-                    {d.level > 0 && <span aria-hidden className="size-2.5 shrink-0 rounded-[2px]" style={{ background: LEVEL_COLOR[d.level] }} />}
+                    {d.level == null ? t("No data") : sentence(level(d.level))}
+                    {!!d.level && <span aria-hidden className="size-2.5 shrink-0 rounded-[2px]" style={{ background: LEVEL_COLOR[d.level] }} />}
                   </span>
                 }
                 sub={t("Humidity {pct}, gusts {wind}", { pct: fmt.percent(d.minRh), wind: fmt.wind(d.maxGust) })}

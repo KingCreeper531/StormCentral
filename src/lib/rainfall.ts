@@ -18,8 +18,8 @@ export interface RainTotals {
   last30d: number | null;
   /** From the 1st of this month to now. */
   monthToDate: number | null;
-  /** Days since the last day with at least WET_DAY_MM: 0 today, 1 yesterday (null: none in the record). */
-  dryDays: number | null;
+  /** Days since the last day with at least WET_DAY_MM: 0 today, 1 yesterday (null: none in the record; undefined: a day in between, or today, isn't known). */
+  dryDays: number | null | undefined;
 }
 
 const HOUR = 3_600_000;
@@ -27,18 +27,24 @@ const HOUR = 3_600_000;
 /** Sum of hourly totals whose hour ends in (from, to]; null when no hour in range has data. */
 function sumHours(r: RecentPrecip, fromMs: number, toMs: number): number | null {
   let total = 0;
-  let any = false;
+  let known = 0;
+  let all = 0;
   const { time, precip } = r.hourly;
   for (let i = 0; i < time.length; i++) {
     const t = time[i]! * 1000;
     if (t <= fromMs || t > toMs) continue;
+    all++;
     const v = precip[i];
     if (v == null) continue;
     total += v;
-    any = true;
+    known++;
   }
-  return any ? total : null;
+  // With more than a few hours missing it would say too little.
+  return known && known >= all * 0.9 ? total : null;
 }
+
+/** What fell since midnight: nothing before the day's first hour is over. */
+const todayUntil = (r: RecentPrecip, midnight: number, nowMs: number) => sumHours(r, midnight, nowMs) ?? (nowMs - midnight < HOUR ? 0 : null);
 
 /** Index of the day containing `nowMs` (days start at local midnight). */
 function dayIndex(r: RecentPrecip, nowMs: number): number {
@@ -61,7 +67,7 @@ function monthKey(ms: number, timeZone: string): string {
 export function rainTotals(r: RecentPrecip, nowMs: number): RainTotals {
   const di = dayIndex(r, nowMs);
   const midnight = di >= 0 ? r.daily.time[di]! * 1000 : null;
-  const today = midnight != null ? (sumHours(r, midnight, nowMs) ?? 0) : null;
+  const today = midnight != null ? todayUntil(r, midnight, nowMs) : null;
 
   // Month to date: whole days earlier this month, plus today so far.
   let monthToDate: number | null = null;
@@ -71,19 +77,24 @@ export function rainTotals(r: RecentPrecip, nowMs: number): RainTotals {
     for (let i = di - 1; i >= 0; i--) {
       const t = r.daily.time[i]! * 1000;
       if (monthKey(t + 12 * HOUR, r.timezone) !== key) break;
-      monthToDate += r.daily.precip[i] ?? 0;
+      const mm = r.daily.precip[i];
+      if (mm == null) {
+        monthToDate = null;
+        break;
+      }
+      monthToDate += mm;
     }
   }
 
-  let dryDays: number | null = null;
-  if (di >= 0) {
-    if ((today ?? 0) >= WET_DAY_MM) dryDays = 0;
+  let dryDays: RainTotals["dryDays"] = di < 0 || today == null ? undefined : null;
+  if (di >= 0 && today != null) {
+    if (today >= WET_DAY_MM) dryDays = 0;
     else
       for (let i = di - 1; i >= 0; i--) {
-        if ((r.daily.precip[i] ?? 0) >= WET_DAY_MM) {
-          dryDays = di - i;
-          break;
-        }
+        const mm = r.daily.precip[i];
+        if (mm != null && mm < WET_DAY_MM) continue;
+        dryDays = mm == null ? undefined : di - i;
+        break;
       }
   }
 
@@ -112,12 +123,13 @@ export function lastRain(dryDays: number | null, unit: PrecipUnit, t: Translator
  * Daily totals for the last `past` days through the next `ahead` days (today included in `ahead`). The days to come are
  * the forecast's own, as is the rest of today: `r` comes from one model alone, and would deny what the page says above it.
  */
-export function dailyBars(r: RecentPrecip, f: Forecast, nowMs: number, past = 14, ahead = 3): { time: number; mm: number; future: boolean; today: boolean }[] {
+export function dailyBars(r: RecentPrecip, f: Forecast, nowMs: number, past = 14, ahead = 3): { time: number; mm: number | null; future: boolean; today: boolean }[] {
   const di = dayIndex(r, nowMs);
   if (di < 0) return [];
-  const out = r.daily.time.slice(Math.max(0, di - past), di).map((t, i) => ({ time: t * 1000, mm: r.daily.precip[Math.max(0, di - past) + i] ?? 0, future: false, today: false }));
-  const today = r.daily.time[di]!;
-  out.push({ time: today * 1000, mm: (sumHours(r, today * 1000, nowMs) ?? 0) + (rainToCome(f, nowMs) ?? 0), future: false, today: true });
+  const out: ReturnType<typeof dailyBars> = r.daily.time.slice(Math.max(0, di - past), di).map((t, i) => ({ time: t * 1000, mm: r.daily.precip[Math.max(0, di - past) + i] ?? null, future: false, today: false }));
+  const sofar = todayUntil(r, r.daily.time[di]! * 1000, nowMs);
+  const toCome = rainToCome(f, nowMs);
+  out.push({ time: r.daily.time[di]! * 1000, mm: sofar == null || toCome == null ? null : sofar + toCome, future: false, today: true });
   const next = todayIndex(f, nowMs) + 1;
   for (let i = next; i < Math.min(f.daily.time.length, next + ahead - 1); i++) {
     const mm = f.daily.precipSum[i];

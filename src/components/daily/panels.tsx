@@ -220,7 +220,8 @@ export function Arranged({ items, wide, c, wrap }: { items: DailyItem[]; /** Roo
   };
   const gap = wrap ? "gap-4" : undefined;
   const has = (id: DailyPanelId) => items.some((x) => x.id === id);
-  const severe = useSevereRisk(has("severe")).state === "shown";
+  const { state } = useSevereRisk(has("severe"));
+  const severe = state === "shown" || state === "failed";
   const m = useOpening({ estimate: has("storms") });
   const storms = m.opening.kind === "storm" || m.tracks.length > 0;
   const said = wrap ? items : items.filter((x) => (x.id === "severe" ? severe : x.id === "storms" ? storms : true));
