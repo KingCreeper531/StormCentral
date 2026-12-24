@@ -59,6 +59,7 @@ import { OUTLOOK_RECORD } from "./outlook-record";
 import { RECORD } from "./record";
 import { SETTINGS } from "./settings";
 import { SHELL } from "./shell";
+import { WHAT_CAME } from "./what-came";
 
 export const ES: Readonly<Record<string, string>> = {
   ...LIB,
@@ -82,6 +83,7 @@ export const ES: Readonly<Record<string, string>> = {
   ...NEWS,
   ...HISTORY,
   ...OUTLOOK_RECORD,
+  ...WHAT_CAME,
   ...RECORD,
   ...OPENING,
   ...ADDONS,

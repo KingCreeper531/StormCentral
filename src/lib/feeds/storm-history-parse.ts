@@ -17,6 +17,7 @@
 import { haversineKm, type LatLon } from "../geo";
 import { iemTime, num } from "./storm-parse";
 import type { StormReport } from "./storm-reports";
+import { isCameKind, type WarningKey } from "../what-came-key";
 import { HAIL_SIZES } from "../warngen/products";
 import { trueNow } from "./true-time";
 
@@ -128,6 +129,8 @@ export interface PointWarning {
   tornado: string | null;
   /** IEM's page for the warning (text, polygon, verification). */
   url: string | null;
+  /** For asking what came of it (what-came.ts); null for kinds that isn't counted for. */
+  key: WarningKey | null;
 }
 
 /** IEM's sbw_by_point JSON → the warnings in effect at some point of [start, end), earliest first. */
@@ -144,6 +147,7 @@ export function parsePointWarnings(raw: unknown, start: number, end: number): Po
     const key = `${w.wfo}-${w.phenomena}-${w.eventid}-${issued.slice(0, 4)}`;
     if (seen.has(key)) continue;
     seen.add(key);
+    const [wfo, kind, number] = [String(w.wfo ?? ""), w.phenomena, num(w.eventid)];
     const path = typeof w.url === "string" && w.url.startsWith("/") ? w.url : null;
     const hail = num(w.issue_hailtag);
     const wind = num(w.issue_windtag);
@@ -157,6 +161,7 @@ export function parsePointWarnings(raw: unknown, start: number, end: number): Po
       windMph: wind != null && wind > 0 ? wind : null,
       tornado: typeof w.issue_tornadotag === "string" && w.issue_tornadotag ? w.issue_tornadotag : null,
       url: path ? `https://mesonet.agron.iastate.edu${path}` : null,
+      key: isCameKind(kind) && number != null && /^[A-Z]{3}$/.test(wfo) ? { wfo, kind, number, year: Number(issued.slice(0, 4)) } : null,
     });
   }
   return out.sort((a, b) => a.issued.localeCompare(b.issued));
