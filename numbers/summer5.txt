@@ -1,0 +1,14 @@
+  0- 50 km, strongest within 2 km, both there (574): ours minus base, middle +0.5, minus lowest -0.6
+     base 15+ and ours under it: 92; within 2 km ours has 15+ in 72, 5 to 15 in 12, nothing in 8
+ 50-100 km, strongest within 2 km, both there (1067): ours minus base, middle +1.5, minus lowest -0.5
+     base 15+ and ours under it: 95; within 2 km ours has 15+ in 71, 5 to 15 in 14, nothing in 10
+100-150 km, strongest within 2 km, both there (692): ours minus base, middle +2.0, minus lowest -0.2
+     base 15+ and ours under it: 60; within 2 km ours has 15+ in 38, 5 to 15 in 9, nothing in 13
+150-400 km, strongest within 2 km, both there (242): ours minus base, middle +0.0, minus lowest -0.8
+     base 15+ and ours under it: 14; within 2 km ours has 15+ in 8, 5 to 15 in 4, nothing in 2
+ours read 0 dB stronger, from 15 dBZ: seen 58.9 dry shown 0.84 score 79.0
+ours read 1 dB stronger, from 15 dBZ: seen 61.2 dry shown 0.93 score 80.1
+ours read 2 dB stronger, from 15 dBZ: seen 63.8 dry shown 1.02 score 81.4
+ours read 3 dB stronger, from 15 dBZ: seen 66.1 dry shown 1.10 score 82.5
+ours read 4 dB stronger, from 15 dBZ: seen 68.3 dry shown 1.18 score 83.6
+ours read 5 dB stronger, from 15 dBZ: seen 70.7 dry shown 1.27 score 84.7
