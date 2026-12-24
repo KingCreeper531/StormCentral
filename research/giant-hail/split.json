@@ -1,0 +1,13 @@
+{
+ "seed": 20261224,
+ "open": {
+  "spells": 275,
+  "days": 650,
+  "sha256": "ae8749159f531957553ee594ae0c7247853886ca40e0ae0286d8c6e8a00af4c7"
+ },
+ "closed": {
+  "spells": 269,
+  "days": 683,
+  "sha256": "48668ca126eb1439934d8966cd4ce9a3dad99968c52b1b2cf74485c13fe2a8b5"
+ }
+}
