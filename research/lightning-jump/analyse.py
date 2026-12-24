@@ -101,15 +101,61 @@ def gap(s, blocks, boots=1000, seed=3):
     return out
 
 
+def ratio(real, fake, covs, boots, seed=4):
+    """How many times larger the real odds ratio is than the fake one, both from the same redrawn blocks."""
+    P = []
+    for s in (real, fake):
+        s = s.sort_values(["day", "set", "case"], ascending=[True, True, False])
+        k = pd.factorize(s.day.astype(str) + "/" + s.set.astype(str))[0]
+        P.append((stats.prepare(s, covs), s.case.values, k, s.block.values[s.case.values == 1]))
+    ub = np.unique(np.concatenate([p[3] for p in P]))
+    rng = np.random.default_rng(seed)
+    b0 = [stats.fit(*p[:3]) for p in P]
+    B = []
+    for _ in range(boots):
+        c = np.bincount(rng.integers(0, len(ub), len(ub)), minlength=len(ub)).astype(float)
+        try:
+            v = [stats.fit(*p[:3], c[np.searchsorted(ub, p[3])], start=b)[0] for p, b in zip(P, b0)]
+            B.append(v[0] - v[1])
+        except np.linalg.LinAlgError:
+            pass
+    return [float(np.exp(x)) for x in (b0[0][0] - b0[1][0], *np.quantile(B, [0.025, 0.975]))]
+
+
+def checks(real, boots):
+    """Beside the main number, never instead of it."""
+    c = lambda s, first="jump": stats.clogit(keep(s), [first] + ROT, boots) if len(keep(s)) else None
+    top = real[real.case == 1].day.value_counts().index[0]
+    case = real[real.case == 1].set_index(["day", "set"])
+    by = lambda k: real[real.set_index(["day", "set"]).index.isin(case.index[k])]
+    hour = (case["T"] / 3600 + case.lon / 15) % 24
+    return {"without the biggest day": c(real[real.day != top]), "EF1 and stronger": c(by(case.ef >= 1)), "sun up (7 to 19 local)": c(by((hour >= 7) & (hour < 19))),
+            "dark": c(by((hour < 7) | (hour >= 19))), "east of 95 W": c(by(case.lon > -95)), "west of 95 W": c(by(case.lon <= -95)),
+            "at least 10 minutes ahead": c(real, "jump_early"), "without storms that grew by half": c(real, "jump_clean"), "sudden drop": c(real, "dive"),
+            "ground network's jump": c(real.assign(ground=real.lja >= 2), "ground"), "size of the change (per sigma)": c(real.assign(sigma=real.sig.clip(-5, 10).fillna(0)), "sigma"),
+            "flash rate (log2)": c(real.assign(lograte=np.log2(real.rate.fillna(0) + 1)), "lograte")}
+
+
+def keep(s):
+    """Only sets that still have a case and at least one other storm."""
+    if not len(s):
+        return s
+    g = s.groupby(["day", "set"]).case
+    return s[(g.transform("sum") == 1) & (g.transform("size") > 1)]
+
+
 def result(part, boots=1000):
     D = pickle.load(open(f"{S.HERE}/data/sets-{part}.pkl", "rb"))
     r = {"days": len(D["days"]), "tornadoes": len(D["tor"]), "on a storm": int((D["tor"].id >= 0).sum())}
     c = lambda s, x: stats.clogit(s, ["jump"] + x, boots)
     r["A"] = {"beside rotation": c(D["real"], ROT), "alone": c(D["real"], []), "beside rotation and flash rate": c(D["real"], ROT + ["rate"]),
               "fake tornadoes": c(D["fake"], ROT), "dealt again": c(swapped(D["real"]), ROT)}
+    r["A"]["real over fake"] = ratio(D["real"], D["fake"], ["jump"] + ROT, boots)
+    r["A"]["checks"] = checks(D["real"], boots // 4)
     r["B"] = {"own half hours": c(D["half"], ROT[:-2]), "alone": c(D["half"], []), "fake tornadoes": c(D["halffake"], ROT[:-2]), "dealt again": c(swapped(D["half"]), ROT[:-2])}
+    r["B"]["real over fake"] = ratio(D["half"], D["halffake"], ["jump"] + ROT[:-2], boots)
     r["C"] = gap(D["whole"], int(D["whole"].block.max()) + 1, boots)
-    r["D"] = {"beside ProbTor": c(D["real"], ["probtor", "beam", "size", "age"])}
+    r["D"] = {"beside ProbTor": c(D["real"], ["probtor", "beam", "size", "age"]), "real over fake": ratio(D["real"], D["fake"], ["jump", "probtor", "beam", "size", "age"], boots)}
     return r
 
 

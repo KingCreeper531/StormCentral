@@ -67,7 +67,9 @@ def describe(g, T, shift=0):
     return {"rot30": m(w.p98ll.values), "rot": m(e.p98ll.values), "rotmax": m(e.maxll.values), "mid": m(e.p98ml.values), "trend": m(e.p98ll.values) - m(w.p98ll.values[:5]),
             "beam": float(np.nanmean(e.beam)) if e.beam.notna().any() else np.nan, "size": float(e["size"].mean()), "age": int(w.step.values[-1] - g.step.values[0]) * 2,
             "probtor": m(e.probtor.values), "eni_dens": m(e.eni_dens.values), "rate": float(np.nanmean(w.n)) / 2, "ratemax": m(w.n.values) / 2,
-            "jump": bool(w.start.any()), "sig": m(np.where(np.isfinite(w.sig), w.sig, np.nan)), "lja": m(w.lja.values),
+            "jump": bool(w.start.any()), "jump_early": bool(w.start.values[w.step.values <= int(T // STEP) - shift - 5].any()),
+            "jump_clean": bool((w.start.values & ~(w.area.values / w.area.values[np.maximum(np.arange(len(w)) - 3, 0)] > 1.5)).any()),
+            "dive": bool((w.sig.values <= -2).any() and np.nanmax(w.n.values) > 20), "sig": m(np.where(np.isfinite(w.sig), w.sig, np.nan)), "lja": m(w.lja.values),
             "grew": m(w.area.values[1:] / w.area.values[:-1]), "lat": float(e.lat.mean()), "lon": float(e.lon.mean()), "v3": bool(e.v3.iloc[-1])}
 
 
