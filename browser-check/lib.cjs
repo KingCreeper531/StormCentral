@@ -3,15 +3,15 @@ const URL0 = "http://localhost:3100";
 const norman = { name: "Norman, Oklahoma", lat: 35.2226, lon: -97.4395, source: "search" };
 const cap = (event, over = {}) => ({ id: "urn:oid:" + event + (over.n ?? ""), type: "Feature", geometry: null, properties: { id: "urn:oid:" + event + (over.n ?? ""), "@type": "wx:Alert", areaDesc: "Cleveland, OK", geocode: { UGC: ["OKC027"] }, references: [], sent: new Date().toISOString(), effective: new Date().toISOString(), onset: new Date().toISOString(), expires: new Date(Date.now() + 45 * 6e4).toISOString(), ends: new Date(Date.now() + 45 * 6e4).toISOString(), status: "Actual", messageType: "Alert", category: "Met", severity: "Extreme", certainty: "Observed", urgency: "Immediate", event, senderName: "NWS Norman OK", headline: `${event} issued`, description: "HAZARD...Tornado.", instruction: "TAKE COVER NOW! Move to a basement.", parameters: {} , ...over } });
 /** state.alerts(lat, lon) gives the list; state.down: no answer at all. */
-async function open(browser, state, { lang = "en", viewport = { width: 390, height: 844 }, scale = 2, path = "/alerts", places = [], font = 0, clock = false, theme = "dark", location = norman } = {}) {
+async function open(browser, state, { lang = "en", viewport = { width: 390, height: 844 }, scale = 2, path = "/alerts", places = [], font = 0, settings, clock = false, theme = "dark", location = norman } = {}) {
   const ctx = await browser.newContext({ viewport, deviceScaleFactor: scale, serviceWorkers: "block", locale: lang === "es" ? "es-US" : "en-US", timezoneId: "America/Chicago", hasTouch: viewport.width < 700, isMobile: viewport.width < 700 });
   if (clock) await ctx.clock.install();
-  await ctx.addInitScript(({ location, lang, places, theme }) => {
+  await ctx.addInitScript(({ location, lang, places, theme, settings }) => {
     if (localStorage.getItem("seeded")) return;
     localStorage.setItem("seeded", "1");
     localStorage.setItem("stormcentral:v1", JSON.stringify({ state: { location, placeAsked: true, language: lang, theme, mode: "daily" }, version: 1 }));
-    localStorage.setItem("stormcentral:alerts:v1", JSON.stringify({ state: { places, rules: [] }, version: 1 }));
-  }, { location, lang, places, theme });
+    localStorage.setItem("stormcentral:alerts:v1", JSON.stringify({ state: { places, rules: [], ...(settings && { settings }) }, version: 1 }));
+  }, { location, lang, places, theme, settings });
   const page = await ctx.newPage(); page.setDefaultTimeout(9000);
   page.errors = [];
   page.on("pageerror", (e) => page.errors.push(e.message));

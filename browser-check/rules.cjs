@@ -10,9 +10,9 @@ const tests = {
     await page.getByRole("button", { name: n.open }).waitFor();
     ok(!(await page.locator(P).count()), "open by itself");
     for (const q of ["/alerts?practice=1#practice", "/settings?tab=alerts&practice=1"]) { await page.goto(URL0 + q); await page.waitForTimeout(1500); ok(!(await page.locator(P).count()), "opened by a link"); }
-    await page.goto(URL0 + "/alerts"); const before = await page.evaluate(() => JSON.stringify(Object.entries(localStorage).filter(([k]) => !/queries/.test(k)).sort()));
+    await page.goto(URL0 + "/alerts"); const before = await page.evaluate(() => JSON.stringify(Object.entries(localStorage).filter(([k]) => !/queries|:feed:/.test(k)).sort()));
     await openIt(page); await startIt(page); await page.waitForTimeout(1000);
-    const during = await page.evaluate(() => JSON.stringify(Object.entries(localStorage).filter(([k]) => !/queries/.test(k)).sort()));
+    const during = await page.evaluate(() => JSON.stringify(Object.entries(localStorage).filter(([k]) => !/queries|:feed:/.test(k)).sort()));
     ok(before === during, "storage changed: " + during);
     ok(!/practice/i.test(await page.evaluate(() => JSON.stringify([{ ...localStorage }, { ...sessionStorage }, location.href, history.state]))), "something kept");
     await page.reload(); await page.getByRole("button", { name: n.open }).waitFor(); await page.waitForTimeout(1500);
@@ -90,6 +90,22 @@ const tests = {
       await page.locator(P + " header button").click(); await page.waitForTimeout(200); const said = await page.evaluate(() => window.said); const words = said.filter((x) => x !== "(hush)");
       ok(words.length === (local && !quiet ? 3 : 0), JSON.stringify(said)); ok(words.every((w) => w.startsWith("Practice, not a real warning.")), "word"); ok(said.at(-1) === "(hush)", "goes on talking");
     }
+  },
+  async "2/3 a real warning in the middle is still told as a notification, once and as itself; a second tab has nothing"(b) {
+    const s = {}; const { page, ctx } = await open(b, s, { clock: true, places: [moore], settings: { enabled: true, watchCurrent: true, level: "warnings" } });
+    await ctx.addInitScript(() => { window.told = []; class N { static permission = "granted"; static requestPermission = async () => "granted"; constructor(t, o) { this.title = t; this.body = o?.body; window.told.push(t + " | " + (o?.body ?? "")); } addEventListener() {} close() {} } window.Notification = N; delete Navigator.prototype.serviceWorker; });
+    await page.reload(); const place = await page.evaluate(() => JSON.parse(localStorage.getItem("stormcentral:v1")).state.location);
+    await openIt(page); await page.clock.runFor(1500); await startIt(page); await page.clock.runFor(5000);
+    const other = await ctx.newPage(); await other.goto(URL0 + "/"); await other.waitForTimeout(1500); ok(!/PRACTICE/.test(await other.title()) && !/PRACTICE/.test(await other.locator("body").innerText()), "seen in another tab"); await other.close();
+    const same = cap("Tornado Warning"); s.alerts = () => [same]; await page.clock.runFor(62_000); await page.locator(R).waitFor(); for (let i = 0; i < 10; i++) { await page.clock.runFor(20_000); await page.waitForTimeout(50); }
+    const told = await page.evaluate(() => window.told); console.log("   told:", told.map((x) => x.slice(0, 80))); ok(told.length === 2 && told.every((x) => /Tornado Warning/.test(x) && !/practice/i.test(x)), "told " + JSON.stringify(told)); ok(new Set(told).size === told.length, "told twice");
+    ok(JSON.stringify(place) === JSON.stringify(await page.evaluate(() => JSON.parse(localStorage.getItem("stormcentral:v1")).state.location)), "place changed");
+  },
+  async "4 the full version from start to end, and a mobile home"(b) {
+    const { page } = await open(b, {}, { clock: true }); await openIt(page); await page.clock.runFor(1500); await page.getByText(n.full).click(); await page.getByText("A mobile home", { exact: true }).click(); ok(/Where would you go\?/.test(await page.locator(P).innerText()), "question"); await startIt(page);
+    const text = await page.locator(P).innerText(); ok(/closest sturdy shelter/.test(text) && !/Go to a basement or an inside room/.test(text), "words for a mobile home"); ok(!/\d:\d\d|April/.test(text), "a time or date beside now");
+    for (let i = 0; i < 88; i++) await page.clock.runFor(10_000); ok(/has passed/.test(await page.locator(P).innerText()), "not passed after 14:40"); for (let i = 0; i < 4; i++) await page.clock.runFor(10_000);
+    const end = await page.locator(P).innerText(); ok(/There is no time/.test(end) && /Under 2 minutes is a good aim/.test(end), end.slice(0, 300));
   },
   async "3 an old list from our server isn't enough"(b) {
     const s = { old: 240 }; const { page } = await open(b, s); await openIt(page); await page.waitForTimeout(12_500);

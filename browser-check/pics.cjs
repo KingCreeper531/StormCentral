@@ -7,6 +7,12 @@ const sets = [
   ["small-phone-large-text", { viewport: { width: 360, height: 640 }, font: 32 }],
   ["small-phone-large-text-spanish", { viewport: { width: 360, height: 640 }, font: 32, lang: "es" }],
 ];
+const towns = [["miami-beach", { name: "Miami Beach, Florida", lat: 25.7907, lon: -80.13, source: "search" }], ["honolulu", { name: "Honolulu, Hawaii", lat: 21.3069, lon: -157.8583, source: "search" }], ["leadville", { name: "Leadville, Colorado", lat: 39.2508, lon: -106.2925, source: "search" }], ["international-falls", { name: "International Falls, Minnesota", lat: 48.6011, lon: -93.4105, source: "search" }]];
+async function town(b, [name, location]) {
+  const { page } = await open(b, {}, { viewport: { width: 1280, height: 800 }, scale: 1, clock: true, location }); const n = names.en;
+  await page.getByRole("button", { name: n.open }).click(); await page.clock.runFor(1500); await page.getByRole("button", { name: n.start }).waitFor(); await page.waitForTimeout(700); await page.clock.runFor(500); await page.getByRole("button", { name: n.start }).click(); await page.getByRole("button", { name: n.safe }).waitFor();
+  for (let i = 0; i < 16; i++) { await page.clock.runFor(6000); await page.waitForTimeout(i ? 30 : 4000); } await page.waitForTimeout(700); await page.screenshot({ path: `${out}/town-${name}.png` }); console.log(name, "pictures", page.errors);
+}
 async function run(b, [name, o]) {
   const s = {}; const { page } = await open(b, s, { ...o, clock: true }); const n = names[o.lang ?? "en"]; let i = 0; const wide = [];
   const shot = async (what) => { await page.waitForTimeout(700); const over = await page.evaluate(() => { const d = document.querySelector("dialog[open]"); if (!d) return document.documentElement.scrollWidth > innerWidth ? "page" : ""; return [d, ...d.querySelectorAll("*")].filter((e) => !e.closest(".maplibregl-map") && !e.closest("[aria-hidden]") && !e.classList.contains("sr-only") && e.getBoundingClientRect().right > innerWidth + 1).map((e) => e.tagName + "." + e.className).slice(0, 3).join(" "); }); if (over) wide.push(what + ": " + over);
@@ -14,6 +20,7 @@ async function run(b, [name, o]) {
   const go = async (ms) => { for (; ms > 0; ms -= 2000) await page.clock.runFor(Math.min(ms, 2000)); };
   const open1 = page.getByRole("button", { name: n.open }); await open1.scrollIntoViewIfNeeded(); await go(1000); await shot("where-it-is");
   await open1.click(); const start = page.getByRole("button", { name: n.start }); await start.waitFor(); await go(2000); await shot("before");
+  await page.getByRole("radio").nth(2).check(); await go(300); await page.getByRole("radio").nth(2).scrollIntoViewIfNeeded(); await shot("mobile-home"); await page.getByRole("radio").nth(0).check();
   await start.scrollIntoViewIfNeeded(); await shot("before-choices"); await page.waitForTimeout(500); await start.click(); await page.getByRole("button", { name: n.safe }).waitFor();
   await go(3000); await page.waitForTimeout(3500); await go(2000); await shot("warning");
   if (page.viewportSize().width < 700) { await page.locator("figure").first().scrollIntoViewIfNeeded(); await page.waitForTimeout(1500); await go(1000); await shot("radar"); }
@@ -26,4 +33,4 @@ async function run(b, [name, o]) {
   s.alerts = () => [cap("Tornado Warning")]; await go(66000); await page.locator("dialog[data-real-warning]").waitFor(); await shot("real-warning-comes");
   console.log(name, i, "pictures", page.errors, wide.length ? "TOO WIDE " + wide.join(" | ") : "fits");
 }
-(async () => { const b = await launch(); const only = process.argv[2]; sets.push(["320", { viewport: { width: 320, height: 568 }, font: 32, lang: "es" }]); await Promise.all(sets.filter(([n]) => !only || n === only).map((x) => run(b, x).catch((e) => console.log("FAIL", x[0], e.message.slice(0, 500))))); await b.close(); })();
+(async () => { const b = await launch(); const only = process.argv[2]; sets.push(["320", { viewport: { width: 320, height: 568 }, font: 32, lang: "es" }]); await Promise.all(sets.filter(([n]) => !only || n === only).map((x) => run(b, x).catch((e) => console.log("FAIL", x[0], e.message.slice(0, 500))))); if (!only || only === "towns") await Promise.all(towns.map((x) => town(b, x).catch((e) => console.log("FAIL", x[0], e.message.slice(0, 300))))); await b.close(); })();
