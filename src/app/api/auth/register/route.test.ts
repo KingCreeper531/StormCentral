@@ -7,7 +7,7 @@ import { afterAll, describe, expect, it, vi } from "vitest";
 const dir = mkdtempSync(path.join(tmpdir(), "sc-register-"));
 process.env.DATABASE_URL = `file:${path.join(dir, "t.db")}`;
 vi.mock("@/lib/auth/session", async (orig) => ({ ...(await orig<typeof import("@/lib/auth/session")>()), createSession: async () => {} }));
-vi.mock("@/lib/auth/password", () => ({ hashPassword: async () => "h" }));
+vi.mock("@/lib/auth/password", async (orig) => ({ ...(await orig<typeof import("@/lib/auth/password")>()), hashPassword: async () => "h" }));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
 const { POST } = await import("./route");
@@ -30,17 +30,17 @@ describe("/api/auth/register", () => {
     expect((await register("203.0.113.1", "tulsa")).status).toBe(201);
   });
 
-  it("makes five accounts an hour from one address, then says how long to wait", async () => {
-    for (let i = 0; i < 5; i++) expect((await register("203.0.113.2", `many${i}`)).status).toBe(201);
-    const res = await register("203.0.113.2", "many5");
+  it("makes ten accounts an hour from one address, then says how long to wait", async () => {
+    for (let i = 0; i < 10; i++) expect((await register("203.0.113.2", `many${i}`)).status).toBe(201);
+    const res = await register("203.0.113.2", "many10");
     expect(res.status).toBe(429);
     expect(await res.json()).toEqual({ error: "Too many tries from this connection. Try again in 60 min." });
-    expect((await register("203.0.113.3", "many5")).status).toBe(201);
+    expect((await register("203.0.113.3", "many10")).status).toBe(201);
   });
 
   it("still stops someone trying out which names are taken", async () => {
     let last = 0;
-    for (let i = 0; i < 41; i++) last = (await register("203.0.113.4", "norman")).status;
+    for (let i = 0; i < 101; i++) last = (await register("203.0.113.4", "norman")).status;
     expect(last).toBe(429);
   });
 });

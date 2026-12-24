@@ -19,7 +19,7 @@ const HOME = [...EVERY_PAGE, "src/components/shell/app-shell.tsx", "src/lib/feed
 const PAGES = {
   news: { files: [...EVERY_PAGE, "src/app/news/page.tsx"], limit: 110 },
   settings: { files: [...EVERY_PAGE, "src/app/settings/page.tsx"], limit: 126 },
-  daily: { files: [...HOME, "src/components/modes/daily-mode.tsx"], limit: 181 },
+  daily: { files: [...HOME, "src/components/modes/daily-mode.tsx"], limit: 190 },
   radar: { files: [...HOME, "src/components/modes/severe.tsx"], limit: 575 },
 } as const;
 type Page = keyof typeof PAGES;

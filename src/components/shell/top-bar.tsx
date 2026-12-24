@@ -6,7 +6,7 @@ import { useT } from "@/lib/i18n/use-t";
 import { COMMUNITY_ENABLED } from "@/lib/platform";
 import { cn } from "@/lib/utils";
 import { useAppStore } from "@/store/app-store";
-import { NavLink } from "../ui/nav-link";
+import Link from "../ui/link";
 import { fitName } from "./fit";
 import { useFrameEdges, usePhoneBarTone } from "./frame-tone";
 import { PlaceHeader, usePlaceName } from "./place-header";
@@ -43,10 +43,10 @@ export function TopBar({ ownPlace = false, line = true }: { ownPlace?: boolean; 
       )}
     >
       <div className="flex h-full items-center pr-[max(4px,env(safe-area-inset-right))] pl-[max(14px,env(safe-area-inset-left))] [--focus-offset:-3px] md:hidden">
-        <NavLink href="/" aria-label={t("Storm Central home")} className="-ml-2 grid h-11 w-[46px] shrink-0 place-items-center rounded-lg">
+        <Link href="/" aria-label={t("Storm Central home")} className="-ml-2 grid h-11 w-[46px] shrink-0 place-items-center rounded-lg">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/icon.svg" alt="" width={30} height={30} className="size-[30px]" />
-        </NavLink>
+        </Link>
         <button
           type="button"
           data-place-search
@@ -64,7 +64,7 @@ export function TopBar({ ownPlace = false, line = true }: { ownPlace?: boolean; 
             <Megaphone className="size-[21px]" strokeWidth={1.75} aria-hidden />
           </button>
         )}
-        <NavLink
+        <Link
           href="/settings"
           aria-label={t("Settings")}
           title={t("Settings")}
@@ -72,7 +72,7 @@ export function TopBar({ ownPlace = false, line = true }: { ownPlace?: boolean; 
           className={cn(ICON_BUTTON, onSettings && "bg-surface-3 text-accent")}
         >
           <Settings className="size-[21px]" strokeWidth={1.75} aria-hidden />
-        </NavLink>
+        </Link>
         <UserMenu placement="bar" />
       </div>
       {!ownPlace && <PlaceHeader className="h-full" />}

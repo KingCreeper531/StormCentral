@@ -4,6 +4,7 @@ import { storedPicture, type NewsPicture } from "./news-pictures";
 import { spcOutlook } from "./news-spc";
 import type { Feed } from "./types";
 import { upstreamJson, upstreamText } from "./upstream";
+import { trueNow } from "./true-time";
 
 /**
  * Weather news: the newest stories from a few free feeds, merged, de-duplicated
@@ -297,7 +298,7 @@ interface FreshNews {
  */
 export function freshNews(
   bySource: { source: NewsSource; items: RawNewsItem[] }[],
-  now = Date.now(),
+  now = trueNow(),
   own: NewsItem[] = [],
   { official = [], events = new Map() }: { official?: NewsItem[]; events?: ReadonlyMap<string, string> } = {},
 ): FreshNews {
@@ -379,7 +380,7 @@ const readNews = () =>
     const own = ownStoryItems(stories);
     if (!read.length && !own.length) throw new Error("No news feed could be read");
     const outlook = spc ? spcOutlook(spc) : null;
-    const all = freshNews(read, Date.now(), own, { official: [...officeStoryItems(stories), ...(outlook ? [outlook] : [])], events: namedEvents(stories) });
+    const all = freshNews(read, trueNow(), own, { official: [...officeStoryItems(stories), ...(outlook ? [outlook] : [])], events: namedEvents(stories) });
     return {
       all,
       list: {
@@ -389,7 +390,7 @@ const readNews = () =>
           ...(spc ? [] : [SPC_FEED.name]),
           ...(stories ? [] : ["Storm Central stories"]),
         ],
-        updated: new Date().toISOString(),
+        updated: new Date(trueNow()).toISOString(),
       },
     };
   });

@@ -3,6 +3,7 @@ import { buildClimate, hasNormals, rankStations, type AcisStation, type ClimateT
 import { cached } from "./cache";
 import type { Feed } from "./types";
 import { badParams, parseLatLon, upstreamJson } from "./upstream";
+import { trueNow } from "./true-time";
 
 const ACIS = "https://data.rcc-acis.org";
 
@@ -38,7 +39,7 @@ async function findStations(lat: number, lon: number): Promise<AcisStation[]> {
       if (err instanceof HttpError && err.status === 404) return { meta: [] };
       throw err;
     });
-    const ranked = rankStations(raw, { lat, lon }, Date.now());
+    const ranked = rankStations(raw, { lat, lon }, trueNow());
     if (ranked.length) return ranked;
   }
   throw new HttpError("No long-record weather station near this location (US only)", 404);

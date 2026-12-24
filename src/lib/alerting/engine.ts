@@ -12,7 +12,7 @@ import type { AirQuality, Forecast } from "../api/open-meteo";
 import { begunFirst, endAfter, openEnded, startsAt } from "../alert-when";
 import type { WeatherAlert } from "../api/types";
 import { translate, translatePlural, translator, type Lang } from "../i18n/core";
-import { calledEvent, tagLabel } from "../alerts";
+import { calledEvent, hasEnded, tagLabel } from "../alerts";
 import { eventName } from "../i18n/nws-events";
 import { BOTH_ADVICE, bothDangers, warningKind } from "../warning-advice";
 import { describeCode } from "../weather/wmo";
@@ -343,7 +343,7 @@ export function widgetSnapshot(
   /** Language of the condition text (`now.text`). */
   lang: Lang = "en",
 ): WidgetSnapshot {
-  const top = (alerts ?? []).filter((a) => Date.parse(a.ends ?? a.expires) > now).sort((a, b) => b.rank - a.rank || begunFirst(now)(a, b))[0];
+  const top = (alerts ?? []).filter((a) => !hasEnded(a, now)).sort((a, b) => b.rank - a.rank || begunFirst(now)(a, b))[0];
   let current: WidgetSnapshot["now"] = null;
   if (f && f.current.temp != null) {
     const di = todayIndex(f, now);

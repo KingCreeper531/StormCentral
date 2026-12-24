@@ -1,5 +1,7 @@
-import { describe, expect, it } from "vitest";
-import { cachedJsonResponse, jsonResponse } from "./respond";
+import { brotliDecompressSync, gunzipSync } from "node:zlib";
+import { beforeAll, describe, expect, it } from "vitest";
+import { sendPacked } from "./packed";
+import { cachedJsonResponse, jsonResponse, packedJsonResponse } from "./respond";
 
 const req = (etag?: string) => new Request("https://x/api/hazards", { headers: etag ? { "If-None-Match": etag } : {} });
 
@@ -45,5 +47,36 @@ describe("cachedJsonResponse", () => {
     const first = cachedJsonResponse(req(), data, 60).headers.get("ETag");
     expect(cachedJsonResponse(req(), data, 60).headers.get("ETag")).toBe(first);
     expect(reads).toBe(1);
+  });
+});
+
+describe("packedJsonResponse", () => {
+  beforeAll(sendPacked);
+  const big = { alerts: Array.from({ length: 200 }, (_, id) => ({ id, event: "Tornado Warning" })) };
+  const ask = (encodings?: string, etag?: string) => new Request("https://x/api/hazards", { headers: { ...(encodings && { "Accept-Encoding": encodings }), ...(etag && { "If-None-Match": etag }) } });
+  const bytes = async (res: Response) => new Uint8Array(await res.arrayBuffer());
+
+  it("compresses an answer once for everybody", async () => {
+    const [a, b] = await Promise.all([packedJsonResponse(ask("gzip, br"), big, 15), packedJsonResponse(ask("br"), big, 15)]);
+    expect([a.headers.get("X-Packed"), a.headers.get("Vary"), a.headers.get("Content-Type")]).toEqual(["br", "Accept-Encoding", "application/json"]);
+    expect(a.headers.get("Cache-Control")).toBe("public, max-age=15, s-maxage=15");
+    expect(JSON.parse(brotliDecompressSync(await bytes(a)).toString())).toEqual(big);
+    expect(await bytes(b)).toHaveLength((await bytes(await packedJsonResponse(ask("br"), big, 15))).length);
+  });
+
+  it("only in a way the browser takes", async () => {
+    const zipped = await packedJsonResponse(ask("gzip, br;q=0"), big, 15);
+    expect(zipped.headers.get("X-Packed")).toBe("gzip");
+    expect(JSON.parse(gunzipSync(await bytes(zipped)).toString())).toEqual(big);
+    const plain = await packedJsonResponse(ask(), big, 15);
+    expect([plain.headers.get("X-Packed"), plain.headers.get("Vary")]).toEqual([null, "Accept-Encoding"]);
+    expect(await plain.json()).toEqual(big);
+    expect((await packedJsonResponse(ask("br"), { a: 1 }, 15)).headers.get("X-Packed")).toBeNull();
+  });
+
+  it("still answers an unchanged poll with an empty 304", async () => {
+    const etag = (await packedJsonResponse(ask("br"), big, 15)).headers.get("ETag")!;
+    const res = await packedJsonResponse(ask("br", etag), big, 15);
+    expect([res.status, await res.text(), res.headers.get("X-Packed")]).toEqual([304, "", null]);
   });
 });

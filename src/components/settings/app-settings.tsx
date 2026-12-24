@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronDown, LocateFixed, Monitor, Moon, Radio, Sun, UserRound } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { hostSnapshot, type Host } from "./host";
 import { GITHUB_REPO } from "@/lib/platform";

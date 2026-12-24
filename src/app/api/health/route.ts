@@ -1,5 +1,6 @@
 import { after } from "next/server";
 import { databaseState } from "@/lib/db/status";
+import { clockState } from "@/lib/feeds/true-time";
 
 /**
  * Runs a look at the database once the answer is out. Vercel has to be told to wait for it, or it freezes the function
@@ -16,6 +17,8 @@ const later = (look: () => Promise<void>) => after(process.env.VERCEL ? look : (
  * `ok` is about the server alone. A dead database is reported beside it, never
  * in it: radar and warnings work without one, and a backup copy shares the same
  * database, so rolling back or moving visitors there wouldn't help.
+ *
+ * `clock`: whether this server's own is right, or by how many seconds it isn't (lib/feeds/true-time.ts).
  */
 export function GET() {
   return Response.json(
@@ -24,6 +27,7 @@ export function GET() {
       host: process.env.VERCEL ? "vercel" : "server",
       version: process.env.DEPLOYMENT_VERSION ?? process.env.VERCEL_GIT_COMMIT_SHA ?? null,
       database: databaseState(later),
+      clock: clockState(),
     },
     { headers: { "Cache-Control": "no-store" } },
   );

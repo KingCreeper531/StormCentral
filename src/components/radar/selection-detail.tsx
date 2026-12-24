@@ -1,6 +1,7 @@
 "use client";
 
 import { X } from "lucide-react";
+import { trueTime } from "@/lib/feeds/true-time";
 import { useT } from "@/lib/i18n/use-t";
 import { hasTrackedTime } from "@/lib/opening-tracks";
 import { ChaserDetail } from "../community/chaser-detail";
@@ -60,7 +61,7 @@ export function SelectionBody({
     case "storm":
       return <TropicalDetail storm={a.storm} timeZone={timeZone} onClose={onClose} className={className} />;
     case "chaser":
-      return <ChaserDetail chaser={a.chaser} live={d.liveOf(a.chaser)} fetchedAt={d.chasers.dataUpdatedAt} now={now} onClose={onClose} className={className} />;
+      return <ChaserDetail chaser={a.chaser} live={d.liveOf(a.chaser)} fetchedAt={trueTime(d.chasers.dataUpdatedAt)} now={now} onClose={onClose} className={className} />;
     case "cam":
       return <WebcamDetail cam={a.cam} location={loc} now={now} hideTitle={hideTitle} onClose={onClose} className={className} />;
     case "buoy":
