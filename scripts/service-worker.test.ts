@@ -12,17 +12,23 @@ let server: string | null;
 let browser: string;
 let listeners: Record<string, (event: unknown) => void>;
 
-const key = (request: string | { url: string }) => new URL(typeof request === "string" ? request : request.url, ORIGIN).href;
-const answer = (body: string) => ({ ok: true, type: "basic", body, clone: () => answer(body) });
+const address = (request: string | { url: string }) => new URL(typeof request === "string" ? request : request.url, ORIGIN).href;
+/** What's after the # doesn't count for finding an answer, but a kept one still has it. */
+const key = (request: string | { url: string }) => address(request).replace(/#.*/, "");
+let keptUnder: Map<string, string>;
+const answer = (body: string, url = "") => ({ ok: true, type: "basic", body, url, clone: () => answer(body, url) });
 async function load(request: string | { url: string; cache?: string }, init?: { cache?: string }) {
   if (server === null) throw new TypeError("Failed to fetch");
   const mode = init?.cache ?? (typeof request === "string" ? undefined : request.cache);
   if (mode === "reload" || mode === "no-cache") browser = server;
-  return answer(browser);
+  return answer(browser, address(request));
 }
 const cache = (kept: Kept) => ({
-  match: async (r: string) => (kept.has(key(r)) ? answer(kept.get(key(r))!) : undefined),
-  put: async (r: string, response: { body: string }) => void kept.set(key(r), response.body),
+  match: async (r: string) => (kept.has(key(r)) ? answer(kept.get(key(r))!, keptUnder.get(key(r))) : undefined),
+  put: async (r: string, response: { body: string; url: string }) => {
+    kept.set(key(r), response.body);
+    keptUnder.set(key(r), response.url);
+  },
   delete: async (r: string) => kept.delete(key(r)),
   keys: async () => [...kept.keys()].map((url) => ({ url })),
   addAll: async (list: string[]) => {
@@ -38,16 +44,17 @@ const caches = {
 /** Sends the worker an event and waits for everything it started. */
 async function send(type: string, more: object = {}) {
   const work: Promise<unknown>[] = [];
-  let shown: Promise<{ body: string }> | undefined;
-  listeners[type]!({ waitUntil: (p: Promise<unknown>) => work.push(p), respondWith: (p: Promise<{ body: string }>) => (shown = p), ...more });
-  const body = (await shown)?.body;
+  let shown: Promise<{ body: string; url: string }> | undefined;
+  listeners[type]!({ waitUntil: (p: Promise<unknown>) => work.push(p), respondWith: (p: Promise<{ body: string; url: string }>) => (shown = p), ...more });
+  const got = await shown;
   await Promise.all(work);
-  return body;
+  return got;
 }
-const icon = () => send("fetch", { request: { method: "GET", mode: "no-cors", url: `${ORIGIN}/icon.svg` } });
+const icon = async () => (await send("fetch", { request: { method: "GET", mode: "no-cors", url: `${ORIGIN}/icon.svg` } }))?.body;
 
 beforeEach(() => {
   listeners = {};
+  keptUnder = new Map();
   const self = {
     location: { origin: ORIGIN },
     addEventListener: (type: string, f: (event: unknown) => void) => (listeners[type] = f),
@@ -63,7 +70,12 @@ beforeEach(() => {
       return this.init.cache;
     }
   }
-  runInNewContext(readFileSync("public/sw.js", "utf8"), { self, caches, fetch: load, URL, Request, Number, Date, Math });
+  /** One made here has no address of its own. */
+  class Response {
+    url = "";
+    constructor(public body: string) {}
+  }
+  runInNewContext(readFileSync("public/sw.js", "utf8"), { self, caches, fetch: load, URL, Request, Response, Number, Date, Math });
 });
 
 describe("the app's icon in the service worker", () => {
@@ -87,6 +99,23 @@ describe("the app's icon in the service worker", () => {
     expect(await icon()).toBe("second");
     server = null;
     expect(await icon()).toBe("second");
+  });
+});
+
+describe("the app's files in the service worker", () => {
+  it("doesn't start a web worker with the code of another one", async () => {
+    stores = new Map();
+    server = browser = "start what's after the #";
+    const script = `${ORIGIN}/_next/static/chunks/worker.js`;
+    const ask = (url: string, destination: string) => send("fetch", { request: { method: "GET", mode: "same-origin", destination, url } });
+    expect((await ask(`${script}#params=decoder`, "worker"))!.url).toBe(`${script}#params=decoder`);
+    // From here on it's a kept one. The browser takes a worker's address from the answer, if that has one.
+    server = null;
+    const second = (await ask(`${script}#params=surfaces`, "worker"))!;
+    expect(second.body).toBe("start what's after the #");
+    expect(second.url).toBe("");
+    // Other files stay as they are.
+    expect((await ask(script, "script"))!.url).toBe(`${script}#params=decoder`);
   });
 });
 

@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { chunkVolume, L2_CHUNKS_BUCKET, liveVolumes, newestCandidates, nextVolume, parseChunkKey, prevVolume } from "./aws";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { chunkVolume, finishedVolumes, joinVolumes, L2_CHUNKS_BUCKET, liveVolumes, newestCandidates, nextVolume, parseChunkKey, parseFiles, prevVolume, volumeName, type ChunkVolume, type RemoteFile } from "./aws";
 
 describe("real-time Level II chunks", () => {
   it("reads chunk keys", () => {
@@ -110,5 +110,75 @@ describe("liveVolumes", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe("a radar's finished volumes", () => {
+  const minute = 60_000;
+  const start = Date.UTC(2026, 9, 20, 18);
+  const file = (time: number): RemoteFile => ({ key: "", url: `archive/${time}`, time, bytes: 9e6 });
+  const chunks = (volume: number, time: number, done = true): ChunkVolume => ({ volume, time, urls: [`chunks/${volume}/1`, `chunks/${volume}/2`], done, bytes: 7e6 });
+
+  it("takes a file's size from the listing", () => {
+    expect(parseFiles("<Contents><Key>a/b_V06</Key><Size>1234</Size></Contents><Contents><Key>c</Key></Contents>")).toEqual([
+      { key: "a/b_V06", bytes: 1234 },
+      { key: "c", bytes: 0 },
+    ]);
+    const keys = ["KTLX/5/20261020-180000-001-S", "KTLX/5/20261020-180000-002-E"];
+    expect(chunkVolume(keys, new Map([[keys[0]!, 100], [keys[1]!, 20]]))).toMatchObject({ done: true, bytes: 120 });
+  });
+
+  it("adds the live ones that the archive doesn't have yet", () => {
+    // The archive's times are a few seconds off the chunks'.
+    const all = joinVolumes([file(start), file(start + 5 * minute)], [chunks(7, start + 5 * minute + 4000), chunks(8, start + 10 * minute), chunks(9, start + 15 * minute, false)]);
+    expect(all.map((v) => [volumeName(v.files), v.bytes, v.done])).toEqual([
+      [`archive/${start}`, 9e6, true],
+      [`archive/${start + 5 * minute}`, 9e6, true],
+      ["chunks/8/1", 7e6, true],
+      ["chunks/9/1", 7e6, false],
+    ]);
+  });
+
+  describe("asked for", () => {
+    beforeEach(() => void vi.useFakeTimers({ toFake: ["Date"], now: start + 12 * minute }));
+    afterEach(() => {
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    });
+    const chunkKeys = (icao: string, volume: number, time: string, n: number, done: boolean) => Array.from({ length: n }, (_, i) => `${icao}/${volume}/${time}-${String(i + 1).padStart(3, "0")}-${i === 0 ? "S" : done && i === n - 1 ? "E" : "I"}`);
+    const listing = (keys: string[]) => keys.map((k) => `<Key>${k}</Key><Size>10</Size>`).join("");
+    /** Both buckets; one that's null refuses. */
+    const buckets = (icao: string, archive: string[] | null, live: Record<number, string[]> | null) => {
+      const asked: string[] = [];
+      vi.stubGlobal("fetch", async (url: string) => {
+        asked.push(url);
+        const prefix = new URL(url).searchParams.get("prefix")!;
+        if (!url.includes("-chunks")) return archive ? new Response(listing(archive.filter((k) => k.startsWith(prefix)))) : new Response("", { status: 503 });
+        if (!live) return new Response("", { status: 503 });
+        if (url.includes("delimiter")) return new Response(Object.keys(live).map((v) => `<Prefix>${icao}/${v}/</Prefix>`).join(""));
+        return new Response(listing(live[Number(prefix.split("/")[1])] ?? []));
+      });
+      return asked;
+    };
+    const names = (all: Awaited<ReturnType<typeof finishedVolumes>>) => all.map((v) => volumeName(v.files).replace(/.*amazonaws\.com\//, ""));
+
+    it("leaves out the one being scanned, and does with one bucket when the other doesn't answer", async () => {
+      const archive = ["2026/10/20/KONE/KONE20261020_180000_V06"];
+      const live = { 4: chunkKeys("KONE", 4, "20261020-180500", 3, true), 5: chunkKeys("KONE", 5, "20261020-181000", 2, false) };
+      buckets("KONE", archive, live);
+      expect(names(await finishedVolumes("KONE", 45, null))).toEqual([archive[0], live[4][0]]);
+      buckets("KTWO", null, { 4: chunkKeys("KTWO", 4, "20261020-180500", 3, true), 5: chunkKeys("KTWO", 5, "20261020-181000", 2, false) });
+      expect(names(await finishedVolumes("KTWO", 45, null))).toEqual(["KTWO/4/20261020-180500-001-S"]);
+      buckets("KTRE", ["2026/10/20/KTRE/KTRE20261020_180000_V06"], null);
+      expect(names(await finishedVolumes("KTRE", 45, null))).toHaveLength(1);
+      buckets("KFOR", null, null);
+      await expect(finishedVolumes("KFOR", 45, null)).rejects.toThrow("503");
+    });
+
+    it("only asks the archive when looking back", async () => {
+      const asked = buckets("KONE", ["2026/10/20/KONE/KONE20261020_170000_V06", "2026/10/20/KONE/KONE20261020_173000_V06", "2026/10/20/KONE/KONE20261020_174500_V06"], null);
+      expect(names(await finishedVolumes("KONE", 45, start - 20 * minute))).toEqual(["2026/10/20/KONE/KONE20261020_170000_V06", "2026/10/20/KONE/KONE20261020_173000_V06"]);
+      expect(asked.every((u) => !u.includes("-chunks"))).toBe(true);
+    });
   });
 });

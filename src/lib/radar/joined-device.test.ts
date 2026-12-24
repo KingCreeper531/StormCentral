@@ -2,8 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { destination } from "../geo";
 import { HIDDEN, NOTHING, writePiece, type JoinedList, type Piece } from "./joined";
 import { fetchJoinedList, JoinedPieces, savesData, watchConnection } from "./joined-client";
-import { fanOf, JOINED_LAYER, JoinedLayer } from "./joined-layer";
+import { fanOf, JOINED_LAYER, JoinedLayer, levelPalette } from "./joined-layer";
 import { agesOf, borderOf, drawnSites, momentOf, movedKm, readAt, scansAt, scansToShow, sitesInView, SOFT_KM, type JoinedScan, type LoadedScan } from "./joined-view";
+import { recolor } from "./recolor";
+import { safeColor } from "./safe-colors";
 
 const MIN = 60_000;
 const NOW = Date.parse("2025-05-17T03:50:00Z");
@@ -355,6 +357,18 @@ describe("saving data", () => {
     connection.dispatchEvent(new Event("change"));
     expect(changed).toHaveBeenCalledTimes(1);
   });
+});
+
+it("has the colours of NOAA's pictures, also when those are in the colour-blind safe ones", () => {
+  const at = (safe: boolean, dbz: number) => [...levelPalette(safe).subarray((dbz + 33) * 8, (dbz + 33) * 8 + 3)];
+  for (const dbz of [10, 30, 50, 65]) {
+    const [r, g, b] = at(false, dbz);
+    const picture = new Uint8ClampedArray([r!, g!, b!, 255]);
+    recolor(picture, "noaa");
+    // A step of NOAA's scale is wider than one of ours.
+    for (const i of [0, 1, 2]) expect(Math.abs(picture[i]! - at(true, dbz)[i]!)).toBeLessThan(12);
+    expect(at(true, dbz)).toEqual(safeColor(dbz));
+  }
 });
 
 describe("its place on the map", () => {

@@ -5,6 +5,7 @@ import { memo, useMemo } from "react";
 import type { Map as MlMap } from "maplibre-gl";
 import { useFormat } from "@/hooks/use-format";
 import type { OpeningModel } from "@/hooks/use-opening";
+import { useSafeLoop } from "@/hooks/use-safe-loop";
 import { BROADCAST_EVENTS } from "@/lib/broadcast/warnings";
 import { airMapStyle } from "@/lib/broadcast/map-style";
 import { cellSeverity } from "@/lib/feeds/storm-parse";
@@ -71,16 +72,18 @@ function LoopRadar({ data, broadcasting }: { data: RadarData; broadcasting: bool
   const { radar, product, layers, bbox, archived } = data;
   const { onPictures, onScans } = useJoinedStatus(loop.onStatus);
   const { frames, index } = loop.drawn;
+  // Viewers get the usual colours, whatever the presenter reads best.
+  const painted = useSafeLoop(loop, product.family, broadcasting);
   // Other countries' radar is matched to the loop's observed scans (forecast frames get none).
   const loopTimes = useMemo(() => frames.map((f) => (f.forecast ? Number.NaN : f.time)), [frames]);
   const view = useMemo<[number, number, number, number] | null>(() => (bbox ? [bbox.west, bbox.south, bbox.east, bbox.north] : null), [bbox]);
   return (
     <>
       {layers.intlRadar && <IntlRadarLayers view={view} loopTimes={loopTimes} index={index} opacity={radar.opacity} crossfadeMs={loop.crossfadeMs} />}
-      <BesideRadarLayers loop={loop} opacity={radar.opacity} />
+      <BesideRadarLayers loop={painted} opacity={radar.opacity} />
       <RadarLayer
-        frames={frames}
-        index={index}
+        frames={painted.drawn.frames}
+        index={painted.drawn.index}
         opacity={radar.opacity}
         crisp={(FAMILIES[product.family].crisp && product.isSite) || !radar.smooth}
         crossfadeMs={loop.crossfadeMs}

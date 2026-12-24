@@ -5,6 +5,7 @@ import { Marker, type Map as MlMap, type MapMouseEvent } from "maplibre-gl";
 import { useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore } from "react";
 import { useNow } from "@/hooks/use-now";
 import { usePageHidden } from "@/hooks/use-page-hidden";
+import { useSafeColors } from "@/hooks/use-safe-colors";
 import type { BBox, LatLon } from "@/lib/geo";
 import { IS_STATIC_BUNDLE } from "@/lib/platform";
 import { areaAt } from "@/lib/radar/areas";
@@ -96,6 +97,7 @@ export function JoinedRadarLayer({ frames, index, opacity, smooth, onReady }: Pr
   const view = useView(map);
   const hidden = usePageHidden(RELEASE_HIDDEN_MS);
   const now = useNow(15_000);
+  const safe = useSafeColors();
   const saves = useSyncExternalStore(watchConnection, savesData, () => false);
   /** Counts the scans that came in. */
   const [tick, came] = useReducer((n: number) => n + 1, 0);
@@ -185,6 +187,7 @@ export function JoinedRadarLayer({ frames, index, opacity, smooth, onReady }: Pr
   }, [layer, pieces, plan, current, soon, on, tick]);
   useEffect(() => layer.setOpacity(opacity), [layer, opacity]);
   useEffect(() => layer.setSmooth(smooth), [layer, smooth]);
+  useEffect(() => layer.setSafe(safe), [layer, safe]);
 
   // ── For the loop: which frames are ready ──────────────────────────────────
   const ready = useMemo(() => {

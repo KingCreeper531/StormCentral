@@ -19,6 +19,7 @@ import { R_EARTH_KM } from "../pro/nexrad/sweep";
 import { NOAA_REFLECTIVITY, scaleColor } from "../pro/scales";
 import { HIDDEN, levelDbz, LOWEST_LEVEL } from "./joined";
 import { movedKm, SOFT_KM, type LoadedScan } from "./joined-view";
+import { safeColor } from "./safe-colors";
 
 /** The layer above NOAA's radar pictures: whoever adds more of those puts them under it. */
 export const JOINED_LAYER = "joined-radar";
@@ -36,10 +37,10 @@ const RINGS = 10;
 
 const DEG = Math.PI / 180;
 
-/** Colour of each level, as in NOAA's map. */
-function levelPalette(): Uint8Array {
+/** Colour of each level, as in NOAA's map; `safe`: in the colour-blind safe colours, as that is then too. */
+export function levelPalette(safe: boolean): Uint8Array {
   const out = new Uint8Array(256 * 4);
-  for (let level = 0; level < 256; level++) out.set([...(scaleColor(NOAA_REFLECTIVITY, levelDbz(level)) ?? [0, 0, 0]), 255], level * 4);
+  for (let level = 0; level < 256; level++) out.set([...((safe ? safeColor(levelDbz(level)) : scaleColor(NOAA_REFLECTIVITY, levelDbz(level))) ?? [0, 0, 0]), 255], level * 4);
   return out;
 }
 
@@ -238,6 +239,7 @@ export class JoinedLayer {
   private leaving = false;
   private opacity = 0.85;
   private smooth = true;
+  private safe = false;
   /** How much of ours shows over NOAA's, 0 to 1, and when that was worked out; no time: a fade that's yet to begin. */
   private shown = 0;
   private shownAt: number | null = null;
@@ -349,6 +351,16 @@ export class JoinedLayer {
   setSmooth(smooth: boolean) {
     if (smooth === this.smooth) return;
     this.smooth = smooth;
+    this.changed();
+  }
+
+  /** The colour-blind safe colours in place of NOAA's. */
+  setSafe(safe: boolean) {
+    if (safe === this.safe) return;
+    this.safe = safe;
+    // Made anew with the next picture.
+    if (this.colors) this.gl?.deleteTexture(this.colors);
+    this.colors = null;
     this.changed();
   }
 
@@ -511,6 +523,7 @@ export class JoinedLayer {
   private paint(gl: WebGL2RenderingContext, tile: boolean) {
     // A tile of the ground may be see-through; the map itself never is.
     const program = this.program(gl, tile ? "paint-tile" : "paint", FULL_VERTEX, FULL_FRAGMENT.replace("UNDER_ALPHA", tile ? "picture.a" : "1.0"));
+    this.colors ??= texture(gl, 256, 1, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, levelPalette(this.safe), gl.LINEAR);
     if (!program || !this.sum || !this.under || !this.colors) return;
     gl.useProgram(program.program);
     plain(gl);
@@ -540,7 +553,6 @@ export class JoinedLayer {
 
   private upload(gl: WebGL2RenderingContext, scan: LoadedScan) {
     if (this.uploaded.has(scan.key)) return;
-    this.colors ??= texture(gl, 256, 1, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, levelPalette(), gl.LINEAR);
     if (!this.triangles) {
       const list = fanTriangles();
       const buffer = gl.createBuffer()!;

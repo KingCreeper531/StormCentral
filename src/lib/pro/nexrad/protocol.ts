@@ -36,8 +36,8 @@ export type DecodeRequest =
   | { id: number; kind: "l2chunks"; urls: string[]; moment: Moment; angle: number; scale: DecodedScaleId; dealias?: boolean; derive?: DeriveSpec }
   /** Several parts of one cut, of a finished volume (one address) or one still being scanned (its chunks). */
   | { id: number; kind: "l2parts"; urls: string[]; live: boolean; angle: number; parts: CutPart[]; site?: { lat: number; lon: number } }
-  /** Every cut of one moment in a volume (the 3D view). */
-  | { id: number; kind: "l2volume"; url: string; moment: Moment; site?: { lat: number; lon: number; heightM?: number } }
+  /** Every cut of one moment in a finished volume (the 3D view): one address, or `live`, its chunks. */
+  | { id: number; kind: "l2volume"; urls: string[]; live: boolean; moment: Moment; site?: { lat: number; lon: number; heightM?: number } }
   /** Max value trails over a loop's sweeps, oldest first (trail.ts), coloured on `scale`. */
   | { id: number; kind: "trail"; sweeps: Sweep[]; signed: boolean; scale: ValueScale & { clearBelow?: boolean } };
 

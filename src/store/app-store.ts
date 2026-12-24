@@ -16,6 +16,7 @@ import { loadWords } from "@/lib/i18n/words";
 import { changeWithNeeds } from "@/lib/needs";
 import { AIR_NEEDS, RADAR_NEEDS } from "@/lib/radar/needs";
 import { DEFAULT_RING_STEP, isRingStep, type RingStep } from "@/lib/range-rings";
+import { choseTheirPlace } from "@/lib/first-visit";
 import type { PlaceKind } from "@/lib/places/places";
 import { cleanGaugePicks, pickGauge, type GaugePick } from "@/lib/river-gauges";
 import type { PhotoLook } from "@/lib/radar/satellite-map";
@@ -72,6 +73,8 @@ export interface RadarSettings {
   smooth: boolean;
   /** Our own radar map over NOAA's, from zoom 8 in (Experiment; lib/radar/joined). */
   ownMap: boolean;
+  /** Reflectivity in colours that red-green colour-blind people can tell apart (lib/radar/safe-colors). Off unless turned on. */
+  safeColors: boolean;
   /** Loop history: the latest scans back to back, or spread over 2 or 4 hours. */
   history: RadarHistory;
   /** Warnings tab: square tiles or the dense list. */
@@ -136,6 +139,8 @@ export interface AppState {
   mode: ModeId;
   previousMode: ModeId | null;
   location: AppLocation;
+  /** They answered where they live, or closed the question (lib/first-visit): it never comes back. */
+  placeAsked: boolean;
   units: UnitPrefs;
   /** Light, dark, or follow the system. */
   theme: ThemePref;
@@ -166,6 +171,7 @@ export interface AppState {
   paletteOpen: boolean;
   setMode: (mode: ModeId) => void;
   setLocation: (loc: AppLocation) => void;
+  setPlaceAsked: () => void;
   setUnits: (u: Partial<UnitPrefs> | "imperial" | "metric") => void;
   setTheme: (t: ThemePref) => void;
   /** `onAir`: for Broadcast mode's map. */
@@ -242,6 +248,7 @@ export const DEFAULT_RADAR: RadarSettings = {
   showLightning: true,
   smooth: true,
   ownMap: false,
+  safeColors: false,
   history: "latest",
   warningsView: "squares",
   warningsScope: "nearby",
@@ -319,6 +326,7 @@ export function normalizeRadar(r: RadarSettings): RadarSettings {
     satelliteMap: r.satelliteMap === true,
     ownMap: r.ownMap === true,
     photos: r.photos === "color" ? "color" : "gray",
+    safeColors: r.safeColors === true,
     nowcast: r.nowcast !== false,
   };
 }
@@ -349,6 +357,7 @@ export const useAppStore = create<AppState>()(
       mode: "daily",
       previousMode: null,
       location: DEFAULT_LOCATION,
+      placeAsked: false,
       units: { ...UNIT_PRESETS.imperial },
       theme: "system",
       radar: DEFAULT_RADAR,
@@ -384,7 +393,8 @@ export const useAppStore = create<AppState>()(
         if (cur !== mode) set({ mode, previousMode: cur, ...(MODES_WITH_ARCHIVE.has(mode) ? {} : { archiveAt: null }) });
         if (get().proAsked !== (to !== mode)) set({ proAsked: to !== mode });
       },
-      setLocation: (location) => set({ location }),
+      setLocation: (location) => set(choseTheirPlace(location) ? { location, placeAsked: true } : { location }),
+      setPlaceAsked: () => set({ placeAsked: true }),
       setUnits: (u) =>
         set((s) => ({ units: typeof u === "string" ? { ...UNIT_PRESETS[u] } : { ...s.units, ...u } })),
       setTheme: (theme) => set({ theme }),
@@ -410,7 +420,7 @@ export const useAppStore = create<AppState>()(
       version: 1,
       // Rehydrated from a client effect so SSR markup and first client render match.
       skipHydration: true,
-      partialize: (s) => ({ mode: s.mode, riverGauges: s.riverGauges, location: s.location, units: s.units, theme: s.theme, radar: s.radar, drone: s.drone, airLayer: s.airLayer, radiusKm: s.radiusKm, clock: s.clock, timeZoneMode: s.timeZoneMode, followLocation: s.followLocation, widgetBackground: s.widgetBackground, forecastSource: s.forecastSource, dailyLayout: s.dailyLayout, googleKey: s.googleKey, language: s.language, professional: s.professional }),
+      partialize: (s) => ({ mode: s.mode, riverGauges: s.riverGauges, location: s.location, placeAsked: s.placeAsked, units: s.units, theme: s.theme, radar: s.radar, drone: s.drone, airLayer: s.airLayer, radiusKm: s.radiusKm, clock: s.clock, timeZoneMode: s.timeZoneMode, followLocation: s.followLocation, widgetBackground: s.widgetBackground, forecastSource: s.forecastSource, dailyLayout: s.dailyLayout, googleKey: s.googleKey, language: s.language, professional: s.professional }),
       // Also before this tab's changes are written over them: with only the map switched on, the next visit would take it for one from before.
       upgrade: (saved) => ({ ...saved, radar: withPhotos(saved.radar) as RadarSettings }),
       merge: (persisted, current) => {
@@ -419,6 +429,8 @@ export const useAppStore = create<AppState>()(
           ...current,
           ...p,
           mode: isModeId(p.mode) ? p.mode : current.mode,
+          // Someone who had chosen a place before there was a question has answered it.
+          placeAsked: p.placeAsked === true || choseTheirPlace(cleanLocation(p.location) ?? undefined),
           radar: normalizeRadar({ ...current.radar, ...withPhotos(p.radar) }),
           location: cleanLocation(p.location) ?? current.location,
           drone: {
