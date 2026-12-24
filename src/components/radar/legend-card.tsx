@@ -18,7 +18,7 @@ import { MAP_OVERLAY } from "../map/layers/mark-dom";
 import { onRovingKey } from "../ui/roving";
 import { useLoop } from "./loop-context";
 import type { KeyPanelProps } from "./key-panel";
-import { ColorHint, LoadFailed } from "./on-demand";
+import { LoadFailed } from "./on-demand";
 import { OwnMapNote } from "./own-map-parts";
 import { ownMapCaption } from "./own-map";
 import { HC_CLASSES, sentenceCase } from "./radar-legend";
@@ -171,7 +171,7 @@ function Caption({ data }: { data: RadarData }) {
 export function LegendCard({ data, keyOpen, onKey, className }: { data: RadarData; keyOpen: boolean; onKey: () => void; className?: string }) {
   const t = useT();
   return (
-    <section {...MAP_OVERLAY} data-chrome aria-label={t("Radar legend")} className={cn("on-frame map-card pointer-events-auto relative w-[max(436px,min(27.25rem,540px))] max-w-full min-w-0", className)}>
+    <section {...MAP_OVERLAY} data-chrome aria-label={t("Radar legend")} className={cn("on-frame map-card pointer-events-auto w-[max(436px,min(27.25rem,540px))] max-w-full min-w-0", className)}>
       <ProductSwitch product={data.product} archived={data.archived} onChange={data.setRadar} />
       <div className="px-3.5 pt-[13px] pb-[7px]">
         <ScaleWords family={data.product.family} safe={useSafeColors()} />
@@ -183,8 +183,6 @@ export function LegendCard({ data, keyOpen, onKey, className }: { data: RadarDat
           </KeyButton>
         </div>
       </div>
-      {/* Under the card and not in it: a card that grew when this comes would move the map. */}
-      <ColorHint data={data} card />
     </section>
   );
 }
