@@ -176,7 +176,7 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
           <AutoOutlookLayer areas={d.autoOutlook.areas} selectedId={picked("auto-outlook")} onSelect={(id) => onSelect("auto-outlook", id)} />
         </PanelBoundary>
       )}
-      {layers.showTropical && <TropicalLayer storms={d.storms} selectedId={picked("storm")} onSelect={(id) => onSelect("storm", id)} />}
+      {layers.showTropical && <TropicalLayer storms={d.storms} timeZone={d.timeZone} now={d.now} selectedId={picked("storm")} onSelect={(id) => onSelect("storm", id)} />}
       {layers.showWaves && <WavesLayer grid={d.waves.data ?? null} hour={d.waveHour} />}
       {layers.showLightning && <LightningLayer />}
       {!calm && <GisLayers />}

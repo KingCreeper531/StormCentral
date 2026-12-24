@@ -63,6 +63,8 @@ export interface TropicalStorm {
   basin?: string | null;
   /** Latest public advisory: number ("13", "13A") and issue time (ISO). */
   advisory?: { number: string | null; issued: string | null };
+  /** From the National Weather Service in Guam (feeds/typhoons), not the National Hurricane Center: what is in effect, in its own words, and whether it said this was its last word on the storm. `updated` is when the storm was there. */
+  guam?: { watches: string | null; last: boolean };
 }
 
 export interface TropicalResponse {

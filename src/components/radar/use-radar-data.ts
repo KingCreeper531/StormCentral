@@ -2,7 +2,7 @@
 
 import type { Map as MlMap } from "maplibre-gl";
 import { useCallback, useMemo, useState } from "react";
-import { useCanadaWarnings, useChasers, useChaserStreams, useKnownAlerts, useLocalAlerts, useOutlook, useRadarProducts, useReportsInView, useStormReports, useTropical, useWebcams } from "@/hooks/queries";
+import { useCanadaWarnings, useChasers, useChaserStreams, useKnownAlerts, useLocalAlerts, useOutlook, useRadarProducts, useReportsInView, useStormReports, useTropical, useTyphoons, useWebcams } from "@/hooks/queries";
 import { useAutoOutlook } from "@/hooks/use-auto-outlook";
 import { useAviationAdvisories, useAviationMetars } from "@/hooks/use-aviation";
 import { useLiveCells } from "@/hooks/use-live-cells";
@@ -33,6 +33,8 @@ import { useBroadcastStore } from "@/store/broadcast-store";
 import { useMapStyleStore } from "@/store/map-style-store";
 import { mapAlive } from "../map/map-view";
 import { trueTime } from "@/lib/feeds/true-time";
+import { advisoryStands } from "@/lib/feeds/typhoons-parse";
+import { inTyphoonWaters } from "@/lib/radar/beyond";
 import type { RankedAlert } from "./alert-list";
 
 const NO_ALERTS: WeatherAlert[] = [];
@@ -225,7 +227,16 @@ export function useRadarData({ map, chasersOpen, onAir = false, later = true }: 
   // What the map shows of them: every cell, or only the detected rotations.
   const cellList = useMemo(() => (layers.showCells ? allCells : tvsCells(allCells)), [layers.showCells, allCells]);
   const tropical = useTropical(layers.showTropical);
-  const storms = useMemo(() => tropical.data?.storms ?? [], [tropical.data]);
+  // Past 180° the storms are the National Weather Service's in Guam.
+  const west = inTyphoonWaters(loc) || (!!bbox && inTyphoonWaters({ lat: (bbox.south + bbox.north) / 2, lon: (bbox.west + bbox.east) / 2 }));
+  const typhoons = useTyphoons(layers.showTropical && west);
+  const tenMinutes = Math.floor(liveNow / 600_000) * 600_000;
+  const storms = useMemo(() => {
+    const known = tropical.data?.storms ?? [];
+    // One that crosses the line can be in both: there with a forecast.
+    const names = new Set(known.map((s) => s.name.toLowerCase()));
+    return [...known, ...(west ? (typhoons.data?.storms ?? []) : []).filter((s) => !names.has(s.name.toLowerCase()) && advisoryStands(s, tenMinutes))];
+  }, [tropical.data, typhoons.data, west, tenMinutes]);
   const chasers = useChasers(layers.showChasers);
   const chaserList = useMemo(() => chasers.data?.chasers ?? [], [chasers.data]);
   const webcams = useWebcams(layers.showCams);
@@ -286,6 +297,7 @@ export function useRadarData({ map, chasersOpen, onAir = false, later = true }: 
     /** Every cell that's loaded, for one that was picked before the map stopped showing it. */
     allCells,
     tropical,
+    typhoons,
     storms,
     chasers,
     chaserList,
