@@ -1,0 +1,31 @@
+BLEND light: 80% (78..81) n3759 d70
+   measured when said and wet l/m/h [np.float64(79.8), np.float64(17.8), np.float64(2.5)] dry in 69% of all said
+   Southeast 74% (70..79) n597 d38
+   elsewhere 81% (79..83) n3162 d67
+   May-Sep 78% (75..80) n990 d27
+   Oct-Apr 80% (78..82) n2769 d43
+   1-12 h 81% (79..84) n1649 d67
+   13-25 h 78% (76..80) n2110 d65
+   chance 20-39 84% (82..87) n1128 d69
+   40-59 79% (76..82) n1225 d66
+   60+ 77% (74..79) n1406 d55
+   left without a word, q<2 but 68F+: 56% (53..59) n1239 d54 | share of wet hours that get the word 58%
+   moderate 2.5-7.6: 42% (38..45) n981 d61 heavy 7.6+: 26% (18..36) n81 d27
+   may be heavy (5+): when wet: in the hour 25% (21..30) n250 d46 | within 1 h 49% (44..54) n250 d46 | more than light 66% (60..71) n250 d46 | all said, within 1 h 27% (24..32) n471 d51
+   of measured heavy hours: said may be heavy 13%, said light 19%
+HRRR light: 79% (77..81) n3655 d70
+   measured when said and wet l/m/h [np.float64(78.9), np.float64(18.5), np.float64(2.7)] dry in 70% of all said
+   Southeast 73% (69..78) n593 d37
+   elsewhere 80% (78..82) n3062 d67
+   May-Sep 76% (73..78) n970 d27
+   Oct-Apr 80% (78..82) n2685 d43
+   1-12 h 82% (79..84) n1560 d66
+   13-25 h 77% (74..79) n2095 d65
+   chance 20-39 85% (82..87) n1060 d68
+   40-59 80% (77..83) n1120 d66
+   60+ 74% (70..77) n1475 d57
+   left without a word, q<2 but 68F+: 54% (51..56) n1379 d53 | share of wet hours that get the word 56%
+   moderate 2.5-7.6: 40% (37..44) n862 d63 heavy 7.6+: 23% (18..29) n293 d54
+   may be heavy (5+): when wet: in the hour 17% (14..21) n518 d59 | within 1 h 36% (30..41) n518 d59 | more than light 57% (51..62) n518 d59 | all said, within 1 h 21% (18..24) n956 d65
+   of measured heavy hours: said may be heavy 18%, said light 19%
+SNOW light <1cm: 88% (85..91) n1090 d35 | heavier from 1.5 cm: 40% (30..48) n334 d20

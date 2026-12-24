@@ -1,0 +1,10 @@
+fit days ahead [1] day amount within the bound, by forecast 0-.05/.05-.2/.2-.6/.6+/all: 86% (83..89) n850 | 83% (80..86) n883 | 84% (81..87) n720 | 88% (85..91) n314 | 85% (83..87) n2767
+fit days ahead [2, 3] day amount within the bound, by forecast 0-.05/.05-.2/.2-.6/.6+/all: 74% (72..77) n2404 | 79% (76..81) n2094 | 85% (83..87) n1986 | 92% (90..94) n1001 | 81% (79..83) n7485
+fit days ahead [4, 5] day amount within the bound, by forecast 0-.05/.05-.2/.2-.6/.6+/all: 87% (85..89) n3042 | 85% (83..87) n2049 | 80% (78..82) n1779 | 77% (73..81) n690 | 84% (82..85) n7560
+fit days ahead [6, 7] day amount within the bound, by forecast 0-.05/.05-.2/.2-.6/.6+/all: 81% (78..84) n3786 | 79% (77..82) n1929 | 78% (76..80) n1492 | 82% (79..85) n577 | 80% (78..82) n7784
+test days ahead [1] day amount within the bound, by forecast 0-.05/.05-.2/.2-.6/.6+/all: 81% (76..85) n382 | 84% (79..88) n388 | 84% (80..87) n359 | 88% (83..93) n121 | 83% (80..86) n1250
+test days ahead [2, 3] day amount within the bound, by forecast 0-.05/.05-.2/.2-.6/.6+/all: 74% (69..78) n1141 | 76% (73..80) n934 | 80% (77..82) n922 | 88% (85..91) n483 | 78% (75..81) n3480
+test days ahead [4, 5] day amount within the bound, by forecast 0-.05/.05-.2/.2-.6/.6+/all: 86% (83..89) n1516 | 82% (78..85) n878 | 80% (76..83) n848 | 78% (74..81) n413 | 83% (80..85) n3655
+test days ahead [6, 7] day amount within the bound, by forecast 0-.05/.05-.2/.2-.6/.6+/all: 81% (78..85) n1998 | 76% (72..79) n817 | 74% (70..79) n586 | 82% (78..85) n212 | 79% (76..82) n3613
+fit hour bound: all 84% (83..86) n8859 d81 cool 86% (84..87) n7048 d77 warm 80% (78..81) n1811 d64 SE warm months 73% (69..76) n817 d35 q>=.15 81% (78..85) n545 d68
+test hour bound: all 83% (81..84) n6514 d72 cool 84% (83..86) n4725 d70 warm 79% (77..81) n1789 d54 SE warm months 77% (73..81) n599 d29 q>=.15 86% (82..88) n416 d53
