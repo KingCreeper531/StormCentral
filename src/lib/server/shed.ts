@@ -1,5 +1,6 @@
 import { Server, type IncomingMessage, type ServerResponse } from "node:http";
 import { performance, type EventLoopUtilization } from "node:perf_hooks";
+import { questionOf, remember, repeat } from "./pages";
 
 /**
  * What gives way when more people come than this server can answer. Every request takes a turn of one processor, so with
@@ -7,7 +8,9 @@ import { performance, type EventLoopUtilization } from "node:perf_hooks";
  * few seconds", which the app does), beyond the few there is room for. Everything else is never turned away here:
  * the page, warnings, storm cells, radar, whatever a new route is about.
  */
-const EXTRAS = /^\/(api\/(posts|comments|auth|account|settings|activity|flags|blocks|moderation|community|chasers|chaser-streams|spotter-warnings|media|news|gis|webcams|gnss|live-drawing|aviation|address|storm-history|climate)|u|community|news|settings|moderation)(\/|\?|$)/;
+const EXTRAS = /^\/(api\/(posts|comments|auth\/(me|logout)|account|settings|activity|flags|blocks|moderation|community|chasers|chaser-streams|spotter-warnings|media|news|gis|webcams|gnss|live-drawing|aviation|address|storm-history|climate)|u|community|news|settings|moderation)(\/|\?|$)/;
+
+// Signing in has limits and a queue of its own (lib/auth/password.ts).
 
 /** This many extras at a time still get their turn. */
 const EXTRAS_AT_ONCE = 24;
@@ -52,6 +55,8 @@ export function answerFirst({ isVisitor, answerVisitor }: Visitors, { directRout
       void answerDirectly(route, req, res);
       return true;
     }
+    const question = event === "request" ? questionOf(req) : null;
+    if (question && repeat(question, res)) return true;
     if (event === "request" && isExtra(req.url ?? "", req.headers["next-router-prefetch"] !== undefined)) {
       if (noRoom(extras, busy)) {
         // An upload nobody reads would hold the connection.
@@ -60,6 +65,7 @@ export function answerFirst({ isVisitor, answerVisitor }: Visitors, { directRout
         res.end('{"error":"Too many requests — slow down."}');
         return true;
       }
+      if (question) remember(question, res);
       extras++;
       res.once("close", () => extras--);
       if (isVisitor(req)) {
