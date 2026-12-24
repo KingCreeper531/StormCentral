@@ -10,4 +10,4 @@ Asked for by the reader, done in this order:
 5. Told beside "60% had no partners": the dropped storms had more smoke and were smaller.
 
 Repairs, if any, are written here before the next start:
-- none so far
+- none: the run on December 24, 2026 (08:37 UTC) went through the first time. No network failures; 32 storm hours stayed missing after the second load.
