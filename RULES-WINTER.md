@@ -1,21 +1,19 @@
 # Winter test, October to April: rules
 
-**Nothing is drawn yet.** The number of moments is still open: on 53 learning moments from October to April our lead over the lowest beam from 15 dBZ is +1.6 (+0.1 to +3.4), too small to be sure of with 40.
-
 Written on December 24, 2026, before anything was drawn. The question: is our map good enough to be switched on from October to April? The first exam said so, but its split into summer and winter was made after it was opened. This test decides by itself.
 
 ## The map
 Frozen: the program of commit 3ea81706 (`mosaic/`), with the repair of the melting layer (see the end). Nothing is changed after the draw.
 
 ## The moments
-- **40**, from two winters: October 1, 2022 to April 30, 2023 and October 1, 2023 to April 30, 2024. The map learned from December 2024 on, so both winters are new to it. No test has used the first one.
-- Left out: every day of an earlier test and the days beside it. **At most one moment for each storm: all 40 are at least 3 days apart, in the whole country.**
+- **100, or as many as fit**, from two winters: October 1, 2022 to April 30, 2023 and October 1, 2023 to April 30, 2024. The map learned from December 2024 on, so both winters are new to it. No test has used the first one. (First planned with 40. On 53 learning moments from October to April the lead over the lowest beam from 15 dBZ is +1.6, +0.1 to +3.4: too small to be sure of with 40. The conditions stay as strict as they were.)
+- Left out: every day of an earlier test and the days beside it. **At most one moment for each storm: all are at least 3 days apart, in the whole country.** 131 would fit at the very most.
 - Start number 102. Day, hour, minute and second are drawn; the program sees station reports only, never a radar map. In this order:
   1. **10 with ice or mixed rain:** at least 10 stations reported freezing rain, freezing drizzle, ice pellets, or rain and snow together in that hour.
-  2. **10 with snow:** at least 40 stations reported snow in that hour.
-  3. **20 of any kind:** at least 6% (and 12) of the stations in one part of the country reported rain or snow. West, middle and east take turns, and the 14 months take turns.
-- If fewer than 10 of a kind can be found, the rest is filled from the third group, and that is said.
-- If files are missing for a moment, the program draws the next one before anything is scored, and that is written down.
+  2. **20 with snow:** at least 40 stations reported snow in that hour.
+  3. **70 of any kind:** at least 6% (and 12) of the stations in one part of the country reported rain or snow. West, middle and east take turns, and the 14 months take turns. If no day is left in a month, any month; if none is left for that part of the country, any part.
+- If fewer than 10 or 20 of a kind can be found, the rest is filled from the third group, and that is said. When no day is left, the drawing ends.
+- **Missing files.** After the download, before any map is made, a program checks every moment. It is left out if one of NOAA's two maps is missing or older than 15 minutes, if fewer than 120 radars have a scan, if the short forecast or its 0 degree level isn't there, if fewer than 1,500 stations can be used, or if the list of warnings is missing. For each one left out, the same program draws one more of the same kind, going on with the same row of random numbers. What was left out and why is written down.
 - Opened once, no second draw.
 
 ## What decides: all of it has to hold
@@ -41,8 +39,8 @@ Snow, ice and mixed rain, light, moderate and heavy rain, the West, mountains, d
 - The table of what always echoes comes from scans of the two later years. Something that echoed in 2022 and is gone by now, or the other way round, is in it wrongly.
 - Stations report ice and mixed rain less reliably than rain, and many can't tell them apart.
 - In (c), 10 km and 10 minutes forgive a false patch that happens to lie beside a real storm.
-- In (f) ours is held against two maps and NOAA's lowest beam against one, which is easier for ours. On the learning moments from October to April ours has 2.6%, NOAA's lowest beam 3.5%. Held against the base map alone, like NOAA's, ours has 7.6% and would fail. That number stands beside the result. The base map reads low in the melting layer, by the rain gauges, which is part of the reason.
-- 20 of the 40 moments are picked for snow and ice, so the numbers aren't those of an average winter day.
+- In (f) ours is held against two maps and NOAA's lowest beam against one, which is easier for ours. On the learning moments from October to April ours has 2.6%, NOAA's lowest beam 3.5%. Held against the base map alone, like NOAA's, ours has 7.6% and would fail. **That number is printed right beside the result wherever the result is told.** The base map reads low in the melting layer, by the rain gauges, which is part of the reason.
+- 30 of the 100 moments are picked for snow and ice, so the numbers aren't those of an average winter day.
 
 ## The repair before this test: melting snow
 Trying the deciding program on the used-up summer moments showed 143 patches where ours read 45 to 51 dBZ and NOAA had real rain of 30 to 40. The cause, on learning moments only:
