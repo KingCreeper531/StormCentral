@@ -31,8 +31,8 @@ def signed(raw, n):
     v = int.from_bytes(raw, "big"); top = 1 << (8 * n - 1)
     return -(v & (top - 1)) if v & top else v
 
-def decode(blob):
-    """The values of an MRMS GRIB2 message (PNG packing), north to south, west to east."""
+def packed(blob):
+    """An MRMS GRIB2 message (PNG packing), north to south, west to east: whole numbers, and a, b with value = a + b * number."""
     b = gzip.decompress(blob); p = 16; shape = None
     while b[p:p + 4] != b"7777":
         n, s = struct.unpack(">IB", b[p:p + 5])
@@ -44,5 +44,10 @@ def decode(blob):
         elif s == 7:
             img = cv2.imdecode(np.frombuffer(b, np.uint8, n - 5, p + 5), cv2.IMREAD_UNCHANGED)
             assert img.shape == shape, (img.shape, shape)
-            return ((R + img.astype(np.float32) * 2.0 ** E) * 10.0 ** -D).astype(np.float32)
+            return img, R * 10.0 ** -D, 2.0 ** E * 10.0 ** -D
         p += n
+
+def decode(blob):
+    """The same as values."""
+    img, a, b = packed(blob)
+    return a + b * img.astype(np.float32)
