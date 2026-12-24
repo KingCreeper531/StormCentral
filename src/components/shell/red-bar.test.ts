@@ -5,7 +5,9 @@ import { describe, expect, it, vi } from "vitest";
 import { qk } from "@/hooks/queries";
 import type { WeatherAlert } from "@/lib/api/types";
 import { DEFAULT_LOCATION } from "@/store/app-store";
+import { preloadPart } from "@/hooks/use-part";
 import { RedBar } from "./red-bar";
+import { loadRedBar, RedWarning } from "./red-warning";
 import { UnderWarnings } from "./under-warnings";
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/news", useRouter: () => ({ push: () => {} }) }));
@@ -34,6 +36,11 @@ describe("the red warning's bar", () => {
     for (const other of [alert("Severe Thunderstorm Warning"), alert("Tornado Watch"), alert("Tornado Warning", { expires: at(-1), ends: at(-1) })]) expect(bar(other), other.event).not.toContain("data-red-bar");
     expect(bar()).not.toContain("data-red-bar");
   });
+});
+
+it("isn't in the page React goes over first, even when its code is there already: the server's has none", async () => {
+  await preloadPart(loadRedBar);
+  expect(draw(createElement(RedWarning), [alert("Tornado Warning")])).toBe("");
 });
 
 it("holds a page back until it's known whether a warning goes above it", () => {
