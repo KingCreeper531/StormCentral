@@ -3,6 +3,7 @@ import * as hdf5 from "jsfive";
 import { HttpError } from "../api/http";
 import { parseKeys } from "../pro/nexrad/aws";
 import type { Bbox, LightningFile } from "../radar/lightning";
+import { trueNow } from "../feeds/true-time";
 
 /**
  * Lightning for the map's bolts: GOES Geostationary Lightning Mapper (GLM)
@@ -105,7 +106,7 @@ export class GlmWindow {
    * satellite could be listed. A file that can't be read (half-written,
    * damaged) is tried again next time.
    */
-  async refresh(now = Date.now()): Promise<boolean> {
+  async refresh(now = trueNow()): Promise<boolean> {
     this.polled = now;
     const since = now - GLM_MINUTES * 60_000 - FILE_MS;
     const hours: number[] = [];
@@ -153,7 +154,7 @@ export class GlmWindow {
   }
 
   /** The flashes of the last 15 minutes in `bbox`, oldest first, up to MAX_FLASHES of the newest. */
-  query(bbox: Bbox, now = Date.now()): LightningFile {
+  query(bbox: Bbox, now = trueNow()): LightningFile {
     const [w, s, e, n] = bbox;
     const since = now - GLM_MINUTES * 60_000;
     const flashes: [number, number, number][] = [];
@@ -175,8 +176,8 @@ export class GlmWindow {
    * window to fill, later ones a few seconds at most (the read carries on).
    * Throws when the window is empty because NOAA's bucket can't be reached.
    */
-  async flashes(bbox: Bbox, now = Date.now()): Promise<LightningFile> {
-    if (now - this.polled >= REFRESH_MS) {
+  async flashes(bbox: Bbox, now = trueNow()): Promise<LightningFile> {
+    if (Math.abs(now - this.polled) >= REFRESH_MS) {
       const reading = (this.reading ??= this.refresh(now).finally(() => (this.reading = null)));
       const ok = await (this.chunks.size ? Promise.race([reading, new Promise<boolean>((r) => setTimeout(() => r(true), WAIT_MS))]) : reading);
       if (!ok && !this.chunks.size) throw new HttpError("GOES lightning data can't be reached right now", 503);

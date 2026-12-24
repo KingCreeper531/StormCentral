@@ -120,4 +120,83 @@ describe("cached", () => {
       vi.unstubAllGlobals();
     });
   });
+
+  describe("a source that hangs", () => {
+    const hangs = () => new Promise<string>(() => {});
+
+    it("keeps nobody longer than 12 seconds while the copy may still stand in, and the next ones not at all", async () => {
+      const k = key();
+      const opts = { staleMs: 3 * MIN };
+      await cached(k, MIN, async () => "old", opts);
+      vi.advanceTimersByTime(MIN);
+      const load = vi.fn(hangs);
+      const first = cached(k, MIN, load, opts);
+      await vi.advanceTimersByTimeAsync(12_000);
+      expect(await first).toBe("old");
+      expect(await cached(k, MIN, load, opts)).toBe("old");
+      expect(load).toHaveBeenCalledTimes(1);
+    });
+
+    it("keeps them only a moment each time after that, until it answers again", async () => {
+      const k = key();
+      const opts = { staleMs: 5 * MIN };
+      const fails = () => new Promise<string>((_, no) => setTimeout(() => no(new Error("timeout")), 20_000));
+      await cached(k, MIN, async () => "old", opts);
+      vi.advanceTimersByTime(MIN);
+      const first = cached(k, MIN, fails, opts);
+      await vi.advanceTimersByTimeAsync(20_000);
+      expect(await first).toBe("old");
+      vi.advanceTimersByTime(15_000);
+      const second = cached(k, MIN, fails, opts);
+      await vi.advanceTimersByTimeAsync(500);
+      expect(await second).toBe("old");
+      await vi.advanceTimersByTimeAsync(35_000);
+      expect(await cached(k, MIN, async () => "new", opts)).toBe("new");
+      // Forgotten: a slow answer is waited for again.
+      vi.advanceTimersByTime(MIN);
+      const slow = cached(k, MIN, () => new Promise<string>((r) => setTimeout(() => r("newer"), 5_000)), opts);
+      await vi.advanceTimersByTimeAsync(5_000);
+      expect(await slow).toBe("newer");
+    });
+
+    it("waits for one that is only slow: what's new counts more than being quick", async () => {
+      const k = key();
+      await cached(k, MIN, async () => "old");
+      vi.advanceTimersByTime(MIN);
+      const p = cached(k, MIN, () => new Promise((r) => setTimeout(() => r("new"), 11_000)));
+      await vi.advanceTimersByTimeAsync(11_000);
+      expect(await p).toBe("new");
+    });
+
+    it("never makes the copy last longer than `staleMs`", async () => {
+      const k = key();
+      const opts = { staleMs: 3 * MIN };
+      await cached(k, MIN, async () => "old", opts);
+      vi.advanceTimersByTime(4 * MIN);
+      const answered = vi.fn();
+      void cached(k, MIN, hangs, opts).then(answered);
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(answered).not.toHaveBeenCalled();
+    });
+
+    it("gives the new answer when it comes in time, and keeps it when it comes late", async () => {
+      const k = key();
+      await cached(k, MIN, async () => "old");
+      vi.advanceTimersByTime(MIN);
+      const p = cached(k, MIN, () => new Promise((r) => setTimeout(() => r("new"), 14_000)));
+      await vi.advanceTimersByTimeAsync(12_000);
+      expect(await p).toBe("old");
+      await vi.advanceTimersByTimeAsync(2_000);
+      expect(await cached(k, MIN, down)).toBe("new");
+      expect(down).not.toHaveBeenCalled();
+    });
+  });
+
+  it("keeps what everybody shares when thousands of places are asked for", async () => {
+    const kind = key().replace(/\d/g, "x");
+    await cached(`${kind}:national`, MIN, async () => "warnings");
+    for (let i = 0; i < 1_000; i++) await cached(`${kind}:${i}`, MIN, async () => i);
+    vi.advanceTimersByTime(MIN);
+    expect(await cached(`${kind}:national`, MIN, down)).toBe("warnings");
+  });
 });

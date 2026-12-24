@@ -16,6 +16,10 @@ const SIZE: Record<Size, string> = {
   md: "h-9 px-3.5 text-sm gap-2",
 };
 
+/** With very large text a long one wraps, or it would make the page wider than a phone. */
+const BASE =
+  "inline-flex shrink-0 items-center justify-center rounded-[var(--radius-control)] font-medium whitespace-nowrap transition-colors pointer-coarse:min-h-11 max-[17rem]:h-auto max-[17rem]:max-w-full max-[17rem]:py-1 max-[17rem]:whitespace-normal pointer-fine:max-[17rem]:min-h-8";
+
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: Variant;
   size?: Size;
@@ -31,7 +35,8 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       ref={ref}
       type={type}
       className={cn(
-        "inline-flex shrink-0 items-center justify-center rounded-[var(--radius-control)] font-medium whitespace-nowrap transition-colors disabled:pointer-events-none disabled:opacity-40 pointer-coarse:min-h-11",
+        BASE,
+        "disabled:pointer-events-none disabled:opacity-40",
         VARIANT[variant],
         SIZE[size],
         className,
@@ -66,7 +71,7 @@ export const TEXT_LINK = "inline-flex min-h-8 items-center gap-1 text-left text-
 /** Shared look for anchors that should read as buttons. */
 export function buttonClass(variant: Variant = "secondary", size: Size = "md", className?: string) {
   return cn(
-    "inline-flex shrink-0 items-center justify-center rounded-[var(--radius-control)] font-medium whitespace-nowrap transition-colors pointer-coarse:min-h-11",
+    BASE,
     VARIANT[variant],
     SIZE[size],
     className,

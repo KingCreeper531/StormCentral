@@ -6,6 +6,7 @@
  * Responses are kept columnar (struct-of-arrays) exactly as delivered — every
  * mode reads the same normalised forecast, so switching modes never refetches.
  */
+import { trueNow } from "../feeds/true-time";
 import type { BBox } from "../geo";
 import { latFromMercatorY, mercatorY } from "../geo";
 import { BLEND_RUN_URL, blendUrl, FORECAST_URL, forecastUrl, parseBlendRun, parseForecast, remap, type Forecast, type RawBlock, type RawForecast, type Series } from "./forecast-shape";
@@ -70,7 +71,7 @@ export function recentPrecipUrl(lat: number, lon: number) {
   })}`;
 }
 
-export function parseRecentPrecip(input: unknown, fetchedAt = Date.now()): RecentPrecip {
+export function parseRecentPrecip(input: unknown, fetchedAt = trueNow()): RecentPrecip {
   const raw = input as { timezone: string; hourly?: RawBlock; daily?: RawBlock };
   const hTime = (raw.hourly?.time as number[]) ?? [];
   const dTime = (raw.daily?.time as number[]) ?? [];
@@ -126,7 +127,7 @@ export function airQualityUrl(lat: number, lon: number) {
 }
 
 /** Normalise a raw air-quality response (pure; also used by the Android background runner). */
-export function parseAirQuality(input: unknown, fetchedAt = Date.now()): AirQuality {
+export function parseAirQuality(input: unknown, fetchedAt = trueNow()): AirQuality {
   const raw = input as { timezone: string; hourly?: RawBlock };
   const time = (raw.hourly?.time as number[]) ?? [];
   return { timezone: raw.timezone, fetchedAt, hourly: { time, ...remap(raw.hourly, AIR_HOURLY, time.length) } };

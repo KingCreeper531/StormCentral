@@ -18,6 +18,7 @@ import { haversineKm, type LatLon } from "../geo";
 import { iemTime, num } from "./storm-parse";
 import type { StormReport } from "./storm-reports";
 import { HAIL_SIZES } from "../warngen/products";
+import { trueNow } from "./true-time";
 
 /** A radar-estimated cell this close to the place (km, about 5 miles) counts as passing over it. */
 export const NEAR_KM = 8;
@@ -33,7 +34,7 @@ export const BUCKET_MIN = 10;
 const DAY_MS = 86_400_000;
 
 /** `YYYY-MM-DD` → the storm day's window (epoch ms), or null when it isn't a real date in range. */
-export function stormDay(date: string | null | undefined, now = Date.now()): { date: string; start: number; end: number } | null {
+export function stormDay(date: string | null | undefined, now = trueNow()): { date: string; start: number; end: number } | null {
   const m = date?.match(/^(\d{4})-(\d\d)-(\d\d)$/);
   if (!m) return null;
   const start = Date.UTC(+m[1]!, +m[2]! - 1, +m[3]!, 12);

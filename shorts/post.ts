@@ -46,7 +46,7 @@ export function replaces(env: Env, made: number, idOf: (link: string) => string 
 }
 
 export interface Ran {
-  /** How many videos went up, and how many didn't: nothing could read them, or the upload or the drawing failed. */
+  /** How many videos went up, and how many didn't: their data couldn't be loaded, nothing could read them, or the upload or the drawing failed. */
   uploaded: number;
   missed: number;
   /** Not today's video (isAnother). */

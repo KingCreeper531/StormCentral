@@ -251,12 +251,17 @@ public final class AlertsWorker extends Worker {
 
         int sent = 0;
         int warnings = 0;
+        int known = 0;
         StringBuilder problems = new StringBuilder();
         for (Place p : warningPlaces) {
             try {
                 int[] r = checkWarnings(ctx, cfg, settings, p, now);
                 warnings += r[0];
                 sent += r[1];
+                known++;
+            } catch (NotCovered e) {
+                // Asking again won't help, and its silence is no "no warnings".
+                problems.append(" the NWS doesn't cover ").append(p.name).append(";");
             } catch (Exception e) {
                 missed[0] = true;
                 problems.append(" warnings for ").append(p.name).append(" failed;");
@@ -327,20 +332,32 @@ public final class AlertsWorker extends Worker {
 
         String summary = warningPlaces.isEmpty()
                 ? "no places to watch"
+                : known == 0 ? "no warnings could be checked"
                 : (warnings == 0 ? "no active warnings" : warnings + " active warning" + (warnings == 1 ? "" : "s"))
-                        + " for " + warningPlaces.size() + " place" + (warningPlaces.size() == 1 ? "" : "s");
+                        + " for " + known + " place" + (known == 1 ? "" : "s");
         if (sent > 0) summary += ", " + sent + " notification" + (sent == 1 ? "" : "s") + " sent";
         return problems.length() > 0 ? summary + "." + problems : summary;
     }
 
     // ---- Warnings -----------------------------------------------------------
 
+    /** The NWS doesn't warn for the place. */
+    private static final class NotCovered extends IOException {}
+
     /** Returns {active matching warnings, notifications sent}. */
     private static int[] checkWarnings(Context ctx, JSONObject cfg, JSONObject settings, Place p, long now) throws Exception {
         // Not cancellations: they carry the warning's event but end it.
         String url = "https://api.weather.gov/alerts/active?status=actual&message_type=alert,update&point=" + fmt(p.lat) + "," + fmt(p.lon);
         long[] answered = {0};
-        JSONObject answer = new JSONObject(new String(getBytes(url, "application/geo+json", null, answered), "UTF-8"));
+        byte[] bytes;
+        try {
+            bytes = getBytes(url, "application/geo+json", null, answered);
+        } catch (IOException e) {
+            // Its answer for a place outside the area it warns for.
+            if ("HTTP 400".equals(e.getMessage())) throw new NotCovered();
+            throw e;
+        }
+        JSONObject answer = new JSONObject(new String(bytes, "UTF-8"));
         JSONArray features = answer.optJSONArray("features");
         // Without a list it says nothing about warnings, and none is over because of it.
         if (features == null) throw new IOException("no list of alerts");
@@ -356,7 +373,7 @@ public final class AlertsWorker extends Worker {
             all.add(props);
             if (WarningRules.inEffect(props, now) && WarningRules.wanted(props, settings)) alerts.add(props);
         }
-        int sent = announce(ctx, cfg, p, alerts, now);
+        int sent = announce(ctx, cfg, p, alerts, all, now);
         long changed = IsoTime.parse(str(answer, "updated"));
         update(ctx, cfg, p, all, now, changed == IsoTime.NONE ? changed : changed - off);
         return new int[] {alerts.size(), sent};
@@ -365,15 +382,16 @@ public final class AlertsWorker extends Worker {
     /**
      * Tells about those of a place's warnings that are news ({@link WarningRules}); returns how many it showed.
      * Each is shown first and noted then, so one Android refused, or a phone switched off in between, is told about by
-     * the next check. In that second case the same notification comes again, in place of the first.
+     * the next check. In that second case the same notification comes again, in place of the first. {@code all}: everything
+     * the NWS lists for the place.
      */
-    static int announce(Context ctx, JSONObject cfg, Place p, List<JSONObject> alerts, long now) throws JSONException {
+    static int announce(Context ctx, JSONObject cfg, Place p, List<JSONObject> alerts, List<JSONObject> all, long now) throws JSONException {
         synchronized (SEEN_LOCK) {
             JSONObject told = readJson(ctx, SEEN_ALERTS);
             JSONObject levels = readJson(ctx, SEEN_ALERT_LEVELS);
             int sent = 0;
             for (WarningRules.News n : WarningRules.newsFor(told, levels, alerts, p.id, now)) {
-                if (!Notifier.show(ctx, warningId(n.event, p, n.level), Notifier.WARNINGS, warningTitle(cfg, n.props, p), warningBody(ctx, cfg, n.props, now))) continue;
+                if (!Notifier.show(ctx, warningId(n.event, p, n.level), Notifier.WARNINGS, warningTitle(cfg, n.props, p), warningBody(ctx, cfg, n.props, all, now))) continue;
                 sent++;
                 WarningRules.remember(told, levels, n);
                 writeTold(ctx, told, levels);
@@ -404,7 +422,7 @@ public final class AlertsWorker extends Worker {
                     if (level < n.level || (n.props == null && shown.since < changed)) {
                         Notifier.takeDown(ctx, id);
                     } else if (n.props != null) {
-                        String body = warningBody(ctx, cfg, n.props, now);
+                        String body = warningBody(ctx, cfg, n.props, all, now);
                         String title = warningTitle(cfg, n.props, p);
                         if (!title.equals(shown.title) || !body.equals(shown.body)) Notifier.showSilently(ctx, id, Notifier.WARNINGS, title, body);
                     }
@@ -424,8 +442,8 @@ public final class AlertsWorker extends Worker {
         return Lang.event(Lang.spanish(cfg), WarningText.event(props)) + ": " + p.name;
     }
 
-    private static String warningBody(Context ctx, JSONObject cfg, JSONObject props, long now) {
-        return WarningText.body(props, now, Lang.spanish(cfg), WeatherWidgetData.use24Hour(ctx));
+    private static String warningBody(Context ctx, JSONObject cfg, JSONObject props, List<JSONObject> all, long now) {
+        return WarningText.body(props, all, now, Lang.spanish(cfg), WeatherWidgetData.use24Hour(ctx));
     }
 
     /** Waits until it's on the phone's storage: what follows may be the end of the app. */
