@@ -17,15 +17,12 @@ async function ask(url: string, signal: AbortSignal): Promise<Response> {
   return res;
 }
 
-/** So much too low a value is read from NOAA's colors, from its weakest echo to 43 dBZ (12 radars and the national map against their own files, December 24, 2026). */
-const READ_LOW = 2.5;
-
 async function picture(template: string, g: Grid, signal: AbortSignal): Promise<Float32Array> {
   const bmp = await createImageBitmap(await (await ask(wmsUrl(template, g), signal)).blob());
   const ctx = new OffscreenCanvas(g.width, g.height).getContext("2d", { willReadFrequently: true })!;
   ctx.drawImage(bmp, 0, 0);
   bmp.close();
-  return dbzOf(ctx.getImageData(0, 0, g.width, g.height).data).map((v) => v + READ_LOW);
+  return dbzOf(ctx.getImageData(0, 0, g.width, g.height).data);
 }
 
 async function look({ icao, time, grid, one, national }: SickJob, signal: AbortSignal): Promise<boolean | null> {

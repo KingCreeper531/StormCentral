@@ -27,7 +27,8 @@ import {
 } from "./nowcast-view";
 import { readingGrid, readPicture } from "./reading";
 import { leaveUnseen, markUnseen, sightOf, unseen, wideGrid } from "./sight";
-import { dbzOf, keepBeyondNoaa, recolor, scaleOf } from "./recolor";
+import { scaleOf } from "./picture-colors";
+import { dbzOf, keepBeyondNoaa, recolor } from "./recolor";
 
 declare const self: DedicatedWorkerGlobalScope;
 

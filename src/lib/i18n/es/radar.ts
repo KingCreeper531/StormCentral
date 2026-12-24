@@ -795,6 +795,8 @@ export const RADAR: Record<string, string> = {
   "A strong storm may be here about {time} (our estimate).": "Una tormenta fuerte podría llegar cerca de {time} (estimación nuestra).",
   "Heavy rain may be here before the storm, about {time} (our estimate).": "Podría llegar lluvia fuerte antes que la tormenta, cerca de {time} (estimación nuestra).",
   "A strong storm may be here within half an hour (our estimate).": "Una tormenta fuerte podría llegar en la próxima media hora (estimación nuestra).",
+  "Moderate rain is probably falling here.": "Probablemente cae lluvia moderada aquí.",
+  "Echoes here: maybe light rain, maybe nothing at the ground.": "Ecos aquí: quizás lluvia ligera, quizás nada que llegue al suelo.",
   "Heavier rain in about {n} minutes (our estimate).": "Lluvia más fuerte en unos {n} minutos (estimación nuestra).",
   "Heavier snow in about {n} minutes (our estimate).": "Nieve más fuerte en unos {n} minutos (estimación nuestra).",
   "Heavier rain or snow in about {n} minutes (our estimate).": "Lluvia o nieve más fuerte en unos {n} minutos (estimación nuestra).",
