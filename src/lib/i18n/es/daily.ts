@@ -64,6 +64,10 @@ export const DAILY: Record<string, string> = {
   "{who}, {distance} away, {n} min ago": "{who}, a {distance}, hace {n} min",
   "Not an official warning.": "No es un aviso oficial.",
 
+  // ─── ten-days.tsx ──────────────────────────────────────────────────────────
+  "A day's chance is for any time that day, so it can be higher than any single hour's.":
+    "La probabilidad de un día cuenta cualquier momento de ese día, así que puede ser mayor que la de una sola hora.",
+
   // ─── conditions-panel.tsx, sun-moon-panel.tsx ──────────────────────────────
   "Conditions now": "Condiciones ahora",
   "Gusts {now} now, peak {peak} today": "Ráfagas {now} ahora, máx. {peak} hoy",

@@ -26,6 +26,12 @@ describe("why there's no wind from two radars", () => {
     expect(words({ why: "no-motion", radars })).toContain("Storm vector tool");
   });
 
+  it("says when a radar scans slowly", () => {
+    const slow: NoWind = { why: "slow", radars, icao: "KEOX" };
+    expect(words(slow)).toBe("Not possible right now: KEOX is scanning slowly, for snow and clear air. The wind needs its faster storm scans.");
+    expect(words(slow, null)).toBe("Not possible: KEOX was scanning slowly then, for snow and clear air. The wind needs its faster storm scans.");
+  });
+
   it("counts a silent radar's minutes from now, and not at all when looking back", () => {
     const silent: NoWind = { why: "silent", radars, icao: "KEOX", last: now - 33 * 60_000 };
     expect(words(silent)).toContain("KEOX has sent nothing for 33 minutes");
