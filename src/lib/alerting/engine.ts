@@ -234,9 +234,10 @@ async function tellWarnings(cfg: WatchConfig, io: EngineIO, alerts: ReadonlyMap<
     for (const { event, level, a, gone } of sinceTold(told, listed, place.id, now)) {
       const spot = spotTold(spots, event, place.id, spotOf(place));
       // The place has moved out of it: back in, nothing would be said again, so it stays until its end. Nor does that
-      // count as missing: back at the first spot, it would go by the first list, between two messages too.
+      // count as missing: back at the first spot, it would go by the first list, between two messages too. What was counted
+      // there isn't forgotten, though, or somebody who comes and goes would keep a cancelled one.
       const out = gone && spot !== spotOf(place);
-      if (!gone || out) delete missing[`${event}@${place.id}`];
+      if (!gone) delete missing[`${event}@${place.id}`];
       if (out || (gone && !goneForGood(missing, event, place.id, io.listAt?.(place) ?? NaN))) continue;
       if (isAnothers(spots, event, place.id, spotOf(place))) continue;
       const latest = a && warningNotification({ a, event, level }, listed, place, spot, now, cfg);
