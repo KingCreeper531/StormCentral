@@ -7,7 +7,7 @@ import { ES } from "@/lib/i18n/es";
 import { loadWords } from "@/lib/i18n/words";
 import { DEFAULT_RADAR } from "@/store/app-store";
 import { isFresh, MAX_AGE_MS } from "./fresh";
-import { around, edgesFor, likelyShare, NEARLY_ALL, reaches, tooWideForStorms, type EdgeKind, type Edges } from "./edges";
+import { around, edgesFor, likelyShare, NEARLY_ALL, reaches, tooWideForStorms, type EdgeKind, type Edges, type WordRoom } from "./edges";
 import { GRID, readCells, readNextHourList, stepOf, STEPS, toldAt, type NextHourKind, type Told } from "./next-hour";
 import { HOW_OFTEN, maySnow, NEXT_HOUR_LIMITS, toldWords } from "./words";
 
@@ -121,19 +121,38 @@ describe("on the map", () => {
   it("words stand inside what they say, and not on a mark", () => {
     expect(words(edgesFor(square(1, 9), "rain", box))).toMatchObject([{ kind: "very" }]);
     const mark = { lat: NORMAN[0], lon: NORMAN[1] };
-    const [word] = words(edgesFor(square(1.8, 9), "rain", box, 400, [mark]));
+    const [word] = words(edgesFor(square(1.8, 9), "rain", box, 400, [mark], { sizes: { very: [100, 100] }, covered: [], warnings: [], outlines: [] }));
     expect(Math.hypot(word!.lat - mark.lat, word!.lon - mark.lon)).toBeGreaterThan(0.45);
     expect(Math.max(Math.abs(word!.lat - mark.lat), Math.abs(word!.lon - mark.lon))).toBeLessThan(1.8);
+  });
+  it("a word that doesn't fit whole goes elsewhere or away", () => {
+    const size = [100, 40] as const;
+    const say = (more: Partial<WordRoom>, cells = square(1.8, 9)) => words(edgesFor(cells, "rain", box, 400, [], { sizes: { very: size }, covered: [], warnings: [], outlines: [], ...more }));
+    const all = say({});
+    expect(all.length).toBeGreaterThan(0);
+    const [wide, high] = [((view.east - view.west) * 50) / 400, ((view.east - view.west) * 20 * Math.cos((NORMAN[0] * Math.PI) / 180)) / 400];
+    // Whole in the view.
+    for (const { lat, lon } of all) expect([lon - wide > view.west - 0.05, lon + wide < view.east + 0.05, lat - high > view.south - 0.05, lat + high < view.north + 0.05]).toEqual([true, true, true, true]);
+    // Not on a warning's outline, and not on other lines while there's room elsewhere.
+    const line = [[NORMAN[1], 20], [NORMAN[1], 50]];
+    for (const more of [{ warnings: [line] }, { outlines: [line] }]) {
+      const beside = say(more);
+      expect(beside.length).toBeGreaterThan(0);
+      expect(beside.every((w) => Math.abs(w.lon - NORMAN[1]) > wide - 0.05)).toBe(true);
+    }
+    expect(say({ covered: [view] })).toEqual([]);
+    const lattice = Array.from({ length: 80 }, (_, i) => [[view.west + i * 0.1, 20], [view.west + i * 0.1, 50]]);
+    expect([say({ warnings: lattice }).length, say({ outlines: lattice }).length > 0]).toEqual([0, true]);
   });
   it("likely nearly everywhere: only the edge of where it's less likely, and the words say which side that is", () => {
     const cells = square(1, 2, new Uint8Array(GRID.cols * GRID.rows).fill(9));
     expect(likelyShare(cells, "rain", view)).toBeGreaterThan(NEARLY_ALL);
     const e = edgesFor(cells, "rain", box);
-    expect([lines(e, "very"), lines(e, "likely").length]).toEqual([[], expect.any(Number)]);
+    // Neither dots nor dashes: they mean the other thing.
+    expect(e.features.filter((f) => f.geometry.type !== "Point").every((f) => f.properties.kind === "dry")).toBe(true);
+    const filled = e.features.flatMap((f) => (f.geometry.type === "Polygon" ? [f.geometry] : []));
+    expect([[...NORMAN], [NORMAN[0] + 1.7, NORMAN[1]]].map(([lat, lon]) => filled.some((g) => geometryContains(g, { lat: lat!, lon: lon! })))).toEqual([true, false]);
     expect(words(e).map((w) => w.kind)).toEqual(expect.arrayContaining(["dry", "likely"]));
-    // The line goes around it clockwise: what is less likely lies on its right.
-    const [ring] = lines(e, "likely").filter((r) => r.every(([x, y]) => Math.abs(x! - NORMAN[1]) < 2 && Math.abs(y! - NORMAN[0]) < 2));
-    expect(ring!.reduce((sum, [x, y], i) => (i ? sum + (x! - ring![i - 1]![0]!) * (y! + ring![i - 1]![1]!) : 0), 0)).toBeGreaterThan(0);
     expect(words(e).find((w) => w.kind === "dry")!.lat).toBeCloseTo(NORMAN[0], 0);
     expect(likelyShare(square(1, 9), "rain", view)).toBeLessThan(0.2);
     // A patch too small for a line has no word either.

@@ -1,11 +1,12 @@
 "use client";
 
-import type { ExpressionSpecification } from "maplibre-gl";
+import type { ExpressionSpecification, Map as MlMap } from "maplibre-gl";
+import type { Position } from "geojson";
 import { useEffect, useMemo, useState } from "react";
 import { useForecast } from "@/hooks/queries";
 import type { BBox, LatLon } from "@/lib/geo";
 import { useT } from "@/lib/i18n/use-t";
-import { around, edgesFor, NO_EDGES, reaches, CIRCLE_PX, type EdgeKind } from "@/lib/next-hour/edges";
+import { around, edgesFor, NO_EDGES, reaches, CIRCLE_PX, type EdgeKind, type WordRoom } from "@/lib/next-hour/edges";
 import { maySnow } from "@/lib/next-hour/words";
 import type { NextHourKind } from "@/lib/next-hour/next-hour";
 import { mapAlive, SLOTS, useMapContext } from "../map-view";
@@ -34,14 +35,41 @@ function stripes(ink: string): ImageData | null {
   return ctx.getImageData(0, 0, 24, 24);
 }
 
+/** The words on the map: their size, how wide a line of them may get, and a line's height, in pixels. */
+const WORD = { size: 15, em: 7, line: 18 } as const;
+/** How much room a word takes, broken into lines as MapLibre does it. A little more than less. */
+function sizeOf(word: string): [number, number] {
+  const wide = (s: string) => s.length * WORD.size * 0.56;
+  const lines: string[] = [];
+  for (const part of word.split(" ")) {
+    const longer = lines.length ? `${lines.at(-1)} ${part}` : part;
+    if (lines.length && wide(longer) <= WORD.size * WORD.em) lines[lines.length - 1] = longer;
+    else lines.push(part);
+  }
+  return [Math.max(...lines.map(wide)) + 8, lines.length * WORD.line + 6];
+}
+
+/** The parts of the map under cards, buttons and the places' names. */
+function coveredOn(map: MlMap): BBox[] {
+  const container = map.getContainer();
+  const base = container.getBoundingClientRect();
+  return [...document.querySelectorAll("[data-map-overlay]"), ...container.querySelectorAll("[data-map-name]")].flatMap((el) => {
+    const r = el.getBoundingClientRect();
+    if (!r.width || !r.height || r.right < base.left || r.left > base.right || r.bottom < base.top || r.top > base.bottom) return [];
+    const [a, b] = [map.unproject([r.left - base.left, r.top - base.top]), map.unproject([r.right - base.left, r.bottom - base.top])];
+    return [{ west: a.lng, north: a.lat, east: b.lng, south: b.lat }];
+  });
+}
+
 const only = (kind: EdgeKind): ExpressionSpecification => ["all", ["==", ["get", "kind"], kind], ["!=", ["geometry-type"], "Point"]];
 
 /**
  * The chance of rain or storms within the next hour as edges over the radar, whose colours stay as they are: a line
- * of dots around "likely", thick dashes around "very likely", a tinted band on their inner side, and the words inside. Under every
- * warning. "Maybe" has no line: the sentence for the place says it.
+ * of dots around "likely", thick dashes around "very likely", a tinted band on their inner side, and the words inside. Where
+ * it's likely nearly everywhere, only what is less likely is marked, by what neither of these has: a thin gray line and a
+ * dimmed inside. Under every warning. "Maybe" has no line: the sentence for the place says it.
  */
-export function NextHourLayer({ cells, kind, view, shown, avoid, now }: { cells: Uint8Array; kind: NextHourKind; view: BBox | null; /** Not over a picture of the past. */ shown: boolean; /** Marks that no word should lie on. */ avoid: readonly LatLon[]; now: number }) {
+export function NextHourLayer({ cells, kind, view, shown, avoid, warnings, outlines, now }: { cells: Uint8Array; kind: NextHourKind; view: BBox | null; /** Not over a picture of the past. */ shown: boolean; /** Marks that no word should lie on. */ avoid: readonly LatLon[]; /** The warnings' outlines, and other products'. */ warnings: readonly Position[][]; outlines: readonly Position[][]; now: number }) {
   const { map, dark, satellite } = useMapContext();
   const t = useT();
   const temp = useForecast().data?.current.temp;
@@ -63,13 +91,33 @@ export function NextHourLayer({ cells, kind, view, shown, avoid, now }: { cells:
 
   const ink = dark || satellite ? "#f4f6fb" : "#1b2230";
   const halo = dark || satellite ? "#05070c" : "#ffffff";
-  const edges = useMemo(() => (shown && drawn ? edgesFor(cells, kind, drawn, map?.getContainer().clientWidth, avoid) : NO_EDGES), [map, cells, kind, drawn, shown, avoid]);
-  const data = useMemo(() => {
-    const words: Partial<Record<EdgeKind | "dry" | "lone", string>> = cold
-        ? kind === "rain" ? { likely: t("Rain or snow likely"), very: t("Rain or snow very likely") } : { likely: t("Heavy rain or snow likely"), very: t("Heavy rain or snow very likely") }
-        : kind === "rain" ? { likely: t("Rain likely"), very: t("Rain very likely") } : { likely: t("Storms likely"), very: t("Storms very likely") };
-    return { ...edges, features: edges.features.map((f) => ({ ...f, properties: { ...f.properties, word: f.properties.kind === "dry" ? t("Less likely") : (words[f.properties.kind] ?? ""), ink, halo } })) };
-  }, [edges, kind, cold, t, ink, halo]);
+  const gray = dark || satellite ? "#aab1bf" : "#4f5663";
+  const words = useMemo((): Partial<Record<EdgeKind | "lone", string>> => {
+    const [likely, very] = cold
+      ? kind === "rain" ? [t("Rain or snow likely"), t("Rain or snow very likely")] : [t("Heavy rain or snow likely"), t("Heavy rain or snow very likely")]
+      : kind === "rain" ? [t("Rain likely"), t("Rain very likely")] : [t("Storms likely"), t("Storms very likely")];
+    return { likely, very, dry: t("Less likely") };
+  }, [kind, cold, t]);
+  // The cards over the map grow and go with what they say.
+  const [covered, setCovered] = useState<readonly BBox[]>([]);
+  useEffect(() => {
+    if (!mapAlive(map) || !shown) return;
+    const look = () => {
+      if (!mapAlive(map)) return;
+      const next = coveredOn(map);
+      setCovered((had) => (JSON.stringify(had) === JSON.stringify(next) ? had : next));
+    };
+    const first = requestAnimationFrame(look);
+    const watch = new ResizeObserver(look);
+    for (const el of document.querySelectorAll("[data-map-overlay]")) watch.observe(el);
+    return () => {
+      cancelAnimationFrame(first);
+      watch.disconnect();
+    };
+  }, [map, shown, drawn, cells]);
+  const room = useMemo((): WordRoom => ({ sizes: Object.fromEntries(Object.entries(words).map(([k, word]) => [k, sizeOf(word)])), covered, warnings, outlines }), [words, covered, warnings, outlines]);
+  const edges = useMemo(() => (shown && drawn ? edgesFor(cells, kind, drawn, map?.getContainer().clientWidth, avoid, room) : NO_EDGES), [map, cells, kind, drawn, shown, avoid, room]);
+  const data = useMemo(() => ({ ...edges, features: edges.features.map((f) => ({ ...f, properties: { ...f.properties, word: words[f.properties.kind] ?? "", ink, halo, gray } })) }), [edges, words, ink, halo, gray]);
 
   useEffect(() => {
     if (!mapAlive(map)) return;
@@ -84,6 +132,15 @@ export function NextHourLayer({ cells, kind, view, shown, avoid, now }: { cells:
     data,
     (font) => [
       { id: "next-hour-unknown", type: "fill", source: SRC, filter: only("unknown"), paint: { "fill-pattern": STRIPES } },
+      { id: "next-hour-dry", type: "fill", source: SRC, filter: ["all", ["==", ["get", "kind"], "dry"], ["==", ["geometry-type"], "Polygon"]], paint: { "fill-color": ["get", "gray"], "fill-opacity": 0.52, "fill-antialias": false } },
+      ...([["halo", 4.5], ["gray", 2]] as const).map(([color, width]) => ({
+        id: `next-hour-dry-${color}`,
+        type: "line" as const,
+        source: SRC,
+        filter: ["all", ["==", ["get", "kind"], "dry"], ["==", ["geometry-type"], "LineString"]] as ExpressionSpecification,
+        layout: { "line-join": "round" as const },
+        paint: { "line-color": ["get", color] as ExpressionSpecification, "line-width": width },
+      })),
       ...(["likely", "very"] as const).flatMap((k) => {
         const { width, dash, cap, tint } = EDGES[k];
         return [
@@ -105,7 +162,7 @@ export function NextHourLayer({ cells, kind, view, shown, avoid, now }: { cells:
         type: "symbol",
         source: SRC,
         filter: ["all", ["==", ["geometry-type"], "Point"], ["!=", ["get", "kind"], "lone"]],
-        layout: { "text-field": ["get", "word"], "text-font": font, "text-size": 15, "text-max-width": 7, "text-padding": 6, "text-variable-anchor": kind === "rain" ? ["center", "top", "bottom", "left", "right"] : ["bottom", "top", "left", "right"], "text-radial-offset": kind === "rain" ? 0.8 : 1.3 },
+        layout: { "text-field": ["get", "word"], "text-font": font, "text-size": WORD.size, "text-max-width": WORD.em, "text-padding": 2 },
         paint: { "text-color": ["get", "ink"], "text-halo-color": ["get", "halo"], "text-halo-width": 2.2 },
       },
     ],

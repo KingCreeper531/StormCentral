@@ -15,7 +15,7 @@ const OFF: NextHourState = { status: "off", map: null };
  * (`data.nextHour`), and draws it. Never beside a warning for the place, a severe thunderstorm's or a flash flood's
  * either. `alerts`: the place's. `avoid`: marks that no word should lie on. `shown`: the map isn't at an older scan.
  */
-export function NextHourMap({ data: { nextHour, setNextHour, radar, bbox, now, loc }, alerts, avoid, shown }: { data: RadarData; alerts: readonly WeatherAlert[] | undefined; avoid: readonly LatLon[]; shown: boolean }) {
+export function NextHourMap({ data: { nextHour, setNextHour, radar, bbox, now, loc, alerts: { map: drawn } }, alerts, avoid, shown }: { data: RadarData; alerts: readonly WeatherAlert[] | undefined; avoid: readonly LatLon[]; shown: boolean }) {
   // It goes with the national picture it was made from.
   const found = useNextHour(radar.source === "mosaic", now);
   const warned = useMemo(() => !!alerts?.some((a) => slabLevel(a)), [alerts]);
@@ -23,5 +23,9 @@ export function NextHourMap({ data: { nextHour, setNextHour, radar, bbox, now, l
   useEffect(() => setNextHour(state), [setNextHour, state]);
   useEffect(() => () => setNextHour(OFF), [setNextHour]);
   const marks = useMemo(() => [loc, ...avoid], [loc, avoid]);
-  return state.map && nextHour.map && <NextHourLayer key={radar.nextHourKind} cells={state.map.cells} kind={radar.nextHourKind} view={bbox} now={now} avoid={marks} shown={shown} />;
+  const [warnings, outlines] = useMemo(() => {
+    const rings = (list: readonly WeatherAlert[]) => list.flatMap(({ geometry: g }) => (!g ? [] : g.type === "Polygon" ? g.coordinates : g.coordinates.flat()));
+    return [rings(drawn.filter((a) => slabLevel(a))), rings(drawn.filter((a) => !slabLevel(a)))];
+  }, [drawn]);
+  return state.map && nextHour.map && <NextHourLayer key={radar.nextHourKind} cells={state.map.cells} kind={radar.nextHourKind} view={bbox} now={now} avoid={marks} warnings={warnings} outlines={outlines} shown={shown} />;
 }

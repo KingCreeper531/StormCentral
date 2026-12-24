@@ -101,12 +101,15 @@ function within(r: Ring, x: number, y: number): boolean {
   return inside;
 }
 
-/** `likely` and `very` are lines with what they mean on their right (where it's likely nearly everywhere: with what is less likely); `unknown` is where not enough radar looks. */
-export type EdgeKind = "likely" | "very" | "unknown";
+/**
+ * `likely` and `very` are lines with what they mean on their right. Where it's likely nearly everywhere there are none of
+ * these but `dry`: a line around what is less likely, and its inside. `unknown` is where not enough radar looks.
+ */
+export type EdgeKind = "likely" | "very" | "dry" | "unknown";
 const LEVELS = { likely: 4.5, very: 7.5 } as const;
 
-/** Lines, points for the words (`dry`: where it's less likely), middles of lone storms (`lone`), and what no radar sees. */
-export type Edges = FeatureCollection<MultiLineString | Polygon | Point, { kind: EdgeKind | "dry" | "lone" }>;
+/** Lines, what they fill, points for the words, middles of lone storms (`lone`), and what no radar sees. */
+export type Edges = FeatureCollection<MultiLineString | Polygon | Point, { kind: EdgeKind | "lone" }>;
 export const NO_EDGES: Edges = { type: "FeatureCollection", features: [] };
 
 /** Drawn beyond the view on every side, in views. */
@@ -268,20 +271,35 @@ export function areasFor(cells: Uint8Array, kind: NextHourKind, box: BBox, width
   };
 }
 
+/** What a word on the map has to keep off, and how large each is, in pixels. */
+export interface WordRoom {
+  sizes: Partial<Record<EdgeKind, readonly [w: number, h: number]>>;
+  /** Parts of the view under cards, buttons and names. */
+  covered: readonly BBox[];
+  /** The official warnings' outlines. */
+  warnings: readonly (readonly Position[])[];
+  /** Other outlines: kept off where there's room elsewhere. */
+  outlines: readonly (readonly Position[])[];
+}
+const NO_ROOM_TAKEN: WordRoom = { sizes: {}, covered: [], warnings: [], outlines: [] };
+/** From a small storm area's middle to its word, beside the edge, in pixels. */
+const BESIDE_PX = 12;
+
 /**
  * What to draw in a box around the view. Only the drawing is simpler than the map: the sentence for a place reads the map
- * itself. `width`: the view's, in pixels. `avoid`: marks on the map that no word should lie on.
+ * itself. `width`: the view's, in pixels. `avoid`: marks on the map that no word should lie on. A word that doesn't fit
+ * whole goes elsewhere or away: the sentence says it anyway.
  */
-export function edgesFor(cells: Uint8Array, kind: NextHourKind, box: BBox, width = 400, avoid: readonly LatLon[] = []): Edges {
+export function edgesFor(cells: Uint8Array, kind: NextHourKind, box: BBox, width = 400, avoid: readonly LatLon[] = [], words: WordRoom = NO_ROOM_TAKEN): Edges {
   const areas = areasFor(cells, kind, box, width);
   const { x0, y0, every, w, h, unknown, across, inside } = areas;
   if (w < 2 || h < 2) return NO_EDGES;
   const place = ([x, y]: [number, number]): Position => [GRID.west + (x0 + (x + 0.5) * every) * GRID.cell, GRID.north - (y0 + (y + 0.5) * every) * GRID.cell];
-  const inView = (i: number) => {
-    const [lon, lat] = place([i % w, Math.floor(i / w)]) as [number, number];
-    const [mx, my] = [((box.east - box.west) * ROOM) / (1 + 2 * ROOM), ((box.north - box.south) * ROOM) / (1 + 2 * ROOM)];
-    return lon > box.west + mx && lon < box.east - mx && lat > box.south + my && lat < box.north - my;
-  };
+  const at = (lon: number, lat: number): [number, number] => [((lon - GRID.west) / GRID.cell - x0) / every - 0.5, ((GRID.north - lat) / GRID.cell - y0) / every - 0.5];
+  const [mx, my] = [((box.east - box.west) * ROOM) / (1 + 2 * ROOM), ((box.north - box.south) * ROOM) / (1 + 2 * ROOM)];
+  const [left, top] = at(box.west + mx, box.north - my);
+  const [right, bottom] = at(box.east - mx, box.south + my);
+  const inView = (i: number) => i % w > left && i % w < right && Math.floor(i / w) > top && Math.floor(i / w) < bottom;
 
   let [known, likelyHere] = [0, 0];
   for (let i = 0; i < w * h; i++)
@@ -310,23 +328,57 @@ export function edgesFor(cells: Uint8Array, kind: NextHourKind, box: BBox, width
   };
   const line = (kind: EdgeKind, lines: Ring[]): Feature<MultiLineString, { kind: EdgeKind }> => ({ type: "Feature", properties: { kind }, geometry: { type: "MultiLineString", coordinates: lines.map((r) => r.map(place)) } });
 
+  /** Where no word may lie: 1 on a mark, a card or a warning's outline, 2 on another outline. */
   const taken = new Uint8Array(w * h);
-  for (const { lat, lon } of avoid) {
-    const [x, y] = [Math.floor(((lon - GRID.west) / GRID.cell - x0) / every), Math.floor(((GRID.north - lat) / GRID.cell - y0) / every)];
-    if (x >= 0 && x < w && y >= 0 && y < h) taken[y * w + x] = 1;
+  const take = (x: number, y: number, as: 1 | 2) => {
+    const [a, b] = [Math.round(x), Math.round(y)];
+    if (a >= 0 && a < w && b >= 0 && b < h && taken[b * w + a] !== 1) taken[b * w + a] = as;
+  };
+  for (const { lat, lon } of avoid) take(...at(lon, lat), 1);
+  for (const [x, y] of areas.lone) take(x, y, 1);
+  for (const c of words.covered) {
+    const [[a, b], [c1, d]] = [at(c.west, c.north), at(c.east, c.south)];
+    for (let y = Math.max(0, Math.floor(b)); y <= Math.min(h - 1, d); y++) for (let x = Math.max(0, Math.floor(a)); x <= Math.min(w - 1, c1); x++) take(x, y, 1);
   }
-  const words = (kind: EdgeKind | "dry", holds: (i: number) => boolean, room = WORD_ROOM): Feature<Point, { kind: EdgeKind | "dry" }>[] => {
-    const deep = depth(w, h, (i) => holds(i) && !unknown[i] && !taken[i] && inView(i), across);
-    const found: number[] = [];
-    while (found.length < WORDS) {
-      let best = -1;
-      deep.forEach((d, i) => {
-        if (d >= across * room && d > (deep[best] ?? 0) && found.every((f) => Math.hypot((i % w) - (f % w), Math.floor(i / w) - Math.floor(f / w)) >= across * WORDS_APART)) best = i;
-      });
-      if (best < 0) break;
-      found.push(best);
+  for (const [list, as] of [[words.warnings, 1], [words.outlines, 2]] as const)
+    for (const ring of list)
+      for (let k = 1; k < ring.length; k++) {
+        const [a, b] = [at(ring[k - 1]![0]!, ring[k - 1]![1]!), at(ring[k]![0]!, ring[k]![1]!)];
+        if (Math.max(a[0], b[0]) < 0 || Math.min(a[0], b[0]) > w || Math.max(a[1], b[1]) < 0 || Math.min(a[1], b[1]) > h) continue;
+        const steps = Math.min(4 * (w + h), Math.ceil(Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])))) || 1;
+        for (let s = 0; s <= steps; s++) take(a[0] + ((b[0] - a[0]) * s) / steps, a[1] + ((b[1] - a[1]) * s) / steps, as);
+      }
+  const px = across / width;
+  const narrow = Math.cos((((box.north + box.south) / 2) * Math.PI) / 180);
+  /** Half a word's size, in values. */
+  const halfSize = (of: EdgeKind): [number, number] => [((words.sizes[of]?.[0] ?? 0) / 2) * px, ((words.sizes[of]?.[1] ?? 0) / 2) * px * narrow];
+  const written: { x: number; y: number; a: number; b: number }[] = [];
+  const fits = (x: number, y: number, [a, b]: [number, number], strict: boolean): boolean => {
+    if (x - a < left || x + a > right || y - b < top || y + b > bottom) return false;
+    if (written.some((o) => Math.abs(o.x - x) < o.a + a && Math.abs(o.y - y) < o.b + b)) return false;
+    for (let j = Math.max(0, Math.floor(y - b)); j <= Math.min(h - 1, Math.ceil(y + b)); j++) for (let i = Math.max(0, Math.floor(x - a)); i <= Math.min(w - 1, Math.ceil(x + a)); i++) if (taken[j * w + i] === 1 || (strict && taken[j * w + i])) return false;
+    return true;
+  };
+  /** Words in the middle of what they say, or beside it where that is small (storms). */
+  const say = (kind: EdgeKind, holds: (i: number) => boolean, room = WORD_ROOM, beside = false): Feature<Point, { kind: EdgeKind }>[] => {
+    const deep = depth(w, h, (i) => holds(i) && !unknown[i] && inView(i), across);
+    const size = halfSize(kind);
+    const spots = [...deep.keys()].filter((i) => deep[i]! >= across * room).sort((a, b) => deep[b]! - deep[a]!);
+    const found: { from: number; x: number; y: number }[] = [];
+    for (const strict of [true, false]) {
+      if (found.length) break;
+      for (const i of spots) {
+        if (found.length >= WORDS) break;
+        const [x, y] = [i % w, Math.floor(i / w)];
+        if (!found.every((f) => Math.hypot(x - (f.from % w), y - Math.floor(f.from / w)) >= across * WORDS_APART)) continue;
+        const [dx, dy] = [size[0] + deep[i]! + BESIDE_PX * px, size[1] + (deep[i]! + BESIDE_PX * px)];
+        const spot = (beside ? [[x, y - dy], [x, y + dy], [x - dx, y], [x + dx, y]] : [[x, y]]).find(([a, b]) => fits(a!, b!, size, strict));
+        if (!spot) continue;
+        found.push({ from: i, x: spot[0]!, y: spot[1]! });
+        written.push({ x: spot[0]!, y: spot[1]!, a: size[0], b: size[1] });
+      }
     }
-    return found.map((i) => ({ type: "Feature", properties: { kind }, geometry: { type: "Point", coordinates: place([i % w, Math.floor(i / w)]) } }));
+    return found.map(({ x, y }) => ({ type: "Feature", properties: { kind }, geometry: { type: "Point", coordinates: place([x, y]) } }));
   };
   const edges = areas.likely;
   // "Less likely" only where a line shows how far: a patch too small for one has no word either.
@@ -336,18 +388,26 @@ export function edgesFor(cells: Uint8Array, kind: NextHourKind, box: BBox, width
     return edges.some((r) => area(r) < 0 && within(r, x, y)) || !edges.some((r) => area(r) > 0 && within(r, x, y));
   };
   // A storm's area may be small, and has its word too.
-  const small = kind === "storms" ? 0.02 : WORD_ROOM;
-  const said = nearlyAll ? [...words("dry", (i) => !inside.likely(i) && outside(i), WORD_ROOM / 3), ...words("likely", inside.likely)] : [...words("very", inside.very, small), ...words("likely", (i) => inside.likely(i) && !inside.very(i), small)];
+  const storms = kind === "storms";
+  const small = storms ? 0.02 : WORD_ROOM;
+  const dry = (i: number) => !unknown[i] && !inside.likely(i) && outside(i);
+  const said = nearlyAll ? [...say("dry", dry, WORD_ROOM / 3), ...say("likely", inside.likely)] : [...say("very", inside.very, small, storms), ...say("likely", (i) => inside.likely(i) && !inside.very(i), small, storms)];
   const lone = areas.lone.map((p): Feature<Point, { kind: "lone" }> => ({ type: "Feature", properties: { kind: "lone" }, geometry: { type: "Point", coordinates: place(p) } }));
-  // Rows of cells without radar, as boxes: hatched, so their outline doesn't matter.
-  const blind: Feature<Polygon, { kind: EdgeKind }>[] = [];
-  for (let y = 0; y < h; y++)
-    for (let x = 0; x < w; x++) {
-      if (!unknown[y * w + x]) continue;
-      const from = x;
-      while (x < w && unknown[y * w + x]) x++;
-      const corner = (a: number, b: number) => place([a - 0.5, b - 0.5]);
-      blind.push({ type: "Feature", properties: { kind: "unknown" }, geometry: { type: "Polygon", coordinates: [[corner(from, y), corner(x, y), corner(x, y + 1), corner(from, y + 1), corner(from, y)]] } });
-    }
-  return { type: "FeatureCollection", features: [...said, ...lone, line("likely", nearlyAll ? edges.map((r) => r.toReversed()) : edges.flatMap(pieces)), line("very", very), ...blind] };
+  /** Rows of values as boxes, for what is filled. */
+  const boxes = (kind: EdgeKind, holds: (i: number) => boolean) => {
+    const out: Feature<Polygon, { kind: EdgeKind }>[] = [];
+    for (let y = 0; y < h; y++)
+      for (let x = 0; x < w; x++) {
+        if (!holds(y * w + x)) continue;
+        const from = x;
+        while (x < w && holds(y * w + x)) x++;
+        const corner = (a: number, b: number) => place([a - 0.5, b - 0.5]);
+        out.push({ type: "Feature", properties: { kind }, geometry: { type: "Polygon", coordinates: [[corner(from, y), corner(x, y), corner(x, y + 1), corner(from, y + 1), corner(from, y)]] } });
+      }
+    return out;
+  };
+  return {
+    type: "FeatureCollection",
+    features: [...said, ...lone, ...(nearlyAll ? [...boxes("dry", dry), line("dry", edges)] : [line("likely", edges.flatMap(pieces)), line("very", very)]), ...boxes("unknown", (i) => !!unknown[i])],
+  };
 }

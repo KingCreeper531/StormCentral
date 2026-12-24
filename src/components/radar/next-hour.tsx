@@ -55,7 +55,10 @@ function Lines({ state, storms, brief = false, className }: { state: LineState; 
     <span className={cn("block tabular", className)}>
       <span className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
         {state === "all" ? (
-          entry("likely", brief ? t("Inside: less likely") : t("Inside the dots: less likely, under 5 in 10"))
+          <span className="flex items-center gap-1.5">
+            <span aria-hidden className="h-3 w-5 shrink-0 rounded-[3px] border-2 border-ink-2 bg-ink-2/45" />
+            {brief ? t("Gray: less likely") : t("Gray: less likely, under 5 in 10")}
+          </span>
         ) : (
           <>
             {entry("likely", brief ? t("Inside: likely") : t("Inside the dots: likely, 5 to 7 in 10"))}
