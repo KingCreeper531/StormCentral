@@ -4,6 +4,7 @@ store has them, with holes, late pieces and old volumes beside it.  python test_
 """
 import datetime as dt
 import gzip
+import io
 import json
 import os
 import re
@@ -117,7 +118,28 @@ def pieces():
     print("live pieces: fine;", len(parts), "pieces,", round(len(more) / 1e6, 1), "of", round(len(raw) / 1e6, 1), "MB read")
 
 
+def quiet():
+    """Hours without a rotating storm, or without any: no rows, and no error."""
+    import pandas as pd
+
+    import window as W
+
+    csv = "VALID,NEXRAD,AZIMUTH,RANGE,TVS,MESO,POSH,MAX_DBZ,TOP,VIL,DRCT,SKNT,LAT,LON\n"
+    t = dt.datetime(2025, 4, 2, 20, tzinfo=UTC).timestamp()
+    with tempfile.TemporaryDirectory() as d:
+        n = W.Now(d)
+        n.ps[t] = (t + 120, W.EMPTY.empty_table())
+        n.lists = W.cells(io.StringIO(csv + "202504021950,NQA,200,60,NONE,1,0,50,30,20,240,30,35.0,-90.0\n"))
+        assert n.rows(t + 120) is None
+        n.lists = n.lists[:0]
+        assert n.rows(t + 120) is None
+        n.lists = pd.concat([W.cells(io.StringIO(csv + "202504021950,NQA,200,60,TVS,7,0,50,30,20,240,30,35.0,-90.0\n"))])
+        assert n.rows(t + 120) is None  # a storm, but no ProbSevere outline anywhere
+    print("quiet hours: fine")
+
+
 if __name__ == "__main__":
     book()
     released()
     pieces()
+    quiet()

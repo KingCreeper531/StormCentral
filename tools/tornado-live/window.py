@@ -61,7 +61,8 @@ class Now:
         after = dt.date.fromisoformat(day) + dt.timedelta(1)
         pq.write_table(EMPTY.empty_table().replace_schema_metadata({b"files": b"[]", b"bad": b"[]"}), f"{self.folder}/ps/{after}.parquet")
         cells = self.lists[(self.lists.t + chains.LIST_S <= now) & (self.lists.t >= b - 3600)]
-        if not len(cells):
+        turning = ((cells["rank"] >= chains.RANK) | cells.tvs) & (cells.RANGE <= chains.storms.MAX_RANGE_KM) & cells.NEXRAD.isin(chains.storms.RADARS)
+        if not turning.any():  # the usual case in quiet hours; whole days always have one, so chains.py doesn't expect it
             return None
         cells.reset_index(drop=True).to_parquet(f"{self.folder}/lists/{day}.parquet", compression=None)
         t = chains.build(self.folder, day, [])

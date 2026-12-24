@@ -223,9 +223,12 @@ class Live:
     def level3(self, site, start, now):
         files = {}
         for codes in (*KDP, *VELOCITY):
-            c = codes[0]
-            p = f"{site}_{c}_{at(start):%Y_%m_%d}"
-            files[codes] = {int(dt.datetime.strptime(k[-19:], "%Y_%m_%d_%H_%M_%S").replace(tzinfo=UTC).timestamp()): (k, up) for k, up in self._keys(radar.L3, p, f"{site}_{c}_{at(start - 40):%Y_%m_%d_%H_%M_%S}")}
+            files[codes] = {}
+            for c in codes:  # the newer product, or the older one where that has none for this scan
+                p = f"{site}_{c}_{at(start):%Y_%m_%d}"
+                files[codes] = {int(dt.datetime.strptime(k[-19:], "%Y_%m_%d_%H_%M_%S").replace(tzinfo=UTC).timestamp()): (k, up) for k, up in self._keys(radar.L3, p, f"{site}_{c}_{at(start - 40):%Y_%m_%d_%H_%M_%S}")}
+                if nearest(files[codes], start):
+                    break
         return four(files, start, now)
 
     def volume(self, site, start):

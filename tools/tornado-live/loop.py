@@ -40,8 +40,8 @@ class Line:
 
     def __init__(self, d):
         self.names = d["names"]
-        self.mid, self.m, self.s, self.w = (np.asarray(d[k], float) for k in ("mid", "mean", "scale", "weights"))
-        self.b = float(d["intercept"])
+        self.mid, self.m, self.s, self.w = (np.asarray(d[k], float) for k in ("mid", "mean", "sd", "weights"))
+        self.b = float(d["constant"])
 
     def __call__(self, x):
         x = T.Line.squeeze(x)
