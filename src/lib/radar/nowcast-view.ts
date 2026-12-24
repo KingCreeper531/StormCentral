@@ -117,7 +117,7 @@ export function wideGrid([w, s, e, n]: readonly [number, number, number, number]
   const north = Math.min(latToY(MAX_LAT), Math.max(own.north, latToY(n) + by));
   if (west >= own.west && east <= own.east && south >= own.south && north <= own.north) return null;
   const px = Math.max(WIDE_PIXEL_KM * 1000 * stretch, Math.max(east - west, north - south) / WIDE_MAX_PX);
-  if (last && last.west <= west && last.south <= south && last.east >= east && last.north >= north && (last.east - last.west) / last.width < px * 1.5) return last;
+  if (last && last.west <= west && last.south <= south && last.east >= east && last.north >= north && (last.east - last.west) / last.width < px * 1.2) return last;
   return { west, south, east, north, width: Math.round((east - west) / px), height: Math.round((north - south) / px) };
 }
 
