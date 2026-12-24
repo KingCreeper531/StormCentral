@@ -58,6 +58,7 @@ export const SHELL: Record<string, string> = {
   Results: "Resultados",
   Places: "Lugares",
   "Where are you?": "¿Dónde estás?",
+  "This is the weather in {place}, as an example.": "Este es el tiempo en {place}, como ejemplo.",
   "This is the weather in {place}.": "Este es el tiempo en {place}.",
   "Use my location": "Usar mi ubicación",
   "Type your town": "Escribe tu ciudad",

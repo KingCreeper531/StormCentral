@@ -113,7 +113,7 @@ export function PlaceQuestion() {
                 <h2 id={HEADING} className="text-lg leading-6 font-semibold text-ink">
                   {t("Where are you?")}
                 </h2>
-                <p className="mt-1 text-sm text-ink-2">{t("This is the weather in {place}.", { place })}</p>
+                <p className="mt-1 text-sm text-ink-2">{example ? t("This is the weather in {place}, as an example.", { place }) : t("This is the weather in {place}.", { place })}</p>
               </div>
               <IconButton label={t("Close")} onClick={close} className="-mt-1.5 -mr-1.5">
                 <X className="size-5" aria-hidden />
