@@ -289,6 +289,32 @@ final class WarningRules {
         }
     }
 
+    /** Where a place was when its warning's notification was shown (spotTold in told.ts): the notification's id has that spot in it, and "My location" moves on. */
+    static String spotTold(JSONObject spots, String event, String place, String here) {
+        return spots.optString(event + "@" + place, here);
+    }
+
+    /** Whether the notification is another place's by now (isAnothers in told.ts): the spot was saved, and {@code place} has moved on. */
+    static boolean isAnothers(JSONObject spots, String event, String place, String here) {
+        String spot = spotTold(spots, event, place, here);
+        if (spot.equals(here)) return false;
+        for (Iterator<String> it = spots.keys(); it.hasNext(); ) {
+            String key = it.next();
+            if (key.startsWith(event + "@") && !key.equals(event + "@" + place) && spot.equals(spots.optString(key))) return true;
+        }
+        return false;
+    }
+
+    /** Drops the spots of what {@link #forget} dropped. */
+    static void forgetSpots(JSONObject spots, JSONObject told) {
+        List<String> gone = new ArrayList<>();
+        for (Iterator<String> it = spots.keys(); it.hasNext(); ) {
+            String key = it.next();
+            if (!told.has(key)) gone.add(key);
+        }
+        for (String key : gone) spots.remove(key);
+    }
+
     /** Drops what ended long enough ago. */
     static void forget(JSONObject told, JSONObject levels, long now) {
         List<String> gone = new ArrayList<>();
