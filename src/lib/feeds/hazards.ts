@@ -11,7 +11,8 @@
  * failing source drops out without taking the rest with it. The NWS shapes are
  * kept and only new ones loaded (see held-shapes.ts).
  */
-import { alertCategory, baseRank, CATEGORY_COLORS, hazardColor, POLYGON_EVENTS, type AlertCategory, type RawAlertFeature } from "../alerts";
+import { isPast, trueNow } from "./true-time";
+import { alertCategory, baseRank, CATEGORY_COLORS, hazardColor, POLYGON_EVENTS, type AlertCategory, type RawAlertFeature, hasEnded } from "../alerts";
 import type { AlertsResponse, AlertSource, WeatherAlert } from "../api/types";
 import type { PolygonalGeometry } from "../geo";
 import { IS_STATIC_BUNDLE } from "../platform";
@@ -19,11 +20,11 @@ import { cached } from "./cache";
 import { heldShapes, type ListedAlert, type SourceAlerts } from "./held-shapes";
 import type { Feed } from "./types";
 import { featuresOf, upstreamJson } from "./upstream";
-import { trueNow } from "./true-time";
 
 const WWA = "https://mapservices.weather.noaa.gov/eventdriven/rest/services/WWA/watch_warn_adv/MapServer/1/query";
 const IEM = "https://mesonet.agron.iastate.edu/api/1";
-const ECCC = "https://api.weather.gc.ca/collections/weather-alerts/items?f=json&limit=1000&lang=en";
+// All of it: there are 500 areas on a winter evening, and "no warnings" is said of a place that isn't in the list.
+const ECCC = "https://api.weather.gc.ca/collections/weather-alerts/items?f=json&limit=10000&lang=en";
 const DWD = "https://maps.dwd.de/geoserver/dwd/ows?service=WFS&version=2.0.0&request=GetFeature&typeName=dwd:Warnungen_Gemeinden_vereinigt&outputFormat=application/json&srsName=EPSG:4326";
 
 type Position = [number, number];
@@ -173,7 +174,7 @@ export function parseWwa(fc: FeatureCollection<WwaProps>, now = trueNow(), toler
   const live = (fc.features ?? []).filter((f) => {
     const p = f.properties;
     const end = Date.parse(p.ends || p.expiration || "");
-    return p.cap_id && p.prod_type && (!Number.isFinite(end) || end > now);
+    return p.cap_id && p.prod_type && !isPast(end, now);
   });
   return group(live, (p) => p.cap_id!, tolerance).flatMap(({ props: p, polys }) => {
     const geometry = merge(polys);
@@ -227,7 +228,7 @@ async function listWwa(): Promise<ListedAlert[]> {
     }
     more = !!page.exceededTransferLimit;
   }
-  return [...out.values()].filter((a) => a.end > trueNow());
+  return [...out.values()].filter((a) => !isPast(a.end, trueNow()));
 }
 
 /**
@@ -306,7 +307,7 @@ export function parseDiscussions(fc: FeatureCollection<IemDiscussionProps>, kind
     const p = f.properties;
     const expires = iso(p.expire);
     const geometry = merge(polygonsOf(f.geometry, 0.002));
-    if (!p.num || !expires || Date.parse(expires) <= now || !geometry) return [];
+    if (!p.num || !expires || isPast(Date.parse(expires), now) || !geometry) return [];
     const spc = kind === "spc";
     const num = String(p.num).padStart(4, "0");
     const concerning = (p.concerning ?? "").replace(/\s+/g, " ").trim();
@@ -343,7 +344,7 @@ export function parseWatchOutlines(fc: FeatureCollection<WatchOutlineProps>, now
     const p = f.properties;
     const expires = iso(p.utc_expired);
     const geometry = merge(polygonsOf(f.geometry, 0.001));
-    if (!p.num || !expires || Date.parse(expires) <= now || !geometry) return [];
+    if (!p.num || !expires || isPast(Date.parse(expires), now) || !geometry) return [];
     const event = p.type === "TOR" ? "Tornado Watch" : "Severe Thunderstorm Watch";
     return [
       alert({
@@ -379,6 +380,8 @@ interface EcccProps {
   expiration_datetime?: string;
   event_end_datetime?: string | null;
   risk_colour_en?: string | null;
+  /** "issued", "continued", "changed_from", or "ended": over, though its times may say it goes on. */
+  status_en?: string | null;
   impact_en?: string | null;
   confidence_en?: string | null;
 }
@@ -396,7 +399,7 @@ const titleCase = (s: string) => s.replace(/\b([a-z])/g, (c) => c.toUpperCase())
 export function parseEccc(fc: FeatureCollection<EcccProps>, now = trueNow()): WeatherAlert[] {
   const live = (fc.features ?? []).filter((f) => {
     const end = Date.parse(f.properties.event_end_datetime || f.properties.expiration_datetime || "");
-    return f.properties.alert_name_en && (!Number.isFinite(end) || end > now);
+    return f.properties.alert_name_en && f.properties.status_en?.toLowerCase() !== "ended" && !isPast(end, now);
   });
   const key = (p: EcccProps) => [p.alert_code, p.alert_name_en, p.province, p.publication_datetime, (p.alert_text_en ?? "").slice(0, 120)].join("|");
   // Which areas each alert names, collected once: there can be hundreds of features per alert.
@@ -497,7 +500,7 @@ const DWD_SEVERITY: Record<string, string> = { Minor: "Minor", Moderate: "Modera
 export function parseDwd(fc: FeatureCollection<DwdProps>, now = trueNow()): WeatherAlert[] {
   const live = (fc.features ?? []).filter((f) => {
     const end = Date.parse(f.properties.EXPIRES ?? "");
-    return f.properties.IDENTIFIER && f.properties.EVENT && (!Number.isFinite(end) || end > now);
+    return f.properties.IDENTIFIER && f.properties.EVENT && !isPast(end, now);
   });
   return group(live, (p) => p.IDENTIFIER!, 0.004).flatMap(({ props: p, polys }) => {
     const geometry = merge(polys);
@@ -660,7 +663,7 @@ export const hazardsFeed: Feed<HazardsResponse> = {
       if (r.status === "rejected" || r.value.missing?.length !== 0) failed.push(picked[i]!.id);
     });
     const now = trueNow();
-    const current = (a: WeatherAlert) => Date.parse(a.ends ?? a.expires) > now;
+    const current = (a: WeatherAlert) => !hasEnded(a, now);
     // Nothing new from any source and nothing ended: the very same answer, so the route doesn't write out 2 MB again
     // and a browser that has it gets an empty 304 (a new `updated` each time would make every answer look changed).
     const key = picked.map((s) => s.id).join(",");

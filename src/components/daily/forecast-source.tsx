@@ -115,7 +115,7 @@ export function ForecastSource({ f, now, className }: { f: Forecast; now: number
         >
           <span aria-hidden className="min-w-0">
             <b className="mr-1.5 font-semibold text-accent">{t(chosen.label)}</b>
-            {rich(age, { source: <span className="whitespace-nowrap">{from}</span> })}
+            {rich(age, { source: <span className="inline-block max-w-full">{from}</span> })}
           </span>
           <ChevronDown className="size-[0.9375rem] shrink-0" aria-hidden />
           <select

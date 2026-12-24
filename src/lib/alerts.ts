@@ -3,13 +3,13 @@
  * (PDS / emergency / observed / destructive) and a severity rank used for
  * sorting and z-ordering polygons.
  */
+import { isPast, trueNow, trueTime } from "./feeds/true-time";
 import { eventLine } from "./alerting/told";
 import type { AlertsResponse, WeatherAlert } from "./api/types";
 import type { HazardsResponse } from "./feeds/hazards";
 import { geometryContains, haversineKm, type LatLon, type PolygonalGeometry } from "./geo";
 import { parseEventMotion } from "./science/storm-motion";
 import { US_STATES } from "./us-states";
-import { trueNow } from "./feeds/true-time";
 import { knownAt } from "./warnings-age";
 
 /**
@@ -425,7 +425,7 @@ export function clockOff(listChanged: string | undefined, now: number): number {
 export function normalizeAlerts(features: RawAlertFeature[], now = trueNow()): WeatherAlert[] {
   return features
     // A cancellation carries the warning's event and rank but ends it: never show or notify it as one.
-    .filter((f) => f?.properties?.event && f.properties.messageType !== "Cancel" && Date.parse(f.properties.ends ?? f.properties.expires) > now)
+    .filter((f) => f?.properties?.event && f.properties.messageType !== "Cancel" && !hasEnded(f.properties, now))
     .map(normalizeAlert)
     .sort((a, b) => b.rank - a.rank || Date.parse(b.sent) - Date.parse(a.sent));
 }
@@ -463,7 +463,7 @@ const KEEP_MS = 15 * 60_000;
 export function keepFailedSources(next: HazardsResponse, before: HazardsResponse | undefined, loadedAt: number, now = Date.now()): HazardsResponse {
   if (next.asOf) next = { ...next, kept: { nws: next.asOf } };
   if (!next.failed.length || !before) return next;
-  const on = (a: WeatherAlert) => Date.parse(a.ends ?? a.expires) > now;
+  const on = (a: WeatherAlert) => !hasEnded(a, trueTime(now));
   const lacking = next.missing && new Set(next.missing);
   const held = lacking ? before.alerts.filter((a) => on(a) && lacking.delete(a.id)) : [];
   // It isn't known what's out, and the last answer lacked some shapes itself: what it lacked is still missing.
@@ -515,12 +515,15 @@ export function joinHazards(sources: readonly (LoadState & { data?: HazardsRespo
 export function hazardsIncomplete({ data, sources }: ReturnType<typeof joinHazards>, now: number): boolean {
   const kept = data?.kept ?? {};
   // A source that failed but still shows its last polygons (`kept`) isn't missing anything yet, while those aren't old.
-  return sources.some((q) => alertsUnknown(q, now)) || !!data?.missing?.length || (data?.failed ?? []).some((s) => !kept[s]) || Object.values(kept).some((at) => now - at > STALE_MS);
+  return sources.some((q) => alertsUnknown(q, now)) || !!data?.missing?.length || (data?.failed ?? []).some((s) => !kept[s]) || Object.values(kept).some((at) => now - trueTime(at) > STALE_MS);
 }
+
+/** Whether an alert has ended, by every clock there is (`isPast`). */
+export const hasEnded = (a: { ends?: string | null; expires: string }, now: number): boolean => isPast(Date.parse(a.ends ?? a.expires), now);
 
 /** The alerts that haven't ended yet; the same list when none has (a failing feed keeps its last answer, ended warnings and all). */
 export function inEffect<T extends Pick<WeatherAlert, "ends" | "expires">>(alerts: T[], now: number): T[] {
-  const over = (a: T) => Date.parse(a.ends ?? a.expires) <= now;
+  const over = (a: T) => hasEnded(a, now);
   return alerts.some(over) ? alerts.filter((a) => !over(a)) : alerts;
 }
 
@@ -611,9 +614,10 @@ export function alertsUnknown(
   q: { data?: unknown; error: unknown; errorUpdateCount: number; failureCount?: number; fetchStatus: string; dataUpdatedAt: number },
   now: number,
 ): boolean {
-  if (q.fetchStatus === "paused") return !q.data || now - q.dataUpdatedAt > STALE_MS; // no connection
+  const loadedAt = trueTime(q.dataUpdatedAt);
+  if (q.fetchStatus === "paused") return !q.data || now - loadedAt > STALE_MS; // no connection
   // With nothing loaded yet, a new try clears `error` while it runs: it still has only failed so far.
   // And after the second failed try there's no telling how long the rest take.
   if (!q.data) return q.error != null || q.errorUpdateCount > 0 || (q.failureCount ?? 0) > 1;
-  return q.error != null && now - q.dataUpdatedAt > STALE_MS;
+  return q.error != null && now - loadedAt > STALE_MS;
 }

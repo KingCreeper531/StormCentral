@@ -11,11 +11,11 @@ import { LSR_HOURS, type RadarData } from "./use-radar-data";
 import { WarningSquares } from "./warning-squares";
 
 /** The warnings near the place, or every one in the country, as squares or as a list. */
-export const WarningsTab = memo(function WarningsTab({ data: d, uncovered, selectedId, onFocus }: { data: RadarData; uncovered: boolean; selectedId: string | null; onFocus: (a: WeatherAlert) => void }) {
+export const WarningsTab = memo(function WarningsTab({ data: d, selectedId, onFocus }: { data: RadarData; selectedId: string | null; onFocus: (a: WeatherAlert) => void }) {
   const t = useT();
   const fmt = useFormat();
   const { radar, setRadar, now, warningZone, archived } = d;
-  const { national, warnings, nationalFailed, warningsFailed, warningsLoading, hazardsFailed, partial, error, ranked, reportsFor } = d.alerts;
+  const { national, warnings, nationalFailed, warningsFailed, warningsLoading, hazardsFailed, partial, error, ranked, reportsFor, allAsked } = d.alerts;
   const squares = radar.warningsView === "squares";
   const all = radar.warningsScope === "all";
   const items = all ? [...warnings].sort((x, y) => y.rank - x.rank || Date.parse(x.ends ?? x.expires) - Date.parse(y.ends ?? y.expires)) : ranked.map((r) => r.alert);
@@ -23,7 +23,7 @@ export const WarningsTab = memo(function WarningsTab({ data: d, uncovered, selec
   const pending = squares && all ? !items.length && (nationalFailed || !national.data) : !ranked.length && (warningsFailed || warningsLoading);
   const within = { distance: fmt.distanceKm(d.radiusKm), place: d.placeName, n: LSR_HOURS };
   // Not "none": a watch or a county-wide alert may be missing.
-  const noneNearby = partial ? t("Watches and county-wide alerts couldn't be loaded.") : uncovered ? t("No US warnings within {distance}", within) : t("No active warnings within {distance}", within);
+  const noneNearby = partial ? t("Watches and county-wide alerts couldn't be loaded.") : allAsked ? t("No storm warnings within {distance}", within) : t("No US storm warnings within {distance}", within);
   return (
     <>
       <div className="flex flex-wrap items-center gap-2 px-3 pt-3 md:px-5">
@@ -75,7 +75,7 @@ export const WarningsTab = memo(function WarningsTab({ data: d, uncovered, selec
               onSelect={onFocus}
               now={now}
               timeZone={warningZone}
-              emptyTitle={archived ? t("No warnings in effect then") : all ? t("No active warnings in the US") : noneNearby}
+              emptyTitle={archived ? t("No warnings in effect then") : all ? t("No storm warnings in the US") : noneNearby}
             />
           ) : (
             <AlertList items={ranked} selectedId={selectedId} onSelect={onFocus} now={now} timeZone={warningZone} emptyTitle={archived ? t("No warnings in effect then") : noneNearby} />

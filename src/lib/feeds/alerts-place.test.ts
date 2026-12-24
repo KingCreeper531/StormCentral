@@ -72,7 +72,8 @@ describe("a place the weather service gives no answer for", () => {
     vi.setSystemTime(Date.now() + 30 * MIN);
     await expect(after(3_000, load())).rejects.toMatchObject({ status: 503 });
     all = () => [];
-    await expect(after(3_000, load("lat=52.5&lon=13.4"))).rejects.toMatchObject({ status: 503 });
+    // Berlin, Toronto, Monterrey: the national list has none for them, and saying so would mean nothing.
+    for (const at of ["lat=52.5&lon=13.4", "lat=43.7&lon=-79.4", "lat=25.7&lon=-100.3"]) await expect(after(3_000, load(at))).rejects.toMatchObject({ status: 503 });
     place = () => 400;
     await expect(after(3_000, load())).rejects.toMatchObject({ status: 400 });
   });

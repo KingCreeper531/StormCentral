@@ -30,7 +30,7 @@ where the repository variable `SHORTS_ENABLED` is `true`.
 | `*.html`, `common.js` | The page that draws each kind |
 | `render.ts` | Chromium draws a page frame by frame into ffmpeg |
 | `narration.ts`, `voice.ts` | The narrator's script, timed to the scenes, read by edge-tts. When its service has no voice free, `scripts/offline-voice.sh` reads it on the same computer. A video with a line that can't be heard isn't uploaded |
-| `post.ts`, `retry.ts` | What counts as posted; and every hour, another try for a video that had no voice or that YouTube didn't take |
+| `post.ts`, `retry.ts` | What counts as posted; and every hour, another try for a video whose data couldn't be loaded, that had no voice or that YouTube didn't take |
 | `script.ts` | A language model may reword the script. Every line is checked against the data (numbers, places, days, hazards, "no" and "not"), and one that fails is read as written |
 | `variety.ts` | Remembers recent posts, so nothing repeats and the look changes from post to post |
 | `breaking-check.ts` | The quick look for a new event, without a browser |

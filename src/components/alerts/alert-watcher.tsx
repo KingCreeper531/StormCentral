@@ -7,7 +7,7 @@ import { getJson } from "@/lib/api/http";
 import { fetchAirQuality, fetchNowcast, type Forecast } from "@/lib/api/open-meteo";
 import type { AlertsResponse } from "@/lib/api/types";
 import { checkRules, checkWarnings, TOLD_KEYS, widgetSnapshot, type EngineIO } from "@/lib/alerting/engine";
-import { clockOff } from "@/lib/alerts";
+import { ownTime, trueNow } from "@/lib/feeds/true-time";
 import { checkActivity, checkBriefing, checkLightning, checkRainSoon, checkSpotterReports, checkStorms, type ExtrasIO } from "@/lib/alerting/extras";
 import type { ActivityItem, BlockedUserDto, FeedResponse } from "@/lib/community";
 import { translator, type Lang } from "@/lib/i18n/core";
@@ -91,34 +91,33 @@ export function useWatchConfig(): WatchConfig | null {
 
 /** The widget snapshot for the selected location from whatever the app has loaded, with today's highlight. */
 export function buildWidget(qc: QueryClient, loc: AppLocation, unit: "F" | "C", lang: Lang = "en") {
-  const now = Date.now();
+  const now = trueNow();
   const f = qc.getQueryData<Forecast>(qk.forecast(loc)) ?? null;
   const local = knownAlerts(qc, loc).here;
   const climate = qc.getQueryData<ClimateResponse>(qk.climate(loc)) ?? null;
   const notes = qc.getQueryData<ForecasterNotesResponse>(qk.forecasterNotes(loc)) ?? null;
   const note = widgetNote(f, climate, notes, unit, now, translator(lang));
-  return widgetSnapshot({ id: CURRENT_PLACE_ID, name: loc.name, lat: loc.lat, lon: loc.lon }, unit, f, local, now, note, lang);
+  const widget = widgetSnapshot({ id: CURRENT_PLACE_ID, name: loc.name, lat: loc.lat, lon: loc.lon }, unit, f, local, now, note, lang);
+  // The widget works out by the phone's clock how old this is.
+  return { ...widget, updated: new Date(ownTime(now)).toISOString() };
 }
 
 /** The forecast the app has loaded for a location, for Android's own code (lib/stored-forecast); null until there is one. */
 function loadedForecast(qc: QueryClient, loc: AppLocation) {
   const f = qc.getQueryData<Forecast>(qk.forecast(loc));
-  return f ? storedForecast(loc, f, Date.now()) : null;
+  return f ? storedForecast(loc, f, trueNow()) : null;
 }
 
-/** How far this device's clock was off by the last list of warnings, and when each place's list last changed, by that clock. */
-let off = 0;
+/** When each place's list of warnings last changed, by this device's clock. */
 const listAt = new Map<string, number>();
 const pointOf = (lat: number, lon: number) => `lat=${lat.toFixed(3)}&lon=${lon.toFixed(3)}`;
 
 const pageIO: EngineIO = {
-  now: () => Date.now() + off,
+  now: trueNow,
   // Through our own /api route: cached server-side, and in the Android bundle served in-process.
   fetchAlerts: async (lat, lon) => {
     const { alerts, listChanged } = await getJson<AlertsResponse>(`/api/alerts?${pointOf(lat, lon)}`);
-    // (A list that stands in doesn't say: AlertsResponse.partial.)
-    if (listChanged) off = clockOff(listChanged, Date.now());
-    listAt.set(pointOf(lat, lon), Date.parse(listChanged ?? "") - off);
+    listAt.set(pointOf(lat, lon), ownTime(Date.parse(listChanged ?? "")));
     return alerts;
   },
   // As the page loads it, so a briefing says the same high as the page.
@@ -149,7 +148,7 @@ function extrasIO(io: EngineIO): ExtrasIO {
   return {
     now: io.now,
     localClock: () => {
-      const d = new Date();
+      const d = new Date(trueNow());
       return { minutes: d.getHours() * 60 + d.getMinutes(), day: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}` };
     },
     fetchForecast: io.fetchForecast,

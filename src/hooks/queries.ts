@@ -16,7 +16,7 @@ import { fetchAirGrid, fetchAirQuality, fetchRecentPrecip, type GridVariable } f
 import { keyTag, loadForecast } from "@/lib/forecast-load";
 import { translator } from "@/lib/i18n/core";
 import { currentLang } from "@/lib/i18n/use-t";
-import type {
+import type { AlertSource,
   AlertsResponse,
   GnssResponse,
   OutlookKind,
@@ -51,6 +51,7 @@ import type { WeatherAlert } from "@/lib/api/types";
 import type { SpotterWarningsResponse } from "@/lib/warngen/schema";
 import type { ChasersResponse } from "@/lib/chasers";
 import type { ChaserStreamsResponse } from "@/lib/chaser-streams";
+import { trueNow } from "@/lib/feeds/true-time";
 import { toWebcam, type WebcamsResponse } from "@/lib/webcams";
 
 // Request URLs use the same rounding as their query keys, so nearby users share the CDN's cached response.
@@ -191,7 +192,7 @@ export function useLocalAlerts() {
     queryFn: async ({ signal }) => {
       const answer = await getJson<AlertsResponse>(`/api/alerts?lat=${r3(loc.lat)}&lon=${r3(loc.lon)}`, { signal }).catch((err): AlertsResponse => {
         // The NWS answers 400 for places outside the area it covers: nothing failed, but it can't say there are no warnings there.
-        if (err instanceof HttpError && err.status === 400) return { alerts: [], updated: new Date().toISOString(), covered: false };
+        if (err instanceof HttpError && err.status === 400) return { alerts: [], updated: new Date(trueNow()).toISOString(), covered: false };
         throw err;
       });
       const now = Date.now();
@@ -277,6 +278,23 @@ const HAZARDS_MS = IS_STATIC_BUNDLE ? 5 * 60_000 : 2 * 60_000;
 /** The server keeps the US map ready (feeds/held-shapes.ts) and only sends it again when something changed. */
 const US_MAP_MS = IS_STATIC_BUNDLE ? HAZARDS_MS : 60_000;
 
+/** One source's list of hazards. */
+const hazardsOf = (source: AlertSource) => ({
+  queryKey: ["hazards", source] as const,
+  queryFn: async ({ signal, client, queryKey }: QueryFunctionContext) => {
+    // A slow phone may need most of a minute for the US map.
+    const next = await getJson<HazardsResponse>(`/api/hazards?sources=${source}`, { signal, timeoutMs: source === "nws" ? 60_000 : 40_000 });
+    const last = client.getQueryState<HazardsResponse>(queryKey);
+    return keepFailedSources(next, last?.data, last?.dataUpdatedAt ?? 0);
+  },
+});
+
+/** Environment Canada's warnings, for a place in Canada: on every page, not only with the radar's map. */
+export function useCanadaWarnings(enabled: boolean) {
+  const hydrated = useAppStore((s) => s.hydrated);
+  return useQuery({ ...hazardsOf("eccc"), enabled: hydrated && enabled, refetchInterval: HAZARDS_MS, staleTime: 90_000 });
+}
+
 /**
  * Every hazard polygon (watches, advisories, statements, marine, SPC/WPC
  * discussions, other countries' warnings) for the radar maps. Each source is
@@ -289,13 +307,7 @@ export function useHazards(enabled: boolean, us = true) {
   const intl = useAppStore((s) => s.radar.intlAlerts);
   return useQueries({
     queries: [...(us ? US_HAZARDS : []), ...(intl ? FOREIGN_HAZARDS : [])].map((source) => ({
-      queryKey: ["hazards", source] as const,
-      queryFn: async ({ signal, client, queryKey }: QueryFunctionContext) => {
-        // A slow phone may need most of a minute for the US map.
-        const next = await getJson<HazardsResponse>(`/api/hazards?sources=${source}`, { signal, timeoutMs: source === "nws" ? 60_000 : 40_000 });
-        const last = client.getQueryState<HazardsResponse>(queryKey);
-        return keepFailedSources(next, last?.data, last?.dataUpdatedAt ?? 0);
-      },
+      ...hazardsOf(source),
       enabled: hydrated && enabled,
       // The US map isn't whole yet, or old: soon again.
       refetchInterval: ({ state: { data } }: { state: { data?: HazardsResponse } }) =>

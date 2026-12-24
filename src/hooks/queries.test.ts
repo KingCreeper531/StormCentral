@@ -146,6 +146,14 @@ describe("an older list from our server", () => {
     expect(await shown("local", [{ ...warned, listChanged }, none])).toEqual([{ ids: ["flood"] }, { ids: [] }]);
   });
 
+  it.each(["local", "national"] as const)("shows a warning sent since, also in a list that says it changed earlier (%s)", async (scope) => {
+    const later = alert({ id: "new", sent: at(1) });
+    // One without anything new doesn't bring back what is over...
+    expect(await shown(scope, [{ ...none, listChanged: at(0) }, warned])).toEqual([{ ids: [] }, { ids: [], old: 80 }]);
+    // ...and one with a new warning shows it at once.
+    expect(await shown(scope, [{ ...none, listChanged: at(0) }, { alerts: [later], listChanged: at(-1) }])).toEqual([{ ids: [] }, { ids: ["new"] }]);
+  });
+
   it("isn't taken either when it's the national one standing in for the place's", async () => {
     expect(await shown("local", [warned, { ...none, partial: true }, { ...none, listChanged: at(1), partial: true }])).toEqual([{ ids: ["flood"] }, { ids: ["flood"], old: 80 }, { ids: [] }]);
   });

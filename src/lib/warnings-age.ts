@@ -1,3 +1,5 @@
+import { trueTime } from "./feeds/true-time";
+
 /**
  * How old a list of warnings already was when it got here. While the National Weather Service doesn't answer, our server
  * goes on giving out its last list for a few minutes and says how old that is (feeds/alerts.ts). Never worked out from
@@ -29,16 +31,19 @@ const NEWER_MS = 5 * MIN;
  * one that's over. `listChanged` tells which is older, and for a list standing in its age does (in half minutes, so a
  * little older is the same one).
  */
-export function newest<T extends { old?: number; listChanged?: string }>(answer: T, before: { data?: T; dataUpdatedAt: number } | undefined, now: number): T {
+export function newest<T extends { old?: number; listChanged?: string; alerts?: readonly unknown[] }>(answer: T, before: { data?: T; dataUpdatedAt: number } | undefined, now: number): T {
   if (!before?.data || !before.dataUpdatedAt) return answer;
   const at = knownAt(before);
-  const changedBefore = Date.parse(answer.listChanged ?? "") < Date.parse(before.data.listChanged ?? "") && Math.abs(now - at) < NEWER_MS;
+  const mineChanged = Date.parse(before.data.listChanged ?? "");
+  // The weather service's servers don't always agree on when. A message from after mine proves a list newer all the same.
+  const sentSince = answer.alerts?.some((a) => Date.parse((a as { sent?: string }).sent ?? "") > mineChanged);
+  const changedBefore = Date.parse(answer.listChanged ?? "") < mineChanged && !sentSince && Math.abs(now - at) < NEWER_MS;
   const standsIn = !!answer.old && at - knownAt({ data: answer, dataUpdatedAt: now }) > MIN;
   return changedBefore || standsIn ? { ...before.data, old: Math.max(1, Math.round((now - at) / 1000)) } : answer;
 }
 
-/** The oldest of the lists on the screen. One left from an earlier look at the radar isn't on it. */
+/** The oldest of the lists on the screen, as time of day like `now`. One left from an earlier look at the radar isn't on it. */
 export function oldestSince(lists: readonly Asked[], now: number): number | null {
-  const since = lists.filter((l) => now - l.dataUpdatedAt < LEFT_MS).map(oldSince).filter((at) => at !== null);
+  const since = lists.filter((l) => now - trueTime(l.dataUpdatedAt) < LEFT_MS).map(oldSince).filter((at) => at !== null).map(trueTime);
   return since.length ? Math.min(...since) : null;
 }

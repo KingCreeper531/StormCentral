@@ -65,7 +65,7 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;
   if (request.mode === "navigate") event.respondWith(shellPage(request, event));
   else if (url.pathname + url.search === ICON) event.respondWith(appIcon(event));
-  else if (url.pathname.startsWith("/_next/static/") || /^\/(icons|vendor)\//.test(url.pathname)) {
+  else if (url.pathname.startsWith("/_next/static/") || /^\/(icons|vendor|fonts\/map)\//.test(url.pathname)) {
     event.respondWith(shellAsset(request, event));
   }
 });

@@ -1,39 +1,75 @@
 /**
- * The right time, on a server whose clock is wrong. "Is this warning over?" goes by the clock: two hours fast, and every
- * tornado warning is gone from the map without a word. So our clock is compared with the time other services put on
- * their answers (`Date`), and what is about the time of day goes by `trueNow` instead. /api/health says so.
+ * The right time, wherever the clock is wrong. "Is this warning over?" goes by the clock: two hours fast, and a tornado
+ * warning in effect is gone from the map without a word. So whatever is about the time of day goes by `trueNow`:
+ *  - on our server, its clock corrected by the time other services put on their answers (`compareClock`);
+ *  - in a page, the device's corrected by what our server says (`setClock`, by device-clock.ts).
  *
- * How long ago something was (how old a stored answer is, when to ask again) stays with the server's own clock, which
+ * How long ago something was (how old a stored answer is, when to ask again) stays with the machine's own clock, which
  * runs evenly even when it's wrong. Going by a corrected one, a stored answer would count as fresh for hours once the
- * time is put back.
- *
- * Another's time may be wrong too, or an old answer kept on the way. Putting ours back can only show a warning a little
- * longer, so the weather service's word is enough for that. Putting it forward ends warnings, so it takes two services
- * that say the same; and our own clock counts as one of them when it agrees.
+ * time is put back. `trueTime` makes a time of day of a moment noted by it.
  */
+interface State {
+  /** Added to our own clock. */
+  offset: number;
+  /** Whether anything has said yet that the clock is right, or by how much it's wrong. */
+  checked: boolean;
+  /** Server: what each service last said our clock is off by, and when (by our clock). */
+  said: Map<string, { off: number; at: number }>;
+  /** Page: the same by the weather service's own list, which only tells of a clock that's fast (`clockOff`): 0 or below. */
+  list: number;
+}
+/** One per process or page: Next.js has this module more than once. */
+const g = globalThis as typeof globalThis & { __stormcentralClock?: State };
+const s = (g.__stormcentralClock ??= { offset: 0, checked: false, said: new Map(), list: 0 });
+
+/** The time of day. */
+export const trueNow = () => Date.now() + s.offset;
+/** A moment noted by our own clock (`Date.now()`, a query's `dataUpdatedAt`) as time of day. 0 is "never" and stays. */
+export const trueTime = (own: number) => own && own + s.offset;
+/** The other way: what our own clock says at that moment. */
+export const ownTime = (time: number) => time - s.offset;
+
+/**
+ * Whether an end has passed. Hiding a warning that's in effect is the worst this app can do.
+ *
+ * On our server, by the corrected time (`now` is `trueNow()` there). In a page, only when every clock says so: the
+ * device's own, our server's, which can be the wrong one too, and the weather service's. One that shows too long is gone
+ * with the weather service's next list, which has only what's in effect. And never on a page that nobody has told the
+ * time yet: an alert that shows its end is better than one that's missing.
+ */
+export function isPast(end: number, now: number): boolean {
+  if (typeof window === "undefined") return end <= now;
+  return s.checked && end <= now + Math.min(0, -s.offset, s.list - s.offset);
+}
+
+/* ---------- In a page (device-clock.ts) ---------- */
+
+export function setClock(offset: number, checked: boolean): void {
+  s.offset = offset;
+  s.checked = checked;
+}
+export const clockOffset = () => s.offset;
+/** Whether anything has told this page the time (since its clock was set). */
+export const clockIsSure = () => s.checked;
+export function setListClock(offset: number): void {
+  s.list = offset;
+}
+
+/* ---------- On our server ---------- */
+
 const OFF_MS = 2 * 60_000;
 const AGREE_MS = 10_000;
 /** What one service said counts for the next one's this long. */
 const WITNESS_MS = 10 * 60_000;
 const WEATHER_SERVICE = "api.weather.gov";
 
-interface State {
-  /** Added to our clock. */
-  offset: number;
-  checked: boolean;
-  /** What each service last said our clock is off by, and when (by our clock). */
-  said: Map<string, { off: number; at: number }>;
-}
-/** One per process: Next.js has this module more than once. */
-const g = globalThis as typeof globalThis & { __stormcentralClock?: State };
-const s = (g.__stormcentralClock ??= { offset: 0, checked: false, said: new Map() });
-
-/** The time of day. In a browser or the phone app, simply the device's. */
-export const trueNow = () => Date.now() + s.offset;
-/** A moment noted by our own clock, as time of day. */
-export const trueTime = (own: number) => own + s.offset;
-
-/** What an answer from `host` says about our clock. `sentAt`: when it was asked for (Date.now()). */
+/**
+ * What an answer from `host` says about our clock. `sentAt`: when it was asked for (Date.now()).
+ *
+ * Another's time may be wrong too, or an old answer kept on the way. Putting ours back can only show a warning a little
+ * longer, so the weather service's word is enough for that. Putting it forward ends warnings, so it takes two services
+ * that say the same; and our own clock counts as one of them when it agrees.
+ */
 export function compareClock(host: string, headers: Pick<Headers, "get">, sentAt: number): void {
   const date = Date.parse(headers.get("date") ?? "");
   if (!Number.isFinite(date)) return;

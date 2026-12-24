@@ -3,7 +3,9 @@ import { HttpError } from "../api/http-error";
 import { geometryContains, type LatLon, type PolygonalGeometry } from "../geo";
 import { archiveMaxAge, archiveTime, isoMinute } from "../radar/archive";
 import type { AlertsResponse, WeatherAlert } from "../api/types";
+import { isAbroad } from "../abroad";
 import { cached } from "./cache";
+import { hearList } from "../device-clock";
 import type { Feed } from "./types";
 import { badParams, crowded, featuresOf, parseLatLon, upstreamJson, upstreamText } from "./upstream";
 import { trueNow } from "./true-time";
@@ -36,12 +38,16 @@ function withAge(list: AlertsResponse): AlertsResponse {
   return now;
 }
 
+/** The time for a list just loaded. On a server whose clock is still fast, by the list itself (a page has more to go by: device-clock.ts). */
+const listNow = (changed: string | undefined) => (typeof window === "undefined" ? trueNow() + clockOff(changed, trueNow()) : trueNow());
+
 /** Everybody's storm-based warnings. */
 const national = async (): Promise<AlertsResponse> =>
   withAge(await cached("alerts:national", 45_000, async () => {
     const url = `${NWS}?status=actual&message_type=alert,update&event=${POLYGON_EVENTS.map(encodeURIComponent).join(",")}`;
     const raw = await upstreamJson<{ features?: RawAlertFeature[]; updated?: string }>(url, { headers: HEADERS, timeoutMs: 20_000 });
-    const alerts = normalizeAlerts(featuresOf(raw)).filter((a) => a.geometry);
+    hearList(raw.updated);
+    const alerts = normalizeAlerts(featuresOf(raw), listNow(raw.updated)).filter((a) => a.geometry);
     return fresh({ alerts, updated: new Date(trueNow()).toISOString(), ...(raw.updated && { listChanged: raw.updated }) });
   }, STALE));
 
@@ -54,8 +60,8 @@ async function ownList(p: LatLon): Promise<AlertsResponse> {
   return withAge(await cached(`alerts:${point}`, 60_000, async () => {
     if (crowded("api.weather.gov").waiting >= LONG_LINE) throw new HttpError("Too many requests to api.weather.gov at the moment", 503);
     const raw = await upstreamJson<{ features?: RawAlertFeature[]; updated?: string }>(`${NWS}?status=actual&message_type=alert,update&point=${point}`, { headers: HEADERS });
-    const now = trueNow();
-    return fresh({ alerts: normalizeAlerts(featuresOf(raw), now + clockOff(raw.updated, now)), updated: new Date(now).toISOString(), ...(raw.updated && { listChanged: raw.updated }) });
+    hearList(raw.updated);
+    return fresh({ alerts: normalizeAlerts(featuresOf(raw), listNow(raw.updated)), updated: new Date(trueNow()).toISOString(), ...(raw.updated && { listChanged: raw.updated }) });
   }, STALE));
 }
 
@@ -65,7 +71,7 @@ const OWN_WAIT_MS = 5_000;
 const CROWDED_WAIT_MS = 400;
 /** Roughly where the NWS warns: [south, north, west, east]. Elsewhere the national list says nothing. */
 const NWS_AREA = [[24, 49.6, -125.5, -66.5], [51, 72, -180, -129.5], [51, 54, 172, 180], [18, 23, -161, -154], [17, 19, -68, -64], [13, 21, 144, 147], [-15, -11, -172, -168]] as const;
-const warnsAt = ({ lat, lon }: LatLon) => NWS_AREA.some(([s, n, w, e]) => lat >= s && lat <= n && lon >= w && lon <= e);
+const warnsAt = (p: LatLon) => NWS_AREA.some(([s, n, w, e]) => p.lat >= s && p.lat <= n && p.lon >= w && p.lon <= e) && !isAbroad(p);
 
 /**
  * A place's list. On a storm day thousands ask our server at once, each for a spot of its own, and the weather service
@@ -74,7 +80,7 @@ const warnsAt = ({ lat, lon }: LatLon) => NWS_AREA.some(([s, n, w, e]) => lat >=
  */
 async function placeList(p: LatLon): Promise<AlertsResponse> {
   // (On a phone or in a browser: the server is asked next, or the page says that it doesn't know.)
-  if (typeof window !== "undefined" || !warnsAt(p)) return ownList(p);
+  if (typeof window !== "undefined") return ownList(p);
   const { few, waiting } = crowded("api.weather.gov");
   const own = ownList(p);
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -86,7 +92,7 @@ async function placeList(p: LatLon): Promise<AlertsResponse> {
       return null;
     })
     .finally(() => clearTimeout(timer));
-  if (mine && !mine.old) return mine;
+  if ((mine && !mine.old) || !warnsAt(p)) return own;
   const all = await national().catch(() => null);
   if (!all || (mine && (all.old ?? 0) >= mine.old!)) return own;
   const { alerts, updated, listChanged, old } = all;
