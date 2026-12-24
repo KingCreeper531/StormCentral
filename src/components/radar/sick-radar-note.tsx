@@ -1,8 +1,10 @@
 "use client";
 
 import { CircleAlert } from "lucide-react";
+import { useEffect } from "react";
 import { useSickRadar } from "@/hooks/use-sick-radar";
 import { useT } from "@/lib/i18n/use-t";
+import { useSickNow } from "@/store/sick-radar-store";
 import { Button } from "../ui/button";
 import { useLoop } from "./loop-context";
 import type { RadarData } from "./use-radar-data";
@@ -14,7 +16,12 @@ export function SickRadarNote({ icao, warned, brief, setRadar }: { icao: string;
   const scans = loop.frames.slice(0, loop.liveCount);
   // An estimate of the next hour moves the newest scan on.
   const shown = loop.frames[Math.min(loop.index, loop.liveCount - 1)];
-  const sick = useSickRadar(icao, scans.map((f) => f.time), loop.playing, shown?.time);
+  const { onScreen: sick, newest } = useSickRadar(icao, scans.map((f) => f.time), loop.playing, shown?.time);
+  useEffect(() => {
+    if (!newest) return;
+    useSickNow.setState({ icao });
+    return () => useSickNow.setState({ icao: null });
+  }, [newest, icao]);
   if (!sick) return null;
   if (brief) {
     return (

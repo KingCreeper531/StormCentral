@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { groundOnScreen } from "@/hooks/use-sick-radar";
+import { groundOnScreen, sickByNow } from "@/hooks/use-sick-radar";
 import type { Sweep } from "../pro/nexrad/sweep";
 import { readingGrid } from "./reading";
 import { aloneKm2, enlarged, isSick, onGrid, scanFiles, SICK_KM2, strongKm2 } from "./sick-radar";
@@ -84,7 +84,7 @@ it("asks for the radar's scans of the hour", () => {
 
 describe("the line about it", () => {
   const times = [1, 2, 3, 4];
-  const sick = new Set([2, 3]);
+  const sick = new Map([[1, false], [2, true], [3, true], [4, false]]);
   it("goes by the scan the loop stands on", () => {
     expect(groundOnScreen(sick, times, false, 4)).toBe(false);
     expect(groundOnScreen(sick, times, false, 3)).toBe(true);
@@ -93,5 +93,12 @@ describe("the line about it", () => {
   it("stays while a loop with such a scan plays", () => {
     expect(groundOnScreen(sick, times, true, 4)).toBe(true);
     expect(groundOnScreen(sick, [4, 5], true, 4)).toBe(false);
+  });
+  it("takes the estimate away while the newest scan that could be told is such a one", () => {
+    expect(sickByNow(sick, times)).toBe(false);
+    expect(sickByNow(sick, [1, 2, 3])).toBe(true);
+    // One more has come in, and nobody has looked at it yet.
+    expect(sickByNow(sick, [1, 2, 3, 5])).toBe(true);
+    expect(sickByNow(new Map(), times)).toBe(false);
   });
 });

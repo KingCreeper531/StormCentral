@@ -21,7 +21,7 @@ export function SickRadarLine({ icao, frames, alerts, className }: { icao: strin
   const times = frames.map((f) => f.time);
   const at = useProSync(sync, (s) => frameAt(times, syncTime(s)));
   const playing = useProSync(sync, (s) => s.playing);
-  const sick = useSickRadar(icao, times, playing, times[at]);
+  const { onScreen: sick } = useSickRadar(icao, times, playing, times[at]);
   const radar = getSite(icao);
   const warned = useMemo(() => sick && !!radar && nearAlerts(alerts, [], radar, PICTURE_KM).length > 0, [sick, radar, alerts]);
   if (!sick) return null;
