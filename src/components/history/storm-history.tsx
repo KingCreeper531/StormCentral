@@ -214,10 +214,10 @@ function QueryForm({ place, setPlace, date, setDate, onSubmit }: { place: Choice
                 type="button"
                 aria-labelledby="history-place-label history-place"
                 onClick={() => setEditing(true)}
-                className="flex h-9 w-full min-w-0 items-center gap-2 rounded-[var(--radius-control)] border border-line bg-surface-2 px-3 text-left text-sm text-ink hover:border-line-strong pointer-coarse:h-11"
+                className="flex min-h-9 w-full min-w-0 items-center gap-2 rounded-[var(--radius-control)] border border-line bg-surface-2 px-3 text-left text-sm text-ink hover:border-line-strong max-[17rem]:flex-wrap max-[17rem]:py-2 pointer-coarse:min-h-11"
               >
                 <MapPin className="size-4 shrink-0 text-ink-2" aria-hidden />
-                <span className="min-w-0 flex-1 truncate">{place.label}</span>
+                <span className="min-w-0 flex-1 truncate max-[17rem]:flex-auto max-[17rem]:whitespace-normal">{place.label}</span>
                 <span className="shrink-0 note">{t("Change")}</span>
               </button>
             ) : (
