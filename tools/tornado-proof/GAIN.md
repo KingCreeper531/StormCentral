@@ -32,5 +32,14 @@ They are worn. Both older paths have looked at them many times (LEDGER.md), one 
 3. **One exam** on the 55 closed days of 2023 to 2025 (`closed-days.txt` of the builders), which no path has learned from. The candidate needs more right marks there than ProbTor at listed storms at the same number of marks. 55 days are few: the exam is there to catch a gross mistake before a block is spent, not to prove anything. Once for each frozen version; one that fails gets no second look there after small changes.
 4. Then one block, once. Only that decides.
 
+### Days beside the exam days
+Decided 2026-12-24, 19:00 UTC, before the exam was used. The 55 exam days have 126 tornadoes. Within 3 days of them lie 239 of the 688 other free days since 2023, with 657 of 2,790 tornadoes. Leaving all of those out everywhere would cost more than the exam is worth. So:
+- **A candidate is frozen as one recipe and two models,** both with a hash before the exam: the same inputs, settings, seeds and levels.
+  - **The exam model** has learned from no exam day and from no day within 3 days of one, in every path and in every joining step.
+  - **The final model** has learned from all free days but the exam days. It goes to the block. The closed weeks have their own clear days around them, so nothing touches there.
+- **The two may not differ in anything but the days.** The levels come from the open days, not from the exam.
+- **Choosing ideas** on the days beside the exam stays allowed, for every session. A choice between a few ideas carries far less over than learning does, and without these days the newer years would lose a third of theirs.
+- **What that means for the exam:** some weather systems of the exam days were already on the neighbouring days when ideas were chosen. The exam can therefore look a little too good. It still shows a gross mistake, and that is all it is for. A good exam is never quoted as a proof. **Only the block decides.**
+
 ## Inputs that people steer
 Some data exists or looks different *because* a forecaster expected a tornado: the satellite's one-minute sectors that are pointed at dangerous storms, extra weather balloons, and how the radar scans (pattern, extra low scans). They are there in time, so they aren't a leak in time, but they carry a person's forecast, like a warning does. Such a thing is not an input by itself ("a one-minute sector is there", "an extra balloon went up", the scan pattern). If measurements from it are used, also count once without them, and say so.
