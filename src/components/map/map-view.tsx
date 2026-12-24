@@ -427,23 +427,26 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
         <div ref={container} className="h-full w-full" style={{ background: ground }} />
         {graphics !== "fine" && supported && (
           // Clear of what a phone's radar has along the map's top.
-          <div className="absolute inset-0 grid place-content-center justify-items-center gap-3 p-4 pt-[calc(var(--slab-h,0px)_+_1rem)] text-center text-[13px] text-ink-2">
+          <div className="absolute inset-0 grid place-content-center justify-items-center p-4 pt-[calc(var(--slab-h,0px)_+_1rem)] text-center text-[13px] text-ink-2">
             {graphics === "gone" ? (
-              <>
+              // On a ground of its own: the page's light words can't be read on a light map.
+              <div className="grid max-w-72 justify-items-center gap-3 rounded-[var(--radius-panel)] border border-line-strong bg-surface-2 p-4 text-ink">
                 <p role="status">{t("The map stopped working. Forecasts and warnings still work.")}</p>
-                <button type="button" onClick={() => watch.current?.tryAgain()} className="min-h-11 rounded-[var(--radius-control)] border border-line-strong bg-surface-2 px-4 text-sm font-semibold text-ink">
+                <button type="button" onClick={() => watch.current?.tryAgain()} className="min-h-11 rounded-[var(--radius-control)] border border-line-strong bg-surface-3 px-4 text-sm font-semibold">
                   {t("Try again")}
                 </button>
-              </>
+              </div>
             ) : (
               <p className="label animate-[air-in_0.3s_0.5s_both] rounded-md bg-surface-2 px-2.5 py-1.5">{t("Loading map")}</p>
             )}
           </div>
         )}
         {!supported && (
-          <p className="absolute inset-0 grid place-items-center p-4 text-center text-[13px] text-ink-3">
-            {t("The map needs WebGL 2, which isn't available on this device. Forecasts and warnings still work.")}
-          </p>
+          <div className="absolute inset-0 grid place-items-center p-4 pt-[calc(var(--slab-h,0px)_+_1rem)] text-center text-[13px]">
+            <p className="max-w-72 rounded-[var(--radius-panel)] border border-line-strong bg-surface-2 p-4 text-ink">
+              {t("The map needs WebGL 2, which isn't available on this device. Forecasts and warnings still work.")}
+            </p>
+          </div>
         )}
       </div>
       {early && opening?.(early.map, early.dressed)}
