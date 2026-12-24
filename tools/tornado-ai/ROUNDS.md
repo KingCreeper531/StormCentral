@@ -221,5 +221,21 @@ Against the warnings themselves (first right mark of each tornado, counted from 
 
 **The model is behind the warnings, also in time.** At the warnings' own number of marks, 171 tornadoes are found by both; the model is first for 68 of them (40 of 100, 33 to 47), in the middle it's 4 minutes later. 48 tornadoes are found by the model and by no warning mark. So its use can only be beside the warnings, not instead of them.
 
-### Idea 3 (running): the rotation in m/s
+### Idea 3: the rotation in m/s
 A lead from the storm twins' rotation check: the measured rotation of the lowest scans seems to know something ProbTor doesn't use. `turn.py` measures it in the network's own input (two lowest tilts, unfolded): turning, rotation speed, largest jump between neighboring beams, and the correlation coefficient as a check. On an artificial vortex of 25 m/s it reads 23, 22 and 18 m/s at 30, 60 and 100 km, and 9 or less when it turns the other way. To be judged on days outside the count.
+
+**First answer (140 days of 2023 to 2025, 768 tornadoes, none of them compare days; second step learned and judged in folds on them; first step from 2020 to 2022).** Right marks / early right marks at the same number of marks a day:
+
+| marks a day | ProbTor, listed storms | chance + ProbTor (line) | + rotation in m/s (line) | + network (line) | + network (trees) | + network + rotation (trees) |
+|---|---|---|---|---|---|---|
+| 0.7 | 20 / 1 | 33 / 1 | 49 / 3 | 70 / 0 | 69 / 0 | 70 / 0 |
+| 1.4 | 44 / 4 | 63 / 7 | 78 / 5 | 112 / 3 | 115 / 2 | 116 / 0 |
+| 2.7 | 85 / 12 | 91 / 11 | 126 / 9 | 158 / 13 | 166 / 11 | 169 / 11 |
+| 5 | 122 / 26 | 156 / 25 | 164 / 23 | 218 / 24 | 220 / 27 | 230 / 28 |
+| 8 | 151 / 30 | 183 / 33 | 213 / 42 | 259 / 44 | 260 / 35 | 267 / 47 |
+
+- Without the network the measured rotation adds 35 right marks at 2.7 a day (17 to 55), about half of what the network adds (67, 36 to 102). At 5 a day its gain isn't clear (8, -9 to 25).
+- Beside the network it adds nothing clear: 3 at 2.7 a day (-9 to 14), 10 at 5 a day (-6 to 30). The network reads the same scans and already has it.
+- **No early marks from either.** At 2.7 a day 11 to 13 early right marks with the network, 12 with ProbTor alone. On these days the goal of round 4 is not reached at any number of marks up to 5 a day; the lead in early marks seen on the compare days doesn't show here.
+
+To be repeated once on all newer days outside the count when the network is through.
