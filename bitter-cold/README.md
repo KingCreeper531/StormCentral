@@ -17,6 +17,17 @@
 
 On the days to choose on, none of the twelve ways to fade it out was better than none. The mix was nearer than the best match on both: by 0.46 (0.26 to 0.69) and 0.37 (0.16 to 0.61). `results.txt` has everything, also for forecast lows under 10 °F.
 
+**All cold days together, by winter** (also those of the earlier tests; `by-winter.txt`), measured high of 20 °F or less, average miss of the low in °F and in brackets how much too warm (+) or too cold (-):
+
+| | cases, days | mix, as it is | mix, faded from 20 to -10 °F | best match alone |
+|---|---|---|---|---|
+| 2024/25 | 2,004, 26 | 2.62 (+0.29) | 2.81 (+1.78) | 3.11 (+1.54) |
+| 2025/26 | 1,632, 25 | 2.48 (-0.70) | 2.31 (+0.71) | 2.87 (+0.27) |
+| 2026/27, up to December 23 | 81, 12 | 3.93 (+2.04) | 4.25 (+2.98) | 4.24 (+3.05) |
+| all | 3,717, 63 | 2.59 (-0.11) | 2.62 (+1.33) | 3.03 (+1.02) |
+
+The mix as it is beats the best match alone in every winter, and at 6 AM, noon and 6 PM. The fade helps in one winter and hurts in the two others.
+
 **Not in here:** tomorrow's high and low, and days when fewer than 12 airports were that cold in the earlier winters.
 
 **To add days:** the scripts in `code/` are as they were run, beside a `data/` folder and the shared ones in `../thermometer`. Fetch the reports again (`getobs.py`, `truth.py`), then run `cfetch.py` and `coldrec.py`: `cdays.py` finds the days by itself.

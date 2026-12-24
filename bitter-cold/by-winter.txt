@@ -1,0 +1,21 @@
+measured high<=20 ALL n 3717 days 63 | mix as is 2.59 (-0.11) | mix, fade 20..-10 2.62 (+1.33) against mix -0.04 (-0.16..+0.09) | best match alone 3.03 (+1.02) against mix -0.44 (-0.58..-0.31)
+      6 AM mix as is 2.67 mix, fade 20..-10 2.82 best match alone 3.32
+      noon mix as is 2.56 mix, fade 20..-10 2.55 best match alone 2.90
+      6 PM mix as is 2.52 mix, fade 20..-10 2.50 best match alone 2.87
+measured high<=20 winter 2024/25 n 2004 days 26 | mix as is 2.62 (+0.29) | mix, fade 20..-10 2.81 (+1.78) against mix -0.20 (-0.36..-0.03) | best match alone 3.11 (+1.54) against mix -0.49 (-0.68..-0.30)
+measured high<=20 winter 2025/26 n 1632 days 25 | mix as is 2.48 (-0.70) | mix, fade 20..-10 2.31 (+0.71) against mix +0.18 (+0.03..+0.31) | best match alone 2.87 (+0.27) against mix -0.39 (-0.58..-0.21)
+measured high<=20 winter 2026/27 n 81 days 12 | mix as is 3.93 (+2.04) | mix, fade 20..-10 4.25 (+2.98) against mix -0.32 (-0.70..-0.04) | best match alone 4.24 (+3.05) against mix -0.31 (-0.69..+0.22)
+forecast high<=20 ALL n 3170 days 60 | mix as is 2.57 (-0.25) | mix, fade 20..-10 2.57 (+1.29) against mix -0.00 (-0.13..+0.12) | best match alone 3.04 (+0.95) against mix -0.48 (-0.63..-0.34)
+      6 AM mix as is 2.63 mix, fade 20..-10 2.74 best match alone 3.31
+      noon mix as is 2.55 mix, fade 20..-10 2.50 best match alone 2.92
+      6 PM mix as is 2.52 mix, fade 20..-10 2.48 best match alone 2.90
+forecast high<=20 winter 2024/25 n 1771 days 26 | mix as is 2.58 (+0.21) | mix, fade 20..-10 2.76 (+1.79) against mix -0.18 (-0.35..-0.01) | best match alone 3.13 (+1.57) against mix -0.55 (-0.78..-0.31)
+forecast high<=20 winter 2025/26 n 1366 days 25 | mix as is 2.50 (-0.89) | mix, fade 20..-10 2.27 (+0.61) against mix +0.24 (+0.09..+0.37) | best match alone 2.88 (+0.07) against mix -0.38 (-0.59..-0.17)
+forecast high<=20 winter 2026/27 n 33 days 9 | mix as is 4.40 (+1.63) | mix, fade 20..-10 4.85 (+2.82) against mix -0.45 (-0.95..-0.00) | best match alone 4.95 (+3.74) against mix -0.55 (-1.62..+0.22)
+forecast low<10 ALL n 5561 days 75 | mix as is 2.72 (-0.11) | mix, fade 20..-10 2.77 (+1.25) against mix -0.05 (-0.16..+0.05) | best match alone 3.28 (+1.02) against mix -0.56 (-0.68..-0.44)
+      6 AM mix as is 2.84 mix, fade 20..-10 2.97 best match alone 3.63
+      noon mix as is 2.67 mix, fade 20..-10 2.70 best match alone 3.12
+      6 PM mix as is 2.64 mix, fade 20..-10 2.65 best match alone 3.08
+forecast low<10 winter 2024/25 n 2849 days 31 | mix as is 2.64 (+0.40) | mix, fade 20..-10 2.87 (+1.82) against mix -0.23 (-0.37..-0.09) | best match alone 3.25 (+1.63) against mix -0.61 (-0.79..-0.43)
+forecast low<10 winter 2025/26 n 2514 days 29 | mix as is 2.70 (-0.83) | mix, fade 20..-10 2.52 (+0.50) against mix +0.17 (+0.06..+0.29) | best match alone 3.18 (+0.09) against mix -0.48 (-0.64..-0.34)
+forecast low<10 winter 2026/27 n 198 days 15 | mix as is 4.09 (+1.64) | mix, fade 20..-10 4.38 (+2.63) against mix -0.29 (-0.51..-0.15) | best match alone 4.93 (+3.91) against mix -0.84 (-1.22..-0.50)
