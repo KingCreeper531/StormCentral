@@ -2155,3 +2155,63 @@ fn write_row(levels: [u16], folds: [i8], step: f64, up: i32, out to: [u16]) {
     to[g] = u16(if level < 2 { level } else { moved(level, folds[g], step) + up })
   }
 }
+
+# ── Is a picture still torn? ──
+
+# A step between two radials counts when it goes on for so many gates (a tornado's two
+# sides are shorter).
+const LONG_STEP = 3
+# A place is 12 radials by 24 gates. They're counted in quarters: any two by two of
+# them side by side are one, so that no edge cuts a patch in half.
+const PLACE_RADIALS = 6
+const PLACE_GATES = 12
+
+# How many gates of an unfolded sweep are at a step of over half a fold to the next
+# radial that goes on for several gates; how many there are in the place with the most;
+# and how many gates have an echo. A fold is `steps` levels on each radial.
+export fn long_steps(levels: grid[u16], steps: [f64], next: [i32?]) -> (i32, i32, i32) {
+  let rows = (levels.rows + PLACE_RADIALS - 1) // PLACE_RADIALS
+  let cols = (levels.cols + PLACE_GATES - 1) // PLACE_GATES + 1
+  let places = new i32[rows * cols]
+  let nothing = new u16[levels.cols]
+  let far = new u8[levels.cols]
+  var long = 0
+  var echo = 0
+  for r in 0..levels.rows {
+    let row = (r // PLACE_RADIALS) * cols
+    let half = steps[r] / 2
+    echo += far_levels(levels[r], levels[next[r]] else nothing, half, far)
+    var run = 0
+    for g in 0..levels.cols {
+      if far[g] == 0 {
+        run = 0
+        skip
+      }
+      run += 1
+      if run < LONG_STEP { skip }
+      let more = if run == LONG_STEP { LONG_STEP } else { 1 }
+      long += more
+      places[row + g // PLACE_GATES] += more
+    }
+  }
+  var most = 0
+  for r in 0..rows {
+    let a = r * cols
+    let b = ((r + 1) % rows) * cols
+    for c in 0..cols - 1 { most = max(most, places[a + c] + places[a + c + 1] + places[b + c] + places[b + c + 1]) }
+  }
+  return long, most, echo
+}
+
+# Marks a radial's gates that are over `half` a fold from those beside them, and counts the ones with an echo.
+fn far_levels(levels: [u16], beside: [u16], half: f64, out far: [u8]) -> i32 {
+  var echo = 0
+  each g in 0..levels.length {
+    far[g] = 0
+    let a = i32(levels[g])
+    let b = i32(beside[g])
+    if a >= 2 { echo += 1 }
+    if a >= 2 and b >= 2 and abs(a - b) > half { far[g] = 1 }
+  }
+  return echo
+}

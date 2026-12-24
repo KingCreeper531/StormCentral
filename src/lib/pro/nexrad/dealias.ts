@@ -257,13 +257,10 @@ export const unfoldVolume = (sweeps: readonly Sweep[]): Sweep[] => unfoldVolumeW
 /** One tilt unfolded with the volume's method: regions, the mean wind and the shortest walls, without the tilts beside it. */
 export const unfoldSweep = (s: Sweep): Sweep => unfoldVolume([s])[0]!;
 
-/** A step between two radials counts when it goes on for so many gates (a tornado's two sides are shorter). */
-const LONG_STEP = 3;
-/** A sweep is torn when so many of 1,000 gates with an echo are at one, */
+/** A sweep is torn when so many of 1,000 gates with an echo are at a long step, */
 const TORN = 0.5;
 /** or so many in one place: 12 radials by 24 gates. */
 const TORN_PLACE = 12;
-const PLACE = { radials: 12, gates: 24 };
 
 /**
  * Whether an unfolded sweep still has long steps of about a fold between
@@ -274,43 +271,8 @@ const PLACE = { radials: 12, gates: 24 };
 export function isTorn(s: Sweep): boolean {
   const per = foldSteps(s);
   if (!per) return false;
-  const { next } = clockwise(s);
-  const { data, nRadials, nGates } = s;
-  // Counted in quarters of a place: any two by two of them side by side are one, so that no edge cuts a patch in half.
-  const rows = Math.ceil((2 * nRadials) / PLACE.radials);
-  const cols = Math.ceil((2 * nGates) / PLACE.gates) + 1;
-  const places = new Int32Array(rows * cols);
-  let steps = 0;
-  let echo = 0;
-  for (let r = 0; r < nRadials; r++) {
-    const far = per[r]! / 2;
-    const at = r * nGates;
-    const row = Math.floor((2 * r) / PLACE.radials) * cols;
-    const beside = next[r]! < 0 ? -1 : next[r]! * nGates;
-    let run = 0;
-    for (let g = 0; g < nGates; g++) {
-      const a = data[at + g]!;
-      if (a < 2) {
-        run = 0;
-        continue;
-      }
-      echo++;
-      const b = beside < 0 ? 0 : data[beside + g]!;
-      if (b < 2 || Math.abs(a - b) <= far) run = 0;
-      else if (++run >= LONG_STEP) {
-        const more = run === LONG_STEP ? LONG_STEP : 1;
-        steps += more;
-        places[row + Math.floor((2 * g) / PLACE.gates)]! += more;
-      }
-    }
-  }
-  if (steps * 1000 > TORN * echo) return true;
-  for (let r = 0; r < rows; r++) {
-    const a = r * cols;
-    const b = ((r + 1) % rows) * cols;
-    for (let c = 0; c + 1 < cols; c++) if (places[a + c]! + places[a + c + 1]! + places[b + c]! + places[b + c + 1]! >= TORN_PLACE) return true;
-  }
-  return false;
+  const [steps, place, echo] = dealias.run((stormy) => stormy.long_steps({ data: new Uint16Array(s.data), rows: s.nRadials, cols: s.nGates }, per, clockwise(s).next));
+  return steps * 1000 > TORN * echo || place >= TORN_PLACE;
 }
 
 /** The guide is the same scan when so much of what both have is the same wind but for whole folds. */

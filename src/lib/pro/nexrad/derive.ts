@@ -115,13 +115,17 @@ const velocity = (volume: RadarVolume, c: VolumeCache, angle: number, site: Site
     const own = await ownVelocity(volume, c, angle, site);
     const guide = guides.get(volume)?.get(angle);
     const raw = guide && (await moment(volume, c, "VEL", angle, site)).sweep;
-    return { ...own, sweep: (raw && own.sweep && guidedSweep(raw, own.sweep, guide)) || own.sweep };
+    if (!raw || !own.sweep) return own;
+    const done = led.get(raw);
+    return { ...own, sweep: (done?.own === own.sweep ? done.better : guidedSweep(raw, own.sweep, guide)) ?? own.sweep };
   });
 
 // ── The weather service's velocity as a guide (guide.ts) ────────────────────
 
 /** Per volume and tilt: its velocity, or null when there's none or it doesn't change anything. */
 const guides = new WeakMap<RadarVolume, Map<number, Sweep | null>>();
+/** What came out with it, by the velocity as the radar gave it: `bringGuide` needs it first, and then whoever shows it. */
+const led = new WeakMap<Sweep, { own: Sweep; better: Sweep }>();
 /** The tilts that had one of the same scan, whether it changed anything or not. */
 const compared = new WeakMap<RadarVolume, Set<number>>();
 export const guideCompared = (volume: RadarVolume, angle: number) => !!compared.get(volume)?.has(angle);
@@ -169,7 +173,10 @@ export function bringGuide(volume: RadarVolume, url: string, angle: number, { si
       (await volume.use(async () => {
         const own = (await ownVelocity(volume, cacheOf(volume), angle, site)).sweep!;
         const better = guidedSweep(raw.sweep!, own, guide);
-        if (better) compared.set(volume, (compared.get(volume) ?? new Set<number>()).add(angle));
+        if (better) {
+          led.set(raw.sweep!, { own, better });
+          compared.set(volume, (compared.get(volume) ?? new Set<number>()).add(angle));
+        }
         return !!better && better !== own;
       }));
     let known = guides.get(volume);

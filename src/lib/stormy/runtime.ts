@@ -197,6 +197,16 @@ const result = (shape: Shape, got: unknown) => {
   return shape.returns.length === 1 ? fix(shape.returns[0]!, got) : shape.returns.map((k, i) => fix(k, (got as unknown[])[i]));
 };
 
+/** With a plain loop where the browser can't do it itself: `Uint8Array.from` takes 9 ms for a large program the first time. */
+function fromBase64(text: string): Uint8Array<ArrayBuffer> {
+  const own = (Uint8Array as { fromBase64?: (text: string) => Uint8Array<ArrayBuffer> }).fromBase64;
+  if (own) return own.call(Uint8Array, text);
+  const chars = atob(text);
+  const bytes = new Uint8Array(chars.length);
+  for (let i = 0; i < bytes.length; i++) bytes[i] = chars.charCodeAt(i);
+  return bytes;
+}
+
 export function program<F>(source: Source): Program<F> {
   const { name, shapes } = source;
   let compiled: WebAssembly.Module | null | undefined;
@@ -204,7 +214,7 @@ export function program<F>(source: Source): Program<F> {
   let rest: ReturnType<typeof setTimeout> | undefined;
   let plain: { job: Job<F>; reset: () => void } | null = null;
 
-  const bytes = () => Uint8Array.from(atob(source.wasm), (c) => c.charCodeAt(0));
+  const bytes = () => fromBase64(source.wasm);
   const imports = { math: { ...Object.fromEntries(["sin", "cos", "tan", "asin", "acos", "atan", "atan2", "exp", "log", "log2", "log10", "pow", "hypot"].map((n) => [n, Math[n as "sin"]])), fmod: (a: number, b: number) => a % b } };
   const start = (): Exports | null => {
     if (kept) return kept;
