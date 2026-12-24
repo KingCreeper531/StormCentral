@@ -6,10 +6,9 @@ import { useEffect, useLayoutEffect } from "react";
 import { useHeight } from "@/hooks/use-height";
 import { useOpening } from "@/hooks/use-opening";
 import { useT } from "@/lib/i18n/use-t";
-import { closedUnanswered, WARNING_LINE } from "@/lib/first-visit";
+import { WARNING_LINE } from "@/lib/first-visit";
 import { describeWarning } from "@/lib/opening";
 import { slabLevel } from "@/lib/warning-advice";
-import { useAppStore } from "@/store/app-store";
 import { cn } from "@/lib/utils";
 import { makeRoom, rememberRoom } from "@/lib/red-room";
 import { Announcer } from "../opening/opening-host";
@@ -36,10 +35,9 @@ export function RedBar({ told = false }: { told?: boolean }) {
   const model = useOpening({ estimate: false });
   const [box, height] = useHeight<HTMLDivElement>();
   const w = model.opening.warning;
-  // Of the example's place for those who closed the question: it names the place and asks, instead of telling them.
-  const closed = useAppStore(closedUnanswered);
+  // Of the example's place: it names the place and asks, instead of telling them.
   const { example, alerts } = model.opening;
-  const theirs = closed && example ? alerts.find((a) => slabLevel(a) === "red") : undefined;
+  const theirs = example ? alerts.find((a) => slabLevel(a) === "red") : undefined;
   const red = theirs ? describeWarning(theirs, model.place, model.say, { applies: true, alerts }) : w?.level === "red" ? w : null;
   const [title, words] = !red ? [] : theirs ? [`${example}: ${[red.name, red.until].filter(Boolean).join(" ")}`, `${t("Are you there?")} ${red.action}.${red.outside ? ` ${red.outside}` : ""}`] : [red.action, [red.name, red.until].filter(Boolean).join(" ")];
   const silent = SILENT.test(usePathname());

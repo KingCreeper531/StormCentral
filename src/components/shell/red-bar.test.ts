@@ -13,9 +13,9 @@ import { RedBar } from "./red-bar";
 import { loadRedBar, RedWarning } from "./red-warning";
 import { UnderWarnings } from "./under-warnings";
 
-const place = vi.hoisted(() => ({ example: false, closed: false }));
+const place = vi.hoisted(() => ({ example: false }));
 // The place the store starts with stands for one the reader chose.
-vi.mock("@/lib/first-visit", async (real) => ({ ...(await real<object>()), isExample: () => place.example, closedUnanswered: () => place.example && place.closed }));
+vi.mock("@/lib/first-visit", async (real) => ({ ...(await real<object>()), isExample: () => place.example }));
 
 const page = vi.hoisted(() => ({ path: "/news" }));
 vi.mock("next/navigation", () => ({ usePathname: () => page.path, useRouter: () => ({ push: () => {} }) }));
@@ -78,13 +78,11 @@ describe("the red warning's bar", () => {
     page.path = "/news";
   });
 
-  it("asks those who closed the question whether they're at the example's place, and says what to do there", () => {
-    Object.assign(place, { example: true, closed: true });
+  it("asks newcomers whether they're at the example's place, and says what to do there", () => {
+    place.example = true;
     const html = bar(alert("Tornado Warning"));
     expect(html).toMatch(/on-warn.*Norman, OK: Tornado Warning until \d.*Are you there\? Take cover now\. In a mobile home or outdoors: go to the closest sturdy building\./);
     expect(bar(alert("Severe Thunderstorm Warning"))).not.toContain("data-red-bar");
-    place.closed = false;
-    expect(bar(alert("Tornado Warning"))).not.toContain("data-red-bar");
     place.example = false;
   });
 
