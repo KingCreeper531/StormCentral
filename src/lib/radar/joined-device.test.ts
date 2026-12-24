@@ -103,6 +103,12 @@ describe("the radars in view", () => {
     const middle = { lat: (JKL.lat + LVX.lat) / 2, lon: (JKL.lon + LVX.lon) / 2 };
     expect(sitesInView(sites, box({ ...middle, lon: middle.lon + 0.3 }, 0.6)).map((s) => s.id).slice(0, 2)).toEqual(["JKL", "LVX"]);
   });
+  it("are the neighbours too when the one right there is off", () => {
+    const one = list({ JKL: { ago: [20] }, LVX: { at: LVX, ago: [2] }, OUN: { at: { lat: 35.24, lon: -97.46 }, ago: [2] } });
+    expect(sitesInView(drawnSites(one), box(JKL, 0.3)).map((s) => s.id)).toEqual(["JKL"]);
+    one.radars.JKL!.state = "off";
+    expect(sitesInView(drawnSites(one), box({ ...JKL, lon: JKL.lon - 0.6 }, 0.3)).map((s) => s.id).sort()).toEqual(["JKL", "LVX"]);
+  });
   it("is none far out at sea", () => {
     expect(sitesInView(sites, box({ lat: 33, lon: -70 }, 1))).toEqual([]);
   });

@@ -34,6 +34,8 @@ export interface JoinedSite extends LatLon {
   /** Its name in the list. */
   id: string;
   heightKm: number;
+  /** Silent for a while: its neighbours have its area now, and what it scanned before is still in the loop. */
+  off?: boolean;
 }
 
 /** One scan as the list names it. */
@@ -51,7 +53,7 @@ const HEIGHT = new Map(NEXRAD_SITES.map(([icao, , , , , m]) => [icao, m / 1000])
 export function drawnSites(list: JoinedList): JoinedSite[] {
   return Object.entries(list.radars).flatMap(([id, r]) => {
     const heightKm = HEIGHT.get(`K${id}`);
-    return heightKm === undefined || r.kind || r.lon < JOINED_WEST || !r.scans.length ? [] : [{ id, lat: r.lat, lon: r.lon, heightKm }];
+    return heightKm === undefined || r.kind || r.lon < JOINED_WEST || !r.scans.length ? [] : [{ id, lat: r.lat, lon: r.lon, heightKm, ...(r.state === "off" && { off: true }) }];
   });
 }
 
@@ -77,8 +79,11 @@ export function sitesInView(sites: readonly JoinedSite[], view: BBox): JoinedSit
         const { km } = polarOf(site, lat, lon);
         return km < SEES_KM + SOFT_KM ? [{ site, high: site.heightKm + climb(km) }] : [];
       });
-      const lowest = Math.min(...beams.map((b) => b.high));
-      for (const b of beams) if (b.high < lowest + ABOUT_AS_LOW_KM) found.set(b.site, (found.get(b.site) ?? 0) + (b.high === lowest ? 1 : 0.1));
+      // A radar that's off counts beside the others, or nobody would have its area.
+      for (const some of [beams.filter((b) => !b.site.off), beams]) {
+        const lowest = Math.min(...some.map((b) => b.high));
+        for (const b of some) if (b.high < lowest + ABOUT_AS_LOW_KM) found.set(b.site, (found.get(b.site) ?? 0) + (b.high === lowest ? 1 : 0.1));
+      }
     }
   }
   return [...found].sort((a, b) => b[1] - a[1]).map(([s]) => s);

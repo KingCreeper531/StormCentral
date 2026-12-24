@@ -234,6 +234,8 @@ export class JoinedLayer {
   private keep: readonly LoadedScan[] = [];
   private at = 0;
   private on = false;
+  /** There's nothing left to show, but it's still fading out with what it had. */
+  private leaving = false;
   private opacity = 0.85;
   private smooth = true;
   /** How much of ours shows over NOAA's, 0 to 1, and when that was worked out; no time: a fade that's yet to begin. */
@@ -309,8 +311,10 @@ export class JoinedLayer {
     this.gl = null;
   }
 
-  /** What's on screen: the scans of one moment. */
+  /** What's on screen: the scans of one moment. After `turn`: none, once it's off, means that it goes when it has faded. */
   show(scans: readonly LoadedScan[], at: number) {
+    this.leaving = !scans.length && !this.on && this.shown > 0 && this.scans.length > 0;
+    if (this.leaving) return;
     if (at === this.at && scans.length === this.scans.length && scans.every((s, i) => s.key === this.scans[i]!.key)) return;
     const now = performance.now();
     const before = this.since;
@@ -399,6 +403,11 @@ export class JoinedLayer {
     this.able ??= !!(gl.getExtension("EXT_color_buffer_float") ?? gl.getExtension("EXT_color_buffer_half_float"));
     if (!this.able) return;
     if (this.fade()) this.map?.triggerRepaint();
+    else if (this.leaving) {
+      this.leaving = false;
+      this.scans = [];
+      this.hold(this.keep);
+    }
 
     for (const s of this.scans) this.upload(gl, s);
     let more = UPLOADS;

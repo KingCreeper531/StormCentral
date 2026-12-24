@@ -173,12 +173,12 @@ export function JoinedRadarLayer({ frames, index, opacity, smooth, onReady }: Pr
   const reader = useRef<() => void>(() => {});
   useEffect(() => {
     const scans = current && soon ? scansToShow(current.scans, current.at, shown.current, (key) => pieces.get(key)) : [];
-    // Zooming out it fades away with what it showed.
+    // While the first ones for another place load, the ones on screen stay.
     if (scans.length || current?.scans.length === 0 || !soon) shown.current = scans;
     moment.current = current?.at ?? 0;
+    layer.turn(on);
     layer.show(shown.current, moment.current);
     layer.hold(plan.flatMap((f) => f.scans.flatMap((s) => pieces.get(s.key) ?? [])));
-    layer.turn(on);
     reader.current();
   }, [layer, pieces, plan, current, soon, on, tick]);
   useEffect(() => layer.setOpacity(opacity), [layer, opacity]);
