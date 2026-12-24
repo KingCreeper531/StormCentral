@@ -86,3 +86,8 @@ were best on the choosing days.
 Notes on the rules: "discussions about severe storms" counts those on a watch in effect as well as those before one, and
 the two are scored apart. While looking at file formats, HRRR files of 18 UTC on 2025-05-15 (not a proof day), the field index of
 one 2025-06-15 file and the first lines of a few report files of 2025 and 2026 were opened; no forecast was held against them.
+
+**Added on 2026-12-24, before any proof score was computed:** the text also states the chance for a single place in an area
+(a report within 40 km of it). On the choosing days the raw chance was too sure when high (said 87 %, was 70 %), so the
+text uses a corrected one, `place.json`, fitted on the choosing days (`places.py`). It changes no area and none of the
+scores above; on the proof days it has to pass point 5 like every stated chance.
