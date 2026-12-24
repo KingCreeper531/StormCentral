@@ -17,6 +17,11 @@ export const SAYS_RAIN = 50;
 const ABOUT_30 = [25, 34] as const;
 /** Inches measured that count as rain. A trace is less. */
 export const RAIN_IN = 0.01;
+/**
+ * A report this far (°F) from both forecasts for tomorrow is broken: a low of 99 in Montana. On 123 days at 177 airports
+ * that found two, both without hourly readings to back them; the largest real miss of both was 21.
+ */
+const BROKEN_F = 25;
 /** The days that are counted: this many up to the last one measured. */
 export const WINDOW = 30;
 /** Fewer counted days than this and no share is said. */
@@ -114,6 +119,9 @@ export const addDays = (day: string, n: number) => new Date(Date.parse(`${day}T0
 const none = (): Hits => ({ high: 0, low: 0, rain: 0 });
 export const noLeads = (): Lead[] => Array.from({ length: LEADS }, (_, i) => ({ n: 0, ours: none(), luck: none(), nws: i < NWS_LEADS ? none() : null }));
 
+const broken = (was: Measured, ours: Said | undefined, nws: Said | undefined) =>
+  !!ours && !!nws && ([0, 1] as const).some((i) => Math.abs(ours[i] - was[i]) > BROKEN_F && Math.abs(nws[i] - was[i]) > BROKEN_F);
+
 function score(to: Hits, said: NonNullable<Said>, was: Measured) {
   if (Math.abs(said[0] - was[0]) <= CLOSE_F) to.high++;
   if (Math.abs(said[1] - was[1]) <= CLOSE_F) to.low++;
@@ -170,7 +178,9 @@ export function countRecord(airports: readonly Airport[], saved: readonly SavedD
   const onlyOne = new Map(records.map((r) => [r.id, noLeads().map(none)]));
   const byDays = noLeads().map(() => ({ high: [] as number[], low: [] as number[], rain: [] as number[] }));
   const about30 = { n: 0, rained: 0 };
-  for (const was of inWindow)
+  for (const { day, at } of inWindow) {
+    const before = byDay.get(addDays(day, -1));
+    const was = { day, at: Object.fromEntries(Object.entries(at).filter(([id, m]) => !broken(m, before?.ours[id]?.[0], before?.nws[id]?.[0]))) };
     for (let ahead = 1; ahead <= LEADS; ahead++) {
       const s = byDay.get(addDays(was.day, -ahead));
       if (!s) continue;
@@ -204,6 +214,7 @@ export function countRecord(airports: readonly Airport[], saved: readonly SavedD
       }
       if (cases) for (const x of MEASURES) byDays[ahead - 1]![x].push(today[x]);
     }
+  }
   for (const r of records) r.leads.forEach((l, i) => MEASURES.forEach((x) => (l.luck[x] = luckOf(onlyOne.get(r.id)![i]![x]))));
   const country = sumLeads(records.map((r) => r.leads));
   country.forEach((l, i) => MEASURES.forEach((x) => (l.luck[x] = luckByDays(byDays[i]![x]))));

@@ -40,6 +40,8 @@ export const RECORD: Record<string, string> = {
   "A chance of 50% or more counts as saying it will rain. Rain is 0.01 inch or more, melted snow too.": "Una probabilidad del 50% o más cuenta como decir que lloverá. Lluvia es 0.01 pulgadas o más, también la nieve derretida.",
   "Only days on which we, the Weather Service and the measurement are all there count, so both are judged by the same days. Nothing is filled in.":
     "Solo cuentan los días en que están nuestro pronóstico, el del Servicio Meteorológico y la medición, así que a ambos se les juzga por los mismos días. No se rellena nada.",
+  "A report more than 25 °F from both forecasts for tomorrow is taken as broken and left out.":
+    "Un informe a más de 25 °F de ambos pronósticos para el día siguiente se considera erróneo y no se cuenta.",
   "One is called closer only when its share is at least two points higher and the difference is larger than chance gives in 19 of 20 cases. Otherwise it says about the same.":
     "Decimos que uno estuvo más cerca solo si su porcentaje es al menos dos puntos mayor y la diferencia es más grande que la que da el azar en 19 de 20 casos. Si no, dice más o menos igual.",
   "About 30% is 25 to 34%.": "Cerca del 30% es del 25 al 34%.",
