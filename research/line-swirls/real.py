@@ -96,11 +96,12 @@ if __name__ == "__main__":
     if sys.argv[1] == "keep":
         d = pd.read_parquet(sys.argv[2])
         d["tor"] = d.tor.astype(bool)
-        q = keep(d.reset_index(drop=True), sys.argv[3])
+        d = d.reset_index(drop=True)
+        d["i"] = d.groupby("set").cumcount()
+        q = keep(d, sys.argv[3])
         q.to_parquet(sys.argv[4])
         if len(sys.argv) > 5:
-            i = d.reset_index(drop=True).groupby("set").cumcount()
-            pd.DataFrame(dict(n=q.set, i=i[q.index])).to_csv(sys.argv[5], index=False)
+            q.rename(columns={"set": "n"})[["n", "i"]].to_csv(sys.argv[5], index=False)
         print("sets", d.set.nunique(), "->", q.set.nunique(), "| days", q.day.nunique(), "spells", q.spell.nunique(), "| others in a set, mean", round((~q.tor).sum() / q.set.nunique(), 1))
         sys.exit()
     src, eye, out = sys.argv[2:5]

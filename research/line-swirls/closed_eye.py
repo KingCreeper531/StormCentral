@@ -18,13 +18,15 @@ if what == "draw":
         json.dump(dict(n=k, line=True), open(f"{w}/eye/in/{k:04d}.json", "w"))
         os.symlink(os.path.abspath(f"{w}/lines/{m:04d}.npz"), f"{w}/eye/in/{k:04d}.npz")
 elif what == "look":
-    # Real or false, 30 tornado swirls and 30 others: more than 1 in 5 false in one group and not in the other, or in both, and no yes is given.
+    # Every real swirl, read by two blind readers: number → set and place. Stops if one is missing.
     k = pd.DataFrame(json.load(open(f"{w}/look/key.json")))
-    for c in "AB":
-        s = pd.read_csv(f"{w}/look/{c}.csv").set_index("k").say.str.strip().reindex(range(len(k)))
-        assert s.notna().all()
-        f = [100 * (s[k.tor.to_numpy() == t] == "false").mean() for t in (True, False)]
-        print(f"reader {c}: false among tornado swirls {f[0]:.0f}%, among others {f[1]:.0f}%", "-> NO YES CAN BE GIVEN" if max(f) > 20 else "")
+    for c, name in (("A", "one"), ("B", "two")):
+        s = pd.read_csv(f"{w}/look/{c}.csv")
+        assert sorted(s.k) == list(range(len(k))), f"reader {c}: not every number once"
+        k[name] = s.set_index("k").say.str.strip().reindex(range(len(k))).to_numpy()
+        assert k[name].isin(["swirl", "shearline", "false", "unsure"]).all()
+    k[["n", "i", "one", "two"]].sort_values(["n", "i"]).to_csv(f"{w}/read.csv", index=False)
+    print(len(k), "swirls read twice")
 else:
     n = json.load(open(f"{w}/eye/key.json"))
     a, b = (pd.read_csv(f"{w}/eye/{c}.csv").set_index("k").eye.str.strip().reindex(range(len(n))) for c in "AB")

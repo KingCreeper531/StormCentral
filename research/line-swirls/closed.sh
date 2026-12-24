@@ -2,9 +2,9 @@
 # The closed days, once, after the reader of FINAL-RULES.md has said OPEN.
 #   bash closed.sh <tornadoes.pkl> <storm events folder> <work folder> <tracts.txt> lines|signs|verdict
 # lines: finds the lines and swirls and draws the blind pictures. Then two blind readers write eye/A.csv and eye/B.csv.
-# signs: the tables, the check for real swirls, and 60 mixed pictures. Then two blind readers write look/A.csv and look/B.csv, before any result.
+# signs: the tables, the check for real swirls, and pictures of every real swirl, mixed; prints no result. Then two blind readers write look/A.csv and look/B.csv, before any result.
 # verdict: final.py and everything shown beside it.
-set -e
+set -eo pipefail
 cd "$(dirname "$0")"
 [ "$OPEN_CLOSED_DAYS" = yes ] || { echo "The closed days stay closed."; exit 1; }
 T=$1 E=$2 W=$3 C=$4
@@ -24,15 +24,14 @@ if [ "$5" = signs ]; then
   python3 real.py measure "$W/sets" "$Y" "$W/real"
   python3 signs.py table "$W/sets" "$W/wind.json" closed-spells.txt "$W/t.parquet" "$Y"
   python3 rivals.py table "$W/sets" "$W/warn" "$C" "$W/r.parquet" "$Y"
-  python3 getting.py "$W/t.parquet" "$W/follow" "$W/sets" "$Y" "$W/t2.parquet" > "$W/getting.txt"
+  python3 getting.py "$W/t.parquet" "$W/follow" "$W/sets" "$Y" "$W/t2.parquet" table
   python3 real.py keep "$W/t2.parquet" "$W/real" "$W/t2r.parquet" "$W/only.csv"
-  python3 real_pics.py "$W/sets" "$Y" "$W/real" "$W/look/in" "$W/look/key.json" 60 31 "" "$W/only.csv"
+  python3 real_pics.py "$W/sets" "$Y" "$W/real" "$W/look/in" "$W/look/key.json" all 31 "" "$W/only.csv"
 fi
 if [ "$5" = verdict ]; then
-  [ -f "$W/look/A.csv" ] && [ -f "$W/look/B.csv" ] || { echo "The 60 pictures are not read yet."; exit 1; }
-  python3 closed_eye.py look "$W" | tee closed-look.txt
-  python3 final.py "$W/t2r.parquet" "$W/r.parquet" | tee closed-final.txt
-  cp "$W/getting.txt" closed-getting.txt
-  python3 final.py "$W/t2.parquet" "$W/r.parquet" > closed-without-real-check.txt
+  [ -f "$W/look/A.csv" ] && [ -f "$W/look/B.csv" ] || { echo "The pictures are not read yet."; exit 1; }
+  python3 closed_eye.py look "$W"
+  python3 final.py "$W/t2r.parquet" "$W/r.parquet" "$W/read.csv" | tee closed-final.txt
+  python3 getting.py "$W/t.parquet" "$W/follow" "$W/sets" "$W/eye.csv" > closed-getting.txt
   python3 main.py "$W/t2r.parquet" "$W/r.parquet" > closed-main.txt
 fi

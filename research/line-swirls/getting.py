@@ -4,7 +4,7 @@ strength of tornado swirls within the 8 to 13 minutes after zero (not reached be
 That fake is small, so the same question is also asked in all sets: do the signs still tell the tornado's swirl apart when the strength
 each swirl reaches just before the tornado (and its largest up to then) is accounted for? A sign that only announces strength then ends at 1.
 
-  python getting.py <signs.parquet> <follow folder> <out folder of sets.py> <eye.csv> [signs with later.parquet]
+  python getting.py <signs.parquet> <follow folder> <out folder of sets.py> <eye.csv> [signs with later.parquet] [table: writes only that, prints no result]
 """
 import json
 import os
@@ -27,6 +27,13 @@ if __name__ == "__main__":
                 got[r["n"], f"{r['site']}-{int(r['zero'])}-{s['x']:.0f}-{s['y']:.0f}"] = ([c["vrot"] for c in s["scans"]], g, r["t0"] - r["zero"])
     d["g"] = [got.get(k) for k in zip(d.set, d.name)]
     d = d[d.g.notna()]
+    last = lambda g, T: ([v for t, v in g if t <= T and v] or [np.nan])[-1]  # noqa: E731
+    d["later"] = [last(g[1], g[2]) for g in d.g]
+    d["most"] = [max([v or 0 for t, v in g[1] if t <= g[2]], default=np.nan) for g in d.g]
+    if len(sys.argv) > 5:
+        d.drop(columns="g").to_parquet(sys.argv[5])
+    if len(sys.argv) > 6:
+        sys.exit()
     # Strength of the tornado's swirl in the last scan before the official start (as in step 1).
     at = [([v for t, v in g[1] if t <= g[2] and v] or [np.nan])[-1] for g in d[d.tor].g]
     lim = np.nanmedian(at)
@@ -44,12 +51,6 @@ if __name__ == "__main__":
         print("\n" + name)
         for s in SIGNS:
             say(NAME[s], go(w, s, BASE))
-
-    last = lambda g, T: ([v for t, v in g if t <= T and v] or [np.nan])[-1]  # noqa: E731
-    d["later"] = [last(g[1], g[2]) for g in d.g]
-    d["most"] = [max([v or 0 for t, v in g[1] if t <= g[2]], default=np.nan) for g in d.g]
-    if len(sys.argv) > 5:
-        d.drop(columns="g").to_parquet(sys.argv[5])
     for v in ("vrot", "later", "most"):
         print(f"\n{v}: tornado's swirl {d[d.tor][v].median():.1f}, others {d[~d.tor][v].median():.1f} m/s; missing {d[d.tor][v].isna().mean():.2f} and {d[~d.tor][v].isna().mean():.2f}")
     print("\nall sets, strength at zero, strength just before the start and distance accounted for")
