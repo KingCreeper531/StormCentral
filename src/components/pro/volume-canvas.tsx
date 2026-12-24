@@ -3,7 +3,7 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
 import type { Mesh } from "@/lib/pro/isosurface";
 import type { Rgb } from "@/lib/pro/surface-look";
-import type { VolumePoints } from "@/lib/pro/volume3d";
+import { captionLines, type VolumePoints } from "@/lib/pro/volume3d";
 import { cn } from "@/lib/utils";
 
 /** Column-major 4×4 matrices, just what an orbit camera needs. */
@@ -105,7 +105,8 @@ void main() {
 }`;
 
 // Ambient + diffuse from a light over the viewer's shoulder, a little shine. The inside of a shell (through a cut,
-// or the far side of a see-through one) is lit the same but darker, so it reads as inside.
+// or the far side of a see-through one) is lit the same but darker, so it reads as inside. Stripes leave gaps, for
+// what was worked out and not measured.
 const MESH_FS = `#version 300 es
 precision highp float;
 in vec3 v_world;
@@ -115,9 +116,11 @@ uniform vec4 u_color;
 uniform vec3 u_light;
 uniform vec3 u_eye;
 uniform vec4 u_clip;
+uniform vec3 u_stripes;
 out vec4 o;
 void main() {
   if (dot(vec4(v_world, 1.0), u_clip) > 0.0) discard;
+  if (dot(u_stripes, u_stripes) > 0.0 && fract(dot(v_world, u_stripes)) > 0.55) discard;
   vec3 n = normalize(v_normal);
   vec3 v = normalize(u_eye - v_pos);
   float side = 1.0;
@@ -176,6 +179,8 @@ export interface SceneSurface {
   opacity: number;
   /** See-through shells are drawn outermost (lowest) first behind, innermost first in front. */
   order: number;
+  /** Drawn in stripes: how many a km to the east, north and up. */
+  stripes?: readonly [number, number, number];
 }
 
 export interface VolumeScene {
@@ -209,7 +214,7 @@ export interface VolumeCanvasHandle {
   reset: () => void;
   /** Closer (under 1) or further. */
   zoom: (f: number) => void;
-  /** The view as a PNG, with `caption` in a corner. */
+  /** The view as a PNG, with `caption` in a corner, on as many lines as it needs. */
   snapshot: (caption: string) => Promise<Blob | null>;
 }
 
@@ -227,6 +232,7 @@ interface MeshGpu {
 }
 
 const FOV = (40 * Math.PI) / 180;
+const NO_STRIPES = [0, 0, 0] as const;
 const defaultCamera = (s: VolumeScene): Camera => ({
   yaw: 0.35,
   pitch: 0.42,
@@ -443,6 +449,7 @@ export const VolumeCanvas = forwardRef<VolumeCanvasHandle, { scene: VolumeScene;
       const drawShell = (x: SceneSurface, alpha: number) => {
         const m = g.meshes.get(x.mesh)!;
         ctx.uniform4f(mu("u_color"), x.color[0], x.color[1], x.color[2], alpha);
+        ctx.uniform3f(mu("u_stripes"), ...(x.stripes ?? NO_STRIPES));
         ctx.bindVertexArray(m.vao);
         ctx.drawElements(ctx.TRIANGLES, m.count, ctx.UNSIGNED_INT, 0);
       };
@@ -728,8 +735,12 @@ export const VolumeCanvas = forwardRef<VolumeCanvasHandle, { scene: VolumeScene;
       const dark = sceneRef.current.dark;
       g2.strokeStyle = dark ? "rgba(0,0,0,0.75)" : "rgba(255,255,255,0.85)";
       g2.fillStyle = dark ? "#cbd5e1" : "#334155";
-      g2.strokeText(caption, out.width - 8 * dpr, out.height - 6 * dpr);
-      g2.fillText(caption, out.width - 8 * dpr, out.height - 6 * dpr);
+      const lines = captionLines(caption, out.width - 16 * dpr, (s) => g2.measureText(s).width);
+      lines.forEach((text, i) => {
+        const y = out.height - 6 * dpr - (lines.length - 1 - i) * 14 * dpr;
+        g2.strokeText(text, out.width - 8 * dpr, y);
+        g2.fillText(text, out.width - 8 * dpr, y);
+      });
       return new Promise((resolve) => out.toBlob(resolve, "image/png"));
     },
   }));

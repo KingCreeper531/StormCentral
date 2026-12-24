@@ -14,6 +14,7 @@ import type { LatLon } from "@/lib/geo";
 import { TOUR, type TourStep } from "@/lib/pro/guide";
 import { isSatellite, PRO_PRODUCTS, shownProduct } from "@/lib/pro/products";
 import { meanCellMotion, motionFromText, resolveSrvMotion, stormMotion } from "@/lib/pro/storm-tools";
+import { asStormMotion } from "@/lib/pro/wind/motion";
 import { connectProLink, openPopout, PANEL_KEY, workspaceId, type PopoutKey, type ProLink, type ToolPoints } from "@/lib/pro/link";
 import { loopLength } from "@/lib/pro/loop-length";
 import { createProSync, setTimeline, syncTime, type SyncState } from "@/lib/pro/sync";
@@ -448,16 +449,22 @@ export function ProfessionalWorkspace({
   const srvSetting = useProStore((s) => s.srvMotion);
   const srvAlert = selectedAlert ? alerts.find((a) => a.id === selectedAlert) : undefined;
   const cellMean = useMemo(() => meanCellMotion(cells, { lat: site.lat, lon: site.lon }), [cells, site.lat, site.lon]);
-  const srvFound = useMemo(() => {
+  const warning = useMemo(() => {
     // The warning's motion line: from its CAP parameters, else from its text.
     const typed = srvAlert && !srvAlert.motion ? motionFromText(srvAlert.description) : null;
-    const warning = srvAlert?.motion ? { towardDeg: srvAlert.motion.headingDeg, speedKt: srvAlert.motion.speedKt } : typed ? { towardDeg: (typed.fromDeg + 180) % 360, speedKt: typed.speedKt } : null;
-    return resolveSrvMotion(srvSetting, { cells: cellMean, vector: motion, warning });
-  }, [srvSetting, srvAlert, cellMean, motion]);
+    return srvAlert?.motion ? { towardDeg: srvAlert.motion.headingDeg, speedKt: srvAlert.motion.speedKt } : typed ? { towardDeg: (typed.fromDeg + 180) % 360, speedKt: typed.speedKt } : null;
+  }, [srvAlert]);
+  const srvFound = useMemo(() => resolveSrvMotion(srvSetting, { cells: cellMean, vector: motion, warning }), [srvSetting, cellMean, motion, warning]);
   // One object while the rounded motion stays the same, so panels don't decode again for nothing.
   const srvKey = srvFound ? `${Math.round(srvFound.towardDeg) % 360}|${Math.round(srvFound.speedKt)}|${srvFound.source}` : "";
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const srv = useMemo(() => srvFound, [srvKey]);
+  // For the wind inside a storm (the 3D view), where one that was drawn counts first, but only for its own storm: so it's not in here.
+  const knownMotion = useMemo(() => {
+    const m = resolveSrvMotion(srvSetting, { cells: cellMean, warning });
+    // Rounded, so it isn't worked out again for every little change of the cells.
+    return asStormMotion(m && { towardDeg: Math.round(m.towardDeg), speedKt: Math.round(m.speedKt) });
+  }, [srvSetting, cellMean, warning]);
   const arrivalPoints = useMemo(() => [{ lat: home.lat, lon: home.lon, name: home.name }, ...places.map((p) => ({ lat: p.lat, lon: p.lon, name: p.name })), ...toaPoints], [home, places, toaPoints]);
   const activeAlert = selectedAlert ? alerts.find((a) => a.id === selectedAlert) : undefined;
 
@@ -539,7 +546,7 @@ export function ProfessionalWorkspace({
           {xsect?.b ? <CrossSectionPanel a={xsect.a} b={xsect.b} /> : <p className="p-3 text-[12px] text-ink-2">{t(xsect ? "Now click the end point (A′)." : "Click the start point (A) on any panel.")}</p>}
         </>
       );
-    if (tool === "volume") return <VolumePanel point={volumeAt} site={site} until={archiveAt} onPoint={setVolumeAt} />;
+    if (tool === "volume") return <VolumePanel point={volumeAt} site={site} until={archiveAt} marked={motion} known={knownMotion} onPoint={setVolumeAt} />;
     if (tool === "warngen") return archiveAt != null ? <p className="p-3 text-[12px] text-ink-2">{t("WarnGen works on live radar only.")}</p> : <WarnGenPanel timeZone={timeZone} />;
     if (tool === "vector" || tool === "toa")
       return (

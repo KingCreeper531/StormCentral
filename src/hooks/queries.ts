@@ -126,9 +126,9 @@ export function useForecast() {
     queryFn: ({ signal }) => loadForecast(loc.lat, loc.lon, source, googleKey, signal, translator(currentLang())),
     enabled,
     // After a failed load (the service busy, the connection gone), keep trying every minute
-    // instead of waiting for the next scheduled refresh.
+    // instead of waiting for the next scheduled refresh; while the NWS stands in, look for Open-Meteo every three.
     refetchInterval: (q) =>
-      !enabled ? false : q.state.status === "error" ? 60_000 : google && refetchInterval ? Math.max(refetchInterval, 30 * 60_000) : (refetchInterval ?? false),
+      !enabled ? false : q.state.status === "error" ? 60_000 : q.state.data?.source === "nws" ? 3 * 60_000 : google && refetchInterval ? Math.max(refetchInterval, 30 * 60_000) : (refetchInterval ?? false),
     staleTime: google ? 30 * 60_000 : 5 * 60_000,
     placeholderData: keepSameArea(loc),
   });

@@ -6,6 +6,7 @@ import type { AirQuality, Forecast } from "@/lib/api/open-meteo";
 import { dailySections, panelInfo, type DailyItem, type DailyPanelId } from "@/lib/daily-layout";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
+import { todayIndex } from "@/lib/weather/view";
 import { NearbyReports } from "../community/nearby-reports";
 import { StormLead, StormTracking } from "../opening";
 import { Skeleton } from "../ui/misc";
@@ -76,9 +77,11 @@ function RadarPanel({ now, estimate, spotters }: PanelContext) {
 
 export function DaysPanel({ f, now, stern, source, className }: { f: Forecast; now: number; stern?: boolean; /** The forecast's source under the days: a phone's quiet page has it here. */ source?: boolean; className?: string }) {
   const t = useT();
+  // The National Weather Service, standing in for Open-Meteo, has seven or eight.
+  const count = Math.min(10, f.daily.time.length - todayIndex(f, now));
   return (
-    <section aria-label={t("10-day forecast")} className={cn("page-section", className)}>
-      <h2 className={cn(SECTION_TITLE, "mb-2")}>{t("10 days")}</h2>
+    <section aria-label={count < 10 ? t("{n} days", { n: count }) : t("10-day forecast")} className={cn("page-section", className)}>
+      <h2 className={cn(SECTION_TITLE, "mb-2")}>{count < 10 ? t("{n} days", { n: count }) : t("10 days")}</h2>
       <TenDays f={f} now={now} stern={stern} />
       {source && <ForecastSource f={f} now={now} className="mt-1.5" />}
     </section>

@@ -31,7 +31,7 @@ describe("the 3D view's panel", () => {
     // Each render here is a new panel, which would start a failed one over; the page's own panel stays.
     client = new QueryClient({ defaultOptions: { queries: { retryOnMount: false } } });
     client.mount();
-    client.setQueryData(["vol3d-list", "KGLD", until], [{ url, time: until }]);
+    client.setQueryData(["vol3d-list", "KGLD", until], [{ files: { url }, time: until, bytes: 9e6, done: true }]);
     client.setQueryData(["vol3d", url], { sweeps, complete: true });
     made.volumePointsOffThread.mockImplementation(async (ref, o) => volumePoints(ref.sweeps, o));
     made.buildSurfacesOffThread.mockResolvedValue(shells);

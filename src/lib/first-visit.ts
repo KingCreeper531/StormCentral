@@ -1,0 +1,64 @@
+/**
+ * Whether to ask someone where they live. A newcomer sees the weather of a
+ * place nobody chose (DEFAULT_LOCATION), so the first screen asks once, over
+ * that weather (components/shell/place-question). Pure.
+ */
+import type { AppLocation } from "@/store/app-store";
+
+/** They named the place themselves, now or on an earlier visit. */
+export const choseTheirPlace = (l: Pick<AppLocation, "source"> | undefined) => l?.source === "search" || l?.source === "gps";
+
+const same = (a: number, b: number) => Math.abs(a - b) < 1e-4;
+
+/**
+ * Whether the address opened a place: then somebody was sent there, and
+ * nothing stands in front of what they came to see. The app writes the place
+ * on screen into the address too (use-url-sync), so for someone who was here
+ * before, the place that nobody chose doesn't count.
+ */
+export function linkedPlace(search: string, nobodys: { lat: number; lon: number }, beenHere: boolean): boolean {
+  const sp = new URLSearchParams(search);
+  const [lat, lon] = ["lat", "lon"].map((k) => (sp.get(k) ? Number(sp.get(k)) : NaN)) as [number, number];
+  if (!(Math.abs(lat) <= 90 && Math.abs(lon) <= 180)) return false;
+  return !(beenHere && same(lat, nobodys.lat) && same(lon, nobodys.lon));
+}
+
+/** Ask while the place on screen isn't one they chose, unless they answered (or closed the question) before, or came by a link to a place. */
+export const askForPlace = ({ location, asked, linked }: { location: Pick<AppLocation, "source">; asked: boolean; linked: boolean }) => !asked && !linked && !choseTheirPlace(location);
+
+/**
+ * What says whether there's a warning, for the elements that do: the question never lies over one of these. `FIXED`:
+ * one that stands at the foot of the screen instead of scrolling with the page (the sheet on Radar).
+ */
+export const WARNING_LINE = { "data-warning-line": "" } as const;
+export const FIXED_WARNING_LINE = { "data-warning-line": "fixed" } as const;
+
+/** From the left of the screen, in px. */
+interface Span {
+  left: number;
+  right: number;
+}
+const meets = (a: Span, b: Span) => a.left < b.right && a.right > b.left;
+
+/** Where a warning line is on the screen now, in px from its top; `scrolled`: how far the page has moved it up. */
+export interface WarningLine extends Span {
+  top: number;
+  bottom: number;
+  scrolled: number;
+  fixed: boolean;
+}
+
+/** Between the question and what it stands on or under. */
+const GAP = 12;
+
+/**
+ * How the question is shown so that it covers no warning line: whole, when all of them are above it before anything is
+ * scrolled (then none comes under it later either); else as a low bar, and that not while a line passes behind it.
+ * `foot` is the lowest it may reach, `bottom` where it ends: above a sheet that has the line.
+ */
+export function roomForQuestion({ whole, bar, foot, lines }: { whole: Span & { height: number }; bar: Span & { height: number }; foot: number; lines: readonly WarningLine[] }): { as: "whole" | "bar"; shown: boolean; bottom: number } {
+  const bottom = Math.min(foot, ...lines.filter((l) => l.fixed && meets(l, whole)).map((l) => l.top - GAP));
+  const rest = lines.filter((l) => !l.fixed);
+  if (rest.every((l) => !meets(l, whole) || l.bottom + l.scrolled <= bottom - whole.height)) return { as: "whole", shown: true, bottom };
+  return { as: "bar", shown: rest.every((l) => !meets(l, bar) || l.bottom <= bottom - bar.height || l.top >= bottom), bottom };
+}

@@ -43,6 +43,7 @@ import { HISTORY } from "./history";
 import { LAYERS } from "./layers";
 import { LIB } from "./lib";
 import { MAP } from "./map";
+import { MAP_DETAIL } from "./map-detail";
 import { MARINE } from "./marine";
 import { MODES } from "./modes";
 import { NEWS } from "./news";
@@ -63,6 +64,7 @@ export const ES: Readonly<Record<string, string>> = {
   ...MODES,
   ...RADAR,
   ...MAP,
+  ...MAP_DETAIL,
   ...MARINE,
   ...COMMUNITY,
   ...SETTINGS,

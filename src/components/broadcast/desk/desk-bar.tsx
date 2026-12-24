@@ -79,7 +79,7 @@ export function DeskBar({ onLeave }: { onLeave: () => void }) {
             { value: "setup", label: t("Set up") },
             { value: "run", label: t("Run") },
           ]}
-          className="self-stretch gap-x-0 [&>button]:mb-0 [&>button]:h-auto [&>button]:border-t-[3px] [&>button]:border-t-transparent [&>button]:border-b-[3px] [&>button]:px-[18px] [&>button]:text-[15.5px] [&>button]:font-semibold [&>button[aria-selected=true]]:border-b-frame-mark"
+          className="self-stretch gap-x-0 [&>button]:mb-0 [&>button]:h-auto [&>button]:min-h-11 [&>button]:border-t-[3px] [&>button]:border-t-transparent [&>button]:border-b-[3px] [&>button]:px-[18px] [&>button]:text-[15.5px] [&>button]:font-semibold [&>button[aria-selected=true]]:border-b-frame-mark"
         />
       )}
       <div className="ml-auto flex flex-wrap items-center justify-end gap-2 py-2">
