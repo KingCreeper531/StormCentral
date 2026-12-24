@@ -87,7 +87,7 @@ export function useRealWarnings(maxAge: number, shown?: CheckedPlace): { check: 
             // Not after the slowest of ten places: this one may have the warning.
             look();
             // Only a part of the list: asked again soon, like one that didn't come.
-            return !data.partial;
+            return !data.partial && !data.from;
           } catch {
             return false;
           }

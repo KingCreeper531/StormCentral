@@ -1,13 +1,15 @@
 "use client";
 
 import { memo } from "react";
+import { useIn48 } from "@/hooks/use-in48";
 import { useT } from "@/lib/i18n/use-t";
-import { inTyphoonWaters, outside48 } from "@/lib/radar/beyond";
+import { LSR_HOURS } from "@/lib/nearby-reports";
+import { inTyphoonWaters } from "@/lib/radar/beyond";
 import { ErrorNote } from "../ui/misc";
 import type { Selection, SelectionKind } from "./radar-selection";
 import { StormCellList, StormReportsList } from "./storm-detail";
 import { TropicalList } from "./tropical-list";
-import { LSR_HOURS, type RadarData } from "./use-radar-data";
+import type { RadarData } from "./use-radar-data";
 import { WebcamList } from "./webcam-detail";
 
 function Section({ title, pending, error, what, children }: { title: string; pending: boolean; error: unknown; what: string; children: React.ReactNode }) {
@@ -34,6 +36,7 @@ function Section({ title, pending, error, what, children }: { title: string; pen
 export const StormsTab = memo(function StormsTab({ data: d, selection, onFocus }: { data: RadarData; selection: Selection | null; onFocus: (kind: SelectionKind, id: string, lon: number, lat: number) => void }) {
   const { layers, radar, now, timeZone, loc } = d;
   const west = inTyphoonWaters(loc);
+  const outside = useIn48(loc) === false;
   const picked = (kind: SelectionKind) => (selection?.kind === kind ? selection.id : null);
   return (
     <div className="md:px-2">
@@ -47,7 +50,7 @@ export const StormsTab = memo(function StormsTab({ data: d, selection, onFocus }
           <TropicalList
             storms={d.storms}
             west={west}
-            unread={d.typhoons.data?.unread}
+            unread={d.unreadTyphoons}
             guamFailed={d.typhoons.isError && !d.typhoons.data}
             now={now}
             warned={!d.abroad}
@@ -62,7 +65,7 @@ export const StormsTab = memo(function StormsTab({ data: d, selection, onFocus }
       )}
       {(layers.showCells || layers.showTvs) && (
         <Section title={layers.showCells ? "Radar storm cells" : "Radar-detected rotation"} pending={d.cells.isLoading} error={d.cells.error} what="the NEXRAD storm cells">
-          <StormCellList cells={d.cellList} rotationsOnly={!layers.showCells} abroad={d.abroad || outside48(loc)} now={now} timeZone={d.timeZone} location={loc} selectedId={picked("cell")} onSelect={(c) => onFocus("cell", c.id, c.lon, c.lat)} />
+          <StormCellList cells={d.cellList} rotationsOnly={!layers.showCells} abroad={d.abroad || outside} now={now} timeZone={d.timeZone} location={loc} selectedId={picked("cell")} onSelect={(c) => onFocus("cell", c.id, c.lon, c.lat)} />
         </Section>
       )}
       {radar.showStormReports && (

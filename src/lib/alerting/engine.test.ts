@@ -265,6 +265,9 @@ describe("notifications that are still showing", () => {
       if (feed.list instanceof Error) throw feed.list;
       return feed.list;
     };
+    // Each list is two minutes newer than the one before.
+    let listed = NOW;
+    io.listAt = () => (listed += 120_000);
     const show = io.notify;
     io.notify = (n) => {
       screen.set(n.id, `${n.title} | ${n.body}`);
@@ -297,7 +300,23 @@ describe("notifications that are still showing", () => {
     expect(sent).toHaveLength(1);
     const gone = phone([]);
     await gone.check([at("1")]);
+    await gone.check([]);
     expect(await gone.check([])).toEqual([]);
+  });
+
+  it("stay through the gap between a warning's two messages, until a second whole list a minute newer lacks it too", async () => {
+    const { check, io, sent } = phone([]);
+    const list = (min: number, alerts: WeatherAlert[]) => {
+      io.listAt = () => NOW + min * 60_000;
+      return check(alerts);
+    };
+    await list(0, [at("1")]);
+    expect(await list(1, [])).toHaveLength(1);
+    expect(await list(2, [at("2")])).toHaveLength(1);
+    // Listed since: this counts anew. The same list again, one a little newer, or one of no known time isn't a second one.
+    for (const min of [3, 3, 3.9, NaN]) expect(await list(min, [])).toHaveLength(1);
+    expect(await list(4, [])).toEqual([]);
+    expect(sent).toHaveLength(1);
   });
 
   it("stay when a message has run out before the event has, and go at its end, or when a message ends it", async () => {
@@ -336,7 +355,7 @@ describe("notifications that are still showing", () => {
   const moved = (name: string, lat: number, lon: number, saved?: { name: string; lat: number; lon: number }) => ({ ...cfg(), places: [{ id: "current", name, lat, lon }, ...(saved ? [{ id: "s", ...saved }] : [])] });
   const norman = { name: "Norman, OK", lat: 35.22, lon: -97.44 };
 
-  it("are found again after \"My location\" moved on: say the new end there, go once the warning isn't for the place, and make way for a worse one", async () => {
+  it("are found again after \"My location\" moved on: say the new end there, make way for a worse one, stay outside the warning and go at its end", async () => {
     const { io, screen, sent } = phone([]);
     const go = async (list: WeatherAlert[], name: string, lat: number, lon: number) => {
       io.fetchAlerts = async () => list;
@@ -347,7 +366,40 @@ describe("notifications that are still showing", () => {
     expect(await go([at("2", { ends: "2026-05-20T17:15:00-05:00" })], "Moore, OK", 35.34, -97.49)).toEqual(["Tornado Warning: Moore, OK | Until 5:15 PM."]);
     expect(await go([at("3", { tags: ["OBSERVED"] })], "Edmond, OK", 35.65, -97.48)).toEqual(["Tornado Warning: Edmond, OK | Tornado observed. Until 4:45 PM."]);
     expect(sent).toHaveLength(2);
+    // Out of it and back in: it would never be told about again, so it's still there.
+    for (let i = 0; i < 2; i++) expect(await go([], "Dallas, TX", 32.78, -96.8)).toHaveLength(1);
+    expect(await go([at("3", { tags: ["OBSERVED"] })], "Moore, OK", 35.34, -97.49)).toEqual(["Tornado Warning: Moore, OK | Tornado observed. Until 4:45 PM."]);
+    expect(sent).toHaveLength(2);
+    io.now = () => Date.parse("2026-05-20T17:16:00-05:00");
     expect(await go([], "Dallas, TX", 32.78, -96.8)).toEqual([]);
+  });
+
+  it("stay through the gap between two messages also at the spot \"My location\" has come back to", async () => {
+    const { io, screen } = phone([]);
+    const go = async (list: WeatherAlert[], at: { name: string; lat: number; lon: number }) => {
+      io.fetchAlerts = async () => list;
+      await checkWarnings(moved(at.name, at.lat, at.lon), io);
+      return screen.size;
+    };
+    await go([at("1")], norman);
+    for (let i = 0; i < 3; i++) expect(await go([], { name: "Dallas, TX", lat: 32.78, lon: -96.8 })).toBe(1);
+    // Back, and this list came between them. The second without it, though, means that it's over.
+    expect(await go([], norman)).toBe(1);
+    expect(await go([], norman)).toBe(0);
+  });
+
+  it("go once a warning is cancelled, also when \"My location\" keeps hopping between two squares of the map", async () => {
+    const { io, screen } = phone([]);
+    const go = async (list: WeatherAlert[], at: { name: string; lat: number; lon: number }) => {
+      io.fetchAlerts = async () => list;
+      await checkWarnings(moved(at.name, at.lat, at.lon), io);
+      return screen.size;
+    };
+    const step = { ...norman, lat: 35.23 };
+    await go([at("1")], norman);
+    expect(await go([], norman)).toBe(1);
+    expect(await go([], step)).toBe(1);
+    expect(await go([], norman)).toBe(0);
   });
 
   it("stay with a spot that was saved before \"My location\" moved on", async () => {
@@ -356,9 +408,10 @@ describe("notifications that are still showing", () => {
     await checkWarnings(moved(norman.name, norman.lat, norman.lon), io);
     await checkWarnings(moved(norman.name, norman.lat, norman.lon, norman), io);
     await checkWarnings(moved("Dallas, TX", 32.78, -96.8, norman), io);
+    await checkWarnings(moved("Dallas, TX", 32.78, -96.8, norman), io);
     expect(screen.size).toBe(1);
     io.fetchAlerts = async () => [];
-    await checkWarnings(moved("Dallas, TX", 32.78, -96.8, norman), io);
+    for (let i = 0; i < 2; i++) await checkWarnings(moved("Dallas, TX", 32.78, -96.8, norman), io);
     expect(screen.size).toBe(0);
   });
 
@@ -427,7 +480,7 @@ describe("noting what was told", () => {
       await checkWarnings(cfg(), io);
       expect(kv.get(TOLD_KEYS[0])!.includes("KOUN.TO.W.0045")).toBe(left);
     }
-    expect(TOLD_KEYS.map((k) => kv.get(k))).toEqual(["{}", "{}", "{}"]);
+    expect(TOLD_KEYS.map((k) => kv.get(k))).toEqual(["{}", "{}", "{}", "{}"]);
   });
 });
 
@@ -626,5 +679,36 @@ describe("format and metrics", () => {
     expect(firstHit(series, "above", 10)).toEqual({ t: 3, v: 12 });
     expect(firstHit(series, "below", 6)).toEqual({ t: 2, v: 5 });
     expect(firstHit(series, "below", 1)).toBeNull();
+  });
+});
+
+describe("a custom alert for the bite index", () => {
+  const time = Array.from({ length: 48 }, (_, i) => NOW / 1000 + (i - 24) * 3600);
+  const each = (v: number) => time.map(() => v);
+  // Freezing air: by that the water would be cold as well.
+  const f = { utcOffsetSeconds: -18_000, lat: 35.2, lon: -97.4, hourly: { time, temp: each(-6), wind10: each(4), cloud: each(20), code: each(1), pressureMsl: each(1015) }, daily: { time: [], sunrise: [], sunset: [] } } as unknown as Forecast;
+  const place = { id: "p", name: "Norman, OK", lat: 35.2, lon: -97.4 };
+  let last = "";
+  const scores = async (fetchWater?: EngineIO["fetchWater"]) => {
+    const { io } = fakeIO({});
+    const bodies: string[] = [];
+    const rules = [{ id: "r", placeId: "p", metric: "bite", op: "above", value: 1, hours: 2, enabled: true }];
+    await checkRules({ ...cfg(), places: [place], rules, drone: { altitudeM: 100, profileId: "" } } as unknown as WatchConfig, { ...io, fetchForecast: async () => f, fetchWater, notify: (n: AppNotification) => void bodies.push(n.body) } as EngineIO);
+    last = bodies[0] ?? "";
+    return Number(/index (\d+)/.exec(last)?.[1]);
+  };
+  it("counts the water a gauge measured, and estimates it without one", async () => {
+    const estimated = await scores();
+    const asked: string[] = [];
+    // 15 °C is active water: 8 points. The estimate, half a degree, is lethargic: 10 less.
+    expect(await scores(async (p) => (asked.push(p.name), { tempC: 15, flowChange24h: null }))).toBe(estimated + 18);
+    expect(asked).toEqual(["Norman, OK"]);
+    expect(await scores(async () => ({ tempC: null, flowChange24h: null }))).toBe(estimated);
+    // A river that rises fast is muddy, a steady one counts for it: as on the page.
+    expect(await scores(async () => ({ tempC: 15, flowChange24h: 0.5 }))).toBe(estimated + 18 - 10);
+    expect(await scores(async () => ({ tempC: 15, flowChange24h: 0 }))).toBe(estimated + 18 + 5);
+    // And it says which it was.
+    expect([/estimated/.test(last), (await scores(), /The water's temperature is estimated\.$/.test(last))]).toEqual([false, true]);
+    expect(await scores(() => Promise.reject(new Error("502")))).toBe(estimated);
   });
 });

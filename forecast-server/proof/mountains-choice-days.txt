@@ -1,0 +1,17 @@
+79713 cases 350 stations 41 days; miss °F days 1-3; a = as the server does it (terrain tile), b = the grid's ground, c = the station's own height, m = the app's mix
+high all                                          39867  350 st  a 2.41 (-0.4)  b 2.47 (-0.6)  c 2.40 (-0.3)  m 2.54 (-0.1)   ours nearer than the mix by +0.11 to +0.15
+high grid within 50 m                             18360  163 st  a 2.38 (-0.5)  b 2.38 (-0.5)  c 2.37 (-0.5)  m 2.39 (-0.1)   ours nearer than the mix by -0.01 to +0.04
+high 50-200 m off                                 17038  148 st  a 2.35 (-0.4)  b 2.44 (-0.7)  c 2.32 (-0.3)  m 2.43 (-0.1)   ours nearer than the mix by +0.05 to +0.10
+high 200 m+ off                                    4469   39 st  a 2.74 (-0.1)  b 2.96 (-0.3)  c 2.87 (+0.6)  m 3.57 (+0.0)   ours nearer than the mix by +0.73 to +0.93
+high station in a valley, 100 m+ below the grid    6115   52 st  a 2.45 (-0.6)  b 2.77 (-1.5)  c 2.52 (+0.4)  m 2.84 (+1.4)   ours nearer than the mix by +0.32 to +0.48
+high on a ridge, 100 m+ above                      6198   55 st  a 2.54 (+0.2)  b 2.56 (+0.6)  c 2.51 (-0.0)  m 2.88 (-1.4)   ours nearer than the mix by +0.24 to +0.43
+high SNOTEL                                       18326  150 st  a 2.26 (-0.4)  b 2.36 (-0.6)  c 2.20 (-0.2)  m 2.29 (+0.2)   ours nearer than the mix by +0.00 to +0.07
+high RAWS                                         21541  200 st  a 2.53 (-0.5)  b 2.57 (-0.5)  c 2.58 (-0.4)  m 2.75 (-0.4)   ours nearer than the mix by +0.19 to +0.23
+low  all                                          39846  350 st  a 2.95 (+0.7)  b 2.95 (+0.7)  c 2.95 (+0.7)  m 3.29 (+0.4)   ours nearer than the mix by +0.30 to +0.39
+low  grid within 50 m                             18358  163 st  a 2.99 (+0.8)  b 2.99 (+0.8)  c 2.99 (+0.8)  m 3.00 (+0.5)   ours nearer than the mix by -0.01 to +0.02
+low  50-200 m off                                 17024  148 st  a 2.89 (+0.5)  b 2.89 (+0.5)  c 2.89 (+0.5)  m 3.23 (+0.3)   ours nearer than the mix by +0.29 to +0.38
+low  200 m+ off                                    4464   39 st  a 2.98 (+0.5)  b 2.98 (+0.5)  c 2.98 (+0.5)  m 4.73 (+0.1)   ours nearer than the mix by +1.54 to +1.97
+low  station in a valley, 100 m+ below the grid    6114   52 st  a 2.85 (+0.6)  b 2.85 (+0.6)  c 2.85 (+0.6)  m 3.87 (+2.9)   ours nearer than the mix by +0.90 to +1.13
+low  on a ridge, 100 m+ above                      6180   55 st  a 2.96 (+0.2)  b 2.96 (+0.2)  c 2.96 (+0.2)  m 3.83 (-2.6)   ours nearer than the mix by +0.63 to +1.09
+low  SNOTEL                                       18308  150 st  a 2.96 (+1.0)  b 2.96 (+1.0)  c 2.96 (+1.0)  m 3.28 (+1.0)   ours nearer than the mix by +0.27 to +0.37
+low  RAWS                                         21538  200 st  a 2.94 (+0.3)  b 2.94 (+0.3)  c 2.94 (+0.3)  m 3.30 (-0.2)   ours nearer than the mix by +0.31 to +0.41

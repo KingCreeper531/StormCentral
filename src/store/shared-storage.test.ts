@@ -113,14 +113,65 @@ describe("settings with two tabs open", () => {
   it("makes up for a save that failed, and saves over something unreadable", async () => {
     const one = await tab();
     one.getState().addPlace({ name: "Denver", lat: 39.74, lon: -104.99 });
-    vi.spyOn(localStorage, "setItem").mockImplementationOnce(() => {
+    const full = vi.spyOn(localStorage, "setItem").mockImplementation(() => {
       throw new Error("full");
     });
-    expect(() => one.getState().addPlace({ name: "Tulsa", lat: 36.15, lon: -95.99 })).toThrow("full");
+    one.getState().addPlace({ name: "Tulsa", lat: 36.15, lon: -95.99 });
+    expect(one.getState().places).toHaveLength(2);
+    full.mockRestore();
+    expect(stored().places).toHaveLength(1);
     one.getState().setSettings({ level: "all" });
     expect(stored().places.map((p) => p.name)).toEqual(["Denver", "Tulsa"]);
     saved.set(KEY, "{");
     one.getState().setSettings({ level: "warnings" });
     expect(stored()).toMatchObject({ settings: { level: "warnings" }, places: [{ name: "Denver" }, { name: "Tulsa" }] });
+  });
+});
+
+describe("a device without room", () => {
+  /** A storage that holds this many characters, as the browser's does: what's in it are its own properties. */
+  const room = (most: number, had: Record<string, string> = {}) => {
+    const box = Object.assign(Object.create({
+      getItem: (k: string) => box[k] ?? null,
+      setItem: (k: string, v: string) => {
+        const used = Object.entries(box).reduce((n, [key, text]) => n + (key === k ? 0 : key.length + text.length), k.length + v.length);
+        if (used > most) throw new DOMException("No room", "QuotaExceededError");
+        box[k] = v;
+      },
+      removeItem: (k: string) => void delete box[k],
+    }) as Record<string, string>, had);
+    vi.stubGlobal("localStorage", box);
+    vi.stubGlobal("navigator", { languages: ["en-US"], language: "en-US" });
+    vi.resetModules();
+    return box;
+  };
+
+  it("doesn't take the page down that changes a setting, whichever it is", async () => {
+    const box = room(100, { other: "x".repeat(95) });
+    const { useAppStore: app } = await import("./app-store");
+    const { useDrawStore: draw } = await import("./draw-store");
+    const { useProStore: pro } = await import("./pro-store");
+    const { useScenePictures: scenes } = await import("./scene-pictures-store");
+    const { useGisStore: gis } = await import("./gis-store");
+    // Radar does this as it opens.
+    app.setState({ cellAsked: null });
+    app.getState().setTheme("dark");
+    draw.getState().setWidth(4);
+    pro.getState().setDealias(false);
+    scenes.getState().setPicture("a", "data:image/jpeg;base64,x", [{ id: "a" }] as never);
+    expect([app.getState().theme, draw.getState().width, pro.getState().dealias, Object.keys(scenes.getState().pictures)]).toEqual(["dark", 4, false, ["a"]]);
+    expect(() => gis.getState().add({ name: "Mine" } as never, "a file")).toThrow("no-room");
+    expect(Object.keys(box)).toEqual(["other"]);
+  });
+
+  it("gives up the app's copies for a setting, the forecast's last", async () => {
+    const box = room(3_000, { "stormcentral:feed:rivers": "x".repeat(1_500), "stormcentral:queries": "x".repeat(1_000), mine: "x".repeat(300) });
+    const { saveHere } = await import("@/lib/make-room");
+    saveHere("a", "x".repeat(400));
+    expect(Object.keys(box)).toEqual(["stormcentral:queries", "mine", "a"]);
+    saveHere("b", "x".repeat(2_000));
+    expect(Object.keys(box)).toEqual(["mine", "a", "b"]);
+    expect(() => saveHere("c", "x".repeat(2_000))).toThrow("No room");
+    expect(Object.keys(box)).toEqual(["mine", "a", "b"]);
   });
 });

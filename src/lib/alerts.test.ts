@@ -1,7 +1,11 @@
+import { replaceEqualDeep } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { alertsUnknown, clockOff, hazardsIncomplete, inEffect, joinHazards, normalizeAlerts, type RawAlertFeature, keepFailedSources, newestHazards, sameHazards } from "./alerts";
+import { alertsUnknown, clockOff, hazardsIncomplete, inEffect, joinHazards, normalizeAlerts, type RawAlertFeature, keepFailedSources, newestHazards, sameHazards, withoutCopies } from "./alerts";
+import { nearAlerts } from "./abroad";
 import type { AlertSource, WeatherAlert } from "./api/types";
+import { broadcastWarnings } from "./broadcast/warnings";
 import type { HazardsResponse } from "./feeds/hazards";
+import { alertsFor } from "./opening";
 
 const future = new Date(Date.now() + 3600_000).toISOString();
 const past = new Date(Date.now() - 3600_000).toISOString();
@@ -165,6 +169,16 @@ describe("the hazard map's sources together", () => {
     expect(joinHazards([loaded([])]).waiting).toBe(false);
   });
 
+  it("is the same answer as long as its parts are, and isn't gone over point by point", () => {
+    const parts = [loaded([alert("tor", 90)]), loaded([alert("md", 30)])];
+    const before = joinHazards(parts);
+    expect(joinHazards(parts.map((p) => ({ ...p, fetchStatus: "fetching" }))).data).toBe(before.data);
+    // React Query keeps what is alike of plain objects, and looks at every point of every shape for it.
+    const next = joinHazards([loaded([alert("tor", 90)]), parts[1]!]);
+    expect(next.data).not.toBe(before.data);
+    expect(replaceEqualDeep(before, next).data).toBe(next.data);
+  });
+
   it("says so while any of them is missing something", () => {
     const fine = loaded([alert("md", 30)]);
     expect(hazardsIncomplete(joinHazards([fine, { ...q, error: new Error("offline") }]), now)).toBe(true);
@@ -271,5 +285,57 @@ describe("the hazard map's newest list", () => {
     const shown = sameHazards(list(["a"], -3, made(5)), list(["a"], -1, made(7)));
     expect(shown.made?.n).toBe(7);
     expect(newestHazards(list(["a", "over"], -2, made(6)), shown)).toBe(shown);
+  });
+});
+
+describe("a warning that one list has from the weather service and the other from the archive", () => {
+  const area = { type: "Polygon" as const, coordinates: [[[-98, 35], [-97, 35], [-97, 36], [-98, 36], [-98, 35]]] };
+  const at = (min: number) => new Date(Date.UTC(2026, 11, 24, 12, min)).toISOString();
+  const tornado = (id: string, sent: number, number = 45) =>
+    ({ id, event: "Tornado Warning", tags: [], rank: 120, geometry: area, sent: at(sent), issued: at(0), expires: at(55), ends: at(55), headline: null, vtec: `/O.CON.KOUN.TO.W.00${number}.000000T0000Z-261224T1255Z/` }) as unknown as WeatherAlert;
+  const place = { lat: 35.5, lon: -97.5 };
+  const NOW = Date.parse(at(20));
+  const [own, archived] = [{ ...tornado("urn:1", 10), sent: at(10).replace(":00.000", ":25.000") }, tornado("iem-1", 10)];
+
+  it("is one warning everywhere, the weather service's", () => {
+    expect(alertsFor(place, [own], [archived], NOW)).toEqual([own]);
+    expect(broadcastWarnings([archived, own], NOW)).toEqual([own]);
+    expect(nearAlerts([archived], [own], place, 100).map((n) => n.alert)).toEqual([own]);
+  });
+  it("isn't the place's any more when the archive's later message has left it, in every list alike", () => {
+    const east = { ...tornado("iem-1", 15), geometry: { type: "Polygon" as const, coordinates: [[[-97.3, 35], [-97, 35], [-97, 36], [-97.3, 36], [-97.3, 35]]] } };
+    expect(alertsFor(place, [own], [east], NOW)).toEqual([]);
+    expect(nearAlerts([east], [own], place, 100).filter((n) => n.inside)).toEqual([]);
+    expect(nearAlerts([east], [own], place, 100).map((n) => n.alert)).toEqual([east]);
+  });
+  it("is one also when it runs over New Year and only one copy says when it began", () => {
+    const [before, after] = ["2026-12-31T23:40:00.000Z", "2027-01-01T00:10:00.000Z"];
+    const on = { sent: after, expires: "2027-01-01T00:40:00.000Z", ends: "2027-01-01T00:40:00.000Z" };
+    const [mine, theirs] = [{ ...tornado("urn:1", 0), ...on, issued: undefined }, { ...tornado("iem-1", 0), ...on, issued: before }] as WeatherAlert[];
+    expect(withoutCopies([mine!, theirs!])).toEqual([mine]);
+    expect(alertsFor(place, [mine!], [theirs!], Date.parse(after) + 60_000)).toEqual([mine]);
+  });
+  it("isn't one with last year's of the same number elsewhere, whichever list has which", () => {
+    const far = { type: "Polygon" as const, coordinates: [[[-95, 35], [-94.5, 35], [-94.5, 35.5], [-95, 35.5], [-95, 35]]] };
+    for (const [here, there] of [["urn:1", "iem-2"], ["iem-1", "urn:2"]] as const)
+      for (const [sentHere, sentThere] of [[0, 15], [15, 0]] as const) {
+        const [over, away] = [tornado(here, sentHere), { ...tornado(there, sentThere), geometry: far }];
+        expect(withoutCopies([over, away])).toEqual([over, away]);
+        expect(alertsFor(place, [], [away, over], NOW)).toEqual([over]);
+        expect(nearAlerts([away, over], [], place, 100).map((n) => n.alert)).toEqual([over]);
+        expect(broadcastWarnings([over, away], NOW)).toHaveLength(2);
+      }
+  });
+  it("is one also when the later outline is a small part of the first, or one copy has none", () => {
+    const small = { ...tornado("iem-1", 15), geometry: { type: "Polygon" as const, coordinates: [[[-97.6, 35.4], [-97.4, 35.4], [-97.4, 35.6], [-97.6, 35.6], [-97.6, 35.4]]] } };
+    expect(withoutCopies([own, small])).toEqual([small]);
+    expect(withoutCopies([{ ...own, geometry: null }, archived])).toHaveLength(1);
+  });
+  it("is the archive's when that is of a later message, and another warning stays another", () => {
+    const [later, other] = [tornado("iem-1", 15), tornado("iem-2", 10, 46)];
+    expect(alertsFor(place, [own], [later], NOW)).toEqual([later]);
+    expect(withoutCopies([own, other, archived])).toEqual([own, other]);
+    const live = [own, tornado("urn:2", 12)];
+    expect(withoutCopies(live)).toBe(live);
   });
 });

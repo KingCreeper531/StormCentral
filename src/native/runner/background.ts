@@ -10,7 +10,7 @@
  * but no DOM, Intl, URLSearchParams or AbortSignal, so only runner-safe
  * modules may be imported here (lib/alerting, lib/alerts, open-meteo parsing,
  * lib/forecast-sources, lib/google-weather, lib/nws-forecast, lib/us-mix,
- * lib/stored-forecast).
+ * lib/own-forecast, lib/stored-forecast).
  * Its KV store is the SharedPreferences file named after the runner label,
  * which is also what the widget (WeatherWidgetProvider.java) reads.
  */
@@ -26,9 +26,13 @@ import { hasForecastData } from "../../lib/forecast-sources";
 import { fetchGoogleForecast } from "../../lib/google-weather";
 import { setClock } from "../../lib/feeds/true-time";
 import { fetchNwsForecast } from "../../lib/nws-forecast";
+import { ownServes, ownStandsIn, ownUrl, readOwn, STAND_IN_OLDEST_MS } from "../../lib/own-forecast";
 import { STORED_HOME_KEY, STORED_KEY, storedForecast, type StoredForecast } from "../../lib/stored-forecast";
 import { mixUs, runTooOld } from "../../lib/us-mix";
-import { in48States } from "../../lib/us-outline";
+import { haveOutline, in48 } from "../../lib/us-outline";
+import { insideOutline } from "../../lib/us-outline-exact";
+
+haveOutline(insideOutline);
 
 declare const CapacitorKV: {
   get(key: string): { value?: string | null } | null | undefined;
@@ -93,7 +97,7 @@ const io: EngineIO = {
 };
 
 async function fetchBest(lat: number, lon: number, model: string | null = null) {
-  const loaded = (raw: unknown) => withDayChances({ ...parseForecast(raw), us: in48States(lat, lon) }, model);
+  const loaded = (raw: unknown) => withDayChances({ ...parseForecast(raw), us: in48(lat, lon) === true }, model);
   try {
     return loaded(await getJson(forecastUrl(lat, lon, "full", model)));
   } catch {
@@ -103,17 +107,19 @@ async function fetchBest(lat: number, lon: number, model: string | null = null) 
 
 /** How long the National Blend may take: Android gives a run little time, and the forecast is worth more without it than not at all. */
 const BLEND_MS = 8_000;
+/** …and our own forecast, before Open-Meteo is asked instead. */
+const OWN_MS = 5_000;
 /** `p`, or null when it fails or takes longer. (No AbortSignal in here.) */
 const within = <T>(ms: number, p: Promise<T>): Promise<T | null> => Promise.race([p.catch(() => null), new Promise<null>((r) => setTimeout(() => r(null), ms))]);
 
 /** The best match with the National Blend mixed in where it has one, as the page shows it (lib/forecast-load). */
 async function fetchMixed(lat: number, lon: number) {
-  if (!in48States(lat, lon)) return fetchSteady(lat, lon);
+  if (!in48(lat, lon)) return fetchSteady(lat, lon);
   const blend = within(BLEND_MS, getJson(blendUrl(lat, lon)).then((r) => parseForecast(r)));
   const began = within(BLEND_MS, getJson(BLEND_RUN_URL).then(parseBlendRun));
   const base = await fetchSteady(lat, lon);
   const nbm = await blend;
-  return nbm && base.source !== "nws" && !runTooOld(await began, io.now()) ? mixUs(base, nbm) : base;
+  return nbm && base.source !== "nws" && base.source !== "own" && !runTooOld(await began, io.now()) ? mixUs(base, nbm) : base;
 }
 
 /** Open-Meteo's best match, or the National Weather Service's forecast when that doesn't answer. */
@@ -121,6 +127,8 @@ async function fetchSteady(lat: number, lon: number) {
   try {
     return await fetchBest(lat, lon);
   } catch (err) {
+    const own = ownStandsIn(lat, lon) ? await within(OWN_MS, getJson(ownUrl(lat, lon)).then((r) => readOwn(r, io.now(), STAND_IN_OLDEST_MS))) : null;
+    if (own) return own;
     return fetchNwsForecast(lat, lon, undefined, { getJson: (url) => getJson(url) }).catch(() => {
       throw err;
     });
@@ -130,6 +138,10 @@ async function fetchSteady(lat: number, lon: number) {
 /** The forecast model chosen in the app ("Forecast from"), falling back to the best match where it has nothing. */
 async function fetchChosen(lat: number, lon: number) {
   const model = kvGet("forecastModel") || null;
+  if (ownServes(kvGet("forecastSource"), lat, lon)) {
+    const f = await within(OWN_MS, getJson(ownUrl(lat, lon)).then((r) => readOwn(r, io.now())));
+    if (f) return f;
+  }
   if (model) {
     try {
       const f = await fetchBest(lat, lon, model);

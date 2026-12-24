@@ -2,7 +2,7 @@
 
 import type { Map as MlMap } from "maplibre-gl";
 import { useCallback, useMemo, useState } from "react";
-import { useCanadaWarnings, useChasers, useChaserStreams, useKnownAlerts, useLocalAlerts, useOutlook, useRadarProducts, useReportsInView, useStormReports, useTropical, useTyphoons, useWebcams } from "@/hooks/queries";
+import { useCanadaWarnings, useChasers, useChaserStreams, useKnownAlerts, useLocalAlerts, useOutlook, useRadarProducts, useReportsInView, useStormReports, useTropical, useTyphoons } from "@/hooks/queries";
 import { useAutoOutlook } from "@/hooks/use-auto-outlook";
 import { useAviationAdvisories, useAviationMetars } from "@/hooks/use-aviation";
 import { useLiveCells } from "@/hooks/use-live-cells";
@@ -11,7 +11,9 @@ import { useBuoys, useWaveGrid } from "@/hooks/use-marine";
 import { useModelField } from "@/hooks/use-model-field";
 import { useNow } from "@/hooks/use-now";
 import { usePlaceZone } from "@/hooks/use-place-zone";
+import { useOutlineHere } from "@/hooks/use-in48";
 import type { RadarLoopOptions } from "@/hooks/use-radar-loop";
+import { useWebcams } from "@/hooks/use-webcams";
 import { allAsked, nearAlerts, neighboursInReach } from "@/lib/abroad";
 import { warnedByCanada } from "@/lib/canada";
 import { alertsUnknown, inEffect } from "@/lib/alerts";
@@ -22,7 +24,7 @@ import { MAX_VIEW_POSTS } from "@/lib/community";
 import type { BBox, LatLon } from "@/lib/geo";
 import type { StormReport } from "@/lib/feeds/storm-reports";
 import { useT } from "@/lib/i18n/use-t";
-import { boxAround, holdsBox, nearbyReports } from "@/lib/nearby-reports";
+import { boxAround, holdsBox, LSR_HOURS, nearbyReports } from "@/lib/nearby-reports";
 import { FRESH_MS } from "@/lib/opening";
 import { iemSiteId } from "@/lib/radar/frames";
 import { FAMILIES, familiesAvailable, resolveTilts, siteProducts } from "@/lib/radar/products";
@@ -38,9 +40,6 @@ import { inTyphoonWaters } from "@/lib/radar/beyond";
 import type { RankedAlert } from "./alert-list";
 
 const NO_ALERTS: WeatherAlert[] = [];
-
-/** Hours of storm reports on the map and in the lists. */
-export const LSR_HOURS = 6;
 
 /** What an archived moment doesn't have: only the national mosaic, warnings and storm reports go back. */
 const NOT_ARCHIVED = {
@@ -196,7 +195,9 @@ export function useRadarData({ map, chasersOpen, onAir = false, later = true }: 
     return archived ? [] : inEffect(here, liveNow).filter((a) => !replaced.has(a.id));
   }, [archived, here, liveNow, national.data]);
   // Near the border Canada's own list belongs to what's nearby: the NWS warns for the US only.
-  const reach = useMemo(() => neighboursInReach(loc, radiusKm), [loc, radiusKm]);
+  const outline = useOutlineHere();
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- worked out again once the outline is here
+  const reach = useMemo(() => neighboursInReach(loc, radiusKm), [loc, radiusKm, outline]);
   const canadaList = useCanadaWarnings(reach.canada && !archived);
   const canadian = useMemo(() => (archived ? NO_ALERTS : inEffect(canadaList.data?.alerts ?? NO_ALERTS, liveNow)), [archived, canadaList.data, liveNow]);
   // Where neither the NWS nor Canada warns (Bermuda, Berlin) no list says anything of the place.
@@ -298,6 +299,8 @@ export function useRadarData({ map, chasersOpen, onAir = false, later = true }: 
     allCells,
     tropical,
     typhoons,
+    /** Advisories from Guam that couldn't be read, while its storms are in the list. */
+    unreadTyphoons: west ? (typhoons.data?.unread ?? 0) : 0,
     storms,
     chasers,
     chaserList,

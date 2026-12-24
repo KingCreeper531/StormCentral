@@ -23,14 +23,6 @@ export const SILENT_MIN = 10;
 /** The two volumes may start this many minutes apart: a made-up storm with 8 between them, and a motion that's a bit off, came out as a clear picture of a storm that isn't there. */
 export const APART_MIN = 6;
 
-/**
- * The scan patterns for snow and clear air, with slow pulses. Winds over some
- * 12 m/s fold there, and with so many folds one after another a whole area can
- * come out wrong: 114° at 10 m/s where it was 186° at 29.
- */
-const SLOW_PATTERNS: readonly (number | null)[] = [31, 34];
-export const isSlowPattern = (vcp: number | null) => SLOW_PATTERNS.includes(vcp);
-
 export interface WindRadar extends LatLon {
   icao: string;
   /** From the storm. */

@@ -20,6 +20,9 @@ function kindOf(v: unknown, fallback: KpPoint["kind"]): KpPoint["kind"] {
   return v === "observed" || v === "estimated" || v === "predicted" ? v : fallback;
 }
 
+/** A number, or NaN: an empty value isn't 0. */
+const figure = (v: unknown) => (v == null || (typeof v === "string" && !v.trim()) ? NaN : Number(v));
+
 /**
  * Accepts both SWPC layouts: legacy array-of-arrays with a header row, and
  * the newer array-of-objects.
@@ -35,14 +38,14 @@ export function parseKp(raw: unknown, fallbackKind: KpPoint["kind"]): KpPoint[] 
     if (iT < 0 || iK < 0) return [];
     for (const row of raw.slice(1) as unknown[][]) {
       const time = swpcTime(row[iT]);
-      const kp = Number(row[iK]);
+      const kp = figure(row[iK]);
       if (time && Number.isFinite(kp)) out.push({ time, kp, kind: kindOf(iObs >= 0 ? row[iObs] : null, fallbackKind) });
     }
     return out;
   }
   for (const r of raw as Record<string, unknown>[]) {
     const time = swpcTime(r.time_tag);
-    const kp = Number(r.Kp ?? r.kp ?? r.kp_index ?? r.estimated_kp);
+    const kp = figure(r.Kp ?? r.kp ?? r.kp_index ?? r.estimated_kp);
     if (time && Number.isFinite(kp)) out.push({ time, kp, kind: kindOf(r.observed, fallbackKind) });
   }
   return out;
@@ -84,6 +87,14 @@ function buildParam(points: { t: number; v: number }[], unit: string): RiverPara
   };
 }
 
+/** The nearest gauges, and when none of them measures the water's temperature, the nearest that does as well. */
+function nearestGauges(sites: RiverSite[], limit: number): RiverSite[] {
+  const all = sites.sort((a, b) => a.distanceKm - b.distanceKm);
+  const near = all.slice(0, limit);
+  const warm = near.some((s) => s.waterTemp) ? undefined : all.find((s) => s.waterTemp);
+  return warm ? [...near, warm] : near;
+}
+
 export function parseUsgsIv(raw: unknown, origin: LatLon, limit = 8): RiverSite[] {
   const ts = (raw as { value?: { timeSeries?: IvSeries[] } })?.value?.timeSeries;
   if (!Array.isArray(ts)) return [];
@@ -96,7 +107,7 @@ export function parseUsgsIv(raw: unknown, origin: LatLon, limit = 8): RiverSite[
     const noData = s.variable?.noDataValue ?? -999999;
     const block = s.values?.find((b) => (b.value?.length ?? 0) > 0);
     const points = (block?.value ?? [])
-      .map((p) => ({ t: Date.parse(p.dateTime ?? ""), v: Number(p.value) }))
+      .map((p) => ({ t: Date.parse(p.dateTime ?? ""), v: figure(p.value) }))
       .filter((p) => Number.isFinite(p.t) && Number.isFinite(p.v) && p.v !== noData);
     if (!sites.has(id)) {
       sites.set(id, {
@@ -110,11 +121,9 @@ export function parseUsgsIv(raw: unknown, origin: LatLon, limit = 8): RiverSite[
     const site = sites.get(id)!;
     site[PARAMS[code]] = buildParam(points, s.variable?.unit?.unitCode ?? "");
   }
-  return [...sites.values()]
+  return nearestGauges([...sites.values()]
     .map((s) => ({ ...s, discharge: s.discharge ?? null, gageHeight: s.gageHeight ?? null, waterTemp: s.waterTemp ?? null }))
-    .filter((s) => s.discharge || s.gageHeight)
-    .sort((a, b) => a.distanceKm - b.distanceKm)
-    .slice(0, limit);
+    .filter((s) => s.discharge || s.gageHeight), limit);
 }
 
 // ─── USGS Water Data API (api.waterdata.usgs.gov) ───────────────────────────
@@ -174,11 +183,9 @@ export const waterDataId = (id: string) => (id.includes("-") ? id : `USGS-${id}`
 export function parseUsgsOgcLatest(raw: unknown, origin: LatLon, now = trueNow(), limit = 8): RiverSite[] {
   const series = waterDataSeries(raw, now).filter((s) => s.at?.length === 2);
   const at = new Map(series.map((s) => [s.site, { lat: s.at![1]!, lon: s.at![0]! }]));
-  return [...readingsBySite(series)]
+  return nearestGauges([...readingsBySite(series)]
     .map(([id, r]): RiverSite => ({ id, name: `USGS ${id}`, ...at.get(id)!, distanceKm: haversineKm(origin, at.get(id)!), discharge: r.discharge ?? null, gageHeight: r.gageHeight ?? null, waterTemp: r.waterTemp ?? null }))
-    .filter((s) => s.discharge || s.gageHeight)
-    .sort((a, b) => a.distanceKm - b.distanceKm)
-    .slice(0, limit);
+    .filter((s) => s.discharge || s.gageHeight), limit);
 }
 
 /** Those gauges with their last two days ("continuous") and their names ("monitoring-locations"): what WaterServices gives in one answer. */

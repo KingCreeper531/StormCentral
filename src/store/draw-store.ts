@@ -1,8 +1,9 @@
 "use client";
 
 import { create } from "zustand";
-import { createJSONStorage, persist } from "zustand/middleware";
+import { persist } from "zustand/middleware";
 import { cleanShapes, DRAW_COLORS, DRAW_WIDTHS, LIMITS, type DrawKind, type Shape } from "@/lib/draw/shapes";
+import { deviceStorage } from "./shared-storage";
 
 /**
  * Drawing on the radar map (components/draw): the shapes, undo and redo, the
@@ -61,7 +62,7 @@ export const useDrawStore = create<DrawState>()(
     {
       name: "stormcentral:draw:v1",
       version: 1,
-      storage: createJSONStorage(() => localStorage),
+      storage: deviceStorage(),
       partialize: ({ shapes, color, width }) => ({ shapes, color, width }),
       merge: (persisted, current) => {
         const p = (persisted ?? {}) as Partial<DrawState>;

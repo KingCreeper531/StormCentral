@@ -56,6 +56,8 @@ const ask = (url: string, ms: number) =>
 
 /** What has to be there whatever hangs. */
 const ALWAYS = ["/", "/?mode=severe", "/settings", "/news?_rsc=x", "/_next/static/chunks/a.js", "/icon.svg", "/sw.js", "/api/health"];
+/** The place search and the names of positions: the app has the answer, and who doesn't get it here asks another service. */
+const PLACES = ["/api/places?q=norman%20ok&near=35%2C-97.5", "/api/places/names?square=180165"];
 const NATIONAL = "/api/alerts?scope=national";
 const [MAP, STORMS] = ["/api/hazards?sources=nws", "/api/storm-cells"];
 const PLACE = "/api/alerts?lat=35.221&lon=-97.44";
@@ -101,6 +103,7 @@ describe.skipIf(!has)("Caddy's lanes", () => {
       [NATIONAL, MAP, STORMS],
     ],
     ["the national warnings", () => NATIONAL, [MAP, STORMS]],
+    ["place searches", (i: number) => `/api/places?q=x${i}`, [NATIONAL, MAP, STORMS, PLACE, ...OWN]],
   ])("hold up neither the pages nor the national warnings when %s hang", async (_what, url, also) => {
     const asks = Array.from({ length: 1_500 }, (_, i) => url(i));
     const slow = new Set(asks);
@@ -108,7 +111,7 @@ describe.skipIf(!has)("Caddy's lanes", () => {
     const crowd = asks.map((u) => ask(u, 6_000));
     await expect.poll(() => held.size, { timeout: 5_000 }).toBeGreaterThanOrEqual(48);
     await new Promise((r) => setTimeout(r, 500));
-    for (const wanted of [...ALWAYS, ...also]) expect((await ask(wanted, 1_000)) ?? Infinity, wanted).toBeLessThan(1_000);
+    for (const wanted of [...ALWAYS, ...(url(0).startsWith("/api/places") ? [] : PLACES), ...also]) expect((await ask(wanted, 1_000)) ?? Infinity, wanted).toBeLessThan(1_000);
     hanging = () => false;
     for (const res of held) res.end();
     await Promise.all(crowd);
@@ -133,13 +136,17 @@ describe.skipIf(!has)("Caddy's lanes", () => {
     expect(Number(lane![1])).toBeGreaterThan(MAX_WAITING);
   });
 
-  it("send a request that crashes the app once more at most, and keep everybody else waiting until it's back", async () => {
-    const crash = ask("/crash", 10_000);
+  it("stop sending a request that crashes the app, and keep everybody else waiting until it's back", async () => {
+    const crash = ask("/crash", 25_000);
     await expect.poll(() => crashed).toBe(1);
     const page = ask("/", 10_000);
     expect(await crash).toBeNull();
     expect(await page).toBeGreaterThan(1_000);
-    // Twice when it went out on a connection used before: then the first try counts as never sent.
-    expect(crashed).toBeLessThanOrEqual(2);
-  }, 20_000);
+    // Once more when it went out on a connection used before: then a try counts as never sent. That can happen after each
+    // restart (3 seconds here) while others' connections are there, but not once Caddy's 15 seconds are over.
+    expect(crashed).toBeLessThanOrEqual(6);
+    const last = crashed;
+    await new Promise((r) => setTimeout(r, 4_000));
+    expect(crashed).toBe(last);
+  }, 40_000);
 });

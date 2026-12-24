@@ -2,12 +2,14 @@
 
 import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { knownAlerts, onNewAlert, qk, useSession } from "@/hooks/queries";
+import { knownAlerts, onNewAlert, qk, riversQuery, useSession, waterTempsQuery } from "@/hooks/queries";
+import { measuredFrom } from "@/lib/geo";
 import { newest } from "@/lib/warnings-age";
 import { getJson } from "@/lib/api/http";
 import { fetchAirQuality, fetchNowcast, type Forecast } from "@/lib/api/open-meteo";
 import type { AlertsResponse } from "@/lib/api/types";
-import { checkRules, checkWarnings, forPhoneClock, TOLD_KEYS, widgetSnapshot, type EngineIO } from "@/lib/alerting/engine";
+import { ALARM_KEY, checkRules, checkWarnings, forPhoneClock, TOLD_KEYS, widgetSnapshot, type EngineIO } from "@/lib/alerting/engine";
+import { waterHere } from "@/lib/water-here";
 import { ownTime, trueNow } from "@/lib/feeds/true-time";
 import { checkActivity, checkBriefing, checkLightning, checkRainSoon, checkSpotterReports, checkStorms, type ExtrasIO } from "@/lib/alerting/extras";
 import type { ActivityItem, BlockedUserDto, FeedResponse } from "@/lib/community";
@@ -19,6 +21,7 @@ import { nativePermission, showNativeNotification } from "@/lib/alerting/notify-
 import { PERMISSION_EVENT, replaceWebNotification, showWebNotification, subscribePermission, webPermission } from "@/lib/alerting/notify-web";
 import { CURRENT_PLACE_ID, type WatchConfig } from "@/lib/alerting/types";
 import { oneAtATime, roundKeys, ROUNDS, type Round } from "@/lib/alerting/watch";
+import { toldHere } from "@/lib/push/told-here";
 import { readShared, syncRunner, writeShared } from "@/lib/native/runner-bridge";
 import { storedForecast } from "@/lib/stored-forecast";
 import { COMMUNITY_ENABLED, isNativeApp } from "@/lib/platform";
@@ -39,7 +42,7 @@ const EXTRAS_EVERY_MS = 5 * 60_000;
 const SETTLE_MS = 1500;
 const KV_PREFIX = "stormcentral:alerts:kv:";
 /** Engine state shared with the Android background runner, so a warning isn't announced twice. */
-const SHARED_KV_KEYS = [...TOLD_KEYS, "fired-rules", "lightning-at", "seen-reports", "briefing-day", "rain-notified", "rain-checked", "storms-seen", "activity-since"];
+const SHARED_KV_KEYS = [...TOLD_KEYS, ALARM_KEY, "fired-rules", "lightning-at", "seen-reports", "briefing-day", "rain-notified", "rain-checked", "storms-seen", "activity-since"];
 /** Checks the Android app may run natively (StormAlerts status().features); the page runs any it lacks while open. */
 type NativeFeature = "warnings" | "lightning" | "spotter" | "briefing" | "rain" | "storms" | "activity";
 const LEGACY_NATIVE: NativeFeature[] = ["warnings", "lightning", "spotter", "briefing"];
@@ -112,6 +115,12 @@ function loadedForecast(qc: QueryClient, loc: AppLocation) {
 const lists = new Map<string, { data: AlertsResponse; dataUpdatedAt: number }>();
 const pointOf = (lat: number, lon: number) => `lat=${lat.toFixed(3)}&lon=${lon.toFixed(3)}`;
 
+/** By the NWS's time. The national list standing in lacks what has no outline: by it, no notification is taken down. */
+function listAt({ lat, lon }: { lat: number; lon: number }): number {
+  const list = lists.get(pointOf(lat, lon))?.data;
+  return list && !list.partial ? Date.parse(list.listChanged ?? "") : NaN;
+}
+
 export const pageIO: EngineIO = {
   now: trueNow,
   // Through our own /api route: cached server-side, and in the Android bundle served in-process.
@@ -142,12 +151,29 @@ export const pageIO: EngineIO = {
     }
   },
   notify: (n) => showWebNotification(n),
-  replace: (id, n, place) => {
-    const list = lists.get(pointOf(place.lat, place.lon))?.data;
-    // The national list standing in lacks what has no outline: by it, no notification is taken down.
-    return replaceWebNotification(id, n, list && !list.partial ? ownTime(Date.parse(list.listChanged ?? "")) : NaN);
-  },
+  turn: (tell) => toldHere(pageIO, tell),
+  replace: (id, n, place) => replaceWebNotification(id, n, ownTime(listAt(place))),
+  listAt,
 };
+
+/** The checks run every 30 minutes, and USGS answers our whole server only 50 times an hour: what the page or the check before has is new enough. */
+const WATER_FRESH_MS = 25 * 60_000;
+/** What the Angler page would say of the water at a place, from the same answers. */
+export async function waterFor(qc: QueryClient, place: { lat: number; lon: number; name: string }) {
+  const { radiusKm, riverGauges } = useAppStore.getState();
+  const [temps, rivers] = await Promise.allSettled([
+    qc.fetchQuery({ ...waterTempsQuery(place), staleTime: WATER_FRESH_MS }),
+    qc.fetchQuery({ ...riversQuery(place, radiusKm), staleTime: WATER_FRESH_MS }),
+  ]);
+  const { water, flowChange24h } = waterHere({
+    place,
+    temps: temps.status === "fulfilled" ? temps.value : undefined,
+    sites: rivers.status === "fulfilled" ? measuredFrom(rivers.value.sites, place) : [],
+    picks: riverGauges,
+    now: trueNow(),
+  });
+  return { tempC: water?.tempC ?? null, flowChange24h };
+}
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
@@ -160,6 +186,7 @@ function extrasIO(io: EngineIO): ExtrasIO {
       return { minutes: d.getHours() * 60 + d.getMinutes(), day: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}` };
     },
     fetchForecast: io.fetchForecast,
+    fetchAlerts: io.fetchAlerts,
     fetchLightningKm: async (lat, lon, radiusKm) =>
       (await getJson<{ nearestKm: number | null }>(`/api/lightning?lat=${lat.toFixed(2)}&lon=${lon.toFixed(2)}&radiusKm=${Math.round(radiusKm)}`)).nearestKm,
     fetchNearbyReports: async (lat, lon, radiusKm) =>
@@ -191,6 +218,7 @@ async function withNativeIO<T>(run: (io: EngineIO) => Promise<T>): Promise<T> {
     },
     notify: (n) => showNativeNotification(n),
     replace: undefined,
+    turn: undefined,
   };
   try {
     return await run(io);
@@ -380,7 +408,7 @@ export function AlertChecks() {
       });
       const rules = oneAtATime(async () => {
         const c = cfgRef.current;
-        if (c && !stopped && active() && c.rules.some((r) => r.enabled) && c.settings.custom !== false) await run((io) => checkRules(c, io));
+        if (c && !stopped && active() && c.rules.some((r) => r.enabled) && c.settings.custom !== false) await run((io) => checkRules(c, { ...io, fetchWater: (place) => waterFor(qc, place) }));
       });
       rounds.current = { run: { warnings, extras, rules }, by: cfgRef.current && roundKeys(cfgRef.current) };
       warnings();

@@ -105,7 +105,11 @@ function distanceToSegmentKm(p: LatLon, a: LatLon, b: LatLon): number {
 
 /** Distance (km) from p to the nearest edge of a polygonal geometry; 0 inside it. */
 export function distanceToGeometryKm(geometry: PolygonalGeometry, p: LatLon): number {
-  if (geometryContains(geometry, p)) return 0;
+  return geometryContains(geometry, p) ? 0 : distanceToEdgeKm(geometry, p);
+}
+
+/** The same, also from inside. */
+export function distanceToEdgeKm(geometry: PolygonalGeometry, p: LatLon): number {
   const polys = geometry.type === "Polygon" ? [geometry.coordinates] : geometry.coordinates;
   let best = Number.POSITIVE_INFINITY;
   for (const poly of polys)
@@ -116,6 +120,12 @@ export function distanceToGeometryKm(geometry: PolygonalGeometry, p: LatLon): nu
       });
   return best;
 }
+
+/** Whether one of two outlines has a corner in the other, or within a km of it: so do any two versions of one warning, which only ever gets smaller. */
+export const outlinesTouch = (a: PolygonalGeometry, b: PolygonalGeometry): boolean =>
+  [[a, b] as const, [b, a] as const].some(([from, to]) =>
+    (from.coordinates.flat(from.type === "Polygon" ? 1 : 2) as [number, number][]).some(([lon, lat]) => distanceToGeometryKm(to, { lat, lon }) < 1),
+  );
 
 /** Web-Mercator Y (unitless, radians) for a latitude, and its inverse. */
 export const mercatorY = (lat: number) => Math.log(Math.tan(Math.PI / 4 + toRad(lat) / 2));

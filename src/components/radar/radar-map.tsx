@@ -1,9 +1,12 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { memo, useMemo } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Map as MlMap } from "maplibre-gl";
+import { qk } from "@/hooks/queries";
+import { useFirstAnswerComing } from "@/hooks/use-first-answer";
 import { useFormat } from "@/hooks/use-format";
+import { usePart } from "@/hooks/use-part";
 import type { OpeningModel } from "@/hooks/use-opening";
 import { useSafeColors } from "@/hooks/use-safe-colors";
 import { useSafeLoop } from "@/hooks/use-safe-loop";
@@ -11,10 +14,13 @@ import { BROADCAST_EVENTS } from "@/lib/broadcast/warnings";
 import { airMapStyle } from "@/lib/broadcast/map-style";
 import { cellSeverity } from "@/lib/feeds/storm-parse";
 import type { Insets } from "@/lib/map-labels";
-import type { StormMark } from "@/lib/map-marks";
+import { placeLabel, type StormMark } from "@/lib/map-marks";
+import type { DressedStyle } from "@/lib/map/dress";
+import { LSR_HOURS } from "@/lib/nearby-reports";
 import { COMMUNITY_ENABLED } from "@/lib/platform";
 import { SHOWN_KINDS } from "@/lib/places/places";
 import { tvsCells, type TvsDetection } from "@/lib/tvs-marks";
+import { OWN_MAP_HIDDEN } from "@/lib/radar/joined-basics";
 import { FAMILIES } from "@/lib/radar/products";
 import { calmPosts, calmReports, calmRotations, calmSigns, type CalmMap } from "@/lib/radar/calm";
 import type { StormReport } from "@/lib/feeds/storm-reports";
@@ -22,15 +28,17 @@ import { satelliteTimes } from "@/lib/radar/satellite";
 import type { RadarSettings } from "@/store/app-store";
 import { useBroadcastStore } from "@/store/broadcast-store";
 import { useDrawStore } from "@/store/draw-store";
+import { useMapStyleStore } from "@/store/map-style-store";
+import { clearOwnMap, setOwnMap } from "@/store/own-map-store";
 import { DrawingLayer } from "../draw/drawing-layer";
 import { AviationLayer } from "../map/layers/aviation-layer";
 import { BuoysLayer } from "../map/layers/buoys-layer";
 import { ChasersLayer } from "../map/layers/chasers-layer";
 import { FloodLayer } from "../map/layers/flood-layer";
-import { GisLayers } from "../map/layers/gis-layers";
+import { AddedLayers } from "../map/layers/added-layers";
 import { IntlRadarLayers } from "../map/layers/intl-radar-layer";
 import { LightningLayer } from "../map/layers/lightning-layer";
-import { ModelFieldLayer } from "../map/layers/model-field-layer";
+import { LayerPart, OnceThere } from "../map/layers/layer-part";
 import { PanelBoundary } from "../ui/panel-boundary";
 import { AutoOutlookLayer } from "../map/layers/auto-outlook-layer";
 import { OutlookLayer } from "../map/layers/outlook-layer";
@@ -47,19 +55,29 @@ import { StormCellsLayer } from "../map/layers/storm-cells-layer";
 import { StormMarksLayer } from "../map/layers/storm-marks-layer";
 import { StormPathLayer } from "../map/layers/storm-path-layer";
 import { StormReportsLayer } from "../map/layers/storm-reports-layer";
-import { StreetLinesLayer } from "../map/layers/street-lines-layer";
+import { StreetLinesLayer, useStreetKinds } from "../map/layers/street-lines-layer";
 import { TropicalLayer } from "../map/layers/tropical-layer";
 import { TvsLayer } from "../map/layers/tvs-layer";
+import { useMarkColors } from "../map/layers/use-mark-colors";
 import { UserMarker } from "../map/layers/user-marker";
 import { WarningsLayer } from "../map/layers/warnings-layer";
+import { warningFeatures } from "../map/layers/warnings-style";
 import { WavesLayer } from "../map/layers/waves-layer";
 import { WebcamsLayer } from "../map/layers/webcams-layer";
+import { MAP_OVERLAY } from "../map/layers/mark-dom";
 import { MapView } from "../map/map-view";
-import { MeasureTool } from "../map/measure-tool";
+import { OpeningPicture } from "../map/opening-picture";
 import { useLoop } from "./loop-context";
+import { useJoinedStatus } from "./own-map";
+import { floodKey } from "./flood-code";
+import { Measuring } from "./on-demand";
 import type { Selection, SelectionKind } from "./radar-selection";
 import { trueTime } from "@/lib/feeds/true-time";
-import { LSR_HOURS, type RadarData } from "./use-radar-data";
+import { useT } from "@/lib/i18n/use-t";
+import { noRadarSees } from "@/lib/radar/unseen";
+import type { RadarData } from "./use-radar-data";
+
+const modelField = () => import("./model-field-parts").then((m) => m.ModelFieldLayer);
 
 /* ---------- the layers that follow the loop: only these are drawn again with each frame ---------- */
 
@@ -71,9 +89,23 @@ function LoopSatellite({ data }: { data: RadarData }) {
   return band === "off" ? null : <SatelliteLayer band={band} times={sat.times} current={sat.current} onImage={setSatImage} />;
 }
 
+const ownRadarMap = () => import("../map/layers/joined-radar-layer").then((m) => m.JoinedRadarLayer);
+
+/** Our own radar map. Its code comes when somebody switches it on; until then the map says it's loading. */
+function OwnRadarMap(props: React.ComponentProps<Awaited<ReturnType<typeof ownRadarMap>>>) {
+  const { Part } = usePart(ownRadarMap);
+  useEffect(() => {
+    if (Part) return;
+    setOwnMap({ state: "loading" });
+    return clearOwnMap;
+  }, [Part]);
+  return Part ? <Part {...props} /> : null;
+}
+
 function LoopRadar({ data, broadcasting }: { data: RadarData; broadcasting: boolean }) {
   const { loop } = useLoop();
-  const { radar, product, layers, bbox } = data;
+  const { radar, product, layers, bbox, archived } = data;
+  const { onPictures, onScans } = useJoinedStatus(loop.onStatus);
   const { frames, index } = loop.drawn;
   // Viewers get the usual colours, whatever the presenter reads best.
   const painted = useSafeLoop(loop, product.family, broadcasting);
@@ -88,12 +120,80 @@ function LoopRadar({ data, broadcasting }: { data: RadarData; broadcasting: bool
       <RadarLayer
         frames={painted.drawn.frames}
         index={painted.drawn.index}
-        opacity={radar.opacity}
-        crisp={(FAMILIES[product.family].crisp && product.isSite) || !radar.smooth}
+        opacity={loop.veiled ? 0 : radar.opacity}
+        crisp={isCrisp(data)}
         crossfadeMs={loop.crossfadeMs}
-        onStatus={loop.onStatus}
+        onStatus={onPictures}
       />
+      {/* Not in Broadcast mode yet, and there's no archive of it. */}
+      {radar.ownMap && !OWN_MAP_HIDDEN && !product.isSite && !archived && !broadcasting && <OwnRadarMap frames={frames} index={index} opacity={radar.opacity} smooth={radar.smooth} move={radar.ownMapMove} onReady={onScans} />}
     </>
+  );
+}
+
+/** The scan's tiles as they are, for one radar's velocity and such, or when the smoothing is off. */
+const isCrisp = ({ product, radar }: RadarData) => (FAMILIES[product.family].crisp && product.isSite) || !radar.smooth;
+
+/** The map says that the radar is loading once it has been missing this long. */
+const RADAR_WORDS_MS = 500;
+
+/** Maps that have had their picture: one that shows something never gets another. */
+const pictured = new WeakSet<MlMap>();
+interface OpeningProps {
+  map: MlMap;
+  dressed: DressedStyle | null;
+  data: RadarData;
+  marks: readonly StormMark[];
+  rotations: readonly TvsDetection[];
+}
+/** Stands in for a map until that has drawn the same (map/opening-picture); the loop waits for it. */
+function Opening(props: OpeningProps) {
+  const [ended, end] = useState<MlMap | null>(() => (pictured.has(props.map) ? props.map : null));
+  return ended !== props.map && <Picture {...props} onEnd={end} />;
+}
+function Picture({ map, dressed, data, marks, rotations, onEnd }: OpeningProps & { onEnd: (map: MlMap) => void }) {
+  const t = useT();
+  const { loop } = useLoop();
+  const { hold, veil } = loop;
+  const { radar, alerts, loc } = data;
+  const picture = useRef<OpeningPicture | null>(null);
+  const [missing, setMissing] = useState(false);
+  useEffect(() => {
+    hold(true);
+    veil(true);
+    const p = new OpeningPicture(map, { reduced: window.matchMedia("(prefers-reduced-motion: reduce)").matches, onScan: () => veil(false), onWait: setMissing, onGone: () => hold(false), onEnd: () => onEnd(map) });
+    picture.current = p;
+    return () => {
+      picture.current = null;
+      pictured.add(map);
+      p.remove();
+      hold(false);
+      veil(false);
+    };
+  }, [map, hold, veil, onEnd]);
+  const stormsComing = useFirstAnswerComing(qk.stormCells);
+  useEffect(() => picture.current?.setStorms(stormsComing), [map, stormsComing]);
+  useEffect(() => {
+    if (dressed) picture.current?.setStyle(dressed);
+  }, [map, dressed]);
+  const scan = loop.drawn.frames[loop.drawn.index] ?? null;
+  const crisp = isCrisp(data);
+  const painted = useSafeLoop(loop, data.product.family).drawn;
+  const shown = painted.frames[painted.index]?.id;
+  const on = useMemo(() => (shown == null ? null : { id: shown, safe: shown !== scan?.id }), [shown, scan]);
+  useEffect(() => picture.current?.setScan(scan, { opacity: radar.opacity, crisp, on }), [map, scan, radar.opacity, crisp, on]);
+  // Known once either answer is here: the storm warnings, or the rest of the country's.
+  const known = !!alerts.national.data || alerts.map.length > 0;
+  const warnings = useMemo(() => (!alerts.drawn ? "none" : known ? warningFeatures(alerts.map) : null), [alerts.drawn, alerts.map, known]);
+  useEffect(() => picture.current?.setWarnings(warnings), [map, warnings]);
+  const colors = useMarkColors();
+  useEffect(() => picture.current?.setRotations({ detections: rotations, marks, place: loc, colors }), [map, rotations, marks, loc, colors]);
+  // On the map itself: a phone's sheet covers the time bar, and a gap under a warning would read as dry weather.
+  if (!missing || loop.unavailable || radar.opacity === 0 || noRadarSees(loc, data.layers.intlRadar)) return null;
+  return (
+    <p {...MAP_OVERLAY} className="label pointer-events-none absolute top-[var(--map-tools-top,12px)] left-[var(--map-tools-left,10px)] z-[33] animate-[air-in_0.3s_both] rounded-md bg-surface-2 px-2.5 py-1.5" style={{ animationDelay: `${RADAR_WORDS_MS}ms` }}>
+      {t("Loading radar")}
+    </p>
   );
 }
 
@@ -120,6 +220,8 @@ export interface RadarMapProps {
   selection: Selection | null;
   onSelect: (kind: SelectionKind, id: string) => void;
   onReady: (map: MlMap) => void;
+  /** A map was made: MapView's `onMap`. */
+  onMap?: (map: MlMap) => void;
   padding: Partial<Insets>;
   measuring: boolean;
   onStopMeasuring: () => void;
@@ -135,7 +237,7 @@ export interface RadarMapProps {
 export const openingZoom = (d: RadarData) => (d.product.isSite ? 7.5 : 6);
 
 /** The radar's map with every layer, bottom to top. */
-export const RadarMap = memo(function RadarMap({ data: d, opening, selection, onSelect, onReady, padding, measuring, onStopMeasuring, broadcasting = false, calm = null, zoom }: RadarMapProps) {
+export const RadarMap = memo(function RadarMap({ data: d, opening, selection, onSelect, onReady, onMap, padding, measuring, onStopMeasuring, broadcasting = false, calm = null, zoom }: RadarMapProps) {
   const fmt = useFormat();
   const { loc, layers: chosen, radar, now, archived, product, warningZone, model } = d;
   const layers = useMemo(() => (calm ? { ...chosen, ...PUT_AWAY, placeSigns: calmSigns(chosen.placeSigns) } : chosen), [calm, chosen]);
@@ -158,17 +260,42 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
     () => [...reports, ...(posts ?? []), ...(cells?.filter((c) => cellSeverity(c) > 0 && !arrows.has(c.id)) ?? [])],
     [reports, posts, cells, arrows],
   );
+  // What others are watching changes by itself as little as possible, the archive has its times to wait for, and the
+  // satellite map has no land to draw: they open as they are. A map in 3D is tilted, and the picture is flat.
+  const flat = !useMapStyleStore((s) => s.style.terrain3d);
+  const standsIn = flat && !broadcasting && !archived && !radar.satelliteMap;
+  const picture = useCallback((map: MlMap, dressed: DressedStyle | null) => <Opening map={map} dressed={dressed} data={d} marks={marks} rotations={rotations} />, [d, marks, rotations]);
+  const town = useMemo(() => (broadcasting || !placeLabel(loc.name) ? null : { name: loc.name, lat: loc.lat, lon: loc.lon }), [broadcasting, loc.name, loc.lat, loc.lon]);
+  const streets = useStreetKinds(broadcasting);
+  const edges = useMemo(() => ({ top: 0, right: 0, bottom: 0, left: 0, ...padding }), [padding]);
   return (
-    <MapView center={loc} zoom={zoom ?? openingZoom(d)} allow3d controls={false} restyle={broadcasting ? airMapStyle : undefined} onViewChange={d.setBbox} onReady={onReady}>
+    <MapView
+      center={loc}
+      zoom={zoom ?? openingZoom(d)}
+      allow3d
+      controls={false}
+      restyle={broadcasting ? airMapStyle : undefined}
+      town={town}
+      streets={streets}
+      padding={edges}
+      opening={standsIn ? picture : undefined}
+      onViewChange={d.setBbox}
+      onReady={onReady}
+      onMap={onMap}
+    >
       {radar.satelliteMap && <SatelliteMapLayer />}
       <StreetLinesLayer onAir={broadcasting} />
       {/* Neither is for a small video, where their words would be missing. */}
-      {!broadcasting && layers.showFlood && <FloodLayer />}
+      {!broadcasting && layers.showFlood && (
+        <OnceThere load={floodKey}>
+          <FloodLayer />
+        </OnceThere>
+      )}
       {!broadcasting && SHOWN_KINDS.length > 0 && layers.placeSigns.length > 0 && <Signs kinds={layers.placeSigns} selectedId={picked("place")} onSelect={(id) => onSelect("place", id)} />}
       {!calm && <LoopSatellite data={d} />}
       {/* Live forecasts and analyses only: nothing to show for an archived moment. */}
       {!archived && !calm && radar.snow !== "off" && <SnowLayer map={radar.snow} threshold={radar.snowThreshold} />}
-      {layers.modelField !== "off" && model.grid && <ModelFieldLayer field={layers.modelField} grid={model.grid} hour={model.index} particles={radar.modelParticles} />}
+      {layers.modelField !== "off" && model.grid && <LayerPart load={modelField} props={{ field: layers.modelField, grid: model.grid, hour: model.index, particles: radar.modelParticles }} />}
       {layers.showOutlook && <OutlookLayer features={d.outlook.data?.features ?? []} kind={d.outlook.data?.kind ?? radar.outlookKind} />}
       {!calm && d.autoOutlook.areas.length > 0 && (
         // An experiment never takes the map or a warning with it.
@@ -179,7 +306,7 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
       {layers.showTropical && <TropicalLayer storms={d.storms} timeZone={d.timeZone} now={d.now} selectedId={picked("storm")} onSelect={(id) => onSelect("storm", id)} />}
       {layers.showWaves && <WavesLayer grid={d.waves.data ?? null} hour={d.waveHour} />}
       {layers.showLightning && <LightningLayer />}
-      {!calm && <GisLayers />}
+      {!calm && <AddedLayers />}
       <LoopRadar data={d} broadcasting={broadcasting} />
       {d.alerts.drawn && (
         <WarningsLayer
@@ -218,7 +345,7 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
       )}
       {!calm && radar.showRings && <RangeRingsLayer center={product.site ?? loc} step={radar.ringStep} unit={fmt.units.distance} spokes={radar.ringSpokes} />}
       {layers.showTvs && !broadcasting && <TvsLayer detections={rotations} marks={marks} place={loc} selectedId={picked("cell")} onSelect={(id) => onSelect("cell", id)} />}
-      {measuring && <MeasureTool cells={d.cellList} onClose={onStopMeasuring} />}
+      <Measuring open={measuring} cells={d.cellList} onClose={onStopMeasuring} />
       {opening && marks.length > 0 && <StormMarksLayer marks={marks} place={loc} now={opening.marksAt} area={opening.lead?.geometry} padding={padding} avoid={signs} detections={rotations} labels={!calm} />}
       {!broadcasting && <UserMarker lat={loc.lat} lon={loc.lon} storms={marks} />}
       {drawings && <OwnDrawing />}

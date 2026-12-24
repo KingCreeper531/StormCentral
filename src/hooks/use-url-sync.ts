@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect } from "react";
-import { isModeId, type ModeId } from "@/modes/registry";
+import { isModeId, MODES_WITH_ARCHIVE, type ModeId } from "@/modes/registry";
 import { archiveTime, isoMinute } from "@/lib/radar/archive";
-import { MODES_WITH_ARCHIVE, useAppStore, type AppLocation } from "@/store/app-store";
+import { useAppStore, type AppLocation } from "@/store/app-store";
 
 /** Rounded as the query string holds it (-0 and 0 alike). */
 const at4 = (v: number) => Number(v.toFixed(4));
@@ -35,6 +35,17 @@ export function viewQuery(s: { mode: ModeId; location: AppLocation; archiveAt: n
   return sp.toString();
 }
 
+/** Runs `open` once the saved settings are read, at once if they are. */
+function onceRestored(open: () => void): (() => void) | undefined {
+  if (useAppStore.getState().hydrated) return open(), undefined;
+  const stop = useAppStore.subscribe((s) => {
+    if (!s.hydrated) return;
+    stop();
+    open();
+  });
+  return stop;
+}
+
 /**
  * Two-way sync between the store and the query string (?mode=&lat=&lon=&name=,
  * and &at= while looking back at the radar archive) so any view is shareable.
@@ -43,9 +54,9 @@ export function viewQuery(s: { mode: ModeId; location: AppLocation; archiveAt: n
 export function useUrlSync() {
   const hydrated = useAppStore((s) => s.hydrated);
 
-  // URL → store (once, after persisted state is restored; URL wins).
-  useEffect(() => {
-    if (!hydrated) return;
+  // URL → store (once, as soon as the saved settings are restored; URL wins). In the same moment: drawn in between, a
+  // link to the radar showed Daily first.
+  useEffect(() => onceRestored(() => {
     const sp = new URLSearchParams(window.location.search);
     const { setMode, setLocation, setArchiveAt } = useAppStore.getState();
     const mode = sp.get("mode");
@@ -60,7 +71,7 @@ export function useUrlSync() {
     // So does a link to the Pro workspace that opened the radar.
     const s = useAppStore.getState();
     if (mode ? isModeId(mode) && s.mode !== mode : s.mode !== "daily") window.history.replaceState(window.history.state, "", `${window.location.pathname}?${viewQuery(s, window.location.search)}`);
-  }, [hydrated]);
+  }), []);
 
   // store → URL
   useEffect(() => {

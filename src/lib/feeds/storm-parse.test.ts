@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { HttpError } from "../api/http";
 import { haversineKm } from "../geo";
+import "../i18n/all";
+import { translator } from "../i18n/core";
 import { getSite } from "../radar/site-utils";
 import { stormCellsFeed, type StormCell } from "./storm-cells";
 import {
@@ -416,10 +418,14 @@ describe("report presentation", () => {
   });
 
   it("names the waters of a marine report, which has a code where others have the state", () => {
-    expect(reportRegion("GM")).toBe("Gulf waters");
-    expect(reportRegion("LM")).toBe("Lake Michigan");
-    expect(reportRegion("LA")).toBe("LA");
-    expect(reportRegion(null)).toBeNull();
+    const [en, es] = [translator("en"), translator("es")];
+    expect(reportRegion("GM", en)).toBe("Gulf waters");
+    expect(reportRegion("LM", en)).toBe("Lake Michigan");
+    expect(reportRegion("LA", en)).toBe("LA");
+    expect(reportRegion(null, en)).toBeNull();
+    // "OK" is also a word on buttons: "Alva, Aceptar".
+    expect(reportRegion("OK", es)).toBe("OK");
+    expect(reportRegion("GM", es)).not.toBe("Gulf waters");
     expect(reportCounty("GMZ634")).toBeNull();
     expect(reportCounty("SANTA ROSA")).toBe("Santa Rosa");
   });
@@ -429,6 +435,7 @@ describe("report presentation", () => {
     expect(placeName("4 SSE ST. LOUIS")).toBe("4 SSE St. Louis");
     expect(placeName("1 E O'NEILL")).toBe("1 E O'Neill");
     expect(placeName("2 N WINSTON-SALEM")).toBe("2 N Winston-Salem");
+    expect(placeName("2 S MCALLEN")).toBe("2 S McAllen");
     expect(placeName("US-30 AND I-35")).toBe("US-30 and I-35");
     expect(placeName("Already Mixed")).toBe("Already Mixed");
     expect(placeName(null)).toBe("");
@@ -456,6 +463,11 @@ describe("parseNexradAttr", () => {
 
   it("keeps meaningful, fresh cells, most severe first", () => {
     expect(cells.map((c) => c.id)).toEqual(["TLX-A3", "VNX-B7", "FWS-K1", "IND-Q0"]);
+  });
+
+  it("gives a position no finer than the radar has it", () => {
+    const at = { type: "Feature", geometry: { type: "Point", coordinates: [-97.27790123456789, 35.33340987654321] }, properties: { nexrad: "TLX", storm_id: "Z9", valid: new Date(NOW).toISOString(), max_dbz: 50 } };
+    expect(parseNexradAttr({ type: "FeatureCollection", features: [at] }, { now: NOW })[0]).toMatchObject({ lat: 35.333, lon: -97.278 });
   });
 
   it("reads lower-case attributes", () => {

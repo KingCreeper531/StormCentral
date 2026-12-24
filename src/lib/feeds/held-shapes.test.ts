@@ -31,7 +31,7 @@ function services() {
       storms: () => after(s.takes.storms, () => (s.stormsFail ? fail() : { alerts: [...s.storms], out: new Set([...s.storms.map((a) => a.id), ...s.plain]) })),
       shapes: (which: "all" | string[]) => {
         s.asked.push(which);
-        return after(which === "all" ? s.takesAll : s.takes.shapes, () => s.out.filter((r) => which === "all" || which.includes(r.id)).flatMap((r) => (s.without.has(r.id) ? (r.zones > 1 ? [{ alert: alert(r.id), zones: r.zones - 1 }] : []) : [{ alert: alert(r.id), zones: r.zones }])));
+        return after(which === "all" ? s.takesAll : s.takes.shapes, () => s.out.filter((r) => which === "all" || which.includes(r.id)).flatMap((r) => (s.without.has(r.id) ? (r.zones > 1 ? [{ alert: shape(r), zones: r.zones - 1 }] : []) : [{ alert: shape(r), zones: r.zones }])));
       },
     },
   });
@@ -41,6 +41,8 @@ const fail = (): never => {
 };
 const alert = (id: string, endsInMin = 600) => ({ id, rank: 1, ends: null, expires: new Date(NOW + endsInMin * MIN).toISOString() }) as unknown as WeatherAlert;
 const row = (id: string, extra: Partial<ListedAlert> = {}): ListedAlert => ({ id, zones: 1, rank: 10, end: NOW + 600 * MIN, ...extra });
+/** An alert as the map service sends it: it ends when its list says. */
+const shape = (r: ListedAlert) => alert(r.id, (r.end - NOW) / MIN);
 const ids = (r: { alerts: WeatherAlert[] }) => r.alerts.map((a) => a.id).sort();
 
 beforeEach(() => void vi.useFakeTimers({ now: NOW }));
@@ -56,6 +58,21 @@ async function timed(load: () => ReturnType<ReturnType<typeof heldShapes>>) {
 }
 
 describe("heldShapes on the server", () => {
+  it("has nothing new to say when the service only lists the same alerts in another order", async () => {
+    const s = services();
+    s.out = [row("a"), row("b"), row("c")];
+    const load = heldShapes(s.source, { ahead: true });
+    await load();
+    const first = await load();
+    s.out.reverse();
+    await pass(MIN + 1_000);
+    expect(s.lists).toBeGreaterThan(1);
+    expect(await load()).toBe(first);
+    s.out = [row("a"), row("b"), row("d")]; // as many, but others
+    await pass(MIN + 1_000);
+    expect(ids(await load())).toEqual(["a", "b", "d"]);
+  });
+
   it("asks only for the shapes it doesn't hold, and drops alerts that left the list or ended", async () => {
     const s = services();
     s.out = [row("a"), row("b"), row("soon", { end: NOW + 5 * MIN })];
@@ -310,6 +327,91 @@ describe("heldShapes on the server", () => {
     expect(back.missing).toEqual([]);
     expect(back.took).toBeGreaterThanOrEqual(1_000);
     expect(s.asked).toEqual([]);
+  });
+});
+
+describe("an alert whose end changes while its id stays", () => {
+  const END = NOW + 600 * MIN;
+  const LATER = NOW + 900 * MIN;
+  const endOf = (r: { alerts: WeatherAlert[] }, id: string) => Date.parse(r.alerts.find((a) => a.id === id)!.expires);
+
+  it("is loaded anew, alone and once, and stays on the map meanwhile", async () => {
+    const s = services();
+    s.out = [row("a"), row("b")];
+    const load = heldShapes(s.source, { ahead: true });
+    await load();
+    s.asked = [];
+    s.out = [row("a", { end: LATER }), row("b")];
+    s.takes.shapes = 5_000;
+    await pass(MIN);
+    const meanwhile = await load();
+    expect(ids(meanwhile)).toEqual(["a", "b"]);
+    expect(meanwhile.missing).toEqual([]);
+    expect(endOf(meanwhile, "a")).toBe(END);
+    await pass(6_000);
+    expect(endOf(await load(), "a")).toBe(LATER);
+    await pass(5 * MIN);
+    expect(s.asked).toEqual([["a"]]);
+  });
+
+  it("doesn't keep a new warning waiting", async () => {
+    const s = services();
+    s.out = [row("a"), row("b")];
+    const load = heldShapes(s.source, { ahead: true });
+    await load();
+    s.asked = [];
+    s.out = [row("a", { end: LATER, rank: 99 }), row("b"), row("new")];
+    s.takes.shapes = 4_000;
+    await pass(MIN + 4_500);
+    expect(s.asked).toEqual([["new"], ["a"]]);
+    expect(ids(await load())).toEqual(["a", "b", "new"]);
+  });
+
+  it("stays as it is while it can't be had, and is asked for again", async () => {
+    const s = services();
+    s.out = [row("a")];
+    const load = heldShapes(s.source, { ahead: true });
+    await load();
+    s.out = [row("a", { end: LATER })];
+    s.without.add("a");
+    await pass(MIN);
+    expect(await load()).toMatchObject({ alerts: [{ id: "a" }], missing: [] });
+    s.without.clear();
+    await pass(MIN);
+    expect(endOf(await load(), "a")).toBe(LATER);
+  });
+
+  it("isn't asked for every minute when the service's shape says another end than its list", async () => {
+    const s = services();
+    s.out = [row("a")];
+    const load = heldShapes({ ...s.source, shapes: async (which) => (await s.source.shapes(which)).map((g) => ({ ...g, alert: alert(g.alert.id, 1) })) }, { ahead: true });
+    await load();
+    await pass(5 * MIN);
+    expect(s.asked).toEqual([["a"]]);
+  });
+
+  it("has api.weather.gov's new end at once, without asking the map service", async () => {
+    const s = services();
+    s.out = [row("tor", { issued: NOW - MIN })];
+    s.storms = [alert("tor")];
+    const load = heldShapes(s.source, { ahead: true });
+    await load();
+    s.storms = [alert("tor", 900)];
+    s.out = [row("tor", { issued: NOW - MIN, end: LATER })];
+    await pass(MIN);
+    expect(endOf(await load(), "tor")).toBe(LATER);
+    expect(s.asked).toEqual([]);
+  });
+
+  it("is loaded anew when it's from before a restart, and the others aren't", async () => {
+    const s = services();
+    s.out = [row("a", { end: LATER }), row("b")];
+    const load = heldShapes(s.source, { ahead: true });
+    load.restore([alert("a"), alert("b")]);
+    await load();
+    await pass(1_000);
+    expect(endOf(await load(), "a")).toBe(LATER);
+    expect(s.asked).toEqual([["a"]]);
   });
 });
 

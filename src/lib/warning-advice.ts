@@ -260,6 +260,11 @@ export function actionFor(a: Named & Pick<WeatherAlert, "source" | "severity">, 
 /** A tornado seen, a "particularly dangerous situation" or a tornado emergency: minutes count, more than for any flood. */
 export const isTornadoNow = (a: Named) => warningKind(a) === "tornado" && a.tags.some((x) => x === "OBSERVED" || x === "PDS" || x === "TORNADO EMERGENCY");
 
+/** The order of every list that goes by danger: a tornado that is there, then the rank. */
+export const byDanger = (a: Named & { rank: number }, b: Named & { rank: number }) => dangerRank(b) - dangerRank(a);
+/** The same as a number. (No rank comes near a thousand.) */
+export const dangerRank = (a: Named & { rank: number }) => (isTornadoNow(a) ? 1_000 : 0) + a.rank;
+
 /** A flash flood warning or emergency is among these alerts. */
 export const isFlashFlooding = (alerts: readonly WeatherAlert[]) => alerts.some((a) => slabLevel(a) && warningKind(a) === "flashFlood");
 

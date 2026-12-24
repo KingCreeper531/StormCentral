@@ -82,12 +82,18 @@ const csp = [
 
 /**
  * The app's page is the same file for everyone until the next update. Cloudflare keeps it for a minute (with the
- * page's cache rule, vps/setup.sh) and may show the old one for five more while it fetches the new one; the old one's
- * files stay available for longer than that (vps/app-deploy.sh). Browsers always ask.
+ * page's cache rule, vps/setup.sh) and may show the old one for an hour more while it fetches the new one: the first to
+ * come after a quiet while gets the old one, the next the new one. The old one's files stay available for longer than
+ * that (vps/app-deploy.sh). Browsers always ask.
  *
- * No longer than that, and never in place of an error: a copy looks like a server that is up. While it's shown, neither
- * the page that says the server isn't answering (public/sw.js) nor the Android app's switch to the backup (its
- * offline.html) can come up.
+ * The hour is for when our server is gone: whoever opens the app for the first time then still gets it, and it asks the
+ * weather service itself for the place's warnings. It used to be five minutes, because a copy looks like a server that is
+ * up: while it's shown, neither the page that says the server isn't answering (public/sw.js) nor the Android app's switch
+ * to the backup (its offline.html) can come up. But that page has no warnings, and the app without its server has them.
+ * That Cloudflare keeps the old copy while asking for the new one fails is assumed, its documentation doesn't say.
+ *
+ * Not `stale-if-error`: with a server that says nothing people would wait until Cloudflare gives up, 100 seconds or more,
+ * and it's only documented for errors our own server sends.
  *
  * A request with one of these headers isn't for the page but for its data, or a piece of it. Kept as the page, that
  * answer would break it for everyone: Next.js gives out a piece for the two prefetch headers alone, without `rsc`. So
@@ -105,7 +111,7 @@ const PAGE = [
     missing: ASKS_FOR_DATA,
     headers: [
       { key: "Cache-Control", value: "public, max-age=0, must-revalidate" },
-      { key: "Cloudflare-CDN-Cache-Control", value: "public, max-age=60, stale-while-revalidate=300, stale-if-error=0" },
+      { key: "Cloudflare-CDN-Cache-Control", value: "public, max-age=60, stale-while-revalidate=3600, stale-if-error=0" },
     ],
   },
   ...ASKS_FOR_DATA.map((header) => ({
@@ -169,6 +175,10 @@ async function headers() {
         { key: "Service-Worker-Allowed", value: "/" },
       ],
     },
+    {
+      source: "/sw-push.js",
+      headers: [{ key: "Cache-Control", value: "no-cache" }],
+    },
     ...PAGE,
   ];
 }
@@ -176,11 +186,19 @@ async function headers() {
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  // Only our server's updates set this, right after they checked the types themselves: together with the compiler that
+  // takes more memory than the server has (vps/app-deploy.sh).
+  ...(process.env.TYPES_CHECKED === "1" && { typescript: { ignoreBuildErrors: true } }),
   env: {
     // Always defined, so client code can branch on it and dead branches are dropped.
     NEXT_PUBLIC_BUILD_TARGET: isStaticExport ? "mobile" : "web",
+    // Whether the website offers warnings while it's closed (lib/server/push/keys.ts). Built in, so that where it's off no page
+    // loads or asks anything for it: once it's switched on, the next version of the app has it. Off again is off at once.
+    NEXT_PUBLIC_PUSH_WEB: !isStaticExport && process.env.PUSH_WEB === "on" && process.env.PUSH_WATCH === "send" ? "on" : "",
     NEXT_PUBLIC_GITHUB_REPO: process.env.GITHUB_REPOSITORY ?? "",
   },
+  // Our own place search reads its two files from the disk (lib/server/place-search).
+  outputFileTracingIncludes: Object.fromEntries(["/api/places", "/api/places/names", "/api/posts"].map((r) => [r, ["src/lib/place-search/data/*"]])),
   // Vercel always talks to a remote (Turso) database through the web client
   // (lib/db/client), so the native SQLite driver, two Linux builds of ~10 MB
   // each, stays out of every function. Function size counts toward Vercel's

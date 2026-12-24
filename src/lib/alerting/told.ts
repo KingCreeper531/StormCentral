@@ -1,7 +1,8 @@
 /**
  * Which warnings are news: each is told about once per place, and again only when it gets more dangerous. For
- * notifications (engine.ts) and for what a screen reader says (opening-tracks.ts). Android has the same rules in
- * WarningRules.java, and warning-checks.json holds both to the same answers: change them together.
+ * notifications (engine.ts), for what a screen reader says (opening-tracks.ts), and for the server that wakes phones
+ * (server/push/news.ts). Android has the same rules in WarningRules.java, and warning-checks.json holds them all to the
+ * same answers: change them together.
  *
  * The NWS sends every update of a warning as a new message, which often doesn't name the earlier ones. What stays the
  * same is the event's number, so a warning is remembered by that, and by the message's id.
@@ -10,7 +11,7 @@ import { isPast } from "../feeds/true-time";
 import type { WeatherAlert } from "../api/types";
 
 /** Kept this long past the last end known: the message that extends a warning can be missed or late. */
-const KEEP_MS = 48 * 3_600_000;
+export const KEEP_MS = 48 * 3_600_000;
 
 /** Cancelled, run out or replaced by another warning, or not a real one ("/T.…"). */
 const OVER = /^\/(?:[TE]|[A-Z]\.(?:CAN|EXP|UPG))\./;
@@ -117,9 +118,9 @@ const LISTED_TO_THE_END = /^\d+\.\w{4}\.(?:TO|SV|FF|SQ|MA|EW|DS)\.W\./;
 /**
  * What there is to say now about the events told about at a place, for notifications that are still showing: the event's
  * message among all that are listed there (`alerts`), or null when it's over or has left the place. One that isn't listed
- * and may still go on is left out.
+ * and may still go on is left out. `gone`: it isn't over, only missing from this list (goneForGood).
  */
-export function sinceTold(told: Told, alerts: readonly WeatherAlert[], place: string, now: number): { event: string; level: number; a: WeatherAlert | null }[] {
+export function sinceTold(told: Told, alerts: readonly WeatherAlert[], place: string, now: number): { event: string; level: number; a: WeatherAlert | null; gone: boolean }[] {
   const listed = alerts.map((a) => ({ a, names: namesOf(a, told, place) }));
   const here = `@${place}`;
   return Object.keys(told.ends)
@@ -129,7 +130,7 @@ export function sinceTold(told: Told, alerts: readonly WeatherAlert[], place: st
       const its = listed.filter((l) => l.names.includes(event)).map((l) => l.a);
       const on = its.filter((a) => !isOver(a, now));
       if (!its.length && !isPast(told.ends[k]!, now) && !LISTED_TO_THE_END.test(event)) return [];
-      return [{ event, level: told.levels[k] ?? 0, a: on.length ? on.reduce((a, b) => (above(b, a, dangerLevel) > 0 ? b : a)) : null }];
+      return [{ event, level: told.levels[k] ?? 0, a: on.length ? on.reduce((a, b) => (above(b, a, dangerLevel) > 0 ? b : a)) : null, gone: !its.length && !isPast(told.ends[k]!, now) }];
     });
 }
 
@@ -154,8 +155,28 @@ export const isAnothers = (spots: Spots, event: string, place: string, here: str
   return spot !== here && Object.keys(spots).some((k) => k !== `${event}@${place}` && k.startsWith(`${event}@`) && spots[k] === spot);
 };
 
+/**
+ * When a list first lacked a warning told about, by event and place, as `Told`: the list's own time, epoch ms. Below zero:
+ * none has yet, and those from before that time don't count, since this device was told of the warning in another way then.
+ */
+export type Missing = Record<string, number>;
+const GAP_MS = 60_000;
+
+/**
+ * Whether a warning has really left the place, now that the whole list of `listAt` lacks it. One that's cancelled for a
+ * part and goes on for the rest comes in two messages, and between them no list has it: it takes a second list, a minute newer.
+ */
+export function goneForGood(missing: Missing, event: string, place: string, listAt: number): boolean {
+  const key = `${event}@${place}`;
+  const since = missing[key];
+  if (since != null && since >= 0) return listAt - since >= GAP_MS;
+  if (since != null && !(listAt > -since)) return false;
+  if (Number.isFinite(listAt)) missing[key] = listAt;
+  return false;
+}
+
 /** Drops what ended long enough ago. */
-export function forget(told: Told, now: number, spots: Spots = {}) {
+export function forget(told: Told, now: number, ...others: Record<string, unknown>[]) {
   for (const [k, ends] of Object.entries(told.ends)) if (ends + KEEP_MS < now) delete told.ends[k];
-  for (const noted of [told.levels, spots]) for (const k of Object.keys(noted)) if (!(k in told.ends)) delete noted[k];
+  for (const noted of [told.levels, ...others]) for (const k of Object.keys(noted)) if (!(k in told.ends)) delete noted[k];
 }

@@ -7,13 +7,14 @@ import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Forecast } from "@/lib/api/open-meteo";
 import { soundsLikeDanger } from "@/lib/automod/danger";
-import { CATEGORIES, CATEGORY_IDS, SEVERITY_LABELS, type Category, isGenericPlace, type PostedDto } from "@/lib/community";
+import { CATEGORIES, CATEGORY_IDS, SEVERITY_LABELS, type Category, isGenericPlace, isMeasuredPlace, type PostedDto } from "@/lib/community";
 import { getFreshPosition } from "@/lib/device-position";
 import { haversineKm } from "@/lib/geo";
 import { useT } from "@/lib/i18n/use-t";
 import { preparePhoto } from "@/lib/image-client";
 import { MPING_OPTIONS } from "@/lib/mping";
 import { currentHourIndex } from "@/lib/weather/view";
+import { holdPage } from "@/lib/keep-view";
 import { cn } from "@/lib/utils";
 import { qk, useMpingEnabled, useSession } from "@/hooks/queries";
 import { useDialogFocus } from "@/hooks/use-dialog-focus";
@@ -26,6 +27,7 @@ import { WeatherIcon } from "../ui/weather-icon";
 import { DangerNote, PostedResult } from "./automod-notes";
 import { trueNow } from "@/lib/feeds/true-time";
 import { errorText } from "./moderation";
+import { fallsIn } from "@/lib/weather/hour-row";
 
 const FIELD_LABEL = "mb-2 block text-[0.8125rem] font-medium text-ink-2";
 const SELECT =
@@ -105,6 +107,10 @@ export function ReportForm() {
     setMpingKey("");
   };
 
+  // Closed, it keeps what they wrote, but only for as long as the page is open.
+  const begun = !!body.trim() || !!photo;
+  useEffect(() => (begun ? holdPage() : undefined), [begun]);
+
   const submit = useMutation({
     mutationFn: async () => {
       let { lat, lon } = loc;
@@ -121,8 +127,8 @@ export function ReportForm() {
       fd.set("severity", String(severity));
       fd.set("lat", String(lat));
       fd.set("lon", String(lon));
-      // "My location" (GPS without a town name) is left out; the server names the town from the coordinates.
-      if (!elsewhere && !isGenericPlace(loc.name)) fd.set("place", loc.name.slice(0, 80));
+      // "My location" (GPS without a town name) and "3 mi N of Norman, OK" are left out; the server names the town from the coordinates.
+      if (!elsewhere && !isGenericPlace(loc.name) && !isMeasuredPlace(loc.name)) fd.set("place", loc.name.slice(0, 80));
       fd.set("precise", String(precise));
       if (sendToMping && mpingKey) fd.set("mping", mpingKey);
       // Ground truth vs. model: snapshot what the forecast said right now.
@@ -135,9 +141,9 @@ export function ReportForm() {
             tempC: f.current.temp,
             code: f.current.code,
             windMs: f.current.windSpeed,
-            gustMs: f.hourly.gust10[i] ?? f.current.windGust,
-            precipMm: f.hourly.precip[i] ?? null,
-            precipProb: f.hourly.precipProb[i] ?? null,
+            gustMs: f.hourly.gust10[fallsIn(f, i)] ?? f.current.windGust,
+            precipMm: f.hourly.precip[fallsIn(f, i)] ?? null,
+            precipProb: f.hourly.precipProb[fallsIn(f, i)] ?? null,
           }),
         );
       }

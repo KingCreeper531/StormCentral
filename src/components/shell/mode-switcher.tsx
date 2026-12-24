@@ -28,7 +28,7 @@ export function ModeSwitcher({ className }: { className?: string }) {
   }, [active]);
 
   return (
-    <nav aria-label={t("Operating mode")} className={className}>
+    <nav data-tabs aria-label={t("Operating mode")} className={className}>
       {modes.map((id) => {
         const m = MODES[id];
         const Icon = m.Icon;
@@ -37,6 +37,7 @@ export function ModeSwitcher({ className }: { className?: string }) {
         return (
           <button
             key={id}
+            data-mode={id}
             ref={on ? currentRef : undefined}
             type="button"
             onClick={() => select(id)}

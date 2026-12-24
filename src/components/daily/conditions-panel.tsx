@@ -40,7 +40,7 @@ const Swatch = ({ color }: { color: string }) => <span className="mr-1.5 inline-
 /** The largest gust in what's left of the day. */
 function peakGust(f: Forecast, now: number): number | null {
   const end = (f.daily.time[todayIndex(f, now) + 1] ?? Infinity) * 1000;
-  const left = f.hourly.time.flatMap((s, i) => (s * 1000 > now - 3_600_000 && s * 1000 < end ? [f.hourly.gust10[i]] : [])).filter((v): v is number => v != null);
+  const left = f.hourly.time.flatMap((s, i) => (s * 1000 > now && s * 1000 <= end ? [f.hourly.gust10[i]] : [])).filter((v): v is number => v != null);
   return left.length ? Math.max(...left, f.current.windGust ?? 0) : null;
 }
 

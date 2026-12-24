@@ -1,6 +1,7 @@
 import { act, createElement, type ReactNode } from "react";
 import type { Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { barePage } from "@/hooks/test-page";
 import type { DecodeRequest } from "@/lib/pro/nexrad/protocol";
 import { polarSweep } from "@/lib/pro/nexrad/test-sweeps";
 import { createProSync } from "@/lib/pro/sync";
@@ -29,20 +30,6 @@ vi.mock("./pane-layers", () => ({
   },
 }));
 
-/** As much of a page as React needs to put plain elements on it. */
-function page() {
-  const events = { addEventListener: vi.fn(), removeEventListener: vi.fn() };
-  const document = { ...events, nodeType: 9, activeElement: null, createElement: element, createTextNode: element };
-  function element(name: string): unknown {
-    const add = <T>(child: T) => child;
-    return { ...events, nodeType: 1, nodeName: name, tagName: name, namespaceURI: "http://www.w3.org/1999/xhtml", ownerDocument: document, firstChild: null, textContent: "", style: {}, setAttribute() {}, removeAttribute() {}, appendChild: add, insertBefore: add, removeChild: add };
-  }
-  vi.stubGlobal("window", { ...events, document, HTMLIFrameElement: class {} });
-  vi.stubGlobal("document", document);
-  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-  return element("DIV") as Element;
-}
-
 /** Scans are read at once; trails wait in `asked` until they're `made`. */
 let asked: { scans: string; made: () => void }[];
 class ByHand {
@@ -63,7 +50,7 @@ beforeEach(async () => {
   asked = [];
   seen.volumes = [1, 2, 3, 4].map((time) => ({ time, files: { url: String(time) } }));
   vi.stubGlobal("Worker", ByHand);
-  const at = page();
+  const at = barePage();
   const { createRoot } = await import("react-dom/client");
   root = createRoot(at);
 });

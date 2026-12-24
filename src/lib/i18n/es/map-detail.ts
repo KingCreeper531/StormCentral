@@ -33,7 +33,7 @@ export const MAP_DETAIL: Record<string, string> = {
   "Scan {h} h {m} min ago.": "Escaneo de hace {h} h {m} min.",
   "Scan less than a minute ago.": "Escaneo de hace menos de un minuto.",
   "Scan from {time}.": "Escaneo de {time}.",
-  "Our forecast for {time}, not a scan.": "Nuestro pronóstico para {time}, no un escaneo.",
+  "Our estimate for {time}, not a scan.": "Estimación nuestra para {time}, no un escaneo.",
   "Model forecast for {time}, not a scan.": "Pronóstico del modelo para {time}, no un escaneo.",
   "Radar isn't exact to a street: a spot is about {distance} wide.": "El radar no distingue calles: un punto mide cerca de {distance}.",
   "It isn't exact to a street: a spot is about {distance} wide.": "No distingue calles: un punto mide cerca de {distance}.",

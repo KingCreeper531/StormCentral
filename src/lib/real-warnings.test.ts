@@ -141,6 +141,8 @@ describe("whether something may run beside the real warnings", () => {
     // From the start: a tornado watch could be missing.
     expect(check([[home, heard(undefined, part([]), at(T))]]).kind).toBe("unknown");
     expect(check([[home, heard(undefined, part([alert("Tornado Warning")]), at(T))]]).kind).toBe("real");
+    // The archive never says that there are none.
+    expect(check([[home, heard(undefined, { alerts: [], updated: "", from: "iem" }, at(T))]]).kind).toBe("unknown");
     // After a whole one, that one's age counts on.
     const later = heard(answer([]), part([]), at(T + 60_000));
     expect(check([[home, later]], at(T + 4 * 60_000), GO_ON_MS).kind).toBe("clear");

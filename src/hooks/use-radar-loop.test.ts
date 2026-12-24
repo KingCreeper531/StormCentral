@@ -1,0 +1,117 @@
+import { act, createElement, useEffect } from "react";
+import type { Root } from "react-dom/client";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import type { RadarFrame } from "@/lib/radar/frames";
+import type { NowcastMap } from "./use-nowcast";
+import { useRadarLoop, type RadarLoop } from "./use-radar-loop";
+import { barePage } from "./test-page";
+
+// The loop's clock, with everything around it that's asked for over the network made up here.
+
+const MIN = 60_000;
+const NOW = Date.parse("2026-12-23T18:08:00Z");
+const world = vi.hoisted(() => ({ times: [] as string[], estimate: { frames: [] as object[], coming: false, gap: null, without: [] as string[] } }));
+vi.mock("./queries", () => {
+  const scans = { isLoading: false, isError: false, isSuccess: false, errorUpdateCount: 0, error: null };
+  let times: object | null = null;
+  return { useRadarScans: () => scans, useIntlTimes: () => [], useNoaaTimes: () => (times ??= { data: { times: world.times }, isError: false, isSuccess: true, errorUpdateCount: 0, refetch: () => {} }) };
+});
+vi.mock("./use-nowcast", () => ({ useNowcast: () => world.estimate, viewOf: () => ({ bounds: [0, 0, 1, 1], zoom: 6 }) }));
+vi.mock("./use-mosaic-areas", () => {
+  const [areas, beside] = [{ area: "conus", seen: true, others: [], abroad: [], lower48: true, canada: false }, { beside: [], missing: [] }];
+  return { useMosaicAreas: () => areas, useBeside: () => beside };
+});
+vi.mock("./use-now", () => ({ useNow: () => 0 }));
+vi.mock("./use-online", () => ({ useOnline: () => true }));
+vi.mock("@/lib/radar/noaa", async (real) => ({ ...(await real<object>()), noaaTilesUsable: async () => true }));
+
+const MAP = { on: () => {}, off: () => {}, getBounds: () => ({}), getZoom: () => 6 } as unknown as NowcastMap;
+let root: Root;
+let loop: RadarLoop;
+const on = (l: RadarLoop) => void (loop = l);
+function Loop() {
+  const l = useRadarLoop({ site: null, product: "N0Q", frameCount: 6, speed: 1, crossfade: true, futureHours: 6, nowcast: { map: MAP, enabled: true } });
+  useEffect(() => on(l));
+  return null;
+}
+const draw = () => act(async () => root.render(createElement(Loop)));
+const pass = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
+/** The frame on screen, and which of them have their pictures. */
+const at = () => loop.drawn.frames[loop.drawn.index]!;
+const status = (ready: (f: RadarFrame, i: number) => boolean) =>
+  act(async () => {
+    const list = loop.drawn.frames.map(ready);
+    loop.onStatus({ ready: list, failed: list.map(() => false), loaded: list.filter(Boolean).length, total: list.length, pictures: true });
+  });
+const estimate = () => Array.from({ length: 6 }, (_, i) => ({ id: `nowcast-${i}`, time: NOW + (i + 1) * 10 * MIN, tileUrl: "", maxzoom: 9, forecast: true, nowcast: true, leadMinutes: (i + 1) * 10, image: { url: `blob:${i}`, coordinates: [] } }));
+
+beforeEach(async () => {
+  vi.useFakeTimers({ now: NOW });
+  world.times = Array.from({ length: 6 }, (_, i) => new Date(NOW - (5 - i) * 6 * MIN).toISOString());
+  world.estimate = { ...world.estimate, frames: [], coming: true };
+  const el = barePage();
+  const { createRoot } = await import("react-dom/client");
+  root = createRoot(el);
+  await draw();
+});
+afterEach(async () => {
+  await act(async () => root.unmount());
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+it("starts as soon as a second scan is in, whatever else comes in meanwhile", async () => {
+  expect(loop.drawn.frames.filter((f) => !f.forecast)).toHaveLength(6);
+  await status((_, i) => i === 5);
+  await pass(5_000);
+  expect(loop.drawn.index).toBe(5);
+  // The estimate arrives together with the scan before: a longer list is no reason to wait anew.
+  world.estimate = { ...world.estimate, frames: estimate(), coming: false };
+  await draw();
+  await status((_, i) => i === 5 || i === 4);
+  await pass(120);
+  expect(loop.drawn.index).toBe(4);
+});
+
+it("starts over while our estimate is worked out for where the map has gone, and doesn't skip an hour", async () => {
+  const model = (f: RadarFrame) => !!f.forecast && !f.nowcast;
+  expect(loop.drawn.frames.some(model)).toBe(true);
+  // On opening there's none yet.
+  await status(() => true);
+  const seen: string[] = [];
+  for (let i = 0; i < 40; i++) {
+    await pass(100);
+    seen.push(model(at()) ? "model" : at().nowcast ? "estimate" : "scan");
+  }
+  expect(new Set(seen)).toEqual(new Set(["scan"]));
+
+  // It's here and plays, up to the model.
+  world.estimate = { ...world.estimate, frames: estimate(), coming: false };
+  await draw();
+  await status(() => true);
+  while (!at().nowcast) await pass(50);
+  // The map moves away from its pictures: the loop is back at the newest scan, and they aren't ready.
+  await status((f) => !f.nowcast);
+  const next: string[] = [];
+  for (let i = 0; i < 40; i++) {
+    await pass(100);
+    next.push(model(at()) ? "model" : at().nowcast ? "estimate" : "scan");
+  }
+  expect(next.slice(5)).not.toContain("model");
+  // Made anew: on to the model by way of it.
+  await status(() => true);
+  while (!model(at())) await pass(50);
+  expect(at().time).toBeGreaterThan(NOW + 60 * MIN);
+});
+
+it("shows the newest scan when it's paused on an estimate that is taken away", async () => {
+  world.estimate = { ...world.estimate, frames: estimate(), coming: false };
+  await draw();
+  await status(() => true);
+  await act(async () => loop.setIndex(8));
+  expect(at().forecast).toBe(true);
+  world.estimate = { ...world.estimate, frames: [], coming: true };
+  await draw();
+  expect(at().time).toBe(NOW);
+  expect(at().forecast).toBeFalsy();
+});

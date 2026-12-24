@@ -86,7 +86,7 @@ export function loopWords(t: Translator, { failed, listing, frames }: { failed: 
 export const notOffered = (volume: boolean) => (volume ? "Layers need a newer browser." : "Layers need a computer and a wide window.");
 
 /** About a whole picture. */
-export const NOTE_WORDS: Record<Note, string> = {
+export const NOTE_WORDS: Record<Note | "checking", string> = {
   "no-place": "This layer needs a place to measure from.",
   "no-motion": "Nobody knows yet how the storm moves, so its own movement can't be taken out.",
   "no-before": "There's no scan before this one to compare with.",
@@ -96,6 +96,7 @@ export const NOTE_WORDS: Record<Note, string> = {
   "no-wind": "The radar's wind measurements are missing in this scan.",
   "no-dual-pol": "This scan can't tell the shape of the drops (no dual-pol data).",
   coming: "This scan is still coming in.",
+  checking: "Checking wind directions…",
 };
 
 export const PROBLEM_WORDS: Record<LayerProblem, string> = {

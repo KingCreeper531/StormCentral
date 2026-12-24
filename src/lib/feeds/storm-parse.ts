@@ -383,6 +383,12 @@ export interface NexradAttrOptions {
 }
 
 /**
+ * To 100 m or less. The radar gives a storm's place in whole degrees around it and whole kilometres, so to half a kilometre at best;
+ * IEM works that out to 15 decimals, which were a third of what everybody's phone gets every two minutes.
+ */
+const round3 = (deg: number) => Math.round(deg * 1000) / 1000;
+
+/**
  * IEM NEXRAD storm attributes → cells, most severe first. Rows need a
  * position, a radar + storm id (from the properties or a feature id such as
  * "TLX_A3"), a scan time and at least one meaningful attribute.
@@ -412,8 +418,8 @@ export function parseNexradAttr(raw: unknown, { now, maxAgeMin = 45 }: NexradAtt
       id: `${radar}-${stormId}`,
       radar,
       stormId,
-      lat: pos.lat,
-      lon: pos.lon,
+      lat: round3(pos.lat),
+      lon: round3(pos.lon),
       time,
       hailProb: pct(pick(p, "poh")),
       severeHailProb: pct(pick(p, "posh")),
@@ -560,8 +566,8 @@ const WATERS: Readonly<Record<string, string>> = {
   LC: "Lake St. Clair", LE: "Lake Erie", LH: "Lake Huron", LM: "Lake Michigan", LO: "Lake Ontario", LS: "Lake Superior", SL: "St. Lawrence River",
 };
 
-/** The state a report is from, or the waters by their name (to be translated): "GM" is "Gulf waters". */
-export const reportRegion = (state: string | null | undefined): string | null => (state ? (WATERS[state] ?? state) : null);
+/** The state a report is from, or the waters by their name: "GM" is "Gulf waters". Only the waters are translated: "OK" is Oklahoma here, not the word on a button. */
+export const reportRegion = (state: string | null | undefined, t: (words: string) => string): string | null => (!state ? null : WATERS[state] ? t(WATERS[state]) : state);
 
 /** A report's county. Marine reports have the forecast zone's code there ("GMZ634"), which says nothing. */
 export const reportCounty = (county: string | null | undefined): string | null => (county && !/^[A-Z]{2}Z\d{3}$/.test(county) ? placeName(county) : null);
@@ -584,7 +590,7 @@ export function placeName(s: string | null | undefined): string {
           if (KEEP_UPPER.has(up)) return up;
           const low = seg.toLowerCase();
           if (i > 0 && SMALL_WORDS.has(low)) return low;
-          return low.replace(/(^|[.'(])([a-z])/g, (_, pre: string, c: string) => pre + c.toUpperCase());
+          return low.replace(/(^|[.'(])([a-z])/g, (_, pre: string, c: string) => pre + c.toUpperCase()).replace(/^Mc([a-z])/, (_, c: string) => `Mc${c.toUpperCase()}`);
         })
         .join(""),
     )

@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { useOpening, type OpeningModel } from "@/hooks/use-opening";
 import { announceNew, type Said } from "@/lib/opening-tracks";
+import { whenSeen } from "@/lib/when-seen";
 import { useAppStore } from "@/store/app-store";
 import { useWarningSheet } from "./sheet-store";
 import { WarningSheets } from "./warning-sheets";
@@ -18,9 +19,11 @@ const CLEAR_MS = 20_000;
  * nothing. The slab itself is a labelled region, not a live one. That
  * warnings can't be checked is said once too, more quietly.
  */
-function Announcer({ model: { opening: o, place, say } }: { model: OpeningModel }) {
+export function Announcer({ model: { opening: o, place, say }, redOnly = false, unchecked = !redOnly, age = null }: { model: OpeningModel; /** For a page that shows nothing but red warnings: it says nothing of the others. */ redOnly?: boolean; /** Whether it says that warnings can't be checked. */ unchecked?: boolean; /** How old they are, where the page itself doesn't say that aloud. */ age?: string | null }) {
+  const quiet = redOnly && o.warning?.level !== "red";
   const alarm = useRef<HTMLDivElement>(null);
   const status = useRef<HTMLDivElement>(null);
+  /** Takes the words away again. */
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   // Another place: the last one's warning isn't to be found beside its page, not for a moment.
@@ -34,17 +37,20 @@ function Announcer({ model: { opening: o, place, say } }: { model: OpeningModel 
   );
 
   useEffect(() => {
-    const text = announceNew(o.alerts, said, place, say);
-    if (!text) return;
-    clearTimeout(timer.current);
-    // After the empty region is on the page: text that comes with its region isn't read out.
-    timer.current = setTimeout(() => {
-      if (alarm.current) alarm.current.textContent = text;
+    if (quiet) return;
+    // After the empty region is on the page: text that comes with its region isn't read out. Only then does it count as
+    // said: when the place changes in between (the saved one is read a moment after the page starts), it's said there.
+    // And only in front of somebody: a tab opened in the background would say it to nobody.
+    return whenSeen(() => {
+      const text = announceNew(o.alerts, said, place, say);
+      if (!text || !alarm.current) return;
+      clearTimeout(timer.current);
+      alarm.current.textContent = text;
       timer.current = setTimeout(() => {
         if (alarm.current) alarm.current.textContent = "";
       }, CLEAR_MS);
     }, 300);
-  }, [o.alerts, place, say]);
+  }, [o.alerts, quiet, place, say]);
 
   // Over, or not known any more: nobody comes across its words then.
   const leads = o.warning != null;
@@ -55,7 +61,7 @@ function Announcer({ model: { opening: o, place, say } }: { model: OpeningModel 
   }, [leads]);
 
   // Also when only some of them could be loaded: what's missing can't be heard from a list without it.
-  const unknown = o.kind === "unknown" ? o.notice!.title : o.notice?.about === "partial" ? `${o.notice.title}. ${o.notice.detail}` : "";
+  const unknown = !unchecked ? "" : o.kind === "unknown" ? o.notice!.title : !redOnly && o.notice?.about === "partial" ? `${o.notice.title}. ${o.notice.detail}` : (age ?? "");
   useEffect(() => {
     if (status.current) status.current.textContent = unknown;
   }, [unknown]);

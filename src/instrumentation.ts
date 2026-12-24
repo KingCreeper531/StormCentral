@@ -6,6 +6,8 @@ export async function register() {
     const { onlyKeepPieces } = await import("./lib/server/pages");
     onlyKeepPieces();
     if (process.env.VERCEL) return; // the rest is for a server of our own
+    const { startPush } = await import("./lib/server/push/watch");
+    startPush();
     // Only makes the server faster: if any of it can't start, Next.js answers everything, as it would without.
     try {
       const { answerFirst } = await import("./lib/server/shed");
@@ -17,6 +19,8 @@ export async function register() {
       if (!process.env.ON_DEMAND) {
         const { keepReady } = await import("./lib/server/ready");
         keepReady();
+        const { readInQuiet } = await import("./lib/server/place-search");
+        readInQuiet();
       }
     } catch (err) {
       console.error("[start] going on without the quick answers:", err instanceof Error ? err.message : err);

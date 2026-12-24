@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, useDeferredValue, useRef } from "react";
+import { memo, useDeferredValue, useLayoutEffect, useRef } from "react";
 import { useForecast } from "@/hooks/queries";
 import { useBootBroadcast } from "@/hooks/use-boot-broadcast";
 import { useNow } from "@/hooks/use-now";
@@ -12,15 +12,15 @@ import { useSettingsSync } from "@/hooks/use-settings-sync";
 import { useUrlSync } from "@/hooks/use-url-sync";
 import { askForPlace, linkedPlace } from "@/lib/first-visit";
 import { useT } from "@/lib/i18n/use-t";
-import { COMMUNITY_ENABLED } from "@/lib/platform";
+import { COMMUNITY_ENABLED, PUSH_OFFERED } from "@/lib/platform";
 import { cn } from "@/lib/utils";
 import { currentHourIndex } from "@/lib/weather/view";
 import { MODES, type ModeId } from "@/modes/registry";
 import { APP_STORE_KEY, DEFAULT_LOCATION, useAppStore } from "@/store/app-store";
 import { WeatherBackground } from "../background/weather-background";
 import { Composer } from "../community/composer";
+import { useQuiet } from "@/hooks/use-soon";
 import { OpeningHost } from "../opening/opening-host";
-import { Skeleton } from "../ui/misc";
 import { PartFailed } from "../ui/part-failed";
 import { SwapFade } from "../ui/swap-fade";
 import { AlertBanner } from "./alert-banner";
@@ -29,19 +29,14 @@ import { OpenInApp } from "./open-in-app";
 import { ProOffNotice } from "./pro-off-notice";
 import { GUTTER, PAGE_PAD } from "./chrome";
 import { CommandPalette } from "./command-palette";
-import { loadOpeningCode, MODE_CODE, useModesAhead } from "./mode-parts";
+import { MapLoading, RadarLoading } from "./map-loading";
+import { loadOpeningCode, MODE_CODE, useEarlyStorms, useModesAhead } from "./mode-parts";
+import { ModeLoading, PageLoading } from "./page-loading";
 import { PlaceHeader } from "./place-header";
 import { Rail } from "./rail";
 import { TabBar } from "./tab-bar";
 import { TopBar } from "./top-bar";
-
-const ModeLoading = () => (
-  <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-    <Skeleton className="h-64 md:col-span-2" />
-    <Skeleton className="h-64" />
-    <Skeleton className="h-40 md:col-span-3" />
-  </div>
-);
+import { useShownMode } from "./use-shown-mode";
 
 /** A full-width mode has no page padding of its own yet while it loads. */
 const FullLoading = () => (
@@ -50,22 +45,12 @@ const FullLoading = () => (
   </div>
 );
 
-/** Map-first modes load into the full area between the bars. */
-function MapLoading() {
-  const t = useT();
-  return (
-    <div className="absolute inset-0 grid place-items-center bg-canvas">
-      <p className="label">{t("Loading map")}</p>
-    </div>
-  );
-}
-
 const LOADING: Record<ModeId, React.ComponentType> = {
   daily: MODES.daily.fullWidth ? FullLoading : ModeLoading,
   severe: MapLoading,
-  drone: ModeLoading,
-  angler: ModeLoading,
-  air: ModeLoading,
+  drone: PageLoading,
+  angler: PageLoading,
+  air: PageLoading,
   professional: MapLoading,
 };
 
@@ -81,7 +66,7 @@ const Mode = memo(function Mode({ id }: { id: ModeId }) {
   const Loading = LOADING[id];
   const tried = useRef(false);
   if (Part) return <Part />;
-  if (!failed) return <Loading />;
+  if (!failed) return id === "severe" ? <RadarLoading /> : <Loading />;
   const def = MODES[id];
   const again = () => {
     // Twice, with a connection: the app was updated since and this version's files are gone.
@@ -122,6 +107,7 @@ function LayerLink() {
   return wanted && Part ? <Part /> : null;
 }
 
+const loadPushHint = () => import("../alerts/push-hint").then((m) => m.default);
 const loadPlaceQuestion = () => import("./place-question").then((m) => m.PlaceQuestion);
 
 /** Whether this visit began at a link to a place. Read before the app writes into the address and the storage itself. */
@@ -151,6 +137,10 @@ export function AppShell() {
   useSettingsSync();
   useBootBroadcast();
   const hydrated = useAppStore((s) => s.hydrated);
+  // What the head's script showed of the opening (lib/opening-boot) gives way in the same paint as the real thing comes.
+  useLayoutEffect(() => {
+    if (hydrated) delete document.documentElement.dataset.opening;
+  }, [hydrated]);
   const storeMode = useAppStore((s) => s.mode);
   const professional = useAppStore((s) => s.professional);
   // A link (?mode=professional) or old state can't open the Pro workspace while Professional mode is off.
@@ -160,7 +150,8 @@ export function AppShell() {
   // saved mode comes with the settings, and the default one mustn't show for a moment first.
   const opened = useDeferredValue(hydrated, false);
   const next = useDeferredValue(wanted);
-  const mode = opened ? next : wanted;
+  const mode = useShownMode(opened ? next : wanted, opened);
+  useEarlyStorms();
   useModesAhead(mode, hydrated);
   const location = useAppStore((s) => s.location);
   const forecast = useForecast();
@@ -173,6 +164,9 @@ export function AppShell() {
   const f = forecast.data;
   // The weather comes first: the question's code would be in its way. Not when there's none to wait for.
   const { Part: PlaceQuestion } = usePart(loadPlaceQuestion, asks && (!!f || forecast.failureCount > 0 || forecast.fetchStatus === "paused"));
+  // Only an iPhone has something to be told there, and only once its page is there.
+  const quiet = useQuiet();
+  const { Part: PushHint } = usePart(loadPushHint, PUSH_OFFERED && quiet && !!f && !asks && /iPhone|iPad|Macintosh/.test(navigator.userAgent));
   const i = f ? currentHourIndex(f, now) : 0;
 
   return (
@@ -184,12 +178,13 @@ export function AppShell() {
         cloudPct={f?.current.cloud ?? null}
         windMs={f?.current.windSpeed ?? null}
         windDirDeg={f?.current.windDir ?? null}
-        precipMm={f?.hourly.precip[i] ?? f?.current.precip ?? null}
+        precipMm={f?.hourly.precip[i + 1] ?? f?.current.precip ?? null}
         hidden={immersive}
       />
       <Rail />
       <TopBar ownPlace={def.ownPlaceHeader} line={!full} />
       {asks && PlaceQuestion && <PlaceQuestion />}
+      {!asks && PushHint && <PushHint />}
       <CommandPalette />
       {COMMUNITY_ENABLED && <Composer />}
       <AppUpdateNotice />

@@ -8,6 +8,7 @@ import { DRONE_PROFILES } from "../science/scores";
 import { windAtHeight } from "../science/wind";
 import type { TempUnit, WindUnit } from "../weather/units";
 import { anglerModel, flyabilityAt, windProfileAt } from "../weather/hourly-scores";
+import { fallsIn } from "../weather/hour-row";
 import { hourRange } from "../weather/view";
 import { translator, type Translator } from "../i18n/core";
 import { convertWindMs, formatTemp, WIND_LABEL, windToMs } from "./format";
@@ -117,10 +118,17 @@ export interface MetricContext {
   lat: number;
   lon: number;
   drone: { altitudeM: number; profileId: string };
+  /** Measured near the place, for the bite index; without it, estimated from the air. */
+  waterTempC?: number | null;
+  /** How a river's flow near the place changed in a day, for the bite index (0.1 is a tenth more). */
+  flowChange24h?: number | null;
 }
 
-/** Hourly values of a metric from now over `hours` (epoch ms, value or null). */
-export function metricSeries(metric: RuleMetric, ctx: MetricContext, hours: number): { t: number; v: number | null }[] {
+/**
+ * Hourly values of a metric from now over `hours` (epoch ms, value or null). `good`: the rule waits for a high score,
+ * which only counts when everything it is made of is known; a low one is a caution, and stands as the page shows it.
+ */
+export function metricSeries(metric: RuleMetric, ctx: MetricContext, hours: number, good = false): { t: number; v: number | null }[] {
   const f = ctx.forecast;
   if (metric === "aqi") {
     const a = ctx.air;
@@ -131,7 +139,7 @@ export function metricSeries(metric: RuleMetric, ctx: MetricContext, hours: numb
       .filter((p) => p.t >= t0 && p.t <= ctx.now + hours * 3_600_000);
   }
   if (metric === "bite") {
-    return anglerModel(f, ctx.now, ctx.lat, ctx.lon, { count: hours }).hours.map((h) => ({ t: h.t, v: h.bite.score }));
+    return anglerModel(f, ctx.now, ctx.lat, ctx.lon, { count: hours, gaugeWaterTempC: ctx.waterTempC, flowChange24h: ctx.flowChange24h }).hours.map((h) => ({ t: h.t, v: good && h.bite.missing.length ? null : h.bite.score }));
   }
   const idx = hourRange(f, ctx.now, hours).idx;
   const profile = DRONE_PROFILES.find((p) => p.id === ctx.drone.profileId) ?? DRONE_PROFILES[0]!;
@@ -141,15 +149,17 @@ export function metricSeries(metric: RuleMetric, ctx: MetricContext, hours: numb
       case "temp":
         return { t, v: f.hourly.temp[i] ?? null };
       case "gust":
-        return { t, v: f.hourly.gust10[i] ?? null };
+        return { t, v: f.hourly.gust10[fallsIn(f, i)] ?? null };
       case "precipProb":
-        return { t, v: f.hourly.precipProb[i] ?? null };
+        return { t, v: f.hourly.precipProb[fallsIn(f, i)] ?? null };
       case "uv":
         return { t, v: f.hourly.uv[i] ?? null };
       case "uavWind":
-        return { t, v: windAtHeight(windProfileAt(f, i), ctx.drone.altitudeM)?.speedMs ?? f.hourly.wind10[i] ?? null };
-      case "flyability":
-        return { t, v: flyabilityAt(f, i, { altitudeM: ctx.drone.altitudeM, profile, lat: ctx.lat, lon: ctx.lon }).result.score };
+        return { t, v: windAtHeight(windProfileAt(f, i), ctx.drone.altitudeM)?.speedMs ?? null };
+      case "flyability": {
+        const { score, factors } = flyabilityAt(f, i, { altitudeM: ctx.drone.altitudeM, profile, lat: ctx.lat, lon: ctx.lon }).result;
+        return { t, v: good && factors.some((x) => x.unknown) ? null : score };
+      }
       default:
         return { t, v: null };
     }

@@ -29,13 +29,25 @@ ENV_FILE=/etc/stormcentral/app.env
 PORT=${APP_PORT:-3000}
 
 exec 9>/run/stormcentral-app-deploy.lock
-flock -n 9 || { if [ "${1:-}" = --force ]; then echo "Another update is running already; this one did nothing."; fi; exit 0; }
+if ! flock -n 9; then
+  [ "${1:-}" = --force ] || exit 0
+  echo "Another update is running already; waiting for it to finish (a few minutes, 20 at most)."
+  flock -w "${WAIT_SECONDS:-1200}" 9 || { echo "It's still running, so this one did nothing."; exit 1; }
+fi
+# Ubuntu's updates may be replacing what a build uses: it comes after them, at the timer's next round.
+if [ "${1:-}" != --force ]; then
+  case $(systemctl is-active apt-daily-upgrade.service 2>/dev/null || true) in activating | active | reloading) exit 0 ;; esac
+fi
 mkdir -p "$APP/releases" "$KEPT" "$PLACES"
 chown "$SVC_USER:" "$APP/releases" "$KEPT" "$PLACES"
 
 sha=$(git ls-remote "$REPO" "refs/heads/$BRANCH" | cut -f1) || sha=""
-[ -n "$sha" ] || { echo "Couldn't reach GitHub; trying again next time."; exit 0; }
 force=${1:-}
+if [ -z "$sha" ]; then
+  echo "Couldn't reach GitHub; trying again next time."
+  # Somebody who asked for it is told that nothing was done.
+  if [ "$force" = --force ]; then exit 1; else exit 0; fi
+fi
 [ "$force" != --force ] && [ "$sha" = "$(cat "$APP/deployed" 2>/dev/null)" ] && exit 0
 # A commit that wouldn't build gets one more try after an hour: in a storm, a build may only have run out of memory.
 again=""
@@ -49,26 +61,60 @@ fi
 rel=$APP/releases/$sha
 if [ ! -f "$rel/.built" ]; then
   echo "Building $sha"
+  # Building takes about 2.2 GB, more than there is beside our own radar map. The map pauses for those minutes, and the app
+  # shows NOAA's. It goes on when this script is through, however that ends (ExecStopPost in setup.sh, and the trap for a
+  # run by hand).
+  if systemctl is-active -q stormcentral-mosaic 2>/dev/null; then
+    trap 'systemctl start --no-block stormcentral-mosaic || true' EXIT
+    systemctl stop stormcentral-mosaic || true
+  fi
   rm -rf "$rel"
   if ! { runuser -u "$SVC_USER" -- git clone -q --depth 20 -b "$BRANCH" "$REPO" "$rel" && runuser -u "$SVC_USER" -- git -C "$rel" checkout -q "$sha"; }; then
     rm -rf "$rel"
     echo "Couldn't get $sha from GitHub (or it was stopped for its memory); trying again next time."
     exit 1
   fi
+  # What the compiler kept of the version before: the same files in two thirds of the time and with 250 MB less memory
+  # (measured on two cores). Moved, not copied (200 MB): after a build that fails, the next one starts from nothing.
+  cache=.next/cache/turbopack
+  if [ -d "$APP/current/$cache" ] && [ "$(du -sm "$APP/current/$cache" | cut -f1)" -lt 600 ]; then
+    runuser -u "$SVC_USER" -- mkdir -p "$rel/.next/cache" && mv "$APP/current/$cache" "$rel/$cache" || echo "Couldn't take the compiler's cache along; building without it."
+  fi
   # Built at low priority beside the running version; NEXT_DEPLOYMENT_ID makes open pages reload after the swap
   # instead of mixing old and new code.
   # The settings read the way systemd reads them for the running app (quotes dropped, nothing expanded),
-  # so NEXT_PUBLIC_* values built into the pages match.
+  # so NEXT_PUBLIC_* values built into the pages match. The build has no use for the key that signs push messages.
   settings=()
   while IFS= read -r line || [ -n "$line" ]; do
     [[ $line =~ ^[[:space:]]*([A-Za-z_][A-Za-z0-9_]*)=(.*)$ ]] || continue
     k=${BASH_REMATCH[1]} v=${BASH_REMATCH[2]}
+    [ "$k" != PUSH_PRIVATE_KEY ] || continue
     if [[ $v =~ ^\"(.*)\"$ || $v =~ ^\'(.*)\'$ ]]; then v=${BASH_REMATCH[1]}; fi
     settings+=("$k=$v")
   done <"$ENV_FILE"
-  if ! (cd "$rel" && nice -n 10 runuser -u "$SVC_USER" -- env "${settings[@]}" SHA="$sha" bash -c '
-      export NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 ELECTRON_SKIP_BINARY_DOWNLOAD=1 NEXT_DEPLOYMENT_ID="$SHA"
-      npm ci --include=dev --no-audit --no-fund --loglevel=error && npx next build'); then
+  as_app() { nice -n 10 runuser -u "$SVC_USER" -- env "$@"; }
+  # The same with what "build" has (below). Every user here can read the command lines of all processes, and there are keys
+  # among the settings: they go through a pipe, so nothing is left lying about either, however the build ends.
+  build_as_app() {
+    # shellcheck disable=SC2016 # expanded by the inner bash
+    nice -n 10 runuser -u "$SVC_USER" -- bash -c '
+      n=$1; shift
+      while IFS= read -r -d "" setting; do export "$setting"; n=$((n - 1)); done <&3
+      exec 3<&-
+      [ "$n" = 0 ] || { echo "The settings for the build got lost on the way." >&2; exit 1; }
+      exec "$@"' bash "${#build[@]}" "$@" 3< <(printf '%s\0' "${build[@]}")
+  }
+  # No outside package runs a script of its own while it's installed: this user can read the app's keys. None of those
+  # the web app uses needs to. The app's own (postinstall in package.json) runs after it.
+  # The types are checked before the build, in a process of its own: inside the build, the compiler keeps its memory
+  # meanwhile, and the two take 2.7 GB together. One after the other they take 2 GB. A type error stops the update either way.
+  build=("${settings[@]}" NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 NEXT_DEPLOYMENT_ID="$sha")
+  if ! (cd "$rel" &&
+    as_app NODE_ENV=production npm ci --ignore-scripts --include=dev --no-audit --no-fund --loglevel=error &&
+    as_app NODE_ENV=production npm run --silent postinstall &&
+    build_as_app npx next typegen &&
+    as_app NODE_ENV=production NODE_OPTIONS=--max-old-space-size=1500 npx tsc -p tsconfig.build.json --noEmit --incremental false &&
+    build_as_app env TYPES_CHECKED=1 npx next build); then
     # Not kept: a failed build is a whole checkout with its node_modules.
     rm -rf "$rel"
     echo "$sha$again" >"$APP/failed"
@@ -78,7 +124,6 @@ if [ ! -f "$rel/.built" ]; then
   echo "DEPLOYMENT_VERSION=$sha" >"$rel/.deploy.env"
   touch "$rel/.built"
 fi
-
 # The version to go back to if this one doesn't come up (none on the very first install).
 prev=""
 [ -L "$APP/current" ] && prev=$(readlink -f "$APP/current")
@@ -160,6 +205,19 @@ fi
 echo "$sha" >"$APP/deployed"
 rm -f "$APP/failed"
 echo "Now running $sha."
+# Only now, with the app up and the version before it gone, and only where setup.sh installed it: our own radar map
+# (mosaic/) is packed into one file and goes over to the new version too. It picks up where it was. It runs from a copy of
+# its own, so that a version where it doesn't build, or one that goes later, doesn't stop it.
+if systemctl is-enabled -q stormcentral-mosaic 2>/dev/null; then
+  if [ ! -f "$rel/.mosaic.mjs" ] && ! (cd "$rel" && nice -n 10 runuser -u "$SVC_USER" -- npx esbuild mosaic/main.ts --bundle --platform=node --format=esm --target=node22 --outfile=.mosaic.mjs --log-level=warning); then
+    rm -f "$rel/.mosaic.mjs"
+    echo "Couldn't build our own radar map of $sha; the one that runs stays."
+  elif cp "$rel/.mosaic.mjs" "$APP/mosaic.mjs.new" && mv -f "$APP/mosaic.mjs.new" "$APP/mosaic.mjs"; then
+    systemctl restart stormcentral-mosaic || echo "Our own radar map didn't restart (journalctl -u stormcentral-mosaic)."
+  else
+    echo "Couldn't put our own radar map of $sha in place; the one that runs stays."
+  fi
+fi
 
 # Keep the newest three releases that finished building (the running one is always among them), so failed builds
 # never push out one to roll back to; whatever is left of a build that didn't finish goes.

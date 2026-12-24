@@ -28,11 +28,14 @@ export interface Answer {
   at: Moment | null;
 }
 
+const isPart = (data: AlertsResponse) => !!data.partial || !!data.from;
+
 /**
  * What's known of a place after another answer. One that is only a part of its list (`partial`: watches and more may be
- * missing) counts for what is in it, but not as an answer: the time of the last whole one stays.
+ * missing) counts for what is in it, but not as an answer: the time of the last whole one stays. So does one from the
+ * archive (`from`), which never says that there are none.
  */
-export const heard = (before: Answer | undefined, data: AlertsResponse, at: Moment): Answer => ({ data, at: data.partial ? (before?.at ?? null) : at });
+export const heard = (before: Answer | undefined, data: AlertsResponse, at: Moment): Answer => ({ data, at: isPart(data) ? (before?.at ?? null) : at });
 
 export type RealCheck =
   | { kind: "clear" }
@@ -97,7 +100,7 @@ export const placeKey = (p: LatLon) => `${p.lat.toFixed(3)},${p.lon.toFixed(3)}`
 
 /** Places whose newest list is recent and whole: a warning that isn't in it is over. A part of a list may just not have it, and not knowing doesn't end one. */
 export const wholePlaces = (asked: readonly { place: CheckedPlace; answer: Answer | undefined }[], { now, maxAge }: { now: Moment; maxAge: number }): string[] =>
-  asked.filter(({ answer }) => isKnown(answer, now, maxAge) && !answer!.data.partial && answer!.data.covered !== false).map(({ place }) => placeKey(place));
+  asked.filter(({ answer }) => isKnown(answer, now, maxAge) && !isPart(answer!.data) && answer!.data.covered !== false).map(({ place }) => placeKey(place));
 
 /** Saved places the weather service doesn't cover: nobody may be told that they're checked. */
 export const uncheckedPlaces = (asked: readonly { place: CheckedPlace; answer: Answer | undefined }[]): string[] =>

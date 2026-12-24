@@ -17,21 +17,95 @@ const EVERY_PAGE = ["src/app/providers.tsx"];
 /** The home page asks for the open mode's code, and the warnings feed's, with its first script (shell/mode-parts). */
 const HOME = [...EVERY_PAGE, "src/components/shell/app-shell.tsx", "src/lib/feeds/browser.ts"];
 const PAGES = {
-  news: { files: [...EVERY_PAGE, "src/app/news/page.tsx"], limit: 112 },
-  settings: { files: [...EVERY_PAGE, "src/app/settings/page.tsx"], limit: 134 },
-  daily: { files: [...HOME, "src/components/modes/daily-mode.tsx"], limit: 190 },
-  radar: { files: [...HOME, "src/components/modes/severe.tsx"], limit: 580 },
+  news: { files: [...EVERY_PAGE, "src/app/news/page.tsx"], limit: 110.5 },
+  settings: { files: [...EVERY_PAGE, "src/app/settings/page.tsx"], limit: 130.9 },
+  daily: { files: [...HOME, "src/components/modes/daily-mode.tsx"], limit: 182 },
+  // The red warning's bar shares the opening's code from Pro's side: cut into more files that packs 1.7 KB worse here.
+  // 0.5 KB decide which rotation leads and whether our estimate may lead (lib/rotation-rule): before the first word, or it frightens.
+  // 12 KB of it draw the picture the radar opens with (map/opening-picture.ts): warnings and rain are there some two seconds sooner.
+  radar: { files: [...HOME, "src/components/modes/severe.tsx"], limit: 575.4 },
 } as const;
 type Page = keyof typeof PAGES;
 const NAMES = Object.keys(PAGES) as Page[];
 
-/** Left out of a page's first load on purpose; with what they would bring along. */
-const NOT_AT_FIRST: Partial<Record<Page, RegExp[]>> = {
-  news: [/node_modules\/(motion|framer-motion|maplibre-gl|@capacitor)\//, /community\/chaser-beacon\.tsx/, /lib\/sync\/client/, /lib\/alerting\/(engine|extras)/, /lib\/i18n\/es\//, /report-form/, /place-results/],
-  settings: [/node_modules\/(motion|framer-motion|maplibre-gl|@capacitor)\//, /community\/chaser-beacon\.tsx/, /lib\/sync\/client/, /lib\/alerting\/(engine|extras)/, /lib\/i18n\/es\//, /account-panel/, /addons-panel/],
-  daily: [/community\/chaser-beacon\.tsx/, /node_modules\/(motion|framer-motion|maplibre-gl|@capacitor)\//, /lib\/sync\/client/, /lib\/alerting\/(engine|extras)/, /lib\/i18n\/es\//, /radar\/alert-detail/, /place-credits-dialog/, /signs-(layer|style)/, /layers\/sign-key/, /places\/(credits|answer|squares|load|format|gaps)/],
-  radar: [/community\/chaser-beacon\.tsx/, /node_modules\/@capacitor\//, /radar\/storms-tab/, /auto-outlook\/(check|balloons|words)/, /lib\/sync\/client/, /lib\/alerting\/(engine|extras)/, /lib\/i18n\/es\//, /radar\/alert-detail/, /place-credits-dialog/, /signs-(layer|style)/, /layers\/sign-key/, /places\/(credits|answer|squares|load|format|gaps)/],
+/** Left out of every page's first load on purpose; with what they would bring along. One to a line, so that two updates don't clash here. */
+const NOWHERE_AT_FIRST = [
+  /(components|lib)\/practice\//,
+  /community\/chaser-beacon\.tsx/,
+  /lib\/alerting\/(engine|extras)/,
+  /lib\/i18n\/es\//,
+  /lib\/sync\/client/,
+  /us-outline-(data|exact)/,
+];
+/** And out of these pages'. */
+const NOT_AT_FIRST: Record<Page, RegExp[]> = {
+  news: [
+    ...NOWHERE_AT_FIRST,
+    /lib\/map\/(style|presets)/,
+    /node_modules\/(motion|framer-motion|maplibre-gl|@capacitor)\//,
+    /own-map\/switch/,
+    /place-results/,
+    /report-form/,
+    /store\/(map-style|broadcast)-store/,
+  ],
+  settings: [
+    ...NOWHERE_AT_FIRST,
+    /account-panel/,
+    /addons-panel/,
+    /node_modules\/(motion|framer-motion|maplibre-gl|@capacitor)\//,
+    /own-map\/switch/,
+  ],
+  daily: [
+    ...NOWHERE_AT_FIRST,
+    /layers\/sign-key/,
+    /lib\/map-labels/,
+    /lib\/map\/(style|presets)/,
+    /lib\/report-changes/,
+    /lib\/warngen\/on-map/,
+    /node_modules\/(motion|framer-motion|maplibre-gl|@capacitor)\//,
+    /own-map\/switch/,
+    /place-credits-dialog/,
+    /places\/(credits|answer|squares|load|format|gaps)/,
+    /radar\/alert-detail/,
+    /signs-(layer|style)/,
+    /store\/(map-style|broadcast)-store/,
+  ],
+  // Our own basemap (off for everybody so far; see shell/mode-parts for when it is on) and the layers people add themselves.
+  radar: [
+    ...NOWHERE_AT_FIRST,
+    /auto-outlook\/(check|balloons|words)/,
+    /draw\/draw-tools/,
+    /layers\/gis-layers/,
+    /layers\/sign-key/,
+    /lib\/aviation\/(decode|now|weather)/,
+    /lib\/gis\//,
+    /lib\/own-map\/(style|tiles|pmtiles)/,
+    /lib\/report-changes/,
+    /map\/measure-tool/,
+    /model-field-(bar|layer)/,
+    /lib\/warngen\/on-map/,
+    /node_modules\/@capacitor\//,
+    /own-map-protocol/,
+    /place-credits-dialog/,
+    /places\/(credits|answer|squares|load|format|gaps)/,
+    /radar\/(archive-|chaser-streams|flood-key)/,
+    /radar\/alert-detail/,
+    /radar\/storms-tab/,
+    /signs-(layer|style)/,
+  ],
 };
+
+/**
+ * Packed, with every file's name counted alike. A name ends in eight random letters, others with every change anywhere,
+ * and by chance they packed up to 0.2 KB better or worse: a page went over its limit with not a byte more of its own.
+ */
+const NAME = /(?<=-)[A-Z0-9]{8}(?=\.js)/g;
+/** What eight letters out of 32 can't be packed below. */
+const NAME_BYTES = 5;
+function packedSize(contents: Uint8Array): number {
+  const text = Buffer.from(contents).toString("latin1");
+  return brotliCompressSync(Buffer.from(text.replace(NAME, "AAAAAAAA"), "latin1")).length + NAME_BYTES * new Set(text.match(NAME)).size;
+}
 
 const root = path.resolve(import.meta.dirname, "..");
 const loads = new Map<Page, { kb: number; modules: [name: string, kb: number][] }>();
@@ -69,7 +143,7 @@ beforeAll(async () => {
       let bytes = 0;
       for (const file of atStart(outputs, entry)) {
         const { contents } = result.outputFiles.find((f) => f.path === path.join(root, file))!;
-        const packed = brotliCompressSync(contents).length;
+        const packed = packedSize(contents);
         bytes += packed;
         for (const [name, { bytesInOutput }] of Object.entries(outputs[file]!.inputs)) if (bytesInOutput) modules.set(name, (modules.get(name) ?? 0) + (bytesInOutput * packed) / contents.length / 1024);
       }
@@ -87,6 +161,6 @@ describe("a page's first load", () => {
 
   it.each(NAMES)("%s starts without what only a tap or a setting needs", (page) => {
     const names = loads.get(page)!.modules.map(([name]) => name);
-    expect(names.filter((name) => NOT_AT_FIRST[page]?.some((x) => x.test(name)))).toEqual([]);
+    expect(names.filter((name) => NOT_AT_FIRST[page].some((x) => x.test(name)))).toEqual([]);
   });
 });

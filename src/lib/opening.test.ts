@@ -7,11 +7,14 @@ import type { StormCell } from "./feeds/storm-cells";
 import { destination } from "./geo";
 import { translator } from "./i18n/core";
 import {
-  alertsFor, arrivingWords, byUrgency, coverageOf, describeWarning, endsLine, FRESH_MS, insideLine, isAnswered, isOver, isTest, noArrivalLine, openingState, passingWords, placeInSentence, threatLine, trackingRows, untilText, warningName, whatToDo,
+  alertsFor, arrivingWords, byUrgency, coverageOf, describeWarning, endsLine, FRESH_MS, insideLine, isAnswered, isOver, isTest, noArrivalLine, openingState, passingWords, placeInSentence, threatLine, trackingRows, untilText, warningArrivalLine, warningName, whatToDo,
   type OpeningInput, type Speaking,
 } from "./opening";
 import { incomingStorms, passingStorms } from "./storm-eta";
 import { UNIT_PRESETS } from "./weather/units";
+
+/** No official warning at any storm. */
+const NONE = { inside: () => false, clear: () => true };
 
 // As if the phone were in Norman, so times carry no zone name.
 vi.stubEnv("TZ", "America/Chicago");
@@ -284,10 +287,10 @@ describe("What to do", () => {
 
 const SCAN = "2023-04-20T00:27:00Z";
 const cell = (o: Partial<StormCell>) => ({ id: "TLX-A0", radar: "TLX", stormId: "A0", time: SCAN, tvs: null, meso: null, maxHailIn: 2, severeHailProb: 90, hailProb: 100, maxDbz: 66, motion: { fromDeg: 270, speedKt: 26 }, ...destination(NORMAN, 270, 17), ...o }) as unknown as StormCell;
-const core = incomingStorms([cell({})], NORMAN, NOW);
-const rotating = incomingStorms([cell({ id: "R", tvs: "TVS" as StormCell["tvs"], ...destination(NORMAN, 270, 30) })], NORMAN, NOW);
-const strong = incomingStorms([cell({ id: "S", maxHailIn: null, severeHailProb: null, ...destination(NORMAN, 270, 12) })], NORMAN, NOW);
-const passing = passingStorms([cell({ id: "P", tvs: "TVS" as StormCell["tvs"], meso: 9, lat: 35.075, lon: -97.648, motion: { fromDeg: 256, speedKt: 26 } })], NORMAN, NOW);
+const core = incomingStorms([cell({})], NORMAN, NOW, NONE);
+const rotating = incomingStorms([cell({ id: "R", tvs: "TVS" as StormCell["tvs"], ...destination(NORMAN, 270, 30) })], NORMAN, NOW, NONE);
+const strong = incomingStorms([cell({ id: "S", maxHailIn: null, severeHailProb: null, ...destination(NORMAN, 270, 12) })], NORMAN, NOW, NONE);
+const passing = passingStorms([cell({ id: "P", tvs: "TVS" as StormCell["tvs"], meso: 9, lat: 35.075, lon: -97.648, motion: { fromDeg: 256, speedKt: 26 } })], NORMAN, NOW, NONE);
 
 describe("storms in words", () => {
   it("says when it arrives, where it is, and that it's our estimate", () => {
@@ -312,6 +315,8 @@ describe("storms in words", () => {
   });
   it("tells how close a passing storm comes and on which side", () => {
     const w = passingWords(passing[0]!, NORMAN, say);
+    // Its time isn't when a storm gets here: the sentence about the radar leaves it alone.
+    expect(w.passes).toBe(true);
     expect(plain(w.title)).toMatch(/^Rotating storm passes 7 mi south about 7:5\d PM$/);
     expect(plain(w.detail)).toMatch(/^Closest in \d+ min, 12 mi southwest now\. Our estimate from radar\.$/);
     expect(passingWords(passing[0]!, NORMAN, { ...say, now: passing[0]!.passesAt }).detail).toBe("Closest now. Our estimate from radar.");
@@ -334,6 +339,19 @@ describe("storms in words", () => {
     expect(why(NOW - MIN, true)).toBe("Storm tracking couldn't be updated.");
     expect(why(NOW - 14 * MIN)).toBe("Storm tracking couldn't be updated.");
     expect(why(0, true)).toBe("Storm tracking couldn't be loaded.");
+  });
+  it("has the warning's own time for its storm when the radar has none", () => {
+    // 20 km west, moving east at 40 km/h: half an hour.
+    const from = { lon: NORMAN.lon - 0.22, lat: NORMAN.lat };
+    const a = (o: object = {}) => ({ event: "Tornado Warning", ends: null, expires: new Date(NOW + 45 * MIN).toISOString(), motion: { time: new Date(NOW).toISOString(), headingDeg: 90, speedKt: 21.6, positions: [[from.lon, from.lat]] }, ...o }) as unknown as WeatherAlert;
+    const said = warningArrivalLine(a(), NORMAN, say);
+    expect(plain(said!)).toMatch(/^The storm arrives about \d+:\d\d [AP]M, by its motion in the warning\.$/);
+    expect(plain(warningArrivalLine(a(), NORMAN, { ...say, t: es })!)).toMatch(/^La tormenta llega cerca de las? .*, según su movimiento en el aviso\.$/);
+    // It goes elsewhere, the warning ends before, or it isn't a storm's.
+    expect(warningArrivalLine(a({ motion: { ...a().motion, headingDeg: 270 } }), NORMAN, say)).toBeNull();
+    expect(warningArrivalLine(a({ expires: new Date(NOW + 20 * MIN).toISOString() }), NORMAN, say)).toBeNull();
+    expect(warningArrivalLine(a({ event: "Flash Flood Warning" }), NORMAN, say)).toBeNull();
+    expect(warningArrivalLine(a({ motion: null }), NORMAN, say)).toBeNull();
   });
   it("says in Spanish on which side a storm is, not where it's going", () => {
     const spoken = { ...say, t: es };
@@ -574,10 +592,12 @@ describe("openingState", () => {
           expect(!!o.warning).toBe(o.kind === "red" || o.kind === "orange");
           expect(!!o.notice).toBe(o.kind === "unknown");
           expect(o.noWarnings !== null).toBe((o.kind === "quiet" || o.kind === "storm") && o.alerts.length === 0);
-          expect(o.calm).toBe(o.kind === "quiet");
+          // A storm that stays under an official warning which doesn't lead by itself (a Flood Warning) isn't calm.
+          expect(o.calm).toBe(o.kind === "quiet" && !storms.length);
           expect((o.warning ? 1 : 0) + o.rows.length + o.more).toBe(o.alerts.length);
           if (local.includes(tornado)) expect(o.kind).toBe("red");
-          if (o.kind === "quiet") expect([unknown, storms.length]).toEqual([false, 0]);
+          if (o.kind === "quiet") expect([unknown, !storms.length || o.alerts.some((a) => a.event === "Flood Warning")]).toEqual([false, true]);
+          if (o.kind === "storm") expect(o.alerts.some((a) => /Warning/.test(a.event))).toBe(false);
           expect(o.alerts.every((a) => Date.parse(a.ends!) > NOW && !isTest(a))).toBe(true);
         }
   });

@@ -3,6 +3,7 @@
 import { useFormat } from "@/hooks/use-format";
 import { useT } from "@/lib/i18n/use-t";
 import { scanAge, SCAN_NOTE_ZOOM, spotWords, spotWordsBrief } from "@/lib/radar/scan-words";
+import { useOwnMap } from "@/store/own-map-store";
 import { useLoop } from "./loop-context";
 import type { RadarData } from "./use-radar-data";
 
@@ -19,19 +20,23 @@ function Note({ data, brief }: { data: RadarData; brief: boolean }) {
   const t = useT();
   const fmt = useFormat();
   const { loop } = useLoop();
+  // Our own radar map says its ages itself, and there it's one radar's scan everywhere.
+  const own = useOwnMap((s) => s.state === "shown");
   const frame = loop.frames[loop.index];
   // Over another country's radar the loop is NOAA's only for its times: neither its age nor its size is that picture's.
   if (!frame || loop.foreign) return null;
   if (brief) {
     return (
       <span className="block">
-        <span className="text-ink">{scanAge(frame, data, t)}</span> {spotWordsBrief(frame, fmt.distanceKm, t)}
+        {!own && <span className="text-ink">{scanAge(frame, data, t)} </span>}
+        {spotWordsBrief(frame, fmt.distanceKm, t)}
       </span>
     );
   }
   return (
     <p className="overlay px-2.5 py-1 text-xs text-ink-2 tabular">
-      <span className="text-ink">{scanAge(frame, data, t)}</span> {spotWords(frame, data.product.isSite, fmt.distanceKm, t)}
+      {!own && <span className="text-ink">{scanAge(frame, data, t)} </span>}
+      {spotWords(frame, own || data.product.isSite, fmt.distanceKm, t)}
     </p>
   );
 }

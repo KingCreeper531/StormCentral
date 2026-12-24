@@ -22,7 +22,7 @@ import { cleanGaugePicks, pickGauge, type GaugePick } from "@/lib/river-gauges";
 import type { PhotoLook } from "@/lib/radar/satellite-map";
 import type { ThemePref } from "@/lib/theme";
 import { cleanUnits, defaultUnitsForLocale, UNIT_PRESETS, type UnitPrefs } from "@/lib/weather/units";
-import { isModeId, type ModeId } from "@/modes/registry";
+import { isModeId, type ModeId, MODES_WITH_ARCHIVE } from "@/modes/registry";
 import { isModelFieldSetting, type ModelFieldSetting } from "@/lib/model-fields/scales";
 import { followOtherTabs, sharedSettings } from "./shared-storage";
 
@@ -75,6 +75,10 @@ export interface RadarSettings {
   showLightning: boolean;
   /** Blend radar pixels when zoomed in (velocity and dual-pol stay sharp). */
   smooth: boolean;
+  /** Our own radar map over NOAA's, from zoom 8 in (Experiment; lib/radar/joined). */
+  ownMap: boolean;
+  /** Its storms are moved to where they should be right now. */
+  ownMapMove: boolean;
   /** Reflectivity in colours that red-green colour-blind people can tell apart (lib/radar/safe-colors). Off unless turned on. */
   safeColors: boolean;
   /** Loop history: the latest scans back to back, or spread over 2 or 4 hours. */
@@ -203,12 +207,11 @@ export interface AppState {
   proAsked: boolean;
   /** A radar-detected rotation tapped on another page's map (a storm cell's id), until Radar has opened its details. Not saved. */
   cellAsked: string | null;
-  /** Opens Radar on that rotation. */
-  showRotation: (cell: string) => void;
+  /** It was asked for as a detected rotation (TVS), so its details stay open when the next scan shows none. */
+  cellTvs: boolean;
+  /** Opens Radar on that storm. */
+  showRotation: (cell: string, tvs?: boolean) => void;
 }
-
-/** The modes that can look back at the radar archive. */
-export const MODES_WITH_ARCHIVE: ReadonlySet<ModeId> = new Set(["severe", "professional"]);
 
 export type WidgetBackground = "solid" | "transparent";
 
@@ -251,6 +254,8 @@ export const DEFAULT_RADAR: RadarSettings = {
   barMore: false,
   showLightning: true,
   smooth: true,
+  ownMap: false,
+  ownMapMove: false,
   safeColors: false,
   history: "latest",
   warningsView: "squares",
@@ -280,7 +285,7 @@ const oneOf = <T>(v: unknown, choices: readonly T[], fallback: T): T => (choices
 const inRange = (v: unknown, min: number, max: number): v is number => typeof v === "number" && v >= min && v <= max;
 
 /** A saved place, or null when it can't be one: every page needs its name and its position. */
-function cleanLocation(v: unknown): AppLocation | null {
+export function cleanLocation(v: unknown): AppLocation | null {
   const l = v as Partial<AppLocation> | null | undefined;
   if (!l || !inRange(l.lat, -90, 90) || !inRange(l.lon, -180, 180) || typeof l.name !== "string") return null;
   return { ...l, lat: l.lat, lon: l.lon, name: l.name, source: oneOf(l.source, ["default", "search", "gps", "url"], "search") };
@@ -329,6 +334,8 @@ export function normalizeRadar(r: RadarSettings): RadarSettings {
     modelField: isModelFieldSetting(r.modelField) ? r.modelField : "off",
     modelParticles: r.modelParticles !== false,
     satelliteMap: r.satelliteMap === true,
+    ownMap: r.ownMap === true,
+    ownMapMove: r.ownMapMove === true,
     photos: r.photos === "color" ? "color" : "gray",
     safeColors: r.safeColors === true,
     nowcast: r.nowcast !== false,
@@ -382,8 +389,9 @@ export const useAppStore = create<AppState>()(
       paletteOpen: false,
       proAsked: false,
       cellAsked: null,
-      showRotation: (cellAsked) => {
-        set({ cellAsked });
+      cellTvs: true,
+      showRotation: (cellAsked, cellTvs = true) => {
+        set({ cellAsked, cellTvs });
         get().setMode("severe");
       },
       riverGauges: [],
@@ -467,13 +475,12 @@ export const useAppStore = create<AppState>()(
         setTimePrefs({ clock: state.clock, zone: state.timeZoneMode });
         // First visit: pick units from the browser locale.
         if (!localStorage.getItem(APP_STORE_KEY)) {
-          let zone: string | undefined;
           try {
-            zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+            const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+            state.setUnits(defaultUnitsForLocale(navigator.languages?.length ? navigator.languages : [navigator.language], zone));
           } catch {
-            /* no Intl time zone support */
+            /* No room to save them, or saving isn't allowed: they hold for this visit, and the app opens all the same. */
           }
-          state.setUnits(defaultUnitsForLocale(navigator.languages?.length ? navigator.languages : [navigator.language], zone));
         }
         // The page waits for the words of its language (they're on their way since the start, app/providers): nothing is
         // drawn, saved or notified in English for someone who reads Spanish. Not for long: the weather comes first.

@@ -192,7 +192,7 @@ export interface AirInput {
   /** A scene is on: its name takes the place of the person's own title. */
   scene?: boolean;
   /** What's known about the place itself when no warning leads. */
-  nearby: { warnings: number; /** Another kind in effect there: "Winter Storm Warning". */ other: string | null; /** Every kind was looked at, not only storm warnings, and there is none. */ all: boolean; /** Any of it is in the U.S. */ covered: boolean };
+  nearby: { /** The list is an archive's (AlertsResponse.from), so none doesn't mean there are none. */ standsIn?: boolean; warnings: number; /** Another kind in effect there: "Winter Storm Warning". */ other: string | null; /** Every kind was looked at, not only storm warnings, and there is none. */ all: boolean; /** Any of it is in the U.S. */ covered: boolean };
   /** Whose turn it is in the ticker, and its text when it arrived without. */
   turn: number;
   turnText?: string | null;
@@ -203,6 +203,8 @@ export interface AirInput {
 export interface AirFrame {
   time: number;
   kind: "radar" | "forecast" | "extrapolated";
+  /** Some of it is striped: what gets there comes from beyond the radar. */
+  striped?: boolean;
   /** Its time is only about right. */
   approximate?: boolean;
 }
@@ -212,7 +214,7 @@ const zoneBeside = (i: AirInput, before: boolean) => (i.parts.clock || !before ?
 
 const frameLabel = (f: AirFrame, i: AirInput) => {
   const time = `${f.approximate ? "~" : ""}${airTime(f.time, i.timeZone, i.t)}${zoneBeside(i, true)}`;
-  return f.kind === "forecast" ? i.t("Forecast {time}", { time }) : f.kind === "extrapolated" ? i.t("Extrapolated {time}", { time }) : i.t("Radar {time}", { time });
+  return f.kind === "forecast" ? i.t("Forecast {time}", { time }) : f.kind === "extrapolated" ? i.t(f.striped ? "Extrapolated {time}. Striped: unknown" : "Extrapolated {time}", { time }) : i.t("Radar {time}", { time });
 };
 
 /** Said shorter in the line's own words: the basemap and the radar. */
@@ -224,10 +226,10 @@ function mapMakers(credits: readonly string[]): string {
   return ["OpenStreetMap", by("Overture") && "Overture", (by("CARTO") || !by("OpenStreetMap")) && "CARTO"].filter(Boolean).join(", ");
 }
 const CANADA_CREDIT = "Environment and Climate Change Canada";
-const creditLine = (credits: readonly string[], canada: boolean, t: Translator) => {
+const creditLine = (credits: readonly string[], canada: boolean, archive: boolean, t: Translator) => {
   const others = credits.filter((c) => !OWN_CREDIT.test(c));
   // NOAA's credit names Canada everywhere; here only with its radars in the picture, and once.
-  return [t("Map © {map}, radar NOAA", { map: mapMakers(credits) }), ...(canada && !others.some((c) => c.includes(CANADA_CREDIT)) ? [CANADA_CREDIT] : []), ...others].join(", ");
+  return [t("Map © {map}, radar NOAA", { map: mapMakers(credits) }), ...(archive ? [t("warnings from the Iowa State University archive")] : []), ...(canada && !others.some((c) => c.includes(CANADA_CREDIT)) ? [CANADA_CREDIT] : []), ...others].join(", ");
 };
 
 /** The article Spanish puts before a time: "hasta la 1:00", "hasta las 5:45". Nothing in English. */
@@ -310,6 +312,7 @@ function statusRuns(i: AirInput): Run[] {
   if (state === "failed") return runs(t("**Warnings unavailable,** check weather.gov"));
   if (state === "loading") return runs(t("Loading warnings"));
   if (nearby.warnings) return runs(t.plural(nearby.warnings, "**{n} storm warning** nearby", "**{n} storm warnings** nearby"));
+  if (nearby.standsIn && nearby.covered && !nearby.other && !nearby.all) return runs(t("**Warnings unavailable,** check weather.gov"));
   // A view may reach over the border, where we know of no warnings.
   if (i.scene && nearby.covered) return runs(t("No U.S. storm warnings in view"));
   if (!nearby.covered) return runs(t("Warnings are for the U.S. only"));
@@ -408,7 +411,7 @@ export function airModel(i: AirInput): AirModel {
       key: radarKey(i.radar.family, i.radar.tileUrl, t),
     },
     clock: parts.clock ? airClock(i.now, i.timeZone, t, i.sign === "replay") : null,
-    credit: creditLine(i.credits ?? [], !!i.radar?.canada, t),
+    credit: creditLine(i.credits ?? [], !!i.radar?.canada, !!i.nearby.standsIn, t),
     boxAt: look.boxAt,
   };
 }

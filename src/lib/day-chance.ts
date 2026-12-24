@@ -12,7 +12,7 @@
  * Runs in the Android background runner too.
  */
 import type { Forecast } from "./api/open-meteo";
-import { in48States } from "./us-outline";
+import { in48 } from "./us-outline";
 
 /** What this takes of a forecast. */
 type Chances = Pick<Forecast, "lat" | "lon" | "us" | "fetchedAt" | "source"> & {
@@ -95,10 +95,10 @@ function sixHourlyFrom({ fetchedAt, hourly: { time, precipProb } }: Chances): nu
 /** The Open-Meteo sources whose US chances are the National Blend's: the best match, GFS and the Blend itself. */
 const WITH_BLEND = new Set<string | null>([null, "gfs_seamless", "ncep_nbm_conus"]);
 /** The same, as a forecast names them (lib/forecast-sources). */
-const FROM_BLEND = new Set<string | undefined>([undefined, "auto", "gfs", "nbm"]);
+const FROM_BLEND = new Set<string | undefined>([undefined, "auto", "gfs", "nbm", "own"]);
 
 /** Whether this forecast's day chances were worked out here (`withDayChances`). */
-export const worksOutDays = (f: Pick<Chances, "lat" | "lon" | "us" | "source">) => FROM_BLEND.has(f.source) && (f.us ?? in48States(f.lat, f.lon));
+export const worksOutDays = (f: Pick<Chances, "lat" | "lon" | "us" | "source">) => FROM_BLEND.has(f.source) && (f.us ?? in48(f.lat, f.lon) ?? true);
 
 /**
  * The chance that it's wet at some time in these hours (indexes into `f.hourly`), by the same rule as today's, so

@@ -19,6 +19,7 @@ next-env.d.ts
 
 # generated at install time (copied from node_modules/maplibre-gl)
 /public/vendor/
+/public/sw-push.js
 
 # env files
 .env*
@@ -41,3 +42,6 @@ record/out/
 shorts/.posted/
 shorts/.retry/
 shorts/.state/
+
+# our own radar map's process in one file (vps/app-deploy.sh)
+/.mosaic.mjs

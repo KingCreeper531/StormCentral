@@ -1,8 +1,18 @@
 import { createClient } from "@libsql/client";
-import { describe, expect, it } from "vitest";
-import { decrypt, dumpSql, encrypt, literal, quoteIdent, type Table } from "./backup-db";
+import { describe, expect, it, vi } from "vitest";
+import { SCHEMA_SQL } from "../src/lib/db/schema";
+import { again, decrypt, dumpSql, encrypt, literal, quoteIdent, readTables, type Table } from "./backup-db";
 
 describe("database backup", () => {
+  it("asks a database that doesn't answer three times", async () => {
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    const once = vi.fn().mockRejectedValueOnce(new Error("fetch failed")).mockResolvedValue("tables");
+    expect(await again(once, [0, 0])).toBe("tables");
+    const down = vi.fn().mockRejectedValue(new Error("fetch failed"));
+    await expect(again(down, [0, 0])).rejects.toThrow("fetch failed");
+    expect(down).toHaveBeenCalledTimes(3);
+  });
+
   it("writes SQL literals safely", () => {
     expect(literal(null)).toBe("NULL");
     expect(literal(42)).toBe("42");
@@ -35,5 +45,21 @@ describe("database backup", () => {
       [2, "Kim", null, ""],
     ]);
     expect((await dst.execute("SELECT name FROM sqlite_master WHERE type='index'")).rows.map((r) => r.name)).toContain("users_name");
+  });
+
+  it("has everything but the phones that get warnings, which are told that switching off deletes them", async () => {
+    const src = createClient({ url: ":memory:" });
+    await src.executeMultiple(SCHEMA_SQL);
+    await src.execute("CREATE INDEX phones ON push_registrations (seen_day)");
+    await src.execute("INSERT INTO push_registrations VALUES ('p1', 'https://fcm.googleapis.com/fcm/send/secret-address', 'p', 'a', '[\"135:-325\"]', 511, 1, 20810)");
+    await src.execute("INSERT INTO users (id, username, email, password_hash, display_name, avatar_hue, created_at) VALUES ('u1', 'kim', 'k@example.com', 'h', 'Kim', 1, 1)");
+    const { tables, indexes } = await readTables(src);
+    const sql = dumpSql(tables, indexes);
+    for (const word of ["push_registrations", "secret-address", "135:-325"]) expect(sql).not.toContain(word);
+    const all = await src.execute("SELECT name FROM sqlite_master WHERE type = 'table' AND name <> 'push_registrations' AND name NOT LIKE 'sqlite_%'");
+    expect(tables.map((t) => t.name).sort()).toEqual(all.rows.map((r) => r.name).sort());
+    expect(tables.find((t) => t.name === "users")?.rows).toHaveLength(1);
+    const dst = createClient({ url: ":memory:" });
+    await dst.executeMultiple(sql);
   });
 });

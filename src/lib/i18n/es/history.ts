@@ -46,8 +46,8 @@ export const HISTORY: Record<string, string> = {
   "Storm reports": "Reportes de tormenta",
   "Radar at the peak": "El radar en el momento más fuerte",
   "Radar reflectivity around {place} at {time}": "Reflectividad del radar alrededor de {place} a las {time}",
-  "NEXRAD base reflectivity and the warnings in effect, about 110 km across. The circle marks the place.":
-    "Reflectividad base NEXRAD y los avisos vigentes, unos 110 km de ancho. El círculo marca el lugar.",
+  "NEXRAD base reflectivity and the warnings in effect, about {distance} across. The circle marks the place.":
+    "Reflectividad base NEXRAD y los avisos vigentes, cerca de {distance} de ancho. El círculo marca el lugar.",
   "Play the radar from this moment": "Reproducir el radar desde este momento",
   "Radar hail estimates over the day": "Estimaciones de granizo del radar durante el día",
   "Every 10 minutes, storms within {near}": "Cada 10 minutos, tormentas a menos de {near}",
@@ -60,7 +60,6 @@ export const HISTORY: Record<string, string> = {
   "Official National Weather Service reports within {radius}": "Reportes oficiales del Servicio Nacional de Meteorología a menos de {radius}",
   "The storm reports couldn't be read right now.": "Los reportes de tormenta no se pudieron leer por ahora.",
   "No storm reports within {radius} that day.": "No hubo reportes de tormenta a menos de {radius} ese día.",
-  County: "Condado",
   "Warnings that covered this place": "Avisos que cubrieron este lugar",
   "National Weather Service storm-based warnings": "Avisos por tormenta del Servicio Nacional de Meteorología",
   "The warnings couldn't be read right now.": "Los avisos no se pudieron leer por ahora.",

@@ -93,7 +93,7 @@ export function StormReportDetail({
   const t = useT();
   const magnitude = useMagnitude()(r);
   const county = reportCounty(r.county);
-  const where = [placeName(r.place), county && t("{county} County", { county }), t(reportRegion(r.state) ?? "")].filter(Boolean).join(", ");
+  const where = [placeName(r.place), county && t("{county} County", { county }), reportRegion(r.state, t)].filter(Boolean).join(", ");
   return (
     <div className={cn("min-w-0 space-y-4", className)}>
       {!hideTitle && (
@@ -231,6 +231,12 @@ export function StormCellDetail({
       <p className="text-sm leading-[1.375rem] font-medium text-ink tabular">{sentence(where(c))}</p>
       {ended && <p className="text-sm leading-[1.375rem] text-ink">{t("The newest radar scan no longer shows the tight rotation in this storm.")}</p>}
       {tvs && <Rotation cell={{ ...c, tvs }} others={cells} timeZone={timeZone} onSelect={onSelect} />}
+      {level >= 3 && (
+        <p className="text-sm leading-[1.375rem] text-ink">
+          {!tvs && `${t("The radar sees this storm turning. That doesn't mean a tornado.")} `}
+          {t("When a tornado warning covers your place, take cover at once.")}
+        </p>
+      )}
       {eta != null && (
         <p className="rounded-[var(--radius-control)] border border-line-strong bg-surface-2 px-3 py-2 text-sm text-ink">
           {reach[0]}
@@ -337,7 +343,7 @@ export function StormReportsList({
                   </span>
                   <span className="block truncate text-xs text-ink-3">
                     {km <= NEAR_CELL_KM && `${sentence(t("{distance} away", { distance: fmt.distanceKm(km) }))} · `}
-                    {[placeName(r.place), t(reportRegion(r.state) ?? "")].filter(Boolean).join(", ")}
+                    {[placeName(r.place), reportRegion(r.state, t)].filter(Boolean).join(", ")}
                   </span>
                 </span>
                 <span className="shrink-0 text-xs text-ink-3 tabular" title={clockIn(timeZone, r.time, t.locale)}>

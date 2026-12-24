@@ -359,7 +359,7 @@ body {
 
 /* What the page scrolls to (a link to a part of it, the next field with Tab) stops clear of the fixed bars. */
 html {
-  scroll-padding: calc(var(--topbar-h) + 16px) 0 calc(var(--tabbar-h) + 16px);
+  scroll-padding: calc(var(--topbar-h) + var(--red-h, 0px) + 16px) 0 calc(var(--tabbar-h) + 16px);
 }
 
 body {
@@ -953,4 +953,102 @@ html:has(> body dialog:is([data-practice], [data-real-warning])[open]) {
     padding-top: 14px !important;
     padding-bottom: 14px !important;
   }
+}
+
+/*
+ * The page's first moment. The markup is Daily's, for the same town for everybody; the script in the <head>
+ * (lib/opening-boot) knows which mode and place it's about to be. app-shell takes `data-opening` away again.
+ */
+html[data-opening] [data-place-name] {
+  font-size: 0 !important;
+}
+html[data-opening] [data-place-name]::before {
+  content: var(--opening-place);
+  /* As shell/fit fits a name. */
+  font-size: min(18.5px, max(calc(100cqi / var(--opening-letters)), 5vw));
+}
+html[data-opening] [data-place-name="header"]::before {
+  font-size: min(21px, max(calc((100cqi - 80px) / var(--opening-letters)), 6.4cqi));
+}
+/* What a page shows while it loads, where the place's warnings come in above it: it doesn't make way (shell/page-loading). */
+.still-boxes {
+  @apply absolute -z-[1] grid gap-4 md:grid-cols-3;
+  top: calc(var(--topbar-h) + 16px);
+  right: max(1rem, env(safe-area-inset-right));
+  left: max(1rem, var(--safe-l));
+}
+@media (min-width: 640px) {
+  .still-boxes {
+    top: calc(var(--topbar-h) + 24px);
+    right: max(1.5rem, env(safe-area-inset-right));
+    left: max(1.5rem, var(--safe-l));
+  }
+}
+/* The red warning's bar (shell/red-bar) lies under the top bar; the page is lower by as much. */
+[data-makes-room] {
+  margin-top: var(--red-h, 0px);
+}
+@media (prefers-reduced-motion: no-preference) {
+  html[data-red-moves="softly"] [data-makes-room] {
+    transition: margin-top 0.2s ease-out;
+  }
+}
+@media print {
+  [data-makes-room] {
+    margin-top: 0;
+  }
+}
+/* Professional Mode's button isn't in the markup yet: its room is. */
+html[data-pro] nav > [data-tabs]:not(:has([data-mode="professional"])) {
+  grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+}
+html[data-pro] nav[data-tabs]:not(:has([data-mode="professional"]))::after {
+  @apply h-[54px] rail-short:h-11;
+  content: "";
+  display: block;
+}
+html[data-opening]:not([data-opening="daily"]) [data-mode="daily"] {
+  background: none;
+  color: var(--color-ink-2);
+  font-weight: 500;
+}
+html[data-opening]:not([data-opening="daily"]) [data-mode="daily"] svg {
+  color: inherit;
+}
+html[data-opening="severe"] [data-mode="severe"],
+html[data-opening="drone"] [data-mode="drone"],
+html[data-opening="angler"] [data-mode="angler"],
+html[data-opening="air"] [data-mode="air"] {
+  background: var(--color-surface-3);
+  color: var(--color-ink);
+  font-weight: 650;
+}
+html[data-opening="severe"] [data-mode="severe"] svg,
+html[data-opening="drone"] [data-mode="drone"] svg,
+html[data-opening="angler"] [data-mode="angler"] svg,
+html[data-opening="air"] [data-mode="air"] svg {
+  color: var(--color-accent);
+}
+/* The map's area (app-shell: MapLoading), not Daily's boxes. */
+html:is([data-opening="severe"], [data-opening="professional"]) main {
+  position: fixed;
+  inset: var(--topbar-h) 0 var(--tabbar-h) var(--rail-w);
+  padding: 0;
+  background: var(--map-ground, var(--color-canvas));
+}
+html:is([data-opening="severe"], [data-opening="professional"]) main > * {
+  visibility: hidden;
+}
+html:is([data-opening="severe"], [data-opening="professional"]) main::after {
+  @apply label;
+  content: var(--opening-words);
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  padding: 6px 10px;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-2);
+  white-space: nowrap;
+  animation: air-in 0.3s var(--opening-words-in, 1.5s) both;
 }

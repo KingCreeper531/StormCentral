@@ -7,10 +7,12 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useStormHistory } from "@/hooks/queries";
 import { useFocusAfter } from "@/hooks/use-focus-after";
+import { useNow } from "@/hooks/use-now";
 import { getJson } from "@/lib/api/http";
 import { searchPlaces } from "@/lib/api/open-meteo";
 import { looksLikeAddress, titleCase, type AddressResponse } from "@/lib/feeds/address";
 import { FIRST_DATE, NEAR_KM, REPORT_RADIUS_MI, hailSizeName, radarImageUrl, timelineSlots, type StormHistory } from "@/lib/feeds/storm-history-parse";
+import { placeName, reportCounty, reportRegion, sourceLabel } from "@/lib/feeds/storm-parse";
 import { withClock } from "@/lib/clock";
 import { eventName } from "@/lib/i18n/nws-events";
 import { localeFor, type Lang } from "@/lib/i18n/lang";
@@ -19,11 +21,13 @@ import { getSite } from "@/lib/radar/site-utils";
 import { cn } from "@/lib/utils";
 import { formatters, MPH_TO_MS } from "@/lib/weather/units";
 import { useAppStore } from "@/store/app-store";
+import { PlaceCredit } from "../ui/place-credit";
 import { Button } from "../ui/button";
 import { ErrorNote, Skeleton } from "../ui/misc";
 import { Figure, Section, Sections } from "../ui/section";
 import { Told } from "../ui/told";
 import { PastWarnings } from "./past-warnings";
+import { WhatCameOpener } from "./what-came";
 
 const INPUT = "h-9 w-full min-w-0 rounded-[var(--radius-control)] border border-line bg-surface-2 px-3 text-sm text-ink outline-none focus:border-accent pointer-coarse:h-11";
 
@@ -152,9 +156,11 @@ function QueryForm({ place, setPlace, date, setDate, onSubmit }: { place: Choice
     return () => clearTimeout(timer);
   }, [text]);
 
+  const near = useAppStore((s) => `${Math.round(s.location.lat)},${Math.round(s.location.lon)}`);
   const places = useQuery({
-    queryKey: ["place-search", term],
-    queryFn: ({ signal }) => searchPlaces(term, signal),
+    // The order goes by the place on the screen.
+    queryKey: ["place-search", term, near],
+    queryFn: ({ signal }) => searchPlaces(term, signal, useAppStore.getState().location),
     enabled: term.length >= 2,
     staleTime: 60_000,
   });
@@ -179,7 +185,7 @@ function QueryForm({ place, setPlace, date, setDate, onSubmit }: { place: Choice
     })),
     ...(places.data ?? []).map((r) => ({
       key: r.id,
-      label: [r.name, r.countryCode === "US" ? r.region : r.country].filter(Boolean).join(", "),
+      label: [r.name, r.countryCode === "US" ? r.region : r.country].filter(Boolean).join(", ") + (r.beside ? ` (${t("near {place}", { place: r.beside })})` : ""),
       lat: r.lat,
       lon: r.lon,
     })),
@@ -268,6 +274,7 @@ function QueryForm({ place, setPlace, date, setDate, onSubmit }: { place: Choice
                 ))}
               </ul>
             )}
+            {editing && !!places.data?.length && <PlaceCredit className="mt-1.5" />}
           </div>
           <div>
             <label htmlFor="history-date" className="note mb-1.5 block">
@@ -297,6 +304,7 @@ function Report({ query, h }: { query: Query; h: StormHistory }) {
   const locale = localeFor(lang);
   const zone = h.timeZone ?? undefined;
   const [copied, setCopied] = useState(false);
+  const now = useNow();
 
   const time = (iso: string, withDay = false) =>
     new Intl.DateTimeFormat(
@@ -435,7 +443,7 @@ function Report({ query, h }: { query: Query; h: StormHistory }) {
                   className="pointer-events-none absolute top-1/2 left-1/2 size-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow-[0_0_0_2px_rgb(0_0_0/0.6)]"
                 />
               </div>
-              <figcaption className="mt-2 note">{t("NEXRAD base reflectivity and the warnings in effect, about 110 km across. The circle marks the place.")}</figcaption>
+              <figcaption className="mt-2 note">{t("NEXRAD base reflectivity and the warnings in effect, about {distance} across. The circle marks the place.", { distance: formatters(units).distanceKm(110) })}</figcaption>
             </figure>
             {radarLink && (
               <Link href={radarLink} className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-accent hover:underline print:hidden">
@@ -484,8 +492,7 @@ function Report({ query, h }: { query: Query; h: StormHistory }) {
                     </span>
                   </div>
                   <p className="note">
-                    {[r.place, r.county && `${r.county} ${t("County")}`, r.state].filter(Boolean).join(", ")}
-                    {r.source ? `, ${r.source}` : ""}
+                    {[placeName(r.place), reportCounty(r.county) && t("{county} County", { county: reportCounty(r.county)! }), reportRegion(r.state, t), r.source && t(sourceLabel(r.source))].filter(Boolean).join(", ")}
                   </p>
                   {r.remark && <p className="mt-0.5 note">{r.remark}</p>}
                 </li>
@@ -517,6 +524,7 @@ function Report({ query, h }: { query: Query; h: StormHistory }) {
                       .filter(Boolean)
                       .join(", ")}
                   </p>
+                  {w.key && Date.parse(w.expires) < now && <WhatCameOpener warning={w.key} name={t("{warning}, {time}", { warning: eventName(lang, w.name), time: time(w.issued) })} />}
                   {w.url && (
                     <a href={w.url} target="_blank" rel="noopener noreferrer" className="mt-0.5 inline-flex items-center gap-1 text-xs text-accent hover:underline print:hidden">
                       {t("The warning's text and map")} <ExternalLink className="size-3" aria-hidden />

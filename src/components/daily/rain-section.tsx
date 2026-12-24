@@ -19,7 +19,8 @@ const WHAT: Record<PrecipKind, Record<RainIntensity, string>> = {
 
 /** The next three hours in one sentence: what it's doing now, and what changes when. For when there's no heading with clock times (`rainHeading`). */
 function sentence(o: RainOutlook | null, temp: number | null, t: Translator): string {
-  if (!o || o.state === "dry") return t("No precipitation expected in the next 3 hours");
+  if (!o) return t("No data on rain for the next 3 hours");
+  if (o.state === "dry") return o.horizonMin >= 165 ? t("No precipitation expected in the next 3 hours") : t("Dry for the next {n} min, no data after that", { n: roundMinutes(o.horizonMin) });
   const say = (i: RainIntensity) => t(WHAT[precipKind(temp)][i]);
   if (o.state === "starting") {
     const what = say(o.intensity);
@@ -41,23 +42,24 @@ function sentence(o: RainOutlook | null, temp: number | null, t: Translator): st
     : t("{what} now, lighter in about {n} min, over in about {m} min", { what, n, m });
 }
 
-/** Whether there are figures for the next hours at all, and whether anything falls in them. */
-export function rainAhead(f: Forecast, now: number): { known: boolean; wet: boolean } {
+/** Whether there are figures to show for the next hours, and whether anything falls in them. With `noDry` (`Say`) those without any rain aren't shown. */
+export function rainAhead(f: Forecast, now: number, noDry = false): { known: boolean; wet: boolean } {
   const slots = rainSlots(f, now);
-  return { known: slots.length > 0, wet: slots.some((s) => (s.mm ?? 0) >= WET_MM) };
+  const wet = slots.some((s) => (s.mm ?? 0) >= WET_MM);
+  return { known: noDry ? wet : slots.some((s) => s.mm != null), wet };
 }
 
 /** Rain in the next three hours: when, how hard, and until when, over the bars. Nothing where the forecast has no 15-minute figures. */
 export function RainSection({ f, now, className }: { f: Forecast; now: number; className?: string }) {
   const t = useT();
   const say = useSay(now);
-  const ahead = rainAhead(f, now);
+  const ahead = rainAhead(f, now, say.noDry);
   if (!ahead.known) return null;
   const h = rainHeading(f, say);
   const m = f.minutely15!;
   return (
     <section aria-label={t("Next 3 hours")} className={cn("flex min-w-0 flex-col", className)}>
-      <h2 className={SECTION_TITLE}>{h?.title ?? sentence(rainOutlook(m.time, m.precip, now), f.current.temp, t)}</h2>
+      <h2 className={SECTION_TITLE}>{h?.title ?? (say.noDry ? t("Next 3 hours") : sentence(rainOutlook(m.time, m.precip, now), f.current.temp, t))}</h2>
       <RainChart f={f} now={now} aside={oneStop([h?.starts, h?.over].filter(Boolean).join(". ")) || null} over={h?.over != null} className={ahead.wet ? "mt-3 h-[9.5rem] md:mt-[1.375rem] md:h-[12.125rem]" : "mt-1 h-20"} />
     </section>
   );

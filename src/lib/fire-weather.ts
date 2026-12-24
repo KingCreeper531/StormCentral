@@ -30,7 +30,8 @@ export interface FireDay {
   time: number;
   /** The next local midnight: 23 or 25 hours later when the clocks change. */
   end: number;
-  level: FireLevel;
+  /** Null: the forecast doesn't say enough to call it anything, least of all low. */
+  level: FireLevel | null;
   minRh: number | null;
   maxGust: number | null;
   maxTemp: number | null;
@@ -40,7 +41,8 @@ export interface FireDay {
 /**
  * The next `days` days' fire-weather level. A level needs at least two hours
  * meeting it; a wet day (≥ 2.5 mm) or a soaking in the 48 h before
- * (≥ 10 mm) drops it one step.
+ * (≥ 10 mm) drops it one step. Low is only said when no two hours still ahead
+ * are unknown: they could be the ones.
  */
 export function fireDays(f: Forecast, nowMs: number, days = 3): FireDay[] {
   const { time: dTime } = f.daily;
@@ -52,6 +54,8 @@ export function fireDays(f: Forecast, nowMs: number, days = 3): FireDay[] {
     const from = dTime[d]! * 1000;
     const to = d + 1 < dTime.length ? dTime[d + 1]! * 1000 : from + 86_400_000;
     const counts = [0, 0, 0, 0];
+    let known = 0;
+    let ahead = 0;
     let minRh: number | null = null;
     let maxGust: number | null = null;
     let maxTemp: number | null = null;
@@ -62,17 +66,26 @@ export function fireDays(f: Forecast, nowMs: number, days = 3): FireDay[] {
       if (t > from - 48 * 3_600_000 && t <= from) before += h.precip[i] ?? 0;
       if (t < from || t >= to) continue;
       const rh = h.rh[i] ?? null;
-      const gust = h.gust10[i] ?? null;
+      // Rain and gusts are of the hour that ends at their time: this one's are the next.
+      const gust = h.gust10[i + 1] ?? null;
+      const wind = h.wind10[i] ?? null;
+      // Damp air is low whatever the wind; dry air is nothing without it.
+      if (rh != null && (rh > 25 || wind != null || gust != null)) {
+        known++;
+        if (t + 3_600_000 > nowMs) ahead++;
+      }
       const temp = h.temp[i] ?? null;
-      rain += h.precip[i] ?? 0;
+      rain += h.precip[i + 1] ?? 0;
       if (rh != null) minRh = minRh == null ? rh : Math.min(minRh, rh);
       if (gust != null) maxGust = maxGust == null ? gust : Math.max(maxGust, gust);
       if (temp != null) maxTemp = maxTemp == null ? temp : Math.max(maxTemp, temp);
-      const lvl = hourFireLevel(rh, h.wind10[i] ?? null, gust);
+      const lvl = hourFireLevel(rh, wind, gust);
       for (let k = 1; k <= lvl; k++) counts[k]! += 1;
     }
-    let level = ([3, 2, 1].find((k) => counts[k]! >= 2) ?? 0) as FireLevel;
-    if (level > 0 && (rain >= 2.5 || before >= 10)) level = (level - 1) as FireLevel;
+    const unknown = Math.round((to - Math.max(from, Math.floor(nowMs / 3_600_000) * 3_600_000)) / 3_600_000) - ahead;
+    let level: FireDay["level"] = ([3, 2, 1].find((k) => counts[k]! >= 2) ?? 0) as FireLevel;
+    if (level && (rain >= 2.5 || before >= 10)) level = (level - 1) as FireLevel;
+    if (counts[1]! < 2 && (!known || unknown >= 2)) level = null;
     out.push({ time: from, end: to, level, minRh, maxGust, maxTemp, rainMm: rain });
   }
   return out;
@@ -94,7 +107,7 @@ export function withFireAlerts(days: readonly FireDay[], alerts: readonly Pick<W
       const says = isRedFlag(a) ? 2 : isFireWatch(a) ? 1 : 0;
       return says > level && Date.parse(a.onset ?? a.sent) < d.end && Date.parse(a.ends ?? a.expires) > d.time ? says : level;
     }, 0);
-    return least > d.level ? { ...d, level: least as FireLevel } : d;
+    return least > (d.level ?? 0) ? { ...d, level: least as FireLevel } : d;
   });
 }
 
@@ -131,7 +144,9 @@ export function smokeOutlook(a: AirQuality, nowMs: number): SmokeOutlook {
   }
   const pm = now ?? 0;
   const [label, detail] =
-    pm > 125.4
+    now == null
+      ? ["No data", "Nothing says how much smoke is in the air right now. If you see or smell any, take care outside."]
+      : pm > 125.4
       ? ["Heavy smoke", "Very unhealthy air. Stay indoors with windows closed and filter the air if you can."]
       : pm > 55.4
         ? ["Very smoky", "Unhealthy air for everyone. Limit time outside."]
@@ -141,7 +156,7 @@ export function smokeOutlook(a: AirQuality, nowMs: number): SmokeOutlook {
             ? ["Mostly clear", "Slightly elevated particles; only unusually sensitive people are likely to notice."]
             : (aodNow ?? 0) >= 0.5
               ? ["Hazy sky", "Smoke or dust high overhead: hazy skies and vivid sunsets, but the air at ground level is fine."]
-              : ["Clear air", "No smoke or haze to speak of."];
+              : ["Clear air", aodNow == null ? "No smoke to speak of at ground level." : "No smoke or haze to speak of."];
   return { now, peak, peakTime, aod: aodNow, label, detail };
 }
 

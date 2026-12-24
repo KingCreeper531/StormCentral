@@ -27,6 +27,7 @@ import { Figure, LEAD_FIGURE, Section, Sections } from "../ui/section";
 import { IconButton } from "../ui/button";
 import { useOpenMeteoLinks } from "../ui/open-meteo-links";
 import { Segmented } from "../ui/segmented";
+import { UnderWarnings } from "../shell/under-warnings";
 
 const POLLUTANTS = [
   { key: "pm25", label: "PM2.5", unit: "µg/m³" },
@@ -107,7 +108,9 @@ const MIN_HEAT_ZOOM = 3.5;
 function PickedAir({ lat, lon, now, onClose }: { lat: number; lon: number; now: number; onClose: () => void }) {
   const t = useT();
   const q = useQuery({ queryKey: ["air-point", lat.toFixed(2), lon.toFixed(2)], queryFn: ({ signal }) => fetchAirQuality(lat, lon, signal), staleTime: 20 * 60_000 });
-  const place = useQuery({ queryKey: ["place-name", lat.toFixed(2), lon.toFixed(2)], queryFn: ({ signal }) => reverseGeocode(lat, lon, signal), staleTime: Infinity, retry: false });
+  // The name has a distance in it ("3 mi N of Norman, OK"): another one in other units or another language.
+  const distance = useAppStore((s) => s.units.distance);
+  const place = useQuery({ queryKey: ["place-name", lat.toFixed(2), lon.toFixed(2), distance, t.locale], queryFn: ({ signal }) => reverseGeocode(lat, lon, signal, true), staleTime: Infinity, retry: false });
   const a = q.data;
   const i = a ? nowIndex(a, now) : 0;
   const aqi = a?.hourly.usAqi[i] ?? null;
@@ -151,7 +154,7 @@ function PickedAir({ lat, lon, now, onClose }: { lat: number; lon: number; now: 
  * Phones: current reading first, then the map, forecast and pollen.
  * Desktop: map and current reading side by side, charts and pollen below.
  */
-export function AirMode() {
+function AirMode() {
   const t = useT();
   const links = useOpenMeteoLinks();
   const air = useAirQuality(true);
@@ -341,7 +344,7 @@ export function AirMode() {
                 height={170}
                 timeZone={a.timezone}
                 yDomain={[0, Math.max(100, ...view.aqi.map((v) => v ?? 0))]}
-                thresholds={[{ value: 100, label: t("USG threshold"), color: USG_COLOR }]}
+                thresholds={[{ value: 100, label: t("Limit for sensitive groups"), color: USG_COLOR }]}
                 series={[aqiBars]}
               />
               <div className="mt-4 border-t border-line pt-3">
@@ -403,3 +406,10 @@ export function AirMode() {
     </>
   );
 }
+
+/** The page as it opens: under the place's warnings, once those are known. */
+export const AirModePage = () => (
+  <UnderWarnings>
+    <AirMode />
+  </UnderWarnings>
+);

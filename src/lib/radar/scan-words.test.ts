@@ -23,7 +23,7 @@ describe("scanAge", () => {
 
   it("says that a forecast is one", () => {
     const later = { time: NOW + 20 * MIN, forecast: true };
-    expect(say({ ...later, nowcast: true })).toMatch(/^Our forecast for 4:20 PM.*, not a scan\.$/);
+    expect(say({ ...later, nowcast: true })).toMatch(/^Our estimate for 4:20 PM.*, not a scan\.$/);
     expect(say(later)).toMatch(/^Model forecast for 4:20 PM.*, not a scan\.$/);
   });
 
@@ -34,7 +34,7 @@ describe("scanAge", () => {
   it("says it in Spanish", () => {
     expect(say({}, "es")).toBe("Escaneo de hace 4 min.");
     expect(say({}, "es", { ...moment, archived: true })).toMatch(/^Escaneo de las 3:56/);
-    expect(say({ time: NOW + 20 * MIN, forecast: true, nowcast: true }, "es")).toMatch(/^Nuestro pronóstico para las 4:20.*, no un escaneo\.$/);
+    expect(say({ time: NOW + 20 * MIN, forecast: true, nowcast: true }, "es")).toMatch(/^Estimación nuestra para las 4:20.*, no un escaneo\.$/);
   });
 
   it("ends in one full stop after a Spanish time", () => {

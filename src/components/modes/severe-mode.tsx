@@ -15,31 +15,30 @@ import type { LatLon, PolygonalGeometry } from "@/lib/geo";
 import type { ArchiveEvent } from "@/lib/radar/archive";
 import { cn } from "@/lib/utils";
 import { useAppStore, type RadarSettings } from "@/store/app-store";
-import { DrawCanvas, DrawToolbar } from "../draw/draw-tools";
 import { MAP_OVERLAY } from "../map/layers/mark-dom";
 import { useWarningFrame } from "../map/layers/use-warning-frame";
 import { WideViewButton } from "../map/layers/wide-view-button";
 import { OpeningLead } from "../opening";
-import { FloodKey } from "../radar/flood-key";
 import { KeyButton, KeyPanel, LegendCard, ScaleWords } from "../radar/legend-card";
 import { LoopProvider, useLoop } from "../radar/loop-context";
 import { RadarReading } from "../radar/reading-line";
-import { LayerLegends, MapNotes } from "../radar/map-notes";
-import { LoopExport } from "../radar/on-demand";
+import { FloodZonesKey, LayerLegends, MapNotes } from "../radar/map-notes";
+import { Archive, Drawing, LoopExport } from "../radar/on-demand";
+import { SHORT_QUERY, useColumnWidth } from "../radar/column-size";
 import { HiddenColumn, RadarColumn, useColumnOpen } from "../radar/radar-column";
 import { RadarMap } from "../radar/radar-map";
 import { DetailBox, type PanelActions } from "../radar/radar-panel";
-import { PhoneSheet } from "../radar/radar-phone";
+import { PhoneSheet, sheetAtRest } from "../radar/radar-phone";
 import { cellGone, SelectionDetail, useActiveSelection, type Selection, type SelectionKind } from "../radar/radar-selection";
 import { DesktopTimeBar, GHOST_BUTTON, PhoneTimeBar } from "../radar/time-bar";
-import { ArchivePanel, ToolsMenu, ToolStrip, useRadarTools, ZOOM_BUTTON, ZoomPair } from "../radar/tools";
-import { useRadarCamera, type Padding } from "../radar/use-radar-camera";
+import { ToolsMenu, ToolStrip, useRadarTools, ZOOM_BUTTON, ZoomPair } from "../radar/tools";
+import { keepView, takeView } from "@/lib/keep-view";
+import type { Padding } from "@/lib/map/padding";
+import { useRadarCamera } from "../radar/use-radar-camera";
 import { useRadarData } from "../radar/use-radar-data";
 import { useRadarTabs, type PanelTab } from "../radar/use-radar-tabs";
 import type { Detent } from "../ui/sheet";
 
-/** Viewports this short (a phone on its side): one-row time bar, and the column starts hidden. */
-const SHORT_QUERY = "(max-height: 520px)";
 /** An upright tablet: beside the column the map is narrow and has height to spare. */
 const TALL_QUERY = "(max-width: 1023px) and (min-height: 900px)";
 /** Where a detail fits on the map between the legend and the tools. Elsewhere it takes the list's place in the panel. */
@@ -75,10 +74,25 @@ function LoopKeys() {
   return null;
 }
 
-/** The least the map keeps on a phone, where the page scrolls instead (`barCovered` counts with the same). */
-const MAP_MIN = "min-h-[min(200px,32vh)]";
+/** The least of the map that stays free on a phone, where the page scrolls instead (`barCovered` counts with the same). */
+const MAP_MIN = "min(200px, 32vh)";
 /** This much of it is given up first, when that keeps the whole time bar in sight: under a tall warning. */
 const MAP_GIVES = 64;
+
+/** What the page wants back when it loads itself again (lib/keep-view). */
+interface RadarView {
+  open: boolean;
+  tab: PanelTab | null;
+  detent: Detent;
+  map: { center: [number, number]; zoom: number; bearing: number; pitch: number } | null;
+}
+
+/** Where the map was moved to, or null while it's as it opened: then it opens like that again, and still goes to a warning by itself. */
+function movedView(map: MlMap, place: { lat: number; lon: number }, zoom: number): RadarView["map"] {
+  const c = map.getCenter();
+  if (Math.abs(c.lat - place.lat) < 0.01 && Math.abs(c.lng - place.lon) < 0.01 && Math.abs(map.getZoom() - zoom) < 0.05) return null;
+  return { center: [c.lng, c.lat], zoom: map.getZoom(), bearing: map.getBearing(), pitch: map.getPitch() };
+}
 
 /** Someone else's dialog is open (a warning's text, the export): Escape is for that one. */
 const dialogOpen = () => !!document.querySelector("[aria-modal=true], dialog[open]");
@@ -88,7 +102,8 @@ const dialogOpen = () => !!document.querySelector("[aria-modal=true], dialog[ope
  * - Desktop: the column on the left (the place, what leads, the storms on their way, the tabs), the map with its
  *   legend and tools beside it, the time bar across the bottom. The column can be hidden; the place and a small slab
  *   then stay on the map. A phone on its side has the same page, with the column hidden and a one-row time bar.
- * - Phones: the slab, the map, the scale and the time bar, and a sheet (peek, half, full) with the tabs and details.
+ * - Phones: the map with the slab along its top, the scale and the time bar, and a sheet (peek, half, full) with the
+ *   tabs and details. The slab lies on the map: it comes a moment later, and would push the map down.
  *
  * The map takes the room the rest leaves, so little covers it; its camera padding is what still does.
  */
@@ -96,21 +111,21 @@ export function SevereMode() {
   const t = useT();
   const desktop = useIsDesktop();
   const short = useMediaQuery(SHORT_QUERY);
-  const large = useMediaQuery("(min-width: 1280px)");
-  const medium = useMediaQuery("(min-width: 1024px)");
+  const columnWidth = useColumnWidth();
   const float = useMediaQuery(FLOAT_QUERY);
   const tall = useMediaQuery(TALL_QUERY);
+  const coarse = useMediaQuery("(pointer: coarse)");
   const [map, setMap] = useState<MlMap | null>(null);
   // A rotation tapped on Daily's map: this page opens with its details.
-  const [asked] = useState(() => useAppStore.getState().cellAsked);
-  useEffect(() => {
-    useAppStore.setState({ cellAsked: null });
-  }, []);
-  const { open: panelOpen, show: showPanel, forDetail, afterDetail } = useColumnOpen(() => !!asked || typeof window === "undefined" || !window.matchMedia(SHORT_QUERY).matches);
-  const [picked, setPicked] = useState<PanelTab | null>(null);
-  const [detent, setDetent] = useState<Detent>(asked ? "half" : "peek");
+  const cellAsked = useAppStore((s) => s.cellAsked);
+  const [asked] = useState(cellAsked);
+  // The page has loaded itself again: as it was.
+  const [back] = useState(() => (asked ? null : takeView<RadarView>()));
+  const { open: panelOpen, show: showPanel, forDetail, afterDetail } = useColumnOpen(() => back?.open ?? (!!asked || typeof window === "undefined" || !window.matchMedia(SHORT_QUERY).matches));
+  const [picked, setPicked] = useState<PanelTab | null>(back?.tab ?? null);
+  const [detent, setDetent] = useState<Detent>(back?.detent ?? (asked ? "half" : "peek"));
   const [sheet, setSheet] = useState<Record<Detent, number> | null>(null);
-  const [selection, setSelection] = useState<Selection | null>(asked ? { kind: "cell", id: asked, rotation: true } : null);
+  const [selection, setSelection] = useState<Selection | null>(asked ? { kind: "cell", id: asked, rotation: useAppStore.getState().cellTvs } : null);
   /** Phones: the tabs were asked for while something is selected. */
   const [tabsInFront, setTabsInFront] = useState(false);
   const [legendRef, legendH] = useHeight<HTMLDivElement>();
@@ -163,14 +178,14 @@ export function SevereMode() {
   const mapGives = over > 1 && over <= MAP_GIVES;
   const barCovered = over > MAP_GIVES;
   const padding = useMemo<Padding>(() => {
-    if (!desktop) return { top: 8, left: 8, right: 8, bottom: 8 + sheetOver };
+    if (!desktop) return { top: 8 + slabH, left: 8, right: 8, bottom: 8 + sheetOver };
     // On a short screen the hidden column's card fills the left; elsewhere cards lie along the top.
     if (short) return { top: 12, left: hidden ? 384 : 12, right: 12, bottom: 12 };
     // Beside the column on a tall, narrow window the storm goes above the tools: beside them it would be half as large.
     // (With enlarged text the cards leave too little height for that.)
     if (tall && !hidden && strip.height && legendH + strip.height < 560) return { top: legendH + 28, left: 16, right: 16, bottom: strip.height + 28 };
     return { top: legendH ? legendH + 28 : 16, left: 16, right: (strip.width || 74) + 28 + (hasFloat ? DETAIL_W + 12 : 0), bottom: 12 };
-  }, [desktop, short, tall, hidden, legendH, strip, hasFloat, sheetOver]);
+  }, [desktop, short, tall, hidden, legendH, strip, hasFloat, sheetOver, slabH]);
 
   // Storms on their way without a warning: just as close, or their dashed arrows would be specks beside the place.
   const storms = mapped && !opening.lead && opening.marks.length > 0;
@@ -185,8 +200,24 @@ export function SevereMode() {
     openingZoom: product.isSite ? 7.5 : 6,
     enabled: !archived,
   });
-  const camera = useRadarCamera(map, padding, frame.view != null, frame.view === "wide" ? frame.showWide : frame.showWarning);
-  const { touched } = frame;
+  const camera = useRadarCamera(map, padding, frame.view != null, frame.view === "wide" ? frame.showWide : frame.showWarning, desktop ? 0 : slabH);
+  const { touched, opens } = frame;
+  const given = useRef(back?.map);
+  const onMapMade = useCallback(
+    (map: MlMap) => {
+      opens(map);
+      const view = given.current;
+      if (!view) return;
+      given.current = null;
+      touched();
+      map.jumpTo(view);
+    },
+    [opens, touched],
+  );
+  // What was picked may be over by now: then its details are closed, and only `active` says so.
+  const busy = !!active || archived || tools.archive || tools.menu || tools.key || tools.exporting || tools.measuring || tools.drawing;
+  const { view: framed } = frame;
+  useEffect(() => keepView(() => (busy ? null : ({ open: panelOpen, tab: picked, detent, map: map && !framed ? movedView(map, loc, product.isSite ? 7.5 : 6) : null } satisfies RadarView))), [busy, panelOpen, picked, detent, map, framed, loc, product.isSite]);
   const { showArea, showPoint } = camera;
   const { setArchive } = tools;
   const actions = useMemo<PanelActions>(
@@ -211,6 +242,17 @@ export function SevereMode() {
     }),
     [select, touched, showArea, showPoint, setArchive],
   );
+
+  // The storm that leads was pressed, here or on the page before.
+  const { focusPoint } = actions;
+  const { allCells } = data;
+  useEffect(() => {
+    if (!cellAsked) return;
+    const cell = allCells.find((c) => c.id === cellAsked);
+    // On the way here its list may not be in yet: the details are open by then, and only the map waits.
+    if (cell) focusPoint("cell", cell.id, cell.lon, cell.lat);
+    if (cell || !data.cells.isFetching) useAppStore.setState({ cellAsked: null });
+  }, [cellAsked, allCells, focusPoint, data.cells.isFetching]);
 
   // ── Keys ──────────────────────────────────────────────────────────────────
   useHotkeys({
@@ -245,8 +287,6 @@ export function SevereMode() {
     }
     setDetent((d) => (d === "peek" ? "half" : d));
   }, []);
-  // Wider with larger text, as far as the map can spare it.
-  const columnWidth = short ? "300px" : `max(${large ? "372px" : medium ? "340px" : "320px"}, min(23.25rem, 36vw))`;
   const pickDate = useCallback(() => setArchive(true), [setArchive]);
   const closeKey = () => tools.setKey(false);
   const toggleKey = () => tools.setKey(!tools.key);
@@ -265,7 +305,7 @@ export function SevereMode() {
   return (
     <LoopProvider options={data.loopOptions}>
       <LoopKeys />
-      <RadarReading archived={archived} warned={!!opening.opening.warning} />
+      <RadarReading archived={archived} warned={!!opening.opening.warning} storm={opening.opening.storm} />
       <div
         ref={pageRef}
         // What the keyboard reaches here stops above the sheet, not under it.
@@ -277,11 +317,12 @@ export function SevereMode() {
         )}
       >
         {!desktop && (
-          <div ref={slabRef} className="relative z-10 shrink-0">
+          // Its own ground, or the map shows through while a warning comes in. Not quite opaque: Chromium leaves out what lies under something opaque, and cut the map off at its other end.
+          <div ref={slabRef} className="absolute inset-x-0 top-0 z-10 bg-frame opacity-[0.999]">
             <OpeningLead model={opening} size="bar" mapped={mapped} />
           </div>
         )}
-        <div className={cn("relative flex flex-1", !desktop && !mapGives ? MAP_MIN : "min-h-0")}>
+        <div className="relative flex min-h-0 flex-1" style={!desktop && !mapGives ? { minHeight: `calc(${MAP_MIN} + ${slabH}px)` } : undefined}>
           {desktop && panelOpen && (
             <RadarColumn
               data={data}
@@ -300,8 +341,8 @@ export function SevereMode() {
           )}
           <div
             className={cn("relative isolate min-w-0 flex-1 overflow-hidden", desktop && !short ? "[--map-tools-right:102px]" : "[--map-tools-right:10px]")}
-            // Where the measuring line and the drawing tools go, clear of the cards.
-            style={desktop && legendH ? ({ "--map-tools-top": `${(short ? 43 : legendH) + 28}px`, "--map-tools-left": short && hidden ? "384px" : "16px", "--map-tools-shift": "0px" } as React.CSSProperties) : undefined}
+            // Where the measuring line and the drawing tools go, clear of the cards and of a phone's slab.
+            style={!desktop ? ({ "--slab-h": `${slabH}px`, "--map-tools-top": `${slabH + 12}px` } as React.CSSProperties) : legendH ? ({ "--map-tools-top": `${(short ? 43 : legendH) + 28}px`, "--map-tools-left": short && hidden ? "384px" : "16px", "--map-tools-shift": "0px" } as React.CSSProperties) : undefined}
           >
             <RadarMap
               data={data}
@@ -309,13 +350,13 @@ export function SevereMode() {
               selection={onMap}
               onSelect={select}
               onReady={setMap}
+              onMap={onMapMade}
               padding={padding}
               calm={wanted ? null : calm}
               measuring={tools.measuring}
               onStopMeasuring={() => tools.setMeasuring(false)}
             />
-            {tools.drawing && <DrawCanvas map={map} />}
-            {tools.drawing && <DrawToolbar wide={!desktop || short} />}
+            <Drawing open={tools.drawing} onClose={tools.toggleDrawing} map={map} wide={!desktop || short} />
 
             {/* Over the map on a desktop: the legend (and the hidden column's card) along the top, the tools down the right. */}
             {desktop && (
@@ -343,7 +384,7 @@ export function SevereMode() {
             )}
 
             {toggleAll && !wanted && (
-              <button type="button" {...MAP_OVERLAY} data-chrome aria-pressed={all} onClick={toggleAll} className="on-frame map-card absolute top-2.5 right-2.5 z-[33] min-h-[min(2.75rem,54px)] px-3.5 text-[min(0.875rem,18px)] font-semibold">
+              <button type="button" {...MAP_OVERLAY} data-chrome aria-pressed={all} onClick={toggleAll} className="on-frame map-card absolute top-[calc(var(--slab-h,0px)+10px)] right-2.5 z-[33] min-h-[min(2.75rem,54px)] px-3.5 text-[min(0.875rem,18px)] font-semibold">
                 {all ? t("Show less") : t("Show all")}
               </button>
             )}
@@ -354,20 +395,19 @@ export function SevereMode() {
               // Phones: above the sheet while it's half open.
               style={sheetOver ? { bottom: sheetOver + 10 } : undefined}
             >
-              <MapNotes data={data} legends={desktop && !short} calm={!!calm && !wanted} onPickDate={pickDate} className="flex-1" />
+              <MapNotes data={data} legends={desktop && !short} calm={!!calm && !wanted} led={!!opening.opening.storm || opening.opening.alerts.length > 0} onPickDate={pickDate} className="flex-1" />
               {(!desktop || short) && (
                 <ZoomPair map={map} onTouch={touched} before={<WideViewButton {...wideView} icon className={ZOOM_BUTTON} />} hidden={!!calm && !wanted} className="pointer-events-auto ml-auto" />
               )}
             </div>
 
-            {tools.archive && (
-              <ArchivePanel
-                timeZone={timeZone}
-                onEvent={actions.showEvent}
-                onClose={() => tools.setArchive(false)}
-                className={cn("absolute z-40 max-h-[calc(100%-20px)]", desktop && !short ? "right-[106px] bottom-4 w-[min(360px,calc(100%-122px))]" : "right-2.5 bottom-2.5 w-[min(380px,calc(100%-20px))]")}
-              />
-            )}
+            <Archive
+              open={tools.archive}
+              timeZone={timeZone}
+              onEvent={actions.showEvent}
+              onClose={() => tools.setArchive(false)}
+              className={cn("absolute z-40 max-h-[calc(100%-var(--slab-h,0px)-20px)]", desktop && !short ? "right-[106px] bottom-4 w-[min(360px,calc(100%-122px))]" : "right-2.5 bottom-2.5 w-[min(380px,calc(100%-20px))]")}
+            />
             {tools.key && (
               <KeyPanel
                 data={data}
@@ -375,8 +415,8 @@ export function SevereMode() {
                 phone={!desktop || short}
                 calm={!!calm && !wanted}
                 onClose={closeKey}
-                extra={(!desktop || short) && <div className="map-cards space-y-2 empty:hidden [&>.overlay]:w-full!"><LayerLegends data={data} /><FloodKey data={data} variant="key" /></div>}
-                className={cn("absolute z-40", desktop && !short ? "left-4 w-[min(436px,calc(100%-32px))] max-h-[calc(100%-var(--map-tools-top,150px)-16px)]" : "right-2.5 bottom-2.5 max-h-[calc(100%-20px)] w-[min(420px,calc(100%-20px))]")}
+                extra={(!desktop || short) && <div className="map-cards space-y-2 empty:hidden [&>.overlay]:w-full!"><LayerLegends data={data} /><FloodZonesKey data={data} variant="key" /></div>}
+                className={cn("absolute z-40", desktop && !short ? "left-4 w-[min(436px,calc(100%-32px))] max-h-[calc(100%-var(--map-tools-top,150px)-16px)]" : "right-2.5 bottom-2.5 max-h-[calc(100%-var(--slab-h,0px)-20px)] w-[min(420px,calc(100%-20px))]")}
                 style={desktop && !short ? { top: legendH + 24 } : undefined}
               />
             )}
@@ -409,7 +449,7 @@ export function SevereMode() {
         {!desktop && (
           <>
             {/* The sheet's place at rest: the frame shows behind its round corners. */}
-            <div aria-hidden className="on-frame shrink-0" style={{ height: sheet?.peek ?? 96 }} />
+            <div aria-hidden className="on-frame shrink-0" style={{ height: sheet?.peek ?? sheetAtRest(coarse) }} />
             <PhoneSheet
               data={data}
               opening={opening}

@@ -1,0 +1,98 @@
+import { act, createElement, useEffect } from "react";
+import type { Root } from "react-dom/client";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import type { RadarFrame } from "@/lib/radar/frames";
+import type { NowcastResponse } from "@/lib/radar/nowcast-view";
+import { barePage } from "./test-page";
+import { useNowcast, type NowcastMap, type NowcastResult } from "./use-nowcast";
+
+// The estimate on a map that goes to another place, with the worker's answers given by hand.
+
+const answers = vi.hoisted(() => [] as ((r: object) => void)[]);
+vi.mock("@/lib/radar/nowcast-client", () => ({ nowcastSupported: () => true, runNowcast: () => ({ promise: new Promise((ok) => answers.push(ok)), cancel: () => {} }) }));
+
+const NOW = Date.parse("2026-12-24T18:00:00Z");
+const scan = (min: number): RadarFrame => ({ id: `scan-${min}`, time: NOW + min * 60_000, tileUrl: "https://noaa.test/{z}/{x}/{y}", maxzoom: 7 });
+const OLD = [scan(-15), scan(0)];
+const NONE: never[] = [];
+const SEES = { area: "conus" } as const;
+/** [west, south, east, north], a degree and a half wide. */
+const around = (lat: number, lon: number) => [lon - 0.75, lat - 1.2, lon + 0.75, lat + 1.2] as [number, number, number, number];
+
+let bounds: [number, number, number, number];
+let zoom: number;
+let moved: () => void;
+const map = {
+  getBounds: () => ({ getWest: () => bounds[0], getSouth: () => bounds[1], getEast: () => bounds[2], getNorth: () => bounds[3] }),
+  getZoom: () => zoom,
+  on: (type: string, f: () => void) => void (type === "moveend" && (moved = f)),
+  off: () => {},
+} as unknown as NowcastMap;
+
+let root: Root;
+let now: NowcastResult;
+const seen = (r: NowcastResult) => void (now = r);
+function Estimate({ live }: { live: RadarFrame[] }) {
+  const r = useNowcast(live, map, true, NONE, SEES);
+  useEffect(() => seen(r));
+  return null;
+}
+const draw = (live = OLD) => act(async () => root.render(createElement(Estimate, { live })));
+const pass = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
+const answer = (r: Partial<NowcastResponse> = { ok: true, frames: [{ lead: 10, image: new Blob(), unknown: 0 }], without: [] }) => act(async () => answers.pop()!(r));
+const go = async (to: [number, number, number, number]) => {
+  bounds = to;
+  moved();
+  await pass(900);
+};
+
+beforeEach(async () => {
+  vi.useFakeTimers({ now: NOW });
+  answers.length = 0;
+  zoom = 9;
+  bounds = around(36.85, -76.29);
+  const el = barePage();
+  vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: () => "blob:x", revokeObjectURL: () => {} }));
+  const { createRoot } = await import("react-dom/client");
+  root = createRoot(el);
+  await draw();
+  await pass(10);
+});
+afterEach(async () => {
+  await act(async () => root.unmount());
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+it("takes the last place's pictures away once the map is somewhere else: they'd look like dry weather there", async () => {
+  await answer();
+  expect(now.frames).toHaveLength(1);
+  await go(around(42.36, -71.06));
+  expect(now).toMatchObject({ frames: [], gap: null, coming: true });
+  await answer();
+  expect(now).toMatchObject({ frames: [{ leadMinutes: 10 }], coming: false });
+});
+
+it("doesn't say of a new place that it's dry because the last one was", async () => {
+  await answer({ ok: false, gap: "dry" });
+  expect(now.gap).toBe("dry");
+  await go(around(42.36, -71.06));
+  expect(now).toMatchObject({ gap: null, coming: true });
+});
+
+it("keeps them up while they still reach the middle of the map: zoomed, moved a little, or with a new scan", async () => {
+  await answer();
+  zoom = 10;
+  await go([-76.6, 36.3, -75.9, 37.4]);
+  expect(now.frames).toHaveLength(1);
+  await go(around(37.3, -76));
+  expect(now.frames).toHaveLength(1);
+  await draw([...OLD, scan(2)]);
+  expect(now).toMatchObject({ frames: [{ leadMinutes: 10 }], coming: false });
+});
+
+it("shows what it has across the date line, where no picture reaches", async () => {
+  await go([181, 50, 189, 56]);
+  await answer();
+  expect(now).toMatchObject({ frames: [{ leadMinutes: 10 }], coming: false });
+});

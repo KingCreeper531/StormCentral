@@ -77,7 +77,7 @@ describe("browserFeed", () => {
     const answer = (extra: Partial<HazardsResponse> = {}): HazardsResponse => ({ alerts: [{ id: "urn:held" } as HazardsResponse["alerts"][number]], failed: [], updated: "", ...extra });
     const nws = vi.fn(async () => ({ features: [] }));
     /** A page just opened: nothing is known of the server yet. */
-    async function page(transport: (url: string) => Promise<unknown> = nws) {
+    async function page(transport: (url: string) => Promise<unknown> = nws, codeComes = true) {
       nws.mockClear();
       vi.useFakeTimers();
       vi.resetModules();
@@ -87,6 +87,8 @@ describe("browserFeed", () => {
         const t = Date.now();
         let took = -1;
         const p = load<HazardsResponse>(US, server).finally(() => (took = Date.now() - t));
+        // Files are read in real time, while the clock below runs ahead: one still on its way would look like a silent server.
+        if (codeComes) await vi.dynamicImportSettled();
         while (took < 0) await vi.advanceTimersByTimeAsync(100);
         return { ...(await p), took };
       };
@@ -116,6 +118,21 @@ describe("browserFeed", () => {
       const partly = answer({ failed: ["nws"], missing: ["urn:late"] });
       expect(await browserFeed(US, async () => partly)).toBe(partly);
       expect(nws).not.toHaveBeenCalled();
+    });
+
+    it("comes whole when the code for the packs never arrives, and later looks don't wait for that again", async () => {
+      vi.doMock("./hazard-packs-client", () => new Promise(() => {}));
+      try {
+        const load = await page(nws, false);
+        const server = vi.fn(async (url: string, begun?: () => void) => (begun?.(), url.includes("as=packs") ? ({ ...answer(), alerts: undefined, packs: [], count: 0 } as unknown as HazardsResponse) : answer()));
+        const first = await Promise.race([load(server), new Promise<null>((r) => setTimeout(() => r(null), 60_000))]);
+        expect(first).toMatchObject(held);
+        expect(first!.took).toBeLessThanOrEqual(10_100);
+        expect(server).toHaveBeenLastCalledWith(US, expect.anything());
+        expect((await load(server)).took).toBeLessThanOrEqual(100);
+      } finally {
+        vi.doUnmock("./hazard-packs-client");
+      }
     });
 
     it("is loaded from the NWS at once when the server can't be reached, and says so when that fails too", async () => {

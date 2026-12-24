@@ -40,7 +40,7 @@ final class WarningRules {
     private static final Pattern MODERATE = Pattern.compile("\\bMODERATE(?: TO [A-Z]+)? FLOODING");
 
     /** Listed until they end (tornado, thunderstorm, flash flood...). The rest drop off the list when a message runs out, and come back with the next one, hours later at times. */
-    private static final Pattern LISTED_TO_THE_END = Pattern.compile("^\\d+\\.\\w{4}\\.(?:TO|SV|FF|SQ|MA|EW|DS)\\.W\\.");
+    static final Pattern LISTED_TO_THE_END = Pattern.compile("^\\d+\\.\\w{4}\\.(?:TO|SV|FF|SQ|MA|EW|DS)\\.W\\.");
 
     /** The levels there are ({@link #dangerLevel}), as the notifications' ids have them. */
     static final double[] LEVELS = {0, 0.5, 1, 1.5, 2, 2.5, 3};
@@ -56,6 +56,8 @@ final class WarningRules {
         final String place;
         final long ends;
         final double level;
+        /** From {@link #sinceTold}: it isn't over, only missing from this list ({@link #goneForGood}). */
+        boolean gone;
 
         News(JSONObject props, String id, String event, String place, long ends, double level) {
             this.props = props;
@@ -115,6 +117,16 @@ final class WarningRules {
         if (event.matches(".*(Watch|Advisory|Discussion)$")) return "";
         if (tornadoEmergency(props) || "Tornado Warning".equals(event)) return "tornado";
         return (floodEmergency(props) && !event.contains("Tornado")) || "Flash Flood Warning".equals(event) ? "flood" : "";
+    }
+
+    private static final Pattern ACT_NOW = Pattern.compile("(?i)tornado|extreme wind|special marine|thunderstorm|flash flood|snow ?squall|dust storm|tsunami|storm surge|^(hurricane|typhoon) warning|evacuation|shelter in place|civil (danger|emergency)|nuclear|radiological|hazardous materials|law enforcement|^fire warning");
+
+    /** Whether it's one of those that lead the app's page, red or orange (slabLevel in src/lib/warning-advice.ts). */
+    static boolean leads(JSONObject props) {
+        String event = str(props, "event");
+        if (event.matches(".*(Watch|Advisory|Discussion)$")) return false;
+        if (tornadoEmergency(props) || floodEmergency(props)) return true;
+        return event.matches(".*(Warning|Emergency)$|.*Evacuation Immediate.*") && (dangerousSituation(props) || ACT_NOW.matcher(event).find());
     }
 
     /** Called a "particularly dangerous situation". */
@@ -185,9 +197,13 @@ final class WarningRules {
     /** A real one, in effect: not a test, ended, cancelled or replaced by another warning. */
     static boolean inEffect(JSONObject props, long now) {
         String event = str(props, "event");
+        return !event.isEmpty() && !event.toLowerCase(Locale.US).contains("test message") && !isOver(props, now);
+    }
+
+    /** The message itself says that its warning is cancelled, replaced or past its end. */
+    static boolean isOver(JSONObject props, long now) {
         long end = endOf(props);
-        return !event.isEmpty() && !event.toLowerCase(Locale.US).contains("test message") && !"Cancel".equalsIgnoreCase(str(props, "messageType"))
-                && (end == IsoTime.NONE || end > now) && !OVER.matcher(eventLine(props)).find();
+        return "Cancel".equalsIgnoreCase(str(props, "messageType")) || (end != IsoTime.NONE && end <= now) || OVER.matcher(eventLine(props)).find();
     }
 
     private static String idOf(JSONObject props) {
@@ -195,7 +211,7 @@ final class WarningRules {
     }
 
     /** What a message is known by: its event (the message itself where that has no number), itself, and the messages it says it updates. */
-    private static List<String> namesOf(JSONObject props, JSONObject told, String place) {
+    static List<String> namesOf(JSONObject props, JSONObject told, String place) {
         String id = idOf(props);
         long sent = IsoTime.parse(str(props, "sent"));
         List<String> names = new ArrayList<>();
@@ -276,7 +292,9 @@ final class WarningRules {
                 if (inEffect(props, now) && (latest == null || above(props, latest))) latest = props;
             }
             if (!listed && told.optLong(key, 0) > now && !LISTED_TO_THE_END.matcher(event).find()) continue;
-            out.add(new News(latest, "", event, place, told.optLong(key, 0), levels.optDouble(key, 0)));
+            News n = new News(latest, "", event, place, told.optLong(key, 0), levels.optDouble(key, 0));
+            n.gone = !listed && n.ends > now;
+            out.add(n);
         }
         return out;
     }
@@ -305,8 +323,31 @@ final class WarningRules {
         return false;
     }
 
-    /** Drops the spots of what {@link #forget} dropped. */
-    static void forgetSpots(JSONObject spots, JSONObject told) {
+    /**
+     * Whether a warning has really left the place, now that the list of {@code listAt} lacks it (goneForGood in told.ts):
+     * cancelled for a part and continued for the rest, it can be missing between the two messages. {@code missing}: the
+     * time of the first list without it, by the NWS's clock. Below zero: none has been yet, and those from before that
+     * time don't count, since our server told this phone of the warning then ({@link #pushed}).
+     */
+    static boolean goneForGood(JSONObject missing, String event, String place, long listAt) throws JSONException {
+        String key = event + "@" + place;
+        if (listAt == IsoTime.NONE) return false;
+        if (missing.has(key)) {
+            long since = missing.optLong(key);
+            if (since >= 0) return listAt - since >= 60_000L;
+            if (listAt <= -since) return false;
+        }
+        missing.put(key, listAt);
+        return false;
+    }
+
+    /** Notes that our server told of this at {@code now}: the NWS's lists from before that can't know of it. */
+    static void pushed(JSONObject missing, News n, long now) throws JSONException {
+        missing.put(n.event + "@" + n.place, -now);
+    }
+
+    /** Drops the spots, and the times in {@link #goneForGood}, of what {@link #forget} dropped. */
+    static void forgetOthers(JSONObject spots, JSONObject told) {
         List<String> gone = new ArrayList<>();
         for (Iterator<String> it = spots.keys(); it.hasNext(); ) {
             String key = it.next();

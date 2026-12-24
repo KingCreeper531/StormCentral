@@ -37,6 +37,11 @@ describe("the list of tropical cyclones", () => {
     expect(list({ unread: 1 })).not.toContain("right now");
     expect(list({ storms: guam })).not.toContain("couldn't be read");
   });
+  it("says so too to somebody elsewhere who has the map there", () => {
+    expect(list({ west: false, storms: guam, unread: 1 })).toContain("One advisory from Guam couldn't be read");
+    expect(html({ west: false, unread: 1 })).toContain('href="https://www.weather.gov/gum/Cyclones"');
+    expect(list({ west: false, storms: guam })).not.toContain("western Pacific");
+  });
   it("sends people to the warnings only where the National Weather Service warns", () => {
     expect(list({})).toContain("Typhoon warnings for your place are under Warnings.");
     expect(list({ warned: false })).not.toContain("under Warnings");

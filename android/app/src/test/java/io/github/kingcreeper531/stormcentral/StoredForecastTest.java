@@ -146,9 +146,17 @@ public class StoredForecastTest {
     }
 
     @Test
+    public void theBriefingKnowsAnUnknownChanceOfRainFromNone() throws Exception {
+        JSONObject f = new JSONObject(raw);
+        for (int i = 0; i < f.getJSONArray("days").length(); i++) f.getJSONArray("days").getJSONObject(i).put("pop", JSONObject.NULL);
+        for (int i = 0; i < f.getJSONArray("hours").length(); i++) f.getJSONArray("hours").getJSONObject(i).put("pop", JSONObject.NULL).put("rest", JSONObject.NULL);
+        assertEquals(-1, StoredForecast.briefing(f, NOW).pop);
+    }
+
+    @Test
     public void theBriefingSaysTheAppsFigures() throws Exception {
         StoredForecast.Today t = StoredForecast.briefing(new JSONObject(raw), NOW);
-        assertEquals(15, t.rainHour); // not 3 AM, which is over, nor tomorrow
+        assertEquals(14, t.rainHour); // not 3 AM, which is over, nor tomorrow
         assertEquals(61, t.code);
         assertEquals(5.5, t.hiC, 0);
         assertEquals(-6.2, t.loC, 0);

@@ -18,15 +18,19 @@ beforeEach(() => {
   writeFileSync(
     path.join(dir, "bin/curl"),
     `#!/bin/bash
-case "$*" in
+echo "$*" >>"$DIR/args"
+said="$*"
+for a in "$@"; do case "$a" in /dev/fd/*) said+=" $(cat "$a")" ;; esac; done
+case "$said" in
   *ntfy.sh*) while [ $# -gt 0 ]; do if [ "$1" = -d ]; then echo "$2" >>"$DIR/sent"; fi; shift; done; [ ! -f "$DIR/ntfy-down" ] ;;
   */api/health) [ -s "$DIR/health" ] && cat "$DIR/health" ;;
+  */status) [ -f "$DIR/forecast" ] && cat "$DIR/forecast" ;;
   */trouble) [ -s "$DIR/trouble" ] && cat "$DIR/trouble" ;;
 esac
 `,
   );
   chmodSync(path.join(dir, "bin/curl"), 0o755);
-  writeFileSync(path.join(dir, "env"), "APP_DOMAIN=app.test\nAPP_IP=192.0.2.1\nNTFY_TOPIC=topic\n");
+  writeFileSync(path.join(dir, "env"), "APP_DOMAIN=app.test\nAPP_IP=192.0.2.1\nNTFY_TOPIC=the-topic\n");
 });
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
@@ -59,6 +63,8 @@ describe.skipIf(process.platform !== "linux")("trouble on the app server", () =>
     expect(told(8, { weather: "silent" })).toEqual([expect.stringContaining("hasn't answered our server for 5 minutes")]);
     expect(told(15)).toEqual(["The weather service answers again."]);
     expect(told(5)).toEqual([]);
+    // Other users of the server can list the processes: the topic isn't there.
+    expect(readFileSync(path.join(dir, "args"), "utf8")).not.toContain("the-topic");
   }, 60_000);
 
   it("is told together, after a few minutes, and with how wrong the clock is", () => {
@@ -104,6 +110,20 @@ describe.skipIf(process.platform !== "linux")("trouble on the app server", () =>
     expect(told(12, { notes: ["disk"] })).toEqual([]);
   }, 60_000);
 
+  it("tells of our own forecast only where it's installed, and gives it time to try again", () => {
+    const there = (what: string, minutes: number) => writeFileSync(path.join(dir, "state", `${what}.seen`), String(minutes));
+    expect(told(1, { notes: ["forecast", "forecast-old"] })).toEqual([]);
+    there("forecast-old", 87);
+    expect(told(2, { notes: ["forecast", "forecast-old"] })).toEqual([]);
+    expect(told(2, { notes: ["forecast", "forecast-old"] })).toEqual([expect.stringContaining("no data from the last 9 hours")]);
+    // Taken off the server: not over, and nothing to tell.
+    expect(told(3)).toEqual([]);
+    expect(told(11, { notes: ["forecast", "forecast-load"] })).toEqual(["Our own forecast has recent data again."]);
+    there("forecast-load", 38);
+    expect(told(3, { notes: ["forecast", "forecast-load"] })).toEqual([expect.stringContaining("has failed for over half an hour")]);
+    expect(told(11, { notes: ["forecast"] })).toEqual(["Our own forecast loads again."]);
+  }, 60_000);
+
   it("is noted on the app server: memory, disk and a version that wouldn't build", () => {
     const [app, out] = [path.join(dir, "app"), path.join(dir, "out")];
     mkdirSync(app);
@@ -111,7 +131,7 @@ describe.skipIf(process.platform !== "linux")("trouble on the app server", () =>
       writeFileSync(path.join(dir, "meminfo"), `MemTotal: 4000000 kB\nMemFree: 1 kB\nMemAvailable: ${free} kB\n`);
       writeFileSync(path.join(dir, "bin/df"), `#!/bin/bash\necho "Filesystem 1024-blocks Used Available Capacity Mounted on"\necho "/dev/x 100 ${use} 1 ${use}% /"\n`);
       chmodSync(path.join(dir, "bin/df"), 0o755);
-      const env = { ...process.env, PATH: `${path.join(dir, "bin")}:${process.env.PATH}`, APP: app, TROUBLE_DIR: out, MEMINFO: path.join(dir, "meminfo") };
+      const env = { ...process.env, PATH: `${path.join(dir, "bin")}:${process.env.PATH}`, APP: app, TROUBLE_DIR: out, MEMINFO: path.join(dir, "meminfo"), DIR: dir, FORECAST_UNIT: path.join(dir, "unit") };
       expect(spawnSync("bash", [script("trouble.sh")], { env, encoding: "utf8" })).toMatchObject({ status: 0, stderr: "" });
       const [at, ...rest] = readFileSync(path.join(out, "status"), "utf8").trim().split("\n");
       expect(Math.abs(Number(at) - Date.now() / 1000)).toBeLessThan(10);
@@ -120,5 +140,16 @@ describe.skipIf(process.platform !== "linux")("trouble on the app server", () =>
     expect(note(2_000_000, 90)).toEqual([]);
     writeFileSync(path.join(app, "failed"), "abc");
     expect(note(300_000, 91)).toEqual(["memory", "disk", "build"]);
+    rmSync(path.join(app, "failed"));
+    // Our own forecast, once it's installed.
+    const says = (status: object) => (writeFileSync(path.join(dir, "forecast"), JSON.stringify(status)), note(2_000_000, 90));
+    expect(says({ ageHours: 12, trouble: "x" })).toEqual([]);
+    writeFileSync(path.join(dir, "unit"), "");
+    expect(says({ ageHours: 4.2, trouble: null })).toEqual(["forecast"]);
+    expect(says({ ageHours: 9.1, trouble: null })).toEqual(["forecast", "forecast-old"]);
+    expect(says({ ageHours: 5, trouble: "Error: Loading ended with 1" })).toEqual(["forecast", "forecast-load"]);
+    expect(says({ ageHours: null, trouble: null })).toEqual(["forecast", "forecast-old"]);
+    rmSync(path.join(dir, "forecast"));
+    expect(note(2_000_000, 90)).toEqual(["forecast", "forecast-old"]);
   });
 });

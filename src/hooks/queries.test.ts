@@ -1,11 +1,11 @@
-import { environmentManager, onlineManager, QueryClient, QueryClientProvider, QueryObserver, type QueryObserverOptions } from "@tanstack/react-query";
+import { environmentManager, focusManager, onlineManager, QueryClient, QueryClientProvider, QueryObserver, type QueryObserverOptions } from "@tanstack/react-query";
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { useRadarData, type RadarData } from "@/components/radar/use-radar-data";
-import { getJson } from "@/lib/api/http";
+import { getJson, HttpError } from "@/lib/api/http";
 import type { AlertsResponse, WeatherAlert } from "@/lib/api/types";
-import { withOthers } from "@/lib/alerts";
+import { newestHazards, sameHazards, withOthers } from "@/lib/alerts";
 import { isAnswered } from "@/lib/opening";
 import { destination, geometryContains, type LatLon, type PolygonalGeometry } from "@/lib/geo";
 import { MODE_IDS, type ModeId } from "@/modes/registry";
@@ -139,6 +139,12 @@ describe("a place whose own list couldn't be had", () => {
     expect(withOthers(partial, { data: abroad, dataUpdatedAt: NOW })).toBe(abroad);
   });
 
+  it("says since when it hasn't heard of a county-wide warning that only our map had", () => {
+    let shown: AlertsResponse = { alerts: [WATCH], updated: "", partial: true };
+    for (let min = 1; min <= 45; min++) shown = withOthers({ alerts: [], updated: "", partial: true }, { data: shown, dataUpdatedAt: NOW + (min - 1) * 60_000 });
+    expect([shown.alerts.map((a) => a.id), shown.othersAt]).toEqual([["watch"], NOW]);
+  });
+
   it("still leads with a hurricane warning told long ago, and says when that was checked, also after a move", () => {
     const hurricane = alert({ id: "hurricane", event: "Hurricane Warning", severity: "Extreme", rank: 88, geometry: null, expires: "2026-12-24T20:00:00-05:00", ends: "2026-12-24T20:00:00-05:00" });
     const minutes = (min: number) => NOW - min * 60_000;
@@ -156,10 +162,25 @@ describe("a place whose own list couldn't be had", () => {
     expect([moved.warning?.alert.id, moved.stale]).toEqual(["hurricane", expect.stringContaining("45 min ago")]);
   });
 
+  it("doesn't bring back a county's warning its own list no longer had, nor an old storm warning from another spot", () => {
+    const later = { expires: "2026-12-24T20:00:00-05:00", ends: "2026-12-24T20:00:00-05:00" };
+    const river = alert({ id: "river", event: "Flood Warning", ...later });
+    const step = { lat: EDGE.lat - 0.02, lon: EDGE.lon };
+    const minutes = (min: number) => NOW - min * 60_000;
+    // Told at the edge; the next spot's own list didn't have it 10 minutes later, and then only the stand-in came.
+    expect(ids(at(step, { asked: EDGE, alerts: [river], min: 25 }, { asked: step, alerts: [], partial: true, othersAt: minutes(15) }))).toEqual([]);
+    expect(ids(at(step, { asked: EDGE, alerts: [river], min: 25 }, { asked: step, alerts: [], partial: true }))).toEqual(["river"]);
+    const away = { lat: 33, lon: -85.5 };
+    const client = new QueryClient();
+    client.setQueryData<AlertsResponse>(qk.localAlerts(EDGE), { alerts: [alert(later)], updated: "" }, { updatedAt: minutes(40) });
+    client.setQueryData<AlertsResponse>(qk.localAlerts(away), { alerts: [], updated: "", partial: true }, { updatedAt: NOW });
+    expect(knownAlerts(client, away)).toMatchObject({ here: [], around: [] });
+  });
+
   it("says when the watches beside a storm warning were last checked", () => {
     const { opening } = at(EDGE, { asked: EDGE, alerts: [alert({}), WATCH], partial: true, othersAt: NOW - 20 * 60_000 }).model;
     expect(opening.stale).toBeNull();
-    expect(opening.notice).toMatchObject({ about: "partial", detail: expect.stringMatching(/couldn't be loaded\. Last checked .*, 20 min ago\.$/) as string });
+    expect(opening.notice).toMatchObject({ about: "partial", title: "Some county-wide alerts may be missing", detail: expect.stringMatching(/^Watches may be missing too\. Last checked .*, 20 min ago\.$/) as string });
   });
 });
 
@@ -447,6 +468,52 @@ describe("what the page asks for again by itself", () => {
     for (const mode of MODE_IDS) expect([mode, await asked(useLocalAlerts, answer(), 4, mode)]).toEqual([mode, 5]);
   });
 
+  it("is the place's warnings, sooner after a failure, and at once when the page is looked at again or the connection is back", async () => {
+    vi.stubGlobal("window", {});
+    environmentManager.setIsServer(() => false);
+    vi.useFakeTimers({ now: NOW });
+    Object.assign(useAppStore.getInitialState(), { hydrated: true, location: { ...EDGE, name: "Here", source: "gps" } });
+    let up = false;
+    vi.mocked(getJson).mockClear().mockImplementation(async () => {
+      if (!up) throw new HttpError("no", 403, "/api/alerts");
+      return answer() as never;
+    });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const Page = () => {
+      useLocalAlerts();
+      return null;
+    };
+    renderToString(createElement(QueryClientProvider, { client }, createElement(Page)));
+    client.mount();
+    const stop = new QueryObserver(client, client.getQueryCache().getAll()[0]!.options as QueryObserverOptions).subscribe(() => {});
+    const after = async (seconds: number) => {
+      const before = vi.mocked(getJson).mock.calls.length;
+      await vi.advanceTimersByTimeAsync(seconds * 1000);
+      return vi.mocked(getJson).mock.calls.length - before;
+    };
+    expect([vi.mocked(getJson).mock.calls.length, await after(1)]).toEqual([1, 0]);
+    // Each device has its own time between 22 and 38 seconds.
+    expect(await after(22 - 1)).toBe(0);
+    expect(await after(38 - 22)).toBe(1);
+    const back = async (turn: (on: boolean) => void) => {
+      const before = vi.mocked(getJson).mock.calls.length;
+      turn(false);
+      turn(true);
+      await after(0);
+      return vi.mocked(getJson).mock.calls.length - before;
+    };
+    const look = (on: boolean) => focusManager.setFocused(on);
+    const connect = (on: boolean) => onlineManager.setOnline(on);
+    expect([await back(look), await back(connect)]).toEqual([1, 1]);
+    // Answered: back to once a minute, and a look back asks nothing.
+    up = true;
+    expect([await back(look), await back(look), await back(connect), await after(59), await after(2)]).toEqual([1, 0, 0, 0, 1]);
+    stop();
+    client.unmount();
+    client.clear();
+    focusManager.setFocused(undefined);
+  });
+
   it("is a spot's own answer, at once when another was asked for since", async () => {
     const there = { ...destination(EDGE, 200, 0.145), name: "There", source: "gps" as const };
     vi.stubGlobal("window", {});
@@ -483,5 +550,25 @@ describe("what the page asks for again by itself", () => {
     expect(await asked(() => useAlertText(lean), { alert: lean, text: null, replaced: true }, 3)).toBe(1);
     const discussion = { ...lean, source: "spc" as const, url: "https://mesonet.agron.iastate.edu/api/1/nwstext/202612240040-KWNS-ACUS11-SWOMCD" };
     expect(await asked(() => useAlertText(discussion), { alert: null, text: "MD" }, 3)).toBe(1);
+  });
+});
+
+describe("the hazard lists", () => {
+  it("count as checked just now when the server says that nothing has changed", async () => {
+    vi.useFakeTimers({ now: NOW });
+    try {
+      // The very same answer, as a browser gives it for a 304: the time in it is that of the last change.
+      const same = { alerts: [], updated: new Date(NOW - 3_600_000).toISOString(), failed: [], made: { run: "a", n: 1 } };
+      const client = new QueryClient();
+      const load = () => client.fetchQuery({ queryKey: ["hazards", "eccc"], queryFn: async () => newestHazards(structuredClone(same), client.getQueryData(["hazards", "eccc"])), structuralSharing: sameHazards });
+      await load();
+      const first = client.getQueryData(["hazards", "eccc"]);
+      vi.setSystemTime(NOW + 60_000);
+      await load();
+      expect(client.getQueryData(["hazards", "eccc"])).toBe(first);
+      expect(client.getQueryState(["hazards", "eccc"])!.dataUpdatedAt).toBe(NOW + 60_000);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

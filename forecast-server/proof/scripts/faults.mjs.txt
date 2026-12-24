@@ -1,0 +1,20 @@
+// NOAA with one fault: FAULT=mode. Loaded before the program, in its workers too.
+const mode = process.env.FAULT, real = globalThis.fetch, t0 = Date.now(); let n = 0;
+const B = /core\.f010\.co\.grib2$/, I = /core\.f010\.co\.grib2\.idx$/, HI = /wrfsfcf10\.grib2\.idx$/, H = /wrfsfcf10\.grib2$/;
+globalThis.fetch = async (url, o) => {
+  const u = String(url), as = (b, s) => new Response(b, { status: s });
+  if (mode === "busy20s" && Date.now() - t0 < 20000) return as("slow down", 503);
+  if (mode === "idx404" && I.test(u)) return as("", 404);
+  if (mode === "gone" && B.test(u)) return as("", 404);
+  if (mode === "hang" && B.test(u)) return new Promise((_, no) => o.signal.addEventListener("abort", () => no(o.signal.reason)));
+  const r = await real(url, o); if (!r.ok) return r;
+  if ((mode === "idxcut" && I.test(u)) || (mode === "hrrrcut" && HI.test(u))) { const t = await r.text(); return as(t.slice(0, t.length / 9), 200); }
+  if (!(B.test(u) || (mode === "hrrrgarbled" && H.test(u)))) return r;
+  const b = new Uint8Array(await r.arrayBuffer()), m = b.length >> 1;
+  if (mode === "short" || (mode === "shortonce" && n++ === 0)) return as(b.slice(0, m), 206);
+  if (mode === "zeroed") b.fill(0, m, m + 2000);
+  if (mode === "tailzero") b.fill(0, m);
+  if (mode === "garbled" || mode === "hrrrgarbled") for (let i = m; i < m + 200; i++) b[i] = (i * 73) & 255;
+  if (mode === "onebyte") b[m] ^= 64;
+  return as(b, 206);
+};

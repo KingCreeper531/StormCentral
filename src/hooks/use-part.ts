@@ -8,6 +8,9 @@ type Load<P> = () => Promise<React.ComponentType<P>>;
 /** What has loaded before is there at once the next time. */
 const loaded = new WeakMap<object, unknown>();
 
+/** Whether a part's code is here. */
+export const isLoaded = <P,>(load: Load<P>): boolean => loaded.has(load);
+
 /** Gets a part's code before it's wanted, so it's there at once then. If that fails, usePart asks again when the time comes. */
 export const preloadPart = <P,>(load: Load<P>): Promise<void> =>
   load().then(

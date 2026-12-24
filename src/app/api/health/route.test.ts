@@ -108,6 +108,10 @@ describe("GET /api/health", () => {
     expect(await held()).toBe(true);
   });
 
+  it("may be read from any address: the page that says our server is gone asks the backup copy too (public/offline.html)", () => {
+    expect(GET().headers.get("Access-Control-Allow-Origin")).toBe("*");
+  });
+
   it("asks the database once a minute at most, however often it is asked itself", async () => {
     for (let i = 0; i < 500; i++) GET();
     expect(behind).toHaveLength(1);
@@ -130,5 +134,20 @@ describe("GET /api/health", () => {
     expect(database).toBeNull();
     expect(text).toContain('"ok":true');
     expect(behind).toHaveLength(0);
+  });
+
+  it("says what the warnings for closed phones are doing, which doesn't make the server less up", async () => {
+    const push = async () => (JSON.parse((await ask()).text) as { ok: boolean; push: unknown }).push;
+    expect(await push()).toEqual({ state: "off" });
+    const held = globalThis as { __stormcentralPush?: unknown };
+    try {
+      held.__stormcentralPush = { state: () => ({ state: "late", age: 90, missed: 0 }) };
+      const { status, text } = await ask();
+      expect(status).toBe(200);
+      expect(text).toContain('"ok":true');
+      expect(JSON.parse(text)).toMatchObject({ push: { state: "late", age: 90, missed: 0 } });
+    } finally {
+      delete held.__stormcentralPush;
+    }
   });
 });
