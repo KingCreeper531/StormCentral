@@ -30,6 +30,7 @@ import { SignInNote } from "../ui/sign-in-note";
 import { Told } from "../ui/told";
 import { trueTime } from "@/lib/feeds/true-time";
 import { usePlaceName } from "../shell/place-header";
+import { RecentWarnings } from "./recent-warnings";
 
 const INPUT =
   "h-9 w-full min-w-0 rounded-[var(--radius-control)] border border-line bg-surface-2 px-3 text-sm text-ink outline-none focus:border-accent pointer-coarse:h-11";
@@ -478,7 +479,7 @@ function PlacesPanel() {
       ) : (
         <ul className="-mx-1 divide-y divide-line">
           {places.map((p, i) => (
-            <li key={p.id} data-place={p.id} className="flex items-center gap-2 px-1 py-1.5">
+            <li key={p.id} data-place={p.id} className="flex flex-wrap items-center gap-x-2 px-1 py-1.5">
               <MapPin className="size-4 shrink-0 text-ink-2" aria-hidden />
               <button
                 type="button"
@@ -491,6 +492,7 @@ function PlacesPanel() {
               <IconButton label={t("Remove {name}", { name: p.name })} size="sm" onClick={(e) => remove(e, i)}>
                 <Trash2 className="size-4" aria-hidden />
               </IconButton>
+              <RecentWarnings place={p} />
             </li>
           ))}
         </ul>

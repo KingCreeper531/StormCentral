@@ -73,7 +73,7 @@ const OWN_WAIT_MS = 5_000;
 const CROWDED_WAIT_MS = 400;
 /** Roughly where the NWS warns: [south, north, west, east]. Elsewhere the national list says nothing. */
 const NWS_AREA = [[24, 49.6, -125.5, -66.5], [51, 72, -180, -129.5], [51, 54, 172, 180], [18, 23, -161, -154], [17, 19, -68, -64], [13, 21, 144, 147], [-15, -11, -172, -168]] as const;
-const warnsAt = async (p: LatLon) => NWS_AREA.some(([s, n, w, e]) => p.lat >= s && p.lat <= n && p.lon >= w && p.lon <= e) && !(await knownAbroad(p));
+export const warnsAt = async (p: LatLon) => NWS_AREA.some(([s, n, w, e]) => p.lat >= s && p.lat <= n && p.lon >= w && p.lon <= e) && !(await knownAbroad(p));
 
 /**
  * A place's list. On a storm day thousands ask our server at once, each for a spot of its own, and the weather service

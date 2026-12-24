@@ -1,5 +1,10 @@
 /** What was reported inside a warning that's over (lib/what-came.ts, components/history/what-came.tsx). */
 export const WHAT_CAME: Record<string, string> = {
+  "Warnings of the last 7 days": "Avisos de los últimos 7 días",
+  "No tornado, severe thunderstorm or flash flood warning that covered this place ended in the last 7 days.":
+    "En los últimos 7 días no terminó ningún aviso de tornado, tormenta eléctrica severa o inundación repentina que cubriera este lugar.",
+  "Only the US National Weather Service's warnings are listed here, and it doesn't warn for this place.":
+    "Aquí solo aparecen los avisos del Servicio Nacional de Meteorología de EE. UU., y no avisa para este lugar.",
   "the storm reports": "los reportes de tormenta",
   "What was reported inside it": "Qué se reportó dentro de él",
   "{warning}, {time}": "{warning}, {time}",
