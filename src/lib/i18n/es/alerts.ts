@@ -4,6 +4,13 @@ export const ALERTS: Record<string, string> = {
   Notifications: "Notificaciones",
   "Notifications go by the U.S. National Weather Service. For places outside the U.S. and its territories none come: no notification doesn't mean no warning there.":
     "Las notificaciones siguen al Servicio Nacional de Meteorología de EE. UU. Para lugares fuera de EE. UU. y sus territorios no llega ninguna: que no haya notificación no significa que no haya aviso allí.",
+  "Notifications go by the U.S. National Weather Service and, in Canada, by Environment Canada. For places elsewhere none come: no notification doesn't mean no warning there.":
+    "Las notificaciones siguen al Servicio Nacional de Meteorología de EE. UU. y, en Canadá, a Environment Canada. Para lugares de otros países no llega ninguna: que no haya notificación no significa que no haya aviso allí.",
+  "Canada's warnings in": "Avisos de Canadá en",
+  "Canada's warnings couldn't be checked. No notification doesn't mean no warning.": "No se pudieron consultar los avisos de Canadá. Que no haya notificación no significa que no haya aviso.",
+  "Canada's warnings couldn't be checked: the last list is from {ago}. No notification doesn't mean no warning.":
+    "No se pudieron consultar los avisos de Canadá: la última lista es de {ago}. Que no haya notificación no significa que no haya aviso.",
+  "Canada's warnings last checked: {ago}.": "Última consulta de los avisos de Canadá: {ago}.",
   "NWS warnings for your places, and your custom alerts": "Avisos del NWS para tus lugares y tus alertas personalizadas",
   "Notify me": "Notificarme",
   "Watch my selected location": "Vigilar mi ubicación seleccionada",

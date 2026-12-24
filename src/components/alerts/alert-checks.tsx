@@ -6,8 +6,11 @@ import { knownAlerts, onNewAlert, qk, useSession } from "@/hooks/queries";
 import { newest } from "@/lib/warnings-age";
 import { getJson } from "@/lib/api/http";
 import { fetchAirQuality, fetchNowcast, type Forecast } from "@/lib/api/open-meteo";
-import type { AlertsResponse } from "@/lib/api/types";
 import { checkRules, checkWarnings, forPhoneClock, TOLD_KEYS, widgetSnapshot, type EngineIO } from "@/lib/alerting/engine";
+import { placeAlerts } from "@/lib/alerting/canada-check";
+import { canadaLangOf } from "@/lib/canada";
+import { deviceLangs } from "@/lib/i18n/lang";
+import type { AlertsResponse } from "@/lib/api/types";
 import { ownTime, trueNow } from "@/lib/feeds/true-time";
 import { checkActivity, checkBriefing, checkLightning, checkRainSoon, checkSpotterReports, checkStorms, type ExtrasIO } from "@/lib/alerting/extras";
 import type { ActivityItem, BlockedUserDto, FeedResponse } from "@/lib/community";
@@ -112,7 +115,7 @@ function loadedForecast(qc: QueryClient, loc: AppLocation) {
 const lists = new Map<string, { data: AlertsResponse; dataUpdatedAt: number }>();
 const pointOf = (lat: number, lon: number) => `lat=${lat.toFixed(3)}&lon=${lon.toFixed(3)}`;
 
-/** By the NWS's time. The national list standing in lacks what has no outline: by it, no notification is taken down. */
+/** By the time of whoever warns there. The national list standing in lacks what has no outline, and Canada's can be cut short: by those, no notification is taken down. */
 function listAt({ lat, lon }: { lat: number; lon: number }): number {
   const list = lists.get(pointOf(lat, lon))?.data;
   return list && !list.partial ? Date.parse(list.listChanged ?? "") : NaN;
@@ -123,7 +126,7 @@ export const pageIO: EngineIO = {
   // Through our own /api route: cached server-side, and in the Android bundle served in-process.
   fetchAlerts: async (lat, lon) => {
     const point = pointOf(lat, lon);
-    const answer = await getJson<AlertsResponse>(`/api/alerts?${point}`);
+    const answer = await placeAlerts(point, { lat, lon }, canadaLangOf(useAlertsStore.getState().settings.canadaLang, deviceLangs()), trueNow);
     // As on the page, never an older list than the one before: it would turn an emergency back into a warning.
     const now = Date.now();
     const data = newest(answer, lists.get(point), now);

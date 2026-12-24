@@ -3,6 +3,7 @@ import { alertsFeed } from "./alerts";
 import { autoOutlookFeed } from "./auto-outlook";
 import { buoysFeed } from "./buoys";
 import { aviationAdvisoriesFeed, aviationAirportFeed, aviationMetarsFeed } from "./aviation";
+import { canadaAlertsFeed } from "./canada-alerts";
 import { climateFeed } from "./climate";
 import { floodGaugesFeed } from "./flood-gauges";
 import { forecastRecordFeed } from "./forecast-record";
@@ -29,6 +30,7 @@ import { wildfiresFeed } from "./wildfires";
 export const FEEDS: ReadonlyMap<string, Feed> = new Map(
   [
     alertsFeed,
+    canadaAlertsFeed,
     hazardsFeed,
     outlookFeed,
     autoOutlookFeed,

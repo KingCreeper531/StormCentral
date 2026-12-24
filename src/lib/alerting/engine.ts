@@ -17,6 +17,7 @@ import { eventName } from "../i18n/nws-events";
 import { BOTH_ADVICE, bothDangers, isTornadoNow, warningKind } from "../warning-advice";
 import { describeCode } from "../weather/wmo";
 import { currentHourIndex, todayIndex } from "../weather/view";
+import { canadaNotification } from "./canada-words";
 import { clockAt, dayKeyAt, formatTemp, hashId, untilFromIso } from "./format";
 import { describeRule, firstHit, formatMetric, metricDef, metricSeries } from "./metrics";
 import type { AlertCategory, AlertRule, AppNotification, SavedPlace, Shown, WatchConfig } from "./types";
@@ -61,9 +62,13 @@ function readJson<T>(io: EngineIO, key: string, fallback: T): T {
 }
 
 /** Which muteable group an NWS event belongs to (first match wins). */
-export function alertCategory(event: string): AlertCategory {
+export function alertCategory(event: string, source?: WeatherAlert["source"]): AlertCategory {
   const e = event.toLowerCase();
   if (e.includes("tornado")) return "tornado";
+  if (source === "eccc") {
+    if (/^(?!freezing).*rain|storm surge|coastal flood/.test(e)) return "flood";
+    if (/squall|flash freeze|arctic outflow/.test(e)) return "winter";
+  }
   if (/hurricane|tropical|typhoon|storm surge/.test(e)) return "tropical";
   if (e.includes("severe thunderstorm")) return "severe";
   if (e.includes("flood")) return "flood";
@@ -107,6 +112,7 @@ function alsoOn(a: WeatherAlert, listed: readonly WeatherAlert[], now: number, l
 function warningNotification(news: Pick<News, "a" | "event" | "level">, listed: readonly WeatherAlert[], place: SavedPlace, spot: string, now: number, cfg: WatchConfig): AppNotification {
   const { a } = news;
   const lang = cfg.lang ?? "en";
+  if (a.said) return { id: hashId(idOf(news, spot)), ...canadaNotification(a, place.name, now, lang, cfg.clock === "24"), kind: "warning" };
   const until = (iso: string, from: number) => untilFromIso(iso, from, lang, cfg.clock === "24");
   const start = startsAt(a, now);
   const end = a.ends ?? a.expires;
@@ -137,11 +143,12 @@ function warningNotification(news: Pick<News, "a" | "event" | "level">, listed: 
 /** The warnings past the first few of a check, by name with their places, the most dangerous first. */
 function restNotification(rest: { news: News; place: SavedPlace }[], lang: Lang): AppNotification {
   const places = new Map<string, Set<string>>();
-  for (const { news, place } of rest) places.set(calledEvent(news.a), (places.get(calledEvent(news.a)) ?? new Set()).add(place.name));
+  const nameOf = (a: WeatherAlert) => a.said?.name ?? eventName(lang, calledEvent(a));
+  for (const { news, place } of rest) places.set(nameOf(news.a), (places.get(nameOf(news.a)) ?? new Set()).add(place.name));
   return {
     id: hashId(`more:${rest.map(({ news, place }) => idOf(news, spotOf(place))).join()}`),
     title: translatePlural(lang, rest.length, "{n} more warning for your places", "{n} more warnings for your places"),
-    body: [...places].map(([event, names]) => `${eventName(lang, event)}: ${[...names].join("; ")}.`).join(" "),
+    body: [...places].map(([event, names]) => `${event}: ${[...names].join("; ")}.`).join(" "),
     kind: "warning",
   };
 }
@@ -195,7 +202,7 @@ export async function checkWarnings(cfg: WatchConfig, io: EngineIO): Promise<War
     io.kvSet(TOLD_KEYS[2], JSON.stringify(spots));
     io.kvSet(TOLD_KEYS[3], JSON.stringify(missing));
   };
-  const wanted = (a: WeatherAlert) => alertMatchesLevel(a, cfg.settings.level) && cfg.settings.categories?.[alertCategory(a.event)] !== false;
+  const wanted = (a: WeatherAlert) => alertMatchesLevel(a, cfg.settings.level) && cfg.settings.categories?.[alertCategory(a.event, a.source)] !== false;
   const fresh = watchedPlaces(cfg)
     .flatMap((place) => newsFor(told, (alerts.get(place.id) ?? []).filter(wanted), place.id, now).map((news) => ({ news, place })))
     .sort((x, y) => y.news.a.rank - x.news.a.rank);

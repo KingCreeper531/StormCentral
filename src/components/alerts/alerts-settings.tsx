@@ -5,18 +5,23 @@ import { BatteryCharging, Bell, MapPin, Plus, Search, Settings2, Trash2 } from "
 import { Fragment, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { searchPlaces } from "@/lib/api/open-meteo";
 import { describeRule, formatThreshold, fromDisplay, METRICS, metricDef, retype, ruleReach, toDisplay, unitLabel, type MetricDef, type MetricGroup } from "@/lib/alerting/metrics";
+import { canadaLate, lastCanadaCheck, looksCanadian, type CanadaCheck } from "@/lib/alerting/canada-check";
 import { nativePermission, showNativeNotification } from "@/lib/alerting/notify-native";
 import { announcePermission, requestWebPermission, showWebNotification, subscribePermission, webPermission } from "@/lib/alerting/notify-web";
-import { ALERT_CATEGORIES, CURRENT_PLACE_ID, DEFAULT_BRIEFING, DEFAULT_LIGHTNING, DEFAULT_RAIN, DEFAULT_SPOTTER, RAIN_LEAD_CHOICES, type AlertRule, type AlertSettings, type RuleMetric, type RuleOp } from "@/lib/alerting/types";
+import { ALERT_CATEGORIES, CURRENT_PLACE_ID, DEFAULT_BRIEFING, DEFAULT_LIGHTNING, DEFAULT_RAIN, DEFAULT_SPOTTER, RAIN_LEAD_CHOICES, type AlertRule, type AlertSettings, type RuleMetric, type RuleOp, type SavedPlace } from "@/lib/alerting/types";
+import { canadaLangOf } from "@/lib/canada";
 import { homePlace, watchedPlaces } from "@/lib/alerting/watch";
 import type { Translator } from "@/lib/i18n/core";
+import { deviceLangs } from "@/lib/i18n/lang";
 import { useT } from "@/lib/i18n/use-t";
 import { nativeAlerts, nativeAlertsAvailable, type NativeAlertsStatus } from "@/lib/native/storm-alerts";
 import { runnerPermission } from "@/lib/native/runner-bridge";
 import { COMMUNITY_ENABLED, isNativeApp } from "@/lib/platform";
-import { timeAgo } from "@/lib/time";
+import { agoInText, timeAgo } from "@/lib/time";
+import { cn } from "@/lib/utils";
 import { formatters, MPH_TO_MS, type UnitPrefs } from "@/lib/weather/units";
 import { useFocusAfter } from "@/hooks/use-focus-after";
+import { useOutlineHere } from "@/hooks/use-in48";
 import { useNow } from "@/hooks/use-now";
 import { useSession } from "@/hooks/queries";
 import { useSyncOn } from "@/hooks/use-settings-sync";
@@ -136,6 +141,49 @@ function NativeStatus({ status }: { status: NativeAlertsStatus }) {
   );
 }
 
+/** For places in Canada: the language to read its warnings in, and whether its list is coming. */
+function CanadaPart({ watched }: { watched: readonly SavedPlace[] }) {
+  const t = useT();
+  const { canadaLang, enabled } = useAlertsStore((s) => s.settings);
+  const setSettings = useAlertsStore((s) => s.setSettings);
+  const now = useNow(15_000);
+  // Written by the tab that does the checking.
+  const [check, setCheck] = useState<CanadaCheck | null>(null);
+  useEffect(() => {
+    const read = () => setCheck(lastCanadaCheck());
+    read();
+    const timer = setInterval(read, 15_000);
+    return () => clearInterval(timer);
+  }, []);
+  useOutlineHere(); // a border town is known once it's there
+  if (!watched.some(looksCanadian)) return null;
+  const late = check && canadaLate(check);
+  return (
+    <div className="mt-3">
+      <p className="note mb-1.5">{t("Canada's warnings in")}</p>
+      <Segmented
+        ariaLabel={t("Canada's warnings in")}
+        stretch
+        value={canadaLangOf(canadaLang, deviceLangs())}
+        onChange={(next) => setSettings({ canadaLang: next })}
+        options={[
+          { value: "en", label: "English" },
+          { value: "fr", label: "Français" },
+        ]}
+      />
+      {enabled && check && (
+        <p role="status" className={cn("note mt-2", late && "font-medium text-ink")}>
+          {late
+            ? check.asOf == null
+              ? t("Canada's warnings couldn't be checked. No notification doesn't mean no warning.")
+              : t("Canada's warnings couldn't be checked: the last list is from {ago}. No notification doesn't mean no warning.", { ago: agoInText(check.asOf, now, t) })
+            : t("Canada's warnings last checked: {ago}.", { ago: agoInText(check.asOf!, now, t) })}
+        </p>
+      )}
+    </div>
+  );
+}
+
 function NotificationsPanel({ notifications: { native, perm, request } }: { notifications: Notifications }) {
   const settings = useAlertsStore((s) => s.settings);
   const setSettings = useAlertsStore((s) => s.setSettings);
@@ -205,7 +253,12 @@ function NotificationsPanel({ notifications: { native, perm, request } }: { noti
           )}
         </div>
       </div>
-      <p className="note mt-2">{t("Notifications go by the U.S. National Weather Service. For places outside the U.S. and its territories none come: no notification doesn't mean no warning there.")}</p>
+      <p className="note mt-2">
+        {native
+          ? t("Notifications go by the U.S. National Weather Service. For places outside the U.S. and its territories none come: no notification doesn't mean no warning there.")
+          : t("Notifications go by the U.S. National Weather Service and, in Canada, by Environment Canada. For places elsewhere none come: no notification doesn't mean no warning there.")}
+      </p>
+      {!native && <CanadaPart watched={watched} />}
       <div className="mt-3">
         <p className="note mb-1.5">{t("Which alerts: warnings only, or warnings plus watches and advisories")}</p>
         <Segmented
