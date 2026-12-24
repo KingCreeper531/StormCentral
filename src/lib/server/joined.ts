@@ -11,7 +11,7 @@ import type { ScoreFile } from "@/lib/radar/own-map-scores";
 const FOLDER = process.env.JOINED_RADAR_DIR || "/var/lib/stormcentral/mosaic";
 const inFolder = (name: string) => `${FOLDER}/${name}`;
 
-let last: { changed: number; list: JoinedList } | null = null;
+let last: { file: string; list: JoinedList } | null = null;
 
 /**
  * The list of pieces, or null when there's none. The same object until the file changes, so its ETag is worked out
@@ -20,8 +20,10 @@ let last: { changed: number; list: JoinedList } | null = null;
 export function joinedList(): JoinedList | null {
   try {
     const file = inFolder("latest.json");
-    const changed = statSync(/* turbopackIgnore: true */ file).mtimeMs;
-    if (last?.changed !== changed) last = { changed, list: JSON.parse(readFileSync(/* turbopackIgnore: true */ file, "utf8")) as JoinedList };
+    // Two lists written right after each other can have the same time: each is a file of its own, put in the last one's place.
+    const { ino, size, mtimeMs } = statSync(/* turbopackIgnore: true */ file);
+    const which = `${ino} ${size} ${mtimeMs}`;
+    if (last?.file !== which) last = { file: which, list: JSON.parse(readFileSync(/* turbopackIgnore: true */ file, "utf8")) as JoinedList };
     return last.list;
   } catch {
     return null;
