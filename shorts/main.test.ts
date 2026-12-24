@@ -112,6 +112,11 @@ describe("a scheduled run", () => {
     expect(world.up).toEqual(["tropical-kirk"]);
     world.made = [];
     expect((await go("tropical", "2026-10-03T15:40:00Z", "2026-10-03")).retry).toBeUndefined();
+    // No data, and then no news: that's the answer, so nothing is made again and nothing is missing (retry.ts).
+    world.noData = true;
+    expect(await go("tropical", "2026-10-04T15:40:00Z", "2026-10-04")).toMatchObject({ retry: "true" });
+    world.noData = false;
+    expect(await go("tropical", "2026-10-04T16:25:00Z", "2026-10-04")).toMatchObject({ quiet: "true", failed: false });
     // Breaking news has its own check every 10 minutes: a run without data says so.
     world.noData = true;
     expect(await go("breaking", "2026-05-20T19:00:00Z", "2026-05-20")).toMatchObject({ failed: true });

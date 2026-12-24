@@ -1,14 +1,15 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState } from "react";
 import { useSize } from "@/hooks/use-height";
+import { usePart } from "@/hooks/use-part";
 import { usePlaceZone } from "@/hooks/use-place-zone";
 import { overlayInsets } from "@/lib/broadcast/pro-view";
 import { useT } from "@/lib/i18n/use-t";
 import { useAppStore } from "@/store/app-store";
 import { useBroadcastStore } from "@/store/broadcast-store";
 import type { PanelLoop } from "../pro/professional-workspace";
+import { PartFailed } from "../ui/part-failed";
 import { AirPicture } from "./air-picture";
 import { NOTHING_SHARED, useAirShared } from "./air-shared";
 import { useAir } from "./use-air";
@@ -22,7 +23,8 @@ function Loading() {
   );
 }
 
-const ProfessionalWorkspace = dynamic(() => import("../pro/professional-workspace").then((m) => m.ProfessionalWorkspace), { ssr: false, loading: Loading });
+// Not next/dynamic: a file that can't be loaded would take the page on air down with it.
+const loadWorkspace = () => import("../pro/professional-workspace").then((m) => m.ProfessionalWorkspace);
 
 /** Narrower than this, the toolbars of the workspace leave its panels no room. In the preview they're drawn smaller instead, as they are in the picture's window. */
 const PANELS_WIDTH = 1400;
@@ -65,6 +67,7 @@ export function AirPanels({
   const newest = elsewhere?.newest ?? null;
   const panels = useMemo<PanelLoop>(() => (elsewhere ? { playing: true, newest } : own), [elsewhere, newest, own]);
   const [sizeRef, size] = useSize<HTMLDivElement>();
+  const { Part: Workspace, failed, gone, retry } = usePart(loadWorkspace, !elsewhere);
 
   const name = loc.name === "My location" ? t(loc.name) : loc.name;
   const place = useMemo(() => ({ lat: loc.lat, lon: loc.lon, name }), [loc.lat, loc.lon, name]);
@@ -93,7 +96,7 @@ export function AirPanels({
           </div>
         ) : (
           <div className="origin-top-left" style={{ width: `${100 / shrink}%`, height: `${100 / shrink}%`, transform: shrink < 1 ? `scale(${shrink})` : undefined }}>
-            <ProfessionalWorkspace workspace={workspace} onLoop={heard} rotations={rotations} />
+            {Workspace ? <Workspace workspace={workspace} onLoop={heard} rotations={rotations} /> : failed ? <PartFailed text={t("{page} couldn't be loaded. Check your connection.", { page: t("Pro panels") })} gone={gone} onRetry={retry} className="h-full" /> : <Loading />}
           </div>
         )}
       </div>
