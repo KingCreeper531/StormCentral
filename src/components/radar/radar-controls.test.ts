@@ -34,7 +34,7 @@ describe("with NWS warnings switched off", () => {
 });
 
 describe("layers that end at the lower 48", () => {
-  const ON: Partial<RadarSettings> = { future: true, showLightning: true, showOutlook: true, snow: "day1" };
+  const ON: Partial<RadarSettings> = { future: true, showLightning: true, showOutlook: true, showAutoOutlook: true, snow: "day1" };
   const says = (lat: number, lon: number) => {
     const controls = createElement(RadarControls, { settings: { ...DEFAULT_RADAR, ...ON }, onChange: () => {}, site: null, available: null, location: { lat, lon }, archived: false });
     const html = renderToStaticMarkup(createElement(QueryClientProvider, { client: new QueryClient() }, controls));
@@ -43,14 +43,14 @@ describe("layers that end at the lower 48", () => {
   };
 
   it("say so where they stay empty", () => {
-    // The outlook and the snow map.
-    expect(says(21.31, -157.86), "Honolulu").toEqual({ states: 2, model: 1, lightning: 0 });
-    expect(says(18.47, -66.11), "San Juan").toEqual({ states: 2, model: 1, lightning: 0 });
-    expect(says(13.47, 144.75), "Guam").toEqual({ states: 2, model: 1, lightning: 1 });
-    expect(says(61.22, -149.9), "Anchorage").toEqual({ states: 2, model: 1, lightning: 1 });
+    // The outlooks (the official one and ours) and the snow map.
+    expect(says(21.31, -157.86), "Honolulu").toEqual({ states: 3, model: 1, lightning: 0 });
+    expect(says(18.47, -66.11), "San Juan").toEqual({ states: 3, model: 1, lightning: 0 });
+    expect(says(13.47, 144.75), "Guam").toEqual({ states: 3, model: 1, lightning: 1 });
+    expect(says(61.22, -149.9), "Anchorage").toEqual({ states: 3, model: 1, lightning: 1 });
   });
   it("the model goes a little past the border", () => {
-    for (const [lat, lon] of [[42.31, -83.04], [49.28, -123.12], [32.52, -117.03], [31.69, -106.42]] as const) expect(says(lat, lon), `${lat}`).toEqual({ states: 2, model: 0, lightning: 0 });
+    for (const [lat, lon] of [[42.31, -83.04], [49.28, -123.12], [32.52, -117.03], [31.69, -106.42]] as const) expect(says(lat, lon), `${lat}`).toEqual({ states: 3, model: 0, lightning: 0 });
   });
   it("say nothing in the lower 48", () => {
     expect(says(40.2, -100.8)).toEqual({ states: 0, model: 0, lightning: 0 });

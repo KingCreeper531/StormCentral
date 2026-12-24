@@ -140,12 +140,18 @@ function tallyOf(areas: { squares: number[]; chances?: number[] }[], reports: re
 /** A file that isn't an outlook throws: its hour is a gap then. */
 export function readKept(raw: unknown): Kept {
   const k = raw as Kept;
-  if (k?.v !== 1 || typeof k.formula !== "string" || !Array.isArray(k.areas) || !Array.isArray(k.simple) || new Date(k.run).toISOString() !== k.run) throw new Error("Not a kept outlook");
+  if (k?.v !== 1 || typeof k.formula !== "string" || !Array.isArray(k.areas) || !Array.isArray(k.simple) || new Date(k.run).toISOString() !== k.run || !(Date.parse(k.made) >= Date.parse(k.run))) throw new Error("Not a kept outlook");
   const fits = (s: number[]) => s.length > 0 && s.at(-1)! < COLS * ROWS;
   for (const a of k.areas) if (!fits(unpackSquares(a.squares)) || unpackSquares(a.squares).length !== a.chances.length || !/^[\w-]+$/.test(a.chances)) throw new Error("An area that can't be read");
   if (!k.simple.every((s) => fits(unpackSquares(s)))) throw new Error("An area of the simple rule that can't be read");
   return k;
 }
+
+/**
+ * Its hours start 2 hours after the run's time. Written later than that (an older run stood in for a missing one), it
+ * could be right about storms that had come before it went out: it isn't counted.
+ */
+export const tooLate = (k: Pick<Kept, "run" | "made">) => Date.parse(k.made) - Date.parse(k.run) > 2 * HOUR;
 
 /** Runs of these hours were in the test; those in between never were. */
 const tested = (run: string) => new Date(run).getUTCHours() % 3 === 0;
@@ -157,14 +163,20 @@ export interface FormulaCount {
   simple: { tested: Tally; between: Tally };
 }
 
+/** Hours without an outlook that counts: nothing to work with at NOAA, ours, or one that went out too late. */
+export interface Gaps {
+  data: number;
+  ours: number;
+  late: number;
+}
+
 /** One day from 12 to 12 UTC, as it's saved. */
 export interface DayCount {
   v: 1;
   day: string;
   /** Nothing is read again after the tenth day. */
   fixed: boolean;
-  /** Hours without an outlook: nothing to work with at NOAA, or ours. */
-  gaps: { data: number; ours: number };
+  gaps: Gaps;
   counts: FormulaCount[];
   /** What was reported: minute after 12 UTC, kind's place in REPORT_KINDS, latitude, longitude. */
   reports: [number, number, number, number][];
@@ -178,7 +190,8 @@ export const endOf = (day: string) => startOf(day) + 30 * HOUR;
 
 export function countDay(day: string, outlooks: readonly Kept[], missingData: number, reports: readonly Report[], land: Uint8Array, fixed: boolean): DayCount {
   const counts = new Map<string, FormulaCount>();
-  for (const k of outlooks) {
+  const inTime = outlooks.filter((k) => !tooLate(k));
+  for (const k of inTime) {
     const [from, to] = hoursOf(k.run);
     const own = reports.filter((r) => r.time >= from && r.time < to);
     const hit = hitBy(own, land);
@@ -196,7 +209,7 @@ export function countDay(day: string, outlooks: readonly Kept[], missingData: nu
     v: 1,
     day,
     fixed,
-    gaps: { data: missingData, ours: 24 - outlooks.length - missingData },
+    gaps: { data: missingData, ours: 24 - outlooks.length - missingData, late: outlooks.length - inTime.length },
     counts: [...counts.values()],
     reports: reports.filter((r) => r.time >= start + 2 * HOUR && r.time < endOf(day)).map((r) => [(r.time - start) / 60_000, REPORT_KINDS.indexOf(r.kind), r.lat, r.lon]),
   };
@@ -223,11 +236,11 @@ export interface OutlookRecord {
     since: string;
     until: string;
     days: { full: number; withAreas: number };
-    gaps: { data: number; ours: number };
+    gaps: Gaps;
     ours: { all: Tally; tested: Tally; between: Tally };
     simple: { all: Tally; tested: Tally; between: Tally };
-    /** Null until there are enough days and areas. */
-    shares: { ours: Record<"all" | "tested" | "between", Shares>; simple: Record<"all" | "tested" | "between", Shares> } | null;
+    /** Null until there are enough days, areas and days with areas; each part of it also until it has enough days with areas of its own. */
+    shares: { ours: Record<"all" | "tested" | "between", Shares | null>; simple: Record<"all" | "tested" | "between", Shares | null> } | null;
     /** The experiment has failed in real use. */
     stop: boolean;
     /** Every day: outlooks, areas, right ones, reports asked, found. */
@@ -235,7 +248,8 @@ export interface OutlookRecord {
   }[];
 }
 
-export const ENOUGH = { days: 14, outlooks: 12, areas: 30 };
+/** One stormy day alone can have 30 areas, and says as much as one day does. */
+export const ENOUGH = { days: 14, outlooks: 12, areas: 30, withAreas: 10 };
 export const STOP = { days: 30, under: 0.5 };
 
 /** The same numbers every time for the same days. */
@@ -290,13 +304,15 @@ export function recordOf(days: readonly DayCount[], landSquares: number, made: s
     };
     const [ours, simple] = [each("ours"), each("simple")];
     const sums = (e: typeof ours) => ({ all: e.all.reduce(add), tested: e.tested.reduce(add), between: e.between.reduce(add) });
-    const shares = (e: typeof ours) => ({ all: sharesOf(e.all, landSquares), tested: sharesOf(e.tested, landSquares), between: sharesOf(e.between, landSquares) });
+    const daysWithAreas = (days: readonly Tally[]) => days.filter((t) => t.areas[0] > 0).length;
+    const part = (days: readonly Tally[]) => (daysWithAreas(days) >= ENOUGH.withAreas ? sharesOf(days, landSquares) : null);
+    const shares = (e: typeof ours) => ({ all: part(e.all), tested: part(e.tested), between: part(e.between) });
     const full = ours.all.filter((t) => t.outlooks >= ENOUGH.outlooks).length;
-    const withAreas = ours.all.filter((t) => t.areas[0] > 0).length;
-    const enough = full >= ENOUGH.days && ours.all.reduce((n, t) => n + t.areas[0], 0) >= ENOUGH.areas;
+    const withAreas = daysWithAreas(ours.all);
+    const enough = full >= ENOUGH.days && withAreas >= ENOUGH.withAreas && ours.all.reduce((n, t) => n + t.areas[0], 0) >= ENOUGH.areas;
     const s = enough ? { ours: shares(ours), simple: shares(simple) } : null;
     // Every day from its first to its last is asked for gaps, those nothing was kept of too: a day has a file all the same.
-    const gaps = sorted.filter((d) => d.day >= since && d.day <= until).reduce((g, d) => ({ data: g.data + d.gaps.data, ours: g.ours + d.gaps.ours }), { data: 0, ours: 0 });
+    const gaps = sorted.filter((d) => d.day >= since && d.day <= until).reduce((g, d) => ({ data: g.data + d.gaps.data, ours: g.ours + d.gaps.ours, late: g.late + d.gaps.late }), { data: 0, ours: 0, late: 0 });
     return {
       formula,
       since,
@@ -306,7 +322,7 @@ export function recordOf(days: readonly DayCount[], landSquares: number, made: s
       ours: sums(ours),
       simple: sums(simple),
       shares: s,
-      stop: !!s && withAreas >= STOP.days && [s.ours.all.right, s.ours.all.found].some((x) => !!x && x.to < STOP.under),
+      stop: !!s && withAreas >= STOP.days && [s.ours.all?.right, s.ours.all?.found].some((x) => !!x && x.to < STOP.under),
       list: own.map(({ day }, i) => [day.day, ours.all[i]!.outlooks, ...ours.all[i]!.areas, ...ours.all[i]!.reports]),
     };
   });
