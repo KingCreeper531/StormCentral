@@ -1,8 +1,8 @@
 {
  "note": "The judge as every candidate gets it. If one of these changes, every candidate is judged again on the compare days, and it says so here.",
  "sha256": {
-  "RULES.md": "c48f5c5de2d6b38f0bc42054bfdbbca20286a389c3e3dc7bc8f90cb08315c099",
-  "judge.py": "4848455be6251393bde4471b7ee55c78251581adfa9f0a5dcbd3f6a01a1736e3",
+  "RULES.md": "e05d65a7fc081aa18d3019a51ca4de8270bbe7ed709dd92df9f1b02a1a3d9ab4",
+  "judge.py": "460b0f8779b3183d81e3b8e1f76bd250da0659996fed8dde7e50407d21f487f0",
   "prepare.py": "fbafc2894cee7593995ae8f8f13c287b61836e784907c8dcdba331cd39585ada",
   "off-limits.json": "9b701418ab53cb61686e47140676e4c2a8d53e79c73f4c1e26b02b4c6627d1c1",
   "free-days.txt": "fbf2851f8453477e8b8c9b38dddca5fd7234d7893647ed74f6c3b8479b47365d",
@@ -18,9 +18,10 @@
   "../tornado-look/jobs.py": "eedaf85827261c014213582a7852fe880842a4f1c676653505ba54e9e23a4331",
   "../tornado-look/proof_draw.py": "36d294cc8b993cb0e775667276048b316bd49099c100fd3e26e30bd57382d6ac"
  },
- "version": 3,
+ "version": 4,
  "changes": [
   "Version 2, 2026-12-24 05:51 UTC, before any candidate was handed over: \"ProbTor, listed storms\" had counted at storms up to 17 minutes before the storm list naming them could be read. Now a storm counts only from then on, as its last readable scan showed it. All other sources are counted as before. prepare.py makes older tables again by itself.",
-  "Version 3, 2026-12-24 18:51 UTC, before any candidate was handed over: ProbSevere files that really came more than 30 minutes late had been taken for later copies and counted as 2 minutes late. Now their real upload time counts from March 22, 2023 on. On the free days that is 28 files on four dates; tables of version 2 stay good except for 2023-05-23, 2023-05-24, 2024-03-19, 2025-06-26, 2025-06-27, 2025-10-19 and 2025-10-20 (and 2024-03-18, which is not a free day). prepare.py makes those again by itself."
+  "Version 3, 2026-12-24 18:51 UTC, before any candidate was handed over: ProbSevere files that really came more than 30 minutes late had been taken for later copies and counted as 2 minutes late. Now their real upload time counts from March 22, 2023 on. On the free days that is 28 files on four dates; tables of version 2 stay good except for 2023-05-23, 2023-05-24, 2024-03-19, 2025-06-26, 2025-06-27, 2025-10-19 and 2025-10-20 (and 2024-03-18, which is not a free day). prepare.py makes those again by itself.",
+  "Version 4, 2026-12-24 19:15 UTC, before any candidate was handed over: what is said at listed storms (ProbTor, TVS, warnings) now stands where a tornado usually is, 5 km behind the listed place and 3.7 km to the right of the motion (place.py). Confirmed on 240 other days of 2021 and 2022. ProbTor at listed storms gets clearly stronger by it. Tables stay good, the move is made while judging."
  ]
 }

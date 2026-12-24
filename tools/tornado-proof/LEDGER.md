@@ -31,3 +31,15 @@ Counted from the logs of the sessions on 2026-12-24 at 18:47 UTC. A "look" is on
 |---|---|---|
 | 2026-12-24 18:51 | tornado-ai-2, 834727c0 | No leak in time found: lists, ProbSevere files, looks and chances use only what was there. Folds keep 3 days apart. Numbers not counted again yet |
 | 2026-12-24 18:51 | tornado-early, c5ecc36d | One leak in time: MRMS files that came 30 minutes or more late count as 2 minutes late (`grids.py`). 12 of the 112 days read since 2023, with 100 of 753 tornadoes, most of them in June 2025. And `ready` looks only at the newest files, not at late ones of the 40 minutes before (0.5% of the steps). To be fixed and counted again |
+
+## Counted again by the keeper
+2026-12-24, 19:15 UTC, from the rows on `tornado-tables`, own tables, judge version 4, only open days that aren't compare days. These days are richer in tornadoes than usual, so "right of 100" is higher here than on ordinary days; only the comparison with ProbTor counts.
+
+| Path | Days, tornadoes | Marks a day | Right marks: the builder's log, mine | ProbTor at listed storms, before and at the better place | More a day than the better placed one |
+|---|---|---|---|---|---|
+| tornado-ai-2 (net-line) | 140, 768 | 2.8 | 158, 159 | 80, 110 | 0.35 [0.19 to 0.54]; without the 3 biggest days 0.26 [0.16 to 0.37] |
+| the same at the better place | 140, 768 | 2.8 | –, 178 | 110 | 0.49 [0.27 to 0.75]; 0.39 [0.24 to 0.55] |
+| tornado-early (blend, round 11) | 120, 954 | 4.1 | –, 159 | 63, 90 | 0.57 [0.31 to 0.88]; 0.39 [0.21 to 0.58] |
+
+- **Both leads hold,** but 38 of 100 of the first path's lead over ProbTor, and 28 of 100 of the second's, was only ProbTor standing in the wrong place.
+- **The leak of tornado-early hardly matters:** with the real upload times it has 158 right marks instead of 159 at 4.1 a day, 238 instead of 241 at 7.9.

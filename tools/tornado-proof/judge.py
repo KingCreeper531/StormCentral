@@ -31,6 +31,9 @@ STEPS = 60
 BASE = ("probtor", "probtor_listed", "tvs", "warnings")
 NAMES = {"probtor": "ProbTor, all its storms", "probtor_listed": "ProbTor, listed storms", "tvs": "TVS", "warnings": "Tornado warnings"}
 KM = 111.195
+# Seen from a storm's place on the radars' list, a tornado on the ground is 5 km behind it and 3.7 km to its right (middle of
+# 1,049 scans on 248 open days), whatever the storm's speed. So what is said at listed storms stands there.
+BEHIND_KM, RIGHT_KM, LISTED = 5.0, 3.7, ("probtor_listed", "tvs", "warnings")
 
 
 def marks(q, threshold):
@@ -61,6 +64,14 @@ def marks(q, threshold):
         if n:
             covered[n] = end
     return out
+
+
+def at_tornado(d, behind=BEHIND_KM, right=RIGHT_KM):
+    """The same rows where a listed storm's tornado usually is: behind its place and to the right of its motion."""
+    v = np.hypot(d.east, d.north)
+    e, n = (np.where(v > 1, x / np.maximum(v, 1e-6), 0) for x in (d.east, d.north))  # a storm that stands has no direction
+    lon = d.lon + (right * n - behind * e) / (KM * np.cos(np.radians(d.lat)))
+    return d.assign(lon=lon, lat=d.lat - (behind * n + right * e) / KM)
 
 
 def right(q, i, points):
@@ -103,7 +114,8 @@ def one_day(a):
     points = path(tor)
     out = {}
     for s in (*BASE, "mine"):
-        q = table(mine if s == "mine" else said[said.source == s])
+        q = mine if s == "mine" else said[said.source == s]
+        q = table(at_tornado(q) if s in LISTED else q)
         th = {"mine": grid, "probtor": PROBTOR, "probtor_listed": PROBTOR}.get(s, np.array([1.0]))
         n, first, early, seen = np.zeros((4, len(th))), [], np.zeros((2, len(th))), {}
         for k, h in enumerate(th):

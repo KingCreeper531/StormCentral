@@ -58,6 +58,16 @@ ok.append(same("then as in the first scan", judge.prepare.as_listed(g, L + 299)[
 ok.append(same("then as in the second", judge.prepare.as_listed(g, L + 300)["lat"], 36.0))
 ok.append(same("20 minutes after the last one: gone", judge.prepare.as_listed(g, L + 300 + 1201), None))
 
+# What is said at listed storms stands 5 km behind and 3.7 km to the right.
+row = judge.pd.DataFrame({"lat": [35.0], "lon": [-97.0], "east": [0.0], "north": [20.0]})
+north = judge.at_tornado(row)
+ok.append(same("moving north: 5 km south", round((35 - north.lat[0]) * judge.KM, 3), 5.0))
+ok.append(same("moving north: 3.7 km east", round((north.lon[0] + 97) * judge.KM * math.cos(math.radians(35)), 3), 3.7))
+east = judge.at_tornado(row.assign(east=20.0, north=0.0))
+ok.append(same("moving east: 3.7 km south", round((35 - east.lat[0]) * judge.KM, 3), 3.7))
+ok.append(same("moving east: 5 km west", round((-97 - east.lon[0]) * judge.KM * math.cos(math.radians(35)), 3), 5.0))
+ok.append(same("standing still: stays", judge.at_tornado(row.assign(north=0.0)).lat[0], 35.0))
+
 # At the same number of marks: between two thresholds.
 n = np.array([[[10.0], [4.0]], [[4.0], [2.0]]])
 ok.append(same("half-way between two thresholds", [float(x[0]) for x in judge.same_marks(n, 7)], [7.0, 3.0]))
