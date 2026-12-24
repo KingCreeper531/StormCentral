@@ -127,6 +127,8 @@ def one(job):
                     b = f[l][k] >= cuts[name][f"{l}_{t}"] if chance else yes(f[l], t)
                     for key, v in score_yes(b, truth, l, k).items(): res[f"{key}_{l}_{t}"] = v
             for t in (20, 35):
+                if chance:  # the highest chance of any lead at the point: chance.py turns it into "within the hour"
+                    res[f"reach_{t}"] = np.max([points(f[l][M.THRESHOLDS.index(t)]) for l in (10, 20, 30, 40, 50, 60)], 0)
                 if chance and cuts is None: continue
                 k = M.THRESHOLDS.index(t)
                 res[f"arrive_{t}"] = np.stack([points(f[l][k] >= cuts[name][f"{l}_{t}"] if chance else yes(f[l], t)) for l in (10, 20, 30, 40, 50, 60)])
@@ -143,7 +145,7 @@ if __name__ == "__main__":
     import json
     cuts = json.load(open(os.environ["CUTS"])) if os.environ.get("CUTS") else None
     if "app" in names: M.build()
-    jobs = [(root, out, d, h, names.split(","), os.environ.get("METHODS", "methods"), cuts) for d in SETS[which] for h in hours]
+    jobs = [(root, out, d, h, names.split(","), os.environ.get("METHODS", "methods"), cuts) for d in SETS[which][::int(os.environ.get("EVERY", 1))] for h in hours]
     with ProcessPoolExecutor(int(os.environ.get("PROCS", 4))) as p:
         for i, r in enumerate(p.map(one, jobs)):
             if r: print(r, flush=True)
