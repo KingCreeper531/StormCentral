@@ -12,4 +12,4 @@ for s in sorted(json.load(open(f"{S}/obs/states.json")), key=lambda s: s["name"]
     codes.append(abbr[s["name"]]); g[shapely.contains_xy(shape(s["g"]), lon, lat) & land()] = len(codes) - 1
 print("squares of land without a state", (land() & (g == 0)).sum()); g[land() & (g == 0)] = 0
 open(f"{OUT}/states.bin.gz", "wb").write(gzip.compress(g.tobytes(), 9, mtime=0))
-M = json.load(open(f"{HERE}/model.json")); json.dump(M, open(f"{OUT}/formula.json", "w")); json.dump(codes, open(f"{OUT}/codes.json", "w"))
+M = json.load(open(f"{HERE}/model.json")); M["place"] = json.load(open(f"{HERE}/place.json")); json.dump(M, open(f"{OUT}/formula.json", "w")); json.dump(codes, open(f"{OUT}/codes.json", "w"))
