@@ -56,6 +56,46 @@ def count(o, f, shapes, reach=REACH):
     return n
 
 
+def parents(o, shapes):
+    """The tracker often gives a storm a new number. A new one that lies at least half on a storm of the file before goes on with that storm's past."""
+    st, ids = o.step.values, o.id.values
+    first = o.groupby("id").step.min()
+    out = {}
+    at = {k: v for k, v in o.groupby("step").indices.items()}
+    for k, ix in at.items():
+        new = ix[first.loc[ids[ix]].values == k]
+        old = next((at[k - j] for j in (1, 2) if k - j in at), None)
+        if old is None or not len(new):
+            continue
+        old = old[ids[old] != -1]
+        tree = shapely.STRtree(shapes[old])
+        a, b = tree.query(shapes[new], predicate="intersects")
+        if len(a):
+            c = shapely.area(shapely.intersection(shapes[new][a], shapes[old][b])) / shapely.area(shapes[new][a])
+            for j in np.argsort(c):
+                if c[j] >= 0.5:
+                    out[ids[new[a[j]]]] = ids[old[b[j]]]
+    return out
+
+
+def chain(i, par):
+    out = [i]
+    while out[-1] in par and par[out[-1]] not in out:
+        out.append(par[out[-1]])
+    return out
+
+
+def past(i, par, ix, step):
+    """Row numbers of a storm with the past it took over, in time order."""
+    rows, before = [], np.inf
+    for j in chain(i, par):
+        r = ix[j][step[ix[j]] < before]
+        if len(r):
+            rows.append(r)
+            before = step[r[0]]
+    return np.concatenate(rows[::-1])
+
+
 def jump(rate, step, sigma=2.0, floor=10.0):
     """For one storm: judged (enough history), start of a jump, inside a jump, size of the change in sigmas. Steps are 2-min numbers."""
     m = len(rate)
@@ -103,12 +143,15 @@ def day(name):
     o["lon"] = [float(np.mean(x)) for x in o.x]
     o["wkb"] = shapely.to_wkb(shapely.simplify(shapes, 0.5))
     o["step"] = (o.t // STEP).astype(int)
+    par = parents(o, shapes)
+    o["parent"] = o.id.map(par).fillna(-1)
     o = o.drop(columns=["x", "y"]).sort_values(["id", "step"]).drop_duplicates(["id", "step"]).reset_index(drop=True)
     cols = {k: np.zeros(len(o), bool) for k in ("judged", "start", "inside")} | {"sig": np.full(len(o), np.nan)}
-    for ix in o.groupby("id").indices.values():
-        r = jump(o.n.values[ix] / 2, o.step.values[ix])
-        for k, v in zip(cols, r):
-            cols[k][ix] = v
+    ix, step, n = o.groupby("id").indices, o.step.values, o.n.values / 2
+    for i, own in ix.items():
+        a = past(i, par, ix, step)
+        for k, v in zip(cols, jump(n[a], step[a])):
+            cols[k][own] = v[-len(own) :]
     for k, v in cols.items():
         o[k] = v
     os.makedirs(f"{HERE}/data/trk", exist_ok=True)

@@ -9,13 +9,14 @@ import pandas as pd
 import shapely
 
 import truth
-from tracks import HERE, STEP, lcc
+from tracks import HERE, STEP, chain, lcc, past
 
 NEAR = 10.0      # km from the storm's outline to the place where the tornado began
-STRONG = 0.010   # 1/s: "strong rotation": 98th percentile of the 0-2 km shear within the outline, highest of 30 minutes
+STRONG = 0.007   # 1/s: "rotating": where NOAA's own ProbTor text begins to say "moderate" for the 98th percentile of the low-level shear (0-2 km)
+VERY = 0.009     # 1/s: where it begins to say "strong"
 WINDOW = 15      # steps of 2 minutes: 30 minutes
 COLS = ["id", "t", "step", "maxll", "p98ll", "p98ml", "probtor", "beam", "size", "area", "cx", "cy", "lat", "lon", "eni", "eni_dens", "lja", "mucape", "v3",
-        "n", "judged", "start", "inside", "sig"]
+        "parent", "n", "judged", "start", "inside", "sig"]
 
 
 def tornadoes():
@@ -73,16 +74,32 @@ def describe(g, T, shift=0):
             "grew": m(w.area.values[1:] / w.area.values[:-1]), "lat": float(e.lat.mean()), "lon": float(e.lon.mean()), "v3": bool(e.v3.iloc[-1])}
 
 
+def line(o):
+    """Which storm each new number goes on from."""
+    p = o[o.parent >= 0].drop_duplicates("id")
+    return dict(zip(p.id, p.parent))
+
+
 def groups(o):
-    return {i: g for i, g in o.groupby("id")}
+    """Every storm that ever has some rotation, with the past it took over."""
+    par, ix, step = line(o), o.groupby("id").indices, o.step.values
+    m = o.groupby("id").p98ll.max()
+    return {i: o.iloc[past(i, par, ix, step)] for i in m.index}
 
 
-def risk(gs, tor, cases):
+def spread(tor, par):
+    """Each tornado, also for the numbers its storm had before."""
+    out = {}
+    if len(tor):
+        for r in tor[tor.id >= 0].itertuples():
+            for i in chain(r.id, par):
+                out.setdefault(i, []).append(r.t)
+    return out
+
+
+def risk(gs, tor, cases, par):
     """cases: [(id, T, ef)]. Each with every other strongly rotating storm at the same minute that has no tornado from an hour before to 30 minutes after."""
-    first = {}
-    for r in tor.itertuples():
-        if r.id >= 0:
-            first.setdefault(r.id, []).append(r.t)
+    first = spread(tor, par)
     out = []
     for n, (i, T, ef) in enumerate(cases):
         c = describe(gs[i], T)
@@ -104,24 +121,32 @@ def risk(gs, tor, cases):
     return out
 
 
-def firsts(tor):
-    """The first tornado of every storm."""
-    k = tor[tor.id >= 0].sort_values("t") if len(tor) else tor
-    return [(r.id, r.t, r.ef) for r in k.drop_duplicates("id").itertuples()] if len(k) else []
+def firsts(tor, par):
+    """Tornadoes of storms that had none in the hour before, whatever number the storm had."""
+    out, last = [], {}
+    for r in (tor[tor.id >= 0].sort_values("t").itertuples() if len(tor) else []):
+        c = chain(r.id, par)
+        if r.t - max(last.get(i, -1e18) for i in c) > 3600:
+            out.append((r.id, r.t, r.ef))
+        for i in c:
+            last[i] = r.t
+    return out
 
 
-def fakes(gs, tor, level):
+def fakes(gs, tor, level, par):
     """Quiet storms, at the moment their rotation (highest of 10 minutes) first reaches the level usual at a tornado."""
-    bad = set(tor.id) if len(tor) else set()
+    bad = set(spread(tor, par))
     out = []
     for i, g in gs.items():
-        if i in bad:
+        if bad & set(chain(i, par)):
             continue
         r = g.p98ll.rolling(5, min_periods=1).max().values
         k = np.flatnonzero((r >= level) & (np.arange(len(r)) >= 22))
         # Only a true rise: never at the level before, also not in the first minutes that can't be judged.
         if len(k) and not (r[: k[0]] >= level).any():
-            out.append((i, float(g.t.values[k[0]]), -9))
+            e = (float(g.id.values[k[0]]), float(g.t.values[k[0]]), -9)
+            if e not in out:  # one storm under several numbers
+                out.append(e)
     return out
 
 

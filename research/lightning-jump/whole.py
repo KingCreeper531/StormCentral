@@ -2,7 +2,8 @@
 import numpy as np
 import pandas as pd
 
-from sets import STRONG
+from sets import STRONG, line
+from tracks import chain
 
 AHEAD = 1800
 
@@ -12,10 +13,11 @@ def series(o, tor, day):
     o = o.copy()
     o["rot"] = o.groupby("id").p98ll.transform(lambda x: x.rolling(5, min_periods=1).max())
     o["pt"] = o.groupby("id").probtor.transform(lambda x: x.rolling(5, min_periods=1).max())
+    par = line(o)
     nxt, tid = np.full(len(o), np.inf), np.full(len(o), "", object)
     if len(tor):
         for r in tor[tor.id >= 0].sort_values("t", ascending=False).itertuples():
-            k = (o.id.values == r.id) & (o.t.values < r.t)
+            k = np.isin(o.id.values, chain(r.id, par)) & (o.t.values < r.t)
             nxt[k], tid[k] = r.t - o.t.values[k], str(r.event)
     o["next"], o["tid"], o["day"] = nxt, tid, day["day"]
     o["weight"], o["block"], o["stratum"] = day["weight"], day["block"], day["stratum"]

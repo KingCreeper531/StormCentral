@@ -37,9 +37,10 @@ def one(d):
     if not o.judged.any():
         return [], [], [], [], tor, None
     gs = S.groups(o)
-    real, fake = S.firsts(tor), S.fakes(gs, tor, LEVEL)
+    par = S.line(o)
+    real, fake = S.firsts(tor, par), S.fakes(gs, tor, LEVEL, par)
     tag = {k: d[k] for k in ("day", "block", "stratum", "weight")}
-    r = [[x | tag for x in f] for f in (S.risk(gs, tor, real), S.risk(gs, tor, fake), halves(gs, real), halves(gs, fake))]
+    r = [[x | tag for x in f] for f in (S.risk(gs, tor, real, par), S.risk(gs, tor, fake, par), halves(gs, real), halves(gs, fake))]
     return *r, tor, whole.series(o, tor, d)
 
 
