@@ -1,3 +1,4 @@
+import type { PlaceZone } from "../clock";
 import type { Translator } from "../i18n";
 import { untilIn } from "../weather/view";
 
@@ -5,7 +6,7 @@ import { untilIn } from "../weather/view";
  * What a clip of the radar map says about its rotation triangles: when the radar found them. They stand on every frame,
  * also on the ones from before that scan. `scans`: the time of the scan each triangle in the picture is from.
  */
-export function tvsClipNote(scans: readonly string[], timeZone: string | undefined, t: Translator): string | undefined {
+export function tvsClipNote(scans: readonly string[], timeZone: PlaceZone, t: Translator): string | undefined {
   const at = scans.map((s) => Date.parse(s)).filter(Number.isFinite);
   if (!at.length) return undefined;
   const words = (time: number) => untilIn(timeZone, time, time, t);

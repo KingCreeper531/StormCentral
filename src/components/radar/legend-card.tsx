@@ -1,5 +1,6 @@
 "use client";
 
+import type { PlaceZone } from "@/lib/clock";
 import { AttributionControl, type Map as MlMap } from "maplibre-gl";
 import { Info, X } from "lucide-react";
 import { memo, useEffect, useRef } from "react";
@@ -140,7 +141,7 @@ export function radarSource(product: RadarData["product"], loop: Pick<RadarLoop,
 }
 
 /** One line under the scale: which radar, and when it looked. Changes with the frame. */
-function useCaption(product: RadarData["product"], now: number, timeZone: string | undefined): string {
+function useCaption(product: RadarData["product"], now: number, timeZone: PlaceZone): string {
   const t = useT();
   const { loop } = useLoop();
   const f = loop.frames[loop.index];

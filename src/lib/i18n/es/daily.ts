@@ -41,6 +41,8 @@ export const DAILY: Record<string, string> = {
   "{what} starting in about {n} min": "{what} en unos {n} min",
   "Inches every 15 min": "Pulgadas cada 15 min",
   "mm every 15 min": "mm cada 15 min",
+  "Inches of water every 15 min": "Pulgadas de agua cada 15 min",
+  "mm of water every 15 min": "mm de agua cada 15 min",
   "Nothing measurable in these 3 hours": "Nada medible en estas 3 horas",
   "Precipitation over the next three hours": "Precipitación en las próximas tres horas",
 
@@ -234,4 +236,13 @@ export const DAILY: Record<string, string> = {
     "{openMeteo}, {licence}, con la Combinación Nacional de la NOAA; ajustados por Storm Central.",
   "Google's forecast, with gaps filled from {name}, {licence}": "Pronóstico de Google, completado con datos de {name}, {licence}",
   "{openMeteo}, {licence}": "{openMeteo}, {licence}",
+  "Snow amounts are hard to forecast: most of the time it ends up in this range.":
+    "La cantidad de nieve es difícil de pronosticar: la mayoría de las veces queda dentro de este rango.",
+  "About {n}\u00a0in of snow {when}": "Unas {n}\u00a0in de nieve {when}",
+  "About 1\u00a0in of snow {when}": "Alrededor de 1\u00a0in de nieve {when}",
+  "About {n}\u00a0cm of snow {when}": "Unos {n}\u00a0cm de nieve {when}",
+  "({from} to {to})": "(de {from} a {to})",
+  "(up to {to})": "(hasta {to})",
+  "on {day}": "el {day}",
+  "as water": "como agua",
 };

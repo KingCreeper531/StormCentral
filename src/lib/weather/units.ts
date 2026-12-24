@@ -135,6 +135,8 @@ export const formatters = (u: UnitPrefs) => ({
     km == null ? "—" : `${fmt(convertDistanceKm(km, u.distance), km < 10 ? 1 : 0)}${withUnit ? `\u00a0${u.distance}` : ""}`,
   precip: (mm: number | null | undefined, withUnit = true) =>
     mm == null ? "—" : `${fmt(convertPrecip(mm, u.precip), u.precip === "in" ? 2 : 1)}${withUnit ? `\u00a0${u.precip}` : ""}`,
+  /** Snow (cm) in whole inches or centimeters, by the unit of the rain. The unit is in the sentence around it. */
+  snow: (cm: number) => Math.round(u.precip === "in" ? cm / 2.54 : cm),
   height: (m: number | null | undefined, withUnit = true) =>
     m == null ? "—" : `${fmt(convertHeight(m, u.height), 0)}${withUnit ? `\u00a0${u.height}` : ""}`,
   visibility: (m: number | null | undefined) => {
