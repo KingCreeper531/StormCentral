@@ -47,14 +47,35 @@ export function spoken(s: string): string {
     .replace(/\b(Mon|Tue|Wed|Thu|Fri|Sat|Sun)\b\.?/g, (d: string) => DAYS[d.replace(".", "")]!)
     .replace(/\b([NSEW]{1,3})(?= at \d)/g, (dir: string) => compassWords(dir))
     .replace(/\b[A-Z]{2}\b/g, (code) => STATE_NAMES[code] ?? code)
+    // Read out, these signs are a "slash" and a "dash": "southern/central Plains", "60-80 mph".
+    .replace(/\band\/or\b/gi, "or")
+    .replace(/([a-z])\/(?=[a-z])/gi, "$1 and ")
+    .replace(/(\d)[-–](?=\d)/g, "$1 to ")
     .replace(/\s+/g, " ")
     .trim();
+}
+
+/** How long a line is to the ear, in letters: a digit is a word or most of one. */
+export const lettersOf = (text: string) => text.replace(/\d/g, "00000").length;
+/** About how long a line takes to read, seconds, with a little to spare (the voices take 0.042 to 0.085 a letter, most of them 0.059). */
+export const readSeconds = (text: string) => lettersOf(spoken(text)) * 0.06;
+/** Each line at its time, or once the one before it has been read, whichever is later. */
+function inTurn(cues: Cue[]): Cue[] {
+  let free = 0;
+  return cues.map((c) => {
+    const at = Math.max(c.at, Math.round(free * 10) / 10);
+    free = at + readSeconds(c.text) + 0.4;
+    return { ...c, at };
+  });
 }
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 const join = (parts: string[]) => (parts.length < 2 ? parts.join("") : `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}`);
 
-/** The first sentences of SPC's summary that fit in about six seconds of speech. */
+/**
+ * The first sentences of SPC's summary that fit in about six seconds of speech. The first one is always read whole,
+ * however long: ended at a comma, June 10, 2026's would have kept the hail and lost the tornadoes. The page waits for it.
+ */
 function firstSentences(s: string, room = 150) {
   let out = "";
   for (const x of s.match(/[^.!?]+[.!?]+/g) ?? [s]) {
@@ -90,6 +111,9 @@ export function outlookHook(o: { risk: string | null; level: number; region: str
     spoken: `${what} are possible today${where ? ` ${where}` : ""}. It's ${an(o.risk)} ${o.risk} Risk, level ${o.level} of 5.`,
   };
 }
+
+/** How long outlook.html shows SPC's summary (kinds/outlook.ts hands it over): 9.4 s, or until the narrator has read it. */
+export const summarySeconds = (summary: string) => Math.max(9.4, 0.4 + readSeconds(firstSentences(summary)) + 0.5);
 
 /** outlook.html: the hook over the risk 0-7.6 s, "Is your town in it?" 7.6, the hazards from 9.4 (3.2 s each), the summary. */
 function outlook(d: OutlookData): Cue[] {
@@ -173,7 +197,7 @@ interface FireData {
   fire: { name: string; state: string; acres: number; contained: number | null; growth: number | null; personnel: number | null; days: number | null };
 }
 
-/** fire.html: the hook 0-3.6 s, the count, "How big is it now?" at 6.4, the numbers from 8. */
+/** fire.html: the hook, the count from 3.7 s, "How big is it now?" at 6.5, the numbers from 8, each once the line before it has been read. */
 function fire(d: FireData): Cue[] {
   const f = d.fire;
   const n = (x: number) => x.toLocaleString("en-US");
@@ -187,14 +211,22 @@ function fire(d: FireData): Cue[] {
     f.days != null && f.growth ? `It has been burning for ${f.days} days.` : null,
     f.personnel ? `About ${n(f.personnel)} firefighters and support crew are working on it.` : null,
   ].filter((x): x is string => !!x);
-  return [
+  return inTurn([
     { at: 0.2, text: hook },
     { at: 3.7, text: d.count === 1 ? "It's the only large wildfire burning in the U.S. right now." : `It's one of ${d.count} large wildfires burning in the U.S. right now.` },
     { at: 6.5, text: "How big is it now?" },
     { at: STATS + 0.1, text: `${n(f.acres)} acres${f.contained != null && f.growth ? `, ${f.contained} percent contained` : ""}.` },
     ...later.map((text, i) => ({ at: STATS + 3.6 + i * 3.6, text })),
     { at: STATS + 3.6 + later.length * 3.6, text: "If you're nearby, follow evacuation orders from local officials." },
-  ];
+  ]);
+}
+
+/** When fire.html asks its question, shows the numbers and ends: with the lines above (kinds/fire.ts hands them over). */
+export function fireTiming(d: FireData) {
+  const cues = fire(d);
+  const last = cues.at(-1)!;
+  const [question, stats] = [cues[2]!.at - 0.1, cues[3]!.at - 0.1];
+  return { question, stats, end: Math.max(stats + 14.6, last.at + readSeconds(last.text) + 0.5) };
 }
 
 interface BreakingData {
