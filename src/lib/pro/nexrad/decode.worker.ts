@@ -77,7 +77,7 @@ async function work(req: DecodeRequest): Promise<boolean> {
       self.postMessage(r, [...sweeps.flatMap(buffersOf), ...(cut?.ROT ? [cut.ROT.buffer] : [])] as Transferable[]);
     };
     const wind = req.parts.includes("VEL") || req.parts.includes("ROT") ? { volume, url: req.urls[0]!, angle: req.angle, at: { site: req.site, live: req.live } } : null;
-    await twice(wind, false, parts, (r) => r.cut?.VEL, post);
+    await twice(wind, !!req.patient, parts, (r) => r.cut?.VEL, post);
     return false;
   }
   if (req.kind === "l2pattern") {

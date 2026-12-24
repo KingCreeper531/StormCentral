@@ -534,13 +534,14 @@ const nextTask = () =>
 /**
  * Several parts of the cut at `angle`. Nothing is kept here: they belong to whoever asked. With `more` in the answer,
  * the wind in it may still change: `changed` then gets all of them once more, or hears that they stay as they are.
+ * `patient`: nobody looks at this scan yet, so it may wait a moment for that.
  */
-export function decodeParts(files: VolumeFiles, angle: number, parts: CutPart[], site?: { lat: number; lon: number }, changed?: Changing<PartsResponse>): Promise<PartsResponse> {
+export function decodeParts(files: VolumeFiles, angle: number, parts: CutPart[], site?: { lat: number; lon: number }, changed?: Changing<PartsResponse>, patient = false): Promise<PartsResponse> {
   const live = "urls" in files;
   const urls = live ? files.urls : [files.url];
   const id = nextId++;
   if (changed) changing.set(id, changed);
-  return post<PartsResponse>({ id, kind: "l2parts", urls, live, angle, parts, site }, urls[0]);
+  return post<PartsResponse>({ id, kind: "l2parts", urls, live, angle, parts, site, ...(patient && { patient }) }, urls[0]);
 }
 
 /** The number of the pattern a volume is scanned in (null: it doesn't say). Loads only its beginning, which `decodeVolume` then goes on from. */

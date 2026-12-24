@@ -13,8 +13,11 @@ const unfinished = new Set<string>();
 const calm = new Set<string>();
 /** Scans whose wind may still change, and how to say what became of it: other winds (m/s), or none. */
 const open = new Map<string, ((wind: number | null) => void) | null>();
-const decodeParts = vi.fn(async (files: { url: string } | { urls: string[] }, angle: number, parts: CutPart[], _site?: object, changed?: { wanted: () => boolean; tell: (r: PartsResponse) => void }): Promise<PartsResponse> => {
+/** Scans that nobody looked at when they were asked for. */
+const waits = new Set<string>();
+const decodeParts = vi.fn(async (files: { url: string } | { urls: string[] }, angle: number, parts: CutPart[], _site?: object, changed?: { wanted: () => boolean; tell: (r: PartsResponse) => void }, patient?: boolean): Promise<PartsResponse> => {
   const url = "url" in files ? files.url : files.urls.at(-1)!;
+  if (patient) waits.add(url);
   decoded.push({ url, angle, parts });
   if (broken.has(url)) return { id: 1, ok: false, error: "HTTP 500" };
   if (angle > 5) return { id: 1, ok: true, cut: null, cuts: [0.5, 1.3], complete: true };
@@ -65,6 +68,7 @@ beforeEach(async () => {
   unfinished.clear();
   calm.clear();
   open.clear();
+  waits.clear();
   stuck = "";
   client = await import("./client");
 });
@@ -234,6 +238,8 @@ describe("a layer on a map", () => {
     await settle();
     const state = () => view.getState().frames.map((f) => [f.id, f.checking, f.picture.gates[0]! > 0]);
     expect(state()).toEqual([["v1", false, false], ["v2", true, false], ["v3", true, false]]);
+    // Only the newest is looked at.
+    expect([...waits].sort()).toEqual(["v1", "v2"]);
     // One without wind has nothing to wait for.
     expect(rain.getState().frames.map((f) => f.checking)).toEqual([false, false, false]);
     const before = view.getState().frames.map((f) => f.picture);

@@ -291,8 +291,8 @@ async function keep(scan: string, cut: CutParts): Promise<boolean> {
   return (await ask({ kind: "keep", scan, cut }, buffers as Transferable[])).kind === "done";
 }
 
-/** Sees to it that the worker has these parts of a scan, as much of it as there is. Null when it couldn't be loaded. */
-function bring(v: LayerVolume, angle: number, parts: readonly CutPart[], site?: { lat: number; lon: number }): Promise<Kept | null> {
+/** Sees to it that the worker has these parts of a scan, as much of it as there is. Null when it couldn't be loaded. `patient`: it isn't on screen. */
+function bring(v: LayerVolume, angle: number, parts: readonly CutPart[], site?: { lat: number; lon: number }, patient = false): Promise<Kept | null> {
   const key = keyOf(v, angle);
   let scan = scans.get(key);
   if (!scan) scans.set(key, (scan = { kept: null, doing: Promise.resolve(null) }));
@@ -317,7 +317,7 @@ function bring(v: LayerVolume, angle: number, parts: readonly CutPart[], site?: 
       s.doing = s.doing.then(() => again(later)).catch(() => s.kept);
       show();
     };
-    const r = await decodeParts(v.files, angle, wanted, site, { wanted: mine, tell });
+    const r = await decodeParts(v.files, angle, wanted, site, { wanted: mine, tell }, patient);
     // Gone with its worker, or let go, in the meantime.
     if (!r.ok || scans.get(key) !== s) return enough ? have : null;
     // The one before won't be told anymore: this may have the other wind already.
@@ -490,7 +490,8 @@ export class LayerView {
 
     const paint = async ({ v, before }: (typeof shown)[number], i: number): Promise<void> => {
       const key = keyOf(v, angle);
-      const [scan, then] = await Promise.all([bring(v, angle, info.parts, input.site), before && bring(before, angle, info.parts, input.site)]);
+      const seen = v.id === (input.first ?? volumes.at(-1)!.id);
+      const [scan, then] = await Promise.all([bring(v, angle, info.parts, input.site, !seen), before && bring(before, angle, info.parts, input.site, !seen)]);
       if (stale() || problem) return;
       for (const t of scan?.tilts ?? []) tilts.add(Math.round(t * 10) / 10);
       if (scan) this.failing.delete(key);

@@ -38,7 +38,7 @@ export type DecodeRequest =
   /** A volume still being scanned: its real-time chunks, concatenated in order. */
   | { id: number; kind: "l2chunks"; urls: string[]; moment: Moment; angle: number; scale: DecodedScaleId; dealias?: boolean; derive?: DeriveSpec; patient?: boolean }
   /** Several parts of one cut, of a finished volume (one address) or one still being scanned (its chunks). */
-  | { id: number; kind: "l2parts"; urls: string[]; live: boolean; angle: number; parts: CutPart[]; site?: { lat: number; lon: number } }
+  | { id: number; kind: "l2parts"; urls: string[]; live: boolean; angle: number; parts: CutPart[]; site?: { lat: number; lon: number }; patient?: boolean }
   /** Every cut of one moment in a finished volume (the 3D view): one address, or `live`, its chunks. */
   | { id: number; kind: "l2volume"; urls: string[]; live: boolean; moment: Moment; site?: { lat: number; lon: number; heightM?: number } }
   /** How a volume is scanned, from its first record alone. */
