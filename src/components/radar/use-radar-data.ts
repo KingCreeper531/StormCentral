@@ -135,7 +135,7 @@ function useProduct(archived: boolean) {
  * Everything the radar page shows except the loop itself: the settings as they apply right now, the product, the
  * warnings, and each overlay's data. Nothing here changes from one radar frame to the next.
  */
-export function useRadarData({ map, chasersOpen, onAir = false }: { map: MlMap | null; /** The Chasers tab is showing. */ chasersOpen: boolean; /** Broadcast mode, which has its own switches for the map's small signs. */ onAir?: boolean }) {
+export function useRadarData({ map, chasersOpen, onAir = false, later = true }: { map: MlMap | null; /** The Chasers tab is showing. */ chasersOpen: boolean; /** Broadcast mode, which has its own switches for the map's small signs. */ onAir?: boolean; /** The model's hours have a place on the time bar. */ later?: boolean }) {
   const t = useT();
   const loc = useAppStore((s) => s.location);
   const { radar, setRadar } = useRadarSettings(onAir);
@@ -164,7 +164,7 @@ export function useRadarData({ map, chasersOpen, onAir = false }: { map: MlMap |
     speed: radar.speed,
     // In 3D every step of a fade paints the whole ground anew: there one scan takes the other's place at once.
     crossfade: radar.crossfade && !in3d,
-    futureHours: radar.future && !product.isSite ? 6 : 0,
+    futureHours: later && radar.future && !product.isSite ? 6 : 0,
     historyMinutes: radar.history === "4h" ? 240 : radar.history === "2h" ? 120 : 0,
     // Extrapolating velocity or dual-pol means nothing: reflectivity only.
     nowcast: { map, enabled: radar.nowcast && product.family === "reflectivity" },

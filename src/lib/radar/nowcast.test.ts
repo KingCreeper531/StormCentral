@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import "../i18n/all";
-import { viewMoved } from "@/hooks/use-nowcast";
+import { gapAt, nowcastLayers, viewMoved } from "@/hooks/use-nowcast";
+import type { RadarFrame } from "./frames";
 import { translator } from "@/lib/i18n/core";
 import { DEFAULT_RADAR, normalizeRadar, type RadarSettings } from "@/store/app-store";
 import {
@@ -11,6 +12,7 @@ import {
   fieldIsReliable,
   leadFade,
   meanMotion,
+  layOver,
   motionField,
   uniformMotion,
   type Motion,
@@ -118,6 +120,72 @@ describe("cleanMotion", () => {
     expect(fieldIsReliable(field([[2, 1], [2, 1], [2.5, 1], [2, 0.5]], 2))).toBe(true);
     expect(fieldIsReliable(field([[10, 0], [-10, 0], [0, 10], [0, -10]], 2))).toBe(false);
     expect(fieldIsReliable(field([[2, 1], null, null, null], 2))).toBe(false);
+  });
+});
+
+describe("a few showers", () => {
+  it("are followed, one shower on a wide map too, and a stray echo isn't", () => {
+    const [w, h] = [768, 538];
+    const shower = (x: number, y: number, r: number) => {
+      const f = new Float32Array(w * h);
+      for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if (i * i + j * j <= r * r) f[(y + j) * w + x + i] = 2 - Math.hypot(i, j) / r;
+      return f;
+    };
+    // 0.03% of the map: less than a tenth of what it once took.
+    const m = motionField(shower(300, 200, 6), shower(308, 196, 6), w, h, 2)!;
+    expect(m.u[0]).toBeCloseTo(8, 0);
+    expect(m.v[0]).toBeCloseTo(-4, 0);
+    expect(motionField(shower(300, 200, 2), shower(308, 196, 2), w, h, 2)).toBeNull();
+  });
+});
+
+describe("several radars", () => {
+  const scan = (id: string, min: number): RadarFrame => ({ id: `${id}-${min}`, time: min * 60_000, tileUrl: `https://x/${id}/{z}/{x}/{y}`, maxzoom: 7 });
+  const loop = [80, 90, 96, 100].map((m) => scan("noaa", m));
+
+  it("each move by their own two scans, from their own time", () => {
+    const { layers, without } = nowcastLayers(loop, [{ id: "eccc", frames: [72, 78, 84, 90].map((m) => scan("ca", m)) }], true);
+    expect(without).toEqual([]);
+    expect(layers.map(({ id, gapMin, behindMin }) => ({ id, gapMin, behindMin }))).toEqual([
+      { id: "loop", gapMin: 20, behindMin: 0 },
+      { id: "eccc", gapMin: 18, behindMin: 10 },
+    ]);
+  });
+
+  it("leaves out one that can't be had or is long over, and waits for one still asked for", () => {
+    const beside = [{ id: "alaska", frames: [] }, { id: "eccc", frames: [scan("ca", 40), scan("ca", 52)] }, { id: "hawaii", frames: null }];
+    const { layers, without } = nowcastLayers(loop, beside, true);
+    expect(layers.map((l) => l.id)).toEqual(["loop"]);
+    expect(without).toEqual(["alaska", "eccc"]);
+  });
+
+  it("doesn't call a map dry whose middle no radar sees", () => {
+    const around = (lat: number, lon: number): [number, number, number, number] => [lon - 8, lat - 5, lon + 8, lat + 5];
+    // Mexico City has the edge of Texas' radars on a wide map; San Juan and St. John's have their own.
+    expect(gapAt("dry", around(19.4, -99.1))).toBe("blind");
+    expect(gapAt("few", around(19.4, -99.1))).toBe("blind");
+    expect(gapAt("dry", around(18.4, -66.1))).toBe("dry");
+    expect(gapAt("dry", around(47.6, -52.7))).toBe("dry");
+    expect(gapAt("failed", around(19.4, -99.1))).toBe("failed");
+  });
+
+  it("has nothing of the loop's where that only lends its times", () => {
+    expect(nowcastLayers(loop, [], false).layers).toEqual([]);
+  });
+
+  it("lays one picture over the other", () => {
+    const under = new Uint8ClampedArray([1, 1, 1, 255, 2, 2, 2, 255]);
+    layOver(under, new Uint8ClampedArray([9, 9, 9, 0, 8, 8, 8, 200]));
+    expect([...under]).toEqual([1, 1, 1, 255, 8, 8, 8, 200]);
+  });
+
+  it("brings an older scan up to the newest one's time first", () => {
+    const img = new Uint8ClampedArray(64 * 64 * 4);
+    img.set([10, 20, 30, 255], (32 * 64 + 20) * 4);
+    const still = uniformMotion({ cols: 1, rows: 1, block: 64, ox: 0, oy: 0 }, 1, 0);
+    const at = (px: Uint8ClampedArray) => (px.findIndex((v) => v === 10) / 4) % 64;
+    const [ten, twenty] = [...advectFrames(img, 64, 64, still, 2, 10, undefined, 6)].map(at);
+    expect([ten, twenty]).toEqual([36, 46]);
   });
 });
 
