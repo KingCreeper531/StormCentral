@@ -1,4 +1,4 @@
-import { HttpError, retryOnce, withTimeout } from "../api/http";
+import { HttpError, isTransient, retryOnce, withTimeout } from "../api/http";
 
 /**
  * Upstream access for the weather feeds. The default transport is `fetch`
@@ -30,14 +30,18 @@ const fetchTransport: UpstreamTransport = async (url, { headers, timeoutMs }) =>
  * How many requests our server has open to one service at a time. When the National Weather Service doesn't answer
  * browsers, thousands of them ask our server for their own place instead, and passing all of that on would get the
  * server refused, with the warnings it loads for everybody. So the last SLOTS - PLACE_SLOTS are for what everybody
- * shares, which also goes first; and a place that can't have its turn soon is told so at once.
+ * shares, which also goes first; and a place waits its turn for as long as a browser does (one asked for lately has its last answer meanwhile, cache.ts).
  */
 export const SLOTS = 30;
 export const PLACE_SLOTS = 24;
-export const MAX_WAITING = 1_000;
-const MAX_WAIT_MS = 8_000;
+export const MAX_WAITING = 1_500;
+/** Just short of what a browser waits for its place's warnings (15 seconds). */
+export const MAX_WAIT_MS = 13_000;
 /** Asked for one place, address or map section, not for everybody. */
 const FOR_ONE_PLACE = /[?&](point|bbox|bbox\.xmin|geometry|lat|latitude|address|params)=|\/points\//i;
+
+/** No turn to be had. Having waited, it isn't worth waiting all over again. */
+class NoTurn extends HttpError {}
 
 interface Turns {
   open: number;
@@ -54,7 +58,7 @@ export async function inTurn<T>(url: string, run: () => Promise<T>): Promise<T> 
   const { shared, places } = t;
   const place = FOR_ONE_PLACE.test(url);
   if (t.open >= (place ? PLACE_SLOTS : SLOTS)) {
-    const busy = () => new HttpError(`Too many requests to ${host} at the moment`, 503, url);
+    const busy = () => new NoTurn(`Too many requests to ${host} at the moment`, 503, url);
     if (place && places.length >= MAX_WAITING) throw busy();
     // Whoever hands over the turn has counted it already.
     await new Promise<void>((resolve, reject) => {
@@ -99,6 +103,8 @@ export function featuresOf<F>(answer: { features?: F[] }): F[] {
   return answer.features;
 }
 
+const worthAnother = (mayPass = isTransient) => (err: unknown) => !(err instanceof NoTurn) && mayPass(err);
+
 /** `mayPass`: which failures are worth a second try (retryOnce's own rule by default). */
 export function upstreamJson<T>(url: string, { headers, timeoutMs = 12_000, mayPass }: { headers?: Record<string, string>; timeoutMs?: number; mayPass?: (err: unknown) => boolean } = {}) {
   const req = {
@@ -106,7 +112,7 @@ export function upstreamJson<T>(url: string, { headers, timeoutMs = 12_000, mayP
     headers: { ...(typeof window === "undefined" && { "User-Agent": USER_AGENT }), Accept: "application/json", ...headers },
     timeoutMs,
   };
-  return retryOnce(() => inTurn(url, () => transport(url, req)), undefined, mayPass) as Promise<T>;
+  return retryOnce(() => inTurn(url, () => transport(url, req)), undefined, worthAnother(mayPass)) as Promise<T>;
 }
 
 /** Resolves with the body as text; rejects with `HttpError` on a non-2xx status. */
@@ -137,6 +143,8 @@ export function upstreamText(url: string, { timeoutMs = 12_000, noCors = false }
       if (!res.ok) throw new HttpError(`Upstream ${res.status} for ${new URL(url).host}`, res.status, url);
       return res.text();
     }),
+    undefined,
+    worthAnother(),
   );
 }
 
