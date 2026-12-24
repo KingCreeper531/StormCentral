@@ -46,29 +46,54 @@ export function withAge(list: AlertsResponse): AlertsResponse {
 /** The time for a list just loaded. On a server whose clock is still fast, by the list itself (a page has more to go by: device-clock.ts). */
 export const listNow = (changed: string | undefined) => (typeof window === "undefined" ? trueNow() + clockOff(changed, trueNow()) : trueNow());
 
-/** The last list the weather service gave, however long ago. */
+/** The last list the weather service gave, however long ago, and how often in a row it has given none since. */
 let last: AlertsResponse | undefined;
+let failed = 0;
 const nwsNational = async (): Promise<AlertsResponse> =>
   withAge(await cached("alerts:national", 45_000, async () => {
-    const url = nationalAlertsUrl();
-    const raw = await upstreamJson<{ features?: RawAlertFeature[]; updated?: string }>(url, { headers: HEADERS, timeoutMs: 20_000 });
-    hearList(raw.updated);
-    const alerts = normalizeAlerts(featuresOf(raw), listNow(raw.updated)).filter((a) => a.geometry);
-    return (last = fresh({ alerts, updated: new Date(trueNow()).toISOString(), ...(raw.updated && { listChanged: raw.updated }) }));
+    try {
+      const raw = await upstreamJson<{ features?: RawAlertFeature[]; updated?: string }>(nationalAlertsUrl(), { headers: HEADERS, timeoutMs: 20_000 });
+      hearList(raw.updated);
+      const alerts = normalizeAlerts(featuresOf(raw), listNow(raw.updated)).filter((a) => a.geometry);
+      last = fresh({ alerts, updated: new Date(trueNow()).toISOString(), ...(raw.updated && { listChanged: raw.updated }) });
+      failed = 0;
+      return last;
+    } catch (err) {
+      failed++;
+      throw err;
+    }
   }, NATIONAL));
 
-/** Once the last list is old, a weather service that doesn't answer is waited for no longer than this before the archive is asked. */
+/**
+ * One failure can be chance. A server that asks by itself has had several by the time its last list is old. One that only
+ * asks when somebody looks (the Windows app's own, or one just started) hasn't: it asks a second time.
+ */
+const REPEATED = 2;
+const AGAIN_MS = 1_000;
+/** A weather service that has failed is waited for no longer than this before the archive is asked. */
 const LATE_WAIT_MS = 1_000;
-/** The same for a server that has just started and has no last list. */
+/** One that hasn't may only be slow: the archive has neither the warnings' texts nor special weather statements. */
 const FIRST_WAIT_MS = 5_000;
 /** Everybody's storm-based warnings: the weather service's, or while it doesn't answer for over 2 minutes, on our server, those of an archive (`from`). */
 export async function national(): Promise<AlertsResponse> {
-  const mine = nwsNational();
-  if (typeof window !== "undefined") return mine;
-  const wait = !last ? FIRST_WAIT_MS : Date.now() - (came.get(last) ?? 0) > OLD_MS ? LATE_WAIT_MS : null;
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const got = await (wait === null ? mine : Promise.race([mine, new Promise<null>((done) => (timer = setTimeout(() => done(null), wait)))])).catch(() => null);
-  clearTimeout(timer);
+  if (typeof window !== "undefined") return nwsNational();
+  let mine = nwsNational();
+  /** Its list, or null: it failed or takes too long. */
+  const ask = async () => {
+    const wait = last && Date.now() - (came.get(last) ?? 0) <= OLD_MS ? null : failed ? LATE_WAIT_MS : FIRST_WAIT_MS;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    return Promise.race([mine, ...(wait === null ? [] : [new Promise<null>((done) => (timer = setTimeout(() => done(null), wait)))])])
+      .catch(() => null)
+      .finally(() => clearTimeout(timer));
+  };
+  let got = await ask();
+  if (failed && failed < REPEATED) {
+    // An old one that still stands in has the texts, and is three minutes old at most.
+    if (got) return got;
+    await new Promise((r) => setTimeout(r, AGAIN_MS));
+    mine = nwsNational();
+    got = await ask();
+  }
   if (got && !got.old) return got;
   return import("./archive-list").then((m) => m.fromArchive(last)).catch(() => got ?? mine);
 }
