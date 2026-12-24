@@ -3,6 +3,7 @@
 import { RefreshCw } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useOnline } from "@/hooks/use-online";
+import { OTHER_MS } from "@/lib/forecast-load";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
 import { Button } from "./button";
@@ -27,20 +28,22 @@ export const neverLoaded = (q: Pick<FailedQuery, "data" | "errorUpdateCount" | "
 
 /** The first load gets this long before the page says something. */
 const PATIENCE_MS = 4_000;
+/** The forecast has a stand-in, which is asked late and gets its time too: a page mustn't say nobody answers while it's on its way. */
+export const FORECAST_PATIENCE_MS = OTHER_MS + 3_500;
 /** Once a try has failed, only this long: the next one often works. */
 const AFTER_FAILING_MS = 1_500;
 
 /** `neverLoaded`, or still without an answer after a few seconds: the tries go on, but nobody should look at grey boxes meanwhile. */
-export function useNeverLoaded(q: FailedQuery): boolean {
+export function useNeverLoaded(q: FailedQuery, patienceMs = PATIENCE_MS): boolean {
   const never = neverLoaded(q);
   const waiting = q.data == null && !never && q.fetchStatus === "fetching";
   const failing = q.failureCount > 0;
   const [late, setLate] = useState(false);
   useEffect(() => {
     if (!waiting) return;
-    const id = setTimeout(() => setLate(true), failing ? AFTER_FAILING_MS : PATIENCE_MS);
+    const id = setTimeout(() => setLate(true), failing ? AFTER_FAILING_MS : patienceMs);
     return () => clearTimeout(id);
-  }, [waiting, failing]);
+  }, [waiting, failing, patienceMs]);
   if (late && q.data != null) setLate(false);
   return never || (late && q.data == null);
 }

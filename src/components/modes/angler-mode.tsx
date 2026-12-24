@@ -21,7 +21,7 @@ import { useAppStore } from "@/store/app-store";
 import { Rivers } from "../angler/rivers-panel";
 import { TimeSeriesChart } from "../charts/time-series";
 import { MoonDisc } from "../ui/dials";
-import { LoadFailed, useNeverLoaded } from "../ui/load-failed";
+import { FORECAST_PATIENCE_MS, LoadFailed, useNeverLoaded } from "../ui/load-failed";
 import { ScoreReadout } from "../ui/meter";
 import { Row, Skeleton } from "../ui/misc";
 import { Figure, FIGURE_2, Section, Sections } from "../ui/section";
@@ -50,7 +50,7 @@ const sentence = (s: string) => s.charAt(0).toUpperCase() + s.slice(1).toLowerCa
 export function AnglerMode() {
   const t = useT();
   const forecast = useForecast();
-  const failed = useNeverLoaded(forecast);
+  const failed = useNeverLoaded(forecast, FORECAST_PATIENCE_MS);
   const rivers = useRivers();
   const now = useNow(60_000);
   const fmt = useFormat();

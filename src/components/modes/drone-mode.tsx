@@ -20,7 +20,7 @@ import { TimeSeriesChart, type SeriesDef } from "../charts/time-series";
 import { FlightWindows, VERDICT } from "../drone/flight-windows";
 import { kpLevel, roundKp } from "../drone/kp";
 import { CONSTELLATION_STYLE, CONSTELLATIONS, Marker, SkyPlot } from "../drone/sky-plot";
-import { LoadFailed, useNeverLoaded } from "../ui/load-failed";
+import { FORECAST_PATIENCE_MS, LoadFailed, useNeverLoaded } from "../ui/load-failed";
 import { ScoreReadout } from "../ui/meter";
 import { ErrorNote, Skeleton } from "../ui/misc";
 import { Figure, FIGURE_2, FIGURES, Section, Sections } from "../ui/section";
@@ -51,7 +51,7 @@ function rich(text: string, parts: Record<string, React.ReactNode>): React.React
 export function DroneMode() {
   const t = useT();
   const forecast = useForecast();
-  const failed = useNeverLoaded(forecast);
+  const failed = useNeverLoaded(forecast, FORECAST_PATIENCE_MS);
   const kp = useSpaceWeather();
   const gnss = useGnss();
   const now = useNow(60_000);
