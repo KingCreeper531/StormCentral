@@ -24,7 +24,7 @@ export const NONE = -32768;
 /** Also what the weather along a drive needs (fields.ts). */
 const DRIVES = process.env.FORECAST_DRIVE === "1";
 /** All of them together: a finished forecast doesn't wait longer for what only drives need. */
-const DRIVES_MS = 120_000;
+const DRIVES_MS = 300_000;
 /** One is enough: a run then takes some minutes of one core. */
 const WORKERS = Math.max(1, Number(process.env.FORECAST_WORKERS) || 1);
 /** Requests at a time for each worker: enough to keep it busy while others are on their way. */
