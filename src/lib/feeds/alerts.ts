@@ -1,3 +1,4 @@
+import { NWS, pointAlertsUrl } from "../early";
 import { clockOff, normalizeAlert, normalizeAlerts, POLYGON_EVENTS, type RawAlertFeature } from "../alerts";
 import { HttpError } from "../api/http-error";
 import { type LatLon } from "../geo";
@@ -11,11 +12,10 @@ import { badParams, crowded, featuresOf, parseLatLon, upstreamJson, upstreamText
 import { trueNow } from "./true-time";
 import { OLD_MS } from "../warnings-age";
 
-export const NWS = "https://api.weather.gov/alerts/active";
+export { NWS };
 export const HEADERS = { Accept: "application/geo+json" };
 /** Every storm-based warning in the country, and every alert over a point ("35.223,-97.440"). lib/opening-boot asks for them too. */
 export const nationalAlertsUrl = () => `${NWS}?status=actual&message_type=alert,update&event=${POLYGON_EVENTS.map(encodeURIComponent).join(",")}`;
-export const pointAlertsUrl = (point: string) => `${NWS}?status=actual&message_type=alert,update&point=${point}`;
 /**
  * Warnings are only worth showing while they're current. The server may repeat its last answer for 3 minutes when
  * the NWS fails; an app or browser not at all, so it falls back to the server (feeds/browser.ts) or reports the

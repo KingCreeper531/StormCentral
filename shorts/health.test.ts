@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { failuresCheck, pushCheck, report, runChecks, uploadCheck } from "./health";
+import { failuresCheck, pushCheck, report, runChecks, settled, uploadCheck, type Check } from "./health";
 
 const NOW = Date.parse("2026-10-23T12:40:00Z");
 
@@ -8,6 +8,63 @@ describe("health check", () => {
     expect(uploadCheck("2026-10-22T13:20:00Z", NOW).level).toBe("ok");
     expect(uploadCheck("2026-10-21T13:20:00Z", NOW)).toMatchObject({ level: "problem", detail: expect.stringContaining("47 hours ago") });
     expect(uploadCheck(null, NOW).level).toBe("problem");
+  });
+
+  /** YouTube with its newest upload 40 hours ago, and GitHub with these markers of the morning outlook. */
+  const quiet = async (markers: { key: string; created_at: string }[], youtube: Partial<Record<"token" | "uploads", number>> = {}) => {
+    const f = async (url: string | URL | Request) => {
+      const u = String(url);
+      if (u.includes("/channels?")) return Response.json({ items: [{ contentDetails: { relatedPlaylists: { uploads: "UU1" } } }] });
+      if (u.includes("/playlistItems?")) return Response.json(youtube.uploads ? {} : { items: [{ contentDetails: { videoPublishedAt: "2026-10-21T20:40:00Z" } }] }, { status: youtube.uploads ?? 200 });
+      if (u.includes("/caches?")) return Response.json({ actions_caches: markers });
+      return Response.json({ ok: true });
+    };
+    vi.stubGlobal("fetch", async () => Response.json(youtube.token ? { error: "invalid_grant" } : { access_token: "t" }, { status: youtube.token ?? 200 }));
+    vi.useFakeTimers({ toFake: ["setTimeout"] });
+    try {
+      const run = runChecks({ YT_CLIENT_ID: "a", YT_CLIENT_SECRET: "b", YT_REFRESH_TOKEN: "c", GITHUB_TOKEN: "t", GITHUB_REPOSITORY: "o/r" }, f as typeof fetch, NOW);
+      await vi.advanceTimersByTimeAsync(60_000);
+      return (await run).find((c) => c.name.includes("YouTube"))!.level === "ok" ? (await run).find((c) => c.name === "Latest YouTube upload")! : (await run).find((c) => c.name.includes("YouTube"))!;
+    } finally {
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    }
+  };
+
+  it("doesn't miss a video on days without severe weather, when none was due", async () => {
+    // As on December 11 and 12, 2026: the outlook's run had looked, found no risk and ended well.
+    const marker = { key: "shorts-posted-et-outlook-2026-10-22-quiet-123", created_at: "2026-10-22T14:20:00Z" };
+    expect(await quiet([marker])).toMatchObject({ level: "ok", detail: "40 hours ago; the last look at the outlook found nothing to post." });
+    // No look for as long, a video that is said to be up, or no marker: nobody knows why nothing came.
+    expect(await quiet([{ ...marker, created_at: "2026-10-21T14:20:00Z" }])).toMatchObject({ level: "problem" });
+    expect(await quiet([{ ...marker, key: "shorts-posted-et-outlook-2026-10-22" }])).toMatchObject({ level: "problem" });
+    expect(await quiet([])).toMatchObject({ level: "problem", detail: expect.stringContaining("40 hours ago") });
+  });
+
+  it("tells YouTube being down from a login it refuses", async () => {
+    expect(await quiet([], { token: 400 })).toMatchObject({ level: "problem", detail: expect.stringContaining("needs a new refresh token") });
+    expect(await quiet([], { token: 503 })).toMatchObject({ level: "warn", detail: expect.stringContaining("Couldn't check") });
+    expect(await quiet([], { uploads: 503 })).toMatchObject({ level: "warn", detail: "YouTube answered 503." });
+  });
+
+  it("looks again before it calls something a problem, and still tells of it", async () => {
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    const app = (level: Check["level"], detail: string): Check[] => [{ name: "app", level, detail }];
+    const run = vi.fn().mockResolvedValueOnce(app("problem", "Answered 502.")).mockResolvedValue(app("ok", "Up."));
+    expect(await settled(run, [0, 0])).toEqual(app("warn", "Up. Minutes before: Answered 502."));
+    expect(run).toHaveBeenCalledTimes(2);
+    const down = vi.fn(async () => app("problem", "Answered 502."));
+    expect(await settled(down, [0, 0])).toEqual(app("problem", "Answered 502."));
+    expect(down).toHaveBeenCalledTimes(3);
+    const fine = vi.fn(async () => app("ok", "Up."));
+    expect(await settled(fine, [0, 0])).toEqual(app("ok", "Up."));
+    expect(fine).toHaveBeenCalledTimes(1);
+  });
+
+  it("doesn't take GitHub's silence for a day without failed runs", async () => {
+    const f = async (url: string | URL | Request) => (String(url).includes("api.github.com") ? new Response("", { status: 502 }) : Response.json({ ok: true }));
+    const checks = await runChecks({ GITHUB_TOKEN: "t", GITHUB_REPOSITORY: "o/r" }, f as typeof fetch, NOW);
+    expect(checks.find((c) => c.name.startsWith("Posting"))).toMatchObject({ level: "warn", detail: expect.stringContaining("didn't say") });
   });
 
   it("warns on a failed run or two and calls a run of them a problem", () => {

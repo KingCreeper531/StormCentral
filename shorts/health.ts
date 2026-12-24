@@ -14,7 +14,7 @@
 import { appendFileSync } from "node:fs";
 import type { PushState } from "../src/lib/server/push/watch";
 import { ANTHROPIC_API, ANTHROPIC_VERSION } from "./anthropic";
-import { accessToken, credentialsFromEnv } from "./youtube";
+import { accessToken, credentialsFromEnv, passing } from "./youtube";
 
 export type Level = "ok" | "warn" | "problem" | "skip";
 export interface Check {
@@ -60,13 +60,26 @@ export function failuresCheck(failed: Record<string, Failures>, now = Date.now()
   return { name, level: total >= 3 ? "problem" : "warn", detail: bad.map(([w, f]) => `${w}: ${f.n} failed${mended(f) ? `, the last at ${f.last}; it works again` : ""}`).join(", ") };
 }
 
-async function youtube(env: Record<string, string | undefined>, f: Fetch): Promise<Check[]> {
+/** Whether the morning outlook was looked at lately and had nothing to post: its run leaves a marker (youtube-shorts.yml, "Mark today as looked at"). */
+async function quietLately(env: Record<string, string | undefined>, f: Fetch, now: number): Promise<boolean> {
+  const res = await f(`https://api.github.com/repos/${env.GITHUB_REPOSITORY}/actions/caches?per_page=100&sort=created_at&direction=desc&key=shorts-posted-et-outlook-`, {
+    headers: { Authorization: `Bearer ${env.GITHUB_TOKEN}`, Accept: "application/vnd.github+json" },
+    signal: AbortSignal.timeout(20_000),
+  });
+  if (!res.ok) return false;
+  const { actions_caches: markers = [] } = (await res.json()) as { actions_caches?: { key: string; created_at: string }[] };
+  return markers.some((m) => m.key.includes("-quiet-") && now - Date.parse(m.created_at) <= UPLOAD_HOURS * 3_600_000);
+}
+
+async function youtube(env: Record<string, string | undefined>, f: Fetch, now: number): Promise<Check[]> {
   const creds = credentialsFromEnv(env);
   if (!creds) return [{ name: "YouTube", level: "skip", detail: "The YouTube secrets aren't set." }];
   let token: string;
   try {
     token = await accessToken(creds);
   } catch (err) {
+    // Google not answering says nothing about the token.
+    if (passing(err)) throw err;
     return [{ name: "YouTube refresh token", level: "problem", detail: `Rejected: ${err instanceof Error ? err.message : err}. The YT_REFRESH_TOKEN secret needs a new refresh token, made with the same YT_CLIENT_ID and YT_CLIENT_SECRET.` }];
   }
   const out: Check[] = [{ name: "YouTube refresh token", level: "ok", detail: "Works." }];
@@ -76,8 +89,15 @@ async function youtube(env: Record<string, string | undefined>, f: Fetch): Promi
   const ch = (await (await f(`${api}/channels?part=contentDetails&mine=true`, auth)).json()) as { items?: { contentDetails?: { relatedPlaylists?: { uploads?: string } } }[] };
   const uploads = ch.items?.[0]?.contentDetails?.relatedPlaylists?.uploads;
   if (!uploads) return [...out, { name: "Latest YouTube upload", level: "warn", detail: "Couldn't find the channel's uploads." }];
-  const items = (await (await f(`${api}/playlistItems?part=contentDetails&maxResults=1&playlistId=${uploads}`, auth)).json()) as { items?: { contentDetails?: { videoPublishedAt?: string } }[] };
-  return [...out, uploadCheck(items.items?.[0]?.contentDetails?.videoPublishedAt ?? null)];
+  const newest = await f(`${api}/playlistItems?part=contentDetails&maxResults=1&playlistId=${uploads}`, auth);
+  if (!newest.ok) return [...out, { name: "Latest YouTube upload", level: "warn", detail: `YouTube answered ${newest.status}.` }];
+  const items = (await newest.json()) as { items?: { contentDetails?: { videoPublishedAt?: string } }[] };
+  const upload = uploadCheck(items.items?.[0]?.contentDetails?.videoPublishedAt ?? null, now);
+  // Only asked when it matters. When GitHub doesn't say, the problem stands.
+  if (upload.level === "problem" && upload.detail.includes("hours ago") && (await quietLately(env, f, now).catch(() => false))) {
+    return [...out, { ...upload, level: "ok", detail: `${upload.detail.split(" ago")[0]} ago; the last look at the outlook found nothing to post.` }];
+  }
+  return [...out, upload];
 }
 
 async function anthropicKey(env: Record<string, string | undefined>, f: Fetch): Promise<Check> {
@@ -179,8 +199,9 @@ async function workflows(env: Record<string, string | undefined>, f: Fetch, now:
   const failed: Record<string, Failures> = {};
   for (const w of WATCHED) {
     const bad = await runs(w, `status=failure&per_page=100&created=>${since}`);
-    const n = bad?.total_count ?? 0;
-    failed[w] = { n, last: bad?.workflow_runs?.[0]?.created_at, works: !!n && (await runs(w, "status=completed&per_page=1"))?.workflow_runs?.[0]?.conclusion === "success" };
+    if (!bad) return { name: "Posting workflows (last 24 h)", level: "warn", detail: `GitHub didn't say how ${w} went.` };
+    const n = bad.total_count ?? 0;
+    failed[w] = { n, last: bad.workflow_runs?.[0]?.created_at, works: !!n && (await runs(w, "status=completed&per_page=1"))?.workflow_runs?.[0]?.conclusion === "success" };
   }
   return failuresCheck(failed, now);
 }
@@ -210,7 +231,7 @@ export async function runChecks(env: Record<string, string | undefined> = proces
   };
   return (
     await Promise.all([
-      safe("YouTube", youtube(env, f)),
+      safe("YouTube", youtube(env, f, now)),
       safe("Anthropic API key", anthropicKey(env, f)),
       safe("Sites", sites(f)),
       safe("Database", database(f)),
@@ -220,8 +241,21 @@ export async function runChecks(env: Record<string, string | undefined> = proces
   ).flat();
 }
 
+/** The checks, up to three times while they find a problem: one that's gone minutes later (a restart, a lost answer) needs nobody. */
+export async function settled(run: () => Promise<Check[]> = runChecks, waits: readonly number[] = [60_000, 120_000]): Promise<Check[]> {
+  const seen = new Map<string, string>();
+  for (let i = 0; ; i++) {
+    const checks = await run();
+    const problems = checks.filter((c) => c.level === "problem");
+    if (!problems.length || waits[i] === undefined) return checks.map((c) => (c.level !== "problem" && seen.has(c.name) ? { ...c, level: "warn", detail: `${c.detail} Minutes before: ${seen.get(c.name)}` } : c));
+    for (const c of problems) seen.set(c.name, c.detail);
+    console.log(`Looking again in ${waits[i]! / 1000} seconds: ${problems.map((c) => c.name).join(", ")}.`);
+    await new Promise((r) => setTimeout(r, waits[i]));
+  }
+}
+
 async function main() {
-  const checks = await runChecks();
+  const checks = await settled();
   const md = report(checks);
   console.log(md);
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${md}\n`);

@@ -10,6 +10,7 @@ import { ClockWatcher } from "@/components/shell/clock-watcher";
 import { DesktopTraySync } from "@/components/shell/desktop-tray-sync";
 import { LocationFollower } from "@/components/shell/location-follower";
 import { ChaserBeaconWhenSharing } from "@/components/community/chaser-beacon-when-sharing";
+import { readWarningsFirst } from "@/hooks/queries";
 import { isTransient, retryDelay } from "@/lib/api/http";
 import { putRightAtTheBorder } from "@/lib/border-forecast";
 import { trueNow } from "@/lib/feeds/true-time";
@@ -61,21 +62,22 @@ export function restoreStores(stores: readonly RestorableStore[] = [useAppStore,
 }
 
 export function Providers({ children }: { children: React.ReactNode }) {
-  const [queryClient] = useState(
-    () =>
-      new QueryClient({
-        defaultOptions: {
-          queries: {
-            refetchOnWindowFocus: true,
-            refetchIntervalInBackground: false,
-            // Busy or unreachable services get a few tries with backoff; bad params and 404s don't.
-            retry: (count, err) => count < 4 && isTransient(err),
-            retryDelay,
-            gcTime: 30 * 60_000,
-          },
+  const [queryClient] = useState(() => {
+    const client = new QueryClient({
+      defaultOptions: {
+        queries: {
+          refetchOnWindowFocus: true,
+          refetchIntervalInBackground: false,
+          // Busy or unreachable services get a few tries with backoff; bad params and 404s don't.
+          retry: (count, err) => count < 4 && isTransient(err),
+          retryDelay,
+          gcTime: 30 * 60_000,
         },
-      }),
-  );
+      },
+    });
+    if (typeof window !== "undefined") void readWarningsFirst(client, savedSettings());
+    return client;
+  });
   // With no storage (SSR) this is a no-op persister, so the tree is identical on both sides.
   const [persister] = useState(() =>
     createSyncStoragePersister({

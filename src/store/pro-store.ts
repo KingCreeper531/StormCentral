@@ -5,7 +5,7 @@
  * sync bus instead (lib/pro/sync.ts) so it never re-renders React.
  */
 import { create } from "zustand";
-import { createJSONStorage, persist } from "zustand/middleware";
+import { persist } from "zustand/middleware";
 import { isLayerId } from "@/lib/pro/layers/saved";
 import { isProProductId, type ProProductId } from "@/lib/pro/products";
 import { WEAKEST_AIR } from "@/lib/pro/wind/wind-look";
@@ -15,6 +15,7 @@ import { COMPARE_MODELS, DEFAULT_COMPARE, ENSEMBLES } from "@/lib/weather/meteog
 import type { LatLon } from "@/lib/geo";
 import type { Ring } from "@/lib/warngen/geometry";
 import { WARN_PRODUCTS, type WarnBasis, type WarnKind, type WarnThreat } from "@/lib/warngen/products";
+import { deviceStorage } from "./shared-storage";
 
 export const LAYOUTS = ["1x1", "1x2", "2x2", "3x3"] as const;
 export type Layout = (typeof LAYOUTS)[number];
@@ -313,7 +314,7 @@ export const useProStore = create<ProState>()(
     {
       name: "stormcentral:pro",
       version: 1,
-      storage: createJSONStorage(() => localStorage),
+      storage: deviceStorage(),
       partialize: (s) => ({
         layout: s.layout,
         panes: s.panes,

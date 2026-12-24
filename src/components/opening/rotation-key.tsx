@@ -2,7 +2,7 @@
 
 import { useT } from "@/lib/i18n/use-t";
 import type { StormMark } from "@/lib/map-marks";
-import { TVS_KEY } from "@/lib/tvs-marks";
+import { TVS_KEY } from "@/lib/tvs-shape";
 import { cn } from "@/lib/utils";
 import { useAppStore } from "@/store/app-store";
 import { TvsIcon } from "../map/layers/mark-icons";

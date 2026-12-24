@@ -27,9 +27,13 @@ let askNow = false;
 let list: { changed: number; even: number } | null = null;
 const listeners = new Set<() => void>();
 
-/** Calls `changed` when it turns out that the clock is wrong, or by how much, or that it was put right. */
-export function onClockChange(changed: () => void): () => void {
+/**
+ * Calls `changed` when it turns out that the clock is wrong, or by how much, or that it was put right. `known`: what it
+ * was off by when the caller last looked. If that has changed before it began to listen, it's told at once.
+ */
+export function onClockChange(changed: () => void, known = clockOffset()): () => void {
   listeners.add(changed);
+  if (known !== clockOffset()) changed();
   return () => void listeners.delete(changed);
 }
 

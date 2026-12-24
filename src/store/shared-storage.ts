@@ -1,7 +1,33 @@
 "use client";
 
 import { createJSONStorage, type PersistOptions, type PersistStorage } from "zustand/middleware";
+import { saveHere } from "@/lib/make-room";
 import { mergeChanges, sameJson } from "@/lib/merge";
+
+/**
+ * This device's storage for a store. None when site data is blocked: the store then runs on its defaults.
+ *
+ * With no room left at all, a change holds for this visit and goes with the next save. Thrown on, it would come out of
+ * the store's `set` and take down the page that changed something, with the warnings on it. `tells`: for a store that
+ * catches that itself and says so.
+ */
+export function deviceStorage<P>(tells?: boolean): PersistStorage<P> | undefined {
+  const json = createJSONStorage<P>(() => localStorage);
+  return (
+    json && {
+      ...json,
+      // False: not saved.
+      setItem: (name, value) => {
+        try {
+          saveHere(name, JSON.stringify(value));
+        } catch (err) {
+          if (tells) throw err;
+          return false;
+        }
+      },
+    }
+  );
+}
 
 /**
  * persist's options for settings that several open tabs or windows write to.
@@ -12,11 +38,11 @@ import { mergeChanges, sameJson } from "@/lib/merge";
  * `upgrade`: settings an older version stored, as this one stores them, for a
  * store whose `merge` reads those differently. A save would otherwise mix the
  * two, and the next visit couldn't tell which it has.
+ * `tells`: a save that fails is thrown on (`deviceStorage`).
  */
-export function sharedSettings<S, P>({ upgrade = (saved) => saved, ...options }: PersistOptions<S, P> & Required<Pick<PersistOptions<S, P>, "partialize" | "merge">> & { upgrade?: (saved: P) => P }): PersistOptions<S, P> {
+export function sharedSettings<S, P>({ upgrade = (saved) => saved, tells, ...options }: PersistOptions<S, P> & Required<Pick<PersistOptions<S, P>, "partialize" | "merge">> & { upgrade?: (saved: P) => P; tells?: boolean }): PersistOptions<S, P> {
   const { partialize, merge } = options;
-  // None when site data is blocked: the store then runs on its defaults.
-  const json = createJSONStorage<P>(() => localStorage);
+  const json = deviceStorage<P>(tells);
   if (!json) return { ...options, storage: undefined };
   /**
    * This tab's settings as last loaded or saved: whatever differs from them is its own change. Taken after the store's
@@ -44,9 +70,9 @@ export function sharedSettings<S, P>({ upgrade = (saved) => saved, ...options }:
       },
       setItem: (name, value) => {
         const theirs = mine === undefined ? null : stored(name, value.version);
-        json.setItem(name, theirs ? { ...value, state: mergeChanges(mine, value.state, theirs, "mine") } : value);
-        // Only now: a change that couldn't be saved (no room) goes with the next save.
-        mine = value.state;
+        const saved = json.setItem(name, theirs ? { ...value, state: mergeChanges(mine, value.state, theirs, "mine") } : value);
+        // A change that couldn't be saved (no room) goes with the next save.
+        if (saved !== false) mine = value.state;
       },
     },
     merge: (saved, current) => {

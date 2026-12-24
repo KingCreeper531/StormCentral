@@ -3,6 +3,7 @@ import { clockwise } from "./dealias";
 import { azimuthalShear, median3x3, nrotField, patchHalf, shearThreshold } from "./nrot";
 import { gateValues } from "./polar";
 import { gateAt, KT, polarSweep, random, rankine } from "./test-sweeps";
+import { workedMs } from "@/lib/test-speed";
 
 const DEG = Math.PI / 180;
 
@@ -138,9 +139,9 @@ describe("NROT timing", () => {
     nrotField(s);
     const times: number[] = [];
     for (let k = 0; k < 7; k++) {
-      const t0 = performance.now();
+      const t0 = workedMs();
       nrotField(s);
-      times.push(performance.now() - t0);
+      times.push(workedMs() - t0);
     }
     times.sort((a, b) => a - b);
     console.log(`NROT 720 × 1192: median ${times[3]!.toFixed(0)} ms`);

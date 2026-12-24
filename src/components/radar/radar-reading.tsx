@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { useRadarReading } from "@/hooks/use-radar-reading";
+import type { StormWords } from "@/lib/opening";
 import { Told } from "@/lib/radar/reading-told";
 import { useAppStore } from "@/store/app-store";
 import { useLoop } from "./loop-context";
@@ -15,9 +16,9 @@ const CLEAR_MS = 15_000;
  * reading-told.ts, but not while a warning is in effect (`warned`), which comes first. Its code loads after the page
  * (reading-line.tsx).
  */
-export function Reading({ archived, warned }: { archived: boolean; warned: boolean }) {
+export function Reading({ archived, warned, storm = null }: { archived: boolean; warned: boolean; /** The one the arrival line tells of: the same words and the same time here. */ storm?: StormWords | null }) {
   const { loop } = useLoop();
-  const said = useRadarReading(loop, archived);
+  const said = useRadarReading(loop, archived, storm?.passes ? null : storm);
   const live = useRef<HTMLDivElement>(null);
   const words = useRef("");
   const place = useAppStore((s) => `${s.location.lat},${s.location.lon}`);
