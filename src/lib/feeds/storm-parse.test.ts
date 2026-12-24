@@ -435,6 +435,7 @@ describe("report presentation", () => {
     expect(placeName("4 SSE ST. LOUIS")).toBe("4 SSE St. Louis");
     expect(placeName("1 E O'NEILL")).toBe("1 E O'Neill");
     expect(placeName("2 N WINSTON-SALEM")).toBe("2 N Winston-Salem");
+    expect(placeName("2 S MCALLEN")).toBe("2 S McAllen");
     expect(placeName("US-30 AND I-35")).toBe("US-30 and I-35");
     expect(placeName("Already Mixed")).toBe("Already Mixed");
     expect(placeName(null)).toBe("");

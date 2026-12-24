@@ -590,7 +590,7 @@ export function placeName(s: string | null | undefined): string {
           if (KEEP_UPPER.has(up)) return up;
           const low = seg.toLowerCase();
           if (i > 0 && SMALL_WORDS.has(low)) return low;
-          return low.replace(/(^|[.'(])([a-z])/g, (_, pre: string, c: string) => pre + c.toUpperCase());
+          return low.replace(/(^|[.'(])([a-z])/g, (_, pre: string, c: string) => pre + c.toUpperCase()).replace(/^Mc([a-z])/, (_, c: string) => `Mc${c.toUpperCase()}`);
         })
         .join(""),
     )
