@@ -1,0 +1,50 @@
+"""The winter test, by RULES-WINTER.md: says for each condition whether it holds. Opened once. python3 code/wintest.py <set.json> <maps folder>"""
+import sys,json,re,subprocess,os; sys.path.insert(0,"code"); import numpy as np,noaa; from scipy import ndimage as nd; from net import *
+from score import moment,report
+from raw import MP
+S,D=sys.argv[1:3]; F=json.load(open(S))["frames"]
+for f in F:
+    for p in(f"{D}/{f['id']}.v2.grid",f"{D}/{f['id']}.st",f"truth/{f['id']}.json.gz",f"raw/{f['id']}/base.gz",f"raw/{f['id']}/hsr.gz",f"data/sbw/{f['id']}.json"): assert os.path.exists(p),p
+R=[moment(f["id"],D,["v2"]) for f in F]; case=[f["case"] for f in F]; sc,res=report(R,case,["v2"]); ok=[]
+def say(t,b): ok.append(b); print(("HOLDS  " if b else "FAILS  ")+t)
+rg=lambda x:"%+.1f (%+.1f to %+.1f)"%(x[0],*np.percentile(x[1:],[2.5,97.5])); print("\nWhat decides")
+for cut in(5,15):
+    C=np.arange(cut,61,.5); T={n:sc.tab(n,C) for n in("NOAA base","NOAA lowest","v2")}
+    for r in("NOAA base","NOAA lowest"):
+        q=np.minimum(T["v2"][1][:,0],T[r][1][:,0]); f=lambda m:np.array([np.interp(q[k],T[m][1][k,::-1],T[m][0][k,::-1]) for k in range(len(q))]); e=f("v2")-f(r); say("(a) %d dBZ, rain seen at equally many dry places, ours minus %s: %s"%(cut,r,rg(e)),np.percentile(e[1:],2.5)>0)
+    d=res[cut]["v2"]-res[cut]["NOAA base"]; say("(b) %d dBZ, old score, ours minus NOAA base: %s, limit -%d"%(cut,rg(d),1 if cut==5 else 2),d[0]>=-(1 if cut==5 else 2))
+LA=54.995-np.arange(3500)/100; LO=-129.995+np.arange(7000)/100; K2=1.112**2*np.cos(np.radians(LA)); false=[]; asked=0; os.makedirs("maps/near",exist_ok=True)
+def around(f):
+    """NOAA's strongest echo of both maps in every file from 5 minutes before to 5 after"""
+    T=dt.datetime.strptime(f["time"],"%Y-%m-%dT%H:%M:%SZ"); m=None
+    for k,(p,_) in MP.items():
+        for t in sorted({(T+dt.timedelta(minutes=x)).replace(minute=0,second=0) for x in(-5,5)}):
+            for x in ls(MR,f"CONUS/{p}/{t:%Y%m%d}/MRMS_{p}_{t:%Y%m%d-%H}"):
+                a=dt.datetime.strptime(re.search(r"_(\d{8}-\d{6})\.",x[0])[1],"%Y%m%d-%H%M%S")
+                if abs((a-T).total_seconds())<=300:
+                    n="maps/near/"+x[0].split("/")[-1]
+                    if not os.path.exists(n): open(n,"wb").write(get(MR+"/"+x[0]))
+                    g=noaa.read(n); m=g if m is None else np.maximum(m,g)
+    return m
+for f in F:
+    o=noaa.lev(np.fromfile(f"{D}/{f['id']}.v2.grid",np.uint8).reshape(3500,7000)); big=np.nan_to_num(o,nan=-99)>=45
+    l,n=nd.label(big,np.ones((3,3)))
+    if not n: continue
+    shown=np.maximum(noaa.read(f"raw/{f['id']}/base.gz"),noaa.read(f"raw/{f['id']}/hsr.gz")); more=None; box=nd.find_objects(l); km2=nd.sum(np.broadcast_to(K2[:,None],big.shape),l,range(1,n+1))
+    for q in range(1,n+1):
+        if km2[q-1]<1: continue
+        b=box[q-1]; y,x=np.nonzero(l[b]==q); y=y+b[0].start; x=x+b[1].start
+        w=int(np.ceil(10/(1.112*np.cos(np.radians(LA[y].max()))))); s=(slice(max(0,y.min()-9),y.max()+10),slice(max(0,x.min()-w),x.max()+w+1)); Y,X=np.meshgrid(np.arange(3500)[s[0]],np.arange(7000)[s[1]],indexing="ij")
+        def strongest(g):
+            j,i=np.nonzero(g[s]>=40)
+            if not len(j): return False
+            a,b_=Y[j,i],X[j,i]; return any((((a-v)*1.112)**2+((b_-u)*1.112*np.cos(np.radians(LA[v])))**2).min()<=100 for v,u in zip(y,x))
+        if strongest(shown): continue
+        asked+=1
+        if more is None: more=around(f)
+        if not strongest(more): false.append((f["id"],round(float(LA[int(y.mean())]),2),round(float(LO[int(x.mean())]),2),round(float(km2[q-1]),1),float(o[y,x].max())))
+say("(c) false storms by the new rule: %d (%d patches needed the files around the moment)"%(len(false),asked),not false); [print("      ",x) for x in false]
+run=lambda *a:subprocess.run([sys.executable,*a],capture_output=True,text=True,check=True).stdout
+j=run("code/farmjudge.py",D,"v2",S); m=re.search(r"cores kept: ([\d.]+)% of (\d+) km2; over always-echo places ([\d.]+)% of (\d+)",j); say("(d) cores kept %s%% of %s km2, over places that always echo %s%% of %s"%m.groups(),float(m[1])>=98 and (float(m[3])>=96 or int(m[4])==0))
+h=run("code/holes.py",D); say("(e) "+h.split("\n")[0],int(re.search(r"with 6 km around in (\d+)",h)[1])==0)
+print("\nRESULT:","from October to April the map may be switched on" if all(ok) else "the map isn't switched on anywhere"); print("\n"+j+"\n"+h)
