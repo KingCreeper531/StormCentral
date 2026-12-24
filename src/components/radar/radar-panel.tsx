@@ -127,17 +127,17 @@ export function TabBody({ tab, data: d, uncovered = false, selection, actions }:
   }
 }
 
-/** Over a detail that takes the list's place: the way back, and what it is. */
+/** Over a detail that takes the list's place: the way back, and what it is. With large text the buttons keep their size and the rest goes under the title, so its words stay whole. */
 export function DetailHeader({ active, onBack, children }: { active: ActiveSelection; onBack: () => void; children?: React.ReactNode }) {
   const t = useT();
   const id = useId();
   return (
-    <div className="flex min-h-11 items-center gap-2 py-0.5 pr-1.5 pl-1 md:pl-2.5">
+    <div className="flex min-h-11 flex-wrap items-center gap-x-2 [--spacing:4px] py-0.5 pr-1.5 pl-1 md:pl-2.5">
       <IconButton label={t("Back to list")} onClick={onBack} className="pointer-fine:size-10">
         <ChevronLeft className="size-5" aria-hidden />
       </IconButton>
       {active.kind === "alert" && <HazardSwatch color={active.alert.color} />}
-      <h2 id={id} className="min-w-0 flex-1 text-sm leading-tight font-semibold break-words text-ink">
+      <h2 id={id} className="min-w-0 flex-1 basis-[6.5rem] text-sm leading-tight font-semibold break-words text-ink">
         {selectionTitle(active, t)}
       </h2>
       {children}

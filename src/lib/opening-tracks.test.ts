@@ -6,7 +6,7 @@ import type { WeatherAlert } from "./api/types";
 import { setTimePrefs } from "./clock";
 import { translator } from "./i18n/core";
 import { arrivingWords, trackingRows, type Speaking } from "./opening";
-import { announceNew, hasTrackedTime, mainTracks, MAX_TRACKS, saidByLead, sameMarks, stormMarks, trackLines, type Said } from "./opening-tracks";
+import { announceNew, hasTrackedTime, mainTracks, MAX_TRACKS, saidByLead, sameMarks, stormMarks, surelyMisses, trackLines, type Said } from "./opening-tracks";
 import type { IncomingStorm, PassingStorm } from "./storm-eta";
 import { slabLevel } from "./warning-advice";
 import { UNIT_PRESETS } from "./weather/units";
@@ -38,15 +38,15 @@ describe("trackLines", () => {
     expect(a).toMatchObject({ id: "arriving-a", kind: "hail", title: "Heaviest rain and hail", shortTitle: "Heaviest rain, hail", tag: "Rain, hail" });
     expect(a!.label[0]).toBe("Heaviest rain and hail,");
     expect(plain(a!.label[1]!)).toMatch(/^\d+ mi west now$/);
-    expect(b).toMatchObject({ id: "passing-b", kind: "rotation", tag: "Rotation" });
-    expect([b!.shortTitle, ...b!.label].map(plain)).toEqual(["Rotation, 7 mi south", "Rotation passes", "7 mi south of Norman"]);
+    expect(b).toMatchObject({ id: "passing-b", kind: "rotation", tag: "Rotating storm" });
+    expect([b!.shortTitle, ...b!.label].map(plain)).toEqual(["Rotation, 7 mi south", "Rotating storm may pass", "7 mi south of Norman"]);
     expect(plain(a!.time)).toBe("7:48 PM");
   });
 
   it("only talks of hail when there is some worth naming, and of rotation when it's coming here", () => {
     expect(lines([hail({ maxHailIn: 0.25 })])[0]).toMatchObject({ kind: "rain", tag: "Rain" });
     expect(lines([hail({ maxHailIn: null })])[0]!.shortTitle).toBe(lines([hail({ maxHailIn: null })])[0]!.title);
-    expect(lines([hail({ level: 4, tvs: "TVS" })])[0]).toMatchObject({ kind: "rotation", tag: "Rotation" });
+    expect(lines([hail({ level: 4, tvs: "TVS" })])[0]).toMatchObject({ kind: "rotation", tag: "Rotating storm" });
   });
 
   it("is translated", () => {
@@ -64,6 +64,11 @@ describe("mainTracks", () => {
     expect(mainTracks(many)).toHaveLength(MAX_TRACKS);
     expect(mainTracks(many, 2).map((l) => l.id)).toEqual(["arriving-a", "passing-b"]);
     expect(mainTracks(many.slice(0, 2)).map((l) => l.id)).toEqual(["arriving-a", "arriving-c"]);
+  });
+  it("never leaves out the next storm to come for later rotating ones", () => {
+    const some = lines([hail({ arrivesAt: NOW + 9 * MIN }), hail({ id: "r", level: 4, arrivesAt: NOW + 21 * MIN })], [pass({ passesAt: NOW + 44 * MIN })]);
+    expect(mainTracks(some, 2).map((l) => l.id)).toEqual(["arriving-a", "arriving-r"]);
+    expect(mainTracks(some, 1).map((l) => l.id)).toEqual(["arriving-r"]);
   });
 });
 
@@ -193,5 +198,32 @@ describe("announceNew", () => {
 
   it("leaves watches and advisories alone", () => {
     expect(announceNew([alert("1", "Tornado Watch"), alert("2", "Wind Advisory")], { ends: {}, levels: {} }, NORMAN, say)).toBeNull();
+  });
+});
+
+describe("what a storm means, in plain words", () => {
+  const plain1 = (l: ReturnType<typeof lines>[number]) => `${l.plain.head} | ${plain(l.plain.rest)}`;
+  it("says what comes, and when", () => {
+    expect(plain1(lines([hail()])[0]!)).toBe("Heavy rain and hail here | About 7:48 PM.");
+    expect(plain1(lines([hail({ maxHailIn: null })])[0]!)).toBe("Heavy rain here | About 7:48 PM.");
+    expect(plain1(lines([hail({ level: 4, tvs: "TVS" })])[0]!)).toBe("Rotating storm heading here | About 7:48 PM. It could make a tornado.");
+  });
+  it("speaks of a tornado only where the radar shows rotation, and never says there is one", () => {
+    for (const level of [0, 1, 2] as const) expect(JSON.stringify(lines([hail({ level })]).map((l) => l.plain))).not.toMatch(/tornado|rotat/i);
+    for (const l of [...lines([hail({ level: 3, meso: 8 })]), ...lines([], [pass()])]) expect(JSON.stringify(l.plain)).toMatch(/could make a tornado/);
+  });
+  it("says it passes by only when the miss is larger than the track can be off", () => {
+    const at = (min: number, closestKm: number) => lines([], [pass({ passesInMin: min, passesAt: NOW + min * MIN, closestKm })])[0]!;
+    // 9 miles off in 20 minutes, when a track may be off by 10 km; in 40 minutes it may be off by 20.
+    expect(plain1(at(20, 14.5))).toBe("Rotating storm passes by | 9 mi south. It could make a tornado.");
+    expect(plain1(at(40, 14.5))).toBe("Rotating storm may pass close by | About 9 mi south. It could make a tornado.");
+    expect(surelyMisses(10, 20)).toBe(false);
+    expect(surelyMisses(10.1, 20)).toBe(true);
+  });
+  it("says it in Spanish, with one full stop", () => {
+    expect(lines([hail({ level: 4 })], [pass({ passesInMin: 5, passesAt: NOW + 5 * MIN })], es).map(plain1)).toEqual([
+      "Tormenta con rotación pasa cerca | A 11 km al sur. Podría formar un tornado.",
+      "Tormenta con rotación viene hacia aquí | Hacia las 7:48 p. m. Podría formar un tornado.",
+    ]);
   });
 });

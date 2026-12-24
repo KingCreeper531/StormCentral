@@ -78,9 +78,10 @@ final class StoredForecast {
     /**
      * Puts the stored days and hours, from now on, into a refresh of the widget
      * ({now, days, hours} as WeatherWidgetData stores them), whose own request
-     * then only told the conditions right now.
+     * then only told the conditions right now. {@code seen}: today's readings so
+     * far ({@link #seen}).
      */
-    static void fill(JSONObject fresh, JSONObject f, long now) throws JSONException {
+    static void fill(JSONObject fresh, JSONObject f, JSONObject seen, long now) throws JSONException {
         String date = dateAt(f, now);
         JSONArray days = new JSONArray();
         JSONArray allDays = f.optJSONArray("days");
@@ -101,8 +102,51 @@ final class StoredForecast {
         JSONObject today = today(f, now);
         JSONObject conditions = fresh.optJSONObject("now");
         if (today == null || conditions == null) return;
-        conditions.put("hiC", today.get("hiC"));
-        conditions.put("loC", today.get("loC"));
+        // A forecast some hours old may be past already: what it is now, or was earlier today, is part of today.
+        double high = widest(number(today, "hiC"), number(seen, "hiC"), true);
+        double low = widest(number(today, "loC"), number(seen, "loC"), false);
+        conditions.put("hiC", high);
+        conditions.put("loC", low);
+        JSONObject first = days.optJSONObject(0);
+        if (first != null && date.equals(first.optString("date"))) first.put("hiC", high).put("loC", low);
+    }
+
+    /**
+     * The highest and lowest temperature the widget has had for "now" since the
+     * place's midnight: {lat, lon, date, hiC, loC}. {@code raw}: what was kept
+     * before; {@code conditions}: the "now" of the last snapshot and of a new one.
+     * Only readings: a forecast high is given up when a newer forecast is lower.
+     */
+    static JSONObject seen(String raw, JSONObject f, long now, JSONObject... conditions) throws JSONException {
+        String date = dateAt(f, now);
+        double high = Double.NaN;
+        double low = Double.NaN;
+        try {
+            JSONObject was = new JSONObject(raw == null ? "{}" : raw);
+            if (date.equals(was.optString("date"))
+                    && Math.abs(number(was, "lat") - number(f, "lat")) <= 1e-4
+                    && Math.abs(number(was, "lon") - number(f, "lon")) <= 1e-4) {
+                high = number(was, "hiC");
+                low = number(was, "loC");
+            }
+        } catch (JSONException e) {
+            // Unreadable: today starts over.
+        }
+        for (JSONObject c : conditions) {
+            long at = c == null ? IsoTime.NONE : IsoTime.parse(c.optString("time"));
+            if (at == IsoTime.NONE || !date.equals(dateAt(f, at))) continue;
+            high = widest(high, number(c, "tempC"), true);
+            low = widest(low, number(c, "tempC"), false);
+        }
+        JSONObject out = copy(f, "lat", "lon").put("date", date);
+        if (!Double.isNaN(high)) out.put("hiC", high).put("loC", low);
+        return out;
+    }
+
+    /** The higher (or lower) of two, or the one that's known. */
+    private static double widest(double a, double b, boolean higher) {
+        if (Double.isNaN(a) || Double.isNaN(b)) return Double.isNaN(a) ? b : a;
+        return higher ? Math.max(a, b) : Math.min(a, b);
     }
 
     private static JSONObject copy(JSONObject from, String... keys) throws JSONException {
