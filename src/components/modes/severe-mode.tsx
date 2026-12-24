@@ -22,7 +22,7 @@ import { KeyButton, KeyPanel, LegendCard, ScaleWords } from "../radar/legend-car
 import { LoopProvider, useLoop } from "../radar/loop-context";
 import { RadarReading } from "../radar/reading-line";
 import { FloodZonesKey, LayerLegends, MapNotes } from "../radar/map-notes";
-import { Archive, Drawing, LoopExport } from "../radar/on-demand";
+import { Archive, ColorHint, Drawing, LoopExport } from "../radar/on-demand";
 import { SHORT_QUERY, useColumnWidth } from "../radar/column-size";
 import { HiddenColumn, RadarColumn, useColumnOpen } from "../radar/radar-column";
 import { RadarMap } from "../radar/radar-map";
@@ -303,7 +303,7 @@ export function SevereMode() {
   return (
     <LoopProvider options={data.loopOptions}>
       <LoopKeys />
-      <RadarReading archived={archived} warned={!!opening.opening.warning} storm={opening.opening.storm} />
+      <RadarReading archived={archived} warned={!!opening.opening.warning} model={opening} />
       <div
         ref={pageRef}
         // What the keyboard reaches here stops above the sheet, not under it.
@@ -393,7 +393,10 @@ export function SevereMode() {
               // Phones: above the sheet while it's half open.
               style={sheetOver ? { bottom: sheetOver + 10 } : undefined}
             >
-              <MapNotes data={data} legends={desktop && !short} calm={!!calm && !wanted} led={!!opening.opening.storm || opening.opening.alerts.length > 0} onPickDate={pickDate} className="flex-1" />
+              <div className="flex min-w-0 flex-1 flex-col items-start gap-2">
+                {!sheetOver && <ColorHint data={data} />}
+                <MapNotes data={data} legends={desktop && !short} calm={!!calm && !wanted} led={!!opening.opening.storm || opening.opening.alerts.length > 0} onPickDate={pickDate} className="w-full" />
+              </div>
               {(!desktop || short) && (
                 <ZoomPair map={map} onTouch={touched} before={<WideViewButton {...wideView} icon className={ZOOM_BUTTON} />} hidden={!!calm && !wanted} className="pointer-events-auto ml-auto" />
               )}

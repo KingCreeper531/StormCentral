@@ -355,6 +355,7 @@ describe("readingWords", () => {
     // Heavy rain here doesn't end while another storm is on its way; the line's own may be this one.
     expect(say({ here: 3, ends: 7 }).text).toBe("Heavy rain here now, ending in about 5 minutes (our estimate).");
     expect(say({ here: 3, ends: 7 }, { track })).toMatchObject({ text: "Heavy rain here now. Rain and hail about 12:35\u00a0PM (our estimate).", danger: { minutes: 0, hail: false } });
+    expect(say({ here: 1, strongMay: true }, { track: { ...track, minutes: 25, turns: "The radar sees it turning." } }).text).toBe("Light rain here now. Rain and hail about 12:35\u00a0PM (our estimate). The radar sees it turning.");
     expect(say({ here: 3, ends: 7 }, { track: { ...track, minutes: 6 } }).text).toBe("Heavy rain here now.");
     // "May" is about this storm where the line has it soon, and another where it's much later.
     expect(say({ here: 1, strongMay: true }, { track: { ...track, minutes: 25 } }).text).toBe("Light rain here now. Rain and hail about 12:35\u00a0PM (our estimate).");

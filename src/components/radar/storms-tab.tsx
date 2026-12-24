@@ -2,6 +2,7 @@
 
 import { memo } from "react";
 import { useIn48 } from "@/hooks/use-in48";
+import { haversineKm } from "@/lib/geo";
 import { useT } from "@/lib/i18n/use-t";
 import { LSR_HOURS } from "@/lib/nearby-reports";
 import { inTyphoonWaters } from "@/lib/radar/beyond";
@@ -32,12 +33,35 @@ function Section({ title, pending, error, what, children }: { title: string; pen
   );
 }
 
+/** Some two days away for most of them (620 miles). */
+const NEAR_CYCLONE_KM = 1000;
+
 /** Cameras, tropical cyclones, the radar's storm cells (or only the detected rotations) and every NWS storm report: whichever layers are on. */
 export const StormsTab = memo(function StormsTab({ data: d, selection, onFocus }: { data: RadarData; selection: Selection | null; onFocus: (kind: SelectionKind, id: string, lon: number, lat: number) => void }) {
   const { layers, radar, now, timeZone, loc } = d;
   const west = inTyphoonWaters(loc);
   const outside = useIn48(loc) === false;
   const picked = (kind: SelectionKind) => (selection?.kind === kind ? selection.id : null);
+  // The storms overhead first: "No active tropical cyclones" at the top read as "no storm". One out near the place leads.
+  const near = d.storms.some((s) => haversineKm(s, loc) <= NEAR_CYCLONE_KM);
+  const cyclones = layers.showTropical && (
+    <Section title="Tropical cyclones" pending={west ? d.typhoons.isLoading : d.tropical.isLoading} error={west ? null : d.tropical.error} what="the NHC storms">
+      <TropicalList
+        storms={d.storms}
+        west={west}
+        unread={d.unreadTyphoons}
+        guamFailed={d.typhoons.isError && !d.typhoons.data}
+        now={now}
+        warned={!d.abroad}
+        timeZone={timeZone}
+        selectedId={picked("storm")}
+        onSelect={(id) => {
+          const storm = d.storms.find((x) => x.id === id);
+          if (storm) onFocus("storm", id, storm.lon, storm.lat);
+        }}
+      />
+    </Section>
+  );
   return (
     <div className="md:px-2">
       {layers.showCams && (
@@ -45,29 +69,13 @@ export const StormsTab = memo(function StormsTab({ data: d, selection, onFocus }
           <WebcamList cams={d.camList} location={loc} selectedId={picked("cam")} onSelect={(c) => onFocus("cam", c.id, c.lon, c.lat)} />
         </Section>
       )}
-      {layers.showTropical && (
-        <Section title="Tropical cyclones" pending={west ? d.typhoons.isLoading : d.tropical.isLoading} error={west ? null : d.tropical.error} what="the NHC storms">
-          <TropicalList
-            storms={d.storms}
-            west={west}
-            unread={d.unreadTyphoons}
-            guamFailed={d.typhoons.isError && !d.typhoons.data}
-            now={now}
-            warned={!d.abroad}
-            timeZone={timeZone}
-            selectedId={picked("storm")}
-            onSelect={(id) => {
-              const storm = d.storms.find((x) => x.id === id);
-              if (storm) onFocus("storm", id, storm.lon, storm.lat);
-            }}
-          />
-        </Section>
-      )}
+      {near && cyclones}
       {(layers.showCells || layers.showTvs) && (
         <Section title={layers.showCells ? "Radar storm cells" : "Radar-detected rotation"} pending={d.cells.isLoading} error={d.cells.error} what="the NEXRAD storm cells">
           <StormCellList cells={d.cellList} rotationsOnly={!layers.showCells} abroad={d.abroad || outside} now={now} timeZone={d.timeZone} location={loc} selectedId={picked("cell")} onSelect={(c) => onFocus("cell", c.id, c.lon, c.lat)} />
         </Section>
       )}
+      {!near && cyclones}
       {radar.showStormReports && (
         <Section title="Storm reports, last {n} h" pending={d.lsr.isLoading} error={d.lsr.error} what="the NWS storm reports">
           <StormReportsList reports={d.lsrList} hours={LSR_HOURS} now={now} timeZone={timeZone} location={loc} selectedId={picked("lsr")} onSelect={(r) => onFocus("lsr", r.id, r.lon, r.lat)} />

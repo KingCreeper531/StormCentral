@@ -307,6 +307,29 @@ export const RADAR: Record<string, string> = {
   "Cell {id} on {radar}, scan {time}": "Celda {id} en {radar}, escaneo de las {time}",
   "Close storm cell": "Cerrar celda de tormenta",
   "Our estimate: the storm reaches {place} in about {eta} if it holds its course.": "Estimación nuestra: la tormenta llega a {place} en unos {eta} si mantiene su rumbo.",
+  // lib/storm-course.ts
+  "Coming toward you": "Viene hacia ti",
+  "Moving toward you, more than an hour away": "Se mueve hacia ti, a más de una hora",
+  "Over you or right beside you now": "Sobre ti o justo a tu lado ahora",
+  "Last seen at {time}. Where it is now isn't known.": "Vista por última vez a {time}. No se sabe dónde está ahora.",
+  "At its closest to you now": "Ahora está en su punto más cercano a ti",
+  "Near you now, moving away": "Cerca de ti ahora, se aleja",
+  "Moving away from you": "Se aleja de ti",
+  "Moving slowly: where it goes isn't certain": "Se mueve despacio: no es seguro hacia dónde va",
+  "Which way it moves isn't known yet": "Aún no se sabe hacia dónde se mueve",
+  "On course to pass {side} of you, in more than an hour": "Va camino de pasar {side} de ti, en más de una hora",
+  "Passes close by, about {distance} {side} of you": "Pasa próxima, a cerca de {distance} {side} de ti",
+  "Passes about {distance} {side} of you": "Pasa a cerca de {distance} {side} de ti",
+  "By its motion now, and for this storm only. Storms turn, and new ones form.": "Según su movimiento actual, y solo para esta tormenta. Las tormentas giran y se forman otras nuevas.",
+  "Not known yet": "Aún no se sabe",
+  // alert-detail.tsx
+  "Your place is inside this warning": "Tu lugar está dentro de este aviso",
+  "Your place is right at the edge of this warning": "Tu lugar está justo en el borde de este aviso",
+  "You are outside this warning, {distance} from its edge": "Estás fuera de este aviso, a {distance} de su borde",
+  "The outline is the area warned, not the storm itself.": "El contorno es la zona del aviso, no la tormenta misma.",
+  // color-hint.tsx
+  "Colors hard to tell apart?": "¿Te cuesta distinguir los colores?",
+  "Color-blind safe colors are on. You can change that under Layers.": "Los colores para daltonismo están activados. Puedes cambiarlo en Capas.",
   "The radar sees this storm turning. That doesn't mean a tornado.": "El radar ve que esta tormenta gira. Eso no significa que haya un tornado.",
   "When a tornado warning covers your place, take cover at once.": "Cuando un aviso de tornado cubra tu lugar, refúgiate de inmediato.",
   "arrives in about {n} min": "llega en unos {n} min",
@@ -321,6 +344,8 @@ export const RADAR: Record<string, string> = {
   "The radar found a tight, fast rotation higher up in this storm, called an elevated tornado vortex signature (ETVS).":
     "El radar encontró una rotación estrecha y rápida más arriba en esta tormenta, llamada firma de vórtice tornádico elevada (ETVS).",
   "Most of these happen without a tornado. Warnings come from the National Weather Service.": "La mayoría de estas detecciones ocurren sin tornado. Los avisos los emite el Servicio Nacional de Meteorología.",
+  "If there is a tornado, it usually isn't at this mark but about {distance} from it, most often to the right of the way the storm moves. In a warning, the whole warned area counts.":
+    "Si hay un tornado, normalmente no está en esta marca, sino a cerca de {distance} de ella, la mayoría de las veces a la derecha de la dirección en que se mueve la tormenta. En un aviso cuenta toda la zona del aviso.",
   "It's {distance} from the {radar} radar.": "Está a {distance} del radar de {radar}.",
   "That far away the beam passes high over the ground, so the detection is less sure.": "A esa distancia el haz pasa muy por encima del suelo, así que la detección es menos segura.",
   "Other detections within {distance}": "Otras detecciones a menos de {distance}",

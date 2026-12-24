@@ -1,4 +1,4 @@
-import { act, createElement } from "react";
+import { act, createElement, type ComponentProps } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { barePage } from "@/hooks/test-page";
@@ -10,6 +10,8 @@ const said = vi.hoisted(() => ({ now: null as ReadingSaid | null, shown: [] as (
 vi.mock("@/hooks/use-radar-reading", () => ({ useRadarReading: () => said.now }));
 vi.mock("./loop-context", () => ({ useLoop: () => ({ loop: {} }) }));
 vi.mock("./reading-line", () => ({ setReading: (s: ReadingSaid | null) => void said.shown.push(s?.text) }));
+
+const NO_STORM = { opening: { storm: null }, tracks: [] } as unknown as ComponentProps<typeof Reading>["model"];
 
 beforeEach(() => void vi.useFakeTimers());
 afterEach(() => {
@@ -26,7 +28,7 @@ function open() {
   const root = createRoot(page);
   const say = async (text: string, weather: Weather, { warned = false, minutes = 1, ...more }: { warned?: boolean; minutes?: number; waiting?: boolean; danger?: Danger } = {}) => {
     said.now = { text, meaning: text, weather, ...more };
-    await act(async () => root.render(createElement(Reading, { archived: false, warned })));
+    await act(async () => root.render(createElement(Reading, { archived: false, warned, model: NO_STORM })));
     await act(async () => void (await vi.advanceTimersByTimeAsync(minutes * 60_000)));
   };
   return { told, say, close: () => act(async () => root.unmount()) };
